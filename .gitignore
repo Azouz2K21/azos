@@ -1,0 +1,27 @@
+# Build output
+/build/
+*.o
+*.d
+*.exe
+*.elf
+*.bin
+*.map
+
+# Coverage and generated documentation
+*.gcda
+*.gcno
+*.gcov
+/coverage/
+/docs/doxygen/
+
+# Simulator run-time files
+/nvm/
+*.csv
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+__pycache__/
