@@ -4,26 +4,53 @@ on:
   push:
     branches: [main, develop]
   pull_request:
+  workflow_dispatch:
+
+# The jobs run on a self-hosted runner on the developer's Windows PC (label "azos"), which has
+# MinGW gcc 11.2 and Ubuntu 24.04 under WSL with gcc 13.3: one build for each host, as the
+# verification in SVCP.md section 4. Pull requests from forks never run here, because they
+# would execute someone else's code on that computer.
 
 jobs:
-  build-test:
-    name: build and test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  windows:
+    name: build and test (Windows, gcc 11)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Windows, X64, azos]
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
       - name: Compiler
-        run: gcc --version
+        run: gcc --version | head -1
       - name: Build
-        run: make -j4 all
+        run: make -j8 all
       - name: Unit and scenario tests
         run: make test
       - name: Requirements trace check
-        if: runner.os == 'Linux'
-        run: python3 tools/trace.py --check
+        run: python tools/trace.py --check
+
+  linux:
+    name: build and test (Ubuntu on WSL, gcc 13)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Windows, X64, azos]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test a clean export under WSL
+        env:
+          MSYS_NO_PATHCONV: "1"
+        run: |
+          src="/mnt$(cygpath -u "$GITHUB_WORKSPACE")"
+          wsl -e sh -ec "
+            w=\$(mktemp -d)
+            trap 'rm -rf \"\$w\"' EXIT
+            git -c safe.directory='*' -C '$src' archive HEAD | tar -x -C \"\$w\"
+            cd \"\$w\"
+            gcc --version | head -1
+            make -j8 all
+            make test
+            python3 tools/trace.py --check
+          "

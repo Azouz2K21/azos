@@ -25,10 +25,10 @@ standard.
 | Item | Choice |
 |---|---|
 | Language | C99 (ISO/IEC 9899:1999), `-std=c99` |
-| Compiler and linker | gcc; CI uses the gcc of the `ubuntu-latest` and `windows-latest` GitHub runners; local development has used gcc 11.2.0 on Windows |
+| Compiler and linker | gcc 11.2.0 (MinGW, Windows) and gcc 13.3 (Ubuntu 24.04 on WSL), locally and in CI |
 | Build | GNU make with the repository `Makefile` (needs a POSIX shell; on Windows Git Bash and MinGW-w64) |
 | Tools | Python 3 for `tools/trace.py` (standard library only); gcov and gcovr for coverage; Doxygen for browsable documentation |
-| Configuration management | git, hosted on GitHub; CI on GitHub Actions |
+| Configuration management | git, hosted on GitHub; CI on GitHub Actions with a self-hosted runner on the developer's PC |
 | Host platforms | Linux and Windows desktop; no target processor yet |
 
 Exact tool versions used for a baseline are recorded in [SCI.md](SCI.md).

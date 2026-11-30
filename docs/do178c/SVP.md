@@ -89,9 +89,10 @@ matrix, and no coverage credit is taken.
 
 ## 7 Regression and re-verification
 
-CI (`.github/workflows/ci.yml`) builds everything and runs `make test` on Ubuntu and Windows on
-every push to `main` or `develop` and on every pull request. The trace check is run with
-`make trace` before a merge (it is not yet part of CI). After a change, the affected
+CI (`.github/workflows/ci.yml`) builds everything, runs `make test` and the trace check on
+Windows (gcc 11.2) and on a clean export under Ubuntu (WSL, gcc 13.3) on every push to `main` or
+`develop` and on every pull request from the repository, using the self-hosted runner on the
+developer's PC. After a change, the affected
 requirements, design and code are reviewed again, and all tests are rerun.
 
 ## 8 Procedures and records
