@@ -248,6 +248,7 @@ void fcs_proc_cbit(void *arg)
             fcs_fault_set(p2, FLT_ENG_OVERTEMP, j, p2->eng.overtemp[j]);
             fcs_fault_set(p2, FLT_ENG_OVERTORQUE, j, p2->eng.overtorque[j]);
             fcs_fault_set(p2, FLT_ENG_N1_HIGH, j, p2->eng.n1_high[j]);
+            fcs_fault_set(p2, FLT_ENG_FLAMEOUT, j, p2->eng.relight[j]);
         }
     }
 }
@@ -280,6 +281,18 @@ static void cas_add(fcs_p2_t *p2, fcs_cas_t msg, bool cond)
 }
 
 /**
+ * @brief Whether an engine state reported by P1 is a start phase.
+ *
+ * @llr LLR-FCS-CAS-004 eng_starting shall be true for the states CRANK, LIGHTOFF and ACCEL.
+ * @trace HLR-FCS-072
+ */
+static bool eng_starting(uint8_t st)
+{
+    return (st == (uint8_t)ENG_CRANK) || (st == (uint8_t)ENG_LIGHTOFF) ||
+           (st == (uint8_t)ENG_ACCEL);
+}
+
+/**
  * @brief Evaluate the crew-alerting conditions.
  *
  * @llr LLR-FCS-CAS-003 The crew alerts shall be evaluated each fault-management frame from the
@@ -299,8 +312,10 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
     uint8_t j;
 
     (void)memset(cond, 0, sizeof(bool) * (size_t)CAS_COUNT);
-    cond[CAS_ENG1_FAIL] = p2->eng_ok && (e->failed[0] || (e->state[0] == (uint8_t)ENG_FAILED));
-    cond[CAS_ENG2_FAIL] = p2->eng_ok && (e->failed[1] || (e->state[1] == (uint8_t)ENG_FAILED));
+    cond[CAS_ENG1_FAIL] = p2->eng_ok && (e->failed[0] || e->relight[0] ||
+                                         (e->state[0] == (uint8_t)ENG_FAILED));
+    cond[CAS_ENG2_FAIL] = p2->eng_ok && (e->failed[1] || e->relight[1] ||
+                                         (e->state[1] == (uint8_t)ENG_FAILED));
     cond[CAS_ROTOR_LOW] = fault_active(p2, FLT_NR_LOW, 0xFFu);
     cond[CAS_ROTOR_HIGH] = fault_active(p2, FLT_NR_HIGH, 0xFFu);
     cond[CAS_FCS_DIRECT] = p2->fcs_ok && (s->law_active == (uint8_t)LAW_DIRECT);
@@ -339,8 +354,10 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
     }
     cond[CAS_MAINT_MODE] = p2->maint;
     cond[CAS_IBIT] = (p2->ibit == BIT_RUNNING);
-    cond[CAS_ENG1_START] = p2->eng_ok && (e->state[0] == (uint8_t)ENG_START);
-    cond[CAS_ENG2_START] = p2->eng_ok && (e->state[1] == (uint8_t)ENG_START);
+    cond[CAS_ENG1_START] = p2->eng_ok && eng_starting(e->state[0]);
+    cond[CAS_ENG2_START] = p2->eng_ok && eng_starting(e->state[1]);
+    cond[CAS_ENG1_RELIGHT] = p2->eng_ok && e->relight[0];
+    cond[CAS_ENG2_RELIGHT] = p2->eng_ok && e->relight[1];
     cond[CAS_AP_DISC] = p2->fcs_ok && s->ap_disc;
     cond[CAS_FCC_FAULT_LOGGED] = p2->fcs_ok && s->on_ground && !p2->maint && (p2->log_count > 0u) &&
                                  (p2->n_faults > 0u);

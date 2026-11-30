@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 23 | 342 | 127 |
+| 23 | 348 | 127 |
 
 ## Contents
 
@@ -26,9 +26,9 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/lanes/claw_c.c](#appsfcslanesclaw_cc) (6)
 - [apps/fcs/src/fcs_bit.c](#appsfcssrcfcs_bitc) (21)
 - [apps/fcs/src/fcs_control.c](#appsfcssrcfcs_controlc) (2)
-- [apps/fcs/src/fcs_engine.c](#appsfcssrcfcs_enginec) (19)
+- [apps/fcs/src/fcs_engine.c](#appsfcssrcfcs_enginec) (24)
 - [apps/fcs/src/fcs_guidance.c](#appsfcssrcfcs_guidancec) (20)
-- [apps/fcs/src/fcs_health.c](#appsfcssrcfcs_healthc) (22)
+- [apps/fcs/src/fcs_health.c](#appsfcssrcfcs_healthc) (23)
 - [apps/fcs/src/fcs_io.c](#appsfcssrcfcs_ioc) (5)
 - [apps/fcs/src/fcs_lane.c](#appsfcssrcfcs_lanec) (10)
 - [apps/fcs/src/fcs_maint.c](#appsfcssrcfcs_maintc) (25)
@@ -1478,7 +1478,7 @@ Source: [apps/fcs/src/fcs_engine.c](../../apps/fcs/src/fcs_engine.c)
 
 The P1 initialisation shall clear the P1 data, leaving both engines OFF with no fuel.
 
-- Function: [`fcs_p1_init`](../../apps/fcs/src/fcs_engine.c#L50)
+- Function: [`fcs_p1_init`](../../apps/fcs/src/fcs_engine.c#L60)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control)
 - Verified by: *no test yet*
 
@@ -1486,144 +1486,184 @@ The P1 initialisation shall clear the P1 data, leaving both engines OFF with no 
 
 FLY and OEI shall be the power-delivering states.
 
-- Function: [`delivering`](../../apps/fcs/src/fcs_engine.c#L63)
+- Function: [`delivering`](../../apps/fcs/src/fcs_engine.c#L73)
 - Parent HLRs: [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing)
+- Verified by: *no test yet*
+
+### LLR-FCS-ENG-029
+
+CRANK, LIGHTOFF and ACCEL shall be the start phases.
+
+- Function: [`starting`](../../apps/fcs/src/fcs_engine.c#L84)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-012
 
 A state change shall reset the state timer and the failure counter.
 
-- Function: [`set_state`](../../apps/fcs/src/fcs_engine.c#L74)
+- Function: [`set_state`](../../apps/fcs/src/fcs_engine.c#L95)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control)
 - Verified by: *no test yet*
 
-### LLR-FCS-ENG-013
+### LLR-FCS-ENG-030
 
-OFF: a switch at IDLE or FLY with valid engine data showing N1 at or above 66 % (an engine already running when this computer starts) shall resume control in the state of the switch: in FLY with the fuel demand at WF_FF0 + WF_FF1 x collective and the governor integrator at 0, in IDLE with the fuel demand and the governor integrator at 0.3. Otherwise a switch at IDLE or FLY, without the maintenance start inhibit, shall begin a START.
+An abort shall record its reason and change to the given state: MOTOR after fuel has been injected (no light-off, hot, hung, too long), ABORT otherwise.
 
-- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L104)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine)
+- Function: [`abort_start`](../../apps/fcs/src/fcs_engine.c#L111)
+- Parent HLRs: [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-014
 
-START: when N1 reaches 66 % the state shall become IDLE; the start shall ABORT when TOT exceeds 850 deg C, when no light-off (TOT above 300 deg C) is seen within 10 s of fuel on, when it lasts more than 45 s, or when the switch returns to OFF.
+CRANK shall change to LIGHTOFF when N1 reaches 12 %; LIGHTOFF shall change to ACCEL at light-off (TOT above 300 deg C); ACCEL shall change to IDLE when N1 reaches 66 %, with the idle governor integrator set to the present fuel.
 
-- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L104)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine)
+- Function: [`start_transitions`](../../apps/fcs/src/fcs_engine.c#L130)
+- Parent HLRs: [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort)
+- Verified by: *no test yet*
+
+### LLR-FCS-ENG-031
+
+A start shall abort: to ABORT when the switch returns to OFF (SWITCH) or when CRANK lasts more than 15 s (CRANK); to MOTOR when LIGHTOFF lasts more than 10 s without light-off (NO_LIGHT), when TOT exceeds 850 deg C in LIGHTOFF or ACCEL (HOT), when N1 rises by less than 1 % in any 5 s of ACCEL (HUNG), or when the start has lasted more than 45 s (TIMEOUT).
+
+- Function: [`start_transitions`](../../apps/fcs/src/fcs_engine.c#L130)
+- Parent HLRs: [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-015
 
 IDLE: switch FLY shall give FLY; switch OFF shall give SHUTDOWN. FLY and OEI: switch IDLE shall give IDLE; switch OFF shall give SHUTDOWN.
 
-- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L104)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine)
+- Function: [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L187)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-016
 
-IDLE, FLY and OEI: N1 below 55 % for 0.3 s shall give FAILED.
+IDLE, FLY and OEI: N1 below 55 % for 0.3 s shall give RELIGHT with the fuel demand cleared, counting the attempt, when the aircraft is airborne; otherwise FAILED with the failure latched.
 
-- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L104)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine)
+- Function: [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L187)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-017
 
 FLY shall become OEI in flight when the other engine does not deliver power, and OEI shall return to FLY when it does again or on the ground.
 
-- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L104)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine)
+- Function: [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L187)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
+- Verified by: *no test yet*
+
+### LLR-FCS-ENG-013
+
+OFF: a switch at IDLE or FLY with valid engine data showing N1 at or above 66 % (an engine already running when this computer starts) shall resume control in the state of the switch: in FLY with the fuel demand at WF_FF0 + WF_FF1 x collective and the governor integrator at 0, in IDLE with the fuel demand and the governor integrator at 0.3. Otherwise a switch at IDLE or FLY, without the maintenance start inhibit, shall begin a start in CRANK with no fuel, light-off not seen and no abort reason.
+
+- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L246)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
+- Verified by: *no test yet*
+
+### LLR-FCS-ENG-032
+
+RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above 66 % shall give FLY with the governor integrator at 0 when the switch is at FLY, or IDLE with the governor integrator at the present fuel; more than 10 s, or N1 below 15 %, shall give FAILED with the failure latched.
+
+- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L246)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-018
 
-SHUTDOWN shall become OFF when N1 falls below 8 %; FAILED and ABORT shall become OFF when the switch is set to OFF.
+SHUTDOWN shall become OFF when N1 falls below 8 %, or IDLE when the switch leaves OFF with N1 still at or above 66 %. MOTOR shall become ABORT after 10 s, or OFF when the switch is set to OFF. FAILED and ABORT shall become OFF when the switch is set to OFF, clearing the latched failure.
 
-- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L104)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine)
+- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L246)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-019
 
-START: the starter shall run while N1 is below 50 %; ignition and fuel shall be on from N1 12 %, with fuel starting at WF_START and rising at WF_START_RAMP per second.
+CRANK shall command the starter only. LIGHTOFF shall command starter, ignition and fuel, with fuel starting at WF_START and rising at WF_START_RAMP per second. ACCEL shall command the starter while N1 is below 50 %, ignition, and fuel rising at WF_START_RAMP per second, above N1 60 % moved toward the idle N1 by K_IDLE_P x (70 % - N1) x 10 per second.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L232)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L355)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-020
 
 IDLE: fuel shall be governed to N1 70 % by a PI loop.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L232)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L355)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-021
 
 FLY and OEI: fuel shall be the feedforward WF_FF0 + WF_FF1 x collective plus a PI loop on rotor speed toward 100 %, plus torque sharing when both engines fly and the other engine's N1 is at least SHARE_N1_MIN: K_SHARE x (other torque - own torque), limited to 0..SHARE_MAX so that sharing only raises the lower engine. The governor integrator shall not be reduced by the sharing term.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L232)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L355)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-022
 
 FLY and OEI: fuel shall be limited by topping loops on N1, TOT and torque (AEO limits 102 %, 850 deg C, 100 %; OEI limits 105 %, 900 deg C, 130 %), each giving the present fuel plus K_LIM x margin (scaled), the smallest applying, with the governor integrator held at the limited value.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L232)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L355)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-023
 
 While running, fuel shall change by at most WF_ACC per second up and WF_DEC per second down and stay at or above WF_MIN_RUN.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L232)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L355)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
+- Verified by: *no test yet*
+
+### LLR-FCS-ENG-033
+
+RELIGHT shall command ignition and fuel without the starter, the fuel starting at WF_RELIGHT and rising at WF_RELIGHT_RAMP per second up to WF_RELIGHT_MAX. MOTOR shall command the starter only, with the fuel valve closed.
+
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L355)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-024
 
 In OFF, SHUTDOWN, FAILED and ABORT the fuel valve shall be closed, with no fuel, no ignition and no starter.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L232)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L355)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-025
 
 The engine process shall read the P0 input (keeping the last accepted one) and the P2 interlocks; without a fresh P0 input it shall hold the fuel demands.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L321)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L461)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-026
 
 With a fresh input it shall update each engine's state and fuel and write the engine commands through the HAL.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L321)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L461)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-027
 
-It shall publish to P0 the engine states, whether no engine delivers power, whether one engine is inoperative, the smallest torque margin to the active limit (100 when none delivers power), and whether any engine runs or starts.
+It shall publish to P0 the engine states, whether no engine delivers power, whether one engine is inoperative, the smallest torque margin to the active limit (100 when none delivers power), whether any engine starts, relights or runs, and whether any engine is in a start phase; and publish telemetry with the states, switches, fuel, engine data, abort reasons and relight attempts.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L321)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L461)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-028
 
-The monitoring process shall publish to P2, per engine, the state and whether TOT, torque and N1 exceed the active limits (torque by more than 2 %), whether the start aborted and whether a failure is latched; and whether one engine is inoperative, the rotor speed and whether the aircraft is airborne.
+The monitoring process shall publish to P2, per engine, the state and whether TOT, torque and N1 exceed the active limits (torque by more than 2 %), whether the start aborted (MOTOR or ABORT) and why, whether a relight is in progress and whether a failure is latched; and whether one engine is inoperative, the rotor speed and whether the aircraft is airborne.
 
-- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L396)
-- Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking)
+- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L540)
+- Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking)
 - Verified by: *no test yet*
 
 ## apps/fcs/src/fcs_guidance.c
@@ -1902,7 +1942,7 @@ With engine status available, the engine failure, start abort, over-temperature,
 
 The OS-health process shall run once per major frame and record the AZOS health-monitor events written since its last run as in LLR-FCS-HLT-007.
 
-- Function: [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L262)
+- Function: [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L263)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log)
 - Verified by: *no test yet*
 
@@ -1910,7 +1950,15 @@ The OS-health process shall run once per major frame and record the AZOS health-
 
 cas_add shall append the message to the active list when the condition holds and fewer than FCS_CAS_MAX messages are listed.
 
-- Function: [`cas_add`](../../apps/fcs/src/fcs_health.c#L274)
+- Function: [`cas_add`](../../apps/fcs/src/fcs_health.c#L275)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting)
+- Verified by: *no test yet*
+
+### LLR-FCS-CAS-004
+
+eng_starting shall be true for the states CRANK, LIGHTOFF and ACCEL.
+
+- Function: [`eng_starting`](../../apps/fcs/src/fcs_health.c#L289)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting)
 - Verified by: *no test yet*
 
@@ -1918,7 +1966,7 @@ cas_add shall append the message to the active list when the condition holds and
 
 The crew alerts shall be evaluated each fault-management frame from the FCS status, the engine status and the active faults, with the conditions given in the CAS table of the SRS (HLR-FCS-072), and listed warnings first, then cautions, then advisories.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L291)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L303)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition)
 - Verified by: *no test yet*
 
@@ -1926,7 +1974,7 @@ The crew alerts shall be evaluated each fault-management frame from the FCS stat
 
 The fault-management process shall list the active crew alerts by level (LLR-FCS-CAS-003).
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L360)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
 - Verified by: *no test yet*
 
@@ -1934,7 +1982,7 @@ The fault-management process shall list the active crew alerts by level (LLR-FCS
 
 The lane health shall be FAILED when the power-up BIT failed or this lane's state is FAILED, DEGRADED when any tracked fault is active, and OK otherwise.
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L360)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
 - Verified by: *no test yet*
 
@@ -1942,7 +1990,7 @@ The lane health shall be FAILED when the power-up BIT failed or this lane's stat
 
 The process shall write at most one queued fault record to the fault log and publish the health telemetry.
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L360)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
 - Verified by: *no test yet*
 
@@ -1950,7 +1998,7 @@ The process shall write at most one queued fault record to the fault log and pub
 
 scrub_read shall return the given word of the lane's test region.
 
-- Function: [`scrub_read`](../../apps/fcs/src/fcs_health.c#L422)
+- Function: [`scrub_read`](../../apps/fcs/src/fcs_health.c#L438)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit)
 - Verified by: *no test yet*
 
@@ -1958,7 +2006,7 @@ scrub_read shall return the given word of the lane's test region.
 
 scrub_write shall write the given word of the lane's test region.
 
-- Function: [`scrub_write`](../../apps/fcs/src/fcs_health.c#L434)
+- Function: [`scrub_write`](../../apps/fcs/src/fcs_health.c#L450)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit)
 - Verified by: *no test yet*
 
@@ -1966,7 +2014,7 @@ scrub_write shall write the given word of the lane's test region.
 
 Each slack step shall alternately run the March C- test over the lane's background test region and the AZOS configuration CRC check; a RAM test failure shall be reported to the AZOS health monitor as a hardware error (the configuration check reports its own error). The step shall return false (no more work in this window).
 
-- Function: [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L449)
+- Function: [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L465)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: *no test yet*
 
@@ -2094,7 +2142,7 @@ fcs_lane_init shall return the result of azos_init with this configuration.
 
 fcs_cas_table shall return the table of CAS_COUNT message texts and levels indexed by fcs_cas_t.
 
-- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L250)
+- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L251)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting)
 - Verified by: *no test yet*
 
@@ -2146,7 +2194,7 @@ fault_name shall return the name of each fault code and "FAULT" for an unknown c
 
 phase_name shall return the name of each phase and "?" otherwise.
 
-- Function: [`phase_name`](../../apps/fcs/src/fcs_maint.c#L197)
+- Function: [`phase_name`](../../apps/fcs/src/fcs_maint.c#L198)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2154,7 +2202,7 @@ phase_name shall return the name of each phase and "?" otherwise.
 
 bit_name shall return IDLE, RUNNING, PASS or FAIL.
 
-- Function: [`bit_name`](../../apps/fcs/src/fcs_maint.c#L213)
+- Function: [`bit_name`](../../apps/fcs/src/fcs_maint.c#L214)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2162,7 +2210,7 @@ bit_name shall return IDLE, RUNNING, PASS or FAIL.
 
 fcs_maint_reply shall send the text, truncated to HAL_MAINT_MAX - 1 characters, as one message on the maintenance reply queue; a full queue drops it.
 
-- Function: [`fcs_maint_reply`](../../apps/fcs/src/fcs_maint.c#L235)
+- Function: [`fcs_maint_reply`](../../apps/fcs/src/fcs_maint.c#L236)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2170,7 +2218,7 @@ fcs_maint_reply shall send the text, truncated to HAL_MAINT_MAX - 1 characters, 
 
 write_header shall write the marker, version, record count, head, power cycles, next sequence number and a CRC-32 of these to NVM.
 
-- Function: [`write_header`](../../apps/fcs/src/fcs_maint.c#L256)
+- Function: [`write_header`](../../apps/fcs/src/fcs_maint.c#L257)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log)
 - Verified by: *no test yet*
 
@@ -2178,7 +2226,7 @@ write_header shall write the marker, version, record count, head, power cycles, 
 
 fcs_log_init shall read the header; when its marker, version or CRC is wrong or its count or head exceeds LOG_CAP, the log shall be formatted empty with the sequence number 1. It shall then add one to the power-cycle count and write the header.
 
-- Function: [`fcs_log_init`](../../apps/fcs/src/fcs_maint.c#L279)
+- Function: [`fcs_log_init`](../../apps/fcs/src/fcs_maint.c#L280)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log)
 - Verified by: *no test yet*
 
@@ -2186,7 +2234,7 @@ fcs_log_init shall read the header; when its marker, version or CRC is wrong or 
 
 fcs_log_write_pending shall, when a fault is queued, remove the oldest from the queue and write a record with the next sequence number, the time since power-up, the power cycle, the fault code and detail, the flight phase and law, the lane and a CRC-32, at the head slot; advance the head (wrapping at LOG_CAP), count (up to LOG_CAP) and sequence number; write the header; and return true. With none queued it shall return false.
 
-- Function: [`fcs_log_write_pending`](../../apps/fcs/src/fcs_maint.c#L315)
+- Function: [`fcs_log_write_pending`](../../apps/fcs/src/fcs_maint.c#L316)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log)
 - Verified by: *no test yet*
 
@@ -2194,7 +2242,7 @@ fcs_log_write_pending shall, when a fault is queued, remove the oldest from the 
 
 fcs_log_clear shall empty the log (keeping the power-cycle count and sequence number), drop queued records, allow every tracked fault to be logged again, and write the header.
 
-- Function: [`fcs_log_clear`](../../apps/fcs/src/fcs_maint.c#L359)
+- Function: [`fcs_log_clear`](../../apps/fcs/src/fcs_maint.c#L360)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2202,7 +2250,7 @@ fcs_log_clear shall empty the log (keeping the power-cycle count and sequence nu
 
 fcs_log_read shall return false when age is not below the record count; otherwise it shall read the record written age records before the newest and format its sequence number, power cycle, time, fault name, code, detail and phase, or "CORRUPT RECORD" when its CRC does not match, and return true.
 
-- Function: [`fcs_log_read`](../../apps/fcs/src/fcs_maint.c#L381)
+- Function: [`fcs_log_read`](../../apps/fcs/src/fcs_maint.c#L382)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2210,7 +2258,7 @@ fcs_log_read shall return false when age is not below the record count; otherwis
 
 The maintenance interlocks shall be met when the FCS status is fresh, the aircraft is on the ground, the rotor is below FCS_MAINT_NR_MAX and both engines are OFF.
 
-- Function: [`interlocks`](../../apps/fcs/src/fcs_maint.c#L428)
+- Function: [`interlocks`](../../apps/fcs/src/fcs_maint.c#L429)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode)
 - Verified by: *no test yet*
 
@@ -2218,7 +2266,7 @@ The maintenance interlocks shall be met when the FCS status is fresh, the aircra
 
 Maintenance mode shall be entered when the maintenance switch is on, the interlocks are met, the power-up BIT has passed and no IBIT runs.
 
-- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L445)
+- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L446)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2226,7 +2274,7 @@ Maintenance mode shall be entered when the maintenance switch is on, the interlo
 
 Maintenance mode shall be left when the switch is off, the aircraft leaves the ground or the rotor turns; leaving it shall end rigging.
 
-- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L445)
+- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L446)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2234,7 +2282,7 @@ Maintenance mode shall be left when the switch is off, the aircraft leaves the g
 
 One maintenance request per frame shall be taken from the request queue and executed.
 
-- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L445)
+- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L446)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2242,7 +2290,7 @@ One maintenance request per frame shall be taken from the request queue and exec
 
 next_word shall skip spaces, copy the following non-space characters (at most size - 1) into the word, and return the position after them.
 
-- Function: [`next_word`](../../apps/fcs/src/fcs_maint.c#L478)
+- Function: [`next_word`](../../apps/fcs/src/fcs_maint.c#L479)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2250,7 +2298,7 @@ next_word shall skip spaces, copy the following non-space characters (at most si
 
 parse_num shall accept an optional sign, digits and an optional fraction, return true with the value for such a word, and false otherwise.
 
-- Function: [`parse_num`](../../apps/fcs/src/fcs_maint.c#L502)
+- Function: [`parse_num`](../../apps/fcs/src/fcs_maint.c#L503)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2258,7 +2306,7 @@ parse_num shall accept an optional sign, digits and an optional fraction, return
 
 The status command shall reply with the lane, lane state, health, power-up and initiated BIT status, maintenance mode, flight phase, the active faults (name, code and detail) and END.
 
-- Function: [`cmd_status`](../../apps/fcs/src/fcs_maint.c#L543)
+- Function: [`cmd_status`](../../apps/fcs/src/fcs_maint.c#L544)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2266,7 +2314,7 @@ The status command shall reply with the lane, lane state, health, power-up and i
 
 The faultlog command shall reply with the number of records and power cycles, the newest LOG_LIST records (newest first) and END.
 
-- Function: [`cmd_faultlog`](../../apps/fcs/src/fcs_maint.c#L601)
+- Function: [`cmd_faultlog`](../../apps/fcs/src/fcs_maint.c#L602)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2274,7 +2322,7 @@ The faultlog command shall reply with the number of records and power cycles, th
 
 The params command shall reply with the FCS and AZOS versions, the control-law implementation, the frame structure, the configuration CRC, the power cycle and the time since power-up, then END.
 
-- Function: [`cmd_params`](../../apps/fcs/src/fcs_maint.c#L628)
+- Function: [`cmd_params`](../../apps/fcs/src/fcs_maint.c#L629)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2282,7 +2330,7 @@ The params command shall reply with the FCS and AZOS versions, the control-law i
 
 "rig off" shall end rigging. "rig <act> <pos>", with act one of fwd, left, right, tail and pos a number limited to -1..1, shall drive that servo to the position (others at 0) and reply with the servo and position; a malformed command shall be rejected.
 
-- Function: [`cmd_rig`](../../apps/fcs/src/fcs_maint.c#L664)
+- Function: [`cmd_rig`](../../apps/fcs/src/fcs_maint.c#L665)
 - Parent HLRs: [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
 - Verified by: *no test yet*
 
@@ -2290,7 +2338,7 @@ The params command shall reply with the FCS and AZOS versions, the control-law i
 
 The commands status, faultlog, params and ibit shall be accepted at any time; clearlog and rig only in maintenance mode, otherwise the reply shall be "REJECTED: not in maintenance mode"; an unknown command shall be answered "UNKNOWN COMMAND".
 
-- Function: [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L713)
+- Function: [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L714)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2298,7 +2346,7 @@ The commands status, faultlog, params and ibit shall be accepted at any time; cl
 
 clearlog shall erase the fault log and reply "FAULT LOG CLEARED".
 
-- Function: [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L713)
+- Function: [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L714)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 

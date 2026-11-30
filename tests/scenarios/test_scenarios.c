@@ -162,17 +162,27 @@ static void s_power_up(void)
     }
 }
 
-/* @verifies HLR-FCS-031 HLR-FCS-050 HLR-FCS-051 HLR-FCS-052 HLR-FCS-053 */
+/* @verifies HLR-FCS-031 HLR-FCS-050 HLR-FCS-051 HLR-FCS-052 HLR-FCS-053 HLR-FCS-072 */
 static void s_engine_start(void)
 {
     double tot_peak = 0.0;
     int k;
+    int order = 0; /* phases seen in order: CRANK, LIGHTOFF, ACCEL, FLY (IDLE lasts one frame) */
+    bool starting_cas = false;
     boot(HELI_RESET_GROUND);
     W.ck.eng_sw[0] = W.ck.eng_sw[1] = HAL_ENG_SW_FLY;
     for (k = 0; k < 450; k++) {
+        static const uint8_t seq[4] = { ENG_CRANK, ENG_LIGHTOFF, ENG_ACCEL, ENG_FLY };
         run(0.1);
         tot_peak = fmax(tot_peak, fmax(W.heli.eng[0].tot, W.heli.eng[1].tot));
+        if ((order < 4) && (tlm(0)->eng.state[0] == seq[order])) {
+            order++;
+        }
+        starting_cas = starting_cas || has_cas(0, CAS_ENG1_START);
     }
+    UT_EQ(order, 4);
+    UT_ASSERT(starting_cas);
+    UT_EQ(tlm(0)->eng.abort_reason[0], ABORT_NONE);
     UT_EQ(tlm(0)->eng.state[0], ENG_FLY);
     UT_EQ(tlm(0)->eng.state[1], ENG_FLY);
     UT_ASSERT(heli_nr(&W.heli) > 97.0 && heli_nr(&W.heli) < 103.0);
@@ -382,13 +392,71 @@ static void s_one_engine_inoperative(void)
     W.eng_flameout[0] = true;
     watch_reset(&wt);
     fly(3.0, &wt);
+    /* the automatic relight is tried first; the flame-out is permanent so it fails */
+    UT_EQ(tlm(0)->eng.state[0], ENG_RELIGHT);
+    UT_EQ(tlm(0)->eng.state[1], ENG_OEI);
+    UT_ASSERT(has_cas(0, CAS_ENG1_FAIL));
+    UT_ASSERT(has_cas(0, CAS_ENG1_RELIGHT));
+    fly(15.0, &wt);
     UT_EQ(tlm(0)->eng.state[0], ENG_FAILED);
     UT_EQ(tlm(0)->eng.state[1], ENG_OEI);
     UT_ASSERT(has_cas(0, CAS_ENG1_FAIL));
-    fly(15.0, &wt);
+    UT_ASSERT(!has_cas(0, CAS_ENG1_RELIGHT));
     UT_ASSERT(heli_nr(&W.heli) > 95.0);
     UT_ASSERT(!wt.crashed);
     UT_ASSERT(300.0 - wt.min_alt < 30.0);
+}
+
+/* @verifies HLR-FCS-055 HLR-FCS-056 HLR-FCS-059 HLR-FCS-061 HLR-FCS-072 */
+static void s_engine_relight(void)
+{
+    watch_t wt;
+    bool relight_seen = false;
+    bool cas_seen = false;
+    int k;
+    boot(HELI_RESET_HOVER);
+    run(5.0);
+    W.eng_blowout[0] = 200; /* the flame goes out for 0.2 s */
+    watch_reset(&wt);
+    for (k = 0; k < 40; k++) {
+        fly(0.25, &wt);
+        relight_seen = relight_seen || (tlm(0)->eng.state[0] == ENG_RELIGHT);
+        cas_seen = cas_seen || has_cas(0, CAS_ENG1_RELIGHT);
+    }
+    UT_ASSERT(relight_seen);
+    UT_ASSERT(cas_seen);
+    UT_EQ(tlm(0)->eng.state[0], ENG_FLY);
+    UT_EQ(tlm(0)->eng.state[1], ENG_FLY);
+    UT_EQ(tlm(0)->eng.relights[0], 1);
+    UT_ASSERT(!has_cas(0, CAS_ENG1_FAIL));
+    UT_ASSERT(!wt.crashed);
+    UT_ASSERT(wt.min_alt > 10.0);
+    UT_ASSERT(heli_nr(&W.heli) > 95.0);
+}
+
+/* @verifies HLR-FCS-050 HLR-FCS-051 HLR-FCS-052 HLR-FCS-072 */
+static void s_engine_hung_start(void)
+{
+    double tot_peak = 0.0;
+    bool motor_seen = false;
+    int k;
+    boot(HELI_RESET_GROUND);
+    W.eng_hungstart[0] = true;
+    W.ck.eng_sw[0] = HAL_ENG_SW_IDLE;
+    for (k = 0; k < 400; k++) {
+        run(0.1);
+        tot_peak = fmax(tot_peak, W.heli.eng[0].tot);
+        motor_seen = motor_seen || (tlm(0)->eng.state[0] == ENG_MOTOR);
+    }
+    UT_ASSERT(motor_seen);
+    UT_EQ(tlm(0)->eng.state[0], ENG_ABORT);
+    UT_EQ(tlm(0)->eng.abort_reason[0], ABORT_HUNG);
+    UT_ASSERT(has_cas(0, CAS_ENG1_START_ABORT));
+    UT_ASSERT(tot_peak < 850.0);
+    UT_ASSERT(W.heli.eng[0].n1 < 5.0);
+    W.ck.eng_sw[0] = HAL_ENG_SW_OFF;
+    run(0.5);
+    UT_EQ(tlm(0)->eng.state[0], ENG_OFF);
 }
 
 /* @verifies HLR-FCS-031 HLR-FCS-039 HLR-FCS-055 HLR-FCS-072 */
@@ -533,6 +601,8 @@ int main(void)
         { "maintenance interlocks in flight", s_maintenance_interlocks },
         { "health partition fault cannot move servos or disengage lanes in flight",
           s_health_partition_cannot_drive_servos_in_flight },
+        { "engine blow-out in a hover: automatic relight", s_engine_relight },
+        { "hung start: abort, dry motoring", s_engine_hung_start },
         { "IBIT passes, and fails with a jammed actuator", s_ibit },
         { "fault log survives a power cycle", s_fault_log_survives_power_cycle },
     };

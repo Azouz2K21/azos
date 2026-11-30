@@ -12,7 +12,8 @@ const BARS = [
   { key: 'tq', label: 'TQ', unit: '%', max: 125, amber: 100, red: 110, dp: 0 },
 ];
 const STATE_COL = {
-  FLY: COL.green, IDLE: COL.white, START: COL.cyan, OEI: COL.amber, SHUTDOWN: COL.amber,
+  FLY: COL.green, IDLE: COL.white, CRANK: COL.cyan, LIGHTOFF: COL.cyan, ACCEL: COL.cyan,
+  OEI: COL.amber, RELIGHT: COL.amber, SHUTDOWN: COL.amber, MOTOR: COL.amber,
   OFF: COL.dim, FAILED: COL.red, ABORT: COL.red,
 };
 

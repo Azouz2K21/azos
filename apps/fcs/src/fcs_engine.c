@@ -1,7 +1,8 @@
 /**
  * @file fcs_engine.c
- * @brief Partition P1: full-authority engine control (start, idle, rotor-speed governing,
- *        limiting, failure detection, one engine inoperative, shutdown).
+ * @brief Partition P1: full-authority engine control (start sequence with crank, light-off and
+ *        acceleration phases, start aborts and dry motoring, idle, rotor-speed governing,
+ *        limiting, failure detection and automatic relight, one engine inoperative, shutdown).
  */
 #include <string.h>
 
@@ -14,10 +15,16 @@
 #define N1_IDLE_REF 70.0f       /**< Ground-idle N1, %. */
 #define N1_RUNNING_MIN 55.0f    /**< N1 below which a running engine has failed, %. */
 #define N1_STOPPED 8.0f         /**< N1 at which a shut-down engine is stopped, %. */
+#define N1_RELIGHT_MIN 15.0f    /**< N1 below which a relight without the starter is given up, %. */
+#define N1_HUNG_RISE 1.0f       /**< Smallest N1 rise in a hung-start window, %. */
 #define TOT_LIGHTOFF 300.0f     /**< TOT rise that shows light-off, deg C. */
 #define TOT_START_MAX 850.0f    /**< TOT limit during start, deg C. */
+#define CRANK_FRAMES 1500u      /**< Time allowed for the starter to reach N1_FUEL_ON (15 s). */
 #define LIGHTOFF_FRAMES 1000u   /**< Time allowed for light-off after fuel on (10 s). */
-#define START_FRAMES 4500u      /**< Time allowed for a start (45 s). */
+#define HUNG_FRAMES 1000u       /**< Hung-start window (10 s). */
+#define START_FRAMES 4500u      /**< Time allowed for a whole start (45 s). */
+#define RELIGHT_FRAMES 1000u    /**< Time allowed for an automatic relight (10 s). */
+#define MOTOR_FRAMES 1000u      /**< Dry motoring after an aborted start (10 s). */
 #define FAIL_FRAMES 30u         /**< Failure persistence (0.3 s). */
 #define NR_REF 100.0f           /**< Governed rotor speed, %. */
 #define K_GOV_P 0.03f           /**< Governor proportional gain, per %. */
@@ -28,6 +35,9 @@
 #define WF_FF1 0.36f            /**< Fuel feedforward per unit collective. */
 #define WF_START 0.12f          /**< Fuel at light-off. */
 #define WF_START_RAMP 0.02f     /**< Start fuel ramp, per s. */
+#define WF_RELIGHT 0.3f         /**< Fuel at the start of an automatic relight. */
+#define WF_RELIGHT_RAMP 0.1f    /**< Relight fuel ramp, per s. */
+#define WF_RELIGHT_MAX 0.6f     /**< Largest relight fuel. */
 #define WF_MIN_RUN 0.18f        /**< Minimum fuel while running (flame-out protection). */
 #define WF_ACC 0.5f             /**< Fuel acceleration limit, per s. */
 #define WF_DEC 0.8f             /**< Fuel deceleration limit, per s. */
@@ -66,6 +76,17 @@ static bool delivering(fcs_eng_state_t s)
 }
 
 /**
+ * @brief Whether an engine state is a phase of a start.
+ *
+ * @llr LLR-FCS-ENG-029 CRANK, LIGHTOFF and ACCEL shall be the start phases.
+ * @trace HLR-FCS-050, HLR-FCS-051
+ */
+static bool starting(fcs_eng_state_t s)
+{
+    return (s == ENG_CRANK) || (s == ENG_LIGHTOFF) || (s == ENG_ACCEL);
+}
+
+/**
  * @brief Change an engine's state and restart its state timer.
  *
  * @llr LLR-FCS-ENG-012 A state change shall reset the state timer and the failure counter.
@@ -81,6 +102,129 @@ static void set_state(fcs_engine_t *e, fcs_eng_state_t s)
 }
 
 /**
+ * @brief Abort a start.
+ *
+ * @llr LLR-FCS-ENG-030 An abort shall record its reason and change to the given state: MOTOR
+ *      after fuel has been injected (no light-off, hot, hung, too long), ABORT otherwise.
+ * @trace HLR-FCS-051
+ */
+static void abort_start(fcs_engine_t *e, fcs_abort_t reason, fcs_eng_state_t next)
+{
+    e->abort_reason = (uint8_t)reason;
+    set_state(e, next);
+}
+
+/**
+ * @brief Start-phase transitions of one engine.
+ *
+ * @llr LLR-FCS-ENG-014 CRANK shall change to LIGHTOFF when N1 reaches 12 %; LIGHTOFF shall
+ *      change to ACCEL at light-off (TOT above 300 deg C); ACCEL shall change to IDLE when N1
+ *      reaches 66 %, with the idle governor integrator set to the present fuel.
+ * @llr LLR-FCS-ENG-031 A start shall abort: to ABORT when the switch returns to OFF (SWITCH) or
+ *      when CRANK lasts more than 15 s (CRANK); to MOTOR when LIGHTOFF lasts more than 10 s
+ *      without light-off (NO_LIGHT), when TOT exceeds 850 deg C in LIGHTOFF or ACCEL (HOT), when
+ *      N1 rises by less than 1 % in any 5 s of ACCEL (HUNG), or when the start has lasted more
+ *      than 45 s (TIMEOUT).
+ * @trace HLR-FCS-051
+ */
+static void start_transitions(fcs_engine_t *e, uint8_t sw, float n1, float tot)
+{
+    if (e->start_timer < 0xFFFFu) {
+        e->start_timer++;
+    }
+    if (tot > TOT_LIGHTOFF) {
+        e->lit = true;
+    }
+    if (sw == HAL_ENG_SW_OFF) {
+        abort_start(e, ABORT_SWITCH, ENG_ABORT);
+    } else if (e->state == ENG_CRANK) {
+        if (n1 >= N1_FUEL_ON) {
+            set_state(e, ENG_LIGHTOFF);
+        } else if (e->timer > CRANK_FRAMES) {
+            abort_start(e, ABORT_CRANK, ENG_ABORT);
+        } else {
+            /* cranking */
+        }
+    } else if (tot > TOT_START_MAX) {
+        abort_start(e, ABORT_HOT, ENG_MOTOR);
+    } else if (e->state == ENG_LIGHTOFF) {
+        if (e->lit) {
+            set_state(e, ENG_ACCEL);
+            e->n1_ref = n1;
+        } else if (e->timer > LIGHTOFF_FRAMES) {
+            abort_start(e, ABORT_NO_LIGHT, ENG_MOTOR);
+        } else {
+            /* waiting for light-off */
+        }
+    } else if (n1 >= N1_IDLE_REACHED) {
+        set_state(e, ENG_IDLE);
+        e->gov_int = e->wf;
+    } else if (e->start_timer > START_FRAMES) {
+        abort_start(e, ABORT_TIMEOUT, ENG_MOTOR);
+    } else if ((e->timer % HUNG_FRAMES) == 0u) {
+        if (n1 < (e->n1_ref + N1_HUNG_RISE)) {
+            abort_start(e, ABORT_HUNG, ENG_MOTOR);
+        } else {
+            e->n1_ref = n1;
+        }
+    } else {
+        /* accelerating */
+    }
+}
+
+/**
+ * @brief State transitions of a running engine (IDLE, FLY, OEI).
+ *
+ * @llr LLR-FCS-ENG-015 IDLE: switch FLY shall give FLY; switch OFF shall give SHUTDOWN.
+ *      FLY and OEI: switch IDLE shall give IDLE; switch OFF shall give SHUTDOWN.
+ * @llr LLR-FCS-ENG-016 IDLE, FLY and OEI: N1 below 55 % for 0.3 s shall give RELIGHT with the
+ *      fuel demand cleared, counting the attempt, when the aircraft is airborne; otherwise
+ *      FAILED with the failure latched.
+ * @llr LLR-FCS-ENG-017 FLY shall become OEI in flight when the other engine does not deliver
+ *      power, and OEI shall return to FLY when it does again or on the ground.
+ * @trace HLR-FCS-050, HLR-FCS-055, HLR-FCS-056, HLR-FCS-059
+ */
+static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, const fcs_engine_t *other,
+                                uint8_t sw, float n1)
+{
+    if (sw == HAL_ENG_SW_OFF) {
+        set_state(e, ENG_SHUTDOWN);
+    } else if ((sw == HAL_ENG_SW_IDLE) && (e->state != ENG_IDLE)) {
+        set_state(e, ENG_IDLE);
+        e->gov_int = e->wf;
+    } else if ((sw == HAL_ENG_SW_FLY) && (e->state == ENG_IDLE)) {
+        set_state(e, ENG_FLY);
+        e->gov_int = e->wf;
+    } else {
+        /* keep */
+    }
+    if ((n1 < N1_RUNNING_MIN) && (e->state != ENG_SHUTDOWN)) {
+        e->fail_count++;
+        if (e->fail_count >= FAIL_FRAMES) {
+            if (!p1->in.on_ground) {
+                set_state(e, ENG_RELIGHT);
+                e->wf = 0.0f;
+                if (e->relights < 0xFFu) {
+                    e->relights++;
+                }
+            } else {
+                set_state(e, ENG_FAILED);
+                e->failed_latched = true;
+            }
+        }
+    } else {
+        e->fail_count = 0u;
+    }
+    if ((e->state == ENG_FLY) && !p1->in.on_ground && !delivering(other->state)) {
+        e->state = ENG_OEI;
+    } else if ((e->state == ENG_OEI) && (p1->in.on_ground || delivering(other->state))) {
+        e->state = ENG_FLY;
+    } else {
+        /* unchanged */
+    }
+}
+
+/**
  * @brief State transitions of one engine.
  *
  * @llr LLR-FCS-ENG-013 OFF: a switch at IDLE or FLY with valid engine data showing N1 at or
@@ -88,18 +232,16 @@ static void set_state(fcs_engine_t *e, fcs_eng_state_t s)
  *      the state of the switch: in FLY with the fuel demand at WF_FF0 + WF_FF1 x collective and
  *      the governor integrator at 0, in IDLE with the fuel demand and the governor integrator at
  *      0.3. Otherwise a switch at IDLE or FLY, without the maintenance start inhibit, shall
- *      begin a START.
- * @llr LLR-FCS-ENG-014 START: when N1 reaches 66 % the state shall become IDLE; the start shall
- *      ABORT when TOT exceeds 850 deg C, when no light-off (TOT above 300 deg C) is seen within
- *      10 s of fuel on, when it lasts more than 45 s, or when the switch returns to OFF.
- * @llr LLR-FCS-ENG-015 IDLE: switch FLY shall give FLY; switch OFF shall give SHUTDOWN.
- *      FLY and OEI: switch IDLE shall give IDLE; switch OFF shall give SHUTDOWN.
- * @llr LLR-FCS-ENG-016 IDLE, FLY and OEI: N1 below 55 % for 0.3 s shall give FAILED.
- * @llr LLR-FCS-ENG-017 FLY shall become OEI in flight when the other engine does not deliver
- *      power, and OEI shall return to FLY when it does again or on the ground.
- * @llr LLR-FCS-ENG-018 SHUTDOWN shall become OFF when N1 falls below 8 %; FAILED and ABORT shall
- *      become OFF when the switch is set to OFF.
- * @trace HLR-FCS-050, HLR-FCS-051, HLR-FCS-055, HLR-FCS-056, HLR-FCS-057
+ *      begin a start in CRANK with no fuel, light-off not seen and no abort reason.
+ * @llr LLR-FCS-ENG-032 RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above 66 % shall give
+ *      FLY with the governor integrator at 0 when the switch is at FLY, or IDLE with the
+ *      governor integrator at the present fuel; more than 10 s, or N1 below 15 %, shall give
+ *      FAILED with the failure latched.
+ * @llr LLR-FCS-ENG-018 SHUTDOWN shall become OFF when N1 falls below 8 %, or IDLE when the
+ *      switch leaves OFF with N1 still at or above 66 %. MOTOR shall become ABORT after 10 s,
+ *      or OFF when the switch is set to OFF. FAILED and ABORT shall become OFF when the switch
+ *      is set to OFF, clearing the latched failure.
+ * @trace HLR-FCS-050, HLR-FCS-051, HLR-FCS-055, HLR-FCS-056, HLR-FCS-057, HLR-FCS-059
  */
 static void transitions(fcs_p1_t *p1, uint8_t i)
 {
@@ -121,70 +263,36 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
             e->gov_int = (sw == HAL_ENG_SW_FLY) ? 0.0f : e->wf;
             e->lit = true;
         } else if ((sw != HAL_ENG_SW_OFF) && !p1->health.inhibit_start) {
-            set_state(e, ENG_START);
+            set_state(e, ENG_CRANK);
             e->lit = false;
-            e->abort_reason_hot = false;
-            e->tot_peak = tot;
+            e->abort_reason = (uint8_t)ABORT_NONE;
+            e->start_timer = 0u;
             e->wf = 0.0f;
+        } else {
+            /* stays off */
         }
         break;
-    case ENG_START:
-        if (tot > e->tot_peak) {
-            e->tot_peak = tot;
-        }
-        if (tot > TOT_LIGHTOFF) {
-            e->lit = true;
-        }
-        if (sw == HAL_ENG_SW_OFF) {
-            set_state(e, ENG_ABORT);
-        } else if (tot > TOT_START_MAX) {
-            e->abort_reason_hot = true;
-            set_state(e, ENG_ABORT);
-        } else if (e->timer > START_FRAMES) {
-            set_state(e, ENG_ABORT);
-        } else if ((e->wf > 0.0f) && !e->lit && (e->exceed_tot > LIGHTOFF_FRAMES)) {
-            set_state(e, ENG_ABORT);
-        } else if (e->lit && (n1 >= N1_IDLE_REACHED)) {
-            set_state(e, ENG_IDLE);
-            e->gov_int = e->wf;
-        } else {
-            /* starting */
-        }
-        if (e->wf > 0.0f) {
-            e->exceed_tot = (uint16_t)(e->exceed_tot + 1u); /* frames since fuel on */
-        } else {
-            e->exceed_tot = 0u;
-        }
+    case ENG_CRANK:
+    case ENG_LIGHTOFF:
+    case ENG_ACCEL:
+        start_transitions(e, sw, n1, tot);
         break;
     case ENG_IDLE:
     case ENG_FLY:
     case ENG_OEI:
+        running_transitions(p1, e, other, sw, n1);
+        break;
+    case ENG_RELIGHT:
         if (sw == HAL_ENG_SW_OFF) {
             set_state(e, ENG_SHUTDOWN);
-        } else if ((sw == HAL_ENG_SW_IDLE) && (e->state != ENG_IDLE)) {
-            set_state(e, ENG_IDLE);
-            e->gov_int = e->wf;
-        } else if ((sw == HAL_ENG_SW_FLY) && (e->state == ENG_IDLE)) {
-            set_state(e, ENG_FLY);
-            e->gov_int = e->wf;
+        } else if (n1 >= N1_IDLE_REACHED) {
+            set_state(e, (sw == HAL_ENG_SW_FLY) ? ENG_FLY : ENG_IDLE);
+            e->gov_int = (sw == HAL_ENG_SW_FLY) ? 0.0f : e->wf;
+        } else if ((e->timer > RELIGHT_FRAMES) || (n1 < N1_RELIGHT_MIN)) {
+            set_state(e, ENG_FAILED);
+            e->failed_latched = true;
         } else {
-            /* keep */
-        }
-        if (n1 < N1_RUNNING_MIN) {
-            e->fail_count++;
-            if (e->fail_count >= FAIL_FRAMES) {
-                set_state(e, ENG_FAILED);
-                e->failed_latched = true;
-            }
-        } else {
-            e->fail_count = 0u;
-        }
-        if ((e->state == ENG_FLY) && !p1->in.on_ground && !delivering(other->state)) {
-            e->state = ENG_OEI;
-        } else if ((e->state == ENG_OEI) && (p1->in.on_ground || delivering(other->state))) {
-            e->state = ENG_FLY;
-        } else {
-            /* unchanged */
+            /* relighting */
         }
         break;
     case ENG_SHUTDOWN:
@@ -194,6 +302,15 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
             set_state(e, ENG_IDLE);
         } else {
             /* spooling down */
+        }
+        break;
+    case ENG_MOTOR:
+        if (sw == HAL_ENG_SW_OFF) {
+            set_state(e, ENG_OFF);
+        } else if (e->timer > MOTOR_FRAMES) {
+            set_state(e, ENG_ABORT);
+        } else {
+            /* motoring */
         }
         break;
     case ENG_FAILED:
@@ -210,9 +327,11 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
 /**
  * @brief Fuel demand and engine discretes of one engine.
  *
- * @llr LLR-FCS-ENG-019 START: the starter shall run while N1 is below 50 %; ignition and fuel
- *      shall be on from N1 12 %, with fuel starting at WF_START and rising at WF_START_RAMP per
- *      second.
+ * @llr LLR-FCS-ENG-019 CRANK shall command the starter only. LIGHTOFF shall command starter,
+ *      ignition and fuel, with fuel starting at WF_START and rising at WF_START_RAMP per second.
+ *      ACCEL shall command the starter while N1 is below 50 %, ignition, and fuel rising at
+ *      WF_START_RAMP per second, above N1 60 % moved toward the idle N1 by
+ *      K_IDLE_P x (70 % - N1) x 10 per second.
  * @llr LLR-FCS-ENG-020 IDLE: fuel shall be governed to N1 70 % by a PI loop.
  * @llr LLR-FCS-ENG-021 FLY and OEI: fuel shall be the feedforward WF_FF0 + WF_FF1 x collective
  *      plus a PI loop on rotor speed toward 100 %, plus torque sharing when both engines fly and
@@ -225,9 +344,13 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
  *      governor integrator held at the limited value.
  * @llr LLR-FCS-ENG-023 While running, fuel shall change by at most WF_ACC per second up and
  *      WF_DEC per second down and stay at or above WF_MIN_RUN.
+ * @llr LLR-FCS-ENG-033 RELIGHT shall command ignition and fuel without the starter, the fuel
+ *      starting at WF_RELIGHT and rising at WF_RELIGHT_RAMP per second up to WF_RELIGHT_MAX.
+ *      MOTOR shall command the starter only, with the fuel valve closed.
  * @llr LLR-FCS-ENG-024 In OFF, SHUTDOWN, FAILED and ABORT the fuel valve shall be closed, with
  *      no fuel, no ignition and no starter.
- * @trace HLR-FCS-050, HLR-FCS-052, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-057, HLR-FCS-058
+ * @trace HLR-FCS-050, HLR-FCS-052, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-057, HLR-FCS-058,
+ *        HLR-FCS-059
  */
 static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
 {
@@ -240,16 +363,31 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
     cmd->fuel_valve[i] = false;
 
     switch (e->state) {
-    case ENG_START:
+    case ENG_CRANK:
+    case ENG_MOTOR:
+        cmd->starter[i] = true;
+        wf = 0.0f;
+        break;
+    case ENG_LIGHTOFF:
+        cmd->starter[i] = true;
+        cmd->ignition[i] = true;
+        cmd->fuel_valve[i] = true;
+        wf = (e->wf <= 0.0f) ? WF_START : (e->wf + (WF_START_RAMP * FCS_DT));
+        break;
+    case ENG_ACCEL:
         cmd->starter[i] = (s->n1 < N1_STARTER_OFF);
-        if ((s->n1 >= N1_FUEL_ON) || (e->wf > 0.0f)) {
-            cmd->ignition[i] = true;
-            cmd->fuel_valve[i] = true;
-            wf = (e->wf <= 0.0f) ? WF_START : (e->wf + (WF_START_RAMP * FCS_DT));
-            if (s->n1 > 60.0f) {
-                wf = e->wf + (K_IDLE_P * (N1_IDLE_REF - s->n1) * FCS_DT * 10.0f);
-            }
+        cmd->ignition[i] = true;
+        cmd->fuel_valve[i] = true;
+        wf = e->wf + (WF_START_RAMP * FCS_DT);
+        if (s->n1 > 60.0f) {
+            wf = e->wf + (K_IDLE_P * (N1_IDLE_REF - s->n1) * FCS_DT * 10.0f);
         }
+        break;
+    case ENG_RELIGHT:
+        cmd->ignition[i] = true;
+        cmd->fuel_valve[i] = true;
+        wf = (e->wf <= 0.0f) ? WF_RELIGHT
+                             : fcs_clamp(e->wf + (WF_RELIGHT_RAMP * FCS_DT), 0.0f, WF_RELIGHT_MAX);
         break;
     case ENG_IDLE:
         cmd->fuel_valve[i] = true;
@@ -315,8 +453,10 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
  *      write the engine commands through the HAL.
  * @llr LLR-FCS-ENG-027 It shall publish to P0 the engine states, whether no engine delivers
  *      power, whether one engine is inoperative, the smallest torque margin to the active
- *      limit (100 when none delivers power), and whether any engine runs or starts.
- * @trace HLR-FCS-050, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-083
+ *      limit (100 when none delivers power), whether any engine starts, relights or runs, and
+ *      whether any engine is in a start phase; and publish telemetry with the states, switches,
+ *      fuel, engine data, abort reasons and relight attempts.
+ * @trace HLR-FCS-050, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-083, HLR-FCS-090
  */
 void fcs_proc_engine(void *arg)
 {
@@ -360,10 +500,11 @@ void fcs_proc_engine(void *arg)
                 o.tq_margin = m;
             }
         }
-        if ((e->state == ENG_IDLE) || delivering(e->state) || (e->state == ENG_START)) {
+        if ((e->state == ENG_IDLE) || delivering(e->state) || starting(e->state) ||
+            (e->state == ENG_RELIGHT)) {
             o.any_running = true;
         }
-        if (e->state == ENG_START) {
+        if (starting(e->state)) {
             o.any_starting = true;
         }
     }
@@ -379,6 +520,8 @@ void fcs_proc_engine(void *arg)
         t.n1[i] = p1->in.eng[i].n1;
         t.tot[i] = p1->in.eng[i].tot;
         t.tq[i] = p1->in.eng[i].torque;
+        t.abort_reason[i] = p1->e[i].abort_reason;
+        t.relights[i] = p1->e[i].relights;
     }
     t.nr = p1->in.nr;
     (void)azos_sampling_write(l->os, PORT_TLM_ENG, &t, (uint16_t)sizeof(t));
@@ -389,9 +532,10 @@ void fcs_proc_engine(void *arg)
  *
  * @llr LLR-FCS-ENG-028 The monitoring process shall publish to P2, per engine, the state and
  *      whether TOT, torque and N1 exceed the active limits (torque by more than 2 %), whether
- *      the start aborted and whether a failure is latched; and whether one engine is
- *      inoperative, the rotor speed and whether the aircraft is airborne.
- * @trace HLR-FCS-054, HLR-FCS-055, HLR-FCS-061
+ *      the start aborted (MOTOR or ABORT) and why, whether a relight is in progress and whether
+ *      a failure is latched; and whether one engine is inoperative, the rotor speed and whether
+ *      the aircraft is airborne.
+ * @trace HLR-FCS-054, HLR-FCS-055, HLR-FCS-059, HLR-FCS-061
  */
 void fcs_proc_eng_monitor(void *arg)
 {
@@ -409,7 +553,9 @@ void fcs_proc_eng_monitor(void *arg)
         s->overtemp[i] = running && (p1->in.eng[i].tot > lim[1]);
         s->overtorque[i] = running && (p1->in.eng[i].torque > (lim[2] + 2.0f));
         s->n1_high[i] = running && (p1->in.eng[i].n1 > lim[0]);
-        s->abort[i] = (e->state == ENG_ABORT);
+        s->abort[i] = (e->state == ENG_ABORT) || (e->state == ENG_MOTOR);
+        s->abort_reason[i] = e->abort_reason;
+        s->relight[i] = (e->state == ENG_RELIGHT);
         s->failed[i] = e->failed_latched;
     }
     s->oei = (p1->e[0].state == ENG_OEI) || (p1->e[1].state == ENG_OEI);
