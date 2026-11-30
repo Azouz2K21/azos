@@ -103,6 +103,18 @@ static bool reply_contains(const char *text)
     return false;
 }
 
+/** No lane has latched any of its cross-lane inputs failed (healthy aircraft). */
+static bool no_input_failures(void)
+{
+    int i, g;
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        for (g = 0; g < (int)IN_COUNT; g++) {
+            if (W.lane[i].fcs.p0.in_failed[g] != 0u) return false;
+        }
+    }
+    return true;
+}
+
 /** Fly, recording the largest attitude and the extreme heights. */
 typedef struct {
     double max_att_deg, min_alt, max_alt;
@@ -196,6 +208,7 @@ static void s_engine_start(void)
     UT_ASSERT(nr_peak < 104.0);
     UT_EQ(tlm(0)->fcs.phase, PH_GROUND_RUN);
     UT_ASSERT(!W.heli.crashed);
+    UT_ASSERT(no_input_failures()); /* switches moved and lanes agreed */
 }
 
 /* @verifies HLR-FCS-053 HLR-FCS-054 */
@@ -341,6 +354,7 @@ static void s_auto_hover_from_cruise(void)
     UT_ASSERT(fabs(wt.max_alt - a0) < 5.0 && fabs(a0 - wt.min_alt) < 5.0);
     printf("    hover after %d s, altitude %.1f..%.1f m (start %.1f), max attitude %.1f deg\n", t + 5,
            wt.min_alt, wt.max_alt, a0, wt.max_att_deg);
+    UT_ASSERT(no_input_failures()); /* buttons pressed and lanes agreed */
 }
 
 /* ---- Redundancy management ---------------------------------------------------------------------- */
@@ -618,6 +632,7 @@ static void s_maintenance_and_rigging(void)
     W.ck.maint_sw = false;
     run(1.0);
     UT_EQ(tlm(0)->health.maint_active, 0);
+    UT_ASSERT(no_input_failures());
 }
 
 /* @verifies HLR-FCS-080 HLR-FCS-082 */

@@ -127,6 +127,12 @@ typedef enum {
     SG_COUNT
 } fcs_sensor_group_t;
 
+/** Cross-lane inputs outside the sensor groups: values, cockpit selections and discretes. */
+typedef enum {
+    IN_HYD1 = 0, IN_HYD2, IN_BUS, IN_SEL_HDG, IN_SEL_ALT, IN_SEL_SPD, IN_SEL_WPN, IN_SEL_WPE,
+    IN_WOW, IN_MAINT_SW, IN_DIRECT_SW, IN_ENG_SW1, IN_ENG_SW2, IN_BUTTONS, IN_COUNT
+} fcs_input_t;
+
 /** Crew-alerting levels. */
 typedef enum { CAS_NONE = 0, CAS_ADVISORY, CAS_CAUTION, CAS_WARNING } fcs_cas_level_t;
 
@@ -147,6 +153,7 @@ typedef enum {
     FLT_PBIT_CPU = 1, FLT_PBIT_RAM, FLT_PBIT_ROM, FLT_PBIT_NVM, FLT_PBIT_WDG, FLT_PBIT_CONFIG,
     FLT_PBIT_IO, FLT_PBIT_CCDL, FLT_PBIT_SENSORS,
     FLT_SENSOR = 20,          /**< detail: group * 16 + lane */
+    FLT_INPUT = 21,           /**< detail: input * 16 + lane */
     FLT_CCDL_LINK = 30,       /**< detail: lane */
     FLT_LANE_VOTED_OUT = 31,  /**< detail: lane */
     FLT_LANE_WRAP = 32,       /**< detail: actuator */
@@ -369,6 +376,7 @@ typedef struct {
     bool ap_disc;                     /**< Autopilot disconnect annunciation. */
     uint8_t sens_failed[SG_COUNT];    /**< Bit l: lane l's sensor in this group failed (latched). */
     uint8_t sens_invalid[SG_COUNT];   /**< Bit l: lane l reports this group invalid now. */
+    uint8_t in_failed[IN_COUNT];      /**< Bit l: lane l's input (fcs_input_t) failed (latched). */
     bool group_ok[SG_COUNT];          /**< Group has a valid voted value. */
     uint8_t ccdl_ok;                  /**< Bit l: messages from lane l fresh and intact. */
     uint8_t engaged;                  /**< Bit l: lane l engaged. */

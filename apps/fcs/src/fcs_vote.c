@@ -16,6 +16,15 @@
 /** Largest number of values in a sensor group. */
 #define GROUP_MAX 6u
 
+/** Consecutive miscompare frames before a lane's discrete or button word is latched (1 s). */
+#define DISCRETE_PERSIST FCS_FRAMES(1000u)
+
+/** Miscompare thresholds of the monitored values: hydraulic pressures (bar), bus voltage (V),
+ *  selected heading (rad), altitude (m), speed (m/s) and waypoint (m). Discretes must match. */
+static const float k_in_thr[(uint8_t)IN_SEL_WPE + 1u] = {
+    20.0f, 20.0f, 2.0f, 0.035f, 5.0f, 1.0f, 5.0f, 5.0f
+};
+
 /** Voting description of a sensor group. */
 typedef struct {
     uint8_t n;                  /**< Values in the group. */
@@ -278,14 +287,140 @@ static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
 }
 
 /**
+ * @brief Count each lane's miscompare of a monitored input and latch it failed when it persists.
+ *
+ * @llr LLR-FCS-VOT-016 When three lanes take part in the vote of a monitored input, a lane whose
+ *      input miscompares with the vote for SENSOR_PERSIST (100 ms) consecutive frames for a
+ *      value, or DISCRETE_PERSIST (1 s) for a discrete or the button word, shall have that
+ *      input latched failed, which excludes it from the vote; its counter shall reset on any
+ *      agreeing frame.
+ * @trace HLR-FCS-012, HLR-FCS-013
+ */
+static void input_monitor(fcs_p0_t *p0, fcs_input_t item, const bool use[HAL_LANES], uint8_t n,
+                          const bool bad[HAL_LANES])
+{
+    uint32_t limit = ((uint8_t)item >= (uint8_t)IN_WOW) ? DISCRETE_PERSIST : SENSOR_PERSIST;
+    uint8_t l;
+    if (n == 3u) {
+        for (l = 0u; l < HAL_LANES; l++) {
+            if (use[l] && bad[l]) {
+                if (p0->in_miscount[item][l] < 255u) {
+                    p0->in_miscount[item][l]++;
+                }
+                if (p0->in_miscount[item][l] >= limit) {
+                    p0->in_failed[item] = (uint8_t)(p0->in_failed[item] | (1u << l));
+                }
+            } else {
+                p0->in_miscount[item][l] = 0u;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Lanes whose value of an input may take part in its vote.
+ *
+ * @llr LLR-FCS-VOT-015 A lane's input shall take part in its vote only when the lane's message
+ *      is fresh, the input is not latched failed for that lane and, for a value, the value is
+ *      finite.
+ * @trace HLR-FCS-012, HLR-FCS-013
+ */
+static uint8_t input_use(const fcs_p0_t *p0, fcs_input_t item, const float v[HAL_LANES],
+                         bool use[HAL_LANES])
+{
+    uint8_t l;
+    uint8_t n = 0u;
+    for (l = 0u; l < HAL_LANES; l++) {
+        use[l] = p0->sens_fresh[l] && ((p0->in_failed[item] & (uint8_t)(1u << l)) == 0u) &&
+                 fcs_finite(v[l]);
+        n = (uint8_t)(n + (use[l] ? 1u : 0u));
+    }
+    return n;
+}
+
+/**
+ * @brief Vote and monitor one value input (hydraulics, bus voltage, a cockpit selection).
+ *
+ * @llr LLR-FCS-VOT-011 Hydraulic pressures, power-bus voltage and the cockpit selections
+ *      (heading as an angle) shall be voted as values (LLR-FCS-VOT-001) from the lanes taking
+ *      part, and a lane shall miscompare when its value differs from the vote by more than the
+ *      input's threshold in k_in_thr.
+ * @trace HLR-FCS-011, HLR-FCS-012
+ */
+static float vote_value_input(fcs_p0_t *p0, fcs_input_t item, const float v[HAL_LANES])
+{
+    bool use[HAL_LANES];
+    bool bad[HAL_LANES];
+    bool angle = (item == IN_SEL_HDG);
+    uint8_t n = input_use(p0, item, v, use);
+    float out = fcs_vote_value(v, use, angle, NULL);
+    uint8_t l;
+    for (l = 0u; l < HAL_LANES; l++) {
+        float d = v[l] - out;
+        if (angle) {
+            d = fcs_wrap_pi(d);
+        }
+        bad[l] = use[l] && (fcs_absf(d) > k_in_thr[item]);
+    }
+    input_monitor(p0, item, use, n, bad);
+    return out;
+}
+
+/**
+ * @brief Vote and monitor one discrete input (a switch or the button word).
+ *
+ * @llr LLR-FCS-VOT-012 Weight on wheels, the maintenance switch and the direct-law switch shall
+ *      be majority-voted (LLR-FCS-VOT-004) from the lanes taking part; each engine switch shall
+ *      take the middle position; each button shall be set when the majority of the lanes
+ *      taking part report it. A lane shall miscompare when its discrete, or its button word,
+ *      differs from the vote.
+ * @trace HLR-FCS-013
+ */
+static uint32_t vote_discrete_input(fcs_p0_t *p0, fcs_input_t item, const uint32_t v[HAL_LANES])
+{
+    float f[HAL_LANES];
+    bool use[HAL_LANES];
+    bool bad[HAL_LANES];
+    bool b[HAL_LANES];
+    uint32_t out = 0u;
+    uint8_t n;
+    uint8_t l;
+    uint8_t i;
+    for (l = 0u; l < HAL_LANES; l++) {
+        f[l] = (float)v[l];
+    }
+    n = input_use(p0, item, f, use);
+    if (item == IN_BUTTONS) {
+        for (i = 0u; i < 16u; i++) {
+            uint32_t bit = (uint32_t)1u << i;
+            for (l = 0u; l < HAL_LANES; l++) {
+                b[l] = ((v[l] & bit) != 0u);
+            }
+            if (fcs_vote_majority(b, use)) {
+                out |= bit;
+            }
+        }
+    } else if ((item == IN_ENG_SW1) || (item == IN_ENG_SW2)) {
+        out = (uint32_t)(fcs_vote_value(f, use, false, NULL) + 0.25f);
+    } else {
+        for (l = 0u; l < HAL_LANES; l++) {
+            b[l] = (v[l] != 0u);
+        }
+        out = fcs_vote_majority(b, use) ? 1u : 0u;
+    }
+    for (l = 0u; l < HAL_LANES; l++) {
+        bad[l] = use[l] && (v[l] != out);
+    }
+    input_monitor(p0, item, use, n, bad);
+    return out;
+}
+
+/**
  * @brief Vote all sensor groups, discretes and cockpit selections.
  *
- * @llr LLR-FCS-VOT-010 fcs_vote_sensors shall vote every sensor group.
- * @llr LLR-FCS-VOT-011 Hydraulic pressures, selections (heading as an angle) and power-bus
- *      voltage shall be voted as values from the fresh messages.
- * @llr LLR-FCS-VOT-012 Weight on wheels, the maintenance switch and the direct-law switch shall
- *      be majority-voted from the fresh messages; each engine switch shall take the middle
- *      position; each button shall be set when the majority of fresh messages report it.
+ * @llr LLR-FCS-VOT-010 fcs_vote_sensors shall vote every sensor group, then every monitored
+ *      input (fcs_input_t) with LLR-FCS-VOT-011 and LLR-FCS-VOT-012; weight on wheels and the
+ *      maintenance and direct-law switches shall be taken as 1 when non-zero.
  * @trace HLR-FCS-011, HLR-FCS-013
  */
 void fcs_vote_sensors(fcs_p0_t *p0)
@@ -293,60 +428,51 @@ void fcs_vote_sensors(fcs_p0_t *p0)
     uint8_t g;
     uint8_t l;
     uint8_t i;
-    bool use[HAL_LANES];
-    bool b[HAL_LANES];
     float col[HAL_LANES];
+    uint32_t d[HAL_LANES];
 
     for (g = 0u; g < (uint8_t)SG_COUNT; g++) {
         vote_group(p0, (fcs_sensor_group_t)g);
     }
 
-    for (l = 0u; l < HAL_LANES; l++) {
-        use[l] = p0->sens_fresh[l];
-    }
     for (i = 0u; i < HAL_HYD; i++) {
         for (l = 0u; l < HAL_LANES; l++) {
             col[l] = p0->rx_sens[l].hyd[i];
         }
-        p0->v.hyd[i] = fcs_vote_value(col, use, false, NULL);
-    }
-    for (i = 0u; i < 5u; i++) {
-        for (l = 0u; l < HAL_LANES; l++) {
-            col[l] = p0->rx_sens[l].sel[i];
-        }
-        p0->v.sel[i] = fcs_vote_value(col, use, (i == 0u), NULL);
+        p0->v.hyd[i] = vote_value_input(p0, (fcs_input_t)((uint8_t)IN_HYD1 + i), col);
     }
     for (l = 0u; l < HAL_LANES; l++) {
         col[l] = p0->rx_sens[l].bus_volts;
     }
-    p0->v.bus_volts = fcs_vote_value(col, use, false, NULL);
+    p0->v.bus_volts = vote_value_input(p0, IN_BUS, col);
+    for (i = 0u; i < 5u; i++) {
+        for (l = 0u; l < HAL_LANES; l++) {
+            col[l] = p0->rx_sens[l].sel[i];
+        }
+        p0->v.sel[i] = vote_value_input(p0, (fcs_input_t)((uint8_t)IN_SEL_HDG + i), col);
+    }
 
     for (l = 0u; l < HAL_LANES; l++) {
-        b[l] = (p0->rx_sens[l].wow != 0u);
+        d[l] = (p0->rx_sens[l].wow != 0u) ? 1u : 0u;
     }
-    p0->v.wow = fcs_vote_majority(b, use);
+    p0->v.wow = (vote_discrete_input(p0, IN_WOW, d) != 0u);
     for (l = 0u; l < HAL_LANES; l++) {
-        b[l] = (p0->rx_sens[l].maint_sw != 0u);
+        d[l] = (p0->rx_sens[l].maint_sw != 0u) ? 1u : 0u;
     }
-    p0->v.maint_sw = fcs_vote_majority(b, use);
+    p0->v.maint_sw = (vote_discrete_input(p0, IN_MAINT_SW, d) != 0u);
     for (l = 0u; l < HAL_LANES; l++) {
-        b[l] = (p0->rx_sens[l].direct_sw != 0u);
+        d[l] = (p0->rx_sens[l].direct_sw != 0u) ? 1u : 0u;
     }
-    p0->v.direct_sw = fcs_vote_majority(b, use);
+    p0->v.direct_sw = (vote_discrete_input(p0, IN_DIRECT_SW, d) != 0u);
     for (i = 0u; i < HAL_ENGINES; i++) {
         for (l = 0u; l < HAL_LANES; l++) {
-            col[l] = (float)p0->rx_sens[l].eng_sw[i];
+            d[l] = p0->rx_sens[l].eng_sw[i];
         }
-        p0->v.eng_sw[i] = (uint8_t)(fcs_vote_value(col, use, false, NULL) + 0.25f);
+        p0->v.eng_sw[i] =
+            (uint8_t)vote_discrete_input(p0, (fcs_input_t)((uint8_t)IN_ENG_SW1 + i), d);
     }
-    p0->v.buttons = 0u;
-    for (i = 0u; i < 16u; i++) {
-        uint32_t bit = (uint32_t)1u << i;
-        for (l = 0u; l < HAL_LANES; l++) {
-            b[l] = ((p0->rx_sens[l].buttons & bit) != 0u);
-        }
-        if (fcs_vote_majority(b, use)) {
-            p0->v.buttons |= bit;
-        }
+    for (l = 0u; l < HAL_LANES; l++) {
+        d[l] = p0->rx_sens[l].buttons & 0xFFFFu;
     }
+    p0->v.buttons = vote_discrete_input(p0, IN_BUTTONS, d);
 }

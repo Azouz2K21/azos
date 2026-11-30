@@ -360,9 +360,10 @@ rotor (one servo).
 - **Requirement:** Every minor frame each lane shall read its own sensors and cockpit discretes,
   send them with a counter and a CRC-32 to the other lanes over the CCDL, and accept a message
   from another lane only when it is intact, comes from the expected lane and carries a counter
-  different from that of the last message accepted.
-- **Rationale:** Every lane votes on the same set of sensor data; corrupt or repeated messages
-  are not used.
+  later than that of the last message accepted (after the link has been lost, any new counter,
+  so that a restarted lane is taken back).
+- **Rationale:** Every lane votes on the same set of sensor data; corrupt, repeated, replayed or
+  out-of-order messages are not used.
 - **Allocation:** P0
 - **DAL:** A
 
@@ -380,7 +381,9 @@ rotor (one servo).
 - **Requirement:** With three sensors taking part, each lane shall latch as failed a sensor that
   differs from the voted value by more than the group threshold for SENSOR_PERSIST (100 ms,
   16) consecutive frames, shall exclude failed, invalid and non-finite sensors from the vote, and
-  shall declare a group valid while at least one sensor takes part.
+  shall declare a group valid while at least one sensor takes part. The hydraulic pressures, the
+  power-bus voltage and the cockpit selections received over the CCDL shall be voted, monitored
+  and excluded in the same way, each with its own threshold.
 - **Rationale:** A failed sensor is removed so that a second failure can still be handled.
 - **Allocation:** P0
 - **DAL:** A
@@ -389,9 +392,11 @@ rotor (one servo).
 
 - **Requirement:** Each lane shall majority-vote the weight-on-wheels, maintenance and direct-law
   switches and the cockpit pushbuttons over the fresh lane messages, and take the middle
-  position of each engine control switch.
-- **Rationale:** All lanes act on the same discrete inputs, and one failed switch contact cannot
-  change a mode.
+  position of each engine control switch. With three lanes taking part, a lane whose discrete,
+  or pushbutton word, differs from the vote for DISCRETE_PERSIST (1 s) shall have that input
+  latched failed and excluded from the vote.
+- **Rationale:** All lanes act on the same discrete inputs, one failed switch contact cannot
+  change a mode, and a contact that stays wrong is found before a second failure.
 - **Allocation:** P0
 - **DAL:** A
 
@@ -866,7 +871,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | ENG 1 START ABORT, ENG 2 START ABORT | Caution | engine status reports the start aborted |
 | FCC POWER | Caution | power-low fault active |
 | GNSS FAIL, RADALT FAIL, AIR DATA FAIL | Advisory | the voted group is invalid |
-| SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid |
+| SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid, or a lane's cross-lane input is latched failed |
 | MAINT MODE | Advisory | maintenance mode active |
 | IBIT IN PROGRESS | Advisory | initiated BIT running |
 | ENG 1 STARTING, ENG 2 STARTING | Advisory | the engine is in CRANK, LIGHTOFF or ACCEL |
