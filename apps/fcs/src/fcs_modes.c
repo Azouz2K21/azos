@@ -21,7 +21,7 @@
 /** Rotor speed below which the rotor counts as stopped, %. */
 #define NR_STOPPED 10.0f
 /** Frames shown for an autopilot disconnect. */
-#define AP_DISC_FRAMES 200u
+#define AP_DISC_FRAMES FCS_FRAMES(2000u)
 
 /**
  * @brief Whether a phase is a ground phase.
@@ -203,7 +203,7 @@ static void autopilot(fcs_p0_t *p0)
 }
 
 /**
- * @brief Mode logic process (100 Hz).
+ * @brief Mode logic process (160 Hz, every minor frame).
  *
  * @llr LLR-FCS-MOD-013 The modes process shall select the law, enter forward-flight mode when
  *      airborne with forward ground speed above 15 m/s and leave it below 10 m/s or on the

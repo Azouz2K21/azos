@@ -10,8 +10,8 @@
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
-/** Consecutive miscompare frames before a sensor is declared failed. */
-#define SENSOR_PERSIST 10u
+/** Consecutive miscompare frames before a sensor is declared failed (100 ms, 16 frames). */
+#define SENSOR_PERSIST FCS_FRAMES(100u)
 
 /** Largest number of values in a sensor group. */
 #define GROUP_MAX 6u
@@ -205,7 +205,7 @@ static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const float in[GROUP
  *      lane's message is fresh, its valid bit for the group is set, the sensor is not latched
  *      failed, and all its values are finite.
  * @llr LLR-FCS-VOT-008 When three sensors take part, a sensor whose difference from the voted
- *      value exceeds the group threshold for any value in SENSOR_PERSIST (10) consecutive
+ *      value exceeds the group threshold for any value in SENSOR_PERSIST (100 ms, 16) consecutive
  *      frames shall be latched failed; its counter shall reset on any agreeing frame.
  * @llr LLR-FCS-VOT-009 The group shall be valid when at least one sensor took part, and the
  *      number of sensors used shall be recorded.

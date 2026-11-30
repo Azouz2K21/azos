@@ -15,14 +15,18 @@
 #define NR_HIGH 108.0f          /**< Rotor speed high warning, %. */
 #define ACT_TRACK_ERR 0.15f     /**< Servo tracking error that counts as a fault. */
 
-/** Persistence counter indices (50 Hz). */
+/** Persistence counter indices (80 Hz). */
 enum {
     PS_HYD1 = 0, PS_HYD2, PS_POWER, PS_NR_LOW, PS_NR_HIGH, PS_ACT0, PS_ACT1, PS_ACT2, PS_ACT3,
     PS_COUNT
 };
 
-/** Persistence limits, frames of 20 ms. */
-static const uint16_t k_persist[PS_COUNT] = { 10u, 10u, 10u, 25u, 10u, 25u, 25u, 25u, 25u };
+/** Persistence limits, half-rate frames of 12.5 ms (0.2 s or 0.5 s). */
+static const uint16_t k_persist[PS_COUNT] = {
+    FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(500u),
+    FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(500u), FCS_HALF_FRAMES(500u), FCS_HALF_FRAMES(500u),
+    FCS_HALF_FRAMES(500u)
+};
 
 /**
  * @brief Initialise partition P2.
@@ -177,7 +181,7 @@ static void os_events(fcs_lane_t *l)
 }
 
 /**
- * @brief Continuous BIT process (50 Hz).
+ * @brief Continuous BIT process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-HLT-008 CBIT shall read the engine status port and, with FCS status available,
  *      set the sensor faults (latched miscompare or reported invalid, per group and lane), the
@@ -254,7 +258,7 @@ void fcs_proc_cbit(void *arg)
 }
 
 /**
- * @brief Operating-system health process (10 Hz, once per major frame).
+ * @brief Operating-system health process (40 Hz, once per major frame).
  *
  * @llr LLR-FCS-HLT-020 The OS-health process shall run once per major frame and record the
  *      AZOS health-monitor events written since its last run as in LLR-FCS-HLT-007.
@@ -415,7 +419,7 @@ static void cas_alerting(const fcs_lane_t *l, fcs_p2_t *p2, const bool cond[CAS_
 }
 
 /**
- * @brief Fault-management process (50 Hz).
+ * @brief Fault-management process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-HLT-014 The fault-management process shall list the active crew alerts by level
  *      (LLR-FCS-CAS-003) and update the master warning, master caution and aural alert

@@ -2,7 +2,7 @@
  * @file world.h
  * @brief Simulation backplane: three flight-control lanes on AZOS, their hardware (sensors,
  *        cross-channel data link, servo engage relays, watchdogs, NVM), the aircraft model,
- *        the cockpit and fault injection. Steps in lockstep at 1 kHz.
+ *        the cockpit and fault injection. Steps in lockstep once per AZOS tick (625 us, 1.6 kHz).
  */
 #ifndef WORLD_H
 #define WORLD_H
@@ -92,9 +92,16 @@ typedef struct {
     char text[HAL_MAINT_MAX];
 } world_reply_t;
 
+/** Simulation step: one AZOS tick of every lane, us. */
+#define WORLD_STEP_US AZOS_TICK_US
+/** Simulation steps per second (1600). */
+#define WORLD_STEPS_PER_S (1000000u / WORLD_STEP_US)
+
 /** Whole simulation. */
 typedef struct {
-    uint64_t ms;                   /**< Backplane time, ms. */
+    uint64_t steps;                /**< Steps since start (backplane ticks). */
+    uint64_t us;                   /**< Backplane time, us. */
+    uint64_t ms;                   /**< Backplane time, whole ms (us / 1000). */
     sim_lane_t lane[HAL_LANES];    /**< Lanes. */
     heli_t heli;                   /**< Aircraft. */
     heli_in_t hin;                 /**< Aircraft inputs and faults. */

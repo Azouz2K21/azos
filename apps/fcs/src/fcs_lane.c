@@ -45,13 +45,13 @@ static const azos_hm_rule_t k_support_hm[AZOS_ERR_COUNT] = {
     { AZOS_ACT_RESET_MODULE, 0u }        /* CONFIG_CRC */
 };
 
-/** Every minor frame. */
-#define ALL 0x03FFu
-/** Even minor frames (50 Hz). */
-#define EVEN 0x0155u
-/** Odd minor frames (50 Hz). */
-#define ODD 0x02AAu
-/** First minor frame of the major frame only (10 Hz, a major-frame process). */
+/** Every minor frame (160 Hz). */
+#define ALL ((uint16_t)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
+/** Even minor frames (80 Hz). */
+#define EVEN ((uint16_t)(0x5555u & ALL))
+/** Odd minor frames (80 Hz). */
+#define ODD ((uint16_t)(0xAAAAu & ALL))
+/** First minor frame of the major frame only (40 Hz, a major-frame process). */
 #define MAJOR 0x0001u
 
 /**
@@ -135,6 +135,8 @@ const fcs_claw_ops_t *fcs_claw_for_lane(uint8_t lane)
  *      frames; fault management (tick 7) and maintenance I/O (tick 9) in odd minor frames; BIT
  *      and maintenance (tick 8) every minor frame; and the OS health check (tick 7) once per
  *      major frame, in its first minor frame. The P0 and P1 control processes shall be critical.
+ *      The execution budgets of the processes sharing a tick shall add up to no more than
+ *      AZOS_TICK_US (625 us).
  * @llr LLR-FCS-LAN-008 fcs_lane_init shall configure the inter-partition sampling and queuing
  *      ports listed in fcs_lane.h and the slack process of P2.
  * @llr LLR-FCS-LAN-009 fcs_lane_init shall return the result of azos_init with this
@@ -162,20 +164,20 @@ azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, 
         l->parts[PART_IO] = (azos_partition_cfg_t){ "IO", 'D', 0x0200u, fcs_p3_init, l, k_support_hm };
 
         set_proc(l, PROC_INPUT, "input", PART_FCS, fcs_proc_input, ALL, 0u, 300u, true);
-        set_proc(l, PROC_VOTE, "vote", PART_FCS, fcs_proc_vote, ALL, 1u, 400u, true);
-        set_proc(l, PROC_NAV, "nav", PART_FCS, fcs_proc_nav, ALL, 1u, 300u, true);
-        set_proc(l, PROC_MODES, "modes", PART_FCS, fcs_proc_modes, ALL, 2u, 400u, true);
-        set_proc(l, PROC_GUIDANCE, "guidance", PART_FCS, fcs_proc_guidance, ALL, 2u, 400u, true);
-        set_proc(l, PROC_CLAW, "claw", PART_FCS, fcs_proc_claw, ALL, 3u, 600u, true);
-        set_proc(l, PROC_OUTPUT, "output", PART_FCS, fcs_proc_output, ALL, 4u, 600u, true);
-        set_proc(l, PROC_ENGINE, "engine", PART_ENGINE, fcs_proc_engine, ALL, 5u, 600u, true);
+        set_proc(l, PROC_VOTE, "vote", PART_FCS, fcs_proc_vote, ALL, 1u, 300u, true);
+        set_proc(l, PROC_NAV, "nav", PART_FCS, fcs_proc_nav, ALL, 1u, 250u, true);
+        set_proc(l, PROC_MODES, "modes", PART_FCS, fcs_proc_modes, ALL, 2u, 250u, true);
+        set_proc(l, PROC_GUIDANCE, "guidance", PART_FCS, fcs_proc_guidance, ALL, 2u, 300u, true);
+        set_proc(l, PROC_CLAW, "claw", PART_FCS, fcs_proc_claw, ALL, 3u, 500u, true);
+        set_proc(l, PROC_OUTPUT, "output", PART_FCS, fcs_proc_output, ALL, 4u, 500u, true);
+        set_proc(l, PROC_ENGINE, "engine", PART_ENGINE, fcs_proc_engine, ALL, 5u, 500u, true);
         set_proc(l, PROC_ENG_MON, "eng_mon", PART_ENGINE, fcs_proc_eng_monitor, EVEN, 6u, 400u, false);
-        set_proc(l, PROC_CBIT, "cbit", PART_HEALTH, fcs_proc_cbit, EVEN, 7u, 500u, false);
-        set_proc(l, PROC_FAULTS, "faults", PART_HEALTH, fcs_proc_faults, ODD, 7u, 500u, false);
-        set_proc(l, PROC_BIT, "bit_maint", PART_HEALTH, fcs_proc_bit, ALL, 8u, 600u, false);
-        set_proc(l, PROC_TELEMETRY, "telemetry", PART_IO, fcs_proc_telemetry, EVEN, 9u, 600u, false);
-        set_proc(l, PROC_MAINT_IO, "maint_io", PART_IO, fcs_proc_maint_io, ODD, 9u, 600u, false);
-        set_proc(l, PROC_OS_HEALTH, "os_health", PART_HEALTH, fcs_proc_os_health, MAJOR, 7u, 300u, false);
+        set_proc(l, PROC_CBIT, "cbit", PART_HEALTH, fcs_proc_cbit, EVEN, 7u, 350u, false);
+        set_proc(l, PROC_FAULTS, "faults", PART_HEALTH, fcs_proc_faults, ODD, 7u, 350u, false);
+        set_proc(l, PROC_BIT, "bit_maint", PART_HEALTH, fcs_proc_bit, ALL, 8u, 500u, false);
+        set_proc(l, PROC_TELEMETRY, "telemetry", PART_IO, fcs_proc_telemetry, EVEN, 9u, 500u, false);
+        set_proc(l, PROC_MAINT_IO, "maint_io", PART_IO, fcs_proc_maint_io, ODD, 9u, 500u, false);
+        set_proc(l, PROC_OS_HEALTH, "os_health", PART_HEALTH, fcs_proc_os_health, MAJOR, 7u, 250u, false);
 
         set_port(l, PORT_FCS_TO_ENG, "fcs_to_eng", AZOS_PORT_SAMPLING, PART_FCS, PART_ENGINE,
                  sizeof(msg_fcs_to_eng_t), 0u, 30000u);

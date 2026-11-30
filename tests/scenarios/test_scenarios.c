@@ -25,7 +25,7 @@ static void replies_mark(void);
 
 static void run(double s)
 {
-    uint64_t n = (uint64_t)(s * 1000.0 + 0.5);
+    uint64_t n = (uint64_t)(s * WORLD_STEPS_PER_S + 0.5);
     while (n-- > 0u) {
         world_step(&W);
     }
@@ -111,7 +111,7 @@ typedef struct {
 
 static void fly(double s, watch_t *wt)
 {
-    uint64_t n = (uint64_t)(s * 1000.0 + 0.5);
+    uint64_t n = (uint64_t)(s * WORLD_STEPS_PER_S + 0.5);
     while (n-- > 0u) {
         double a;
         world_step(&W);
@@ -151,14 +151,16 @@ static void s_power_up(void)
         UT_EQ(tlm(i)->fcs.lane_state, LS_OPERATE);
         UT_EQ(tlm(i)->fcs.phase, PH_GROUND_OFF);
         UT_EQ(tlm(i)->fcs.ccdl_ok, 7);
-        /* three rate groups: 100 Hz (minor frame), 50 Hz, and 10 Hz (major frame). Budget
+        /* three rate groups: 160 Hz (minor frame), 80 Hz, and 40 Hz (major frame). Budget
          * overruns are not checked: execution time on a desktop host is not deterministic. */
         UT_EQ(azos_process_stats(&W.lane[i].os, PROC_INPUT, &fast), AZOS_OK);
         UT_EQ(azos_process_stats(&W.lane[i].os, PROC_CBIT, &half), AZOS_OK);
         UT_EQ(azos_process_stats(&W.lane[i].os, PROC_OS_HEALTH, &major), AZOS_OK);
         UT_ASSERT(fast.releases > 100u);
         UT_ASSERT(abs((int)fast.releases - 2 * (int)half.releases) <= 2);
-        UT_ASSERT(abs((int)fast.releases - 10 * (int)major.releases) <= 10);
+        UT_ASSERT(abs((int)fast.releases - (int)AZOS_MINORS_PER_MAJOR * (int)major.releases) <=
+                  (int)AZOS_MINORS_PER_MAJOR);
+        UT_ASSERT(abs((int)(W.us / AZOS_MINOR_US) - (int)fast.releases) <= 100); /* 160 Hz */
     }
 }
 

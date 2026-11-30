@@ -19,13 +19,22 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "azos/azos_limits.h"
 #include "hal.h"
 
 /** FCS software part number and version. */
 #define FCS_VERSION "AZOS-FCS 1.1.0"
 
-/** Period of the 100 Hz processes, s. */
-#define FCS_DT 0.01f
+/** Rate of the full-rate processes, which run every minor frame, Hz (160). */
+#define FCS_RATE_HZ (1000000u / AZOS_MINOR_US)
+/** Period of the full-rate processes, s (6.25 ms). */
+#define FCS_DT ((float)AZOS_MINOR_US * 1.0e-6f)
+/** Period of the half-rate processes, which run in alternate minor frames, s (12.5 ms). */
+#define FCS_DT_HALF (2.0f * FCS_DT)
+/** Full-rate frames in a time given in milliseconds, to the nearest frame. */
+#define FCS_FRAMES(ms) ((((uint32_t)(ms) * 1000u) + (AZOS_MINOR_US / 2u)) / AZOS_MINOR_US)
+/** Half-rate frames in a time given in milliseconds, to the nearest frame. */
+#define FCS_HALF_FRAMES(ms) ((((uint32_t)(ms) * 1000u) + AZOS_MINOR_US) / (2u * AZOS_MINOR_US))
 /** Rotor speed below which maintenance mode and rigging are allowed, %. */
 #define FCS_MAINT_NR_MAX 5.0f
 /** Gravity, m/s^2. */
@@ -321,7 +330,7 @@ enum { INT_PITCH = 0, INT_ROLL = 1, INT_YAW = 2, INT_HEAVE = 3 };
 typedef struct {
     const char *name;                                                       /**< Description. */
     void (*init)(void *state);                                              /**< Reset all states. */
-    void (*step)(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out); /**< One 100 Hz step. */
+    void (*step)(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out); /**< One step. */
     void (*equalize)(void *state, const float integ[4]);                    /**< Set integrators. */
 } fcs_claw_ops_t;
 

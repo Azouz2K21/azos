@@ -28,7 +28,7 @@
 
 #define FRAME_HZ 30.0
 #define STATUS_HZ 4.0
-#define MAX_STEPS_PER_LOOP 250u
+#define MAX_STEPS_PER_LOOP 400u /* 250 ms of simulated time */
 #define R2D (180.0 / 3.14159265358979323846)
 #define WF_TO_KGH 220.0
 
@@ -600,7 +600,7 @@ static bool cmd_fault(char **tok, int n)
                 W.eng_flameout[e] = false; W.eng_hotstart[e] = false; W.eng_hungstart[e] = false;
             }
             else if (strcmp(tok[3], "flameout") == 0) W.eng_flameout[e] = true;
-            else if (strcmp(tok[3], "blowout") == 0) W.eng_blowout[e] = 200; /* 0.2 s at 1 kHz */
+            else if (strcmp(tok[3], "blowout") == 0) W.eng_blowout[e] = (int)(WORLD_STEPS_PER_S / 5u);
             else if (strcmp(tok[3], "hotstart") == 0) W.eng_hotstart[e] = true;
             else if (strcmp(tok[3], "hungstart") == 0) W.eng_hungstart[e] = true;
             else return false;
@@ -913,13 +913,14 @@ int main(int argc, char **argv)
         uint32_t steps = 0;
         last = t;
         if (dt > 0.1) dt = 0.1;
-        if (!g_paused) budget += dt * g_speed * 1000.0;
+        if (!g_paused) budget += dt * g_speed * (double)WORLD_STEPS_PER_S;
         while (budget >= 1.0 && steps < MAX_STEPS_PER_LOOP) {
             world_step(&W);
             budget -= 1.0;
             steps++;
         }
-        if (budget > 50.0) budget = 50.0; /* cannot keep up: slow down instead of spiralling */
+        /* cannot keep up: slow down instead of spiralling */
+        if (budget > 0.05 * WORLD_STEPS_PER_S) budget = 0.05 * WORLD_STEPS_PER_S;
         update_counters();
         drain_events();
         if (t >= next_frame) {

@@ -443,7 +443,7 @@ static void protections(fcs_p0_t *p0)
 }
 
 /**
- * @brief Guidance process (100 Hz).
+ * @brief Guidance process (160 Hz, every minor frame).
  *
  * @llr LLR-FCS-GUI-016 In NORMAL law in flight, guidance shall run the forward-flight or the
  *      low-speed pitch and roll laws (by forward-flight mode), the yaw law and the heave law.

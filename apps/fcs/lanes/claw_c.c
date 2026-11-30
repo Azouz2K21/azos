@@ -41,8 +41,8 @@ static const float k_direct[4] = { 0.6f, 0.5f, 0.3f, 0.5f };
 static const float k_ped_ff = 0.6f;
 /** Ground stick gain for pitch and roll. */
 static const float k_ground = 0.3f;
-/** Transition offset decay per frame. */
-static const float k_fade = 0.99f;
+/** Transition offset decay per frame (1 s time constant). */
+static const float k_fade = 1.0f - FCS_DT;
 /** Sign of each axis output relative to its loop (pitch output is nose-down positive). */
 static const float k_sign[3] = { -1.0f, 1.0f, 1.0f };
 

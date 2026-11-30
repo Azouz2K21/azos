@@ -154,7 +154,7 @@ static double run_b2b(void (*shape)(fcs_claw_in_t *, unsigned), unsigned steps, 
 
 static void shape_normal(fcs_claw_in_t *in, unsigned k)
 {
-    float t = 0.01f * (float)k;
+    float t = FCS_DT * (float)k;
     in->theta = 0.05f * sinf(1.3f * t);
     in->q = 0.065f * cosf(1.3f * t);
     in->phi = 0.08f * sinf(0.9f * t);
@@ -169,7 +169,7 @@ static void shape_normal(fcs_claw_in_t *in, unsigned k)
 
 static void shape_degraded(fcs_claw_in_t *in, unsigned k)
 {
-    float t = 0.01f * (float)k;
+    float t = FCS_DT * (float)k;
     in->law = LAW_DEGRADED;
     in->heave_mode = HV_DIRECT;
     in->lever = 0.55f + 0.05f * sinf(t);
@@ -183,7 +183,7 @@ static void shape_degraded(fcs_claw_in_t *in, unsigned k)
 
 static void shape_direct(fcs_claw_in_t *in, unsigned k)
 {
-    float t = 0.01f * (float)k;
+    float t = FCS_DT * (float)k;
     in->law = LAW_DIRECT;
     in->heave_mode = HV_DIRECT;
     in->stick_lon = 0.4f * sinf(t);
@@ -213,7 +213,7 @@ static void t_claw_normal_agree(void)
     fcs_claw_out_t out[3];
     double worst;
     claws_init(integ);
-    worst = run_b2b(shape_normal, 500u, out);
+    worst = run_b2b(shape_normal, FCS_FRAMES(5000u), out);
     UT_ASSERT(worst < 0.02);
     /* the integrators move the same way */
     UT_NEAR(out[1].integ[INT_HEAVE], out[0].integ[INT_HEAVE], 0.005);
@@ -227,7 +227,7 @@ static void t_claw_degraded_agree(void)
     fcs_claw_out_t out[3];
     double worst;
     claws_init(NULL);
-    worst = run_b2b(shape_degraded, 500u, out);
+    worst = run_b2b(shape_degraded, FCS_FRAMES(5000u), out);
     UT_ASSERT(worst < 0.02);
 }
 
@@ -239,10 +239,10 @@ static void t_claw_direct(void)
     double worst;
     unsigned i;
     claws_init(NULL);
-    worst = run_b2b(shape_direct, 300u, out);
+    worst = run_b2b(shape_direct, FCS_FRAMES(3000u), out);
     UT_ASSERT(worst < 0.01);
     /* After the transition offset has decayed: lon = 0.6 stick + 0.5 q, lat = 0.6 stick - 0.3 p. */
-    for (i = 0; i < 1000u; i++) {
+    for (i = 0; i < FCS_FRAMES(10000u); i++) {
         base_input(&in);
         shape_direct(&in, 0u);
         k_claws[0]->step(g_state[0], &in, &out[0]);
@@ -260,7 +260,7 @@ static void t_claw_ground(void)
     double worst;
     unsigned i;
     claws_init(NULL);
-    worst = run_b2b(shape_ground, 400u, out);
+    worst = run_b2b(shape_ground, FCS_FRAMES(4000u), out);
     UT_ASSERT(worst < 0.01);
     for (i = 0; i < 3u; i++) {
         UT_NEAR(out[i].axis[AXIS_COLL], 0.05, 0.002);      /* flat pitch */
@@ -299,7 +299,7 @@ static void t_claw_limits_and_mixing(void)
     for (i = 0; i < 3u; i++) {
         k_claws[i]->init(g_state[i]);
         k_claws[i]->equalize(g_state[i], integ);
-        for (k = 0; k < 200u; k++) {
+        for (k = 0; k < FCS_FRAMES(2000u); k++) {
             base_input(&in);
             in.heave_mode = HV_ALT_HOLD;
             in.coll_max = 0.7f;
@@ -346,7 +346,7 @@ static void t_claw_transition_fade(void)
     for (i = 0; i < 3u; i++) {
         float before, after;
         k_claws[i]->init(g_state[i]);
-        for (k = 0; k < 50u; k++) {
+        for (k = 0; k < FCS_FRAMES(500u); k++) {
             base_input(&in);
             shape_direct(&in, 0u);
             in.stick_lon = 0.8f;
@@ -357,7 +357,7 @@ static void t_claw_transition_fade(void)
         k_claws[i]->step(g_state[i], &in, &out);
         after = out.axis[AXIS_LON];
         UT_NEAR(after, before, 0.02);   /* no step on the change of law */
-        for (k = 0; k < 600u; k++) {
+        for (k = 0; k < FCS_FRAMES(6000u); k++) {
             base_input(&in);
             k_claws[i]->step(g_state[i], &in, &out);
         }
