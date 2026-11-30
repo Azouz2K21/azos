@@ -323,7 +323,7 @@ bool fcs_log_write_pending(fcs_lane_t *l)
         uint8_t i;
         (void)memset(&r, 0, sizeof(r));
         r.seq = p2->log_seq;
-        r.time_cs = p2->uptime_frames;
+        r.time_cs = (uint32_t)(((uint64_t)p2->uptime_frames * AZOS_MINOR_US) / 10000u);
         r.power_cycle = p2->power_cycles;
         r.code = f->code;
         r.detail = f->detail;
@@ -622,7 +622,8 @@ static void cmd_faultlog(fcs_lane_t *l)
  * @brief Reply with the software and configuration identification.
  *
  * @llr LLR-FCS-MNT-017 The params command shall reply with the FCS and AZOS versions, the
- *      control-law implementation, the frame structure, the configuration CRC, the power cycle
+ *      control-law implementation, the frame structure (tick, minor and major frame in
+ *      microseconds and hertz, from azos_limits.h), the configuration CRC, the power cycle
  *      and the time since power-up, then END.
  * @trace HLR-FCS-082
  */
@@ -640,14 +641,24 @@ static void cmd_params(fcs_lane_t *l)
     put_s(&ln, fcs_claw_for_lane(l->lane)->name);
     fcs_maint_reply(l, buf);
     ln.len = 0u;
-    put_s(&ln, "FRAMES TICK 1 MS, MINOR 10 MS, MAJOR 100 MS, CONFIG CRC ");
+    put_s(&ln, "FRAMES TICK ");
+    put_u(&ln, AZOS_TICK_US);
+    put_s(&ln, " US, MINOR ");
+    put_u(&ln, AZOS_MINOR_US);
+    put_s(&ln, " US ");
+    put_u(&ln, FCS_RATE_HZ);
+    put_s(&ln, " HZ, MAJOR ");
+    put_u(&ln, AZOS_MAJOR_US);
+    put_s(&ln, " US ");
+    put_u(&ln, 1000000u / AZOS_MAJOR_US);
+    put_s(&ln, " HZ, CONFIG CRC ");
     put_x(&ln, l->os->config_crc);
     fcs_maint_reply(l, buf);
     ln.len = 0u;
     put_s(&ln, "POWER CYCLE ");
     put_u(&ln, l->p2.power_cycles);
     put_s(&ln, " UPTIME ");
-    put_u(&ln, l->p2.uptime_frames / 100u);
+    put_u(&ln, l->p2.uptime_frames / FCS_RATE_HZ);
     put_s(&ln, " S");
     fcs_maint_reply(l, buf);
     fcs_maint_reply(l, "END");

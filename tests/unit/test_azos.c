@@ -7,6 +7,15 @@
 #include "azos/azos.h"
 #include "ut.h"
 
+/* ---- Time base of the build (azos_limits.h) --------------------------------------------- */
+
+/** Every minor frame of the major frame. */
+#define ALL_MINORS ((uint16_t)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
+/** Even minor frames. */
+#define EVEN_MINORS ((uint16_t)(0x5555u & ALL_MINORS))
+/** Even minor frames in one major frame. */
+#define EVEN_PER_MAJOR ((AZOS_MINORS_PER_MAJOR + 1u) / 2u)
+
 /* ---- Test port ------------------------------------------------------------------------- */
 
 static uint32_t g_now;
@@ -96,10 +105,10 @@ static void fixture(void)
 
     /* a: every minor frame, tick 0. b: even minor frames, tick 1. c: minor 3, every 2nd
        major frame with phase 1, tick 5. d: every minor frame, tick 6, partition 1. */
-    g_procs[0] = (azos_process_cfg_t){ "a", 0, proc_a, NULL, 0x03FFu, 0, 1, 0, 300, true };
-    g_procs[1] = (azos_process_cfg_t){ "b", 0, proc_b, NULL, 0x0155u, 1, 1, 0, 300, false };
+    g_procs[0] = (azos_process_cfg_t){ "a", 0, proc_a, NULL, ALL_MINORS, 0, 1, 0, 300, true };
+    g_procs[1] = (azos_process_cfg_t){ "b", 0, proc_b, NULL, EVEN_MINORS, 1, 1, 0, 300, false };
     g_procs[2] = (azos_process_cfg_t){ "c", 1, proc_c, NULL, 0x0008u, 5, 2, 1, 300, false };
-    g_procs[3] = (azos_process_cfg_t){ "d", 1, proc_d, NULL, 0x03FFu, 6, 1, 0, 300, false };
+    g_procs[3] = (azos_process_cfg_t){ "d", 1, proc_d, NULL, ALL_MINORS, 6, 1, 0, 300, false };
 
     g_ports[0] = (azos_port_cfg_t){ "s01", AZOS_PORT_SAMPLING, 0, 1, 8, 0, 5000 };
     g_ports[1] = (azos_port_cfg_t){ "q10", AZOS_PORT_QUEUING, 1, 0, 4, 3, 0 };
@@ -171,7 +180,7 @@ static void config_rejects_bad_schedule(void)
     UT_EQ(azos_init(&g_os, &g_cfg, &g_port), AZOS_E_CONFIG);
     fixture(); g_procs[1].tick = 5;                              /* P1's window */
     UT_EQ(azos_init(&g_os, &g_cfg, &g_port), AZOS_E_CONFIG);
-    fixture(); g_procs[1].tick = 0; g_procs[1].budget_us = 800;  /* 300 + 800 > 1000 */
+    fixture(); g_procs[1].tick = 0; g_procs[1].budget_us = AZOS_TICK_US - 299u; /* sum > tick */
     UT_EQ(azos_init(&g_os, &g_cfg, &g_port), AZOS_E_CONFIG);
     fixture(); g_procs[2].major_phase = 2;
     UT_EQ(azos_init(&g_os, &g_cfg, &g_port), AZOS_E_CONFIG);
@@ -179,7 +188,7 @@ static void config_rejects_bad_schedule(void)
     UT_EQ(azos_init(&g_os, &g_cfg, &g_port), AZOS_E_CONFIG);
     fixture(); g_procs[0].minor_mask = 0;
     UT_EQ(azos_init(&g_os, &g_cfg, &g_port), AZOS_E_CONFIG);
-    fixture(); g_procs[0].minor_mask = 0x0400u;
+    fixture(); g_procs[0].minor_mask = (uint16_t)(1u << AZOS_MINORS_PER_MAJOR);
     UT_EQ(azos_init(&g_os, &g_cfg, &g_port), AZOS_E_CONFIG);
     fixture(); g_procs[0].entry = NULL;
     UT_EQ(azos_init(&g_os, &g_cfg, &g_port), AZOS_E_CONFIG);
@@ -272,7 +281,7 @@ static void multirate_major_period(void)
     UT_EQ(azos_process_stats(&g_os, 2, &s), AZOS_OK);
     UT_EQ(s.releases, 2);                 /* majors 1 and 3 */
     UT_EQ(azos_process_stats(&g_os, 1, &s), AZOS_OK);
-    UT_EQ(s.releases, 4 * 5);             /* 5 even minor frames per major frame */
+    UT_EQ(s.releases, 4 * EVEN_PER_MAJOR); /* even minor frames of 4 major frames */
     UT_EQ(azos_process_stats(&g_os, 9, &s), AZOS_E_PARAM);
 }
 
@@ -354,18 +363,18 @@ static void sampling_port_freshness(void)
     g_procs[3].entry = io_read;           /* partition 1 reads port 0 at tick 6 */
     g_procs[0].minor_mask = 0x0001u;      /* write only in minor 0 */
     g_procs[0].critical = false;
-    g_ports[0].refresh_us = 10000u;
+    g_ports[0].refresh_us = AZOS_MINOR_US;
     g_io_port = 0;
     g_io_len = 8;
     start();
     run_ticks(7);
     UT_EQ(g_io_status, AZOS_OK);
     UT_EQ(g_io_len, 8);
-    UT_EQ(g_io_age, 6000);
+    UT_EQ(g_io_age, 6u * AZOS_TICK_US);
     UT_ASSERT(memcmp(g_io_buf, "ABCDEFGH", 8) == 0);
-    run_ticks(AZOS_TICKS_PER_MINOR);      /* age 16 ms > 10 ms refresh */
+    run_ticks(AZOS_TICKS_PER_MINOR);      /* age 16 ticks > refresh of one minor frame */
     UT_EQ(g_io_status, AZOS_E_STALE);
-    UT_EQ(azos_time_us(&g_os), 17000);
+    UT_EQ(azos_time_us(&g_os), 17u * AZOS_TICK_US);
     UT_EQ(azos_time_us(NULL), 0);
 }
 
@@ -436,13 +445,13 @@ static void watchdog_needs_complete_sequence(void)
     run_ticks(AZOS_TICKS_PER_MINOR * AZOS_MINORS_PER_MAJOR * 2u);
     UT_EQ(g_kicks, 2);
     /* Stop partition 0 in the middle of a major frame: critical process a misses releases. */
-    run_ticks(AZOS_TICKS_PER_MINOR * 5u);
+    run_ticks(AZOS_TICKS_PER_MINOR * (AZOS_MINORS_PER_MAJOR / 2u));
     UT_EQ(azos_partition_stop(&g_os, 0), AZOS_OK);
-    run_ticks(AZOS_TICKS_PER_MINOR * 5u);
+    run_ticks(AZOS_TICKS_PER_MINOR * (AZOS_MINORS_PER_MAJOR - (AZOS_MINORS_PER_MAJOR / 2u)));
     UT_EQ(g_kicks, 2);
     UT_EQ(azos_process_stats(&g_os, 0, &s), AZOS_OK);
     UT_EQ(s.missed, 1);
-    UT_EQ(s.expected, 10);
+    UT_EQ(s.expected, AZOS_MINORS_PER_MAJOR);
 }
 
 /* @verifies LLR-AZOS-SCH-011 LLR-AZOS-SCH-012 HLR-AZOS-003 */
@@ -467,7 +476,7 @@ static void slack_runs_in_spare_time(void)
     start();
     run_ticks(1);  /* tick 0: a, then slack x and y (y costs 400 us) */
     UT_ASSERT(strcmp(g_trace, "axy") == 0);
-    g_cost[0] = 800;                      /* a now leaves less than the slack limit */
+    g_cost[0] = AZOS_SLACK_LIMIT_US + 100u; /* a now uses more than the slack limit */
     run_ticks(AZOS_TICKS_PER_MINOR);
     UT_EQ(g_slack_calls[0] + g_slack_calls[1] < 2 + 2 * (int)AZOS_TICKS_PER_MINOR, 1);
     (void)azos_partition_stop(&g_os, 1);  /* y belongs to P1 */
@@ -485,8 +494,8 @@ static void utilisation_is_measured(void)
     g_cost[3] = 250;                      /* d: 250 us per minor frame */
     start();
     run_ticks(AZOS_TICKS_PER_MINOR);
-    UT_EQ(azos_utilisation_pct10(&g_os, false), 50);   /* 500 us of 10 ms */
-    UT_EQ(azos_utilisation_pct10(&g_os, true), 50);
+    UT_EQ(azos_utilisation_pct10(&g_os, false), (500u * 1000u) / AZOS_MINOR_US); /* 500 us */
+    UT_EQ(azos_utilisation_pct10(&g_os, true), (500u * 1000u) / AZOS_MINOR_US);
     UT_EQ(azos_utilisation_pct10(NULL, true), 0);
 }
 
@@ -587,7 +596,7 @@ static void time_queries_and_current_partition(void)
     UT_EQ(azos_current_partition(&g_os), AZOS_NO_PARTITION);
     UT_EQ(azos_current_partition(NULL), AZOS_NO_PARTITION);
     run_ticks(23);
-    UT_EQ(azos_minor_index(&g_os), 2);
+    UT_EQ(azos_minor_index(&g_os), 2u % AZOS_MINORS_PER_MAJOR);
     UT_EQ(azos_tick_index(&g_os), 3);
     UT_EQ(azos_minor_index(NULL), 0);
     UT_EQ(azos_tick_index(NULL), 0);

@@ -89,8 +89,9 @@ but new LLRs for lane engagement should use a new code (for example `EGG`); see 
    cross partitions only through AZOS ports, and each port has one writer and one reader
    partition.
 2. **Time.** Processes run to completion within their budget and never wait. Rates are set only
-   by the schedule table; a process that runs at 50 Hz is scheduled in even or odd minor
-   frames, not by a counter of its own.
+   by the schedule table; a process that runs at half rate (80 Hz) is scheduled in even or
+   odd minor frames, not by a counter of its own. Times are written in milliseconds and
+   converted with `FCS_FRAMES` or `FCS_HALF_FRAMES`, never as bare frame counts.
 3. **Static storage.** No heap. Arrays are sized by named constants (`azos_limits.h`,
    `hal.h`, `fcs_types.h`).
 4. **Inputs are untrusted.** A message from another lane or partition is used only when it is

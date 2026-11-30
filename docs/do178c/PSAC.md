@@ -38,7 +38,8 @@ identity):
 | P2 HEALTH | `fcs_bit.c`, `fcs_health.c`, `fcs_maint.c` | BIT, fault management, crew alerting, fault log, maintenance | B |
 | P3 IO | `apps/fcs/src/fcs_io.c` | display-bus telemetry and the maintenance port | D |
 
-The time base is a 1 ms tick, a 10 ms minor frame and a 100 ms major frame. Each partition owns
+The time base is a 625 us tick, a 6.25 ms (160 Hz) minor frame of ten ticks and a 25 ms (40 Hz)
+major frame of four minor frames. Each partition owns
 fixed ticks of every minor frame (P0 ticks 0-4, P1 5-6, P2 7-8, P3 9). The software uses no
 dynamic memory and no recursion, and its only interrupt entry point is the timer tick
 (`azos_tick_isr`).

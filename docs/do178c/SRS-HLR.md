@@ -54,7 +54,8 @@ running one AZOS instance with four partitions:
 | P2 | HEALTH | B | 7 to 8 | power-up, continuous and initiated BIT, fault management, crew alerting, fault log, maintenance mode |
 | P3 | IO | D | 9 | display-bus telemetry, maintenance port |
 
-Time base: 1 ms tick, 10 ms minor frame, 100 ms major frame. The lanes exchange sensor data and
+Time base: 625 us tick, 6.25 ms minor frame (160 Hz), 25 ms major frame of four minor frames
+(40 Hz). The lanes exchange sensor data and
 servo commands over a cross-channel data link (CCDL). The aircraft is a twin-engine helicopter
 with a main rotor driven through a swashplate (three servos: forward, left, right) and a tail
 rotor (one servo).
@@ -73,9 +74,9 @@ rotor (one servo).
 
 ### HLR-AZOS-002 Time base
 
-- **Requirement:** AZOS shall count time in ticks of AZOS_TICK_US (1 ms), minor frames of
-  AZOS_TICKS_PER_MINOR ticks (10 ms) and major frames of AZOS_MINORS_PER_MAJOR minor frames
-  (100 ms), advanced by a periodic timer interrupt, and shall make the time, tick, minor frame
+- **Requirement:** AZOS shall count time in ticks of AZOS_TICK_US (625 us), minor frames of
+  AZOS_TICKS_PER_MINOR ticks (10 ticks, 6.25 ms, 160 Hz) and major frames of
+  AZOS_MINORS_PER_MAJOR minor frames (4, 25 ms, 40 Hz), advanced by a periodic timer interrupt, and shall make the time, tick, minor frame
   and major frame count available.
 - **Rationale:** A fixed time base makes the schedule and every timing check deterministic.
 - **Allocation:** kernel
@@ -324,7 +325,7 @@ rotor (one servo).
 
 - **Requirement:** Each lane shall run the flight software as four AZOS partitions (P0 FCS, P1
   ENGINE, P2 HEALTH, P3 IO) on a fixed schedule table, with the flight and engine control
-  processes released every 10 ms minor frame, and with data passing between partitions only
+  processes released every 6.25 ms minor frame (160 Hz), and with data passing between partitions only
   through AZOS ports.
 - **Rationale:** Functions of different criticality are separated so that each can be
   developed and verified at its own DAL.
@@ -377,8 +378,8 @@ rotor (one servo).
 ### HLR-FCS-012 Sensor failure detection and isolation
 
 - **Requirement:** With three sensors taking part, each lane shall latch as failed a sensor that
-  differs from the voted value by more than the group threshold for SENSOR_PERSIST (10)
-  consecutive frames, shall exclude failed, invalid and non-finite sensors from the vote, and
+  differs from the voted value by more than the group threshold for SENSOR_PERSIST (100 ms,
+  16) consecutive frames, shall exclude failed, invalid and non-finite sensors from the vote, and
   shall declare a group valid while at least one sensor takes part.
 - **Rationale:** A failed sensor is removed so that a second failure can still be handled.
 - **Allocation:** P0
@@ -407,8 +408,8 @@ rotor (one servo).
 ### HLR-FCS-015 Cross-lane monitoring
 
 - **Requirement:** Each lane shall vote failed a lane whose CCDL link has failed, or whose command
-  differs from the vote by more than OUTPUT_THRESHOLD (0.06) for OUTPUT_PERSIST (5) consecutive
-  frames, and a lane voted failed by both other lanes shall be voted out until an FCC reset.
+  differs from the vote by more than OUTPUT_THRESHOLD (0.06) for OUTPUT_PERSIST (50 ms, 8)
+  consecutive frames, and a lane voted failed by both other lanes shall be voted out until an FCC reset.
 - **Rationale:** A faulty lane is found and removed by the healthy lanes.
 - **Allocation:** P0
 - **DAL:** A
@@ -943,7 +944,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 
 ### HLR-FCS-090 Telemetry
 
-- **Requirement:** Each lane shall send a telemetry frame on the display data bus every 20 ms with
+- **Requirement:** Each lane shall send a telemetry frame on the display data bus every 12.5 ms (80 Hz) with
   the flight-control, engine and health data (including the active crew alerts), the AZOS
   processor load, the control-law execution time, the budget overrun count and the AZOS event
   count.

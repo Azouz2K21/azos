@@ -125,10 +125,11 @@ relay; lanes A and C keep flying. The chart compares each lane's servo command w
           engage relays (2-out-of-3 disconnect) -> 4 servo actuators, 2 engines
 ```
 
-The numbers after the DAL are the 1 ms ticks of each 10 ms minor frame that the partition owns.
+The numbers after the DAL are the 625 µs ticks of each 6.25 ms minor frame that the partition owns.
 
-**AZOS kernel** (`kernel/`). Time-triggered, ARINC 653 style: 1 ms ticks, a 10 ms minor
-frame and a 100 ms major frame. Each partition owns a fixed window of ticks; processes are
+**AZOS kernel** (`kernel/`). Time-triggered, ARINC 653 style: a 40 Hz major frame (25 ms)
+made of four 160 Hz minor frames (6.25 ms), each of ten 625 µs ticks. The time base is set in
+`kernel/include/azos/azos_limits.h`. Each partition owns a fixed window of ticks; processes are
 released by a static schedule table, in every minor frame, in selected minor frames, or once
 per major frame (or every N major frames). Sampling and queuing ports between partitions,
 execution budgets, a health monitor with per-partition rules (log, restart the partition, reset
@@ -144,10 +145,11 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
 
 **Flight software** (`apps/fcs/`), per lane:
 
-- *Rate groups*: 100 Hz every minor frame (input, voting, navigation, modes, guidance, control
-  law, output, engine control, BIT), 50 Hz in alternate minor frames (engine monitoring,
-  continuous BIT, fault management, telemetry, maintenance I/O) and 10 Hz once per major frame
-  (operating-system health).
+- *Rate groups*: 160 Hz every minor frame (input, voting, navigation, modes, guidance, control
+  law, output, engine control, BIT), 80 Hz in alternate minor frames (engine monitoring,
+  continuous BIT, fault management, telemetry, maintenance I/O) and 40 Hz once per major frame
+  (operating-system health). Timers and persistence counts are written as times
+  (`FCS_FRAMES(ms)`), so they hold their meaning if the frame rate changes.
 - *Sensors and voting*: IMU, AHRS, air data, radar altimeter, GNSS, inceptors, servo positions
   and rotor speed, exchanged over the CCDL and mid-value voted with persistence monitoring.
 - *Flight phases*: power-up, PBIT, ground off, maintenance, engine start, ground idle, ground
@@ -174,7 +176,8 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
 
 **Simulator** (`sim/`, test equipment): a six-degree-of-freedom helicopter model, the three
 lanes on their own AZOS instances, the CCDL, relays, watchdogs, NVM files, wind and turbulence,
-and fault injection, stepped together at 1 kHz. `azos_sitl` runs it in real time and serves the
+and fault injection, stepped together once per AZOS tick (1.6 kHz). `azos_sitl` runs it in real
+time and serves the
 ground station (`groundstation/`) over the WebSocket protocol in
 `docs/icd/ground-station-protocol.md`.
 

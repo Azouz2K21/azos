@@ -8,18 +8,18 @@
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
-/** Consecutive stale frames before a CCDL link is declared down. */
-#define CCDL_STALE_LIMIT 3u
+/** Consecutive stale frames before a CCDL link is declared down (30 ms, 5 frames). */
+#define CCDL_STALE_LIMIT FCS_FRAMES(30u)
 /** Servo command difference from the vote that counts as a miscompare. */
 #define OUTPUT_THRESHOLD 0.06f
-/** Consecutive miscompare frames before a lane is voted out. */
-#define OUTPUT_PERSIST 5u
+/** Consecutive miscompare frames before a lane is voted out (50 ms, 8 frames). */
+#define OUTPUT_PERSIST FCS_FRAMES(50u)
 /** Output wrap-around difference that counts as a fault. */
 #define WRAP_THRESHOLD 0.05f
-/** Consecutive wrap-around fault frames before the lane disengages. */
-#define WRAP_PERSIST 3u
+/** Consecutive wrap-around fault frames before the lane disengages (30 ms, 5 frames). */
+#define WRAP_PERSIST FCS_FRAMES(30u)
 /** Frames of agreement needed to re-engage after a reset. */
-#define REENGAGE_FRAMES 100u
+#define REENGAGE_FRAMES FCS_FRAMES(1000u)
 
 /**
  * @brief Initialise partition P0.
@@ -280,10 +280,10 @@ static bool rotor_stopped_phase(fcs_phase_t ph)
  * @brief Cross-lane monitoring of the commands and CCDL links.
  *
  * @llr LLR-FCS-MON-001 A CCDL link shall be healthy while both its stale counts are below
- *      CCDL_STALE_LIMIT (3); this lane's own link is always healthy.
+ *      CCDL_STALE_LIMIT (30 ms, 5 frames); this lane's own link is always healthy.
  * @llr LLR-FCS-MON-002 When at least two commands took part in the vote, a lane whose command
  *      differs from the vote by more than OUTPUT_THRESHOLD (0.06) on any servo for
- *      OUTPUT_PERSIST (5) consecutive frames shall be voted failed by this lane; so shall a
+ *      OUTPUT_PERSIST (50 ms, 8) consecutive frames shall be voted failed by this lane; so shall a
  *      lane whose link is unhealthy. Command miscompares shall not be counted while this lane
  *      or the compared lane is in a rotor-stopped phase (rigging and IBIT).
  * @llr LLR-FCS-MON-003 A lane shall be voted out when the two other lanes (this lane's own
@@ -363,7 +363,7 @@ static void monitor_lanes(fcs_lane_t *l, const bool use[HAL_LANES])
  * @llr LLR-FCS-ENG-003 The lane shall be engaged only when its state is OPERATE, the power-up
  *      BIT passed, no self-detected fault is latched, the IBIT engage test is not active and,
  *      after a reset or start, its command has agreed with the vote (within OUTPUT_THRESHOLD)
- *      for REENGAGE_FRAMES (100) frames or no other lane is engaged.
+ *      for REENGAGE_FRAMES (1 s, 160) frames or no other lane is engaged.
  * @llr LLR-FCS-ENG-004 A latched self-detected fault shall set the lane state to FAILED; an
  *      FCC reset with the power-up BIT passed shall set it back to OPERATE. A lane in PBIT shall
  *      change to OPERATE when the power-up BIT passes and to FAILED when it fails.
@@ -420,8 +420,8 @@ static void decide_engage(fcs_lane_t *l)
  *
  * @llr LLR-FCS-WRP-001 While engaged, the lane shall compare each servo drive read back
  *      through the HAL with the command it sent in the previous frame; a difference above
- *      WRAP_THRESHOLD (0.05) for WRAP_PERSIST (3) consecutive frames on any servo shall set the
- *      wrap-around fault.
+ *      WRAP_THRESHOLD (0.05) for WRAP_PERSIST (30 ms, 5) consecutive frames on any servo shall
+ *      set the wrap-around fault.
  * @trace HLR-FCS-016
  */
 static void check_wrap(fcs_lane_t *l)

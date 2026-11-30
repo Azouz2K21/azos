@@ -19,13 +19,13 @@
 #define N1_HUNG_RISE 1.0f       /**< Smallest N1 rise in a hung-start window, %. */
 #define TOT_LIGHTOFF 300.0f     /**< TOT rise that shows light-off, deg C. */
 #define TOT_START_MAX 850.0f    /**< TOT limit during start, deg C. */
-#define CRANK_FRAMES 1500u      /**< Time allowed for the starter to reach N1_FUEL_ON (15 s). */
-#define LIGHTOFF_FRAMES 1000u   /**< Time allowed for light-off after fuel on (10 s). */
-#define HUNG_FRAMES 1000u       /**< Hung-start window (10 s). */
-#define START_FRAMES 4500u      /**< Time allowed for a whole start (45 s). */
-#define RELIGHT_FRAMES 1000u    /**< Time allowed for an automatic relight (10 s). */
-#define MOTOR_FRAMES 1000u      /**< Dry motoring after an aborted start (10 s). */
-#define FAIL_FRAMES 30u         /**< Failure persistence (0.3 s). */
+#define CRANK_FRAMES FCS_FRAMES(15000u)   /**< Time for the starter to reach N1_FUEL_ON (15 s). */
+#define LIGHTOFF_FRAMES FCS_FRAMES(10000u) /**< Time allowed for light-off after fuel on (10 s). */
+#define HUNG_FRAMES FCS_FRAMES(10000u)     /**< Hung-start window (10 s). */
+#define START_FRAMES FCS_FRAMES(45000u)    /**< Time allowed for a whole start (45 s). */
+#define RELIGHT_FRAMES FCS_FRAMES(10000u)  /**< Time allowed for an automatic relight (10 s). */
+#define MOTOR_FRAMES FCS_FRAMES(10000u)    /**< Dry motoring after an aborted start (10 s). */
+#define FAIL_FRAMES FCS_FRAMES(300u)       /**< Failure persistence (0.3 s). */
 #define NR_REF 100.0f           /**< Governed rotor speed, %. */
 #define K_GOV_P 0.03f           /**< Governor proportional gain, per %. */
 #define K_GOV_I 0.04f           /**< Governor integral gain, per % s. */
@@ -468,7 +468,7 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
 }
 
 /**
- * @brief Engine control process (100 Hz).
+ * @brief Engine control process (160 Hz, every minor frame).
  *
  * @llr LLR-FCS-ENG-025 The engine process shall read the P0 input (keeping the last accepted
  *      one) and the P2 interlocks; without a fresh P0 input it shall hold the fuel demands.
@@ -560,7 +560,7 @@ void fcs_proc_engine(void *arg)
 }
 
 /**
- * @brief Engine monitoring process (50 Hz).
+ * @brief Engine monitoring process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-ENG-028 The monitoring process shall publish to P2, per engine, the state and
  *      whether TOT, torque and N1 exceed the active limits (torque by more than 2 %), whether

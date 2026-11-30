@@ -722,7 +722,9 @@ void world_step(world_t *w)
         }
         return;
     }
-    w->ms++;
+    w->steps++;
+    w->us += WORLD_STEP_US;
+    w->ms = w->us / 1000u;
 
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
@@ -740,7 +742,7 @@ void world_step(world_t *w)
                 continue;
             }
             lane_sensors(w, i);
-            L->host.now_tick = (uint32_t)w->ms;
+            L->host.now_tick = (uint32_t)w->steps;
             azos_tick(&L->os);
             if (L->host.wdg_kicks != L->kicks_seen) {
                 L->kicks_seen = L->host.wdg_kicks;
@@ -791,7 +793,7 @@ void world_step(world_t *w)
         }
         heli_update_outputs(&w->heli, &w->hin);
     } else {
-        heli_step(&w->heli, &w->hin, 0.001);
+        heli_step(&w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
     }
 
     if (w->ms - w->lane[0].nvm_saved_ms > 2000u) {

@@ -38,7 +38,7 @@
 #define A_KRD 0.5f     /**< Direct-law yaw damping. */
 #define A_INT_ATT 0.5f /**< Pitch and roll integrator limit. */
 #define A_INT_YAW 0.8f /**< Yaw integrator limit. */
-#define A_FADE 0.99f   /**< Transition fader decay per frame (1 s time constant). */
+#define A_FADE (1.0f - FCS_DT) /**< Transition fader decay per frame (1 s time constant). */
 #define HV_ERR_MAX 4.0f /**< Largest vertical-speed error used by the heave loop, m/s. */
 
 /** Lane A state. */

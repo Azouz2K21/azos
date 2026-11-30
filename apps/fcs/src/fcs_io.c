@@ -23,7 +23,7 @@ void fcs_p3_init(void *arg, azos_start_t start)
 }
 
 /**
- * @brief Telemetry process (50 Hz).
+ * @brief Telemetry process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-IO-002 The telemetry process shall read the P0, P1 and P2 telemetry ports,
  *      keeping the last accepted message of each.
@@ -65,7 +65,7 @@ void fcs_proc_telemetry(void *arg)
 }
 
 /**
- * @brief Maintenance port process (50 Hz).
+ * @brief Maintenance port process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-IO-004 The maintenance I/O process shall read one line from the maintenance
  *      port and, when one was received, pass it (terminated) to P2 on the request queue.

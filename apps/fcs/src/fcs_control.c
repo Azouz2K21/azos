@@ -9,7 +9,7 @@
 #include "fcs_internal.h"
 
 /**
- * @brief Control-law process (100 Hz).
+ * @brief Control-law process (160 Hz, every minor frame).
  *
  * @llr LLR-FCS-CTL-001 The control-law process shall fill the control-law input from the
  *      guidance commands, the navigation solution, the voted inceptors, the weight on wheels

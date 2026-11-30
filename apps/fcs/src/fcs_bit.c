@@ -7,14 +7,20 @@
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
-/** Frames each power-up BIT step takes. */
-#define PBIT_STEP_FRAMES 12u
-/** Frames to wait for the CCDL partners and the sensors at power-up. */
-#define PBIT_WAIT_FRAMES 300u
+/** Frames each power-up BIT step takes (120 ms). */
+#define PBIT_STEP_FRAMES FCS_FRAMES(120u)
+/** Frames to wait for the CCDL partners and the sensors at power-up (3 s). */
+#define PBIT_WAIT_FRAMES FCS_FRAMES(3000u)
 /** NVM address of the power-up BIT test word. */
 #define NVM_TEST_ADDR (HAL_NVM_SIZE - 8u)
-/** Frames each servo position is held in the IBIT stroke test. */
-#define IBIT_STROKE_FRAMES 120u
+/** Frames each servo position is held in the IBIT stroke test (1.2 s). */
+#define IBIT_STROKE_FRAMES FCS_FRAMES(1200u)
+/** Frames allowed for the IBIT pressure step (3 s). */
+#define IBIT_PRESS_FRAMES FCS_FRAMES(3000u)
+/** Frames the engage relay is commanded open in the IBIT engage step (0.3 s). */
+#define IBIT_OPEN_FRAMES FCS_FRAMES(300u)
+/** Frames from the start of the IBIT engage step to the closed check (1.8 s). */
+#define IBIT_CLOSED_FRAMES FCS_FRAMES(1800u)
 /** Servo position tolerance of the IBIT stroke test. */
 #define IBIT_STROKE_TOL 0.1f
 /** Hydraulic pressure needed by IBIT, bar. */
@@ -273,12 +279,13 @@ static void ibit_end(fcs_lane_t *l, bool pass)
  * @llr LLR-FCS-BIT-013 IBIT shall abort with FAIL if the aircraft leaves the ground or an
  *      engine leaves OFF.
  * @llr LLR-FCS-BIT-014 Pressure step: with the auxiliary pump running, a hydraulic system shall
- *      reach IBIT_PRESS_BAR within 3 s.
+ *      reach IBIT_PRESS_BAR within IBIT_PRESS_FRAMES (3 s).
  * @llr LLR-FCS-BIT-015 Stroke step: each servo in turn shall be driven to +0.5, -0.5 and 0 for
  *      IBIT_STROKE_FRAMES each, the others held at 0, and at the end of each position its
  *      measured position shall be within IBIT_STROKE_TOL of the command.
- * @llr LLR-FCS-BIT-016 Engage step: with the engage relay commanded open for 0.3 s the relay
- *      read back shall show open, and 1.5 s after release it shall show closed.
+ * @llr LLR-FCS-BIT-016 Engage step: with the engage relay commanded open for IBIT_OPEN_FRAMES
+ *      (0.3 s) the relay read back shall show open, and at IBIT_CLOSED_FRAMES (1.8 s from the
+ *      start of the step) it shall show closed.
  * @llr LLR-FCS-BIT-017 Memory step: the RAM and program memory tests shall pass; IBIT shall then
  *      end with PASS. Progress shall be reported in percent.
  * @trace HLR-FCS-065
@@ -298,7 +305,7 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
             p2->ibit_step = IB_STROKE;
             p2->ibit_timer = 0u;
             p2->ibit_drive = true;
-        } else if (p2->ibit_timer > 300u) {
+        } else if (p2->ibit_timer > IBIT_PRESS_FRAMES) {
             ibit_end(l, false);
         } else {
             /* pressurising */
@@ -325,10 +332,10 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
         hal_act_fb_t fb;
         bool rd = (l->hal->ops->act_fb_read(l->hal->ctx, &fb) == HAL_OK);
         p2->ibit_progress = 85u;
-        p2->ibit_disengage = (p2->ibit_timer <= 30u);
-        if ((p2->ibit_timer == 30u) && (!rd || fb.engaged)) {
+        p2->ibit_disengage = (p2->ibit_timer <= IBIT_OPEN_FRAMES);
+        if ((p2->ibit_timer == IBIT_OPEN_FRAMES) && (!rd || fb.engaged)) {
             ibit_end(l, false);
-        } else if (p2->ibit_timer == 180u) {
+        } else if (p2->ibit_timer == IBIT_CLOSED_FRAMES) {
             if (!rd || !fb.engaged) {
                 ibit_end(l, false);
             } else {
@@ -350,7 +357,7 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
 }
 
 /**
- * @brief BIT and maintenance process (100 Hz).
+ * @brief BIT and maintenance process (160 Hz, every minor frame).
  *
  * @llr LLR-FCS-BIT-018 The process shall count the frames since start and read the FCS status
  *      port.
