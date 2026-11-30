@@ -1,0 +1,84 @@
+# Software Configuration Index (SCI)
+
+| Document | Revision | Status |
+|---|---|---|
+| AZOS-SCI | Draft A | Demonstration project. Not a released baseline. |
+
+## 1 Identification
+
+| Item | Value |
+|---|---|
+| Software | AZOS kernel `1.0.0` (`AZOS_VERSION`), flight control software `AZOS-FCS 1.0.0` (`FCS_VERSION`) |
+| Baseline | none released. This index describes branch `docs/do178c`, based on `develop` at commit `2163f5e` ("Merge feature/flight-software"). A release would be an annotated tag on `main` (SCMP.md). |
+| Full file list with content hashes | `git ls-files -s` at the baseline commit |
+
+## 2 Configuration items
+
+### 2.1 Airborne software
+
+| Item | Path | Files |
+|---|---|---|
+| Kernel interface | `kernel/include/azos/azos.h`, `azos_limits.h` | 2 |
+| Kernel implementation | `kernel/src/azos_core.c`, `azos_hm.c`, `azos_integrity.c`, `azos_partition.c`, `azos_ports.c`, `azos_internal.h` | 6 |
+| Host processor port | `ports/host/azos_port_host.c`, `azos_port_host.h` | 2 |
+| HAL interface | `hal/include/hal.h` | 1 |
+| SITL HAL | `hal/sitl/hal_sitl.c`, `hal_sitl.h` | 2 |
+| Flight software headers | `apps/fcs/include/fcs_internal.h`, `fcs_lane.h`, `fcs_types.h`, `fcs_util.h` | 4 |
+| Flight software | `apps/fcs/src/fcs_bit.c`, `fcs_control.c`, `fcs_engine.c`, `fcs_guidance.c`, `fcs_health.c`, `fcs_io.c`, `fcs_lane.c`, `fcs_maint.c`, `fcs_modes.c`, `fcs_nav.c`, `fcs_p0_io.c`, `fcs_util.c`, `fcs_vote.c` | 13 |
+| Control-law implementations | `apps/fcs/lanes/claw_a.c`, `claw_b.c`, `claw_c.c` | 3 |
+
+The airborne software has no parameter data items; its configuration (partitions, schedule,
+ports, health-monitor rules) is compiled in from `apps/fcs/src/fcs_lane.c`, and its CRC-32 is
+reported by the maintenance `params` command.
+
+### 2.2 Build and verification items
+
+| Item | Path |
+|---|---|
+| Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `sitl`, `coverage`, `trace`, `clean`) |
+| Continuous integration | `.github/workflows/ci.yml` |
+| Unit test framework | `tests/ut.c`, `tests/ut.h` |
+| Unit tests | `tests/unit/main.c`, `tests/unit/test_azos.c`, `tests/unit/test_fcs.c` |
+| Trace tool | `tools/trace.py` |
+| Doxygen configuration | `Doxyfile` |
+| Repository settings | `.gitignore`, `.gitattributes` (line endings), `LICENSE`, `README.md` |
+
+### 2.3 Life cycle data
+
+All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SCMP.md`,
+`SQAP.md`, `SRS-standards.md`, `SDS-standards.md`, `SCS.md`, `SRS-HLR.md`, `SVCP.md`, `SCI.md`,
+`SAS.md`, and the generated `SDD-LLR.md` and `trace-matrix.md`.
+
+### 2.4 Referenced but not in this baseline
+
+| Item | Referenced by | Status |
+|---|---|---|
+| `sim/` (aircraft, engine and lane simulator; `sim/sitl_main.c`) | `Makefile`, SVP.md | not present; the `Makefile` builds it when present |
+| `tests/scenarios/` (closed-loop scenario tests) | `Makefile`, SVP.md | not present; built and run by `make test` when present |
+| `apps/demo/` | `Makefile` (include path, `DEMO_SRC`) | not present |
+| `hal/bench` (stand-alone bench HAL) and a target processor port | `hal/include/hal.h` comment | not present |
+
+## 3 Executable object code
+
+| Executable | Built from | Command |
+|---|---|---|
+| `build/unit_tests[.exe]` | airborne objects + tests | `make` or `make unit` |
+| `build/azos_sitl[.exe]` | airborne objects + `sim/` | `make sitl` (when `sim/` is present) |
+| `build/scenario_tests[.exe]` | airborne objects + `sim/` + `tests/scenarios/` | `make scenarios` (when present) |
+
+There is no target executable. Build output is not under version control; it is rebuilt from
+the baseline commit with the environment below.
+
+## 4 Software life cycle environment (11.15)
+
+| Tool | Version used for the results in SVCP.md section 4 | CI |
+|---|---|---|
+| Operating system | Windows 11 | `ubuntu-latest`, `windows-latest` GitHub runners |
+| C compiler | gcc 11.2.0 | runner's default gcc (version printed by the "Compiler" step) |
+| Build | GNU Make 4.3, Git Bash | runner's make, bash |
+| Python | 3.9.6 | not used in CI |
+| git | 2.33.0 | `actions/checkout@v4` |
+| gcov / gcovr | not used for this revision | not used |
+| Doxygen | not installed for this revision | not used |
+
+Compiler options are those of the `Makefile` (`STD`, `DEFS`, `OPT`, `WARN_AIR`, `WARN_SIM`).
