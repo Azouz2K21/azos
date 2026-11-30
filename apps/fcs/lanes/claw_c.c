@@ -12,6 +12,8 @@
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
+#define HV_ERR_MAX 4.0f /**< Largest vertical-speed error used by the heave loop, m/s. */
+
 /** Gain set of one law: proportional, integral and damping gains per axis (pitch, roll, yaw). */
 typedef struct {
     float kp[3]; /**< Proportional gains. */
@@ -123,7 +125,7 @@ static float heave_c(claw_c_t *s, const fcs_claw_in_t *in)
         *x = fcs_clamp(tustin(*x, k_nr[1], e, &s->e_prev[INT_HEAVE], 1.0f), 0.0f, 1.0f);
         y = *x + (k_nr[0] * e) + in->coll_bias;
     } else {
-        e = in->hdot_cmd - in->hdot;
+        e = fcs_clamp(in->hdot_cmd - in->hdot, -HV_ERR_MAX, HV_ERR_MAX);
         *x = tustin(*x, k_heave[1], e, &s->e_prev[INT_HEAVE], 2.0f);
         if (in->on_ground && (in->hdot_cmd > 0.0f)) {
             *x += k_heave[2] * FCS_DT;

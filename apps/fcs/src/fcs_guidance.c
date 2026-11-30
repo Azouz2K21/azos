@@ -399,7 +399,7 @@ static void heave(fcs_p0_t *p0)
  * @llr LLR-FCS-GUI-015 The collective limit shall be the present collective plus 0.0005 per
  *      percent of engine torque margin when the margin is below 15 %, and 1 otherwise; outside
  *      autorotation and below 95 % rotor speed it shall be lowered further to the present
- *      collective minus 0.001 per percent below 95 %. It shall stay within 0.05 to 1.
+ *      collective minus 0.0002 per percent below 95 %. It shall stay within 0.05 to 1.
  * @llr LLR-FCS-GUI-020 The present collective used by the protections shall be decoded from
  *      the voted servo command of the previous frame, z0 = (left + right) / 2,
  *      collective = (z0 / 0.6 + 1) / 2, so that every lane computes the same limit.
@@ -414,7 +414,7 @@ static void protections(fcs_p0_t *p0)
         cmax = c + (0.0005f * p0->eng.tq_margin);
     }
     if ((p0->phase != PH_AUTOROTATION) && (p0->v.nr < 95.0f) && !p0->v.wow) {
-        float nr_lim = c - (0.001f * (95.0f - p0->v.nr));
+        float nr_lim = c - (0.0002f * (95.0f - p0->v.nr));
         if (nr_lim < cmax) {
             cmax = nr_lim;
         }
