@@ -16,8 +16,8 @@
  *      and the rigging state, then run this lane's control-law implementation.
  * @llr LLR-FCS-CTL-002 The process shall broadcast on CCDL channel 1 a command message with
  *      the counter, lane, state, engagement, vote-out ballot, phase, law, autopilot modes,
- *      the servo commands and integrators of the control law, and a CRC-32 of the preceding
- *      bytes.
+ *      the servo commands and integrators of the control law, the guidance states listed by
+ *      GEQ_*, and a CRC-32 of the preceding bytes.
  * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041
  */
 void fcs_proc_claw(void *arg)
@@ -72,6 +72,15 @@ void fcs_proc_claw(void *arg)
     for (i = 0u; i < 4u; i++) {
         m->integ[i] = p0->claw_out.integ[i];
     }
+    m->guid[GEQ_VX_INT] = p0->vx_int;
+    m->guid[GEQ_VY_INT] = p0->vy_int;
+    m->guid[GEQ_VX_CMD] = p0->guid.vx_cmd;
+    m->guid[GEQ_VY_CMD] = p0->guid.vy_cmd;
+    m->guid[GEQ_POS_N] = p0->pos_ref_n;
+    m->guid[GEQ_POS_E] = p0->pos_ref_e;
+    m->guid[GEQ_ALT_REF] = p0->alt_ref;
+    m->guid[GEQ_PSI_REF] = p0->psi_ref;
+    m->guid[GEQ_SPD_REF] = p0->spd_ref;
     m->crc = azos_crc32(0u, m, offsetof(ccdl_cmd_msg_t, crc));
     (void)l->hal->ops->ccdl_send(l->hal->ctx, CCDL_CH_COMMANDS, m, (uint16_t)sizeof(*m));
 }

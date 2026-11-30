@@ -1,4 +1,5 @@
-# AZOS build. Needs GNU make, a C99 compiler and a POSIX shell (on Windows: Git Bash + MinGW-w64).
+# AZOS build. Needs GNU make and a C99 compiler (on Windows: MinGW-w64 or MSYS2; works from
+# cmd, PowerShell or Git Bash).
 #
 #   make            build the simulator and the unit tests
 #   make test       run unit tests and closed-loop scenarios
@@ -16,10 +17,23 @@ COV     ?=
 
 ifeq ($(OS),Windows_NT)
   EXE     := .exe
-  SYSLIBS := -lws2_32 -lwinmm
+  SYSLIBS := -lws2_32 -lwinmm -lshell32
+  # make runs recipes in cmd.exe when no sh.exe is on the PATH; cmd expands %OS%, sh does not.
+  ifeq ($(shell echo %OS%),Windows_NT)
+    CMD_SHELL := 1
+  endif
 else
   EXE     :=
   SYSLIBS := -lm
+endif
+
+ifdef CMD_SHELL
+  winpath = $(subst /,\,$(1))
+  MKDIR   = if not exist "$(call winpath,$(1))" mkdir "$(call winpath,$(1))"
+  RMDIR   = if exist "$(call winpath,$(1))" rmdir /s /q "$(call winpath,$(1))"
+else
+  MKDIR   = mkdir -p $(1)
+  RMDIR   = rm -rf $(1)
 endif
 
 STD      := -std=c99
@@ -64,7 +78,7 @@ $(BUILD)/obj/kernel/%.o $(BUILD)/obj/ports/%.o $(BUILD)/obj/hal/%.o $(BUILD)/obj
 $(BUILD)/obj/sim/%.o $(BUILD)/obj/tests/%.o: CFLAGS_X = $(WARN_SIM)
 
 $(BUILD)/obj/%.o: %.c
-	@mkdir -p $(dir $@)
+	@$(call MKDIR,$(dir $@))
 	$(CC) $(STD) $(DEFS) $(OPT) $(COV) $(CFLAGS_X) $(INC) -MMD -MP -c $< -o $@
 
 $(SITL): $(AIR_OBJ) $(SIM_OBJ) $(BUILD)/obj/sim/sitl_main.o
@@ -92,6 +106,6 @@ trace:
 	python3 tools/trace.py --check
 
 clean:
-	rm -rf $(BUILD)
+	$(call RMDIR,$(BUILD))
 
 -include $(AIR_OBJ:.o=.d) $(SIM_OBJ:.o=.d) $(UNIT_OBJ:.o=.d) $(SCEN_OBJ:.o=.d)

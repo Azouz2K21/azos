@@ -153,6 +153,20 @@ typedef struct {
     uint32_t crc;                       /**< CRC-32 of the bytes before this field. */
 } ccdl_sensor_msg_t;
 
+/** Guidance states carried in the command message for equalisation (ccdl_cmd_msg_t::guid). */
+enum {
+    GEQ_VX_INT = 0, /**< Forward velocity-loop integrator. */
+    GEQ_VY_INT,     /**< Lateral velocity-loop integrator. */
+    GEQ_VX_CMD,     /**< Forward velocity command. */
+    GEQ_VY_CMD,     /**< Lateral velocity command. */
+    GEQ_POS_N,      /**< Position-hold reference north. */
+    GEQ_POS_E,      /**< Position-hold reference east. */
+    GEQ_ALT_REF,    /**< Altitude reference. */
+    GEQ_PSI_REF,    /**< Heading reference (an angle). */
+    GEQ_SPD_REF,    /**< Forward speed reference. */
+    GEQ_COUNT
+};
+
 /** Lane command message, broadcast after the control law (channel 1). */
 typedef struct {
     uint32_t seq;                /**< Sender's minor-frame counter. */
@@ -165,6 +179,7 @@ typedef struct {
     uint16_t ap;                 /**< Sender's autopilot modes. */
     float servo[HAL_ACTS];       /**< Sender's own servo commands before voting. */
     float integ[4];              /**< Sender's control-law integrators. */
+    float guid[GEQ_COUNT];       /**< Sender's guidance states (GEQ_*). */
     uint32_t crc;                /**< CRC-32 of the bytes before this field. */
 } ccdl_cmd_msg_t;
 

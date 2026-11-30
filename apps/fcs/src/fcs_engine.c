@@ -33,6 +33,8 @@
 #define WF_DEC 0.8f             /**< Fuel deceleration limit, per s. */
 #define K_LIM 0.004f            /**< Topping-limiter gain, fuel per unit of exceedance. */
 #define K_SHARE 0.002f          /**< Torque-sharing gain, fuel per % torque difference. */
+#define SHARE_MAX 0.05f         /**< Largest torque-sharing fuel increase. */
+#define SHARE_N1_MIN 75.0f      /**< Other engine N1 below which sharing stops, %. */
 
 /** Limits: N1 %, TOT deg C, torque %; all engines operating, then one engine inoperative. */
 static const float k_lim_aeo[3] = { 102.0f, 850.0f, 100.0f };
@@ -211,8 +213,10 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
  *      second.
  * @llr LLR-FCS-ENG-020 IDLE: fuel shall be governed to N1 70 % by a PI loop.
  * @llr LLR-FCS-ENG-021 FLY and OEI: fuel shall be the feedforward WF_FF0 + WF_FF1 x collective
- *      plus a PI loop on rotor speed toward 100 %, plus torque sharing K_SHARE x (other torque -
- *      own torque) when both engines fly.
+ *      plus a PI loop on rotor speed toward 100 %, plus torque sharing when both engines fly and
+ *      the other engine's N1 is at least SHARE_N1_MIN: K_SHARE x (other torque - own torque),
+ *      limited to 0..SHARE_MAX so that sharing only raises the lower engine. The governor
+ *      integrator shall not be reduced by the sharing term.
  * @llr LLR-FCS-ENG-022 FLY and OEI: fuel shall be limited by topping loops on N1, TOT and
  *      torque (AEO limits 102 %, 850 deg C, 100 %; OEI limits 105 %, 900 deg C, 130 %), each
  *      giving the present fuel plus K_LIM x margin (scaled), the smallest applying, with the
@@ -255,12 +259,14 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
         const float *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
         float err = NR_REF - p1->in.nr;
         float wf_lim;
+        float share = 0.0f;
         cmd->fuel_valve[i] = true;
         e->gov_int = fcs_clamp(e->gov_int + (K_GOV_I * err * FCS_DT), -0.5f, 0.5f);
-        wf = WF_FF0 + (WF_FF1 * p1->in.coll) + (K_GOV_P * err) + e->gov_int;
-        if ((p1->e[0].state == ENG_FLY) && (p1->e[1].state == ENG_FLY)) {
-            wf += K_SHARE * (p1->in.eng[1u - i].torque - s->torque);
+        if ((p1->e[0].state == ENG_FLY) && (p1->e[1].state == ENG_FLY) &&
+            (p1->in.eng[1u - i].n1 >= SHARE_N1_MIN)) {
+            share = fcs_clamp(K_SHARE * (p1->in.eng[1u - i].torque - s->torque), 0.0f, SHARE_MAX);
         }
+        wf = WF_FF0 + (WF_FF1 * p1->in.coll) + (K_GOV_P * err) + e->gov_int + share;
         wf_lim = e->wf + (K_LIM * (lim[0] - s->n1) * 2.0f);
         if (wf_lim < wf) {
             wf = wf_lim;
@@ -274,7 +280,7 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
             wf = wf_lim;
         }
         {
-            float g = wf - (WF_FF0 + (WF_FF1 * p1->in.coll) + (K_GOV_P * err));
+            float g = wf - (WF_FF0 + (WF_FF1 * p1->in.coll) + (K_GOV_P * err) + share);
             if (g < e->gov_int) {
                 e->gov_int = g;
             }

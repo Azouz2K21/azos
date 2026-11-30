@@ -45,6 +45,7 @@ typedef int32_t q16_t;
 #define B_INT_ATT Q(0.5)
 #define B_INT_YAW Q(0.8)
 #define B_FADE Q(0.99)
+#define B_HV_ERR_MAX Q(4.0)
 #define B_GROUND_STICK Q(0.3)
 #define B_MIX_C Q(0.6)
 #define B_MIX_CYC Q(0.4)
@@ -210,7 +211,7 @@ static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
         *ih = q_lim(q_add(*ih, q_mul(B_KINR_DT, e)), 0, Q_ONE);
         coll = q_add(q_add(*ih, q_mul(B_KNR, e)), q_from(in->coll_bias));
     } else {
-        e = q_from(in->hdot_cmd - in->hdot);
+        e = q_lim(q_from(in->hdot_cmd - in->hdot), -B_HV_ERR_MAX, B_HV_ERR_MAX);
         *ih = q_add(*ih, q_mul(B_KIH_DT, e));
         if (in->on_ground && (in->hdot_cmd > 0.0f)) {
             *ih = q_add(*ih, B_RAMP_DT);

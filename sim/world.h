@@ -1,0 +1,134 @@
+/**
+ * @file world.h
+ * @brief Simulation backplane: three flight-control lanes on AZOS, their hardware (sensors,
+ *        cross-channel data link, servo engage relays, watchdogs, NVM), the aircraft model,
+ *        the cockpit and fault injection. Steps in lockstep at 1 kHz.
+ */
+#ifndef WORLD_H
+#define WORLD_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "azos/azos.h"
+#include "azos_port_host.h"
+#include "fcs_lane.h"
+#include "hal_sitl.h"
+#include "heli.h"
+
+/** Sensor groups that can be faulted. */
+enum { SF_IMU = 0, SF_AHRS, SF_AIR, SF_RADALT, SF_GNSS, SF_INCEPT, SF_LVDT, SF_NR, SF_COUNT };
+
+/** Sensor fault modes. */
+enum { FM_NONE = 0, FM_FREEZE, FM_BIAS, FM_NOISE, FM_HARDOVER, FM_INVALID, FM_DRIFT, FM_COUNT };
+
+/** Lane processor faults. */
+enum { LF_NONE = 0, LF_HALT, LF_HARDOVER, LF_BABBLE };
+
+/** Lane power and run state (backplane view). */
+enum { LP_OFF = 0, LP_WAIT_BOOT, LP_RUNNING, LP_HALTED };
+
+/** One sensor fault. */
+typedef struct {
+    uint8_t mode;       /**< FM_*. */
+    double value;       /**< Bias, noise level, drift rate. */
+    double t0;          /**< Injection time. */
+    bool frozen;        /**< Freeze captured. */
+} sensor_fault_t;
+
+/** One lane on the backplane. */
+typedef struct {
+    bool powered;                 /**< Lane power switch. */
+    uint8_t run;                  /**< LP_*. */
+    uint64_t boot_at_ms;          /**< Backplane time of the next boot. */
+    uint32_t boots;               /**< Boots since simulator start. */
+    azos_t os;                    /**< AZOS instance. */
+    azos_port_host_t host;        /**< Host port. */
+    azos_port_t port;             /**< Port table. */
+    hal_sitl_io_t io;             /**< Device registers. */
+    hal_t hal;                    /**< HAL bound to the registers. */
+    fcs_lane_t fcs;               /**< Flight control software. */
+    uint32_t kicks_seen;          /**< Watchdog services seen. */
+    uint64_t last_kick_ms;        /**< Time of the last service. */
+    bool relay;                   /**< Servo engage relay closed (hardware). */
+    bool forced_open;             /**< Relay opened by the other lanes' 2oo3 disconnect. */
+    uint8_t lane_fault;           /**< LF_*. */
+    sensor_fault_t sf[SF_COUNT];  /**< Sensor faults. */
+    hal_sitl_io_t frozen;         /**< Values captured for freeze faults. */
+    fcs_bus_msg_t tlm;            /**< Latest telemetry frame. */
+    bool tlm_ok;                  /**< Telemetry received since boot. */
+    uint32_t tlm_count;           /**< Telemetry frames seen. */
+    double drive[HELI_ACTS];      /**< Servo drive actually applied by this lane. */
+    uint64_t nvm_saved_ms;        /**< Last NVM save. */
+    double bias_seed[8];          /**< Per-lane sensor calibration offsets. */
+    bool engaged_prev;            /**< Engagement in the previous step (events). */
+    uint8_t state_prev;           /**< Lane state in the previous step (events). */
+    uint32_t ccdl_sent[HAL_CCDL_CHANNELS]; /**< Messages already delivered, by channel. */
+    uint64_t boot_ms;             /**< Time of the last boot. */
+} sim_lane_t;
+
+/** Cockpit as set by the pilot. */
+typedef struct {
+    double lon, lat, coll, ped;   /**< Inceptors. */
+    uint8_t eng_sw[2];            /**< Engine switches. */
+    bool maint_sw;                /**< Maintenance switch. */
+    bool direct_sw;               /**< Direct law. */
+    uint32_t buttons;             /**< Buttons waiting to be latched in each lane. */
+    double sel_hdg_deg, sel_alt, sel_spd, wp_n, wp_e; /**< Selections. */
+} cockpit_t;
+
+/** Events for the ground station. */
+#define WORLD_EVENTS 32
+typedef struct {
+    double t;
+    char level[8];
+    char text[120];
+} world_event_t;
+
+/** Maintenance reply lines for the ground station. */
+#define WORLD_REPLIES 128
+typedef struct {
+    uint8_t lane;
+    char text[HAL_MAINT_MAX];
+} world_reply_t;
+
+/** Whole simulation. */
+typedef struct {
+    uint64_t ms;                   /**< Backplane time, ms. */
+    sim_lane_t lane[HAL_LANES];    /**< Lanes. */
+    heli_t heli;                   /**< Aircraft. */
+    heli_in_t hin;                 /**< Aircraft inputs and faults. */
+    cockpit_t ck;                  /**< Cockpit. */
+    bool hold;                     /**< Aircraft frozen until the lanes engage (air resets). */
+    uint64_t hold_until_ms;        /**< Latest release of the hold. */
+    uint32_t rng;                  /**< Sensor noise. */
+    bool hyd_fail[2];              /**< Hydraulic faults. */
+    bool eng_flameout[2], eng_hotstart[2]; /**< Engine faults. */
+    uint8_t act_fault[HELI_ACTS];  /**< Actuator faults. */
+    double wind_from, wind_speed, turb; /**< Environment. */
+    char nvm_dir[200];             /**< Where lane NVM files are kept ("" for none). */
+    world_event_t ev[WORLD_EVENTS];/**< Event ring. */
+    uint32_t ev_head, ev_count;    /**< Ring state (count = total written). */
+    world_reply_t rep[WORLD_REPLIES]; /**< Reply ring. */
+    uint32_t rep_head, rep_count;  /**< Ring state (count = total written). */
+    double gnss_hold_t;            /**< Last GNSS update. */
+    hal_gnss_t gnss_truth;         /**< GNSS sample (10 Hz). */
+    bool crash_reported;           /**< Crash event sent. */
+    uint8_t fcs_src;               /**< Lane used for FCS telemetry. */
+    uint64_t epoch_ms;             /**< Start of frame 0 of the lanes (frame alignment). */
+    uint32_t resets;               /**< Simulator resets (schema resend). */
+} world_t;
+
+void world_init(world_t *w, const char *nvm_dir);
+void world_reset(world_t *w, heli_reset_t mode);
+void world_step(world_t *w);
+void world_lane_power(world_t *w, uint8_t lane, bool on);
+void world_button(world_t *w, uint32_t button);
+void world_maint(world_t *w, uint8_t lane, const char *text);
+void world_event(world_t *w, const char *level, const char *fmt, ...);
+void world_save_nvm(world_t *w);
+uint8_t world_fcs_lane(const world_t *w);
+const char *world_sensor_name(uint8_t s);
+const char *world_mode_name(uint8_t m);
+
+#endif /* WORLD_H */
