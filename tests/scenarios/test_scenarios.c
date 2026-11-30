@@ -165,7 +165,7 @@ static void s_power_up(void)
 /* @verifies HLR-FCS-031 HLR-FCS-050 HLR-FCS-051 HLR-FCS-052 HLR-FCS-053 HLR-FCS-072 */
 static void s_engine_start(void)
 {
-    double tot_peak = 0.0;
+    double tot_peak = 0.0, tq_peak = 0.0, nr_peak = 0.0;
     int k;
     int order = 0; /* phases seen in order: CRANK, LIGHTOFF, ACCEL, FLY (IDLE lasts one frame) */
     bool starting_cas = false;
@@ -175,6 +175,8 @@ static void s_engine_start(void)
         static const uint8_t seq[4] = { ENG_CRANK, ENG_LIGHTOFF, ENG_ACCEL, ENG_FLY };
         run(0.1);
         tot_peak = fmax(tot_peak, fmax(W.heli.eng[0].tot, W.heli.eng[1].tot));
+        tq_peak = fmax(tq_peak, fmax(W.heli.eng[0].torque, W.heli.eng[1].torque));
+        nr_peak = fmax(nr_peak, heli_nr(&W.heli));
         if ((order < 4) && (tlm(0)->eng.state[0] == seq[order])) {
             order++;
         }
@@ -187,8 +189,40 @@ static void s_engine_start(void)
     UT_EQ(tlm(0)->eng.state[1], ENG_FLY);
     UT_ASSERT(heli_nr(&W.heli) > 97.0 && heli_nr(&W.heli) < 103.0);
     UT_ASSERT(tot_peak < 850.0);
+    /* rotor run-up on the governor reference ramp: no overtorque, no overspeed */
+    UT_ASSERT(tq_peak < 100.0);
+    UT_ASSERT(nr_peak < 104.0);
     UT_EQ(tlm(0)->fcs.phase, PH_GROUND_RUN);
     UT_ASSERT(!W.heli.crashed);
+}
+
+/* @verifies HLR-FCS-053 HLR-FCS-054 */
+static void s_rotor_governing(void)
+{
+    double lo = 1e9, hi = -1e9, tq = 0.0;
+    int k;
+    /* one engine straight from OFF to FLY drives the rotor up alone */
+    boot(HELI_RESET_GROUND);
+    W.ck.eng_sw[0] = HAL_ENG_SW_FLY;
+    for (k = 0; k < 400; k++) {
+        run(0.1);
+        tq = fmax(tq, W.heli.eng[0].torque);
+        hi = fmax(hi, heli_nr(&W.heli));
+    }
+    UT_EQ(tlm(0)->eng.state[0], ENG_FLY);
+    UT_ASSERT(tq < 100.0);
+    UT_ASSERT(hi < 104.0);
+    /* steady hover: rotor speed held within +-0.5 % */
+    boot(HELI_RESET_HOVER);
+    run(10.0);
+    hi = -1e9;
+    for (k = 0; k < 2000; k++) {
+        run(0.01);
+        lo = fmin(lo, heli_nr(&W.heli));
+        hi = fmax(hi, heli_nr(&W.heli));
+    }
+    printf("    hover NR %.2f..%.2f %%, single-engine run-up torque peak %.1f %%\n", lo, hi, tq);
+    UT_ASSERT(lo > 99.5 && hi < 100.5);
 }
 
 /* @verifies HLR-FCS-030 HLR-FCS-031 HLR-FCS-033 HLR-FCS-036 HLR-FCS-041 HLR-FCS-044 HLR-FCS-046 */
@@ -667,6 +701,7 @@ int main(void)
     static const ut_case_t cases[] = {
         { "power-up: PBIT passes and all lanes engage", s_power_up },
         { "engine start to governed rotor speed", s_engine_start },
+        { "rotor governing: run-up without overtorque, hover band", s_rotor_governing },
         { "take-off and hover hold", s_takeoff_and_hover },
         { "hover position and height hold in wind", s_hover_hold_in_wind },
         { "translational-rate command and stop", s_translational_rate },

@@ -29,6 +29,9 @@
 #define NR_REF 100.0f           /**< Governed rotor speed, %. */
 #define K_GOV_P 0.03f           /**< Governor proportional gain, per %. */
 #define K_GOV_I 0.04f           /**< Governor integral gain, per % s. */
+#define K_GOV_D 0.02f           /**< Governor rotor-speed-rate damping, per %/s. */
+#define NR_DOT_TAU 0.05f        /**< Rotor speed rate filter time constant, s. */
+#define NR_RAMP 5.0f            /**< Governor reference ramp at rotor run-up, %/s. */
 #define K_IDLE_P 0.01f          /**< Idle governor proportional gain, per %. */
 #define K_IDLE_I 0.02f          /**< Idle governor integral gain, per % s. */
 #define WF_FF0 0.47f            /**< Fuel feedforward at flat pitch. */
@@ -333,8 +336,13 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
  *      WF_START_RAMP per second, above N1 60 % moved toward the idle N1 by
  *      K_IDLE_P x (70 % - N1) x 10 per second.
  * @llr LLR-FCS-ENG-020 IDLE: fuel shall be governed to N1 70 % by a PI loop.
+ * @llr LLR-FCS-ENG-034 On entering FLY or OEI from another state, the governor reference shall
+ *      start at the present rotor speed (at most 100 %) and the governor integrator shall be set
+ *      so that the fuel does not step; the reference shall then rise to 100 % at NR_RAMP.
  * @llr LLR-FCS-ENG-021 FLY and OEI: fuel shall be the feedforward WF_FF0 + WF_FF1 x collective
- *      plus a PI loop on rotor speed toward 100 %, plus torque sharing when both engines fly and
+ *      plus a PI loop on rotor speed toward the governor reference, plus K_GOV_D times the
+ *      reference rate less the filtered rotor speed rate, plus torque sharing when both engines
+ *      fly and
  *      the other engine's N1 is at least SHARE_N1_MIN: K_SHARE x (other torque - own torque),
  *      limited to 0..SHARE_MAX so that sharing only raises the lower engine. The governor
  *      integrator shall not be reduced by the sharing term.
@@ -361,6 +369,9 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
     cmd->starter[i] = false;
     cmd->ignition[i] = false;
     cmd->fuel_valve[i] = false;
+    if (!delivering(e->state)) {
+        e->gov_on = false;
+    }
 
     switch (e->state) {
     case ENG_CRANK:
@@ -397,16 +408,28 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
     case ENG_FLY:
     case ENG_OEI: {
         const float *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
-        float err = NR_REF - p1->in.nr;
+        float ff = WF_FF0 + (WF_FF1 * p1->in.coll);
+        float ref_prev;
+        float damp;
+        float err;
         float wf_lim;
         float share = 0.0f;
         cmd->fuel_valve[i] = true;
+        if (!e->gov_on) {
+            e->gov_on = true;
+            e->nr_ref = fcs_clamp(p1->in.nr, 0.0f, NR_REF);
+            e->gov_int = fcs_clamp(e->wf - ff + (K_GOV_D * p1->nr_dot), -0.5f, 0.5f);
+        }
+        ref_prev = e->nr_ref;
+        e->nr_ref = fcs_rate_limit(NR_REF, e->nr_ref, NR_RAMP * FCS_DT);
+        damp = K_GOV_D * (((e->nr_ref - ref_prev) / FCS_DT) - p1->nr_dot);
+        err = e->nr_ref - p1->in.nr;
         e->gov_int = fcs_clamp(e->gov_int + (K_GOV_I * err * FCS_DT), -0.5f, 0.5f);
         if ((p1->e[0].state == ENG_FLY) && (p1->e[1].state == ENG_FLY) &&
             (p1->in.eng[1u - i].n1 >= SHARE_N1_MIN)) {
             share = fcs_clamp(K_SHARE * (p1->in.eng[1u - i].torque - s->torque), 0.0f, SHARE_MAX);
         }
-        wf = WF_FF0 + (WF_FF1 * p1->in.coll) + (K_GOV_P * err) + e->gov_int + share;
+        wf = ff + (K_GOV_P * err) + damp + e->gov_int + share;
         wf_lim = e->wf + (K_LIM * (lim[0] - s->n1) * 2.0f);
         if (wf_lim < wf) {
             wf = wf_lim;
@@ -420,7 +443,7 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
             wf = wf_lim;
         }
         {
-            float g = wf - (WF_FF0 + (WF_FF1 * p1->in.coll) + (K_GOV_P * err) + share);
+            float g = wf - (ff + (K_GOV_P * err) + damp + share);
             if (g < e->gov_int) {
                 e->gov_int = g;
             }
@@ -451,6 +474,9 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
  *      one) and the P2 interlocks; without a fresh P0 input it shall hold the fuel demands.
  * @llr LLR-FCS-ENG-026 With a fresh input it shall update each engine's state and fuel and
  *      write the engine commands through the HAL.
+ * @llr LLR-FCS-ENG-035 With a fresh input it shall first update the rotor speed rate, the
+ *      difference of two successive rotor speeds over the frame time filtered with the time
+ *      constant NR_DOT_TAU (0 until two samples have been seen).
  * @llr LLR-FCS-ENG-027 It shall publish to P0 the engine states, whether no engine delivers
  *      power, whether one engine is inoperative, the smallest torque margin to the active
  *      limit (100 when none delivers power), whether any engine starts, relights or runs, and
@@ -474,6 +500,12 @@ void fcs_proc_engine(void *arg)
         p1->health.inhibit_start = false;
     }
 
+    if (p1->in_ok) {
+        float d = p1->nr_init ? ((p1->in.nr - p1->nr_prev) / FCS_DT) : 0.0f;
+        p1->nr_dot += (d - p1->nr_dot) * (FCS_DT / NR_DOT_TAU);
+        p1->nr_prev = p1->in.nr;
+        p1->nr_init = true;
+    }
     (void)memset(&cmd, 0, sizeof(cmd));
     for (i = 0u; i < HAL_ENGINES; i++) {
         if (p1->in_ok) {
