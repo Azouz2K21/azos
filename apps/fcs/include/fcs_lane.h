@@ -47,6 +47,8 @@ typedef struct {
     uint8_t ccdl_ok;                             /**< Links currently healthy, lane bits. */
     fcs_voted_t v;                               /**< Voted sensors. */
     uint8_t sens_failed[SG_COUNT];               /**< Latched sensor failures, lane bits. */
+    uint8_t in_miscount[IN_COUNT][HAL_LANES];    /**< Input miscompare persistence counters. */
+    uint8_t in_failed[IN_COUNT];                 /**< Latched input failures, lane bits. */
     uint8_t sens_miscount[SG_COUNT][HAL_LANES];  /**< Miscompare persistence counters. */
     fcs_nav_t nav;                               /**< Navigation solution. */
     float hdot_f, alt_f, ground_elev;            /**< Navigation filter states. */

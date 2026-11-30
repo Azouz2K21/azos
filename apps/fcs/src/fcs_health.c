@@ -185,6 +185,7 @@ static void os_events(fcs_lane_t *l)
  *
  * @llr LLR-FCS-HLT-008 CBIT shall read the engine status port and, with FCS status available,
  *      set the sensor faults (latched miscompare or reported invalid, per group and lane), the
+ *      input faults (latched input miscompare, per input and lane), the
  *      CCDL link faults (triplex only), the voted-out lane faults, and this lane's wrap-around
  *      and miscompare faults.
  * @llr LLR-FCS-HLT-009 With servo positions valid, a lane engaged, hydraulic pressure available
@@ -220,6 +221,12 @@ void fcs_proc_cbit(void *arg)
                 uint8_t bit = (uint8_t)(1u << j);
                 bool bad = ((s->sens_failed[g] & bit) != 0u) || ((s->sens_invalid[g] & bit) != 0u);
                 fcs_fault_set(p2, FLT_SENSOR, (uint8_t)((g * 16u) + j), bad);
+            }
+        }
+        for (g = 0u; g < (uint8_t)IN_COUNT; g++) {
+            for (j = 0u; j < HAL_LANES; j++) {
+                fcs_fault_set(p2, FLT_INPUT, (uint8_t)((g * 16u) + j),
+                              (s->in_failed[g] & (uint8_t)(1u << j)) != 0u);
             }
         }
         for (j = 0u; j < HAL_LANES; j++) {
@@ -352,6 +359,11 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
         uint8_t g;
         for (g = 0u; g < (uint8_t)SG_COUNT; g++) {
             if (s->group_ok[g] && ((s->sens_failed[g] | s->sens_invalid[g]) != 0u)) {
+                cond[CAS_SENSOR_DEGRADED] = true;
+            }
+        }
+        for (g = 0u; g < (uint8_t)IN_COUNT; g++) {
+            if (s->in_failed[g] != 0u) {
                 cond[CAS_SENSOR_DEGRADED] = true;
             }
         }

@@ -117,7 +117,10 @@ void fcs_proc_input(void *arg)
  *
  * @llr LLR-FCS-CCD-001 A CCDL message shall be accepted as fresh only when the HAL returns it
  *      with the expected length, its CRC-32 matches, its lane field equals the sending lane,
- *      and its counter differs from the last accepted one.
+ *      and its counter differs from the last accepted one and is later than it (less than 2^31
+ *      ahead, modulo 2^32). Once the link's stale count has reached CCDL_STALE_LIMIT, any
+ *      counter that differs from the last accepted one shall be accepted, so that a restarted
+ *      lane is taken back.
  * @llr LLR-FCS-CCD-002 Each rejected frame shall add one to the link's stale count (saturating)
  *      and each accepted frame shall reset it.
  * @trace HLR-FCS-010, HLR-FCS-015
@@ -134,7 +137,9 @@ static bool ccdl_receive(const fcs_lane_t *l, uint8_t from, uint8_t ch, void *bu
         uint32_t seq;
         (void)memcpy(&crc, &b[crc_off], sizeof(crc));
         (void)memcpy(&seq, b, sizeof(seq));
-        if ((crc == azos_crc32(0u, buf, crc_off)) && (b[4] == from) && (seq != *last_seq)) {
+        uint32_t ahead = seq - *last_seq;
+        bool newer = (ahead != 0u) && ((ahead < 0x80000000u) || (*stale >= CCDL_STALE_LIMIT));
+        if ((crc == azos_crc32(0u, buf, crc_off)) && (b[4] == from) && newer) {
             ok = true;
             *last_seq = seq;
         }
@@ -449,7 +454,8 @@ static void check_wrap(fcs_lane_t *l)
  * @brief Publish P0 data to the other partitions.
  *
  * @llr LLR-FCS-OUT-005 The output process shall write the engine-control input, the FCS status
- *      for fault management and the P0 telemetry to their sampling ports every frame.
+ *      for fault management (including the latched sensor and input failures) and the P0
+ *      telemetry to their sampling ports every frame.
  * @trace HLR-FCS-001, HLR-FCS-090
  */
 static void publish(fcs_lane_t *l)
@@ -483,6 +489,7 @@ static void publish(fcs_lane_t *l)
     s.law_active = (uint8_t)p0->guid.law;
     s.ap = p0->ap;
     s.ap_disc = (p0->ap_disc_timer > 0u);
+    (void)memcpy(s.in_failed, p0->in_failed, sizeof(s.in_failed));
     for (i = 0u; i < (uint8_t)SG_COUNT; i++) {
         s.sens_failed[i] = p0->sens_failed[i];
         s.group_ok[i] = p0->v.ok[i];

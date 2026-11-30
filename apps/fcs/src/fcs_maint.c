@@ -162,6 +162,7 @@ static const char *fault_name(uint8_t code)
     case FLT_PBIT_CCDL: n = "PBIT CCDL"; break;
     case FLT_PBIT_SENSORS: n = "PBIT SENSORS"; break;
     case FLT_SENSOR: n = "SENSOR"; break;
+    case FLT_INPUT: n = "INPUT"; break;
     case FLT_CCDL_LINK: n = "CCDL LINK"; break;
     case FLT_LANE_VOTED_OUT: n = "LANE VOTED OUT"; break;
     case FLT_LANE_WRAP: n = "OUTPUT WRAP"; break;
