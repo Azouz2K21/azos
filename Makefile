@@ -108,4 +108,4 @@ trace:
 clean:
 	$(call RMDIR,$(BUILD))
 
--include $(AIR_OBJ:.o=.d) $(SIM_OBJ:.o=.d) $(UNIT_OBJ:.o=.d) $(SCEN_OBJ:.o=.d)
+-include $(AIR_OBJ:.o=.d) $(SIM_OBJ:.o=.d) $(BUILD)/obj/sim/sitl_main.d $(UNIT_OBJ:.o=.d) $(SCEN_OBJ:.o=.d)
