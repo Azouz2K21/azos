@@ -1,0 +1,564 @@
+/**
+ * @file server.c
+ * @brief Minimal HTTP and WebSocket server. See server.h.
+ */
+#include "server.h"
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+typedef SOCKET sock_t;
+#define SOCK_BAD INVALID_SOCKET
+#define sock_close closesocket
+static int sock_would_block(void)
+{
+    return WSAGetLastError() == WSAEWOULDBLOCK;
+}
+#else
+#include <errno.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/select.h>
+#include <sys/socket.h>
+#include <unistd.h>
+typedef int sock_t;
+#define SOCK_BAD (-1)
+#define sock_close close
+static int sock_would_block(void)
+{
+    return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
+}
+#endif
+
+#define IN_MAX (64u * 1024u)
+#define MSG_MAX (64u * 1024u)
+#define OUT_DROP (8u * 1024u * 1024u)
+
+typedef enum { C_FREE = 0, C_HTTP, C_WS, C_CLOSING } cstate_t;
+
+typedef struct {
+    sock_t s;
+    cstate_t st;
+    unsigned char in[IN_MAX];
+    size_t in_len;
+    char msg[MSG_MAX + 1];
+    size_t msg_len;
+    unsigned char *out;
+    size_t out_len, out_cap, out_pos;
+    bool opened;
+} client_t;
+
+static sock_t g_listen = SOCK_BAD;
+static client_t g_c[SERVER_MAX_CLIENTS];
+static char g_root[512];
+
+/* ---- SHA-1 and base64 (WebSocket handshake) ------------------------------------------------- */
+
+static uint32_t rol(uint32_t x, int n)
+{
+    return (x << n) | (x >> (32 - n));
+}
+
+static void sha1(const unsigned char *data, size_t len, unsigned char out[20])
+{
+    uint32_t h[5] = { 0x67452301u, 0xEFCDAB89u, 0x98BADCFEu, 0x10325476u, 0xC3D2E1F0u };
+    size_t total = ((len + 8u) / 64u + 1u) * 64u;
+    unsigned char *m = (unsigned char *)calloc(total, 1);
+    uint64_t bits = (uint64_t)len * 8u;
+    size_t off;
+    int i;
+    if (m == NULL) {
+        memset(out, 0, 20);
+        return;
+    }
+    memcpy(m, data, len);
+    m[len] = 0x80;
+    for (i = 0; i < 8; i++) {
+        m[total - 1u - (size_t)i] = (unsigned char)(bits >> (8 * i));
+    }
+    for (off = 0; off < total; off += 64u) {
+        uint32_t w[80], a, b, c, d, e;
+        for (i = 0; i < 16; i++) {
+            const unsigned char *p = m + off + (size_t)i * 4u;
+            w[i] = ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
+        }
+        for (i = 16; i < 80; i++) {
+            w[i] = rol(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+        }
+        a = h[0]; b = h[1]; c = h[2]; d = h[3]; e = h[4];
+        for (i = 0; i < 80; i++) {
+            uint32_t f, k, t;
+            if (i < 20) { f = (b & c) | (~b & d); k = 0x5A827999u; }
+            else if (i < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1u; }
+            else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDCu; }
+            else { f = b ^ c ^ d; k = 0xCA62C1D6u; }
+            t = rol(a, 5) + f + e + k + w[i];
+            e = d; d = c; c = rol(b, 30); b = a; a = t;
+        }
+        h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e;
+    }
+    free(m);
+    for (i = 0; i < 5; i++) {
+        out[i * 4] = (unsigned char)(h[i] >> 24);
+        out[i * 4 + 1] = (unsigned char)(h[i] >> 16);
+        out[i * 4 + 2] = (unsigned char)(h[i] >> 8);
+        out[i * 4 + 3] = (unsigned char)h[i];
+    }
+}
+
+static void base64(const unsigned char *in, size_t n, char *out)
+{
+    static const char t[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    size_t i, o = 0;
+    for (i = 0; i < n; i += 3u) {
+        uint32_t v = (uint32_t)in[i] << 16;
+        if (i + 1u < n) v |= (uint32_t)in[i + 1u] << 8;
+        if (i + 2u < n) v |= in[i + 2u];
+        out[o++] = t[(v >> 18) & 63u];
+        out[o++] = t[(v >> 12) & 63u];
+        out[o++] = (i + 1u < n) ? t[(v >> 6) & 63u] : '=';
+        out[o++] = (i + 2u < n) ? t[v & 63u] : '=';
+    }
+    out[o] = '\0';
+}
+
+/* ---- Output buffers --------------------------------------------------------------------------- */
+
+static void out_put(client_t *c, const void *data, size_t n)
+{
+    if (c->out_pos > 0u && c->out_pos == c->out_len) {
+        c->out_pos = c->out_len = 0u;
+    }
+    if (c->out_len + n > c->out_cap) {
+        size_t cap = c->out_cap ? c->out_cap : 65536u;
+        unsigned char *p;
+        if (c->out_pos > 0u) {
+            memmove(c->out, c->out + c->out_pos, c->out_len - c->out_pos);
+            c->out_len -= c->out_pos;
+            c->out_pos = 0u;
+        }
+        while (c->out_len + n > cap) {
+            cap *= 2u;
+        }
+        if (cap != c->out_cap) {
+            p = (unsigned char *)realloc(c->out, cap);
+            if (p == NULL) {
+                c->st = C_CLOSING;
+                return;
+            }
+            c->out = p;
+            c->out_cap = cap;
+        }
+    }
+    memcpy(c->out + c->out_len, data, n);
+    c->out_len += n;
+}
+
+static void ws_frame(client_t *c, int opcode, const void *data, size_t n)
+{
+    unsigned char h[10];
+    size_t hl;
+    h[0] = (unsigned char)(0x80 | opcode);
+    if (n < 126u) {
+        h[1] = (unsigned char)n;
+        hl = 2u;
+    } else if (n < 65536u) {
+        h[1] = 126;
+        h[2] = (unsigned char)(n >> 8);
+        h[3] = (unsigned char)n;
+        hl = 4u;
+    } else {
+        int i;
+        h[1] = 127;
+        for (i = 0; i < 8; i++) {
+            h[2 + i] = (unsigned char)((uint64_t)n >> (56 - 8 * i));
+        }
+        hl = 10u;
+    }
+    out_put(c, h, hl);
+    out_put(c, data, n);
+}
+
+static void drop(client_t *c)
+{
+    if (c->s != SOCK_BAD) {
+        sock_close(c->s);
+    }
+    free(c->out);
+    memset(c, 0, sizeof(*c));
+    c->s = SOCK_BAD;
+    c->st = C_FREE;
+}
+
+/* ---- HTTP ------------------------------------------------------------------------------------ */
+
+static const char *mime(const char *path)
+{
+    const char *dot = strrchr(path, '.');
+    if (dot == NULL) return "application/octet-stream";
+    if (strcmp(dot, ".html") == 0) return "text/html; charset=utf-8";
+    if (strcmp(dot, ".js") == 0 || strcmp(dot, ".mjs") == 0) return "text/javascript; charset=utf-8";
+    if (strcmp(dot, ".css") == 0) return "text/css; charset=utf-8";
+    if (strcmp(dot, ".json") == 0) return "application/json";
+    if (strcmp(dot, ".svg") == 0) return "image/svg+xml";
+    if (strcmp(dot, ".png") == 0) return "image/png";
+    if (strcmp(dot, ".ico") == 0) return "image/x-icon";
+    if (strcmp(dot, ".txt") == 0 || strcmp(dot, ".md") == 0 || strcmp(dot, ".LICENSE") == 0) return "text/plain; charset=utf-8";
+    return "application/octet-stream";
+}
+
+static void http_status(client_t *c, int code, const char *text)
+{
+    char hdr[256];
+    int n = snprintf(hdr, sizeof(hdr),
+                     "HTTP/1.1 %d %s\r\nContent-Type: text/plain\r\nContent-Length: %u\r\nConnection: close\r\n\r\n",
+                     code, text, (unsigned)strlen(text));
+    out_put(c, hdr, (size_t)n);
+    out_put(c, text, strlen(text));
+    c->st = C_CLOSING;
+}
+
+static const char *header(const char *req, const char *name, char *val, size_t vn)
+{
+    const char *p = req;
+    size_t nl = strlen(name);
+    while ((p = strstr(p, "\r\n")) != NULL) {
+        p += 2;
+        if (strncmp(p, "\r\n", 2) == 0) break;
+        {
+            size_t i;
+            bool match = true;
+            for (i = 0; i < nl; i++) {
+                if (tolower((unsigned char)p[i]) != tolower((unsigned char)name[i])) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match && p[nl] == ':') {
+                const char *v = p + nl + 1;
+                size_t k = 0;
+                while (*v == ' ') v++;
+                while (*v != '\r' && *v != '\0' && k + 1u < vn) val[k++] = *v++;
+                val[k] = '\0';
+                return val;
+            }
+        }
+    }
+    return NULL;
+}
+
+static void serve_file(client_t *c, const char *url)
+{
+    char path[1024];
+    char rel[512];
+    size_t i, k = 0;
+    FILE *f;
+    long sz;
+    char hdr[256];
+    int n;
+    for (i = 0; url[i] != '\0' && url[i] != '?' && url[i] != '#' && k + 1u < sizeof(rel); i++) {
+        rel[k++] = url[i];
+    }
+    rel[k] = '\0';
+    if (strcmp(rel, "/") == 0) {
+        snprintf(rel, sizeof(rel), "/index.html");
+    }
+    if (strstr(rel, "..") != NULL || strchr(rel, '\\') != NULL || rel[0] != '/') {
+        http_status(c, 403, "Forbidden");
+        return;
+    }
+    snprintf(path, sizeof(path), "%s%s", g_root, rel);
+    f = fopen(path, "rb");
+    if (f == NULL) {
+        http_status(c, 404, "Not Found");
+        return;
+    }
+    fseek(f, 0, SEEK_END);
+    sz = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    n = snprintf(hdr, sizeof(hdr),
+                 "HTTP/1.1 200 OK\r\nContent-Type: %s\r\nContent-Length: %ld\r\nCache-Control: no-cache\r\n"
+                 "Connection: close\r\n\r\n",
+                 mime(path), sz);
+    out_put(c, hdr, (size_t)n);
+    if (sz > 0) {
+        unsigned char *buf = (unsigned char *)malloc((size_t)sz);
+        if (buf != NULL) {
+            size_t got = fread(buf, 1, (size_t)sz, f);
+            out_put(c, buf, got);
+            free(buf);
+        }
+    }
+    fclose(f);
+    c->st = C_CLOSING;
+}
+
+static void http_request(client_t *c, char *req, const server_cb_t *cb, int idx)
+{
+    char method[8], url[512], key[128], upg[64];
+    if (sscanf(req, "%7s %511s", method, url) != 2 || strcmp(method, "GET") != 0) {
+        http_status(c, 405, "Method Not Allowed");
+        return;
+    }
+    if (strcmp(url, "/ws") == 0 && header(req, "Upgrade", upg, sizeof(upg)) != NULL &&
+        header(req, "Sec-WebSocket-Key", key, sizeof(key)) != NULL) {
+        char cat[256], acc[64], resp[256];
+        unsigned char dig[20];
+        int n;
+        snprintf(cat, sizeof(cat), "%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11", key);
+        sha1((const unsigned char *)cat, strlen(cat), dig);
+        base64(dig, 20, acc);
+        n = snprintf(resp, sizeof(resp),
+                     "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                     "Sec-WebSocket-Accept: %s\r\n\r\n",
+                     acc);
+        out_put(c, resp, (size_t)n);
+        c->st = C_WS;
+        c->opened = true;
+        if (cb != NULL && cb->on_open != NULL) {
+            cb->on_open(cb->ctx, idx);
+        }
+        return;
+    }
+    serve_file(c, url);
+}
+
+/* ---- WebSocket input --------------------------------------------------------------------------- */
+
+static void ws_input(client_t *c, const server_cb_t *cb, int idx)
+{
+    for (;;) {
+        unsigned char *b = c->in;
+        size_t avail = c->in_len, hl = 2u, n, i;
+        int fin, op;
+        bool masked;
+        unsigned char mask[4] = { 0, 0, 0, 0 };
+        if (avail < 2u) return;
+        fin = (b[0] & 0x80) != 0;
+        op = b[0] & 0x0F;
+        masked = (b[1] & 0x80) != 0;
+        n = b[1] & 0x7Fu;
+        if (n == 126u) {
+            if (avail < 4u) return;
+            n = ((size_t)b[2] << 8) | b[3];
+            hl = 4u;
+        } else if (n == 127u) {
+            uint64_t v = 0;
+            if (avail < 10u) return;
+            for (i = 0; i < 8u; i++) v = (v << 8) | b[2 + i];
+            if (v > IN_MAX) { c->st = C_CLOSING; return; }
+            n = (size_t)v;
+            hl = 10u;
+        }
+        if (masked) {
+            if (avail < hl + 4u) return;
+            memcpy(mask, b + hl, 4);
+            hl += 4u;
+        }
+        if (hl + n > IN_MAX) { c->st = C_CLOSING; return; }
+        if (avail < hl + n) return;
+        for (i = 0; i < n; i++) b[hl + i] ^= mask[i & 3u];
+
+        if (op == 0x8) {
+            ws_frame(c, 0x8, b + hl, n < 2u ? n : 2u);
+            c->st = C_CLOSING;
+        } else if (op == 0x9) {
+            ws_frame(c, 0xA, b + hl, n);
+        } else if (op == 0x1 || op == 0x2 || op == 0x0) {
+            if (op != 0x0) c->msg_len = 0u;
+            if (c->msg_len + n <= MSG_MAX) {
+                memcpy(c->msg + c->msg_len, b + hl, n);
+                c->msg_len += n;
+            }
+            if (fin) {
+                c->msg[c->msg_len] = '\0';
+                if (cb != NULL && cb->on_text != NULL) cb->on_text(cb->ctx, idx, c->msg);
+                c->msg_len = 0u;
+            }
+        } else {
+            /* pong or reserved: ignore */
+        }
+        memmove(c->in, c->in + hl + n, avail - hl - n);
+        c->in_len = avail - hl - n;
+        if (c->st == C_CLOSING) return;
+    }
+}
+
+/* ---- Public API -------------------------------------------------------------------------------- */
+
+int server_open(uint16_t port, const char *root)
+{
+    struct sockaddr_in a;
+    int one = 1, i;
+#ifdef _WIN32
+    WSADATA wd;
+    u_long nb = 1;
+    if (WSAStartup(MAKEWORD(2, 2), &wd) != 0) return -1;
+#endif
+    snprintf(g_root, sizeof(g_root), "%s", root);
+    for (i = 0; i < SERVER_MAX_CLIENTS; i++) {
+        memset(&g_c[i], 0, sizeof(g_c[i]));
+        g_c[i].s = SOCK_BAD;
+    }
+    g_listen = socket(AF_INET, SOCK_STREAM, 0);
+    if (g_listen == SOCK_BAD) return -1;
+#ifdef _WIN32
+    setsockopt(g_listen, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&one, sizeof(one));
+    ioctlsocket(g_listen, FIONBIO, &nb);
+#else
+    setsockopt(g_listen, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(one));
+    fcntl(g_listen, F_SETFL, fcntl(g_listen, F_GETFL, 0) | O_NONBLOCK);
+#endif
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_port = htons(port);
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (bind(g_listen, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(g_listen, 8) != 0) {
+        sock_close(g_listen);
+        g_listen = SOCK_BAD;
+        return -1;
+    }
+    return 0;
+}
+
+static void accept_new(void)
+{
+    for (;;) {
+        sock_t s = accept(g_listen, NULL, NULL);
+        int i, one = 1;
+        if (s == SOCK_BAD) return;
+        for (i = 0; i < SERVER_MAX_CLIENTS; i++) {
+            if (g_c[i].st == C_FREE) break;
+        }
+        if (i == SERVER_MAX_CLIENTS) {
+            sock_close(s);
+            continue;
+        }
+#ifdef _WIN32
+        {
+            u_long nb = 1;
+            ioctlsocket(s, FIONBIO, &nb);
+        }
+#else
+        fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) | O_NONBLOCK);
+#endif
+        setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one));
+        memset(&g_c[i], 0, sizeof(g_c[i]));
+        g_c[i].s = s;
+        g_c[i].st = C_HTTP;
+    }
+}
+
+void server_poll(int timeout_ms, const server_cb_t *cb)
+{
+    fd_set rd, wr;
+    struct timeval tv;
+    sock_t maxfd = g_listen;
+    int i;
+    if (g_listen == SOCK_BAD) return;
+    FD_ZERO(&rd);
+    FD_ZERO(&wr);
+    FD_SET(g_listen, &rd);
+    for (i = 0; i < SERVER_MAX_CLIENTS; i++) {
+        client_t *c = &g_c[i];
+        if (c->st == C_FREE) continue;
+        FD_SET(c->s, &rd);
+        if (c->out_len > c->out_pos) FD_SET(c->s, &wr);
+        if (c->s > maxfd) maxfd = c->s;
+    }
+    tv.tv_sec = timeout_ms / 1000;
+    tv.tv_usec = (timeout_ms % 1000) * 1000;
+    if (select((int)maxfd + 1, &rd, &wr, NULL, &tv) <= 0) return;
+    if (FD_ISSET(g_listen, &rd)) accept_new();
+
+    for (i = 0; i < SERVER_MAX_CLIENTS; i++) {
+        client_t *c = &g_c[i];
+        if (c->st == C_FREE) continue;
+        if (FD_ISSET(c->s, &rd) && c->st != C_CLOSING) {
+            int r = (int)recv(c->s, (char *)c->in + c->in_len, (int)(IN_MAX - c->in_len), 0);
+            if (r == 0 || (r < 0 && !sock_would_block())) {
+                drop(c);
+                continue;
+            }
+            if (r > 0) {
+                c->in_len += (size_t)r;
+                if (c->st == C_HTTP) {
+                    char *end;
+                    c->in[c->in_len < IN_MAX ? c->in_len : IN_MAX - 1u] = '\0';
+                    end = strstr((char *)c->in, "\r\n\r\n");
+                    if (end != NULL) {
+                        end[2] = '\0';
+                        http_request(c, (char *)c->in, cb, i);
+                        c->in_len = 0u;
+                    } else if (c->in_len >= IN_MAX - 1u) {
+                        http_status(c, 431, "Request Header Fields Too Large");
+                    }
+                } else if (c->st == C_WS) {
+                    ws_input(c, cb, i);
+                }
+            }
+        }
+        if (c->st != C_FREE && c->out_len > c->out_pos) {
+            int w = (int)send(c->s, (const char *)c->out + c->out_pos, (int)(c->out_len - c->out_pos), 0);
+            if (w > 0) {
+                c->out_pos += (size_t)w;
+            } else if (w < 0 && !sock_would_block()) {
+                drop(c);
+                continue;
+            }
+        }
+        if (c->st == C_CLOSING && c->out_pos >= c->out_len) {
+            drop(c);
+        }
+    }
+}
+
+void server_send(int client, const char *text, size_t len)
+{
+    int i;
+    for (i = 0; i < SERVER_MAX_CLIENTS; i++) {
+        client_t *c = &g_c[i];
+        if ((client >= 0 && i != client) || c->st != C_WS) continue;
+        if (c->out_len - c->out_pos > OUT_DROP) {
+            c->st = C_CLOSING; /* client not reading: drop it */
+            continue;
+        }
+        ws_frame(c, 0x1, text, len);
+    }
+}
+
+size_t server_backlog(int client)
+{
+    if (client < 0 || client >= SERVER_MAX_CLIENTS || g_c[client].st != C_WS) return 0u;
+    return g_c[client].out_len - g_c[client].out_pos;
+}
+
+int server_clients(void)
+{
+    int i, n = 0;
+    for (i = 0; i < SERVER_MAX_CLIENTS; i++) {
+        n += (g_c[i].st == C_WS) ? 1 : 0;
+    }
+    return n;
+}
+
+void server_close(void)
+{
+    int i;
+    for (i = 0; i < SERVER_MAX_CLIENTS; i++) {
+        if (g_c[i].st != C_FREE) drop(&g_c[i]);
+    }
+    if (g_listen != SOCK_BAD) {
+        sock_close(g_listen);
+        g_listen = SOCK_BAD;
+    }
+#ifdef _WIN32
+    WSACleanup();
+#endif
+}
