@@ -29,7 +29,7 @@ WARN_AIR := -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wdouble-promotion \
             -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef -Wformat=2 -Werror
 # Simulation environment and tests (verification tools, not airborne).
 WARN_SIM := -Wall -Wextra -Wno-unused-parameter -Werror
-INC      := -Ikernel/include -Ikernel/src -Ihal/include -Iports/host -Iapps/fcs/include \
+INC      := -Ikernel/include -Ikernel/src -Ihal/include -Ihal/sitl -Iports/host -Iapps/fcs/include \
             -Iapps/demo -Isim -Itests
 
 KERNEL_SRC := $(wildcard kernel/src/*.c)
@@ -77,10 +77,10 @@ $(SCEN): $(AIR_OBJ) $(SIM_OBJ) $(SCEN_OBJ)
 	$(CC) $(OPT) $(COV) -o $@ $^ $(SYSLIBS) -lm
 
 unit: $(UNIT)
-	./$(UNIT)
+	$(UNIT)
 
 scenarios: $(SCEN)
-	./$(SCEN)
+	$(SCEN)
 
 test: unit $(if $(HAVE_SCEN),scenarios)
 
