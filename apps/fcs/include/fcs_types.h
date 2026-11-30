@@ -22,7 +22,7 @@
 #include "hal.h"
 
 /** FCS software part number and version. */
-#define FCS_VERSION "AZOS-FCS 1.0.0"
+#define FCS_VERSION "AZOS-FCS 1.1.0"
 
 /** Period of the 100 Hz processes, s. */
 #define FCS_DT 0.01f

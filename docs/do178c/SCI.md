@@ -2,14 +2,14 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SCI | Draft A | Demonstration project. Not a released baseline. |
+| AZOS-SCI | Draft B (release 1.1.0) | Demonstration project. |
 
 ## 1 Identification
 
 | Item | Value |
 |---|---|
-| Software | AZOS kernel `1.0.0` (`AZOS_VERSION`), flight control software `AZOS-FCS 1.0.0` (`FCS_VERSION`) |
-| Baseline | none released. This index describes branch `docs/do178c`, based on `develop` at commit `9eca43c` ("Merge fix/p0-ibit-disengage-interlock"). A release would be an annotated tag on `main` (SCMP.md). |
+| Software | AZOS kernel `1.0.0` (`AZOS_VERSION`, unchanged since release 1.0.0), flight control software `AZOS-FCS 1.1.0` (`FCS_VERSION`) |
+| Baseline | release 1.1.0: annotated tag `v1.1.0` on `main`, the merge of `release/1.1.0` (from `develop`). Previous baseline: tag `v1.0.0`. |
 | Full file list with content hashes | `git ls-files -s` at the baseline commit |
 
 ## 2 Configuration items
@@ -42,6 +42,7 @@ reported by the maintenance `params` command.
 | Trace tool | `tools/trace.py` |
 | Doxygen configuration | `Doxyfile` |
 | Repository settings | `.gitignore`, `.gitattributes` (line endings), `LICENSE`, `README.md` |
+| README pictures | `docs/images/*.png` (screenshots of the ground station; not verification data) |
 
 ### 2.3 Life cycle data
 
@@ -67,6 +68,17 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 | `apps/demo/` | `Makefile` (include path, `DEMO_SRC`) | not present |
 | `hal/bench` (stand-alone bench HAL) and a target processor port | `hal/include/hal.h` comment | not present |
 
+### 2.6 Changes from release 1.0.0
+
+| Pull request | Change | Requirements |
+|---|---|---|
+| #12 | Engine control: twelve states (CRANK, LIGHTOFF, ACCEL, MOTOR, RELIGHT added), start aborts with a reason and dry motoring, automatic relight in flight | HLR-FCS-050, 051, 052, 055 and the CAS table changed; HLR-FCS-059 new |
+| #13 | MASTER WARNING, MASTER CAUTION and aural alert decided by P2 and driven through the new HAL operation `annunc_write` | HLR-FCS-074, HLR-HAL-008 new |
+| #14 | HOVER from any speed (deceleration, then position hold), hover phase in telemetry | HLR-FCS-048 new |
+| #15 | Rotor speed governor: bumpless FLY entry, run-up reference ramp, rate damping | HLR-FCS-053 changed |
+| #16 | Build: `sim/sitl_main.c` rebuilt when a header changes | none (build procedure) |
+| #17 | README pictures | none |
+
 ## 3 Executable object code
 
 | Executable | Built from | Command |
@@ -87,7 +99,7 @@ the baseline commit with the environment below.
 | Build | GNU Make 4.3, Git Bash | runner's make, bash |
 | Python | 3.9.6 | not used in CI |
 | git | 2.33.0 | `actions/checkout@v4` |
-| gcov / gcovr | not used for this revision | not used |
+| gcov / gcovr | gcov 13.3 on Ubuntu 24.04 (WSL) for the coverage in SVCP.md section 4; gcovr not installed | not used |
 | Doxygen | not installed for this revision | not used |
 
 Compiler options are those of the `Makefile` (`STD`, `DEFS`, `OPT`, `WARN_AIR`, `WARN_SIM`).

@@ -209,7 +209,8 @@ typedef struct {
     hal_status_t (*bit_rom)(void *ctx, uint32_t *computed, uint32_t *expected); /**< Program CRC. */
     hal_status_t (*bit_wdg)(void *ctx);                                    /**< Watchdog circuit test. */
     hal_status_t (*bit_io)(void *ctx);                                     /**< Analog and discrete wrap-around test. */
-    hal_status_t (*annunc_write)(void *ctx, const hal_annunc_t *a);        /**< Drive the crew annunciators. */
+    /** Drive the crew annunciators (master lamps and aural alert generator). */
+    hal_status_t (*annunc_write)(void *ctx, const hal_annunc_t *a);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */
