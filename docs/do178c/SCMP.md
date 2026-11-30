@@ -40,8 +40,8 @@ changed; a correction is a new commit and, for a release, a new tag.
 1. A change starts from a problem report or a planned feature (a GitHub issue).
 2. It is made on its own branch, with requirements, design (LLR), code and tests changed
    together.
-3. A pull request to `develop` runs CI (build and `make test` on Ubuntu and Windows). The
-   author also runs `make trace` and regenerates the SDD and trace matrix.
+3. A pull request to `develop` runs CI (build, `make test` and the trace check on Windows and on
+   Ubuntu). The author also regenerates the SDD and trace matrix.
 4. The change is reviewed (see SVP.md for the checklists) and merged only when CI passes and
    review findings are closed.
 
@@ -67,8 +67,9 @@ are kept with the release. Retrieval of any baseline is `git checkout <tag or co
 ## 8 Software life cycle environment control
 
 Tool versions used for a baseline (compiler, make, Python, gcovr, Doxygen) are recorded in
-SCI.md. CI uses the runner images named in `.github/workflows/ci.yml`; because those images
-change over time, a real baseline would pin the image and compiler versions.
+SCI.md. CI runs on a self-hosted runner on the developer's PC (label `azos` in
+`.github/workflows/ci.yml`), whose compilers are those in SCI.md; a real baseline would use a
+controlled build machine or pinned images instead of a personal computer.
 
 ## 9 Data control categories
 

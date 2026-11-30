@@ -42,7 +42,7 @@ See [SCI.md](SCI.md): AZOS kernel `1.0.0` (unchanged), AZOS-FCS `1.1.0`, release
 | Testing | A-6, A-7 | 37 unit and 24 closed-loop scenario test cases pass. 127 of 358 LLRs (35.5 %) and 74 of 86 HLRs (directly or through an LLR) are named by a test. The scenarios run against an unqualified simulator. No target testing | SVCP.md section 4, trace-matrix.md |
 | Structural coverage | A-7 | Measured with gcov on Ubuntu for this release: statements 91.0 %, branches 77.1 %; MC/DC not measured; gaps not analysed; no credit | SVCP.md section 4 |
 | Verification independence | A-3 to A-7 | **Not achieved** (single developer) | |
-| Configuration management | A-8 | git, branches, pull requests; releases are annotated tags on `main` (`v1.0.0`, `v1.1.0`); CI defined but its jobs are not started (GitHub account billing), so every change was built and tested locally on both hosts from a clean `git archive`; problem reports not yet raised as issues | SCMP.md |
+| Configuration management | A-8 | git, branches, pull requests; releases are annotated tags on `main` (`v1.0.0`, `v1.1.0`); up to release 1.1.0 the GitHub-hosted CI jobs were not started (account billing) and every change was built and tested locally on both hosts from a clean `git archive`; since then CI runs on a self-hosted runner on the developer's PC (Windows and WSL Ubuntu); problem reports not yet raised as issues | SCMP.md |
 | Quality assurance | A-9 | **Not achieved** (no independent SQA); no records | SQAP.md |
 | Certification liaison | A-10 | None | |
 | Tool qualification | DO-330 | No tool qualified | PSAC.md section 7 |

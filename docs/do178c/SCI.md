@@ -94,11 +94,11 @@ the baseline commit with the environment below.
 
 | Tool | Version used for the results in SVCP.md section 4 | CI |
 |---|---|---|
-| Operating system | Windows 11 | `ubuntu-latest`, `windows-latest` GitHub runners |
-| C compiler | gcc 11.2.0 | runner's default gcc (version printed by the "Compiler" step) |
-| Build | GNU Make 4.3, Git Bash | runner's make, bash |
-| Python | 3.9.6 | not used in CI |
-| git | 2.33.0 | `actions/checkout@v4` |
+| Operating system | Windows 11 | self-hosted runner `azos-local` (runner 2.338.2) on the same PC: Windows 11 and Ubuntu 24.04 on WSL |
+| C compiler | gcc 11.2.0 | gcc 11.2.0 (Windows job), gcc 13.3.0 (Linux job) |
+| Build | GNU Make 4.3, Git Bash | the same; GNU Make 4.3 under WSL |
+| Python | 3.9.6 | 3.9.6 (Windows job), 3.12.3 (Linux job), for the trace check |
+| git | 2.33.0 | `actions/checkout@v4`; git 2.43 under WSL for the clean export |
 | gcov / gcovr | gcov 13.3 on Ubuntu 24.04 (WSL) for the coverage in SVCP.md section 4; gcovr not installed | not used |
 | Doxygen | not installed for this revision | not used |
 
