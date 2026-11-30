@@ -85,8 +85,10 @@ static void set_state(fcs_engine_t *e, fcs_eng_state_t s)
  *
  * @llr LLR-FCS-ENG-013 OFF: a switch at IDLE or FLY with valid engine data showing N1 at or
  *      above 66 % (an engine already running when this computer starts) shall resume control in
- *      the state of the switch with the fuel demand at its feedforward value; otherwise a
- *      switch at IDLE or FLY, without the maintenance start inhibit, shall begin a START.
+ *      the state of the switch: in FLY with the fuel demand at WF_FF0 + WF_FF1 x collective and
+ *      the governor integrator at 0, in IDLE with the fuel demand and the governor integrator at
+ *      0.3. Otherwise a switch at IDLE or FLY, without the maintenance start inhibit, shall
+ *      begin a START.
  * @llr LLR-FCS-ENG-014 START: when N1 reaches 66 % the state shall become IDLE; the start shall
  *      ABORT when TOT exceeds 850 deg C, when no light-off (TOT above 300 deg C) is seen within
  *      10 s of fuel on, when it lasts more than 45 s, or when the switch returns to OFF.
@@ -223,8 +225,8 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
  *      governor integrator held at the limited value.
  * @llr LLR-FCS-ENG-023 While running, fuel shall change by at most WF_ACC per second up and
  *      WF_DEC per second down and stay at or above WF_MIN_RUN.
- * @llr LLR-FCS-ENG-024 OFF, SHUTDOWN, FAILED and ABORT: fuel valve closed, no fuel, no
- *      ignition, no starter.
+ * @llr LLR-FCS-ENG-024 In OFF, SHUTDOWN, FAILED and ABORT the fuel valve shall be closed, with
+ *      no fuel, no ignition and no starter.
  * @trace HLR-FCS-050, HLR-FCS-052, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-057, HLR-FCS-058
  */
 static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)

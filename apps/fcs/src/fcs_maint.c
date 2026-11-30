@@ -23,8 +23,6 @@
 #define LOG_CAP 256u
 /** Records listed by the faultlog command. */
 #define LOG_LIST 20u
-/** Rotor speed below which the rotor counts as stopped, %. */
-#define NR_STOPPED 5.0f
 
 /** Fault-log header in NVM. */
 typedef struct {
@@ -424,12 +422,12 @@ bool fcs_log_read(fcs_lane_t *l, uint16_t age, char *text, uint32_t size)
  * @brief Whether the maintenance interlocks are met.
  *
  * @llr LLR-FCS-MNT-009 The maintenance interlocks shall be met when the FCS status is fresh,
- *      the aircraft is on the ground, the rotor is below NR_STOPPED and both engines are OFF.
+ *      the aircraft is on the ground, the rotor is below FCS_MAINT_NR_MAX and both engines are OFF.
  * @trace HLR-FCS-080
  */
 static bool interlocks(const fcs_p2_t *p2)
 {
-    return p2->fcs_ok && p2->fcs.on_ground && (p2->fcs.nr < NR_STOPPED) && p2->eng_ok &&
+    return p2->fcs_ok && p2->fcs.on_ground && (p2->fcs.nr < FCS_MAINT_NR_MAX) && p2->eng_ok &&
            (p2->eng.state[0] == (uint8_t)ENG_OFF) && (p2->eng.state[1] == (uint8_t)ENG_OFF);
 }
 
@@ -456,7 +454,7 @@ void fcs_maint_step(fcs_lane_t *l)
             fcs_maint_reply(l, "MAINTENANCE MODE ON");
         }
     } else if (!p2->fcs_ok || !p2->fcs.maint_sw || !p2->fcs.on_ground ||
-               (p2->fcs.nr >= NR_STOPPED)) {
+               (p2->fcs.nr >= FCS_MAINT_NR_MAX)) {
         p2->maint = false;
         p2->rig_active = false;
         p2->rig_act = 0xFFu;

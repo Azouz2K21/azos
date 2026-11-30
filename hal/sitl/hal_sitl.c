@@ -252,7 +252,12 @@ static hal_status_t s_nvm_read(void *ctx, uint32_t addr, void *buf, uint32_t len
     return st;
 }
 
-/** @llr LLR-HAL-SITL-023 See LLR-HAL-SITL-022. @trace HLR-HAL-007 */
+/**
+ * @brief Write NVM.
+ *
+ * @llr LLR-HAL-SITL-023 nvm_write shall behave as specified in LLR-HAL-SITL-022.
+ * @trace HLR-HAL-007
+ */
 static hal_status_t s_nvm_write(void *ctx, uint32_t addr, const void *buf, uint32_t len)
 {
     hal_status_t st = HAL_E_PARAM;

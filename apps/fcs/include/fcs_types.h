@@ -26,6 +26,8 @@
 
 /** Period of the 100 Hz processes, s. */
 #define FCS_DT 0.01f
+/** Rotor speed below which maintenance mode and rigging are allowed, %. */
+#define FCS_MAINT_NR_MAX 5.0f
 /** Gravity, m/s^2. */
 #define FCS_G 9.80665f
 /** Pi. */
