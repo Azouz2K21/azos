@@ -1,0 +1,182 @@
+/**
+ * @file azos_hm.c
+ * @brief AZOS health monitor and event log.
+ */
+#include "azos/azos.h"
+#include "azos_internal.h"
+
+/**
+ * @brief Check a health-monitor rule table.
+ *
+ * @llr LLR-AZOS-HM-001 A rule table shall be valid only when every action is a defined
+ *      action and, for the module table, no action restarts or stops a partition.
+ * @trace HLR-AZOS-001, HLR-AZOS-012
+ */
+bool azos_hm_rules_valid(const azos_hm_rule_t *rules, bool module_level)
+{
+    bool ok = true;
+    uint8_t e;
+    for (e = 0u; e < (uint8_t)AZOS_ERR_COUNT; e++) {
+        azos_action_t a = rules[e].action;
+        if ((a != AZOS_ACT_IGNORE) && (a != AZOS_ACT_LOG) && (a != AZOS_ACT_RESTART_PARTITION) &&
+            (a != AZOS_ACT_STOP_PARTITION) && (a != AZOS_ACT_RESET_MODULE)) {
+            ok = false;
+        } else if (module_level &&
+                   ((a == AZOS_ACT_RESTART_PARTITION) || (a == AZOS_ACT_STOP_PARTITION))) {
+            ok = false;
+        } else {
+            /* valid rule */
+        }
+    }
+    return ok;
+}
+
+/**
+ * @brief Write one entry to the circular event log.
+ *
+ * @llr LLR-AZOS-LOG-001 Each log entry shall hold the major frame count, minor frame, tick,
+ *      partition, process, error, action and detail, and shall overwrite the oldest entry
+ *      once AZOS_LOG_DEPTH entries are held.
+ * @trace HLR-AZOS-013
+ */
+static void log_write(azos_t *os, azos_error_t error, uint8_t partition, uint8_t process,
+                      azos_action_t action, uint32_t detail)
+{
+    azos_log_entry_t *e = &os->log[os->log_total % AZOS_LOG_DEPTH];
+    e->major = os->major;
+    e->minor = os->minor;
+    e->tick = os->tick;
+    e->partition = partition;
+    e->process = process;
+    e->error = error;
+    e->action = action;
+    e->detail = detail;
+    os->log_total++;
+}
+
+/**
+ * @brief Classify an error and apply the configured recovery action.
+ *
+ * @llr LLR-AZOS-HM-002 The health monitor shall use the partition's rule table for an error
+ *      attributed to a partition that has one, and the module table otherwise.
+ * @llr LLR-AZOS-HM-003 The health monitor shall count each error per partition (or per module
+ *      when no partition is attributed), saturating at 255.
+ * @llr LLR-AZOS-HM-004 While the count is below the rule's threshold the health monitor shall
+ *      apply LOG (or IGNORE when the rule is IGNORE); from the threshold on it shall apply the
+ *      rule's action.
+ * @llr LLR-AZOS-HM-005 Every action other than IGNORE shall write an event-log entry.
+ * @llr LLR-AZOS-HM-006 RESTART_PARTITION shall request a warm start of the partition at the
+ *      end of the tick; STOP_PARTITION shall set the partition to IDLE; RESET_MODULE shall set
+ *      the instance to HALTED and call the port's module reset with the error.
+ * @llr LLR-AZOS-HM-007 After applying the action the health monitor shall call the
+ *      application callback, when configured, with the error, partition, process, action and
+ *      detail.
+ * @trace HLR-AZOS-012, HLR-AZOS-013
+ */
+void azos_hm_raise(azos_t *os, azos_error_t error, uint8_t partition, uint8_t process,
+                   uint32_t detail)
+{
+    const azos_config_t *cfg = os->cfg;
+    const azos_hm_rule_t *rules = cfg->module_hm;
+    uint8_t *count = &os->module_err_count[error];
+    bool in_partition = (partition != AZOS_NO_PARTITION) && (partition < cfg->n_partitions);
+    azos_action_t action;
+
+    if (in_partition) {
+        count = &os->part[partition].err_count[error];
+        if (cfg->partitions[partition].hm != NULL) {
+            rules = cfg->partitions[partition].hm;
+        }
+    }
+    if (*count < 255u) {
+        *count = (uint8_t)(*count + 1u);
+    }
+
+    action = rules[error].action;
+    if ((*count < rules[error].threshold) && (action != AZOS_ACT_IGNORE)) {
+        action = AZOS_ACT_LOG;
+    }
+    if (!in_partition &&
+        ((action == AZOS_ACT_RESTART_PARTITION) || (action == AZOS_ACT_STOP_PARTITION))) {
+        action = AZOS_ACT_LOG;
+    }
+
+    if (action != AZOS_ACT_IGNORE) {
+        log_write(os, error, partition, process, action, detail);
+    }
+
+    switch (action) {
+    case AZOS_ACT_RESTART_PARTITION:
+        os->part[partition].restart_pending = true;
+        break;
+    case AZOS_ACT_STOP_PARTITION:
+        os->part[partition].mode = AZOS_PART_IDLE;
+        os->part[partition].restart_pending = false;
+        break;
+    case AZOS_ACT_RESET_MODULE:
+        os->state = AZOS_STATE_HALTED;
+        os->port->module_reset(os->port->ctx, error);
+        break;
+    case AZOS_ACT_IGNORE:
+    case AZOS_ACT_LOG:
+    default:
+        break;
+    }
+
+    if (cfg->hm_callback != NULL) {
+        cfg->hm_callback(cfg->hm_arg, error, partition, process, action, detail);
+    }
+}
+
+/**
+ * @brief Report an error detected by the application or a HAL.
+ *
+ * @llr LLR-AZOS-HM-008 azos_hm_report shall ignore a NULL instance, an instance that is not
+ *      RUNNING and an error class not below AZOS_ERR_COUNT.
+ * @llr LLR-AZOS-HM-009 Otherwise azos_hm_report shall raise the error attributed to the
+ *      current partition and process.
+ * @trace HLR-AZOS-012
+ */
+void azos_hm_report(azos_t *os, azos_error_t error, uint32_t detail)
+{
+    if ((os != NULL) && (os->state == AZOS_STATE_RUNNING) && (error < AZOS_ERR_COUNT)) {
+        azos_hm_raise(os, error, os->current_partition, os->current_process, detail);
+    }
+}
+
+/**
+ * @brief Number of entries ever written to the event log.
+ *
+ * @llr LLR-AZOS-LOG-002 azos_log_count shall return the number of entries ever written, or
+ *      zero for NULL.
+ * @trace HLR-AZOS-013
+ */
+uint32_t azos_log_count(const azos_t *os)
+{
+    return (os == NULL) ? 0u : os->log_total;
+}
+
+/**
+ * @brief Read an event-log entry by age (0 = newest).
+ *
+ * @llr LLR-AZOS-LOG-003 azos_log_read shall return AZOS_E_PARAM for a NULL argument or an age
+ *      not below the number of entries held, and otherwise copy the entry written age entries
+ *      before the newest.
+ * @trace HLR-AZOS-013
+ */
+azos_status_t azos_log_read(const azos_t *os, uint32_t age, azos_log_entry_t *out)
+{
+    azos_status_t st = AZOS_OK;
+    uint32_t held;
+    if ((os == NULL) || (out == NULL)) {
+        st = AZOS_E_PARAM;
+    } else {
+        held = (os->log_total < AZOS_LOG_DEPTH) ? os->log_total : AZOS_LOG_DEPTH;
+        if (age >= held) {
+            st = AZOS_E_PARAM;
+        } else {
+            *out = os->log[(os->log_total - 1u - age) % AZOS_LOG_DEPTH];
+        }
+    }
+    return st;
+}

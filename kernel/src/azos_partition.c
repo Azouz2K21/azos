@@ -1,0 +1,138 @@
+/**
+ * @file azos_partition.c
+ * @brief AZOS partition modes, start and restart.
+ */
+#include <string.h>
+
+#include "azos/azos.h"
+#include "azos_internal.h"
+
+/**
+ * @brief Start one partition.
+ *
+ * @llr LLR-AZOS-PAR-001 Starting a partition shall set its mode to COLD_START or WARM_START
+ *      according to the start kind, call its initialisation hook (when present) with the
+ *      partition recorded as current, clear its error counts and its restart request, and
+ *      then set its mode to NORMAL.
+ * @llr LLR-AZOS-PAR-002 A warm start shall add one to the partition's restart count.
+ * @trace HLR-AZOS-008
+ */
+void azos_partition_start(azos_t *os, uint8_t partition, azos_start_t start)
+{
+    const azos_partition_cfg_t *p = &os->cfg->partitions[partition];
+    azos_partition_state_t *ps = &os->part[partition];
+    uint8_t saved = os->current_partition;
+
+    ps->mode = (start == AZOS_START_COLD) ? AZOS_PART_COLD_START : AZOS_PART_WARM_START;
+    if (p->init != NULL) {
+        os->current_partition = partition;
+        p->init(p->arg, start);
+        os->current_partition = saved;
+    }
+    (void)memset(ps->err_count, 0, sizeof(ps->err_count));
+    ps->restart_pending = false;
+    if (start == AZOS_START_WARM) {
+        ps->restarts++;
+    }
+    ps->mode = AZOS_PART_NORMAL;
+}
+
+/**
+ * @brief Carry out requested partition restarts.
+ *
+ * @llr LLR-AZOS-PAR-003 AZOS shall warm-start every partition with a pending restart request
+ *      that is not IDLE, after the tick's process releases.
+ * @trace HLR-AZOS-008, HLR-AZOS-012
+ */
+void azos_partition_apply_restarts(azos_t *os)
+{
+    uint8_t i;
+    for (i = 0u; i < os->cfg->n_partitions; i++) {
+        if (os->part[i].restart_pending) {
+            if (os->part[i].mode != AZOS_PART_IDLE) {
+                azos_partition_start(os, i, AZOS_START_WARM);
+            } else {
+                os->part[i].restart_pending = false;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Check that the caller may change a partition's mode.
+ *
+ * @llr LLR-AZOS-PAR-004 A partition mode change shall be allowed only when called from outside
+ *      any partition or from the same partition.
+ * @trace HLR-AZOS-011
+ */
+static bool mode_change_allowed(const azos_t *os, uint8_t partition)
+{
+    return (os->current_partition == AZOS_NO_PARTITION) || (os->current_partition == partition);
+}
+
+/**
+ * @brief Partition operating mode.
+ *
+ * @llr LLR-AZOS-PAR-005 azos_partition_mode shall return the mode of the partition, or IDLE for
+ *      a NULL instance or an invalid index.
+ * @trace HLR-AZOS-008
+ */
+azos_part_mode_t azos_partition_mode(const azos_t *os, uint8_t partition)
+{
+    azos_part_mode_t m = AZOS_PART_IDLE;
+    if ((os != NULL) && (os->cfg != NULL) && (partition < os->cfg->n_partitions)) {
+        m = os->part[partition].mode;
+    }
+    return m;
+}
+
+/**
+ * @brief Request a warm start of a partition.
+ *
+ * @llr LLR-AZOS-PAR-006 azos_partition_restart shall return AZOS_E_PARAM for a NULL or
+ *      uninitialised instance or an invalid index, and AZOS_E_ACCESS when called from another
+ *      partition.
+ * @llr LLR-AZOS-PAR-007 Otherwise it shall set the partition's mode to WARM_START-pending:
+ *      the restart is applied at the end of the current tick when called during a tick,
+ *      immediately otherwise. An IDLE partition is restarted as well.
+ * @trace HLR-AZOS-008
+ */
+azos_status_t azos_partition_restart(azos_t *os, uint8_t partition)
+{
+    azos_status_t st = AZOS_OK;
+    if ((os == NULL) || (os->cfg == NULL) || (partition >= os->cfg->n_partitions)) {
+        st = AZOS_E_PARAM;
+    } else if (!mode_change_allowed(os, partition)) {
+        st = AZOS_E_ACCESS;
+    } else if (os->busy) {
+        if (os->part[partition].mode == AZOS_PART_IDLE) {
+            os->part[partition].mode = AZOS_PART_WARM_START;
+        }
+        os->part[partition].restart_pending = true;
+    } else {
+        azos_partition_start(os, partition, AZOS_START_WARM);
+    }
+    return st;
+}
+
+/**
+ * @brief Stop a partition.
+ *
+ * @llr LLR-AZOS-PAR-008 azos_partition_stop shall return AZOS_E_PARAM for a NULL or
+ *      uninitialised instance or an invalid index, AZOS_E_ACCESS when called from another
+ *      partition, and otherwise set the partition's mode to IDLE and cancel any restart.
+ * @trace HLR-AZOS-008
+ */
+azos_status_t azos_partition_stop(azos_t *os, uint8_t partition)
+{
+    azos_status_t st = AZOS_OK;
+    if ((os == NULL) || (os->cfg == NULL) || (partition >= os->cfg->n_partitions)) {
+        st = AZOS_E_PARAM;
+    } else if (!mode_change_allowed(os, partition)) {
+        st = AZOS_E_ACCESS;
+    } else {
+        os->part[partition].mode = AZOS_PART_IDLE;
+        os->part[partition].restart_pending = false;
+    }
+    return st;
+}
