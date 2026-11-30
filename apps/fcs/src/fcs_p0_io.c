@@ -180,9 +180,10 @@ void fcs_proc_vote(void *arg)
  * @llr LLR-FCS-OUT-001 The output process shall read the engine and health sampling ports and
  *      keep the last accepted message of each; a stale or missing health message shall leave
  *      maintenance and rigging inactive.
- * @llr LLR-FCS-OUT-010 Independently of P2, the servo drive of rigging and IBIT shall be
- *      treated as inactive unless this lane's voted data show weight on wheels and rotor speed
- *      below FCS_MAINT_NR_MAX, and maintenance mode shall also need the maintenance switch on.
+ * @llr LLR-FCS-OUT-010 Independently of P2, the servo drive of rigging and IBIT and the IBIT
+ *      engage-relay test shall be treated as inactive unless this lane's voted data show weight
+ *      on wheels and rotor speed below FCS_MAINT_NR_MAX, and maintenance mode shall also need
+ *      the maintenance switch on.
  * @trace HLR-FCS-001, HLR-FCS-080, HLR-FCS-081
  */
 static void read_ports(fcs_lane_t *l)
@@ -202,6 +203,7 @@ static void read_ports(fcs_lane_t *l)
     if (!p0->v.wow || !(p0->v.nr < FCS_MAINT_NR_MAX)) {
         p0->health.maint_active = false;
         p0->health.rig_active = false;
+        p0->health.force_disengage = false;
     } else if (!p0->v.maint_sw) {
         p0->health.maint_active = false;
     } else {

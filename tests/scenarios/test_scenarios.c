@@ -454,10 +454,11 @@ static void s_health_partition_cannot_drive_servos_in_flight(void)
     boot(HELI_RESET_HOVER);
     run(3.0);
     /* corrupt the DAL B health partition of every lane: it now asks P0 to drive the forward
-     * servo hard over, as if an IBIT stroke were running */
+     * servo hard over and to open the engage relay, as if an IBIT were running */
     for (i = 0; i < (int)HAL_LANES; i++) {
         W.lane[i].fcs.p2.ibit_drive = true;
         W.lane[i].fcs.p2.ibit_cmd[HAL_ACT_FWD] = 1.0f;
+        W.lane[i].fcs.p2.ibit_disengage = true;
     }
     watch_reset(&wt);
     fly(5.0, &wt);
@@ -530,7 +531,7 @@ int main(void)
         { "dual engine failure: autorotation entry", s_autorotation_entry },
         { "maintenance mode, rigging and start inhibit", s_maintenance_and_rigging },
         { "maintenance interlocks in flight", s_maintenance_interlocks },
-        { "health partition fault cannot drive the servos in flight",
+        { "health partition fault cannot move servos or disengage lanes in flight",
           s_health_partition_cannot_drive_servos_in_flight },
         { "IBIT passes, and fails with a jammed actuator", s_ibit },
         { "fault log survives a power cycle", s_fault_log_survives_power_cycle },
