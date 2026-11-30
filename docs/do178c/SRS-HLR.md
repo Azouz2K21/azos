@@ -567,6 +567,18 @@ rotor (one servo).
 - **Allocation:** P0
 - **DAL:** A
 
+### HLR-FCS-048 Automatic hover
+
+- **Requirement:** HOVER engaged at any speed shall bring the aircraft to a hover: in forward
+  flight the FCS shall reduce the speed reference at 1.5 m/s^2 while holding heading and
+  altitude; at low speed it shall slow the velocity command along the ground track at
+  1.5 m/s^2; below 1 m/s ground speed it shall hold the present position. The FCS shall report
+  the hover phase (DECEL, HOLD) for the flight-mode annunciator.
+- **Rationale:** One button stops the aircraft from cruise, for example to inspect a site or
+  to wait, with a smooth deceleration the crew can predict.
+- **Allocation:** P0
+- **DAL:** A
+
 ### HLR-FCS-038 Automatic take-off and landing
 
 - **Requirement:** AUTO T/O shall climb at 1.5 m/s to AUTO_TO_HEIGHT (10 m) and then hold altitude,

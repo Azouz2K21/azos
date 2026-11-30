@@ -530,6 +530,7 @@ static void publish(fcs_lane_t *l)
     t.engaged = p0->engaged_mask;
     t.voted_out = p0->voted_out;
     t.ccdl_ok = p0->ccdl_ok;
+    t.hover_phase = p0->hover_phase;
     t.nav = p0->nav;
     t.pilot = p0->v.inc;
     t.theta_cmd = p0->guid.theta_cmd;

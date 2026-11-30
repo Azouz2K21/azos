@@ -662,6 +662,7 @@ export class Panels {
           h('li', null, 'Wait for NR 100 % (green arc on the NR gauge).'),
           h('li', null, 'Raise the collective above 0.5 (hold ', h('kbd', null, 'R'), ') to lift off; ', h('kbd', null, 'C'), ' returns it to 0.5 to hold height.'),
           h('li', null, 'Centre stick = hover hold.'),
+          h('li', null, 'HOVER (AUTOPILOT tab) at any speed slows the aircraft at 1.5 m/s² holding heading and altitude (FMA: HOVER DECEL), then holds the spot (HOVER HOLD).'),
           h('li', null, 'Fly forward with ', h('kbd', null, 'W'), '; release to hold speed. Turn with ', h('kbd', null, 'A'), '/', h('kbd', null, 'D'), ' and the pedals.'),
           h('li', null, 'Lower the collective below 0.5 (', h('kbd', null, 'F'), ') to descend and land.'),
           h('li', null, 'Autopilot modes and references are on the AUTOPILOT tab; ', h('kbd', null, 'Space'), ' disconnects.')),

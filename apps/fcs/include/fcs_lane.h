@@ -60,6 +60,7 @@ typedef struct {
     bool hdg_hold;                               /**< Heading hold active. */
     bool alt_hold;                               /**< Altitude hold active. */
     bool pos_hold;                               /**< Position hold active. */
+    uint8_t hover_phase;                         /**< Automatic hover phase (fcs_hover_phase_t). */
     float pos_ref_n, pos_ref_e;                  /**< Position hold reference, m. */
     float psi_ref;                               /**< Heading reference, rad. */
     float alt_ref;                               /**< Altitude reference, m. */
