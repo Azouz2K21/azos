@@ -224,7 +224,7 @@ void fcs_bit_ibit_start(fcs_lane_t *l)
         why = "IBIT REJECTED: already running";
     } else if (p2->pbit != BIT_PASS) {
         why = "IBIT REJECTED: PBIT not passed";
-    } else if (!p2->fcs_ok || !p2->fcs.on_ground || (p2->fcs.nr >= 5.0f)) {
+    } else if (!p2->fcs_ok || !p2->fcs.on_ground || (p2->fcs.nr >= FCS_MAINT_NR_MAX)) {
         why = "IBIT REJECTED: aircraft not on ground with rotor stopped";
     } else if (!p2->eng_ok || (p2->eng.state[0] != (uint8_t)ENG_OFF) ||
                (p2->eng.state[1] != (uint8_t)ENG_OFF)) {

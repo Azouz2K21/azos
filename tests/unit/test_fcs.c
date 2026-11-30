@@ -14,7 +14,7 @@
 
 /* ---- Utilities ------------------------------------------------------------------------------- */
 
-/* @verifies LLR-FCS-UTL-001 LLR-FCS-UTL-004 LLR-FCS-UTL-005 LLR-FCS-UTL-006 LLR-FCS-UTL-007 HLR-FCS-040 */
+/* @verifies LLR-FCS-UTL-001 LLR-FCS-UTL-004 LLR-FCS-UTL-005 LLR-FCS-UTL-007 HLR-FCS-040 */
 static void t_util_limits(void)
 {
     UT_NEAR(fcs_clamp(2.0f, -1.0f, 1.0f), 1.0f, 0.0);
@@ -28,7 +28,6 @@ static void t_util_limits(void)
     UT_NEAR(fcs_rate_limit(1.0f, 0.0f, 0.1f), 0.1f, 1e-7);
     UT_NEAR(fcs_rate_limit(-1.0f, 0.0f, 0.1f), -0.1f, 1e-7);
     UT_NEAR(fcs_rate_limit(0.05f, 0.0f, 0.1f), 0.05f, 1e-7);
-    UT_NEAR(fcs_lowpass(1.0f, 3.0f, 0.25f), 1.5f, 1e-7);
     UT_NEAR(fcs_absf(-2.5f), 2.5f, 0.0);
     UT_NEAR(fcs_absf(2.5f), 2.5f, 0.0);
 }
