@@ -28,6 +28,7 @@ void fcs_proc_eng_monitor(void *arg);
 
 /* P2 processes and slack. */
 void fcs_proc_cbit(void *arg);
+void fcs_proc_os_health(void *arg);
 void fcs_proc_faults(void *arg);
 void fcs_proc_bit(void *arg);
 bool fcs_slack_health(void *arg);

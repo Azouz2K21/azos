@@ -140,7 +140,7 @@ static bool persist(fcs_p2_t *p2, uint8_t idx, bool cond)
 /**
  * @brief Record the AZOS health-monitor events since the last check as faults.
  *
- * @llr LLR-FCS-HLT-007 CBIT shall read the AZOS event-log entries written since its last check
+ * @llr LLR-FCS-HLT-007 os_events shall read the AZOS event-log entries written since its last check
  *      (at most AZOS_LOG_DEPTH) and record each as a fault event: budget overruns with the
  *      process, frame overruns, sequence errors and other errors with the error class.
  * @trace HLR-FCS-061, HLR-AZOS-013
@@ -250,7 +250,18 @@ void fcs_proc_cbit(void *arg)
             fcs_fault_set(p2, FLT_ENG_N1_HIGH, j, p2->eng.n1_high[j]);
         }
     }
-    os_events(l);
+}
+
+/**
+ * @brief Operating-system health process (10 Hz, once per major frame).
+ *
+ * @llr LLR-FCS-HLT-020 The OS-health process shall run once per major frame and record the
+ *      AZOS health-monitor events written since its last run as in LLR-FCS-HLT-007.
+ * @trace HLR-FCS-061, HLR-AZOS-013
+ */
+void fcs_proc_os_health(void *arg)
+{
+    os_events((fcs_lane_t *)arg);
 }
 
 /**

@@ -51,6 +51,8 @@ static const azos_hm_rule_t k_support_hm[AZOS_ERR_COUNT] = {
 #define EVEN 0x0155u
 /** Odd minor frames (50 Hz). */
 #define ODD 0x02AAu
+/** First minor frame of the major frame only (10 Hz, a major-frame process). */
+#define MAJOR 0x0001u
 
 /**
  * @brief Fill one schedule-table entry.
@@ -131,8 +133,8 @@ const fcs_claw_ops_t *fcs_claw_for_lane(uint8_t lane)
  *      (tick 4) every minor frame; engine control (tick 5) every minor frame; engine
  *      monitoring (tick 6), continuous BIT (tick 7) and telemetry (tick 9) in even minor
  *      frames; fault management (tick 7) and maintenance I/O (tick 9) in odd minor frames; BIT
- *      and maintenance (tick 8) every minor frame. The P0 and P1 control processes shall be
- *      critical.
+ *      and maintenance (tick 8) every minor frame; and the OS health check (tick 7) once per
+ *      major frame, in its first minor frame. The P0 and P1 control processes shall be critical.
  * @llr LLR-FCS-LAN-008 fcs_lane_init shall configure the inter-partition sampling and queuing
  *      ports listed in fcs_lane.h and the slack process of P2.
  * @llr LLR-FCS-LAN-009 fcs_lane_init shall return the result of azos_init with this
@@ -173,6 +175,7 @@ azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, 
         set_proc(l, PROC_BIT, "bit_maint", PART_HEALTH, fcs_proc_bit, ALL, 8u, 600u, false);
         set_proc(l, PROC_TELEMETRY, "telemetry", PART_IO, fcs_proc_telemetry, EVEN, 9u, 600u, false);
         set_proc(l, PROC_MAINT_IO, "maint_io", PART_IO, fcs_proc_maint_io, ODD, 9u, 600u, false);
+        set_proc(l, PROC_OS_HEALTH, "os_health", PART_HEALTH, fcs_proc_os_health, MAJOR, 7u, 300u, false);
 
         set_port(l, PORT_FCS_TO_ENG, "fcs_to_eng", AZOS_PORT_SAMPLING, PART_FCS, PART_ENGINE,
                  sizeof(msg_fcs_to_eng_t), 0u, 30000u);
