@@ -93,17 +93,6 @@ float fcs_rate_limit(float target, float prev, float max_step)
 }
 
 /**
- * @brief First-order low-pass filter step.
- *
- * @llr LLR-FCS-UTL-006 fcs_lowpass shall return prev + alpha (x - prev).
- * @trace HLR-FCS-020
- */
-float fcs_lowpass(float prev, float x, float alpha)
-{
-    return prev + (alpha * (x - prev));
-}
-
-/**
  * @brief Absolute value.
  *
  * @llr LLR-FCS-UTL-007 fcs_absf shall return |x|.

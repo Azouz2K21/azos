@@ -180,7 +180,10 @@ void fcs_proc_vote(void *arg)
  * @llr LLR-FCS-OUT-001 The output process shall read the engine and health sampling ports and
  *      keep the last accepted message of each; a stale or missing health message shall leave
  *      maintenance and rigging inactive.
- * @trace HLR-FCS-001
+ * @llr LLR-FCS-OUT-010 Independently of P2, the servo drive of rigging and IBIT shall be
+ *      treated as inactive unless this lane's voted data show weight on wheels and rotor speed
+ *      below FCS_MAINT_NR_MAX, and maintenance mode shall also need the maintenance switch on.
+ * @trace HLR-FCS-001, HLR-FCS-080, HLR-FCS-081
  */
 static void read_ports(fcs_lane_t *l)
 {
@@ -195,6 +198,14 @@ static void read_ports(fcs_lane_t *l)
     } else {
         p0->health.maint_active = false;
         p0->health.rig_active = false;
+    }
+    if (!p0->v.wow || !(p0->v.nr < FCS_MAINT_NR_MAX)) {
+        p0->health.maint_active = false;
+        p0->health.rig_active = false;
+    } else if (!p0->v.maint_sw) {
+        p0->health.maint_active = false;
+    } else {
+        /* P2's maintenance and rigging requests stand */
     }
 }
 
@@ -352,7 +363,8 @@ static void monitor_lanes(fcs_lane_t *l, const bool use[HAL_LANES])
  *      after a reset or start, its command has agreed with the vote (within OUTPUT_THRESHOLD)
  *      for REENGAGE_FRAMES (100) frames or no other lane is engaged.
  * @llr LLR-FCS-ENG-004 A latched self-detected fault shall set the lane state to FAILED; an
- *      FCC reset with the power-up BIT passed shall set it back to OPERATE.
+ *      FCC reset with the power-up BIT passed shall set it back to OPERATE. A lane in PBIT shall
+ *      change to OPERATE when the power-up BIT passes and to FAILED when it fails.
  * @trace HLR-FCS-003, HLR-FCS-016, HLR-FCS-018
  */
 static void decide_engage(fcs_lane_t *l)

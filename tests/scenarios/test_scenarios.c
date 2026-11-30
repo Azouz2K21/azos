@@ -139,7 +139,7 @@ static void start_engines(void)
 
 /* ---- Power-up and start ----------------------------------------------------------------------- */
 
-/* @verifies HLR-FCS-001 HLR-FCS-002 HLR-FCS-014 HLR-FCS-060 HLR-AZOS-001 HLR-AZOS-009 */
+/* @verifies HLR-FCS-001 HLR-FCS-002 HLR-FCS-003 HLR-FCS-010 HLR-FCS-016 HLR-FCS-060 HLR-AZOS-003 HLR-AZOS-004 HLR-AZOS-017 */
 static void s_power_up(void)
 {
     int i;
@@ -162,7 +162,7 @@ static void s_power_up(void)
     }
 }
 
-/* @verifies HLR-FCS-050 HLR-FCS-051 HLR-FCS-052 HLR-FCS-053 HLR-FCS-031 */
+/* @verifies HLR-FCS-031 HLR-FCS-050 HLR-FCS-051 HLR-FCS-052 HLR-FCS-053 */
 static void s_engine_start(void)
 {
     double tot_peak = 0.0;
@@ -181,7 +181,7 @@ static void s_engine_start(void)
     UT_ASSERT(!W.heli.crashed);
 }
 
-/* @verifies HLR-FCS-030 HLR-FCS-031 HLR-FCS-033 HLR-FCS-036 HLR-FCS-041 HLR-FCS-046 HLR-FCS-017 */
+/* @verifies HLR-FCS-030 HLR-FCS-031 HLR-FCS-033 HLR-FCS-036 HLR-FCS-041 HLR-FCS-044 HLR-FCS-046 */
 static void s_takeoff_and_hover(void)
 {
     watch_t wt;
@@ -204,7 +204,7 @@ static void s_takeoff_and_hover(void)
 
 /* ---- Handling ------------------------------------------------------------------------------------ */
 
-/* @verifies HLR-FCS-033 HLR-FCS-036 HLR-FCS-040 */
+/* @verifies HLR-FCS-021 HLR-FCS-033 HLR-FCS-036 */
 static void s_hover_hold_in_wind(void)
 {
     double n0, e0, a0;
@@ -239,7 +239,7 @@ static void s_translational_rate(void)
     UT_ASSERT(!W.heli.crashed);
 }
 
-/* @verifies HLR-FCS-032 HLR-FCS-034 HLR-FCS-035 */
+/* @verifies HLR-FCS-031 HLR-FCS-034 HLR-FCS-035 HLR-FCS-036 */
 static void s_cruise_speed_and_heading(void)
 {
     double h0, h1;
@@ -264,7 +264,7 @@ static void s_cruise_speed_and_heading(void)
 
 /* ---- Redundancy management ---------------------------------------------------------------------- */
 
-/* @verifies HLR-FCS-015 HLR-FCS-016 HLR-FCS-018 HLR-HAL-007 */
+/* @verifies HLR-FCS-014 HLR-FCS-015 HLR-FCS-016 HLR-FCS-072 HLR-HAL-005 */
 static void s_lane_hardover(void)
 {
     watch_t wt;
@@ -282,7 +282,7 @@ static void s_lane_hardover(void)
     UT_ASSERT(has_cas(0, CAS_LANE_B));
 }
 
-/* @verifies HLR-AZOS-012 HLR-FCS-015 HLR-FCS-016 */
+/* @verifies HLR-AZOS-014 HLR-FCS-014 HLR-FCS-015 HLR-FCS-072 */
 static void s_lane_halt(void)
 {
     watch_t wt;
@@ -299,7 +299,7 @@ static void s_lane_halt(void)
     UT_ASSERT(has_cas(0, CAS_LANE_C));
 }
 
-/* @verifies HLR-FCS-016 HLR-FCS-017 HLR-FCS-018 HLR-FCS-001 */
+/* @verifies HLR-FCS-003 HLR-FCS-015 HLR-FCS-017 HLR-FCS-018 */
 static void s_lane_power_cycle_and_reset(void)
 {
     watch_t wt;
@@ -338,7 +338,7 @@ static void s_single_sensor_bias(void)
     UT_ASSERT(has_cas(0, CAS_SENSOR_DEGRADED));
 }
 
-/* @verifies HLR-FCS-012 HLR-FCS-022 HLR-FCS-042 */
+/* @verifies HLR-FCS-012 HLR-FCS-020 HLR-FCS-032 HLR-FCS-042 HLR-FCS-072 */
 static void s_attitude_loss_reversion(void)
 {
     int i;
@@ -354,7 +354,7 @@ static void s_attitude_loss_reversion(void)
     UT_ASSERT(wt.max_att_deg < 20.0);
 }
 
-/* @verifies HLR-FCS-014 HLR-FCS-015 */
+/* @verifies HLR-FCS-010 HLR-FCS-015 HLR-FCS-072 HLR-HAL-006 */
 static void s_ccdl_babble(void)
 {
     watch_t wt;
@@ -373,7 +373,7 @@ static void s_ccdl_babble(void)
 
 /* ---- Engines ---------------------------------------------------------------------------------- */
 
-/* @verifies HLR-FCS-054 HLR-FCS-055 HLR-FCS-056 */
+/* @verifies HLR-FCS-054 HLR-FCS-055 HLR-FCS-056 HLR-FCS-058 HLR-FCS-072 */
 static void s_one_engine_inoperative(void)
 {
     watch_t wt;
@@ -391,7 +391,7 @@ static void s_one_engine_inoperative(void)
     UT_ASSERT(300.0 - wt.min_alt < 30.0);
 }
 
-/* @verifies HLR-FCS-039 HLR-FCS-044 HLR-FCS-057 */
+/* @verifies HLR-FCS-031 HLR-FCS-039 HLR-FCS-055 HLR-FCS-072 */
 static void s_autorotation_entry(void)
 {
     watch_t wt;
@@ -434,7 +434,7 @@ static void s_maintenance_and_rigging(void)
     UT_EQ(tlm(0)->health.maint_active, 0);
 }
 
-/* @verifies HLR-FCS-082 HLR-FCS-083 */
+/* @verifies HLR-FCS-080 HLR-FCS-082 */
 static void s_maintenance_interlocks(void)
 {
     boot(HELI_RESET_HOVER);
@@ -446,7 +446,28 @@ static void s_maintenance_interlocks(void)
     UT_ASSERT(!W.heli.crashed);
 }
 
-/* @verifies HLR-FCS-063 HLR-FCS-064 */
+/* @verifies HLR-FCS-001 HLR-FCS-081 */
+static void s_health_partition_cannot_drive_servos_in_flight(void)
+{
+    int i;
+    watch_t wt;
+    boot(HELI_RESET_HOVER);
+    run(3.0);
+    /* corrupt the DAL B health partition of every lane: it now asks P0 to drive the forward
+     * servo hard over, as if an IBIT stroke were running */
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        W.lane[i].fcs.p2.ibit_drive = true;
+        W.lane[i].fcs.p2.ibit_cmd[HAL_ACT_FWD] = 1.0f;
+    }
+    watch_reset(&wt);
+    fly(5.0, &wt);
+    UT_ASSERT(W.heli.act[HAL_ACT_FWD] < 0.5);
+    UT_ASSERT(!wt.crashed);
+    UT_ASSERT(wt.max_att_deg < 10.0);
+    UT_EQ(engaged_count(), 3);
+}
+
+/* @verifies HLR-FCS-065 */
 static void s_ibit(void)
 {
     int k;
@@ -463,7 +484,7 @@ static void s_ibit(void)
     UT_EQ(tlm(0)->health.ibit, BIT_FAIL);
 }
 
-/* @verifies HLR-FCS-061 HLR-FCS-065 HLR-FCS-090 */
+/* @verifies HLR-FCS-061 HLR-FCS-062 HLR-HAL-007 */
 static void s_fault_log_survives_power_cycle(void)
 {
     uint16_t logged;
@@ -509,6 +530,8 @@ int main(void)
         { "dual engine failure: autorotation entry", s_autorotation_entry },
         { "maintenance mode, rigging and start inhibit", s_maintenance_and_rigging },
         { "maintenance interlocks in flight", s_maintenance_interlocks },
+        { "health partition fault cannot drive the servos in flight",
+          s_health_partition_cannot_drive_servos_in_flight },
         { "IBIT passes, and fails with a jammed actuator", s_ibit },
         { "fault log survives a power cycle", s_fault_log_survives_power_cycle },
     };

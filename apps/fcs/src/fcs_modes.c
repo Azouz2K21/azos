@@ -43,14 +43,14 @@ static bool ground_phase(fcs_phase_t ph)
  * @llr LLR-FCS-MOD-002 While the power-up BIT runs the phase shall be PBIT, and after a failed
  *      power-up BIT it shall be PBIT_FAIL.
  * @llr LLR-FCS-MOD-003 With maintenance mode active the phase shall be MAINTENANCE.
- * @llr LLR-FCS-MOD-004 On the ground (weight on wheels): ENGINE_START while an engine starts;
- *      otherwise with an engine running, GROUND_RUN at rotor speed of 95 % or more and
- *      GROUND_IDLE below; with no engine running, SHUTDOWN above 10 % rotor speed and
+ * @llr LLR-FCS-MOD-004 On the ground (weight on wheels) the phase shall be ENGINE_START while an
+ *      engine starts; otherwise with an engine running, GROUND_RUN at rotor speed of 95 % or
+ *      more and GROUND_IDLE below; with no engine running, SHUTDOWN above 10 % rotor speed and
  *      GROUND_OFF below.
- * @llr LLR-FCS-MOD-005 Airborne: AUTOROTATION while no engine delivers power; TAKEOFF after
- *      leaving a ground phase until the height exceeds 3 m; otherwise FORWARD_FLIGHT in
- *      forward-flight mode, LANDING below 3 m while descending faster than 0.2 m/s, and HOVER
- *      otherwise.
+ * @llr LLR-FCS-MOD-005 Airborne the phase shall be AUTOROTATION while no engine delivers power;
+ *      TAKEOFF after leaving a ground phase until the height exceeds 3 m; otherwise
+ *      FORWARD_FLIGHT in forward-flight mode, LANDING below 3 m while descending faster than
+ *      0.2 m/s, and HOVER otherwise.
  * @trace HLR-FCS-031
  */
 static fcs_phase_t next_phase(const fcs_p0_t *p0)
