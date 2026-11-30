@@ -1,0 +1,17 @@
+# Doxygen configuration for AZOS. Only settings that differ from the Doxygen defaults.
+# Run from the repository root:  doxygen Doxyfile   (output in docs/doxygen, not under version control)
+
+PROJECT_NAME          = AZOS
+PROJECT_BRIEF         = "Partitioned RTOS and triplex helicopter flight control software"
+OUTPUT_DIRECTORY      = docs/doxygen
+INPUT                 = kernel ports hal apps
+RECURSIVE             = YES
+EXTRACT_ALL           = YES
+EXTRACT_STATIC        = YES
+OPTIMIZE_OUTPUT_FOR_C = YES
+GENERATE_LATEX        = NO
+
+# Requirement tags (see docs/do178c/SDS-standards.md) rendered as labelled paragraphs.
+ALIASES               = "llr=@par Low-level requirement:^^" \
+                        "trace=@par Traces to:^^" \
+                        "verifies=@par Verifies:^^"

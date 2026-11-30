@@ -1,0 +1,114 @@
+# Functional Hazard Assessment (FHA)
+
+| Document | Revision | Status |
+|---|---|---|
+| AZOS-FHA | Draft A | Demonstration project. Illustrative only: not derived from an aircraft-level FHA, not reviewed by safety specialists or a certification authority. |
+
+## 1 Purpose and assumptions
+
+The FHA identifies the functions of the flight control system, how they can fail, how severe
+each failure condition is, and from that the software level (DAL) of each part of the
+software. It belongs to the system safety process (in the style of ARP4761), not to DO-178C,
+but DO-178C takes its software levels from it.
+
+Assumptions:
+
+- A legacy twin-engine helicopter has its mechanical and hydro-mechanical flight controls
+  replaced by full-authority fly-by-wire, and its hydro-mechanical engine fuel controls replaced
+  by engine control in the same computer. There is **no mechanical reversion**.
+- The flight control computer has three lanes; each lane drives the servos through its own
+  engage relay. Servos, hydraulics, sensors and power have their own redundancy, outside the
+  scope of this software.
+- All three lanes run the same software, so a software error can affect all lanes at once.
+  The dissimilar control laws reduce this risk for the control-law code only and are not used
+  to lower any level.
+- Classification uses the usual severity scale: Catastrophic, Hazardous, Major, Minor,
+  No safety effect. The mapping to software level is Catastrophic to A, Hazardous to B,
+  Major to C, Minor to D, No safety effect to E.
+
+## 2 Functions
+
+| ID | Function | Software |
+|---|---|---|
+| F1 | Command the main and tail rotor servos from the pilot's inceptors (primary flight control) | P0 |
+| F2 | Stability and control augmentation: control laws, law reversion, envelope protection | P0 |
+| F3 | Upper modes: holds, navigation, automatic take-off and landing | P0 |
+| F4 | Redundancy management: sensor and command voting, lane monitoring, engagement | P0 |
+| F5 | Engine control: start, fuel scheduling, limits, failure detection | P1 |
+| F6 | Rotor speed governing | P1 |
+| F7 | Crew alerting (warnings, cautions, advisories) | P2, displayed through P3 |
+| F8 | Built-in test and fault management | P2 |
+| F9 | Ground maintenance: maintenance mode, rigging, initiated BIT, fault log | P2, P3 |
+| F10 | Telemetry to the displays and the ground station | P3 |
+| F11 | Partitioning, scheduling and health monitoring of all of the above | kernel, port, HAL |
+
+## 3 Failure conditions
+
+| ID | Failure condition | Phase | Effect | Class |
+|---|---|---|---|---|
+| FC1 | Loss of servo commands from all lanes | all flight | loss of control | Catastrophic |
+| FC2 | Erroneous servo command (hardover or oscillation) passed to the servos | all flight | loss of control or structural overload | Catastrophic |
+| FC3 | Loss of one lane | all | redundancy reduced, no effect on control | Minor |
+| FC4 | Reversion to DEGRADED law | flight | higher workload, no attitude hold | Major |
+| FC5 | Reversion to DIRECT law | flight | large workload increase, degraded handling | Hazardous |
+| FC6 | Loss of upper modes | flight | workload increase | Minor |
+| FC7 | Erroneous upper-mode command (for example AUTO LAND or altitude hold) | near the ground | possible ground contact if not detected | Hazardous |
+| FC8 | Loss of envelope protection | flight | over-torque or rotor droop possible if pilot exceeds limits | Major |
+| FC9 | Loss of control of both engines, or uncommanded shutdown of both | flight | forced autorotation | Catastrophic |
+| FC10 | Loss of control of one engine | flight | OEI, landing as soon as practical | Major |
+| FC11 | Erroneous fuel command (over-speed, over-temperature, over-torque) on one engine | flight | engine damage, possible engine loss | Hazardous |
+| FC12 | Loss of rotor speed governing | flight | rotor droop or over-speed | Hazardous |
+| FC13 | Loss of crew alerting | flight | crew unaware of failures | Major |
+| FC14 | Misleading or missing warning (engine fail, rotor low, FCS DIRECT) | flight | wrong or late crew action | Hazardous |
+| FC15 | Loss or wrong result of BIT and fault management | ground, flight | latent fault not detected; lane redundancy lost unknowingly | Major |
+| FC16 | Servos driven by a maintenance function (rigging, IBIT) in flight | flight | loss of control | Catastrophic |
+| FC17 | Engine start during maintenance | ground | injury to maintenance personnel | Hazardous |
+| FC18 | Loss or error of telemetry, maintenance replies or fault log | all | maintenance information lost | Minor |
+| FC19 | Failure of partitioning: a lower-level partition corrupts or starves P0 or P1 | all | any of FC1, FC2, FC9 | Catastrophic |
+
+## 4 Resulting software levels
+
+| Software | Functions | Worst failure conditions | DAL |
+|---|---|---|:-:|
+| Kernel, processor port, HAL | F11 | FC1, FC2, FC9, FC19 | A |
+| P0 FCS | F1 to F4 | FC1, FC2 | A |
+| P1 ENGINE | F5, F6 | FC9 (both engines run the same software) | A |
+| P2 HEALTH | F7, F8, F9 | FC14 | B |
+| P3 IO | F10, transport for F7 and F9 | FC18 | D |
+
+These are the levels used in [SRS-HLR.md](SRS-HLR.md) and recorded in the partition table of
+`apps/fcs/src/fcs_lane.c`, where each partition carries its DAL letter (the kernel checks only
+that the letter is A to E).
+
+## 5 Open items
+
+The levels above hold only if no lower-level software can cause a higher-level failure
+condition. The current design has data flows that need either a safety argument or a change:
+
+1. **P2 (B) to P0 (A):** power-up BIT result, FCC reset count, maintenance mode, rigging
+   command, IBIT servo drive, IBIT engage-relay test and auxiliary pump request.
+   *Resolved for FC16 and for the relay test:* P0 now ignores the rigging and IBIT servo drive
+   and the IBIT engage-relay test unless its own voted data show weight on wheels and the rotor
+   below 5 % (an engine that runs drives the rotor above that), and ignores maintenance mode
+   without the maintenance switch (LLR-FCS-OUT-010, `apps/fcs/src/fcs_p0_io.c`, `read_ports`).
+   The scenario "health partition fault cannot move servos or disengage lanes in flight"
+   corrupts P2 in every lane during a hover: without the interlock the aircraft crashes or all
+   lanes disengage; with it nothing happens. *Still to argue:* a spurious FCC reset count only
+   clears vote-outs, and a lane re-engages only after its command has agreed with the vote for
+   1 s, so a faulty lane cannot re-engage; an erroneous auxiliary pump request has no flight
+   effect. These arguments need review.
+2. **P2 (B) to P1 (A):** the engine start inhibit. An erroneous inhibit prevents a start on the
+   ground (no flight effect); a missing inhibit relates to FC17 (Hazardous, level B), which is
+   consistent with P2's level.
+3. **P2 (B) to the displays through P3 (D):** the crew alert list travels in the telemetry frame
+   sent by P3. A misleading warning (FC14) is Hazardous, so either the display path needs
+   level B, or warnings need an independent path (for example discrete warning outputs) that
+   does not depend on P3.
+4. **P3 (D) to P2 (B):** maintenance commands from the maintenance port. They are accepted only
+   in maintenance mode (interlocks in P2), so the risk is bounded by item 1.
+5. **Partitioning (FC19):** AZOS provides time partitioning and port access control but no
+   memory protection on the host. A target implementation needs hardware memory protection and
+   a partitioning analysis before levels can be mixed on one processor.
+6. **Common-mode software error in P1 (FC9):** both engines are controlled by the same software
+   in the same lanes. A real programme would assess whether an independent engine control path
+   (or a manual reversion) is needed.
