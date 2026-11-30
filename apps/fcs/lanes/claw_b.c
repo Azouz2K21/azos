@@ -1,0 +1,331 @@
+/**
+ * @file claw_b.c
+ * @brief Lane B control law: Q16.16 fixed-point arithmetic.
+ *
+ * Dissimilar from lane A in number representation and code structure: every state and gain is
+ * a signed 32-bit Q16.16 value, products use 64-bit intermediates with rounding, and sums
+ * saturate. Floating point is used only to convert the inputs and outputs at the interface.
+ */
+#include <string.h>
+
+#include "fcs_internal.h"
+
+/** Q16.16 fixed-point value. */
+typedef int32_t q16_t;
+
+#define Q_ONE 65536                 /**< 1.0 in Q16.16. */
+#define Q(x) ((q16_t)((x) * 65536.0 + (((x) >= 0.0) ? 0.5 : -0.5))) /**< Constant to Q16.16. */
+
+/* Gains of the common control-law specification, in Q16.16. Products with the frame period
+ * are folded into the constants named _DT. */
+#define B_KTH Q(3.3)
+#define B_KITH_DT Q(0.01)
+#define B_KQ Q(1.43)
+#define B_KPH Q(2.41)
+#define B_KIPH_DT Q(0.007)
+#define B_KP Q(0.535)
+#define B_KR Q(1.0)
+#define B_KIR_DT Q(0.015)
+#define B_KPED_FF Q(0.6)
+#define B_KH Q(0.06)
+#define B_KIH_DT Q(0.0004)
+#define B_RAMP_DT Q(0.0025)
+#define B_FLAT Q(0.05)
+#define B_GROUND_STEP Q(0.003)
+#define B_KNR Q(0.02)
+#define B_KINR_DT Q(0.0001)
+#define B_KQR Q(0.8)
+#define B_KIQR_DT Q(0.01)
+#define B_KPR Q(0.4)
+#define B_KIPR_DT Q(0.008)
+#define B_KDIR Q(0.6)
+#define B_KQD Q(0.5)
+#define B_KPD Q(0.3)
+#define B_KRD Q(0.5)
+#define B_INT_ATT Q(0.5)
+#define B_INT_YAW Q(0.8)
+#define B_FADE Q(0.99)
+#define B_GROUND_STICK Q(0.3)
+#define B_MIX_C Q(0.6)
+#define B_MIX_CYC Q(0.4)
+#define B_HALF Q(0.5)
+#define B_HUNDRED Q(100.0)
+
+/** Lane B state. */
+typedef struct {
+    q16_t i[4];          /**< Integrators: pitch, roll, yaw, heave. */
+    q16_t fade[4];       /**< Transition offsets. */
+    q16_t prev[4];       /**< Axis outputs of the last frame (before offsets). */
+    uint8_t prev_law;    /**< Law of the last frame. */
+    uint8_t prev_ground; /**< Weight on wheels in the last frame. */
+    uint8_t started;     /**< At least one step run. */
+} claw_b_t;
+
+/**
+ * @brief Convert a real to Q16.16 with rounding and saturation.
+ *
+ * @llr LLR-FCS-CLB-001 q_from shall round x x 65536 to the nearest integer, saturating to the
+ *      int32 range, and return 0 for NaN.
+ * @trace HLR-FCS-047
+ */
+static q16_t q_from(float x)
+{
+    q16_t r = 0;
+    float s = x * 65536.0f;
+    if (s >= 2147483520.0f) {
+        r = INT32_MAX;
+    } else if (s <= -2147483520.0f) {
+        r = INT32_MIN;
+    } else if (s == s) {
+        r = (q16_t)((s >= 0.0f) ? (s + 0.5f) : (s - 0.5f));
+    } else {
+        r = 0;
+    }
+    return r;
+}
+
+/**
+ * @brief Convert Q16.16 to a real.
+ *
+ * @llr LLR-FCS-CLB-002 q_to shall return q / 65536.
+ * @trace HLR-FCS-047
+ */
+static float q_to(q16_t q)
+{
+    return (float)q / 65536.0f;
+}
+
+/**
+ * @brief Saturating sum.
+ *
+ * @llr LLR-FCS-CLB-003 q_add shall return a + b limited to the int32 range.
+ * @trace HLR-FCS-047
+ */
+static q16_t q_add(q16_t a, q16_t b)
+{
+    int64_t s = (int64_t)a + (int64_t)b;
+    if (s > INT32_MAX) {
+        s = INT32_MAX;
+    } else if (s < INT32_MIN) {
+        s = INT32_MIN;
+    } else {
+        /* in range */
+    }
+    return (q16_t)s;
+}
+
+/**
+ * @brief Rounded, saturating product.
+ *
+ * @llr LLR-FCS-CLB-004 q_mul shall return (a b + 2^15) / 2^16 using a 64-bit product and an
+ *      arithmetic shift, limited to the int32 range.
+ * @trace HLR-FCS-047
+ */
+static q16_t q_mul(q16_t a, q16_t b)
+{
+    int64_t p = ((int64_t)a * (int64_t)b) + 32768;
+    p = p / 65536 - (((p % 65536) < 0) ? 1 : 0);
+    if (p > INT32_MAX) {
+        p = INT32_MAX;
+    } else if (p < INT32_MIN) {
+        p = INT32_MIN;
+    } else {
+        /* in range */
+    }
+    return (q16_t)p;
+}
+
+/**
+ * @brief Limit a value.
+ *
+ * @llr LLR-FCS-CLB-005 q_lim shall return lo below lo, hi above hi, and x otherwise.
+ * @trace HLR-FCS-040
+ */
+static q16_t q_lim(q16_t x, q16_t lo, q16_t hi)
+{
+    q16_t r = x;
+    if (x < lo) {
+        r = lo;
+    } else if (x > hi) {
+        r = hi;
+    } else {
+        /* in range */
+    }
+    return r;
+}
+
+/**
+ * @brief Reset lane B's state.
+ *
+ * @llr LLR-FCS-CLB-006 claw_b_init shall clear every state and set the heave integrator to the
+ *      ground collective.
+ * @trace HLR-FCS-041
+ */
+static void claw_b_init(void *state)
+{
+    claw_b_t *s = (claw_b_t *)state;
+    (void)memset(s, 0, sizeof(*s));
+    s->i[INT_HEAVE] = B_FLAT;
+}
+
+/**
+ * @brief Set lane B's integrators to the cross-lane equalised values.
+ *
+ * @llr LLR-FCS-CLB-007 claw_b_equalize shall set the four integrators to the given values
+ *      converted to Q16.16.
+ * @trace HLR-FCS-017
+ */
+static void claw_b_equalize(void *state, const float integ[4])
+{
+    claw_b_t *s = (claw_b_t *)state;
+    uint8_t k;
+    for (k = 0u; k < 4u; k++) {
+        s->i[k] = q_from(integ[k]);
+    }
+}
+
+/**
+ * @brief Heave axis of lane B.
+ *
+ * @llr LLR-FCS-CLB-008 Lane B's heave axis shall implement the heave behaviour of
+ *      LLR-FCS-CLA-003 and LLR-FCS-CLA-004 in Q16.16 arithmetic.
+ * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-047
+ */
+static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
+{
+    q16_t coll;
+    q16_t e;
+    q16_t cmax = q_lim(q_from(in->coll_max), 0, Q_ONE);
+    q16_t *ih = &s->i[INT_HEAVE];
+
+    if (in->heave_mode == HV_GROUND) {
+        q16_t d = q_lim(B_FLAT - *ih, -B_GROUND_STEP, B_GROUND_STEP);
+        *ih = q_add(*ih, d);
+        coll = *ih;
+    } else if (in->heave_mode == HV_DIRECT) {
+        coll = q_from(in->lever);
+        *ih = coll;
+    } else if (in->heave_mode == HV_NR_GOV) {
+        e = q_add(q_from(in->nr), -B_HUNDRED);
+        *ih = q_lim(q_add(*ih, q_mul(B_KINR_DT, e)), 0, Q_ONE);
+        coll = q_add(q_add(*ih, q_mul(B_KNR, e)), q_from(in->coll_bias));
+    } else {
+        e = q_from(in->hdot_cmd - in->hdot);
+        *ih = q_add(*ih, q_mul(B_KIH_DT, e));
+        if (in->on_ground && (in->hdot_cmd > 0.0f)) {
+            *ih = q_add(*ih, B_RAMP_DT);
+        }
+        *ih = q_lim(*ih, 0, Q_ONE);
+        coll = q_add(*ih, q_mul(B_KH, e));
+    }
+    if (*ih > cmax) {
+        *ih = cmax;
+    }
+    return q_lim(coll, 0, cmax);
+}
+
+/**
+ * @brief One step of lane B's control law.
+ *
+ * @llr LLR-FCS-CLB-009 Lane B shall implement the pitch, roll and yaw behaviour of
+ *      LLR-FCS-CLA-005 to LLR-FCS-CLA-009 in Q16.16 arithmetic with the same gains.
+ * @llr LLR-FCS-CLB-010 Lane B shall implement the transition offsets of LLR-FCS-CLA-010 and
+ *      the limits and mixing of LLR-FCS-CLA-011 in Q16.16 arithmetic, converting the axis and
+ *      servo outputs and the integrators to real numbers at the interface.
+ * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046, HLR-FCS-047
+ */
+static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
+{
+    claw_b_t *s = (claw_b_t *)state;
+    q16_t ax[4];
+    q16_t ped_ff;
+    q16_t e;
+    q16_t z0;
+    uint8_t k;
+    q16_t q = q_from(in->q);
+    q16_t p = q_from(in->p);
+    q16_t r = q_from(in->r);
+    uint8_t ground = in->on_ground ? 1u : 0u;
+
+    ax[AXIS_COLL] = heave_b(s, in);
+    ped_ff = -q_mul(B_KPED_FF, q_add(ax[AXIS_COLL], -B_HALF));
+
+    if (in->law == LAW_DIRECT) {
+        s->i[INT_PITCH] = 0;
+        s->i[INT_ROLL] = 0;
+        s->i[INT_YAW] = 0;
+        ax[AXIS_LON] = q_mul(B_KDIR, q_from(in->stick_lon));
+        ax[AXIS_LAT] = q_mul(B_KDIR, q_from(in->stick_lat));
+        ax[AXIS_PED] = q_add(q_mul(B_KDIR, q_from(in->pedal)), ped_ff);
+        if (in->rates_ok) {
+            ax[AXIS_LON] = q_add(ax[AXIS_LON], q_mul(B_KQD, q));
+            ax[AXIS_LAT] = q_add(ax[AXIS_LAT], -q_mul(B_KPD, p));
+            ax[AXIS_PED] = q_add(ax[AXIS_PED], -q_mul(B_KRD, r));
+        }
+    } else if ((ground != 0u) && (in->law == LAW_NORMAL)) {
+        s->i[INT_PITCH] = 0;
+        s->i[INT_ROLL] = 0;
+        s->i[INT_YAW] = 0;
+        ax[AXIS_LON] = q_mul(B_GROUND_STICK, q_from(in->stick_lon));
+        ax[AXIS_LAT] = q_mul(B_GROUND_STICK, q_from(in->stick_lat));
+        ax[AXIS_PED] = q_add(ped_ff, q_mul(B_KDIR, q_from(in->pedal)));
+    } else {
+        if (in->law == LAW_DEGRADED) {
+            e = q_from(in->q_cmd - in->q);
+            s->i[INT_PITCH] = q_lim(q_add(s->i[INT_PITCH], q_mul(B_KIQR_DT, e)), -B_INT_ATT, B_INT_ATT);
+            ax[AXIS_LON] = -q_add(q_mul(B_KQR, e), s->i[INT_PITCH]);
+            e = q_from(in->p_cmd - in->p);
+            s->i[INT_ROLL] = q_lim(q_add(s->i[INT_ROLL], q_mul(B_KIPR_DT, e)), -B_INT_ATT, B_INT_ATT);
+            ax[AXIS_LAT] = q_add(q_mul(B_KPR, e), s->i[INT_ROLL]);
+        } else {
+            e = q_from(in->theta_cmd - in->theta);
+            s->i[INT_PITCH] = q_lim(q_add(s->i[INT_PITCH], q_mul(B_KITH_DT, e)), -B_INT_ATT, B_INT_ATT);
+            ax[AXIS_LON] = -q_add(q_add(q_mul(B_KTH, e), s->i[INT_PITCH]), -q_mul(B_KQ, q));
+            e = q_from(in->phi_cmd - in->phi);
+            s->i[INT_ROLL] = q_lim(q_add(s->i[INT_ROLL], q_mul(B_KIPH_DT, e)), -B_INT_ATT, B_INT_ATT);
+            ax[AXIS_LAT] = q_add(q_add(q_mul(B_KPH, e), s->i[INT_ROLL]), -q_mul(B_KP, p));
+        }
+        e = q_from(in->r_cmd - in->r);
+        s->i[INT_YAW] = q_lim(q_add(s->i[INT_YAW], q_mul(B_KIR_DT, e)), -B_INT_YAW, B_INT_YAW);
+        ax[AXIS_PED] = q_add(q_add(ped_ff, q_mul(B_KR, e)), s->i[INT_YAW]);
+    }
+
+    if ((s->started != 0u) && (((uint8_t)in->law != s->prev_law) || (ground != s->prev_ground))) {
+        for (k = 0u; k < 4u; k++) {
+            s->fade[k] = q_add(q_add(s->prev[k], s->fade[k]), -ax[k]);
+        }
+    }
+    for (k = 0u; k < 4u; k++) {
+        s->fade[k] = q_mul(s->fade[k], B_FADE);
+        s->prev[k] = ax[k];
+        ax[k] = q_add(ax[k], s->fade[k]);
+    }
+    s->prev_law = (uint8_t)in->law;
+    s->prev_ground = ground;
+    s->started = 1u;
+
+    ax[AXIS_COLL] = q_lim(ax[AXIS_COLL], 0, Q_ONE);
+    ax[AXIS_LON] = q_lim(ax[AXIS_LON], -Q_ONE, Q_ONE);
+    ax[AXIS_LAT] = q_lim(ax[AXIS_LAT], -Q_ONE, Q_ONE);
+    ax[AXIS_PED] = q_lim(ax[AXIS_PED], -Q_ONE, Q_ONE);
+
+    z0 = q_mul(B_MIX_C, q_add(q_add(ax[AXIS_COLL], ax[AXIS_COLL]), -Q_ONE));
+    out->servo[HAL_ACT_FWD] = q_to(q_lim(q_add(z0, -q_mul(B_MIX_CYC, ax[AXIS_LON])), -Q_ONE, Q_ONE));
+    out->servo[HAL_ACT_LEFT] = q_to(q_lim(q_add(z0, q_mul(B_MIX_CYC, ax[AXIS_LAT])), -Q_ONE, Q_ONE));
+    out->servo[HAL_ACT_RIGHT] = q_to(q_lim(q_add(z0, -q_mul(B_MIX_CYC, ax[AXIS_LAT])), -Q_ONE, Q_ONE));
+    out->servo[HAL_ACT_TAIL] = q_to(ax[AXIS_PED]);
+    if (in->rig_active) {
+        for (k = 0u; k < HAL_ACTS; k++) {
+            out->servo[k] = q_to(q_lim(q_from(in->rig[k]), -Q_ONE, Q_ONE));
+        }
+    }
+    for (k = 0u; k < 4u; k++) {
+        out->axis[k] = q_to(ax[k]);
+        out->integ[k] = q_to(s->i[k]);
+    }
+}
+
+/** Lane B implementation. */
+const fcs_claw_ops_t fcs_claw_b = {
+    "B: Q16.16 fixed point", claw_b_init, claw_b_step, claw_b_equalize
+};

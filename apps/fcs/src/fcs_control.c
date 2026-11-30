@@ -1,0 +1,77 @@
+/**
+ * @file fcs_control.c
+ * @brief Control-law process: builds the input of this lane's control law, runs it and
+ *        broadcasts the result on the CCDL.
+ */
+#include <stddef.h>
+#include <string.h>
+
+#include "fcs_internal.h"
+
+/**
+ * @brief Control-law process (100 Hz).
+ *
+ * @llr LLR-FCS-CTL-001 The control-law process shall fill the control-law input from the
+ *      guidance commands, the navigation solution, the voted inceptors, the weight on wheels
+ *      and the rigging state, then run this lane's control-law implementation.
+ * @llr LLR-FCS-CTL-002 The process shall broadcast on CCDL channel 1 a command message with
+ *      the counter, lane, state, engagement, vote-out ballot, phase, law, autopilot modes,
+ *      the servo commands and integrators of the control law, and a CRC-32 of the preceding
+ *      bytes.
+ * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041
+ */
+void fcs_proc_claw(void *arg)
+{
+    fcs_lane_t *l = (fcs_lane_t *)arg;
+    fcs_p0_t *p0 = &l->p0;
+    fcs_claw_in_t *in = &p0->claw_in;
+    ccdl_cmd_msg_t *m = &p0->own_cmd;
+    uint8_t i;
+
+    in->law = p0->guid.law;
+    in->heave_mode = p0->guid.heave_mode;
+    in->on_ground = p0->v.wow;
+    in->rates_ok = p0->nav.rate_ok;
+    in->rig_active = p0->health.rig_active;
+    in->theta = p0->nav.theta;
+    in->phi = p0->nav.phi;
+    in->p = p0->nav.p;
+    in->q = p0->nav.q;
+    in->r = p0->nav.r;
+    in->hdot = p0->nav.hdot;
+    in->nr = p0->v.nr;
+    in->theta_cmd = p0->guid.theta_cmd;
+    in->phi_cmd = p0->guid.phi_cmd;
+    in->p_cmd = p0->guid.p_cmd;
+    in->q_cmd = p0->guid.q_cmd;
+    in->r_cmd = p0->guid.r_cmd;
+    in->hdot_cmd = p0->guid.hdot_cmd;
+    in->stick_lon = p0->v.inc.lon;
+    in->stick_lat = p0->v.inc.lat;
+    in->pedal = p0->v.inc.ped;
+    in->lever = p0->v.inc.coll;
+    in->coll_max = p0->guid.coll_max;
+    in->coll_bias = p0->guid.coll_bias;
+    for (i = 0u; i < HAL_ACTS; i++) {
+        in->rig[i] = p0->health.rig[i];
+    }
+    p0->claw->step(p0->claw_state, in, &p0->claw_out);
+
+    (void)memset(m, 0, sizeof(*m));
+    m->seq = p0->seq;
+    m->lane = l->lane;
+    m->state = (uint8_t)p0->state;
+    m->engaged = p0->engaged ? 1u : 0u;
+    m->vote_out = p0->vote_out;
+    m->phase = (uint8_t)p0->phase;
+    m->law = (uint8_t)p0->guid.law;
+    m->ap = p0->ap;
+    for (i = 0u; i < HAL_ACTS; i++) {
+        m->servo[i] = p0->claw_out.servo[i];
+    }
+    for (i = 0u; i < 4u; i++) {
+        m->integ[i] = p0->claw_out.integ[i];
+    }
+    m->crc = azos_crc32(0u, m, offsetof(ccdl_cmd_msg_t, crc));
+    (void)l->hal->ops->ccdl_send(l->hal->ctx, CCDL_CH_COMMANDS, m, (uint16_t)sizeof(*m));
+}

@@ -1,0 +1,631 @@
+/**
+ * @file fcs_p0_io.c
+ * @brief Partition P0: initialisation, sensor input, CCDL exchange and output voting.
+ */
+#include <stddef.h>
+#include <string.h>
+
+#include "fcs_internal.h"
+#include "fcs_util.h"
+
+/** Consecutive stale frames before a CCDL link is declared down. */
+#define CCDL_STALE_LIMIT 3u
+/** Servo command difference from the vote that counts as a miscompare. */
+#define OUTPUT_THRESHOLD 0.06f
+/** Consecutive miscompare frames before a lane is voted out. */
+#define OUTPUT_PERSIST 5u
+/** Output wrap-around difference that counts as a fault. */
+#define WRAP_THRESHOLD 0.05f
+/** Consecutive wrap-around fault frames before the lane disengages. */
+#define WRAP_PERSIST 3u
+/** Frames of agreement needed to re-engage after a reset. */
+#define REENGAGE_FRAMES 100u
+
+/**
+ * @brief Initialise partition P0.
+ *
+ * @llr LLR-FCS-P0-001 The P0 initialisation shall clear the P0 data, select the lane's
+ *      control-law implementation and initialise its state, and set the lane state to PBIT,
+ *      the phase to POWER_UP, the law to NORMAL and the collective limit to 1.
+ * @trace HLR-FCS-002, HLR-FCS-003
+ */
+void fcs_p0_init(void *arg, azos_start_t start)
+{
+    fcs_lane_t *l = (fcs_lane_t *)arg;
+    fcs_p0_t *p0 = &l->p0;
+    (void)start;
+    (void)memset(p0, 0, sizeof(*p0));
+    p0->claw = fcs_claw_for_lane(l->lane);
+    p0->claw->init(p0->claw_state);
+    p0->state = LS_PBIT;
+    p0->phase = PH_POWER_UP;
+    p0->law = LAW_NORMAL;
+    p0->guid.coll_max = 1.0f;
+}
+
+/**
+ * @brief Read this lane's sensors and broadcast them on the CCDL.
+ *
+ * @llr LLR-FCS-INP-001 The input process shall add one to the minor-frame counter.
+ * @llr LLR-FCS-INP-002 The input process shall read every sensor, the cockpit discretes and
+ *      the actuator feedback through the HAL and set the valid bit of each group whose read
+ *      returned HAL_OK (an engine group needs its engine read, the LVDT group the feedback).
+ * @llr LLR-FCS-INP-003 The input process shall complete the sensor message with the counter,
+ *      lane, lane state and a CRC-32 of the preceding bytes, send it on CCDL channel 0 and
+ *      keep it as this lane's fresh message.
+ * @trace HLR-FCS-010
+ */
+void fcs_proc_input(void *arg)
+{
+    fcs_lane_t *l = (fcs_lane_t *)arg;
+    fcs_p0_t *p0 = &l->p0;
+    const hal_ops_t *h = l->hal->ops;
+    void *c = l->hal->ctx;
+    ccdl_sensor_msg_t *m = &p0->own_sens;
+    hal_cockpit_t ck;
+    hal_act_fb_t fb;
+    hal_power_t pw;
+    uint16_t valid = 0u;
+    uint8_t i;
+
+    p0->seq++;
+    (void)memset(m, 0, sizeof(*m));
+    if (h->imu_read(c, &m->imu) == HAL_OK) { valid |= (uint16_t)(1u << SG_IMU); }
+    if (h->ahrs_read(c, &m->ahrs) == HAL_OK) { valid |= (uint16_t)(1u << SG_AHRS); }
+    if (h->air_read(c, &m->air) == HAL_OK) { valid |= (uint16_t)(1u << SG_AIR); }
+    if (h->radalt_read(c, &m->radalt) == HAL_OK) { valid |= (uint16_t)(1u << SG_RADALT); }
+    if (h->gnss_read(c, &m->gnss) == HAL_OK) { valid |= (uint16_t)(1u << SG_GNSS); }
+    if (h->inceptors_read(c, &m->inc) == HAL_OK) { valid |= (uint16_t)(1u << SG_INCEPT); }
+    if (h->rotor_read(c, &m->rotor) == HAL_OK) { valid |= (uint16_t)(1u << SG_NR); }
+    if (h->engine_read(c, 0u, &m->eng[0]) == HAL_OK) { valid |= (uint16_t)(1u << SG_ENG1); }
+    if (h->engine_read(c, 1u, &m->eng[1]) == HAL_OK) { valid |= (uint16_t)(1u << SG_ENG2); }
+    (void)memset(&fb, 0, sizeof(fb));
+    if (h->act_fb_read(c, &fb) == HAL_OK) { valid |= (uint16_t)(1u << SG_LVDT); }
+    for (i = 0u; i < HAL_ACTS; i++) {
+        m->act_pos[i] = fb.pos[i];
+    }
+    m->hyd[0] = fb.hyd[0];
+    m->hyd[1] = fb.hyd[1];
+    (void)memset(&pw, 0, sizeof(pw));
+    (void)h->power_read(c, &pw);
+    m->bus_volts = pw.bus_volts;
+    (void)memset(&ck, 0, sizeof(ck));
+    (void)h->cockpit_read(c, &ck);
+    m->wow = ck.wow ? 1u : 0u;
+    m->eng_sw[0] = ck.eng_switch[0];
+    m->eng_sw[1] = ck.eng_switch[1];
+    m->maint_sw = ck.maint_switch ? 1u : 0u;
+    m->direct_sw = ck.direct_law ? 1u : 0u;
+    m->buttons = ck.buttons;
+    m->sel[0] = ck.sel_hdg;
+    m->sel[1] = ck.sel_alt;
+    m->sel[2] = ck.sel_spd;
+    m->sel[3] = ck.wp_n;
+    m->sel[4] = ck.wp_e;
+    m->valid = valid;
+    m->seq = p0->seq;
+    m->lane = l->lane;
+    m->state = (uint8_t)p0->state;
+    m->crc = azos_crc32(0u, m, offsetof(ccdl_sensor_msg_t, crc));
+    (void)h->ccdl_send(c, CCDL_CH_SENSORS, m, (uint16_t)sizeof(*m));
+    p0->rx_sens[l->lane] = *m;
+    p0->sens_fresh[l->lane] = true;
+}
+
+/**
+ * @brief Receive another lane's message on a CCDL channel and check it.
+ *
+ * @llr LLR-FCS-CCD-001 A CCDL message shall be accepted as fresh only when the HAL returns it
+ *      with the expected length, its CRC-32 matches, its lane field equals the sending lane,
+ *      and its counter differs from the last accepted one.
+ * @llr LLR-FCS-CCD-002 Each rejected frame shall add one to the link's stale count (saturating)
+ *      and each accepted frame shall reset it.
+ * @trace HLR-FCS-010, HLR-FCS-015
+ */
+static bool ccdl_receive(const fcs_lane_t *l, uint8_t from, uint8_t ch, void *buf, uint16_t size,
+                         size_t crc_off, uint32_t *last_seq, uint8_t *stale)
+{
+    uint16_t len = 0u;
+    bool ok = false;
+    hal_status_t st = l->hal->ops->ccdl_recv(l->hal->ctx, from, ch, buf, size, &len);
+    if ((st == HAL_OK) && (len == size)) {
+        const uint8_t *b = (const uint8_t *)buf;
+        uint32_t crc;
+        uint32_t seq;
+        (void)memcpy(&crc, &b[crc_off], sizeof(crc));
+        (void)memcpy(&seq, b, sizeof(seq));
+        if ((crc == azos_crc32(0u, buf, crc_off)) && (b[4] == from) && (seq != *last_seq)) {
+            ok = true;
+            *last_seq = seq;
+        }
+    }
+    if (ok) {
+        *stale = 0u;
+    } else if (*stale < 255u) {
+        *stale = (uint8_t)(*stale + 1u);
+    } else {
+        /* saturated */
+    }
+    return ok;
+}
+
+/**
+ * @brief Receive the other lanes' sensor messages and vote.
+ *
+ * @llr LLR-FCS-VOT-013 The vote process shall receive each other lane's sensor message on CCDL
+ *      channel 0 (none in simplex mode) and mark it fresh when accepted.
+ * @llr LLR-FCS-VOT-014 The vote process shall then vote the sensors.
+ * @trace HLR-FCS-010, HLR-FCS-011
+ */
+void fcs_proc_vote(void *arg)
+{
+    fcs_lane_t *l = (fcs_lane_t *)arg;
+    fcs_p0_t *p0 = &l->p0;
+    uint8_t j;
+    for (j = 0u; j < HAL_LANES; j++) {
+        if (j != l->lane) {
+            p0->sens_fresh[j] = (!l->simplex) &&
+                                ccdl_receive(l, j, CCDL_CH_SENSORS, &p0->rx_sens[j],
+                                             (uint16_t)sizeof(ccdl_sensor_msg_t),
+                                             offsetof(ccdl_sensor_msg_t, crc),
+                                             &p0->last_sens_seq[j], &p0->sens_stale[j]);
+        }
+    }
+    fcs_vote_sensors(p0);
+}
+
+/**
+ * @brief Read the latest engine and health messages.
+ *
+ * @llr LLR-FCS-OUT-001 The output process shall read the engine and health sampling ports and
+ *      keep the last accepted message of each; a stale or missing health message shall leave
+ *      maintenance and rigging inactive.
+ * @trace HLR-FCS-001
+ */
+static void read_ports(fcs_lane_t *l)
+{
+    fcs_p0_t *p0 = &l->p0;
+    msg_eng_to_fcs_t e;
+    msg_health_to_fcs_t h;
+    if (azos_sampling_read(l->os, PORT_ENG_TO_FCS, &e, (uint16_t)sizeof(e), NULL, NULL) == AZOS_OK) {
+        p0->eng = e;
+    }
+    if (azos_sampling_read(l->os, PORT_HEALTH_TO_FCS, &h, (uint16_t)sizeof(h), NULL, NULL) == AZOS_OK) {
+        p0->health = h;
+    } else {
+        p0->health.maint_active = false;
+        p0->health.rig_active = false;
+    }
+}
+
+/**
+ * @brief Vote the servo commands of the engaged lanes.
+ *
+ * @llr LLR-FCS-OUT-002 The output process shall receive each other lane's command message on
+ *      CCDL channel 1 and accept it under the rules of LLR-FCS-CCD-001.
+ * @llr LLR-FCS-OUT-003 A lane's command shall take part in the output vote when its message is
+ *      fresh, it reports itself engaged and it is not voted out; this lane's own command shall
+ *      take part when this lane is engaged.
+ * @llr LLR-FCS-OUT-004 Each servo command shall be the value vote (LLR-FCS-VOT-001) of the
+ *      taking-part commands; with none taking part, this lane's own command shall be used.
+ * @trace HLR-FCS-014
+ */
+static void vote_outputs(fcs_lane_t *l, bool use[HAL_LANES])
+{
+    fcs_p0_t *p0 = &l->p0;
+    uint8_t j;
+    uint8_t a;
+    uint8_t n = 0u;
+
+    p0->engaged_mask = 0u;
+    for (j = 0u; j < HAL_LANES; j++) {
+        if (j == l->lane) {
+            p0->cmd_fresh[j] = true;
+            p0->rx_cmd[j] = p0->own_cmd;
+        } else {
+            p0->cmd_fresh[j] = (!l->simplex) &&
+                               ccdl_receive(l, j, CCDL_CH_COMMANDS, &p0->rx_cmd[j],
+                                            (uint16_t)sizeof(ccdl_cmd_msg_t),
+                                            offsetof(ccdl_cmd_msg_t, crc), &p0->last_cmd_seq[j],
+                                            &p0->cmd_stale[j]);
+        }
+        if (p0->cmd_fresh[j] && (p0->rx_cmd[j].engaged != 0u)) {
+            p0->engaged_mask = (uint8_t)(p0->engaged_mask | (1u << j));
+        }
+        use[j] = p0->cmd_fresh[j] && (p0->rx_cmd[j].engaged != 0u) &&
+                 ((p0->voted_out & (uint8_t)(1u << j)) == 0u);
+        for (a = 0u; a < HAL_ACTS; a++) {
+            p0->servo_lane[j][a] = p0->rx_cmd[j].servo[a];
+        }
+    }
+    for (a = 0u; a < HAL_ACTS; a++) {
+        float col[HAL_LANES];
+        for (j = 0u; j < HAL_LANES; j++) {
+            col[j] = p0->servo_lane[j][a];
+        }
+        p0->servo_voted[a] = fcs_vote_value(col, use, false, &n);
+        if (n == 0u) {
+            p0->servo_voted[a] = p0->own_cmd.servo[a];
+        }
+    }
+}
+
+/**
+ * @brief Whether a phase has the rotor stopped on the ground (maintenance and BIT phases).
+ *
+ * @llr LLR-FCS-MON-005 The rotor-stopped phases shall be POWER_UP, PBIT, GROUND_OFF,
+ *      MAINTENANCE and PBIT_FAIL.
+ * @trace HLR-FCS-015, HLR-FCS-080
+ */
+static bool rotor_stopped_phase(fcs_phase_t ph)
+{
+    return (ph == PH_POWER_UP) || (ph == PH_PBIT) || (ph == PH_GROUND_OFF) ||
+           (ph == PH_MAINTENANCE) || (ph == PH_PBIT_FAIL);
+}
+
+/**
+ * @brief Cross-lane monitoring of the commands and CCDL links.
+ *
+ * @llr LLR-FCS-MON-001 A CCDL link shall be healthy while both its stale counts are below
+ *      CCDL_STALE_LIMIT (3); this lane's own link is always healthy.
+ * @llr LLR-FCS-MON-002 When at least two commands took part in the vote, a lane whose command
+ *      differs from the vote by more than OUTPUT_THRESHOLD (0.06) on any servo for
+ *      OUTPUT_PERSIST (5) consecutive frames shall be voted failed by this lane; so shall a
+ *      lane whose link is unhealthy. Command miscompares shall not be counted while this lane
+ *      or the compared lane is in a rotor-stopped phase (rigging and IBIT).
+ * @llr LLR-FCS-MON-003 A lane shall be voted out when the two other lanes (this lane's own
+ *      ballot included, other ballots from fresh messages) vote it failed; a voted-out lane
+ *      stays out until an FCC reset.
+ * @llr LLR-FCS-MON-004 The largest difference of each lane's command from the vote shall be
+ *      recorded for telemetry.
+ * @trace HLR-FCS-015
+ */
+static void monitor_lanes(fcs_lane_t *l, const bool use[HAL_LANES])
+{
+    fcs_p0_t *p0 = &l->p0;
+    uint8_t j;
+    uint8_t k;
+    uint8_t a;
+    uint8_t n_use = 0u;
+
+    for (j = 0u; j < HAL_LANES; j++) {
+        n_use = (uint8_t)(n_use + (use[j] ? 1u : 0u));
+    }
+    p0->ccdl_ok = 0u;
+    for (j = 0u; j < HAL_LANES; j++) {
+        bool link = (j == l->lane) ||
+                    ((p0->sens_stale[j] < CCDL_STALE_LIMIT) && (p0->cmd_stale[j] < CCDL_STALE_LIMIT));
+        float worst = 0.0f;
+        if (l->simplex && (j != l->lane)) {
+            link = false;
+        }
+        if (link) {
+            p0->ccdl_ok = (uint8_t)(p0->ccdl_ok | (1u << j));
+        }
+        for (a = 0u; a < HAL_ACTS; a++) {
+            float d = fcs_absf(p0->servo_lane[j][a] - p0->servo_voted[a]);
+            if (d > worst) {
+                worst = d;
+            }
+        }
+        p0->miscompare[j] = p0->cmd_fresh[j] ? worst : 0.0f;
+        if (use[j] && (n_use >= 2u) && (worst > OUTPUT_THRESHOLD) &&
+            !rotor_stopped_phase(p0->phase) && !rotor_stopped_phase((fcs_phase_t)p0->rx_cmd[j].phase)) {
+            if (p0->lane_miscount[j] < 255u) {
+                p0->lane_miscount[j]++;
+            }
+        } else {
+            p0->lane_miscount[j] = 0u;
+        }
+        if ((j != l->lane) && (!l->simplex) &&
+            ((p0->lane_miscount[j] >= OUTPUT_PERSIST) || !link)) {
+            p0->vote_out = (uint8_t)(p0->vote_out | (1u << j));
+        }
+    }
+    p0->own_cmd.vote_out = p0->vote_out;
+
+    for (j = 0u; j < HAL_LANES; j++) {
+        uint8_t votes = 0u;
+        for (k = 0u; k < HAL_LANES; k++) {
+            uint8_t ballot = (k == l->lane) ? p0->vote_out : p0->rx_cmd[k].vote_out;
+            if ((k != j) && p0->cmd_fresh[k] && ((ballot & (uint8_t)(1u << j)) != 0u)) {
+                votes++;
+            }
+        }
+        if (votes >= 2u) {
+            p0->voted_out = (uint8_t)(p0->voted_out | (1u << j));
+        }
+    }
+}
+
+/**
+ * @brief Decide whether this lane's outputs are engaged.
+ *
+ * @llr LLR-FCS-ENG-001 An accepted FCC reset (a new reset count from P2) shall clear this
+ *      lane's latched faults, its vote-outs, voted-out lanes and miscompare counters, and start
+ *      the re-engagement agreement count.
+ * @llr LLR-FCS-ENG-002 This lane shall latch a self-detected fault when its own command
+ *      miscompares with the vote as in LLR-FCS-MON-002, when it is voted out, or when the
+ *      output wrap-around fault is set.
+ * @llr LLR-FCS-ENG-003 The lane shall be engaged only when its state is OPERATE, the power-up
+ *      BIT passed, no self-detected fault is latched, the IBIT engage test is not active and,
+ *      after a reset or start, its command has agreed with the vote (within OUTPUT_THRESHOLD)
+ *      for REENGAGE_FRAMES (100) frames or no other lane is engaged.
+ * @llr LLR-FCS-ENG-004 A latched self-detected fault shall set the lane state to FAILED; an
+ *      FCC reset with the power-up BIT passed shall set it back to OPERATE.
+ * @trace HLR-FCS-003, HLR-FCS-016, HLR-FCS-018
+ */
+static void decide_engage(fcs_lane_t *l)
+{
+    fcs_p0_t *p0 = &l->p0;
+    uint8_t me = (uint8_t)(1u << l->lane);
+    bool others_engaged = ((p0->engaged_mask & (uint8_t)~me) != 0u);
+
+    if (p0->health.reset_count != p0->reset_seen) {
+        p0->reset_seen = p0->health.reset_count;
+        p0->own_fault = false;
+        p0->wrap_fault = false;
+        p0->vote_out = 0u;
+        p0->voted_out = 0u;
+        (void)memset(p0->lane_miscount, 0, sizeof(p0->lane_miscount));
+        (void)memset(p0->wrap_count, 0, sizeof(p0->wrap_count));
+        p0->agree_count = 0u;
+        if (p0->health.pbit == (uint8_t)BIT_PASS) {
+            p0->state = LS_OPERATE;
+        }
+    }
+    if ((p0->lane_miscount[l->lane] >= OUTPUT_PERSIST) || ((p0->voted_out & me) != 0u) ||
+        p0->wrap_fault) {
+        p0->own_fault = true;
+    }
+    if (p0->own_fault) {
+        p0->state = LS_FAILED;
+    }
+    if ((p0->state == LS_PBIT) && (p0->health.pbit == (uint8_t)BIT_PASS)) {
+        p0->state = LS_OPERATE;
+    } else if ((p0->state == LS_PBIT) && (p0->health.pbit == (uint8_t)BIT_FAIL)) {
+        p0->state = LS_FAILED;
+    } else {
+        /* no change */
+    }
+
+    if (p0->miscompare[l->lane] <= OUTPUT_THRESHOLD) {
+        if (p0->agree_count < 0xFFFFu) {
+            p0->agree_count++;
+        }
+    } else {
+        p0->agree_count = 0u;
+    }
+    p0->engaged = (p0->state == LS_OPERATE) && (p0->health.pbit == (uint8_t)BIT_PASS) &&
+                  !p0->own_fault && !p0->health.force_disengage &&
+                  ((p0->engaged || (p0->agree_count >= REENGAGE_FRAMES)) || !others_engaged);
+}
+
+/**
+ * @brief Check this lane's output stage by reading back its drive.
+ *
+ * @llr LLR-FCS-WRP-001 While engaged, the lane shall compare each servo drive read back
+ *      through the HAL with the command it sent in the previous frame; a difference above
+ *      WRAP_THRESHOLD (0.05) for WRAP_PERSIST (3) consecutive frames on any servo shall set the
+ *      wrap-around fault.
+ * @trace HLR-FCS-016
+ */
+static void check_wrap(fcs_lane_t *l)
+{
+    fcs_p0_t *p0 = &l->p0;
+    hal_act_fb_t fb;
+    uint8_t a;
+    if (p0->engaged && (l->hal->ops->act_fb_read(l->hal->ctx, &fb) == HAL_OK)) {
+        for (a = 0u; a < HAL_ACTS; a++) {
+            if (fcs_absf(fb.wrap[a] - p0->last_cmd[a]) > WRAP_THRESHOLD) {
+                if (p0->wrap_count[a] < 255u) {
+                    p0->wrap_count[a]++;
+                }
+                if (p0->wrap_count[a] >= WRAP_PERSIST) {
+                    p0->wrap_fault = true;
+                }
+            } else {
+                p0->wrap_count[a] = 0u;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Publish P0 data to the other partitions.
+ *
+ * @llr LLR-FCS-OUT-005 The output process shall write the engine-control input, the FCS status
+ *      for fault management and the P0 telemetry to their sampling ports every frame.
+ * @trace HLR-FCS-001, HLR-FCS-090
+ */
+static void publish(fcs_lane_t *l)
+{
+    fcs_p0_t *p0 = &l->p0;
+    msg_fcs_to_eng_t e;
+    msg_fcs_status_t s;
+    msg_tlm_fcs_t t;
+    uint8_t i;
+    uint8_t j;
+
+    (void)memset(&e, 0, sizeof(e));
+    e.eng[0] = p0->v.eng[0];
+    e.eng[1] = p0->v.eng[1];
+    e.eng_ok[0] = p0->v.ok[SG_ENG1];
+    e.eng_ok[1] = p0->v.ok[SG_ENG2];
+    e.eng_sw[0] = p0->v.eng_sw[0];
+    e.eng_sw[1] = p0->v.eng_sw[1];
+    e.nr = p0->v.nr;
+    e.nr_ok = p0->v.ok[SG_NR];
+    e.coll = p0->claw_out.axis[AXIS_COLL];
+    e.on_ground = p0->v.wow;
+    e.phase = (uint8_t)p0->phase;
+    (void)azos_sampling_write(l->os, PORT_FCS_TO_ENG, &e, (uint16_t)sizeof(e));
+
+    (void)memset(&s, 0, sizeof(s));
+    s.seq = p0->seq;
+    s.lane = l->lane;
+    s.phase = (uint8_t)p0->phase;
+    s.law = (uint8_t)p0->law;
+    s.law_active = (uint8_t)p0->guid.law;
+    s.ap = p0->ap;
+    s.ap_disc = (p0->ap_disc_timer > 0u);
+    for (i = 0u; i < (uint8_t)SG_COUNT; i++) {
+        s.sens_failed[i] = p0->sens_failed[i];
+        s.group_ok[i] = p0->v.ok[i];
+        for (j = 0u; j < HAL_LANES; j++) {
+            if (p0->sens_fresh[j] && ((p0->rx_sens[j].valid & (uint16_t)(1u << i)) == 0u)) {
+                s.sens_invalid[i] = (uint8_t)(s.sens_invalid[i] | (1u << j));
+            }
+        }
+    }
+    s.ccdl_ok = p0->ccdl_ok;
+    s.engaged = p0->engaged_mask;
+    s.voted_out = p0->voted_out;
+    for (j = 0u; j < HAL_LANES; j++) {
+        s.lane_states[j] = p0->cmd_fresh[j] ? p0->rx_cmd[j].state : (uint8_t)LS_OFF;
+    }
+    s.own_wrap_fault = p0->wrap_fault;
+    s.own_miscompare = (p0->lane_miscount[l->lane] >= OUTPUT_PERSIST);
+    for (i = 0u; i < HAL_ACTS; i++) {
+        s.act_err[i] = p0->v.act_pos[i] - p0->servo_voted[i];
+        s.act_pos[i] = p0->v.act_pos[i];
+    }
+    s.lvdt_ok = p0->v.ok[SG_LVDT];
+    s.hyd[0] = p0->v.hyd[0];
+    s.hyd[1] = p0->v.hyd[1];
+    s.bus_volts = p0->v.bus_volts;
+    s.nr = p0->v.nr;
+    s.on_ground = p0->v.wow;
+    s.maint_sw = p0->v.maint_sw;
+    s.eng_sw[0] = p0->v.eng_sw[0];
+    s.eng_sw[1] = p0->v.eng_sw[1];
+    s.buttons = p0->v.buttons;
+    s.inc = p0->v.inc;
+    s.inc_ok = p0->v.ok[SG_INCEPT];
+    (void)azos_sampling_write(l->os, PORT_FCS_STATUS, &s, (uint16_t)sizeof(s));
+
+    (void)memset(&t, 0, sizeof(t));
+    t.phase = (uint8_t)p0->phase;
+    t.law = (uint8_t)p0->guid.law;
+    t.pitch_mode = (uint8_t)p0->guid.pitch_mode;
+    t.roll_mode = (uint8_t)p0->guid.roll_mode;
+    t.yaw_mode = (uint8_t)p0->guid.yaw_mode;
+    t.heave_mode = (uint8_t)p0->guid.heave_mode;
+    t.ap = p0->ap;
+    t.lane_state = (uint8_t)p0->state;
+    t.engaged = p0->engaged_mask;
+    t.voted_out = p0->voted_out;
+    t.ccdl_ok = p0->ccdl_ok;
+    t.nav = p0->nav;
+    t.pilot = p0->v.inc;
+    t.theta_cmd = p0->guid.theta_cmd;
+    t.phi_cmd = p0->guid.phi_cmd;
+    t.psi_ref = p0->guid.psi_ref;
+    t.hdot_cmd = p0->guid.hdot_cmd;
+    t.vx_cmd = p0->guid.vx_cmd;
+    t.vy_cmd = p0->guid.vy_cmd;
+    t.alt_ref = p0->guid.alt_ref;
+    for (i = 0u; i < 4u; i++) {
+        t.axis[i] = p0->claw_out.axis[i];
+    }
+    for (i = 0u; i < HAL_ACTS; i++) {
+        t.servo_voted[i] = p0->servo_voted[i];
+        for (j = 0u; j < HAL_LANES; j++) {
+            t.servo_lane[j][i] = p0->servo_lane[j][i];
+        }
+    }
+    for (j = 0u; j < HAL_LANES; j++) {
+        t.miscompare[j] = p0->miscompare[j];
+    }
+    for (i = 0u; i < 5u; i++) {
+        t.sel[i] = p0->v.sel[i];
+    }
+    for (i = 0u; i < (uint8_t)SG_COUNT; i++) {
+        t.sens_failed[i] = p0->sens_failed[i];
+    }
+    (void)azos_sampling_write(l->os, PORT_TLM_FCS, &t, (uint16_t)sizeof(t));
+}
+
+/**
+ * @brief Make the control law's integrators match the measured servo positions.
+ *
+ * @llr LLR-FCS-OUT-008 With no lane engaged in flight and valid servo positions, the control-law
+ *      integrators shall be set from the voted servo positions decoded through the inverse of
+ *      the mixing of LLR-FCS-CLA-011: heave = collective, pitch = -longitudinal, roll = lateral,
+ *      yaw = pedal minus the collective feedforward (bumpless engagement).
+ * @trace HLR-FCS-017, HLR-FCS-018
+ */
+static void track_servos(fcs_p0_t *p0)
+{
+    const float *s = p0->v.act_pos;
+    float z0 = 0.5f * (s[HAL_ACT_LEFT] + s[HAL_ACT_RIGHT]);
+    float coll = fcs_clamp(((z0 / 0.6f) + 1.0f) * 0.5f, 0.0f, 1.0f);
+    float integ[4];
+    integ[INT_PITCH] = -fcs_clamp((z0 - s[HAL_ACT_FWD]) / 0.4f, -1.0f, 1.0f);
+    integ[INT_ROLL] = fcs_clamp((s[HAL_ACT_LEFT] - s[HAL_ACT_RIGHT]) / 0.8f, -1.0f, 1.0f);
+    integ[INT_YAW] = fcs_clamp(s[HAL_ACT_TAIL] + (0.6f * (coll - 0.5f)), -1.0f, 1.0f);
+    integ[INT_HEAVE] = coll;
+    p0->claw->equalize(p0->claw_state, integ);
+}
+
+/**
+ * @brief Vote outputs, monitor lanes, drive the servos and publish.
+ *
+ * @llr LLR-FCS-OUT-006 The output process shall read its ports, check the output wrap-around,
+ *      vote the commands, monitor the lanes, decide the engagement and then write the HAL
+ *      servo command: the voted command when engaged (the rigging command when rigging is
+ *      active), with the engage relay closed only when engaged, and the auxiliary pump as
+ *      requested by P2.
+ * @llr LLR-FCS-OUT-007 After an accepted vote, this lane's control law shall be equalised to
+ *      the value vote of the integrators of the lanes that took part.
+ * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-082
+ */
+void fcs_proc_output(void *arg)
+{
+    fcs_lane_t *l = (fcs_lane_t *)arg;
+    fcs_p0_t *p0 = &l->p0;
+    hal_act_cmd_t cmd;
+    bool use[HAL_LANES];
+    uint8_t a;
+    uint8_t j;
+
+    read_ports(l);
+    check_wrap(l);
+    vote_outputs(l, use);
+    monitor_lanes(l, use);
+    decide_engage(l);
+
+    (void)memset(&cmd, 0, sizeof(cmd));
+    for (a = 0u; a < HAL_ACTS; a++) {
+        float c = p0->servo_voted[a];
+        if (p0->health.rig_active) {
+            c = p0->health.rig[a];
+        }
+        cmd.pos[a] = fcs_clamp(c, -1.0f, 1.0f);
+        p0->last_cmd[a] = cmd.pos[a];
+    }
+    cmd.engage = p0->engaged;
+    cmd.aux_pump = p0->health.aux_pump;
+    (void)l->hal->ops->act_write(l->hal->ctx, &cmd);
+
+    {
+        float integ[4];
+        uint8_t k;
+        uint8_t n = 0u;
+        for (k = 0u; k < 4u; k++) {
+            float col[HAL_LANES];
+            for (j = 0u; j < HAL_LANES; j++) {
+                col[j] = p0->rx_cmd[j].integ[k];
+            }
+            integ[k] = fcs_vote_value(col, use, false, &n);
+        }
+        if (n >= 2u) {
+            p0->claw->equalize(p0->claw_state, integ);
+        } else if ((n == 0u) && p0->v.ok[SG_LVDT] && !p0->v.wow) {
+            track_servos(p0);
+        } else {
+            /* single lane: nothing to equalise with */
+        }
+    }
+    publish(l);
+}

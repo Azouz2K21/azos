@@ -1,0 +1,739 @@
+/**
+ * @file fcs_maint.c
+ * @brief Partition P2: maintenance mode, maintenance-port commands and the NVM fault log.
+ *
+ * The maintenance port carries text lines. The airborne code formats text with the small
+ * helpers below instead of the C library's formatted I/O.
+ */
+#include <stddef.h>
+#include <string.h>
+
+#include "fcs_internal.h"
+#include "fcs_util.h"
+
+/** Fault-log header marker ("AZFL"). */
+#define LOG_MAGIC 0x4C465A41u
+/** Fault-log format version. */
+#define LOG_VERSION 1u
+/** NVM address of the fault-log header. */
+#define LOG_HDR_ADDR 0u
+/** NVM address of the first fault record. */
+#define LOG_REC_ADDR 64u
+/** Fault records held (oldest overwritten). */
+#define LOG_CAP 256u
+/** Records listed by the faultlog command. */
+#define LOG_LIST 20u
+/** Rotor speed below which the rotor counts as stopped, %. */
+#define NR_STOPPED 5.0f
+
+/** Fault-log header in NVM. */
+typedef struct {
+    uint32_t magic;          /**< LOG_MAGIC. */
+    uint16_t version;        /**< LOG_VERSION. */
+    uint16_t count;          /**< Records held. */
+    uint16_t head;           /**< Next record slot. */
+    uint16_t power_cycles;   /**< Power-ups recorded. */
+    uint32_t seq;            /**< Next record sequence number. */
+    uint32_t crc;            /**< CRC-32 of the bytes before this field. */
+} log_hdr_t;
+
+/** Fault record in NVM. */
+typedef struct {
+    uint32_t seq;            /**< Sequence number. */
+    uint32_t time_cs;        /**< Time since power-up, 10 ms. */
+    uint16_t power_cycle;    /**< Power-up of the record. */
+    uint8_t code;            /**< fcs_fault_t. */
+    uint8_t detail;          /**< Fault detail. */
+    uint8_t phase;           /**< Flight phase. */
+    uint8_t law;             /**< Control law in use. */
+    uint8_t lane;            /**< Recording lane. */
+    uint8_t pad;             /**< Alignment. */
+    uint32_t crc;            /**< CRC-32 of the bytes before this field. */
+} log_rec_t;
+
+/** Text line under construction. */
+typedef struct {
+    char *buf;      /**< Destination. */
+    uint32_t size;  /**< Capacity including the terminator. */
+    uint32_t len;   /**< Characters written. */
+} line_t;
+
+/**
+ * @brief Append a string to a line.
+ *
+ * @llr LLR-FCS-MNT-001 put_s shall append characters of the string while room remains for the
+ *      terminator, keeping the line terminated.
+ * @trace HLR-FCS-082
+ */
+static void put_s(line_t *ln, const char *s)
+{
+    uint32_t i = 0u;
+    while ((s[i] != '\0') && ((ln->len + 1u) < ln->size)) {
+        ln->buf[ln->len] = s[i];
+        ln->len++;
+        i++;
+    }
+    ln->buf[ln->len] = '\0';
+}
+
+/**
+ * @brief Append an unsigned decimal number.
+ *
+ * @llr LLR-FCS-MNT-002 put_u shall append the decimal digits of the value without leading zeros.
+ * @trace HLR-FCS-082
+ */
+static void put_u(line_t *ln, uint32_t v)
+{
+    char d[11];
+    uint8_t n = 0u;
+    char s[2] = { '\0', '\0' };
+    do {
+        d[n] = (char)('0' + (char)(v % 10u));
+        n++;
+        v /= 10u;
+    } while ((v != 0u) && (n < 10u));
+    while (n > 0u) {
+        n--;
+        s[0] = d[n];
+        put_s(ln, s);
+    }
+}
+
+/**
+ * @brief Append a value with a sign and three decimals.
+ *
+ * @llr LLR-FCS-MNT-003 put_f3 shall append the value rounded to three decimals with a leading
+ *      sign, limited to +-999999.
+ * @trace HLR-FCS-082
+ */
+static void put_f3(line_t *ln, float v)
+{
+    float a = fcs_clamp(fcs_absf(v), 0.0f, 999999.0f);
+    uint32_t m = (uint32_t)((a * 1000.0f) + 0.5f);
+    uint32_t frac = m % 1000u;
+    put_s(ln, (v < 0.0f) ? "-" : "+");
+    put_u(ln, m / 1000u);
+    put_s(ln, ".");
+    if (frac < 100u) {
+        put_s(ln, "0");
+    }
+    if (frac < 10u) {
+        put_s(ln, "0");
+    }
+    put_u(ln, frac);
+}
+
+/**
+ * @brief Append a 32-bit hexadecimal number.
+ *
+ * @llr LLR-FCS-MNT-004 put_x shall append "0x" and eight upper-case hexadecimal digits.
+ * @trace HLR-FCS-082
+ */
+static void put_x(line_t *ln, uint32_t v)
+{
+    static const char k_hex[] = "0123456789ABCDEF";
+    char s[11];
+    uint8_t i;
+    s[0] = '0';
+    s[1] = 'x';
+    for (i = 0u; i < 8u; i++) {
+        s[2u + i] = k_hex[(v >> (28u - (4u * i))) & 0xFu];
+    }
+    s[10] = '\0';
+    put_s(ln, s);
+}
+
+/**
+ * @brief Text name of a fault code.
+ *
+ * @llr LLR-FCS-MNT-005 fault_name shall return the name of each fault code and "FAULT" for an
+ *      unknown code.
+ * @trace HLR-FCS-062
+ */
+static const char *fault_name(uint8_t code)
+{
+    const char *n = "FAULT";
+    switch (code) {
+    case FLT_PBIT_CPU: n = "PBIT CPU"; break;
+    case FLT_PBIT_RAM: n = "PBIT RAM"; break;
+    case FLT_PBIT_ROM: n = "PBIT ROM CRC"; break;
+    case FLT_PBIT_NVM: n = "PBIT NVM"; break;
+    case FLT_PBIT_WDG: n = "PBIT WATCHDOG"; break;
+    case FLT_PBIT_CONFIG: n = "PBIT CONFIG CRC"; break;
+    case FLT_PBIT_IO: n = "PBIT IO WRAP"; break;
+    case FLT_PBIT_CCDL: n = "PBIT CCDL"; break;
+    case FLT_PBIT_SENSORS: n = "PBIT SENSORS"; break;
+    case FLT_SENSOR: n = "SENSOR"; break;
+    case FLT_CCDL_LINK: n = "CCDL LINK"; break;
+    case FLT_LANE_VOTED_OUT: n = "LANE VOTED OUT"; break;
+    case FLT_LANE_WRAP: n = "OUTPUT WRAP"; break;
+    case FLT_LANE_MISCOMPARE: n = "LANE MISCOMPARE"; break;
+    case FLT_OS_BUDGET: n = "OS BUDGET"; break;
+    case FLT_OS_OVERRUN: n = "OS FRAME OVERRUN"; break;
+    case FLT_OS_SEQUENCE: n = "OS SEQUENCE"; break;
+    case FLT_OS_OTHER: n = "OS ERROR"; break;
+    case FLT_ACT_TRACK: n = "SERVO TRACKING"; break;
+    case FLT_HYD_LOW: n = "HYD PRESS LOW"; break;
+    case FLT_POWER_LOW: n = "POWER LOW"; break;
+    case FLT_ENG_FAIL: n = "ENGINE FAIL"; break;
+    case FLT_ENG_START_ABORT: n = "START ABORT"; break;
+    case FLT_ENG_OVERTEMP: n = "ENGINE TOT"; break;
+    case FLT_ENG_OVERTORQUE: n = "ENGINE TORQUE"; break;
+    case FLT_ENG_N1_HIGH: n = "ENGINE N1"; break;
+    case FLT_NR_LOW: n = "ROTOR LOW"; break;
+    case FLT_NR_HIGH: n = "ROTOR HIGH"; break;
+    case FLT_LAW_DEGRADED: n = "LAW DEGRADED"; break;
+    case FLT_LAW_DIRECT: n = "LAW DIRECT"; break;
+    case FLT_IBIT_FAIL: n = "IBIT FAIL"; break;
+    default: break;
+    }
+    return n;
+}
+
+/**
+ * @brief Text name of a flight phase.
+ *
+ * @llr LLR-FCS-MNT-006 phase_name shall return the name of each phase and "?" otherwise.
+ * @trace HLR-FCS-082
+ */
+static const char *phase_name(uint8_t ph)
+{
+    static const char *const k_names[PH_COUNT] = {
+        "POWER_UP", "PBIT", "GROUND_OFF", "MAINTENANCE", "ENGINE_START", "GROUND_IDLE",
+        "GROUND_RUN", "TAKEOFF", "HOVER", "FORWARD_FLIGHT", "LANDING", "AUTOROTATION",
+        "SHUTDOWN", "PBIT_FAIL"
+    };
+    return (ph < (uint8_t)PH_COUNT) ? k_names[ph] : "?";
+}
+
+/**
+ * @brief Text name of a BIT status.
+ *
+ * @llr LLR-FCS-MNT-007 bit_name shall return IDLE, RUNNING, PASS or FAIL.
+ * @trace HLR-FCS-082
+ */
+static const char *bit_name(fcs_bit_status_t b)
+{
+    const char *n = "IDLE";
+    if (b == BIT_RUNNING) {
+        n = "RUNNING";
+    } else if (b == BIT_PASS) {
+        n = "PASS";
+    } else if (b == BIT_FAIL) {
+        n = "FAIL";
+    } else {
+        /* idle */
+    }
+    return n;
+}
+
+/**
+ * @brief Send one maintenance reply line.
+ *
+ * @llr LLR-FCS-MNT-008 fcs_maint_reply shall send the text, truncated to HAL_MAINT_MAX - 1
+ *      characters, as one message on the maintenance reply queue; a full queue drops it.
+ * @trace HLR-FCS-082
+ */
+void fcs_maint_reply(fcs_lane_t *l, const char *text)
+{
+    msg_maint_line_t m;
+    line_t ln;
+    (void)memset(&m, 0, sizeof(m));
+    ln.buf = m.text;
+    ln.size = (uint32_t)sizeof(m.text);
+    ln.len = 0u;
+    put_s(&ln, text);
+    (void)azos_queuing_send(l->os, PORT_MAINT_RSP, &m, (uint16_t)sizeof(m));
+}
+
+/* ---- Fault log ----------------------------------------------------------------------------- */
+
+/**
+ * @brief Write the fault-log header from the P2 state.
+ *
+ * @llr LLR-FCS-LOG-001 write_header shall write the marker, version, record count, head, power
+ *      cycles, next sequence number and a CRC-32 of these to NVM.
+ * @trace HLR-FCS-062
+ */
+static void write_header(const fcs_lane_t *l)
+{
+    const fcs_p2_t *p2 = &l->p2;
+    log_hdr_t h;
+    (void)memset(&h, 0, sizeof(h));
+    h.magic = LOG_MAGIC;
+    h.version = LOG_VERSION;
+    h.count = p2->log_count;
+    h.head = p2->log_head;
+    h.power_cycles = p2->power_cycles;
+    h.seq = p2->log_seq;
+    h.crc = azos_crc32(0u, &h, offsetof(log_hdr_t, crc));
+    (void)l->hal->ops->nvm_write(l->hal->ctx, LOG_HDR_ADDR, &h, (uint32_t)sizeof(h));
+}
+
+/**
+ * @brief Open the fault log at power-up.
+ *
+ * @llr LLR-FCS-LOG-002 fcs_log_init shall read the header; when its marker, version or CRC is
+ *      wrong or its count or head exceeds LOG_CAP, the log shall be formatted empty with the
+ *      sequence number 1. It shall then add one to the power-cycle count and write the header.
+ * @trace HLR-FCS-062
+ */
+void fcs_log_init(fcs_lane_t *l)
+{
+    fcs_p2_t *p2 = &l->p2;
+    log_hdr_t h;
+    bool ok;
+    (void)memset(&h, 0, sizeof(h));
+    ok = (l->hal->ops->nvm_read(l->hal->ctx, LOG_HDR_ADDR, &h, (uint32_t)sizeof(h)) == HAL_OK) &&
+         (h.magic == LOG_MAGIC) && (h.version == LOG_VERSION) &&
+         (h.crc == azos_crc32(0u, &h, offsetof(log_hdr_t, crc))) && (h.count <= LOG_CAP) &&
+         (h.head < LOG_CAP);
+    if (ok) {
+        p2->log_count = h.count;
+        p2->log_head = h.head;
+        p2->log_seq = h.seq;
+        p2->power_cycles = h.power_cycles;
+    } else {
+        p2->log_count = 0u;
+        p2->log_head = 0u;
+        p2->log_seq = 1u;
+        p2->power_cycles = 0u;
+    }
+    p2->power_cycles++;
+    write_header(l);
+}
+
+/**
+ * @brief Write the oldest queued fault to the log.
+ *
+ * @llr LLR-FCS-LOG-003 fcs_log_write_pending shall, when a fault is queued, remove the oldest
+ *      from the queue and write a record with the next sequence number, the time since
+ *      power-up, the power cycle, the fault code and detail, the flight phase and law, the lane
+ *      and a CRC-32, at the head slot; advance the head (wrapping at LOG_CAP), count (up to
+ *      LOG_CAP) and sequence number; write the header; and return true. With none queued it
+ *      shall return false.
+ * @trace HLR-FCS-062
+ */
+bool fcs_log_write_pending(fcs_lane_t *l)
+{
+    fcs_p2_t *p2 = &l->p2;
+    bool wrote = false;
+    if (p2->n_pending > 0u) {
+        const fcs_fault_entry_t *f = &p2->faults[p2->pending[0]];
+        log_rec_t r;
+        uint8_t i;
+        (void)memset(&r, 0, sizeof(r));
+        r.seq = p2->log_seq;
+        r.time_cs = p2->uptime_frames;
+        r.power_cycle = p2->power_cycles;
+        r.code = f->code;
+        r.detail = f->detail;
+        r.phase = p2->fcs_ok ? p2->fcs.phase : (uint8_t)PH_POWER_UP;
+        r.law = p2->fcs_ok ? p2->fcs.law_active : (uint8_t)LAW_NORMAL;
+        r.lane = l->lane;
+        r.crc = azos_crc32(0u, &r, offsetof(log_rec_t, crc));
+        (void)l->hal->ops->nvm_write(l->hal->ctx,
+                                     LOG_REC_ADDR + ((uint32_t)p2->log_head * (uint32_t)sizeof(r)),
+                                     &r, (uint32_t)sizeof(r));
+        for (i = 1u; i < p2->n_pending; i++) {
+            p2->pending[i - 1u] = p2->pending[i];
+        }
+        p2->n_pending--;
+        p2->log_seq++;
+        p2->log_head = (uint16_t)((p2->log_head + 1u) % LOG_CAP);
+        if (p2->log_count < LOG_CAP) {
+            p2->log_count++;
+        }
+        write_header(l);
+        wrote = true;
+    }
+    return wrote;
+}
+
+/**
+ * @brief Erase the fault log.
+ *
+ * @llr LLR-FCS-LOG-004 fcs_log_clear shall empty the log (keeping the power-cycle count and
+ *      sequence number), drop queued records, allow every tracked fault to be logged again, and
+ *      write the header.
+ * @trace HLR-FCS-062, HLR-FCS-082
+ */
+void fcs_log_clear(fcs_lane_t *l)
+{
+    fcs_p2_t *p2 = &l->p2;
+    uint8_t i;
+    p2->log_count = 0u;
+    p2->log_head = 0u;
+    p2->n_pending = 0u;
+    for (i = 0u; i < p2->n_faults; i++) {
+        p2->faults[i].logged = false;
+    }
+    write_header(l);
+}
+
+/**
+ * @brief Format one fault-log record.
+ *
+ * @llr LLR-FCS-LOG-005 fcs_log_read shall return false when age is not below the record count;
+ *      otherwise it shall read the record written age records before the newest and format its
+ *      sequence number, power cycle, time, fault name, code, detail and phase, or "CORRUPT
+ *      RECORD" when its CRC does not match, and return true.
+ * @trace HLR-FCS-062, HLR-FCS-082
+ */
+bool fcs_log_read(fcs_lane_t *l, uint16_t age, char *text, uint32_t size)
+{
+    const fcs_p2_t *p2 = &l->p2;
+    bool ok = false;
+    if ((age < p2->log_count) && (text != NULL) && (size > 1u)) {
+        uint32_t slot = ((uint32_t)p2->log_head + LOG_CAP - 1u - (uint32_t)age) % LOG_CAP;
+        log_rec_t r;
+        line_t ln;
+        ln.buf = text;
+        ln.size = size;
+        ln.len = 0u;
+        text[0] = '\0';
+        (void)memset(&r, 0, sizeof(r));
+        (void)l->hal->ops->nvm_read(l->hal->ctx, LOG_REC_ADDR + (slot * (uint32_t)sizeof(r)), &r,
+                                    (uint32_t)sizeof(r));
+        if (r.crc == azos_crc32(0u, &r, offsetof(log_rec_t, crc))) {
+            put_s(&ln, "#");
+            put_u(&ln, r.seq);
+            put_s(&ln, " PC");
+            put_u(&ln, r.power_cycle);
+            put_s(&ln, " T+");
+            put_u(&ln, r.time_cs / 100u);
+            put_s(&ln, "s ");
+            put_s(&ln, fault_name(r.code));
+            put_s(&ln, " (");
+            put_u(&ln, r.code);
+            put_s(&ln, "/");
+            put_u(&ln, r.detail);
+            put_s(&ln, ") ");
+            put_s(&ln, phase_name(r.phase));
+        } else {
+            put_s(&ln, "CORRUPT RECORD");
+        }
+        ok = true;
+    }
+    return ok;
+}
+
+/* ---- Maintenance mode --------------------------------------------------------------------- */
+
+/**
+ * @brief Whether the maintenance interlocks are met.
+ *
+ * @llr LLR-FCS-MNT-009 The maintenance interlocks shall be met when the FCS status is fresh,
+ *      the aircraft is on the ground, the rotor is below NR_STOPPED and both engines are OFF.
+ * @trace HLR-FCS-080
+ */
+static bool interlocks(const fcs_p2_t *p2)
+{
+    return p2->fcs_ok && p2->fcs.on_ground && (p2->fcs.nr < NR_STOPPED) && p2->eng_ok &&
+           (p2->eng.state[0] == (uint8_t)ENG_OFF) && (p2->eng.state[1] == (uint8_t)ENG_OFF);
+}
+
+/**
+ * @brief Maintenance mode logic, once per frame.
+ *
+ * @llr LLR-FCS-MNT-010 Maintenance mode shall be entered when the maintenance switch is on, the
+ *      interlocks are met, the power-up BIT has passed and no IBIT runs.
+ * @llr LLR-FCS-MNT-011 Maintenance mode shall be left when the switch is off, the aircraft
+ *      leaves the ground or the rotor turns; leaving it shall end rigging.
+ * @llr LLR-FCS-MNT-012 One maintenance request per frame shall be taken from the request queue
+ *      and executed.
+ * @trace HLR-FCS-080, HLR-FCS-082
+ */
+void fcs_maint_step(fcs_lane_t *l)
+{
+    fcs_p2_t *p2 = &l->p2;
+    msg_maint_line_t m;
+    uint16_t len = 0u;
+    if (!p2->maint) {
+        if (p2->fcs_ok && p2->fcs.maint_sw && interlocks(p2) && (p2->pbit == BIT_PASS) &&
+            (p2->ibit != BIT_RUNNING)) {
+            p2->maint = true;
+            fcs_maint_reply(l, "MAINTENANCE MODE ON");
+        }
+    } else if (!p2->fcs_ok || !p2->fcs.maint_sw || !p2->fcs.on_ground ||
+               (p2->fcs.nr >= NR_STOPPED)) {
+        p2->maint = false;
+        p2->rig_active = false;
+        p2->rig_act = 0xFFu;
+        fcs_maint_reply(l, "MAINTENANCE MODE OFF");
+    } else {
+        /* stays in maintenance */
+    }
+    if (azos_queuing_receive(l->os, PORT_MAINT_REQ, &m, (uint16_t)sizeof(m), &len) == AZOS_OK) {
+        m.text[sizeof(m.text) - 1u] = '\0';
+        fcs_maint_command(l, m.text);
+    }
+}
+
+/**
+ * @brief Split the next word off a command line.
+ *
+ * @llr LLR-FCS-MNT-013 next_word shall skip spaces, copy the following non-space characters
+ *      (at most size - 1) into the word, and return the position after them.
+ * @trace HLR-FCS-082
+ */
+static const char *next_word(const char *s, char *word, uint32_t size)
+{
+    uint32_t n = 0u;
+    while (*s == ' ') {
+        s++;
+    }
+    while ((*s != '\0') && (*s != ' ')) {
+        if ((n + 1u) < size) {
+            word[n] = *s;
+            n++;
+        }
+        s++;
+    }
+    word[n] = '\0';
+    return s;
+}
+
+/**
+ * @brief Parse a decimal number such as -0.25.
+ *
+ * @llr LLR-FCS-MNT-014 parse_num shall accept an optional sign, digits and an optional
+ *      fraction, return true with the value for such a word, and false otherwise.
+ * @trace HLR-FCS-082
+ */
+static bool parse_num(const char *w, float *out)
+{
+    float v = 0.0f;
+    float scale = 0.1f;
+    float sign = 1.0f;
+    bool digits = false;
+    bool frac = false;
+    bool ok = true;
+    if ((*w == '-') || (*w == '+')) {
+        sign = (*w == '-') ? -1.0f : 1.0f;
+        w++;
+    }
+    while ((*w != '\0') && ok) {
+        if ((*w >= '0') && (*w <= '9')) {
+            float d = (float)(*w - '0');
+            if (frac) {
+                v += d * scale;
+                scale *= 0.1f;
+            } else {
+                v = (v * 10.0f) + d;
+            }
+            digits = true;
+        } else if ((*w == '.') && !frac) {
+            frac = true;
+        } else {
+            ok = false;
+        }
+        w++;
+    }
+    *out = sign * v;
+    return ok && digits;
+}
+
+/**
+ * @brief Reply with the lane status.
+ *
+ * @llr LLR-FCS-MNT-015 The status command shall reply with the lane, lane state, health,
+ *      power-up and initiated BIT status, maintenance mode, flight phase, the active faults
+ *      (name, code and detail) and END.
+ * @trace HLR-FCS-082
+ */
+static void cmd_status(fcs_lane_t *l)
+{
+    static const char *const k_state[LS_COUNT] = { "OFF", "BOOT", "PBIT", "OPERATE", "FAILED", "HALTED" };
+    static const char *const k_health[3] = { "OK", "DEGRADED", "FAILED" };
+    const fcs_p2_t *p2 = &l->p2;
+    char buf[HAL_MAINT_MAX];
+    line_t ln;
+    uint8_t st = p2->fcs_ok ? p2->fcs.lane_states[l->lane] : (uint8_t)LS_OFF;
+    uint8_t i;
+
+    ln.buf = buf;
+    ln.size = (uint32_t)sizeof(buf);
+    ln.len = 0u;
+    put_s(&ln, "LANE ");
+    buf[ln.len] = (char)('A' + (char)l->lane);
+    ln.len++;
+    buf[ln.len] = '\0';
+    put_s(&ln, " STATE ");
+    put_s(&ln, (st < (uint8_t)LS_COUNT) ? k_state[st] : "?");
+    put_s(&ln, " HEALTH ");
+    put_s(&ln, k_health[(uint8_t)p2->health % 3u]);
+    fcs_maint_reply(l, buf);
+
+    ln.len = 0u;
+    put_s(&ln, "PBIT ");
+    put_s(&ln, bit_name(p2->pbit));
+    put_s(&ln, " IBIT ");
+    put_s(&ln, bit_name(p2->ibit));
+    put_s(&ln, " MAINT ");
+    put_s(&ln, p2->maint ? "ON" : "OFF");
+    put_s(&ln, " PHASE ");
+    put_s(&ln, p2->fcs_ok ? phase_name(p2->fcs.phase) : "?");
+    fcs_maint_reply(l, buf);
+
+    for (i = 0u; i < p2->n_faults; i++) {
+        const fcs_fault_entry_t *f = &p2->faults[i];
+        if (f->active) {
+            ln.len = 0u;
+            put_s(&ln, "ACTIVE ");
+            put_s(&ln, fault_name(f->code));
+            put_s(&ln, " (");
+            put_u(&ln, f->code);
+            put_s(&ln, "/");
+            put_u(&ln, f->detail);
+            put_s(&ln, ")");
+            fcs_maint_reply(l, buf);
+        }
+    }
+    fcs_maint_reply(l, "END");
+}
+
+/**
+ * @brief Reply with the fault log.
+ *
+ * @llr LLR-FCS-MNT-016 The faultlog command shall reply with the number of records and power
+ *      cycles, the newest LOG_LIST records (newest first) and END.
+ * @trace HLR-FCS-062, HLR-FCS-082
+ */
+static void cmd_faultlog(fcs_lane_t *l)
+{
+    char buf[HAL_MAINT_MAX];
+    line_t ln;
+    uint16_t age;
+    ln.buf = buf;
+    ln.size = (uint32_t)sizeof(buf);
+    ln.len = 0u;
+    put_s(&ln, "FAULT LOG ");
+    put_u(&ln, l->p2.log_count);
+    put_s(&ln, " RECORDS, POWER CYCLE ");
+    put_u(&ln, l->p2.power_cycles);
+    fcs_maint_reply(l, buf);
+    for (age = 0u; (age < LOG_LIST) && fcs_log_read(l, age, buf, (uint32_t)sizeof(buf)); age++) {
+        fcs_maint_reply(l, buf);
+    }
+    fcs_maint_reply(l, "END");
+}
+
+/**
+ * @brief Reply with the software and configuration identification.
+ *
+ * @llr LLR-FCS-MNT-017 The params command shall reply with the FCS and AZOS versions, the
+ *      control-law implementation, the frame structure, the configuration CRC, the power cycle
+ *      and the time since power-up, then END.
+ * @trace HLR-FCS-082
+ */
+static void cmd_params(fcs_lane_t *l)
+{
+    char buf[HAL_MAINT_MAX];
+    line_t ln;
+    ln.buf = buf;
+    ln.size = (uint32_t)sizeof(buf);
+    ln.len = 0u;
+    put_s(&ln, "SW " FCS_VERSION " ON AZOS " AZOS_VERSION);
+    fcs_maint_reply(l, buf);
+    ln.len = 0u;
+    put_s(&ln, "CONTROL LAW ");
+    put_s(&ln, fcs_claw_for_lane(l->lane)->name);
+    fcs_maint_reply(l, buf);
+    ln.len = 0u;
+    put_s(&ln, "FRAMES TICK 1 MS, MINOR 10 MS, MAJOR 100 MS, CONFIG CRC ");
+    put_x(&ln, l->os->config_crc);
+    fcs_maint_reply(l, buf);
+    ln.len = 0u;
+    put_s(&ln, "POWER CYCLE ");
+    put_u(&ln, l->p2.power_cycles);
+    put_s(&ln, " UPTIME ");
+    put_u(&ln, l->p2.uptime_frames / 100u);
+    put_s(&ln, " S");
+    fcs_maint_reply(l, buf);
+    fcs_maint_reply(l, "END");
+}
+
+/**
+ * @brief Rigging command.
+ *
+ * @llr LLR-FCS-MNT-018 "rig off" shall end rigging. "rig <act> <pos>", with act one of fwd,
+ *      left, right, tail and pos a number limited to -1..1, shall drive that servo to the
+ *      position (others at 0) and reply with the servo and position; a malformed command shall
+ *      be rejected.
+ * @trace HLR-FCS-081
+ */
+static void cmd_rig(fcs_lane_t *l, const char *rest)
+{
+    static const char *const k_act[HAL_ACTS] = { "fwd", "left", "right", "tail" };
+    fcs_p2_t *p2 = &l->p2;
+    char w1[8];
+    char w2[16];
+    char buf[HAL_MAINT_MAX];
+    line_t ln;
+    float pos = 0.0f;
+    uint8_t a;
+    uint8_t act = 0xFFu;
+
+    rest = next_word(rest, w1, (uint32_t)sizeof(w1));
+    (void)next_word(rest, w2, (uint32_t)sizeof(w2));
+    for (a = 0u; a < HAL_ACTS; a++) {
+        if (strcmp(w1, k_act[a]) == 0) {
+            act = a;
+        }
+    }
+    if (strcmp(w1, "off") == 0) {
+        p2->rig_active = false;
+        p2->rig_act = 0xFFu;
+        fcs_maint_reply(l, "RIG OFF");
+    } else if ((act == 0xFFu) || !parse_num(w2, &pos)) {
+        fcs_maint_reply(l, "REJECTED: rig <fwd|left|right|tail> <-1..1> | rig off");
+    } else {
+        p2->rig_active = true;
+        p2->rig_act = act;
+        p2->rig_pos = fcs_clamp(pos, -1.0f, 1.0f);
+        ln.buf = buf;
+        ln.size = (uint32_t)sizeof(buf);
+        ln.len = 0u;
+        put_s(&ln, "RIG ");
+        put_s(&ln, k_act[act]);
+        put_s(&ln, " ");
+        put_f3(&ln, p2->rig_pos);
+        fcs_maint_reply(l, buf);
+    }
+}
+
+/**
+ * @brief Execute a maintenance command.
+ *
+ * @llr LLR-FCS-MNT-019 The commands status, faultlog, params and ibit shall be accepted at any
+ *      time; clearlog and rig only in maintenance mode, otherwise the reply shall be "REJECTED:
+ *      not in maintenance mode"; an unknown command shall be answered "UNKNOWN COMMAND".
+ * @llr LLR-FCS-MNT-020 clearlog shall erase the fault log and reply "FAULT LOG CLEARED".
+ * @trace HLR-FCS-080, HLR-FCS-081, HLR-FCS-082
+ */
+void fcs_maint_command(fcs_lane_t *l, const char *line)
+{
+    char cmd[16];
+    const char *rest = next_word(line, cmd, (uint32_t)sizeof(cmd));
+    if (strcmp(cmd, "status") == 0) {
+        cmd_status(l);
+    } else if (strcmp(cmd, "faultlog") == 0) {
+        cmd_faultlog(l);
+    } else if (strcmp(cmd, "params") == 0) {
+        cmd_params(l);
+    } else if (strcmp(cmd, "ibit") == 0) {
+        fcs_bit_ibit_start(l);
+    } else if ((strcmp(cmd, "clearlog") == 0) || (strcmp(cmd, "rig") == 0)) {
+        if (!l->p2.maint) {
+            fcs_maint_reply(l, "REJECTED: not in maintenance mode");
+        } else if (cmd[0] == 'c') {
+            fcs_log_clear(l);
+            fcs_maint_reply(l, "FAULT LOG CLEARED");
+        } else {
+            cmd_rig(l, rest);
+        }
+    } else {
+        fcs_maint_reply(l, "UNKNOWN COMMAND");
+    }
+}
