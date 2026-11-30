@@ -102,8 +102,12 @@ condition. The current design has data flows that need either a safety argument 
    consistent with P2's level.
 3. **P2 (B) to the displays through P3 (D):** the crew alert list travels in the telemetry frame
    sent by P3. A misleading warning (FC14) is Hazardous, so either the display path needs
-   level B, or warnings need an independent path (for example discrete warning outputs) that
-   does not depend on P3.
+   level B, or warnings need an independent path that does not depend on P3.
+   *Partly resolved:* P2 now drives the MASTER WARNING and MASTER CAUTION lamps and the aural
+   alert itself through the HAL (HLR-FCS-074, HLR-HAL-008), so a P3 failure cannot hide a new
+   warning: the lamp and the aural alert still come. *Still open:* the text of the alert reaches
+   the crew only through P3, and a P3 fault could show a false message; the display path or a
+   check of the displayed list against P2 is still needed.
 4. **P3 (D) to P2 (B):** maintenance commands from the maintenance port. They are accepted only
    in maintenance mode (interlocks in P2), so the risk is bounded by item 1.
 5. **Partitioning (FC19):** AZOS provides time partitioning and port access control but no

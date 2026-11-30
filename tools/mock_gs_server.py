@@ -244,6 +244,8 @@ class MockSim:
         self.act_fault = {a: "none" for a in ACTS}
         self.act_pos = [0.0, 0.0, 0.0, 0.0]
         self.ibit = "IDLE"
+        self.cas_prev = set()   # alerts listed last frame
+        self.cas_unack = set()  # warnings and cautions not yet acknowledged
         self.ibit_progress = 0.0
         self.ibit_lane = None
         self.rig = None
@@ -654,6 +656,23 @@ class MockSim:
                 [{"level": "CAUTION", "text": t} for t in c] +
                 [{"level": "ADVISORY", "text": t} for t in a])
 
+    def alerting(self):
+        """CAS list with the "new" flag, and the master lamps and aural alert (as P2 does)."""
+        cas = self.cas()
+        now = {(c["level"], c["text"]) for c in cas}
+        for k in now - self.cas_prev:
+            if k[0] in ("WARNING", "CAUTION"):
+                self.cas_unack.add(k)
+        self.cas_unack &= now
+        self.cas_prev = now
+        for c in cas:
+            c["new"] = (c["level"], c["text"]) in self.cas_unack
+        warn = [c["text"] for c in cas if c["new"] and c["level"] == "WARNING"]
+        annunc = {"master_warning": bool(warn),
+                  "master_caution": any(c["new"] and c["level"] == "CAUTION" for c in cas),
+                  "aural": warn[0] if warn else None}
+        return cas, annunc
+
     def modes(self):
         gs = math.hypot(self.vx, self.vy)
         if self.law() == "DIRECT":
@@ -787,13 +806,15 @@ class MockSim:
                           "max_exec_us": ln.max_exec, "overruns": ln.overruns,
                           "miscompares": ln.miscompares, "faults": ln.faults})
         rig = "" if not self.rig else "%s %+.2f" % self.rig
+        cas, annunc = self.alerting()
         msg = {
             "type": "status", "t": round(self.t, 2), "paused": self.paused, "speed": self.speed,
             "crashed": self.crashed, "crash_reason": self.crash_reason,
             "phase": self.phase(), "law": self.law(), "modes": self.modes(),
             "sel": dict(self.sel), "lanes": lanes,
             "engines": [{"id": e.idx, "switch": e.switch, "state": e.state} for e in self.engines],
-            "cas": self.cas(),
+            "cas": cas,
+            "annunc": annunc,
             "maint": {"active": self.maint_active(), "ibit": self.ibit,
                       "ibit_progress": round(self.ibit_progress), "rig": rig},
             "injected": list(self.injected.values()),
@@ -865,6 +886,9 @@ class MockSim:
                 self.event("WARN", "Autopilot disengaged")
             if self.mode == "auto":
                 self.mode = "manual"
+        elif name in ("mw_ack", "mc_ack"):
+            lvl = "WARNING" if name == "mw_ack" else "CAUTION"
+            self.cas_unack = {k for k in self.cas_unack if k[0] != lvl}
         elif name == "fcc_reset":
             n = 0
             for ln in self.lanes.values():

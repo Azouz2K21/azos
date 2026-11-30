@@ -475,6 +475,53 @@ static void s_autorotation_entry(void)
     UT_ASSERT(!wt.crashed);
 }
 
+/* ---- Crew alerting ------------------------------------------------------------------------------ */
+
+/* @verifies HLR-FCS-072 HLR-FCS-074 HLR-HAL-004 HLR-HAL-008 */
+static void s_master_warning_caution(void)
+{
+    /* in cruise, so that one engine keeps the rotor speed and no other warning joins in */
+    boot(HELI_RESET_CRUISE);
+    run(3.0);
+    UT_ASSERT(!W.annunc.master_warning);
+    UT_ASSERT(!W.annunc.master_caution);
+    UT_EQ(W.annunc.aural, 0);
+    /* a caution lights MASTER CAUTION until the crew presses it; the message stays listed */
+    W.hyd_fail[0] = true;
+    run(1.5);
+    UT_ASSERT(has_cas(0, CAS_HYD1));
+    UT_ASSERT(W.annunc.master_caution);
+    UT_ASSERT(!W.annunc.master_warning);
+    UT_ASSERT(tlm(0)->health.cas_unack != 0u);
+    world_button(&W, HAL_BTN_MC_ACK);
+    run(0.3);
+    UT_ASSERT(!W.annunc.master_caution);
+    UT_ASSERT(has_cas(0, CAS_HYD1));
+    UT_EQ(tlm(0)->health.cas_unack, 0);
+    /* a warning lights MASTER WARNING and sounds its aural alert; MASTER CAUTION does not
+     * acknowledge it, MASTER WARNING does */
+    W.eng_flameout[0] = true;
+    run(3.0);
+    UT_ASSERT(has_cas(0, CAS_ENG1_FAIL));
+    UT_ASSERT(W.annunc.master_warning);
+    UT_EQ(W.annunc.aural, CAS_ENG1_FAIL + 1);
+    world_button(&W, HAL_BTN_MC_ACK);
+    run(0.3);
+    UT_ASSERT(W.annunc.master_warning);
+    world_button(&W, HAL_BTN_MW_ACK);
+    run(0.3);
+    UT_ASSERT(!W.annunc.master_warning);
+    UT_EQ(W.annunc.aural, 0);
+    UT_ASSERT(has_cas(0, CAS_ENG1_FAIL));
+    /* when the condition clears and comes back, the alert is new again */
+    W.hyd_fail[0] = false;
+    run(1.5);
+    UT_ASSERT(!has_cas(0, CAS_HYD1));
+    W.hyd_fail[0] = true;
+    run(1.5);
+    UT_ASSERT(W.annunc.master_caution);
+}
+
 /* ---- Maintenance and BIT ------------------------------------------------------------------------ */
 
 /* @verifies HLR-FCS-080 HLR-FCS-081 HLR-FCS-082 HLR-FCS-083 */
@@ -602,6 +649,7 @@ int main(void)
         { "health partition fault cannot move servos or disengage lanes in flight",
           s_health_partition_cannot_drive_servos_in_flight },
         { "engine blow-out in a hover: automatic relight", s_engine_relight },
+        { "master warning, master caution and aural alert", s_master_warning_caution },
         { "hung start: abort, dry motoring", s_engine_hung_start },
         { "IBIT passes, and fails with a jammed actuator", s_ibit },
         { "fault log survives a power cycle", s_fault_log_survives_power_cycle },

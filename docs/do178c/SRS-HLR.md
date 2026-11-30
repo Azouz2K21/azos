@@ -309,6 +309,15 @@ rotor (one servo).
 - **Allocation:** `hal/sitl`
 - **DAL:** A
 
+### HLR-HAL-008 Crew annunciator outputs
+
+- **Requirement:** The HAL shall drive the crew annunciators of the lane: the MASTER WARNING and
+  MASTER CAUTION lamps and the aural alert generator, which sounds the alert it is given by
+  message number.
+- **Rationale:** The crew is alerted through a path that does not pass through the displays.
+- **Allocation:** `hal/sitl`
+- **DAL:** B
+
 ## 4 FCS: lane architecture
 
 ### HLR-FCS-001 Partitioned lane software
@@ -847,6 +856,21 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | ENG 1 RELIGHT, ENG 2 RELIGHT | Advisory | engine status reports an automatic relight in progress |
 | AP DISCONNECT | Advisory | P0 reports autopilot modes dropped in the last 2 s |
 | FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
+
+### HLR-FCS-074 Master warning, master caution and aural alerts
+
+- **Requirement:** P2 shall treat a warning or caution as unacknowledged when its condition becomes
+  true, light MASTER WARNING while any warning and MASTER CAUTION while any caution is
+  unacknowledged, and sound the aural alert of the first unacknowledged warning in the order of
+  Table 1. A press of MASTER WARNING (MASTER CAUTION) shall acknowledge all present warnings
+  (cautions); an acknowledged alert stays listed while its condition holds and is new again when
+  the condition returns. P2 shall drive the lamps and the aural alert through the HAL every
+  fault-management frame, not through the display path of P3, and report the unacknowledged
+  alerts in its telemetry.
+- **Rationale:** A new alert gets the crew's attention until it has been seen, without hiding
+  the list; the alerting does not depend on the level D display path (FHA.md section 5).
+- **Allocation:** P2
+- **DAL:** B
 
 ### HLR-FCS-073 Crew alert inhibition
 

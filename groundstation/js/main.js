@@ -16,7 +16,7 @@ const scene = new Scene3D($('#view3d'), store);
 const fma = new FMA($('#fma'), store);
 const pfd = new PFD($('#pfd'), store);
 const engines = new EngineDisplay($('#eng'), store);
-const cas = new CasList($('#cas'), store);
+const cas = new CasList($('#cas'), store, net);
 const input = new Input(net, store, $('#input-ind'));
 const panels = new Panels($('#tabs'), $('#tab-body'), store, net, input);
 
