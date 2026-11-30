@@ -46,7 +46,7 @@ The software architecture is described in the SRS system overview (section 1.3),
    |                      ^
    |                      | @verifies LLR-FCS-UTL-001 ... HLR-FCS-040  (test names what it checks)
  tests/unit            /* @verifies ... */ static void t_util_limits(void)
- tests/scenarios       (closed-loop tests against the simulator, when present)
+ tests/scenarios       (closed-loop tests against the simulator in sim/)
    |
  tools/trace.py        --check   errors on broken links, reports untested LLRs
                        --sdd     writes SDD-LLR.md

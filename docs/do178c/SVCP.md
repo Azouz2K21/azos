@@ -24,7 +24,7 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 |---|---|---|
 | AZOS kernel | `tests/unit/test_azos.c` | configuration check, scheduling, time base, partitions, ports, health monitor, event log, watchdog, slack, statistics, integrity services; uses a test port with a settable clock |
 | Flight control software | `tests/unit/test_fcs.c` | utilities, voting, and back-to-back runs of the three control-law implementations in every law, on the ground, with rigging, limits and transitions |
-| Scenarios (planned) | `tests/scenarios/*.c` | closed-loop cases against the simulator in `sim/`; built by the `Makefile` when the directory exists |
+| Scenarios | `tests/scenarios/test_scenarios.c` | 19 closed-loop cases that fly the three lanes against the simulator in `sim/`: power-up, engine start, take-off, hover, wind, cruise, lane hardover, halt and power cycle, sensor faults, CCDL babble, engine failures, autorotation entry, maintenance, a corrupted health partition, IBIT and the fault log |
 
 The inputs, expected results and pass criteria of each case are the `UT_ASSERT`, `UT_EQ` and
 `UT_NEAR` checks in its body; the comment above the case and the requirement it names are the
@@ -37,7 +37,7 @@ requirements.
 
 ```sh
 make clean
-make -j4 all                 # unit tests, plus simulator and scenarios when present
+make -j4 all                 # unit tests, scenario tests and the simulator
 ```
 
 Pass: exit status 0. Any compiler warning in airborne code fails the build (`-Werror`).
@@ -102,10 +102,18 @@ findings and their closure, or the review comments of the pull request that carr
 
 ## 4 Results observed for this revision
 
-On 2026-11-30, on Windows 11 with gcc 11.2.0, GNU Make 4.3 and Python 3.9.6, at the commit
-that added this document set:
+On 2026-11-30, on Windows 11 with gcc 11.2.0, GNU Make 4.3 and Python 3.9.6, and on Ubuntu 24.04
+(WSL) with gcc 13.3, at the commit that merged this document set:
 
-- `make test`: 37 cases (23 kernel, 14 flight control software), 0 failed.
-- `make trace`: passed; 82 HLRs, 340 LLRs; every LLR traces to an HLR and every HLR has an LLR;
-  128 of 340 LLRs (37.6 %) are named by a test; 4 warnings for LLRs without "shall".
-- Coverage, scenario tests and reviews: not run.
+- `make test`: 37 unit cases (23 kernel, 14 flight control software) and 19 scenario cases,
+  0 failed, on both hosts.
+- `make trace`: passed with no warnings; 82 HLRs, 342 LLRs; every LLR traces to an HLR and every
+  HLR has an LLR; 127 of 342 LLRs (37.1 %) and 68 of 82 HLRs (directly or through an LLR) are
+  named by a test.
+- `make coverage` on Ubuntu, unit and scenario tests together, measured with gcov (gcovr was
+  not installed): statements 90.5 % (2910 of 3217), branches taken 75.8 % (1719 of 2268) over
+  the airborne files. Lowest: `fcs_maint.c` (64 % of statements), `fcs_guidance.c` (78 %),
+  `fcs_modes.c` (82 %). MC/DC is not measured. No credit is taken: the tools are not qualified,
+  the scenario tests exercise code beyond the requirements they name, and the gaps have not
+  been analysed.
+- Reviews: not done.

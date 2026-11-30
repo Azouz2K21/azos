@@ -26,8 +26,9 @@ exercised, and any gap is resolved by adding a requirement, adding a test, or re
 | Data and control coupling analysis | interfaces between components and partitions | review of the port table, HAL operations and call structure against the tests | analysis record |
 | Timing and resource analysis | processes and partitions | budgets from `fcs_lane.c`, AZOS execution statistics (HLR-AZOS-017) on target hardware | analysis record |
 
-`tests/scenarios/` and `sim/` are referenced by the `Makefile` and are built and run by
-`make test` when present. They are not in the current baseline (see SAS.md).
+`tests/scenarios/` and `sim/` are built and run by `make test`. The simulator is a
+verification tool: it is not qualified, so a scenario result is evidence about the software
+only as far as the aircraft and hardware models are representative.
 
 ## 3 Requirements-based testing
 

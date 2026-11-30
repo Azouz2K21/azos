@@ -419,7 +419,9 @@ rotor (one servo).
 - **Requirement:** Each lane shall keep its control-law state consistent with the other lanes by
   equalising its integrators to the vote of the integrators of the lanes in the output vote,
   computing protection limits from the voted servo command, and, with no lane engaged in flight,
-  tracking the voted servo positions.
+  tracking the voted servo positions. A disengaged lane shall also take the vote of the engaged
+  lanes' guidance states (velocity-loop integrators and commands, position, altitude, heading
+  and speed references).
 - **Rationale:** Integrators of different lanes would otherwise drift apart and trip the output
   monitors; tracking gives a bumpless engagement.
 - **Allocation:** P0
@@ -723,9 +725,11 @@ rotor (one servo).
 
 ### HLR-FCS-058 Torque sharing
 
-- **Requirement:** With both engines in FLY, P1 shall add to each engine's fuel a correction
-  proportional to the other engine's torque minus its own.
-- **Rationale:** The engines share the load evenly.
+- **Requirement:** With both engines in FLY and the other engine's N1 at or above 75 %, P1 shall
+  add to each engine's fuel a correction proportional to the other engine's torque minus its
+  own, limited to between 0 and a maximum, so that sharing only ever raises the lower engine.
+- **Rationale:** The engines share the load evenly, without taking fuel from a healthy engine
+  while the other one fails.
 - **Allocation:** P1
 - **DAL:** A
 
@@ -848,10 +852,13 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 
 - **Requirement:** In maintenance mode the FCS shall let a maintainer drive one servo at a time to
   a position in -1..1 with the other servos at zero (rigging), and shall end rigging when
-  maintenance mode ends.
-- **Rationale:** Servo travel and rigging can be checked without external equipment.
-- **Allocation:** P2 (P0 applies the rigging command to the servo output)
-- **DAL:** B
+  maintenance mode ends. The servo drive of rigging and IBIT shall reach the servos only while
+  the flight-critical partition's own data show weight on wheels and the rotor below 5 %.
+- **Rationale:** Servo travel and rigging can be checked without external equipment, and no
+  fault of the maintenance functions can move a servo in flight (FHA.md FC16).
+- **Allocation:** P2 (the rigging function, level B); P0 applies the drive behind its own
+  interlock (level A)
+- **DAL:** A
 
 ### HLR-FCS-082 Maintenance terminal
 

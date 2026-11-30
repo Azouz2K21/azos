@@ -86,11 +86,17 @@ The levels above hold only if no lower-level software can cause a higher-level f
 condition. The current design has data flows that need either a safety argument or a change:
 
 1. **P2 (B) to P0 (A):** power-up BIT result, FCC reset count, maintenance mode, rigging
-   command, IBIT servo drive, IBIT engage-relay test and auxiliary pump request. In particular,
-   P0 applies P2's rigging command to the servo output without checking the ground interlocks
-   itself (`apps/fcs/src/fcs_p0_io.c`, `fcs_proc_output`), so FC16 depends on P2 alone. Either
-   P0 must check weight on wheels, rotor stopped and engines off independently before honouring
-   a maintenance command, or the maintenance interlock logic must be raised to level A.
+   command, IBIT servo drive, IBIT engage-relay test and auxiliary pump request.
+   *Resolved for FC16 and for the relay test:* P0 now ignores the rigging and IBIT servo drive
+   and the IBIT engage-relay test unless its own voted data show weight on wheels and the rotor
+   below 5 % (an engine that runs drives the rotor above that), and ignores maintenance mode
+   without the maintenance switch (LLR-FCS-OUT-010, `apps/fcs/src/fcs_p0_io.c`, `read_ports`).
+   The scenario "health partition fault cannot move servos or disengage lanes in flight"
+   corrupts P2 in every lane during a hover: without the interlock the aircraft crashes or all
+   lanes disengage; with it nothing happens. *Still to argue:* a spurious FCC reset count only
+   clears vote-outs, and a lane re-engages only after its command has agreed with the vote for
+   1 s, so a faulty lane cannot re-engage; an erroneous auxiliary pump request has no flight
+   effect. These arguments need review.
 2. **P2 (B) to P1 (A):** the engine start inhibit. An erroneous inhibit prevents a start on the
    ground (no flight effect); a missing inhibit relates to FC17 (Hazardous, level B), which is
    consistent with P2's level.

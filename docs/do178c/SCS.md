@@ -50,7 +50,7 @@ text search over the airborne sources (no qualified tool).
 | 13 | `volatile` only for data shared with the tick interrupt and to stop the compiler folding BIT computations | yes (`azos.h`, `fcs_bit.c`) | script |
 | 14 | Object-like macros for named constants; conditional compilation only for include guards, `extern "C"` guards, build-time limits (`azos_limits.h`) and the host port's platform selection | yes | script |
 | 15 | File-local functions and data are `static`; external functions are declared in a header | yes (enforced by `-Wmissing-prototypes`) | compiler |
-| 16 | Every function has a Doxygen block with `@llr` and `@trace` (SDS-standards.md) | yes (212 functions found, all with LLRs) | `tools/trace.py`, script |
+| 16 | Every function has a Doxygen block with `@llr` and `@trace` (SDS-standards.md) | yes (213 functions found, all with LLRs) | `tools/trace.py`, script |
 | 17 | Partition code touches only its own partition data (`p0` to `p3`) | not checked mechanically | review |
 
 ## 4 Known deviations
@@ -66,7 +66,7 @@ text search over the airborne sources (no qualified tool).
 
 ## 5 Style
 
-- Four spaces, no tabs (followed). Lines up to 100 characters (target: 78 lines in the airborne
+- Four spaces, no tabs (followed). Lines up to 100 characters (target: 79 lines in the airborne
   code are longer, the longest 120; to be tidied).
 - Names in `lower_snake_case`; macros and enumeration constants in `UPPER_SNAKE_CASE`. External
   functions start with `azos_` (kernel and port), `hal_` (HAL) or `fcs_` (flight software).

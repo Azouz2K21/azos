@@ -9,7 +9,7 @@
 | Item | Value |
 |---|---|
 | Software | AZOS kernel `1.0.0` (`AZOS_VERSION`), flight control software `AZOS-FCS 1.0.0` (`FCS_VERSION`) |
-| Baseline | none released. This index describes branch `docs/do178c`, based on `develop` at commit `2163f5e` ("Merge feature/flight-software"). A release would be an annotated tag on `main` (SCMP.md). |
+| Baseline | none released. This index describes branch `docs/do178c`, based on `develop` at commit `9eca43c` ("Merge fix/p0-ibit-disengage-interlock"). A release would be an annotated tag on `main` (SCMP.md). |
 | Full file list with content hashes | `git ls-files -s` at the baseline commit |
 
 ## 2 Configuration items
@@ -49,12 +49,21 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 `SQAP.md`, `SRS-standards.md`, `SDS-standards.md`, `SCS.md`, `SRS-HLR.md`, `SVCP.md`, `SCI.md`,
 `SAS.md`, and the generated `SDD-LLR.md` and `trace-matrix.md`.
 
-### 2.4 Referenced but not in this baseline
+### 2.4 Verification environment and tools in the baseline (not airborne)
+
+| Item | Contents |
+|---|---|
+| `sim/` | helicopter model (`heli.c`), simulation backplane with the three lanes, fault injection and NVM (`world.c`), WebSocket server (`server.c`), real-time simulator `azos_sitl` (`sitl_main.c`) |
+| `tests/scenarios/` | closed-loop scenario tests, run by `make test` |
+| `groundstation/` | browser ground station (test equipment); `groundstation/vendor/` holds three.js under its MIT licence |
+| `docs/icd/ground-station-protocol.md` | protocol between `azos_sitl` and the ground station |
+| `tools/mock_gs_server.py` | stand-in for `azos_sitl` when testing the ground station |
+| `run.bat`, `run.sh` | build and start the simulator |
+
+### 2.5 Referenced but not in this baseline
 
 | Item | Referenced by | Status |
 |---|---|---|
-| `sim/` (aircraft, engine and lane simulator; `sim/sitl_main.c`) | `Makefile`, SVP.md | not present; the `Makefile` builds it when present |
-| `tests/scenarios/` (closed-loop scenario tests) | `Makefile`, SVP.md | not present; built and run by `make test` when present |
 | `apps/demo/` | `Makefile` (include path, `DEMO_SRC`) | not present |
 | `hal/bench` (stand-alone bench HAL) and a target processor port | `hal/include/hal.h` comment | not present |
 
@@ -63,8 +72,8 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 | Executable | Built from | Command |
 |---|---|---|
 | `build/unit_tests[.exe]` | airborne objects + tests | `make` or `make unit` |
-| `build/azos_sitl[.exe]` | airborne objects + `sim/` | `make sitl` (when `sim/` is present) |
-| `build/scenario_tests[.exe]` | airborne objects + `sim/` + `tests/scenarios/` | `make scenarios` (when present) |
+| `build/azos_sitl[.exe]` | airborne objects + `sim/` | `make sitl` |
+| `build/scenario_tests[.exe]` | airborne objects + `sim/` + `tests/scenarios/` | `make scenarios` |
 
 There is no target executable. Build output is not under version control; it is rebuilt from
 the baseline commit with the environment below.

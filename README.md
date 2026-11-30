@@ -9,7 +9,9 @@ computer and watch every signal.
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together.
+verify, and a traceability tool that ties them together. The life-cycle data (plans,
+standards, requirements, design, verification cases and results, configuration index, safety
+assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
 
 > **Demonstration project.** AZOS has not been reviewed by a certification authority, its
 > tools are not qualified, and it must not be used to fly anything real.
@@ -141,6 +143,9 @@ make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
 ```
+
+`python3 tools/trace.py --sdd --matrix` regenerates the design description
+(`docs/do178c/SDD-LLR.md`) and the trace matrix from the source.
 
 The unit tests (`tests/unit/`) exercise the kernel and the flight software functions. The
 scenario tests (`tests/scenarios/`) fly the three lanes against the helicopter model: take-off
