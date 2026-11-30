@@ -2,7 +2,7 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SVCP | Draft A | Demonstration project. Not reviewed by a certification authority. |
+| AZOS-SVCP | Draft B (release 1.1.0) | Demonstration project. Not reviewed by a certification authority. |
 
 This document says how to run each verification activity of [SVP.md](SVP.md) and where its
 results go. All commands run from the repository root in a POSIX shell (on Windows, Git Bash
@@ -24,7 +24,7 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 |---|---|---|
 | AZOS kernel | `tests/unit/test_azos.c` | configuration check, scheduling, time base, partitions, ports, health monitor, event log, watchdog, slack, statistics, integrity services; uses a test port with a settable clock |
 | Flight control software | `tests/unit/test_fcs.c` | utilities, voting, and back-to-back runs of the three control-law implementations in every law, on the ground, with rigging, limits and transitions |
-| Scenarios | `tests/scenarios/test_scenarios.c` | 19 closed-loop cases that fly the three lanes against the simulator in `sim/`: power-up, engine start, take-off, hover, wind, cruise, lane hardover, halt and power cycle, sensor faults, CCDL babble, engine failures, autorotation entry, maintenance, a corrupted health partition, IBIT and the fault log |
+| Scenarios | `tests/scenarios/test_scenarios.c` | 24 closed-loop cases that fly the three lanes against the simulator in `sim/`: power-up, engine start (phase order, run-up torque and overspeed), rotor governing (single-engine run-up, hover band), take-off, hover, wind, cruise, HOVER from cruise, lane hardover, halt and power cycle, sensor faults, CCDL babble, engine failures, blow-out and automatic relight, hot and hung starts, autorotation entry, master warning and caution, maintenance, a corrupted health partition, IBIT and the fault log |
 
 The inputs, expected results and pass criteria of each case are the `UT_ASSERT`, `UT_EQ` and
 `UT_NEAR` checks in its body; the comment above the case and the requirement it names are the
@@ -102,18 +102,20 @@ findings and their closure, or the review comments of the pull request that carr
 
 ## 4 Results observed for this revision
 
-On 2026-11-30, on Windows 11 with gcc 11.2.0, GNU Make 4.3 and Python 3.9.6, and on Ubuntu 24.04
-(WSL) with gcc 13.3, at the commit that merged this document set:
+Release 1.1.0, on 2026-11-30, on Windows 11 with gcc 11.2.0, GNU Make 4.3 and Python 3.9.6, and
+on Ubuntu 24.04 (WSL) with gcc 13.3, from a clean `git archive` of `release/1.1.0`:
 
-- `make test`: 37 unit cases (23 kernel, 14 flight control software) and 19 scenario cases,
+- `make test`: 37 unit cases (23 kernel, 14 flight control software) and 24 scenario cases,
   0 failed, on both hosts.
-- `make trace`: passed with no warnings; 82 HLRs, 342 LLRs; every LLR traces to an HLR and every
-  HLR has an LLR; 127 of 342 LLRs (37.1 %) and 68 of 82 HLRs (directly or through an LLR) are
+- `make trace`: passed with no warnings; 86 HLRs, 358 LLRs; every LLR traces to an HLR and every
+  HLR has an LLR; 127 of 358 LLRs (35.5 %) and 74 of 86 HLRs (directly or through an LLR) are
   named by a test.
 - `make coverage` on Ubuntu, unit and scenario tests together, measured with gcov (gcovr was
-  not installed): statements 90.5 % (2910 of 3217), branches taken 75.8 % (1719 of 2268) over
-  the airborne files. Lowest: `fcs_maint.c` (64 % of statements), `fcs_guidance.c` (78 %),
-  `fcs_modes.c` (82 %). MC/DC is not measured. No credit is taken: the tools are not qualified,
-  the scenario tests exercise code beyond the requirements they name, and the gaps have not
-  been analysed.
+  not installed): statements 91.0 % (3051 of 3353), branches taken 77.1 % (1839 of 2386) over
+  the airborne files. Lowest: `fcs_maint.c` (63.5 % of statements), `azos_port_host.c` (80.0 %),
+  `fcs_guidance.c` (80.5 %), `fcs_modes.c` (85.6 %). MC/DC is not measured. No credit is taken:
+  the tools are not qualified, the scenario tests exercise code beyond the requirements they
+  name, and the gaps have not been analysed.
 - Reviews: not done.
+- Release 1.0.0, for comparison: 19 scenario cases, 82 HLRs, 342 LLRs, statements 90.5 %,
+  branches 75.8 %.
