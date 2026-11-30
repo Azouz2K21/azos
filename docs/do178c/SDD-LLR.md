@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 23 | 348 | 127 |
+| 23 | 354 | 127 |
 
 ## Contents
 
@@ -20,15 +20,15 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [kernel/src/azos_partition.c](#kernelsrcazos_partitionc) (8)
 - [kernel/src/azos_ports.c](#kernelsrcazos_portsc) (18)
 - [ports/host/azos_port_host.c](#portshostazos_port_hostc) (5)
-- [hal/sitl/hal_sitl.c](#halsitlhal_sitlc) (28)
+- [hal/sitl/hal_sitl.c](#halsitlhal_sitlc) (29)
 - [apps/fcs/lanes/claw_a.c](#appsfcslanesclaw_ac) (11)
 - [apps/fcs/lanes/claw_b.c](#appsfcslanesclaw_bc) (10)
 - [apps/fcs/lanes/claw_c.c](#appsfcslanesclaw_cc) (6)
-- [apps/fcs/src/fcs_bit.c](#appsfcssrcfcs_bitc) (21)
+- [apps/fcs/src/fcs_bit.c](#appsfcssrcfcs_bitc) (22)
 - [apps/fcs/src/fcs_control.c](#appsfcssrcfcs_controlc) (2)
 - [apps/fcs/src/fcs_engine.c](#appsfcssrcfcs_enginec) (24)
 - [apps/fcs/src/fcs_guidance.c](#appsfcssrcfcs_guidancec) (20)
-- [apps/fcs/src/fcs_health.c](#appsfcssrcfcs_healthc) (23)
+- [apps/fcs/src/fcs_health.c](#appsfcssrcfcs_healthc) (27)
 - [apps/fcs/src/fcs_io.c](#appsfcssrcfcs_ioc) (5)
 - [apps/fcs/src/fcs_lane.c](#appsfcssrcfcs_lanec) (10)
 - [apps/fcs/src/fcs_maint.c](#appsfcssrcfcs_maintc) (25)
@@ -1042,11 +1042,19 @@ bit_io shall fail when I/O failure is injected.
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
 - Verified by: *no test yet*
 
+### LLR-HAL-SITL-029
+
+annunc_write shall copy the annunciator outputs to their register.
+
+- Function: [`s_annunc_write`](../../hal/sitl/hal_sitl.c#L301)
+- Parent HLRs: [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
+- Verified by: *no test yet*
+
 ### LLR-HAL-SITL-028
 
 hal_sitl_bind shall set the HAL operations to the SITL operations and the context to the register block.
 
-- Function: [`hal_sitl_bind`](../../hal/sitl/hal_sitl.c#L311)
+- Function: [`hal_sitl_bind`](../../hal/sitl/hal_sitl.c#L322)
 - Parent HLRs: [HLR-HAL-001](SRS-HLR.md#hlr-hal-001-platform-independence)
 - Verified by: *no test yet*
 
@@ -1422,32 +1430,40 @@ Memory step: the RAM and program memory tests shall pass; IBIT shall then end wi
 
 The process shall count the frames since start and read the FCS status port.
 
-- Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368)
-- Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
+- Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370)
+- Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
 - Verified by: *no test yet*
 
 ### LLR-FCS-BIT-019
 
 For each new FCS status (new counter): FCC RESET pressed shall add one to the reset count once the power-up BIT has ended; IBIT pressed shall request the initiated BIT.
 
-- Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368)
-- Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
+- Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370)
+- Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
 - Verified by: *no test yet*
 
 ### LLR-FCS-BIT-020
 
 The process shall run the power-up BIT while it runs, then the maintenance logic, then the initiated BIT while it runs.
 
-- Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368)
-- Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
+- Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370)
+- Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
+- Verified by: *no test yet*
+
+### LLR-FCS-BIT-022
+
+A fresh FCS status with the MASTER WARNING or MASTER CAUTION button pressed shall request the acknowledgement of the warnings or of the cautions.
+
+- Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370)
+- Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
 - Verified by: *no test yet*
 
 ### LLR-FCS-BIT-021
 
 The process shall publish to P0 the power-up BIT status, maintenance mode, the servo drive of rigging or IBIT, the auxiliary pump (IBIT or rigging), the reset count and the IBIT engage-relay test; and to P1 the engine start inhibit (maintenance mode or IBIT running).
 
-- Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368)
-- Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
+- Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370)
+- Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
 - Verified by: *no test yet*
 
 ## apps/fcs/src/fcs_control.c
@@ -1966,39 +1982,71 @@ eng_starting shall be true for the states CRANK, LIGHTOFF and ACCEL.
 
 The crew alerts shall be evaluated each fault-management frame from the FCS status, the engine status and the active faults, with the conditions given in the CAS table of the SRS (HLR-FCS-072), and listed warnings first, then cautions, then advisories.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L303)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L304)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition)
+- Verified by: *no test yet*
+
+### LLR-FCS-CAS-005
+
+A pending acknowledgement of the warnings (cautions) shall mark every warning (caution) acknowledged and be cleared, before new alerts are taken.
+
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380)
+- Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
+- Verified by: *no test yet*
+
+### LLR-FCS-CAS-006
+
+A warning or caution whose condition has become true since the last frame shall be unacknowledged; an alert whose condition is false shall be acknowledged.
+
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380)
+- Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
+- Verified by: *no test yet*
+
+### LLR-FCS-CAS-007
+
+MASTER WARNING (MASTER CAUTION) shall be on while any warning (caution) is unacknowledged; the aural alert shall be the first unacknowledged warning in the order of the CAS table, as its message number + 1, or 0 when there is none.
+
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380)
+- Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
+- Verified by: *no test yet*
+
+### LLR-FCS-CAS-008
+
+The annunciator outputs shall be written through the HAL every fault-management frame, independently of the display path through P3.
+
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380)
+- Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
 - Verified by: *no test yet*
 
 ### LLR-FCS-HLT-014
 
-The fault-management process shall list the active crew alerts by level (LLR-FCS-CAS-003).
+The fault-management process shall list the active crew alerts by level (LLR-FCS-CAS-003) and update the master warning, master caution and aural alert (LLR-FCS-CAS-005 to 008).
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376)
-- Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430)
+- Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
 - Verified by: *no test yet*
 
 ### LLR-FCS-HLT-015
 
 The lane health shall be FAILED when the power-up BIT failed or this lane's state is FAILED, DEGRADED when any tracked fault is active, and OK otherwise.
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376)
-- Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430)
+- Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
 - Verified by: *no test yet*
 
 ### LLR-FCS-HLT-016
 
-The process shall write at most one queued fault record to the fault log and publish the health telemetry.
+The process shall write at most one queued fault record to the fault log and publish the health telemetry, with the unacknowledged alerts, the master lamps and the aural alert.
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376)
-- Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430)
+- Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry)
 - Verified by: *no test yet*
 
 ### LLR-FCS-HLT-017
 
 scrub_read shall return the given word of the lane's test region.
 
-- Function: [`scrub_read`](../../apps/fcs/src/fcs_health.c#L438)
+- Function: [`scrub_read`](../../apps/fcs/src/fcs_health.c#L499)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit)
 - Verified by: *no test yet*
 
@@ -2006,7 +2054,7 @@ scrub_read shall return the given word of the lane's test region.
 
 scrub_write shall write the given word of the lane's test region.
 
-- Function: [`scrub_write`](../../apps/fcs/src/fcs_health.c#L450)
+- Function: [`scrub_write`](../../apps/fcs/src/fcs_health.c#L511)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit)
 - Verified by: *no test yet*
 
@@ -2014,7 +2062,7 @@ scrub_write shall write the given word of the lane's test region.
 
 Each slack step shall alternately run the March C- test over the lane's background test region and the AZOS configuration CRC check; a RAM test failure shall be reported to the AZOS health monitor as a hardware error (the configuration check reports its own error). The step shall return false (no more work in this window).
 
-- Function: [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L465)
+- Function: [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L526)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: *no test yet*
 

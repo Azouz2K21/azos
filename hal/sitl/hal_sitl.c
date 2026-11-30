@@ -294,11 +294,22 @@ static hal_status_t s_bit_wdg(void *ctx) { return io(ctx)->fail_wdg ? HAL_E_HW :
 /** @llr LLR-HAL-SITL-027 bit_io shall fail when I/O failure is injected. @trace HLR-HAL-003 */
 static hal_status_t s_bit_io(void *ctx) { return io(ctx)->fail_io ? HAL_E_HW : HAL_OK; }
 
+/**
+ * @llr LLR-HAL-SITL-029 annunc_write shall copy the annunciator outputs to their register.
+ * @trace HLR-HAL-008
+ */
+static hal_status_t s_annunc_write(void *ctx, const hal_annunc_t *a)
+{
+    io(ctx)->annunc = *a;
+    return HAL_OK;
+}
+
 /** Operations of the SITL HAL. */
 static const hal_ops_t k_ops = {
     s_lane_id, s_imu, s_ahrs, s_air, s_radalt, s_gnss, s_inc, s_rotor, s_engine, s_act_fb,
     s_power, s_cockpit, s_act_write, s_engine_write, s_ccdl_send, s_ccdl_recv, s_bus_send,
-    s_maint_recv, s_maint_send, s_nvm_read, s_nvm_write, s_bit_ram, s_bit_rom, s_bit_wdg, s_bit_io
+    s_maint_recv, s_maint_send, s_nvm_read, s_nvm_write, s_bit_ram, s_bit_rom, s_bit_wdg, s_bit_io,
+    s_annunc_write
 };
 
 /**

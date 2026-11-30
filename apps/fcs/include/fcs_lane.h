@@ -166,6 +166,11 @@ typedef struct {
     uint32_t os_log_seen;              /**< AZOS log entries already processed. */
     uint8_t cas[FCS_CAS_MAX];          /**< Active crew alerts. */
     uint8_t n_cas;                     /**< Number of active alerts. */
+    bool cas_on[CAS_COUNT];            /**< Alert condition in the last frame. */
+    bool cas_unack[CAS_COUNT];         /**< Warning or caution not yet acknowledged. */
+    bool ack_warn;                     /**< MASTER WARNING pressed since the last frame. */
+    bool ack_caut;                     /**< MASTER CAUTION pressed since the last frame. */
+    hal_annunc_t annunc;               /**< Annunciator outputs. */
     fcs_health_t health;               /**< Lane health. */
     /* Fault log in NVM */
     uint32_t log_seq;                  /**< Next record sequence number. */

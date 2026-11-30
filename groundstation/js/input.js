@@ -1,7 +1,8 @@
 // Pilot inceptors: keyboard and gamepad, sent as `in <lon> <lat> <coll> <ped>` at 50 Hz.
 //
 // Keyboard: W/S stick fwd/back, A/D stick left/right, Q/E pedals, R/F raise/lower collective,
-//   C collective to 0.5 (hold detent), Shift = fine stick (35 %), Space = AP OFF.
+//   C collective to 0.5 (hold detent), Shift = fine stick (35 %), Space = AP OFF,
+//   M = press MASTER WARNING and MASTER CAUTION (acknowledge).
 //   Stick and pedals ramp in while a key is held and ramp back to centre when released.
 //   The collective lever stays where it is put.
 // Gamepad (standard mapping): left stick = cyclic, right stick X = pedals,
@@ -108,6 +109,13 @@ export class Input {
     if (k === 'Space') {
       e.preventDefault(); // no page scroll, no accidental button press
       if (down && !e.repeat) this.net.send('btn ap_off');
+      return;
+    }
+    if (k === 'KeyM' && down && !e.repeat) {
+      // MASTER WARNING and MASTER CAUTION lamps: acknowledge
+      this.net.send('btn mw_ack');
+      this.net.send('btn mc_ack');
+      e.preventDefault();
       return;
     }
     if (k === 'KeyC' && down) {

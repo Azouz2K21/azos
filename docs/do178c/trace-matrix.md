@@ -33,10 +33,11 @@ the LLR.
 | [HLR-HAL-001](SRS-HLR.md#hlr-hal-001-platform-independence) | Platform independence | A | 3 | 0 | 0 |
 | [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity) | Device inputs with validity | A | 12 | 0 | 0 |
 | [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services) | Hardware test services | A | 5 | 0 | 0 |
-| [HLR-HAL-004](SRS-HLR.md#hlr-hal-004-latched-cockpit-pushbuttons) | Latched cockpit pushbuttons | A | 1 | 0 | 0 |
+| [HLR-HAL-004](SRS-HLR.md#hlr-hal-004-latched-cockpit-pushbuttons) | Latched cockpit pushbuttons | A | 1 | 0 | 1 |
 | [HLR-HAL-005](SRS-HLR.md#hlr-hal-005-actuator-and-engine-outputs) | Actuator and engine outputs | A | 2 | 0 | 1 |
 | [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link) | Cross-channel data link | A | 2 | 0 | 1 |
 | [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory) | Data bus, maintenance port and non-volatile memory | A | 5 | 0 | 1 |
+| [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs) | Crew annunciator outputs | B | 5 | 0 | 1 |
 | [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software) | Partitioned lane software | A | 11 | 0 | 2 |
 | [HLR-FCS-002](SRS-HLR.md#hlr-fcs-002-triplex-lanes-with-dissimilar-control-laws) | Triplex lanes with dissimilar control laws | A | 8 | 0 | 1 |
 | [HLR-FCS-003](SRS-HLR.md#hlr-fcs-003-lane-state) | Lane state | A | 5 | 0 | 2 |
@@ -48,7 +49,7 @@ the LLR.
 | [HLR-FCS-015](SRS-HLR.md#hlr-fcs-015-cross-lane-monitoring) | Cross-lane monitoring | A | 7 | 0 | 4 |
 | [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement) | Lane self-monitoring and output engagement | A | 8 | 0 | 2 |
 | [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation) | Lane equalisation | A | 10 | 3 | 2 |
-| [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement) | FCC reset and re-engagement | A | 12 | 0 | 1 |
+| [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement) | FCC reset and re-engagement | A | 13 | 0 | 1 |
 | [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates) | Attitude and angular rates | A | 7 | 2 | 2 |
 | [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position) | Velocity and position | A | 5 | 0 | 1 |
 | [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed) | Altitude and vertical speed | A | 6 | 0 | 0 |
@@ -81,16 +82,17 @@ the LLR.
 | [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine) | Resuming control of a running engine | A | 10 | 0 | 0 |
 | [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing) | Torque sharing | A | 7 | 0 | 1 |
 | [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight) | Automatic relight | A | 14 | 0 | 1 |
-| [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit) | Power-up BIT | B | 16 | 0 | 1 |
+| [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit) | Power-up BIT | B | 17 | 0 | 1 |
 | [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking) | Fault detection and tracking | B | 16 | 0 | 2 |
 | [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log) | Fault log | B | 12 | 0 | 1 |
 | [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit) | Continuous BIT | B | 9 | 0 | 0 |
 | [HLR-FCS-064](SRS-HLR.md#hlr-fcs-064-health-partition-restart) | Health partition restart | B | 2 | 0 | 0 |
-| [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit) | Initiated BIT | B | 13 | 0 | 1 |
-| [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting) | Crew alerting | B | 7 | 0 | 10 |
+| [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit) | Initiated BIT | B | 14 | 0 | 1 |
+| [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting) | Crew alerting | B | 7 | 0 | 11 |
+| [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts) | Master warning, master caution and aural alerts | B | 12 | 0 | 1 |
 | [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition) | Crew alert inhibition | B | 1 | 0 | 0 |
-| [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode) | Maintenance mode | B | 13 | 0 | 2 |
-| [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging) | Servo rigging | A | 10 | 0 | 3 |
+| [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode) | Maintenance mode | B | 14 | 0 | 2 |
+| [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging) | Servo rigging | A | 11 | 0 | 3 |
 | [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal) | Maintenance terminal | D | 23 | 0 | 2 |
 | [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit) | Engine start inhibit | A | 3 | 0 | 1 |
 | [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry) | Telemetry | D | 10 | 0 | 0 |
@@ -372,7 +374,7 @@ Tests naming this HLR: [`crc32_known_answer`](../../tests/unit/test_azos.c#L532)
 | [LLR-AZOS-INT-007](SDD-LLR.md#llr-azos-int-007) | [`azos_config_crc`](../../kernel/src/azos_integrity.c#L121) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L569) |
 | [LLR-AZOS-INT-008](SDD-LLR.md#llr-azos-int-008) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L142) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L569) |
 | [LLR-AZOS-INT-009](SDD-LLR.md#llr-azos-int-009) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L142) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L569) |
-| [LLR-FCS-HLT-019](SDD-LLR.md#llr-fcs-hlt-019) | [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L465) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-019](SDD-LLR.md#llr-fcs-hlt-019) | [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L526) (fcs_health.c) | *none* |
 
 ### HLR-AZOS-017 Execution statistics
 
@@ -417,7 +419,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L14
 |---|---|---|
 | [LLR-HAL-SITL-001](SDD-LLR.md#llr-hal-sitl-001) | [`io`](../../hal/sitl/hal_sitl.c#L15) (hal_sitl.c) | *none* |
 | [LLR-HAL-SITL-003](SDD-LLR.md#llr-hal-sitl-003) | [`s_lane_id`](../../hal/sitl/hal_sitl.c#L38) (hal_sitl.c) | *none* |
-| [LLR-HAL-SITL-028](SDD-LLR.md#llr-hal-sitl-028) | [`hal_sitl_bind`](../../hal/sitl/hal_sitl.c#L311) (hal_sitl.c) | *none* |
+| [LLR-HAL-SITL-028](SDD-LLR.md#llr-hal-sitl-028) | [`hal_sitl_bind`](../../hal/sitl/hal_sitl.c#L322) (hal_sitl.c) | *none* |
 
 ### HLR-HAL-002 Device inputs with validity
 
@@ -448,6 +450,8 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L14
 
 ### HLR-HAL-004 Latched cockpit pushbuttons
 
+Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L480)
+
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-HAL-SITL-014](SDD-LLR.md#llr-hal-sitl-014) | [`s_cockpit`](../../hal/sitl/hal_sitl.c#L113) (hal_sitl.c) | *none* |
@@ -472,7 +476,7 @@ Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#
 
 ### HLR-HAL-007 Data bus, maintenance port and non-volatile memory
 
-Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L556)
+Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L603)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -482,9 +486,21 @@ Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenario
 | [LLR-HAL-SITL-022](SDD-LLR.md#llr-hal-sitl-022) | [`s_nvm_read`](../../hal/sitl/hal_sitl.c#L245) (hal_sitl.c) | *none* |
 | [LLR-HAL-SITL-023](SDD-LLR.md#llr-hal-sitl-023) | [`s_nvm_write`](../../hal/sitl/hal_sitl.c#L261) (hal_sitl.c) | *none* |
 
+### HLR-HAL-008 Crew annunciator outputs
+
+Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L480)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-CAS-005](SDD-LLR.md#llr-fcs-cas-005) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-006](SDD-LLR.md#llr-fcs-cas-006) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-007](SDD-LLR.md#llr-fcs-cas-007) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-008](SDD-LLR.md#llr-fcs-cas-008) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380) (fcs_health.c) | *none* |
+| [LLR-HAL-SITL-029](SDD-LLR.md#llr-hal-sitl-029) | [`s_annunc_write`](../../hal/sitl/hal_sitl.c#L301) (hal_sitl.c) | *none* |
+
 ### HLR-FCS-001 Partitioned lane software
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L142), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L517)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L142), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L564)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -651,10 +667,11 @@ Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/te
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
 | [LLR-FCS-ENG-001](SDD-LLR.md#llr-fcs-eng-001) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L372) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-002](SDD-LLR.md#llr-fcs-eng-002) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L372) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-003](SDD-LLR.md#llr-fcs-eng-003) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L372) (fcs_p0_io.c) | *none* |
@@ -1212,16 +1229,17 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L14
 | [LLR-FCS-BIT-008](SDD-LLR.md#llr-fcs-bit-008) | [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L156) (fcs_bit.c) | *none* |
 | [LLR-FCS-BIT-009](SDD-LLR.md#llr-fcs-bit-009) | [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L156) (fcs_bit.c) | *none* |
 | [LLR-FCS-BIT-010](SDD-LLR.md#llr-fcs-bit-010) | [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L156) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
 | [LLR-FCS-HLT-001](SDD-LLR.md#llr-fcs-hlt-001) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L37) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-002](SDD-LLR.md#llr-fcs-hlt-002) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L37) (fcs_health.c) | *none* |
 
 ### HLR-FCS-061 Fault detection and tracking
 
-Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L410), [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L556)
+Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L410), [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L603)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1237,22 +1255,22 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 | [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L200) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L200) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L200) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-020](SDD-LLR.md#llr-fcs-hlt-020) | [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L263) (fcs_health.c) | *none* |
 
 ### HLR-FCS-062 Fault log
 
-Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L556)
+Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L603)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-HLT-003](SDD-LLR.md#llr-fcs-hlt-003) | [`fcs_fault_set`](../../apps/fcs/src/fcs_health.c#L74) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_set`](../../apps/fcs/src/fcs_health.c#L74) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
 | [LLR-FCS-LOG-001](SDD-LLR.md#llr-fcs-log-001) | [`write_header`](../../apps/fcs/src/fcs_maint.c#L257) (fcs_maint.c) | *none* |
 | [LLR-FCS-LOG-002](SDD-LLR.md#llr-fcs-log-002) | [`fcs_log_init`](../../apps/fcs/src/fcs_maint.c#L280) (fcs_maint.c) | *none* |
 | [LLR-FCS-LOG-003](SDD-LLR.md#llr-fcs-log-003) | [`fcs_log_write_pending`](../../apps/fcs/src/fcs_maint.c#L316) (fcs_maint.c) | *none* |
@@ -1271,9 +1289,9 @@ Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenario
 | [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L200) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L200) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L200) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-017](SDD-LLR.md#llr-fcs-hlt-017) | [`scrub_read`](../../apps/fcs/src/fcs_health.c#L438) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-018](SDD-LLR.md#llr-fcs-hlt-018) | [`scrub_write`](../../apps/fcs/src/fcs_health.c#L450) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-019](SDD-LLR.md#llr-fcs-hlt-019) | [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L465) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-017](SDD-LLR.md#llr-fcs-hlt-017) | [`scrub_read`](../../apps/fcs/src/fcs_health.c#L499) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-018](SDD-LLR.md#llr-fcs-hlt-018) | [`scrub_write`](../../apps/fcs/src/fcs_health.c#L511) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-019](SDD-LLR.md#llr-fcs-hlt-019) | [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L526) (fcs_health.c) | *none* |
 
 ### HLR-FCS-064 Health partition restart
 
@@ -1284,7 +1302,7 @@ Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenario
 
 ### HLR-FCS-065 Initiated BIT
 
-Tests naming this HLR: [`s_ibit`](../../tests/scenarios/test_scenarios.c#L539)
+Tests naming this HLR: [`s_ibit`](../../tests/scenarios/test_scenarios.c#L586)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1297,41 +1315,62 @@ Tests naming this HLR: [`s_ibit`](../../tests/scenarios/test_scenarios.c#L539)
 | [LLR-FCS-BIT-015](SDD-LLR.md#llr-fcs-bit-015) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L286) (fcs_bit.c) | *none* |
 | [LLR-FCS-BIT-016](SDD-LLR.md#llr-fcs-bit-016) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L286) (fcs_bit.c) | *none* |
 | [LLR-FCS-BIT-017](SDD-LLR.md#llr-fcs-bit-017) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L286) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
 
 ### HLR-FCS-072 Crew alerting
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L165), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L277), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L295), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L334), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L351), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L367), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L386), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L410), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L437), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L462)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L165), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L277), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L295), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L334), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L351), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L367), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L386), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L410), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L437), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L462), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L480)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L251) (fcs_lane.c) | *none* |
 | [LLR-FCS-CAS-002](SDD-LLR.md#llr-fcs-cas-002) | [`cas_add`](../../apps/fcs/src/fcs_health.c#L275) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L303) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L304) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-004](SDD-LLR.md#llr-fcs-cas-004) | [`eng_starting`](../../apps/fcs/src/fcs_health.c#L289) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+
+### HLR-FCS-074 Master warning, master caution and aural alerts
+
+Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L480)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-CAS-005](SDD-LLR.md#llr-fcs-cas-005) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-006](SDD-LLR.md#llr-fcs-cas-006) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-007](SDD-LLR.md#llr-fcs-cas-007) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-008](SDD-LLR.md#llr-fcs-cas-008) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L380) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
 
 ### HLR-FCS-073 Crew alert inhibition
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L303) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L304) (fcs_health.c) | *none* |
 
 ### HLR-FCS-080 Maintenance mode
 
-Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L480), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L505)
+Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L527), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L552)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
 | [LLR-FCS-MNT-009](SDD-LLR.md#llr-fcs-mnt-009) | [`interlocks`](../../apps/fcs/src/fcs_maint.c#L429) (fcs_maint.c) | *none* |
 | [LLR-FCS-MNT-010](SDD-LLR.md#llr-fcs-mnt-010) | [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L446) (fcs_maint.c) | *none* |
 | [LLR-FCS-MNT-011](SDD-LLR.md#llr-fcs-mnt-011) | [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L446) (fcs_maint.c) | *none* |
@@ -1344,15 +1383,16 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 ### HLR-FCS-081 Servo rigging
 
-Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L480), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L517), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L319)
+Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L527), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L564), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L319)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-BIT-011](SDD-LLR.md#llr-fcs-bit-011) | [`fcs_bit_ibit_start`](../../apps/fcs/src/fcs_bit.c#L219) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L368) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L370) (fcs_bit.c) | *none* |
 | [LLR-FCS-MNT-018](SDD-LLR.md#llr-fcs-mnt-018) | [`cmd_rig`](../../apps/fcs/src/fcs_maint.c#L665) (fcs_maint.c) | *none* |
 | [LLR-FCS-MNT-019](SDD-LLR.md#llr-fcs-mnt-019) | [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L714) (fcs_maint.c) | *none* |
 | [LLR-FCS-MNT-020](SDD-LLR.md#llr-fcs-mnt-020) | [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L714) (fcs_maint.c) | *none* |
@@ -1361,7 +1401,7 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 ### HLR-FCS-082 Maintenance terminal
 
-Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L480), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L505)
+Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L527), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L552)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1391,7 +1431,7 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 ### HLR-FCS-083 Engine start inhibit
 
-Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L480)
+Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L527)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1406,9 +1446,9 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 | [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L461) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L461) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L461) (fcs_engine.c) | *none* |
-| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L376) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
 | [LLR-FCS-IO-001](SDD-LLR.md#llr-fcs-io-001) | [`fcs_p3_init`](../../apps/fcs/src/fcs_io.c#L18) (fcs_io.c) | *none* |
 | [LLR-FCS-IO-002](SDD-LLR.md#llr-fcs-io-002) | [`fcs_proc_telemetry`](../../apps/fcs/src/fcs_io.c#L36) (fcs_io.c) | *none* |
 | [LLR-FCS-IO-003](SDD-LLR.md#llr-fcs-io-003) | [`fcs_proc_telemetry`](../../apps/fcs/src/fcs_io.c#L36) (fcs_io.c) | *none* |

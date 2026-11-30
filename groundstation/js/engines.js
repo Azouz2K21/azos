@@ -1,6 +1,6 @@
 // Engine and rotor display (canvas) and the crew alerting (CAS) list.
 
-import { CanvasBox, clamp, isNum, D2R, fmt, MONO, COL, h, setText } from './util.js';
+import { CanvasBox, clamp, isNum, D2R, fmt, MONO, COL, h, setText, storageGet, storageSet } from './util.js';
 
 // Display limits (ground-station presentation only; not defined by the ICD).
 const NR_GREEN = [97, 103];
@@ -220,53 +220,130 @@ export class EngineDisplay {
   }
 }
 
-/** Crew alerting list: most severe first (as sent), warnings flash until clicked. */
+/**
+ * Crew alerting list and glareshield lamps. The flight software (P2) decides which alerts are
+ * unacknowledged, lights MASTER WARNING / MASTER CAUTION and chooses the aural alert; this panel
+ * only shows them. Pressing a lamp (or M) sends the cockpit acknowledge button to the lanes.
+ */
 export class CasList {
-  constructor(root, store) {
-    this.acked = new Set();
+  constructor(root, store, net) {
+    this.net = net;
     this.sig = '';
     this.cnt = h('span', { class: 'cas-cnt' });
-    this.mw = h('button', { class: 'mw', hidden: true, title: 'Acknowledge all warnings', onclick: () => this.ackAll() }, 'MASTER WARN');
+    this.audioBtn = h('button', { class: 'aural-btn', title: 'Aural alerts on/off', onclick: () => this.aural.toggle() });
+    this.mw = h('button', { class: 'lamp w', title: 'MASTER WARNING: press to acknowledge the warnings (M)', onclick: () => this.ack('mw_ack') }, 'MASTER WARNING');
+    this.mc = h('button', { class: 'lamp c', title: 'MASTER CAUTION: press to acknowledge the cautions (M)', onclick: () => this.ack('mc_ack') }, 'MASTER CAUTION');
     this.list = h('div', { class: 'cas-list' }, h('div', { class: 'cas-empty' }, 'NO STATUS'));
-    root.append(h('div', { class: 'cas-head' }, h('span', { class: 'cas-title' }, 'CAS'), this.cnt, this.mw), this.list);
-    this.cas = [];
-    store.on('status', (s) => this.update(Array.isArray(s.cas) ? s.cas : []));
+    root.append(
+      h('div', { class: 'cas-head' }, h('span', { class: 'cas-title' }, 'CAS'), this.cnt, this.audioBtn),
+      h('div', { class: 'lamps' }, this.mw, this.mc),
+      this.list);
+    this.aural = new Aural((on) => setText(this.audioBtn, on ? 'AURAL ON' : 'AURAL OFF'));
+    store.on('status', (s) => {
+      this.update(Array.isArray(s.cas) ? s.cas : []);
+      const a = s.annunc || {};
+      this.mw.classList.toggle('on', !!a.master_warning);
+      this.mc.classList.toggle('on', !!a.master_caution);
+      this.aural.set(typeof a.aural === 'string' ? a.aural : null, !!a.master_caution);
+    });
   }
 
-  ackAll() {
-    for (const c of this.cas) if (c.level === 'WARNING') this.acked.add(c.text);
-    this.render(true);
+  ack(which) {
+    this.net.send(`btn ${which}`);
   }
 
   update(cas) {
-    this.cas = cas.map((c) => ({ level: String(c.level || 'ADVISORY').toUpperCase(), text: String(c.text || '') }));
-    const warn = new Set(this.cas.filter((c) => c.level === 'WARNING').map((c) => c.text));
-    for (const t of [...this.acked]) if (!warn.has(t)) this.acked.delete(t); // re-flash if it comes back
-    this.render(false);
-  }
-
-  render(force) {
-    const sig = JSON.stringify(this.cas) + '|' + [...this.acked].join('\u0001');
-    if (!force && sig === this.sig) return;
+    const list = cas.map((c) => ({ level: String(c.level || 'ADVISORY').toUpperCase(), text: String(c.text || ''), fresh: c.new === true }));
+    const sig = JSON.stringify(list);
+    if (sig === this.sig) return;
     this.sig = sig;
     const n = { WARNING: 0, CAUTION: 0, ADVISORY: 0 };
-    let unacked = 0;
     this.list.textContent = '';
-    for (const c of this.cas) {
+    for (const c of list) {
       if (n[c.level] !== undefined) n[c.level]++;
-      const flash = c.level === 'WARNING' && !this.acked.has(c.text);
-      if (flash) unacked++;
-      const el = h('div', { class: `cas-item lvl-${c.level}${flash ? ' flash' : ''}`, title: flash ? 'Click to acknowledge' : '' }, c.text);
-      if (c.level === 'WARNING') {
-        el.addEventListener('click', () => {
-          this.acked.add(c.text);
-          this.render(true);
-        });
-      }
-      this.list.append(el);
+      this.list.append(h('div', { class: `cas-item lvl-${c.level}${c.fresh ? ' flash' : ''}` }, c.text));
     }
-    if (!this.cas.length) this.list.append(h('div', { class: 'cas-empty' }, 'NO ALERTS'));
+    if (!list.length) this.list.append(h('div', { class: 'cas-empty' }, 'NO ALERTS'));
     setText(this.cnt, `W${n.WARNING} C${n.CAUTION} A${n.ADVISORY}`);
-    this.mw.hidden = unacked === 0;
+  }
+}
+
+/** Aural alert generator: a repeated warning tone with the message spoken, a chime for a new caution. */
+class Aural {
+  constructor(onState) {
+    this.onState = onState;
+    this.enabled = storageGet('azos.gs.aural', true) !== false;
+    this.ctx = null;
+    this.warning = null;
+    this.timer = null;
+    this.cautionWas = false;
+    const unlock = () => {
+      if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+        try {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch {
+          this.ctx = null;
+        }
+      }
+    };
+    window.addEventListener('pointerdown', unlock, { capture: true });
+    window.addEventListener('keydown', unlock, { capture: true });
+    this.onState(this.enabled);
+  }
+
+  toggle() {
+    this.enabled = !this.enabled;
+    storageSet('azos.gs.aural', this.enabled);
+    if (!this.enabled && window.speechSynthesis) window.speechSynthesis.cancel();
+    this.onState(this.enabled);
+  }
+
+  set(warning, caution) {
+    if (caution && !this.cautionWas) this.chime();
+    this.cautionWas = caution;
+    if (warning === this.warning) return;
+    this.warning = warning;
+    clearInterval(this.timer);
+    this.timer = null;
+    if (warning) {
+      this.sound();
+      this.timer = setInterval(() => this.sound(), 3000);
+    } else if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  tone(freqs, dur) {
+    if (!this.enabled || !this.ctx) return;
+    const t0 = this.ctx.currentTime;
+    freqs.forEach((f, i) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'square';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + i * dur);
+      g.gain.exponentialRampToValueAtTime(0.08, t0 + i * dur + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (i + 1) * dur - 0.01);
+      o.connect(g).connect(this.ctx.destination);
+      o.start(t0 + i * dur);
+      o.stop(t0 + (i + 1) * dur);
+    });
+  }
+
+  chime() {
+    this.tone([660, 880], 0.18);
+  }
+
+  sound() {
+    if (!this.enabled || !this.warning) return;
+    this.tone([1000, 800, 1000, 800], 0.12);
+    if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+      const words = this.warning.replace(/\bENG\b/g, 'engine').replace(/\bFCS\b/g, 'F C S').replace(/\bOEI\b/g, 'one engine inoperative').toLowerCase();
+      const u = new SpeechSynthesisUtterance(words);
+      u.rate = 1.05;
+      setTimeout(() => {
+        if (this.enabled && this.warning) window.speechSynthesis.speak(u);
+      }, 520);
+    }
   }
 }

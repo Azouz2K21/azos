@@ -638,6 +638,7 @@ export class Panels {
       ['R / F', 'Raise / lower collective (lever stays where it is put)'],
       ['C', 'Collective to 0.5 (hold detent)'],
       ['Space', 'Autopilot off (btn ap_off)'],
+      ['M', 'Press MASTER WARNING and MASTER CAUTION: acknowledge the alerts (btn mw_ack, mc_ack)'],
       ['V', 'Cycle camera: chase, cockpit, orbit'],
       ['Mouse', 'Drag in the 3D view to orbit, wheel to zoom'],
     ];

@@ -297,6 +297,8 @@ static void signals(sigctx_t *s)
     S("fcs.eng2_relights", "", ok ? e->relights[1] : X);
     S("fcs.cas_warn", "", ok ? cw : X);
     S("fcs.cas_caut", "", ok ? cc : X);
+    S("sim.master_warning", "", W.annunc.master_warning ? 1.0 : 0.0);
+    S("sim.master_caution", "", W.annunc.master_caution ? 1.0 : 0.0);
     S("fcs.cas_adv", "", ok ? ca : X);
 
     for (i = 0; i < (int)HAL_LANES; i++) {
@@ -456,9 +458,18 @@ static void send_status(void)
         const fcs_cas_def_t *d = &fcs_cas_table()[hl->cas[i]];
         jb_add(b, "%s{\"level\":\"%s\",\"text\":", n++ ? "," : "", name_of(k_cas_level, N_OF(k_cas_level), d->level));
         jb_str(b, d->text);
-        jb_add(b, "}");
+        jb_add(b, ",\"new\":%s}", (hl->cas_unack & (1u << i)) ? "true" : "false");
     }
     jb_add(b, "]");
+    /* cockpit annunciators as driven through the HAL (hardware truth, not the P3 display path) */
+    jb_add(b, ",\"annunc\":{\"master_warning\":%s,\"master_caution\":%s,\"aural\":",
+           W.annunc.master_warning ? "true" : "false", W.annunc.master_caution ? "true" : "false");
+    if (W.annunc.aural > 0u && W.annunc.aural <= (uint8_t)CAS_COUNT) {
+        jb_str(b, fcs_cas_table()[W.annunc.aural - 1u].text);
+    } else {
+        jb_add(b, "null");
+    }
+    jb_add(b, "}");
 
     {
         char rig[32] = "";
@@ -676,7 +687,8 @@ static void command(int client, const char *text)
             ok = true;
         } else if (strcmp(tok[0], "btn") == 0 && n == 2) {
             static const char *const names[] = { "ap_alt", "ap_hdg", "ap_spd", "ap_nav", "hover", "auto_to",
-                                                 "auto_land", "ap_off", "fcc_reset", "ibit" };
+                                                 "auto_land", "ap_off", "fcc_reset", "ibit", "mw_ack",
+                                                 "mc_ack" };
             int i = find(names, N_OF(names), tok[1]);
             if (i >= 0) {
                 world_button(&W, 1u << i);

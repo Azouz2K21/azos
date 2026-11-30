@@ -48,7 +48,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "impl":"float, parallel PID","cpu_pct":11.2,"max_exec_us":140,
            "overruns":0,"miscompares":0,"faults":0}],
  "engines":[{"id":1,"switch":"FLY","state":"FLY","abort":"NONE","relights":0},{"id":2,"switch":"FLY","state":"FLY","abort":"NONE","relights":0}],
- "cas":[{"level":"WARNING","text":"ENG 1 FAIL"},{"level":"CAUTION","text":"FCC LANE B"}],
+ "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true},{"level":"CAUTION","text":"FCC LANE B","new":false}],
+ "annunc":{"master_warning":true,"master_caution":false,"aural":"ENG 1 FAIL"},
  "maint":{"active":false,"ibit":"IDLE","ibit_progress":0,"rig":""},
  "injected":["ahrs B bias 10"]}
 ```
@@ -56,6 +57,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
 - `lanes[].state`: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`.
 - `lanes[].health`: `OK`, `DEGRADED`, `FAILED`.
 - `cas[].level`: `WARNING` (red), `CAUTION` (amber), `ADVISORY` (cyan). Sorted most severe first.
+- `cas[].new`: the warning or caution has not been acknowledged yet (it flashes).
+- `annunc`: the cockpit annunciators as the lanes drive them through the HAL (not the P3 display
+  path): `master_warning`, `master_caution` (lamps), `aural` (the alert text the aural generator
+  sounds, or `null`). Press the lamps with `btn mw_ack` and `btn mc_ack`.
 - `engines[].state`: `OFF`, `CRANK`, `LIGHTOFF`, `ACCEL`, `IDLE`, `FLY`, `OEI`, `RELIGHT`,
   `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`.
 - `engines[].abort`: reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`,
@@ -80,7 +85,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
 | Command | Meaning |
 | --- | --- |
 | `in <lon> <lat> <coll> <ped>` | Pilot inceptors. `lon`, `lat`, `ped` in [-1, 1], `coll` in [0, 1]. Stick forward, stick right and right pedal are positive. Sent at 50 Hz while the page has focus. |
-| `btn <name>` | Momentary button: `ap_alt`, `ap_hdg`, `ap_spd`, `ap_nav`, `hover`, `auto_to`, `auto_land`, `ap_off`, `fcc_reset`, `ibit` |
+| `btn <name>` | Momentary button: `ap_alt`, `ap_hdg`, `ap_spd`, `ap_nav`, `hover`, `auto_to`, `auto_land`, `ap_off`, `fcc_reset`, `ibit`, `mw_ack` (MASTER WARNING lamp), `mc_ack` (MASTER CAUTION lamp) |
 | `sw eng1 <OFF\|IDLE\|FLY>` | Engine 1 control switch (same for `eng2`) |
 | `sw maint <ON\|OFF>` | Ground maintenance switch |
 | `sw law <AUTO\|DIRECT>` | Pilot selection of direct law |

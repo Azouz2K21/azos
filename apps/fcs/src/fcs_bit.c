@@ -359,11 +359,13 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
  *      initiated BIT.
  * @llr LLR-FCS-BIT-020 The process shall run the power-up BIT while it runs, then the
  *      maintenance logic, then the initiated BIT while it runs.
+ * @llr LLR-FCS-BIT-022 A fresh FCS status with the MASTER WARNING or MASTER CAUTION button
+ *      pressed shall request the acknowledgement of the warnings or of the cautions.
  * @llr LLR-FCS-BIT-021 The process shall publish to P0 the power-up BIT status, maintenance
  *      mode, the servo drive of rigging or IBIT, the auxiliary pump (IBIT or rigging), the reset
  *      count and the IBIT engage-relay test; and to P1 the engine start inhibit (maintenance
  *      mode or IBIT running).
- * @trace HLR-FCS-018, HLR-FCS-060, HLR-FCS-065, HLR-FCS-080, HLR-FCS-081
+ * @trace HLR-FCS-018, HLR-FCS-060, HLR-FCS-065, HLR-FCS-074, HLR-FCS-080, HLR-FCS-081
  */
 void fcs_proc_bit(void *arg)
 {
@@ -384,6 +386,12 @@ void fcs_proc_bit(void *arg)
         }
         if ((p2->fcs.buttons & HAL_BTN_IBIT) != 0u) {
             fcs_bit_ibit_start(l);
+        }
+        if ((p2->fcs.buttons & HAL_BTN_MW_ACK) != 0u) {
+            p2->ack_warn = true;
+        }
+        if ((p2->fcs.buttons & HAL_BTN_MC_ACK) != 0u) {
+            p2->ack_caut = true;
         }
     }
     if (p2->pbit == BIT_RUNNING) {

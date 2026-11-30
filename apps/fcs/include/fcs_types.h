@@ -452,6 +452,10 @@ typedef struct {
     uint16_t faults_logged;         /**< Fault-log entries. */
     uint16_t faults_active;         /**< Faults currently active. */
     float rig_pos;                  /**< Rigging command. */
+    uint16_t cas_unack;             /**< Bit i: cas[i] not yet acknowledged. */
+    uint8_t master_warning;         /**< MASTER WARNING lamp on. */
+    uint8_t master_caution;         /**< MASTER CAUTION lamp on. */
+    uint8_t aural;                  /**< Aural alert: message number + 1, 0 for none. */
 } msg_tlm_health_t;
 
 /** Telemetry frame sent on the display data bus by P3. */

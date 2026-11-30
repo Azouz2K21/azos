@@ -596,6 +596,25 @@ static void relays_and_servos(world_t *w)
     }
 }
 
+/** Cockpit annunciators: a lamp is lit by any running lane; the aural alert of the first lane
+ *  that sounds one is played. */
+static void annunciators(world_t *w)
+{
+    int i;
+    memset(&w->annunc, 0, sizeof(w->annunc));
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        const sim_lane_t *L = &w->lane[i];
+        if (!lane_running(L)) {
+            continue;
+        }
+        w->annunc.master_warning = w->annunc.master_warning || L->io.annunc.master_warning;
+        w->annunc.master_caution = w->annunc.master_caution || L->io.annunc.master_caution;
+        if (w->annunc.aural == 0u) {
+            w->annunc.aural = L->io.annunc.aural;
+        }
+    }
+}
+
 /** Engine interface: median fuel demand and majority discretes of the running lanes. */
 static void engine_commands(world_t *w)
 {
@@ -741,6 +760,7 @@ void world_step(world_t *w)
     relays_and_servos(w);
     collect(w);
     engine_commands(w);
+    annunciators(w);
 
     w->hin.hyd_fail[0] = w->hyd_fail[0];
     w->hin.hyd_fail[1] = w->hyd_fail[1];
