@@ -40,7 +40,8 @@ PHASES = ["POWER_UP", "PBIT", "GROUND_OFF", "MAINTENANCE", "ENGINE_START", "GROU
           "GROUND_RUN", "TAKEOFF", "HOVER", "FORWARD_FLIGHT", "LANDING", "AUTOROTATION",
           "SHUTDOWN", "PBIT_FAIL"]
 LAWS = ["NORMAL", "DEGRADED", "DIRECT"]
-ENG_STATES = ["OFF", "START", "IDLE", "FLY", "OEI", "FAILED", "SHUTDOWN", "ABORT"]
+ENG_STATES = ["OFF", "CRANK", "LIGHTOFF", "ACCEL", "IDLE", "FLY", "OEI", "RELIGHT", "SHUTDOWN", "MOTOR",
+              "ABORT", "FAILED"]
 HEALTH = ["OK", "DEGRADED", "FAILED"]
 
 SENSORS = {"imu", "ahrs", "air", "radalt", "gnss", "incept", "lvdt", "nr"}
@@ -352,14 +353,14 @@ class MockSim:
             if en.fault == "none" and en.switch == "OFF":
                 go("OFF")
         elif en.switch == "OFF":
-            if en.state in ("START", "IDLE", "FLY", "OEI", "ABORT"):
+            if en.state in ("ACCEL", "IDLE", "FLY", "OEI", "ABORT"):
                 go("SHUTDOWN")
             if en.state == "SHUTDOWN" and en.n1 < 8.0:
                 go("OFF")
         else:
             if en.state in ("OFF", "SHUTDOWN"):
-                go("START")
-            elif en.state == "START":
+                go("ACCEL")
+            elif en.state == "ACCEL":
                 if en.fault == "hotstart" and en.tot > 900.0:
                     go("ABORT")
                 elif en.t_state > 9.0:
@@ -368,13 +369,13 @@ class MockSim:
                 go("FLY")
             elif en.state in ("FLY", "OEI") and en.switch == "IDLE":
                 go("IDLE")
-        target = {"START": min(62.0, en.t_state * 7.5), "IDLE": 62.0, "FLY": 92.0, "OEI": 99.0}.get(en.state, 0.0)
+        target = {"ACCEL": min(62.0, en.t_state * 7.5), "IDLE": 62.0, "FLY": 92.0, "OEI": 99.0}.get(en.state, 0.0)
         en.n1 = lag(en.n1, target, dt, 1.5 if target > en.n1 else 3.0)
         if en.n1 < 5.0:
             tot_t = 15.0
         else:
             tot_t = 150.0 + 5.5 * en.n1
-            if en.state == "START":
+            if en.state == "ACCEL":
                 tot_t += 220.0 * math.exp(-((en.t_state - 4.0) ** 2) / 4.0)
                 if en.fault == "hotstart":
                     tot_t += 500.0
@@ -454,7 +455,7 @@ class MockSim:
             return "MAINTENANCE"
         states = [e.state for e in self.engines]
         if self.wow:
-            if "START" in states:
+            if "ACCEL" in states:
                 return "ENGINE_START"
             if any(s in ("FLY", "OEI") for s in states):
                 return "TAKEOFF" if self.hdot > 0.2 else "GROUND_RUN"
@@ -708,7 +709,7 @@ class MockSim:
             d["sim.eng%d_n1" % e.idx] = e.n1
             d["sim.eng%d_tot" % e.idx] = e.tot
             d["sim.eng%d_tq" % e.idx] = e.tq
-            d["sim.eng%d_running" % e.idx] = 1.0 if e.state in ("IDLE", "FLY", "OEI") or (e.state == "START" and e.n1 > 40) else 0.0
+            d["sim.eng%d_running" % e.idx] = 1.0 if e.state in ("IDLE", "FLY", "OEI") or (e.state == "ACCEL" and e.n1 > 40) else 0.0
             d["fcs.eng%d_state" % e.idx] = ENG_STATES.index(e.state)
             d["fcs.eng%d_wf" % e.idx] = (e.n1 * 1.6 + e.tq * 0.9) if e.n1 > 5 else 0.0
         voted = self.servos()

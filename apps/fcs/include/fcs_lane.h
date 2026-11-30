@@ -103,13 +103,13 @@ typedef struct {
     float wf;                /**< Fuel demand, 0..1. */
     float gov_int;           /**< Governor integrator. */
     uint16_t timer;          /**< Frames in the current state. */
-    uint16_t exceed_tot;     /**< Frames above TOT limit. */
+    uint16_t start_timer;    /**< Frames since the start began (CRANK, LIGHTOFF, ACCEL). */
     uint16_t fail_count;     /**< Failure detection persistence. */
-    float tot_peak;          /**< Highest TOT in the start. */
+    float n1_ref;            /**< N1 at the start of the hung-start window. */
     bool lit;                /**< Light-off detected. */
-    bool abort_reason_hot;   /**< Start aborted for temperature. */
+    uint8_t abort_reason;    /**< fcs_abort_t of the last start. */
+    uint8_t relights;        /**< Automatic relight attempts. */
     bool failed_latched;     /**< Failure detected and not yet cleared. */
-    float n1_prev;           /**< N1 last frame. */
 } fcs_engine_t;
 
 /** Partition P1 (engine control) data. */

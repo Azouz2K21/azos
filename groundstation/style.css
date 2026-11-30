@@ -491,3 +491,12 @@ kbd { font: 11px var(--mono); border: 1px solid var(--line2); border-radius: 2px
   .seg.big .btn { padding: 5px 12px; font-size: 12px; }
   .ap-grid .btn { padding: 6px 4px; }
 }
+
+/* Engine state diagram (ENGINES tab) */
+.eng-diagram { width: 100%; height: auto; margin-top: 10px; display: block; }
+.eng-diagram .eng-edge { stroke: var(--dim); stroke-opacity: 0.55; stroke-width: 1.2; fill: none; }
+.eng-diagram .eng-arrow { fill: var(--dim); fill-opacity: 0.8; }
+.eng-diagram .eng-node rect { fill: var(--eng-col, transparent); stroke: var(--dim); stroke-width: 1; }
+.eng-diagram .eng-node text { font: 10px var(--mono); fill: var(--dim); }
+.eng-diagram .eng-node.on rect { stroke: var(--eng-col); }
+.eng-diagram .eng-node.on text { fill: #0b0f14; font-weight: 700; }

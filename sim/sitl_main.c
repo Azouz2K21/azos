@@ -44,7 +44,9 @@ static const char *const k_phase[] = { "POWER_UP", "PBIT", "GROUND_OFF", "MAINTE
                                        "GROUND_IDLE", "GROUND_RUN", "TAKEOFF", "HOVER", "FORWARD_FLIGHT",
                                        "LANDING", "AUTOROTATION", "SHUTDOWN", "PBIT_FAIL" };
 static const char *const k_law[] = { "NORMAL", "DEGRADED", "DIRECT" };
-static const char *const k_eng[] = { "OFF", "START", "IDLE", "FLY", "OEI", "FAILED", "SHUTDOWN", "ABORT" };
+static const char *const k_eng[] = { "OFF", "CRANK", "LIGHTOFF", "ACCEL", "IDLE", "FLY", "OEI",
+                                     "RELIGHT", "SHUTDOWN", "MOTOR", "ABORT", "FAILED" };
+static const char *const k_abort[] = { "NONE", "SWITCH", "CRANK", "NO LIGHT", "HOT", "HUNG", "TIMEOUT" };
 static const char *const k_health[] = { "OK", "DEGRADED", "FAILED" };
 static const char *const k_lane_state[] = { "OFF", "BOOT", "PBIT", "OPERATE", "FAILED", "HALTED" };
 static const char *const k_bit[] = { "IDLE", "RUNNING", "PASS", "FAIL" };
@@ -287,8 +289,12 @@ static void signals(sigctx_t *s)
     S("fcs.servo_tail", "", ok ? f->servo_voted[3] : X);
     SE("fcs.eng1_state", k_eng, ok ? e->state[0] : X);
     S("fcs.eng1_wf", "kg/h", ok ? e->wf[0] * WF_TO_KGH : X);
+    SE("fcs.eng1_abort", k_abort, ok ? e->abort_reason[0] : X);
+    S("fcs.eng1_relights", "", ok ? e->relights[0] : X);
     SE("fcs.eng2_state", k_eng, ok ? e->state[1] : X);
     S("fcs.eng2_wf", "kg/h", ok ? e->wf[1] * WF_TO_KGH : X);
+    SE("fcs.eng2_abort", k_abort, ok ? e->abort_reason[1] : X);
+    S("fcs.eng2_relights", "", ok ? e->relights[1] : X);
     S("fcs.cas_warn", "", ok ? cw : X);
     S("fcs.cas_caut", "", ok ? cc : X);
     S("fcs.cas_adv", "", ok ? ca : X);
@@ -379,6 +385,7 @@ static void injected(jbuf_t *b)
     for (i = 0; i < 2; i++) {
         if (W.eng_flameout[i]) { snprintf(t, sizeof(t), "eng %d flameout", i + 1); ADD(); }
         if (W.eng_hotstart[i]) { snprintf(t, sizeof(t), "eng %d hotstart", i + 1); ADD(); }
+        if (W.eng_hungstart[i]) { snprintf(t, sizeof(t), "eng %d hungstart", i + 1); ADD(); }
         if (W.hyd_fail[i]) { snprintf(t, sizeof(t), "hyd %d fail", i + 1); ADD(); }
     }
     for (i = 0; i < HELI_ACTS; i++) {
@@ -436,8 +443,11 @@ static void send_status(void)
 
     jb_add(b, ",\"engines\":[");
     for (i = 0; i < 2; i++) {
-        jb_add(b, "%s{\"id\":%d,\"switch\":\"%s\",\"state\":\"%s\"}", i ? "," : "", i + 1,
-               name_of(k_sw, N_OF(k_sw), W.ck.eng_sw[i]), ok ? name_of(k_eng, N_OF(k_eng), SL->tlm.eng.state[i]) : "---");
+        jb_add(b, "%s{\"id\":%d,\"switch\":\"%s\",\"state\":\"%s\",\"abort\":\"%s\",\"relights\":%d}",
+               i ? "," : "", i + 1, name_of(k_sw, N_OF(k_sw), W.ck.eng_sw[i]),
+               ok ? name_of(k_eng, N_OF(k_eng), SL->tlm.eng.state[i]) : "---",
+               ok ? name_of(k_abort, N_OF(k_abort), SL->tlm.eng.abort_reason[i]) : "---",
+               ok ? (int)SL->tlm.eng.relights[i] : 0);
     }
     jb_add(b, "]");
 
@@ -548,6 +558,7 @@ static bool cmd_fault(char **tok, int n)
         }
         memset(W.eng_flameout, 0, sizeof(W.eng_flameout));
         memset(W.eng_hotstart, 0, sizeof(W.eng_hotstart));
+        memset(W.eng_hungstart, 0, sizeof(W.eng_hungstart));
         memset(W.hyd_fail, 0, sizeof(W.hyd_fail));
         memset(W.act_fault, 0, sizeof(W.act_fault));
         world_event(&W, "INFO", "All injected faults removed");
@@ -566,9 +577,13 @@ static bool cmd_fault(char **tok, int n)
         int e = atoi(tok[2]) - 1;
         if (e < 0 || e > 1 || n != 4) return false;
         if (strcmp(tok[1], "eng") == 0) {
-            if (strcmp(tok[3], "none") == 0) { W.eng_flameout[e] = false; W.eng_hotstart[e] = false; }
+            if (strcmp(tok[3], "none") == 0) {
+                W.eng_flameout[e] = false; W.eng_hotstart[e] = false; W.eng_hungstart[e] = false;
+            }
             else if (strcmp(tok[3], "flameout") == 0) W.eng_flameout[e] = true;
+            else if (strcmp(tok[3], "blowout") == 0) W.eng_blowout[e] = 200; /* 0.2 s at 1 kHz */
             else if (strcmp(tok[3], "hotstart") == 0) W.eng_hotstart[e] = true;
+            else if (strcmp(tok[3], "hungstart") == 0) W.eng_hungstart[e] = true;
             else return false;
         } else {
             if (strcmp(tok[3], "none") == 0) W.hyd_fail[e] = false;

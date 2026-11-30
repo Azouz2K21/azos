@@ -67,11 +67,34 @@ enum {
     AP_AUTO_TO = 1u << 5, AP_AUTO_LAND = 1u << 6
 };
 
-/** Engine control state. */
+/** Engine control state. CRANK, LIGHTOFF and ACCEL are the phases of a start. */
 typedef enum {
-    ENG_OFF = 0, ENG_START, ENG_IDLE, ENG_FLY, ENG_OEI, ENG_FAILED, ENG_SHUTDOWN, ENG_ABORT,
+    ENG_OFF = 0,      /**< Fuel off, engine stopped. */
+    ENG_CRANK,        /**< Starter turns the engine; no fuel yet. */
+    ENG_LIGHTOFF,     /**< Starter, ignition and start fuel; waiting for combustion. */
+    ENG_ACCEL,        /**< Lit; accelerating to ground idle. */
+    ENG_IDLE,         /**< Ground idle, N1 governed. */
+    ENG_FLY,          /**< Rotor speed governed, sharing the load. */
+    ENG_OEI,          /**< Flying with the other engine out: higher limits. */
+    ENG_RELIGHT,      /**< Automatic relight after a flame-out in flight. */
+    ENG_SHUTDOWN,     /**< Fuel off, running down. */
+    ENG_MOTOR,        /**< Dry motoring after an aborted start: starter only, purges fuel. */
+    ENG_ABORT,        /**< Start aborted; waits for the switch to OFF. */
+    ENG_FAILED,       /**< Failure latched; waits for the switch to OFF. */
     ENG_STATE_COUNT
 } fcs_eng_state_t;
+
+/** Reason of the last start abort. */
+typedef enum {
+    ABORT_NONE = 0,   /**< No abort. */
+    ABORT_SWITCH,     /**< Switch returned to OFF during the start. */
+    ABORT_CRANK,      /**< Starter did not reach light-off speed. */
+    ABORT_NO_LIGHT,   /**< No light-off after fuel on. */
+    ABORT_HOT,        /**< Temperature limit exceeded (hot start). */
+    ABORT_HUNG,       /**< N1 stopped rising before idle (hung start). */
+    ABORT_TIMEOUT,    /**< Start took too long. */
+    ABORT_COUNT
+} fcs_abort_t;
 
 /** Lane state. */
 typedef enum { LS_OFF = 0, LS_BOOT, LS_PBIT, LS_OPERATE, LS_FAILED, LS_HALTED, LS_COUNT } fcs_lane_state_t;
@@ -98,7 +121,8 @@ typedef enum {
     CAS_ENG1_OVERTEMP, CAS_ENG2_OVERTEMP, CAS_ENG1_OVERTQ, CAS_ENG2_OVERTQ, CAS_ACT_FAIL,
     CAS_AHRS_FAIL, CAS_IMU_FAIL, CAS_ENG1_START_ABORT, CAS_ENG2_START_ABORT, CAS_POWER,
     CAS_GNSS_FAIL, CAS_RADALT_FAIL, CAS_AIR_FAIL, CAS_SENSOR_DEGRADED, CAS_MAINT_MODE, CAS_IBIT,
-    CAS_ENG1_START, CAS_ENG2_START, CAS_AP_DISC, CAS_FCC_FAULT_LOGGED, CAS_COUNT
+    CAS_ENG1_START, CAS_ENG2_START, CAS_AP_DISC, CAS_FCC_FAULT_LOGGED, CAS_ENG1_RELIGHT,
+    CAS_ENG2_RELIGHT, CAS_COUNT
 } fcs_cas_t;
 
 /** Fault codes recorded in the fault log. */
@@ -118,6 +142,7 @@ typedef enum {
     FLT_POWER_LOW = 56,
     FLT_ENG_FAIL = 60,        /**< detail: engine */
     FLT_ENG_START_ABORT = 61, FLT_ENG_OVERTEMP = 62, FLT_ENG_OVERTORQUE = 63, FLT_ENG_N1_HIGH = 64,
+    FLT_ENG_FLAMEOUT = 65,    /**< detail: engine */
     FLT_NR_LOW = 70, FLT_NR_HIGH = 71,
     FLT_LAW_DEGRADED = 80, FLT_LAW_DIRECT = 81,
     FLT_IBIT_FAIL = 90        /**< detail: step */
@@ -313,8 +338,8 @@ typedef struct {
     bool all_out;                /**< No engine is delivering power. */
     bool oei;                    /**< One engine inoperative in flight. */
     float tq_margin;             /**< Smallest torque margin to the active limit, %. */
-    bool any_running;            /**< At least one engine above idle or starting. */
-    bool any_starting;           /**< At least one engine starting. */
+    bool any_running;            /**< At least one engine starting, relighting or running. */
+    bool any_starting;           /**< At least one engine in CRANK, LIGHTOFF or ACCEL. */
 } msg_eng_to_fcs_t;
 
 /** P0 to P2: monitor results for fault management. */
@@ -355,7 +380,9 @@ typedef struct {
     bool overtemp[HAL_ENGINES];       /**< TOT above limit. */
     bool overtorque[HAL_ENGINES];     /**< Torque above limit. */
     bool n1_high[HAL_ENGINES];        /**< N1 above limit. */
-    bool abort[HAL_ENGINES];          /**< Start aborted. */
+    bool abort[HAL_ENGINES];          /**< Start aborted (MOTOR or ABORT). */
+    uint8_t abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
+    bool relight[HAL_ENGINES];        /**< Automatic relight in progress. */
     bool failed[HAL_ENGINES];         /**< Engine failure detected. */
     bool oei;                         /**< One engine inoperative. */
     float nr;                         /**< Rotor speed, %. */
@@ -405,6 +432,8 @@ typedef struct {
     float wf[HAL_ENGINES];             /**< Fuel demand. */
     float n1[HAL_ENGINES], tot[HAL_ENGINES], tq[HAL_ENGINES]; /**< Voted engine data. */
     float nr;                          /**< Rotor speed. */
+    uint8_t abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
+    uint8_t relights[HAL_ENGINES];     /**< Automatic relight attempts since power-up. */
 } msg_tlm_eng_t;
 
 /** Largest number of crew-alerting messages shown at once. */

@@ -38,6 +38,7 @@ typedef struct {
     bool aux_pump;               /**< Electric pump on hydraulic system 1. */
     bool flameout[HELI_ENGINES]; /**< Fault: no combustion possible. */
     bool hotstart[HELI_ENGINES]; /**< Fault: over-fuelling during start. */
+    bool hungstart[HELI_ENGINES]; /**< Fault: gas generator stalls below idle during start. */
     bool hyd_fail[2];            /**< Fault: hydraulic system lost. */
     uint8_t act_fault[HELI_ACTS];/**< 0 none, 1 jam, 2 slow. */
     double wind_from_deg;        /**< Wind direction (from). */

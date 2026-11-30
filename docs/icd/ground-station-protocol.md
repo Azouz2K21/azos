@@ -47,7 +47,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "lanes":[{"id":"A","engaged":true,"state":"OPERATE","health":"OK","pbit":"PASS",
            "impl":"float, parallel PID","cpu_pct":11.2,"max_exec_us":140,
            "overruns":0,"miscompares":0,"faults":0}],
- "engines":[{"id":1,"switch":"FLY","state":"FLY"},{"id":2,"switch":"FLY","state":"FLY"}],
+ "engines":[{"id":1,"switch":"FLY","state":"FLY","abort":"NONE","relights":0},{"id":2,"switch":"FLY","state":"FLY","abort":"NONE","relights":0}],
  "cas":[{"level":"WARNING","text":"ENG 1 FAIL"},{"level":"CAUTION","text":"FCC LANE B"}],
  "maint":{"active":false,"ibit":"IDLE","ibit_progress":0,"rig":""},
  "injected":["ahrs B bias 10"]}
@@ -56,7 +56,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
 - `lanes[].state`: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`.
 - `lanes[].health`: `OK`, `DEGRADED`, `FAILED`.
 - `cas[].level`: `WARNING` (red), `CAUTION` (amber), `ADVISORY` (cyan). Sorted most severe first.
-- `engines[].state`: `OFF`, `START`, `IDLE`, `FLY`, `OEI`, `FAILED`, `SHUTDOWN`, `ABORT`.
+- `engines[].state`: `OFF`, `CRANK`, `LIGHTOFF`, `ACCEL`, `IDLE`, `FLY`, `OEI`, `RELIGHT`,
+  `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`.
+- `engines[].abort`: reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`,
+  `HUNG`, `TIMEOUT`. `engines[].relights`: automatic relight attempts since power-up.
 
 ### `maint_reply`
 
@@ -86,7 +89,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
 | `sel wp <north_m> <east_m>` | Navigation waypoint |
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
 | `fault lane <A\|B\|C> <none\|halt\|hardover\|babble>` | Lane processor fault |
-| `fault eng <1\|2> <none\|flameout\|hotstart>` | Engine fault |
+| `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow>` | Actuator fault |
 | `fault clear` | Remove every injected fault |
@@ -125,7 +128,8 @@ m/s (forward and right ground speed in the heading frame), `fcs.nr` %,
 `fcs.cmd_theta` `fcs.cmd_phi` `fcs.cmd_psi` deg, `fcs.cmd_hdot` m/s, `fcs.cmd_vx` `fcs.cmd_vy`
 m/s, `fcs.cmd_alt` m, `fcs.out_coll` `fcs.out_lon` `fcs.out_lat` `fcs.out_ped`,
 `fcs.servo_fwd` `fcs.servo_left` `fcs.servo_right` `fcs.servo_tail` (voted),
-`fcs.eng1_state` (enum), `fcs.eng1_wf`, `fcs.eng2_state` (enum), `fcs.eng2_wf`,
+`fcs.eng1_state` (enum), `fcs.eng1_wf`, `fcs.eng1_abort` (enum), `fcs.eng1_relights`, `fcs.eng2_state`
+(enum), `fcs.eng2_wf`, `fcs.eng2_abort` (enum), `fcs.eng2_relights`,
 `fcs.cas_warn` `fcs.cas_caut` `fcs.cas_adv` (counts).
 
 Lanes, groups `Lane A`, `Lane B`, `Lane C` (shown for A):

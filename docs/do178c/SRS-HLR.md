@@ -652,28 +652,36 @@ rotor (one servo).
 ### HLR-FCS-050 Engine control
 
 - **Requirement:** Partition P1 shall control the fuel flow, fuel valve, ignition and starter of
-  both engines every minor frame, through a state machine for each engine (OFF, START, IDLE,
-  FLY, OEI, SHUTDOWN, FAILED, ABORT) driven by its cockpit engine control switch (OFF, IDLE,
-  FLY).
+  both engines every minor frame, through a state machine for each engine driven by its cockpit
+  engine control switch (OFF, IDLE, FLY), with the states OFF, CRANK, LIGHTOFF, ACCEL (the
+  phases of a start), IDLE, FLY, OEI, RELIGHT, SHUTDOWN, MOTOR (dry motoring), ABORT and
+  FAILED, and shall report each engine's state, the reason of its last start abort and its
+  relight attempts.
 - **Rationale:** The flight control computer replaces the hydro-mechanical engine controls.
 - **Allocation:** P1
 - **DAL:** A
 
 ### HLR-FCS-051 Engine start and start abort
 
-- **Requirement:** When the switch leaves OFF, P1 shall start the engine automatically, change to
-  IDLE at N1 66 %, and abort the start when TOT exceeds 850 deg C, when no light-off is seen
-  within 10 s of fuel on, when the start lasts more than 45 s, or when the switch returns to
-  OFF.
-- **Rationale:** Hot, hung and failed starts are stopped before they damage the engine.
+- **Requirement:** When the switch leaves OFF, P1 shall start the engine automatically: crank it
+  with the starter, add ignition and fuel at N1 12 %, accelerate it after light-off, and change
+  to IDLE at N1 66 %. It shall abort the start when the switch returns to OFF, when the starter
+  does not reach N1 12 % in 15 s, when no light-off is seen within 10 s of fuel on (no
+  light-off), when TOT exceeds 850 deg C (hot start), when N1 rises by less than 1 % in 10 s
+  before idle (hung start), or when the start lasts more than 45 s; after an abort with fuel
+  injected it shall motor the engine with the starter and no fuel for 10 s before waiting in
+  ABORT for the switch to OFF.
+- **Rationale:** Hot, hung and failed starts are stopped before they damage the engine, and
+  unburnt fuel is purged before the next attempt.
 - **Allocation:** P1
 - **DAL:** A
 
 ### HLR-FCS-052 Fuel scheduling
 
 - **Requirement:** P1 shall schedule fuel during the start, govern N1 to 70 % at IDLE, limit the
-  rate of change of fuel and keep a minimum fuel flow while the engine runs, and command no
-  fuel, ignition or starter with the fuel valve closed in OFF, SHUTDOWN, FAILED and ABORT.
+  rate of change of fuel and keep a minimum fuel flow while the engine runs, schedule the
+  relight fuel, and command no fuel, ignition or starter with the fuel valve closed in OFF,
+  SHUTDOWN, FAILED and ABORT (MOTOR: starter only).
 - **Rationale:** Avoids flame-out, compressor surge and fuel in a stopped engine.
 - **Allocation:** P1
 - **DAL:** A
@@ -698,8 +706,9 @@ rotor (one servo).
 
 ### HLR-FCS-055 Engine failure detection
 
-- **Requirement:** P1 shall declare an engine FAILED when its N1 stays below 55 % for 0.3 s in
-  IDLE, FLY or OEI, and report the failure.
+- **Requirement:** P1 shall detect a flame-out when an engine's N1 stays below 55 % for 0.3 s in
+  IDLE, FLY or OEI: in flight it shall start an automatic relight (HLR-FCS-059); on the ground
+  it shall declare the engine FAILED. It shall report a failure and a relight in progress.
 - **Rationale:** An engine failure triggers OEI operation, the crew alert and autorotation
   assistance.
 - **Allocation:** P1
@@ -730,6 +739,17 @@ rotor (one servo).
   own, limited to between 0 and a maximum, so that sharing only ever raises the lower engine.
 - **Rationale:** The engines share the load evenly, without taking fuel from a healthy engine
   while the other one fails.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-059 Automatic relight
+
+- **Requirement:** After a flame-out in flight, P1 shall try to relight the engine with ignition
+  and a rising relight fuel schedule, without the starter, and return it to the state of its
+  switch (FLY or IDLE) when N1 reaches 66 %. It shall declare the engine FAILED when it has not
+  relit within 10 s or N1 falls below 15 %, and shut it down when the switch is set to OFF.
+- **Rationale:** A transient flame-out (water, ice, a surge) is recovered without crew action;
+  the other engine carries the load at its OEI rating meanwhile (HLR-FCS-056).
 - **Allocation:** P1
 - **DAL:** A
 
@@ -804,7 +824,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 
 | Message | Level | Condition |
 |---|---|---|
-| ENG 1 FAIL, ENG 2 FAIL | Warning | engine status available and the engine reports a failure or is in state FAILED |
+| ENG 1 FAIL, ENG 2 FAIL | Warning | engine status available and the engine reports a failure, is relighting or is in state FAILED |
 | ROTOR LOW | Warning | rotor-low fault active |
 | ROTOR HIGH | Warning | rotor-high fault active |
 | FCS DIRECT | Warning | active law DIRECT |
@@ -823,7 +843,8 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid |
 | MAINT MODE | Advisory | maintenance mode active |
 | IBIT IN PROGRESS | Advisory | initiated BIT running |
-| ENG 1 STARTING, ENG 2 STARTING | Advisory | the engine is in state START |
+| ENG 1 STARTING, ENG 2 STARTING | Advisory | the engine is in CRANK, LIGHTOFF or ACCEL |
+| ENG 1 RELIGHT, ENG 2 RELIGHT | Advisory | engine status reports an automatic relight in progress |
 | AP DISCONNECT | Advisory | P0 reports autopilot modes dropped in the last 2 s |
 | FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
 
