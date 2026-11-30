@@ -1,0 +1,892 @@
+# AZOS Software Requirements Specification (high-level requirements)
+
+| Document | Revision | Status |
+|---|---|---|
+| AZOS-SRS | Draft A | Demonstration project. Not reviewed by a certification authority. |
+
+## 1 Introduction
+
+### 1.1 Purpose and scope
+
+This document holds the high-level requirements (HLR) of the AZOS airborne software:
+
+- the AZOS kernel (`kernel/`) and its processor port (`ports/`);
+- the hardware abstraction layer interface and its software-in-the-loop implementation (`hal/`);
+- the flight control software of the triplex flight control computer (`apps/fcs/`).
+
+The HLRs state what the software does, as seen from outside each component. How it is done is
+stated by the low-level requirements (LLR), which live in the Doxygen block of each function
+and are collected in [SDD-LLR.md](SDD-LLR.md). The trace from every HLR to its LLRs and tests is
+in [trace-matrix.md](trace-matrix.md). The way requirements are written is defined in
+[SRS-standards.md](SRS-standards.md).
+
+AZOS is a demonstration of how a DO-178C project is organised. The requirements below describe
+the behaviour the code implements today. They are not derived from a real aircraft system
+specification, they have not been through an independent review, and the numbers in them
+(gains, limits, thresholds) are those of the simulation model, not of a real helicopter.
+
+### 1.2 How to read an entry
+
+Each requirement has a heading of the form `### HLR-<AREA>-<NNN> <title>`, which
+`tools/trace.py` reads, followed by:
+
+- **Requirement:** one "shall" statement.
+- **Rationale:** why the requirement exists.
+- **Allocation:** the component or partition that implements it.
+- **DAL:** the software level of that component or partition (see [FHA.md](FHA.md)). Where an
+  HLR is shared by partitions of different levels, the level of the partition that owns the
+  function is shown and the other partitions are named in the allocation; data that crosses
+  from a lower-level to a higher-level partition is listed as an open item in FHA.md.
+
+Areas: `AZOS` kernel and processor port, `HAL` hardware abstraction layer, `FCS` flight control
+software. Numbers are grouped by function and gaps are left for growth. HLR-AZOS-019 was
+withdrawn; withdrawn numbers are not reused.
+
+### 1.3 System overview
+
+The flight control computer has three identical lanes, A, B and C. Each lane is one processor
+running one AZOS instance with four partitions:
+
+| Partition | Name | DAL | Tick window (of 10 per minor frame) | Functions |
+|---|---|:-:|---|---|
+| P0 | FCS | A | 0 to 4 | sensor exchange and voting, navigation, modes, guidance, control law, output voting, lane monitoring, servo drive |
+| P1 | ENGINE | A | 5 to 6 | engine start, fuel control, rotor speed governing, limiting, failure detection |
+| P2 | HEALTH | B | 7 to 8 | power-up, continuous and initiated BIT, fault management, crew alerting, fault log, maintenance mode |
+| P3 | IO | D | 9 | display-bus telemetry, maintenance port |
+
+Time base: 1 ms tick, 10 ms minor frame, 100 ms major frame. The lanes exchange sensor data and
+servo commands over a cross-channel data link (CCDL). The aircraft is a twin-engine helicopter
+with a main rotor driven through a swashplate (three servos: forward, left, right) and a tail
+rotor (one servo).
+
+## 2 AZOS kernel and processor port
+
+### HLR-AZOS-001 Configuration check at initialisation
+
+- **Requirement:** AZOS shall check the complete static configuration (partition, schedule,
+  slack, port and health-monitor tables) when it is initialised, and shall refuse to start with
+  a configuration that is inconsistent or exceeds the build-time limits.
+- **Rationale:** Configuration errors are found once, before operation, instead of showing up
+  as run-time failures.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-002 Time base
+
+- **Requirement:** AZOS shall count time in ticks of AZOS_TICK_US (1 ms), minor frames of
+  AZOS_TICKS_PER_MINOR ticks (10 ms) and major frames of AZOS_MINORS_PER_MAJOR minor frames
+  (100 ms), advanced by a periodic timer interrupt, and shall make the time, tick, minor frame
+  and major frame count available.
+- **Rationale:** A fixed time base makes the schedule and every timing check deterministic.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-003 Time-triggered process release
+
+- **Requirement:** AZOS shall release each enabled process at the tick and in the minor frames
+  given by the static schedule table, in table order, and run it to completion, releasing no
+  process whose partition is not in NORMAL mode.
+- **Rationale:** A static, table-driven schedule can be analysed and tested before flight.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-004 Multi-rate scheduling
+
+- **Requirement:** AZOS shall allow a process to run at a sub-multiple of the major-frame rate,
+  set by a major-frame period and phase in addition to its minor-frame mask.
+- **Rationale:** Slow functions run at their own rate without a second scheduler.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-005 Time partitioning
+
+- **Requirement:** AZOS shall give each partition fixed tick windows that do not overlap those
+  of any other partition, and shall release a partition's processes only inside its own
+  windows.
+- **Rationale:** One partition cannot take processor time from another, which allows software of
+  different DALs on one processor.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-006 Execution budget monitoring
+
+- **Requirement:** AZOS shall measure the execution time of every process release and report a
+  budget error to the health monitor when it exceeds the process's configured budget.
+- **Rationale:** An overrunning process is detected before it causes a frame overrun. AZOS does
+  not pre-empt processes, so the overrun is detected when the process returns.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-007 Frame overrun detection
+
+- **Requirement:** AZOS shall report a frame-overrun error to the health monitor when a tick
+  arrives while the previous tick's work is still running or has not started, and shall still
+  run the work of every tick signalled.
+- **Rationale:** Lost time is detected and reported instead of silently shifting the schedule.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-008 Partition start, restart and stop
+
+- **Requirement:** AZOS shall cold-start every partition when it starts, and shall warm-start
+  (restart) or stop a partition on request of the health monitor or of that partition, applying
+  a restart requested during a tick at the end of that tick.
+- **Rationale:** A faulty partition can be recovered or isolated while the others keep running.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-009 Sampling ports
+
+- **Requirement:** AZOS shall provide sampling ports, each holding the latest message from one
+  source partition to one destination partition, and shall give the reader the age of the
+  message and whether it is older than the port's refresh period.
+- **Rationale:** Periodic data are passed between partitions with a freshness check.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-010 Queuing ports
+
+- **Requirement:** AZOS shall provide queuing ports, each a first-in first-out queue of up to a
+  configured number of messages from one source partition to one destination partition, and
+  shall discard and report a message sent to a full queue.
+- **Rationale:** Event data (such as maintenance commands) are passed without loss or
+  reordering, and overflow is never silent.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-011 Port and partition access control
+
+- **Requirement:** AZOS shall allow a port to be written only by its source partition and read
+  only by its destination partition, and a partition's mode to be changed only by that
+  partition or from outside all partitions; it shall refuse any other attempt and report port
+  access violations to the health monitor.
+- **Rationale:** Space partitioning at the interface: a partition can only reach the data it is
+  configured to reach.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-012 Health monitor
+
+- **Requirement:** AZOS shall handle every detected error with the rule configured for its error
+  class and partition (or the module rules when no partition is concerned): ignore, log, restart
+  the partition, stop the partition or reset the module, the action applying from a configured
+  number of occurrences on, and shall make each handled error available to the application.
+- **Rationale:** The reaction to every error is decided at design time and is the same every
+  time, as in ARINC 653 health monitoring.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-013 Event log
+
+- **Requirement:** AZOS shall record every logged error in a circular log of AZOS_LOG_DEPTH
+  entries, each holding the major frame, minor frame, tick, partition, process, error class,
+  action and detail, and shall let the application read it.
+- **Rationale:** Errors can be analysed after the event and reported by the application's own
+  fault management.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-014 Watchdog and release-sequence monitoring
+
+- **Requirement:** AZOS shall service the hardware watchdog at the end of a major frame only when
+  every critical process completed all the releases expected of it in that frame, shall report
+  a sequence error for each shortfall, and shall not allow a critical process to be disabled.
+- **Rationale:** A stalled or corrupted schedule leads to a watchdog reset instead of a silent
+  loss of a critical function.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-015 Slack processing
+
+- **Requirement:** AZOS shall run background (slack) processes of NORMAL partitions, round robin,
+  in the time left in each tick after the time-triggered releases, starting no slack step once
+  AZOS_SLACK_LIMIT_US of the tick has been used.
+- **Rationale:** Background work such as memory tests uses spare time without delaying the
+  schedule.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-016 Integrity checks
+
+- **Requirement:** AZOS shall provide a CRC-32 (IEEE 802.3) service, a March C- RAM test service
+  and a configuration check that recomputes the CRC of the configuration tables recorded at
+  initialisation and reports any difference to the health monitor.
+- **Rationale:** Corruption of memory or of the configuration is detected during operation.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-017 Execution statistics
+
+- **Requirement:** AZOS shall keep, for every process, the release, overrun and missed-release
+  counts and the last and largest execution time, and for the processor the last and largest
+  minor-frame load, and shall make them and the kernel state available to the application.
+- **Rationale:** Timing margins can be measured in test and monitored in operation.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-018 Static resource allocation
+
+- **Requirement:** AZOS shall keep all its state in an instance provided by the caller and all
+  port buffers in one pool of AZOS_PORT_POOL_BYTES laid out at initialisation, and shall
+  allocate no memory after initialisation.
+- **Rationale:** Memory use is fixed and known before flight; no allocation can fail in
+  operation.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-020 Processor port
+
+- **Requirement:** AZOS shall reach the processor only through a port interface that provides an
+  execution clock, a watchdog service, a module reset service and optional critical-section
+  services, and a host port shall provide these services on a desktop computer.
+- **Rationale:** The kernel is independent of the processor; the host port lets the whole
+  system run in simulation and test.
+- **Allocation:** kernel, `ports/host`
+- **DAL:** A
+
+## 3 Hardware abstraction layer
+
+### HLR-HAL-001 Platform independence
+
+- **Requirement:** The flight software shall reach every device only through one table of HAL
+  operations and a context pointer, and the HAL shall give the lane identity read from the
+  lane's strapping.
+- **Rationale:** The same application runs unchanged on every platform that provides the
+  operations (simulator, bench, target).
+- **Allocation:** `hal/include/hal.h`, `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-002 Device inputs with validity
+
+- **Requirement:** Each HAL input service (IMU, AHRS, air data, radar altimeter, GNSS, inceptors,
+  rotor speed, engines, actuator feedback, power, cockpit) shall return the latest data of its
+  device and a status that tells whether the device reports them valid.
+- **Rationale:** The application never uses data a device has declared invalid.
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-003 Hardware test services
+
+- **Requirement:** The HAL shall report a failed device through the status of its read service,
+  and shall provide RAM, program-memory CRC, watchdog and I/O wrap-around test services.
+- **Rationale:** Built-in test can check the hardware without knowing the platform.
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-004 Latched cockpit pushbuttons
+
+- **Requirement:** The HAL shall latch each cockpit pushbutton press until the cockpit discretes
+  are next read.
+- **Rationale:** A short press between two reads is not lost.
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-005 Actuator and engine outputs
+
+- **Requirement:** The HAL shall pass this lane's servo position commands, servo engage relay and
+  auxiliary pump commands, and the engine fuel flow, fuel valve, ignition and starter commands,
+  to the hardware.
+- **Rationale:** All outputs that move the aircraft go through one defined interface.
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-006 Cross-channel data link
+
+- **Requirement:** The HAL shall broadcast a message of up to HAL_CCDL_MAX bytes from this lane
+  on each of HAL_CCDL_CHANNELS CCDL channels, and shall return the latest message received from
+  each lane on each channel.
+- **Rationale:** The lanes exchange sensor data and commands for voting and monitoring.
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-007 Data bus, maintenance port and non-volatile memory
+
+- **Requirement:** The HAL shall send messages of up to HAL_BUS_MAX bytes on the display data bus,
+  exchange text lines of up to HAL_MAINT_MAX bytes with the maintenance port, and read and write
+  HAL_NVM_SIZE bytes of non-volatile memory, rejecting bus messages and memory accesses outside
+  these limits.
+- **Rationale:** Telemetry, maintenance and the fault log need these services.
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
+## 4 FCS: lane architecture
+
+### HLR-FCS-001 Partitioned lane software
+
+- **Requirement:** Each lane shall run the flight software as four AZOS partitions (P0 FCS, P1
+  ENGINE, P2 HEALTH, P3 IO) on a fixed schedule table, with the flight and engine control
+  processes released every 10 ms minor frame, and with data passing between partitions only
+  through AZOS ports.
+- **Rationale:** Functions of different criticality are separated so that each can be
+  developed and verified at its own DAL.
+- **Allocation:** lane configuration (`fcs_lane.c`), all partitions
+- **DAL:** A
+
+### HLR-FCS-002 Triplex lanes with dissimilar control laws
+
+- **Requirement:** The flight control computer shall have three lanes running the same software
+  except for the control-law implementation, which shall differ between lanes: floating point
+  with forward-Euler integration in lane A, Q16.16 fixed point in lane B, and a state-space form
+  with trapezoidal integration in lane C.
+- **Rationale:** Three lanes tolerate one lane failure; dissimilar control-law code makes it less
+  likely that one coding error affects all lanes.
+- **Allocation:** lane configuration, P0
+- **DAL:** A
+
+### HLR-FCS-003 Lane state
+
+- **Requirement:** Each lane shall be in state PBIT from power-up until its power-up BIT ends,
+  then OPERATE if the BIT passed and FAILED if it failed; it shall become FAILED when it latches
+  a self-detected fault and return to OPERATE only on an FCC reset with the power-up BIT passed.
+- **Rationale:** The lane state decides whether the lane may drive the servos and is reported to
+  the crew.
+- **Allocation:** P0
+- **DAL:** A
+
+## 5 FCS: sensors, voting and CCDL
+
+### HLR-FCS-010 Sensor acquisition and exchange
+
+- **Requirement:** Every minor frame each lane shall read its own sensors and cockpit discretes,
+  send them with a counter and a CRC-32 to the other lanes over the CCDL, and accept a message
+  from another lane only when it is intact, comes from the expected lane and carries a counter
+  different from that of the last message accepted.
+- **Rationale:** Every lane votes on the same set of sensor data; corrupt or repeated messages
+  are not used.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-011 Sensor value voting
+
+- **Requirement:** Each lane shall vote each sensor group from the sensors taking part: the
+  middle value of three, the mean of two, the value of one; angles shall be voted correctly
+  across the 0 / 2 pi wrap.
+- **Rationale:** One erroneous sensor cannot pass to the control laws.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-012 Sensor failure detection and isolation
+
+- **Requirement:** With three sensors taking part, each lane shall latch as failed a sensor that
+  differs from the voted value by more than the group threshold for SENSOR_PERSIST (10)
+  consecutive frames, shall exclude failed, invalid and non-finite sensors from the vote, and
+  shall declare a group valid while at least one sensor takes part.
+- **Rationale:** A failed sensor is removed so that a second failure can still be handled.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-013 Discrete signal voting
+
+- **Requirement:** Each lane shall majority-vote the weight-on-wheels, maintenance and direct-law
+  switches and the cockpit pushbuttons over the fresh lane messages, and take the middle
+  position of each engine control switch.
+- **Rationale:** All lanes act on the same discrete inputs, and one failed switch contact cannot
+  change a mode.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-014 Output command voting
+
+- **Requirement:** Each lane shall send its servo commands to the other lanes over the CCDL every
+  minor frame and drive its servos with the value vote of the commands of the engaged lanes that
+  are not voted out (its own command when no lane takes part).
+- **Rationale:** The servos receive the same command from every healthy lane, and one faulty
+  lane is outvoted.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-015 Cross-lane monitoring
+
+- **Requirement:** Each lane shall vote failed a lane whose CCDL link has failed, or whose command
+  differs from the vote by more than OUTPUT_THRESHOLD (0.06) for OUTPUT_PERSIST (5) consecutive
+  frames, and a lane voted failed by both other lanes shall be voted out until an FCC reset.
+- **Rationale:** A faulty lane is found and removed by the healthy lanes.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-016 Lane self-monitoring and output engagement
+
+- **Requirement:** Each lane shall close its servo engage relay only while it is OPERATE with no
+  latched self-detected fault, and shall latch a self-detected fault when its own command
+  miscompares with the vote, when it is voted out, or when the read-back of its servo drive
+  differs from its command (wrap-around monitor).
+- **Rationale:** A lane that knows or is told it is faulty disconnects itself from the servos.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-017 Lane equalisation
+
+- **Requirement:** Each lane shall keep its control-law state consistent with the other lanes by
+  equalising its integrators to the vote of the integrators of the lanes in the output vote,
+  computing protection limits from the voted servo command, and, with no lane engaged in flight,
+  tracking the voted servo positions. A disengaged lane shall also take the vote of the engaged
+  lanes' guidance states (velocity-loop integrators and commands, position, altitude, heading
+  and speed references).
+- **Rationale:** Integrators of different lanes would otherwise drift apart and trip the output
+  monitors; tracking gives a bumpless engagement.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-018 FCC reset and re-engagement
+
+- **Requirement:** An FCC RESET pressed by the crew shall clear each lane's latched faults and
+  vote-outs, after which a lane shall re-engage only once its command has agreed with the vote
+  for REENGAGE_FRAMES (1 s), or at once when no other lane is engaged.
+- **Rationale:** A lane disconnected by a transient can be recovered by the crew, but only if it
+  is shown to agree with the others.
+- **Allocation:** P0; P2 counts the FCC RESET presses
+- **DAL:** A
+
+## 6 FCS: navigation
+
+### HLR-FCS-020 Attitude and angular rates
+
+- **Requirement:** Each lane shall provide attitude and heading from the voted AHRS and body
+  rates from the voted IMU, valid only while those groups are valid, with angles kept in their
+  defined ranges.
+- **Rationale:** The control laws need attitude and rates and must know when they are lost.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-021 Velocity and position
+
+- **Requirement:** Each lane shall provide position, north-east velocity, velocity in the heading
+  frame and ground speed from the voted GNSS, valid only while the GNSS is valid.
+- **Rationale:** Translational rate command, position hold and navigation need velocity and
+  position.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-022 Altitude and vertical speed
+
+- **Requirement:** Each lane shall estimate altitude and vertical speed with a complementary
+  filter that integrates the vertical acceleration and is corrected toward the GNSS altitude
+  and vertical speed, or toward the barometric values without GNSS.
+- **Rationale:** The vertical axis needs a smooth, low-lag vertical speed.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-023 Height above ground, airspeed and load factor
+
+- **Requirement:** Each lane shall provide height above ground (the radar altimeter when valid and
+  in range, otherwise altitude minus the last ground elevation), airspeed (indicated airspeed,
+  or ground speed without air data) and load factor.
+- **Rationale:** Landing, autorotation, flight phases and protections depend on these values.
+- **Allocation:** P0
+- **DAL:** A
+
+## 7 FCS: modes, phases and laws
+
+### HLR-FCS-030 Pilot inceptor shaping
+
+- **Requirement:** The FCS shall apply a dead band to the cyclic and pedal inputs, and shall map
+  the collective lever to a vertical-speed command that is zero inside a centre detent and
+  rises linearly to CLIMB_MAX at full up and to -DESC_MAX at full down.
+- **Rationale:** Small unintended inputs give no command, and the lever centre is a defined
+  hands-off position.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-031 Flight phase
+
+- **Requirement:** Each lane shall determine the flight phase every minor frame (POWER_UP, PBIT,
+  PBIT_FAIL, MAINTENANCE, GROUND_OFF, ENGINE_START, GROUND_IDLE, GROUND_RUN, SHUTDOWN, TAKEOFF,
+  HOVER, FORWARD_FLIGHT, LANDING, AUTOROTATION) from the BIT status, maintenance mode, weight on
+  wheels, engine states, rotor speed, height and vertical speed.
+- **Rationale:** Modes, monitors and alerts depend on the phase of flight.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-032 Control law selection and reversion
+
+- **Requirement:** Each lane shall select DIRECT law when the pilot selects it or the body rates
+  are invalid, otherwise DEGRADED law when the attitude is invalid, otherwise NORMAL law; a
+  reversion from NORMAL shall be kept until an FCC reset finds the conditions for NORMAL
+  restored.
+- **Rationale:** The aircraft stays controllable with reduced sensor data, and the law does not
+  toggle on an intermittent fault.
+- **Allocation:** P0
+- **DAL:** A
+
+## 8 FCS: guidance and control laws
+
+### HLR-FCS-033 Low-speed velocity command and position hold
+
+- **Requirement:** In NORMAL law at low speed with valid velocity, the cyclic shall command ground
+  velocity (translational rate command), and with the cyclic centred position hold shall engage
+  near the hover; without valid velocity the cyclic shall command attitude.
+- **Rationale:** Low workload near the ground and in the hover, with a fall-back when GNSS
+  velocity is lost.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-034 Forward-flight mode
+
+- **Requirement:** The FCS shall enter forward-flight mode when airborne above 15 m/s ground speed
+  and leave it below 10 m/s or on the ground; in this mode the longitudinal cyclic shall change
+  a speed reference held by the velocity loop and the lateral cyclic shall command bank angle.
+- **Rationale:** At speed the pilot sets a speed and a turn instead of a ground velocity.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-035 Heading hold and turn coordination
+
+- **Requirement:** The FCS shall command yaw rate from the pedals at low speed, coordinate turns in
+  forward flight, and hold the present heading when the controlling inceptor is centred.
+- **Rationale:** Heading stays where the pilot left it, and turns at speed need no pedal.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-036 Vertical axis control
+
+- **Requirement:** The FCS shall control the collective in one of the heave modes: vertical-speed
+  command from the lever, altitude hold with the lever in the detent, ground mode on the
+  ground, and direct lever control when altitude is not valid.
+- **Rationale:** Height is held hands-off; the pilot keeps direct authority when the estimate is
+  lost.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-037 Autopilot modes
+
+- **Requirement:** The FCS shall provide the autopilot modes ALT, HDG, SPD, NAV, HOVER, AUTO T/O
+  and AUTO LAND, engaged by cockpit buttons only when available and disengaged by AP OFF, by a
+  pilot input on an axis the mode controls, or when the law is not NORMAL, with AP DISCONNECT
+  shown for 2 s when modes drop.
+- **Rationale:** Upper modes reduce workload but always yield to the pilot and to a law
+  reversion.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-038 Automatic take-off and landing
+
+- **Requirement:** AUTO T/O shall climb at 1.5 m/s to AUTO_TO_HEIGHT (10 m) and then hold altitude,
+  and AUTO LAND shall descend at 1 m/s above 5 m and 0.5 m/s below and end at touchdown.
+- **Rationale:** Repeatable vertical take-off and landing in the hover.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-039 Autorotation assistance
+
+- **Requirement:** When no engine delivers power in flight, the FCS shall govern rotor speed with
+  the collective (heave mode NR_GOV, biased by the lever) and, below 25 m with more than 8 m/s
+  forward speed, command a flare of at least 12 deg nose up.
+- **Rationale:** Rotor speed must be kept after a total power loss for a safe landing.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-040 Flight envelope protections
+
+- **Requirement:** The FCS shall keep its commands within fixed attitude, rate, acceleration and
+  speed limits, limit the descent rate by height above ground, and limit the collective when
+  the engine torque margin is below 15 % or, outside autorotation, the rotor speed is below 95 %.
+- **Rationale:** The pilot or an upper mode cannot command the aircraft outside its envelope,
+  overtorque the engines or droop the rotor.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-041 NORMAL law
+
+- **Requirement:** In NORMAL law in flight, the control law shall give attitude command with rate
+  damping and integral action in pitch and roll, yaw-rate command with collective feedforward
+  in yaw, and the commanded heave mode on the collective.
+- **Rationale:** The full-authority law used with all sensors available.
+- **Allocation:** P0 (control-law implementation of each lane)
+- **DAL:** A
+
+### HLR-FCS-042 DEGRADED law
+
+- **Requirement:** In DEGRADED law the cyclic shall command pitch rate (20 deg/s at full
+  deflection) and roll rate (40 deg/s) and the pedals yaw rate (30 deg/s), with the lever
+  setting the collective directly.
+- **Rationale:** Rate command needs only body rates, so it remains when attitude is lost.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-043 DIRECT law
+
+- **Requirement:** In DIRECT law the servo commands shall be proportional to the inceptors, with
+  rate damping while body rates are valid and with no integrators.
+- **Rationale:** The last-resort law depends on as few sensors as possible.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-044 On-ground control
+
+- **Requirement:** On the ground in NORMAL law, the control law shall bring the collective to flat
+  pitch unless a climb is commanded, give the cyclic 0.3 of its flight authority with the
+  attitude integrators held at zero, and command the tail rotor directly from the pedals.
+- **Rationale:** No integrator wind-up or dynamic rollover tendency while on the ground.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-045 Servo mixing and limits
+
+- **Requirement:** The control law shall limit the axis commands (pitch, roll and yaw to -1..1,
+  collective to 0..1 and to the collective limit) and mix them into the forward, left and
+  right swashplate servos and the tail-rotor servo, each limited to -1..1.
+- **Rationale:** Servo commands stay within actuator travel, and the protections act on the
+  collective.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-046 Law-change transients
+
+- **Requirement:** A change of control law or of weight on wheels shall not cause a step in the
+  axis commands; the difference shall fade out over time.
+- **Rationale:** A reversion or touchdown does not jolt the aircraft.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-047 Equivalent dissimilar implementations
+
+- **Requirement:** The three control-law implementations shall implement the same control laws,
+  so that, given the same inputs, their servo commands agree within the output monitor
+  threshold in every law.
+- **Rationale:** Dissimilar code must not cause healthy lanes to be voted out.
+- **Allocation:** P0 (`apps/fcs/lanes`)
+- **DAL:** A
+
+## 9 FCS: engine control
+
+### HLR-FCS-050 Engine control
+
+- **Requirement:** Partition P1 shall control the fuel flow, fuel valve, ignition and starter of
+  both engines every minor frame, through a state machine for each engine (OFF, START, IDLE,
+  FLY, OEI, SHUTDOWN, FAILED, ABORT) driven by its cockpit engine control switch (OFF, IDLE,
+  FLY).
+- **Rationale:** The flight control computer replaces the hydro-mechanical engine controls.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-051 Engine start and start abort
+
+- **Requirement:** When the switch leaves OFF, P1 shall start the engine automatically, change to
+  IDLE at N1 66 %, and abort the start when TOT exceeds 850 deg C, when no light-off is seen
+  within 10 s of fuel on, when the start lasts more than 45 s, or when the switch returns to
+  OFF.
+- **Rationale:** Hot, hung and failed starts are stopped before they damage the engine.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-052 Fuel scheduling
+
+- **Requirement:** P1 shall schedule fuel during the start, govern N1 to 70 % at IDLE, limit the
+  rate of change of fuel and keep a minimum fuel flow while the engine runs, and command no
+  fuel, ignition or starter with the fuel valve closed in OFF, SHUTDOWN, FAILED and ABORT.
+- **Rationale:** Avoids flame-out, compressor surge and fuel in a stopped engine.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-053 Rotor speed governing
+
+- **Requirement:** With an engine in FLY or OEI, P1 shall govern main rotor speed to 100 % with a
+  collective feedforward and a proportional-integral loop on rotor speed.
+- **Rationale:** Rotor speed must stay near nominal through collective changes.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-054 Engine limits
+
+- **Requirement:** P1 shall limit fuel so that N1, TOT and torque stay within their limits (both
+  engines operating: 102 %, 850 deg C, 100 %; one engine inoperative: 105 %, 900 deg C, 130 %),
+  and shall report the smallest torque margin and any exceedance.
+- **Rationale:** Engine limits are protected automatically, and P0 uses the margin for the
+  collective limit.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-055 Engine failure detection
+
+- **Requirement:** P1 shall declare an engine FAILED when its N1 stays below 55 % for 0.3 s in
+  IDLE, FLY or OEI, and report the failure.
+- **Rationale:** An engine failure triggers OEI operation, the crew alert and autorotation
+  assistance.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-056 One engine inoperative
+
+- **Requirement:** When the other engine stops delivering power in flight, P1 shall change an
+  engine in FLY to OEI, with the OEI limits, return it to FLY when both deliver power again or
+  on the ground, and report the OEI condition.
+- **Rationale:** The remaining engine may use its contingency rating after an engine failure.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-057 Resuming control of a running engine
+
+- **Requirement:** When P1 starts and finds an engine already running (switch at IDLE or FLY,
+  valid engine data, N1 at or above 66 %), it shall take control in the state of the switch
+  without cutting fuel.
+- **Rationale:** A restart of the computer in flight must not shut down a running engine.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-058 Torque sharing
+
+- **Requirement:** With both engines in FLY and the other engine's N1 at or above 75 %, P1 shall
+  add to each engine's fuel a correction proportional to the other engine's torque minus its
+  own, limited to between 0 and a maximum, so that sharing only ever raises the lower engine.
+- **Rationale:** The engines share the load evenly, without taking fuel from a healthy engine
+  while the other one fails.
+- **Allocation:** P1
+- **DAL:** A
+
+## 10 FCS: health, BIT, fault management and crew alerting
+
+### HLR-FCS-060 Power-up BIT
+
+- **Requirement:** At power-up each lane shall run a power-up BIT (processor, RAM, program
+  memory, configuration CRC, NVM, watchdog and I/O wrap-around tests, then the CCDL links in
+  triplex operation and the lane's own sensor and servo data) and report the result to P0.
+- **Rationale:** A lane with a latent hardware fault does not engage.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-061 Fault detection and tracking
+
+- **Requirement:** P2 shall keep each detected fault, identified by code and detail, as active or
+  inactive, apply a persistence time to analogue monitors before declaring a fault, record
+  AZOS health-monitor events as faults, and derive the lane health (OK, DEGRADED or FAILED).
+- **Rationale:** One place knows every fault of the lane, for alerting, logging and maintenance.
+- **Allocation:** P2 (P1 supplies the engine monitoring data)
+- **DAL:** B
+
+### HLR-FCS-062 Fault log
+
+- **Requirement:** P2 shall record the first activation of each fault after power-up in a fault
+  log in NVM (sequence number, time, power cycle, fault, flight phase, law, lane and CRC),
+  keeping the newest LOG_CAP (256) records across power cycles and identifying corrupt records.
+- **Rationale:** Faults can be found and repaired after the flight.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-063 Continuous BIT
+
+- **Requirement:** During operation each lane shall monitor the sensors, CCDL links, lane
+  vote-outs, its own wrap-around and miscompare, servo tracking, hydraulic pressure, bus
+  voltage, rotor speed, control law and engine indications, and shall test a RAM region and the
+  AZOS configuration CRC in the background.
+- **Rationale:** Faults that occur in operation are detected and reported.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-064 Health partition restart
+
+- **Requirement:** A warm restart of P2 shall keep the power-up BIT result, the FCC reset count
+  and the fault-log position, so that it does not disengage the lane.
+- **Rationale:** Recovery of the DAL B partition must not reduce the redundancy of the DAL A
+  functions.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-065 Initiated BIT
+
+- **Requirement:** On request, on the ground with the rotor stopped, both engines off and the
+  power-up BIT passed, P2 shall run an initiated BIT (hydraulic pressure, servo stroke, engage
+  relay and memory tests), abort it if the aircraft leaves the ground or an engine leaves OFF,
+  and report its progress and result.
+- **Rationale:** The maintainer can check the actuators and the engage path before flight.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-072 Crew alerting
+
+- **Requirement:** P2 shall evaluate the crew alerts of Table 1 every fault-management frame and
+  list the active ones with warnings first, then cautions, then advisories.
+- **Rationale:** The crew is told of every condition that needs action, most urgent first.
+- **Allocation:** P2
+- **DAL:** B
+
+Table 1: crew alerts. "Available" means the status message from P0 or P1 is fresh; a fault is
+"active" in the P2 fault table (HLR-FCS-061).
+
+| Message | Level | Condition |
+|---|---|---|
+| ENG 1 FAIL, ENG 2 FAIL | Warning | engine status available and the engine reports a failure or is in state FAILED |
+| ROTOR LOW | Warning | rotor-low fault active |
+| ROTOR HIGH | Warning | rotor-high fault active |
+| FCS DIRECT | Warning | active law DIRECT |
+| DUAL ENG OUT | Warning | airborne and neither engine in FLY or OEI |
+| FCS DEGRADED | Caution | active law DEGRADED |
+| FCC LANE A, B, C | Caution | the lane is not engaged, is voted out, or its CCDL link has failed |
+| HYD 1 PRESS, HYD 2 PRESS | Caution | hydraulic-low fault of that system active |
+| OEI | Caution | engine status reports one engine inoperative |
+| ENG 1 TOT HIGH, ENG 2 TOT HIGH | Caution | over-temperature fault of that engine active |
+| ENG 1 OVERTORQUE, ENG 2 OVERTORQUE | Caution | over-torque fault of that engine active |
+| ACTUATOR | Caution | a servo tracking fault active |
+| AHRS FAIL, IMU FAIL | Caution | the voted group is invalid |
+| ENG 1 START ABORT, ENG 2 START ABORT | Caution | engine status reports the start aborted |
+| FCC POWER | Caution | power-low fault active |
+| GNSS FAIL, RADALT FAIL, AIR DATA FAIL | Advisory | the voted group is invalid |
+| SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid |
+| MAINT MODE | Advisory | maintenance mode active |
+| IBIT IN PROGRESS | Advisory | initiated BIT running |
+| ENG 1 STARTING, ENG 2 STARTING | Advisory | the engine is in state START |
+| AP DISCONNECT | Advisory | P0 reports autopilot modes dropped in the last 2 s |
+| FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
+
+### HLR-FCS-073 Crew alert inhibition
+
+- **Requirement:** P2 shall inhibit crew alerts where they would be nuisance alerts: lane alerts
+  during POWER_UP and PBIT, alerts for other lanes in single-lane (simplex) operation, DUAL ENG
+  OUT on the ground, and FCC FAULT LOGGED in flight and in maintenance mode.
+- **Rationale:** Nuisance alerts reduce the crew's trust in real ones.
+- **Allocation:** P2
+- **DAL:** B
+
+## 11 FCS: maintenance
+
+### HLR-FCS-080 Maintenance mode
+
+- **Requirement:** P2 shall enter maintenance mode only when the maintenance switch is on, the
+  aircraft is on the ground, the rotor is stopped, both engines are OFF, the power-up BIT has
+  passed and no initiated BIT runs, and shall leave it when the switch is turned off, the
+  aircraft leaves the ground or the rotor turns.
+- **Rationale:** Functions that move the controls on the ground are only possible when it is safe.
+- **Allocation:** P2 (P0 suppresses command miscompares in rotor-stopped phases)
+- **DAL:** B
+
+### HLR-FCS-081 Servo rigging
+
+- **Requirement:** In maintenance mode the FCS shall let a maintainer drive one servo at a time to
+  a position in -1..1 with the other servos at zero (rigging), and shall end rigging when
+  maintenance mode ends. The servo drive of rigging and IBIT shall reach the servos only while
+  the flight-critical partition's own data show weight on wheels and the rotor below 5 %.
+- **Rationale:** Servo travel and rigging can be checked without external equipment, and no
+  fault of the maintenance functions can move a servo in flight (FHA.md FC16).
+- **Allocation:** P2 (the rigging function, level B); P0 applies the drive behind its own
+  interlock (level A)
+- **DAL:** A
+
+### HLR-FCS-082 Maintenance terminal
+
+- **Requirement:** Each lane shall provide a text command interface on the maintenance port with
+  the commands status, faultlog, params, ibit, clearlog and rig, accept clearlog and rig only
+  in maintenance mode, and answer an unknown command with UNKNOWN COMMAND.
+- **Rationale:** The maintainer reads status and the fault log and starts tests from a terminal.
+- **Allocation:** P3 (line transport), P2 (command handling)
+- **DAL:** D
+
+### HLR-FCS-083 Engine start inhibit
+
+- **Requirement:** P1 shall not begin an engine start while P2 inhibits engine starts (maintenance
+  mode active or initiated BIT running).
+- **Rationale:** The rotor must not turn while people work on the controls or the IBIT drives
+  the servos.
+- **Allocation:** P1 (P2 sets the inhibit)
+- **DAL:** A
+
+## 12 FCS: telemetry
+
+### HLR-FCS-090 Telemetry
+
+- **Requirement:** Each lane shall send a telemetry frame on the display data bus every 20 ms with
+  the flight-control, engine and health data (including the active crew alerts), the AZOS
+  processor load, the control-law execution time, the budget overrun count and the AZOS event
+  count.
+- **Rationale:** Displays and the ground station show the state of the system and its timing
+  margins.
+- **Allocation:** P3 (P0, P1 and P2 publish their parts)
+- **DAL:** D

@@ -1,0 +1,127 @@
+// AZOS ground station entry point: builds every view, wires the top bar and runs the display loop.
+
+import { Store } from './store.js';
+import { Net } from './net.js';
+import { Scene3D } from './scene3d.js';
+import { PFD, FMA } from './pfd.js';
+import { EngineDisplay, CasList } from './engines.js';
+import { Input } from './input.js';
+import { Panels } from './panels.js';
+import { $, fmtTime, isTyping, reportError, setText, setClass } from './util.js';
+
+const store = new Store();
+const net = new Net(store);
+
+const scene = new Scene3D($('#view3d'), store);
+const fma = new FMA($('#fma'), store);
+const pfd = new PFD($('#pfd'), store);
+const engines = new EngineDisplay($('#eng'), store);
+const cas = new CasList($('#cas'), store);
+const input = new Input(net, store, $('#input-ind'));
+const panels = new Panels($('#tabs'), $('#tab-body'), store, net, input);
+
+// ---------------------------------------------------------------- top bar
+const tb = {
+  dot: $('#conn-dot'),
+  conn: $('#conn-text'),
+  time: $('#tb-time'),
+  run: $('#tb-run'),
+  rx: $('#tb-rx'),
+  fps: $('#tb-fps'),
+  inp: $('#tb-input'),
+  tx: $('#tb-tx'),
+  pause: $('#tb-pause'),
+};
+
+net.on('state', (s) => {
+  setClass(tb.dot, 'dot' + (s === 'open' ? ' ok' : s === 'closed' ? ' bad' : ''));
+  setText(tb.conn, s === 'open' ? 'CONNECTED' : s === 'closed' ? 'NO LINK - RETRY' : 'CONNECTING');
+});
+net.on('tx', ({ cmd, ok }) => {
+  setText(tb.tx, ok ? cmd : `${cmd}  (not sent: offline)`);
+  setClass(tb.tx, 'mono tx' + (ok ? '' : ' bad'));
+});
+
+const banner = $('#crash-banner');
+const crashReason = $('#crash-reason');
+store.on('status', (s) => {
+  setText(tb.run, s.paused ? 'PAUSED' : `${Number(s.speed) || 1}×`);
+  setClass(tb.run, 'mono' + (s.paused ? ' paused' : ''));
+  setText(tb.pause, s.paused ? 'RESUME' : 'PAUSE');
+  banner.hidden = !s.crashed;
+  if (s.crashed) setText(crashReason, s.crash_reason || 'no reason given');
+});
+store.on('schema', () => {
+  banner.hidden = true;
+});
+tb.pause.addEventListener('click', () => {
+  const paused = store.status && store.status.paused;
+  net.send(paused ? 'sim resume' : 'sim pause');
+  tb.pause.blur();
+});
+banner.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-reset]');
+  if (b) panels.resetSim(b.dataset.reset);
+});
+
+// camera
+$('#cam-btn').addEventListener('click', (e) => {
+  scene.cycleCamera();
+  e.currentTarget.blur();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyV' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.cycleCamera();
+});
+const camParam = new URLSearchParams(location.search).get('cam');
+if (camParam) {
+  const i = ['chase', 'cockpit', 'orbit'].indexOf(camParam.toLowerCase());
+  if (i >= 0) scene.setMode(i);
+}
+
+$('#err-toast').addEventListener('click', (e) => {
+  e.currentTarget.hidden = true;
+  e.currentTarget.textContent = '';
+});
+
+// ---------------------------------------------------------------- display loop
+let last = performance.now();
+let frames = 0;
+let statT = last;
+let lastSeq = 0;
+
+function step(name, fn) {
+  try {
+    fn();
+  } catch (err) {
+    reportError(name, err);
+  }
+}
+
+function loop(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+  last = now;
+  step('3D view', () => scene.update(dt, now));
+  step('PFD', () => pfd.draw(now));
+  step('engine display', () => engines.draw(now));
+  step('inceptor indicator', () => input.drawIndicator());
+  step('panels', () => panels.tick(now));
+  frames++;
+  if (now - statT >= 500) {
+    const span = (now - statT) / 1000;
+    setText(tb.fps, String(Math.round(frames / span)));
+    setText(tb.rx, `${Math.round((store.frameSeq - lastSeq) / span)} Hz`);
+    lastSeq = store.frameSeq;
+    frames = 0;
+    statT = now;
+    setText(tb.time, fmtTime(store.simT));
+    document.body.classList.toggle('stale', store.stale);
+    setText(tb.inp, input.sourceText);
+    setClass(tb.inp, 'mono' + (input.focused ? '' : ' c-amber'));
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+net.connect();
+
+// handle for debugging from the browser console
+window.gs = { store, net, scene, pfd, fma, engines, cas, input, panels };

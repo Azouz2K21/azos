@@ -1,0 +1,119 @@
+# Software Verification Cases and Procedures (SVCP)
+
+| Document | Revision | Status |
+|---|---|---|
+| AZOS-SVCP | Draft A | Demonstration project. Not reviewed by a certification authority. |
+
+This document says how to run each verification activity of [SVP.md](SVP.md) and where its
+results go. All commands run from the repository root in a POSIX shell (on Windows, Git Bash
+with MinGW-w64 gcc and GNU make).
+
+## 1 Test cases
+
+A test case is one C function in `tests/` with a `@verifies` comment directly above it, listed
+in its suite's case table with a readable name:
+
+```c
+/* @verifies LLR-AZOS-SCH-011 LLR-AZOS-SCH-012 HLR-AZOS-003 */
+static void process_enable_rules(void)
+...
+static const ut_case_t cases[] = { ..., { "process enable rules", process_enable_rules }, ... };
+```
+
+| Suite | File | Content |
+|---|---|---|
+| AZOS kernel | `tests/unit/test_azos.c` | configuration check, scheduling, time base, partitions, ports, health monitor, event log, watchdog, slack, statistics, integrity services; uses a test port with a settable clock |
+| Flight control software | `tests/unit/test_fcs.c` | utilities, voting, and back-to-back runs of the three control-law implementations in every law, on the ground, with rigging, limits and transitions |
+| Scenarios | `tests/scenarios/test_scenarios.c` | 19 closed-loop cases that fly the three lanes against the simulator in `sim/`: power-up, engine start, take-off, hover, wind, cruise, lane hardover, halt and power cycle, sensor faults, CCDL babble, engine failures, autorotation entry, maintenance, a corrupted health partition, IBIT and the fault log |
+
+The inputs, expected results and pass criteria of each case are the `UT_ASSERT`, `UT_EQ` and
+`UT_NEAR` checks in its body; the comment above the case and the requirement it names are the
+case's description. [trace-matrix.md](trace-matrix.md) lists the cases against the
+requirements.
+
+## 2 Procedures
+
+### 2.1 Build
+
+```sh
+make clean
+make -j4 all                 # unit tests, scenario tests and the simulator
+```
+
+Pass: exit status 0. Any compiler warning in airborne code fails the build (`-Werror`).
+Output: `build/obj/` (objects and dependency files), `build/unit_tests[.exe]`.
+
+### 2.2 Requirements-based tests
+
+```sh
+set -o pipefail; mkdir -p build
+make test 2>&1 | tee build/test-log.txt
+```
+
+Each case prints `ok` or `FAIL`; a failing check prints the file, line, expression and the
+values. The run ends with `N cases, M failed` and the executable exits with the number of
+failed cases (at most 100), which makes `make` fail. Pass: `0 failed` and exit status 0.
+
+### 2.3 Trace check
+
+```sh
+make trace                                   # python3 tools/trace.py --check
+python3 tools/trace.py --sdd --matrix        # regenerate the SDD and the trace matrix
+git diff --stat docs/do178c                  # generated files must be committed if changed
+```
+
+Pass: `Trace check passed`. The summary gives the requirement counts and coverage of the trace;
+LLRs without a test and LLRs without "shall" are listed as warnings for review.
+
+### 2.4 Structural coverage
+
+```sh
+make coverage                # clean, rebuild with -O0 --coverage, run the tests
+mkdir -p coverage
+gcovr -r . --filter 'kernel/' --filter 'ports/' --filter 'hal/' --filter 'apps/' \
+      --html-details coverage/index.html build/obj
+```
+
+Coverage data (`*.gcno`, `*.gcda`) are written next to the objects in `build/obj/`. The report
+in `coverage/` is not under version control; for a baseline it is archived with the CI logs.
+Each line or branch not covered is analysed and resolved as SVP.md section 4 says. This
+procedure has not yet been run for a baseline.
+
+### 2.5 Design documentation (no verification credit)
+
+```sh
+doxygen Doxyfile             # HTML in docs/doxygen/
+```
+
+### 2.6 Reviews
+
+Reviews use the checklists of SVP.md section 2. The record of a review is a Markdown file in
+`docs/do178c/records/` (to be created) naming the items and their commit, the reviewer, the
+findings and their closure, or the review comments of the pull request that carried the change.
+
+## 3 Results
+
+| Result | Where |
+|---|---|
+| Build and test logs | GitHub Actions log of the commit (Ubuntu and Windows); local runs in `build/test-log.txt` |
+| Trace check | console output of `make trace`; `docs/do178c/trace-matrix.md` and `SDD-LLR.md` at the commit |
+| Coverage | `coverage/` (archived with the baseline) |
+| Reviews and analyses | `docs/do178c/records/` or the pull request |
+
+## 4 Results observed for this revision
+
+On 2026-11-30, on Windows 11 with gcc 11.2.0, GNU Make 4.3 and Python 3.9.6, and on Ubuntu 24.04
+(WSL) with gcc 13.3, at the commit that merged this document set:
+
+- `make test`: 37 unit cases (23 kernel, 14 flight control software) and 19 scenario cases,
+  0 failed, on both hosts.
+- `make trace`: passed with no warnings; 82 HLRs, 342 LLRs; every LLR traces to an HLR and every
+  HLR has an LLR; 127 of 342 LLRs (37.1 %) and 68 of 82 HLRs (directly or through an LLR) are
+  named by a test.
+- `make coverage` on Ubuntu, unit and scenario tests together, measured with gcov (gcovr was
+  not installed): statements 90.5 % (2910 of 3217), branches taken 75.8 % (1719 of 2268) over
+  the airborne files. Lowest: `fcs_maint.c` (64 % of statements), `fcs_guidance.c` (78 %),
+  `fcs_modes.c` (82 %). MC/DC is not measured. No credit is taken: the tools are not qualified,
+  the scenario tests exercise code beyond the requirements they name, and the gaps have not
+  been analysed.
+- Reviews: not done.

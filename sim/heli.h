@@ -1,0 +1,88 @@
+/**
+ * @file heli.h
+ * @brief Flight dynamics model of a light twin-engine helicopter (verification environment).
+ *
+ * Six-degree-of-freedom rigid body with a main rotor (blade-element thrust, momentum and
+ * empirical vortex-ring inflow with a dynamic-inflow lag, first-order tip-path-plane flapping,
+ * hub stiffness, ground effect), a ducted tail rotor, fuselage drag, horizontal stabiliser and
+ * fin, two turboshaft engines driving the rotor through a freewheel, rotor-speed dynamics,
+ * hydraulic servo actuators on a three-servo swashplate, skid ground contact with friction,
+ * wind and turbulence. Not airborne software: it only has to be credible enough to exercise
+ * the flight software in closed loop.
+ */
+#ifndef HELI_H
+#define HELI_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define HELI_ACTS 4
+#define HELI_ENGINES 2
+
+/** Engine state of the model. */
+typedef struct {
+    double n1;        /**< Gas generator speed, %. */
+    double tot;       /**< Turbine outlet temperature, deg C. */
+    double power;     /**< Shaft power, W. */
+    double torque;    /**< Torque, % of maximum continuous. */
+    double oil;       /**< Oil pressure, bar. */
+    bool lit;         /**< Combustion. */
+} heli_engine_t;
+
+/** Inputs to the model for one step. */
+typedef struct {
+    double act_cmd[HELI_ACTS];   /**< Servo command (-1..1) when driven. */
+    bool act_driven;             /**< At least one lane drives the servos. */
+    double wf[HELI_ENGINES];     /**< Fuel demand 0..1. */
+    bool fuel_valve[HELI_ENGINES], ignition[HELI_ENGINES], starter[HELI_ENGINES];
+    bool aux_pump;               /**< Electric pump on hydraulic system 1. */
+    bool flameout[HELI_ENGINES]; /**< Fault: no combustion possible. */
+    bool hotstart[HELI_ENGINES]; /**< Fault: over-fuelling during start. */
+    bool hyd_fail[2];            /**< Fault: hydraulic system lost. */
+    uint8_t act_fault[HELI_ACTS];/**< 0 none, 1 jam, 2 slow. */
+    double wind_from_deg;        /**< Wind direction (from). */
+    double wind_speed;           /**< Wind speed, m/s. */
+    double turbulence;           /**< 0..1. */
+} heli_in_t;
+
+/** Model state and outputs. */
+typedef struct {
+    double t;                    /**< Time, s. */
+    double pos[3];               /**< North, east, down, m. */
+    double vel[3];               /**< Body velocity u, v, w, m/s. */
+    double phi, theta, psi;      /**< Euler angles, rad. */
+    double p, q, r;              /**< Body rates, rad/s. */
+    double omega;                /**< Rotor speed, rad/s. */
+    double beta_f, beta_r;       /**< Disc tilt forward and right relative to the shaft, rad. */
+    double vi;                   /**< Main rotor induced velocity, m/s. */
+    double act[HELI_ACTS];       /**< Servo positions. */
+    double hyd[2];               /**< Hydraulic pressure, bar. */
+    heli_engine_t eng[HELI_ENGINES]; /**< Engines. */
+    double gust[3];              /**< Turbulence, m/s NED. */
+    uint32_t rng;                /**< Random state. */
+    /* Outputs */
+    double wind[3];              /**< Total wind NED, m/s. */
+    double acc[3];               /**< Specific force, body, m/s^2. */
+    double vel_ned[3];           /**< Velocity NED. */
+    double thrust, tr_thrust;    /**< Rotor thrusts, N. */
+    double power_req;            /**< Rotor shaft power, W. */
+    double coll_deg, lon_deg, lat_deg, tr_deg; /**< Blade pitch, deg. */
+    double ground_force;         /**< Skid normal force, N. */
+    bool wow;                    /**< Skids loaded. */
+    bool crashed;                /**< Crash detected (model frozen). */
+    char crash_reason[64];       /**< Why. */
+    double tas;                  /**< True airspeed. */
+} heli_t;
+
+/** Reset conditions. */
+typedef enum { HELI_RESET_GROUND = 0, HELI_RESET_HOVER, HELI_RESET_CRUISE } heli_reset_t;
+
+void heli_reset(heli_t *h, heli_reset_t mode);
+void heli_step(heli_t *h, const heli_in_t *in, double dt);
+void heli_update_outputs(heli_t *h, const heli_in_t *in);
+double heli_nr(const heli_t *h);
+double heli_height(const heli_t *h);
+void heli_decode_swash(const double act[HELI_ACTS], double *coll, double *lon, double *lat);
+double heli_trim_wf(double n1);
+
+#endif /* HELI_H */

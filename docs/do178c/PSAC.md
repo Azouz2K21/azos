@@ -1,0 +1,117 @@
+# Plan for Software Aspects of Certification (PSAC)
+
+| Document | Revision | Status |
+|---|---|---|
+| AZOS-PSAC | Draft A | Demonstration project. Not submitted to or reviewed by a certification authority. |
+
+## 1 Purpose
+
+This plan states how the AZOS airborne software would be shown to meet the objectives of
+DO-178C. It is written as a realistic template for this repository. AZOS is a demonstration
+project: there is no aircraft programme, no applicant, and no agreement with a certification
+authority. Where this plan says "will", it describes the intended process; [SAS.md](SAS.md)
+records what has actually been done.
+
+## 2 System overview
+
+The system is a full-authority fly-by-wire flight control system for a legacy twin-engine
+helicopter, replacing its mechanical and hydro-mechanical flight controls and its
+hydro-mechanical engine fuel controls. The pilot's cyclic, collective and pedals are read as
+sensors; a triplex flight control computer (lanes A, B and C) drives the three swashplate servos
+and the tail-rotor servo through engage relays, and commands the fuel flow, ignition and
+starter of both engines. The lanes exchange data over a cross-channel data link (CCDL). No
+mechanical reversion is assumed. Failure conditions and their classification are in
+[FHA.md](FHA.md).
+
+## 3 Software overview
+
+Each lane runs the same executable (only the control-law implementation is selected by lane
+identity):
+
+| Component | Directory | Role | DAL |
+|---|---|---|:-:|
+| AZOS kernel | `kernel/` | time-triggered, partitioned executive in the style of ARINC 653: static schedule, tick windows, sampling and queuing ports, health monitor, watchdog, integrity checks | A |
+| Processor port | `ports/host/` | clock, watchdog and reset services for a desktop host | A |
+| HAL | `hal/include/hal.h`, `hal/sitl/` | device interface; software-in-the-loop implementation | A |
+| P0 FCS | `apps/fcs/src`, `apps/fcs/lanes` | sensor voting, navigation, modes, guidance, control laws, output voting and lane monitoring | A |
+| P1 ENGINE | `apps/fcs/src/fcs_engine.c` | engine start, fuel control, rotor speed governing, limits, failure detection | A |
+| P2 HEALTH | `fcs_bit.c`, `fcs_health.c`, `fcs_maint.c` | BIT, fault management, crew alerting, fault log, maintenance | B |
+| P3 IO | `apps/fcs/src/fcs_io.c` | display-bus telemetry and the maintenance port | D |
+
+The time base is a 1 ms tick, a 10 ms minor frame and a 100 ms major frame. Each partition owns
+fixed ticks of every minor frame (P0 ticks 0-4, P1 5-6, P2 7-8, P3 9). The software uses no
+dynamic memory and no recursion, and its only interrupt entry point is the timer tick
+(`azos_tick_isr`).
+
+## 4 Certification considerations
+
+- **Software levels.** As in the table above and justified in [FHA.md](FHA.md). The kernel,
+  port and HAL are developed to level A because they support the level A partitions.
+- **Partitioning (DO-178C 2.4.1).** Software of levels A, B and D shares one processor, so the
+  claim that P2 and P3 cannot affect P0 and P1 rests on partitioning. AZOS provides time
+  partitioning (fixed tick windows, execution budgets, watchdog on the release sequence) and
+  partitioning at the port interface (a partition may use only its configured ports). It does
+  **not** provide hardware memory protection: on the host port all partitions share one
+  address space and the separation of partition data (`p0` to `p3` in `fcs_lane_t`) is a
+  design rule checked by review, not enforced. A real target needs an MPU or MMU and a
+  partitioning analysis; this is an open issue (section 9).
+- **Dissimilarity.** The three control-law implementations are dissimilar (floating point,
+  Q16.16 fixed point, state space with trapezoidal integration). No credit is taken for this
+  dissimilarity in the software level; it is an additional design measure.
+- **Previously developed and library code.** The airborne code uses the C library functions
+  `memset`, `memcpy`, `strcmp`, `strlen`, `sinf`, `cosf`, `tanf`, `sqrtf`, `atan2f` and
+  `fmodf` of the compiler's run-time library. That library code is part of the executable and will need its own
+  verification or replacement for a real target.
+- **Parameter data.** None. All configuration is compiled in.
+- **Target hardware.** None yet. The software runs on a desktop host under the simulator; the
+  executable object code has not been run on target hardware.
+
+## 5 Software life cycle
+
+The processes are planning, requirements, design, coding, integration, verification,
+configuration management, quality assurance and certification liaison. They are defined in:
+
+| Process | Plan or standard |
+|---|---|
+| Development (requirements, design, code, integration) | [SDP.md](SDP.md), [SRS-standards.md](SRS-standards.md), [SDS-standards.md](SDS-standards.md), [SCS.md](SCS.md) |
+| Verification | [SVP.md](SVP.md), [SVCP.md](SVCP.md) |
+| Configuration management | [SCMP.md](SCMP.md) |
+| Quality assurance | [SQAP.md](SQAP.md) |
+
+The life cycle is iterative: a feature branch carries a change through requirements, design,
+code and tests together, and a merge to `develop` is the transition point at which all of them
+must be consistent (see SDP transition criteria).
+
+## 6 Software life cycle data
+
+The data items and where they are kept are listed in [README.md](README.md) and
+[SCI.md](SCI.md). Requirements, design, code, tests and trace data are all kept in the git
+repository; the trace data and the LLR listing are generated by `tools/trace.py`.
+
+## 7 Tools
+
+| Tool | Use | Qualification |
+|---|---|---|
+| gcc (C99) | compile and link | development tool, not qualified; its output is verified by testing the executable |
+| GNU make | build | not qualified; the build is controlled by the `Makefile` under CM |
+| Python 3 and `tools/trace.py` | trace checks, SDD and trace matrix generation | verification tool; would need qualification at TQL-5 (DO-330) if its checks replace a manual trace review. **Not qualified**: its output is reviewed by hand |
+| gcov (via `make coverage`) and gcovr | structural coverage | verification tool; TQL-5 needed if coverage credit is claimed. **Not qualified**; no credit claimed |
+| git, GitHub, GitHub Actions | configuration management, review, continuous integration | not qualified; no certification credit |
+| Doxygen | browsable design documentation | no credit taken |
+
+## 8 Schedule and liaison
+
+There is no certification schedule and no stage of involvement with an authority. For a real
+programme the four standard reviews (planning, development, verification, final) would be
+held at the points named in the SDP transition criteria.
+
+## 9 Open issues
+
+1. No hardware memory protection; partitioning analysis not performed.
+2. Data flows from lower-level partitions into level A partitions (P2 to P0 and P1) need a
+   safety justification or a higher level for the sending function (see FHA.md section 5).
+3. No target hardware; worst-case execution time not analysed. Budgets are monitored, but the
+   lane configuration sets the health-monitor rule for budget overruns to LOG in every
+   partition, because execution time on a desktop host is not deterministic.
+4. Structural coverage, reviews and independence are planned, not achieved (see SAS.md).
+5. Compiler run-time library code is not verified.
