@@ -7,6 +7,13 @@ flight control system, in which the computer commands the servo actuators and th
 A software-in-the-loop simulator and a browser ground station let you fly it on your own
 computer and watch every signal.
 
+![The AZOS ground station: HOVER pressed in cruise. The FMA shows HOVER DECEL; the charts show the
+speed coming down at 1.5 m/s², the pitch held at about 8° and the altitude held.](docs/images/ground-station.png)
+
+*The ground station in cruise, a few seconds after HOVER was pressed: 3D view, primary flight
+display with the flight-mode annunciator, rotor and engine gauges, crew alerting, and live signal
+charts.*
+
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
 verify, and a traceability tool that ties them together. The life-cycle data (plans,
@@ -47,6 +54,7 @@ The script builds `build/azos_sitl`, starts it, and opens the ground station at
 | C | Collective to 0.5, the hold detent |
 | Shift | Fine stick (35 %) |
 | Space | Autopilot off |
+| M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
 | V | Camera: chase, cockpit, orbit (mouse drag orbits, wheel zooms) |
 
 A gamepad works too: left stick cyclic, right stick X pedals, right stick Y collective rate.
@@ -62,13 +70,43 @@ The page must have focus for the inputs to be sent.
 3. Push **W** to fly forward. Above 15 m/s it changes to forward flight: the stick moves the
    speed reference, which is held when you let go; **A**/**D** bank, and the heading is held
    when the stick is centred again.
-4. Lower the collective with **F** to descend and land.
+4. Press **HOVER** on the AUTOPILOT tab at any speed: the aircraft slows down at 1.5 m/s²
+   holding heading and altitude (FMA: HOVER DECEL) and then holds the spot (HOVER HOLD).
+5. Lower the collective with **F** to descend and land.
 
-Then break it: on the FAULTS tab inject a sensor fault in one lane, halt a lane, flame out an
-engine or fail a hydraulic system, and watch the voting, the crew alerts, the lane panels on
-the FCS tab and the signal charts. The MAINT tab is the maintenance terminal (`status`,
+Then break it: on the FAULTS tab inject a sensor fault in one lane, halt a lane, blow out or
+flame out an engine, give it a hot or hung start, or fail a hydraulic system, and watch the
+voting, the crew alerts, the lane panels on the FCS tab and the signal charts. New warnings and
+cautions light MASTER WARNING or MASTER CAUTION and sound an aural alert until you press the
+lamp (or **M**). The MAINT tab is the maintenance terminal (`status`,
 `faultlog`, `clearlog`, `params`, `rig`, `ibit`); maintenance mode, rigging and initiated BIT
 need the aircraft on the ground with the engines off.
+
+### The ground station
+
+**Telemetry.** The SIGNALS tab charts any of the simulator's signals (aircraft truth, every
+lane's flight software, engines, actuators, voting) in up to four strip charts, with freeze,
+cursor read-out and CSV export. Here engine 1 has blown out in a hover: its N1 and torque drop,
+engine 2 takes the load, the rotor droops and the aircraft sinks about 10 m, until the
+automatic relight brings engine 1 back a few seconds later and the height is recovered.
+
+![SIGNALS tab: engine 1 blow-out and automatic relight in a hover](docs/images/telemetry.png)
+
+**Engines.** Each engine's state machine as the FADEC runs it, with the active state lit: engine
+1 already in FLY, engine 2 in LIGHTOFF of its start.
+
+![ENGINES tab: engine state machines during a start](docs/images/engines.png)
+
+**Crew alerting.** A hydraulic failure and an engine flame-out in cruise: the flight software
+lights MASTER WARNING and MASTER CAUTION, the engine tries to relight, and engine 2 goes to its
+one-engine-inoperative rating.
+
+![CAS: master warning and master caution lit](docs/images/cas.png)
+
+**Redundancy.** Lane B driven hard over: the other two lanes vote it out and open its engage
+relay; lanes A and C keep flying. The chart compares each lane's servo command with the voted one.
+
+![FCS tab: lane B failed and disengaged](docs/images/lanes.png)
 
 ## What is inside
 
@@ -117,15 +155,21 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
 - *Control laws*: NORMAL (translational-rate command and position hold at low speed, speed and
   heading hold in forward flight, vertical speed and altitude hold), DEGRADED (rate command)
   and DIRECT (stick to servo with rate damping). Autopilot: altitude, heading, speed,
-  navigation to a waypoint, hover hold, automatic take-off and landing.
+  navigation to a waypoint, hover from any speed (decelerate, then hold position), automatic
+  take-off and landing.
 - *Protections*: pitch, bank and yaw-rate command limits, torque and rotor-droop collective
   limits.
-- *Engines*: start sequence, idle and fly governing on rotor speed, topping on N1, TOT and
-  torque, torque sharing, one-engine-inoperative limits, failure detection.
+- *Engines*: a FADEC state machine per engine (OFF, CRANK, LIGHTOFF, ACCEL, IDLE, FLY, OEI,
+  RELIGHT, SHUTDOWN, MOTOR, ABORT, FAILED): automatic start, start aborts (hot, hung, no
+  light-off, slow starter, timeout) with dry motoring, idle governing, rotor speed governing
+  with a run-up ramp and rate damping, topping on N1, TOT and torque, torque sharing,
+  one-engine-inoperative limits, and automatic relight after a flame-out in flight.
 - *Redundancy*: output voting, lane monitoring and 2-out-of-3 disconnect, integrator and
   guidance equalisation, re-engagement after an FCC reset.
 - *Health*: PBIT, continuous BIT, initiated BIT (pressure, servo stroke, relay, memory), a
-  RAM test in slack time, fault log in NVM, and crew alerts (warnings, cautions, advisories).
+  RAM test in slack time, fault log in NVM, and crew alerts (warnings, cautions, advisories)
+  with MASTER WARNING, MASTER CAUTION and aural alerts driven through the HAL, independently of
+  the display path.
 - *Maintenance mode*: on the ground with the rotor stopped; servo rigging, IBIT, fault log.
 
 **Simulator** (`sim/`, test equipment): a six-degree-of-freedom helicopter model, the three
@@ -138,7 +182,7 @@ ground station (`groundstation/`) over the WebSocket protocol in
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 37 unit test cases and 19 closed-loop scenarios
+make test       # 37 unit test cases and 24 closed-loop scenarios
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
@@ -149,8 +193,10 @@ make trace      # requirements traceability check (Python 3)
 
 The unit tests (`tests/unit/`) exercise the kernel and the flight software functions. The
 scenario tests (`tests/scenarios/`) fly the three lanes against the helicopter model: take-off
-and hover, wind, cruise, lane hardover and halt, sensor faults, CCDL babble, engine failures,
-autorotation entry, maintenance mode, IBIT and the fault log across a power cycle.
+and hover, wind, cruise, HOVER from cruise, lane hardover and halt, sensor faults, CCDL babble,
+engine start, hot and hung starts, blow-out and relight, engine failures, rotor governing,
+autorotation entry, master warning and caution, maintenance mode, IBIT and the fault log across
+a power cycle.
 
 Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -Wpedantic
 -Wshadow -Wconversion -Wdouble-promotion -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual
