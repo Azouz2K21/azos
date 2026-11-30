@@ -103,6 +103,8 @@ typedef struct {
     fcs_eng_state_t state;   /**< Control state. */
     float wf;                /**< Fuel demand, 0..1. */
     float gov_int;           /**< Governor integrator. */
+    float nr_ref;            /**< Governor rotor speed reference (ramps up at rotor run-up), %. */
+    bool gov_on;             /**< Rotor speed governor running (FLY or OEI) in the last frame. */
     uint16_t timer;          /**< Frames in the current state. */
     uint16_t start_timer;    /**< Frames since the start began (CRANK, LIGHTOFF, ACCEL). */
     uint16_t fail_count;     /**< Failure detection persistence. */
@@ -120,6 +122,9 @@ typedef struct {
     bool in_ok;                   /**< Input fresh. */
     msg_health_to_eng_t health;   /**< Latest interlocks from P2. */
     bool was_flying;              /**< Engines governed in flight before. */
+    float nr_prev;                /**< Rotor speed in the last frame, %. */
+    float nr_dot;                 /**< Filtered rotor speed rate, %/s. */
+    bool nr_init;                 /**< nr_prev holds a sample. */
     msg_eng_status_t status;      /**< Monitoring result. */
 } fcs_p1_t;
 

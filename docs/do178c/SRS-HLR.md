@@ -710,8 +710,12 @@ rotor (one servo).
 ### HLR-FCS-053 Rotor speed governing
 
 - **Requirement:** With an engine in FLY or OEI, P1 shall govern main rotor speed to 100 % with a
-  collective feedforward and a proportional-integral loop on rotor speed.
-- **Rationale:** Rotor speed must stay near nominal through collective changes.
+  collective feedforward, a proportional-integral loop on rotor speed and rotor speed rate
+  damping, holding it within +-0.5 % in steady flight. On entering FLY or OEI the governor
+  shall take over the fuel without a step and bring the rotor up to 100 % on a reference that
+  rises at 5 %/s, so that the rotor run-up needs no more than the all-engines torque limit.
+- **Rationale:** Rotor speed must stay near nominal through collective changes, and a rotor
+  run-up from idle or from rest must not overtorque the drive train.
 - **Allocation:** P1
 - **DAL:** A
 
