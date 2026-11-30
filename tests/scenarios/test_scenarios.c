@@ -6,6 +6,7 @@
  */
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "fcs_internal.h"
@@ -145,11 +146,19 @@ static void s_power_up(void)
     boot(HELI_RESET_GROUND);
     UT_EQ(engaged_count(), 3);
     for (i = 0; i < (int)HAL_LANES; i++) {
+        azos_process_stats_t fast, half, major;
         UT_EQ(tlm(i)->health.pbit, BIT_PASS);
         UT_EQ(tlm(i)->fcs.lane_state, LS_OPERATE);
         UT_EQ(tlm(i)->fcs.phase, PH_GROUND_OFF);
         UT_EQ(tlm(i)->fcs.ccdl_ok, 7);
-        UT_EQ(tlm(i)->overruns, 0);
+        /* three rate groups: 100 Hz (minor frame), 50 Hz, and 10 Hz (major frame). Budget
+         * overruns are not checked: execution time on a desktop host is not deterministic. */
+        UT_EQ(azos_process_stats(&W.lane[i].os, PROC_INPUT, &fast), AZOS_OK);
+        UT_EQ(azos_process_stats(&W.lane[i].os, PROC_CBIT, &half), AZOS_OK);
+        UT_EQ(azos_process_stats(&W.lane[i].os, PROC_OS_HEALTH, &major), AZOS_OK);
+        UT_ASSERT(fast.releases > 100u);
+        UT_ASSERT(abs((int)fast.releases - 2 * (int)half.releases) <= 2);
+        UT_ASSERT(abs((int)fast.releases - 10 * (int)major.releases) <= 10);
     }
 }
 
@@ -469,12 +478,14 @@ static void s_fault_log_survives_power_cycle(void)
     run(1.0);
     world_lane_power(&W, 0, true);
     run(3.0);
-    /* the old record is kept; the restart adds one (the lane was voted out while off) */
-    UT_EQ(tlm(0)->health.faults_logged, logged + 1u);
+    /* the old records are kept and the restart adds at least one (the lane was voted out while
+     * off); host timing can add budget-overrun records, so the count is a lower bound */
+    UT_ASSERT(tlm(0)->health.faults_logged >= logged + 1u);
     replies_mark();
     world_maint(&W, 0, "faultlog");
     run(0.5);
     UT_ASSERT(reply_contains("POWER CYCLE 2"));
+    UT_ASSERT(reply_contains("PC2 T+0s LANE VOTED OUT"));
     UT_ASSERT(reply_contains("PC1"));
     UT_ASSERT(reply_contains("SENSOR"));
 }
