@@ -19,7 +19,10 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #else
+#include <errno.h>
+#include <sys/stat.h>
 #include <time.h>
 #endif
 
@@ -765,7 +768,59 @@ static void on_sigint(int s)
 
 static void usage(void)
 {
-    printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n");
+    printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise] [--open]\n"
+           "  --open  open the ground station in the default browser once the server is listening\n");
+}
+
+/** Create a directory and its parents; false when it cannot be created. */
+static bool make_dirs(const char *path)
+{
+    char p[260];
+    size_t i;
+    size_t n = strlen(path);
+    if ((n == 0u) || (n >= sizeof(p))) {
+        return false;
+    }
+    memcpy(p, path, n + 1u);
+    for (i = 1u; i <= n; i++) {
+        if ((p[i] == '/') || (p[i] == '\\') || (p[i] == '\0')) {
+            char c = p[i];
+            p[i] = '\0';
+#ifdef _WIN32
+            if (!CreateDirectoryA(p, NULL) && (GetLastError() != ERROR_ALREADY_EXISTS)) {
+                return false;
+            }
+#else
+            if ((mkdir(p, 0777) != 0) && (errno != EEXIST)) {
+                return false;
+            }
+#endif
+            p[i] = c;
+        }
+    }
+    return true;
+}
+
+/** Open the page in the default browser (the URL holds only the port number). */
+static void open_browser(int port)
+{
+    char url[64];
+    snprintf(url, sizeof(url), "http://localhost:%d/", port);
+#ifdef _WIN32
+    ShellExecuteA(NULL, "open", url, NULL, NULL, SW_SHOWNORMAL);
+#else
+    {
+        char cmd[128];
+#ifdef __APPLE__
+        snprintf(cmd, sizeof(cmd), "open %s", url);
+#else
+        snprintf(cmd, sizeof(cmd), "xdg-open %s >/dev/null 2>&1 &", url);
+#endif
+        if (system(cmd) != 0) {
+            printf("Could not open a browser; open %s yourself.\n", url);
+        }
+    }
+#endif
 }
 
 int main(int argc, char **argv)
@@ -774,6 +829,7 @@ int main(int argc, char **argv)
     const char *root = "groundstation";
     const char *nvm = "build/nvm";
     heli_reset_t start = HELI_RESET_GROUND;
+    bool open = false;
     server_cb_t cb = { on_open, on_text, NULL };
     double last, next_frame, next_status, budget = 0.0;
 
@@ -785,6 +841,8 @@ int main(int argc, char **argv)
             ++i;
             start = strcmp(argv[i], "hover") == 0 ? HELI_RESET_HOVER
                   : (strcmp(argv[i], "cruise") == 0 ? HELI_RESET_CRUISE : HELI_RESET_GROUND);
+        } else if (strcmp(argv[i], "--open") == 0) {
+            open = true;
         } else {
             usage();
             return 2;
@@ -792,15 +850,11 @@ int main(int argc, char **argv)
     }
 #ifdef _WIN32
     timeBeginPeriod(1);
-    CreateDirectoryA("build", NULL);
-    CreateDirectoryA(nvm, NULL);
-#else
-    {
-        char cmd[300];
-        snprintf(cmd, sizeof(cmd), "mkdir -p '%s'", nvm);
-        if (system(cmd) != 0) nvm = "";
-    }
 #endif
+    if (!make_dirs(nvm)) {
+        fprintf(stderr, "azos_sitl: cannot create %s; NVM will not be saved\n", nvm);
+        nvm = "";
+    }
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
     if (start != HELI_RESET_GROUND) world_reset(&W, start);
@@ -811,6 +865,9 @@ int main(int argc, char **argv)
     printf("AZOS SITL running. Open http://localhost:%d/ in a browser. Ctrl+C to stop.\n", port);
     printf("  lanes: A = %s\n         B = %s\n         C = %s\n", fcs_claw_a.name, fcs_claw_b.name, fcs_claw_c.name);
     fflush(stdout);
+    if (open) {
+        open_browser(port);
+    }
 
     last = now_s();
     next_frame = last;

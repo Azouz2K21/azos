@@ -1,0 +1,312 @@
+// Pilot inceptors: keyboard and gamepad, sent as `in <lon> <lat> <coll> <ped>` at 50 Hz.
+//
+// Keyboard: W/S stick fwd/back, A/D stick left/right, Q/E pedals, R/F raise/lower collective,
+//   C collective to 0.5 (hold detent), Shift = fine stick (35 %), Space = AP OFF.
+//   Stick and pedals ramp in while a key is held and ramp back to centre when released.
+//   The collective lever stays where it is put.
+// Gamepad (standard mapping): left stick = cyclic, right stick X = pedals,
+//   right stick Y = collective RATE (push up to raise, up to 50 %/s; centred = lever stays),
+//   Y / triangle = collective to 0.5, B / circle = AP OFF. 12 % dead zone on all axes.
+
+import { clamp, CanvasBox, COL, MONO, isTyping, isNum } from './util.js';
+
+const SEND_HZ = 50;
+const RAMP_IN = 2.0; // full deflection per second while a key is held
+const RAMP_OUT = 4.0; // return-to-centre rate after release
+const FINE = 0.35; // stick deflection with Shift held
+const COLL_RATE_KBD = 0.25; // lever travel per second (R/F)
+const COLL_RATE_PAD = 0.5; // lever travel per second at full right-stick deflection
+const DEAD = 0.12;
+const FLIGHT_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF']);
+
+const deadzone = (x) => {
+  const a = Math.abs(x);
+  return a < DEAD ? 0 : Math.sign(x) * Math.min(1, (a - DEAD) / (1 - DEAD));
+};
+
+function ramp(cur, tgt, dt) {
+  const returning = Math.abs(tgt) < Math.abs(cur) || Math.sign(tgt) * Math.sign(cur) < 0;
+  const r = (returning ? RAMP_OUT : RAMP_IN) * dt;
+  return cur < tgt ? Math.min(tgt, cur + r) : Math.max(tgt, cur - r);
+}
+
+const f4 = (x) => (Math.abs(x) < 5e-5 ? '0.0000' : x.toFixed(4));
+
+export class Input {
+  constructor(net, store, canvas) {
+    this.net = net;
+    this.store = store;
+    this.lon = 0;
+    this.lat = 0;
+    this.coll = 0; // lever fully down at start (engines off on the ground)
+    this.ped = 0;
+    this.source = 'keyboard';
+    this.padName = '';
+    this.keys = new Set();
+    this.prevBtn = [];
+    this.focused = document.hasFocus();
+    this.last = performance.now();
+    this.changed = true;
+    this.box = canvas ? new CanvasBox(canvas) : null;
+
+    window.addEventListener('keydown', (e) => this._key(e, true), true);
+    window.addEventListener('keyup', (e) => this._key(e, false), true);
+    window.addEventListener('blur', () => this.keys.clear());
+    // On (re)connect take the lever position the FCS already has, so opening the page on a
+    // flying simulator does not slam the collective down.
+    this.syncPending = false;
+    net.on('state', (s) => {
+      if (s === 'open') this.syncPending = true;
+    });
+    store.on('frame', () => {
+      this.changed = true;
+      if (this.syncPending) {
+        this.syncPending = false;
+        const pc = store.get('fcs.pilot_coll');
+        if (isNum(pc)) this.coll = clamp(pc, 0, 1);
+      }
+    });
+    this.padRef = null;
+    setInterval(() => this.tick(), 1000 / SEND_HZ);
+  }
+
+  /** Called when this page resets the simulation, so the lever matches the new condition. */
+  onReset(cond) {
+    this.coll = cond === 'ground' ? 0 : 0.5;
+    this.changed = true;
+  }
+
+  centreCollective() {
+    this.coll = 0.5;
+    this.changed = true;
+  }
+
+  get sourceText() {
+    if (!this.focused) return 'NO FOCUS';
+    return this.source === 'gamepad' ? 'GAMEPAD' : 'KEYBOARD';
+  }
+
+  _key(e, down) {
+    if (isTyping(e.target) || e.ctrlKey || e.altKey || e.metaKey) return;
+    const k = e.code;
+    if (FLIGHT_KEYS.has(k)) {
+      if (down) {
+        this.keys.add(k);
+        this.source = 'keyboard';
+        this.padRef = null; // re-snapshot the pad's resting axes
+      } else {
+        this.keys.delete(k);
+      }
+      e.preventDefault();
+      return;
+    }
+    if (k === 'ShiftLeft' || k === 'ShiftRight') {
+      if (down) this.keys.add('Shift');
+      else this.keys.delete('Shift');
+      return;
+    }
+    if (k === 'Space') {
+      e.preventDefault(); // no page scroll, no accidental button press
+      if (down && !e.repeat) this.net.send('btn ap_off');
+      return;
+    }
+    if (k === 'KeyC' && down) {
+      this.source = 'keyboard';
+      this.centreCollective();
+      e.preventDefault();
+    }
+  }
+
+  _pad() {
+    if (!navigator.getGamepads) return null;
+    let pads;
+    try {
+      pads = navigator.getGamepads();
+    } catch {
+      return null;
+    }
+    if (!pads) return null;
+    let any = null;
+    for (const p of pads) {
+      if (!p || !p.connected || !p.axes || p.axes.length < 2) continue;
+      if (p.mapping === 'standard') return p; // prefer standard-mapped pads
+      if (!any) any = p;
+    }
+    return any;
+  }
+
+  tick() {
+    const now = performance.now();
+    const dt = clamp((now - this.last) / 1000, 0, 0.1);
+    this.last = now;
+
+    const focused = document.hasFocus();
+    if (!focused && this.focused) {
+      // Focus lost: release keys, centre stick and pedals, send that once, then stop sending.
+      this.keys.clear();
+      this.lon = this.lat = this.ped = 0;
+      this._send();
+      this.changed = true;
+    }
+    this.focused = focused;
+
+    const pad = this._pad();
+    if (pad) {
+      this.padName = pad.id;
+      const ax = pad.axes;
+      const lx = deadzone(ax[0] || 0);
+      const ly = deadzone(ax[1] || 0);
+      const rx = deadzone(ax[2] || 0);
+      const ry = deadzone(ax[3] || 0);
+      const pressed = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
+      const edge = (i) => pressed(i) && !this.prevBtn[i];
+      // Take over on stick movement away from where the axes rested when the keyboard took
+      // control, or on a new button press (a resting offset alone never takes over).
+      if (!this.padRef || this.padRef.length !== ax.length) this.padRef = Array.from(ax);
+      const moved = ax.some((v, i) => Math.abs(v - this.padRef[i]) > 0.25);
+      const newBtn = pad.buttons.some((b, i) => b && b.pressed && !this.prevBtn[i]);
+      if (moved || newBtn) this.source = 'gamepad';
+      if (this.source === 'gamepad') {
+        this.lon = -ly; // stick forward (up) = +lon
+        this.lat = lx;
+        this.ped = rx;
+        this.coll = clamp(this.coll - ry * COLL_RATE_PAD * dt, 0, 1);
+        if (edge(3)) this.coll = 0.5;
+        if (edge(1)) this.net.send('btn ap_off');
+      }
+      this.prevBtn = pad.buttons.map((b) => !!(b && b.pressed));
+    } else {
+      this.padName = '';
+      if (this.source === 'gamepad') this.source = 'keyboard';
+    }
+
+    if (this.source === 'keyboard') {
+      const K = this.keys;
+      const g = K.has('Shift') ? FINE : 1;
+      const axis = (pos, neg) => ((K.has(pos) ? 1 : 0) - (K.has(neg) ? 1 : 0)) * g;
+      this.lon = ramp(this.lon, axis('KeyW', 'KeyS'), dt);
+      this.lat = ramp(this.lat, axis('KeyD', 'KeyA'), dt);
+      this.ped = ramp(this.ped, axis('KeyE', 'KeyQ'), dt);
+      if (K.has('KeyR')) this.coll = Math.min(1, this.coll + COLL_RATE_KBD * dt);
+      if (K.has('KeyF')) this.coll = Math.max(0, this.coll - COLL_RATE_KBD * dt);
+    }
+
+    if (focused && !this.syncPending) this._send(); // wait for the lever sync after connecting
+    this.changed = true;
+  }
+
+  _send() {
+    if (!this.net.open) return;
+    this.net.send(`in ${f4(this.lon)} ${f4(this.lat)} ${f4(this.coll)} ${f4(this.ped)}`);
+  }
+
+  /** Small cyclic / pedal / collective indicator. Filled = sent, hollow = what the FCS received. */
+  drawIndicator() {
+    const b = this.box;
+    if (!b || !b.begin()) return;
+    if (!this.changed && !b.changed) return;
+    this.changed = false;
+    b.changed = false;
+    const ctx = b.ctx;
+    const W = b.w;
+    const H = b.h;
+    const S = this.store;
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = `10px ${MONO}`;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+
+    const fl = S.get('fcs.pilot_lon');
+    const fa = S.get('fcs.pilot_lat');
+    const fc = S.get('fcs.pilot_coll');
+    const fp = S.get('fcs.pilot_ped');
+
+    // cyclic box
+    const s = H - 26;
+    const x0 = 8;
+    const y0 = 18;
+    ctx.fillStyle = COL.dim;
+    ctx.fillText('CYCLIC', x0, 4);
+    ctx.strokeStyle = '#2a3b49';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 + 0.5, y0 + 0.5, s, s);
+    ctx.beginPath();
+    ctx.moveTo(x0 + s / 2 + 0.5, y0);
+    ctx.lineTo(x0 + s / 2 + 0.5, y0 + s);
+    ctx.moveTo(x0, y0 + s / 2 + 0.5);
+    ctx.lineTo(x0 + s, y0 + s / 2 + 0.5);
+    ctx.stroke();
+    const px = (v) => x0 + s / 2 + clamp(v, -1, 1) * (s / 2 - 4);
+    const py = (v) => y0 + s / 2 - clamp(v, -1, 1) * (s / 2 - 4);
+    if (isNum(fl) && isNum(fa)) {
+      ctx.strokeStyle = COL.cyan;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px(fa), py(fl), 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = COL.green;
+    ctx.beginPath();
+    ctx.arc(px(this.lat), py(this.lon), 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // pedals
+    const bx = x0 + s + 14;
+    const bw = W - bx - 52;
+    ctx.fillStyle = COL.dim;
+    ctx.fillText('PEDALS', bx, 4);
+    const pyb = y0 + 4;
+    ctx.strokeStyle = '#2a3b49';
+    ctx.strokeRect(bx + 0.5, pyb + 0.5, bw, 12);
+    ctx.beginPath();
+    ctx.moveTo(bx + bw / 2 + 0.5, pyb);
+    ctx.lineTo(bx + bw / 2 + 0.5, pyb + 12);
+    ctx.stroke();
+    const pedX = (v) => bx + bw / 2 + clamp(v, -1, 1) * (bw / 2);
+    ctx.fillStyle = COL.green;
+    const pv = pedX(this.ped);
+    ctx.fillRect(Math.min(pv, bx + bw / 2), pyb + 3, Math.abs(pv - (bx + bw / 2)), 7);
+    if (isNum(fp)) {
+      ctx.strokeStyle = COL.cyan;
+      ctx.beginPath();
+      ctx.moveTo(pedX(fp), pyb - 2);
+      ctx.lineTo(pedX(fp), pyb + 14);
+      ctx.stroke();
+    }
+
+    // numbers
+    ctx.fillStyle = COL.white;
+    ctx.font = `11px ${MONO}`;
+    const ty = pyb + 22;
+    ctx.fillText(`LON ${this.lon >= 0 ? '+' : ''}${this.lon.toFixed(2)}`, bx, ty);
+    ctx.fillText(`LAT ${this.lat >= 0 ? '+' : ''}${this.lat.toFixed(2)}`, bx, ty + 14);
+    ctx.fillText(`PED ${this.ped >= 0 ? '+' : ''}${this.ped.toFixed(2)}`, bx, ty + 28);
+    ctx.fillText(`COL  ${this.coll.toFixed(2)}`, bx, ty + 42);
+    ctx.fillStyle = this.focused ? (this.source === 'gamepad' ? COL.cyan : COL.green) : COL.amber;
+    ctx.font = `10px ${MONO}`;
+    ctx.fillText(this.focused ? (this.source === 'gamepad' ? 'SRC GAMEPAD' : 'SRC KEYBOARD') : 'NO FOCUS', bx, ty + 58);
+
+    // collective lever
+    const cx = W - 40;
+    const ch = s;
+    ctx.fillStyle = COL.dim;
+    ctx.fillText('COLL', cx - 4, 4);
+    ctx.strokeStyle = '#2a3b49';
+    ctx.strokeRect(cx + 0.5, y0 + 0.5, 14, ch);
+    const cy = (v) => y0 + ch - clamp(v, 0, 1) * ch;
+    ctx.fillStyle = 'rgba(62,228,94,0.35)';
+    ctx.fillRect(cx + 2, cy(this.coll), 11, y0 + ch - cy(this.coll));
+    ctx.fillStyle = COL.green;
+    ctx.fillRect(cx - 3, cy(this.coll) - 2, 21, 4);
+    ctx.strokeStyle = COL.amber; // 0.5 hold detent
+    ctx.beginPath();
+    ctx.moveTo(cx - 6, cy(0.5) + 0.5);
+    ctx.lineTo(cx + 20, cy(0.5) + 0.5);
+    ctx.stroke();
+    if (isNum(fc)) {
+      ctx.strokeStyle = COL.cyan;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - 4, cy(fc) - 3, 23, 6);
+    }
+  }
+}
