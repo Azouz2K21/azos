@@ -104,6 +104,9 @@ typedef struct {
     uint32_t rng;                  /**< Sensor noise. */
     bool hyd_fail[2];              /**< Hydraulic faults. */
     bool eng_flameout[2], eng_hotstart[2]; /**< Engine faults. */
+    bool eng_hungstart[2];                 /**< Engine fault: hung start. */
+    int eng_blowout[2];                    /**< Transient flame-out: steps left with no combustion. */
+    hal_annunc_t annunc;                   /**< Cockpit annunciators as lit by the lanes. */
     uint8_t act_fault[HELI_ACTS];  /**< Actuator faults. */
     double wind_from, wind_speed, turb; /**< Environment. */
     char nvm_dir[200];             /**< Where lane NVM files are kept ("" for none). */

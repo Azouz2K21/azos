@@ -40,7 +40,8 @@ PHASES = ["POWER_UP", "PBIT", "GROUND_OFF", "MAINTENANCE", "ENGINE_START", "GROU
           "GROUND_RUN", "TAKEOFF", "HOVER", "FORWARD_FLIGHT", "LANDING", "AUTOROTATION",
           "SHUTDOWN", "PBIT_FAIL"]
 LAWS = ["NORMAL", "DEGRADED", "DIRECT"]
-ENG_STATES = ["OFF", "START", "IDLE", "FLY", "OEI", "FAILED", "SHUTDOWN", "ABORT"]
+ENG_STATES = ["OFF", "CRANK", "LIGHTOFF", "ACCEL", "IDLE", "FLY", "OEI", "RELIGHT", "SHUTDOWN", "MOTOR",
+              "ABORT", "FAILED"]
 HEALTH = ["OK", "DEGRADED", "FAILED"]
 
 SENSORS = {"imu", "ahrs", "air", "radalt", "gnss", "incept", "lvdt", "nr"}
@@ -243,6 +244,8 @@ class MockSim:
         self.act_fault = {a: "none" for a in ACTS}
         self.act_pos = [0.0, 0.0, 0.0, 0.0]
         self.ibit = "IDLE"
+        self.cas_prev = set()   # alerts listed last frame
+        self.cas_unack = set()  # warnings and cautions not yet acknowledged
         self.ibit_progress = 0.0
         self.ibit_lane = None
         self.rig = None
@@ -352,14 +355,14 @@ class MockSim:
             if en.fault == "none" and en.switch == "OFF":
                 go("OFF")
         elif en.switch == "OFF":
-            if en.state in ("START", "IDLE", "FLY", "OEI", "ABORT"):
+            if en.state in ("ACCEL", "IDLE", "FLY", "OEI", "ABORT"):
                 go("SHUTDOWN")
             if en.state == "SHUTDOWN" and en.n1 < 8.0:
                 go("OFF")
         else:
             if en.state in ("OFF", "SHUTDOWN"):
-                go("START")
-            elif en.state == "START":
+                go("ACCEL")
+            elif en.state == "ACCEL":
                 if en.fault == "hotstart" and en.tot > 900.0:
                     go("ABORT")
                 elif en.t_state > 9.0:
@@ -368,13 +371,13 @@ class MockSim:
                 go("FLY")
             elif en.state in ("FLY", "OEI") and en.switch == "IDLE":
                 go("IDLE")
-        target = {"START": min(62.0, en.t_state * 7.5), "IDLE": 62.0, "FLY": 92.0, "OEI": 99.0}.get(en.state, 0.0)
+        target = {"ACCEL": min(62.0, en.t_state * 7.5), "IDLE": 62.0, "FLY": 92.0, "OEI": 99.0}.get(en.state, 0.0)
         en.n1 = lag(en.n1, target, dt, 1.5 if target > en.n1 else 3.0)
         if en.n1 < 5.0:
             tot_t = 15.0
         else:
             tot_t = 150.0 + 5.5 * en.n1
-            if en.state == "START":
+            if en.state == "ACCEL":
                 tot_t += 220.0 * math.exp(-((en.t_state - 4.0) ** 2) / 4.0)
                 if en.fault == "hotstart":
                     tot_t += 500.0
@@ -454,7 +457,7 @@ class MockSim:
             return "MAINTENANCE"
         states = [e.state for e in self.engines]
         if self.wow:
-            if "START" in states:
+            if "ACCEL" in states:
                 return "ENGINE_START"
             if any(s in ("FLY", "OEI") for s in states):
                 return "TAKEOFF" if self.hdot > 0.2 else "GROUND_RUN"
@@ -653,6 +656,23 @@ class MockSim:
                 [{"level": "CAUTION", "text": t} for t in c] +
                 [{"level": "ADVISORY", "text": t} for t in a])
 
+    def alerting(self):
+        """CAS list with the "new" flag, and the master lamps and aural alert (as P2 does)."""
+        cas = self.cas()
+        now = {(c["level"], c["text"]) for c in cas}
+        for k in now - self.cas_prev:
+            if k[0] in ("WARNING", "CAUTION"):
+                self.cas_unack.add(k)
+        self.cas_unack &= now
+        self.cas_prev = now
+        for c in cas:
+            c["new"] = (c["level"], c["text"]) in self.cas_unack
+        warn = [c["text"] for c in cas if c["new"] and c["level"] == "WARNING"]
+        annunc = {"master_warning": bool(warn),
+                  "master_caution": any(c["new"] and c["level"] == "CAUTION" for c in cas),
+                  "aural": warn[0] if warn else None}
+        return cas, annunc
+
     def modes(self):
         gs = math.hypot(self.vx, self.vy)
         if self.law() == "DIRECT":
@@ -665,14 +685,16 @@ class MockSim:
             pitch = "SPD"
         if "NAV" in self.ap:
             roll = "NAV"
+        hover = None
         if "HOVER" in self.ap:
             pitch = roll = "POS HOLD"
+            hover = "HOLD" if gs < 1.0 else "DECEL"
         if "AUTO T/O" in self.ap:
             heave = "AUTO T/O"
         if "AUTO LAND" in self.ap:
             heave = "AUTO LAND"
         return {"pitch": pitch, "roll": roll, "yaw": yaw, "heave": heave,
-                "ap": list(self.ap), "armed": list(self.armed)}
+                "ap": list(self.ap), "armed": list(self.armed), "hover": hover}
 
     def frame_json(self):
         d = {}
@@ -708,7 +730,7 @@ class MockSim:
             d["sim.eng%d_n1" % e.idx] = e.n1
             d["sim.eng%d_tot" % e.idx] = e.tot
             d["sim.eng%d_tq" % e.idx] = e.tq
-            d["sim.eng%d_running" % e.idx] = 1.0 if e.state in ("IDLE", "FLY", "OEI") or (e.state == "START" and e.n1 > 40) else 0.0
+            d["sim.eng%d_running" % e.idx] = 1.0 if e.state in ("IDLE", "FLY", "OEI") or (e.state == "ACCEL" and e.n1 > 40) else 0.0
             d["fcs.eng%d_state" % e.idx] = ENG_STATES.index(e.state)
             d["fcs.eng%d_wf" % e.idx] = (e.n1 * 1.6 + e.tq * 0.9) if e.n1 > 5 else 0.0
         voted = self.servos()
@@ -786,13 +808,15 @@ class MockSim:
                           "max_exec_us": ln.max_exec, "overruns": ln.overruns,
                           "miscompares": ln.miscompares, "faults": ln.faults})
         rig = "" if not self.rig else "%s %+.2f" % self.rig
+        cas, annunc = self.alerting()
         msg = {
             "type": "status", "t": round(self.t, 2), "paused": self.paused, "speed": self.speed,
             "crashed": self.crashed, "crash_reason": self.crash_reason,
             "phase": self.phase(), "law": self.law(), "modes": self.modes(),
             "sel": dict(self.sel), "lanes": lanes,
             "engines": [{"id": e.idx, "switch": e.switch, "state": e.state} for e in self.engines],
-            "cas": self.cas(),
+            "cas": cas,
+            "annunc": annunc,
             "maint": {"active": self.maint_active(), "ibit": self.ibit,
                       "ibit_progress": round(self.ibit_progress), "rig": rig},
             "injected": list(self.injected.values()),
@@ -864,6 +888,9 @@ class MockSim:
                 self.event("WARN", "Autopilot disengaged")
             if self.mode == "auto":
                 self.mode = "manual"
+        elif name in ("mw_ack", "mc_ack"):
+            lvl = "WARNING" if name == "mw_ack" else "CAUTION"
+            self.cas_unack = {k for k in self.cas_unack if k[0] != lvl}
         elif name == "fcc_reset":
             n = 0
             for ln in self.lanes.values():

@@ -49,6 +49,7 @@ typedef struct {
     /* Outputs read by the simulator. */
     hal_act_cmd_t act_cmd;                 /**< Servo commands. */
     hal_engine_cmd_t eng_cmd;              /**< Engine commands. */
+    hal_annunc_t annunc;                   /**< Crew annunciator outputs. */
     hal_sitl_mailbox_t ccdl_tx[HAL_CCDL_CHANNELS]; /**< Sent, by channel. */
     uint8_t bus[HAL_BUS_MAX];              /**< Last data-bus message. */
     uint16_t bus_len;                      /**< Its length. */

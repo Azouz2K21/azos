@@ -60,6 +60,7 @@ typedef struct {
     bool hdg_hold;                               /**< Heading hold active. */
     bool alt_hold;                               /**< Altitude hold active. */
     bool pos_hold;                               /**< Position hold active. */
+    uint8_t hover_phase;                         /**< Automatic hover phase (fcs_hover_phase_t). */
     float pos_ref_n, pos_ref_e;                  /**< Position hold reference, m. */
     float psi_ref;                               /**< Heading reference, rad. */
     float alt_ref;                               /**< Altitude reference, m. */
@@ -102,14 +103,16 @@ typedef struct {
     fcs_eng_state_t state;   /**< Control state. */
     float wf;                /**< Fuel demand, 0..1. */
     float gov_int;           /**< Governor integrator. */
+    float nr_ref;            /**< Governor rotor speed reference (ramps up at rotor run-up), %. */
+    bool gov_on;             /**< Rotor speed governor running (FLY or OEI) in the last frame. */
     uint16_t timer;          /**< Frames in the current state. */
-    uint16_t exceed_tot;     /**< Frames above TOT limit. */
+    uint16_t start_timer;    /**< Frames since the start began (CRANK, LIGHTOFF, ACCEL). */
     uint16_t fail_count;     /**< Failure detection persistence. */
-    float tot_peak;          /**< Highest TOT in the start. */
+    float n1_ref;            /**< N1 at the start of the hung-start window. */
     bool lit;                /**< Light-off detected. */
-    bool abort_reason_hot;   /**< Start aborted for temperature. */
+    uint8_t abort_reason;    /**< fcs_abort_t of the last start. */
+    uint8_t relights;        /**< Automatic relight attempts. */
     bool failed_latched;     /**< Failure detected and not yet cleared. */
-    float n1_prev;           /**< N1 last frame. */
 } fcs_engine_t;
 
 /** Partition P1 (engine control) data. */
@@ -119,6 +122,9 @@ typedef struct {
     bool in_ok;                   /**< Input fresh. */
     msg_health_to_eng_t health;   /**< Latest interlocks from P2. */
     bool was_flying;              /**< Engines governed in flight before. */
+    float nr_prev;                /**< Rotor speed in the last frame, %. */
+    float nr_dot;                 /**< Filtered rotor speed rate, %/s. */
+    bool nr_init;                 /**< nr_prev holds a sample. */
     msg_eng_status_t status;      /**< Monitoring result. */
 } fcs_p1_t;
 
@@ -166,6 +172,11 @@ typedef struct {
     uint32_t os_log_seen;              /**< AZOS log entries already processed. */
     uint8_t cas[FCS_CAS_MAX];          /**< Active crew alerts. */
     uint8_t n_cas;                     /**< Number of active alerts. */
+    bool cas_on[CAS_COUNT];            /**< Alert condition in the last frame. */
+    bool cas_unack[CAS_COUNT];         /**< Warning or caution not yet acknowledged. */
+    bool ack_warn;                     /**< MASTER WARNING pressed since the last frame. */
+    bool ack_caut;                     /**< MASTER CAUTION pressed since the last frame. */
+    hal_annunc_t annunc;               /**< Annunciator outputs. */
     fcs_health_t health;               /**< Lane health. */
     /* Fault log in NVM */
     uint32_t log_seq;                  /**< Next record sequence number. */

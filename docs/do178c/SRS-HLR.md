@@ -309,6 +309,15 @@ rotor (one servo).
 - **Allocation:** `hal/sitl`
 - **DAL:** A
 
+### HLR-HAL-008 Crew annunciator outputs
+
+- **Requirement:** The HAL shall drive the crew annunciators of the lane: the MASTER WARNING and
+  MASTER CAUTION lamps and the aural alert generator, which sounds the alert it is given by
+  message number.
+- **Rationale:** The crew is alerted through a path that does not pass through the displays.
+- **Allocation:** `hal/sitl`
+- **DAL:** B
+
 ## 4 FCS: lane architecture
 
 ### HLR-FCS-001 Partitioned lane software
@@ -558,6 +567,18 @@ rotor (one servo).
 - **Allocation:** P0
 - **DAL:** A
 
+### HLR-FCS-048 Automatic hover
+
+- **Requirement:** HOVER engaged at any speed shall bring the aircraft to a hover: in forward
+  flight the FCS shall reduce the speed reference at 1.5 m/s^2 while holding heading and
+  altitude; at low speed it shall slow the velocity command along the ground track at
+  1.5 m/s^2; below 1 m/s ground speed it shall hold the present position. The FCS shall report
+  the hover phase (DECEL, HOLD) for the flight-mode annunciator.
+- **Rationale:** One button stops the aircraft from cruise, for example to inspect a site or
+  to wait, with a smooth deceleration the crew can predict.
+- **Allocation:** P0
+- **DAL:** A
+
 ### HLR-FCS-038 Automatic take-off and landing
 
 - **Requirement:** AUTO T/O shall climb at 1.5 m/s to AUTO_TO_HEIGHT (10 m) and then hold altitude,
@@ -652,28 +673,36 @@ rotor (one servo).
 ### HLR-FCS-050 Engine control
 
 - **Requirement:** Partition P1 shall control the fuel flow, fuel valve, ignition and starter of
-  both engines every minor frame, through a state machine for each engine (OFF, START, IDLE,
-  FLY, OEI, SHUTDOWN, FAILED, ABORT) driven by its cockpit engine control switch (OFF, IDLE,
-  FLY).
+  both engines every minor frame, through a state machine for each engine driven by its cockpit
+  engine control switch (OFF, IDLE, FLY), with the states OFF, CRANK, LIGHTOFF, ACCEL (the
+  phases of a start), IDLE, FLY, OEI, RELIGHT, SHUTDOWN, MOTOR (dry motoring), ABORT and
+  FAILED, and shall report each engine's state, the reason of its last start abort and its
+  relight attempts.
 - **Rationale:** The flight control computer replaces the hydro-mechanical engine controls.
 - **Allocation:** P1
 - **DAL:** A
 
 ### HLR-FCS-051 Engine start and start abort
 
-- **Requirement:** When the switch leaves OFF, P1 shall start the engine automatically, change to
-  IDLE at N1 66 %, and abort the start when TOT exceeds 850 deg C, when no light-off is seen
-  within 10 s of fuel on, when the start lasts more than 45 s, or when the switch returns to
-  OFF.
-- **Rationale:** Hot, hung and failed starts are stopped before they damage the engine.
+- **Requirement:** When the switch leaves OFF, P1 shall start the engine automatically: crank it
+  with the starter, add ignition and fuel at N1 12 %, accelerate it after light-off, and change
+  to IDLE at N1 66 %. It shall abort the start when the switch returns to OFF, when the starter
+  does not reach N1 12 % in 15 s, when no light-off is seen within 10 s of fuel on (no
+  light-off), when TOT exceeds 850 deg C (hot start), when N1 rises by less than 1 % in 10 s
+  before idle (hung start), or when the start lasts more than 45 s; after an abort with fuel
+  injected it shall motor the engine with the starter and no fuel for 10 s before waiting in
+  ABORT for the switch to OFF.
+- **Rationale:** Hot, hung and failed starts are stopped before they damage the engine, and
+  unburnt fuel is purged before the next attempt.
 - **Allocation:** P1
 - **DAL:** A
 
 ### HLR-FCS-052 Fuel scheduling
 
 - **Requirement:** P1 shall schedule fuel during the start, govern N1 to 70 % at IDLE, limit the
-  rate of change of fuel and keep a minimum fuel flow while the engine runs, and command no
-  fuel, ignition or starter with the fuel valve closed in OFF, SHUTDOWN, FAILED and ABORT.
+  rate of change of fuel and keep a minimum fuel flow while the engine runs, schedule the
+  relight fuel, and command no fuel, ignition or starter with the fuel valve closed in OFF,
+  SHUTDOWN, FAILED and ABORT (MOTOR: starter only).
 - **Rationale:** Avoids flame-out, compressor surge and fuel in a stopped engine.
 - **Allocation:** P1
 - **DAL:** A
@@ -681,8 +710,12 @@ rotor (one servo).
 ### HLR-FCS-053 Rotor speed governing
 
 - **Requirement:** With an engine in FLY or OEI, P1 shall govern main rotor speed to 100 % with a
-  collective feedforward and a proportional-integral loop on rotor speed.
-- **Rationale:** Rotor speed must stay near nominal through collective changes.
+  collective feedforward, a proportional-integral loop on rotor speed and rotor speed rate
+  damping, holding it within +-0.5 % in steady flight. On entering FLY or OEI the governor
+  shall take over the fuel without a step and bring the rotor up to 100 % on a reference that
+  rises at 5 %/s, so that the rotor run-up needs no more than the all-engines torque limit.
+- **Rationale:** Rotor speed must stay near nominal through collective changes, and a rotor
+  run-up from idle or from rest must not overtorque the drive train.
 - **Allocation:** P1
 - **DAL:** A
 
@@ -698,8 +731,9 @@ rotor (one servo).
 
 ### HLR-FCS-055 Engine failure detection
 
-- **Requirement:** P1 shall declare an engine FAILED when its N1 stays below 55 % for 0.3 s in
-  IDLE, FLY or OEI, and report the failure.
+- **Requirement:** P1 shall detect a flame-out when an engine's N1 stays below 55 % for 0.3 s in
+  IDLE, FLY or OEI: in flight it shall start an automatic relight (HLR-FCS-059); on the ground
+  it shall declare the engine FAILED. It shall report a failure and a relight in progress.
 - **Rationale:** An engine failure triggers OEI operation, the crew alert and autorotation
   assistance.
 - **Allocation:** P1
@@ -730,6 +764,17 @@ rotor (one servo).
   own, limited to between 0 and a maximum, so that sharing only ever raises the lower engine.
 - **Rationale:** The engines share the load evenly, without taking fuel from a healthy engine
   while the other one fails.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-059 Automatic relight
+
+- **Requirement:** After a flame-out in flight, P1 shall try to relight the engine with ignition
+  and a rising relight fuel schedule, without the starter, and return it to the state of its
+  switch (FLY or IDLE) when N1 reaches 66 %. It shall declare the engine FAILED when it has not
+  relit within 10 s or N1 falls below 15 %, and shut it down when the switch is set to OFF.
+- **Rationale:** A transient flame-out (water, ice, a surge) is recovered without crew action;
+  the other engine carries the load at its OEI rating meanwhile (HLR-FCS-056).
 - **Allocation:** P1
 - **DAL:** A
 
@@ -804,7 +849,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 
 | Message | Level | Condition |
 |---|---|---|
-| ENG 1 FAIL, ENG 2 FAIL | Warning | engine status available and the engine reports a failure or is in state FAILED |
+| ENG 1 FAIL, ENG 2 FAIL | Warning | engine status available and the engine reports a failure, is relighting or is in state FAILED |
 | ROTOR LOW | Warning | rotor-low fault active |
 | ROTOR HIGH | Warning | rotor-high fault active |
 | FCS DIRECT | Warning | active law DIRECT |
@@ -823,9 +868,25 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid |
 | MAINT MODE | Advisory | maintenance mode active |
 | IBIT IN PROGRESS | Advisory | initiated BIT running |
-| ENG 1 STARTING, ENG 2 STARTING | Advisory | the engine is in state START |
+| ENG 1 STARTING, ENG 2 STARTING | Advisory | the engine is in CRANK, LIGHTOFF or ACCEL |
+| ENG 1 RELIGHT, ENG 2 RELIGHT | Advisory | engine status reports an automatic relight in progress |
 | AP DISCONNECT | Advisory | P0 reports autopilot modes dropped in the last 2 s |
 | FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
+
+### HLR-FCS-074 Master warning, master caution and aural alerts
+
+- **Requirement:** P2 shall treat a warning or caution as unacknowledged when its condition becomes
+  true, light MASTER WARNING while any warning and MASTER CAUTION while any caution is
+  unacknowledged, and sound the aural alert of the first unacknowledged warning in the order of
+  Table 1. A press of MASTER WARNING (MASTER CAUTION) shall acknowledge all present warnings
+  (cautions); an acknowledged alert stays listed while its condition holds and is new again when
+  the condition returns. P2 shall drive the lamps and the aural alert through the HAL every
+  fault-management frame, not through the display path of P3, and report the unacknowledged
+  alerts in its telemetry.
+- **Rationale:** A new alert gets the crew's attention until it has been seen, without hiding
+  the list; the alerting does not depend on the level D display path (FHA.md section 5).
+- **Allocation:** P2
+- **DAL:** B
 
 ### HLR-FCS-073 Crew alert inhibition
 

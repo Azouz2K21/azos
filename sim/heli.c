@@ -657,6 +657,9 @@ static void engines_step(heli_t *h, const heli_in_t *in, double dt)
         if (in->starter[i]) {
             n1ss = e->lit ? n1ss + 15.0 : ((n1ss > 25.0) ? n1ss : 25.0);
         }
+        if (in->hungstart[i] && e->lit && (e->n1 < 62.0) && (n1ss > 45.0)) {
+            n1ss = 45.0;
+        }
         n1ss = clampd(n1ss, 0.0, 112.0);
         if (n1ss > e->n1) {
             tau = e->lit ? 0.5 : 2.0;

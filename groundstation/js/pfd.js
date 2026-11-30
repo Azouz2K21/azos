@@ -608,12 +608,14 @@ export class FMA {
     }
     const ap = Array.isArray(m.ap) ? m.ap.map(String) : [];
     const armed = Array.isArray(m.armed) ? m.armed.map(String) : [];
-    const sig = ap.join('|') + '#' + armed.join('|');
+    const hover = typeof m.hover === 'string' ? m.hover : '';
+    const sig = ap.join('|') + '#' + armed.join('|') + '#' + hover;
     if (sig !== this.apSig) {
       this.apSig = sig;
       const c = this.cells.ap;
       c.textContent = '';
-      for (const a of ap) c.append(h('span', { class: 'eng' }, a));
+      // HOVER shows its phase: HOVER DECEL while slowing down, HOVER HOLD over the spot
+      for (const a of ap) c.append(h('span', { class: 'eng' }, a === 'HOVER' && hover ? `HOVER ${hover}` : a));
       for (const a of armed) c.append(h('span', { class: 'armed' }, a));
       if (!ap.length && !armed.length) c.append(h('span', { class: 'c-dim' }, 'OFF'));
       setClass(c, 'v');

@@ -248,6 +248,7 @@ void fcs_proc_cbit(void *arg)
             fcs_fault_set(p2, FLT_ENG_OVERTEMP, j, p2->eng.overtemp[j]);
             fcs_fault_set(p2, FLT_ENG_OVERTORQUE, j, p2->eng.overtorque[j]);
             fcs_fault_set(p2, FLT_ENG_N1_HIGH, j, p2->eng.n1_high[j]);
+            fcs_fault_set(p2, FLT_ENG_FLAMEOUT, j, p2->eng.relight[j]);
         }
     }
 }
@@ -280,6 +281,18 @@ static void cas_add(fcs_p2_t *p2, fcs_cas_t msg, bool cond)
 }
 
 /**
+ * @brief Whether an engine state reported by P1 is a start phase.
+ *
+ * @llr LLR-FCS-CAS-004 eng_starting shall be true for the states CRANK, LIGHTOFF and ACCEL.
+ * @trace HLR-FCS-072
+ */
+static bool eng_starting(uint8_t st)
+{
+    return (st == (uint8_t)ENG_CRANK) || (st == (uint8_t)ENG_LIGHTOFF) ||
+           (st == (uint8_t)ENG_ACCEL);
+}
+
+/**
  * @brief Evaluate the crew-alerting conditions.
  *
  * @llr LLR-FCS-CAS-003 The crew alerts shall be evaluated each fault-management frame from the
@@ -299,8 +312,10 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
     uint8_t j;
 
     (void)memset(cond, 0, sizeof(bool) * (size_t)CAS_COUNT);
-    cond[CAS_ENG1_FAIL] = p2->eng_ok && (e->failed[0] || (e->state[0] == (uint8_t)ENG_FAILED));
-    cond[CAS_ENG2_FAIL] = p2->eng_ok && (e->failed[1] || (e->state[1] == (uint8_t)ENG_FAILED));
+    cond[CAS_ENG1_FAIL] = p2->eng_ok && (e->failed[0] || e->relight[0] ||
+                                         (e->state[0] == (uint8_t)ENG_FAILED));
+    cond[CAS_ENG2_FAIL] = p2->eng_ok && (e->failed[1] || e->relight[1] ||
+                                         (e->state[1] == (uint8_t)ENG_FAILED));
     cond[CAS_ROTOR_LOW] = fault_active(p2, FLT_NR_LOW, 0xFFu);
     cond[CAS_ROTOR_HIGH] = fault_active(p2, FLT_NR_HIGH, 0xFFu);
     cond[CAS_FCS_DIRECT] = p2->fcs_ok && (s->law_active == (uint8_t)LAW_DIRECT);
@@ -339,23 +354,78 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
     }
     cond[CAS_MAINT_MODE] = p2->maint;
     cond[CAS_IBIT] = (p2->ibit == BIT_RUNNING);
-    cond[CAS_ENG1_START] = p2->eng_ok && (e->state[0] == (uint8_t)ENG_START);
-    cond[CAS_ENG2_START] = p2->eng_ok && (e->state[1] == (uint8_t)ENG_START);
+    cond[CAS_ENG1_START] = p2->eng_ok && eng_starting(e->state[0]);
+    cond[CAS_ENG2_START] = p2->eng_ok && eng_starting(e->state[1]);
+    cond[CAS_ENG1_RELIGHT] = p2->eng_ok && e->relight[0];
+    cond[CAS_ENG2_RELIGHT] = p2->eng_ok && e->relight[1];
     cond[CAS_AP_DISC] = p2->fcs_ok && s->ap_disc;
     cond[CAS_FCC_FAULT_LOGGED] = p2->fcs_ok && s->on_ground && !p2->maint && (p2->log_count > 0u) &&
                                  (p2->n_faults > 0u);
 }
 
 /**
+ * @brief Master warning and caution, acknowledgement and aural alert.
+ *
+ * @llr LLR-FCS-CAS-005 A pending acknowledgement of the warnings (cautions) shall mark every
+ *      warning (caution) acknowledged and be cleared, before new alerts are taken.
+ * @llr LLR-FCS-CAS-006 A warning or caution whose condition has become true since the last frame
+ *      shall be unacknowledged; an alert whose condition is false shall be acknowledged.
+ * @llr LLR-FCS-CAS-007 MASTER WARNING (MASTER CAUTION) shall be on while any warning (caution)
+ *      is unacknowledged; the aural alert shall be the first unacknowledged warning in the order
+ *      of the CAS table, as its message number + 1, or 0 when there is none.
+ * @llr LLR-FCS-CAS-008 The annunciator outputs shall be written through the HAL every
+ *      fault-management frame, independently of the display path through P3.
+ * @trace HLR-FCS-074, HLR-HAL-008
+ */
+static void cas_alerting(const fcs_lane_t *l, fcs_p2_t *p2, const bool cond[CAS_COUNT])
+{
+    const fcs_cas_def_t *tab = fcs_cas_table();
+    uint8_t c;
+
+    for (c = 0u; c < (uint8_t)CAS_COUNT; c++) {
+        if ((p2->ack_warn && (tab[c].level == CAS_WARNING)) ||
+            (p2->ack_caut && (tab[c].level == CAS_CAUTION))) {
+            p2->cas_unack[c] = false;
+        }
+    }
+    p2->ack_warn = false;
+    p2->ack_caut = false;
+    (void)memset(&p2->annunc, 0, sizeof(p2->annunc));
+    for (c = 0u; c < (uint8_t)CAS_COUNT; c++) {
+        if (!cond[c]) {
+            p2->cas_unack[c] = false;
+        } else if (!p2->cas_on[c] && (tab[c].level >= CAS_CAUTION)) {
+            p2->cas_unack[c] = true;
+        } else {
+            /* unchanged */
+        }
+        p2->cas_on[c] = cond[c];
+        if (p2->cas_unack[c]) {
+            if (tab[c].level == CAS_WARNING) {
+                p2->annunc.master_warning = true;
+                if (p2->annunc.aural == 0u) {
+                    p2->annunc.aural = (uint8_t)(c + 1u);
+                }
+            } else {
+                p2->annunc.master_caution = true;
+            }
+        }
+    }
+    (void)l->hal->ops->annunc_write(l->hal->ctx, &p2->annunc);
+}
+
+/**
  * @brief Fault-management process (50 Hz).
  *
  * @llr LLR-FCS-HLT-014 The fault-management process shall list the active crew alerts by level
- *      (LLR-FCS-CAS-003).
+ *      (LLR-FCS-CAS-003) and update the master warning, master caution and aural alert
+ *      (LLR-FCS-CAS-005 to 008).
  * @llr LLR-FCS-HLT-015 The lane health shall be FAILED when the power-up BIT failed or this
  *      lane's state is FAILED, DEGRADED when any tracked fault is active, and OK otherwise.
  * @llr LLR-FCS-HLT-016 The process shall write at most one queued fault record to the fault log
- *      and publish the health telemetry.
- * @trace HLR-FCS-061, HLR-FCS-062, HLR-FCS-072, HLR-FCS-090
+ *      and publish the health telemetry, with the unacknowledged alerts, the master lamps and the
+ *      aural alert.
+ * @trace HLR-FCS-061, HLR-FCS-062, HLR-FCS-072, HLR-FCS-074, HLR-FCS-090
  */
 void fcs_proc_faults(void *arg)
 {
@@ -378,6 +448,7 @@ void fcs_proc_faults(void *arg)
             }
         }
     }
+    cas_alerting(l, p2, cond);
     for (i = 0u; i < p2->n_faults; i++) {
         if (p2->faults[i].active) {
             active++;
@@ -397,7 +468,13 @@ void fcs_proc_faults(void *arg)
     t.n_cas = p2->n_cas;
     for (i = 0u; i < p2->n_cas; i++) {
         t.cas[i] = p2->cas[i];
+        if (p2->cas_unack[p2->cas[i]]) {
+            t.cas_unack = (uint16_t)(t.cas_unack | (uint16_t)(1u << i));
+        }
     }
+    t.master_warning = p2->annunc.master_warning ? 1u : 0u;
+    t.master_caution = p2->annunc.master_caution ? 1u : 0u;
+    t.aural = p2->annunc.aural;
     t.pbit = (uint8_t)p2->pbit;
     t.ibit = (uint8_t)p2->ibit;
     t.ibit_progress = p2->ibit_progress;

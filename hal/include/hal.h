@@ -70,7 +70,9 @@ enum {
     HAL_BTN_AUTO_LAND = 1u << 6, /**< Automatic landing. */
     HAL_BTN_AP_OFF = 1u << 7,    /**< Cancel autopilot modes. */
     HAL_BTN_FCC_RESET = 1u << 8, /**< Re-engage lanes after a fault. */
-    HAL_BTN_IBIT = 1u << 9       /**< Start initiated built-in test. */
+    HAL_BTN_IBIT = 1u << 9,      /**< Start initiated built-in test. */
+    HAL_BTN_MW_ACK = 1u << 10,   /**< MASTER WARNING lamp pressed: acknowledge warnings. */
+    HAL_BTN_MC_ACK = 1u << 11    /**< MASTER CAUTION lamp pressed: acknowledge cautions. */
 };
 
 /** Status of a HAL service. */
@@ -172,6 +174,13 @@ typedef struct {
     bool fuel_valve[HAL_ENGINES];   /**< Fuel shut-off valve open. */
 } hal_engine_cmd_t;
 
+/** Crew annunciator outputs: master lamps and aural alert generator. */
+typedef struct {
+    bool master_warning;  /**< MASTER WARNING lamp (flashing red). */
+    bool master_caution;  /**< MASTER CAUTION lamp (amber). */
+    uint8_t aural;        /**< Aural alert to sound: crew-alert message number + 1, 0 for none. */
+} hal_annunc_t;
+
 /** Operations a platform provides. Each returns HAL_OK when the data are valid. */
 typedef struct {
     uint8_t (*lane_id)(void *ctx);                                         /**< Lane strapping, 0..2. */
@@ -200,6 +209,8 @@ typedef struct {
     hal_status_t (*bit_rom)(void *ctx, uint32_t *computed, uint32_t *expected); /**< Program CRC. */
     hal_status_t (*bit_wdg)(void *ctx);                                    /**< Watchdog circuit test. */
     hal_status_t (*bit_io)(void *ctx);                                     /**< Analog and discrete wrap-around test. */
+    /** Drive the crew annunciators (master lamps and aural alert generator). */
+    hal_status_t (*annunc_write)(void *ctx, const hal_annunc_t *a);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */

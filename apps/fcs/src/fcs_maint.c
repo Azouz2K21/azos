@@ -178,6 +178,7 @@ static const char *fault_name(uint8_t code)
     case FLT_ENG_OVERTEMP: n = "ENGINE TOT"; break;
     case FLT_ENG_OVERTORQUE: n = "ENGINE TORQUE"; break;
     case FLT_ENG_N1_HIGH: n = "ENGINE N1"; break;
+    case FLT_ENG_FLAMEOUT: n = "ENGINE FLAMEOUT"; break;
     case FLT_NR_LOW: n = "ROTOR LOW"; break;
     case FLT_NR_HIGH: n = "ROTOR HIGH"; break;
     case FLT_LAW_DEGRADED: n = "LAW DEGRADED"; break;

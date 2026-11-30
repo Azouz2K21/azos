@@ -36,6 +36,7 @@
 #define K_ALT 0.6f              /**< Altitude hold gain, 1/s. */
 #define ALT_RATE_LIM 3.0f       /**< Altitude capture rate limit, m/s. */
 #define AUTO_TO_HEIGHT 10.0f    /**< Automatic take-off hover height, m. */
+#define AH_DECEL 1.5f           /**< Automatic hover deceleration, m/s^2. */
 
 /**
  * @brief Collective lever to vertical-speed command.
@@ -127,9 +128,13 @@ static float waypoint(const fcs_p0_t *p0, float *bearing)
  *      position hold shall command KPOS times the position error (limited to POS_VMAX); and
  *      position hold shall engage at the present position when the ground speed falls below
  *      0.5 m/s (1 m/s with HOVER).
+ * @llr LLR-FCS-GUI-021 With the cyclic centred and HOVER engaged before position hold, the
+ *      velocity target shall be the velocity command shortened along its direction by
+ *      AH_DECEL x VEL_TAU (0 when shorter), so that the command slows at AH_DECEL along the
+ *      ground track.
  * @llr LLR-FCS-GUI-007 Without valid velocity, the cyclic shall command pitch (15 deg full
  *      aft, nose up) and bank (20 deg full) directly (attitude command, attitude hold).
- * @trace HLR-FCS-033, HLR-FCS-037
+ * @trace HLR-FCS-033, HLR-FCS-037, HLR-FCS-048
  */
 static void low_speed(fcs_p0_t *p0, float lon, float lat)
 {
@@ -182,6 +187,11 @@ static void low_speed(fcs_p0_t *p0, float lon, float lat)
                 p0->pos_hold = true;
                 p0->pos_ref_n = n->pos_n;
                 p0->pos_ref_e = n->pos_e;
+            } else if ((p0->ap & AP_HOVER) != 0u) {
+                float vc = sqrtf((g->vx_cmd * g->vx_cmd) + (g->vy_cmd * g->vy_cmd));
+                float k = (vc > (AH_DECEL * VEL_TAU)) ? (1.0f - ((AH_DECEL * VEL_TAU) / vc)) : 0.0f;
+                vx_tgt = g->vx_cmd * k;
+                vy_tgt = g->vy_cmd * k;
             } else {
                 /* decelerating to hover */
             }
@@ -198,16 +208,19 @@ static void low_speed(fcs_p0_t *p0, float lon, float lat)
  * @brief Pitch and roll in forward flight: speed hold, bank and heading hold.
  *
  * @llr LLR-FCS-GUI-008 On entering forward flight the speed reference shall start at the
- *      present forward speed. SPD shall move it toward the selected speed and NAV toward
+ *      present forward speed. HOVER shall move it toward 0 at AH_DECEL, SPD toward the
+ *      selected speed and NAV toward
  *      min(selected speed, sqrt(1.6 x (distance - 40 m))) at SPD_ACC_AP; otherwise the
  *      longitudinal stick shall change it at SPD_ACC_STICK per unit deflection. It shall stay
- *      within 0 to SPD_MAX and drive the velocity loop (pitch limited to 25 deg).
+ *      within 0 to SPD_MAX and drive the velocity loop (pitch limited to 25 deg); with HOVER the
+ *      velocity target shall be the speed reference less AH_DECEL x VEL_TAU (not below 0), so
+ *      that the deceleration is commanded directly and not through the integrator.
  * @llr LLR-FCS-GUI-009 The lateral stick shall command bank up to 35 deg and cancel heading
  *      hold. With the stick centred, heading hold shall engage at the present heading once
  *      the bank is below 5 deg, and shall command bank = K_PSI_PHI x heading error limited to
  *      20 deg; HDG and NAV shall set the heading reference to the selected heading or the
  *      waypoint bearing.
- * @trace HLR-FCS-034, HLR-FCS-035, HLR-FCS-037
+ * @trace HLR-FCS-034, HLR-FCS-035, HLR-FCS-037, HLR-FCS-048
  */
 static void forward(fcs_p0_t *p0, float lon, float lat)
 {
@@ -216,11 +229,14 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
     float brg = 0.0f;
     float dist = waypoint(p0, &brg);
     float phi_keep;
+    float vx_tgt;
 
     if (!p0->guid_fwd_prev) {
         p0->spd_ref = n->vx;
     }
-    if ((p0->ap & AP_SPD) != 0u) {
+    if ((p0->ap & AP_HOVER) != 0u) {
+        p0->spd_ref = fcs_rate_limit(0.0f, p0->spd_ref, AH_DECEL * FCS_DT);
+    } else if ((p0->ap & AP_SPD) != 0u) {
         p0->spd_ref = fcs_rate_limit(p0->v.sel[2], p0->spd_ref, SPD_ACC_AP * FCS_DT);
     } else if ((p0->ap & AP_NAV) != 0u) {
         float tgt = fcs_clamp(sqrtf(1.6f * fcs_clamp(dist - 40.0f, 0.0f, 1.0e6f)), 0.0f, p0->v.sel[2]);
@@ -229,11 +245,15 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
         p0->spd_ref += lon * SPD_ACC_STICK * FCS_DT;
     }
     p0->spd_ref = fcs_clamp(p0->spd_ref, 0.0f, SPD_MAX);
+    vx_tgt = p0->spd_ref;
+    if ((p0->ap & AP_HOVER) != 0u) {
+        vx_tgt = fcs_clamp(p0->spd_ref - (AH_DECEL * VEL_TAU), 0.0f, SPD_MAX);
+    }
     g->vy_cmd = 0.0f;
     p0->vy_int *= 0.99f;
     phi_keep = g->phi_cmd;
     g->vx_cmd = p0->spd_ref;
-    velocity_loop(p0, p0->spd_ref, n->vy, THETA_LIM_FWD, PHI_LIM_FWD);
+    velocity_loop(p0, vx_tgt, n->vy, THETA_LIM_FWD, PHI_LIM_FWD);
     g->vx_cmd = p0->spd_ref;
     g->phi_cmd = phi_keep;
 
@@ -437,7 +457,10 @@ static void protections(fcs_p0_t *p0)
  * @llr LLR-FCS-GUI-019 In AUTOROTATION the heave mode shall be NR_GOV with a collective bias of
  *      1.2 x the lever above the detent plus 0.35 below 5 m; below 25 m with more than 8 m/s
  *      forward speed the pitch command shall be at least 12 deg nose up (flare).
- * @trace HLR-FCS-032, HLR-FCS-033, HLR-FCS-034, HLR-FCS-039, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044
+ * @llr LLR-FCS-GUI-022 The hover phase shall be HOLD while HOVER is engaged in flight with
+ *      position hold, DECEL while HOVER is engaged in flight without it, and NONE otherwise.
+ * @trace HLR-FCS-032, HLR-FCS-033, HLR-FCS-034, HLR-FCS-039, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044,
+ *        HLR-FCS-048
  */
 void fcs_proc_guidance(void *arg)
 {
@@ -510,6 +533,11 @@ void fcs_proc_guidance(void *arg)
         }
     }
     g->psi_ref = p0->psi_ref;
+    if (((p0->ap & AP_HOVER) == 0u) || p0->v.wow) {
+        p0->hover_phase = (uint8_t)HOVER_NONE;
+    } else {
+        p0->hover_phase = (uint8_t)(p0->pos_hold ? HOVER_HOLD : HOVER_DECEL);
+    }
     p0->guid_fwd_prev = p0->fwd_mode;
     protections(p0);
 }

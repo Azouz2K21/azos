@@ -241,6 +241,8 @@ void world_reset(world_t *w, heli_reset_t mode)
     memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
     memset(w->eng_flameout, 0, sizeof(w->eng_flameout));
     memset(w->eng_hotstart, 0, sizeof(w->eng_hotstart));
+    memset(w->eng_hungstart, 0, sizeof(w->eng_hungstart));
+    memset(w->eng_blowout, 0, sizeof(w->eng_blowout));
     memset(w->act_fault, 0, sizeof(w->act_fault));
     w->ck.lon = w->ck.lat = w->ck.ped = 0.0;
     w->ck.maint_sw = false;
@@ -594,6 +596,25 @@ static void relays_and_servos(world_t *w)
     }
 }
 
+/** Cockpit annunciators: a lamp is lit by any running lane; the aural alert of the first lane
+ *  that sounds one is played. */
+static void annunciators(world_t *w)
+{
+    int i;
+    memset(&w->annunc, 0, sizeof(w->annunc));
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        const sim_lane_t *L = &w->lane[i];
+        if (!lane_running(L)) {
+            continue;
+        }
+        w->annunc.master_warning = w->annunc.master_warning || L->io.annunc.master_warning;
+        w->annunc.master_caution = w->annunc.master_caution || L->io.annunc.master_caution;
+        if (w->annunc.aural == 0u) {
+            w->annunc.aural = L->io.annunc.aural;
+        }
+    }
+}
+
 /** Engine interface: median fuel demand and majority discretes of the running lanes. */
 static void engine_commands(world_t *w)
 {
@@ -739,12 +760,17 @@ void world_step(world_t *w)
     relays_and_servos(w);
     collect(w);
     engine_commands(w);
+    annunciators(w);
 
     w->hin.hyd_fail[0] = w->hyd_fail[0];
     w->hin.hyd_fail[1] = w->hyd_fail[1];
     for (i = 0; i < HELI_ENGINES; i++) {
-        w->hin.flameout[i] = w->eng_flameout[i];
+        w->hin.flameout[i] = w->eng_flameout[i] || (w->eng_blowout[i] > 0);
+        if (w->eng_blowout[i] > 0) {
+            w->eng_blowout[i]--;
+        }
         w->hin.hotstart[i] = w->eng_hotstart[i];
+        w->hin.hungstart[i] = w->eng_hungstart[i];
     }
     memcpy(w->hin.act_fault, w->act_fault, sizeof(w->hin.act_fault));
     w->hin.wind_from_deg = w->wind_from;

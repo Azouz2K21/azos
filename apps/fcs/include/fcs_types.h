@@ -22,7 +22,7 @@
 #include "hal.h"
 
 /** FCS software part number and version. */
-#define FCS_VERSION "AZOS-FCS 1.0.0"
+#define FCS_VERSION "AZOS-FCS 1.1.0"
 
 /** Period of the 100 Hz processes, s. */
 #define FCS_DT 0.01f
@@ -67,11 +67,41 @@ enum {
     AP_AUTO_TO = 1u << 5, AP_AUTO_LAND = 1u << 6
 };
 
-/** Engine control state. */
+/** Automatic hover phase, for the flight-mode annunciator. */
 typedef enum {
-    ENG_OFF = 0, ENG_START, ENG_IDLE, ENG_FLY, ENG_OEI, ENG_FAILED, ENG_SHUTDOWN, ENG_ABORT,
+    HOVER_NONE = 0, /**< HOVER not engaged, or on the ground. */
+    HOVER_DECEL,    /**< Slowing down to a hover. */
+    HOVER_HOLD      /**< Holding the hover position. */
+} fcs_hover_phase_t;
+
+/** Engine control state. CRANK, LIGHTOFF and ACCEL are the phases of a start. */
+typedef enum {
+    ENG_OFF = 0,      /**< Fuel off, engine stopped. */
+    ENG_CRANK,        /**< Starter turns the engine; no fuel yet. */
+    ENG_LIGHTOFF,     /**< Starter, ignition and start fuel; waiting for combustion. */
+    ENG_ACCEL,        /**< Lit; accelerating to ground idle. */
+    ENG_IDLE,         /**< Ground idle, N1 governed. */
+    ENG_FLY,          /**< Rotor speed governed, sharing the load. */
+    ENG_OEI,          /**< Flying with the other engine out: higher limits. */
+    ENG_RELIGHT,      /**< Automatic relight after a flame-out in flight. */
+    ENG_SHUTDOWN,     /**< Fuel off, running down. */
+    ENG_MOTOR,        /**< Dry motoring after an aborted start: starter only, purges fuel. */
+    ENG_ABORT,        /**< Start aborted; waits for the switch to OFF. */
+    ENG_FAILED,       /**< Failure latched; waits for the switch to OFF. */
     ENG_STATE_COUNT
 } fcs_eng_state_t;
+
+/** Reason of the last start abort. */
+typedef enum {
+    ABORT_NONE = 0,   /**< No abort. */
+    ABORT_SWITCH,     /**< Switch returned to OFF during the start. */
+    ABORT_CRANK,      /**< Starter did not reach light-off speed. */
+    ABORT_NO_LIGHT,   /**< No light-off after fuel on. */
+    ABORT_HOT,        /**< Temperature limit exceeded (hot start). */
+    ABORT_HUNG,       /**< N1 stopped rising before idle (hung start). */
+    ABORT_TIMEOUT,    /**< Start took too long. */
+    ABORT_COUNT
+} fcs_abort_t;
 
 /** Lane state. */
 typedef enum { LS_OFF = 0, LS_BOOT, LS_PBIT, LS_OPERATE, LS_FAILED, LS_HALTED, LS_COUNT } fcs_lane_state_t;
@@ -98,7 +128,8 @@ typedef enum {
     CAS_ENG1_OVERTEMP, CAS_ENG2_OVERTEMP, CAS_ENG1_OVERTQ, CAS_ENG2_OVERTQ, CAS_ACT_FAIL,
     CAS_AHRS_FAIL, CAS_IMU_FAIL, CAS_ENG1_START_ABORT, CAS_ENG2_START_ABORT, CAS_POWER,
     CAS_GNSS_FAIL, CAS_RADALT_FAIL, CAS_AIR_FAIL, CAS_SENSOR_DEGRADED, CAS_MAINT_MODE, CAS_IBIT,
-    CAS_ENG1_START, CAS_ENG2_START, CAS_AP_DISC, CAS_FCC_FAULT_LOGGED, CAS_COUNT
+    CAS_ENG1_START, CAS_ENG2_START, CAS_AP_DISC, CAS_FCC_FAULT_LOGGED, CAS_ENG1_RELIGHT,
+    CAS_ENG2_RELIGHT, CAS_COUNT
 } fcs_cas_t;
 
 /** Fault codes recorded in the fault log. */
@@ -118,6 +149,7 @@ typedef enum {
     FLT_POWER_LOW = 56,
     FLT_ENG_FAIL = 60,        /**< detail: engine */
     FLT_ENG_START_ABORT = 61, FLT_ENG_OVERTEMP = 62, FLT_ENG_OVERTORQUE = 63, FLT_ENG_N1_HIGH = 64,
+    FLT_ENG_FLAMEOUT = 65,    /**< detail: engine */
     FLT_NR_LOW = 70, FLT_NR_HIGH = 71,
     FLT_LAW_DEGRADED = 80, FLT_LAW_DIRECT = 81,
     FLT_IBIT_FAIL = 90        /**< detail: step */
@@ -313,8 +345,8 @@ typedef struct {
     bool all_out;                /**< No engine is delivering power. */
     bool oei;                    /**< One engine inoperative in flight. */
     float tq_margin;             /**< Smallest torque margin to the active limit, %. */
-    bool any_running;            /**< At least one engine above idle or starting. */
-    bool any_starting;           /**< At least one engine starting. */
+    bool any_running;            /**< At least one engine starting, relighting or running. */
+    bool any_starting;           /**< At least one engine in CRANK, LIGHTOFF or ACCEL. */
 } msg_eng_to_fcs_t;
 
 /** P0 to P2: monitor results for fault management. */
@@ -355,7 +387,9 @@ typedef struct {
     bool overtemp[HAL_ENGINES];       /**< TOT above limit. */
     bool overtorque[HAL_ENGINES];     /**< Torque above limit. */
     bool n1_high[HAL_ENGINES];        /**< N1 above limit. */
-    bool abort[HAL_ENGINES];          /**< Start aborted. */
+    bool abort[HAL_ENGINES];          /**< Start aborted (MOTOR or ABORT). */
+    uint8_t abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
+    bool relight[HAL_ENGINES];        /**< Automatic relight in progress. */
     bool failed[HAL_ENGINES];         /**< Engine failure detected. */
     bool oei;                         /**< One engine inoperative. */
     float nr;                         /**< Rotor speed, %. */
@@ -386,7 +420,8 @@ typedef struct {
     uint8_t engaged;                   /**< Engaged lanes, bits. */
     uint8_t voted_out;                 /**< Voted-out lanes, bits. */
     uint8_t ccdl_ok;                   /**< Fresh CCDL links, bits. */
-    uint16_t pad;                      /**< Alignment. */
+    uint8_t hover_phase;               /**< Automatic hover phase (fcs_hover_phase_t). */
+    uint8_t pad;                       /**< Alignment. */
     fcs_nav_t nav;                     /**< Navigation solution. */
     hal_inceptors_t pilot;             /**< Voted inceptors. */
     float theta_cmd, phi_cmd, psi_ref, hdot_cmd, vx_cmd, vy_cmd, alt_ref; /**< Commands. */
@@ -405,6 +440,8 @@ typedef struct {
     float wf[HAL_ENGINES];             /**< Fuel demand. */
     float n1[HAL_ENGINES], tot[HAL_ENGINES], tq[HAL_ENGINES]; /**< Voted engine data. */
     float nr;                          /**< Rotor speed. */
+    uint8_t abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
+    uint8_t relights[HAL_ENGINES];     /**< Automatic relight attempts since power-up. */
 } msg_tlm_eng_t;
 
 /** Largest number of crew-alerting messages shown at once. */
@@ -423,6 +460,10 @@ typedef struct {
     uint16_t faults_logged;         /**< Fault-log entries. */
     uint16_t faults_active;         /**< Faults currently active. */
     float rig_pos;                  /**< Rigging command. */
+    uint16_t cas_unack;             /**< Bit i: cas[i] not yet acknowledged. */
+    uint8_t master_warning;         /**< MASTER WARNING lamp on. */
+    uint8_t master_caution;         /**< MASTER CAUTION lamp on. */
+    uint8_t aural;                  /**< Aural alert: message number + 1, 0 for none. */
 } msg_tlm_health_t;
 
 /** Telemetry frame sent on the display data bus by P3. */

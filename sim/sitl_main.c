@@ -44,7 +44,9 @@ static const char *const k_phase[] = { "POWER_UP", "PBIT", "GROUND_OFF", "MAINTE
                                        "GROUND_IDLE", "GROUND_RUN", "TAKEOFF", "HOVER", "FORWARD_FLIGHT",
                                        "LANDING", "AUTOROTATION", "SHUTDOWN", "PBIT_FAIL" };
 static const char *const k_law[] = { "NORMAL", "DEGRADED", "DIRECT" };
-static const char *const k_eng[] = { "OFF", "START", "IDLE", "FLY", "OEI", "FAILED", "SHUTDOWN", "ABORT" };
+static const char *const k_eng[] = { "OFF", "CRANK", "LIGHTOFF", "ACCEL", "IDLE", "FLY", "OEI",
+                                     "RELIGHT", "SHUTDOWN", "MOTOR", "ABORT", "FAILED" };
+static const char *const k_abort[] = { "NONE", "SWITCH", "CRANK", "NO LIGHT", "HOT", "HUNG", "TIMEOUT" };
 static const char *const k_health[] = { "OK", "DEGRADED", "FAILED" };
 static const char *const k_lane_state[] = { "OFF", "BOOT", "PBIT", "OPERATE", "FAILED", "HALTED" };
 static const char *const k_bit[] = { "IDLE", "RUNNING", "PASS", "FAIL" };
@@ -52,6 +54,7 @@ static const char *const k_axis[] = { "GROUND", "TRC", "ACAH", "SPEED", "ATTITUD
 static const char *const k_yaw[] = { "GROUND", "HDG HOLD", "RATE", "COORD", "DIRECT" };
 static const char *const k_heave[] = { "GROUND", "ALT HOLD", "VSPEED", "NR GOV", "DIRECT" };
 static const char *const k_ap[] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND" };
+static const char *const k_hover[] = { "NONE", "DECEL", "HOLD" };
 static const char *const k_cas_level[] = { "NONE", "ADVISORY", "CAUTION", "WARNING" };
 static const char *const k_sw[] = { "OFF", "IDLE", "FLY" };
 static const char *const k_act[] = { "fwd", "left", "right", "tail" };
@@ -252,6 +255,7 @@ static void signals(sigctx_t *s)
     }
     SE("fcs.phase", k_phase, ok ? f->phase : X);
     SE("fcs.law", k_law, ok ? f->law : X);
+    SE("fcs.hover", k_hover, ok ? f->hover_phase : X);
     S("fcs.phi", "deg", ok ? f->nav.phi * R2D : X);
     S("fcs.theta", "deg", ok ? f->nav.theta * R2D : X);
     S("fcs.psi", "deg", ok ? fmod(f->nav.psi * R2D + 720.0, 360.0) : X);
@@ -287,10 +291,16 @@ static void signals(sigctx_t *s)
     S("fcs.servo_tail", "", ok ? f->servo_voted[3] : X);
     SE("fcs.eng1_state", k_eng, ok ? e->state[0] : X);
     S("fcs.eng1_wf", "kg/h", ok ? e->wf[0] * WF_TO_KGH : X);
+    SE("fcs.eng1_abort", k_abort, ok ? e->abort_reason[0] : X);
+    S("fcs.eng1_relights", "", ok ? e->relights[0] : X);
     SE("fcs.eng2_state", k_eng, ok ? e->state[1] : X);
     S("fcs.eng2_wf", "kg/h", ok ? e->wf[1] * WF_TO_KGH : X);
+    SE("fcs.eng2_abort", k_abort, ok ? e->abort_reason[1] : X);
+    S("fcs.eng2_relights", "", ok ? e->relights[1] : X);
     S("fcs.cas_warn", "", ok ? cw : X);
     S("fcs.cas_caut", "", ok ? cc : X);
+    S("sim.master_warning", "", W.annunc.master_warning ? 1.0 : 0.0);
+    S("sim.master_caution", "", W.annunc.master_caution ? 1.0 : 0.0);
     S("fcs.cas_adv", "", ok ? ca : X);
 
     for (i = 0; i < (int)HAL_LANES; i++) {
@@ -379,6 +389,7 @@ static void injected(jbuf_t *b)
     for (i = 0; i < 2; i++) {
         if (W.eng_flameout[i]) { snprintf(t, sizeof(t), "eng %d flameout", i + 1); ADD(); }
         if (W.eng_hotstart[i]) { snprintf(t, sizeof(t), "eng %d hotstart", i + 1); ADD(); }
+        if (W.eng_hungstart[i]) { snprintf(t, sizeof(t), "eng %d hungstart", i + 1); ADD(); }
         if (W.hyd_fail[i]) { snprintf(t, sizeof(t), "hyd %d fail", i + 1); ADD(); }
     }
     for (i = 0; i < HELI_ACTS; i++) {
@@ -412,7 +423,13 @@ static void send_status(void)
     for (i = 0, n = 0; ok && i < N_OF(k_ap); i++) {
         if ((f->ap & (1u << i)) != 0u) jb_add(b, "%s\"%s\"", n++ ? "," : "", k_ap[i]);
     }
-    jb_add(b, "],\"armed\":[]}");
+    jb_add(b, "],\"armed\":[],\"hover\":");
+    if (ok && f->hover_phase != (uint8_t)HOVER_NONE) {
+        jb_str(b, name_of(k_hover, N_OF(k_hover), f->hover_phase));
+    } else {
+        jb_add(b, "null");
+    }
+    jb_add(b, "}");
     jb_add(b, ",\"sel\":{\"hdg\":%.1f,\"alt\":%.1f,\"spd\":%.1f,\"wp_n\":%.1f,\"wp_e\":%.1f}", W.ck.sel_hdg_deg,
            W.ck.sel_alt, W.ck.sel_spd, W.ck.wp_n, W.ck.wp_e);
 
@@ -436,8 +453,11 @@ static void send_status(void)
 
     jb_add(b, ",\"engines\":[");
     for (i = 0; i < 2; i++) {
-        jb_add(b, "%s{\"id\":%d,\"switch\":\"%s\",\"state\":\"%s\"}", i ? "," : "", i + 1,
-               name_of(k_sw, N_OF(k_sw), W.ck.eng_sw[i]), ok ? name_of(k_eng, N_OF(k_eng), SL->tlm.eng.state[i]) : "---");
+        jb_add(b, "%s{\"id\":%d,\"switch\":\"%s\",\"state\":\"%s\",\"abort\":\"%s\",\"relights\":%d}",
+               i ? "," : "", i + 1, name_of(k_sw, N_OF(k_sw), W.ck.eng_sw[i]),
+               ok ? name_of(k_eng, N_OF(k_eng), SL->tlm.eng.state[i]) : "---",
+               ok ? name_of(k_abort, N_OF(k_abort), SL->tlm.eng.abort_reason[i]) : "---",
+               ok ? (int)SL->tlm.eng.relights[i] : 0);
     }
     jb_add(b, "]");
 
@@ -446,9 +466,18 @@ static void send_status(void)
         const fcs_cas_def_t *d = &fcs_cas_table()[hl->cas[i]];
         jb_add(b, "%s{\"level\":\"%s\",\"text\":", n++ ? "," : "", name_of(k_cas_level, N_OF(k_cas_level), d->level));
         jb_str(b, d->text);
-        jb_add(b, "}");
+        jb_add(b, ",\"new\":%s}", (hl->cas_unack & (1u << i)) ? "true" : "false");
     }
     jb_add(b, "]");
+    /* cockpit annunciators as driven through the HAL (hardware truth, not the P3 display path) */
+    jb_add(b, ",\"annunc\":{\"master_warning\":%s,\"master_caution\":%s,\"aural\":",
+           W.annunc.master_warning ? "true" : "false", W.annunc.master_caution ? "true" : "false");
+    if (W.annunc.aural > 0u && W.annunc.aural <= (uint8_t)CAS_COUNT) {
+        jb_str(b, fcs_cas_table()[W.annunc.aural - 1u].text);
+    } else {
+        jb_add(b, "null");
+    }
+    jb_add(b, "}");
 
     {
         char rig[32] = "";
@@ -548,6 +577,7 @@ static bool cmd_fault(char **tok, int n)
         }
         memset(W.eng_flameout, 0, sizeof(W.eng_flameout));
         memset(W.eng_hotstart, 0, sizeof(W.eng_hotstart));
+        memset(W.eng_hungstart, 0, sizeof(W.eng_hungstart));
         memset(W.hyd_fail, 0, sizeof(W.hyd_fail));
         memset(W.act_fault, 0, sizeof(W.act_fault));
         world_event(&W, "INFO", "All injected faults removed");
@@ -566,9 +596,13 @@ static bool cmd_fault(char **tok, int n)
         int e = atoi(tok[2]) - 1;
         if (e < 0 || e > 1 || n != 4) return false;
         if (strcmp(tok[1], "eng") == 0) {
-            if (strcmp(tok[3], "none") == 0) { W.eng_flameout[e] = false; W.eng_hotstart[e] = false; }
+            if (strcmp(tok[3], "none") == 0) {
+                W.eng_flameout[e] = false; W.eng_hotstart[e] = false; W.eng_hungstart[e] = false;
+            }
             else if (strcmp(tok[3], "flameout") == 0) W.eng_flameout[e] = true;
+            else if (strcmp(tok[3], "blowout") == 0) W.eng_blowout[e] = 200; /* 0.2 s at 1 kHz */
             else if (strcmp(tok[3], "hotstart") == 0) W.eng_hotstart[e] = true;
+            else if (strcmp(tok[3], "hungstart") == 0) W.eng_hungstart[e] = true;
             else return false;
         } else {
             if (strcmp(tok[3], "none") == 0) W.hyd_fail[e] = false;
@@ -661,7 +695,8 @@ static void command(int client, const char *text)
             ok = true;
         } else if (strcmp(tok[0], "btn") == 0 && n == 2) {
             static const char *const names[] = { "ap_alt", "ap_hdg", "ap_spd", "ap_nav", "hover", "auto_to",
-                                                 "auto_land", "ap_off", "fcc_reset", "ibit" };
+                                                 "auto_land", "ap_off", "fcc_reset", "ibit", "mw_ack",
+                                                 "mc_ack" };
             int i = find(names, N_OF(names), tok[1]);
             if (i >= 0) {
                 world_button(&W, 1u << i);

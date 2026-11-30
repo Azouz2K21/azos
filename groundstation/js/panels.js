@@ -30,6 +30,72 @@ const SENSOR_MODES = ['none', 'freeze', 'bias', 'noise', 'hardover', 'invalid', 
 const VALUE_MODES = new Set(['bias', 'noise', 'hardover', 'drift']);
 const LANES = ['A', 'B', 'C'];
 
+// Engine control state machine (P1), drawn as a diagram with the active state lit.
+const ENG_NODES = {
+  OFF: [30, 14], CRANK: [90, 14], LIGHTOFF: [150, 14], ACCEL: [210, 14], IDLE: [270, 14], FLY: [330, 14], OEI: [390, 14],
+  ABORT: [90, 74], MOTOR: [180, 74], SHUTDOWN: [270, 74], RELIGHT: [330, 74], FAILED: [390, 74],
+};
+const ENG_EDGES = [
+  ['OFF', 'CRANK'], ['CRANK', 'LIGHTOFF'], ['LIGHTOFF', 'ACCEL'], ['ACCEL', 'IDLE'], ['IDLE', 'FLY'], ['FLY', 'OEI'],
+  ['CRANK', 'ABORT'], ['LIGHTOFF', 'MOTOR'], ['ACCEL', 'MOTOR'], ['MOTOR', 'ABORT'], ['IDLE', 'SHUTDOWN'],
+  ['FLY', 'RELIGHT'], ['RELIGHT', 'FAILED'], ['OEI', 'FAILED'],
+];
+const ENG_STATE_CLASS = {
+  FLY: 'c-green', IDLE: 'c-white', CRANK: 'c-cyan', LIGHTOFF: 'c-cyan', ACCEL: 'c-cyan', OEI: 'c-amber',
+  RELIGHT: 'c-amber', SHUTDOWN: 'c-amber', MOTOR: 'c-amber', FAILED: 'c-red', ABORT: 'c-red',
+};
+const ENG_STATE_VAR = { 'c-green': '--green', 'c-white': '--white', 'c-cyan': '--cyan', 'c-amber': '--amber', 'c-red': '--red' };
+let engDiagramCount = 0;
+
+function engineDiagram() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    return el;
+  };
+  engDiagramCount += 1;
+  const arrowId = `eng-arrow-${engDiagramCount}`;
+  const svg = mk('svg', { viewBox: '0 0 420 88', class: 'eng-diagram', role: 'img', 'aria-label': 'Engine control states' });
+  const defs = mk('defs', {});
+  const marker = mk('marker', { id: arrowId, viewBox: '0 0 6 6', refX: 5, refY: 3, markerWidth: 6, markerHeight: 6, orient: 'auto' });
+  marker.append(mk('path', { d: 'M0,0 L6,3 L0,6 z', class: 'eng-arrow' }));
+  defs.append(marker);
+  svg.append(defs);
+  const W = 27;
+  const H = 10;
+  for (const [a, b] of ENG_EDGES) {
+    const [x1, y1] = ENG_NODES[a];
+    const [x2, y2] = ENG_NODES[b];
+    const sx = y1 === y2 ? Math.sign(x2 - x1) * W : 0;
+    const sy = y1 === y2 ? 0 : Math.sign(y2 - y1) * H;
+    svg.append(mk('line', { x1: x1 + sx, y1: y1 + sy, x2: x2 - sx, y2: y2 - sy, class: 'eng-edge', 'marker-end': `url(#${arrowId})` }));
+  }
+  const nodes = {};
+  for (const [name, [x, y]] of Object.entries(ENG_NODES)) {
+    const g = mk('g', { class: 'eng-node' });
+    g.append(mk('rect', { x: x - W, y: y - H, width: 2 * W, height: 2 * H, rx: 3 }));
+    const t = mk('text', { x, y: y + 3.6, 'text-anchor': 'middle' });
+    t.textContent = name;
+    g.append(t);
+    svg.append(g);
+    nodes[name] = g;
+  }
+  let shown = '';
+  return {
+    el: svg,
+    set(state) {
+      if (state === shown) return;
+      shown = state;
+      for (const [name, g] of Object.entries(nodes)) {
+        const on = name === state;
+        g.classList.toggle('on', on);
+        g.style.setProperty('--eng-col', on ? `var(${ENG_STATE_VAR[ENG_STATE_CLASS[name]] || '--white'})` : 'transparent');
+      }
+    },
+  };
+}
+
 function card(title, ...kids) {
   return h('div', { class: 'card' }, h('h3', null, title), ...kids);
 }
@@ -157,9 +223,12 @@ export class Panels {
         tq: field(kv, 'TQ %'),
         wf: field(kv, 'FUEL FLOW'),
         run: field(kv, 'RUNNING'),
+        abort: field(kv, 'LAST ABORT'),
+        rel: field(kv, 'RELIGHTS'),
       };
-      grid.append(card(`Engine ${n} control switch`, h('div', { class: 'row' }, sw), kv));
-      return { sw, f };
+      const diag = engineDiagram();
+      grid.append(card(`Engine ${n} control switch`, h('div', { class: 'row' }, sw), kv, diag.el));
+      return { sw, f, diag };
     });
     const kv = h('div', { class: 'kv two' });
     this.ui.rotor = {
@@ -173,12 +242,13 @@ export class Panels {
     grid.append(card('Rotor', kv));
     grid.append(card('Start procedure',
       h('ol', { class: 'hint', style: 'margin:0;padding-left:18px;line-height:1.6' },
-        h('li', null, 'Engine 1 switch to ', h('b', null, 'IDLE'), '; wait for state IDLE (START first).'),
+        h('li', null, 'Engine 1 switch to ', h('b', null, 'IDLE'), '; the FADEC runs CRANK, LIGHTOFF, ACCEL, then IDLE.'),
         h('li', null, 'Engine 2 the same.'),
         h('li', null, 'Both switches to ', h('b', null, 'FLY'), '.'),
         h('li', null, 'Wait for NR in the green arc (97–103 %).'),
         h('li', null, 'Raise the collective above 0.5 (R) to lift off.'),
-        h('li', null, 'Shut down: collective down, switches IDLE, then OFF.'))));
+        h('li', null, 'Shut down: collective down, switches IDLE, then OFF.')),
+      h('p', { class: 'hint' }, 'A hot, hung or unlit start aborts and dry-motors the engine for 10 s (MOTOR), then waits in ABORT for the switch to OFF. A flame-out in flight starts an automatic RELIGHT; without a relight in 10 s the engine is FAILED.')));
   }
 
   // ------------------------------------------------------------------ autopilot
@@ -345,7 +415,7 @@ export class Panels {
     const lpM = select(['none', 'halt', 'hardover', 'babble'], 'halt');
     injectCard('Lane processor', [['LANE', lpL], ['FAULT', lpM]], () => `fault lane ${lpL.value} ${lpM.value}`);
     const enN = select(['1', '2'], '1');
-    const enM = select(['none', 'flameout', 'hotstart'], 'flameout');
+    const enM = select(['none', 'flameout', 'blowout', 'hotstart', 'hungstart'], 'flameout');
     injectCard('Engine', [['ENGINE', enN], ['FAULT', enM]], () => `fault eng ${enN.value} ${enM.value}`);
     const hyN = select(['1', '2'], '1');
     const hyM = select(['none', 'fail'], 'fail');
@@ -568,6 +638,7 @@ export class Panels {
       ['R / F', 'Raise / lower collective (lever stays where it is put)'],
       ['C', 'Collective to 0.5 (hold detent)'],
       ['Space', 'Autopilot off (btn ap_off)'],
+      ['M', 'Press MASTER WARNING and MASTER CAUTION: acknowledge the alerts (btn mw_ack, mc_ack)'],
       ['V', 'Cycle camera: chase, cockpit, orbit'],
       ['Mouse', 'Drag in the 3D view to orbit, wheel to zoom'],
     ];
@@ -591,6 +662,7 @@ export class Panels {
           h('li', null, 'Wait for NR 100 % (green arc on the NR gauge).'),
           h('li', null, 'Raise the collective above 0.5 (hold ', h('kbd', null, 'R'), ') to lift off; ', h('kbd', null, 'C'), ' returns it to 0.5 to hold height.'),
           h('li', null, 'Centre stick = hover hold.'),
+          h('li', null, 'HOVER (AUTOPILOT tab) at any speed slows the aircraft at 1.5 m/s² holding heading and altitude (FMA: HOVER DECEL), then holds the spot (HOVER HOLD).'),
           h('li', null, 'Fly forward with ', h('kbd', null, 'W'), '; release to hold speed. Turn with ', h('kbd', null, 'A'), '/', h('kbd', null, 'D'), ' and the pedals.'),
           h('li', null, 'Lower the collective below 0.5 (', h('kbd', null, 'F'), ') to descend and land.'),
           h('li', null, 'Autopilot modes and references are on the AUTOPILOT tab; ', h('kbd', null, 'Space'), ' disconnects.')),
@@ -611,7 +683,13 @@ export class Panels {
       u.sw.set(e.switch);
       const state = S.label(`fcs.eng${n}_state`) || e.state || '---';
       setText(u.f.state, state);
-      setClass(u.f.state, 'fv big ' + ({ FLY: 'c-green', IDLE: 'c-white', START: 'c-cyan', OEI: 'c-amber', SHUTDOWN: 'c-amber', FAILED: 'c-red', ABORT: 'c-red' }[state] || 'c-dim'));
+      setClass(u.f.state, 'fv big ' + (ENG_STATE_CLASS[state] || 'c-dim'));
+      u.diag.set(state);
+      const ab = S.label(`fcs.eng${n}_abort`) || e.abort || '---';
+      setText(u.f.abort, ab);
+      setClass(u.f.abort, 'fv ' + (ab === 'NONE' || ab === '---' ? 'c-dim' : 'c-amber'));
+      const rel = g(`fcs.eng${n}_relights`);
+      setText(u.f.rel, isNum(rel) ? String(rel) : (isNum(e.relights) ? String(e.relights) : '---'));
       setText(u.f.sw, e.switch || '---');
       setText(u.f.n1, fmt(g(`sim.eng${n}_n1`), 1));
       setText(u.f.tot, fmt(g(`sim.eng${n}_tot`), 0));
