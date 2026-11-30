@@ -1,0 +1,136 @@
+# ICD: simulator to ground station
+
+Interface between the software-in-the-loop simulator (`azos_sitl`) and the browser ground
+station (`groundstation/`). The ground station is test equipment, not airborne software.
+
+## Transport
+
+- The simulator serves the ground station's static files over HTTP on `http://localhost:8080/`
+  (port set with `--port`).
+- Live data uses one WebSocket on `ws://<host>/ws`.
+- Server to client: JSON text frames.
+- Client to server: plain-text command frames, one command per frame, fields separated by
+  single spaces.
+
+## Server to client
+
+### `schema` (sent once on connect, and again after a simulator reset)
+
+```json
+{"type":"schema","rate_hz":30,
+ "signals":[
+   {"name":"sim.alt","unit":"m","group":"Aircraft (truth)"},
+   {"name":"fcs.phase","unit":"","group":"FCS","enum":["POWER_UP","PBIT", "..."]}
+ ]}
+```
+
+The order of `signals` is the order of the values in every `frame` message. A signal with an
+`enum` array is an integer index into that array.
+
+### `frame` (30 Hz)
+
+```json
+{"type":"frame","t":12.34,"v":[0.0, 1.5, ...]}
+```
+
+`t` is simulation time in seconds. `v` holds one number per schema signal.
+
+### `status` (4 Hz)
+
+```json
+{"type":"status","t":12.3,"paused":false,"speed":1.0,
+ "crashed":false,"crash_reason":"",
+ "phase":"HOVER","law":"NORMAL",
+ "modes":{"pitch":"TRC","roll":"TRC","yaw":"HDG HOLD","heave":"ALT HOLD",
+          "ap":["ALT","HDG"],"armed":[]},
+ "sel":{"hdg":90.0,"alt":30.0,"spd":20.0,"wp_n":500.0,"wp_e":0.0},
+ "lanes":[{"id":"A","engaged":true,"state":"OPERATE","health":"OK","pbit":"PASS",
+           "impl":"float, parallel PID","cpu_pct":11.2,"max_exec_us":140,
+           "overruns":0,"miscompares":0,"faults":0}],
+ "engines":[{"id":1,"switch":"FLY","state":"FLY"},{"id":2,"switch":"FLY","state":"FLY"}],
+ "cas":[{"level":"WARNING","text":"ENG 1 FAIL"},{"level":"CAUTION","text":"FCC LANE B"}],
+ "maint":{"active":false,"ibit":"IDLE","ibit_progress":0,"rig":""},
+ "injected":["ahrs B bias 10"]}
+```
+
+- `lanes[].state`: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`.
+- `lanes[].health`: `OK`, `DEGRADED`, `FAILED`.
+- `cas[].level`: `WARNING` (red), `CAUTION` (amber), `ADVISORY` (cyan). Sorted most severe first.
+- `engines[].state`: `OFF`, `START`, `IDLE`, `FLY`, `OEI`, `FAILED`, `SHUTDOWN`, `ABORT`.
+
+### `maint_reply`
+
+```json
+{"type":"maint_reply","lane":"A","lines":["FAULT LOG (3 entries)","0001 ..."]}
+```
+
+### `event`
+
+```json
+{"type":"event","t":12.3,"level":"INFO","text":"Lane B disengaged: output miscompare"}
+```
+
+`level` is `INFO`, `WARN` or `ALERT`.
+
+## Client to server
+
+| Command | Meaning |
+| --- | --- |
+| `in <lon> <lat> <coll> <ped>` | Pilot inceptors. `lon`, `lat`, `ped` in [-1, 1], `coll` in [0, 1]. Stick forward, stick right and right pedal are positive. Sent at 50 Hz while the page has focus. |
+| `btn <name>` | Momentary button: `ap_alt`, `ap_hdg`, `ap_spd`, `ap_nav`, `hover`, `auto_to`, `auto_land`, `ap_off`, `fcc_reset`, `ibit` |
+| `sw eng1 <OFF\|IDLE\|FLY>` | Engine 1 control switch (same for `eng2`) |
+| `sw maint <ON\|OFF>` | Ground maintenance switch |
+| `sw law <AUTO\|DIRECT>` | Pilot selection of direct law |
+| `sw lane <A\|B\|C> <ON\|OFF>` | Lane power |
+| `sel hdg <deg>` / `sel alt <m>` / `sel spd <m/s>` | Autopilot references |
+| `sel wp <north_m> <east_m>` | Navigation waypoint |
+| `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
+| `fault lane <A\|B\|C> <none\|halt\|hardover\|babble>` | Lane processor fault |
+| `fault eng <1\|2> <none\|flameout\|hotstart>` | Engine fault |
+| `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
+| `fault act <fwd\|left\|right\|tail> <none\|jam\|slow>` | Actuator fault |
+| `fault clear` | Remove every injected fault |
+| `env wind <from_deg> <speed_mps> <turbulence_0_to_1>` | Wind |
+| `sim reset <ground\|hover\|cruise>` | Restart in a given condition |
+| `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
+| `maint <A\|B\|C> <command>` | Maintenance port command: `status`, `faultlog`, `clearlog`, `ibit`, `rig <fwd\|left\|right\|tail> <-1..1>`, `rig off`, `params` |
+
+## Signals
+
+Units: SI, angles in degrees, rates in deg/s, engine values in percent or deg C.
+
+Aircraft truth, group `Aircraft (truth)`:
+
+`sim.pos_n` m, `sim.pos_e` m, `sim.alt` m, `sim.vn` `sim.ve` `sim.vd` m/s, `sim.u` `sim.v` `sim.w`
+m/s, `sim.tas` m/s, `sim.gs` m/s, `sim.phi` `sim.theta` `sim.psi` deg, `sim.p` `sim.q` `sim.r`
+deg/s, `sim.nz` g, `sim.wow` (0/1), `sim.wind_n` `sim.wind_e` m/s.
+
+Rotor and engines (truth), group `Rotor and engines (truth)`:
+
+`sim.nr` %, `sim.thrust_kn` kN, `sim.power_kw` kW, `sim.tr_thrust_kn` kN,
+`sim.eng1_n1` %, `sim.eng1_tot` degC, `sim.eng1_tq` %, `sim.eng1_running` (0/1), and the same
+for `eng2`.
+
+Actuators and blade pitch (truth), group `Actuators (truth)`:
+
+`sim.act_fwd`, `sim.act_left`, `sim.act_right`, `sim.act_tail` (servo position, -1 to 1),
+`sim.coll_deg`, `sim.lon_deg`, `sim.lat_deg`, `sim.tr_deg` deg, `sim.hyd1`, `sim.hyd2` bar.
+
+Flight control computer, group `FCS` (from the first engaged lane):
+
+`fcs.phase` (enum), `fcs.law` (enum), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
+deg/s, `fcs.ias` m/s, `fcs.gs` m/s, `fcs.alt` m, `fcs.agl` m, `fcs.hdot` m/s, `fcs.vx` `fcs.vy`
+m/s (forward and right ground speed in the heading frame), `fcs.nr` %,
+`fcs.pilot_lon` `fcs.pilot_lat` `fcs.pilot_coll` `fcs.pilot_ped`,
+`fcs.cmd_theta` `fcs.cmd_phi` `fcs.cmd_psi` deg, `fcs.cmd_hdot` m/s, `fcs.cmd_vx` `fcs.cmd_vy`
+m/s, `fcs.cmd_alt` m, `fcs.out_coll` `fcs.out_lon` `fcs.out_lat` `fcs.out_ped`,
+`fcs.servo_fwd` `fcs.servo_left` `fcs.servo_right` `fcs.servo_tail` (voted),
+`fcs.eng1_state` (enum), `fcs.eng1_wf`, `fcs.eng2_state` (enum), `fcs.eng2_wf`,
+`fcs.cas_warn` `fcs.cas_caut` `fcs.cas_adv` (counts).
+
+Lanes, groups `Lane A`, `Lane B`, `Lane C` (shown for A):
+
+`laneA.engaged` (0/1), `laneA.health` (enum OK/DEGRADED/FAILED), `laneA.servo_fwd`
+`laneA.servo_left` `laneA.servo_right` `laneA.servo_tail` (the lane's own command before
+voting), `laneA.miscompare` (largest difference from the voted command), `laneA.cpu` % of the
+minor frame, `laneA.claw_us` (control-law task time, microseconds), `laneA.overruns`.
