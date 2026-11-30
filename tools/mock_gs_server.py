@@ -685,14 +685,16 @@ class MockSim:
             pitch = "SPD"
         if "NAV" in self.ap:
             roll = "NAV"
+        hover = None
         if "HOVER" in self.ap:
             pitch = roll = "POS HOLD"
+            hover = "HOLD" if gs < 1.0 else "DECEL"
         if "AUTO T/O" in self.ap:
             heave = "AUTO T/O"
         if "AUTO LAND" in self.ap:
             heave = "AUTO LAND"
         return {"pitch": pitch, "roll": roll, "yaw": yaw, "heave": heave,
-                "ap": list(self.ap), "armed": list(self.armed)}
+                "ap": list(self.ap), "armed": list(self.armed), "hover": hover}
 
     def frame_json(self):
         d = {}

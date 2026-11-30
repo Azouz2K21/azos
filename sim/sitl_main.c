@@ -54,6 +54,7 @@ static const char *const k_axis[] = { "GROUND", "TRC", "ACAH", "SPEED", "ATTITUD
 static const char *const k_yaw[] = { "GROUND", "HDG HOLD", "RATE", "COORD", "DIRECT" };
 static const char *const k_heave[] = { "GROUND", "ALT HOLD", "VSPEED", "NR GOV", "DIRECT" };
 static const char *const k_ap[] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND" };
+static const char *const k_hover[] = { "NONE", "DECEL", "HOLD" };
 static const char *const k_cas_level[] = { "NONE", "ADVISORY", "CAUTION", "WARNING" };
 static const char *const k_sw[] = { "OFF", "IDLE", "FLY" };
 static const char *const k_act[] = { "fwd", "left", "right", "tail" };
@@ -254,6 +255,7 @@ static void signals(sigctx_t *s)
     }
     SE("fcs.phase", k_phase, ok ? f->phase : X);
     SE("fcs.law", k_law, ok ? f->law : X);
+    SE("fcs.hover", k_hover, ok ? f->hover_phase : X);
     S("fcs.phi", "deg", ok ? f->nav.phi * R2D : X);
     S("fcs.theta", "deg", ok ? f->nav.theta * R2D : X);
     S("fcs.psi", "deg", ok ? fmod(f->nav.psi * R2D + 720.0, 360.0) : X);
@@ -421,7 +423,13 @@ static void send_status(void)
     for (i = 0, n = 0; ok && i < N_OF(k_ap); i++) {
         if ((f->ap & (1u << i)) != 0u) jb_add(b, "%s\"%s\"", n++ ? "," : "", k_ap[i]);
     }
-    jb_add(b, "],\"armed\":[]}");
+    jb_add(b, "],\"armed\":[],\"hover\":");
+    if (ok && f->hover_phase != (uint8_t)HOVER_NONE) {
+        jb_str(b, name_of(k_hover, N_OF(k_hover), f->hover_phase));
+    } else {
+        jb_add(b, "null");
+    }
+    jb_add(b, "}");
     jb_add(b, ",\"sel\":{\"hdg\":%.1f,\"alt\":%.1f,\"spd\":%.1f,\"wp_n\":%.1f,\"wp_e\":%.1f}", W.ck.sel_hdg_deg,
            W.ck.sel_alt, W.ck.sel_spd, W.ck.wp_n, W.ck.wp_e);
 

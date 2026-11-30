@@ -67,6 +67,13 @@ enum {
     AP_AUTO_TO = 1u << 5, AP_AUTO_LAND = 1u << 6
 };
 
+/** Automatic hover phase, for the flight-mode annunciator. */
+typedef enum {
+    HOVER_NONE = 0, /**< HOVER not engaged, or on the ground. */
+    HOVER_DECEL,    /**< Slowing down to a hover. */
+    HOVER_HOLD      /**< Holding the hover position. */
+} fcs_hover_phase_t;
+
 /** Engine control state. CRANK, LIGHTOFF and ACCEL are the phases of a start. */
 typedef enum {
     ENG_OFF = 0,      /**< Fuel off, engine stopped. */
@@ -413,7 +420,8 @@ typedef struct {
     uint8_t engaged;                   /**< Engaged lanes, bits. */
     uint8_t voted_out;                 /**< Voted-out lanes, bits. */
     uint8_t ccdl_ok;                   /**< Fresh CCDL links, bits. */
-    uint16_t pad;                      /**< Alignment. */
+    uint8_t hover_phase;               /**< Automatic hover phase (fcs_hover_phase_t). */
+    uint8_t pad;                       /**< Alignment. */
     fcs_nav_t nav;                     /**< Navigation solution. */
     hal_inceptors_t pilot;             /**< Voted inceptors. */
     float theta_cmd, phi_cmd, psi_ref, hdot_cmd, vx_cmd, vy_cmd, alt_ref; /**< Commands. */

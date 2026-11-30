@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 23 | 354 | 127 |
+| 23 | 356 | 127 |
 
 ## Contents
 
@@ -27,7 +27,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_bit.c](#appsfcssrcfcs_bitc) (22)
 - [apps/fcs/src/fcs_control.c](#appsfcssrcfcs_controlc) (2)
 - [apps/fcs/src/fcs_engine.c](#appsfcssrcfcs_enginec) (24)
-- [apps/fcs/src/fcs_guidance.c](#appsfcssrcfcs_guidancec) (20)
+- [apps/fcs/src/fcs_guidance.c](#appsfcssrcfcs_guidancec) (22)
 - [apps/fcs/src/fcs_health.c](#appsfcssrcfcs_healthc) (27)
 - [apps/fcs/src/fcs_io.c](#appsfcssrcfcs_ioc) (5)
 - [apps/fcs/src/fcs_lane.c](#appsfcssrcfcs_lanec) (10)
@@ -1690,7 +1690,7 @@ Source: [apps/fcs/src/fcs_guidance.c](../../apps/fcs/src/fcs_guidance.c)
 
 Lever positions within DETENT of 0.5 shall command 0 m/s; above, the command shall rise linearly to CLIMB_MAX at 1; below, it shall fall linearly to -DESC_MAX at 0.
 
-- Function: [`lever_to_hdot`](../../apps/fcs/src/fcs_guidance.c#L48)
+- Function: [`lever_to_hdot`](../../apps/fcs/src/fcs_guidance.c#L49)
 - Parent HLRs: [HLR-FCS-030](SRS-HLR.md#hlr-fcs-030-pilot-inceptor-shaping), [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control)
 - Verified by: *no test yet*
 
@@ -1698,7 +1698,7 @@ Lever positions within DETENT of 0.5 shall command 0 m/s; above, the command sha
 
 to_heading shall return x = n cos(psi) + e sin(psi) and y = -n sin(psi) + e cos(psi).
 
-- Function: [`to_heading`](../../apps/fcs/src/fcs_guidance.c#L68)
+- Function: [`to_heading`](../../apps/fcs/src/fcs_guidance.c#L69)
 - Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold)
 - Verified by: *no test yet*
 
@@ -1706,7 +1706,7 @@ to_heading shall return x = n cos(psi) + e sin(psi) and y = -n sin(psi) + e cos(
 
 The velocity loop shall move each velocity command toward its target with the commanded acceleration (target - command) / VEL_TAU limited to +-VEL_ACC_LIM, integrate KIV times the velocity error (limited to VINT_MAX), and command pitch = -(KV ex + integral + commanded acceleration) / g and bank = (KV ey + integral + commanded acceleration) / g, each limited.
 
-- Function: [`velocity_loop`](../../apps/fcs/src/fcs_guidance.c#L86)
+- Function: [`velocity_loop`](../../apps/fcs/src/fcs_guidance.c#L87)
 - Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections)
 - Verified by: *no test yet*
 
@@ -1714,7 +1714,7 @@ The velocity loop shall move each velocity command toward its target with the co
 
 waypoint shall give the horizontal distance and the bearing in [0, 2 pi) from the present position to the selected waypoint.
 
-- Function: [`waypoint`](../../apps/fcs/src/fcs_guidance.c#L111)
+- Function: [`waypoint`](../../apps/fcs/src/fcs_guidance.c#L112)
 - Parent HLRs: [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes)
 - Verified by: *no test yet*
 
@@ -1722,47 +1722,55 @@ waypoint shall give the horizontal distance and the bearing in [0, 2 pi) from th
 
 At low speed with valid velocity, the cyclic (after the dead band) shall command forward and lateral ground speed up to TRC_VX_MAX and TRC_VY_MAX; after leaving forward flight the stick shall command nothing until re-centred.
 
-- Function: [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L134)
-- Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes)
+- Function: [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L139)
+- Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-006
 
 With the cyclic centred: NAV shall command a speed toward the waypoint of min(selected speed, 0.3 x distance) and change to HOVER within 3 m; position hold shall command KPOS times the position error (limited to POS_VMAX); and position hold shall engage at the present position when the ground speed falls below 0.5 m/s (1 m/s with HOVER).
 
-- Function: [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L134)
-- Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes)
+- Function: [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L139)
+- Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
+- Verified by: *no test yet*
+
+### LLR-FCS-GUI-021
+
+With the cyclic centred and HOVER engaged before position hold, the velocity target shall be the velocity command shortened along its direction by AH_DECEL x VEL_TAU (0 when shorter), so that the command slows at AH_DECEL along the ground track.
+
+- Function: [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L139)
+- Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-007
 
 Without valid velocity, the cyclic shall command pitch (15 deg full aft, nose up) and bank (20 deg full) directly (attitude command, attitude hold).
 
-- Function: [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L134)
-- Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes)
+- Function: [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L139)
+- Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-008
 
-On entering forward flight the speed reference shall start at the present forward speed. SPD shall move it toward the selected speed and NAV toward min(selected speed, sqrt(1.6 x (distance - 40 m))) at SPD_ACC_AP; otherwise the longitudinal stick shall change it at SPD_ACC_STICK per unit deflection. It shall stay within 0 to SPD_MAX and drive the velocity loop (pitch limited to 25 deg).
+On entering forward flight the speed reference shall start at the present forward speed. HOVER shall move it toward 0 at AH_DECEL, SPD toward the selected speed and NAV toward min(selected speed, sqrt(1.6 x (distance - 40 m))) at SPD_ACC_AP; otherwise the longitudinal stick shall change it at SPD_ACC_STICK per unit deflection. It shall stay within 0 to SPD_MAX and drive the velocity loop (pitch limited to 25 deg); with HOVER the velocity target shall be the speed reference less AH_DECEL x VEL_TAU (not below 0), so that the deceleration is commanded directly and not through the integrator.
 
-- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L212)
-- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes)
+- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L225)
+- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-009
 
 The lateral stick shall command bank up to 35 deg and cancel heading hold. With the stick centred, heading hold shall engage at the present heading once the bank is below 5 deg, and shall command bank = K_PSI_PHI x heading error limited to 20 deg; HDG and NAV shall set the heading reference to the selected heading or the waypoint bearing.
 
-- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L212)
-- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes)
+- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L225)
+- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-010
 
 In forward flight the yaw-rate command shall be the coordinated-turn rate g tan(phi) / max(vx, 10 m/s) plus the pedal times R_PEDAL_FWD.
 
-- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L276)
+- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L296)
 - Parent HLRs: [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes)
 - Verified by: *no test yet*
 
@@ -1770,7 +1778,7 @@ In forward flight the yaw-rate command shall be the coordinated-turn rate g tan(
 
 At low speed the pedals shall command yaw rate up to R_PEDAL and cancel heading hold; with the pedals centred, heading hold shall engage at the present heading once the yaw rate is below 3 deg/s and command K_PSI_R x heading error limited to R_HDG_LIM; HDG and NAV (beyond 10 m) shall set the heading reference.
 
-- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L276)
+- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L296)
 - Parent HLRs: [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes)
 - Verified by: *no test yet*
 
@@ -1778,7 +1786,7 @@ At low speed the pedals shall command yaw rate up to R_PEDAL and cancel heading 
 
 On the ground the heave mode shall be GROUND unless the lever is above the detent or AUTO T/O is engaged, which command a climb (lever schedule or 1.5 m/s).
 
-- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L328)
+- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L348)
 - Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-038](SRS-HLR.md#hlr-fcs-038-automatic-take-off-and-landing), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections)
 - Verified by: *no test yet*
 
@@ -1786,7 +1794,7 @@ On the ground the heave mode shall be GROUND unless the lever is above the deten
 
 In flight: AUTO T/O shall climb at 1.5 m/s and, at AUTO_TO_HEIGHT, change to altitude hold at the present altitude; AUTO LAND shall descend at 1 m/s above 5 m and 0.5 m/s below; ALT shall capture the selected altitude at K_ALT limited to ALT_RATE_LIM; with the lever in the detent, altitude hold shall engage once the vertical speed is below 0.5 m/s and hold with K_ALT; otherwise the lever schedule applies.
 
-- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L328)
+- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L348)
 - Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-038](SRS-HLR.md#hlr-fcs-038-automatic-take-off-and-landing), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections)
 - Verified by: *no test yet*
 
@@ -1794,7 +1802,7 @@ In flight: AUTO T/O shall climb at 1.5 m/s and, at AUTO_TO_HEIGHT, change to alt
 
 With a valid height the descent command shall be no faster than 0.5 + 0.2 x height m/s (limited to 0.5..5 m/s); all commands shall be limited to -DESC_MAX..CLIMB_MAX. Without a valid altitude the heave mode shall be DIRECT.
 
-- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L328)
+- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L348)
 - Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-038](SRS-HLR.md#hlr-fcs-038-automatic-take-off-and-landing), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections)
 - Verified by: *no test yet*
 
@@ -1802,7 +1810,7 @@ With a valid height the descent command shall be no faster than 0.5 + 0.2 x heig
 
 The collective limit shall be the present collective plus 0.0005 per percent of engine torque margin when the margin is below 15 %, and 1 otherwise; outside autorotation and below 95 % rotor speed it shall be lowered further to the present collective minus 0.0002 per percent below 95 %. It shall stay within 0.05 to 1.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L408)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L428)
 - Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation)
 - Verified by: *no test yet*
 
@@ -1810,7 +1818,7 @@ The collective limit shall be the present collective plus 0.0005 per percent of 
 
 The present collective used by the protections shall be decoded from the voted servo command of the previous frame, z0 = (left + right) / 2, collective = (z0 / 0.6 + 1) / 2, so that every lane computes the same limit.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L408)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L428)
 - Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation)
 - Verified by: *no test yet*
 
@@ -1818,32 +1826,40 @@ The present collective used by the protections shall be decoded from the voted s
 
 In NORMAL law in flight, guidance shall run the forward-flight or the low-speed pitch and roll laws (by forward-flight mode), the yaw law and the heave law.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L442)
-- Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L465)
+- Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-017
 
 On the ground in NORMAL law, pitch, roll and yaw modes shall be GROUND with zero attitude and rate commands, the velocity integrators, holds and velocity commands reset; the heave law shall still run.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L442)
-- Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L465)
+- Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-018
 
 In DEGRADED law the cyclic shall command pitch rate (20 deg/s full, aft nose up), roll rate (40 deg/s full) and the pedals yaw rate (30 deg/s full), with the heave mode DIRECT; in DIRECT law all modes shall be DIRECT; in maintenance the pitch and roll modes shall be MAINT and the heave mode GROUND.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L442)
-- Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L465)
+- Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-019
 
 In AUTOROTATION the heave mode shall be NR_GOV with a collective bias of 1.2 x the lever above the detent plus 0.35 below 5 m; below 25 m with more than 8 m/s forward speed the pitch command shall be at least 12 deg nose up (flare).
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L442)
-- Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L465)
+- Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
+- Verified by: *no test yet*
+
+### LLR-FCS-GUI-022
+
+The hover phase shall be HOLD while HOVER is engaged in flight with position hold, DECEL while HOVER is engaged in flight without it, and NONE otherwise.
+
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L465)
+- Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover)
 - Verified by: *no test yet*
 
 ## apps/fcs/src/fcs_health.c
@@ -2766,7 +2782,7 @@ The output process shall write the engine-control input, the FCS status for faul
 
 With no lane engaged in flight and valid servo positions, the control-law integrators shall be set from the voted servo positions decoded through the inverse of the mixing of LLR-FCS-CLA-011: heave = collective, pitch = -longitudinal, roll = lateral, yaw = pedal minus the collective feedforward (bumpless engagement).
 
-- Function: [`track_servos`](../../apps/fcs/src/fcs_p0_io.c#L572)
+- Function: [`track_servos`](../../apps/fcs/src/fcs_p0_io.c#L573)
 - Parent HLRs: [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement)
 - Verified by: *no test yet*
 
@@ -2774,7 +2790,7 @@ With no lane engaged in flight and valid servo positions, the control-law integr
 
 While this lane is not engaged and at least two other lanes' commands take part in the output vote, each guidance state of the command message (GEQ_*) shall be set to the value vote of those lanes' states, the heading reference voted as an angle, so that a restarted lane computes the same command before it re-engages.
 
-- Function: [`equalize_guidance`](../../apps/fcs/src/fcs_p0_io.c#L594)
+- Function: [`equalize_guidance`](../../apps/fcs/src/fcs_p0_io.c#L595)
 - Parent HLRs: [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement)
 - Verified by: *no test yet*
 
@@ -2782,7 +2798,7 @@ While this lane is not engaged and at least two other lanes' commands take part 
 
 The output process shall read its ports, check the output wrap-around, vote the commands, monitor the lanes, decide the engagement and then write the HAL servo command: the voted command when engaged (the rigging command when rigging is active), with the engage relay closed only when engaged, and the auxiliary pump as requested by P2.
 
-- Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L634)
+- Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L635)
 - Parent HLRs: [HLR-FCS-014](SRS-HLR.md#hlr-fcs-014-output-command-voting), [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2790,7 +2806,7 @@ The output process shall read its ports, check the output wrap-around, vote the 
 
 After an accepted vote, this lane's control law shall be equalised to the value vote of the integrators of the lanes that took part.
 
-- Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L634)
+- Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L635)
 - Parent HLRs: [HLR-FCS-014](SRS-HLR.md#hlr-fcs-014-output-command-voting), [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 

@@ -272,6 +272,41 @@ static void s_cruise_speed_and_heading(void)
     UT_ASSERT(!W.heli.crashed);
 }
 
+/* @verifies HLR-FCS-037 HLR-FCS-048 */
+static void s_auto_hover_from_cruise(void)
+{
+    double a0, n0, e0;
+    watch_t wt;
+    int t;
+    boot(HELI_RESET_CRUISE);
+    run(5.0);
+    UT_EQ(tlm(0)->fcs.phase, PH_FORWARD_FLIGHT);
+    a0 = alt();
+    world_button(&W, HAL_BTN_HOVER);
+    watch_reset(&wt);
+    fly(5.0, &wt);
+    UT_ASSERT((tlm(0)->fcs.ap & AP_HOVER) != 0u);
+    UT_EQ(tlm(0)->fcs.hover_phase, HOVER_DECEL);
+    UT_ASSERT(W.heli.tas < 36.0); /* already slowing */
+    for (t = 0; t < 60 && tlm(0)->fcs.hover_phase != HOVER_HOLD; t++) {
+        fly(1.0, &wt);
+    }
+    UT_EQ(tlm(0)->fcs.hover_phase, HOVER_HOLD);
+    UT_ASSERT(t < 45); /* about 40 m/s / 1.5 m/s^2 = 27 s, plus the capture */
+    fly(10.0, &wt);
+    n0 = W.heli.pos[0];
+    e0 = W.heli.pos[1];
+    fly(10.0, &wt);
+    UT_ASSERT(gs() < 0.5);
+    UT_ASSERT(hypot(W.heli.pos[0] - n0, W.heli.pos[1] - e0) < 2.0);
+    UT_EQ(tlm(0)->fcs.phase, PH_HOVER);
+    UT_ASSERT(!wt.crashed);
+    UT_ASSERT(wt.max_att_deg < 12.0); /* a steady ~8 deg nose up, no step at the hand-over */
+    UT_ASSERT(fabs(wt.max_alt - a0) < 5.0 && fabs(a0 - wt.min_alt) < 5.0);
+    printf("    hover after %d s, altitude %.1f..%.1f m (start %.1f), max attitude %.1f deg\n", t + 5,
+           wt.min_alt, wt.max_alt, a0, wt.max_att_deg);
+}
+
 /* ---- Redundancy management ---------------------------------------------------------------------- */
 
 /* @verifies HLR-FCS-014 HLR-FCS-015 HLR-FCS-016 HLR-FCS-072 HLR-HAL-005 */
@@ -649,6 +684,7 @@ int main(void)
         { "health partition fault cannot move servos or disengage lanes in flight",
           s_health_partition_cannot_drive_servos_in_flight },
         { "engine blow-out in a hover: automatic relight", s_engine_relight },
+        { "HOVER from cruise: decelerate and hold position", s_auto_hover_from_cruise },
         { "master warning, master caution and aural alert", s_master_warning_caution },
         { "hung start: abort, dry motoring", s_engine_hung_start },
         { "IBIT passes, and fails with a jammed actuator", s_ibit },

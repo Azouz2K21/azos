@@ -42,7 +42,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "crashed":false,"crash_reason":"",
  "phase":"HOVER","law":"NORMAL",
  "modes":{"pitch":"TRC","roll":"TRC","yaw":"HDG HOLD","heave":"ALT HOLD",
-          "ap":["ALT","HDG"],"armed":[]},
+          "ap":["ALT","HDG","HOVER"],"armed":[],"hover":"HOLD"},
  "sel":{"hdg":90.0,"alt":30.0,"spd":20.0,"wp_n":500.0,"wp_e":0.0},
  "lanes":[{"id":"A","engaged":true,"state":"OPERATE","health":"OK","pbit":"PASS",
            "impl":"float, parallel PID","cpu_pct":11.2,"max_exec_us":140,
@@ -54,6 +54,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "injected":["ahrs B bias 10"]}
 ```
 
+- `modes.hover`: phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing
+  down at 1.5 m/s^2) or `HOLD` (holding the position); `null` otherwise.
 - `lanes[].state`: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`.
 - `lanes[].health`: `OK`, `DEGRADED`, `FAILED`.
 - `cas[].level`: `WARNING` (red), `CAUTION` (amber), `ADVISORY` (cyan). Sorted most severe first.
@@ -126,7 +128,7 @@ Actuators and blade pitch (truth), group `Actuators (truth)`:
 
 Flight control computer, group `FCS` (from the first engaged lane):
 
-`fcs.phase` (enum), `fcs.law` (enum), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
+`fcs.phase` (enum), `fcs.law` (enum), `fcs.hover` (enum `NONE`, `DECEL`, `HOLD`), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
 deg/s, `fcs.ias` m/s, `fcs.gs` m/s, `fcs.alt` m, `fcs.agl` m, `fcs.hdot` m/s, `fcs.vx` `fcs.vy`
 m/s (forward and right ground speed in the heading frame), `fcs.nr` %,
 `fcs.pilot_lon` `fcs.pilot_lat` `fcs.pilot_coll` `fcs.pilot_ped`,
