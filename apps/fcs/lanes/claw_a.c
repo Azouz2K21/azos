@@ -39,6 +39,7 @@
 #define A_INT_ATT 0.5f /**< Pitch and roll integrator limit. */
 #define A_INT_YAW 0.8f /**< Yaw integrator limit. */
 #define A_FADE 0.99f   /**< Transition fader decay per frame (1 s time constant). */
+#define HV_ERR_MAX 4.0f /**< Largest vertical-speed error used by the heave loop, m/s. */
 
 /** Lane A state. */
 typedef struct {
@@ -87,8 +88,8 @@ static void claw_a_equalize(void *state, const float integ[4])
  *      collective at 0.3 per second and output it; DIRECT shall output the lever; NR_GOV shall
  *      integrate A_KINR x (rotor speed - 100) and output the integrator plus A_KNR x (rotor
  *      speed - 100) plus the collective bias; ALT_HOLD and VSPEED shall integrate A_KIH x
- *      vertical-speed error (plus A_GROUND_RAMP per second while on the ground and climbing)
- *      and output the integrator plus A_KH x error.
+ *      vertical-speed error limited to +-HV_ERR_MAX (plus A_GROUND_RAMP per second while on
+ *      the ground and climbing) and output the integrator plus A_KH x error.
  * @llr LLR-FCS-CLA-004 The collective shall be limited to 0..collective limit, and the heave
  *      integrator to 0..1 and to the collective limit.
  * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044
@@ -115,7 +116,7 @@ static float heave_a(claw_a_t *s, const fcs_claw_in_t *in)
     case HV_ALT_HOLD:
     case HV_VSPEED:
     default:
-        e = in->hdot_cmd - in->hdot;
+        e = fcs_clamp(in->hdot_cmd - in->hdot, -HV_ERR_MAX, HV_ERR_MAX);
         s->ih += A_KIH * e * FCS_DT;
         if (in->on_ground && (in->hdot_cmd > 0.0f)) {
             s->ih += A_GROUND_RAMP * FCS_DT;

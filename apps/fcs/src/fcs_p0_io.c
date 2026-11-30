@@ -569,6 +569,43 @@ static void track_servos(fcs_p0_t *p0)
 }
 
 /**
+ * @brief Bring a disengaged lane's guidance into step with the engaged lanes.
+ *
+ * @llr LLR-FCS-OUT-009 While this lane is not engaged and at least two other lanes' commands
+ *      take part in the output vote, each guidance state of the command message (GEQ_*) shall
+ *      be set to the value vote of those lanes' states, the heading reference voted as an angle,
+ *      so that a restarted lane computes the same command before it re-engages.
+ * @trace HLR-FCS-016, HLR-FCS-018
+ */
+static void equalize_guidance(fcs_lane_t *l, const bool use[HAL_LANES])
+{
+    fcs_p0_t *p0 = &l->p0;
+    float g[GEQ_COUNT];
+    uint8_t k;
+    uint8_t j;
+    uint8_t n = 0u;
+
+    for (k = 0u; k < (uint8_t)GEQ_COUNT; k++) {
+        float col[HAL_LANES];
+        for (j = 0u; j < HAL_LANES; j++) {
+            col[j] = p0->rx_cmd[j].guid[k];
+        }
+        g[k] = fcs_vote_value(col, use, (k == (uint8_t)GEQ_PSI_REF), &n);
+    }
+    if (n >= 2u) {
+        p0->vx_int = g[GEQ_VX_INT];
+        p0->vy_int = g[GEQ_VY_INT];
+        p0->guid.vx_cmd = g[GEQ_VX_CMD];
+        p0->guid.vy_cmd = g[GEQ_VY_CMD];
+        p0->pos_ref_n = g[GEQ_POS_N];
+        p0->pos_ref_e = g[GEQ_POS_E];
+        p0->alt_ref = g[GEQ_ALT_REF];
+        p0->psi_ref = g[GEQ_PSI_REF];
+        p0->spd_ref = g[GEQ_SPD_REF];
+    }
+}
+
+/**
  * @brief Vote outputs, monitor lanes, drive the servos and publish.
  *
  * @llr LLR-FCS-OUT-006 The output process shall read its ports, check the output wrap-around,
@@ -578,7 +615,7 @@ static void track_servos(fcs_p0_t *p0)
  *      requested by P2.
  * @llr LLR-FCS-OUT-007 After an accepted vote, this lane's control law shall be equalised to
  *      the value vote of the integrators of the lanes that took part.
- * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-082
+ * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-018, HLR-FCS-082
  */
 void fcs_proc_output(void *arg)
 {
@@ -621,6 +658,9 @@ void fcs_proc_output(void *arg)
         }
         if (n >= 2u) {
             p0->claw->equalize(p0->claw_state, integ);
+            if (!p0->engaged) {
+                equalize_guidance(l, use);
+            }
         } else if ((n == 0u) && p0->v.ok[SG_LVDT] && !p0->v.wow) {
             track_servos(p0);
         } else {

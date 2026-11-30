@@ -14,7 +14,7 @@
 /** NVM address of the power-up BIT test word. */
 #define NVM_TEST_ADDR (HAL_NVM_SIZE - 8u)
 /** Frames each servo position is held in the IBIT stroke test. */
-#define IBIT_STROKE_FRAMES 60u
+#define IBIT_STROKE_FRAMES 120u
 /** Servo position tolerance of the IBIT stroke test. */
 #define IBIT_STROKE_TOL 0.1f
 /** Hydraulic pressure needed by IBIT, bar. */
