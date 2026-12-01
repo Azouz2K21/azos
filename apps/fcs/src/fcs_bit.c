@@ -6,8 +6,11 @@
 
 #include "fcs_act_params.h"
 #include "fcs_bit_params.h"
+#include "fcs_fault_log.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
+
+#define AZOS_FILE_ID AZOS_FILE_FCS_BIT
 
 /** Power-up BIT steps. */
 enum { PB_CPU = 0, PB_RAM, PB_ROM, PB_CONFIG, PB_NVM, PB_WDG, PB_IO, PB_CCDL, PB_SENSORS, PB_DONE };
@@ -130,7 +133,7 @@ static void pbit_fail(fcs_lane_t *l, fcs_fault_t code)
 {
     l->p2.pbit = BIT_FAIL;
     l->p2.pbit_fault = (azos_u16)code;
-    fcs_fault_set(&l->p2, code, l->lane, true);
+    FCS_FAULT(&l->p2, code, l->lane);
 }
 
 /**
@@ -178,8 +181,7 @@ void fcs_bit_pbit_step(fcs_lane_t *l)
                    (p2->fcs_ok && ((p2->fcs.ccdl_ok & FCS_BIT_CCDL_ALL) == FCS_BIT_CCDL_ALL));
         if (all || (p2->pbit_timer >= FCS_BIT_PBIT_WAIT_FRAMES)) {
             if (!all) {
-                fcs_fault_set(p2, FLT_PBIT_CCDL, l->lane, true);
-                fcs_fault_set(p2, FLT_PBIT_CCDL, l->lane, false);
+                FCS_FAULT_EVENT(p2, FLT_PBIT_CCDL, l->lane);
             }
             p2->pbit_step = PB_SENSORS;
             p2->pbit_timer = 0u;
@@ -255,8 +257,7 @@ static void ibit_end(fcs_lane_t *l, azos_bool pass)
     p2->ibit_disengage = false;
     p2->ibit_progress = FCS_BIT_PROG_DONE;
     if (!pass) {
-        fcs_fault_set(p2, FLT_IBIT_FAIL, p2->ibit_step, true);
-        fcs_fault_set(p2, FLT_IBIT_FAIL, p2->ibit_step, false);
+        FCS_FAULT_EVENT(p2, FLT_IBIT_FAIL, p2->ibit_step);
     }
     fcs_maint_reply(l, pass ? "IBIT PASS" : "IBIT FAIL");
 }
@@ -292,8 +293,7 @@ static void ibit_channels(fcs_lane_t *l)
         p2->ibit_cmd[a] = (f <= FCS_ACT_IBIT_CHECK_FRAMES) ? FCS_ACT_IBIT_STROKE : 0.0f;
         if ((f == FCS_ACT_IBIT_CHECK_FRAMES) && (p2->ibit == BIT_RUNNING) &&
             (!s->lvdt_ok || (fcs_absf(s->act_pos[a] - FCS_ACT_IBIT_STROKE) > FCS_ACT_IBIT_TOL))) {
-            fcs_fault_set(p2, FLT_ACT_IBIT_CHANNEL, (azos_u8)((a * FCS_ACT_DETAIL_STRIDE) + slot), true);
-            fcs_fault_set(p2, FLT_ACT_IBIT_CHANNEL, (azos_u8)((a * FCS_ACT_DETAIL_STRIDE) + slot), false);
+            FCS_FAULT_EVENT(p2, FLT_ACT_IBIT_CHANNEL, (azos_u8)((a * FCS_ACT_DETAIL_STRIDE) + slot));
             ibit_end(l, false);
         }
     }

@@ -10,8 +10,11 @@
 
 #include "fcs_drivetrain.h"
 #include "fcs_drivetrain_params.h"
+#include "fcs_fault_log.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
+
+#define AZOS_FILE_ID AZOS_FILE_FCS_DRIVETRAIN
 
 /** Persistence of the per-engine detections, half-rate frames (index DTE_*). */
 static const azos_u16 k_eng_persist[DTE_COUNT] = {
@@ -526,11 +529,11 @@ void fcs_dt_report_faults(fcs_p2_t *p2, const fcs_dt_status_t *s)
     azos_u8 k;
     for (i = 0u; i < HAL_ENGINES; i++) {
         for (k = 0u; k < (azos_u8)DTE_COUNT; k++) {
-            fcs_fault_set(p2, k_eng_fault[k], i, (s->eng[i] & bit(k)) != 0u);
+            FCS_FAULT_IF(p2, k_eng_fault[k], i, (s->eng[i] & bit(k)) != 0u);
         }
     }
     for (k = 0u; k < (azos_u8)DTS_COUNT; k++) {
-        fcs_fault_set(p2, k_sys_fault[k], 0u, (s->sys & bit(k)) != 0u);
+        FCS_FAULT_IF(p2, k_sys_fault[k], 0u, (s->sys & bit(k)) != 0u);
     }
 }
 

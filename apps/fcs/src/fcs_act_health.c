@@ -9,7 +9,10 @@
  */
 #include "fcs_act.h"
 #include "fcs_act_params.h"
+#include "fcs_fault_log.h"
 #include "fcs_internal.h"
+
+#define AZOS_FILE_ID AZOS_FILE_FCS_ACT_HEALTH
 
 /** Fault detail of a channel. */
 #define ACT_DETAIL(a, k) ((azos_u8)(((a) * FCS_ACT_DETAIL_STRIDE) + (k)))
@@ -33,22 +36,22 @@ static void channel_faults(fcs_p2_t *p2, azos_u8 a, azos_u8 k, const fcs_act_cha
     azos_u8 d = ACT_DETAIL(a, k);
     azos_bool valid = (c->state >= FCS_CH_TEST) && (c->state <= FCS_CH_FAILED);
     azos_u16 b = valid ? c->bit : 0u;
-    fcs_fault_set(p2, FLT_MCE_CMD_TIMEOUT, d, (b & HAL_MCE_BIT_CMD_TIMEOUT) != 0u);
-    fcs_fault_set(p2, FLT_MCE_CMD_INVALID, d, (b & HAL_MCE_BIT_CMD_INVALID) != 0u);
-    fcs_fault_set(p2, FLT_MCE_LVDT, d, (b & HAL_MCE_BIT_LVDT) != 0u);
-    fcs_fault_set(p2, FLT_MCE_COIL_OPEN, d, (b & HAL_MCE_BIT_COIL_OPEN) != 0u);
-    fcs_fault_set(p2, FLT_MCE_COIL_SHORT, d, (b & HAL_MCE_BIT_COIL_SHORT) != 0u);
-    fcs_fault_set(p2, FLT_MCE_PWR_STAGE, d, (b & HAL_MCE_BIT_PWR_STAGE) != 0u);
-    fcs_fault_set(p2, FLT_MCE_ISENSE, d, (b & HAL_MCE_BIT_ISENSE) != 0u);
-    fcs_fault_set(p2, FLT_MCE_OVERTEMP, d, (b & HAL_MCE_BIT_OVERTEMP) != 0u);
-    fcs_fault_set(p2, FLT_MCE_UNDERVOLT, d, (b & HAL_MCE_BIT_UNDERVOLT) != 0u);
-    fcs_fault_set(p2, FLT_MCE_TEMP_WARN, d, (b & HAL_MCE_BIT_TEMP_WARN) != 0u);
-    fcs_fault_set(p2, FLT_MCE_PBIT, d, (b & HAL_MCE_BIT_PBIT) != 0u);
-    fcs_fault_set(p2, FLT_MCE_HALT, d, (c->flags & FCS_ACTF_HALT) != 0u);
-    fcs_fault_set(p2, FLT_MCE_BUS_LOSS, d, (c->flags & FCS_ACTF_BUS) != 0u);
-    fcs_fault_set(p2, FLT_MCE_STATUS_INVALID, d, (c->flags & FCS_ACTF_INVALID) != 0u);
-    fcs_fault_set(p2, FLT_MCE_NO_STATUS, d, (c->flags & FCS_ACTF_LOST) != 0u);
-    fcs_fault_set(p2, FLT_ACT_FORCE_FIGHT, d, (c->flags & FCS_ACTF_FFIGHT) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_CMD_TIMEOUT, d, (b & HAL_MCE_BIT_CMD_TIMEOUT) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_CMD_INVALID, d, (b & HAL_MCE_BIT_CMD_INVALID) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_LVDT, d, (b & HAL_MCE_BIT_LVDT) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_COIL_OPEN, d, (b & HAL_MCE_BIT_COIL_OPEN) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_COIL_SHORT, d, (b & HAL_MCE_BIT_COIL_SHORT) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_PWR_STAGE, d, (b & HAL_MCE_BIT_PWR_STAGE) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_ISENSE, d, (b & HAL_MCE_BIT_ISENSE) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_OVERTEMP, d, (b & HAL_MCE_BIT_OVERTEMP) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_UNDERVOLT, d, (b & HAL_MCE_BIT_UNDERVOLT) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_TEMP_WARN, d, (b & HAL_MCE_BIT_TEMP_WARN) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_PBIT, d, (b & HAL_MCE_BIT_PBIT) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_HALT, d, (c->flags & FCS_ACTF_HALT) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_BUS_LOSS, d, (c->flags & FCS_ACTF_BUS) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_STATUS_INVALID, d, (c->flags & FCS_ACTF_INVALID) != 0u);
+    FCS_FAULT_IF(p2, FLT_MCE_NO_STATUS, d, (c->flags & FCS_ACTF_LOST) != 0u);
+    FCS_FAULT_IF(p2, FLT_ACT_FORCE_FIGHT, d, (c->flags & FCS_ACTF_FFIGHT) != 0u);
 }
 
 /**
@@ -71,11 +74,11 @@ void fcs_act_cbit(fcs_lane_t *l)
     for (a = 0u; a < HAL_ACTS; a++) {
         fcs_act_unit_t u;
         fcs_act_view_unit(p2->fcs.act, a, &u);
-        fcs_fault_set(p2, FLT_ACT_RAM_JAM, a, (u.flags & FCS_ACTU_JAM) != 0u);
-        fcs_fault_set(p2, FLT_ACT_SPOOL_JAM, a, (u.flags & FCS_ACTU_SPOOL) != 0u);
-        fcs_fault_set(p2, FLT_ACT_NO_CHANNEL, a, (u.flags & FCS_ACTU_NOCHAN) != 0u);
-        fcs_fault_set(p2, FLT_ACT_BYPASS1, a, (u.flags & FCS_ACTU_BYP1) != 0u);
-        fcs_fault_set(p2, FLT_ACT_BYPASS2, a, (u.flags & FCS_ACTU_BYP2) != 0u);
+        FCS_FAULT_IF(p2, FLT_ACT_RAM_JAM, a, (u.flags & FCS_ACTU_JAM) != 0u);
+        FCS_FAULT_IF(p2, FLT_ACT_SPOOL_JAM, a, (u.flags & FCS_ACTU_SPOOL) != 0u);
+        FCS_FAULT_IF(p2, FLT_ACT_NO_CHANNEL, a, (u.flags & FCS_ACTU_NOCHAN) != 0u);
+        FCS_FAULT_IF(p2, FLT_ACT_BYPASS1, a, (u.flags & FCS_ACTU_BYP1) != 0u);
+        FCS_FAULT_IF(p2, FLT_ACT_BYPASS2, a, (u.flags & FCS_ACTU_BYP2) != 0u);
         for (k = 0u; k < HAL_LANES; k++) {
             fcs_act_chan_t c;
             fcs_act_view_chan(p2->fcs.act, a, k, &c);
