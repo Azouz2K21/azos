@@ -255,6 +255,27 @@ USceneComponent* AAzosHelicopter::GltfNode(const TCHAR* Name) const
 	return C != nullptr ? *C : nullptr;
 }
 
+TArray<TPair<FString, UMeshComponent*>> AAzosHelicopter::GetScreens() const
+{
+	// docs/design/heli-model.md, Cockpit > Screens: the node and the display page it shows
+	const TPair<const TCHAR*, const TCHAR*> Nodes[] = {
+		{ TEXT("SCREEN_PFD"), TEXT("pfd") },
+		{ TEXT("SCREEN_STBY"), TEXT("pfd") },
+		{ TEXT("SCREEN_ND"), TEXT("nd") },
+		{ TEXT("SCREEN_ENG"), TEXT("eng") },
+		{ TEXT("SCREEN_CAS"), TEXT("cas") },
+	};
+	TArray<TPair<FString, UMeshComponent*>> Out;
+	for (const TPair<const TCHAR*, const TCHAR*>& N : Nodes)
+	{
+		if (UMeshComponent* M = Cast<UMeshComponent>(GltfNode(N.Key)))
+		{
+			Out.Emplace(N.Value, M);
+		}
+	}
+	return Out;
+}
+
 bool AAzosHelicopter::BuildGltfModel()
 {
 	const FString Path = ModelPath();
@@ -400,14 +421,10 @@ void AAzosHelicopter::BuildGltfNodes(const FAzosGltf& G, int32 RootNode)
 					UVs[V] = P.UVs.IsValidIndex(V) ? FVector2D(P.UVs[V]) : FVector2D::ZeroVector;
 					Colors[V] = P.Colors.IsValidIndex(V) ? P.Colors[V].ToFColor(false) : FColor::White; // linear, as in the file
 				}
-				Triangles.SetNumUninitialized(P.Indices.Num());
-				for (int32 T = 0; T + 2 < P.Indices.Num(); T += 3)
-				{
-					// the mirror between the frames turns the winding round
-					Triangles[T] = P.Indices[T];
-					Triangles[T + 1] = P.Indices[T + 2];
-					Triangles[T + 2] = P.Indices[T + 1];
-				}
+				// glTF front faces wind counter-clockwise; the mirror between the frames (FileToUe) makes
+				// that clockwise seen from the front, Unreal's front face, so the indices stay as they
+				// are (swapping them turned every one-sided surface inside out: the screens vanished)
+				Triangles = P.Indices;
 				M->CreateMeshSection(Section, Positions, Triangles, Normals, UVs, Colors, TArray<FProcMeshTangent>(), false);
 				UMaterialInterface* Material = GltfMaterials.IsValidIndex(P.Material) && GltfMaterials[P.Material] != nullptr
 												   ? GltfMaterials[P.Material]

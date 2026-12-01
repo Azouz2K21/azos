@@ -23,6 +23,7 @@
 
 class FAzosGltf;
 class UCesiumGlobeAnchorComponent;
+class UMeshComponent;
 class UProceduralMeshComponent;
 class UTexture2D;
 class UInstancedStaticMeshComponent;
@@ -61,6 +62,8 @@ public:
 	double GetRotorNrPct() const { return NrPct; }
 	/** True when the glTF model is shown (false: the placeholder). */
 	bool HasGltfModel() const { return bGltf; }
+	/** The glTF cockpit's screens for live displays: page ("pfd", "nd", "eng", "cas") and mesh (the standby shows "pfd" too). */
+	TArray<TPair<FString, UMeshComponent*>> GetScreens() const;
 
 protected:
 	virtual void BeginPlay() override;
