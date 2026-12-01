@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "commands.h"
+#include "actuator_params.h"
 
 #define PI 3.14159265358979323846
 #define N_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
@@ -78,6 +79,7 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         memset(w->eng_hungstart, 0, sizeof(w->eng_hungstart));
         memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
         memset(w->act_fault, 0, sizeof(w->act_fault));
+        act_faults_clear(&w->acts);
         w->tr_drive_fail = false;
         world_event(w, "INFO", "All injected faults removed");
         return true;
@@ -134,12 +136,60 @@ static bool cmd_fault(world_t *w, char **tok, int n)
     }
     if (strcmp(tok[1], "act") == 0) {
         int a = find(sim_act_names, HELI_ACTS, tok[2]);
+        act_unit_t *u;
         if (a < 0 || n != 4) return false;
-        if (strcmp(tok[3], "none") == 0) w->act_fault[a] = 0;
-        else if (strcmp(tok[3], "jam") == 0) w->act_fault[a] = 1;
-        else if (strcmp(tok[3], "slow") == 0) w->act_fault[a] = 2;
-        else return false;
+        u = &w->acts.u[a];
+        if (strcmp(tok[3], "none") == 0) {
+            w->act_fault[a] = 0;
+            u->f_spool_jam = false;
+            u->spool_jammed = false;
+            u->xsec = 0.0;
+            u->f_bypass[0] = u->f_bypass[1] = false;
+        } else if (strcmp(tok[3], "jam") == 0) {
+            w->act_fault[a] = 1;
+        } else if (strcmp(tok[3], "slow") == 0) {
+            w->act_fault[a] = 2;
+        } else if (u->kind == ACT_KIND_EHSA && strcmp(tok[3], "spool") == 0) {
+            u->f_spool_jam = true;
+        } else if (u->kind == ACT_KIND_EHSA && strcmp(tok[3], "bypass1") == 0) {
+            u->f_bypass[0] = true;
+        } else if (u->kind == ACT_KIND_EHSA && strcmp(tok[3], "bypass2") == 0) {
+            u->f_bypass[1] = true;
+        } else {
+            return false;
+        }
         world_event(w, strcmp(tok[3], "none") ? "WARN" : "INFO", "Injected: actuator %s %s", tok[2], tok[3]);
+        return true;
+    }
+    if (strcmp(tok[1], "mce") == 0) {
+        /* fault mce <act> <lane> <failure|none> [value] */
+        int a = find(sim_act_names, HELI_ACTS, tok[2]);
+        int l = (n >= 4) ? lane_of(tok[3]) : -1;
+        int f = (n >= 5) ? find(act_mce_fault_names, MCE_F_COUNT, tok[4]) : -1;
+        act_unit_t *u;
+        mce_fault_t *cf;
+        if (a < 0 || l < 0 || n < 5 || n > 6) return false;
+        if (n == 6 && !num(tok[5], &v)) return false;
+        u = &w->acts.u[a];
+        cf = &u->cf[l];
+        if (strcmp(tok[4], "none") == 0) {
+            bool was_halted = cf->on[MCE_F_HALT];
+            memset(cf, 0, sizeof(*cf));
+            if (was_halted && u->ch[l].powered) {
+                mce_power_up(&u->ch[l]); /* the processor restarts */
+            }
+        } else if (f < 0 || (n == 6 && f != MCE_F_ISENSE && f != MCE_F_OVERTEMP)) {
+            return false;
+        } else {
+            cf->on[f] = true;
+            if (f == MCE_F_ISENSE) {
+                cf->isense_bias = (n == 6) ? v : (u->kind == ACT_KIND_EMA ? ACT_FLT_EMA_ISENSE_BIAS : ACT_FLT_DDV_ISENSE_BIAS);
+            } else if (f == MCE_F_OVERTEMP) {
+                cf->overtemp_rate = (n == 6) ? v : ACT_FLT_OVERTEMP_RATE;
+            }
+        }
+        world_event(w, strcmp(tok[4], "none") ? "WARN" : "INFO", "Injected: MCE %s channel %c %s%s%s", tok[2],
+                    'A' + l, tok[4], n == 6 ? " " : "", n == 6 ? tok[5] : "");
         return true;
     }
     for (k = 0; k < SF_COUNT; k++) {

@@ -251,6 +251,7 @@ void fcs_proc_cbit(void *arg)
         fcs_fault_set(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > NR_HIGH));
         fcs_fault_set(p2, FLT_LAW_DEGRADED, 0u, s->law == (uint8_t)LAW_DEGRADED);
         fcs_fault_set(p2, FLT_LAW_DIRECT, 0u, s->law == (uint8_t)LAW_DIRECT);
+        fcs_act_cbit(l);
     }
     if (p2->eng_ok) {
         for (j = 0u; j < HAL_ENGINES; j++) {
@@ -377,6 +378,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
     cond[CAS_AP_DISC] = p2->fcs_ok && s->ap_disc;
     cond[CAS_FCC_FAULT_LOGGED] = p2->fcs_ok && s->on_ground && !p2->maint && (p2->log_count > 0u) &&
                                  (p2->n_faults > 0u);
+    fcs_act_cas(l, cond);
 }
 
 /**

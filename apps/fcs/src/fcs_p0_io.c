@@ -86,6 +86,7 @@ void fcs_proc_input(void *arg)
     }
     m->hyd[0] = fb.hyd[0];
     m->hyd[1] = fb.hyd[1];
+    fcs_act_input(&p0->act, l->lane, &fb, p0->rx_cmd, p0->cmd_fresh);
     (void)memset(&pw, 0, sizeof(pw));
     (void)h->power_read(c, &pw);
     m->bus_volts = pw.bus_volts;
@@ -523,6 +524,7 @@ static void publish(fcs_lane_t *l)
     s.buttons = p0->v.buttons;
     s.inc = p0->v.inc;
     s.inc_ok = p0->v.ok[SG_INCEPT];
+    fcs_act_pack_view(&p0->act, s.act);
     (void)azos_sampling_write(l->os, PORT_FCS_STATUS, &s, (uint16_t)sizeof(s));
 
     (void)memset(&t, 0, sizeof(t));
@@ -565,6 +567,7 @@ static void publish(fcs_lane_t *l)
     for (i = 0u; i < (uint8_t)SG_COUNT; i++) {
         t.sens_failed[i] = p0->sens_failed[i];
     }
+    fcs_act_pack_view(&p0->act, t.act);
     (void)azos_sampling_write(l->os, PORT_TLM_FCS, &t, (uint16_t)sizeof(t));
 }
 
@@ -665,6 +668,10 @@ void fcs_proc_output(void *arg)
     }
     cmd.engage = p0->engaged;
     cmd.aux_pump = p0->health.aux_pump;
+    fcs_act_output(&p0->act, l->lane, p0->engaged, &p0->health, p0->rx_cmd, p0->cmd_fresh, p0->v.hyd, &cmd);
+    for (a = 0u; a < HAL_ACTS; a++) {
+        p0->last_cmd[a] = cmd.mce[a].pos; /* the wrap-around reads back the actuator-bus command */
+    }
     (void)l->hal->ops->act_write(l->hal->ctx, &cmd);
 
     {

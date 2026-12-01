@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "actuator_params.h"
 #include "commands.h"
 #include "fcs_internal.h"
 #include "scenario.h"
@@ -180,6 +181,55 @@ static void sig(sigctx_t *s, const char *name, const char *unit, const char *gro
 #define S(name, unit, v) sig(s, name, unit, grp, NULL, 0, (v))
 #define SE(name, tab, v) sig(s, name, "", grp, tab, N_OF(tab), (v))
 
+/* MCE channel state as simulated (HAL_MCE_ST_* then OFF, HALTED) and as the FCS sees it (FCS_CH_*). */
+static const char *const k_mce_state[] = { "TEST", "STANDBY", "ENGAGED", "FAILED", "OFF", "HALTED" };
+static const char *const k_mce_view[] = { "NO DATA", "TEST", "STANDBY", "ENGAGED", "FAILED", "LOST" };
+
+/** Actuator and MCE channel signals (ground station ACTUATORS view, animation). */
+static void act_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
+{
+    const char *grp = "Actuators (MCE)";
+    const double X = NAN;
+    char nm[48];
+    int a, k;
+    for (a = 0; a < HELI_ACTS; a++) {
+        const act_unit_t *u = &W.acts.u[a];
+        bool ema = (u->kind == ACT_KIND_EMA);
+        fcs_act_unit_t fu;
+        fcs_act_view_unit(f->act, (uint8_t)a, &fu);
+#define AN(field) snprintf(nm, sizeof(nm), "act.%s.%s", k_act[a], field)
+        AN("cmd"); S(nm, "", ok ? f->servo_voted[a] : X);
+        AN("pos"); S(nm, "", u->x);
+        AN("rate"); S(nm, "1/s", u->xdot);
+        AN("load_kn"); S(nm, "kN", u->load / 1000.0);
+        AN("ff"); S(nm, "%", act_force_fight_pct(u));
+        AN("inner"); S(nm, ema ? "rad/s" : "", ema ? u->w : u->xs / DDV_STROKE_M);
+        AN("dp1"); S(nm, "bar", ema ? X : u->dp[0]);
+        AN("dp2"); S(nm, "bar", ema ? X : u->dp[1]);
+        AN("bypass"); S(nm, "", ema ? X : (double)((u->bypass[0] ? 1 : 0) | (u->bypass[1] ? 2 : 0)));
+        AN("eq"); S(nm, "", ok ? fu.eq : X);
+        AN("fcs_ff"); S(nm, "%", ok ? fu.ff_pct : X);
+        AN("flags"); S(nm, "", ok ? fu.flags : X);
+#undef AN
+        for (k = 0; k < ACT_CH; k++) {
+            const mce_chan_t *c = &u->ch[k];
+            int st = !c->powered ? 4 : (u->cf[k].on[MCE_F_HALT] ? 5 : c->state);
+            fcs_act_chan_t fc;
+            fcs_act_view_chan(f->act, (uint8_t)a, (uint8_t)k, &fc);
+#define CN(field) snprintf(nm, sizeof(nm), "act.%s.%c.%s", k_act[a], 'A' + k, field)
+            CN("state"); SE(nm, k_mce_state, st);
+            CN("cmd"); S(nm, "", c->pos_cmd);
+            CN("cur"); S(nm, "A", c->cur_f);
+            CN("tcoil"); S(nm, "degC", c->t_coil);
+            CN("telec"); S(nm, "degC", c->t_elec);
+            CN("bits"); S(nm, "", (double)c->bit);
+            CN("fcs"); SE(nm, k_mce_view, ok ? fc.state : X);
+            CN("fflags"); S(nm, "", ok ? fc.flags : X);
+#undef CN
+        }
+    }
+}
+
 static void signals(sigctx_t *s)
 {
     const heli_t *h = &W.heli;
@@ -249,6 +299,7 @@ static void signals(sigctx_t *s)
     S("sim.tr_deg", "deg", h->tr_deg);
     S("sim.hyd1", "bar", h->hyd[0]);
     S("sim.hyd2", "bar", h->hyd[1]);
+    act_signals(s, ok, f);
 
     grp = "FCS";
     if (ok) {
@@ -399,9 +450,23 @@ static void injected(jbuf_t *b)
         if (W.hyd_fail[i]) { snprintf(t, sizeof(t), "hyd %d fail", i + 1); ADD(); }
     }
     for (i = 0; i < HELI_ACTS; i++) {
+        const act_unit_t *u = &W.acts.u[i];
         if (W.act_fault[i] != 0u) {
             snprintf(t, sizeof(t), "act %s %s", k_act[i], W.act_fault[i] == 1u ? "jam" : "slow");
             ADD();
+        }
+        if (u->f_spool_jam) { snprintf(t, sizeof(t), "act %s spool", k_act[i]); ADD(); }
+        if (u->f_bypass[0]) { snprintf(t, sizeof(t), "act %s bypass1", k_act[i]); ADD(); }
+        if (u->f_bypass[1]) { snprintf(t, sizeof(t), "act %s bypass2", k_act[i]); ADD(); }
+        for (g = 0; g < ACT_CH; g++) {
+            int m;
+            for (m = 0; m < MCE_F_COUNT; m++) {
+                if (!u->cf[g].on[m]) continue;
+                if (m == MCE_F_ISENSE) snprintf(t, sizeof(t), "mce %s %c %s %g", k_act[i], 'A' + g, act_mce_fault_names[m], u->cf[g].isense_bias);
+                else if (m == MCE_F_OVERTEMP) snprintf(t, sizeof(t), "mce %s %c %s %g", k_act[i], 'A' + g, act_mce_fault_names[m], u->cf[g].overtemp_rate);
+                else snprintf(t, sizeof(t), "mce %s %c %s", k_act[i], 'A' + g, act_mce_fault_names[m]);
+                ADD();
+            }
         }
     }
     if (W.tr_drive_fail) {

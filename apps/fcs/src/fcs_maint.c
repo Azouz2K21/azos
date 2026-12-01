@@ -185,6 +185,27 @@ static const char *fault_name(uint8_t code)
     case FLT_LAW_DEGRADED: n = "LAW DEGRADED"; break;
     case FLT_LAW_DIRECT: n = "LAW DIRECT"; break;
     case FLT_IBIT_FAIL: n = "IBIT FAIL"; break;
+    case FLT_MCE_CMD_TIMEOUT: n = "MCE CMD TIMEOUT"; break;
+    case FLT_MCE_CMD_INVALID: n = "MCE CMD INVALID"; break;
+    case FLT_MCE_LVDT: n = "MCE LVDT"; break;
+    case FLT_MCE_COIL_OPEN: n = "MCE COIL OPEN"; break;
+    case FLT_MCE_COIL_SHORT: n = "MCE COIL SHORT"; break;
+    case FLT_MCE_PWR_STAGE: n = "MCE POWER STAGE"; break;
+    case FLT_MCE_ISENSE: n = "MCE CURRENT SENSOR"; break;
+    case FLT_MCE_OVERTEMP: n = "MCE OVERTEMP"; break;
+    case FLT_MCE_UNDERVOLT: n = "MCE UNDERVOLT"; break;
+    case FLT_MCE_HALT: n = "MCE HALT"; break;
+    case FLT_MCE_BUS_LOSS: n = "MCE BUS LOSS"; break;
+    case FLT_MCE_STATUS_INVALID: n = "MCE STATUS INVALID"; break;
+    case FLT_MCE_NO_STATUS: n = "MCE NO STATUS"; break;
+    case FLT_MCE_PBIT: n = "MCE SELF-TEST"; break;
+    case FLT_MCE_TEMP_WARN: n = "MCE TEMP HIGH"; break;
+    case FLT_ACT_RAM_JAM: n = "ACT RAM JAM"; break;
+    case FLT_ACT_SPOOL_JAM: n = "ACT SPOOL JAM"; break;
+    case FLT_ACT_BYPASS: n = "ACT BYPASS OPEN"; break;
+    case FLT_ACT_FORCE_FIGHT: n = "ACT FORCE FIGHT"; break;
+    case FLT_ACT_NO_CHANNEL: n = "ACT NO CHANNEL"; break;
+    case FLT_ACT_IBIT_CHANNEL: n = "ACT IBIT CHANNEL"; break;
     default: break;
     }
     return n;

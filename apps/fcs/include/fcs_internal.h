@@ -56,6 +56,10 @@ bool fcs_log_write_pending(fcs_lane_t *l);
 void fcs_log_clear(fcs_lane_t *l);
 bool fcs_log_read(fcs_lane_t *l, uint16_t age, char *line, uint32_t size);
 
+/* Actuator health (fcs_act_health.c). */
+void fcs_act_cbit(fcs_lane_t *l);
+void fcs_act_cas(const fcs_lane_t *l, bool cond[CAS_COUNT]);
+
 /* Control-law implementations (apps/fcs/lanes). */
 extern const fcs_claw_ops_t fcs_claw_a;
 extern const fcs_claw_ops_t fcs_claw_b;

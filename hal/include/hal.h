@@ -133,12 +133,94 @@ typedef struct {
     float oil_press; /**< Oil pressure, bar. */
 } hal_engine_sens_t;
 
+/* ---- Actuator bus: one Motor Control Electronics (MCE) channel per lane in each actuator ---- */
+
+/** MCE channel states (hal_mce_status_t::state). */
+enum {
+    HAL_MCE_ST_TEST = 0,    /**< Power-up or reset self-test running; power stage off. */
+    HAL_MCE_ST_STANDBY = 1, /**< Healthy, power stage off (engage discrete open or not requested). */
+    HAL_MCE_ST_ENGAGED = 2, /**< Closing the position loop on the actuator. */
+    HAL_MCE_ST_FAILED = 3   /**< A latched fault: power stage isolated until a reset. */
+};
+
+/* MCE built-in-test word (hal_mce_status_t::bit). Faults are latched by the MCE until a reset
+   request; HAL_MCE_BIT_TEMP_WARN and HAL_MCE_BIT_UNDERVOLT follow the condition. */
+#define HAL_MCE_BIT_CMD_TIMEOUT 0x00000001u  /**< Engaged with no fresh, intact command for 25 ms. */
+#define HAL_MCE_BIT_CMD_INVALID 0x00000002u  /**< Consecutive commands failing the check word or range. */
+#define HAL_MCE_BIT_LVDT        0x00000004u  /**< Ram LVDT sum (demodulation) check failed. */
+#define HAL_MCE_BIT_COIL_OPEN   0x00000008u  /**< Coil or winding open: the current does not follow its demand. */
+#define HAL_MCE_BIT_COIL_SHORT  0x00000010u  /**< Coil or winding short: resistance estimate too low. */
+#define HAL_MCE_BIT_PWR_STAGE   0x00000020u  /**< Power stage output disagrees with demand, or over-current. */
+#define HAL_MCE_BIT_ISENSE      0x00000040u  /**< Control and monitor current sensors disagree. */
+#define HAL_MCE_BIT_OVERTEMP    0x00000080u  /**< Coil or electronics above its limit: shut down. */
+#define HAL_MCE_BIT_TEMP_WARN   0x00000100u  /**< Coil or electronics temperature high (warning). */
+#define HAL_MCE_BIT_UNDERVOLT   0x00000200u  /**< Supply below its minimum: power stage inhibited. */
+#define HAL_MCE_BIT_JAM         0x00000400u  /**< Ram does not move with every engaged channel saturated the same way. */
+#define HAL_MCE_BIT_SEC_SLIDE   0x00000800u  /**< Secondary slide displaced: primary spool jammed (DDV). */
+#define HAL_MCE_BIT_PBIT        0x00001000u  /**< The self-test failed (with the failing monitor's bit). */
+/** Bits that put the channel in HAL_MCE_ST_FAILED (the others are reported only). */
+#define HAL_MCE_BIT_FAILING (HAL_MCE_BIT_CMD_TIMEOUT | HAL_MCE_BIT_CMD_INVALID | HAL_MCE_BIT_LVDT | \
+                             HAL_MCE_BIT_COIL_OPEN | HAL_MCE_BIT_COIL_SHORT | HAL_MCE_BIT_PWR_STAGE | \
+                             HAL_MCE_BIT_ISENSE | HAL_MCE_BIT_OVERTEMP | HAL_MCE_BIT_PBIT)
+
+/* MCE discretes (hal_mce_status_t::disc). */
+#define HAL_MCE_DISC_BYPASS1   0x01u  /**< Bypass valve of ram half 1 (hydraulic system 1) open. */
+#define HAL_MCE_DISC_BYPASS2   0x02u  /**< Bypass valve of ram half 2 (hydraulic system 2) open. */
+#define HAL_MCE_DISC_ENGAGE_IN 0x04u  /**< The lane's engage discrete is seen closed. */
+#define HAL_MCE_DISC_EMA       0x08u  /**< Electromechanical actuator (no hydraulics, no spool). */
+
+/** Bytes of the canonical serialisation of an MCE command (hal_mce_cmd_t::check). */
+#define HAL_MCE_CMD_BYTES 10u
+/** Bytes of the canonical serialisation of an MCE status (hal_mce_status_t::check). */
+#define HAL_MCE_STATUS_BYTES 48u
+
+/**
+ * Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz).
+ * check is the CRC-32 (azos_crc32) of the canonical little-endian serialisation: actuator
+ * index, lane, seq, flags (bit 0 engage, bit 1 reset), the IEEE-754 bits of pos, two zero
+ * bytes (HAL_MCE_CMD_BYTES in all). The MCE accepts a command only with a new seq, a matching
+ * check word and |pos| <= 1.05.
+ */
+typedef struct {
+    float pos;       /**< Ram position demand, normalised -1..1 (force-fight equalisation included). */
+    uint8_t engage;  /**< 1: engage this channel (needs the lane's engage discrete closed too). */
+    uint8_t reset;   /**< 1: clear the channel's latched faults and repeat its self-test. */
+    uint8_t seq;     /**< Frame counter, +1 every FCC frame (freshness). */
+    uint8_t spare;   /**< Zero. */
+    uint32_t check;  /**< End-to-end check word, see above. */
+} hal_mce_cmd_t;
+
+/**
+ * Status of this lane's channel of one actuator's MCE, refreshed by the MCE at 1.6 kHz. check is
+ * the CRC-32 of the canonical little-endian serialisation: actuator index, lane, seq (2 bytes),
+ * state, disc, xalive, spare, bit (4 bytes), then the IEEE-754 bits of pos, inner, cmd, current,
+ * temp_coil, temp_elec, supply, dp[0], dp[1] (HAL_MCE_STATUS_BYTES in all).
+ */
+typedef struct {
+    uint16_t seq;        /**< Status counter, +1 every MCE cycle (freshness). */
+    uint8_t state;       /**< HAL_MCE_ST_*. */
+    uint8_t disc;        /**< HAL_MCE_DISC_* discretes. */
+    uint8_t xalive;      /**< Bit k: channel k of this actuator is heard on the intra-actuator link. */
+    uint8_t spare;       /**< Zero. */
+    uint32_t bit;        /**< HAL_MCE_BIT_* built-in-test word. */
+    float pos;           /**< Ram position from this channel's LVDT, normalised -1..1. */
+    float inner;         /**< DDV spool position, -1..1 of rated opening; EMA motor speed, rad/s. */
+    float cmd;           /**< Position command the channel is tracking, -1..1. */
+    float current;       /**< Coil (DDV) or q-axis winding (EMA) current, A (control sensor). */
+    float temp_coil;     /**< Coil or winding temperature, deg C. */
+    float temp_elec;     /**< Electronics (power stage) temperature, deg C. */
+    float supply;        /**< Channel supply voltage, V. */
+    float dp[HAL_HYD];   /**< Load pressure of each ram half, bar (0 for an EMA). */
+    uint32_t check;      /**< End-to-end check word, see above. */
+} hal_mce_status_t;
+
 /** Actuator and hydraulic feedback. */
 typedef struct {
     float pos[HAL_ACTS];      /**< Servo position (LVDT), -1..1. */
     float wrap[HAL_ACTS];     /**< This lane's servo drive read back, -1..1. */
     float hyd[HAL_HYD];       /**< Hydraulic pressure, bar. */
     bool engaged;             /**< This lane's servo engage relay closed (read back). */
+    hal_mce_status_t mce[HAL_ACTS]; /**< Latest status of this lane's MCE channel of each actuator. */
 } hal_act_fb_t;
 
 /** Electrical power monitor. */
@@ -162,8 +244,9 @@ typedef struct {
 /** Servo commands of this lane. */
 typedef struct {
     float pos[HAL_ACTS]; /**< Commanded servo position, -1..1. */
-    bool engage;         /**< Close this lane's servo engage relay. */
+    bool engage;         /**< Close this lane's servo engage relay (engage discrete to its MCE channels). */
     bool aux_pump;       /**< Run the electric hydraulic pump (ground only). */
+    hal_mce_cmd_t mce[HAL_ACTS]; /**< Actuator-bus command to this lane's MCE channel of each actuator. */
 } hal_act_cmd_t;
 
 /** Engine commands of this lane. */

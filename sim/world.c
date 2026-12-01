@@ -401,6 +401,7 @@ void world_init(world_t *w, const char *nvm_dir)
     w->ck.sel_spd = 20.0;
     w->ck.wp_n = 500.0;
     w->ck.wp_e = 0.0;
+    act_sys_init(&w->acts, w->rng);
     world_env_defaults(w);
     world_reset(w, HELI_RESET_GROUND);
 }
@@ -476,6 +477,8 @@ bool world_start(world_t *w, const heli_start_t *s)
     for (i = 0; i < HELI_ACTS; i++) {
         w->hin.act_cmd[i] = w->heli.act[i];
     }
+    w->hin.act_external = true;
+    act_sys_reset(&w->acts, w->heli.act);
     w->epoch_ms = w->ms;
     w->gnss_hold_t = -1.0;
     w->crash_reported = false;
@@ -671,6 +674,12 @@ static void lane_sensors(world_t *w, uint8_t i)
     io->act_fb.hyd[0] = (float)h->hyd[0];
     io->act_fb.hyd[1] = (float)h->hyd[1];
     io->act_fb.engaged = L->relay;
+    for (a = 0; a < HAL_ACTS; a++) {
+        hal_mce_status_t st;
+        if (act_sys_status(&w->acts, i, a, &st)) {
+            io->act_fb.mce[a] = st; /* else the last status received stays in the register */
+        }
+    }
     io->act_fb_ok = true;
     io->power.bus_volts = (float)(28.0 + 0.05 * gauss(rng));
     io->cockpit.wow = h->wow;
@@ -783,12 +792,18 @@ static void relays_and_servos(world_t *w)
             L->relay = was; /* a halted lane keeps its last drive until the watchdog bites */
         }
         if (lane_running(L)) {
-            for (a = 0; a < HELI_ACTS; a++) {
-                L->drive[a] = L->io.act_cmd.pos[a];
-            }
+            hal_act_cmd_t c = L->io.act_cmd;
             if (L->lane_fault == LF_HARDOVER) {
-                L->drive[0] = 1.0;
+                /* a wrong but well-formed command on the actuator bus */
+                c.mce[0].pos = 1.0f;
+                c.mce[0].check = mce_cmd_check(0u, i, &c.mce[0]);
             }
+            for (a = 0; a < HELI_ACTS; a++) {
+                L->drive[a] = c.mce[a].pos;
+            }
+            act_sys_command(&w->acts, i, &c, L->relay, L->powered);
+        } else {
+            act_sys_command(&w->acts, i, &w->acts.cmd[i], L->relay, L->powered);
         }
         if (L->relay) {
             for (a = 0; a < HELI_ACTS; a++) {
@@ -994,6 +1009,7 @@ void world_step(world_t *w)
     }
     memcpy(w->hin.act_fault, w->act_fault, sizeof(w->hin.act_fault));
     env_step(w);
+    act_sys_step(&w->acts, &w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
 
     if (w->hold) {
         uint8_t n_on = 0, n_eng = 0;

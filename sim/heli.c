@@ -818,6 +818,9 @@ static void actuators_step(heli_t *h, const heli_in_t *in, double dt)
         }
         h->hyd[i] += (tgt[i] - h->hyd[i]) * dt / 0.3;
     }
+    if (in->act_external) {
+        return; /* rams moved by sim/actuator.c */
+    }
     factor = ((h->hyd[0] > 100.0) ? 0.5 : 0.0) + ((h->hyd[1] > 100.0) ? 0.5 : 0.0);
     if (factor > 0.0 && factor < 1.0) {
         factor = 0.6;
