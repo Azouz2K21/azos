@@ -668,6 +668,110 @@ static void t_fms_field_elev(void)
     UT_EQ(g_f.flt.detail[FMS_FLT_ELEV], 2);
 }
 
+/* ---- Cross-lane equalisation ------------------------------------------------------------------- */
+
+/** Lanes B and C report route g_r with these active waypoints and phases. */
+static void peers_state(uint8_t leg_b, uint8_t ph_b, uint8_t leg_c, uint8_t ph_c)
+{
+    g_in.n_eq = 2u;
+    g_in.eq_lane[0] = 1u;
+    g_in.eq_lane[1] = 2u;
+    g_in.eq_id[0] = g_r.id;
+    g_in.eq_id[1] = g_r.id;
+    g_in.eq_crc[0] = g_r.crc;
+    g_in.eq_crc[1] = g_r.crc;
+    g_in.eq_leg[0] = leg_b;
+    g_in.eq_phase[0] = ph_b;
+    g_in.eq_leg[1] = leg_c;
+    g_in.eq_phase[1] = ph_c;
+}
+
+/* @verifies HLR-FCS-212 HLR-FCS-213 LLR-FCS-FMS-064 LLR-FCS-FMS-065 LLR-FCS-FMS-066 LLR-FCS-FMS-067
+   LLR-FCS-FMS-068 LLR-FCS-FMS-069 LLR-FCS-FMS-070 */
+static void t_fms_equalise(void)
+{
+    const int eq = (int)FMS_STEPS(FMS_EQ_MS);
+    const int dis = (int)FMS_STEPS(FMS_DISAGREE_MS);
+    const uint32_t bit = 1u << FMS_FLT_DISAGREE;
+    uint8_t ph;
+    r_begin(1u, 0.0f);
+    r_add(0.0f, 20000.0f, 300.0f, 30.0f, HAL_WPT_FLYBY);
+    r_add(20000.0f, 20000.0f, 300.0f, 30.0f, HAL_WPT_FLYBY);
+    r_add(20000.0f, 60000.0f, 0.0f, 25.0f, HAL_WPT_LAND);
+    r_seal();
+    fms_reset();
+    put(0.0f, 0.0f, 0.0f, 30.0f);
+    steps(1);
+    g_in.engaged = true;
+    steps(1);
+    ph = g_f.phase;
+    UT_EQ(ph, FMS_CRUISE);
+    UT_EQ(g_f.to, 0);
+    /* the lanes agree: nothing to do */
+    peers_state(0u, ph, 0u, ph);
+    steps(2 * dis);
+    UT_EQ(g_f.dis_lanes, 0);
+    UT_EQ(g_f.eq_count, 0);
+    UT_EQ(g_f.flt.active & bit, 0);
+    /* B and C have sequenced to waypoint 1 and this lane has not: after FMS_EQ_MS it takes their
+       leg, starting it at waypoint 0 */
+    peers_state(1u, ph, 1u, ph);
+    steps(eq - 1);
+    UT_EQ(g_f.to, 0);
+    UT_EQ(g_f.dis_lanes, (1u << 1) | (1u << 2));
+    UT_EQ(g_f.eq_count, 0);
+    steps(1);
+    UT_EQ(g_f.to, 1);
+    UT_EQ(g_f.eq_count, 1);
+    UT_EQ(g_f.dis_lanes, 0);
+    UT_NEAR(g_f.from_e, 20000.0, 1e-3);
+    UT_NEAR(g_f.from_n, 0.0, 1e-3);
+    UT_EQ(g_f.phase, ph);
+    UT_EQ(g_f.flt.active & bit, 0);
+    /* C alone differs: this lane is in the majority and keeps its state; after FMS_DISAGREE_MS it
+       reports lane C */
+    peers_state(1u, ph, 2u, ph);
+    steps(dis - 1);
+    UT_EQ(g_f.to, 1);
+    UT_EQ(g_f.dis_lanes, 1u << 2);
+    UT_EQ(g_f.flt.active & bit, 0);
+    steps(1);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    UT_EQ(g_f.flt.detail[FMS_FLT_DISAGREE], 1u << 2);
+    UT_EQ(g_f.eq_count, 1);
+    /* C agrees again: the fault clears in the next step */
+    peers_state(1u, ph, 1u, ph);
+    steps(1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    UT_EQ(g_f.dis_lanes, 0);
+    /* a phase difference alone is a disagreement */
+    peers_state(1u, ph, 1u, FMS_DESCENT);
+    steps(1);
+    UT_EQ(g_f.dis_lanes, 1u << 2);
+    /* B and C agree on another route: never taken over (a route comes only from an upload), and
+       reported after FMS_DISAGREE_MS */
+    peers_state(1u, ph, 1u, ph);
+    g_in.eq_id[0] = 9u;
+    g_in.eq_id[1] = 9u;
+    steps(dis);
+    UT_EQ(g_f.eq_count, 1);
+    UT_EQ(g_f.route.id, 1u);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    UT_EQ(g_f.flt.detail[FMS_FLT_DISAGREE], (1u << 1) | (1u << 2));
+    /* one other lane only: no majority to take a state from */
+    peers_state(2u, ph, 2u, ph);
+    g_in.n_eq = 1u;
+    steps(2 * eq);
+    UT_EQ(g_f.to, 1);
+    UT_EQ(g_f.eq_count, 1);
+    UT_EQ(g_f.dis_lanes, 1u << 1);
+    /* nothing to compare with: no disagreement */
+    g_in.n_eq = 0u;
+    steps(1);
+    UT_EQ(g_f.dis_lanes, 0);
+    UT_EQ(g_f.flt.active & bit, 0);
+}
+
 void suite_fms(void)
 {
     static const ut_case_t cases[] = {
@@ -679,6 +783,7 @@ void suite_fms(void)
         { "fly-by turn planning", t_fms_turn_plan },
         { "approach height and speed profiles", t_fms_profiles },
         { "route agreement between lanes", t_fms_agreement },
+        { "cross-lane equalisation of leg and phase, disagreement monitor", t_fms_equalise },
         { "sequencing: fly-by turn anticipation", t_fms_sequence_flyby },
         { "sequencing: fly-over and hover points", t_fms_sequence_flyover_hover },
         { "stabilised-approach gates and go-around", t_fms_gates },

@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "fcs_ccdl.h"
 #include "fcs_internal.h"
 #include "buses.h"
 #include "mission.h"
@@ -667,7 +668,7 @@ static void lane_sensors(world_t *w, uint8_t i)
     const heli_t *h = &w->heli;
     uint32_t *rng = &w->rng;
     double t = (double)(w->ms - w->epoch_ms) / 1000.0;
-    uint8_t g, a;
+    uint8_t g;
     uint32_t buttons = io->cockpit.buttons;
 
     sensors_lane(w, i); /* sensor values with their error models (sim/sensors.c) */
@@ -677,16 +678,7 @@ static void lane_sensors(world_t *w, uint8_t i)
     drivetrain_sensors(&w->dt, i, h, io->eng_mon, &io->drivetrain, &io->fuel);
     io->drivetrain_ok = true;
     io->fuel_ok = true;
-    for (a = 0; a < HAL_ACTS; a++) {
-        io->act_fb.wrap[a] = (float)L->drive[a];
-    }
     io->act_fb.engaged = L->relay;
-    for (a = 0; a < HAL_ACTS; a++) {
-        hal_mce_status_t st;
-        if (act_sys_status(&w->acts, i, a, &st)) {
-            io->act_fb.mce[a] = st; /* else the last status received stays in the register */
-        }
-    }
     io->act_fb_ok = true;
     io->cockpit.wow = h->wow;
     io->cockpit.eng_switch[0] = w->ck.eng_sw[0];
@@ -744,15 +736,15 @@ static bool lane_running(const sim_lane_t *L)
     return L->run == LP_RUNNING;
 }
 
-/** The vote-out ballot carried by a lane's latest command message, or 0. */
-static uint8_t ballot(const sim_lane_t *L)
+/** The vote-out ballot carried by a lane's latest command message (decoded with the lanes' own
+    CCDL decoder, fcs_ccdl.c), or 0 when there is none or it does not pass its checks. */
+static uint8_t ballot(const sim_lane_t *L, uint8_t lane)
 {
     const hal_sitl_mailbox_t *m = &L->io.ccdl_tx[CCDL_CH_COMMANDS];
     ccdl_cmd_msg_t c;
-    if (!lane_running(L) || m->len != sizeof(c)) {
+    if (!lane_running(L) || (fcs_ccdl_cmd_decode(m->data, m->len, lane, &c) != FCS_CCDL_OK)) {
         return 0u;
     }
-    memcpy(&c, m->data, sizeof(c));
     return c.vote_out;
 }
 
@@ -768,25 +760,19 @@ static void relays_and_servos(world_t *w)
         uint8_t bit = (uint8_t)(1u << i);
         bool wdg_ok = (w->ms - L->last_kick_ms) <= WDG_TIMEOUT_MS;
         bool was = L->relay;
-        L->forced_open = ((ballot(&w->lane[o1]) & bit) != 0u) && ((ballot(&w->lane[o2]) & bit) != 0u);
+        L->forced_open = ((ballot(&w->lane[o1], o1) & bit) != 0u) && ((ballot(&w->lane[o2], o2) & bit) != 0u);
         L->relay = lane_running(L) && L->io.act_cmd.engage && !L->forced_open && wdg_ok;
         if (L->run == LP_HALTED && wdg_ok) {
             L->relay = was; /* a halted lane keeps its last drive until the watchdog bites */
         }
         if (lane_running(L)) {
-            hal_act_cmd_t c = L->io.act_cmd;
-            if (L->lane_fault == LF_HARDOVER) {
-                /* a wrong but well-formed command on the actuator bus */
-                c.mce[0].pos = 1.0f;
-                c.mce[0].check = mce_cmd_check(0u, i, &c.mce[0]);
-            }
+            /* the commands the lane's MCE bus interfaces received this step (a lane with the
+             * "hardover" fault sends a wrong but well-formed command, sim/devices/dev_can.c) */
             for (a = 0; a < HELI_ACTS; a++) {
-                L->drive[a] = c.mce[a].pos;
+                L->drive[a] = L->io.act_cmd.pos[a];
             }
-            act_sys_command(&w->acts, i, &c, L->relay, L->powered);
-        } else {
-            act_sys_command(&w->acts, i, &w->acts.cmd[i], L->relay, L->powered);
         }
+        act_sys_power(&w->acts, i, L->relay, L->powered);
         if (L->relay) {
             for (a = 0; a < HELI_ACTS; a++) {
                 sum[a] += L->drive[a];

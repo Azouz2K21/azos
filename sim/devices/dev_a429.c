@@ -1,7 +1,8 @@
 /**
  * @file dev_a429.c
- * @brief ARINC 429 transmitters of a lane's sensor LRUs (AHRS, air data computer and module,
- *        radar altimeter, GNSS receiver) and the lane's own output looped back to its wrap-around
+ * @brief ARINC 429 transmitters of a lane's sensor LRUs (AHRS, air data computer with the raw
+ *        probe pressures, temperature and heater currents of its air data module, radar
+ *        altimeter, GNSS receiver) and the lane's own output looped back to its wrap-around
  *        receiver. Words are scheduled at the catalogue rates, serialised on the line (36 bit
  *        times each) and delivered to the receiver when their transmission has ended. See buses.h.
  */
@@ -91,9 +92,8 @@ static uint8_t gnss_ssm(const world_t *w, uint8_t lane)
 static uint32_t label_word(world_t *w, uint8_t lane, uint8_t idx)
 {
     const hal_sitl_io_t *io = &w->lane[lane].io;
-    const dev_lane_t *d = &w->bus.lane[lane];
-    const dev_raw_t *x = &d->raw;
     const bus_a429_def_t *def = &bus_a429_defs[idx];
+    uint8_t air = io->air_ok ? BP_A429_SSM_NO : BP_A429_SSM_FW;
     uint8_t sdi = (uint8_t)(lane + BP_A429_SDI_BASE);
     uint8_t ssm = BP_A429_SSM_NO;
     double v = 0.0;
@@ -108,12 +108,11 @@ static uint32_t label_word(world_t *w, uint8_t lane, uint8_t idx)
     case BA_PALT: v = (double)io->air.baro_alt * DP_M_TO_FT; ssm = io->air_ok ? BP_A429_SSM_NO : BP_A429_SSM_FW; break;
     case BA_CAS: v = (double)io->air.ias * DP_MPS_TO_KT; ssm = io->air_ok ? BP_A429_SSM_NO : BP_A429_SSM_FW; break;
     case BA_ALTR: v = (double)io->air.baro_rate * DP_MPS_TO_FPM; ssm = io->air_ok ? BP_A429_SSM_NO : BP_A429_SSM_FW; break;
-    case BA_PT: v = x->p_total_pa * DP_PA_TO_HPA; break;
-    case BA_PS: v = x->p_static_pa * DP_PA_TO_HPA; break;
-    case BA_TAT: v = x->tat_c; break;
-    case BA_SAT: v = x->sat_c; break;
-    case BA_ADCDIS:
-        return a429_word(def->label, sdi, (uint32_t)x->probe_dis << BP_A429_DIS_LSB, BP_A429_DIS_NO);
+    case BA_PT: v = (double)io->air.p_total * DP_PA_TO_HPA; ssm = air; break;
+    case BA_PS: v = (double)io->air.p_static * DP_PA_TO_HPA; ssm = air; break;
+    case BA_TAT: v = (double)io->air.tat; ssm = air; break;
+    case BA_PHEAT: v = (double)io->air.pitot_heat_a; ssm = air; break;
+    case BA_THEAT: v = (double)io->air.tat_heat_a; ssm = air; break;
     case BA_RALT: v = (double)io->radalt.height * DP_M_TO_FT; ssm = io->radalt_ok ? BP_A429_SSM_NO : BP_A429_SSM_NCD; break;
     case BA_GALT: v = (double)io->gnss.alt * DP_M_TO_FT; ssm = gnss_ssm(w, lane); break;
     case BA_GVNS: v = (double)io->gnss.vel_n * DP_MPS_TO_KT; ssm = gnss_ssm(w, lane); break;

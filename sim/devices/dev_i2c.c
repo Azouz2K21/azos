@@ -19,7 +19,7 @@ static uint16_t reg_value(world_t *w, dev_lane_t *d, uint8_t addr, uint8_t reg)
         if (reg == BP_INA226_VBUS) {
             v = ina226_raw_volts((fb->kind == BF_VOLT) ? (float)fb->value : io->power.bus_volts);
         } else if (reg == BP_INA226_CURRENT) {
-            v = ina226_raw_amps((float)d->raw.lane_current_a);
+            v = ina226_raw_amps((float)d->lane_current_a);
         } else if (reg == BP_INA226_MFG) {
             v = BP_INA226_MFG_ID;
         } else if (reg == DP_INA226_DIE) {
@@ -27,7 +27,7 @@ static uint16_t reg_value(world_t *w, dev_lane_t *d, uint8_t addr, uint8_t reg)
         }
     } else if (addr == BP_I2C_ADDR_TMP117) {
         if (reg == BP_TMP117_TEMP) {
-            v = tmp117_raw((float)d->raw.board_temp_c);
+            v = tmp117_raw((float)d->board_temp_c);
         } else if (reg == BP_TMP117_ID) {
             v = BP_TMP117_DEV_ID;
         }

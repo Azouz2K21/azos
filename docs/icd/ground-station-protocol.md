@@ -127,8 +127,12 @@ The order of `signals` is the order of the values in every `frame` message. A si
 
 ```json
 {"type":"bus","t":12.3,"lane":"B",
- "buses":[{"name":"can","kind":"CAN","load":0.4512,"fps":3485.0,"frames":41820,"errors":0,"fault":""}],
- "can":{"tec":0,"rec":0,"bus_off":false,"tx_queue":0},
+ "buses":[{"name":"can","kind":"CAN","load":0.2215,"fps":1920.0,"frames":23040,"errors":0,"fault":""}],
+ "can":[{"name":"CAN-A","kbps":1000,"tec":0,"rec":0,"bus_off":false,"tx_queue":0,"load_design":26.9},
+        {"name":"CAN-B","kbps":500,"tec":0,"rec":0,"bus_off":false,"tx_queue":0,"load_design":43.6}],
+ "msgs":[["adc","242","total pressure","rx",4,-1,"OK",""],
+         ["canb","0A4A0E81","engine data 3, ENG 1","rx",2,1968,"OK",""],
+         ["canb","09720F81","route segment","rx",1,5904,"OK","route 3: 3 waypoints"]],
  "ids":[{"count":1968,"rate":160.0,"f":[12.2969,"can","08DA0801","FC 16 BA E2",4,"servo command 0: position -0.54 ...",0]}],
  "log":[[12.2969,"can","08DA0801","FC 16 BA E2",4,"servo command 0: position -0.54 ...",0]],
  "hal_faults":[{"code":"0x0201","name":"CAN E2E CRC","count":3}],
@@ -137,12 +141,21 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "cbit":{"lane":"B","tests":[...]}}
 ```
 
-- `buses`: one entry per bus of the lane (`ahrs`, `adc`, `ra`, `gnss`, `wrap`, `can`, `ccdl`,
-  `imu`, `ain`, `mag`, `i2c`, `board`, `din`). `load` is the fraction of the bus time used in
+- `buses`: one entry per bus of the lane (`ahrs`, `adc`, `ra`, `gnss`, `wrap`, `can` (CAN-A, the
+  actuator bus), `canb` (CAN-B, the engine and airframe bus), `ccdl`, `imu`, `ain`, `mag`, `i2c`,
+  `board`, `din`). `load` is the fraction of the bus time used in
   the last second. `fps` is frames per second. `frames` and `errors` count since start-up.
   `fault` is the injected fault, or empty.
-- `can`: the lane's CAN controller: transmit and receive error counters, bus-off, frames
-  waiting to be sent.
+- `can`: the lane's two CAN controllers (CAN-A, CAN-B): bit rate, transmit and receive error
+  counters, bus-off, frames waiting to be sent, and the bus's worst-case design load in percent
+  (`docs/icd/avionics-buses.md`, "Bus load").
+- `msgs`: every catalogue label and CAN message instance of the lane as its HAL sees it,
+  `[bus, id, name, direction, age ms, accepted count, status, info]`. `age` is -1 before the
+  first one; `count` is -1 where the HAL does not count (ARINC 429, sent messages). `status`:
+  `OK`, `NONE` (never received), `STALE` (older than its timeout), `SSM` (failure warning or
+  test), `NCD`, `INVALID` (the node's valid flag is clear), `REJECT` (frames rejected by the
+  end-to-end check in a row) or `TX` (sent by the lane). `info`: the maintenance word's page and
+  failure bits, the route assembled (or "no route loaded"), or the reject count.
 - A frame is `[t, bus, id, hex, length, decoded, error]`. `id` is the octal label (ARINC 429),
   8 hex digits (CAN), `<lane> ch<n>` (CCDL), `<addr>:<reg>` (I2C) or `CS<n>` (SPI). `error`
   is 1 for a frame received with an error (parity, error frame, bad FCS).

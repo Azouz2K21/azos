@@ -11,6 +11,7 @@
 #include "a429.h"
 #include "crc.h"
 #include "hal_sitl.h"
+#include "mce_icd.h"
 #include "spi.h"
 
 /** One CBIT test: name, period and persistence. */
@@ -189,23 +190,28 @@ bool hal_sitl_a429_tx_pop(hal_sitl_hw_t *hw, uint32_t *word)
 }
 
 /**
- * @brief Put a frame into the CAN receive FIFO.
+ * @brief Put a frame into a CAN receive FIFO.
  *
- * @llr LLR-HAL-BUS-108 hal_sitl_can_rx_push shall append the frame and its time to the CAN receive
- *      FIFO, or count an overrun and return false when it holds 64 frames.
- * @trace HLR-HAL-022
+ * @llr LLR-HAL-BUS-108 hal_sitl_can_rx_push shall append the frame and its time to the receive
+ *      FIFO of the CAN controller of the bus given, or count an overrun of that controller and
+ *      return false when it holds 64 frames; it shall return false for a bus not below
+ *      BP_CAN_BUSES.
+ * @trace HLR-HAL-022, HLR-HAL-060
  */
-bool hal_sitl_can_rx_push(hal_sitl_hw_t *hw, const can_frame_t *f, uint32_t t_us)
+bool hal_sitl_can_rx_push(hal_sitl_hw_t *hw, azos_u8 bus, const can_frame_t *f, uint32_t t_us)
 {
-    hal_sitl_can_hw_t *c = &hw->can;
-    bool ok = c->rx_n < BP_CAN_RX_FIFO;
-    if (ok) {
-        uint8_t at = (uint8_t)((c->rx_head + c->rx_n) % BP_CAN_RX_FIFO);
-        c->rx[at].f = *f;
-        c->rx[at].t_us = t_us;
-        c->rx_n++;
-    } else {
-        c->rx_overruns++;
+    azos_bool ok = AZOS_FALSE;
+    if (bus < BP_CAN_BUSES) {
+        hal_sitl_can_hw_t *c = &hw->can[bus];
+        ok = c->rx_n < BP_CAN_RX_FIFO;
+        if (ok) {
+            azos_u8 at = (azos_u8)((c->rx_head + c->rx_n) % BP_CAN_RX_FIFO);
+            c->rx[at].f = *f;
+            c->rx[at].t_us = t_us;
+            c->rx_n++;
+        } else {
+            c->rx_overruns++;
+        }
     }
     return ok;
 }
@@ -523,57 +529,138 @@ static int32_t pos_code(uint32_t coarse, uint32_t fine)
 /* ---- CAN ------------------------------------------------------------------------------------ */
 
 /**
- * @brief Decode the signals of an accepted CAN message that are not yet in hal.h.
+ * @brief Count a rejected frame of a received message.
  *
- * @llr LLR-HAL-BUS-124 can_ext shall store the field values and flags of MCE status, engine data
- *      2 and 3, drive-train and fuel messages in the decoded-signal block.
- * @trace HLR-HAL-024, HLR-HAL-032, HLR-HAL-039
+ * @llr LLR-HAL-BUS-170 reject shall add one to the message's count of frames rejected in a row,
+ *      saturating at 255.
+ * @trace HLR-HAL-062
  */
-static void can_ext(hal_sitl_drv_t *d, uint8_t def, uint8_t inst, const uint8_t *data)
+static void reject(hal_sitl_canmsg_t *m)
 {
-    hal_sitl_ext_t *x = &d->ext;
-    float v[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
-    uint8_t flags = (uint8_t)(data[BP_E2E_CTR_BYTE] & BP_E2E_FLAGS_MASK);
-    bus_can_unpack(def, data, v);
-    switch (def) {
-    case BC_ACT_STS1:
-        x->act_force[inst] = v[2];
-        break;
-    case BC_ACT_STS2:
-        x->act_current[inst] = v[0];
-        x->act_temp[inst] = v[1];
-        x->act_bit[inst] = (uint16_t)v[2];
-        x->act_state[inst] = (uint8_t)(flags >> BP_MCE_STATE_SHIFT);
-        break;
-    case BC_ENG_DAT2:
-        x->eng_oil_temp[inst] = v[1];
-        x->eng_vib[inst] = v[2];
-        x->eng_chip[inst] = (flags & BP_F_CHIP1) != 0u;
-        break;
-    case BC_ENG_DAT3:
-        x->eng_n2[inst] = v[0];
-        x->eng_ff[inst] = v[1];
-        x->eng_fuel_p[inst] = v[2];
-        break;
-    case BC_DRV1:
-        x->mgb_oil_p = v[0];
-        x->mgb_oil_t = v[1];
-        x->tgb_oil_t = v[2];
-        x->chips = (uint8_t)(flags & (BP_F_CHIP1 | BP_F_CHIP2 | BP_F_CHIP3));
-        break;
-    case BC_DRV2:
-        x->mgb_vib = v[0];
-        x->tgb_vib = v[1];
-        x->tgb_oil_p = v[2];
-        break;
-    case BC_FUEL:
-        x->fuel_kg[0] = v[0];
-        x->fuel_kg[1] = v[1];
-        x->fuel_temp = v[2];
-        x->fuel_low = (uint8_t)(flags & (BP_F_CHIP1 | BP_F_CHIP2));
-        break;
-    default:
-        break;
+    if (m->rejects < BP_COUNT_MAX) {
+        m->rejects++;
+    }
+}
+
+/**
+ * @brief 32-bit value of the serialised route.
+ *
+ * @llr LLR-HAL-BUS-171 route_u32 shall return the four bytes at the offset, least significant
+ *      first.
+ * @trace HLR-HAL-065
+ */
+static azos_u32 route_u32(const azos_u8 *b, azos_u16 at)
+{
+    azos_u32 v = 0u;
+    azos_u8 k;
+    for (k = 0u; k < BP_U32_BYTES; k++) {
+        v |= (azos_u32)b[at + k] << (BP_BITS_PER_BYTE * k);
+    }
+    return v;
+}
+
+/**
+ * @brief Float of the serialised route.
+ *
+ * @llr LLR-HAL-BUS-172 route_f32 shall return the float whose IEEE-754 bits are route_u32 at the
+ *      offset.
+ * @trace HLR-HAL-065
+ */
+static azos_f32 route_f32(const azos_u8 *b, azos_u16 at)
+{
+    azos_u32 u = route_u32(b, at);
+    azos_f32 f;
+    (void)memcpy(&f, &u, sizeof(f));
+    return f;
+}
+
+/**
+ * @brief Route of a complete serialised route.
+ *
+ * @llr LLR-HAL-BUS-173 route_decode shall give the route identity, waypoint count, elevation,
+ *      each waypoint (north, east, altitude, speed, type) and the CRC in the order of the route
+ *      serialisation (bus_params.h), with the pad bytes and unused waypoints zero.
+ * @trace HLR-HAL-065
+ */
+static void route_decode(hal_sitl_route_rx_t *q)
+{
+    hal_route_t *rt = &q->route;
+    azos_u16 at = BP_ROUTE_HDR_BYTES;
+    azos_u8 i;
+    (void)memset(rt, 0, sizeof(*rt));
+    rt->id = route_u32(q->buf, 0u);
+    rt->n = q->buf[BP_ROUTE_N_BYTE];
+    rt->elev = route_f32(q->buf, BP_ROUTE_ELEV_BYTE);
+    for (i = 0u; (i < rt->n) && (i < HAL_ROUTE_MAX); i++) {
+        hal_wpt_t *w = &rt->wpt[i];
+        w->n = route_f32(q->buf, at);
+        at = (azos_u16)(at + BP_U32_BYTES);
+        w->e = route_f32(q->buf, at);
+        at = (azos_u16)(at + BP_U32_BYTES);
+        w->alt = route_f32(q->buf, at);
+        at = (azos_u16)(at + BP_U32_BYTES);
+        w->spd = route_f32(q->buf, at);
+        at = (azos_u16)(at + BP_U32_BYTES);
+        w->type = q->buf[at];
+        at++;
+    }
+    rt->crc = route_u32(q->buf, at);
+}
+
+/**
+ * @brief Take one accepted route segment.
+ *
+ * @llr LLR-HAL-BUS-174 route_segment shall forget the route when the segment's valid flag is
+ *      clear (the loader holds none); otherwise a segment other than the one expected shall
+ *      restart the assembly, reporting BP_FLT_CAN_ROUTE when one was in progress; the expected
+ *      segment (segment 0 after a restart) shall be stored at 5 x its index; segment 0 shall
+ *      give the serialised length from its waypoint count, and a count above HAL_ROUTE_MAX shall
+ *      report BP_FLT_CAN_ROUTE_LEN and restart the assembly; when the stored segments cover the
+ *      length the route shall be decoded (LLR-HAL-BUS-173), kept as the latest route and the
+ *      assembly restarted.
+ * @trace HLR-HAL-065
+ */
+static void route_segment(hal_sitl_io_t *r, const azos_u8 *data)
+{
+    hal_sitl_drv_t *d = &r->drv;
+    hal_sitl_route_rx_t *q = &d->route;
+    azos_u8 seg = data[BP_ROUTE_SEG_BYTE];
+    if ((data[BP_E2E_CTR_BYTE] & BP_F_VALID) == 0u) {
+        q->have = AZOS_FALSE;
+        q->next = 0u;
+        q->len = 0u;
+    } else {
+        if (seg != q->next) {
+            if (q->next != 0u) {
+                HAL_SITL_FAULT(d, &r->hw, BP_FLT_CAN_ROUTE, BP_SEV_WARNING, BP_SRC_CAN,
+                               ((azos_u32)seg << BP_DETAIL_CH_SHIFT) | q->next);
+            }
+            q->next = 0u;
+            q->len = 0u;
+        }
+        if (seg == q->next) {
+            azos_u16 at = (azos_u16)((azos_u16)seg * BP_ROUTE_SEG_LEN);
+            azos_u8 k;
+            for (k = 0u; (k < BP_ROUTE_SEG_LEN) && ((at + k) < BP_ROUTE_BYTES_MAX); k++) {
+                q->buf[at + k] = data[BP_ROUTE_DATA_BYTE + k];
+            }
+            q->next++;
+            if (seg == 0u) {
+                azos_u8 n = q->buf[BP_ROUTE_N_BYTE];
+                if (n > HAL_ROUTE_MAX) {
+                    HAL_SITL_FAULT(d, &r->hw, BP_FLT_CAN_ROUTE_LEN, BP_SEV_WARNING, BP_SRC_CAN, n);
+                    q->next = 0u;
+                } else {
+                    q->len = (azos_u16)(BP_ROUTE_HDR_BYTES + ((azos_u16)n * BP_ROUTE_WPT_BYTES) + BP_ROUTE_CRC_BYTES);
+                }
+            }
+            if ((q->len > 0u) && (((azos_u16)q->next * BP_ROUTE_SEG_LEN) >= q->len)) {
+                route_decode(q);
+                q->have = AZOS_TRUE;
+                q->next = 0u;
+                q->len = 0u;
+            }
+        }
     }
 }
 
@@ -587,38 +674,47 @@ static void can_ext(hal_sitl_drv_t *d, uint8_t def, uint8_t inst, const uint8_t 
  *      LLR-HAL-BUS-006, at most one message lost) and report BP_FLT_CAN_E2E_CRC, _REP or _SEQ
  *      (each also counted in the CBIT window) for a wrong CRC, a repeated counter or a counter
  *      jump, and BP_FLT_CAN_E2E_LOST when one message was lost; an accepted payload and its time
- *      shall become the message's latest payload.
+ *      shall become the message's latest payload, count one accepted payload and clear the
+ *      rejected count, and a route segment shall go to route_segment. A frame received on the
+ *      other bus than its catalogue entry shall be reported as BP_FLT_CAN_ID, and a frame
+ *      rejected for its RCI, length or end-to-end check shall count one rejected frame (reject).
  * @trace HLR-HAL-022, HLR-HAL-023, HLR-HAL-024, HLR-HAL-035
  */
-static void can_frame_in(hal_sitl_io_t *r, const hal_sitl_can_rx_t *in)
+static void can_frame_in(hal_sitl_io_t *r, azos_u8 bus, const hal_sitl_can_rx_t *in)
 {
     hal_sitl_drv_t *d = &r->drv;
     hal_sitl_hw_t *hw = &r->hw;
     const can_frame_t *f = &in->f;
     uint8_t def = 0u;
     uint8_t inst = 0u;
-    d->win.can_bits += can_frame_bits(f);
-    if ((f->ext == 0u) || !bus_can_lookup(f->id, &def, &inst) || (bus_can_defs[def].rx == 0u)) {
+    d->win.can_bits[bus] += can_frame_bits(f);
+    if ((f->ext == 0u) || !bus_can_lookup(f->id, &def, &inst) || (bus_can_defs[def].rx == 0u) ||
+        (bus_can_defs[def].bus != bus)) {
         HAL_SITL_FAULT(d, hw, BP_FLT_CAN_ID, BP_SEV_WARNING, BP_SRC_CAN, (f->id >> BP_A825_DOC_SHIFT) & UINT16_MAX);
     } else {
         uint8_t idx = (uint8_t)(bus_can_defs[def].first + inst);
         hal_sitl_canmsg_t *m = &d->can[idx];
         if ((uint8_t)(f->id & BP_A825_RCI_MASK) != r->lane_id) {
+            reject(m);
             HAL_SITL_FAULT(d, hw, BP_FLT_CAN_RCI, BP_SEV_WARNING, BP_SRC_CAN, idx);
         } else if (f->dlc != bus_can_defs[def].dlc) {
+            reject(m);
             HAL_SITL_FAULT(d, hw, BP_FLT_CAN_DLC, BP_SEV_WARNING, BP_SRC_CAN,
                            ((uint32_t)idx << BP_DETAIL_CH_SHIFT) | f->dlc);
         } else {
             e2e_status_t st = e2e_check(&m->e2e, bus_can_data_id(def, inst, r->lane_id), f->data, f->dlc,
                                         BP_E2E_MAX_DELTA);
             if (st == E2E_WRONG_CRC) {
-                d->win.can_e2e++;
+                d->win.can_e2e[bus]++;
+                reject(m);
                 HAL_SITL_FAULT(d, hw, BP_FLT_CAN_E2E_CRC, BP_SEV_WARNING, BP_SRC_CAN, idx);
             } else if (st == E2E_REPEATED) {
-                d->win.can_e2e++;
+                d->win.can_e2e[bus]++;
+                reject(m);
                 HAL_SITL_FAULT(d, hw, BP_FLT_CAN_E2E_REP, BP_SEV_WARNING, BP_SRC_CAN, idx);
             } else if (st == E2E_WRONG_SEQ) {
-                d->win.can_e2e++;
+                d->win.can_e2e[bus]++;
+                reject(m);
                 HAL_SITL_FAULT(d, hw, BP_FLT_CAN_E2E_SEQ, BP_SEV_WARNING, BP_SRC_CAN, idx);
             } else if (st == E2E_OK_SOME_LOST) {
                 HAL_SITL_FAULT(d, hw, BP_FLT_CAN_E2E_LOST, BP_SEV_INFO, BP_SRC_CAN, idx);
@@ -630,7 +726,11 @@ static void can_frame_in(hal_sitl_io_t *r, const hal_sitl_can_rx_t *in)
                 m->t_us = in->t_us;
                 m->seen = true;
                 m->tmo = false;
-                can_ext(d, def, inst, f->data);
+                m->count++;
+                m->rejects = 0u;
+                if (def == (uint8_t)BC_ROUTE) {
+                    route_segment(r, f->data);
+                }
             }
         }
     }
@@ -639,43 +739,48 @@ static void can_frame_in(hal_sitl_io_t *r, const hal_sitl_can_rx_t *in)
 /**
  * @brief Drain the CAN receive FIFO and watch the controller state.
  *
- * @llr LLR-HAL-BUS-126 can_drain shall pass every frame waiting in the CAN receive FIFO, oldest
- *      first, to can_frame_in; it shall report BP_FLT_CAN_OVERRUN when the overrun count has
+ * @llr LLR-HAL-BUS-126 can_drain shall, for each of the two CAN controllers, pass every frame
+ *      waiting in its receive FIFO, oldest first, to can_frame_in with the bus index; it shall report BP_FLT_CAN_OVERRUN when the overrun count has
  *      grown, BP_FLT_CAN_BUSERR when the bus error count has grown, BP_FLT_CAN_BUSOFF once when the controller enters bus-off and BP_FLT_CAN_PASSIVE
  *      once when an error counter reaches 128 without bus-off (each re-armed when the condition
- *      ends).
- * @trace HLR-HAL-022, HLR-HAL-035
+ *      ends), each detail carrying the bus index in bits 16-23.
+ * @trace HLR-HAL-022, HLR-HAL-035, HLR-HAL-060
  */
 static void can_drain(hal_sitl_io_t *r)
 {
     hal_sitl_drv_t *d = &r->drv;
     hal_sitl_hw_t *hw = &r->hw;
-    hal_sitl_can_hw_t *c = &hw->can;
-    bool passive;
-    while (c->rx_n > 0u) {
-        hal_sitl_can_rx_t in = c->rx[c->rx_head];
-        c->rx_head = (uint8_t)((c->rx_head + 1u) % BP_CAN_RX_FIFO);
-        c->rx_n--;
-        can_frame_in(r, &in);
+    azos_u8 b;
+    for (b = 0u; b < BP_CAN_BUSES; b++) {
+        hal_sitl_can_hw_t *c = &hw->can[b];
+        hal_sitl_candrv_t *k = &d->cand[b];
+        azos_u32 tag = (azos_u32)b << BP_DETAIL_BUS_SHIFT;
+        azos_bool passive;
+        while (c->rx_n > 0u) {
+            hal_sitl_can_rx_t in = c->rx[c->rx_head];
+            c->rx_head = (azos_u8)((c->rx_head + 1u) % BP_CAN_RX_FIFO);
+            c->rx_n--;
+            can_frame_in(r, b, &in);
+        }
+        if (c->rx_overruns != k->ovr) {
+            HAL_SITL_FAULT(d, hw, BP_FLT_CAN_OVERRUN, BP_SEV_WARNING, BP_SRC_CAN, tag | (c->rx_overruns - k->ovr));
+            k->ovr = c->rx_overruns;
+        }
+        if (c->bus_errors != k->berr) {
+            HAL_SITL_FAULT(d, hw, BP_FLT_CAN_BUSERR, BP_SEV_WARNING, BP_SRC_CAN, tag | (c->bus_errors - k->berr));
+            k->berr = c->bus_errors;
+        }
+        if (c->bus_off && !k->busoff) {
+            HAL_SITL_FAULT(d, hw, BP_FLT_CAN_BUSOFF, BP_SEV_FAULT, BP_SRC_CAN, tag | c->tec);
+        }
+        k->busoff = c->bus_off;
+        passive = !c->bus_off && ((c->tec >= BP_CAN_ERR_PASSIVE) || (c->rec >= BP_CAN_ERR_PASSIVE));
+        if (passive && !k->passive) {
+            HAL_SITL_FAULT(d, hw, BP_FLT_CAN_PASSIVE, BP_SEV_WARNING, BP_SRC_CAN,
+                           tag | ((azos_u32)(c->tec & BP_BYTE_MASK) << BP_BITS_PER_BYTE) | (c->rec & BP_BYTE_MASK));
+        }
+        k->passive = passive;
     }
-    if (c->rx_overruns != d->can_ovr) {
-        HAL_SITL_FAULT(d, hw, BP_FLT_CAN_OVERRUN, BP_SEV_WARNING, BP_SRC_CAN, c->rx_overruns - d->can_ovr);
-        d->can_ovr = c->rx_overruns;
-    }
-    if (c->bus_errors != d->can_berr) {
-        HAL_SITL_FAULT(d, hw, BP_FLT_CAN_BUSERR, BP_SEV_WARNING, BP_SRC_CAN, c->bus_errors - d->can_berr);
-        d->can_berr = c->bus_errors;
-    }
-    if (c->bus_off && !d->can_busoff) {
-        HAL_SITL_FAULT(d, hw, BP_FLT_CAN_BUSOFF, BP_SEV_FAULT, BP_SRC_CAN, c->tec);
-    }
-    d->can_busoff = c->bus_off;
-    passive = !c->bus_off && ((c->tec >= BP_CAN_ERR_PASSIVE) || (c->rec >= BP_CAN_ERR_PASSIVE));
-    if (passive && !d->can_passive) {
-        HAL_SITL_FAULT(d, hw, BP_FLT_CAN_PASSIVE, BP_SEV_WARNING, BP_SRC_CAN,
-                       ((uint32_t)c->tec << BP_BITS_PER_BYTE) | c->rec);
-    }
-    d->can_passive = passive;
 }
 
 /**
@@ -729,35 +834,51 @@ static bool can_valid(hal_sitl_io_t *r, uint8_t def, uint8_t inst, uint8_t flag)
 }
 
 /**
- * @brief Queue a command frame.
+ * @brief Queue a command payload.
  *
- * @llr LLR-HAL-BUS-129 can_send shall build the payload of the message instance (LLR-HAL-BUS-010)
- *      with the values and flags given, protect it with e2e_protect and add the frame with the
- *      identifier of LLR-HAL-BUS-005 to the transmit queue; while the controller is bus-off the
- *      frame shall not be queued, and with a full queue it shall report BP_FLT_CAN_TXFULL.
- * @trace HLR-HAL-022, HLR-HAL-023, HLR-HAL-030, HLR-HAL-035
+ * @llr LLR-HAL-BUS-129 can_queue shall protect the payload of the message instance with
+ *      e2e_protect and add the frame with the identifier of LLR-HAL-BUS-005 to the transmit queue
+ *      of the controller of the message's bus; while that controller is bus-off the frame shall
+ *      not be queued, and with a full queue it shall report BP_FLT_CAN_TXFULL.
+ * @trace HLR-HAL-022, HLR-HAL-023, HLR-HAL-030, HLR-HAL-035, HLR-HAL-060
  */
-static void can_send(hal_sitl_io_t *r, uint8_t def, uint8_t inst, const float *v, uint8_t flags)
+static void can_queue(hal_sitl_io_t *r, azos_u8 def, azos_u8 inst, const azos_u8 data[BP_CAN_DATA_MAX])
 {
     hal_sitl_drv_t *d = &r->drv;
     hal_sitl_hw_t *hw = &r->hw;
-    uint8_t idx = (uint8_t)(bus_can_defs[def].first + inst);
+    azos_u8 idx = (azos_u8)(bus_can_defs[def].first + inst);
+    azos_u8 bus = bus_can_defs[def].bus;
+    hal_sitl_can_hw_t *c = &hw->can[bus];
     can_frame_t f;
     f.id = bus_can_id(def, inst, r->lane_id);
     f.ext = 1u;
     f.dlc = bus_can_defs[def].dlc;
-    bus_can_pack(def, v, flags, f.data);
+    (void)memcpy(f.data, data, BP_CAN_DATA_MAX);
     e2e_protect(&d->can_tx[idx], bus_can_data_id(def, inst, r->lane_id), f.data, f.dlc);
-    if (!hw->can.bus_off) {
-        if (hw->can.tx_n < BP_CAN_TX_QUEUE) {
-            hw->can.tx[hw->can.tx_n] = f;
-            hw->can.tx_n++;
-            d->can_last = f;
-            d->can_queued++;
+    if (!c->bus_off) {
+        if (c->tx_n < BP_CAN_TX_QUEUE) {
+            c->tx[c->tx_n] = f;
+            c->tx_n++;
+            d->cand[bus].last = f;
+            d->cand[bus].queued++;
         } else {
             HAL_SITL_FAULT(d, hw, BP_FLT_CAN_TXFULL, BP_SEV_WARNING, BP_SRC_CAN, idx);
         }
     }
+}
+
+/**
+ * @brief Queue a command frame from field values.
+ *
+ * @llr LLR-HAL-BUS-175 can_send shall build the payload of the message instance (LLR-HAL-BUS-010)
+ *      with the values and flags given and queue it (LLR-HAL-BUS-129).
+ * @trace HLR-HAL-022, HLR-HAL-030
+ */
+static void can_send(hal_sitl_io_t *r, azos_u8 def, azos_u8 inst, const azos_f32 *v, azos_u8 flags)
+{
+    azos_u8 data[BP_CAN_DATA_MAX];
+    bus_can_pack(def, v, flags, data);
+    can_queue(r, def, inst, data);
 }
 
 /* ---- CCDL ----------------------------------------------------------------------------------- */
@@ -884,8 +1005,8 @@ static bool ain_sample(hal_sitl_io_t *r)
  * @brief Read the magnetometer.
  *
  * @llr LLR-HAL-BUS-133 mag_poll shall, every 10 ms, read a 15-byte frame from the magnetometer
- *      (chip select 2, command 0xA4) and store the field (nT) and temperature when the CRC matches
- *      and STATUS shows no overflow or self-test failure; a failed transfer or wrong CRC shall be
+ *      (chip select 2, command 0xA4) and store the field (nT), temperature and time of the frame
+ *      when the CRC matches and STATUS shows no overflow or self-test failure; a failed transfer or wrong CRC shall be
  *      counted in the CBIT window and report BP_FLT_MAG_XFER or BP_FLT_MAG_CRC, and a bad STATUS
  *      shall report BP_FLT_MAG_STATUS once until it clears.
  * @trace HLR-HAL-026, HLR-HAL-035, HLR-HAL-039
@@ -902,7 +1023,6 @@ static void mag_poll(hal_sitl_io_t *r)
         (void)memset(tx, 0, sizeof(tx));
         (void)memset(rx, 0, sizeof(rx));
         tx[0] = BP_MAG_CMD_READ;
-        d->ext.mag_ok = false;
         if ((hw->spi == NULL) || !hw->spi(hw->dev, BP_SPI_CS_MAG, tx, rx, BP_MAG_LEN)) {
             d->win.mag++;
             HAL_SITL_FAULT(d, hw, BP_FLT_MAG_XFER, BP_SEV_FAULT, BP_SRC_SPI, 0u);
@@ -918,10 +1038,11 @@ static void mag_poll(hal_sitl_io_t *r)
             uint8_t i;
             d->mag_bad = false;
             for (i = 0u; i < BP_ADIS_AXES; i++) {
-                d->ext.mag_nt[i] = (float)m.xyz[i] * BP_MAG_LSB_NT;
+                d->mag_nt[i] = (azos_f32)m.xyz[i] * BP_MAG_LSB_NT;
             }
-            d->ext.mag_temp_c = (float)m.temp * BP_MAG_TEMP_LSB_C;
-            d->ext.mag_ok = true;
+            d->mag_temp_c = (azos_f32)m.temp * BP_MAG_TEMP_LSB_C;
+            d->mag_ok_us = hw->time_us;
+            d->mag_have = AZOS_TRUE;
         }
     }
 }
@@ -1053,55 +1174,71 @@ static void cbit_a429(hal_sitl_io_t *r)
 /**
  * @brief CBIT of the CAN controller and bus.
  *
- * @llr LLR-HAL-BUS-137 cbit_can shall, when due: fail the error-state test with
- *      BP_FLT_CB_CAN_BUSOFF at bus-off and warn with BP_FLT_CB_CAN_PASSIVE when an error counter
- *      is at least 128; fail the E2E test (BP_FLT_CB_CAN_E2E) after more than 5 E2E errors in the
- *      window; fail the refresh test (BP_FLT_CB_CAN_REFRESH) when a received message is not fresh
- *      after the start-up grace; fail the load test (BP_FLT_CB_CAN_LOAD) when the bit times
- *      received and sent in the window exceed 70 % of the window; fail the self-reception test
- *      (BP_FLT_CB_CAN_WRAP) when frames were queued since the last run but none was sent, or the
- *      echo of the last frame sent is not a correctly protected command of this lane.
- * @trace HLR-HAL-036, HLR-HAL-037
+ * @llr LLR-HAL-BUS-137 cbit_can shall, when due, test both CAN controllers: fail the error-state
+ *      test with BP_FLT_CB_CAN_BUSOFF when a controller is bus-off and warn with
+ *      BP_FLT_CB_CAN_PASSIVE when an error counter of one is at least 128; fail the E2E test
+ *      (BP_FLT_CB_CAN_E2E) after more than 5 E2E errors on one bus in the window; fail the refresh
+ *      test (BP_FLT_CB_CAN_REFRESH) when a received message is not fresh after the start-up
+ *      grace; fail the load test (BP_FLT_CB_CAN_LOAD) when the bit times received and sent on one
+ *      bus in the window exceed 70 % of the window at that bus's bit rate; fail the
+ *      self-reception test (BP_FLT_CB_CAN_WRAP) when a controller had frames queued since the
+ *      last run but none sent, or the echo of its last frame sent is not a correctly protected
+ *      command of this lane; the detail of each carries the bus index in bits 16-23.
+ * @trace HLR-HAL-036, HLR-HAL-037, HLR-HAL-060
  */
 static void cbit_can(hal_sitl_io_t *r)
 {
     hal_sitl_drv_t *d = &r->drv;
     hal_sitl_hw_t *hw = &r->hw;
-    const hal_sitl_can_hw_t *c = &hw->can;
-    uint8_t i;
+    azos_u8 b;
+    azos_u8 i;
     if (cb_due(r, BP_CB_CAN_STATE)) {
-        uint8_t lvl = BP_CB_LEVEL_PASS;
-        uint32_t det = ((uint32_t)c->tec << BP_BITS_PER_BYTE) | c->rec;
-        if (c->bus_off) {
-            lvl = BP_CB_LEVEL_FAIL;
-        } else if ((c->tec >= BP_CAN_ERR_PASSIVE) || (c->rec >= BP_CAN_ERR_PASSIVE)) {
-            lvl = BP_CB_LEVEL_WARN;
-        } else {
-            /* error active */
+        azos_u8 lvl = BP_CB_LEVEL_PASS;
+        azos_u32 det = 0u;
+        for (b = 0u; b < BP_CAN_BUSES; b++) {
+            const hal_sitl_can_hw_t *c = &hw->can[b];
+            azos_u32 tag = (azos_u32)b << BP_DETAIL_BUS_SHIFT;
+            if (c->bus_off) {
+                lvl = BP_CB_LEVEL_FAIL;
+                det = tag | c->tec;
+            } else if (((c->tec >= BP_CAN_ERR_PASSIVE) || (c->rec >= BP_CAN_ERR_PASSIVE)) && (lvl == BP_CB_LEVEL_PASS)) {
+                lvl = BP_CB_LEVEL_WARN;
+                det = tag | ((azos_u32)(c->tec & BP_BYTE_MASK) << BP_BITS_PER_BYTE) | (c->rec & BP_BYTE_MASK);
+            } else {
+                /* error active */
+            }
         }
         if (cb_run(r, BP_CB_CAN_STATE, lvl, det)) {
             if (lvl == BP_CB_LEVEL_FAIL) {
-                HAL_SITL_FAULT(d, hw, BP_FLT_CB_CAN_BUSOFF, BP_SEV_FAULT, BP_SRC_CBIT, c->tec);
+                HAL_SITL_FAULT(d, hw, BP_FLT_CB_CAN_BUSOFF, BP_SEV_FAULT, BP_SRC_CBIT, det);
             } else {
                 HAL_SITL_FAULT(d, hw, BP_FLT_CB_CAN_PASSIVE, BP_SEV_WARNING, BP_SRC_CBIT, det);
             }
         }
     }
     if (cb_due(r, BP_CB_CAN_E2E)) {
-        uint32_t e = d->win.can_e2e;
-        d->win.can_e2e = 0u;
-        if (cb_run(r, BP_CB_CAN_E2E, (e > BP_CB_E2E_MAX) ? BP_CB_LEVEL_FAIL : BP_CB_LEVEL_PASS, e)) {
-            HAL_SITL_FAULT(d, hw, BP_FLT_CB_CAN_E2E, BP_SEV_FAULT, BP_SRC_CBIT, e);
+        azos_u8 lvl = BP_CB_LEVEL_PASS;
+        azos_u32 det = 0u;
+        for (b = 0u; b < BP_CAN_BUSES; b++) {
+            azos_u32 e = d->win.can_e2e[b];
+            d->win.can_e2e[b] = 0u;
+            if (e > BP_CB_E2E_MAX) {
+                lvl = BP_CB_LEVEL_FAIL;
+                det = ((azos_u32)b << BP_DETAIL_BUS_SHIFT) | (e & BP_DETAIL_LOW_MASK);
+            }
+        }
+        if (cb_run(r, BP_CB_CAN_E2E, lvl, det)) {
+            HAL_SITL_FAULT(d, hw, BP_FLT_CB_CAN_E2E, BP_SEV_FAULT, BP_SRC_CBIT, det);
         }
     }
     if (cb_due(r, BP_CB_CAN_REFRESH)) {
-        uint8_t def;
-        uint32_t where = 0u;
-        uint8_t lvl = BP_CB_LEVEL_PASS;
-        for (def = 0u; def < (uint8_t)BC_N; def++) {
-            uint32_t tmo = bus_can_timeout_us(def);
+        azos_u8 def;
+        azos_u32 where = 0u;
+        azos_u8 lvl = BP_CB_LEVEL_PASS;
+        for (def = 0u; def < (azos_u8)BC_N; def++) {
+            azos_u32 tmo = bus_can_timeout_us(def);
             for (i = 0u; (bus_can_defs[def].rx != 0u) && (i < bus_can_defs[def].count); i++) {
-                uint8_t idx = (uint8_t)(bus_can_defs[def].first + i);
+                azos_u8 idx = (azos_u8)(bus_can_defs[def].first + i);
                 const hal_sitl_canmsg_t *m = &d->can[idx];
                 if (started(r, tmo) && (!m->seen || (age(r, m->t_us) > tmo))) {
                     lvl = BP_CB_LEVEL_FAIL;
@@ -1114,35 +1251,58 @@ static void cbit_can(hal_sitl_io_t *r)
         }
     }
     if (cb_due(r, BP_CB_CAN_LOAD)) {
-        uint32_t window = age(r, d->cbit[BP_CB_CAN_LOAD].last_us);
-        uint64_t bits = (uint64_t)d->win.can_bits + (uint64_t)(uint32_t)(c->tx_bits - d->can_tx_bits_seen);
-        uint32_t pct = (uint32_t)((bits * BP_PCT_U * BP_US_PER_SEC) / ((uint64_t)BP_CAN_BPS * (uint64_t)window));
-        d->win.can_bits = 0u;
-        d->can_tx_bits_seen = c->tx_bits;
-        if (cb_run(r, BP_CB_CAN_LOAD, (pct > BP_CB_LOAD_PCT) ? BP_CB_LEVEL_FAIL : BP_CB_LEVEL_PASS, pct)) {
-            HAL_SITL_FAULT(d, hw, BP_FLT_CB_CAN_LOAD, BP_SEV_WARNING, BP_SRC_CBIT, pct);
+        azos_u32 window = age(r, d->cbit[BP_CB_CAN_LOAD].last_us);
+        azos_u8 lvl = BP_CB_LEVEL_PASS;
+        azos_u32 det = 0u;
+        azos_u32 worst = 0u;
+        for (b = 0u; b < BP_CAN_BUSES; b++) {
+            const hal_sitl_can_hw_t *c = &hw->can[b];
+            azos_u64 bits = (azos_u64)d->win.can_bits[b] + (azos_u64)(azos_u32)(c->tx_bits - d->cand[b].tx_bits_seen);
+            azos_u32 pct = (azos_u32)((bits * BP_PCT_U * BP_US_PER_SEC) / ((azos_u64)bus_can_bps(b) * (azos_u64)window));
+            d->win.can_bits[b] = 0u;
+            d->cand[b].tx_bits_seen = c->tx_bits;
+            if (pct >= worst) {
+                worst = pct;
+                det = ((azos_u32)b << BP_DETAIL_BUS_SHIFT) | (pct & BP_DETAIL_LOW_MASK);
+            }
+        }
+        if (worst > BP_CB_LOAD_PCT) {
+            lvl = BP_CB_LEVEL_FAIL;
+        }
+        if (cb_run(r, BP_CB_CAN_LOAD, lvl, det)) {
+            HAL_SITL_FAULT(d, hw, BP_FLT_CB_CAN_LOAD, BP_SEV_WARNING, BP_SRC_CBIT, det);
         }
     }
     if (cb_due(r, BP_CB_CAN_WRAP)) {
-        bool bad = false;
-        if (d->can_queued != d->can_queued_seen) {
-            uint8_t def = 0u;
-            uint8_t inst = 0u;
-            const can_frame_t *e = &c->echo;
-            if (c->echo_count == d->can_echo_seen) {
-                bad = true;
-            } else if (!bus_can_lookup(e->id, &def, &inst) || (bus_can_defs[def].rx != 0u) ||
-                       ((uint8_t)(e->id & BP_A825_RCI_MASK) != r->lane_id) ||
-                       (e->data[BP_E2E_CRC_BYTE] != e2e_crc(bus_can_data_id(def, inst, r->lane_id), e->data, e->dlc))) {
-                bad = true;
-            } else {
-                /* the frame came back intact */
+        azos_bool bad = AZOS_FALSE;
+        azos_u32 det = 0u;
+        for (b = 0u; b < BP_CAN_BUSES; b++) {
+            const hal_sitl_can_hw_t *c = &hw->can[b];
+            hal_sitl_candrv_t *k = &d->cand[b];
+            azos_bool fail = AZOS_FALSE;
+            if (k->queued != k->queued_seen) {
+                azos_u8 def = 0u;
+                azos_u8 inst = 0u;
+                const can_frame_t *e = &c->echo;
+                if (c->echo_count == k->echo_seen) {
+                    fail = AZOS_TRUE;
+                } else if (!bus_can_lookup(e->id, &def, &inst) || (bus_can_defs[def].rx != 0u) ||
+                           ((azos_u8)(e->id & BP_A825_RCI_MASK) != r->lane_id) ||
+                           (e->data[BP_E2E_CRC_BYTE] != e2e_crc(bus_can_data_id(def, inst, r->lane_id), e->data, e->dlc))) {
+                    fail = AZOS_TRUE;
+                } else {
+                    /* the frame came back intact */
+                }
+            }
+            k->queued_seen = k->queued;
+            k->echo_seen = c->echo_count;
+            if (fail) {
+                bad = AZOS_TRUE;
+                det = ((azos_u32)b << BP_DETAIL_BUS_SHIFT) | (c->echo_count & BP_DETAIL_LOW_MASK);
             }
         }
-        d->can_queued_seen = d->can_queued;
-        d->can_echo_seen = c->echo_count;
-        if (cb_run(r, BP_CB_CAN_WRAP, bad ? BP_CB_LEVEL_FAIL : BP_CB_LEVEL_PASS, c->echo_count)) {
-            HAL_SITL_FAULT(d, hw, BP_FLT_CB_CAN_WRAP, BP_SEV_FAULT, BP_SRC_CBIT, c->echo_count);
+        if (cb_run(r, BP_CB_CAN_WRAP, bad ? BP_CB_LEVEL_FAIL : BP_CB_LEVEL_PASS, det)) {
+            HAL_SITL_FAULT(d, hw, BP_FLT_CB_CAN_WRAP, BP_SEV_FAULT, BP_SRC_CBIT, det);
         }
     }
 }
@@ -1269,7 +1429,6 @@ static void cbit_board(hal_sitl_io_t *r)
             rd = false;
         }
         if (rd) {
-            d->ext.board_temp_c = t;
             det = (uint32_t)(int32_t)(t * BP_TENTHS);
             if (t > BP_CB_TEMP_FAIL_C) {
                 lvl = BP_CB_LEVEL_FAIL;
@@ -1298,7 +1457,6 @@ static void cbit_board(hal_sitl_io_t *r)
         uint8_t lvl = BP_CB_LEVEL_PASS;
         uint16_t code = 0u;
         uint32_t det = (uint32_t)(v * BP_MV_PER_V);
-        d->ext.lane_current_a = a;
         if (!vok || (v < BP_CB_VOLT_FAIL_LO) || (v > BP_CB_VOLT_FAIL_HI)) {
             lvl = BP_CB_LEVEL_FAIL;
             code = BP_FLT_CB_VOLT_FAIL;
@@ -1333,32 +1491,37 @@ static void cbit_board(hal_sitl_io_t *r)
 /**
  * @brief Send the maintenance word on the FCC ARINC 429 output.
  *
- * @llr LLR-HAL-BUS-141 maint_send shall, every 100 ms, queue label 350 with this lane's SDI, SSM
- *      normal, a 3-bit sequence count in data bits 0-2 and the declared CBIT results (bit i for
- *      test i) in data bits 3-18, and keep it as the word expected back by the wrap-around test;
- *      a full transmit FIFO shall report BP_FLT_A429_TXFULL.
- * @trace HLR-HAL-020, HLR-HAL-037
+ * @llr LLR-HAL-BUS-141 maint_send shall, every 50 ms, queue label 350 with this lane's SDI, SSM
+ *      normal, a 2-bit sequence count in data bits 0-1, the page number in data bit 2 and the
+ *      declared CBIT results of the page (bit i for test 16 x page + i) in data bits 3-18, pages
+ *      0 and 1 in turn so that every CBIT test is reported at 10 Hz, and keep the word as the one
+ *      expected back by the wrap-around test; a full transmit FIFO shall report
+ *      BP_FLT_A429_TXFULL.
+ * @trace HLR-HAL-020, HLR-HAL-037, HLR-HAL-067
  */
 static void maint_send(hal_sitl_io_t *r)
 {
     hal_sitl_drv_t *d = &r->drv;
     hal_sitl_hw_t *hw = &r->hw;
     if ((d->maint_word == 0u) || (age(r, d->maint_us) >= BP_MAINT_PERIOD_US)) {
-        uint32_t fails = 0u;
-        uint32_t data;
-        uint8_t i;
-        for (i = 0u; i < BP_CB_N; i++) {
-            if (d->cbit[i].level != BP_CB_LEVEL_PASS) {
+        azos_u32 fails = 0u;
+        azos_u32 data;
+        azos_u8 page = (azos_u8)(d->maint_page & BP_MAINT_PAGE_MASK);
+        azos_u8 i;
+        for (i = 0u; i < BP_MAINT_PAGE_TESTS; i++) {
+            azos_u32 id = ((azos_u32)page * BP_MAINT_PAGE_TESTS) + i;
+            if ((id < BP_CB_N) && (d->cbit[id].level != BP_CB_LEVEL_PASS)) {
                 fails |= 1u << i;
             }
         }
-        data = (((uint32_t)d->maint_seq & BP_MAINT_SEQ_MASK) |
+        data = (((azos_u32)d->maint_seq & BP_MAINT_SEQ_MASK) | ((azos_u32)page << BP_MAINT_PAGE_SHIFT) |
                 ((fails & BP_MAINT_FAIL_MASK) << BP_MAINT_FAIL_SHIFT)) << BP_A429_DIS_LSB;
-        d->maint_seq = (uint8_t)((d->maint_seq + 1u) & BP_MAINT_SEQ_MASK);
+        d->maint_seq = (azos_u8)((d->maint_seq + 1u) & BP_MAINT_SEQ_MASK);
+        d->maint_page = (azos_u8)((page + 1u) % BP_MAINT_PAGES);
         d->maint_us = hw->time_us;
         if (hw->a429_tx_n < BP_A429_TX_FIFO) {
-            d->maint_word = a429_word(BP_L_MAINT, (uint8_t)(r->lane_id + BP_A429_SDI_BASE), data, BP_A429_DIS_NO);
-            hw->a429_tx[(uint8_t)((hw->a429_tx_head + hw->a429_tx_n) % BP_A429_TX_FIFO)] = d->maint_word;
+            d->maint_word = a429_word(BP_L_MAINT, (azos_u8)(r->lane_id + BP_A429_SDI_BASE), data, BP_A429_DIS_NO);
+            hw->a429_tx[(azos_u8)((hw->a429_tx_head + hw->a429_tx_n) % BP_A429_TX_FIFO)] = d->maint_word;
             hw->a429_tx_n++;
         } else {
             HAL_SITL_FAULT(d, hw, BP_FLT_A429_TXFULL, BP_SEV_WARNING, BP_SRC_A429, BP_L_MAINT);
@@ -1419,6 +1582,31 @@ void hal_sitl_bus_service(hal_sitl_io_t *r)
 /* ---- HAL operations ------------------------------------------------------------------------- */
 
 /**
+ * @brief IMU status word of a DIAG_STAT value.
+ *
+ * @llr LLR-HAL-BUS-177 imu_status shall set HAL_IMU_ST_GYRO_SAT, _ACC_SAT, _TEMP and _BIT_FAIL for
+ *      DIAG_STAT bits 8, 9, 10 and 11 respectively.
+ * @trace HLR-HAL-064
+ */
+static azos_u16 imu_status(azos_u16 diag)
+{
+    azos_u16 st = 0u;
+    if ((diag & BP_ADIS_DIAG_GYRO_SAT) != 0u) {
+        st = (azos_u16)(st | HAL_IMU_ST_GYRO_SAT);
+    }
+    if ((diag & BP_ADIS_DIAG_ACCL_SAT) != 0u) {
+        st = (azos_u16)(st | HAL_IMU_ST_ACC_SAT);
+    }
+    if ((diag & BP_ADIS_DIAG_TEMP) != 0u) {
+        st = (azos_u16)(st | HAL_IMU_ST_TEMP);
+    }
+    if ((diag & BP_ADIS_DIAG_CBIT) != 0u) {
+        st = (azos_u16)(st | HAL_IMU_ST_BIT_FAIL);
+    }
+    return st;
+}
+
+/**
  * @brief Read the IMU.
  *
  * @llr LLR-HAL-BUS-143 hal_sitl_imu_read shall return HAL_E_PARAM for a NULL output; otherwise
@@ -1428,10 +1616,11 @@ void hal_sitl_bus_service(hal_sitl_io_t *r)
  *      specific forces (0.25 mg per count, in m/s^2) and return HAL_E_INVALID when DIAG_STAT has
  *      a failure bit (BP_FLT_IMU_DIAG once) or the sample counter has not changed for 5 ms
  *      (BP_FLT_IMU_STALE once), and HAL_OK otherwise.
- * @llr LLR-HAL-SITL-102 With a burst decoded, the IMU reading shall also give, unchanged, the
- *      temperature, status word and self-test result of the lane's IMU register (written by the
- *      simulator's IMU model; not yet carried by the burst decoded here).
- * @trace HLR-HAL-002, HLR-HAL-026, HLR-HAL-035
+ * @llr LLR-HAL-BUS-176 With a burst decoded, hal_sitl_imu_read shall give the temperature of
+ *      TEMP_OUT (0.1 deg C per count), the status bits gyro saturation, accelerometer saturation,
+ *      temperature and BIT failure from DIAG_STAT bits 8-11 and the self-test result from DIAG_STAT
+ *      bits 12-13 (not run until the self-test-done bit is set, then failed or passed).
+ * @trace HLR-HAL-002, HLR-HAL-026, HLR-HAL-035, HLR-HAL-064
  */
 hal_status_t hal_sitl_imu_read(void *ctx, hal_imu_t *out)
 {
@@ -1459,17 +1648,21 @@ hal_status_t hal_sitl_imu_read(void *ctx, hal_imu_t *out)
             bool ok = true;
             float g = BP_ADIS_GYRO_LSB_DPS * BP_DEG_TO_RAD;
             float a = BP_ADIS_ACCL_LSB_G * BP_G_MPS2;
-            d->ext.imu_temp_c = (float)b.temp * BP_ADIS_TEMP_LSB_C;
-            d->ext.imu_diag = b.diag;
             out->p = (float)b.gyro[0] * g;
             out->q = (float)b.gyro[1] * g;
             out->r = (float)b.gyro[2] * g;
             out->ax = (float)b.accl[0] * a;
             out->ay = (float)b.accl[1] * a;
             out->az = (float)b.accl[2] * a;
-            out->temp = r->imu.temp;
-            out->status = r->imu.status;
-            out->self_test = r->imu.self_test;
+            out->temp = (azos_f32)b.temp * BP_ADIS_TEMP_LSB_C;
+            out->status = imu_status(b.diag);
+            if ((b.diag & BP_ADIS_DIAG_ST_DONE) == 0u) {
+                out->self_test = (azos_u8)HAL_IMU_ST_NOT_RUN;
+            } else if ((b.diag & BP_ADIS_DIAG_ST_FAIL) != 0u) {
+                out->self_test = (azos_u8)HAL_IMU_ST_FAIL;
+            } else {
+                out->self_test = (azos_u8)HAL_IMU_ST_PASS;
+            }
             if ((b.diag & BP_ADIS_DIAG_MASK) != 0u) {
                 ok = false;
                 if (!d->imu_diag) {
@@ -1535,49 +1728,31 @@ hal_status_t hal_sitl_ahrs_read(void *ctx, hal_ahrs_t *out)
  *
  * @llr LLR-HAL-BUS-145 hal_sitl_air_read shall return HAL_E_PARAM for a NULL output; otherwise
  *      give computed airspeed (206) in m/s, pressure altitude (203) in m and altitude rate (212)
- *      in m/s and return HAL_OK when the three labels are valid and HAL_E_INVALID otherwise; it
- *      shall also decode total and static pressure (242, 246) in Pa, total and static air
- *      temperature (211, 213) and the probe-heat discretes (270) into the decoded-signal block.
- * @llr LLR-HAL-SITL-103 The air data shall also give, unchanged, the raw total and static
- *      pressures, total air temperature and probe heater currents of the lane's air data register
- *      (written by the simulator's pitot-static and air temperature probe models; not yet carried
- *      by the labels decoded here).
- * @trace HLR-HAL-002, HLR-HAL-020, HLR-HAL-021, HLR-HAL-039
+ *      in m/s, total and static pressure (242, 246) in Pa, total air temperature (211) in deg C
+ *      and the pitot and air temperature probe heater currents (263, 264) in A, and return HAL_OK
+ *      when all eight labels are valid (LLR-HAL-BUS-121) and HAL_E_INVALID otherwise.
+ * @trace HLR-HAL-002, HLR-HAL-020, HLR-HAL-021, HLR-HAL-063
  */
 hal_status_t hal_sitl_air_read(void *ctx, hal_air_t *out)
 {
     hal_sitl_io_t *r = regs(ctx);
     hal_status_t st = HAL_E_PARAM;
     if (out != NULL) {
-        hal_sitl_ext_t *x = &r->drv.ext;
-        bool v1;
-        bool v2;
-        bool v3;
-        bool raw1;
-        bool raw2;
-        bool raw3;
+        azos_bool ok = AZOS_TRUE;
+        azos_u8 i;
         hal_sitl_bus_service(r);
-        v1 = label_valid(r, (uint8_t)BA_CAS);
-        v2 = label_valid(r, (uint8_t)BA_PALT);
-        v3 = label_valid(r, (uint8_t)BA_ALTR);
-        out->ias = label_value(r, (uint8_t)BA_CAS) * BP_KT_TO_MPS;
-        out->baro_alt = label_value(r, (uint8_t)BA_PALT) * BP_FT_TO_M;
-        out->baro_rate = label_value(r, (uint8_t)BA_ALTR) * BP_FPM_TO_MPS;
-        out->p_total = r->air.p_total;
-        out->p_static = r->air.p_static;
-        out->tat = r->air.tat;
-        out->pitot_heat_a = r->air.pitot_heat_a;
-        out->tat_heat_a = r->air.tat_heat_a;
-        raw1 = label_valid(r, (uint8_t)BA_PT);
-        raw2 = label_valid(r, (uint8_t)BA_PS);
-        raw3 = label_valid(r, (uint8_t)BA_TAT) && label_valid(r, (uint8_t)BA_SAT);
-        x->p_total_pa = label_value(r, (uint8_t)BA_PT) * BP_HPA_TO_PA;
-        x->p_static_pa = label_value(r, (uint8_t)BA_PS) * BP_HPA_TO_PA;
-        x->tat_c = label_value(r, (uint8_t)BA_TAT);
-        x->sat_c = label_value(r, (uint8_t)BA_SAT);
-        x->probe_dis = (uint8_t)a429_field(r->drv.a429[BA_ADCDIS].word, BP_A429_DIS_LSB, BP_DIS_BITS);
-        x->air_raw_ok = raw1 && raw2 && raw3 && label_valid(r, (uint8_t)BA_ADCDIS);
-        st = (v1 && v2 && v3) ? HAL_OK : HAL_E_INVALID;
+        for (i = (azos_u8)BA_PALT; i <= (azos_u8)BA_THEAT; i++) {
+            ok = label_valid(r, i) && ok;
+        }
+        out->ias = label_value(r, (azos_u8)BA_CAS) * BP_KT_TO_MPS;
+        out->baro_alt = label_value(r, (azos_u8)BA_PALT) * BP_FT_TO_M;
+        out->baro_rate = label_value(r, (azos_u8)BA_ALTR) * BP_FPM_TO_MPS;
+        out->p_total = label_value(r, (azos_u8)BA_PT) * BP_HPA_TO_PA;
+        out->p_static = label_value(r, (azos_u8)BA_PS) * BP_HPA_TO_PA;
+        out->tat = label_value(r, (azos_u8)BA_TAT);
+        out->pitot_heat_a = label_value(r, (azos_u8)BA_PHEAT);
+        out->tat_heat_a = label_value(r, (azos_u8)BA_THEAT);
+        st = ok ? HAL_OK : HAL_E_INVALID;
     }
     return st;
 }
@@ -1780,14 +1955,17 @@ hal_status_t hal_sitl_engine_read(void *ctx, uint8_t eng, hal_engine_sens_t *out
  * @brief Read the actuator feedback.
  *
  * @llr LLR-HAL-BUS-151 hal_sitl_act_fb_read shall return HAL_E_PARAM for a NULL output; otherwise
- *      give each servo's LVDT position and drive echo from its MCE fast status, the hydraulic
- *      pressures from analogue channels 4-5 (300 bar per V) of the last good frame and the engage
- *      relay read-back from the discrete inputs, and return HAL_OK when the fast status of all
- *      four servos is valid with the LVDT-valid flag and HAL_E_INVALID otherwise.
- * @llr LLR-HAL-SITL-601 The actuator feedback shall include, unchanged, the last status received
- *      from this lane's MCE channel of each actuator (its register; the MCE status protocol of
- *      HAL_MCE_STATUS_BYTES is not carried by the CAN fast and slow status frames).
- * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-027, HLR-HAL-031, HLR-HAL-032, HLR-HAL-041
+ *      give each servo's LVDT position, command echo and current from its MCE status 1
+ *      (mce_icd_sts1_decode), the hydraulic pressures from analogue channels 4-5 (300 bar per V)
+ *      of the last good frame and the engage relay read-back from the discrete inputs, and return
+ *      HAL_OK when status 1 of all four servos is valid with the LVDT-valid flag and HAL_E_INVALID
+ *      otherwise.
+ * @llr LLR-HAL-BUS-178 hal_sitl_act_fb_read shall give for each actuator the MCE channel status:
+ *      state, discretes, BIT word and link bits of the latest status 2 accepted
+ *      (mce_icd_sts2_decode), position, command and current of the latest status 1 accepted, the
+ *      number of status 2 payloads accepted as sequence count and the larger of the two messages'
+ *      counts of frames rejected in a row.
+ * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-027, HLR-HAL-031, HLR-HAL-032, HLR-HAL-041, HLR-HAL-062
  */
 hal_status_t hal_sitl_act_fb_read(void *ctx, hal_act_fb_t *out)
 {
@@ -1795,21 +1973,26 @@ hal_status_t hal_sitl_act_fb_read(void *ctx, hal_act_fb_t *out)
     hal_sitl_drv_t *d = &r->drv;
     hal_status_t st = HAL_E_PARAM;
     if (out != NULL) {
-        bool ok = true;
-        uint8_t a;
+        azos_bool ok = AZOS_TRUE;
+        azos_u8 a;
         hal_sitl_bus_service(r);
         for (a = 0u; a < HAL_ACTS; a++) {
-            float v[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
-            ok = can_valid(r, (uint8_t)BC_ACT_STS1, a, BP_F_ACT_LVDT_OK) && ok;
-            bus_can_unpack((uint8_t)BC_ACT_STS1, d->can[BR_ACT_STS1 + a].data, v);
-            out->pos[a] = v[0];
-            out->wrap[a] = v[1];
+            const hal_sitl_canmsg_t *m1 = &d->can[BR_ACT_STS1 + a];
+            const hal_sitl_canmsg_t *m2 = &d->can[BR_ACT_STS2 + a];
+            hal_mce_status_t *ms = &out->mce[a];
+            (void)memset(ms, 0, sizeof(*ms));
+            ok = can_valid(r, (azos_u8)BC_ACT_STS1, a, BP_F_ACT_LVDT_OK) && ok;
+            (void)mce_icd_sts1_decode(m1->data, ms);
+            mce_icd_sts2_decode(m2->data, ms);
+            ms->seq = m2->count;
+            ms->rejects = (m1->rejects > m2->rejects) ? m1->rejects : m2->rejects;
+            out->pos[a] = ms->pos;
+            out->wrap[a] = ms->cmd;
         }
         (void)ain_sample(r);
         out->hyd[0] = d->ain_v[BP_AIN_HYD1] * BP_AIN_BAR_PER_V;
         out->hyd[1] = d->ain_v[BP_AIN_HYD2] * BP_AIN_BAR_PER_V;
         out->engaged = (r->hw.din & BP_DIN_RELAY) != 0u;
-        (void)memcpy(out->mce, r->act_fb.mce, sizeof(out->mce));
         st = ok ? HAL_OK : HAL_E_INVALID;
     }
     return st;
@@ -1908,35 +2091,37 @@ hal_status_t hal_sitl_cockpit_read(void *ctx, hal_cockpit_t *out)
  * @brief Drive the servos.
  *
  * @llr LLR-HAL-BUS-154 hal_sitl_act_write shall return HAL_E_PARAM for a NULL command; otherwise
- *      send one servo command per actuator (LLR-HAL-BUS-129) with its position and the engage flag,
- *      set the engage-relay and pump discrete outputs and return HAL_OK.
- * @llr LLR-HAL-SITL-602 The servo command register shall include, unchanged, the actuator-bus
- *      command to this lane's MCE channel of each actuator (the MCE command protocol of
- *      HAL_MCE_CMD_BYTES, not carried by the CAN servo command frame).
- * @trace HLR-HAL-005, HLR-HAL-030, HLR-HAL-032, HLR-HAL-040
+ *      queue one servo command per actuator (LLR-HAL-BUS-129) with the payload of
+ *      mce_icd_cmd_encode for that actuator's MCE command (its position and the engage flag only
+ *      while the command's engage is set too), set the engage-relay and pump discrete outputs and
+ *      return HAL_OK.
+ * @trace HLR-HAL-005, HLR-HAL-030, HLR-HAL-032, HLR-HAL-040, HLR-HAL-062
  */
 hal_status_t hal_sitl_act_write(void *ctx, const hal_act_cmd_t *cmd)
 {
     hal_sitl_io_t *r = regs(ctx);
     hal_status_t st = HAL_E_PARAM;
     if (cmd != NULL) {
-        uint8_t a;
-        uint8_t dout;
+        azos_u8 a;
+        azos_u8 dout;
         hal_sitl_bus_service(r);
         for (a = 0u; a < HAL_ACTS; a++) {
-            float v[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
-            v[0] = cmd->pos[a];
-            can_send(r, (uint8_t)BC_ACT_CMD, a, v, cmd->engage ? BP_F_ACT_ENGAGE : 0u);
+            azos_u8 data[BP_CAN_DATA_MAX];
+            hal_mce_cmd_t m = cmd->mce[a];
+            if (!cmd->engage) {
+                m.engage = 0u;
+            }
+            mce_icd_cmd_encode(&m, data);
+            can_queue(r, (azos_u8)BC_ACT_CMD, a, data);
         }
-        dout = (uint8_t)(r->hw.dout & (uint8_t)~(BP_DOUT_ENGAGE | BP_DOUT_AUX_PUMP));
+        dout = (azos_u8)(r->hw.dout & (azos_u8)~(BP_DOUT_ENGAGE | BP_DOUT_AUX_PUMP));
         if (cmd->engage) {
-            dout = (uint8_t)(dout | BP_DOUT_ENGAGE);
+            dout = (azos_u8)(dout | BP_DOUT_ENGAGE);
         }
         if (cmd->aux_pump) {
-            dout = (uint8_t)(dout | BP_DOUT_AUX_PUMP);
+            dout = (azos_u8)(dout | BP_DOUT_AUX_PUMP);
         }
         r->hw.dout = dout;
-        (void)memcpy(r->act_cmd.mce, cmd->mce, sizeof(r->act_cmd.mce));
         st = HAL_OK;
     }
     return st;
@@ -1967,6 +2152,188 @@ hal_status_t hal_sitl_engine_write(void *ctx, const hal_engine_cmd_t *cmd)
             can_send(r, (uint8_t)BC_ENG_CMD, e, v, flags);
         }
         st = HAL_OK;
+    }
+    return st;
+}
+
+/**
+ * @brief Read an engine's monitoring sensors.
+ *
+ * @llr LLR-HAL-BUS-180 hal_sitl_engine_mon_read shall report BP_FLT_NULL_ENG_MON and return
+ *      HAL_E_PARAM for a NULL output or an engine not below HAL_ENGINES; otherwise give N2, fuel
+ *      flow and fuel pressure from engine data 3 and oil temperature, chip and filter-bypass flags
+ *      from engine data 2 of that engine, and return HAL_OK when engine data 3 is valid with the
+ *      data-valid flag and engine data 2 with the monitoring-valid flag (LLR-HAL-BUS-128), and
+ *      HAL_E_INVALID otherwise.
+ * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-060, HLR-HAL-061
+ */
+hal_status_t hal_sitl_engine_mon_read(void *ctx, azos_u8 eng, hal_engine_mon_t *out)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_status_t st;
+    if ((out == NULL) || (eng >= HAL_ENGINES)) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_ENG_MON, BP_SEV_WARNING, BP_SRC_HAL, eng);
+        st = HAL_E_PARAM;
+    } else {
+        azos_f32 v2[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        azos_f32 v3[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        const azos_u8 *f2 = r->drv.can[BR_ENG_DAT2 + eng].data;
+        azos_bool ok2;
+        azos_bool ok3;
+        hal_sitl_bus_service(r);
+        ok2 = can_valid(r, (azos_u8)BC_ENG_DAT2, eng, BP_F_ENG_MON_VALID);
+        ok3 = can_valid(r, (azos_u8)BC_ENG_DAT3, eng, BP_F_VALID);
+        bus_can_unpack((azos_u8)BC_ENG_DAT2, f2, v2);
+        bus_can_unpack((azos_u8)BC_ENG_DAT3, r->drv.can[BR_ENG_DAT3 + eng].data, v3);
+        out->n2 = v3[0];
+        out->fuel_flow = v3[1];
+        out->fuel_press = v3[2];
+        out->oil_temp = v2[1];
+        out->chip = (f2[BP_E2E_CTR_BYTE] & BP_F_ENG_CHIP) != 0u;
+        out->filter_bypass = (f2[BP_E2E_CTR_BYTE] & BP_F_ENG_FILTER) != 0u;
+        st = (ok2 && ok3) ? HAL_OK : HAL_E_INVALID;
+    }
+    return st;
+}
+
+/**
+ * @brief Read the transmission sensors.
+ *
+ * @llr LLR-HAL-BUS-181 hal_sitl_drivetrain_read shall report BP_FLT_NULL_DRIVETRAIN and return
+ *      HAL_E_PARAM for a NULL output; otherwise give the main gearbox oil pressure and
+ *      temperature, tail gearbox oil temperature and the two chip flags from drive train 1, the
+ *      three vibration levels from drive train 2 and the main gearbox torque from drive train 3,
+ *      and return HAL_OK when the three messages are valid with the data-valid flag
+ *      (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
+ * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-060, HLR-HAL-061
+ */
+hal_status_t hal_sitl_drivetrain_read(void *ctx, hal_drivetrain_t *out)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_status_t st;
+    if (out == NULL) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_DRIVETRAIN, BP_SEV_WARNING, BP_SRC_HAL, 0u);
+        st = HAL_E_PARAM;
+    } else {
+        azos_f32 v1[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        azos_f32 v2[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        azos_f32 v3[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        const azos_u8 *f1 = r->drv.can[BR_DRV1].data;
+        azos_bool ok = AZOS_TRUE;
+        hal_sitl_bus_service(r);
+        ok = can_valid(r, (azos_u8)BC_DRV1, 0u, BP_F_VALID) && ok;
+        ok = can_valid(r, (azos_u8)BC_DRV2, 0u, BP_F_VALID) && ok;
+        ok = can_valid(r, (azos_u8)BC_DRV3, 0u, BP_F_VALID) && ok;
+        bus_can_unpack((azos_u8)BC_DRV1, f1, v1);
+        bus_can_unpack((azos_u8)BC_DRV2, r->drv.can[BR_DRV2].data, v2);
+        bus_can_unpack((azos_u8)BC_DRV3, r->drv.can[BR_DRV3].data, v3);
+        out->mgb_oil_press = v1[0];
+        out->mgb_oil_temp = v1[1];
+        out->tgb_oil_temp = v1[2];
+        out->vib_1r = v2[0];
+        out->vib_nr = v2[1];
+        out->vib_tr_shaft = v2[2];
+        out->mgb_torque = v3[0];
+        out->mgb_chip = (f1[BP_E2E_CTR_BYTE] & BP_F_MGB_CHIP) != 0u;
+        out->tgb_chip = (f1[BP_E2E_CTR_BYTE] & BP_F_TGB_CHIP) != 0u;
+        st = ok ? HAL_OK : HAL_E_INVALID;
+    }
+    return st;
+}
+
+/**
+ * @brief Read the fuel system sensors.
+ *
+ * @llr LLR-HAL-BUS-182 hal_sitl_fuel_read shall report BP_FLT_NULL_FUEL and return HAL_E_PARAM
+ *      for a NULL output; otherwise give the three tank quantities from fuel quantity and, for
+ *      each engine e, the low-level, boost-pressure and transfer-pressure switches from bits
+ *      0 + e, 2 + e and 4 + e of the fuel switch word, and return HAL_OK when both messages are
+ *      valid with the data-valid flag (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
+ * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-060, HLR-HAL-061
+ */
+hal_status_t hal_sitl_fuel_read(void *ctx, hal_fuel_t *out)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_status_t st;
+    if (out == NULL) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_FUEL, BP_SEV_WARNING, BP_SRC_HAL, 0u);
+        st = HAL_E_PARAM;
+    } else {
+        azos_f32 v1[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        azos_f32 v2[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        azos_bool ok = AZOS_TRUE;
+        azos_u32 sw;
+        azos_u8 i;
+        hal_sitl_bus_service(r);
+        ok = can_valid(r, (azos_u8)BC_FUEL1, 0u, BP_F_VALID) && ok;
+        ok = can_valid(r, (azos_u8)BC_FUEL2, 0u, BP_F_VALID) && ok;
+        bus_can_unpack((azos_u8)BC_FUEL1, r->drv.can[BR_FUEL1].data, v1);
+        bus_can_unpack((azos_u8)BC_FUEL2, r->drv.can[BR_FUEL2].data, v2);
+        for (i = 0u; i < HAL_FUEL_TANKS; i++) {
+            out->qty[i] = v1[i];
+        }
+        sw = (azos_u32)v2[0];
+        for (i = 0u; i < HAL_ENGINES; i++) {
+            out->low_level[i] = (sw & ((azos_u32)BP_FUEL_LOW_BIT << i)) != 0u;
+            out->boost_press[i] = (sw & ((azos_u32)BP_FUEL_BOOST_BIT << i)) != 0u;
+            out->xfer_press[i] = (sw & ((azos_u32)BP_FUEL_XFER_BIT << i)) != 0u;
+        }
+        st = ok ? HAL_OK : HAL_E_INVALID;
+    }
+    return st;
+}
+
+/**
+ * @brief Read the magnetometer.
+ *
+ * @llr LLR-HAL-BUS-183 hal_sitl_mag_read shall report BP_FLT_NULL_MAG and return HAL_E_PARAM for a
+ *      NULL output; otherwise give the field of the last good magnetometer frame
+ *      (LLR-HAL-BUS-133) and return HAL_OK when that frame is at most 30 ms old and the device
+ *      status is not failed, and HAL_E_INVALID otherwise.
+ * @trace HLR-HAL-002, HLR-HAL-026, HLR-HAL-064
+ */
+hal_status_t hal_sitl_mag_read(void *ctx, hal_mag_t *out)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_sitl_drv_t *d = &r->drv;
+    hal_status_t st;
+    if (out == NULL) {
+        HAL_FAULT_SITL(d, &r->hw, BP_FLT_NULL_MAG, BP_SEV_WARNING, BP_SRC_HAL, 0u);
+        st = HAL_E_PARAM;
+    } else {
+        azos_bool ok;
+        hal_sitl_bus_service(r);
+        out->bx = d->mag_nt[0];
+        out->by = d->mag_nt[1];
+        out->bz = d->mag_nt[BP_ADIS_AXES - 1u];
+        ok = d->mag_have && !d->mag_bad && (age(r, d->mag_ok_us) <= BP_MAG_FRESH_US);
+        st = ok ? HAL_OK : HAL_E_INVALID;
+    }
+    return st;
+}
+
+/**
+ * @brief Read the flight-management route.
+ *
+ * @llr LLR-HAL-BUS-184 hal_sitl_route_read shall report BP_FLT_NULL_ROUTE and return HAL_E_PARAM
+ *      for a NULL output; otherwise give the last route assembled from the mission data loader's
+ *      segments (LLR-HAL-BUS-174) and return HAL_OK while the route message is fresh
+ *      (LLR-HAL-BUS-127) and a route has been assembled, and HAL_E_INVALID otherwise.
+ * @trace HLR-HAL-002, HLR-HAL-065, HLR-FCS-121
+ */
+hal_status_t hal_sitl_route_read(void *ctx, hal_route_t *out)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_status_t st;
+    if (out == NULL) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_ROUTE, BP_SEV_WARNING, BP_SRC_HAL, 0u);
+        st = HAL_E_PARAM;
+    } else {
+        azos_bool ok;
+        hal_sitl_bus_service(r);
+        ok = can_fresh(r, (azos_u8)BC_ROUTE, 0u) && r->drv.route.have;
+        *out = r->drv.route.route;
+        st = ok ? HAL_OK : HAL_E_INVALID;
     }
     return st;
 }

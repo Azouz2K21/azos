@@ -79,6 +79,19 @@ uint16_t hdlc_encode(uint8_t addr, uint8_t ch, const uint8_t *msg, uint16_t len,
 }
 
 /**
+ * @brief Longest wire frame of a message.
+ *
+ * @llr LLR-HAL-HDLC-006 hdlc_wire_max shall return the wire length in bytes of the frame of a
+ *      message of len bytes when every byte between the flags is escaped: BP_HDLC_FLAGS +
+ *      BP_HDLC_STUFF_MAX x (BP_HDLC_HDR + len + BP_HDLC_FCS).
+ * @trace HLR-HAL-066
+ */
+azos_u16 hdlc_wire_max(azos_u16 len)
+{
+    return (azos_u16)(BP_HDLC_FLAGS + (BP_HDLC_STUFF_MAX * (BP_HDLC_HDR + (azos_u32)len + BP_HDLC_FCS)));
+}
+
+/**
  * @brief Reset a receiver.
  *
  * @llr LLR-HAL-HDLC-003 hdlc_rx_reset shall clear the receiver so that bytes are ignored until a

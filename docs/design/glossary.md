@@ -633,7 +633,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fields. Unit and meaning come from the comment of each field.
+Generated from 54 headers: every `typedef struct`, 163 structures with 2050 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -660,12 +660,11 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `seq` | `uint8_t` |  | Command sequence number |
 | `st` | `hal_mce_status_t[HAL_ACTS]` |  | Last accepted status of the own channels |
 | `have` | `bool[HAL_ACTS]` |  | A status was accepted since start |
-| `last_seq` | `uint16_t[HAL_ACTS]` |  | Sequence number of the last status seen |
+| `last_seq` | `uint16_t[HAL_ACTS]` |  | Sequence number of the last status seen (status 2 frames accepted) |
 | `stale` | `uint8_t[HAL_ACTS]` |  | Frames without a fresh, intact status |
-| `bad` | `uint8_t[HAL_ACTS]` |  | Consecutive statuses failing the check word |
+| `bad` | `uint8_t[HAL_ACTS]` |  | Status frames rejected in a row (end-to-end check, from the HAL) |
 | `ch` | `fcs_act_chan_t[HAL_ACTS][HAL_LANES]` |  | Every channel (own: status; others: CCDL) |
 | `unit` | `fcs_act_unit_t[HAL_ACTS]` |  | Every actuator |
 | `disengage` | `bool[HAL_ACTS]` |  | Own channel commanded off (latched) |
@@ -891,7 +890,7 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `active` | `uint16_t` |  | Active faults, bit per fcs_fms_flt_t |
+| `active` | `azos_u32` |  | Active faults, bit per fcs_fms_flt_t |
 | `detail` | `uint8_t[FMS_FLT_COUNT]` |  | Detail of each fault |
 
 **`fcs_fms_tlm_t`**: Flight-management telemetry (part of the P0 telemetry).
@@ -942,6 +941,12 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `peer_crc` | `uint32_t[FMS_PEERS]` |  | Their route CRCs |
 | `peer_stat` | `uint8_t[FMS_PEERS]` |  | Their validation results (fcs_route_stat_t) |
 | `peer_lane` | `uint8_t[FMS_PEERS]` |  | Their lane numbers |
+| `n_eq` | `azos_u8` |  | Other lanes with a fresh command message, operating |
+| `eq_id` | `azos_u32[FMS_PEERS]` |  | Their active (loaded) route upload numbers, 0 for none |
+| `eq_crc` | `azos_u32[FMS_PEERS]` |  | Their active route CRCs |
+| `eq_leg` | `azos_u8[FMS_PEERS]` |  | Their active waypoints |
+| `eq_phase` | `azos_u8[FMS_PEERS]` |  | Their mission phases (fcs_fms_phase_t) |
+| `eq_lane` | `azos_u8[FMS_PEERS]` |  | Their lane numbers |
 | `engaged` | `bool` |  | FMS mode engaged |
 | `on_ground` | `bool` |  | Weight on wheels |
 | `gnd_run` | `bool` |  | Flight phase GROUND_RUN (rotor at flight speed on the ground) |
@@ -1034,6 +1039,10 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `cmd` | `fcs_fms_cmd_t` |  | Commands to the guidance |
 | `tlm` | `fcs_fms_tlm_t` |  | Telemetry |
 | `flt` | `fcs_fms_faults_t` |  | Faults reported to P2 |
+| `eq_timer` | `azos_u16` |  | Consecutive steps this lane alone differs from agreeing lanes |
+| `dis_timer` | `azos_u16` |  | Consecutive steps with another lane disagreeing |
+| `eq_count` | `azos_u16` |  | Equalisations made (state taken from the other lanes) |
+| `dis_lanes` | `azos_u8` |  | Lanes disagreeing in the last step, bit per lane |
 
 **`fcs_fms_turn_t`**: Turn plan of a fly-by waypoint (fcs_fms_turn_plan).
 
@@ -1061,6 +1070,8 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `cmd_fresh` | `bool[HAL_LANES]` |  | Command message fresh and intact |
 | `last_cmd_seq` | `uint32_t[HAL_LANES]` |  | Last sequence seen per lane |
 | `cmd_stale` | `uint8_t[HAL_LANES]` |  | Consecutive stale frames per lane |
+| `ccdl_rej` | `azos_u8[HAL_LANES][CCDL_CHANNELS]` |  | Checks failed by recent messages, bit (1 &lt;&lt; fcs_ccdl_result_t) |
+| `ccdl_rej_hold` | `azos_u8[HAL_LANES][CCDL_CHANNELS]` |  | Frames left to hold them |
 | `ccdl_ok` | `uint8_t` | lane bits | Links currently healthy |
 | `v` | `fcs_voted_t` |  | Voted sensors |
 | `sens_failed` | `uint8_t[SG_COUNT]` | lane bits | Latched sensor failures |
@@ -1162,7 +1173,7 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `code` | `uint8_t` |  | fcs_fault_t |
+| `code` | `azos_u16` |  | fcs_fault_t (16 bits: codes above 255 exist) |
 | `detail` | `uint8_t` |  | Fault detail |
 | `active` | `bool` |  | Condition present |
 | `logged` | `bool` |  | Written to the fault log |
@@ -1241,9 +1252,29 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `p2` | `fcs_p2_t` |  | Partition P2 |
 | `p3` | `fcs_p3_t` |  | Partition P3 |
 
+#### `apps/fcs/include/fcs_ser.h`
+
+**`fcs_wr_t`**: Writer over a byte buffer.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `b` | `azos_u8 *` |  | Buffer |
+| `cap` | `azos_u16` | bytes | Its size |
+| `n` | `azos_u16` |  | Bytes written |
+| `ovf` | `azos_bool` |  | A write did not fit (nothing written past cap) |
+
+**`fcs_rd_t`**: Reader over a byte buffer.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `b` | `const azos_u8 *` |  | Buffer |
+| `len` | `azos_u16` |  | Bytes available |
+| `n` | `azos_u16` |  | Bytes read |
+| `ovf` | `azos_bool` |  | A read went past len (it returned 0) |
+
 #### `apps/fcs/include/fcs_types.h`
 
-**`ccdl_sensor_msg_t`**: Lane sensor message, broadcast at tick 0 of every minor frame (channel 0).
+**`ccdl_sensor_msg_t`**: Lane sensor message, broadcast at tick 0 of every minor frame (channel 0). In memory only: on the link it is serialised byte by byte by fcs_ccdl.c (docs/icd/avionics-buses.md).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
@@ -1271,12 +1302,10 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `direct_sw` | `uint8_t` |  | Direct-law switch |
 | `raw_ok` | `uint8_t` |  | RAW_\* flags of raw values outside the sensor groups |
 | `route_stat` | `uint8_t` |  | Sender's route validation (fcs_route_stat_t) |
-| `pad` | `uint8_t[1]` |  | Alignment |
 | `route_id` | `uint32_t` |  | Sender's latest route upload number |
 | `route_crc` | `uint32_t` |  | Its CRC |
-| `crc` | `uint32_t` |  | CRC-32 of the bytes before this field |
 
-**`ccdl_cmd_msg_t`**: Lane command message, broadcast after the control law (channel 1).
+**`ccdl_cmd_msg_t`**: Lane command message, broadcast after the control law (channel 1). In memory only: on the link it is serialised byte by byte by fcs_ccdl.c (docs/icd/avionics-buses.md).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
@@ -1294,10 +1323,12 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `cue_src` | `uint8_t` |  | Sender's shaker sources (HAL_CUE_SRC_\*) |
 | `cue_flags` | `uint8_t` |  | Sender's cue flags (CUE_FLAG_\*, fcs_cue.h) |
 | `cue_stop` | `uint8_t` |  | Sender's soft-stop limit (HAL_CUE_STOP_\*) |
-| `cue_pad` | `uint8_t` |  | Alignment |
 | `cue` | `float[CUE_V_COUNT]` |  | Sender's tactile cues before voting (CUE_V_\*) |
 | `act` | `uint8_t[FCS_ACT_CCDL_BYTES]` |  | Sender's MCE channels, serialised (fcs_act_pack_ccdl) |
-| `crc` | `uint32_t` |  | CRC-32 of the bytes before this field |
+| `fms_route_id` | `azos_u32` |  | Sender's active (loaded) route upload number, 0 for none |
+| `fms_route_crc` | `azos_u32` |  | Its CRC |
+| `fms_leg` | `azos_u8` |  | Sender's active waypoint |
+| `fms_phase` | `azos_u8` |  | Sender's mission phase (fcs_fms_phase_t) |
 
 **`fcs_voted_t`**: Sensor values after cross-lane voting.
 
@@ -1505,6 +1536,7 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `cue_fault` | `uint8_t` |  | Tactile cue faults (CUE_FLT_\*, fcs_cue.h) |
 | `act` | `uint8_t[FCS_ACT_VIEW_BYTES]` |  | Actuators and MCE channels, serialised (fcs_act_pack_view) |
 | `fms` | `fcs_fms_faults_t` |  | Flight-management faults |
+| `ccdl_rej` | `azos_u8[HAL_LANES][CCDL_CHANNELS]` |  | CCDL messages rejected recently, bit (1 &lt;&lt; fcs_ccdl_result_t) per check, by sending lane and channel |
 
 **`msg_eng_status_t`**: P1 to P2: engine monitoring.
 
@@ -1785,36 +1817,27 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `boost_press` | `bool[HAL_ENGINES]` |  | Supply-tank boost pump pressure switch: pump delivering |
 | `xfer_press` | `bool[HAL_ENGINES]` |  | Transfer pump pressure switch: pump delivering |
 
-**`hal_mce_cmd_t`**: Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz). check is the CRC-32 (azos_crc32) of the canonical little-endian serialisation: actuator index, lane, seq, flags (bit 0 engage, bit 1 reset), the IEEE-754 bits of pos, two zero bytes (HAL_MCE_CMD_BYTES in all). The MCE accepts a command only with a new seq, a matching check word and \|pos\| &lt;= 1.05.
+**`hal_mce_cmd_t`**: Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz) as the actuator-bus servo command frame (CAN-A, docs/icd/avionics-buses.md, encoded and decoded by hal/drivers/mce_icd.c on both sides). Freshness and integrity are the frame's end-to-end protection (alive counter and CRC-8 over the data ID); the MCE accepts a command only when that check passes and \|pos\| &lt;= BP_MCE_CMD_RANGE.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `pos` | `float` |  | Ram position demand, normalised -1..1 (force-fight equalisation included) |
 | `engage` | `uint8_t` |  | 1: engage this channel (needs the lane's engage discrete closed too) |
 | `reset` | `uint8_t` |  | 1: clear the channel's latched faults and repeat its self-test |
-| `seq` | `uint8_t` |  | Frame counter, +1 every FCC frame (freshness) |
-| `spare` | `uint8_t` |  | Zero |
-| `check` | `uint32_t` |  | End-to-end check word, see above |
 
-**`hal_mce_status_t`**: Status of this lane's channel of one actuator's MCE, refreshed by the MCE at 1.6 kHz. check is the CRC-32 of the canonical little-endian serialisation: actuator index, lane, seq (2 bytes), state, disc, xalive, spare, bit (4 bytes), then the IEEE-754 bits of pos, inner, cmd, current, temp_coil, temp_elec, supply, dp[0], dp[1] (HAL_MCE_STATUS_BYTES in all).
+**`hal_mce_status_t`**: Status of this lane's channel of one actuator's MCE, decoded by the HAL from the channel's two status frames (CAN-A, 160 Hz each, docs/icd/avionics-buses.md, mce_icd.c). seq counts the status 2 frames accepted (state, BIT, discretes, link); rejects counts the status frames rejected by the end-to-end check in a row.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `seq` | `uint16_t` |  | Status counter, +1 every MCE cycle (freshness) |
+| `seq` | `uint16_t` |  | Status 2 frames accepted since start (+1 each; 0: none yet) |
 | `state` | `uint8_t` |  | HAL_MCE_ST_\* |
 | `disc` | `uint8_t` |  | HAL_MCE_DISC_\* discretes |
 | `xalive` | `uint8_t` |  | Bit k: channel k of this actuator is heard on the intra-actuator link |
-| `spare` | `uint8_t` |  | Zero |
+| `rejects` | `azos_u8` |  | Status frames rejected by the end-to-end check in a row (saturating) |
 | `bit` | `uint32_t` |  | HAL_MCE_BIT_\* built-in-test word |
-| `pos` | `float` |  | Ram position from this channel's LVDT, normalised -1..1 |
-| `inner` | `float` | rad/s | DDV spool position, -1..1 of rated opening; EMA motor speed |
-| `cmd` | `float` | -1..1 | Position command the channel is tracking |
-| `current` | `float` |  | Coil (DDV) or q-axis winding (EMA) current, A (control sensor) |
-| `temp_coil` | `float` | deg C | Coil or winding temperature |
-| `temp_elec` | `float` | deg C | Electronics (power stage) temperature |
-| `supply` | `float` | V | Channel supply voltage |
-| `dp` | `float[HAL_HYD]` | bar | Load pressure of each ram half (0 for an EMA) |
-| `check` | `uint32_t` |  | End-to-end check word, see above |
+| `pos` | `float` |  | Ram position from this channel's LVDT, normalised -1..1 (status 1) |
+| `cmd` | `float` | -1..1 | Position command the channel received (status 1) |
+| `current` | `float` |  | Coil (DDV) or q-axis winding (EMA) current, A (status 1) |
 
 **`hal_act_fb_t`**: Actuator and hydraulic feedback.
 
@@ -2348,9 +2371,13 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `bit` | `uint32_t` |  | HAL_MCE_BIT_\* word |
 | `halt_t` | `double` | s | Time since the processor halted |
 | `have_cmd` | `bool` |  | A command was accepted since the last self-test |
-| `last_seq` | `uint8_t` |  | Sequence number of the last command seen |
+| `rx_data` | `uint8_t[BP_CAN_DATA_MAX]` |  | CAN controller mailbox: latest servo command frame |
+| `rx_dlc` | `uint8_t` |  | Its length |
+| `rx_new` | `bool` |  | The mailbox holds a frame the firmware has not read |
+| `e2e_rx` | `e2e_rx_t` |  | End-to-end receiver of the servo commands |
+| `e2e_tx` | `e2e_tx_t[2]` |  | Alive counters of status frames 1 and 2 |
 | `cmd_age` | `double` | s | Time since the last accepted command |
-| `bad` | `uint8_t` |  | Consecutive invalid commands |
+| `bad` | `uint8_t` |  | Consecutive invalid command frames |
 | `cmd_engage` | `bool` |  | Engage request of the last accepted command |
 | `cmd_reset` | `bool` |  | Reset request of the last accepted command |
 | `discrete` | `bool` |  | Lane engage discrete closed |
@@ -2384,8 +2411,8 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `tm_temp` | `double` | s | Persistence timers |
 | `tm_jam` | `double` | s | Persistence timers |
 | `iccl_age` | `double[ACT_CH]` | s | Time since the heartbeat of each channel on the intra-actuator link |
-| `seq` | `uint16_t` |  | Status counter |
-| `st` | `hal_mce_status_t` |  | Status as last sent |
+| `seq` | `uint16_t` |  | Status computations since power-up (0: none yet) |
+| `st` | `hal_mce_status_t` |  | Status of the last cycle (state, discretes, link, BIT, position, command, current) |
 
 **`act_unit_t`**: One actuator.
 
@@ -2418,7 +2445,6 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `rng` | `uint32_t` |  | Random state (sensor noise) |
 | `lvdt_hook` | `act_lvdt_hook_t` |  | Optional LVDT error model (sensor-noise package), or NULL |
 | `lvdt_hook_ctx` | `void *` |  | Its context |
-| `cmd` | `hal_act_cmd_t[ACT_CH]` |  | Latest actuator-bus command register of each lane |
 | `discrete` | `bool[ACT_CH]` |  | Engage discrete of each lane |
 
 #### `sim/cigi.h`
@@ -3534,7 +3560,7 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 95 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1782 constants.
+Generated from 101 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1797 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3557,12 +3583,10 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `FCS_ACT_STALE_FRAMES` | `3u` |  |  | Frames without a fresh, intact MCE status before the channel counts as lost (18.75 ms; the MCE refreshes its status every 625 us). Sized |
-| `FCS_ACT_BAD_FRAMES` | `3u` |  |  | Consecutive status words failing their check word before the status counts as invalid. Sized |
+| `FCS_ACT_STALE_FRAMES` | `3u` |  |  | Frames without a fresh, intact MCE status before the channel counts as lost (18.75 ms; the MCE sends its status frames once per FCC frame, docs/icd/avionics-buses.md). Sized |
+| `FCS_ACT_BAD_FRAMES` | `3u` |  |  | Consecutive status frames rejected by their end-to-end check before the status counts as invalid. Sized |
 | `FCS_ACT_DETAIL_STRIDE` | `16u` |  |  | Fault detail of a channel: actuator \* FCS_ACT_DETAIL_STRIDE + lane (as the other FCS faults) |
 | `FCS_ACT_COUNT_MAX` | `255u` |  |  | Largest value of the saturating frame counters |
-| `FCS_ACT_FLAG_ENGAGE` | `0x01u` | `1` |  | Command flag bits of the check-word serialisation (hal.h hal_mce_cmd_t). MCE interface |
-| `FCS_ACT_FLAG_RESET` | `0x02u` | `2` |  | Command flag bits of the check-word serialisation (hal.h hal_mce_cmd_t). MCE interface |
 | `FCS_ACT_RESET_FRAMES` | `4u` |  |  | Frames the reset request is held after an FCC reset (one rising edge at the MCE). Sized |
 | `FCS_ACT_SOLO_NONE` | `0xFFu` | `255` |  | Value of msg_health_to_fcs_t::act_solo when no channel test runs |
 | `FCS_ACT_RATED_DDV_A` | `2.0f` |  |  | Rated current of a DDV coil channel, A. MCE (DDV_IMAX) |
@@ -3585,6 +3609,28 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `FCS_ACT_IBIT_STROKE` | `0.3f` |  |  | IBIT channel test: stroke commanded with one lane's channels alone, normalised. Sized |
 | `FCS_ACT_IBIT_TOL` | `0.1f` |  |  | IBIT channel test: position tolerance, normalised. Same as the IBIT stroke test |
 | `FCS_ACT_IBIT_PROGRESS` | `80u` |  |  | IBIT progress shown during the channel test, percent, plus the lane in test. Display only: between the stroke step (up to 80 %) and the engage step (85 %) |
+
+#### `apps/fcs/include/fcs_ccdl_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FCS_CCDL_VERSION` | `1u` |  |  | Layout version in byte 0 of every message. A receiver rejects any other version. ICD |
+| `FCS_CCDL_TYPE_SENSORS` | `0x53u` | `83` |  | Message type in byte 1: lane sensor message (channel 0), ASCII 'S'. ICD |
+| `FCS_CCDL_TYPE_COMMANDS` | `0x43u` | `67` |  | Message type in byte 1: lane command message (channel 1), ASCII 'C'. ICD |
+| `FCS_CCDL_HDR_BYTES` | `8u` |  | bytes | Header: version, type, lane, lane state (one byte each), sequence number (4 bytes). ICD |
+| `FCS_CCDL_CRC_BYTES` | `4u` |  | bytes | Trailer: CRC-32 of every byte before it, little-endian. ICD |
+| `FCS_CCDL_OFF_VERSION` | `0u` |  |  | Byte offsets of the header fields. ICD |
+| `FCS_CCDL_OFF_TYPE` | `1u` |  |  | Byte offsets of the header fields. ICD |
+| `FCS_CCDL_OFF_LANE` | `2u` |  |  | Byte offsets of the header fields. ICD |
+| `FCS_CCDL_SENS_PAYLOAD` | `236u` |  |  | Payload of the sensor message: validity (2), IMU (31), AHRS (12), air data (32), radar altimeter (4), GNSS (24), inceptors (16), rotor (4), engines (32), magnetometer (12), servo positions (16), hydraulics (8), bus voltage (4), selections (20), buttons (4), discretes (7), route upload (8) bytes. ICD |
+| `FCS_CCDL_SENS_BYTES` | `(FCS_CCDL_HDR_BYTES + FCS_CCDL_SENS_PAYLOAD + FCS_CCDL_CRC_BYTES)` | `248` | bytes | Whole sensor message, bytes (HAL_CCDL_MAX at most). ICD |
+| `FCS_CCDL_CMD_PAYLOAD` | `147u` |  |  | Payload of the command message: state bytes and modes (6), servo commands (16), integrators (16), guidance states (52), cue bytes (3), cue values (12), MCE channel records (32), FMS state (10) bytes. ICD |
+| `FCS_CCDL_CMD_BYTES` | `(FCS_CCDL_HDR_BYTES + FCS_CCDL_CMD_PAYLOAD + FCS_CCDL_CRC_BYTES)` | `159` | bytes | Whole command message, bytes (HAL_CCDL_MAX at most). ICD |
+| `FCS_CCDL_INTEG_N` | `4u` |  |  | Control-law integrators carried in the command message (ccdl_cmd_msg_t::integ). ICD |
+| `FCS_CCDL_SEL_N` | `5u` |  |  | Cockpit selections carried in the sensor message (ccdl_sensor_msg_t::sel). ICD |
+| `FCS_CCDL_SEQ_HALF` | `0x80000000u` | `2147483648` |  | A counter less than this ahead of the last accepted one (modulo 2^32) is newer |
+| `FCS_CCDL_REJ_HOLD` | `16u` |  |  | Frames a rejected-message indication is held for fault management (100 ms: CBIT samples it every 12.5 ms). Sized |
+| `FCS_CCDL_DETAIL_STRIDE` | `16u` |  |  | Fault detail of a rejected message: channel \* stride + sending lane (as the other FCS faults) |
 
 #### `apps/fcs/include/fcs_cue_params.h`
 
@@ -3862,6 +3908,9 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `FMS_LIM_MS` | `3000u` |  | ms | Bank command at its limit for this long reports a guidance limit |
 | `FMS_LIM_XT` | `50.0f` |  |  | The bank limit is monitored only this close to the path (leg line or turn arc), m: an intercept from far off saturates the bank by design |
 | `FMS_PEERS` | `2u` |  |  | Largest number of other lanes whose route status is compared |
+| `FMS_EQ_MIN_PEERS` | `2u` |  |  | Other lanes that must agree among themselves before a lane takes their mission state |
+| `FMS_EQ_MS` | `250u` |  | ms | Time a lane alone may differ from the agreeing other lanes before it takes their active leg and phase, ms (longer than a sequencing step lag between lanes, 25 ms). Sized |
+| `FMS_DISAGREE_MS` | `1000u` |  | ms. Sized | Time another lane may disagree on the active route, leg or phase (after equalisation) before the disagreement is reported |
 | `FMS_BUDGET_US` | `300u` |  | us | Execution budget of the FMS process |
 | `FMS_U32_BYTES` | `4u` |  | bytes | Bytes in a serialised 32-bit field of the route CRC |
 | `NAV_K_GND` | `0.5f` |  | 1/s | Gain of the filter on the ground elevation learned from the radar altimeter |
@@ -3892,6 +3941,22 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `FCS_NVM_AZOS_LOG_ADDR` | `6400u` |  |  | NVM window of the AZOS fault log: after the FCS fault log (bytes 0 to 6207) and before the NVM BIT test word (HAL_NVM_SIZE - 8). The processor port gives AZOS this window only |
 | `FCS_NVM_AZOS_LOG_BYTES` | `(AZOS_FAULT_NVM_HDR_BYTES + (AZOS_FAULT_NVM_DEPTH_MAX * AZOS_FAULT_REC_BYTES))` | `1680` | bytes | Bytes of the AZOS fault log window: a header and AZOS_FAULT_NVM_DEPTH_MAX records |
 | `FCS_FAULTS_MAX` | `48u` |  |  | Largest number of faults tracked at once |
+
+#### `apps/fcs/include/fcs_maint_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `LOG_MAGIC` | `0x4C465A41u` | `1279679041` |  | Fault-log header marker ("AZFL"). Layout |
+| `LOG_VERSION` | `2u` |  |  | Fault-log format version: 2, byte-wise records with 16-bit fault codes. Layout |
+| `LOG_VERSION_V1` | `1u` |  |  | Format version 1 (8-bit fault codes, records as laid out in RAM): at power-up its power-cycle count and sequence number are kept and its records erased. Layout |
+| `LOG_HDR_ADDR` | `0u` |  |  | NVM address of the fault-log header. Layout |
+| `LOG_HDR_BYTES` | `20u` |  | bytes | Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence number (4) and CRC-32 of these (4) bytes, little-endian. Layout |
+| `LOG_REC_ADDR` | `64u` |  |  | NVM address of the first fault record. Layout |
+| `LOG_REC_BYTES` | `20u` |  | bytes | Record: sequence number (4), time since power-up in 10 ms (4), power cycle (2), fault code (2), detail, flight phase, law and lane (1 each) and CRC-32 of these (4) bytes, little-endian. Layout |
+| `LOG_CAP` | `256u` |  |  | Fault records held (oldest overwritten). Sized |
+| `LOG_LIST` | `20u` |  |  | Records listed by the faultlog command. Sized |
+| `LOG_US_PER_CS` | `10000u` |  |  | Time stamp unit of a record: 10 ms per count. Layout |
+| `LOG_CS_PER_S` | `100u` |  |  | Time stamp counts per second. Layout |
 
 #### `apps/fcs/include/fcs_nav_params.h`
 
@@ -4170,17 +4235,6 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `ODD` | `((uint16_t)(0xAAAAu & ALL))` | `10` |  | Odd minor frames (80 Hz) |
 | `MAJOR` | `0x0001u` | `1` |  | First minor frame of the major frame only (40 Hz, a major-frame process) |
 
-#### `apps/fcs/src/fcs_maint.c`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `LOG_MAGIC` | `0x4C465A41u` | `1279679041` |  | Fault-log header marker ("AZFL") |
-| `LOG_VERSION` | `1u` |  |  | Fault-log format version |
-| `LOG_HDR_ADDR` | `0u` |  |  | NVM address of the fault-log header |
-| `LOG_REC_ADDR` | `64u` |  |  | NVM address of the first fault record |
-| `LOG_CAP` | `256u` |  |  | Fault records held (oldest overwritten) |
-| `LOG_LIST` | `20u` |  |  | Records listed by the faultlog command |
-
 #### `apps/fcs/src/fcs_modes.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -4245,8 +4299,6 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `HAL_MCE_DISC_BYPASS2` | `0x02u` | `2` |  | Bypass valve of ram half 2 (hydraulic system 2) open |
 | `HAL_MCE_DISC_ENGAGE_IN` | `0x04u` | `4` |  | The lane's engage discrete is seen closed |
 | `HAL_MCE_DISC_EMA` | `0x08u` | `8` |  | Electromechanical actuator (no hydraulics, no spool) |
-| `HAL_MCE_CMD_BYTES` | `10u` |  | bytes | Bytes of the canonical serialisation of an MCE command (hal_mce_cmd_t::check) |
-| `HAL_MCE_STATUS_BYTES` | `48u` |  | bytes | Bytes of the canonical serialisation of an MCE status (hal_mce_status_t::check) |
 
 #### `kernel/include/azos/azos.h`
 
@@ -4423,11 +4475,6 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `ACT_XS_A` | `13` |  |  | Shifts of the xorshift32 generator (Marsaglia 2003) |
 | `ACT_XS_B` | `17` |  |  | Shifts of the xorshift32 generator (Marsaglia 2003) |
 | `ACT_XS_C` | `5` |  |  | Shifts of the xorshift32 generator (Marsaglia 2003) |
-| `MCE_CRC32_POLY` | `0xEDB88320u` | `3988292384` |  | CRC-32 polynomial of the check words (IEEE 802.3, reflected), as azos_crc32 and hal.h |
-| `MCE_CRC32_INIT` | `0xFFFFFFFFu` | `4294967295` |  | CRC-32 initial value and final XOR |
-| `MCE_CRC32_TABLE` | `256u` |  |  | Entries of the byte-wise CRC table, one per byte value. Definition |
-| `MCE_CMD_FLAG_ENGAGE` | `0x01u` | `1` |  | Command flag bits (hal.h): engage, reset |
-| `MCE_CMD_FLAG_RESET` | `0x02u` | `2` |  | Command flag bits (hal.h): engage, reset |
 | `EHSA_STROKE_M` | `0.045` |  | m | Half stroke, m: normalised position 1 = 45 mm from mid stroke. Typical swashplate servo |
 | `EHSA_AREA_M2` | `6.0e-4` |  |  | Piston area of each tandem half, m^2 (12.4 kN per half at 207 bar). Sized: one half alone carries about 3x the hover servo load |
 | `EHSA_VMAX` | `2.0` |  |  | No-load rate at rated spool opening and nominal pressure, normalised 1/s (90 mm/s). Same as the rate limit of the original lag model (heli.c ACT_RATE) |
@@ -4501,8 +4548,7 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `MCE_TEST_I_FRAC` | `0.1` |  |  | Self-test current, fraction of the current limit (bipolar pulse). Typical |
 | `MCE_CUR_REPORT_TAU` | `0.005` |  | s (one dither period). Sized | Filter of the reported current (removes the dither) |
 | `MCE_CMD_TIMEOUT` | `0.025` |  |  | Command timeout: an engaged channel with no fresh, intact command for this long latches CMD_TIMEOUT, s (4 FCC frames). It holds its last command meanwhile. Sized |
-| `MCE_CMD_BAD_LIMIT` | `4u` |  |  | Consecutive invalid commands (check word or range) that latch CMD_INVALID. Sized |
-| `MCE_CMD_RANGE` | `1.05` |  |  | Largest accepted position command, normalised |
+| `MCE_CMD_BAD_LIMIT` | `4u` |  |  | Consecutive invalid command frames (end-to-end check or range) that latch CMD_INVALID. Sized |
 | `MCE_LVDT_SUM_TOL` | `0.15` |  | fraction of nominal. Typical | LVDT secondary-sum tolerance |
 | `MCE_LVDT_SUM_MIN` | `0.01` |  | fraction | Smallest LVDT secondary sum used to compute a position (open-winding guard) |
 | `MCE_LVDT_TAU` | `5.0e-4` |  | s. Typical | LVDT demodulator filter time constant (5 kHz excitation) |
@@ -5638,7 +5684,7 @@ None.
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 50 headers: 96 enumerations with 817 members. A member without a value in the source has the previous value plus one.
+Generated from 54 headers: 97 enumerations with 833 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5652,6 +5698,20 @@ Generated from 50 headers: 96 enumerations with 817 members. A member without a 
 | `FCS_CH_ENGAGED` | `3` | Engaged (HAL_MCE_ST_ENGAGED). |
 | `FCS_CH_FAILED` | `4` | Failed (HAL_MCE_ST_FAILED). |
 | `FCS_CH_LOST` | `5` | The owning lane receives no valid status. |
+
+#### `apps/fcs/include/fcs_ccdl.h`
+
+**`fcs_ccdl_result_t`**: Result of the checks of a received message, in the order they are made.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `FCS_CCDL_OK` | `0` | Accepted. |
+| `FCS_CCDL_E_LENGTH` | `1` | Length is not that of the channel's message. |
+| `FCS_CCDL_E_CRC` | `2` | CRC-32 trailer does not match. |
+| `FCS_CCDL_E_VERSION` | `3` | Layout version unknown. |
+| `FCS_CCDL_E_TYPE` | `4` | Message type is not that of the channel. |
+| `FCS_CCDL_E_LANE` | `5` | Lane field is not the sending lane. |
+| `FCS_CCDL_RESULTS` | `6` |  |
 
 #### `apps/fcs/include/fcs_cue.h`
 
@@ -5750,7 +5810,8 @@ Generated from 50 headers: 96 enumerations with 817 members. A member without a 
 | `FMS_FLT_NAV_LOST` | `13` | Navigation data invalid with FMS engaged: FMS dropped. |
 | `FMS_FLT_NAV_RANGE` | `14` | Navigation data not finite: FMS step skipped. |
 | `FMS_FLT_ELEV` | `15` | Ground elevation from the radar altimeter differs from the flight-plan aerodrome elevation. detail: 1 departure, 2 destination. |
-| `FMS_FLT_COUNT` | `16` | Number of members (not a value) |
+| `FMS_FLT_DISAGREE` | `16` | Lanes disagree on the active route, leg or phase. detail: lane bits. |
+| `FMS_FLT_COUNT` | `17` | Number of members (not a value) |
 
 **(unnamed `enum`)**: Gate bits of the unstable-approach fault detail.
 
@@ -6137,7 +6198,8 @@ Generated from 50 headers: 96 enumerations with 817 members. A member without a 
 | `CAS_ACT_LEFT_DEG` | `63` | Caution "ACT LEFT DEGRADED" (from k_cas in fcs_lane.c) |
 | `CAS_ACT_RIGHT_DEG` | `64` | Caution "ACT RIGHT DEGRADED" (from k_cas in fcs_lane.c) |
 | `CAS_ACT_TAIL_DEG` | `65` | Caution "ACT TAIL DEGRADED" (from k_cas in fcs_lane.c) |
-| `CAS_COUNT` | `66` | by HAL_ACT_\* |
+| `CAS_FMS_DISAGREE` | `66` | The lanes' flight-management states disagree (FLT_FMS_DISAGREE). |
+| `CAS_COUNT` | `67` | Number of members (not a value) |
 
 **`fcs_fault_t`**: Fault codes recorded in the fault log.
 
@@ -6267,6 +6329,12 @@ Generated from 50 headers: 96 enumerations with 817 members. A member without a 
 | `FLT_HDG_DISAGREE` | `219` | Magnetic heading disagrees with the AHRS heading; detail: 0 |
 | `FLT_NAV_GNSS_REJECT` | `220` | GNSS rejected by the navigation innovation gate; detail: 0 |
 | `FLT_NAV_RESET` | `221` | Navigation filter diverged and was reset; detail: 0 |
+| `FLT_CCDL_LENGTH` | `300` | CCDL message of the wrong length for its channel |
+| `FLT_CCDL_CRC` | `301` | CCDL message CRC-32 wrong |
+| `FLT_CCDL_VERSION` | `302` | CCDL message layout version unknown |
+| `FLT_CCDL_TYPE` | `303` | CCDL message type not that of its channel |
+| `FLT_CCDL_LANE` | `304` | CCDL message lane field not the sending lane |
+| `FLT_FMS_DISAGREE` | `305` | Lanes' FMS state (active route, leg, phase) disagree; detail: lane bits |
 
 **(unnamed `enum`)**: Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits).
 
@@ -6310,6 +6378,7 @@ Generated from 50 headers: 96 enumerations with 817 members. A member without a 
 |---|---|---|
 | `CCDL_CH_SENSORS` | `0` | Channel 0: sensor message, sent by the input process |
 | `CCDL_CH_COMMANDS` | `1` | Channel 1: command message, sent by the control-law process |
+| `CCDL_CHANNELS` | `2` |  |
 
 **(unnamed `enum`)**: Guidance states carried in the command message for equalisation (ccdl_cmd_msg_t::guid).
 

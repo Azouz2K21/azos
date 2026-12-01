@@ -9,6 +9,7 @@
 #include "bus_icd.h"
 #include "can.h"
 #include "hal.h"
+#include "hdlc.h"
 
 /** ARINC 429 labels: receiver, label, format, bits, field start, SDI, resolution, interval. */
 const bus_a429_def_t bus_a429_defs[BA_N] = {
@@ -18,11 +19,11 @@ const bus_a429_def_t bus_a429_defs[BA_N] = {
     { BP_A429_CH_ADC, BP_L_PALT, BP_A429_FMT_BNR, BP_PALT_SIG, 0u, 1u, BP_PALT_RES, BP_ADC_PERIOD_US, "pressure altitude", "ft" },
     { BP_A429_CH_ADC, BP_L_CAS, BP_A429_FMT_BNR, BP_CAS_SIG, 0u, 1u, BP_CAS_RES, BP_ADC_PERIOD_US, "computed airspeed", "kt" },
     { BP_A429_CH_ADC, BP_L_ALT_RATE, BP_A429_FMT_BNR, BP_ALTR_SIG, 0u, 1u, BP_ALTR_RES, BP_ADC_PERIOD_US, "altitude rate", "ft/min" },
-    { BP_A429_CH_ADC, BP_L_PT, BP_A429_FMT_BNR, BP_PRESS_SIG, 0u, 1u, BP_PRESS_RES, BP_PRESS_PERIOD_US, "total pressure", "hPa" },
-    { BP_A429_CH_ADC, BP_L_PS, BP_A429_FMT_BNR, BP_PRESS_SIG, 0u, 1u, BP_PRESS_RES, BP_PRESS_PERIOD_US, "static pressure", "hPa" },
+    { BP_A429_CH_ADC, BP_L_PT, BP_A429_FMT_BNR, BP_PRESS_SIG, 0u, 0u, BP_PRESS_RES, BP_PRESS_PERIOD_US, "total pressure", "hPa" },
+    { BP_A429_CH_ADC, BP_L_PS, BP_A429_FMT_BNR, BP_PRESS_SIG, 0u, 0u, BP_PRESS_RES, BP_PRESS_PERIOD_US, "static pressure", "hPa" },
     { BP_A429_CH_ADC, BP_L_TAT, BP_A429_FMT_BNR, BP_TEMP_SIG, 0u, 1u, BP_TEMP_RES, BP_TEMP_PERIOD_US, "total air temperature", "C" },
-    { BP_A429_CH_ADC, BP_L_SAT, BP_A429_FMT_BNR, BP_TEMP_SIG, 0u, 1u, BP_TEMP_RES, BP_TEMP_PERIOD_US, "static air temperature", "C" },
-    { BP_A429_CH_ADC, BP_L_ADC_DIS, BP_A429_FMT_DIS, BP_DIS_BITS, BP_A429_DIS_LSB, 1u, 1.0f, BP_TEMP_PERIOD_US, "probe heat discretes", "" },
+    { BP_A429_CH_ADC, BP_L_PITOT_HEAT, BP_A429_FMT_BNR, BP_HEAT_SIG, 0u, 1u, BP_HEAT_RES, BP_HEAT_PERIOD_US, "pitot heater current", "A" },
+    { BP_A429_CH_ADC, BP_L_TAT_HEAT, BP_A429_FMT_BNR, BP_HEAT_SIG, 0u, 1u, BP_HEAT_RES, BP_HEAT_PERIOD_US, "TAT heater current", "A" },
     { BP_A429_CH_RA, BP_L_RALT, BP_A429_FMT_BNR, BP_RALT_SIG, 0u, 1u, BP_RALT_RES, BP_RALT_PERIOD_US, "radio height", "ft" },
     { BP_A429_CH_GNSS, BP_L_GLAT, BP_A429_FMT_BNR, BP_POS_SIG, 0u, 0u, 1.0f, BP_GNSS_PERIOD_US, "latitude", "code" },
     { BP_A429_CH_GNSS, BP_L_GLAT_F, BP_A429_FMT_FINE, BP_POS_FINE_BITS, BP_POS_FINE_LSB, 1u, 1.0f, BP_GNSS_PERIOD_US, "latitude fine", "code" },
@@ -33,39 +34,48 @@ const bus_a429_def_t bus_a429_defs[BA_N] = {
     { BP_A429_CH_GNSS, BP_L_GVEW, BP_A429_FMT_BNR, BP_GVH_SIG, 0u, 1u, BP_GVH_RES, BP_GNSS_PERIOD_US, "E-W velocity", "kt" },
     { BP_A429_CH_GNSS, BP_L_GVZ, BP_A429_FMT_BNR, BP_GVZ_SIG, 0u, 1u, BP_GVZ_RES, BP_GNSS_PERIOD_US, "vertical velocity", "ft/min" },
     { BP_A429_CH_GNSS, BP_L_UTC, BP_A429_FMT_BCD, BP_UTC_DIGITS, 0u, 1u, 1.0f, BP_UTC_PERIOD_US, "UTC", "hhmm.m" },
-    { BP_A429_CH_WRAP, BP_L_MAINT, BP_A429_FMT_DIS, BP_WORD16_BITS, BP_A429_DIS_LSB, 1u, 1.0f, BP_MAINT_PERIOD_US, "FCC maintenance word", "" }
+    { BP_A429_CH_WRAP, BP_L_MAINT, BP_A429_FMT_DIS, BP_MAINT_DATA_BITS, BP_A429_DIS_LSB, 1u, 1.0f, BP_MAINT_PERIOD_US, "FCC maintenance word", "" }
 };
 
-/** CAN messages: DOC, instances, sender, length, direction, first index, interval, fields. */
+/** CAN messages: DOC, instances, sender, length, direction, first index, interval, fields, name, bus. */
 const bus_can_def_t bus_can_defs[BC_N] = {
-    { BP_DOC_ACT_CMD, HAL_ACTS, BP_FID_FCC, BP_DLC_CMD, 0u, BT_ACT_CMD, BP_CMD_PERIOD_US, 1u,
-      { { 1u, BP_SCALE_POS, "position", "" }, { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" } }, "servo command" },
-    { BP_DOC_ACT_STS1, HAL_ACTS, BP_FID_MCE, BP_DLC_FULL, 1u, BR_ACT_STS1, BP_ACT_STS1_PERIOD_US, 3u,
-      { { 1u, BP_SCALE_POS, "LVDT", "" }, { 1u, BP_SCALE_POS, "echo", "" }, { 1u, BP_SCALE_FORCE, "force fight", "%" } },
-      "MCE fast status" },
-    { BP_DOC_ACT_STS2, HAL_ACTS, BP_FID_MCE, BP_DLC_FULL, 1u, BR_ACT_STS2, BP_ACT_STS2_PERIOD_US, 3u,
-      { { 1u, BP_SCALE_CUR, "current", "A" }, { 1u, BP_SCALE_TEMP, "temp", "C" }, { 0u, BP_SCALE_BITW, "BIT", "" } },
-      "MCE slow status" },
-    { BP_DOC_ENG_CMD, HAL_ENGINES, BP_FID_FCC, BP_DLC_CMD, 0u, BT_ENG_CMD, BP_CMD_PERIOD_US, 1u,
-      { { 0u, BP_SCALE_WF, "fuel demand", "" }, { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" } }, "engine command" },
-    { BP_DOC_ENG_DAT1, HAL_ENGINES, BP_FID_EIU, BP_DLC_FULL, 1u, BR_ENG_DAT1, BP_ENG_DAT1_PERIOD_US, 3u,
+    { BP_DOC_ACT_CMD, HAL_ACTS, BP_FID_FCC, BP_DLC_CMD, 0u, BT_ACT_CMD, BP_CMD_PERIOD_US, BP_NF_CMD,
+      { { 1u, BP_SCALE_POS, "position", "" }, { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" } }, "servo command", BP_CAN_A },
+    { BP_DOC_ACT_STS1, HAL_ACTS, BP_FID_MCE, BP_DLC_FULL, 1u, BR_ACT_STS1, BP_ACT_STS_PERIOD_US, BP_NF_FULL,
+      { { 1u, BP_SCALE_POS, "LVDT", "" }, { 1u, BP_SCALE_POS, "command echo", "" }, { 1u, BP_SCALE_CUR, "current", "A" } },
+      "MCE status 1", BP_CAN_A },
+    { BP_DOC_ACT_STS2, HAL_ACTS, BP_FID_MCE, BP_DLC_SHORT, 1u, BR_ACT_STS2, BP_ACT_STS_PERIOD_US, BP_NF_SHORT,
+      { { 0u, BP_SCALE_BITW, "BIT", "" }, { 0u, BP_SCALE_BITW, "state, link", "" }, { 0u, 0.0f, "", "" } },
+      "MCE status 2", BP_CAN_A },
+    { BP_DOC_ENG_CMD, HAL_ENGINES, BP_FID_FCC, BP_DLC_CMD, 0u, BT_ENG_CMD, BP_CMD_PERIOD_US, BP_NF_CMD,
+      { { 0u, BP_SCALE_WF, "fuel demand", "" }, { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" } }, "engine command", BP_CAN_B },
+    { BP_DOC_ENG_DAT1, HAL_ENGINES, BP_FID_EIU, BP_DLC_FULL, 1u, BR_ENG_DAT1, BP_ENG_DAT1_PERIOD_US, BP_NF_FULL,
       { { 0u, BP_SCALE_PCT, "N1", "%" }, { 1u, BP_SCALE_TEMP, "TOT", "C" }, { 1u, BP_SCALE_PCT, "torque", "%" } },
-      "engine data 1" },
-    { BP_DOC_ENG_DAT2, HAL_ENGINES, BP_FID_EIU, BP_DLC_FULL, 1u, BR_ENG_DAT2, BP_ENG_DAT2_PERIOD_US, 3u,
-      { { 0u, BP_SCALE_PRESS, "oil press", "bar" }, { 1u, BP_SCALE_TEMP, "oil temp", "C" }, { 0u, BP_SCALE_VIB, "vibration", "ips" } },
-      "engine data 2" },
-    { BP_DOC_ENG_DAT3, HAL_ENGINES, BP_FID_EIU, BP_DLC_FULL, 1u, BR_ENG_DAT3, BP_ENG_DAT3_PERIOD_US, 3u,
+      "engine data 1", BP_CAN_B },
+    { BP_DOC_ENG_DAT2, HAL_ENGINES, BP_FID_EIU, BP_DLC_SHORT, 1u, BR_ENG_DAT2, BP_ENG_DAT2_PERIOD_US, BP_NF_SHORT,
+      { { 0u, BP_SCALE_PRESS, "oil press", "bar" }, { 1u, BP_SCALE_TEMP, "oil temp", "C" }, { 0u, 0.0f, "", "" } },
+      "engine data 2", BP_CAN_B },
+    { BP_DOC_ENG_DAT3, HAL_ENGINES, BP_FID_EIU, BP_DLC_FULL, 1u, BR_ENG_DAT3, BP_ENG_DAT3_PERIOD_US, BP_NF_FULL,
       { { 0u, BP_SCALE_PCT, "N2", "%" }, { 0u, BP_SCALE_FF, "fuel flow", "kg/h" }, { 0u, BP_SCALE_PRESS, "fuel press", "bar" } },
-      "engine data 3" },
-    { BP_DOC_DRV1, 1u, BP_FID_DMU, BP_DLC_FULL, 1u, BR_DRV1, BP_DRV_PERIOD_US, 3u,
+      "engine data 3", BP_CAN_B },
+    { BP_DOC_DRV1, 1u, BP_FID_DMU, BP_DLC_FULL, 1u, BR_DRV1, BP_DRV_PERIOD_US, BP_NF_FULL,
       { { 0u, BP_SCALE_PRESS, "MGB oil press", "bar" }, { 1u, BP_SCALE_TEMP, "MGB oil temp", "C" }, { 1u, BP_SCALE_TEMP, "TGB oil temp", "C" } },
-      "drive train 1" },
-    { BP_DOC_DRV2, 1u, BP_FID_DMU, BP_DLC_FULL, 1u, BR_DRV2, BP_DRV_PERIOD_US, 3u,
-      { { 0u, BP_SCALE_VIB, "MGB vib", "ips" }, { 0u, BP_SCALE_VIB, "TGB vib", "ips" }, { 0u, BP_SCALE_PRESS, "TGB oil press", "bar" } },
-      "drive train 2" },
-    { BP_DOC_FUEL, 1u, BP_FID_FQU, BP_DLC_FULL, 1u, BR_FUEL, BP_FUEL_PERIOD_US, 3u,
-      { { 0u, BP_SCALE_QTY, "tank 1", "kg" }, { 0u, BP_SCALE_QTY, "tank 2", "kg" }, { 1u, BP_SCALE_TEMP, "fuel temp", "C" } },
-      "fuel quantity" }
+      "drive train 1", BP_CAN_B },
+    { BP_DOC_DRV2, 1u, BP_FID_DMU, BP_DLC_FULL, 1u, BR_DRV2, BP_DRV_PERIOD_US, BP_NF_FULL,
+      { { 0u, BP_SCALE_VIB, "MR 1/rev vib", "ips" }, { 0u, BP_SCALE_VIB, "MR n/rev vib", "ips" }, { 0u, BP_SCALE_VIB, "TR shaft vib", "ips" } },
+      "drive train 2", BP_CAN_B },
+    { BP_DOC_DRV3, 1u, BP_FID_DMU, BP_DLC_CMD, 1u, BR_DRV3, BP_DRV_PERIOD_US, BP_NF_CMD,
+      { { 1u, BP_SCALE_PCT, "MGB torque", "%" }, { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" } },
+      "drive train 3", BP_CAN_B },
+    { BP_DOC_FUEL1, 1u, BP_FID_FQU, BP_DLC_FULL, 1u, BR_FUEL1, BP_FUEL_PERIOD_US, BP_NF_FULL,
+      { { 0u, BP_SCALE_QTY, "main tank", "kg" }, { 0u, BP_SCALE_QTY, "supply tank 1", "kg" }, { 0u, BP_SCALE_QTY, "supply tank 2", "kg" } },
+      "fuel quantity", BP_CAN_B },
+    { BP_DOC_FUEL2, 1u, BP_FID_FQU, BP_DLC_CMD, 1u, BR_FUEL2, BP_FUEL_PERIOD_US, BP_NF_CMD,
+      { { 0u, BP_SCALE_BITW, "switches", "" }, { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" } },
+      "fuel switches", BP_CAN_B },
+    { BP_DOC_ROUTE, 1u, BP_FID_MDL, BP_DLC_FULL, 1u, BR_ROUTE, BP_ROUTE_PERIOD_US, BP_NF_SEGMENT,
+      { { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" } },
+      "route segment", BP_CAN_B }
 };
 
 /**
@@ -285,4 +295,94 @@ void bus_can_unpack(uint8_t def, const uint8_t *data, float *v)
             v[k] = (float)code * d->f[k].lsb;
         }
     }
+}
+
+/**
+ * @brief Bit rate of a lane CAN bus.
+ *
+ * @llr LLR-HAL-BUS-012 bus_can_bps shall return BP_CAN_A_BPS for BP_CAN_A and BP_CAN_B_BPS for
+ *      any other bus.
+ * @trace HLR-HAL-066
+ */
+azos_u32 bus_can_bps(azos_u8 bus)
+{
+    return (bus == BP_CAN_A) ? BP_CAN_A_BPS : BP_CAN_B_BPS;
+}
+
+/**
+ * @brief Worst-case load of a lane CAN bus from the catalogue.
+ *
+ * @llr LLR-HAL-BUS-013 bus_can_load_pct shall return, in percent of the bus bit rate, the sum over
+ *      the catalogue entries of the bus of instances x (1 s / transmit interval) x the longest
+ *      extended frame of the entry's length (can_frame_bits_max: every stuff bit, the tail and the
+ *      intermission).
+ * @trace HLR-HAL-066
+ */
+azos_f32 bus_can_load_pct(azos_u8 bus)
+{
+    azos_f32 bits = 0.0f;
+    azos_u8 i;
+    for (i = 0u; i < (azos_u8)BC_N; i++) {
+        const bus_can_def_t *d = &bus_can_defs[i];
+        if ((d->bus == bus) && (d->period_us > 0u)) {
+            azos_f32 rate = (azos_f32)BP_US_PER_SEC / (azos_f32)d->period_us;
+            bits += (azos_f32)d->count * rate * (azos_f32)can_frame_bits_max(1u, d->dlc);
+        }
+    }
+    return (bits * (azos_f32)BP_PCT_U) / (azos_f32)bus_can_bps(bus);
+}
+
+/**
+ * @brief Bit rate of an ARINC 429 receiver.
+ *
+ * @llr LLR-HAL-BUS-014 bus_a429_bps shall return BP_A429_LS_BPS for the radar altimeter receiver
+ *      BP_A429_CH_RA and BP_A429_HS_BPS for any other receiver.
+ * @trace HLR-HAL-066
+ */
+azos_u32 bus_a429_bps(azos_u8 ch)
+{
+    return (ch == BP_A429_CH_RA) ? BP_A429_LS_BPS : BP_A429_HS_BPS;
+}
+
+/**
+ * @brief Worst-case load of an ARINC 429 receiver from the label catalogue.
+ *
+ * @llr LLR-HAL-BUS-015 bus_a429_load_pct shall return, in percent of the receiver's bit rate
+ *      (bus_a429_bps), the sum over the catalogue labels of the receiver of (1 s / transmit
+ *      interval) x BP_A429_WORD_BITS (32 bits and the 4-bit gap).
+ * @trace HLR-HAL-066
+ */
+azos_f32 bus_a429_load_pct(azos_u8 ch)
+{
+    azos_f32 bits = 0.0f;
+    azos_u8 i;
+    for (i = 0u; i < (azos_u8)BA_N; i++) {
+        const bus_a429_def_t *d = &bus_a429_defs[i];
+        if ((d->ch == ch) && (d->period_us > 0u)) {
+            bits += ((azos_f32)BP_US_PER_SEC / (azos_f32)d->period_us) * (azos_f32)BP_A429_WORD_BITS;
+        }
+    }
+    return (bits * (azos_f32)BP_PCT_U) / (azos_f32)bus_a429_bps(ch);
+}
+
+/**
+ * @brief Worst-case load of a lane's CCDL transmitter.
+ *
+ * @llr LLR-HAL-BUS-016 bus_ccdl_load_pct shall return, in percent of BP_CCDL_BPS, the load of a
+ *      CCDL transmitter that sends the n messages of the lengths given once per period_us, each
+ *      in a frame of its longest wire length (hdlc_wire_max) at BP_CCDL_BITS_PER_BYTE bits per
+ *      byte; it shall return 0 for no message or a zero interval.
+ * @trace HLR-HAL-066
+ */
+azos_f32 bus_ccdl_load_pct(const azos_u16 *len, azos_u8 n, azos_u32 period_us)
+{
+    azos_f32 bits = 0.0f;
+    azos_u8 i;
+    if ((len != NULL) && (period_us > 0u)) {
+        for (i = 0u; i < n; i++) {
+            bits += (azos_f32)hdlc_wire_max(len[i]) * (azos_f32)BP_CCDL_BITS_PER_BYTE;
+        }
+        bits *= (azos_f32)BP_US_PER_SEC / (azos_f32)period_us;
+    }
+    return (bits * (azos_f32)BP_PCT_U) / (azos_f32)BP_CCDL_BPS;
 }

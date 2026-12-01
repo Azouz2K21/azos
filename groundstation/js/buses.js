@@ -2,8 +2,10 @@
 // (docs/icd/avionics-buses.md). The simulator streams, at 5 Hz while a lane is watched
 // (`bus watch <lane>`), a {"type":"bus"} message with the load and counters of every bus, the
 // latest frame of every identifier, the new frames since the last message (capped), the lane's
-// HAL bus fault counters and records, and its CBIT results. The status message carries the
-// CBIT results of all three lanes. Bus faults are injected with `bus <bus> <lane> <fault> [v]`.
+// HAL bus fault counters and records, its CBIT results and the status of every catalogue label and CAN
+// message (CAN-A actuator bus, CAN-B engine and airframe bus) as the lane's HAL sees it. The
+// status message carries the CBIT results of all three lanes. Bus faults are injected with
+// `bus <bus> <lane> <fault> [v]`.
 
 import { h, isNum, setText, setClass, storageGet, storageSet } from './util.js';
 
@@ -17,6 +19,7 @@ const A429_FAULTS = ['ber', 'drop', 'babble', 'label', 'ssm', 'sdi', 'off'];
 const BUS_FAULTS = {
   ahrs: A429_FAULTS, adc: A429_FAULTS, ra: A429_FAULTS, gnss: A429_FAULTS, wrap: ['ber', 'drop', 'off'],
   can: ['ber', 'drop', 'babble', 'stuck', 'crc', 'rci', 'dlc', 'echo', 'off', 'busoff'],
+  canb: ['ber', 'drop', 'babble', 'stuck', 'crc', 'rci', 'dlc', 'echo', 'off', 'busoff'],
   ccdl: ['ber', 'drop', 'babble', 'off'], imu: ['ber', 'stuck', 'off'], ain: ['ber', 'off'], mag: ['ber', 'off'],
   i2c: ['ber', 'nack'], board: ['temp', 'volt', 'current', 'fram'], din: ['switch'],
 };
@@ -34,6 +37,15 @@ const FAULT_HINT = {
   current: 'lane current', fram: 'flip a byte in an NVM page', switch: 'engine switch, both contacts',
 };
 const LEVEL_TEXT = ['PASS', 'WARN', 'FAIL'];
+// message status (busmon.c msgs_json) and its colour
+const MSG_CLASS = {
+  OK: 'green', TX: '', NONE: '', NCD: 'amber', INVALID: 'amber', REJECT: 'amber', STALE: 'red', SSM: 'red',
+};
+const MSG_HINT = {
+  OK: 'fresh and valid', TX: 'sent by this lane', NONE: 'never received', NCD: 'no computed data',
+  INVALID: 'the node reports its data invalid', REJECT: 'frames rejected by the end-to-end check',
+  STALE: 'older than its timeout (3 intervals)', SSM: 'failure warning or functional test',
+};
 const LEVEL_CLASS = ['green', 'amber', 'red'];
 
 function select(options, value) {
@@ -58,7 +70,7 @@ export class BusPanel {
     this.lane = storageGet('azos.gs.bus.lane', 'A');
     if (!LANES.includes(this.lane)) this.lane = 'A';
     this.paused = false;
-    this.view = 'log'; // log | latest
+    this.view = 'log'; // log | latest | msgs
     this.filter = '';
     this.log = []; // [t, bus, id, hex, len, decoded, err]
     this.msg = null;
@@ -89,7 +101,7 @@ export class BusPanel {
       this.laneSeg.append(b);
     }
     this.busBody = h('tbody');
-    this.canInfo = h('div', { class: 'row bus-can mono' });
+    this.canInfo = h('div', { class: 'mono' });
     this.ageText = h('span', { class: 'hint' });
     grid.append(h('div', { class: 'card bus-col' },
       h('h3', null, 'Buses', this.ageText),
@@ -105,7 +117,8 @@ export class BusPanel {
     // middle: frames
     this.viewSeg = h('div', { class: 'seg' },
       h('button', { class: 'btn', onclick: () => this.setView('log') }, 'LOG'),
-      h('button', { class: 'btn', onclick: () => this.setView('latest') }, 'LATEST PER ID'));
+      h('button', { class: 'btn', onclick: () => this.setView('latest') }, 'LATEST PER ID'),
+      h('button', { class: 'btn', onclick: () => this.setView('msgs') }, 'MESSAGES'));
     this.pauseBtn = h('button', { class: 'btn', onclick: () => this.setPaused(!this.paused) }, 'PAUSE');
     this.filterIn = h('input', { type: 'text', class: 'bus-filter', placeholder: 'filter: bus, id, text', spellcheck: 'false' });
     this.filterIn.addEventListener('input', () => {
@@ -214,12 +227,16 @@ export class BusPanel {
 
   setView(v) {
     this.view = v;
-    const [a, b] = this.viewSeg.children;
+    const [a, b, c] = this.viewSeg.children;
     a.classList.toggle('on', v === 'log');
     b.classList.toggle('on', v === 'latest');
-    this.frameHead.replaceChildren(...(v === 'log'
-      ? ['TIME S', 'BUS', 'ID / LABEL', 'RAW', 'DECODED']
-      : ['TIME S', 'BUS', 'ID / LABEL', 'RAW', 'DECODED', 'RATE', 'COUNT']).map((t) => h('th', null, t)));
+    c.classList.toggle('on', v === 'msgs');
+    const heads = {
+      log: ['TIME S', 'BUS', 'ID / LABEL', 'RAW', 'DECODED'],
+      latest: ['TIME S', 'BUS', 'ID / LABEL', 'RAW', 'DECODED', 'RATE', 'COUNT'],
+      msgs: ['BUS', 'ID / LABEL', 'MESSAGE', 'DIR', 'STATUS', 'AGE MS', 'COUNT', 'INFO'],
+    };
+    this.frameHead.replaceChildren(...heads[v].map((t) => h('th', null, t)));
     this.dirty = true;
   }
 
@@ -284,9 +301,18 @@ export class BusPanel {
         h('td', { class: b.fault ? 'c-red' : 'hint' }, b.fault || '-'));
     });
     this.busBody.replaceChildren(...rows);
-    const c = m.can || {};
-    setText(this.canInfo, `CAN TEC ${c.tec}  REC ${c.rec}  ${c.bus_off ? 'BUS-OFF' : c.tec >= 128 || c.rec >= 128 ? 'ERROR PASSIVE' : 'ERROR ACTIVE'}  TXQ ${c.tx_queue}`);
-    setClass(this.canInfo, 'row bus-can mono' + (c.bus_off ? ' c-red' : c.tec >= 128 || c.rec >= 128 ? ' c-amber' : ''));
+    // one line per CAN controller (CAN-A, CAN-B): error state, queue and the design load
+    const cans = Array.isArray(m.can) ? m.can : m.can ? [m.can] : [];
+    this.canInfo.replaceChildren(...cans.map((c) => {
+      const passive = c.tec >= 128 || c.rec >= 128;
+      const state = c.bus_off ? 'BUS-OFF' : passive ? 'PASSIVE' : 'ACTIVE';
+      const design = isNum(c.load_design) ? `  WC ${c.load_design.toFixed(1)}%` : '';
+      return h('div', {
+        class: 'bus-can' + (c.bus_off ? ' c-red' : passive ? ' c-amber' : ''),
+        title: `${c.name}: ${isNum(c.kbps) ? c.kbps + ' kbit/s, ' : ''}error ${state.toLowerCase()}, `
+          + 'worst-case design load from the schedule (docs/icd/avionics-buses.md)',
+      }, `${c.name || 'CAN'}  TEC ${c.tec} REC ${c.rec}  ${state}  TXQ ${c.tx_queue}${design}`);
+    }));
   }
 
   _match(r) {
@@ -294,7 +320,31 @@ export class BusPanel {
     return `${r[1]} ${r[2]} ${r[3]} ${r[5]}`.toLowerCase().includes(this.filter);
   }
 
+  _drawMsgs(m) {
+    const list = ((m && m.msgs) || []).filter((r) => !this.filter || r.join(' ').toLowerCase().includes(this.filter));
+    let bad = 0;
+    const rows = list.slice(0, SHOW_MAX).map((r) => {
+      const [bus, id, name, dir, age, count, st, info] = r;
+      if (st !== 'OK' && st !== 'TX') bad++;
+      return h('tr', { class: MSG_CLASS[st] === 'red' ? 'err' : '' },
+        h('td', null, String(bus).toUpperCase()),
+        h('td', { class: 'mono' }, id),
+        h('td', null, name),
+        h('td', { class: 'hint' }, dir.toUpperCase()),
+        h('td', null, h('span', { class: 'badge ' + (MSG_CLASS[st] || ''), title: MSG_HINT[st] || '' }, st)),
+        h('td', { class: 'num' }, age >= 0 ? String(age) : '-'),
+        h('td', { class: 'num' }, count >= 0 ? String(count) : '-'),
+        h('td', { class: 'hint' }, info || ''));
+    });
+    this.frameBody.replaceChildren(...rows);
+    setText(this.frameCount, `${list.length} messages and labels, ${bad} not OK`);
+  }
+
   _drawFrames(m) {
+    if (this.view === 'msgs') {
+      this._drawMsgs(m);
+      return;
+    }
     let src;
     if (this.view === 'log') {
       src = this.log.filter((r) => this._match(r)).slice(-SHOW_MAX).reverse().map((r) => [r]);

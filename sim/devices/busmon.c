@@ -28,6 +28,9 @@ static const struct {
     { BP_FLT_CAN_BUSOFF, "CAN bus-off" }, { BP_FLT_CAN_OVERRUN, "CAN FIFO overrun" },
     { BP_FLT_CAN_TXFULL, "CAN TX full" }, { BP_FLT_CAN_STATUS, "CAN node invalid" },
     { BP_FLT_CAN_PASSIVE, "CAN error passive" }, { BP_FLT_CAN_E2E_LOST, "CAN E2E lost" }, { BP_FLT_CAN_BUSERR, "CAN bus error" },
+    { BP_FLT_CAN_ROUTE, "route segment" }, { BP_FLT_CAN_ROUTE_LEN, "route length" },
+    { BP_FLT_NULL_ENG_MON, "engine mon NULL" }, { BP_FLT_NULL_DRIVETRAIN, "drive train NULL" },
+    { BP_FLT_NULL_FUEL, "fuel NULL" }, { BP_FLT_NULL_MAG, "mag NULL" }, { BP_FLT_NULL_ROUTE, "route NULL" },
     { BP_FLT_CCDL_FCS, "CCDL FCS" }, { BP_FLT_CCDL_ABORT, "CCDL abort" }, { BP_FLT_CCDL_ADDR, "CCDL address" },
     { BP_FLT_CCDL_FORMAT, "CCDL format" }, { BP_FLT_CCDL_RXOVR, "CCDL RX overrun" },
     { BP_FLT_CCDL_TXFULL, "CCDL TX full" }, { BP_FLT_CCDL_SHORT, "CCDL short frame" },
@@ -141,7 +144,8 @@ static void jw(jw_t *j, const char *fmt, ...)
 }
 
 static const char *const k_bus_kind[BUS_N] = { "ARINC 429 HS", "ARINC 429 HS", "ARINC 429 LS", "ARINC 429 HS",
-                                               "ARINC 429 HS", "CAN 1 Mbit/s", "RS-422 HDLC 10 Mbit/s",
+                                               "ARINC 429 HS", "CAN-A 1 Mbit/s", "CAN-B 500 kbit/s",
+                                               "RS-422 HDLC 10 Mbit/s",
                                                "SPI 2 MHz", "SPI 8 MHz", "SPI 1 MHz", "I2C 400 kHz", "I2C board",
                                                "discretes" };
 
@@ -160,7 +164,7 @@ static void id_text(const busmon_rec_t *r, char *s, size_t n)
 {
     if (r->bus <= BUS_WRAP) {
         snprintf(s, n, "%03o", (unsigned)r->id);
-    } else if (r->bus == BUS_CAN) {
+    } else if (r->bus == BUS_CAN || r->bus == BUS_CANB) {
         snprintf(s, n, "%08X", (unsigned)r->id);
     } else if (r->bus == BUS_CCDL) {
         snprintf(s, n, "%c ch%u", 'A' + (int)((r->id >> BP_BITS_PER_BYTE) & BP_NIBBLE_MASK),
@@ -186,7 +190,14 @@ static void decode(const busmon_rec_t *r, char *s, size_t n)
         } else {
             const bus_a429_def_t *def = &bus_a429_defs[idx];
             const char *ssm = ssm_text(def->fmt, a429_ssm(w));
-            if (def->fmt == BP_A429_FMT_BNR) {
+            if (idx == (uint8_t)BA_MAINT) {
+                uint32_t v = a429_field(w, def->lsb, def->sig);
+                uint32_t page = (v >> BP_MAINT_PAGE_SHIFT) & BP_MAINT_PAGE_MASK;
+                snprintf(s, n, "%s%s seq %u page %u (CBIT %u-%u) failed 0x%04X SDI%u %s", par, def->name,
+                         (unsigned)(v & BP_MAINT_SEQ_MASK), (unsigned)page, (unsigned)(page * BP_MAINT_PAGE_TESTS),
+                         (unsigned)(page * BP_MAINT_PAGE_TESTS + BP_MAINT_PAGE_TESTS - 1u),
+                         (unsigned)((v >> BP_MAINT_FAIL_SHIFT) & BP_MAINT_FAIL_MASK), (unsigned)a429_sdi(w), ssm);
+            } else if (def->fmt == BP_A429_FMT_BNR) {
                 snprintf(s, n, "%s%s %.6g %s SDI%u %s", par, def->name, (double)bus_a429_bnr(idx, w), def->unit,
                          (unsigned)a429_sdi(w), ssm);
             } else if (def->fmt == BP_A429_FMT_FINE) {
@@ -202,7 +213,7 @@ static void decode(const busmon_rec_t *r, char *s, size_t n)
                          (unsigned)a429_sdi(w), ssm);
             }
         }
-    } else if (r->bus == BUS_CAN) {
+    } else if (r->bus == BUS_CAN || r->bus == BUS_CANB) {
         uint8_t def = 0u, inst = 0u;
         if (r->err) {
             snprintf(s, n, "error frame");
@@ -216,6 +227,9 @@ static void decode(const busmon_rec_t *r, char *s, size_t n)
             bus_can_unpack(def, r->data, v);
             for (f = 0; f < c->nf && k > 0 && (size_t)k < n; f++) {
                 k += snprintf(s + k, n - (size_t)k, " %s %.4g%s", c->f[f].name, (double)v[f], c->f[f].unit);
+            }
+            if (def == (uint8_t)BC_ROUTE && k > 0 && (size_t)k < n) {
+                k += snprintf(s + k, n - (size_t)k, " segment %u", (unsigned)d[BP_ROUTE_SEG_BYTE]);
             }
             if (k > 0 && (size_t)k < n) {
                 snprintf(s + k, n - (size_t)k, " ctr %u flags %X rci %u", (unsigned)(d[1] & BP_NIBBLE_MASK),
@@ -284,6 +298,115 @@ static void rec_json(jw_t *j, const busmon_rec_t *r)
        (unsigned)r->len, dec, (unsigned)r->err);
 }
 
+/** Whether the SSM of a word of this catalogue format marks valid data (as the HAL decides). */
+static bool ssm_good(uint8_t fmt, uint8_t ssm)
+{
+    if (fmt == BP_A429_FMT_DIS) {
+        return ssm == BP_A429_DIS_NO;
+    }
+    if (fmt == BP_A429_FMT_BCD) {
+        return (ssm == BP_A429_BCD_PLUS) || (ssm == BP_A429_BCD_MINUS);
+    }
+    return ssm == BP_A429_SSM_NO;
+}
+
+/** Name of instance k of a CAN catalogue entry. */
+static void can_inst_name(const bus_can_def_t *e, uint8_t k, char *s, size_t n)
+{
+    static const char *const k_act[HAL_ACTS] = { "FWD", "LEFT", "RIGHT", "TAIL" };
+    if (e->count == HAL_ACTS) {
+        snprintf(s, n, "%s %s", e->name, k_act[k]);
+    } else if (e->count > 1u) {
+        snprintf(s, n, "%s, ENG %u", e->name, (unsigned)(k + 1u));
+    } else {
+        snprintf(s, n, "%s", e->name);
+    }
+}
+
+/**
+ * Status of every catalogue label and CAN message of the lane as its HAL sees them, without
+ * side effects: [bus, id, name, direction, age ms (-1: none), accepted count (-1: not counted),
+ * status, information]. Status: OK, NONE (never received), STALE (older than its timeout), SSM
+ * (failure warning or test), NCD, INVALID (node flag clear), REJECT (frames rejected in a row),
+ * TX (sent by the lane).
+ */
+static void msgs_json(jw_t *j, const world_t *w, uint8_t lane)
+{
+    const hal_sitl_io_t *io = &w->lane[lane].io;
+    const hal_sitl_drv_t *drv = &io->drv;
+    uint32_t now = io->hw.time_us;
+    uint8_t i, def, k;
+    bool any = false;
+    for (i = 0; i < (uint8_t)BA_N; i++) {
+        const bus_a429_def_t *e = &bus_a429_defs[i];
+        const hal_sitl_label_t *s = &drv->a429[i];
+        const char *st = "NONE";
+        char info[DP_MON_TEXT] = "";
+        long age = -1;
+        if (s->seen) {
+            uint8_t ssm = a429_ssm(s->word);
+            age = (long)((now - s->t_us) / DP_US_PER_MS);
+            if ((now - s->t_us) > bus_a429_timeout_us(i)) {
+                st = "STALE";
+            } else if (ssm_good(e->fmt, ssm)) {
+                st = "OK";
+            } else if ((e->fmt != BP_A429_FMT_DIS) && (e->fmt != BP_A429_FMT_BCD) && (ssm == BP_A429_SSM_NCD)) {
+                st = "NCD";
+            } else {
+                st = "SSM";
+            }
+            if (i == (uint8_t)BA_MAINT) {
+                uint32_t v = a429_field(s->word, BP_A429_DIS_LSB, BP_MAINT_DATA_BITS);
+                snprintf(info, sizeof(info), "page %u fails 0x%04X", (unsigned)((v >> BP_MAINT_PAGE_SHIFT) & BP_MAINT_PAGE_MASK),
+                         (unsigned)((v >> BP_MAINT_FAIL_SHIFT) & BP_MAINT_FAIL_MASK));
+            }
+        }
+        jw(j, "%s[\"%s\",\"%03o\",\"%s\",\"%s\",%ld,-1,\"%s\",\"%s\"]", any ? "," : "", buses_bus_names[e->ch],
+           (unsigned)e->label, e->name, (i == (uint8_t)BA_MAINT) ? "tx" : "rx", age, st, info);
+        any = true;
+    }
+    for (def = 0; def < (uint8_t)BC_N; def++) {
+        const bus_can_def_t *e = &bus_can_defs[def];
+        const char *bus = buses_bus_names[(e->bus == BP_CAN_A) ? BUS_CAN : BUS_CANB];
+        for (k = 0; k < e->count; k++) {
+            char name[DP_MON_TEXT];
+            char info[DP_MON_TEXT] = "";
+            const char *st = "TX";
+            long age = -1;
+            long count = -1;
+            can_inst_name(e, k, name, sizeof(name));
+            if (e->rx != 0u) {
+                const hal_sitl_canmsg_t *m = &drv->can[e->first + k];
+                st = "NONE";
+                count = (long)m->count;
+                if (m->seen) {
+                    age = (long)((now - m->t_us) / DP_US_PER_MS);
+                    if ((now - m->t_us) > bus_can_timeout_us(def)) {
+                        st = "STALE";
+                    } else if (m->rejects > 0u) {
+                        st = "REJECT";
+                    } else if ((def != (uint8_t)BC_ACT_STS2) && (def != (uint8_t)BC_ROUTE) &&
+                               ((m->data[BP_E2E_CTR_BYTE] & BP_F_VALID) == 0u)) {
+                        st = "INVALID";
+                    } else {
+                        st = "OK";
+                    }
+                }
+                if (m->rejects > 0u) {
+                    snprintf(info, sizeof(info), "%u rejected in a row", (unsigned)m->rejects);
+                } else if ((def == (uint8_t)BC_ROUTE) && drv->route.have) {
+                    snprintf(info, sizeof(info), "route %u: %u waypoints", (unsigned)drv->route.route.id,
+                             (unsigned)drv->route.route.n);
+                } else if ((def == (uint8_t)BC_ROUTE) && m->seen) {
+                    snprintf(info, sizeof(info), "no route loaded");
+                }
+            }
+            jw(j, ",[\"%s\",\"%08X\",\"%s\",\"%s\",%ld,%ld,\"%s\",\"%s\"]", bus,
+               (unsigned)bus_can_id(def, k, lane), name, (e->rx != 0u) ? "rx" : "tx", age, count, st, info);
+        }
+    }
+}
+
 static void cbit_lane(jw_t *j, const world_t *w, uint8_t lane)
 {
     const hal_sitl_drv_t *d = &w->lane[lane].io.drv;
@@ -350,9 +473,18 @@ size_t busmon_json(void *world, char *buf, size_t cap)
         jw(&j, "%s{\"name\":\"%s\",\"kind\":\"%s\",\"load\":%.4f,\"fps\":%.1f,\"frames\":%u,\"errors\":%u,\"fault\":\"%s\"}",
            b ? "," : "", buses_bus_names[b], k_bus_kind[b], s->load, s->fps, (unsigned)s->frames, (unsigned)s->errors, ft);
     }
-    jw(&j, "],\"can\":{\"tec\":%u,\"rec\":%u,\"bus_off\":%s,\"tx_queue\":%u},\"ids\":[",
-       (unsigned)w->lane[lane].io.hw.can.tec, (unsigned)w->lane[lane].io.hw.can.rec,
-       w->lane[lane].io.hw.can.bus_off ? "true" : "false", (unsigned)w->lane[lane].io.hw.can.tx_n);
+    jw(&j, "],\"can\":[");
+    for (b = 0; b < BP_CAN_BUSES; b++) {
+        const hal_sitl_can_hw_t *c = &w->lane[lane].io.hw.can[b];
+        jw(&j, "%s{\"name\":\"%s\",\"kbps\":%u,\"tec\":%u,\"rec\":%u,\"bus_off\":%s,\"tx_queue\":%u,"
+               "\"load_design\":%.1f}",
+           b ? "," : "", (b == BP_CAN_A) ? "CAN-A" : "CAN-B", (unsigned)(bus_can_bps(b) / DP_BPS_PER_KBPS),
+           (unsigned)c->tec, (unsigned)c->rec, c->bus_off ? "true" : "false", (unsigned)c->tx_n,
+           (double)bus_can_load_pct(b));
+    }
+    jw(&j, "],\"msgs\":[");
+    msgs_json(&j, w, lane);
+    jw(&j, "],\"ids\":[");
     for (k = 0; k < DP_MON_IDS; k++) {
         const busmon_id_t *e = &m->ids[k];
         if (!e->used || e->r.lane != lane) {

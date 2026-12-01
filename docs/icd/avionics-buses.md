@@ -1,41 +1,49 @@
 # ICD: avionics buses
 
 This document controls every message between a flight control computer (FCC) lane and its
-sensors, actuators, engines, board devices and the other two lanes. The bit layouts here
-match the encoders and decoders in `hal/drivers/` (byte by byte, explicit bit positions,
-fixed-width types). Every constant comes from `hal/drivers/bus_params.h`, which also gives each
-one's unit and meaning. The simulator models (`sim/devices/`) use the same catalogue, so the
-SITL HAL decodes real frames.
+sensors, actuators, engines, airframe units, board devices and the other two lanes. The bit
+layouts here match the encoders and decoders in `hal/drivers/` and `apps/fcs/src/fcs_ccdl.c`
+(byte by byte, explicit bit positions, fixed-width types). Every bus constant comes from
+`hal/drivers/bus_params.h`, which also gives each one's unit and meaning. The simulator models
+(`sim/devices/`, `sim/mce.c`) use the same catalogue and the same encoders, so the SITL HAL
+decodes real frames.
 
-Requirements: HLR-HAL-020 to HLR-HAL-039 in `docs/do178c/SRS-HLR.md`. Tests:
-`tests/unit/test_buses.c` (protocol vectors) and `tests/scenarios/test_bus_faults.c` (fault
-injection in the loop).
+Requirements: HLR-HAL-020 to HLR-HAL-039, HLR-HAL-060 to HLR-HAL-067 and HLR-FCS-210 to
+HLR-FCS-214 in `docs/do178c/SRS-HLR.md`. Tests: `tests/unit/test_buses.c` (protocol vectors and
+the bus-load analysis), `tests/unit/test_act.c` (MCE protocol), `tests/unit/test_fcs.c` (CCDL
+layout and checks, fault log) and `tests/scenarios/test_bus_faults.c` (fault injection in the
+loop).
 
 ## 1. Architecture
 
-Each lane has its own sensor set (installation 1, 2 or 3), its own CAN bus and its own board
-devices. The lanes share only the CCDL and the actuators, engines and gearbox monitors. Each of
-those has one independent channel per lane. Lanes B and C are wired the same way as lane A.
+Each lane has its own sensor set (installation 1, 2 or 3), its own two CAN buses and its own
+board devices. The lanes share only the CCDL and the actuators, engines, gearbox monitors, fuel
+quantity unit and mission data loader. Each of those has one independent channel per lane.
+Lanes B and C are wired the same way as lane A.
 
 ```mermaid
 flowchart LR
   subgraph LANE_A["FCC lane A (lanes B, C identical)"]
     direction TB
-    HAL["SITL HAL / drivers<br/>a429 can e2e hdlc spi i2c crc"]
+    HAL["SITL HAL / drivers<br/>a429 can e2e mce_icd hdlc spi i2c crc"]
   end
   AHRS["AHRS-1"] -- "A429 HS 100 kbit/s<br/>324 325 314" --> HAL
-  ADC["Air data computer-1<br/>+ air data module"] -- "A429 HS<br/>203 206 212 242 246 211 213 270" --> HAL
+  ADC["Air data computer-1<br/>+ air data module"] -- "A429 HS<br/>203 206 212 242 246 211 263 264" --> HAL
   RA["Radar altimeter-1"] -- "A429 LS 12.5 kbit/s<br/>164" --> HAL
   GNSS["GNSS-1"] -- "A429 HS<br/>110 111 120 121 076 166 174 165 125" --> HAL
-  HAL -- "A429 HS 350<br/>(maintenance word)" --> MR["Maintenance recorder"]
+  HAL -- "A429 HS 350, two pages<br/>(maintenance word)" --> MR["Maintenance recorder"]
   HAL -. "wrap-around receiver 4" .-> HAL
-  subgraph CANA["CAN-A 1 Mbit/s, ARINC 825, E2E"]
+  subgraph CANA["CAN-A 1 Mbit/s, ARINC 825, E2E: actuator bus"]
     MCE["MCE channel A<br/>FWD LEFT RIGHT TAIL"]
+  end
+  subgraph CANB["CAN-B 500 kbit/s, ARINC 825, E2E: engine and airframe bus"]
     EIU["EIU channel A<br/>ENG 1, ENG 2"]
     DMU["Drive-train monitor ch A"]
     FQU["Fuel quantity unit ch A"]
+    MDL["Mission data loader ch A"]
   end
   HAL <--> CANA
+  HAL <--> CANB
   HAL -- "SPI 2 MHz, burst + checksum" --- IMU["IMU (ADIS1647x-like)"]
   HAL -- "SPI 8 MHz, CRC-16" --- AIN["ADC (ADS131M08-like)<br/>RVDTs, hydraulics, excitation"]
   HAL -- "SPI 1 MHz, CRC-16" --- MAG["Magnetometer"]
@@ -48,20 +56,61 @@ flowchart LR
   LB <== "CCDL" ==> LC
 ```
 
-| Bus | Physical | Rate | Per lane | Nominal load | Worst case |
+### Signal routing
+
+Every signal reaches the flight software through a HAL read operation decoded from the bus
+that carries it. There is no other path from a device model to the lane (the former register
+pass-through of raw sensor, MCE, engine-monitoring, drive-train, fuel and route data is gone).
+
+| Data | Bus | Messages | HAL read |
+|---|---|---|---|
+| Attitude and heading | A429 AHRS | 324 325 314 | `ahrs_read` |
+| Computed air data | A429 ADC | 203 206 212 | `air_read` |
+| Raw air data: total and static pressure, TAT, probe heater currents | A429 ADC | 242 246 211 263 264 | `air_read` (`p_total`, `p_static`, `tat`, `pitot_heat_a`, `tat_heat_a`) |
+| Radio height | A429 RA | 164 | `radalt_read` |
+| GNSS fix | A429 GNSS | 110 111 120 121 076 166 174 165 | `gnss_read` |
+| Rates, accelerations, IMU temperature, status bits, self-test | SPI CS0 | ADIS burst | `imu_read` (`temp`, `status`, `self_test`) |
+| Inceptors, hydraulics | SPI CS1 | ADS frame | `inceptors_read`, `act_fb_read` (`hyd`) |
+| Magnetic field | SPI CS2 | MAG frame | `mag_read` |
+| Servo commands, MCE status | CAN-A | servo command, MCE status 1 and 2 | `act_write`, `act_fb_read` (`mce[]`) |
+| Engine commands, N1, TOT, torque, oil pressure | CAN-B | engine command, engine data 1 and 2 | `engine_write`, `engine_read` |
+| Engine monitoring: N2, fuel flow and pressure, oil temperature, chip, filter bypass | CAN-B | engine data 2 and 3 | `engine_mon_read` |
+| Drive train: gearbox oil, chips, vibration, torque | CAN-B | drive train 1 to 3 | `drivetrain_read` |
+| Fuel quantity and switches | CAN-B | fuel quantity, fuel switches | `fuel_read` |
+| Flight-management route | CAN-B | route segment | `route_read` |
+| Board temperature, rail, current, NVM | I2C | TMP117, INA226, FRAM | CBIT, `nvm_read`/`nvm_write` |
+| Other lanes' sensors and commands | CCDL | channels 0 and 1 | `ccdl_recv` |
+
+### Bus load (HLR-HAL-066)
+
+Worst case: every frame at its longest (CAN fully stuffed, CCDL with every byte escaped) at
+its catalogue interval. The A429, CAN and CCDL figures are computed from the schedule tables
+by `bus_a429_load_pct`, `bus_can_load_pct` and `bus_ccdl_load_pct` (`hal/drivers/bus_icd.c`);
+the unit test "buses: worst-case load of every bus within 50 %" fails if any of them exceeds
+`BP_BUS_LOAD_MAX_PCT` (50 %). The design limit is 50 %; the CBIT alarm for a measured CAN load
+stays at 70 % (`BP_CB_LOAD_PCT`).
+
+| Bus | Physical | Rate | Per lane | Worst-case load | Measured in hover (lane A) |
 |---|---|---|---|---|---|
 | A429 AHRS | ARINC 429 HS | 100 kbit/s | receiver 0 | 9.0 % | 9.0 % |
-| A429 ADC | ARINC 429 HS | 100 kbit/s | receiver 1 | 9.5 % | 9.5 % |
+| A429 ADC | ARINC 429 HS | 100 kbit/s | receiver 1 | 9.7 % | 9.7 % |
 | A429 RA | ARINC 429 LS | 12.5 kbit/s | receiver 2 | 14.4 % | 14.4 % |
 | A429 GNSS | ARINC 429 HS | 100 kbit/s | receiver 3 | 2.9 % | 2.9 % |
-| A429 FCC out | ARINC 429 HS | 100 kbit/s | transmitter, looped to receiver 4 | 0.4 % | 0.4 % |
-| CAN-x | CAN 2.0B, 29-bit IDs | 1 Mbit/s | one bus per lane | 45 % (measured) | 51.9 % (all frames fully stuffed) |
-| CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 4.8 % | 9.6 % (every byte escaped) |
-| SPI | 4-wire, CS0 IMU, CS1 ADC, CS2 MAG | 2 / 8 / 1 MHz | lane board | n/a | n/a |
-| I2C | 2-wire, fast mode | 400 kHz | lane board | n/a | n/a |
+| A429 FCC out | ARINC 429 HS | 100 kbit/s | transmitter, looped to receiver 4 | 0.7 % | 0.7 % |
+| CAN-A | CAN 2.0B, 29-bit IDs | 1 Mbit/s | actuator bus | 26.9 % | about 22 % |
+| CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 43.6 % | about 35 % |
+| CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 13.5 % | about 6 % |
+| SPI | 4-wire, CS0 IMU, CS1 ADC, CS2 MAG | 2 / 8 / 1 MHz | lane board | 3.1 % (bus time) | n/a |
+| I2C | 2-wire, fast mode | 400 kHz | lane board | 2.8 % periodic (see note) | n/a |
 
-The CBIT bus-load limit for CAN is 70 % (`BP_CB_LOAD_PCT`). An ARINC 429 word occupies 36 bit
-times: 32 bits plus a 4-bit gap.
+An ARINC 429 word occupies 36 bit times: 32 bits plus a 4-bit gap. The CCDL figure is the two
+messages of each minor frame, 248 and 159 bytes, as frames of 512 and 334 bytes with every
+byte escaped. SPI: 88 us (IMU) and 30 us (ADC) every 6.25 ms and 120 us (MAG) every 10 ms.
+I2C, periodic: power rail (three register reads) every 100 ms, board temperature every 1 s and
+one 1 KiB NVM page check (16 chunks of 64 bytes) every 1 s, about 11.4 kbit/s. Note: an NVM
+write (a fault-log record, an AZOS NVM fault record) is followed by a read-back of each 1 KiB
+page it touched (about 10 kbit per page); a burst of fault-log writes is not bounded by this
+analysis (see the open items).
 
 ### Timing model (simulator)
 
@@ -70,13 +119,11 @@ times: 32 bits plus a 4-bit gap.
   rates, with per-instance phase offsets. Words and CAN frames whose transmission has ended are
   delivered to the receivers. The discretes and the NR capture are set.
 - **During the tick**, SPI and I2C devices answer synchronously when the HAL clocks them.
-- **After all ticks** (`buses_step`), the CAN buses arbitrate bit by bit in time, by identifier,
-  including bit stuffing, error frames and the TEC/REC rules. The MCE, EIU, DMU and FQU nodes
-  then transmit and receive. The CCDL UART then moves at most 625 bytes per tick. Last comes the
-  FCC's ARINC 429 output.
+- **After all ticks** (`buses_step`), each CAN bus arbitrates bit by bit in time, by identifier,
+  including bit stuffing, error frames and the TEC/REC rules. The MCE channels (CAN-A) and the
+  EIU, DMU, FQU and MDL nodes (CAN-B) then transmit and receive. The CCDL UART then moves at
+  most 625 bytes per tick. Last comes the FCC's ARINC 429 output.
 - **At power-up** the receivers are primed, so the FCS starts with valid data.
-- **Cost:** the whole bus layer adds about 10 us to each 625 us simulator step (39.5 us in
-  total, against 28.8 us without the buses).
 
 ## 2. ARINC 429
 
@@ -130,11 +177,11 @@ to the value being in the FCC receive buffer. The data age when the FCS reads it
 | 203 | ADC | Pressure altitude | BNR | 17 | 1 ft | ±131072 ft | yes | 20 ms | `hal_air_t.baro_alt` (m) | 2 ms |
 | 206 | ADC | Computed airspeed | BNR | 14 | 0.0625 kt | 1024 kt | yes | 20 ms | `hal_air_t.ias` (m/s) | 2 ms |
 | 212 | ADC | Altitude rate, + up | BNR | 11 | 16 ft/min | ±32768 ft/min | yes | 20 ms | `hal_air_t.baro_rate` | 2 ms |
-| 242 | ADC | Total (pitot) pressure | BNR | 16 | 0.03125 hPa | 2048 hPa | yes | 20 ms | `ext.p_total_pa` (Pa) | 2 ms |
-| 246 | ADC | Static pressure, corrected | BNR | 16 | 0.03125 hPa | 2048 hPa | yes | 20 ms | `ext.p_static_pa` (Pa) | 2 ms |
-| 211 | ADC | Total air temperature | BNR | 11 | 0.25 deg C | ±512 deg C | yes | 200 ms | `ext.tat_c` | 2 ms |
-| 213 | ADC | Static (outside) air temperature | BNR | 11 | 0.25 deg C | ±512 deg C | yes | 200 ms | `ext.sat_c` | 2 ms |
-| 270 | ADC | Probe heat: bit 10 pitot heat on, bit 11 pitot heater failed, bit 12 TAT heater failed | DIS | 3 | n/a | n/a | yes | 200 ms | `ext.probe_dis` | 2 ms |
+| 242 | ADC | Total (pitot) pressure, raw | BNR | 20 (bits 9-28) | 0.001953 hPa | 2048 hPa | no | 20 ms | `hal_air_t.p_total` (Pa) | 2 ms |
+| 246 | ADC | Static pressure, uncorrected, raw | BNR | 20 (bits 9-28) | 0.001953 hPa | 2048 hPa | no | 20 ms | `hal_air_t.p_static` (Pa) | 2 ms |
+| 211 | ADC | Total air temperature | BNR | 11 | 0.25 deg C | ±512 deg C | yes | 100 ms | `hal_air_t.tat` | 2 ms |
+| 263 | ADC | Pitot probe heater current | BNR | 12 | 0.0078 A | 32 A | yes | 200 ms | `hal_air_t.pitot_heat_a` | 2 ms |
+| 264 | ADC | Air temperature probe heater current | BNR | 12 | 0.0078 A | 32 A | yes | 200 ms | `hal_air_t.tat_heat_a` | 2 ms |
 | 164 | RA | Radio height | BNR | 16 | 0.125 ft | 8192 ft | yes | 20 ms | `hal_radalt_t.height` | 5 ms |
 | 110 | GNSS | Latitude, coarse: top 21 bits of the 32-bit position code | BNR | 20 | 2^11 codes | ±180 deg | no | 100 ms | `hal_gnss_t.pos_n` | 10 ms |
 | 120 | GNSS | Latitude, fine: next 11 bits, at bits 18-28 | FINE | 11 | 1 code (pi/2^31 rad) | n/a | yes | 100 ms | `hal_gnss_t.pos_n` | 10 ms |
@@ -145,7 +192,24 @@ to the value being in the FCC receive buffer. The data age when the FCS reads it
 | 174 | GNSS | E-W velocity, + east | BNR | 15 | 0.125 kt | ±4096 kt | yes | 100 ms | `hal_gnss_t.vel_e` | 10 ms |
 | 165 | GNSS | Vertical velocity, + up | BNR | 15 | 1 ft/min | ±32768 ft/min | yes | 100 ms | `hal_gnss_t.vel_d` | 10 ms |
 | 125 | GNSS | UTC hh mm.m | BCD | 5 digits | 0.1 min | 0-23:59.9 | yes | 1 s | monitor only | 10 ms |
-| 350 | FCC out | Maintenance word: bits 10-12 sequence, bits 13-28 CBIT tests 0-15 not passing (bit 13 + test id; the word has no room for test 16) | DIS | 19 | n/a | n/a | yes | 100 ms | maintenance recorder; wrap-around to receiver 4 | 1 ms |
+| 350 | FCC out | Maintenance word, paged (below) | DIS | 19 | n/a | n/a | yes | 50 ms (each page 100 ms) | maintenance recorder; wrap-around to receiver 4 | 1 ms |
+
+`air_read` returns `HAL_OK` only when all eight ADC labels are valid.
+
+### Maintenance word, label 350 (HLR-HAL-067)
+
+Two pages are sent in turn every 50 ms, so each of the 17 CBIT tests (§9) is reported at
+10 Hz.
+
+| Bits | Content |
+|---|---|
+| 10-11 | Sequence count, +1 every word |
+| 12 | Page: 0 tests 0-15, 1 tests 16-31 |
+| 13-28 | Bit i: CBIT test 16 × page + i declared failed (page 1: only bit 13, test 16, is used) |
+| 29-30 | SSM normal |
+
+The word sent is the word expected back on the wrap-around receiver (CBIT test 3). The ground
+station decodes both pages in its BUS tab.
 
 GNSS position:
 
@@ -159,7 +223,16 @@ GNSS position:
 
 Verified vector: code 0x25555555 → coarse 0x04AAAA, fine 0x555.
 
-## 3. CAN 2.0B with ARINC 825 (bus CAN-x of lane x)
+## 3. CAN 2.0B with ARINC 825 (CAN-A and CAN-B of each lane, HLR-HAL-060)
+
+| Bus | Rate | Nodes | Traffic |
+|---|---|---|---|
+| CAN-A (`BP_CAN_A`) | 1 Mbit/s | FCC lane x, MCE channel x of the four actuators | servo commands, MCE status 1 and 2 |
+| CAN-B (`BP_CAN_B`) | 500 kbit/s | FCC lane x, EIU channel x of both engines, DMU, FQU and MDL channel x | engine commands, engine data 1 to 3, drive train 1 to 3, fuel quantity and switches, route segments |
+
+Each bus has its own controller, receive FIFO, transmit queue, error counters, faults (detail
+carries the bus) and CBIT results. A babbling or failed CAN-B node cannot delay a servo
+command.
 
 ### Identifier (29 bits)
 
@@ -168,7 +241,7 @@ Verified vector: code 0x25555555 → coarse 0x04AAAA, fine 0x555.
 | Field | LCC | FID | RSD | LCL | PVT | DOC | RCI |
 | Value | 2 (normal operation) | sender's function code | 0 | 1 (never gatewayed) | 0 | data object code + instance | lane (A 0, B 1, C 2) |
 
-Function codes: FCC 27, FQU 28, DMU 63, MCE 67, EIU 73.
+Function codes: FCC 27, FQU 28, MDL 46, DMU 63, MCE 67, EIU 73.
 
 ID = base(FID) + ((DOC + instance) << 2) + lane. The bases are:
 
@@ -176,21 +249,23 @@ ID = base(FID) + ((DOC + instance) << 2) + lane. The bases are:
 |---|---|
 | FCC | `0x08DA0000` |
 | FQU | `0x08E20000` |
+| MDL | `0x09720000` |
 | DMU | `0x09FA0000` |
 | MCE | `0x0A1A0000` |
 | EIU | `0x0A4A0000` |
 
 Verified vector: servo command, instance 0, lane B → `0x08DA0801`.
 
-Priority follows the identifier: FCC commands first, then fuel, drive train, MCE and EIU.
+Priority follows the identifier: FCC commands first, then fuel, route, drive train, MCE and
+EIU.
 
 ### Payload and end-to-end protection (HLR-HAL-023)
 
 | Byte | Content |
 |---|---|
 | 0 | CRC-8/SAE-J1850 (poly 0x1D, init 0xFF, xorout 0xFF) over the data ID (DOC \| RCI << 14, low byte first) and bytes 1..n−1 |
-| 1 | Bits 0-3: alive counter 0..14 (15 never sent). Bits 4-7: message flags (MCE slow status: channel state) |
-| 2-3, 4-5, 6-7 | Fields 0, 1, 2: 16-bit big-endian, int16 or uint16 × LSB |
+| 1 | Bits 0-3: alive counter 0..14 (15 never sent). Bits 4-7: message flags |
+| 2-3, 4-5, 6-7 | Fields 0, 1, 2: 16-bit big-endian, int16 or uint16 × LSB (route segments: bytes) |
 
 The receiver rejects the following, each with its own fault code:
 
@@ -200,7 +275,8 @@ The receiver rejects the following, each with its own fault code:
 
 A jump of exactly 2 means one message was lost; the data is still accepted and `0x020D` is
 reported. The receiver also rejects an unknown identifier (`0x0204`), the RCI of another lane
-(`0x0205`) and a wrong DLC (`0x0206`).
+(`0x0205`) and a wrong DLC (`0x0206`). A route segment out of turn restarts the route
+assembly (`0x020F`); a route header with more than `HAL_ROUTE_MAX` waypoints is `0x0210`.
 
 A message is valid when it is fresh (within 3 intervals; the timeout onset is `0x0207`), has
 passed E2E and carries the data-valid flag. A node reporting invalid data has onset `0x020B`.
@@ -216,6 +292,7 @@ bytes.
 | Frame | Worst-case length |
 |---|---|
 | Extended frame, 8 bytes | 160 bits |
+| Extended frame, 6 bytes | 140 bits |
 | Extended frame, 4 bytes | 120 bits |
 | Standard frame, 8 bytes | 135 bits |
 
@@ -235,212 +312,81 @@ Each controller has the following:
 ### Message catalogue
 
 Worst-case response is from queueing to complete reception. It comes from a non-preemptive
-fixed-priority analysis (Davis et al. 2007) with all frames fully stuffed, at a utilisation
-of 51.9 %. Commands carry 625 us of release jitter. The worst case is reached by the last
-instance of each message.
+fixed-priority analysis (Davis et al. 2007, with the busy-period check) with all frames fully
+stuffed, at the utilisations of the bus-load table. Commands carry 625 us of release jitter.
+The worst case is reached by the last instance of each message.
 
-**Servo command**
+**CAN-A, 1 Mbit/s** (1920 frames/s, 26.9 %)
 
-| | |
-|---|---|
-| DOC | 0x200 + actuator (0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL) |
-| Instances | 4 |
-| Direction | FCC → MCE |
-| DLC | 4 |
-| Interval | 6.25 ms (160 Hz) |
-| Worst-case response | 1.27 ms |
-| Flags | 0x10 engage request, 0x20 reset latched MCE faults |
-| Field 0 | position, int16, LSB 1/32767 (−1..1) |
-| Destination | MCE: position demand and engagement |
+| Message | DOC | Inst. | Direction | DLC | Interval | Worst-case response | Flags (byte 1, bits 4-7) | Fields |
+|---|---|---|---|---|---|---|---|---|
+| Servo command | 0x200 + actuator (0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL) | 4 | FCC → MCE | 4 | 6.25 ms | 1.26 ms | 0x10 engage, 0x20 reset latched faults | position int16, 1/32767 (−1..1) |
+| MCE status 1 | 0x280 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (2.5 ms after each command) | 1.28 ms | 0x10 LVDT valid | LVDT position int16 1/32767; command echo int16 1/32767; current int16 0.001 A |
+| MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 6 | 6.25 ms (3.05 ms after each command) | 1.82 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed) |
 
-**Engine command**
+**CAN-B, 500 kbit/s** (1460 frames/s, 43.6 %)
 
-| | |
-|---|---|
-| DOC | 0x300 + engine |
-| Instances | 2 |
-| Direction | FCC → EIU |
-| DLC | 4 |
-| Interval | 6.25 ms |
-| Worst-case response | 1.51 ms |
-| Flags | 0x10 starter, 0x20 igniters, 0x40 fuel shut-off valve open |
-| Field 0 | fuel demand, uint16, LSB 1/65535 of maximum |
-| Destination | EIU: fuel metering |
-
-**MCE fast status**
-
-| | |
-|---|---|
-| DOC | 0x280 + actuator |
-| Instances | 4 |
-| Direction | MCE → FCC |
-| DLC | 8 |
-| Interval | 2.5 ms (400 Hz) |
-| Worst-case response | 2.00 ms |
-| Flags | 0x10 channel active, 0x20 LVDT valid, 0x40 a BIT bit is set |
-| Field 0 | LVDT position, int16, LSB 1/32767 |
-| Field 1 | drive echo, int16, LSB 1/32767 |
-| Field 2 | force-fight level, int16, LSB 0.01 % of stall force |
-| Destination | `hal_act_fb_t.pos`, `.wrap`; `ext.act_force` |
-
-**MCE slow status**
-
-| | |
-|---|---|
-| DOC | 0x2A0 + actuator |
-| Instances | 4 |
-| Direction | MCE → FCC |
-| DLC | 8 |
-| Interval | 20 ms (50 Hz) |
-| Worst-case response | 2.64 ms |
-| Byte 1, high nibble | channel state: 0 off, 2 standby, 3 active, 4 failed |
-| Field 0 | motor current, int16, LSB 0.01 A |
-| Field 1 | electronics temperature, int16, LSB 0.1 deg C |
-| Field 2 | BIT word, uint16 (bits listed below) |
-| Destination | `ext.act_current`, `.act_temp`, `.act_bit`, `.act_state` |
-
-The BIT word bits are:
-
-| Bit | Meaning |
-|---|---|
-| 0x0001 | LVDT |
-| 0x0002 | driver |
-| 0x0004 | over-temperature |
-| 0x0008 | over-current |
-| 0x0010 | command timeout |
-| 0x0020 | command E2E failure |
-| 0x0040 | force-fight limit |
-
-**Engine data 1**
-
-| | |
-|---|---|
-| DOC | 0x380 + engine |
-| Instances | 2 |
-| Direction | EIU → FCC |
-| DLC | 8 |
-| Interval | 5 ms (200 Hz) |
-| Worst-case response | 3.60 ms |
-| Flags | 0x10 valid |
-| Field 0 | N1, uint16, 0.01 % |
-| Field 1 | TOT, int16, 0.1 deg C |
-| Field 2 | torque, int16, 0.01 % |
-| Destination | `hal_engine_sens_t` |
-
-**Engine data 2**
-
-| | |
-|---|---|
-| DOC | 0x390 + engine |
-| Instances | 2 |
-| Direction | EIU → FCC |
-| DLC | 8 |
-| Interval | 20 ms (50 Hz) |
-| Worst-case response | 3.92 ms |
-| Flags | 0x10 valid, 0x20 engine chip detector |
-| Field 0 | oil pressure, uint16, 0.01 bar |
-| Field 1 | oil temperature, int16, 0.1 deg C |
-| Field 2 | vibration, uint16, 0.001 in/s |
-| Destination | `hal_engine_sens_t.oil_press`; `ext.eng_oil_temp`, `.eng_vib`, `.eng_chip` |
-
-**Engine data 3**
-
-| | |
-|---|---|
-| DOC | 0x3A0 + engine |
-| Instances | 2 |
-| Direction | EIU → FCC |
-| DLC | 8 |
-| Interval | 10 ms (100 Hz) |
-| Worst-case response | 4.08 ms |
-| Flags | 0x10 valid |
-| Field 0 | N2, uint16, 0.01 % |
-| Field 1 | fuel flow, uint16, 0.1 kg/h |
-| Field 2 | fuel pressure, uint16, 0.01 bar |
-| Destination | `ext.eng_n2`, `.eng_ff`, `.eng_fuel_p` |
-
-**Drive train 1**
-
-| | |
-|---|---|
-| DOC | 0x3C0 |
-| Instances | 1 |
-| Direction | DMU → FCC |
-| DLC | 8 |
-| Interval | 100 ms (10 Hz) |
-| Worst-case response | 1.20 ms |
-| Flags | 0x10 valid, 0x20 MGB chip, 0x40 TGB chip, 0x80 IGB chip |
-| Field 0 | MGB oil pressure, uint16, 0.01 bar |
-| Field 1 | MGB oil temperature, int16, 0.1 deg C |
-| Field 2 | TGB oil temperature, int16, 0.1 deg C |
-| Destination | `ext.mgb_oil_p`, `.mgb_oil_t`, `.tgb_oil_t`, `.chips` |
-
-**Drive train 2**
-
-| | |
-|---|---|
-| DOC | 0x3C1 |
-| Instances | 1 |
-| Direction | DMU → FCC |
-| DLC | 8 |
-| Interval | 100 ms |
-| Worst-case response | 1.36 ms |
-| Flags | 0x10 valid |
-| Field 0 | MGB vibration, uint16, 0.001 in/s |
-| Field 1 | TGB vibration, uint16, 0.001 in/s |
-| Field 2 | TGB oil pressure, uint16, 0.01 bar |
-| Destination | `ext.mgb_vib`, `.tgb_vib`, `.tgb_oil_p` |
-
-**Fuel quantity**
-
-| | |
-|---|---|
-| DOC | 0x3D0 |
-| Instances | 1 |
-| Direction | FQU → FCC |
-| DLC | 8 |
-| Interval | 200 ms (5 Hz) |
-| Worst-case response | 1.04 ms |
-| Flags | 0x10 valid, 0x20 tank 1 low, 0x40 tank 2 low |
-| Field 0 | tank 1, uint16, 0.1 kg |
-| Field 1 | tank 2, uint16, 0.1 kg |
-| Field 2 | fuel temperature, int16, 0.1 deg C |
-| Destination | `ext.fuel_kg`, `.fuel_temp`, `.fuel_low` |
+| Message | DOC | Inst. | Direction | DLC | Interval | Worst-case response | Flags (byte 1, bits 4-7) | Fields | HAL destination |
+|---|---|---|---|---|---|---|---|---|---|
+| Engine command | 0x300 + engine | 2 | FCC → EIU | 4 | 6.25 ms | 1.43 ms | 0x10 starter, 0x20 igniters, 0x40 fuel shut-off valve open | fuel demand uint16, 1/65535 of maximum | EIU fuel metering |
+| Engine data 1 | 0x380 + engine | 2 | EIU → FCC | 8 | 5 ms | 3.20 ms | 0x10 valid | N1 uint16 0.01 %; TOT int16 0.1 deg C; torque int16 0.01 % | `hal_engine_sens_t` |
+| Engine data 2 | 0x390 + engine | 2 | EIU → FCC | 6 | 20 ms | 3.76 ms | 0x10 valid, 0x20 chip, 0x40 filter impending bypass, 0x80 monitoring valid | oil pressure uint16 0.01 bar; oil temperature int16 0.1 deg C | `hal_engine_sens_t.oil_press`; `hal_engine_mon_t.oil_temp`, `.chip`, `.filter_bypass` |
+| Engine data 3 | 0x3A0 + engine | 2 | EIU → FCC | 8 | 5 ms | 4.40 ms | 0x10 valid | N2 uint16 0.01 %; fuel flow uint16 0.1 kg/h; fuel pressure uint16 0.01 bar | `hal_engine_mon_t.n2`, `.fuel_flow`, `.fuel_press` |
+| Drive train 1 | 0x3C0 | 1 | DMU → FCC | 8 | 100 ms | 2.00 ms | 0x10 valid, 0x20 MGB chip, 0x40 TGB chip | MGB oil pressure uint16 0.01 bar; MGB oil temperature int16 0.1 deg C; TGB oil temperature int16 0.1 deg C | `hal_drivetrain_t` |
+| Drive train 2 | 0x3C1 | 1 | DMU → FCC | 8 | 100 ms | 2.32 ms | 0x10 valid | main rotor 1/rev, n/rev and tail shaft vibration, uint16 0.001 in/s | `hal_drivetrain_t.vib_*` |
+| Drive train 3 | 0x3C2 | 1 | DMU → FCC | 4 | 100 ms | 2.56 ms | 0x10 valid | MGB torque int16 0.01 % | `hal_drivetrain_t.mgb_torque` |
+| Fuel quantity | 0x3D0 | 1 | FQU → FCC | 8 | 200 ms | 1.12 ms | 0x10 valid | main, supply 1, supply 2 tanks uint16 0.1 kg | `hal_fuel_t.qty` |
+| Fuel switches | 0x3D1 | 1 | FQU → FCC | 4 | 200 ms | 1.36 ms | 0x10 valid | switch word: bits 0-1 low level 1, 2; bits 2-3 boost pressure 1, 2; bits 4-5 transfer pressure 1, 2 | `hal_fuel_t.low_level`, `.boost_press`, `.xfer_press` |
+| Route segment | 0x3E0 | 1 | MDL → FCC | 8 | 5 ms | 1.68 ms | 0x10 a route is loaded | byte 2 segment index, bytes 3-7 five route bytes | `hal_route_t` (`route_read`) |
 
 Latency budgets:
 
 | Messages | Budget |
 |---|---|
 | Commands, from FCC write to node acceptance | 2 ms |
-| MCE fast status | 2.5 ms |
+| MCE statuses | 2.5 ms |
 | All other messages | 5 ms |
 
-Every worst-case response above is inside its budget.
+Every worst-case response above is inside its budget. Each lane sends 6 messages (4 on CAN-A,
+2 on CAN-B) and receives 20 (8 on CAN-A, 12 on CAN-B).
 
-Each lane sends 6 messages and receives 17. The bus carries 3485 frames/s.
+### Route segments (HLR-HAL-065)
 
-Note: the third field of drive train 2 replaced IGB oil temperature with TGB oil pressure.
-The IGB is still covered by its chip detector in drive train 1.
+The route is serialised in the order of its CRC (`fcs_fms_route_crc`): upload number (4),
+waypoint count (1), origin elevation (4), then per waypoint north, east, altitude, speed (4 each)
+and type (1), then the CRC (4); integers little-endian, floats as their IEEE-754 bits. Segment
+k carries bytes 5k to 5k + 4 (zero after the end). The loader sends segments 0 to the last in
+turn and again, so a 16-waypoint route (285 bytes, 57 segments) is repeated every 0.29 s.
 
-### MCE channel model (HLR-HAL-032)
+The HAL stores each expected segment; segment 0 gives the length from the waypoint count (a
+count above `HAL_ROUTE_MAX` is reported, `0x0210`, and restarts). A segment out of turn restarts
+the assembly and is reported (`0x020F`). A clear valid flag (no route loaded) forgets the route. `route_read`
+returns the last complete route while the route message is fresh; the flight management checks
+the route CRC itself (HLR-FCS-121).
 
-- **One channel per lane.** Each of the four smart actuators has three independent MCE
-  channels. Channel x listens only to CAN-x and to its own lane's commands, checked by RCI and
-  E2E.
-- **Engagement.** A channel is active while two conditions hold:
-  - a command has passed E2E within 18.75 ms (3 minor frames, `BP_CMD_TMO_US`);
-  - that command requests engagement.
+### MCE protocol (HLR-HAL-062)
 
-  Otherwise the channel drops to standby and sets the command-timeout or E2E BIT bit.
-- **Interlock.** The lane's servo ENGAGE relay coil is fed through an interlock loop. That
-  loop closes only when all four of the lane's MCE channels are active. A lane that loses its
-  CAN bus (bus-off, cut, babbling node) therefore disengages its own servo drive. The other
-  two lanes keep flying.
-- **Force fight.** The force-fight level is 500 % per unit of difference between this
-  channel's drive and the mean drive of the other engaged channels on the same ram, limited to
-  100 %. It is 0 when the channel is not engaged. It is reported at 400 Hz for the FCS force-fight monitor.
-- **Placeholder values.** The status structures carry placeholder physics: current 0.4 A plus
-  12 A per unit of position error, and temperature 42 deg C plus 1.5 deg C per A.
+One definition, one encoder and decoder: `hal/drivers/mce_icd.c`, used by the FCC HAL
+(`act_write`, `act_fb_read`) and by the simulated MCE firmware (`sim/mce.c`). The functions
+fill or read bytes 1-7; bytes 0-1 (CRC-8 and counter) are the E2E protection of
+`e2e_protect`/`e2e_check` with the data ID of the message instance and lane.
+
+| Frame | Encode | Decode | Acceptance |
+|---|---|---|---|
+| Servo command | `mce_icd_cmd_encode`: position saturated to ±1, flags engage and reset | `mce_icd_cmd_decode`: false for a position beyond ±1.05 (`BP_MCE_CMD_RANGE`) | MCE: a repeated counter is not a new command; a counter jump with an intact frame is used; a wrong CRC, a wrong length or a position out of range counts as an invalid command (`HAL_MCE_BIT_CMD_INVALID` after 4 in a row) |
+| MCE status 1 | `mce_icd_sts1_encode` | `mce_icd_sts1_decode`: false when the LVDT-valid flag is clear | HAL: E2E; the position is valid only with the flag |
+| MCE status 2 | `mce_icd_sts2_encode` | `mce_icd_sts2_decode` | HAL: E2E; `hal_mce_status_t.seq` counts the status 2 frames accepted |
+
+The HAL gives for each actuator (`hal_act_fb_t.mce[]`): state, discretes, BIT word and link
+bits of the latest status 2, position, command echo and current of the latest status 1, the
+number of status 2 frames accepted (`seq`) and the larger count of frames rejected in a row
+(`rejects`). The FCS accepts a status when `seq` changes and declares the channel LOST after 3
+frames without one or after 3 rejects in a row (HLR-FCS-171).
+
+Channel model: see `docs/design/actuators-mce.md`. The lane's servo ENGAGE relay coil is fed
+through an interlock loop that closes only while all four of the lane's MCE channels are
+engaged, so a lane that loses CAN-A (bus-off, cut, babbling node) disengages its own servo
+drive; the other two lanes keep flying.
 
 ## 4. Cross-channel data link (CCDL)
 
@@ -456,7 +402,7 @@ lane.
 | Address | 1 | 0xA0 + sending lane |
 | Control | 1 | 0x03 (unnumbered information) |
 | Channel | 1 | 0 sensors, 1 commands |
-| Information | 1-256 | application message |
+| Information | 1-256 | application message (below) |
 | FCS | 4 | CRC-32 (IEEE, reflected, init and xorout 0xFFFFFFFF) over address..information, least significant byte first |
 | Flag | 1 | 0x7E |
 
@@ -478,27 +424,121 @@ Rejected frames:
 
 The CRC-32 check value is `0xCBF43926`.
 
-### Messages
+### Application messages, layout version 1 (HLR-FCS-210)
 
-| Channel | Message | Information | Wire bytes (no escapes) | Interval | Age |
+Serialised byte by byte by `fcs_ccdl_sens_encode` and `fcs_ccdl_cmd_encode`
+(`apps/fcs/src/fcs_ccdl.c`, serialiser `fcs_ser.c`): integers little-endian, floats as their
+IEEE-754 bits little-endian, no padding; the layout does not depend on the C structures. The
+constants are in `apps/fcs/include/fcs_ccdl_params.h`.
+
+| Offset | Bytes | Header field (both messages) |
+|---|---|---|
+| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 1 |
+| 1 | 1 | Type: `'S'` (0x53) sensors, `'C'` (0x43) commands |
+| 2 | 1 | Sending lane (0 A, 1 B, 2 C) |
+| 3 | 1 | Sender's lane state |
+| 4 | 4 | Sequence number, u32, +1 every message |
+| n − 4 | 4 | CRC-32 (`azos_crc32`, from 0) of bytes 0 .. n − 5 |
+
+**Channel 0, sensor message** (`ccdl_sensor_msg_t`, 248 bytes, every minor frame):
+
+| Offset | Bytes | Fields |
+|---|---|---|
+| 8 | 2 | valid: sensor-group bits (u16) |
+| 10 | 28 | IMU p, q, r (rad/s), ax, ay, az (m/s²), temperature (deg C) |
+| 38 | 3 | IMU status bits (u16), self-test result (u8) |
+| 41 | 12 | AHRS phi, theta, psi (rad) |
+| 53 | 32 | air: ias, baro_alt, baro_rate, p_total, p_static, tat, pitot_heat_a, tat_heat_a |
+| 85 | 4 | radio height (m) |
+| 89 | 24 | GNSS pos_n, pos_e, alt, vel_n, vel_e, vel_d |
+| 113 | 16 | inceptors lon, lat, coll, ped |
+| 129 | 4 | rotor speed (%) |
+| 133 | 32 | engines 1, 2: N1, TOT, torque, oil pressure |
+| 165 | 12 | magnetic field bx, by, bz (nT) |
+| 177 | 24 | actuator positions (4), hydraulic pressures (2) |
+| 201 | 4 | bus voltage |
+| 205 | 20 | selections (5) |
+| 225 | 4 | buttons (u32) |
+| 229 | 7 | WOW, engine switches 1, 2, MAINT, DIRECT, raw-data valid, route validation result (u8 each) |
+| 236 | 8 | route upload number, route CRC (u32) |
+| 244 | 4 | CRC-32 |
+
+**Channel 1, command message** (`ccdl_cmd_msg_t`, 159 bytes, every minor frame):
+
+| Offset | Bytes | Fields |
+|---|---|---|
+| 8 | 4 | engaged, vote-out ballot, phase, law (u8 each) |
+| 12 | 2 | autopilot modes (u16) |
+| 14 | 16 | servo commands before voting (4) |
+| 30 | 16 | integrator states (4) |
+| 46 | 52 | guidance states (13) |
+| 98 | 3 | cue source, cue flags, cue stop (u8 each) |
+| 101 | 12 | cue values (3) |
+| 113 | 32 | actuator channel requests (32 × u8) |
+| 145 | 8 | FMS active route upload number and CRC (u32; 0 without a loaded route) |
+| 153 | 2 | FMS active waypoint, FMS mission phase (u8) |
+| 155 | 4 | CRC-32 |
+
+| Channel | Message | Information | Wire bytes, no escapes / every byte escaped | Interval | Age |
 |---|---|---|---|---|---|
-| 0 | `ccdl_sensor_msg_t`: the sender's own sensor readings, validity, switches and selections | 200 bytes | 209 | 6.25 ms (every minor frame) | ≤ 1.25 ms (two ticks) |
-| 1 | `ccdl_cmd_msg_t`: the sender's state, votes, servo commands before voting, integrators, guidance states | 84 bytes | 93 | 6.25 ms | ≤ 1.25 ms |
+| 0 | sensors | 248 bytes | 257 / 512 | 6.25 ms (every minor frame) | ≤ 1.25 ms (two ticks) |
+| 1 | commands | 159 bytes | 168 / 334 | 6.25 ms | ≤ 1.25 ms |
 
-Open item: the HDLC layer is byte-exact, but the information field is still the FCS-owned
-C struct. Its layout depends on the compiler, with native float, little-endian byte order and
-padding, and it carries its own CRC-32. A byte-by-byte encoding of the two CCDL application
-messages belongs to the FCS owner.
+### Receive checks (HLR-FCS-211)
+
+`fcs_ccdl_sens_decode` and `fcs_ccdl_cmd_decode` check, in this order, and stop at the first
+failure; a rejected message changes nothing in the receiver:
+
+| Check | Result | FCS fault | Code |
+|---|---|---|---|
+| Length equals the message length | `FCS_CCDL_E_LENGTH` | `FLT_CCDL_LENGTH` | 300 |
+| CRC-32 trailer matches | `FCS_CCDL_E_CRC` | `FLT_CCDL_CRC` | 301 |
+| Layout version is 1 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
+| Type matches the channel | `FCS_CCDL_E_TYPE` | `FLT_CCDL_TYPE` | 303 |
+| Sending-lane field is the link's lane | `FCS_CCDL_E_LANE` | `FLT_CCDL_LANE` | 304 |
+
+Then the sequence number must be newer than the last accepted (modulo 2^32, within half the
+range); after the link has been lost any new number is taken. A reject sets bit `1 << result`
+of the link's indication, held for 16 frames (`FCS_CCDL_REJ_HOLD`) and sent to the health
+partition in the FCS status; the fault detail is channel × 16 + sending lane.
+
+### Flight-management equalisation (HLR-FCS-212, HLR-FCS-213)
+
+Each lane compares, at the start of its 40 Hz FMS step, its own active route, waypoint and phase
+with those in the latest command message of each other operating lane whose message is fresh.
+
+- **Equalisation.** A lane with a route loaded that alone differs from two other lanes, which
+  agree among themselves on its route, takes their waypoint and phase after 250 ms
+  (`FMS_EQ_MS`). A route is never taken from another lane.
+- **Disagreement monitor.** A disagreement with any lane that lasts 1 s (`FMS_DISAGREE_MS`)
+  raises `FLT_FMS_DISAGREE` (305; detail: bit per disagreeing lane), the caution FMS DISAGREE
+  and the maintenance message FMS LANE DISAGREE. It clears in the first step without
+  disagreement.
+
+### NVM fault log, layout version 2 (HLR-FCS-214)
+
+Each lane's fault log is in its FRAM (I2C, §6), serialised byte by byte, little-endian
+(`apps/fcs/src/fcs_maint.c`, constants in `fcs_maint_params.h`).
+
+| Address | Bytes | Content |
+|---|---|---|
+| 0 | 20 | Header: marker `0x4C465A41` ("AZFL", u32), layout version 2 (u16), record count (u16), head slot (u16), power cycles (u16), next sequence number (u32), CRC-32 of bytes 0-15 |
+| 64 + 20 k | 20 | Record k (k = 0..255): sequence number (u32), time since power-up in 10 ms (u32), power cycle (u16), fault code (u16), detail (u8), flight phase (u8), law (u8), lane (u8), CRC-32 of bytes 0-15 |
+
+FCS fault codes are 16-bit wherever they are stored or sent (fault table, this log, the
+maintenance text). At power-up a version 1 header (8-bit codes) keeps its power-cycle count and
+sequence number and its records are erased; any other version, a wrong marker or CRC, or an
+impossible count formats the log.
 
 ## 5. SPI devices (lane board)
 
 | CS | Device | Clock | Frame | Check | Read interval | Transfer | Destination |
 |---|---|---|---|---|---|---|---|
-| 0 | IMU, ADIS1647x-like, 16-bit burst | 2 MHz | 22 bytes: command 0x6800, then DIAG_STAT, X/Y/Z gyro, X/Y/Z accel, TEMP_OUT, DATA_CNTR, CHECKSUM (big-endian words) | 16-bit sum of the 18 bytes DIAG_STAT..DATA_CNTR | every minor frame (device output 2 kHz) | 88 us | `hal_imu_t`; `ext.imu_temp_c`, `.imu_diag` |
+| 0 | IMU, ADIS1647x-like, 16-bit burst | 2 MHz | 22 bytes: command 0x6800, then DIAG_STAT, X/Y/Z gyro, X/Y/Z accel, TEMP_OUT, DATA_CNTR, CHECKSUM (big-endian words) | 16-bit sum of the 18 bytes DIAG_STAT..DATA_CNTR | every minor frame (device output 2 kHz) | 88 us | `hal_imu_t` (rates, accelerations, `temp`, `status`, `self_test`) |
 | 1 | ADC, ADS131M08-like | 8 MHz | 30 bytes: STATUS, CH0..CH7 (24-bit signed, full scale 1.2 V), CRC | CRC-16/CCITT-FALSE over 27 bytes, top 16 bits of word 9 | every minor frame | 30 us | inceptors (CH0-3, 1 V per unit), hydraulics (CH4-5, 300 bar/V), RVDT excitation (CH6, valid 0.8-1.0 V) |
-| 2 | Magnetometer | 1 MHz | 15 bytes: command 0xA4, STATUS, X/Y/Z int24 nT, TEMP int16 0.01 deg C, CRC-16 | CRC-16/CCITT-FALSE over STATUS..TEMP (12 bytes) | 10 ms | 120 us | `ext.mag_nt`, `.mag_temp_c`, `.mag_ok` |
+| 2 | Magnetometer | 1 MHz | 15 bytes: command 0xA4, STATUS, X/Y/Z int24 nT, TEMP int16 0.01 deg C, CRC-16 | CRC-16/CCITT-FALSE over STATUS..TEMP (12 bytes) | 10 ms | 120 us | `hal_mag_t` (`mag_read`: valid while the last good frame is at most 30 ms old and STATUS does not report a failure) |
 
-IMU details:
+IMU details (HLR-HAL-064):
 
 - **Scaling.** Gyro LSB is 0.025 deg/s; accelerometer LSB is 0.25 mg; temperature LSB is
   0.1 deg C.
@@ -508,7 +548,10 @@ IMU details:
   - 0x20 sensor failure, also the self-test result;
   - 0x40 memory;
   - 0x80 clock.
-- **Self-test.** Write GLOB_CMD with 0xE804 then 0xE900.
+- **Status bits** (`hal_imu_t.status`): DIAG_STAT bits 8, 9, 10 and 11 give gyro saturation,
+  accelerometer saturation, temperature and BIT failure (`HAL_IMU_ST_*`).
+- **Self-test.** Write GLOB_CMD with 0xE804 then 0xE900. The result (`hal_imu_t.self_test`) is
+  "not run" until DIAG_STAT bit 12 (done) is set, then failed (bit 13) or passed.
 - **Faults.** A stopped sample counter makes the data invalid after 5 ms (`0x0404`). A checksum
   error is `0x0402`, a failed transfer `0x0401`, and a set diagnostic flag `0x0403`.
 
@@ -547,7 +590,7 @@ Registers are 16-bit big-endian. A transaction that is not acknowledged is retri
 | 0x40 | INA226 | 0x02 | Bus voltage | uint16 × 1.25 mV (28 V = 0x5780) | CBIT power rail, 100 ms; two reads must agree within 0.25 V (`0x0504`) |
 | 0x40 | INA226 | 0x04 | Current (calibrated) | int16 × 0.1 mA (1.2 A = 0x2EE0) | CBIT lane current, 100 ms |
 | 0x40 | INA226 | 0xFE | Manufacturer ID | 0x5449 | I/O test |
-| 0x50 | FRAM 8 KiB | 2-byte address | NVM, 64-byte chunks | n/a | `nvm_read`/`nvm_write`; CBIT checks one 1 KiB page per second against its learned CRC-32 |
+| 0x50 | FRAM 8 KiB | 2-byte address | NVM, 64-byte chunks | n/a | `nvm_read`/`nvm_write` (fault log §4, AZOS NVM window); CBIT checks one 1 KiB page per second against its learned CRC-32 |
 
 Out-of-range values are reported: implausible readings use `0x0503` and `0x0506`, and an NVM
 address outside the FRAM uses `0x0507`.
@@ -555,7 +598,7 @@ address outside the FRAM uses `0x0507`.
 Bus time at 400 kHz:
 
 - one register read is about 50 bits, roughly 125 us;
-- one 64-byte FRAM chunk is about 605 bits, roughly 1.5 ms.
+- one 64-byte FRAM chunk is about 616 bits, roughly 1.5 ms.
 
 ## 7. Discretes and frequency input
 
@@ -592,7 +635,7 @@ fault-log format).
   | Code range | Group |
   |---|---|
   | 0x01xx | A429 |
-  | 0x02xx | CAN |
+  | 0x02xx | CAN (both buses; the detail carries the bus where it matters) |
   | 0x03xx | CCDL |
   | 0x04xx | SPI |
   | 0x05xx | I2C and NVM |
@@ -600,13 +643,16 @@ fault-log format).
   | 0x07xx | CBIT |
 
   The full list, with the detail word of each code, is in `bus_params.h` (`BP_FLT_*`).
+- **FCS faults.** The CCDL message checks and the FMS disagreement monitor report FCS faults
+  300 to 305 (§4) in the FCS fault table and log.
 - **Where to see them.** The ground station's BUS tab shows the counters and the records.
 
 ## 9. Continuous built-in test (HLR-HAL-036 to 038)
 
 These 17 tests run in each lane. Each result is pass, warn or fail. A failure needs the stated
 number of consecutive failing runs (persistence). Results are in the status JSON as `bus_cbit`
-(see the ground-station ICD) and in the BUS tab.
+(see the ground-station ICD), in the maintenance word (label 350, both pages) and in the BUS
+tab. The CAN tests 4 to 8 cover both CAN buses; their detail carries the bus.
 
 | Id | Test | Period | Limit | Persistence | Fault code |
 |---|---|---|---|---|---|
@@ -614,10 +660,10 @@ number of consecutive failing runs (persistence). Results are in the status JSON
 | 1 | A429 SSM rate | 1 s | ≥ 10 failure or test words per receiver | 1 | 0x0702 |
 | 2 | A429 label refresh | 100 ms | any catalogue label timed out | 1 | 0x0703 |
 | 3 | A429 wrap-around | 100 ms | label 350 not received back within 3 intervals, or different | 2 | 0x0704 |
-| 4 | CAN error state | 10 ms | error passive (warn) or bus-off (fail) | 1 | 0x0705, 0x0706 |
-| 5 | CAN E2E rate | 1 s | ≥ 5 E2E errors | 1 | 0x0707 |
+| 4 | CAN error state | 10 ms | error passive (warn) or bus-off (fail) on either bus | 1 | 0x0705, 0x0706 |
+| 5 | CAN E2E rate | 1 s | ≥ 5 E2E errors on a bus | 1 | 0x0707 |
 | 6 | CAN refresh | 100 ms | any catalogue message timed out | 1 | 0x0708 |
-| 7 | CAN bus load | 1 s | > 70 % | 2 | 0x0709 |
+| 7 | CAN bus load | 1 s | > 70 % on a bus | 2 | 0x0709 |
 | 8 | CAN self-reception | 100 ms | transmitted frames not echoed by the controller | 2 | 0x070A |
 | 9 | CCDL framing | 1 s | ≥ 5 frame errors from a partner | 1 | 0x070B |
 | 10 | IMU SPI | 1 s | ≥ 3 checksum or transfer failures | 1 | 0x070C |
@@ -638,7 +684,8 @@ that lane (for the CCDL, on that lane's transmitter, so the partners detect it).
 |---|---|---|
 | ahrs, adc, ra, gnss | `ber` (1e-3 per bit), `drop` (0.5), `babble`, `label` (XOR 0200), `ssm` (failure), `sdi` (wrong installation), `off` | parity, label, SDI, SSM, timeout; CBIT 0-2 |
 | wrap | `ber`, `drop`, `off` | CBIT 3 |
-| can | `ber`, `drop`, `babble` (an EEC-priority node, 50 % of arbitrations), `stuck` (frozen counters), `crc`, `rci`, `dlc`, `off` (cut stub), `busoff`, `echo` | E2E, ID, RCI, DLC, timeout, bus errors, passive, bus-off; CBIT 4-8 |
+| can (CAN-A) | `ber`, `drop`, `babble` (a high-priority node, 50 % of arbitrations), `stuck` (frozen counters), `crc`, `rci`, `dlc`, `off` (cut stub), `busoff`, `echo` | E2E, ID, RCI, DLC, timeout, bus errors, passive, bus-off; CBIT 4-8 |
+| canb (CAN-B) | as for `can` | as for `can`, on CAN-B |
 | ccdl | `ber`, `drop`, `babble`, `off` | FCS, abort, format at both partners; CBIT 9; FCS CCDL monitor |
 | imu | `ber`, `stuck` (DATA_CNTR frozen), `off` | checksum, stale, transfer; CBIT 10 |
 | ain, mag | `ber`, `off` | CRC, transfer; CBIT 11, 12 |
@@ -646,10 +693,21 @@ that lane (for the CCDL, on that lane's transmitter, so the partners detect it).
 | board | `temp` (110 deg C), `volt` (20 V), `current` (3.5 A), `fram` (page 7, or the page given) | CBIT 14-16 |
 | din | `switch` (engine 1 or 2) | `0x0601` |
 
-`tests/scenarios/test_bus_faults.c` injects 38 of these on lane B in hover. For each one it
+`tests/scenarios/test_bus_faults.c` injects 45 of these on lane B in hover. For each one it
 checks four things:
 
 - the expected fault code appears on the faulty lane only, or on both partners for the CCDL;
 - the CBIT test fails;
 - the affected FCS sensor group goes invalid;
 - the aircraft keeps flying.
+
+It also injects, into lane A's CCDL receiver, HDLC frames from lane B that pass the frame check
+but fail each application check in turn (length, CRC, version, type, lane), and checks that
+lane A reports the matching FCS fault (300 to 304) for that channel and sender only.
+
+## 11. Open items
+
+- **I2C during fault-log bursts.** Each NVM write is followed by a read-back of the 1 KiB
+  pages it touched. One fault-log record (record and header pages) costs about 20 kbit; a burst
+  of records logged in consecutive 80 Hz frames would exceed the I2C capacity. The periodic
+  I2C load is 2.8 %. Options: verify only the bytes written, or limit the log write rate.

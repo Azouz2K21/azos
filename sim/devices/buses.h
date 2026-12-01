@@ -7,10 +7,12 @@
  * sets the lane's timer, lets the sensor LRUs put their ARINC 429 words on the lines, delivers
  * the words and CAN frames whose transmission has ended into the receivers, and sets the
  * discrete inputs and the rotor speed capture. SPI and I2C devices answer synchronously while
- * the lane runs. After all lanes have ticked, buses_step() runs the CAN buses (arbitration,
- * bit timing, errors, the MCE, EIU, DMU and FQU nodes), the CCDL link and the FCC ARINC 429
- * output. The MCE and EIU models write the commands they accept into the lane's act_cmd and
- * eng_cmd registers, which the backplane then uses.
+ * the lane runs. After all lanes have ticked, buses_step() runs the two CAN buses of each lane
+ * (arbitration, bit timing, errors; CAN-A with the lane's channel of each actuator MCE, CAN-B with
+ * the EIU, DMU, FQU and MDL nodes), the CCDL link and the FCC ARINC 429 output. The servo commands
+ * go to the MCE firmware of sim/actuator.c, which sends its status frames back; the EIU model
+ * writes the engine commands it accepts into the lane's eng_cmd register and the MCE bus
+ * interfaces the servo engage interlock into act_cmd, which the backplane then uses.
  *
  * Fault injection: `bus <bus> <lane> <fault> [value]` (see buses_command()).
  */
@@ -23,9 +25,9 @@
 
 #include "bus_types.h"
 
-/** Power-up of the simulator: no faults, full tanks, no monitor watcher. */
+/** Power-up of the simulator: no faults, no monitor watcher. */
 void buses_init(sim_buses_t *b, void *world);
-/** Simulator restart (reset, start condition, scenario): remove every bus fault, refill. */
+/** Simulator restart (reset, start condition, scenario): remove every bus fault. */
 void buses_restart(sim_buses_t *b);
 /** Power-on reset of a lane: device state cleared, transfer functions bound to its registers. */
 void buses_lane_boot(void *world, uint8_t lane);

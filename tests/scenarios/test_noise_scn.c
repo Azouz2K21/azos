@@ -68,7 +68,7 @@ static bool ns_fault(int l, fcs_fault_t code, unsigned detail)
     unsigned i;
     for (i = 0; i < p2->n_faults; i++) {
         const fcs_fault_entry_t *f = &p2->faults[i];
-        if (f->active && f->code == (uint8_t)code && (detail == 0xFFu || f->detail == detail)) return true;
+        if (f->active && f->code == (uint16_t)code && (detail == 0xFFu || f->detail == detail)) return true;
     }
     return false;
 }
@@ -78,7 +78,7 @@ static bool ns_fault(int l, fcs_fault_t code, unsigned detail)
  * (FLT_OS_*) are left out: on the host they measure the wall-clock time of a release, which the
  * desktop scheduler stretches when other programs run; they are counted and printed separately.
  */
-static bool ns_counted(uint8_t code)
+static bool ns_counted(uint16_t code)
 {
     return (code < (uint8_t)FLT_OS_BUDGET) || (code > (uint8_t)FLT_OS_OTHER);
 }

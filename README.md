@@ -364,8 +364,10 @@ times; one budget overrun on the loaded desktop host is logged as a caution.
 ![OS tab: schedule, major-frame timeline, CBIT results and fault log of lane B](docs/images/os.png)
 
 **Avionics buses.** The BUS tab shows the frames on one lane's buses with their decoded values,
-the load and error count of each bus, the CAN controller state, the continuous built-in test
-results of all three lanes and the HAL fault records. It can also inject bus faults. Here lane
+the load and error count of each bus, the state and design load of both CAN controllers, the
+status of every label and CAN message as the lane's HAL sees it (MESSAGES view: fresh, stale,
+SSM, invalid, rejected), the continuous built-in test results of all three lanes and the HAL
+fault records. It can also inject bus faults. Here lane
 B's CAN bus has a bit error rate of 2e-3 and its AHRS line 1e-2. Error frames are shown in red,
 the controller is error passive, and the A429 parity CBIT test has failed on lane B only.
 
@@ -570,15 +572,24 @@ messages:
 - *ARINC 429*: AHRS, air data (including raw pitot and static pressure, TAT, OAT and probe
   heat), radar altimeter and GNSS, with label, SDI, SSM and parity checks. The FCC also
   transmits a maintenance word, which comes back on a wrap-around receiver.
-- *CAN 2.0B with ARINC 825 identifiers*: one 1 Mbit/s bus per lane. It carries the actuator
-  motor control electronics (MCE, one channel per lane on each actuator), the engine interface
-  units (N1, N2, TOT, torque, oil, vibration, fuel flow and pressure), the drive-train monitor
-  (gearbox oil, chips, vibration) and fuel quantity. Every payload has an end-to-end CRC-8 and
-  an alive counter.
-- *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422.
+- *CAN 2.0B with ARINC 825 identifiers*: two buses per lane. CAN-A (1 Mbit/s) carries only
+  the actuator motor control electronics (MCE, one channel per lane on each actuator), with one
+  message definition and one encoder and decoder shared by the FCC and the MCE firmware. CAN-B
+  (500 kbit/s) carries the engine interface units (N1, N2, TOT, torque, oil, fuel flow and
+  pressure, chips, filters), the drive-train monitor (gearbox oil, chips, vibration, torque),
+  the fuel quantity unit and the mission data loader's flight-management route. Every payload
+  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 43.6 %; a unit
+  test computes the worst case of every bus from the schedule tables and fails above 50 %.
+- *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422. The sensor and command
+  messages inside are serialised byte by byte in a versioned layout with their own CRC-32; each
+  receive check (length, CRC, version, type, lane) has its own fault code. The lanes also share
+  their flight-management state (route, waypoint, phase): a lane that alone differs takes the
+  others' waypoint and phase, and a lasting disagreement raises FMS DISAGREE.
 - *Board buses*: an SPI IMU burst with checksum (temperature, diagnostics, self-test), an SPI
   ADC and magnetometer with CRC-16, I2C TMP117, INA226 and FRAM, plus discretes.
 
+Every sensor, actuator, engine, drive-train, fuel and route value reaches the flight software
+through the bus that carries it; nothing is passed from the simulator to a lane by register.
 The drivers are airborne code: fixed-width types, byte-by-byte encoding and no dynamic memory.
 The simulator models the timing: bit-level CAN arbitration with stuffing and error counters,
 word times, latency and bus load. The SITL HAL decodes the real frames, and receive-side

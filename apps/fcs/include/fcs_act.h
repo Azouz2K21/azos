@@ -64,12 +64,11 @@ typedef struct {
 
 /** Actuator management data of P0. */
 typedef struct {
-    uint8_t seq;                              /**< Command sequence number. */
     hal_mce_status_t st[HAL_ACTS];            /**< Last accepted status of the own channels. */
     bool have[HAL_ACTS];                      /**< A status was accepted since start. */
-    uint16_t last_seq[HAL_ACTS];              /**< Sequence number of the last status seen. */
+    uint16_t last_seq[HAL_ACTS];              /**< Sequence number of the last status seen (status 2 frames accepted). */
     uint8_t stale[HAL_ACTS];                  /**< Frames without a fresh, intact status. */
-    uint8_t bad[HAL_ACTS];                    /**< Consecutive statuses failing the check word. */
+    uint8_t bad[HAL_ACTS];                    /**< Status frames rejected in a row (end-to-end check, from the HAL). */
     fcs_act_chan_t ch[HAL_ACTS][HAL_LANES];   /**< Every channel (own: status; others: CCDL). */
     fcs_act_unit_t unit[HAL_ACTS];            /**< Every actuator. */
     bool disengage[HAL_ACTS];                 /**< Own channel commanded off (latched). */
@@ -80,10 +79,6 @@ typedef struct {
     uint8_t reset_frames;                     /**< Frames left with the reset request. */
 } fcs_act_p0_t;
 
-/** Check word of an MCE command (hal.h serialisation), with azos_crc32. */
-uint32_t fcs_act_cmd_check(uint8_t act, uint8_t lane, const hal_mce_cmd_t *c);
-/** Check word of an MCE status (hal.h serialisation), with azos_crc32. */
-uint32_t fcs_act_status_check(uint8_t act, uint8_t lane, const hal_mce_status_t *st);
 /** P0 input: accept the own channels' statuses and classify them. */
 void fcs_act_input(fcs_act_p0_t *A, uint8_t lane, const hal_act_fb_t *fb, const ccdl_cmd_msg_t rx[HAL_LANES],
                    const bool fresh[HAL_LANES]);

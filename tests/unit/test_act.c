@@ -1,7 +1,7 @@
 /**
  * @file test_act.c
- * @brief Unit tests of actuator management: the bus check words (flight software against the
- *        independent MCE implementation), the channel records exchanged on the CCDL and
+ * @brief Unit tests of actuator management: the actuator-bus protocol (mce_icd.c, shared by the
+ *        flight computer HAL and the MCE firmware), the channel records exchanged on the CCDL and
  *        published as the actuator view, status acceptance, force-fight equalisation and
  *        disengagement; and of the simulated MCE channels (current, inner and position loops,
  *        engage logic and each self-monitor) on a stand-alone actuator plant.
@@ -11,10 +11,13 @@
 #include <string.h>
 
 #include "actuator_params.h"
+#include "bus_icd.h"
 #include "commands.h"
+#include "e2e.h"
 #include "fcs_act.h"
 #include "fcs_act_params.h"
 #include "fcs_internal.h"
+#include "mce_icd.h"
 #include "ut.h"
 #include "world.h"
 
@@ -48,7 +51,7 @@ static bool g_engage[ACT_CH];
 static bool g_lane_on[ACT_CH];
 static bool g_reset[ACT_CH];
 static int g_corrupt[ACT_CH]; /* commands of the lane still to corrupt */
-static uint8_t g_seq;
+static e2e_tx_t g_tx[ACT_CH][ACT_N]; /* alive counters of the lanes' servo command frames */
 static long g_step;
 static const double DT = WORLD_STEP_US * 1e-6;
 
@@ -71,34 +74,35 @@ static void plant_setup(void)
         g_reset[l] = false;
         g_corrupt[l] = 0;
     }
-    g_seq = 0;
+    memset(g_tx, 0, sizeof(g_tx));
     g_step = 0;
 }
 
-/** One FCS frame of commands from every lane (as fcs_act_output would send). */
+/** One FCS frame of servo command frames from every lane (as the HAL sends what fcs_act_output
+    gives: mce_icd payload, end-to-end protected, on CAN-A). A corrupted frame has a wrong CRC. */
 static void plant_send(void)
 {
     uint8_t l, a;
-    g_seq++;
+    uint8_t dlc = bus_can_defs[BC_ACT_CMD].dlc;
     for (l = 0; l < ACT_CH; l++) {
-        hal_act_cmd_t c;
-        memset(&c, 0, sizeof(c));
+        act_sys_power(&S, l, g_lane_on[l], g_lane_on[l]);
         for (a = 0; a < ACT_N; a++) {
-            hal_mce_cmd_t *m = &c.mce[a];
-            c.pos[a] = (float)g_cmd[a];
-            m->pos = (float)g_cmd[a];
-            m->engage = g_engage[l] ? 1u : 0u;
-            m->reset = g_reset[l] ? 1u : 0u;
-            m->seq = g_seq;
-            m->check = mce_cmd_check(a, l, m);
+            hal_mce_cmd_t m;
+            uint8_t d[BP_CAN_DATA_MAX];
+            memset(&m, 0, sizeof(m));
+            m.pos = (float)g_cmd[a];
+            m.engage = g_engage[l] ? 1u : 0u;
+            m.reset = g_reset[l] ? 1u : 0u;
+            mce_icd_cmd_encode(&m, d);
+            e2e_protect(&g_tx[l][a], bus_can_data_id(BC_ACT_CMD, a, l), d, dlc);
             if (g_corrupt[l] > 0) {
-                m->check ^= 1u;
+                d[BP_E2E_CRC_BYTE] ^= 1u;
             }
+            (void)act_sys_bus_cmd(&S, l, a, d, dlc);
         }
         if (g_corrupt[l] > 0) {
             g_corrupt[l]--;
         }
-        act_sys_command(&S, l, &c, g_lane_on[l], g_lane_on[l]);
     }
 }
 
@@ -143,48 +147,74 @@ static bool all_engaged(void)
 
 /* ---- Flight software: bus, records, status acceptance, equalisation ---------------------------- */
 
-/* @verifies HLR-FCS-170 HLR-FCS-171 HLR-HAL-040 HLR-HAL-041 LLR-FCS-ACT-001 LLR-FCS-ACT-003 LLR-FCS-ACT-004 LLR-FCS-ACT-007 LLR-FCS-ACT-008 */
-static void t_act_check_words(void)
+/* @verifies HLR-HAL-062 HLR-HAL-040 HLR-HAL-041 LLR-HAL-MCE-001 LLR-HAL-MCE-002 LLR-HAL-MCE-003 LLR-HAL-MCE-004 LLR-HAL-MCE-005 LLR-HAL-MCE-006 */
+static void t_act_mce_protocol(void)
 {
     int i;
     for (i = 0; i < 300; i++) {
-        hal_mce_cmd_t c;
-        hal_mce_status_t s;
+        hal_mce_cmd_t c, cb;
+        hal_mce_status_t s, sb;
+        uint8_t d[BP_CAN_DATA_MAX];
         uint8_t a = (uint8_t)(rnd() % HAL_ACTS);
         uint8_t l = (uint8_t)(rnd() % HAL_LANES);
-        uint32_t ref;
+        e2e_tx_t tx;
+        e2e_rx_t rx;
+        uint8_t dlc = bus_can_defs[BC_ACT_CMD].dlc;
         memset(&c, 0, sizeof(c));
+        memset(&tx, 0, sizeof(tx));
+        memset(&rx, 0, sizeof(rx));
         c.pos = (float)((int)(rnd() % 2001u) - 1000) / 1000.0f;
         c.engage = (uint8_t)(rnd() & 1u);
         c.reset = (uint8_t)(rnd() & 1u);
-        c.seq = (uint8_t)rnd();
-        ref = fcs_act_cmd_check(a, l, &c);
-        UT_EQ(ref, mce_cmd_check(a, l, &c));
-        c.pos += 1e-6f;
-        UT_ASSERT(fcs_act_cmd_check(a, l, &c) != ref);
-        c.pos -= 1e-6f;
-        UT_ASSERT(fcs_act_cmd_check((uint8_t)((a + 1u) % HAL_ACTS), l, &c) != ref); /* addressed */
-        UT_ASSERT(fcs_act_cmd_check(a, (uint8_t)((l + 1u) % HAL_LANES), &c) != ref);
+        mce_icd_cmd_encode(&c, d);
+        e2e_protect(&tx, bus_can_data_id(BC_ACT_CMD, a, l), d, dlc);
+        /* addressed: another actuator's or lane's data ID fails the CRC */
+        UT_EQ(e2e_check(&rx, bus_can_data_id(BC_ACT_CMD, (uint8_t)((a + 1u) % HAL_ACTS), l), d, dlc,
+                        BP_E2E_MAX_DELTA), E2E_WRONG_CRC);
+        UT_EQ(e2e_check(&rx, bus_can_data_id(BC_ACT_CMD, a, (uint8_t)((l + 1u) % HAL_LANES)), d, dlc,
+                        BP_E2E_MAX_DELTA), E2E_WRONG_CRC);
+        UT_EQ(e2e_check(&rx, bus_can_data_id(BC_ACT_CMD, a, l), d, dlc, BP_E2E_MAX_DELTA), E2E_INITIAL);
+        memset(&cb, 0, sizeof(cb));
+        UT_ASSERT(mce_icd_cmd_decode(d, &cb));
+        UT_NEAR(cb.pos, c.pos, BP_SCALE_POS);
+        UT_EQ(cb.engage, c.engage);
+        UT_EQ(cb.reset, c.reset);
 
         memset(&s, 0, sizeof(s));
-        s.seq = (uint16_t)rnd();
         s.state = (uint8_t)(rnd() % 4u);
         s.disc = (uint8_t)(rnd() & 0x0Fu);
         s.xalive = (uint8_t)(rnd() & 7u);
         s.bit = rnd() & 0x1FFFu;
         s.pos = (float)(rnd() % 1000u) / 999.0f;
-        s.inner = -(float)(rnd() % 1000u) / 500.0f;
-        s.cmd = (float)(rnd() % 1000u) / 1000.0f;
+        s.cmd = -(float)(rnd() % 1000u) / 1000.0f;
         s.current = (float)(rnd() % 4000u) / 1000.0f - 2.0f;
-        s.temp_coil = 40.0f + (float)(rnd() % 100u);
-        s.temp_elec = 40.0f + (float)(rnd() % 80u);
-        s.supply = 27.5f + (float)(rnd() % 10u) / 10.0f;
-        s.dp[0] = (float)(rnd() % 200u);
-        s.dp[1] = -(float)(rnd() % 200u);
-        ref = fcs_act_status_check(a, l, &s);
-        UT_EQ(ref, mce_status_check(a, l, &s));
-        s.bit ^= 0x10u;
-        UT_ASSERT(fcs_act_status_check(a, l, &s) != ref);
+        memset(&sb, 0, sizeof(sb));
+        mce_icd_sts1_encode(&s, (rnd() & 1u) != 0u, d);
+        UT_EQ(mce_icd_sts1_decode(d, &sb), (d[BP_E2E_CTR_BYTE] & BP_F_ACT_LVDT_OK) != 0u);
+        UT_NEAR(sb.pos, s.pos, BP_SCALE_POS);
+        UT_NEAR(sb.cmd, s.cmd, BP_SCALE_POS);
+        UT_NEAR(sb.current, s.current, BP_SCALE_CUR);
+        mce_icd_sts2_encode(&s, d);
+        mce_icd_sts2_decode(d, &sb);
+        UT_EQ(sb.state, s.state);
+        UT_EQ(sb.disc, s.disc);
+        UT_EQ(sb.xalive, s.xalive);
+        UT_EQ(sb.bit, s.bit);
+    }
+    {
+        /* a position beyond BP_MCE_CMD_RANGE decodes but is refused */
+        hal_mce_cmd_t c;
+        uint8_t d[BP_CAN_DATA_MAX];
+        memset(&c, 0, sizeof(c));
+        c.pos = 1.0f;
+        mce_icd_cmd_encode(&c, d);
+        UT_ASSERT(mce_icd_cmd_decode(d, &c));
+        d[BP_E2E_DATA_BYTE] = 0x7Fu; /* field 0 big-endian: +32767 counts, then 0x7FFF -> 1.0 */
+        d[BP_E2E_DATA_BYTE + 1u] = 0xFFu;
+        UT_ASSERT(mce_icd_cmd_decode(d, &c));
+        c.pos = 1.2f;
+        mce_icd_cmd_encode(&c, d);
+        UT_ASSERT(!mce_icd_cmd_decode(d, &c) || (c.pos <= BP_MCE_CMD_RANGE));
     }
 }
 
@@ -252,7 +282,7 @@ static void t_act_records_and_view(void)
     }
 }
 
-/* @verifies HLR-FCS-171 HLR-FCS-172 LLR-FCS-ACT-009 LLR-FCS-ACT-012 LLR-FCS-ACT-013 LLR-FCS-ACT-014 */
+/* @verifies HLR-FCS-171 HLR-FCS-172 HLR-HAL-062 LLR-FCS-ACT-009 LLR-FCS-ACT-012 LLR-FCS-ACT-013 LLR-FCS-ACT-014 */
 static void t_act_status_acceptance(void)
 {
     static fcs_act_p0_t A;
@@ -270,7 +300,6 @@ static void t_act_status_acceptance(void)
         s->state = HAL_MCE_ST_ENGAGED;
         s->xalive = 7u;
         s->current = 0.5f;
-        s->check = fcs_act_status_check(a, 0, s);
         /* lanes B and C: their channels engaged and hearing lane A's channel */
         put_record(&rx[1].act[a * FCS_ACT_REC_BYTES], FCS_CH_ENGAGED, 7u, 0.0f);
         put_record(&rx[2].act[a * FCS_ACT_REC_BYTES], FCS_CH_ENGAGED, 7u, 0.0f);
@@ -307,19 +336,21 @@ static void t_act_status_acceptance(void)
     fcs_act_input(&A, 0, &fb, rx, fresh);
     UT_EQ(A.ch[0][0].flags, FCS_ACTF_LOST);
     fresh[1] = fresh[2] = true;
-    /* a new intact status recovers it */
+    /* a new status (one more frame accepted by the HAL) recovers it */
     for (a = 0; a < HAL_ACTS; a++) {
         fb.mce[a].seq = 2u;
-        fb.mce[a].check = fcs_act_status_check(a, 0, &fb.mce[a]);
     }
     fcs_act_input(&A, 0, &fb, rx, fresh);
     UT_EQ(A.ch[1][0].state, FCS_CH_ENGAGED);
     UT_EQ(A.ch[1][0].flags, 0);
-    /* new statuses failing the check word: invalid on the third */
+    /* status frames rejected by the HAL (end-to-end check): invalid on the third in a row */
     for (f = 0; f < (int)FCS_ACT_BAD_FRAMES; f++) {
         for (a = 0; a < HAL_ACTS; a++) {
-            fb.mce[a].seq = (uint16_t)(10 + f);
-            fb.mce[a].check = (a == 1u) ? 0xDEADBEEFu : fcs_act_status_check(a, 0, &fb.mce[a]);
+            if (a == 1u) {
+                fb.mce[a].rejects = (uint8_t)(f + 1);
+            } else {
+                fb.mce[a].seq = (uint16_t)(10 + f);
+            }
         }
         UT_EQ(A.ch[1][0].state, FCS_CH_ENGAGED);
         fcs_act_input(&A, 0, &fb, rx, fresh);
@@ -361,13 +392,10 @@ static void t_act_equalisation_and_force_fight(void)
     UT_NEAR(cmd.mce[0].pos, 0.1f + eq1, 1e-7);
     UT_EQ(cmd.mce[0].engage, 1);
     UT_EQ(cmd.mce[0].reset, 0);
-    UT_EQ(cmd.mce[0].check, fcs_act_cmd_check(0, 0, &cmd.mce[0]));
-    UT_EQ(cmd.mce[0].seq, 0);
     for (f = 0; f < 2000; f++) {
         fcs_act_output(&A, 0, true, &h, rx, fresh, hyd, &cmd);
     }
     UT_NEAR(A.unit[0].eq, -FCS_ACT_EQ_LIMIT, 1e-7); /* limited */
-    UT_EQ(cmd.mce[0].seq, 2000 % 256);
     UT_EQ(cmd.mce[0].engage, 1); /* 0.3 A is below the force-fight limit (1 A) */
     /* rigging: commanded positions without the equalisation */
     h.rig_active = true;
@@ -537,7 +565,26 @@ static void t_mce_engage_logic(void)
     UT_ASSERT(act_sys_status(&S, 0, 0, &st));
     UT_EQ(st.state, HAL_MCE_ST_ENGAGED);
     UT_EQ(st.xalive, 7);
-    UT_EQ(st.check, mce_status_check(0, 0, &st));
+    {
+        /* the status frames the channel puts on CAN-A carry it, end-to-end protected */
+        hal_mce_status_t rd;
+        uint8_t d[BP_CAN_DATA_MAX];
+        e2e_rx_t rx;
+        memset(&rx, 0, sizeof(rx));
+        memset(&rd, 0, sizeof(rd));
+        UT_ASSERT(act_sys_bus_status(&S, 0, 0, BC_ACT_STS2, 0.0f, true, d));
+        UT_EQ(e2e_check(&rx, bus_can_data_id(BC_ACT_STS2, 0, 0), d, bus_can_defs[BC_ACT_STS2].dlc,
+                        BP_E2E_MAX_DELTA), E2E_INITIAL);
+        mce_icd_sts2_decode(d, &rd);
+        UT_EQ(rd.state, HAL_MCE_ST_ENGAGED);
+        UT_EQ(rd.xalive, 7);
+        UT_ASSERT(act_sys_bus_status(&S, 0, 0, BC_ACT_STS2, 0.0f, true, d));
+        UT_EQ(e2e_check(&rx, bus_can_data_id(BC_ACT_STS2, 0, 0), d, bus_can_defs[BC_ACT_STS2].dlc,
+                        BP_E2E_MAX_DELTA), E2E_OK);
+        UT_ASSERT(act_sys_bus_status(&S, 0, 0, BC_ACT_STS1, 0.25f, true, d));
+        UT_ASSERT(mce_icd_sts1_decode(d, &rd));
+        UT_NEAR(rd.pos, 0.25, BP_SCALE_POS); /* the lane's LVDT report */
+    }
     g_engage[1] = true;
     plant_run(0.05);
     UT_EQ(S.u[0].ch[1].state, HAL_MCE_ST_ENGAGED);
@@ -696,7 +743,7 @@ void suite_act(void);
 void suite_act(void)
 {
     static const ut_case_t cases[] = {
-        { "actuator bus: check words agree with the MCE's", t_act_check_words },
+        { "actuator bus: one protocol for the FCC HAL and the MCE", t_act_mce_protocol },
         { "actuator records: CCDL and view packing", t_act_records_and_view },
         { "actuator status: acceptance, stale, invalid, lost cause", t_act_status_acceptance },
         { "actuator commands: equalisation, force fight, reset, solo", t_act_equalisation_and_force_fight },

@@ -59,6 +59,8 @@ typedef struct {
     bool cmd_fresh[HAL_LANES];                   /**< Command message fresh and intact. */
     uint32_t last_cmd_seq[HAL_LANES];            /**< Last sequence seen per lane. */
     uint8_t cmd_stale[HAL_LANES];                /**< Consecutive stale frames per lane. */
+    azos_u8 ccdl_rej[HAL_LANES][CCDL_CHANNELS];      /**< Checks failed by recent messages, bit (1 << fcs_ccdl_result_t). */
+    azos_u8 ccdl_rej_hold[HAL_LANES][CCDL_CHANNELS]; /**< Frames left to hold them. */
     uint8_t ccdl_ok;                             /**< Links currently healthy, lane bits. */
     fcs_voted_t v;                               /**< Voted sensors. */
     uint8_t sens_failed[SG_COUNT];               /**< Latched sensor failures, lane bits. */
@@ -160,7 +162,7 @@ typedef struct {
 
 /** Tracked fault. */
 typedef struct {
-    uint8_t code;      /**< fcs_fault_t. */
+    azos_u16 code;     /**< fcs_fault_t (16 bits: codes above 255 exist). */
     uint8_t detail;    /**< Fault detail. */
     bool active;       /**< Condition present. */
     bool logged;       /**< Written to the fault log. */

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "fcs_ccdl.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
@@ -44,6 +45,28 @@ void fcs_p0_init(void *arg, azos_start_t start)
 }
 
 /**
+ * @brief Age the rejected-message indications of the CCDL links.
+ *
+ * @llr LLR-FCS-CCD-003 ccdl_reject_age shall count down the hold time of the rejected-message
+ *      indication of each lane and channel and clear the indication when it has run out.
+ * @trace HLR-FCS-211
+ */
+static void ccdl_reject_age(fcs_p0_t *p0)
+{
+    azos_u8 j;
+    azos_u8 ch;
+    for (j = 0u; j < (azos_u8)HAL_LANES; j++) {
+        for (ch = 0u; ch < (azos_u8)CCDL_CHANNELS; ch++) {
+            if (p0->ccdl_rej_hold[j][ch] > 0u) {
+                p0->ccdl_rej_hold[j][ch]--;
+            } else {
+                p0->ccdl_rej[j][ch] = 0u;
+            }
+        }
+    }
+}
+
+/**
  * @brief Read this lane's sensors and broadcast them on the CCDL.
  *
  * @llr LLR-FCS-INP-001 The input process shall add one to the minor-frame counter.
@@ -53,8 +76,10 @@ void fcs_p0_init(void *arg, azos_start_t start)
  * @llr LLR-FCS-INP-101 The input process shall read the magnetometer when the HAL provides it
  *      (group SG_MAG), and condition the message with fcs_cond_input before completing it.
  * @llr LLR-FCS-INP-003 The input process shall complete the sensor message with the counter,
- *      lane, lane state and a CRC-32 of the preceding bytes, send it on CCDL channel 0 and
+ *      lane and lane state, serialise it with fcs_ccdl_sens_encode, send it on CCDL channel 0 and
  *      keep it as this lane's fresh message.
+ * @llr LLR-FCS-INP-004 The input process shall first age the rejected-message indications of the
+ *      CCDL links (ccdl_reject_age).
  * @llr LLR-FCS-INP-201 The sensor message shall carry this lane's latest route upload number,
  *      route CRC and route validation result from the flight management.
  * @llr LLR-FCS-INP-601 The input process shall pass the actuator feedback (with the MCE
@@ -71,9 +96,11 @@ void fcs_proc_input(void *arg)
     hal_cockpit_t ck;
     hal_act_fb_t fb;
     hal_power_t pw;
+    azos_u8 wire[FCS_CCDL_SENS_BYTES];
     uint16_t valid = 0u;
     uint8_t i;
 
+    ccdl_reject_age(p0);
     p0->seq++;
     (void)memset(m, 0, sizeof(*m));
     if (h->imu_read(c, &m->imu) == HAL_OK) { valid |= (uint16_t)(1u << SG_IMU); }
@@ -120,8 +147,7 @@ void fcs_proc_input(void *arg)
     m->seq = p0->seq;
     m->lane = l->lane;
     m->state = (uint8_t)p0->state;
-    m->crc = azos_crc32(0u, m, offsetof(ccdl_sensor_msg_t, crc));
-    (void)h->ccdl_send(c, CCDL_CH_SENSORS, m, (uint16_t)sizeof(*m));
+    (void)h->ccdl_send(c, CCDL_CH_SENSORS, wire, fcs_ccdl_sens_encode(m, wire));
     p0->rx_sens[l->lane] = *m;
     p0->sens_fresh[l->lane] = true;
 }
@@ -129,39 +155,60 @@ void fcs_proc_input(void *arg)
 /**
  * @brief Receive another lane's message on a CCDL channel and check it.
  *
- * @llr LLR-FCS-CCD-001 A CCDL message shall be accepted as fresh only when the HAL returns it
- *      with the expected length, its CRC-32 matches, its lane field equals the sending lane,
- *      and its counter differs from the last accepted one and is later than it (less than 2^31
- *      ahead, modulo 2^32). Once the link's stale count has reached CCDL_STALE_LIMIT, any
- *      counter that differs from the last accepted one shall be accepted, so that a restarted
- *      lane is taken back.
+ * @llr LLR-FCS-CCD-001 A CCDL message shall be accepted as fresh only when the HAL returns it,
+ *      it passes the checks of the channel's decoder (fcs_ccdl_sens_decode or
+ *      fcs_ccdl_cmd_decode: length, CRC-32, layout version, type and sending lane), and its
+ *      counter differs from the last accepted one and is later than it (less than
+ *      FCS_CCDL_SEQ_HALF ahead, modulo 2^32). Once the link's stale count has reached
+ *      CCDL_STALE_LIMIT, any counter that differs from the last accepted one shall be accepted, so
+ *      that a restarted lane is taken back. Only an accepted message shall replace the lane's
+ *      stored message.
  * @llr LLR-FCS-CCD-002 Each rejected frame shall add one to the link's stale count (saturating)
  *      and each accepted frame shall reset it.
- * @trace HLR-FCS-010, HLR-FCS-015
+ * @llr LLR-FCS-CCD-004 A message failing a decoder check shall set the bit (1 << result) of that
+ *      check in the rejected-message indication of the lane and channel and hold it for
+ *      FCS_CCDL_REJ_HOLD frames.
+ * @trace HLR-FCS-010, HLR-FCS-015, HLR-FCS-211
  */
-static bool ccdl_receive(const fcs_lane_t *l, uint8_t from, uint8_t ch, void *buf, uint16_t size,
-                         size_t crc_off, uint32_t *last_seq, uint8_t *stale)
+static azos_bool ccdl_receive(fcs_lane_t *l, azos_u8 from, azos_u8 ch)
 {
-    uint16_t len = 0u;
-    bool ok = false;
-    hal_status_t st = l->hal->ops->ccdl_recv(l->hal->ctx, from, ch, buf, size, &len);
-    if ((st == HAL_OK) && (len == size)) {
-        const uint8_t *b = (const uint8_t *)buf;
-        uint32_t crc;
-        uint32_t seq;
-        (void)memcpy(&crc, &b[crc_off], sizeof(crc));
-        (void)memcpy(&seq, b, sizeof(seq));
-        uint32_t ahead = seq - *last_seq;
-        bool newer = (ahead != 0u) && ((ahead < 0x80000000u) || (*stale >= CCDL_STALE_LIMIT));
-        if ((crc == azos_crc32(0u, buf, crc_off)) && (b[4] == from) && newer) {
-            ok = true;
-            *last_seq = seq;
+    fcs_p0_t *p0 = &l->p0;
+    azos_u8 buf[HAL_CCDL_MAX];
+    azos_u16 len = 0u;
+    azos_bool ok = AZOS_FALSE;
+    azos_bool sens = (ch == (azos_u8)CCDL_CH_SENSORS);
+    azos_u32 *last = sens ? &p0->last_sens_seq[from] : &p0->last_cmd_seq[from];
+    azos_u8 *stale = sens ? &p0->sens_stale[from] : &p0->cmd_stale[from];
+    hal_status_t st = l->hal->ops->ccdl_recv(l->hal->ctx, from, ch, buf, (azos_u16)sizeof(buf), &len);
+    if (st == HAL_OK) {
+        ccdl_sensor_msg_t sm;
+        ccdl_cmd_msg_t cm;
+        fcs_ccdl_result_t res;
+        azos_u32 seq;
+        (void)memset(&sm, 0, sizeof(sm));
+        (void)memset(&cm, 0, sizeof(cm));
+        res = sens ? fcs_ccdl_sens_decode(buf, len, from, &sm) : fcs_ccdl_cmd_decode(buf, len, from, &cm);
+        seq = sens ? sm.seq : cm.seq;
+        if (res == FCS_CCDL_OK) {
+            azos_u32 ahead = seq - *last;
+            if ((ahead != 0u) && ((ahead < FCS_CCDL_SEQ_HALF) || (*stale >= CCDL_STALE_LIMIT))) {
+                ok = AZOS_TRUE;
+                *last = seq;
+                if (sens) {
+                    p0->rx_sens[from] = sm;
+                } else {
+                    p0->rx_cmd[from] = cm;
+                }
+            }
+        } else {
+            p0->ccdl_rej[from][ch] = (azos_u8)(p0->ccdl_rej[from][ch] | (azos_u8)(1u << (azos_u32)res));
+            p0->ccdl_rej_hold[from][ch] = FCS_CCDL_REJ_HOLD;
         }
     }
     if (ok) {
         *stale = 0u;
-    } else if (*stale < 255u) {
-        *stale = (uint8_t)(*stale + 1u);
+    } else if (*stale < AZOS_U8_MAX) {
+        *stale = (azos_u8)(*stale + 1u);
     } else {
         /* saturated */
     }
@@ -185,11 +232,7 @@ void fcs_proc_vote(void *arg)
     uint8_t j;
     for (j = 0u; j < HAL_LANES; j++) {
         if (j != l->lane) {
-            p0->sens_fresh[j] = (!l->simplex) &&
-                                ccdl_receive(l, j, CCDL_CH_SENSORS, &p0->rx_sens[j],
-                                             (uint16_t)sizeof(ccdl_sensor_msg_t),
-                                             offsetof(ccdl_sensor_msg_t, crc),
-                                             &p0->last_sens_seq[j], &p0->sens_stale[j]);
+            p0->sens_fresh[j] = (!l->simplex) && ccdl_receive(l, j, (azos_u8)CCDL_CH_SENSORS);
         }
     }
     fcs_vote_sensors(p0);
@@ -258,11 +301,7 @@ static void vote_outputs(fcs_lane_t *l, bool use[HAL_LANES])
             p0->cmd_fresh[j] = true;
             p0->rx_cmd[j] = p0->own_cmd;
         } else {
-            p0->cmd_fresh[j] = (!l->simplex) &&
-                               ccdl_receive(l, j, CCDL_CH_COMMANDS, &p0->rx_cmd[j],
-                                            (uint16_t)sizeof(ccdl_cmd_msg_t),
-                                            offsetof(ccdl_cmd_msg_t, crc), &p0->last_cmd_seq[j],
-                                            &p0->cmd_stale[j]);
+            p0->cmd_fresh[j] = (!l->simplex) && ccdl_receive(l, j, (azos_u8)CCDL_CH_COMMANDS);
         }
         if (p0->cmd_fresh[j] && (p0->rx_cmd[j].engaged != 0u)) {
             p0->engaged_mask = (uint8_t)(p0->engaged_mask | (1u << j));
@@ -481,8 +520,10 @@ static void check_wrap(fcs_lane_t *l)
  *      fcs_act_pack_view.
  * @llr LLR-FCS-OUT-201 The FCS status shall carry the flight-management faults and the P0
  *      telemetry the flight-management telemetry.
+ * @llr LLR-FCS-OUT-603 The FCS status shall carry the rejected-message indications of every
+ *      CCDL link and channel.
  * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
- *        HLR-FCS-184, HLR-FCS-197
+ *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211
  */
 static void publish(fcs_lane_t *l)
 {
@@ -559,6 +600,7 @@ static void publish(fcs_lane_t *l)
     s.tat_miscompare = p0->navf.tat_bad;
     fcs_act_pack_view(&p0->act, s.act);
     s.fms = p0->fms.flt;
+    (void)memcpy(s.ccdl_rej, p0->ccdl_rej, sizeof(s.ccdl_rej));
     (void)azos_sampling_write(l->os, PORT_FCS_STATUS, &s, (uint16_t)sizeof(s));
 
     (void)memset(&t, 0, sizeof(t));
