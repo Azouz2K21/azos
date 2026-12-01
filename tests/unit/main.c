@@ -6,12 +6,14 @@
 
 void suite_azos(void);
 void suite_fcs(void);
+void suite_cigi(void);
 
 int main(void)
 {
     int failures;
     suite_azos();
     suite_fcs();
+    suite_cigi();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

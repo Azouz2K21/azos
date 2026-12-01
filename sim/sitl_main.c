@@ -15,6 +15,7 @@
 
 #include "commands.h"
 #include "fcs_internal.h"
+#include "ig_host.h"
 #include "scenario.h"
 #include "server.h"
 #include "world.h"
@@ -35,6 +36,7 @@
 #define WF_TO_KGH 220.0
 
 static world_t W;
+static ig_host_t g_ig; /* image generator link (docs/icd/cigi-ig.md) */
 static volatile sig_atomic_t g_quit = 0;
 static bool g_paused = false;
 static double g_speed = 1.0;
@@ -524,6 +526,11 @@ static void send_status(void)
         }
         jb_add(b, "}");
     }
+    {
+        char igj[IG_STATUS_JSON_MAX];
+        ig_host_status_json(&g_ig, &W, now_s(), igj, sizeof(igj));
+        jb_add(b, ",\"ig\":%s", igj);
+    }
     jb_add(b, ",\"injected\":[");
     injected(b);
     jb_add(b, "]}");
@@ -686,6 +693,8 @@ static void command(int client, const char *text)
     } else if (strcmp(tok[0], "scn") == 0 && n == 2 && strcmp(tok[1], "list") == 0) {
         send_scenarios(client);
         ok = true;
+    } else if (ig_host_is_command(line)) {
+        ok = ig_host_command(&g_ig, &W, line);
     } else {
         ok = sim_command(&W, line);
     }
@@ -719,9 +728,10 @@ static void on_sigint(int s)
 static void usage(void)
 {
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
-           "                 [--scenarios DIR] [--scenario ID] [--open]\n"
+           "                 [--scenarios DIR] [--scenario ID] [--ig HOST:PORT] [--open]\n"
            "  --scenarios  folder of scenario files (default scenarios)\n"
            "  --scenario   start in that scenario\n"
+           "  --ig         send the aircraft to an image generator over CIGI 3.3 / UDP (docs/icd/cigi-ig.md)\n"
            "  --open       open the ground station in the default browser once the server is listening\n");
 }
 
@@ -783,6 +793,7 @@ int main(int argc, char **argv)
     const char *nvm = "build/nvm";
     const char *scn_dir = "scenarios";
     const char *scn_first = NULL;
+    const char *ig_addr = NULL;
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
     server_cb_t cb = { on_open, on_text, NULL };
@@ -802,6 +813,8 @@ int main(int argc, char **argv)
             scn_first = argv[++i];
         } else if (strcmp(argv[i], "--open") == 0) {
             open = true;
+        } else if (strcmp(argv[i], "--ig") == 0 && i + 1 < argc) {
+            ig_addr = argv[++i];
         } else {
             usage();
             return 2;
@@ -816,6 +829,10 @@ int main(int argc, char **argv)
     }
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
+    ig_host_init(&g_ig);
+    if (ig_addr != NULL) {
+        (void)ig_host_connect(&g_ig, &W, ig_addr, 0u);
+    }
     if (start != HELI_RESET_GROUND) world_reset(&W, start);
     printf("Scenarios: %d loaded from %s\n", scn_load_dir(scn_dir), scn_dir);
     if (scn_first != NULL) {
@@ -874,9 +891,11 @@ int main(int argc, char **argv)
             next_status += 1.0 / STATUS_HZ;
             if (next_status < t) next_status = t + 1.0 / STATUS_HZ;
         }
+        ig_host_poll(&g_ig, &W, t, g_paused, g_speed);
         fflush(stdout);
         server_poll(1, &cb);
     }
+    ig_host_disconnect(&g_ig, &W);
     printf("\nStopping: saving lane NVM.\n");
     for (i = 0; i < (int)HAL_LANES; i++) W.lane[i].io.nvm_dirty = true;
     world_save_nvm(&W);
