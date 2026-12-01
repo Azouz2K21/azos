@@ -136,6 +136,7 @@ void pad_map_step(pad_map_t *m, const pad_raw_t *r, int coll_mode, const pad_cue
         out->act[PAD_ACT_CAMERA] = pressed(newb, PAD_BTN_R1);
         out->act[PAD_ACT_PAUSE] = pressed(newb, PAD_BTN_OPTIONS);
         out->act[PAD_ACT_ENG_UP] = pressed(newb, PAD_BTN_UP);
+        out->act[PAD_ACT_GLANCE] = pressed(newb, PAD_BTN_LEFT);
         if (pressed(b, PAD_BTN_DOWN)) {
             m->down_t += dt;
             if (!m->down_done && m->down_t >= PAD_ENG_DOWN_HOLD_S) {

@@ -52,6 +52,7 @@ typedef struct {
     bool rej[REJ_COUNT];             /**< Rejection reported. */
     double test_until;               /**< `pad test` running until, s. */
     unsigned cam;                    /**< Camera presses. */
+    unsigned glance;                 /**< Glance-at-the-panel presses. */
     uint32_t cue_rejects[HAL_LANES]; /**< Cue rejections already reported. */
     bool started;                    /**< pad_sim_init called. */
 } pad_sim_t;
@@ -180,6 +181,11 @@ unsigned pad_sim_camera_count(void)
     return P.cam;
 }
 
+unsigned pad_sim_glance_count(void)
+{
+    return P.glance;
+}
+
 /* ---- Controller selection ------------------------------------------------------------------- */
 
 /** The preferred controller: the selected name, else the first PS5, else the first one. */
@@ -306,6 +312,7 @@ static void actions(world_t *w, const pad_map_out_t *o, pad_req_t *req)
         (void)sim_command(w, "btn mc_ack");
     }
     if (o->act[PAD_ACT_CAMERA]) P.cam++;
+    if (o->act[PAD_ACT_GLANCE]) P.glance++;
     if (o->act[PAD_ACT_PAUSE] && req != NULL) req->pause_toggle = true;
     if (o->act[PAD_ACT_ENG_UP]) engine_step(w, 1);
     if (o->act[PAD_ACT_ENG_DOWN]) engine_step(w, -1);
@@ -620,7 +627,7 @@ int pad_sim_message(char *out, size_t n, double now)
     } else {
         pad_put(out, n, &len, "null");
     }
-    pad_put(out, n, &len, ",\"cam\":%u,\"list\":[", P.cam);
+    pad_put(out, n, &len, ",\"cam\":%u,\"glance\":%u,\"list\":[", P.cam, P.glance);
     for (i = 0; i < P.ndev; i++) {
         pad_put(out, n, &len, "%s{\"name\":", i ? "," : "");
         pad_put_str(out, n, &len, P.devs[i].name);

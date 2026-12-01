@@ -12,7 +12,8 @@
 //   cross [A] = HOVER, circle [B] = AP OFF, square [X] = acknowledge MASTER WARNING and MASTER
 //   CAUTION, triangle [Y] = collective to 0.5, R1 [RB] = camera, OPTIONS [Menu] = pause/resume,
 //   D-pad up = each engine switch one step up (OFF, IDLE, FLY), D-pad down held 1 s on the
-//   ground = each engine switch one step down. 12 % dead zone on the sticks, 5 % on the
+//   ground = each engine switch one step down, D-pad left = glance at the panel and back
+//   (cockpit view). 12 % dead zone on the sticks, 5 % on the
 //   triggers. Buttons act only while the page has focus; a button held when the pad first
 //   appears does nothing.
 // Native controller: when the simulator reads the controller itself (status.pad: enabled and
@@ -34,7 +35,7 @@ const TAKEOVER = 0.25; // stick movement from where it rested that gives the con
 const ENG_DOWN_HOLD_MS = 1000; // D-pad down must be held this long to step the engines down
 const ENG_SW = ['OFF', 'IDLE', 'FLY'];
 // Standard-mapping button indices, named after the PlayStation buttons.
-const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13 };
+const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13, LEFT: 14 };
 const FLIGHT_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF']);
 
 const deadzone = (x) => {
@@ -73,6 +74,7 @@ export class Input {
     this.downSince = null; // when D-pad down was pressed (engine switches down after a hold)
     this.downDone = false;
     this.onCamera = null; // set by main.js: cycle the 3D view camera
+    this.onGlance = null; // set by main.js: glance at the panel in the cockpit view, and back
     this.keys = new Set();
     this.prevBtn = [];
     this.focused = document.hasFocus();
@@ -160,6 +162,7 @@ export class Input {
       this.net.send('btn mc_ack');
     }
     if (edge(PAD.R1) && this.onCamera) this.onCamera();
+    if (edge(PAD.LEFT) && this.onGlance) this.onGlance();
     if (edge(PAD.OPTIONS)) {
       const paused = this.store.status && this.store.status.paused;
       this.net.send(paused ? 'sim resume' : 'sim pause');
