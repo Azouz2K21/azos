@@ -437,6 +437,20 @@ static const prm_row_t k_param_rows[] = {
     { "MNT_STATUS_FAULT_LINES", (double)(MNT_STATUS_FAULT_LINES), 44.0, 1.0, 255.0, 0 },
     { "MNT_LINES_PER_FRAME", (double)(MNT_LINES_PER_FRAME), 8.0, 1.0, 48.0, 0 },
     { "MNT_RIG_NONE", (double)(MNT_RIG_NONE), 255.0, 255.0, 255.0, 0 },
+    { "MNT_DEC_BASE", (double)(MNT_DEC_BASE), 10.0, 10.0, 10.0, 0 },
+    { "MNT_U32_DIGITS", (double)(MNT_U32_DIGITS), 10.0, 10.0, 10.0, 0 },
+    { "MNT_DIGIT_STR", (double)(MNT_DIGIT_STR), 2.0, 2.0, 2.0, 0 },
+    { "MNT_F3_SCALE", (double)(MNT_F3_SCALE), 1000.0, 1000.0, 1000.0, 0 },
+    { "MNT_F3_MAX", (double)(MNT_F3_MAX), 999999.0, 0.0, 4294967.0, 1 },
+    { "MNT_ROUND_HALF", (double)(MNT_ROUND_HALF), 0.5, 0.5, 0.5, 1 },
+    { "MNT_DEC_STEP", (double)(MNT_DEC_STEP), 0.10000000149011612, 0.0, 1.0, 1 },
+    { "MNT_HEX_DIGITS", (double)(MNT_HEX_DIGITS), 8.0, 8.0, 8.0, 0 },
+    { "MNT_HEX_PREFIX", (double)(MNT_HEX_PREFIX), 2.0, 2.0, 2.0, 0 },
+    { "MNT_NIBBLE_BITS", (double)(MNT_NIBBLE_BITS), 4.0, 4.0, 4.0, 0 },
+    { "MNT_NIBBLE_MASK", (double)(MNT_NIBBLE_MASK), 15.0, 15.0, 15.0, 0 },
+    { "MNT_CMD_CHARS", (double)(MNT_CMD_CHARS), 16.0, 9.0, 96.0, 0 },
+    { "MNT_ACT_CHARS", (double)(MNT_ACT_CHARS), 8.0, 6.0, 96.0, 0 },
+    { "MNT_NUM_CHARS", (double)(MNT_NUM_CHARS), 16.0, 8.0, 96.0, 0 },
     { "MOD_FWD_ENTER", (double)(MOD_FWD_ENTER), 15.0, 10.0, 1.0e308, 1 },
     { "MOD_FWD_EXIT", (double)(MOD_FWD_EXIT), 10.0, 0.0, 1.0e308, 1 },
     { "MOD_LOW_HEIGHT", (double)(MOD_LOW_HEIGHT), 3.0, 0.0, 1.0e308, 1 },
@@ -2141,6 +2155,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2085u
+#define PRM_ROWS 2099u
 
 #endif /* PARAMS_TABLE_H */

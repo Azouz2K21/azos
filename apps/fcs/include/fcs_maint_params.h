@@ -20,6 +20,7 @@
 #define FCS_MAINT_PARAMS_H
 
 #include "fcs_lane_params.h"
+#include "hal.h"
 #include "azos/azos_types.h"
 
 /* ---- Fault log ------------------------------------------------------------------------------- */
@@ -138,10 +139,127 @@
  */
 #define MNT_RIG_NONE 0xFFu
 
+/* ---- Text of the maintenance replies --------------------------------------------------------- */
+
+/**
+ * Base of the decimal numbers in the replies.
+ *
+ * Valid range 10 .. 10. Source: definition.
+ */
+#define MNT_DEC_BASE 10u
+
+/**
+ * Decimal digits of the largest azos_u32 (4294967295), count.
+ *
+ * Valid range 10 .. 10 count. Source: definition.
+ */
+#define MNT_U32_DIGITS 10u
+
+/**
+ * Characters of a one-digit string: the digit and the terminator, bytes.
+ *
+ * Valid range 2 .. 2 bytes. Source: definition.
+ */
+#define MNT_DIGIT_STR 2u
+
+/**
+ * Scale of a number written with three decimals (put_f3).
+ *
+ * Three decimals show servo positions and rigging commands to 0.001 of the travel. Valid range 1000
+ * .. 1000. Source: definition.
+ */
+#define MNT_F3_SCALE 1000u
+
+/**
+ * Largest magnitude written with three decimals; larger values are written as this.
+ *
+ * Its scaled value (MNT_F3_SCALE) fits an azos_u32 with room for rounding. Valid range 0 ..
+ * 4294967.0. Source: definition.
+ */
+#define MNT_F3_MAX 999999.0f
+
+/**
+ * Added before the conversion to an integer, which truncates, to round to the nearest.
+ *
+ * Valid range 0.5 .. 0.5. Source: definition.
+ */
+#define MNT_ROUND_HALF 0.5f
+
+/**
+ * Weight of the first decimal of a number typed in a command (parse_num); each further decimal is
+ * MNT_DEC_STEP times smaller.
+ *
+ * Valid range 0 .. 1. Source: definition.
+ */
+#define MNT_DEC_STEP 0.1f
+
+/**
+ * Hexadecimal digits of an azos_u32 (put_x), count.
+ *
+ * Valid range 8 .. 8 count. Source: definition.
+ */
+#define MNT_HEX_DIGITS 8u
+
+/**
+ * Characters of the hexadecimal prefix "0x", count.
+ *
+ * Valid range 2 .. 2 count. Source: definition.
+ */
+#define MNT_HEX_PREFIX 2u
+
+/**
+ * Bits of one hexadecimal digit, bits.
+ *
+ * Valid range 4 .. 4 bits. Source: definition.
+ */
+#define MNT_NIBBLE_BITS 4u
+
+/**
+ * Mask of one hexadecimal digit.
+ *
+ * Valid range 0xF .. 0xF. Source: definition.
+ */
+#define MNT_NIBBLE_MASK 0xFu
+
+/**
+ * Buffer of the command word of a maintenance line, with its terminator, bytes.
+ *
+ * Longer than the longest command (clearlog, 8 characters); a longer word is cut and is then
+ * unknown. Valid range 9 .. HAL_MAINT_MAX bytes. Source: design: fcs_maint.c fcs_maint_command.
+ */
+#define MNT_CMD_CHARS 16u
+
+/**
+ * Buffer of the actuator word of the rig command, with its terminator, bytes.
+ *
+ * Longer than the longest actuator name (right, 5 characters). Valid range 6 .. HAL_MAINT_MAX
+ * bytes. Source: design: fcs_maint.c cmd_rig.
+ */
+#define MNT_ACT_CHARS 8u
+
+/**
+ * Buffer of the position word of the rig command, with its terminator, bytes.
+ *
+ * Room for a sign, digits and decimals of a position in -1 .. 1. Valid range 8 .. HAL_MAINT_MAX
+ * bytes. Source: design: fcs_maint.c cmd_rig.
+ */
+#define MNT_NUM_CHARS 16u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((MNT_STATUS_FAULT_LINES) >= 1u) && ((MNT_STATUS_FAULT_LINES) <= 255u), prm_MNT_STATUS_FAULT_LINES);
 AZOS_STATIC_ASSERT(((MNT_LINES_PER_FRAME) >= 1u) && ((MNT_LINES_PER_FRAME) <= (LNP_MAINT_RSP_DEPTH)), prm_MNT_LINES_PER_FRAME);
 AZOS_STATIC_ASSERT((MNT_RIG_NONE) >= (0xFF), prm_MNT_RIG_NONE);
+AZOS_STATIC_ASSERT(((MNT_DEC_BASE) >= 10u) && ((MNT_DEC_BASE) <= 10u), prm_MNT_DEC_BASE);
+AZOS_STATIC_ASSERT(((MNT_U32_DIGITS) >= 10u) && ((MNT_U32_DIGITS) <= 10u), prm_MNT_U32_DIGITS);
+AZOS_STATIC_ASSERT(((MNT_DIGIT_STR) >= 2u) && ((MNT_DIGIT_STR) <= 2u), prm_MNT_DIGIT_STR);
+AZOS_STATIC_ASSERT(((MNT_F3_SCALE) >= 1000u) && ((MNT_F3_SCALE) <= 1000u), prm_MNT_F3_SCALE);
+AZOS_STATIC_ASSERT(((MNT_HEX_DIGITS) >= 8u) && ((MNT_HEX_DIGITS) <= 8u), prm_MNT_HEX_DIGITS);
+AZOS_STATIC_ASSERT(((MNT_HEX_PREFIX) >= 2u) && ((MNT_HEX_PREFIX) <= 2u), prm_MNT_HEX_PREFIX);
+AZOS_STATIC_ASSERT(((MNT_NIBBLE_BITS) >= 4u) && ((MNT_NIBBLE_BITS) <= 4u), prm_MNT_NIBBLE_BITS);
+AZOS_STATIC_ASSERT(((MNT_NIBBLE_MASK) >= (0xF)) && ((MNT_NIBBLE_MASK) <= (0xF)), prm_MNT_NIBBLE_MASK);
+AZOS_STATIC_ASSERT(((MNT_CMD_CHARS) >= 9u) && ((MNT_CMD_CHARS) <= (HAL_MAINT_MAX)), prm_MNT_CMD_CHARS);
+AZOS_STATIC_ASSERT(((MNT_ACT_CHARS) >= 6u) && ((MNT_ACT_CHARS) <= (HAL_MAINT_MAX)), prm_MNT_ACT_CHARS);
+AZOS_STATIC_ASSERT(((MNT_NUM_CHARS) >= 8u) && ((MNT_NUM_CHARS) <= (HAL_MAINT_MAX)), prm_MNT_NUM_CHARS);
 
 #endif /* FCS_MAINT_PARAMS_H */

@@ -46,14 +46,14 @@ static void put_s(line_t *ln, const azos_char *s)
  */
 static void put_u(line_t *ln, azos_u32 v)
 {
-    azos_char d[11];
+    azos_char d[MNT_U32_DIGITS + 1u];
     azos_u8 n = 0u;
-    azos_char s[2] = { '\0', '\0' };
+    azos_char s[MNT_DIGIT_STR] = { '\0', '\0' };
     do {
-        d[n] = (azos_char)('0' + (azos_char)(v % 10u));
+        d[n] = (azos_char)('0' + (azos_char)(v % MNT_DEC_BASE));
         n++;
-        v /= 10u;
-    } while ((v != 0u) && (n < 10u));
+        v /= MNT_DEC_BASE;
+    } while ((v != 0u) && (n < MNT_U32_DIGITS));
     while (n > 0u) {
         n--;
         s[0] = d[n];
@@ -70,16 +70,16 @@ static void put_u(line_t *ln, azos_u32 v)
  */
 static void put_f3(line_t *ln, azos_f32 v)
 {
-    azos_f32 a = fcs_clamp(fcs_absf(v), 0.0f, 999999.0f);
-    azos_u32 m = (azos_u32)((a * 1000.0f) + 0.5f);
-    azos_u32 frac = m % 1000u;
+    azos_f32 a = fcs_clamp(fcs_absf(v), 0.0f, MNT_F3_MAX);
+    azos_u32 m = (azos_u32)((a * (azos_f32)MNT_F3_SCALE) + MNT_ROUND_HALF);
+    azos_u32 frac = m % MNT_F3_SCALE;
     put_s(ln, (v < 0.0f) ? "-" : "+");
-    put_u(ln, m / 1000u);
+    put_u(ln, m / MNT_F3_SCALE);
     put_s(ln, ".");
-    if (frac < 100u) {
+    if (frac < (MNT_F3_SCALE / MNT_DEC_BASE)) {
         put_s(ln, "0");
     }
-    if (frac < 10u) {
+    if (frac < MNT_DEC_BASE) {
         put_s(ln, "0");
     }
     put_u(ln, frac);
@@ -94,14 +94,15 @@ static void put_f3(line_t *ln, azos_f32 v)
 static void put_x(line_t *ln, azos_u32 v)
 {
     static const azos_char k_hex[] = "0123456789ABCDEF";
-    azos_char s[11];
+    azos_char s[MNT_HEX_PREFIX + MNT_HEX_DIGITS + 1u];
     azos_u8 i;
     s[0] = '0';
     s[1] = 'x';
-    for (i = 0u; i < 8u; i++) {
-        s[2u + i] = k_hex[(v >> (28u - (4u * i))) & 0xFu];
+    for (i = 0u; i < MNT_HEX_DIGITS; i++) {
+        s[MNT_HEX_PREFIX + i] =
+            k_hex[(v >> (((MNT_HEX_DIGITS - 1u) * MNT_NIBBLE_BITS) - (MNT_NIBBLE_BITS * i))) & MNT_NIBBLE_MASK];
     }
-    s[10] = '\0';
+    s[MNT_HEX_PREFIX + MNT_HEX_DIGITS] = '\0';
     put_s(ln, s);
 }
 
@@ -534,7 +535,7 @@ void fcs_maint_step(fcs_lane_t *l)
                (p2->fcs.nr >= FCS_MAINT_NR_MAX)) {
         p2->maint = false;
         p2->rig_active = false;
-        p2->rig_act = 0xFFu;
+        p2->rig_act = MNT_RIG_NONE;
         fcs_maint_reply(l, "MAINTENANCE MODE OFF");
     } else {
         /* stays in maintenance */
@@ -580,7 +581,7 @@ static const azos_char *next_word(const azos_char *s, azos_char *word, azos_u32 
 static azos_bool parse_num(const azos_char *w, azos_f32 *out)
 {
     azos_f32 v = 0.0f;
-    azos_f32 scale = 0.1f;
+    azos_f32 scale = MNT_DEC_STEP;
     azos_f32 sign = 1.0f;
     azos_bool digits = false;
     azos_bool frac = false;
@@ -594,9 +595,9 @@ static azos_bool parse_num(const azos_char *w, azos_f32 *out)
             azos_f32 d = (azos_f32)(*w - '0');
             if (frac) {
                 v += d * scale;
-                scale *= 0.1f;
+                scale *= MNT_DEC_STEP;
             } else {
-                v = (v * 10.0f) + d;
+                v = (v * (azos_f32)MNT_DEC_BASE) + d;
             }
             digits = true;
         } else if ((*w == '.') && !frac) {
@@ -609,6 +610,9 @@ static azos_bool parse_num(const azos_char *w, azos_f32 *out)
     *out = sign * v;
     return ok && digits;
 }
+
+/** Names of the lane health, one per fcs_health_t value. */
+#define HEALTH_NAMES ((azos_u32)HEALTH_FAILED + 1u)
 
 /**
  * @brief Reply with the lane status.
@@ -625,7 +629,7 @@ static azos_bool parse_num(const azos_char *w, azos_f32 *out)
 static void cmd_status(fcs_lane_t *l)
 {
     static const azos_char *const k_state[LS_COUNT] = { "OFF", "BOOT", "PBIT", "OPERATE", "FAILED", "HALTED" };
-    static const azos_char *const k_health[3] = { "OK", "DEGRADED", "FAILED" };
+    static const azos_char *const k_health[HEALTH_NAMES] = { "OK", "DEGRADED", "FAILED" };
     const fcs_p2_t *p2 = &l->p2;
     azos_char buf[HAL_MAINT_MAX];
     line_t ln;
@@ -642,7 +646,7 @@ static void cmd_status(fcs_lane_t *l)
     put_s(&ln, " STATE ");
     put_s(&ln, (st < (azos_u8)LS_COUNT) ? k_state[st] : "?");
     put_s(&ln, " HEALTH ");
-    put_s(&ln, k_health[(azos_u8)p2->health % 3u]);
+    put_s(&ln, k_health[(azos_u8)p2->health % HEALTH_NAMES]);
     fcs_maint_reply(l, buf);
 
     ln.len = 0u;
@@ -739,7 +743,7 @@ static void cmd_params(fcs_lane_t *l)
     put_s(&ln, " HZ, MAJOR ");
     put_u(&ln, AZOS_MAJOR_US);
     put_s(&ln, " US ");
-    put_u(&ln, 1000000u / AZOS_MAJOR_US);
+    put_u(&ln, FCS_RATE_HZ / AZOS_MINORS_PER_MAJOR);
     put_s(&ln, " HZ, CONFIG CRC ");
     put_x(&ln, l->os->config_crc);
     fcs_maint_reply(l, buf);
@@ -766,13 +770,13 @@ static void cmd_rig(fcs_lane_t *l, const azos_char *rest)
 {
     static const azos_char *const k_act[HAL_ACTS] = { "fwd", "left", "right", "tail" };
     fcs_p2_t *p2 = &l->p2;
-    azos_char w1[8];
-    azos_char w2[16];
+    azos_char w1[MNT_ACT_CHARS];
+    azos_char w2[MNT_NUM_CHARS];
     azos_char buf[HAL_MAINT_MAX];
     line_t ln;
     azos_f32 pos = 0.0f;
     azos_u8 a;
-    azos_u8 act = 0xFFu;
+    azos_u8 act = MNT_RIG_NONE;
 
     rest = next_word(rest, w1, (azos_u32)sizeof(w1));
     (void)next_word(rest, w2, (azos_u32)sizeof(w2));
@@ -783,9 +787,9 @@ static void cmd_rig(fcs_lane_t *l, const azos_char *rest)
     }
     if (strcmp(w1, "off") == 0) {
         p2->rig_active = false;
-        p2->rig_act = 0xFFu;
+        p2->rig_act = MNT_RIG_NONE;
         fcs_maint_reply(l, "RIG OFF");
-    } else if ((act == 0xFFu) || !parse_num(w2, &pos)) {
+    } else if ((act == MNT_RIG_NONE) || !parse_num(w2, &pos)) {
         fcs_maint_reply(l, "REJECTED: rig <fwd|left|right|tail> <-1..1> | rig off");
     } else {
         p2->rig_active = true;
@@ -813,7 +817,7 @@ static void cmd_rig(fcs_lane_t *l, const azos_char *rest)
  */
 void fcs_maint_command(fcs_lane_t *l, const azos_char *line)
 {
-    azos_char cmd[16];
+    azos_char cmd[MNT_CMD_CHARS];
     const azos_char *rest = next_word(line, cmd, (azos_u32)sizeof(cmd));
     if (strcmp(cmd, "status") == 0) {
         cmd_status(l);
