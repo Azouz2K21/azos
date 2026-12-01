@@ -6276,17 +6276,17 @@ put_x shall append "0x" and eight upper-case hexadecimal digits.
 
 ### LLR-FCS-MNT-005
 
-fault_name shall return the name of each fault code and "FAULT" for an unknown code.
+fcs_fault_name shall return the name of each fault code and "FAULT" for an unknown code.
 
-- Function: [`fault_name`](../../apps/fcs/src/fcs_maint.c#L153)
+- Function: [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L153)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-202](SRS-HLR.md#hlr-fcs-202-missed-frame-deadline)
 - Verified by: *no test yet*
 
 ### LLR-FCS-MNT-601
 
-fault_name shall name each actuator and MCE fault code (FLT_MCE_*, FLT_ACT_*) distinctly.
+fcs_fault_name shall name each actuator and MCE fault code (FLT_MCE_*, FLT_ACT_*) distinctly.
 
-- Function: [`fault_name`](../../apps/fcs/src/fcs_maint.c#L153)
+- Function: [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L153)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-202](SRS-HLR.md#hlr-fcs-202-missed-frame-deadline)
 - Verified by: [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311)
 

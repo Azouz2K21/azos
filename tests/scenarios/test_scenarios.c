@@ -993,7 +993,23 @@ static void s_scenario_library(void)
         UT_EQ(sc.n_ev, 2);
         UT_NEAR(sc.start.height, 50.0, 1e-9);
         UT_NEAR(sc.ev[1].t2, 9.0, 1e-9);
+        /* geo lines are set-up lines too, kept in order with the env lines */
+        UT_ASSERT(scn_parse("start ground\ngeo origin 45.5 -122.5 9 KPDX\nenv elev 9\nbtn hover\n", "g", &sc, err,
+                            sizeof(err)));
+        UT_EQ(sc.n_env, 2);
+        UT_EQ(sc.n_ev, 1);
+        UT_ASSERT(strncmp(sc.env[0], "geo origin", strlen("geo origin")) == 0);
     }
+    /* the KPDX mission sets its origin before the start: the map, the 3D world and the IG open there */
+    UT_ASSERT(sim_command(&W, "geo origin 10 10 0 ELSEWHERE"));
+    UT_ASSERT(sim_command(&W, "scn run mission_kpdx_kttd"));
+    UT_NEAR(W.geo_lat, 45.588699, 1e-9);
+    UT_NEAR(W.geo_lon, -122.598, 1e-9);
+    UT_NEAR(W.geo_elev, 9.4, 1e-9);
+    UT_ASSERT(strcmp(W.geo_name, "KPDX") == 0);
+    UT_NEAR(W.env.elev, 9.4, 1e-9);
+    UT_ASSERT(W.scn_active);
+    UT_ASSERT(released());
 }
 
 /**

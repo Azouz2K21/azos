@@ -38,6 +38,7 @@ const MIS = Object.freeze({
   PICK_PX: 12, // click radius on a waypoint, px
   DRAG_PX: 4, // movement that turns a click into a drag, px
   TRAIL_MAX: 3000, // aircraft track points kept
+  RECENTRE_M: 20000, // a new geo origin farther than this from the map centre brings the map there, m
   TRAIL_STEP_M: 20, // spacing of the track points, m
   REDRAW_MS: 200, // map refresh with the aircraft moving, ms
   STORE_KEY: 'azos.gs.mission',
@@ -135,6 +136,13 @@ export class MissionPanel {
       this.trail = [];
       this.needDraw = true;
       this._updatePlan();
+      // the origin moved elsewhere (a scenario's geo line, another client): show the new place
+      const o = geo.getOrigin();
+      if (geo.distanceBearing(this.view.lat, this.view.lon, o.lat, o.lon).dist > MIS.RECENTRE_M) {
+        this.view.lat = o.lat;
+        this.view.lon = o.lon;
+        this.fitPending = true;
+      }
     });
     airports.load().then(() => {
       if (saved.dep) this.setDeparture(saved.dep, false);
@@ -454,6 +462,9 @@ export class MissionPanel {
 
   _status(s) {
     const m = s && s.mission;
+    const upId = m && m.uploaded ? m.uploaded.id : null;
+    if (upId !== null && upId !== this.upId && !this.plan.dep && !this.plan.dest) this.fitPending = true; // a route from elsewhere
+    this.upId = upId;
     this.mis = m || null;
     const P = this.ui.p;
     if (!m) {
@@ -510,12 +521,15 @@ export class MissionPanel {
     this.needDraw = true;
   }
 
-  /** Zoom and centre the map on the planned route (or the airports). */
+  /** Zoom and centre the map on the planned route (or the airports); without a plan, on the
+      route uploaded to the lanes and the origin. */
   fit() {
     const pts = [];
     if (this.plan.dep) pts.push(this.plan.dep);
     if (this.planned) pts.push(...this.planned.wpts);
     if (this.plan.dest) pts.push(this.plan.dest);
+    const up = this.mis && this.mis.uploaded && Array.isArray(this.mis.uploaded.wpts) ? this.mis.uploaded.wpts : [];
+    if (!pts.length && up.length) pts.push(geo.getOrigin(), ...up.map((w) => geo.toGeo(w.n, w.e)));
     if (!pts.length || this.box.w < 10) return;
     let lo = [Infinity, Infinity];
     let hi = [-Infinity, -Infinity];
