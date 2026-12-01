@@ -17,6 +17,7 @@
  * | 0x0020-0x002F | processor ports (`ports/`)   |
  * | 0x0030-0x003F | HAL (`hal/`)                 |
  * | 0x0040-0x007F | flight software (`apps/fcs`) |
+ * | 0x0080-0x008F | verification (`tests/`)      |
  *
  * The list is an X-macro: each entry is X(name, id, path). It is expanded into an enumeration
  * here and into the name table in azos_faults.c, so the two cannot disagree.
@@ -55,7 +56,8 @@
     X(AZOS_FILE_FCS_VOTE, 0x004Cu, "apps/fcs/src/fcs_vote.c")              \
     X(AZOS_FILE_FCS_CLAW_A, 0x0060u, "apps/fcs/lanes/claw_a.c")            \
     X(AZOS_FILE_FCS_CLAW_B, 0x0061u, "apps/fcs/lanes/claw_b.c")            \
-    X(AZOS_FILE_FCS_CLAW_C, 0x0062u, "apps/fcs/lanes/claw_c.c")
+    X(AZOS_FILE_FCS_CLAW_C, 0x0062u, "apps/fcs/lanes/claw_c.c")            \
+    X(AZOS_FILE_TEST_AZOS_OS, 0x0080u, "tests/unit/test_azos_os.c")
 
 /** Expand a file table entry into an enumeration constant. */
 #define AZOS_FILE_ENUM(name, id, path) name = (id),

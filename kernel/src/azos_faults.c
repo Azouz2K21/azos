@@ -330,6 +330,7 @@ static azos_fault_active_t *new_entry(azos_t *os)
  * @llr LLR-AZOS-FLT-017 When no entry can be taken, the detection shall still be appended and,
  *      unless the active-table full fault is active, the fault log shall make it active and
  *      append an AZOS_FLT_ACTIVE_FULL record attributed to the module, whose detail is the code.
+ *      A detection of code 0 (no fault) shall be appended without taking an entry.
  * @trace HLR-AZOS-056, HLR-AZOS-057
  *
  * @return True when the detection was logged.
@@ -339,7 +340,8 @@ static azos_bool note(azos_t *os, azos_u16 code, azos_u8 severity, azos_u16 sour
 {
     azos_fault_log_t *f = &os->flog;
     azos_u64 now = azos_time_us(os);
-    azos_fault_active_t *e = find_entry(os, code, source);
+    azos_bool tracked = (code != 0u);
+    azos_fault_active_t *e = tracked ? find_entry(os, code, source) : NULL;
     azos_bool logged = AZOS_TRUE;
     azos_fault_record_t r;
 
@@ -349,7 +351,7 @@ static azos_bool note(azos_t *os, azos_u16 code, azos_u8 severity, azos_u16 sour
         f->repeats++;
         logged = AZOS_FALSE;
     } else {
-        if (e == NULL) {
+        if (tracked && (e == NULL)) {
             e = new_entry(os);
             if (e != NULL) {
                 e->code = code;
@@ -367,7 +369,7 @@ static azos_bool note(azos_t *os, azos_u16 code, azos_u8 severity, azos_u16 sour
         }
         make_record(os, code, severity, source, detail, site, &r);
         append(os, &r);
-        if ((e == NULL) && !f->full_active) {
+        if (tracked && (e == NULL) && !f->full_active) {
             f->full_active = AZOS_TRUE;
             make_record(os, (azos_u16)AZOS_FLT_ACTIVE_FULL,
                         severity_of(os, (azos_u16)AZOS_FLT_ACTIVE_FULL),
