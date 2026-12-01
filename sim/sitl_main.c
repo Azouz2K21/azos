@@ -15,6 +15,7 @@
 
 #include "commands.h"
 #include "fcs_internal.h"
+#include "pad_sim.h"
 #include "scenario.h"
 #include "server.h"
 #include "world.h"
@@ -524,6 +525,11 @@ static void send_status(void)
         }
         jb_add(b, "}");
     }
+    {
+        static char pj[PAD_MSG_LEN];
+        (void)pad_sim_status_json(pj, sizeof(pj));
+        jb_add(b, ",\"pad\":%s", pj);
+    }
     jb_add(b, ",\"injected\":[");
     injected(b);
     jb_add(b, "]}");
@@ -686,7 +692,10 @@ static void command(int client, const char *text)
     } else if (strcmp(tok[0], "scn") == 0 && n == 2 && strcmp(tok[1], "list") == 0) {
         send_scenarios(client);
         ok = true;
+    } else if (strcmp(tok[0], "pad") == 0) {
+        ok = pad_sim_command(&W, line);
     } else {
+        if (strcmp(tok[0], "in") == 0) pad_sim_browser_input(); /* the ground station takes control */
         ok = sim_command(&W, line);
     }
     if (!ok) {
@@ -719,10 +728,13 @@ static void on_sigint(int s)
 static void usage(void)
 {
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
-           "                 [--scenarios DIR] [--scenario ID] [--open]\n"
+           "                 [--scenarios DIR] [--scenario ID] [--open] [--no-pad] [--pad-list] [--pad-probe]\n"
            "  --scenarios  folder of scenario files (default scenarios)\n"
            "  --scenario   start in that scenario\n"
-           "  --open       open the ground station in the default browser once the server is listening\n");
+           "  --open       open the ground station in the default browser once the server is listening\n"
+           "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
+           "  --pad-list   list the game controllers and exit\n"
+           "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n");
 }
 
 /** Create a directory and its parents; false when it cannot be created. */
@@ -785,6 +797,8 @@ int main(int argc, char **argv)
     const char *scn_first = NULL;
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
+    bool pad = true;
+    int pad_probe = -1; /* -1 none, 0 list, 1 list and pulse */
     server_cb_t cb = { on_open, on_text, NULL };
     double last, next_frame, next_status, budget = 0.0;
 
@@ -802,10 +816,19 @@ int main(int argc, char **argv)
             scn_first = argv[++i];
         } else if (strcmp(argv[i], "--open") == 0) {
             open = true;
+        } else if (strcmp(argv[i], "--no-pad") == 0) {
+            pad = false;
+        } else if (strcmp(argv[i], "--pad-list") == 0) {
+            pad_probe = 0;
+        } else if (strcmp(argv[i], "--pad-probe") == 0) {
+            pad_probe = 1;
         } else {
             usage();
             return 2;
         }
+    }
+    if (pad_probe >= 0) {
+        return pad_sim_probe(nvm, pad_probe > 0);
     }
 #ifdef _WIN32
     timeBeginPeriod(1);
@@ -817,6 +840,7 @@ int main(int argc, char **argv)
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
     if (start != HELI_RESET_GROUND) world_reset(&W, start);
+    pad_sim_init(&W, nvm, pad);
     printf("Scenarios: %d loaded from %s\n", scn_load_dir(scn_dir), scn_dir);
     if (scn_first != NULL) {
         const scenario_t *sc = scn_find(scn_first);
@@ -863,6 +887,15 @@ int main(int argc, char **argv)
         /* cannot keep up: slow down instead of spiralling */
         if (budget > 0.05 * WORLD_STEPS_PER_S) budget = 0.05 * WORLD_STEPS_PER_S;
         update_counters();
+        {
+            static char pm[PAD_MSG_LEN];
+            pad_req_t req = { false };
+            int pn;
+            pad_sim_poll(&W, t, g_paused, &req);
+            if (req.pause_toggle) g_paused = !g_paused;
+            pn = pad_sim_message(pm, sizeof(pm), t);
+            if (pn > 0 && server_clients() > 0) server_send(-1, pm, (size_t)pn);
+        }
         drain_events();
         if (t >= next_frame) {
             if (server_clients() > 0) send_frame();
@@ -877,6 +910,7 @@ int main(int argc, char **argv)
         fflush(stdout);
         server_poll(1, &cb);
     }
+    pad_sim_shutdown(&W); /* rumble off, trigger effects off, lights reset */
     printf("\nStopping: saving lane NVM.\n");
     for (i = 0; i < (int)HAL_LANES; i++) W.lane[i].io.nvm_dirty = true;
     world_save_nvm(&W);

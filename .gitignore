@@ -25,3 +25,6 @@
 .DS_Store
 Thumbs.db
 __pycache__/
+
+# Third-party downloads (tools/get_sdl3.sh)
+/third_party/
