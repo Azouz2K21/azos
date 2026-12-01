@@ -30,13 +30,6 @@
 #define ACT_SUBSTEPS 8
 
 /**
- * pi (the simulator value, PHYS_PI).
- *
- * Valid range PHYS_PI .. PHYS_PI. Source: definition. Status: imported.
- */
-#define ACT_PI PHYS_PI
-
-/**
  * Smallest divisor used to avoid a division by zero.
  *
  * Numerical. Source: assumed. Status: assumed.

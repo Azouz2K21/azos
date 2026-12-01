@@ -43,13 +43,6 @@
 #define PHYS_D2R (PHYS_PI / 180.0)
 
 /**
- * Radians to degrees, deg/rad.
- *
- * Valid range 57.29 .. 57.30 deg/rad. Source: definition. Status: imported.
- */
-#define PHYS_R2D (180.0 / PHYS_PI)
-
-/**
  * Degrees in one revolution (headings are wrapped to 0 .. 360), deg.
  *
  * Valid range 360.0 .. 360.0 deg. Source: definition. Status: imported.

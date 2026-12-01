@@ -3654,7 +3654,7 @@ Generated from 65 headers: every `typedef struct`, 171 structures with 2094 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 114 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2085 constants.
+Generated from 114 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2083 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4583,7 +4583,6 @@ Generated from 114 files: every `#define` at file level (include guards and macr
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `ACT_SUBSTEPS` | `8` |  |  | Substeps of the electrical, spool and motor dynamics per 625 us world step |
-| `ACT_PI` | `PHYS_PI` | `3.14159` |  | pi (the simulator value, PHYS_PI) |
 | `ACT_EPS` | `1.0e-9` |  |  | Smallest divisor used to avoid a division by zero |
 | `ACT_GAUSS_N` | `4` |  |  | Uniform samples summed for a fast approximately normal random number |
 | `ACT_GAUSS_SCALE` | `1.7320508075688772` |  |  | Scale of that sum (sqrt(12 / ACT_GAUSS_N)) for unit variance |
@@ -5850,7 +5849,6 @@ Generated from 114 files: every `#define` at file level (include guards and macr
 | `PHYS_PI` | `3.14159265358979323846` |  |  | pi |
 | `PHYS_TWO_PI` | `(2.0 * PHYS_PI)` | `6.28319` | rad | One revolution |
 | `PHYS_D2R` | `(PHYS_PI / 180.0)` | `0.0174533` | rad/deg | Degrees to radians |
-| `PHYS_R2D` | `(180.0 / PHYS_PI)` | `57.2958` | deg/rad | Radians to degrees |
 | `PHYS_DEG_REV` | `360.0` |  | deg | Degrees in one revolution (headings are wrapped to 0 .. 360) |
 | `PHYS_DEG_HALF_REV` | `180.0` |  | deg | Degrees in half a revolution (the wind blows towards its direction "from" + 180 deg) |
 | `PHYS_PERCENT` | `100.0` |  | % | Per cent of a ratio of 1 (rotor speed, gas generator speed, torque) |

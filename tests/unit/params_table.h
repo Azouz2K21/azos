@@ -1016,7 +1016,6 @@ static const prm_row_t k_param_rows[] = {
     { "AZOS_PORT_HOST_CAL_RUN_US", (double)(AZOS_PORT_HOST_CAL_RUN_US), 2000.0, 0.0, 4294967295.0, 0 },
     { "AZOS_PORT_HOST_CPU_READ_US", (double)(AZOS_PORT_HOST_CPU_READ_US), 100.0, 0.0, 4294967295.0, 0 },
     { "ACT_SUBSTEPS", (double)(ACT_SUBSTEPS), 8.0, -2147483648.0, 2147483647.0, 0 },
-    { "ACT_PI", (double)(ACT_PI), 3.141592653589793, 3.141592653589793, 3.141592653589793, 2 },
     { "ACT_EPS", (double)(ACT_EPS), 1e-09, -1.0e308, 1.0e308, 2 },
     { "ACT_GAUSS_N", (double)(ACT_GAUSS_N), 4.0, -2147483648.0, 2147483647.0, 0 },
     { "ACT_GAUSS_SCALE", (double)(ACT_GAUSS_SCALE), 1.7320508075688772, -1.0e308, 1.0e308, 2 },
@@ -2233,7 +2232,6 @@ static const prm_row_t k_param_rows[] = {
     { "PHYS_PI", (double)(PHYS_PI), 3.141592653589793, 3.14159, 3.1416, 2 },
     { "PHYS_TWO_PI", (double)(PHYS_TWO_PI), 6.283185307179586, 6.2831, 6.2832, 2 },
     { "PHYS_D2R", (double)(PHYS_D2R), 0.017453292519943295, 0.0174, 0.0175, 2 },
-    { "PHYS_R2D", (double)(PHYS_R2D), 57.29577951308232, 57.29, 57.3, 2 },
     { "PHYS_DEG_REV", (double)(PHYS_DEG_REV), 360.0, 360.0, 360.0, 2 },
     { "PHYS_DEG_HALF_REV", (double)(PHYS_DEG_HALF_REV), 180.0, 180.0, 180.0, 2 },
     { "PHYS_PERCENT", (double)(PHYS_PERCENT), 100.0, 100.0, 100.0, 2 },
@@ -2374,6 +2372,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2320u
+#define PRM_ROWS 2318u
 
 #endif /* PARAMS_TABLE_H */
