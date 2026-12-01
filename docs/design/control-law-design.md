@@ -1552,8 +1552,10 @@ event (an AZOS health-monitor event, a BIT step). The macro adds the place of th
 - **P2 fault table.** It keeps each fault (code, detail) active or inactive. The crew alerts, the
   lane health, the maintenance `status` command and the BIT tab read this table. The first time a
   fault becomes active it is queued once for the NVM fault log; `fcs_maint.c:fcs_log_write_pending`
-  writes at most one record per frame to non-volatile memory (256 records, oldest overwritten,
-  header and records protected by CRC-32). The log survives a power cycle.
+  writes at most one record per frame to non-volatile memory (200 records of 28 bytes with the
+  site of the detection, oldest overwritten, header and records protected by CRC-32; layout
+  version 3, [avionics-buses.md](../icd/avionics-buses.md) section 4). The log survives a power
+  cycle.
 - **AZOS fault record.** It writes the 8-field record of the kernel's fault log (HLR-AZOS-055):
   the AZOS time, the code (`FCS_FAULT_KCODE`: the FCS catalogue placed at 0x2000, the start of
   the application range), the severity of the catalogue (`faults/fcs.ini`; `fcs_lane.c` gives the
