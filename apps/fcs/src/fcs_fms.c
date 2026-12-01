@@ -591,6 +591,8 @@ static void sequence(fcs_fms_t *f)
  *      reaches the lead distance.
  * @llr LLR-FCS-FMS-023 On a leg to a fly-over waypoint, or a fly-by waypoint without a turn plan,
  *      the FMS shall sequence when the along-track distance reaches the leg length.
+ * @llr LLR-FCS-FMS-059 The turn plan of a fly-by waypoint at the end of the active leg (centre,
+ *      radius, direction and start) shall be kept for the lateral guidance until the turn starts.
  * @trace HLR-FCS-124
  */
 static void sequencing(fcs_fms_t *f, const fms_geo_t *g)
@@ -621,15 +623,24 @@ static void sequencing(fcs_fms_t *f, const fms_geo_t *g)
             fcs_fms_turn_t t = { 0.0f, 0.0f, 0.0f };
             bool plan = (w->type == (uint8_t)HAL_WPT_FLYBY) && (l2 > FMS_EPS_D) &&
                         fcs_fms_turn_plan(g->un, g->ue, n2 / l2, e2 / l2, g->gs, g->len, l2, &t);
-            if (plan && (g->togo <= t.lead)) {
+            if (plan) {
                 float t1n = w->n - (g->un * t.lead);
                 float t1e = w->e - (g->ue * t.lead);
-                f->tc_n = t1n + (t.dir * t.radius * -g->ue);
-                f->tc_e = t1e + (t.dir * t.radius * g->un);
+                f->pl_ok = true;
+                f->pl_cn = t1n + (t.dir * t.radius * -g->ue);
+                f->pl_ce = t1e + (t.dir * t.radius * g->un);
+                f->pl_r = t.radius;
+                f->pl_dir = t.dir;
+                f->pl_s1 = g->len - t.lead;
+            }
+            if (plan && (g->togo <= t.lead)) {
+                f->tc_n = f->pl_cn;
+                f->tc_e = f->pl_ce;
                 f->t_r = t.radius;
                 f->t_dir = t.dir;
                 f->t_exit = t.lead;
                 f->turn = true;
+                f->pl_ok = false;
                 sequence(f);
             } else if (g->togo <= 0.0f) {
                 f->turn = false;
@@ -739,18 +750,62 @@ static float speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_
 }
 
 /**
+ * @brief L1 reference point on the path made of the leg, the fly-by turn and the next leg.
+ *
+ * @llr LLR-FCS-FMS-058 Before a planned fly-by turn, a reference point on the leg line beyond
+ *      the turn's start shall be moved onto the turn circle, the same arc length round from the
+ *      start. While turning, a reference point beyond the turn's end shall be moved onto the new
+ *      leg, the same length along it from the end; past the turn's end the leg line shall be
+ *      used.
+ * @trace HLR-FCS-124, HLR-FCS-125
+ */
+static void path_ref(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, float l1, float *rn,
+                     float *re)
+{
+    if (f->turn) {
+        float th = atan2f(in->pos_e - f->tc_e, in->pos_n - f->tc_n);
+        float t2n = f->from_n + (g->un * f->t_exit);
+        float t2e = f->from_e + (g->ue * f->t_exit);
+        float left = f->t_dir * fcs_wrap_pi(atan2f(t2e - f->tc_e, t2n - f->tc_n) - th);
+        float ahead = (f->t_r > FMS_EPS_D) ? fcs_clamp(l1 / f->t_r, 0.0f, FMS_ARC_AHEAD_MAX) : FMS_ARC_AHEAD_MAX;
+        if (left < 0.0f) {
+            fcs_fms_ref_line(f->from_n, f->from_e, g->un, g->ue, in->pos_n, in->pos_e, l1, rn, re);
+        } else if (ahead > left) {
+            float ex = (ahead - left) * f->t_r;
+            *rn = t2n + (g->un * ex);
+            *re = t2e + (g->ue * ex);
+        } else {
+            fcs_fms_ref_arc(f->tc_n, f->tc_e, f->t_r, f->t_dir, in->pos_n, in->pos_e, l1, rn, re);
+        }
+    } else {
+        fcs_fms_ref_line(f->from_n, f->from_e, g->un, g->ue, in->pos_n, in->pos_e, l1, rn, re);
+        if (f->pl_ok && (f->pl_r > FMS_EPS_D)) {
+            float s = ((*rn - f->from_n) * g->un) + ((*re - f->from_e) * g->ue);
+            if (s > f->pl_s1) {
+                float t1n = f->from_n + (g->un * f->pl_s1);
+                float t1e = f->from_e + (g->ue * f->pl_s1);
+                float th = atan2f(t1e - f->pl_ce, t1n - f->pl_cn) +
+                           (f->pl_dir * fcs_clamp((s - f->pl_s1) / f->pl_r, 0.0f, FMS_ARC_AHEAD_MAX));
+                *rn = f->pl_cn + (f->pl_r * cosf(th));
+                *re = f->pl_ce + (f->pl_r * sinf(th));
+            }
+        }
+    }
+}
+
+/**
  * @brief Lateral commands.
  *
  * @llr LLR-FCS-FMS-028 In forward flight the FMS shall command the bank atan(a / g) of the L1
- *      acceleration toward the reference point on the turn arc while turning and on the leg line
- *      otherwise, with L1 = max(FMS_L1_MIN, FMS_L1_PER_V x ground speed), limited to
+ *      acceleration toward the reference point of path_ref (+-FMS_PHI_TURN, a reversal turn at the
+ *      planning bank, when the point is behind), with L1 = max(FMS_L1_MIN, FMS_L1_PER_V x ground speed), limited to
  *      +-FMS_PHI_MAX and to FMS_PHI_RATE, and the speed target as forward speed.
  * @llr LLR-FCS-FMS-029 At low speed the FMS shall command the ground velocity along the leg at
  *      the speed target (toward the leg end, back when past it, at fcs_fms_stop_speed of the
  *      distance left on a leg to a stop) plus -FMS_K_XT x cross-track error across it (limited
  *      to FMS_VXT_MAX), with the heading along the leg.
- * @llr LLR-FCS-FMS-030 A bank command at its limit for FMS_LIM_MS shall report the bank
- *      guidance limit.
+ * @llr LLR-FCS-FMS-030 A bank command at its limit for FMS_LIM_MS within FMS_LIM_XT of the path
+ *      (the leg line, or the turn arc while turning) shall report the bank guidance limit.
  * @trace HLR-FCS-125, HLR-FCS-132
  */
 static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, float spd)
@@ -762,13 +817,15 @@ static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, fl
         float rn;
         float re;
         float phi;
-        if (f->turn) {
-            fcs_fms_ref_arc(f->tc_n, f->tc_e, f->t_r, f->t_dir, in->pos_n, in->pos_e, l1, &rn, &re);
-        } else {
-            fcs_fms_ref_line(f->from_n, f->from_e, g->un, g->ue, in->pos_n, in->pos_e, l1, &rn, &re);
-        }
+        float dev;
+        path_ref(f, in, g, l1, &rn, &re);
         phi = atanf(fcs_fms_l1_accel(in->vn, in->ve, rn - in->pos_n, re - in->pos_e) / FCS_G);
-        f->lim_timer = (uint16_t)((fcs_absf(phi) >= FMS_PHI_MAX) ? ((uint32_t)f->lim_timer + 1u) : 0u);
+        if ((((rn - in->pos_n) * in->vn) + ((re - in->pos_e) * in->ve)) < 0.0f) {
+            phi = (phi < 0.0f) ? -FMS_PHI_TURN : FMS_PHI_TURN;
+        }
+        dev = f->turn ? fcs_absf(hyp(in->pos_n - f->tc_n, in->pos_e - f->tc_e) - f->t_r) : fcs_absf(g->cross);
+        f->lim_timer = (uint16_t)(((fcs_absf(phi) >= FMS_PHI_MAX) && (dev < FMS_LIM_XT)) ? ((uint32_t)f->lim_timer + 1u)
+                                                                                       : 0u);
         phi = fcs_clamp(phi, -FMS_PHI_MAX, FMS_PHI_MAX);
         phi = fcs_rate_limit(phi, f->phi_prev, FMS_PHI_RATE * FMS_DT);
         f->phi_prev = phi;
@@ -803,6 +860,9 @@ static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, fl
  *      target over FMS_T_LOOK of flight along the leg plus FMS_K_H times the altitude error,
  *      limited to -FMS_DESC_MAX and a climb rate of FMS_CLIMB_OEI with one engine inoperative,
  *      else rising from FMS_CLIMB_HOVER in the hover to FMS_CLIMB_MAX at FMS_CLIMB_V.
+ * @llr LLR-FCS-FMS-060 In the FMS descent to touchdown with one engine inoperative the altitude
+ *      target shall be the landing point and the vertical-speed command shall move toward
+ *      -FMS_LAND_VS_OEI at FMS_LAND_VS_RAMP.
  * @trace HLR-FCS-126, HLR-FCS-128, HLR-FCS-129, HLR-FCS-130
  */
 static float vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, float level)
@@ -818,6 +878,13 @@ static float vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
     } else if (f->phase == (uint8_t)FMS_LANDING) {
         h = f->alt_msl[f->route.n - 1u] + FMS_HOVER_HGT;
         h2 = h;
+        if (f->oei_land) {
+            h = f->alt_msl[f->route.n - 1u];
+            c->hdot_cmd = fcs_rate_limit(-FMS_LAND_VS_OEI, c->hdot_cmd, FMS_LAND_VS_RAMP * FMS_DT);
+            c->alt_tgt = h;
+            c->vert = true;
+            return h;
+        }
     } else {
         float ahead = ((g->gs_along > 0.0f) ? g->gs_along : 0.0f) * FMS_T_LOOK;
         h = path_alt(f, g, level, 0.0f);
@@ -907,7 +974,8 @@ static void missed_approach(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_
  * @llr LLR-FCS-FMS-036 In LANDING the FMS shall hold the position of the landing point with HOVER
  *      and engage AUTO LAND once within FMS_LAND_DH of the hover height, FMS_CAPTURE_D of the point
  *      and below FMS_LAND_GS for FMS_LAND_STABLE_MS, or after FMS_LAND_WAIT_MS within
- *      FMS_LAND_WAIT_D of the point.
+ *      FMS_LAND_WAIT_D of the point; with one engine inoperative it shall start its own descent
+ *      to touchdown (LLR-FCS-FMS-060) instead of AUTO LAND.
  * @trace HLR-FCS-128
  */
 static void landing(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, fcs_fms_out_t *out)
@@ -925,7 +993,11 @@ static void landing(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, fc
     out->ap_set = (uint16_t)(out->ap_set | AP_HOVER);
     if ((f->stable >= FMS_STEPS(FMS_LAND_STABLE_MS)) ||
         ((f->timer >= FMS_STEPS(FMS_LAND_WAIT_MS)) && (g->d_wpt < FMS_LAND_WAIT_D))) {
-        out->ap_set = (uint16_t)(out->ap_set | AP_AUTO_LAND);
+        if (in->oei || f->oei_land) {
+            f->oei_land = true;
+        } else {
+            out->ap_set = (uint16_t)(out->ap_set | AP_AUTO_LAND);
+        }
     }
 }
 
@@ -965,6 +1037,7 @@ static void mission(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out, fm
             f->phase = (uint8_t)FMS_CLIMB;
         }
     }
+    f->pl_ok = false;
     if (f->phase != (uint8_t)FMS_TAKEOFF) {
         if (f->phase == (uint8_t)FMS_GO_AROUND) {
             missed_approach(f, in, g);
@@ -986,6 +1059,7 @@ static void mission(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out, fm
                 f->phase = (uint8_t)FMS_LANDING;
                 f->timer = 0u;
                 f->stable = 0u;
+                f->oei_land = false;
                 h_ref = vertical(f, in, g, level);
             }
         }
@@ -1093,17 +1167,21 @@ static void upload(fcs_fms_t *f, const fcs_fms_in_t *in)
  * @brief Time estimate to touchdown.
  *
  * @llr LLR-FCS-FMS-045 The time estimate shall be the distance left on the active leg over the
- *      ground speed (or the leg speed before the mission, at least FMS_ETA_V_MIN) plus each later
+ *      ground speed when above FMS_ETA_FRAC of the leg speed and the leg speed otherwise (at
+ *      least FMS_ETA_V_MIN) plus each later
  *      leg's length over its speed (limited to FMS_V_OEI with one engine inoperative) plus
  *      FMS_ETA_LAND.
  * @trace HLR-FCS-131
  */
 static float eta(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
 {
-    float v = f->started ? g->gs : f->route.wpt[f->to].spd;
+    float v = f->route.wpt[f->to].spd;
     float t;
     uint8_t k;
     float togo = f->fix ? g->d_wpt : ((g->togo > 0.0f) ? g->togo : 0.0f);
+    if (f->started && (g->gs > (FMS_ETA_FRAC * v))) {
+        v = g->gs;
+    }
     v = (v > FMS_ETA_V_MIN) ? v : FMS_ETA_V_MIN;
     t = togo / v;
     if (f->fix) {
@@ -1123,7 +1201,8 @@ static float eta(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
  * @brief Telemetry.
  *
  * @llr LLR-FCS-FMS-046 The FMS telemetry shall give the phase, the route status, the active
- *      waypoint, the waypoint count, the flags, the go-arounds, the loaded upload number, the
+ *      waypoint, the waypoint count, the flags, the go-arounds, the failing waypoint of a
+ *      rejected upload, the loaded upload number, the
  *      distance to go, the time estimate, the cross-track error (from the turn circle while
  *      turning), the altitude target and its deviation, the speed target, the distance to the
  *      active waypoint, the desired track and the distance to the top of descent.
@@ -1138,6 +1217,7 @@ static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
     t->leg = f->to;
     t->n_wpt = (uint8_t)(f->loaded ? f->route.n : 0u);
     t->go_arounds = f->ga;
+    t->bad = f->bad;
     t->route_id = f->loaded ? f->route.id : 0u;
     if (engaged) {
         fl = (uint8_t)(fl | FMS_F_ENGAGED);
@@ -1211,7 +1291,7 @@ static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
  *      present position, in TAKEOFF on the ground and CLIMB in flight; a later engagement shall
  *      resume the active leg.
  * @llr LLR-FCS-FMS-051 On the ground a mission in TAKEOFF without the FMS engaged shall return to
- *      PREFLIGHT, and a mission in any other phase shall end in LANDED.
+ *      PREFLIGHT, and a mission in any other phase shall end in LANDED, dropping FMS and HOVER.
  * @llr LLR-FCS-FMS-052 Before the mission the leg to waypoint 0 shall start at the present
  *      position. The commands shall be valid only from an airborne mission step with the FMS
  *      engaged.
@@ -1282,6 +1362,8 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
             } else {
                 f->started = false;
                 f->phase = (uint8_t)FMS_LANDED;
+                f->oei_land = false;
+                out->ap_clr = (uint16_t)(AP_FMS | AP_HOVER);
             }
         } else if (f->started && engaged) {
             mission(f, in, out, &g);

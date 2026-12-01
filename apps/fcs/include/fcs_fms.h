@@ -107,7 +107,8 @@ typedef struct {
     uint8_t n_wpt;       /**< Waypoints of the loaded route. */
     uint8_t flags;       /**< FMS_F_* bits. */
     uint8_t go_arounds;  /**< Go-arounds flown in this mission. */
-    uint8_t pad[2];      /**< Alignment. */
+    uint8_t bad;         /**< Failing waypoint (or count) of a rejected upload. */
+    uint8_t pad;         /**< Alignment. */
     uint32_t route_id;   /**< Upload number of the loaded route, 0 for none. */
     float dtg;           /**< Distance to go along the route, m. */
     float eta;           /**< Estimated time to touchdown, s. */
@@ -199,11 +200,17 @@ typedef struct {
     bool reentry;                /**< Final approach after a go-around (missed-approach level). */
     float fin_un, fin_ue;        /**< Final approach track when the go-around began. */
     bool ga_hold;                /**< Last go-around flown: hover at the missed-approach level. */
+    bool oei_land;               /**< Landing hover stable with one engine out: FMS descent. */
     bool turn;                   /**< Flying a fly-by turn. */
     float tc_n, tc_e;            /**< Turn centre, m. */
     float t_r;                   /**< Turn radius, m. */
     float t_exit;                /**< Along-track distance on the new leg where the turn ends, m. */
     float t_dir;                 /**< Turn direction: 1 right, -1 left. */
+    bool pl_ok;                  /**< A fly-by turn is planned at the end of the active leg. */
+    float pl_cn, pl_ce;          /**< Its centre, m. */
+    float pl_r;                  /**< Its radius, m. */
+    float pl_dir;                /**< Its direction: 1 right, -1 left. */
+    float pl_s1;                 /**< Along-track distance on the active leg where it starts, m. */
     bool dwell;                  /**< Hovering over a hover point. */
     bool gates;                  /**< Stabilised-approach gates armed. */
     bool unstable;               /**< Outside a gate in this step. */

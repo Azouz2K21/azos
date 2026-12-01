@@ -146,8 +146,15 @@
 #define FMS_LAND_WAIT_MS 20000u
 /** Landing hover: largest distance from the landing point for the late AUTO LAND, m. */
 #define FMS_LAND_WAIT_D 5.0f
+/** Descent rate to touchdown with one engine inoperative (FMS descent instead of AUTO LAND,
+ *  whose step to its descent rate would leave no torque margin), m/s. */
+#define FMS_LAND_VS_OEI 0.4f
+/** Rate of change of the vertical-speed command of that descent, m/s^2. */
+#define FMS_LAND_VS_RAMP 0.05f
 /** Time allowed for touchdown and landing hover in the time estimate, s. */
 #define FMS_ETA_LAND 25.0f
+/** Fraction of the leg speed below which the ground speed is not used for the time estimate. */
+#define FMS_ETA_FRAC 0.5f
 /** Lowest speed used for the time estimate, m/s. */
 #define FMS_ETA_V_MIN 5.0f
 
@@ -187,6 +194,9 @@
 
 /** Bank command at its limit for this long reports a guidance limit, ms. */
 #define FMS_LIM_MS 3000u
+/** The bank limit is monitored only this close to the path (leg line or turn arc), m: an
+ *  intercept from far off saturates the bank by design. */
+#define FMS_LIM_XT 50.0f
 /** Altitude off the vertical path in descent or approach that reports a guidance limit, m. */
 #define FMS_PATH_DEV_MAX 60.0f
 /** Overshoot past a hover or landing point that reports a sequencing error, m. */
