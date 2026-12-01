@@ -2,7 +2,7 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SDP | Draft A | Demonstration project. Not reviewed by a certification authority. |
+| AZOS-SDP | Draft B (`develop`, 2026-12-01) | Demonstration project. Not reviewed by a certification authority. |
 
 ## 1 Scope
 
@@ -27,7 +27,7 @@ standard.
 | Language | C99 (ISO/IEC 9899:1999), `-std=c99` |
 | Compiler and linker | gcc 11.2.0 (MinGW, Windows) and gcc 13.3 (Ubuntu 24.04 on WSL), locally and in CI |
 | Build | GNU make with the repository `Makefile` (needs a POSIX shell; on Windows Git Bash and MinGW-w64) |
-| Tools | Python 3 (standard library only) for `tools/trace.py`, `tools/check_rules.py`, `tools/gen_glossary.py` and the data item tools `tools/gen_params.py`, `tools/gen_faults.py`, `tools/import_params.py`, `tools/import_faults.py`; gcov and gcovr for coverage; Doxygen for browsable documentation |
+| Tools | Python 3 (standard library only) for `tools/trace.py`, `tools/check_rules.py`, `tools/gen_glossary.py`, `tools/run_scenarios.py` and the data item tools `tools/gen_params.py`, `tools/gen_faults.py`, `tools/import_params.py`, `tools/import_faults.py`; gcov and gcovr for coverage; Doxygen for browsable documentation |
 | Configuration management | git, hosted on GitHub; CI on GitHub Actions with a self-hosted runner on the developer's PC |
 | Host platforms | Linux and Windows desktop; no target processor yet |
 
@@ -86,7 +86,7 @@ under `hal/` will be added and the same tests rerun on it.
 
 | Transition | Criteria |
 |---|---|
-| Change ready for review (pull request opened) | builds with no warnings; `make test` passes; `python3 tools/trace.py --check` passes; every new or changed function has `@llr` and `@trace`; new LLRs have a test or are listed as untested |
+| Change ready for review (pull request opened) | builds with no warnings; `make test` passes; `python3 tools/trace.py --check`, `make rules` and `make params-check` pass; every new or changed function has `@llr` and `@trace`; new LLRs have a test or are listed as untested |
 | Merge to `develop` | CI green on Ubuntu and Windows; review comments closed; SDD-LLR.md and trace-matrix.md regenerated and committed |
 | Merge to `main` (baseline) | SVP activities for the baseline done; SCI.md and SAS.md updated; problem reports reviewed |
 
