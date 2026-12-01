@@ -173,8 +173,11 @@ haze, landing light and searchlight, a rotor disc instead of strobing blades and
 rotor sound. Without a Google key it shows a flat ground.
 
 **What you need** (about 100 GB of disk): Unreal Engine 5.8 from the Epic Games Launcher;
-Visual Studio 2022 or its Build Tools with "Desktop development with C++", MSVC v143 and a
-Windows 10/11 SDK; a GPU with DirectX 12. For the 3D Tiles, a Google Cloud API key with the
+Visual Studio 2022 or its Build Tools with "Desktop development with C++", MSVC v143, a
+Windows 10/11 SDK and the ".NET Framework 4.8 SDK" component (the editor build needs it); a GPU
+with DirectX 12. `setup.ps1` keeps the project's large folders (Cesium plugin, build output,
+caches, about 12 GB) in `D:\AzosIG\project` and links them into the project; `-WorkDir`
+chooses another place. For the 3D Tiles, a Google Cloud API key with the
 Map Tiles API enabled, in `groundstation/local_config.json` (ignored by git):
 
 ```json

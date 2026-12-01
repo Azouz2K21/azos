@@ -1,14 +1,17 @@
 # AZOS image generator (Unreal Engine 5.8): one-time setup.
 #   1. finds Unreal Engine 5.8 (Epic launcher record, registry or -EngineDir)
-#   2. installs Cesium for Unreal v2.31.0 into the project (unless the engine already has it)
-#   3. compiles the AzosIG editor module
-#   4. generates the materials (Scripts/generate_assets.py)
+#   2. keeps the large folders (Binaries, Intermediate, Saved, DerivedDataCache, the Cesium plugin)
+#      in <WorkDir>\project and links them into the project (directory junctions)
+#   3. installs Cesium for Unreal v2.31.0 for the project (unless the engine already has it)
+#   4. compiles the AzosIG editor module
+#   5. generates the materials (Scripts/generate_assets.py)
 # Needs no administrator rights and installs nothing system-wide.
-# Usage:  powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1 [-EngineDir <dir>] [-WorkDir D:\AzosIG]
+# Usage:  powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1 [-EngineDir <dir>] [-WorkDir D:\AzosIG] [-NoJunctions]
 param(
     [string]$EngineDir = "",
     [string]$WorkDir = "D:\AzosIG",
     [switch]$SkipBuild,
+    [switch]$NoJunctions,
     [switch]$SkipAssets
 )
 $ErrorActionPreference = "Stop"
@@ -20,7 +23,8 @@ $CesiumUrl = "https://github.com/CesiumGS/cesium-unreal/releases/download/$Cesiu
 $CesiumMinBytes = 100MB
 
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Project = Join-Path $Here "AzosIG\AzosIG.uproject"
+$ProjectDir = Join-Path $Here "AzosIG"
+$Project = Join-Path $ProjectDir "AzosIG.uproject"
 $RepoRoot = (Resolve-Path (Join-Path $Here "..\..")).Path
 
 function Find-Engine {
@@ -56,8 +60,30 @@ if ($Engine -eq "" -or -not (Test-Path $Editor)) {
 }
 Write-Host "Unreal Engine $EngineVersion : $Engine"
 
+# --- Large folders on the work drive ---------------------------------------------------------
+# A directory junction needs no administrator rights; git ignores these folders.
+function Link-ToWorkDir([string]$Rel) {
+    $src = Join-Path $ProjectDir $Rel
+    $dst = Join-Path $WorkDir ("project\" + $Rel)
+    New-Item -ItemType Directory -Force $dst | Out-Null
+    $item = Get-Item $src -Force -ErrorAction SilentlyContinue
+    if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return }
+    if ($item) {
+        robocopy $src $dst /E /MOVE /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+        if (Test-Path $src) { Remove-Item -Recurse -Force $src }
+    }
+    New-Item -ItemType Directory -Force (Split-Path $src) | Out-Null
+    cmd /c mklink /J "$src" "$dst" | Out-Null
+    Write-Host "$Rel -> $dst"
+}
+if (-not $NoJunctions) {
+    foreach ($rel in @("Binaries", "Intermediate", "Saved", "DerivedDataCache")) { Link-ToWorkDir $rel }
+}
+
 # --- Cesium for Unreal -----------------------------------------------------------------------
-$ProjectPlugin = Join-Path $Here "AzosIG\Plugins\CesiumForUnreal\CesiumForUnreal.uplugin"
+$ProjectPlugin = Join-Path $ProjectDir "Plugins\CesiumForUnreal\CesiumForUnreal.uplugin"
+$PluginStore = Join-Path $WorkDir "project\Plugins\CesiumForUnreal"
+if ($NoJunctions) { $PluginStore = Join-Path $ProjectDir "Plugins\CesiumForUnreal" }
 $EnginePlugin = Get-ChildItem -Path (Join-Path $Engine "Engine\Plugins") -Filter "CesiumForUnreal.uplugin" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 if (Test-Path $ProjectPlugin) {
     Write-Host "Cesium for Unreal: in the project ($ProjectPlugin)"
@@ -78,26 +104,31 @@ if (Test-Path $ProjectPlugin) {
     }
     $Unpack = Join-Path $Downloads "cesium-unpack"
     if (Test-Path $Unpack) { Remove-Item -Recurse -Force $Unpack }
-    Write-Host "Unpacking ..."
+    Write-Host "Unpacking (several minutes) ..."
     Expand-Archive -Path $Zip -DestinationPath $Unpack
     $Found = Get-ChildItem -Path $Unpack -Filter "CesiumForUnreal.uplugin" -Recurse | Select-Object -First 1
     if (-not $Found) {
         Write-Host "CesiumForUnreal.uplugin not found in $Zip" -ForegroundColor Red
         exit 1
     }
-    $Plugins = Join-Path $Here "AzosIG\Plugins"
-    New-Item -ItemType Directory -Force $Plugins | Out-Null
-    Move-Item -Path $Found.Directory.FullName -Destination (Join-Path $Plugins "CesiumForUnreal")
-    Remove-Item -Recurse -Force $Unpack
-    Write-Host "Cesium for Unreal $CesiumVersion installed in the project (Plugins\CesiumForUnreal, ignored by git)"
+    if (Test-Path $PluginStore) { Remove-Item -Recurse -Force $PluginStore }
+    New-Item -ItemType Directory -Force (Split-Path $PluginStore) | Out-Null
+    robocopy $Found.Directory.FullName $PluginStore /E /MOVE /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) {
+        Write-Host "Could not move the plugin to $PluginStore (robocopy exit $LASTEXITCODE)" -ForegroundColor Red
+        exit 1
+    }
+    Remove-Item -Recurse -Force $Unpack -ErrorAction SilentlyContinue
+    Write-Host "Cesium for Unreal $CesiumVersion unpacked to $PluginStore"
 }
+if (-not $NoJunctions -and -not $EnginePlugin) { Link-ToWorkDir "Plugins\CesiumForUnreal" }
 
 # --- Compile ---------------------------------------------------------------------------------
 if (-not $SkipBuild) {
     Write-Host "Compiling AzosIGEditor (first time: several minutes) ..."
     & $BuildBat AzosIGEditor Win64 Development "-Project=$Project" -WaitMutex -NoHotReload
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "Compilation failed (exit $LASTEXITCODE). Visual Studio 2022 (or its Build Tools) with 'Desktop development with C++', MSVC v143 and a Windows 10/11 SDK is needed." -ForegroundColor Red
+        Write-Host "Compilation failed (exit $LASTEXITCODE). Visual Studio 2022 (or its Build Tools) with 'Desktop development with C++', MSVC v143, a Windows 10/11 SDK and the '.NET Framework 4.8 SDK' component is needed ('Could not find NetFxSDK install dir' means the last one is missing)." -ForegroundColor Red
         exit $LASTEXITCODE
     }
 }
