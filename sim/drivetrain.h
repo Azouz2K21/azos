@@ -21,8 +21,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "drivetrain_params.h"
 #include "hal.h"
 #include "heli.h"
+
+/** Per-lane calibration errors of the drive-train sensors (sigma units). */
+enum { DT_BIAS_FF = 0, DT_BIAS_QTY, DT_BIAS_N };
 
 /** Injected failures. */
 typedef struct {
@@ -47,7 +51,7 @@ typedef struct {
     double load_kg;                   /**< Fuel load put on board at a start, kg. */
     dt_faults_t f;                    /**< Injected failures. */
     uint32_t rng;                     /**< Sensor noise generator. */
-    double lane_bias[HAL_LANES][2];   /**< Per-lane calibration errors: flowmeters, probes (sigma units). */
+    double lane_bias[HAL_LANES][DT_BIAS_N]; /**< Per-lane calibration errors: flowmeters, probes (sigma units). */
     /* Fuel */
     double tank[HAL_FUEL_TANKS];      /**< Fuel per tank (HAL_TANK_*), kg. */
     double xfer_kgh[HELI_ENGINES];    /**< Transfer flow into each supply tank, kg/h. */
@@ -107,10 +111,6 @@ void drivetrain_apply(const drivetrain_t *d, heli_in_t *in);
 double drivetrain_fuel(const drivetrain_t *d);
 /** Aircraft mass, kg. */
 double drivetrain_mass(const drivetrain_t *d);
-/** Longest text of an injected failure (drivetrain_injected). */
-#define DT_INJ_TEXT 40
-/** Most injected failures listed at once. */
-#define DT_INJ_MAX 32
 /** The injected failures as the words of their "fault" command without "fault" (for example
     "fuel 1 pump" or "fuel main leak 150"); returns how many were written (at most max). */
 int drivetrain_injected(const drivetrain_t *d, char out[][DT_INJ_TEXT], int max);

@@ -34,10 +34,10 @@
 #include "hal.h"
 #include "heli.h"
 
-/** Actuators. */
-#define ACT_N 4
-/** MCE channels per actuator (one per lane). */
-#define ACT_CH 3
+/** Actuators: the servos of the aircraft model (HELI_ACT_*). */
+#define ACT_N HELI_ACTS
+/** MCE channels of an actuator, one per lane; ACT_CH is their count. */
+enum { ACT_CH_A = 0, ACT_CH_B, ACT_CH_C, ACT_CH };
 
 /** Actuator technology. */
 typedef enum { ACT_KIND_EHSA = 0, ACT_KIND_EMA = 1 } act_kind_t;
@@ -163,7 +163,7 @@ typedef struct {
 /** Names of the injectable channel failures, by mce_fault_id_t ("coil_open", ...). */
 extern const char *const act_mce_fault_names[MCE_F_COUNT];
 /** Names of the MCE channel states, by HAL_MCE_ST_*. */
-extern const char *const act_mce_state_names[4];
+extern const char *const act_mce_state_names[HAL_MCE_ST_FAILED + 1];
 
 /** Set up the actuators (technology, sensor calibration offsets from seed). */
 void act_sys_init(act_sys_t *s, uint32_t seed);

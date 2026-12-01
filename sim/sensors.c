@@ -9,9 +9,8 @@
 #include <string.h>
 
 #include "noise_params.h"
+#include "phys_params.h"
 #include "world.h"
-
-#define TWO_PI (2.0 * NZP_PI)
 
 static const char *const k_group_names[NZ_COUNT] = {
     "imu", "ahrs", "air", "radalt", "gnss", "incept", "lvdt", "nr", "eng", "hyd", "btn", "vib", "mag", "tat"
@@ -35,7 +34,7 @@ static const char *const k_imu_modes[IF_COUNT] = { "none", "status", "overtemp",
 
 static double now(const world_t *w)
 {
-    return (double)w->us * 1.0e-6;
+    return (double)w->us * PHYS_S_PER_US;
 }
 
 static double u11(nz_rng_t *r)
@@ -102,18 +101,24 @@ static double ramp(double x, double lo, double hi)
 
 /* ---- Unit constants, power-on and flight start ---------------------------------------------- */
 
+/* The unit constants are drawn in one loop per count, and the draw order fixes their values
+   for a seed: the arrays drawn in one loop have the same length. */
+AZOS_STATIC_ASSERT((int)IMU_MIS_N == (int)IMU_CH_N && (int)SOFT_N == (int)IMU_CH_N, sens_draw_6);
+AZOS_STATIC_ASSERT((int)HDG_DEV_N == (int)AX_N, sens_draw_3);
+AZOS_STATIC_ASSERT(HAL_HYD == HAL_ENGINES, sens_draw_2);
+
 static void draw_units(sens_lane_t *L, uint32_t seed, uint8_t lane)
 {
     nz_rng_t r;
     int k;
     nz_seed(&r, nz_mix(seed, (uint64_t)NZP_SEED_TAG_UNIT + lane));
-    for (k = 0; k < 6; k++) {
+    for (k = 0; k < IMU_CH_N; k++) {
         L->u_imu_sf[k] = u11(&r);
         L->u_imu_mis[k] = u11(&r);
         L->u_imu_tc[k] = nz_gauss(&r);
         L->u_mag_soft[k] = nz_gauss(&r);
     }
-    for (k = 0; k < 3; k++) {
+    for (k = 0; k < HDG_DEV_N; k++) {
         L->u_ahrs_dev[k] = nz_gauss(&r);
         L->u_mag_hard[k] = nz_gauss(&r);
     }
@@ -132,14 +137,14 @@ static void draw_units(sens_lane_t *L, uint32_t seed, uint8_t lane)
     L->u_ra_sf = nz_gauss(&r);
     L->u_ra_off = nz_gauss(&r);
     L->u_gn_lat = nz_uniform(&r);
-    for (k = 0; k < 2; k++) {
+    for (k = 0; k < (int)HAL_ENGINES; k++) {
         L->u_tot_tau[k] = u11(&r);
         L->u_tot_cal[k] = nz_gauss(&r);
         L->u_tot_cjc[k] = nz_gauss(&r);
         L->u_tq_off[k] = nz_gauss(&r);
         L->u_hyd_off[k] = nz_gauss(&r);
     }
-    for (k = 0; k < 4; k++) {
+    for (k = 0; k < INC_N; k++) {
         L->u_inc_off[k] = nz_gauss(&r);
     }
     L->u_bus_off = nz_gauss(&r);
@@ -150,13 +155,13 @@ static void draw_units(sens_lane_t *L, uint32_t seed, uint8_t lane)
 static void power_on(sens_lane_t *L, double t)
 {
     int k;
-    for (k = 0; k < 6; k++) {
+    for (k = 0; k < IMU_CH_N; k++) {
         L->imu_to[k] = nz_gauss(&L->rng[NZ_IMU]);
         L->imu_lp[k].primed = false;
     }
-    L->ahrs_lvl[0] = nz_gauss(&L->rng[NZ_AHRS]);
-    L->ahrs_lvl[1] = nz_gauss(&L->rng[NZ_AHRS]);
-    L->ahrs_dyn[0] = L->ahrs_dyn[1] = 0.0;
+    L->ahrs_lvl[AX_X] = nz_gauss(&L->rng[NZ_AHRS]);
+    L->ahrs_lvl[AX_Y] = nz_gauss(&L->rng[NZ_AHRS]);
+    L->ahrs_dyn[AX_X] = L->ahrs_dyn[AX_Y] = 0.0;
     for (k = 0; k < NZ_COUNT; k++) {
         L->next[k] = t; /* first sample at once */
     }
@@ -210,7 +215,7 @@ void sensors_flight(world_t *w, bool warm)
     S->vib_mod = 0.0;
     S->trem_f = 0.0;
     S->trem_mod = 0.0;
-    for (k = 0; k < 3; k++) {
+    for (k = 0; k < AX_N; k++) {
         S->gn_common[k] = nz_gauss(&S->rng); /* steady state */
     }
     S->gn_next_epoch = t;
@@ -221,12 +226,12 @@ void sensors_flight(world_t *w, bool warm)
         for (k = 0; k < NZ_COUNT; k++) {
             nz_seed(&L->rng[k], nz_mix(run, (uint64_t)i * NZ_COUNT + (uint64_t)k));
         }
-        for (k = 0; k < 6; k++) {
+        for (k = 0; k < IMU_CH_N; k++) {
             L->imu_bi[k] = nz_gauss(&L->rng[NZ_IMU]);
             L->imu_rrw[k] = 0.0;
             nz_biquad_lowpass(&L->imu_lp[k], NZP_IMU_FILTER_HZ, NZP_STEP_HZ);
         }
-        for (k = 0; k < 3; k++) {
+        for (k = 0; k < AX_N; k++) {
             L->ahrs_gm[k] = nz_gauss(&L->rng[NZ_AHRS]);
             L->gn_rx[k] = nz_gauss(&L->rng[NZ_GNSS]);
             L->gn_mp[k] = nz_gauss(&L->rng[NZ_GNSS]);
@@ -278,7 +283,7 @@ void sensors_common(world_t *w)
     double cp = cos(h->psi), sp = sin(h->psi);
 
     S->t = t;
-    S->rotor_az = fmod(S->rotor_az + h->omega * dt, TWO_PI);
+    S->rotor_az = fmod(S->rotor_az + h->omega * dt, PHYS_TWO_PI);
     S->s1 = sin(S->rotor_az);
     S->c1 = cos(S->rotor_az);
     S->s4 = sin(NZP_BLADES * S->rotor_az);
@@ -299,16 +304,17 @@ void sensors_common(world_t *w)
         S->trem_f = nz_gm(S->trem_f, 1.0, NZP_TREMOR_HZ_TAU, dt, &S->rng);
         S->trem_mod = nz_gm(S->trem_mod, 1.0, NZP_TREMOR_MOD_TAU, dt, &S->rng);
         f = nz_clip(NZP_TREMOR_HZ + NZP_TREMOR_HZ_SIGMA * S->trem_f, NZP_TREMOR_HZ_MIN, NZP_TREMOR_HZ_MAX);
-        S->trem_ph = fmod(S->trem_ph + TWO_PI * f * dt, TWO_PI);
+        S->trem_ph = fmod(S->trem_ph + PHYS_TWO_PI * f * dt, PHYS_TWO_PI);
     }
     /* airspeed along the body axes and sideslip */
     {
         double ct = cos(h->theta), st = sin(h->theta), cf = cos(h->phi), sf = sin(h->phi);
-        double wx = ct * cp * h->wind[0] + ct * sp * h->wind[1] - st * h->wind[2];
-        double wy = (sf * st * cp - cf * sp) * h->wind[0] + (sf * st * sp + cf * cp) * h->wind[1] + sf * ct * h->wind[2];
+        double wx = ct * cp * h->wind[AX_X] + ct * sp * h->wind[AX_Y] - st * h->wind[AX_Z];
+        double wy = (sf * st * cp - cf * sp) * h->wind[AX_X] + (sf * st * sp + cf * cp) * h->wind[AX_Y] +
+                    sf * ct * h->wind[AX_Z];
         double vair;
-        S->uair = h->vel[0] - wx;
-        vair = h->vel[1] - wy;
+        S->uair = h->vel[AX_X] - wx;
+        vair = h->vel[AX_Y] - wy;
         S->beta = atan2(vair, fmax(fabs(S->uair), 1.0));
     }
     /* visible moisture: in cloud (above the cloud base with enough cover) or in rain */
@@ -316,17 +322,17 @@ void sensors_common(world_t *w)
                   (w->env.cloud_cover > NZP_ICE_CLOUD && heli_height(h) >= w->env.cloud_base);
     /* horizontal acceleration for the AHRS erection errors */
     if (!S->primed) {
-        S->vel_prev[0] = h->vel_ned[0];
-        S->vel_prev[1] = h->vel_ned[1];
-        S->ah[0] = S->ah[1] = 0.0;
+        S->vel_prev[AX_X] = h->vel_ned[AX_X];
+        S->vel_prev[AX_Y] = h->vel_ned[AX_Y];
+        S->ah[AX_X] = S->ah[AX_Y] = 0.0;
         S->primed = true;
     } else {
-        double an = (h->vel_ned[0] - S->vel_prev[0]) / dt;
-        double ae = (h->vel_ned[1] - S->vel_prev[1]) / dt;
-        S->vel_prev[0] = h->vel_ned[0];
-        S->vel_prev[1] = h->vel_ned[1];
-        S->ah[0] = nz_lag(S->ah[0], cp * an + sp * ae, NZP_AHRS_ACC_TAU, dt);
-        S->ah[1] = nz_lag(S->ah[1], -sp * an + cp * ae, NZP_AHRS_ACC_TAU, dt);
+        double an = (h->vel_ned[AX_X] - S->vel_prev[AX_X]) / dt;
+        double ae = (h->vel_ned[AX_Y] - S->vel_prev[AX_Y]) / dt;
+        S->vel_prev[AX_X] = h->vel_ned[AX_X];
+        S->vel_prev[AX_Y] = h->vel_ned[AX_Y];
+        S->ah[AX_X] = nz_lag(S->ah[AX_X], cp * an + sp * ae, NZP_AHRS_ACC_TAU, dt);
+        S->ah[AX_Y] = nz_lag(S->ah[AX_Y], -sp * an + cp * ae, NZP_AHRS_ACC_TAU, dt);
     }
     /* GNSS epochs on the satellite time scale: all receivers sample the same instants */
     if (t >= S->gn_next_epoch) {
@@ -337,16 +343,16 @@ void sensors_common(world_t *w)
         if (S->gn_next_epoch <= t) {
             S->gn_next_epoch = t + NZP_GNSS_EPOCH;
         }
-        for (k = 0; k < 3; k++) {
+        for (k = 0; k < AX_N; k++) {
             S->gn_common[k] = nz_gm(S->gn_common[k], 1.0, NZP_GNSS_COMMON_TAU, NZP_GNSS_EPOCH, &S->rng);
         }
-        S->gn_truth[0] = h->pos[0];
-        S->gn_truth[1] = h->pos[1];
-        S->gn_truth[2] = w->env.elev + heli_height(h);
-        S->gn_truth[3] = h->vel_ned[0];
-        S->gn_truth[4] = h->vel_ned[1];
-        S->gn_truth[5] = h->vel_ned[2];
-        S->gn_agl = heli_height(h) - world_ground(w, h->pos[0], h->pos[1]);
+        S->gn_truth[GN_TRUTH_POS + AX_X] = h->pos[AX_X];
+        S->gn_truth[GN_TRUTH_POS + AX_Y] = h->pos[AX_Y];
+        S->gn_truth[GN_TRUTH_POS + AX_Z] = w->env.elev + heli_height(h);
+        S->gn_truth[GN_TRUTH_VEL + AX_X] = h->vel_ned[AX_X];
+        S->gn_truth[GN_TRUTH_VEL + AX_Y] = h->vel_ned[AX_Y];
+        S->gn_truth[GN_TRUTH_VEL + AX_Z] = h->vel_ned[AX_Z];
+        S->gn_agl = heli_height(h) - world_ground(w, h->pos[AX_X], h->pos[AX_Y]);
     }
 }
 
@@ -361,8 +367,8 @@ static void imu_model(world_t *w, uint8_t i, double t)
     double kr = sensors_gain(w, NZ_IMU, NZC_RANDOM);
     double kc = sensors_gain(w, NZ_IMU, NZC_CAL);
     bool on = group_on(w, NZ_IMU);
-    double x[6] = { h->p, h->q, h->r, h->acc[0], h->acc[1], h->acc[2] };
-    double y[6];
+    double x[IMU_CH_N] = { h->p, h->q, h->r, h->acc[AX_X], h->acc[AX_Y], h->acc[AX_Z] };
+    double y[IMU_CH_N];
     double dt = 1.0 / NZP_STEP_HZ;
     uint16_t status = 0u;
     double temp;
@@ -384,9 +390,9 @@ static void imu_model(world_t *w, uint8_t i, double t)
 
     /* slow bias processes */
     if (t >= L->imu_slow_next) {
-        for (k = 0; k < 6; k++) {
-            L->imu_bi[k] = nz_gm(L->imu_bi[k], 1.0, (k < 3) ? NZP_GYRO_BI_TAU : NZP_ACC_BI_TAU, NZP_IMU_SLOW_DT,
-                                 &L->rng[NZ_IMU]);
+        for (k = 0; k < IMU_CH_N; k++) {
+            L->imu_bi[k] = nz_gm(L->imu_bi[k], 1.0, (k < IMU_AX) ? NZP_GYRO_BI_TAU : NZP_ACC_BI_TAU,
+                                 NZP_IMU_SLOW_DT, &L->rng[NZ_IMU]);
             L->imu_rrw[k] = nz_rw(L->imu_rrw[k], 1.0, NZP_IMU_SLOW_DT, &L->rng[NZ_IMU]);
         }
         L->imu_slow_next = t + NZP_IMU_SLOW_DT;
@@ -396,53 +402,54 @@ static void imu_model(world_t *w, uint8_t i, double t)
     if (S->a4 > 0.0 || S->a1 > 0.0) {
         double g = 1.0 + NZP_MOUNT_GAIN_SPREAD * L->u_mount_gain;
         double ph = NZP_MOUNT_PHASE_SPREAD * L->u_mount_phase;
-        double cph = cos(ph), sph = sin(ph), c2 = cos(2.0 * ph), s2 = sin(2.0 * ph);
+        double cph = cos(ph), sph = sin(ph), c2 = cos(2.0 * ph), s2 = sin(2.0 * ph); /* rules: allow MAGIC -- 8/rev = 2 x 4/rev: twice the phase */
         double s4 = S->s4 * cph + S->c4 * sph, c4 = S->c4 * cph - S->s4 * sph; /* 4/rev at the mount */
         double s8 = S->s8 * c2 + S->c8 * s2, c8 = S->c8 * c2 - S->s8 * s2;     /* 8/rev at the mount */
         double a = S->a4 * NZP_G * g;
         double cx = cos(NZP_VIB_X_PHASE), sx = sin(NZP_VIB_X_PHASE);
         double cy = cos(NZP_VIB_Y_PHASE), sy = sin(NZP_VIB_Y_PHASE);
         double ang = S->a4 / NZP_VIB_ANG_REF_G * g;
-        x[5] += a * (s4 + NZP_VIB_8REV_RATIO * s8) + S->a1 * NZP_VIB_1REV_Z_G * NZP_G * S->c1;
-        x[3] += a * NZP_VIB_X_RATIO * ((s4 * cx + c4 * sx) + NZP_VIB_8REV_RATIO * (s8 * cx + c8 * sx));
-        x[4] += a * NZP_VIB_Y_RATIO * ((s4 * cy + c4 * sy) + NZP_VIB_8REV_RATIO * (s8 * cy + c8 * sy)) +
+        x[IMU_AZ] += a * (s4 + NZP_VIB_8REV_RATIO * s8) + S->a1 * NZP_VIB_1REV_Z_G * NZP_G * S->c1;
+        x[IMU_AX] += a * NZP_VIB_X_RATIO * ((s4 * cx + c4 * sx) + NZP_VIB_8REV_RATIO * (s8 * cx + c8 * sx));
+        x[IMU_AY] += a * NZP_VIB_Y_RATIO * ((s4 * cy + c4 * sy) + NZP_VIB_8REV_RATIO * (s8 * cy + c8 * sy)) +
                 S->a1 * NZP_VIB_1REV_Y_G * NZP_G * S->s1;
-        x[0] += ang * NZP_VIB_ANG_PQ * (s4 * cy + c4 * sy);
-        x[1] += ang * NZP_VIB_ANG_PQ * (s4 * cx + c4 * sx);
-        x[2] += ang * NZP_VIB_ANG_R * c4;
+        x[IMU_P] += ang * NZP_VIB_ANG_PQ * (s4 * cy + c4 * sy);
+        x[IMU_Q] += ang * NZP_VIB_ANG_PQ * (s4 * cx + c4 * sx);
+        x[IMU_R] += ang * NZP_VIB_ANG_R * c4;
     }
 
     /* scale factor, misalignment, biases, white noise */
-    for (k = 0; k < 6; k++) {
-        int b = (k < 3) ? 0 : 3;
-        double sf = (k < 3) ? NZP_GYRO_SF : NZP_ACC_SF;
-        double mis = (k < 3) ? NZP_GYRO_MIS : NZP_ACC_MIS;
-        double bi = ((k < 3) ? NZP_GYRO_BI : NZP_ACC_BI) / NZP_ALLAN_GM_PEAK;
-        double rrw = (k < 3) ? NZP_GYRO_RRW : 0.0;
-        double to = (k < 3) ? NZP_GYRO_TURNON : NZP_ACC_TURNON;
-        double tc = (k < 3) ? NZP_GYRO_TC : NZP_ACC_TC;
-        double arw = (k < 3) ? NZP_GYRO_ARW : NZP_ACC_VRW;
-        int a1 = b + (k - b + 1) % 3, a2 = b + (k - b + 2) % 3; /* the two other axes */
+    for (k = 0; k < IMU_CH_N; k++) {
+        int b = (k < IMU_AX) ? IMU_P : IMU_AX; /* first channel of the triad */
+        double sf = (k < IMU_AX) ? NZP_GYRO_SF : NZP_ACC_SF;
+        double mis = (k < IMU_AX) ? NZP_GYRO_MIS : NZP_ACC_MIS;
+        double bi = ((k < IMU_AX) ? NZP_GYRO_BI : NZP_ACC_BI) / NZP_ALLAN_GM_PEAK;
+        double rrw = (k < IMU_AX) ? NZP_GYRO_RRW : 0.0;
+        double to = (k < IMU_AX) ? NZP_GYRO_TURNON : NZP_ACC_TURNON;
+        double tc = (k < IMU_AX) ? NZP_GYRO_TC : NZP_ACC_TC;
+        double arw = (k < IMU_AX) ? NZP_GYRO_ARW : NZP_ACC_VRW;
+        int a1 = b + (k - b + 1) % AX_N, a2 = b + (k - b + AX_N - 1) % AX_N; /* the two other axes */
         double v = x[k] * (1.0 + kc * sf * L->u_imu_sf[k]) +
-                   kc * mis * (L->u_imu_mis[(2 * (k - b)) % 6] * x[a1] + L->u_imu_mis[(2 * (k - b) + 1) % 6] * x[a2]);
+                   kc * mis * (L->u_imu_mis[(IMU_MIS_PER_AXIS * (k - b)) % IMU_MIS_N] * x[a1] +
+                               L->u_imu_mis[(IMU_MIS_PER_AXIS * (k - b) + 1) % IMU_MIS_N] * x[a2]);
         v += kc * (to * L->imu_to[k] + tc * L->u_imu_tc[k] * (temp - NZP_T_CAL_C));
         v += kr * (bi * L->imu_bi[k] + rrw * L->imu_rrw[k]);
         v += kr * nz_white_sigma(arw, NZP_STEP_HZ) * nz_gauss(&L->rng[NZ_IMU]);
         y[k] = nz_biquad_run(&L->imu_lp[k], v); /* the IMU's internal anti-aliasing filter */
     }
     if (!on) {
-        for (k = 0; k < 6; k++) {
+        for (k = 0; k < IMU_CH_N; k++) {
             y[k] = x[k];
         }
     }
-    for (k = 0; k < 6; k++) {
-        double range = (k < 3) ? NZP_GYRO_RANGE : NZP_ACC_RANGE;
+    for (k = 0; k < IMU_CH_N; k++) {
+        double range = (k < IMU_AX) ? NZP_GYRO_RANGE : NZP_ACC_RANGE;
         if (fabs(y[k]) > range) {
-            status |= (k < 3) ? HAL_IMU_ST_GYRO_SAT : HAL_IMU_ST_ACC_SAT;
+            status |= (k < IMU_AX) ? HAL_IMU_ST_GYRO_SAT : HAL_IMU_ST_ACC_SAT;
             y[k] = nz_clip(y[k], -range, range);
         }
         if (on) {
-            y[k] = nz_quant(y[k], (k < 3) ? NZP_GYRO_LSB : NZP_ACC_LSB);
+            y[k] = nz_quant(y[k], (k < IMU_AX) ? NZP_GYRO_LSB : NZP_ACC_LSB);
         }
     }
     if (temp > NZP_IMU_TEMP_MAX || temp < NZP_IMU_TEMP_MIN) {
@@ -451,12 +458,12 @@ static void imu_model(world_t *w, uint8_t i, double t)
     if (L->f_imu == IF_STATUS) {
         status |= HAL_IMU_ST_BIT_FAIL;
     }
-    io->imu.p = (float)y[0];
-    io->imu.q = (float)y[1];
-    io->imu.r = (float)y[2];
-    io->imu.ax = (float)y[3];
-    io->imu.ay = (float)y[4];
-    io->imu.az = (float)y[5];
+    io->imu.p = (float)y[IMU_P];
+    io->imu.q = (float)y[IMU_Q];
+    io->imu.r = (float)y[IMU_R];
+    io->imu.ax = (float)y[IMU_AX];
+    io->imu.ay = (float)y[IMU_AY];
+    io->imu.az = (float)y[IMU_AZ];
     io->imu.temp = (float)nz_quant(temp, NZP_IMU_TEMP_LSB);
     io->imu.status = status;
     io->imu.self_test = (L->f_imu == IF_SELFTEST) ? HAL_IMU_ST_FAIL : HAL_IMU_ST_PASS;
@@ -474,7 +481,7 @@ static void ahrs_model(world_t *w, uint8_t i, double t)
     if (!group_on(w, NZ_AHRS)) {
         L->ahrs_out.phi = (float)h->phi;
         L->ahrs_out.theta = (float)h->theta;
-        L->ahrs_out.psi = (float)fmod(fmod(h->psi, TWO_PI) + TWO_PI, TWO_PI);
+        L->ahrs_out.psi = (float)fmod(fmod(h->psi, PHYS_TWO_PI) + PHYS_TWO_PI, PHYS_TWO_PI);
     } else if (t >= L->next[NZ_AHRS]) {
         double dt = 1.0 / NZP_AHRS_HZ;
         double kr = sensors_gain(w, NZ_AHRS, NZC_RANDOM);
@@ -483,22 +490,24 @@ static void ahrs_model(world_t *w, uint8_t i, double t)
         double k = NZP_AHRS_DYN_K * (1.0 + NZP_AHRS_DYN_SPREAD * L->u_ahrs_k);
         double phi, theta, psi;
         nz_rng_t *r = &L->rng[NZ_AHRS];
-        L->ahrs_gm[0] = nz_gm(L->ahrs_gm[0], 1.0, NZP_AHRS_GM_TAU, dt, r);
-        L->ahrs_gm[1] = nz_gm(L->ahrs_gm[1], 1.0, NZP_AHRS_GM_TAU, dt, r);
-        L->ahrs_gm[2] = nz_gm(L->ahrs_gm[2], 1.0, NZP_AHRS_MAG_TAU, dt, r);
-        L->ahrs_dyn[0] = nz_lag(L->ahrs_dyn[0], k * S->ah[1] / NZP_G, NZP_AHRS_DYN_TAU, dt);
-        L->ahrs_dyn[1] = nz_lag(L->ahrs_dyn[1], k * S->ah[0] / NZP_G, NZP_AHRS_DYN_TAU, dt);
-        phi = h->phi + kc * (NZP_AHRS_LEVEL * L->ahrs_lvl[0] + L->ahrs_dyn[0]) +
-              kr * (NZP_AHRS_GM * L->ahrs_gm[0] + NZP_AHRS_WHITE * nz_gauss(r));
-        theta = h->theta + kc * (NZP_AHRS_LEVEL * L->ahrs_lvl[1] + L->ahrs_dyn[1]) +
-                kr * (NZP_AHRS_GM * L->ahrs_gm[1] + NZP_AHRS_WHITE * nz_gauss(r));
+        L->ahrs_gm[AX_X] = nz_gm(L->ahrs_gm[AX_X], 1.0, NZP_AHRS_GM_TAU, dt, r);
+        L->ahrs_gm[AX_Y] = nz_gm(L->ahrs_gm[AX_Y], 1.0, NZP_AHRS_GM_TAU, dt, r);
+        L->ahrs_gm[AX_Z] = nz_gm(L->ahrs_gm[AX_Z], 1.0, NZP_AHRS_MAG_TAU, dt, r);
+        L->ahrs_dyn[AX_X] = nz_lag(L->ahrs_dyn[AX_X], k * S->ah[AX_Y] / NZP_G, NZP_AHRS_DYN_TAU, dt);
+        L->ahrs_dyn[AX_Y] = nz_lag(L->ahrs_dyn[AX_Y], k * S->ah[AX_X] / NZP_G, NZP_AHRS_DYN_TAU, dt);
+        phi = h->phi + kc * (NZP_AHRS_LEVEL * L->ahrs_lvl[AX_X] + L->ahrs_dyn[AX_X]) +
+              kr * (NZP_AHRS_GM * L->ahrs_gm[AX_X] + NZP_AHRS_WHITE * nz_gauss(r));
+        theta = h->theta + kc * (NZP_AHRS_LEVEL * L->ahrs_lvl[AX_Y] + L->ahrs_dyn[AX_Y]) +
+                kr * (NZP_AHRS_GM * L->ahrs_gm[AX_Y] + NZP_AHRS_WHITE * nz_gauss(r));
         psi = h->psi +
-              kc * (NZP_AHRS_DEV_A * L->u_ahrs_dev[0] +
-                    NZP_AHRS_DEV_BC * (L->u_ahrs_dev[1] * sin(h->psi) + L->u_ahrs_dev[2] * cos(h->psi))) +
-              ke * NZP_AHRS_MAG_GM * L->ahrs_gm[2] + kr * NZP_AHRS_HDG_WHITE * nz_gauss(r);
+              kc * (NZP_AHRS_DEV_A * L->u_ahrs_dev[HDG_DEV_A] +
+                    NZP_AHRS_DEV_BC * (L->u_ahrs_dev[HDG_DEV_B] * sin(h->psi) +
+                                       L->u_ahrs_dev[HDG_DEV_C] * cos(h->psi))) +
+              ke * NZP_AHRS_MAG_GM * L->ahrs_gm[AX_Z] + kr * NZP_AHRS_HDG_WHITE * nz_gauss(r);
         L->ahrs_out.phi = (float)nz_quant(phi, NZP_AHRS_LSB);
         L->ahrs_out.theta = (float)nz_quant(theta, NZP_AHRS_LSB);
-        L->ahrs_out.psi = (float)fmod(fmod(nz_quant(psi, NZP_AHRS_LSB), TWO_PI) + TWO_PI, TWO_PI);
+        L->ahrs_out.psi =
+            (float)fmod(fmod(nz_quant(psi, NZP_AHRS_LSB), PHYS_TWO_PI) + PHYS_TWO_PI, PHYS_TWO_PI);
         L->next[NZ_AHRS] += dt;
         if (L->next[NZ_AHRS] <= t) {
             L->next[NZ_AHRS] = t + dt * nz_uniform(r); /* resynchronise after a pause */
@@ -659,23 +668,26 @@ static void mag_model(world_t *w, uint8_t i, double t)
         double kr = sensors_gain(w, NZ_MAG, NZC_RANDOM), kc = sensors_gain(w, NZ_MAG, NZC_CAL);
         double ke = sensors_gain(w, NZ_MAG, NZC_ENV);
         double ci = cos(NZP_MAG_INCL), si = sin(NZP_MAG_INCL);
-        double bn[3] = { NZP_MAG_F * ci * cos(NZP_MAG_DECL), NZP_MAG_F * ci * sin(NZP_MAG_DECL), NZP_MAG_F * si };
+        double bn[AX_N] = { NZP_MAG_F * ci * cos(NZP_MAG_DECL), NZP_MAG_F * ci * sin(NZP_MAG_DECL),
+                            NZP_MAG_F * si };
         double cf = cos(h->phi), sf = sin(h->phi), ct = cos(h->theta), st = sin(h->theta);
         double cp = cos(h->psi), sp = sin(h->psi);
-        double c[3][3] = { { ct * cp, ct * sp, -st },
-                           { sf * st * cp - cf * sp, sf * st * sp + cf * cp, sf * ct },
-                           { cf * st * cp + sf * sp, cf * st * sp - sf * cp, cf * ct } };
-        double b[3], m[3];
+        double c[AX_N][AX_N] = { { ct * cp, ct * sp, -st },
+                                 { sf * st * cp - cf * sp, sf * st * sp + cf * cp, sf * ct },
+                                 { cf * st * cp + sf * sp, cf * st * sp - sf * cp, cf * ct } };
+        double b[AX_N], m[AX_N];
         const double *u = L->u_mag_soft;
-        double soft[3][3] = { { u[0], u[3], u[4] }, { u[3], u[1], u[5] }, { u[4], u[5], u[2] } };
+        double soft[AX_N][AX_N] = { { u[SOFT_XX], u[SOFT_XY], u[SOFT_XZ] },
+                                    { u[SOFT_XY], u[SOFT_YY], u[SOFT_YZ] },
+                                    { u[SOFT_XZ], u[SOFT_YZ], u[SOFT_ZZ] } };
         int k, j;
         nz_rng_t *r = &L->rng[NZ_MAG];
-        for (k = 0; k < 3; k++) {
-            b[k] = c[k][0] * bn[0] + c[k][1] * bn[1] + c[k][2] * bn[2];
+        for (k = 0; k < AX_N; k++) {
+            b[k] = c[k][AX_X] * bn[AX_X] + c[k][AX_Y] * bn[AX_Y] + c[k][AX_Z] * bn[AX_Z];
         }
-        for (k = 0; k < 3; k++) {
+        for (k = 0; k < AX_N; k++) {
             m[k] = b[k];
-            for (j = 0; j < 3; j++) {
+            for (j = 0; j < AX_N; j++) {
                 m[k] += kc * NZP_MAG_SOFT * soft[k][j] * b[j];
             }
             m[k] += kc * NZP_MAG_HARD * L->u_mag_hard[k];
@@ -683,16 +695,16 @@ static void mag_model(world_t *w, uint8_t i, double t)
             m[k] += ke * NZP_MAG_ELEC * L->mag_elec[k] + kr * NZP_MAG_WHITE * nz_gauss(r);
         }
         /* rotor (1/rev) and the pitot heater current (compensated at its nominal value) */
-        m[0] += ke * NZP_MAG_ROTOR * S->a1 * S->s1;
-        m[1] += ke * NZP_MAG_ROTOR * S->a1 * S->c1;
-        m[2] += ke * NZP_MAG_HEATER_NT * ((double)L->air_out.pitot_heat_a - NZP_PITOT_HEAT_A);
+        m[AX_X] += ke * NZP_MAG_ROTOR * S->a1 * S->s1;
+        m[AX_Y] += ke * NZP_MAG_ROTOR * S->a1 * S->c1;
+        m[AX_Z] += ke * NZP_MAG_HEATER_NT * ((double)L->air_out.pitot_heat_a - NZP_PITOT_HEAT_A);
         if (L->f_mag == MF_BIAS) {
-            m[0] += NZP_MAG_BIAS_FAULT;
-            m[1] += NZP_MAG_BIAS_FAULT;
+            m[AX_X] += NZP_MAG_BIAS_FAULT;
+            m[AX_Y] += NZP_MAG_BIAS_FAULT;
         }
-        L->mag_out.bx = (float)(on ? nz_quant(m[0], NZP_MAG_LSB) : m[0]);
-        L->mag_out.by = (float)(on ? nz_quant(m[1], NZP_MAG_LSB) : m[1]);
-        L->mag_out.bz = (float)(on ? nz_quant(m[2], NZP_MAG_LSB) : m[2]);
+        L->mag_out.bx = (float)(on ? nz_quant(m[AX_X], NZP_MAG_LSB) : m[AX_X]);
+        L->mag_out.by = (float)(on ? nz_quant(m[AX_Y], NZP_MAG_LSB) : m[AX_Y]);
+        L->mag_out.bz = (float)(on ? nz_quant(m[AX_Z], NZP_MAG_LSB) : m[AX_Z]);
         if (L->f_mag == MF_STUCK) {
             if (L->f_mag_new) {
                 L->mag_frozen = io->mag;
@@ -713,7 +725,7 @@ static void radalt_model(world_t *w, uint8_t i, double t)
     sens_lane_t *L = &w->sens.lane[i];
     hal_sitl_io_t *io = &w->lane[i].io;
     const heli_t *h = &w->heli;
-    double alt = heli_height(h) - world_ground(w, h->pos[0], h->pos[1]); /* above the terrain */
+    double alt = heli_height(h) - world_ground(w, h->pos[AX_X], h->pos[AX_Y]); /* above the terrain */
     double cc = cos(h->phi) * cos(h->theta);
     double hr = fmax(0.0, (alt - NZP_RA_SKID) / ((cc > NZP_RA_COS_MIN) ? cc : NZP_RA_COS_MIN));
     double att = fmax(fabs(h->phi), fabs(h->theta));
@@ -752,30 +764,31 @@ static void gnss_model(world_t *w, uint8_t i, double t)
     nz_rng_t *r = &L->rng[NZ_GNSS];
     if (L->gn_epoch_seen != S->gn_epoch) {
         double mp = ke * fmax(0.0, 1.0 - S->gn_agl / NZP_GNSS_MP_HEIGHT);
-        double sh[3] = { NZP_GNSS_RX_H, NZP_GNSS_RX_H, NZP_GNSS_RX_V };
-        double sc[3] = { NZP_GNSS_COMMON_H, NZP_GNSS_COMMON_H, NZP_GNSS_COMMON_V };
-        double sw[3] = { NZP_GNSS_WHITE_H, NZP_GNSS_WHITE_H, NZP_GNSS_WHITE_V };
-        double sm[3] = { NZP_GNSS_MP_H, NZP_GNSS_MP_H, NZP_GNSS_MP_V };
-        double sv[3] = { NZP_GNSS_VEL_H, NZP_GNSS_VEL_H, NZP_GNSS_VEL_V };
-        double pos[3], vel[3];
+        double sh[AX_N] = { NZP_GNSS_RX_H, NZP_GNSS_RX_H, NZP_GNSS_RX_V };
+        double sc[AX_N] = { NZP_GNSS_COMMON_H, NZP_GNSS_COMMON_H, NZP_GNSS_COMMON_V };
+        double sw[AX_N] = { NZP_GNSS_WHITE_H, NZP_GNSS_WHITE_H, NZP_GNSS_WHITE_V };
+        double sm[AX_N] = { NZP_GNSS_MP_H, NZP_GNSS_MP_H, NZP_GNSS_MP_V };
+        double sv[AX_N] = { NZP_GNSS_VEL_H, NZP_GNSS_VEL_H, NZP_GNSS_VEL_V };
+        double pos[AX_N], vel[AX_N];
         int k;
         L->gn_epoch_seen = S->gn_epoch;
-        for (k = 0; k < 3; k++) {
+        for (k = 0; k < AX_N; k++) {
             L->gn_rx[k] = nz_gm(L->gn_rx[k], 1.0, NZP_GNSS_RX_TAU, NZP_GNSS_EPOCH, r);
             L->gn_mp[k] = nz_gm(L->gn_mp[k], 1.0, NZP_GNSS_MP_TAU, NZP_GNSS_EPOCH, r);
-            pos[k] = S->gn_truth[k] + kr * (sc[k] * S->gn_common[k] + sh[k] * L->gn_rx[k] + sw[k] * nz_gauss(r)) +
+            pos[k] = S->gn_truth[GN_TRUTH_POS + k] +
+                     kr * (sc[k] * S->gn_common[k] + sh[k] * L->gn_rx[k] + sw[k] * nz_gauss(r)) +
                      mp * sm[k] * L->gn_mp[k];
-            vel[k] = S->gn_truth[3 + k] + kr * sv[k] * nz_gauss(r) + mp * NZP_GNSS_MP_VEL * nz_gauss(r);
+            vel[k] = S->gn_truth[GN_TRUTH_VEL + k] + kr * sv[k] * nz_gauss(r) + mp * NZP_GNSS_MP_VEL * nz_gauss(r);
             if (on) {
                 pos[k] = nz_quant(pos[k], NZP_GNSS_POS_LSB);
             }
         }
-        L->gn_pend.pos_n = (float)pos[0];
-        L->gn_pend.pos_e = (float)pos[1];
-        L->gn_pend.alt = (float)pos[2];
-        L->gn_pend.vel_n = (float)vel[0];
-        L->gn_pend.vel_e = (float)vel[1];
-        L->gn_pend.vel_d = (float)vel[2];
+        L->gn_pend.pos_n = (float)pos[AX_X];
+        L->gn_pend.pos_e = (float)pos[AX_Y];
+        L->gn_pend.alt = (float)pos[AX_Z];
+        L->gn_pend.vel_n = (float)vel[AX_X];
+        L->gn_pend.vel_e = (float)vel[AX_Y];
+        L->gn_pend.vel_d = (float)vel[AX_Z];
         L->gn_release = S->gn_epoch_t +
                         (on ? NZP_GNSS_LAT_MIN + (NZP_GNSS_LAT_MAX - NZP_GNSS_LAT_MIN) * L->u_gn_lat : 0.0);
         L->gn_pending = true;
@@ -871,9 +884,9 @@ static void inceptor_model(world_t *w, uint8_t i, double t)
     sens_lane_t *L = &w->sens.lane[i];
     hal_sitl_io_t *io = &w->lane[i].io;
     const cockpit_t *ck = &w->ck;
-    double pilot[4] = { ck->lon, ck->lat, ck->coll, ck->ped };
-    double lo[4] = { -1.0, -1.0, 0.0, -1.0 };
-    double out[4];
+    double pilot[INC_N] = { ck->lon, ck->lat, ck->coll, ck->ped };
+    double lo[INC_N] = { -1.0, -1.0, 0.0, -1.0 };
+    double out[INC_N];
     double kr = sensors_gain(w, NZ_INCEPT, NZC_RANDOM), kc = sensors_gain(w, NZ_INCEPT, NZC_CAL);
     double ke = sensors_gain(w, NZ_INCEPT, NZC_ENV);
     bool on = group_on(w, NZ_INCEPT);
@@ -882,15 +895,15 @@ static void inceptor_model(world_t *w, uint8_t i, double t)
     if (on) {
         double mod = fmax(0.0, 1.0 + NZP_TREMOR_MOD_SIGMA * S->trem_mod);
         double bio = NZP_BIODYN * S->a4 / NZP_VIB_ANG_REF_G;
-        double tr[4];
+        double tr[INC_N];
         double vj = nz_johnson_vrms(NZP_INC_R, L->t_bay + NZP_C_TO_K, NZP_INC_BW) / NZP_INC_VEXC;
-        tr[0] = NZP_TREMOR_CYCLIC * sin(S->trem_ph) + bio * S->s4;
-        tr[1] = NZP_TREMOR_CYCLIC * sin(S->trem_ph + NZP_TREMOR_LAT_PHASE) + bio * S->c4;
-        tr[2] = NZP_TREMOR_COLL * sin(S->trem_ph);
-        tr[3] = NZP_TREMOR_PEDAL * sin(S->trem_ph + NZP_TREMOR_LAT_PHASE);
-        for (c = 0; c < 4; c++) {
+        tr[INC_LON] = NZP_TREMOR_CYCLIC * sin(S->trem_ph) + bio * S->s4;
+        tr[INC_LAT] = NZP_TREMOR_CYCLIC * sin(S->trem_ph + NZP_TREMOR_LAT_PHASE) + bio * S->c4;
+        tr[INC_COLL] = NZP_TREMOR_COLL * sin(S->trem_ph);
+        tr[INC_PED] = NZP_TREMOR_PEDAL * sin(S->trem_ph + NZP_TREMOR_LAT_PHASE);
+        for (c = 0; c < INC_N; c++) {
             double span = 1.0 - lo[c];
-            double lsb = span / pow(2.0, NZP_INC_BITS);
+            double lsb = span / pow(2.0, NZP_INC_BITS); /* rules: allow MAGIC -- 2^bits codes of the converter */
             double x = pilot[c] + ke * mod * tr[c] + kc * NZP_INC_OFFSET * span * L->u_inc_off[c];
             double sig = sqrt(vj * vj * span * span + (NZP_INC_ADC_NOISE * lsb) * (NZP_INC_ADC_NOISE * lsb) +
                               (NZP_INC_REF_NOISE * x) * (NZP_INC_REF_NOISE * x));
@@ -906,14 +919,14 @@ static void inceptor_model(world_t *w, uint8_t i, double t)
             out[c] = nz_clip(nz_quant(x - lo[c], lsb) + lo[c], lo[c], 1.0);
         }
     } else {
-        for (c = 0; c < 4; c++) {
+        for (c = 0; c < INC_N; c++) {
             out[c] = nz_clip(pilot[c], lo[c], 1.0);
         }
     }
-    io->inc.lon = (float)out[0];
-    io->inc.lat = (float)out[1];
-    io->inc.coll = (float)out[2];
-    io->inc.ped = (float)out[3];
+    io->inc.lon = (float)out[INC_LON];
+    io->inc.lat = (float)out[INC_LAT];
+    io->inc.coll = (float)out[INC_COLL];
+    io->inc.ped = (float)out[INC_PED];
     io->inc_ok = true;
 }
 
@@ -1068,34 +1081,37 @@ void sensors_fault_clear(world_t *w)
     }
 }
 
+/** Words of the "fault <sensor> <lane> <mode>" command. */
+enum { TOK_CMD = 0, TOK_SENSOR, TOK_LANE, TOK_MODE, TOK_N };
+
 bool sensors_fault(world_t *w, char **tok, int n, bool *ok)
 {
-    static const char *const kinds[5] = { "pitot", "static", "tat", "mag", "imu_hw" };
-    int kind = find_mode(kinds, 5, tok[1]);
+    static const char *const kinds[SENS_FAULT_KINDS] = { "pitot", "static", "tat", "mag", "imu_hw" };
+    int kind = find_mode(kinds, SENS_FAULT_KINDS, tok[TOK_SENSOR]);
     int lane, m = -1;
     sens_lane_t *L;
     if (kind < 0) {
         return false;
     }
     *ok = false;
-    if (n != 4) {
+    if (n != TOK_N) {
         return true;
     }
-    lane = (tok[2][1] == '\0') ? (tok[2][0] - 'A') : -1;
+    lane = (tok[TOK_LANE][1] == '\0') ? (tok[TOK_LANE][0] - 'A') : -1;
     if (lane < 0 || lane >= (int)HAL_LANES) {
-        lane = (tok[2][1] == '\0') ? (tok[2][0] - 'a') : -1;
+        lane = (tok[TOK_LANE][1] == '\0') ? (tok[TOK_LANE][0] - 'a') : -1;
     }
     if (lane < 0 || lane >= (int)HAL_LANES) {
         return true;
     }
     L = &w->sens.lane[lane];
     switch (kind) {
-    case 0: m = find_mode(k_pitot_modes, PF_COUNT, tok[3]); if (m >= 0) { L->f_pitot = (uint8_t)m; L->f_pitot_new = true; } break;
-    case 1: m = find_mode(k_static_modes, STF_COUNT, tok[3]); if (m >= 0) { L->f_static = (uint8_t)m; L->f_static_new = true; } break;
-    case 2: m = find_mode(k_tat_modes, TF_COUNT, tok[3]); if (m >= 0) { L->f_tat = (uint8_t)m; L->f_tat_new = true; } break;
-    case 3: m = find_mode(k_mag_modes, MF_COUNT, tok[3]); if (m >= 0) { L->f_mag = (uint8_t)m; L->f_mag_new = true; } break;
+    case SFK_PITOT: m = find_mode(k_pitot_modes, PF_COUNT, tok[TOK_MODE]); if (m >= 0) { L->f_pitot = (uint8_t)m; L->f_pitot_new = true; } break;
+    case SFK_STATIC: m = find_mode(k_static_modes, STF_COUNT, tok[TOK_MODE]); if (m >= 0) { L->f_static = (uint8_t)m; L->f_static_new = true; } break;
+    case SFK_TAT: m = find_mode(k_tat_modes, TF_COUNT, tok[TOK_MODE]); if (m >= 0) { L->f_tat = (uint8_t)m; L->f_tat_new = true; } break;
+    case SFK_MAG: m = find_mode(k_mag_modes, MF_COUNT, tok[TOK_MODE]); if (m >= 0) { L->f_mag = (uint8_t)m; L->f_mag_new = true; } break;
     default:
-        m = find_mode(k_imu_modes, IF_COUNT, tok[3]);
+        m = find_mode(k_imu_modes, IF_COUNT, tok[TOK_MODE]);
         if (m >= 0) {
             L->f_imu = (uint8_t)m;
             if (m != IF_OVERTEMP) {
@@ -1108,7 +1124,7 @@ bool sensors_fault(world_t *w, char **tok, int n, bool *ok)
         return true;
     }
     *ok = true;
-    world_event(w, m ? "WARN" : "INFO", "Injected: %s lane %c %s", tok[1], 'A' + lane, tok[3]);
+    world_event(w, m ? "WARN" : "INFO", "Injected: %s lane %c %s", tok[TOK_SENSOR], 'A' + lane, tok[TOK_MODE]);
     return true;
 }
 
@@ -1118,11 +1134,11 @@ bool sensors_fault_text(const world_t *w, uint8_t lane, int kind, char *t, size_
     const char *name = NULL;
     const char *mode = NULL;
     switch (kind) {
-    case 0: if (L->f_pitot != PF_NONE) { name = "pitot"; mode = k_pitot_modes[L->f_pitot]; } break;
-    case 1: if (L->f_static != STF_NONE) { name = "static"; mode = k_static_modes[L->f_static]; } break;
-    case 2: if (L->f_tat != TF_NONE) { name = "tat"; mode = k_tat_modes[L->f_tat]; } break;
-    case 3: if (L->f_mag != MF_NONE) { name = "mag"; mode = k_mag_modes[L->f_mag]; } break;
-    case 4: if (L->f_imu != IF_NONE) { name = "imu_hw"; mode = k_imu_modes[L->f_imu]; } break;
+    case SFK_PITOT: if (L->f_pitot != PF_NONE) { name = "pitot"; mode = k_pitot_modes[L->f_pitot]; } break;
+    case SFK_STATIC: if (L->f_static != STF_NONE) { name = "static"; mode = k_static_modes[L->f_static]; } break;
+    case SFK_TAT: if (L->f_tat != TF_NONE) { name = "tat"; mode = k_tat_modes[L->f_tat]; } break;
+    case SFK_MAG: if (L->f_mag != MF_NONE) { name = "mag"; mode = k_mag_modes[L->f_mag]; } break;
+    case SFK_IMU_HW: if (L->f_imu != IF_NONE) { name = "imu_hw"; mode = k_imu_modes[L->f_imu]; } break;
     default: break;
     }
     if (name == NULL) {

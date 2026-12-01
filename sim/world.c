@@ -13,17 +13,10 @@
 #include "mission.h"
 #include "world.h"
 
-#define PI 3.14159265358979323846
-#define D2R (PI / 180.0)
-#define WDG_TIMEOUT_MS 250u
-#define REBOOT_DELAY_MS 200u
-#define SKID_HEIGHT 1.534
-#define ROM_CRC 0x5EEDC0DEu
-
 static const char *const k_sensor_names[SF_COUNT] = { "imu", "ahrs", "air", "radalt", "gnss", "incept", "lvdt", "nr" };
 static const char *const k_mode_names[FM_COUNT] = { "none", "freeze", "bias", "noise", "hardover", "invalid", "drift" };
 /** Default fault magnitudes in ground-station units. */
-static const double k_default_value[SF_COUNT] = { 20.0, 10.0, 20.0, 20.0, 50.0, 0.3, 0.3, 10.0 };
+static const double k_default_value[SF_COUNT] = WORLD_FAULT_DEFAULTS;
 
 const char *world_sensor_name(uint8_t s)
 {
@@ -42,24 +35,24 @@ double world_ground(const world_t *w, double n, double e)
 
 double world_agl(const world_t *w)
 {
-    return heli_height(&w->heli) - world_ground(w, w->heli.pos[0], w->heli.pos[1]) - SKID_HEIGHT;
+    return heli_height(&w->heli) - world_ground(w, w->heli.pos[AX_X], w->heli.pos[AX_Y]) - HELI_REST_HEIGHT;
 }
 
 static double rnd01(uint32_t *s)
 {
     uint32_t x = *s;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
+    x ^= x << SIM_XS32_A;
+    x ^= x >> SIM_XS32_B;
+    x ^= x << SIM_XS32_C;
     *s = x;
-    return (double)(x >> 8) / 16777216.0;
+    return (double)(x >> SIM_XS32_DROP) / SIM_XS32_SCALE;
 }
 
 static double gauss(uint32_t *s)
 {
-    double u1 = rnd01(s) + 1e-12;
+    double u1 = rnd01(s) + SIM_GAUSS_U_MIN;
     double u2 = rnd01(s);
-    return sqrt(-2.0 * log(u1)) * cos(2.0 * PI * u2);
+    return sqrt(-SIM_BOX_MULLER_K * log(u1)) * cos(PHYS_TWO_PI * u2);
 }
 
 static double clampd(double v, double lo, double hi)
@@ -74,7 +67,7 @@ double world_random(world_t *w)
 
 double world_time(const world_t *w)
 {
-    return (double)w->us * 1.0e-6;
+    return (double)w->us * PHYS_S_PER_US;
 }
 
 void world_env_defaults(world_t *w)
@@ -82,14 +75,14 @@ void world_env_defaults(world_t *w)
     world_env_t *e = &w->env;
     memset(e, 0, sizeof(*e));
     e->elev = w->geo_elev; /* the field is at the origin */
-    e->gust_period = 8.0;
-    e->oat = 15.0;
-    e->vis = 20000.0;
-    e->cloud_base = 1500.0;
-    e->cloud_cover = 0.25;
-    e->hour = 12.0;
-    e->mb_radius = 400.0;
-    e->mb_speed = 6.0;
+    e->gust_period = WORLD_GUST_PERIOD_DEF;
+    e->oat = PHYS_T0_C;
+    e->vis = WORLD_VIS_DEF;
+    e->cloud_base = WORLD_CLOUD_BASE_DEF;
+    e->cloud_cover = WORLD_CLOUD_COVER_DEF;
+    e->hour = WORLD_HOUR_DEF;
+    e->mb_radius = WORLD_MB_RADIUS_DEF;
+    e->mb_speed = WORLD_MB_SPEED_DEF;
     e->gust_t = -1.0;
     e->sigma = e->delta = e->theta = 1.0;
 }
@@ -164,26 +157,29 @@ bool world_schedule_pop(world_t *w, char *out, size_t size)
 static void atmosphere(const world_env_t *e, double h, double *sigma, double *delta, double *theta)
 {
     double alt = e->elev + ((h > 0.0) ? h : 0.0);
-    double t = e->oat + 273.15 - 0.0065 * ((h > 0.0) ? h : 0.0);
-    double d = pow(clampd(1.0 - 2.25577e-5 * alt, 0.2, 1.2), 5.25588);
+    double t = e->oat + PHYS_C_TO_K - PHYS_LAPSE * ((h > 0.0) ? h : 0.0);
+    double d = pow(clampd(1.0 - PHYS_ISA_DELTA_K * alt, WORLD_ATM_BASE_MIN, WORLD_ATM_BASE_MAX),
+                   PHYS_ISA_DELTA_EXP);
     *delta = d;
-    *theta = t / 288.15;
+    *theta = t / PHYS_T0_K;
     *sigma = d / *theta;
 }
 
 /** Wind of a microburst at a point: a downdraft core and a ring of outflow near the ground. */
-static void microburst(const world_env_t *e, const double pos[3], double h, double out[3])
+static void microburst(const world_env_t *e, const double pos[AX_N], double h, double out[AX_N])
 {
-    double dn = pos[0] - e->mb_n, de = pos[1] - e->mb_e;
+    double dn = pos[AX_X] - e->mb_n, de = pos[AX_Y] - e->mb_e;
     double r = sqrt(dn * dn + de * de);
-    double x = r / ((e->mb_radius > 50.0) ? e->mb_radius : 50.0);
-    double down = e->mb_speed * exp(-x * x) * clampd(h / 150.0, 0.0, 1.0);
-    double ur = 1.5 * e->mb_speed * x * exp(0.5 * (1.0 - x * x)) * exp(-h / 400.0) *
-                clampd(0.4 + h / 50.0, 0.4, 1.0);
+    double x = r / ((e->mb_radius > WORLD_MB_RADIUS_MIN) ? e->mb_radius : WORLD_MB_RADIUS_MIN);
+    double down = e->mb_speed * exp(-x * x) * clampd(h / WORLD_MB_DOWN_H, 0.0, 1.0);
+    double ur = WORLD_MB_OUT_K * e->mb_speed * x *
+                exp(0.5 * (1.0 - x * x)) * /* rules: allow MAGIC -- outflow profile x exp((1 - x^2) / 2), 1 at x = 1 */
+                exp(-h / WORLD_MB_OUT_H) *
+                clampd(WORLD_MB_OUT_MIN + h / WORLD_MB_OUT_RISE_H, WORLD_MB_OUT_MIN, 1.0);
     double rr = (r > 1.0) ? r : 1.0;
-    out[0] += ur * dn / rr;
-    out[1] += ur * de / rr;
-    out[2] += down;
+    out[AX_X] += ur * dn / rr;
+    out[AX_Y] += ur * de / rr;
+    out[AX_Z] += down;
 }
 
 /** Atmosphere, wind profile, gusts and microburst at the aircraft, into the model inputs. */
@@ -193,49 +189,51 @@ static void env_step(world_t *w)
     heli_in_t *in = &w->hin;
     double h = heli_height(&w->heli);
     double agl = h; /* height above the ground below (wind near the ground) */
-    double dt = (double)WORLD_STEP_US * 1.0e-6;
+    double dt = (double)WORLD_STEP_US * PHYS_S_PER_US;
     double now = world_time(w);
     double prof = 1.0;
     in->terrain = w->terrain.loaded ? &w->terrain : NULL;
     if (in->terrain != NULL) {
-        agl -= terrain_height(&w->terrain, w->heli.pos[0], w->heli.pos[1]);
+        agl -= terrain_height(&w->terrain, w->heli.pos[AX_X], w->heli.pos[AX_Y]);
     }
     atmosphere(e, h, &e->sigma, &e->delta, &e->theta);
     in->sigma = e->sigma;
     in->delta = e->delta;
     in->theta = e->theta;
     if (e->shear > 0.0) {
-        /* power law from 10 m up to the top of the surface layer, constant above */
-        double hp = clampd(agl, 1.0, 300.0);
-        prof = pow(hp / 10.0, clampd(e->shear, 0.0, 0.5));
-        prof = clampd(prof, 0.0, 2.5);
+        /* power law from the reference height up to the top of the surface layer, constant above */
+        double hp = clampd(agl, 1.0, WORLD_SHEAR_H_MAX);
+        prof = pow(hp / WORLD_WIND_REF_H, clampd(e->shear, 0.0, WORLD_SHEAR_EXP_MAX));
+        prof = clampd(prof, 0.0, WORLD_SHEAR_FACTOR_MAX);
     }
     in->wind_from_deg = w->wind_from;
     in->wind_speed = w->wind_speed * prof;
     in->turbulence = w->turb;
-    in->wind_extra[0] = in->wind_extra[1] = in->wind_extra[2] = 0.0;
+    in->wind_extra[AX_X] = in->wind_extra[AX_Y] = in->wind_extra[AX_Z] = 0.0;
     if (e->gust_amp > 0.0) {
         if (e->gust_t < 0.0) {
             if (now >= e->gust_next) {
                 e->gust_t = 0.0;
-                e->gust_len = 1.5 + 2.5 * rnd01(&w->rng);
-                e->gust_peak = e->gust_amp * (0.5 + 0.5 * rnd01(&w->rng));
-                e->gust_to = (w->wind_from + 180.0 + 60.0 * (rnd01(&w->rng) - 0.5)) * D2R;
-                e->gust_vert = 0.4 * e->gust_peak * (rnd01(&w->rng) - 0.5);
+                e->gust_len = WORLD_GUST_LEN_MIN + WORLD_GUST_LEN_RANGE * rnd01(&w->rng);
+                e->gust_peak = e->gust_amp * (WORLD_GUST_PEAK_MIN + WORLD_GUST_PEAK_RANGE * rnd01(&w->rng));
+                e->gust_to = (w->wind_from + PHYS_DEG_HALF_REV + /* downwind, spread about it */
+                              WORLD_GUST_DIR_RANGE * (rnd01(&w->rng) - SIM_UNIFORM_MID)) * PHYS_D2R;
+                e->gust_vert = WORLD_GUST_VERT_RANGE * e->gust_peak * (rnd01(&w->rng) - SIM_UNIFORM_MID);
             }
         } else {
             e->gust_t += dt;
             if (e->gust_t >= e->gust_len) {
-                double gap = -log(1.0 - rnd01(&w->rng)) * ((e->gust_period > 0.5) ? e->gust_period : 0.5);
+                double gap = -log(1.0 - rnd01(&w->rng)) * /* exponential: random arrivals */
+                             ((e->gust_period > WORLD_GUST_GAP_MIN) ? e->gust_period : WORLD_GUST_GAP_MIN);
                 e->gust_t = -1.0;
-                e->gust_next = now + ((gap > 0.5) ? gap : 0.5);
+                e->gust_next = now + ((gap > WORLD_GUST_GAP_MIN) ? gap : WORLD_GUST_GAP_MIN);
             }
         }
         if (e->gust_t >= 0.0) {
-            double g = 0.5 * (1.0 - cos(2.0 * PI * e->gust_t / e->gust_len));
-            in->wind_extra[0] += g * e->gust_peak * cos(e->gust_to);
-            in->wind_extra[1] += g * e->gust_peak * sin(e->gust_to);
-            in->wind_extra[2] += g * e->gust_vert;
+            double g = 0.5 * (1.0 - cos(PHYS_TWO_PI * e->gust_t / e->gust_len)); /* rules: allow MAGIC -- 1-cosine gust (1 - cos) / 2 */
+            in->wind_extra[AX_X] += g * e->gust_peak * cos(e->gust_to);
+            in->wind_extra[AX_Y] += g * e->gust_peak * sin(e->gust_to);
+            in->wind_extra[AX_Z] += g * e->gust_vert;
         }
     }
     if (e->mb_on) {
@@ -248,7 +246,7 @@ void world_event(world_t *w, const char *level, const char *fmt, ...)
 {
     world_event_t *e = &w->ev[w->ev_head];
     va_list ap;
-    e->t = (double)(w->ms - w->epoch_ms) / 1000.0;
+    e->t = (double)(w->ms - w->epoch_ms) / PHYS_MS_PER_S;
     snprintf(e->level, sizeof(e->level), "%s", level);
     va_start(ap, fmt);
     vsnprintf(e->text, sizeof(e->text), fmt, ap);
@@ -264,7 +262,7 @@ static void nvm_path(const world_t *w, uint8_t i, char *buf, size_t n)
 
 static void nvm_load(world_t *w, uint8_t i)
 {
-    char path[260];
+    char path[WORLD_PATH_LEN];
     FILE *f;
     if (w->nvm_dir[0] == '\0') {
         return;
@@ -287,7 +285,7 @@ void world_save_nvm(world_t *w)
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         if (L->io.nvm_dirty) {
-            char path[260];
+            char path[WORLD_PATH_LEN];
             FILE *f;
             nvm_path(w, i, path, sizeof(path));
             f = fopen(path, "wb");
@@ -305,7 +303,7 @@ void world_save_nvm(world_t *w)
 static uint64_t aligned(const world_t *w, uint32_t delay)
 {
     uint64_t t = w->ms + delay - w->epoch_ms;
-    uint64_t major = AZOS_MAJOR_US / 1000u;
+    uint64_t major = AZOS_MAJOR_US / PHYS_US_PER_MS;
     return w->epoch_ms + ((t + major - 1u) / major) * major;
 }
 
@@ -340,7 +338,7 @@ static void lane_boot(world_t *w, uint8_t i)
     memcpy(L->io.nvm, nvm, sizeof(nvm));
     L->io.nvm_dirty = dirty;
     L->io.lane_id = i;
-    L->io.rom_crc = ROM_CRC;
+    L->io.rom_crc = WORLD_ROM_CRC;
     memset(&L->frozen, 0, sizeof(L->frozen));
     azos_port_host_init(&L->host, &L->port);
     azos_port_host_attach_nvm(&L->host, &L->port, &L->io.nvm[FCS_NVM_AZOS_LOG_ADDR],
@@ -381,7 +379,7 @@ static void lane_reboot(world_t *w, uint8_t i, const char *why)
     sim_lane_t *L = &w->lane[i];
     world_event(w, "WARN", "Lane %c reset: %s", 'A' + i, why);
     L->run = LP_WAIT_BOOT;
-    L->boot_at_ms = aligned(w, REBOOT_DELAY_MS);
+    L->boot_at_ms = aligned(w, WORLD_REBOOT_DELAY_MS);
     L->relay = false;
 }
 
@@ -442,18 +440,18 @@ void world_init(world_t *w, const char *nvm_dir)
     snprintf(w->geo_name, sizeof(w->geo_name), "%s", GEO_DEFAULT_NAME);
     snprintf(w->terrain_dir, sizeof(w->terrain_dir), "%s", TERRAIN_DEFAULT_DIR);
     terrain_init(&w->terrain);
-    w->rng = 0x1234567u;
+    w->rng = WORLD_RNG_SEED;
     buses_init(&w->bus, w);
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].powered = true;
-        for (k = 0; k < 8; k++) {
+        for (k = 0; k < WORLD_BIAS_SEEDS; k++) {
             w->lane[i].bias_seed[k] = gauss(&w->rng);
         }
         nvm_load(w, i);
     }
-    w->ck.sel_alt = 30.0;
-    w->ck.sel_spd = 20.0;
-    w->ck.wp_n = 500.0;
+    w->ck.sel_alt = WORLD_SEL_ALT_DEF;
+    w->ck.sel_spd = WORLD_SEL_SPD_DEF;
+    w->ck.wp_n = WORLD_WP_N_DEF;
     w->ck.wp_e = 0.0;
     act_sys_init(&w->acts, w->rng);
     drivetrain_init(&w->dt);
@@ -467,10 +465,10 @@ void world_reset(world_t *w, heli_reset_t mode)
     heli_start_t s;
     memset(&s, 0, sizeof(s));
     if (mode == HELI_RESET_HOVER) {
-        s.height = 30.0;
+        s.height = HELI_HOVER_HEIGHT;
     } else if (mode == HELI_RESET_CRUISE) {
-        s.height = 300.0;
-        s.speed = 40.0;
+        s.height = HELI_CRUISE_HEIGHT;
+        s.speed = HELI_CRUISE_SPEED;
     }
     (void)world_start(w, &s);
 }
@@ -482,14 +480,14 @@ bool world_start(world_t *w, const heli_start_t *s)
     bool ok;
     memset(&w->hin, 0, sizeof(w->hin));
     memset(&w->heli, 0, sizeof(w->heli));
-    w->heli.pos[2] = -(air ? s->height : 0.0);
-    w->heli.pos[0] = s->n;
-    w->heli.pos[1] = s->e;
+    w->heli.pos[AX_Z] = -(air ? s->height : 0.0);
+    w->heli.pos[AX_X] = s->n;
+    w->heli.pos[AX_Y] = s->e;
     if (w->terrain.loaded) {
-        w->heli.pos[2] -= terrain_height(&w->terrain, s->n, s->e);
+        w->heli.pos[AX_Z] -= terrain_height(&w->terrain, s->n, s->e);
     }
     env_step(w); /* atmosphere and mean wind at the start point (no gust yet) */
-    w->hin.wind_extra[0] = w->hin.wind_extra[1] = w->hin.wind_extra[2] = 0.0;
+    w->hin.wind_extra[AX_X] = w->hin.wind_extra[AX_Y] = w->hin.wind_extra[AX_Z] = 0.0;
     if (w->env.mb_on) {
         microburst(&w->env, w->heli.pos, air ? s->height : 0.0, w->hin.wind_extra);
     }
@@ -530,13 +528,13 @@ bool world_start(world_t *w, const heli_start_t *s)
         w->hold = false;
     } else {
         /* engines running: hold the aircraft until the lanes have engaged */
-        w->ck.coll = air ? 0.5 : 0.0;
+        w->ck.coll = air ? WORLD_COLL_AIR : 0.0;
         w->ck.eng_sw[0] = w->ck.eng_sw[1] = HAL_ENG_SW_FLY;
         w->ck.sel_alt = w->env.elev + heli_height(&w->heli);
-        w->ck.sel_hdg_deg = fmod(fmod(s->hdg_deg, 360.0) + 360.0, 360.0);
-        w->ck.sel_spd = (s->speed > 10.0) ? s->speed : 20.0;
+        w->ck.sel_hdg_deg = fmod(fmod(s->hdg_deg, PHYS_DEG_REV) + PHYS_DEG_REV, PHYS_DEG_REV);
+        w->ck.sel_spd = (s->speed > WORLD_SEL_SPD_MIN) ? s->speed : WORLD_SEL_SPD_DEF;
         w->hold = true;
-        w->hold_until_ms = w->ms + 8000u;
+        w->hold_until_ms = w->ms + WORLD_HOLD_MAX_MS;
     }
     for (i = 0; i < HELI_ACTS; i++) {
         w->hin.act_cmd[i] = w->heli.act[i];
@@ -565,13 +563,14 @@ bool world_start(world_t *w, const heli_start_t *s)
     }
     if (!air) {
         world_event(w, "INFO", "Simulator reset: on the ground, %s", s->rotor ? "engines running" : "engines off");
-    } else if (s->speed < 1.0 && fabs(s->vs) < 0.1 && fabs(s->hdg_deg) < 0.5 && fabs(s->n) < 0.5 && fabs(s->e) < 0.5) {
+    } else if (s->speed < 1.0 && fabs(s->vs) < WORLD_MSG_TOL_VS && fabs(s->hdg_deg) < WORLD_MSG_TOL_HDG &&
+               fabs(s->n) < WORLD_MSG_TOL_POS && fabs(s->e) < WORLD_MSG_TOL_POS) {
         world_event(w, "INFO", "Simulator reset: hover at %.0f m", s->height);
     } else {
         world_event(w, "INFO",
                     "Simulator reset: %.0f m, heading %03.0f, %.0f m/s, %+.1f m/s vertical at N %.0f E %.0f%s",
-                    s->height, fmod(fmod(s->hdg_deg, 360.0) + 360.0, 360.0), s->speed, s->vs, s->n, s->e,
-                    ok ? "" : " (not trimmed)");
+                    s->height, fmod(fmod(s->hdg_deg, PHYS_DEG_REV) + PHYS_DEG_REV, PHYS_DEG_REV), s->speed,
+                    s->vs, s->n, s->e, ok ? "" : " (not trimmed)");
     }
     return ok;
 }
@@ -583,7 +582,7 @@ static double fault_value(const sensor_fault_t *f, uint8_t g)
 {
     double v = (f->value != 0.0) ? f->value : k_default_value[g];
     if (g == SF_IMU || g == SF_AHRS) {
-        v *= D2R;
+        v *= PHYS_D2R;
     }
     return v;
 }
@@ -600,7 +599,9 @@ static void offset_group(hal_sitl_io_t *io, uint8_t g, double d)
     case SF_RADALT: io->radalt.height += df; break;
     case SF_GNSS:
         io->gnss.pos_n += df; io->gnss.pos_e += df; io->gnss.alt += df;
-        io->gnss.vel_n += 0.1f * df; io->gnss.vel_e += 0.1f * df; io->gnss.vel_d += 0.05f * df;
+        io->gnss.vel_n += WORLD_GNSS_VEL_FAULT_H * df;
+        io->gnss.vel_e += WORLD_GNSS_VEL_FAULT_H * df;
+        io->gnss.vel_d += WORLD_GNSS_VEL_FAULT_V * df;
         break;
     case SF_INCEPT: io->inc.lon += df; io->inc.lat += df; io->inc.ped += df; break;
     case SF_LVDT:
@@ -645,18 +646,22 @@ static void hardover_group(hal_sitl_io_t *io, uint8_t g)
 {
     uint8_t a;
     switch (g) {
-    case SF_IMU: io->imu.p = io->imu.q = io->imu.r = 2.0f; break;
+    case SF_IMU: io->imu.p = io->imu.q = io->imu.r = WORLD_HO_IMU_RATE; break;
     case SF_AHRS: io->ahrs.phi = 1.0f; io->ahrs.theta = 1.0f; break;
     case SF_AIR: sensors_air_hardover(&io->air); break;
     case SF_RADALT: io->radalt.height = 0.0f; break;
-    case SF_GNSS: io->gnss.pos_n += 5000.0f; io->gnss.alt += 3000.0f; io->gnss.vel_n = 90.0f; break;
+    case SF_GNSS:
+        io->gnss.pos_n += WORLD_HO_GNSS_N;
+        io->gnss.alt += WORLD_HO_GNSS_ALT;
+        io->gnss.vel_n = WORLD_HO_GNSS_VN;
+        break;
     case SF_INCEPT: io->inc.lon = 1.0f; io->inc.lat = 1.0f; break;
     case SF_LVDT:
         for (a = 0; a < HAL_ACTS; a++) {
             io->act_fb.pos[a] = 1.0f;
         }
         break;
-    case SF_NR: default: io->rotor.nr = 130.0f; break;
+    case SF_NR: default: io->rotor.nr = WORLD_HO_NR; break;
     }
 }
 
@@ -667,7 +672,7 @@ static void lane_sensors(world_t *w, uint8_t i)
     hal_sitl_io_t *io = &L->io;
     const heli_t *h = &w->heli;
     uint32_t *rng = &w->rng;
-    double t = (double)(w->ms - w->epoch_ms) / 1000.0;
+    double t = (double)(w->ms - w->epoch_ms) / PHYS_MS_PER_S;
     uint8_t g;
     uint32_t buttons = io->cockpit.buttons;
 
@@ -686,7 +691,7 @@ static void lane_sensors(world_t *w, uint8_t i)
     io->cockpit.maint_switch = w->ck.maint_sw;
     io->cockpit.direct_law = w->ck.direct_sw;
     io->cockpit.buttons = buttons;
-    io->cockpit.sel_hdg = (float)(fmod(w->ck.sel_hdg_deg + 360.0, 360.0) * D2R);
+    io->cockpit.sel_hdg = (float)(fmod(w->ck.sel_hdg_deg + PHYS_DEG_REV, PHYS_DEG_REV) * PHYS_D2R);
     io->cockpit.sel_alt = (float)w->ck.sel_alt;
     io->cockpit.sel_spd = (float)w->ck.sel_spd;
     io->cockpit.wp_n = (float)w->ck.wp_n;
@@ -756,9 +761,9 @@ static void relays_and_servos(world_t *w)
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         uint8_t o1 = (uint8_t)((i + 1u) % HAL_LANES);
-        uint8_t o2 = (uint8_t)((i + 2u) % HAL_LANES);
+        uint8_t o2 = (uint8_t)((i + HAL_LANES - 1u) % HAL_LANES);
         uint8_t bit = (uint8_t)(1u << i);
-        bool wdg_ok = (w->ms - L->last_kick_ms) <= WDG_TIMEOUT_MS;
+        bool wdg_ok = (w->ms - L->last_kick_ms) <= WORLD_WDG_TIMEOUT_MS;
         bool was = L->relay;
         L->forced_open = ((ballot(&w->lane[o1], o1) & bit) != 0u) && ((ballot(&w->lane[o2], o2) & bit) != 0u);
         L->relay = lane_running(L) && L->io.act_cmd.engage && !L->forced_open && wdg_ok;
@@ -779,7 +784,7 @@ static void relays_and_servos(world_t *w)
             }
             n++;
         }
-        if (L->relay != L->engaged_prev && (w->ms - w->epoch_ms) > 50u) {
+        if (L->relay != L->engaged_prev && (w->ms - w->epoch_ms) > WORLD_ENGAGE_EVENT_MS) {
             if (L->relay) {
                 world_event(w, "INFO", "Lane %c engaged", 'A' + i);
             } else {
@@ -816,6 +821,11 @@ static void annunciators(world_t *w)
     }
 }
 
+/** Slots of the engine command votes, in the order of the lanes that vote (not lane letters). */
+enum { SLOT_A = 0, SLOT_B, SLOT_C };
+/** At least half of the n voting lanes (k of them) ask for it. */
+#define VOTE_MAJORITY(k, n) ((2u * (k)) >= (n)) /* rules: allow MAGIC -- majority: 2 k >= n */
+
 /** Engine interface: median fuel demand and majority discretes of the running lanes. */
 static void engine_commands(world_t *w)
 {
@@ -832,7 +842,7 @@ static void engine_commands(world_t *w)
         return;
     }
     for (e = 0; e < HELI_ENGINES; e++) {
-        double v[3];
+        double v[HAL_LANES];
         uint8_t valve = 0, ign = 0, st = 0;
         for (i = 0; i < n; i++) {
             v[i] = c[i]->wf[e];
@@ -840,20 +850,20 @@ static void engine_commands(world_t *w)
             ign += c[i]->ignition[e] ? 1u : 0u;
             st += c[i]->starter[e] ? 1u : 0u;
         }
-        if (n == 3u) {
-            double lo = fmin(v[0], fmin(v[1], v[2]));
-            double hi = fmax(v[0], fmax(v[1], v[2]));
-            w->hin.wf[e] = v[0] + v[1] + v[2] - lo - hi;
-        } else if (n == 2u) {
-            w->hin.wf[e] = 0.5 * (v[0] + v[1]);
+        if (n == HAL_LANES) {
+            double lo = fmin(v[SLOT_A], fmin(v[SLOT_B], v[SLOT_C]));
+            double hi = fmax(v[SLOT_A], fmax(v[SLOT_B], v[SLOT_C]));
+            w->hin.wf[e] = v[SLOT_A] + v[SLOT_B] + v[SLOT_C] - lo - hi;
+        } else if (n == HAL_LANES - 1u) {
+            w->hin.wf[e] = 0.5 * (v[SLOT_A] + v[SLOT_B]); /* rules: allow MAGIC -- mean of the two voting lanes */
         } else {
-            w->hin.wf[e] = v[0];
+            w->hin.wf[e] = v[SLOT_A];
         }
-        w->hin.fuel_valve[e] = (2u * valve) >= n;
-        w->hin.ignition[e] = (2u * ign) >= n;
-        w->hin.starter[e] = (2u * st) >= n;
+        w->hin.fuel_valve[e] = VOTE_MAJORITY(valve, n);
+        w->hin.ignition[e] = VOTE_MAJORITY(ign, n);
+        w->hin.starter[e] = VOTE_MAJORITY(st, n);
     }
-    w->hin.aux_pump = (2u * pumps) >= n && pumps > 0u;
+    w->hin.aux_pump = VOTE_MAJORITY(pumps, n) && pumps > 0u;
 }
 
 /** Collect telemetry frames and maintenance replies. */
@@ -925,7 +935,7 @@ void world_step(world_t *w)
     }
     w->steps++;
     w->us += WORLD_STEP_US;
-    w->ms = w->us / 1000u;
+    w->ms = w->us / PHYS_US_PER_MS;
 
     sensors_common(w); /* before a lane boots: its first sensor samples prime the sensor lags */
     for (i = 0; i < HAL_LANES; i++) {
@@ -955,7 +965,7 @@ void world_step(world_t *w)
             }
             if (L->host.reset_requested) {
                 lane_reboot(w, i, "AZOS health monitor module reset");
-            } else if (w->ms - L->last_kick_ms > WDG_TIMEOUT_MS) {
+            } else if (w->ms - L->last_kick_ms > WORLD_WDG_TIMEOUT_MS) {
                 lane_reboot(w, i, "watchdog timeout");
             }
         } else if (L->run == LP_HALTED && L->lane_fault != LF_HALT && L->powered) {
@@ -981,11 +991,11 @@ void world_step(world_t *w)
     }
     memcpy(w->hin.act_fault, w->act_fault, sizeof(w->hin.act_fault));
     env_step(w);
-    act_sys_step(&w->acts, &w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
-    drivetrain_step(&w->dt, &w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
+    act_sys_step(&w->acts, &w->heli, &w->hin, (double)WORLD_STEP_US * PHYS_S_PER_US);
+    drivetrain_step(&w->dt, &w->heli, &w->hin, (double)WORLD_STEP_US * PHYS_S_PER_US);
     drivetrain_apply(&w->dt, &w->hin);
     if (w->terrain.loaded) {
-        bool out = !terrain_inside(&w->terrain, w->heli.pos[0], w->heli.pos[1]);
+        bool out = !terrain_inside(&w->terrain, w->heli.pos[AX_X], w->heli.pos[AX_Y]);
         if (out != w->off_grid) {
             w->off_grid = out;
             world_event(w, out ? "WARN" : "INFO", "%s", out ? "Aircraft left the terrain grid: ground height held at the grid edge"
@@ -1007,10 +1017,10 @@ void world_step(world_t *w)
         }
         heli_update_outputs(&w->heli, &w->hin);
     } else {
-        heli_step(&w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
+        heli_step(&w->heli, &w->hin, (double)WORLD_STEP_US * PHYS_S_PER_US);
     }
 
-    if (w->ms - w->lane[0].nvm_saved_ms > 2000u) {
+    if (w->ms - w->lane[0].nvm_saved_ms > WORLD_NVM_SAVE_MS) {
         world_save_nvm(w);
         w->lane[0].nvm_saved_ms = w->ms;
     }
