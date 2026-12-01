@@ -158,6 +158,31 @@ static const flt_row_t k_fault_rows[] = {
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output" },
     { "hal_bus", "BP_FLT_NULL_MAG", (unsigned long)(BP_FLT_NULL_MAG), 4ul, 1, "mag_read called with a NULL output" },
     { "hal_bus", "BP_FLT_NULL_ROUTE", (unsigned long)(BP_FLT_NULL_ROUTE), 5ul, 1, "route_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_BUS_SEND_PARAM", (unsigned long)(BP_FLT_BUS_SEND_PARAM), 6ul, 1, "bus_send called with a NULL message or a length above HAL_BUS_MAX" },
+    { "hal_bus", "BP_FLT_MAINT_SEND_PARAM", (unsigned long)(BP_FLT_MAINT_SEND_PARAM), 7ul, 1, "maint_send called with a NULL message" },
+    { "hal_bus", "BP_FLT_MAINT_FULL", (unsigned long)(BP_FLT_MAINT_FULL), 8ul, 1, "Maintenance reply lines full: a reply line was not sent" },
+    { "hal_bus", "BP_FLT_BIT_RAM", (unsigned long)(BP_FLT_BIT_RAM), 9ul, 2, "Processor RAM test failed" },
+    { "hal_bus", "BP_FLT_BIT_ROM_PARAM", (unsigned long)(BP_FLT_BIT_ROM_PARAM), 10ul, 1, "bit_rom called with a NULL pointer" },
+    { "hal_bus", "BP_FLT_BIT_WDG", (unsigned long)(BP_FLT_BIT_WDG), 11ul, 2, "Watchdog test failed" },
+    { "hal_bus", "BP_FLT_CUE_REJECT", (unsigned long)(BP_FLT_CUE_REJECT), 12ul, 1, "Tactile cue rejected: NULL, or soft stop, detent or shaker level out of range" },
+    { "hal_bus", "BP_FLT_NULL_IMU", (unsigned long)(BP_FLT_NULL_IMU), 13ul, 1, "imu_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_AHRS", (unsigned long)(BP_FLT_NULL_AHRS), 14ul, 1, "ahrs_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_AIR", (unsigned long)(BP_FLT_NULL_AIR), 15ul, 1, "air_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_RADALT", (unsigned long)(BP_FLT_NULL_RADALT), 16ul, 1, "radalt_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_GNSS", (unsigned long)(BP_FLT_NULL_GNSS), 17ul, 1, "gnss_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_INCEPTORS", (unsigned long)(BP_FLT_NULL_INCEPTORS), 18ul, 1, "inceptors_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_ROTOR", (unsigned long)(BP_FLT_NULL_ROTOR), 19ul, 1, "rotor_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_ENGINE", (unsigned long)(BP_FLT_NULL_ENGINE), 20ul, 1, "engine_read called with a NULL output or an engine not below HAL_ENGINES" },
+    { "hal_bus", "BP_FLT_NULL_ACT_FB", (unsigned long)(BP_FLT_NULL_ACT_FB), 21ul, 1, "act_fb_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_POWER", (unsigned long)(BP_FLT_NULL_POWER), 22ul, 1, "power_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_COCKPIT", (unsigned long)(BP_FLT_NULL_COCKPIT), 23ul, 1, "cockpit_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_ACT_CMD", (unsigned long)(BP_FLT_NULL_ACT_CMD), 24ul, 1, "act_write called with a NULL command" },
+    { "hal_bus", "BP_FLT_NULL_ENGINE_CMD", (unsigned long)(BP_FLT_NULL_ENGINE_CMD), 25ul, 1, "engine_write called with a NULL command" },
+    { "hal_bus", "BP_FLT_CCDL_SEND_PARAM", (unsigned long)(BP_FLT_CCDL_SEND_PARAM), 26ul, 1, "ccdl_send called with a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above HAL_CCDL_MAX" },
+    { "hal_bus", "BP_FLT_CCDL_RECV_PARAM", (unsigned long)(BP_FLT_CCDL_RECV_PARAM), 27ul, 1, "ccdl_recv called with a NULL pointer, or a lane or channel out of range" },
+    { "hal_bus", "BP_FLT_NULL_NVM", (unsigned long)(BP_FLT_NULL_NVM), 28ul, 1, "nvm_read or nvm_write called with a NULL buffer" },
+    { "hal_bus", "BP_FLT_NULL_ANNUNC", (unsigned long)(BP_FLT_NULL_ANNUNC), 29ul, 1, "annunc_write called with a NULL argument" },
+    { "hal_bus", "BP_FLT_BIT_IO", (unsigned long)(BP_FLT_BIT_IO), 30ul, 2, "I/O wrap-around test failed" },
     { "hal_bus", "BP_FLT_A429_PARITY", (unsigned long)(BP_FLT_A429_PARITY), 257ul, 1, "Word with even parity" },
     { "hal_bus", "BP_FLT_A429_SDI", (unsigned long)(BP_FLT_A429_SDI), 258ul, 1, "Word with the SDI of another installation" },
     { "hal_bus", "BP_FLT_A429_SSM", (unsigned long)(BP_FLT_A429_SSM), 259ul, 2, "SSM failure warning or test (onset)" },
@@ -190,6 +215,7 @@ static const flt_row_t k_fault_rows[] = {
     { "hal_bus", "BP_FLT_CCDL_RXOVR", (unsigned long)(BP_FLT_CCDL_RXOVR), 773ul, 1, "Receive FIFO overrun" },
     { "hal_bus", "BP_FLT_CCDL_TXFULL", (unsigned long)(BP_FLT_CCDL_TXFULL), 774ul, 1, "Transmit FIFO full: a message was not sent" },
     { "hal_bus", "BP_FLT_CCDL_SHORT", (unsigned long)(BP_FLT_CCDL_SHORT), 775ul, 1, "Frame shorter than header and FCS" },
+    { "hal_bus", "BP_FLT_CCDL_RX_SIZE", (unsigned long)(BP_FLT_CCDL_RX_SIZE), 776ul, 1, "Latest message larger than the receive buffer: not delivered" },
     { "hal_bus", "BP_FLT_IMU_XFER", (unsigned long)(BP_FLT_IMU_XFER), 1025ul, 2, "IMU SPI transfer failed" },
     { "hal_bus", "BP_FLT_IMU_SUM", (unsigned long)(BP_FLT_IMU_SUM), 1026ul, 1, "IMU burst checksum wrong" },
     { "hal_bus", "BP_FLT_IMU_DIAG", (unsigned long)(BP_FLT_IMU_DIAG), 1027ul, 2, "IMU diagnostic flags set (onset)" },
@@ -313,6 +339,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 287u
+#define FAULT_ROWS 313u
 
 #endif /* FAULTS_TABLE_H */

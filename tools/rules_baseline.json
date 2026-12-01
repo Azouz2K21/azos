@@ -1,8 +1,6 @@
 {
  "FAULT": {
-  "apps/fcs/src/fcs_lane.c": 1,
-  "hal/sitl/hal_sitl.c": 6,
-  "hal/sitl/hal_sitl_bus.c": 26
+  "apps/fcs/src/fcs_lane.c": 1
  },
  "MAGIC": {
   "apps/fcs/include/fcs_act.h": 14,

@@ -24,17 +24,22 @@ static hal_sitl_io_t *io(void *ctx)
 static azos_u8 s_lane_id(void *ctx) { return io(ctx)->lane_id; }
 
 /**
- * @llr LLR-HAL-SITL-019 bus_send shall return HAL_E_PARAM for a NULL message or a length above
- *      HAL_BUS_MAX, and otherwise copy it to the bus register and count it.
+ * @llr LLR-HAL-SITL-019 bus_send shall report BP_FLT_BUS_SEND_PARAM and return HAL_E_PARAM for a
+ *      NULL message or a length above HAL_BUS_MAX, and otherwise copy it to the bus register and
+ *      count it.
  * @trace HLR-HAL-007
  */
 static hal_status_t s_bus_send(void *ctx, const void *msg, azos_u16 len)
 {
-    hal_status_t st = HAL_E_PARAM;
-    if ((msg != NULL) && (len <= HAL_BUS_MAX)) {
-        (void)memcpy(io(ctx)->bus, msg, len);
-        io(ctx)->bus_len = len;
-        io(ctx)->bus_count++;
+    hal_sitl_io_t *r = io(ctx);
+    hal_status_t st;
+    if ((msg == NULL) || (len > HAL_BUS_MAX)) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_BUS_SEND_PARAM, BP_SEV_WARNING, BP_SRC_HAL, len);
+        st = HAL_E_PARAM;
+    } else {
+        (void)memcpy(r->bus, msg, len);
+        r->bus_len = len;
+        r->bus_count++;
         st = HAL_OK;
     }
     return st;
@@ -58,48 +63,84 @@ static azos_u16 s_maint_recv(void *ctx, void *buf, azos_u16 size)
 }
 
 /**
- * @llr LLR-HAL-SITL-021 maint_send shall append the message (truncated to HAL_MAINT_MAX - 1
- *      characters, terminated) to the reply lines, or return HAL_E_HW when they are full.
+ * @llr LLR-HAL-SITL-021 maint_send shall report BP_FLT_MAINT_SEND_PARAM and return HAL_E_PARAM
+ *      for a NULL message, report BP_FLT_MAINT_FULL and return HAL_E_HW when the reply lines are
+ *      full, and otherwise append the message (truncated to HAL_MAINT_MAX - 1 characters,
+ *      terminated) to the reply lines.
  * @trace HLR-HAL-007
  */
 static hal_status_t s_maint_send(void *ctx, const void *msg, azos_u16 len)
 {
     hal_sitl_io_t *r = io(ctx);
-    hal_status_t st = HAL_E_PARAM;
-    if (msg != NULL) {
+    hal_status_t st;
+    if (msg == NULL) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_MAINT_SEND_PARAM, BP_SEV_WARNING, BP_SRC_HAL, 0u);
+        st = HAL_E_PARAM;
+    } else if (r->maint_out_n >= HAL_SITL_MAINT_LINES) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_MAINT_FULL, BP_SEV_WARNING, BP_SRC_HAL, len);
         st = HAL_E_HW;
-        if (r->maint_out_n < HAL_SITL_MAINT_LINES) {
-            azos_u16 n = (len < (HAL_MAINT_MAX - 1u)) ? len : (azos_u16)(HAL_MAINT_MAX - 1u);
-            (void)memcpy(r->maint_out[r->maint_out_n], msg, n);
-            r->maint_out[r->maint_out_n][n] = '\0';
-            r->maint_out_n++;
-            st = HAL_OK;
-        }
-    }
-    return st;
-}
-
-/** @llr LLR-HAL-SITL-024 bit_ram shall fail when RAM failure is injected. @trace HLR-HAL-003 */
-static hal_status_t s_bit_ram(void *ctx) { return io(ctx)->fail_ram ? HAL_E_HW : HAL_OK; }
-
-/**
- * @llr LLR-HAL-SITL-025 bit_rom shall give the stored program CRC as expected value and, as
- *      computed value, the same CRC (or its complement when ROM failure is injected).
- * @trace HLR-HAL-003
- */
-static hal_status_t s_bit_rom(void *ctx, azos_u32 *computed, azos_u32 *expected)
-{
-    hal_status_t st = HAL_E_PARAM;
-    if ((computed != NULL) && (expected != NULL)) {
-        *expected = io(ctx)->rom_crc;
-        *computed = io(ctx)->fail_rom ? ~io(ctx)->rom_crc : io(ctx)->rom_crc;
+    } else {
+        azos_u16 n = (len < (HAL_MAINT_MAX - 1u)) ? len : (azos_u16)(HAL_MAINT_MAX - 1u);
+        (void)memcpy(r->maint_out[r->maint_out_n], msg, n);
+        r->maint_out[r->maint_out_n][n] = '\0';
+        r->maint_out_n++;
         st = HAL_OK;
     }
     return st;
 }
 
-/** @llr LLR-HAL-SITL-026 bit_wdg shall fail when watchdog failure is injected. @trace HLR-HAL-003 */
-static hal_status_t s_bit_wdg(void *ctx) { return io(ctx)->fail_wdg ? HAL_E_HW : HAL_OK; }
+/**
+ * @llr LLR-HAL-SITL-024 bit_ram shall report BP_FLT_BIT_RAM and return HAL_E_HW when RAM failure
+ *      is injected, and return HAL_OK otherwise.
+ * @trace HLR-HAL-003
+ */
+static hal_status_t s_bit_ram(void *ctx)
+{
+    hal_sitl_io_t *r = io(ctx);
+    hal_status_t st = HAL_OK;
+    if (r->fail_ram) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_BIT_RAM, BP_SEV_FAULT, BP_SRC_HAL, 0u);
+        st = HAL_E_HW;
+    }
+    return st;
+}
+
+/**
+ * @llr LLR-HAL-SITL-025 bit_rom shall report BP_FLT_BIT_ROM_PARAM and return HAL_E_PARAM for a
+ *      NULL pointer, and otherwise give the stored program CRC as expected value and, as computed
+ *      value, the same CRC (or its complement when ROM failure is injected).
+ * @trace HLR-HAL-003
+ */
+static hal_status_t s_bit_rom(void *ctx, azos_u32 *computed, azos_u32 *expected)
+{
+    hal_sitl_io_t *r = io(ctx);
+    hal_status_t st;
+    if ((computed == NULL) || (expected == NULL)) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_BIT_ROM_PARAM, BP_SEV_WARNING, BP_SRC_HAL, 0u);
+        st = HAL_E_PARAM;
+    } else {
+        *expected = r->rom_crc;
+        *computed = r->fail_rom ? ~r->rom_crc : r->rom_crc;
+        st = HAL_OK;
+    }
+    return st;
+}
+
+/**
+ * @llr LLR-HAL-SITL-026 bit_wdg shall report BP_FLT_BIT_WDG and return HAL_E_HW when watchdog
+ *      failure is injected, and return HAL_OK otherwise.
+ * @trace HLR-HAL-003
+ */
+static hal_status_t s_bit_wdg(void *ctx)
+{
+    hal_sitl_io_t *r = io(ctx);
+    hal_status_t st = HAL_OK;
+    if (r->fail_wdg) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_BIT_WDG, BP_SEV_FAULT, BP_SRC_HAL, 0u);
+        st = HAL_E_HW;
+    }
+    return st;
+}
 
 /**
  * @brief Record a rejected cue write in the device's error counter.
@@ -129,8 +170,8 @@ static azos_bool in_unit(azos_f32 v)
  * @llr LLR-HAL-SITL-033 inceptor_cue_write shall copy the cue to its register and count the
  *      write when the cue is not NULL, the soft-stop position and the shaker level are within
  *      0..1 and the detent position is within 0..1 or negative (no detent); otherwise it shall
- *      record the rejection (LLR-HAL-SITL-034), leave the register unchanged and return
- *      HAL_E_PARAM.
+ *      count the rejection (LLR-HAL-SITL-034), report BP_FLT_CUE_REJECT, leave the register
+ *      unchanged and return HAL_E_PARAM.
  * @trace HLR-HAL-050, HLR-HAL-051
  */
 static hal_status_t s_inceptor_cue_write(void *ctx, const hal_inceptor_cue_t *cue)
@@ -143,6 +184,7 @@ static hal_status_t s_inceptor_cue_write(void *ctx, const hal_inceptor_cue_t *cu
         r->cue_writes++;
     } else {
         hal_fault_cue_reject(r);
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_CUE_REJECT, BP_SEV_WARNING, BP_SRC_HAL, 0u);
         st = HAL_E_PARAM;
     }
     return st;

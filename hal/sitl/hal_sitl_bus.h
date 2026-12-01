@@ -225,12 +225,9 @@ typedef struct {
     azos_u32 flt_last_us[BP_FLT_SLOTS];        /**< Time of the last record per code, us. */
 } hal_sitl_drv_t;
 
-/** Report a detected failure, recording the detection site. */
-#define HAL_SITL_FAULT(d, hw, code, sev, src, detail) \
+/** Report a detected failure: the 8-field record of hal_sitl_bus_fault with the detection site. */
+#define HAL_FAULT_SITL(d, hw, code, sev, src, detail) \
     hal_sitl_bus_fault((d), (hw)->time_us, (code), (sev), (src), __FILE__, __func__, (azos_u16)__LINE__, (detail))
-
-/** The same report under the name tools/check_rules.py recognises as a fault report. */
-#define HAL_FAULT_SITL(d, hw, code, sev, src, detail) HAL_SITL_FAULT((d), (hw), (code), (sev), (src), (detail))
 
 void hal_sitl_bus_fault(hal_sitl_drv_t *d, azos_u32 t_us, azos_u16 code, azos_u8 sev, azos_u8 src,
                         const azos_char *file, const azos_char *func, azos_u16 line, azos_u32 detail);
