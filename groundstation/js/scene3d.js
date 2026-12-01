@@ -1,28 +1,60 @@
-// 3D view: the world (world/procedural.js, or a real-imagery world), and a primitive helicopter posed from truth,
-// with the simulator's weather: sky and light by time of day and cloud, fog from the visibility, a
-// cloud layer at the cloud base, rain, and the rain shaft of a microburst.
+// 3D view: the world (world/procedural.js, or a real-imagery world), the detailed aircraft model
+// (heli_model.js, cockpit.js) posed and articulated from simulator truth, the sky and weather
+// (sky_weather.js), rotor downwash (downwash.js), sound (audio.js) and four cameras.
 //
 // Axes: simulator NED (north, east, down) and body FRD; three.js is right-handed with y up.
 //   three.x = east, three.y = up (sim.alt), three.z = -north (south).
-//   The model is built nose toward -z, right toward +x, up toward +y, so at psi = 0 it faces north.
+//   The model is built nose toward -z, right toward +x, up toward +y, so at psi = 0 it faces north;
+//   its origin is the centre of gravity, the point sim.alt refers to (heli_height() in sim/heli.c).
 //   Attitude (Z-Y-X yaw, pitch, roll in NED) maps to three.js Euler order 'YXZ':
 //     yaw about +y by -psi, pitch about +x by +theta (nose up), roll about +z by -phi (right wing down).
+//
+// Cameras (V or the camera button cycles them):
+//   CHASE    behind the aircraft along its heading, smoothed, wheel = distance;
+//   COCKPIT  pilot's eye in the right seat, live instrument displays, controls moving with the
+//            pilot's inputs; drag = look around, wheel = zoom, double-click = look ahead;
+//   ORBIT    around the aircraft, drag = rotate (dragging in CHASE / TOWER switches to it), wheel = distance;
+//   TOWER    a fixed observer near the helipad that zooms to keep the aircraft framed; when the
+//            aircraft is far away the observer moves ahead of it for a fly-by.
+//   No outside camera goes below the ground (world.heightAt).
+// Graphics quality LOW / MEDIUM / HIGH (quality.js) is chosen in the view's toolbar.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, isNum, D2R, fmt, wrap360, KT_PER_MPS } from './util.js';
+import { clamp, isNum, D2R, fmt, wrap360, KT_PER_MPS, reportError } from './util.js';
 import { ProceduralWorld, rng } from './world/procedural.js';
+import { HeliModel, bodyV } from './heli_model.js';
+import { Cockpit } from './cockpit.js';
+import { SkyWeather } from './sky_weather.js';
+import { Downwash } from './downwash.js';
+import { getAudio, HeliSound } from './audio.js';
+import { quality, loadQualityName, saveQualityName, wantLogDepth, QUALITY_NAMES } from './quality.js';
+import { AIRCRAFT, CAMERA, LIGHT, LIGHTS, SHADOW, SCENE, POST } from './visual_config.js';
 
-const CAM_MODES = ['CHASE', 'COCKPIT', 'ORBIT'];
-const TRAIL_MAX = 600; // points
-const TRAIL_DT_MS = 100; // spacing of trail points (60 s of trail)
-const INTERP_DELAY_MS = 50; // render this far behind the newest frame to interpolate 30 Hz data
-const ROTOR_VIS_HZ = 2.2; // visual main-rotor speed at 100 % NR (real speed would alias)
-const RAIN_MAX = 4000; // rain streaks around the camera at full rain
-const RAIN_BOX = 90; // m, side of the rain volume around the camera
+const CAM_MODES = ['CHASE', 'COCKPIT', 'ORBIT', 'TOWER'];
+const CHASE = 0;
+const COCKPIT = 1;
+const ORBIT = 2;
+const TOWER = 3;
+const UP = new THREE.Vector3(0, 1, 0);
+const X_AXIS = new THREE.Vector3(1, 0, 0);
 
 function lerpAngle(a, b, f) {
-  let d = ((b - a) % 360 + 540) % 360 - 180;
+  const d = ((((b - a) % 360) + 540) % 360) - 180;
   return a + d * f;
+}
+
+function contactTexture() {
+  const N = SHADOW.TEX_PX;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.5, 'rgba(255,255,255,0.6)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, N, N);
+  return new THREE.CanvasTexture(c);
 }
 
 export class Scene3D {
@@ -30,20 +62,40 @@ export class Scene3D {
     this.root = root;
     this.store = store;
     this.ok = false;
-    this.mode = 0;
+    this.mode = CHASE;
     this.snaps = [];
     this.I = {};
-    this.rotorAng = 0;
-    this.tailAng = 0;
-    this.groundRef = 0;
-    this.orbit = { az: 2.4, el: 0.32, dist: 32 };
+    this.sig = {};
     this.camInit = false;
+    this.orbit = { az: CAMERA.ORBIT.AZ, el: CAMERA.ORBIT.EL, dist: CAMERA.ORBIT.DIST };
+    this.chaseDist = CAMERA.CHASE.BACK;
+    this.head = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, fov: CAMERA.FOV.COCKPIT };
+    this.tower = null;
+    this.towerZoom = 1;
+    this.flyRng = rng(SCENE.FLYBY_SEED);
     this.trailN = 0;
     this.trailLast = 0;
     this.hudLast = 0;
+    this.scanLast = -1e9;
+    this.fps = 0;
+    this.fpsFrames = 0;
+    this.fpsT = performance.now();
+    this.frameDt = 1 / 60;
+    this.note = '';
+    this.noteUntil = 0;
+    this.size = { w: 1, h: 1 };
     this.hud = root.querySelector('#hud3d');
     this.camBtn = root.querySelector('#cam-btn');
     this.msg = root.querySelector('#gl-msg');
+    this._v = [0, 1, 2, 3].map(() => new THREE.Vector3());
+    this._q = new THREE.Quaternion();
+    this._q2 = new THREE.Quaternion();
+
+    this.qName = loadQualityName();
+    this.q = quality(this.qName);
+    this.audio = getAudio();
+    this.sound = new HeliSound(this.audio);
+    this._wireTools();
 
     store.on('schema', () => {
       this._cacheIdx();
@@ -55,51 +107,78 @@ export class Scene3D {
       this._resetTrail();
     });
     store.on('frame', () => this._onFrame());
-    store.on('status', (s) => this.setWeather(s && s.env));
+    store.on('status', (s) => {
+      if (this.ok && s) this.sky.setWeather(s.env);
+    });
 
     const host = root.querySelector('#gl-host');
+    this.logDepth = wantLogDepth();
     try {
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: this.q.antialias, powerPreference: 'high-performance', logarithmicDepthBuffer: this.logDepth,
+      });
     } catch (err) {
       this._fail('3D view unavailable: WebGL could not be started.\n' + ((err && err.message) || err) +
         '\n\nTelemetry, PFD and all panels keep working.');
       return;
     }
+    this.ctxAntialias = this.q.antialias;
     const r = this.renderer;
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = LIGHT.EXPOSURE;
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.q.maxPixelRatio));
     host.appendChild(r.domElement);
     r.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
-      this._fail('3D view: WebGL context lost.');
+      this._fail('3D view: WebGL context lost (the graphics driver reset). Reload the page to restore it.');
     });
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 6000);
+    this.camera = new THREE.PerspectiveCamera(CAMERA.FOV.CHASE, 1, CAMERA.NEAR, CAMERA.FAR);
     this.camera.position.set(0, 8, 30);
-    this._buildSkyAndLights();
-    this.world = new ProceduralWorld({ scene: this.scene, renderer: r, camera: this.camera, store });
-    this._buildHeli();
-    this._buildTrail();
-    this._buildWeather();
-    this._setupOrbit(r.domElement);
+    try {
+      this.sky = new SkyWeather(this.scene, r, this.q);
+      this.world = new ProceduralWorld({ scene: this.scene, renderer: r, camera: this.camera, store });
+      this._buildHeli();
+      this._buildTrail();
+      this.downwash = new Downwash(this.scene, this.q.particles);
+    } catch (err) {
+      reportError('3D view', err);
+      this._fail('3D view could not be built: ' + ((err && err.message) || err) + '\n\nTelemetry, PFD and all panels keep working.');
+      return;
+    }
+    this._setupPointer(r.domElement);
 
     const ro = new ResizeObserver((ents) => {
       const cr = ents[ents.length - 1].contentRect;
-      const w = Math.max(1, Math.floor(cr.width));
-      const hh = Math.max(1, Math.floor(cr.height));
-      r.setSize(w, hh, false);
-      this.camera.aspect = w / hh;
-      this.camera.updateProjectionMatrix();
+      this._resize(Math.max(1, Math.floor(cr.width)), Math.max(1, Math.floor(cr.height)));
     });
     ro.observe(host);
     this.ok = true;
     this._applyMode();
+    if (this.q.post) this._initPost();
   }
 
   _fail(text) {
     this.ok = false;
-    this.msg.textContent = text;
-    this.msg.hidden = false;
+    if (this.msg) {
+      this.msg.textContent = text;
+      this.msg.hidden = false;
+    }
+  }
+
+  _resize(w, h) {
+    this.size = { w, h };
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    if (this.composer) {
+      this.composer.setPixelRatio(this.renderer.getPixelRatio());
+      this.composer.setSize(w, h);
+    }
   }
 
   _cacheIdx() {
@@ -125,19 +204,20 @@ export class Scene3D {
     if (!isNum(s.theta)) s.theta = 0;
     if (!isNum(s.psi)) s.psi = 0;
     const last = this.snaps[this.snaps.length - 1];
-    if (last && Math.hypot(s.n - last.n, s.e - last.e, s.alt - last.alt) > 200) {
+    if (last && Math.hypot(s.n - last.n, s.e - last.e, s.alt - last.alt) > SCENE.TELEPORT_M) {
       this.snaps.length = 0; // teleport (reset): do not interpolate across it
       this._resetTrail();
       this.camInit = false;
+      this.tower = null;
     }
     this.snaps.push(s);
-    if (this.snaps.length > 8) this.snaps.shift();
+    if (this.snaps.length > SCENE.SNAPS) this.snaps.shift();
   }
 
   _pose(now) {
     const S = this.snaps;
     if (!S.length) return null;
-    const rt = now - INTERP_DELAY_MS;
+    const rt = now - SCENE.INTERP_DELAY_MS;
     if (rt <= S[0].w) return S[0];
     for (let i = S.length - 1; i > 0; i--) {
       const a = S[i - 1];
@@ -158,124 +238,175 @@ export class Scene3D {
     return S[S.length - 1];
   }
 
-  // ---------------------------------------------------------------- sky and lights
+  // ---------------------------------------------------------------- toolbar: sound, quality
 
-  _buildSkyAndLights() {
-    const scene = this.scene;
-    const sky = new THREE.Color('#8aaed0');
-    scene.background = sky.clone();
-    scene.fog = new THREE.Fog(sky.clone(), 450, 3300);
-    this.hemi = new THREE.HemisphereLight(0xe4f0ff, 0x3a4628, 1.7);
-    scene.add(this.hemi);
-    const sun = new THREE.DirectionalLight(0xfff2dc, 2.3);
-    sun.position.set(-300, 520, 180);
-    scene.add(sun);
-    this.sun = sun;
+  _wireTools() {
+    const root = this.root;
+    const sel = root.querySelector('#gfx-q');
+    if (sel) {
+      for (const n of QUALITY_NAMES) {
+        const o = document.createElement('option');
+        o.value = n;
+        o.textContent = 'GFX ' + n;
+        sel.append(o);
+      }
+      sel.value = this.qName;
+      sel.addEventListener('change', () => {
+        this.setQuality(sel.value);
+        sel.blur();
+      });
+    }
+    const btn = root.querySelector('#snd-btn');
+    const vol = root.querySelector('#snd-vol');
+    const A = this.audio;
+    A.onChange((a) => {
+      if (btn) {
+        btn.textContent = !a.available ? 'NO AUDIO' : !a.ctx ? 'SND: CLICK' : a.muted ? 'SND OFF' : 'SND ON';
+        btn.disabled = !a.available;
+        btn.classList.toggle('on', a.running && !a.muted);
+      }
+      if (vol) {
+        vol.value = String(a.volume);
+        vol.disabled = !a.available;
+      }
+    });
+    if (btn) {
+      let hadCtx = false;
+      btn.addEventListener('pointerdown', () => {
+        hadCtx = !!A.ctx; // the page-wide gesture handler may start the audio on this very press
+      }, { capture: true });
+      btn.addEventListener('click', () => {
+        if (hadCtx || !A.ctx) {
+          A.start();
+          A.setMuted(!A.muted);
+        }
+        btn.blur();
+      });
+    }
+    if (vol) {
+      vol.addEventListener('input', () => {
+        A.start();
+        A.setVolume(Number(vol.value));
+        if (A.muted && A.volume > 0) A.setMuted(false);
+      });
+      vol.addEventListener('change', () => vol.blur());
+    }
   }
 
-  // ---------------------------------------------------------------- helicopter
+  /** Change the graphics preset (antialiasing and paint quality need a page reload). */
+  setQuality(name) {
+    if (!QUALITY_NAMES.includes(name)) return;
+    this.qName = name;
+    this.q = quality(name);
+    saveQualityName(name);
+    const sel = this.root.querySelector('#gfx-q');
+    if (sel) sel.value = name;
+    if (!this.ok) return;
+    const r = this.renderer;
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.q.maxPixelRatio));
+    this._resize(this.size.w, this.size.h);
+    this.sky.setQuality(this.q);
+    this.downwash.setMax(this.q.particles);
+    if (this.q.post) this._initPost();
+    else this._dropPost();
+    if (this.q.antialias !== this.ctxAntialias || this.q.physicalPaint !== this.model.opt.physicalPaint) {
+      this._note(`GFX ${name}: reload the page for the antialiasing / paint change`);
+    }
+  }
+
+  _note(text) {
+    this.note = text;
+    this.noteUntil = performance.now() + SCENE.NOTE_MS;
+  }
+
+  async _initPost() {
+    if (this.composer || this.postLoading || this.postFailed) return;
+    this.postLoading = true;
+    try {
+      const base = '../vendor/three-addons/postprocessing/';
+      const [EC, RP, OP, GT, BL] = await Promise.all(['EffectComposer.js', 'RenderPass.js', 'OutputPass.js', 'GTAOPass.js', 'UnrealBloomPass.js']
+        .map((f) => import(base + f)));
+      if (!this.q.post || this.composer) return;
+      const r = this.renderer;
+      const { w, h } = this.size;
+      const buf = r.getDrawingBufferSize(new THREE.Vector2());
+      const rt = new THREE.WebGLRenderTarget(buf.x, buf.y, { type: THREE.HalfFloatType, samples: POST.MSAA });
+      const comp = new EC.EffectComposer(r, rt);
+      comp.setPixelRatio(r.getPixelRatio());
+      comp.setSize(w, h);
+      comp.addPass(new RP.RenderPass(this.scene, this.camera));
+      if (this.q.ao) {
+        const ao = new GT.GTAOPass(this.scene, this.camera, w, h);
+        const P = POST.AO;
+        ao.blendIntensity = P.BLEND;
+        ao.updateGtaoMaterial({ radius: P.RADIUS, distanceExponent: P.DISTANCE_EXPONENT, thickness: P.THICKNESS, scale: P.SCALE, samples: P.SAMPLES });
+        comp.addPass(ao);
+      }
+      const B = POST.BLOOM;
+      if (this.q.bloom) comp.addPass(new BL.UnrealBloomPass(new THREE.Vector2(w, h), B.STRENGTH, B.RADIUS, B.THRESHOLD / this.renderer.toneMappingExposure));
+      comp.addPass(new OP.OutputPass());
+      this.composer = comp;
+    } catch (err) {
+      this.postFailed = true;
+      reportError('3D post-processing', `not available, drawing without ambient occlusion and bloom (${(err && err.message) || err})`);
+    } finally {
+      this.postLoading = false;
+    }
+  }
+
+  _dropPost() {
+    if (!this.composer) return;
+    for (const p of this.composer.passes) if (p.dispose) p.dispose();
+    this.composer.dispose();
+    this.composer = null;
+  }
+
+  // ---------------------------------------------------------------- aircraft
 
   _buildHeli() {
-    const heli = new THREE.Group(); // pose; origin at the skid bottoms
-    const body = new THREE.Group(); // hidden in cockpit view
-    heli.add(body);
-    const paint = new THREE.MeshPhongMaterial({ color: 0xe8ecef, shininess: 50 });
-    const accent = new THREE.MeshPhongMaterial({ color: 0xff7a1a, shininess: 30 });
-    const dark = new THREE.MeshPhongMaterial({ color: 0x2b3036, shininess: 20 });
-    const glass = new THREE.MeshPhongMaterial({ color: 0x14304a, specular: 0x9fc4e6, shininess: 100 });
-    const add = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y, z);
-      m.rotation.set(rx, ry, rz);
-      parent.add(m);
-      return m;
-    };
-
-    // fuselage (capsule along z), canopy, engine deck
-    const fus = add(body, new THREE.CapsuleGeometry(0.95, 2.6, 6, 16), paint, 0, 1.45, 0, Math.PI / 2);
-    fus.scale.set(0.95, 1, 1.12);
-    const canopy = add(body, new THREE.SphereGeometry(0.88, 18, 12), glass, 0, 1.62, -1.55);
-    canopy.scale.set(1.0, 0.82, 1.05);
-    add(body, new THREE.BoxGeometry(1.15, 0.55, 2.1), paint, 0, 2.45, 0.35);
-    add(body, new THREE.BoxGeometry(1.9, 0.12, 2.6), accent, 0, 1.2, 0.2); // belly stripe
-    // tail boom, fin, stabiliser
-    add(body, new THREE.CylinderGeometry(0.32, 0.15, 6.0, 12), paint, 0, 1.78, 4.9, -Math.PI / 2);
-    add(body, new THREE.BoxGeometry(0.12, 1.7, 1.05), accent, 0, 2.35, 7.65, 0.35); // swept back
-    add(body, new THREE.BoxGeometry(2.5, 0.07, 0.55), paint, 0, 1.78, 6.6);
-    // nav lights on stabiliser tips (red left, green right)
-    add(body, new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 }), -1.27, 1.8, 6.6);
-    add(body, new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0x20ff40 }), 1.27, 1.8, 6.6);
-    // skids and cross tubes
-    for (const s of [-1, 1]) {
-      add(body, new THREE.CylinderGeometry(0.065, 0.065, 3.9, 8), dark, s * 1.05, 0.07, -0.15, Math.PI / 2);
-      add(body, new THREE.CylinderGeometry(0.065, 0.065, 0.55, 8), dark, s * 1.05, 0.2, -2.25, -0.9);
-      for (const z of [-1.0, 0.9]) {
-        add(body, new THREE.CylinderGeometry(0.05, 0.05, 1.15, 8), dark, s * 0.86, 0.55, z, 0, 0, s * 0.42);
-      }
-    }
-    // mast
-    add(heli, new THREE.CylinderGeometry(0.11, 0.13, 0.55, 10), dark, 0, 2.95, 0);
-
-    // main rotor: tilt group (cyclic) -> spin group (blades + disc)
-    const rotorTilt = new THREE.Group();
-    rotorTilt.position.set(0, 3.2, 0);
-    heli.add(rotorTilt);
-    const rotorSpin = new THREE.Group();
-    rotorTilt.add(rotorSpin);
-    add(rotorSpin, new THREE.CylinderGeometry(0.28, 0.28, 0.22, 12), dark, 0, 0, 0);
-    const bladeGeo = new THREE.BoxGeometry(0.34, 0.05, 5.3);
-    bladeGeo.translate(0, 0, 2.85);
-    const bladeMat = new THREE.MeshPhongMaterial({ color: 0x24282c, shininess: 10 });
-    for (let i = 0; i < 4; i++) add(rotorSpin, bladeGeo, bladeMat, 0, 0, 0, 0, (i * Math.PI) / 2);
-    const discMat = new THREE.MeshBasicMaterial({
-      color: 0x1a1d20, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false,
+    const r = this.renderer;
+    this.model = new HeliModel({
+      physicalPaint: this.q.physicalPaint,
+      anisotropy: Math.min(this.q.anisotropy, r.capabilities.getMaxAnisotropy()),
     });
-    const disc = add(rotorTilt, new THREE.CircleGeometry(5.5, 48), discMat, 0, 0.02, 0, -Math.PI / 2);
-    disc.renderOrder = 2;
+    this.heli = this.model.root;
+    this.heli.rotation.order = 'YXZ';
+    this.scene.add(this.heli);
+    this.cockpit = new Cockpit(this.model, this.store);
 
-    // tail rotor on the left of the fin, spinning about x
-    const tail = new THREE.Group();
-    tail.position.set(-0.2, 2.55, 7.85);
-    heli.add(tail);
-    const tailSpin = new THREE.Group();
-    tail.add(tailSpin);
-    const tbGeo = new THREE.BoxGeometry(0.04, 1.55, 0.14);
-    add(tailSpin, tbGeo, bladeMat, 0, 0, 0);
-    add(tailSpin, tbGeo, bladeMat, 0, 0, 0, Math.PI / 2);
-    const tdisc = add(tail, new THREE.CircleGeometry(0.78, 24), discMat, -0.02, 0, 0, 0, Math.PI / 2);
-    tdisc.renderOrder = 2;
+    // landing light under the nose, on at night
+    const L = LIGHTS.LANDING;
+    this.lamp = new THREE.SpotLight(L.COLOR, 0, L.RANGE, L.ANGLE_RAD, L.PENUMBRA, 2);
+    this.lamp.position.copy(bodyV(...L.POS));
+    this.lamp.target.position.copy(bodyV(...L.TARGET));
+    this.heli.add(this.lamp, this.lamp.target);
 
-    this.heli = heli;
-    this.body = body;
-    this.rotorTilt = rotorTilt;
-    this.rotorSpin = rotorSpin;
-    this.tailSpin = tailSpin;
-    this.discMat = discMat;
-    this.scene.add(heli);
-
-    // blob shadow and height line
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({
-      color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false,
+    // soft contact shadow under the aircraft (the only shadow on LOW quality)
+    this.contactTex = contactTexture();
+    this.contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+      color: 0x000000, alphaMap: this.contactTex, transparent: true, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -20,
     }));
-    shadow.rotation.order = 'YXZ';
-    shadow.rotation.x = -Math.PI / 2;
-    this.shadow = shadow;
-    this.scene.add(shadow);
+    this.contact.rotation.order = 'YXZ';
+    this.contact.rotation.x = -Math.PI / 2;
+    this.contact.renderOrder = 1;
+    this.scene.add(this.contact);
+
+    // height line to the ground
     const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]);
-    this.dropLine = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
+    this.dropLine = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: SCENE.DROP_LINE_OPACITY }));
     this.dropLine.frustumCulled = false;
     this.scene.add(this.dropLine);
   }
 
   _buildTrail() {
     const g = new THREE.BufferGeometry();
-    this.trailPos = new Float32Array(TRAIL_MAX * 3);
+    this.trailPos = new Float32Array(SCENE.TRAIL_MAX * 3);
     this.trailAttr = new THREE.BufferAttribute(this.trailPos, 3);
     this.trailAttr.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', this.trailAttr);
     g.setDrawRange(0, 0);
-    this.trail = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x38d8ff, transparent: true, opacity: 0.9 }));
+    this.trail = new THREE.Line(g, new THREE.LineBasicMaterial({ color: SCENE.TRAIL_COLOR, transparent: true, opacity: 0.9 }));
     this.trail.frustumCulled = false;
     this.scene.add(this.trail);
   }
@@ -286,55 +417,96 @@ export class Scene3D {
   }
 
   _pushTrail(now, x, y, z) {
-    if (now - this.trailLast < TRAIL_DT_MS) return;
+    if (now - this.trailLast < SCENE.TRAIL_DT_MS) return;
     const P = this.trailPos;
     let n = this.trailN;
     if (n > 0) {
       const j = (n - 1) * 3;
-      if (Math.hypot(P[j] - x, P[j + 1] - y, P[j + 2] - z) < 0.15) return;
+      if (Math.hypot(P[j] - x, P[j + 1] - y, P[j + 2] - z) < SCENE.TRAIL_MIN_STEP) return;
     }
     this.trailLast = now;
-    if (n === TRAIL_MAX) {
+    if (n === SCENE.TRAIL_MAX) {
       P.copyWithin(0, 3);
       n--;
     }
     P[n * 3] = x;
-    P[n * 3 + 1] = y + 0.9;
+    P[n * 3 + 1] = y + SCENE.TRAIL_Y;
     P[n * 3 + 2] = z;
     this.trailN = n + 1;
     this.trailAttr.needsUpdate = true;
     this.trail.geometry.setDrawRange(0, this.trailN);
   }
 
+  /** Ground height under a three.js point (x east, z south). */
+  _ground(x, z) {
+    const h = this.world.heightAt(-z, x);
+    return isNum(h) ? h : 0;
+  }
+
   // ---------------------------------------------------------------- camera
 
-  _setupOrbit(el) {
+  _setupPointer(el) {
     let drag = null;
     el.addEventListener('pointerdown', (e) => {
-      drag = { x: e.clientX, y: e.clientY };
+      drag = { x: e.clientX, y: e.clientY, moved: 0 };
       el.setPointerCapture(e.pointerId);
     });
     el.addEventListener('pointermove', (e) => {
       if (!drag) return;
       const dx = e.clientX - drag.x;
       const dy = e.clientY - drag.y;
-      if (this.mode !== 2 && Math.hypot(dx, dy) > 4) this.setMode(2);
-      if (this.mode === 2) {
-        this.orbit.az -= dx * 0.006;
-        this.orbit.el = clamp(this.orbit.el + dy * 0.005, 0.03, 1.5);
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+      drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (this.mode === COCKPIT) {
+        const C = CAMERA.COCKPIT;
+        const k = C.DRAG * (this.head.fov / CAMERA.FOV.COCKPIT);
+        this.head.tyaw = clamp(this.head.tyaw - dx * k, -C.YAW_RANGE, C.YAW_RANGE);
+        this.head.tpitch = clamp(this.head.tpitch - dy * k, C.PITCH_RANGE[0], C.PITCH_RANGE[1]);
+        return;
       }
-      drag = { x: e.clientX, y: e.clientY };
+      if (this.mode !== ORBIT && drag.moved > CAMERA.DRAG_SWITCH_PX) this._orbitFromCamera();
+      if (this.mode === ORBIT) {
+        const O = CAMERA.ORBIT;
+        this.orbit.az -= dx * O.DRAG_AZ;
+        this.orbit.el = clamp(this.orbit.el + dy * O.DRAG_EL, O.EL_RANGE[0], O.EL_RANGE[1]);
+      }
     });
     const end = () => {
       drag = null;
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
+    el.addEventListener('dblclick', () => {
+      if (this.mode === COCKPIT) {
+        this.head.tyaw = 0;
+        this.head.tpitch = 0;
+        this.head.fov = CAMERA.FOV.COCKPIT;
+      }
+    });
     el.addEventListener('wheel', (e) => {
       e.preventDefault();
-      if (this.mode !== 2) this.setMode(2);
-      this.orbit.dist = clamp(this.orbit.dist * Math.exp(e.deltaY * 0.0012), 6, 600);
+      const f = Math.exp(e.deltaY * CAMERA.WHEEL_ZOOM);
+      if (this.mode === CHASE) this.chaseDist = clamp(this.chaseDist * f, ...CAMERA.CHASE.ZOOM);
+      else if (this.mode === COCKPIT) this.head.fov = clamp(this.head.fov * f, ...CAMERA.COCKPIT.FOV_RANGE);
+      else if (this.mode === ORBIT) this.orbit.dist = clamp(this.orbit.dist * f, ...CAMERA.ORBIT.DIST_RANGE);
+      else this.towerZoom = clamp(this.towerZoom * f, ...CAMERA.TOWER.ZOOM_RANGE);
     }, { passive: false });
+  }
+
+  /** Switch to the orbit camera from where the camera is now (no jump). */
+  _orbitFromCamera() {
+    if (this.ok) {
+      const t = this._target(this._v[3]);
+      const rel = this.camera.position.clone().sub(t);
+      const d = rel.length();
+      if (d > 0.1) {
+        this.orbit.dist = clamp(d, ...CAMERA.ORBIT.DIST_RANGE);
+        this.orbit.el = clamp(Math.asin(rel.y / d), ...CAMERA.ORBIT.EL_RANGE);
+        this.orbit.az = Math.atan2(rel.x, rel.z);
+      }
+    }
+    this.setMode(ORBIT);
   }
 
   cycleCamera() {
@@ -342,7 +514,7 @@ export class Scene3D {
   }
 
   setMode(m) {
-    this.mode = m;
+    this.mode = clamp(m | 0, 0, CAM_MODES.length - 1);
     this.camInit = false;
     this._applyMode();
   }
@@ -354,290 +526,249 @@ export class Scene3D {
   _applyMode() {
     if (this.camBtn) this.camBtn.textContent = 'CAM: ' + CAM_MODES[this.mode];
     if (!this.ok) return;
-    this.body.visible = this.mode !== 1;
-    this.camera.fov = this.mode === 1 ? 72 : this.mode === 0 ? 55 : 50;
-    this.camera.near = this.mode === 1 ? 0.1 : 0.3;
+    const inside = this.mode === COCKPIT;
+    this.model.setInside(inside);
+    const F = CAMERA.FOV;
+    this.camera.fov = [F.CHASE, this.head.fov, F.ORBIT, F.TOWER][this.mode];
+    this.camera.near = inside ? CAMERA.NEAR_INSIDE : CAMERA.NEAR;
+    const vd = this.world && isNum(this.world.viewDistance) ? this.world.viewDistance : 0;
+    this.camera.far = Math.max(CAMERA.FAR, vd);
     this.camera.updateProjectionMatrix();
   }
 
-  _updateCamera(dt, hp, psi) {
+  _target(out) {
+    const hp = this.heli.position;
+    return out.set(hp.x, hp.y + CAMERA.TARGET_Y, hp.z);
+  }
+
+  _updateCamera(dt, psi) {
     const cam = this.camera;
-    const target = new THREE.Vector3(hp.x, hp.y + 1.6, hp.z);
-    if (this.mode === 0) {
-      const yaw = -psi * D2R;
-      const off = new THREE.Vector3(0, 5.5, 19).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-      const want = target.clone().add(off);
-      if (!this.camInit || cam.position.distanceTo(want) > 250) {
-        cam.position.copy(want);
-        this.lookAt = target.clone();
+    const target = this._target(this._v[0]);
+    const C = CAMERA;
+    let fov = cam.fov;
+    if (this.mode === CHASE) {
+      // the offset from the aircraft swings behind it (no lag along the flight path)
+      const off = this._v[1].set(0, (C.CHASE.UP * this.chaseDist) / C.CHASE.BACK, this.chaseDist).applyAxisAngle(UP, -psi * D2R);
+      if (!this.camInit || !this.chaseOff) {
+        this.chaseOff = off.clone();
         this.camInit = true;
       } else {
-        cam.position.lerp(want, 1 - Math.exp(-dt * 3.0));
-        this.lookAt.lerp(target, 1 - Math.exp(-dt * 12));
+        this.chaseOff.lerp(off, 1 - Math.exp(-dt * C.CHASE.SWING_RATE));
       }
-      cam.position.y = Math.max(cam.position.y, 0.8);
-      cam.lookAt(this.lookAt);
-    } else if (this.mode === 1) {
-      const q = this.heli.quaternion;
-      const eye = new THREE.Vector3(0, 1.8, -2.75).applyQuaternion(q).add(this.heli.position);
-      cam.position.copy(eye);
-      cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -7 * D2R));
-    } else {
+      cam.position.copy(target).add(this.chaseOff);
+      cam.position.y = Math.max(cam.position.y, this._ground(cam.position.x, cam.position.z) + C.CHASE.MIN_AGL);
+      cam.lookAt(target);
+      fov = C.FOV.CHASE;
+    } else if (this.mode === COCKPIT) {
+      const H = this.head;
+      const k = 1 - Math.exp(-dt * C.COCKPIT.HEAD_RATE);
+      H.yaw += (H.tyaw - H.yaw) * k;
+      H.pitch += (H.tpitch - H.pitch) * k;
+      this.heli.updateMatrixWorld();
+      cam.position.copy(this.cockpit.eyeLocal(this._v[1]));
+      this.heli.localToWorld(cam.position);
+      this._q.setFromAxisAngle(UP, H.yaw * D2R);
+      this._q2.setFromAxisAngle(X_AXIS, (C.COCKPIT.BASE_PITCH + H.pitch) * D2R);
+      cam.quaternion.copy(this.heli.quaternion).multiply(this._q).multiply(this._q2);
+      fov = H.fov;
+      this.camInit = true;
+    } else if (this.mode === ORBIT) {
       const o = this.orbit;
       cam.position.set(
         target.x + o.dist * Math.cos(o.el) * Math.sin(o.az),
         target.y + o.dist * Math.sin(o.el),
         target.z + o.dist * Math.cos(o.el) * Math.cos(o.az));
-      cam.position.y = Math.max(cam.position.y, 0.5);
+      cam.position.y = Math.max(cam.position.y, this._ground(cam.position.x, cam.position.z) + C.ORBIT.MIN_AGL);
       cam.lookAt(target);
+      fov = C.FOV.ORBIT;
+      this.camInit = true;
+    } else {
+      const T = C.TOWER;
+      if (!this.tower || this.tower.distanceTo(target) > T.MAX_DIST) this._placeTower(target);
+      cam.position.copy(this.tower);
+      if (this.towerHome) {
+        // step round the balcony to the side facing the aircraft
+        const d = this._v[1].subVectors(target, this.tower).setY(0);
+        if (d.lengthSq() > 1e-6) cam.position.addScaledVector(d.normalize(), T.BALCONY_R);
+      }
+      cam.lookAt(target);
+      const d = Math.max(1, this.tower.distanceTo(target));
+      fov = clamp((2 * Math.atan(T.FRAME / 2 / d) / D2R) * this.towerZoom, ...T.FOV_RANGE);
       this.camInit = true;
     }
-  }
-
-  // ---------------------------------------------------------------- weather
-
-  _cloudTexture(cover) {
-    const N = 512;
-    const c = this.cloudCanvas || (this.cloudCanvas = document.createElement('canvas'));
-    c.width = c.height = N;
-    const g = c.getContext('2d');
-    g.clearRect(0, 0, N, N);
-    const r = rng(11);
-    const n = Math.round(40 + 520 * cover);
-    for (let i = 0; i < n; i++) {
-      const x = r() * N;
-      const y = r() * N;
-      const rad = 14 + r() * (40 + 50 * cover);
-      const a = 0.25 + 0.35 * r();
-      for (const dx of [-N, 0, N]) {
-        for (const dy of [-N, 0, N]) {
-          if (x + dx + rad < 0 || x + dx - rad > N || y + dy + rad < 0 || y + dy - rad > N) continue;
-          const grd = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
-          grd.addColorStop(0, `rgba(255,255,255,${a})`);
-          grd.addColorStop(1, 'rgba(255,255,255,0)');
-          g.fillStyle = grd;
-          g.fillRect(x + dx - rad, y + dy - rad, 2 * rad, 2 * rad);
-        }
-      }
-    }
-    return c;
-  }
-
-  _buildWeather() {
-    const scene = this.scene;
-    // cloud layer at the cloud base, tiled soft blobs
-    this.cloudTex = new THREE.CanvasTexture(this._cloudTexture(0.25));
-    this.cloudTex.wrapS = this.cloudTex.wrapT = THREE.RepeatWrapping;
-    this.cloudTex.repeat.set(7, 7);
-    this.cloudTex.colorSpace = THREE.SRGBColorSpace;
-    this.cloudCover = 0.25;
-    this.cloudMat = new THREE.MeshBasicMaterial({
-      map: this.cloudTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.9,
-    });
-    this.clouds = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), this.cloudMat);
-    this.clouds.rotation.x = -Math.PI / 2;
-    this.clouds.position.y = 1500;
-    this.clouds.renderOrder = 2;
-    scene.add(this.clouds);
-
-    // rain: short streaks in a box that follows the camera
-    const pos = new Float32Array(RAIN_MAX * 6);
-    this.rainGeo = new THREE.BufferGeometry();
-    this.rainGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.rainGeo.setDrawRange(0, 0);
-    this.rainP = new Float32Array(RAIN_MAX * 3);
-    const r = rng(3);
-    for (let i = 0; i < RAIN_MAX * 3; i++) this.rainP[i] = (r() - 0.5) * RAIN_BOX;
-    this.rain = new THREE.LineSegments(this.rainGeo,
-      new THREE.LineBasicMaterial({ color: 0xb4c2d0, transparent: true, opacity: 0.5, depthWrite: false }));
-    this.rain.frustumCulled = false;
-    scene.add(this.rain);
-    this.rainLevel = 0;
-
-    // microburst: a dark rain shaft from the cloud to the ground
-    this.mbShaft = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.35, 1, 48, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0x59636e, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }));
-    this.mbShaft.visible = false;
-    scene.add(this.mbShaft);
-    this.mbRing = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.0, 64),
-      new THREE.MeshBasicMaterial({ color: 0xffb526, transparent: true, opacity: 0.55, depthWrite: false }));
-    this.mbRing.rotation.x = -Math.PI / 2;
-    this.mbRing.position.y = 0.4;
-    this.mbRing.visible = false;
-    scene.add(this.mbRing);
-
-    // landing light, on at night
-    this.lamp = new THREE.SpotLight(0xfff1d8, 0, 0, 0.42, 0.55, 2);
-    this.lamp.position.set(0, -0.6, -2.4);
-    this.lamp.target.position.set(0, -10, -16);
-    this.heli.add(this.lamp);
-    this.heli.add(this.lamp.target);
-
-    this.wind = { n: 0, e: 0 };
-    this.setWeather({ hour: 12, cloud_cover: 0.25, cloud_base: 1500, vis: 20000, rain: 0, microburst: null });
-  }
-
-  /** Apply the simulator's weather (status.env, 4 Hz). */
-  setWeather(env) {
-    if (!this.ok || !env) return;
-    const hour = isNum(env.hour) ? env.hour : 12;
-    const cover = clamp(isNum(env.cloud_cover) ? env.cloud_cover : 0.25, 0, 1);
-    const rain = clamp(isNum(env.rain) ? env.rain : 0, 0, 1);
-    const vis = isNum(env.vis) ? env.vis : 20000;
-    const base = isNum(env.cloud_base) ? env.cloud_base : 1500;
-    const key = [hour, cover, rain, vis, base].map((v) => v.toFixed(2)).join('|');
-    if (key !== this.wxKey) {
-      this.wxKey = key;
-      // sun: up at 06:00, highest at noon, down at 18:00
-      const elev = Math.sin(((hour - 6) / 12) * Math.PI);
-      const day = clamp(elev * 1.8 + 0.2, 0, 1);
-      const dusk = elev > -0.3 ? clamp(1 - Math.abs(elev) * 3.5, 0, 1) : 0;
-      const sky = new THREE.Color('#060a12').lerp(new THREE.Color('#8aaed0'), day)
-        .lerp(new THREE.Color('#d48c5a'), dusk * 0.5);
-      const overcast = new THREE.Color('#7b838c').multiplyScalar(0.12 + 0.88 * day);
-      sky.lerp(overcast, clamp(cover * 0.7 + rain * 0.3, 0, 0.92));
-      const murk = clamp(1 - vis / 5000, 0, 1);
-      const fogCol = sky.clone().lerp(new THREE.Color('#9aa3ab').multiplyScalar(0.12 + 0.88 * day), murk * 0.6);
-      this.scene.background.copy(murk > 0.5 ? fogCol : sky);
-      this.scene.fog.color.copy(fogCol);
-      const far = clamp(vis * 1.15, 120, 3300);
-      this.scene.fog.far = far;
-      this.scene.fog.near = clamp(far * 0.12, 8, 450);
-      this.hemi.intensity = 0.12 + 1.58 * day * (1 - 0.35 * cover);
-      this.sun.intensity = 2.3 * day * (1 - 0.75 * cover) * (1 - 0.4 * rain);
-      this.sun.color.set('#fff2dc').lerp(new THREE.Color('#ffb06a'), dusk * 0.7);
-      const az = ((hour - 12) / 24) * Math.PI * 2;
-      this.sun.position.set(-Math.sin(az) * 500, 80 + Math.max(elev, 0.05) * 520, Math.cos(az) * 300);
-      // clouds
-      if (Math.abs(cover - this.cloudCover) > 0.04) {
-        this.cloudCover = cover;
-        this._cloudTexture(cover);
-        this.cloudTex.needsUpdate = true;
-      }
-      this.clouds.visible = cover > 0.03;
-      this.clouds.position.y = clamp(base, 30, 5500);
-      this.cloudMat.color.set('#ffffff').multiplyScalar(0.1 + 0.9 * day).lerp(new THREE.Color('#5d646c'), rain * 0.6);
-      this.cloudMat.opacity = 0.55 + 0.45 * cover;
-      this.lamp.intensity = day < 0.35 ? 9000 * (1 - day / 0.35) : 0;
-      this.rainLevel = rain;
-    }
-    const mb = env.microburst;
-    this.mbShaft.visible = !!mb;
-    this.mbRing.visible = !!mb;
-    if (mb) {
-      const top = clamp(base, 150, 2500);
-      this.mbShaft.scale.set(mb.radius * 0.6, top, mb.radius * 0.6);
-      this.mbShaft.position.set(mb.e, top / 2, -mb.n);
-      this.mbRing.scale.set(mb.radius * 1.4, mb.radius * 1.4, 1);
-      this.mbRing.position.set(mb.e, 0.4, -mb.n);
+    if (Math.abs(cam.fov - fov) > 1e-3) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
     }
   }
 
-  _rainStep(dt) {
-    const n = Math.round(RAIN_MAX * this.rainLevel);
-    this.rain.visible = n > 0;
-    if (!n) return;
-    const P = this.rainP;
-    const pos = this.rainGeo.attributes.position.array;
-    const c = this.camera.position;
-    const half = RAIN_BOX / 2;
+  /** Tower observer: the fixed spot near the helipad, or ahead of a distant aircraft for a fly-by. */
+  _placeTower(target) {
+    const T = CAMERA.TOWER;
+    const home = new THREE.Vector3(T.E, 0, -T.N);
+    home.y = this._ground(home.x, home.z) + T.H;
+    this.towerHome = home.distanceTo(target) < T.MAX_DIST * T.HOME_FRAC;
+    if (this.towerHome) {
+      this.tower = home;
+      return;
+    }
     const S = this.store;
-    const wn = S.get('sim.wind_n');
-    const we = S.get('sim.wind_e');
-    const vx = isNum(we) ? we : 0; // three.x = east
-    const vz = isNum(wn) ? -wn : 0; // three.z = -north
-    const fall = 9;
-    const wrapC = (v, ctr) => ctr + ((((v - ctr) % RAIN_BOX) + RAIN_BOX * 1.5) % RAIN_BOX) - half;
-    for (let i = 0; i < n; i++) {
-      const k = i * 3;
-      let x = P[k] + vx * dt;
-      let y = P[k + 1] - fall * dt;
-      let z = P[k + 2] + vz * dt;
-      x = wrapC(x, c.x);
-      y = wrapC(y, c.y);
-      z = wrapC(z, c.z);
-      P[k] = x;
-      P[k + 1] = y;
-      P[k + 2] = z;
-      const j = i * 6;
-      pos[j] = x;
-      pos[j + 1] = y;
-      pos[j + 2] = z;
-      pos[j + 3] = x - vx * 0.06;
-      pos[j + 4] = y + fall * 0.08;
-      pos[j + 5] = z - vz * 0.06;
-    }
-    this.rainGeo.setDrawRange(0, n * 2);
-    this.rainGeo.attributes.position.needsUpdate = true;
+    const vn = S.get('sim.vn');
+    const ve = S.get('sim.ve');
+    let dir;
+    if (isNum(vn) && isNum(ve) && Math.hypot(vn, ve) > T.MIN_SPEED) dir = new THREE.Vector3(ve, 0, -vn).normalize();
+    else dir = new THREE.Vector3(0, 0, -1).applyQuaternion(this.heli.quaternion).setY(0).normalize();
+    const side = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(this.flyRng() < 0.5 ? -1 : 1);
+    const p = target.clone().addScaledVector(dir, T.AHEAD).addScaledVector(side, T.SIDE);
+    const g = this._ground(p.x, p.z);
+    p.y = clamp(target.y, g + T.H, g + T.FLYBY_MAX_H);
+    this.tower = p;
   }
 
   // ---------------------------------------------------------------- per frame
 
   update(dt, now) {
     const p = this._pose(now);
-    const S = this.store;
-    if (now - this.hudLast > 100) {
+    this.fpsFrames++;
+    if (now - this.fpsT >= SCENE.FPS_MS) {
+      this.fps = (this.fpsFrames * 1000) / (now - this.fpsT);
+      this.fpsFrames = 0;
+      this.fpsT = now;
+    }
+    if (now - this.hudLast > SCENE.HUD_MS) {
       this.hudLast = now;
       this._hud(p);
     }
     if (!this.ok) return;
+    if (dt > 0) this.frameDt += (dt - this.frameDt) * SCENE.FRAME_DT_SMOOTH;
+    const S = this.store;
+    const num = (k, d = 0) => {
+      const v = S.get(k);
+      return isNum(v) ? v : d;
+    };
 
-    let x = 0;
-    let y = 0;
-    let z = 0;
+    // pose: the model origin is the CG, sim.alt is the CG height
     let psi = 0;
     if (p) {
-      const wow = S.get('sim.wow');
-      // sim.alt's reference point is not defined by the ICD: learn it while on the ground so the
-      // skids sit on the ground whatever the simulator uses (skids, CG, ...).
-      if (wow >= 0.5 && p.alt > -1 && p.alt < 3) this.groundRef += (p.alt - this.groundRef) * Math.min(1, dt * 3);
-      x = p.e;
-      y = p.alt - this.groundRef;
-      z = -p.n;
       psi = p.psi;
-      this.heli.position.set(x, y, z);
+      this.heli.position.set(p.e, p.alt, -p.n);
       this.heli.rotation.set(p.theta * D2R, -p.psi * D2R, -p.phi * D2R, 'YXZ');
-      this._pushTrail(now, x, y, z);
+      this._pushTrail(now, p.e, p.alt, -p.n);
     }
+    this.heli.updateMatrixWorld();
+    const hp = this.heli.position;
+    const groundY = this._ground(hp.x, hp.z);
 
-    // rotor: speed from NR, disc tilt from cyclic blade pitch (assumed + = forward / right)
+    // truth signals, smoothed between 30 Hz frames
+    const k = 1 - Math.exp(-dt * SCENE.SIGNAL_RATE);
+    const sm = (name, v) => {
+      const o = this.sig[name];
+      const n = isNum(o) ? o + (v - o) * k : v;
+      this.sig[name] = n;
+      return n;
+    };
     let nr = S.get('sim.nr');
     if (!isNum(nr)) nr = S.get('fcs.nr');
     if (!isNum(nr)) nr = 0;
-    const spin = clamp(nr, 0, 130) / 100;
-    this.rotorAng = (this.rotorAng + dt * spin * ROTOR_VIS_HZ * Math.PI * 2) % (Math.PI * 2);
-    this.tailAng = (this.tailAng + dt * spin * ROTOR_VIS_HZ * 4.7 * Math.PI * 2) % (Math.PI * 2);
-    this.rotorSpin.rotation.y = -this.rotorAng; // counter-clockwise seen from above
-    this.tailSpin.rotation.x = this.tailAng;
-    this.discMat.opacity = 0.05 + 0.17 * clamp(spin, 0, 1);
-    const lon = S.get('sim.lon_deg');
-    const lat = S.get('sim.lat_deg');
-    this.rotorTilt.rotation.set(
-      -clamp(isNum(lon) ? lon * 0.6 : 0, -8, 8) * D2R, 0,
-      -clamp(isNum(lat) ? lat * 0.6 : 0, -8, 8) * D2R);
+    const n1 = [num('sim.eng1_n1'), num('sim.eng2_n1')];
+    const lit = [num('sim.eng1_running') > 0.5, num('sim.eng2_running') > 0.5];
+    const day = this.sky.day;
+    const L = LIGHTS.LANDING;
+    const lampOn = day < L.NIGHT_BELOW;
+    this.lamp.intensity = lampOn ? L.INTENSITY * (1 - day / L.NIGHT_BELOW) : 0;
+    const camDist = this.camera.position.distanceTo(hp);
+    this.model.update(dt, {
+      nr,
+      coll: sm('coll', num('sim.coll_deg')),
+      lon: sm('lon', num('sim.lon_deg')),
+      lat: sm('lat', num('sim.lat_deg')),
+      tr: sm('tr', num('sim.tr_deg', AIRCRAFT.TR_PITCH0_DEG)),
+      act: [sm('a0', num('sim.act_fwd')), sm('a1', num('sim.act_left')), sm('a2', num('sim.act_right')), sm('a3', num('sim.act_tail'))],
+      flapF: sm('ff', num('sim.flap_fwd_deg')),
+      flapR: sm('fr', num('sim.flap_right_deg')),
+      coning: sm('cone', num('sim.coning_deg')),
+      exposure: this.frameDt,
+      groundAt: (x, z) => this._ground(x, z),
+      night: 1 - day,
+      lightsOn: nr > SCENE.LIGHTS_NR || n1[0] > SCENE.LIGHTS_N1 || n1[1] > SCENE.LIGHTS_N1,
+      landingLight: lampOn,
+      camDist,
+    });
+    const inside = this.mode === COCKPIT;
+    this.cockpit.update(dt, now, inside);
 
-    // shadow and drop line
-    const hgt = Math.max(0, y);
-    this.shadow.position.set(x, 0.05, z);
-    this.shadow.rotation.y = -psi * D2R;
-    const sc = 1 + hgt * 0.01;
-    this.shadow.scale.set(1.6 * sc, 4.2 * sc, 1);
-    this.shadow.material.opacity = clamp(0.42 - hgt * 0.003, 0.08, 0.42);
-    this.dropLine.position.set(x, 0, z);
-    this.dropLine.scale.set(1, Math.max(0.01, hgt), 1);
-    this.dropLine.visible = hgt > 1.5;
+    // contact shadow and height line
+    const skidH = Math.max(0, hp.y + AIRCRAFT.SKID_Y - groundY);
+    const CS = SHADOW.CONTACT;
+    const B = SHADOW.BLOB;
+    this.contact.position.set(hp.x, groundY + CS.LIFT, hp.z);
+    this.contact.rotation.y = -psi * D2R;
+    if (this.q.shadows) {
+      this.contact.scale.set(CS.SIZE[0], CS.SIZE[1], 1);
+      this.contact.material.opacity = CS.OPACITY * clamp(1 - skidH / CS.FADE_H, 0, 1);
+    } else {
+      const g = 1 + skidH * B.GROW_PER_M;
+      this.contact.scale.set(B.SIZE[0] * g, B.SIZE[1] * g, 1);
+      this.contact.material.opacity = clamp(B.OPACITY - skidH * B.FADE_PER_M, B.MIN, B.OPACITY);
+    }
+    this.contact.visible = this.contact.material.opacity > 0.01;
+    this.dropLine.position.set(hp.x, groundY, hp.z);
+    this.dropLine.scale.set(1, Math.max(0.01, skidH), 1);
+    this.dropLine.visible = skidH > SCENE.DROP_LINE_MIN && !inside;
 
-    this._updateCamera(dt, this.heli.position, psi);
+    // camera, world, sky and weather, downwash
+    this._updateCamera(dt, psi);
+    const wn = num('sim.wind_n');
+    const we = num('sim.wind_e');
+    const wind = { x: we, z: -wn };
     if (this.world) this.world.update(this.camera, dt);
-    this._rainStep(Math.min(dt, 0.1));
-    this.renderer.render(this.scene, this.camera);
+    this.sky.update(Math.min(dt, 0.1), this.camera, hp, wind, now);
+    const hub = this.model.bodyToWorld(0, AIRCRAFT.HUB_Y, 0, this._v[1]);
+    const rain = this.sky.rainLevel;
+    const surf = this.world.surfaceAt ? this.world.surfaceAt(-hp.z, hp.x) : null;
+    this.downwash.update(Math.min(dt, 0.1), {
+      hub, groundY, thrustKn: num('sim.thrust_kn'), inflow: num('sim.inflow'), nr,
+      kind: surf === 'water' || rain > SCENE.WET_RAIN ? 'SPRAY' : surf === 'grass' ? 'GRASS' : 'DUST', wind,
+    }, this.renderer.domElement.height, this.camera.fov);
+
+    // sound
+    const st = S.status;
+    this.sound.update(dt, {
+      nr, thrustKn: num('sim.thrust_kn'), trThrustKn: num('sim.tr_thrust_kn'), n1, lit,
+      starter: [S.get('sim.eng1_starter'), S.get('sim.eng2_starter')],
+      tas: num('sim.tas'), descent: num('sim.vd'), nz: num('sim.nz', 1), rain,
+      range: this.camera.position.distanceTo(hub), inside, view: this.modeName, paused: !!(st && st.paused),
+    });
+
+    // world meshes receive the aircraft's shadow
+    if (now - this.scanLast > SHADOW.RECEIVER_SCAN_MS) {
+      this.scanLast = now;
+      this._scanReceivers();
+    }
+
+    if (this.composer) this.composer.render(dt);
+    else this.renderer.render(this.scene, this.camera);
+  }
+
+  _scanReceivers() {
+    for (const c of this.scene.children) {
+      if (c === this.heli) continue;
+      c.traverse((o) => {
+        if (!o.isMesh || o.receiveShadow) return;
+        const m = o.material;
+        if (!m || Array.isArray(m) || m.transparent || m.isShaderMaterial || m.isMeshBasicMaterial) return;
+        o.receiveShadow = true;
+      });
+    }
   }
 
   _hud(p) {
     if (!this.hud) return;
     const S = this.store;
+    const perf = `FPS ${Math.round(this.fps)}  GFX ${this.qName}${this.composer ? '+POST' : ''}`;
+    const note = performance.now() < this.noteUntil ? `\n${this.note}` : '';
     if (!p) {
-      this.hud.textContent = `CAM ${this.modeName}\nNO POSITION DATA`;
+      this.hud.textContent = `CAM ${this.modeName}   ${perf}\nNO POSITION DATA${note}`;
       return;
     }
     const gs = S.get('sim.gs');
@@ -645,9 +776,38 @@ export class Scene3D {
     const agl = S.get('fcs.agl');
     const sgn = (v, dp) => (isNum(v) ? (v >= 0 ? '+' : '') + v.toFixed(dp) : '---');
     this.hud.textContent =
-      `CAM ${this.modeName}   TRUTH\n` +
+      `CAM ${this.modeName}   TRUTH   ${perf}\n` +
       `N ${sgn(p.n, 1).padStart(8)} m   E ${sgn(p.e, 1).padStart(8)} m\n` +
       `ALT ${fmt(p.alt, 1).padStart(6)} m   AGL ${fmt(agl, 1).padStart(6)} m\n` +
-      `HDG ${String(Math.round(wrap360(p.psi)) % 360).padStart(3, '0')}   GS ${fmt(gs * KT_PER_MPS, 0).padStart(3)} kt   VS ${sgn(isNum(vd) ? -vd : NaN, 1)} m/s`;
+      `HDG ${String(Math.round(wrap360(p.psi)) % 360).padStart(3, '0')}   GS ${fmt(gs * KT_PER_MPS, 0).padStart(3)} kt   VS ${sgn(isNum(vd) ? -vd : NaN, 1)} m/s` +
+      note;
+  }
+
+  /** Mechanics state for tests and the console: swashplate, blades, fenestron, skids. */
+  mechanics() {
+    if (!this.ok) return null;
+    const m = this.model;
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    const tilt = new THREE.Vector3(0, 1, 0).applyQuaternion(m.swS.quaternion);
+    return {
+      swashY: r3(m.swS.position.y),
+      swashTiltFwdDeg: r3(Math.atan2(-tilt.z, tilt.y) / D2R), // plate normal leaning forward (-z)
+      swashTiltRightDeg: r3(Math.atan2(tilt.x, tilt.y) / D2R),
+      blades: (m.bladeState || []).map((b) => ({ psiDeg: r3(((b.psi / D2R) % 360 + 360) % 360), thetaDeg: r3(b.theta / D2R), betaDeg: r3(b.beta / D2R) })),
+      tppFwdDeg: r3(-m.tpp.rotation.x / D2R),
+      tppRightDeg: r3(-m.tpp.rotation.z / D2R),
+      fanPitchDeg: r3(m.fanBlades[0].rotation.y / D2R),
+      servoRodY: m.servos.map((s) => r3(s.rod.position.y)),
+      pitchLinkLen: m.blades.map((b) => r3(b.link.scale.y)),
+      tailRodX: r3(m.trRod.position.x - m.trRodX),
+      skidComp: m.skids.map((s) => s.comp.map(r3)),
+      blur: r3(m.blur),
+      cockpit: this.cockpit ? {
+        cyclicFwdDeg: r3(-this.cockpit.cyclics[1].rotation.x / D2R),
+        cyclicRightDeg: r3(-this.cockpit.cyclics[1].rotation.z / D2R),
+        collectiveDeg: r3(this.cockpit.collectives[1].rotation.x / D2R),
+        rightPedalFwdDeg: r3(-this.cockpit.pedals[3].rotation.x / D2R),
+      } : null,
+    };
   }
 }

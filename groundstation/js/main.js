@@ -75,7 +75,7 @@ window.addEventListener('keydown', (e) => {
 });
 const camParam = new URLSearchParams(location.search).get('cam');
 if (camParam) {
-  const i = ['chase', 'cockpit', 'orbit'].indexOf(camParam.toLowerCase());
+  const i = ['chase', 'cockpit', 'orbit', 'tower'].indexOf(camParam.toLowerCase());
   if (i >= 0) scene.setMode(i);
 }
 
