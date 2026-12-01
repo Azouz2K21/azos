@@ -44,6 +44,8 @@
 #define MCE_CRC32_POLY 0xEDB88320u
 /** CRC-32 initial value and final XOR. */
 #define MCE_CRC32_INIT 0xFFFFFFFFu
+/** Entries of the byte-wise CRC table, one per byte value. Definition. */
+#define MCE_CRC32_TABLE 256u
 /** Command flag bits (hal.h): engage, reset. */
 #define MCE_CMD_FLAG_ENGAGE 0x01u
 #define MCE_CMD_FLAG_RESET 0x02u

@@ -300,7 +300,7 @@ static void ibit_channels(fcs_lane_t *l)
         return;
     }
     p2->ibit_solo = (uint8_t)slot;
-    p2->ibit_progress = (uint8_t)(80u + slot);
+    p2->ibit_progress = (uint8_t)(FCS_ACT_IBIT_PROGRESS + slot);
     for (a = 0u; a < HAL_ACTS; a++) {
         p2->ibit_cmd[a] = (f <= FCS_ACT_IBIT_CHECK_FRAMES) ? FCS_ACT_IBIT_STROKE : 0.0f;
         if ((f == FCS_ACT_IBIT_CHECK_FRAMES) && (p2->ibit == BIT_RUNNING) &&

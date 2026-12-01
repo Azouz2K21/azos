@@ -27,12 +27,12 @@ const char *const act_mce_state_names[4] = { "TEST", "STANDBY", "ENGAGED", "FAIL
 /** CRC-32 (IEEE 802.3, reflected), table-driven (the flight software computes it bit by bit). */
 static uint32_t crc32_bytes(const uint8_t *p, unsigned n)
 {
-    static uint32_t table[256];
+    static uint32_t table[MCE_CRC32_TABLE];
     static bool ready = false;
     uint32_t c = MCE_CRC32_INIT;
     unsigned i, b;
     if (!ready) {
-        for (i = 0; i < 256u; i++) {
+        for (i = 0; i < MCE_CRC32_TABLE; i++) {
             uint32_t t = (uint32_t)i;
             for (b = 0; b < 8u; b++) {
                 t = (t & 1u) ? ((t >> 1) ^ MCE_CRC32_POLY) : (t >> 1);
@@ -519,6 +519,9 @@ void mce_status(act_sys_t *s, uint8_t a, uint8_t k)
         disc = (uint8_t)(disc | HAL_MCE_DISC_ENGAGE_IN);
     }
     c->seq++;
+    if (c->seq == 0u) {
+        c->seq = 1u; /* 0 means "no status yet" (act_sys_status) */
+    }
     st->seq = c->seq;
     st->state = c->state;
     st->disc = disc;

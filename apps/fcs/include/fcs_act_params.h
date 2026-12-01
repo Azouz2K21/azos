@@ -87,5 +87,8 @@
 #define FCS_ACT_IBIT_STROKE 0.3f
 /** IBIT channel test: position tolerance, normalised. Same as the IBIT stroke test. */
 #define FCS_ACT_IBIT_TOL 0.1f
+/** IBIT progress shown during the channel test, percent, plus the lane in test. Display only:
+    between the stroke step (up to 80 %) and the engage step (85 %). */
+#define FCS_ACT_IBIT_PROGRESS 80u
 
 #endif /* FCS_ACT_PARAMS_H */
