@@ -140,8 +140,9 @@ the ground station draws the same code into canvas textures.
 
 ### Eye point and glass
 
-The pilot's design eye is `AIRCRAFT.EYE` = body (1.42, 0.18, 0.38), model (0.38, 0.18, -1.42):
-0.76 m above the seat pan, 0.77 m from the displays. Looking level, the windscreen centre post is
+The pilot's design eye is `AIRCRAFT.EYE` = (1.42, 0.18, 0.38) in the ground station's aircraft
+frame (x forward, y up, z right), that is body (1.42, 0.38, -0.18) (x forward, y right, z down)
+and model (0.38, 0.18, -1.42): 0.76 m above the seat pan, 0.77 m from the displays. Looking level, the windscreen centre post is
 to the left and the glareshield edge 15 deg down; the display centres are 31 deg down, so a
 cockpit view should rest well nose down. The ground station's rests 24 deg down and 15 deg left,
 toward the panel centre (`CAMERA.COCKPIT.BASE_PITCH`, `BASE_YAW`, with a 64 deg field of view), so
