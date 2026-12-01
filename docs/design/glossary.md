@@ -639,7 +639,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 68 headers: every `typedef struct`, 171 structures with 2094 fields. Unit and meaning come from the comment of each field.
+Generated from 70 headers: every `typedef struct`, 171 structures with 2095 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1689,238 +1689,238 @@ Generated from 68 headers: every `typedef struct`, 171 structures with 2094 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `n` | `float` | m | Position |
-| `e` | `float` | m | Position |
-| `alt` | `float` | m | Altitude above the route's origin elevation |
-| `spd` | `float` | m/s | Ground speed on the leg to this waypoint |
-| `type` | `uint8_t` |  | HAL_WPT_\* |
-| `pad` | `uint8_t[3]` |  | Alignment (zero) |
+| `n` | `azos_f32` | m | Position |
+| `e` | `azos_f32` | m | Position |
+| `alt` | `azos_f32` | m | Altitude above the route's origin elevation |
+| `spd` | `azos_f32` | m/s | Ground speed on the leg to this waypoint |
+| `type` | `azos_u8` |  | HAL_WPT_\* |
+| `pad` | `azos_u8[HAL_WORD_PAD_BYTES]` |  | Alignment (zero): the waypoint is 20 bytes |
 
 **`hal_route_t`**: A flight-management route as uploaded by the mission data loader.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `id` | `uint32_t` |  | Upload number; changes with every upload, 0 = none |
-| `n` | `uint8_t` |  | Waypoints used |
-| `pad` | `uint8_t[3]` |  | Alignment (zero) |
-| `elev` | `float` | m | Origin elevation above mean sea level |
+| `id` | `azos_u32` |  | Upload number; changes with every upload, 0 = none |
+| `n` | `azos_u8` |  | Waypoints used |
+| `pad` | `azos_u8[HAL_WORD_PAD_BYTES]` |  | Alignment (zero) |
+| `elev` | `azos_f32` | m | Origin elevation above mean sea level |
 | `wpt` | `hal_wpt_t[HAL_ROUTE_MAX]` |  | Waypoints in flying order |
-| `crc` | `uint32_t` |  | CRC-32 of the serialised fields (fcs_fms_route_crc) |
+| `crc` | `azos_u32` |  | CRC-32 of the serialised fields (fcs_fms_route_crc) |
 
 **`hal_imu_t`**: Inertial measurement unit (body axes x forward, y right, z down).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `p` | `float` | rad/s | Angular rates |
-| `q` | `float` | rad/s | Angular rates |
-| `r` | `float` | rad/s | Angular rates |
-| `ax` | `float` | m/s^2 | Specific force |
-| `ay` | `float` | m/s^2 | Specific force |
-| `az` | `float` | m/s^2 | Specific force |
-| `temp` | `float` | deg C | Sensor temperature |
-| `status` | `uint16_t` |  | HAL_IMU_ST_\* bits, 0 when healthy |
-| `self_test` | `uint8_t` |  | Power-on self-test result, HAL_IMU_ST_NOT_RUN/PASS/FAIL |
+| `p` | `azos_f32` | rad/s | Angular rates |
+| `q` | `azos_f32` | rad/s | Angular rates |
+| `r` | `azos_f32` | rad/s | Angular rates |
+| `ax` | `azos_f32` | m/s^2 | Specific force |
+| `ay` | `azos_f32` | m/s^2 | Specific force |
+| `az` | `azos_f32` | m/s^2 | Specific force |
+| `temp` | `azos_f32` | deg C | Sensor temperature |
+| `status` | `azos_u16` |  | HAL_IMU_ST_\* bits, 0 when healthy |
+| `self_test` | `azos_u8` |  | Power-on self-test result, HAL_IMU_ST_NOT_RUN/PASS/FAIL |
 
 **`hal_ahrs_t`**: Attitude and heading reference.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `phi` | `float` | rad | Roll, pitch, heading (heading 0..2 pi) |
-| `theta` | `float` | rad | Roll, pitch, heading (heading 0..2 pi) |
-| `psi` | `float` | rad | Roll, pitch, heading (heading 0..2 pi) |
+| `phi` | `azos_f32` | rad | Roll, pitch, heading (heading 0..2 pi) |
+| `theta` | `azos_f32` | rad | Roll, pitch, heading (heading 0..2 pi) |
+| `psi` | `azos_f32` | rad | Roll, pitch, heading (heading 0..2 pi) |
 
 **`hal_air_t`**: Air data: raw probe measurements of this lane (pitot-static, air temperature, probe heaters) and the air data computed from them by the flight computer.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `ias` | `float` | m/s | Computed (indicated) airspeed (unreliable below about 15 m/s) |
-| `baro_alt` | `float` | m | Pressure altitude |
-| `baro_rate` | `float` | m/s up | Pressure altitude rate |
-| `p_total` | `float` |  | Raw: pitot (total) pressure, Pa |
-| `p_static` | `float` |  | Raw: static pressure, Pa |
-| `tat` | `float` | deg C | Raw: total air temperature probe |
-| `pitot_heat_a` | `float` |  | Raw: pitot heater current, A |
-| `tat_heat_a` | `float` |  | Raw: air temperature probe heater current, A |
+| `ias` | `azos_f32` | m/s | Computed (indicated) airspeed (unreliable below about 15 m/s) |
+| `baro_alt` | `azos_f32` | m | Pressure altitude |
+| `baro_rate` | `azos_f32` | m/s up | Pressure altitude rate |
+| `p_total` | `azos_f32` |  | Raw: pitot (total) pressure, Pa |
+| `p_static` | `azos_f32` |  | Raw: static pressure, Pa |
+| `tat` | `azos_f32` | deg C | Raw: total air temperature probe |
+| `pitot_heat_a` | `azos_f32` |  | Raw: pitot heater current, A |
+| `tat_heat_a` | `azos_f32` |  | Raw: air temperature probe heater current, A |
 
 **`hal_mag_t`**: Three-axis magnetometer (body axes x forward, y right, z down).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `bx` | `float` |  | Magnetic flux density, nT |
-| `by` | `float` |  | Magnetic flux density, nT |
-| `bz` | `float` |  | Magnetic flux density, nT |
+| `bx` | `azos_f32` |  | Magnetic flux density, nT |
+| `by` | `azos_f32` |  | Magnetic flux density, nT |
+| `bz` | `azos_f32` |  | Magnetic flux density, nT |
 
 **`hal_radalt_t`**: Radar altimeter.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `height` | `float` | m | Height above ground |
+| `height` | `azos_f32` | m | Height above ground |
 
 **`hal_gnss_t`**: Satellite navigation receiver (local north-east frame).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `pos_n` | `float` | m | Position |
-| `pos_e` | `float` | m | Position |
-| `alt` | `float` | m | Position |
-| `vel_n` | `float` | m/s | Velocity (down positive) |
-| `vel_e` | `float` | m/s | Velocity (down positive) |
-| `vel_d` | `float` | m/s | Velocity (down positive) |
+| `pos_n` | `azos_f32` | m | Position |
+| `pos_e` | `azos_f32` | m | Position |
+| `alt` | `azos_f32` | m | Position |
+| `vel_n` | `azos_f32` | m/s | Velocity (down positive) |
+| `vel_e` | `azos_f32` | m/s | Velocity (down positive) |
+| `vel_d` | `azos_f32` | m/s | Velocity (down positive) |
 
 **`hal_inceptors_t`**: Pilot inceptor position sensors.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `lon` | `float` | -1..1 | Cyclic, forward positive |
-| `lat` | `float` | -1..1 | Cyclic, right positive |
-| `coll` | `float` | 0..1 | Collective lever |
-| `ped` | `float` | -1..1 | Pedals, right positive |
+| `lon` | `azos_f32` | -1..1 | Cyclic, forward positive |
+| `lat` | `azos_f32` | -1..1 | Cyclic, right positive |
+| `coll` | `azos_f32` | 0..1 | Collective lever |
+| `ped` | `azos_f32` | -1..1 | Pedals, right positive |
 
 **`hal_rotor_t`**: Rotor speed sensor.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `nr` | `float` | percent of nominal | Main rotor speed |
+| `nr` | `azos_f32` | percent of nominal | Main rotor speed |
 
 **`hal_engine_sens_t`**: Engine sensors.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `n1` | `float` | percent | Gas-generator speed |
-| `tot` | `float` | deg C | Turbine outlet temperature |
-| `torque` | `float` | percent of maximum continuous | Output torque |
-| `oil_press` | `float` | bar | Oil pressure |
+| `n1` | `azos_f32` | percent | Gas-generator speed |
+| `tot` | `azos_f32` | deg C | Turbine outlet temperature |
+| `torque` | `azos_f32` | percent of maximum continuous | Output torque |
+| `oil_press` | `azos_f32` | bar | Oil pressure |
 
 **`hal_engine_mon_t`**: Engine monitoring sensors (power turbine, fuel feed and oil), one set per engine. Read by each lane for monitoring only; not exchanged on the cross-channel data link.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `n2` | `float` | percent of nominal | Power-turbine speed (100 % drives the rotor at 100 %) |
-| `fuel_flow` | `float` | kg/h | Fuel mass flow to the engine (flowmeter) |
-| `fuel_press` | `float` | bar gauge | Fuel pressure at the engine inlet, downstream of the filter |
-| `oil_temp` | `float` | deg C | Engine oil temperature |
-| `chip` | `bool` |  | Engine magnetic chip detector bridged by debris |
-| `filter_bypass` | `bool` |  | Fuel filter impending-bypass switch (differential pressure high) |
+| `n2` | `azos_f32` | percent of nominal | Power-turbine speed (100 % drives the rotor at 100 %) |
+| `fuel_flow` | `azos_f32` | kg/h | Fuel mass flow to the engine (flowmeter) |
+| `fuel_press` | `azos_f32` | bar gauge | Fuel pressure at the engine inlet, downstream of the filter |
+| `oil_temp` | `azos_f32` | deg C | Engine oil temperature |
+| `chip` | `azos_bool` |  | Engine magnetic chip detector bridged by debris |
+| `filter_bypass` | `azos_bool` |  | Fuel filter impending-bypass switch (differential pressure high) |
 
 **`hal_drivetrain_t`**: Transmission sensors: gearbox oil systems, chip detectors, torque and vibration.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `mgb_oil_press` | `float` | bar gauge | Main gearbox oil pressure |
-| `mgb_oil_temp` | `float` | deg C | Main gearbox oil temperature |
-| `tgb_oil_temp` | `float` | deg C | Tail gearbox oil temperature |
-| `mgb_torque` | `float` | percent of the twin-engine limit | Main gearbox input torque |
-| `vib_1r` | `float` |  | Main rotor once-per-revolution vibration (cabin vertical), in/s |
-| `vib_nr` | `float` |  | Main rotor blade-passage (4 per revolution) vibration, in/s |
-| `vib_tr_shaft` | `float` |  | Tail drive shaft hanger-bearing vibration, in/s |
-| `mgb_chip` | `bool` |  | Main gearbox chip detector bridged |
-| `tgb_chip` | `bool` |  | Tail gearbox chip detector bridged |
+| `mgb_oil_press` | `azos_f32` | bar gauge | Main gearbox oil pressure |
+| `mgb_oil_temp` | `azos_f32` | deg C | Main gearbox oil temperature |
+| `tgb_oil_temp` | `azos_f32` | deg C | Tail gearbox oil temperature |
+| `mgb_torque` | `azos_f32` | percent of the twin-engine limit | Main gearbox input torque |
+| `vib_1r` | `azos_f32` |  | Main rotor once-per-revolution vibration (cabin vertical), in/s |
+| `vib_nr` | `azos_f32` |  | Main rotor blade-passage (4 per revolution) vibration, in/s |
+| `vib_tr_shaft` | `azos_f32` |  | Tail drive shaft hanger-bearing vibration, in/s |
+| `mgb_chip` | `azos_bool` |  | Main gearbox chip detector bridged |
+| `tgb_chip` | `azos_bool` |  | Tail gearbox chip detector bridged |
 
 **`hal_fuel_t`**: Fuel system sensors.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `qty` | `float[HAL_FUEL_TANKS]` | kg | Fuel mass per tank (HAL_TANK_\*), capacitance probes |
-| `low_level` | `bool[HAL_ENGINES]` |  | Supply-tank low-level switch: fuel below the switch |
-| `boost_press` | `bool[HAL_ENGINES]` |  | Supply-tank boost pump pressure switch: pump delivering |
-| `xfer_press` | `bool[HAL_ENGINES]` |  | Transfer pump pressure switch: pump delivering |
+| `qty` | `azos_f32[HAL_FUEL_TANKS]` | kg | Fuel mass per tank (HAL_TANK_\*), capacitance probes |
+| `low_level` | `azos_bool[HAL_ENGINES]` |  | Supply-tank low-level switch: fuel below the switch |
+| `boost_press` | `azos_bool[HAL_ENGINES]` |  | Supply-tank boost pump pressure switch: pump delivering |
+| `xfer_press` | `azos_bool[HAL_ENGINES]` |  | Transfer pump pressure switch: pump delivering |
 
 **`hal_mce_cmd_t`**: Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz) as the actuator-bus servo command frame (CAN-A, docs/icd/avionics-buses.md, encoded and decoded by hal/drivers/mce_icd.c on both sides). Freshness and integrity are the frame's end-to-end protection (alive counter and CRC-8 over the data ID); the MCE accepts a command only when that check passes and \|pos\| &lt;= BP_MCE_CMD_RANGE.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `pos` | `float` |  | Ram position demand, normalised -1..1 (force-fight equalisation included) |
-| `engage` | `uint8_t` |  | 1: engage this channel (needs the lane's engage discrete closed too) |
-| `reset` | `uint8_t` |  | 1: clear the channel's latched faults and repeat its self-test |
+| `pos` | `azos_f32` |  | Ram position demand, normalised -1..1 (force-fight equalisation included) |
+| `engage` | `azos_u8` |  | 1: engage this channel (needs the lane's engage discrete closed too) |
+| `reset` | `azos_u8` |  | 1: clear the channel's latched faults and repeat its self-test |
 
 **`hal_mce_status_t`**: Status of this lane's channel of one actuator's MCE, decoded by the HAL from the channel's two status frames (CAN-A, 160 Hz each, docs/icd/avionics-buses.md, mce_icd.c). seq counts the status 2 frames accepted (state, BIT, discretes, link); rejects counts the status frames rejected by the end-to-end check in a row.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `seq` | `uint16_t` |  | Status 2 frames accepted since start (+1 each; 0: none yet) |
-| `state` | `uint8_t` |  | HAL_MCE_ST_\* |
-| `disc` | `uint8_t` |  | HAL_MCE_DISC_\* discretes |
-| `xalive` | `uint8_t` |  | Bit k: channel k of this actuator is heard on the intra-actuator link |
+| `seq` | `azos_u16` |  | Status 2 frames accepted since start (+1 each; 0: none yet) |
+| `state` | `azos_u8` |  | HAL_MCE_ST_\* |
+| `disc` | `azos_u8` |  | HAL_MCE_DISC_\* discretes |
+| `xalive` | `azos_u8` |  | Bit k: channel k of this actuator is heard on the intra-actuator link |
 | `rejects` | `azos_u8` |  | Status frames rejected by the end-to-end check in a row (saturating) |
-| `bit` | `uint32_t` |  | HAL_MCE_BIT_\* built-in-test word |
-| `pos` | `float` |  | Ram position from this channel's LVDT, normalised -1..1 (status 1) |
-| `cmd` | `float` | -1..1 | Position command the channel received (status 1) |
-| `current` | `float` |  | Coil (DDV) or q-axis winding (EMA) current, A (status 1) |
+| `bit` | `azos_u32` |  | HAL_MCE_BIT_\* built-in-test word |
+| `pos` | `azos_f32` |  | Ram position from this channel's LVDT, normalised -1..1 (status 1) |
+| `cmd` | `azos_f32` | -1..1 | Position command the channel received (status 1) |
+| `current` | `azos_f32` |  | Coil (DDV) or q-axis winding (EMA) current, A (status 1) |
 
 **`hal_act_fb_t`**: Actuator and hydraulic feedback.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `pos` | `float[HAL_ACTS]` | -1..1 | Servo position (LVDT) |
-| `wrap` | `float[HAL_ACTS]` | -1..1 | This lane's servo drive read back |
-| `hyd` | `float[HAL_HYD]` | bar | Hydraulic pressure |
-| `engaged` | `bool` |  | This lane's servo engage relay closed (read back) |
+| `pos` | `azos_f32[HAL_ACTS]` | -1..1 | Servo position (LVDT) |
+| `wrap` | `azos_f32[HAL_ACTS]` | -1..1 | This lane's servo drive read back |
+| `hyd` | `azos_f32[HAL_HYD]` | bar | Hydraulic pressure |
+| `engaged` | `azos_bool` |  | This lane's servo engage relay closed (read back) |
 | `mce` | `hal_mce_status_t[HAL_ACTS]` |  | Latest status of this lane's MCE channel of each actuator |
 
 **`hal_power_t`**: Electrical power monitor.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `bus_volts` | `float` | V | Lane power bus |
+| `bus_volts` | `azos_f32` | V | Lane power bus |
 
 **`hal_cockpit_t`**: Cockpit discretes and autopilot panel.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `wow` | `bool` |  | Weight on wheels (this lane's switch) |
-| `eng_switch` | `uint8_t[HAL_ENGINES]` |  | HAL_ENG_SW_\* per engine |
-| `maint_switch` | `bool` |  | Ground maintenance switch |
-| `direct_law` | `bool` |  | Pilot-selected direct law |
-| `buttons` | `uint32_t` |  | HAL_BTN_\* pressed since the last read |
-| `sel_hdg` | `float` | rad | Selected heading |
-| `sel_alt` | `float` | m | Selected altitude |
-| `sel_spd` | `float` | m/s | Selected ground speed |
-| `wp_n` | `float` | m | Waypoint |
-| `wp_e` | `float` | m | Waypoint |
+| `wow` | `azos_bool` |  | Weight on wheels (this lane's switch) |
+| `eng_switch` | `azos_u8[HAL_ENGINES]` |  | HAL_ENG_SW_\* per engine |
+| `maint_switch` | `azos_bool` |  | Ground maintenance switch |
+| `direct_law` | `azos_bool` |  | Pilot-selected direct law |
+| `buttons` | `azos_u32` |  | HAL_BTN_\* pressed since the last read |
+| `sel_hdg` | `azos_f32` | rad | Selected heading |
+| `sel_alt` | `azos_f32` | m | Selected altitude |
+| `sel_spd` | `azos_f32` | m/s | Selected ground speed |
+| `wp_n` | `azos_f32` | m | Waypoint |
+| `wp_e` | `azos_f32` | m | Waypoint |
 
 **`hal_act_cmd_t`**: Servo commands of this lane.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `pos` | `float[HAL_ACTS]` | -1..1 | Commanded servo position |
-| `engage` | `bool` |  | Close this lane's servo engage relay (engage discrete to its MCE channels) |
-| `aux_pump` | `bool` |  | Run the electric hydraulic pump (ground only) |
+| `pos` | `azos_f32[HAL_ACTS]` | -1..1 | Commanded servo position |
+| `engage` | `azos_bool` |  | Close this lane's servo engage relay (engage discrete to its MCE channels) |
+| `aux_pump` | `azos_bool` |  | Run the electric hydraulic pump (ground only) |
 | `mce` | `hal_mce_cmd_t[HAL_ACTS]` |  | Actuator-bus command to this lane's MCE channel of each actuator |
 
 **`hal_engine_cmd_t`**: Engine commands of this lane.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `wf` | `float[HAL_ENGINES]` | 0..1 of maximum | Fuel flow demand |
-| `starter` | `bool[HAL_ENGINES]` |  | Starter motor |
-| `ignition` | `bool[HAL_ENGINES]` |  | Igniters |
-| `fuel_valve` | `bool[HAL_ENGINES]` |  | Fuel shut-off valve open |
+| `wf` | `azos_f32[HAL_ENGINES]` | 0..1 of maximum | Fuel flow demand |
+| `starter` | `azos_bool[HAL_ENGINES]` |  | Starter motor |
+| `ignition` | `azos_bool[HAL_ENGINES]` |  | Igniters |
+| `fuel_valve` | `azos_bool[HAL_ENGINES]` |  | Fuel shut-off valve open |
 
 **`hal_annunc_t`**: Crew annunciator outputs: master lamps and aural alert generator.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `master_warning` | `bool` |  | MASTER WARNING lamp (flashing red) |
-| `master_caution` | `bool` |  | MASTER CAUTION lamp (amber) |
-| `aural` | `uint8_t` |  | Aural alert to sound: crew-alert message number + 1, 0 for none |
+| `master_warning` | `azos_bool` |  | MASTER WARNING lamp (flashing red) |
+| `master_caution` | `azos_bool` |  | MASTER CAUTION lamp (amber) |
+| `aural` | `azos_u8` |  | Aural alert to sound: crew-alert message number + 1, 0 for none |
 
 **`hal_inceptor_cue_t`**: Tactile cues for active (force-feel) inceptors. Lever positions use the collective lever scale 0..1 of hal_inceptors_t.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `coll_stop` | `float` | 0..1 | Lever position of the power-limit soft stop (1: no stop) |
-| `coll_detent` | `float` | 0..1; negative: no detent | Lever position of the detent |
-| `shaker` | `float` | 0..1 | Cyclic and pedal shaker level |
-| `shaker_src` | `uint8_t` |  | HAL_CUE_SRC_\* bits of the conditions driving the shaker |
-| `stop_src` | `uint8_t` |  | HAL_CUE_STOP_\* limit that places the soft stop |
-| `oei` | `bool` |  | The soft stop is at the one-engine-inoperative limits |
-| `valid` | `bool` |  | Cues computed from valid data; false: inceptor feel at rest |
+| `coll_stop` | `azos_f32` | 0..1 | Lever position of the power-limit soft stop (1: no stop) |
+| `coll_detent` | `azos_f32` | 0..1; negative: no detent | Lever position of the detent |
+| `shaker` | `azos_f32` | 0..1 | Cyclic and pedal shaker level |
+| `shaker_src` | `azos_u8` |  | HAL_CUE_SRC_\* bits of the conditions driving the shaker |
+| `stop_src` | `azos_u8` |  | HAL_CUE_STOP_\* limit that places the soft stop |
+| `oei` | `azos_bool` |  | The soft stop is at the one-engine-inoperative limits |
+| `valid` | `azos_bool` |  | Cues computed from valid data; false: inceptor feel at rest |
 
 **`hal_ops_t`**: Operations a platform provides. Each returns HAL_OK when the data are valid.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `lane_id` | `uint8_t (*)(void *ctx)` | 0..2 | Lane strapping |
+| `lane_id` | `azos_u8 (*)(void *ctx)` | 0..2 | Lane strapping |
 | `imu_read` | `hal_status_t (*)(void *ctx, hal_imu_t *out)` |  | Read the IMU |
 | `ahrs_read` | `hal_status_t (*)(void *ctx, hal_ahrs_t *out)` |  | Read the AHRS |
 | `air_read` | `hal_status_t (*)(void *ctx, hal_air_t *out)` |  | Read air data |
@@ -1928,25 +1928,25 @@ Generated from 68 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `gnss_read` | `hal_status_t (*)(void *ctx, hal_gnss_t *out)` |  | Read the GNSS receiver |
 | `inceptors_read` | `hal_status_t (*)(void *ctx, hal_inceptors_t *out)` |  | Read the inceptors |
 | `rotor_read` | `hal_status_t (*)(void *ctx, hal_rotor_t *out)` |  | Read rotor speed |
-| `engine_read` | `hal_status_t (*)(void *ctx, uint8_t eng, hal_engine_sens_t *out)` |  | Read an engine |
+| `engine_read` | `hal_status_t (*)(void *ctx, azos_u8 eng, hal_engine_sens_t *out)` |  | Read an engine |
 | `act_fb_read` | `hal_status_t (*)(void *ctx, hal_act_fb_t *out)` |  | Read actuator feedback |
 | `power_read` | `hal_status_t (*)(void *ctx, hal_power_t *out)` |  | Read the power bus |
 | `cockpit_read` | `hal_status_t (*)(void *ctx, hal_cockpit_t *out)` |  | Read cockpit discretes |
 | `act_write` | `hal_status_t (*)(void *ctx, const hal_act_cmd_t *cmd)` |  | Drive the servos |
 | `engine_write` | `hal_status_t (*)(void *ctx, const hal_engine_cmd_t *cmd)` |  | Drive the engines |
-| `ccdl_send` | `hal_status_t (*)(void *ctx, uint8_t ch, const void *msg, uint16_t len)` |  | Broadcast on the CCDL |
-| `ccdl_recv` | `hal_status_t (*)(void *ctx, uint8_t from, uint8_t ch, void *buf, uint16_t size, uint16_t *len)` |  | Latest CCDL message from a lane |
-| `bus_send` | `hal_status_t (*)(void *ctx, const void *msg, uint16_t len)` |  | Send on the display data bus |
-| `maint_recv` | `uint16_t (*)(void *ctx, void *buf, uint16_t size)` |  | Maintenance port input; bytes read |
-| `maint_send` | `hal_status_t (*)(void *ctx, const void *msg, uint16_t len)` |  | Maintenance port output |
-| `nvm_read` | `hal_status_t (*)(void *ctx, uint32_t addr, void *buf, uint32_t len)` |  | Read NVM |
-| `nvm_write` | `hal_status_t (*)(void *ctx, uint32_t addr, const void *buf, uint32_t len)` |  | Write NVM |
+| `ccdl_send` | `hal_status_t (*)(void *ctx, azos_u8 ch, const void *msg, azos_u16 len)` |  | Broadcast on the CCDL |
+| `ccdl_recv` | `hal_status_t (*)(void *ctx, azos_u8 from, azos_u8 ch, void *buf, azos_u16 size, azos_u16 *len)` |  | Latest CCDL message from a lane |
+| `bus_send` | `hal_status_t (*)(void *ctx, const void *msg, azos_u16 len)` |  | Send on the display data bus |
+| `maint_recv` | `azos_u16 (*)(void *ctx, void *buf, azos_u16 size)` |  | Maintenance port input; bytes read |
+| `maint_send` | `hal_status_t (*)(void *ctx, const void *msg, azos_u16 len)` |  | Maintenance port output |
+| `nvm_read` | `hal_status_t (*)(void *ctx, azos_u32 addr, void *buf, azos_u32 len)` |  | Read NVM |
+| `nvm_write` | `hal_status_t (*)(void *ctx, azos_u32 addr, const void *buf, azos_u32 len)` |  | Write NVM |
 | `bit_ram` | `hal_status_t (*)(void *ctx)` |  | RAM test of the test region |
-| `bit_rom` | `hal_status_t (*)(void *ctx, uint32_t *computed, uint32_t *expected)` |  | Program CRC |
+| `bit_rom` | `hal_status_t (*)(void *ctx, azos_u32 *computed, azos_u32 *expected)` |  | Program CRC |
 | `bit_wdg` | `hal_status_t (*)(void *ctx)` |  | Watchdog circuit test |
 | `bit_io` | `hal_status_t (*)(void *ctx)` |  | Analog and discrete wrap-around test |
 | `annunc_write` | `hal_status_t (*)(void *ctx, const hal_annunc_t *a)` |  | Drive the crew annunciators (master lamps and aural alert generator) |
-| `engine_mon_read` | `hal_status_t (*)(void *ctx, uint8_t eng, hal_engine_mon_t *out)` |  | Read an engine's monitoring sensors (N2, fuel flow and pressure, oil temperature, chip) |
+| `engine_mon_read` | `hal_status_t (*)(void *ctx, azos_u8 eng, hal_engine_mon_t *out)` |  | Read an engine's monitoring sensors (N2, fuel flow and pressure, oil temperature, chip) |
 | `drivetrain_read` | `hal_status_t (*)(void *ctx, hal_drivetrain_t *out)` |  | Read the transmission sensors |
 | `fuel_read` | `hal_status_t (*)(void *ctx, hal_fuel_t *out)` |  | Read the fuel system sensors |
 | `inceptor_cue_write` | `hal_status_t (*)(void *ctx, const hal_inceptor_cue_t *cue)` |  | Drive the active-inceptor tactile cues (collective soft stop and detent, shaker) |
@@ -2315,6 +2315,7 @@ Generated from 68 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `mpu_switches` | `azos_u32` |  | MPU reprogrammings |
 | `cbit` | `azos_cbit_state_t` |  | Continuous built-in tests |
 | `flog` | `azos_fault_log_t` |  | Fault log |
+| `self` | `azos_t *` |  | This instance, set by azos_init |
 | `guard_tail` | `azos_u32` |  | AZOS_GUARD_PATTERN |
 
 **`azos_mem_access_t`**: Memory accessor used by the RAM test, so tests can model faulty memory.
@@ -3654,7 +3655,7 @@ Generated from 68 headers: every `typedef struct`, 171 structures with 2094 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 117 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2319 constants.
+Generated from 119 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2388 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4385,56 +4386,127 @@ Generated from 117 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `HAL_LANES` | `3u` |  |  | Number of lanes of the flight control computer |
-| `HAL_ACTS` | `4u` |  |  | Number of flight-control servo actuators |
-| `HAL_ENGINES` | `2u` |  |  | Number of engines |
-| `HAL_HYD` | `2u` |  |  | Number of hydraulic systems |
-| `HAL_NVM_SIZE` | `8192u` |  |  | Bytes of non-volatile memory available to the application |
-| `HAL_CCDL_MAX` | `256u` |  |  | Largest cross-channel data link message, in bytes |
-| `HAL_CCDL_CHANNELS` | `2u` |  |  | Number of cross-channel data link channels |
-| `HAL_BUS_MAX` | `1024u` |  |  | Largest data-bus (telemetry) message, in bytes |
-| `HAL_MAINT_MAX` | `96u` |  |  | Largest maintenance-port message, in bytes |
-| `HAL_FUEL_TANKS` | `3u` |  |  | Number of fuel tanks: the main tank and one supply tank per engine (HAL_TANK_\*) |
-| `HAL_ROUTE_MAX` | `16u` |  |  | rules: allow MAGIC -- size of the route register, fixed by the HAL interface |
-| `HAL_MCE_BIT_CMD_TIMEOUT` | `0x00000001u` | `1` |  | Engaged with no fresh, intact command for 25 ms |
-| `HAL_MCE_BIT_CMD_INVALID` | `0x00000002u` | `2` |  | Consecutive commands failing the check word or range |
-| `HAL_MCE_BIT_LVDT` | `0x00000004u` | `4` |  | Ram LVDT sum (demodulation) check failed |
-| `HAL_MCE_BIT_COIL_OPEN` | `0x00000008u` | `8` |  | Coil or winding open: the current does not follow its demand |
-| `HAL_MCE_BIT_COIL_SHORT` | `0x00000010u` | `16` |  | Coil or winding short: resistance estimate too low |
-| `HAL_MCE_BIT_PWR_STAGE` | `0x00000020u` | `32` |  | Power stage output disagrees with demand, or over-current |
-| `HAL_MCE_BIT_ISENSE` | `0x00000040u` | `64` |  | Control and monitor current sensors disagree |
-| `HAL_MCE_BIT_OVERTEMP` | `0x00000080u` | `128` |  | Coil or electronics above its limit: shut down |
-| `HAL_MCE_BIT_TEMP_WARN` | `0x00000100u` | `256` |  | Coil or electronics temperature high (warning) |
-| `HAL_MCE_BIT_UNDERVOLT` | `0x00000200u` | `512` |  | Supply below its minimum: power stage inhibited |
-| `HAL_MCE_BIT_JAM` | `0x00000400u` | `1024` |  | Ram does not move with every engaged channel saturated the same way |
-| `HAL_MCE_BIT_SEC_SLIDE` | `0x00000800u` | `2048` |  | Secondary slide displaced: primary spool jammed (DDV) |
-| `HAL_MCE_BIT_PBIT` | `0x00001000u` | `4096` |  | The self-test failed (with the failing monitor's bit) |
-| `HAL_MCE_BIT_FAILING` | `(HAL_MCE_BIT_CMD_TIMEOUT \| HAL_MCE_BIT_CMD_INVALID \| HAL_MCE_BIT_LVDT \| HAL_MCE_BIT_COIL_OPEN \| HAL_MCE_BIT_COIL_SHORT \| HAL_MCE_BIT_PWR_STAGE \| HAL_MCE_BIT_ISENSE \| HAL_MCE_BIT_OVERTEMP \| HAL_MCE_BIT_PBIT)` | `4351` |  | Bits that put the channel in HAL_MCE_ST_FAILED (the others are reported only) |
-| `HAL_MCE_DISC_BYPASS1` | `0x01u` | `1` |  | Bypass valve of ram half 1 (hydraulic system 1) open |
-| `HAL_MCE_DISC_BYPASS2` | `0x02u` | `2` |  | Bypass valve of ram half 2 (hydraulic system 2) open |
-| `HAL_MCE_DISC_ENGAGE_IN` | `0x04u` | `4` |  | The lane's engage discrete is seen closed |
-| `HAL_MCE_DISC_EMA` | `0x08u` | `8` |  | Electromechanical actuator (no hydraulics, no spool) |
+| `HAL_MCE_BIT_CMD_TIMEOUT` | `(1u << HAL_MCE_BITNO_CMD_TIMEOUT)` |  |  | Engaged with no fresh, intact command for 25 ms |
+| `HAL_MCE_BIT_CMD_INVALID` | `(1u << HAL_MCE_BITNO_CMD_INVALID)` |  |  | Consecutive commands failing the check word or range |
+| `HAL_MCE_BIT_LVDT` | `(1u << HAL_MCE_BITNO_LVDT)` |  |  | Ram LVDT sum (demodulation) check failed |
+| `HAL_MCE_BIT_COIL_OPEN` | `(1u << HAL_MCE_BITNO_COIL_OPEN)` |  |  | Coil or winding open: the current does not follow its demand |
+| `HAL_MCE_BIT_COIL_SHORT` | `(1u << HAL_MCE_BITNO_COIL_SHORT)` |  |  | Coil or winding short: resistance estimate too low |
+| `HAL_MCE_BIT_PWR_STAGE` | `(1u << HAL_MCE_BITNO_PWR_STAGE)` |  |  | Power stage output disagrees with demand, or over-current |
+| `HAL_MCE_BIT_ISENSE` | `(1u << HAL_MCE_BITNO_ISENSE)` |  |  | Control and monitor current sensors disagree |
+| `HAL_MCE_BIT_OVERTEMP` | `(1u << HAL_MCE_BITNO_OVERTEMP)` |  |  | Coil or electronics above its limit: shut down |
+| `HAL_MCE_BIT_TEMP_WARN` | `(1u << HAL_MCE_BITNO_TEMP_WARN)` |  |  | Coil or electronics temperature high (warning) |
+| `HAL_MCE_BIT_UNDERVOLT` | `(1u << HAL_MCE_BITNO_UNDERVOLT)` |  |  | Supply below its minimum: power stage inhibited |
+| `HAL_MCE_BIT_JAM` | `(1u << HAL_MCE_BITNO_JAM)` |  |  | Ram does not move with every engaged channel saturated the same way |
+| `HAL_MCE_BIT_SEC_SLIDE` | `(1u << HAL_MCE_BITNO_SEC_SLIDE)` |  |  | Secondary slide displaced: primary spool jammed (DDV) |
+| `HAL_MCE_BIT_PBIT` | `(1u << HAL_MCE_BITNO_PBIT)` |  |  | The self-test failed (with the failing monitor's bit) |
+| `HAL_MCE_BIT_FAILING` | `(HAL_MCE_BIT_CMD_TIMEOUT \| HAL_MCE_BIT_CMD_INVALID \| HAL_MCE_BIT_LVDT \| HAL_MCE_BIT_COIL_OPEN \| HAL_MCE_BIT_COIL_SHORT \| HAL_MCE_BIT_PWR_STAGE \| HAL_MCE_BIT_ISENSE \| HAL_MCE_BIT_OVERTEMP \| HAL_MCE_BIT_PBIT)` |  |  | Bits that put the channel in HAL_MCE_ST_FAILED (the others are reported only) |
+| `HAL_MCE_DISC_BYPASS1` | `1u` |  |  | Bypass valve of ram half 1 (hydraulic system 1) open |
+| `HAL_MCE_DISC_BYPASS2` | `(HAL_MCE_DISC_BYPASS1 << 1u)` | `2` |  | Bypass valve of ram half 2 (hydraulic system 2) open |
+| `HAL_MCE_DISC_ENGAGE_IN` | `(HAL_MCE_DISC_BYPASS2 << 1u)` | `4` |  | The lane's engage discrete is seen closed |
+| `HAL_MCE_DISC_EMA` | `(HAL_MCE_DISC_ENGAGE_IN << 1u)` | `8` |  | Electromechanical actuator (no hydraulics, no spool) |
+
+#### `hal/include/hal_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `HAL_LANES` | `3u` |  |  | Number of lanes of the flight control computer, count |
+| `HAL_ACTS` | `4u` |  |  | Number of flight-control servo actuators (HAL_ACT_\*), count |
+| `HAL_ENGINES` | `2u` |  |  | Number of engines, count |
+| `HAL_HYD` | `2u` |  |  | Number of hydraulic systems, count |
+| `HAL_FUEL_TANKS` | `3u` |  |  | Number of fuel tanks: the main tank and one supply tank per engine (HAL_TANK_\*), count |
+| `HAL_NVM_SIZE` | `8192u` |  | bytes | Bytes of non-volatile memory available to the application |
+| `HAL_CCDL_MAX` | `256u` |  | bytes | Largest cross-channel data link message |
+| `HAL_CCDL_CHANNELS` | `2u` |  |  | Number of cross-channel data link channels, count |
+| `HAL_BUS_MAX` | `1024u` |  | bytes | Largest data-bus (telemetry) message |
+| `HAL_MAINT_MAX` | `96u` |  | bytes | Largest maintenance-port message (text line, terminating NUL included) |
+| `HAL_ROUTE_MAX` | `16u` |  |  | Largest number of waypoints in a flight-management route, count |
+| `HAL_WORD_PAD_BYTES` | `3u` |  | bytes | Padding after a single byte that ends a 32-bit word (hal_wpt_t, hal_route_t) |
 
 #### `kernel/include/azos/azos.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `AZOS_VERSION` | `"1.1.0"` |  |  | AZOS version string |
-| `AZOS_CONFIG_FORMAT` | `2u` |  |  | Configuration format accepted by this kernel (azos_config_t.format) |
-| `AZOS_NO_PARTITION` | `0xFFu` | `255` |  | Partition identifier used when no partition is running |
+| `AZOS_NO_PARTITION` | `AZOS_U8_MAX` | `255` |  | Partition identifier used when no partition is running |
 | `AZOS_PROC_BIT(i)` | `((azos_u64)1u << (i))` |  |  | Bit of schedule-table entry i in a schedule's process set |
-| `AZOS_CBIT_MASK_RAM` | `0x01u` | `1` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_CODE` | `0x02u` | `2` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_CONFIG` | `0x04u` | `4` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_CPU` | `0x08u` | `8` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_TIMER` | `0x10u` | `16` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_WDG` | `0x20u` | `32` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_STACK` | `0x40u` | `64` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_TRAP` | `0x80u` | `128` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_ALL` | `0xFFu` | `255` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_RAM` | `(1u << AZOS_CBIT_RAM)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_CODE` | `(1u << AZOS_CBIT_CODE)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_CONFIG` | `(1u << AZOS_CBIT_CONFIG)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_CPU` | `(1u << AZOS_CBIT_CPU)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_TIMER` | `(1u << AZOS_CBIT_TIMER)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_WDG` | `(1u << AZOS_CBIT_WDG)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_STACK` | `(1u << AZOS_CBIT_STACK)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_TRAP` | `(1u << AZOS_CBIT_TRAP)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_ALL` | `((1u << AZOS_CBIT_COUNT) - 1u)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
 | `AZOS_SITE` | `(&(const azos_site_t){ (azos_u16)AZOS_FILE_ID, (azos_u16)__LINE__, __func__ })` |  |  | Site of the call, for the fault log: this file's ID (each file defines AZOS_FILE_ID once, see azos_files.h), the line and the function name. Deviation D7 of the coding standard |
 | `AZOS_FAULT(os, code, detail)` | `azos_fault_raise((os), (code), (detail), AZOS_SITE)` |  |  | Record a fault detected here, attributed to the running partition and process |
 | `AZOS_HM_REPORT(os, error, detail)` | `azos_hm_report_at((os), (error), (detail), AZOS_SITE)` |  |  | Report an error to the health monitor from here (azos_hm_report with the call site) |
+
+#### `kernel/include/azos/azos_cbit_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AZOS_CBIT_RAM_AREA_SHIFT` | `24u` |  | bits | Position of the RAM area index in the detail of an AZOS_FLT_CBIT_RAM record |
+| `AZOS_CBIT_RAM_OFFSET_MASK` | `0x00FFFFFFu` | `16777215` |  | Bits of the byte offset in the detail of an AZOS_FLT_CBIT_RAM record |
+| `AZOS_CBIT_WDG_MIN_SERVICES` | `2u` |  |  | Watchdog services seen before the service interval is checked, count |
+| `AZOS_CBIT_STACK_GUARDS` | `2u` |  |  | Guard words of the AZOS instance counted in the stack test coverage, count |
+| `AZOS_KAT_X` | `0x12345678u` | `305419896` |  | First 32-bit integer operand |
+| `AZOS_KAT_Y` | `0x9ABCDEF0u` | `2596069104` |  | Second 32-bit integer operand |
+| `AZOS_KAT_CHECKER_A` | `0xAAAAAAAAu` | `2863311530` |  | Checkerboard word of the register check (odd bits set) |
+| `AZOS_KAT_CHECKER_B` | `0x55555555u` | `1431655765` |  | Checkerboard word of the register check (even bits set), complement of AZOS_KAT_CHECKER_A |
+| `AZOS_KAT_ORDER_WORD` | `0x01020304u` | `16909060` |  | Word whose first byte in memory shows the processor's byte order |
+| `AZOS_KAT_ORDER_LSB` | `0x04u` | `4` |  | Least significant byte of AZOS_KAT_ORDER_WORD (first in memory when little-endian) |
+| `AZOS_KAT_ORDER_MSB` | `0x01u` | `1` |  | Most significant byte of AZOS_KAT_ORDER_WORD (first in memory when big-endian) |
+| `AZOS_KAT_SN` | `(-7)` |  |  | Signed dividend |
+| `AZOS_KAT_SD` | `2` |  |  | Signed divisor |
+| `AZOS_KAT_QA` | `0x0123456789ABCDEFuLL` | `81985529216486895` |  | First 64-bit operand |
+| `AZOS_KAT_QB` | `0xFEDCBA9876543211uLL` | `18364758544493064721` |  | Second 64-bit operand, 2^64 - AZOS_KAT_QA |
+| `AZOS_KAT_FA` | `1.5f` |  |  | First binary32 operand |
+| `AZOS_KAT_FB` | `2.25f` |  |  | Second binary32 operand |
+| `AZOS_KAT_DA` | `10.0` |  |  | First binary64 operand |
+| `AZOS_KAT_DB` | `4.0` |  |  | Second binary64 operand |
+| `AZOS_KAT_SHIFT_NIBBLE` | `4u` |  | bits | Short shift of check 4 |
+| `AZOS_KAT_SHIFT_BYTE` | `8u` |  | bits | Byte shift of check 4 |
+| `AZOS_KAT_ROTATE` | `13u` |  | bits | Left rotation of check 5 |
+| `AZOS_KAT_SHIFT_WIDE` | `36u` |  | bits | 64-bit right shift across the word boundary of check 10 |
+| `AZOS_KAT_SHIFT_MID` | `20u` |  | bits | 64-bit left shift of check 10 |
+| `AZOS_KAT_DIV3` | `3u` |  |  | Divisor of checks 8 and 11 |
+| `AZOS_KAT_MOD7` | `7u` |  |  | Divisor of the remainder of check 8 |
+| `AZOS_KAT_POW2_32` | `0x100000000uLL` | `4294967296` |  | 2^32, divisor of the 64-bit remainder of check 11 |
+| `AZOS_KAT_TRUNC_SCALE` | `1.25` |  |  | Factor of the binary64 to integer conversion of check 13 |
+| `AZOS_KAT_DENORMAL_SCALE` | `0.5f` |  |  | Factor that takes the smallest normal number into the denormal range (check 14) |
+| `AZOS_KAT_DENORMAL_UNSCALE` | `2.0f` |  |  | Inverse of AZOS_KAT_DENORMAL_SCALE: brings the denormal back to the smallest normal |
+| `AZOS_KAT_DENORMAL_SCALE64` | `0.5` |  |  | binary64 counterpart of AZOS_KAT_DENORMAL_SCALE |
+| `AZOS_KAT_DENORMAL_UNSCALE64` | `2.0` |  |  | binary64 counterpart of AZOS_KAT_DENORMAL_UNSCALE |
+| `AZOS_KAT_OVERFLOW_SCALE` | `2.0f` |  |  | Factor that takes AZOS_F32_MAX to infinity (check 15) |
+| `AZOS_KAT_X_PLUS_Y` | `0xACF13568u` | `2901489000` |  | AZOS_KAT_X + AZOS_KAT_Y modulo 2^32 |
+| `AZOS_KAT_Y_MINUS_X` | `0x88888878u` | `2290649208` |  | AZOS_KAT_Y - AZOS_KAT_X |
+| `AZOS_KAT_X_AND_Y` | `0x12345670u` | `305419888` |  | AZOS_KAT_X AND AZOS_KAT_Y |
+| `AZOS_KAT_X_OR_Y` | `0x9ABCDEF8u` | `2596069112` |  | AZOS_KAT_X OR AZOS_KAT_Y |
+| `AZOS_KAT_X_XOR_Y` | `0x88888888u` | `2290649224` |  | AZOS_KAT_X XOR AZOS_KAT_Y |
+| `AZOS_KAT_NOT_X` | `0xEDCBA987u` | `3989547399` |  | NOT AZOS_KAT_X |
+| `AZOS_KAT_U32_MSB` | `0x80000000u` | `2147483648` |  | One shifted to bit 31 |
+| `AZOS_KAT_X_SHL` | `0x23456780u` | `591751040` |  | AZOS_KAT_X shifted left by AZOS_KAT_SHIFT_NIBBLE |
+| `AZOS_KAT_X_SHR` | `0x00123456u` | `1193046` |  | AZOS_KAT_X shifted right by AZOS_KAT_SHIFT_BYTE |
+| `AZOS_KAT_X_ROTL` | `0x8ACF0246u` | `2328822342` |  | AZOS_KAT_X rotated left by AZOS_KAT_ROTATE |
+| `AZOS_KAT_ONES_SQUARED` | `0xFFFFFFFE00000001uLL` | `18446744065119617025` |  | (2^32 - 1) x (2^32 - 1), the full 64-bit product |
+| `AZOS_KAT_X_TIMES_Y` | `0x242D2080u` | `606937216` |  | AZOS_KAT_X x AZOS_KAT_Y modulo 2^32 |
+| `AZOS_KAT_ONES_DIV3` | `0x55555555u` | `1431655765` |  | (2^32 - 1) / AZOS_KAT_DIV3 |
+| `AZOS_KAT_ONES_MOD7` | `3u` |  |  | (2^32 - 1) modulo AZOS_KAT_MOD7 |
+| `AZOS_KAT_SN_DIV_SD` | `(-3)` |  |  | AZOS_KAT_SN / AZOS_KAT_SD, truncated toward zero |
+| `AZOS_KAT_SN_MOD_SD` | `(-1)` |  |  | AZOS_KAT_SN % AZOS_KAT_SD (sign of the dividend) |
+| `AZOS_KAT_QA_SHR` | `0x123456uLL` | `1193046` |  | AZOS_KAT_QA shifted right by AZOS_KAT_SHIFT_WIDE |
+| `AZOS_KAT_QA_SHL` | `0x56789ABCDEF00000uLL` | `6230900220451880960` |  | AZOS_KAT_QA shifted left by AZOS_KAT_SHIFT_MID modulo 2^64 |
+| `AZOS_KAT_U64_DIV_ONES` | `0x100000001uLL` | `4294967297` |  | (2^64 - 1) / (2^32 - 1) |
+| `AZOS_KAT_QA_LOW` | `0x89ABCDEFuLL` | `2309737967` |  | AZOS_KAT_QA modulo 2^32 |
+| `AZOS_KAT_FA_TIMES_FB` | `3.375f` |  |  | AZOS_KAT_FA x AZOS_KAT_FB |
+| `AZOS_KAT_FA_PLUS_FB` | `3.75f` |  |  | AZOS_KAT_FA + AZOS_KAT_FB |
+| `AZOS_KAT_FB_MINUS_FA` | `0.75f` |  |  | AZOS_KAT_FB - AZOS_KAT_FA |
+| `AZOS_KAT_FB_DIV_FA` | `1.5f` |  |  | AZOS_KAT_FB / AZOS_KAT_FA |
+| `AZOS_KAT_DA_DIV_DB` | `2.5` |  |  | AZOS_KAT_DA / AZOS_KAT_DB |
+| `AZOS_KAT_DA_TIMES_DB` | `40.0` |  |  | AZOS_KAT_DA x AZOS_KAT_DB |
+| `AZOS_KAT_DA_MINUS_DB` | `6.0` |  |  | AZOS_KAT_DA - AZOS_KAT_DB |
+| `AZOS_KAT_TRUNC_RESULT` | `12` |  |  | AZOS_KAT_DA x AZOS_KAT_TRUNC_SCALE (12.5) converted to an integer (truncation) |
 
 #### `kernel/include/azos/azos_fault_params.h`
 
@@ -4485,7 +4557,7 @@ Generated from 117 files: every `#define` at file level (include guards and macr
 |---|---|---|---|---|
 | `AZOS_FAULT_ENUM(name, code, sev, text)` | `name = (code),` |  |  | Expand a catalogue entry into an enumeration constant |
 | `AZOS_FAULT_DEF(name, code, sev, text)` | `{ (code), (azos_u8)(sev), #name, (text) },` |  |  | Expand a catalogue entry into an azos_fault_def_t initialiser |
-| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_DEADLINE, 0x0005u, AZOS_SEV_CAUTION, "Tick's work ended after the frame deadline, real time. Detail: tick age at the end, us.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
+| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_DEADLINE, 0x0005u, AZOS_SEV_CAUTION, "Tick's work ended after the frame deadline, real time. Detail: tick age at the end, us.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_INIT_PORT, 0x0100u, AZOS_SEV_WARNING, "azos_init refused a missing port or one without an execution clock, watchdog or module " "reset service; the instance stays uninitialised. Detail: 0.") X(AZOS_FLT_INIT_CONFIG, 0x0101u, AZOS_SEV_WARNING, "azos_init refused the configuration; the instance stays uninitialised. Detail: first " "check that failed (1 identification, 2 partitions, 3 processes, 4 tables, 5 schedules, " "6 regions, 7 fault catalogue).") X(AZOS_FLT_START_STATE, 0x0102u, AZOS_SEV_ADVISORY, "azos_start called when the instance is not READY. Detail: kernel state.") X(AZOS_FLT_PROCESS_STATS, 0x0103u, AZOS_SEV_ADVISORY, "azos_process_stats called without an output or for a process not configured. Detail: " "process index.") X(AZOS_FLT_PROCESS_ENABLE, 0x0104u, AZOS_SEV_ADVISORY, "azos_process_enable called for a process not configured. Detail: process index.") X(AZOS_FLT_PROCESS_CRITICAL, 0x0105u, AZOS_SEV_WARNING, "Request to disable a critical process refused. Detail: process index.") X(AZOS_FLT_PART_RESTART_PARAM, 0x0110u, AZOS_SEV_ADVISORY, "azos_partition_restart called for a partition not configured. Detail: partition index.") X(AZOS_FLT_PART_RESTART_ACCESS, 0x0111u, AZOS_SEV_WARNING, "Partition asked to restart another partition. Detail: partition index.") X(AZOS_FLT_PART_STOP_PARAM, 0x0112u, AZOS_SEV_ADVISORY, "azos_partition_stop called for a partition not configured. Detail: partition index.") X(AZOS_FLT_PART_STOP_ACCESS, 0x0113u, AZOS_SEV_WARNING, "Partition asked to stop another partition. Detail: partition index.") X(AZOS_FLT_SCHED_SET_PARAM, 0x0118u, AZOS_SEV_ADVISORY, "azos_schedule_set called for a schedule not configured. Detail: schedule index.") X(AZOS_FLT_SCHED_SET_ACCESS, 0x0119u, AZOS_SEV_WARNING, "Partition without schedule-change authority asked for a module schedule. Detail: " "schedule index.") X(AZOS_FLT_SCHED_SET_STATE, 0x011Au, AZOS_SEV_ADVISORY, "azos_schedule_set called while the instance is HALTED. Detail: schedule index.") X(AZOS_FLT_SCHED_STATUS, 0x011Bu, AZOS_SEV_ADVISORY, "azos_schedule_status called without an output. Detail: 0.") X(AZOS_FLT_PORT_PARAM, 0x0120u, AZOS_SEV_ADVISORY, "Port service called for a port not configured or without a buffer. Detail: port index.") X(AZOS_FLT_PORT_KIND, 0x0121u, AZOS_SEV_ADVISORY, "Sampling service called for a queuing port, or a queuing service for a sampling port. " "Detail: port index.") X(AZOS_FLT_PORT_WRITE_SIZE, 0x0122u, AZOS_SEV_ADVISORY, "Sampling message empty or longer than the port's message size. Detail: length, bytes.") X(AZOS_FLT_PORT_READ_SIZE, 0x0123u, AZOS_SEV_ADVISORY, "Sampling read buffer smaller than the message held. Detail: message length, bytes.") X(AZOS_FLT_PORT_STALE, 0x0124u, AZOS_SEV_ADVISORY, "Sampling message older than the port's refresh period. Detail: port index.") X(AZOS_FLT_PORT_SEND_SIZE, 0x0125u, AZOS_SEV_ADVISORY, "Queuing message empty or longer than the port's message size. Detail: length, bytes.") X(AZOS_FLT_PORT_RECEIVE_SIZE, 0x0126u, AZOS_SEV_ADVISORY, "Queuing receive buffer smaller than the oldest message; the message stays queued. " "Detail: message length, bytes.") X(AZOS_FLT_MEM_CHECK_PARAM, 0x0130u, AZOS_SEV_ADVISORY, "azos_mem_check called with a NULL address or a zero length. Detail: length, bytes.") X(AZOS_FLT_LOG_READ_PARAM, 0x0140u, AZOS_SEV_ADVISORY, "azos_fault_read called without an output. Detail: age asked for.") X(AZOS_FLT_LOG_READ_AGE, 0x0141u, AZOS_SEV_ADVISORY, "azos_fault_read asked for a record older than the records held. Detail: age asked for.") X(AZOS_FLT_LOG_RECORD_CRC, 0x0142u, AZOS_SEV_CAUTION, "Fault record in RAM does not match its CRC. Detail: age of the record.") X(AZOS_FLT_LOG_STATUS_PARAM, 0x0143u, AZOS_SEV_ADVISORY, "azos_fault_status called without an output. Detail: 0.") X(AZOS_FLT_LOG_ACTIVE_PARAM, 0x0144u, AZOS_SEV_ADVISORY, "azos_fault_active_read called without an output or for an index past the active-fault " "table. Detail: index.") X(AZOS_FLT_LOG_CLEAR_ACCESS, 0x0145u, AZOS_SEV_WARNING, "Caller without fault authority asked to clear a fault. Detail: its code.") X(AZOS_FLT_LOG_CLEAR_UNKNOWN, 0x0146u, AZOS_SEV_ADVISORY, "Request to clear a fault that has no entry in the active-fault table. Detail: its code.") X(AZOS_FLT_LOG_CLEAR_ALL_ACCESS, 0x0147u, AZOS_SEV_WARNING, "Caller without fault authority asked to clear every fault. Detail: 0.") X(AZOS_FLT_LOG_FLUSH_NO_NVM, 0x0148u, AZOS_SEV_ADVISORY, "azos_fault_flush called without non-volatile memory for the log. Detail: 0.") X(AZOS_FLT_LOG_FLUSH_INCOMPLETE, 0x0149u, AZOS_SEV_CAUTION, "Fault records still pending after a flush. Detail: records pending.") X(AZOS_FLT_LOG_ERASE_ACCESS, 0x014Au, AZOS_SEV_WARNING, "Caller without fault authority asked to erase the fault log. Detail: 0.") X(AZOS_FLT_LOG_NVM_READ_PARAM, 0x014Bu, AZOS_SEV_ADVISORY, "azos_fault_nvm_read called without an output. Detail: age asked for.") X(AZOS_FLT_LOG_NVM_READ_NO_NVM, 0x014Cu, AZOS_SEV_ADVISORY, "azos_fault_nvm_read called without non-volatile memory for the log. Detail: age asked " "for.") X(AZOS_FLT_LOG_NVM_READ_AGE, 0x014Du, AZOS_SEV_ADVISORY, "azos_fault_nvm_read asked for a record older than the records held. Detail: age asked " "for.") X(AZOS_FLT_LOG_NVM_READ_FAIL, 0x014Eu, AZOS_SEV_CAUTION, "Non-volatile memory read of a fault record failed. Detail: NVM offset, bytes.") X(AZOS_FLT_LOG_NVM_RECORD_CRC, 0x014Fu, AZOS_SEV_CAUTION, "Fault record in non-volatile memory does not match its CRC. Detail: age of the record.") X(AZOS_FLT_HM_LOG_READ_PARAM, 0x0150u, AZOS_SEV_ADVISORY, "azos_log_read called without an output. Detail: age asked for.") X(AZOS_FLT_HM_LOG_READ_AGE, 0x0151u, AZOS_SEV_ADVISORY, "azos_log_read asked for an event older than the events held. Detail: age asked for.") X(AZOS_FLT_IDENT_PARAM, 0x0158u, AZOS_SEV_ADVISORY, "azos_ident called without an output. Detail: 0.") X(AZOS_FLT_CBIT_RESULT_PARAM, 0x0159u, AZOS_SEV_ADVISORY, "azos_cbit_result called without an output or for a test that does not exist. Detail: " "test number.") X(AZOS_FLT_CBIT_INJECT_PARAM, 0x015Au, AZOS_SEV_ADVISORY, "azos_cbit_cpu_inject called for a processor check that does not exist. Detail: check " "number.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
 
 #### `kernel/include/azos/azos_files.h`
 
@@ -4541,6 +4613,10 @@ Generated from 117 files: every `#define` at file level (include guards and macr
 | `AZOS_MAJOR_US` | `(AZOS_MINOR_US * AZOS_MINORS_PER_MAJOR)` | `25000` | us | Microseconds in one major frame |
 | `AZOS_MINOR_MASK_ALL` | `((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))` |  |  | Bits of a minor-frame mask that name existing minor frames |
 | `AZOS_TICK_MASK_ALL` | `((azos_u16)((1u << AZOS_TICKS_PER_MINOR) - 1u))` |  |  | Bits of a window mask that name existing ticks |
+| `AZOS_CONFIG_FORMAT` | `2u` |  |  | Configuration format accepted by this kernel (azos_config_t.format) |
+| `AZOS_PCT10_FULL` | `1000u` |  |  | A whole processor in tenths of a percent: the scale of the loads and partition shares, 0.1 % |
+| `AZOS_RAM_TEST_INVALID` | `(-2)` |  |  | azos_ram_test result for a NULL accessor, a missing read or write function or zero words |
+| `AZOS_FAULT_FLUSH_MAX` | `(AZOS_FAULT_LOG_DEPTH + 2u)` | `66` |  | Most NVM record writes one azos_fault_flush tries, count |
 
 #### `kernel/include/azos/azos_types.h`
 
@@ -4560,6 +4636,10 @@ Generated from 117 files: every `#define` at file level (include guards and macr
 | `AZOS_S32_MIN` | `(-2147483647 - 1)` | `-2147483648` |  | Integer limits |
 | `AZOS_S64_MAX` | `9223372036854775807` |  |  | Integer limits |
 | `AZOS_S64_MIN` | `(-9223372036854775807 - 1)` | `-9223372036854775808` |  | Integer limits |
+| `AZOS_U8_BITS` | `8u` |  |  | Bits of each unsigned integer type (shift counts, bit masks, byte assembly) |
+| `AZOS_U16_BITS` | `16u` |  |  | Bits of each unsigned integer type (shift counts, bit masks, byte assembly) |
+| `AZOS_U32_BITS` | `32u` |  |  | Bits of each unsigned integer type (shift counts, bit masks, byte assembly) |
+| `AZOS_U64_BITS` | `64u` |  |  | Bits of each unsigned integer type (shift counts, bit masks, byte assembly) |
 | `AZOS_F32_MAX` | `3.40282347e+38f` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
 | `AZOS_F32_MIN` | `1.17549435e-38f` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
 | `AZOS_F32_EPS` | `1.19209290e-7f` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
@@ -6305,7 +6385,7 @@ None.
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 68 headers: 109 enumerations with 888 members. A member without a value in the source has the previous value plus one.
+Generated from 70 headers: 110 enumerations with 901 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -7088,11 +7168,11 @@ Generated from 68 headers: 109 enumerations with 888 members. A member without a
 | `HAL_ENG_SW_IDLE` | `1` | Start and run at ground idle. |
 | `HAL_ENG_SW_FLY` | `2` | Governed flight. |
 
-**(unnamed `enum`)**: Cockpit pushbuttons, latched until read.
+**(unnamed `enum`)**: Cockpit pushbuttons, latched until read: each the next bit up from the one before.
 
 | Member | Value | Meaning |
 |---|---|---|
-| `HAL_BTN_AP_ALT` | `1 (0x1)` | Altitude hold. |
+| `HAL_BTN_AP_ALT` | `1` | Altitude hold. |
 | `HAL_BTN_AP_HDG` | `2 (0x2)` | Heading select. |
 | `HAL_BTN_AP_SPD` | `4 (0x4)` | Speed select. |
 | `HAL_BTN_AP_NAV` | `8 (0x8)` | Waypoint navigation. |
@@ -7125,11 +7205,11 @@ Generated from 68 headers: 109 enumerations with 888 members. A member without a
 | `HAL_E_PARAM` | `2` | Bad argument. |
 | `HAL_E_HW` | `3` | Hardware failure. |
 
-**(unnamed `enum`)**: IMU status word bits (hal_imu_t.status).
+**(unnamed `enum`)**: IMU status word bits (hal_imu_t.status): each the next bit up from the one before.
 
 | Member | Value | Meaning |
 |---|---|---|
-| `HAL_IMU_ST_GYRO_SAT` | `1 (0x1)` | A gyro is outside its input range. |
+| `HAL_IMU_ST_GYRO_SAT` | `1` | A gyro is outside its input range. |
 | `HAL_IMU_ST_ACC_SAT` | `2 (0x2)` | An accelerometer is outside its input range. |
 | `HAL_IMU_ST_TEMP` | `4 (0x4)` | Sensor temperature outside the operating range. |
 | `HAL_IMU_ST_BIT_FAIL` | `8 (0x8)` | Internal continuous BIT failed. |
@@ -7150,6 +7230,24 @@ Generated from 68 headers: 109 enumerations with 888 members. A member without a
 | `HAL_MCE_ST_STANDBY` | `1` | Healthy, power stage off (engage discrete open or not requested). |
 | `HAL_MCE_ST_ENGAGED` | `2` | Closing the position loop on the actuator. |
 | `HAL_MCE_ST_FAILED` | `3` | A latched fault: power stage isolated until a reset. |
+
+**(unnamed `enum`)**: Bit numbers of the MCE built-in-test word, in the order of the monitor table (docs/design/actuators-mce.md section 4).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_MCE_BITNO_CMD_TIMEOUT` | `0` | HAL_MCE_BIT_CMD_TIMEOUT. |
+| `HAL_MCE_BITNO_CMD_INVALID` | `1` | HAL_MCE_BIT_CMD_INVALID. |
+| `HAL_MCE_BITNO_LVDT` | `2` | HAL_MCE_BIT_LVDT. |
+| `HAL_MCE_BITNO_COIL_OPEN` | `3` | HAL_MCE_BIT_COIL_OPEN. |
+| `HAL_MCE_BITNO_COIL_SHORT` | `4` | HAL_MCE_BIT_COIL_SHORT. |
+| `HAL_MCE_BITNO_PWR_STAGE` | `5` | HAL_MCE_BIT_PWR_STAGE. |
+| `HAL_MCE_BITNO_ISENSE` | `6` | HAL_MCE_BIT_ISENSE. |
+| `HAL_MCE_BITNO_OVERTEMP` | `7` | HAL_MCE_BIT_OVERTEMP. |
+| `HAL_MCE_BITNO_TEMP_WARN` | `8` | HAL_MCE_BIT_TEMP_WARN. |
+| `HAL_MCE_BITNO_UNDERVOLT` | `9` | HAL_MCE_BIT_UNDERVOLT. |
+| `HAL_MCE_BITNO_JAM` | `10` | HAL_MCE_BIT_JAM. |
+| `HAL_MCE_BITNO_SEC_SLIDE` | `11` | HAL_MCE_BIT_SEC_SLIDE. |
+| `HAL_MCE_BITNO_PBIT` | `12` | HAL_MCE_BIT_PBIT. |
 
 **(unnamed `enum`)**: Conditions that drive the inceptor shaker (hal_inceptor_cue_t::shaker_src bits).
 

@@ -21,8 +21,7 @@
 #ifndef HAL_E2E_H
 #define HAL_E2E_H
 
-#include <stdbool.h>
-#include <stdint.h>
+#include "azos/azos_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -40,19 +39,19 @@ typedef enum {
 
 /** Sender state. */
 typedef struct {
-    uint8_t counter; /**< Counter of the next message. */
+    azos_u8 counter; /**< Counter of the next message. */
 } e2e_tx_t;
 
 /** Receiver state. */
 typedef struct {
-    uint8_t last;      /**< Counter of the last intact message. */
-    uint8_t synced;    /**< 1 once an intact message was received. */
+    azos_u8 last;      /**< Counter of the last intact message. */
+    azos_u8 synced;    /**< 1 once an intact message was received. */
 } e2e_rx_t;
 
-uint8_t e2e_crc(uint16_t data_id, const uint8_t *p, uint8_t len);
-void e2e_protect(e2e_tx_t *s, uint16_t data_id, uint8_t *p, uint8_t len);
-e2e_status_t e2e_check(e2e_rx_t *s, uint16_t data_id, const uint8_t *p, uint8_t len, uint8_t max_delta);
-bool e2e_accept(e2e_status_t st);
+azos_u8 e2e_crc(azos_u16 data_id, const azos_u8 *p, azos_u8 len);
+void e2e_protect(e2e_tx_t *s, azos_u16 data_id, azos_u8 *p, azos_u8 len);
+e2e_status_t e2e_check(e2e_rx_t *s, azos_u16 data_id, const azos_u8 *p, azos_u8 len, azos_u8 max_delta);
+azos_bool e2e_accept(e2e_status_t st);
 
 #ifdef __cplusplus
 }

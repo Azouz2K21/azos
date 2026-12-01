@@ -93,8 +93,9 @@ azos_part_mode_t azos_partition_mode(const azos_t *os, azos_u8 partition)
  * @brief Request a warm start of a partition.
  *
  * @llr LLR-AZOS-PAR-006 azos_partition_restart shall return AZOS_E_PARAM for a NULL or
- *      uninitialised instance or an invalid index, and AZOS_E_ACCESS when called from another
- *      partition.
+ *      uninitialised instance or an invalid index, recording fault AZOS_FLT_PART_RESTART_PARAM,
+ *      and AZOS_E_ACCESS when called from another partition, recording fault
+ *      AZOS_FLT_PART_RESTART_ACCESS (detail of both: the index).
  * @llr LLR-AZOS-PAR-007 Otherwise it shall set the partition's mode to WARM_START-pending:
  *      the restart is applied at the end of the current tick when called during a tick,
  *      immediately otherwise. An IDLE partition is restarted as well.
@@ -104,8 +105,10 @@ azos_status_t azos_partition_restart(azos_t *os, azos_u8 partition)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL) || (partition >= os->cfg->n_partitions)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PART_RESTART_PARAM, (azos_s32)partition);
         st = AZOS_E_PARAM;
     } else if (!mode_change_allowed(os, partition)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PART_RESTART_ACCESS, (azos_s32)partition);
         st = AZOS_E_ACCESS;
     } else if (os->busy) {
         if (os->part[partition].mode == AZOS_PART_IDLE) {
@@ -122,16 +125,20 @@ azos_status_t azos_partition_restart(azos_t *os, azos_u8 partition)
  * @brief Stop a partition.
  *
  * @llr LLR-AZOS-PAR-008 azos_partition_stop shall return AZOS_E_PARAM for a NULL or
- *      uninitialised instance or an invalid index, AZOS_E_ACCESS when called from another
- *      partition, and otherwise set the partition's mode to IDLE and cancel any restart.
+ *      uninitialised instance or an invalid index, recording fault AZOS_FLT_PART_STOP_PARAM,
+ *      AZOS_E_ACCESS when called from another partition, recording fault
+ *      AZOS_FLT_PART_STOP_ACCESS (detail of both: the index), and otherwise set the partition's
+ *      mode to IDLE and cancel any restart.
  * @trace HLR-AZOS-008
  */
 azos_status_t azos_partition_stop(azos_t *os, azos_u8 partition)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL) || (partition >= os->cfg->n_partitions)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PART_STOP_PARAM, (azos_s32)partition);
         st = AZOS_E_PARAM;
     } else if (!mode_change_allowed(os, partition)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PART_STOP_ACCESS, (azos_s32)partition);
         st = AZOS_E_ACCESS;
     } else {
         os->part[partition].mode = AZOS_PART_IDLE;
