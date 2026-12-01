@@ -66,6 +66,8 @@ typedef struct {
     float hdot_f, alt_f, ground_elev;            /**< Navigation filter states. */
     bool nav_init;                               /**< Navigation filters initialised. */
     bool gnd_learned;                            /**< ground_elev learned from the radar altimeter. */
+    float ay_f;                                  /**< Filtered lateral specific force (turn coordination), m/s^2. */
+    float phi_trim;                              /**< Bank trim learned by forward-flight heading hold, rad. */
     /* Modes */
     fcs_phase_t phase;                           /**< Flight phase. */
     fcs_law_t law;                               /**< Control law. */

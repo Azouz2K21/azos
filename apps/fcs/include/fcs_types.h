@@ -305,6 +305,7 @@ typedef struct {
     uint8_t agl_src;         /**< Source of the height above ground (fcs_agl_src_t). */
     float ias;               /**< Airspeed, m/s. */
     float nz;                /**< Normal load factor, g. */
+    float ay;                /**< Lateral specific force, body y (right), m/s^2. */
     bool att_ok;             /**< Attitude and rates valid. */
     bool rate_ok;            /**< Rates valid. */
     bool vel_ok;             /**< Velocity and position valid. */

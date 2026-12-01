@@ -34,8 +34,9 @@ static float accel_up(const hal_imu_t *imu, float phi, float theta)
 /**
  * @brief Compute the navigation solution from the voted sensors.
  *
- * @llr LLR-FCS-NAV-002 Attitude and rates shall be taken from the voted AHRS and IMU; the
- *      attitude shall be valid when both groups are valid and the rates when the IMU is.
+ * @llr LLR-FCS-NAV-002 Attitude, rates and the lateral specific force shall be taken from the
+ *      voted AHRS and IMU; the attitude shall be valid when both groups are valid and the rates
+ *      when the IMU is.
  * @llr LLR-FCS-NAV-003 When the GNSS is valid, velocity and position shall be taken from it,
  *      and the heading-frame velocity shall be vx = vn cos(psi) + ve sin(psi),
  *      vy = -vn sin(psi) + ve cos(psi); ground speed shall be the horizontal magnitude.
@@ -56,7 +57,7 @@ static float accel_up(const hal_imu_t *imu, float phi, float theta)
  *      never the altitude alone.
  * @llr LLR-FCS-NAV-006 Airspeed shall be the voted indicated airspeed when air data are valid
  *      and the ground speed otherwise; the load factor shall be -az / g.
- * @trace HLR-FCS-020, HLR-FCS-021, HLR-FCS-022, HLR-FCS-023, HLR-FCS-134
+ * @trace HLR-FCS-020, HLR-FCS-021, HLR-FCS-022, HLR-FCS-023, HLR-FCS-134, HLR-FCS-135
  */
 void fcs_proc_nav(void *arg)
 {
@@ -77,6 +78,7 @@ void fcs_proc_nav(void *arg)
     n->theta = v->ahrs.theta;
     n->psi = v->ahrs.psi;
     n->nz = -v->imu.az / FCS_G;
+    n->ay = v->imu.ay;
 
     n->vel_ok = v->ok[SG_GNSS];
     if (n->vel_ok) {

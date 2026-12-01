@@ -550,7 +550,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 22 headers: every `typedef struct`, 95 structures with 1108 fields. Unit and meaning come from the comment of each field.
+Generated from 23 headers: every `typedef struct`, 95 structures with 1111 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_fms.h`
 
@@ -740,6 +740,8 @@ Generated from 22 headers: every `typedef struct`, 95 structures with 1108 field
 | `ground_elev` | `float` |  | Navigation filter states |
 | `nav_init` | `bool` |  | Navigation filters initialised |
 | `gnd_learned` | `bool` |  | ground_elev learned from the radar altimeter |
+| `ay_f` | `float` | m/s^2 | Filtered lateral specific force (turn coordination) |
+| `phi_trim` | `float` | rad | Bank trim learned by forward-flight heading hold |
 | `phase` | `fcs_phase_t` |  | Flight phase |
 | `law` | `fcs_law_t` |  | Control law |
 | `ap` | `uint16_t` |  | Engaged autopilot modes |
@@ -999,6 +1001,7 @@ Generated from 22 headers: every `typedef struct`, 95 structures with 1108 field
 | `agl_src` | `uint8_t` |  | Source of the height above ground (fcs_agl_src_t) |
 | `ias` | `float` | m/s | Airspeed |
 | `nz` | `float` | g | Normal load factor |
+| `ay` | `float` | m/s^2 | Lateral specific force, body y (right) |
 | `att_ok` | `bool` |  | Attitude and rates valid |
 | `rate_ok` | `bool` |  | Rates valid |
 | `vel_ok` | `bool` |  | Velocity and position valid |
@@ -2165,7 +2168,7 @@ Generated from 22 headers: every `typedef struct`, 95 structures with 1108 field
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 48 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 555 constants.
+Generated from 49 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 560 constants.
 
 #### `apps/fcs/include/fcs_fms_params.h`
 
@@ -2256,12 +2259,22 @@ Generated from 48 files: every `#define` at file level (include guards and macro
 | `FMS_ELEV_NEAR` | `500.0f` |  | m | Distance from the departure (route origin) or the landing point within which the ground under the aircraft is taken to be that aerodrome |
 | `FMS_ELEV_TOL` | `30.0f` |  | m | Largest difference between the radar-learned ground elevation and the aerodrome elevation |
 | `FMS_ELEV_MS` | `2000u` |  | ms | Time the difference must persist to trip the monitor |
-| `FMS_TRK_V_MIN` | `10.0f` |  | m/s | Ground speed above which the nose is turned toward the ground track |
-| `FMS_K_TRK` | `0.2f` |  | 1/s | Track-minus-heading error to yaw rate |
-| `FMS_R_TRK` | `(3.0f * 0.0174532925f)` | `0.0523599` | rad/s | Largest yaw rate added to turn the nose toward the track |
 | `FMS_PATH_DEV_MAX` | `60.0f` |  | m | Altitude off the vertical path in descent or approach that reports a guidance limit |
 | `FMS_SEQ_OVERSHOOT` | `200.0f` |  | m | Overshoot past a hover or landing point that reports a sequencing error |
 | `FMS_EPS_D` | `0.1f` |  | m | Smallest distance used for a unit vector |
+
+#### `apps/fcs/include/fcs_guid_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `GUI_V_COORD_MIN` | `10.0f` |  | m/s | Smallest forward speed used to turn a lateral acceleration into a turn rate |
+| `GUI_K_AY` | `1.0f` |  | 1/s | Bandwidth of the filter on the lateral specific force used for turn coordination |
+| `GUI_BETA_V_MIN` | `10.0f` |  | m/s | Ground speed above which the nose is turned toward the ground track |
+| `GUI_K_BETA` | `0.2f` |  | 1/s | Track-minus-heading (sideslip over the ground) to yaw rate |
+| `GUI_R_BETA` | `(3.0f * 0.0174532925f)` | `0.0523599` | rad/s | Largest yaw rate added to turn the nose toward the ground track |
+| `GUI_K_PSI_I` | `0.08f` |  | 1/s | Integral gain of forward-flight heading hold (heading error to bank trim) |
+| `GUI_PSI_I_BAND` | `(5.0f * 0.0174532925f)` | `0.0872665` | rad | Heading error within which the bank trim integrates |
+| `GUI_PHI_TRIM_MAX` | `(5.0f * 0.0174532925f)` | `0.0872665` | rad | Largest bank trim of forward-flight heading hold |
 
 #### `apps/fcs/include/fcs_lane.h`
 
@@ -2916,7 +2929,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 22 headers: 55 enumerations with 437 members. A member without a value in the source has the previous value plus one.
+Generated from 23 headers: 55 enumerations with 437 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_fms.h`
 

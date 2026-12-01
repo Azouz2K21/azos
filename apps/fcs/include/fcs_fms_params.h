@@ -222,14 +222,6 @@
 /** Time the difference must persist to trip the monitor, ms. */
 #define FMS_ELEV_MS 2000u
 
-/* ---- Forward-flight heading: nose toward the ground track ------------------------------ */
-
-/** Ground speed above which the nose is turned toward the ground track, m/s. */
-#define FMS_TRK_V_MIN 10.0f
-/** Track-minus-heading error to yaw rate, 1/s. */
-#define FMS_K_TRK 0.2f
-/** Largest yaw rate added to turn the nose toward the track, rad/s. */
-#define FMS_R_TRK (3.0f * 0.0174532925f)
 /** Altitude off the vertical path in descent or approach that reports a guidance limit, m. */
 #define FMS_PATH_DEV_MAX 60.0f
 /** Overshoot past a hover or landing point that reports a sequencing error, m. */

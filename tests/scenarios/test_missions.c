@@ -566,6 +566,77 @@ static void s_agl_elevated_field(void)
     for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(fms(i)->elev_ok && fms(i)->elev_timer == 0u);
 }
 
+/** Degrees per radian. */
+#define TEST_R2D (180.0 / 3.14159265358979)
+
+/** Air-relative sideslip of the aircraft, deg (wind in body axes, small pitch and bank). */
+static double sideslip_deg(void)
+{
+    const heli_t *h = &W.heli;
+    double c = cos(h->psi), sn = sin(h->psi);
+    double u = h->vel[0] - ((h->wind[0] * c) + (h->wind[1] * sn));
+    double v = h->vel[1] - ((-h->wind[0] * sn) + (h->wind[1] * c));
+    return atan2(v, u) * TEST_R2D;
+}
+
+/** Heading minus the reference, deg in -180..180. */
+static double heading_err_deg(double ref)
+{
+    return remainder(W.heli.psi * TEST_R2D - ref, 360.0);
+}
+
+/**
+ * Ten minutes of autopilot cruise (ALT, HDG, SPD) at 50 m/s in calm air, then a turn to a new
+ * heading and back: the sideslip stays below 3 deg throughout and the heading within 1 deg of
+ * the selected heading once established (it used to build up 15 deg of sideslip in 200 s).
+ * @verifies HLR-FCS-135
+ */
+static void s_ap_cruise_sideslip(void)
+{
+    double t0, beta_max = 0.0, hdg_max = 0.0;
+    int i;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start air height=300 hdg=90 speed=50"));
+    UT_ASSERT(sim_command(&W, "sel hdg 90"));
+    UT_ASSERT(sim_command(&W, "sel spd 50"));
+    UT_ASSERT(sim_command(&W, "sel alt 300"));
+    run(1.0);
+    UT_ASSERT(sim_command(&W, "btn ap_alt"));
+    UT_ASSERT(sim_command(&W, "btn ap_hdg"));
+    UT_ASSERT(sim_command(&W, "btn ap_spd"));
+    run(1.0);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_EQ(ap(i) & (AP_ALT | AP_HDG | AP_SPD), AP_ALT | AP_HDG | AP_SPD);
+    t0 = W.heli.t;
+    while (W.heli.t - t0 < 600.0) {
+        run(1.0);
+        if (fabs(sideslip_deg()) > beta_max) beta_max = fabs(sideslip_deg());
+        if ((W.heli.t - t0 > 60.0) && (fabs(heading_err_deg(90.0)) > hdg_max)) hdg_max = fabs(heading_err_deg(90.0));
+    }
+    printf("    10 min cruise: sideslip at most %.2f deg, heading within %.2f deg, speed %.1f m/s\n", beta_max,
+           hdg_max, W.lane[0].fcs.p0.nav.vx);
+    UT_ASSERT(beta_max < 3.0);
+    UT_ASSERT(hdg_max < 1.0);
+    UT_NEAR(W.lane[0].fcs.p0.nav.vx, 50.0, 1.0);
+    UT_NEAR(heli_height(&W.heli), 300.0, 5.0);
+    /* a turn to 180 and back */
+    UT_ASSERT(sim_command(&W, "sel hdg 180"));
+    beta_max = 0.0;
+    for (i = 0; i < 90; i++) {
+        run(1.0);
+        if (fabs(sideslip_deg()) > beta_max) beta_max = fabs(sideslip_deg());
+    }
+    UT_ASSERT(fabs(heading_err_deg(180.0)) < 1.0);
+    UT_ASSERT(sim_command(&W, "sel hdg 90"));
+    for (i = 0; i < 90; i++) {
+        run(1.0);
+        if (fabs(sideslip_deg()) > beta_max) beta_max = fabs(sideslip_deg());
+    }
+    printf("    turns to 180 and back: sideslip at most %.2f deg, heading error %.2f deg\n", beta_max,
+           heading_err_deg(90.0));
+    UT_ASSERT(beta_max < 3.0);
+    UT_ASSERT(fabs(heading_err_deg(90.0)) < 1.0);
+}
+
 void suite_missions(void)
 {
     static const ut_case_t cases[] = {
@@ -576,6 +647,7 @@ void suite_missions(void)
         { "mission: engine failure in cruise", s_mission_oei },
         { "mission: pilot override and re-engagement", s_mission_pilot_override },
         { "height above ground at Seattle-Tacoma (132 m), above the radar range", s_agl_elevated_field },
+        { "autopilot cruise: sideslip and heading over 10 minutes", s_ap_cruise_sideslip },
     };
     (void)ut_run("Missions", cases, UT_COUNT(cases));
 }

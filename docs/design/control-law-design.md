@@ -918,16 +918,27 @@ what lets the two loops be designed separately.
   lateral integrator decays by 1 % per frame.
 - **Bank**: with lateral stick, φ_cmd = 35° × lat and heading hold is released. With the stick
   centred, heading hold engages (capturing the present heading) once the bank is below 5°, and
-  then φ_cmd = 2 × heading error, at most 20°. HDG and NAV set the held heading (the selected
-  heading, or the bearing to the waypoint).
+  then φ_cmd = 2 × heading error + bank trim, at most 20°. The bank trim integrates
+  0.08 /s × heading error while the error is within 5° (at most ±5°): straight flight without
+  sideslip needs a small bank against the tail rotor's side force (about 2.3° left at 50 m/s),
+  which a proportional loop could only hold with a steady heading error. HDG and NAV set the
+  held heading (the selected heading, or the bearing to the waypoint).
 
 ### 5.5 Yaw: heading hold and turn coordination
 
-`fcs_guidance.c:yaw` (HLR-FCS-035):
+`fcs_guidance.c:yaw` (HLR-FCS-035, HLR-FCS-135):
 
-- **Forward flight**: $r_{cmd} = g \tan\phi / \max(v_x, 10) + 10°/\text{s} \times \text{ped}$. A
-  coordinated turn at bank φ and speed V has exactly this yaw rate, so the pilot turns with the
-  cyclic alone and the pedals only trim the slip.
+- **Forward flight**: $r_{cmd} = (g \sin\phi \cos\theta + a_y) / \max(v_x, 10) + k_\beta \beta_g +
+  10°/\text{s} \times \text{ped}$. The first term is the turn rate of the flight path, from the bank
+  and the lateral specific force $a_y$ (IMU, filtered at 1 /s), so the pilot turns with the
+  cyclic alone. It is zero in any straight flight, also at the small bank that balances the
+  tail rotor's side force; the former $g \tan\phi / V$ made wings-level the only straight
+  flight, and the aircraft balanced the tail rotor with 15° of sideslip instead (ten minutes of
+  ALT/HDG/SPD cruise). The second term turns the nose toward the ground track:
+  $\beta_g$ = track − heading from the GNSS velocity, $k_\beta$ = 0.2 /s, at most ±3°/s, above
+  10 m/s ground speed. There is no sideslip sensor, so in a crosswind the nose follows the
+  track and the sideslip equals the drift angle (about 11° in a 10 m/s crosswind at 50 m/s).
+  Constants in `fcs_guid_params.h`.
 - **Low speed**: pedal gives 30°/s at full deflection and releases heading hold. With the pedals
   centred, heading hold engages (capturing the present heading) once the yaw rate is below 3°/s,
   then $r_{cmd}$ = 1.5 /s × heading error, at most 20°/s. HDG sets the held heading, and NAV does

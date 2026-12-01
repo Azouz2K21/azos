@@ -1424,3 +1424,17 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
   range; the comparison catches a wrong field elevation in the flight plan.
 - **Allocation:** P0
 - **DAL:** A
+
+### HLR-FCS-135 Sideslip and heading in forward flight
+
+- **Requirement:** In forward flight the FCS shall yaw at the turn rate of the flight path
+  measured from bank and lateral acceleration, turn the nose toward the ground track, and hold
+  the heading reference without a steady error (bank trim learned by heading hold), so that
+  in calm air the sideslip stays below 3 deg and the heading within 1 deg of the reference in
+  autopilot cruise.
+- **Rationale:** The coordinated-turn rate g tan(bank)/speed makes wings-level the only straight
+  flight, while the tail rotor's side force needs a small bank: in 10 minutes of ALT/HDG/SPD
+  cruise the aircraft built 15 deg of sideslip. Without a sideslip sensor the ground track
+  is the reference; in a crosswind the nose follows the track (sideslip equals the drift).
+- **Allocation:** P0
+- **DAL:** A

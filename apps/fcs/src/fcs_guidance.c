@@ -4,6 +4,7 @@
  */
 #include <math.h>
 
+#include "fcs_guid_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
@@ -248,13 +249,16 @@ static void low_speed(fcs_p0_t *p0, float lon, float lat)
  *      that the deceleration is commanded directly and not through the integrator.
  * @llr LLR-FCS-GUI-009 The lateral stick shall command bank up to 35 deg and cancel heading
  *      hold. With the stick centred, heading hold shall engage at the present heading once
- *      the bank is below 5 deg, and shall command bank = K_PSI_PHI x heading error limited to
- *      20 deg; HDG and NAV shall set the heading reference to the selected heading or the
- *      waypoint bearing.
+ *      the bank is below 5 deg, and shall command bank = K_PSI_PHI x heading error plus the bank
+ *      trim, limited to 20 deg; HDG and NAV shall set the heading reference to the selected
+ *      heading or the waypoint bearing.
+ * @llr LLR-FCS-GUI-208 While forward-flight heading hold is engaged and the heading error is
+ *      within GUI_PSI_I_BAND, the bank trim shall integrate GUI_K_PSI_I x heading error, limited
+ *      to +/-GUI_PHI_TRIM_MAX; it shall be kept otherwise.
  * @llr LLR-FCS-GUI-204 With the FMS commands in use, the speed reference shall move toward the
  *      FMS speed target at SPD_ACC_AP and the bank command shall be the FMS bank command, with
  *      heading hold released and the heading reference at the present heading.
- * @trace HLR-FCS-034, HLR-FCS-035, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-127
+ * @trace HLR-FCS-034, HLR-FCS-035, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-127, HLR-FCS-135
  */
 static void forward(fcs_p0_t *p0, float lon, float lat)
 {
@@ -314,9 +318,16 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
             p0->hdg_hold = true;
             p0->psi_ref = n->psi;
         }
-        g->phi_cmd = p0->hdg_hold
-                         ? fcs_clamp(K_PSI_PHI * fcs_wrap_pi(p0->psi_ref - n->psi), -PHI_HDG_LIM, PHI_HDG_LIM)
-                         : 0.0f;
+        if (p0->hdg_hold) {
+            float e = fcs_wrap_pi(p0->psi_ref - n->psi);
+            if (fcs_absf(e) < GUI_PSI_I_BAND) {
+                p0->phi_trim = fcs_clamp(p0->phi_trim + (GUI_K_PSI_I * e * FCS_DT), -GUI_PHI_TRIM_MAX,
+                                         GUI_PHI_TRIM_MAX);
+            }
+            g->phi_cmd = fcs_clamp((K_PSI_PHI * e) + p0->phi_trim, -PHI_HDG_LIM, PHI_HDG_LIM);
+        } else {
+            g->phi_cmd = 0.0f;
+        }
     }
     g->pitch_mode = AX_SPEED;
     g->roll_mode = AX_ATTITUDE;
@@ -325,29 +336,33 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
 /**
  * @brief Yaw axis.
  *
- * @llr LLR-FCS-GUI-010 In forward flight the yaw-rate command shall be the coordinated-turn rate
- *      g tan(phi) / max(vx, 10 m/s) plus the pedal times R_PEDAL_FWD.
+ * @llr LLR-FCS-GUI-010 In forward flight the yaw-rate command shall be the turn rate of the flight
+ *      path, (g sin(phi) cos(theta) + ay_f) / max(vx, GUI_V_COORD_MIN), where ay_f is the lateral
+ *      specific force filtered at GUI_K_AY, plus the pedal times R_PEDAL_FWD.
  * @llr LLR-FCS-GUI-011 At low speed the pedals shall command yaw rate up to R_PEDAL and cancel
  *      heading hold; with the pedals centred, heading hold shall engage at the present heading
  *      once the yaw rate is below 3 deg/s and command K_PSI_R x heading error limited to
  *      R_HDG_LIM; HDG and NAV (beyond 10 m) shall set the heading reference.
  * @llr LLR-FCS-GUI-205 At low speed with the FMS commands in use, heading hold shall hold the
  *      FMS heading command.
- * @llr LLR-FCS-GUI-207 In forward flight with the FMS commands in use and the ground speed above
- *      FMS_TRK_V_MIN, FMS_K_TRK times the ground track minus the heading, limited to
- *      +/-FMS_R_TRK, shall be added to the yaw-rate command.
- * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125
+ * @llr LLR-FCS-GUI-207 In forward flight with valid velocity and the ground speed above
+ *      GUI_BETA_V_MIN, GUI_K_BETA times the ground track minus the heading, limited to
+ *      +/-GUI_R_BETA, shall be added to the yaw-rate command.
+ * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125, HLR-FCS-135
  */
 static void yaw(fcs_p0_t *p0, float ped)
 {
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
     if (p0->fwd_mode) {
-        float v = (n->vx > 10.0f) ? n->vx : 10.0f;
-        g->r_cmd = ((FCS_G * tanf(n->phi)) / v) + (ped * R_PEDAL_FWD);
-        if (fms_lat(p0) && (n->gs > FMS_TRK_V_MIN)) {
-            float trk_err = fcs_wrap_pi(atan2f(n->ve, n->vn) - n->psi);
-            g->r_cmd += fcs_clamp(FMS_K_TRK * trk_err, -FMS_R_TRK, FMS_R_TRK);
+        float v = (n->vx > GUI_V_COORD_MIN) ? n->vx : GUI_V_COORD_MIN;
+        float a_lat;
+        p0->ay_f += GUI_K_AY * (n->ay - p0->ay_f) * FCS_DT;
+        a_lat = (FCS_G * sinf(n->phi) * cosf(n->theta)) + p0->ay_f;
+        g->r_cmd = (a_lat / v) + (ped * R_PEDAL_FWD);
+        if (n->vel_ok && (n->gs > GUI_BETA_V_MIN)) {
+            float beta = fcs_wrap_pi(atan2f(n->ve, n->vn) - n->psi);
+            g->r_cmd += fcs_clamp(GUI_K_BETA * beta, -GUI_R_BETA, GUI_R_BETA);
         }
         g->yaw_mode = YAW_COORD;
     } else {
