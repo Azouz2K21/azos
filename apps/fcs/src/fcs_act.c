@@ -21,8 +21,7 @@
  */
 static void put_u16(azos_u8 *b, azos_u16 v)
 {
-    b[0] = (azos_u8)(v & 0xFFu);
-    b[1] = (azos_u8)(v >> 8u);
+    azos_store_le16(b, v);
 }
 
 /**
@@ -33,7 +32,7 @@ static void put_u16(azos_u8 *b, azos_u16 v)
  */
 static azos_u16 get_u16(const azos_u8 *b)
 {
-    return (azos_u16)((azos_u16)b[0] | (azos_u16)((azos_u16)b[1] << 8u));
+    return azos_load_le16(b);
 }
 
 /**
@@ -83,12 +82,12 @@ static azos_u8 inc_sat(azos_u8 n)
  */
 static void put_rec(azos_u8 *b, const fcs_act_chan_t *c)
 {
-    b[0] = c->state;
-    b[1] = c->flags;
-    b[2] = c->xalive;
-    b[3] = c->disc;
-    put_u16(&b[4], c->bit);
-    put_i16(&b[6], c->current, FCS_ACT_MA_PER_A);
+    b[FCS_ACT_REC_STATE] = c->state;
+    b[FCS_ACT_REC_FLAGS] = c->flags;
+    b[FCS_ACT_REC_XALIVE] = c->xalive;
+    b[FCS_ACT_REC_DISC] = c->disc;
+    put_u16(&b[FCS_ACT_REC_BIT], c->bit);
+    put_i16(&b[FCS_ACT_REC_CURRENT], c->current, FCS_ACT_MA_PER_A);
 }
 
 /**
@@ -99,12 +98,12 @@ static void put_rec(azos_u8 *b, const fcs_act_chan_t *c)
  */
 static void get_rec(const azos_u8 *b, fcs_act_chan_t *c)
 {
-    c->state = b[0];
-    c->flags = b[1];
-    c->xalive = b[2];
-    c->disc = b[3];
-    c->bit = get_u16(&b[4]);
-    c->current = get_i16(&b[6], FCS_ACT_MA_PER_A);
+    c->state = b[FCS_ACT_REC_STATE];
+    c->flags = b[FCS_ACT_REC_FLAGS];
+    c->xalive = b[FCS_ACT_REC_XALIVE];
+    c->disc = b[FCS_ACT_REC_DISC];
+    c->bit = get_u16(&b[FCS_ACT_REC_BIT]);
+    c->current = get_i16(&b[FCS_ACT_REC_CURRENT], FCS_ACT_MA_PER_A);
 }
 
 /**
@@ -124,8 +123,8 @@ static azos_u8 classify_lost(azos_u8 lane, azos_u8 a, const ccdl_cmd_msg_t rx[HA
     for (j = 0u; j < HAL_LANES; j++) {
         if ((j != lane) && fresh[j]) {
             const azos_u8 *r = &rx[j].act[(azos_u32)a * FCS_ACT_REC_BYTES];
-            if ((r[0] >= FCS_CH_TEST) && (r[0] <= FCS_CH_FAILED)) {
-                if ((r[2] & (azos_u8)(1u << lane)) != 0u) {
+            if ((r[FCS_ACT_REC_STATE] >= FCS_CH_TEST) && (r[FCS_ACT_REC_STATE] <= FCS_CH_FAILED)) {
+                if ((r[FCS_ACT_REC_XALIVE] & (azos_u8)(1u << lane)) != 0u) {
                     alive = true;
                 } else {
                     dead = true;
@@ -184,7 +183,7 @@ void fcs_act_input(fcs_act_p0_t *A, azos_u8 lane, const hal_act_fb_t *fb, const 
             c->flags = keep;
             c->xalive = s->xalive;
             c->disc = s->disc;
-            c->bit = (azos_u16)(s->bit & 0xFFFFu);
+            c->bit = (azos_u16)(s->bit & AZOS_U16_MAX);
             c->current = fcs_finite(s->current) ? s->current : 0.0f;
         }
     }
@@ -243,12 +242,14 @@ static void force_fight(fcs_act_p0_t *A, azos_u8 lane, azos_u8 a, azos_bool rig)
             n++;
         }
     }
-    u->ff_pct = (n >= 2u) ? fcs_clamp(FCS_ACT_PCT * 0.5f * (hi - lo) / rated, 0.0f, FCS_ACT_PCT_MAX) : 0.0f;
+    u->ff_pct = (n >= FCS_ACT_FF_MIN_CH) ?
+        fcs_clamp(FCS_ACT_PCT * FCS_ACT_FF_SPREAD * (hi - lo) / rated, 0.0f, FCS_ACT_PCT_MAX) : 0.0f;
     if (own->state != FCS_CH_ENGAGED) {
         u->eq = 0.0f;
         A->ff_count[a] = 0u;
-    } else if ((n >= 2u) && !rig) {
-        azos_f32 med = (n == 3u) ? fcs_median3(cur[0], cur[1], cur[2]) : (0.5f * (cur[0] + cur[1]));
+    } else if ((n >= FCS_ACT_FF_MIN_CH) && !rig) {
+        azos_f32 med = (n == HAL_LANES) ? fcs_median3(cur[0], cur[1], cur[HAL_LANES - 1u]) :
+                       (0.5f * (cur[0] + cur[1])); /* rules: allow MAGIC -- mean of two */
         azos_f32 dev = own->current - med;
         azos_f32 gain = ema ? FCS_ACT_EQ_GAIN_EMA : FCS_ACT_EQ_GAIN_DDV;
         u->eq = fcs_clamp(u->eq - (gain * dev * FCS_DT), -FCS_ACT_EQ_LIMIT, FCS_ACT_EQ_LIMIT);
@@ -399,9 +400,9 @@ void fcs_act_pack_view(const fcs_act_p0_t *A, azos_u8 out[FCS_ACT_VIEW_BYTES])
             put_rec(&b[(azos_u32)k * FCS_ACT_REC_BYTES], &A->ch[a][k]);
         }
         b += HAL_LANES * FCS_ACT_REC_BYTES;
-        put_i16(b, A->unit[a].eq, FCS_ACT_EQ_SCALE);
-        b[2] = (azos_u8)fcs_clamp(A->unit[a].ff_pct, 0.0f, FCS_ACT_PCT_MAX);
-        b[3] = A->unit[a].flags;
+        put_i16(&b[FCS_ACT_UNIT_EQ], A->unit[a].eq, FCS_ACT_EQ_SCALE);
+        b[FCS_ACT_UNIT_FF] = (azos_u8)fcs_clamp(A->unit[a].ff_pct, 0.0f, FCS_ACT_PCT_MAX);
+        b[FCS_ACT_UNIT_FLAGS] = A->unit[a].flags;
     }
 }
 
@@ -439,9 +440,9 @@ void fcs_act_view_unit(const azos_u8 view[FCS_ACT_VIEW_BYTES], azos_u8 act, fcs_
     if (act < HAL_ACTS) {
         const azos_u8 *b = &view[((azos_u32)act * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES)) +
                                  (HAL_LANES * FCS_ACT_REC_BYTES)];
-        out->eq = get_i16(b, FCS_ACT_EQ_SCALE);
-        out->ff_pct = (azos_f32)b[2];
-        out->flags = b[3];
+        out->eq = get_i16(&b[FCS_ACT_UNIT_EQ], FCS_ACT_EQ_SCALE);
+        out->ff_pct = (azos_f32)b[FCS_ACT_UNIT_FF];
+        out->flags = b[FCS_ACT_UNIT_FLAGS];
     } else {
         out->eq = 0.0f;
         out->ff_pct = 0.0f;

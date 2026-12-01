@@ -20,28 +20,40 @@
 /** FCS view of an MCE channel (fcs_act_chan_t::state). */
 enum {
     FCS_CH_NO_DATA = 0u, /**< No information (the owning lane is silent). */
-    FCS_CH_TEST = 1u,    /**< Self-test (HAL_MCE_ST_TEST). */
-    FCS_CH_STANDBY = 2u, /**< Standby (HAL_MCE_ST_STANDBY). */
-    FCS_CH_ENGAGED = 3u, /**< Engaged (HAL_MCE_ST_ENGAGED). */
-    FCS_CH_FAILED = 4u,  /**< Failed (HAL_MCE_ST_FAILED). */
-    FCS_CH_LOST = 5u     /**< The owning lane receives no valid status. */
+    FCS_CH_TEST,         /**< Self-test (HAL_MCE_ST_TEST). */
+    FCS_CH_STANDBY,      /**< Standby (HAL_MCE_ST_STANDBY). */
+    FCS_CH_ENGAGED,      /**< Engaged (HAL_MCE_ST_ENGAGED). */
+    FCS_CH_FAILED,       /**< Failed (HAL_MCE_ST_FAILED). */
+    FCS_CH_LOST          /**< The owning lane receives no valid status. */
 };
 
-/* Findings of the owning lane on a channel (fcs_act_chan_t::flags). */
-#define FCS_ACTF_LOST 0x01u      /**< No status; cause unknown. */
-#define FCS_ACTF_HALT 0x02u      /**< No status and silent on the cross-channel link: halted. */
-#define FCS_ACTF_BUS 0x04u       /**< No status but alive on the cross-channel link: bus lost. */
-#define FCS_ACTF_INVALID 0x08u   /**< Status words fail their check word. */
-#define FCS_ACTF_FFIGHT 0x10u    /**< Fights the other channels. */
-#define FCS_ACTF_DISENGAGE 0x20u /**< Commanded off by its lane (latched until an FCC reset). */
+/* Findings of the owning lane on a channel (fcs_act_chan_t::flags), bits in order. */
+/** No status; cause unknown. */
+#define FCS_ACTF_LOST 1u
+/** No status and silent on the cross-channel link: halted. */
+#define FCS_ACTF_HALT (FCS_ACTF_LOST << 1u)
+/** No status but alive on the cross-channel link: bus lost. */
+#define FCS_ACTF_BUS (FCS_ACTF_HALT << 1u)
+/** Status words fail their check word. */
+#define FCS_ACTF_INVALID (FCS_ACTF_BUS << 1u)
+/** Fights the other channels. */
+#define FCS_ACTF_FFIGHT (FCS_ACTF_INVALID << 1u)
+/** Commanded off by its lane (latched until an FCC reset). */
+#define FCS_ACTF_DISENGAGE (FCS_ACTF_FFIGHT << 1u)
 
-/* Actuator findings (fcs_act_unit_t::flags). */
-#define FCS_ACTU_JAM 0x01u       /**< Ram jammed. */
-#define FCS_ACTU_SPOOL 0x02u     /**< Main control valve primary slide jammed (secondary slide moved). */
-#define FCS_ACTU_BYP1 0x04u      /**< Bypass of half 1 open with system 1 pressurised. */
-#define FCS_ACTU_BYP2 0x08u      /**< Bypass of half 2 open with system 2 pressurised. */
-#define FCS_ACTU_NOCHAN 0x10u    /**< No channel engaged while this lane is engaged. */
-#define FCS_ACTU_UNPOWERED 0x20u /**< Both halves bypassed: no hydraulic power. */
+/* Actuator findings (fcs_act_unit_t::flags), bits in order. */
+/** Ram jammed. */
+#define FCS_ACTU_JAM 1u
+/** Main control valve primary slide jammed (secondary slide moved). */
+#define FCS_ACTU_SPOOL (FCS_ACTU_JAM << 1u)
+/** Bypass of half 1 open with system 1 pressurised. */
+#define FCS_ACTU_BYP1 (FCS_ACTU_SPOOL << 1u)
+/** Bypass of half 2 open with system 2 pressurised. */
+#define FCS_ACTU_BYP2 (FCS_ACTU_BYP1 << 1u)
+/** No channel engaged while this lane is engaged. */
+#define FCS_ACTU_NOCHAN (FCS_ACTU_BYP2 << 1u)
+/** Both halves bypassed: no hydraulic power. */
+#define FCS_ACTU_UNPOWERED (FCS_ACTU_NOCHAN << 1u)
 
 /** One MCE channel as a lane sees it. */
 typedef struct {
