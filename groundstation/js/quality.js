@@ -7,14 +7,14 @@
 //   HIGH    bigger shadow map, post-processing (ground-truth ambient occlusion, bloom on the
 //           lights), pixel ratio up to 2, more particles.
 //
-// Antialiasing and the logarithmic depth buffer are WebGL context options: they take effect when
-// the page is reloaded. Everything else applies at once.
+// Antialiasing is a WebGL context option: it takes effect when the page is reloaded. Everything
+// else applies at once. (The logarithmic depth buffer is always on: real terrain is drawn to
+// 160 km.)
 
 import { storageGet, storageSet } from './util.js';
 import { QUALITY_PRESETS, QUALITY_DEFAULT } from './visual_config.js';
 
 const KEY = 'azos.gs.gfx';
-const KEY_LOGDEPTH = 'azos.gs.logdepth';
 
 export const QUALITY_NAMES = Object.keys(QUALITY_PRESETS);
 
@@ -32,11 +32,4 @@ export function loadQualityName() {
 
 export function saveQualityName(name) {
   if (QUALITY_PRESETS[name]) storageSet(KEY, name);
-}
-
-/** Logarithmic depth buffer, for very large scenes (real terrain, far camera): ?logdepth=1 or stored. */
-export function wantLogDepth() {
-  const url = new URLSearchParams(location.search).get('logdepth');
-  if (url !== null) return url === '1' || url === 'true';
-  return storageGet(KEY_LOGDEPTH, false) === true;
 }

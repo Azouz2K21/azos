@@ -3,6 +3,7 @@
  * @brief Minimal HTTP and WebSocket server. See server.h.
  */
 #include "server.h"
+#include "terrain_params.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -275,6 +276,19 @@ static void serve_file(client_t *c, const char *url)
     }
     snprintf(path, sizeof(path), "%s%s", g_root, rel);
     f = fopen(path, "rb");
+    if (f == NULL && strcmp(rel, GS_LOCAL_CONFIG_URL) == 0) {
+        /* the optional local settings file is absent: an empty object, so the browser reads
+           "no settings" instead of logging a failed request */
+        static const char empty[] = "{}";
+        n = snprintf(hdr, sizeof(hdr),
+                     "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %u\r\n"
+                     "Cache-Control: no-store\r\nConnection: close\r\n\r\n",
+                     (unsigned)(sizeof(empty) - 1u));
+        out_put(c, hdr, (size_t)n);
+        out_put(c, empty, sizeof(empty) - 1u);
+        c->st = C_CLOSING;
+        return;
+    }
     if (f == NULL) {
         http_status(c, 404, "Not Found");
         return;

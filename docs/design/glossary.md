@@ -386,7 +386,7 @@ software sees and does.
 
 <!-- BEGIN GENERATED: signals (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from `signals()` in `sim/sitl_main.c`: 131 signals (106 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
+Generated from `signals()` in `sim/sitl_main.c`: 132 signals (107 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
 
 #### Aircraft (truth)
 
@@ -395,6 +395,7 @@ Generated from `signals()` in `sim/sitl_main.c`: 131 signals (106 rows; `{A,B,C}
 | `sim.pos_n` | m | Aircraft position north of the start origin | `h->pos[0]` |
 | `sim.pos_e` | m | Aircraft position east of the start origin | `h->pos[1]` |
 | `sim.alt` | m | Height of the aircraft reference point above the ground (field) | `heli_height(h)` |
+| `sim.agl` | m | Skid height above the simulator's ground (flat, or the terrain grid), truth | `world_agl(&W)` |
 | `sim.vn` | m/s | Ground velocity, north component | `h->vel_ned[0]` |
 | `sim.ve` | m/s | Ground velocity, east component | `h->vel_ned[1]` |
 | `sim.vd` | m/s | Ground velocity, down component (positive = descending) | `h->vel_ned[2]` |
@@ -527,7 +528,7 @@ The discrete state of the simulation, sent four times a second (`docs/icd/ground
 
 <!-- BEGIN GENERATED: status (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from the `status` example and its notes in `docs/icd/ground-station-protocol.md`: 72 fields. `[]` marks a field of every element of an array.
+Generated from the `status` example and its notes in `docs/icd/ground-station-protocol.md`: 77 fields. `[]` marks a field of every element of an array.
 
 | Field | Type | Example | Meaning |
 |---|---|---|---|
@@ -603,6 +604,11 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 | `env.microburst.e` | number | `593` | Microburst centre east, m |
 | `env.microburst.radius` | number | `400` | Microburst core radius, m |
 | `env.microburst.speed` | number | `8` | Microburst peak downdraft, m/s |
+| `geo.lat` | number | `47.447942` | `lat`, `lon`: origin, degrees WGS84, 7 decimals. |
+| `geo.lon` | number | `-122.310276` | `lat`, `lon`: origin, degrees WGS84, 7 decimals. |
+| `geo.elev` | number | `119.1` | Origin elevation, metres above mean sea level. |
+| `geo.name` | string | `"KSEA RWY 16L"` | Free text (may be empty). |
+| `geo.terrain` | boolean | `true` | A terrain grid is loaded (otherwise the ground is flat at the origin's elevation). Default: `52.0`, `5.0`, `0`, `AZOS pad`. |
 
 <!-- END GENERATED: status -->
 
@@ -610,7 +616,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 13 headers: every `typedef struct`, 71 structures with 789 fields. Unit and meaning come from the comment of each field.
+Generated from 15 headers: every `typedef struct`, 72 structures with 813 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_lane.h`
 
@@ -1526,6 +1532,7 @@ Generated from 13 headers: every `typedef struct`, 71 structures with 789 fields
 | `delta` | `double` |  | Static pressure / ISA sea level (0 = 1) |
 | `theta` | `double` |  | Temperature / ISA sea level (0 = 1) |
 | `tr_drive_fail` | `bool` |  | Fault: tail rotor drive shaft failed (no tail rotor thrust) |
+| `terrain` | `const terrain_t *` |  | Ground heights about the origin; NULL: flat ground at height 0 |
 
 **`heli_t`**: Model state and outputs.
 
@@ -1549,6 +1556,8 @@ Generated from 13 headers: every `typedef struct`, 71 structures with 789 fields
 | `eng` | `heli_engine_t[HELI_ENGINES]` |  | Engines |
 | `gust` | `double[3]` | m/s NED | Turbulence |
 | `rng` | `uint32_t` |  | Random state |
+| `skid_anchor` | `double[4][3]` |  | On terrain: where each skid sticks (static friction), NED m |
+| `skid_stuck` | `bool[4]` |  | On terrain: skid_anchor is valid (skid in contact) |
 | `wind` | `double[3]` | m/s | Total wind NED |
 | `acc` | `double[3]` | m/s^2 | Specific force, body |
 | `vel_ned` | `double[3]` |  | Velocity NED |
@@ -1612,6 +1621,27 @@ Generated from 13 headers: every `typedef struct`, 71 structures with 789 fields
 | `on_open` | `void (*)(void *ctx, int client)` |  | WebSocket opened |
 | `on_text` | `void (*)(void *ctx, int client, const char *text)` |  | Text message received |
 | `ctx` | `void *` |  | Passed to the callbacks |
+
+#### `sim/terrain.h`
+
+**`terrain_t`**: A terrain grid, or flat ground when not loaded.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `loaded` | `bool` |  | A grid is present |
+| `lat` | `double` | deg | Origin the grid was made for |
+| `lon` | `double` | deg | Origin the grid was made for |
+| `elev` | `double` | m above MSL | Elevation the stored heights are relative to |
+| `offset` | `double` |  | Added to every stored height (file elev - origin elevation in use) |
+| `spacing` | `double` | m | Grid spacing |
+| `n0` | `double` | m | Position of grid point (0, 0) |
+| `e0` | `double` | m | Position of grid point (0, 0) |
+| `nx` | `int` |  | Columns (east) and rows (north) |
+| `ny` | `int` |  | Columns (east) and rows (north) |
+| `h` | `float *` |  | Heights, row-major, row 0 south (owned, malloc) |
+| `h_min` | `double` | m | Lowest and highest height in the grid (with offset) |
+| `h_max` | `double` | m | Lowest and highest height in the grid (with offset) |
+| `path` | `char[200]` |  | File it came from ("" when made in memory) |
 
 #### `sim/world.h`
 
@@ -1771,6 +1801,13 @@ Generated from 13 headers: every `typedef struct`, 71 structures with 789 fields
 | `fcs_src` | `uint8_t` |  | Lane used for FCS telemetry |
 | `epoch_ms` | `uint64_t` |  | Start of frame 0 of the lanes (frame alignment) |
 | `resets` | `uint32_t` |  | Simulator resets (schema resend) |
+| `geo_lat` | `double` | deg WGS84 | Origin |
+| `geo_lon` | `double` | deg WGS84 | Origin |
+| `geo_elev` | `double` |  | Origin elevation, m above MSL; "env reset" restores the field elevation to it |
+| `geo_name` | `char[64]` |  | Origin name ("" when none was given) |
+| `terrain` | `terrain_t` |  | Terrain about the origin; flat ground at height 0 when not loaded |
+| `terrain_dir` | `char[200]` |  | Folder searched for a grid after "geo origin" ("" for none) |
+| `off_grid` | `bool` |  | The aircraft is outside the terrain grid (reported once) |
 
 <!-- END GENERATED: structs -->
 
@@ -1778,7 +1815,7 @@ Generated from 13 headers: every `typedef struct`, 71 structures with 789 fields
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 35 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 316 constants.
+Generated from 38 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 339 constants.
 
 #### `apps/fcs/include/fcs_lane.h`
 
@@ -2161,6 +2198,7 @@ Generated from 35 files: every `#define` at file level (include guards and macro
 | `SKID_MU` | `0.6` |  |  | Skid friction coefficient (sliding) |
 | `SKID_CT` | `20000.0` |  | N s/m | Skid friction slope at low sliding speed |
 | `SKID_Z` | `1.6` |  | m | Skid contact points below the reference point |
+| `SKID_KT` | `TERRAIN_SKID_KT` | `60000.0` |  | on terrain (terrain_params.h) |
 
 #### `sim/heli.h`
 
@@ -2220,6 +2258,33 @@ Generated from 35 files: every `#define` at file level (include guards and macro
 | `S(name, unit, v)` | `sig(s, name, unit, grp, NULL, 0, (v))` |  |  | Add one signal (name, unit, value) to the schema or to a frame |
 | `SE(name, tab, v)` | `sig(s, name, "", grp, tab, N_OF(tab), (v))` |  |  | Add one enumerated signal (name, name table, value) |
 
+#### `sim/terrain_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `TERRAIN_MAGIC` | `"AZOSTER1"` |  |  | File signature, 8 characters, first bytes of every grid file |
+| `TERRAIN_MAGIC_LEN` | `8` |  | bytes | Length of the signature |
+| `TERRAIN_HEADER` | `64` |  |  | Header size, bytes: signature, 6 doubles, 2 uint32 |
+| `TERRAIN_EXT` | `".azt"` |  |  | File name extension of grid files searched in the terrain folder |
+| `TERRAIN_MAX_POINTS` | `4000` |  |  | Largest grid side accepted, points (4000 x 4000 floats = 64 MB) |
+| `TERRAIN_MIN_POINTS` | `2` |  |  | Smallest grid side accepted, points (bilinear needs 2) |
+| `TERRAIN_MIN_SPACING_M` | `1.0` |  | m | Finest grid spacing accepted |
+| `TERRAIN_MAX_SPACING_M` | `10000.0` |  | m | Coarsest grid spacing accepted |
+| `TERRAIN_ORIGIN_TOL_DEG` | `1e-4` |  | deg | A grid belongs to an origin when its origin is within this (1e-4 deg is about 11 m) |
+| `TERRAIN_DEFAULT_DIR` | `"terrain_cache"` |  |  | Default folder searched for a grid after "geo origin" (relative to the working directory) |
+| `GEO_DEFAULT_LAT` | `52.0` |  | deg: the simulator's own pad | Default origin latitude (groundstation/js/geo.js DEFAULT_ORIGIN) |
+| `GEO_DEFAULT_LON` | `5.0` |  | deg | Default origin longitude |
+| `GEO_DEFAULT_NAME` | `"AZOS pad"` |  |  | Default origin name |
+| `GEO_MAX_LAT_DEG` | `89.0` |  | deg | Largest origin latitude accepted (the flat frame degenerates at the poles) |
+| `GEO_MAX_LON_DEG` | `180.0` |  | deg | Largest origin longitude magnitude accepted |
+| `GEO_MIN_ELEV_M` | `(-500.0)` |  | m above MSL | Lowest origin elevation accepted (the Dead Sea shore is about -430 m) |
+| `GEO_MAX_ELEV_M` | `9000.0` |  | m above MSL | Highest origin elevation accepted |
+| `GEO_ENV_ELEV_MIN_M` | `(-400.0)` |  | m | Field elevation range of the atmosphere model ("env elev"), m: the origin elevation is clamped to it |
+| `GEO_ENV_ELEV_MAX_M` | `5000.0` |  | m | Field elevation range of the atmosphere model ("env elev"), m: the origin elevation is clamped to it |
+| `GS_LOCAL_CONFIG_URL` | `"/local_config.json"` |  |  | URL of the optional, gitignored ground-station settings file (groundstation/local_config.json, e.g. the Google Map Tiles API key). When it does not exist the server answers "{}" instead of 404, so the browser does not log a failed request on every start |
+| `TERRAIN_SKID_KT` | `60000.0` |  | N/m | Tangential stiffness of a stuck skid (static friction spring) |
+| `TERRAIN_ROTOR_CHECK_POINTS` | `8` |  |  | Points round the main rotor disc edge checked against the ground for a rotor strike |
+
 #### `sim/world.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -2255,7 +2320,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 13 headers: 40 enumerations with 326 members. A member without a value in the source has the previous value plus one.
+Generated from 15 headers: 41 enumerations with 329 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_lane.h`
 
@@ -2747,6 +2812,16 @@ Generated from 13 headers: 40 enumerations with 326 members. A member without a 
 | `HELI_RESET_GROUND` | `0` | On the ground, engines off |
 | `HELI_RESET_HOVER` | `1` | Trimmed hover at 30 m |
 | `HELI_RESET_CRUISE` | `2` | Trimmed cruise at 300 m and 40 m/s |
+
+#### `sim/terrain.h`
+
+**`terrain_find_t`**: Outcome of terrain_find.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `TERRAIN_FOUND` | `0` | A grid for the origin was found. |
+| `TERRAIN_NONE` | `1` | The folder holds no grid for the origin. |
+| `TERRAIN_NO_FOLDER` | `2` | The folder cannot be read (missing, or no folder configured). |
 
 #### `sim/world.h`
 

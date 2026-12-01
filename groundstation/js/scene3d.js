@@ -21,14 +21,15 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, isNum, D2R, fmt, wrap360, KT_PER_MPS, reportError } from './util.js';
-import { ProceduralWorld, rng } from './world/procedural.js';
+import { rng } from './world/procedural.js';
+import { GeoWorld } from './world/geoworld.js';
 import { HeliModel, bodyV } from './heli_model.js';
 import { Cockpit } from './cockpit.js';
 import { SkyWeather } from './sky_weather.js';
 import { Downwash } from './downwash.js';
 import { getAudio, HeliSound } from './audio.js';
-import { quality, loadQualityName, saveQualityName, wantLogDepth, QUALITY_NAMES } from './quality.js';
-import { AIRCRAFT, CAMERA, LIGHT, LIGHTS, SHADOW, SCENE, POST } from './visual_config.js';
+import { quality, loadQualityName, saveQualityName, QUALITY_NAMES } from './quality.js';
+import { AIRCRAFT, CAMERA, LIGHT, LIGHTS, SHADOW, SCENE, SKIDS, POST } from './visual_config.js';
 
 const CAM_MODES = ['CHASE', 'COCKPIT', 'ORBIT', 'TOWER'];
 const CHASE = 0;
@@ -72,6 +73,7 @@ export class Scene3D {
     this.head = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, fov: CAMERA.FOV.COCKPIT };
     this.tower = null;
     this.towerZoom = 1;
+    this.groundRef = 0; // m, simulator ground above the drawn ground (see update())
     this.flyRng = rng(SCENE.FLYBY_SEED);
     this.trailN = 0;
     this.trailLast = 0;
@@ -112,10 +114,10 @@ export class Scene3D {
     });
 
     const host = root.querySelector('#gl-host');
-    this.logDepth = wantLogDepth();
     try {
+      // logarithmic depth: real-world terrain is drawn out to 160 km with a near plane of 0.05 m
       this.renderer = new THREE.WebGLRenderer({
-        antialias: this.q.antialias, powerPreference: 'high-performance', logarithmicDepthBuffer: this.logDepth,
+        antialias: this.q.antialias, powerPreference: 'high-performance', logarithmicDepthBuffer: true,
       });
     } catch (err) {
       this._fail('3D view unavailable: WebGL could not be started.\n' + ((err && err.message) || err) +
@@ -141,7 +143,7 @@ export class Scene3D {
     this.camera.position.set(0, 8, 30);
     try {
       this.sky = new SkyWeather(this.scene, r, this.q);
-      this.world = new ProceduralWorld({ scene: this.scene, renderer: r, camera: this.camera, store });
+      this.world = new GeoWorld({ scene: this.scene, renderer: r, camera: this.camera, store }); // satellite, Google 3D or procedural
       this._buildHeli();
       this._buildTrail();
       this.downwash = new Downwash(this.scene, this.q.particles);
@@ -649,11 +651,23 @@ export class Scene3D {
 
     // pose: the model origin is the CG, sim.alt is the CG height
     let psi = 0;
+    let gnd = 0; // ground height under the aircraft (real-world terrain), m
     if (p) {
       psi = p.psi;
-      this.heli.position.set(p.e, p.alt, -p.n);
+      // ground under the aircraft (world.heightAt: real terrain in the satellite and Google worlds).
+      // On the ground, a difference between the simulator's ground and the drawn ground beyond the
+      // skid compression is learned and taken off the drawn height, so the skids sit on the ground.
+      gnd = this._ground(p.e, -p.n);
+      const skidAbove = p.alt + AIRCRAFT.SKID_Y - gnd;
+      const G = SCENE.GROUND_FIT;
+      if (num('sim.wow') >= 0.5 && skidAbove > G.RANGE[0] && skidAbove < G.RANGE[1]) {
+        const want = skidAbove - clamp(skidAbove, -SKIDS.MAX_COMPRESSION, 0);
+        this.groundRef += (want - this.groundRef) * Math.min(1, dt * G.RATE);
+      }
+      const y = p.alt - this.groundRef;
+      this.heli.position.set(p.e, y, -p.n);
       this.heli.rotation.set(p.theta * D2R, -p.psi * D2R, -p.phi * D2R, 'YXZ');
-      this._pushTrail(now, p.e, p.alt, -p.n);
+      this._pushTrail(now, p.e, y, -p.n);
     }
     this.heli.updateMatrixWorld();
     const hp = this.heli.position;
@@ -773,7 +787,9 @@ export class Scene3D {
     }
     const gs = S.get('sim.gs');
     const vd = S.get('sim.vd');
-    const agl = S.get('fcs.agl');
+    // truth: the simulator's skid height above its ground (without sim.agl: above the drawn ground)
+    let agl = S.get('sim.agl');
+    if (!isNum(agl)) agl = p.alt + AIRCRAFT.SKID_Y - this._ground(p.e, -p.n);
     const sgn = (v, dp) => (isNum(v) ? (v >= 0 ? '+' : '') + v.toFixed(dp) : '---');
     this.hud.textContent =
       `CAM ${this.modeName}   TRUTH   ${perf}\n` +

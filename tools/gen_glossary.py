@@ -103,6 +103,7 @@ CURATED_SIGNALS = {
     "sim.wind_d": "Total wind at the aircraft, down component (positive = downdraft)",
     "sim.oat": "Outside air temperature at the aircraft (field temperature less 6.5 K/km)",
     "sim.dens_alt": "Density altitude at the aircraft",
+    "sim.agl": "Skid height above the simulator's ground (flat, or the terrain grid), truth",
     "sim.nr": "Main rotor speed, percent of nominal (41.5 rad/s)",
     "sim.thrust_kn": "Main rotor thrust",
     "sim.power_kw": "Shaft power required by the main rotor, tail rotor and accessories",
