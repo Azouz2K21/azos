@@ -19,6 +19,8 @@ low-level requirements as Doxygen tags on every function, tests tagged with what
 verify, and a traceability tool that ties them together. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
+How it works, with a glossary of every term and variable, is explained in
+[docs/design/README.md](docs/design/README.md).
 
 > **Demonstration project.** AZOS has not been reviewed by a certification authority, its
 > tools are not qualified, and it must not be used to fly anything real.
@@ -132,6 +134,82 @@ microburst ahead of the aircraft; the 3D view draws them.
 ![SCENARIOS tab: engine 1 failure in cruise, 11 s to the failure](docs/images/scenarios.png)
 
 ![Cruise into a storm: rain, low cloud and 27 m/s of wind at 400 m](docs/images/weather.png)
+
+### Real world
+
+The simulator can fly from any airport on Earth, over real terrain, with real imagery in the 3D
+view.
+
+**Pick an airport.** On **WEATHER / SIM**, the **World** card searches 71,000 airports and
+heliports (OurAirports) by ICAO or IATA code, name or city. Choose the spot: the airport
+reference point, a runway threshold or a helipad. With **ALIGN WITH RUNWAY** ticked the aircraft
+faces down the runway. **SET ORIGIN** moves the simulator's flat world there
+(`geo origin <lat> <lon> <elev_m> <name>`, see `docs/icd/ground-station-protocol.md`). The
+simulator resets on the ground at that spot, and the 3D view loads the place.
+
+**Three worlds**, chosen on the same card and remembered by the browser:
+
+- **SATELLITE** (default, no key needed): Esri World Imagery draped over AWS Terrain Tiles
+  elevation. Detail streams in around the camera, and the terrain reaches to the horizon.
+- **GOOGLE 3D**: Google Photorealistic 3D Tiles (buildings, trees, bridges) with your own Map
+  Tiles API key. Satellite terrain shows until the tiles arrive. If the key is missing or
+  refused, the card and the 3D view say why, and the satellite world stays.
+- **PROCEDURAL**: the generic fields-and-helipad scenery. It needs no network.
+
+**Real terrain under the skids.** The simulator's ground is flat unless it has a terrain grid
+for the origin. Make one once per spot (about 40 x 40 km at 30 m, a minute or two the first
+time):
+
+```
+python tools/build_terrain.py --airport KSEA --spot 16L     # a runway threshold (or a helipad: --spot H1)
+python tools/build_terrain.py --airport EGLL                # the airport reference point
+python tools/build_terrain.py --lat 46.55 --lon 7.98        # anywhere
+```
+
+Grids go to `terrain_cache/` (gitignored). `geo origin` loads the matching grid by itself, and
+the World card shows `sim terrain` or `sim flat`. Skid contact on slopes, the radar altimeter,
+`sim.agl` and the wind near the ground then follow the terrain. `geo terrain <file>|off` loads
+a grid or removes it by hand. `azos_sitl --terrain <dir>` sets another folder.
+
+**A Google Map Tiles API key** (only for GOOGLE 3D):
+
+1. In the Google Cloud console (https://console.cloud.google.com/), create or pick a project
+   and attach a billing account. Google Maps Platform requires one, and has a monthly free
+   allowance.
+2. Under *APIs & Services > Library*, enable the **Map Tiles API**.
+3. Under *APIs & Services > Credentials*, choose *Create credentials > API key*. Restrict it:
+   *API restrictions* to the Map Tiles API, and *Website restrictions* to
+   `http://localhost:8080/*` (and any other port you use).
+4. Give the key to the ground station in one of two ways:
+   - Paste it into the **KEY** field of the World card. It stays in that browser's local
+     storage only.
+   - Or create `groundstation/local_config.json`, which is gitignored and must never be
+     committed:
+
+   ```json
+   {"googleMapTilesKey": "AIza..."}
+   ```
+
+   A key typed in the browser wins over the file. A missing file, invalid JSON, an empty string
+   or `PASTE_YOUR_KEY_HERE` all mean "no key", and other fields in the file are ignored. The
+   ground station reads the file once at start-up. It never logs the key, and shows only its
+   last 4 characters.
+
+   Like any browser-side key, it travels in the tile request URLs and can be seen in the
+   browser's network tools. The website restriction is what protects it.
+
+**Attribution.** The 3D view shows the credits each provider requires while its data is on
+screen:
+
+- Esri, Maxar, Earthstar Geographics, and the GIS User Community for the imagery.
+- Terrain Tiles (Mapzen, AWS Open Data) and their sources for the elevation.
+- Google and the data providers it lists for the 3D tiles.
+
+`THIRD_PARTY.md` lists every external library, data set and service.
+
+![Seattle-Tacoma, 30 m above the runway 16L threshold in the SATELLITE world](docs/images/real-world-ksea-30m.png)
+
+![Seattle-Tacoma from 500 m: terminal, runways and Mount Rainier on the horizon](docs/images/real-world-ksea-500m.png)
 
 ### The ground station
 
@@ -301,4 +379,5 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 
 ## Licence
 
-MIT, see `LICENSE`. three.js in `groundstation/vendor/` is under its own MIT licence.
+MIT, see `LICENSE`. three.js in `groundstation/vendor/` is under its own MIT licence. Other
+third-party code, data and services: see `THIRD_PARTY.md`.

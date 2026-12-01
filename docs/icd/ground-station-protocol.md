@@ -57,6 +57,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "env":{"wind_from":230,"wind_speed":16,"turb":0.6,"shear":0.16,"gust_amp":10,"gust_period":5,
         "oat":15,"elev":0,"vis":3000,"cloud_base":400,"cloud_cover":0.95,"rain":0.8,"hour":17,
         "dens_alt":400,"sigma":0.962,"microburst":{"n":2739,"e":593,"radius":400,"speed":8}},
+ "geo":{"lat":47.4479420,"lon":-122.3102760,"elev":119.10,"name":"KSEA RWY 16L","terrain":true},
  "os":[{"id":"A","state":"RUNNING", ...see "OS view"...}]}
 ```
 
@@ -84,6 +85,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `cloud_cover` and `rain` (0..1), `hour` the local time. `dens_alt` (m) and `sigma` (density
   ratio) are at the aircraft. `microburst` is its centre (north and east, m), core radius (m)
   and peak downdraft (m/s), or `null`.
+- `geo`: the geo-reference, set with `geo origin` (see [Real world](#real-world-geo-reference)).
+  `lat`, `lon`: origin, degrees WGS84, 7 decimals. `elev`: origin elevation, metres above mean
+  sea level. `name`: free text (may be empty). `terrain`: a terrain grid is loaded (otherwise
+  the ground is flat at the origin's elevation). Default: `52.0`, `5.0`, `0`, `AZOS pad`.
 
 - `os`: the AZOS operating system of each lane; see "OS view" below.
 
@@ -199,7 +204,42 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `scn run <id>` / `scn stop` / `scn list` | Run a scenario from `scenarios/`; cancel its timed commands; resend the list |
 | `sim reset <ground\|hover\|cruise>` | Restart in a given condition |
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
+| `geo origin <lat_deg> <lon_deg> <elev_m> [name ...]` | Move the origin of the flat world to a point on the Earth (see [Real world](#real-world-geo-reference)). The simulator resets on the ground at the origin, sets the field elevation (`env elev`) to `elev_m`, and loads a terrain grid made for this origin from its terrain folder, if there is one. Refused outside lat -89..89, lon -180..180, elev -500..9000 m |
+| `geo terrain <file>` / `geo terrain off` | Load a terrain grid file made for the present origin (refused when it was made for another origin), or go back to flat ground. On the ground, the aircraft is reset onto the new ground |
 | `maint <A\|B\|C> <command>` | Maintenance port command: `status`, `faultlog`, `clearlog`, `ibit`, `rig <fwd\|left\|right\|tail> <-1..1>`, `rig off`, `params` |
+
+## Real world (geo-reference)
+
+The simulator flies a flat world in metres; the geo-reference says where it sits on the Earth.
+These conventions are shared by the ground station (`groundstation/js/geo.js`), the terrain
+tool (`tools/build_terrain.py`) and any image generator. The command name, its argument order
+and units, and the `status.geo` field names are stable.
+
+- Origin: `lat`, `lon` in degrees WGS84; `elev` in metres above mean sea level (EGM96 geoid).
+- Horizontal: simulator north and east (`sim.pos_n`, `sim.pos_e`, m) are the azimuthal
+  equidistant projection about the origin on a sphere of the WGS84 Gaussian radius of curvature
+  at the origin's latitude, R = sqrt(M N). Distance and bearing from the origin are kept.
+  Inverse: bearing = atan2(e, n), angle = sqrt(n^2 + e^2) / R, then the great-circle destination
+  from the origin.
+- Vertical: `sim.alt` is height above the origin's elevation; height above mean sea level =
+  `elev` + `sim.alt`; height above the WGS84 ellipsoid = that + the EGM96 geoid height N.
+- Terrain: heights in a grid are above the origin's elevation, on the same north/east frame;
+  water below mean sea level is held at 0 m above MSL (unless the origin is below sea level).
+  `sim.agl` is the skids' height above that ground (truth).
+- Terrain grid file (`terrain_cache/<lat>_<lon>.azt`, made by `tools/build_terrain.py`),
+  little endian: 8 bytes `AZOSTER1`; 6 float64: origin lat, lon (deg), elevation the heights are
+  relative to (m above MSL), spacing (m), north and east of point (0, 0) (m); 2 uint32: columns
+  (east) `nx`, rows (north) `ny`; then `ny` x `nx` float32 heights, row 0 south. The simulator
+  takes a grid whose origin is within 1e-4 deg of its own; the heights are moved to the elevation
+  given in `geo origin`. Outside the grid the edge height is held (an event says so).
+- `azos_sitl --terrain <dir>` sets the folder searched after `geo origin` (default
+  `terrain_cache`).
+- Every outcome is in the event log: grid loaded (size, height range), no grid for the origin,
+  folder missing, corrupt files skipped, grid refused (wrong origin, bad file), aircraft off the
+  grid and back.
+
+The ground station also serves `local_config.json` (optional, gitignored, never committed):
+`{"googleMapTilesKey": "<key>"}`. When the file is absent the simulator answers `{}`.
 
 ## Signals
 
@@ -209,7 +249,8 @@ Aircraft truth, group `Aircraft (truth)`:
 
 `sim.pos_n` m, `sim.pos_e` m, `sim.alt` m, `sim.vn` `sim.ve` `sim.vd` m/s, `sim.u` `sim.v` `sim.w`
 m/s, `sim.tas` m/s, `sim.gs` m/s, `sim.phi` `sim.theta` `sim.psi` deg, `sim.p` `sim.q` `sim.r`
-deg/s, `sim.nz` g, `sim.wow` (0/1), `sim.wind_n` `sim.wind_e` m/s.
+deg/s, `sim.nz` g, `sim.wow` (0/1), `sim.wind_n` `sim.wind_e` m/s, `sim.agl` m (skids above the
+ground: the terrain grid, or flat ground at the origin's elevation).
 
 Rotor and engines (truth), group `Rotor and engines (truth)`:
 
