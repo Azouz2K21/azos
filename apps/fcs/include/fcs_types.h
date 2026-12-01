@@ -21,6 +21,7 @@
 
 #include "azos/azos_limits.h"
 #include "fcs_dt_types.h"
+#include "fcs_faults.h"
 #include "fcs_fms.h"
 #include "hal.h"
 
@@ -159,114 +160,6 @@ typedef enum {
     CAS_FMS_DISAGREE,  /**< The lanes' flight-management states disagree (FLT_FMS_DISAGREE). */
     CAS_COUNT
 } fcs_cas_t;
-
-/** Fault codes recorded in the fault log. */
-typedef enum {
-    FLT_NONE = 0,
-    FLT_PBIT_CPU = 1, FLT_PBIT_RAM, FLT_PBIT_ROM, FLT_PBIT_NVM, FLT_PBIT_WDG, FLT_PBIT_CONFIG,
-    FLT_PBIT_IO, FLT_PBIT_CCDL, FLT_PBIT_SENSORS,
-    FLT_SENSOR = 20,          /**< detail: group * 16 + lane */
-    FLT_INPUT = 21,           /**< detail: input * 16 + lane */
-    FLT_CCDL_LINK = 30,       /**< detail: lane */
-    FLT_LANE_VOTED_OUT = 31,  /**< detail: lane */
-    FLT_LANE_WRAP = 32,       /**< detail: actuator */
-    FLT_LANE_MISCOMPARE = 33,
-    FLT_OS_BUDGET = 40,       /**< detail: process */
-    FLT_OS_OVERRUN = 41, FLT_OS_SEQUENCE = 42, FLT_OS_OTHER = 43,
-    FLT_ACT_TRACK = 50,       /**< detail: actuator */
-    FLT_HYD_LOW = 55,         /**< detail: system */
-    FLT_POWER_LOW = 56,
-    FLT_ENG_FAIL = 60,        /**< detail: engine */
-    FLT_ENG_START_ABORT = 61, FLT_ENG_OVERTEMP = 62, FLT_ENG_OVERTORQUE = 63, FLT_ENG_N1_HIGH = 64,
-    FLT_ENG_FLAMEOUT = 65,    /**< detail: engine */
-    FLT_NR_LOW = 70, FLT_NR_HIGH = 71,
-    FLT_LAW_DEGRADED = 80, FLT_LAW_DIRECT = 81,
-    FLT_IBIT_FAIL = 90,       /**< detail: step */
-    FLT_CUE_WRITE,            /**< (91) Inceptor cue output rejected by the HAL; detail: lane */
-    FLT_CUE_ENG_DATA,         /**< (92) Collective soft stop without valid engine data; detail: lane */
-    FLT_CUE_NAV_DATA,         /**< (93) Envelope shaker without valid attitude; detail: lane */
-    /* Actuators and their MCE channels (fcs_act.c, fcs_act_health.c); channel detail: actuator * 16 + lane */
-    FLT_MCE_CMD_TIMEOUT = 100,   /**< MCE channel lost its commands (latched by the MCE). */
-    FLT_MCE_CMD_INVALID = 101,   /**< MCE channel received invalid commands. */
-    FLT_MCE_LVDT = 102,          /**< MCE channel ram LVDT failed. */
-    FLT_MCE_COIL_OPEN = 103,     /**< Coil or winding open. */
-    FLT_MCE_COIL_SHORT = 104,    /**< Coil or winding shorted. */
-    FLT_MCE_PWR_STAGE = 105,     /**< Power stage failed (stuck on, over-current). */
-    FLT_MCE_ISENSE = 106,        /**< Current sensors disagree. */
-    FLT_MCE_OVERTEMP = 107,      /**< Coil or electronics over temperature. */
-    FLT_MCE_UNDERVOLT = 108,     /**< Channel supply low. */
-    FLT_MCE_HALT = 109,          /**< MCE processor halted (silent on the bus and the cross-channel link). */
-    FLT_MCE_BUS_LOSS = 110,      /**< Actuator bus to the MCE channel lost (channel alive on the link). */
-    FLT_MCE_STATUS_INVALID = 111, /**< MCE status words fail their check word. */
-    FLT_MCE_NO_STATUS = 112,     /**< No MCE status, cause unknown (no other lane's view). */
-    FLT_MCE_PBIT = 113,          /**< MCE self-test failed at power-up or reset. */
-    FLT_MCE_TEMP_WARN = 114,     /**< Coil or electronics temperature high. */
-    FLT_ACT_RAM_JAM = 120,       /**< Ram jammed. detail: actuator */
-    FLT_ACT_SPOOL_JAM = 121,     /**< Main control valve primary slide jammed. detail: actuator */
-    FLT_ACT_BYPASS1 = 122,       /**< Bypass valve of ram half 1 open with system 1 pressure. detail: actuator */
-    FLT_ACT_BYPASS2 = 123,       /**< Bypass valve of ram half 2 open with system 2 pressure. detail: actuator */
-    FLT_ACT_FORCE_FIGHT = 124,   /**< Own channel fights the others: disengaged by the FCC. */
-    FLT_ACT_NO_CHANNEL = 125,    /**< No engaged channel while the lanes are engaged. detail: actuator */
-    FLT_ACT_IBIT_CHANNEL = 126,  /**< IBIT: an actuator does not follow one lane's channel alone. */
-    /* Flight management, one code per detection point (fcs_fms_flt_t, same order), 130 to 149. */
-    FLT_FMS_ROUTE_CRC = 130,  /**< Route upload: CRC mismatch. */ /* rules: allow MAGIC -- first FMS fault code */
-    FLT_FMS_ROUTE_COUNT, /**< Route upload: waypoint count. detail: count */
-    FLT_FMS_ROUTE_VALUE, /**< Route upload: value out of range. detail: waypoint */
-    FLT_FMS_ROUTE_TYPE, /**< Route upload: unknown waypoint type. detail: waypoint */
-    FLT_FMS_ROUTE_LAND, /**< Route upload: landing point missing or not last. detail: waypoint */
-    FLT_FMS_ROUTE_LEG,  /**< Route upload: leg too short. detail: waypoint */
-    FLT_FMS_ROUTE_FINAL, /**< Route upload: final leg too short. detail: waypoint */
-    FLT_FMS_ROUTE_MISMATCH, /**< Lanes disagree on the route. detail: lane bits */
-    FLT_FMS_SEQUENCE,   /**< Leg sequencing error. detail: waypoint */
-    FLT_FMS_UNSTABLE,   /**< Unstable approach, go-around. detail: gate bits */
-    FLT_FMS_GA_LIMIT,   /**< Go-around limit reached. detail: go-arounds */
-    FLT_FMS_BANK_LIMIT, /**< Bank command at its limit. detail: waypoint */
-    FLT_FMS_PATH_LIMIT, /**< Vertical path not held. detail: waypoint */
-    FLT_FMS_NAV_LOST,   /**< Navigation invalid in a mission. */
-    FLT_FMS_NAV_RANGE,  /**< Navigation data not finite. */
-    FLT_FMS_ELEV,       /**< Radar ground elevation differs from the flight-plan aerodrome elevation. detail: 1 departure, 2 destination */
-    /* Drive train, engine oil and fuel (fcs_drivetrain.c), one code per detection; detail:
-       engine (or the supply tank and transfer pump of its side) for 150 to 162, 0 otherwise. */
-    FLT_ENG_OIL_PRESS = 150, FLT_ENG_OIL_TEMP = 151, FLT_ENG_CHIP = 152, FLT_ENG_N2_HIGH = 153,
-    FLT_ENG_OSP_TRIP = 154, FLT_ENG_FREEWHEEL = 155, FLT_FUEL_PRESS = 156, FLT_FUEL_FILTER = 157,
-    FLT_FUEL_PUMP = 158, FLT_FUEL_XFER = 159, FLT_FUEL_LOW_LEVEL = 160, FLT_ENG_MON_INVALID = 161,
-    FLT_ENG_MON_RANGE = 162,
-    FLT_MGB_OIL_PRESS = 170, FLT_MGB_OIL_TEMP = 171, FLT_MGB_CHIP = 172, FLT_TGB_CHIP = 173,
-    FLT_TGB_OIL_TEMP = 174, FLT_VIB_MR_1R = 175, FLT_VIB_MR_NR = 176, FLT_VIB_TR_SHAFT = 177,
-    FLT_FUEL_LOW_QTY = 178, FLT_FUEL_LEAK = 179, FLT_DT_SENS_INVALID = 180, FLT_DT_SENS_RANGE = 181,
-    FLT_FUEL_SENS_INVALID = 182, FLT_FUEL_SENS_RANGE = 183,
-    /* Input conditioning, raw sensors and navigation monitors (HLR-FCS-100..119). */
-    FLT_SENSOR_INVALID = 200, /**< Sensor invalid indication persisted; detail: group * 16 + lane */
-    FLT_IMU_STATUS = 201,     /**< IMU status word reports a failure or saturation; detail: lane */
-    FLT_IMU_TEMP = 202,       /**< IMU temperature outside its operating range; detail: lane */
-    FLT_IMU_STUCK = 203,      /**< IMU output frozen while the other IMUs change; detail: lane */
-    FLT_IMU_SELFTEST = 204,   /**< IMU self-test failed; detail: lane */
-    FLT_PRESS_RANGE = 205,    /**< Raw static or impact pressure out of range; detail: lane */
-    FLT_PITOT_HEAT = 206,     /**< Pitot heater current low; detail: lane */
-    FLT_TAT_HEAT = 207,       /**< Air temperature probe heater current low; detail: lane */
-    FLT_TAT_RANGE = 208,      /**< Air temperature probe reading out of range; detail: lane */
-    FLT_TAT_MISCOMPARE = 209, /**< Air temperature probe disagrees with the others; detail: lane */
-    FLT_MAG_RANGE = 210,      /**< Magnetometer field strength out of range; detail: lane */
-    FLT_MAG_STUCK = 211,      /**< Magnetometer output frozen while the others change; detail: lane */
-    FLT_COND_FILTER = 212,    /**< A conditioning filter produced a non-finite output and was reset; detail: lane */
-    FLT_NOTCH_SCHED = 213,    /**< Rotor speed invalid: rotor notch filters not scheduled; detail: lane */
-    FLT_INCEPT_SPIKE = 214,   /**< Inceptor spikes above the allowed rate; detail: lane */
-    FLT_BTN_STUCK = 215,      /**< A push button reported pressed continuously; detail: 0 */
-    FLT_AIRSPEED_UNREL = 216, /**< Airspeed disagrees with GNSS ground speed and estimated wind; detail: 0 */
-    FLT_BARO_ALT_UNREL = 217, /**< Pressure altitude disagrees with GNSS altitude; detail: 0 */
-    FLT_BARO_VS_UNREL = 218,  /**< Pressure vertical speed disagrees with GNSS vertical speed; detail: 0 */
-    FLT_HDG_DISAGREE = 219,   /**< Magnetic heading disagrees with the AHRS heading; detail: 0 */
-    FLT_NAV_GNSS_REJECT = 220, /**< GNSS rejected by the navigation innovation gate; detail: 0 */
-    FLT_NAV_RESET = 221,      /**< Navigation filter diverged and was reset; detail: 0 */
-    FLT_OS_DEADLINE = 230,    /**< AZOS frame deadline missed in real time; detail: error class */ /* rules: allow MAGIC -- first code of the 230..239 block */
-    /* Cross-channel data link messages (fcs_ccdl.c); detail: channel * 16 + sending lane */
-    FLT_CCDL_LENGTH = 300,    /**< CCDL message of the wrong length for its channel */ /* rules: allow MAGIC -- fault code */
-    FLT_CCDL_CRC = 301,       /**< CCDL message CRC-32 wrong */ /* rules: allow MAGIC -- fault code */
-    FLT_CCDL_VERSION = 302,   /**< CCDL message layout version unknown */ /* rules: allow MAGIC -- fault code */
-    FLT_CCDL_TYPE = 303,      /**< CCDL message type not that of its channel */ /* rules: allow MAGIC -- fault code */
-    FLT_CCDL_LANE = 304,      /**< CCDL message lane field not the sending lane */ /* rules: allow MAGIC -- fault code */
-    FLT_FMS_DISAGREE = 305    /**< Lanes' FMS state (active route, leg, phase) disagree; detail: lane bits */ /* rules: allow MAGIC -- fault code */
-} fcs_fault_t;
 
 /** Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits). */
 enum {

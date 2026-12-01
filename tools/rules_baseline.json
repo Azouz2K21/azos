@@ -18,7 +18,7 @@
   "apps/fcs/include/fcs_cond.h": 9,
   "apps/fcs/include/fcs_dt_types.h": 11,
   "apps/fcs/include/fcs_lane.h": 12,
-  "apps/fcs/include/fcs_types.h": 146,
+  "apps/fcs/include/fcs_types.h": 51,
   "apps/fcs/lanes/claw_a.c": 40,
   "apps/fcs/lanes/claw_b.c": 52,
   "apps/fcs/lanes/claw_c.c": 76,

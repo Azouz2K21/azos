@@ -1,3 +1,4 @@
+/* GENERATED from params/fcs_cue.ini by tools/gen_params.py - do not edit. */
 /**
  * @file fcs_cue_params.h
  * @brief Parameters of the tactile cues of the active inceptors (fcs_cue.c), with units and
@@ -7,87 +8,231 @@
  * main rotor radius 5.1 m, rotor speed 41.5 rad/s, engine maximum continuous power 450 kW
  * at 100 % torque. Engine sensitivities are the slopes of the model's engine maps near
  * maximum continuous power at ISA sea level.
+ *
+ * Domain: airborne, DAL A. Every value, its unit, range and source is defined in params/fcs_cue.ini;
+ * change it there and run python tools/gen_params.py (docs/design/parameters.md).
+ *
+ * @llr LLR-PRM-FCS-CUE-001 fcs_cue_params.h shall define each parameter of params/fcs_cue.ini with
+ *      the value and type written there, and the compilation shall stop when an integer parameter
+ *      is outside its min .. max range.
+ * @trace HLR-AZOS-060
  */
 #ifndef FCS_CUE_PARAMS_H
 #define FCS_CUE_PARAMS_H
 
 #include "fcs_types.h"
 
-/* ---- Collective soft stop at the power limit (HLR-FCS-191, HLR-FCS-192) ------------------ */
+/* ---- Collective soft stop at the power limit (HLR-FCS-191, HLR-FCS-192) ---------------------- */
 
 /**
- * Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C. The model
- * engine gives 5.3 deg C of TOT per % N1 (corrected TOT map at 95 % corrected N1), and the
- * torque slope below makes this 0.05 / 5.3 = 0.0095 of the present torque per deg C.
+ * Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C.
+ *
+ * The model engine gives 5.3 deg C of TOT per % N1 (corrected TOT map at 95 % corrected N1), and
+ * the torque slope below makes this 0.05 / 5.3 = 0.0095 of the present torque per deg C. Source:
+ * definition. Status: assumed.
  */
 #define CUE_TQF_PER_TOT 0.0095f
+
 /**
- * Torque equivalent of 1 % of N1 margin, fraction of the present torque per %: engine power goes
- * as ((N1c - 62) / 38)^1.8 in the model, so dP / P = 1.8 / (N1c - 62) = 0.047 to 0.054 per %
- * from 100 to 95 % corrected N1 (checked in the simulator at 30 deg C and 2500 m: hover
- * torque 72 %, N1 2.7 % below its limit, 80 % power available at the limit).
+ * Torque equivalent of 1 % of N1 margin, fraction of the present torque per %: engine power goes as
+ * ((N1c - 62) / 38)^1.8 in the model, so dP / P = 1.8 / (N1c - 62) = 0.047 to 0.054 per % from 100
+ * to 95 % corrected N1.
+ *
+ * checked in the simulator at 30 deg C and 2500 m: hover torque 72 %, N1 2.7 % below its limit, 80
+ * % power available at the limit. Source: definition. Status: assumed.
  */
 #define CUE_TQF_PER_N1 0.05f
-/** Shaft power of one engine per % torque at 100 % rotor speed, W (450 kW / 100 %). */
+
+/**
+ * Shaft power of one engine per % torque at 100 % rotor speed, W (450 kW / 100 %).
+ *
+ * Source: definition. Status: imported.
+ */
 #define CUE_W_PER_TQ 4500.0f
-/** Nominal gross weight, N (2700 kg x 9.80665 m/s^2). */
+
+/**
+ * Nominal gross weight, N (2700 kg x 9.80665 m/s^2).
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_WEIGHT_N 26478.0f
-/** Climb rate per unit of excess power over weight in a hover, (m/s)/(W/N): momentum theory, dP/dVc = W/2. */
+
+/**
+ * Climb rate per unit of excess power over weight in a hover, (m/s)/(W/N): momentum theory, dP/dVc
+ * = W/2.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_K_CLIMB_HOVER 2.0f
-/** Climb rate per unit of excess power over weight in forward flight, (m/s)/(W/N): dP/dVc = W. */
+
+/**
+ * Climb rate per unit of excess power over weight in forward flight, (m/s)/(W/N): dP/dVc = W.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_K_CLIMB_FWD 1.0f
-/** Airspeed from which the forward-flight climb sensitivity applies, m/s (about 2 x hover induced velocity 11.5 m/s). */
+
+/**
+ * Airspeed from which the forward-flight climb sensitivity applies, m/s.
+ *
+ * about 2 x hover induced velocity 11.5 m/s. Source: analysis: about 2 x hover induced velocity
+ * 11.5 m/s. Status: imported.
+ */
 #define CUE_V_CLIMB_FWD 23.0f
-/** Collective lever travel per W of rotor power in a hover, 1/W (blade element: 88.7 m/s climb per unit collective; dP = W dVc / 2). */
+
+/**
+ * Collective lever travel per W of rotor power in a hover, 1/W.
+ *
+ * blade element: 88.7 m/s climb per unit collective; dP = W dVc / 2. Source: definition. Status:
+ * imported.
+ */
 #define CUE_COLL_PER_W 8.5e-7f
-/** Time constant of the soft-stop position filter, s. */
+
+/**
+ * Time constant of the soft-stop position filter, s.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_STOP_TAU 0.5f
-/** Rotor speed for full shaft power per % torque, % (torque is referred to 100 % rotor speed). */
+
+/**
+ * Rotor speed for full shaft power per % torque, %.
+ *
+ * torque is referred to 100 % rotor speed. Source: assumed. Status: assumed.
+ */
 #define CUE_NR_REF 100.0f
 
-/* ---- Collective detent (HLR-FCS-193) ------------------------------------------------------ */
+/* ---- Collective detent (HLR-FCS-193) --------------------------------------------------------- */
 
-/** Largest vertical speed at which the trim collective is learned, m/s. */
+/**
+ * Largest vertical speed at which the trim collective is learned, m/s.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_TRIM_HDOT 0.5f
-/** Largest bank at which the trim collective is learned, rad (10 deg). */
+
+/**
+ * Largest bank at which the trim collective is learned, rad.
+ *
+ * 10 deg. Source: assumed. Status: assumed.
+ */
 #define CUE_TRIM_PHI (10.0f * FCS_D2R)
-/** Time constant of the trim collective filter, s. */
+
+/**
+ * Time constant of the trim collective filter, s.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_TRIM_TAU 2.0f
 
-/* ---- Envelope shaker (HLR-FCS-194) -------------------------------------------------------- */
+/* ---- Envelope shaker (HLR-FCS-194) ----------------------------------------------------------- */
 
-/** Fraction of an attitude limit at which the shaker starts. */
+/**
+ * Fraction of an attitude limit at which the shaker starts.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_ENV_ONSET 0.9f
-/** Attitude beyond the limit at which the shaker is at full level, rad (3 deg). */
+
+/**
+ * Attitude beyond the limit at which the shaker is at full level, rad.
+ *
+ * 3 deg. Source: assumed. Status: assumed.
+ */
 #define CUE_ENV_OVER (3.0f * FCS_D2R)
-/** Bank envelope without protection (DEGRADED and DIRECT laws), rad (45 deg). */
+
+/**
+ * Bank envelope without protection (DEGRADED and DIRECT laws), rad.
+ *
+ * 45 deg. Source: assumed. Status: assumed.
+ */
 #define CUE_PHI_LIM_DIRECT (45.0f * FCS_D2R)
-/** Pitch envelope without protection (DEGRADED and DIRECT laws), rad (30 deg). */
+
+/**
+ * Pitch envelope without protection (DEGRADED and DIRECT laws), rad.
+ *
+ * 30 deg. Source: definition. Status: imported.
+ */
 #define CUE_THETA_LIM_DIRECT (30.0f * FCS_D2R)
-/** Airspeed at which the speed shaker starts, m/s (148 kt). */
+
+/**
+ * Airspeed at which the speed shaker starts, m/s (148 kt).
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_VNE_ONSET 76.0f
-/** Never-exceed speed: full speed shaker, m/s (160 kt; the model's structural limit is 95 m/s). */
+
+/**
+ * Never-exceed speed: full speed shaker, m/s.
+ *
+ * 160 kt; the model's structural limit is 95 m/s. Source: assumed. Status: assumed.
+ */
 #define CUE_VNE 82.0f
-/** Lowest airspeed at which the airspeed is used, m/s (air data unreliable below, hal_air_t). */
+
+/**
+ * Lowest airspeed at which the airspeed is used, m/s.
+ *
+ * air data unreliable below, hal_air_t. Source: assumed. Status: assumed.
+ */
 #define CUE_IAS_VALID 15.0f
-/** Rotor speed at which the low-rotor shaker starts, % (ROTOR LOW alert at 95 %). */
+
+/**
+ * Rotor speed at which the low-rotor shaker starts, %.
+ *
+ * ROTOR LOW alert at 95 %. Source: assumed. Status: assumed.
+ */
 #define CUE_NR_ONSET 97.0f
-/** Rotor speed at which the low-rotor shaker is at full level, %. */
+
+/**
+ * Rotor speed at which the low-rotor shaker is at full level, %.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_NR_FULL 90.0f
-/** Descent rate at which the vortex-ring shaker starts, m/s (0.35 x hover induced velocity 11.5 m/s). */
+
+/**
+ * Descent rate at which the vortex-ring shaker starts, m/s.
+ *
+ * 0.35 x hover induced velocity 11.5 m/s. Source: assumed. Status: assumed.
+ */
 #define CUE_VRS_SINK_ONSET 4.0f
-/** Descent rate of full vortex-ring shaker, m/s (0.6 x hover induced velocity). */
+
+/**
+ * Descent rate of full vortex-ring shaker, m/s.
+ *
+ * 0.6 x hover induced velocity. Source: assumed. Status: assumed.
+ */
 #define CUE_VRS_SINK_FULL 7.0f
-/** Ground speed below which the vortex-ring risk is full, m/s (0.5 x hover induced velocity). */
+
+/**
+ * Ground speed below which the vortex-ring risk is full, m/s.
+ *
+ * 0.5 x hover induced velocity. Source: assumed. Status: assumed.
+ */
 #define CUE_VRS_SPD_FULL 6.0f
-/** Ground speed above which the wake is swept clear: no vortex-ring risk, m/s (about the hover induced velocity). */
+
+/**
+ * Ground speed above which the wake is swept clear: no vortex-ring risk, m/s.
+ *
+ * about the hover induced velocity. Source: analysis: about the hover induced velocity. Status:
+ * imported.
+ */
 #define CUE_VRS_SPD_CLEAR 12.0f
-/** Height above ground below which the vortex-ring shaker is inhibited (landing), m. */
+
+/**
+ * Height above ground below which the vortex-ring shaker is inhibited (landing), m.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_VRS_MIN_AGL 10.0f
 
-/* ---- Vote ----------------------------------------------------------------------------------- */
+/* ---- Vote ------------------------------------------------------------------------------------ */
 
-/** Bits of a cue flag byte voted bit by bit. */
+/**
+ * Bits of a cue flag byte voted bit by bit, bits.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define CUE_BYTE_BITS 8u
 
 #endif /* FCS_CUE_PARAMS_H */

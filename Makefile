@@ -12,6 +12,8 @@
 #   make rules      check the coding rules (types, constants, fault reporting) against the baseline
 #   make nosdl      build and run the unit tests with SDL3 switched off (build/nosdl)
 #   make glossary   regenerate docs/design/glossary.md from the sources
+#   make params     regenerate the parameter headers and fault catalogues from params/ and faults/
+#   make params-check  check them (in step with the databases, in range, unique) (CI)
 #   make clean
 #
 # Native game controller: with SDL3 in third_party/SDL3 (sh tools/get_sdl3.sh, Windows MinGW-w64)
@@ -106,7 +108,7 @@ else
 endif
 SIM_OBJ_SITL := $(filter-out $(BUILD)/obj/sim/pad_native.o,$(SIM_OBJ)) $(PAD_SITL)
 
-.PHONY: all sitl test unit scenarios scenarios-serial coverage trace rules glossary nosdl clean
+.PHONY: all sitl test unit scenarios scenarios-serial coverage trace rules glossary params params-check nosdl clean
 
 all: $(UNIT) $(if $(HAVE_SITL),$(SITL) $(SDL_DLL)) $(if $(HAVE_SCEN),$(SCEN))
 
@@ -167,6 +169,18 @@ rules:
 
 glossary:
 	$(PYTHON) tools/gen_glossary.py
+
+# Headers, tables and documents generated from the parameter database (params/*.ini) and the
+# fault catalogue database (faults/*.ini); 'make params-check' is the CI check (in step, in
+# range, no duplicates) and also runs the tests of the tools.
+params:
+	$(PYTHON) tools/gen_faults.py
+	$(PYTHON) tools/gen_params.py
+
+params-check:
+	$(PYTHON) tools/gen_faults.py --check
+	$(PYTHON) tools/gen_params.py --check
+	$(PYTHON) tests/tools/test_data_tools.py
 
 # The simulator and the unit tests with SDL3 switched off, as CI and the WSL build see them.
 nosdl:

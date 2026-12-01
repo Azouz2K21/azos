@@ -32,6 +32,7 @@ with an NVM copy and continuous BIT (HLR-AZOS-030 to 059).
 | Test code (lines) | 3968 (1853) |
 | Test cases | 69 unit test cases (37), 33 closed-loop scenario test cases (24) |
 | Verification environment (lines) | simulator 5077 (3472) (`sim/`), plus the ground station |
+| Parameters and fault codes | parameter database `params/` and fault catalogue database `faults/` (HLR-AZOS-060, 061; counts and review status in [parameters.md](../design/parameters.md) section 5 and [fault-catalogue.md](../design/fault-catalogue.md) section 4); the values are compiled in, so there is no parameter data item |
 | Execution time, memory use, timing margins on target | not measured (no target) |
 
 ## 4 Status by process

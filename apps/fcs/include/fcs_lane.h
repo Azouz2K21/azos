@@ -162,7 +162,7 @@ typedef struct {
 
 /** Tracked fault. */
 typedef struct {
-    azos_u16 code;     /**< fcs_fault_t (16 bits: codes above 255 exist). */
+    fcs_fault_code_t code; /**< fcs_fault_t (16 bits: codes above 255 exist). */
     uint8_t detail;    /**< Fault detail. */
     bool active;       /**< Condition present. */
     bool logged;       /**< Written to the fault log. */
@@ -179,7 +179,7 @@ typedef struct {
     fcs_bit_status_t pbit;             /**< Power-up BIT status. */
     uint8_t pbit_step;                 /**< Current step. */
     uint16_t pbit_timer;               /**< Frames in the step. */
-    azos_u16 pbit_fault;               /**< First failing check (fcs_fault_t). */
+    fcs_fault_code_t pbit_fault;       /**< First failing check (fcs_fault_t). */
     /* IBIT */
     fcs_bit_status_t ibit;             /**< Initiated BIT status. */
     uint8_t ibit_step;                 /**< Current step. */

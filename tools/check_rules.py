@@ -7,10 +7,12 @@ Three project rules are checked in the C sources:
          Built-in C types (int, unsigned, char, float, double, bool, size_t, uint8_t, ...) may
          appear only in the central types header and in each port's type mapping, so that a new
          processor changes one file (MISRA C:2012 Dir 4.6).
-  MAGIC  No numeric constant other than 0 and 1 is written in code. Every other value lives in a
-         parameter header or table (file names *_params.h / *_params.c, azos_limits.h, the types
-         headers, the fault and file catalogues *_faults.h / *_files.h and data-only lookup tables
-         *_tables.c), named, with its unit. Checked in airborne code and in the simulator.
+  MAGIC  No numeric constant other than 0 and 1 is written in code. Every other value lives in the
+         parameter database (params/*.ini) or the fault catalogue database (faults/*.ini), named,
+         with its unit, range and source; the headers generated from them (banner "GENERATED
+         from ... - do not edit") are exempt, as are the types headers, the file catalogue
+         *_files.h and data-only lookup tables (*_tables.c/h, *_params.c). A hand-written
+         *_params.h is not exempt. Checked in airborne code and in the simulator.
   FAULT  Every failure path reports a fault. A statement that returns or assigns an error status
          (AZOS_E_* except AZOS_E_EMPTY, HAL_E_*) must follow a fault-report call (azos_hm_report, fcs_fault_set, the
          fault-log service) in the same block. An unbraced "if (...) return AZOS_E_x;" never
@@ -46,10 +48,14 @@ SCOPE = {
 
 # Files where the rule does not apply: they are where the types and the constants are defined.
 TYPES_HOME = re.compile(r"(^|/)(azos_types\.h|azos_port_types\.h|[a-z0-9_]*_port_types\.h)$")
-# Parameter files, catalogues (fault codes, file identifiers) and constant lookup tables are
-# where values are defined, so the MAGIC rule does not apply inside them.
-PARAM_HOME = re.compile(r"(^|/)([a-z0-9_]*_params\.[ch]|azos_limits\.h|azos_types\.h|[a-z0-9_]*port_types\.h|"
-                        r"[a-z0-9_]*_faults\.h|[a-z0-9_]*_files\.h|[a-z0-9_]*_tables\.c)$")
+# Where values are defined, so the MAGIC rule does not apply inside them: the headers generated
+# from the parameter and fault catalogue databases (recognised by their banner, not their name),
+# the types headers, the file catalogue and data-only lookup tables. A hand-written *_params.h is
+# checked like any other file: its values belong in params/*.ini.
+TABLE_HOME = re.compile(r"(^|/)(azos_types\.h|[a-z0-9_]*port_types\.h|[a-z0-9_]*_files\.h|"
+                        r"[a-z0-9_]*_tables\.[ch]|[a-z0-9_]*_params\.c)$")
+# Banner of a generated file (tools/azos_db.py banner()), looked for in its first lines.
+GENERATED = re.compile(r"GENERATED from \S+ by tools/gen_\w+\.py - do not edit")
 
 BUILTIN = re.compile(
     r"\b(int|unsigned|signed|long|short|char|float|double|bool|_Bool|size_t|ssize_t|ptrdiff_t|"
@@ -185,7 +191,7 @@ def scan():
                 continue
             if rule == "TYPES" and TYPES_HOME.search(rel):
                 continue
-            if rule == "MAGIC" and PARAM_HOME.search(rel):
+            if rule == "MAGIC" and (TABLE_HOME.search(rel) or GENERATED.search(src[:600])):
                 continue
             hits = [(ln, t) for ln, t in finder(code) if rule not in waived.get(ln, ())]
             if hits:

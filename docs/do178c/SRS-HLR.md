@@ -499,6 +499,31 @@ rotor (one servo).
 - **Allocation:** kernel
 - **DAL:** A
 
+### HLR-AZOS-060 Parameter database
+
+- **Requirement:** Every constant that sets the behaviour of the airborne software (rates, sizes,
+  limits, thresholds, gains, persistence times, codes of interfaces) shall be defined once, in
+  the parameter database (params/*.ini), with its type, value, unit, valid range, source and
+  assurance level; the software shall be built with the values of that database, and the build
+  shall stop when an integer parameter is outside its valid range.
+- **Rationale:** One reviewed place for every value (in the spirit of a parameter data item,
+  DO-178C 6.6 and 11.22): a value change is a change of one database entry, visible in review and
+  in the configuration index, and an out-of-range value cannot reach the executable.
+- **Allocation:** kernel, HAL, flight software (generated headers, docs/design/parameters.md)
+- **DAL:** A
+
+### HLR-AZOS-061 Fault catalogue database
+
+- **Requirement:** Every fault code that the airborne software can log (kernel, HAL bus drivers,
+  flight software) shall be defined once, in the fault catalogue database (faults/*.ini), with a
+  code unique in its code space, a severity, a meaning, the subsystem and detection that raise
+  it, the crew alert and the maintenance message; the code lists the software is built with
+  shall be generated from that database.
+- **Rationale:** One list of faults that the software, the maintenance read-out, the ground
+  station and the documents share, so that a code means the same everywhere.
+- **Allocation:** kernel, HAL, flight software (generated headers, docs/design/fault-catalogue.md)
+- **DAL:** A
+
 ### HLR-AZOS-070 Execution clock and frame deadline
 
 - **Requirement:** AZOS shall read every process and slack execution time from the port's
