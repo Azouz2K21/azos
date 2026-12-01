@@ -7,6 +7,7 @@
 #   make coverage   build with gcov instrumentation and run the tests (needs gcovr for the report)
 #   make trace      check requirement traceability (needs Python 3)
 #   make rules      check the coding rules (types, constants, fault reporting) against the baseline
+#   make glossary   regenerate docs/design/glossary.md from the sources
 #   make clean
 
 ifeq ($(origin CC),default)
@@ -69,7 +70,7 @@ SCEN     := $(BUILD)/scenario_tests$(EXE)
 HAVE_SITL := $(wildcard sim/sitl_main.c)
 HAVE_SCEN := $(wildcard tests/scenarios/*.c)
 
-.PHONY: all sitl test unit scenarios coverage trace rules clean
+.PHONY: all sitl test unit scenarios coverage trace rules glossary clean
 
 all: $(UNIT) $(if $(HAVE_SITL),$(SITL)) $(if $(HAVE_SCEN),$(SCEN))
 
@@ -108,6 +109,9 @@ trace:
 
 rules:
 	python3 tools/check_rules.py --check
+
+glossary:
+	python3 tools/gen_glossary.py
 
 clean:
 	$(call RMDIR,$(BUILD))
