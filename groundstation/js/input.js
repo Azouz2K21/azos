@@ -5,9 +5,16 @@
 //   M = press MASTER WARNING and MASTER CAUTION (acknowledge).
 //   Stick and pedals ramp in while a key is held and ramp back to centre when released.
 //   The collective lever stays where it is put.
-// Gamepad (standard mapping): left stick = cyclic, right stick X = pedals,
-//   right stick Y = collective RATE (push up to raise, up to 50 %/s; centred = lever stays),
-//   Y / triangle = collective to 0.5, B / circle = AP OFF. 12 % dead zone on all axes.
+// Gamepad (standard mapping: a PS5 DualSense or PS4 controller in Chrome or Edge, USB or
+//   Bluetooth; Xbox names in brackets): left stick = cyclic, right stick X = pedals, right stick
+//   Y = collective RATE (push up to raise, up to 50 %/s; centred = lever stays), L2 / R2 [LT / RT]
+//   = left / right pedal (added to the right stick), L1 [LB] held = fine stick (35 %),
+//   cross [A] = HOVER, circle [B] = AP OFF, square [X] = acknowledge MASTER WARNING and MASTER
+//   CAUTION, triangle [Y] = collective to 0.5, R1 [RB] = camera, OPTIONS [Menu] = pause/resume,
+//   D-pad up = each engine switch one step up (OFF, IDLE, FLY), D-pad down held 1 s on the
+//   ground = each engine switch one step down. 12 % dead zone on the sticks, 5 % on the
+//   triggers. Buttons act only while the page has focus; a button held when the pad first
+//   appears does nothing.
 
 import { clamp, CanvasBox, COL, MONO, isTyping, isNum } from './util.js';
 
@@ -18,6 +25,11 @@ const FINE = 0.35; // stick deflection with Shift held
 const COLL_RATE_KBD = 0.25; // lever travel per second (R/F)
 const COLL_RATE_PAD = 0.5; // lever travel per second at full right-stick deflection
 const DEAD = 0.12;
+const TRIG_DEAD = 0.05;
+const ENG_DOWN_HOLD_MS = 1000; // D-pad down must be held this long to step the engines down
+const ENG_SW = ['OFF', 'IDLE', 'FLY'];
+// Standard-mapping button indices, named after the PlayStation buttons.
+const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13 };
 const FLIGHT_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF']);
 
 const deadzone = (x) => {
@@ -33,6 +45,15 @@ function ramp(cur, tgt, dt) {
 
 const f4 = (x) => (Math.abs(x) < 5e-5 ? '0.0000' : x.toFixed(4));
 
+/** Short name of a controller from its Gamepad API id (vendor 054c is Sony, 045e Microsoft). */
+export function padKind(id) {
+  const s = String(id || '').toLowerCase();
+  if (s.includes('dualsense') || /054c.*(0ce6|0df2)/.test(s)) return 'PS5';
+  if (s.includes('dualshock') || /054c.*(05c4|09cc)/.test(s)) return 'PS4';
+  if (s.includes('xbox') || s.includes('xinput') || s.includes('045e')) return 'XBOX';
+  return '';
+}
+
 export class Input {
   constructor(net, store, canvas) {
     this.net = net;
@@ -43,6 +64,10 @@ export class Input {
     this.ped = 0;
     this.source = 'keyboard';
     this.padName = '';
+    this.padKey = ''; // index and id of the pad in use: a new pad starts with no button edges
+    this.downSince = null; // when D-pad down was pressed (engine switches down after a hold)
+    this.downDone = false;
+    this.onCamera = null; // set by main.js: cycle the 3D view camera
     this.keys = new Set();
     this.prevBtn = [];
     this.focused = document.hasFocus();
@@ -84,7 +109,48 @@ export class Input {
 
   get sourceText() {
     if (!this.focused) return 'NO FOCUS';
-    return this.source === 'gamepad' ? 'GAMEPAD' : 'KEYBOARD';
+    if (this.source !== 'gamepad') return 'KEYBOARD';
+    const k = padKind(this.padName);
+    return k ? `${k} PAD` : 'GAMEPAD';
+  }
+
+  /** Move each engine control switch one step up (+1) or down (-1) from the reported switch. */
+  _engineStep(dir) {
+    const st = this.store.status;
+    const engs = st && Array.isArray(st.engines) ? st.engines : [];
+    for (const n of [1, 2]) {
+      const e = engs.find((q) => Number(q.id) === n);
+      const i = e ? ENG_SW.indexOf(String(e.switch)) : -1;
+      if (i < 0) continue;
+      const j = clamp(i + dir, 0, ENG_SW.length - 1);
+      if (j !== i) this.net.send(`sw eng${n} ${ENG_SW[j]}`);
+    }
+  }
+
+  /** The PS5 / standard-mapping buttons that send commands. */
+  _padButtons(pressed, edge, now) {
+    if (edge(PAD.CROSS)) this.net.send('btn hover');
+    if (edge(PAD.SQUARE)) {
+      this.net.send('btn mw_ack');
+      this.net.send('btn mc_ack');
+    }
+    if (edge(PAD.R1) && this.onCamera) this.onCamera();
+    if (edge(PAD.OPTIONS)) {
+      const paused = this.store.status && this.store.status.paused;
+      this.net.send(paused ? 'sim resume' : 'sim pause');
+    }
+    if (edge(PAD.UP)) this._engineStep(+1);
+    if (pressed(PAD.DOWN)) {
+      if (this.downSince === null) this.downSince = now;
+      if (!this.downDone && now - this.downSince >= ENG_DOWN_HOLD_MS) {
+        // On the ground only: in flight it would put both engines to IDLE (ENGINES tab can).
+        if (this.store.get('sim.wow') >= 0.5) this._engineStep(-1);
+        this.downDone = true;
+      }
+    } else {
+      this.downSince = null;
+      this.downDone = false;
+    }
   }
 
   _key(e, down) {
@@ -166,8 +232,22 @@ export class Input {
       const ly = deadzone(ax[1] || 0);
       const rx = deadzone(ax[2] || 0);
       const ry = deadzone(ax[3] || 0);
+      const std = pad.mapping === 'standard';
       const pressed = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
-      const edge = (i) => pressed(i) && !this.prevBtn[i];
+      const key = `${pad.index}:${pad.id}`;
+      if (key !== this.padKey) {
+        // A pad that has just appeared (browsers show one only after a button press): the
+        // buttons already held are not new presses.
+        this.padKey = key;
+        this.prevBtn = pad.buttons.map((b) => !!(b && b.pressed));
+        this.downSince = null;
+        this.downDone = true;
+      }
+      const edge = (i) => focused && pressed(i) && !this.prevBtn[i];
+      const trig = (i) => {
+        const v = std && pad.buttons[i] ? Number(pad.buttons[i].value) || 0 : 0;
+        return clamp((v - TRIG_DEAD) / (1 - TRIG_DEAD), 0, 1);
+      };
       // Take over on stick movement away from where the axes rested when the keyboard took
       // control, or on a new button press (a resting offset alone never takes over).
       if (!this.padRef || this.padRef.length !== ax.length) this.padRef = Array.from(ax);
@@ -175,16 +255,19 @@ export class Input {
       const newBtn = pad.buttons.some((b, i) => b && b.pressed && !this.prevBtn[i]);
       if (moved || newBtn) this.source = 'gamepad';
       if (this.source === 'gamepad') {
-        this.lon = -ly; // stick forward (up) = +lon
-        this.lat = lx;
-        this.ped = rx;
+        const g = std && pressed(PAD.L1) ? FINE : 1;
+        this.lon = -ly * g; // stick forward (up) = +lon
+        this.lat = lx * g;
+        this.ped = clamp(rx + trig(PAD.R2) - trig(PAD.L2), -1, 1) * g;
         this.coll = clamp(this.coll - ry * COLL_RATE_PAD * dt, 0, 1);
-        if (edge(3)) this.coll = 0.5;
-        if (edge(1)) this.net.send('btn ap_off');
+        if (edge(PAD.TRIANGLE)) this.coll = 0.5;
+        if (edge(PAD.CIRCLE)) this.net.send('btn ap_off');
+        if (std && focused) this._padButtons(pressed, edge, now);
       }
       this.prevBtn = pad.buttons.map((b) => !!(b && b.pressed));
     } else {
       this.padName = '';
+      this.padKey = '';
       if (this.source === 'gamepad') this.source = 'keyboard';
     }
 
@@ -292,7 +375,7 @@ export class Input {
     ctx.fillText(`COL  ${this.coll.toFixed(2)}`, bx, ty + 42);
     ctx.fillStyle = this.focused ? (this.source === 'gamepad' ? COL.cyan : COL.green) : COL.amber;
     ctx.font = `10px ${MONO}`;
-    ctx.fillText(this.focused ? (this.source === 'gamepad' ? 'SRC GAMEPAD' : 'SRC KEYBOARD') : 'NO FOCUS', bx, ty + 58);
+    ctx.fillText(this.focused ? `SRC ${this.sourceText}` : 'NO FOCUS', bx, ty + 58);
 
     // collective lever
     const cx = W - 40;

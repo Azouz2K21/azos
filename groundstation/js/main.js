@@ -64,7 +64,8 @@ banner.addEventListener('click', (e) => {
   if (b) panels.resetSim(b.dataset.reset);
 });
 
-// camera
+// camera (V, the camera button, or R1 on a gamepad)
+input.onCamera = () => scene.cycleCamera();
 $('#cam-btn').addEventListener('click', (e) => {
   scene.cycleCamera();
   e.currentTarget.blur();

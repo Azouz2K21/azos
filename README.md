@@ -57,8 +57,30 @@ The script builds `build/azos_sitl`, starts it, and opens the ground station at
 | M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
 | V | Camera: chase, cockpit, orbit (mouse drag orbits, wheel zooms) |
 
-A gamepad works too: left stick cyclic, right stick X pedals, right stick Y collective rate.
 The page must have focus for the inputs to be sent.
+
+**PS5 controller** (DualSense, by USB or Bluetooth; a PS4 or Xbox controller works the same, Xbox
+names in brackets). Use Chrome or Edge, click the page, then press any button once so the
+browser shows the controller to the page; INPUT in the top bar then shows `PS5 PAD`.
+
+| Control | Does |
+|---|---|
+| Left stick | Cyclic |
+| Right stick left / right | Pedals |
+| Right stick up / down | Raise / lower the collective (it stays where you leave it) |
+| L2 / R2 (LT / RT) | Left / right pedal |
+| L1 held (LB) | Fine stick (35 %) |
+| ✕ (A) | HOVER: slow down and hold the spot |
+| ○ (B) | Autopilot off |
+| □ (X) | Acknowledge MASTER WARNING and MASTER CAUTION |
+| △ (Y) | Collective to 0.5, the hold detent |
+| R1 (RB) | Camera |
+| D-pad up | Engine switches one step up: OFF, IDLE, FLY |
+| D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
+| OPTIONS (Menu) | Pause / resume |
+
+With the controller a whole flight needs no keyboard: D-pad up twice (IDLE, then FLY once the
+engines reach IDLE), right stick up to lift off, △ to hold the height, ✕ to stop and hover.
 
 ### First flight
 
