@@ -58,6 +58,7 @@ failed cases (at most 100), which makes `make` fail. Pass: `0 failed` and exit s
 ### 2.3 Trace check
 
 ```sh
+make params-check                            # databases: generated files in step, ranges, codes
 make trace                                   # python3 tools/trace.py --check
 python3 tools/trace.py --sdd --matrix        # regenerate the SDD and the trace matrix
 git diff --stat docs/do178c                  # generated files must be committed if changed

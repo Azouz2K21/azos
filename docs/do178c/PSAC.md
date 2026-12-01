@@ -66,7 +66,17 @@ dynamic memory and no recursion, and its only interrupt entry point is the timer
   `memset`, `memcpy`, `strcmp`, `strlen`, `sinf`, `cosf`, `tanf`, `sqrtf`, `atan2f` and
   `fmodf` of the compiler's run-time library (the kernel uses only `memset` and `memcpy`). That library code is part of the executable and will need its own
   verification or replacement for a real target.
-- **Parameter data.** None. All configuration is compiled in.
+- **Parameter data.** No parameter data item in the sense of DO-178C 6.6 and 11.22: all
+  configuration is compiled in. The constants and fault codes are nevertheless managed as data in
+  that spirit: every value is defined once in the parameter database (`params/*.ini`, with
+  type, unit, valid range and source) and every fault code once in the fault catalogue database
+  (`faults/*.ini`); the C headers are generated from them, the build stops on an out-of-range
+  integer value, and CI checks that the generated files are in step (HLR-AZOS-060, HLR-AZOS-061;
+  [parameters.md](../design/parameters.md), [fault-catalogue.md](../design/fault-catalogue.md)).
+  Since the values are part of the executable, a change of a value is a change of the software
+  and is verified as such. The generators are not qualified tools: their output is compiled and
+  verified by the unit test `tests/unit/test_params.c`, which compares every compiled value with
+  the database.
 - **Target hardware.** None yet. The software runs on a desktop host under the simulator; the
   executable object code has not been run on target hardware.
 

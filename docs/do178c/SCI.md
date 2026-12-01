@@ -28,15 +28,28 @@
 | Flight software | `apps/fcs/src/fcs_bit.c`, `fcs_control.c`, `fcs_engine.c`, `fcs_guidance.c`, `fcs_health.c`, `fcs_io.c`, `fcs_lane.c`, `fcs_maint.c`, `fcs_modes.c`, `fcs_nav.c`, `fcs_p0_io.c`, `fcs_util.c`, `fcs_vote.c` | 13 |
 | Control-law implementations | `apps/fcs/lanes/claw_a.c`, `claw_b.c`, `claw_c.c` | 3 |
 
-The airborne software has no parameter data items; its configuration (partitions, schedule,
-ports, health-monitor rules) is compiled in from `apps/fcs/src/fcs_lane.c`, and its CRC-32 is
-reported by the maintenance `params` command.
+The airborne software has no parameter data items in the strict sense of DO-178C 11.22: its
+configuration (partitions, schedule, ports, health-monitor rules) is compiled in from
+`apps/fcs/src/fcs_lane.c`, and its CRC-32 is reported by the maintenance `params` command.
+
+Its constants and fault codes are controlled as data in the spirit of a parameter data item: one
+database, under configuration control like the code, from which the headers are generated
+(HLR-AZOS-060, HLR-AZOS-061). The databases are the configuration items; the generated files
+are listed so that a reviewer knows not to change them by hand.
+
+| Item | Path |
+|---|---|
+| Parameter database | `params/*.ini`: `kernel.ini`, `kernel_faults.ini`, `hal_bus.ini`, `fcs_act.ini`, `fcs_cue.ini`, `fcs_drivetrain.ini`, `fcs_envelope.ini`, `fcs_filter.ini`, `fcs_fms.ini`, `fcs_guid.ini`, `fcs_nav.ini` (airborne) and `sim_*.ini` (simulator) |
+| Fault catalogue database | `faults/kernel.ini`, `faults/hal_bus.ini`, `faults/fcs.ini` |
+| Generated from the parameter database | `kernel/include/azos/azos_limits.h`, `azos_fault_params.h`, `hal/drivers/bus_params.h`, `apps/fcs/include/fcs_*_params.h`, `sim/*_params.h`, `sim/devices/dev_params.h`, `tests/unit/params_table.h`, the tables of `docs/design/parameters.md` |
+| Generated from the fault catalogue database | `kernel/include/azos/azos_faults.h`, `hal/drivers/bus_faults.h`, `apps/fcs/include/fcs_faults.h`, `groundstation/js/fault_catalogue.js`, `tests/unit/faults_table.h`, the tables of `docs/design/fault-catalogue.md` |
 
 ### 2.2 Build and verification items
 
 | Item | Path |
 |---|---|
-| Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `sitl`, `coverage`, `trace`, `clean`) |
+| Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `sitl`, `coverage`, `trace`, `rules`, `glossary`, `params`, `params-check`, `clean`) |
+| Data item tools | `tools/azos_db.py` (shared), `tools/gen_params.py`, `tools/gen_faults.py` (generators and checks), `tools/import_params.py`, `tools/import_faults.py` (importers of hand-written headers), `tests/tools/test_data_tools.py` (their tests) |
 | Continuous integration | `.github/workflows/ci.yml` |
 | Unit test framework | `tests/ut.c`, `tests/ut.h` |
 | Unit tests | `tests/unit/main.c`, `tests/unit/test_act.c`, `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c`, `tests/unit/test_buses.c`, `tests/unit/test_cigi.c`, `tests/unit/test_cue.c`, `tests/unit/test_drivetrain.c`, `tests/unit/test_fcs.c`, `tests/unit/test_fms.c`, `tests/unit/test_noise.c`, `tests/unit/test_pad.c`, `tests/unit/test_terrain.c` |
@@ -115,7 +128,7 @@ the baseline commit with the environment below.
 | Operating system | Windows 11 | self-hosted runner `azos-local` (runner 2.338.2) on the same PC: Windows 11 and Ubuntu 24.04 on WSL |
 | C compiler | gcc 11.2.0 | gcc 11.2.0 (Windows job), gcc 13.3.0 (Linux job) |
 | Build | GNU Make 4.3, Git Bash | the same; GNU Make 4.3 under WSL |
-| Python | 3.9.6 | 3.9.6 (Windows job), 3.12.3 (Linux job), for the trace check |
+| Python | 3.9.6 | 3.9.6 (Windows job), 3.12.3 (Linux job), for the trace, rules, glossary and data item tools (standard library only) |
 | git | 2.33.0 | `actions/checkout@v4`; git 2.43 under WSL for the clean export |
 | gcov / gcovr | gcov 13.3 on Ubuntu 24.04 (WSL) for the coverage in SVCP.md section 4; gcovr not installed | not used |
 | Doxygen | not installed for this revision | not used |

@@ -10,10 +10,13 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 43 | 875 | 609 |
+| 57 | 889 | 623 |
 
 ## Contents
 
+- [kernel/include/azos/azos_fault_params.h](#kernelincludeazosazos_fault_paramsh) (1)
+- [kernel/include/azos/azos_faults.h](#kernelincludeazosazos_faultsh) (1)
+- [kernel/include/azos/azos_limits.h](#kernelincludeazosazos_limitsh) (1)
 - [kernel/include/azos/azos_types.h](#kernelincludeazosazos_typesh) (13)
 - [kernel/src/azos_cbit.c](#kernelsrcazos_cbitc) (27)
 - [kernel/src/azos_core.c](#kernelsrcazos_corec) (52)
@@ -26,7 +29,9 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [kernel/src/azos_schedule.c](#kernelsrcazos_schedulec) (16)
 - [ports/host/azos_port_host.c](#portshostazos_port_hostc) (19)
 - [hal/drivers/a429.c](#haldriversa429c) (15)
+- [hal/drivers/bus_faults.h](#haldriversbus_faultsh) (1)
 - [hal/drivers/bus_icd.c](#haldriversbus_icdc) (11)
+- [hal/drivers/bus_params.h](#haldriversbus_paramsh) (1)
 - [hal/drivers/can.c](#haldriverscanc) (11)
 - [hal/drivers/crc.c](#haldriverscrcc) (8)
 - [hal/drivers/e2e.c](#haldriverse2ec) (4)
@@ -35,6 +40,15 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [hal/drivers/spi.c](#haldriversspic) (14)
 - [hal/sitl/hal_sitl.c](#halsitlhal_sitlc) (18)
 - [hal/sitl/hal_sitl_bus.c](#halsitlhal_sitl_busc) (68)
+- [apps/fcs/include/fcs_act_params.h](#appsfcsincludefcs_act_paramsh) (1)
+- [apps/fcs/include/fcs_cue_params.h](#appsfcsincludefcs_cue_paramsh) (1)
+- [apps/fcs/include/fcs_drivetrain_params.h](#appsfcsincludefcs_drivetrain_paramsh) (1)
+- [apps/fcs/include/fcs_envelope_params.h](#appsfcsincludefcs_envelope_paramsh) (1)
+- [apps/fcs/include/fcs_faults.h](#appsfcsincludefcs_faultsh) (1)
+- [apps/fcs/include/fcs_filter_params.h](#appsfcsincludefcs_filter_paramsh) (1)
+- [apps/fcs/include/fcs_fms_params.h](#appsfcsincludefcs_fms_paramsh) (1)
+- [apps/fcs/include/fcs_guid_params.h](#appsfcsincludefcs_guid_paramsh) (1)
+- [apps/fcs/include/fcs_nav_params.h](#appsfcsincludefcs_nav_paramsh) (1)
 - [apps/fcs/lanes/claw_a.c](#appsfcslanesclaw_ac) (11)
 - [apps/fcs/lanes/claw_b.c](#appsfcslanesclaw_bc) (10)
 - [apps/fcs/lanes/claw_c.c](#appsfcslanesclaw_cc) (6)
@@ -57,6 +71,42 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_p0_io.c](#appsfcssrcfcs_p0_ioc) (37)
 - [apps/fcs/src/fcs_util.c](#appsfcssrcfcs_utilc) (8)
 - [apps/fcs/src/fcs_vote.c](#appsfcssrcfcs_votec) (16)
+
+## kernel/include/azos/azos_fault_params.h
+
+Source: [kernel/include/azos/azos_fault_params.h](../../kernel/include/azos/azos_fault_params.h)
+
+### LLR-PRM-KERNEL-FAULTS-001
+
+azos_fault_params.h shall define each parameter of params/kernel_faults.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`AZOS_FAULT_PARAMS_H`](../../kernel/include/azos/azos_fault_params.h#L14)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
+
+## kernel/include/azos/azos_faults.h
+
+Source: [kernel/include/azos/azos_faults.h](../../kernel/include/azos/azos_faults.h)
+
+### LLR-AZOS-CAT-001
+
+AZOS_KERNEL_FAULTS shall list every fault of the kernel catalogue faults/kernel.ini, in its order, with the code, severity and meaning written there.
+
+- Function: [`AZOS_KERNEL_FAULTS`](../../kernel/include/azos/azos_faults.h#L77)
+- Parent HLRs: [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database)
+- Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L135)
+
+## kernel/include/azos/azos_limits.h
+
+Source: [kernel/include/azos/azos_limits.h](../../kernel/include/azos/azos_limits.h)
+
+### LLR-PRM-KERNEL-001
+
+azos_limits.h shall define each parameter of params/kernel.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`AZOS_LIMITS_H`](../../kernel/include/azos/azos_limits.h#L17)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
 
 ## kernel/include/azos/azos_types.h
 
@@ -2090,6 +2140,18 @@ a429_bcd_digits shall extract the first n digits (at most 5) from the positions 
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
 - Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
 
+## hal/drivers/bus_faults.h
+
+Source: [hal/drivers/bus_faults.h](../../hal/drivers/bus_faults.h)
+
+### LLR-HAL-CAT-001
+
+The BP_FLT_* codes and BP_FAULTS shall define every fault of faults/hal_bus.ini with the code written there, and BP_FAULTS shall list them in its order with their severity and text.
+
+- Function: [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L139)
+- Parent HLRs: [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database)
+- Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L135)
+
 ## hal/drivers/bus_icd.c
 
 Source: [hal/drivers/bus_icd.c](../../hal/drivers/bus_icd.c)
@@ -2181,6 +2243,18 @@ bus_can_unpack shall give each field of the entry as its big-endian code (two's 
 - Function: [`bus_can_unpack`](../../hal/drivers/bus_icd.c#L274)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
 - Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+## hal/drivers/bus_params.h
+
+Source: [hal/drivers/bus_params.h](../../hal/drivers/bus_params.h)
+
+### LLR-PRM-HAL-BUS-001
+
+bus_params.h shall define each parameter of params/hal_bus.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`BUS_PARAMS_H`](../../hal/drivers/bus_params.h#L21)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
 
 ## hal/drivers/can.c
 
@@ -3301,6 +3375,114 @@ hal_sitl_annunc_write shall return HAL_E_PARAM for a NULL argument; otherwise co
 - Function: [`hal_sitl_annunc_write`](../../hal/sitl/hal_sitl_bus.c#L2168)
 - Parent HLRs: [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs)
 - Verified by: *no test yet*
+
+## apps/fcs/include/fcs_act_params.h
+
+Source: [apps/fcs/include/fcs_act_params.h](../../apps/fcs/include/fcs_act_params.h)
+
+### LLR-PRM-FCS-ACT-001
+
+fcs_act_params.h shall define each parameter of params/fcs_act.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`FCS_ACT_PARAMS_H`](../../apps/fcs/include/fcs_act_params.h#L18)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
+
+## apps/fcs/include/fcs_cue_params.h
+
+Source: [apps/fcs/include/fcs_cue_params.h](../../apps/fcs/include/fcs_cue_params.h)
+
+### LLR-PRM-FCS-CUE-001
+
+fcs_cue_params.h shall define each parameter of params/fcs_cue.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`FCS_CUE_PARAMS_H`](../../apps/fcs/include/fcs_cue_params.h#L20)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
+
+## apps/fcs/include/fcs_drivetrain_params.h
+
+Source: [apps/fcs/include/fcs_drivetrain_params.h](../../apps/fcs/include/fcs_drivetrain_params.h)
+
+### LLR-PRM-FCS-DRIVETRAIN-001
+
+fcs_drivetrain_params.h shall define each parameter of params/fcs_drivetrain.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`FCS_DRIVETRAIN_PARAMS_H`](../../apps/fcs/include/fcs_drivetrain_params.h#L21)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
+
+## apps/fcs/include/fcs_envelope_params.h
+
+Source: [apps/fcs/include/fcs_envelope_params.h](../../apps/fcs/include/fcs_envelope_params.h)
+
+### LLR-PRM-FCS-ENVELOPE-001
+
+fcs_envelope_params.h shall define each parameter of params/fcs_envelope.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`FCS_ENVELOPE_PARAMS_H`](../../apps/fcs/include/fcs_envelope_params.h#L19)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
+
+## apps/fcs/include/fcs_faults.h
+
+Source: [apps/fcs/include/fcs_faults.h](../../apps/fcs/include/fcs_faults.h)
+
+### LLR-FCS-CAT-001
+
+fcs_fault_t and FCS_FAULTS shall define every fault of faults/fcs.ini with the code written there, and FCS_FAULTS shall list them in its order with their severity and text.
+
+- Function: [`FCS_FAULTS`](../../apps/fcs/include/fcs_faults.h#L188)
+- Parent HLRs: [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database)
+- Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L135)
+
+## apps/fcs/include/fcs_filter_params.h
+
+Source: [apps/fcs/include/fcs_filter_params.h](../../apps/fcs/include/fcs_filter_params.h)
+
+### LLR-PRM-FCS-FILTER-001
+
+fcs_filter_params.h shall define each parameter of params/fcs_filter.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`FCS_FILTER_PARAMS_H`](../../apps/fcs/include/fcs_filter_params.h#L18)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
+
+## apps/fcs/include/fcs_fms_params.h
+
+Source: [apps/fcs/include/fcs_fms_params.h](../../apps/fcs/include/fcs_fms_params.h)
+
+### LLR-PRM-FCS-FMS-001
+
+fcs_fms_params.h shall define each parameter of params/fcs_fms.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`FCS_FMS_PARAMS_H`](../../apps/fcs/include/fcs_fms_params.h#L18)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
+
+## apps/fcs/include/fcs_guid_params.h
+
+Source: [apps/fcs/include/fcs_guid_params.h](../../apps/fcs/include/fcs_guid_params.h)
+
+### LLR-PRM-FCS-GUID-001
+
+fcs_guid_params.h shall define each parameter of params/fcs_guid.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`FCS_GUID_PARAMS_H`](../../apps/fcs/include/fcs_guid_params.h#L16)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
+
+## apps/fcs/include/fcs_nav_params.h
+
+Source: [apps/fcs/include/fcs_nav_params.h](../../apps/fcs/include/fcs_nav_params.h)
+
+### LLR-PRM-FCS-NAV-001
+
+fcs_nav_params.h shall define each parameter of params/fcs_nav.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`FCS_NAV_PARAMS_H`](../../apps/fcs/include/fcs_nav_params.h#L16)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
 
 ## apps/fcs/lanes/claw_a.c
 

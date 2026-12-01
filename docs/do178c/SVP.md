@@ -19,6 +19,7 @@ exercised, and any gap is resolved by adding a requirement, adding a test, or re
 | LLR review | `@llr` blocks, SDD-LLR.md | checklist: complete with respect to the parent HLRs, verifiable, conforms to SDS-standards, no unintended function | review record |
 | Code review | `*.c`, `*.h` | checklist: implements its LLRs and nothing else, conforms to SCS.md, no dead code | review record |
 | Trace analysis | all trace tags | `python3 tools/trace.py --check`, then a manual review of the matrix | console log, trace-matrix.md |
+| Parameter and fault catalogue check | `params/*.ini`, `faults/*.ini` and the files generated from them | `make params-check`: generated files in step, values in range, names and codes unique, fault codes used in code present in the catalogue; the unit test `tests/unit/test_params.c` compares every compiled value and code with the database; review of each entry's unit, range and source (status `reviewed`) | console log, test log, review record |
 | Unit and software integration tests | kernel, HAL, FCS functions | requirements-based test cases in `tests/unit/` | test log |
 | Closed-loop scenario tests | the complete lane software | test cases in `tests/scenarios/` that fly the three-lane software against the aircraft and engine model in `sim/` | test log |
 | Back-to-back tests | the three control laws | same inputs to implementations A, B and C, outputs compared (`tests/unit/test_fcs.c`) | test log |
@@ -89,7 +90,8 @@ matrix, and no coverage credit is taken.
 
 ## 7 Regression and re-verification
 
-CI (`.github/workflows/ci.yml`) builds everything, runs `make test` and the trace check on
+CI (`.github/workflows/ci.yml`) checks the parameter and fault catalogue databases, builds
+everything, runs `make test`, the trace check, the coding-rule ratchet and the glossary check on
 Windows (gcc 11.2) and on a clean export under Ubuntu (WSL, gcc 13.3) on every push to `main` or
 `develop` and on every pull request from the repository, using the self-hosted runner on the
 developer's PC. After a change, the affected

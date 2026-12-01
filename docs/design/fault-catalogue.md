@@ -1,0 +1,353 @@
+# Fault catalogue
+
+Every fault code that AZOS can log is defined in one place: the **fault catalogue database**, one
+text file per code space in [`faults/`](../../faults/). The code lists that the software is built
+with are **generated** from it by `tools/gen_faults.py`:
+
+| Database file | Code space | Generated |
+|---|---|---|
+| `faults/kernel.ini` | AZOS fault log, kernel range 0x0001-0x0FFF | `kernel/include/azos/azos_faults.h` (the `AZOS_KERNEL_FAULTS` X-macro) |
+| `faults/hal_bus.ini` | HAL bus fault log of each lane | `hal/drivers/bus_faults.h` (`BP_FLT_*`, `BP_FAULTS`), included by `bus_params.h` |
+| `faults/fcs.ini` | Flight-software fault log of partition P2, 8-bit codes | `apps/fcs/include/fcs_faults.h` (`fcs_fault_t`, `FCS_FAULTS`), included by `fcs_types.h` |
+| all | | `groundstation/js/fault_catalogue.js` (code to name, severity, text, crew alert, maintenance message) and the tables below |
+
+The constants of the fault log (code ranges, record layout, source field) are parameters:
+`params/kernel_faults.ini`, generated into `kernel/include/azos/azos_fault_params.h`
+([parameters.md](parameters.md)).
+
+Requirement: HLR-AZOS-061 ([SRS-HLR.md](../do178c/SRS-HLR.md)).
+
+## 1 What an entry says
+
+Every point that detects a fault has its own code, and its entry answers the questions of the
+crew, the maintenance engineer and the reviewer:
+
+| Key | Meaning |
+|---|---|
+| `code` | The code (decimal or `0x` hexadecimal), unique in its catalogue and inside the catalogue's `code_min` .. `code_max` |
+| `severity` | On the kernel scale: `INFO`, `ADVISORY`, `CAUTION`, `WARNING`, `FATAL` (`azos_severity_t`) |
+| `log_sev` | The severity the HAL bus log writes (`BP_SEV_*`), when it has its own scale |
+| `text` | Meaning, one sentence (kernel: the meaning string of the catalogue, byte for byte) |
+| `detail` | What the record's detail field holds |
+| `source` | Subsystem that raises it (file names in brackets) |
+| `detection` | Monitor, threshold and persistence: the function or table that raises it, the parameters it uses |
+| `alert` | Crew alert (CAS message) it leads to, or `none` |
+| `maint` | Maintenance message (the name the maintenance page and the bus monitor show) |
+| `response` | What the software does when it is raised (reconfiguration, latch, reset) |
+| `hlr` | The requirements of the monitor (`?` until traced) |
+| `status` | `assumed`, `imported` or `reviewed`, as for parameters |
+
+The file syntax is the one of the parameter database ([parameters.md](parameters.md) section 2):
+a `[catalogue]` section first, then one section per code (named after its symbol), with
+`[group: title]` sections between them. Keys of `[catalogue]`: `header`, `guard`, `template`
+(`kernel`, `enum` or `defines`), `prefix` (every name starts with it), `xmacro` (name of the
+generated X-macro), `enum_type` and `none` (enumeration only), `dal`, `space`, `brief`, `doc`,
+`code_min`, `code_max`, `reserved` (ranges held for other work, `a-b, c-d: reason`), `llr`,
+`trace`.
+
+## 2 Checks
+
+`python3 tools/gen_faults.py --check` (CI, `make params-check`) fails when:
+
+- a generated file differs from what the database gives;
+- a code is used twice in a catalogue, lies outside the catalogue range or in a reserved range;
+- an entry has no code, severity, text, source or status, or an unknown key;
+- an identifier with a catalogue prefix (`AZOS_FLT_`, `BP_FLT_`, `FLT_`) is used in the sources
+  but is not in that catalogue (so a new detection point cannot use a code nobody defined);
+- an entry names an HLR that is not in the SRS.
+
+The unit test `tests/unit/test_params.c` compiles the generated headers and checks every code,
+severity and text of the X-macros against the database, and the kernel's own lookup
+(`azos_fault_def`) against the kernel catalogue.
+
+## 3 Workflow
+
+**Adding a fault.** Add an entry to the catalogue of its code space with a free code (not in a
+reserved range), run `make params`, use the symbol at the detection point. The ground-station
+module and these tables follow.
+
+**Reserved codes.** In `faults/fcs.ini`, 230-239 and 300-339 are held for work in progress on
+other branches. 300-339 does not fit the present 8-bit code of the flight-software fault log
+(`fcs_fault_entry_t::code`); the work that uses them has to widen it.
+
+**Importing.** `python3 tools/import_faults.py` reads a hand-written list (the kernel X-macro,
+the `BP_FLT_*` defines of a hand-written `bus_params.h`, the `fcs_fault_t` enumeration of a
+hand-written `fcs_types.h`) and merges it into the database like `import_params.py`: new codes
+are added, changed codes and texts replace the old ones (texts only while not reviewed), codes
+no longer in the list are removed unless `--keep` is given. It fills the other keys from the
+sources: the maintenance names of `fcs_maint.c` and `sim/devices/busmon.c`, the functions that
+use the code (detection) and their `@trace` HLRs, the detection tables of `fcs_drivetrain.c`,
+the HAL severity of the `HAL_SITL_FAULT` calls, and a crew alert and severity for the
+flight-software codes from the CAS table (marked `assumed`). `--strip` then replaces the
+enumeration in `fcs_types.h` by `#include "fcs_faults.h"`.
+
+## 4 Summary and tables
+
+Generated by `tools/gen_faults.py`.
+
+<!-- BEGIN GENERATED: fault-summary (tools/gen_faults.py; edits here are overwritten) -->
+
+| Database file | Generated header | Code space | Codes | Assumed | Imported | Reviewed | Reserved |
+|---|---|---|---|---|---|---|---|
+| `faults/fcs.ini` | `apps/fcs/include/fcs_faults.h` | FCS fault log of partition P2 (fcs_fault_set, NVM fault records): 8-bit codes 1-255 | 123 | 123 | 0 | 0 | 230-239, 300-339: held for work in progress on other branches; codes above 255 need a wider fcs_fault_entry_t::code |
+| `faults/hal_bus.ini` | `hal/drivers/bus_faults.h` | HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_SITL_FAULT): group (1-7) in the high byte, index (0-31) in the low byte | 72 | 72 | 0 | 0 | - |
+| `faults/kernel.ini` | `kernel/include/azos/azos_faults.h` | AZOS fault log (azos_fault_raise, AZOS_FAULT): kernel range 0x0001-0x0FFF | 34 | 0 | 34 | 0 | - |
+| **total** |  |  | 229 | 195 | 34 | 0 |  |
+
+Severities: INFO 1, ADVISORY 49, CAUTION 145, WARNING 26, FATAL 8.
+
+<!-- END GENERATED: fault-summary -->
+
+<!-- BEGIN GENERATED: fault-tables (tools/gen_faults.py; edits here are overwritten) -->
+
+### faults/fcs.ini
+
+Header `apps/fcs/include/fcs_faults.h`; FCS fault log of partition P2 (fcs_fault_set, NVM fault records): 8-bit codes 1-255; 123 codes.
+
+| Code | Name | Severity | Text | Crew alert | Maintenance | Detection | Response | HLR | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| `1` | `FLT_PBIT_CPU` | CAUTION | PBIT: processor test failed | none | PBIT CPU | fcs_bit.c fcs_bit_pbit_step() | - | HLR-FCS-060 | assumed |
+| `2` | `FLT_PBIT_RAM` | CAUTION | PBIT: RAM test failed | none | PBIT RAM | fcs_bit.c fcs_bit_pbit_step() | - | HLR-FCS-060 | assumed |
+| `3` | `FLT_PBIT_ROM` | CAUTION | PBIT: program CRC wrong | none | PBIT ROM CRC | fcs_bit.c fcs_bit_pbit_step() | - | HLR-FCS-060 | assumed |
+| `4` | `FLT_PBIT_NVM` | CAUTION | PBIT: NVM test failed | none | PBIT NVM | fcs_bit.c fcs_bit_pbit_step() | - | HLR-FCS-060 | assumed |
+| `5` | `FLT_PBIT_WDG` | CAUTION | PBIT: watchdog test failed | none | PBIT WATCHDOG | fcs_bit.c fcs_bit_pbit_step() | - | HLR-FCS-060 | assumed |
+| `6` | `FLT_PBIT_CONFIG` | CAUTION | PBIT: AZOS configuration CRC wrong | none | PBIT CONFIG CRC | fcs_bit.c fcs_bit_pbit_step() | - | HLR-FCS-060 | assumed |
+| `7` | `FLT_PBIT_IO` | CAUTION | PBIT: input/output wrap-around test failed | none | PBIT IO WRAP | fcs_bit.c fcs_bit_pbit_step() | - | HLR-FCS-060 | assumed |
+| `8` | `FLT_PBIT_CCDL` | CAUTION | PBIT: a CCDL partner did not answer within 3 s (recorded, not a failure) | none | PBIT CCDL | fcs_bit.c fcs_bit_pbit_step() | - | HLR-FCS-060 | assumed |
+| `9` | `FLT_PBIT_SENSORS` | CAUTION | PBIT: one of this lane's own IMU, AHRS, inceptor, rotor-speed or servo-position sensors was not valid within 3 s | none | PBIT SENSORS | fcs_bit.c fcs_bit_pbit_step() | - | HLR-FCS-060 | assumed |
+| `20` | `FLT_SENSOR` | ADVISORY | Sensor Detail: group \* 16 + lane. | SENSOR DEGRADED | SENSOR | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `21` | `FLT_INPUT` | CAUTION | Input Detail: input \* 16 + lane. | none | INPUT | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `30` | `FLT_CCDL_LINK` | CAUTION | CCDL link Detail: lane. | none | CCDL LINK | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `31` | `FLT_LANE_VOTED_OUT` | CAUTION | Lane voted out Detail: lane. | FCC LANE A, FCC LANE B, FCC LANE C | LANE VOTED OUT | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `32` | `FLT_LANE_WRAP` | CAUTION | Output wrap Detail: actuator. | none | OUTPUT WRAP | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `33` | `FLT_LANE_MISCOMPARE` | CAUTION | This lane's command miscompared with the vote | none | LANE MISCOMPARE | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `40` | `FLT_OS_BUDGET` | CAUTION | OS budget Detail: process. | none | OS BUDGET | fcs_health.c os_events() | - | HLR-AZOS-013 HLR-FCS-061 | assumed |
+| `41` | `FLT_OS_OVERRUN` | CAUTION | AZOS frame overrun | none | OS FRAME OVERRUN | fcs_health.c os_events() | - | HLR-AZOS-013 HLR-FCS-061 | assumed |
+| `42` | `FLT_OS_SEQUENCE` | CAUTION | AZOS sequence error (a critical process missed its release) | none | OS SEQUENCE | fcs_health.c os_events() | - | HLR-AZOS-013 HLR-FCS-061 | assumed |
+| `43` | `FLT_OS_OTHER` | CAUTION | Other AZOS health-monitor error (detail: error class) | none | OS ERROR | fcs_health.c os_events() | - | HLR-AZOS-013 HLR-FCS-061 | assumed |
+| `50` | `FLT_ACT_TRACK` | CAUTION | Servo tracking Detail: actuator. | none | SERVO TRACKING | fcs_health.c fcs_proc_cbit(); fcs_health.c evaluate_cas() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-072 HLR-FCS-073 HLR-FCS-103 HLR-FCS-112 HLR-FCS-164 HLR-FCS-166 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 HLR-FCS-197 | assumed |
+| `55` | `FLT_HYD_LOW` | CAUTION | Hyd press low Detail: system. | HYD 1 PRESS, HYD 2 PRESS | HYD PRESS LOW | fcs_health.c fcs_proc_cbit(); fcs_health.c evaluate_cas() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-072 HLR-FCS-073 HLR-FCS-103 HLR-FCS-112 HLR-FCS-164 HLR-FCS-166 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 HLR-FCS-197 | assumed |
+| `56` | `FLT_POWER_LOW` | CAUTION | Bus voltage below 24 V | FCC POWER | POWER LOW | fcs_health.c fcs_proc_cbit(); fcs_health.c evaluate_cas() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-072 HLR-FCS-073 HLR-FCS-103 HLR-FCS-112 HLR-FCS-164 HLR-FCS-166 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 HLR-FCS-197 | assumed |
+| `60` | `FLT_ENG_FAIL` | WARNING | Engine fail Detail: engine. | ENG 1 FAIL, ENG 2 FAIL | ENGINE FAIL | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `61` | `FLT_ENG_START_ABORT` | CAUTION | Engine start aborted (detail: engine) | ENG 1 START ABORT, ENG 2 START ABORT | START ABORT | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `62` | `FLT_ENG_OVERTEMP` | CAUTION | TOT above its limit (detail: engine) | ENG 1 TOT HIGH, ENG 2 TOT HIGH | ENGINE TOT | fcs_health.c fcs_proc_cbit(); fcs_health.c evaluate_cas() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-072 HLR-FCS-073 HLR-FCS-103 HLR-FCS-112 HLR-FCS-164 HLR-FCS-166 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 HLR-FCS-197 | assumed |
+| `63` | `FLT_ENG_OVERTORQUE` | CAUTION | Torque above its limit plus 2 % (detail: engine) | ENG 1 OVERTORQUE, ENG 2 OVERTORQUE | ENGINE TORQUE | fcs_health.c fcs_proc_cbit(); fcs_health.c evaluate_cas() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-072 HLR-FCS-073 HLR-FCS-103 HLR-FCS-112 HLR-FCS-164 HLR-FCS-166 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 HLR-FCS-197 | assumed |
+| `64` | `FLT_ENG_N1_HIGH` | CAUTION | N1 above its limit (detail: engine) | none | ENGINE N1 | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `65` | `FLT_ENG_FLAMEOUT` | WARNING | Engine flameout Detail: engine. | ENG 1 FAIL, ENG 2 FAIL, ENG 1 RELIGHT, ENG 2 RELIGHT | ENGINE FLAMEOUT | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `70` | `FLT_NR_LOW` | WARNING | Rotor speed below 95 % in flight | ROTOR LOW | ROTOR LOW | fcs_health.c fcs_proc_cbit(); fcs_health.c evaluate_cas() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-072 HLR-FCS-073 HLR-FCS-103 HLR-FCS-112 HLR-FCS-164 HLR-FCS-166 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 HLR-FCS-197 | assumed |
+| `71` | `FLT_NR_HIGH` | WARNING | Rotor speed above 108 % | ROTOR HIGH | ROTOR HIGH | fcs_health.c fcs_proc_cbit(); fcs_health.c evaluate_cas() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-072 HLR-FCS-073 HLR-FCS-103 HLR-FCS-112 HLR-FCS-164 HLR-FCS-166 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 HLR-FCS-197 | assumed |
+| `80` | `FLT_LAW_DEGRADED` | CAUTION | Control law DEGRADED | FCS DEGRADED | LAW DEGRADED | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `81` | `FLT_LAW_DIRECT` | WARNING | Control law DIRECT | FCS DIRECT | LAW DIRECT | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `90` | `FLT_IBIT_FAIL` | ADVISORY | IBIT fail Detail: step. | IBIT IN PROGRESS | IBIT FAIL | fcs_bit.c ibit_end() | - | HLR-FCS-065 | assumed |
+| `91` | `FLT_CUE_WRITE` | CAUTION | Inceptor cue output rejected by the HAL Detail: lane. | none | INCEPTOR CUE OUTPUT | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `92` | `FLT_CUE_ENG_DATA` | CAUTION | Collective soft stop without valid engine data Detail: lane. | none | CUE ENGINE DATA | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `93` | `FLT_CUE_NAV_DATA` | CAUTION | Envelope shaker without valid attitude Detail: lane. | none | CUE NAV DATA | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `100` | `FLT_MCE_CMD_TIMEOUT` | CAUTION | MCE channel lost its commands (latched by the MCE) | none | MCE CMD TIMEOUT | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `101` | `FLT_MCE_CMD_INVALID` | CAUTION | MCE channel received invalid commands | none | MCE CMD INVALID | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `102` | `FLT_MCE_LVDT` | CAUTION | MCE channel ram LVDT failed | none | MCE LVDT | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `103` | `FLT_MCE_COIL_OPEN` | CAUTION | Coil or winding open | none | MCE COIL OPEN | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `104` | `FLT_MCE_COIL_SHORT` | CAUTION | Coil or winding shorted | none | MCE COIL SHORT | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `105` | `FLT_MCE_PWR_STAGE` | CAUTION | Power stage failed (stuck on, over-current) | none | MCE POWER STAGE | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `106` | `FLT_MCE_ISENSE` | CAUTION | Current sensors disagree | none | MCE CURRENT SENSOR | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `107` | `FLT_MCE_OVERTEMP` | CAUTION | Coil or electronics over temperature | none | MCE OVERTEMP | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `108` | `FLT_MCE_UNDERVOLT` | CAUTION | Channel supply low | none | MCE UNDERVOLT | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `109` | `FLT_MCE_HALT` | CAUTION | MCE processor halted (silent on the bus and the cross-channel link) | none | MCE HALT | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `110` | `FLT_MCE_BUS_LOSS` | CAUTION | Actuator bus to the MCE channel lost (channel alive on the link) | none | MCE BUS LOSS | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `111` | `FLT_MCE_STATUS_INVALID` | CAUTION | MCE status words fail their check word | none | MCE STATUS INVALID | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `112` | `FLT_MCE_NO_STATUS` | CAUTION | No MCE status, cause unknown (no other lane's view) | none | MCE NO STATUS | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `113` | `FLT_MCE_PBIT` | CAUTION | MCE self-test failed at power-up or reset | none | MCE SELF-TEST | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `114` | `FLT_MCE_TEMP_WARN` | CAUTION | Coil or electronics temperature high | none | MCE TEMP HIGH | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `120` | `FLT_ACT_RAM_JAM` | WARNING | Ram jammed Detail: actuator. | ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | ACT RAM JAM | fcs_act_health.c fcs_act_cbit() | - | HLR-FCS-178 HLR-FCS-179 | assumed |
+| `121` | `FLT_ACT_SPOOL_JAM` | WARNING | Main control valve primary slide jammed Detail: actuator. | ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | ACT SPOOL JAM | fcs_act_health.c fcs_act_cbit() | - | HLR-FCS-178 HLR-FCS-179 | assumed |
+| `122` | `FLT_ACT_BYPASS1` | CAUTION | Bypass valve of ram half 1 open with system 1 pressure Detail: actuator. | ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | ACT BYPASS 1 OPEN | fcs_act_health.c fcs_act_cbit() | - | HLR-FCS-178 HLR-FCS-179 | assumed |
+| `123` | `FLT_ACT_BYPASS2` | CAUTION | Bypass valve of ram half 2 open with system 2 pressure Detail: actuator. | ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | ACT BYPASS 2 OPEN | fcs_act_health.c fcs_act_cbit() | - | HLR-FCS-178 HLR-FCS-179 | assumed |
+| `124` | `FLT_ACT_FORCE_FIGHT` | CAUTION | Own channel fights the others: disengaged by the FCC | none | ACT FORCE FIGHT | fcs_act_health.c channel_faults() | - | HLR-FCS-179 HLR-FCS-182 | assumed |
+| `125` | `FLT_ACT_NO_CHANNEL` | WARNING | No engaged channel while the lanes are engaged Detail: actuator. | ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | ACT NO CHANNEL | fcs_act_health.c fcs_act_cbit() | - | HLR-FCS-178 HLR-FCS-179 | assumed |
+| `126` | `FLT_ACT_IBIT_CHANNEL` | CAUTION | IBIT: an actuator does not follow one lane's channel alone | none | ACT IBIT CHANNEL | fcs_bit.c ibit_channels() | - | HLR-FCS-183 | assumed |
+| `130` | `FLT_FMS_ROUTE_CRC` | CAUTION | Route upload: CRC mismatch | none | FMS ROUTE CRC | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `131` | `FLT_FMS_ROUTE_COUNT` | CAUTION | Route upload: waypoint count Detail: count. | none | FMS ROUTE COUNT | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `132` | `FLT_FMS_ROUTE_VALUE` | CAUTION | Route upload: value out of range Detail: waypoint. | none | FMS ROUTE VALUE | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `133` | `FLT_FMS_ROUTE_TYPE` | CAUTION | Route upload: unknown waypoint type Detail: waypoint. | none | FMS ROUTE TYPE | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `134` | `FLT_FMS_ROUTE_LAND` | CAUTION | Route upload: landing point missing or not last Detail: waypoint. | none | FMS ROUTE LANDING | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `135` | `FLT_FMS_ROUTE_LEG` | CAUTION | Route upload: leg too short Detail: waypoint. | none | FMS ROUTE LEG | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `136` | `FLT_FMS_ROUTE_FINAL` | CAUTION | Route upload: final leg too short Detail: waypoint. | none | FMS ROUTE FINAL | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `137` | `FLT_FMS_ROUTE_MISMATCH` | CAUTION | Lanes disagree on the route Detail: lane bits. | none | FMS ROUTE MISMATCH | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `138` | `FLT_FMS_SEQUENCE` | CAUTION | Leg sequencing error Detail: waypoint. | none | FMS SEQUENCING | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `139` | `FLT_FMS_UNSTABLE` | CAUTION | Unstable approach, go-around Detail: gate bits. | none | FMS UNSTABLE APPROACH | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `140` | `FLT_FMS_GA_LIMIT` | CAUTION | Go-around limit reached Detail: go-arounds. | none | FMS GO-AROUND LIMIT | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `141` | `FLT_FMS_BANK_LIMIT` | CAUTION | Bank command at its limit Detail: waypoint. | none | FMS BANK LIMIT | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `142` | `FLT_FMS_PATH_LIMIT` | CAUTION | Vertical path not held Detail: waypoint. | none | FMS PATH LIMIT | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `143` | `FLT_FMS_NAV_LOST` | CAUTION | Navigation invalid in a mission | none | FMS NAV INVALID | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `144` | `FLT_FMS_NAV_RANGE` | CAUTION | Navigation data not finite | none | FMS NAV RANGE | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `145` | `FLT_FMS_ELEV` | CAUTION | Radar ground elevation differs from the flight-plan aerodrome elevation Detail: 1 departure, 2 destination. | none | FMS FIELD ELEVATION | fcs_health.c fms_faults() | - | HLR-FCS-061 HLR-FCS-132 | assumed |
+| `150` | `FLT_ENG_OIL_PRESS` | WARNING | Engine oil pressure low while running | ENG 1 OIL PRESS, ENG 2 OIL PRESS |  | fcs_drivetrain.c k_eng_fault[DTE_OIL_PRESS], persistence FCS_DRV_ENG_OIL_P_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `151` | `FLT_ENG_OIL_TEMP` | CAUTION | Engine oil temperature high | ENG 1 OIL TEMP, ENG 2 OIL TEMP |  | fcs_drivetrain.c k_eng_fault[DTE_OIL_TEMP], persistence FCS_DRV_TEMP_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `152` | `FLT_ENG_CHIP` | CAUTION | Engine chip detector bridged | ENG 1 CHIP, ENG 2 CHIP |  | fcs_drivetrain.c k_eng_fault[DTE_CHIP], persistence FCS_DRV_CHIP_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `153` | `FLT_ENG_N2_HIGH` | WARNING | N2 above the overspeed alert limit | ENG 1 OVERSPEED, ENG 2 OVERSPEED |  | fcs_drivetrain.c k_eng_fault[DTE_N2_HIGH], persistence FCS_DRV_N2_HIGH_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `154` | `FLT_ENG_OSP_TRIP` | WARNING | N2 overspeed trip: the engine was shut down | ENG 1 OVERSPEED, ENG 2 OVERSPEED |  | fcs_drivetrain.c k_eng_fault[DTE_OSP_TRIP], persistence FCS_DRV_LATCHED_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `155` | `FLT_ENG_FREEWHEEL` | CAUTION | N2 above the rotor speed while running: freewheel slipping | none |  | fcs_drivetrain.c k_eng_fault[DTE_FREEWHEEL], persistence FCS_DRV_FREEWHEEL_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `156` | `FLT_FUEL_PRESS` | CAUTION | Engine-inlet fuel pressure low while running | FUEL 1 PRESS, FUEL 2 PRESS |  | fcs_drivetrain.c k_eng_fault[DTE_FUEL_PRESS], persistence FCS_DRV_FUEL_P_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `157` | `FLT_FUEL_FILTER` | CAUTION | Fuel filter impending bypass | FUEL 1 FILTER, FUEL 2 FILTER |  | fcs_drivetrain.c k_eng_fault[DTE_FUEL_FILTER], persistence FCS_DRV_DISCRETE_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `158` | `FLT_FUEL_PUMP` | CAUTION | Supply-tank boost pump of this side not delivering | FUEL 1 PUMP, FUEL 2 PUMP |  | fcs_drivetrain.c k_eng_fault[DTE_FUEL_PUMP], persistence FCS_DRV_DISCRETE_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `159` | `FLT_FUEL_XFER` | CAUTION | Transfer pump of this side not delivering with fuel in the main tank | XFER PUMP |  | fcs_drivetrain.c k_eng_fault[DTE_XFER_PUMP], persistence FCS_DRV_DISCRETE_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `160` | `FLT_FUEL_LOW_LEVEL` | CAUTION | Supply-tank low-level switch of this side closed | FUEL LOW |  | fcs_drivetrain.c k_eng_fault[DTE_LOW_LEVEL], persistence FCS_DRV_LOW_LEVEL_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `161` | `FLT_ENG_MON_INVALID` | CAUTION | Engine monitoring sensors reported invalid | none |  | fcs_drivetrain.c k_eng_fault[DTE_SENS_INVALID], persistence FCS_DRV_DISCRETE_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `162` | `FLT_ENG_MON_RANGE` | CAUTION | Engine monitoring reading out of range | none |  | fcs_drivetrain.c k_eng_fault[DTE_SENS_RANGE], persistence FCS_DRV_DISCRETE_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `170` | `FLT_MGB_OIL_PRESS` | WARNING | Main gearbox oil pressure low with the rotor driven | MGB OIL PRESS |  | fcs_drivetrain.c k_sys_fault[DTS_MGB_OIL_PRESS], persistence FCS_DRV_TEMP_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `171` | `FLT_MGB_OIL_TEMP` | WARNING | Main gearbox oil temperature high | MGB OIL TEMP |  | fcs_drivetrain.c k_sys_fault[DTS_MGB_OIL_TEMP], persistence FCS_DRV_TEMP_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `172` | `FLT_MGB_CHIP` | CAUTION | Main gearbox chip detector bridged | MGB CHIP |  | fcs_drivetrain.c k_sys_fault[DTS_MGB_CHIP], persistence FCS_DRV_CHIP_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `173` | `FLT_TGB_CHIP` | CAUTION | Tail gearbox chip detector bridged | TGB CHIP |  | fcs_drivetrain.c k_sys_fault[DTS_TGB_CHIP], persistence FCS_DRV_CHIP_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `174` | `FLT_TGB_OIL_TEMP` | CAUTION | Tail gearbox oil temperature high | TGB OIL TEMP |  | fcs_drivetrain.c k_sys_fault[DTS_TGB_OIL_TEMP], persistence FCS_DRV_TEMP_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `175` | `FLT_VIB_MR_1R` | CAUTION | Main rotor once-per-revolution vibration high | VIBRATION |  | fcs_drivetrain.c k_sys_fault[DTS_VIB_1R], persistence FCS_DRV_VIB_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `176` | `FLT_VIB_MR_NR` | CAUTION | Main rotor blade-passage vibration high | VIBRATION |  | fcs_drivetrain.c k_sys_fault[DTS_VIB_NR], persistence FCS_DRV_VIB_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `177` | `FLT_VIB_TR_SHAFT` | CAUTION | Tail drive shaft vibration high | VIBRATION |  | fcs_drivetrain.c k_sys_fault[DTS_VIB_TR], persistence FCS_DRV_VIB_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `178` | `FLT_FUEL_LOW_QTY` | CAUTION | Fuel on board below the low-fuel quantity | FUEL LOW |  | fcs_drivetrain.c k_sys_fault[DTS_FUEL_LOW], persistence FCS_DRV_FUEL_LOW_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `179` | `FLT_FUEL_LEAK` | CAUTION | Fuel on board falling faster than the engines burn it | FUEL LEAK |  | fcs_drivetrain.c k_sys_fault[DTS_FUEL_LEAK], persistence FCS_DRV_LATCHED_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `180` | `FLT_DT_SENS_INVALID` | CAUTION | Transmission sensors reported invalid | none |  | fcs_drivetrain.c k_sys_fault[DTS_DT_SENS_INVALID], persistence FCS_DRV_DISCRETE_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `181` | `FLT_DT_SENS_RANGE` | CAUTION | Transmission reading out of range | none |  | fcs_drivetrain.c k_sys_fault[DTS_DT_SENS_RANGE], persistence FCS_DRV_DISCRETE_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `182` | `FLT_FUEL_SENS_INVALID` | CAUTION | Fuel system sensors reported invalid | none |  | fcs_drivetrain.c k_sys_fault[DTS_FUEL_SENS_INVALID], persistence FCS_DRV_DISCRETE_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `183` | `FLT_FUEL_SENS_RANGE` | CAUTION | Fuel quantity reading out of range | none |  | fcs_drivetrain.c k_sys_fault[DTS_FUEL_SENS_RANGE], persistence FCS_DRV_DISCRETE_MS; fcs_drivetrain.c fcs_dt_report_faults() | - | HLR-FCS-166 | assumed |
+| `200` | `FLT_SENSOR_INVALID` | ADVISORY | Sensor invalid indication persisted Detail: group \* 16 + lane. | SENSOR DEGRADED | SENSOR INVALID | fcs_health.c fcs_proc_cbit() | - | HLR-FCS-061 HLR-FCS-063 HLR-FCS-103 HLR-FCS-112 HLR-FCS-166 HLR-FCS-179 HLR-FCS-197 | assumed |
+| `201` | `FLT_IMU_STATUS` | CAUTION | IMU status word reports a failure or saturation Detail: lane. | none | IMU STATUS | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `202` | `FLT_IMU_TEMP` | CAUTION | IMU temperature outside its operating range Detail: lane. | none | IMU TEMP | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `203` | `FLT_IMU_STUCK` | CAUTION | IMU output frozen while the other IMUs change Detail: lane. | none | IMU FROZEN | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `204` | `FLT_IMU_SELFTEST` | CAUTION | IMU self-test failed Detail: lane. | none | IMU SELF-TEST | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `205` | `FLT_PRESS_RANGE` | CAUTION | Raw static or impact pressure out of range Detail: lane. | none | PITOT-STATIC RANGE | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `206` | `FLT_PITOT_HEAT` | CAUTION | Pitot heater current low Detail: lane. | none | PITOT HEAT | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `207` | `FLT_TAT_HEAT` | CAUTION | Air temperature probe heater current low Detail: lane. | none | TAT PROBE HEAT | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `208` | `FLT_TAT_RANGE` | CAUTION | Air temperature probe reading out of range Detail: lane. | none | TAT PROBE RANGE | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `209` | `FLT_TAT_MISCOMPARE` | CAUTION | Air temperature probe disagrees with the others Detail: lane. | none | TAT PROBE MISCOMPARE | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `210` | `FLT_MAG_RANGE` | CAUTION | Magnetometer field strength out of range Detail: lane. | none | MAG FIELD RANGE | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `211` | `FLT_MAG_STUCK` | CAUTION | Magnetometer output frozen while the others change Detail: lane. | none | MAG FROZEN | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `212` | `FLT_COND_FILTER` | CAUTION | A conditioning filter produced a non-finite output and was reset Detail: lane. | none | INPUT FILTER RESET | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `213` | `FLT_NOTCH_SCHED` | CAUTION | Rotor speed invalid: rotor notch filters not scheduled Detail: lane. | none | ROTOR NOTCH UNSCHEDULED | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `214` | `FLT_INCEPT_SPIKE` | CAUTION | Inceptor spikes above the allowed rate Detail: lane. | none | INCEPTOR SPIKES | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `215` | `FLT_BTN_STUCK` | CAUTION | A push button reported pressed continuously Detail: 0. | none | BUTTON STUCK | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `216` | `FLT_AIRSPEED_UNREL` | ADVISORY | Airspeed disagrees with GNSS ground speed and estimated wind Detail: 0. | AIR DATA FAIL | AIRSPEED UNRELIABLE | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `217` | `FLT_BARO_ALT_UNREL` | ADVISORY | Pressure altitude disagrees with GNSS altitude Detail: 0. | AIR DATA FAIL | BARO ALT UNRELIABLE | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `218` | `FLT_BARO_VS_UNREL` | ADVISORY | Pressure vertical speed disagrees with GNSS vertical speed Detail: 0. | AIR DATA FAIL | BARO VS UNRELIABLE | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `219` | `FLT_HDG_DISAGREE` | CAUTION | Magnetic heading disagrees with the AHRS heading Detail: 0. | none | HEADING DISAGREE | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `220` | `FLT_NAV_GNSS_REJECT` | ADVISORY | GNSS rejected by the navigation innovation gate Detail: 0. | GNSS FAIL | NAV GNSS REJECTED | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+| `221` | `FLT_NAV_RESET` | CAUTION | Navigation filter diverged and was reset Detail: 0. | none | NAV FILTER RESET | fcs_cond.c fcs_cond_cbit() | - | HLR-FCS-112 | assumed |
+
+### faults/hal_bus.ini
+
+Header `hal/drivers/bus_faults.h`; HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_SITL_FAULT): group (1-7) in the high byte, index (0-31) in the low byte; 72 codes.
+
+| Code | Name | Severity | Text | Crew alert | Maintenance | Detection | Response | HLR | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| `0x0101` | `BP_FLT_A429_PARITY` | ADVISORY | Word with even parity Detail: channel &lt;&lt; 8 \| label. | none | A429 parity | hal_sitl_bus.c a429_word_in() | - | HLR-HAL-020 HLR-HAL-021 HLR-HAL-035 | assumed |
+| `0x0102` | `BP_FLT_A429_SDI` | ADVISORY | Word with the SDI of another installation Detail: channel &lt;&lt; 8 \| label. | none | A429 SDI | hal_sitl_bus.c a429_word_in() | - | HLR-HAL-020 HLR-HAL-021 HLR-HAL-035 | assumed |
+| `0x0103` | `BP_FLT_A429_SSM` | CAUTION | SSM failure warning or test (onset) Detail: SSM &lt;&lt; 12 \| channel &lt;&lt; 8 \| label. | none | A429 SSM fail | hal_sitl_bus.c a429_word_in() | - | HLR-HAL-020 HLR-HAL-021 HLR-HAL-035 | assumed |
+| `0x0104` | `BP_FLT_A429_TIMEOUT` | CAUTION | Label not refreshed within its timeout (onset) Detail: channel &lt;&lt; 8 \| label. | none | A429 timeout | hal_sitl_bus.c label_fresh() | - | HLR-HAL-021 HLR-HAL-035 | assumed |
+| `0x0105` | `BP_FLT_A429_BCD` | ADVISORY | BCD digit above 9 Detail: channel &lt;&lt; 8 \| label. | none | A429 BCD digit | hal_sitl_bus.c a429_word_in() | - | HLR-HAL-020 HLR-HAL-021 HLR-HAL-035 | assumed |
+| `0x0106` | `BP_FLT_A429_LABEL` | ADVISORY | Label not in the receiver's catalogue Detail: channel &lt;&lt; 8 \| label. | none | A429 unknown label | hal_sitl_bus.c a429_word_in() | - | HLR-HAL-020 HLR-HAL-021 HLR-HAL-035 | assumed |
+| `0x0107` | `BP_FLT_A429_OVERRUN` | ADVISORY | Receive FIFO overrun Detail: channel. | none | A429 FIFO overrun | hal_sitl_bus.c a429_drain() | - | HLR-HAL-020 HLR-HAL-035 | assumed |
+| `0x0108` | `BP_FLT_A429_TXFULL` | ADVISORY | Transmit FIFO full: a word was not sent Detail: label. | none | A429 TX full | hal_sitl_bus.c maint_send() | - | HLR-HAL-020 HLR-HAL-037 | assumed |
+| `0x0109` | `BP_FLT_GNSS_TEAR` | ADVISORY | GNSS fix words not from one burst: fix not used Detail: label. | none | GNSS torn fix | hal_sitl_bus.c hal_sitl_gnss_read() | - | HLR-HAL-002 HLR-HAL-020 HLR-HAL-021 HLR-HAL-033 | assumed |
+| `0x0201` | `BP_FLT_CAN_E2E_CRC` | ADVISORY | Payload CRC wrong (corrupt or masquerade) Detail: message index. | none | CAN E2E CRC | hal_sitl_bus.c can_frame_in() | - | HLR-HAL-022 HLR-HAL-023 HLR-HAL-024 HLR-HAL-035 | assumed |
+| `0x0202` | `BP_FLT_CAN_E2E_REP` | ADVISORY | Alive counter repeated (stuck sender) Detail: message index. | none | CAN E2E repeated | hal_sitl_bus.c can_frame_in() | - | HLR-HAL-022 HLR-HAL-023 HLR-HAL-024 HLR-HAL-035 | assumed |
+| `0x0203` | `BP_FLT_CAN_E2E_SEQ` | ADVISORY | Alive counter jumped (messages lost) Detail: message index. | none | CAN E2E sequence | hal_sitl_bus.c can_frame_in() | - | HLR-HAL-022 HLR-HAL-023 HLR-HAL-024 HLR-HAL-035 | assumed |
+| `0x0204` | `BP_FLT_CAN_ID` | ADVISORY | Identifier not in the receive catalogue Detail: identifier bits 2-17. | none | CAN unknown ID | hal_sitl_bus.c can_frame_in() | - | HLR-HAL-022 HLR-HAL-023 HLR-HAL-024 HLR-HAL-035 | assumed |
+| `0x0205` | `BP_FLT_CAN_RCI` | ADVISORY | Frame with the RCI of another lane Detail: message index. | none | CAN wrong RCI | hal_sitl_bus.c can_frame_in() | - | HLR-HAL-022 HLR-HAL-023 HLR-HAL-024 HLR-HAL-035 | assumed |
+| `0x0206` | `BP_FLT_CAN_DLC` | ADVISORY | Frame with an unexpected length Detail: message index &lt;&lt; 8 \| DLC. | none | CAN wrong DLC | hal_sitl_bus.c can_frame_in() | - | HLR-HAL-022 HLR-HAL-023 HLR-HAL-024 HLR-HAL-035 | assumed |
+| `0x0207` | `BP_FLT_CAN_TIMEOUT` | CAUTION | Message not refreshed within its timeout (onset) Detail: message index. | none | CAN timeout | hal_sitl_bus.c can_fresh() | - | HLR-HAL-024 HLR-HAL-035 | assumed |
+| `0x0208` | `BP_FLT_CAN_BUSOFF` | CAUTION | Controller bus-off (onset) Detail: transmit error count. | none | CAN bus-off | hal_sitl_bus.c can_drain() | - | HLR-HAL-022 HLR-HAL-035 | assumed |
+| `0x0209` | `BP_FLT_CAN_OVERRUN` | ADVISORY | Receive FIFO overrun Detail: frames lost. | none | CAN FIFO overrun | hal_sitl_bus.c can_drain() | - | HLR-HAL-022 HLR-HAL-035 | assumed |
+| `0x020A` | `BP_FLT_CAN_TXFULL` | ADVISORY | Transmit queue full: a command was not sent Detail: message index. | none | CAN TX full | hal_sitl_bus.c can_send() | - | HLR-HAL-022 HLR-HAL-023 HLR-HAL-030 HLR-HAL-035 | assumed |
+| `0x020B` | `BP_FLT_CAN_STATUS` | CAUTION | Node reports its data invalid (onset) Detail: message index. | none | CAN node invalid | hal_sitl_bus.c can_valid() | - | HLR-HAL-024 HLR-HAL-035 | assumed |
+| `0x020C` | `BP_FLT_CAN_PASSIVE` | ADVISORY | Controller error passive (onset) Detail: TEC &lt;&lt; 8 \| REC. | none | CAN error passive | hal_sitl_bus.c can_drain() | - | HLR-HAL-022 HLR-HAL-035 | assumed |
+| `0x020D` | `BP_FLT_CAN_E2E_LOST` | INFO | Alive counter skipped one value: a message was lost, data accepted Detail: message index. | none | CAN E2E lost | hal_sitl_bus.c can_frame_in() | - | HLR-HAL-022 HLR-HAL-023 HLR-HAL-024 HLR-HAL-035 | assumed |
+| `0x020E` | `BP_FLT_CAN_BUSERR` | ADVISORY | Error frames on the bus (bus error interrupt) Detail: error frames since the last report. | none | CAN bus error | hal_sitl_bus.c can_drain() | - | HLR-HAL-022 HLR-HAL-035 | assumed |
+| `0x0301` | `BP_FLT_CCDL_FCS` | ADVISORY | Frame check sequence wrong Detail: sending lane. | none | CCDL FCS | hal_sitl_bus.c ccdl_event() | - | HLR-HAL-025 HLR-HAL-035 | assumed |
+| `0x0302` | `BP_FLT_CCDL_ABORT` | ADVISORY | Frame aborted or too long Detail: sending lane. | none | CCDL abort | hal_sitl_bus.c ccdl_event() | - | HLR-HAL-025 HLR-HAL-035 | assumed |
+| `0x0303` | `BP_FLT_CCDL_ADDR` | ADVISORY | Frame with the address of another lane Detail: sending lane &lt;&lt; 8 \| address. | none | CCDL address | hal_sitl_bus.c ccdl_event() | - | HLR-HAL-025 HLR-HAL-035 | assumed |
+| `0x0304` | `BP_FLT_CCDL_FORMAT` | ADVISORY | Frame too short, wrong control field or channel Detail: sending lane. | none | CCDL format | hal_sitl_bus.c ccdl_event() | - | HLR-HAL-025 HLR-HAL-035 | assumed |
+| `0x0305` | `BP_FLT_CCDL_RXOVR` | ADVISORY | Receive FIFO overrun Detail: sending lane. | none | CCDL RX overrun | hal_sitl_bus.c ccdl_drain() | - | HLR-HAL-025 HLR-HAL-035 | assumed |
+| `0x0306` | `BP_FLT_CCDL_TXFULL` | ADVISORY | Transmit FIFO full: a message was not sent Detail: channel. | none | CCDL TX full | hal_sitl_bus.c hal_sitl_ccdl_send() | - | HLR-HAL-006 HLR-HAL-025 HLR-HAL-035 | assumed |
+| `0x0307` | `BP_FLT_CCDL_SHORT` | ADVISORY | Frame shorter than header and FCS Detail: sending lane. | none | CCDL short frame | hal_sitl_bus.c ccdl_event() | - | HLR-HAL-025 HLR-HAL-035 | assumed |
+| `0x0401` | `BP_FLT_IMU_XFER` | CAUTION | IMU SPI transfer failed Detail: 0. | none | IMU transfer | hal_sitl_bus.c hal_sitl_imu_read() | - | HLR-HAL-002 HLR-HAL-026 HLR-HAL-035 | assumed |
+| `0x0402` | `BP_FLT_IMU_SUM` | ADVISORY | IMU burst checksum wrong Detail: checksum received. | none | IMU checksum | hal_sitl_bus.c hal_sitl_imu_read() | - | HLR-HAL-002 HLR-HAL-026 HLR-HAL-035 | assumed |
+| `0x0403` | `BP_FLT_IMU_DIAG` | CAUTION | IMU diagnostic flags set (onset) Detail: DIAG_STAT. | none | IMU diagnostic | hal_sitl_bus.c hal_sitl_imu_read() | - | HLR-HAL-002 HLR-HAL-026 HLR-HAL-035 | assumed |
+| `0x0404` | `BP_FLT_IMU_STALE` | CAUTION | IMU sample counter stopped (onset) Detail: counter. | none | IMU stale | hal_sitl_bus.c hal_sitl_imu_read() | - | HLR-HAL-002 HLR-HAL-026 HLR-HAL-035 | assumed |
+| `0x0411` | `BP_FLT_AIN_XFER` | CAUTION | Analogue-input SPI transfer failed Detail: 0. | none | ADC transfer | hal_sitl_bus.c ain_sample() | - | HLR-HAL-027 HLR-HAL-035 | assumed |
+| `0x0412` | `BP_FLT_AIN_CRC` | ADVISORY | Analogue-input frame CRC wrong Detail: CRC received. | none | ADC CRC | hal_sitl_bus.c ain_sample() | - | HLR-HAL-027 HLR-HAL-035 | assumed |
+| `0x0413` | `BP_FLT_AIN_STATUS` | ADVISORY | Analogue-input status: data not ready or device error Detail: STATUS. | none | ADC status | hal_sitl_bus.c ain_sample() | - | HLR-HAL-027 HLR-HAL-035 | assumed |
+| `0x0414` | `BP_FLT_AIN_EXC` | CAUTION | RVDT excitation monitor out of range (onset) Detail: mV. | none | RVDT excitation | hal_sitl_bus.c hal_sitl_inceptors_read() | - | HLR-HAL-002 HLR-HAL-027 HLR-HAL-035 | assumed |
+| `0x0415` | `BP_FLT_MAG_XFER` | CAUTION | Magnetometer SPI transfer failed Detail: 0. | none | MAG transfer | hal_sitl_bus.c mag_poll() | - | HLR-HAL-026 HLR-HAL-035 HLR-HAL-039 | assumed |
+| `0x0416` | `BP_FLT_MAG_CRC` | ADVISORY | Magnetometer frame CRC wrong Detail: CRC received. | none | MAG CRC | hal_sitl_bus.c mag_poll() | - | HLR-HAL-026 HLR-HAL-035 HLR-HAL-039 | assumed |
+| `0x0417` | `BP_FLT_MAG_STATUS` | CAUTION | Magnetometer overflow or self-test failure (onset) Detail: STATUS. | none | MAG status | hal_sitl_bus.c mag_poll() | - | HLR-HAL-026 HLR-HAL-035 HLR-HAL-039 | assumed |
+| `0x0501` | `BP_FLT_I2C_NACK` | CAUTION | Transaction not acknowledged after retries Detail: address. | none | I2C NACK | hal_sitl_bus.c i2c_xfer() | - | HLR-HAL-028 HLR-HAL-035 | assumed |
+| `0x0502` | `BP_FLT_I2C_RETRY` | ADVISORY | Transaction retried Detail: address. | none | I2C retry | hal_sitl_bus.c i2c_xfer() | - | HLR-HAL-028 HLR-HAL-035 | assumed |
+| `0x0503` | `BP_FLT_I2C_RANGE` | ADVISORY | Power monitor reading out of range Detail: raw. | none | VBUS range | hal_sitl_bus.c hal_sitl_power_read() | - | HLR-HAL-002 HLR-HAL-028 HLR-HAL-035 | assumed |
+| `0x0504` | `BP_FLT_I2C_AGREE` | ADVISORY | Power monitor reads disagree Detail: raw difference. | none | VBUS disagree | hal_sitl_bus.c hal_sitl_power_read() | - | HLR-HAL-002 HLR-HAL-028 HLR-HAL-035 | assumed |
+| `0x0505` | `BP_FLT_I2C_ID` | CAUTION | Device ID wrong (I/O test) Detail: address. | none | I2C device ID | hal_sitl_bus.c hal_sitl_bit_io() | - | HLR-HAL-003 HLR-HAL-028 HLR-HAL-035 | assumed |
+| `0x0506` | `BP_FLT_I2C_TEMP` | ADVISORY | Temperature reading implausible Detail: raw. | none | temp implausible | hal_sitl_bus.c cbit_board() | - | HLR-HAL-036 HLR-HAL-038 | assumed |
+| `0x0507` | `BP_FLT_NVM_RANGE` | ADVISORY | NVM access outside the FRAM Detail: address. | none | NVM range | hal_sitl_bus.c fram_access() | - | HLR-HAL-007 HLR-HAL-029 HLR-HAL-035 | assumed |
+| `0x0601` | `BP_FLT_DIN_SWITCH` | ADVISORY | Engine switch with both contacts closed Detail: engine. | none | engine switch | hal_sitl_bus.c hal_sitl_cockpit_read() | - | HLR-HAL-002 HLR-HAL-004 HLR-HAL-031 HLR-HAL-035 | assumed |
+| `0x0602` | `BP_FLT_NR_SIGNAL` | CAUTION | Rotor speed pickup: no signal (onset) Detail: 0. | none | NR no signal | hal_sitl_bus.c hal_sitl_rotor_read() | - | HLR-HAL-002 HLR-HAL-031 HLR-HAL-035 | assumed |
+| `0x0701` | `BP_FLT_CB_A429_PARITY` | CAUTION | CBIT: ARINC 429 parity error rate Detail: channel &lt;&lt; 16 \| errors. | none | CBIT A429 parity | hal_sitl_bus.c cbit_a429() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x0702` | `BP_FLT_CB_A429_SSM` | CAUTION | CBIT: ARINC 429 SSM error rate Detail: channel &lt;&lt; 16 \| words. | none | CBIT A429 SSM | hal_sitl_bus.c cbit_a429() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x0703` | `BP_FLT_CB_A429_REFRESH` | CAUTION | CBIT: ARINC 429 label refresh Detail: channel &lt;&lt; 8 \| label. | none | CBIT A429 refresh | hal_sitl_bus.c cbit_a429() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x0704` | `BP_FLT_CB_A429_WRAP` | CAUTION | CBIT: ARINC 429 wrap-around word missing or different Detail: word received. | none | CBIT A429 wrap | hal_sitl_bus.c cbit_a429() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x0705` | `BP_FLT_CB_CAN_PASSIVE` | ADVISORY | CBIT: CAN error passive Detail: TEC &lt;&lt; 8 \| REC. | none | CBIT CAN passive | hal_sitl_bus.c cbit_can() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x0706` | `BP_FLT_CB_CAN_BUSOFF` | CAUTION | CBIT: CAN bus-off Detail: TEC. | none | CBIT CAN bus-off | hal_sitl_bus.c cbit_can() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x0707` | `BP_FLT_CB_CAN_E2E` | CAUTION | CBIT: CAN E2E error rate Detail: errors. | none | CBIT CAN E2E | hal_sitl_bus.c cbit_can() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x0708` | `BP_FLT_CB_CAN_REFRESH` | CAUTION | CBIT: CAN message refresh Detail: message index. | none | CBIT CAN refresh | hal_sitl_bus.c cbit_can() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x0709` | `BP_FLT_CB_CAN_LOAD` | ADVISORY | CBIT: CAN bus load Detail: load %. | none | CBIT CAN load | hal_sitl_bus.c cbit_can() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x070A` | `BP_FLT_CB_CAN_WRAP` | CAUTION | CBIT: CAN self-reception missing or different Detail: frames echoed. | none | CBIT CAN wrap | hal_sitl_bus.c cbit_can() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x070B` | `BP_FLT_CB_CCDL` | CAUTION | CBIT: CCDL frame error rate Detail: partner &lt;&lt; 16 \| errors. | none | CBIT CCDL | hal_sitl_bus.c cbit_links() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x070C` | `BP_FLT_CB_IMU` | CAUTION | CBIT: IMU SPI failures Detail: failures. | none | CBIT IMU | hal_sitl_bus.c cbit_links() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x070D` | `BP_FLT_CB_AIN` | CAUTION | CBIT: analogue-input SPI failures Detail: failures. | none | CBIT ADC | hal_sitl_bus.c cbit_links() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x070E` | `BP_FLT_CB_MAG` | CAUTION | CBIT: magnetometer SPI failures Detail: failures. | none | CBIT MAG | hal_sitl_bus.c cbit_links() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x070F` | `BP_FLT_CB_I2C` | CAUTION | CBIT: I2C failures Detail: failures. | none | CBIT I2C | hal_sitl_bus.c cbit_links() | - | HLR-HAL-036 HLR-HAL-037 | assumed |
+| `0x0710` | `BP_FLT_CB_TEMP_WARN` | ADVISORY | CBIT: board temperature above the warning limit Detail: deg C x 10. | none | CBIT temp warn | hal_sitl_bus.c cbit_board() | - | HLR-HAL-036 HLR-HAL-038 | assumed |
+| `0x0711` | `BP_FLT_CB_TEMP_FAIL` | CAUTION | CBIT: board temperature above the failure limit or unreadable Detail: deg C x 10. | none | CBIT temp fail | hal_sitl_bus.c cbit_board() | - | HLR-HAL-036 HLR-HAL-038 | assumed |
+| `0x0712` | `BP_FLT_CB_VOLT_WARN` | CAUTION | CBIT: power rail outside the warning band Detail: mV. | none | CBIT volt warn | hal_sitl_bus.c cbit_board() | - | HLR-HAL-036 HLR-HAL-038 | assumed |
+| `0x0713` | `BP_FLT_CB_VOLT_FAIL` | CAUTION | CBIT: power rail outside the failure band or unreadable Detail: mV. | none | CBIT volt fail | hal_sitl_bus.c cbit_board() | - | HLR-HAL-036 HLR-HAL-038 | assumed |
+| `0x0714` | `BP_FLT_CB_CUR_WARN` | CAUTION | CBIT: lane current above the warning limit Detail: mA. | none | CBIT current warn | hal_sitl_bus.c cbit_board() | - | HLR-HAL-036 HLR-HAL-038 | assumed |
+| `0x0715` | `BP_FLT_CB_CUR_FAIL` | CAUTION | CBIT: lane current above the failure limit Detail: mA. | none | CBIT current fail | hal_sitl_bus.c cbit_board() | - | HLR-HAL-036 HLR-HAL-038 | assumed |
+| `0x0716` | `BP_FLT_CB_NVM` | CAUTION | CBIT: FRAM page read-back CRC differs or unreadable Detail: page. | none | CBIT NVM CRC | hal_sitl_bus.c cbit_board() | - | HLR-HAL-036 HLR-HAL-038 | assumed |
+
+### faults/kernel.ini
+
+Header `kernel/include/azos/azos_faults.h`; AZOS fault log (azos_fault_raise, AZOS_FAULT): kernel range 0x0001-0x0FFF; 34 codes.
+
+| Code | Name | Severity | Text | Crew alert | Maintenance | Detection | Response | HLR | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| `0x0001` | `AZOS_FLT_FRAME_OVERRUN` | CAUTION | Tick arrived before the previous tick's work finished. Detail: ticks pending. | none |  | azos_core.c azos_tick_isr() | - | HLR-AZOS-002 HLR-AZOS-007 | imported |
+| `0x0002` | `AZOS_FLT_BUDGET` | CAUTION | Process exceeded its execution budget. Detail: execution time, us. | none |  | azos_core.c release_processes() | - | HLR-AZOS-003 HLR-AZOS-004 HLR-AZOS-005 HLR-AZOS-006 HLR-AZOS-017 HLR-AZOS-030 HLR-AZOS-040 HLR-AZOS-046 | imported |
+| `0x0003` | `AZOS_FLT_SEQUENCE` | WARNING | Critical process missed releases in a major frame. Detail: releases missed. | none |  | azos_core.c end_major() | - | HLR-AZOS-014 HLR-AZOS-045 | imported |
+| `0x0004` | `AZOS_FLT_STACK` | WARNING | Process used more stack than its budget. Detail: bytes used. | none |  | azos_core.c check_stack() | - | HLR-AZOS-040 | imported |
+| `0x0010` | `AZOS_FLT_PORT_ACCESS` | WARNING | Partition used a port it does not own. Detail: port index. | none |  | azos_ports.c check_access() | - | HLR-AZOS-011 | imported |
+| `0x0011` | `AZOS_FLT_PORT_OVERFLOW` | ADVISORY | Queuing port full; message discarded. Detail: port index. | none |  | azos_ports.c azos_queuing_send() | - | HLR-AZOS-010 HLR-AZOS-011 HLR-AZOS-037 | imported |
+| `0x0020` | `AZOS_FLT_MEM_BUFFER` | WARNING | Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write. | none |  | azos_memory.c azos_mem_buffer_ok() | - | HLR-AZOS-037 HLR-AZOS-038 | imported |
+| `0x0021` | `AZOS_FLT_MEM_FAULT` | WARNING | Memory protection fault signalled by the port. Detail: region, +0x100 for a write. | none |  | azos_memory.c azos_mem_fault() | - | HLR-AZOS-038 | imported |
+| `0x0030` | `AZOS_FLT_CONFIG_CHECK` | FATAL | Configuration tables changed (on-demand check). Detail: CRC found. | none |  | azos_integrity.c azos_config_check() | - | HLR-AZOS-016 HLR-AZOS-059 | imported |
+| `0x0040` | `AZOS_FLT_CBIT_RAM` | FATAL | CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word. | none |  | azos_cbit.c ram_step() | - | HLR-AZOS-043 | imported |
+| `0x0041` | `AZOS_FLT_CBIT_CODE` | FATAL | CBIT code image CRC differs from the boot reference. Detail: CRC found. | none |  | azos_cbit.c code_step() | - | HLR-AZOS-043 | imported |
+| `0x0042` | `AZOS_FLT_CBIT_CONFIG` | FATAL | CBIT configuration CRC differs from the one at initialisation. Detail: CRC found. | none |  | azos_cbit.c config_step() | - | HLR-AZOS-043 | imported |
+| `0x0043` | `AZOS_FLT_CBIT_CPU` | FATAL | CBIT processor known-answer test failed. Detail: number of the first failing check. | none |  | azos_cbit.c cpu_step() | - | HLR-AZOS-041 | imported |
+| `0x0044` | `AZOS_FLT_CBIT_TIMER` | WARNING | CBIT tick time drifted from the port's reference clock. Detail: drift, us. | none |  | azos_cbit.c timer_step() | - | HLR-AZOS-042 | imported |
+| `0x0045` | `AZOS_FLT_CBIT_WDG` | WARNING | CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us. | none |  | azos_cbit.c wdg_step() | - | HLR-AZOS-045 | imported |
+| `0x0046` | `AZOS_FLT_CBIT_STACK` | WARNING | CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+). | none |  | azos_cbit.c stack_step() | - | HLR-AZOS-047 | imported |
+| `0x0047` | `AZOS_FLT_CBIT_TRAP` | WARNING | CBIT unexpected processor traps counted by the port. Detail: new traps. | none |  | azos_cbit.c trap_step() | - | HLR-AZOS-048 | imported |
+| `0x0060` | `AZOS_FLT_LOG_OVERFLOW` | ADVISORY | Fault log full; oldest record overwritten. Detail: records overwritten so far. | none |  | azos_faults.c append(); azos_faults.c azos_fault_clear() | - | HLR-AZOS-056 HLR-AZOS-057 | imported |
+| `0x0061` | `AZOS_FLT_ACTIVE_FULL` | ADVISORY | Active-fault table full; fault logged without de-duplication. Detail: its code. | none |  | azos_faults.c note(); azos_faults.c azos_fault_clear() | - | HLR-AZOS-056 HLR-AZOS-057 | imported |
+| `0x0062` | `AZOS_FLT_CODE_UNKNOWN` | CAUTION | Fault code in no catalogue. Detail: the code. | none |  | azos_faults.c azos_fault_at() | - | HLR-AZOS-055 HLR-AZOS-056 HLR-AZOS-059 | imported |
+| `0x0063` | `AZOS_FLT_NVM_WRITE` | CAUTION | Fault record could not be written to non-volatile memory. Detail: NVM offset. | none |  | azos_faults.c nvm_put() | - | HLR-AZOS-058 | imported |
+| `0x0064` | `AZOS_FLT_NVM_LOST` | ADVISORY | Fault records overwritten before reaching non-volatile memory. Detail: records lost. | none |  | azos_faults.c nvm_put() | - | HLR-AZOS-058 | imported |
+| `0x0080` | `AZOS_FLT_REPORTED_BUDGET` | CAUTION | Budget error reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x0081` | `AZOS_FLT_REPORTED_FRAME` | CAUTION | Frame overrun reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x0082` | `AZOS_FLT_REPORTED_ACCESS` | WARNING | Access error reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x0083` | `AZOS_FLT_REPORTED_OVERFLOW` | ADVISORY | Port overflow reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x0084` | `AZOS_FLT_REPORTED_SEQUENCE` | WARNING | Sequence error reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x0085` | `AZOS_FLT_REPORTED_APPLICATION` | CAUTION | Application error reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x0086` | `AZOS_FLT_REPORTED_NUMERIC` | CAUTION | Numeric error reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x0087` | `AZOS_FLT_REPORTED_HARDWARE` | FATAL | Hardware error reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x0088` | `AZOS_FLT_REPORTED_CONFIG` | FATAL | Configuration error reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x0089` | `AZOS_FLT_REPORTED_MEMORY` | WARNING | Memory error reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x008A` | `AZOS_FLT_REPORTED_STACK` | WARNING | Stack error reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+| `0x008B` | `AZOS_FLT_REPORTED_IMAGE` | FATAL | Code image error reported through azos_hm_report. Detail: as reported. | none |  | code AZOS_FLT_REPORTED_FIRST + error class of the report; azos_hm.c azos_hm_report_at() | - | HLR-AZOS-012 HLR-AZOS-059 | imported |
+
+<!-- END GENERATED: fault-tables -->
