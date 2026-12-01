@@ -154,9 +154,20 @@ static void raw_update(world_t *w, uint8_t lane)
     for (a = 0; a < HAL_ACTS; a++) {
         double err = fabs(L->drive[a] - h->act[a]);
         double cur = DP_MCE_I_IDLE_A + DP_MCE_I_PER_ERR_A * err;
+        double others = 0.0;
+        uint8_t j, n_others = 0u;
         x->act_current[a] = (cur > DP_MCE_I_MAX_A) ? DP_MCE_I_MAX_A : cur;
         x->act_temp[a] = DP_MCE_TEMP_C + DP_MCE_TEMP_PER_A * x->act_current[a];
-        x->act_force[a] = fmin(DP_FF_PCT_MAX, DP_FF_PCT_PER_UNIT * err);
+        /* Force fight: this channel pushing against the other engaged channels on the same ram. */
+        for (j = 0; j < HAL_LANES; j++) {
+            if (j != lane && w->lane[j].relay) {
+                others += w->lane[j].drive[a];
+                n_others++;
+            }
+        }
+        x->act_force[a] = (L->relay && n_others > 0u)
+                              ? fmin(DP_FF_PCT_MAX, DP_FF_PCT_PER_UNIT * fabs(L->drive[a] - others / (double)n_others))
+                              : 0.0;
     }
     for (k = 0; k < HAL_ENGINES; k++) {
         const heli_engine_t *g = &h->eng[k];

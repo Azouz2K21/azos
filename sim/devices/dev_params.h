@@ -75,7 +75,7 @@
 #define DP_MCE_I_MAX_A 8.0              /**< Motor current limit, A. */
 #define DP_MCE_TEMP_C 42.0              /**< Electronics temperature at rest, deg C. */
 #define DP_MCE_TEMP_PER_A 1.5           /**< Temperature rise per amp of motor current, deg C. */
-#define DP_FF_PCT_PER_UNIT 500.0        /**< Force-fight level per unit of drive-to-position difference, %. */
+#define DP_FF_PCT_PER_UNIT 500.0        /**< Force-fight level per unit of drive difference to the other engaged channels, %. */
 #define DP_FF_PCT_MAX 100.0             /**< Force-fight level limit, %. */
 
 /* EIU, DMU, FQU placeholders (until the engine and drive-train models give these values) */
