@@ -194,7 +194,7 @@ static bool all_channels_engaged(void)
 /* @verifies HLR-FCS-170 HLR-FCS-171 HLR-FCS-173 HLR-FCS-174 HLR-FCS-184 */
 static void s_act_nominal_force_fight(void)
 {
-    double ff_sim = 0.0, ff_fcs = 0.0, eq = 0.0;
+    double ff_sim = 0.0, ff_fcs = 0.0, eq = 0.0, err = 0.0;
     int a, l, phase;
     hover_ready();
     UT_ASSERT(all_channels_engaged());
@@ -214,6 +214,7 @@ static void s_act_nominal_force_fight(void)
             for (a = 0; a < ACT_N; a++) {
                 fcs_act_unit_t u;
                 ff_sim = fmax(ff_sim, act_force_fight_pct(&W.acts.u[a]));
+                err = fmax(err, fabs(W.acts.u[a].x - W.lane[0].tlm.fcs.servo_voted[a]));
                 for (l = 0; l < (int)HAL_LANES; l++) {
                     view_unit(l, (uint8_t)a, &u);
                     ff_fcs = fmax(ff_fcs, u.ff_pct);
@@ -239,7 +240,7 @@ static void s_act_nominal_force_fight(void)
         UT_ASSERT(!W.heli.crashed);
     }
     printf("    hover and cruise manoeuvres: force fight %.1f %% (simulated), %.0f %% (FCS view), "
-           "largest equalisation %.4f\n", ff_sim, ff_fcs, eq);
+           "largest equalisation %.4f, largest ram lag %.3f\n", ff_sim, ff_fcs, eq, err);
     UT_ASSERT(ff_sim < 3.0);
     UT_ASSERT(ff_fcs < 3.0);
     UT_ASSERT(eq <= FCS_ACT_EQ_LIMIT + 1e-4);
