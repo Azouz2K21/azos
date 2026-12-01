@@ -609,19 +609,19 @@ export const AUDIO = {
 // ------------------------------------------------------------------ quality presets
 
 // maxPixelRatio: render resolution cap; antialias: MSAA (reload); shadows / shadowSize (px): sun shadow
-// map; post / ao / bloom: post-processing passes; particles: downwash budget; physicalPaint: clear-coat
+// map; post / bloom: post-processing; particles: downwash budget; physicalPaint: clear-coat
 // paint (reload); envSize (px): reflection cube map; rainScale: rain streak share; anisotropy: texture filtering.
 export const QUALITY_PRESETS = {
   LOW: {
-    maxPixelRatio: 1, antialias: false, shadows: false, shadowSize: 0, post: false, ao: false, bloom: false,
+    maxPixelRatio: 1, antialias: false, shadows: false, shadowSize: 0, post: false, bloom: false,
     particles: 500, physicalPaint: false, envSize: 64, rainScale: 0.5, anisotropy: 2,
   },
   MEDIUM: {
-    maxPixelRatio: 1.25, antialias: true, shadows: true, shadowSize: 2048, post: false, ao: false, bloom: false,
+    maxPixelRatio: 1.25, antialias: true, shadows: true, shadowSize: 2048, post: false, bloom: false,
     particles: 1400, physicalPaint: true, envSize: 128, rainScale: 1, anisotropy: 4,
   },
   HIGH: {
-    maxPixelRatio: 2, antialias: true, shadows: true, shadowSize: 4096, post: true, ao: true, bloom: true,
+    maxPixelRatio: 2, antialias: true, shadows: true, shadowSize: 4096, post: true, bloom: true,
     particles: 2800, physicalPaint: true, envSize: 256, rainScale: 1, anisotropy: 8,
   },
 };
@@ -632,7 +632,6 @@ export const POST = {
   // bloom: THRESHOLD in display terms (linear radiance x exposure): only what clips after tone
   // mapping blooms (sun, lamps), not the bright sky
   BLOOM: { STRENGTH: 0.35, RADIUS: 0.4, THRESHOLD: 2.0 },
-  AO: { RADIUS: 0.6, DISTANCE_EXPONENT: 1, THICKNESS: 1, SCALE: 1, SAMPLES: 16, BLEND: 0.9 }, // m, -, m, -, -, -
 };
 
 // ------------------------------------------------------------------ glTF export (tools/export_heli_glb.py)

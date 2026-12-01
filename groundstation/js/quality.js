@@ -4,8 +4,8 @@
 //   LOW     no shadow map (soft contact shadow only), no MSAA, pixel ratio 1, fewer particles.
 //   MEDIUM  the default: shadow map that follows the aircraft, MSAA, clear-coat paint.
 //           Aimed at 30+ fps on a laptop integrated GPU.
-//   HIGH    bigger shadow map, post-processing (ground-truth ambient occlusion, bloom on the
-//           lights), pixel ratio up to 2, more particles.
+//   HIGH    bigger shadow map, bloom on the lights and the sun, pixel ratio up to 2, more
+//           particles.
 //
 // Antialiasing is a WebGL context option: it takes effect when the page is reloaded. Everything
 // else applies at once. (The logarithmic depth buffer is always on: real terrain is drawn to

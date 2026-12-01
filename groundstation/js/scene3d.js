@@ -326,7 +326,7 @@ export class Scene3D {
     this.postLoading = true;
     try {
       const base = '../vendor/three-addons/postprocessing/';
-      const [EC, RP, OP, GT, BL] = await Promise.all(['EffectComposer.js', 'RenderPass.js', 'OutputPass.js', 'GTAOPass.js', 'UnrealBloomPass.js']
+      const [EC, RP, OP, BL] = await Promise.all(['EffectComposer.js', 'RenderPass.js', 'OutputPass.js', 'UnrealBloomPass.js']
         .map((f) => import(base + f)));
       if (!this.q.post || this.composer) return;
       const r = this.renderer;
@@ -337,20 +337,15 @@ export class Scene3D {
       comp.setPixelRatio(r.getPixelRatio());
       comp.setSize(w, h);
       comp.addPass(new RP.RenderPass(this.scene, this.camera));
-      if (this.q.ao) {
-        const ao = new GT.GTAOPass(this.scene, this.camera, w, h);
-        const P = POST.AO;
-        ao.blendIntensity = P.BLEND;
-        ao.updateGtaoMaterial({ radius: P.RADIUS, distanceExponent: P.DISTANCE_EXPONENT, thickness: P.THICKNESS, scale: P.SCALE, samples: P.SAMPLES });
-        comp.addPass(ao);
-      }
+      // (no screen-space ambient occlusion: three.js GTAO reads a perspective depth buffer, and this
+      // renderer has a logarithmic one, which darkens the whole frame)
       const B = POST.BLOOM;
       if (this.q.bloom) comp.addPass(new BL.UnrealBloomPass(new THREE.Vector2(w, h), B.STRENGTH, B.RADIUS, B.THRESHOLD / this.renderer.toneMappingExposure));
       comp.addPass(new OP.OutputPass());
       this.composer = comp;
     } catch (err) {
       this.postFailed = true;
-      reportError('3D post-processing', `not available, drawing without ambient occlusion and bloom (${(err && err.message) || err})`);
+      reportError('3D post-processing', `not available, drawing without bloom (${(err && err.message) || err})`);
     } finally {
       this.postLoading = false;
     }
