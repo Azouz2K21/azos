@@ -13,6 +13,9 @@
 
 static fcs_p0_t P0;
 
+/** Engine torque in the hover of the tests, %. */
+#define TQ 80.0f
+
 /** A lane in a steady hover: NORMAL law, VSPEED heave, both engines flying, every sensor valid. */
 static void hover(void)
 {
@@ -34,6 +37,8 @@ static void hover(void)
     P0.eng.tq_margin = 40.0f;
     P0.eng.tot_margin = 100.0f;
     P0.eng.n1_margin = 20.0f;
+    P0.v.eng[0].torque = TQ;
+    P0.v.eng[1].torque = TQ;
     P0.claw_out.axis[AXIS_COLL] = 0.6f;
 }
 
@@ -77,7 +82,7 @@ static void t_cue_soft_stop_limits(void)
     P0.eng.tq_margin = 10.0f;
     P0.eng.tot_margin = 4.0f;
     fcs_cue_compute(&P0);
-    UT_NEAR(P0.cue.own.coll_stop, lever(CUE_K_CLIMB_HOVER * 4.0 * CUE_TQ_PER_TOT * w_per_n), 1e-4);
+    UT_NEAR(P0.cue.own.coll_stop, lever(CUE_K_CLIMB_HOVER * 4.0 * CUE_TQF_PER_TOT * TQ * w_per_n), 1e-4);
     UT_EQ(P0.cue.own.stop_src, HAL_CUE_STOP_TOT);
 
     /* N1 closest */
@@ -85,7 +90,15 @@ static void t_cue_soft_stop_limits(void)
     P0.eng.tq_margin = 10.0f;
     P0.eng.n1_margin = 0.4f;
     fcs_cue_compute(&P0);
-    UT_NEAR(P0.cue.own.coll_stop, lever(CUE_K_CLIMB_HOVER * 0.4 * CUE_TQ_PER_N1 * w_per_n), 1e-4);
+    UT_NEAR(P0.cue.own.coll_stop, lever(CUE_K_CLIMB_HOVER * 0.4 * CUE_TQF_PER_N1 * TQ * w_per_n), 1e-4);
+    /* the torque equivalent goes with the present torque: the same N1 margin at a lower torque
+     * leaves less power */
+    hover();
+    P0.eng.tq_margin = 10.0f;
+    P0.eng.n1_margin = 0.4f;
+    P0.v.eng[0].torque = P0.v.eng[1].torque = TQ * 0.5f;
+    fcs_cue_compute(&P0);
+    UT_NEAR(P0.cue.own.coll_stop, lever(CUE_K_CLIMB_HOVER * 0.4 * CUE_TQF_PER_N1 * TQ * 0.5 * w_per_n), 1e-3);
     UT_EQ(P0.cue.own.stop_src, HAL_CUE_STOP_N1);
 
     /* climbing already: the stop is above the present climb; forward flight halves the sensitivity */

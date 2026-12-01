@@ -15,10 +15,19 @@
 
 /* ---- Collective soft stop at the power limit (HLR-FCS-191, HLR-FCS-192) ------------------ */
 
-/** Torque equivalent of 1 deg C of TOT margin, % per deg C (model: 5.0 deg C and 5.0 % torque per % N1). */
-#define CUE_TQ_PER_TOT 1.0f
-/** Torque equivalent of 1 % of N1 margin, % per % (model engine map: 22.6 kW per % N1 at 450 kW). */
-#define CUE_TQ_PER_N1 5.0f
+/**
+ * Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C. The model
+ * engine gives 5.3 deg C of TOT per % N1 (corrected TOT map at 95 % corrected N1), and the
+ * torque slope below makes this 0.05 / 5.3 = 0.0095 of the present torque per deg C.
+ */
+#define CUE_TQF_PER_TOT 0.0095f
+/**
+ * Torque equivalent of 1 % of N1 margin, fraction of the present torque per %: engine power goes
+ * as ((N1c - 62) / 38)^1.8 in the model, so dP / P = 1.8 / (N1c - 62) = 0.047 to 0.054 per %
+ * from 100 to 95 % corrected N1 (checked in the simulator at 30 deg C and 2500 m: hover
+ * torque 72 %, N1 2.7 % below its limit, 80 % power available at the limit).
+ */
+#define CUE_TQF_PER_N1 0.05f
 /** Shaft power of one engine per % torque at 100 % rotor speed, W (450 kW / 100 %). */
 #define CUE_W_PER_TQ 4500.0f
 /** Nominal gross weight, N (2700 kg x 9.80665 m/s^2). */

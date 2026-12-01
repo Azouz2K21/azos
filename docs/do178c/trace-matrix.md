@@ -38,8 +38,8 @@ the LLR.
 | [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link) | Cross-channel data link | A | 2 | 0 | 1 |
 | [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory) | Data bus, maintenance port and non-volatile memory | A | 5 | 0 | 1 |
 | [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs) | Crew annunciator outputs | B | 5 | 0 | 1 |
-| [HLR-HAL-050](SRS-HLR.md#hlr-hal-050-inceptor-cue-output) | Inceptor cue output | A | 3 | 0 | 0 |
-| [HLR-HAL-051](SRS-HLR.md#hlr-hal-051-inceptor-cue-range-check-and-reporting) | Inceptor cue range check and reporting | A | 3 | 0 | 0 |
+| [HLR-HAL-050](SRS-HLR.md#hlr-hal-050-inceptor-cue-output) | Inceptor cue output | A | 3 | 3 | 5 |
+| [HLR-HAL-051](SRS-HLR.md#hlr-hal-051-inceptor-cue-range-check-and-reporting) | Inceptor cue range check and reporting | A | 3 | 3 | 1 |
 | [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software) | Partitioned lane software | A | 11 | 0 | 2 |
 | [HLR-FCS-002](SRS-HLR.md#hlr-fcs-002-triplex-lanes-with-dissimilar-control-laws) | Triplex lanes with dissimilar control laws | A | 8 | 0 | 1 |
 | [HLR-FCS-003](SRS-HLR.md#hlr-fcs-003-lane-state) | Lane state | A | 5 | 0 | 2 |
@@ -100,14 +100,14 @@ the LLR.
 | [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal) | Maintenance terminal | D | 23 | 0 | 2 |
 | [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit) | Engine start inhibit | A | 4 | 0 | 1 |
 | [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry) | Telemetry | D | 11 | 0 | 0 |
-| [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing) | Tactile cueing | A | 10 | 0 | 0 |
-| [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit) | Collective soft stop at the power limit | A | 12 | 0 | 0 |
-| [HLR-FCS-192](SRS-HLR.md#hlr-fcs-192-soft-stop-at-the-one-engine-inoperative-limits) | Soft stop at the one-engine-inoperative limits | A | 5 | 0 | 0 |
-| [HLR-FCS-193](SRS-HLR.md#hlr-fcs-193-collective-detent) | Collective detent | A | 3 | 0 | 0 |
-| [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker) | Envelope shaker | A | 7 | 0 | 0 |
-| [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues) | Cross-lane vote of the cues | A | 8 | 0 | 0 |
-| [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data) | Cue inhibition and invalid data | A | 13 | 0 | 0 |
-| [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting) | Cue fault reporting | A | 20 | 0 | 0 |
+| [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing) | Tactile cueing | A | 10 | 4 | 4 |
+| [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit) | Collective soft stop at the power limit | A | 12 | 8 | 4 |
+| [HLR-FCS-192](SRS-HLR.md#hlr-fcs-192-soft-stop-at-the-one-engine-inoperative-limits) | Soft stop at the one-engine-inoperative limits | A | 5 | 5 | 2 |
+| [HLR-FCS-193](SRS-HLR.md#hlr-fcs-193-collective-detent) | Collective detent | A | 3 | 3 | 2 |
+| [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker) | Envelope shaker | A | 7 | 7 | 3 |
+| [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues) | Cross-lane vote of the cues | A | 8 | 4 | 4 |
+| [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data) | Cue inhibition and invalid data | A | 13 | 13 | 3 |
+| [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting) | Cue fault reporting | A | 20 | 12 | 3 |
 
 ## Detail
 
@@ -512,19 +512,23 @@ Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_s
 
 ### HLR-HAL-050 Inceptor cue output
 
+Tests naming this HLR: [`s_cue_power_limit_climb`](../../tests/scenarios/test_cue_scenarios.c#L73), [`s_cue_bank_shaker`](../../tests/scenarios/test_cue_scenarios.c#L123), [`s_cue_oei_soft_stop`](../../tests/scenarios/test_cue_scenarios.c#L168), [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322), [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CUE-024](SDD-LLR.md#llr-fcs-cue-024) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L390) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-025](SDD-LLR.md#llr-fcs-cue-025) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L390) (fcs_cue.c) | *none* |
-| [LLR-HAL-SITL-030](SDD-LLR.md#llr-hal-sitl-030) | [`s_inceptor_cue_write`](../../hal/sitl/hal_sitl.c#L339) (hal_sitl.c) | *none* |
+| [LLR-FCS-CUE-024](SDD-LLR.md#llr-fcs-cue-024) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L396) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322) |
+| [LLR-FCS-CUE-025](SDD-LLR.md#llr-fcs-cue-025) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L396) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322) |
+| [LLR-HAL-SITL-030](SDD-LLR.md#llr-hal-sitl-030) | [`s_inceptor_cue_write`](../../hal/sitl/hal_sitl.c#L339) (hal_sitl.c) | [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378) |
 
 ### HLR-HAL-051 Inceptor cue range check and reporting
 
+Tests naming this HLR: [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-SITL-030](SDD-LLR.md#llr-hal-sitl-030) | [`s_inceptor_cue_write`](../../hal/sitl/hal_sitl.c#L339) (hal_sitl.c) | *none* |
-| [LLR-HAL-SITL-031](SDD-LLR.md#llr-hal-sitl-031) | [`hal_fault_cue_reject`](../../hal/sitl/hal_sitl.c#L314) (hal_sitl.c) | *none* |
-| [LLR-HAL-SITL-032](SDD-LLR.md#llr-hal-sitl-032) | [`in_unit`](../../hal/sitl/hal_sitl.c#L326) (hal_sitl.c) | *none* |
+| [LLR-HAL-SITL-030](SDD-LLR.md#llr-hal-sitl-030) | [`s_inceptor_cue_write`](../../hal/sitl/hal_sitl.c#L339) (hal_sitl.c) | [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378) |
+| [LLR-HAL-SITL-031](SDD-LLR.md#llr-hal-sitl-031) | [`hal_fault_cue_reject`](../../hal/sitl/hal_sitl.c#L314) (hal_sitl.c) | [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378) |
+| [LLR-HAL-SITL-032](SDD-LLR.md#llr-hal-sitl-032) | [`in_unit`](../../hal/sitl/hal_sitl.c#L326) (hal_sitl.c) | [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378) |
 
 ### HLR-FCS-001 Partitioned lane software
 
@@ -1555,12 +1559,14 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 ### HLR-FCS-190 Tactile cueing
 
+Tests naming this HLR: [`s_cue_power_limit_climb`](../../tests/scenarios/test_cue_scenarios.c#L73), [`s_cue_bank_shaker`](../../tests/scenarios/test_cue_scenarios.c#L123), [`s_cue_oei_soft_stop`](../../tests/scenarios/test_cue_scenarios.c#L168), [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CUE-020](SDD-LLR.md#llr-fcs-cue-020) | [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L314) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-021](SDD-LLR.md#llr-fcs-cue-021) | [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L314) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-024](SDD-LLR.md#llr-fcs-cue-024) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L390) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-025](SDD-LLR.md#llr-fcs-cue-025) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L390) (fcs_cue.c) | *none* |
+| [LLR-FCS-CUE-020](SDD-LLR.md#llr-fcs-cue-020) | [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L320) (fcs_cue.c) | [`t_cue_inactive_phase`](../../tests/unit/test_cue.c#L53) |
+| [LLR-FCS-CUE-021](SDD-LLR.md#llr-fcs-cue-021) | [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L320) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67) |
+| [LLR-FCS-CUE-024](SDD-LLR.md#llr-fcs-cue-024) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L396) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322) |
+| [LLR-FCS-CUE-025](SDD-LLR.md#llr-fcs-cue-025) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L396) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322) |
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L468) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L468) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L468) (fcs_guidance.c) | *none* |
@@ -1570,16 +1576,18 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 ### HLR-FCS-191 Collective soft stop at the power limit
 
+Tests naming this HLR: [`s_cue_power_limit_climb`](../../tests/scenarios/test_cue_scenarios.c#L73), [`s_cue_oei_soft_stop`](../../tests/scenarios/test_cue_scenarios.c#L168), [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CUE-001](SDD-LLR.md#llr-fcs-cue-001) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-002](SDD-LLR.md#llr-fcs-cue-002) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-003](SDD-LLR.md#llr-fcs-cue-003) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-004](SDD-LLR.md#llr-fcs-cue-004) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-005](SDD-LLR.md#llr-fcs-cue-005) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-011](SDD-LLR.md#llr-fcs-cue-011) | [`lever_of_hdot`](../../apps/fcs/src/fcs_cue.c#L48) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-012](SDD-LLR.md#llr-fcs-cue-012) | [`cue_delivering`](../../apps/fcs/src/fcs_cue.c#L65) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-014](SDD-LLR.md#llr-fcs-cue-014) | [`cue_speed`](../../apps/fcs/src/fcs_cue.c#L91) (fcs_cue.c) | *none* |
+| [LLR-FCS-CUE-001](SDD-LLR.md#llr-fcs-cue-001) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145) |
+| [LLR-FCS-CUE-002](SDD-LLR.md#llr-fcs-cue-002) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145) |
+| [LLR-FCS-CUE-003](SDD-LLR.md#llr-fcs-cue-003) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131) |
+| [LLR-FCS-CUE-004](SDD-LLR.md#llr-fcs-cue-004) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180) |
+| [LLR-FCS-CUE-005](SDD-LLR.md#llr-fcs-cue-005) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131) |
+| [LLR-FCS-CUE-011](SDD-LLR.md#llr-fcs-cue-011) | [`lever_of_hdot`](../../apps/fcs/src/fcs_cue.c#L48) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67) |
+| [LLR-FCS-CUE-012](SDD-LLR.md#llr-fcs-cue-012) | [`cue_delivering`](../../apps/fcs/src/fcs_cue.c#L65) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67) |
+| [LLR-FCS-CUE-014](SDD-LLR.md#llr-fcs-cue-014) | [`cue_speed`](../../apps/fcs/src/fcs_cue.c#L91) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67) |
 | [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L515) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L515) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L515) (fcs_engine.c) | *none* |
@@ -1587,81 +1595,93 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 ### HLR-FCS-192 Soft stop at the one-engine-inoperative limits
 
+Tests naming this HLR: [`s_cue_oei_soft_stop`](../../tests/scenarios/test_cue_scenarios.c#L168), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CUE-001](SDD-LLR.md#llr-fcs-cue-001) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-002](SDD-LLR.md#llr-fcs-cue-002) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-003](SDD-LLR.md#llr-fcs-cue-003) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-004](SDD-LLR.md#llr-fcs-cue-004) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-005](SDD-LLR.md#llr-fcs-cue-005) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
+| [LLR-FCS-CUE-001](SDD-LLR.md#llr-fcs-cue-001) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145) |
+| [LLR-FCS-CUE-002](SDD-LLR.md#llr-fcs-cue-002) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145) |
+| [LLR-FCS-CUE-003](SDD-LLR.md#llr-fcs-cue-003) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131) |
+| [LLR-FCS-CUE-004](SDD-LLR.md#llr-fcs-cue-004) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180) |
+| [LLR-FCS-CUE-005](SDD-LLR.md#llr-fcs-cue-005) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131) |
 
 ### HLR-FCS-193 Collective detent
 
+Tests naming this HLR: [`s_cue_power_limit_climb`](../../tests/scenarios/test_cue_scenarios.c#L73), [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CUE-006](SDD-LLR.md#llr-fcs-cue-006) | [`detent`](../../apps/fcs/src/fcs_cue.c#L202) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-007](SDD-LLR.md#llr-fcs-cue-007) | [`detent`](../../apps/fcs/src/fcs_cue.c#L202) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-008](SDD-LLR.md#llr-fcs-cue-008) | [`detent`](../../apps/fcs/src/fcs_cue.c#L202) (fcs_cue.c) | *none* |
+| [LLR-FCS-CUE-006](SDD-LLR.md#llr-fcs-cue-006) | [`detent`](../../apps/fcs/src/fcs_cue.c#L208) (fcs_cue.c) | [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180) |
+| [LLR-FCS-CUE-007](SDD-LLR.md#llr-fcs-cue-007) | [`detent`](../../apps/fcs/src/fcs_cue.c#L208) (fcs_cue.c) | [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180) |
+| [LLR-FCS-CUE-008](SDD-LLR.md#llr-fcs-cue-008) | [`detent`](../../apps/fcs/src/fcs_cue.c#L208) (fcs_cue.c) | [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180) |
 
 ### HLR-FCS-194 Envelope shaker
 
+Tests naming this HLR: [`s_cue_power_limit_climb`](../../tests/scenarios/test_cue_scenarios.c#L73), [`s_cue_bank_shaker`](../../tests/scenarios/test_cue_scenarios.c#L123), [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CUE-009](SDD-LLR.md#llr-fcs-cue-009) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-010](SDD-LLR.md#llr-fcs-cue-010) | [`ramp`](../../apps/fcs/src/fcs_cue.c#L34) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-015](SDD-LLR.md#llr-fcs-cue-015) | [`shake_add`](../../apps/fcs/src/fcs_cue.c#L239) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-016](SDD-LLR.md#llr-fcs-cue-016) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-017](SDD-LLR.md#llr-fcs-cue-017) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-018](SDD-LLR.md#llr-fcs-cue-018) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-019](SDD-LLR.md#llr-fcs-cue-019) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
+| [LLR-FCS-CUE-009](SDD-LLR.md#llr-fcs-cue-009) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-010](SDD-LLR.md#llr-fcs-cue-010) | [`ramp`](../../apps/fcs/src/fcs_cue.c#L34) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-015](SDD-LLR.md#llr-fcs-cue-015) | [`shake_add`](../../apps/fcs/src/fcs_cue.c#L245) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-016](SDD-LLR.md#llr-fcs-cue-016) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-017](SDD-LLR.md#llr-fcs-cue-017) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-018](SDD-LLR.md#llr-fcs-cue-018) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-019](SDD-LLR.md#llr-fcs-cue-019) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
 
 ### HLR-FCS-195 Cross-lane vote of the cues
+
+Tests naming this HLR: [`s_cue_power_limit_climb`](../../tests/scenarios/test_cue_scenarios.c#L73), [`s_cue_bank_shaker`](../../tests/scenarios/test_cue_scenarios.c#L123), [`s_cue_oei_soft_stop`](../../tests/scenarios/test_cue_scenarios.c#L168), [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-CTL-001](SDD-LLR.md#llr-fcs-ctl-001) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L23) (fcs_control.c) | *none* |
 | [LLR-FCS-CTL-002](SDD-LLR.md#llr-fcs-ctl-002) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L23) (fcs_control.c) | *none* |
-| [LLR-FCS-CUE-022](SDD-LLR.md#llr-fcs-cue-022) | [`fcs_cue_pack`](../../apps/fcs/src/fcs_cue.c#L342) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-023](SDD-LLR.md#llr-fcs-cue-023) | [`vote_bits`](../../apps/fcs/src/fcs_cue.c#L360) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-024](SDD-LLR.md#llr-fcs-cue-024) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L390) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-025](SDD-LLR.md#llr-fcs-cue-025) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L390) (fcs_cue.c) | *none* |
+| [LLR-FCS-CUE-022](SDD-LLR.md#llr-fcs-cue-022) | [`fcs_cue_pack`](../../apps/fcs/src/fcs_cue.c#L348) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322) |
+| [LLR-FCS-CUE-023](SDD-LLR.md#llr-fcs-cue-023) | [`vote_bits`](../../apps/fcs/src/fcs_cue.c#L366) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322) |
+| [LLR-FCS-CUE-024](SDD-LLR.md#llr-fcs-cue-024) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L396) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322) |
+| [LLR-FCS-CUE-025](SDD-LLR.md#llr-fcs-cue-025) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L396) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322) |
 | [LLR-FCS-OUT-006](SDD-LLR.md#llr-fcs-out-006) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L643) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-007](SDD-LLR.md#llr-fcs-out-007) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L643) (fcs_p0_io.c) | *none* |
 
 ### HLR-FCS-196 Cue inhibition and invalid data
 
+Tests naming this HLR: [`t_cue_inactive_phase`](../../tests/unit/test_cue.c#L53), [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145), [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CUE-001](SDD-LLR.md#llr-fcs-cue-001) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-002](SDD-LLR.md#llr-fcs-cue-002) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-003](SDD-LLR.md#llr-fcs-cue-003) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-004](SDD-LLR.md#llr-fcs-cue-004) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-005](SDD-LLR.md#llr-fcs-cue-005) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-009](SDD-LLR.md#llr-fcs-cue-009) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-013](SDD-LLR.md#llr-fcs-cue-013) | [`cue_inactive_phase`](../../apps/fcs/src/fcs_cue.c#L77) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-016](SDD-LLR.md#llr-fcs-cue-016) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-017](SDD-LLR.md#llr-fcs-cue-017) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-018](SDD-LLR.md#llr-fcs-cue-018) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-019](SDD-LLR.md#llr-fcs-cue-019) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-020](SDD-LLR.md#llr-fcs-cue-020) | [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L314) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-021](SDD-LLR.md#llr-fcs-cue-021) | [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L314) (fcs_cue.c) | *none* |
+| [LLR-FCS-CUE-001](SDD-LLR.md#llr-fcs-cue-001) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145) |
+| [LLR-FCS-CUE-002](SDD-LLR.md#llr-fcs-cue-002) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145) |
+| [LLR-FCS-CUE-003](SDD-LLR.md#llr-fcs-cue-003) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131) |
+| [LLR-FCS-CUE-004](SDD-LLR.md#llr-fcs-cue-004) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180) |
+| [LLR-FCS-CUE-005](SDD-LLR.md#llr-fcs-cue-005) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131) |
+| [LLR-FCS-CUE-009](SDD-LLR.md#llr-fcs-cue-009) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-013](SDD-LLR.md#llr-fcs-cue-013) | [`cue_inactive_phase`](../../apps/fcs/src/fcs_cue.c#L77) (fcs_cue.c) | [`t_cue_inactive_phase`](../../tests/unit/test_cue.c#L53) |
+| [LLR-FCS-CUE-016](SDD-LLR.md#llr-fcs-cue-016) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-017](SDD-LLR.md#llr-fcs-cue-017) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-018](SDD-LLR.md#llr-fcs-cue-018) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-019](SDD-LLR.md#llr-fcs-cue-019) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-020](SDD-LLR.md#llr-fcs-cue-020) | [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L320) (fcs_cue.c) | [`t_cue_inactive_phase`](../../tests/unit/test_cue.c#L53) |
+| [LLR-FCS-CUE-021](SDD-LLR.md#llr-fcs-cue-021) | [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L320) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67) |
 
 ### HLR-FCS-197 Cue fault reporting
 
+Tests naming this HLR: [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145), [`t_cue_shaker`](../../tests/unit/test_cue.c#L220), [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CUE-001](SDD-LLR.md#llr-fcs-cue-001) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-002](SDD-LLR.md#llr-fcs-cue-002) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-003](SDD-LLR.md#llr-fcs-cue-003) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-004](SDD-LLR.md#llr-fcs-cue-004) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-005](SDD-LLR.md#llr-fcs-cue-005) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-009](SDD-LLR.md#llr-fcs-cue-009) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-016](SDD-LLR.md#llr-fcs-cue-016) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-017](SDD-LLR.md#llr-fcs-cue-017) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-018](SDD-LLR.md#llr-fcs-cue-018) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-019](SDD-LLR.md#llr-fcs-cue-019) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L269) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-024](SDD-LLR.md#llr-fcs-cue-024) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L390) (fcs_cue.c) | *none* |
-| [LLR-FCS-CUE-025](SDD-LLR.md#llr-fcs-cue-025) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L390) (fcs_cue.c) | *none* |
+| [LLR-FCS-CUE-001](SDD-LLR.md#llr-fcs-cue-001) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145) |
+| [LLR-FCS-CUE-002](SDD-LLR.md#llr-fcs-cue-002) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145) |
+| [LLR-FCS-CUE-003](SDD-LLR.md#llr-fcs-cue-003) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131) |
+| [LLR-FCS-CUE-004](SDD-LLR.md#llr-fcs-cue-004) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180) |
+| [LLR-FCS-CUE-005](SDD-LLR.md#llr-fcs-cue-005) | [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131) |
+| [LLR-FCS-CUE-009](SDD-LLR.md#llr-fcs-cue-009) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-016](SDD-LLR.md#llr-fcs-cue-016) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-017](SDD-LLR.md#llr-fcs-cue-017) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-018](SDD-LLR.md#llr-fcs-cue-018) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-019](SDD-LLR.md#llr-fcs-cue-019) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L275) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
+| [LLR-FCS-CUE-024](SDD-LLR.md#llr-fcs-cue-024) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L396) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322) |
+| [LLR-FCS-CUE-025](SDD-LLR.md#llr-fcs-cue-025) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L396) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L208) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L208) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L208) (fcs_health.c) | *none* |

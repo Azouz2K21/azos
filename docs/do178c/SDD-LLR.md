@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 24 | 390 | 135 |
+| 24 | 390 | 163 |
 
 ## Contents
 
@@ -1057,7 +1057,7 @@ hal_fault_cue_reject shall add one to the cue-reject counter of the register blo
 
 - Function: [`hal_fault_cue_reject`](../../hal/sitl/hal_sitl.c#L314)
 - Parent HLRs: [HLR-HAL-051](SRS-HLR.md#hlr-hal-051-inceptor-cue-range-check-and-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378)
 
 ### LLR-HAL-SITL-032
 
@@ -1065,7 +1065,7 @@ in_unit shall return true when the value is a number within 0 to 1 inclusive (a 
 
 - Function: [`in_unit`](../../hal/sitl/hal_sitl.c#L326)
 - Parent HLRs: [HLR-HAL-051](SRS-HLR.md#hlr-hal-051-inceptor-cue-range-check-and-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378)
 
 ### LLR-HAL-SITL-030
 
@@ -1073,7 +1073,7 @@ inceptor_cue_write shall copy the cue to its register and count the write when t
 
 - Function: [`s_inceptor_cue_write`](../../hal/sitl/hal_sitl.c#L339)
 - Parent HLRs: [HLR-HAL-050](SRS-HLR.md#hlr-hal-050-inceptor-cue-output), [HLR-HAL-051](SRS-HLR.md#hlr-hal-051-inceptor-cue-range-check-and-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378)
 
 ### LLR-HAL-SITL-028
 
@@ -1521,7 +1521,7 @@ ramp shall return (x - onset) / (full - onset) limited to 0..1, so that the leve
 
 - Function: [`ramp`](../../apps/fcs/src/fcs_cue.c#L34)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
 
 ### LLR-FCS-CUE-011
 
@@ -1529,7 +1529,7 @@ lever_of_hdot shall return, for a vertical speed at or above 0, the top of the h
 
 - Function: [`lever_of_hdot`](../../apps/fcs/src/fcs_cue.c#L48)
 - Parent HLRs: [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67)
 
 ### LLR-FCS-CUE-012
 
@@ -1537,7 +1537,7 @@ cue_delivering shall be true for the engine states FLY and OEI.
 
 - Function: [`cue_delivering`](../../apps/fcs/src/fcs_cue.c#L65)
 - Parent HLRs: [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67)
 
 ### LLR-FCS-CUE-013
 
@@ -1545,7 +1545,7 @@ cue_inactive_phase shall be true for the phases POWER_UP, PBIT, GROUND_OFF, MAIN
 
 - Function: [`cue_inactive_phase`](../../apps/fcs/src/fcs_cue.c#L77)
 - Parent HLRs: [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_inactive_phase`](../../tests/unit/test_cue.c#L53)
 
 ### LLR-FCS-CUE-014
 
@@ -1553,167 +1553,167 @@ cue_speed shall return the voted airspeed when air data are valid and the airspe
 
 - Function: [`cue_speed`](../../apps/fcs/src/fcs_cue.c#L91)
 - Parent HLRs: [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67)
 
 ### LLR-FCS-CUE-001
 
 The soft stop shall be at 1 (none), with no limit source, on the ground, in AUTOROTATION or when no engine delivers power (FLY or OEI); its filter shall then be reset.
 
-- Function: [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130)
+- Function: [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131)
 - Parent HLRs: [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-192](SRS-HLR.md#hlr-fcs-192-soft-stop-at-the-one-engine-inoperative-limits), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145)
 
 ### LLR-FCS-CUE-002
 
 Airborne with an engine delivering power whose voted sensor group is not valid, the soft stop shall be at 1 (none), its filter reset, and the engine-data cue fault (CUE_FLT_ENG) set.
 
-- Function: [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130)
+- Function: [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131)
 - Parent HLRs: [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-192](SRS-HLR.md#hlr-fcs-192-soft-stop-at-the-one-engine-inoperative-limits), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c#L145)
 
 ### LLR-FCS-CUE-003
 
-Otherwise the power margin shall be the smallest of the torque margin, the TOT margin times CUE_TQ_PER_TOT and the N1 margin times CUE_TQ_PER_N1 published by P1 (percent torque, to the limits P1 applies, all-engines or OEI), with the limit giving it as the source; the excess power shall be margin x CUE_W_PER_TQ x the number of engines delivering power x rotor speed / CUE_NR_REF.
+Otherwise the power margin shall be the smallest of the torque margin, the TOT margin times CUE_TQF_PER_TOT times the mean voted torque of the engines delivering power, and the N1 margin times CUE_TQF_PER_N1 times that torque (margins published by P1, in percent torque, to the limits P1 applies, all-engines or OEI), with the limit giving it as the source; the excess power shall be margin x CUE_W_PER_TQ x the number of engines delivering power x rotor speed / CUE_NR_REF.
 
-- Function: [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130)
+- Function: [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131)
 - Parent HLRs: [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-192](SRS-HLR.md#hlr-fcs-192-soft-stop-at-the-one-engine-inoperative-limits), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131)
 
 ### LLR-FCS-CUE-004
 
 The climb sensitivity k shall go linearly from CUE_K_CLIMB_HOVER at 0 to CUE_K_CLIMB_FWD at CUE_V_CLIMB_FWD and above (speed of LLR-FCS-CUE-014). In the vertical-speed heave modes (VSPEED, ALT HOLD) the raw stop shall be the lever position (LLR-FCS-CUE-011) of the present vertical speed plus k x excess power / CUE_WEIGHT_N; in the other heave modes it shall be this lane's collective output plus excess power x CUE_COLL_PER_W x k / CUE_K_CLIMB_HOVER.
 
-- Function: [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130)
+- Function: [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131)
 - Parent HLRs: [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-192](SRS-HLR.md#hlr-fcs-192-soft-stop-at-the-one-engine-inoperative-limits), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180)
 
 ### LLR-FCS-CUE-005
 
 The soft stop shall be the raw stop through a first-order filter of time constant CUE_STOP_TAU (initialised to the raw stop), limited to 0..1; the limit source shall be reported only when the stop is below 1, and the OEI flag shall be P1's one-engine-inoperative indication.
 
-- Function: [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L130)
+- Function: [`soft_stop`](../../apps/fcs/src/fcs_cue.c#L131)
 - Parent HLRs: [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-192](SRS-HLR.md#hlr-fcs-192-soft-stop-at-the-one-engine-inoperative-limits), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67), [`t_cue_soft_stop_oei`](../../tests/unit/test_cue.c#L131)
 
 ### LLR-FCS-CUE-006
 
 In NORMAL law with the heave mode GROUND, VSPEED or ALT HOLD (the vertical-speed lever schedule) the detent shall be at FCS_LEVER_DETENT_POS.
 
-- Function: [`detent`](../../apps/fcs/src/fcs_cue.c#L202)
+- Function: [`detent`](../../apps/fcs/src/fcs_cue.c#L208)
 - Parent HLRs: [HLR-FCS-193](SRS-HLR.md#hlr-fcs-193-collective-detent)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180)
 
 ### LLR-FCS-CUE-007
 
 With the heave mode DIRECT, airborne, a valid altitude, a vertical speed below CUE_TRIM_HDOT and a bank below CUE_TRIM_PHI, the trim collective shall follow this lane's collective output through a first-order filter of time constant CUE_TRIM_TAU (initialised to it); on the ground the trim shall be forgotten. The detent shall be at the trim collective once one is held.
 
-- Function: [`detent`](../../apps/fcs/src/fcs_cue.c#L202)
+- Function: [`detent`](../../apps/fcs/src/fcs_cue.c#L208)
 - Parent HLRs: [HLR-FCS-193](SRS-HLR.md#hlr-fcs-193-collective-detent)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180)
 
 ### LLR-FCS-CUE-008
 
 Otherwise (NR governing in autorotation, no trim held) the detent shall be negative (no detent).
 
-- Function: [`detent`](../../apps/fcs/src/fcs_cue.c#L202)
+- Function: [`detent`](../../apps/fcs/src/fcs_cue.c#L208)
 - Parent HLRs: [HLR-FCS-193](SRS-HLR.md#hlr-fcs-193-collective-detent)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_direct_and_detent`](../../tests/unit/test_cue.c#L180)
 
 ### LLR-FCS-CUE-015
 
 shake_add shall raise the shaker level to the condition's level when that is larger and set the condition's source bit when its level is above 0.
 
-- Function: [`shake_add`](../../apps/fcs/src/fcs_cue.c#L239)
+- Function: [`shake_add`](../../apps/fcs/src/fcs_cue.c#L245)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
 
 ### LLR-FCS-CUE-009
 
 On the ground the shaker level shall be 0 with no source.
 
-- Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L269)
+- Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L275)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
 
 ### LLR-FCS-CUE-016
 
 Airborne with valid attitude, the bank and pitch conditions shall ramp (LLR-FCS-CUE-010) from CUE_ENV_ONSET x the limit to the limit + CUE_ENV_OVER, the limits being those of the NORMAL law (FCS_ENV_PHI_LIM_FWD, FCS_ENV_THETA_LIM_FWD in forward flight, FCS_ENV_PHI_LIM_TRC, FCS_ENV_THETA_LIM_TRC at low speed) and CUE_PHI_LIM_DIRECT, CUE_THETA_LIM_DIRECT in the DEGRADED and DIRECT laws.
 
-- Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L269)
+- Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L275)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
 
 ### LLR-FCS-CUE-017
 
 With valid air data and an airspeed of at least CUE_IAS_VALID the speed condition shall ramp from CUE_VNE_ONSET to CUE_VNE; with a valid rotor speed the low-rotor condition shall ramp from CUE_NR_ONSET down to CUE_NR_FULL.
 
-- Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L269)
+- Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L275)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
 
 ### LLR-FCS-CUE-018
 
 With valid velocity and altitude, and the height above ground invalid or above CUE_VRS_MIN_AGL, the vortex-ring condition shall be the descent-rate ramp from CUE_VRS_SINK_ONSET to CUE_VRS_SINK_FULL times the ground-speed ramp from CUE_VRS_SPD_CLEAR down to CUE_VRS_SPD_FULL.
 
-- Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L269)
+- Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L275)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
 
 ### LLR-FCS-CUE-019
 
 Airborne without valid attitude or air data, the navigation-data cue fault (CUE_FLT_NAV) shall be set.
 
-- Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L269)
+- Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L275)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
 
 ### LLR-FCS-CUE-020
 
 fcs_cue_compute shall clear the engine-data and navigation-data cue faults and, in the phases of LLR-FCS-CUE-013, give an invalid cue at rest: soft stop 1, no detent, shaker 0, no sources, with the soft-stop filter and the trim reset.
 
-- Function: [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L314)
+- Function: [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L320)
 - Parent HLRs: [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_inactive_phase`](../../tests/unit/test_cue.c#L53)
 
 ### LLR-FCS-CUE-021
 
 In the other phases it shall compute the soft stop, the detent and the shaker and mark the cue valid.
 
-- Function: [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L314)
+- Function: [`fcs_cue_compute`](../../apps/fcs/src/fcs_cue.c#L320)
 - Parent HLRs: [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67)
 
 ### LLR-FCS-CUE-022
 
 fcs_cue_pack shall copy the soft stop, detent and shaker level to the cue values of the command message, the shaker sources and the limit source to their fields, and set CUE_FLAG_VALID and CUE_FLAG_OEI from the cue.
 
-- Function: [`fcs_cue_pack`](../../apps/fcs/src/fcs_cue.c#L342)
+- Function: [`fcs_cue_pack`](../../apps/fcs/src/fcs_cue.c#L348)
 - Parent HLRs: [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322)
 
 ### LLR-FCS-CUE-023
 
 vote_bits shall set each bit of the result that is set in more than half of the lanes taking part (LLR-FCS-VOT-004).
 
-- Function: [`vote_bits`](../../apps/fcs/src/fcs_cue.c#L360)
+- Function: [`vote_bits`](../../apps/fcs/src/fcs_cue.c#L366)
 - Parent HLRs: [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322)
 
 ### LLR-FCS-CUE-024
 
 fcs_cue_output shall vote each cue value (LLR-FCS-VOT-001) over the lanes taking part in the servo vote (LLR-FCS-OUT-003), the shaker sources and flags bit by bit (LLR-FCS-CUE-023), and take the limit source of the lane whose soft stop is closest to the voted one; with no lane taking part it shall use this lane's own cue.
 
-- Function: [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L390)
+- Function: [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L396)
 - Parent HLRs: [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-HAL-050](SRS-HLR.md#hlr-hal-050-inceptor-cue-output)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322)
 
 ### LLR-FCS-CUE-025
 
 It shall write the voted cue through the HAL inceptor-cue output and set the output cue fault (CUE_FLT_WRITE) when the HAL does not return HAL_OK, clearing it otherwise.
 
-- Function: [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L390)
+- Function: [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L396)
 - Parent HLRs: [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-HAL-050](SRS-HLR.md#hlr-hal-050-inceptor-cue-output)
-- Verified by: *no test yet*
+- Verified by: [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L322)
 
 ## apps/fcs/src/fcs_engine.c
 

@@ -111,10 +111,11 @@ static float cue_speed(const fcs_p0_t *p0) /* rules: allow TYPES -- until azos_t
  *      valid, the soft stop shall be at 1 (none), its filter reset, and the engine-data cue
  *      fault (CUE_FLT_ENG) set.
  * @llr LLR-FCS-CUE-003 Otherwise the power margin shall be the smallest of the torque margin,
- *      the TOT margin times CUE_TQ_PER_TOT and the N1 margin times CUE_TQ_PER_N1 published by
- *      P1 (percent torque, to the limits P1 applies, all-engines or OEI), with the limit giving
- *      it as the source; the excess power shall be margin x CUE_W_PER_TQ x the number of
- *      engines delivering power x rotor speed / CUE_NR_REF.
+ *      the TOT margin times CUE_TQF_PER_TOT times the mean voted torque of the engines
+ *      delivering power, and the N1 margin times CUE_TQF_PER_N1 times that torque (margins
+ *      published by P1, in percent torque, to the limits P1 applies, all-engines or OEI), with
+ *      the limit giving it as the source; the excess power shall be margin x CUE_W_PER_TQ x the
+ *      number of engines delivering power x rotor speed / CUE_NR_REF.
  * @llr LLR-FCS-CUE-004 The climb sensitivity k shall go linearly from CUE_K_CLIMB_HOVER at 0 to
  *      CUE_K_CLIMB_FWD at CUE_V_CLIMB_FWD and above (speed of LLR-FCS-CUE-014). In the
  *      vertical-speed heave modes (VSPEED, ALT HOLD) the raw stop shall be the lever position
@@ -132,12 +133,14 @@ static void soft_stop(fcs_p0_t *p0, hal_inceptor_cue_t *c)
     fcs_cue_state_t *s = &p0->cue;
     const msg_eng_to_fcs_t *e = &p0->eng;
     float n_eng = 0.0f; /* rules: allow TYPES -- until azos_types.h */
+    float tq_sum = 0.0f; /* rules: allow TYPES -- until azos_types.h */
     bool eng_ok = true; /* rules: allow TYPES -- until azos_types.h */
     uint8_t i; /* rules: allow TYPES -- until azos_types.h */
 
     for (i = 0u; i < HAL_ENGINES; i++) {
         if (cue_delivering(e->state[i])) {
             n_eng += 1.0f;
+            tq_sum += p0->v.eng[i].torque;
             if (!p0->v.ok[(uint8_t)SG_ENG1 + i]) { /* rules: allow TYPES -- until azos_types.h */
                 eng_ok = false;
             }
@@ -153,16 +156,19 @@ static void soft_stop(fcs_p0_t *p0, hal_inceptor_cue_t *c)
         s->fault = (uint8_t)(s->fault | CUE_FLT_ENG); /* rules: allow TYPES -- until azos_types.h */
     } else {
         float margin = e->tq_margin; /* rules: allow TYPES -- until azos_types.h */
+        float tq = tq_sum / n_eng; /* rules: allow TYPES -- until azos_types.h */
+        float m_tot = e->tot_margin * CUE_TQF_PER_TOT * tq; /* rules: allow TYPES -- until azos_types.h */
+        float m_n1 = e->n1_margin * CUE_TQF_PER_N1 * tq; /* rules: allow TYPES -- until azos_types.h */
         uint8_t src = (uint8_t)HAL_CUE_STOP_TORQUE; /* rules: allow TYPES -- until azos_types.h */
         float power; /* rules: allow TYPES -- until azos_types.h */
         float k; /* rules: allow TYPES -- until azos_types.h */
         float raw; /* rules: allow TYPES -- until azos_types.h */
-        if ((e->tot_margin * CUE_TQ_PER_TOT) < margin) {
-            margin = e->tot_margin * CUE_TQ_PER_TOT;
+        if (m_tot < margin) {
+            margin = m_tot;
             src = (uint8_t)HAL_CUE_STOP_TOT; /* rules: allow TYPES -- until azos_types.h */
         }
-        if ((e->n1_margin * CUE_TQ_PER_N1) < margin) {
-            margin = e->n1_margin * CUE_TQ_PER_N1;
+        if (m_n1 < margin) {
+            margin = m_n1;
             src = (uint8_t)HAL_CUE_STOP_N1; /* rules: allow TYPES -- until azos_types.h */
         }
         power = margin * CUE_W_PER_TQ * n_eng * (p0->v.nr / CUE_NR_REF);

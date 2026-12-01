@@ -1110,6 +1110,8 @@ static void s_tail_rotor_drive_failure(void)
     UT_ASSERT(!W.tr_drive_fail);
 }
 
+void suite_cue_scenarios(void);
+
 int main(void)
 {
     static const ut_case_t cases[] = {
@@ -1150,6 +1152,7 @@ int main(void)
     };
     int failures;
     (void)ut_run("Closed-loop scenarios", cases, UT_COUNT(cases));
+    suite_cue_scenarios();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }
