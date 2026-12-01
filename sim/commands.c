@@ -314,7 +314,7 @@ static bool terrain_from_file(world_t *w, const char *path)
         world_event(w, "WARN", "Terrain not loaded: %s", err);
         return false;
     }
-    if (fabs(t.lat - w->geo_lat) > 1e-4 || fabs(t.lon - w->geo_lon) > 1e-4) {
+    if (fabs(t.lat - w->geo_lat) > TERRAIN_ORIGIN_TOL_DEG || fabs(t.lon - w->geo_lon) > TERRAIN_ORIGIN_TOL_DEG) {
         world_event(w, "WARN", "Terrain not loaded: %s was made for %.5f %.5f, the origin is %.5f %.5f", path, t.lat,
                     t.lon, w->geo_lat, w->geo_lon);
         terrain_free(&t);
@@ -322,6 +322,7 @@ static bool terrain_from_file(world_t *w, const char *path)
     }
     terrain_free(&w->terrain);
     w->terrain = t; /* takes the grid */
+    w->off_grid = false;
     world_event(w, "INFO", "Terrain: %d x %d points at %.0f m (%.1f x %.1f km), %.0f to %.0f m above the origin",
                 t.nx, t.ny, t.spacing, (t.nx - 1) * t.spacing / 1000.0, (t.ny - 1) * t.spacing / 1000.0, t.h_min,
                 t.h_max);
@@ -334,8 +335,13 @@ static bool cmd_geo(world_t *w, char **tok, int n)
     if (n >= 5 && strcmp(tok[1], "origin") == 0 && num(tok[2], &lat) && num(tok[3], &lon) && num(tok[4], &elev)) {
         char name[sizeof(w->geo_name)] = "";
         char path[400];
-        int i;
-        if (fabs(lat) > 89.0 || fabs(lon) > 180.0 || elev < -500.0 || elev > 9000.0) return false;
+        int i, skipped = 0;
+        terrain_find_t found;
+        if (fabs(lat) > GEO_MAX_LAT_DEG || fabs(lon) > GEO_MAX_LON_DEG || elev < GEO_MIN_ELEV_M || elev > GEO_MAX_ELEV_M) {
+            world_event(w, "WARN", "Origin refused: %s %s %s is outside lat +-%.0f, lon +-%.0f, elevation %.0f..%.0f m",
+                        tok[2], tok[3], tok[4], GEO_MAX_LAT_DEG, GEO_MAX_LON_DEG, GEO_MIN_ELEV_M, GEO_MAX_ELEV_M);
+            return false;
+        }
         for (i = 5; i < n; i++) {
             if (strlen(name) + strlen(tok[i]) + 2u > sizeof(name)) break;
             if (i > 5) strcat(name, " ");
@@ -345,15 +351,27 @@ static bool cmd_geo(world_t *w, char **tok, int n)
         w->geo_lon = lon;
         w->geo_elev = elev;
         snprintf(w->geo_name, sizeof(w->geo_name), "%s", name);
-        w->env.elev = clampd(elev, -400.0, 5000.0);
+        w->env.elev = clampd(elev, GEO_ENV_ELEV_MIN_M, GEO_ENV_ELEV_MAX_M);
+        if (w->env.elev != elev) {
+            world_event(w, "WARN", "Field elevation for the atmosphere limited to %.0f m", w->env.elev);
+        }
         terrain_free(&w->terrain);
+        w->off_grid = false;
         sim_scenario_clear(w);
         world_event(w, "INFO", "Origin %s%s%.5f %.5f, elevation %.0f m", name, name[0] ? ": " : "", lat, lon, elev);
-        if (terrain_find(w->terrain_dir, lat, lon, path, sizeof(path))) {
+        found = terrain_find(w->terrain_dir, lat, lon, path, sizeof(path), &skipped);
+        if (skipped > 0) {
+            world_event(w, "WARN", "Terrain folder %s: %d grid file(s) unreadable or corrupt, skipped", w->terrain_dir,
+                        skipped);
+        }
+        if (found == TERRAIN_FOUND) {
             (void)terrain_from_file(w, path);
+        } else if (found == TERRAIN_NO_FOLDER) {
+            world_event(w, "INFO", "Terrain folder %s not found: flat ground (tools/build_terrain.py makes grids)",
+                        w->terrain_dir[0] ? w->terrain_dir : "(none set)");
         } else {
-            world_event(w, "INFO", "No terrain grid for this origin in %s: flat ground",
-                        w->terrain_dir[0] ? w->terrain_dir : "(none)");
+            world_event(w, "INFO", "No terrain grid for this origin in %s: flat ground (tools/build_terrain.py makes one)",
+                        w->terrain_dir);
         }
         world_reset(w, HELI_RESET_GROUND);
         return true;
@@ -362,6 +380,7 @@ static bool cmd_geo(world_t *w, char **tok, int n)
         bool on_ground = w->heli.wow || w->heli.crashed;
         if (strcmp(tok[2], "off") == 0) {
             terrain_free(&w->terrain);
+            w->off_grid = false;
             world_event(w, "INFO", "Terrain off: flat ground");
         } else if (!terrain_from_file(w, tok[2])) {
             return false;

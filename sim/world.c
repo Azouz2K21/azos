@@ -405,10 +405,10 @@ void world_init(world_t *w, const char *nvm_dir)
     uint8_t i, k;
     memset(w, 0, sizeof(*w));
     snprintf(w->nvm_dir, sizeof(w->nvm_dir), "%s", (nvm_dir != NULL) ? nvm_dir : "");
-    w->geo_lat = WORLD_GEO_LAT;
-    w->geo_lon = WORLD_GEO_LON;
-    snprintf(w->geo_name, sizeof(w->geo_name), "%s", WORLD_GEO_NAME);
-    snprintf(w->terrain_dir, sizeof(w->terrain_dir), "%s", "terrain_cache");
+    w->geo_lat = GEO_DEFAULT_LAT;
+    w->geo_lon = GEO_DEFAULT_LON;
+    snprintf(w->geo_name, sizeof(w->geo_name), "%s", GEO_DEFAULT_NAME);
+    snprintf(w->terrain_dir, sizeof(w->terrain_dir), "%s", TERRAIN_DEFAULT_DIR);
     terrain_init(&w->terrain);
     w->rng = 0x1234567u;
     for (i = 0; i < HAL_LANES; i++) {
@@ -1019,6 +1019,14 @@ void world_step(world_t *w)
     }
     memcpy(w->hin.act_fault, w->act_fault, sizeof(w->hin.act_fault));
     env_step(w);
+    if (w->terrain.loaded) {
+        bool out = !terrain_inside(&w->terrain, w->heli.pos[0], w->heli.pos[1]);
+        if (out != w->off_grid) {
+            w->off_grid = out;
+            world_event(w, out ? "WARN" : "INFO", "%s", out ? "Aircraft left the terrain grid: ground height held at the grid edge"
+                                                            : "Aircraft back over the terrain grid");
+        }
+    }
 
     if (w->hold) {
         uint8_t n_on = 0, n_eng = 0;

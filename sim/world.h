@@ -173,12 +173,10 @@ typedef struct {
     char geo_name[64];             /**< Origin name ("" when none was given). */
     terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
     char terrain_dir[200];         /**< Folder searched for a grid after "geo origin" ("" for none). */
+    bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
 } world_t;
 
-/** Default origin: the simulator's own pad (groundstation/js/geo.js DEFAULT_ORIGIN). */
-#define WORLD_GEO_LAT 52.0
-#define WORLD_GEO_LON 5.0
-#define WORLD_GEO_NAME "AZOS pad"
+
 
 void world_init(world_t *w, const char *nvm_dir);
 void world_reset(world_t *w, heli_reset_t mode);

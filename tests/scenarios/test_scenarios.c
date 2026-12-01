@@ -1233,6 +1233,17 @@ static void s_terrain_landing(void)
     UT_ASSERT(alt() > 100.0); /* on the hill, well above the origin's elevation */
     UT_ASSERT(hypot(W.heli.pos[0] - n0, W.heli.pos[1] - e0) < 0.1);
     UT_ASSERT(fabs(W.heli.phi) < 8.0 * D2R && fabs(W.heli.theta) < 8.0 * D2R);
+    /* beyond the grid (1 km each way): reported, ground held at the edge height */
+    UT_ASSERT(!W.off_grid);
+    UT_ASSERT(sim_command(&W, "start air n=1500 e=0 height=50"));
+    run(0.1);
+    UT_ASSERT(W.off_grid);
+    UT_ASSERT(strstr(W.ev[(W.ev_head + WORLD_EVENTS - 1u) % WORLD_EVENTS].text, "left the terrain grid") != NULL ||
+              strstr(W.ev[(W.ev_head + WORLD_EVENTS - 2u) % WORLD_EVENTS].text, "left the terrain grid") != NULL);
+    UT_NEAR(world_ground(&W, 1500.0, 0.0), hill(1000.0, 0.0) + 2.0, 1e-3);
+    UT_ASSERT(sim_command(&W, "start ground"));
+    run(0.1);
+    UT_ASSERT(!W.off_grid);
     /* a grid made for another origin is refused; off gives the flat ground back */
     UT_ASSERT(write_hill(TERRAIN_TMP, 10.0, 10.0, 0.0));
     snprintf(cmd, sizeof(cmd), "geo terrain %s", TERRAIN_TMP);

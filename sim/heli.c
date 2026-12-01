@@ -70,7 +70,7 @@
 #define SKID_MU 0.6
 #define SKID_CT 20000.0
 #define SKID_Z 1.6
-#define SKID_KT 60000.0 /* on terrain: tangential stiffness of a stuck skid, N/m */
+#define SKID_KT TERRAIN_SKID_KT /* on terrain (terrain_params.h) */
 
 /** Skid contact points, body axes. */
 static const double k_skid[4][3] = {
@@ -1112,10 +1112,11 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
             }
         } else {
             /* on terrain: clearance of points round the disc edge above the ground under each */
-            for (i = 0; i < 8 && heli_nr(h) > 10.0; i++) {
+            for (i = 0; i < TERRAIN_ROTOR_CHECK_POINTS && heli_nr(h) > 10.0; i++) {
                 double pb[3], pn[3];
-                pb[0] = R_MR * cos(i * PI / 4.0);
-                pb[1] = R_MR * sin(i * PI / 4.0);
+                double az = 2.0 * PI * i / TERRAIN_ROTOR_CHECK_POINTS;
+                pb[0] = R_MR * cos(az);
+                pb[1] = R_MR * sin(az);
                 pb[2] = HUB_Z;
                 to_ned(c, pb, pn);
                 if (-(h->pos[2] + pn[2]) - ground_at(in, h->pos[0] + pn[0], h->pos[1] + pn[1]) < 0.3) {

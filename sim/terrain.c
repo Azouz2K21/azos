@@ -36,8 +36,9 @@ static void min_max(terrain_t *t)
 
 static bool size_ok(int nx, int ny, double spacing)
 {
-    return nx >= 2 && ny >= 2 && nx <= TERRAIN_MAX_POINTS && ny <= TERRAIN_MAX_POINTS && isfinite(spacing) &&
-           spacing >= 1.0 && spacing <= 10000.0;
+    return nx >= TERRAIN_MIN_POINTS && ny >= TERRAIN_MIN_POINTS && nx <= TERRAIN_MAX_POINTS &&
+           ny <= TERRAIN_MAX_POINTS && isfinite(spacing) && spacing >= TERRAIN_MIN_SPACING_M &&
+           spacing <= TERRAIN_MAX_SPACING_M;
 }
 
 bool terrain_set(terrain_t *t, int nx, int ny, double spacing, double n0, double e0, const float *h)
@@ -94,7 +95,7 @@ bool terrain_load(terrain_t *t, const char *path, double origin_elev, char *err,
         snprintf(err, err_size, "cannot open %s", path);
         return false;
     }
-    if (fread(hdr, 1, sizeof(hdr), f) != sizeof(hdr) || memcmp(hdr, TERRAIN_MAGIC, 8) != 0) {
+    if (fread(hdr, 1, sizeof(hdr), f) != sizeof(hdr) || memcmp(hdr, TERRAIN_MAGIC, TERRAIN_MAGIC_LEN) != 0) {
         why = "not a terrain grid (no AZOSTER1 header)";
     } else {
         lat = rd_f64(hdr + 8);
@@ -152,32 +153,48 @@ bool terrain_load(terrain_t *t, const char *path, double origin_elev, char *err,
     return true;
 }
 
-bool terrain_find(const char *dir, double lat, double lon, char *path, size_t path_size)
+terrain_find_t terrain_find(const char *dir, double lat, double lon, char *path, size_t path_size, int *skipped)
 {
     DIR *d;
     struct dirent *de;
-    bool found = false;
-    if (dir == NULL || dir[0] == '\0') return false;
+    terrain_find_t res = TERRAIN_NONE;
+    const size_t ext = strlen(TERRAIN_EXT);
+    if (skipped != NULL) *skipped = 0;
+    if (dir == NULL || dir[0] == '\0') return TERRAIN_NO_FOLDER;
     d = opendir(dir);
-    if (d == NULL) return false;
-    while (!found && (de = readdir(d)) != NULL) {
+    if (d == NULL) return TERRAIN_NO_FOLDER;
+    while (res != TERRAIN_FOUND && (de = readdir(d)) != NULL) {
         size_t L = strlen(de->d_name);
         unsigned char hdr[TERRAIN_HEADER];
         char p[400];
         FILE *f;
-        if (L < 5u || strcmp(de->d_name + L - 4u, ".azt") != 0) continue;
+        if (L <= ext || strcmp(de->d_name + L - ext, TERRAIN_EXT) != 0) continue;
         snprintf(p, sizeof(p), "%s/%s", dir, de->d_name);
         f = fopen(p, "rb");
-        if (f == NULL) continue;
-        if (fread(hdr, 1, sizeof(hdr), f) == sizeof(hdr) && memcmp(hdr, TERRAIN_MAGIC, 8) == 0 &&
-            fabs(rd_f64(hdr + 8) - lat) < 1e-4 && fabs(rd_f64(hdr + 16) - lon) < 1e-4) {
+        if (f == NULL) {
+            if (skipped != NULL) (*skipped)++;
+            continue;
+        }
+        if (fread(hdr, 1, sizeof(hdr), f) != sizeof(hdr) || memcmp(hdr, TERRAIN_MAGIC, TERRAIN_MAGIC_LEN) != 0) {
+            if (skipped != NULL) (*skipped)++; /* not a grid, or truncated: the caller reports it */
+        } else if (fabs(rd_f64(hdr + 8) - lat) < TERRAIN_ORIGIN_TOL_DEG &&
+                   fabs(rd_f64(hdr + 16) - lon) < TERRAIN_ORIGIN_TOL_DEG) {
             snprintf(path, path_size, "%s", p);
-            found = true;
+            res = TERRAIN_FOUND;
         }
         fclose(f);
     }
     closedir(d);
-    return found;
+    return res;
+}
+
+bool terrain_inside(const terrain_t *t, double n, double e)
+{
+    double x, y;
+    if (t == NULL || !t->loaded) return false;
+    x = (e - t->e0) / t->spacing;
+    y = (n - t->n0) / t->spacing;
+    return x >= 0.0 && y >= 0.0 && x <= (double)(t->nx - 1) && y <= (double)(t->ny - 1);
 }
 
 /** Cell index and fraction along one axis, clamped to the grid; *inside: not clamped. */

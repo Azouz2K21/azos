@@ -30,9 +30,14 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#define TERRAIN_MAGIC "AZOSTER1"
-#define TERRAIN_HEADER 64
-#define TERRAIN_MAX_POINTS 4000 /**< Largest grid side accepted (points). */
+#include "terrain_params.h"
+
+/** Outcome of terrain_find. */
+typedef enum {
+    TERRAIN_FOUND = 0,     /**< A grid for the origin was found. */
+    TERRAIN_NONE,          /**< The folder holds no grid for the origin. */
+    TERRAIN_NO_FOLDER      /**< The folder cannot be read (missing, or no folder configured). */
+} terrain_find_t;
 
 /** A terrain grid, or flat ground when not loaded. */
 typedef struct {
@@ -68,10 +73,15 @@ bool terrain_load(terrain_t *t, const char *path, double origin_elev, char *err,
 bool terrain_set(terrain_t *t, int nx, int ny, double spacing, double n0, double e0, const float *h);
 
 /**
- * Look in a folder for a grid file (*.azt) made for the origin (lat, lon), within about 10 m.
- * true and path filled with the first match; false when there is none (or no such folder).
+ * Look in a folder for a grid file (*.azt) made for the origin (lat, lon), within
+ * TERRAIN_ORIGIN_TOL_DEG. TERRAIN_FOUND and path filled with the first match; TERRAIN_NONE when
+ * the folder has none; TERRAIN_NO_FOLDER when the folder cannot be read. *skipped counts the
+ * grid files that could not be read (corrupt or unreadable), so the caller can report them.
  */
-bool terrain_find(const char *dir, double lat, double lon, char *path, size_t path_size);
+terrain_find_t terrain_find(const char *dir, double lat, double lon, char *path, size_t path_size, int *skipped);
+
+/** true when (north, east) is inside the grid (false when no grid is loaded). */
+bool terrain_inside(const terrain_t *t, double n, double e);
 
 /** Ground height above the origin's elevation at (north, east), m; 0 when no grid is loaded. */
 double terrain_height(const terrain_t *t, double n, double e);

@@ -125,6 +125,7 @@ static void t_file_and_search(void)
     terrain_t t;
     char err[256], path[256];
     FILE *f;
+    int skipped = -1;
     terrain_init(&t);
     write_grid(TMP_GRID, 47.4479, -122.3103, 130.0, 30.0, -15.0, -15.0, 2, 2, h);
     UT_ASSERT(terrain_load(&t, TMP_GRID, 125.0, err, sizeof(err)));
@@ -138,11 +139,11 @@ static void t_file_and_search(void)
     UT_NEAR(terrain_height(&t, -15.0, 15.0), 110.0 + 5.0, 1e-6);
     UT_NEAR(t.h_min, 105.0, 1e-6);
     UT_NEAR(t.h_max, 135.0, 1e-6);
-    UT_ASSERT(terrain_find(".", 47.44791, -122.31032, path, sizeof(path)));
+    UT_EQ(terrain_find(".", 47.44791, -122.31032, path, sizeof(path), &skipped), TERRAIN_FOUND);
     UT_ASSERT(strstr(path, TMP_GRID) != NULL);
-    UT_ASSERT(!terrain_find(".", 47.46, -122.3103, path, sizeof(path)));
-    UT_ASSERT(!terrain_find("no_such_folder", 47.4479, -122.3103, path, sizeof(path)));
-    UT_ASSERT(!terrain_find("", 47.4479, -122.3103, path, sizeof(path)));
+    UT_EQ(terrain_find(".", 47.46, -122.3103, path, sizeof(path), &skipped), TERRAIN_NONE);
+    UT_EQ(terrain_find("no_such_folder", 47.4479, -122.3103, path, sizeof(path), &skipped), TERRAIN_NO_FOLDER);
+    UT_EQ(terrain_find("", 47.4479, -122.3103, path, sizeof(path), &skipped), TERRAIN_NO_FOLDER);
     /* not a grid: refused, previous grid kept */
     f = fopen(TMP_GRID, "wb");
     UT_ASSERT(f != NULL);
@@ -154,6 +155,14 @@ static void t_file_and_search(void)
     UT_ASSERT(strstr(err, "not a terrain grid") != NULL);
     UT_ASSERT(t.loaded);
     UT_NEAR(terrain_height(&t, 0.0, 0.0), 120.0, 1e-6);
+    /* the search counts the corrupt file, so it can be reported */
+    UT_EQ(terrain_find(".", 47.4479, -122.3103, path, sizeof(path), &skipped), TERRAIN_NONE);
+    UT_ASSERT(skipped >= 1);
+    /* inside and outside the grid */
+    UT_ASSERT(terrain_inside(&t, 0.0, 0.0));
+    UT_ASSERT(terrain_inside(&t, -15.0, 15.0));
+    UT_ASSERT(!terrain_inside(&t, -15.1, 0.0));
+    UT_ASSERT(!terrain_inside(&t, 0.0, 40.0));
     /* truncated heights: the header says 3 columns, the file holds 2 x 2 heights */
     write_grid(TMP_GRID, 1.0, 2.0, 0.0, 30.0, 0.0, 0.0, 2, 2, h);
     f = fopen(TMP_GRID, "r+b");
