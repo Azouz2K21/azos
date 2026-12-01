@@ -1917,9 +1917,9 @@ Header `sim/ig_params.h`; domain simulator; 162 parameters. Parameters of the im
 | `IG_PEDAL_TRAVEL_M` | `0.08` |  | double | ? | any | assumed | assumed | Pedal travel at full deflection |
 | `IG_SKID_STIFFNESS_N_PER_M` | `400000.0` |  | double | ? | any | definition | assumed | Four contact points of 100 kN/m |
 | `IG_SKID_TRAVEL_MAX_M` | `0.15` |  | double | ? | any | assumed | assumed | (Rotor and drive geometry) |
-| `IG_EYE_X_M` | `1.32` |  | double | ? | any | definition | assumed | Pilot eye ahead of the reference point |
-| `IG_EYE_Y_M` | `0.38` |  | double | ? | any | assumed | assumed | Right-hand seat |
-| `IG_EYE_Z_M` | `(-0.12)` |  | double | ? | any | assumed | assumed | Above the reference point |
+| `IG_EYE_X_M` | `1.42` |  | double | m | any | design: docs/design/heli-model.md (Eye point and glass) | assumed | Pilot's design eye (right-hand seat) ahead of the reference point |
+| `IG_EYE_Y_M` | `0.38` |  | double | m | any | design: docs/design/heli-model.md (Eye point and glass) | assumed | Pilot's eye right of the centre line (right-hand seat) |
+| `IG_EYE_Z_M` | `(-0.18)` |  | double | m | any | design: docs/design/heli-model.md (Eye point and glass) | assumed | Pilot's eye above the reference point (body z is down) |
 | `IG_FOV_DEFAULT_DEG` | `90.0` |  | double | deg | any | assumed | assumed | Horizontal field of view |
 | `IG_FOV_MIN_DEG` | `20.0` |  | double | deg | any | assumed | assumed | (Views) |
 | `IG_FOV_MAX_DEG` | `150.0` |  | double | deg | any | assumed | assumed | (Views) |

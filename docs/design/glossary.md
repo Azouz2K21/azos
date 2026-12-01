@@ -5241,9 +5241,9 @@ Generated from 112 files: every `#define` at file level (include guards and macr
 | `IG_PEDAL_TRAVEL_M` | `0.08` |  | m | Pedal travel at full deflection |
 | `IG_SKID_STIFFNESS_N_PER_M` | `400000.0` |  | m | Four contact points of 100 kN/m |
 | `IG_SKID_TRAVEL_MAX_M` | `0.15` |  | m | (Rotor and drive geometry) |
-| `IG_EYE_X_M` | `1.32` |  | m | Pilot eye ahead of the reference point |
-| `IG_EYE_Y_M` | `0.38` |  | m | Right-hand seat |
-| `IG_EYE_Z_M` | `(-0.12)` |  | m | Above the reference point |
+| `IG_EYE_X_M` | `1.42` |  | m | Pilot's design eye (right-hand seat) ahead of the reference point |
+| `IG_EYE_Y_M` | `0.38` |  | m | Pilot's eye right of the centre line (right-hand seat) |
+| `IG_EYE_Z_M` | `(-0.18)` |  | m | Pilot's eye above the reference point (body z is down) |
 | `IG_FOV_DEFAULT_DEG` | `90.0` |  | deg | Horizontal field of view |
 | `IG_FOV_MIN_DEG` | `20.0` |  | deg | (Views) |
 | `IG_FOV_MAX_DEG` | `150.0` |  | deg | (Views) |

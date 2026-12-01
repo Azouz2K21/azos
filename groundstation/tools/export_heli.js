@@ -36,7 +36,7 @@ function toBase64(buf) {
 async function run() {
   const heli = new HeliModel({ physicalPaint: EXPORT.PHYSICAL_PAINT, anisotropy: 1 });
   const cockpit = new Cockpit(heli, new Store());
-  cockpit._drawScreens(performance.now()); // displays as drawn with no data
+  cockpit.drawScreens(performance.now()); // displays as drawn with no data
 
   const root = new THREE.Group();
   root.name = EXPORT.ROOT;
