@@ -25,7 +25,7 @@
 /**
  * Minor version 3 = CIGI 3.3.
  *
- * ICD section 1.3. Source: standard: Minor version 3 = CIGI 3.3. Status: assumed.
+ * ICD section 1.3. Source: standard: CIGI ICD version 3.3 (SISO), minor version 3 in IG Control.
  */
 #define CIGI_MINOR_VERSION 3u
 
@@ -64,7 +64,7 @@
 /**
  * Microseconds per timestamp tick, us.
  *
- * Source: definition. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO), IG Control timestamp in 10 us ticks.
  */
 #define CIGI_US_PER_TICK 10u
 
@@ -325,7 +325,7 @@
 /**
  * Bits per byte, bits.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 8 bits per byte.
  */
 #define CIGI_BITS_PER_BYTE 8u
 

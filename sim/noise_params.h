@@ -159,14 +159,16 @@
 /**
  * Update period of the IMU bias processes, s.
  *
- * Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_IMU_SLOW_DT 0.01
 
 /**
  * Largest per-sensor scale accepted by "noise".
  *
- * Source: analysis: Largest per-sensor scale accepted by "noise". Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * analysis: Largest per-sensor scale accepted by "noise". Status: assumed.
  */
 #define NZP_SCALE_MAX 10.0
 
@@ -189,7 +191,8 @@
  * Level "high": multiplier on calibration constants (biases, scale factors, misalignment, offsets):
  * units at the edge of their specification.
  *
- * Assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_HIGH_CAL 1.5
 
@@ -198,49 +201,56 @@
 /**
  * Thermal model update period, s.
  *
- * Source: assumed: Avionics bay thermal model (assumed). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Avionics bay thermal model (assumed). Status: assumed.
  */
 #define NZP_THERMAL_DT 1.0
 
 /**
  * Powered bay temperature above OAT, deg C.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BAY_RISE_C 22.0
 
 /**
  * Lane-to-lane spread of the rise (uniform +/-), deg C.
  *
- * Source: assumed: Avionics bay thermal model (assumed). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Avionics bay thermal model (assumed). Status: assumed.
  */
 #define NZP_BAY_RISE_SPREAD_C 4.0
 
 /**
  * Bay thermal time constant, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BAY_TAU 900.0
 
 /**
  * IMU internal rise above the bay, deg C.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_IMU_SELF_HEAT_C 8.0
 
 /**
  * IMU thermal time constant, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_IMU_TAU 300.0
 
 /**
  * Calibration reference temperature, deg C.
  *
- * Source: assumed: Avionics bay thermal model (assumed). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Avionics bay thermal model (assumed). Status: assumed.
  */
 #define NZP_T_CAL_C 25.0
 
@@ -270,21 +280,24 @@
 /**
  * Correlation time of the bias-instability process, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GYRO_BI_TAU 300.0
 
 /**
  * Rate random walk 0.02 deg/h/sqrt(h) (assumed), rad/s/sqrt(s).
  *
- * Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GYRO_RRW (0.02 * NZP_D2R * NZP_PER_HOUR / NZP_SQRT_HOUR)
 
 /**
  * Turn-on bias 1 sigma 5 deg/h (assumed), rad/s.
  *
- * Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GYRO_TURNON (5.0 * NZP_D2R * NZP_PER_HOUR)
 
@@ -292,14 +305,16 @@
  * Residual bias tempco 1 sigma 0.1 deg/h/K (assumed, within the +/-10 deg/h rms gradient spec),
  * rad/s/K.
  *
- * Source: assumed: assumed, within the +/-10 deg/h rms gradient spec. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: assumed, within the +/-10 deg/h rms gradient spec. Status: assumed.
  */
 #define NZP_GYRO_TC (0.1 * NZP_D2R * NZP_PER_HOUR)
 
 /**
  * Scale-factor accuracy +/-500 ppm (datasheet), bound.
  *
- * Source: datasheet. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GYRO_SF 500.0e-6
 
@@ -341,28 +356,32 @@
 /**
  * Correlation time of the accelerometer bias process, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_ACC_BI_TAU 300.0
 
 /**
  * Turn-on bias 1 sigma 0.75 mg (assumed, within the +/-2 mg rms gradient spec), m/s^2.
  *
- * Source: assumed: assumed, within the +/-2 mg rms gradient spec. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: assumed, within the +/-2 mg rms gradient spec. Status: assumed.
  */
 #define NZP_ACC_TURNON (0.75 * NZP_MG)
 
 /**
  * Residual bias tempco 1 sigma 0.02 mg/K (assumed), m/s^2/K.
  *
- * Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_ACC_TC (0.02 * NZP_MG)
 
 /**
  * Scale-factor error bound 300 ppm (assumed), fraction.
  *
- * Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_ACC_SF 300.0e-6
 
@@ -383,14 +402,16 @@
 /**
  * Output resolution about 2 micro-g (assumed from 24-bit output), m/s^2.
  *
- * Source: assumed: assumed from 24-bit output. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: assumed from 24-bit output. Status: assumed.
  */
 #define NZP_ACC_LSB (2.0e-6 * NZP_G)
 
 /**
  * Peak Allan deviation of a Gauss-Markov process / its sigma.
  *
- * IEEE Std 952 Annex C. Source: standard: IEEE Std 952 Annex C. Status: assumed.
+ * IEEE Std 952 Annex C. Source: standard: IEEE Std 952-1997 Annex C: Allan deviation of a
+ * first-order Gauss-Markov process peaks at 0.62 of its sigma.
  */
 #define NZP_ALLAN_GM_PEAK 0.62
 
@@ -399,32 +420,32 @@
 /**
  * Main-rotor blades: dominant vibration at 4/rev.
  *
- * Source: assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status:
- * assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status: assumed.
  */
 #define NZP_BLADES 4.0
 
 /**
  * Second blade-passage harmonic (8/rev) multiple of N/rev.
  *
- * Source: assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status:
- * assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status: assumed.
  */
 #define NZP_HARM2 2.0
 
 /**
  * Points of the 4/rev level table.
  *
- * Source: assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status:
- * assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status: assumed.
  */
 #define NZP_VIB_POINTS 10
 
 /**
  * True airspeed of the 4/rev level table, m/s.
  *
- * Source: assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status:
- * assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status: assumed.
  */
 #define NZP_VIB_SPEEDS { 0.0, 5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0 }
 
@@ -441,121 +462,136 @@
 /**
  * 4/rev level on the skids at 100 % NR, g.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_GROUND_G 0.03
 
 /**
  * No rotor vibration below this NR, %.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_NR_MIN 20.0
 
 /**
  * Reference NR of the table, %.
  *
- * Source: assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status:
- * assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status: assumed.
  */
 #define NZP_VIB_NR_REF 100.0
 
 /**
  * Longitudinal / vertical 4/rev amplitude.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_X_RATIO 0.35
 
 /**
  * Lateral / vertical 4/rev amplitude.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_Y_RATIO 0.45
 
 /**
  * Longitudinal phase relative to vertical, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_X_PHASE (40.0 * NZP_D2R)
 
 /**
  * Lateral phase relative to vertical, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_Y_PHASE (-70.0 * NZP_D2R)
 
 /**
  * 8/rev / 4/rev amplitude.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_8REV_RATIO 0.3
 
 /**
  * 1/rev lateral (rotor imbalance after track and balance, ~0.2 in/s), g.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_1REV_Y_G 0.015
 
 /**
  * 1/rev vertical, g.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_1REV_Z_G 0.007
 
 /**
  * 4/rev level at which the angular amplitudes below apply, g.
  *
- * Source: assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status:
- * assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Rotor vibration environment (assumed light-twin levels, see docs). Status: assumed.
  */
 #define NZP_VIB_ANG_REF_G 0.08
 
 /**
  * 4/rev roll and pitch rate amplitude, rad/s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_ANG_PQ (0.25 * NZP_D2R)
 
 /**
  * 4/rev yaw rate amplitude, rad/s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_ANG_R (0.08 * NZP_D2R)
 
 /**
  * Relative amplitude modulation (beating), 1 sigma.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_MOD_SIGMA 0.15
 
 /**
  * Modulation correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_VIB_MOD_TAU 2.0
 
 /**
  * Lane IMU mount transmissibility spread (uniform +/-), fraction.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_MOUNT_GAIN_SPREAD 0.15
 
 /**
  * Lane IMU mount phase spread at 4/rev (uniform +/-), rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_MOUNT_PHASE_SPREAD (15.0 * NZP_D2R)
 
@@ -579,84 +615,96 @@
 /**
  * Slow attitude wander, 1 sigma, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_GM (0.05 * NZP_D2R)
 
 /**
  * Wander correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_GM_TAU 60.0
 
 /**
  * Erection error per unit horizontal accel/g, rad/rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_DYN_K 0.05
 
 /**
  * Lane spread of the erection gain (uniform +/-), fraction.
  *
- * Source: assumed: AHRS (assumed certified-AHRS class). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: AHRS (assumed certified-AHRS class). Status: assumed.
  */
 #define NZP_AHRS_DYN_SPREAD 0.3
 
 /**
  * Erection time constant, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_DYN_TAU 30.0
 
 /**
  * Smoothing of the horizontal acceleration, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_ACC_TAU 1.0
 
 /**
  * Attitude output noise, 1 sigma, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_WHITE (0.01 * NZP_D2R)
 
 /**
  * Residual compass deviation, constant term, 1 sigma, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_DEV_A (0.3 * NZP_D2R)
 
 /**
  * Residual compass deviation, one-cycle terms, 1 sigma, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_DEV_BC (0.4 * NZP_D2R)
 
 /**
  * Magnetic disturbance, 1 sigma, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_MAG_GM (0.3 * NZP_D2R)
 
 /**
  * Magnetic disturbance correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_MAG_TAU 20.0
 
 /**
  * Heading output noise, 1 sigma, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_AHRS_HDG_WHITE (0.02 * NZP_D2R)
 
@@ -679,7 +727,7 @@
 /**
  * Dynamic pressure q = 1/2 rho V^2.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: q = rho V^2 / 2.
  */
 #define NZP_HALF 0.5
 
@@ -702,7 +750,8 @@
 /**
  * Output rate, Hz.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_HZ 50.0
 
@@ -718,8 +767,8 @@
 /**
  * Smallest cos(phi) cos(theta) of the slant-range model.
  *
- * Source: standard: Radar altimeter (assumed low-range radio altimeter, ED-30 / DO-155. Status:
- * assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_COS_MIN 0.3
 
@@ -733,21 +782,24 @@
 /**
  * Zero offset per unit, 1 sigma, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_OFFSET 0.1
 
 /**
  * Noise at zero height, 1 sigma, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_WHITE0 0.05
 
 /**
  * Noise growth with height, 1 sigma, fraction of height.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_WHITE_K 0.004
 
@@ -769,42 +821,48 @@
 /**
  * Dropouts start this far up the range, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_DROP_H 600.0
 
 /**
  * No track beyond this bank or pitch, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_ATT_MAX (40.0 * NZP_D2R)
 
 /**
  * Dropouts start at this bank or pitch, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_DROP_ATT (25.0 * NZP_D2R)
 
 /**
  * Dropout rate at the edge of the envelope, 1/s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_DROP_RATE 2.0
 
 /**
  * Shortest dropout, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_DROP_MIN 0.1
 
 /**
  * Longest dropout, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_RA_DROP_MAX 0.6
 
@@ -828,49 +886,56 @@
 /**
  * Common-mode vertical error, 1 sigma, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_COMMON_V 2.0
 
 /**
  * Common-mode correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_COMMON_TAU 300.0
 
 /**
  * Receiver horizontal error, 1 sigma per axis, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_RX_H 0.4
 
 /**
  * Receiver vertical error, 1 sigma, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_RX_V 0.8
 
 /**
  * Receiver error correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_RX_TAU 30.0
 
 /**
  * Epoch-to-epoch horizontal noise, 1 sigma, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_WHITE_H 0.1
 
 /**
  * Epoch-to-epoch vertical noise, 1 sigma, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_WHITE_V 0.2
 
@@ -891,77 +956,88 @@
 /**
  * Ground multipath below this height, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_MP_HEIGHT 20.0
 
 /**
  * Multipath horizontal error at the ground, 1 sigma, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_MP_H 1.0
 
 /**
  * Multipath vertical error at the ground, 1 sigma, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_MP_V 1.5
 
 /**
  * Multipath correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_MP_TAU 5.0
 
 /**
  * Multipath velocity noise at the ground, 1 sigma, m/s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_MP_VEL 0.1
 
 /**
  * Shortest output latency after the epoch, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_LAT_MIN 0.030
 
 /**
  * Longest output latency after the epoch, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_LAT_MAX 0.080
 
 /**
  * Mean time between outages per receiver, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_OUTAGE_MEAN 900.0
 
 /**
  * Shortest outage, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_OUTAGE_MIN 0.5
 
 /**
  * Longest outage, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_OUTAGE_MAX 3.0
 
 /**
  * Position resolution, m.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_GNSS_POS_LSB 0.01
 
@@ -970,21 +1046,24 @@
 /**
  * Engine data rate, Hz.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_ENG_HZ 50.0
 
 /**
  * N1 pickup jitter, 1 sigma, %.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_N1_WHITE 0.03
 
 /**
  * N1 resolution, %.
  *
- * Source: assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
  */
 #define NZP_N1_LSB 0.01
 
@@ -999,7 +1078,8 @@
 /**
  * Lane spread of the time constant (uniform +/-), fraction.
  *
- * Source: assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
  */
 #define NZP_TOT_TAU_SPREAD 0.03
 
@@ -1014,77 +1094,88 @@
 /**
  * Cold-junction compensation error, 1 sigma, deg C.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TOT_CJC 0.5
 
 /**
  * Cold-junction error per kelvin of bay temperature from calibration, deg C/K.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TOT_CJC_TC 0.02
 
 /**
  * TOT noise, 1 sigma, deg C.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TOT_WHITE 0.5
 
 /**
  * TOT resolution, deg C.
  *
- * Source: assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
  */
 #define NZP_TOT_LSB 0.25
 
 /**
  * Torque noise, 1 sigma, %.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TQ_WHITE 0.3
 
 /**
  * Torque offset per channel, 1 sigma, %.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TQ_OFFSET 0.3
 
 /**
  * Torque resolution, %.
  *
- * Source: assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
  */
 #define NZP_TQ_LSB 0.1
 
 /**
  * Oil pressure noise, 1 sigma, bar.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_OIL_WHITE 0.02
 
 /**
  * Oil pressure resolution, bar.
  *
- * Source: assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
  */
 #define NZP_OIL_LSB 0.01
 
 /**
  * Rotor speed pickup jitter, 1 sigma, %.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_NR_WHITE 0.015
 
 /**
  * Rotor speed resolution, %.
  *
- * Source: assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Engine and rotor sensors (assumed FADEC-class channels). Status: assumed.
  */
 #define NZP_NR_LSB 0.01
 
@@ -1110,7 +1201,7 @@
 /**
  * Ratio of specific heats of air.
  *
- * Source: assumed: Pitot-static system (raw pressures; assumed resonant-silicon. Status: assumed.
+ * Source: standard: ratio of specific heats of air, 1.4, as in the ISA (ICAO Doc 7488).
  */
 #define NZP_GAMMA 1.4
 
@@ -1124,7 +1215,8 @@
 /**
  * Saint-Venant: (gamma - 1) / 2.
  *
- * Source: assumed: Pitot-static system (raw pressures; assumed resonant-silicon. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Pitot-static system (raw pressures; assumed resonant-silicon. Status: assumed.
  */
 #define NZP_ST_A 0.2
 
@@ -1147,14 +1239,16 @@
 /**
  * Static transducer bias tempco, 1 sigma, Pa/K.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_PS_TC 0.25
 
 /**
  * Static pressure noise, 1 sigma, Pa.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_PS_WHITE 0.25
 
@@ -1169,14 +1263,16 @@
 /**
  * Static line pneumatic lag, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_PS_LAG 0.25
 
 /**
  * Lane spread of the static lag (uniform +/-), s.
  *
- * Source: assumed: Pitot-static system (raw pressures; assumed resonant-silicon. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Pitot-static system (raw pressures; assumed resonant-silicon. Status: assumed.
  */
 #define NZP_PS_LAG_SPREAD 0.05
 
@@ -1190,7 +1286,8 @@
 /**
  * Static-source position error, 1 sigma, fraction of impact pressure.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_PS_PE 0.01
 
@@ -1205,14 +1302,16 @@
 /**
  * Impact-pressure noise, 1 sigma, Pa.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_DP_WHITE 1.5
 
 /**
  * Impact-pressure zero offset, 1 sigma, Pa.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_DP_OFFSET 2.0
 
@@ -1233,7 +1332,8 @@
 /**
  * Downwash present above this NR, %.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_DW_NR 50.0
 
@@ -1254,28 +1354,32 @@
 /**
  * Hover static fluctuation correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_DW_PS_TAU 1.5
 
 /**
  * Hover pitot error per probe, 1 sigma, m/s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_DW_V_BIAS 2.0
 
 /**
  * Hover pitot fluctuation, 1 sigma, m/s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_DW_V_GM 3.0
 
 /**
  * Hover pitot fluctuation correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_DW_V_TAU 0.5
 
@@ -1289,51 +1393,58 @@
 /**
  * Heater current measurement noise, 1 sigma, A.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_HEAT_WHITE_A 0.05
 
 /**
  * Icing possible below this static air temperature, deg C.
  *
- * Source: assumed: Pitot-static system (raw pressures; assumed resonant-silicon. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Pitot-static system (raw pressures; assumed resonant-silicon. Status: assumed.
  */
 #define NZP_ICE_SAT_C 5.0
 
 /**
  * Rain intensity (0..1) counted as visible moisture.
  *
- * Valid range 0 .. 1. Source: assumed: Pitot-static system (raw pressures; assumed
- * resonant-silicon. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Valid
+ * range 0 .. 1. Source: assumed: Pitot-static system (raw pressures; assumed resonant-silicon.
+ * Status: assumed.
  */
 #define NZP_ICE_RAIN 0.05
 
 /**
  * Cloud cover (0..1) counted as visible moisture inside the cloud.
  *
- * Valid range 0 .. 1. Source: assumed: Pitot-static system (raw pressures; assumed
- * resonant-silicon. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Valid
+ * range 0 .. 1. Source: assumed: Pitot-static system (raw pressures; assumed resonant-silicon.
+ * Status: assumed.
  */
 #define NZP_ICE_CLOUD 0.5
 
 /**
  * Ice growth on an unheated probe, fraction of full blockage per s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_ICE_RATE (1.0 / 60.0)
 
 /**
  * Ice loss when heated or out of icing, fraction per s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_ICE_MELT (1.0 / 20.0)
 
 /**
  * Leak time constant of a blocked line with the drain open, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BLOCK_TAU 2.0
 
@@ -1347,14 +1458,16 @@
 /**
  * Water-in-line pressure disturbance, 1 sigma, Pa.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_WATER_GM 50.0
 
 /**
  * Water-in-line disturbance correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_WATER_TAU 5.0
 
@@ -1370,14 +1483,16 @@
 /**
  * De-icing heater error at zero speed, deg C.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TAT_DHE_C 1.0
 
 /**
  * Mach number at which the heater error has vanished.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TAT_DHE_MACH 0.3
 
@@ -1392,14 +1507,16 @@
 /**
  * TAT noise, 1 sigma, deg C.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TAT_WHITE 0.05
 
 /**
  * Probe time constant, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TAT_LAG 2.0
 
@@ -1413,21 +1530,24 @@
 /**
  * TAT probe heater current, A.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TAT_HEAT_A 2.0
 
 /**
  * Reading of an open-circuit RTD (input clamps high), deg C.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TAT_OPEN_C 500.0
 
 /**
  * An iced probe reads the ice temperature, deg C.
  *
- * Source: assumed: Air temperature probe (assumed heated platinum-RTD total air. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Air temperature probe (assumed heated platinum-RTD total air. Status: assumed.
  */
 #define NZP_TAT_ICE_C 0.0
 
@@ -1457,42 +1577,48 @@
 /**
  * Residual hard iron after compensation, 1 sigma per axis, nT.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_MAG_HARD 100.0
 
 /**
  * Residual soft iron after compensation, 1 sigma per term, fraction.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_MAG_SOFT 0.01
 
 /**
  * Disturbance from electrical loads, 1 sigma per axis, nT.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_MAG_ELEC 50.0
 
 /**
  * Electrical disturbance correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_MAG_ELEC_TAU 10.0
 
 /**
  * Field of the pitot heater current at the sensor, nT per A along z.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_MAG_HEATER_NT 30.0
 
 /**
  * 1/rev rotor disturbance, amplitude, nT.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_MAG_ROTOR 30.0
 
@@ -1513,14 +1639,16 @@
 /**
  * Output rate, Hz.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_MAG_HZ 50.0
 
 /**
  * "fault mag bias": a magnetised part near the sensor, nT.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_MAG_BIAS_FAULT 5000.0
 
@@ -1543,14 +1671,16 @@
 /**
  * Temperature ramp of the over-temperature fault, deg C/s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_IMU_OVERTEMP_RATE 0.5
 
 /**
  * Temperature resolution, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_IMU_TEMP_LSB 0.01
 
@@ -1559,77 +1689,87 @@
 /**
  * Potentiometer resistance, ohm.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_INC_R 5000.0
 
 /**
  * Noise bandwidth of the 100 Hz RC input filter (pi/2 x 100 Hz), Hz.
  *
- * Source: assumed: Pilot inceptors (assumed 5 kOhm potentiometers, 12-bit ADC). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Pilot inceptors (assumed 5 kOhm potentiometers, 12-bit ADC). Status: assumed.
  */
 #define NZP_INC_BW 157.0
 
 /**
  * Potentiometer excitation, V.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_INC_VEXC 10.0
 
 /**
  * ADC resolution, bits.
  *
- * Source: assumed: Pilot inceptors (assumed 5 kOhm potentiometers, 12-bit ADC). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Pilot inceptors (assumed 5 kOhm potentiometers, 12-bit ADC). Status: assumed.
  */
 #define NZP_INC_BITS 12.0
 
 /**
  * ADC input noise, 1 sigma, LSB.
  *
- * typical 12-bit SAR. Source: design: typical 12-bit SAR. Status: assumed.
+ * typical 12-bit SAR. Source: assumed. Status: assumed.
  */
 #define NZP_INC_ADC_NOISE 0.5
 
 /**
  * ADC reference noise, 1 sigma, fraction of reading.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_INC_REF_NOISE 10.0e-6
 
 /**
  * Rigging offset per lane, 1 sigma, fraction of span.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_INC_OFFSET 0.003
 
 /**
  * EMI spike rate per channel, 1/s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_INC_EMI_RATE 0.02
 
 /**
  * Smallest spike, fraction of span.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_INC_EMI_MIN 0.01
 
 /**
  * Largest spike, fraction of span.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_INC_EMI_MAX 0.05
 
 /**
  * Spike duration: one FCS sample (6.25 ms), s.
  *
- * Source: assumed: Pilot inceptors (assumed 5 kOhm potentiometers, 12-bit ADC). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Pilot inceptors (assumed 5 kOhm potentiometers, 12-bit ADC). Status: assumed.
  */
 #define NZP_INC_EMI_LEN (1.0 / 160.0)
 
@@ -1644,77 +1784,88 @@
 /**
  * Tremor frequency wander, 1 sigma, Hz.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TREMOR_HZ_SIGMA 0.7
 
 /**
  * Tremor frequency correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TREMOR_HZ_TAU 3.0
 
 /**
  * Tremor band lower edge, Hz.
  *
- * Source: assumed: Pilot inceptors (assumed 5 kOhm potentiometers, 12-bit ADC). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Pilot inceptors (assumed 5 kOhm potentiometers, 12-bit ADC). Status: assumed.
  */
 #define NZP_TREMOR_HZ_MIN 8.0
 
 /**
  * Tremor band upper edge, Hz.
  *
- * Source: assumed: Pilot inceptors (assumed 5 kOhm potentiometers, 12-bit ADC). Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed: Pilot inceptors (assumed 5 kOhm potentiometers, 12-bit ADC). Status: assumed.
  */
 #define NZP_TREMOR_HZ_MAX 12.0
 
 /**
  * Tremor at the cyclic, amplitude, fraction of half-span.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TREMOR_CYCLIC 0.002
 
 /**
  * Tremor at the pedals, amplitude.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TREMOR_PEDAL 0.001
 
 /**
  * Tremor at the collective, amplitude.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TREMOR_COLL 0.0005
 
 /**
  * Tremor amplitude modulation, 1 sigma, fraction.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TREMOR_MOD_SIGMA 0.5
 
 /**
  * Tremor amplitude modulation correlation time, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TREMOR_MOD_TAU 1.0
 
 /**
  * Phase of the lateral tremor relative to longitudinal, rad.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_TREMOR_LAT_PHASE (NZP_PI / 3.0)
 
 /**
  * 4/rev biodynamic feedthrough at the cyclic at NZP_VIB_ANG_REF_G, amplitude.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BIODYN 0.0015
 
@@ -1723,28 +1874,32 @@
 /**
  * Largest make-time skew between the poles of one button, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BTN_SKEW 0.001
 
 /**
  * Fewest extra make edges on press, count.
  *
- * Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BTN_BOUNCE_MIN_N 1
 
 /**
  * Most extra make edges on press, count.
  *
- * Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BTN_BOUNCE_MAX_N 4
 
 /**
  * Earliest bounce edge after the make, s.
  *
- * Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BTN_BOUNCE_T0 0.0003
 
@@ -1758,21 +1913,24 @@
 /**
  * Shortest press, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BTN_HOLD_MIN 0.08
 
 /**
  * Longest press, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BTN_HOLD_MAX 0.25
 
 /**
  * Probability of re-make edges on release.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BTN_RELEASE_P 0.5
 
@@ -1786,7 +1944,8 @@
 /**
  * Latest re-make edge after the release, s.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BTN_RELEASE_T1 0.003
 
@@ -1812,7 +1971,8 @@
 /**
  * Pressure transducer offset, 1 sigma, bar.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_HYD_OFFSET 1.0
 
@@ -1826,14 +1986,16 @@
 /**
  * Bus voltage measurement noise, 1 sigma, V.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BUS_WHITE 0.05
 
 /**
  * Bus voltage measurement offset, 1 sigma, V.
  *
- * assumed. Source: assumed. Status: assumed.
+ * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:
+ * assumed. Status: assumed.
  */
 #define NZP_BUS_OFFSET 0.1
 

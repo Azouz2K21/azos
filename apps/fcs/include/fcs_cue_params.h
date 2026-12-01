@@ -53,9 +53,10 @@
 #define CUE_W_PER_TQ 4500.0f
 
 /**
- * Nominal gross weight, N (2700 kg x 9.80665 m/s^2).
+ * Nominal gross weight, N (2700 kg x 9.80665 m/s^2), N.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: gross mass 2700 kg (control-law-design.md 8.1, the simulated aircraft) x
+ * standard gravity 9.80665 m/s^2 (CGPM 1901).
  */
 #define CUE_WEIGHT_N 26478.0f
 
@@ -95,7 +96,8 @@
 /**
  * Time constant of the soft-stop position filter, s.
  *
- * Source: assumed. Status: assumed.
+ * Smooths the stop position computed from noisy engine margins; set in the cue scenarios, no
+ * handling-qualities data. Source: assumed. Status: assumed.
  */
 #define CUE_STOP_TAU 0.5f
 
@@ -111,6 +113,7 @@
 /**
  * Largest vertical speed at which the trim collective is learned, m/s.
  *
+ * Steady level flight for learning the trim collective (HLR-FCS-193); set in the cue scenarios.
  * Source: assumed. Status: assumed.
  */
 #define CUE_TRIM_HDOT 0.5f
@@ -118,14 +121,16 @@
 /**
  * Largest bank at which the trim collective is learned, rad.
  *
- * 10 deg. Source: assumed. Status: assumed.
+ * 10 deg. Steady level flight for learning the trim collective (HLR-FCS-193); set in the cue
+ * scenarios. Source: assumed. Status: assumed.
  */
 #define CUE_TRIM_PHI (10.0f * FCS_D2R)
 
 /**
  * Time constant of the trim collective filter, s.
  *
- * Source: assumed. Status: assumed.
+ * Averages the collective over a few seconds of steady flight; set in the cue scenarios. Source:
+ * assumed. Status: assumed.
  */
 #define CUE_TRIM_TAU 2.0f
 
@@ -134,21 +139,23 @@
 /**
  * Fraction of an attitude limit at which the shaker starts.
  *
- * Source: assumed. Status: assumed.
+ * The shaker warns before the limit; no handling-qualities data. Source: assumed. Status: assumed.
  */
 #define CUE_ENV_ONSET 0.9f
 
 /**
  * Attitude beyond the limit at which the shaker is at full level, rad.
  *
- * 3 deg. Source: assumed. Status: assumed.
+ * 3 deg. Full shaker just beyond the limit; no handling-qualities data. Source: assumed. Status:
+ * assumed.
  */
 #define CUE_ENV_OVER (3.0f * FCS_D2R)
 
 /**
  * Bank envelope without protection (DEGRADED and DIRECT laws), rad.
  *
- * 45 deg. Source: assumed. Status: assumed.
+ * 45 deg. Bank of unprotected flight; no flight manual for the simulated aircraft. Source: assumed.
+ * Status: assumed.
  */
 #define CUE_PHI_LIM_DIRECT (45.0f * FCS_D2R)
 
@@ -160,58 +167,65 @@
 #define CUE_THETA_LIM_DIRECT (30.0f * FCS_D2R)
 
 /**
- * Airspeed at which the speed shaker starts, m/s (148 kt).
+ * Airspeed at which the speed shaker starts, m/s.
  *
- * Source: assumed. Status: assumed.
+ * 148 kt, 8 % below the never-exceed speed; no flight manual. Source: assumed. Status: assumed.
  */
 #define CUE_VNE_ONSET 76.0f
 
 /**
  * Never-exceed speed: full speed shaker, m/s.
  *
- * 160 kt; the model's structural limit is 95 m/s. Source: assumed. Status: assumed.
+ * 160 kt; the model's structural limit is 95 m/s; no flight manual for the simulated aircraft.
+ * Source: assumed. Status: assumed.
  */
 #define CUE_VNE 82.0f
 
 /**
  * Lowest airspeed at which the airspeed is used, m/s.
  *
- * air data unreliable below, hal_air_t. Source: assumed. Status: assumed.
+ * air data unreliable below, hal_air_t. Source: design: HLR-FCS-109 and HLR-FCS-110 (airspeed not
+ * used below 15 m/s, rotor downwash).
  */
 #define CUE_IAS_VALID 15.0f
 
 /**
  * Rotor speed at which the low-rotor shaker starts, %.
  *
- * ROTOR LOW alert at 95 %. Source: assumed. Status: assumed.
+ * Above the ROTOR LOW alert at 95 %, so the shaker comes first; no flight manual. Source: assumed.
+ * Status: assumed.
  */
 #define CUE_NR_ONSET 97.0f
 
 /**
  * Rotor speed at which the low-rotor shaker is at full level, %.
  *
- * Source: assumed. Status: assumed.
+ * Full shaker well below the ROTOR LOW alert at 95 %; no flight manual. Source: assumed. Status:
+ * assumed.
  */
 #define CUE_NR_FULL 90.0f
 
 /**
  * Descent rate at which the vortex-ring shaker starts, m/s.
  *
- * 0.35 x hover induced velocity 11.5 m/s. Source: assumed. Status: assumed.
+ * 0.35 x the hover induced velocity sqrt(W / (2 rho A)) = 11.5 m/s (2700 kg, R 5.1 m, ISA sea
+ * level); the fraction is not taken from vortex-ring data. Source: assumed. Status: assumed.
  */
 #define CUE_VRS_SINK_ONSET 4.0f
 
 /**
  * Descent rate of full vortex-ring shaker, m/s.
  *
- * 0.6 x hover induced velocity. Source: assumed. Status: assumed.
+ * 0.6 x the hover induced velocity (11.5 m/s); the fraction is not taken from vortex-ring data.
+ * Source: assumed. Status: assumed.
  */
 #define CUE_VRS_SINK_FULL 7.0f
 
 /**
  * Ground speed below which the vortex-ring risk is full, m/s.
  *
- * 0.5 x hover induced velocity. Source: assumed. Status: assumed.
+ * 0.5 x the hover induced velocity (11.5 m/s); the fraction is not taken from vortex-ring data.
+ * Source: assumed. Status: assumed.
  */
 #define CUE_VRS_SPD_FULL 6.0f
 
@@ -226,7 +240,8 @@
 /**
  * Height above ground below which the vortex-ring shaker is inhibited (landing), m.
  *
- * Source: assumed. Status: assumed.
+ * No vortex-ring cue in the landing flare; set in the cue scenarios. Source: assumed. Status:
+ * assumed.
  */
 #define CUE_VRS_MIN_AGL 10.0f
 

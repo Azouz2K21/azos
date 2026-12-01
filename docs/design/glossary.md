@@ -4000,7 +4000,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `CUE_TQF_PER_TOT` | `0.0095f` |  |  | Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C, 1/deg C |
 | `CUE_TQF_PER_N1` | `0.05f` |  |  | Torque equivalent of 1 % of N1 margin, fraction of the present torque per %: engine power goes as ((N1c - 62) / 38)^1.8 in the model, so dP / P = 1.8 / (N1c - 62) = 0.047 to 0.054 per % from 100 to 95 % corrected N1, 1/% |
 | `CUE_W_PER_TQ` | `4500.0f` |  | W | Shaft power of one engine per % torque at 100 % rotor speed (450 kW / 100 %) |
-| `CUE_WEIGHT_N` | `26478.0f` |  | N | Nominal gross weight (2700 kg x 9.80665 m/s^2) |
+| `CUE_WEIGHT_N` | `26478.0f` |  | N | Nominal gross weight, N (2700 kg x 9.80665 m/s^2) |
 | `CUE_K_CLIMB_HOVER` | `2.0f` |  |  | Climb rate per unit of excess power over weight in a hover, (m/s)/(W/N): momentum theory, dP/dVc = W/2, (m/s)/(W/N) |
 | `CUE_K_CLIMB_FWD` | `1.0f` |  |  | Climb rate per unit of excess power over weight in forward flight, (m/s)/(W/N): dP/dVc = W, (m/s)/(W/N) |
 | `CUE_V_CLIMB_FWD` | `23.0f` |  | m/s | Airspeed from which the forward-flight climb sensitivity applies |
@@ -4014,7 +4014,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `CUE_ENV_OVER` | `(3.0f * FCS_D2R)` | `0.0523599` | rad | Attitude beyond the limit at which the shaker is at full level |
 | `CUE_PHI_LIM_DIRECT` | `(45.0f * FCS_D2R)` | `0.785398` | rad | Bank envelope without protection (DEGRADED and DIRECT laws) |
 | `CUE_THETA_LIM_DIRECT` | `(30.0f * FCS_D2R)` | `0.523599` | rad | Pitch envelope without protection (DEGRADED and DIRECT laws) |
-| `CUE_VNE_ONSET` | `76.0f` |  | m/s | Airspeed at which the speed shaker starts (148 kt) |
+| `CUE_VNE_ONSET` | `76.0f` |  | m/s | Airspeed at which the speed shaker starts |
 | `CUE_VNE` | `82.0f` |  | m/s | Never-exceed speed: full speed shaker |
 | `CUE_IAS_VALID` | `15.0f` |  | m/s | Lowest airspeed at which the airspeed is used |
 | `CUE_NR_ONSET` | `97.0f` |  | % | Rotor speed at which the low-rotor shaker starts |
@@ -4226,13 +4226,13 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `FCP_STICK_LP_HZ` | `8.0f` |  | Hz | Inceptor 2nd-order low-pass |
 | `FCP_SPIKE_THR` | `0.02f` |  | fraction of half-span | A sample this far from both neighbours, in the same direction, is a spike (10x tremor, 1 % of span) |
 | `FCP_SPIKE_WINDOW` | `FCS_FRAMES(1000u)` |  | frames | Spike-rate window (1 s) |
-| `FCP_SPIKE_MAX` | `8u` |  |  | More spikes than this in a window: intermittent inceptor sensor |
+| `FCP_SPIKE_MAX` | `8u` |  |  | More spikes than this in a window: intermittent inceptor sensor, count |
 | `FCP_STICK_DB` | `0.05f` |  | fraction | Cyclic and pedal dead band |
 | `FCP_STICK_HYST` | `0.01f` |  |  | Hysteresis above the dead band to leave the centre |
 | `FCP_DETENT` | `0.05f` |  |  | Collective detent half-width around mid lever |
 | `FCP_DETENT_HYST` | `0.01f` |  |  | Hysteresis to leave the detent |
 | `FCP_LEVER_MID` | `0.5f` |  |  | Collective detent centre |
-| `FCP_BTNS` | `16u` |  |  | Buttons in the button word |
+| `FCP_BTNS` | `16u` |  |  | Buttons in the button word, count |
 | `FCP_BTN_LOCKOUT` | `FCS_FRAMES(350u)` |  | frames | Frames a button is ignored after an accepted press |
 | `FCP_BTN_STUCK` | `FCS_FRAMES(5000u)` |  | frames | Frames pressed without a break before the button counts as stuck (5 s) |
 | `FCP_IMU_TEMP_MIN` | `(-40.0f)` |  | deg C | Lowest operating IMU temperature |
@@ -4284,14 +4284,14 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `FMS_SPD_MIN` | `5.0f` |  | m/s | Lowest leg speed |
 | `FMS_SPD_MAX` | `75.0f` |  | m/s | Highest leg speed |
 | `FMS_LEG_MIN` | `50.0f` |  | m | Shortest leg between two consecutive waypoints |
-| `FMS_FINAL_MIN` | `500.0f` |  |  | Shortest final leg (to the landing point), m: room to settle on the approach |
+| `FMS_FINAL_MIN` | `500.0f` |  | m | Shortest final leg (to the landing point), m: room to settle on the approach |
 | `FMS_AGREE_MS` | `1000u` |  | ms | Time a valid upload may wait for the other lanes to agree before it is rejected |
 | `FMS_CRC_POLY` | `0xEDB88320u` | `3988292384` |  | Route CRC-32: reflected polynomial |
 | `FMS_CRC_INIT` | `0xFFFFFFFFu` | `4294967295` |  | Route CRC-32: initial register value and final exclusive-or |
 | `FMS_CRC_BITS` | `8u` |  | bits | Route CRC-32: bits per byte processed |
 | `FMS_BYTE_MASK` | `0xFFu` | `255` |  | Mask of the least significant byte of a word, mask |
 | `FMS_DISC_MS` | `2000u` |  | ms | AP DISCONNECT annunciation after the FMS drops itself |
-| `FMS_L1_PER_V` | `4.5f` |  | V | L1 distance per m/s of ground speed, s: zeta T / pi with damping 0.707 and period 20 s |
+| `FMS_L1_PER_V` | `4.5f` |  | s | L1 distance per m/s of ground speed, s: zeta T / pi with damping 0.707 and period 20 s |
 | `FMS_L1_MIN` | `60.0f` |  | m | Shortest L1 distance |
 | `FMS_L1_GAIN` | `2.0f` |  |  | Lateral acceleration gain of the L1 law (a = K V^2 sin(eta) / L1), dimensionless |
 | `FMS_PHI_MAX` | `(30.0f * 0.0174532925f)` | `0.523599` | rad | Largest bank command of the FMS |
@@ -4351,11 +4351,11 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `FMS_MA_CAPTURE` | `20.0f` |  | m | The climb-out ends this close below the missed-approach altitude |
 | `FMS_FIX_DIST` | `3000.0f` |  | m | Distance of the re-entry fix before the landing point on the final track |
 | `FMS_FIX_SPD` | `35.0f` |  | m/s | Ground speed to the re-entry fix |
-| `FMS_GA_MAX` | `2u` |  |  | Go-arounds flown with a new approach; after more, the FMS hovers at the missed-approach altitude and leaves the landing to the pilot |
+| `FMS_GA_MAX` | `2u` |  |  | Go-arounds flown with a new approach; after more, the FMS hovers at the missed-approach altitude and leaves the landing to the pilot, count |
 | `FMS_LIM_MS` | `3000u` |  | ms | Bank command at its limit for this long reports a guidance limit |
-| `FMS_LIM_XT` | `50.0f` |  |  | The bank limit is monitored only this close to the path (leg line or turn arc), m: an intercept from far off saturates the bank by design |
+| `FMS_LIM_XT` | `50.0f` |  | m | The bank limit is monitored only this close to the path (leg line or turn arc) |
 | `FMS_PEERS` | `2u` |  |  | Largest number of other lanes whose route status is compared, count |
-| `FMS_EQ_MIN_PEERS` | `2u` |  |  | Other lanes that must agree among themselves before a lane takes their mission state |
+| `FMS_EQ_MIN_PEERS` | `2u` |  |  | Other lanes that must agree among themselves before a lane takes their mission state, count |
 | `FMS_EQ_MS` | `250u` |  | ms | Time a lane alone may differ from the agreeing other lanes before it takes their active leg and phase |
 | `FMS_DISAGREE_MS` | `1000u` |  | ms | Time another lane may disagree on the active route, leg or phase (after equalisation) before the disagreement is reported |
 | `FMS_BUDGET_US` | `300u` |  | us | Execution budget of the FMS process |
@@ -4523,10 +4523,10 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `LOG_HDR_BYTES` | `20u` |  | bytes | Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence number (4) and CRC-32 of these (4) bytes, little-endian |
 | `LOG_REC_ADDR` | `64u` |  |  | NVM address of the first fault record |
 | `LOG_REC_BYTES` | `28u` |  | bytes | Record: sequence number (4), time since power-up in 10 ms (4), power cycle (2), fault code (2), detail, flight phase, law and lane (1 each), source (2), file ID (2), function-name CRC (2), line (2) and CRC-32 of these (4) bytes, little-endian |
-| `LOG_CAP` | `200u` |  |  | Fault records held |
+| `LOG_CAP` | `200u` |  |  | Fault records held, count |
 | `LOG_LIST` | `20u` |  |  | Records listed by the faultlog command |
-| `LOG_US_PER_CS` | `10000u` |  |  | Time stamp unit of a record: 10 ms per count |
-| `LOG_CS_PER_S` | `100u` |  |  | Time stamp counts per second |
+| `LOG_US_PER_CS` | `10000u` |  | us | Time stamp unit of a record: 10 ms per count |
+| `LOG_CS_PER_S` | `100u` |  |  | Time stamp counts per second, count |
 | `FCS_DETAIL_ANY` | `0xFFu` | `255` |  | Fault detail that matches any detail when asking whether a fault is active |
 | `MNT_STATUS_FAULT_LINES` | `(LNP_MAINT_RSP_DEPTH - 4u)` | `44` |  | Fault lines of the status reply at most, count |
 | `MNT_LINES_PER_FRAME` | `8u` |  |  | Reply lines that the maintenance I/O process (P3) passes to the maintenance port per run, count |
@@ -4956,7 +4956,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `AZOS_FAULT_NVM_FORMAT` | `1u` |  |  | Format of the non-volatile fault log |
 | `AZOS_CRC16_INIT` | `0xFFFFu` | `65535` |  | CRC-16/CCITT-FALSE: polynomial 0x1021, initial value 0xFFFF, no reflection, no final XOR |
 | `AZOS_CRC16_POLY` | `0x1021u` | `4129` |  | CRC-16/CCITT-FALSE: polynomial 0x1021, initial value 0xFFFF, no reflection, no final XOR |
-| `AZOS_FAULT_NAME_MAX` | `64u` |  |  | Longest function name covered by the name CRC, characters |
+| `AZOS_FAULT_NAME_MAX` | `64u` |  |  | Longest function name covered by the name CRC, characters, count |
 
 #### `kernel/include/azos/azos_faults.h`
 
@@ -4986,7 +4986,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `AZOS_MAX_SLACK` | `8u` |  |  | Largest number of slack (background) processes in a configuration, count [can be overridden with -DAZOS_MAX_SLACK=...] |
 | `AZOS_MAX_PORTS` | `32u` |  |  | Largest number of communication ports in a configuration, count [can be overridden with -DAZOS_MAX_PORTS=...] |
 | `AZOS_PORT_POOL_BYTES` | `16384u` |  | bytes | Bytes of static storage shared by all port buffers [can be overridden with -DAZOS_PORT_POOL_BYTES=...] |
-| `AZOS_LOG_DEPTH` | `64u` |  |  | Entries in the health-monitor event log [can be overridden with -DAZOS_LOG_DEPTH=...] |
+| `AZOS_LOG_DEPTH` | `64u` |  |  | Entries in the health-monitor event log, count [can be overridden with -DAZOS_LOG_DEPTH=...] |
 | `AZOS_SLACK_LIMIT_US` | `440u` |  | us | Part of each tick, in microseconds, after which no slack process is started (70 %) [can be overridden with -DAZOS_SLACK_LIMIT_US=...] |
 | `AZOS_MAX_SCHEDULES` | `4u` |  |  | Largest number of module schedules in a configuration, count [can be overridden with -DAZOS_MAX_SCHEDULES=...] |
 | `AZOS_MAX_REGIONS` | `16u` |  |  | Largest number of memory regions in a configuration, count [can be overridden with -DAZOS_MAX_REGIONS=...] |
@@ -5001,8 +5001,8 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `AZOS_CBIT_PERIOD_STACK` | `160u` |  |  | Shortest interval between two steps of each CBIT test, in ticks [can be overridden with -DAZOS_CBIT_PERIOD_STACK=...] |
 | `AZOS_CBIT_PERIOD_TRAP` | `160u` |  |  | Shortest interval between two steps of each CBIT test, in ticks [can be overridden with -DAZOS_CBIT_PERIOD_TRAP=...] |
 | `AZOS_CBIT_TIMER_TOL_US` | `625u` |  | us | Largest difference between tick time and the port's reference clock over one check [can be overridden with -DAZOS_CBIT_TIMER_TOL_US=...] |
-| `AZOS_FAULT_LOG_DEPTH` | `64u` |  |  | Records held by the fault log in RAM [can be overridden with -DAZOS_FAULT_LOG_DEPTH=...] |
-| `AZOS_FAULT_ACTIVE_MAX` | `32u` |  |  | Entries of the active-fault table [can be overridden with -DAZOS_FAULT_ACTIVE_MAX=...] |
+| `AZOS_FAULT_LOG_DEPTH` | `64u` |  |  | Records held by the fault log in RAM, count [can be overridden with -DAZOS_FAULT_LOG_DEPTH=...] |
+| `AZOS_FAULT_ACTIVE_MAX` | `32u` |  |  | Entries of the active-fault table, count [can be overridden with -DAZOS_FAULT_ACTIVE_MAX=...] |
 | `AZOS_MAX_APP_FAULTS` | `512u` |  |  | Largest number of entries of an application fault catalogue, count [can be overridden with -DAZOS_MAX_APP_FAULTS=...] |
 | `AZOS_FAULT_NVM_DEPTH_MAX` | `64u` |  |  | Largest number of records of the fault log in non-volatile memory, count [can be overridden with -DAZOS_FAULT_NVM_DEPTH_MAX=...] |
 | `AZOS_STACK_GUARD_BYTES` | `64u` |  | bytes | Bytes of stack painted beyond a process's stack budget, so that an overrun is seen [can be overridden with -DAZOS_STACK_GUARD_BYTES=...] |
@@ -5014,7 +5014,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `AZOS_CRC32_POLY` | `0xEDB88320u` | `3988292384` |  | Reflected CRC-32 polynomial |
 | `AZOS_MARCH_ZERO` | `0x00000000u` | `0` |  | Word patterns of the March C- test |
 | `AZOS_MARCH_ONE` | `0xFFFFFFFFu` | `4294967295` |  | Word patterns of the March C- test |
-| `AZOS_PORT_SLOT_HEADER` | `2u` |  |  | Bytes of the length field that precedes each queuing-port message slot |
+| `AZOS_PORT_SLOT_HEADER` | `2u` |  | bytes | Bytes of the length field that precedes each queuing-port message slot |
 | `AZOS_CFG_FIXED_TABLES` | `8u` |  |  | Configuration tables covered by the configuration CRC before the per-partition ones |
 | `AZOS_MINOR_US` | `(AZOS_TICK_US * AZOS_TICKS_PER_MINOR)` | `6250` | us | Microseconds in one minor frame |
 | `AZOS_MAJOR_US` | `(AZOS_MINOR_US * AZOS_MINORS_PER_MAJOR)` | `25000` | us | Microseconds in one major frame |
@@ -5078,9 +5078,9 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `ACT_PERCENT` | `100.0` |  |  | Fraction to percent |
 | `ACT_UNI_SCALE` | `1.7320508075688772` |  |  | Scale of a uniform random number on [-1, 1) to unit variance |
 | `ACT_U32_SCALE` | `2.3283064365386963e-10` |  |  | Scale of a 32-bit random integer to [0, 1) |
-| `ACT_XS_A` | `13` |  |  | Shifts of the xorshift32 generator |
-| `ACT_XS_B` | `17` |  |  | Shifts of the xorshift32 generator |
-| `ACT_XS_C` | `5` |  |  | Shifts of the xorshift32 generator |
+| `ACT_XS_A` | `13` |  |  | Shifts of the xorshift32 generator, bit |
+| `ACT_XS_B` | `17` |  |  | Shifts of the xorshift32 generator, bit |
+| `ACT_XS_C` | `5` |  |  | Shifts of the xorshift32 generator, bit |
 | `EHSA_STROKE_M` | `0.045` |  | m | Half stroke, m: normalised position 1 = 45 mm from mid stroke |
 | `EHSA_AREA_M2` | `6.0e-4` |  | m^2 | Piston area of each tandem half |
 | `EHSA_VMAX` | `2.0` |  |  | No-load rate at rated spool opening and nominal pressure, normalised 1/s (90 mm/s) |
@@ -5088,7 +5088,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `EHSA_BYPASS_OPEN_BAR` | `60.0` |  | bar | Supply pressure below which the spring-loaded bypass valve of a half opens |
 | `EHSA_BYPASS_DAMP` | `4.0e5` |  | N s/m | Damping of a ram with both halves bypassed (back-driven through the bypass orifices) |
 | `EHSA_SLOW_RATE` | `0.15` |  |  | Rate of the "slow" fault (filter clogged, binding), normalised 1/s |
-| `ACT_PA_PER_BAR` | `1.0e5` |  | bar | Pascals per bar |
+| `ACT_PA_PER_BAR` | `1.0e5` |  | bar | Pascals per bar, Pa/bar |
 | `DDV_STROKE_M` | `0.5e-3` |  | m | Rated spool opening |
 | `DDV_STOP` | `1.15` |  |  | Spool mechanical stop, multiple of the rated opening |
 | `DDV_MASS` | `0.06` |  | kg | Moving mass (spool and armature) |
@@ -5121,7 +5121,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `LOAD_MR_STIFF_N` | `1500.0` |  | N per normalised unit | Main-rotor servo load gradient with servo position (propeller moment) |
 | `LOAD_MR_VIB_FRAC` | `0.10` |  | fraction of the steady load | 4/rev vibratory servo load |
 | `LOAD_MR_BLADES` | `4.0` |  |  | Blades of the main rotor |
-| `ACT_N_PER_KN` | `1000.0` |  |  | Newtons per kN |
+| `ACT_N_PER_KN` | `1000.0` |  | N/kN | Newtons per kN |
 | `LOAD_TR_STIFF_N` | `800.0` |  | N per normalised unit | Tail-rotor actuator load gradient (propeller moment towards flat pitch) |
 | `LOAD_TR_FLAT_POS` | `0.389` |  |  | Tail-rotor actuator position of flat pitch |
 | `LOAD_AZ_LEFT_RAD` | `1.5707963267948966` |  | rad | Position of the LEFT and RIGHT servos round the swashplate from FWD |
@@ -5600,14 +5600,14 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `GTILES_KEEP_DAYS` | `62` |  |  | UTC days kept in the file ("days"), most recent first |
 | `GTILES_KEEP_MONTHS` | `24` |  |  | UTC months kept in the file ("months"), most recent first |
 | `GTILES_FILE_MAX` | `16384u` |  | bytes | Largest usage file read |
-| `GTILES_DAY_CHARS` | `10u` |  |  | Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM" |
-| `GTILES_MONTH_CHARS` | `7u` |  |  | Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM" |
+| `GTILES_DAY_CHARS` | `10u` |  |  | Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM", count |
+| `GTILES_MONTH_CHARS` | `7u` |  |  | Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM", count |
 | `GTILES_KEY_MAX` | `12u` |  |  | Room for a day key and its terminating NUL |
 | `GTILES_PATH_MAX` | `520u` |  |  | Longest path of the usage file and of the settings file |
 | `GTILES_TRIES` | `20` |  |  | Attempts to read or replace the usage file while another program (the IG) holds it |
 | `GTILES_RETRY_MS` | `10u` |  | ms | ... and the wait between two attempts |
-| `GTILES_NS_PER_MS` | `1000000L` |  | ms | Nanoseconds per millisecond |
-| `GTILES_JSON_U_DIGITS` | `4` |  |  | Hexadecimal digits of a JSON \\u escape |
+| `GTILES_NS_PER_MS` | `1000000L` |  | ms | Nanoseconds per millisecond, ns/ms |
+| `GTILES_JSON_U_DIGITS` | `4` |  |  | Hexadecimal digits of a JSON \\u escape, count |
 | `GTILES_JSON_DEPTH` | `16` |  |  | Deepest nesting of JSON values skipped |
 | `GTILES_NOTE_MAX` | `160u` |  |  | Room for a note about the caps |
 | `GTILES_MONTHLY_CAP_DEFAULT` | `900` |  |  | Monthly cap when "googleTilesMonthlyCap" is absent: below Google's 1,000 free requests a month |
@@ -5819,17 +5819,17 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `IG_PI` | `3.14159265358979323846` |  |  | (Units and mathematics) |
-| `IG_DEG_PER_RAD` | `(180.0 / IG_PI)` | `57.2958` |  | (Units and mathematics) |
-| `IG_RAD_PER_DEG` | `(IG_PI / 180.0)` | `0.0174533` | deg | (Units and mathematics) |
-| `IG_TWO_PI` | `(2.0 * IG_PI)` | `6.28319` |  | (Units and mathematics) |
+| `IG_DEG_PER_RAD` | `(180.0 / IG_PI)` | `57.2958` | deg/rad | (Units and mathematics) |
+| `IG_RAD_PER_DEG` | `(IG_PI / 180.0)` | `0.0174533` | rad/deg | (Units and mathematics) |
+| `IG_TWO_PI` | `(2.0 * IG_PI)` | `6.28319` | rad | (Units and mathematics) |
 | `IG_FULL_CIRCLE_DEG` | `360.0` |  | deg | (Units and mathematics) |
 | `IG_HALF_CIRCLE_DEG` | `180.0` |  | deg | (Units and mathematics) |
 | `IG_LON_WRAP_OFFSET_DEG` | `540.0` |  | deg | geo.js: ((lon + 540) % 360) - 180 |
-| `IG_S_PER_US` | `1.0e-6` |  | us | (Units and mathematics) |
-| `IG_MS_PER_S` | `1000.0` |  |  | (Units and mathematics) |
+| `IG_S_PER_US` | `1.0e-6` |  | s/us | (Units and mathematics) |
+| `IG_MS_PER_S` | `1000.0` |  | ms/s | (Units and mathematics) |
 | `IG_PERCENT` | `100.0` |  |  | (Units and mathematics) |
 | `IG_HALF` | `0.5` |  |  | (Units and mathematics) |
-| `IG_G_MPS2` | `9.80665` |  |  | (Units and mathematics) |
+| `IG_G_MPS2` | `9.80665` |  | m/s^2 | (Units and mathematics) |
 | `IG_WGS84_A_M` | `6378137.0` |  | m | (Geodesy) |
 | `IG_WGS84_F` | `(1.0 / 298.257223563)` | `0.00335281` |  | (Geodesy) |
 | `IG_WGS84_E2` | `(IG_WGS84_F * (2.0 - IG_WGS84_F))` | `0.00669438` |  | First eccentricity squared |
@@ -5854,15 +5854,15 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `IG_WINSOCK_MINOR` | `2u` |  |  | (Network) |
 | `IG_REPORT_EVERY` | `600u` |  |  | Repeated link failures: event for the first and then every 600th |
 | `IG_FRAME_HZ` | `60.0` |  | Hz | Entity, rates and articulated parts every frame |
-| `IG_COMPONENT_EVERY` | `6u` |  |  | Components (lights, engines, rotor, system, view mode): 10 Hz |
-| `IG_COMPONENT_PHASE` | `1u` |  |  | (Rates) |
-| `IG_HOT_EVERY` | `6u` |  |  | HOT requests: 10 Hz |
-| `IG_HOT_PHASE` | `4u` |  |  | (Rates) |
-| `IG_ENV_EVERY` | `60u` |  |  | Celestial, atmosphere, weather: 1 Hz |
-| `IG_ENV_PHASE` | `2u` |  |  | (Rates) |
-| `IG_VIEW_EVERY` | `60u` |  |  | View definition and control: 1 Hz |
-| `IG_VIEW_PHASE` | `3u` |  |  | (Rates) |
-| `IG_LINK_TIMEOUT_S` | `1.0` |  |  | No Start of Frame for this long: IG disconnected |
+| `IG_COMPONENT_EVERY` | `6u` |  | frames | Components (lights, engines, rotor, system, view mode): 10 Hz |
+| `IG_COMPONENT_PHASE` | `1u` |  | frames | (Rates) |
+| `IG_HOT_EVERY` | `6u` |  | frames | HOT requests: 10 Hz |
+| `IG_HOT_PHASE` | `4u` |  | frames | (Rates) |
+| `IG_ENV_EVERY` | `60u` |  | frames | Celestial, atmosphere, weather: 1 Hz |
+| `IG_ENV_PHASE` | `2u` |  | frames | (Rates) |
+| `IG_VIEW_EVERY` | `60u` |  | frames | View definition and control: 1 Hz |
+| `IG_VIEW_PHASE` | `3u` |  | frames | (Rates) |
+| `IG_LINK_TIMEOUT_S` | `1.0` |  | s | No Start of Frame for this long: IG disconnected |
 | `IG_FPS_WINDOW_S` | `1.0` |  |  | IG frame-rate averaging window |
 | `IG_TX_HISTORY` | `64u` |  |  | Send times kept for the round-trip latency |
 | `IG_HOT_STALE_S` | `2.0` |  |  | A HOT answer older than this is no longer used |
@@ -5905,7 +5905,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `IG_COS_MIN` | `1.0e-3` |  |  | Euler rates: cos(pitch) kept above this |
 | `IG_NUM_TEXT_MAX` | `32u` |  |  | One number in the status text |
 | `IG_HOT_ID_OWNSHIP` | `0u` |  |  | HOT requests |
-| `IG_HOT_QUERIES` | `8u` |  |  | Point queries kept ("hot &lt;n> &lt;e>"); identifiers 1..8 |
+| `IG_HOT_QUERIES` | `8u` |  |  | Point queries kept ("hot &lt;n> &lt;e>"); identifiers 1..8, count |
 | `IG_MR_BLADES` | `4u` |  |  | (Rotor and drive geometry) |
 | `IG_OMEGA_NOMINAL_RAD_S` | `41.5` |  |  | 100 % rotor speed |
 | `IG_TR_GEAR_RATIO` | `8.95` |  |  | Fenestron to main rotor speed |
@@ -5945,7 +5945,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `IG_SEARCH_TILT_MAX_DEG` | `10.0` |  | deg | (Views) |
 | `IG_LANDING_LIGHT_HEIGHT_M` | `150.0` |  | m | Landing light on below this height with the rotor turning |
 | `IG_LANDING_LIGHT_NR_PCT` | `50.0` |  | % | (Lights) |
-| `IG_QNH_HPA` | `1013.25` |  |  | (Weather and time) |
+| `IG_QNH_HPA` | `1013.25` |  |  | (Weather and time), hPa |
 | `IG_HUMIDITY_DRY_PCT` | `50.0` |  | % | Humidity with no rain and good visibility |
 | `IG_HUMIDITY_WET_PCT` | `95.0` |  | % | Humidity in rain or fog |
 | `IG_FOG_VIS_M` | `1000.0` |  | m | Visibility below which the air counts as fog |
@@ -5956,17 +5956,17 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `IG_COVER_OVERCAST` | `0.875` |  |  | 7 oktas and more: stratus |
 | `IG_COVER_BROKEN` | `0.5` |  |  | 4 oktas and more: stratocumulus; less: cumulus |
 | `IG_RAIN_HEAVY` | `0.7` |  |  | Rain above this under broken cloud: cumulonimbus |
-| `IG_HOURS_PER_DAY` | `24.0` |  |  | (Weather and time) |
-| `IG_MINUTES_PER_HOUR` | `60.0` |  |  | (Weather and time) |
-| `IG_DEG_PER_HOUR` | `15.0` |  |  | Earth rotation: local mean solar time = UTC + lon / 15 |
+| `IG_HOURS_PER_DAY` | `24.0` |  |  | (Weather and time), h/day |
+| `IG_MINUTES_PER_HOUR` | `60.0` |  |  | (Weather and time), min/h |
+| `IG_DEG_PER_HOUR` | `15.0` |  | deg/h | Earth rotation: local mean solar time = UTC + lon / 15 |
 | `IG_TM_YEAR_BASE` | `1900` |  |  | struct tm years |
 | `IG_TM_MONTH_BASE` | `1` |  |  | struct tm months start at 0 |
 | `IG_NOON_H` | `12` |  |  | Hour used when normalising a date |
 | `IG_YEAR_MIN` | `1900` |  |  | (Weather and time) |
 | `IG_YEAR_MAX` | `2200` |  |  | (Weather and time) |
-| `IG_MONTHS` | `12` |  |  | (Weather and time) |
-| `IG_DAYS_MAX` | `31` |  |  | (Weather and time) |
-| `IG_DATE_FIELDS` | `3` |  |  | yyyy-mm-dd |
+| `IG_MONTHS` | `12` |  |  | (Weather and time), count |
+| `IG_DAYS_MAX` | `31` |  |  | (Weather and time), count |
+| `IG_DATE_FIELDS` | `3` |  |  | yyyy-mm-dd, count |
 | `IG_CMD_MAX` | `256u` |  |  | Command line copy |
 | `IG_CMD_TOKENS` | `8u` |  |  | (Text) |
 | `IG_STATUS_JSON_MAX` | `768u` |  |  | Status object for the ground station |
@@ -5989,8 +5989,8 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `SIM_MISSION_CRC_FLIP` | `1u` |  |  | Bit flipped in a lane's route CRC by `route corrupt` |
 | `SIM_MISSION_WPT_TEXT` | `128` |  | bytes | Longest waypoint text of `route load` (n,e,alt,spd,type) |
 | `SIM_MISSION_REASON_MAX` | `160` |  | bytes | Longest route-status reason in the mission JSON |
-| `SIM_MISSION_R2D` | `(180.0 / 3.14159265358979)` | `57.2958` |  | Degrees per radian |
-| `SIM_MISSION_DEG_TURN` | `360.0` |  |  | Degrees in a full turn |
+| `SIM_MISSION_R2D` | `(180.0 / 3.14159265358979)` | `57.2958` | deg/rad | Degrees per radian |
+| `SIM_MISSION_DEG_TURN` | `360.0` |  | deg | Degrees in a full turn |
 | `SIM_MISSION_ARG` | `2` |  |  | Position of the first argument in a `route` command |
 
 #### `sim/noise_params.h`
@@ -6314,7 +6314,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `PAD_BLADES` | `4.0` |  |  | Main rotor blades |
 | `PAD_RHO0` | `1.225` |  | kg/m^3 | Sea-level air density |
 | `PAD_VH` | `11.5` |  | m/s | Hover induced velocity |
-| `PAD_TWO_PI` | `6.283185307179586` |  |  | Two pi |
+| `PAD_TWO_PI` | `6.283185307179586` |  | rad | Two pi |
 | `PAD_PCT` | `100.0` |  | % | Percent per unit |
 | `PAD_SEAT_HP_HZ` | `0.5` |  | Hz | Seat vibration: high-pass corner of the accelerations |
 | `PAD_SEAT_K_VERT` | `0.18` |  |  | Seat vibration: low motor level per m/s^2 of high-passed vertical acceleration |
@@ -6326,7 +6326,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `PAD_VIB_NR_SPEED` | `0.35` |  |  | Own estimate: N/rev growth at PAD_VIB_V_REF and 1 g, in/s |
 | `PAD_VIB_V_REF` | `70.0` |  | m/s | Own estimate: reference airspeed of the growth terms |
 | `PAD_VIB_V_MAX` | `1.5` |  |  | Own estimate: largest airspeed ratio used |
-| `PAD_MS_PER_S` | `1000.0` |  |  | Milliseconds per second |
+| `PAD_MS_PER_S` | `1000.0` |  | ms/s | Milliseconds per second |
 | `PAD_VIB_TR_BASE` | `0.1` |  |  | Own estimate: tail drive vibration, in/s |
 | `PAD_K_1R` | `0.6` |  |  | Motor level per in/s of 1/rev vibration |
 | `PAD_K_NR` | `0.35` |  |  | Motor level per in/s of N/rev vibration |

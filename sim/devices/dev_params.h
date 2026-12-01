@@ -19,72 +19,72 @@
 /* ---- Units and conversions ------------------------------------------------------------------- */
 
 /**
- * Microseconds per second.
+ * Microseconds per second, us/s.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 1 s = 10^6 us.
  */
 #define DP_US_PER_S 1.0e6
 
 /**
- * Microseconds per second.
+ * Microseconds per second, us/s.
  *
- * integer. Source: definition. Status: assumed.
+ * integer. Source: definition: 1 s = 10^6 us.
  */
 #define DP_US_PER_S_U 1000000u
 
 /**
- * Microseconds per millisecond.
+ * Microseconds per millisecond, us/ms.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 1 ms = 1000 us.
  */
 #define DP_US_PER_MS 1000u
 
 /**
  * Milliseconds per second.
  *
- * Source: definition. Status: assumed.
+ * Implementation setting of the bus models. Source: assumed. Status: assumed.
  */
 #define DP_MS_PER_S 1000.0
 
 /**
  * Pi.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: pi.
  */
 #define DP_PI 3.14159265358979323846
 
 /**
- * Degrees per radian.
+ * Degrees per radian, deg/rad.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 180 / pi degrees per radian.
  */
 #define DP_R2D (180.0 / DP_PI)
 
 /**
- * Feet per metre.
+ * Feet per metre, ft/m.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: international foot, 0.3048 m (1959 agreement).
  */
 #define DP_M_TO_FT 3.28083989501
 
 /**
- * Knots per metre per second.
+ * Knots per metre per second, kt/(m/s).
  *
- * Source: definition. Status: assumed.
+ * Source: definition: international nautical mile, 1852 m: 3600 / 1852 kt per m/s.
  */
 #define DP_MPS_TO_KT 1.94384449244
 
 /**
- * Feet per minute per metre per second.
+ * Feet per minute per metre per second, (ft/min)/(m/s).
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 60 / 0.3048 ft/min per m/s.
  */
 #define DP_MPS_TO_FPM 196.850393701
 
 /**
- * Hectopascal per pascal.
+ * Hectopascal per pascal, hPa/Pa.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 1 hPa = 100 Pa.
  */
 #define DP_PA_TO_HPA 0.01
 
@@ -103,9 +103,9 @@
 #define DP_PCT 100.0
 
 /**
- * Seconds per hour.
+ * Seconds per hour, s/h.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 3600 s per hour.
  */
 #define DP_S_PER_H 3600.0
 
@@ -117,16 +117,16 @@
 #define DP_BPS_PER_KBPS 1000u
 
 /**
- * Minutes per hour.
+ * Minutes per hour, min/h.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 60 min per hour.
  */
 #define DP_MIN_PER_H 60.0
 
 /**
  * Tenths per unit.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 10 tenths per unit.
  */
 #define DP_TENTHS 10.0
 
@@ -138,16 +138,16 @@
 #define DP_DEC 10u
 
 /**
- * Hours per day.
+ * Hours per day, h/day.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 24 h per day.
  */
 #define DP_HOURS_PER_DAY 24.0
 
 /**
  * One half.
  *
- * rounding, dynamic pressure, kinetic energy. Source: definition. Status: assumed.
+ * rounding, dynamic pressure, kinetic energy. Source: definition: one half.
  */
 #define DP_HALF 0.5
 
@@ -198,7 +198,7 @@
 /**
  * Random generator: low bits discarded, bit.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the bus models. Source: assumed. Status: assumed.
  */
 #define DP_RAND_SHIFT 8u
 
@@ -212,7 +212,7 @@
 /**
  * Random generator seed of the fault models.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the bus models. Source: assumed. Status: assumed.
  */
 #define DP_RNG_SEED 0x2468ACEu
 
@@ -223,7 +223,7 @@
 /**
  * Words in flight per transmitter.
  *
- * queue to the receiver. Source: standard: ARINC 429 transmitters. Status: assumed.
+ * queue to the receiver. Source: assumed. Status: assumed.
  */
 #define DP_A429_QUEUE 32u
 
@@ -300,7 +300,7 @@
 /**
  * Frames completed and waiting for the lane's next tick, count.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the bus models. Source: assumed. Status: assumed.
  */
 #define DP_CAN_DELIVER 64u
 
@@ -331,7 +331,7 @@
 /**
  * Largest receive error count kept, count.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the bus models. Source: assumed. Status: assumed.
  */
 #define DP_CAN_CNT_MAX 255u
 
@@ -353,14 +353,14 @@
 /**
  * Babbling node: default chance to start a frame at each arbitration.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the bus models. Source: assumed. Status: assumed.
  */
 #define DP_CAN_BABBLE_P 0.5
 
 /**
  * Remote nodes: transmit phase step between instances, us.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the bus models. Source: assumed. Status: assumed.
  */
 #define DP_NODE_PHASE_US 125u
 
@@ -369,28 +369,32 @@
 /**
  * Lane board temperature, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Nominal reading of a lane board device in the model; no hardware data. Source: assumed. Status:
+ * assumed.
  */
 #define DP_BOARD_TEMP_C 45.0
 
 /**
  * Lane supply current, A.
  *
- * Source: assumed. Status: assumed.
+ * Nominal reading of a lane board device in the model; no hardware data. Source: assumed. Status:
+ * assumed.
  */
 #define DP_LANE_CURRENT_A 1.2
 
 /**
  * RVDT excitation monitor, nominal, V.
  *
- * Source: assumed. Status: assumed.
+ * Nominal reading of a lane board device in the model; no hardware data. Source: assumed. Status:
+ * assumed.
  */
 #define DP_EXC_V 0.9
 
 /**
  * Magnetometer temperature, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Nominal reading of a lane board device in the model; no hardware data. Source: assumed. Status:
+ * assumed.
  */
 #define DP_MAG_TEMP_C 30.0
 
@@ -411,14 +415,16 @@
 /**
  * Page corrupted by "bus board <lane> fram" without a page.
  *
- * Source: assumed. Status: assumed.
+ * Nominal reading of a lane board device in the model; no hardware data. Source: assumed. Status:
+ * assumed.
  */
 #define DP_FRAM_PAGE_DEFAULT 7u
 
 /**
  * XOR applied to the corrupted FRAM byte.
  *
- * Source: assumed. Status: assumed.
+ * Nominal reading of a lane board device in the model; no hardware data. Source: assumed. Status:
+ * assumed.
  */
 #define DP_FRAM_FLIP 0x5Au
 
@@ -471,16 +477,16 @@
 #define DP_CCDL_BYTE_NS 1000u
 
 /**
- * Nanoseconds per microsecond.
+ * Nanoseconds per microsecond, ns/us.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 1 us = 1000 ns.
  */
 #define DP_NS_PER_US 1000u
 
 /**
  * Babbling lane: chance that each byte of its frames is garbled.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the bus models. Source: assumed. Status: assumed.
  */
 #define DP_CCDL_BABBLE_P 0.05
 
@@ -489,42 +495,48 @@
 /**
  * Bit error rate when none is given.
  *
- * Source: assumed. Status: assumed.
+ * Default size of an injected bus or device failure: a test setting. Source: assumed. Status:
+ * assumed.
  */
 #define DP_BER_DEFAULT 1.0e-3
 
 /**
  * Fraction of frames lost when none is given.
  *
- * Source: assumed. Status: assumed.
+ * Default size of an injected bus or device failure: a test setting. Source: assumed. Status:
+ * assumed.
  */
 #define DP_DROP_DEFAULT 0.5
 
 /**
  * Fraction of I2C transactions not acknowledged when none is given.
  *
- * Source: assumed. Status: assumed.
+ * Default size of an injected bus or device failure: a test setting. Source: assumed. Status:
+ * assumed.
  */
 #define DP_NACK_DEFAULT 1.0
 
 /**
  * Board temperature when none is given, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Default size of an injected bus or device failure: a test setting. Source: assumed. Status:
+ * assumed.
  */
 #define DP_TEMP_FAULT_C 110.0
 
 /**
  * Rail voltage when none is given, V.
  *
- * Source: assumed. Status: assumed.
+ * Default size of an injected bus or device failure: a test setting. Source: assumed. Status:
+ * assumed.
  */
 #define DP_VOLT_FAULT_V 20.0
 
 /**
  * Lane current when none is given, A.
  *
- * Source: assumed. Status: assumed.
+ * Default size of an injected bus or device failure: a test setting. Source: assumed. Status:
+ * assumed.
  */
 #define DP_CURRENT_FAULT_A 3.5
 

@@ -98,30 +98,35 @@
 /**
  * Front skid contact points ahead of the reference point, m.
  *
- * Valid range 0.0 .. 3.0 m. Source: assumed: skid gear of a light twin, about 3 m between the cross
- * tubes. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 3.0 m. Source: assumed: skid gear of a
+ * light twin, about 3 m between the cross tubes. Status: assumed.
  */
 #define HELI_SKID_X_FWD 1.4
 
 /**
  * Rear skid contact points (behind the reference point, so negative), m.
  *
- * Valid range -3.0 .. 0.0 m. Source: assumed: skid gear of a light twin, about 3 m between the
- * cross tubes. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range -3.0 .. 0.0 m. Source: assumed: skid gear of a
+ * light twin, about 3 m between the cross tubes. Status: assumed.
  */
 #define HELI_SKID_X_AFT (-1.6)
 
 /**
  * Skids left and right of the centre line (half the skid track), m.
  *
- * Valid range 0.5 .. 2.0 m. Source: assumed: skid track of about 2.2 m. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.5 .. 2.0 m. Source: assumed: skid track of about
+ * 2.2 m. Status: assumed.
  */
 #define HELI_SKID_Y 1.1
 
 /**
  * Skid contact points below the reference point, m.
  *
- * Valid range 0.5 .. 3.0 m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.5 .. 3.0 m. Source: assumed. Status: assumed.
  */
 #define HELI_SKID_Z 1.6
 
@@ -138,29 +143,33 @@
 /**
  * Tail stinger (lowest point of the tail) behind the reference point, m.
  *
- * Valid range -12.0 .. -3.0 m. Source: assumed: ducted tail rotor about 6 m behind the reference
- * point (HELI_L_TR). Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range -12.0 .. -3.0 m. Source: assumed: ducted tail
+ * rotor about 6 m behind the reference point (HELI_L_TR). Status: assumed.
  */
 #define HELI_STINGER_X (-7.0)
 
 /**
  * Tail stinger below the reference point: touches the ground at about 10 deg nose up, m.
  *
- * Valid range 0.0 .. 2.0 m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 2.0 m. Source: assumed. Status: assumed.
  */
 #define HELI_STINGER_Z 0.7
 
 /**
  * Nose (lowest point of the cabin front) ahead of the reference point, m.
  *
- * Valid range 1.0 .. 5.0 m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 1.0 .. 5.0 m. Source: assumed. Status: assumed.
  */
 #define HELI_NOSE_X 2.4
 
 /**
  * Nose below the reference point, m.
  *
- * Valid range 0.0 .. 2.0 m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 2.0 m. Source: assumed. Status: assumed.
  */
 #define HELI_NOSE_Z 1.2
 
@@ -242,7 +251,8 @@
 /**
  * Hub position on the body z axis: 1.5 m above the reference point (z down, so negative), m.
  *
- * Valid range -3.0 .. 0.0 m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range -3.0 .. 0.0 m. Source: assumed. Status: assumed.
  */
 #define HELI_HUB_Z (-1.5)
 
@@ -257,28 +267,34 @@
 /**
  * Collective pitch at full collective (0 at minimum), deg.
  *
- * Valid range 10.0 .. 25.0 deg. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 10.0 .. 25.0 deg. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_COLL_MAX_DEG 18.0
 
 /**
  * Longitudinal cyclic at full stick, deg.
  *
- * Valid range 5.0 .. 20.0 deg. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 5.0 .. 20.0 deg. Source: assumed. Status: assumed.
  */
 #define HELI_LON_MAX_DEG 10.0
 
 /**
  * Lateral cyclic at full stick, deg.
  *
- * Valid range 3.0 .. 15.0 deg. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 3.0 .. 15.0 deg. Source: assumed. Status: assumed.
  */
 #define HELI_LAT_MAX_DEG 7.0
 
 /**
  * Polar moment of inertia of the rotor and drive train about the shaft, kg m^2.
  *
- * Valid range 500.0 .. 5000.0 kg m^2. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 500.0 .. 5000.0 kg m^2. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_I_ROTOR 2000.0
 
@@ -357,14 +373,16 @@
 /**
  * Lower limit of the coning output, rad.
  *
- * Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Source: assumed. Status: assumed.
  */
 #define HELI_CONING_MIN_RAD (-0.05)
 
 /**
  * Upper limit of the coning output, rad.
  *
- * Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Source: assumed. Status: assumed.
  */
 #define HELI_CONING_MAX_RAD 0.15
 
@@ -539,29 +557,35 @@
 /**
  * Tail rotor arm behind the reference point, m.
  *
- * Valid range 3.0 .. 10.0 m. Source: assumed: H135 class, ducted tail rotor. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 3.0 .. 10.0 m. Source: assumed: H135 class, ducted
+ * tail rotor. Status: assumed.
  */
 #define HELI_L_TR 6.0
 
 /**
  * Tail rotor position on the body z axis: 1 m above the reference point (z down, so negative), m.
  *
- * Valid range -3.0 .. 1.0 m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range -3.0 .. 1.0 m. Source: assumed. Status: assumed.
  */
 #define HELI_Z_TR (-1.0)
 
 /**
  * Tail rotor thrust per degree of blade pitch at 100 % NR, N/deg.
  *
- * Valid range 50.0 .. 1000.0 N/deg. Source: assumed: sized for the hover anti-torque within the
- * pedal range. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 50.0 .. 1000.0 N/deg. Source: assumed: sized for
+ * the hover anti-torque within the pedal range. Status: assumed.
  */
 #define HELI_K_TR 250.0
 
 /**
  * Tail rotor thrust lost per m/s of sideways air through the duct, at 100 % NR, N s/m.
  *
- * Valid range 0.0 .. 500.0 N s/m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 500.0 N s/m. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_KV_TR 120.0
 
@@ -576,29 +600,34 @@
 /**
  * Tail rotor pitch with the tail servo centred, deg.
  *
- * Valid range 0.0 .. 15.0 deg. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 15.0 deg. Source: assumed. Status: assumed.
  */
 #define HELI_TR_PITCH0 7.0
 
 /**
  * Tail rotor pitch change from centre to full tail servo, deg.
  *
- * Valid range 5.0 .. 40.0 deg. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 5.0 .. 40.0 deg. Source: assumed. Status: assumed.
  */
 #define HELI_TR_PITCH_RANGE 18.0
 
 /**
  * Induced power factor of the tail rotor.
  *
- * Valid range 1.0 .. 1.5. Source: assumed: a little above the main rotor's (small fan, duct
- * losses). Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 1.0 .. 1.5. Source: assumed: a little above the
+ * main rotor's (small fan, duct losses). Status: assumed.
  */
 #define HELI_TR_KAPPA 1.2
 
 /**
  * Tail rotor profile power at 100 % NR (scaled with NR^3), W.
  *
- * Valid range 0.0 .. 50000.0 W. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 50000.0 W. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_TR_P0 8000.0
 
@@ -615,42 +644,48 @@
 /**
  * Fuselage drag area, sideways, m^2.
  *
- * Valid range 2.0 .. 20.0 m^2. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 2.0 .. 20.0 m^2. Source: assumed. Status: assumed.
  */
 #define HELI_FY_AREA 8.0
 
 /**
  * Fuselage drag area, vertical, m^2.
  *
- * Valid range 2.0 .. 30.0 m^2. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 2.0 .. 30.0 m^2. Source: assumed. Status: assumed.
  */
 #define HELI_FZ_AREA 10.0
 
 /**
  * Horizontal stabiliser area, m^2.
  *
- * Valid range 0.5 .. 4.0 m^2. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.5 .. 4.0 m^2. Source: assumed. Status: assumed.
  */
 #define HELI_S_HS 1.5
 
 /**
  * Horizontal stabiliser arm behind the reference point, m.
  *
- * Valid range 2.0 .. 10.0 m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 2.0 .. 10.0 m. Source: assumed. Status: assumed.
  */
 #define HELI_L_HS 5.5
 
 /**
  * Vertical fin area, m^2.
  *
- * Valid range 0.3 .. 4.0 m^2. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.3 .. 4.0 m^2. Source: assumed. Status: assumed.
  */
 #define HELI_S_VF 1.2
 
 /**
  * Vertical fin arm behind the reference point, m.
  *
- * Valid range 2.0 .. 10.0 m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 2.0 .. 10.0 m. Source: assumed. Status: assumed.
  */
 #define HELI_L_VF 6.0
 
@@ -666,22 +701,25 @@
  * Airspeed above which the stabiliser and fin start to act (below it they sit in the downwash),
  * m/s.
  *
- * Valid range 0.0 .. 20.0 m/s. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 20.0 m/s. Source: assumed. Status: assumed.
  */
 #define HELI_SURF_V0 5.0
 
 /**
  * Airspeed band over which the stabiliser and fin fade in (full effect from 15 m/s), m/s.
  *
- * Valid range 1.0 .. 30.0 m/s. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 1.0 .. 30.0 m/s. Source: assumed. Status: assumed.
  */
 #define HELI_SURF_FADE_V 10.0
 
 /**
  * Largest angle of attack or sideslip of the stabiliser and fin (stall), rad.
  *
- * Valid range 0.1 .. 0.6 rad. Source: assumed: about 23 deg, the stall of a low-aspect-ratio
- * surface. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.1 .. 0.6 rad. Source: assumed: about 23 deg, the
+ * stall of a low-aspect-ratio surface. Status: assumed.
  */
 #define HELI_SURF_ALPHA_MAX 0.4
 
@@ -690,14 +728,17 @@
 /**
  * Accessory power (gearbox, pumps, generators) at 100 % NR, W.
  *
- * Valid range 0.0 .. 50000.0 W. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 50000.0 W. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_P_ACC 15000.0
 
 /**
  * Rotor speed / 100 % above which the accessory power stops growing.
  *
- * Valid range 1.0 .. 1.5. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 1.0 .. 1.5. Source: assumed. Status: assumed.
  */
 #define HELI_NR_ACC_MAX 1.2
 
@@ -712,14 +753,18 @@
 /**
  * Drive-train friction torque at rest, N m.
  *
- * Valid range 0.0 .. 200.0 N m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 200.0 N m. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_Q_FRIC0 20.0
 
 /**
  * Drive-train friction torque per rad/s of rotor speed, N m s/rad.
  *
- * Valid range 0.0 .. 20.0 N m s/rad. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 20.0 N m s/rad. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_Q_FRIC_K 2.0
 
@@ -774,8 +819,9 @@
 /**
  * Exponent of the power map P = P_ref x^n, x = (N1 - idle) / (100 - idle).
  *
- * Valid range 1.0 .. 3.0. Source: assumed: shape of a turboshaft power-speed characteristic.
- * Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 1.0 .. 3.0. Source: assumed: shape of a turboshaft
+ * power-speed characteristic. Status: assumed.
  */
 #define HELI_ENG_P_EXP 1.8
 
@@ -789,15 +835,17 @@
 /**
  * Steady corrected N1 at zero fuel demand of the fuel map N1 = a + b wf, %.
  *
- * Valid range 0.0 .. 60.0 %. Source: assumed: gives ground idle near wf 0.36 and 100 % near wf
- * 0.83. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 60.0 %. Source: assumed: gives ground idle
+ * near wf 0.36 and 100 % near wf 0.83. Status: assumed.
  */
 #define HELI_N1_WF0 33.0
 
 /**
  * Steady corrected N1 per unit of fuel demand (slope of the fuel map), %.
  *
- * Valid range 40.0 .. 120.0 %. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 40.0 .. 120.0 %. Source: assumed. Status: assumed.
  */
 #define HELI_N1_PER_WF 81.0
 
@@ -811,72 +859,82 @@
 /**
  * Smallest fuel demand for light-off.
  *
- * Valid range 0.0 .. 0.2. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 0.2. Source: assumed. Status: assumed.
  */
 #define HELI_ENG_LIGHT_WF 0.02
 
 /**
  * Smallest gas generator speed for light-off, %.
  *
- * Valid range 5.0 .. 30.0 %. Source: assumed: usual light-off window of a turboshaft start (above
- * about 10 % N1). Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 5.0 .. 30.0 %. Source: assumed: usual light-off
+ * window of a turboshaft start (above about 10 % N1). Status: assumed.
  */
 #define HELI_ENG_LIGHT_N1 10.0
 
 /**
  * Fuel demand below which a lit engine flames out (above the light-off value: hysteresis).
  *
- * Valid range 0.0 .. 0.2. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 0.2. Source: assumed. Status: assumed.
  */
 #define HELI_ENG_FLAMEOUT_WF 0.03
 
 /**
  * Gas generator speed the starter adds to a lit engine (assisted acceleration), %.
  *
- * Valid range 0.0 .. 40.0 %. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 40.0 %. Source: assumed. Status: assumed.
  */
 #define HELI_STARTER_N1_ADD 15.0
 
 /**
  * Gas generator speed the starter holds an unlit engine at (dry motoring), %.
  *
- * Valid range 10.0 .. 40.0 %. Source: assumed: usual starter motoring speed of 20 to 25 % N1.
- * Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 10.0 .. 40.0 %. Source: assumed: usual starter
+ * motoring speed of 20 to 25 % N1. Status: assumed.
  */
 #define HELI_STARTER_N1 25.0
 
 /**
  * Gas generator speed a hung start stagnates at (below ground idle), %.
  *
- * Valid range 20.0 .. 60.0 %. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 20.0 .. 60.0 %. Source: assumed. Status: assumed.
  */
 #define HELI_HUNG_N1 45.0
 
 /**
  * Gas generator acceleration time constant, lit, s.
  *
- * Valid range 0.1 .. 5.0 s. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.1 .. 5.0 s. Source: assumed. Status: assumed.
  */
 #define HELI_N1_TAU_UP_LIT 0.5
 
 /**
  * Gas generator acceleration time constant on the starter, unlit, s.
  *
- * Valid range 0.1 .. 10.0 s. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.1 .. 10.0 s. Source: assumed. Status: assumed.
  */
 #define HELI_N1_TAU_UP_UNLIT 2.0
 
 /**
  * Gas generator deceleration time constant, lit, s.
  *
- * Valid range 0.1 .. 5.0 s. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.1 .. 5.0 s. Source: assumed. Status: assumed.
  */
 #define HELI_N1_TAU_DN_LIT 0.7
 
 /**
  * Gas generator run-down time constant, unlit, s.
  *
- * Valid range 0.1 .. 20.0 s. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.1 .. 20.0 s. Source: assumed. Status: assumed.
  */
 #define HELI_N1_TAU_DN_UNLIT 3.0
 
@@ -884,14 +942,18 @@
  * Corrected turbine outlet temperature at zero fuel demand of the map TOT = a + b wc sqrt(100 /
  * N1c), deg C.
  *
- * Valid range 100.0 .. 600.0 deg C. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 100.0 .. 600.0 deg C. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_TOT_BASE 300.0
 
 /**
  * Corrected turbine outlet temperature per unit of corrected fuel flow at 100 % N1, deg C.
  *
- * Valid range 100.0 .. 1200.0 deg C. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 100.0 .. 1200.0 deg C. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_TOT_GAIN 600.0
 
@@ -905,22 +967,25 @@
 /**
  * Extra turbine outlet temperature of an injected hot start below ground idle, deg C.
  *
- * Valid range 100.0 .. 1000.0 deg C. Source: assumed: enough to pass the start limit of the flight
- * software. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 100.0 .. 1000.0 deg C. Source: assumed: enough to
+ * pass the start limit of the flight software. Status: assumed.
  */
 #define HELI_TOT_HOTSTART 600.0
 
 /**
  * Turbine outlet temperature lag, lit, s.
  *
- * Valid range 0.1 .. 10.0 s. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.1 .. 10.0 s. Source: assumed. Status: assumed.
  */
 #define HELI_TOT_TAU_LIT 1.2
 
 /**
  * Turbine outlet temperature cooling time constant, unlit, s.
  *
- * Valid range 1.0 .. 60.0 s. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 1.0 .. 60.0 s. Source: assumed. Status: assumed.
  */
 #define HELI_TOT_TAU_COOL 6.0
 
@@ -937,14 +1002,18 @@
 /**
  * Servo rate limit with both hydraulic systems (full travel is 2), 1/s.
  *
- * Valid range 0.5 .. 10.0 1/s. Source: assumed: full travel in 1 s. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.5 .. 10.0 1/s. Source: assumed: full travel in 1
+ * s. Status: assumed.
  */
 #define HELI_ACT_RATE 2.0
 
 /**
  * Servo time constant, s.
  *
- * Valid range 0.005 .. 0.2 s. Source: assumed: servo bandwidth of about 6 Hz. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.005 .. 0.2 s. Source: assumed: servo bandwidth
+ * of about 6 Hz. Status: assumed.
  */
 #define HELI_ACT_TAU 0.025
 
@@ -959,35 +1028,42 @@
 /**
  * Rotor speed at which the gearbox pumps start to build pressure, %.
  *
- * Valid range 0.0 .. 60.0 %. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 60.0 %. Source: assumed. Status: assumed.
  */
 #define HELI_PUMP_NR0 30.0
 
 /**
  * Rotor speed band over which the pump pressure rises to nominal (nominal from 60 % NR), %.
  *
- * Valid range 5.0 .. 60.0 %. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 5.0 .. 60.0 %. Source: assumed. Status: assumed.
  */
 #define HELI_PUMP_NR_SPAN 30.0
 
 /**
  * Pressure the electric auxiliary pump holds system 1 at (IBIT, rigging), bar.
  *
- * Valid range 100.0 .. 250.0 bar. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 100.0 .. 250.0 bar. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_AUX_PUMP_BAR 180.0
 
 /**
  * Hydraulic pressure time constant, s.
  *
- * Valid range 0.05 .. 2.0 s. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.05 .. 2.0 s. Source: assumed. Status: assumed.
  */
 #define HELI_HYD_TAU 0.3
 
 /**
  * Pressure above which a hydraulic system powers its half of the servos, bar.
  *
- * Valid range 20.0 .. 200.0 bar. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 20.0 .. 200.0 bar. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_HYD_MIN_BAR 100.0
 
@@ -1003,7 +1079,8 @@
  * Servo rate factor with one hydraulic system (a tandem ram moves faster than half rate on one
  * system: the other half bypasses).
  *
- * Valid range 0.5 .. 1.0. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.5 .. 1.0. Source: assumed. Status: assumed.
  */
 #define HELI_ACT_RATE_ONE_SYS 0.6
 
@@ -1027,21 +1104,27 @@
 /**
  * Skid contact damping per contact point, N s/m.
  *
- * Valid range 0.0 .. 50000.0 N s/m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.0 .. 50000.0 N s/m. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_SKID_C 8000.0
 
 /**
  * Skid friction coefficient (sliding).
  *
- * Valid range 0.1 .. 1.0. Source: assumed: steel skid shoe on concrete or grass. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 0.1 .. 1.0. Source: assumed: steel skid shoe on
+ * concrete or grass. Status: assumed.
  */
 #define HELI_SKID_MU 0.6
 
 /**
  * Skid friction slope at low sliding speed, N s/m.
  *
- * Valid range 1000.0 .. 100000.0 N s/m. Source: assumed. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 1000.0 .. 100000.0 N s/m. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_SKID_CT 20000.0
 
@@ -1062,7 +1145,9 @@
 /**
  * Skid normal force above which the skids are loaded (weight on wheels), N.
  *
- * Valid range 100.0 .. 10000.0 N. Source: assumed: a few per cent of the weight. Status: assumed.
+ * H135-class model value; not in the public type-certificate or engine data sheets (needs
+ * manufacturer or flight-test data). Valid range 100.0 .. 10000.0 N. Source: assumed: a few per
+ * cent of the weight. Status: assumed.
  */
 #define HELI_WOW_N 1000.0
 
@@ -1079,22 +1164,24 @@
 /**
  * Correlation time of the horizontal turbulence, s.
  *
- * Valid range 0.1 .. 20.0 s. Source: assumed. Status: assumed.
+ * Turbulence model setting; not fitted to a standard spectrum. Valid range 0.1 .. 20.0 s. Source:
+ * assumed. Status: assumed.
  */
 #define HELI_TURB_TAU_H 3.0
 
 /**
  * Correlation time of the vertical turbulence, s.
  *
- * Valid range 0.1 .. 20.0 s. Source: assumed. Status: assumed.
+ * Turbulence model setting; not fitted to a standard spectrum. Valid range 0.1 .. 20.0 s. Source:
+ * assumed. Status: assumed.
  */
 #define HELI_TURB_TAU_V 1.5
 
 /**
  * Vertical turbulence standard deviation as a fraction of the horizontal one.
  *
- * Valid range 0.1 .. 1.0. Source: assumed: vertical turbulence is weaker near the ground. Status:
- * assumed.
+ * Turbulence model setting; not fitted to a standard spectrum. Valid range 0.1 .. 1.0. Source:
+ * assumed: vertical turbulence is weaker near the ground. Status: assumed.
  */
 #define HELI_TURB_V_RATIO 0.5
 
@@ -1255,30 +1342,34 @@
 /**
  * Touchdown sink rate above which the landing is a crash, m/s.
  *
- * Valid range 1.0 .. 10.0 m/s. Source: assumed: of the order of the limit drop of CS 27.725 (skid
- * gear energy absorption). Status: assumed.
+ * Crash detector of the test equipment; no structural data. Valid range 1.0 .. 10.0 m/s. Source:
+ * assumed: of the order of the limit drop of CS 27.725 (skid gear energy absorption). Status:
+ * assumed.
  */
 #define HELI_CRASH_VZ 3.5
 
 /**
  * Touchdown ground speed above which the landing is a crash, m/s.
  *
- * Valid range 5.0 .. 30.0 m/s. Source: assumed. Status: assumed.
+ * Crash detector of the test equipment; no structural data. Valid range 5.0 .. 30.0 m/s. Source:
+ * assumed. Status: assumed.
  */
 #define HELI_CRASH_GS 15.0
 
 /**
  * Bank or pitch at touchdown above which the landing is a crash, deg.
  *
- * Valid range 5.0 .. 45.0 deg. Source: assumed. Status: assumed.
+ * Crash detector of the test equipment; no structural data. Valid range 5.0 .. 45.0 deg. Source:
+ * assumed. Status: assumed.
  */
 #define HELI_CRASH_ATT_DEG 20.0
 
 /**
  * Bank on the ground above which the aircraft rolls over (dynamic rollover), deg.
  *
- * Valid range 5.0 .. 45.0 deg. Source: assumed: static rollover angle of a skid helicopter is about
- * 30 deg; dynamic rollover happens earlier. Status: assumed.
+ * Crash detector of the test equipment; no structural data. Valid range 5.0 .. 45.0 deg. Source:
+ * assumed: static rollover angle of a skid helicopter is about 30 deg; dynamic rollover happens
+ * earlier. Status: assumed.
  */
 #define HELI_ROLLOVER_DEG 18.0
 

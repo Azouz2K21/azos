@@ -17,107 +17,107 @@
 /**
  * (Units and mathematics).
  *
- * Source: definition. Status: assumed.
+ * Source: definition: pi.
  */
 #define IG_PI 3.14159265358979323846
 
 /**
- * (Units and mathematics).
+ * (Units and mathematics), deg/rad.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 180 / pi degrees per radian.
  */
 #define IG_DEG_PER_RAD (180.0 / IG_PI)
 
 /**
- * (Units and mathematics).
+ * (Units and mathematics), rad/deg.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: pi / 180 radians per degree.
  */
 #define IG_RAD_PER_DEG (IG_PI / 180.0)
 
 /**
- * (Units and mathematics).
+ * (Units and mathematics), rad.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 2 pi, a full turn in radians.
  */
 #define IG_TWO_PI (2.0 * IG_PI)
 
 /**
  * (Units and mathematics), deg.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: a full turn.
  */
 #define IG_FULL_CIRCLE_DEG 360.0
 
 /**
  * (Units and mathematics), deg.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: half a turn.
  */
 #define IG_HALF_CIRCLE_DEG 180.0
 
 /**
  * geo.js: ((lon + 540) % 360) - 180, deg.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: 360 + 180, so ((lon + 540) % 360) - 180 is in -180..180.
  */
 #define IG_LON_WRAP_OFFSET_DEG 540.0
 
 /**
- * (Units and mathematics).
+ * (Units and mathematics), s/us.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 1 us = 10^-6 s.
  */
 #define IG_S_PER_US 1.0e-6
 
 /**
- * (Units and mathematics).
+ * (Units and mathematics), ms/s.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 1 s = 1000 ms.
  */
 #define IG_MS_PER_S 1000.0
 
 /**
  * (Units and mathematics).
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: 100 % per unit.
  */
 #define IG_PERCENT 100.0
 
 /**
  * (Units and mathematics).
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: one half.
  */
 #define IG_HALF 0.5
 
 /**
- * (Units and mathematics).
+ * (Units and mathematics), m/s^2.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: standard acceleration of gravity, 3rd CGPM (1901).
  */
 #define IG_G_MPS2 9.80665
 
 /* ---- Geodesy (groundstation/js/geo.js) ------------------------------------------------------- */
 
 /**
- * (Geodesy).
+ * (Geodesy), m.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: NIMA TR8350.2, WGS 84 semi-major axis 6378137 m.
  */
 #define IG_WGS84_A_M 6378137.0
 
 /**
  * (Geodesy).
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: NIMA TR8350.2, WGS 84 flattening 1 / 298.257223563.
  */
 #define IG_WGS84_F (1.0 / 298.257223563)
 
 /**
  * First eccentricity squared.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: first eccentricity squared f (2 - f) of the WGS 84 ellipsoid.
  */
 #define IG_WGS84_E2 (IG_WGS84_F * (2.0 - IG_WGS84_F))
 
@@ -138,7 +138,8 @@
 /**
  * Step north used to find the grid convergence.
  *
- * Source: assumed. Status: assumed.
+ * Numerical setting of the geodesy shared with the ground station. Source: assumed. Status:
+ * assumed.
  */
 #define IG_GEO_CONVERGENCE_STEP_M 100.0
 
@@ -152,35 +153,39 @@
 /**
  * (Geodesy), deg.
  *
- * Source: assumed. Status: assumed.
+ * Numerical setting of the geodesy shared with the ground station. Source: assumed. Status:
+ * assumed.
  */
 #define IG_DEFAULT_ORIGIN_LON_DEG 5.0
 
 /**
  * (Geodesy).
  *
- * Source: assumed. Status: assumed.
+ * Numerical setting of the geodesy shared with the ground station. Source: assumed. Status:
+ * assumed.
  */
 #define IG_DEFAULT_ORIGIN_ELEV_M 0.0
 
 /**
  * (Geodesy), deg.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: latitude of the poles.
  */
 #define IG_LAT_LIMIT_DEG 90.0
 
 /**
  * (Geodesy).
  *
- * Source: assumed. Status: assumed.
+ * Numerical setting of the geodesy shared with the ground station. Source: assumed. Status:
+ * assumed.
  */
 #define IG_ELEV_MIN_M (-500.0)
 
 /**
  * (Geodesy).
  *
- * Source: assumed. Status: assumed.
+ * Numerical setting of the geodesy shared with the ground station. Source: assumed. Status:
+ * assumed.
  */
 #define IG_ELEV_MAX_M 9000.0
 
@@ -189,28 +194,29 @@
 /**
  * UDP port the IG listens on.
  *
- * CIGI defines none. Source: standard: CIGI defines none. Status: assumed.
+ * CIGI defines none. Source: assumed. Status: assumed.
  */
 #define IG_DEFAULT_PORT 47100u
 
 /**
  * (Network).
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: RFC 768, 16-bit UDP port number.
  */
 #define IG_PORT_MAX 65535L
 
 /**
  * Number base of ports in the command text.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: decimal number base.
  */
 #define IG_DECIMAL 10
 
 /**
  * Largest message: one Ethernet frame less IP and UDP headers, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Transport (largest message 1400 bytes; below the 1472-byte UDP payload of
+ * a 1500-byte Ethernet frame).
  */
 #define IG_MSG_MAX_BYTES 1400u
 
@@ -224,42 +230,42 @@
 /**
  * Messages read per poll at most.
  *
- * Source: definition. Status: assumed.
+ * Implementation setting of the IG link. Source: assumed. Status: assumed.
  */
 #define IG_RX_MAX_PER_POLL 64u
 
 /**
  * "host:port" text.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the IG link. Source: assumed. Status: assumed.
  */
 #define IG_ADDR_TEXT_MAX 96u
 
 /**
  * Host name or address.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the IG link. Source: assumed. Status: assumed.
  */
 #define IG_HOST_TEXT_MAX 80u
 
 /**
  * Winsock version requested.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: Windows Sockets 2.2 (WSAStartup version 2.2).
  */
 #define IG_WINSOCK_MAJOR 2u
 
 /**
  * (Network).
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: Windows Sockets 2.2 (WSAStartup version 2.2).
  */
 #define IG_WINSOCK_MINOR 2u
 
 /**
  * Repeated link failures: event for the first and then every 600th.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the IG link. Source: assumed. Status: assumed.
  */
 #define IG_REPORT_EVERY 600u
 
@@ -268,91 +274,93 @@
 /**
  * Entity, rates and articulated parts every frame, Hz.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Timing (one message per frame at 60 Hz).
  */
 #define IG_FRAME_HZ 60.0
 
 /**
- * Components (lights, engines, rotor, system, view mode): 10 Hz.
+ * Components (lights, engines, rotor, system, view mode): 10 Hz, frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Timing (Component Control at f % 6 == 1, 10 Hz).
  */
 #define IG_COMPONENT_EVERY 6u
 
 /**
- * (Rates).
+ * (Rates), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Timing (Component Control at f % 6 == 1, 10 Hz).
  */
 #define IG_COMPONENT_PHASE 1u
 
 /**
- * HOT requests: 10 Hz.
+ * HOT requests: 10 Hz, frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Timing (HAT/HOT Request at f % 6 == 4, 10 Hz).
  */
 #define IG_HOT_EVERY 6u
 
 /**
- * (Rates).
+ * (Rates), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Timing (HAT/HOT Request at f % 6 == 4, 10 Hz).
  */
 #define IG_HOT_PHASE 4u
 
 /**
- * Celestial, atmosphere, weather: 1 Hz.
+ * Celestial, atmosphere, weather: 1 Hz, frames.
  *
- * and at once on change. Source: assumed. Status: assumed.
+ * and at once on change. Source: icd: cigi-ig.md Timing (Celestial Sphere, Atmosphere, Weather at f
+ * % 60 == 2, 1 Hz).
  */
 #define IG_ENV_EVERY 60u
 
 /**
- * (Rates).
+ * (Rates), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Timing (Celestial Sphere, Atmosphere, Weather at f % 60 == 2, 1 Hz).
  */
 #define IG_ENV_PHASE 2u
 
 /**
- * View definition and control: 1 Hz.
+ * View definition and control: 1 Hz, frames.
  *
- * and at once on change. Source: assumed. Status: assumed.
+ * and at once on change. Source: icd: cigi-ig.md Timing (View Definition and View Control at f % 60
+ * == 3, 1 Hz).
  */
 #define IG_VIEW_EVERY 60u
 
 /**
- * (Rates).
+ * (Rates), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Timing (View Definition and View Control at f % 60 == 3, 1 Hz).
  */
 #define IG_VIEW_PHASE 3u
 
 /**
- * No Start of Frame for this long: IG disconnected.
+ * No Start of Frame for this long: IG disconnected, s.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Timing (connected while a Start of Frame arrived within the last 1.0 s).
  */
 #define IG_LINK_TIMEOUT_S 1.0
 
 /**
  * IG frame-rate averaging window.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the IG link. Source: assumed. Status: assumed.
  */
 #define IG_FPS_WINDOW_S 1.0
 
 /**
  * Send times kept for the round-trip latency.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the IG link. Source: assumed. Status: assumed.
  */
 #define IG_TX_HISTORY 64u
 
 /**
  * A HOT answer older than this is no longer used.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the IG link. Source: assumed. Status: assumed.
  */
 #define IG_HOT_STALE_S 2.0
 
@@ -361,7 +369,7 @@
 /**
  * (Identifiers).
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md Entity Control (Entity ID 0).
  */
 #define IG_OWNSHIP_ID 0u
 
@@ -375,21 +383,21 @@
 /**
  * (Identifiers).
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md View Definition (view 0, group 0).
  */
 #define IG_VIEW_ID 0u
 
 /**
  * (Identifiers).
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md View Definition (view 0, group 0).
  */
 #define IG_VIEW_GROUP 0u
 
 /**
  * Global (round-earth) database: no load requests.
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md IG Control (Database Number 0).
  */
 #define IG_DATABASE 0
 
@@ -473,53 +481,53 @@
 /**
  * Components of the ownship.
  *
- * class Entity, instance = ownship. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status:
- * assumed.
+ * class Entity, instance = ownship. Source: icd: cigi-ig.md Component Control (Entity component 1,
+ * navigation lights).
  */
 #define IG_COMP_NAV_LIGHTS 1u
 
 /**
  * Components of the ownship.
  *
- * class Entity, instance = ownship. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status:
- * assumed.
+ * class Entity, instance = ownship. Source: icd: cigi-ig.md Component Control (Entity component 2,
+ * anti-collision strobes).
  */
 #define IG_COMP_STROBE 2u
 
 /**
  * Components of the ownship.
  *
- * class Entity, instance = ownship. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status:
- * assumed.
+ * class Entity, instance = ownship. Source: icd: cigi-ig.md Component Control (Entity component 3,
+ * landing light).
  */
 #define IG_COMP_LANDING_LIGHT 3u
 
 /**
  * Components of the ownship.
  *
- * class Entity, instance = ownship. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status:
- * assumed.
+ * class Entity, instance = ownship. Source: icd: cigi-ig.md Component Control (Entity component 4,
+ * searchlight).
  */
 #define IG_COMP_SEARCHLIGHT 4u
 
 /**
  * Engine 2 is IG_COMP_ENGINE1 + 1.
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md Component Control (Entity components 5, 6, engines 1 and 2).
  */
 #define IG_COMP_ENGINE1 5u
 
 /**
  * (Identifiers).
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md Component Control (Entity component 7, main rotor).
  */
 #define IG_COMP_ROTOR 7u
 
 /**
  * Components of the system (class System) and of the view.
  *
- * class View. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * class View. Source: icd: cigi-ig.md Component Control (System component 1, geodetic origin).
  */
 #define IG_COMP_SYS_ORIGIN 1u
 
@@ -547,77 +555,81 @@
 /**
  * (Identifiers).
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md Component Control (data words 1 to 6, at indices 0 to 5).
  */
 #define IG_WORD_B 1u
 
 /**
  * (Identifiers).
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md Component Control (data words 1 to 6, at indices 0 to 5).
  */
 #define IG_WORD_C 2u
 
 /**
  * (Identifiers).
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md Component Control (data words 1 to 6, at indices 0 to 5).
  */
 #define IG_WORD_D 3u
 
 /**
  * (Identifiers).
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md Component Control (data words 1 to 6, at indices 0 to 5).
  */
 #define IG_WORD_E 4u
 
 /**
  * (Identifiers).
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md Component Control (data words 1 to 6, at indices 0 to 5).
  */
 #define IG_WORD_F 5u
 
 /**
  * Servo order in the model.
  *
- * sim/heli.c act[]. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * sim/heli.c act[]. Source: definition: order of the servos in the model (forward, left, right,
+ * tail).
  */
 #define IG_ACT_FWD 0u
 
 /**
  * Servo order in the model.
  *
- * sim/heli.c act[]. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * sim/heli.c act[]. Source: definition: order of the servos in the model (forward, left, right,
+ * tail).
  */
 #define IG_ACT_LEFT 1u
 
 /**
  * Servo order in the model.
  *
- * sim/heli.c act[]. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * sim/heli.c act[]. Source: definition: order of the servos in the model (forward, left, right,
+ * tail).
  */
 #define IG_ACT_RIGHT 2u
 
 /**
  * Servo order in the model.
  *
- * sim/heli.c act[]. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * sim/heli.c act[]. Source: definition: order of the servos in the model (forward, left, right,
+ * tail).
  */
 #define IG_ACT_TAIL 3u
 
 /**
  * Entity alpha.
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md Entity Control (Alpha 255).
  */
 #define IG_ALPHA_OPAQUE 255u
 
 /**
  * Euler rates: cos(pitch) kept above this.
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Implementation setting of the IG link. Source: assumed. Status: assumed.
  */
 #define IG_COS_MIN 1.0e-3
 
@@ -636,9 +648,9 @@
 #define IG_HOT_ID_OWNSHIP 0u
 
 /**
- * Point queries kept ("hot <n> <e>"); identifiers 1..8.
+ * Point queries kept ("hot <n> <e>"); identifiers 1..8, count.
  *
- * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ * Source: icd: cigi-ig.md HAT/HOT Request (identifiers 1..8 for the point queries).
  */
 #define IG_HOT_QUERIES 8u
 
@@ -647,14 +659,16 @@
 /**
  * (Rotor and drive geometry).
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_MR_BLADES 4u
 
 /**
  * 100 % rotor speed.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_OMEGA_NOMINAL_RAD_S 41.5
 
@@ -668,7 +682,7 @@
 /**
  * Rotor component "turning" above this rotor speed, %.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Component Control (main rotor state 1 when Nr > 5 %).
  */
 #define IG_NR_TURNING_PCT 5.0
 
@@ -682,28 +696,32 @@
 /**
  * (Rotor and drive geometry), deg.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_CONING_MIN_DEG (-2.0)
 
 /**
  * (Rotor and drive geometry), deg.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_CONING_MAX_DEG 8.0
 
 /**
  * Static droop of a stopped blade, deg.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_DROOP_DEG 1.5
 
 /**
  * Blade lag behind the hub at maximum continuous power, deg.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_LAG_AT_MCP_DEG 1.2
 
@@ -724,70 +742,79 @@
 /**
  * Main servo extension at command +1.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_SERVO_STROKE_M 0.045
 
 /**
  * Tail servo extension at command +1.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_TAIL_SERVO_STROKE_M 0.030
 
 /**
  * Forward servo ahead of the mast.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_SWASH_FWD_ARM_M 0.25
 
 /**
  * Left and right servos behind the mast.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_SWASH_AFT_ARM_M 0.125
 
 /**
  * Left and right servos either side of the centre line.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_SWASH_SIDE_ARM_M 0.2165
 
 /**
  * Stick angle at full deflection, deg.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_CYCLIC_TRAVEL_DEG 12.0
 
 /**
  * Lever angle from bottom to top, deg.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_COLLECTIVE_TRAVEL_DEG 20.0
 
 /**
  * Pedal travel at full deflection.
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_PEDAL_TRAVEL_M 0.08
 
 /**
  * Four contact points of 100 kN/m.
  *
- * heli.c SKID_K. Source: definition. Status: assumed.
+ * heli.c SKID_K. Source: assumed. Status: assumed.
  */
 #define IG_SKID_STIFFNESS_N_PER_M 400000.0
 
 /**
  * (Rotor and drive geometry).
  *
- * Source: assumed. Status: assumed.
+ * Visual animation of the IG model; copied from the model or set by eye. Source: assumed. Status:
+ * assumed.
  */
 #define IG_SKID_TRAVEL_MAX_M 0.15
 
@@ -797,245 +824,247 @@
  * Pilot's design eye (right-hand seat) ahead of the reference point, m.
  *
  * the ground station's AIRCRAFT.EYE[0], so the IG's cockpit view matches the glTF model's cockpit;
- * tools/check_rules.py --check compares them. Source: design: docs/design/heli-model.md (Eye point
- * and glass). Status: assumed.
+ * tools/check_rules.py --check compares them. Source: design: heli-model.md (Eye point and glass)
+ * and cigi-ig.md View Control (eye at x 1.42 m).
  */
 #define IG_EYE_X_M 1.42
 
 /**
  * Pilot's eye right of the centre line (right-hand seat), m.
  *
- * AIRCRAFT.EYE[2]. Source: design: docs/design/heli-model.md (Eye point and glass). Status:
- * assumed.
+ * AIRCRAFT.EYE[2]. Source: design: heli-model.md (Eye point and glass) and cigi-ig.md View Control
+ * (y 0.38 m).
  */
 #define IG_EYE_Y_M 0.38
 
 /**
  * Pilot's eye above the reference point (body z is down), m.
  *
- * -AIRCRAFT.EYE[1]: 0.76 m above the seat pan. Source: design: docs/design/heli-model.md (Eye point
- * and glass). Status: assumed.
+ * -AIRCRAFT.EYE[1]: 0.76 m above the seat pan. Source: design: heli-model.md (Eye point and glass)
+ * and cigi-ig.md View Control (z -0.18 m).
  */
 #define IG_EYE_Z_M (-0.18)
 
 /**
  * Horizontal field of view, deg.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md View Definition (FOV 90 deg by default, ig fov 20..150).
  */
 #define IG_FOV_DEFAULT_DEG 90.0
 
 /**
  * (Views), deg.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md View Definition (FOV 90 deg by default, ig fov 20..150).
  */
 #define IG_FOV_MIN_DEG 20.0
 
 /**
  * (Views), deg.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md View Definition (FOV 90 deg by default, ig fov 20..150).
  */
 #define IG_FOV_MAX_DEG 150.0
 
 /**
- * (Views).
+ * (Views), m.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md View Definition (near 0.05 m, far 300 km).
  */
 #define IG_NEAR_M 0.05
 
 /**
- * (Views).
+ * (Views), m.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md View Definition (near 0.05 m, far 300 km).
  */
 #define IG_FAR_M 300000.0
 
 /**
  * Default tower eye about the origin.
  *
- * Source: analysis: Default tower eye about the origin. Status: assumed.
+ * Default of the IG views; no data needed. Source: analysis: Default tower eye about the origin.
+ * Status: assumed.
  */
 #define IG_TOWER_N_M (-250.0)
 
 /**
  * (Views).
  *
- * Source: assumed. Status: assumed.
+ * Default of the IG views; no data needed. Source: assumed. Status: assumed.
  */
 #define IG_TOWER_E_M 180.0
 
 /**
  * Above the origin's elevation.
  *
- * Source: assumed. Status: assumed.
+ * Default of the IG views; no data needed. Source: assumed. Status: assumed.
  */
 #define IG_TOWER_HEIGHT_M 25.0
 
 /**
  * (Views), deg.
  *
- * Source: assumed. Status: assumed.
+ * Default of the IG views; no data needed. Source: assumed. Status: assumed.
  */
 #define IG_SEARCH_PAN_DEFAULT_DEG 0.0
 
 /**
  * (Views), deg.
  *
- * Source: assumed. Status: assumed.
+ * Default of the IG views; no data needed. Source: assumed. Status: assumed.
  */
 #define IG_SEARCH_TILT_DEFAULT_DEG (-20.0)
 
 /**
  * (Views), deg.
  *
- * Source: assumed. Status: assumed.
+ * Default of the IG views; no data needed. Source: assumed. Status: assumed.
  */
 #define IG_SEARCH_PAN_LIMIT_DEG 120.0
 
 /**
  * (Views), deg.
  *
- * Source: assumed. Status: assumed.
+ * Default of the IG views; no data needed. Source: assumed. Status: assumed.
  */
 #define IG_SEARCH_TILT_MIN_DEG (-90.0)
 
 /**
  * (Views), deg.
  *
- * Source: assumed. Status: assumed.
+ * Default of the IG views; no data needed. Source: assumed. Status: assumed.
  */
 #define IG_SEARCH_TILT_MAX_DEG 10.0
 
 /* ---- Lights (automatic mode) ----------------------------------------------------------------- */
 
 /**
- * Landing light on below this height with the rotor turning.
+ * Landing light on below this height with the rotor turning, m.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Component Control (landing light below 150 m with Nr above 50 %).
  */
 #define IG_LANDING_LIGHT_HEIGHT_M 150.0
 
 /**
  * (Lights), %.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Component Control (landing light below 150 m with Nr above 50 %).
  */
 #define IG_LANDING_LIGHT_NR_PCT 50.0
 
 /* ---- Weather and time ------------------------------------------------------------------------ */
 
 /**
- * (Weather and time).
+ * (Weather and time), hPa.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: cigi-ig.md Atmosphere Control (Barometric Pressure 1013.25 hPa, the ISA sea-level
+ * pressure of ICAO Doc 7488).
  */
 #define IG_QNH_HPA 1013.25
 
 /**
  * Humidity with no rain and good visibility, %.
  *
- * Source: assumed. Status: assumed.
+ * Visual weather setting of the IG. Source: assumed. Status: assumed.
  */
 #define IG_HUMIDITY_DRY_PCT 50.0
 
 /**
  * Humidity in rain or fog, %.
  *
- * Source: assumed. Status: assumed.
+ * Visual weather setting of the IG. Source: assumed. Status: assumed.
  */
 #define IG_HUMIDITY_WET_PCT 95.0
 
 /**
  * Visibility below which the air counts as fog.
  *
- * Source: assumed. Status: assumed.
+ * Visual weather setting of the IG. Source: assumed. Status: assumed.
  */
 #define IG_FOG_VIS_M 1000.0
 
 /**
  * Cloud layer thickness at no cover.
  *
- * Source: assumed. Status: assumed.
+ * Visual weather setting of the IG. Source: assumed. Status: assumed.
  */
 #define IG_CLOUD_THICK_MIN_M 300.0
 
 /**
  * ... plus this times the cover.
  *
- * Source: definition. Status: assumed.
+ * Visual weather setting of the IG. Source: assumed. Status: assumed.
  */
 #define IG_CLOUD_THICK_PER_COVER_M 1500.0
 
 /**
  * (Weather and time).
  *
- * Source: assumed. Status: assumed.
+ * Visual weather setting of the IG. Source: assumed. Status: assumed.
  */
 #define IG_CLOUD_TRANSITION_M 150.0
 
 /**
  * Visibility inside the cloud.
  *
- * Source: assumed. Status: assumed.
+ * Visual weather setting of the IG. Source: assumed. Status: assumed.
  */
 #define IG_CLOUD_VIS_M 60.0
 
 /**
  * 7 oktas and more: stratus.
  *
- * nimbostratus in rain. Source: assumed. Status: assumed.
+ * nimbostratus in rain. Source: definition: 7 oktas of 8 (WMO cloud amount in eighths).
  */
 #define IG_COVER_OVERCAST 0.875
 
 /**
  * 4 oktas and more: stratocumulus; less: cumulus.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: 4 oktas of 8 (WMO cloud amount in eighths).
  */
 #define IG_COVER_BROKEN 0.5
 
 /**
  * Rain above this under broken cloud: cumulonimbus.
  *
- * Source: assumed. Status: assumed.
+ * Visual weather setting of the IG. Source: assumed. Status: assumed.
  */
 #define IG_RAIN_HEAVY 0.7
 
 /**
- * (Weather and time).
+ * (Weather and time), h/day.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 24 h per day.
  */
 #define IG_HOURS_PER_DAY 24.0
 
 /**
- * (Weather and time).
+ * (Weather and time), min/h.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 60 min per hour.
  */
 #define IG_MINUTES_PER_HOUR 60.0
 
 /**
- * Earth rotation: local mean solar time = UTC + lon / 15.
+ * Earth rotation: local mean solar time = UTC + lon / 15, deg/h.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 360 deg in 24 h of mean solar time.
  */
 #define IG_DEG_PER_HOUR 15.0
 
 /**
  * struct tm years.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO/IEC 9899 (C) struct tm, tm_year counts from 1900.
  */
 #define IG_TM_YEAR_BASE 1900
 
 /**
  * struct tm months start at 0.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO/IEC 9899 (C) struct tm, tm_mon counts from 0.
  */
 #define IG_TM_MONTH_BASE 1
 
@@ -1049,35 +1078,35 @@
 /**
  * (Weather and time).
  *
- * Source: assumed. Status: assumed.
+ * Visual weather setting of the IG. Source: assumed. Status: assumed.
  */
 #define IG_YEAR_MIN 1900
 
 /**
  * (Weather and time).
  *
- * Source: assumed. Status: assumed.
+ * Visual weather setting of the IG. Source: assumed. Status: assumed.
  */
 #define IG_YEAR_MAX 2200
 
 /**
- * (Weather and time).
+ * (Weather and time), count.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: 12 months per year.
  */
 #define IG_MONTHS 12
 
 /**
- * (Weather and time).
+ * (Weather and time), count.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: longest month, 31 days.
  */
 #define IG_DAYS_MAX 31
 
 /**
- * yyyy-mm-dd.
+ * yyyy-mm-dd, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: year, month and day of yyyy-mm-dd.
  */
 #define IG_DATE_FIELDS 3
 
@@ -1086,14 +1115,14 @@
 /**
  * Command line copy.
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_CMD_MAX 256u
 
 /**
  * (Text).
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_CMD_TOKENS 8u
 
@@ -1107,70 +1136,70 @@
 /**
  * "ig <sub>", "hot" + 1.
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_ARGS_SUB 2
 
 /**
  * "ig <sub> <a>".
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_ARGS_SUB1 3
 
 /**
  * "ig <sub> <a> <b>", "hot <n> <e>" is IG_ARGS_SUB1.
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_ARGS_SUB2 4
 
 /**
  * "ig <sub> <a> <b> <c>".
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_ARGS_SUB3 5
 
 /**
  * Token of the first argument of "ig <sub>".
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_TOK_A 2
 
 /**
  * (Text).
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_TOK_B 3
 
 /**
  * (Text).
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_TOK_C 4
 
 /**
  * "hot <n> <e>".
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_TOK_HOT_N 1
 
 /**
  * (Text).
  *
- * Source: assumed. Status: assumed.
+ * Command parsing of the simulator console. Source: assumed. Status: assumed.
  */
 #define IG_TOK_HOT_E 2
 
 /**
  * Down component of a north-east-down vector.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: index of the down component of a north-east-down vector.
  */
 #define IG_NED_DOWN 2u
 

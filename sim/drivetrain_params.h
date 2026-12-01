@@ -294,7 +294,8 @@
 /**
  * N1 above which the engine is turning fast enough for the leak to be pressure driven, %.
  *
- * Source: assumed. Status: assumed.
+ * H135-class drive train and fuel system value; not in the public data sheets. Source: assumed.
+ * Status: assumed.
  */
 #define DT_OIL_LEAK_N1 10.0
 
@@ -376,7 +377,8 @@
 /**
  * Extra oil temperature rise when the oil has run out (no flow, friction heat), deg C.
  *
- * Source: assumed. Status: assumed.
+ * H135-class drive train and fuel system value; not in the public data sheets. Source: assumed.
+ * Status: assumed.
  */
 #define DT_OIL_T_DRY 60.0
 
@@ -520,7 +522,8 @@
 /**
  * Tail gearbox oil temperature rise above outside air at 100 % rotor speed, deg C.
  *
- * Source: assumed. Status: assumed.
+ * H135-class drive train and fuel system value; not in the public data sheets. Source: assumed.
+ * Status: assumed.
  */
 #define DT_TGB_T_RISE_IDLE 20.0
 
