@@ -15,8 +15,10 @@ as HLR-FCS-041 are in [docs/do178c/SRS-HLR.md](../do178c/SRS-HLR.md). Low-level 
 (LLR-...) are in the source comments and collected in
 [docs/do178c/SDD-LLR.md](../do178c/SDD-LLR.md).
 
-**Code and analysis.** Every statement about what the software does was checked against the
-code on `develop` (commit 573c173). Paragraphs and tables marked **Analysis** are different:
+**Code and analysis.** The statements about what the software does were first checked against
+the code on `develop` at commit 573c173 and checked again, with everything merged since, at
+commit 5e6d96e (section 10 lists what that check found and how it was resolved). Paragraphs
+and tables marked **Analysis** are different:
 they are calculations made for this document from the simulator model (linearised hover
 derivatives, closed-loop poles, trim tables). They are not in the code and are not
 requirements. They explain why the gains give a sensible response.
@@ -36,7 +38,7 @@ helicopter (SRS-HLR.md, section 1).
 8. [Simulator model](#8-simulator-model)
 9. [Verification](#9-verification)
 10. [Known inconsistencies](#10-known-inconsistencies)
-11. [To be added after merge](#11-to-be-added-after-merge)
+11. [Functions described in their own documents](#11-functions-described-in-their-own-documents)
 
 ## 1 The system on one page
 
@@ -86,16 +88,20 @@ flowchart LR
 
 In words:
 
-- Each lane has **its own sensors** (gyros, attitude, air data, radar altimeter, GNSS, its own
-  pick-off of the pilot's controls, rotor speed, engine data, servo positions).
+- Each lane has **its own sensors** (gyros, attitude, air data, radar altimeter, GNSS,
+  magnetometer, its own pick-off of the pilot's controls, rotor speed, engine data, servo
+  positions) and its own channel of the engine, drive-train and fuel monitoring units.
 - The lanes exchange their sensor values and their commands over the *CCDL* (cross-channel data
   link). Each lane then uses the **vote** of the three values, so all lanes work from the same
   numbers and one bad sensor is outvoted.
 - Each lane computes the **whole** control law. The three lanes use three different
   implementations of the same equations (floating point, fixed point, state space), so a single
   software error cannot fail all three. This is called *dissimilarity*.
-- Each lane closes its own **engage relay** to connect its servo drive. The servos follow the
-  mean of the drives of the closed relays (`sim/world.c:relays_and_servos`).
+- Each lane commands its **own channel** of each of the four actuators over its actuator bus, and
+  closes its own **engage relay**, which is the engage discrete of those channels. The three
+  channels of one actuator push on the same mechanism, so their forces add; a channel whose relay
+  is open is isolated (`sim/world.c:relays_and_servos`, `sim/actuator.c`;
+  [actuators-mce.md](actuators-mce.md)).
 - The engines get the **median** fuel demand of the running lanes and the majority of their
   on/off commands (`sim/world.c:engine_commands`).
 - A lane that disagrees with the others is **voted out**: it opens its own relay, and when both
@@ -114,14 +120,17 @@ ARINC 653 avionics standard.
 
 | Partition | DAL | Time window (ticks of each minor frame) | What it does | Error rules |
 |---|---|---|---|---|
-| P0 FCS | A | 0 to 4 (mask `0x001F`) | sensor exchange and voting, navigation, modes, guidance, control law, output voting and monitoring | `k_critical_hm` |
-| P1 ENGINE | A | 5 and 6 (`0x0060`) | the FADEC of both engines | `k_critical_hm` |
-| P2 HEALTH | B | 7 and 8 (`0x0180`) | built-in test, fault management, crew alerting, maintenance, fault log | `k_support_hm` |
+| P0 FCS | A | 0 to 4 (mask `0x001F`) | sensor exchange, input conditioning and voting, navigation, modes, flight management, guidance, tactile cues, control law, output voting and monitoring, actuator commands and MCE channel monitoring | `k_critical_hm` |
+| P1 ENGINE | A | 5 and 6 (`0x0060`) | the FADEC of both engines; drive-train, engine-oil and fuel monitoring and the fuel state | `k_critical_hm` |
+| P2 HEALTH | B | 7 and 8 (`0x0180`) | built-in test, fault management, crew alerting, maintenance, fault log; selects the module schedule and owns the fault-log authority | `k_support_hm` |
 | P3 IO | D | 9 (`0x0200`) | telemetry to the ground station, maintenance command lines | `k_support_hm` |
 
-Source: `apps/fcs/src/fcs_lane.c:fcs_lane_init`. The *DAL* (design assurance level, A is the
-most critical) of each partition comes from the failure analysis in
-[docs/do178c/FHA.md](../do178c/FHA.md).
+Source: `apps/fcs/src/fcs_lane.c:fcs_lane_init` (masks `LNP_P0_TICKS` to `LNP_P3_TICKS` of
+`params/fcs_lane.ini`). The *DAL* (design assurance level, A is the most critical) of each
+partition comes from the failure analysis in [docs/do178c/FHA.md](../do178c/FHA.md). Each
+partition's data (`p0` to `p3` of `fcs_lane_t`) is also a memory region of the kernel
+(`fcs_lane.c:set_region`), so every port service checks the caller's buffers against it
+(section 2.4).
 
 The separation matters. P2 is only DAL B, so the DAL A partition P0 does not trust it with
 anything that could move a servo in flight: P0 ignores P2's rigging and test servo drive unless
@@ -145,6 +154,7 @@ The schedule is a fixed table (`apps/fcs/src/fcs_lane.c:fcs_lane_init`, calls of
 | Process | Partition | Function | Runs in | Rate | Tick | Budget (µs) | Critical |
 |---|---|---|---|---|---|---|---|
 | input | P0 | `fcs_p0_io.c:fcs_proc_input` | every minor frame | 160 Hz | 0 | 300 | yes |
+| fms | P0 | `fcs_fms.c:fcs_proc_fms` | first of the major frame | 40 Hz | 0 | 300 | yes |
 | vote | P0 | `fcs_p0_io.c:fcs_proc_vote` | every | 160 Hz | 1 | 300 | yes |
 | nav | P0 | `fcs_nav.c:fcs_proc_nav` | every | 160 Hz | 1 | 250 | yes |
 | modes | P0 | `fcs_modes.c:fcs_proc_modes` | every | 160 Hz | 2 | 250 | yes |
@@ -160,10 +170,22 @@ The schedule is a fixed table (`apps/fcs/src/fcs_lane.c:fcs_lane_init`, calls of
 | maint_io | P3 | `fcs_io.c:fcs_proc_maint_io` | odd | 80 Hz | 9 | 500 | no |
 | os_health | P2 | `fcs_health.c:fcs_proc_os_health` | first of the major frame | 40 Hz | 7 | 250 | no |
 
-The order inside one minor frame is the order of the data flow: read the sensors (tick 0),
-vote and estimate (tick 1), choose the modes and compute the commands (tick 2), run the control
-law (tick 3), vote the outputs and drive the servos (tick 4). A sensor sample therefore reaches
-the servos in the same minor frame, about 2.5 ms after it was read.
+The budgets are the parameters `LNP_BUDGET_*_US` of `params/fcs_lane.ini` (`FMS_BUDGET_US` of
+`params/fcs_fms.ini` for `fms`) and the ticks `LNP_TICK_*`.
+
+The order inside one minor frame is the order of the data flow: read the sensors and, once per
+major frame, step the flight management (tick 0), vote and estimate (tick 1), choose the modes
+and compute the commands (tick 2), run the control law (tick 3), vote the outputs and drive the
+servos (tick 4). A sensor sample therefore reaches the servos in the same minor frame, about
+2.5 ms after it was read. (The sample itself is older when it is read: it travelled over the
+avionics buses first, section 11.)
+
+The table above is the schedule `FLIGHT`. The lane configuration has a second *module schedule*,
+`MAINT` (`fcs_lane.c:k_schedules`); P2, the only partition allowed to change schedules
+(`schedule_authority`), selects `MAINT` while maintenance mode is active and `FLIGHT` otherwise
+(`fcs_maint.c`, `azos_schedule_set`), and the kernel changes schedules only at a major-frame
+boundary (HLR-AZOS-030 to 032). Both schedules release the same processes; `MAINT` gives
+ground-only functions a schedule of their own that does not touch the flight schedule.
 
 A *critical* process must run every time it is due. At the end of each major frame the kernel
 counts the runs of every critical process; a shortfall is a *sequence error*, and the watchdog is
@@ -171,8 +193,11 @@ serviced only when there was none (`kernel/src/azos_core.c:end_major`). In the s
 whose watchdog is not serviced for 250 ms is reset (`sim/world.c:world_step`).
 
 A *slack* process, `health_slack` (`apps/fcs/src/fcs_health.c:fcs_slack_health`), uses spare
-time: it alternates a March C- RAM test over 16 words with a check of the kernel
-configuration CRC.
+time: it alternates a March C- RAM test over 16 words (`HLT_SCRUB_WORDS`) with a check of the
+kernel configuration CRC. After the slack processes the kernel runs its own continuous BIT
+(`azos_cbit_step`, enabled for every test by `AZOS_CBIT_MASK_ALL`): RAM, code and configuration
+CRC-32, processor known answers, timer cross-check, watchdog window, stacks and guard words, and
+traps (HLR-AZOS-041 to 048).
 
 ### 2.3 Health-monitor rules
 
@@ -192,10 +217,16 @@ action is taken (`kernel/src/azos_hm.c:azos_hm_raise`).
 | NUMERIC | log | log | log |
 | HARDWARE (for example the RAM test) | reset the module | reset the module | reset the module |
 | CONFIG_CRC | reset the module | reset the module | reset the module |
+| MEMORY (a buffer outside the caller's memory regions) | reset the module | restart the partition | log |
+| STACK (stack use over the budget, damaged guard words) | log (host stack use depends on the compiler options) | log | log |
+| IMAGE (code image CRC) | reset the module | reset the module | reset the module |
 
-"Reset the module" reboots the whole lane. The flight-critical partitions fail-stop on an
-integrity error: a lane that has lost its integrity stops and is outvoted rather than going on
-with corrupt data. P2 and P3 are restarted, because losing them for a moment does not affect
+The thresholds "from the 2nd" and "from the 3rd" are `LNP_HM_SEQUENCE_RESET` and
+`LNP_HM_APPLICATION_RESTART`. Every health-monitor error is also written to the kernel's event
+log and to its central fault log with the fault code of its detection point (LLR-AZOS-HM-005,
+LLR-AZOS-HM-410; section 7.4). "Reset the module" reboots the whole lane. The flight-critical
+partitions fail-stop on an integrity error: a lane that has lost its integrity stops and is
+outvoted rather than going on with corrupt data. P2 and P3 are restarted, because losing them for a moment does not affect
 flight.
 
 ### 2.4 Data flow and ports
@@ -238,10 +269,10 @@ flowchart LR
 | Port | Kind | From, to | Refresh or depth | Main contents |
 |---|---|---|---|---|
 | `fcs_to_eng` | sampling | P0 to P1 | 30 ms | voted engine sensors, engine switches, rotor speed, collective axis command, weight on wheels, phase (`fcs_p0_io.c:publish`) |
-| `eng_to_fcs` | sampling | P1 to P0 | 30 ms | engine states, smallest torque margin, any running, any starting, all out, OEI (`fcs_engine.c:fcs_proc_engine`) |
-| `fcs_status` | sampling | P0 to P2 | 50 ms | phase, laws, autopilot, sensor and input failures, CCDL links, engaged and voted-out lanes, servo errors, hydraulics, bus, buttons |
-| `eng_status` | sampling | P1 to P2 | 50 ms | engine states and exceedances, aborts, relights, failures (`fcs_engine.c:fcs_proc_eng_monitor`) |
-| `health_to_fcs` | sampling | P2 to P0 | 50 ms | PBIT status, maintenance and rigging, rig drive, auxiliary pump, reset count, IBIT relay test |
+| `eng_to_fcs` | sampling | P1 to P0 | 30 ms | engine states, smallest torque, TOT and N1 margins, any running, any starting, all out, OEI, fuel state (`fcs_engine.c:fcs_proc_engine`) |
+| `fcs_status` | sampling | P0 to P2 | 50 ms | phase, laws, autopilot, sensor and input failures, CCDL links and rejected messages, engaged and voted-out lanes, servo errors, hydraulics, bus, buttons, conditioning, navigation, cue, actuator (MCE) and flight-management detections |
+| `eng_status` | sampling | P1 to P2 | 50 ms | engine states and exceedances, aborts, relights, failures, drive-train, oil and fuel detections (`fcs_engine.c:fcs_proc_eng_monitor`) |
+| `health_to_fcs` | sampling | P2 to P0 | 50 ms | PBIT status, maintenance and rigging, rig drive, auxiliary pump, reset count, IBIT relay test, IBIT channel test (one lane's MCE channels alone) |
 | `health_to_eng` | sampling | P2 to P1 | 50 ms | engine start inhibit |
 | `tlm_fcs`, `tlm_eng` | sampling | P0, P1 to P3 | 50 ms | telemetry for the ground station |
 | `tlm_health` | sampling | P2 to P3 | 100 ms | CAS list, master lamps, BIT, health |
@@ -273,24 +304,37 @@ sequenceDiagram
 (Lanes B and C send the same messages; the diagram shows lane A only.)
 
 - The **sensor message** (`ccdl_sensor_msg_t`, sent by `fcs_p0_io.c:fcs_proc_input`) holds every
-  sensor reading, the cockpit discretes and buttons, a valid bit per sensor group, the lane's
-  state, a message counter and a CRC-32.
+  sensor reading (IMU, AHRS, air data, radar altimeter, GNSS, inceptors, rotor speed, both
+  engines, magnetometer, servo positions, hydraulics, bus voltage), the autopilot selections, the
+  cockpit discretes and buttons, a valid bit per sensor group, the flags of the raw values outside
+  the groups (`raw_ok`), the lane's state, its route validation (status, upload number and CRC of
+  the latest route) and a message counter.
 - The **command message** (`ccdl_cmd_msg_t`, sent by `fcs_control.c:fcs_proc_claw`) holds the
-  four servo commands, the four control-law integrators, nine guidance states (`GEQ_*`), the
-  lane's engaged flag, phase, law, autopilot modes, its vote-out *ballot* and a CRC-32.
+  four servo commands, the four control-law integrators, thirteen guidance states (`GEQ_*`: nine
+  guidance references and integrators and four slow navigation states, section 2.8), the lane's
+  state, engaged flag, phase, law, autopilot modes and vote-out *ballot*, its tactile cues
+  (soft stop, detent, shaker level and sources), the state of its four MCE channels (section
+  2.7) and its active route (upload number, CRC, leg and mission phase, section 5.9).
+
+The structures exist only in memory. On the link each message is serialised byte by byte, with
+a header (type, layout version, sending lane) and a CRC-32 (`apps/fcs/src/fcs_ccdl.c`; the byte
+layout is in [avionics-buses.md](../icd/avionics-buses.md)).
 
 A received message is accepted (`fcs_p0_io.c:ccdl_receive`, LLR-FCS-CCD-001) only when:
 
-1. its length is right,
-2. its CRC-32 matches,
-3. its lane field is the sending lane, and
-4. its counter is newer than the last accepted one (less than 2³¹ ahead). This rejects a
-   *replayed* (old, resent) message (commit d287579). After 5 rejected frames in a row any new
-   counter is accepted, so a lane that rebooted and restarted its counter is taken back.
+1. the channel's decoder (`fcs_ccdl_sens_decode`, `fcs_ccdl_cmd_decode`) accepts its length,
+   CRC-32, layout version, type and sending lane, and
+2. its counter differs from the last accepted one and is later (less than `FCS_CCDL_SEQ_HALF`,
+   2³¹, ahead). This rejects a *replayed* (old, resent) message. Once the link's stale count
+   has reached `VOT_CCDL_STALE_LIMIT` any new counter is accepted, so a lane that rebooted and
+   restarted its counter is taken back.
 
-Each rejected frame adds one to the link's stale count; an accepted frame resets it. A link is
-**down** when the sensor or command stale count reaches `VOT_CCDL_STALE_LIMIT` (5 frames, 30 ms)
-(`fcs_p0_io.c:monitor_lanes`).
+A message that fails a decoder check sets that check's bit in the lane's rejected-message
+indication for `FCS_CCDL_REJ_HOLD` (16 frames, 100 ms); P2 reports each check with its own
+fault code, `FLT_CCDL_LENGTH` (300) to `FLT_CCDL_LANE` (304) (LLR-FCS-CCD-004,
+LLR-FCS-HLT-602). Each rejected frame adds one to the link's stale count; an accepted
+frame resets it. A link is **down** when the sensor or command stale count reaches
+`VOT_CCDL_STALE_LIMIT` (5 frames, 30 ms) (`fcs_p0_io.c:monitor_lanes`).
 
 ### 2.6 Sensor voting
 
@@ -310,15 +354,19 @@ Every lane votes every sensor group with the same rule (`apps/fcs/src/fcs_vote.c
 |---|---|---|
 | IMU | p, q, r (rad/s); ax, ay, az (m/s²) | 0.06 rad/s; 2.0 m/s² |
 | AHRS | φ, θ, ψ (rad) | 0.06, 0.06, 0.10 rad |
-| Air data | IAS (m/s), baro altitude (m), baro rate (m/s) | 4, 20, 2.5 |
-| Radar altimeter | height (m) | 4 |
+| Air data | IAS (m/s), baro altitude (m), baro rate (m/s) | 4, 20, 2.5; IAS and baro rate are not compared below 15 m/s (`FCP_AIR_LOWSPEED`, rotor downwash) |
+| Radar altimeter | height (m) | 4 + 0.06 × height (`FCP_RADALT_THR_K`, scale error) |
 | GNSS | north, east, altitude (m); velocities (m/s) | 20 m; 1.5 m/s |
 | Inceptors | lon, lat, coll, ped | 0.08 |
 | Rotor speed | NR (%) | 3 |
 | Engine 1, engine 2 | N1 (%), TOT (°C), torque (%), oil pressure (bar) | 4, 40, 6, 1.5 |
 | Servo positions (LVDT) | four positions | 0.08 |
+| Magnetometer | body field x, y, z (nT) | 4000 (`FCP_MAG_THR`) |
 
-Source: `fcs_vote_params.h` (`params/fcs_vote.ini`), used by the table `k_groups` of `fcs_vote.c`.
+Source: `fcs_vote_params.h` (`params/fcs_vote.ini`) and, for the magnetometer and the
+radar-altimeter and air-data rules, `fcs_filter_params.h` (`params/fcs_filter.ini`), used by
+the table `k_groups` and `fcs_vote.c:value_compared`. Why these thresholds hold at the `high`
+sensor-error level is in [noise-models.md](noise-models.md) section 3.
 
 Other inputs are voted one by one (`fcs_vote.c:vote_value_input`, `vote_discrete_input`):
 hydraulic pressures (threshold 20 bar), bus voltage (2 V), the selected heading (0.035 rad),
@@ -337,7 +385,7 @@ flowchart TB
     B --> C["vote_outputs: median of the commands of the engaged, not voted-out lanes"]
     C --> D["monitor_lanes: CCDL links, miscompares, ballots, vote out"]
     D --> E["decide_engage: lane state and engage relay"]
-    E --> F["act_write: drive the servos and the relay"]
+    E --> F["fcs_act_output, act_write: actuator-bus commands, relay; fcs_cue_output: tactile cues"]
     F --> G["equalise: integrators and guidance states"]
     G --> H["publish: ports to P1, P2 and P3"]
 ```
@@ -360,9 +408,17 @@ single value) of the used commands. With no used command the lane uses its own.
 A lane is **voted out** when at least two ballots from fresh messages name it. The vote-out is
 latched until an FCC reset.
 
-**Wrap-around** (`fcs_p0_io.c:check_wrap`). While engaged, a lane reads back the drive it put on
-each servo. A difference above 0.05 for 5 frames (30 ms) is a wrap fault: the lane's own output
-hardware is not doing what it was told.
+**Wrap-around** (`fcs_p0_io.c:check_wrap`). While engaged, a lane reads back each actuator's
+position against the position command it sent on its actuator bus. A difference above
+`VOT_WRAP_THRESHOLD` (0.05) for `VOT_WRAP_PERSIST` (5 frames, 30 ms) is a wrap fault: the lane's
+own output hardware is not doing what it was told.
+
+**Actuator channels** (`apps/fcs/src/fcs_act.c`). Each lane commands its own channel of each
+actuator's motor control electronics (MCE) over its actuator bus. It checks the channel's
+status messages, uses the other lanes' channel records (carried in the command message) to tell
+a halted channel from a deaf one, trims its command to share the load with the other channels
+(equalisation), and commands its channel off on a lost status or a force fight
+([actuators-mce.md](actuators-mce.md) section 5).
 
 **Engagement** (`fcs_p0_io.c:decide_engage`). The lane state follows this diagram:
 
@@ -393,8 +449,13 @@ returns a FAILED lane to OPERATE if PBIT passed.
 In the simulator, hardware does the rest (`sim/world.c:relays_and_servos`): a lane's relay is
 closed only when the lane is running, asks to engage, is not named in the ballots of **both**
 other lanes, and its watchdog is alive. A halted lane keeps its relay until its watchdog bites
-(250 ms). Lane states OFF, BOOT and HALTED in `fcs_lane_state_t` are not set by the flight
-software; OFF is reported for a lane whose messages are not fresh (`fcs_p0_io.c:publish`).
+(250 ms).
+
+The lane states OFF, BOOT and HALTED of `fcs_lane_state_t` are *observer* states: a lane never
+sets them for itself. A lane reports OFF for another lane whose command messages are not fresh
+(`fcs_p0_io.c:publish`), and the simulator reports OFF, BOOT or HALTED for a lane that is
+powered off, still starting, or halted by its kernel (`sim/sitl_main.c:lane_state_name`). The
+numeric codes are part of the CCDL state byte, so the enumeration keeps them.
 
 ### 2.8 Equalisation and tracking
 
@@ -408,8 +469,11 @@ healthy lane. To prevent this, every frame, after the servos are driven
   (`claw->equalize`, HLR-FCS-017).
 - **Guidance equalisation.** A lane that is **not** engaged also takes the vote of the nine
   guidance states (velocity-loop integrators and commands, position, altitude, heading and
-  speed references) (`fcs_p0_io.c:equalize_guidance`). Without this, a restarted lane's command
-  differed from the vote by about 0.09 and could never re-engage (commit 2df2e4d).
+  speed references) (`fcs_p0_io.c:equalize_guidance`, LLR-FCS-OUT-009). Without this, a
+  restarted lane's command differed from the vote by about 0.09 and could never re-engage
+  (commit 2df2e4d). In the same way it takes the vote of the four slow navigation states
+  (ground elevation, barometric bias, wind north and east) once it has started each estimate
+  itself, so that it does not wait for their 30 to 60 s time constants (LLR-FCS-OUT-102).
 - **Tracking.** With no used lane at all, the servo positions valid and the aircraft airborne,
   each lane sets its integrators so that its output equals the present servo positions: the
   inverse of the mixing (`fcs_p0_io.c:track_servos`). The first lane to engage then takes over
@@ -568,7 +632,7 @@ them to Q16.16 at compile time (`B_*` in `claw_b.c`), lane C holds them in its g
 (`k_normal`, `k_degraded`, `k_heave`, `k_nr`, `k_direct`). The values have not changed since the
 first commit of the flight software (e950912), except the fader constant (rewritten as 1 − Δt
 when the frame rate changed, 2793ef8) and the heave error limit (added in 2df2e4d); until the
-parameter database they were `#define`s in each lane (`A_KTH` and so on in `claw_a.c`).
+parameter database they were `#define`s in each lane (A_KTH and so on in `claw_a.c`, since renamed).
 
 | Gain | Value | Unit | Meaning | Reasoning |
 |---|---|---|---|---|
@@ -593,7 +657,7 @@ parameter database they were `#define`s in each lane (`A_KTH` and so on in `claw
 | `CLAW_KDIR` | 0.6 | | DIRECT stick gain | 0.6 of full authority at full stick |
 | `CLAW_KQD`, `CLAW_KPD`, `CLAW_KRD` | 0.5, 0.3, 0.5 | per rad/s | DIRECT damping | adds damping without integrators (Analysis) |
 | `CLAW_INT_ATT`, `CLAW_INT_YAW` | 0.5, 0.8 | | integrator limits | half (pitch, roll) or most (yaw) of the authority for trim |
-| `A_FADE` | 1 − Δt | | fader | 1 s time constant |
+| fader (`A_FADE`, `B_FADE`, `k_fade`) | 1 − Δt | | fader | 1 s time constant; each lane derives it from the frame period (`FCS_DT`, lane B `CLB_DT`) |
 
 **Analysis: hover dynamics of the model.** Small open-loop steps of each control from a 300 m
 hover trim (a probe program linked with `sim/heli.c`, not part of the repository) give these
@@ -714,8 +778,8 @@ drops every autopilot mode.
 
 Two overrides apply on top of the table: with no altitude reference (neither GNSS nor air data)
 the heave mode is `HV_DIRECT` (the lever sets the collective), and in autorotation, in any law
-except DIRECT, it is `HV_NR_GOV` (section 5.7). The enumeration `AX_FLARE` exists but is never set
-(section 10).
+except DIRECT, it is `HV_NR_GOV` (section 5.7). The autorotation flare is not an axis mode: the
+pitch mode stays as in the table and the flare bounds the pitch command (section 5.7).
 
 ### 4.3 Forward-flight mode
 
@@ -807,6 +871,7 @@ valid.
 | HOVER | sets (does not toggle), clears NAV and SPD | lateral availability, airborne | brings the aircraft to a hover from any speed and holds position | any stick or pedal |
 | AUTO T/O | sets AUTO T/O and HOVER, clears the rest | lateral availability, phase GROUND_RUN | climbs at 1.5 m/s to 10 m, then holds altitude and position | lever out of the detent, longitudinal stick |
 | AUTO LAND | adds AUTO LAND and HOVER, clears ALT, NAV, SPD | lateral availability, airborne, ground speed below 5 m/s | descends at 1 m/s, 0.5 m/s below 5 m, until touchdown | lever out of the detent, longitudinal stick |
+| FMS | toggles; on the ground sets FMS with AUTO T/O and HOVER, in flight FMS alone (every other mode dropped, position hold released) | lateral availability; the flight management reports the mode available: a route loaded in every lane and valid navigation, in flight or in GROUND_RUN before the mission | flies the loaded route: take-off, climb, cruise, descent, approach, landing (section 5.9) | lever out of the detent, cyclic out of its dead band, pedals; the ALT, HDG, SPD, NAV, HOVER and AUTO LAND buttons; invalid navigation (LLR-FCS-MOD-201, 202, LLR-FCS-FMS-049) |
 | AP OFF | clears every mode | | | |
 
 Every mode is also dropped when the law is not NORMAL. When modes are dropped by a pilot input or
@@ -981,7 +1046,9 @@ GNSS, barometric) reference:
 $$\dot{\hat h}_v = a_{up} + 1.2\,(\dot h_{ref} - \hat h_v), \qquad \dot{\hat h} = \hat h_v + 0.8\,(h_{ref} - \hat h)$$
 
 The height above ground is the radar altimeter below 400 m (which also updates the known ground
-elevation), otherwise altitude minus that ground elevation.
+elevation); otherwise the altitude minus the flight-plan aerodrome elevation when the flight
+management gives a valid one (section 5.9), else minus the ground elevation learned from the
+radar, else invalid (`fcs_nav.c:fcs_proc_nav`, LLR-FCS-NAV-005, 201, 202; HLR-FCS-134).
 
 **Analysis.** With the heave PI of section 3.2, altitude hold gives
 $s^3 + 1.72 s^2 + 1.67 s + 0.53 = 0$: a pair at ωn 1.03 rad/s, ζ 0.59, and a real pole at
@@ -1072,6 +1139,84 @@ rotor to come back above ROTOR LOW. The FADEC's TOT topping loop holds the measu
 degrees below 850 °C on the noisy sensed value; the soft stop already accounts for TOT and N1
 margins (`fcs_cue.c`), while this collective limit uses the torque margin and the rotor droop.
 
+### 5.9 Flight management and missions
+
+The flight management (`apps/fcs/src/fcs_fms.c`, HLR-FCS-120 to 134, 212 and 213) flies
+a route uploaded from the mission data loader. It runs once per major frame (40 Hz, process
+`fms`, section 2.2) in P0, before the vote of that minor frame, and gives guidance its targets
+for the next 25 ms; guidance follows them only while the FMS mode is engaged (section 4.5). Its
+parameters are `FMS_*` of `params/fcs_fms.ini`.
+
+**Route upload.** A route has up to 16 waypoints (`HAL_ROUTE_MAX`), each a position north and
+east of the origin, an altitude above the origin's elevation, a speed and a type: *fly-by*
+(turn before the waypoint), *fly-over*, *hover* (stop, hover 10 s, go on) or *landing point*
+(the last waypoint). It arrives over the engine and airframe bus in route segments
+([avionics-buses.md](../icd/avionics-buses.md) section 3) with an upload number and a CRC-32
+over its serialised fields (`fcs_fms_route_crc`). Each lane checks it (`fcs_fms_route_check`):
+the CRC, the waypoint count, every value finite and in range (positions within 200 km of the
+origin, altitudes with the origin elevation −500 to 6000 m, speeds 5 to 75 m/s), the waypoint types, the landing point last, legs of at
+least 50 m and a final leg of at least 500 m. Each failed check is its own fault
+(`FLT_FMS_ROUTE_CRC` 130 to `FLT_FMS_ROUTE_FINAL` 136). A valid route is loaded only when every
+other fresh, operating lane reports the same upload number and CRC as valid (the sensor message
+carries them, section 2.5); after 1 s of disagreement the status is MISMATCH
+(`FLT_FMS_ROUTE_MISMATCH`, 137).
+
+**Mission phases.** PREFLIGHT, TAKEOFF (AUTO T/O), CLIMB, CRUISE, DESCENT, APPROACH, LANDING,
+LANDED and GO_AROUND (`fcs_fms_phase_t`). FMS engaged on the ground starts the mission with
+AUTO T/O; when AUTO T/O ends, the FMS climbs to the first leg's altitude and flies the legs.
+
+**Lateral guidance.** In forward flight the FMS commands a bank angle from the L1 guidance law,
+$a = 2V^2\sin\eta/L_1$, toward a reference point on the leg at a distance
+$L_1 = \max(60\,\text{m}, 4.5\,\text{s} \times V)$ (a 45° intercept beyond 0.71 $L_1$ off the leg),
+as a bank of $\arctan(a/g)$ limited to 30° and 10°/s. Fly-by waypoints with a track change of
+1° to 120° are turned on a circle tangent to both legs, planned at 20° of bank and the present
+ground speed (at least 10 m/s); the turn starts at the lead distance $r\tan(\Delta\chi/2)$
+before the waypoint and the lead is limited to half of either leg. At low speed it commands a
+ground velocity along the leg plus 0.2 /s times the cross-track error (at most 3 m/s across).
+Guidance flies the bank, speed and heading commands through the forward-flight and low-speed
+laws of sections 5.3 to 5.5.
+
+**Vertical guidance.** Each leg is flown at the level of its waypoint. The altitude target is
+the lowest of that level and the descent ceilings of the waypoints ahead: a 4° path above each
+later waypoint and, for the landing point, the approach profile (15 m of hover height plus a 7°
+path within 2000 m of the landing point and the 4° path beyond). The top of descent is where a
+ceiling first cuts the level. The vertical-speed command is the rate of change of the target
+over 2 s of flight plus 0.25 /s times the altitude error, limited to a 4 m/s descent and a
+climb of 1.5 m/s in the hover rising to 4 m/s at 15 m/s (1 m/s with one engine inoperative). The
+target is never less than 15 m above the ground under the aircraft.
+
+**Speed.** The leg speed, limited on the approach so that the aircraft slows at 0.3 m/s² to
+25 m/s at 2000 m and then stops at the landing point at 0.4 m/s²; 35 m/s with one engine
+inoperative.
+
+**Approach, landing and go-around.** In APPROACH, with the altitude target less than 150 m above
+the landing point and more than 60 m to go, the FMS checks *stabilised-approach gates*: altitude within the larger of 10 m and 15 % of the
+height, speed not more than 8 m/s fast or 10 m/s slow, cross-track within 40 m. Outside a gate for
+2 s it reports an unstable approach (`FLT_FMS_UNSTABLE`, 139) and goes around: it climbs to 150 m
+above the landing point at 30 m/s, flies to a re-entry fix 3000 m before the landing point on the
+final track and flies the final leg again. From the third go-around on it hovers at the fix
+instead (`FLT_FMS_GA_LIMIT`). Within 3 m of the landing point and below 1.5 m/s it changes to LANDING:
+HOVER holds the point, and AUTO LAND is engaged once the aircraft is within 3 m of the hover
+height and below 0.7 m/s for 3 s (or after 20 s within 5 m of the point). With one engine
+inoperative the FMS flies its own descent to touchdown at 0.4 m/s instead of AUTO LAND.
+
+**Cross-lane equalisation.** Each lane's command message carries its active route, waypoint and
+mission phase. A lane that disagrees with both others while they agree with each other on its
+route, for 250 ms, takes their waypoint and phase. A disagreement left for 1 s is reported
+(`FLT_FMS_DISAGREE`, 305; caution FMS DISAGREE).
+
+**Aerodrome elevation.** The FMS gives navigation the elevation of the departure (before
+DESCENT) or of the landing point (from DESCENT on), used for the height above ground when the
+radar altimeter is out of range (LLR-FCS-NAV-202). A ground elevation learned from the radar
+within 500 m of the aerodrome that differs from it by more than 30 m for 2 s trips a monitor
+(`FLT_FMS_ELEV`, 145) and stops that use.
+
+**Monitoring.** A bank command at its limit for 3 s within 50 m of the path
+(`FLT_FMS_BANK_LIMIT`), an altitude more than 60 m off the target in DESCENT or APPROACH
+(`FLT_FMS_PATH_LIMIT`), a stop point overflown by more than 200 m (`FLT_FMS_SEQUENCE`), and
+invalid or non-finite navigation with the FMS engaged (`FLT_FMS_NAV_LOST`, `FLT_FMS_NAV_RANGE`:
+the FMS mode drops with AP DISCONNECT).
+
 ## 6 Engine control (FADEC)
 
 Partition P1 of each lane is the *FADEC* (full authority digital engine control) of both engines
@@ -1080,9 +1225,12 @@ Partition P1 of each lane is the *FADEC* (full authority digital engine control)
 1. reads `fcs_to_eng` (voted N1, TOT, torque, engine switches, rotor speed, collective, weight on
    wheels) and the start inhibit from P2;
 2. filters the rate of change of rotor speed with a 0.05 s time constant;
-3. for each engine runs the state machine (`transitions`) and the fuel law (`control`);
-4. writes the commands (fuel demand 0..1, fuel valve, ignition, starter) through the HAL;
-5. publishes the engine states and margins to P0 and telemetry to P3.
+3. reads each engine's monitoring sensors (N2, fuel flow, fuel and oil pressures, oil
+   temperature, chip detector) over the engine bus (`fcs_drivetrain.c:fcs_dt_read_engines`);
+4. for each engine runs the state machine (`transitions`), the N2 overspeed protection
+   (`overspeed`, section 6.8) and the fuel law (`control`);
+5. writes the commands (fuel demand 0..1, fuel valve, ignition, starter) through the HAL;
+6. publishes the engine states, margins and fuel state to P0 and telemetry to P3.
 
 If `fcs_to_eng` is stale, the engines keep their last fuel demand, with ignition and starter off.
 
@@ -1290,14 +1438,36 @@ the state of the switch without cutting fuel: FLY with the feedforward fuel, or 
 ### 6.8 Outputs and monitoring
 
 `fcs_engine.c:fcs_proc_engine` publishes to P0: each engine's state, the **torque margin** (the
-smallest of torque limit minus torque over the engines delivering power, 100 when none), *any
-running* (IDLE, delivering, starting or relighting), *any starting*, *all out* (no engine
-delivering) and *OEI*. P0 uses the margin for the collective limit, *all out* for the
-AUTOROTATION phase, and the others for the ground phases.
+smallest of torque limit minus torque over the engines delivering power, 100 when none), the
+smallest **TOT and N1 margins** (0 when none delivers), *any running* (IDLE, delivering,
+starting or relighting), *any starting*, *all out* (no engine delivering), *OEI* and the **fuel
+state** (fuel on board, burn and endurance). P0 uses the torque margin for the collective limit,
+the three margins for the collective soft stop (section 5.8), *all out* for the AUTOROTATION
+phase, the fuel state for the flight management, and the others for the ground phases.
 
 `fcs_engine.c:fcs_proc_eng_monitor` (80 Hz) reports to P2, for a running engine: over-temperature
 (TOT above its limit), over-torque (torque above its limit + 2 %) and N1 high; and for any engine:
 abort (ABORT or MOTOR), relight in progress, and the latched failure.
+
+**N2 protection** (`apps/fcs/src/fcs_drivetrain.c`, HLR-FCS-155, 156). Above 108 % N2
+(`FCS_DRV_N2_TOP`) a topping loop limits the fuel demand like the other topping loops of
+section 6.4. Above 118 % (`FCS_DRV_N2_TRIP`) for 10 ms the engine is tripped to FAILED, its fuel
+cut. The trip is armed only while the engine's fuel valve may be open and never, in flight, for
+the last engine delivering power.
+
+**Drive-train and fuel monitoring** (`fcs_drivetrain.c:fcs_dt_evaluate`, called by
+`fcs_proc_eng_monitor`, HLR-FCS-150 to 168). From the engine, transmission and fuel sensors on the
+engine and airframe bus, P1 detects, each with its own persistence (`FCS_DRV_*_MS`):
+
+| Group | Detections |
+|---|---|
+| Each engine (`DTE_*`) | oil pressure low (below 1.2 bar with N1 at or above 60 %), oil temperature above 115 °C, chip, N2 above 110 %, overspeed trip, freewheel slip (N2 above the rotor speed), engine-inlet fuel pressure low, fuel filter impending bypass, boost and transfer pumps of its side, supply-tank low level of its side, its sensors invalid or out of range |
+| Aircraft (`DTS_*`) | main gearbox oil pressure below 1.5 bar with the rotor driven (NR above 70 %), main and tail gearbox oil temperature above 110 °C, main and tail gearbox chips, main-rotor 1/rev and blade-passage vibration, tail-shaft vibration, fuel low (below 50 kg), fuel leak (fuel on board falling more than 60 kg/h faster than the measured burn in three 15 s windows in a row), transmission and fuel sensors invalid or out of range |
+
+It also computes the fuel state: fuel on board (the tank sum, filtered over 5 s), burn (the two
+fuel flows, filtered over 10 s) and endurance ((fuel − 3 kg unusable) / burn). P2 reports each
+detection with its own fault code and raises the crew alerts of section 7.5 (ENG n OIL PRESS,
+MGB OIL PRESS, FUEL LOW and the others).
 
 ## 7 Health, BIT, fault management and crew alerting
 
@@ -1308,15 +1478,18 @@ test.
 
 `apps/fcs/src/fcs_bit.c:fcs_bit_pbit_step` runs at power-up:
 
-1. CPU, RAM, program memory (ROM CRC), kernel configuration CRC, NVM, watchdog and I/O tests, one
-   every 120 ms. A failure ends PBIT with FAIL and logs the step.
-2. Wait up to 3 s for the CCDL links to the other two lanes. If they do not come up, the fault
+1. CPU, RAM, program memory (ROM CRC), kernel configuration CRC, NVM, watchdog and I/O
+   wrap-around tests, one every `FCS_BIT_PBIT_STEP_FRAMES` (120 ms, rounded to 19 frames, 118.75
+   ms). A failure ends PBIT with FAIL and logs the step.
+2. In triplex operation, wait up to 3 s for the CCDL links to the other two lanes. If they do not come up, the fault
    is logged but PBIT goes on (the lane can fly alone).
 3. Wait up to 3 s for this lane's own IMU, AHRS, inceptor, rotor-speed and servo-position sensors
    to be valid; then PASS, otherwise FAIL.
 
 A lane whose PBIT failed stays in phase PBIT_FAIL and never engages. A warm restart of P2 keeps the
-PBIT result (`fcs_health.c:fcs_p2_init`).
+PBIT result (`fcs_health.c:fcs_p2_init`). Each MCE channel runs its own self-test at power-up; a
+failed one is logged (`FLT_MCE_PBIT`) but does not fail the lane's PBIT, and the actuator runs on
+its other channels (HLR-FCS-182).
 
 ### 7.2 Continuous BIT (CBIT)
 
@@ -1336,9 +1509,20 @@ PBIT result (`fcs_health.c:fcs_p2_init`).
 | Rotor high | NR above 108 % | 0.2 s |
 | Law DEGRADED, law DIRECT | latched law | |
 | Engine failure, start abort, over-temperature, over-torque, N1 high, flame-out | from P1 | |
+| Sensor invalid, per group and lane | the lane reports the group invalid for its persistence time | per group, 0.1 to 5 s ([noise-models.md](noise-models.md) section 3) |
+| Conditioning and navigation detections (codes 200 to 221) | from P0 (`fcs_cond_cbit`) | in P0 |
+| Tactile cue (codes 91 to 93) | cue output not written, engine or navigation data invalid | |
+| Drive train, engine oil and fuel | from P1 (section 6.8) | in P1 |
+| Actuators and MCE channels (codes 100 to 126) | from P0 (`fcs_act_cbit`, [actuators-mce.md](actuators-mce.md) section 5) | in P0 |
+| Flight management (codes 130 to 145, 305) | from P0 (section 5.9) | in P0 |
+| CCDL message rejected (codes 300 to 304) | from P0 (section 2.5) | held 100 ms |
 
 The OS-health process (`fcs_health.c:fcs_proc_os_health`, 40 Hz) also records the kernel's
-health-monitor events (budget overruns, frame overruns, sequence errors) as fault events.
+health-monitor events (budget overruns, frame overruns, missed frame deadlines, sequence errors)
+as fault events (`FLT_OS_BUDGET` 40, `FLT_OS_OVERRUN` 41, `FLT_OS_DEADLINE` 230;
+[os-timing.md](os-timing.md)). The HAL's bus and device monitors report to their own fault log
+and CBIT table ([avionics-buses.md](../icd/avionics-buses.md) sections 8 and 9), and the AZOS
+kernel runs its own continuous BIT in slack time (section 2.2).
 
 ### 7.3 Initiated BIT (IBIT)
 
@@ -1432,8 +1616,28 @@ The *crew alerting system* lists messages in three levels: **warnings** (red, ac
 | AP DISCONNECT | advisory | for 2 s after modes were dropped |
 | FCC FAULT LOGGED | advisory | on the ground, not in maintenance, with logged faults and a fault in the table |
 | ENG 1 RELIGHT, ENG 2 RELIGHT | advisory | engine relighting |
+| ENG 1 OIL PRESS, ENG 2 OIL PRESS | warning | engine oil pressure low (section 6.8) |
+| MGB OIL PRESS, MGB OIL TEMP | warning | main gearbox oil pressure low, oil temperature high |
+| ENG 1 OVERSPEED, ENG 2 OVERSPEED | warning | N2 high, or the overspeed trip latched |
+| ENG 1 OIL TEMP, ENG 2 OIL TEMP | caution | engine oil temperature high |
+| ENG 1 CHIP, ENG 2 CHIP, MGB CHIP, TGB CHIP | caution | chip detector of that engine or gearbox |
+| TGB OIL TEMP | caution | tail gearbox oil temperature high |
+| FUEL LOW | caution | fuel below 50 kg, or a supply-tank low-level switch |
+| FUEL 1 PRESS, FUEL 2 PRESS | caution | engine-inlet fuel pressure low |
+| FUEL 1 FILTER, FUEL 2 FILTER | caution | fuel filter impending bypass |
+| FUEL 1 PUMP, FUEL 2 PUMP | caution | boost pump of that side |
+| XFER PUMP | caution | transfer pump of either side |
+| FUEL LEAK | caution | fuel leak detection |
+| VIBRATION | caution | any vibration detection |
+| ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | warning | ram jammed, no channel engaged, or in flight both bypasses open ([actuators-mce.md](actuators-mce.md) section 5) |
+| ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | caution | slide jammed, a bypass open with pressure, or a channel failed, halted, lost or force fighting; not with FAIL |
+| FMS DISAGREE | caution | the lanes' flight management disagrees (section 5.9) |
 
-That is 35 messages: 6 warnings, 17 cautions and 12 advisories. The list sent to the display is
+SENSOR DEGRADED is also raised by a drive-train, engine-monitoring or fuel sensor detection. The
+drive-train alerts need the engine status to be available (`fcs_drivetrain.c:fcs_dt_cas`); the
+actuator alerts are set by `fcs_act_health.c:fcs_act_cas`. Requirement: HLR-FCS-072, Table 1.
+
+That is 67 messages: 16 warnings, 39 cautions and 12 advisories. The list sent to the display is
 sorted warnings first, then cautions, then advisories, at most 16 at a time (`FCS_CAS_MAX`).
 
 ### 7.6 Master warning, master caution and aural alert
@@ -1611,14 +1815,25 @@ higher TOT, which is why the TOT limit matters in the `hot_high` preset.
 
 `sim/heli.c:actuators_step`: each gearbox pump gives $207 \times \text{clamp}((NR - 30)/30, 0, 1)$
 bar, with a 0.3 s lag; the auxiliary pump, when P2 commands it (IBIT, rigging), holds system 1 at
-at least 180 bar. Each servo
-follows its command with a 25 ms time constant and a rate limit of 2 per second with both
-systems, 1.2 with one, and 0 with none. A servo fault can jam a servo or slow it to 0.15 per
-second.
+at least 180 bar.
+
+The four actuators are modelled by `sim/actuator.c` (`act_sys_step`; `sim/world.c:world_start`
+sets `heli_in_t.act_external`): the three swashplate servos are tandem electro-hydraulic servo
+actuators, each driven by a direct-drive valve with one coil per lane, and the tail actuator is
+an electromechanical actuator with one winding set per lane. Each lane's MCE channel closes its
+own position loop on its own sensors, and the three channels' forces add on the valve or the
+motor. The model covers the coils, power stages, valve slides, rams, loads, temperatures and the
+failure modes of [actuators-mce.md](actuators-mce.md) sections 1 and 6. (The first-order servo
+of `actuators_step`, a 25 ms time constant and a rate limit of 2 per second with both hydraulic
+systems and 1.2 with one, now serves only the model's own tests, which run without the actuator
+model.)
 
 ### 8.10 Ground contact and crash detection
 
-Four skid points are springs and dampers (100 kN/m, 8 kN s/m) with friction
+The ground is the terrain under each contact point: a height grid about the simulator's origin
+when one is installed for it (`sim/terrain.c`, bilinear between grid points, built by
+`tools/build_terrain.py`), otherwise flat at the origin's elevation. The same heights feed the
+radar altimeter and the wind near the ground. Four skid points are springs and dampers (100 kN/m, 8 kN s/m) with friction
 $\min(20\,000\,v_t,\ 0.6\,N)$. Weight on wheels is a skid force above 1000 N. Two hard points (tail
 and nose) detect a strike. `sim/heli.c:heli_step` declares a crash for:
 
@@ -1665,15 +1880,21 @@ law, where the lever sets the collective directly, a lever at mid-travel is clos
 
 `sim/world.c` connects the lanes to the model like an aircraft's wiring:
 
-- **Sensors** (`world.c:lane_sensors`): each lane reads the model's true values plus a fixed
-  per-lane bias and white noise (for example 0.001 rad/s on the gyros, 0.03 m/s² on the
-  accelerometers, 0.03 % on NR), and any injected sensor fault (freeze, bias, noise, hardover,
-  invalid, drift).
-- **CCDL** (`world.c:ccdl_deliver`): copies each new message to the other lanes after every tick;
-  the babble fault corrupts it.
-- **Relays and servos** (`world.c:relays_and_servos`): section 2.7. The servo command is the mean
-  of the drives of the closed relays; the hardover lane fault drives the forward servo to full
-  travel.
+- **Sensors** (`world.c:lane_sensors`): each lane reads its own sensor units, with the error
+  models of [noise-models.md](noise-models.md) (`sim/sensors.c`: noise, bias, drift, scale
+  factor, lag, vibration, dropouts), the drive-train and fuel sensors (`sim/drivetrain.c`), the
+  cockpit and the uploaded route, and then any injected sensor fault (freeze, bias, noise,
+  hardover, invalid, drift).
+- **Buses** (`sim/devices/buses.c`, `buses_lane_pre` and `buses_step`): the values travel to the
+  lane as ARINC 429 words, CAN frames, SPI and I2C transfers and discretes, with their timing,
+  error checks and injected bus faults ([avionics-buses.md](../icd/avionics-buses.md) section 1).
+- **CCDL** (`sim/devices/dev_ccdl.c`): each lane's RS-422 UART moves at most 625 bytes per tick
+  to the other lanes' receivers, which read them at their next tick; injected faults corrupt,
+  lose or add bytes (the babble fault among them).
+- **Relays and actuators** (`world.c:relays_and_servos`): section 2.7. A lane's relay is the
+  engage discrete of its MCE channels in the actuator model; the hardover lane fault makes the
+  lane send a wrong but well-formed position command to the first actuator
+  (`sim/devices/dev_can.c`).
 - **Engine interface** (`world.c:engine_commands`): the median fuel demand of the running lanes
   (the mean of two, or the single one), and each on/off command by at least half of them.
 - **Lamps** (`world.c:annunciators`): a lamp is lit if any running lane lights it.
@@ -1696,42 +1917,83 @@ The control laws and logic are verified by unit tests and closed-loop scenario t
 | Health and alerting | `s_master_warning_caution`, `s_ibit`, `s_fault_log_survives_power_cycle` |
 | Maintenance and partitioning | `s_maintenance_and_rigging`, `s_maintenance_interlocks`, `s_health_partition_cannot_drive_servos_in_flight` |
 | Scenario library | `s_scenario_library` (every scenario in `scenarios/` is flown) |
+| Flight management and missions (section 5.9) | `tests/unit/test_fms.c` (15 cases: route CRC and checks, geometry, L1, turns, profiles, agreement, equalisation, sequencing, gates, OEI, navigation monitoring, aerodrome elevation); `tests/scenarios/test_missions.c`: `s_route_rejection`, `s_fms_equalisation`, `s_mission_calm`, `s_mission_wind`, `s_mission_go_around`, `s_mission_oei`, `s_mission_pilot_override`, `s_agl_elevated_field`, `s_ap_cruise_sideslip` |
+| Tactile cues (section 5.8) | `tests/unit/test_cue.c`; `tests/scenarios/test_cue_scenarios.c` |
+| Drive train, fuel and N2 protection (section 6.8) | `tests/unit/test_drivetrain.c`; `tests/scenarios/test_drivetrain_scn.c` (ten cases, from `d_no_false_alerts` to `d_vibration`) |
+| Actuators and MCE channels (section 2.7) | `tests/unit/test_act.c`; `tests/scenarios/test_act_scenarios.c` (eleven cases, from `s_act_nominal_force_fight` to `s_act_ibit_channels`) |
+| Sensor errors, conditioning and navigation monitors | `tests/unit/test_noise.c`; `tests/scenarios/test_noise_scn.c` ([noise-models.md](noise-models.md) section 6) |
+| Avionics buses and CCDL message checks | `tests/unit/test_buses.c`; `tests/scenarios/test_bus_faults.c`: `b_nominal`, `b_fault_injection`, `b_busoff_recovery`, `b_fault_log_records`, `b_ccdl_message_checks` |
+| Kernel services (schedule, ports, health monitor, memory regions, CBIT, fault log, host clocks) | `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c` |
+| BIT, fault codes and fault records | `tests/unit/test_bit.c`, `tests/unit/test_fcs_faults.c` |
+| Parameter database and fault catalogues | `tests/unit/test_params.c` (every generated parameter's value and range, the fault catalogues) |
 
 ## 10 Known inconsistencies
 
-Found while checking this document against the code. None changes the behaviour described above;
-they are listed so they can be fixed.
+There are none open. The table records what the checks of this document against the code found
+and how each was resolved: by a change to the code (with the test that covers it), or by a change
+to a document where the code was right.
 
-| Where | What | Code does |
+| Where | What was found | Resolution |
 |---|---|---|
-| `apps/fcs/include/fcs_types.h`, `AX_FLARE` | an axis mode for the flare is defined | never set: the flare keeps the pitch mode and clamps θ_cmd (section 5.7) |
-| `sim/sitl_main.c`, status field `armed` | the ground-station protocol has an `armed` list of modes | always sent as `[]` |
-| `docs/icd/ground-station-protocol.md`, example | shows the lane `impl` as "float, parallel PID" | lane A's name is "A: float, parallel PI, forward Euler" |
-| `apps/fcs/lanes/claw_a.c`, gain comment | refers to "docs/do178c/SDD-LLR.md, section Control law" | SDD-LLR.md has no such section; it lists LLRs by source file (the gains are in LLR-FCS-CLA-003 to 011) |
-| `fcs_lane_state_t` | LS_BOOT and LS_HALTED | not set by the flight software (the simulator uses LS_BOOT internally) |
+| `apps/fcs/include/fcs_types.h`, `AX_FLARE` | an axis mode for the flare was defined but never set: the flare keeps the pitch mode and bounds θ_cmd (section 5.7) | code: `AX_FLARE` removed, the flare documented on the enumeration (LLR-FCS-GUI-019). Test: compile-time checks in `sim/sitl_main.c` that each status name table has one name per value of its enumeration (phase, law, engine state, start abort, lane state, axis, yaw and heave modes), so a mode added or removed without its name no longer builds; unit and scenario suites unchanged |
+| `sim/sitl_main.c`, status field `armed` | the ground-station protocol has an `armed` list of modes, always sent as `[]` | document: every AZOS autopilot mode engages when its button is pressed, there is no armed (waiting to capture) state; the field is kept for display compatibility and documented as always empty ([ground-station-protocol.md](../icd/ground-station-protocol.md)) |
+| `docs/icd/ground-station-protocol.md`, example | showed the lane `impl` as "float, parallel PID" | document: the example now shows "float, parallel PI, forward Euler", lane A's name without its "A: " tag, as the simulator sends it |
+| `apps/fcs/lanes/claw_a.c`, gain comment | referred to a section of SDD-LLR.md that does not exist | code comment: already corrected on `develop` (it cites section 3.8 of this document) |
+| `fcs_lane_state_t` | LS_OFF, LS_BOOT and LS_HALTED are never set by the flight software for itself | document: they are observer states (section 2.7); the simulator now reports them through the same name table as the other states (`lane_state_name`), and their numeric codes stay because they are part of the CCDL state byte |
+| sections 2, 5, 6, 7 and 8 of this document | the schedule, health-monitor rules, ports, CCDL messages, vote groups, autopilot modes, PBIT timing, CBIT sources, crew alerts, engine monitoring and simulator backplane had changed with the features merged since commit 573c173 (flight management, tactile cues, drive train, actuators and MCE, noise models, avionics buses, RTOS services) | document: those sections rewritten from the code at commit 5e6d96e; section 5.9 added |
 
-## 11 To be added after merge
+## 11 Functions described in their own documents
 
-Other engineers are adding features in parallel. When their work is merged, this document needs
-the sections below. Until then they are placeholders.
+Several functions that the control laws depend on have their own design documents. This section
+says where each one meets this document.
 
-- **To be added after merge: sensor noise models and input filters.** Section 8.12 describes the
-  present sensor model (fixed bias and white noise). The new noise models and any filters in the
-  flight software will be described in [noise-models.md](noise-models.md); this document should
-  then link the filter delays into the loop analysis of sections 3.8 and 5.
-- **To be added after merge: avionics buses.** The HAL today exchanges whole structures. The bus
-  models (ARINC 429, CAN and others) will be described in
-  [../icd/avionics-buses.md](../icd/avionics-buses.md); section 2 should then show where the buses
-  sit between the sensors and P0, and any added latency.
-- **To be added after merge: flight management and missions.** Section 4.5 covers the present
-  autopilot modes, with NAV flying to a single waypoint. Routes, missions and any new modes
-  should be added to sections 4.5 and 5.
-- **To be added after merge: new RTOS features.** Section 2 describes the kernel as it is
-  (schedule, ports, health monitor, slack). New kernel services should be added to sections 2.2
-  to 2.4.
-- **To be added after merge: real-world imagery and terrain.** The model's ground is flat at the
-  field elevation (sections 5.6 and 8.10). Terrain elevation would change the radar altimeter, the
-  ground contact and the height-above-ground logic.
-- **To be added after merge: graphics and audio.** The ground station's display and the aural
-  alerts (section 7.6) belong to the ground station; changes there do not affect the flight
-  software, but the aural alert numbering should be checked.
+**Sensor error models and input filters** ([noise-models.md](noise-models.md)). The simulator
+gives every sensor the errors of a real unit (section 8.12), and P0 conditions the inputs before
+the cross-lane exchange (`fcs_cond.c`, section 3 of that document). The filters that sit inside
+the feedback loops of section 3 are the IMU's own 66 Hz second-order low-pass and the 4/rev notch
+on the body rates; the accelerometer low-pass feeds only the navigation filters, and the
+inceptor median and 8 Hz low-pass shape only the pilot's command.
+
+**Analysis: filter and transport lag in the attitude loops.** The closed-loop poles of section 3.8
+put the pitch loop at about 4 rad/s and the roll loop at up to 8 rad/s, with lags of 25 to 50 ms
+neglected. At those frequencies the 4/rev notch (Q = 3 at 26.4 Hz) adds 0.5° (4 rad/s) and 0.9°
+(8 rad/s) of phase lag, and the IMU's low-pass a group delay of √2 / (2π × 66 Hz) = 3.4 ms. The
+attitude reaches the lane as ARINC 429 words every 10 ms with a 2 ms latency budget, so it is at
+most 12 ms old when it is read; 12 ms is 2.8° at 4 rad/s and 5.5° at 8 rad/s. Together these are
+less than the lags the pole analysis already neglects. The inceptor filters (one frame for the
+median of three, √2 / (2π × 8 Hz) = 28 ms for the low-pass) delay the pilot's command by about
+34 ms; they are outside the stabilisation loops and set the direct-law response delay.
+
+**Avionics buses** ([avionics-buses.md](../icd/avionics-buses.md)). Each lane reads its sensors
+over its own buses: AHRS, air data, radar altimeter and GNSS on ARINC 429, the actuators on CAN-A,
+the engine, drive-train, fuel and mission data units on CAN-B (ARINC 825 with end-to-end
+protection), the IMU, inceptor ADC and magnetometer on SPI, and the board devices on I2C; the CCDL
+is an RS-422 HDLC link with CRC-32. The buses sit between the sensors and the `input` process of
+P0 (tick 0, section 2.2): `input` reads what the HAL drivers have received, and the ICD gives each
+message's latency budget ("age", 2 to 10 ms for the ARINC 429 labels, 2 to 5 ms on CAN). The
+sensor message then crosses the CCDL in the same minor frame. The HAL's own bus monitors, fault
+codes and CBIT are in sections 8 and 9 of the ICD.
+
+**Flight management and missions.** Section 5.9 and the FMS row of section 4.5. The route upload
+and the cross-lane FMS messages are in [avionics-buses.md](../icd/avionics-buses.md) sections 3
+and 4.
+
+**RTOS services.** Sections 2.2 to 2.4 describe the kernel services the FCS uses: the schedule
+and module schedules, the health-monitor rules, ports, memory regions, slack processes, CBIT and
+the central fault log. How the host port measures execution time and the frame deadline is in
+[os-timing.md](os-timing.md); the requirements are HLR-AZOS-001 to 073 in
+[SRS-HLR.md](../do178c/SRS-HLR.md).
+
+**Terrain and imagery.** The model's ground follows a terrain grid when one is installed for the
+simulator's origin (section 8.10), so the radar altimeter, the skid contact and the wind near the
+ground see real elevations. The flight software is not changed by it: it measures height above
+ground with the radar altimeter and, above the radar's range, from the flight plan's aerodrome
+elevation or the last learned ground elevation (section 5.6). The image generator that draws the
+scene ([cigi-ig.md](../icd/cigi-ig.md), [google-tiles-budget.md](google-tiles-budget.md)) is
+outside the flight software.
+
+**Graphics and audio.** The ground station draws the displays and plays the aircraft sound and
+the aural alerts; none of it feeds back into the flight software. The aural alert leaves P2 as a
+number, the crew-alert message number plus one (section 7.6), and the simulator turns it into the
+message text through the same table as the flight software (`fcs_cas_table`, in
+`sim/sitl_main.c`), so the numbering cannot drift between the two.
