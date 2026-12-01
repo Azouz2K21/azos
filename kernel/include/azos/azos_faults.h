@@ -1,9 +1,10 @@
 /**
  * @file azos_faults.h
- * @brief Central fault catalogue of the AZOS kernel, fault record and continuous BIT constants.
+ * @brief Central fault catalogue of the AZOS kernel and the fault record layout.
  *
  * Every point that detects a fault has its own code. A catalogue entry gives the code, its
- * severity, its name and its meaning, including what the record's detail field holds.
+ * severity, its name and its meaning, including what the record's detail field holds. The fault
+ * log (azos_fault_raise, AZOS_FAULT) looks the severity up in the catalogue.
  *
  * Code ranges:
  *
@@ -16,16 +17,17 @@
  * Pattern for another component (the flight software follows it for its own catalogue):
  *
  * @code
- * // fcs_faults.h
+ * // fcs_faults.h: the catalogue, one X() entry per detection point
  * #define FCS_FAULTS(X) \
  *     X(FCS_FLT_IMU_MISCOMPARE, 0x2001u, AZOS_SEV_CAUTION, "IMU miscompare. Detail: lane.")
  * enum { FCS_FAULTS(AZOS_FAULT_ENUM) FCS_FLT_END_ };
  *
- * // one .c file
+ * // fcs_faults.c: the table given to AZOS
  * const azos_fault_def_t fcs_fault_table[] = { FCS_FAULTS(AZOS_FAULT_DEF) };
  *
  * // configuration: cfg.faults = fcs_fault_table; cfg.n_faults = number of entries;
- * // detection:     AZOS_FAULT(os, FCS_FLT_IMU_MISCOMPARE, lane);
+ * // each .c file:  #define AZOS_FILE_ID AZOS_FILE_FCS_NAV   (azos_files.h)
+ * // detection:     (void)AZOS_FAULT(os, FCS_FLT_IMU_MISCOMPARE, lane);
  * @endcode
  */
 #ifndef AZOS_FAULTS_H
@@ -45,16 +47,18 @@ typedef enum {
 
 /** One catalogue entry. */
 typedef struct {
-    azos_u16 code;         /**< Fault code. */
-    azos_u8 severity;      /**< azos_severity_t. */
-    const azos_char *name;      /**< Symbolic name. */
-    const azos_char *meaning;   /**< Meaning and content of the detail field. */
+    azos_u16 code;            /**< Fault code. */
+    azos_u8 severity;         /**< azos_severity_t. */
+    const azos_char *name;    /**< Symbolic name. */
+    const azos_char *meaning; /**< Meaning and content of the detail field. */
 } azos_fault_def_t;
 
 /** First code of the HAL catalogue; codes below belong to the kernel. */
 #define AZOS_FAULT_HAL_FIRST 0x1000u
 /** First code of the flight software catalogue. */
 #define AZOS_FAULT_APP_FIRST 0x2000u
+/** Last code of the flight software catalogue. */
+#define AZOS_FAULT_APP_LAST 0x7FFFu
 
 /** Expand a catalogue entry into an enumeration constant. */
 #define AZOS_FAULT_ENUM(name, code, sev, text) name = (code),
@@ -84,17 +88,17 @@ typedef struct {
     X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL,                                               \
       "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.")       \
     X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL,                                              \
-      "CBIT code image CRC differs from the reference. Detail: CRC found.")                     \
+      "CBIT code image CRC differs from the boot reference. Detail: CRC found.")                \
     X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL,                                            \
       "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.")      \
     X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL,                                               \
-      "CBIT processor known-answer test failed. Detail: number of the failing check.")          \
+      "CBIT processor known-answer test failed. Detail: number of the first failing check.")    \
     X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING,                                           \
-      "CBIT tick count drifted from the reference clock. Detail: drift, us.")                   \
+      "CBIT tick time drifted from the port's reference clock. Detail: drift, us.")             \
     X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING,                                             \
-      "CBIT watchdog serviced outside its window. Detail: interval or age, us.")                \
+      "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.")    \
     X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING,                                           \
-      "CBIT stack high-water mark above budget or guard overwritten. Detail: process index.")   \
+      "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") \
     X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING,                                            \
       "CBIT unexpected processor traps counted by the port. Detail: new traps.")                \
     X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY,                                        \
@@ -135,16 +139,26 @@ typedef struct {
 /** Kernel fault codes. */
 enum { AZOS_KERNEL_FAULTS(AZOS_FAULT_ENUM) AZOS_FLT_END_ };
 
-/** First code of the codes for errors reported through azos_hm_report (plus the error class). */
+/** Severity given to a fault whose code is in no catalogue. */
+#define AZOS_FAULT_UNKNOWN_SEV AZOS_SEV_WARNING
+
+/** Code of an error reported through azos_hm_report: this plus the error class. */
 #define AZOS_FLT_REPORTED_FIRST 0x0080u
 
-/* ---- Fault record source field ----------------------------------------------------------- */
+/** Detail flag of a memory fault: the refused access was a write. */
+#define AZOS_FLT_DETAIL_WRITE 0x100u
+/** Detail flag of a CBIT stack fault: a guard word, not a process, failed. */
+#define AZOS_FLT_DETAIL_GUARD 0x100u
+/** Region detail of a memory fault when no region is involved. */
+#define AZOS_FLT_NO_REGION 0xFFu
+
+/* ---- Fault source field: lane (4 bits), partition (4 bits), process (8 bits) ------------- */
 
 /** Bit position of the lane (module) number in a fault source. */
 #define AZOS_SRC_LANE_SHIFT 12u
 /** Bit position of the partition in a fault source. */
 #define AZOS_SRC_PART_SHIFT 8u
-/** Mask of the lane and partition parts of a fault source (after the shift). */
+/** Mask of the lane and partition parts of a fault source, after the shift. */
 #define AZOS_SRC_NIBBLE 0x0Fu
 /** Mask of the process part of a fault source. */
 #define AZOS_SRC_PROC_MASK 0xFFu
@@ -153,71 +167,60 @@ enum { AZOS_KERNEL_FAULTS(AZOS_FAULT_ENUM) AZOS_FLT_END_ };
 /** Largest lane (module) number. */
 #define AZOS_MAX_MODULE_ID 15u
 
-/* ---- Fault log in non-volatile memory -------------------------------------------------------- */
+/* ---- Fault record encoding (non-volatile memory and record CRC) --------------------------- */
 
-/** Bytes of the NVM log header: magic, format, depth, records written, reserved, CRC-16. */
-#define AZOS_FAULT_NVM_HEADER_BYTES 16u
-/** Bytes of one record in NVM: the 8 fields with the function name's CRC-16, then a CRC-16. */
-#define AZOS_FAULT_NVM_RECORD_BYTES 26u
-/** Bytes of a record covered by its CRC-16. */
-#define AZOS_FAULT_RECORD_CRC_BYTES 24u
-/** Magic number of the NVM log header ("AZFL"). */
-#define AZOS_FAULT_NVM_MAGIC 0x4C465A41u
-/** Format of the NVM log. */
+/**
+ * Encoded record, little-endian, 26 bytes:
+ *
+ * | Bytes | Field                                  |
+ * |-------|----------------------------------------|
+ * | 0-7   | time, us since power-up                |
+ * | 8-9   | code                                   |
+ * | 10    | severity                               |
+ * | 11    | 0 (reserved)                           |
+ * | 12-13 | source                                 |
+ * | 14-15 | file ID                                |
+ * | 16-17 | CRC-16 of the function name            |
+ * | 18-19 | line                                   |
+ * | 20-23 | detail                                 |
+ * | 24-25 | CRC-16 of bytes 0-23 (the record CRC)  |
+ */
+#define AZOS_FAULT_REC_BYTES 26u
+/** Bytes of an encoded record covered by its CRC. */
+#define AZOS_FAULT_REC_CRC_BYTES 24u
+/** Byte offsets of the encoded record fields. */
+#define AZOS_FAULT_REC_TIME 0u
+#define AZOS_FAULT_REC_CODE 8u
+#define AZOS_FAULT_REC_SEV 10u
+#define AZOS_FAULT_REC_RESERVED 11u
+#define AZOS_FAULT_REC_SOURCE 12u
+#define AZOS_FAULT_REC_FILE 14u
+#define AZOS_FAULT_REC_FUNC 16u
+#define AZOS_FAULT_REC_LINE 18u
+#define AZOS_FAULT_REC_DETAIL 20u
+#define AZOS_FAULT_REC_CRC 24u
+
+/**
+ * Header of the fault log in non-volatile memory, little-endian, 16 bytes: magic (0-3),
+ * format (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of
+ * bytes 0-13 (14-15). The records follow it as a ring of `depth` slots.
+ */
+#define AZOS_FAULT_NVM_HDR_BYTES 16u
+#define AZOS_FAULT_NVM_HDR_MAGIC 0u
+#define AZOS_FAULT_NVM_HDR_FORMAT 4u
+#define AZOS_FAULT_NVM_HDR_DEPTH 6u
+#define AZOS_FAULT_NVM_HDR_WRITTEN 8u
+#define AZOS_FAULT_NVM_HDR_RESERVED 12u
+#define AZOS_FAULT_NVM_HDR_CRC 14u
+/** Magic number of the header ("AZFK": AZOS fault log, kernel). */
+#define AZOS_FAULT_NVM_MAGIC 0x4B465A41u
+/** Format of the non-volatile fault log. */
 #define AZOS_FAULT_NVM_FORMAT 1u
-/** Initial value of the CRC-16 (CCITT, polynomial 0x1021). */
+
+/** CRC-16/CCITT-FALSE: polynomial 0x1021, initial value 0xFFFF, no reflection, no final XOR. */
 #define AZOS_CRC16_INIT 0xFFFFu
-/** Polynomial of the CRC-16 (CCITT). */
 #define AZOS_CRC16_POLY 0x1021u
-/** Longest function name covered by the name CRC. */
+/** Longest function name covered by the name CRC, characters. */
 #define AZOS_FAULT_NAME_MAX 64u
-
-/* ---- Continuous built-in test (CBIT) -------------------------------------------------------- */
-
-/** CBIT tests. */
-typedef enum {
-    AZOS_CBIT_RAM = 0, /**< Transparent March C- test of the AZOS instance and memory regions. */
-    AZOS_CBIT_CODE,    /**< CRC-32 of the code image against the reference. */
-    AZOS_CBIT_CONFIG,  /**< CRC-32 of the configuration tables against initialisation. */
-    AZOS_CBIT_CPU,     /**< Known-answer tests of the integer unit and the FPU. */
-    AZOS_CBIT_TIMER,   /**< Tick count against the port's reference clock. */
-    AZOS_CBIT_WDG,     /**< Watchdog service interval inside its window. */
-    AZOS_CBIT_STACK,   /**< Stack high-water marks against budgets; stack guard intact. */
-    AZOS_CBIT_TRAP,    /**< Unexpected traps counted by the port. */
-    AZOS_CBIT_COUNT    /**< Number of CBIT tests. */
-} azos_cbit_id_t;
-
-/** CBIT selection bits (azos_config_t.cbit). */
-#define AZOS_CBIT_MASK_RAM 0x01u
-#define AZOS_CBIT_MASK_CODE 0x02u
-#define AZOS_CBIT_MASK_CONFIG 0x04u
-#define AZOS_CBIT_MASK_CPU 0x08u
-#define AZOS_CBIT_MASK_TIMER 0x10u
-#define AZOS_CBIT_MASK_WDG 0x20u
-#define AZOS_CBIT_MASK_STACK 0x40u
-#define AZOS_CBIT_MASK_TRAP 0x80u
-#define AZOS_CBIT_MASK_ALL 0xFFu
-
-/** Shortest interval between two steps of each CBIT test, in ticks. */
-#define AZOS_CBIT_PERIOD_RAM 1u
-#define AZOS_CBIT_PERIOD_CODE 1u
-#define AZOS_CBIT_PERIOD_CONFIG 2u
-#define AZOS_CBIT_PERIOD_CPU 40u
-#define AZOS_CBIT_PERIOD_TIMER 40u
-#define AZOS_CBIT_PERIOD_WDG 40u
-#define AZOS_CBIT_PERIOD_STACK 160u
-#define AZOS_CBIT_PERIOD_TRAP 160u
-
-/** Largest difference between the tick time and the reference clock over one timer check. */
-#define AZOS_CBIT_TIMER_TOL_US 625u
-/** Watchdog service window: shortest and longest interval between two services, us. */
-#define AZOS_CBIT_WDG_MIN_US (AZOS_MAJOR_US / 2u)
-#define AZOS_CBIT_WDG_MAX_US (AZOS_MAJOR_US * 2u)
-/** Bytes of one RAM test word. */
-#define AZOS_CBIT_WORD_BYTES 4u
-/** Number of known-answer checks of the processor test. */
-#define AZOS_CBIT_CPU_CHECKS 16u
-/** Detail of a CBIT result that has no reference to check against. */
-#define AZOS_CBIT_NO_REFERENCE (-1)
 
 #endif /* AZOS_FAULTS_H */

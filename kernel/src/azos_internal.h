@@ -10,8 +10,13 @@
 /** Process index used when no process is running. */
 #define AZOS_NO_PROCESS 0xFFu
 
-void azos_hm_raise(azos_t *os, azos_error_t error, azos_u8 partition, azos_u8 process,
-                   azos_u32 detail);
+void azos_hm_raise(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partition,
+                   azos_u8 process, azos_u32 detail, const azos_site_t *site);
+
+/** Raise an error detected here: fault code, error class, partition, process and detail. */
+#define AZOS_HM_RAISE(os, code, error, partition, process, detail) \
+    azos_hm_raise((os), (code), (error), (partition), (process), (detail), AZOS_SITE)
+
 azos_bool azos_hm_rules_valid(const azos_hm_rule_t *rules, azos_bool module_level);
 void azos_partition_apply_restarts(azos_t *os);
 void azos_partition_start(azos_t *os, azos_u8 partition, azos_start_t start);
@@ -31,7 +36,19 @@ azos_bool azos_regions_valid(const azos_config_t *cfg, const azos_t *os, const a
 void azos_context_set(azos_t *os, azos_u8 partition, azos_u8 process);
 azos_bool azos_mem_buffer_ok(azos_t *os, const void *addr, azos_u32 len, azos_bool write);
 
-/* Background integrity checks (azos_integrity.c). */
-void azos_integrity_step(azos_t *os);
+/* Continuous built-in tests (azos_cbit.c). */
+void azos_cbit_init(azos_t *os);
+void azos_cbit_step(azos_t *os);
+void azos_cbit_wdg_serviced(azos_t *os);
+azos_bool azos_config_table(const azos_config_t *cfg, azos_u32 k, const void **data,
+                            azos_size *len);
+azos_u32 azos_ram_area(azos_t *os, azos_u8 area, azos_u8 **base);
+
+/* Fault log (azos_faults.c). */
+azos_bool azos_fault_at(azos_t *os, azos_u16 code, azos_u8 partition, azos_u8 process,
+                        azos_s32 detail, const azos_site_t *site);
+azos_bool azos_faults_valid(const azos_config_t *cfg);
+void azos_fault_init(azos_t *os);
+void azos_fault_nvm_step(azos_t *os);
 
 #endif /* AZOS_INTERNAL_H */

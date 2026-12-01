@@ -5,6 +5,8 @@
 #include "azos/azos.h"
 #include "azos_internal.h"
 
+#define AZOS_FILE_ID AZOS_FILE_KERNEL_HM
+
 /**
  * @brief Check a health-monitor rule table.
  *
@@ -71,10 +73,14 @@ static void log_write(azos_t *os, azos_error_t error, azos_u8 partition, azos_u8
  * @llr LLR-AZOS-HM-007 After applying the action the health monitor shall call the
  *      application callback, when configured, with the error, partition, process, action and
  *      detail.
- * @trace HLR-AZOS-012, HLR-AZOS-013
+ * @llr LLR-AZOS-HM-410 Before applying the action the health monitor shall record the fault in
+ *      the fault log (azos_fault_at) with the fault code of the detection point, the partition,
+ *      process, detail (as a signed bit pattern) and site; before a module reset it shall write
+ *      the pending fault records to NVM (azos_fault_flush).
+ * @trace HLR-AZOS-012, HLR-AZOS-013, HLR-AZOS-059
  */
-void azos_hm_raise(azos_t *os, azos_error_t error, azos_u8 partition, azos_u8 process,
-                   azos_u32 detail)
+void azos_hm_raise(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partition,
+                   azos_u8 process, azos_u32 detail, const azos_site_t *site)
 {
     const azos_config_t *cfg = os->cfg;
     const azos_hm_rule_t *rules = cfg->module_hm;
@@ -101,6 +107,7 @@ void azos_hm_raise(azos_t *os, azos_error_t error, azos_u8 partition, azos_u8 pr
         action = AZOS_ACT_LOG;
     }
 
+    (void)azos_fault_at(os, code, partition, process, azos_u32_to_s32(detail), site);
     if (action != AZOS_ACT_IGNORE) {
         log_write(os, error, partition, process, action, detail);
     }
@@ -115,6 +122,7 @@ void azos_hm_raise(azos_t *os, azos_error_t error, azos_u8 partition, azos_u8 pr
         break;
     case AZOS_ACT_RESET_MODULE:
         os->state = AZOS_STATE_HALTED;
+        (void)azos_fault_flush(os);
         os->port->module_reset(os->port->ctx, error);
         break;
     case AZOS_ACT_IGNORE:
@@ -129,19 +137,34 @@ void azos_hm_raise(azos_t *os, azos_error_t error, azos_u8 partition, azos_u8 pr
 }
 
 /**
+ * @brief Report an error detected by the application or a HAL at a site (AZOS_HM_REPORT).
+ *
+ * @llr LLR-AZOS-HM-008 azos_hm_report_at shall ignore a NULL instance or site, an instance that
+ *      is not RUNNING and an error class not below AZOS_ERR_COUNT.
+ * @llr LLR-AZOS-HM-009 Otherwise azos_hm_report_at shall raise the error attributed to the
+ *      current partition and process, with the fault code AZOS_FLT_REPORTED_FIRST plus the
+ *      error class and the given site.
+ * @trace HLR-AZOS-012, HLR-AZOS-059
+ */
+void azos_hm_report_at(azos_t *os, azos_error_t error, azos_u32 detail, const azos_site_t *site)
+{
+    if ((os != NULL) && (site != NULL) && (os->state == AZOS_STATE_RUNNING) &&
+        (error < AZOS_ERR_COUNT)) {
+        azos_hm_raise(os, (azos_u16)(AZOS_FLT_REPORTED_FIRST + (azos_u32)error), error,
+                      os->current_partition, os->current_process, detail, site);
+    }
+}
+
+/**
  * @brief Report an error detected by the application or a HAL.
  *
- * @llr LLR-AZOS-HM-008 azos_hm_report shall ignore a NULL instance, an instance that is not
- *      RUNNING and an error class not below AZOS_ERR_COUNT.
- * @llr LLR-AZOS-HM-009 Otherwise azos_hm_report shall raise the error attributed to the
- *      current partition and process.
- * @trace HLR-AZOS-012
+ * @llr LLR-AZOS-HM-411 azos_hm_report shall apply azos_hm_report_at with the site of its own
+ *      call; callers that want their own site in the fault log use AZOS_HM_REPORT.
+ * @trace HLR-AZOS-012, HLR-AZOS-059
  */
 void azos_hm_report(azos_t *os, azos_error_t error, azos_u32 detail)
 {
-    if ((os != NULL) && (os->state == AZOS_STATE_RUNNING) && (error < AZOS_ERR_COUNT)) {
-        azos_hm_raise(os, error, os->current_partition, os->current_process, detail);
-    }
+    azos_hm_report_at(os, error, detail, AZOS_SITE);
 }
 
 /**

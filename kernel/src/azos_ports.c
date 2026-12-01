@@ -9,8 +9,7 @@
 #include "azos/azos.h"
 #include "azos_internal.h"
 
-/** Bytes of the length field that precedes each message slot. */
-#define SLOT_HEADER 2u
+#define AZOS_FILE_ID AZOS_FILE_KERNEL_PORTS
 
 /**
  * @brief Bytes of one message slot of a port.
@@ -21,7 +20,7 @@
  */
 static azos_u32 slot_size(const azos_port_cfg_t *p)
 {
-    return (azos_u32)p->msg_size + SLOT_HEADER;
+    return (azos_u32)p->msg_size + AZOS_PORT_SLOT_HEADER;
 }
 
 /**
@@ -85,7 +84,7 @@ static void slot_store(azos_u8 *slot, const void *msg, azos_u16 len)
 {
     slot[0] = (azos_u8)(len & 0xFFu);
     slot[1] = (azos_u8)(len >> 8u);
-    (void)memcpy(&slot[SLOT_HEADER], msg, len);
+    (void)memcpy(&slot[AZOS_PORT_SLOT_HEADER], msg, len);
 }
 
 /**
@@ -108,7 +107,8 @@ static azos_u16 slot_len(const azos_u8 *slot)
  *      pointer is NULL.
  * @llr LLR-AZOS-PRT-008 A write or send shall be allowed only from the port's source
  *      partition and a read or receive only from its destination partition; otherwise the
- *      service shall report AZOS_ERR_ACCESS (detail: port index) and return AZOS_E_ACCESS.
+ *      service shall report AZOS_ERR_ACCESS (fault AZOS_FLT_PORT_ACCESS, detail: port index)
+ *      and return AZOS_E_ACCESS.
  * @trace HLR-AZOS-011
  */
 static azos_status_t check_access(azos_t *os, azos_u8 port, azos_port_kind_t kind,
@@ -125,7 +125,8 @@ static azos_status_t check_access(azos_t *os, azos_u8 port, azos_port_kind_t kin
         if (os->current_partition != owner) {
             st = AZOS_E_ACCESS;
             if (os->state == AZOS_STATE_RUNNING) {
-                azos_hm_raise(os, AZOS_ERR_ACCESS, os->current_partition, os->current_process,
+                AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_PORT_ACCESS, AZOS_ERR_ACCESS,
+                              os->current_partition, os->current_process,
                               (azos_u32)port);
             }
         }
@@ -218,7 +219,7 @@ azos_status_t azos_sampling_read(azos_t *os, azos_u8 port, void *buf, azos_u16 s
             st = AZOS_E_SIZE;
         } else {
             azos_u32 age = (azos_u32)azos_time_us(os) - ps->stamp_us;
-            (void)memcpy(buf, &slot_ptr(os, port, 0u)[SLOT_HEADER], ps->len);
+            (void)memcpy(buf, &slot_ptr(os, port, 0u)[AZOS_PORT_SLOT_HEADER], ps->len);
             if (len != NULL) {
                 *len = ps->len;
             }
@@ -239,8 +240,8 @@ azos_status_t azos_sampling_read(azos_t *os, azos_u8 port, void *buf, azos_u16 s
  * @llr LLR-AZOS-PRT-013 azos_queuing_send shall return AZOS_E_SIZE for a length of zero or
  *      above the port's message size.
  * @llr LLR-AZOS-PRT-014 When the queue holds depth messages, azos_queuing_send shall discard
- *      the new message, count an overflow, report AZOS_ERR_PORT_OVERFLOW (detail: port index)
- *      and return AZOS_E_FULL.
+ *      the new message, count an overflow, report AZOS_ERR_PORT_OVERFLOW (fault
+ *      AZOS_FLT_PORT_OVERFLOW, detail: port index) and return AZOS_E_FULL.
  * @llr LLR-AZOS-PRT-015 Otherwise azos_queuing_send shall store the message after the newest
  *      one, inside a critical section.
  * @llr LLR-AZOS-PRT-421 After the size check, azos_queuing_send shall return AZOS_E_ACCESS when
@@ -260,7 +261,8 @@ azos_status_t azos_queuing_send(azos_t *os, azos_u8 port, const void *msg, azos_
         } else if (ps->count >= p->depth) {
             ps->overflows++;
             st = AZOS_E_FULL;
-            azos_hm_raise(os, AZOS_ERR_PORT_OVERFLOW, os->current_partition, os->current_process,
+            AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_PORT_OVERFLOW, AZOS_ERR_PORT_OVERFLOW,
+                          os->current_partition, os->current_process,
                           (azos_u32)port);
         } else {
             azos_u32 key = 0u;
@@ -313,7 +315,7 @@ azos_status_t azos_queuing_receive(azos_t *os, azos_u8 port, void *buf, azos_u16
                 if (os->port->crit_enter != NULL) {
                     key = os->port->crit_enter(os->port->ctx);
                 }
-                (void)memcpy(buf, &slot[SLOT_HEADER], n);
+                (void)memcpy(buf, &slot[AZOS_PORT_SLOT_HEADER], n);
                 ps->head = (azos_u16)(((azos_u32)ps->head + 1u) % (azos_u32)p->depth);
                 ps->count--;
                 if (os->port->crit_exit != NULL) {

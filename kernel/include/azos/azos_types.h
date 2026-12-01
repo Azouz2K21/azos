@@ -70,10 +70,15 @@ typedef azos_port_uptr azos_uptr; /**< Unsigned integer holding an object addres
 #define AZOS_S64_MAX 9223372036854775807
 #define AZOS_S64_MIN (-9223372036854775807 - 1)
 
-/** Floating-point limits: largest finite value and the difference between 1 and the next value. */
+/**
+ * Floating-point limits: largest finite value, smallest normal value and the difference between
+ * 1 and the next value.
+ */
 #define AZOS_F32_MAX 3.40282347e+38f
+#define AZOS_F32_MIN 1.17549435e-38f
 #define AZOS_F32_EPS 1.19209290e-7f
 #define AZOS_F64_MAX 1.7976931348623157e+308
+#define AZOS_F64_MIN 2.2250738585072014e-308
 #define AZOS_F64_EPS 2.2204460492503131e-16
 
 /** Bytes of an object address. */
@@ -121,6 +126,27 @@ AZOS_STATIC_ASSERT((azos_s64)(-1) < (azos_s64)0, s64_signed);
 AZOS_STATIC_ASSERT((azos_u32)AZOS_U32_MAX == (azos_u32)(-1), u32_max);
 AZOS_STATIC_ASSERT((azos_u64)AZOS_U64_MAX == (azos_u64)(-1), u64_max);
 AZOS_STATIC_ASSERT((azos_bool)2 == AZOS_TRUE, bool_normalises);
+
+/* ---- Conversion helper -------------------------------------------------------------------- */
+
+/**
+ * @brief Signed value of the two's complement bit pattern of a 32-bit unsigned value.
+ *
+ * @llr LLR-AZOS-TYP-013 azos_u32_to_s32 shall return its argument when it is at most
+ *      AZOS_S32_MAX and otherwise the argument minus 2^32, without relying on the
+ *      implementation-defined conversion of an out-of-range value to a signed type.
+ * @trace HLR-AZOS-054
+ */
+static inline azos_s32 azos_u32_to_s32(azos_u32 v)
+{
+    azos_s32 r;
+    if (v <= (azos_u32)AZOS_S32_MAX) {
+        r = (azos_s32)v;
+    } else {
+        r = -(azos_s32)(~v) - 1;
+    }
+    return r;
+}
 
 /* ---- Byte-order helpers ------------------------------------------------------------------- */
 

@@ -27,8 +27,8 @@ static uint32_t t_clock(void *ctx) { (void)ctx; return g_now; }
 static void t_kick(void *ctx) { (void)ctx; g_kicks++; }
 static void t_reset(void *ctx, azos_error_t c) { (void)ctx; g_resets++; g_reset_cause = c; }
 
-static const azos_port_t g_port = { t_clock, t_kick, t_reset, NULL, NULL, NULL,
-                                    NULL, NULL, NULL, NULL, NULL, NULL };
+static const azos_port_t g_port = { .exec_clock_us = t_clock, .wdg_kick = t_kick,
+                                    .module_reset = t_reset };
 
 /* ---- Test application ------------------------------------------------------------------- */
 

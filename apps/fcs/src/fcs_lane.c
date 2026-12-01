@@ -186,11 +186,11 @@ const fcs_claw_ops_t *fcs_claw_for_lane(uint8_t lane)
  * @llr LLR-FCS-LAN-403 fcs_lane_init shall identify the configuration as AZOS_CONFIG_FORMAT
  *      with part number "AZOS-FCS-CFG" and the FCS version; configure the module schedules
  *      FLIGHT (initial) and MAINT, which may be changed by P2 only; give each partition its
- *      data (p0 to p3) as a memory region it alone may access; and enable the background
- *      configuration, code image and RAM checks.
+ *      data (p0 to p3) as a memory region it alone may access; select every CBIT test; give the
+ *      lane number as the module identity of fault records; and let P2 clear and erase faults.
  * @llr LLR-FCS-LAN-009 fcs_lane_init shall return the result of azos_init with this
  *      configuration.
- * @trace HLR-FCS-001, HLR-FCS-002, HLR-AZOS-030, HLR-AZOS-035, HLR-AZOS-043, HLR-AZOS-050
+ * @trace HLR-FCS-001, HLR-FCS-002, HLR-AZOS-030, HLR-AZOS-035, HLR-AZOS-044, HLR-AZOS-050
  */
 azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, const hal_t *hal,
                             bool simplex)
@@ -277,7 +277,9 @@ azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, 
         l->cfg.schedule_authority = (uint16_t)(1u << PART_HEALTH);
         l->cfg.regions = l->regions;
         l->cfg.n_regions = PART_COUNT;
-        l->cfg.bg_checks = AZOS_BG_CONFIG | AZOS_BG_IMAGE | AZOS_BG_RAM;
+        l->cfg.cbit = AZOS_CBIT_MASK_ALL;
+        l->cfg.module_id = l->lane;
+        l->cfg.fault_authority = (uint16_t)(1u << PART_HEALTH);
 
         st = azos_init(os, &l->cfg, port);
     }

@@ -24,6 +24,8 @@
 #ifndef AZOS_FILES_H
 #define AZOS_FILES_H
 
+#include "azos/azos_types.h"
+
 /** Source files: X(enumeration name, file ID, path from the repository root). */
 #define AZOS_FILE_TABLE(X)                                                \
     X(AZOS_FILE_UNKNOWN, 0x0000u, "?")                                     \
@@ -35,6 +37,7 @@
     X(AZOS_FILE_KERNEL_SCHEDULE, 0x0006u, "kernel/src/azos_schedule.c")    \
     X(AZOS_FILE_KERNEL_MEMORY, 0x0007u, "kernel/src/azos_memory.c")        \
     X(AZOS_FILE_KERNEL_FAULTS, 0x0008u, "kernel/src/azos_faults.c")        \
+    X(AZOS_FILE_KERNEL_CBIT, 0x0009u, "kernel/src/azos_cbit.c")            \
     X(AZOS_FILE_PORT_HOST, 0x0020u, "ports/host/azos_port_host.c")         \
     X(AZOS_FILE_HAL_SITL, 0x0030u, "hal/sitl/hal_sitl.c")                  \
     X(AZOS_FILE_FCS_BIT, 0x0040u, "apps/fcs/src/fcs_bit.c")                \
@@ -56,6 +59,14 @@
 
 /** Expand a file table entry into an enumeration constant. */
 #define AZOS_FILE_ENUM(name, id, path) name = (id),
+/** Expand a file table entry into an azos_file_def_t initialiser. */
+#define AZOS_FILE_ROW(name, id, path) { (id), (path) },
+
+/** One entry of the file table. */
+typedef struct {
+    azos_u16 id;            /**< File ID. */
+    const azos_char *path;  /**< Path from the repository root. */
+} azos_file_def_t;
 
 /** File identities. */
 enum { AZOS_FILE_TABLE(AZOS_FILE_ENUM) AZOS_FILE_END_ };

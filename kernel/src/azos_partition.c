@@ -7,6 +7,8 @@
 #include "azos/azos.h"
 #include "azos_internal.h"
 
+#define AZOS_FILE_ID AZOS_FILE_KERNEL_PARTITION
+
 /**
  * @brief Start one partition.
  *

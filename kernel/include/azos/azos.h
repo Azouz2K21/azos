@@ -19,8 +19,12 @@
  * - Memory regions are owned by partitions. The port's memory protection unit is programmed
  *   at every partition switch, and buffers passed to AZOS services are checked against the
  *   caller's rights (space partitioning in memory).
- * - Stack use, processor time per partition and background integrity checks (configuration
- *   tables, code image, RAM) are monitored.
+ * - Stack use and processor time per partition are monitored, and continuous built-in tests
+ *   (CBIT) of RAM, code, configuration, processor, timer, watchdog, stacks and traps run in
+ *   slack time.
+ * - Every detected fault is recorded once, where it was detected (file, function, line), in a
+ *   fault log with an active-fault table, kept in non-volatile memory when the port has some.
+ * - Every type is a project type of azos_types.h, mapped by the processor port.
  *
  * All state is held in a caller-provided ::azos_t instance; there is no dynamic memory.
  * Requirements: docs/do178c/SRS-HLR.md (HLR-AZOS-*) and the low-level requirements in the
@@ -31,6 +35,8 @@
 
 #include "azos/azos_types.h"
 
+#include "azos/azos_faults.h"
+#include "azos/azos_files.h"
 #include "azos/azos_limits.h"
 
 #ifdef __cplusplus
@@ -49,10 +55,37 @@ extern "C" {
 /** Bit of schedule-table entry i in a schedule's process set. */
 #define AZOS_PROC_BIT(i) ((azos_u64)1u << (i))
 
-/** Background integrity checks (azos_config_t.bg_checks). */
-#define AZOS_BG_CONFIG 0x01u /**< CRC-32 of the configuration tables. */
-#define AZOS_BG_IMAGE 0x02u  /**< CRC-32 of the code image given by the port. */
-#define AZOS_BG_RAM 0x04u    /**< Transparent March C- test of the memory regions. */
+/** Continuous built-in tests (CBIT), run by AZOS in slack time. */
+typedef enum {
+    AZOS_CBIT_RAM = 0, /**< Transparent March C- test of the AZOS instance and the regions. */
+    AZOS_CBIT_CODE,    /**< CRC-32 of the code image against the reference taken at boot. */
+    AZOS_CBIT_CONFIG,  /**< CRC-32 of the configuration tables against initialisation. */
+    AZOS_CBIT_CPU,     /**< Known-answer tests of the integer unit, FPU and registers. */
+    AZOS_CBIT_TIMER,   /**< Tick time against the port's reference clock. */
+    AZOS_CBIT_WDG,     /**< Watchdog service interval and the watchdog's own view. */
+    AZOS_CBIT_STACK,   /**< Stack high-water marks against budgets; instance guard words. */
+    AZOS_CBIT_TRAP,    /**< Unexpected processor traps counted by the port. */
+    AZOS_CBIT_COUNT    /**< Number of CBIT tests. */
+} azos_cbit_id_t;
+
+/** CBIT selection bits (azos_config_t.cbit): bit n selects test n. */
+#define AZOS_CBIT_MASK_RAM 0x01u
+#define AZOS_CBIT_MASK_CODE 0x02u
+#define AZOS_CBIT_MASK_CONFIG 0x04u
+#define AZOS_CBIT_MASK_CPU 0x08u
+#define AZOS_CBIT_MASK_TIMER 0x10u
+#define AZOS_CBIT_MASK_WDG 0x20u
+#define AZOS_CBIT_MASK_STACK 0x40u
+#define AZOS_CBIT_MASK_TRAP 0x80u
+#define AZOS_CBIT_MASK_ALL 0xFFu
+
+/** Verdict of a CBIT test. */
+typedef enum {
+    AZOS_CBIT_NOT_RUN = 0,  /**< No complete check yet. */
+    AZOS_CBIT_PASS,         /**< Last complete check passed. */
+    AZOS_CBIT_FAIL,         /**< Last complete check failed. */
+    AZOS_CBIT_UNAVAILABLE   /**< Not selected, or the port lacks what the test needs. */
+} azos_cbit_verdict_t;
 
 /** Return status of AZOS services. */
 typedef enum {
@@ -64,7 +97,8 @@ typedef enum {
     AZOS_E_FULL,      /**< Queue full; message discarded. */
     AZOS_E_EMPTY,     /**< No message available. */
     AZOS_E_SIZE,      /**< Message larger than the port allows. */
-    AZOS_E_STALE      /**< Sampling message older than its refresh period. */
+    AZOS_E_STALE,     /**< Sampling message older than its refresh period. */
+    AZOS_E_CRC        /**< Stored data failed its CRC check. */
 } azos_status_t;
 
 /** Kernel state. */
@@ -224,13 +258,17 @@ typedef struct {
     void *hm_arg;                           /**< Argument of the notification. */
     azos_u16 format;                        /**< Must equal AZOS_CONFIG_FORMAT. */
     const azos_char *ident;                      /**< Configuration part number, may be NULL. */
-    const azos_schedule_cfg_t *schedules;   /**< Module schedules, or NULL for one implicit schedule. */
+    const azos_schedule_cfg_t *schedules;   /**< Schedules, NULL: one implicit. */
     azos_u8 n_schedules;                    /**< Entries in the schedule list. */
     azos_u8 initial_schedule;               /**< Schedule active at start. */
-    azos_u16 schedule_authority;            /**< Bit p: partition p may change the module schedule. */
+    azos_u16 schedule_authority;            /**< Bit p: p may change schedule. */
     const azos_region_cfg_t *regions;       /**< Memory region table, may be NULL. */
     azos_u8 n_regions;                      /**< Entries in the region table. */
-    azos_u8 bg_checks;                      /**< AZOS_BG_* checks run in slack time. */
+    azos_u8 cbit;                           /**< AZOS_CBIT_MASK_* tests run in slack time. */
+    azos_u8 module_id;                      /**< Lane (module) number, 0 to AZOS_MAX_MODULE_ID. */
+    const azos_fault_def_t *faults;         /**< Application fault catalogue, may be NULL. */
+    azos_u16 n_faults;                      /**< Entries in the application catalogue. */
+    azos_u16 fault_authority;               /**< Bit p: partition p may clear or erase faults. */
 } azos_config_t;
 
 /**
@@ -247,12 +285,21 @@ typedef struct {
     /** Program the memory protection unit for a partition (AZOS_NO_PARTITION: supervisor). */
     void (*mpu_switch)(void *ctx, azos_u8 partition, const azos_region_cfg_t *regions,
                        azos_u8 n_regions);
-    void (*stack_paint)(void *ctx);                         /**< Prepare a stack measurement. */
-    azos_u32 (*stack_used)(void *ctx);                      /**< Stack bytes used since the paint. */
+    /** Prepare a stack measurement of up to bytes bytes (0: the port's default window). */
+    void (*stack_paint)(void *ctx, azos_u32 bytes);
+    azos_u32 (*stack_used)(void *ctx);                      /**< Stack bytes used since paint. */
     /** Give the code image to check: first byte and length. False when unknown. */
     azos_bool (*image)(void *ctx, const void **base, azos_u32 *len);
     azos_u32 (*ram_read)(void *ctx, const void *addr);          /**< RAM test read of one word. */
     void (*ram_write)(void *ctx, void *addr, azos_u32 value);   /**< RAM test write of one word. */
+    /** Read bytes of the non-volatile memory given to the fault log. False on failure. */
+    azos_bool (*nvm_read)(void *ctx, azos_u32 offset, void *data, azos_u32 len);
+    /** Write bytes of the non-volatile memory given to the fault log. False on failure. */
+    azos_bool (*nvm_write)(void *ctx, azos_u32 offset, const void *data, azos_u32 len);
+    azos_u32 nvm_bytes;                                     /**< Bytes of that memory (0: none). */
+    azos_u64 (*ref_clock_us)(void *ctx);    /**< Reference clock independent of the tick, us. */
+    azos_u32 (*wdg_age_us)(void *ctx);      /**< Time since the last service. */
+    azos_u32 (*trap_count)(void *ctx);      /**< Unexpected traps taken since power-up. */
 } azos_port_t;
 
 /** Run-time statistics of a process. */
@@ -291,26 +338,25 @@ typedef struct {
     azos_u32 last_switch_major; /**< Major frame in which the last change took effect. */
 } azos_schedule_status_t;
 
-/** Background integrity check results. */
+/** Result of one CBIT test (one row of the CBIT results table). */
 typedef struct {
-    azos_u32 config_passes;  /**< Completed passes over the configuration tables. */
-    azos_bool config_ok;          /**< No pass found a CRC different from the one at initialisation. */
-    azos_u32 image_passes;   /**< Completed passes over the code image. */
-    azos_u32 image_crc;      /**< CRC-32 of the code image found by the first pass. */
-    azos_u32 image_bytes;    /**< Length of the code image. */
-    azos_bool image_ok;           /**< No pass found a CRC different from the first pass. */
-    azos_u32 ram_passes;     /**< Completed passes over the memory regions. */
-    azos_u32 ram_errors;     /**< RAM test blocks that failed. */
-    azos_u32 ram_bytes;      /**< Bytes covered by one RAM pass. */
-    azos_bool ram_ok;             /**< No RAM test block failed. */
-} azos_integrity_status_t;
+    azos_u16 period_ticks;   /**< Shortest interval between two steps, ticks. */
+    azos_u8 verdict;         /**< azos_cbit_verdict_t. */
+    azos_u64 last_run_us;    /**< AZOS time of the last step. */
+    azos_u32 runs;           /**< Steps run. */
+    azos_u32 fails;          /**< Failures detected. */
+    azos_u32 cycles;         /**< Full-coverage cycles completed. */
+    azos_u32 cycle_us;       /**< AZOS time taken by the last full-coverage cycle, us. */
+    azos_u32 coverage;       /**< Bytes (RAM, code, configuration) or checks of one cycle. */
+    azos_s32 last_detail;    /**< Detail of the last failure (0 before any). */
+} azos_cbit_result_t;
 
 /** Identification of the running software and configuration. */
 typedef struct {
     const azos_char *kernel_version;  /**< AZOS_VERSION. */
     const azos_char *config_ident;    /**< Configuration part number, or "" when none is given. */
     azos_u32 config_crc;         /**< CRC-32 of the configuration tables at initialisation. */
-    azos_u32 image_crc;          /**< CRC-32 of the code image (0 until the first pass ends). */
+    azos_u32 image_crc;          /**< CRC-32 of the code image at boot (0: no image). */
 } azos_ident_t;
 
 /** Run-time state of a port. */
@@ -337,21 +383,99 @@ typedef struct {
     azos_u32 detail;        /**< Error-specific detail. */
 } azos_log_entry_t;
 
-/** Progress of the background integrity checks. Private to AZOS. */
+/** Progress of the CBIT tests. Private to AZOS. */
 typedef struct {
-    azos_u8 phase;               /**< Check to step next. */
-    azos_u32 cfg_table;          /**< Configuration table being checked. */
-    azos_u32 cfg_offset;         /**< Byte offset in that table. */
-    azos_u32 cfg_crc;            /**< Running CRC of the configuration pass. */
-    azos_u32 img_offset;         /**< Byte offset in the code image. */
-    azos_u32 img_crc;            /**< Running CRC of the image pass. */
-    azos_u8 ram_region;          /**< Region being tested. */
-    azos_u32 ram_offset;         /**< Byte offset in that region. */
-    azos_integrity_status_t st;  /**< Results. */
-} azos_integrity_state_t;
+    azos_u8 next;                               /**< Test considered first at the next step. */
+    azos_u64 cycle_start_us[AZOS_CBIT_COUNT];   /**< Start of each test's current cycle. */
+    azos_u8 ram_area;                           /**< RAM area under test (0: the instance). */
+    azos_u32 ram_offset;                        /**< Word offset in that area. */
+    azos_u32 code_offset;                       /**< Byte offset in the code image. */
+    azos_u32 code_crc;                          /**< Running CRC of the code cycle. */
+    azos_u32 code_ref;                          /**< CRC of the code image at initialisation. */
+    azos_u32 code_bytes;                        /**< Length of the code image (0: none). */
+    azos_u32 cfg_table;                         /**< Configuration table being checked. */
+    azos_u32 cfg_offset;                        /**< Byte offset in that table. */
+    azos_u32 cfg_crc;                           /**< Running CRC of the configuration cycle. */
+    azos_bool tmr_valid;                        /**< A timer reference point is held. */
+    azos_u64 tmr_ref_us;                        /**< Reference clock at that point. */
+    azos_u64 tmr_tick_us;                       /**< AZOS time at that point. */
+    azos_u32 wdg_services;                      /**< Watchdog services seen. */
+    azos_u64 wdg_last_us;                       /**< AZOS time of the last service. */
+    azos_u32 wdg_interval_us;                   /**< Interval between the last two services. */
+    azos_bool trap_valid;                       /**< A trap count is held. */
+    azos_u32 trap_seen;                         /**< Trap count at the last check. */
+    azos_u8 cpu_inject;                         /**< Check forced to fail at the next CPU test. */
+    azos_u8 cycle_failed;                       /**< Bit n: test n failed in its current cycle. */
+    azos_cbit_result_t res[AZOS_CBIT_COUNT];    /**< Results table. */
+} azos_cbit_state_t;
+
+/** Where a fault was detected: file, line and function. Filled by AZOS_SITE. */
+typedef struct {
+    azos_u16 file;               /**< File ID (azos_files.h). */
+    azos_u16 line;               /**< Line. */
+    const azos_char *function;   /**< Function name (__func__). */
+} azos_site_t;
+
+/** Fault record: where and when a fault was detected. */
+typedef struct {
+    azos_u64 time_us;            /**< AZOS time since power-up, us. */
+    azos_u16 code;               /**< Fault code (catalogue). */
+    azos_u8 severity;            /**< azos_severity_t, from the catalogue. */
+    azos_u16 source;             /**< Lane (4 bits), partition (4 bits), process (8 bits). */
+    azos_u16 file;               /**< File ID. */
+    const azos_char *function;   /**< Function name in RAM records; NULL in records from NVM. */
+    azos_u16 function_crc;       /**< CRC-16 of the function name. */
+    azos_u16 line;               /**< Line. */
+    azos_s32 detail;             /**< Fault-specific value (catalogue). */
+    azos_u16 crc;                /**< CRC-16 of the encoded record. */
+} azos_fault_record_t;
+
+/** Entry of the active-fault table: one fault code at one source. */
+typedef struct {
+    azos_u16 code;               /**< Fault code (0: free entry). */
+    azos_u16 source;             /**< Fault source. */
+    azos_bool active;            /**< Detected and not cleared since. */
+    azos_u8 severity;            /**< Severity of the fault. */
+    azos_u32 occurrences;        /**< Detections, including those while active. */
+    azos_u64 first_us;           /**< AZOS time of the first detection. */
+    azos_u64 last_us;            /**< AZOS time of the last detection. */
+} azos_fault_active_t;
+
+/** Fault log status. */
+typedef struct {
+    azos_u32 records;            /**< Records ever written to the RAM log. */
+    azos_u32 held;               /**< Records held in the RAM log. */
+    azos_u32 overflows;          /**< Records overwritten before being read out. */
+    azos_u32 repeats;            /**< Detections not logged because the fault was active. */
+    azos_u32 active;             /**< Active faults. */
+    azos_u8 worst_active;        /**< Highest severity of the active faults (INFO if none). */
+    azos_u32 nvm_depth;          /**< Records the NVM log holds (0: no NVM). */
+    azos_u32 nvm_records;        /**< Records ever written to the NVM log. */
+    azos_u32 nvm_pending;        /**< RAM records not yet written to NVM. */
+    azos_u32 nvm_errors;         /**< Failed NVM writes. */
+    azos_u32 nvm_lost;           /**< Records overwritten in RAM before reaching NVM. */
+} azos_fault_status_t;
+
+/** Fault log state. Private to AZOS. */
+typedef struct {
+    azos_fault_record_t log[AZOS_FAULT_LOG_DEPTH];       /**< RAM log (circular). */
+    azos_u32 total;                                      /**< Records ever written. */
+    azos_u32 overflows;                                  /**< Records overwritten. */
+    azos_u32 repeats;                                    /**< Detections while active. */
+    azos_fault_active_t active[AZOS_FAULT_ACTIVE_MAX];   /**< Active-fault table. */
+    azos_u32 n_active;                                   /**< Active entries. */
+    azos_bool overflow_active;                           /**< Log overflow fault active. */
+    azos_bool full_active;                               /**< Active-table full fault active. */
+    azos_u32 nvm_depth;                                  /**< Slots of the NVM log (0: none). */
+    azos_u32 nvm_written;                                /**< Records ever written to NVM. */
+    azos_u32 nvm_next;                                   /**< RAM record to write next. */
+    azos_u32 nvm_errors;                                 /**< Failed NVM writes. */
+    azos_u32 nvm_lost;                                   /**< Records lost before NVM. */
+} azos_fault_log_t;
 
 /** AZOS instance. Allocate statically; contents are private to AZOS. */
 struct azos {
+    azos_u32 guard_head;                                    /**< AZOS_GUARD_PATTERN. */
     const azos_config_t *cfg;                               /**< Configuration. */
     const azos_port_t *port;                                /**< Processor port. */
     azos_state_t state;                                     /**< Kernel state. */
@@ -378,12 +502,14 @@ struct azos {
     azos_log_entry_t log[AZOS_LOG_DEPTH];                   /**< Event log. */
     azos_u32 log_total;                                     /**< Entries ever written. */
     azos_u8 sched;                                          /**< Active module schedule. */
-    azos_u8 sched_next;                                     /**< Schedule from the next major frame. */
+    azos_u8 sched_next;                                     /**< Schedule from next major frame. */
     azos_u32 sched_switches;                                /**< Schedule changes since start. */
     azos_u32 sched_switch_major;                            /**< Major frame of the last change. */
     azos_u8 mpu_partition;                                  /**< Partition the MPU is set for. */
     azos_u32 mpu_switches;                                  /**< MPU reprogrammings. */
-    azos_integrity_state_t integ;                           /**< Background integrity checks. */
+    azos_cbit_state_t cbit;                                 /**< Continuous built-in tests. */
+    azos_fault_log_t flog;                                  /**< Fault log. */
+    azos_u32 guard_tail;                                    /**< AZOS_GUARD_PATTERN. */
 };
 
 /** Memory accessor used by the RAM test, so tests can model faulty memory. */
@@ -446,6 +572,7 @@ azos_u16 azos_queuing_count(const azos_t *os, azos_u8 port);
 /* ---- Health monitor and event log --------------------------------------------------------- */
 
 void azos_hm_report(azos_t *os, azos_error_t error, azos_u32 detail);
+void azos_hm_report_at(azos_t *os, azos_error_t error, azos_u32 detail, const azos_site_t *site);
 azos_u32 azos_log_count(const azos_t *os);
 azos_status_t azos_log_read(const azos_t *os, azos_u32 age, azos_log_entry_t *out);
 
@@ -454,8 +581,44 @@ azos_status_t azos_log_read(const azos_t *os, azos_u32 age, azos_log_entry_t *ou
 azos_u32 azos_crc32(azos_u32 crc, const void *data, azos_size len);
 azos_s32 azos_ram_test(const azos_mem_access_t *mem, azos_u32 words);
 azos_bool azos_config_check(azos_t *os);
-azos_status_t azos_integrity_status(const azos_t *os, azos_integrity_status_t *out);
+azos_u16 azos_crc16(azos_u16 crc, const void *data, azos_size len);
 azos_status_t azos_ident(const azos_t *os, azos_ident_t *out);
+
+/* ---- Continuous built-in tests ------------------------------------------------------------ */
+
+azos_status_t azos_cbit_result(const azos_t *os, azos_u8 test, azos_cbit_result_t *out);
+const azos_char *azos_cbit_name(azos_u8 test);
+azos_status_t azos_cbit_cpu_inject(azos_t *os, azos_u8 check);
+
+/* ---- Fault log ------------------------------------------------------------------------------ */
+
+/**
+ * Site of the call, for the fault log: this file's ID (each file defines AZOS_FILE_ID once,
+ * see azos_files.h), the line and the function name. Deviation D7 of the coding standard.
+ */
+#define AZOS_SITE (&(const azos_site_t){ (azos_u16)AZOS_FILE_ID, (azos_u16)__LINE__, __func__ })
+
+/** Record a fault detected here, attributed to the running partition and process. */
+#define AZOS_FAULT(os, code, detail) azos_fault_raise((os), (code), (detail), AZOS_SITE)
+
+/** Report an error to the health monitor from here (azos_hm_report with the call site). */
+#define AZOS_HM_REPORT(os, error, detail) azos_hm_report_at((os), (error), (detail), AZOS_SITE)
+
+azos_bool azos_fault_raise(azos_t *os, azos_u16 code, azos_s32 detail, const azos_site_t *site);
+azos_u16 azos_fault_source(const azos_t *os, azos_u8 partition, azos_u8 process);
+azos_u32 azos_fault_count(const azos_t *os);
+azos_status_t azos_fault_read(const azos_t *os, azos_u32 age, azos_fault_record_t *out);
+azos_status_t azos_fault_status(const azos_t *os, azos_fault_status_t *out);
+azos_status_t azos_fault_active_read(const azos_t *os, azos_u8 index, azos_fault_active_t *out);
+azos_status_t azos_fault_clear(azos_t *os, azos_u16 code, azos_u16 source);
+azos_status_t azos_fault_clear_all(azos_t *os);
+azos_status_t azos_fault_erase(azos_t *os);
+azos_status_t azos_fault_flush(azos_t *os);
+azos_u32 azos_fault_nvm_count(const azos_t *os);
+azos_status_t azos_fault_nvm_read(const azos_t *os, azos_u32 age, azos_fault_record_t *out);
+const azos_fault_def_t *azos_fault_def(const azos_t *os, azos_u16 code);
+const azos_char *azos_file_name(azos_u16 file);
+void azos_fault_encode(const azos_fault_record_t *rec, azos_u8 *buf);
 
 #ifdef __cplusplus
 }

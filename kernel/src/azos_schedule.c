@@ -12,8 +12,8 @@
 #include "azos/azos.h"
 #include "azos_internal.h"
 
-/** Bits of a window mask that name existing ticks. */
-#define TICK_MASK_ALL ((azos_u16)((1u << AZOS_TICKS_PER_MINOR) - 1u))
+#define AZOS_FILE_ID AZOS_FILE_KERNEL_SCHEDULE
+
 
 /**
  * @brief Bit of a schedule-table entry in a process set (i below 64).
@@ -118,7 +118,8 @@ static azos_bool windows_valid(const azos_config_t *cfg, const azos_u16 *windows
     azos_u8 p;
     if (windows != NULL) {
         for (p = 0u; ok && (p < cfg->n_partitions); p++) {
-            if (((windows[p] & (azos_u16)~TICK_MASK_ALL) != 0u) || ((used & windows[p]) != 0u)) {
+            if (((windows[p] & (azos_u16)~AZOS_TICK_MASK_ALL) != 0u) ||
+                ((used & windows[p]) != 0u)) {
                 ok = AZOS_FALSE;
             } else {
                 used = (azos_u16)(used | windows[p]);
@@ -300,7 +301,8 @@ const azos_char *azos_schedule_name(const azos_t *os, azos_u8 schedule)
     if ((os != NULL) && (os->cfg != NULL)) {
         if ((os->cfg->n_schedules == 0u) && (schedule == 0u)) {
             name = "default";
-        } else if ((schedule < os->cfg->n_schedules) && (os->cfg->schedules[schedule].name != NULL)) {
+        } else if ((schedule < os->cfg->n_schedules) &&
+                   (os->cfg->schedules[schedule].name != NULL)) {
             name = os->cfg->schedules[schedule].name;
         } else {
             /* no name */

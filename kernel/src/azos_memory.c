@@ -11,11 +11,7 @@
 #include "azos/azos.h"
 #include "azos_internal.h"
 
-/** Region index reported when a refusal does not concern a region. */
-#define NO_REGION 0xFFu
-
-/** Detail flag of a memory error caused by a write. */
-#define DETAIL_WRITE 0x100u
+#define AZOS_FILE_ID AZOS_FILE_KERNEL_MEMORY
 
 /**
  * @brief Whether two address ranges [a, a + an) and [b, b + bn) overlap.
@@ -97,14 +93,15 @@ azos_bool azos_mem_allowed(const azos_region_cfg_t *regions, azos_u8 n_regions, 
 {
     azos_uptr a = (azos_uptr)addr;
     azos_bool ok = (addr != NULL) && (len > 0u) && (a <= (UINTPTR_MAX - (azos_uptr)len));
-    azos_u8 denied = NO_REGION;
+    azos_u8 denied = AZOS_FLT_NO_REGION;
     azos_u8 i;
 
     if (ok && (partition != AZOS_NO_PARTITION) && (regions != NULL)) {
         for (i = 0u; ok && (i < n_regions); i++) {
             const azos_region_cfg_t *r = &regions[i];
             if (ranges_overlap(a, len, (azos_uptr)r->base, r->size) && (r->owner != partition)) {
-                azos_bool reader = (partition < 16u) && ((r->readers & (azos_u16)(1u << partition)) != 0u);
+                azos_bool reader = (partition < 16u) &&
+                                   ((r->readers & (azos_u16)(1u << partition)) != 0u);
                 if (write || !reader) {
                     ok = AZOS_FALSE;
                     denied = i;
@@ -146,18 +143,20 @@ void azos_context_set(azos_t *os, azos_u8 partition, azos_u8 process)
  *
  * @llr LLR-AZOS-MEM-008 A service buffer check shall pass when azos_mem_allowed allows the
  *      running partition the access. Otherwise, while the instance is RUNNING, it shall report
- *      AZOS_ERR_MEMORY attributed to the running partition and process, with the refusing
- *      region index (plus 0x100 for a write) as detail, and it shall fail.
+ *      AZOS_ERR_MEMORY (fault AZOS_FLT_MEM_BUFFER) attributed to the running partition and
+ *      process, with the refusing region index (plus 0x100 for a write) as detail, and it
+ *      shall fail.
  * @trace HLR-AZOS-037, HLR-AZOS-038
  */
 azos_bool azos_mem_buffer_ok(azos_t *os, const void *addr, azos_u32 len, azos_bool write)
 {
-    azos_u8 region = NO_REGION;
-    azos_bool ok = azos_mem_allowed(os->cfg->regions, os->cfg->n_regions, os->current_partition, addr,
-                               len, write, &region);
+    azos_u8 region = AZOS_FLT_NO_REGION;
+    azos_bool ok = azos_mem_allowed(os->cfg->regions, os->cfg->n_regions, os->current_partition,
+                                    addr, len, write, &region);
     if (!ok && (os->state == AZOS_STATE_RUNNING)) {
-        azos_hm_raise(os, AZOS_ERR_MEMORY, os->current_partition, os->current_process,
-                      (azos_u32)region | (write ? DETAIL_WRITE : 0u));
+        AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_MEM_BUFFER, AZOS_ERR_MEMORY, os->current_partition,
+                      os->current_process,
+                      (azos_u32)region | (write ? AZOS_FLT_DETAIL_WRITE : 0u));
     }
     return ok;
 }
@@ -189,23 +188,24 @@ azos_status_t azos_mem_check(azos_t *os, const void *addr, azos_u32 len, azos_bo
  * @brief Memory protection fault signalled by the port's MPU fault handler.
  *
  * @llr LLR-AZOS-MEM-010 azos_mem_fault shall ignore a NULL instance or one that is not RUNNING;
- *      otherwise it shall report AZOS_ERR_MEMORY attributed to the running partition and
- *      process, with the index of the first region containing the address (0xFF when none
- *      does) plus 0x100 for a write as detail.
+ *      otherwise it shall report AZOS_ERR_MEMORY (fault AZOS_FLT_MEM_FAULT) attributed to the
+ *      running partition and process, with the index of the first region containing the
+ *      address (0xFF when none does) plus 0x100 for a write as detail.
  * @trace HLR-AZOS-038
  */
 void azos_mem_fault(azos_t *os, const void *addr, azos_bool write)
 {
     azos_u8 i;
-    azos_u32 region = NO_REGION;
+    azos_u32 region = AZOS_FLT_NO_REGION;
     if ((os != NULL) && (os->state == AZOS_STATE_RUNNING)) {
-        for (i = 0u; (i < os->cfg->n_regions) && (region == NO_REGION); i++) {
+        for (i = 0u; (i < os->cfg->n_regions) && (region == AZOS_FLT_NO_REGION); i++) {
             const azos_region_cfg_t *r = &os->cfg->regions[i];
             if (ranges_overlap((azos_uptr)addr, 1u, (azos_uptr)r->base, r->size)) {
                 region = i;
             }
         }
-        azos_hm_raise(os, AZOS_ERR_MEMORY, os->current_partition, os->current_process,
-                      region | (write ? DETAIL_WRITE : 0u));
+        AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_MEM_FAULT, AZOS_ERR_MEMORY, os->current_partition,
+                      os->current_process,
+                      region | (write ? AZOS_FLT_DETAIL_WRITE : 0u));
     }
 }
