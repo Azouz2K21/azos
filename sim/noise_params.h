@@ -110,7 +110,7 @@
  *
  * Source: definition. Status: imported.
  */
-#define NZP_UNIFORM_SPAN 2.0
+#define NZP_UNIFORM_SPAN SIM_U11_SPAN
 
 /**
  * U(0,1) to U(-1,1): 2u - 1.

@@ -48,13 +48,13 @@ double act_gauss(act_sys_t *s)
 
 double act_uniform(act_sys_t *s)
 {
-    return ((double)xorshift(&s->rng) * ACT_U32_SCALE * 2.0 - 1.0) * ACT_UNI_SCALE;
+    return ((double)xorshift(&s->rng) * ACT_U32_SCALE * SIM_U11_SPAN - 1.0) * ACT_UNI_SCALE;
 }
 
 /** Screw travel per motor radian, m/rad. */
 static double ema_lead_per_rad(void)
 {
-    return EMA_LEAD_M / (2.0 * ACT_PI * EMA_GEAR);
+    return EMA_LEAD_M / (PHYS_TWO_PI * EMA_GEAR);
 }
 
 double act_rated_current(const act_unit_t *u)
@@ -112,8 +112,8 @@ void act_sys_reset(act_sys_t *s, const double pos[ACT_N])
             c->lvdt_cal = lc;
             c->inner_cal = ic;
             c->t_coil = c->t_elec = MCE_T_AMB;
-            c->lvdt_a = 0.5 * (1.0 + u->x);
-            c->lvdt_b = 0.5 * (1.0 - u->x);
+            c->lvdt_a = ACT_LVDT_K * (1.0 + u->x);
+            c->lvdt_b = ACT_LVDT_K * (1.0 - u->x);
             c->pos_meas = c->pos_cmd = u->x;
             c->vbus = MCE_VBUS;
             c->isolated = true;
@@ -206,7 +206,7 @@ double act_force_fight_pct(const act_unit_t *u)
             n++;
         }
     }
-    return (n < 2u) ? 0.0 : ACT_PERCENT * 0.5 * (hi - lo) / act_rated_current(u);
+    return (n < ACT_FIGHT_MIN_CH) ? 0.0 : ACT_PERCENT * ACT_FIGHT_K * (hi - lo) / act_rated_current(u);
 }
 
 /* ---- Physics ---------------------------------------------------------------------------------- */
@@ -218,7 +218,7 @@ static void loads(act_sys_t *s, const heli_t *h, double dt)
     double wr2 = wr * wr;
     double steady = LOAD_MR_BASE_N * wr2 + LOAD_MR_PER_KN * fmax(h->thrust, 0.0) / ACT_N_PER_KN;
     uint8_t a;
-    s->psi_rotor = fmod(s->psi_rotor + h->omega * dt, 2.0 * ACT_PI);
+    s->psi_rotor = fmod(s->psi_rotor + h->omega * dt, PHYS_TWO_PI);
     for (a = 0; a < ACT_N; a++) {
         act_unit_t *u = &s->u[a];
         if (u->kind == ACT_KIND_EMA) {
@@ -278,7 +278,7 @@ static void coil_step(act_unit_t *u, uint8_t k, double vel)
 /** Direct-drive valve: primary slide, or primary and secondary together once jammed. */
 static void spool_step(act_unit_t *u, double p_ratio, double dt)
 {
-    double fm = DDV_KF * (u->ch[0].i + u->ch[1].i + u->ch[2].i);
+    double fm = DDV_KF * (u->ch[ACT_CH_A].i + u->ch[ACT_CH_B].i + u->ch[ACT_CH_C].i);
     double ks = DDV_SPRING + DDV_FLOWFORCE * p_ratio;
     double xmax = DDV_STOP * DDV_STROKE_M;
     double fn = fm - ks * u->xs - DDV_DAMP * u->vs;
@@ -344,9 +344,9 @@ static void ram_step(act_unit_t *u, const heli_t *h, uint8_t fault, double dt)
             }
         }
     }
-    if (fault == 1u) {
+    if (fault == HELI_ACTF_JAM) {
         v = 0.0;
-    } else if (fault == 2u) {
+    } else if (fault == HELI_ACTF_SLOW) {
         v = clampd(v, -EHSA_SLOW_RATE, EHSA_SLOW_RATE);
     }
     u->x += v * dt;
@@ -361,14 +361,14 @@ static void ram_step(act_unit_t *u, const heli_t *h, uint8_t fault, double dt)
 static void ema_step(act_unit_t *u, uint8_t fault, double dt)
 {
     double kl = ema_lead_per_rad();
-    double tm = EMA_KT * (u->ch[0].i + u->ch[1].i + u->ch[2].i);
+    double tm = EMA_KT * (u->ch[ACT_CH_A].i + u->ch[ACT_CH_B].i + u->ch[ACT_CH_C].i);
     double fl = u->load * kl;
     double tl = (fl * u->w < 0.0) ? (fl / EMA_EFF) : (fl * EMA_EFF);
     double fr = -EMA_COULOMB * clampd(u->w / EMA_FRIC_V, -1.0, 1.0) - EMA_VISC * u->w;
     u->w += (tm + tl + fr) / EMA_J * dt;
-    if (fault == 1u) {
+    if (fault == HELI_ACTF_JAM) {
         u->w = 0.0;
-    } else if (fault == 2u) {
+    } else if (fault == HELI_ACTF_SLOW) {
         double wmax = EMA_SLOW_RATE * EMA_STROKE_M / kl;
         u->w = clampd(u->w, -wmax, wmax);
     }
@@ -415,7 +415,7 @@ static void iccl(act_unit_t *u, double dt)
 void act_sys_step(act_sys_t *s, heli_t *h, const heli_in_t *in, double dt)
 {
     double ds = dt / (double)ACT_SUBSTEPS;
-    double p_ratio = (h->hyd[0] + h->hyd[1]) / (2.0 * EHSA_P_NOM_BAR);
+    double p_ratio = (h->hyd[0] + h->hyd[1]) / (HELI_HYD_SYSTEMS * EHSA_P_NOM_BAR);
     uint8_t a, k;
     int n;
 

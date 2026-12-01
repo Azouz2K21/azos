@@ -16,6 +16,9 @@
 #ifndef ACTUATOR_PARAMS_H
 #define ACTUATOR_PARAMS_H
 
+#include "phys_params.h"
+#include "azos/azos_types.h"
+
 /* ---- Integration and constants --------------------------------------------------------------- */
 
 /**
@@ -27,11 +30,11 @@
 #define ACT_SUBSTEPS 8
 
 /**
- * pi.
+ * pi (the simulator value, PHYS_PI).
  *
- * Source: definition. Status: assumed.
+ * Valid range PHYS_PI .. PHYS_PI. Source: definition. Status: imported.
  */
-#define ACT_PI 3.14159265358979323846
+#define ACT_PI PHYS_PI
 
 /**
  * Smallest divisor used to avoid a division by zero.
@@ -1002,5 +1005,49 @@
  * Source: assumed. Status: assumed.
  */
 #define ACT_FLT_OVERTEMP_RATE 20.0
+
+/* ---- Signal shapes --------------------------------------------------------------------------- */
+
+/**
+ * LVDT secondary amplitudes per unit of the excitation: a = K (1 + x), b = K (1 - x), so that a + b
+ * is constant and a - b is the position x (-1 .. 1).
+ *
+ * Valid range 0.5 .. 0.5. Source: definition: ratiometric LVDT demodulation. Status: imported.
+ */
+#define ACT_LVDT_K 0.5
+
+/**
+ * Channels that must be driving before a force fight is measured, count.
+ *
+ * Valid range 2 .. 2 count. Source: definition: a force fight is between two or more channels.
+ * Status: imported.
+ */
+#define ACT_FIGHT_MIN_CH 2u
+
+/**
+ * Force fight: this fraction of the spread of the channel currents, so that two channels driving +i
+ * and -i fight with i.
+ *
+ * Valid range 0.5 .. 0.5. Source: definition. Status: imported.
+ */
+#define ACT_FIGHT_K 0.5
+
+/**
+ * Fraction of the dither period spent at +d (a symmetric square wave).
+ *
+ * Valid range 0.5 .. 0.5. Source: design. Status: imported.
+ */
+#define MCE_DITHER_DUTY 0.5
+
+/**
+ * Fraction of the power-up self test spent driving positive current (the rest negative).
+ *
+ * Valid range 0.5 .. 0.5. Source: design. Status: imported.
+ */
+#define MCE_SELFTEST_SPLIT 0.5
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((ACT_FIGHT_MIN_CH) >= 2u) && ((ACT_FIGHT_MIN_CH) <= 2u), prm_ACT_FIGHT_MIN_CH);
 
 #endif /* ACTUATOR_PARAMS_H */

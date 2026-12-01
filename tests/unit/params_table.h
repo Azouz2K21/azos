@@ -1016,7 +1016,7 @@ static const prm_row_t k_param_rows[] = {
     { "AZOS_PORT_HOST_CAL_RUN_US", (double)(AZOS_PORT_HOST_CAL_RUN_US), 2000.0, 0.0, 4294967295.0, 0 },
     { "AZOS_PORT_HOST_CPU_READ_US", (double)(AZOS_PORT_HOST_CPU_READ_US), 100.0, 0.0, 4294967295.0, 0 },
     { "ACT_SUBSTEPS", (double)(ACT_SUBSTEPS), 8.0, -2147483648.0, 2147483647.0, 0 },
-    { "ACT_PI", (double)(ACT_PI), 3.141592653589793, -1.0e308, 1.0e308, 2 },
+    { "ACT_PI", (double)(ACT_PI), 3.141592653589793, 3.141592653589793, 3.141592653589793, 2 },
     { "ACT_EPS", (double)(ACT_EPS), 1e-09, -1.0e308, 1.0e308, 2 },
     { "ACT_GAUSS_N", (double)(ACT_GAUSS_N), 4.0, -2147483648.0, 2147483647.0, 0 },
     { "ACT_GAUSS_SCALE", (double)(ACT_GAUSS_SCALE), 1.7320508075688772, -1.0e308, 1.0e308, 2 },
@@ -1150,6 +1150,11 @@ static const prm_row_t k_param_rows[] = {
     { "ACT_FLT_DDV_ISENSE_BIAS", (double)(ACT_FLT_DDV_ISENSE_BIAS), 0.5, -1.0e308, 1.0e308, 2 },
     { "ACT_FLT_EMA_ISENSE_BIAS", (double)(ACT_FLT_EMA_ISENSE_BIAS), 5.0, -1.0e308, 1.0e308, 2 },
     { "ACT_FLT_OVERTEMP_RATE", (double)(ACT_FLT_OVERTEMP_RATE), 20.0, -1.0e308, 1.0e308, 2 },
+    { "ACT_LVDT_K", (double)(ACT_LVDT_K), 0.5, 0.5, 0.5, 2 },
+    { "ACT_FIGHT_MIN_CH", (double)(ACT_FIGHT_MIN_CH), 2.0, 2.0, 2.0, 0 },
+    { "ACT_FIGHT_K", (double)(ACT_FIGHT_K), 0.5, 0.5, 0.5, 2 },
+    { "MCE_DITHER_DUTY", (double)(MCE_DITHER_DUTY), 0.5, 0.5, 0.5, 2 },
+    { "MCE_SELFTEST_SPLIT", (double)(MCE_SELFTEST_SPLIT), 0.5, 0.5, 0.5, 2 },
     { "BIT_FAULTS_MAX", (double)(BIT_FAULTS_MAX), 96.0, 0.0, 4294967295.0, 0 },
     { "BIT_BUS_RECS", (double)(BIT_BUS_RECS), 8.0, 0.0, 4294967295.0, 0 },
     { "BIT_FCS_CODES", (double)(BIT_FCS_CODES), 512.0, 0.0, 4294967295.0, 0 },
@@ -2254,6 +2259,7 @@ static const prm_row_t k_param_rows[] = {
     { "SIM_XS32_SCALE", (double)(SIM_XS32_SCALE), 16777216.0, 16777216.0, 16777216.0, 2 },
     { "SIM_XS32_MID", (double)(SIM_XS32_MID), 0.5, 0.5, 0.5, 2 },
     { "SIM_UNIFORM_MID", (double)(SIM_UNIFORM_MID), 0.5, 0.5, 0.5, 2 },
+    { "SIM_U11_SPAN", (double)(SIM_U11_SPAN), 2.0, 2.0, 2.0, 2 },
     { "SIM_GAUSS_U_MIN", (double)(SIM_GAUSS_U_MIN), 1e-12, 1e-15, 1e-09, 2 },
     { "SIM_BOX_MULLER_K", (double)(SIM_BOX_MULLER_K), 2.0, 2.0, 2.0, 2 },
     { "SIM_SM64_GAMMA", (double)(SIM_SM64_GAMMA), 11400714819323198485.0, 0.0, 18446744073709551615.0, 0 },
@@ -2368,6 +2374,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2314u
+#define PRM_ROWS 2320u
 
 #endif /* PARAMS_TABLE_H */

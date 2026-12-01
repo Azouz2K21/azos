@@ -249,6 +249,13 @@
 #define SIM_UNIFORM_MID 0.5
 
 /**
+ * Width of the interval -1 .. 1: SIM_U11_SPAN u - 1 is uniform in -1 .. 1 for u uniform in 0 .. 1.
+ *
+ * Valid range 2.0 .. 2.0. Source: definition. Status: imported.
+ */
+#define SIM_U11_SPAN 2.0
+
+/**
  * Added to the uniform number before its logarithm in the Box-Muller transform (no log(0)).
  *
  * caps the normal number at about 7.4 sigma. Valid range 1e-15 .. 1e-9. Source: design. Status:
