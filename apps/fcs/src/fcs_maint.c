@@ -185,6 +185,28 @@ static const char *fault_name(uint8_t code)
     case FLT_LAW_DEGRADED: n = "LAW DEGRADED"; break;
     case FLT_LAW_DIRECT: n = "LAW DIRECT"; break;
     case FLT_IBIT_FAIL: n = "IBIT FAIL"; break;
+    case FLT_SENSOR_INVALID: n = "SENSOR INVALID"; break;
+    case FLT_IMU_STATUS: n = "IMU STATUS"; break;
+    case FLT_IMU_TEMP: n = "IMU TEMP"; break;
+    case FLT_IMU_STUCK: n = "IMU FROZEN"; break;
+    case FLT_IMU_SELFTEST: n = "IMU SELF-TEST"; break;
+    case FLT_PRESS_RANGE: n = "PITOT-STATIC RANGE"; break;
+    case FLT_PITOT_HEAT: n = "PITOT HEAT"; break;
+    case FLT_TAT_HEAT: n = "TAT PROBE HEAT"; break;
+    case FLT_TAT_RANGE: n = "TAT PROBE RANGE"; break;
+    case FLT_TAT_MISCOMPARE: n = "TAT PROBE MISCOMPARE"; break;
+    case FLT_MAG_RANGE: n = "MAG FIELD RANGE"; break;
+    case FLT_MAG_STUCK: n = "MAG FROZEN"; break;
+    case FLT_COND_FILTER: n = "INPUT FILTER RESET"; break;
+    case FLT_NOTCH_SCHED: n = "ROTOR NOTCH UNSCHEDULED"; break;
+    case FLT_INCEPT_SPIKE: n = "INCEPTOR SPIKES"; break;
+    case FLT_BTN_STUCK: n = "BUTTON STUCK"; break;
+    case FLT_AIRSPEED_UNREL: n = "AIRSPEED UNRELIABLE"; break;
+    case FLT_BARO_ALT_UNREL: n = "BARO ALT UNRELIABLE"; break;
+    case FLT_BARO_VS_UNREL: n = "BARO VS UNRELIABLE"; break;
+    case FLT_HDG_DISAGREE: n = "HEADING DISAGREE"; break;
+    case FLT_NAV_GNSS_REJECT: n = "NAV GNSS REJECTED"; break;
+    case FLT_NAV_RESET: n = "NAV FILTER RESET"; break;
     default: break;
     }
     return n;

@@ -201,7 +201,7 @@ void fcs_bit_pbit_step(fcs_lane_t *l)
         bool ok = p2->fcs_ok;
         uint8_t i;
         for (i = 0u; i < 5u; i++) {
-            ok = ok && ((p2->fcs.sens_invalid[k_req[i]] & (uint8_t)(1u << l->lane)) == 0u);
+            ok = ok && ((p2->fcs.sens_invalid_now[k_req[i]] & (uint8_t)(1u << l->lane)) == 0u);
         }
         if (ok) {
             p2->pbit_step = PB_DONE;

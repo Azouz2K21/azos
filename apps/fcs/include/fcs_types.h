@@ -124,6 +124,7 @@ typedef enum { BIT_IDLE = 0, BIT_RUNNING, BIT_PASS, BIT_FAIL } fcs_bit_status_t;
 /** Sensor groups voted across lanes. */
 typedef enum {
     SG_IMU = 0, SG_AHRS, SG_AIR, SG_RADALT, SG_GNSS, SG_INCEPT, SG_NR, SG_ENG1, SG_ENG2, SG_LVDT,
+    SG_MAG,
     SG_COUNT
 } fcs_sensor_group_t;
 
@@ -168,8 +169,48 @@ typedef enum {
     FLT_ENG_FLAMEOUT = 65,    /**< detail: engine */
     FLT_NR_LOW = 70, FLT_NR_HIGH = 71,
     FLT_LAW_DEGRADED = 80, FLT_LAW_DIRECT = 81,
-    FLT_IBIT_FAIL = 90        /**< detail: step */
+    FLT_IBIT_FAIL = 90,       /**< detail: step */
+    /* Input conditioning, raw sensors and navigation monitors (HLR-FCS-100..119). */
+    FLT_SENSOR_INVALID = 100, /**< Sensor invalid indication persisted; detail: group * 16 + lane */
+    FLT_IMU_STATUS = 101,     /**< IMU status word reports a failure or saturation; detail: lane */
+    FLT_IMU_TEMP = 102,       /**< IMU temperature outside its operating range; detail: lane */
+    FLT_IMU_STUCK = 103,      /**< IMU output frozen while the other IMUs change; detail: lane */
+    FLT_IMU_SELFTEST = 104,   /**< IMU self-test failed; detail: lane */
+    FLT_PRESS_RANGE = 105,    /**< Raw static or impact pressure out of range; detail: lane */
+    FLT_PITOT_HEAT = 106,     /**< Pitot heater current low; detail: lane */
+    FLT_TAT_HEAT = 107,       /**< Air temperature probe heater current low; detail: lane */
+    FLT_TAT_RANGE = 108,      /**< Air temperature probe reading out of range; detail: lane */
+    FLT_TAT_MISCOMPARE = 109, /**< Air temperature probe disagrees with the others; detail: lane */
+    FLT_MAG_RANGE = 110,      /**< Magnetometer field strength out of range; detail: lane */
+    FLT_MAG_STUCK = 111,      /**< Magnetometer output frozen while the others change; detail: lane */
+    FLT_COND_FILTER = 112,    /**< A conditioning filter produced a non-finite output and was reset; detail: lane */
+    FLT_NOTCH_SCHED = 113,    /**< Rotor speed invalid: rotor notch filters not scheduled; detail: lane */
+    FLT_INCEPT_SPIKE = 114,   /**< Inceptor spikes above the allowed rate; detail: lane */
+    FLT_BTN_STUCK = 115,      /**< A push button reported pressed continuously; detail: 0 */
+    FLT_AIRSPEED_UNREL = 116, /**< Airspeed disagrees with GNSS ground speed and estimated wind; detail: 0 */
+    FLT_BARO_ALT_UNREL = 117, /**< Pressure altitude disagrees with GNSS altitude; detail: 0 */
+    FLT_BARO_VS_UNREL = 118,  /**< Pressure vertical speed disagrees with GNSS vertical speed; detail: 0 */
+    FLT_HDG_DISAGREE = 119,   /**< Magnetic heading disagrees with the AHRS heading; detail: 0 */
+    FLT_NAV_GNSS_REJECT = 120,/**< GNSS rejected by the navigation innovation gate; detail: 0 */
+    FLT_NAV_RESET = 121       /**< Navigation filter diverged and was reset; detail: 0 */
 } fcs_fault_t;
+
+/** Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits). */
+enum {
+    CF_IMU_STATUS = 1u << 0, CF_IMU_TEMP = 1u << 1, CF_IMU_STUCK = 1u << 2, CF_IMU_SELFTEST = 1u << 3,
+    CF_PRESS_RANGE = 1u << 4, CF_PITOT_HEAT = 1u << 5, CF_TAT_HEAT = 1u << 6, CF_TAT_RANGE = 1u << 7,
+    CF_MAG_RANGE = 1u << 8, CF_MAG_STUCK = 1u << 9, CF_FILTER = 1u << 10, CF_NOTCH_SCHED = 1u << 11,
+    CF_INCEPT_SPIKE = 1u << 12
+};
+
+/** Navigation and cross-lane detections (msg_fcs_status_t::nav_faults bits). */
+enum {
+    NF_AIRSPEED = 1u << 0, NF_BARO_ALT = 1u << 1, NF_BARO_VS = 1u << 2, NF_HDG = 1u << 3,
+    NF_GNSS_REJECT = 1u << 4, NF_RESET = 1u << 5, NF_BTN_STUCK = 1u << 6
+};
+
+/** Raw-sensor flags of a lane sensor message (ccdl_sensor_msg_t::raw_ok). */
+enum { RAW_TAT_OK = 1u << 0 };
 
 /* ---- Cross-channel data link messages -------------------------------------------------- */
 
@@ -190,6 +231,7 @@ typedef struct {
     hal_inceptors_t inc;                /**< Inceptors. */
     hal_rotor_t rotor;                  /**< Rotor speed. */
     hal_engine_sens_t eng[HAL_ENGINES]; /**< Engines. */
+    hal_mag_t mag;                      /**< Magnetometer. */
     float act_pos[HAL_ACTS];            /**< Servo LVDTs. */
     float hyd[HAL_HYD];                 /**< Hydraulic pressure. */
     float bus_volts;                    /**< Power bus. */
@@ -199,7 +241,8 @@ typedef struct {
     uint8_t eng_sw[HAL_ENGINES];        /**< Engine switches. */
     uint8_t maint_sw;                   /**< Maintenance switch. */
     uint8_t direct_sw;                  /**< Direct-law switch. */
-    uint8_t pad[3];                     /**< Alignment. */
+    uint8_t raw_ok;                     /**< RAW_* flags of raw values outside the sensor groups. */
+    uint8_t pad[2];                     /**< Alignment. */
     uint32_t crc;                       /**< CRC-32 of the bytes before this field. */
 } ccdl_sensor_msg_t;
 
@@ -245,6 +288,7 @@ typedef struct {
     hal_inceptors_t inc;                 /**< Inceptors. */
     float nr;                            /**< Rotor speed, %. */
     hal_engine_sens_t eng[HAL_ENGINES];  /**< Engines. */
+    hal_mag_t mag;                       /**< Magnetometer, nT. */
     float act_pos[HAL_ACTS];             /**< Servo positions. */
     float hyd[HAL_HYD];                  /**< Hydraulics, bar. */
     float bus_volts;                     /**< Lowest valid power bus, V. */
@@ -271,6 +315,15 @@ typedef struct {
     float agl;               /**< Height above ground, m. */
     float ias;               /**< Airspeed, m/s. */
     float nz;                /**< Normal load factor, g. */
+    float tas;               /**< True airspeed from the air data, m/s. */
+    float oat;               /**< Outside (static) air temperature, deg C. */
+    float dens_alt;          /**< Density altitude, m. */
+    float wind_n, wind_e;    /**< Estimated wind (air mass velocity), m/s. */
+    float mag_hdg;           /**< True heading from the magnetometers (tilt-compensated), rad. */
+    bool tas_ok;             /**< True airspeed, temperature and density altitude valid. */
+    bool mag_ok;             /**< Magnetic heading valid. */
+    bool ias_unrel;          /**< Airspeed declared unreliable (synthetic airspeed in ias). */
+    bool baro_unrel;         /**< Pressure altitude declared unreliable. */
     bool att_ok;             /**< Attitude and rates valid. */
     bool rate_ok;            /**< Rates valid. */
     bool vel_ok;             /**< Velocity and position valid. */
@@ -375,7 +428,8 @@ typedef struct {
     uint16_t ap;                      /**< Autopilot modes. */
     bool ap_disc;                     /**< Autopilot disconnect annunciation. */
     uint8_t sens_failed[SG_COUNT];    /**< Bit l: lane l's sensor in this group failed (latched). */
-    uint8_t sens_invalid[SG_COUNT];   /**< Bit l: lane l reports this group invalid now. */
+    uint8_t sens_invalid[SG_COUNT];   /**< Bit l: lane l has reported this group invalid for its persistence time. */
+    uint8_t sens_invalid_now[SG_COUNT]; /**< Bit l: lane l reports this group invalid now. */
     uint8_t in_failed[IN_COUNT];      /**< Bit l: lane l's input (fcs_input_t) failed (latched). */
     bool group_ok[SG_COUNT];          /**< Group has a valid voted value. */
     uint8_t ccdl_ok;                  /**< Bit l: messages from lane l fresh and intact. */
@@ -396,6 +450,9 @@ typedef struct {
     bool inc_ok;                      /**< Inceptors valid. */
     float act_pos[HAL_ACTS];          /**< Voted servo positions. */
     bool lvdt_ok;                     /**< Servo positions valid. */
+    uint32_t cond_faults;             /**< This lane's conditioning detections (CF_*). */
+    uint16_t nav_faults;              /**< Navigation and cross-lane detections (NF_*). */
+    uint8_t tat_miscompare;           /**< Bit l: lane l's air temperature probe disagrees. */
 } msg_fcs_status_t;
 
 /** P1 to P2: engine monitoring. */

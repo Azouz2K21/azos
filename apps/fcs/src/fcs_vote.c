@@ -7,8 +7,12 @@
  */
 #include <string.h>
 
+#include "fcs_filter_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
+
+/** Index of the pressure altitude in the air-data group. */
+#define SG_AIR_ALT 1u
 
 /** Consecutive miscompare frames before a sensor is declared failed (100 ms, 16 frames). */
 #define SENSOR_PERSIST FCS_FRAMES(100u)
@@ -43,7 +47,8 @@ static const group_def_t k_groups[SG_COUNT] = {
     { 1u, -1, { 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f } },          /* rotor speed */
     { 4u, -1, { 4.0f, 40.0f, 6.0f, 1.5f, 0.0f, 0.0f } },         /* engine 1 */
     { 4u, -1, { 4.0f, 40.0f, 6.0f, 1.5f, 0.0f, 0.0f } },         /* engine 2 */
-    { 4u, -1, { 0.08f, 0.08f, 0.08f, 0.08f, 0.0f, 0.0f } }       /* servo LVDTs */
+    { 4u, -1, { 0.08f, 0.08f, 0.08f, 0.08f, 0.0f, 0.0f } },      /* servo LVDTs */
+    { 3u, -1, { FCP_MAG_THR, FCP_MAG_THR, FCP_MAG_THR, 0.0f, 0.0f, 0.0f } } /* magnetometer */
 };
 
 /**
@@ -154,6 +159,9 @@ static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, float ou
         out[0] = e->n1; out[1] = e->tot; out[2] = e->torque; out[3] = e->oil_press;
         break;
     }
+    case SG_MAG:
+        out[0] = m->mag.bx; out[1] = m->mag.by; out[2] = m->mag.bz;
+        break;
     case SG_LVDT:
     default:
         out[0] = m->act_pos[0]; out[1] = m->act_pos[1]; out[2] = m->act_pos[2]; out[3] = m->act_pos[3];
@@ -200,11 +208,38 @@ static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const float in[GROUP
         e->n1 = in[0]; e->tot = in[1]; e->torque = in[2]; e->oil_press = in[3];
         break;
     }
+    case SG_MAG:
+        v->mag.bx = in[0]; v->mag.by = in[1]; v->mag.bz = in[2];
+        break;
     case SG_LVDT:
     default:
         v->act_pos[0] = in[0]; v->act_pos[1] = in[1]; v->act_pos[2] = in[2]; v->act_pos[3] = in[3];
         break;
     }
+}
+
+/**
+ * @brief Miscompare threshold of one value of a sensor group.
+ *
+ * @llr LLR-FCS-VOT-101 The radar-altimeter miscompare threshold shall be the group threshold
+ *      plus FCP_RADALT_THR_K times the voted height (the altimeter error grows with height).
+ * @llr LLR-FCS-VOT-102 With the voted airspeed below FCP_AIR_LOWSPEED the airspeed and pressure
+ *      vertical-speed values shall not be compared (rotor downwash on the pitot-static system);
+ *      every other value shall use the group threshold.
+ * @trace HLR-FCS-103
+ */
+static bool value_compared(fcs_sensor_group_t g, uint8_t e, const float voted[GROUP_MAX], float *thr)
+{
+    bool compared = true;
+    *thr = k_groups[g].thr[e];
+    if (g == SG_RADALT) {
+        *thr += FCP_RADALT_THR_K * fcs_absf(voted[0]);
+    } else if ((g == SG_AIR) && (e != SG_AIR_ALT) && (voted[0] < FCP_AIR_LOWSPEED)) {
+        compared = false;
+    } else {
+        /* group threshold */
+    }
+    return compared;
 }
 
 /**
@@ -214,8 +249,8 @@ static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const float in[GROUP
  *      lane's message is fresh, its valid bit for the group is set, the sensor is not latched
  *      failed, and all its values are finite.
  * @llr LLR-FCS-VOT-008 When three sensors take part, a sensor whose difference from the voted
- *      value exceeds the group threshold for any value in SENSOR_PERSIST (100 ms, 16) consecutive
- *      frames shall be latched failed; its counter shall reset on any agreeing frame.
+ *      value exceeds the value's threshold (LLR-FCS-VOT-101, LLR-FCS-VOT-102) for any compared
+ *      value in SENSOR_PERSIST (100 ms, 16) consecutive frames shall be latched failed; its counter shall reset on any agreeing frame.
  * @llr LLR-FCS-VOT-009 The group shall be valid when at least one sensor took part, and the
  *      number of sensors used shall be recorded.
  * @trace HLR-FCS-011, HLR-FCS-012
@@ -259,10 +294,11 @@ static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
             bool bad = false;
             for (e = 0u; e < d->n; e++) {
                 float diff = vals[l][e] - voted[e];
+                float thr;
                 if ((int8_t)e == d->angle_index) {
                     diff = fcs_wrap_pi(diff);
                 }
-                if (fcs_absf(diff) > d->thr[e]) {
+                if (value_compared(g, e, voted, &thr) && (fcs_absf(diff) > thr)) {
                     bad = true;
                 }
             }

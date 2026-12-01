@@ -7,10 +7,6 @@
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
-/** Stick dead band (fraction of travel). */
-#define STICK_DB 0.05f
-/** Half-width of the collective hold detent around 0.5. */
-#define DETENT 0.05f
 /** Forward-flight mode entry and exit ground speeds, m/s. */
 #define FWD_ENTER 15.0f
 #define FWD_EXIT 10.0f
@@ -139,10 +135,10 @@ static void ap_drop(fcs_p0_t *p0, uint16_t modes)
  * @llr LLR-FCS-MOD-011 Moving the collective lever out of the detent shall disengage ALT, AUTO
  *      T/O and AUTO LAND; moving the cyclic out of its dead band longitudinally shall disengage
  *      SPD, NAV, HOVER, AUTO T/O and AUTO LAND; laterally or with the pedals, HDG, NAV and
- *      HOVER.
+ *      HOVER (detent and dead bands with the hysteresis of LLR-FCS-CND-020).
  * @llr LLR-FCS-MOD-012 All autopilot modes shall disengage when the law is not NORMAL, and
  *      AUTO LAND shall end at touchdown.
- * @trace HLR-FCS-037, HLR-FCS-038
+ * @trace HLR-FCS-037, HLR-FCS-038, HLR-FCS-101
  */
 static void autopilot(fcs_p0_t *p0)
 {
@@ -150,10 +146,6 @@ static void autopilot(fcs_p0_t *p0)
     uint32_t b = p0->v.buttons;
     bool airborne = !p0->v.wow;
     bool lat_ok = (p0->guid.law == LAW_NORMAL) && n->vel_ok && n->att_ok;
-    float lever = p0->v.inc.coll;
-    float lon = p0->v.inc.lon;
-    float lat = p0->v.inc.lat;
-    float ped = p0->v.inc.ped;
 
     if ((b & HAL_BTN_AP_OFF) != 0u) {
         p0->ap = 0u;
@@ -182,13 +174,13 @@ static void autopilot(fcs_p0_t *p0)
         p0->ap = (uint16_t)((p0->ap | AP_AUTO_LAND | AP_HOVER) & (uint16_t)~(AP_ALT | AP_NAV | AP_SPD));
     }
 
-    if (fcs_absf(lever - 0.5f) > DETENT) {
+    if (p0->cond.coll_out) {
         ap_drop(p0, (uint16_t)(AP_ALT | AP_AUTO_TO | AP_AUTO_LAND));
     }
-    if (fcs_absf(lon) > STICK_DB) {
+    if (p0->cond.lon_out) {
         ap_drop(p0, (uint16_t)(AP_SPD | AP_NAV | AP_HOVER | AP_AUTO_TO | AP_AUTO_LAND));
     }
-    if ((fcs_absf(lat) > STICK_DB) || (fcs_absf(ped) > STICK_DB)) {
+    if (p0->cond.lat_out || p0->cond.ped_out) {
         ap_drop(p0, (uint16_t)(AP_HDG | AP_NAV | AP_HOVER));
     }
     if (p0->guid.law != LAW_NORMAL) {
