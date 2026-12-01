@@ -6528,7 +6528,7 @@ The north and east accelerations shall be the north and east components of the b
 
 - Function: [`accel_ne`](../../apps/fcs/src/fcs_nav.c#L38)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters)
-- Verified by: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345)
 
 ### LLR-FCS-NAV-102
 
@@ -6536,7 +6536,7 @@ A declaration shall be set when its condition has held for the set count of cons
 
 - Function: [`declare`](../../apps/fcs/src/fcs_nav.c#L61)
 - Parent HLRs: [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455)
 
 ### LLR-FCS-NAV-103
 
@@ -6552,7 +6552,7 @@ The horizontal filter shall start (LLR-FCS-NAV-103) on the first frame with the 
 
 - Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345)
 
 ### LLR-FCS-NAV-105
 
@@ -6560,7 +6560,7 @@ A GNSS sample whose position innovation exceeds FNP_GATE_POS or whose velocity i
 
 - Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327)
+- Verified by: [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L354), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370)
 
 ### LLR-FCS-NAV-106
 
@@ -6568,7 +6568,7 @@ Velocity and position shall be valid while the filter runs and the GNSS has been
 
 - Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345)
 
 ### LLR-FCS-NAV-117
 
@@ -6592,7 +6592,7 @@ With GNSS valid and the radar-altimeter height valid and below FNP_RA_AID_MAX, t
 
 - Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345)
 
 ### LLR-FCS-NAV-119
 
@@ -6600,7 +6600,7 @@ Altitude and vertical speed shall be valid while a reference is available and th
 
 - Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345)
 
 ### LLR-FCS-NAV-118
 
@@ -6616,7 +6616,7 @@ With GNSS and air data valid for FNP_BARO_INIT consecutive frames, the barometri
 
 - Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345)
 
 ### LLR-FCS-NAV-108
 
@@ -6624,7 +6624,7 @@ The air temperature shall be voted (LLR-FCS-VOT-001) from the lanes whose messag
 
 - Function: [`tat_vote`](../../apps/fcs/src/fcs_nav.c#L381)
 - Parent HLRs: [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
-- Verified by: [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L389)
+- Verified by: [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L429)
 
 ### LLR-FCS-NAV-109
 
@@ -6632,7 +6632,7 @@ With air data valid, the static pressure shall be recovered from the voted press
 
 - Function: [`air_data`](../../apps/fcs/src/fcs_nav.c#L423)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures), [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455)
 
 ### LLR-FCS-NAV-110
 
@@ -6640,7 +6640,7 @@ With true airspeed, velocity and attitude valid, the horizontal filter settled (
 
 - Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467)
 - Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability)
-- Verified by: [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327)
+- Verified by: [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370)
 
 ### LLR-FCS-NAV-111
 
@@ -6648,7 +6648,7 @@ The predicted airspeed shall be the component along the heading of the velocity 
 
 - Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467)
 - Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455)
 
 ### LLR-FCS-NAV-112
 
@@ -6656,7 +6656,7 @@ With GNSS and air data valid and a barometric bias held, a pressure altitude min
 
 - Function: [`baro_monitor`](../../apps/fcs/src/fcs_nav.c#L521)
 - Parent HLRs: [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455)
 
 ### LLR-FCS-NAV-113
 
@@ -6664,7 +6664,7 @@ With the magnetometer and AHRS valid and bank and pitch below FNP_MAG_ATT_MAX, t
 
 - Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L555)
 - Parent HLRs: [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
-- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402)
+- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442)
 
 ### LLR-FCS-NAV-114
 
@@ -6672,7 +6672,7 @@ A magnetic heading that differs from the AHRS heading by more than FNP_HDG_DIFF 
 
 - Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L555)
 - Parent HLRs: [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
-- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402)
+- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442)
 
 ### LLR-FCS-NAV-002
 
@@ -7156,7 +7156,7 @@ The radar-altimeter miscompare threshold shall be the group threshold plus FCP_R
 
 - Function: [`value_compared`](../../apps/fcs/src/fcs_vote.c#L231)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors)
-- Verified by: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345)
 
 ### LLR-FCS-VOT-102
 
@@ -7164,7 +7164,7 @@ With the voted airspeed below FCP_AIR_LOWSPEED the airspeed and pressure vertica
 
 - Function: [`value_compared`](../../apps/fcs/src/fcs_vote.c#L231)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors)
-- Verified by: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345)
 
 ### LLR-FCS-VOT-007
 
