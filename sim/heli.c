@@ -191,16 +191,72 @@ static double n1_ss_from_wf(double wf)
     return 33.0 + 81.0 * wf;
 }
 
-double heli_trim_wf(double n1)
-{
-    return clampd((n1 - 33.0) / 81.0, 0.0, 1.0);
-}
 
 /** Inverse of eng_power. */
 static double n1_for_power(double p)
 {
     double x = pow(clampd(p / P_ENG_REF, 0.0, 1.8), 1.0 / 1.8);
     return 62.0 + 38.0 * x;
+}
+
+/** Atmosphere ratios to ISA sea level; zero (not set) means ISA sea level. */
+static double atm_sigma(const heli_in_t *in)
+{
+    return (in->sigma > 0.0) ? in->sigma : 1.0;
+}
+
+static double atm_delta(const heli_in_t *in)
+{
+    return (in->delta > 0.0) ? in->delta : 1.0;
+}
+
+static double atm_theta(const heli_in_t *in)
+{
+    return (in->theta > 0.0) ? in->theta : 1.0;
+}
+
+/** Ambient factor of corrected fuel flow and power, delta x sqrt(theta). */
+static double atm_dsq(const heli_in_t *in)
+{
+    return atm_delta(in) * sqrt(atm_theta(in));
+}
+
+/** Fuel demand that holds N1 steady in the ambient air (corrected fuel flow x delta sqrt(theta)). */
+double heli_trim_wf(double n1, const heli_in_t *in)
+{
+    double sq = sqrt(atm_theta(in));
+    return clampd((n1 / sq - 33.0) / 81.0 * atm_dsq(in), 0.0, 1.0);
+}
+
+/** Engine power in the ambient air: the gas generator runs at corrected speed N1 / sqrt(theta)
+    and delivers delta x sqrt(theta) times the sea-level power of that corrected speed, so a hot
+    or high day gives less power at the same N1. */
+static double eng_power_amb(double n1, const heli_in_t *in)
+{
+    double th = atm_theta(in);
+    return eng_power(n1 / sqrt(th)) * atm_delta(in) * sqrt(th);
+}
+
+/** Inverse of eng_power_amb. */
+static double n1_for_power_amb(double p, const heli_in_t *in)
+{
+    double th = atm_theta(in);
+    return n1_for_power(p / (atm_delta(in) * sqrt(th))) * sqrt(th);
+}
+
+/** A temperature at the same corrected operating point as its ISA sea-level value, deg C. */
+static double temp_amb(double t_isa, const heli_in_t *in)
+{
+    return (t_isa + 273.15) * atm_theta(in) - 273.15;
+}
+
+/** Mean wind plus the extra wind (no turbulence), NED. */
+static void mean_wind(const heli_in_t *in, double w[3])
+{
+    double from = in->wind_from_deg * D2R;
+    w[0] = -in->wind_speed * cos(from) + in->wind_extra[0];
+    w[1] = -in->wind_speed * sin(from) + in->wind_extra[1];
+    w[2] = in->wind_extra[2];
 }
 
 /** Axial induced velocity from the empirical vortex-ring fit and windmill branch. */
@@ -226,6 +282,7 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     double theta0, B1, A1;
     double nrr = h->omega / OMEGA0;
     double om = (h->omega > 5.0) ? h->omega : 5.0;
+    double rho = RHO * atm_sigma(in);
     int i;
 
     memset(a, 0, sizeof(*a));
@@ -255,12 +312,12 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     lam = (h->vi + Vc) / VT;
     CT = 0.5 * SIGMA * A_LIFT * (theta0 * (1.0 / 3.0 + 0.5 * mu2) - 0.5 * lam);
     CT = clampd(CT, -0.004, 0.02);
-    T = CT * RHO * A_MR * VT * VT;
+    T = CT * rho * A_MR * VT * VT;
     a->T = T;
 
     /* Induced velocity target: Glauert momentum theory, vortex-ring fit, ground effect */
     {
-        double vh0 = sqrt(fabs(T) / (2.0 * RHO * A_MR));
+        double vh0 = sqrt(fabs(T) / (2.0 * rho * A_MR));
         double Vhor = sqrt(vh[0] * vh[0] + vh[1] * vh[1]);
         double v = (h->vi > 0.1) ? h->vi : 0.1;
         double hub_h = heli_height(h) + 1.5;
@@ -327,7 +384,7 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     /* Rotor power */
     {
         double p_ind = (T > 0.0 && h->vi > 0.0) ? KAPPA * T * h->vi : T * h->vi;
-        double p0 = SIGMA * CD0 / 8.0 * RHO * A_MR * VT * VT * VT * (1.0 + 4.65 * mu2);
+        double p0 = SIGMA * CD0 / 8.0 * rho * A_MR * VT * VT * VT * (1.0 + 4.65 * mu2);
         double fv = a->Fr[0] * vh[0] + a->Fr[1] * vh[1] + a->Fr[2] * vh[2];
         if (h->omega < 1.0) {
             p0 = 0.0;
@@ -340,12 +397,17 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         double vty = va[1] - h->r * L_TR - h->p * Z_TR;
         double ttr;
         a->tr_deg = TR_PITCH0 - TR_PITCH_RANGE * h->act[3];
-        ttr = K_TR * nrr * nrr * a->tr_deg - KV_TR * vty * nrr;
+        ttr = (K_TR * nrr * nrr * a->tr_deg - KV_TR * vty * nrr) * atm_sigma(in);
+        if (in->tr_drive_fail) {
+            ttr = 0.0; /* the fan stops: no anti-torque thrust and no power */
+        }
         a->Ttr = ttr;
         a->F[1] += ttr;
         a->M[0] += -Z_TR * ttr;
         a->M[2] += -L_TR * ttr;
-        a->P_tr = fabs(ttr) * sqrt(fabs(ttr) / (2.0 * RHO * A_TR)) * 1.2 + 8000.0 * nrr * nrr * nrr;
+        a->P_tr = in->tr_drive_fail
+                      ? 0.0
+                      : fabs(ttr) * sqrt(fabs(ttr) / (2.0 * rho * A_TR)) * 1.2 + 8000.0 * nrr * nrr * nrr;
     }
     a->P_acc = P_ACC * clampd(nrr, 0.0, 1.2);
 
@@ -361,14 +423,14 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     }
 
     /* Fuselage drag */
-    a->F[0] += -0.5 * RHO * FX_AREA * va[0] * fabs(va[0]);
-    a->F[1] += -0.5 * RHO * FY_AREA * va[1] * fabs(va[1]);
-    a->F[2] += -0.5 * RHO * FZ_AREA * va[2] * fabs(va[2]);
+    a->F[0] += -0.5 * rho * FX_AREA * va[0] * fabs(va[0]);
+    a->F[1] += -0.5 * rho * FY_AREA * va[1] * fabs(va[1]);
+    a->F[2] += -0.5 * rho * FZ_AREA * va[2] * fabs(va[2]);
 
     /* Horizontal stabiliser and fin, faded in above 5 m/s */
     if (va[0] > 5.0) {
         double fade = clampd((va[0] - 5.0) / 10.0, 0.0, 1.0);
-        double qd = 0.5 * RHO * (va[0] * va[0] + va[1] * va[1] + va[2] * va[2]);
+        double qd = 0.5 * rho * (va[0] * va[0] + va[1] * va[1] + va[2] * va[2]);
         double alpha = atan2(va[2] + h->q * L_HS, va[0]);
         double beta = atan2(va[1] - h->r * L_VF, va[0]);
         double lhs = qd * S_HS * A_SURF * clampd(alpha, -0.4, 0.4) * fade;
@@ -521,13 +583,35 @@ static int solve6(double A[6][6], double b[6], double x[6])
     return 0;
 }
 
-/** Trim the aircraft in level flight at the given NED velocity. */
-static void trim(heli_t *h, const heli_in_t *in, const double vned[3])
+/** Engines lit and sharing the power required in the present state. */
+static void engines_share_power(heli_t *h, const heli_in_t *in)
+{
+    aero_t a;
+    double need;
+    int i;
+    evaluate(h, in, &a, false);
+    need = a.P_rotor + a.P_tr + a.P_acc;
+    for (i = 0; i < HELI_ENGINES; i++) {
+        heli_engine_t *e = &h->eng[i];
+        e->lit = true;
+        e->power = need / HELI_ENGINES;
+        e->n1 = n1_for_power_amb(e->power, in);
+        e->tot = temp_amb(300.0 + 600.0 * heli_trim_wf(e->n1, in) / atm_dsq(in) *
+                              sqrt(100.0 * sqrt(atm_theta(in)) / e->n1), in);
+        e->oil = 4.5 * e->n1 / 100.0;
+        e->torque = 100.0 * e->power / P_MCP;
+    }
+}
+
+/** Trim the aircraft at the given NED velocity (heading held at h->psi, no rates). Returns
+    true when every force and moment residual is small. */
+static bool trim(heli_t *h, const heli_in_t *in, const double vned[3])
 {
     double x[6] = { 0.52, 0.0, 0.0, 0.0, 0.0, 0.0 };
     double res[6];
+    bool ok = true;
     int it, i, j;
-    if (vned[0] > 10.0) {
+    if (hypot(vned[0], vned[1]) > 10.0) {
         x[0] = 0.45;
         x[1] = 0.2;
         x[4] = -0.05;
@@ -559,34 +643,25 @@ static void trim(heli_t *h, const heli_in_t *in, const double vned[3])
         x[3] = clampd(x[3], -1.0, 1.0);
     }
     trim_residual(h, in, x, vned, res);
-    /* Engines share the required power. */
-    {
-        aero_t a;
-        double need;
-        evaluate(h, in, &a, false);
-        need = a.P_rotor + a.P_tr + a.P_acc;
-        for (i = 0; i < HELI_ENGINES; i++) {
-            heli_engine_t *e = &h->eng[i];
-            e->lit = true;
-            e->power = need / HELI_ENGINES;
-            e->n1 = n1_for_power(e->power);
-            e->tot = 300.0 + 600.0 * heli_trim_wf(e->n1) * sqrt(100.0 / e->n1);
-            e->oil = 4.5 * e->n1 / 100.0;
-            e->torque = 100.0 * e->power / P_MCP;
+    for (i = 0; i < 6; i++) {
+        if (!(fabs(res[i]) < 0.05)) {
+            ok = false;
         }
     }
+    engines_share_power(h, in);
+    return ok;
 }
 
 void heli_update_outputs(heli_t *h, const heli_in_t *in)
 {
     double c[3][3];
     aero_t a;
-    double from = in->wind_from_deg * D2R;
     double vb[3];
     int i;
-    h->wind[0] = -in->wind_speed * cos(from) + h->gust[0];
-    h->wind[1] = -in->wind_speed * sin(from) + h->gust[1];
-    h->wind[2] = h->gust[2];
+    mean_wind(in, h->wind);
+    for (i = 0; i < 3; i++) {
+        h->wind[i] += h->gust[i];
+    }
     dcm(h, c);
     to_ned(c, h->vel, h->vel_ned);
     evaluate(h, in, &a, true);
@@ -610,32 +685,68 @@ void heli_update_outputs(heli_t *h, const heli_in_t *in)
 
 void heli_reset(heli_t *h, heli_reset_t mode)
 {
+    heli_start_t s;
+    memset(&s, 0, sizeof(s));
+    if (mode == HELI_RESET_HOVER) {
+        s.height = 30.0;
+    } else if (mode == HELI_RESET_CRUISE) {
+        s.height = 300.0;
+        s.speed = 40.0;
+    }
+    (void)heli_start(h, &s, NULL);
+}
+
+bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env)
+{
     heli_in_t in;
     double vned[3] = { 0.0, 0.0, 0.0 };
+    double psi = fmod(s->hdg_deg * D2R, 2.0 * PI);
+    bool ok = true;
     int i;
     memset(h, 0, sizeof(*h));
-    memset(&in, 0, sizeof(in));
+    if (env != NULL) {
+        in = *env;
+    } else {
+        memset(&in, 0, sizeof(in));
+    }
     h->rng = 0x2545F491u;
     h->hyd[0] = h->hyd[1] = 0.0;
     for (i = 0; i < HELI_ENGINES; i++) {
-        h->eng[i].tot = 15.0;
+        h->eng[i].tot = temp_amb(15.0, &in);
     }
-    if (mode == HELI_RESET_GROUND) {
+    h->psi = (psi < 0.0) ? psi + 2.0 * PI : psi;
+    h->pos[0] = s->n;
+    h->pos[1] = s->e;
+    mean_wind(&in, h->wind);
+    if (!(s->height > 0.0)) {
         h->pos[2] = -(SKID_Z - MASS * G / (4.0 * SKID_K));
         encode_swash(0.05, 0.0, 0.0, 0.3, h->act);
+        if (s->rotor) {
+            /* ground run: flat pitch, rotor governed, engines carrying the rotor */
+            h->omega = OMEGA0;
+            h->hyd[0] = h->hyd[1] = HYD_NOMINAL;
+            {
+                aero_t a;
+                evaluate(h, &in, &a, true);
+                h->vi = a.vi_target;
+            }
+            engines_share_power(h, &in);
+        }
     } else {
+        double c = cos(h->psi), sn = sin(h->psi);
         h->omega = OMEGA0;
         h->hyd[0] = h->hyd[1] = HYD_NOMINAL;
-        if (mode == HELI_RESET_HOVER) {
-            h->pos[2] = -30.0;
-        } else {
-            h->pos[2] = -300.0;
-            vned[0] = 40.0;
-        }
+        h->pos[2] = -s->height;
+        /* above 10 m/s the speed is airspeed along the heading, so the ground velocity carries the
+           wind; up to 10 m/s it is ground speed, as the flight control system holds it there */
+        vned[0] = s->speed * c + ((s->speed > 10.0) ? h->wind[0] : 0.0);
+        vned[1] = s->speed * sn + ((s->speed > 10.0) ? h->wind[1] : 0.0);
+        vned[2] = -s->vs;
         h->vi = 11.0;
-        trim(h, &in, vned);
+        ok = trim(h, &in, vned);
     }
     heli_update_outputs(h, &in);
+    return ok;
 }
 
 /** Engines: light-off, gas generator, temperature, power. */
@@ -645,6 +756,8 @@ static void engines_step(heli_t *h, const heli_in_t *in, double dt)
     for (i = 0; i < HELI_ENGINES; i++) {
         heli_engine_t *e = &h->eng[i];
         double wf = in->fuel_valve[i] ? clampd(in->wf[i], 0.0, 1.0) : 0.0;
+        double sq = sqrt(atm_theta(in));
+        double wfc = wf / atm_dsq(in); /* corrected fuel flow: the same corrected N1 and TOT as at sea level */
         double n1ss, tau, totss;
         if (!e->lit && in->fuel_valve[i] && in->ignition[i] && (wf > 0.02) && (e->n1 > 10.0) &&
             !in->flameout[i]) {
@@ -653,7 +766,7 @@ static void engines_step(heli_t *h, const heli_in_t *in, double dt)
         if (e->lit && (!in->fuel_valve[i] || (wf < 0.03) || in->flameout[i])) {
             e->lit = false;
         }
-        n1ss = e->lit ? n1_ss_from_wf(wf) : 0.0;
+        n1ss = e->lit ? sq * n1_ss_from_wf(wfc) : 0.0;
         if (in->starter[i]) {
             n1ss = e->lit ? n1ss + 15.0 : ((n1ss > 25.0) ? n1ss : 25.0);
         }
@@ -668,15 +781,16 @@ static void engines_step(heli_t *h, const heli_in_t *in, double dt)
         }
         e->n1 += (n1ss - e->n1) * dt / tau;
         if (e->lit) {
-            totss = 300.0 + 600.0 * wf * sqrt(100.0 / ((e->n1 > 15.0) ? e->n1 : 15.0));
+            double n1c = e->n1 / sq;
+            totss = 300.0 + 600.0 * wfc * sqrt(100.0 / ((n1c > 15.0) ? n1c : 15.0));
             if (in->hotstart[i] && (e->n1 < 62.0)) {
                 totss += 600.0;
             }
-            e->tot += (totss - e->tot) * dt / 1.2;
+            e->tot += (temp_amb(totss, in) - e->tot) * dt / 1.2;
         } else {
-            e->tot += (15.0 - e->tot) * dt / 6.0;
+            e->tot += (temp_amb(15.0, in) - e->tot) * dt / 6.0;
         }
-        e->power = e->lit ? eng_power(e->n1) : 0.0;
+        e->power = e->lit ? eng_power_amb(e->n1, in) : 0.0;
         {
             double om_e = (h->omega > 0.35 * OMEGA0) ? h->omega : 0.35 * OMEGA0;
             e->torque = 100.0 * (e->power / om_e) / (P_MCP / OMEGA0);
@@ -737,7 +851,6 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
 {
     aero_t a;
     double c[3][3];
-    double from = in->wind_from_deg * D2R;
     bool was_wow = h->wow;
     int i;
 
@@ -755,9 +868,10 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
             double ph = exp(-dt / tau);
             h->gust[i] = h->gust[i] * ph + s * sqrt(1.0 - ph * ph) * gauss(&h->rng);
         }
-        h->wind[0] = -in->wind_speed * cos(from) + h->gust[0];
-        h->wind[1] = -in->wind_speed * sin(from) + h->gust[1];
-        h->wind[2] = h->gust[2];
+        mean_wind(in, h->wind);
+        for (i = 0; i < 3; i++) {
+            h->wind[i] += h->gust[i];
+        }
     }
 
     actuators_step(h, in, dt);

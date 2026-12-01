@@ -14,6 +14,11 @@
 #define N1_IDLE_REACHED 66.0f   /**< N1 at which the start is complete, %. */
 #define N1_IDLE_REF 70.0f       /**< Ground-idle N1, %. */
 #define N1_RUNNING_MIN 55.0f    /**< N1 below which a running engine has failed, %. */
+#define N1_FLT_IDLE 65.0f       /**< Flight-idle N1: the least N1 governed in FLY and OEI, %. */
+#define OEI_EXIT_SHARE 0.8f     /**< Other engine's torque, fraction of own, that ends OEI. */
+#define OEI_SPLIT_SHARE 0.5f    /**< Other engine's torque, fraction of own, below which OEI arms. */
+#define OEI_SPLIT_TQ 25.0f      /**< Own torque above which the split is judged, %. */
+#define OEI_SPLIT_N1 5.0f       /**< Other engine's N1 shortfall that confirms the split, %. */
 #define N1_STOPPED 8.0f         /**< N1 at which a shut-down engine is stopped, %. */
 #define N1_RELIGHT_MIN 15.0f    /**< N1 below which a relight without the starter is given up, %. */
 #define N1_HUNG_RISE 1.0f       /**< Smallest N1 rise in a hung-start window, %. */
@@ -48,6 +53,8 @@
 #define K_SHARE 0.002f          /**< Torque-sharing gain, fuel per % torque difference. */
 #define SHARE_MAX 0.05f         /**< Largest torque-sharing fuel increase. */
 #define SHARE_N1_MIN 75.0f      /**< Other engine N1 below which sharing stops, %. */
+#define K_SHARE_I 0.004f        /**< Torque-matching integral gain, fuel per % torque per s. */
+#define SHARE_DIFF_MAX 20.0f    /**< Torque difference used by the integral, at most, %. */
 
 /** Limits: N1 %, TOT deg C, torque %; all engines operating, then one engine inoperative. */
 static const float k_lim_aeo[3] = { 102.0f, 850.0f, 100.0f };
@@ -184,12 +191,21 @@ static void start_transitions(fcs_engine_t *e, uint8_t sw, float n1, float tot)
  *      fuel demand cleared, counting the attempt, when the aircraft is airborne; otherwise
  *      FAILED with the failure latched.
  * @llr LLR-FCS-ENG-017 FLY shall become OEI in flight when the other engine does not deliver
- *      power, and OEI shall return to FLY when it does again or on the ground.
+ *      power, or when it is losing power: with this engine's torque above OEI_SPLIT_TQ, the
+ *      other's torque below OEI_SPLIT_SHARE times this engine's and its N1 at least OEI_SPLIT_N1
+ *      below this engine's. OEI shall return to FLY on the ground, or when the other engine
+ *      delivers power again with a torque of at least OEI_EXIT_SHARE times this engine's, so
+ *      that the OEI limits stay while a relit engine accelerates.
  * @trace HLR-FCS-050, HLR-FCS-055, HLR-FCS-056, HLR-FCS-059
  */
-static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, const fcs_engine_t *other,
-                                uint8_t sw, float n1)
+static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, uint8_t i, uint8_t sw, float n1)
 {
+    const fcs_engine_t *other = &p1->e[1u - i];
+    const hal_engine_sens_t *own_s = &p1->in.eng[i];
+    const hal_engine_sens_t *oth_s = &p1->in.eng[1u - i];
+    bool shared = delivering(other->state) && (oth_s->torque >= (OEI_EXIT_SHARE * own_s->torque));
+    bool split = (own_s->torque > OEI_SPLIT_TQ) && (oth_s->torque < (OEI_SPLIT_SHARE * own_s->torque)) &&
+                 (oth_s->n1 < (own_s->n1 - OEI_SPLIT_N1));
     if (sw == HAL_ENG_SW_OFF) {
         set_state(e, ENG_SHUTDOWN);
     } else if ((sw == HAL_ENG_SW_IDLE) && (e->state != ENG_IDLE)) {
@@ -218,9 +234,9 @@ static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, const fcs_e
     } else {
         e->fail_count = 0u;
     }
-    if ((e->state == ENG_FLY) && !p1->in.on_ground && !delivering(other->state)) {
+    if ((e->state == ENG_FLY) && !p1->in.on_ground && (!delivering(other->state) || split)) {
         e->state = ENG_OEI;
-    } else if ((e->state == ENG_OEI) && (p1->in.on_ground || delivering(other->state))) {
+    } else if ((e->state == ENG_OEI) && (p1->in.on_ground || shared)) {
         e->state = ENG_FLY;
     } else {
         /* unchanged */
@@ -249,7 +265,6 @@ static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, const fcs_e
 static void transitions(fcs_p1_t *p1, uint8_t i)
 {
     fcs_engine_t *e = &p1->e[i];
-    const fcs_engine_t *other = &p1->e[1u - i];
     uint8_t sw = p1->in.eng_sw[i];
     float n1 = p1->in.eng[i].n1;
     float tot = p1->in.eng[i].tot;
@@ -283,7 +298,7 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
     case ENG_IDLE:
     case ENG_FLY:
     case ENG_OEI:
-        running_transitions(p1, e, other, sw, n1);
+        running_transitions(p1, e, i, sw, n1);
         break;
     case ENG_RELIGHT:
         if (sw == HAL_ENG_SW_OFF) {
@@ -342,14 +357,19 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
  * @llr LLR-FCS-ENG-021 FLY and OEI: fuel shall be the feedforward WF_FF0 + WF_FF1 x collective
  *      plus a PI loop on rotor speed toward the governor reference, plus K_GOV_D times the
  *      reference rate less the filtered rotor speed rate, plus torque sharing when both engines
- *      fly and
- *      the other engine's N1 is at least SHARE_N1_MIN: K_SHARE x (other torque - own torque),
- *      limited to 0..SHARE_MAX so that sharing only raises the lower engine. The governor
- *      integrator shall not be reduced by the sharing term.
- * @llr LLR-FCS-ENG-022 FLY and OEI: fuel shall be limited by topping loops on N1, TOT and
- *      torque (AEO limits 102 %, 850 deg C, 100 %; OEI limits 105 %, 900 deg C, 130 %), each
- *      giving the present fuel plus K_LIM x margin (scaled), the smallest applying, with the
- *      governor integrator held at the limited value.
+ *      deliver power (FLY or OEI) and the other engine's N1 is at least SHARE_N1_MIN:
+ *      K_SHARE x (other torque - own torque), limited to 0..SHARE_MAX so that sharing only
+ *      raises the lower engine. While the other engine's torque is the higher, the governor
+ *      integrator shall also rise by K_SHARE_I x the difference (at most SHARE_DIFF_MAX) per
+ *      second, so that the torques match. The governor integrator shall not be reduced by the
+ *      sharing terms.
+ * @llr LLR-FCS-ENG-022 FLY and OEI: the governor fuel, after the rate limits of
+ *      LLR-FCS-ENG-023, shall be raised to at least the present fuel plus
+ *      K_LIM x 2 x (N1_FLT_IDLE - N1) (the flight-idle loop), and then limited by topping loops
+ *      on N1, TOT and torque (AEO limits 102 %, 850 deg C, 100 %; OEI limits 105 %, 900 deg C,
+ *      130 %), each giving the present fuel plus K_LIM x margin (scaled), the smallest
+ *      applying; the governor integrator shall follow the fuel that these loops add or
+ *      remove.
  * @llr LLR-FCS-ENG-023 While running, fuel shall change by at most WF_ACC per second up and
  *      WF_DEC per second down and stay at or above WF_MIN_RUN.
  * @llr LLR-FCS-ENG-033 RELIGHT shall command ignition and fuel without the starter, the fuel
@@ -357,8 +377,8 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
  *      MOTOR shall command the starter only, with the fuel valve closed.
  * @llr LLR-FCS-ENG-024 In OFF, SHUTDOWN, FAILED and ABORT the fuel valve shall be closed, with
  *      no fuel, no ignition and no starter.
- * @trace HLR-FCS-050, HLR-FCS-052, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-057, HLR-FCS-058,
- *        HLR-FCS-059
+ * @trace HLR-FCS-049, HLR-FCS-050, HLR-FCS-052, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-057,
+ *        HLR-FCS-058, HLR-FCS-059
  */
 static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
 {
@@ -413,6 +433,7 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
         float damp;
         float err;
         float wf_lim;
+        float top;
         float share = 0.0f;
         cmd->fuel_valve[i] = true;
         if (!e->gov_on) {
@@ -425,11 +446,20 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
         damp = K_GOV_D * (((e->nr_ref - ref_prev) / FCS_DT) - p1->nr_dot);
         err = e->nr_ref - p1->in.nr;
         e->gov_int = fcs_clamp(e->gov_int + (K_GOV_I * err * FCS_DT), -0.5f, 0.5f);
-        if ((p1->e[0].state == ENG_FLY) && (p1->e[1].state == ENG_FLY) &&
+        if (delivering(p1->e[0].state) && delivering(p1->e[1].state) &&
             (p1->in.eng[1u - i].n1 >= SHARE_N1_MIN)) {
-            share = fcs_clamp(K_SHARE * (p1->in.eng[1u - i].torque - s->torque), 0.0f, SHARE_MAX);
+            float diff = p1->in.eng[1u - i].torque - s->torque;
+            share = fcs_clamp(K_SHARE * diff, 0.0f, SHARE_MAX);
+            e->gov_int = fcs_clamp(e->gov_int + (K_SHARE_I * fcs_clamp(diff, 0.0f, SHARE_DIFF_MAX) * FCS_DT),
+                                   -0.5f, 0.5f);
         }
         wf = ff + (K_GOV_P * err) + damp + e->gov_int + share;
+        wf = fcs_clamp(wf, e->wf - (WF_DEC * FCS_DT), e->wf + (WF_ACC * FCS_DT));
+        top = wf;
+        wf_lim = e->wf + (K_LIM * (N1_FLT_IDLE - s->n1) * 2.0f);
+        if (wf_lim > wf) {
+            wf = wf_lim;
+        }
         wf_lim = e->wf + (K_LIM * (lim[0] - s->n1) * 2.0f);
         if (wf_lim < wf) {
             wf = wf_lim;
@@ -442,12 +472,7 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
         if (wf_lim < wf) {
             wf = wf_lim;
         }
-        {
-            float g = wf - (ff + (K_GOV_P * err) + damp + share);
-            if (g < e->gov_int) {
-                e->gov_int = g;
-            }
-        }
+        e->gov_int = fcs_clamp(e->gov_int - (top - wf), -0.5f, 0.5f);
         break;
     }
     case ENG_OFF:

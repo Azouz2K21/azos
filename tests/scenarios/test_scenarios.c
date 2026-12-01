@@ -9,7 +9,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <dirent.h>
+
+#include "commands.h"
 #include "fcs_internal.h"
+#include "scenario.h"
 #include "ut.h"
 #include "world.h"
 
@@ -28,6 +32,7 @@ static void run(double s)
     uint64_t n = (uint64_t)(s * WORLD_STEPS_PER_S + 0.5);
     while (n-- > 0u) {
         world_step(&W);
+        sim_tick(&W);
     }
 }
 
@@ -127,6 +132,7 @@ static void fly(double s, watch_t *wt)
     while (n-- > 0u) {
         double a;
         world_step(&W);
+        sim_tick(&W);
         a = fmax(fabs(W.heli.phi), fabs(W.heli.theta)) * R2D;
         if (a > wt->max_att_deg) wt->max_att_deg = a;
         if (alt() < wt->min_alt) wt->min_alt = alt();
@@ -713,6 +719,397 @@ static void s_fault_log_survives_power_cycle(void)
     UT_ASSERT(reply_contains("SENSOR"));
 }
 
+
+/* ---- Start anywhere, scenarios, weather -------------------------------------------------------- */
+
+/** Run until the aircraft is released to the lanes (at most 10 s); false when it is not. */
+static bool released(void)
+{
+    int k;
+    for (k = 0; k < 100 && W.hold; k++) run(0.1);
+    return !W.hold;
+}
+
+/** Number of *.scn files in a directory. */
+static int scn_files(const char *dir)
+{
+    DIR *d = opendir(dir);
+    struct dirent *de;
+    int n = 0;
+    if (d == NULL) return 0;
+    while ((de = readdir(d)) != NULL) {
+        size_t L = strlen(de->d_name);
+        if (L > 4u && strcmp(de->d_name + L - 4u, ".scn") == 0) n++;
+    }
+    closedir(d);
+    return n;
+}
+
+/** The aircraft starts trimmed at any height, heading, speed and vertical speed, is released to
+    the lanes and flies on steadily. */
+static void s_start_anywhere(void)
+{
+    static const struct { double h, spd, hdg, vs; } k_cases[] = {
+        { 30.0, 0.0, 0.0, 0.0 },  { 60.0, 5.0, 135.0, 0.0 }, { 300.0, 40.0, 0.0, 0.0 },
+        { 300.0, 60.0, 225.0, 0.0 }, { 500.0, 30.0, 90.0, -3.0 }, { 200.0, 25.0, 300.0, 2.5 },
+    };
+    unsigned i;
+    world_init(&W, "");
+    for (i = 0; i < UT_COUNT(k_cases); i++) {
+        char cmd[128];
+        watch_t wt;
+        heli_start_t st;
+        double v;
+        memset(&st, 0, sizeof(st));
+        st.height = k_cases[i].h;
+        st.speed = k_cases[i].spd;
+        st.hdg_deg = k_cases[i].hdg;
+        st.vs = k_cases[i].vs;
+        st.n = 1000.0;
+        st.e = -2000.0;
+        UT_ASSERT(world_start(&W, &st));
+        UT_NEAR(hdg_deg(), k_cases[i].hdg, 0.01);
+        UT_NEAR(gs(), k_cases[i].spd, 0.01);
+        UT_NEAR(-W.heli.vel_ned[2], k_cases[i].vs, 0.01);
+        UT_NEAR(W.heli.pos[0], 1000.0, 1e-9);
+        UT_ASSERT(released());
+        watch_reset(&wt);
+        fly(8.0, &wt);
+        v = gs();
+        snprintf(cmd, sizeof(cmd), "case %u: %.0f m %.0f m/s hdg %.0f vs %.1f -> gs %.1f hdg %.0f att %.1f", i,
+                 k_cases[i].h, k_cases[i].spd, k_cases[i].hdg, k_cases[i].vs, v, hdg_deg(), wt.max_att_deg);
+        if (wt.crashed || wt.max_att_deg > 25.0 || hdg_diff(hdg_deg(), k_cases[i].hdg) > 10.0 ||
+            fabs(v - k_cases[i].spd) > 8.0) {
+            printf("    %s\n", cmd);
+        }
+        UT_ASSERT(!wt.crashed);
+        UT_ASSERT(wt.max_att_deg < 25.0);
+        UT_ASSERT(hdg_diff(hdg_deg(), k_cases[i].hdg) < 10.0);
+        UT_ASSERT(fabs(v - k_cases[i].spd) < 8.0);
+        UT_ASSERT(fabs(alt() - k_cases[i].h) < 40.0);
+    }
+    /* the start command, and a ground run with the rotor turning */
+    UT_ASSERT(sim_command(&W, "start ground_run hdg=45"));
+    UT_ASSERT(released());
+    run(3.0);
+    UT_ASSERT(W.heli.wow);
+    UT_ASSERT(heli_nr(&W.heli) > 95.0);
+    UT_EQ(tlm(0)->eng.state[0], ENG_FLY);
+    UT_EQ(tlm(0)->eng.state[1], ENG_FLY);
+    UT_ASSERT(!sim_command(&W, "start air height=1"));
+    UT_ASSERT(!sim_command(&W, "start orbit"));
+}
+
+/** Every scenario file parses, starts, releases and runs its first events without a crash. */
+/** True when a scenario injects an engine failure (or a random one, which may be). */
+static bool engine_fault_scenario(const scenario_t *sc)
+{
+    int k;
+    for (k = 0; k < sc->n_ev; k++) {
+        if (strstr(sc->ev[k].cmd, "fault eng") != NULL || strstr(sc->ev[k].cmd, "fault random") != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Every scenario starts, flies 12 s without a crash, and, unless it injects an engine failure,
+ * without any engine relighting or failing.
+ * @verifies HLR-FCS-049
+ */
+static void s_scenario_library(void)
+{
+    int i, n = scn_load_dir("scenarios");
+    UT_ASSERT(n >= 20);
+    UT_EQ(n, scn_files("scenarios"));
+    world_init(&W, "");
+    for (i = 0; i < n; i++) {
+        const scenario_t *sc = scn_get(i);
+        watch_t wt;
+        UT_ASSERT(sim_scenario_run(&W, sc));
+        UT_ASSERT(W.scn_active);
+        UT_ASSERT(released());
+        watch_reset(&wt);
+        {
+            int rl0 = tlm(0)->eng.relights[0] + tlm(0)->eng.relights[1];
+            bool bad = false;
+            uint64_t k, steps = (uint64_t)(12.0 * WORLD_STEPS_PER_S + 0.5);
+            for (k = 0; k < steps; k += 160u) {
+                fly(160.0 / WORLD_STEPS_PER_S, &wt);
+                bad = bad || (tlm(0)->eng.state[0] == ENG_RELIGHT) || (tlm(0)->eng.state[1] == ENG_RELIGHT) ||
+                      (tlm(0)->eng.state[0] == ENG_FAILED) || (tlm(0)->eng.state[1] == ENG_FAILED);
+            }
+            bad = bad || (tlm(0)->eng.relights[0] + tlm(0)->eng.relights[1] != rl0);
+            if (bad && !engine_fault_scenario(sc)) printf("    scenario %s: an engine relit or failed\n", sc->id);
+            UT_ASSERT(!bad || engine_fault_scenario(sc));
+        }
+        UT_ASSERT(W.scn_t0 >= 0.0);
+        if (wt.crashed) printf("    scenario %s crashed: %s\n", sc->id, W.heli.crash_reason);
+        UT_ASSERT(!wt.crashed);
+    }
+    /* order: category, then order within it */
+    UT_ASSERT(strcmp(scn_get(0)->category, "Normal") == 0);
+    UT_ASSERT(scn_find("cold_start") != NULL && scn_find("no_such") == NULL);
+    UT_ASSERT(sim_command(&W, "scn run eng1_fail_cruise"));
+    UT_ASSERT(!sim_command(&W, "scn run no_such"));
+    {
+        scenario_t sc;
+        char err[128];
+        UT_ASSERT(!scn_parse("name x\n", "x", &sc, err, sizeof(err)));             /* no start */
+        UT_ASSERT(!scn_parse("start air speed=99\n", "x", &sc, err, sizeof(err))); /* too fast */
+        UT_ASSERT(!scn_parse("start air\nat -1 btn hover\n", "x", &sc, err, sizeof(err)));
+        UT_ASSERT(!scn_parse("start air\nscn run x\n", "x", &sc, err, sizeof(err)));
+        UT_ASSERT(scn_parse("name A\ndesc one\ndesc two\nstart air height=50 # comment\nenv wind 90 5 0\n"
+                            "btn hover\nat 3..9 fault random\n", "a", &sc, err, sizeof(err)));
+        UT_ASSERT(strcmp(sc.desc, "one two") == 0);
+        UT_EQ(sc.n_env, 1);
+        UT_EQ(sc.n_ev, 2);
+        UT_NEAR(sc.start.height, 50.0, 1e-9);
+        UT_NEAR(sc.ev[1].t2, 9.0, 1e-9);
+    }
+}
+
+/**
+ * Strong headwind start: 40 m/s through the air but 12 m/s over the ground, so the hover law
+ * decelerates and the air drives the rotor. Both engines stay at or above flight idle in FLY,
+ * with the rotor above them, instead of falling below the failure threshold.
+ * @verifies HLR-FCS-049
+ */
+static void s_flight_idle_floor(void)
+{
+    double n1_min = 200.0, nr_max = 0.0;
+    bool bad = false;
+    int k;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env wind 230 28 0"));
+    UT_ASSERT(sim_command(&W, "start air height=400 speed=40 hdg=230"));
+    UT_ASSERT(released());
+    for (k = 0; k < 120; k++) {
+        int e;
+        run(0.1);
+        for (e = 0; e < 2; e++) {
+            n1_min = fmin(n1_min, W.heli.eng[e].n1);
+            bad = bad || (tlm(0)->eng.state[e] != ENG_FLY);
+        }
+        nr_max = fmax(nr_max, heli_nr(&W.heli));
+    }
+    printf("    40 m/s into a 28 m/s headwind: N1 min %.1f %%, NR max %.1f %%, engines %s\n", n1_min, nr_max,
+           bad ? "LEFT FLY" : "in FLY");
+    UT_ASSERT(!bad);
+    UT_ASSERT(n1_min > 60.0);
+    UT_ASSERT(nr_max < 106.0);
+    UT_ASSERT(tlm(0)->eng.relights[0] == 0 && tlm(0)->eng.relights[1] == 0);
+    UT_ASSERT(!W.heli.crashed);
+}
+
+/** Timed commands run at their time; a random failure injects exactly one failure. */
+static void s_timed_and_random_failures(void)
+{
+    int faults = 0, i;
+    boot(HELI_RESET_CRUISE);
+    run(4.0);
+    UT_ASSERT(sim_command(&W, "at 2 fault eng 1 flameout"));
+    UT_ASSERT(sim_command(&W, "at 1..3 fault random"));
+    UT_ASSERT(!sim_command(&W, "at 5..2 btn hover"));
+    UT_ASSERT(!sim_command(&W, "at x btn hover"));
+    UT_EQ(W.n_sched, 2);
+    run(1.95);
+    UT_ASSERT(!W.eng_flameout[0] || W.n_sched == 1u); /* the random one may have been engine 1 */
+    run(1.2);
+    UT_EQ(W.n_sched, 0);
+    UT_ASSERT(W.eng_flameout[0]);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        int g;
+        for (g = 0; g < SF_COUNT; g++) faults += (W.lane[i].sf[g].mode != FM_NONE) ? 1 : 0;
+        faults += (W.lane[i].lane_fault != LF_NONE) ? 1 : 0;
+    }
+    faults += W.eng_flameout[1] ? 1 : 0;
+    faults += W.eng_blowout[0] > 0 ? 1 : 0;
+    faults += (W.hyd_fail[0] ? 1 : 0) + (W.hyd_fail[1] ? 1 : 0) + (W.tr_drive_fail ? 1 : 0);
+    for (i = 0; i < HELI_ACTS; i++) faults += (W.act_fault[i] != 0u) ? 1 : 0;
+    /* engine 1 flame-out picked at random again, or exactly one other failure */
+    UT_ASSERT(faults <= 1);
+    UT_ASSERT(sim_command(&W, "at 30 btn hover"));
+    UT_ASSERT(sim_command(&W, "at clear"));
+    UT_EQ(W.n_sched, 0);
+    UT_ASSERT(sim_command(&W, "fault clear"));
+    UT_ASSERT(!W.eng_flameout[0]);
+}
+
+/** Hot and high: less dense air, so more power for the same hover, and less power available. */
+static void s_hot_and_high(void)
+{
+    double p_sl, tot_sl, p_hh, tot_hh, da;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start air height=30"));
+    UT_ASSERT(released());
+    run(10.0);
+    UT_NEAR(W.env.sigma, 0.997, 0.002);
+    p_sl = W.heli.power_req;
+    tot_sl = W.heli.eng[0].tot;
+    UT_ASSERT(sim_command(&W, "env preset hot_high"));
+    UT_ASSERT(sim_command(&W, "start air height=30"));
+    UT_ASSERT(released());
+    run(10.0);
+    da = sim_density_altitude(W.env.sigma);
+    p_hh = W.heli.power_req;
+    tot_hh = W.heli.eng[0].tot;
+    printf("    hover power %.0f kW at sea level, %.0f kW at density altitude %.0f m; TOT %.0f -> %.0f deg C\n",
+           p_sl / 1000.0, p_hh / 1000.0, da, tot_sl, tot_hh);
+    UT_ASSERT(da > 2800.0 && da < 3100.0);
+    UT_ASSERT(p_hh > 1.04 * p_sl);
+    UT_ASSERT(tot_hh > tot_sl + 50.0 && tot_hh < 850.0);
+    UT_ASSERT(fabs(alt() - 30.0) < 3.0);
+    UT_ASSERT(!W.heli.crashed);
+    UT_ASSERT(heli_nr(&W.heli) > 98.5 && heli_nr(&W.heli) < 101.5); /* still governed close to the TOT limit */
+    /* altitudes are now above sea level */
+    UT_NEAR(tlm(0)->fcs.nav.alt, 2030.0, 5.0);
+    /* 2500 m on a 40 deg C day: the TOT limit leaves too little power to hover out of ground effect */
+    UT_ASSERT(sim_command(&W, "env elev 2500"));
+    UT_ASSERT(sim_command(&W, "env temp 40"));
+    UT_ASSERT(sim_command(&W, "start air height=60"));
+    UT_ASSERT(released());
+    run(4.0);
+    UT_ASSERT(W.heli.vel_ned[2] > 1.0);                           /* sinking */
+    UT_ASSERT(W.heli.eng[0].tot > 835.0 && W.heli.eng[0].n1 < 102.0); /* TOT, not N1, limits */
+    UT_ASSERT(sim_command(&W, "env reset"));
+    UT_NEAR(W.env.oat, 15.0, 1e-9);
+}
+
+/** A microburst: downdraft in the core, outflow around it; the FCS holds the hover with power. */
+static void s_microburst(void)
+{
+    watch_t wt;
+    double peak_down = 0.0;
+    int k;
+    double p0, peak_p = 0.0;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start air height=150"));
+    UT_ASSERT(released());
+    run(5.0);
+    p0 = W.heli.power_req;
+    UT_ASSERT(sim_command(&W, "env microburst ahead 0 400 6"));
+    watch_reset(&wt);
+    for (k = 0; k < 100; k++) {
+        fly(0.1, &wt);
+        if (W.heli.wind[2] > peak_down) peak_down = W.heli.wind[2];
+        if (W.heli.power_req > peak_p) peak_p = W.heli.power_req;
+    }
+    printf("    microburst: downdraft %.1f m/s, hover power %.0f -> %.0f kW, height %.1f..%.1f m\n", peak_down,
+           p0 / 1000.0, peak_p / 1000.0, wt.min_alt, wt.max_alt);
+    UT_ASSERT(peak_down > 4.5);
+    /* altitude hold climbs against the downdraft (rotor in a 6 m/s climb through the air) */
+    UT_ASSERT(peak_p > 1.2 * p0);
+    UT_ASSERT(wt.min_alt > 140.0);
+    UT_ASSERT(!wt.crashed);
+    /* the outflow near the ground at the edge of the core */
+    UT_ASSERT(sim_command(&W, "start air height=20 n=0 e=0"));
+    UT_ASSERT(sim_command(&W, "env microburst 400 0 400 6"));
+    run(0.1);
+    UT_ASSERT(W.heli.wind[0] < -5.0); /* blowing out of the core, here towards the south */
+    UT_ASSERT(sim_command(&W, "env microburst off"));
+    UT_ASSERT(!sim_command(&W, "env microburst 1"));
+}
+
+/** Gusts and shear change the wind at the aircraft. */
+static void s_gusts_and_shear(void)
+{
+    double peak = 0.0;
+    int k;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env wind 270 10 0"));
+    UT_ASSERT(sim_command(&W, "env shear 0.2"));
+    UT_ASSERT(sim_command(&W, "start air height=300 speed=30 hdg=270"));
+    UT_ASSERT(released());
+    run(1.0);
+    /* wind from the west at 300 m is 10 x 30^0.2 = 19.7 m/s */
+    UT_NEAR(W.heli.wind[1], 10.0 * pow(30.0, 0.2), 0.3);
+    /* the start speed is airspeed: 30 m/s through the air, about 10 m/s over the ground */
+    UT_NEAR(W.heli.tas, 30.0, 2.5);
+    UT_NEAR(gs(), 30.0 - 10.0 * pow(30.0, 0.2), 3.0);
+    /* no stronger above the 300 m surface layer */
+    UT_ASSERT(sim_command(&W, "start air height=700 speed=30 hdg=270"));
+    UT_ASSERT(released());
+    UT_NEAR(W.heli.wind[1], 10.0 * pow(30.0, 0.2), 0.3);
+    UT_ASSERT(sim_command(&W, "env shear 0"));
+    UT_ASSERT(sim_command(&W, "env gust 10 2"));
+    for (k = 0; k < 200; k++) {
+        double g;
+        run(0.1);
+        g = hypot(W.heli.wind[0], W.heli.wind[1] - 10.0);
+        if (g > peak) peak = g;
+    }
+    UT_ASSERT(peak > 4.0 && peak < 12.0);
+    UT_ASSERT(!W.heli.crashed);
+}
+
+/** An engine blow-out in a low hover: the other engine holds the hover on its OEI rating, which it
+    keeps until the relit engine carries its share again. */
+/* @verifies HLR-FCS-056 HLR-FCS-059 */
+static void s_blowout_low_hover(void)
+{
+    watch_t wt;
+    bool out = false, relit = false, oei_after_relight = false;
+    int k, k_oei = -1;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start air height=10"));
+    UT_ASSERT(released());
+    run(4.0);
+    UT_ASSERT(sim_command(&W, "fault eng 1 blowout"));
+    watch_reset(&wt);
+    for (k = 0; k < 200; k++) {
+        const msg_tlm_eng_t *e = &tlm(0)->eng;
+        fly(0.1, &wt);
+        if (k_oei < 0 && e->state[1] == ENG_OEI) k_oei = k;
+        if (e->state[0] == ENG_RELIGHT) out = true;
+        if (out && e->state[0] == ENG_FLY && !relit) {
+            relit = true;
+            /* just relit: engine 1 has little torque yet, engine 2 keeps its OEI rating */
+            oei_after_relight = (e->state[1] == ENG_OEI);
+        }
+    }
+    printf("    blow-out at 10 m: height %.1f..%.1f m, engine 2 %s after the relight\n", wt.min_alt, wt.max_alt,
+           oei_after_relight ? "kept OEI" : "lost OEI");
+    UT_ASSERT(out && relit);
+    /* armed from the torque and N1 split, well before the flame-out is declared */
+    UT_ASSERT(k_oei >= 0 && k_oei <= 5);
+    UT_ASSERT(oei_after_relight);
+    UT_EQ(tlm(0)->eng.state[0], ENG_FLY);
+    UT_EQ(tlm(0)->eng.state[1], ENG_FLY); /* both share the load again */
+    UT_ASSERT(!wt.crashed);
+    UT_ASSERT(wt.min_alt > 5.0);
+    UT_ASSERT(fabs(W.heli.eng[0].torque - W.heli.eng[1].torque) < 15.0);
+}
+
+/** Tail rotor drive failure: no anti-torque; in cruise the fin keeps the aircraft flying. */
+static void s_tail_rotor_drive_failure(void)
+{
+    watch_t wt;
+    double h0;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start air height=300 speed=50 hdg=90"));
+    UT_ASSERT(released());
+    run(3.0);
+    h0 = hdg_deg();
+    UT_ASSERT(sim_command(&W, "fault tr drive"));
+    watch_reset(&wt);
+    fly(0.3, &wt);
+    UT_NEAR(W.heli.tr_thrust, 0.0, 1e-9);
+    UT_ASSERT(W.heli.r > 0.1); /* the nose yaws right */
+    /* the crew lowers the collective: a gentle descent keeps the torque within what the fin holds */
+    UT_ASSERT(sim_command(&W, "in 0 0 0.25 0"));
+    fly(25.0, &wt);
+    printf("    tail rotor drive failure at 50 m/s, collective lowered: heading %.0f -> %.0f, "
+           "max attitude %.0f deg, %.0f m lost\n", h0, hdg_deg(), wt.max_att_deg, 300.0 - alt());
+    UT_ASSERT(!wt.crashed);
+    UT_ASSERT(hdg_diff(hdg_deg(), h0) < 20.0);
+    UT_ASSERT(wt.max_att_deg < 30.0);
+    UT_ASSERT(W.heli.vel_ned[2] > 0.5); /* descending */
+    UT_ASSERT(sim_command(&W, "fault tr none"));
+    UT_ASSERT(!W.tr_drive_fail);
+}
+
 int main(void)
 {
     static const ut_case_t cases[] = {
@@ -741,6 +1138,15 @@ int main(void)
         { "hung start: abort, dry motoring", s_engine_hung_start },
         { "IBIT passes, and fails with a jammed actuator", s_ibit },
         { "fault log survives a power cycle", s_fault_log_survives_power_cycle },
+        { "start anywhere: trimmed at any height, heading, speed, climb", s_start_anywhere },
+        { "scenario library: every scenario starts and runs", s_scenario_library },
+        { "timed commands and random failures", s_timed_and_random_failures },
+        { "hot and high: density altitude, power and TOT", s_hot_and_high },
+        { "microburst: downdraft and outflow", s_microburst },
+        { "gusts and wind shear", s_gusts_and_shear },
+        { "tail rotor drive failure: lower the collective, the fin holds", s_tail_rotor_drive_failure },
+        { "engine blow-out in a low hover: OEI kept through the relight", s_blowout_low_hover },
+        { "flight idle: a rotor driven by the air does not fake an engine failure", s_flight_idle_floor },
     };
     int failures;
     (void)ut_run("Closed-loop scenarios", cases, UT_COUNT(cases));

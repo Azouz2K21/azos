@@ -1,0 +1,11 @@
+name Microburst on the approach
+category Weather
+order 20
+desc Approaching the pad from the south under a storm cell. A microburst sits 700 m short of the
+desc pad: first a headwind, then a strong downdraft, then a tailwind. Go around: climb power.
+env wind 180 5 0.3
+env cloud 600 0.8
+env rain 0.5
+env vis 6000
+env microburst -700 0 450 8
+start air n=-2000 height=150 speed=30 hdg=0 vs=-1.5

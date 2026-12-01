@@ -1,0 +1,11 @@
+name Flight computer hardover in a turn
+category Systems
+order 10
+desc Turning on autopilot at 300 m. After 8 s lane B drives its servos hard over: the two good lanes
+desc vote it out and the turn continues.
+start air height=300 speed=50 hdg=90
+btn ap_alt
+btn ap_spd
+at 5 sel hdg 180
+at 5 btn ap_hdg
+at 8 fault lane B hardover

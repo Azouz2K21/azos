@@ -1,0 +1,49 @@
+/**
+ * @file commands.h
+ * @brief Simulator command language, shared by the ground station link, scenario files and the
+ *        tests. One command per line, words separated by spaces:
+ *
+ *  - Pilot: `in <lon> <lat> <coll> <ped>`, `btn <name>`, `sw eng1|eng2 OFF|IDLE|FLY`,
+ *    `sw maint ON|OFF`, `sw law AUTO|DIRECT`, `sw lane A|B|C ON|OFF`,
+ *    `sel hdg|alt|spd <v>`, `sel wp <n> <e>`.
+ *  - Faults: `fault <sensor> <lane> <mode> [value]`, `fault lane <lane> none|halt|hardover|babble`,
+ *    `fault eng 1|2 none|flameout|blowout|hotstart|hungstart`, `fault hyd 1|2 none|fail`,
+ *    `fault act fwd|left|right|tail none|jam|slow`, `fault tr drive|none`, `fault random`,
+ *    `fault clear`.
+ *  - Weather: `env wind <from deg> <m/s> <turbulence 0..1>`, `env shear <exponent>` (power law
+ *    from 10 m to 300 m),
+ *    `env gust <peak m/s> <mean interval s>`, `env temp <deg C>`, `env elev <m>`,
+ *    `env vis <m>`, `env cloud <base m> <cover 0..1>`, `env rain <0..1>`, `env time <hour>`,
+ *    `env microburst <n> <e> [radius] [downdraft]`, `env microburst ahead <distance m>
+ *    [radius] [downdraft]`, `env microburst off`, `env preset <name>`, `env reset`.
+ *  - Time: `at <s> <command>`, `at <s1>..<s2> <command>` (random time in the window),
+ *    `at clear`.
+ *  - Start: `start ground|ground_run|air [n=] [e=] [height=] [hdg=] [speed=] [vs=]` (speed is
+ *    airspeed above 10 m/s, ground speed up to 10 m/s),
+ *    `scn run <id>`, `scn stop`.
+ */
+#ifndef SIM_COMMANDS_H
+#define SIM_COMMANDS_H
+
+#include <stdbool.h>
+
+#include "scenario.h"
+#include "world.h"
+
+extern const char *const sim_sw_names[3];          /**< OFF, IDLE, FLY. */
+extern const char *const sim_act_names[HELI_ACTS]; /**< fwd, left, right, tail. */
+extern const char *const sim_lane_fault_names[4];  /**< none, halt, hardover, babble. */
+extern const char *const sim_env_presets[];        /**< Weather presets, NULL-terminated. */
+
+/** Execute one command; false when it is not understood (nothing changed). */
+bool sim_command(world_t *w, const char *line);
+/** Stop the scenario and remove every timed command (no event). */
+void sim_scenario_clear(world_t *w);
+/** Run the timed commands that are due; call after every world_step. */
+void sim_tick(world_t *w);
+/** Start a scenario: weather, start condition, and its commands queued for the release. */
+bool sim_scenario_run(world_t *w, const scenario_t *s);
+/** Density altitude for a density ratio, m. */
+double sim_density_altitude(double sigma);
+
+#endif

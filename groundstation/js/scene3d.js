@@ -1,4 +1,6 @@
-// 3D view: procedural terrain, helipad, buildings, trees and a primitive helicopter posed from truth.
+// 3D view: procedural terrain, helipad, buildings, trees and a primitive helicopter posed from truth,
+// with the simulator's weather: sky and light by time of day and cloud, fog from the visibility, a
+// cloud layer at the cloud base, rain, and the rain shaft of a microburst.
 //
 // Axes: simulator NED (north, east, down) and body FRD; three.js is right-handed with y up.
 //   three.x = east, three.y = up (sim.alt), three.z = -north (south).
@@ -15,6 +17,8 @@ const TRAIL_DT_MS = 100; // spacing of trail points (60 s of trail)
 const INTERP_DELAY_MS = 50; // render this far behind the newest frame to interpolate 30 Hz data
 const WORLD = 7000; // ground size, m
 const ROTOR_VIS_HZ = 2.2; // visual main-rotor speed at 100 % NR (real speed would alias)
+const RAIN_MAX = 4000; // rain streaks around the camera at full rain
+const RAIN_BOX = 90; // m, side of the rain volume around the camera
 
 function rng(seed) {
   let s = seed >>> 0 || 1;
@@ -80,6 +84,7 @@ export class Scene3D {
       this._resetTrail();
     });
     store.on('frame', () => this._onFrame());
+    store.on('status', (s) => this.setWeather(s && s.env));
 
     const host = root.querySelector('#gl-host');
     try {
@@ -103,6 +108,7 @@ export class Scene3D {
     this._buildWorld();
     this._buildHeli();
     this._buildTrail();
+    this._buildWeather();
     this._setupOrbit(r.domElement);
 
     const ro = new ResizeObserver((ents) => {
@@ -185,12 +191,14 @@ export class Scene3D {
   _buildWorld() {
     const scene = this.scene;
     const sky = new THREE.Color('#8aaed0');
-    scene.background = sky;
-    scene.fog = new THREE.Fog(sky, 450, 3300);
-    scene.add(new THREE.HemisphereLight(0xe4f0ff, 0x3a4628, 1.7));
+    scene.background = sky.clone();
+    scene.fog = new THREE.Fog(sky.clone(), 450, 3300);
+    this.hemi = new THREE.HemisphereLight(0xe4f0ff, 0x3a4628, 1.7);
+    scene.add(this.hemi);
     const sun = new THREE.DirectionalLight(0xfff2dc, 2.3);
     sun.position.set(-300, 520, 180);
     scene.add(sun);
+    this.sun = sun;
 
     const tex = new THREE.CanvasTexture(groundCanvas());
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -582,6 +590,183 @@ export class Scene3D {
     }
   }
 
+  // ---------------------------------------------------------------- weather
+
+  _cloudTexture(cover) {
+    const N = 512;
+    const c = this.cloudCanvas || (this.cloudCanvas = document.createElement('canvas'));
+    c.width = c.height = N;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, N, N);
+    const r = rng(11);
+    const n = Math.round(40 + 520 * cover);
+    for (let i = 0; i < n; i++) {
+      const x = r() * N;
+      const y = r() * N;
+      const rad = 14 + r() * (40 + 50 * cover);
+      const a = 0.25 + 0.35 * r();
+      for (const dx of [-N, 0, N]) {
+        for (const dy of [-N, 0, N]) {
+          if (x + dx + rad < 0 || x + dx - rad > N || y + dy + rad < 0 || y + dy - rad > N) continue;
+          const grd = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
+          grd.addColorStop(0, `rgba(255,255,255,${a})`);
+          grd.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = grd;
+          g.fillRect(x + dx - rad, y + dy - rad, 2 * rad, 2 * rad);
+        }
+      }
+    }
+    return c;
+  }
+
+  _buildWeather() {
+    const scene = this.scene;
+    // cloud layer at the cloud base, tiled soft blobs
+    this.cloudTex = new THREE.CanvasTexture(this._cloudTexture(0.25));
+    this.cloudTex.wrapS = this.cloudTex.wrapT = THREE.RepeatWrapping;
+    this.cloudTex.repeat.set(7, 7);
+    this.cloudTex.colorSpace = THREE.SRGBColorSpace;
+    this.cloudCover = 0.25;
+    this.cloudMat = new THREE.MeshBasicMaterial({
+      map: this.cloudTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.9,
+    });
+    this.clouds = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), this.cloudMat);
+    this.clouds.rotation.x = -Math.PI / 2;
+    this.clouds.position.y = 1500;
+    this.clouds.renderOrder = 2;
+    scene.add(this.clouds);
+
+    // rain: short streaks in a box that follows the camera
+    const pos = new Float32Array(RAIN_MAX * 6);
+    this.rainGeo = new THREE.BufferGeometry();
+    this.rainGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.rainGeo.setDrawRange(0, 0);
+    this.rainP = new Float32Array(RAIN_MAX * 3);
+    const r = rng(3);
+    for (let i = 0; i < RAIN_MAX * 3; i++) this.rainP[i] = (r() - 0.5) * RAIN_BOX;
+    this.rain = new THREE.LineSegments(this.rainGeo,
+      new THREE.LineBasicMaterial({ color: 0xb4c2d0, transparent: true, opacity: 0.5, depthWrite: false }));
+    this.rain.frustumCulled = false;
+    scene.add(this.rain);
+    this.rainLevel = 0;
+
+    // microburst: a dark rain shaft from the cloud to the ground
+    this.mbShaft = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.35, 1, 48, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x59636e, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }));
+    this.mbShaft.visible = false;
+    scene.add(this.mbShaft);
+    this.mbRing = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.0, 64),
+      new THREE.MeshBasicMaterial({ color: 0xffb526, transparent: true, opacity: 0.55, depthWrite: false }));
+    this.mbRing.rotation.x = -Math.PI / 2;
+    this.mbRing.position.y = 0.4;
+    this.mbRing.visible = false;
+    scene.add(this.mbRing);
+
+    // landing light, on at night
+    this.lamp = new THREE.SpotLight(0xfff1d8, 0, 0, 0.42, 0.55, 2);
+    this.lamp.position.set(0, -0.6, -2.4);
+    this.lamp.target.position.set(0, -10, -16);
+    this.heli.add(this.lamp);
+    this.heli.add(this.lamp.target);
+
+    this.wind = { n: 0, e: 0 };
+    this.setWeather({ hour: 12, cloud_cover: 0.25, cloud_base: 1500, vis: 20000, rain: 0, microburst: null });
+  }
+
+  /** Apply the simulator's weather (status.env, 4 Hz). */
+  setWeather(env) {
+    if (!this.ok || !env) return;
+    const hour = isNum(env.hour) ? env.hour : 12;
+    const cover = clamp(isNum(env.cloud_cover) ? env.cloud_cover : 0.25, 0, 1);
+    const rain = clamp(isNum(env.rain) ? env.rain : 0, 0, 1);
+    const vis = isNum(env.vis) ? env.vis : 20000;
+    const base = isNum(env.cloud_base) ? env.cloud_base : 1500;
+    const key = [hour, cover, rain, vis, base].map((v) => v.toFixed(2)).join('|');
+    if (key !== this.wxKey) {
+      this.wxKey = key;
+      // sun: up at 06:00, highest at noon, down at 18:00
+      const elev = Math.sin(((hour - 6) / 12) * Math.PI);
+      const day = clamp(elev * 1.8 + 0.2, 0, 1);
+      const dusk = elev > -0.3 ? clamp(1 - Math.abs(elev) * 3.5, 0, 1) : 0;
+      const sky = new THREE.Color('#060a12').lerp(new THREE.Color('#8aaed0'), day)
+        .lerp(new THREE.Color('#d48c5a'), dusk * 0.5);
+      const overcast = new THREE.Color('#7b838c').multiplyScalar(0.12 + 0.88 * day);
+      sky.lerp(overcast, clamp(cover * 0.7 + rain * 0.3, 0, 0.92));
+      const murk = clamp(1 - vis / 5000, 0, 1);
+      const fogCol = sky.clone().lerp(new THREE.Color('#9aa3ab').multiplyScalar(0.12 + 0.88 * day), murk * 0.6);
+      this.scene.background.copy(murk > 0.5 ? fogCol : sky);
+      this.scene.fog.color.copy(fogCol);
+      const far = clamp(vis * 1.15, 120, 3300);
+      this.scene.fog.far = far;
+      this.scene.fog.near = clamp(far * 0.12, 8, 450);
+      this.hemi.intensity = 0.12 + 1.58 * day * (1 - 0.35 * cover);
+      this.sun.intensity = 2.3 * day * (1 - 0.75 * cover) * (1 - 0.4 * rain);
+      this.sun.color.set('#fff2dc').lerp(new THREE.Color('#ffb06a'), dusk * 0.7);
+      const az = ((hour - 12) / 24) * Math.PI * 2;
+      this.sun.position.set(-Math.sin(az) * 500, 80 + Math.max(elev, 0.05) * 520, Math.cos(az) * 300);
+      // clouds
+      if (Math.abs(cover - this.cloudCover) > 0.04) {
+        this.cloudCover = cover;
+        this._cloudTexture(cover);
+        this.cloudTex.needsUpdate = true;
+      }
+      this.clouds.visible = cover > 0.03;
+      this.clouds.position.y = clamp(base, 30, 5500);
+      this.cloudMat.color.set('#ffffff').multiplyScalar(0.1 + 0.9 * day).lerp(new THREE.Color('#5d646c'), rain * 0.6);
+      this.cloudMat.opacity = 0.55 + 0.45 * cover;
+      this.lamp.intensity = day < 0.35 ? 9000 * (1 - day / 0.35) : 0;
+      this.rainLevel = rain;
+    }
+    const mb = env.microburst;
+    this.mbShaft.visible = !!mb;
+    this.mbRing.visible = !!mb;
+    if (mb) {
+      const top = clamp(base, 150, 2500);
+      this.mbShaft.scale.set(mb.radius * 0.6, top, mb.radius * 0.6);
+      this.mbShaft.position.set(mb.e, top / 2, -mb.n);
+      this.mbRing.scale.set(mb.radius * 1.4, mb.radius * 1.4, 1);
+      this.mbRing.position.set(mb.e, 0.4, -mb.n);
+    }
+  }
+
+  _rainStep(dt) {
+    const n = Math.round(RAIN_MAX * this.rainLevel);
+    this.rain.visible = n > 0;
+    if (!n) return;
+    const P = this.rainP;
+    const pos = this.rainGeo.attributes.position.array;
+    const c = this.camera.position;
+    const half = RAIN_BOX / 2;
+    const S = this.store;
+    const wn = S.get('sim.wind_n');
+    const we = S.get('sim.wind_e');
+    const vx = isNum(we) ? we : 0; // three.x = east
+    const vz = isNum(wn) ? -wn : 0; // three.z = -north
+    const fall = 9;
+    const wrapC = (v, ctr) => ctr + ((((v - ctr) % RAIN_BOX) + RAIN_BOX * 1.5) % RAIN_BOX) - half;
+    for (let i = 0; i < n; i++) {
+      const k = i * 3;
+      let x = P[k] + vx * dt;
+      let y = P[k + 1] - fall * dt;
+      let z = P[k + 2] + vz * dt;
+      x = wrapC(x, c.x);
+      y = wrapC(y, c.y);
+      z = wrapC(z, c.z);
+      P[k] = x;
+      P[k + 1] = y;
+      P[k + 2] = z;
+      const j = i * 6;
+      pos[j] = x;
+      pos[j + 1] = y;
+      pos[j + 2] = z;
+      pos[j + 3] = x - vx * 0.06;
+      pos[j + 4] = y + fall * 0.08;
+      pos[j + 5] = z - vz * 0.06;
+    }
+    this.rainGeo.setDrawRange(0, n * 2);
+    this.rainGeo.attributes.position.needsUpdate = true;
+  }
+
   // ---------------------------------------------------------------- per frame
 
   update(dt, now) {
@@ -639,6 +824,7 @@ export class Scene3D {
     this.dropLine.visible = hgt > 1.5;
 
     this._updateCamera(dt, this.heli.position, psi);
+    this._rainStep(Math.min(dt, 0.1));
     this.renderer.render(this.scene, this.camera);
   }
 

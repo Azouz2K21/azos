@@ -1,0 +1,7 @@
+name Two surprise failures in a hover
+category Training
+order 20
+desc Hovering at 30 m. Two failures will happen at random times. Handle each one and land.
+start air height=30
+at 10..40 fault random
+at 50..90 fault random

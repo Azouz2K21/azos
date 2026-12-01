@@ -44,6 +44,11 @@ typedef struct {
     double wind_from_deg;        /**< Wind direction (from). */
     double wind_speed;           /**< Wind speed, m/s. */
     double turbulence;           /**< 0..1. */
+    double wind_extra[3];        /**< Wind added to the mean wind (gusts, microburst), NED m/s. */
+    double sigma;                /**< Air density / ISA sea level (0 = 1). */
+    double delta;                /**< Static pressure / ISA sea level (0 = 1). */
+    double theta;                /**< Temperature / ISA sea level (0 = 1). */
+    bool tr_drive_fail;          /**< Fault: tail rotor drive shaft failed (no tail rotor thrust). */
 } heli_in_t;
 
 /** Model state and outputs. */
@@ -78,12 +83,28 @@ typedef struct {
 /** Reset conditions. */
 typedef enum { HELI_RESET_GROUND = 0, HELI_RESET_HOVER, HELI_RESET_CRUISE } heli_reset_t;
 
+/** Start condition: anywhere, at any heading, speed and vertical speed. */
+typedef struct {
+    double n, e;       /**< Position, m. */
+    double height;     /**< Height of the reference point above the ground, m; 0 = on the skids. */
+    double hdg_deg;    /**< Heading, deg. */
+    double speed;      /**< Ground speed along the heading, m/s. */
+    double vs;         /**< Vertical speed, m/s, positive up. */
+    bool rotor;        /**< On the ground: rotor at 100 % and engines running (always in the air). */
+} heli_start_t;
+
 void heli_reset(heli_t *h, heli_reset_t mode);
+/**
+ * Put the aircraft in a start condition, trimmed in the atmosphere and wind of env (NULL: ISA
+ * sea level, calm). In the air the rotor is at 100 % and the engines share the power required.
+ * Returns false when no trim was found (the state is then the closest one reached).
+ */
+bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env);
 void heli_step(heli_t *h, const heli_in_t *in, double dt);
 void heli_update_outputs(heli_t *h, const heli_in_t *in);
 double heli_nr(const heli_t *h);
 double heli_height(const heli_t *h);
 void heli_decode_swash(const double act[HELI_ACTS], double *coll, double *lon, double *lat);
-double heli_trim_wf(double n1);
+double heli_trim_wf(double n1, const heli_in_t *in);
 
 #endif /* HELI_H */

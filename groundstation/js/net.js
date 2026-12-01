@@ -101,6 +101,10 @@ export class Net extends Emitter {
       case 'maint_reply':
         S.emit('maint', m);
         break;
+      case 'scenarios':
+        S.scenarios = m;
+        S.emit('scenarios', m);
+        break;
       default:
         break;
     }

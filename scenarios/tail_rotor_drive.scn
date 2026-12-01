@@ -1,0 +1,9 @@
+name Tail rotor drive failure
+category Emergencies
+order 40
+desc Cruise at 300 m and 50 m/s. The tail rotor drive fails after 10 s: no anti-torque, the nose
+desc yaws right. Lower the collective at once and descend at 2-3 m/s: with less engine torque the
+desc fin holds the nose straight while you keep 40-50 m/s. Holding height needs power, and the
+desc torque then spins the aircraft. Plan a run-on landing, or autorotate to remove the torque.
+start air height=300 speed=50 hdg=90
+at 10 fault tr drive

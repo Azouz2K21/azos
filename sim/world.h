@@ -8,6 +8,7 @@
 #define WORLD_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "azos/azos.h"
@@ -92,6 +93,35 @@ typedef struct {
     char text[HAL_MAINT_MAX];
 } world_reply_t;
 
+/** Weather beyond the mean wind (world_t wind_from, wind_speed, turb). */
+typedef struct {
+    double shear;        /**< Wind profile exponent: wind at height h is the wind x (h / 10 m)^shear. */
+    double gust_amp;     /**< Discrete gusts: largest peak, m/s (0 = none). */
+    double gust_period;  /**< Mean time between gusts, s. */
+    double oat;          /**< Outside air temperature at the field, deg C. */
+    double elev;         /**< Field elevation, m. */
+    double vis;          /**< Visibility, m (display and camera). */
+    double cloud_base;   /**< Cloud base above the field, m (display and camera). */
+    double cloud_cover;  /**< Cloud cover 0..1 (display and camera). */
+    double rain;         /**< Rain 0..1 (display and camera). */
+    double hour;         /**< Local time of day, h (display and camera). */
+    bool mb_on;          /**< A microburst is present. */
+    double mb_n, mb_e;   /**< Microburst centre, m. */
+    double mb_radius;    /**< Downdraft core radius, m. */
+    double mb_speed;     /**< Peak downdraft, m/s. */
+    double gust_t;       /**< Time into the present gust, s (< 0: between gusts). */
+    double gust_len, gust_peak, gust_to, gust_vert, gust_next; /**< Present gust and the next. */
+    double sigma, delta, theta; /**< Atmosphere at the aircraft (ratios to ISA sea level). */
+} world_env_t;
+
+/** A command waiting for its time (scenario events and the "at" command). */
+#define WORLD_SCHED 64
+typedef struct {
+    double t;            /**< Due time: simulation s, or s after release while not armed. */
+    bool armed;          /**< t is absolute (false: relative to the aircraft release). */
+    char cmd[128];       /**< Simulator command. */
+} world_sched_t;
+
 /** Simulation step: one AZOS tick of every lane, us. */
 #define WORLD_STEP_US AZOS_TICK_US
 /** Simulation steps per second (1600). */
@@ -115,7 +145,15 @@ typedef struct {
     int eng_blowout[2];                    /**< Transient flame-out: steps left with no combustion. */
     hal_annunc_t annunc;                   /**< Cockpit annunciators as lit by the lanes. */
     uint8_t act_fault[HELI_ACTS];  /**< Actuator faults. */
-    double wind_from, wind_speed, turb; /**< Environment. */
+    double wind_from, wind_speed, turb; /**< Environment: mean wind at 10 m and turbulence. */
+    world_env_t env;               /**< Weather and atmosphere. */
+    bool tr_drive_fail;            /**< Fault: tail rotor drive. */
+    world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
+    uint32_t n_sched;              /**< Timed commands waiting. */
+    bool scn_active;               /**< A scenario is running. */
+    char scn_id[40];               /**< Its identifier. */
+    char scn_name[96];             /**< Its name. */
+    double scn_t0;                 /**< Its time zero (aircraft release), simulation s; < 0 before. */
     char nvm_dir[200];             /**< Where lane NVM files are kept ("" for none). */
     world_event_t ev[WORLD_EVENTS];/**< Event ring. */
     uint32_t ev_head, ev_count;    /**< Ring state (count = total written). */
@@ -131,6 +169,22 @@ typedef struct {
 
 void world_init(world_t *w, const char *nvm_dir);
 void world_reset(world_t *w, heli_reset_t mode);
+/** Start anywhere: the aircraft trimmed in the present weather; false when no trim was found. */
+bool world_start(world_t *w, const heli_start_t *s);
+/** Default weather: ISA, calm, clear, noon. */
+void world_env_defaults(world_t *w);
+/** Simulation time, s. */
+double world_time(const world_t *w);
+/** Queue a command: at simulation time t (armed) or t s after the aircraft release (not armed). */
+bool world_schedule(world_t *w, double t, bool armed, const char *cmd);
+/** Remove every timed command. */
+void world_schedule_clear(world_t *w);
+/** Seconds to the next due timed command, or a negative number when none is armed. */
+double world_schedule_next(const world_t *w);
+/** Pop one due timed command into out; false when none is due. */
+bool world_schedule_pop(world_t *w, char *out, size_t size);
+/** Uniform random number in [0, 1) from the world generator. */
+double world_random(world_t *w);
 void world_step(world_t *w);
 void world_lane_power(world_t *w, uint8_t lane, bool on);
 void world_button(world_t *w, uint32_t button);

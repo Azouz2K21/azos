@@ -1,0 +1,8 @@
+name Engine 1 failure in cruise
+category Emergencies
+order 10
+desc Cruise at 300 m and 50 m/s. Engine 1 flames out after 15 s and cannot relight. Engine 2 takes
+desc the load in its one-engine-inoperative rating (130 % torque): slow to about 35 m/s, where the
+desc power required is least, and fly back to the pad.
+start air height=300 speed=50 hdg=90
+at 15 fault eng 1 flameout

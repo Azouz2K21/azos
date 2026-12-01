@@ -1,0 +1,9 @@
+name Loss of two attitude sources
+category Systems
+order 20
+desc Hovering at 30 m. The lane A attitude reference freezes after 5 s and is voted out; at 20 s
+desc lane B's becomes invalid. With fewer than two good attitude sources the control law reverts to
+desc DEGRADED (rate command): fly with care.
+start air height=30
+at 5 fault ahrs A freeze
+at 20 fault ahrs B invalid
