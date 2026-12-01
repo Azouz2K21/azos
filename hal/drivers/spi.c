@@ -14,9 +14,9 @@
  * @llr LLR-HAL-SPI-001 spi_get_u16 shall return byte 0 times 256 plus byte 1.
  * @trace HLR-HAL-026
  */
-uint16_t spi_get_u16(const uint8_t *p)
+azos_u16 spi_get_u16(const azos_u8 *p)
 {
-    return (uint16_t)(((uint16_t)p[0] << BP_BITS_PER_BYTE) | (uint16_t)p[BP_BYTE1]);
+    return (azos_u16)(((azos_u16)p[0] << BP_BITS_PER_BYTE) | (azos_u16)p[BP_BYTE1]);
 }
 
 /**
@@ -25,10 +25,10 @@ uint16_t spi_get_u16(const uint8_t *p)
  * @llr LLR-HAL-SPI-002 spi_put_u16 shall store the high byte in byte 0 and the low byte in byte 1.
  * @trace HLR-HAL-026
  */
-void spi_put_u16(uint8_t *p, uint16_t v)
+void spi_put_u16(azos_u8 *p, azos_u16 v)
 {
-    p[0] = (uint8_t)(v >> BP_BITS_PER_BYTE);
-    p[BP_BYTE1] = (uint8_t)(v & BP_BYTE_MASK);
+    p[0] = (azos_u8)(v >> BP_BITS_PER_BYTE);
+    p[BP_BYTE1] = (azos_u8)(v & BP_BYTE_MASK);
 }
 
 /**
@@ -38,12 +38,12 @@ void spi_put_u16(uint8_t *p, uint16_t v)
  *      24-bit two's-complement integer.
  * @trace HLR-HAL-027
  */
-int32_t spi_get_i24(const uint8_t *p)
+azos_s32 spi_get_i24(const azos_u8 *p)
 {
-    uint32_t u = ((uint32_t)p[0] << BP_WORD16_BITS) | ((uint32_t)p[BP_BYTE1] << BP_BITS_PER_BYTE) | (uint32_t)p[BP_BYTE2];
-    int32_t v = (int32_t)u;
+    azos_u32 u = ((azos_u32)p[0] << BP_WORD16_BITS) | ((azos_u32)p[BP_BYTE1] << BP_BITS_PER_BYTE) | (azos_u32)p[BP_BYTE2];
+    azos_s32 v = (azos_s32)u;
     if ((u & BP_ADS_SIGN) != 0u) {
-        v = (int32_t)u - BP_ADS_RANGE;
+        v = (azos_s32)u - BP_ADS_RANGE;
     }
     return v;
 }
@@ -55,12 +55,12 @@ int32_t spi_get_i24(const uint8_t *p)
  *      byte first.
  * @trace HLR-HAL-027
  */
-void spi_put_i24(uint8_t *p, int32_t v)
+void spi_put_i24(azos_u8 *p, azos_s32 v)
 {
-    uint32_t u = (uint32_t)v;
-    p[0] = (uint8_t)((u >> BP_WORD16_BITS) & BP_BYTE_MASK);
-    p[BP_BYTE1] = (uint8_t)((u >> BP_BITS_PER_BYTE) & BP_BYTE_MASK);
-    p[BP_BYTE2] = (uint8_t)(u & BP_BYTE_MASK);
+    azos_u32 u = (azos_u32)v;
+    p[0] = (azos_u8)((u >> BP_WORD16_BITS) & BP_BYTE_MASK);
+    p[BP_BYTE1] = (azos_u8)((u >> BP_BITS_PER_BYTE) & BP_BYTE_MASK);
+    p[BP_BYTE2] = (azos_u8)(u & BP_BYTE_MASK);
 }
 
 /**
@@ -69,12 +69,12 @@ void spi_put_i24(uint8_t *p, int32_t v)
  * @llr LLR-HAL-SPI-005 adis_checksum shall return the 16-bit sum of the 18 bytes given.
  * @trace HLR-HAL-026
  */
-uint16_t adis_checksum(const uint8_t *p)
+azos_u16 adis_checksum(const azos_u8 *p)
 {
-    uint16_t s = 0u;
-    uint8_t i;
+    azos_u16 s = 0u;
+    azos_u8 i;
     for (i = 0u; i < BP_ADIS_SUM_BYTES; i++) {
-        s = (uint16_t)(s + p[i]);
+        s = (azos_u16)(s + p[i]);
     }
     return s;
 }
@@ -86,9 +86,9 @@ uint16_t adis_checksum(const uint8_t *p)
  *      followed by zeros.
  * @trace HLR-HAL-026
  */
-void adis_burst_request(uint8_t *tx)
+void adis_burst_request(azos_u8 *tx)
 {
-    uint8_t i;
+    azos_u8 i;
     for (i = 0u; i < BP_ADIS_LEN; i++) {
         tx[i] = 0u;
     }
@@ -102,16 +102,16 @@ void adis_burst_request(uint8_t *tx)
  *      big-endian in the order of spi.h and their checksum.
  * @trace HLR-HAL-026
  */
-void adis_burst_encode(const adis_burst_t *b, uint8_t *rx)
+void adis_burst_encode(const adis_burst_t *b, azos_u8 *rx)
 {
-    uint16_t w[BP_ADIS_WORDS];
-    uint8_t i;
+    azos_u16 w[BP_ADIS_WORDS];
+    azos_u8 i;
     w[BP_ADIS_W_DIAG] = b->diag;
     for (i = 0u; i < BP_ADIS_AXES; i++) {
-        w[BP_ADIS_W_GYRO + i] = (uint16_t)b->gyro[i];
-        w[BP_ADIS_W_ACCL + i] = (uint16_t)b->accl[i];
+        w[BP_ADIS_W_GYRO + i] = (azos_u16)b->gyro[i];
+        w[BP_ADIS_W_ACCL + i] = (azos_u16)b->accl[i];
     }
-    w[BP_ADIS_W_TEMP] = (uint16_t)b->temp;
+    w[BP_ADIS_W_TEMP] = (azos_u16)b->temp;
     w[BP_ADIS_W_CNTR] = b->cntr;
     rx[0] = 0u;
     rx[BP_BYTE1] = 0u;
@@ -128,16 +128,16 @@ void adis_burst_encode(const adis_burst_t *b, uint8_t *rx)
  *      received and return true when the checksum word equals the sum of the 18 data bytes.
  * @trace HLR-HAL-026
  */
-bool adis_burst_decode(const uint8_t *rx, adis_burst_t *b)
+azos_bool adis_burst_decode(const azos_u8 *rx, adis_burst_t *b)
 {
-    const uint8_t *d = &rx[BP_ADIS_DATA];
-    uint8_t i;
+    const azos_u8 *d = &rx[BP_ADIS_DATA];
+    azos_u8 i;
     b->diag = spi_get_u16(&d[BP_REG_BYTES * BP_ADIS_W_DIAG]);
     for (i = 0u; i < BP_ADIS_AXES; i++) {
-        b->gyro[i] = (int16_t)spi_get_u16(&d[BP_REG_BYTES * (BP_ADIS_W_GYRO + i)]);
-        b->accl[i] = (int16_t)spi_get_u16(&d[BP_REG_BYTES * (BP_ADIS_W_ACCL + i)]);
+        b->gyro[i] = (azos_s16)spi_get_u16(&d[BP_REG_BYTES * (BP_ADIS_W_GYRO + i)]);
+        b->accl[i] = (azos_s16)spi_get_u16(&d[BP_REG_BYTES * (BP_ADIS_W_ACCL + i)]);
     }
-    b->temp = (int16_t)spi_get_u16(&d[BP_REG_BYTES * BP_ADIS_W_TEMP]);
+    b->temp = (azos_s16)spi_get_u16(&d[BP_REG_BYTES * BP_ADIS_W_TEMP]);
     b->cntr = spi_get_u16(&d[BP_REG_BYTES * BP_ADIS_W_CNTR]);
     return spi_get_u16(&d[BP_REG_BYTES * BP_ADIS_W_SUM]) == adis_checksum(d);
 }
@@ -150,9 +150,9 @@ bool adis_burst_decode(const uint8_t *rx, adis_burst_t *b)
  *      top 16 bits of word 9.
  * @trace HLR-HAL-027
  */
-void ads_frame_encode(const ads_frame_t *f, uint8_t *rx)
+void ads_frame_encode(const ads_frame_t *f, azos_u8 *rx)
 {
-    uint8_t i;
+    azos_u8 i;
     spi_put_u16(rx, f->status);
     rx[BP_BYTE2] = 0u;
     for (i = 0u; i < BP_ADS_CH; i++) {
@@ -169,9 +169,9 @@ void ads_frame_encode(const ads_frame_t *f, uint8_t *rx)
  *      true when the CRC word equals the CRC-16/CCITT-FALSE of bytes 0-26.
  * @trace HLR-HAL-027
  */
-bool ads_frame_decode(const uint8_t *rx, ads_frame_t *f)
+azos_bool ads_frame_decode(const azos_u8 *rx, ads_frame_t *f)
 {
-    uint8_t i;
+    azos_u8 i;
     f->status = spi_get_u16(rx);
     for (i = 0u; i < BP_ADS_CH; i++) {
         f->ch[i] = spi_get_i24(&rx[BP_ADS_WORD * (i + 1u)]);
@@ -185,9 +185,9 @@ bool ads_frame_decode(const uint8_t *rx, ads_frame_t *f)
  * @llr LLR-HAL-SPI-011 ads_volts shall return code x 1.2 V / 2^23.
  * @trace HLR-HAL-027
  */
-float ads_volts(int32_t code)
+azos_f32 ads_volts(azos_s32 code)
 {
-    return ((float)code * BP_ADS_FS_V) / BP_ADS_FS_CODE;
+    return ((azos_f32)code * BP_ADS_FS_V) / BP_ADS_FS_CODE;
 }
 
 /**
@@ -197,16 +197,16 @@ float ads_volts(int32_t code)
  *      and limited to the 24-bit range.
  * @trace HLR-HAL-027
  */
-int32_t ads_code(float volts)
+azos_s32 ads_code(azos_f32 volts)
 {
-    float c = floorf(((volts * BP_ADS_FS_CODE) / BP_ADS_FS_V) + BP_HALF);
+    azos_f32 c = floorf(((volts * BP_ADS_FS_CODE) / BP_ADS_FS_V) + BP_HALF);
     if (c > BP_ADS_CODE_MAX) {
         c = BP_ADS_CODE_MAX;
     }
     if (c < BP_ADS_CODE_MIN) {
         c = BP_ADS_CODE_MIN;
     }
-    return (int32_t)c;
+    return (azos_s32)c;
 }
 
 /**
@@ -216,15 +216,15 @@ int32_t ads_code(float volts)
  *      24-bit words, TEMP as a 16-bit word and the CRC-16/CCITT-FALSE of STATUS .. TEMP.
  * @trace HLR-HAL-026
  */
-void mag_frame_encode(const mag_frame_t *m, uint8_t *rx)
+void mag_frame_encode(const mag_frame_t *m, azos_u8 *rx)
 {
-    uint8_t i;
+    azos_u8 i;
     rx[0] = 0u;
     rx[BP_MAG_STATUS] = m->status;
     for (i = 0u; i < BP_ADIS_AXES; i++) {
         spi_put_i24(&rx[BP_MAG_X + (BP_ADS_WORD * i)], m->xyz[i]);
     }
-    spi_put_u16(&rx[BP_MAG_TEMP], (uint16_t)m->temp);
+    spi_put_u16(&rx[BP_MAG_TEMP], (azos_u16)m->temp);
     spi_put_u16(&rx[BP_MAG_CRC], hal_crc16_ccitt(&rx[BP_MAG_STATUS], BP_MAG_CRC_BYTES));
 }
 
@@ -235,13 +235,13 @@ void mag_frame_encode(const mag_frame_t *m, uint8_t *rx)
  *      the CRC equals the CRC-16/CCITT-FALSE of STATUS .. TEMP.
  * @trace HLR-HAL-026
  */
-bool mag_frame_decode(const uint8_t *rx, mag_frame_t *m)
+azos_bool mag_frame_decode(const azos_u8 *rx, mag_frame_t *m)
 {
-    uint8_t i;
+    azos_u8 i;
     m->status = rx[BP_MAG_STATUS];
     for (i = 0u; i < BP_ADIS_AXES; i++) {
         m->xyz[i] = spi_get_i24(&rx[BP_MAG_X + (BP_ADS_WORD * i)]);
     }
-    m->temp = (int16_t)spi_get_u16(&rx[BP_MAG_TEMP]);
+    m->temp = (azos_s16)spi_get_u16(&rx[BP_MAG_TEMP]);
     return spi_get_u16(&rx[BP_MAG_CRC]) == hal_crc16_ccitt(&rx[BP_MAG_STATUS], BP_MAG_CRC_BYTES);
 }

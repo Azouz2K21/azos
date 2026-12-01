@@ -21,26 +21,25 @@
 #ifndef HAL_A429_H
 #define HAL_A429_H
 
-#include <stdbool.h>
-#include <stdint.h>
+#include "azos/azos_types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-uint8_t a429_reverse8(uint8_t b);
-uint32_t a429_word(uint8_t label, uint8_t sdi, uint32_t data, uint8_t ssm);
-uint8_t a429_label(uint32_t w);
-uint8_t a429_sdi(uint32_t w);
-uint8_t a429_ssm(uint32_t w);
-bool a429_parity_ok(uint32_t w);
-int32_t a429_bnr_quantize(float value, float resolution, uint8_t sig);
-uint32_t a429_bnr_bits(int32_t code, uint8_t sig);
-int32_t a429_bnr_code(uint32_t w, uint8_t sig);
-float a429_bnr_value(uint32_t w, uint8_t sig, float resolution);
-uint32_t a429_field(uint32_t w, uint8_t lsb, uint8_t width);
-uint32_t a429_bcd_bits(const uint8_t *digits, uint8_t n);
-bool a429_bcd_digits(uint32_t w, uint8_t n, uint8_t *digits);
+azos_u8 a429_reverse8(azos_u8 b);
+azos_u32 a429_word(azos_u8 label, azos_u8 sdi, azos_u32 data, azos_u8 ssm);
+azos_u8 a429_label(azos_u32 w);
+azos_u8 a429_sdi(azos_u32 w);
+azos_u8 a429_ssm(azos_u32 w);
+azos_bool a429_parity_ok(azos_u32 w);
+azos_s32 a429_bnr_quantize(azos_f32 value, azos_f32 resolution, azos_u8 sig);
+azos_u32 a429_bnr_bits(azos_s32 code, azos_u8 sig);
+azos_s32 a429_bnr_code(azos_u32 w, azos_u8 sig);
+azos_f32 a429_bnr_value(azos_u32 w, azos_u8 sig, azos_f32 resolution);
+azos_u32 a429_field(azos_u32 w, azos_u8 lsb, azos_u8 width);
+azos_u32 a429_bcd_bits(const azos_u8 *digits, azos_u8 n);
+azos_bool a429_bcd_digits(azos_u32 w, azos_u8 n, azos_u8 *digits);
 
 #ifdef __cplusplus
 }

@@ -21,14 +21,14 @@ static hal_sitl_io_t *io(void *ctx)
 }
 
 /** @llr LLR-HAL-SITL-003 lane_id shall return the strapped lane identity. @trace HLR-HAL-001 */
-static uint8_t s_lane_id(void *ctx) { return io(ctx)->lane_id; }
+static azos_u8 s_lane_id(void *ctx) { return io(ctx)->lane_id; }
 
 /**
  * @llr LLR-HAL-SITL-019 bus_send shall return HAL_E_PARAM for a NULL message or a length above
  *      HAL_BUS_MAX, and otherwise copy it to the bus register and count it.
  * @trace HLR-HAL-007
  */
-static hal_status_t s_bus_send(void *ctx, const void *msg, uint16_t len)
+static hal_status_t s_bus_send(void *ctx, const void *msg, azos_u16 len)
 {
     hal_status_t st = HAL_E_PARAM;
     if ((msg != NULL) && (len <= HAL_BUS_MAX)) {
@@ -45,10 +45,10 @@ static hal_status_t s_bus_send(void *ctx, const void *msg, uint16_t len)
  *      mark it taken and return its length, or return 0 when none waits.
  * @trace HLR-HAL-007
  */
-static uint16_t s_maint_recv(void *ctx, void *buf, uint16_t size)
+static azos_u16 s_maint_recv(void *ctx, void *buf, azos_u16 size)
 {
     hal_sitl_io_t *r = io(ctx);
-    uint16_t n = 0u;
+    azos_u16 n = 0u;
     if ((buf != NULL) && (r->maint_in_len > 0u)) {
         n = (r->maint_in_len < size) ? r->maint_in_len : size;
         (void)memcpy(buf, r->maint_in, n);
@@ -62,14 +62,14 @@ static uint16_t s_maint_recv(void *ctx, void *buf, uint16_t size)
  *      characters, terminated) to the reply lines, or return HAL_E_HW when they are full.
  * @trace HLR-HAL-007
  */
-static hal_status_t s_maint_send(void *ctx, const void *msg, uint16_t len)
+static hal_status_t s_maint_send(void *ctx, const void *msg, azos_u16 len)
 {
     hal_sitl_io_t *r = io(ctx);
     hal_status_t st = HAL_E_PARAM;
     if (msg != NULL) {
         st = HAL_E_HW;
         if (r->maint_out_n < HAL_SITL_MAINT_LINES) {
-            uint16_t n = (len < (HAL_MAINT_MAX - 1u)) ? len : (uint16_t)(HAL_MAINT_MAX - 1u);
+            azos_u16 n = (len < (HAL_MAINT_MAX - 1u)) ? len : (azos_u16)(HAL_MAINT_MAX - 1u);
             (void)memcpy(r->maint_out[r->maint_out_n], msg, n);
             r->maint_out[r->maint_out_n][n] = '\0';
             r->maint_out_n++;
@@ -87,7 +87,7 @@ static hal_status_t s_bit_ram(void *ctx) { return io(ctx)->fail_ram ? HAL_E_HW :
  *      computed value, the same CRC (or its complement when ROM failure is injected).
  * @trace HLR-HAL-003
  */
-static hal_status_t s_bit_rom(void *ctx, uint32_t *computed, uint32_t *expected)
+static hal_status_t s_bit_rom(void *ctx, azos_u32 *computed, azos_u32 *expected)
 {
     hal_status_t st = HAL_E_PARAM;
     if ((computed != NULL) && (expected != NULL)) {
@@ -120,7 +120,7 @@ static void hal_fault_cue_reject(hal_sitl_io_t *r)
  *      inclusive (a NaN is outside).
  * @trace HLR-HAL-051
  */
-static bool in_unit(float v) /* rules: allow TYPES -- until azos_types.h */
+static azos_bool in_unit(azos_f32 v)
 {
     return (v >= 0.0f) && (v <= 1.0f);
 }

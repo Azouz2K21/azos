@@ -15,19 +15,19 @@
 #ifndef HAL_CRC_H
 #define HAL_CRC_H
 
-#include <stdint.h>
+#include "azos/azos_types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-uint8_t hal_crc8_j1850_update(uint8_t reg, const uint8_t *data, uint32_t len);
-uint8_t hal_crc8_j1850(const uint8_t *data, uint32_t len);
-uint16_t hal_crc15_can_bits(const uint8_t *bits, uint32_t nbits);
-uint16_t hal_crc15_can(const uint8_t *data, uint32_t len);
-uint16_t hal_crc16_ccitt(const uint8_t *data, uint32_t len);
-uint32_t hal_crc32_update(uint32_t crc, const uint8_t *data, uint32_t len);
-uint32_t hal_crc32(const uint8_t *data, uint32_t len);
+azos_u8 hal_crc8_j1850_update(azos_u8 reg, const azos_u8 *data, azos_u32 len);
+azos_u8 hal_crc8_j1850(const azos_u8 *data, azos_u32 len);
+azos_u16 hal_crc15_can_bits(const azos_u8 *bits, azos_u32 nbits);
+azos_u16 hal_crc15_can(const azos_u8 *data, azos_u32 len);
+azos_u16 hal_crc16_ccitt(const azos_u8 *data, azos_u32 len);
+azos_u32 hal_crc32_update(azos_u32 crc, const azos_u8 *data, azos_u32 len);
+azos_u32 hal_crc32(const azos_u8 *data, azos_u32 len);
 
 #ifdef __cplusplus
 }

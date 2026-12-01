@@ -14,7 +14,7 @@
  *      pointer (stored in ptr[0]) and message 1 to a two-byte read into data, both to the address.
  * @trace HLR-HAL-028
  */
-void i2c_reg_read_msgs(hal_i2c_msg_t *m, uint8_t addr, uint8_t *ptr, uint8_t *data)
+void i2c_reg_read_msgs(hal_i2c_msg_t *m, azos_u8 addr, azos_u8 *ptr, azos_u8 *data)
 {
     m[0].addr = addr;
     m[0].flags = 0u;
@@ -34,10 +34,10 @@ void i2c_reg_read_msgs(hal_i2c_msg_t *m, uint8_t addr, uint8_t *ptr, uint8_t *da
  *      len data bytes, both to the FRAM address.
  * @trace HLR-HAL-028
  */
-void i2c_fram_msgs(hal_i2c_msg_t *m, uint8_t *hdr, uint16_t mem, uint8_t *data, uint16_t len, bool rd)
+void i2c_fram_msgs(hal_i2c_msg_t *m, azos_u8 *hdr, azos_u16 mem, azos_u8 *data, azos_u16 len, azos_bool rd)
 {
-    hdr[0] = (uint8_t)(mem >> BP_BITS_PER_BYTE);
-    hdr[BP_BYTE1] = (uint8_t)(mem & BP_BYTE_MASK);
+    hdr[0] = (azos_u8)(mem >> BP_BITS_PER_BYTE);
+    hdr[BP_BYTE1] = (azos_u8)(mem & BP_BYTE_MASK);
     m[0].addr = BP_I2C_ADDR_FRAM;
     m[0].flags = 0u;
     m[0].len = BP_FRAM_ADDR_BYTES;
@@ -54,9 +54,9 @@ void i2c_fram_msgs(hal_i2c_msg_t *m, uint8_t *hdr, uint16_t mem, uint8_t *data, 
  * @llr LLR-HAL-I2C-003 ina226_volts shall return the raw bus voltage register times 1.25 mV.
  * @trace HLR-HAL-028
  */
-float ina226_volts(uint16_t raw)
+azos_f32 ina226_volts(azos_u16 raw)
 {
-    return (float)raw * BP_INA226_VBUS_LSB;
+    return (azos_f32)raw * BP_INA226_VBUS_LSB;
 }
 
 /**
@@ -66,9 +66,9 @@ float ina226_volts(uint16_t raw)
  *      value times 0.1 mA.
  * @trace HLR-HAL-028
  */
-float ina226_amps(uint16_t raw)
+azos_f32 ina226_amps(azos_u16 raw)
 {
-    return (float)(int16_t)raw * BP_INA226_CUR_LSB;
+    return (azos_f32)(azos_s16)raw * BP_INA226_CUR_LSB;
 }
 
 /**
@@ -78,16 +78,16 @@ float ina226_amps(uint16_t raw)
  *      to 0..32767.
  * @trace HLR-HAL-028
  */
-uint16_t ina226_raw_volts(float v)
+azos_u16 ina226_raw_volts(azos_f32 v)
 {
-    float c = floorf((v / BP_INA226_VBUS_LSB) + BP_HALF);
+    azos_f32 c = floorf((v / BP_INA226_VBUS_LSB) + BP_HALF);
     if (c < 0.0f) {
         c = 0.0f;
     }
     if (c > BP_I16_MAX) {
         c = BP_I16_MAX;
     }
-    return (uint16_t)c;
+    return (azos_u16)c;
 }
 
 /**
@@ -97,16 +97,16 @@ uint16_t ina226_raw_volts(float v)
  *      the 16-bit two's-complement range.
  * @trace HLR-HAL-028
  */
-uint16_t ina226_raw_amps(float a)
+azos_u16 ina226_raw_amps(azos_f32 a)
 {
-    float c = floorf((a / BP_INA226_CUR_LSB) + BP_HALF);
+    azos_f32 c = floorf((a / BP_INA226_CUR_LSB) + BP_HALF);
     if (c < BP_I16_MIN) {
         c = BP_I16_MIN;
     }
     if (c > BP_I16_MAX) {
         c = BP_I16_MAX;
     }
-    return (uint16_t)(int16_t)c;
+    return (azos_u16)(azos_s16)c;
 }
 
 /**
@@ -116,9 +116,9 @@ uint16_t ina226_raw_amps(float a)
  *      times 7.8125 m deg C.
  * @trace HLR-HAL-028
  */
-float tmp117_celsius(uint16_t raw)
+azos_f32 tmp117_celsius(azos_u16 raw)
 {
-    return (float)(int16_t)raw * BP_TMP117_LSB_C;
+    return (azos_f32)(azos_s16)raw * BP_TMP117_LSB_C;
 }
 
 /**
@@ -128,14 +128,14 @@ float tmp117_celsius(uint16_t raw)
  *      limited to the 16-bit two's-complement range.
  * @trace HLR-HAL-028
  */
-uint16_t tmp117_raw(float c)
+azos_u16 tmp117_raw(azos_f32 c)
 {
-    float r = floorf((c / BP_TMP117_LSB_C) + BP_HALF);
+    azos_f32 r = floorf((c / BP_TMP117_LSB_C) + BP_HALF);
     if (r < BP_I16_MIN) {
         r = BP_I16_MIN;
     }
     if (r > BP_I16_MAX) {
         r = BP_I16_MAX;
     }
-    return (uint16_t)(int16_t)r;
+    return (azos_u16)(azos_s16)r;
 }

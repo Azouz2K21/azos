@@ -27,67 +27,67 @@
 
 /** One received ARINC 429 word with its arrival time. */
 typedef struct {
-    uint32_t word;  /**< Word as received (parity not checked by the receiver). */
-    uint32_t t_us;  /**< Arrival time (timer register), us. */
+    azos_u32 word;  /**< Word as received (parity not checked by the receiver). */
+    azos_u32 t_us;  /**< Arrival time (timer register), us. */
 } hal_sitl_a429_word_t;
 
 /** ARINC 429 receive FIFO. */
 typedef struct {
     hal_sitl_a429_word_t w[BP_A429_FIFO]; /**< Words. */
-    uint8_t head;                         /**< Oldest word. */
-    uint8_t n;                            /**< Words held. */
-    uint32_t overruns;                    /**< Words lost because the FIFO was full. */
+    azos_u8 head;                         /**< Oldest word. */
+    azos_u8 n;                            /**< Words held. */
+    azos_u32 overruns;                    /**< Words lost because the FIFO was full. */
 } hal_sitl_a429_fifo_t;
 
 /** One received CAN frame with its arrival time. */
 typedef struct {
     can_frame_t f;  /**< Frame. */
-    uint32_t t_us;  /**< End-of-frame time, us. */
+    azos_u32 t_us;  /**< End-of-frame time, us. */
 } hal_sitl_can_rx_t;
 
 /** CAN controller registers. */
 typedef struct {
     hal_sitl_can_rx_t rx[BP_CAN_RX_FIFO]; /**< Receive FIFO. */
-    uint8_t rx_head;                      /**< Oldest received frame. */
-    uint8_t rx_n;                         /**< Frames held. */
-    uint32_t rx_overruns;                 /**< Frames lost because the FIFO was full. */
+    azos_u8 rx_head;                      /**< Oldest received frame. */
+    azos_u8 rx_n;                         /**< Frames held. */
+    azos_u32 rx_overruns;                 /**< Frames lost because the FIFO was full. */
     can_frame_t tx[BP_CAN_TX_QUEUE];      /**< Transmit queue (sent in identifier order by the bus). */
-    uint8_t tx_n;                         /**< Frames queued. */
-    uint16_t tec;                         /**< Transmit error counter. */
-    uint16_t rec;                         /**< Receive error counter. */
-    bool bus_off;                         /**< Bus-off: the controller does not transmit. */
+    azos_u8 tx_n;                         /**< Frames queued. */
+    azos_u16 tec;                         /**< Transmit error counter. */
+    azos_u16 rec;                         /**< Receive error counter. */
+    azos_bool bus_off;                    /**< Bus-off: the controller does not transmit. */
     can_frame_t echo;                     /**< Self-reception: the last frame sent successfully. */
-    uint32_t echo_count;                  /**< Frames sent successfully. */
-    uint32_t tx_bits;                     /**< Bit times of the frames sent successfully. */
-    uint32_t bus_errors;                  /**< Error frames while sending or receiving (bus error interrupts). */
+    azos_u32 echo_count;                  /**< Frames sent successfully. */
+    azos_u32 tx_bits;                     /**< Bit times of the frames sent successfully. */
+    azos_u32 bus_errors;                  /**< Error frames while sending or receiving (bus error interrupts). */
 } hal_sitl_can_hw_t;
 
 /** Byte FIFO of a UART. */
 typedef struct {
-    uint8_t b[BP_CCDL_FIFO]; /**< Bytes. */
-    uint16_t head;           /**< Oldest byte. */
-    uint16_t n;              /**< Bytes held. */
-    uint32_t overruns;       /**< Bytes lost because the FIFO was full. */
+    azos_u8 b[BP_CCDL_FIFO]; /**< Bytes. */
+    azos_u16 head;           /**< Oldest byte. */
+    azos_u16 n;              /**< Bytes held. */
+    azos_u32 overruns;       /**< Bytes lost because the FIFO was full. */
 } hal_sitl_fifo_t;
 
 /** SPI transfer: clock len bytes out of tx and into rx with chip select cs; false on failure. */
-typedef bool (*hal_sitl_spi_fn)(void *dev, uint8_t cs, const uint8_t *tx, uint8_t *rx, uint16_t len);
+typedef azos_bool (*hal_sitl_spi_fn)(void *dev, azos_u8 cs, const azos_u8 *tx, azos_u8 *rx, azos_u16 len);
 /** I2C transaction of n messages; false when a byte was not acknowledged or the bus timed out. */
-typedef bool (*hal_sitl_i2c_fn)(void *dev, hal_i2c_msg_t *msgs, uint8_t n);
+typedef azos_bool (*hal_sitl_i2c_fn)(void *dev, hal_i2c_msg_t *msgs, azos_u8 n);
 
 /** Bus hardware registers of one lane (written by the simulator and the HAL). */
 typedef struct {
-    uint32_t time_us;                                /**< Free-running timer, us. */
+    azos_u32 time_us;                                /**< Free-running timer, us. */
     hal_sitl_a429_fifo_t a429_rx[BP_A429_RX_CH];     /**< ARINC 429 receivers. */
-    uint32_t a429_tx[BP_A429_TX_FIFO];               /**< ARINC 429 transmit FIFO. */
-    uint8_t a429_tx_head;                            /**< Oldest word to send. */
-    uint8_t a429_tx_n;                               /**< Words to send. */
+    azos_u32 a429_tx[BP_A429_TX_FIFO];               /**< ARINC 429 transmit FIFO. */
+    azos_u8 a429_tx_head;                            /**< Oldest word to send. */
+    azos_u8 a429_tx_n;                               /**< Words to send. */
     hal_sitl_can_hw_t can[BP_CAN_BUSES];             /**< CAN controllers: [BP_CAN_A] actuator bus, [BP_CAN_B] engine and airframe bus. */
     hal_sitl_fifo_t ccdl_tx;                         /**< CCDL UART transmit FIFO. */
     hal_sitl_fifo_t ccdl_rx[HAL_LANES];              /**< CCDL UART receive FIFOs, by sending lane. */
-    uint8_t din;                                     /**< Discrete inputs (BP_DIN_*). */
-    uint8_t dout;                                    /**< Discrete outputs (BP_DOUT_*). */
-    uint32_t nr_capture;                             /**< Rotor speed period capture, timer counts. */
+    azos_u8 din;                                     /**< Discrete inputs (BP_DIN_*). */
+    azos_u8 dout;                                    /**< Discrete outputs (BP_DOUT_*). */
+    azos_u32 nr_capture;                             /**< Rotor speed period capture, timer counts. */
     hal_sitl_spi_fn spi;                             /**< SPI controller. */
     hal_sitl_i2c_fn i2c;                             /**< I2C controller. */
     void *dev;                                       /**< Device context of the transfer functions. */
@@ -95,20 +95,20 @@ typedef struct {
 
 /** Latest word of a catalogue label. */
 typedef struct {
-    uint32_t word;  /**< Word. */
-    uint32_t t_us;  /**< Arrival time, us. */
-    bool seen;      /**< A word has arrived since start. */
-    bool tmo;       /**< Timeout reported (cleared by a new word). */
-    bool ssm_bad;   /**< Failure-warning or test SSM reported (cleared by normal SSM). */
+    azos_u32 word;     /**< Word. */
+    azos_u32 t_us;     /**< Arrival time, us. */
+    azos_bool seen;    /**< A word has arrived since start. */
+    azos_bool tmo;     /**< Timeout reported (cleared by a new word). */
+    azos_bool ssm_bad; /**< Failure-warning or test SSM reported (cleared by normal SSM). */
 } hal_sitl_label_t;
 
 /** Latest accepted payload of a received CAN message. */
 typedef struct {
-    uint8_t data[BP_CAN_DATA_MAX]; /**< Payload. */
-    uint32_t t_us;                 /**< Arrival time, us. */
-    bool seen;                     /**< A payload was accepted since start. */
-    bool tmo;                      /**< Timeout reported (cleared by a new payload). */
-    bool invalid;                  /**< Node reports data invalid (reported once). */
+    azos_u8 data[BP_CAN_DATA_MAX]; /**< Payload. */
+    azos_u32 t_us;                 /**< Arrival time, us. */
+    azos_bool seen;                /**< A payload was accepted since start. */
+    azos_bool tmo;                 /**< Timeout reported (cleared by a new payload). */
+    azos_bool invalid;             /**< Node reports data invalid (reported once). */
     e2e_rx_t e2e;                  /**< End-to-end receiver state. */
     azos_u16 count;                /**< Payloads accepted since start (wraps). */
     azos_u8 rejects;               /**< Frames rejected in a row (end-to-end check or length; saturating). */
@@ -116,39 +116,39 @@ typedef struct {
 
 /** Result of one CBIT test. */
 typedef struct {
-    uint32_t last_us;  /**< Time of the last run, us. */
-    uint32_t runs;     /**< Runs since start. */
-    uint32_t fails;    /**< Runs that found the condition. */
-    uint32_t detail;   /**< Detail word of the last failing run. */
-    uint8_t persist;   /**< Consecutive failing runs. */
-    uint8_t passes;    /**< Consecutive passing runs. */
-    uint8_t level;     /**< Declared result BP_CB_LEVEL_* (persistence reached; cleared after as many passes). */
+    azos_u32 last_us;  /**< Time of the last run, us. */
+    azos_u32 runs;     /**< Runs since start. */
+    azos_u32 fails;    /**< Runs that found the condition. */
+    azos_u32 detail;   /**< Detail word of the last failing run. */
+    azos_u8 persist;   /**< Consecutive failing runs. */
+    azos_u8 passes;    /**< Consecutive passing runs. */
+    azos_u8 level;     /**< Declared result BP_CB_LEVEL_* (persistence reached; cleared after as many passes). */
 } hal_sitl_cbit_t;
 
 /** One fault record. */
 typedef struct {
-    uint32_t t_us;      /**< Time, us. */
-    uint16_t code;      /**< BP_FLT_* code. */
-    uint8_t sev;        /**< BP_SEV_*. */
-    uint8_t src;        /**< BP_SRC_*. */
-    const char *file;   /**< Source file of the detection site. */
-    const char *func;   /**< Function of the detection site. */
-    uint16_t line;      /**< Line of the detection site. */
-    uint32_t detail;    /**< Detail word. */
+    azos_u32 t_us;         /**< Time, us. */
+    azos_u16 code;         /**< BP_FLT_* code. */
+    azos_u8 sev;           /**< BP_SEV_*. */
+    azos_u8 src;           /**< BP_SRC_*. */
+    const azos_char *file; /**< Source file of the detection site. */
+    const azos_char *func; /**< Function of the detection site. */
+    azos_u16 line;         /**< Line of the detection site. */
+    azos_u32 detail;       /**< Detail word. */
 } hal_sitl_fault_t;
 
 /** Statistics of the present CBIT window. */
 typedef struct {
-    uint32_t a429_words[BP_A429_RX_CH];  /**< Words received. */
-    uint32_t a429_parity[BP_A429_RX_CH]; /**< Parity errors. */
-    uint32_t a429_ssm[BP_A429_RX_CH];    /**< Failure-warning or test SSM words. */
+    azos_u32 a429_words[BP_A429_RX_CH];  /**< Words received. */
+    azos_u32 a429_parity[BP_A429_RX_CH]; /**< Parity errors. */
+    azos_u32 a429_ssm[BP_A429_RX_CH];    /**< Failure-warning or test SSM words. */
     azos_u32 can_e2e[BP_CAN_BUSES];      /**< E2E errors, by bus. */
     azos_u32 can_bits[BP_CAN_BUSES];     /**< Bit times of the frames received, by bus. */
-    uint32_t ccdl[HAL_LANES];            /**< CCDL frame errors, by sending lane. */
-    uint32_t imu;                        /**< IMU transfer and checksum failures. */
-    uint32_t ain;                        /**< Analogue-input failures. */
-    uint32_t mag;                        /**< Magnetometer failures. */
-    uint32_t i2c;                        /**< I2C failures. */
+    azos_u32 ccdl[HAL_LANES];            /**< CCDL frame errors, by sending lane. */
+    azos_u32 imu;                        /**< IMU transfer and checksum failures. */
+    azos_u32 ain;                        /**< Analogue-input failures. */
+    azos_u32 mag;                        /**< Magnetometer failures. */
+    azos_u32 i2c;                        /**< I2C failures. */
 } hal_sitl_win_t;
 
 /** HAL driver state of one CAN controller. */
@@ -175,11 +175,11 @@ typedef struct {
 
 /** HAL bus driver state of one lane. */
 typedef struct {
-    bool init;                                 /**< Initialised since boot. */
-    uint32_t init_us;                          /**< Timer value at initialisation (start-up grace). */
-    uint32_t svc_us;                           /**< Timer value of the last service. */
-    uint32_t a429_ovr[BP_A429_RX_CH];          /**< Receiver overruns already reported. */
-    uint32_t ccdl_ovr[HAL_LANES];              /**< CCDL overruns already reported. */
+    azos_bool init;                            /**< Initialised since boot. */
+    azos_u32 init_us;                          /**< Timer value at initialisation (start-up grace). */
+    azos_u32 svc_us;                           /**< Timer value of the last service. */
+    azos_u32 a429_ovr[BP_A429_RX_CH];          /**< Receiver overruns already reported. */
+    azos_u32 ccdl_ovr[HAL_LANES];              /**< CCDL overruns already reported. */
     hal_sitl_label_t a429[BA_N];               /**< Labels. */
     hal_sitl_canmsg_t can[BR_N];               /**< Received CAN messages. */
     e2e_tx_t can_tx[BT_N];                     /**< Sent CAN messages. */
@@ -187,62 +187,62 @@ typedef struct {
     hal_sitl_route_rx_t route;                 /**< Route reassembly. */
     hdlc_rx_t ccdl[HAL_LANES];                 /**< CCDL deframers, by sending lane. */
     hal_gnss_t gnss;                           /**< Last coherent GNSS fix. */
-    uint32_t gnss_us;                          /**< Arrival of its latitude word, us. */
-    bool gnss_have;                            /**< A coherent fix was assembled. */
-    uint16_t imu_cntr;                         /**< Last IMU sample counter. */
-    uint32_t imu_cntr_us;                      /**< When it last changed, us. */
-    bool imu_diag;                             /**< IMU diagnostic fault reported. */
-    bool imu_stale;                            /**< IMU stale fault reported. */
-    uint32_t ain_us;                           /**< Time of the last analogue-input frame, us. */
-    bool ain_done;                             /**< A frame was read at ain_us. */
-    bool ain_ok;                               /**< Its CRC and status were good. */
-    float ain_v[BP_ADS_CH];                    /**< Channel voltages of the last good frame, V. */
-    bool exc_bad;                              /**< Excitation fault reported. */
-    uint32_t mag_us;                           /**< Time of the last magnetometer read, us. */
-    bool mag_bad;                              /**< Magnetometer status fault reported. */
+    azos_u32 gnss_us;                          /**< Arrival of its latitude word, us. */
+    azos_bool gnss_have;                       /**< A coherent fix was assembled. */
+    azos_u16 imu_cntr;                         /**< Last IMU sample counter. */
+    azos_u32 imu_cntr_us;                      /**< When it last changed, us. */
+    azos_bool imu_diag;                        /**< IMU diagnostic fault reported. */
+    azos_bool imu_stale;                       /**< IMU stale fault reported. */
+    azos_u32 ain_us;                           /**< Time of the last analogue-input frame, us. */
+    azos_bool ain_done;                        /**< A frame was read at ain_us. */
+    azos_bool ain_ok;                          /**< Its CRC and status were good. */
+    azos_f32 ain_v[BP_ADS_CH];                 /**< Channel voltages of the last good frame, V. */
+    azos_bool exc_bad;                         /**< Excitation fault reported. */
+    azos_u32 mag_us;                           /**< Time of the last magnetometer read, us. */
+    azos_bool mag_bad;                         /**< Magnetometer status fault reported. */
     azos_f32 mag_nt[BP_ADIS_AXES];             /**< Field of the last good magnetometer frame, nT. */
     azos_f32 mag_temp_c;                       /**< Its temperature, deg C. */
     azos_u32 mag_ok_us;                        /**< Time of the last good frame, us. */
     azos_bool mag_have;                        /**< A good frame was read since start. */
-    uint8_t eng_sw[HAL_ENGINES];               /**< Last valid engine switch positions. */
-    bool nr_bad;                               /**< Rotor speed signal fault reported. */
-    float vbus;                                /**< Last good bus voltage, V. */
-    uint32_t page_crc[BP_FRAM_PAGES];          /**< CRC-32 of each NVM page as last learnt. */
-    uint8_t page_known;                        /**< Pages whose CRC is known (bit per page). */
-    uint8_t page_next;                         /**< Page checked by the next NVM CBIT run. */
-    uint32_t maint_word;                       /**< Last maintenance word sent. */
-    uint32_t maint_us;                         /**< When it was sent, us. */
-    uint8_t maint_seq;                         /**< Its sequence counter. */
+    azos_u8 eng_sw[HAL_ENGINES];               /**< Last valid engine switch positions. */
+    azos_bool nr_bad;                          /**< Rotor speed signal fault reported. */
+    azos_f32 vbus;                             /**< Last good bus voltage, V. */
+    azos_u32 page_crc[BP_FRAM_PAGES];          /**< CRC-32 of each NVM page as last learnt. */
+    azos_u8 page_known;                        /**< Pages whose CRC is known (bit per page). */
+    azos_u8 page_next;                         /**< Page checked by the next NVM CBIT run. */
+    azos_u32 maint_word;                       /**< Last maintenance word sent. */
+    azos_u32 maint_us;                         /**< When it was sent, us. */
+    azos_u8 maint_seq;                         /**< Its sequence counter. */
     azos_u8 maint_page;                        /**< Page of CBIT results it carried (BP_MAINT_PAGES in turn). */
-    uint32_t wrap_word;                        /**< Last word received back from the transmitter. */
-    uint32_t wrap_us;                          /**< When it was received, us. */
+    azos_u32 wrap_word;                        /**< Last word received back from the transmitter. */
+    azos_u32 wrap_us;                          /**< When it was received, us. */
     hal_sitl_cbit_t cbit[BP_CB_N];             /**< CBIT results. */
     hal_sitl_win_t win;                        /**< Statistics of the present CBIT window. */
     hal_sitl_fault_t log[BP_FLT_LOG];          /**< Fault records (ring). */
-    uint8_t log_head;                          /**< Next record. */
-    uint32_t log_count;                        /**< Records written since start. */
-    uint16_t flt_count[BP_FLT_SLOTS];          /**< Detections per code (saturating). */
-    uint32_t flt_last_us[BP_FLT_SLOTS];        /**< Time of the last record per code, us. */
+    azos_u8 log_head;                          /**< Next record. */
+    azos_u32 log_count;                        /**< Records written since start. */
+    azos_u16 flt_count[BP_FLT_SLOTS];          /**< Detections per code (saturating). */
+    azos_u32 flt_last_us[BP_FLT_SLOTS];        /**< Time of the last record per code, us. */
 } hal_sitl_drv_t;
 
 /** Report a detected failure, recording the detection site. */
 #define HAL_SITL_FAULT(d, hw, code, sev, src, detail) \
-    hal_sitl_bus_fault((d), (hw)->time_us, (code), (sev), (src), __FILE__, __func__, (uint16_t)__LINE__, (detail))
+    hal_sitl_bus_fault((d), (hw)->time_us, (code), (sev), (src), __FILE__, __func__, (azos_u16)__LINE__, (detail))
 
 /** The same report under the name tools/check_rules.py recognises as a fault report. */
 #define HAL_FAULT_SITL(d, hw, code, sev, src, detail) HAL_SITL_FAULT((d), (hw), (code), (sev), (src), (detail))
 
-void hal_sitl_bus_fault(hal_sitl_drv_t *d, uint32_t t_us, uint16_t code, uint8_t sev, uint8_t src,
-                        const char *file, const char *func, uint16_t line, uint32_t detail);
-uint16_t hal_sitl_fault_count(const hal_sitl_drv_t *d, uint16_t code);
-const char *hal_sitl_cbit_name(uint8_t id);
-uint32_t hal_sitl_cbit_period(uint8_t id);
+void hal_sitl_bus_fault(hal_sitl_drv_t *d, azos_u32 t_us, azos_u16 code, azos_u8 sev, azos_u8 src,
+                        const azos_char *file, const azos_char *func, azos_u16 line, azos_u32 detail);
+azos_u16 hal_sitl_fault_count(const hal_sitl_drv_t *d, azos_u16 code);
+const azos_char *hal_sitl_cbit_name(azos_u8 id);
+azos_u32 hal_sitl_cbit_period(azos_u8 id);
 
 /* Hardware FIFO access (used by the HAL and by the simulator playing the hardware). */
-bool hal_sitl_a429_rx_push(hal_sitl_hw_t *hw, uint8_t ch, uint32_t word, uint32_t t_us);
-bool hal_sitl_a429_tx_pop(hal_sitl_hw_t *hw, uint32_t *word);
-bool hal_sitl_can_rx_push(hal_sitl_hw_t *hw, azos_u8 bus, const can_frame_t *f, uint32_t t_us);
-bool hal_sitl_fifo_push(hal_sitl_fifo_t *q, uint8_t b);
-bool hal_sitl_fifo_pop(hal_sitl_fifo_t *q, uint8_t *b);
+azos_bool hal_sitl_a429_rx_push(hal_sitl_hw_t *hw, azos_u8 ch, azos_u32 word, azos_u32 t_us);
+azos_bool hal_sitl_a429_tx_pop(hal_sitl_hw_t *hw, azos_u32 *word);
+azos_bool hal_sitl_can_rx_push(hal_sitl_hw_t *hw, azos_u8 bus, const can_frame_t *f, azos_u32 t_us);
+azos_bool hal_sitl_fifo_push(hal_sitl_fifo_t *q, azos_u8 b);
+azos_bool hal_sitl_fifo_pop(hal_sitl_fifo_t *q, azos_u8 *b);
 
 #endif /* HAL_SITL_BUS_H */

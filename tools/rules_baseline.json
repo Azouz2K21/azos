@@ -116,27 +116,6 @@
   "apps/fcs/src/fcs_nav.c": 110,
   "apps/fcs/src/fcs_p0_io.c": 92,
   "apps/fcs/src/fcs_util.c": 28,
-  "apps/fcs/src/fcs_vote.c": 93,
-  "hal/drivers/a429.c": 89,
-  "hal/drivers/a429.h": 40,
-  "hal/drivers/bus_icd.c": 80,
-  "hal/drivers/bus_icd.h": 57,
-  "hal/drivers/can.c": 111,
-  "hal/drivers/can.h": 26,
-  "hal/drivers/crc.c": 61,
-  "hal/drivers/crc.h": 23,
-  "hal/drivers/e2e.c": 26,
-  "hal/drivers/e2e.h": 15,
-  "hal/drivers/hdlc.c": 32,
-  "hal/drivers/hdlc.h": 14,
-  "hal/drivers/i2c.c": 35,
-  "hal/drivers/i2c.h": 24,
-  "hal/drivers/spi.c": 64,
-  "hal/drivers/spi.h": 34,
-  "hal/include/hal.h": 110,
-  "hal/sitl/hal_sitl.c": 10,
-  "hal/sitl/hal_sitl.h": 35,
-  "hal/sitl/hal_sitl_bus.c": 341,
-  "hal/sitl/hal_sitl_bus.h": 127
+  "apps/fcs/src/fcs_vote.c": 93
  }
 }
