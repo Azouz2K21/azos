@@ -487,7 +487,7 @@ static void injected(jbuf_t *b)
         char dt[DT_INJ_MAX][DT_INJ_TEXT];
         int nd = drivetrain_injected(&W.dt, dt, DT_INJ_MAX);
         for (i = 0; i < nd; i++) {
-            snprintf(t, sizeof(t), "%s", dt[i]);
+            snprintf(t, sizeof(t), "%.*s", (int)(sizeof(t) - 1u), dt[i]); /* bounded for gcc 13 */
             ADD();
         }
     }
