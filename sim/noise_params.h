@@ -1521,9 +1521,10 @@
 #define NZP_TAT_LAG 2.0
 
 /**
- * TAT resolution 0.25 deg C.
+ * TAT resolution 0.25 deg C, deg C.
  *
- * ARINC 429 label 211. Source: standard: ARINC 429 label 211. Status: assumed.
+ * ARINC 429 label 211. Source: icd: avionics-buses.md section 2, label catalogue (label 211, BNR,
+ * 0.25 deg C).
  */
 #define NZP_TAT_LSB 0.25
 
@@ -1556,21 +1557,24 @@
 /**
  * Declination, rad (east positive), WMM2025 at the origin.
  *
- * Source: standard: WMM2025 at the origin. Status: assumed.
+ * WMM2025 near 52 N 5 E, the start location before pull request #55; the default origin is now KSEA
+ * (see assumed-data.md). Source: assumed. Status: assumed.
  */
 #define NZP_MAG_DECL (2.6 * NZP_D2R)
 
 /**
  * Inclination, rad (down positive), WMM2025 at the origin.
  *
- * Source: standard: WMM2025 at the origin. Status: assumed.
+ * WMM2025 near 52 N 5 E, the start location before pull request #55; the default origin is now KSEA
+ * (see assumed-data.md). Source: assumed. Status: assumed.
  */
 #define NZP_MAG_INCL (67.6 * NZP_D2R)
 
 /**
  * Total intensity, nT, WMM2025 at the origin.
  *
- * Source: standard: Total intensity, nT, WMM2025 at the origin. Status: assumed.
+ * WMM2025 near 52 N 5 E, the start location before pull request #55; the default origin is now KSEA
+ * (see assumed-data.md). Source: assumed. Status: assumed.
  */
 #define NZP_MAG_F 49500.0
 

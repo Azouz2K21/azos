@@ -169,15 +169,17 @@
 /**
  * Airspeed at which the speed shaker starts, m/s.
  *
- * 148 kt, 8 % below the never-exceed speed; no flight manual. Source: assumed. Status: assumed.
+ * 148 kt, 7 kt below the 155 KIAS VNE at MSL of UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January
+ * 2026, validation of EASA.R.009), section 15 EC135 T2+, III.8. Source: assumed. Status: assumed.
  */
 #define CUE_VNE_ONSET 76.0f
 
 /**
  * Never-exceed speed: full speed shaker, m/s.
  *
- * 160 kt; the model's structural limit is 95 m/s; no flight manual for the simulated aircraft.
- * Source: assumed. Status: assumed.
+ * 160 kt, above the 155 KIAS VNE at MSL of UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026,
+ * validation of EASA.R.009), section 15 EC135 T2+, III.8 (see assumed-data.md); the model's
+ * structural limit is 95 m/s. Source: assumed. Status: assumed.
  */
 #define CUE_VNE 82.0f
 
@@ -192,8 +194,9 @@
 /**
  * Rotor speed at which the low-rotor shaker starts, %.
  *
- * Above the ROTOR LOW alert at 95 %, so the shaker comes first; no flight manual. Source: assumed.
- * Status: assumed.
+ * The shaker starts at the power-on minimum rotor speed; ROTOR LOW alert at 95 %. Source:
+ * datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009),
+ * section 15 EC135 T2+, III.9 (power-on minimum rotor speed 97 %).
  */
 #define CUE_NR_ONSET 97.0f
 

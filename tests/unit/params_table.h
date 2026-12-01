@@ -2152,7 +2152,7 @@ static const prm_row_t k_param_rows[] = {
     { "HELI_Z_TR", (double)(HELI_Z_TR), -1.0, -3.0, 1.0, 2 },
     { "HELI_K_TR", (double)(HELI_K_TR), 250.0, 50.0, 1000.0, 2 },
     { "HELI_KV_TR", (double)(HELI_KV_TR), 120.0, 0.0, 500.0, 2 },
-    { "HELI_A_TR", (double)(HELI_A_TR), 0.8, 0.3, 2.0, 2 },
+    { "HELI_A_TR", (double)(HELI_A_TR), 0.785, 0.3, 2.0, 2 },
     { "HELI_TR_PITCH0", (double)(HELI_TR_PITCH0), 7.0, 0.0, 15.0, 2 },
     { "HELI_TR_PITCH_RANGE", (double)(HELI_TR_PITCH_RANGE), 18.0, 5.0, 40.0, 2 },
     { "HELI_TR_KAPPA", (double)(HELI_TR_KAPPA), 1.2, 1.0, 1.5, 2 },

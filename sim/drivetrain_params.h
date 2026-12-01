@@ -51,15 +51,16 @@
 /**
  * Default fuel load (full tanks), kg.
  *
- * Source: sum of the tank capacities below. Source: assumed. Status: assumed.
+ * Full tanks: 560 kg, the usable fuel of the TCDS (DT_MAIN_CAP_KG). Source: definition: sum of the
+ * tank capacities.
  */
 #define DT_FUEL_DEFAULT_KG (DT_MAIN_CAP_KG + 2.0 * DT_SUPPLY_CAP_KG)
 
 /**
  * Zero-fuel mass (crew, payload and empty aircraft), kg.
  *
- * Source: DT_MASS_REF_KG less full fuel, so that a start with full tanks keeps the reference mass
- * of the flight model. Source: assumed. Status: assumed.
+ * A start with full tanks keeps the reference mass of the flight model (HELI_MASS, assumed).
+ * Source: analysis: DT_MASS_REF_KG less DT_FUEL_DEFAULT_KG, by construction.
  */
 #define DT_ZFM_KG (DT_MASS_REF_KG - DT_FUEL_DEFAULT_KG)
 
@@ -68,8 +69,10 @@
 /**
  * Main tank capacity, kg.
  *
- * Class figure: about 560 kg usable in all tanks (H135 class). Source: design: Class figure: about
- * 560 kg usable in all tanks. Status: imported.
+ * The usable fuel less the two supply tanks (2 x DT_SUPPLY_CAP_KG). Source: analysis: 700.5 l
+ * usable fuel (UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009),
+ * section 15 EC135 T2+, III.7.1, tank from s/n 0250) at 0.80 kg/l (Jet A-1, ASTM D1655: 0.775 to
+ * 0.840 kg/l at 15 deg C) is 560 kg.
  */
 #define DT_MAIN_CAP_KG 500.0
 

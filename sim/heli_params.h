@@ -33,8 +33,9 @@
 /**
  * Engines in the model, count.
  *
- * Valid range 1 .. 2 count. Source: datasheet: H135 (EC135), twin-engine (EASA TCDS R.009). Status:
- * imported.
+ * Valid range 1 .. 2 count. Source: datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026,
+ * validation of EASA.R.009), section 15 EC135 T2+, III.2 and III.5.1 (two independent free
+ * turbines, 2 x Arrius 2B2).
  */
 #define HELI_ENGINES 2
 
@@ -57,9 +58,9 @@
 /**
  * Reference aircraft mass (when the inputs give none), kg.
  *
- * an operating mass between the empty mass of the class (about 1500 kg) and its maximum take-off
- * mass (2910 kg). Valid range 1500.0 .. 3500.0 kg. Source: assumed: H135 class, maximum take-off
- * mass from EASA TCDS R.009. Status: assumed.
+ * An operating mass between the empty mass of the class (about 1500 kg) and the 2910 kg maximum
+ * mass of UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009), section
+ * 15 EC135 T2+, III.12. Valid range 1500.0 .. 3500.0 kg. Source: assumed. Status: assumed.
  */
 #define HELI_MASS 2700.0
 
@@ -179,15 +180,16 @@
  * Main rotor blades, count.
  *
  * with solidity 0.075 and radius 5.1 m: chord 0.30 m. Valid range 2 .. 7 count. Source: datasheet:
- * H135 (EC135), four-blade bearingless main rotor (EASA TCDS R.009). Status: imported.
+ * UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009), section 15 EC135
+ * T2+, III.2 (bearingless main rotor, 4 blades).
  */
 #define HELI_N_BLADES 4
 
 /**
  * Main rotor radius, m.
  *
- * Valid range 3.0 .. 8.0 m. Source: datasheet: H135 (EC135), main rotor diameter 10.2 m (EASA TCDS
- * R.009). Status: imported.
+ * Valid range 3.0 .. 8.0 m. Source: datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026,
+ * validation of EASA.R.009), section 15 EC135 T2+, III.4.2 (main rotor diameter 10.20 m).
  */
 #define HELI_R_MR 5.1
 
@@ -226,8 +228,9 @@
 /**
  * Main rotor speed at 100 % NR, rad/s.
  *
- * 396 rpm, tip speed 212 m/s, the usual 200 to 220 m/s of a light helicopter. Valid range 25.0 ..
- * 60.0 rad/s. Source: assumed: H135 class (about 395 rpm). Status: assumed.
+ * 396 rpm, tip speed 212 m/s, the usual 200 to 220 m/s of a light helicopter; the TCDS gives rotor
+ * speed limits in % only, and no public figure in rpm was found. Valid range 25.0 .. 60.0 rad/s.
+ * Source: assumed. Status: assumed.
  */
 #define HELI_OMEGA0 41.5
 
@@ -592,10 +595,11 @@
 /**
  * Tail rotor (duct) disc area, m^2.
  *
- * a fan of about 1.0 m diameter. Valid range 0.3 .. 2.0 m^2. Source: assumed: H135 class (Fenestron
- * of about 1 m). Status: assumed.
+ * pi D^2 / 4 of the 1.00 m Fenestron (0.8 before the check). Valid range 0.3 .. 2.0 m^2. Source:
+ * datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009),
+ * section 15 EC135 T2+, III.4.3 (tail rotor diameter 1.00 m).
  */
-#define HELI_A_TR 0.8
+#define HELI_A_TR 0.785
 
 /**
  * Tail rotor pitch with the tail servo centred, deg.
@@ -780,15 +784,19 @@
 /**
  * Engine power at N1 100 % (sea level, ISA), W.
  *
- * Valid range 200000.0 .. 1000000.0 W. Source: assumed: H135 class turboshaft (Arrius 2B2 or
- * PW206B2) take-off power of about 470 kW. Status: assumed.
+ * The Arrius 2B2 take-off rating is 480 kW at N1 99.9 % (EASA TCDS E.029 Arrius 2 series, Issue 09
+ * (15 March 2019), III.6 and IV.4.1); the model keeps 500 kW because the cue analysis
+ * (CUE_TQF_PER_N1) rests on it. Valid range 200000.0 .. 1000000.0 W. Source: assumed. Status:
+ * assumed.
  */
 #define HELI_P_ENG_REF 500000.0
 
 /**
  * Maximum continuous power of one engine: 100 % torque at 100 % NR, W.
  *
- * Valid range 200000.0 .. 1000000.0 W. Source: assumed: H135 class. Status: assumed.
+ * The Arrius 2B2 maximum continuous rating is 432 kW (EASA TCDS E.029 Arrius 2 series, Issue 09 (15
+ * March 2019), III.6); the model keeps 450 kW, the 100 % torque of the flight software
+ * (CUE_W_PER_TQ). Valid range 200000.0 .. 1000000.0 W. Source: assumed. Status: assumed.
  */
 #define HELI_P_MCP 450000.0
 
@@ -796,8 +804,9 @@
  * Gas generator speed of ground idle: the power map gives zero power there, and hot and hung starts
  * act below it, %.
  *
- * Valid range 40.0 .. 80.0 %. Source: assumed: usual ground idle of a free-turbine turboshaft.
- * Status: assumed.
+ * Zero-power point of the model's power map, above the 60 % minimum stabilised N1 of the Arrius 2B2
+ * (EASA TCDS E.029 Arrius 2 series, Issue 09 (15 March 2019), IV.4.1). Valid range 40.0 .. 80.0 %.
+ * Source: assumed. Status: assumed.
  */
 #define HELI_N1_IDLE 62.0
 
@@ -852,7 +861,9 @@
 /**
  * Largest steady gas generator speed (overspeed protection of the engine control), %.
  *
- * Valid range 100.0 .. 130.0 %. Source: assumed. Status: assumed.
+ * Overspeed protection of the model, above the 105.5 % N1 of the Arrius 2B2 30-second OEI rating
+ * (EASA TCDS E.029 Arrius 2 series, Issue 09 (15 March 2019), IV.4.1). Valid range 100.0 .. 130.0
+ * %. Source: assumed. Status: assumed.
  */
 #define HELI_N1_MAX 112.0
 
@@ -992,8 +1003,9 @@
 /**
  * Engine oil pressure at 100 % N1 (proportional to N1), bar.
  *
- * Valid range 1.0 .. 10.0 bar. Source: assumed: usual turboshaft oil pressure of 3 to 6 bar.
- * Status: assumed.
+ * Within the Arrius 2B2 limits of 130 kPa minimum in flight and 1000 kPa maximum when starting
+ * (EASA TCDS E.029 Arrius 2 series, Issue 09 (15 March 2019), IV.3.2); the normal pressure is not
+ * published. Valid range 1.0 .. 10.0 bar. Source: assumed. Status: assumed.
  */
 #define HELI_OIL_P100 4.5
 
@@ -1398,7 +1410,9 @@
  * True airspeed above which the structure fails (well above the VNE of the class, about 80 m/s),
  * m/s.
  *
- * Valid range 60.0 .. 150.0 m/s. Source: assumed. Status: assumed.
+ * About 1.2 times the 155 KIAS (79.7 m/s) VNE at MSL of UK CAA TCDS UK.TC.R.00064 Issue 03 (29
+ * January 2026, validation of EASA.R.009), section 15 EC135 T2+, III.8: a structural failure for
+ * the crash detector. Valid range 60.0 .. 150.0 m/s. Source: assumed. Status: assumed.
  */
 #define HELI_VMAX_STRUCT 95.0
 
@@ -1421,7 +1435,9 @@
 /**
  * Rotor speed above which the rotor fails (overspeed), %.
  *
- * Valid range 105.0 .. 150.0 %. Source: assumed. Status: assumed.
+ * Well above the 106 % power-off maximum rotor speed of UK CAA TCDS UK.TC.R.00064 Issue 03 (29
+ * January 2026, validation of EASA.R.009), section 15 EC135 T2+, III.9: a rotor failure for the
+ * crash detector. Valid range 105.0 .. 150.0 %. Source: assumed. Status: assumed.
  */
 #define HELI_NR_OVERSPEED 125.0
 

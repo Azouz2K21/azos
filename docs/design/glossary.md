@@ -5703,7 +5703,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `HELI_Z_TR` | `(-1.0)` |  | m | Tail rotor position on the body z axis: 1 m above the reference point (z down, so negative) |
 | `HELI_K_TR` | `250.0` |  | N/deg | Tail rotor thrust per degree of blade pitch at 100 % NR |
 | `HELI_KV_TR` | `120.0` |  | N s/m | Tail rotor thrust lost per m/s of sideways air through the duct, at 100 % NR |
-| `HELI_A_TR` | `0.8` |  | m^2 | Tail rotor (duct) disc area |
+| `HELI_A_TR` | `0.785` |  | m^2 | Tail rotor (duct) disc area |
 | `HELI_TR_PITCH0` | `7.0` |  | deg | Tail rotor pitch with the tail servo centred |
 | `HELI_TR_PITCH_RANGE` | `18.0` |  | deg | Tail rotor pitch change from centre to full tail servo |
 | `HELI_TR_KAPPA` | `1.2` |  |  | Induced power factor of the tail rotor |
@@ -6186,7 +6186,7 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `NZP_TAT_CAL` | `0.1` |  | deg C | RTD calibration error, 1 sigma |
 | `NZP_TAT_WHITE` | `0.05` |  | deg C | TAT noise, 1 sigma |
 | `NZP_TAT_LAG` | `2.0` |  | s | Probe time constant |
-| `NZP_TAT_LSB` | `0.25` |  |  | TAT resolution 0.25 deg C |
+| `NZP_TAT_LSB` | `0.25` |  | deg C | TAT resolution 0.25 deg C |
 | `NZP_TAT_HEAT_A` | `2.0` |  |  | TAT probe heater current, A |
 | `NZP_TAT_OPEN_C` | `500.0` |  | deg C | Reading of an open-circuit RTD (input clamps high) |
 | `NZP_TAT_ICE_C` | `0.0` |  | deg C | An iced probe reads the ice temperature |
