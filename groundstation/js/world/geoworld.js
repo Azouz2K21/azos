@@ -88,7 +88,10 @@ export class GeoWorld {
     store.on('status', (s) => this._simStatus(s));
     this.offMode = settings.onMode(() => this._apply());
     this.offStatus = settings.onStatus(() => (this.overlayAge = 0));
-    this.offOrigin = geo.onOrigin(() => this._simHint());
+    this.offOrigin = geo.onOrigin(() => {
+      this._simHint();
+      if (this.mode === null) this._apply(); // the origin is now known: load the world there
+    });
     settings.loadLocalConfig();
     this._apply();
   }
@@ -109,7 +112,7 @@ export class GeoWorld {
 
   /** Real ground shown but the simulator flies on flat ground: say how to give it the terrain. */
   _simHint() {
-    if (this.mode !== 'procedural' && this.simTerrain === false) {
+    if (this.mode !== 'procedural' && this.mode !== null && this.simTerrain === false) {
       const o = geo.getOrigin();
       settings.report('sim', 'info', `Simulator ground is flat here (no terrain grid). For real terrain under the skids run: ` +
         `python tools/build_terrain.py --lat ${o.lat.toFixed(6)} --lon ${o.lon.toFixed(6)}, then set the origin again`);
@@ -124,6 +127,9 @@ export class GeoWorld {
     const k = settings.keyInfo();
     const keyTag = k.source + k.masked;
     if (mode === this.mode && (mode !== 'google' || keyTag === this.keyTag)) return;
+    // the real worlds wait until the origin is known (the simulator's status, or the one this
+    // browser saw last): no tiles are fetched for a place the aircraft is not at
+    if (mode !== 'procedural' && !geo.originKnown()) return;
     this.mode = mode;
     this.keyTag = keyTag;
     const token = ++this.applyToken;

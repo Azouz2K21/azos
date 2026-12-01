@@ -44,5 +44,7 @@ void pad_sim_cue(const world_t *w, pad_cue_t *cue);
 void pad_sim_inputs(const world_t *w, pad_hin_t *in);
 /** Camera button presses since start (the ground station follows the count). */
 unsigned pad_sim_camera_count(void);
+/** Glance-at-the-panel presses (D-pad left) since start (the ground station follows the count). */
+unsigned pad_sim_glance_count(void);
 
 #endif /* SIM_PAD_SIM_H */

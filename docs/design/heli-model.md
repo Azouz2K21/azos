@@ -143,9 +143,12 @@ the ground station draws the same code into canvas textures.
 The pilot's design eye is `AIRCRAFT.EYE` = body (1.42, 0.18, 0.38), model (0.38, 0.18, -1.42):
 0.76 m above the seat pan, 0.77 m from the displays. Looking level, the windscreen centre post is
 to the left and the glareshield edge 15 deg down; the display centres are 31 deg down, so a
-cockpit view should rest well nose down. The ground station's rests 24 deg down and 15 deg left,
-toward the panel centre (`CAMERA.COCKPIT.BASE_PITCH`, `BASE_YAW`, with a 64 deg field of view), so
-that the five displays are in view beside the windscreen.
+cockpit view cannot show all of them and much of the outside at once. The ground station's
+cockpit camera rests straight ahead and 12 deg down with a 64 deg vertical field of view
+(`CAMERA.COCKPIT.BASE_YAW`, `BASE_PITCH`, `CAMERA.FOV.COCKPIT`): the horizon in the upper third
+of the view, the PFD and the engine display whole, the rest of the panel in part. P (or D-pad
+left) eases to a glance at the panel, 15 deg left and 24 deg down at the same field of view
+(`CAMERA.COCKPIT.GLANCE`), with all five displays in view, and back.
 The simulator sends the same point to the image generator (`IG_EYE_*` in `sim/ig_params.h`, CIGI
 View Control); `tools/check_rules.py --check` fails when the two differ.
 

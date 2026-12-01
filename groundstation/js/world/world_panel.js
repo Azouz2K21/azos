@@ -206,14 +206,21 @@ export function worldCard({ store, send, onReset }) {
     simGeo = g;
     const o = { lat: g.lat, lon: g.lon, elev: Number.isFinite(g.elev) ? g.elev : 0, name: g.name || '' };
     if (!sameOrigin(o, geo.getOrigin())) geo.setOrigin(o);
+    else geo.confirmOrigin();
     renderNow();
   });
   geo.onOrigin(() => renderNow());
 
   function renderNow() {
     const o = geo.getOrigin();
+    const src = geo.originSource();
+    if (!src) {
+      setText(nowEl, '---  waiting for the simulator');
+      return;
+    }
     const terr = simGeo && sameOrigin(simGeo, o) ? (simGeo.terrain ? ', sim terrain' : ', sim flat') : '';
-    setText(nowEl, `${o.name || 'origin'}  ${o.lat.toFixed(5)} ${o.lon.toFixed(5)}  ${Math.round(o.elev)} m${terr}`);
+    const was = src === 'saved' ? ', last seen here: waiting for the simulator' : '';
+    setText(nowEl, `${o.name || 'origin'}  ${o.lat.toFixed(5)} ${o.lon.toFixed(5)}  ${Math.round(o.elev)} m${terr}${was}`);
   }
 
   function renderSettings() {
