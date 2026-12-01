@@ -1,0 +1,233 @@
+/* GENERATED from faults/hal_bus.ini by tools/gen_faults.py - do not edit. */
+/**
+ * @file bus_faults.h
+ * @brief Fault codes of the HAL bus drivers (ARINC 429, MIL-STD-1553B, RS-422 and the other buses
+ *        of bus_params.h).
+ *
+ * Code space: HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_SITL_FAULT): group (1-7) in
+ * the high byte, index (0-31) in the low byte. Every code, its severity, text, detection, crew
+ * alert and maintenance message is defined in faults/hal_bus.ini; change it there and run python
+ * tools/gen_faults.py (docs/design/fault-catalogue.md).
+ */
+#ifndef BUS_FAULTS_H
+#define BUS_FAULTS_H
+
+#define BP_FLT_A429_PARITY 0x0101u      /**< Word with even parity. Detail: channel << 8 | label. */
+/** Word with the SDI of another installation. Detail: channel << 8 | label. */
+#define BP_FLT_A429_SDI 0x0102u
+/** SSM failure warning or test (onset). Detail: SSM << 12 | channel << 8 | label. */
+#define BP_FLT_A429_SSM 0x0103u
+/** Label not refreshed within its timeout (onset). Detail: channel << 8 | label. */
+#define BP_FLT_A429_TIMEOUT 0x0104u
+#define BP_FLT_A429_BCD 0x0105u         /**< BCD digit above 9. Detail: channel << 8 | label. */
+/** Label not in the receiver's catalogue. Detail: channel << 8 | label. */
+#define BP_FLT_A429_LABEL 0x0106u
+#define BP_FLT_A429_OVERRUN 0x0107u     /**< Receive FIFO overrun. Detail: channel. */
+/** Transmit FIFO full: a word was not sent. Detail: label. */
+#define BP_FLT_A429_TXFULL 0x0108u
+/** GNSS fix words not from one burst: fix not used. Detail: label. */
+#define BP_FLT_GNSS_TEAR 0x0109u
+/** Payload CRC wrong (corrupt or masquerade). Detail: message index. */
+#define BP_FLT_CAN_E2E_CRC 0x0201u
+/** Alive counter repeated (stuck sender). Detail: message index. */
+#define BP_FLT_CAN_E2E_REP 0x0202u
+/** Alive counter jumped (messages lost). Detail: message index. */
+#define BP_FLT_CAN_E2E_SEQ 0x0203u
+/** Identifier not in the receive catalogue. Detail: identifier bits 2-17. */
+#define BP_FLT_CAN_ID 0x0204u
+/** Frame with the RCI of another lane. Detail: message index. */
+#define BP_FLT_CAN_RCI 0x0205u
+/** Frame with an unexpected length. Detail: message index << 8 | DLC. */
+#define BP_FLT_CAN_DLC 0x0206u
+/** Message not refreshed within its timeout (onset). Detail: message index. */
+#define BP_FLT_CAN_TIMEOUT 0x0207u
+/** Controller bus-off (onset). Detail: transmit error count. */
+#define BP_FLT_CAN_BUSOFF 0x0208u
+#define BP_FLT_CAN_OVERRUN 0x0209u      /**< Receive FIFO overrun. Detail: frames lost. */
+/** Transmit queue full: a command was not sent. Detail: message index. */
+#define BP_FLT_CAN_TXFULL 0x020Au
+/** Node reports its data invalid (onset). Detail: message index. */
+#define BP_FLT_CAN_STATUS 0x020Bu
+/** Controller error passive (onset). Detail: TEC << 8 | REC. */
+#define BP_FLT_CAN_PASSIVE 0x020Cu
+/** Alive counter skipped one value: a message was lost, data accepted. Detail: message index. */
+#define BP_FLT_CAN_E2E_LOST 0x020Du
+/** Error frames on the bus (bus error interrupt). Detail: error frames since the last report. */
+#define BP_FLT_CAN_BUSERR 0x020Eu
+#define BP_FLT_CCDL_FCS 0x0301u         /**< Frame check sequence wrong. Detail: sending lane. */
+#define BP_FLT_CCDL_ABORT 0x0302u       /**< Frame aborted or too long. Detail: sending lane. */
+/** Frame with the address of another lane. Detail: sending lane << 8 | address. */
+#define BP_FLT_CCDL_ADDR 0x0303u
+/** Frame too short, wrong control field or channel. Detail: sending lane. */
+#define BP_FLT_CCDL_FORMAT 0x0304u
+#define BP_FLT_CCDL_RXOVR 0x0305u       /**< Receive FIFO overrun. Detail: sending lane. */
+/** Transmit FIFO full: a message was not sent. Detail: channel. */
+#define BP_FLT_CCDL_TXFULL 0x0306u
+/** Frame shorter than header and FCS. Detail: sending lane. */
+#define BP_FLT_CCDL_SHORT 0x0307u
+#define BP_FLT_IMU_XFER 0x0401u         /**< IMU SPI transfer failed. Detail: 0. */
+#define BP_FLT_IMU_SUM 0x0402u          /**< IMU burst checksum wrong. Detail: checksum received. */
+#define BP_FLT_IMU_DIAG 0x0403u         /**< IMU diagnostic flags set (onset). Detail: DIAG_STAT. */
+#define BP_FLT_IMU_STALE 0x0404u        /**< IMU sample counter stopped (onset). Detail: counter. */
+#define BP_FLT_AIN_XFER 0x0411u         /**< Analogue-input SPI transfer failed. Detail: 0. */
+/** Analogue-input frame CRC wrong. Detail: CRC received. */
+#define BP_FLT_AIN_CRC 0x0412u
+/** Analogue-input status: data not ready or device error. Detail: STATUS. */
+#define BP_FLT_AIN_STATUS 0x0413u
+/** RVDT excitation monitor out of range (onset). Detail: mV. */
+#define BP_FLT_AIN_EXC 0x0414u
+#define BP_FLT_MAG_XFER 0x0415u         /**< Magnetometer SPI transfer failed. Detail: 0. */
+#define BP_FLT_MAG_CRC 0x0416u          /**< Magnetometer frame CRC wrong. Detail: CRC received. */
+/** Magnetometer overflow or self-test failure (onset). Detail: STATUS. */
+#define BP_FLT_MAG_STATUS 0x0417u
+/** Transaction not acknowledged after retries. Detail: address. */
+#define BP_FLT_I2C_NACK 0x0501u
+#define BP_FLT_I2C_RETRY 0x0502u        /**< Transaction retried. Detail: address. */
+#define BP_FLT_I2C_RANGE 0x0503u        /**< Power monitor reading out of range. Detail: raw. */
+/** Power monitor reads disagree. Detail: raw difference. */
+#define BP_FLT_I2C_AGREE 0x0504u
+#define BP_FLT_I2C_ID 0x0505u           /**< Device ID wrong (I/O test). Detail: address. */
+#define BP_FLT_I2C_TEMP 0x0506u         /**< Temperature reading implausible. Detail: raw. */
+#define BP_FLT_NVM_RANGE 0x0507u        /**< NVM access outside the FRAM. Detail: address. */
+/** Engine switch with both contacts closed. Detail: engine. */
+#define BP_FLT_DIN_SWITCH 0x0601u
+#define BP_FLT_NR_SIGNAL 0x0602u        /**< Rotor speed pickup: no signal (onset). Detail: 0. */
+/** CBIT: ARINC 429 parity error rate. Detail: channel << 16 | errors. */
+#define BP_FLT_CB_A429_PARITY 0x0701u
+/** CBIT: ARINC 429 SSM error rate. Detail: channel << 16 | words. */
+#define BP_FLT_CB_A429_SSM 0x0702u
+/** CBIT: ARINC 429 label refresh. Detail: channel << 8 | label. */
+#define BP_FLT_CB_A429_REFRESH 0x0703u
+/** CBIT: ARINC 429 wrap-around word missing or different. Detail: word received. */
+#define BP_FLT_CB_A429_WRAP 0x0704u
+#define BP_FLT_CB_CAN_PASSIVE 0x0705u   /**< CBIT: CAN error passive. Detail: TEC << 8 | REC. */
+#define BP_FLT_CB_CAN_BUSOFF 0x0706u    /**< CBIT: CAN bus-off. Detail: TEC. */
+#define BP_FLT_CB_CAN_E2E 0x0707u       /**< CBIT: CAN E2E error rate. Detail: errors. */
+#define BP_FLT_CB_CAN_REFRESH 0x0708u   /**< CBIT: CAN message refresh. Detail: message index. */
+#define BP_FLT_CB_CAN_LOAD 0x0709u      /**< CBIT: CAN bus load. Detail: load %. */
+/** CBIT: CAN self-reception missing or different. Detail: frames echoed. */
+#define BP_FLT_CB_CAN_WRAP 0x070Au
+/** CBIT: CCDL frame error rate. Detail: partner << 16 | errors. */
+#define BP_FLT_CB_CCDL 0x070Bu
+#define BP_FLT_CB_IMU 0x070Cu           /**< CBIT: IMU SPI failures. Detail: failures. */
+#define BP_FLT_CB_AIN 0x070Du           /**< CBIT: analogue-input SPI failures. Detail: failures. */
+#define BP_FLT_CB_MAG 0x070Eu           /**< CBIT: magnetometer SPI failures. Detail: failures. */
+#define BP_FLT_CB_I2C 0x070Fu           /**< CBIT: I2C failures. Detail: failures. */
+/** CBIT: board temperature above the warning limit. Detail: deg C x 10. */
+#define BP_FLT_CB_TEMP_WARN 0x0710u
+/** CBIT: board temperature above the failure limit or unreadable. Detail: deg C x 10. */
+#define BP_FLT_CB_TEMP_FAIL 0x0711u
+/** CBIT: power rail outside the warning band. Detail: mV. */
+#define BP_FLT_CB_VOLT_WARN 0x0712u
+/** CBIT: power rail outside the failure band or unreadable. Detail: mV. */
+#define BP_FLT_CB_VOLT_FAIL 0x0713u
+/** CBIT: lane current above the warning limit. Detail: mA. */
+#define BP_FLT_CB_CUR_WARN 0x0714u
+/** CBIT: lane current above the failure limit. Detail: mA. */
+#define BP_FLT_CB_CUR_FAIL 0x0715u
+/** CBIT: FRAM page read-back CRC differs or unreadable. Detail: page. */
+#define BP_FLT_CB_NVM 0x0716u
+
+/**
+ * The codes above as X(name, code, severity, text).
+ *
+ * @llr LLR-HAL-CAT-001 The BP_FLT_* codes and BP_FAULTS shall define every fault of
+ *      faults/hal_bus.ini with the code written there, and BP_FAULTS shall list them in its order
+ *      with their severity and text.
+ * @trace HLR-AZOS-061
+ */
+#define BP_FAULTS(X)                                                                               \
+    X(BP_FLT_A429_PARITY, 0x0101u, AZOS_SEV_ADVISORY, "Word with even parity")                     \
+    X(BP_FLT_A429_SDI, 0x0102u, AZOS_SEV_ADVISORY, "Word with the SDI of another installation")    \
+    X(BP_FLT_A429_SSM, 0x0103u, AZOS_SEV_CAUTION, "SSM failure warning or test (onset)")           \
+    X(BP_FLT_A429_TIMEOUT, 0x0104u, AZOS_SEV_CAUTION,                                              \
+      "Label not refreshed within its timeout (onset)")                                            \
+    X(BP_FLT_A429_BCD, 0x0105u, AZOS_SEV_ADVISORY, "BCD digit above 9")                            \
+    X(BP_FLT_A429_LABEL, 0x0106u, AZOS_SEV_ADVISORY, "Label not in the receiver's catalogue")      \
+    X(BP_FLT_A429_OVERRUN, 0x0107u, AZOS_SEV_ADVISORY, "Receive FIFO overrun")                     \
+    X(BP_FLT_A429_TXFULL, 0x0108u, AZOS_SEV_ADVISORY, "Transmit FIFO full: a word was not sent")   \
+    X(BP_FLT_GNSS_TEAR, 0x0109u, AZOS_SEV_ADVISORY,                                                \
+      "GNSS fix words not from one burst: fix not used")                                           \
+    X(BP_FLT_CAN_E2E_CRC, 0x0201u, AZOS_SEV_ADVISORY,                                              \
+      "Payload CRC wrong (corrupt or masquerade)")                                                 \
+    X(BP_FLT_CAN_E2E_REP, 0x0202u, AZOS_SEV_ADVISORY, "Alive counter repeated (stuck sender)")     \
+    X(BP_FLT_CAN_E2E_SEQ, 0x0203u, AZOS_SEV_ADVISORY, "Alive counter jumped (messages lost)")      \
+    X(BP_FLT_CAN_ID, 0x0204u, AZOS_SEV_ADVISORY, "Identifier not in the receive catalogue")        \
+    X(BP_FLT_CAN_RCI, 0x0205u, AZOS_SEV_ADVISORY, "Frame with the RCI of another lane")            \
+    X(BP_FLT_CAN_DLC, 0x0206u, AZOS_SEV_ADVISORY, "Frame with an unexpected length")               \
+    X(BP_FLT_CAN_TIMEOUT, 0x0207u, AZOS_SEV_CAUTION,                                               \
+      "Message not refreshed within its timeout (onset)")                                          \
+    X(BP_FLT_CAN_BUSOFF, 0x0208u, AZOS_SEV_CAUTION, "Controller bus-off (onset)")                  \
+    X(BP_FLT_CAN_OVERRUN, 0x0209u, AZOS_SEV_ADVISORY, "Receive FIFO overrun")                      \
+    X(BP_FLT_CAN_TXFULL, 0x020Au, AZOS_SEV_ADVISORY,                                               \
+      "Transmit queue full: a command was not sent")                                               \
+    X(BP_FLT_CAN_STATUS, 0x020Bu, AZOS_SEV_CAUTION, "Node reports its data invalid (onset)")       \
+    X(BP_FLT_CAN_PASSIVE, 0x020Cu, AZOS_SEV_ADVISORY, "Controller error passive (onset)")          \
+    X(BP_FLT_CAN_E2E_LOST, 0x020Du, AZOS_SEV_INFO,                                                 \
+      "Alive counter skipped one value: a message was lost, data accepted")                        \
+    X(BP_FLT_CAN_BUSERR, 0x020Eu, AZOS_SEV_ADVISORY,                                               \
+      "Error frames on the bus (bus error interrupt)")                                             \
+    X(BP_FLT_CCDL_FCS, 0x0301u, AZOS_SEV_ADVISORY, "Frame check sequence wrong")                   \
+    X(BP_FLT_CCDL_ABORT, 0x0302u, AZOS_SEV_ADVISORY, "Frame aborted or too long")                  \
+    X(BP_FLT_CCDL_ADDR, 0x0303u, AZOS_SEV_ADVISORY, "Frame with the address of another lane")      \
+    X(BP_FLT_CCDL_FORMAT, 0x0304u, AZOS_SEV_ADVISORY,                                              \
+      "Frame too short, wrong control field or channel")                                           \
+    X(BP_FLT_CCDL_RXOVR, 0x0305u, AZOS_SEV_ADVISORY, "Receive FIFO overrun")                       \
+    X(BP_FLT_CCDL_TXFULL, 0x0306u, AZOS_SEV_ADVISORY,                                              \
+      "Transmit FIFO full: a message was not sent")                                                \
+    X(BP_FLT_CCDL_SHORT, 0x0307u, AZOS_SEV_ADVISORY, "Frame shorter than header and FCS")          \
+    X(BP_FLT_IMU_XFER, 0x0401u, AZOS_SEV_CAUTION, "IMU SPI transfer failed")                       \
+    X(BP_FLT_IMU_SUM, 0x0402u, AZOS_SEV_ADVISORY, "IMU burst checksum wrong")                      \
+    X(BP_FLT_IMU_DIAG, 0x0403u, AZOS_SEV_CAUTION, "IMU diagnostic flags set (onset)")              \
+    X(BP_FLT_IMU_STALE, 0x0404u, AZOS_SEV_CAUTION, "IMU sample counter stopped (onset)")           \
+    X(BP_FLT_AIN_XFER, 0x0411u, AZOS_SEV_CAUTION, "Analogue-input SPI transfer failed")            \
+    X(BP_FLT_AIN_CRC, 0x0412u, AZOS_SEV_ADVISORY, "Analogue-input frame CRC wrong")                \
+    X(BP_FLT_AIN_STATUS, 0x0413u, AZOS_SEV_ADVISORY,                                               \
+      "Analogue-input status: data not ready or device error")                                     \
+    X(BP_FLT_AIN_EXC, 0x0414u, AZOS_SEV_CAUTION, "RVDT excitation monitor out of range (onset)")   \
+    X(BP_FLT_MAG_XFER, 0x0415u, AZOS_SEV_CAUTION, "Magnetometer SPI transfer failed")              \
+    X(BP_FLT_MAG_CRC, 0x0416u, AZOS_SEV_ADVISORY, "Magnetometer frame CRC wrong")                  \
+    X(BP_FLT_MAG_STATUS, 0x0417u, AZOS_SEV_CAUTION,                                                \
+      "Magnetometer overflow or self-test failure (onset)")                                        \
+    X(BP_FLT_I2C_NACK, 0x0501u, AZOS_SEV_CAUTION, "Transaction not acknowledged after retries")    \
+    X(BP_FLT_I2C_RETRY, 0x0502u, AZOS_SEV_ADVISORY, "Transaction retried")                         \
+    X(BP_FLT_I2C_RANGE, 0x0503u, AZOS_SEV_ADVISORY, "Power monitor reading out of range")          \
+    X(BP_FLT_I2C_AGREE, 0x0504u, AZOS_SEV_ADVISORY, "Power monitor reads disagree")                \
+    X(BP_FLT_I2C_ID, 0x0505u, AZOS_SEV_CAUTION, "Device ID wrong (I/O test)")                      \
+    X(BP_FLT_I2C_TEMP, 0x0506u, AZOS_SEV_ADVISORY, "Temperature reading implausible")              \
+    X(BP_FLT_NVM_RANGE, 0x0507u, AZOS_SEV_ADVISORY, "NVM access outside the FRAM")                 \
+    X(BP_FLT_DIN_SWITCH, 0x0601u, AZOS_SEV_ADVISORY, "Engine switch with both contacts closed")    \
+    X(BP_FLT_NR_SIGNAL, 0x0602u, AZOS_SEV_CAUTION, "Rotor speed pickup: no signal (onset)")        \
+    X(BP_FLT_CB_A429_PARITY, 0x0701u, AZOS_SEV_CAUTION, "CBIT: ARINC 429 parity error rate")       \
+    X(BP_FLT_CB_A429_SSM, 0x0702u, AZOS_SEV_CAUTION, "CBIT: ARINC 429 SSM error rate")             \
+    X(BP_FLT_CB_A429_REFRESH, 0x0703u, AZOS_SEV_CAUTION, "CBIT: ARINC 429 label refresh")          \
+    X(BP_FLT_CB_A429_WRAP, 0x0704u, AZOS_SEV_CAUTION,                                              \
+      "CBIT: ARINC 429 wrap-around word missing or different")                                     \
+    X(BP_FLT_CB_CAN_PASSIVE, 0x0705u, AZOS_SEV_ADVISORY, "CBIT: CAN error passive")                \
+    X(BP_FLT_CB_CAN_BUSOFF, 0x0706u, AZOS_SEV_CAUTION, "CBIT: CAN bus-off")                        \
+    X(BP_FLT_CB_CAN_E2E, 0x0707u, AZOS_SEV_CAUTION, "CBIT: CAN E2E error rate")                    \
+    X(BP_FLT_CB_CAN_REFRESH, 0x0708u, AZOS_SEV_CAUTION, "CBIT: CAN message refresh")               \
+    X(BP_FLT_CB_CAN_LOAD, 0x0709u, AZOS_SEV_ADVISORY, "CBIT: CAN bus load")                        \
+    X(BP_FLT_CB_CAN_WRAP, 0x070Au, AZOS_SEV_CAUTION,                                               \
+      "CBIT: CAN self-reception missing or different")                                             \
+    X(BP_FLT_CB_CCDL, 0x070Bu, AZOS_SEV_CAUTION, "CBIT: CCDL frame error rate")                    \
+    X(BP_FLT_CB_IMU, 0x070Cu, AZOS_SEV_CAUTION, "CBIT: IMU SPI failures")                          \
+    X(BP_FLT_CB_AIN, 0x070Du, AZOS_SEV_CAUTION, "CBIT: analogue-input SPI failures")               \
+    X(BP_FLT_CB_MAG, 0x070Eu, AZOS_SEV_CAUTION, "CBIT: magnetometer SPI failures")                 \
+    X(BP_FLT_CB_I2C, 0x070Fu, AZOS_SEV_CAUTION, "CBIT: I2C failures")                              \
+    X(BP_FLT_CB_TEMP_WARN, 0x0710u, AZOS_SEV_ADVISORY,                                             \
+      "CBIT: board temperature above the warning limit")                                           \
+    X(BP_FLT_CB_TEMP_FAIL, 0x0711u, AZOS_SEV_CAUTION,                                              \
+      "CBIT: board temperature above the failure limit or unreadable")                             \
+    X(BP_FLT_CB_VOLT_WARN, 0x0712u, AZOS_SEV_CAUTION,                                              \
+      "CBIT: power rail outside the warning band")                                                 \
+    X(BP_FLT_CB_VOLT_FAIL, 0x0713u, AZOS_SEV_CAUTION,                                              \
+      "CBIT: power rail outside the failure band or unreadable")                                   \
+    X(BP_FLT_CB_CUR_WARN, 0x0714u, AZOS_SEV_CAUTION,                                               \
+      "CBIT: lane current above the warning limit")                                                \
+    X(BP_FLT_CB_CUR_FAIL, 0x0715u, AZOS_SEV_CAUTION,                                               \
+      "CBIT: lane current above the failure limit")                                                \
+    X(BP_FLT_CB_NVM, 0x0716u, AZOS_SEV_CAUTION,                                                    \
+      "CBIT: FRAM page read-back CRC differs or unreadable")
+
+#endif /* BUS_FAULTS_H */

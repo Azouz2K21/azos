@@ -1,186 +1,411 @@
+/* GENERATED from params/kernel.ini by tools/gen_params.py - do not edit. */
 /**
  * @file azos_limits.h
  * @brief AZOS build-time limits, time base and kernel constants.
  *
  * All AZOS storage is sized from these constants at build time. Each may be overridden
  * with a compiler definition (for example -DAZOS_MAX_PROCESSES=48).
+ *
+ * Domain: airborne, DAL A. Every value, its unit, range and source is defined in params/kernel.ini;
+ * change it there and run python tools/gen_params.py (docs/design/parameters.md).
+ *
+ * @llr LLR-PRM-KERNEL-001 azos_limits.h shall define each parameter of params/kernel.ini with the
+ *      value and type written there, and the compilation shall stop when an integer parameter is
+ *      outside its min .. max range.
+ * @trace HLR-AZOS-060
  */
 #ifndef AZOS_LIMITS_H
 #define AZOS_LIMITS_H
 
 #include "azos/azos_types.h"
 
-/*
- * Time base: a 40 Hz major frame (25 ms) of four 160 Hz minor frames (6.25 ms), each of ten
- * 625 us ticks. Partition windows are given in ticks of the minor frame, so a minor frame of
- * ten ticks keeps a tenth of the frame per tick whatever the frame rate.
+/**
+ * Length of one tick in microseconds, us.
+ *
+ * 625 us, 1.6 kHz. Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_TICK_US=<value>.
  */
-
-/** Length of one tick in microseconds (625 us, 1.6 kHz). */
 #ifndef AZOS_TICK_US
 #define AZOS_TICK_US 625u
 #endif
 
-/** Ticks in one minor frame (6.25 ms, 160 Hz, at the default tick). At most 16. */
+/**
+ * Ticks in one minor frame.
+ *
+ * 6.25 ms, 160 Hz, at the default tick. At most 16. Valid range 0 .. 16. Source: definition.
+ * Status: assumed. Build option: may be set with -DAZOS_TICKS_PER_MINOR=<value>.
+ */
 #ifndef AZOS_TICKS_PER_MINOR
 #define AZOS_TICKS_PER_MINOR 10u
 #endif
 
-/** Minor frames in one major frame (25 ms, 40 Hz, at the defaults). At most 16. */
+/**
+ * Minor frames in one major frame.
+ *
+ * 25 ms, 40 Hz, at the defaults. At most 16. Valid range 0 .. 16. Source: definition. Status:
+ * assumed. Build option: may be set with -DAZOS_MINORS_PER_MAJOR=<value>.
+ */
 #ifndef AZOS_MINORS_PER_MAJOR
 #define AZOS_MINORS_PER_MAJOR 4u
 #endif
 
-/** Largest number of partitions in a configuration. */
+/**
+ * Largest number of partitions in a configuration, count.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_MAX_PARTITIONS=<value>.
+ */
 #ifndef AZOS_MAX_PARTITIONS
 #define AZOS_MAX_PARTITIONS 8u
 #endif
 
-/** Largest number of time-triggered processes in a configuration. */
+/**
+ * Largest number of time-triggered processes in a configuration, count.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_MAX_PROCESSES=<value>.
+ */
 #ifndef AZOS_MAX_PROCESSES
 #define AZOS_MAX_PROCESSES 32u
 #endif
 
-/** Largest number of slack (background) processes in a configuration. */
+/**
+ * Largest number of slack (background) processes in a configuration, count.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_MAX_SLACK=<value>.
+ */
 #ifndef AZOS_MAX_SLACK
 #define AZOS_MAX_SLACK 8u
 #endif
 
-/** Largest number of communication ports in a configuration. */
+/**
+ * Largest number of communication ports in a configuration, count.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_MAX_PORTS=<value>.
+ */
 #ifndef AZOS_MAX_PORTS
 #define AZOS_MAX_PORTS 32u
 #endif
 
-/** Bytes of static storage shared by all port buffers. */
+/**
+ * Bytes of static storage shared by all port buffers, bytes.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_PORT_POOL_BYTES=<value>.
+ */
 #ifndef AZOS_PORT_POOL_BYTES
 #define AZOS_PORT_POOL_BYTES 16384u
 #endif
 
-/** Entries in the health-monitor event log (circular). */
+/**
+ * Entries in the health-monitor event log.
+ *
+ * circular. Source: design: build option. Status: assumed. Build option: may be set with
+ * -DAZOS_LOG_DEPTH=<value>.
+ */
 #ifndef AZOS_LOG_DEPTH
 #define AZOS_LOG_DEPTH 64u
 #endif
 
-/** Part of each tick, in microseconds, after which no slack process is started (70 %). */
+/**
+ * Part of each tick, in microseconds, after which no slack process is started (70 %), us.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_SLACK_LIMIT_US=<value>.
+ */
 #ifndef AZOS_SLACK_LIMIT_US
 #define AZOS_SLACK_LIMIT_US 440u
 #endif
 
-/** Largest number of module schedules in a configuration (ARINC 653 Part 2). */
+/**
+ * Largest number of module schedules in a configuration, count.
+ *
+ * ARINC 653 Part 2. Source: standard: ARINC 653 Part 2. Status: imported. Build option: may be set
+ * with -DAZOS_MAX_SCHEDULES=<value>.
+ */
 #ifndef AZOS_MAX_SCHEDULES
 #define AZOS_MAX_SCHEDULES 4u
 #endif
 
-/** Largest number of memory regions in a configuration. */
+/**
+ * Largest number of memory regions in a configuration, count.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_MAX_REGIONS=<value>.
+ */
 #ifndef AZOS_MAX_REGIONS
 #define AZOS_MAX_REGIONS 16u
 #endif
 
-/** Bytes covered by one step of a CBIT CRC check (configuration or code image). */
+/**
+ * Bytes covered by one step of a CBIT CRC check, bytes.
+ *
+ * configuration or code image. Source: design: build option. Status: imported. Build option: may be
+ * set with -DAZOS_CBIT_CRC_BYTES=<value>.
+ */
 #ifndef AZOS_CBIT_CRC_BYTES
 #define AZOS_CBIT_CRC_BYTES 128u
 #endif
 
-/** 32-bit words covered by one step of the CBIT RAM test. At most 64. */
+/**
+ * 32-bit words covered by one step of the CBIT RAM test.
+ *
+ * At most 64. Valid range 0 .. 64. Source: design: build option. Status: imported. Build option:
+ * may be set with -DAZOS_CBIT_RAM_WORDS=<value>.
+ */
 #ifndef AZOS_CBIT_RAM_WORDS
 #define AZOS_CBIT_RAM_WORDS 16u
 #endif
 
-/** Shortest interval between two steps of each CBIT test, in ticks. */
+/**
+ * Shortest interval between two steps of each CBIT test, in ticks.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_CBIT_PERIOD_RAM=<value>.
+ */
 #ifndef AZOS_CBIT_PERIOD_RAM
 #define AZOS_CBIT_PERIOD_RAM 1u
 #endif
+
+/**
+ * Shortest interval between two steps of each CBIT test, in ticks.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_CBIT_PERIOD_CODE=<value>.
+ */
 #ifndef AZOS_CBIT_PERIOD_CODE
 #define AZOS_CBIT_PERIOD_CODE 1u
 #endif
+
+/**
+ * Shortest interval between two steps of each CBIT test, in ticks.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_CBIT_PERIOD_CONFIG=<value>.
+ */
 #ifndef AZOS_CBIT_PERIOD_CONFIG
 #define AZOS_CBIT_PERIOD_CONFIG 2u
 #endif
+
+/**
+ * Shortest interval between two steps of each CBIT test, in ticks.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_CBIT_PERIOD_CPU=<value>.
+ */
 #ifndef AZOS_CBIT_PERIOD_CPU
 #define AZOS_CBIT_PERIOD_CPU 40u
 #endif
+
+/**
+ * Shortest interval between two steps of each CBIT test, in ticks.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_CBIT_PERIOD_TIMER=<value>.
+ */
 #ifndef AZOS_CBIT_PERIOD_TIMER
 #define AZOS_CBIT_PERIOD_TIMER 40u
 #endif
+
+/**
+ * Shortest interval between two steps of each CBIT test, in ticks.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_CBIT_PERIOD_WDG=<value>.
+ */
 #ifndef AZOS_CBIT_PERIOD_WDG
 #define AZOS_CBIT_PERIOD_WDG 40u
 #endif
+
+/**
+ * Shortest interval between two steps of each CBIT test, in ticks.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_CBIT_PERIOD_STACK=<value>.
+ */
 #ifndef AZOS_CBIT_PERIOD_STACK
 #define AZOS_CBIT_PERIOD_STACK 160u
 #endif
+
+/**
+ * Shortest interval between two steps of each CBIT test, in ticks.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_CBIT_PERIOD_TRAP=<value>.
+ */
 #ifndef AZOS_CBIT_PERIOD_TRAP
 #define AZOS_CBIT_PERIOD_TRAP 160u
 #endif
 
-/** Largest difference between tick time and the port's reference clock over one check, us. */
+/**
+ * Largest difference between tick time and the port's reference clock over one check, us.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_CBIT_TIMER_TOL_US=<value>.
+ */
 #ifndef AZOS_CBIT_TIMER_TOL_US
 #define AZOS_CBIT_TIMER_TOL_US 625u
 #endif
 
-/** Records held by the fault log in RAM (circular). */
+/**
+ * Records held by the fault log in RAM.
+ *
+ * circular. Source: design: build option. Status: assumed. Build option: may be set with
+ * -DAZOS_FAULT_LOG_DEPTH=<value>.
+ */
 #ifndef AZOS_FAULT_LOG_DEPTH
 #define AZOS_FAULT_LOG_DEPTH 64u
 #endif
 
-/** Entries of the active-fault table. */
+/**
+ * Entries of the active-fault table.
+ *
+ * Source: design: build option. Status: assumed. Build option: may be set with
+ * -DAZOS_FAULT_ACTIVE_MAX=<value>.
+ */
 #ifndef AZOS_FAULT_ACTIVE_MAX
 #define AZOS_FAULT_ACTIVE_MAX 32u
 #endif
 
-/** Largest number of entries of an application fault catalogue. */
+/**
+ * Largest number of entries of an application fault catalogue, count.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_MAX_APP_FAULTS=<value>.
+ */
 #ifndef AZOS_MAX_APP_FAULTS
 #define AZOS_MAX_APP_FAULTS 512u
 #endif
 
-/** Largest number of records of the fault log in non-volatile memory. */
+/**
+ * Largest number of records of the fault log in non-volatile memory, count.
+ *
+ * Source: design: build option. Status: imported. Build option: may be set with
+ * -DAZOS_FAULT_NVM_DEPTH_MAX=<value>.
+ */
 #ifndef AZOS_FAULT_NVM_DEPTH_MAX
 #define AZOS_FAULT_NVM_DEPTH_MAX 64u
 #endif
 
-/** Bytes of stack painted beyond a process's stack budget, so that an overrun is seen. */
+/**
+ * Bytes of stack painted beyond a process's stack budget, so that an overrun is seen, bytes.
+ *
+ * Source: analysis: Bytes of stack painted beyond a process's stack budget, so that an. Status:
+ * imported. Build option: may be set with -DAZOS_STACK_GUARD_BYTES=<value>.
+ */
 #ifndef AZOS_STACK_GUARD_BYTES
 #define AZOS_STACK_GUARD_BYTES 64u
 #endif
 
-/* ---- Fixed constants (not build options) ---------------------------------------------------- */
+/* ---- Fixed constants (not build options) ----------------------------------------------------- */
 
-/** Pattern of the guard words at both ends of the AZOS instance. */
+/**
+ * Pattern of the guard words at both ends of the AZOS instance.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_GUARD_PATTERN 0x5AFEC0DEu
 
-/** Watchdog service window: shortest and longest interval between two services, us. */
+/**
+ * Watchdog service window: shortest and longest interval between two services, us.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_CBIT_WDG_MIN_US (AZOS_MAJOR_US / 2u)
+
+/**
+ * Watchdog service window: shortest and longest interval between two services, us.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_CBIT_WDG_MAX_US (AZOS_MAJOR_US * 2u)
 
-/** Bytes of one RAM test word. */
+/**
+ * Bytes of one RAM test word, bytes.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_CBIT_WORD_BYTES 4u
 
-/** Number of known-answer checks of the CBIT processor test. */
+/**
+ * Number of known-answer checks of the CBIT processor test, count.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_CBIT_CPU_CHECKS 16u
 
-/** Reflected CRC-32 polynomial (IEEE 802.3). */
+/**
+ * Reflected CRC-32 polynomial.
+ *
+ * IEEE 802.3. Source: standard: IEEE 802.3. Status: assumed.
+ */
 #define AZOS_CRC32_POLY 0xEDB88320u
 
-/** Word patterns of the March C- test. */
+/**
+ * Word patterns of the March C- test.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_MARCH_ZERO 0x00000000u
+
+/**
+ * Word patterns of the March C- test.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_MARCH_ONE 0xFFFFFFFFu
 
-/** Bytes of the length field that precedes each queuing-port message slot. */
+/**
+ * Bytes of the length field that precedes each queuing-port message slot.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_PORT_SLOT_HEADER 2u
 
-/** Configuration tables covered by the configuration CRC before the per-partition ones. */
+/**
+ * Configuration tables covered by the configuration CRC before the per-partition ones.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_CFG_FIXED_TABLES 8u
 
-/** Microseconds in one minor frame. */
+/**
+ * Microseconds in one minor frame, us.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_MINOR_US (AZOS_TICK_US * AZOS_TICKS_PER_MINOR)
 
-/** Microseconds in one major frame. */
+/**
+ * Microseconds in one major frame, us.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_MAJOR_US (AZOS_MINOR_US * AZOS_MINORS_PER_MAJOR)
 
-/** Bits of a minor-frame mask that name existing minor frames. */
+/**
+ * Bits of a minor-frame mask that name existing minor frames.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_MINOR_MASK_ALL ((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
 
-/** Bits of a window mask that name existing ticks. */
+/**
+ * Bits of a window mask that name existing ticks.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define AZOS_TICK_MASK_ALL ((azos_u16)((1u << AZOS_TICKS_PER_MINOR) - 1u))
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT((AZOS_TICKS_PER_MINOR) <= 16u, prm_AZOS_TICKS_PER_MINOR);
+AZOS_STATIC_ASSERT((AZOS_MINORS_PER_MAJOR) <= 16u, prm_AZOS_MINORS_PER_MAJOR);
+AZOS_STATIC_ASSERT((AZOS_CBIT_RAM_WORDS) <= 64u, prm_AZOS_CBIT_RAM_WORDS);
+
+/* ---- Consistency checks ---------------------------------------------------------------------- */
 
 #if (AZOS_TICKS_PER_MINOR > 16u) || (AZOS_MINORS_PER_MAJOR > 16u)
 #error "tick and minor-frame masks are 16 bits wide"
