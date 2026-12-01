@@ -1,0 +1,8 @@
+name Hot and high take-off
+category Weather
+order 30
+desc A pad at 2000 m on a 30 deg C day: the density altitude is about 2950 m. Engines are running.
+desc The thin air needs more power to hover and the engines give less: watch torque and TOT
+desc (limit 850 deg C) as you lift off, and keep the hover low.
+env preset hot_high
+start ground_run hdg=200

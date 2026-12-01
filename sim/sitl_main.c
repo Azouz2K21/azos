@@ -13,7 +13,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "commands.h"
 #include "fcs_internal.h"
+#include "scenario.h"
 #include "server.h"
 #include "world.h"
 
@@ -39,6 +41,7 @@ static double g_speed = 1.0;
 static uint32_t g_ev_read = 0, g_rep_read = 0;
 static uint32_t g_miscompares[HAL_LANES];
 static bool g_mis_prev[HAL_LANES];
+static uint32_t g_resets_seen;
 
 static const char *const k_phase[] = { "POWER_UP", "PBIT", "GROUND_OFF", "MAINTENANCE", "ENGINE_START",
                                        "GROUND_IDLE", "GROUND_RUN", "TAKEOFF", "HOVER", "FORWARD_FLIGHT",
@@ -56,9 +59,9 @@ static const char *const k_heave[] = { "GROUND", "ALT HOLD", "VSPEED", "NR GOV",
 static const char *const k_ap[] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND" };
 static const char *const k_hover[] = { "NONE", "DECEL", "HOLD" };
 static const char *const k_cas_level[] = { "NONE", "ADVISORY", "CAUTION", "WARNING" };
-static const char *const k_sw[] = { "OFF", "IDLE", "FLY" };
-static const char *const k_act[] = { "fwd", "left", "right", "tail" };
-static const char *const k_lane_fault[] = { "none", "halt", "hardover", "babble" };
+#define k_sw sim_sw_names
+#define k_act sim_act_names
+#define k_lane_fault sim_lane_fault_names
 
 #define N_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
@@ -215,6 +218,9 @@ static void signals(sigctx_t *s)
     S("sim.wow", "", h->wow ? 1.0 : 0.0);
     S("sim.wind_n", "m/s", wn);
     S("sim.wind_e", "m/s", we);
+    S("sim.wind_d", "m/s", h->wind[2]);
+    S("sim.oat", "degC", W.env.oat - 0.0065 * heli_height(h));
+    S("sim.dens_alt", "m", sim_density_altitude(W.env.sigma));
 
     grp = "Rotor and engines (truth)";
     S("sim.nr", "%", heli_nr(h));
@@ -398,6 +404,10 @@ static void injected(jbuf_t *b)
             ADD();
         }
     }
+    if (W.tr_drive_fail) {
+        snprintf(t, sizeof(t), "tr drive");
+        ADD();
+    }
 #undef ADD
 }
 
@@ -486,10 +496,65 @@ static void send_status(void)
                (ok && hl->maint_active) ? "true" : "false", ok ? name_of(k_bit, N_OF(k_bit), hl->ibit) : "IDLE",
                ok ? (unsigned)hl->ibit_progress : 0u, rig);
     }
+    {
+        const world_env_t *e = &W.env;
+        double next = world_schedule_next(&W);
+        jb_add(b, ",\"scenario\":{\"active\":%s,\"id\":", W.scn_active ? "true" : "false");
+        jb_str(b, W.scn_active ? W.scn_id : "");
+        jb_add(b, ",\"name\":");
+        jb_str(b, W.scn_active ? W.scn_name : "");
+        jb_add(b, ",\"t\":");
+        if (W.scn_active && W.scn_t0 >= 0.0) jb_num(b, world_time(&W) - W.scn_t0);
+        else jb_add(b, "null");
+        jb_add(b, ",\"pending\":%u,\"next\":", (unsigned)W.n_sched);
+        if (next >= 0.0) jb_num(b, next);
+        else jb_add(b, "null");
+        jb_add(b, "}");
+        jb_add(b, ",\"env\":{\"wind_from\":%.0f,\"wind_speed\":%.1f,\"turb\":%.2f,\"shear\":%.2f,"
+                  "\"gust_amp\":%.1f,\"gust_period\":%.1f,\"oat\":%.1f,\"elev\":%.0f,\"vis\":%.0f,"
+                  "\"cloud_base\":%.0f,\"cloud_cover\":%.2f,\"rain\":%.2f,\"hour\":%.2f,"
+                  "\"dens_alt\":%.0f,\"sigma\":%.4f,\"microburst\":",
+               W.wind_from, W.wind_speed, W.turb, e->shear, e->gust_amp, e->gust_period, e->oat, e->elev, e->vis,
+               e->cloud_base, e->cloud_cover, e->rain, e->hour, sim_density_altitude(e->sigma), e->sigma);
+        if (e->mb_on) {
+            jb_add(b, "{\"n\":%.0f,\"e\":%.0f,\"radius\":%.0f,\"speed\":%.1f}", e->mb_n, e->mb_e, e->mb_radius,
+                   e->mb_speed);
+        } else {
+            jb_add(b, "null");
+        }
+        jb_add(b, "}");
+    }
     jb_add(b, ",\"injected\":[");
     injected(b);
     jb_add(b, "]}");
     send_buf(-1, b);
+}
+
+static void send_scenarios(int client)
+{
+    int i;
+    jb_reset(&g_jb);
+    jb_add(&g_jb, "{\"type\":\"scenarios\",\"list\":[");
+    for (i = 0; i < scn_count(); i++) {
+        const scenario_t *sc = scn_get(i);
+        jb_add(&g_jb, "%s{\"id\":", i ? "," : "");
+        jb_str(&g_jb, sc->id);
+        jb_add(&g_jb, ",\"name\":");
+        jb_str(&g_jb, sc->name);
+        jb_add(&g_jb, ",\"category\":");
+        jb_str(&g_jb, sc->category);
+        jb_add(&g_jb, ",\"desc\":");
+        jb_str(&g_jb, sc->desc);
+        jb_add(&g_jb, ",\"start\":\"%s\"}",
+               sc->start.height > 0.0 ? "air" : (sc->start.rotor ? "ground_run" : "ground"));
+    }
+    jb_add(&g_jb, "],\"presets\":[");
+    for (i = 0; sim_env_presets[i] != NULL; i++) {
+        jb_add(&g_jb, "%s", i ? "," : "");
+        jb_str(&g_jb, sim_env_presets[i]);
+    }
+    jb_add(&g_jb, "]}");
+    send_buf(client, &g_jb);
 }
 
 static void drain_events(void)
@@ -544,15 +609,6 @@ static int lane_of(const char *s)
     return -1;
 }
 
-static int find(const char *const *t, int n, const char *s)
-{
-    int i;
-    for (i = 0; s != NULL && i < n; i++) {
-        if (strcmp(t[i], s) == 0) return i;
-    }
-    return -1;
-}
-
 static bool num(const char *s, double *v)
 {
     char *end;
@@ -564,84 +620,6 @@ static bool num(const char *s, double *v)
 static double clampd(double v, double lo, double hi)
 {
     return v < lo ? lo : (v > hi ? hi : v);
-}
-
-static bool cmd_fault(char **tok, int n)
-{
-    double v = 0.0;
-    int i, k;
-    if (n == 2 && strcmp(tok[1], "clear") == 0) {
-        for (i = 0; i < (int)HAL_LANES; i++) {
-            memset(W.lane[i].sf, 0, sizeof(W.lane[i].sf));
-            W.lane[i].lane_fault = LF_NONE;
-        }
-        memset(W.eng_flameout, 0, sizeof(W.eng_flameout));
-        memset(W.eng_hotstart, 0, sizeof(W.eng_hotstart));
-        memset(W.eng_hungstart, 0, sizeof(W.eng_hungstart));
-        memset(W.hyd_fail, 0, sizeof(W.hyd_fail));
-        memset(W.act_fault, 0, sizeof(W.act_fault));
-        world_event(&W, "INFO", "All injected faults removed");
-        return true;
-    }
-    if (n < 4) return false;
-    if (strcmp(tok[1], "lane") == 0) {
-        int l = lane_of(tok[2]);
-        int m = find(k_lane_fault, N_OF(k_lane_fault), tok[3]);
-        if (l < 0 || m < 0 || n != 4) return false;
-        W.lane[l].lane_fault = (uint8_t)m;
-        world_event(&W, m ? "WARN" : "INFO", "Injected: lane %c processor %s", 'A' + l, tok[3]);
-        return true;
-    }
-    if (strcmp(tok[1], "eng") == 0 || strcmp(tok[1], "hyd") == 0) {
-        int e = atoi(tok[2]) - 1;
-        if (e < 0 || e > 1 || n != 4) return false;
-        if (strcmp(tok[1], "eng") == 0) {
-            if (strcmp(tok[3], "none") == 0) {
-                W.eng_flameout[e] = false; W.eng_hotstart[e] = false; W.eng_hungstart[e] = false;
-            }
-            else if (strcmp(tok[3], "flameout") == 0) W.eng_flameout[e] = true;
-            else if (strcmp(tok[3], "blowout") == 0) W.eng_blowout[e] = (int)(WORLD_STEPS_PER_S / 5u);
-            else if (strcmp(tok[3], "hotstart") == 0) W.eng_hotstart[e] = true;
-            else if (strcmp(tok[3], "hungstart") == 0) W.eng_hungstart[e] = true;
-            else return false;
-        } else {
-            if (strcmp(tok[3], "none") == 0) W.hyd_fail[e] = false;
-            else if (strcmp(tok[3], "fail") == 0) W.hyd_fail[e] = true;
-            else return false;
-        }
-        world_event(&W, strcmp(tok[3], "none") ? "WARN" : "INFO", "Injected: %s %d %s", tok[1], e + 1, tok[3]);
-        return true;
-    }
-    if (strcmp(tok[1], "act") == 0) {
-        int a = find(k_act, N_OF(k_act), tok[2]);
-        if (a < 0 || n != 4) return false;
-        if (strcmp(tok[3], "none") == 0) W.act_fault[a] = 0;
-        else if (strcmp(tok[3], "jam") == 0) W.act_fault[a] = 1;
-        else if (strcmp(tok[3], "slow") == 0) W.act_fault[a] = 2;
-        else return false;
-        world_event(&W, strcmp(tok[3], "none") ? "WARN" : "INFO", "Injected: actuator %s %s", tok[2], tok[3]);
-        return true;
-    }
-    for (k = 0; k < SF_COUNT; k++) {
-        if (strcmp(tok[1], world_sensor_name((uint8_t)k)) == 0) break;
-    }
-    {
-        int l = lane_of(tok[2]);
-        int m;
-        sensor_fault_t *f;
-        for (m = 0; m < FM_COUNT; m++) {
-            if (strcmp(tok[3], world_mode_name((uint8_t)m)) == 0) break;
-        }
-        if (k == SF_COUNT || l < 0 || m == FM_COUNT || n > 5) return false;
-        if (n == 5 && !num(tok[4], &v)) return false;
-        f = &W.lane[l].sf[k];
-        f->mode = (uint8_t)m;
-        f->value = v;
-        f->t0 = sim_t();
-        f->frozen = false;
-        world_event(&W, m ? "WARN" : "INFO", "Injected: %s lane %c %s%s%s", tok[1], 'A' + l, tok[3], n == 5 ? " " : "", n == 5 ? tok[4] : "");
-    }
-    return true;
 }
 
 static bool cmd_maint(char *line)
@@ -667,11 +645,11 @@ static bool cmd_maint(char *line)
 static void command(int client, const char *text)
 {
     char line[512];
+    char tmp[512];
     char *tok[12];
-    int n = 0;
+    int n;
     bool ok = false;
-    double a, b, c, d;
-    char *q;
+    double a;
     snprintf(line, sizeof(line), "%s", text);
     {
         size_t L = strlen(line);
@@ -681,103 +659,39 @@ static void command(int client, const char *text)
         if (!cmd_maint(line)) world_event(&W, "WARN", "Rejected command: %s", line);
         return;
     }
-    {
-        char tmp[512];
-        snprintf(tmp, sizeof(tmp), "%s", line);
-        for (q = strtok(tmp, " "); q != NULL && n < 12; q = strtok(NULL, " ")) tok[n++] = q;
-        if (n == 0) return;
-
-        if (strcmp(tok[0], "in") == 0 && n == 5 && num(tok[1], &a) && num(tok[2], &b) && num(tok[3], &c) && num(tok[4], &d)) {
-            W.ck.lon = clampd(a, -1, 1);
-            W.ck.lat = clampd(b, -1, 1);
-            W.ck.coll = clampd(c, 0, 1);
-            W.ck.ped = clampd(d, -1, 1);
+    snprintf(tmp, sizeof(tmp), "%s", line);
+    n = scn_split(tmp, tok, 12);
+    if (n == 0) return;
+    if (strcmp(tok[0], "sim") == 0 && n >= 2) {
+        if (strcmp(tok[1], "reset") == 0 && n == 3) {
+            heli_reset_t m = HELI_RESET_GROUND;
             ok = true;
-        } else if (strcmp(tok[0], "btn") == 0 && n == 2) {
-            static const char *const names[] = { "ap_alt", "ap_hdg", "ap_spd", "ap_nav", "hover", "auto_to",
-                                                 "auto_land", "ap_off", "fcc_reset", "ibit", "mw_ack",
-                                                 "mc_ack" };
-            int i = find(names, N_OF(names), tok[1]);
-            if (i >= 0) {
-                world_button(&W, 1u << i);
-                ok = true;
+            if (strcmp(tok[2], "hover") == 0) m = HELI_RESET_HOVER;
+            else if (strcmp(tok[2], "cruise") == 0) m = HELI_RESET_CRUISE;
+            else if (strcmp(tok[2], "ground") != 0) ok = false;
+            if (ok) {
+                sim_scenario_clear(&W);
+                world_reset(&W, m);
             }
-        } else if (strcmp(tok[0], "sw") == 0 && n >= 3) {
-            if ((strcmp(tok[1], "eng1") == 0 || strcmp(tok[1], "eng2") == 0) && n == 3) {
-                int v = find(k_sw, N_OF(k_sw), tok[2]);
-                if (v >= 0) {
-                    W.ck.eng_sw[tok[1][3] - '1'] = (uint8_t)v;
-                    world_event(&W, "INFO", "Engine %c switch %s", tok[1][3], tok[2]);
-                    ok = true;
-                }
-            } else if (strcmp(tok[1], "maint") == 0 && n == 3) {
-                ok = (strcmp(tok[2], "ON") == 0 || strcmp(tok[2], "OFF") == 0);
-                if (ok) {
-                    W.ck.maint_sw = strcmp(tok[2], "ON") == 0;
-                    world_event(&W, "INFO", "Maintenance switch %s", tok[2]);
-                }
-            } else if (strcmp(tok[1], "law") == 0 && n == 3) {
-                ok = (strcmp(tok[2], "AUTO") == 0 || strcmp(tok[2], "DIRECT") == 0);
-                if (ok) {
-                    W.ck.direct_sw = strcmp(tok[2], "DIRECT") == 0;
-                    world_event(&W, W.ck.direct_sw ? "WARN" : "INFO", "Pilot law selection %s", tok[2]);
-                }
-            } else if (strcmp(tok[1], "lane") == 0 && n == 4 && lane_of(tok[2]) >= 0) {
-                ok = (strcmp(tok[3], "ON") == 0 || strcmp(tok[3], "OFF") == 0);
-                if (ok) world_lane_power(&W, (uint8_t)lane_of(tok[2]), strcmp(tok[3], "ON") == 0);
-            }
-        } else if (strcmp(tok[0], "sel") == 0 && n >= 3) {
-            if (strcmp(tok[1], "hdg") == 0 && n == 3 && num(tok[2], &a)) {
-                W.ck.sel_hdg_deg = fmod(fmod(a, 360.0) + 360.0, 360.0);
-                ok = true;
-            } else if (strcmp(tok[1], "alt") == 0 && n == 3 && num(tok[2], &a)) {
-                W.ck.sel_alt = clampd(a, 0.0, 3000.0);
-                ok = true;
-            } else if (strcmp(tok[1], "spd") == 0 && n == 3 && num(tok[2], &a)) {
-                W.ck.sel_spd = clampd(a, 0.0, 75.0);
-                ok = true;
-            } else if (strcmp(tok[1], "wp") == 0 && n == 4 && num(tok[2], &a) && num(tok[3], &b)) {
-                W.ck.wp_n = a;
-                W.ck.wp_e = b;
-                ok = true;
-            }
-        } else if (strcmp(tok[0], "fault") == 0) {
-            ok = cmd_fault(tok, n);
-        } else if (strcmp(tok[0], "env") == 0 && n == 5 && strcmp(tok[1], "wind") == 0 && num(tok[2], &a) &&
-                   num(tok[3], &b) && num(tok[4], &c)) {
-            W.wind_from = fmod(fmod(a, 360.0) + 360.0, 360.0);
-            W.wind_speed = clampd(b, 0.0, 40.0);
-            W.turb = clampd(c, 0.0, 1.0);
-            world_event(&W, "INFO", "Wind from %.0f deg at %.1f m/s, turbulence %.2f", W.wind_from, W.wind_speed, W.turb);
+        } else if (strcmp(tok[1], "pause") == 0 && n == 2) {
+            g_paused = true;
             ok = true;
-        } else if (strcmp(tok[0], "sim") == 0 && n >= 2) {
-            if (strcmp(tok[1], "reset") == 0 && n == 3) {
-                heli_reset_t m = HELI_RESET_GROUND;
-                ok = true;
-                if (strcmp(tok[2], "hover") == 0) m = HELI_RESET_HOVER;
-                else if (strcmp(tok[2], "cruise") == 0) m = HELI_RESET_CRUISE;
-                else if (strcmp(tok[2], "ground") != 0) ok = false;
-                if (ok) {
-                    world_reset(&W, m);
-                    memset(g_miscompares, 0, sizeof(g_miscompares));
-                    send_schema(-1);
-                }
-            } else if (strcmp(tok[1], "pause") == 0 && n == 2) {
-                g_paused = true;
-                ok = true;
-            } else if (strcmp(tok[1], "resume") == 0 && n == 2) {
-                g_paused = false;
-                ok = true;
-            } else if (strcmp(tok[1], "speed") == 0 && n == 3 && num(tok[2], &a)) {
-                g_speed = clampd(a, 0.25, 4.0);
-                ok = true;
-            }
+        } else if (strcmp(tok[1], "resume") == 0 && n == 2) {
+            g_paused = false;
+            ok = true;
+        } else if (strcmp(tok[1], "speed") == 0 && n == 3 && num(tok[2], &a)) {
+            g_speed = clampd(a, 0.25, 4.0);
+            ok = true;
         }
+    } else if (strcmp(tok[0], "scn") == 0 && n == 2 && strcmp(tok[1], "list") == 0) {
+        send_scenarios(client);
+        ok = true;
+    } else {
+        ok = sim_command(&W, line);
     }
     if (!ok) {
         world_event(&W, "WARN", "Rejected command: %s", line);
     }
-    (void)client;
 }
 
 /* ---- Main ------------------------------------------------------------------------------------- */
@@ -786,6 +700,7 @@ static void on_open(void *ctx, int client)
 {
     (void)ctx;
     send_schema(client);
+    send_scenarios(client);
     printf("Ground station connected (client %d)\n", client);
 }
 
@@ -803,8 +718,11 @@ static void on_sigint(int s)
 
 static void usage(void)
 {
-    printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise] [--open]\n"
-           "  --open  open the ground station in the default browser once the server is listening\n");
+    printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
+           "                 [--scenarios DIR] [--scenario ID] [--open]\n"
+           "  --scenarios  folder of scenario files (default scenarios)\n"
+           "  --scenario   start in that scenario\n"
+           "  --open       open the ground station in the default browser once the server is listening\n");
 }
 
 /** Create a directory and its parents; false when it cannot be created. */
@@ -863,6 +781,8 @@ int main(int argc, char **argv)
     int port = 8080, i;
     const char *root = "groundstation";
     const char *nvm = "build/nvm";
+    const char *scn_dir = "scenarios";
+    const char *scn_first = NULL;
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
     server_cb_t cb = { on_open, on_text, NULL };
@@ -876,6 +796,10 @@ int main(int argc, char **argv)
             ++i;
             start = strcmp(argv[i], "hover") == 0 ? HELI_RESET_HOVER
                   : (strcmp(argv[i], "cruise") == 0 ? HELI_RESET_CRUISE : HELI_RESET_GROUND);
+        } else if (strcmp(argv[i], "--scenarios") == 0 && i + 1 < argc) {
+            scn_dir = argv[++i];
+        } else if (strcmp(argv[i], "--scenario") == 0 && i + 1 < argc) {
+            scn_first = argv[++i];
         } else if (strcmp(argv[i], "--open") == 0) {
             open = true;
         } else {
@@ -893,6 +817,16 @@ int main(int argc, char **argv)
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
     if (start != HELI_RESET_GROUND) world_reset(&W, start);
+    printf("Scenarios: %d loaded from %s\n", scn_load_dir(scn_dir), scn_dir);
+    if (scn_first != NULL) {
+        const scenario_t *sc = scn_find(scn_first);
+        if (sc == NULL) {
+            fprintf(stderr, "azos_sitl: no scenario %s in %s\n", scn_first, scn_dir);
+            return 2;
+        }
+        (void)sim_scenario_run(&W, sc);
+    }
+    g_resets_seen = W.resets;
     if (server_open((uint16_t)port, root) != 0) {
         fprintf(stderr, "azos_sitl: cannot listen on port %d (already in use?)\n", port);
         return 1;
@@ -916,8 +850,15 @@ int main(int argc, char **argv)
         if (!g_paused) budget += dt * g_speed * (double)WORLD_STEPS_PER_S;
         while (budget >= 1.0 && steps < MAX_STEPS_PER_LOOP) {
             world_step(&W);
+            sim_tick(&W);
             budget -= 1.0;
             steps++;
+        }
+        if (W.resets != g_resets_seen) {
+            /* restarted (reset, start or scenario): new signal set, counters from zero */
+            g_resets_seen = W.resets;
+            memset(g_miscompares, 0, sizeof(g_miscompares));
+            send_schema(-1);
         }
         /* cannot keep up: slow down instead of spiralling */
         if (budget > 0.05 * WORLD_STEPS_PER_S) budget = 0.05 * WORLD_STEPS_PER_S;

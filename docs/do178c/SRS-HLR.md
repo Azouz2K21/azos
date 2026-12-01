@@ -729,9 +729,11 @@ rotor (one servo).
 
 - **Requirement:** P1 shall limit fuel so that N1, TOT and torque stay within their limits (both
   engines operating: 102 %, 850 deg C, 100 %; one engine inoperative: 105 %, 900 deg C, 130 %),
-  and shall report the smallest torque margin and any exceedance.
+  without the limiting reducing the rotor speed governing while a limit is not approached, and
+  shall report the smallest torque margin and any exceedance.
 - **Rationale:** Engine limits are protected automatically, and P0 uses the margin for the
-  collective limit.
+  collective limit. On a hot or high day TOT runs close to its limit in normal flight: the
+  governor must still hold the rotor speed there.
 - **Allocation:** P1
 - **DAL:** A
 
@@ -747,10 +749,17 @@ rotor (one servo).
 
 ### HLR-FCS-056 One engine inoperative
 
-- **Requirement:** When the other engine stops delivering power in flight, P1 shall change an
-  engine in FLY to OEI, with the OEI limits, return it to FLY when both deliver power again or
-  on the ground, and report the OEI condition.
-- **Rationale:** The remaining engine may use its contingency rating after an engine failure.
+- **Requirement:** When the other engine stops delivering power in flight, or is losing power
+  (its torque below half of this engine's and its N1 at least 5 % lower), P1 shall change an
+  engine in FLY to OEI, with the OEI limits, return it to FLY on the ground or when the other
+  engine delivers power again and carries at least 80 % of this engine's torque, and report the
+  OEI condition.
+- **Rationale:** The remaining engine may use its contingency rating after an engine failure. A
+  relit engine takes several seconds to accelerate: removing the contingency rating as soon as
+  it is lit would leave the aircraft short of power, which near the ground is a hard landing.
+  The split arms the rating within about half a second of a flame-out, long before the failed
+  engine's N1 falls far enough to declare the failure; requiring both torque and N1 to split
+  keeps a single failed torque sensor from raising the limits.
 - **Allocation:** P1
 - **DAL:** A
 
@@ -765,11 +774,14 @@ rotor (one servo).
 
 ### HLR-FCS-058 Torque sharing
 
-- **Requirement:** With both engines in FLY and the other engine's N1 at or above 75 %, P1 shall
-  add to each engine's fuel a correction proportional to the other engine's torque minus its
-  own, limited to between 0 and a maximum, so that sharing only ever raises the lower engine.
+- **Requirement:** With both engines delivering power (FLY or OEI) and the other engine's N1 at
+  or above 75 %, P1 shall add to each engine's fuel a correction proportional to the other
+  engine's torque minus its own, limited to between 0 and a maximum, and integrate a positive
+  difference into that engine's governor, so that sharing only ever raises the lower engine
+  and the torques match.
 - **Rationale:** The engines share the load evenly, without taking fuel from a healthy engine
-  while the other one fails.
+  while the other one fails. The integral matches the torques after a relight, when the relit
+  engine's governor starts from zero and the other engine's carries the whole load.
 - **Allocation:** P1
 - **DAL:** A
 
@@ -781,6 +793,21 @@ rotor (one servo).
   relit within 10 s or N1 falls below 15 %, and shut it down when the switch is set to OFF.
 - **Rationale:** A transient flame-out (water, ice, a surge) is recovered without crew action;
   the other engine carries the load at its OEI rating meanwhile (HLR-FCS-056).
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-049 Flight idle
+
+- **Requirement:** In FLY and OEI, P1 shall not reduce an engine below flight-idle N1 (65 %),
+  even when the rotor speed is above the governed speed; the topping limits of HLR-FCS-054
+  shall still apply.
+- **Rationale:** When the air drives the rotor (a flare, a quick deceleration, a gust, an
+  autorotative descent with the engines running) the governor removes fuel. Without a floor
+  an engine that is still lit falls below the 55 % failure threshold of HLR-FCS-055 and is
+  declared failed: with both engines this is a false dual engine failure, which starts
+  relights, raises the warnings and changes the flight phase to autorotation. Holding flight
+  idle lets the rotor overspeed above the engines instead (needle split), as on a real engine
+  control. Found by the storm scenario.
 - **Allocation:** P1
 - **DAL:** A
 

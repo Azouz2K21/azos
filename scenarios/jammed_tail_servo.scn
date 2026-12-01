@@ -1,0 +1,7 @@
+name Slow tail rotor servo
+category Systems
+order 40
+desc Hovering at 30 m. The tail rotor servo slows to 15 % of its rate after 5 s: yaw responds
+desc slowly. Land.
+start air height=30
+at 5 fault act tail slow

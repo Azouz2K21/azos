@@ -1,0 +1,8 @@
+name Engine blow-out at low level
+category Emergencies
+order 60
+desc Hovering at 10 m. Engine 1 blows out after 4 s; the FADEC relights it automatically while
+desc engine 2 carries the rotor on its one-engine-inoperative rating. Hold the hover, and watch
+desc engine 2 keep that rating until engine 1 is back up to power.
+start air height=10
+at 4 fault eng 1 blowout

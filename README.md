@@ -32,6 +32,7 @@ or from a terminal:
 run.bat                  # on the ground, engines off
 run.bat --reset hover    # in a hover at 30 m
 run.bat --reset cruise   # in cruise at 300 m and 40 m/s
+run.bat --scenario microburst_approach   # any scenario in scenarios/
 ```
 
 **Linux, macOS or WSL** (`gcc` or `clang`, `make`):
@@ -103,6 +104,34 @@ cautions light MASTER WARNING or MASTER CAUTION and sound an aural alert until y
 lamp (or **M**). The MAINT tab is the maintenance terminal (`status`,
 `faultlog`, `clearlog`, `params`, `rig`, `ibit`); maintenance mode, rigging and initiated BIT
 need the aircraft on the ground with the engines off.
+
+### Scenarios, failures and weather
+
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 23 of them, from a cold
+start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
+microburst on the approach, hot and high, fog at night, and training runs with failures at
+random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
+modes, and commands at set or random times after the release.
+
+```
+name Engine 1 failure in cruise
+category Emergencies
+order 10
+desc Cruise at 300 m and 50 m/s. Engine 1 flames out after 15 s and cannot relight. ...
+start air height=300 speed=50 hdg=90
+at 15 fault eng 1 flameout
+```
+
+**Start anywhere** sets any position, height, heading, speed and climb, trimmed in the present
+weather. The **FAULTS** tab has one-click failures (an engine, both engines, a blow-out,
+hydraulics, the tail rotor drive, a lane hardover, a random one), now, in 10 or 30 s or at a
+random time. **WEATHER / SIM** sets wind with shear and gusts, the temperature and field
+elevation (it shows the density altitude), visibility, cloud, rain, the time of day and a
+microburst ahead of the aircraft; the 3D view draws them.
+
+![SCENARIOS tab: engine 1 failure in cruise, 11 s to the failure](docs/images/scenarios.png)
+
+![Cruise into a storm: rain, low cloud and 27 m/s of wind at 400 m](docs/images/weather.png)
 
 ### The ground station
 
@@ -237,6 +266,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `apps/fcs/` | Flight control software; `lanes/` holds the three control-law implementations |
 | `sim/` | Helicopter model, simulation backplane, WebSocket server, `azos_sitl` |
 | `groundstation/` | Browser ground station |
+| `scenarios/` | Scenario files for the SCENARIOS tab and `--scenario` |
 | `tests/` | Unit tests and closed-loop scenario tests |
 | `docs/` | Interface control document and DO-178C life-cycle data |
 | `tools/` | Traceability tool, mock ground-station server |

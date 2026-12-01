@@ -1,0 +1,7 @@
+name Night hover in fog
+category Weather
+order 40
+desc Hovering at 30 m at night with 400 m visibility. Use HOVER and the instruments.
+env preset fog
+env time 21.5
+start air height=30

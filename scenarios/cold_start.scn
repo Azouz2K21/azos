@@ -1,0 +1,6 @@
+name Cold start on the pad
+category Normal
+order 10
+desc On the pad at the centre, rotor stopped, both engines off. Start both engines (ENGINES tab or
+desc D-pad up), set FLY once they reach IDLE, wait for 100 % rotor speed and lift off.
+start ground

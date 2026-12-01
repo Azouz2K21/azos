@@ -1,0 +1,7 @@
+name Engine 2 failure on take-off
+category Emergencies
+order 20
+desc Climbing away from the pad at 15 m and 8 m/s. Engine 2 flames out after 2 s: keep the rotor
+desc speed, trade height for speed or land straight ahead.
+start air height=15 speed=8 hdg=0 vs=2
+at 2 fault eng 2 flameout

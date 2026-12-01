@@ -1,14 +1,48 @@
-// Tabbed control panels along the bottom: engines, autopilot, FCS lanes, fault injection,
-// environment/simulation, maintenance, signal monitor, values table, events log and help.
+// Tabbed control panels along the bottom: scenarios, engines, autopilot, FCS lanes, fault
+// injection, weather/simulation, maintenance, signal monitor, values table, events log and help.
 // Every command string follows docs/icd/ground-station-protocol.md.
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
 
 const TABS = [
-  ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['fault', 'FAULTS'], ['env', 'ENV / SIM'],
-  ['maint', 'MAINT'], ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'], ['help', 'HELP'],
+  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
+  ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'],
+  ['help', 'HELP'],
 ];
+
+const SCN_CAT_HINT = {
+  Normal: 'Start anywhere: on the pad, in a hover, in cruise or on an approach.',
+  Emergencies: 'Engine, tail rotor and hydraulic failures at set times.',
+  Systems: 'Flight computer and sensor failures: watch the voting on the FCS tab.',
+  Weather: 'Wind, gusts, microburst, hot and high, fog and night.',
+  Training: 'Failures at random times: find them and deal with them.',
+};
+
+const WX_PRESETS = [
+  ['calm', 'CALM'], ['breezy', 'BREEZY'], ['gusty', 'GUSTY'], ['storm', 'STORM'],
+  ['hot_high', 'HOT & HIGH'], ['fog', 'FOG'], ['night', 'NIGHT'], ['cold', 'COLD'],
+];
+
+// [label, commands, what happens]
+const QUICK_FAILS = [
+  ['ENG 1 OUT', ['fault eng 1 flameout'], 'Engine 1 flames out and will not relight'],
+  ['ENG 2 OUT', ['fault eng 2 flameout'], 'Engine 2 flames out and will not relight'],
+  ['BOTH ENGINES', ['fault eng 1 flameout', 'fault eng 2 flameout'], 'Dual engine failure: autorotation'],
+  ['ENG 1 BLOW-OUT', ['fault eng 1 blowout'], 'Engine 1 goes out for 0.2 s; the FADEC relights it'],
+  ['HYD 1', ['fault hyd 1 fail'], 'Hydraulic system 1 fails: servos at reduced rate'],
+  ['HYD 2', ['fault hyd 2 fail'], 'Hydraulic system 2 fails: servos at reduced rate'],
+  ['TAIL ROTOR DRIVE', ['fault tr drive'], 'Tail rotor drive fails: no anti-torque. Lower the collective.'],
+  ['LANE B HARDOVER', ['fault lane B hardover'], 'Flight computer lane B drives its servos hard over'],
+  ['RANDOM', ['fault random'], 'One failure picked at random'],
+];
+
+/** Set an input from the simulator unless the user is typing in it. */
+function syncInput(el, v, dp) {
+  if (!isNum(v) || document.activeElement === el) return;
+  const s = String(+Number(v).toFixed(dp));
+  if (el.value !== s) el.value = s;
+}
 
 // Autopilot buttons: [btn name, label, accepted spellings in status.modes.ap / armed]
 const AP_BTNS = [
@@ -154,6 +188,7 @@ export class Panels {
       this.panes[id] = pane;
     }
 
+    this._scenarios(this.panes.scn);
     this._engines(this.panes.eng);
     this._autopilot(this.panes.ap);
     this._fcs(this.panes.fcs);
@@ -166,6 +201,8 @@ export class Panels {
     this._help(this.panes.help);
 
     store.on('status', (s) => this._status(s));
+    store.on('scenarios', (m) => this._scnList(m));
+    if (store.scenarios) this._scnList(store.scenarios);
 
     // un-focus buttons after a click so the keyboard keeps flying the aircraft
     body.addEventListener('click', (e) => {
@@ -184,6 +221,104 @@ export class Panels {
   resetSim(cond) {
     this.send(`sim reset ${cond}`);
     this.input.onReset(cond);
+  }
+
+  /** Start a scenario; the collective lever goes where the start needs it. */
+  runScenario(id) {
+    const sc = (this.scnById || {})[id];
+    this.send(`scn run ${id}`);
+    this.input.onReset(sc && sc.start !== 'air' ? 'ground' : 'hover');
+  }
+
+  // ------------------------------------------------------------------ scenarios
+
+  _scenarios(p) {
+    const grid = h('div', { class: 'cards fill', style: 'grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr) minmax(0, 1.25fr)' });
+    p.append(grid);
+    this.ui.scnList = h('div', { class: 'scn-list' }, h('div', { class: 'hint' }, 'Waiting for the simulator…'));
+    grid.append(card('Scenarios', this.ui.scnList));
+
+    const kv = h('div', { class: 'kv two' });
+    this.ui.scn = {
+      name: field(kv, 'RUNNING', 'big'),
+      t: field(kv, 'SINCE RELEASE'),
+      pend: field(kv, 'TIMED EVENTS'),
+      next: field(kv, 'NEXT IN'),
+    };
+    this.ui.scnDesc = h('p', { class: 'hint' });
+    this.ui.scnId = '';
+    grid.append(card('Now', kv, this.ui.scnDesc,
+      h('div', { class: 'row' },
+        btn('RESTART', () => { if (this.ui.scnId) this.runScenario(this.ui.scnId); }, 'warn', 'Run the same scenario again'),
+        btn('STOP', () => this.send('scn stop'), 'danger', 'Cancel the scenario\'s timed events; the flight goes on'))));
+
+    // start anywhere
+    this.startKind = 'air';
+    const num = (v, min, max, step) => h('input', { type: 'number', value: v, min, max, step, style: 'width:74px' });
+    const sN = num(0, -50000, 50000, 100);
+    const sE = num(0, -50000, 50000, 100);
+    const sH = num(150, 3, 3000, 10);
+    const sHdg = num(0, 0, 359, 5);
+    const sSpd = num(30, 0, 75, 5);
+    const sVs = num(0, -8, 8, 0.5);
+    const airRows = [];
+    const preview = h('div', { class: 'code' });
+    const build = () => {
+      const k = this.startKind;
+      const v = (el, dp) => +(Number(el.value) || 0).toFixed(dp);
+      let c = `start ${k} n=${v(sN, 0)} e=${v(sE, 0)} hdg=${v(sHdg, 0)}`;
+      if (k === 'air') c += ` height=${v(sH, 0)} speed=${v(sSpd, 1)} vs=${v(sVs, 1)}`;
+      return c;
+    };
+    const upd = () => {
+      for (const r of airRows) r.style.display = this.startKind === 'air' ? '' : 'none';
+      setText(preview, build());
+    };
+    const kind = seg([['air', 'IN THE AIR'], ['ground_run', 'GROUND, ROTOR TURNING'], ['ground', 'GROUND, ENGINES OFF']],
+      (v) => { this.startKind = v; kind.set(v); upd(); });
+    kind.set('air');
+    const row = (label, el, unit) => h('div', { class: 'row' }, h('label', null, label), el, h('span', { class: 'hint' }, unit));
+    const rH = row('HEIGHT', sH, 'm above ground');
+    const rSpd = row('SPEED', sSpd, 'm/s airspeed (≤ 10: ground speed)');
+    const rVs = row('CLIMB', sVs, 'm/s (descent < 0)');
+    airRows.push(rH, rSpd, rVs);
+    for (const el of [sN, sE, sH, sHdg, sSpd, sVs]) el.addEventListener('input', upd);
+    const go = btn('START HERE', () => {
+      this.send(build());
+      this.input.onReset(this.startKind === 'air' ? 'hover' : 'ground');
+    }, 'warn');
+    grid.append(card('Start anywhere', h('div', { class: 'row' }, kind),
+      row('NORTH', sN, 'm from the pad'), row('EAST', sE, 'm from the pad'), row('HEADING', sHdg, 'deg'),
+      rH, rSpd, rVs, preview, h('div', { class: 'row' }, go),
+      h('p', { class: 'hint' }, 'The aircraft starts trimmed in the present weather, engines in FLY (except "engines off"), and is handed to the flight control system once the lanes are engaged. Below 15 m/s over the ground the FCS flies its hover law, which slows to a hover over the ground: in a strong headwind start faster.')));
+    upd();
+  }
+
+  _scnList(m) {
+    const list = Array.isArray(m && m.list) ? m.list : [];
+    this.scnById = {};
+    const wrap = this.ui.scnList;
+    wrap.textContent = '';
+    if (!list.length) {
+      wrap.append(h('div', { class: 'hint' }, 'No scenarios: the simulator found no scenarios/*.scn files.'));
+      return;
+    }
+    let cat = null;
+    let grp = null;
+    for (const sc of list) {
+      this.scnById[sc.id] = sc;
+      if (sc.category !== cat) {
+        cat = sc.category;
+        grp = h('div', { class: 'scn-items' });
+        wrap.append(h('div', { class: 'scn-cat' }, h('b', null, cat), h('span', { class: 'hint' }, SCN_CAT_HINT[cat] || '')), grp);
+      }
+      const item = h('div', { class: 'scn-item', title: sc.desc },
+        h('div', { class: 'scn-head' }, h('span', { class: 'scn-name' }, sc.name), btn('RUN', () => this.runScenario(sc.id), 'sm warn')),
+        h('div', { class: 'scn-desc' }, sc.desc));
+      item.dataset.id = sc.id;
+      grp.append(item);
+    }
+    this.scnRunning = null;
   }
 
   show(id) {
@@ -376,8 +511,28 @@ export class Panels {
   // ------------------------------------------------------------------ faults
 
   _faults(p) {
-    const grid = h('div', { class: 'cards', style: 'grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr)' });
+    const grid = h('div', { class: 'cards', style: 'grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.45fr) repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr)' });
     p.append(grid);
+
+    // one-click failures, now or later
+    let when = '0';
+    const whenSeg = seg([['0', 'NOW'], ['10', 'IN 10 s'], ['30', 'IN 30 s'], ['rnd', 'RANDOM 10–90 s']], (v) => {
+      when = v;
+      whenSeg.set(v);
+    });
+    whenSeg.set('0');
+    const fire = (cmds) => {
+      const t = when === 'rnd' ? 10 + Math.random() * 80 : Number(when);
+      for (const c of cmds) this.send(t > 0 ? `at ${t.toFixed(1)} ${c}` : c);
+    };
+    const quick = h('div', { class: 'quick-grid' });
+    for (const [label, cmds, tip] of QUICK_FAILS) quick.append(btn(label, () => fire(cmds), 'warn', tip));
+    this.ui.timed = h('span', { class: 'fv' }, '---');
+    grid.append(card('Quick failures',
+      h('div', { class: 'row' }, h('label', null, 'WHEN'), whenSeg), quick,
+      h('div', { class: 'row' }, h('span', { class: 'fk' }, 'WAITING'), this.ui.timed,
+        btn('CANCEL', () => this.send('at clear'), 'sm danger', 'Cancel every timed command')),
+      h('div', { class: 'hint' }, 'A timed failure stays hidden until it happens. Engine failures in flight trigger an automatic relight first (a flame-out cannot relight).')));
     const injectCard = (title, rows, build) => {
       const preview = h('div', { class: 'code' });
       const upd = () => setText(preview, build());
@@ -435,33 +590,88 @@ export class Panels {
   // ------------------------------------------------------------------ environment / sim
 
   _env(p) {
-    const grid = h('div', { class: 'cards', style: 'grid-template-columns: repeat(3, minmax(0, 1fr))' });
+    const grid = h('div', { class: 'cards', style: 'grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr)' });
     p.append(grid);
-    const from = h('input', { type: 'number', min: 0, max: 359, step: 5, value: 270 });
-    const spd = h('input', { type: 'number', min: 0, max: 40, step: 0.5, value: 5 });
-    const turb = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: 0.2, style: 'width:140px' });
-    const turbV = h('span', { class: 'fv' }, '0.20');
-    turb.addEventListener('input', () => setText(turbV, Number(turb.value).toFixed(2)));
-    const apply = () => {
-      const f = ((Number(from.value) % 360) + 360) % 360;
-      const s = clamp(Number(spd.value) || 0, 0, 100);
-      this.send(`env wind ${fmt(f, 0)} ${fmt(s, 1)} ${Number(turb.value).toFixed(2)}`);
-    };
-    const preset = (f, s, t) => () => {
-      from.value = f;
-      spd.value = s;
-      turb.value = t;
-      setText(turbV, t.toFixed(2));
-      apply();
+    const num = (v, min, max, step, w = 64) => h('input', { type: 'number', value: v, min, max, step, style: `width:${w}px` });
+    const range = (v, min, max, step) => h('input', { type: 'range', value: v, min, max, step, style: 'width:110px' });
+    const row = (label, ...kids) => h('div', { class: 'row' }, h('label', null, label), ...kids);
+    const unit = (t) => h('span', { class: 'hint' }, t);
+    const W = (this.wx = {});
+
+    // presets and wind
+    const presets = h('div', { class: 'quick-grid four' });
+    for (const [id, label] of WX_PRESETS) presets.append(btn(label, () => this.send(`env preset ${id}`), 'sm'));
+    W.from = num(270, 0, 359, 5);
+    W.spd = num(5, 0, 40, 0.5);
+    W.turb = range(0.2, 0, 1, 0.05);
+    W.turbV = h('span', { class: 'fv' }, '0.20');
+    W.turb.addEventListener('input', () => setText(W.turbV, Number(W.turb.value).toFixed(2)));
+    W.shear = num(0, 0, 0.5, 0.02, 56);
+    W.gust = num(0, 0, 25, 1, 56);
+    W.gper = num(8, 1, 120, 1, 56);
+    const applyWind = () => {
+      const f = ((Number(W.from.value) % 360) + 360) % 360;
+      this.send(`env wind ${fmt(f, 0)} ${fmt(clamp(Number(W.spd.value) || 0, 0, 40), 1)} ${Number(W.turb.value).toFixed(2)}`);
+      this.send(`env shear ${Number(W.shear.value) || 0}`);
+      this.send(`env gust ${Number(W.gust.value) || 0} ${Number(W.gper.value) || 8}`);
     };
     this.ui.windNow = h('span', { class: 'fv' }, '---');
-    grid.append(card('Wind',
-      h('div', { class: 'row' }, h('label', null, 'FROM'), from, h('span', { class: 'hint' }, 'deg')),
-      h('div', { class: 'row' }, h('label', null, 'SPEED'), spd, h('span', { class: 'hint' }, 'm/s')),
-      h('div', { class: 'row' }, h('label', null, 'TURB'), turb, turbV),
-      h('div', { class: 'row' }, btn('APPLY', apply, 'on'), btn('CALM', preset(0, 0, 0), 'sm'),
-        btn('LIGHT', preset(270, 5, 0.2), 'sm'), btn('STRONG', preset(240, 12, 0.5), 'sm'), btn('GUSTY', preset(300, 9, 0.9), 'sm')),
-      h('div', { class: 'row' }, h('span', { class: 'fk' }, 'WIND NOW (TRUTH)'), this.ui.windNow)));
+    grid.append(card('Weather presets and wind', presets,
+      row('FROM', W.from, unit('deg'), h('label', null, 'SPEED'), W.spd, unit('m/s')),
+      row('TURB', W.turb, W.turbV),
+      row('SHEAR', W.shear, unit('exponent: 0.14 open ground, 0.25 towns')),
+      row('GUSTS', W.gust, unit('m/s, every'), W.gper, unit('s')),
+      h('div', { class: 'row' }, btn('APPLY WIND', applyWind, 'on'), btn('RESET ALL', () => this.send('env reset'), 'sm danger', 'ISA sea level, calm, clear, noon')),
+      h('div', { class: 'row' }, h('span', { class: 'fk' }, 'AT THE AIRCRAFT'), this.ui.windNow)));
+
+    // air: temperature, elevation, density altitude
+    W.oat = num(15, -50, 55, 1);
+    W.elev = num(0, -400, 5000, 50, 72);
+    const kvA = h('div', { class: 'kv two' });
+    this.ui.atm = { da: field(kvA, 'DENSITY ALT', 'big'), sig: field(kvA, 'DENSITY RATIO'), oat: field(kvA, 'OAT AT AIRCRAFT') };
+    grid.append(card('Air',
+      row('TEMP', W.oat, unit('°C at the field')),
+      row('FIELD', W.elev, unit('m above sea level')),
+      h('div', { class: 'row' }, btn('APPLY', () => {
+        this.send(`env temp ${Number(W.oat.value) || 0}`);
+        this.send(`env elev ${Number(W.elev.value) || 0}`);
+      }, 'on')),
+      kvA,
+      h('p', { class: 'hint' }, 'Hot or high air is thin: the rotor needs more power and the engines give less (TOT limit 850 °C).')));
+
+    // sky: visibility, cloud, rain, time
+    W.vis = num(20000, 50, 50000, 100, 76);
+    W.base = num(1500, 30, 6000, 50, 64);
+    W.cover = range(0.25, 0, 1, 0.05);
+    W.rain = range(0, 0, 1, 0.05);
+    W.hour = num(12, 0, 23.75, 0.25, 60);
+    const applySky = () => {
+      this.send(`env vis ${Number(W.vis.value) || 20000}`);
+      this.send(`env cloud ${Number(W.base.value) || 1500} ${Number(W.cover.value).toFixed(2)}`);
+      this.send(`env rain ${Number(W.rain.value).toFixed(2)}`);
+      this.send(`env time ${Number(W.hour.value) || 12}`);
+    };
+    grid.append(card('Sky',
+      row('VIS', W.vis, unit('m')),
+      row('CLOUD', W.base, unit('m base'), W.cover),
+      row('RAIN', W.rain),
+      row('TIME', W.hour, unit('h (22 = night)')),
+      h('div', { class: 'row' }, btn('APPLY', applySky, 'on'))));
+
+    // microburst
+    W.mbDist = num(800, 0, 20000, 100, 70);
+    W.mbR = num(400, 100, 2000, 50, 64);
+    W.mbW = num(8, 1, 25, 1, 56);
+    this.ui.mbNow = h('span', { class: 'fv' }, '---');
+    grid.append(card('Microburst',
+      row('AHEAD', W.mbDist, unit('m')),
+      row('CORE', W.mbR, unit('m radius')),
+      row('DOWN', W.mbW, unit('m/s downdraft')),
+      h('div', { class: 'row' },
+        btn('PLACE', () => this.send(`env microburst ahead ${Number(W.mbDist.value) || 0} ${Number(W.mbR.value) || 400} ${Number(W.mbW.value) || 6}`), 'warn'),
+        btn('REMOVE', () => this.send('env microburst off'), 'sm')),
+      h('div', { class: 'row' }, h('span', { class: 'fk' }, 'NOW'), this.ui.mbNow),
+      h('p', { class: 'hint' }, 'A downburst from a storm cell: headwind, then a strong downdraft, then tailwind.')));
 
     this.ui.pause = seg([['pause', 'PAUSE'], ['resume', 'RESUME']], (v) => this.send(`sim ${v}`));
     this.ui.speed = seg(['0.25', '0.5', '1', '2', '4'], (v) => this.send(`sim speed ${v}`));
@@ -659,11 +869,18 @@ export class Panels {
       ['Dead zone', '12 % on the sticks, 5 % on the triggers'],
     ];
     const table = (rows) => h('table', null, ...rows.map(([a, b]) => h('tr', null, h('td', null, a), h('td', null, b))));
-    p.append(h('div', { class: 'help' },
+    p.append(h('div', { class: 'help four' },
       card('Keyboard', table(keys),
         h('p', { class: 'hint' }, 'Stick and pedals ramp in while a key is held and spring back to centre when released. Inputs are sent at 50 Hz while this page has focus.')),
       card('PS5 controller or other gamepad (Xbox names in brackets)', table(pad),
         h('p', { class: 'hint' }, 'Connect the controller by USB or Bluetooth and use Chrome or Edge, which give a PS5 DualSense the standard layout. Click this page, then press any button once: browsers show a controller to a page only after a button press. The active source switches to whichever was moved last; INPUT in the top bar shows PS5 PAD. In the inceptor box (bottom left of the 3D view) the filled marks are what this page sends and the hollow cyan marks are what the FCS received.')),
+      card('Scenarios, failures and weather',
+        h('ul', null,
+          h('li', null, h('b', null, 'SCENARIOS'), ': RUN puts the aircraft in a situation (on the pad, hovering, in cruise, on an approach) with its weather, and fires its failures at set times. RESTART runs it again; STOP cancels what has not happened yet.'),
+          h('li', null, h('b', null, 'Start anywhere'), ': any position, height, heading, speed and climb, trimmed in the present weather.'),
+          h('li', null, h('b', null, 'FAULTS'), ' tab, Quick failures: one click for an engine, both engines, hydraulics, the tail rotor drive or a random failure, now, in 10 or 30 s or at a random time.'),
+          h('li', null, h('b', null, 'WEATHER'), ': presets, wind with shear and gusts, temperature and field elevation (density altitude), visibility, cloud, rain, time of day, and a microburst ahead of the aircraft.'),
+          h('li', null, 'Scenario files are plain text in ', h('code', null, 'scenarios/'), ': copy one to make your own.'))),
       card('How to fly',
         h('ol', null,
           h('li', null, 'Start both engines: ENGINES tab, switch to ', h('b', null, 'IDLE'), ', wait for state IDLE, then ', h('b', null, 'FLY'), '.'),
@@ -793,7 +1010,8 @@ export class Panels {
       ul.textContent = '';
       for (const t of inj) {
         const tok = t.trim().split(/\s+/);
-        const rm = tok.length >= 2 ? btn('×', () => this.send(`fault ${tok[0]} ${tok[1]} none`), 'sm danger', `fault ${tok[0]} ${tok[1]} none`) : null;
+        const off = tok[0] === 'tr' ? 'fault tr none' : `fault ${tok[0]} ${tok[1]} none`;
+        const rm = tok.length >= 2 ? btn('×', () => this.send(off), 'sm danger', off) : null;
         ul.append(h('li', null, h('span', null, t), rm));
       }
       if (!inj.length) ul.append(h('li', { class: 'empty' }, 'none'));
@@ -801,14 +1019,68 @@ export class Panels {
       setText(fc, inj.length ? `FAULTS (${inj.length})` : 'FAULTS');
     }
 
-    // env / sim
+    // weather / sim
     const wn = g('sim.wind_n');
     const we = g('sim.wind_e');
+    const wd = g('sim.wind_d');
     if (isNum(wn) && isNum(we)) {
       const sp = Math.hypot(wn, we);
       const fromDeg = (Math.atan2(-we, -wn) * 180) / Math.PI;
-      setText(this.ui.windNow, sp < 0.05 ? 'calm' : `from ${fmt(((fromDeg % 360) + 360) % 360, 0)}° at ${fmt(sp, 1)} m/s`);
+      const vert = isNum(wd) && Math.abs(wd) >= 0.5 ? `, ${wd > 0 ? 'down' : 'up'} ${fmt(Math.abs(wd), 1)}` : '';
+      setText(this.ui.windNow, (sp < 0.05 ? 'calm' : `from ${fmt(((fromDeg % 360) + 360) % 360, 0)}° at ${fmt(sp, 1)} m/s`) + vert);
     }
+    const env = s.env;
+    if (env) {
+      const A = this.ui.atm;
+      setText(A.da, `${fmt(Number(env.dens_alt), 0)} m`);
+      setClass(A.da, 'fv big ' + (Number(env.dens_alt) > 2500 ? 'c-amber' : ''));
+      setText(A.sig, fmt(Number(env.sigma), 3));
+      setText(A.oat, `${fmt(g('sim.oat'), 1)} °C`);
+      const mb = env.microburst;
+      setText(this.ui.mbNow, mb ? `N ${fmt(mb.n, 0)} E ${fmt(mb.e, 0)}, ${fmt(mb.radius, 0)} m, ${fmt(mb.speed, 0)} m/s` : 'none');
+      setClass(this.ui.mbNow, 'fv ' + (mb ? 'c-amber' : 'c-dim'));
+      const sig = JSON.stringify(env);
+      if (sig !== this.envSig) {
+        this.envSig = sig;
+        const W = this.wx;
+        syncInput(W.from, env.wind_from, 0);
+        syncInput(W.spd, env.wind_speed, 1);
+        if (document.activeElement !== W.turb) {
+          W.turb.value = env.turb;
+          setText(W.turbV, Number(env.turb).toFixed(2));
+        }
+        syncInput(W.shear, env.shear, 2);
+        syncInput(W.gust, env.gust_amp, 1);
+        syncInput(W.gper, env.gust_period, 0);
+        syncInput(W.oat, env.oat, 1);
+        syncInput(W.elev, env.elev, 0);
+        syncInput(W.vis, env.vis, 0);
+        syncInput(W.base, env.cloud_base, 0);
+        if (document.activeElement !== W.cover) W.cover.value = env.cloud_cover;
+        if (document.activeElement !== W.rain) W.rain.value = env.rain;
+        syncInput(W.hour, env.hour, 2);
+      }
+    }
+
+    // scenario
+    const sc = s.scenario || {};
+    const U = this.ui.scn;
+    if (U) {
+      this.ui.scnId = sc.active ? sc.id : '';
+      setText(U.name, sc.active ? sc.name : 'none');
+      setClass(U.name, 'fv big ' + (sc.active ? 'c-cyan' : 'c-dim'));
+      setText(U.t, sc.active && isNum(sc.t) ? fmtTime(sc.t) : (sc.active ? 'waiting for the lanes' : '---'));
+      setText(U.pend, sc.active || sc.pending ? String(sc.pending ?? 0) : '---');
+      setText(U.next, isNum(sc.next) ? `${fmt(sc.next, 0)} s` : '---');
+      const d = sc.active && this.scnById && this.scnById[sc.id];
+      setText(this.ui.scnDesc, d ? d.desc : 'Pick a scenario, or set your own start condition.');
+      if (this.scnRunning !== (sc.active ? sc.id : '')) {
+        this.scnRunning = sc.active ? sc.id : '';
+        for (const el of this.ui.scnList.querySelectorAll('.scn-item')) el.classList.toggle('on', el.dataset.id === this.scnRunning);
+      }
+      setText(this.tabs.scn, sc.active ? 'SCENARIOS ●' : 'SCENARIOS');
+    }
+    setText(this.ui.timed, isNum(Number(sc.pending)) && sc.pending > 0 ? `${sc.pending} timed` : 'none');
     this.ui.pause.set(s.paused ? 'pause' : 'resume');
     const spd = Number(s.speed);
     this.ui.speed.set(isNum(spd) ? String(spd) : '');

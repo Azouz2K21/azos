@@ -1,0 +1,9 @@
+name Gusty crosswind hover
+category Weather
+order 10
+desc Hovering at 10 m facing north with 15 m/s from the east, gusts to 8 m/s and turbulence.
+desc Watch how the position hold works against the gusts.
+env wind 90 15 0.5
+env gust 8 6
+env shear 0.14
+start air height=10 hdg=0

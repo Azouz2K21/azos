@@ -51,7 +51,12 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true},{"level":"CAUTION","text":"FCC LANE B","new":false}],
  "annunc":{"master_warning":true,"master_caution":false,"aural":"ENG 1 FAIL"},
  "maint":{"active":false,"ibit":"IDLE","ibit_progress":0,"rig":""},
- "injected":["ahrs B bias 10"]}
+ "injected":["ahrs B bias 10"],
+ "scenario":{"active":true,"id":"eng1_fail_cruise","name":"Engine 1 failure in cruise",
+             "t":3.7,"pending":1,"next":11.3},
+ "env":{"wind_from":230,"wind_speed":16,"turb":0.6,"shear":0.16,"gust_amp":10,"gust_period":5,
+        "oat":15,"elev":0,"vis":3000,"cloud_base":400,"cloud_cover":0.95,"rain":0.8,"hour":17,
+        "dens_alt":400,"sigma":0.962,"microburst":{"n":2739,"e":593,"radius":400,"speed":8}}}
 ```
 
 - `modes.hover`: phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing
@@ -67,6 +72,28 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`.
 - `engines[].abort`: reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`,
   `HUNG`, `TIMEOUT`. `engines[].relights`: automatic relight attempts since power-up.
+- `scenario`: the scenario started with `scn run` (`active` false and `id` empty otherwise).
+  `t`: seconds since the aircraft was released to the flight control system (`null` while
+  the lanes engage). `pending`: timed commands still to run, from the scenario or from `at`.
+  `next`: seconds until the next one, or `null`.
+- `env`: the weather as set. Wind from `wind_from` degrees at `wind_speed` m/s at 10 m, with
+  `turb` (0..1), the shear exponent `shear` (power law from 10 m to 300 m) and gusts of
+  `gust_amp` m/s every `gust_period` s. `oat` is the temperature at the field (deg C), `elev`
+  the field elevation (m), `vis` the visibility (m), `cloud_base` (m above the field),
+  `cloud_cover` and `rain` (0..1), `hour` the local time. `dens_alt` (m) and `sigma` (density
+  ratio) are at the aircraft. `microburst` is its centre (north and east, m), core radius (m)
+  and peak downdraft (m/s), or `null`.
+
+### `scenarios` (sent on connect and in reply to `scn list`)
+
+```json
+{"type":"scenarios","list":[{"id":"hover","name":"Hover at 30 m","category":"Normal",
+  "desc":"Hovering over the pad at 30 m. ...","start":"air"}],
+ "presets":["calm","breezy","gusty","storm","hot_high","fog","night","cold"]}
+```
+
+`list` is sorted by category (`Normal`, `Emergencies`, `Systems`, `Weather`, `Training`), then
+by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines off).
 
 ### `maint_reply`
 
@@ -99,8 +126,19 @@ The order of `signals` is the order of the values in every `frame` message. A si
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow>` | Actuator fault |
+| `fault tr <drive\|none>` | Tail rotor drive failure: the tail rotor stops giving thrust |
+| `fault random` | One failure picked at random (engine, hydraulics, tail rotor drive, lane, sensor, actuator) |
 | `fault clear` | Remove every injected fault |
-| `env wind <from_deg> <speed_mps> <turbulence_0_to_1>` | Wind |
+| `env wind <from_deg> <speed_mps> <turbulence_0_to_1>` | Wind at 10 m |
+| `env shear <exponent>` | Wind shear: speed x (height / 10 m)^exponent, from 10 m to 300 m (0.14 open ground, 0.25 towns) |
+| `env gust <amplitude_mps> [period_s]` | Discrete gusts |
+| `env temp <deg_C>` / `env elev <m>` | Temperature and elevation of the field (density altitude) |
+| `env vis <m>` / `env cloud <base_m> <cover_0_to_1>` / `env rain <0_to_1>` / `env time <hour>` | Visibility, cloud, rain, time of day (shown in the 3D view) |
+| `env microburst <north_m> <east_m> [radius_m] [downdraft_mps]` | Microburst at a point; `env microburst ahead <distance_m> [radius_m] [downdraft_mps]` places it ahead of the aircraft; `env microburst off` |
+| `env preset <calm\|breezy\|gusty\|storm\|hot_high\|fog\|night\|cold>` / `env reset` | Weather presets; ISA sea level, calm, clear and noon |
+| `at <s> <command>` / `at <s1>..<s2> <command>` / `at clear` | Run a command after a delay, or at a random time in a window (the event log does not show which command) |
+| `start <air\|ground_run\|ground> [n=] [e=] [height=] [hdg=] [speed=] [vs=]` | Start anywhere, trimmed in the present weather. `speed` is airspeed along the heading above 10 m/s, ground speed up to 10 m/s; `vs` is up positive |
+| `scn run <id>` / `scn stop` / `scn list` | Run a scenario from `scenarios/`; cancel its timed commands; resend the list |
 | `sim reset <ground\|hover\|cruise>` | Restart in a given condition |
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
 | `maint <A\|B\|C> <command>` | Maintenance port command: `status`, `faultlog`, `clearlog`, `ibit`, `rig <fwd\|left\|right\|tail> <-1..1>`, `rig off`, `params` |
