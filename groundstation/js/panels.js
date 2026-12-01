@@ -4,6 +4,7 @@
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
+import { igCard } from './ig.js';
 
 const TABS = [
   ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
@@ -689,6 +690,7 @@ export class Panels {
       crash: field(kv, 'CRASHED'), conn: field(kv, 'LINK'),
     };
     grid.append(card('Status', kv));
+    grid.append(igCard(this.store, (c) => this.send(c)));
   }
 
   // ------------------------------------------------------------------ maintenance

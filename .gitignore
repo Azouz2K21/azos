@@ -25,3 +25,6 @@
 .DS_Store
 Thumbs.db
 __pycache__/
+
+# Local secrets (Google Map Tiles key for the Unreal IG): never commit
+/groundstation/local_config.json

@@ -159,6 +159,45 @@ relay; lanes A and C keep flying. The chart compares each lane's servo command w
 
 ![FCS tab: lane B failed and disengaged](docs/images/lanes.png)
 
+## High-fidelity graphics (Unreal Engine)
+
+An optional image generator (IG) in Unreal Engine 5.8 draws the helicopter over Google
+Photorealistic 3D Tiles. The simulator drives it over CIGI 3.3 on UDP
+(`docs/icd/cigi-ig.md`): position and attitude at 60 Hz with rates for extrapolation, the
+articulated rotor (hub, blade flap, lead-lag and feathering, swashplate, servos), cockpit
+controls, lights, engines, sun, visibility, wind, cloud and rain. The IG answers each frame and
+reports the terrain height under the aircraft; the simulator shows it but never uses it for
+ground contact. The IG has a cockpit view with mouse head look, chase, orbit, tower and free
+views, sky atmosphere, volumetric clouds and fog, rain with wet surfaces, downwash dust, heat
+haze, landing light and searchlight, a rotor disc instead of strobing blades and a procedural
+rotor sound. Without a Google key it shows a flat ground.
+
+**What you need** (about 100 GB of disk): Unreal Engine 5.8 from the Epic Games Launcher;
+Visual Studio 2022 or its Build Tools with "Desktop development with C++", MSVC v143 and a
+Windows 10/11 SDK; a GPU with DirectX 12. For the 3D Tiles, a Google Cloud API key with the
+Map Tiles API enabled, in `groundstation/local_config.json` (ignored by git):
+
+```json
+{"googleMapTilesKey": "YOUR-KEY"}
+```
+
+or in the environment variable `AZOS_GOOGLE_MAP_TILES_KEY`. The key is sent in a request
+header and never logged.
+
+```
+powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
+ig\unreal\run_ig.bat                                           # the IG (editor game mode or packaged)
+azos_sitl --ig 127.0.0.1:47100                                 # or "ig connect 127.0.0.1:47100"
+powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: standalone build in D:\AzosIG\package
+```
+
+In the IG: 1 cockpit, 2 chase, 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse
+to look, wheel to zoom, WASD/QE to fly the free camera, M sound, H status text. The ground
+station shows the link on its top bar and an IG card with view buttons on the WEATHER / SIM
+tab; `ig view`, `ig light`, `ig search`, `ig origin`, `ig date` and `hot` control it from the
+simulator's command line. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
+the link without the engine.
+
 ## What is inside
 
 ```
@@ -266,6 +305,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `apps/fcs/` | Flight control software; `lanes/` holds the three control-law implementations |
 | `sim/` | Helicopter model, simulation backplane, WebSocket server, `azos_sitl` |
 | `groundstation/` | Browser ground station |
+| `ig/unreal/` | Unreal Engine image generator (CIGI 3.3) |
 | `scenarios/` | Scenario files for the SCENARIOS tab and `--scenario` |
 | `tests/` | Unit tests and closed-loop scenario tests |
 | `docs/` | Interface control document and DO-178C life-cycle data |
@@ -273,4 +313,5 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 
 ## Licence
 
-MIT, see `LICENSE`. three.js in `groundstation/vendor/` is under its own MIT licence.
+MIT, see `LICENSE`. three.js in `groundstation/vendor/` is under its own MIT licence. Software that the
+Unreal image generator downloads or needs is listed in `THIRD_PARTY.md`.

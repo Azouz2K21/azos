@@ -1,0 +1,72 @@
+// What the host (simulator) last told the image generator, decoded from CIGI (docs/icd/cigi-ig.md).
+#pragma once
+
+#include "AzosIG.h"
+#include "CigiCodec.h"
+#include "CoreMinimal.h"
+
+struct FAzosHostState
+{
+	// Frame
+	uint32 HostFrame = 0;
+	uint32 Timestamp = 0;
+	double FrameTime = 0.0; // FPlatformTime::Seconds() when the last host message arrived
+
+	// Ownship (Entity Control and Rate Control), extrapolated from EntityTime
+	bool bHaveEntity = false;
+	double EntityTime = 0.0;
+	AzosCigi::FEntity Entity {};
+	AzosCigi::FRate Rate {};
+
+	// Articulated parts (index = part ID) and the rotor hub rates
+	bool bHavePart[AzosIG::PartCount] = {};
+	AzosCigi::FArtPart Part[AzosIG::PartCount] = {};
+	double PartTime = 0.0;
+	float MainRotorRateDegS = 0.0f;
+	float TailRotorRateDegS = 0.0f;
+
+	// Entity components
+	bool bLight[AzosIG::CompSearchlight + 1] = {}; // indexed by component ID 1..4
+	bool bEngineRunning[2] = {};
+	float EngineN1[2] = {};
+	bool bRotorTurning = false;
+	float RotorNrPct = 0.0f;
+	float RotorThrustN = 0.0f;
+	float RotorPowerW = 0.0f;
+	float RotorConingDeg = 0.0f;
+
+	// System components
+	bool bHaveOrigin = false;
+	double OriginLat = 52.0;
+	double OriginLon = 5.0;
+	double OriginElevM = 0.0;
+	bool bGeoidKnown = false;
+	double GeoidM = 0.0;
+	AzosIG::ESimState SimState = AzosIG::ESimState::Running;
+	float SimSpeed = 1.0f;
+
+	// View mode component
+	bool bHaveViewMode = false;
+	AzosIG::EView View = AzosIG::EView::Chase;
+	uint32 ViewModeSerial = 0; // counts changes of View
+	double TowerLat = 0.0;
+	double TowerLon = 0.0;
+	double TowerMslM = 0.0;
+
+	// Environment
+	bool bHaveCelestial = false;
+	AzosCigi::FCelestial Celestial {};
+	bool bHaveAtmos = false;
+	AzosCigi::FAtmos Atmos {};
+	bool bHaveCloud = false;
+	AzosCigi::FWeather Cloud {};
+	bool bHaveRain = false;
+	AzosCigi::FWeather Rain {};
+	uint32 EnvSerial = 0; // counts environment packets
+
+	// View definition and control
+	bool bHaveViewDef = false;
+	AzosCigi::FViewDef ViewDef {};
+	bool bHaveViewCtrl = false;
+	AzosCigi::FViewCtrl ViewCtrl {};
+};
