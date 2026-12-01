@@ -22,20 +22,8 @@
 #ifndef AZOS_PORT_HOST_H
 #define AZOS_PORT_HOST_H
 
-
 #include "azos/azos.h"
-
-/** Bytes of host stack painted below the release point for the stack measurement. */
-#define AZOS_PORT_HOST_STACK_WINDOW 16384u
-
-/** Bytes left unpainted directly below the painting function's frame. */
-#define AZOS_PORT_HOST_STACK_MARGIN 256u
-
-/** Pattern written to unused stack. */
-#define AZOS_PORT_HOST_STACK_PATTERN 0xA5C35A3Cu
-
-/** Bytes of one stack word. */
-#define AZOS_PORT_HOST_STACK_WORD 4u
+#include "azos_port_host_params.h"
 
 /** Microseconds of one backplane tick (the backplane steps once per AZOS tick). */
 #define AZOS_PORT_HOST_TICK_US AZOS_TICK_US

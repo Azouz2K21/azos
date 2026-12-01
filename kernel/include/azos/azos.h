@@ -46,11 +46,11 @@ extern "C" {
 /** AZOS version string. */
 #define AZOS_VERSION "1.1.0"
 
-/** Configuration format accepted by this kernel (azos_config_t.format). */
-#define AZOS_CONFIG_FORMAT 2u
+/* The configuration format accepted by this kernel (azos_config_t.format), AZOS_CONFIG_FORMAT,
+   is a parameter of azos_limits.h. */
 
 /** Partition identifier used when no partition is running. */
-#define AZOS_NO_PARTITION 0xFFu
+#define AZOS_NO_PARTITION AZOS_U8_MAX
 
 /** Bit of schedule-table entry i in a schedule's process set. */
 #define AZOS_PROC_BIT(i) ((azos_u64)1u << (i))
@@ -69,15 +69,15 @@ typedef enum {
 } azos_cbit_id_t;
 
 /** CBIT selection bits (azos_config_t.cbit): bit n selects test n. */
-#define AZOS_CBIT_MASK_RAM 0x01u
-#define AZOS_CBIT_MASK_CODE 0x02u
-#define AZOS_CBIT_MASK_CONFIG 0x04u
-#define AZOS_CBIT_MASK_CPU 0x08u
-#define AZOS_CBIT_MASK_TIMER 0x10u
-#define AZOS_CBIT_MASK_WDG 0x20u
-#define AZOS_CBIT_MASK_STACK 0x40u
-#define AZOS_CBIT_MASK_TRAP 0x80u
-#define AZOS_CBIT_MASK_ALL 0xFFu
+#define AZOS_CBIT_MASK_RAM (1u << AZOS_CBIT_RAM)
+#define AZOS_CBIT_MASK_CODE (1u << AZOS_CBIT_CODE)
+#define AZOS_CBIT_MASK_CONFIG (1u << AZOS_CBIT_CONFIG)
+#define AZOS_CBIT_MASK_CPU (1u << AZOS_CBIT_CPU)
+#define AZOS_CBIT_MASK_TIMER (1u << AZOS_CBIT_TIMER)
+#define AZOS_CBIT_MASK_WDG (1u << AZOS_CBIT_WDG)
+#define AZOS_CBIT_MASK_STACK (1u << AZOS_CBIT_STACK)
+#define AZOS_CBIT_MASK_TRAP (1u << AZOS_CBIT_TRAP)
+#define AZOS_CBIT_MASK_ALL ((1u << AZOS_CBIT_COUNT) - 1u)
 
 /** Verdict of a CBIT test. */
 typedef enum {
@@ -521,6 +521,7 @@ struct azos {
     azos_u32 mpu_switches;                                  /**< MPU reprogrammings. */
     azos_cbit_state_t cbit;                                 /**< Continuous built-in tests. */
     azos_fault_log_t flog;                                  /**< Fault log. */
+    azos_t *self;                                           /**< This instance, set by azos_init. */
     azos_u32 guard_tail;                                    /**< AZOS_GUARD_PATTERN. */
 };
 

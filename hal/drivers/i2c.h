@@ -12,8 +12,7 @@
 #ifndef HAL_I2C_H
 #define HAL_I2C_H
 
-#include <stdbool.h>
-#include <stdint.h>
+#include "azos/azos_types.h"
 
 #include "bus_params.h"
 
@@ -23,20 +22,20 @@ extern "C" {
 
 /** One message of an I2C transaction. */
 typedef struct {
-    uint8_t addr;   /**< 7-bit device address. */
-    uint8_t flags;  /**< BP_I2C_RD for a read. */
-    uint16_t len;   /**< Bytes. */
-    uint8_t *buf;   /**< Data written or read. */
+    azos_u8 addr;   /**< 7-bit device address. */
+    azos_u8 flags;  /**< BP_I2C_RD for a read. */
+    azos_u16 len;   /**< Bytes. */
+    azos_u8 *buf;   /**< Data written or read. */
 } hal_i2c_msg_t;
 
-void i2c_reg_read_msgs(hal_i2c_msg_t *m, uint8_t addr, uint8_t *ptr, uint8_t *data);
-void i2c_fram_msgs(hal_i2c_msg_t *m, uint8_t *hdr, uint16_t mem, uint8_t *data, uint16_t len, bool rd);
-float ina226_volts(uint16_t raw);
-float ina226_amps(uint16_t raw);
-uint16_t ina226_raw_volts(float v);
-uint16_t ina226_raw_amps(float a);
-float tmp117_celsius(uint16_t raw);
-uint16_t tmp117_raw(float c);
+void i2c_reg_read_msgs(hal_i2c_msg_t *m, azos_u8 addr, azos_u8 *ptr, azos_u8 *data);
+void i2c_fram_msgs(hal_i2c_msg_t *m, azos_u8 *hdr, azos_u16 mem, azos_u8 *data, azos_u16 len, azos_bool rd);
+azos_f32 ina226_volts(azos_u16 raw);
+azos_f32 ina226_amps(azos_u16 raw);
+azos_u16 ina226_raw_volts(azos_f32 v);
+azos_u16 ina226_raw_amps(azos_f32 a);
+azos_f32 tmp117_celsius(azos_u16 raw);
+azos_u16 tmp117_raw(azos_f32 c);
 
 #ifdef __cplusplus
 }

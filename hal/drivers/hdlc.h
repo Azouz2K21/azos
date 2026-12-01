@@ -21,10 +21,8 @@
 #ifndef HAL_HDLC_H
 #define HAL_HDLC_H
 
-#include <stdbool.h>
-#include <stdint.h>
-
 #include "azos/azos_types.h"
+
 #include "bus_params.h"
 
 #ifdef __cplusplus
@@ -43,18 +41,18 @@ typedef enum {
 
 /** Receiver state. */
 typedef struct {
-    uint8_t buf[BP_HDLC_RAW_MAX]; /**< Unstuffed bytes of the frame in progress (or the last frame). */
-    uint16_t n;                   /**< Bytes in the frame in progress. */
-    uint16_t len;                 /**< Length of the last good frame without the FCS. */
-    uint8_t esc;                  /**< The previous byte was an escape. */
-    uint8_t open;                 /**< A flag was seen: bytes belong to a frame. */
-    uint8_t overflow;             /**< The frame in progress is too long. */
+    azos_u8 buf[BP_HDLC_RAW_MAX]; /**< Unstuffed bytes of the frame in progress (or the last frame). */
+    azos_u16 n;                   /**< Bytes in the frame in progress. */
+    azos_u16 len;                 /**< Length of the last good frame without the FCS. */
+    azos_u8 esc;                  /**< The previous byte was an escape. */
+    azos_u8 open;                 /**< A flag was seen: bytes belong to a frame. */
+    azos_u8 overflow;             /**< The frame in progress is too long. */
 } hdlc_rx_t;
 
-uint16_t hdlc_encode(uint8_t addr, uint8_t ch, const uint8_t *msg, uint16_t len, uint8_t *out, uint16_t max);
+azos_u16 hdlc_encode(azos_u8 addr, azos_u8 ch, const azos_u8 *msg, azos_u16 len, azos_u8 *out, azos_u16 max);
 azos_u16 hdlc_wire_max(azos_u16 len);
 void hdlc_rx_reset(hdlc_rx_t *s);
-hdlc_event_t hdlc_rx_byte(hdlc_rx_t *s, uint8_t b);
+hdlc_event_t hdlc_rx_byte(hdlc_rx_t *s, azos_u8 b);
 
 #ifdef __cplusplus
 }

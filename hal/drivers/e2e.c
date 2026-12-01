@@ -16,17 +16,17 @@
  *      2 or the pointer is NULL.
  * @trace HLR-HAL-023
  */
-uint8_t e2e_crc(uint16_t data_id, const uint8_t *p, uint8_t len)
+azos_u8 e2e_crc(azos_u16 data_id, const azos_u8 *p, azos_u8 len)
 {
-    uint8_t crc = 0u;
+    azos_u8 crc = 0u;
     if ((p != NULL) && (len >= BP_E2E_MIN_LEN)) {
-        uint8_t id[BP_E2E_ID_BYTES];
-        uint8_t reg;
-        id[0] = (uint8_t)(data_id & BP_BYTE_MASK);
-        id[1] = (uint8_t)(data_id >> BP_BITS_PER_BYTE);
+        azos_u8 id[BP_E2E_ID_BYTES];
+        azos_u8 reg;
+        id[0] = (azos_u8)(data_id & BP_BYTE_MASK);
+        id[1] = (azos_u8)(data_id >> BP_BITS_PER_BYTE);
         reg = hal_crc8_j1850_update(BP_CRC8_INIT, id, BP_E2E_ID_BYTES);
-        reg = hal_crc8_j1850_update(reg, &p[BP_E2E_CTR_BYTE], (uint32_t)len - 1u);
-        crc = (uint8_t)(reg ^ BP_CRC8_XOROUT);
+        reg = hal_crc8_j1850_update(reg, &p[BP_E2E_CTR_BYTE], (azos_u32)len - 1u);
+        crc = (azos_u8)(reg ^ BP_CRC8_XOROUT);
     }
     return crc;
 }
@@ -40,15 +40,15 @@ uint8_t e2e_crc(uint16_t data_id, const uint8_t *p, uint8_t len)
  *      NULL.
  * @trace HLR-HAL-023
  */
-void e2e_protect(e2e_tx_t *s, uint16_t data_id, uint8_t *p, uint8_t len)
+void e2e_protect(e2e_tx_t *s, azos_u16 data_id, azos_u8 *p, azos_u8 len)
 {
     if ((s != NULL) && (p != NULL) && (len >= BP_E2E_MIN_LEN)) {
         if (s->counter > BP_E2E_COUNTER_MAX) {
             s->counter = 0u;
         }
-        p[BP_E2E_CTR_BYTE] = (uint8_t)((p[BP_E2E_CTR_BYTE] & BP_E2E_FLAGS_MASK) | s->counter);
+        p[BP_E2E_CTR_BYTE] = (azos_u8)((p[BP_E2E_CTR_BYTE] & BP_E2E_FLAGS_MASK) | s->counter);
         p[BP_E2E_CRC_BYTE] = e2e_crc(data_id, p, len);
-        s->counter = (s->counter >= BP_E2E_COUNTER_MAX) ? 0u : (uint8_t)(s->counter + 1u);
+        s->counter = (s->counter >= BP_E2E_COUNTER_MAX) ? 0u : (azos_u8)(s->counter + 1u);
     }
 }
 
@@ -62,16 +62,16 @@ void e2e_protect(e2e_tx_t *s, uint16_t data_id, uint8_t *p, uint8_t len)
  *      E2E_WRONG_SEQ for a larger d; every intact message shall become the last counter.
  * @trace HLR-HAL-023
  */
-e2e_status_t e2e_check(e2e_rx_t *s, uint16_t data_id, const uint8_t *p, uint8_t len, uint8_t max_delta)
+e2e_status_t e2e_check(e2e_rx_t *s, azos_u16 data_id, const azos_u8 *p, azos_u8 len, azos_u8 max_delta)
 {
     e2e_status_t st = E2E_WRONG_CRC;
     if ((s != NULL) && (p != NULL) && (len >= BP_E2E_MIN_LEN)) {
-        uint8_t ctr = (uint8_t)(p[BP_E2E_CTR_BYTE] & BP_NIBBLE_MASK);
+        azos_u8 ctr = (azos_u8)(p[BP_E2E_CTR_BYTE] & BP_NIBBLE_MASK);
         if ((ctr <= BP_E2E_COUNTER_MAX) && (p[BP_E2E_CRC_BYTE] == e2e_crc(data_id, p, len))) {
             if (s->synced == 0u) {
                 st = E2E_INITIAL;
             } else {
-                uint8_t d = (uint8_t)((uint8_t)(ctr + BP_E2E_COUNTER_MOD - s->last) % BP_E2E_COUNTER_MOD);
+                azos_u8 d = (azos_u8)((azos_u8)(ctr + BP_E2E_COUNTER_MOD - s->last) % BP_E2E_COUNTER_MOD);
                 if (d == 0u) {
                     st = E2E_REPEATED;
                 } else if (d == 1u) {
@@ -96,7 +96,7 @@ e2e_status_t e2e_check(e2e_rx_t *s, uint16_t data_id, const uint8_t *p, uint8_t 
  *      only.
  * @trace HLR-HAL-023
  */
-bool e2e_accept(e2e_status_t st)
+azos_bool e2e_accept(e2e_status_t st)
 {
     return (st == E2E_OK) || (st == E2E_OK_SOME_LOST) || (st == E2E_INITIAL);
 }

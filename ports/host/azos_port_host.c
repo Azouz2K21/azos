@@ -383,7 +383,9 @@ static azos_u32 host_stack_used(void *ctx)
 static void host_find_image(azos_port_host_t *h)
 {
 #if defined(_WIN32)
-    static const azos_char k_text[8] = { '.', 't', 'e', 'x', 't', '\0', '\0', '\0' };
+    /* A section name is IMAGE_SIZEOF_SHORT_NAME bytes, padded with zeros (PE/COFF format). */
+    static const azos_char k_text[IMAGE_SIZEOF_SHORT_NAME] = { '.', 't', 'e', 'x',
+                                                               't', '\0', '\0', '\0' };
     const azos_u8 *mod = (const azos_u8 *)(const void *)GetModuleHandleA(NULL);
     h->image_base = NULL;
     h->image_len = 0u;
@@ -396,7 +398,7 @@ static void host_find_image(azos_port_host_t *h)
         for (i = 0u; (i < nt->FileHeader.NumberOfSections) && (h->image_base == NULL); i++) {
             azos_u8 k;
             azos_bool same = AZOS_TRUE;
-            for (k = 0u; k < 8u; k++) {
+            for (k = 0u; k < IMAGE_SIZEOF_SHORT_NAME; k++) {
                 if (sec[i].Name[k] != (BYTE)k_text[k]) {
                     same = AZOS_FALSE;
                 }

@@ -8,7 +8,7 @@
 #include "azos/azos.h"
 
 /** Process index used when no process is running. */
-#define AZOS_NO_PROCESS 0xFFu
+#define AZOS_NO_PROCESS AZOS_U8_MAX
 
 void azos_hm_raise(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partition,
                    azos_u8 process, azos_u32 detail, const azos_site_t *site);
@@ -34,7 +34,7 @@ void azos_schedule_apply(azos_t *os);
 /* Memory regions and partition context (azos_memory.c). */
 azos_bool azos_regions_valid(const azos_config_t *cfg, const azos_t *os, const azos_port_t *port);
 void azos_context_set(azos_t *os, azos_u8 partition, azos_u8 process);
-azos_bool azos_mem_buffer_ok(azos_t *os, const void *addr, azos_u32 len, azos_bool write);
+azos_status_t azos_mem_buffer_check(azos_t *os, const void *addr, azos_u32 len, azos_bool write);
 
 /* Continuous built-in tests (azos_cbit.c). */
 void azos_cbit_init(azos_t *os);
@@ -47,12 +47,17 @@ azos_u32 azos_ram_area(azos_t *os, azos_u8 area, azos_u8 **base);
 /* Fault log (azos_faults.c). */
 azos_bool azos_fault_at(azos_t *os, azos_u16 code, azos_u8 partition, azos_u8 process,
                         azos_s32 detail, const azos_site_t *site);
+azos_bool azos_fault_raise_ro(const azos_t *os, azos_u16 code, azos_s32 detail,
+                              const azos_site_t *site);
+
+/** Record a fault detected here by a service that only reads the instance (azos_fault_raise_ro). */
+#define AZOS_FAULT_RO(os, code, detail) azos_fault_raise_ro((os), (code), (detail), AZOS_SITE)
 azos_bool azos_faults_valid(const azos_config_t *cfg);
 void azos_fault_init(azos_t *os);
 void azos_fault_nvm_step(azos_t *os);
 
-/** Number of entries of the CRC-32 byte table. */
-#define AZOS_CRC32_TABLE_SIZE 256u
+/** Number of entries of the CRC-32 byte table: one per byte value. */
+#define AZOS_CRC32_TABLE_SIZE (AZOS_U8_MAX + 1u)
 
 /** CRC-32 of each byte value (reflected polynomial AZOS_CRC32_POLY); in azos_tables.c. */
 extern const azos_u32 azos_crc32_table[AZOS_CRC32_TABLE_SIZE];
