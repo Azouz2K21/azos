@@ -13,6 +13,7 @@
 
 #include "azos/azos.h"
 #include "azos_port_host.h"
+#include "bus_types.h"
 #include "fcs_lane.h"
 #include "hal_sitl.h"
 #include "heli.h"
@@ -165,6 +166,7 @@ typedef struct {
     uint8_t fcs_src;               /**< Lane used for FCS telemetry. */
     uint64_t epoch_ms;             /**< Start of frame 0 of the lanes (frame alignment). */
     uint32_t resets;               /**< Simulator resets (schema resend). */
+    sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
 } world_t;
 
 void world_init(world_t *w, const char *nvm_dir);

@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "buses.h"
 #include "commands.h"
 
 #define PI 3.14159265358979323846
@@ -79,6 +80,7 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
         memset(w->act_fault, 0, sizeof(w->act_fault));
         w->tr_drive_fail = false;
+        buses_fault_clear(&w->bus);
         world_event(w, "INFO", "All injected faults removed");
         return true;
     }
@@ -469,6 +471,9 @@ bool sim_command(world_t *w, const char *text)
     }
     if (strcmp(tok[0], "env") == 0) {
         return cmd_env(w, tok, n);
+    }
+    if (strcmp(tok[0], "bus") == 0) {
+        return buses_command(w, tok, n);
     }
     if (strcmp(tok[0], "at") == 0) {
         return cmd_at(w, tok, n);

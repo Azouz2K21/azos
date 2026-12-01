@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "fcs_internal.h"
+#include "buses.h"
 #include "world.h"
 
 #define PI 3.14159265358979323846
@@ -308,6 +309,7 @@ static void lane_boot(world_t *w, uint8_t i)
     azos_port_host_init(&L->host, &L->port);
     hal_sitl_bind(&L->hal, &L->io);
     lane_sensors(w, i);
+    buses_lane_boot(w, i);
     if (fcs_lane_init(&L->fcs, &L->os, &L->port, &L->hal, false) != AZOS_OK ||
         azos_start(&L->os) != AZOS_OK) {
         world_event(w, "ALERT", "Lane %c failed to start AZOS", 'A' + i);
@@ -390,6 +392,7 @@ void world_init(world_t *w, const char *nvm_dir)
     memset(w, 0, sizeof(*w));
     snprintf(w->nvm_dir, sizeof(w->nvm_dir), "%s", (nvm_dir != NULL) ? nvm_dir : "");
     w->rng = 0x1234567u;
+    buses_init(&w->bus, w);
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].powered = true;
         for (k = 0; k < 8; k++) {
@@ -480,6 +483,7 @@ bool world_start(world_t *w, const heli_start_t *s)
     w->gnss_hold_t = -1.0;
     w->crash_reported = false;
     w->resets++;
+    buses_restart(&w->bus);
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         L->lane_fault = LF_NONE;
@@ -723,36 +727,6 @@ static bool lane_running(const sim_lane_t *L)
     return L->run == LP_RUNNING;
 }
 
-/** Deliver new CCDL messages from each running lane to the others. */
-static void ccdl_deliver(world_t *w)
-{
-    uint8_t i, j, ch;
-    for (i = 0; i < HAL_LANES; i++) {
-        sim_lane_t *L = &w->lane[i];
-        if (!lane_running(L)) {
-            continue;
-        }
-        for (ch = 0; ch < HAL_CCDL_CHANNELS; ch++) {
-            hal_sitl_mailbox_t *tx = &L->io.ccdl_tx[ch];
-            if (tx->count != L->ccdl_sent[ch]) {
-                L->ccdl_sent[ch] = tx->count;
-                for (j = 0; j < HAL_LANES; j++) {
-                    if (j != i) {
-                        hal_sitl_mailbox_t *rx = &w->lane[j].io.ccdl_rx[i][ch];
-                        memcpy(rx->data, tx->data, tx->len);
-                        rx->len = tx->len;
-                        rx->count++;
-                        if (L->lane_fault == LF_BABBLE && rx->len > 12u) {
-                            rx->data[10] ^= 0x5A;
-                            rx->data[(w->ms * 7u) % rx->len] ^= 0xA5;
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** The vote-out ballot carried by a lane's latest command message, or 0. */
 static uint8_t ballot(const sim_lane_t *L)
 {
@@ -840,7 +814,7 @@ static void engine_commands(world_t *w)
     const hal_engine_cmd_t *c[HAL_LANES];
     uint8_t pumps = 0;
     for (i = 0; i < HAL_LANES; i++) {
-        if (lane_running(&w->lane[i]) && w->lane[i].tlm_ok) {
+        if (lane_running(&w->lane[i]) && w->lane[i].tlm_ok && buses_eiu_channel_ok(w, i)) {
             c[n++] = &w->lane[i].io.eng_cmd;
             pumps += w->lane[i].io.act_cmd.aux_pump ? 1u : 0u;
         }
@@ -960,6 +934,7 @@ void world_step(world_t *w)
                 continue;
             }
             lane_sensors(w, i);
+            buses_lane_pre(w, i);
             L->host.now_tick = (uint32_t)w->steps;
             azos_tick(&L->os);
             if (L->host.wdg_kicks != L->kicks_seen) {
@@ -976,7 +951,7 @@ void world_step(world_t *w)
         }
     }
 
-    ccdl_deliver(w);
+    buses_step(w);
     relays_and_servos(w);
     collect(w);
     engine_commands(w);
