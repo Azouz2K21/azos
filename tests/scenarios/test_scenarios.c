@@ -702,7 +702,7 @@ static void s_ibit(void)
     UT_EQ(engaged_count(), 3); /* relays closed again after the engage test */
 
     boot(HELI_RESET_GROUND);
-    W.act_fault[HAL_ACT_FWD] = 1; /* jammed */
+    W.act_fault[HAL_ACT_FWD] = HELI_ACTF_JAM;
     world_button(&W, HAL_BTN_IBIT);
     for (k = 0; k < 300 && tlm(0)->health.ibit != BIT_PASS && tlm(0)->health.ibit != BIT_FAIL; k++) run(0.1);
     UT_EQ(tlm(0)->health.ibit, BIT_FAIL);
@@ -1098,7 +1098,7 @@ static void s_timed_and_random_failures(void)
     faults += W.eng_flameout[1] ? 1 : 0;
     faults += W.eng_blowout[0] > 0 ? 1 : 0;
     faults += (W.hyd_fail[0] ? 1 : 0) + (W.hyd_fail[1] ? 1 : 0) + (W.tr_drive_fail ? 1 : 0);
-    for (i = 0; i < HELI_ACTS; i++) faults += (W.act_fault[i] != 0u) ? 1 : 0;
+    for (i = 0; i < HELI_ACTS; i++) faults += (W.act_fault[i] != HELI_ACTF_NONE) ? 1 : 0;
     {
         char dt[DT_INJ_MAX][DT_INJ_TEXT];
         faults += drivetrain_injected(&W.dt, dt, DT_INJ_MAX);

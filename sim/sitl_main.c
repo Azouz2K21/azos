@@ -21,6 +21,7 @@
 #include "commands.h"
 #include "commands_params.h"
 #include "fcs_internal.h"
+#include "fcs_vote_params.h"
 #include "gtiles.h"
 #include "ig_host.h"
 #include "mission.h"
@@ -611,8 +612,8 @@ static void injected(jbuf_t *b)
     }
     for (i = 0; i < HELI_ACTS; i++) {
         const act_unit_t *u = &W.acts.u[i];
-        if (W.act_fault[i] != 0u) {
-            snprintf(t, sizeof(t), "act %s %s", k_act[i], W.act_fault[i] == CMD_ACT_FAULT_JAM ? "jam" : "slow");
+        if (W.act_fault[i] != HELI_ACTF_NONE) {
+            snprintf(t, sizeof(t), "act %s %s", k_act[i], W.act_fault[i] == HELI_ACTF_JAM ? "jam" : "slow");
             ADD();
         }
         if (u->f_spool_jam) { snprintf(t, sizeof(t), "act %s spool", k_act[i]); ADD(); }
@@ -889,7 +890,7 @@ static void update_counters(void)
     int i;
     if (!SL->tlm_ok) return;
     for (i = 0; i < (int)HAL_LANES; i++) {
-        bool m = SL->tlm.fcs.miscompare[i] > ST_MISCOMPARE_THR;
+        bool m = SL->tlm.fcs.miscompare[i] > VOT_OUTPUT_THRESHOLD;
         if (m && !g_mis_prev[i]) g_miscompares[i]++;
         g_mis_prev[i] = m;
     }

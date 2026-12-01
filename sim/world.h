@@ -159,7 +159,8 @@ typedef struct world_s {
     bool eng_hungstart[HELI_ENGINES];      /**< Engine fault: hung start. */
     int eng_blowout[HELI_ENGINES];         /**< Transient flame-out: steps left with no combustion. */
     hal_annunc_t annunc;                   /**< Cockpit annunciators as lit by the lanes. */
-    uint8_t act_fault[HELI_ACTS];  /**< Actuator faults. */
+    uint8_t act_fault[HELI_ACTS];  /**< Injected servo failure of each actuator: heli_act_fault_t
+                                        (HELI_ACTF_NONE, HELI_ACTF_JAM, HELI_ACTF_SLOW; heli.h). */
     act_sys_t acts;                /**< Actuators and their MCE channels (sim/actuator.c). */
     double wind_from, wind_speed, turb; /**< Environment: mean wind at 10 m and turbulence. */
     world_env_t env;               /**< Weather and atmosphere. */

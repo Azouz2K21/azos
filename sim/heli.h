@@ -26,8 +26,14 @@ enum { AX_X = 0, AX_Y, AX_Z, AX_N, AX_H = AX_Z };
 /** Servo indices of the act arrays, in the order of the HAL (HAL_ACT_*). */
 enum { HELI_ACT_FWD = 0, HELI_ACT_LEFT, HELI_ACT_RIGHT, HELI_ACT_TAIL };
 
-/** Servo faults of heli_in_t act_fault. */
-enum { HELI_ACTF_NONE = 0, HELI_ACTF_JAM, HELI_ACTF_SLOW };
+/** Servo failure codes: world_t act_fault, set by `fault act <act> jam|slow` (sim/commands.c) and
+    copied to heli_in_t act_fault every step, read by this model and sim/actuator.c. The one list
+    of these codes; world.h includes this header. */
+typedef enum {
+    HELI_ACTF_NONE = 0, /**< No failure. */
+    HELI_ACTF_JAM,      /**< The ram seizes where it is. */
+    HELI_ACTF_SLOW      /**< The ram rate is limited (HELI_ACT_SLOW_RATE, EHSA_SLOW_RATE, EMA_SLOW_RATE). */
+} heli_act_fault_t;
 
 /** Engine state of the model. */
 typedef struct {
@@ -52,7 +58,7 @@ typedef struct {
     bool hotstart[HELI_ENGINES]; /**< Fault: over-fuelling during start. */
     bool hungstart[HELI_ENGINES]; /**< Fault: gas generator stalls below idle during start. */
     bool hyd_fail[HELI_HYD_SYSTEMS]; /**< Fault: hydraulic system lost. */
-    uint8_t act_fault[HELI_ACTS];/**< HELI_ACTF_*: 0 none, 1 jam, 2 slow. */
+    uint8_t act_fault[HELI_ACTS];/**< Servo failure, heli_act_fault_t (HELI_ACTF_*). */
     double wind_from_deg;        /**< Wind direction (from). */
     double wind_speed;           /**< Wind speed, m/s. */
     double turbulence;           /**< 0..1. */
