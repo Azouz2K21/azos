@@ -1195,6 +1195,42 @@ rotor (one servo).
 - **Allocation:** P0 (`apps/fcs/lanes`)
 - **DAL:** A
 
+### HLR-FCS-200 Heave integrator at the collective limit
+
+- **Requirement:** When the collective limit cuts the heave command, the control law shall take
+  off the heave integrator only the amount by which the command exceeds the limit, so that a
+  limit that follows the present collective brings the collective down at the limit's own rate,
+  and the collective returns to the heave command when the limit is released.
+- **Rationale:** The torque and rotor-droop limits of HLR-FCS-040 are set from the present
+  collective. Clamping the integrator to such a limit also took the proportional term off the
+  collective every frame: with the lever back in the detent after a pull through the soft stop,
+  the rotor still drooped and the aircraft still climbing, the collective ran down to flat pitch
+  in a few frames. At 30 deg C and 2000 m the aircraft sank 46 m; at 35 deg C and 2500 m it
+  sank 74 m and the rotor stayed at 90..95 % for 35 s while the height hold climbed back at the
+  TOT limit (control-law design, section 5.8).
+- **Allocation:** P0 (control-law implementation of each lane)
+- **DAL:** A
+
+### HLR-FCS-201 Rotor speed after a pull through the soft stop
+
+- **Requirement:** After the lever is pulled through the collective soft stop and back to the
+  hold detent, the aircraft shall descend no more than 5 m below the height at which the lever
+  reached the detent, and rotor speed shall be within 97..103 % no later than 5 s after the
+  lever reached the detent and stay within it where the power available allows a hover at
+  100 % rotor speed, and otherwise be above 95 % no later than 10 s after and stay above it.
+- **Rationale:** 97 % is the onset of the low-rotor shaker (HLR-FCS-194) and 95 % the ROTOR LOW
+  warning, so in the band the pilot gets no rotor-speed cue. 5 s: the rotor holds
+  0.5 x 2000 kg m^2 x (41.5 rad/s)^2 = 1.72 MJ at 100 %; from 90 % (shaker at full level) to 97 %
+  it needs 0.23 MJ. At 30 deg C and 2000 m the hover takes 67 % torque on each engine and the
+  TOT limit allows 80..86 %, so the engines have 120..170 kW to spare and deliver that energy in
+  1.3..1.9 s. The governor's integral time (0.75 s, HLR-FCS-053) and the height-hold capture
+  add to that; the worst measured case is 3.0 s. 5 m
+  covers the vertical-speed transient after the detent (0.7 m measured at 30 deg C and 2000 m,
+  3.3 m at 35 deg C and 2500 m, where the hover itself is at the TOT limit with the rotor at
+  96.5..97.5 %).
+- **Allocation:** P0 (heave law and protections), P1 (rotor-speed governor)
+- **DAL:** A
+
 ## 9 FCS: engine control
 
 ### HLR-FCS-050 Engine control

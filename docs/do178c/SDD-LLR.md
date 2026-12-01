@@ -3326,23 +3326,23 @@ claw_a_equalize shall set the pitch, roll, yaw and heave integrators to the give
 
 Heave GROUND shall move the heave integrator toward the ground collective at 0.3 per second and output it; DIRECT shall output the lever; NR_GOV shall integrate A_KINR x (rotor speed - 100) and output the integrator plus A_KNR x (rotor speed - 100) plus the collective bias; ALT_HOLD and VSPEED shall integrate A_KIH x vertical-speed error limited to +-HV_ERR_MAX (plus A_GROUND_RAMP per second while on the ground and climbing) and output the integrator plus A_KH x error.
 
-- Function: [`heave_a`](../../apps/fcs/lanes/claw_a.c#L97)
-- Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control)
+- Function: [`heave_a`](../../apps/fcs/lanes/claw_a.c#L100)
+- Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-200](SRS-HLR.md#hlr-fcs-200-heave-integrator-at-the-collective-limit), [HLR-FCS-201](SRS-HLR.md#hlr-fcs-201-rotor-speed-after-a-pull-through-the-soft-stop)
 - Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_ground`](../../tests/unit/test_fcs.c#L257)
 
 ### LLR-FCS-CLA-004
 
-The collective shall be limited to 0..collective limit, and the heave integrator to 0..1 and to the collective limit.
+The collective shall be limited to 0..collective limit. The heave integrator shall be limited to 0..1 and, when the collective before this limit is above the collective limit, lowered by the excess (not below 0), so that the integrator plus the proportional term is at the limit; a collective at or below the limit shall leave the integrator unchanged.
 
-- Function: [`heave_a`](../../apps/fcs/lanes/claw_a.c#L97)
-- Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control)
-- Verified by: [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#L293)
+- Function: [`heave_a`](../../apps/fcs/lanes/claw_a.c#L100)
+- Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-200](SRS-HLR.md#hlr-fcs-200-heave-integrator-at-the-collective-limit), [HLR-FCS-201](SRS-HLR.md#hlr-fcs-201-rotor-speed-after-a-pull-through-the-soft-stop)
+- Verified by: [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#L293), [`t_claw_heave_limit_backcalc`](../../tests/unit/test_fcs.c#L329)
 
 ### LLR-FCS-CLA-005
 
 In NORMAL law in flight, the pitch output shall be -(A_KTH e_theta + I_p - A_KQ q) and the roll output A_KPH e_phi + I_r - A_KP p, with I_p and I_r integrating A_KITH e_theta and A_KIPH e_phi, limited to +-A_INT_ATT.
 
-- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L161)
+- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L167)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients)
 - Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208)
 
@@ -3350,7 +3350,7 @@ In NORMAL law in flight, the pitch output shall be -(A_KTH e_theta + I_p - A_KQ 
 
 In DEGRADED law the pitch output shall be -(A_KQR (q_cmd - q) + I_p) and the roll output A_KPR (p_cmd - p) + I_r, with I_p and I_r integrating A_KIQR and A_KIPR times the rate errors.
 
-- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L161)
+- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L167)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients)
 - Verified by: [`t_claw_degraded_agree`](../../tests/unit/test_fcs.c#L225)
 
@@ -3358,7 +3358,7 @@ In DEGRADED law the pitch output shall be -(A_KQR (q_cmd - q) + I_p) and the rol
 
 Except in DIRECT law and on the ground, the pedal output shall be the feedforward -A_KPED_FF (collective - 0.5) plus A_KR (r_cmd - r) plus I_y, with I_y integrating A_KIR times the error, limited to +-A_INT_YAW.
 
-- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L161)
+- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L167)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients)
 - Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208)
 
@@ -3366,7 +3366,7 @@ Except in DIRECT law and on the ground, the pedal output shall be the feedforwar
 
 On the ground in NORMAL law, the pitch, roll and yaw integrators shall be zero and the outputs 0.3 x stick (pitch, roll) and the pedal feedforward plus A_KDIR x pedal (yaw).
 
-- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L161)
+- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L167)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients)
 - Verified by: [`t_claw_ground`](../../tests/unit/test_fcs.c#L257)
 
@@ -3374,7 +3374,7 @@ On the ground in NORMAL law, the pitch, roll and yaw integrators shall be zero a
 
 In DIRECT law the outputs shall be A_KDIR x stick plus rate damping (A_KQD q, -A_KPD p, -A_KRD r) when rates are valid, the pedal feedforward on yaw, and zero integrators.
 
-- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L161)
+- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L167)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients)
 - Verified by: [`t_claw_direct`](../../tests/unit/test_fcs.c#L235)
 
@@ -3382,17 +3382,17 @@ In DIRECT law the outputs shall be A_KDIR x stick plus rate damping (A_KQD q, -A
 
 On a change of law or of weight on wheels, the difference between the previous output and the new axis output shall be kept as an offset that decays by A_FADE per frame.
 
-- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L161)
+- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L167)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients)
-- Verified by: [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L341)
+- Verified by: [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L387)
 
 ### LLR-FCS-CLA-011
 
 Axis outputs shall be limited to -1..1 (collective 0..1) and mixed: fwd = z0 - 0.4 lon, left = z0 + 0.4 lat, right = z0 - 0.4 lat, tail = pedal, with z0 = 0.6 (2 coll - 1), each limited to -1..1; while rigging, the servo outputs shall be the rigging commands.
 
-- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L161)
+- Function: [`claw_a_step`](../../apps/fcs/lanes/claw_a.c#L167)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients)
-- Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#L293), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L320)
+- Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#L293), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L366)
 
 ## apps/fcs/lanes/claw_b.c
 
@@ -3459,14 +3459,14 @@ claw_b_equalize shall set the four integrators to the given values converted to 
 Lane B's heave axis shall implement the heave behaviour of LLR-FCS-CLA-003 and LLR-FCS-CLA-004 in Q16.16 arithmetic.
 
 - Function: [`heave_b`](../../apps/fcs/lanes/claw_b.c#L198)
-- Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations)
-- Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208)
+- Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations), [HLR-FCS-200](SRS-HLR.md#hlr-fcs-200-heave-integrator-at-the-collective-limit), [HLR-FCS-201](SRS-HLR.md#hlr-fcs-201-rotor-speed-after-a-pull-through-the-soft-stop)
+- Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_heave_limit_backcalc`](../../tests/unit/test_fcs.c#L329)
 
 ### LLR-FCS-CLB-009
 
 Lane B shall implement the pitch, roll and yaw behaviour of LLR-FCS-CLA-005 to LLR-FCS-CLA-009 in Q16.16 arithmetic with the same gains.
 
-- Function: [`claw_b_step`](../../apps/fcs/lanes/claw_b.c#L241)
+- Function: [`claw_b_step`](../../apps/fcs/lanes/claw_b.c#L242)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations)
 - Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_degraded_agree`](../../tests/unit/test_fcs.c#L225), [`t_claw_direct`](../../tests/unit/test_fcs.c#L235)
 
@@ -3474,9 +3474,9 @@ Lane B shall implement the pitch, roll and yaw behaviour of LLR-FCS-CLA-005 to L
 
 Lane B shall implement the transition offsets of LLR-FCS-CLA-010 and the limits and mixing of LLR-FCS-CLA-011 in Q16.16 arithmetic, converting the axis and servo outputs and the integrators to real numbers at the interface.
 
-- Function: [`claw_b_step`](../../apps/fcs/lanes/claw_b.c#L241)
+- Function: [`claw_b_step`](../../apps/fcs/lanes/claw_b.c#L242)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations)
-- Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#L293), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L320), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L341)
+- Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#L293), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L366), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L387)
 
 ## apps/fcs/lanes/claw_c.c
 
@@ -3511,14 +3511,14 @@ tustin shall return x + ki dt (e + e_prev) / 2 limited to +-lim and store e as t
 Lane C's heave axis shall implement the heave behaviour of LLR-FCS-CLA-003 and LLR-FCS-CLA-004, integrating with the trapezoidal rule.
 
 - Function: [`heave_c`](../../apps/fcs/lanes/claw_c.c#L110)
-- Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations)
-- Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208)
+- Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations), [HLR-FCS-200](SRS-HLR.md#hlr-fcs-200-heave-integrator-at-the-collective-limit), [HLR-FCS-201](SRS-HLR.md#hlr-fcs-201-rotor-speed-after-a-pull-through-the-soft-stop)
+- Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_heave_limit_backcalc`](../../tests/unit/test_fcs.c#L329)
 
 ### LLR-FCS-CLC-005
 
 Lane C shall implement the pitch, roll and yaw behaviour of LLR-FCS-CLA-005 to LLR-FCS-CLA-009 as one loop over the three axes with the gain set of the law (NORMAL or DEGRADED), integrating with the trapezoidal rule.
 
-- Function: [`claw_c_step`](../../apps/fcs/lanes/claw_c.c#L152)
+- Function: [`claw_c_step`](../../apps/fcs/lanes/claw_c.c#L153)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations)
 - Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_degraded_agree`](../../tests/unit/test_fcs.c#L225), [`t_claw_direct`](../../tests/unit/test_fcs.c#L235)
 
@@ -3526,9 +3526,9 @@ Lane C shall implement the pitch, roll and yaw behaviour of LLR-FCS-CLA-005 to L
 
 Lane C shall implement the transition offsets of LLR-FCS-CLA-010 and the limits and mixing of LLR-FCS-CLA-011.
 
-- Function: [`claw_c_step`](../../apps/fcs/lanes/claw_c.c#L152)
+- Function: [`claw_c_step`](../../apps/fcs/lanes/claw_c.c#L153)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations)
-- Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#L293), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L320), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L341)
+- Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L208), [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#L293), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L366), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L387)
 
 ## apps/fcs/src/fcs_act.c
 
@@ -6796,7 +6796,7 @@ A CCDL message shall be accepted as fresh only when the HAL returns it with the 
 
 - Function: [`ccdl_receive`](../../apps/fcs/src/fcs_p0_io.c#L142)
 - Parent HLRs: [HLR-FCS-010](SRS-HLR.md#hlr-fcs-010-sensor-acquisition-and-exchange), [HLR-FCS-015](SRS-HLR.md#hlr-fcs-015-cross-lane-monitoring)
-- Verified by: [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L400)
+- Verified by: [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L446)
 
 ### LLR-FCS-CCD-002
 
@@ -6804,7 +6804,7 @@ Each rejected frame shall add one to the link's stale count (saturating) and eac
 
 - Function: [`ccdl_receive`](../../apps/fcs/src/fcs_p0_io.c#L142)
 - Parent HLRs: [HLR-FCS-010](SRS-HLR.md#hlr-fcs-010-sensor-acquisition-and-exchange), [HLR-FCS-015](SRS-HLR.md#hlr-fcs-015-cross-lane-monitoring)
-- Verified by: [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L400)
+- Verified by: [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L446)
 
 ### LLR-FCS-VOT-013
 
@@ -6812,7 +6812,7 @@ The vote process shall receive each other lane's sensor message on CCDL channel 
 
 - Function: [`fcs_proc_vote`](../../apps/fcs/src/fcs_p0_io.c#L181)
 - Parent HLRs: [HLR-FCS-010](SRS-HLR.md#hlr-fcs-010-sensor-acquisition-and-exchange), [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting), [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce)
-- Verified by: [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L400)
+- Verified by: [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L446)
 
 ### LLR-FCS-VOT-014
 
@@ -7196,7 +7196,7 @@ When three lanes take part in the vote of a monitored input, a lane whose input 
 
 - Function: [`input_monitor`](../../apps/fcs/src/fcs_vote.c#L335)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting)
-- Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L436)
+- Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L482)
 
 ### LLR-FCS-VOT-015
 
@@ -7204,7 +7204,7 @@ A lane's input shall take part in its vote only when the lane's message is fresh
 
 - Function: [`input_use`](../../apps/fcs/src/fcs_vote.c#L364)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting)
-- Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L436)
+- Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L482)
 
 ### LLR-FCS-VOT-011
 
@@ -7212,7 +7212,7 @@ Hydraulic pressures, power-bus voltage and the cockpit selections (heading as an
 
 - Function: [`vote_value_input`](../../apps/fcs/src/fcs_vote.c#L386)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting), [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation)
-- Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L436)
+- Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L482)
 
 ### LLR-FCS-VOT-012
 
@@ -7220,7 +7220,7 @@ Weight on wheels, the maintenance switch and the direct-law switch shall be majo
 
 - Function: [`vote_discrete_input`](../../apps/fcs/src/fcs_vote.c#L415)
 - Parent HLRs: [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting)
-- Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L436)
+- Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L482)
 
 ### LLR-FCS-VOT-010
 
@@ -7228,4 +7228,4 @@ fcs_vote_sensors shall vote every sensor group, then every monitored input (fcs_
 
 - Function: [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L462)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting), [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting)
-- Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L436)
+- Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L482)
