@@ -91,7 +91,7 @@
 /**
  * Standard gravity, m/s^2.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: 3rd CGPM (1901), standard acceleration of gravity gn. Status: imported.
  */
 #define DP_G 9.80665
 
@@ -133,7 +133,7 @@
 /**
  * Decimal base.
  *
- * BCD digits. Source: assumed. Status: assumed.
+ * BCD digits. Source: definition. Status: imported.
  */
 #define DP_DEC 10u
 
@@ -154,42 +154,44 @@
 /**
  * Values of a byte.
  *
- * random bytes. Source: assumed. Status: assumed.
+ * random bytes. Source: definition: 2^8. Status: imported.
  */
 #define DP_BYTE_RANGE 256.0
 
 /**
  * Values of a 32-bit word.
  *
- * random words. Source: assumed. Status: assumed.
+ * random words. Source: definition: 2^32. Status: imported.
  */
 #define DP_WORD_RANGE 4294967296.0
 
 /**
  * Half a turn, deg.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define DP_HALF_TURN_DEG 180.0
 
 /**
  * A full turn, deg.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define DP_FULL_TURN_DEG 360.0
 
 /**
  * Random generator: linear congruential multiplier.
  *
- * Source: assumed. Status: assumed.
+ * Source: analysis: Press et al., Numerical Recipes in C, 2nd ed. (1992), section 7.1, quick and
+ * dirty generator. Status: imported.
  */
 #define DP_LCG_MUL 1664525u
 
 /**
  * Random generator: increment.
  *
- * Source: assumed. Status: assumed.
+ * Source: analysis: Press et al., Numerical Recipes in C, 2nd ed. (1992), section 7.1, quick and
+ * dirty generator. Status: imported.
  */
 #define DP_LCG_ADD 1013904223u
 
@@ -203,7 +205,7 @@
 /**
  * Random generator: 2^24, maps the kept bits to [0, 1).
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: 2^24, the bits left after DP_RAND_SHIFT. Status: imported.
  */
 #define DP_RAND_SCALE 16777216.0
 
@@ -289,14 +291,14 @@
 /* ---- CAN bus --------------------------------------------------------------------------------- */
 
 /**
- * Frames waiting for the bus per lane.
+ * Frames waiting for the bus per lane, count.
  *
  * all nodes. Source: assumed. Status: assumed.
  */
 #define DP_CAN_PENDING 48u
 
 /**
- * Frames completed and waiting for the lane's next tick.
+ * Frames completed and waiting for the lane's next tick, count.
  *
  * Source: assumed. Status: assumed.
  */
@@ -305,26 +307,29 @@
 /**
  * Error frame: 6 flag, up to 6 echo, 8 delimiter, 3 intermission, bits.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO 11898-1 (CAN data link layer): error flag, echoed error flags, error
+ * delimiter and intermission. Status: imported.
  */
 #define DP_CAN_ERRFRAME_BITS 23u
 
 /**
  * Transmit error counter increment per error.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO 11898-1 (CAN data link layer), fault confinement: transmit error counter +
+ * 8 per error. Status: imported.
  */
 #define DP_CAN_TEC_ERR 8u
 
 /**
  * Receive error counter increment per error.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO 11898-1 (CAN data link layer), fault confinement: receive error counter + 1
+ * per error. Status: imported.
  */
 #define DP_CAN_REC_ERR 1u
 
 /**
- * Largest receive error count kept.
+ * Largest receive error count kept, count.
  *
  * Source: assumed. Status: assumed.
  */
@@ -333,7 +338,8 @@
 /**
  * Bus-off recovery: 128 x 11 recessive bit times, bits.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO 11898-1 (CAN data link layer), bus-off recovery: 128 occurrences of 11
+ * recessive bits. Status: imported.
  */
 #define DP_CAN_RECOVER_BITS 1408u
 
@@ -391,14 +397,14 @@
 /**
  * INA226 die ID register value.
  *
- * Source: assumed. Status: assumed.
+ * Source: datasheet: TI INA226 (SBOS547), Die ID register reset value 2260h. Status: imported.
  */
 #define DP_INA226_DIE_ID 0x2260u
 
 /**
  * INA226 die ID register address.
  *
- * Source: assumed. Status: assumed.
+ * Source: datasheet: TI INA226 (SBOS547), Die ID register address FFh. Status: imported.
  */
 #define DP_INA226_DIE 0xFFu
 
@@ -451,16 +457,16 @@
 /* ---- CCDL link ------------------------------------------------------------------------------- */
 
 /**
- * Bytes a 10 Mbit/s 8N1 link carries in one 625 us tick.
+ * Bytes a 10 Mbit/s 8N1 link carries in one 625 us tick, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: analysis: 10 Mbit/s / 10 bits per character x 625 us. Status: imported.
  */
 #define DP_CCDL_BYTES_STEP 625u
 
 /**
- * Time of one byte on the link (10 bits at 10 Mbit/s), ns.
+ * Time of one byte on the link (10 bits at 10 Mbit/s), ns, ns.
  *
- * Source: assumed. Status: assumed.
+ * Source: analysis: 10 bits per character at 10 Mbit/s. Status: imported.
  */
 #define DP_CCDL_BYTE_NS 1000u
 
@@ -525,7 +531,7 @@
 /**
  * Bits per byte, bits.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define DP_BYTE_BITS 8u
 
@@ -539,14 +545,14 @@
 /**
  * Bits per UART character (8N1), bits.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: start bit, 8 data bits, stop bit (8N1). Status: imported.
  */
 #define DP_UART_BITS 10u
 
 /* ---- Bus monitor ----------------------------------------------------------------------------- */
 
 /**
- * Frames kept in the monitor log.
+ * Frames kept in the monitor log, count.
  *
  * all lanes. Source: assumed. Status: assumed.
  */
@@ -567,14 +573,14 @@
 #define DP_MON_SEND 250u
 
 /**
- * Bytes of a frame kept by the monitor.
+ * Bytes of a frame kept by the monitor, bytes.
  *
  * Source: assumed. Status: assumed.
  */
 #define DP_MON_DATA 8u
 
 /**
- * Largest frame length the monitor records.
+ * Largest frame length the monitor records, bytes.
  *
  * longer: 255. Source: assumed. Status: assumed.
  */
@@ -588,14 +594,14 @@
 #define DP_MON_WINDOW_US 1000000u
 
 /**
- * HAL fault records sent per monitor message.
+ * HAL fault records sent per monitor message, count.
  *
  * Source: assumed. Status: assumed.
  */
 #define DP_MON_FAULTS 24u
 
 /**
- * Characters of a name or information text of the message table.
+ * Characters of a name or information text of the message table, chars.
  *
  * Source: assumed. Status: assumed.
  */
@@ -648,7 +654,8 @@
 /**
  * Multiplicative hash of the latest-frame table.
  *
- * Knuth. Source: assumed. Status: assumed.
+ * Knuth. Source: analysis: Knuth, The Art of Computer Programming, vol. 3, section 6.4
+ * (multiplicative hashing, about 2^32 / golden ratio). Status: imported.
  */
 #define DP_HASH_MUL 2654435761u
 
