@@ -9,7 +9,6 @@
 #include "IWebBrowserSingleton.h"
 #include "IWebBrowserWindow.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "ProceduralMeshComponent.h"
 #include "RenderDeferredCleanup.h"
 #include "Rendering/SlateRenderer.h"
 #include "SWebBrowserView.h"
@@ -24,7 +23,6 @@ namespace
 	constexpr int32 ReportEvery = 12;        // failures logged: the first, then every 12th (a minute)
 	constexpr int32 MinRateHz = 1;
 	constexpr int32 MaxRateHz = 60;
-	constexpr double LiftCm = 0.2;            // screen raised off its bezel face, toward the viewer
 	const TCHAR* const ScreenMaterial = TEXT("M_AzosScreen");
 	const FName DisplayParam(TEXT("Display"));
 	const FName BrightnessParam(TEXT("Brightness"));
@@ -124,6 +122,16 @@ bool UAzosCockpitDisplays::CreateBrowser(FPage& S, const FString& Url)
 	{
 		return false;
 	}
+	*S.LoadError = 0;
+	S.Browser->OnDocumentStateChanged().AddLambda(
+		[Error = S.LoadError, Weak = TWeakPtr<IWebBrowserWindow>(S.Browser)](EWebBrowserDocumentState State)
+		{
+			const TSharedPtr<IWebBrowserWindow> B = Weak.Pin();
+			if (State == EWebBrowserDocumentState::Error && B.IsValid())
+			{
+				*Error = B->GetLoadError() != 0 ? B->GetLoadError() : -1;
+			}
+		});
 	const FVector2D Size(S.Size);
 	S.Browser->SetViewportSize(S.Size);
 	S.View = SNew(SWebBrowserView, S.Browser).ShowErrorMessage(false).BackgroundColor(FColor::Black);
@@ -156,7 +164,7 @@ void UAzosCockpitDisplays::SetState(FPage& S, EState State, double Now)
 		if (S.Failures++ % ReportEvery == 0)
 		{
 			UE_LOG(LogAzosIG, Warning, TEXT("Cockpit display %s: no page at %s (error %d): dark, asking again every %.0f s (simulator running? web server on port %d?)"),
-				*S.Page, *S.Url, S.Browser.IsValid() ? S.Browser->GetLoadError() : 0, RetryS, Settings.Port);
+				*S.Page, *S.Url, *S.LoadError, RetryS, Settings.Port);
 		}
 	}
 }
@@ -204,6 +212,7 @@ void UAzosCockpitDisplays::Update(double Now, const FString& HostIp, bool bHostU
 		{
 			// the host is back (or moved): ask for the page again
 			S.Url = Url;
+			*S.LoadError = 0;
 			S.Browser->LoadURL(Url);
 			SetState(S, EState::Loading, Now);
 		}
@@ -216,20 +225,21 @@ void UAzosCockpitDisplays::Update(double Now, const FString& HostIp, bool bHostU
 			S.Browser->SetViewportSize(S.Size);
 		}
 		const EWebBrowserDocumentState Doc = S.Browser->GetDocumentLoadingState();
+		const bool bError = Doc == EWebBrowserDocumentState::Error || *S.LoadError != 0;
 		switch (S.State)
 		{
 		case EState::Loading:
-			if (Doc == EWebBrowserDocumentState::Completed)
-			{
-				SetState(S, EState::Live, Now);
-			}
-			else if (Doc == EWebBrowserDocumentState::Error || Now - S.Since > LoadTimeoutS)
+			if (bError || Now - S.Since > LoadTimeoutS)
 			{
 				SetState(S, EState::Failed, Now);
 			}
+			else if (Doc == EWebBrowserDocumentState::Completed)
+			{
+				SetState(S, EState::Live, Now);
+			}
 			break;
 		case EState::Live:
-			if (Doc == EWebBrowserDocumentState::Error)
+			if (bError)
 			{
 				SetState(S, EState::Failed, Now);
 			}
@@ -237,6 +247,7 @@ void UAzosCockpitDisplays::Update(double Now, const FString& HostIp, bool bHostU
 		case EState::Failed:
 			if (Now >= S.RetryAt)
 			{
+				*S.LoadError = 0;
 				S.Browser->LoadURL(Url);
 				SetState(S, EState::Loading, Now);
 			}

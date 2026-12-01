@@ -84,6 +84,9 @@ private:
 		double RetryAt = 0.0;
 		int32 Failures = 0;
 		bool bPaused = false;
+		// the error of the last failed load (0: none), kept: Chromium then loads its own error page,
+		// which completes like a good one
+		TSharedRef<int32> LoadError = MakeShared<int32>(0);
 	};
 
 	FIntPoint PageSize(const FString& Page) const;

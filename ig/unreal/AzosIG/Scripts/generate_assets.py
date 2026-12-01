@@ -30,8 +30,8 @@ HAZE_SPEED = 2.0            # ripples per second
 WET_UP_START = 0.6          # surfaces whose normal is above this z get wet
 WET_UP_RAMP = 2.5
 SCREEN_BASE = (0.004, 0.004, 0.005)  # a dark display behind its cover glass
-SCREEN_ROUGHNESS = 0.08             # the glass reflects the sky and the cabin a little
-SCREEN_SPECULAR = 0.5
+SCREEN_ROUGHNESS = 0.12             # the cover glass: a faint, slightly soft reflection of the cabin
+SCREEN_SPECULAR = 0.15              # F0 about 1 %: an anti-glare coated display
 
 GRID = 220                   # node spacing in the material graph (editor only)
 WHITE_TEXTURE = "/Engine/EngineResources/WhiteSquareTexture"  # BaseTexture when a material has none

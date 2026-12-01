@@ -421,14 +421,10 @@ void AAzosHelicopter::BuildGltfNodes(const FAzosGltf& G, int32 RootNode)
 					UVs[V] = P.UVs.IsValidIndex(V) ? FVector2D(P.UVs[V]) : FVector2D::ZeroVector;
 					Colors[V] = P.Colors.IsValidIndex(V) ? P.Colors[V].ToFColor(false) : FColor::White; // linear, as in the file
 				}
-				Triangles.SetNumUninitialized(P.Indices.Num());
-				for (int32 T = 0; T + 2 < P.Indices.Num(); T += 3)
-				{
-					// the mirror between the frames turns the winding round
-					Triangles[T] = P.Indices[T];
-					Triangles[T + 1] = P.Indices[T + 2];
-					Triangles[T + 2] = P.Indices[T + 1];
-				}
+				// glTF front faces wind counter-clockwise; the mirror between the frames (FileToUe) makes
+				// that clockwise seen from the front, Unreal's front face, so the indices stay as they
+				// are (swapping them turned every one-sided surface inside out: the screens vanished)
+				Triangles = P.Indices;
 				M->CreateMeshSection(Section, Positions, Triangles, Normals, UVs, Colors, TArray<FProcMeshTangent>(), false);
 				UMaterialInterface* Material = GltfMaterials.IsValidIndex(P.Material) && GltfMaterials[P.Material] != nullptr
 												   ? GltfMaterials[P.Material]
