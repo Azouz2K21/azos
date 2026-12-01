@@ -47,9 +47,9 @@
  *      -DESC_MAX at 0.
  * @trace HLR-FCS-030, HLR-FCS-036
  */
-static float lever_to_hdot(float lever)
+static azos_f32 lever_to_hdot(azos_f32 lever)
 {
-    float h = 0.0f;
+    azos_f32 h = 0.0f;
     if (lever > (0.5f + DETENT)) {
         h = ((lever - (0.5f + DETENT)) / (0.5f - DETENT)) * CLIMB_MAX;
     } else if (lever < (0.5f - DETENT)) {
@@ -67,10 +67,10 @@ static float lever_to_hdot(float lever)
  *      y = -n sin(psi) + e cos(psi).
  * @trace HLR-FCS-033
  */
-static void to_heading(float n, float e, float psi, float *x, float *y)
+static void to_heading(azos_f32 n, azos_f32 e, azos_f32 psi, azos_f32 *x, azos_f32 *y)
 {
-    float c = cosf(psi);
-    float s = sinf(psi);
+    azos_f32 c = cosf(psi);
+    azos_f32 s = sinf(psi);
     *x = (n * c) + (e * s);
     *y = (-n * s) + (e * c);
 }
@@ -85,14 +85,14 @@ static void to_heading(float n, float e, float psi, float *x, float *y)
  *      bank = (KV ey + integral + commanded acceleration) / g, each limited.
  * @trace HLR-FCS-033, HLR-FCS-040
  */
-static void velocity_loop(fcs_p0_t *p0, float vx_tgt, float vy_tgt, float theta_lim, float phi_lim)
+static void velocity_loop(fcs_p0_t *p0, azos_f32 vx_tgt, azos_f32 vy_tgt, azos_f32 theta_lim, azos_f32 phi_lim)
 {
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
-    float ax_c = fcs_clamp((vx_tgt - g->vx_cmd) / VEL_TAU, -VEL_ACC_LIM, VEL_ACC_LIM);
-    float ay_c = fcs_clamp((vy_tgt - g->vy_cmd) / VEL_TAU, -VEL_ACC_LIM, VEL_ACC_LIM);
-    float ex;
-    float ey;
+    azos_f32 ax_c = fcs_clamp((vx_tgt - g->vx_cmd) / VEL_TAU, -VEL_ACC_LIM, VEL_ACC_LIM);
+    azos_f32 ay_c = fcs_clamp((vy_tgt - g->vy_cmd) / VEL_TAU, -VEL_ACC_LIM, VEL_ACC_LIM);
+    azos_f32 ex;
+    azos_f32 ey;
     g->vx_cmd += ax_c * FCS_DT;
     g->vy_cmd += ay_c * FCS_DT;
     ex = g->vx_cmd - n->vx;
@@ -110,10 +110,10 @@ static void velocity_loop(fcs_p0_t *p0, float vx_tgt, float vy_tgt, float theta_
  *      from the present position to the selected waypoint.
  * @trace HLR-FCS-037
  */
-static float waypoint(const fcs_p0_t *p0, float *bearing)
+static azos_f32 waypoint(const fcs_p0_t *p0, azos_f32 *bearing)
 {
-    float dn = p0->v.sel[3] - p0->nav.pos_n;
-    float de = p0->v.sel[4] - p0->nav.pos_e;
+    azos_f32 dn = p0->v.sel[3] - p0->nav.pos_n;
+    azos_f32 de = p0->v.sel[4] - p0->nav.pos_e;
     *bearing = fcs_wrap_2pi(atan2f(de, dn));
     return sqrtf((dn * dn) + (de * de));
 }
@@ -126,7 +126,7 @@ static float waypoint(const fcs_p0_t *p0, float *bearing)
  *      command likewise.
  * @trace HLR-FCS-123
  */
-static bool fms_lat(const fcs_p0_t *p0)
+static azos_bool fms_lat(const fcs_p0_t *p0)
 {
     return ((p0->ap & AP_FMS) != 0u) && p0->fms.cmd.lat;
 }
@@ -138,7 +138,7 @@ static bool fms_lat(const fcs_p0_t *p0)
  *      flight management marks its vertical-speed command valid.
  * @trace HLR-FCS-123
  */
-static bool fms_vert(const fcs_p0_t *p0)
+static azos_bool fms_vert(const fcs_p0_t *p0)
 {
     return ((p0->ap & AP_FMS) != 0u) && p0->fms.cmd.vert;
 }
@@ -165,12 +165,12 @@ static bool fms_vert(const fcs_p0_t *p0)
  *      released.
  * @trace HLR-FCS-033, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125
  */
-static void low_speed(fcs_p0_t *p0, float lon, float lat)
+static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
 {
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
-    float vx_tgt;
-    float vy_tgt;
+    azos_f32 vx_tgt;
+    azos_f32 vy_tgt;
 
     if (!n->vel_ok) {
         g->pitch_mode = AX_ACAH;
@@ -195,23 +195,23 @@ static void low_speed(fcs_p0_t *p0, float lon, float lat)
                 to_heading(p0->fms.cmd.vn_cmd, p0->fms.cmd.ve_cmd, n->psi, &vx_tgt, &vy_tgt);
                 p0->pos_hold = false;
             } else if ((p0->ap & AP_NAV) != 0u) {
-                float brg;
-                float dist = waypoint(p0, &brg);
-                float spd = fcs_clamp(0.3f * dist, 0.0f, p0->v.sel[2]);
-                float dn = p0->v.sel[3] - n->pos_n;
-                float de = p0->v.sel[4] - n->pos_e;
+                azos_f32 brg;
+                azos_f32 dist = waypoint(p0, &brg);
+                azos_f32 spd = fcs_clamp(0.3f * dist, 0.0f, p0->v.sel[2]);
+                azos_f32 dn = p0->v.sel[3] - n->pos_n;
+                azos_f32 de = p0->v.sel[4] - n->pos_e;
                 if (dist > 0.1f) {
                     to_heading((dn / dist) * spd, (de / dist) * spd, n->psi, &vx_tgt, &vy_tgt);
                 }
                 if (dist < 3.0f) {
-                    p0->ap = (uint16_t)((p0->ap & (uint16_t)~AP_NAV) | AP_HOVER);
+                    p0->ap = (azos_u16)((p0->ap & (azos_u16)~AP_NAV) | AP_HOVER);
                     p0->pos_hold = true;
                     p0->pos_ref_n = p0->v.sel[3];
                     p0->pos_ref_e = p0->v.sel[4];
                 }
             } else if (p0->pos_hold) {
-                float ex;
-                float ey;
+                azos_f32 ex;
+                azos_f32 ey;
                 to_heading(p0->pos_ref_n - n->pos_n, p0->pos_ref_e - n->pos_e, n->psi, &ex, &ey);
                 vx_tgt = fcs_clamp(KPOS * ex, -POS_VMAX, POS_VMAX);
                 vy_tgt = fcs_clamp(KPOS * ey, -POS_VMAX, POS_VMAX);
@@ -220,8 +220,8 @@ static void low_speed(fcs_p0_t *p0, float lon, float lat)
                 p0->pos_ref_n = n->pos_n;
                 p0->pos_ref_e = n->pos_e;
             } else if ((p0->ap & AP_HOVER) != 0u) {
-                float vc = sqrtf((g->vx_cmd * g->vx_cmd) + (g->vy_cmd * g->vy_cmd));
-                float k = (vc > (AH_DECEL * VEL_TAU)) ? (1.0f - ((AH_DECEL * VEL_TAU) / vc)) : 0.0f;
+                azos_f32 vc = sqrtf((g->vx_cmd * g->vx_cmd) + (g->vy_cmd * g->vy_cmd));
+                azos_f32 k = (vc > (AH_DECEL * VEL_TAU)) ? (1.0f - ((AH_DECEL * VEL_TAU) / vc)) : 0.0f;
                 vx_tgt = g->vx_cmd * k;
                 vy_tgt = g->vy_cmd * k;
             } else {
@@ -260,14 +260,14 @@ static void low_speed(fcs_p0_t *p0, float lon, float lat)
  *      heading hold released and the heading reference at the present heading.
  * @trace HLR-FCS-034, HLR-FCS-035, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-127, HLR-FCS-135
  */
-static void forward(fcs_p0_t *p0, float lon, float lat)
+static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
 {
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
-    float brg = 0.0f;
-    float dist = waypoint(p0, &brg);
-    float phi_keep;
-    float vx_tgt;
+    azos_f32 brg = 0.0f;
+    azos_f32 dist = waypoint(p0, &brg);
+    azos_f32 phi_keep;
+    azos_f32 vx_tgt;
 
     if (!p0->guid_fwd_prev) {
         p0->spd_ref = n->vx;
@@ -279,7 +279,7 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
     } else if ((p0->ap & AP_SPD) != 0u) {
         p0->spd_ref = fcs_rate_limit(p0->v.sel[2], p0->spd_ref, SPD_ACC_AP * FCS_DT);
     } else if ((p0->ap & AP_NAV) != 0u) {
-        float tgt = fcs_clamp(sqrtf(1.6f * fcs_clamp(dist - 40.0f, 0.0f, 1.0e6f)), 0.0f, p0->v.sel[2]);
+        azos_f32 tgt = fcs_clamp(sqrtf(1.6f * fcs_clamp(dist - 40.0f, 0.0f, 1.0e6f)), 0.0f, p0->v.sel[2]);
         p0->spd_ref = fcs_rate_limit(tgt, p0->spd_ref, SPD_ACC_AP * FCS_DT);
     } else {
         p0->spd_ref += lon * SPD_ACC_STICK * FCS_DT;
@@ -319,7 +319,7 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
             p0->psi_ref = n->psi;
         }
         if (p0->hdg_hold) {
-            float e = fcs_wrap_pi(p0->psi_ref - n->psi);
+            azos_f32 e = fcs_wrap_pi(p0->psi_ref - n->psi);
             if (fcs_absf(e) < GUI_PSI_I_BAND) {
                 p0->phi_trim = fcs_clamp(p0->phi_trim + (GUI_K_PSI_I * e * FCS_DT), -GUI_PHI_TRIM_MAX,
                                          GUI_PHI_TRIM_MAX);
@@ -350,24 +350,24 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
  *      +/-GUI_R_BETA, shall be added to the yaw-rate command.
  * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125, HLR-FCS-135
  */
-static void yaw(fcs_p0_t *p0, float ped)
+static void yaw(fcs_p0_t *p0, azos_f32 ped)
 {
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
     if (p0->fwd_mode) {
-        float v = (n->vx > GUI_V_COORD_MIN) ? n->vx : GUI_V_COORD_MIN;
-        float a_lat;
+        azos_f32 v = (n->vx > GUI_V_COORD_MIN) ? n->vx : GUI_V_COORD_MIN;
+        azos_f32 a_lat;
         p0->ay_f += GUI_K_AY * (n->ay - p0->ay_f) * FCS_DT;
         a_lat = (FCS_G * sinf(n->phi) * cosf(n->theta)) + p0->ay_f;
         g->r_cmd = (a_lat / v) + (ped * R_PEDAL_FWD);
         if (n->vel_ok && (n->gs > GUI_BETA_V_MIN)) {
-            float beta = fcs_wrap_pi(atan2f(n->ve, n->vn) - n->psi);
+            azos_f32 beta = fcs_wrap_pi(atan2f(n->ve, n->vn) - n->psi);
             g->r_cmd += fcs_clamp(GUI_K_BETA * beta, -GUI_R_BETA, GUI_R_BETA);
         }
         g->yaw_mode = YAW_COORD;
     } else {
-        float brg = 0.0f;
-        float dist = waypoint(p0, &brg);
+        azos_f32 brg = 0.0f;
+        azos_f32 dist = waypoint(p0, &brg);
         if (fms_lat(p0)) {
             p0->hdg_hold = true;
             p0->psi_ref = p0->fms.cmd.psi_cmd;
@@ -420,9 +420,9 @@ static void heave(fcs_p0_t *p0)
 {
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
-    float lever = p0->v.inc.coll;
-    float hdot_pilot = lever_to_hdot(lever);
-    bool in_detent = !p0->cond.coll_out;
+    azos_f32 lever = p0->v.inc.coll;
+    azos_f32 hdot_pilot = lever_to_hdot(lever);
+    azos_bool in_detent = !p0->cond.coll_out;
 
     g->hdot_cmd = 0.0f;
     if (!n->alt_ok) {
@@ -444,7 +444,7 @@ static void heave(fcs_p0_t *p0)
             g->hdot_cmd = 1.5f;
             g->heave_mode = HV_VSPEED;
             if (!n->agl_ok || (n->agl >= AUTO_TO_HEIGHT)) {
-                p0->ap = (uint16_t)(p0->ap & (uint16_t)~AP_AUTO_TO);
+                p0->ap = (azos_u16)(p0->ap & (azos_u16)~AP_AUTO_TO);
                 p0->alt_hold = true;
                 p0->alt_ref = n->alt;
             }
@@ -479,7 +479,7 @@ static void heave(fcs_p0_t *p0)
             g->heave_mode = HV_VSPEED;
         }
         if (n->agl_ok) {
-            float lim = fcs_clamp(0.5f + (0.2f * n->agl), 0.5f, DESC_MAX);
+            azos_f32 lim = fcs_clamp(0.5f + (0.2f * n->agl), 0.5f, DESC_MAX);
             if (g->hdot_cmd < -lim) {
                 g->hdot_cmd = -lim;
             }
@@ -503,14 +503,14 @@ static void heave(fcs_p0_t *p0)
  */
 static void protections(fcs_p0_t *p0)
 {
-    float z0 = 0.5f * (p0->servo_voted[HAL_ACT_LEFT] + p0->servo_voted[HAL_ACT_RIGHT]);
-    float c = fcs_clamp(((z0 / 0.6f) + 1.0f) * 0.5f, 0.0f, 1.0f);
-    float cmax = 1.0f;
+    azos_f32 z0 = 0.5f * (p0->servo_voted[HAL_ACT_LEFT] + p0->servo_voted[HAL_ACT_RIGHT]);
+    azos_f32 c = fcs_clamp(((z0 / 0.6f) + 1.0f) * 0.5f, 0.0f, 1.0f);
+    azos_f32 cmax = 1.0f;
     if (p0->eng.tq_margin < 15.0f) {
         cmax = c + (0.0005f * p0->eng.tq_margin);
     }
     if ((p0->phase != PH_AUTOROTATION) && (p0->v.nr < 95.0f) && !p0->v.wow) {
-        float nr_lim = c - (0.0002f * (95.0f - p0->v.nr));
+        azos_f32 nr_lim = c - (0.0002f * (95.0f - p0->v.nr));
         if (nr_lim < cmax) {
             cmax = nr_lim;
         }
@@ -546,9 +546,9 @@ void fcs_proc_guidance(void *arg)
     fcs_p0_t *p0 = &l->p0;
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
-    float lon = p0->cond.lon;
-    float lat = p0->cond.lat;
-    float ped = p0->cond.ped;
+    azos_f32 lon = p0->cond.lon;
+    azos_f32 lat = p0->cond.lat;
+    azos_f32 ped = p0->cond.ped;
 
     g->p_cmd = 0.0f;
     g->q_cmd = 0.0f;
@@ -612,9 +612,9 @@ void fcs_proc_guidance(void *arg)
     }
     g->psi_ref = p0->psi_ref;
     if (((p0->ap & AP_HOVER) == 0u) || p0->v.wow) {
-        p0->hover_phase = (uint8_t)HOVER_NONE;
+        p0->hover_phase = (azos_u8)HOVER_NONE;
     } else {
-        p0->hover_phase = (uint8_t)(p0->pos_hold ? HOVER_HOLD : HOVER_DECEL);
+        p0->hover_phase = (azos_u8)(p0->pos_hold ? HOVER_HOLD : HOVER_DECEL);
     }
     p0->guid_fwd_prev = p0->fwd_mode;
     protections(p0);

@@ -56,7 +56,7 @@ static const azos_hm_rule_t k_support_hm[AZOS_ERR_COUNT] = {
 };
 
 /** Every schedule-table entry of the lane. */
-#define ALL_PROCS ((uint64_t)((AZOS_PROC_BIT(PROC_COUNT)) - 1u))
+#define ALL_PROCS ((azos_u64)((AZOS_PROC_BIT(PROC_COUNT)) - 1u))
 
 /**
  * Module schedules. FLIGHT is active from power-up; P2 selects MAINT while maintenance mode is
@@ -72,11 +72,11 @@ static const azos_schedule_cfg_t k_schedules[SCHED_COUNT] = {
 #define PROC_STACK_BYTES 8192u
 
 /** Every minor frame (160 Hz). */
-#define ALL ((uint16_t)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
+#define ALL ((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
 /** Even minor frames (80 Hz). */
-#define EVEN ((uint16_t)(0x5555u & ALL))
+#define EVEN ((azos_u16)(0x5555u & ALL))
 /** Odd minor frames (80 Hz). */
-#define ODD ((uint16_t)(0xAAAAu & ALL))
+#define ODD ((azos_u16)(0xAAAAu & ALL))
 /** First minor frame of the major frame only (40 Hz, a major-frame process). */
 #define MAJOR 0x0001u
 
@@ -89,8 +89,8 @@ static const azos_schedule_cfg_t k_schedules[SCHED_COUNT] = {
  * @llr LLR-FCS-LAN-401 set_proc shall give every process a stack budget of PROC_STACK_BYTES.
  * @trace HLR-FCS-001, HLR-AZOS-040
  */
-static void set_proc(fcs_lane_t *l, uint8_t idx, const char *name, uint8_t part,
-                     azos_process_fn fn, uint16_t mask, uint8_t tick, uint32_t budget, bool critical)
+static void set_proc(fcs_lane_t *l, azos_u8 idx, const azos_char *name, azos_u8 part,
+                     azos_process_fn fn, azos_u16 mask, azos_u8 tick, azos_u32 budget, azos_bool critical)
 {
     azos_process_cfg_t *p = &l->procs[idx];
     p->name = name;
@@ -113,7 +113,7 @@ static void set_proc(fcs_lane_t *l, uint8_t idx, const char *name, uint8_t part,
  *      owning partition, readable by no other partition.
  * @trace HLR-FCS-001, HLR-AZOS-035
  */
-static void set_region(fcs_lane_t *l, uint8_t part, const char *name, void *base, uint32_t size)
+static void set_region(fcs_lane_t *l, azos_u8 part, const azos_char *name, void *base, azos_u32 size)
 {
     azos_region_cfg_t *r = &l->regions[part];
     r->name = name;
@@ -130,15 +130,15 @@ static void set_region(fcs_lane_t *l, uint8_t part, const char *name, void *base
  *      destination, message size, depth and refresh period.
  * @trace HLR-FCS-001
  */
-static void set_port(fcs_lane_t *l, uint8_t idx, const char *name, azos_port_kind_t kind,
-                     uint8_t src, uint8_t dst, uint32_t size, uint16_t depth, uint32_t refresh)
+static void set_port(fcs_lane_t *l, azos_u8 idx, const azos_char *name, azos_port_kind_t kind,
+                     azos_u8 src, azos_u8 dst, azos_u32 size, azos_u16 depth, azos_u32 refresh)
 {
     azos_port_cfg_t *p = &l->ports[idx];
     p->name = name;
     p->kind = kind;
     p->src_partition = src;
     p->dst_partition = dst;
-    p->msg_size = (uint16_t)size;
+    p->msg_size = (azos_u16)size;
     p->depth = depth;
     p->refresh_us = refresh;
 }
@@ -150,7 +150,7 @@ static void set_port(fcs_lane_t *l, uint8_t idx, const char *name, azos_port_kin
  *      implementation B for lane 1 and implementation C for any other lane.
  * @trace HLR-FCS-002
  */
-const fcs_claw_ops_t *fcs_claw_for_lane(uint8_t lane)
+const fcs_claw_ops_t *fcs_claw_for_lane(azos_u8 lane)
 {
     const fcs_claw_ops_t *ops = &fcs_claw_c;
     if (lane == 0u) {
@@ -200,19 +200,19 @@ const fcs_claw_ops_t *fcs_claw_for_lane(uint8_t lane)
  *        HLR-AZOS-050
  */
 azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, const hal_t *hal,
-                            bool simplex)
+                            azos_bool simplex)
 {
     azos_status_t st;
     if ((l == NULL) || (os == NULL) || (port == NULL) || (hal == NULL) || (hal->ops == NULL)) {
         st = AZOS_E_PARAM;
     } else {
-        uint8_t id;
+        azos_u8 id;
         (void)memset(l, 0, sizeof(*l));
         l->hal = hal;
         l->os = os;
         l->simplex = simplex;
         id = hal->ops->lane_id(hal->ctx);
-        l->lane = (id < HAL_LANES) ? id : (uint8_t)(HAL_LANES - 1u);
+        l->lane = (id < HAL_LANES) ? id : (azos_u8)(HAL_LANES - 1u);
 
         l->parts[PART_FCS] = (azos_partition_cfg_t){ "FCS", 'A', 0x001Fu, fcs_p0_init, l, k_critical_hm };
         l->parts[PART_ENGINE] = (azos_partition_cfg_t){ "ENGINE", 'A', 0x0060u, fcs_p1_init, l, k_critical_hm };
@@ -273,21 +273,21 @@ azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, 
         l->cfg.hm_callback = NULL;
         l->cfg.hm_arg = NULL;
 
-        set_region(l, PART_FCS, "p0", &l->p0, (uint32_t)sizeof(l->p0));
-        set_region(l, PART_ENGINE, "p1", &l->p1, (uint32_t)sizeof(l->p1));
-        set_region(l, PART_HEALTH, "p2", &l->p2, (uint32_t)sizeof(l->p2));
-        set_region(l, PART_IO, "p3", &l->p3, (uint32_t)sizeof(l->p3));
+        set_region(l, PART_FCS, "p0", &l->p0, (azos_u32)sizeof(l->p0));
+        set_region(l, PART_ENGINE, "p1", &l->p1, (azos_u32)sizeof(l->p1));
+        set_region(l, PART_HEALTH, "p2", &l->p2, (azos_u32)sizeof(l->p2));
+        set_region(l, PART_IO, "p3", &l->p3, (azos_u32)sizeof(l->p3));
         l->cfg.format = AZOS_CONFIG_FORMAT;
         l->cfg.ident = "AZOS-FCS-CFG " FCS_VERSION;
         l->cfg.schedules = k_schedules;
         l->cfg.n_schedules = SCHED_COUNT;
         l->cfg.initial_schedule = SCHED_FLIGHT;
-        l->cfg.schedule_authority = (uint16_t)(1u << PART_HEALTH);
+        l->cfg.schedule_authority = (azos_u16)(1u << PART_HEALTH);
         l->cfg.regions = l->regions;
         l->cfg.n_regions = PART_COUNT;
         l->cfg.cbit = AZOS_CBIT_MASK_ALL;
         l->cfg.module_id = l->lane;
-        l->cfg.fault_authority = (uint16_t)(1u << PART_HEALTH);
+        l->cfg.fault_authority = (azos_u16)(1u << PART_HEALTH);
         l->cfg.faults = fcs_fault_catalogue(&l->cfg.n_faults);
 
         st = azos_init(os, &l->cfg, port);

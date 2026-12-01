@@ -11,7 +11,7 @@
 #include "fcs_internal.h"
 
 /** Q16.16 fixed-point value. */
-typedef int32_t q16_t;
+typedef azos_s32 q16_t;
 
 #define Q_ONE 65536                 /**< 1.0 in Q16.16. */
 #define Q(x) ((q16_t)((x) * 65536.0 + (((x) >= 0.0) ? 0.5 : -0.5))) /**< Constant to Q16.16. */
@@ -19,7 +19,7 @@ typedef int32_t q16_t;
 /* Gains of the common control-law specification, in Q16.16. Products with the frame period
  * are folded into the constants named _DT. */
 /** Frame period in double precision, for the Q16.16 constants, s (6.25 ms). */
-#define B_DT ((double)AZOS_MINOR_US * 1.0e-6)
+#define B_DT ((azos_f64)AZOS_MINOR_US * 1.0e-6)
 
 #define B_KTH Q(3.3)
 #define B_KITH_DT Q(1.0 * B_DT)
@@ -60,9 +60,9 @@ typedef struct {
     q16_t i[4];          /**< Integrators: pitch, roll, yaw, heave. */
     q16_t fade[4];       /**< Transition offsets. */
     q16_t prev[4];       /**< Axis outputs of the last frame (before offsets). */
-    uint8_t prev_law;    /**< Law of the last frame. */
-    uint8_t prev_ground; /**< Weight on wheels in the last frame. */
-    uint8_t started;     /**< At least one step run. */
+    azos_u8 prev_law;    /**< Law of the last frame. */
+    azos_u8 prev_ground; /**< Weight on wheels in the last frame. */
+    azos_u8 started;     /**< At least one step run. */
 } claw_b_t;
 
 /**
@@ -72,10 +72,10 @@ typedef struct {
  *      int32 range, and return 0 for NaN.
  * @trace HLR-FCS-047
  */
-static q16_t q_from(float x)
+static q16_t q_from(azos_f32 x)
 {
     q16_t r = 0;
-    float s = x * 65536.0f;
+    azos_f32 s = x * 65536.0f;
     if (s >= 2147483520.0f) {
         r = INT32_MAX;
     } else if (s <= -2147483520.0f) {
@@ -94,9 +94,9 @@ static q16_t q_from(float x)
  * @llr LLR-FCS-CLB-002 q_to shall return q / 65536.
  * @trace HLR-FCS-047
  */
-static float q_to(q16_t q)
+static azos_f32 q_to(q16_t q)
 {
-    return (float)q / 65536.0f;
+    return (azos_f32)q / 65536.0f;
 }
 
 /**
@@ -107,7 +107,7 @@ static float q_to(q16_t q)
  */
 static q16_t q_add(q16_t a, q16_t b)
 {
-    int64_t s = (int64_t)a + (int64_t)b;
+    azos_s64 s = (azos_s64)a + (azos_s64)b;
     if (s > INT32_MAX) {
         s = INT32_MAX;
     } else if (s < INT32_MIN) {
@@ -127,7 +127,7 @@ static q16_t q_add(q16_t a, q16_t b)
  */
 static q16_t q_mul(q16_t a, q16_t b)
 {
-    int64_t p = ((int64_t)a * (int64_t)b) + 32768;
+    azos_s64 p = ((azos_s64)a * (azos_s64)b) + 32768;
     p = p / 65536 - (((p % 65536) < 0) ? 1 : 0);
     if (p > INT32_MAX) {
         p = INT32_MAX;
@@ -179,10 +179,10 @@ static void claw_b_init(void *state)
  *      converted to Q16.16.
  * @trace HLR-FCS-017
  */
-static void claw_b_equalize(void *state, const float integ[4])
+static void claw_b_equalize(void *state, const azos_f32 integ[4])
 {
     claw_b_t *s = (claw_b_t *)state;
-    uint8_t k;
+    azos_u8 k;
     for (k = 0u; k < 4u; k++) {
         s->i[k] = q_from(integ[k]);
     }
@@ -246,11 +246,11 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     q16_t ped_ff;
     q16_t e;
     q16_t z0;
-    uint8_t k;
+    azos_u8 k;
     q16_t q = q_from(in->q);
     q16_t p = q_from(in->p);
     q16_t r = q_from(in->r);
-    uint8_t ground = in->on_ground ? 1u : 0u;
+    azos_u8 ground = in->on_ground ? 1u : 0u;
 
     ax[AXIS_COLL] = heave_b(s, in);
     ped_ff = -q_mul(B_KPED_FF, q_add(ax[AXIS_COLL], -B_HALF));
@@ -295,7 +295,7 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         ax[AXIS_PED] = q_add(q_add(ped_ff, q_mul(B_KR, e)), s->i[INT_YAW]);
     }
 
-    if ((s->started != 0u) && (((uint8_t)in->law != s->prev_law) || (ground != s->prev_ground))) {
+    if ((s->started != 0u) && (((azos_u8)in->law != s->prev_law) || (ground != s->prev_ground))) {
         for (k = 0u; k < 4u; k++) {
             s->fade[k] = q_add(q_add(s->prev[k], s->fade[k]), -ax[k]);
         }
@@ -305,7 +305,7 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         s->prev[k] = ax[k];
         ax[k] = q_add(ax[k], s->fade[k]);
     }
-    s->prev_law = (uint8_t)in->law;
+    s->prev_law = (azos_u8)in->law;
     s->prev_ground = ground;
     s->started = 1u;
 

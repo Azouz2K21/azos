@@ -43,12 +43,12 @@
 
 /** Lane A state. */
 typedef struct {
-    float ip, ir, iy, ih;      /**< Integrators: pitch, roll, yaw, heave. */
-    float fade[4];             /**< Transition offsets per axis. */
-    float prev_axis[4];        /**< Axis outputs of the last frame. */
+    azos_f32 ip, ir, iy, ih;      /**< Integrators: pitch, roll, yaw, heave. */
+    azos_f32 fade[4];             /**< Transition offsets per axis. */
+    azos_f32 prev_axis[4];        /**< Axis outputs of the last frame. */
     fcs_law_t prev_law;        /**< Law of the last frame. */
-    bool prev_ground;          /**< On the ground in the last frame. */
-    bool started;              /**< At least one step run. */
+    azos_bool prev_ground;          /**< On the ground in the last frame. */
+    azos_bool started;              /**< At least one step run. */
 } claw_a_t;
 
 /**
@@ -72,7 +72,7 @@ static void claw_a_init(void *state)
  *      the given values.
  * @trace HLR-FCS-017
  */
-static void claw_a_equalize(void *state, const float integ[4])
+static void claw_a_equalize(void *state, const azos_f32 integ[4])
 {
     claw_a_t *s = (claw_a_t *)state;
     s->ip = integ[INT_PITCH];
@@ -97,10 +97,10 @@ static void claw_a_equalize(void *state, const float integ[4])
  *      the integrator unchanged.
  * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-200, HLR-FCS-201
  */
-static float heave_a(claw_a_t *s, const fcs_claw_in_t *in)
+static azos_f32 heave_a(claw_a_t *s, const fcs_claw_in_t *in)
 {
-    float coll;
-    float e;
+    azos_f32 coll;
+    azos_f32 e;
     switch (in->heave_mode) {
     case HV_GROUND:
         s->ih = fcs_rate_limit(A_FLAT_PITCH, s->ih, 0.3f * FCS_DT);
@@ -167,10 +167,10 @@ static float heave_a(claw_a_t *s, const fcs_claw_in_t *in)
 static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
     claw_a_t *s = (claw_a_t *)state;
-    float ax[4];
-    float ped_ff;
-    float e;
-    uint8_t i;
+    azos_f32 ax[4];
+    azos_f32 ped_ff;
+    azos_f32 e;
+    azos_u8 i;
 
     ax[AXIS_COLL] = heave_a(s, in);
     ped_ff = -A_KPED_FF * (ax[AXIS_COLL] - 0.5f);
@@ -237,7 +237,7 @@ static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         out->axis[i] = ax[i];
     }
     {
-        float z0 = 0.6f * ((2.0f * ax[AXIS_COLL]) - 1.0f);
+        azos_f32 z0 = 0.6f * ((2.0f * ax[AXIS_COLL]) - 1.0f);
         out->servo[HAL_ACT_FWD] = fcs_clamp(z0 - (0.4f * ax[AXIS_LON]), -1.0f, 1.0f);
         out->servo[HAL_ACT_LEFT] = fcs_clamp(z0 + (0.4f * ax[AXIS_LAT]), -1.0f, 1.0f);
         out->servo[HAL_ACT_RIGHT] = fcs_clamp(z0 - (0.4f * ax[AXIS_LAT]), -1.0f, 1.0f);

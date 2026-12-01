@@ -16,10 +16,10 @@
 
 /** Gain set of one law: proportional, integral and damping gains per axis (pitch, roll, yaw). */
 typedef struct {
-    float kp[3]; /**< Proportional gains. */
-    float ki[3]; /**< Integral gains. */
-    float kd[3]; /**< Rate damping gains. */
-    float lim[3]; /**< Integrator limits. */
+    azos_f32 kp[3]; /**< Proportional gains. */
+    azos_f32 ki[3]; /**< Integral gains. */
+    azos_f32 kd[3]; /**< Rate damping gains. */
+    azos_f32 lim[3]; /**< Integrator limits. */
 } gainset_t;
 
 /** NORMAL law: attitude loops for pitch and roll, rate loop for yaw. */
@@ -32,28 +32,28 @@ static const gainset_t k_degraded = {
 };
 
 /** Heave gains: proportional, integral, take-off ramp, ground collective, ground slew. */
-static const float k_heave[5] = { 0.06f, 0.04f, 0.25f, 0.05f, 0.3f };
+static const azos_f32 k_heave[5] = { 0.06f, 0.04f, 0.25f, 0.05f, 0.3f };
 /** Rotor-speed governing gains: proportional, integral. */
-static const float k_nr[2] = { 0.02f, 0.01f };
+static const azos_f32 k_nr[2] = { 0.02f, 0.01f };
 /** Direct law: stick gain, then damping per axis (pitch, roll, yaw). */
-static const float k_direct[4] = { 0.6f, 0.5f, 0.3f, 0.5f };
+static const azos_f32 k_direct[4] = { 0.6f, 0.5f, 0.3f, 0.5f };
 /** Pedal feedforward gain from collective. */
-static const float k_ped_ff = 0.6f;
+static const azos_f32 k_ped_ff = 0.6f;
 /** Ground stick gain for pitch and roll. */
-static const float k_ground = 0.3f;
+static const azos_f32 k_ground = 0.3f;
 /** Transition offset decay per frame (1 s time constant). */
-static const float k_fade = 1.0f - FCS_DT;
+static const azos_f32 k_fade = 1.0f - FCS_DT;
 /** Sign of each axis output relative to its loop (pitch output is nose-down positive). */
-static const float k_sign[3] = { -1.0f, 1.0f, 1.0f };
+static const azos_f32 k_sign[3] = { -1.0f, 1.0f, 1.0f };
 
 /** Lane C state. */
 typedef struct {
-    float x[4];          /**< Integrators: pitch, roll, yaw, heave. */
-    float e_prev[4];     /**< Errors of the last frame. */
-    float off[4];        /**< Transition offsets (collective, lon, lat, pedal). */
-    float y_prev[4];     /**< Axis outputs of the last frame before offsets. */
-    int law_prev;        /**< Law of the last frame (-1 before the first). */
-    int ground_prev;     /**< Weight on wheels in the last frame. */
+    azos_f32 x[4];          /**< Integrators: pitch, roll, yaw, heave. */
+    azos_f32 e_prev[4];     /**< Errors of the last frame. */
+    azos_f32 off[4];        /**< Transition offsets (collective, lon, lat, pedal). */
+    azos_f32 y_prev[4];     /**< Axis outputs of the last frame before offsets. */
+    azos_s32 law_prev;        /**< Law of the last frame (-1 before the first). */
+    azos_s32 ground_prev;     /**< Weight on wheels in the last frame. */
 } claw_c_t;
 
 /**
@@ -77,10 +77,10 @@ static void claw_c_init(void *state)
  * @llr LLR-FCS-CLC-002 claw_c_equalize shall set the state vector to the given integrators.
  * @trace HLR-FCS-017
  */
-static void claw_c_equalize(void *state, const float integ[4])
+static void claw_c_equalize(void *state, const azos_f32 integ[4])
 {
     claw_c_t *s = (claw_c_t *)state;
-    uint8_t k;
+    azos_u8 k;
     for (k = 0u; k < 4u; k++) {
         s->x[k] = integ[k];
     }
@@ -93,9 +93,9 @@ static void claw_c_equalize(void *state, const float integ[4])
  *      store e as the next e_prev.
  * @trace HLR-FCS-041, HLR-FCS-047
  */
-static float tustin(float x, float ki, float e, float *e_prev, float lim)
+static azos_f32 tustin(azos_f32 x, azos_f32 ki, azos_f32 e, azos_f32 *e_prev, azos_f32 lim)
 {
-    float y = x + ((ki * FCS_DT) * 0.5f * (e + *e_prev));
+    azos_f32 y = x + ((ki * FCS_DT) * 0.5f * (e + *e_prev));
     *e_prev = e;
     return fcs_clamp(y, -lim, lim);
 }
@@ -107,11 +107,11 @@ static float tustin(float x, float ki, float e, float *e_prev, float lim)
  *      LLR-FCS-CLA-003 and LLR-FCS-CLA-004, integrating with the trapezoidal rule.
  * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-047, HLR-FCS-200, HLR-FCS-201
  */
-static float heave_c(claw_c_t *s, const fcs_claw_in_t *in)
+static azos_f32 heave_c(claw_c_t *s, const fcs_claw_in_t *in)
 {
-    float y;
-    float e;
-    float *x = &s->x[INT_HEAVE];
+    azos_f32 y;
+    azos_f32 e;
+    azos_f32 *x = &s->x[INT_HEAVE];
     if (in->heave_mode == HV_GROUND) {
         *x = fcs_rate_limit(k_heave[3], *x, k_heave[4] * FCS_DT);
         s->e_prev[INT_HEAVE] = 0.0f;
@@ -153,13 +153,13 @@ static float heave_c(claw_c_t *s, const fcs_claw_in_t *in)
 static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
     claw_c_t *s = (claw_c_t *)state;
-    float y[4];
-    float e[3];
-    float w[3];
-    float stick[3];
-    float ff;
-    uint8_t k;
-    int ground = in->on_ground ? 1 : 0;
+    azos_f32 y[4];
+    azos_f32 e[3];
+    azos_f32 w[3];
+    azos_f32 stick[3];
+    azos_f32 ff;
+    azos_u8 k;
+    azos_s32 ground = in->on_ground ? 1 : 0;
 
     y[AXIS_COLL] = heave_c(s, in);
     ff = -k_ped_ff * (y[AXIS_COLL] - 0.5f);
@@ -171,9 +171,9 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     stick[2] = in->pedal;
 
     if ((in->law == LAW_DIRECT) || ((ground != 0) && (in->law == LAW_NORMAL))) {
-        bool direct = (in->law == LAW_DIRECT);
+        azos_bool direct = (in->law == LAW_DIRECT);
         for (k = 0u; k < 3u; k++) {
-            float gain = (direct || (k == 2u)) ? k_direct[0] : k_ground;
+            azos_f32 gain = (direct || (k == 2u)) ? k_direct[0] : k_ground;
             s->x[k] = 0.0f;
             s->e_prev[k] = 0.0f;
             y[k + 1u] = gain * stick[k];
@@ -200,7 +200,7 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         y[AXIS_PED] += ff;
     }
 
-    if ((s->law_prev >= 0) && (((int)in->law != s->law_prev) || (ground != s->ground_prev))) {
+    if ((s->law_prev >= 0) && (((azos_s32)in->law != s->law_prev) || (ground != s->ground_prev))) {
         for (k = 0u; k < 4u; k++) {
             s->off[k] = (s->y_prev[k] + s->off[k]) - y[k];
         }
@@ -210,7 +210,7 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         s->y_prev[k] = y[k];
         y[k] = y[k] + s->off[k];
     }
-    s->law_prev = (int)in->law;
+    s->law_prev = (azos_s32)in->law;
     s->ground_prev = ground;
 
     out->axis[AXIS_COLL] = fcs_clamp(y[AXIS_COLL], 0.0f, 1.0f);
@@ -218,16 +218,16 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     out->axis[AXIS_LAT] = fcs_clamp(y[AXIS_LAT], -1.0f, 1.0f);
     out->axis[AXIS_PED] = fcs_clamp(y[AXIS_PED], -1.0f, 1.0f);
     {
-        static const float mix[HAL_ACTS][4] = {
+        static const azos_f32 mix[HAL_ACTS][4] = {
             { 1.2f, -0.4f, 0.0f, 0.0f },  /* forward servo */
             { 1.2f, 0.0f, 0.4f, 0.0f },   /* left servo */
             { 1.2f, 0.0f, -0.4f, 0.0f },  /* right servo */
             { 0.0f, 0.0f, 0.0f, 1.0f }    /* tail servo */
         };
-        static const float bias[HAL_ACTS] = { -0.6f, -0.6f, -0.6f, 0.0f };
-        uint8_t a;
+        static const azos_f32 bias[HAL_ACTS] = { -0.6f, -0.6f, -0.6f, 0.0f };
+        azos_u8 a;
         for (a = 0u; a < HAL_ACTS; a++) {
-            float v = bias[a];
+            azos_f32 v = bias[a];
             for (k = 0u; k < 4u; k++) {
                 v += mix[a][k] * out->axis[k];
             }

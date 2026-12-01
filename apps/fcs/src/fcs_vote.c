@@ -25,15 +25,15 @@
 
 /** Miscompare thresholds of the monitored values: hydraulic pressures (bar), bus voltage (V),
  *  selected heading (rad), altitude (m), speed (m/s) and waypoint (m). Discretes must match. */
-static const float k_in_thr[(uint8_t)IN_SEL_WPE + 1u] = {
+static const azos_f32 k_in_thr[(azos_u8)IN_SEL_WPE + 1u] = {
     20.0f, 20.0f, 2.0f, 0.035f, 5.0f, 1.0f, 5.0f, 5.0f
 };
 
 /** Voting description of a sensor group. */
 typedef struct {
-    uint8_t n;                  /**< Values in the group. */
-    int8_t angle_index;         /**< Index of a 0..2 pi angle, or -1. */
-    float thr[GROUP_MAX];       /**< Miscompare threshold per value. */
+    azos_u8 n;                  /**< Values in the group. */
+    azos_s8 angle_index;         /**< Index of a 0..2 pi angle, or -1. */
+    azos_f32 thr[GROUP_MAX];       /**< Miscompare threshold per value. */
 } group_def_t;
 
 /** Group definitions, indexed by fcs_sensor_group_t. */
@@ -62,13 +62,13 @@ static const group_def_t k_groups[SG_COUNT] = {
  *      NULL.
  * @trace HLR-FCS-011
  */
-float fcs_vote_value(const float v[HAL_LANES], const bool use[HAL_LANES], bool angle,
-                     uint8_t *n_used)
+azos_f32 fcs_vote_value(const azos_f32 v[HAL_LANES], const azos_bool use[HAL_LANES], azos_bool angle,
+                     azos_u8 *n_used)
 {
-    float x[HAL_LANES] = { 0.0f, 0.0f, 0.0f };
-    uint8_t n = 0u;
-    uint8_t i;
-    float out = 0.0f;
+    azos_f32 x[HAL_LANES] = { 0.0f, 0.0f, 0.0f };
+    azos_u8 n = 0u;
+    azos_u8 i;
+    azos_f32 out = 0.0f;
 
     for (i = 0u; i < HAL_LANES; i++) {
         if (use[i]) {
@@ -104,11 +104,11 @@ float fcs_vote_value(const float v[HAL_LANES], const bool use[HAL_LANES], bool a
  *      values are true, and false when no value is used.
  * @trace HLR-FCS-013
  */
-bool fcs_vote_majority(const bool v[HAL_LANES], const bool use[HAL_LANES])
+azos_bool fcs_vote_majority(const azos_bool v[HAL_LANES], const azos_bool use[HAL_LANES])
 {
-    uint8_t n = 0u;
-    uint8_t t = 0u;
-    uint8_t i;
+    azos_u8 n = 0u;
+    azos_u8 t = 0u;
+    azos_u8 i;
     for (i = 0u; i < HAL_LANES; i++) {
         if (use[i]) {
             n++;
@@ -117,7 +117,7 @@ bool fcs_vote_majority(const bool v[HAL_LANES], const bool use[HAL_LANES])
             }
         }
     }
-    return (n > 0u) && ((uint8_t)(2u * t) > n);
+    return (n > 0u) && ((azos_u8)(2u * t) > n);
 }
 
 /**
@@ -127,7 +127,7 @@ bool fcs_vote_majority(const bool v[HAL_LANES], const bool use[HAL_LANES])
  *      structure fields, from the message.
  * @trace HLR-FCS-011
  */
-static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, float out[GROUP_MAX])
+static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, azos_f32 out[GROUP_MAX])
 {
     switch (g) {
     case SG_IMU:
@@ -176,7 +176,7 @@ static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, float ou
  *      fields of the voted sensor set.
  * @trace HLR-FCS-011
  */
-static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const float in[GROUP_MAX])
+static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const azos_f32 in[GROUP_MAX])
 {
     switch (g) {
     case SG_IMU:
@@ -228,9 +228,9 @@ static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const float in[GROUP
  *      every other value shall use the group threshold.
  * @trace HLR-FCS-012, HLR-FCS-109
  */
-static bool value_compared(fcs_sensor_group_t g, uint8_t e, const float voted[GROUP_MAX], float *thr)
+static azos_bool value_compared(fcs_sensor_group_t g, azos_u8 e, const azos_f32 voted[GROUP_MAX], azos_f32 *thr)
 {
-    bool compared = true;
+    azos_bool compared = true;
     *thr = k_groups[g].thr[e];
     if (g == SG_RADALT) {
         *thr += FCP_RADALT_THR_K * fcs_absf(voted[0]);
@@ -258,16 +258,16 @@ static bool value_compared(fcs_sensor_group_t g, uint8_t e, const float voted[GR
 static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
 {
     const group_def_t *d = &k_groups[g];
-    float vals[HAL_LANES][GROUP_MAX];
-    float voted[GROUP_MAX];
-    bool use[HAL_LANES];
-    uint8_t n = 0u;
-    uint8_t l;
-    uint8_t e;
+    azos_f32 vals[HAL_LANES][GROUP_MAX];
+    azos_f32 voted[GROUP_MAX];
+    azos_bool use[HAL_LANES];
+    azos_u8 n = 0u;
+    azos_u8 l;
+    azos_u8 e;
 
     for (l = 0u; l < HAL_LANES; l++) {
-        bool ok = p0->sens_fresh[l] && ((p0->rx_sens[l].valid & (uint16_t)(1u << (uint8_t)g)) != 0u) &&
-                  ((p0->sens_failed[g] & (uint8_t)(1u << l)) == 0u);
+        azos_bool ok = p0->sens_fresh[l] && ((p0->rx_sens[l].valid & (azos_u16)(1u << (azos_u8)g)) != 0u) &&
+                  ((p0->sens_failed[g] & (azos_u8)(1u << l)) == 0u);
         (void)memset(vals[l], 0, sizeof(vals[l]));
         if (p0->sens_fresh[l]) {
             group_get(&p0->rx_sens[l], g, vals[l]);
@@ -279,11 +279,11 @@ static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
     }
 
     for (e = 0u; e < d->n; e++) {
-        float col[HAL_LANES];
+        azos_f32 col[HAL_LANES];
         for (l = 0u; l < HAL_LANES; l++) {
             col[l] = vals[l][e];
         }
-        voted[e] = fcs_vote_value(col, use, ((int8_t)e == d->angle_index), &n);
+        voted[e] = fcs_vote_value(col, use, ((azos_s8)e == d->angle_index), &n);
     }
     for (e = d->n; e < GROUP_MAX; e++) {
         voted[e] = 0.0f;
@@ -291,11 +291,11 @@ static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
 
     if (n == 3u) {
         for (l = 0u; l < HAL_LANES; l++) {
-            bool bad = false;
+            azos_bool bad = false;
             for (e = 0u; e < d->n; e++) {
-                float diff = vals[l][e] - voted[e];
-                float thr;
-                if ((int8_t)e == d->angle_index) {
+                azos_f32 diff = vals[l][e] - voted[e];
+                azos_f32 thr;
+                if ((azos_s8)e == d->angle_index) {
                     diff = fcs_wrap_pi(diff);
                 }
                 if (value_compared(g, e, voted, &thr) && (fcs_absf(diff) > thr)) {
@@ -307,7 +307,7 @@ static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
                     p0->sens_miscount[g][l]++;
                 }
                 if (p0->sens_miscount[g][l] >= SENSOR_PERSIST) {
-                    p0->sens_failed[g] = (uint8_t)(p0->sens_failed[g] | (1u << l));
+                    p0->sens_failed[g] = (azos_u8)(p0->sens_failed[g] | (1u << l));
                 }
             } else {
                 p0->sens_miscount[g][l] = 0u;
@@ -332,11 +332,11 @@ static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
  *      agreeing frame.
  * @trace HLR-FCS-012, HLR-FCS-013
  */
-static void input_monitor(fcs_p0_t *p0, fcs_input_t item, const bool use[HAL_LANES], uint8_t n,
-                          const bool bad[HAL_LANES])
+static void input_monitor(fcs_p0_t *p0, fcs_input_t item, const azos_bool use[HAL_LANES], azos_u8 n,
+                          const azos_bool bad[HAL_LANES])
 {
-    uint32_t limit = ((uint8_t)item >= (uint8_t)IN_WOW) ? DISCRETE_PERSIST : SENSOR_PERSIST;
-    uint8_t l;
+    azos_u32 limit = ((azos_u8)item >= (azos_u8)IN_WOW) ? DISCRETE_PERSIST : SENSOR_PERSIST;
+    azos_u8 l;
     if (n == 3u) {
         for (l = 0u; l < HAL_LANES; l++) {
             if (use[l] && bad[l]) {
@@ -344,7 +344,7 @@ static void input_monitor(fcs_p0_t *p0, fcs_input_t item, const bool use[HAL_LAN
                     p0->in_miscount[item][l]++;
                 }
                 if (p0->in_miscount[item][l] >= limit) {
-                    p0->in_failed[item] = (uint8_t)(p0->in_failed[item] | (1u << l));
+                    p0->in_failed[item] = (azos_u8)(p0->in_failed[item] | (1u << l));
                 }
             } else {
                 p0->in_miscount[item][l] = 0u;
@@ -361,15 +361,15 @@ static void input_monitor(fcs_p0_t *p0, fcs_input_t item, const bool use[HAL_LAN
  *      finite.
  * @trace HLR-FCS-012, HLR-FCS-013
  */
-static uint8_t input_use(const fcs_p0_t *p0, fcs_input_t item, const float v[HAL_LANES],
-                         bool use[HAL_LANES])
+static azos_u8 input_use(const fcs_p0_t *p0, fcs_input_t item, const azos_f32 v[HAL_LANES],
+                         azos_bool use[HAL_LANES])
 {
-    uint8_t l;
-    uint8_t n = 0u;
+    azos_u8 l;
+    azos_u8 n = 0u;
     for (l = 0u; l < HAL_LANES; l++) {
-        use[l] = p0->sens_fresh[l] && ((p0->in_failed[item] & (uint8_t)(1u << l)) == 0u) &&
+        use[l] = p0->sens_fresh[l] && ((p0->in_failed[item] & (azos_u8)(1u << l)) == 0u) &&
                  fcs_finite(v[l]);
-        n = (uint8_t)(n + (use[l] ? 1u : 0u));
+        n = (azos_u8)(n + (use[l] ? 1u : 0u));
     }
     return n;
 }
@@ -383,16 +383,16 @@ static uint8_t input_use(const fcs_p0_t *p0, fcs_input_t item, const float v[HAL
  *      input's threshold in k_in_thr.
  * @trace HLR-FCS-011, HLR-FCS-012
  */
-static float vote_value_input(fcs_p0_t *p0, fcs_input_t item, const float v[HAL_LANES])
+static azos_f32 vote_value_input(fcs_p0_t *p0, fcs_input_t item, const azos_f32 v[HAL_LANES])
 {
-    bool use[HAL_LANES];
-    bool bad[HAL_LANES];
-    bool angle = (item == IN_SEL_HDG);
-    uint8_t n = input_use(p0, item, v, use);
-    float out = fcs_vote_value(v, use, angle, NULL);
-    uint8_t l;
+    azos_bool use[HAL_LANES];
+    azos_bool bad[HAL_LANES];
+    azos_bool angle = (item == IN_SEL_HDG);
+    azos_u8 n = input_use(p0, item, v, use);
+    azos_f32 out = fcs_vote_value(v, use, angle, NULL);
+    azos_u8 l;
     for (l = 0u; l < HAL_LANES; l++) {
-        float d = v[l] - out;
+        azos_f32 d = v[l] - out;
         if (angle) {
             d = fcs_wrap_pi(d);
         }
@@ -412,23 +412,23 @@ static float vote_value_input(fcs_p0_t *p0, fcs_input_t item, const float v[HAL_
  *      differs from the vote.
  * @trace HLR-FCS-013
  */
-static uint32_t vote_discrete_input(fcs_p0_t *p0, fcs_input_t item, const uint32_t v[HAL_LANES])
+static azos_u32 vote_discrete_input(fcs_p0_t *p0, fcs_input_t item, const azos_u32 v[HAL_LANES])
 {
-    float f[HAL_LANES];
-    bool use[HAL_LANES];
-    bool bad[HAL_LANES];
-    bool b[HAL_LANES];
-    uint32_t out = 0u;
-    uint8_t n;
-    uint8_t l;
-    uint8_t i;
+    azos_f32 f[HAL_LANES];
+    azos_bool use[HAL_LANES];
+    azos_bool bad[HAL_LANES];
+    azos_bool b[HAL_LANES];
+    azos_u32 out = 0u;
+    azos_u8 n;
+    azos_u8 l;
+    azos_u8 i;
     for (l = 0u; l < HAL_LANES; l++) {
-        f[l] = (float)v[l];
+        f[l] = (azos_f32)v[l];
     }
     n = input_use(p0, item, f, use);
     if (item == IN_BUTTONS) {
         for (i = 0u; i < 16u; i++) {
-            uint32_t bit = (uint32_t)1u << i;
+            azos_u32 bit = (azos_u32)1u << i;
             for (l = 0u; l < HAL_LANES; l++) {
                 b[l] = ((v[l] & bit) != 0u);
             }
@@ -437,7 +437,7 @@ static uint32_t vote_discrete_input(fcs_p0_t *p0, fcs_input_t item, const uint32
             }
         }
     } else if ((item == IN_ENG_SW1) || (item == IN_ENG_SW2)) {
-        out = (uint32_t)(fcs_vote_value(f, use, false, NULL) + 0.25f);
+        out = (azos_u32)(fcs_vote_value(f, use, false, NULL) + 0.25f);
     } else {
         for (l = 0u; l < HAL_LANES; l++) {
             b[l] = (v[l] != 0u);
@@ -461,13 +461,13 @@ static uint32_t vote_discrete_input(fcs_p0_t *p0, fcs_input_t item, const uint32
  */
 void fcs_vote_sensors(fcs_p0_t *p0)
 {
-    uint8_t g;
-    uint8_t l;
-    uint8_t i;
-    float col[HAL_LANES];
-    uint32_t d[HAL_LANES];
+    azos_u8 g;
+    azos_u8 l;
+    azos_u8 i;
+    azos_f32 col[HAL_LANES];
+    azos_u32 d[HAL_LANES];
 
-    for (g = 0u; g < (uint8_t)SG_COUNT; g++) {
+    for (g = 0u; g < (azos_u8)SG_COUNT; g++) {
         vote_group(p0, (fcs_sensor_group_t)g);
     }
 
@@ -475,7 +475,7 @@ void fcs_vote_sensors(fcs_p0_t *p0)
         for (l = 0u; l < HAL_LANES; l++) {
             col[l] = p0->rx_sens[l].hyd[i];
         }
-        p0->v.hyd[i] = vote_value_input(p0, (fcs_input_t)((uint8_t)IN_HYD1 + i), col);
+        p0->v.hyd[i] = vote_value_input(p0, (fcs_input_t)((azos_u8)IN_HYD1 + i), col);
     }
     for (l = 0u; l < HAL_LANES; l++) {
         col[l] = p0->rx_sens[l].bus_volts;
@@ -485,7 +485,7 @@ void fcs_vote_sensors(fcs_p0_t *p0)
         for (l = 0u; l < HAL_LANES; l++) {
             col[l] = p0->rx_sens[l].sel[i];
         }
-        p0->v.sel[i] = vote_value_input(p0, (fcs_input_t)((uint8_t)IN_SEL_HDG + i), col);
+        p0->v.sel[i] = vote_value_input(p0, (fcs_input_t)((azos_u8)IN_SEL_HDG + i), col);
     }
 
     for (l = 0u; l < HAL_LANES; l++) {
@@ -505,7 +505,7 @@ void fcs_vote_sensors(fcs_p0_t *p0)
             d[l] = p0->rx_sens[l].eng_sw[i];
         }
         p0->v.eng_sw[i] =
-            (uint8_t)vote_discrete_input(p0, (fcs_input_t)((uint8_t)IN_ENG_SW1 + i), d);
+            (azos_u8)vote_discrete_input(p0, (fcs_input_t)((azos_u8)IN_ENG_SW1 + i), d);
     }
     for (l = 0u; l < HAL_LANES; l++) {
         d[l] = p0->rx_sens[l].buttons & 0xFFFFu;

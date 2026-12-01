@@ -15,9 +15,9 @@
 
 /** Text line under construction. */
 typedef struct {
-    char *buf;      /**< Destination. */
-    uint32_t size;  /**< Capacity including the terminator. */
-    uint32_t len;   /**< Characters written. */
+    azos_char *buf;      /**< Destination. */
+    azos_u32 size;  /**< Capacity including the terminator. */
+    azos_u32 len;   /**< Characters written. */
 } line_t;
 
 /**
@@ -27,9 +27,9 @@ typedef struct {
  *      terminator, keeping the line terminated.
  * @trace HLR-FCS-082
  */
-static void put_s(line_t *ln, const char *s)
+static void put_s(line_t *ln, const azos_char *s)
 {
-    uint32_t i = 0u;
+    azos_u32 i = 0u;
     while ((s[i] != '\0') && ((ln->len + 1u) < ln->size)) {
         ln->buf[ln->len] = s[i];
         ln->len++;
@@ -44,13 +44,13 @@ static void put_s(line_t *ln, const char *s)
  * @llr LLR-FCS-MNT-002 put_u shall append the decimal digits of the value without leading zeros.
  * @trace HLR-FCS-082
  */
-static void put_u(line_t *ln, uint32_t v)
+static void put_u(line_t *ln, azos_u32 v)
 {
-    char d[11];
-    uint8_t n = 0u;
-    char s[2] = { '\0', '\0' };
+    azos_char d[11];
+    azos_u8 n = 0u;
+    azos_char s[2] = { '\0', '\0' };
     do {
-        d[n] = (char)('0' + (char)(v % 10u));
+        d[n] = (azos_char)('0' + (azos_char)(v % 10u));
         n++;
         v /= 10u;
     } while ((v != 0u) && (n < 10u));
@@ -68,11 +68,11 @@ static void put_u(line_t *ln, uint32_t v)
  *      sign, limited to +-999999.
  * @trace HLR-FCS-082
  */
-static void put_f3(line_t *ln, float v)
+static void put_f3(line_t *ln, azos_f32 v)
 {
-    float a = fcs_clamp(fcs_absf(v), 0.0f, 999999.0f);
-    uint32_t m = (uint32_t)((a * 1000.0f) + 0.5f);
-    uint32_t frac = m % 1000u;
+    azos_f32 a = fcs_clamp(fcs_absf(v), 0.0f, 999999.0f);
+    azos_u32 m = (azos_u32)((a * 1000.0f) + 0.5f);
+    azos_u32 frac = m % 1000u;
     put_s(ln, (v < 0.0f) ? "-" : "+");
     put_u(ln, m / 1000u);
     put_s(ln, ".");
@@ -91,11 +91,11 @@ static void put_f3(line_t *ln, float v)
  * @llr LLR-FCS-MNT-004 put_x shall append "0x" and eight upper-case hexadecimal digits.
  * @trace HLR-FCS-082
  */
-static void put_x(line_t *ln, uint32_t v)
+static void put_x(line_t *ln, azos_u32 v)
 {
-    static const char k_hex[] = "0123456789ABCDEF";
-    char s[11];
-    uint8_t i;
+    static const azos_char k_hex[] = "0123456789ABCDEF";
+    azos_char s[11];
+    azos_u8 i;
     s[0] = '0';
     s[1] = 'x';
     for (i = 0u; i < 8u; i++) {
@@ -116,9 +116,9 @@ static void put_x(line_t *ln, uint32_t v)
  *      lane disagreement (FLT_FMS_DISAGREE) distinctly.
  * @trace HLR-FCS-062, HLR-FCS-179, HLR-FCS-202, HLR-FCS-211, HLR-FCS-213
  */
-const char *fcs_fault_name(azos_u16 code)
+const azos_char *fcs_fault_name(azos_u16 code)
 {
-    const char *n = "FAULT";
+    const azos_char *n = "FAULT";
     switch (code) {
     case FLT_PBIT_CPU: n = "PBIT CPU"; break;
     case FLT_PBIT_RAM: n = "PBIT RAM"; break;
@@ -234,14 +234,14 @@ const char *fcs_fault_name(azos_u16 code)
  * @llr LLR-FCS-MNT-006 phase_name shall return the name of each phase and "?" otherwise.
  * @trace HLR-FCS-082
  */
-static const char *phase_name(uint8_t ph)
+static const azos_char *phase_name(azos_u8 ph)
 {
-    static const char *const k_names[PH_COUNT] = {
+    static const azos_char *const k_names[PH_COUNT] = {
         "POWER_UP", "PBIT", "GROUND_OFF", "MAINTENANCE", "ENGINE_START", "GROUND_IDLE",
         "GROUND_RUN", "TAKEOFF", "HOVER", "FORWARD_FLIGHT", "LANDING", "AUTOROTATION",
         "SHUTDOWN", "PBIT_FAIL"
     };
-    return (ph < (uint8_t)PH_COUNT) ? k_names[ph] : "?";
+    return (ph < (azos_u8)PH_COUNT) ? k_names[ph] : "?";
 }
 
 /**
@@ -250,9 +250,9 @@ static const char *phase_name(uint8_t ph)
  * @llr LLR-FCS-MNT-007 bit_name shall return IDLE, RUNNING, PASS or FAIL.
  * @trace HLR-FCS-082
  */
-static const char *bit_name(fcs_bit_status_t b)
+static const azos_char *bit_name(fcs_bit_status_t b)
 {
-    const char *n = "IDLE";
+    const azos_char *n = "IDLE";
     if (b == BIT_RUNNING) {
         n = "RUNNING";
     } else if (b == BIT_PASS) {
@@ -272,16 +272,16 @@ static const char *bit_name(fcs_bit_status_t b)
  *      characters, as one message on the maintenance reply queue; a full queue drops it.
  * @trace HLR-FCS-082
  */
-void fcs_maint_reply(fcs_lane_t *l, const char *text)
+void fcs_maint_reply(fcs_lane_t *l, const azos_char *text)
 {
     msg_maint_line_t m;
     line_t ln;
     (void)memset(&m, 0, sizeof(m));
     ln.buf = m.text;
-    ln.size = (uint32_t)sizeof(m.text);
+    ln.size = (azos_u32)sizeof(m.text);
     ln.len = 0u;
     put_s(&ln, text);
-    (void)azos_queuing_send(l->os, PORT_MAINT_RSP, &m, (uint16_t)sizeof(m));
+    (void)azos_queuing_send(l->os, PORT_MAINT_RSP, &m, (azos_u16)sizeof(m));
 }
 
 /* ---- Fault log ----------------------------------------------------------------------------- */
@@ -375,15 +375,15 @@ void fcs_log_init(fcs_lane_t *l)
  *      number; write the header; and return true. With none queued it shall return false.
  * @trace HLR-FCS-062, HLR-FCS-214
  */
-bool fcs_log_write_pending(fcs_lane_t *l)
+azos_bool fcs_log_write_pending(fcs_lane_t *l)
 {
     fcs_p2_t *p2 = &l->p2;
-    bool wrote = false;
+    azos_bool wrote = false;
     if (p2->n_pending > 0u) {
         const fcs_fault_entry_t *f = &p2->faults[p2->pending[0]];
         azos_u8 b[LOG_REC_BYTES];
         fcs_wr_t w;
-        uint8_t i;
+        azos_u8 i;
         fcs_wr_init(&w, b, (azos_u16)LOG_REC_BYTES);
         fcs_wr_u32(&w, p2->log_seq);
         fcs_wr_u32(&w, (azos_u32)(((azos_u64)p2->uptime_frames * AZOS_MINOR_US) / LOG_US_PER_CS));
@@ -401,7 +401,7 @@ bool fcs_log_write_pending(fcs_lane_t *l)
         }
         p2->n_pending--;
         p2->log_seq++;
-        p2->log_head = (uint16_t)((p2->log_head + 1u) % LOG_CAP);
+        p2->log_head = (azos_u16)((p2->log_head + 1u) % LOG_CAP);
         if (p2->log_count < LOG_CAP) {
             p2->log_count++;
         }
@@ -422,7 +422,7 @@ bool fcs_log_write_pending(fcs_lane_t *l)
 void fcs_log_clear(fcs_lane_t *l)
 {
     fcs_p2_t *p2 = &l->p2;
-    uint8_t i;
+    azos_u8 i;
     p2->log_count = 0u;
     p2->log_head = 0u;
     p2->n_pending = 0u;
@@ -442,10 +442,10 @@ void fcs_log_clear(fcs_lane_t *l)
  *      detail and phase, or "CORRUPT RECORD" when its CRC does not match, and return true.
  * @trace HLR-FCS-062, HLR-FCS-082, HLR-FCS-214
  */
-bool fcs_log_read(fcs_lane_t *l, uint16_t age, char *text, uint32_t size)
+azos_bool fcs_log_read(fcs_lane_t *l, azos_u16 age, azos_char *text, azos_u32 size)
 {
     const fcs_p2_t *p2 = &l->p2;
-    bool ok = false;
+    azos_bool ok = false;
     if ((age < p2->log_count) && (text != NULL) && (size > 1u)) {
         azos_u32 slot = ((azos_u32)p2->log_head + LOG_CAP - 1u - (azos_u32)age) % LOG_CAP;
         azos_u8 b[LOG_REC_BYTES];
@@ -500,10 +500,10 @@ bool fcs_log_read(fcs_lane_t *l, uint16_t age, char *text, uint32_t size)
  *      the aircraft is on the ground, the rotor is below FCS_MAINT_NR_MAX and both engines are OFF.
  * @trace HLR-FCS-080
  */
-static bool interlocks(const fcs_p2_t *p2)
+static azos_bool interlocks(const fcs_p2_t *p2)
 {
     return p2->fcs_ok && p2->fcs.on_ground && (p2->fcs.nr < FCS_MAINT_NR_MAX) && p2->eng_ok &&
-           (p2->eng.state[0] == (uint8_t)ENG_OFF) && (p2->eng.state[1] == (uint8_t)ENG_OFF);
+           (p2->eng.state[0] == (azos_u8)ENG_OFF) && (p2->eng.state[1] == (azos_u8)ENG_OFF);
 }
 
 /**
@@ -523,7 +523,7 @@ void fcs_maint_step(fcs_lane_t *l)
 {
     fcs_p2_t *p2 = &l->p2;
     msg_maint_line_t m;
-    uint16_t len = 0u;
+    azos_u16 len = 0u;
     if (!p2->maint) {
         if (p2->fcs_ok && p2->fcs.maint_sw && interlocks(p2) && (p2->pbit == BIT_PASS) &&
             (p2->ibit != BIT_RUNNING)) {
@@ -539,8 +539,8 @@ void fcs_maint_step(fcs_lane_t *l)
     } else {
         /* stays in maintenance */
     }
-    (void)azos_schedule_set(l->os, p2->maint ? (uint8_t)SCHED_MAINT : (uint8_t)SCHED_FLIGHT);
-    if (azos_queuing_receive(l->os, PORT_MAINT_REQ, &m, (uint16_t)sizeof(m), &len) == AZOS_OK) {
+    (void)azos_schedule_set(l->os, p2->maint ? (azos_u8)SCHED_MAINT : (azos_u8)SCHED_FLIGHT);
+    if (azos_queuing_receive(l->os, PORT_MAINT_REQ, &m, (azos_u16)sizeof(m), &len) == AZOS_OK) {
         m.text[sizeof(m.text) - 1u] = '\0';
         fcs_maint_command(l, m.text);
     }
@@ -553,9 +553,9 @@ void fcs_maint_step(fcs_lane_t *l)
  *      (at most size - 1) into the word, and return the position after them.
  * @trace HLR-FCS-082
  */
-static const char *next_word(const char *s, char *word, uint32_t size)
+static const azos_char *next_word(const azos_char *s, azos_char *word, azos_u32 size)
 {
-    uint32_t n = 0u;
+    azos_u32 n = 0u;
     while (*s == ' ') {
         s++;
     }
@@ -577,21 +577,21 @@ static const char *next_word(const char *s, char *word, uint32_t size)
  *      fraction, return true with the value for such a word, and false otherwise.
  * @trace HLR-FCS-082
  */
-static bool parse_num(const char *w, float *out)
+static azos_bool parse_num(const azos_char *w, azos_f32 *out)
 {
-    float v = 0.0f;
-    float scale = 0.1f;
-    float sign = 1.0f;
-    bool digits = false;
-    bool frac = false;
-    bool ok = true;
+    azos_f32 v = 0.0f;
+    azos_f32 scale = 0.1f;
+    azos_f32 sign = 1.0f;
+    azos_bool digits = false;
+    azos_bool frac = false;
+    azos_bool ok = true;
     if ((*w == '-') || (*w == '+')) {
         sign = (*w == '-') ? -1.0f : 1.0f;
         w++;
     }
     while ((*w != '\0') && ok) {
         if ((*w >= '0') && (*w <= '9')) {
-            float d = (float)(*w - '0');
+            azos_f32 d = (azos_f32)(*w - '0');
             if (frac) {
                 v += d * scale;
                 scale *= 0.1f;
@@ -624,25 +624,25 @@ static bool parse_num(const char *w, float *out)
  */
 static void cmd_status(fcs_lane_t *l)
 {
-    static const char *const k_state[LS_COUNT] = { "OFF", "BOOT", "PBIT", "OPERATE", "FAILED", "HALTED" };
-    static const char *const k_health[3] = { "OK", "DEGRADED", "FAILED" };
+    static const azos_char *const k_state[LS_COUNT] = { "OFF", "BOOT", "PBIT", "OPERATE", "FAILED", "HALTED" };
+    static const azos_char *const k_health[3] = { "OK", "DEGRADED", "FAILED" };
     const fcs_p2_t *p2 = &l->p2;
-    char buf[HAL_MAINT_MAX];
+    azos_char buf[HAL_MAINT_MAX];
     line_t ln;
-    uint8_t st = p2->fcs_ok ? p2->fcs.lane_states[l->lane] : (uint8_t)LS_OFF;
-    uint8_t i;
+    azos_u8 st = p2->fcs_ok ? p2->fcs.lane_states[l->lane] : (azos_u8)LS_OFF;
+    azos_u8 i;
 
     ln.buf = buf;
-    ln.size = (uint32_t)sizeof(buf);
+    ln.size = (azos_u32)sizeof(buf);
     ln.len = 0u;
     put_s(&ln, "LANE ");
-    buf[ln.len] = (char)('A' + (char)l->lane);
+    buf[ln.len] = (azos_char)('A' + (azos_char)l->lane);
     ln.len++;
     buf[ln.len] = '\0';
     put_s(&ln, " STATE ");
-    put_s(&ln, (st < (uint8_t)LS_COUNT) ? k_state[st] : "?");
+    put_s(&ln, (st < (azos_u8)LS_COUNT) ? k_state[st] : "?");
     put_s(&ln, " HEALTH ");
-    put_s(&ln, k_health[(uint8_t)p2->health % 3u]);
+    put_s(&ln, k_health[(azos_u8)p2->health % 3u]);
     fcs_maint_reply(l, buf);
 
     ln.len = 0u;
@@ -690,18 +690,18 @@ static void cmd_status(fcs_lane_t *l)
  */
 static void cmd_faultlog(fcs_lane_t *l)
 {
-    char buf[HAL_MAINT_MAX];
+    azos_char buf[HAL_MAINT_MAX];
     line_t ln;
-    uint16_t age;
+    azos_u16 age;
     ln.buf = buf;
-    ln.size = (uint32_t)sizeof(buf);
+    ln.size = (azos_u32)sizeof(buf);
     ln.len = 0u;
     put_s(&ln, "FAULT LOG ");
     put_u(&ln, l->p2.log_count);
     put_s(&ln, " RECORDS, POWER CYCLE ");
     put_u(&ln, l->p2.power_cycles);
     fcs_maint_reply(l, buf);
-    for (age = 0u; (age < LOG_LIST) && fcs_log_read(l, age, buf, (uint32_t)sizeof(buf)); age++) {
+    for (age = 0u; (age < LOG_LIST) && fcs_log_read(l, age, buf, (azos_u32)sizeof(buf)); age++) {
         fcs_maint_reply(l, buf);
     }
     fcs_maint_reply(l, "END");
@@ -718,10 +718,10 @@ static void cmd_faultlog(fcs_lane_t *l)
  */
 static void cmd_params(fcs_lane_t *l)
 {
-    char buf[HAL_MAINT_MAX];
+    azos_char buf[HAL_MAINT_MAX];
     line_t ln;
     ln.buf = buf;
-    ln.size = (uint32_t)sizeof(buf);
+    ln.size = (azos_u32)sizeof(buf);
     ln.len = 0u;
     put_s(&ln, "SW " FCS_VERSION " ON AZOS " AZOS_VERSION);
     fcs_maint_reply(l, buf);
@@ -762,20 +762,20 @@ static void cmd_params(fcs_lane_t *l)
  *      be rejected.
  * @trace HLR-FCS-081
  */
-static void cmd_rig(fcs_lane_t *l, const char *rest)
+static void cmd_rig(fcs_lane_t *l, const azos_char *rest)
 {
-    static const char *const k_act[HAL_ACTS] = { "fwd", "left", "right", "tail" };
+    static const azos_char *const k_act[HAL_ACTS] = { "fwd", "left", "right", "tail" };
     fcs_p2_t *p2 = &l->p2;
-    char w1[8];
-    char w2[16];
-    char buf[HAL_MAINT_MAX];
+    azos_char w1[8];
+    azos_char w2[16];
+    azos_char buf[HAL_MAINT_MAX];
     line_t ln;
-    float pos = 0.0f;
-    uint8_t a;
-    uint8_t act = 0xFFu;
+    azos_f32 pos = 0.0f;
+    azos_u8 a;
+    azos_u8 act = 0xFFu;
 
-    rest = next_word(rest, w1, (uint32_t)sizeof(w1));
-    (void)next_word(rest, w2, (uint32_t)sizeof(w2));
+    rest = next_word(rest, w1, (azos_u32)sizeof(w1));
+    (void)next_word(rest, w2, (azos_u32)sizeof(w2));
     for (a = 0u; a < HAL_ACTS; a++) {
         if (strcmp(w1, k_act[a]) == 0) {
             act = a;
@@ -792,7 +792,7 @@ static void cmd_rig(fcs_lane_t *l, const char *rest)
         p2->rig_act = act;
         p2->rig_pos = fcs_clamp(pos, -1.0f, 1.0f);
         ln.buf = buf;
-        ln.size = (uint32_t)sizeof(buf);
+        ln.size = (azos_u32)sizeof(buf);
         ln.len = 0u;
         put_s(&ln, "RIG ");
         put_s(&ln, k_act[act]);
@@ -811,10 +811,10 @@ static void cmd_rig(fcs_lane_t *l, const char *rest)
  * @llr LLR-FCS-MNT-020 clearlog shall erase the fault log and reply "FAULT LOG CLEARED".
  * @trace HLR-FCS-080, HLR-FCS-081, HLR-FCS-082
  */
-void fcs_maint_command(fcs_lane_t *l, const char *line)
+void fcs_maint_command(fcs_lane_t *l, const azos_char *line)
 {
-    char cmd[16];
-    const char *rest = next_word(line, cmd, (uint32_t)sizeof(cmd));
+    azos_char cmd[16];
+    const azos_char *rest = next_word(line, cmd, (azos_u32)sizeof(cmd));
     if (strcmp(cmd, "status") == 0) {
         cmd_status(l);
     } else if (strcmp(cmd, "faultlog") == 0) {

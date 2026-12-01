@@ -26,7 +26,7 @@
  *      ENGINE_START, GROUND_IDLE, GROUND_RUN, SHUTDOWN and PBIT_FAIL.
  * @trace HLR-FCS-031
  */
-static bool ground_phase(fcs_phase_t ph)
+static azos_bool ground_phase(fcs_phase_t ph)
 {
     return (ph == PH_POWER_UP) || (ph == PH_PBIT) || (ph == PH_GROUND_OFF) ||
            (ph == PH_MAINTENANCE) || (ph == PH_ENGINE_START) || (ph == PH_GROUND_IDLE) ||
@@ -55,9 +55,9 @@ static fcs_phase_t next_phase(const fcs_p0_t *p0)
     const fcs_nav_t *n = &p0->nav;
     fcs_phase_t ph = p0->phase;
 
-    if (p0->health.pbit == (uint8_t)BIT_FAIL) {
+    if (p0->health.pbit == (azos_u8)BIT_FAIL) {
         ph = PH_PBIT_FAIL;
-    } else if (p0->health.pbit != (uint8_t)BIT_PASS) {
+    } else if (p0->health.pbit != (azos_u8)BIT_PASS) {
         ph = PH_PBIT;
     } else if (p0->health.maint_active) {
         ph = PH_MAINTENANCE;
@@ -92,7 +92,7 @@ static fcs_phase_t next_phase(const fcs_p0_t *p0)
  *      conditions for NORMAL restored; a pilot direct-law selection shall not latch.
  * @trace HLR-FCS-032
  */
-static void select_law(fcs_p0_t *p0, bool reset)
+static void select_law(fcs_p0_t *p0, azos_bool reset)
 {
     fcs_law_t sensed = LAW_NORMAL;
     if (!p0->nav.rate_ok) {
@@ -115,10 +115,10 @@ static void select_law(fcs_p0_t *p0, bool reset)
  *      condition shall start the AP DISCONNECT annunciation for 2 s.
  * @trace HLR-FCS-037
  */
-static void ap_drop(fcs_p0_t *p0, uint16_t modes)
+static void ap_drop(fcs_p0_t *p0, azos_u16 modes)
 {
     if ((p0->ap & modes) != 0u) {
-        p0->ap = (uint16_t)(p0->ap & (uint16_t)~modes);
+        p0->ap = (azos_u16)(p0->ap & (azos_u16)~modes);
         p0->ap_disc_timer = AP_DISC_FRAMES;
     }
 }
@@ -151,45 +151,45 @@ static void ap_drop(fcs_p0_t *p0, uint16_t modes)
 static void autopilot(fcs_p0_t *p0)
 {
     const fcs_nav_t *n = &p0->nav;
-    uint32_t b = p0->v.buttons;
-    bool airborne = !p0->v.wow;
-    bool lat_ok = (p0->guid.law == LAW_NORMAL) && n->vel_ok && n->att_ok;
+    azos_u32 b = p0->v.buttons;
+    azos_bool airborne = !p0->v.wow;
+    azos_bool lat_ok = (p0->guid.law == LAW_NORMAL) && n->vel_ok && n->att_ok;
 
     if ((b & HAL_BTN_AP_OFF) != 0u) {
         p0->ap = 0u;
     }
     if (((b & HAL_BTN_AP_ALT) != 0u) && n->alt_ok) {
-        p0->ap = (uint16_t)(p0->ap ^ AP_ALT);
+        p0->ap = (azos_u16)(p0->ap ^ AP_ALT);
     }
     if (((b & HAL_BTN_AP_HDG) != 0u) && lat_ok && airborne) {
-        p0->ap = (uint16_t)((p0->ap ^ AP_HDG) & (uint16_t)~AP_NAV);
+        p0->ap = (azos_u16)((p0->ap ^ AP_HDG) & (azos_u16)~AP_NAV);
     }
     if (((b & HAL_BTN_AP_SPD) != 0u) && lat_ok && airborne) {
-        p0->ap = (uint16_t)((p0->ap ^ AP_SPD) & (uint16_t)~AP_NAV);
+        p0->ap = (azos_u16)((p0->ap ^ AP_SPD) & (azos_u16)~AP_NAV);
     }
     if (((b & HAL_BTN_AP_NAV) != 0u) && lat_ok && airborne) {
-        p0->ap = (uint16_t)((p0->ap ^ AP_NAV) & (uint16_t)~(AP_HDG | AP_SPD | AP_HOVER));
+        p0->ap = (azos_u16)((p0->ap ^ AP_NAV) & (azos_u16)~(AP_HDG | AP_SPD | AP_HOVER));
     }
     if (((b & HAL_BTN_HOVER) != 0u) && lat_ok && airborne) {
-        p0->ap = (uint16_t)((p0->ap | AP_HOVER) & (uint16_t)~(AP_NAV | AP_SPD));
+        p0->ap = (azos_u16)((p0->ap | AP_HOVER) & (azos_u16)~(AP_NAV | AP_SPD));
         p0->pos_hold = false;
     }
     if (((b & HAL_BTN_AUTO_TO) != 0u) && lat_ok && (p0->phase == PH_GROUND_RUN)) {
-        p0->ap = (uint16_t)(AP_AUTO_TO | AP_HOVER);
+        p0->ap = (azos_u16)(AP_AUTO_TO | AP_HOVER);
         p0->pos_hold = false;
     }
     if (((b & HAL_BTN_AUTO_LAND) != 0u) && lat_ok && airborne && (n->gs < 5.0f)) {
-        p0->ap = (uint16_t)((p0->ap | AP_AUTO_LAND | AP_HOVER) & (uint16_t)~(AP_ALT | AP_NAV | AP_SPD));
+        p0->ap = (azos_u16)((p0->ap | AP_AUTO_LAND | AP_HOVER) & (azos_u16)~(AP_ALT | AP_NAV | AP_SPD));
     }
     if ((b & (HAL_BTN_AP_ALT | HAL_BTN_AP_HDG | HAL_BTN_AP_SPD | HAL_BTN_AP_NAV | HAL_BTN_HOVER |
               HAL_BTN_AUTO_LAND)) != 0u) {
-        p0->ap = (uint16_t)(p0->ap & (uint16_t)~AP_FMS);
+        p0->ap = (azos_u16)(p0->ap & (azos_u16)~AP_FMS);
     }
     if ((b & HAL_BTN_FMS) != 0u) {
         if ((p0->ap & AP_FMS) != 0u) {
-            p0->ap = (uint16_t)(p0->ap & (uint16_t)~AP_FMS);
+            p0->ap = (azos_u16)(p0->ap & (azos_u16)~AP_FMS);
         } else if (p0->fms.avail && lat_ok) {
-            p0->ap = airborne ? (uint16_t)AP_FMS : (uint16_t)(AP_FMS | AP_AUTO_TO | AP_HOVER);
+            p0->ap = airborne ? (azos_u16)AP_FMS : (azos_u16)(AP_FMS | AP_AUTO_TO | AP_HOVER);
             p0->pos_hold = false;
         } else {
             /* not available */
@@ -197,13 +197,13 @@ static void autopilot(fcs_p0_t *p0)
     }
 
     if (p0->cond.coll_out) {
-        ap_drop(p0, (uint16_t)(AP_ALT | AP_AUTO_TO | AP_AUTO_LAND | AP_FMS));
+        ap_drop(p0, (azos_u16)(AP_ALT | AP_AUTO_TO | AP_AUTO_LAND | AP_FMS));
     }
     if (p0->cond.lon_out) {
-        ap_drop(p0, (uint16_t)(AP_SPD | AP_NAV | AP_HOVER | AP_AUTO_TO | AP_AUTO_LAND | AP_FMS));
+        ap_drop(p0, (azos_u16)(AP_SPD | AP_NAV | AP_HOVER | AP_AUTO_TO | AP_AUTO_LAND | AP_FMS));
     }
     if (p0->cond.lat_out || p0->cond.ped_out) {
-        ap_drop(p0, (uint16_t)(AP_HDG | AP_NAV | AP_HOVER | AP_FMS));
+        ap_drop(p0, (azos_u16)(AP_HDG | AP_NAV | AP_HOVER | AP_FMS));
     }
     if (p0->guid.law != LAW_NORMAL) {
         ap_drop(p0, 0xFFFFu);
@@ -230,8 +230,8 @@ void fcs_proc_modes(void *arg)
 {
     fcs_lane_t *l = (fcs_lane_t *)arg;
     fcs_p0_t *p0 = &l->p0;
-    bool reset = (p0->v.buttons & HAL_BTN_FCC_RESET) != 0u;
-    bool was_fwd = p0->fwd_mode;
+    azos_bool reset = (p0->v.buttons & HAL_BTN_FCC_RESET) != 0u;
+    azos_bool was_fwd = p0->fwd_mode;
 
     select_law(p0, reset);
     if (p0->v.wow || !p0->nav.vel_ok) {
