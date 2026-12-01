@@ -166,6 +166,7 @@ typedef struct {
     azos_u8 detail;    /**< Fault detail. */
     azos_bool active;  /**< Condition present. */
     azos_bool logged;  /**< Written to the fault log. */
+    azos_bool cleared; /**< Its clear written to the AZOS fault log since it was (fcs_fault_log.h). */
 } fcs_fault_entry_t;
 
 /** Partition P2 (health) data. */
@@ -196,6 +197,7 @@ typedef struct {
     azos_f32 rig_pos;                  /**< Rigging command. */
     azos_u32 reset_count;              /**< Accepted FCC resets. */
     /* Faults */
+    azos_t *os;                        /**< The lane's AZOS instance, for the fault records (fcs_fault_log.h). */
     fcs_fault_entry_t faults[FCS_FAULTS_MAX]; /**< Tracked faults. */
     azos_u8 n_faults;                  /**< Entries used. */
     azos_u16 persist[FCS_CBIT_PERSIST_MAX]; /**< Persistence counters of CBIT monitors. */

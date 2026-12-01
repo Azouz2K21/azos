@@ -477,10 +477,13 @@ place; `-Jobs 2` compiles with two processes at a time on a computer short of me
 The environment variables `AZOS_CESIUM_ION_TOKEN` and `AZOS_GOOGLE_MAP_TILES_KEY` take
 precedence over the file. The token and the key are read when the IG starts and given only to the
 actors it spawns: they are never written into the Unreal project (do not use the editor's
-"Connect to Cesium ion"), never logged and never shown. Cesium itself may write a failing
-request's URL, token included, into the IG's own log in `D:\AzosIG\project\Saved\Logs`. Each
-provider's attribution (Cesium ion, Microsoft Bing, OpenStreetMap contributors, Google) is shown at
-the bottom of the picture.
+"Connect to Cesium ion"), never logged and never shown. Cesium and Unreal's HTTP module do write
+request URLs into the log, so a filter in front of the IG's log file (`D:\AzosIG\project\Saved\Logs`)
+and console window replaces the token, the key and any `access_token=` or `key=` URL value with
+`<redacted>` in every line; the log says "Log redaction: on" with a self-test at start
+(`ig/unreal/AzosIG/Source/AzosIG/Private/AzosLogRedaction.h`). Each provider's attribution
+(Cesium ion, Microsoft Bing, OpenStreetMap contributors, Google) is shown at the bottom of the
+picture.
 
 **Google bills the 3D Tiles per request** (1,000 free a month, then about $6 per 1,000). The IG
 counts every request it makes to `tile.googleapis.com` in the same file as the ground station

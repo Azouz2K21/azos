@@ -3,10 +3,10 @@
  * @file fcs_faults.h
  * @brief Fault codes of the flight software (fault log of partition P2).
  *
- * Code space: FCS fault log of partition P2 (fcs_fault_set, NVM fault records): 16-bit codes
- * 1-65535. Every code, its severity, text, detection, crew alert and maintenance message is defined
- * in faults/fcs.ini; change it there and run python tools/gen_faults.py
- * (docs/design/fault-catalogue.md).
+ * Code space: FCS fault table and NVM fault log of partition P2 (fcs_fault_log.h): 16-bit codes
+ * 1-24575, written to the AZOS fault log as 0x2000 + code (application range). Every code, its
+ * severity, text, detection, crew alert and maintenance message is defined in faults/fcs.ini;
+ * change it there and run python tools/gen_faults.py (docs/design/fault-catalogue.md).
  */
 #ifndef FCS_FAULTS_H
 #define FCS_FAULTS_H
@@ -30,6 +30,11 @@ typedef enum {
      * not valid within 3 s.
      */
     FLT_PBIT_SENSORS = 9,
+    /**
+     * A fault written to the fault log since power-up is no longer detected. Detail: code of the
+     * fault * 256 + its detail.
+     */
+    FLT_FAULT_CLEARED = 10,
     FLT_SENSOR = 20,              /**< Sensor. Detail: group * 16 + lane. */
     FLT_INPUT = 21,               /**< Input. Detail: input * 16 + lane. */
     FLT_CCDL_LINK = 30,           /**< CCDL link. Detail: lane. */
@@ -190,7 +195,7 @@ typedef enum {
 
 /**
  * A code of fcs_fault_t as it is stored (fault log entries, NVM fault records): 16 bits, so codes
- * up to 65535 (code_type in faults/fcs.ini).
+ * up to 24575 (code_type in faults/fcs.ini).
  */
 typedef azos_u16 fcs_fault_code_t;
 
@@ -216,6 +221,8 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_PBIT_SENSORS, 9u, AZOS_SEV_CAUTION,                                                      \
       "PBIT: one of this lane's own IMU, AHRS, inceptor, rotor-speed or servo-position sensors "   \
       "was not valid within 3 s")                                                                  \
+    X(FLT_FAULT_CLEARED, 10u, AZOS_SEV_INFO,                                                       \
+      "A fault written to the fault log since power-up is no longer detected")                     \
     X(FLT_SENSOR, 20u, AZOS_SEV_ADVISORY, "Sensor")                                                \
     X(FLT_INPUT, 21u, AZOS_SEV_CAUTION, "Input")                                                   \
     X(FLT_CCDL_LINK, 30u, AZOS_SEV_CAUTION, "CCDL link")                                           \
