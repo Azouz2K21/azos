@@ -33,19 +33,28 @@
 #define LOG_MAGIC 0x4C465A41u
 
 /**
- * Fault-log format version: 2, byte-wise records with 16-bit fault codes.
+ * Fault-log format version: 3, byte-wise records with 16-bit fault codes and the site of the
+ * detection (source, file, function-name CRC, line).
  *
- * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
-#define LOG_VERSION 2u
+#define LOG_VERSION 3u
 
 /**
  * Format version 1 (8-bit fault codes, records as laid out in RAM): at power-up its power-cycle
  * count and sequence number are kept and its records erased.
  *
- * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
 #define LOG_VERSION_V1 1u
+
+/**
+ * Format version 2 (20-byte records without the site of the detection): at power-up its power-cycle
+ * count and sequence number are kept and its records erased.
+ *
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
+ */
+#define LOG_VERSION_V2 2u
 
 /**
  * NVM address of the fault-log header.
@@ -71,18 +80,21 @@
 
 /**
  * Record: sequence number (4), time since power-up in 10 ms (4), power cycle (2), fault code (2),
- * detail, flight phase, law and lane (1 each) and CRC-32 of these (4) bytes, little-endian, bytes.
+ * detail, flight phase, law and lane (1 each), source (2), file ID (2), function-name CRC (2), line
+ * (2) and CRC-32 of these (4) bytes, little-endian, bytes.
  *
- * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
-#define LOG_REC_BYTES 20u
+#define LOG_REC_BYTES 28u
 
 /**
  * Fault records held.
  *
- * oldest overwritten. Sized. Source: analysis. Status: assumed.
+ * oldest overwritten. Sized: the records (LOG_REC_ADDR + LOG_CAP * LOG_REC_BYTES = 5664 bytes) end
+ * before the AZOS fault-log window (FCS_NVM_AZOS_LOG_ADDR, 6400). Source: analysis. Status:
+ * assumed.
  */
-#define LOG_CAP 256u
+#define LOG_CAP 200u
 
 /**
  * Records listed by the faultlog command.
@@ -202,6 +214,13 @@
 #define MNT_HEX_DIGITS 8u
 
 /**
+ * Hexadecimal digits of an azos_u16 (put_x): the function-name CRC of a fault record, count.
+ *
+ * Valid range 1 .. MNT_HEX_DIGITS count. Source: definition. Status: assumed.
+ */
+#define MNT_HEX16_DIGITS 4u
+
+/**
  * Characters of the hexadecimal prefix "0x", count.
  *
  * Valid range 2 .. 2 count. Source: definition.
@@ -256,6 +275,7 @@ AZOS_STATIC_ASSERT(((MNT_U32_DIGITS) >= 10u) && ((MNT_U32_DIGITS) <= 10u), prm_M
 AZOS_STATIC_ASSERT(((MNT_DIGIT_STR) >= 2u) && ((MNT_DIGIT_STR) <= 2u), prm_MNT_DIGIT_STR);
 AZOS_STATIC_ASSERT(((MNT_F3_SCALE) >= 1000u) && ((MNT_F3_SCALE) <= 1000u), prm_MNT_F3_SCALE);
 AZOS_STATIC_ASSERT(((MNT_HEX_DIGITS) >= 8u) && ((MNT_HEX_DIGITS) <= 8u), prm_MNT_HEX_DIGITS);
+AZOS_STATIC_ASSERT(((MNT_HEX16_DIGITS) >= 1u) && ((MNT_HEX16_DIGITS) <= (MNT_HEX_DIGITS)), prm_MNT_HEX16_DIGITS);
 AZOS_STATIC_ASSERT(((MNT_HEX_PREFIX) >= 2u) && ((MNT_HEX_PREFIX) <= 2u), prm_MNT_HEX_PREFIX);
 AZOS_STATIC_ASSERT(((MNT_NIBBLE_BITS) >= 4u) && ((MNT_NIBBLE_BITS) <= 4u), prm_MNT_NIBBLE_BITS);
 AZOS_STATIC_ASSERT(((MNT_NIBBLE_MASK) >= (0xF)) && ((MNT_NIBBLE_MASK) <= (0xF)), prm_MNT_NIBBLE_MASK);

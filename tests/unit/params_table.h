@@ -663,13 +663,14 @@ static const prm_row_t k_param_rows[] = {
     { "LNP_MAINT_RSP_DEPTH", (double)(LNP_MAINT_RSP_DEPTH), 48.0, 8.0, 65535.0, 0 },
     { "LNP_PROC_STACK_BYTES", (double)(LNP_PROC_STACK_BYTES), 8192.0, 1.0, 4294967295.0, 0 },
     { "LOG_MAGIC", (double)(LOG_MAGIC), 1279679041.0, 0.0, 4294967295.0, 0 },
-    { "LOG_VERSION", (double)(LOG_VERSION), 2.0, 0.0, 4294967295.0, 0 },
+    { "LOG_VERSION", (double)(LOG_VERSION), 3.0, 0.0, 4294967295.0, 0 },
     { "LOG_VERSION_V1", (double)(LOG_VERSION_V1), 1.0, 0.0, 4294967295.0, 0 },
+    { "LOG_VERSION_V2", (double)(LOG_VERSION_V2), 2.0, 0.0, 4294967295.0, 0 },
     { "LOG_HDR_ADDR", (double)(LOG_HDR_ADDR), 0.0, 0.0, 4294967295.0, 0 },
     { "LOG_HDR_BYTES", (double)(LOG_HDR_BYTES), 20.0, 0.0, 4294967295.0, 0 },
     { "LOG_REC_ADDR", (double)(LOG_REC_ADDR), 64.0, 0.0, 4294967295.0, 0 },
-    { "LOG_REC_BYTES", (double)(LOG_REC_BYTES), 20.0, 0.0, 4294967295.0, 0 },
-    { "LOG_CAP", (double)(LOG_CAP), 256.0, 0.0, 4294967295.0, 0 },
+    { "LOG_REC_BYTES", (double)(LOG_REC_BYTES), 28.0, 0.0, 4294967295.0, 0 },
+    { "LOG_CAP", (double)(LOG_CAP), 200.0, 0.0, 4294967295.0, 0 },
     { "LOG_LIST", (double)(LOG_LIST), 20.0, 0.0, 4294967295.0, 0 },
     { "LOG_US_PER_CS", (double)(LOG_US_PER_CS), 10000.0, 0.0, 4294967295.0, 0 },
     { "LOG_CS_PER_S", (double)(LOG_CS_PER_S), 100.0, 0.0, 4294967295.0, 0 },
@@ -685,6 +686,7 @@ static const prm_row_t k_param_rows[] = {
     { "MNT_ROUND_HALF", (double)(MNT_ROUND_HALF), 0.5, 0.5, 0.5, 1 },
     { "MNT_DEC_STEP", (double)(MNT_DEC_STEP), 0.10000000149011612, 0.0, 1.0, 1 },
     { "MNT_HEX_DIGITS", (double)(MNT_HEX_DIGITS), 8.0, 8.0, 8.0, 0 },
+    { "MNT_HEX16_DIGITS", (double)(MNT_HEX16_DIGITS), 4.0, 1.0, 8.0, 0 },
     { "MNT_HEX_PREFIX", (double)(MNT_HEX_PREFIX), 2.0, 2.0, 2.0, 0 },
     { "MNT_NIBBLE_BITS", (double)(MNT_NIBBLE_BITS), 4.0, 4.0, 4.0, 0 },
     { "MNT_NIBBLE_MASK", (double)(MNT_NIBBLE_MASK), 15.0, 15.0, 15.0, 0 },
@@ -3100,6 +3102,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3032u
+#define PRM_ROWS 3034u
 
 #endif /* PARAMS_TABLE_H */

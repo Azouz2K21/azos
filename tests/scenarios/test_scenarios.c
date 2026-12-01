@@ -730,9 +730,14 @@ static void s_fault_log_survives_power_cycle(void)
     world_maint(&W, 0, "faultlog");
     run(0.5);
     UT_ASSERT(reply_contains("POWER CYCLE 2"));
-    UT_ASSERT(reply_contains("PC2 T+0s LANE VOTED OUT"));
+    UT_ASSERT(reply_contains(" PC2 T+0."));
+    UT_ASSERT(reply_contains("s 31 LANE VOTED OUT CAUTION DETAIL "));
     UT_ASSERT(reply_contains("PC1"));
     UT_ASSERT(reply_contains("SENSOR"));
+    /* each record's second line: the site of the detection */
+    UT_ASSERT(reply_contains("  SRC A/P2/"));
+    UT_ASSERT(reply_contains(" FILE apps/fcs/src/"));
+    UT_ASSERT(reply_contains(" FUNC 0x"));
 }
 
 /** True when lane l has tracked a fault event with the code and detail (0xFF: any detail). */

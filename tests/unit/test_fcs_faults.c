@@ -84,7 +84,7 @@ static const fcs_fault_entry_t *entry(const fcs_p2_t *p2, fcs_fault_t code, azos
 }
 
 /* The catalogue given to AZOS and the eight fields of a record.
- * @verifies HLR-FCS-215 HLR-AZOS-055 LLR-FCS-HLT-003 LLR-FCS-HLT-701 LLR-FCS-HLT-702
+ * @verifies HLR-FCS-215 HLR-AZOS-055 LLR-FCS-HLT-003 LLR-FCS-HLT-701 LLR-FCS-HLT-702 LLR-FCS-HLT-712
  *           LLR-FCS-HLT-703 LLR-FCS-HLT-704 LLR-FCS-HLT-705 LLR-FCS-HLT-706 LLR-FCS-LAN-701 */
 static void t_record_fields(void)
 {
@@ -137,6 +137,12 @@ static void t_record_fields(void)
     UT_ASSERT(entry(p2, FLT_HYD_LOW, 1u)->active);
     UT_ASSERT(entry(p2, FLT_HYD_LOW, 1u)->logged);
     UT_EQ(p2->n_pending, pending + 1u);
+    /* ... with the site of the detection for the NVM fault log: the AZOS record's fields */
+    UT_EQ(entry(p2, FLT_HYD_LOW, 1u)->source, r.source);
+    UT_EQ(entry(p2, FLT_HYD_LOW, 1u)->file, AZOS_FILE_FCS_HEALTH);
+    UT_EQ(entry(p2, FLT_HYD_LOW, 1u)->line, 4321);
+    UT_EQ(entry(p2, FLT_HYD_LOW, 1u)->func_crc, r.function_crc);
+    UT_EQ(r.function_crc, azos_fault_name_crc("probe_detection"));
     /* AZOS does not hold the FCS fault active: the P2 table does */
     UT_EQ(fcs_codes_active(os), 0u);
     /* another detail of the same code is written too (no de-duplication by code and source) */

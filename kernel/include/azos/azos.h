@@ -619,6 +619,7 @@ azos_status_t azos_cbit_cpu_inject(azos_t *os, azos_u8 check);
 
 azos_bool azos_fault_raise(azos_t *os, azos_u16 code, azos_s32 detail, const azos_site_t *site);
 azos_u16 azos_fault_source(const azos_t *os, azos_u8 partition, azos_u8 process);
+azos_u16 azos_fault_name_crc(const azos_char *name);
 azos_u32 azos_fault_count(const azos_t *os);
 azos_status_t azos_fault_read(const azos_t *os, azos_u32 age, azos_fault_record_t *out);
 azos_status_t azos_fault_status(const azos_t *os, azos_fault_status_t *out);

@@ -384,8 +384,30 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 ### `maint_reply`
 
 ```json
-{"type":"maint_reply","lane":"A","lines":["FAULT LOG (3 entries)","0001 ..."]}
+{"type":"maint_reply","lane":"A","lines":["FAULT LOG 2 RECORDS, POWER CYCLE 2",
+ "#2 PC2 T+0.40s 31 LANE VOTED OUT CAUTION DETAIL 1 PBIT",
+ "  SRC A/P2/3 FILE apps/fcs/src/fcs_health.c LINE 812 FUNC 0x9CA7", "...", "END"]}
 ```
+
+The lines of the selected lane's maintenance port (`maint <lane> <command>`), as the flight
+software writes them (`apps/fcs/src/fcs_maint.c`, at most 95 characters each). The reply to
+`faultlog`: the number of records and the power cycle, then the newest 20 records of the lane's
+NVM fault log (newest first, [avionics-buses.md](avionics-buses.md) "NVM fault log"), each on
+two lines, then `END`:
+
+- `#<seq> PC<power cycle> T+<s>s <code> <name> <severity> DETAIL <detail> <phase>`: sequence
+  number, power cycle and time since that power-up (10 ms resolution) of the record, the FCS
+  fault code and its maintenance message (`maint` in `faults/fcs.ini`), the severity of the
+  catalogue (`INFO`, `ADVISORY`, `CAUTION`, `WARNING`, `FATAL`), the detail and the flight
+  phase; `CORRUPT RECORD` when the record's CRC is wrong (no second line then).
+- `  SRC <lane>/<partition>/<process> FILE <path> LINE <line> FUNC 0x<crc>`: the site of the
+  detection: source (lane letter, `P<n>` or `MOD` for the module, process number, left out
+  for none), source file, line and the CRC-16 of the function name (the record keeps only the
+  CRC). The MAINT tab shows the function name after `FUNC` from `groundstation/js/func_names.js`
+  (`tools/gen_func_names.py`), the CRC in brackets.
+
+`status` lists each tracked fault as `ACTIVE|INACTIVE <name> (<code>/<detail>) COUNT <n> LAST
+T+<s>s`: occurrences since the lane started and the time of the last one.
 
 ### `event`
 

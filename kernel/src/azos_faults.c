@@ -97,12 +97,12 @@ azos_bool azos_faults_valid(const azos_config_t *cfg)
 /**
  * @brief CRC-16 of a function name.
  *
- * @llr LLR-AZOS-FLT-004 The name CRC shall be the CRC-16 of LLR-AZOS-INT-424 over the characters
- *      of the name before its terminator, at most AZOS_FAULT_NAME_MAX of them; a NULL name has
- *      the CRC of no bytes (AZOS_CRC16_INIT).
+ * @llr LLR-AZOS-FLT-004 The name CRC (azos_fault_name_crc) shall be the CRC-16 of
+ *      LLR-AZOS-INT-424 over the characters of the name before its terminator, at most
+ *      AZOS_FAULT_NAME_MAX of them; a NULL name has the CRC of no bytes (AZOS_CRC16_INIT).
  * @trace HLR-AZOS-055
  */
-static azos_u16 name_crc(const azos_char *name)
+azos_u16 azos_fault_name_crc(const azos_char *name)
 {
     azos_size n = 0u;
     if (name != NULL) {
@@ -208,7 +208,7 @@ static void make_record(const azos_t *os, azos_u16 code, azos_u8 severity, azos_
     rec->source = source;
     rec->file = site->file;
     rec->function = site->function;
-    rec->function_crc = name_crc(site->function);
+    rec->function_crc = azos_fault_name_crc(site->function);
     rec->line = site->line;
     rec->detail = detail;
     rec->crc = 0u;

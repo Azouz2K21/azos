@@ -639,7 +639,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 79 headers: every `typedef struct`, 171 structures with 2097 fields. Unit and meaning come from the comment of each field.
+Generated from 79 headers: every `typedef struct`, 171 structures with 2101 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1186,6 +1186,10 @@ Generated from 79 headers: every `typedef struct`, 171 structures with 2097 fiel
 | `cleared` | `azos_bool` |  | Its clear written to the AZOS fault log since it was (fcs_fault_log.h) |
 | `occurrences` | `azos_u16` |  | Detections since P2 started, each re-detection after a clear counted (saturates) |
 | `last_frame` | `azos_u32` |  | P2 frame count (uptime_frames) at its last detection |
+| `source` | `azos_u16` |  | Fault source: lane, partition and process (azos_fault_source) |
+| `file` | `azos_u16` |  | File ID (azos_files.h) |
+| `func_crc` | `azos_u16` |  | CRC-16 of the function name (azos_fault_name_crc) |
+| `line` | `azos_u16` |  | Line |
 
 **`fcs_p2_t`**: Partition P2 (health) data.
 
@@ -3657,7 +3661,7 @@ Generated from 79 headers: every `typedef struct`, 171 structures with 2097 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 128 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2608 constants.
+Generated from 128 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2610 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4376,13 +4380,14 @@ Generated from 128 files: every `#define` at file level (include guards and macr
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `LOG_MAGIC` | `0x4C465A41u` | `1279679041` |  | Fault-log header marker |
-| `LOG_VERSION` | `2u` |  |  | Fault-log format version: 2, byte-wise records with 16-bit fault codes |
+| `LOG_VERSION` | `3u` |  |  | Fault-log format version: 3, byte-wise records with 16-bit fault codes and the site of the detection (source, file, function-name CRC, line) |
 | `LOG_VERSION_V1` | `1u` |  |  | Format version 1 (8-bit fault codes, records as laid out in RAM): at power-up its power-cycle count and sequence number are kept and its records erased |
+| `LOG_VERSION_V2` | `2u` |  |  | Format version 2 (20-byte records without the site of the detection): at power-up its power-cycle count and sequence number are kept and its records erased |
 | `LOG_HDR_ADDR` | `0u` |  |  | NVM address of the fault-log header |
 | `LOG_HDR_BYTES` | `20u` |  | bytes | Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence number (4) and CRC-32 of these (4) bytes, little-endian |
 | `LOG_REC_ADDR` | `64u` |  |  | NVM address of the first fault record |
-| `LOG_REC_BYTES` | `20u` |  | bytes | Record: sequence number (4), time since power-up in 10 ms (4), power cycle (2), fault code (2), detail, flight phase, law and lane (1 each) and CRC-32 of these (4) bytes, little-endian |
-| `LOG_CAP` | `256u` |  |  | Fault records held |
+| `LOG_REC_BYTES` | `28u` |  | bytes | Record: sequence number (4), time since power-up in 10 ms (4), power cycle (2), fault code (2), detail, flight phase, law and lane (1 each), source (2), file ID (2), function-name CRC (2), line (2) and CRC-32 of these (4) bytes, little-endian |
+| `LOG_CAP` | `200u` |  |  | Fault records held |
 | `LOG_LIST` | `20u` |  |  | Records listed by the faultlog command |
 | `LOG_US_PER_CS` | `10000u` |  |  | Time stamp unit of a record: 10 ms per count |
 | `LOG_CS_PER_S` | `100u` |  |  | Time stamp counts per second |
@@ -4398,6 +4403,7 @@ Generated from 128 files: every `#define` at file level (include guards and macr
 | `MNT_ROUND_HALF` | `0.5f` |  |  | Added before the conversion to an integer, which truncates, to round to the nearest |
 | `MNT_DEC_STEP` | `0.1f` |  |  | Weight of the first decimal of a number typed in a command (parse_num); each further decimal is MNT_DEC_STEP times smaller |
 | `MNT_HEX_DIGITS` | `8u` |  |  | Hexadecimal digits of an azos_u32 (put_x), count |
+| `MNT_HEX16_DIGITS` | `4u` |  |  | Hexadecimal digits of an azos_u16 (put_x): the function-name CRC of a fault record, count |
 | `MNT_HEX_PREFIX` | `2u` |  |  | Characters of the hexadecimal prefix "0x", count |
 | `MNT_NIBBLE_BITS` | `4u` |  | bits | Bits of one hexadecimal digit |
 | `MNT_NIBBLE_MASK` | `0xFu` | `15` |  | Mask of one hexadecimal digit |
