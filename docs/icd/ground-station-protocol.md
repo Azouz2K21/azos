@@ -384,9 +384,9 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 ### `maint_reply`
 
 ```json
-{"type":"maint_reply","lane":"A","lines":["FAULT LOG 2 RECORDS, POWER CYCLE 2",
- "#2 PC2 T+0.40s 31 LANE VOTED OUT CAUTION DETAIL 1 PBIT",
- "  SRC A/P2/3 FILE apps/fcs/src/fcs_health.c LINE 812 FUNC 0x9CA7", "...", "END"]}
+{"type":"maint_reply","lane":"A","lines":["FAULT LOG 3 RECORDS, POWER CYCLE 2",
+ "#3 PC2 T+0.01s 31 LANE VOTED OUT CAUTION DETAIL 0 PBIT",
+ "  SRC A/P2/9 FILE apps/fcs/src/fcs_health.c LINE 501 FUNC 0xE1E0", "...", "END"]}
 ```
 
 The lines of the selected lane's maintenance port (`maint <lane> <command>`), as the flight
