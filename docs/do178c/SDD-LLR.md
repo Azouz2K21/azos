@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 24 | 397 | 161 |
+| 24 | 397 | 172 |
 
 ## Contents
 
@@ -1057,7 +1057,7 @@ engine_mon_read shall return HAL_E_PARAM for an engine index not below HAL_ENGIN
 
 - Function: [`s_engine_mon`](../../hal/sitl/hal_sitl.c#L312)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
+- Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ### LLR-HAL-SITL-031
 
@@ -1065,7 +1065,7 @@ drivetrain_read shall follow LLR-HAL-SITL-002 for the transmission sensors.
 
 - Function: [`s_drivetrain`](../../hal/sitl/hal_sitl.c#L322)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
+- Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ### LLR-HAL-SITL-032
 
@@ -1073,7 +1073,7 @@ fuel_read shall follow LLR-HAL-SITL-002 for the fuel system sensors.
 
 - Function: [`s_fuel`](../../hal/sitl/hal_sitl.c#L328)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
+- Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ### LLR-HAL-SITL-028
 
@@ -1545,7 +1545,7 @@ fcs_dt_read_engines shall read each engine's monitoring sensors through the HAL,
 
 - Function: [`fcs_dt_read_engines`](../../apps/fcs/src/fcs_drivetrain.c#L116)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors)
-- Verified by: *no test yet*
+- Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ### LLR-FCS-DRV-005
 
@@ -1585,7 +1585,7 @@ fcs_dt_read_aircraft shall read the transmission and the fuel system sensors thr
 
 - Function: [`fcs_dt_read_aircraft`](../../apps/fcs/src/fcs_drivetrain.c#L192)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors)
-- Verified by: *no test yet*
+- Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ### LLR-FCS-FUEL-001
 
@@ -1917,7 +1917,7 @@ The overspeed protection of an engine shall be armed while its fuel valve may be
 
 - Function: [`overspeed`](../../apps/fcs/src/fcs_engine.c#L511)
 - Parent HLRs: [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
-- Verified by: *no test yet*
+- Verified by: [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306)
 
 ### LLR-FCS-ENG-505
 
@@ -1925,7 +1925,7 @@ A trip (LLR-FCS-ENG-502) shall change the engine to FAILED with the failure latc
 
 - Function: [`overspeed`](../../apps/fcs/src/fcs_engine.c#L511)
 - Parent HLRs: [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
-- Verified by: *no test yet*
+- Verified by: [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306)
 
 ### LLR-FCS-ENG-025
 
@@ -1965,7 +1965,7 @@ Each frame it shall read the engine monitoring sensors (LLR-FCS-DRV-004) and, wi
 
 - Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management)
-- Verified by: *no test yet*
+- Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ### LLR-FCS-ENG-028
 
@@ -1981,7 +1981,7 @@ It shall then read the transmission and fuel sensors, run the drive-train and fu
 
 - Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L642)
 - Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ## apps/fcs/src/fcs_guidance.c
 
@@ -2277,7 +2277,7 @@ With engine status available, CBIT shall report the drive-train, engine oil and 
 
 - Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L208)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ### LLR-FCS-HLT-020
 
@@ -2317,7 +2317,7 @@ The drive-train, engine oil and fuel alerts shall be evaluated last (LLR-FCS-CAS
 
 - Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L321)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts)
-- Verified by: *no test yet*
+- Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ### LLR-FCS-CAS-005
 

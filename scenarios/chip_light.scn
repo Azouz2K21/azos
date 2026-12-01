@@ -1,0 +1,12 @@
+name Chip light in cruise
+category Systems
+order 50
+desc Cruise on autopilot at 300 m and 45 m/s. Metal particles close the main gearbox chip detector
+desc after 10 s: MGB CHIP (caution). Land as soon as practicable: flown on, the bearing distress
+desc grows, the oil heats up and in the end the gearbox oil pump fails (MGB OIL PRESS). An engine
+desc chip detector (ENG 2 CHIP) follows at 40 s.
+start air height=300 speed=45 hdg=90
+btn ap_alt
+btn ap_spd
+at 10 fault chip mgb on
+at 40 fault chip eng2 on

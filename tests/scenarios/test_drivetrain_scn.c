@@ -140,7 +140,9 @@ static double nr(void)
     return heli_nr(&W.heli);
 }
 
-/* @verifies HLR-FCS-150 HLR-FCS-163 HLR-FCS-164 HLR-FCS-167 HLR-FCS-168 */
+/* @verifies HLR-FCS-150 HLR-FCS-163 HLR-FCS-164 HLR-FCS-167 HLR-FCS-168 HLR-HAL-002 LLR-FCS-DRV-004
+ * LLR-FCS-DRV-006 LLR-FCS-ENG-506 LLR-FCS-ENG-507 LLR-FCS-CAS-503 LLR-FCS-HLT-502 LLR-HAL-SITL-030
+ * LLR-HAL-SITL-031 LLR-HAL-SITL-032 */
 static void d_no_false_alerts(void)
 {
     const fcs_dt_tlm_t *d;
@@ -301,7 +303,7 @@ static void d_engine_oil(void)
     UT_ASSERT(!W.heli.crashed);
 }
 
-/* @verifies HLR-FCS-155 HLR-FCS-056 HLR-FCS-164 HLR-FCS-166 */
+/* @verifies HLR-FCS-155 HLR-FCS-056 HLR-FCS-164 HLR-FCS-166 LLR-FCS-ENG-504 LLR-FCS-ENG-505 */
 static void d_freewheel_overspeed(void)
 {
     double n2_max = 0.0, t = 0.0;
