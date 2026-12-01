@@ -88,7 +88,7 @@ static uint32_t crc_byte(uint32_t crc, uint8_t b)
  */
 static uint32_t crc_u32(uint32_t crc, uint32_t w)
 {
-    uint32_t c = crc_byte(crc, (uint8_t)(w & FMS_BYTE_MASK));
+    uint32_t c = crc;
     uint32_t x = w;
     uint8_t i;
     for (i = 0u; i < FMS_U32_BYTES; i++) {
