@@ -318,6 +318,7 @@ bool ig_host_connect(ig_host_t *ig, world_t *w, const char *hostport, uint16_t l
     ig->fps = 0.0;
     ig->fps_count = 0u;
     ig->fps_t0 = 0.0;
+    memset(ig->fail_seen, 0, sizeof(ig->fail_seen)); /* a new link reports its failures afresh */
     ig->next_frame_t = 0.0;
     ig->env_dirty = true;
     ig->view_dirty = true;
