@@ -6,6 +6,7 @@
 #include "AzosEnvironment.h"
 #include "AzosHelicopter.h"
 #include "AzosIG.h"
+#include "AzosLogRedaction.h"
 #include "AzosTileExcluder.h"
 #include "Cesium3DTileset.h"
 #include "Cesium3DTilesetLoadFailureDetails.h"
@@ -302,6 +303,7 @@ bool AAzosIGDirector::ReadSecret(const TCHAR* EnvironmentVariable, const TCHAR* 
 		if (Valid(FromEnv))
 		{
 			Out = FromEnv;
+			AzosLogRedaction::Hide(Out); // before Cesium gets it
 			Source = FString::Printf(TEXT("environment variable %s"), EnvironmentVariable);
 			return true;
 		}
@@ -328,6 +330,7 @@ bool AAzosIGDirector::ReadSecret(const TCHAR* EnvironmentVariable, const TCHAR* 
 			continue;
 		}
 		Out = FromFile.TrimStartAndEnd();
+		AzosLogRedaction::Hide(Out); // before Cesium gets it
 		Source = FPaths::GetCleanFilename(File);
 		return true;
 	}

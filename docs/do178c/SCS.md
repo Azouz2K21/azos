@@ -53,8 +53,8 @@ text search over the airborne sources (no qualified tool).
 | 16 | Every function has a Doxygen block with `@llr` and `@trace` (SDS-standards.md) | yes (317 functions found, all with LLRs) | `tools/trace.py`, script |
 | 17 | Partition code touches only its own partition data (`p0` to `p3`) | not checked mechanically | review |
 | 18 | TYPES: no built-in C type (`int`, `unsigned`, `char`, `float`, `double`, `bool`, `size_t`, `uint8_t`, ...) outside the central types header `azos_types.h` and each port's type mapping, so that a new processor changes one file (MISRA C:2012 Dir 4.6). Supersedes rule 9 once the types header exists | no: 1561 findings in the baseline | `tools/check_rules.py` (ratchet) |
-| 19 | MAGIC: no numeric constant other than `0` and `1` in code; every other value is a named parameter in a parameter header or table (`*_params.h`, `*_params.c`, `azos_limits.h`), with its unit and source. Catalogues (`*_faults.h`, `*_files.h`) and data-only lookup tables (`*_tables.c`) are definition places too. Also applied to the simulator | no: 1925 findings in the baseline (1160 in `sim/`) | `tools/check_rules.py` (ratchet) |
-| 20 | FAULT: every failure path reports a fault before it returns or records an error status (`AZOS_E_*` except `AZOS_E_EMPTY`, `HAL_E_*`): a call to the health monitor, the fault log or `fcs_fault_set` in the same block. Each detection point has its own fault code | no: 39 findings in the baseline | `tools/check_rules.py` (ratchet) |
+| 19 | MAGIC: no numeric constant other than `0` and `1` in code; every other value is a named parameter of the parameter database (`params/*.ini`: type, value, unit, range, source; [parameters.md](../design/parameters.md)) and every fault code an entry of the fault catalogue database (`faults/*.ini`; [fault-catalogue.md](../design/fault-catalogue.md)). The headers generated from them (banner `GENERATED from ... - do not edit`) are the only headers exempt; a hand-written `*_params.h` is checked like any other file. The types headers, the file catalogue (`*_files.h`) and data-only lookup tables (`*_tables.c/h`, `*_params.c`) are definition places too. Also applied to the simulator | no: 2608 findings in the baseline (1568 in `sim/`) | `tools/check_rules.py` (ratchet); `tools/gen_params.py --check`, `tools/gen_faults.py --check` |
+| 20 | FAULT: every failure path reports a fault before it returns or records an error status (`AZOS_E_*` except `AZOS_E_EMPTY`, `HAL_E_*`): a call to the health monitor, the fault log or the FCS fault record (`FCS_FAULT*` of `fcs_fault_log.h`; `fcs_fault_set` until every caller is converted) in the same block. Each detection point has its own fault code | no: 39 findings in the baseline | `tools/check_rules.py` (ratchet) |
 
 Rules 18 to 20 are checked by `tools/check_rules.py` in CI (`make rules`). The existing code does
 not meet them yet, so the check is a ratchet: `tools/rules_baseline.json` holds the number of
@@ -63,6 +63,14 @@ When a change removes findings, `python tools/check_rules.py --update-baseline` 
 counts. A single line can be waived with a comment naming the rule and the reason, for example
 `/* rules: allow MAGIC -- byte 2 of the ARINC 429 word, ICD table 4 */`; waivers are reviewed.
 `--list RULE [path]` prints every finding with its line.
+
+The MAGIC findings are removed by moving each literal into the parameter database (or the fault
+catalogue database for a fault code) and using its name; `--update-baseline` then locks the gain.
+The databases have their own checks in CI (`make params-check`): the generated headers must be in
+step with the databases, every value inside its range, every name and fault code defined once,
+and every fault code used in the sources present in its catalogue. Since the headers are
+generated, the finding counts of rule 19 no longer include the hand-written parameter headers
+of the past (they are gone); the baseline counts the literals left in code.
 
 ## 4 Known deviations
 
@@ -74,7 +82,7 @@ counts. A single line can be waived with a comment naming the rule and the reaso
 | D4 | `apps/fcs/lanes/claw_b.c` | macro `Q(x)` converts a constant to Q16.16 using `double` arithmetic | evaluated by the compiler for constant arguments only; no `double` at run time |
 | D5 | `ports/host`, `hal/sitl`, `apps/fcs` | casts from `void *` to an object pointer (process, hook, port and HAL context arguments) | needed by the generic `void *ctx` and `void *arg` interfaces; to be reviewed case by case |
 | D6 | airborne code | C library functions `memset`, `memcpy`, `strcmp`, `strlen`, `sinf`, `cosf`, `tanf`, `sqrtf`, `atan2f`, `fmodf` | library code is not verified (PSAC.md section 4) |
-| D7 | `kernel/include/azos/azos.h`, `azos_faults.h`, `azos_files.h`, `azos_types.h`, `kernel/src/azos_internal.h` | function-like macros that are not compile-time constants: `AZOS_SITE`, `AZOS_FAULT`, `AZOS_HM_REPORT`, `AZOS_HM_RAISE` (they capture `__LINE__`, `__func__` and the file ID at the place of the call, which a function cannot), `AZOS_PROC_BIT`, the X-macro catalogues `AZOS_KERNEL_FAULTS` and `AZOS_FILE_TABLE` with their expanders, and `AZOS_STATIC_ASSERT` | each argument is used once and parenthesised; the catalogues keep each code, name and file in one place (HLR-AZOS-059). Accepted, to be confirmed by review |
+| D7 | `kernel/include/azos/azos.h`, `azos_faults.h`, `azos_files.h`, `azos_types.h`, `kernel/src/azos_internal.h`, `apps/fcs/include/fcs_fault_log.h`, `apps/fcs/src/fcs_health.c` | function-like macros that are not compile-time constants: `AZOS_SITE`, `AZOS_FAULT`, `AZOS_HM_REPORT`, `AZOS_HM_RAISE`, `FCS_FAULT`, `FCS_FAULT_CLEAR`, `FCS_FAULT_IF`, `FCS_FAULT_EVENT` (they capture `__LINE__`, `__func__` and the file ID at the place of the call, which a function cannot), `AZOS_PROC_BIT`, the X-macro catalogues `AZOS_KERNEL_FAULTS` and `AZOS_FILE_TABLE` with their expanders (and `FCS_KDEF`, `FCS_KFITS`, which expand `FCS_FAULTS` into the application catalogue of AZOS and its range checks), and `AZOS_STATIC_ASSERT` | each argument is used once and parenthesised; the catalogues keep each code, name and file in one place (HLR-AZOS-059). The fault catalogues `AZOS_KERNEL_FAULTS`, `BP_FAULTS` (`bus_faults.h`) and `FCS_FAULTS` (`fcs_faults.h`) are generated from the fault catalogue database (HLR-AZOS-061). Accepted, to be confirmed by review |
 
 ## 5 Style
 

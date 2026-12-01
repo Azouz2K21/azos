@@ -1,3 +1,4 @@
+/* GENERATED from params/fcs_maint.ini by tools/gen_params.py - do not edit. */
 /**
  * @file fcs_maint_params.h
  * @brief Parameters of the NVM fault log (fcs_maint.c), each with its unit and source.
@@ -5,39 +6,105 @@
  * Source "layout" means the value is fixed by the fault-log format in NVM (version LOG_VERSION,
  * docs/icd/avionics-buses.md, section "Fault log in NVM"); "sized" means chosen here for the
  * stated purpose.
+ *
+ * Domain: airborne, DAL B. Every value, its unit, range and source is defined in params/fcs_maint.ini;
+ * change it there and run python tools/gen_params.py (docs/design/parameters.md).
+ *
+ * @llr LLR-PRM-FCS-MAINT-001 fcs_maint_params.h shall define each parameter of params/fcs_maint.ini
+ *      with the value and type written there, and the compilation shall stop when an integer
+ *      parameter is outside its min .. max range.
+ * @trace HLR-AZOS-060
  */
 #ifndef FCS_MAINT_PARAMS_H
 #define FCS_MAINT_PARAMS_H
 
-/* ---- Fault log --------------------------------------------------------------------------------- */
+/* ---- Fault log ------------------------------------------------------------------------------- */
 
-/** Fault-log header marker ("AZFL"). Layout. */
+/**
+ * Fault-log header marker.
+ *
+ * "AZFL". Layout. Source: assumed. Status: assumed.
+ */
 #define LOG_MAGIC 0x4C465A41u
-/** Fault-log format version: 2, byte-wise records with 16-bit fault codes. Layout. */
+
+/**
+ * Fault-log format version: 2, byte-wise records with 16-bit fault codes.
+ *
+ * Layout. Source: assumed. Status: assumed.
+ */
 #define LOG_VERSION 2u
-/** Format version 1 (8-bit fault codes, records as laid out in RAM): at power-up its power-cycle
-    count and sequence number are kept and its records erased. Layout. */
+
+/**
+ * Format version 1 (8-bit fault codes, records as laid out in RAM): at power-up its power-cycle
+ * count and sequence number are kept and its records erased.
+ *
+ * Layout. Source: assumed. Status: assumed.
+ */
 #define LOG_VERSION_V1 1u
-/** NVM address of the fault-log header. Layout. */
+
+/**
+ * NVM address of the fault-log header.
+ *
+ * Layout. Source: assumed. Status: assumed.
+ */
 #define LOG_HDR_ADDR 0u
-/** Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence
-    number (4) and CRC-32 of these (4) bytes, little-endian. Layout. */
+
+/**
+ * Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence
+ * number (4) and CRC-32 of these (4) bytes, little-endian, bytes.
+ *
+ * Layout. Source: assumed. Status: assumed.
+ */
 #define LOG_HDR_BYTES 20u
-/** NVM address of the first fault record. Layout. */
+
+/**
+ * NVM address of the first fault record.
+ *
+ * Layout. Source: assumed. Status: assumed.
+ */
 #define LOG_REC_ADDR 64u
-/** Record: sequence number (4), time since power-up in 10 ms (4), power cycle (2), fault code (2),
-    detail, flight phase, law and lane (1 each) and CRC-32 of these (4) bytes, little-endian.
-    Layout. */
+
+/**
+ * Record: sequence number (4), time since power-up in 10 ms (4), power cycle (2), fault code (2),
+ * detail, flight phase, law and lane (1 each) and CRC-32 of these (4) bytes, little-endian, bytes.
+ *
+ * Layout. Source: assumed. Status: assumed.
+ */
 #define LOG_REC_BYTES 20u
-/** Fault records held (oldest overwritten). Sized. */
+
+/**
+ * Fault records held.
+ *
+ * oldest overwritten. Sized. Source: analysis. Status: assumed.
+ */
 #define LOG_CAP 256u
-/** Records listed by the faultlog command. Sized. */
+
+/**
+ * Records listed by the faultlog command.
+ *
+ * Sized. Source: analysis. Status: imported.
+ */
 #define LOG_LIST 20u
-/** Time stamp unit of a record: 10 ms per count. Layout. */
+
+/**
+ * Time stamp unit of a record: 10 ms per count.
+ *
+ * Layout. Source: definition. Status: assumed.
+ */
 #define LOG_US_PER_CS 10000u
-/** Time stamp counts per second. Layout. */
+
+/**
+ * Time stamp counts per second.
+ *
+ * Layout. Source: definition. Status: assumed.
+ */
 #define LOG_CS_PER_S 100u
-/** Fault detail that matches any detail when asking whether a fault is active. */
+
+/**
+ * Fault detail that matches any detail when asking whether a fault is active.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define FCS_DETAIL_ANY 0xFFu
 
 #endif /* FCS_MAINT_PARAMS_H */

@@ -11,6 +11,8 @@ the reasoning behind the numbers.
 | [control-law-design.md](control-law-design.md) | The triplex architecture (partitions, schedule, CCDL, voting, monitoring, engagement), the three control laws and their gains, response types and mode logic, guidance, engine control (FADEC), health and crew alerting, and the simulator model |
 | [os-timing.md](os-timing.md) | Execution time and frame deadline on the host: the two clocks (the thread's processor time for budgets, real time for the 50 ms frame deadline), how each is read on Windows and POSIX, the fault codes, the `fault os` timing injections and measured numbers |
 | [heli-model.md](heli-model.md) | The ground station's 3D helicopter model and its glTF export (`assets/models/azos_heli.glb`): axes, units, every articulated node with its pivot, sign and driving signal |
+| [parameters.md](parameters.md) | The parameter database (`params/`): why, its format, the generator and importer, and the generated tables of every constant with unit, range, source and review status |
+| [fault-catalogue.md](fault-catalogue.md) | The fault catalogue database (`faults/`): what an entry says, the checks, and the generated tables of every fault code with severity, crew alert, maintenance message and detection |
 | [google-tiles-budget.md](google-tiles-budget.md) | The monthly and daily caps on Google Photorealistic 3D Tiles requests, the usage file shared by the Unreal IG and the browser, and how clients write it |
 
 **Where to start.** Read section 1 of [control-law-design.md](control-law-design.md) for the

@@ -1,23 +1,61 @@
+/* GENERATED from params/sim_mission.ini by tools/gen_params.py - do not edit. */
 /**
  * @file mission_params.h
  * @brief Constants of the simulator's mission data loader (sim/mission.c), in one block.
+ *
+ * Domain: simulator. Every value, its unit, range and source is defined in params/sim_mission.ini;
+ * change it there and run python tools/gen_params.py (docs/design/parameters.md).
  */
 #ifndef SIM_MISSION_PARAMS_H
 #define SIM_MISSION_PARAMS_H
 
-/** Size of the mission JSON object written by sim_mission_json, bytes. */
+/**
+ * Size of the mission JSON object written by sim_mission_json, bytes.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define SIM_MISSION_JSON_MAX 4096u
-/** Bit flipped in a lane's route CRC by `route corrupt`. */
+
+/**
+ * Bit flipped in a lane's route CRC by `route corrupt`.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define SIM_MISSION_CRC_FLIP 1u
-/** Longest waypoint text of `route load` (n,e,alt,spd,type), bytes. */
+
+/**
+ * Longest waypoint text of `route load` (n,e,alt,spd,type), bytes.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define SIM_MISSION_WPT_TEXT 128
-/** Longest route-status reason in the mission JSON, bytes. */
+
+/**
+ * Longest route-status reason in the mission JSON, bytes.
+ *
+ * Source: assumed. Status: assumed.
+ */
 #define SIM_MISSION_REASON_MAX 160
-/** Degrees per radian. */
+
+/**
+ * Degrees per radian.
+ *
+ * Source: definition. Status: assumed.
+ */
 #define SIM_MISSION_R2D (180.0 / 3.14159265358979)
-/** Degrees in a full turn. */
+
+/**
+ * Degrees in a full turn.
+ *
+ * Source: definition. Status: assumed.
+ */
 #define SIM_MISSION_DEG_TURN 360.0
-/** Position of the first argument in a `route` command (route, subcommand, arguments). */
+
+/**
+ * Position of the first argument in a `route` command.
+ *
+ * route, subcommand, arguments. Source: assumed. Status: assumed.
+ */
 #define SIM_MISSION_ARG 2
 
 #endif /* SIM_MISSION_PARAMS_H */

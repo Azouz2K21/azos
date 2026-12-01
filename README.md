@@ -480,10 +480,13 @@ place; `-Jobs 2` compiles with two processes at a time on a computer short of me
 The environment variables `AZOS_CESIUM_ION_TOKEN` and `AZOS_GOOGLE_MAP_TILES_KEY` take
 precedence over the file. The token and the key are read when the IG starts and given only to the
 actors it spawns: they are never written into the Unreal project (do not use the editor's
-"Connect to Cesium ion"), never logged and never shown. Cesium itself may write a failing
-request's URL, token included, into the IG's own log in `D:\AzosIG\project\Saved\Logs`. Each
-provider's attribution (Cesium ion, Microsoft Bing, OpenStreetMap contributors, Google) is shown at
-the bottom of the picture.
+"Connect to Cesium ion"), never logged and never shown. Cesium and Unreal's HTTP module do write
+request URLs into the log, so a filter in front of the IG's log file (`D:\AzosIG\project\Saved\Logs`)
+and console window replaces the token, the key and any `access_token=` or `key=` URL value with
+`<redacted>` in every line; the log says "Log redaction: on" with a self-test at start
+(`ig/unreal/AzosIG/Source/AzosIG/Private/AzosLogRedaction.h`). Each provider's attribution
+(Cesium ion, Microsoft Bing, OpenStreetMap contributors, Google) is shown at the bottom of the
+picture.
 
 **Google bills the 3D Tiles per request** (1,000 free a month, then about $6 per 1,000). The IG
 counts every request it makes to `tile.googleapis.com` in the same file as the ground station
@@ -672,13 +675,22 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 192 unit test cases and 84 closed-loop scenarios (scenarios in parallel)
+make test       # 195 unit test cases and 84 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
+make params     # regenerate the parameter headers and fault catalogues from params/ and faults/
+make params-check  # check them: in step with the databases, values in range, codes unique
 make nosdl      # simulator and unit tests built without SDL3 (in build/nosdl), unit tests run
 ```
+
+Constants and fault codes are not written in the code: every value is an entry of the parameter
+database (`params/*.ini`, with unit, range and source) and every fault code an entry of the fault
+catalogue database (`faults/*.ini`). The `*_params.h`, `azos_limits.h`, `azos_faults.h`,
+`bus_faults.h` and `fcs_faults.h` headers are generated from them; edit the database and run
+`make params` ([docs/design/parameters.md](docs/design/parameters.md),
+[docs/design/fault-catalogue.md](docs/design/fault-catalogue.md)).
 
 The scenario tests fly with nominal sensor noise. Set `AZOS_NOISE=off` or `AZOS_NOISE=high` to
 use another level.
@@ -719,9 +731,11 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `assets/models/` | The helicopter as glTF (`tools/export_heli_glb.py`) |
 | `ig/unreal/` | Unreal Engine image generator (CIGI 3.3) |
 | `scenarios/` | Scenario files for the SCENARIOS tab and `--scenario` |
-| `tests/` | Unit tests and closed-loop scenario tests |
+| `params/` | Parameter database: every constant with type, unit, range and source (headers generated from it) |
+| `faults/` | Fault catalogue database: every fault code with severity, meaning, detection, crew alert and maintenance message |
+| `tests/` | Unit tests, closed-loop scenario tests and the tests of the tools (`tests/tools/`) |
 | `docs/` | Interface control document, design notes (`docs/design/`) and DO-178C life-cycle data |
-| `tools/` | Traceability tool, mock ground-station server |
+| `tools/` | Traceability tool, coding-rule checker, glossary, parameter and fault catalogue generators and importers, mock ground-station server |
 
 ## Licence
 

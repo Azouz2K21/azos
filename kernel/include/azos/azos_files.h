@@ -54,10 +54,19 @@
     X(AZOS_FILE_FCS_P0_IO, 0x004Au, "apps/fcs/src/fcs_p0_io.c")            \
     X(AZOS_FILE_FCS_UTIL, 0x004Bu, "apps/fcs/src/fcs_util.c")              \
     X(AZOS_FILE_FCS_VOTE, 0x004Cu, "apps/fcs/src/fcs_vote.c")              \
+    X(AZOS_FILE_FCS_ACT, 0x004Du, "apps/fcs/src/fcs_act.c")                \
+    X(AZOS_FILE_FCS_ACT_HEALTH, 0x004Eu, "apps/fcs/src/fcs_act_health.c")  \
+    X(AZOS_FILE_FCS_CCDL, 0x004Fu, "apps/fcs/src/fcs_ccdl.c")              \
+    X(AZOS_FILE_FCS_COND, 0x0050u, "apps/fcs/src/fcs_cond.c")              \
+    X(AZOS_FILE_FCS_CUE, 0x0051u, "apps/fcs/src/fcs_cue.c")                \
+    X(AZOS_FILE_FCS_DRIVETRAIN, 0x0052u, "apps/fcs/src/fcs_drivetrain.c")  \
+    X(AZOS_FILE_FCS_FMS, 0x0053u, "apps/fcs/src/fcs_fms.c")                \
+    X(AZOS_FILE_FCS_SER, 0x0054u, "apps/fcs/src/fcs_ser.c")                \
     X(AZOS_FILE_FCS_CLAW_A, 0x0060u, "apps/fcs/lanes/claw_a.c")            \
     X(AZOS_FILE_FCS_CLAW_B, 0x0061u, "apps/fcs/lanes/claw_b.c")            \
     X(AZOS_FILE_FCS_CLAW_C, 0x0062u, "apps/fcs/lanes/claw_c.c")            \
-    X(AZOS_FILE_TEST_AZOS_OS, 0x0080u, "tests/unit/test_azos_os.c")
+    X(AZOS_FILE_TEST_AZOS_OS, 0x0080u, "tests/unit/test_azos_os.c")        \
+    X(AZOS_FILE_TEST_FCS_FAULTS, 0x0081u, "tests/unit/test_fcs_faults.c")
 
 /** Expand a file table entry into an enumeration constant. */
 #define AZOS_FILE_ENUM(name, id, path) name = (id),

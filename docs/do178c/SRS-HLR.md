@@ -499,6 +499,31 @@ rotor (one servo).
 - **Allocation:** kernel
 - **DAL:** A
 
+### HLR-AZOS-060 Parameter database
+
+- **Requirement:** Every constant that sets the behaviour of the airborne software (rates, sizes,
+  limits, thresholds, gains, persistence times, codes of interfaces) shall be defined once, in
+  the parameter database (params/*.ini), with its type, value, unit, valid range, source and
+  assurance level; the software shall be built with the values of that database, and the build
+  shall stop when an integer parameter is outside its valid range.
+- **Rationale:** One reviewed place for every value (in the spirit of a parameter data item,
+  DO-178C 6.6 and 11.22): a value change is a change of one database entry, visible in review and
+  in the configuration index, and an out-of-range value cannot reach the executable.
+- **Allocation:** kernel, HAL, flight software (generated headers, docs/design/parameters.md)
+- **DAL:** A
+
+### HLR-AZOS-061 Fault catalogue database
+
+- **Requirement:** Every fault code that the airborne software can log (kernel, HAL bus drivers,
+  flight software) shall be defined once, in the fault catalogue database (faults/*.ini), with a
+  code unique in its code space, a severity, a meaning, the subsystem and detection that raise
+  it, the crew alert and the maintenance message; the code lists the software is built with
+  shall be generated from that database.
+- **Rationale:** One list of faults that the software, the maintenance read-out, the ground
+  station and the documents share, so that a code means the same everywhere.
+- **Allocation:** kernel, HAL, flight software (generated headers, docs/design/fault-catalogue.md)
+- **DAL:** A
+
 ### HLR-AZOS-070 Execution clock and frame deadline
 
 - **Requirement:** AZOS shall read every process and slack execution time from the port's
@@ -2656,4 +2681,20 @@ described in `docs/design/noise-models.md`.
 - **Rationale:** The fault catalogue holds more than 255 codes; old records with 8-bit codes
   would be misread with the new layout.
 - **Allocation:** P2 (fcs_maint, fcs_health)
+- **DAL:** B
+
+### HLR-FCS-215 FCS fault record
+
+- **Requirement:** Every fault detection of the flight software shall be reported through one
+  service that keeps the fault (code, detail) in the P2 fault table and writes a record of the
+  AZOS fault log (HLR-AZOS-055) with the AZOS time, the code of the FCS catalogue placed in the
+  AZOS application range, the catalogue severity, the source (lane, partition, process), the
+  file, function and line of the detection point and the detail. A record shall be written when
+  a fault is detected for the first time since power-up or since the fault log was cleared, and
+  one FLT_FAULT_CLEARED record when that fault is then no longer detected; a fault that stays
+  detected, or comes back, shall not be written again until the fault log is cleared.
+- **Rationale:** Maintenance must know when, where and by which partition and process each
+  fault of the flight software was detected, in the same log and format as the kernel's, without
+  a fault that persists or chatters filling the log.
+- **Allocation:** P2 (fcs_health, fcs_lane, fcs_maint)
 - **DAL:** B

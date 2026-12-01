@@ -6,6 +6,7 @@
 
 import { h, setText, setClass, storageGet, storageSet } from './util.js';
 import { MCE_BITS } from './actuators.js';
+import { faultInfo } from './fault_catalogue.js';
 
 const LANES = ['A', 'B', 'C'];
 // AZOS CBIT tests (azos_cbit_name) when os_config has not come yet; their fault codes follow
@@ -178,7 +179,11 @@ export class BitView {
 
   // ------------------------------------------------------------------ names
 
+  // The fault catalogue generated from faults/fcs.ini (every code, with its maintenance message)
+  // first; the names the lane sent in bit_config for a code the catalogue does not know.
   faultName(code) {
+    const f = faultInfo('fcs', code);
+    if (f) return f.maint || f.name;
     const c = this.store.bitConfig;
     if (c && !this.names) this.names = new Map(c.fcs_faults || []);
     return (this.names && this.names.get(code)) || `FAULT ${code}`;

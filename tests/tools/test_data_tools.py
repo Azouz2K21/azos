@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""Tests of the parameter and fault catalogue tools (tools/azos_db.py, gen_params.py,
+gen_faults.py, import_params.py, import_faults.py, and the generated-file exemption of
+check_rules.py).
+
+Each test builds a small repository in a temporary directory, so the real databases are not
+touched. Plain Python 3.6 or later, standard library only:
+
+    python tests/tools/test_data_tools.py
+"""
+
+import contextlib
+import io
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOLS = os.path.join(os.path.dirname(os.path.dirname(HERE)), "tools")
+sys.path.insert(0, TOOLS)
+
+import azos_db as db  # noqa: E402
+import check_rules  # noqa: E402
+import gen_faults  # noqa: E402
+import gen_params  # noqa: E402
+import import_faults  # noqa: E402
+import import_params  # noqa: E402
+
+SRS = """# SRS
+
+### HLR-AZOS-060 Parameters
+
+- **Requirement:** The software shall be built with the parameter database.
+- **DAL:** A
+
+### HLR-AZOS-061 Fault catalogue
+
+- **Requirement:** Each fault code shall be in the fault catalogue database.
+- **DAL:** A
+"""
+
+PARAMS = """# test database
+[file]
+header    = kernel/include/azos/demo_params.h
+guard     = DEMO_PARAMS_H
+domain    = airborne
+dal       = A
+brief     = Demo parameters.
+llr       = LLR-PRM-DEMO-001
+trace     = HLR-AZOS-060
+
+[group: Timing]
+
+[DEMO_TICKS]
+type      = azos_u32
+value     = 10
+unit      = ticks
+min       = 1
+max       = 16
+desc      = Ticks in one frame
+source    = design: frame plan
+status    = reviewed
+
+[DEMO_GAIN]
+type      = azos_f32
+value     = 0.5
+unit      = -
+min       = 0
+max       = 1
+desc      = Loop gain
+rationale = Half of the
+    stability margin
+source    = analysis: loop shaping note
+status    = imported
+
+[DEMO_FRAME_US]
+type      = azos_u32
+value     = DEMO_TICKS * 625u
+unit      = us
+min       = 0
+max       = 4294967295
+desc      = Frame length
+source    = definition
+status    = imported
+"""
+
+FAULTS = """[catalogue]
+header    = kernel/include/azos/demo_faults.h
+guard     = DEMO_FAULTS_H
+template  = defines
+prefix    = DEMO_FLT_
+xmacro    = DEMO_FAULTS
+dal       = A
+space     = demo log
+code_min  = 1
+code_max  = 255
+reserved  = 230-239: held for another branch
+llr       = LLR-DEMO-CAT-001
+trace     = HLR-AZOS-061
+
+[DEMO_FLT_A]
+code      = 1
+severity  = CAUTION
+text      = First fault
+source    = demo
+detection = demo.c check()
+alert     = none
+hlr       = HLR-AZOS-061
+status    = assumed
+
+[DEMO_FLT_B]
+code      = 2
+severity  = WARNING
+text      = Second fault
+detail    = lane
+source    = demo
+detection = demo.c check()
+alert     = DEMO FAIL
+maint     = DEMO B
+hlr       = ?
+status    = imported
+"""
+
+HAND_HEADER = """/**
+ * @file legacy_params.h
+ * @brief Legacy parameters.
+ */
+#ifndef LEGACY_PARAMS_H
+#define LEGACY_PARAMS_H
+
+/* ---- Rates ------------------------------------------------------------------------------- */
+
+/** Update rate, Hz (datasheet table 3). */
+#define LEG_RATE_HZ 50.0
+/** Samples kept. At most 32. */
+#define LEG_SAMPLES 8
+/** Period, s. */
+#define LEG_PERIOD_S (1.0 / LEG_RATE_HZ)
+
+#endif /* LEGACY_PARAMS_H */
+"""
+
+
+def run(main, argv):
+    """(exit status, printed text) of a tool's main()."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        rc = main(argv)
+    return rc, out.getvalue()
+
+
+class TempRepo(unittest.TestCase):
+    """A temporary repository root for the tools."""
+
+    def setUp(self):
+        self.old_root = db.ROOT
+        self.root = tempfile.mkdtemp(prefix="azos_dd_")
+        db.ROOT = self.root
+        self.write("docs/do178c/SRS-HLR.md", SRS)
+
+    def tearDown(self):
+        db.ROOT = self.old_root
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def write(self, path, text):
+        db.write_text(path, text)
+
+    def read(self, path):
+        return db.read_text(path)
+
+
+class ParserTests(unittest.TestCase):
+
+    def test_sections_keys_continuations_and_comments(self):
+        f = db.parse_db("x.ini", PARAMS)
+        self.assertEqual(f.errors, [])
+        self.assertEqual(f.head.get("guard"), "DEMO_PARAMS_H")
+        names = [s.name for s in f.items()]
+        self.assertEqual(names, ["DEMO_TICKS", "DEMO_GAIN", "DEMO_FRAME_US"])
+        gain = f.items()[1]
+        self.assertEqual(gain.text("rationale"), "Half of the stability margin")
+        self.assertEqual(gain.where(f, "rationale"), "x.ini:%d" % gain.key_lines["rationale"])
+
+    def test_indented_hash_is_value_text(self):
+        f = db.parse_db("x.ini", "[file]\ndoc = @code\n    #define X 1\n    @endcode\n# comment\n")
+        self.assertEqual(f.errors, [])
+        self.assertIn("#define X 1", f.head.get("doc"))
+
+    def test_syntax_errors_have_line_numbers(self):
+        f = db.parse_db("x.ini", "[file]\nthis is not a key\n[bad name!]\n")
+        self.assertEqual(len(f.errors), 2)
+        self.assertTrue(f.errors[0].startswith("x.ini:2:"))
+
+    def test_text_edits_keep_comments(self):
+        t = db.TextDb("# head\n[A]\ntype = azos_u32\nvalue = 1\n\n# about B\n[B]\nvalue = 2\n")
+        t.set_key("A", "unit", "s", order=db.PARAM_KEY_ORDER)
+        t.set_key("A", "value", "3")
+        t.remove("B")
+        self.assertEqual(t.text(), "# head\n[A]\ntype = azos_u32\nvalue     = 3\nunit      = s\n"
+                                   "\n# about B\n")
+
+
+class LiteralAndEvaluatorTests(unittest.TestCase):
+
+    def test_literals_carry_the_type_suffix(self):
+        self.assertEqual(db.emit_literal("16", "azos_u32"), "16u")
+        self.assertEqual(db.emit_literal("0.5", "azos_f32"), "0.5f")
+        self.assertEqual(db.emit_literal("-2", "azos_f64"), "(-2.0)")
+        self.assertEqual(db.emit_literal("65535", "long"), "65535L")
+
+    def test_string_values_may_concatenate_literals_and_names(self):
+        self.assertTrue(db.is_string_value('"localhost:"'))
+        self.assertTrue(db.is_string_value('"http://" HOST_NAME'))
+        self.assertFalse(db.is_string_value("HOST_NAME"))
+        self.assertFalse(db.is_string_value('"a" + 1'))
+
+    def test_evaluator_follows_c(self):
+        ev = db.Evaluator()
+        ev.define("A", None, "10u")
+        ev.define("SQ", ["x"], "((x) * (x))")
+        self.assertEqual(ev.value("SQ(A) + 1u").v, 101)
+        self.assertEqual(ev.value("(azos_u8)300").v, 44)
+        self.assertEqual(ev.value("0u - 1u").v, 4294967295)
+        self.assertEqual(ev.value("7 / 2").v, 3)
+        self.assertAlmostEqual(ev.value("0.1f").v, 0.10000000149011612, places=17)
+
+
+class GenParamsTests(TempRepo):
+
+    def test_generates_header_with_banner_types_ranges_and_llr(self):
+        self.write("params/demo.ini", PARAMS)
+        rc, out = run(gen_params.main, [])
+        self.assertEqual(rc, 0, out)
+        h = self.read("kernel/include/azos/demo_params.h")
+        self.assertTrue(h.startswith("/* GENERATED from params/demo.ini by tools/gen_params.py"))
+        self.assertIn("#define DEMO_TICKS 10u", h)
+        self.assertIn("#define DEMO_GAIN 0.5f", h)
+        self.assertIn("#define DEMO_FRAME_US DEMO_TICKS * 625u", h)
+        self.assertIn("AZOS_STATIC_ASSERT(((DEMO_TICKS) >= 1u) && ((DEMO_TICKS) <= 16u), "
+                      "prm_DEMO_TICKS);", h)
+        self.assertIn("@llr LLR-PRM-DEMO-001", h)
+        self.assertIn("Valid range 1 .. 16 ticks.", h)
+        rc, out = run(gen_params.main, ["--check"])
+        self.assertEqual(rc, 0, out)
+
+    def test_check_fails_when_a_header_is_edited_by_hand(self):
+        self.write("params/demo.ini", PARAMS)
+        run(gen_params.main, [])
+        path = "kernel/include/azos/demo_params.h"
+        self.write(path, self.read(path).replace("10u", "12u"))
+        rc, out = run(gen_params.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("out of date: %s" % path, out)
+
+    def test_value_outside_its_range_is_an_error(self):
+        self.write("params/demo.ini", PARAMS.replace("value     = 10\n", "value     = 20\n"))
+        rc, out = run(gen_params.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("DEMO_TICKS", out)
+        self.assertIn("outside", out)
+
+    def test_derived_value_is_range_checked(self):
+        bad = PARAMS.replace("max       = 4294967295\ndesc      = Frame length",
+                             "max       = 5000\ndesc      = Frame length")
+        self.write("params/demo.ini", bad)
+        rc, out = run(gen_params.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("DEMO_FRAME_US", out)
+
+    def test_duplicate_names_are_errors(self):
+        self.write("params/demo.ini", PARAMS)
+        self.write("params/demo2.ini", PARAMS.replace("demo_params.h", "demo2_params.h")
+                   .replace("DEMO_PARAMS_H", "DEMO2_PARAMS_H"))
+        rc, out = run(gen_params.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("DEMO_TICKS", out)
+
+    def test_missing_unit_and_plain_c_type_in_airborne_code_are_errors(self):
+        self.write("params/demo.ini", PARAMS.replace("unit      = ticks\n", ""))
+        rc, out = run(gen_params.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("[DEMO_TICKS] has no unit", out)
+        self.write("params/demo.ini", PARAMS.replace("type      = azos_u32\nvalue     = 10",
+                                                     "type      = int\nvalue     = 10"))
+        rc, out = run(gen_params.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("int", out)
+
+
+class GenFaultsTests(TempRepo):
+
+    def test_generates_codes_xmacro_js_and_doc(self):
+        self.write("faults/demo.ini", FAULTS)
+        rc, out = run(gen_faults.main, [])
+        self.assertEqual(rc, 0, out)
+        h = self.read("kernel/include/azos/demo_faults.h")
+        self.assertIn("#define DEMO_FLT_A 1u", h)
+        self.assertIn('X(DEMO_FLT_B, 2u, AZOS_SEV_WARNING, "Second fault")', h)
+        self.assertIn("@llr LLR-DEMO-CAT-001", h)
+        js = self.read("groundstation/js/fault_catalogue.js")
+        self.assertIn("2: { name: 'DEMO_FLT_B', sev: 'WARNING'", js)
+        doc = self.read("docs/design/fault-catalogue.md")
+        self.assertIn("`DEMO_FLT_B`", doc)
+        rc, out = run(gen_faults.main, ["--check"])
+        self.assertEqual(rc, 0, out)
+
+    def test_duplicate_code_reserved_range_and_missing_text_are_errors(self):
+        bad = FAULTS.replace("code      = 2\n", "code      = 1\n")
+        self.write("faults/demo.ini", bad)
+        rc, out = run(gen_faults.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("already used", out)
+        self.write("faults/demo.ini", FAULTS.replace("code      = 2\n", "code      = 231\n"))
+        rc, out = run(gen_faults.main, ["--check"])
+        self.assertIn("reserved range 230-239", out)
+        self.write("faults/demo.ini", FAULTS.replace("text      = First fault\n", ""))
+        rc, out = run(gen_faults.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("has no text", out)
+
+    def test_code_type_is_generated_and_must_hold_every_code(self):
+        enum = FAULTS.replace("template  = defines\n", "template  = enum\nenum_type = demo_fault_t\n"
+                              "none      = DEMO_FLT_NONE\n")
+        self.write("faults/demo.ini", enum.replace("code_max  = 255\n", "code_max  = 65535\n"
+                                                   "width     = 16\ncode_type = azos_u16\n"))
+        rc, out = run(gen_faults.main, [])
+        self.assertEqual(rc, 0, out)
+        h = self.read("kernel/include/azos/demo_faults.h")
+        self.assertIn('#include "azos/azos_types.h"', h)
+        self.assertIn("typedef azos_u16 demo_fault_code_t;", h)
+        self.write("faults/demo.ini", enum.replace("code_max  = 255\n", "code_max  = 65535\n"
+                                                   "code_type = azos_u8\n"))
+        rc, out = run(gen_faults.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("code_max does not fit code_type azos_u8", out)
+
+    def test_code_used_in_the_sources_must_be_in_the_catalogue(self):
+        self.write("faults/demo.ini", FAULTS)
+        self.write("kernel/src/demo.c", "void f(void) { report(DEMO_FLT_C); }\n")
+        rc, out = run(gen_faults.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("kernel/src/demo.c:1: DEMO_FLT_C is not in the fault catalogue", out)
+
+    def test_unknown_hlr_is_an_error(self):
+        self.write("faults/demo.ini", FAULTS.replace("hlr       = HLR-AZOS-061",
+                                                     "hlr       = HLR-AZOS-999"))
+        rc, out = run(gen_faults.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("HLR-AZOS-999", out)
+
+
+class ImportTests(TempRepo):
+
+    def test_import_generate_round_trip_and_rerun(self):
+        self.write("sim/legacy_params.h", HAND_HEADER)
+        rc, out = run(import_params.main, ["sim/legacy_params.h"])
+        self.assertEqual(rc, 0, out)
+        f = db.parse_db("params/sim_legacy.ini")
+        self.assertEqual(f.errors, [])
+        by = {s.name: s for s in f.items()}
+        self.assertEqual(by["LEG_RATE_HZ"].get("unit"), "Hz")
+        self.assertEqual(by["LEG_RATE_HZ"].get("type"), "double")
+        self.assertTrue(by["LEG_RATE_HZ"].get("source").startswith("datasheet"))
+        self.assertEqual(by["LEG_SAMPLES"].get("max"), "32")
+        self.assertEqual(by["LEG_SAMPLES"].get("status"), "assumed")
+        self.assertEqual(by["LEG_PERIOD_S"].get("value"), "(1.0 / LEG_RATE_HZ)")
+        # a second import of the unchanged header changes nothing
+        before = self.read("params/sim_legacy.ini")
+        rc, out = run(import_params.main, ["sim/legacy_params.h"])
+        self.assertEqual(self.read("params/sim_legacy.ini"), before)
+        self.assertIn("0 new, 0 changed, 0 removed", out)
+        # a changed header is merged; a hand edit of the database is kept
+        self.write("params/sim_legacy.ini", before.replace("[LEG_SAMPLES]",
+                                                           "# reviewed by hand\n[LEG_SAMPLES]"))
+        self.write("sim/legacy_params.h", HAND_HEADER.replace("50.0", "100.0"))
+        rc, out = run(import_params.main, ["sim/legacy_params.h"])
+        after = self.read("params/sim_legacy.ini")
+        self.assertIn("# reviewed by hand", after)
+        self.assertIn("value     = 100.0", after)
+        # generate: the header keeps its name and macros, and is no longer imported
+        rc, out = run(gen_params.main, [])
+        self.assertEqual(rc, 0, out)
+        h = self.read("sim/legacy_params.h")
+        self.assertTrue(db.is_generated(h))
+        self.assertIn("#define LEG_RATE_HZ 100.0", h)
+        self.assertIn("#define LEG_PERIOD_S (1.0 / LEG_RATE_HZ)", h)
+        rc, out = run(import_params.main, ["sim/legacy_params.h"])
+        self.assertIn("0 hand-written header(s) imported", out)
+
+    def test_fault_import_reads_an_x_macro(self):
+        self.write("kernel/include/azos/azos_faults.h", """/** @file azos_faults.h */
+#define AZOS_KERNEL_FAULTS(X)                                  \\
+    X(AZOS_FLT_ONE, 0x0001u, AZOS_SEV_CAUTION,                 \\
+      "First. Detail: ticks.")                                 \\
+    X(AZOS_FLT_TWO, 0x0002u, AZOS_SEV_FATAL, "Second.")
+
+enum { AZOS_KERNEL_FAULTS(AZOS_FAULT_ENUM) AZOS_FLT_END_ };
+""")
+        rows = import_faults.read_kernel(self.read("kernel/include/azos/azos_faults.h"))
+        self.assertEqual([r[:4] for r in rows],
+                         [("AZOS_FLT_ONE", "0x0001", "CAUTION", "First. Detail: ticks."),
+                          ("AZOS_FLT_TWO", "0x0002", "FATAL", "Second.")])
+
+
+class RulesTests(unittest.TestCase):
+
+    def test_generated_banner_is_recognised(self):
+        self.assertTrue(check_rules.GENERATED.search(db.banner("params/x.ini", db.GEN_PARAMS)))
+        self.assertTrue(check_rules.GENERATED.search(db.banner("faults/", db.GEN_FAULTS)))
+        self.assertIsNone(check_rules.TABLE_HOME.search("apps/fcs/include/fcs_nav_params.h"))
+        self.assertTrue(check_rules.TABLE_HOME.search("kernel/src/azos_tables.c"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
