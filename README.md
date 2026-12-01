@@ -430,11 +430,14 @@ allow sound only after one.
 
 `python tools/export_heli_glb.py` writes the same model as binary glTF
 (`assets/models/azos_heli.glb`) for other image generators; `docs/design/heli-model.md` lists
-its articulated nodes, pivots and the signals that drive them.
+its articulated nodes, pivots, cockpit and display surfaces and the signals that drive them.
+`display.html?d=pfd` (or `nd`, `eng`, `cas`) on the simulator's port shows one live display full
+window, for a renderer that puts web pages on those surfaces
+(`docs/icd/ground-station-protocol.md`).
 
 ![Orbit camera, hovering at 28 m over Seattle-Tacoma, HIGH quality](docs/images/view-hover.png)
 
-![Cockpit camera at 300 m over Seattle, 77 kt](docs/images/view-cockpit.png)
+![Cockpit camera at 300 m over Seattle, 77 kt: pilot's eye in the right seat, live displays](docs/images/view-cockpit.png)
 
 ![Close-up on the ground: rotor head, cabin and skids](docs/images/view-rotor-head.png)
 
@@ -477,10 +480,13 @@ place; `-Jobs 2` compiles with two processes at a time on a computer short of me
 The environment variables `AZOS_CESIUM_ION_TOKEN` and `AZOS_GOOGLE_MAP_TILES_KEY` take
 precedence over the file. The token and the key are read when the IG starts and given only to the
 actors it spawns: they are never written into the Unreal project (do not use the editor's
-"Connect to Cesium ion"), never logged and never shown. Cesium itself may write a failing
-request's URL, token included, into the IG's own log in `D:\AzosIG\project\Saved\Logs`. Each
-provider's attribution (Cesium ion, Microsoft Bing, OpenStreetMap contributors, Google) is shown at
-the bottom of the picture.
+"Connect to Cesium ion"), never logged and never shown. Cesium and Unreal's HTTP module do write
+request URLs into the log, so a filter in front of the IG's log file (`D:\AzosIG\project\Saved\Logs`)
+and console window replaces the token, the key and any `access_token=` or `key=` URL value with
+`<redacted>` in every line; the log says "Log redaction: on" with a self-test at start
+(`ig/unreal/AzosIG/Source/AzosIG/Private/AzosLogRedaction.h`). Each provider's attribution
+(Cesium ion, Microsoft Bing, OpenStreetMap contributors, Google) is shown at the bottom of the
+picture.
 
 **Google bills the 3D Tiles per request** (1,000 free a month, then about $6 per 1,000). The IG
 counts every request it makes to `tile.googleapis.com` in the same file as the ground station
