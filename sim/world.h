@@ -165,7 +165,20 @@ typedef struct {
     uint8_t fcs_src;               /**< Lane used for FCS telemetry. */
     uint64_t epoch_ms;             /**< Start of frame 0 of the lanes (frame alignment). */
     uint32_t resets;               /**< Simulator resets (schema resend). */
+    /* Geo-reference ("geo origin"): where the flat world sits on the Earth. North and east are
+       the azimuthal-equidistant projection about the origin (groundstation/js/geo.js); heights
+       are above the origin's elevation. */
+    double geo_lat, geo_lon;       /**< Origin, deg WGS84. */
+    double geo_elev;               /**< Origin elevation, m above MSL; "env reset" restores the field elevation to it. */
+    char geo_name[64];             /**< Origin name ("" when none was given). */
+    terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
+    char terrain_dir[200];         /**< Folder searched for a grid after "geo origin" ("" for none). */
 } world_t;
+
+/** Default origin: the simulator's own pad (groundstation/js/geo.js DEFAULT_ORIGIN). */
+#define WORLD_GEO_LAT 52.0
+#define WORLD_GEO_LON 5.0
+#define WORLD_GEO_NAME "AZOS pad"
 
 void world_init(world_t *w, const char *nvm_dir);
 void world_reset(world_t *w, heli_reset_t mode);
@@ -194,5 +207,9 @@ void world_save_nvm(world_t *w);
 uint8_t world_fcs_lane(const world_t *w);
 const char *world_sensor_name(uint8_t s);
 const char *world_mode_name(uint8_t m);
+/** Ground height above the origin's elevation at (north, east), m: the terrain, or 0 without one. */
+double world_ground(const world_t *w, double n, double e);
+/** Height of the skids above the ground below the aircraft (truth), m. */
+double world_agl(const world_t *w);
 
 #endif /* WORLD_H */

@@ -1,0 +1,229 @@
+/**
+ * @file terrain.c
+ * @brief Terrain height grid with bilinear lookup. See terrain.h.
+ */
+#include <math.h>
+#include <dirent.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "terrain.h"
+
+void terrain_init(terrain_t *t)
+{
+    memset(t, 0, sizeof(*t));
+}
+
+void terrain_free(terrain_t *t)
+{
+    free(t->h);
+    terrain_init(t);
+}
+
+static void min_max(terrain_t *t)
+{
+    size_t i, n = (size_t)t->nx * (size_t)t->ny;
+    t->h_min = 1e30;
+    t->h_max = -1e30;
+    for (i = 0; i < n; i++) {
+        double v = (double)t->h[i] + t->offset;
+        if (v < t->h_min) t->h_min = v;
+        if (v > t->h_max) t->h_max = v;
+    }
+}
+
+static bool size_ok(int nx, int ny, double spacing)
+{
+    return nx >= 2 && ny >= 2 && nx <= TERRAIN_MAX_POINTS && ny <= TERRAIN_MAX_POINTS && isfinite(spacing) &&
+           spacing >= 1.0 && spacing <= 10000.0;
+}
+
+bool terrain_set(terrain_t *t, int nx, int ny, double spacing, double n0, double e0, const float *h)
+{
+    size_t n, i;
+    float *copy;
+    if (!size_ok(nx, ny, spacing) || h == NULL || !isfinite(n0) || !isfinite(e0)) return false;
+    n = (size_t)nx * (size_t)ny;
+    copy = (float *)malloc(n * sizeof(float));
+    if (copy == NULL) return false;
+    for (i = 0; i < n; i++) {
+        copy[i] = isfinite(h[i]) ? h[i] : 0.0f;
+    }
+    terrain_free(t);
+    t->h = copy;
+    t->nx = nx;
+    t->ny = ny;
+    t->spacing = spacing;
+    t->n0 = n0;
+    t->e0 = e0;
+    t->loaded = true;
+    min_max(t);
+    return true;
+}
+
+static double rd_f64(const unsigned char *p)
+{
+    uint64_t u = 0;
+    double d;
+    int i;
+    for (i = 7; i >= 0; i--) u = (u << 8) | p[i];
+    memcpy(&d, &u, sizeof(d));
+    return d;
+}
+
+static uint32_t rd_u32(const unsigned char *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+bool terrain_load(terrain_t *t, const char *path, double origin_elev, char *err, size_t err_size)
+{
+    unsigned char hdr[TERRAIN_HEADER];
+    unsigned char *raw = NULL;
+    float *h = NULL;
+    FILE *f;
+    double lat = 0.0, lon = 0.0, elev = 0.0, spacing = 0.0, n0 = 0.0, e0 = 0.0;
+    uint32_t nx = 0u, ny = 0u;
+    size_t n = 0u, i;
+    const char *why = NULL;
+
+    f = fopen(path, "rb");
+    if (f == NULL) {
+        snprintf(err, err_size, "cannot open %s", path);
+        return false;
+    }
+    if (fread(hdr, 1, sizeof(hdr), f) != sizeof(hdr) || memcmp(hdr, TERRAIN_MAGIC, 8) != 0) {
+        why = "not a terrain grid (no AZOSTER1 header)";
+    } else {
+        lat = rd_f64(hdr + 8);
+        lon = rd_f64(hdr + 16);
+        elev = rd_f64(hdr + 24);
+        spacing = rd_f64(hdr + 32);
+        n0 = rd_f64(hdr + 40);
+        e0 = rd_f64(hdr + 48);
+        nx = rd_u32(hdr + 56);
+        ny = rd_u32(hdr + 60);
+        if (!(fabs(lat) <= 90.0) || !(fabs(lon) <= 180.0) || !isfinite(elev) || !isfinite(n0) || !isfinite(e0) ||
+            nx > (uint32_t)TERRAIN_MAX_POINTS || ny > (uint32_t)TERRAIN_MAX_POINTS ||
+            !size_ok((int)nx, (int)ny, spacing)) {
+            why = "bad terrain header";
+        }
+    }
+    if (why == NULL) {
+        n = (size_t)nx * (size_t)ny;
+        raw = (unsigned char *)malloc(n * 4u);
+        h = (float *)malloc(n * sizeof(float));
+        if (raw == NULL || h == NULL) {
+            why = "out of memory";
+        } else if (fread(raw, 4, n, f) != n) {
+            why = "terrain grid truncated";
+        } else {
+            for (i = 0; i < n; i++) {
+                uint32_t u = rd_u32(raw + 4u * i);
+                float v;
+                memcpy(&v, &u, sizeof(v));
+                h[i] = isfinite(v) ? v : 0.0f;
+            }
+        }
+    }
+    fclose(f);
+    free(raw);
+    if (why != NULL) {
+        free(h);
+        snprintf(err, err_size, "%s: %s", path, why);
+        return false;
+    }
+    terrain_free(t);
+    t->h = h;
+    t->nx = (int)nx;
+    t->ny = (int)ny;
+    t->lat = lat;
+    t->lon = lon;
+    t->elev = elev;
+    t->offset = elev - origin_elev;
+    t->spacing = spacing;
+    t->n0 = n0;
+    t->e0 = e0;
+    t->loaded = true;
+    snprintf(t->path, sizeof(t->path), "%s", path);
+    min_max(t);
+    return true;
+}
+
+bool terrain_find(const char *dir, double lat, double lon, char *path, size_t path_size)
+{
+    DIR *d;
+    struct dirent *de;
+    bool found = false;
+    if (dir == NULL || dir[0] == '\0') return false;
+    d = opendir(dir);
+    if (d == NULL) return false;
+    while (!found && (de = readdir(d)) != NULL) {
+        size_t L = strlen(de->d_name);
+        unsigned char hdr[TERRAIN_HEADER];
+        char p[400];
+        FILE *f;
+        if (L < 5u || strcmp(de->d_name + L - 4u, ".azt") != 0) continue;
+        snprintf(p, sizeof(p), "%s/%s", dir, de->d_name);
+        f = fopen(p, "rb");
+        if (f == NULL) continue;
+        if (fread(hdr, 1, sizeof(hdr), f) == sizeof(hdr) && memcmp(hdr, TERRAIN_MAGIC, 8) == 0 &&
+            fabs(rd_f64(hdr + 8) - lat) < 1e-4 && fabs(rd_f64(hdr + 16) - lon) < 1e-4) {
+            snprintf(path, path_size, "%s", p);
+            found = true;
+        }
+        fclose(f);
+    }
+    closedir(d);
+    return found;
+}
+
+/** Cell index and fraction along one axis, clamped to the grid; *inside: not clamped. */
+static int axis(double x, int n, double *frac, bool *inside)
+{
+    int i;
+    *inside = true;
+    if (!(x > 0.0)) {
+        *inside = false;
+        *frac = 0.0;
+        return 0;
+    }
+    if (x >= (double)(n - 1)) {
+        *inside = false;
+        *frac = 1.0;
+        return n - 2;
+    }
+    i = (int)x;
+    if (i > n - 2) i = n - 2;
+    *frac = x - (double)i;
+    return i;
+}
+
+double terrain_sample(const terrain_t *t, double n, double e, double *dh_dn, double *dh_de)
+{
+    double fx, fy, h00, h10, h01, h11;
+    bool in_x, in_y;
+    int i, j;
+    const float *r0, *r1;
+    if (dh_dn != NULL) *dh_dn = 0.0;
+    if (dh_de != NULL) *dh_de = 0.0;
+    if (t == NULL || !t->loaded) return 0.0;
+    i = axis((e - t->e0) / t->spacing, t->nx, &fx, &in_x);
+    j = axis((n - t->n0) / t->spacing, t->ny, &fy, &in_y);
+    r0 = t->h + (size_t)j * (size_t)t->nx;
+    r1 = r0 + t->nx;
+    h00 = (double)r0[i];
+    h10 = (double)r0[i + 1];
+    h01 = (double)r1[i];
+    h11 = (double)r1[i + 1];
+    if (dh_de != NULL && in_x) *dh_de = ((1.0 - fy) * (h10 - h00) + fy * (h11 - h01)) / t->spacing;
+    if (dh_dn != NULL && in_y) *dh_dn = ((1.0 - fx) * (h01 - h00) + fx * (h11 - h10)) / t->spacing;
+    return (1.0 - fy) * ((1.0 - fx) * h00 + fx * h10) + fy * ((1.0 - fx) * h01 + fx * h11) + t->offset;
+}
+
+double terrain_height(const terrain_t *t, double n, double e)
+{
+    return terrain_sample(t, n, e, NULL, NULL);
+}

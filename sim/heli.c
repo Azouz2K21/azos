@@ -70,6 +70,7 @@
 #define SKID_MU 0.6
 #define SKID_CT 20000.0
 #define SKID_Z 1.6
+#define SKID_KT 60000.0 /* on terrain: tangential stiffness of a stuck skid, N/m */
 
 /** Skid contact points, body axes. */
 static const double k_skid[4][3] = {
@@ -91,6 +92,8 @@ typedef struct {
     double tr_deg;             /**< Tail rotor pitch. */
     double Fr[3];              /**< Rotor force. */
     double Q_eng;              /**< Engine torque on the rotor shaft. */
+    double anchor[4][3];       /**< On terrain: skid friction anchors for the next step. */
+    bool stuck[4];             /**< On terrain: skid in contact (anchor valid). */
 } aero_t;
 
 static double clampd(double v, double lo, double hi)
@@ -149,6 +152,94 @@ static void cross(const double a[3], const double b[3], double o[3])
     o[0] = a[1] * b[2] - a[2] * b[1];
     o[1] = a[2] * b[0] - a[0] * b[2];
     o[2] = a[0] * b[1] - a[1] * b[0];
+}
+
+/** Ground height above the origin's elevation at (n, e), m: the terrain, or 0 without one. */
+static double ground_at(const heli_in_t *in, double n, double e)
+{
+    return (in->terrain != NULL) ? terrain_height(in->terrain, n, e) : 0.0;
+}
+
+/**
+ * Skid and hard-point contact on terrain (used only when a terrain is loaded; flat ground keeps
+ * the original model below). Penetration and the normal force are along the local ground
+ * normal; friction acts in the ground plane: a stuck skid is held by a stiff, damped spring to
+ * its anchor (static friction, so the aircraft does not creep down a slope), and slides when the
+ * force reaches mu x N.
+ */
+static void contact_terrain(const heli_t *h, const heli_in_t *in, double c[3][3], aero_t *a)
+{
+    double om_b[3] = { h->p, h->q, h->r };
+    int i, j;
+    for (i = 0; i < 4; i++) {
+        double pn[3], P[3], wr[3], vb[3], vn[3], gn[3], fn[3], fb[3], m[3], vt[3], d[3], ft[3];
+        double hn, he, gh, norm, depth, vin, dn, N, fm;
+        to_ned(c, k_skid[i], pn);
+        for (j = 0; j < 3; j++) {
+            P[j] = h->pos[j] + pn[j];
+        }
+        gh = terrain_sample(in->terrain, P[0], P[1], &hn, &he);
+        norm = sqrt(hn * hn + he * he + 1.0);
+        gn[0] = hn / norm; /* downward unit normal of the surface z + h(n, e) = 0 */
+        gn[1] = he / norm;
+        gn[2] = 1.0 / norm;
+        depth = (P[2] + gh) / norm;
+        a->stuck[i] = false;
+        if (depth <= 0.0) {
+            continue;
+        }
+        cross(om_b, k_skid[i], wr);
+        for (j = 0; j < 3; j++) {
+            vb[j] = h->vel[j] + wr[j];
+        }
+        to_ned(c, vb, vn);
+        vin = vn[0] * gn[0] + vn[1] * gn[1] + vn[2] * gn[2];
+        N = SKID_K * depth + SKID_C * vin;
+        if (N < 0.0) {
+            N = 0.0;
+        }
+        /* tangential: spring to the anchor plus damping, limited to mu N */
+        if (h->skid_stuck[i]) {
+            memcpy(a->anchor[i], h->skid_anchor[i], sizeof(P));
+        } else {
+            memcpy(a->anchor[i], P, sizeof(P)); /* touchdown: stick where it touched */
+        }
+        for (j = 0; j < 3; j++) {
+            d[j] = P[j] - a->anchor[i][j];
+        }
+        dn = d[0] * gn[0] + d[1] * gn[1] + d[2] * gn[2];
+        for (j = 0; j < 3; j++) {
+            vt[j] = vn[j] - vin * gn[j];
+            ft[j] = -SKID_KT * (d[j] - dn * gn[j]) - SKID_CT * vt[j];
+        }
+        fm = sqrt(ft[0] * ft[0] + ft[1] * ft[1] + ft[2] * ft[2]);
+        if (fm > SKID_MU * N) {
+            double s = (fm > 1e-9) ? SKID_MU * N / fm : 0.0;
+            for (j = 0; j < 3; j++) {
+                ft[j] *= s;
+                /* slipping: the anchor follows so the spring carries the limited force */
+                a->anchor[i][j] = P[j] + ft[j] / SKID_KT;
+            }
+        }
+        a->stuck[i] = true;
+        for (j = 0; j < 3; j++) {
+            fn[j] = -N * gn[j] + ft[j];
+        }
+        to_body(c, fn, fb);
+        cross(k_skid[i], fb, m);
+        for (j = 0; j < 3; j++) {
+            a->F[j] += fb[j];
+            a->M[j] += m[j];
+        }
+        a->ground_N += N;
+    }
+    for (i = 0; i < 2; i++) {
+        double pn[3];
+        to_ned(c, k_hard[i], pn);
+        if (h->pos[2] + pn[2] + ground_at(in, h->pos[0] + pn[0], h->pos[1] + pn[1]) > 0.0) {
+            a->hard_contact = true;
+        }
+    }
 }
 
 void heli_decode_swash(const double act[HELI_ACTS], double *coll, double *lon, double *lat)
@@ -322,6 +413,9 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         double v = (h->vi > 0.1) ? h->vi : 0.1;
         double hub_h = heli_height(h) + 1.5;
         int k;
+        if (in->terrain != NULL) {
+            hub_h -= terrain_height(in->terrain, h->pos[0], h->pos[1]); /* above the ground below */
+        }
         if (vh0 < 0.05) {
             v = 0.0;
         } else {
@@ -447,7 +541,9 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     a->F[2] += MASS * G * c[2][2];
 
     /* Skids */
-    if (ground) {
+    if (ground && in->terrain != NULL) {
+        contact_terrain(h, in, c, a);
+    } else if (ground) {
         double om_b[3] = { h->p, h->q, h->r };
         for (i = 0; i < 4; i++) {
             double pn[3], pb[3], vb[3], vn[3], wr[3];
@@ -720,6 +816,20 @@ bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env)
     mean_wind(&in, h->wind);
     if (!(s->height > 0.0)) {
         h->pos[2] = -(SKID_Z - MASS * G / (4.0 * SKID_K));
+        if (in.terrain != NULL) {
+            /* on terrain: attitude along the slope, skids at their static sink below the ground */
+            double c[3][3], hn, he, sum = 0.0;
+            (void)terrain_sample(in.terrain, s->n, s->e, &hn, &he);
+            h->theta = atan(hn * cos(h->psi) + he * sin(h->psi));
+            h->phi = -atan(-hn * sin(h->psi) + he * cos(h->psi));
+            dcm(h, c);
+            for (i = 0; i < 4; i++) {
+                double pn[3];
+                to_ned(c, k_skid[i], pn);
+                sum += pn[2] + terrain_height(in.terrain, s->n + pn[0], s->e + pn[1]);
+            }
+            h->pos[2] = MASS * G / (4.0 * SKID_K) - 0.25 * sum;
+        }
         encode_swash(0.05, 0.0, 0.0, 0.3, h->act);
         if (s->rotor) {
             /* ground run: flat pitch, rotor governed, engines carrying the rotor */
@@ -737,6 +847,9 @@ bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env)
         h->omega = OMEGA0;
         h->hyd[0] = h->hyd[1] = HYD_NOMINAL;
         h->pos[2] = -s->height;
+        if (in.terrain != NULL) {
+            h->pos[2] -= terrain_height(in.terrain, s->n, s->e); /* height above the ground there */
+        }
         /* above 10 m/s the speed is airspeed along the heading, so the ground velocity carries the
            wind; up to 10 m/s it is ground speed, as the flight control system holds it there */
         vned[0] = s->speed * c + ((s->speed > 10.0) ? h->wind[0] : 0.0);
@@ -877,6 +990,10 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
     actuators_step(h, in, dt);
     engines_step(h, in, dt);
     evaluate(h, in, &a, true);
+    if (in->terrain != NULL) {
+        memcpy(h->skid_anchor, a.anchor, sizeof(h->skid_anchor));
+        memcpy(h->skid_stuck, a.stuck, sizeof(h->skid_stuck));
+    }
 
     /* Inflow and flapping lags. */
     {
@@ -985,12 +1102,29 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
         if (a.hard_contact) {
             crash(h, "Fuselage or tail strike");
         }
-        if (heli_height(h) + 1.5 - R_MR * sin(fmax(fabs(h->phi), fabs(h->theta))) < 0.3 &&
-            heli_nr(h) > 10.0) {
-            crash(h, "Main rotor strike");
-        }
-        if (h->pos[2] > 0.5) {
-            crash(h, "Ground impact");
+        if (in->terrain == NULL) {
+            if (heli_height(h) + 1.5 - R_MR * sin(fmax(fabs(h->phi), fabs(h->theta))) < 0.3 &&
+                heli_nr(h) > 10.0) {
+                crash(h, "Main rotor strike");
+            }
+            if (h->pos[2] > 0.5) {
+                crash(h, "Ground impact");
+            }
+        } else {
+            /* on terrain: clearance of points round the disc edge above the ground under each */
+            for (i = 0; i < 8 && heli_nr(h) > 10.0; i++) {
+                double pb[3], pn[3];
+                pb[0] = R_MR * cos(i * PI / 4.0);
+                pb[1] = R_MR * sin(i * PI / 4.0);
+                pb[2] = HUB_Z;
+                to_ned(c, pb, pn);
+                if (-(h->pos[2] + pn[2]) - ground_at(in, h->pos[0] + pn[0], h->pos[1] + pn[1]) < 0.3) {
+                    crash(h, "Main rotor strike");
+                }
+            }
+            if (h->pos[2] + ground_at(in, h->pos[0], h->pos[1]) > 0.5) {
+                crash(h, "Ground impact");
+            }
         }
         if (h->tas > 95.0) {
             crash(h, "Structural overspeed");
