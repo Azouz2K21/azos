@@ -50,6 +50,13 @@
 #define GEO_ENV_ELEV_MIN_M (-400.0)
 #define GEO_ENV_ELEV_MAX_M 5000.0
 
+/* ---- Ground station local settings (sim/server.c) --------------------------------------------- */
+
+/** URL of the optional, gitignored ground-station settings file (groundstation/local_config.json,
+    e.g. the Google Map Tiles API key). When it does not exist the server answers "{}" instead of
+    404, so the browser does not log a failed request on every start. */
+#define GS_LOCAL_CONFIG_URL "/local_config.json"
+
 /* ---- Skid contact and crash checks on terrain (sim/heli.c, only with a grid loaded) ----------- */
 
 /** Tangential stiffness of a stuck skid (static friction spring), N/m. */

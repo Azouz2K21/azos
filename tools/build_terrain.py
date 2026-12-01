@@ -205,7 +205,7 @@ def sea_floor(origin_raw):
     """Lowest height kept, m above MSL. The elevation data holds sea-bed depths (and noise in
     them): below mean sea level is water, whose surface is at 0 m. Only when the origin itself is
     below sea level (the Dead Sea, a polder) is lower ground kept, down to 50 m below it. The
-    ground station's satellite world uses the same rule (groundstation/js/world/terrain.js)."""
+    ground station's satellite world uses the same rule (groundstation/js/world/terrarium.js)."""
     return 0.0 if origin_raw >= -1.0 else origin_raw - 50.0
 
 
