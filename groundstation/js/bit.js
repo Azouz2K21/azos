@@ -245,7 +245,7 @@ export class BitView {
     const L = B.lanes[this.lane];
     if (!L) return;
     this.renderFsw(B, L);
-    this.renderKernel(osl[this.lane]);
+    this.renderKernel(osl[this.lane], L);
     this.renderSensors(B, L);
     this.renderMce(B, L);
     this.renderBus(B, L, bus[this.lane]);
@@ -317,7 +317,7 @@ export class BitView {
     this.ui.fsw.replaceChildren(...rows);
   }
 
-  renderKernel(os) {
+  renderKernel(os, L) {
     const C = this.store.osConfig;
     const names = C && Array.isArray(C.cbit) && C.cbit.length ? C.cbit : KERNEL_TESTS;
     const fl = os && os.flog;
@@ -326,17 +326,16 @@ export class BitView {
       if (!r) return h('tr', null, td(name, 'l'), td(os ? os.state || '---' : '---', 'l dim'), td('---'), td('---'), td('---'), td('---', 'log dim'));
       const code = KERNEL_CBIT_FAULT + k;
       const cell = h('td', { class: 'log' });
-      const recs = fl && Array.isArray(fl.latest) ? fl.latest.filter((x) => x.code === code) : [];
       const act = fl && Array.isArray(fl.active_list) ? fl.active_list.find((x) => x.code === code) : null;
-      const nvm = fl && Array.isArray(fl.nvm_latest) ? fl.nvm_latest.filter((x) => x.code === code).length : 0;
+      // every record of the test's fault in the RAM and NVM logs (status.bit), not only the newest
+      const kr = L && Array.isArray(L.kernel) ? L.kernel.find((x) => x.code === code) : null;
       if (act) cell.append(h('span', { class: 'bit-e bad', title: `first ${(act.first_us / 1e6).toFixed(1)} s, last ${(act.last_us / 1e6).toFixed(1)} s` },
         `${hex(code)} ${act.name} ×${act.n} ACTIVE`));
-      if (recs.length) {
-        const last = recs[0];
-        cell.append(h('span', { class: 'bit-e warn', title: `${last.file}:${last.line} ${last.func || ''}` },
-          `${recs.length} in the log, last at ${(last.t_us / 1e6).toFixed(1)} s, detail ${last.detail}`));
+      if (kr) {
+        const where = [kr.ram ? `${kr.ram} in the log` : '', kr.nvm ? `${kr.nvm} in NVM` : ''].filter(Boolean).join(', ');
+        cell.append(h('span', { class: 'bit-e warn', title: 'NVM records survive a lane reset; their time is from the boot that wrote them' },
+          `${hex(code)} ${where}; newest at ${(kr.t_us / 1e6).toFixed(1)} s, detail ${kr.detail}`));
       }
-      if (nvm) cell.append(h('span', { class: 'bit-e warn' }, `${nvm} in NVM`));
       if (!cell.childNodes.length) cell.append(h('span', { class: 'dim' }, '---'));
       return h('tr', null, td(name, 'l'), td(r.v, 'l ' + verdictClass(r.v)), td(r.runs ? ago((os.time_us - r.last_us) / 1e6) : '---'),
         td(String(r.runs)), td(String(r.fails), r.fails ? 'bad' : ''), cell);

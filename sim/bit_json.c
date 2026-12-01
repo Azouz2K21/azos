@@ -14,6 +14,7 @@
 #include "commands.h"
 #include "fcs_internal.h"
 
+/** Number of elements of an array. */
 #define N_OF(a) (sizeof(a) / sizeof((a)[0]))
 
 /** Power-up BIT steps, in the order of fcs_bit.c (PB_*). */
@@ -215,6 +216,48 @@ static uint8_t bus_test(uint16_t code)
     return (uint8_t)BP_CB_N;
 }
 
+/** Records of the kernel CBIT faults (AZOS_FLT_CBIT_RAM onwards, one per test, in test order) in
+    the lane's RAM and NVM fault logs: how many, and the newest. */
+static void kernel_json(bw_t *j, const sim_lane_t *L)
+{
+    const azos_t *os = &L->os;
+    azos_fault_status_t fs;
+    unsigned k, n = 0;
+    bw(j, ",\"kernel\":[");
+    if (!L->powered || L->run == LP_OFF || os->cfg == NULL || azos_state(os) == AZOS_STATE_UNINIT) {
+        bw(j, "]");
+        return;
+    }
+    memset(&fs, 0, sizeof(fs));
+    (void)azos_fault_status(os, &fs);
+    for (k = 0; k < (unsigned)AZOS_CBIT_COUNT; k++) {
+        azos_u16 code = (azos_u16)((unsigned)AZOS_FLT_CBIT_RAM + k);
+        azos_fault_record_t r, last;
+        unsigned ram = 0, nvm = 0;
+        azos_u32 i;
+        bool have = false;
+        memset(&last, 0, sizeof(last));
+        for (i = 0; i < fs.held; i++) {
+            if (azos_fault_read(os, i, &r) == AZOS_OK && r.code == code) {
+                if (!have) last = r; /* age 0 is the newest */
+                have = true;
+                ram++;
+            }
+        }
+        for (i = 0; i < azos_fault_nvm_count(os); i++) {
+            if (azos_fault_nvm_read(os, i, &r) == AZOS_OK && r.code == code) {
+                if (!have) last = r;
+                have = true;
+                nvm++;
+            }
+        }
+        if (!have) continue;
+        bw(j, "%s{\"test\":%u,\"code\":%u,\"ram\":%u,\"nvm\":%u,\"t_us\":%llu,\"detail\":%ld}", n++ ? "," : "", k,
+           (unsigned)code, ram, nvm, (unsigned long long)last.time_us, (long)last.detail);
+    }
+    bw(j, "]");
+}
+
 static void lane_json(bw_t *j, const bit_lane_t *T, const sim_lane_t *L, int lane)
 {
     const fcs_p2_t *p2 = &L->fcs.p2;
@@ -255,7 +298,9 @@ static void lane_json(bw_t *j, const bit_lane_t *T, const sim_lane_t *L, int lan
         bw(j, ",\"t_us\":%u,\"detail\":%u}", (unsigned)f->t_us, (unsigned)f->detail);
         n++;
     }
-    bw(j, "]}");
+    bw(j, "]");
+    kernel_json(j, L);
+    bw(j, "}");
 }
 
 size_t bit_json_status(const bit_track_t *b, const world_t *w, char *buf, size_t cap)

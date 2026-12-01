@@ -141,6 +141,7 @@ static void t_messages(void)
     UT_ASSERT(strstr(text, "\"pbit\":{\"v\":\"FAIL\",\"step\":\"RAM\",\"fault\":2,\"runs\":1,\"fails\":1,\"t\":1.500}") != NULL);
     UT_ASSERT(strstr(text, "{\"code\":2,\"detail\":0,\"active\":true,\"logged\":false,\"n\":1,\"t\":1.500}") != NULL);
     UT_ASSERT(strstr(text, "{\"id\":\"B\",\"run\":false") != NULL);
+    UT_ASSERT(strstr(text, "\"bus\":[],\"kernel\":[]}") != NULL); /* no OS tables: no kernel records */
     UT_ASSERT(strstr(text, "{\"act\":\"tail\",\"ch\":[{\"state\":\"ENGAGED\",\"powered\":true") != NULL);
     UT_ASSERT(strstr(text, "{\"state\":\"OFF\",\"powered\":false") != NULL);
     /* too small: null, length 0 */

@@ -7,8 +7,9 @@
  * This module adds what a BIT view still needs: the flight software's power-up and initiated BIT
  * (status, step, runs, failures, time of the last result), the runs of its CBIT process, every
  * FCS fault seen since the simulator started (activations, last time, written to the lane's fault
- * log), the latest bus CBIT fault records and, per MCE channel, the BIT bits that came on and
- * when its BIT last reported. The simulator tracks these each step (bit_track_step); they go as
+ * log), the latest bus CBIT fault records, the kernel CBIT records in the lane's RAM and NVM
+ * fault logs (the status gives only the newest of each log) and, per MCE channel, the BIT bits
+ * that came on and when its BIT last reported. The simulator tracks these each step (bit_track_step); they go as
  * the "bit" object of the status message, and the names of the FCS fault codes once per client
  * in {"type":"bit_config"}. Layout: docs/icd/ground-station-protocol.md, "BIT view".
  */
