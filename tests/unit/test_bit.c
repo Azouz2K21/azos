@@ -70,12 +70,12 @@ static void t_fault_activations(void)
     fcs_p2_t *p2 = &W.lane[0].fcs.p2;
     setup();
     p2->n_faults = 2u;
-    p2->faults[0].code = (uint8_t)FLT_SENSOR;
+    p2->faults[0].code = (azos_u16)FLT_SENSOR;
     p2->faults[0].detail = 0x13u;
     p2->faults[0].active = true;
     p2->faults[0].logged = true;
     /* set and cleared within one frame: seen only as newly logged */
-    p2->faults[1].code = (uint8_t)FLT_PBIT_CCDL;
+    p2->faults[1].code = (azos_u16)FLT_PBIT_CCDL;
     p2->faults[1].detail = 2u;
     p2->faults[1].logged = true;
     at(1.0);
@@ -129,9 +129,9 @@ static void t_messages(void)
     setup();
     p2->pbit = BIT_FAIL;
     p2->pbit_step = 1u;
-    p2->pbit_fault = (uint8_t)FLT_PBIT_RAM;
+    p2->pbit_fault = (azos_u16)FLT_PBIT_RAM;
     p2->n_faults = 1u;
-    p2->faults[0].code = (uint8_t)FLT_PBIT_RAM;
+    p2->faults[0].code = (azos_u16)FLT_PBIT_RAM;
     p2->faults[0].active = true;
     W.acts.u[3].ch[0].powered = true;
     W.acts.u[3].ch[0].state = HAL_MCE_ST_ENGAGED;

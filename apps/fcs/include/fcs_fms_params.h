@@ -202,6 +202,14 @@
 
 /** Largest number of other lanes whose route status is compared. */
 #define FMS_PEERS 2u
+/** Other lanes that must agree among themselves before a lane takes their mission state. */
+#define FMS_EQ_MIN_PEERS 2u
+/** Time a lane alone may differ from the agreeing other lanes before it takes their active leg
+    and phase, ms (longer than a sequencing step lag between lanes, 25 ms). Sized. */
+#define FMS_EQ_MS 250u
+/** Time another lane may disagree on the active route, leg or phase (after equalisation) before
+    the disagreement is reported, ms. Sized. */
+#define FMS_DISAGREE_MS 1000u
 /** Execution budget of the FMS process, us. */
 #define FMS_BUDGET_US 300u
 /** Bytes in a serialised 32-bit field of the route CRC. */

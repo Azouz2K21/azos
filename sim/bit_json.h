@@ -34,7 +34,7 @@ typedef struct {
 
 /** One FCS fault (code and detail) of one lane. */
 typedef struct {
-    uint8_t code;   /**< fcs_fault_t. */
+    uint16_t code;  /**< fcs_fault_t (16 bits). */
     uint8_t detail; /**< Detail. */
     bool active;    /**< Active when last seen. */
     bool logged;    /**< Queued for the lane's NVM fault log when last seen. */

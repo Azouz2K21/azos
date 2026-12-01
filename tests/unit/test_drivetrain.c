@@ -370,7 +370,7 @@ static bool fault_on(fcs_fault_t code, uint8_t detail)
 {
     uint8_t i;
     for (i = 0u; i < g_p2.n_faults; i++) {
-        if (g_p2.faults[i].code == (uint8_t)code && g_p2.faults[i].detail == detail) return g_p2.faults[i].active;
+        if (g_p2.faults[i].code == (uint16_t)code && g_p2.faults[i].detail == detail) return g_p2.faults[i].active;
     }
     return false;
 }

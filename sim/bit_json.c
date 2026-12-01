@@ -128,7 +128,7 @@ static void run_seen(bit_run_t *r, uint8_t now, double t)
 }
 
 /** The tracked fault with this code and detail; added when absent and there is room (else NULL). */
-static bit_fault_t *fault_of(bit_lane_t *T, uint8_t code, uint8_t detail)
+static bit_fault_t *fault_of(bit_lane_t *T, uint16_t code, uint8_t detail)
 {
     unsigned i;
     bit_fault_t *f;
@@ -345,7 +345,7 @@ size_t bit_json_config(char *buf, size_t cap)
     buf[0] = '\0';
     bw(&j, "{\"type\":\"bit_config\",\"fcs_faults\":[");
     for (c = 1; c < BIT_FCS_CODES; c++) {
-        const char *name = fcs_fault_name((uint8_t)c);
+        const char *name = fcs_fault_name((azos_u16)c);
         if (strcmp(name, "FAULT") == 0) continue; /* not a code */
         bw(&j, "%s[%u,", n++ ? "," : "", c);
         bw_str(&j, name);

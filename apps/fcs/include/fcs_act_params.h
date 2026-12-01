@@ -14,9 +14,10 @@
 /* ---- Status acceptance ---------------------------------------------------------------------- */
 
 /** Frames without a fresh, intact MCE status before the channel counts as lost (18.75 ms; the MCE
-    refreshes its status every 625 us). Sized. */
+    sends its status frames once per FCC frame, docs/icd/avionics-buses.md). Sized. */
 #define FCS_ACT_STALE_FRAMES 3u
-/** Consecutive status words failing their check word before the status counts as invalid. Sized. */
+/** Consecutive status frames rejected by their end-to-end check before the status counts as
+    invalid. Sized. */
 #define FCS_ACT_BAD_FRAMES 3u
 /** Fault detail of a channel: actuator * FCS_ACT_DETAIL_STRIDE + lane (as the other FCS faults). */
 #define FCS_ACT_DETAIL_STRIDE 16u
@@ -25,9 +26,6 @@
 
 /* ---- Commands -------------------------------------------------------------------------------- */
 
-/** Command flag bits of the check-word serialisation (hal.h hal_mce_cmd_t). MCE interface. */
-#define FCS_ACT_FLAG_ENGAGE 0x01u
-#define FCS_ACT_FLAG_RESET 0x02u
 /** Frames the reset request is held after an FCC reset (one rising edge at the MCE). Sized. */
 #define FCS_ACT_RESET_FRAMES 4u
 /** Value of msg_health_to_fcs_t::act_solo when no channel test runs. */

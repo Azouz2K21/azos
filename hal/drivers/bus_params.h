@@ -166,6 +166,8 @@
 #define BP_HDLC_INFO_MAX 256u       /**< Largest message (HAL_CCDL_MAX), bytes. */
 #define BP_HDLC_RAW_MAX 263u        /**< Unstuffed frame: header, message and FCS, bytes. */
 #define BP_HDLC_WIRE_MAX 528u       /**< Stuffed frame with two flags, bytes (every byte escaped). */
+#define BP_HDLC_FLAGS 2u            /**< Flags per frame (opening and closing). */
+#define BP_HDLC_STUFF_MAX 2u        /**< Wire bytes per frame byte at worst (every byte escaped). */
 
 /* =============================================================================================
  * Bus rates
@@ -173,7 +175,8 @@
 
 #define BP_A429_HS_BPS 100000u      /**< ARINC 429 high speed, bit/s. */
 #define BP_A429_LS_BPS 12500u       /**< ARINC 429 low speed, bit/s. */
-#define BP_CAN_BPS 1000000u         /**< Lane CAN bus, bit/s. */
+#define BP_CAN_A_BPS 1000000u       /**< Lane actuator bus CAN-A (MCE channels only), bit/s. */
+#define BP_CAN_B_BPS 500000u        /**< Lane engine and airframe bus CAN-B (EIU, DMU, FQU, MDL), bit/s. */
 #define BP_CCDL_BPS 10000000u       /**< CCDL RS-422 link, bit/s. */
 #define BP_CCDL_BITS_PER_BYTE 10u   /**< UART 8N1: start, 8 data, stop. */
 #define BP_SPI_IMU_HZ 2000000u      /**< IMU SPI clock in burst mode, Hz. */
@@ -182,6 +185,8 @@
 #define BP_I2C_HZ 400000u           /**< Board I2C clock (fast mode), Hz. */
 #define BP_I2C_BITS_PER_BYTE 9u     /**< I2C: 8 data bits and the acknowledge bit. */
 #define BP_I2C_FRAME_BITS 2u        /**< I2C: START and STOP conditions. */
+#define BP_CCDL_PERIOD_US 6250u     /**< Each lane sends its sensor and command messages once per minor frame, us. */
+#define BP_BUS_LOAD_MAX_PCT 50u     /**< Design limit of the worst-case load of every bus and link, %. */
 
 /* =============================================================================================
  * ARINC 429 receivers and transmitter of a lane
@@ -218,22 +223,21 @@
 #define BP_ALTR_SIG 11u             /**< Altitude rate significant bits. */
 #define BP_ALTR_RES 16.0f           /**< Altitude rate resolution, ft/min (range 32768). */
 #define BP_ADC_PERIOD_US 20000u     /**< Computed air data interval, us (50 Hz). */
-/* Air data module (raw data, same bus) */
+/* Air data module (raw data, same bus): pressures as 20-bit BNR in data bits 9-28 (no SDI) */
 #define BP_L_PT 0242u               /**< Total (pitot) pressure, BNR, hPa (mbar). */
-#define BP_L_PS 0246u               /**< Static pressure, corrected, BNR, hPa. */
+#define BP_L_PS 0246u               /**< Static pressure, uncorrected, BNR, hPa. */
 #define BP_L_TAT 0211u              /**< Total air temperature, BNR, deg C. */
-#define BP_L_SAT 0213u              /**< Static (outside) air temperature, BNR, deg C. */
-#define BP_L_ADC_DIS 0270u          /**< Air data discrete word: probe heating. */
-#define BP_PRESS_SIG 16u            /**< Pressure significant bits. */
-#define BP_PRESS_RES 0.03125f       /**< Pressure resolution, hPa (range 2048). */
+#define BP_L_PITOT_HEAT 0263u       /**< Pitot probe heater current, BNR, A. */
+#define BP_L_TAT_HEAT 0264u         /**< Air temperature probe heater current, BNR, A. */
+#define BP_PRESS_SIG 20u            /**< Pressure significant bits (sign in bit 29, data bits 9-28). */
+#define BP_PRESS_RES 0.001953125f   /**< Pressure resolution, hPa (range 2048 hPa; 0.195 Pa). */
 #define BP_TEMP_SIG 11u             /**< Air temperature significant bits. */
 #define BP_TEMP_RES 0.25f           /**< Air temperature resolution, deg C (range 512). */
+#define BP_HEAT_SIG 12u             /**< Heater current significant bits. */
+#define BP_HEAT_RES 0.0078125f      /**< Heater current resolution, A (range 32 A). */
 #define BP_PRESS_PERIOD_US 20000u   /**< Pressure interval, us (50 Hz). */
-#define BP_TEMP_PERIOD_US 200000u   /**< Temperature and discrete word interval, us (5 Hz). */
-#define BP_DIS_PITOT_HEAT 0x01u     /**< Discrete word bit (ARINC bit 11): pitot heater on. */
-#define BP_DIS_PITOT_FAIL 0x02u     /**< Discrete word bit (ARINC bit 12): pitot heater failed. */
-#define BP_DIS_TAT_FAIL 0x04u       /**< Discrete word bit (ARINC bit 13): TAT probe heater failed. */
-#define BP_DIS_BITS 3u              /**< Discrete word data bits used. */
+#define BP_TEMP_PERIOD_US 100000u   /**< Air temperature interval, us (10 Hz). */
+#define BP_HEAT_PERIOD_US 200000u   /**< Heater current interval, us (5 Hz). */
 #define BP_HPA_TO_PA 100.0f         /**< Pascal per hectopascal. */
 /* Radar altimeter */
 #define BP_L_RALT 0164u             /**< Radio height, BNR, ft. */
@@ -271,82 +275,124 @@
 #define BP_EARTH_R_M 6371008.8f         /**< Mean Earth radius of the local projection, m. */
 #define BP_COS_LAT0 0.615661475f        /**< cos(52 deg): metres east per metre of longitude arc. */
 /* FCC output bus (to the maintenance recorder), looped back to receiver 4 */
-#define BP_L_MAINT 0350u            /**< FCC maintenance word: CBIT summary, discrete. */
-#define BP_MAINT_PERIOD_US 100000u  /**< Maintenance word interval, us (10 Hz). */
-#define BP_MAINT_SEQ_MASK 7u        /**< Sequence counter in data bits 0-2. */
-#define BP_MAINT_FAIL_SHIFT 3u      /**< CBIT failure bits from data bit 3. */
-#define BP_MAINT_FAIL_MASK 0xFFFFu  /**< CBIT failure bits carried (16). */
+#define BP_L_MAINT 0350u            /**< FCC maintenance word: CBIT result page, discrete. */
+#define BP_MAINT_PERIOD_US 50000u   /**< Maintenance word interval, us (20 Hz: each page at 10 Hz). */
+#define BP_MAINT_SEQ_MASK 3u        /**< Sequence counter in data bits 0-1 (+1 every word). */
+#define BP_MAINT_PAGE_SHIFT 2u      /**< Page number in data bit 2 (0: tests 0-15, 1: tests 16-31). */
+#define BP_MAINT_PAGE_MASK 1u       /**< Page number field. */
+#define BP_MAINT_PAGES 2u           /**< Pages sent in turn. */
+#define BP_MAINT_FAIL_SHIFT 3u      /**< CBIT failure bits of the page from data bit 3. */
+#define BP_MAINT_FAIL_MASK 0xFFFFu  /**< CBIT failure bits per page (16). */
+#define BP_MAINT_PAGE_TESTS 16u     /**< CBIT tests per page (page p carries tests 16 p .. 16 p + 15). */
+#define BP_MAINT_DATA_BITS 19u      /**< Data bits of the maintenance word (sequence, page, 16 results). */
 /* Receive timeouts */
 #define BP_TMO_PERIODS 3u           /**< Timeout in transmit intervals (two words may be lost). */
 
 /* =============================================================================================
- * CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825 one-to-many identifiers,
- * LCC = NOC, LCL = 1, PVT = 0, RCI = lane, data big-endian, E2E bytes 0-1)
+ * CAN message catalogue. Each lane has two CAN buses, both ARINC 825 one-to-many identifiers
+ * (LCC = NOC, LCL = 1, PVT = 0, RCI = lane), data big-endian, E2E bytes 0-1:
+ *   CAN-A (BP_CAN_A, 1 Mbit/s): the actuator bus, the lane channel of each actuator MCE only;
+ *   CAN-B (BP_CAN_B, 500 kbit/s): the engine and airframe bus, the engine interface units (EIU),
+ *          drive-train monitoring unit (DMU), fuel quantity unit (FQU) and mission data loader (MDL).
+ * Worst-case load of each bus from this table: bus_can_load_pct() (limit BP_BUS_LOAD_MAX_PCT).
  * ============================================================================================= */
 
+#define BP_CAN_BUSES 2u             /**< CAN buses per lane. */
+#define BP_CAN_A 0u                 /**< Bus index of CAN-A, the actuator bus. */
+#define BP_CAN_B 1u                 /**< Bus index of CAN-B, the engine and airframe bus. */
 #define BP_FID_FCC 27u              /**< Function code of the flight control computer (ATA 27). */
 #define BP_FID_FQU 28u              /**< Function code of the fuel quantity unit (ATA 28). */
+#define BP_FID_MDL 46u              /**< Function code of the mission data loader (ATA 46). */
 #define BP_FID_DMU 63u              /**< Function code of the drive-train monitoring unit (ATA 63). */
 #define BP_FID_MCE 67u              /**< Function code of the actuator motor control electronics (ATA 67). */
 #define BP_FID_EIU 73u              /**< Function code of the engine interface units (ATA 73). */
 #define BP_CAN_LCL 1u               /**< Local bit set: lane buses are never gatewayed. */
 /* Data object codes (base + instance) */
-#define BP_DOC_ACT_CMD 0x200u       /**< FCC -> MCE: servo position command, + actuator (0 FWD .. 3 TAIL). */
-#define BP_DOC_ACT_STS1 0x280u      /**< MCE -> FCC: fast status (LVDT, drive echo, force fight), + actuator. */
-#define BP_DOC_ACT_STS2 0x2A0u      /**< MCE -> FCC: slow status (state, current, temperature, BIT), + actuator. */
-#define BP_DOC_ENG_CMD 0x300u       /**< FCC -> EIU: engine command, + engine (0, 1). */
-#define BP_DOC_ENG_DAT1 0x380u      /**< EIU -> FCC: N1, TOT, torque, + engine. */
-#define BP_DOC_ENG_DAT2 0x390u      /**< EIU -> FCC: oil pressure and temperature, vibration, + engine. */
-#define BP_DOC_ENG_DAT3 0x3A0u      /**< EIU -> FCC: N2, fuel flow, fuel pressure, + engine. */
-#define BP_DOC_DRV1 0x3C0u          /**< DMU -> FCC: gearbox oil pressure and temperatures, chips. */
-#define BP_DOC_DRV2 0x3C1u          /**< DMU -> FCC: gearbox vibration, TGB oil pressure. */
-#define BP_DOC_FUEL 0x3D0u          /**< FQU -> FCC: fuel quantity per tank, fuel temperature. */
+#define BP_DOC_ACT_CMD 0x200u       /**< CAN-A, FCC -> MCE: servo command (position, engage, reset), + actuator (0 FWD .. 3 TAIL). */
+#define BP_DOC_ACT_STS1 0x280u      /**< CAN-A, MCE -> FCC: status 1 (LVDT position, command echo, current), + actuator. */
+#define BP_DOC_ACT_STS2 0x2A0u      /**< CAN-A, MCE -> FCC: status 2 (discretes, BIT word, state and link), + actuator. */
+#define BP_DOC_ENG_CMD 0x300u       /**< CAN-B, FCC -> EIU: engine command, + engine (0, 1). */
+#define BP_DOC_ENG_DAT1 0x380u      /**< CAN-B, EIU -> FCC: N1, TOT, torque, + engine. */
+#define BP_DOC_ENG_DAT2 0x390u      /**< CAN-B, EIU -> FCC: oil pressure and temperature, chip, filter bypass, + engine. */
+#define BP_DOC_ENG_DAT3 0x3A0u      /**< CAN-B, EIU -> FCC: N2, fuel flow, fuel pressure, + engine. */
+#define BP_DOC_DRV1 0x3C0u          /**< CAN-B, DMU -> FCC: gearbox oil pressure and temperatures, chips. */
+#define BP_DOC_DRV2 0x3C1u          /**< CAN-B, DMU -> FCC: rotor 1/rev, n/rev and tail shaft vibration. */
+#define BP_DOC_DRV3 0x3C2u          /**< CAN-B, DMU -> FCC: main gearbox input torque. */
+#define BP_DOC_FUEL1 0x3D0u         /**< CAN-B, FQU -> FCC: fuel quantity of the three tanks. */
+#define BP_DOC_FUEL2 0x3D1u         /**< CAN-B, FQU -> FCC: low-level, boost and transfer pump switches. */
+#define BP_DOC_ROUTE 0x3E0u         /**< CAN-B, MDL -> FCC: flight-management route, one segment per frame. */
 /* Data lengths */
 #define BP_DLC_CMD 4u               /**< Commands: CRC, counter/flags, one 16-bit field. */
-#define BP_DLC_FULL 8u              /**< Data: CRC, counter/flags, three 16-bit fields. */
+#define BP_DLC_SHORT 6u             /**< Data: CRC, counter/flags, two 16-bit fields. */
+#define BP_DLC_FULL 8u              /**< Data: CRC, counter/flags, three 16-bit fields (or a route segment). */
 /* Intervals */
 #define BP_CMD_PERIOD_US 6250u      /**< Commands: once per minor frame, us (160 Hz). */
-#define BP_ACT_STS1_PERIOD_US 2500u /**< MCE fast status, us (400 Hz). */
-#define BP_ACT_STS2_PERIOD_US 20000u /**< MCE slow status, us (50 Hz). */
+#define BP_ACT_STS_PERIOD_US 6250u  /**< MCE statuses 1 and 2: once per minor frame, us (160 Hz). */
+#define BP_ACT_STS1_DELAY_US 2500u  /**< MCE status 1 is sent this long after each command is received, us. */
+#define BP_ACT_STS2_DELAY_US 3050u  /**< MCE status 2 is sent this long after each command is received, us
+                                         (both arrive before the next input tick of the lane, 3.75 ms
+                                         after its output tick). */
 #define BP_ENG_DAT1_PERIOD_US 5000u /**< Engine data 1, us (200 Hz). */
 #define BP_ENG_DAT2_PERIOD_US 20000u /**< Engine data 2, us (50 Hz). */
-#define BP_ENG_DAT3_PERIOD_US 10000u /**< Engine data 3, us (100 Hz). */
-#define BP_DRV_PERIOD_US 100000u    /**< Drive-train data, us (10 Hz). */
-#define BP_FUEL_PERIOD_US 200000u   /**< Fuel quantity, us (5 Hz). */
-#define BP_CMD_TMO_US 18750u        /**< A node drops a lane's command channel after 3 minor frames, us. */
+#define BP_ENG_DAT3_PERIOD_US 5000u /**< Engine data 3, us (200 Hz: N2 feeds the overspeed protection). */
+#define BP_DRV_PERIOD_US 100000u    /**< Drive-train data 1 to 3, us (10 Hz). */
+#define BP_FUEL_PERIOD_US 200000u   /**< Fuel data 1 and 2, us (5 Hz). */
+#define BP_ROUTE_PERIOD_US 5000u    /**< Route segment, us (200 Hz: a 16-waypoint route every 0.29 s). */
+#define BP_CMD_TMO_US 18750u        /**< A node drops a lane command channel after 3 minor frames, us. */
 /* Flags (high nibble of byte 1) */
-#define BP_F_ACT_ENGAGE 0x10u       /**< Servo command: lane requests engagement. */
-#define BP_F_ACT_RESET 0x20u        /**< Servo command: reset latched MCE faults. */
-#define BP_F_ACT_ACTIVE 0x10u       /**< MCE fast status: channel active (commands valid). */
-#define BP_F_ACT_LVDT_OK 0x20u      /**< MCE fast status: LVDT valid. */
-#define BP_F_ACT_FAULT 0x40u        /**< MCE fast status: a BIT bit is set. */
+#define BP_F_ACT_ENGAGE 0x10u       /**< Servo command: lane requests engagement of this channel. */
+#define BP_F_ACT_RESET 0x20u        /**< Servo command: reset latched MCE faults and repeat the self-test. */
+#define BP_F_ACT_LVDT_OK 0x10u      /**< MCE status 1: LVDT position valid. */
+#define BP_MCE_DISC_SHIFT 4u        /**< MCE status 2: discretes HAL_MCE_DISC_* in the flag nibble. */
+#define BP_MCE_DISC_MASK 0x0Fu      /**< MCE status 2: discrete bits. */
+#define BP_MCE_XALIVE_MASK 0x07u    /**< MCE status 2 link word: channels heard on the intra-actuator link, bits 0-2. */
+#define BP_MCE_STATE_SHIFT 8u       /**< MCE status 2 link word: channel state HAL_MCE_ST_* in bits 8-9. */
+#define BP_MCE_STATE_MASK 3u        /**< MCE status 2 link word: state field. */
+#define BP_MCE_BIT_MASK 0xFFFFu     /**< MCE status 2: HAL_MCE_BIT_* bits carried (bits 0-15). */
+#define BP_MCE_CMD_RANGE 1.05f      /**< An MCE rejects a decoded position command beyond this, normalised. */
+#define BP_MCE_F_POS 0u             /**< MCE field index: position (command, status 1 LVDT). */
+#define BP_MCE_F_CMD 1u             /**< MCE field index: status 1 command echo. */
+#define BP_MCE_F_CUR 2u             /**< MCE field index: status 2 current. */
+#define BP_MCE_F_BIT 0u             /**< MCE field index: status 2 BIT word. */
+#define BP_MCE_F_LINK 1u            /**< MCE field index: status 2 link word. */
 #define BP_F_ENG_STARTER 0x10u      /**< Engine command: starter. */
 #define BP_F_ENG_IGN 0x20u          /**< Engine command: igniters. */
 #define BP_F_ENG_VALVE 0x40u        /**< Engine command: fuel shut-off valve open. */
-#define BP_F_VALID 0x10u            /**< Sensor data messages: data valid. */
-#define BP_F_CHIP1 0x20u            /**< Engine data 2: engine chip; DRV1: MGB chip; FUEL: tank 1 low. */
-#define BP_F_CHIP2 0x40u            /**< DRV1: TGB chip; FUEL: tank 2 low. */
-#define BP_F_CHIP3 0x80u            /**< DRV1: IGB chip. */
-#define BP_MCE_STATE_SHIFT 4u       /**< MCE slow status: channel state in the high nibble of byte 1. */
-#define BP_MCE_OFF 0u               /**< MCE channel state: off. */
-#define BP_MCE_STANDBY 2u           /**< MCE channel state: standby (powered, no valid command). */
-#define BP_MCE_ACTIVE 3u            /**< MCE channel state: active. */
-#define BP_MCE_FAILED 4u            /**< MCE channel state: failed (latched). */
-#define BP_MCE_BIT_LVDT 0x0001u     /**< MCE BIT word: LVDT failure. */
-#define BP_MCE_BIT_DRIVER 0x0002u   /**< MCE BIT word: motor driver failure. */
-#define BP_MCE_BIT_OVERTEMP 0x0004u /**< MCE BIT word: over-temperature. */
-#define BP_MCE_BIT_OVERCUR 0x0008u  /**< MCE BIT word: over-current. */
-#define BP_MCE_BIT_CMD_TMO 0x0010u  /**< MCE BIT word: command timeout. */
-#define BP_MCE_BIT_E2E 0x0020u      /**< MCE BIT word: command E2E check failed. */
-#define BP_MCE_BIT_FORCE 0x0040u    /**< MCE BIT word: force-fight limit exceeded. */
+#define BP_F_VALID 0x10u            /**< Sensor data messages: data valid; route segment: a route is loaded. */
+#define BP_F_ENG_CHIP 0x20u         /**< Engine data 2: engine chip detector bridged. */
+#define BP_F_ENG_FILTER 0x40u       /**< Engine data 2: fuel filter impending bypass. */
+#define BP_F_ENG_MON_VALID 0x80u    /**< Engine data 2: monitoring data (oil temperature, chip, filter) valid. */
+#define BP_F_MGB_CHIP 0x20u         /**< Drive-train data 1: main gearbox chip detector bridged. */
+#define BP_F_TGB_CHIP 0x40u         /**< Drive-train data 1: tail gearbox chip detector bridged. */
+#define BP_FUEL_LOW_BIT 0x0001u     /**< Fuel data 2 switch word: supply tank 1 low level (tank 2: << 1). */
+#define BP_FUEL_BOOST_BIT 0x0004u   /**< Fuel data 2 switch word: boost pump 1 pressure (pump 2: << 1). */
+#define BP_FUEL_XFER_BIT 0x0010u    /**< Fuel data 2 switch word: transfer pump 1 pressure (pump 2: << 1). */
+/* Route segments: byte 2 segment index, bytes 3-7 five bytes of the route serialised in the order
+   of its CRC (fcs_fms_route_crc): id (4), n (1), elev (4), n x (n, e, alt, spd (4 each), type
+   (1)), crc (4); integers little-endian, floats as their IEEE-754 bits, zero after the end.
+   Segments are sent in turn, 0 to the last, and again. */
+#define BP_ROUTE_SEG_BYTE 2u        /**< Byte holding the segment index. */
+#define BP_ROUTE_DATA_BYTE 3u       /**< First route byte of a segment. */
+#define BP_ROUTE_SEG_LEN 5u         /**< Route bytes per segment. */
+#define BP_ROUTE_HDR_BYTES 9u       /**< Serialised route header: id, n, elev. */
+#define BP_ROUTE_WPT_BYTES 17u      /**< Serialised waypoint: n, e, alt, spd, type. */
+#define BP_ROUTE_CRC_BYTES 4u       /**< Serialised CRC. */
+#define BP_ROUTE_BYTES_MAX 285u     /**< Longest serialised route (HAL_ROUTE_MAX waypoints). */
+#define BP_ROUTE_SEGS_MAX 57u       /**< Segments of the longest route. */
+#define BP_ROUTE_N_BYTE 4u          /**< Offset of the waypoint count in the serialised route. */
+#define BP_ROUTE_ELEV_BYTE 5u       /**< Offset of the elevation. */
+#define BP_U32_BYTES 4u             /**< Bytes of a 32-bit value. */
 /* Field scaling: 16-bit fields at bytes 2-3, 4-5, 6-7 */
 #define BP_CAN_FIELDS_MAX 3u        /**< Largest number of 16-bit fields in a message. */
 #define BP_CAN_FIELD_BYTES 2u       /**< Bytes per field. */
-#define BP_SCALE_POS 3.05185095e-5f /**< Servo position and drive echo LSB (int16, 1 / 32767). */
-#define BP_SCALE_FORCE 0.01f        /**< Force-fight level LSB, % of the stall force (int16). */
-#define BP_SCALE_CUR 0.01f          /**< Motor current LSB, A (int16). */
+#define BP_NF_CMD 1u                /**< Fields of a command (BP_DLC_CMD). */
+#define BP_NF_SHORT 2u              /**< Fields of a short data message (BP_DLC_SHORT). */
+#define BP_NF_FULL 3u               /**< Fields of a full data message (BP_DLC_FULL). */
+#define BP_NF_SEGMENT 0u            /**< Fields of a route segment (bytes, not fields). */
+#define BP_SCALE_POS 3.05185095e-5f /**< Servo position and command echo LSB (int16, 1 / 32767). */
+#define BP_SCALE_CUR 0.001f         /**< MCE coil or winding current LSB, A (int16). */
 #define BP_SCALE_TEMP 0.1f          /**< Temperature LSB, deg C (int16). */
-#define BP_SCALE_BITW 1.0f          /**< BIT word: unsigned bits (uint16). */
+#define BP_SCALE_BITW 1.0f          /**< Bit word: unsigned bits (uint16). */
 #define BP_SCALE_WF 1.52590219e-5f  /**< Fuel flow demand LSB, fraction of maximum (uint16, 1 / 65535). */
 #define BP_SCALE_PCT 0.01f          /**< N1, N2, torque LSB, % (uint16 / int16). */
 #define BP_SCALE_PRESS 0.01f        /**< Oil and fuel pressure LSB, bar (uint16). */
@@ -359,9 +405,9 @@
 #define BP_U16_RANGE 65536          /**< 2^16, for sign extension. */
 #define BP_I16_SIGN 0x8000u         /**< Sign bit of a 16-bit field. */
 /* Catalogue sizes */
-#define BP_CAN_RX_N 17u             /**< Messages received by a lane: 4 + 4 MCE, 3 x 2 EIU, 2 DMU, 1 FQU. */
+#define BP_CAN_RX_N 20u             /**< Messages received by a lane: 4 + 4 MCE, 3 x 2 EIU, 3 DMU, 2 FQU, 1 MDL. */
 #define BP_CAN_TX_N 6u              /**< Messages sent by a lane: 4 servo and 2 engine commands. */
-#define BP_CAN_DEFS 10u             /**< Message definitions (each with its instances). */
+#define BP_CAN_DEFS 13u             /**< Message definitions (each with its instances). */
 #define BP_CAN_RX_FIFO 64u          /**< CAN controller receive FIFO, frames. */
 #define BP_CAN_TX_QUEUE 16u         /**< CAN controller transmit queue, frames. */
 #define BP_CAN_ERR_PASSIVE 128u     /**< Error count at which a node is error passive. */
@@ -405,6 +451,12 @@
 #define BP_ADIS_DIAG_MEMORY 0x0040u /**< DIAG_STAT: memory failure. */
 #define BP_ADIS_DIAG_CLOCK 0x0080u  /**< DIAG_STAT: clock error. */
 #define BP_ADIS_DIAG_MASK 0x00EEu   /**< DIAG_STAT bits that invalidate the data. */
+#define BP_ADIS_DIAG_GYRO_SAT 0x0100u /**< DIAG_STAT (this unit's status bits 8-13): a gyro outside its input range. */
+#define BP_ADIS_DIAG_ACCL_SAT 0x0200u /**< DIAG_STAT: an accelerometer outside its input range. */
+#define BP_ADIS_DIAG_TEMP 0x0400u   /**< DIAG_STAT: sensor temperature outside the operating range. */
+#define BP_ADIS_DIAG_CBIT 0x0800u   /**< DIAG_STAT: internal continuous BIT failed. */
+#define BP_ADIS_DIAG_ST_DONE 0x1000u /**< DIAG_STAT: power-on self-test completed. */
+#define BP_ADIS_DIAG_ST_FAIL 0x2000u /**< DIAG_STAT: power-on self-test failed. */
 #define BP_ADIS_SAMPLE_US 500u      /**< Output data interval, us (2000 samples/s). */
 #define BP_IMU_STALE_US 5000u       /**< Data invalid when DATA_CNTR has not changed for this long, us. */
 /* Analogue-input ADC, ADS131M08-like: 24-bit words STATUS, CH0..CH7, CRC */
@@ -448,6 +500,7 @@
 #define BP_MAG_ST_OVF 0x02u         /**< STATUS: overflow (field out of range). */
 #define BP_MAG_ST_FAIL 0x04u        /**< STATUS: self-test failed. */
 #define BP_MAG_PERIOD_US 10000u     /**< Magnetometer read interval, us (100 Hz). */
+#define BP_MAG_FRESH_US 30000u      /**< mag_read: field valid while its last good frame is at most this old, us (3 reads). */
 
 /* =============================================================================================
  * I2C devices on the lane board
@@ -535,7 +588,7 @@
 #define BP_CB_PARITY_MIN 3u         /**< ... and at least this many errors in the window. */
 #define BP_CB_SSM_MAX 10u           /**< Failure-warning or test SSM words per window that fail. */
 #define BP_CB_E2E_MAX 5u            /**< CAN E2E errors per window that fail. */
-#define BP_CB_LOAD_PCT 70u          /**< CAN bus load above this fails, %. */
+#define BP_CB_LOAD_PCT 70u          /**< Measured load of a CAN bus above this fails, %. */
 #define BP_CB_CCDL_MAX 5u           /**< CCDL frame errors per partner per window that fail. */
 #define BP_CB_SPI_MAX 3u            /**< SPI check failures per window that fail. */
 #define BP_CB_I2C_MAX 3u            /**< I2C failures per window that fail. */
@@ -556,6 +609,8 @@
 #define BP_CB_UNREADABLE 0xFFFFu    /**< CBIT detail: the device could not be read. */
 #define BP_DETAIL_CH_SHIFT 8u       /**< Fault detail: channel or index in bits 8-15. */
 #define BP_DETAIL_SSM_SHIFT 12u     /**< Fault detail: SSM in bits 12-13. */
+#define BP_DETAIL_LOW_MASK 0xFFFFu  /**< Fault and CBIT detail: value in bits 0-15 (with the bus index above). */
+#define BP_DETAIL_BUS_SHIFT 16u     /**< Fault and CBIT detail: CAN bus index (BP_CAN_A, BP_CAN_B) in bits 16-23. */
 
 /* =============================================================================================
  * HAL bus fault codes: one per detection site. Reported through hal_sitl_bus_fault() with the
@@ -566,6 +621,7 @@
 #define BP_SEV_WARNING 1u           /**< Severity: one message lost or rejected; data still valid. */
 #define BP_SEV_FAULT 2u             /**< Severity: data invalid (stale, failed or unavailable). */
 
+#define BP_SRC_HAL 0u               /**< Source: HAL interface (call with a NULL output). */
 #define BP_SRC_A429 1u              /**< Source: ARINC 429 receiver or transmitter. */
 #define BP_SRC_CAN 2u               /**< Source: CAN controller. */
 #define BP_SRC_CCDL 3u              /**< Source: CCDL UART. */
@@ -574,6 +630,11 @@
 #define BP_SRC_DIO 6u               /**< Source: discretes and frequency input. */
 #define BP_SRC_CBIT 7u              /**< Source: continuous built-in test. */
 
+#define BP_FLT_NULL_ENG_MON 0x0001u /**< engine_mon_read called with a NULL output. detail: engine. */
+#define BP_FLT_NULL_DRIVETRAIN 0x0002u /**< drivetrain_read called with a NULL output. detail: 0. */
+#define BP_FLT_NULL_FUEL 0x0003u    /**< fuel_read called with a NULL output. detail: 0. */
+#define BP_FLT_NULL_MAG 0x0004u     /**< mag_read called with a NULL output. detail: 0. */
+#define BP_FLT_NULL_ROUTE 0x0005u   /**< route_read called with a NULL output. detail: 0. */
 #define BP_FLT_A429_PARITY 0x0101u  /**< Word with even parity. detail: channel << 8 | label. */
 #define BP_FLT_A429_SDI 0x0102u     /**< Word with the SDI of another installation. detail: channel << 8 | label. */
 #define BP_FLT_A429_SSM 0x0103u     /**< SSM failure warning or test (onset). detail: SSM << 12 | channel << 8 | label. */
@@ -590,13 +651,15 @@
 #define BP_FLT_CAN_RCI 0x0205u      /**< Frame with the RCI of another lane. detail: message index. */
 #define BP_FLT_CAN_DLC 0x0206u      /**< Frame with an unexpected length. detail: message index << 8 | DLC. */
 #define BP_FLT_CAN_TIMEOUT 0x0207u  /**< Message not refreshed within its timeout (onset). detail: message index. */
-#define BP_FLT_CAN_BUSOFF 0x0208u   /**< Controller bus-off (onset). detail: transmit error count. */
-#define BP_FLT_CAN_OVERRUN 0x0209u  /**< Receive FIFO overrun. detail: frames lost. */
+#define BP_FLT_CAN_BUSOFF 0x0208u   /**< Controller bus-off (onset). detail: bus << 16 | transmit error count. */
+#define BP_FLT_CAN_OVERRUN 0x0209u  /**< Receive FIFO overrun. detail: bus << 16 | frames lost. */
 #define BP_FLT_CAN_TXFULL 0x020Au   /**< Transmit queue full: a command was not sent. detail: message index. */
 #define BP_FLT_CAN_STATUS 0x020Bu   /**< Node reports its data invalid (onset). detail: message index. */
-#define BP_FLT_CAN_PASSIVE 0x020Cu  /**< Controller error passive (onset). detail: TEC << 8 | REC. */
+#define BP_FLT_CAN_PASSIVE 0x020Cu  /**< Controller error passive (onset). detail: bus << 16 | TEC << 8 | REC. */
 #define BP_FLT_CAN_E2E_LOST 0x020Du /**< Alive counter skipped one value: a message was lost, data accepted. detail: message index. */
-#define BP_FLT_CAN_BUSERR 0x020Eu   /**< Error frames on the bus (bus error interrupt). detail: error frames since the last report. */
+#define BP_FLT_CAN_BUSERR 0x020Eu   /**< Error frames on the bus (bus error interrupt). detail: bus << 16 | error frames since the last report. */
+#define BP_FLT_CAN_ROUTE 0x020Fu    /**< Route segment out of turn or malformed: route assembly restarted. detail: segment << 8 | expected segment. */
+#define BP_FLT_CAN_ROUTE_LEN 0x0210u /**< Route header with more than HAL_ROUTE_MAX waypoints: route not assembled. detail: count. */
 #define BP_FLT_CCDL_FCS 0x0301u     /**< Frame check sequence wrong. detail: sending lane. */
 #define BP_FLT_CCDL_ABORT 0x0302u   /**< Frame aborted or too long. detail: sending lane. */
 #define BP_FLT_CCDL_ADDR 0x0303u    /**< Frame with the address of another lane. detail: sending lane << 8 | address. */
@@ -628,12 +691,12 @@
 #define BP_FLT_CB_A429_SSM 0x0702u  /**< CBIT: ARINC 429 SSM error rate. detail: channel << 16 | words. */
 #define BP_FLT_CB_A429_REFRESH 0x0703u /**< CBIT: ARINC 429 label refresh. detail: channel << 8 | label. */
 #define BP_FLT_CB_A429_WRAP 0x0704u /**< CBIT: ARINC 429 wrap-around word missing or different. detail: word received. */
-#define BP_FLT_CB_CAN_PASSIVE 0x0705u /**< CBIT: CAN error passive. detail: TEC << 8 | REC. */
-#define BP_FLT_CB_CAN_BUSOFF 0x0706u /**< CBIT: CAN bus-off. detail: TEC. */
-#define BP_FLT_CB_CAN_E2E 0x0707u   /**< CBIT: CAN E2E error rate. detail: errors. */
+#define BP_FLT_CB_CAN_PASSIVE 0x0705u /**< CBIT: CAN error passive. detail: bus << 16 | TEC << 8 | REC. */
+#define BP_FLT_CB_CAN_BUSOFF 0x0706u /**< CBIT: CAN bus-off. detail: bus << 16 | TEC. */
+#define BP_FLT_CB_CAN_E2E 0x0707u   /**< CBIT: CAN E2E error rate. detail: bus << 16 | errors. */
 #define BP_FLT_CB_CAN_REFRESH 0x0708u /**< CBIT: CAN message refresh. detail: message index. */
-#define BP_FLT_CB_CAN_LOAD 0x0709u  /**< CBIT: CAN bus load. detail: load %. */
-#define BP_FLT_CB_CAN_WRAP 0x070Au  /**< CBIT: CAN self-reception missing or different. detail: frames echoed. */
+#define BP_FLT_CB_CAN_LOAD 0x0709u  /**< CBIT: CAN bus load. detail: bus << 16 | load %. */
+#define BP_FLT_CB_CAN_WRAP 0x070Au  /**< CBIT: CAN self-reception missing or different. detail: bus << 16 | frames echoed. */
 #define BP_FLT_CB_CCDL 0x070Bu      /**< CBIT: CCDL frame error rate. detail: partner << 16 | errors. */
 #define BP_FLT_CB_IMU 0x070Cu       /**< CBIT: IMU SPI failures. detail: failures. */
 #define BP_FLT_CB_AIN 0x070Du       /**< CBIT: analogue-input SPI failures. detail: failures. */

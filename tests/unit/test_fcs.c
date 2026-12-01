@@ -7,7 +7,10 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "fcs_ccdl.h"
 #include "fcs_internal.h"
+#include "fcs_maint_params.h"
+#include "fcs_ser.h"
 #include "fcs_util.h"
 #include "ut.h"
 
@@ -414,36 +417,291 @@ static void t_claw_transition_fade(void)
 
 /* ---- CCDL receive and cross-lane input monitoring -------------------------------------------- */
 
-static ccdl_sensor_msg_t g_rx_msg;
+static uint8_t g_rx_wire[HAL_CCDL_MAX];
+static uint16_t g_rx_len;
 
 static hal_status_t stub_ccdl_recv(void *ctx, uint8_t from, uint8_t ch, void *buf, uint16_t size,
                                    uint16_t *len)
 {
     (void)ctx;
-    if ((from != 1u) || (ch != CCDL_CH_SENSORS) || (size < sizeof(g_rx_msg))) {
+    if ((from != 1u) || (ch != CCDL_CH_SENSORS) || (size < g_rx_len)) {
         *len = 0u;
         return HAL_E_INVALID;
     }
-    memcpy(buf, &g_rx_msg, sizeof(g_rx_msg));
-    *len = (uint16_t)sizeof(g_rx_msg);
+    memcpy(buf, g_rx_wire, g_rx_len);
+    *len = g_rx_len;
     return HAL_OK;
 }
 
 /* Lane B sends a sensor message to lane A, which runs its vote process. */
 static bool rx_from_b(fcs_lane_t *l, uint32_t seq, uint8_t lane_field, bool corrupt)
 {
-    memset(&g_rx_msg, 0, sizeof(g_rx_msg));
-    g_rx_msg.seq = seq;
-    g_rx_msg.lane = lane_field;
-    g_rx_msg.crc = azos_crc32(0u, &g_rx_msg, offsetof(ccdl_sensor_msg_t, crc));
+    ccdl_sensor_msg_t m;
+    memset(&m, 0, sizeof(m));
+    m.seq = seq;
+    m.lane = lane_field;
+    g_rx_len = fcs_ccdl_sens_encode(&m, g_rx_wire);
     if (corrupt) {
-        g_rx_msg.crc ^= 1u;
+        g_rx_wire[FCS_CCDL_HDR_BYTES] ^= 1u;
     }
     fcs_proc_vote(l);
     return l->p0.sens_fresh[1];
 }
 
-/* @verifies LLR-FCS-CCD-001 LLR-FCS-CCD-002 LLR-FCS-VOT-013 HLR-FCS-010 */
+/** Recompute the CRC-32 trailer of a serialised CCDL message after a change. */
+static void reseal(uint8_t *b, uint16_t len)
+{
+    uint32_t c = azos_crc32(0u, b, (azos_size)(len - FCS_CCDL_CRC_BYTES));
+    b[len - 4u] = (uint8_t)c;
+    b[len - 3u] = (uint8_t)(c >> 8);
+    b[len - 2u] = (uint8_t)(c >> 16);
+    b[len - 1u] = (uint8_t)(c >> 24);
+}
+
+/* @verifies HLR-FCS-210 HLR-FCS-211 LLR-FCS-CCD-010 LLR-FCS-CCD-011 LLR-FCS-CCD-012 LLR-FCS-CCD-013
+   LLR-FCS-CCD-014 LLR-FCS-CCD-015 LLR-FCS-SER-001 LLR-FCS-SER-002 LLR-FCS-SER-003 LLR-FCS-SER-004
+   LLR-FCS-SER-005 LLR-FCS-SER-006 LLR-FCS-SER-007 LLR-FCS-SER-008 LLR-FCS-SER-009 LLR-FCS-SER-010
+   LLR-FCS-SER-011 LLR-FCS-SER-012 LLR-FCS-SER-013 LLR-FCS-SER-014 LLR-FCS-SER-015 LLR-FCS-SER-016 */
+static void t_ccdl_layout(void)
+{
+    static ccdl_sensor_msg_t s, sb;
+    static ccdl_cmd_msg_t c, cb;
+    uint8_t w[HAL_CCDL_MAX];
+    uint8_t *p;
+    uint16_t n;
+    unsigned i;
+    p = (uint8_t *)&s;
+    for (i = 0; i < sizeof(s); i++) p[i] = (uint8_t)(i * 7u + 3u); /* every field non-zero */
+    s.seq = 0x01020304u;
+    s.lane = 1u;
+    s.state = 2u;
+    s.valid = 0xA55Au;
+    s.imu.p = 0.125f;
+    n = fcs_ccdl_sens_encode(&s, w);
+    UT_EQ(n, FCS_CCDL_SENS_BYTES);
+    UT_ASSERT(n <= HAL_CCDL_MAX);
+    /* explicit layout: header, first payload field, CRC trailer */
+    UT_EQ(w[0], FCS_CCDL_VERSION);
+    UT_EQ(w[1], FCS_CCDL_TYPE_SENSORS);
+    UT_EQ(w[2], 1);
+    UT_EQ(w[3], 2);
+    UT_EQ(w[4], 0x04);
+    UT_EQ(w[7], 0x01);
+    UT_EQ(w[8], 0x5A);
+    UT_EQ(w[9], 0xA5);
+    UT_EQ(w[10] | (w[11] << 8) | (w[12] << 16) | ((uint32_t)w[13] << 24), 0x3E000000u); /* 0.125f */
+    UT_EQ(azos_load_le32(&w[n - 4u]), azos_crc32(0u, w, (azos_size)(n - 4u)));
+    memset(&sb, 0, sizeof(sb));
+    UT_EQ(fcs_ccdl_sens_decode(w, n, 1u, &sb), FCS_CCDL_OK);
+    UT_EQ(memcmp(&sb.imu, &s.imu, offsetof(hal_imu_t, self_test) + 1u), 0);
+    UT_EQ(sb.seq, s.seq);
+    UT_EQ(sb.valid, s.valid);
+    UT_EQ(memcmp(&sb.air, &s.air, sizeof(s.air)), 0);
+    UT_EQ(memcmp(&sb.gnss, &s.gnss, sizeof(s.gnss)), 0);
+    UT_EQ(memcmp(sb.eng, s.eng, sizeof(s.eng)), 0);
+    UT_EQ(memcmp(sb.sel, s.sel, sizeof(s.sel)), 0);
+    UT_EQ(sb.buttons, s.buttons);
+    UT_EQ(sb.eng_sw[1], s.eng_sw[1]);
+    UT_EQ(sb.route_stat, s.route_stat);
+    UT_EQ(sb.route_id, s.route_id);
+    UT_EQ(sb.route_crc, s.route_crc);
+    /* each check has its own result, in order; a rejected message is left unchanged */
+    UT_EQ(fcs_ccdl_sens_decode(w, (uint16_t)(n - 1u), 1u, &sb), FCS_CCDL_E_LENGTH);
+    UT_EQ(fcs_ccdl_sens_decode(NULL, n, 1u, &sb), FCS_CCDL_E_LENGTH);
+    w[20] ^= 0x40u;
+    sb.seq = 77u;
+    UT_EQ(fcs_ccdl_sens_decode(w, n, 1u, &sb), FCS_CCDL_E_CRC);
+    UT_EQ(sb.seq, 77u);
+    w[20] ^= 0x40u;
+    w[0] = (uint8_t)(FCS_CCDL_VERSION + 1u);
+    reseal(w, n);
+    UT_EQ(fcs_ccdl_sens_decode(w, n, 1u, &sb), FCS_CCDL_E_VERSION);
+    w[0] = FCS_CCDL_VERSION;
+    w[1] = FCS_CCDL_TYPE_COMMANDS;
+    reseal(w, n);
+    UT_EQ(fcs_ccdl_sens_decode(w, n, 1u, &sb), FCS_CCDL_E_TYPE);
+    w[1] = FCS_CCDL_TYPE_SENSORS;
+    reseal(w, n);
+    UT_EQ(fcs_ccdl_sens_decode(w, n, 2u, &sb), FCS_CCDL_E_LANE);
+    UT_EQ(fcs_ccdl_sens_decode(w, n, 1u, &sb), FCS_CCDL_OK);
+    UT_EQ(fcs_ccdl_cmd_decode(w, n, 1u, &cb), FCS_CCDL_E_LENGTH); /* a sensor message on channel 1 */
+
+    p = (uint8_t *)&c;
+    for (i = 0; i < sizeof(c); i++) p[i] = (uint8_t)(i * 5u + 1u);
+    c.lane = 2u;
+    c.fms_route_id = 0x11223344u;
+    c.fms_route_crc = 0xCAFEF00Du;
+    c.fms_leg = 3u;
+    c.fms_phase = FMS_CRUISE;
+    n = fcs_ccdl_cmd_encode(&c, w);
+    UT_EQ(n, FCS_CCDL_CMD_BYTES);
+    UT_EQ(w[1], FCS_CCDL_TYPE_COMMANDS);
+    UT_EQ(w[n - 6u], 3);         /* FMS leg and phase just before the CRC */
+    UT_EQ(w[n - 5u], FMS_CRUISE);
+    memset(&cb, 0, sizeof(cb));
+    UT_EQ(fcs_ccdl_cmd_decode(w, n, 2u, &cb), FCS_CCDL_OK);
+    UT_EQ(cb.seq, c.seq);
+    UT_EQ(cb.engaged, c.engaged);
+    UT_EQ(cb.vote_out, c.vote_out);
+    UT_EQ(cb.ap, c.ap);
+    UT_EQ(memcmp(cb.servo, c.servo, sizeof(c.servo)), 0);
+    UT_EQ(memcmp(cb.integ, c.integ, sizeof(c.integ)), 0);
+    UT_EQ(memcmp(cb.guid, c.guid, sizeof(c.guid)), 0);
+    UT_EQ(memcmp(cb.cue, c.cue, sizeof(c.cue)), 0);
+    UT_EQ(cb.cue_stop, c.cue_stop);
+    UT_EQ(memcmp(cb.act, c.act, sizeof(c.act)), 0);
+    UT_EQ(cb.fms_route_id, c.fms_route_id);
+    UT_EQ(cb.fms_route_crc, c.fms_route_crc);
+    UT_EQ(cb.fms_leg, 3);
+    UT_EQ(cb.fms_phase, FMS_CRUISE);
+    UT_EQ(fcs_ccdl_cmd_decode(w, n, 0u, &cb), FCS_CCDL_E_LANE);
+    {
+        /* the serialiser never writes or reads past its buffer */
+        fcs_wr_t wr;
+        fcs_rd_t rd;
+        uint8_t b[6] = { 0, 0, 0, 0, 0xEE, 0xEE };
+        fcs_wr_init(&wr, b, 4u);
+        fcs_wr_u16(&wr, 0x1234u);
+        fcs_wr_u8(&wr, 0x56u);
+        fcs_wr_u16(&wr, 0x789Au); /* does not fit */
+        UT_ASSERT(wr.ovf);
+        UT_EQ(wr.n, 3);
+        UT_EQ(b[3], 0);
+        UT_EQ(b[4], 0xEE);
+        fcs_rd_init(&rd, b, 3u);
+        UT_EQ(fcs_rd_u16(&rd), 0x1234);
+        UT_EQ(fcs_rd_u32(&rd), 0u);
+        UT_ASSERT(rd.ovf);
+        UT_EQ(fcs_rd_u8(&rd), 0x56);
+        UT_ASSERT(!fcs_crc_ok(b, 4u));
+        fcs_wr_init(&wr, b, 6u);
+        fcs_wr_u16(&wr, 0xBEEFu);
+        fcs_wr_crc(&wr);
+        UT_EQ(wr.n, 6);
+        UT_ASSERT(fcs_crc_ok(b, 6u));
+    }
+}
+
+/* ---- Fault log in NVM ---------------------------------------------------------------------- */
+
+static uint8_t g_nvm[2048];
+
+static hal_status_t stub_nvm_read(void *ctx, uint32_t addr, void *buf, uint32_t len)
+{
+    (void)ctx;
+    if ((addr + len) > sizeof(g_nvm)) return HAL_E_PARAM;
+    memcpy(buf, &g_nvm[addr], len);
+    return HAL_OK;
+}
+
+static hal_status_t stub_nvm_write(void *ctx, uint32_t addr, const void *buf, uint32_t len)
+{
+    (void)ctx;
+    if ((addr + len) > sizeof(g_nvm)) return HAL_E_PARAM;
+    memcpy(&g_nvm[addr], buf, len);
+    return HAL_OK;
+}
+
+/** Write a fault-log header of the version given (byte layout of LLR-FCS-LOG-001). */
+static void put_log_header(uint16_t version, uint16_t count, uint16_t head, uint16_t cycles, uint32_t seq)
+{
+    fcs_wr_t w;
+    fcs_wr_init(&w, &g_nvm[LOG_HDR_ADDR], (azos_u16)LOG_HDR_BYTES);
+    fcs_wr_u32(&w, LOG_MAGIC);
+    fcs_wr_u16(&w, version);
+    fcs_wr_u16(&w, count);
+    fcs_wr_u16(&w, head);
+    fcs_wr_u16(&w, cycles);
+    fcs_wr_u32(&w, seq);
+    fcs_wr_crc(&w);
+}
+
+/* 16-bit fault codes in the fault log (layout version 2), and the migration of a version 1 log.
+ * @verifies HLR-FCS-062 HLR-FCS-214 LLR-FCS-LOG-001 LLR-FCS-LOG-002 LLR-FCS-LOG-003 LLR-FCS-LOG-005
+ *           LLR-FCS-MNT-602 */
+static void t_fault_log_v2(void)
+{
+    static fcs_lane_t l;
+    static hal_ops_t ops;
+    static hal_t hal;
+    char text[128];
+    const uint8_t *h = &g_nvm[LOG_HDR_ADDR];
+    uint8_t *r = &g_nvm[LOG_REC_ADDR];
+    memset(&l, 0, sizeof(l));
+    memset(&ops, 0, sizeof(ops));
+    ops.nvm_read = stub_nvm_read;
+    ops.nvm_write = stub_nvm_write;
+    hal.ops = &ops;
+    hal.ctx = NULL;
+    l.hal = &hal;
+    l.lane = 2u;
+    memset(g_nvm, 0xFF, sizeof(g_nvm));
+    /* blank NVM: formatted, first power cycle */
+    fcs_log_init(&l);
+    UT_EQ(l.p2.power_cycles, 1);
+    UT_EQ(l.p2.log_seq, 1u);
+    UT_EQ(l.p2.log_count, 0);
+    UT_EQ(azos_load_le32(h), LOG_MAGIC);
+    UT_EQ(h[4] | (h[5] << 8), LOG_VERSION);
+    UT_EQ(h[10] | (h[11] << 8), 1);
+    UT_ASSERT(fcs_crc_ok(h, (azos_u16)LOG_HDR_BYTES));
+    /* a fault code above 255 is logged in full */
+    l.p2.n_faults = 1u;
+    l.p2.faults[0].code = (uint16_t)FLT_FMS_DISAGREE;
+    l.p2.faults[0].detail = 6u;
+    l.p2.pending[0] = 0u;
+    l.p2.n_pending = 1u;
+    l.p2.uptime_frames = 2u * FCS_RATE_HZ;
+    UT_ASSERT(fcs_log_write_pending(&l));
+    UT_ASSERT(!fcs_log_write_pending(&l));
+    UT_EQ(azos_load_le32(&r[0]), 1u);   /* sequence number */
+    UT_EQ(azos_load_le32(&r[4]), 200u); /* 2 s in 10 ms */
+    UT_EQ(r[8] | (r[9] << 8), 1);       /* power cycle */
+    UT_EQ(r[10] | (r[11] << 8), 305);   /* code, little-endian */
+    UT_EQ(r[12], 6);                    /* detail */
+    UT_EQ(r[13], PH_POWER_UP);
+    UT_EQ(r[15], 2);                    /* lane */
+    UT_ASSERT(fcs_crc_ok(r, (azos_u16)LOG_REC_BYTES));
+    UT_EQ(l.p2.log_count, 1);
+    UT_EQ(l.p2.log_seq, 2u);
+    UT_ASSERT(fcs_log_read(&l, 0u, text, sizeof(text)));
+    UT_ASSERT(strstr(text, "#1 PC1 T+2s FMS LANE DISAGREE (305/6)") != NULL);
+    UT_ASSERT(!fcs_log_read(&l, 1u, text, sizeof(text)));
+    /* the next power cycle keeps the record */
+    fcs_log_init(&l);
+    UT_EQ(l.p2.power_cycles, 2);
+    UT_EQ(l.p2.log_count, 1);
+    UT_EQ(l.p2.log_seq, 2u);
+    /* a damaged record is shown as such */
+    r[11] ^= 0x01u;
+    UT_ASSERT(fcs_log_read(&l, 0u, text, sizeof(text)));
+    UT_ASSERT(strstr(text, "CORRUPT RECORD") != NULL);
+    /* a version 1 log (8-bit codes): power cycles and sequence number kept, records erased */
+    put_log_header(LOG_VERSION_V1, 5u, 5u, 7u, 42u);
+    fcs_log_init(&l);
+    UT_EQ(l.p2.log_count, 0);
+    UT_EQ(l.p2.log_head, 0);
+    UT_EQ(l.p2.log_seq, 42u);
+    UT_EQ(l.p2.power_cycles, 8);
+    UT_EQ(h[4] | (h[5] << 8), LOG_VERSION);
+    UT_ASSERT(fcs_crc_ok(h, (azos_u16)LOG_HDR_BYTES));
+    UT_ASSERT(!fcs_log_read(&l, 0u, text, sizeof(text)));
+    /* an unknown version, a wrong CRC or an impossible count: formatted */
+    put_log_header(LOG_VERSION + 1u, 1u, 1u, 7u, 42u);
+    fcs_log_init(&l);
+    UT_EQ(l.p2.power_cycles, 1);
+    UT_EQ(l.p2.log_seq, 1u);
+    put_log_header(LOG_VERSION, 1u, 1u, 7u, 42u);
+    g_nvm[LOG_HDR_ADDR + 8u] ^= 0x01u;
+    fcs_log_init(&l);
+    UT_EQ(l.p2.power_cycles, 1);
+    put_log_header(LOG_VERSION, LOG_CAP + 1u, 1u, 7u, 42u);
+    fcs_log_init(&l);
+    UT_EQ(l.p2.power_cycles, 1);
+    UT_EQ(l.p2.log_count, 0);
+}
+
+/* @verifies LLR-FCS-CCD-001 LLR-FCS-CCD-002 LLR-FCS-CCD-004 LLR-FCS-VOT-013 HLR-FCS-010 HLR-FCS-211 */
 static void t_ccdl_receive_checks(void)
 {
     static fcs_lane_t l;
@@ -463,8 +721,11 @@ static void t_ccdl_receive_checks(void)
     UT_EQ(rx_from_b(&l, 10u, 1u, false), false);   /* repeated */
     UT_EQ(rx_from_b(&l, 9u, 1u, false), false);    /* older: replayed or out of order */
     UT_EQ(rx_from_b(&l, 11u, 2u, false), false);   /* claims to come from lane C */
+    UT_EQ(l.p0.ccdl_rej[1][CCDL_CH_SENSORS], 1u << FCS_CCDL_E_LANE);
     UT_EQ(rx_from_b(&l, 11u, 1u, true), false);    /* CRC does not match */
     UT_EQ(l.p0.sens_stale[1], 4);
+    UT_EQ(l.p0.ccdl_rej[1][CCDL_CH_SENSORS], (1u << FCS_CCDL_E_LANE) | (1u << FCS_CCDL_E_CRC));
+    UT_EQ(l.p0.ccdl_rej_hold[1][CCDL_CH_SENSORS], FCS_CCDL_REJ_HOLD);
     UT_EQ(rx_from_b(&l, 11u, 1u, false), true);
     UT_EQ(l.p0.sens_stale[1], 0);
     /* Lane B restarts and counts again from 3: taken back once its link has gone stale. */
@@ -561,7 +822,9 @@ void suite_fcs(void)
         { "control laws: heave integrator at a moving collective limit", t_claw_heave_limit_backcalc },
         { "control laws: rigging override", t_claw_rigging },
         { "control laws: transition offset", t_claw_transition_fade },
+        { "CCDL: byte layout, version, type, lane and CRC checks", t_ccdl_layout },
         { "CCDL: integrity, sender and counter checks", t_ccdl_receive_checks },
+        { "fault log: 16-bit codes, layout version 2, version 1 migration", t_fault_log_v2 },
         { "vote: cross-lane inputs monitored and isolated", t_vote_inputs_monitored },
     };
     (void)ut_run("Flight control software", cases, UT_COUNT(cases));

@@ -24,6 +24,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "azos/azos_types.h"
 #include "bus_params.h"
 
 #ifdef __cplusplus
@@ -51,6 +52,7 @@ typedef struct {
 } hdlc_rx_t;
 
 uint16_t hdlc_encode(uint8_t addr, uint8_t ch, const uint8_t *msg, uint16_t len, uint8_t *out, uint16_t max);
+azos_u16 hdlc_wire_max(azos_u16 len);
 void hdlc_rx_reset(hdlc_rx_t *s);
 hdlc_event_t hdlc_rx_byte(hdlc_rx_t *s, uint8_t b);
 

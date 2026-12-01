@@ -118,7 +118,7 @@ static bool fault_seen(fcs_fault_t code, uint8_t detail)
     const fcs_p2_t *p2 = &W.lane[0].fcs.p2;
     uint8_t i;
     for (i = 0u; i < p2->n_faults; i++) {
-        if (p2->faults[i].code == (uint8_t)code && p2->faults[i].detail == detail) return true;
+        if (p2->faults[i].code == (uint16_t)code && p2->faults[i].detail == detail) return true;
     }
     return false;
 }
@@ -141,8 +141,8 @@ static double nr(void)
 }
 
 /* @verifies HLR-FCS-150 HLR-FCS-163 HLR-FCS-164 HLR-FCS-167 HLR-FCS-168 HLR-HAL-002 LLR-FCS-DRV-004
- * LLR-FCS-DRV-006 LLR-FCS-ENG-506 LLR-FCS-ENG-507 LLR-FCS-CAS-503 LLR-FCS-HLT-502 LLR-HAL-SITL-030
- * LLR-HAL-SITL-031 LLR-HAL-SITL-032 */
+ * LLR-FCS-DRV-006 LLR-FCS-ENG-506 LLR-FCS-ENG-507 LLR-FCS-CAS-503 LLR-FCS-HLT-502 HLR-HAL-061
+ * LLR-HAL-BUS-180 LLR-HAL-BUS-181 LLR-HAL-BUS-182 */
 static void d_no_false_alerts(void)
 {
     const fcs_dt_tlm_t *d;

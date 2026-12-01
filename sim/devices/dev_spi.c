@@ -24,6 +24,23 @@ static int16_t q16(double v, double lsb)
     return (int16_t)c;
 }
 
+/** DIAG_STAT bits 8-13 of the IMU's status word and self-test result. */
+static uint16_t imu_diag(const hal_imu_t *m)
+{
+    uint16_t d = 0u;
+    d = (uint16_t)(d | (((m->status & HAL_IMU_ST_GYRO_SAT) != 0u) ? BP_ADIS_DIAG_GYRO_SAT : 0u));
+    d = (uint16_t)(d | (((m->status & HAL_IMU_ST_ACC_SAT) != 0u) ? BP_ADIS_DIAG_ACCL_SAT : 0u));
+    d = (uint16_t)(d | (((m->status & HAL_IMU_ST_TEMP) != 0u) ? BP_ADIS_DIAG_TEMP : 0u));
+    d = (uint16_t)(d | (((m->status & HAL_IMU_ST_BIT_FAIL) != 0u) ? BP_ADIS_DIAG_CBIT : 0u));
+    if (m->self_test != (uint8_t)HAL_IMU_ST_NOT_RUN) {
+        d = (uint16_t)(d | BP_ADIS_DIAG_ST_DONE);
+    }
+    if (m->self_test == (uint8_t)HAL_IMU_ST_FAIL) {
+        d = (uint16_t)(d | BP_ADIS_DIAG_ST_FAIL);
+    }
+    return d;
+}
+
 /** IMU burst from the lane's IMU values. */
 static void imu_burst(world_t *w, dev_lane_t *d, uint8_t *rx)
 {
@@ -31,14 +48,14 @@ static void imu_burst(world_t *w, dev_lane_t *d, uint8_t *rx)
     adis_burst_t b;
     double g = (double)BP_ADIS_GYRO_LSB_DPS / DP_R2D;
     double a = (double)BP_ADIS_ACCL_LSB_G * DP_G;
-    b.diag = io->imu_ok ? 0u : BP_ADIS_DIAG_SENSOR;
+    b.diag = (uint16_t)((io->imu_ok ? 0u : BP_ADIS_DIAG_SENSOR) | imu_diag(&io->imu));
     b.gyro[0] = q16((double)io->imu.p, g);
     b.gyro[1] = q16((double)io->imu.q, g);
     b.gyro[2] = q16((double)io->imu.r, g);
     b.accl[0] = q16((double)io->imu.ax, a);
     b.accl[1] = q16((double)io->imu.ay, a);
     b.accl[2] = q16((double)io->imu.az, a);
-    b.temp = q16(d->raw.imu_temp_c, (double)BP_ADIS_TEMP_LSB_C);
+    b.temp = q16((double)io->imu.temp, (double)BP_ADIS_TEMP_LSB_C);
     b.cntr = (uint16_t)(w->us / BP_ADIS_SAMPLE_US);
     adis_burst_encode(&b, rx);
 }
@@ -60,16 +77,19 @@ static void ain_frame(world_t *w, dev_lane_t *d, uint8_t *rx)
     ads_frame_encode(&f, rx);
 }
 
-/** Magnetometer frame. */
-static void mag_frame(dev_lane_t *d, uint8_t *rx)
+/** Magnetometer frame from the lane's magnetometer values (a failed sensor reports its
+ *  self-test failure bit). */
+static void mag_frame(world_t *w, dev_lane_t *d, uint8_t *rx)
 {
+    const hal_sitl_io_t *io = &w->lane[d->lane].io;
+    const float xyz[BP_ADIS_AXES] = { io->mag.bx, io->mag.by, io->mag.bz };
     mag_frame_t m;
     uint8_t k;
-    m.status = BP_MAG_ST_DRDY;
+    m.status = (uint8_t)(BP_MAG_ST_DRDY | (io->mag_ok ? 0u : BP_MAG_ST_FAIL));
     for (k = 0; k < BP_ADIS_AXES; k++) {
-        m.xyz[k] = (int32_t)floor(d->raw.mag_nt[k] / (double)BP_MAG_LSB_NT + DP_HALF);
+        m.xyz[k] = (int32_t)floor((double)xyz[k] / (double)BP_MAG_LSB_NT + DP_HALF);
     }
-    m.temp = q16(d->raw.mag_temp_c, (double)BP_MAG_TEMP_LSB_C);
+    m.temp = q16(DP_MAG_TEMP_C, (double)BP_MAG_TEMP_LSB_C);
     mag_frame_encode(&m, rx);
 }
 
@@ -104,7 +124,7 @@ bool dev_spi_xfer(void *dev, uint8_t cs, const uint8_t *tx, uint8_t *rx, uint16_
         if (len != BP_MAG_LEN || tx[0] != BP_MAG_CMD_READ) {
             return false;
         }
-        mag_frame(d, rx);
+        mag_frame(w, d, rx);
     }
     if (f->kind == BF_BER) {
         err = dev_flip_bits(&w->bus, f->value, rx, (uint32_t)len * DP_BYTE_BITS) > 0u;

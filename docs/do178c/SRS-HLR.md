@@ -654,11 +654,12 @@ rotor (one servo).
 
 ### HLR-HAL-022 CAN and ARINC 825 interface
 
-- **Requirement:** The HAL shall exchange the actuator, engine, drive-train and fuel messages on
-  the lane's own CAN 2.0B bus at 1 Mbit/s using 29-bit ARINC 825 identifiers (LCC, FID, LCL, PVT,
-  DOC and RCI = lane) and big-endian 16-bit fields, and shall reject a frame whose identifier is
-  not in the catalogue, whose RCI is another lane's or whose length is not the catalogue length.
-- **Rationale:** One bus per lane keeps a failed lane or bus from affecting the other lanes'
+- **Requirement:** The HAL shall exchange the actuator, engine, drive-train, fuel and route
+  messages on the lane's own CAN 2.0B buses (HLR-HAL-060) using 29-bit ARINC 825 identifiers
+  (LCC, FID, LCL, PVT, DOC and RCI = lane) and big-endian 16-bit fields, and shall reject a frame
+  whose identifier is not in the catalogue, whose RCI is another lane's or whose length is not
+  the catalogue length.
+- **Rationale:** Buses per lane keep a failed lane or bus from affecting the other lanes'
   actuator channels; standard identifiers give deterministic arbitration priorities.
 - **Allocation:** `hal/drivers` (can, bus_icd), `hal/sitl` (hal_sitl_bus)
 - **DAL:** A
@@ -760,10 +761,9 @@ rotor (one servo).
 ### HLR-HAL-032 Actuator motor control electronics
 
 - **Requirement:** For each of the four actuators the lane shall exchange with its own MCE
-  channel a servo command (position, engage flag) every minor frame, a fast status (LVDT
-  position, drive echo, force-fight level) at 400 Hz and a slow status (motor current,
-  temperature, channel state, BIT word) at 50 Hz, and shall give the servo positions as valid
-  feedback only while the fast status of all four channels is valid.
+  channel on CAN-A a servo command (position, engage and reset requests) every minor frame and
+  two statuses, each once per minor frame (HLR-HAL-062), and shall give the servo positions as
+  valid feedback only while status 1 of all four channels is valid.
 - **Rationale:** Each actuator has one channel per lane so that a lane, its bus or its channel
   can fail without affecting the others; the force-fight level shows disagreement between
   channels.
@@ -832,38 +832,36 @@ rotor (one servo).
 
 ### HLR-HAL-039 Raw sensor and drive-train data
 
-- **Requirement:** The HAL shall decode for other functions the pitot total and static pressures,
-  total and static air temperatures and probe heat discretes (ARINC 429), the magnetometer field
-  and temperature (SPI), the IMU temperature and diagnostics, the MCE status, engine N2, fuel
-  flow, fuel pressure, oil pressure and temperature, vibration and chip detectors, gearbox oil
-  pressures and temperatures, vibration and chip detectors and the fuel quantity per tank (CAN)
-  into the lane's decoded-signal block.
-- **Rationale:** Air data, heading and engine and drive-train monitoring functions use these
-  signals.
+- **Requirement:** The HAL shall give the raw air data, IMU status and magnetometer field, MCE
+  statuses, engine monitoring, drive-train, fuel and route data to the flight software only
+  through its read operations (air, IMU, magnetometer, actuator feedback, engine monitoring,
+  drive train, fuel and route reads), each decoded from the bus messages that carry it
+  (HLR-HAL-061 to HLR-HAL-065), with no other path from the devices to the lane.
+- **Rationale:** Air data, heading, engine and drive-train monitoring and the flight management
+  use these signals; one checked path means no signal bypasses the bus checks.
 - **Allocation:** `hal/sitl` (hal_sitl_bus)
 - **DAL:** B
 
 ### HLR-HAL-040 Actuator bus commands
 
-- **Requirement:** The HAL shall pass to the lane's Motor Control Electronics (MCE) channel of each
-  actuator, with the lane's servo commands, one actuator-bus command per actuator
-  (`hal_mce_cmd_t`: position command, engage and reset requests, sequence number and check word)
-  unchanged.
+- **Requirement:** The HAL shall send to the lane's Motor Control Electronics (MCE) channel of
+  each actuator, with the lane's servo commands, one actuator-bus command per actuator
+  (`hal_mce_cmd_t`: position command, engage and reset requests) as the servo command frame on
+  CAN-A (HLR-HAL-062).
 - **Rationale:** Each lane drives one channel of every actuator over its own actuator bus; the
-  command is protected end to end by the check word, so the HAL only carries it.
-- **Allocation:** `hal/sitl`
+  frame's end-to-end protection gives freshness and integrity.
+- **Allocation:** `hal/drivers` (mce_icd), `hal/sitl`
 - **DAL:** A
 
 ### HLR-HAL-041 Actuator bus statuses
 
-- **Requirement:** The HAL shall deliver to the lane, with the actuator feedback, the last status
-  received from the lane's MCE channel of each actuator (`hal_mce_status_t`: sequence number,
-  channel state, discretes, intra-actuator link bits, BIT word, ram position, inner-loop
-  measurement, position command, current, coil and electronics temperatures, supply voltage,
-  ram load pressures and check word) unchanged.
-- **Rationale:** The lane judges freshness and integrity itself from the sequence number and the
-  check word (HLR-FCS-171).
-- **Allocation:** `hal/sitl`
+- **Requirement:** The HAL shall deliver to the lane, with the actuator feedback, the status of
+  the lane's MCE channel of each actuator decoded from its status frames (`hal_mce_status_t`:
+  status 2 frames accepted, frames rejected in a row, channel state, discretes, intra-actuator
+  link bits, BIT word, ram position, position command and current; HLR-HAL-062).
+- **Rationale:** The lane judges freshness and integrity from the accepted and rejected counts
+  (HLR-FCS-171).
+- **Allocation:** `hal/drivers` (mce_icd), `hal/sitl`
 - **DAL:** A
 
 ### HLR-HAL-050 Inceptor cue output
@@ -889,6 +887,107 @@ rotor (one servo).
   counters let the platform and the tests see both outcomes.
 - **Allocation:** `hal/sitl`
 - **DAL:** A
+
+### HLR-HAL-060 Bus assignment of each lane
+
+- **Requirement:** Each lane shall have two CAN 2.0B buses: CAN-A at 1 Mbit/s carrying only the
+  servo commands to and the statuses from the lane's channel of each actuator MCE, and CAN-B at
+  500 kbit/s carrying the engine commands and the engine interface unit, drive-train
+  monitoring unit, fuel quantity unit and mission data loader messages. A message shall travel
+  only on the bus of its catalogue entry, and each bus shall have its own controller, error
+  counters, faults and CBIT results.
+- **Rationale:** The actuator loop does not share its bus with slower airframe traffic; a
+  babbling or failed engine, gearbox, fuel or loader node cannot delay or block a servo command.
+- **Allocation:** `hal/drivers` (bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-061 Engine monitoring, drive-train and fuel data over CAN-B
+
+- **Requirement:** The HAL shall give the engine monitoring data (N2, fuel flow, fuel pressure,
+  oil temperature, chip and filter-bypass flags), the drive-train data (gearbox oil pressure and
+  temperatures, chip flags, rotor and tail shaft vibration, gearbox torque) and the fuel data
+  (three tank quantities, low-level, boost and transfer pump switches) only from the CAN-B
+  messages that carry them (engine data 2 and 3, drive train 1 to 3, fuel 1 and 2), and shall
+  return them as valid only while every message used is fresh, has passed its end-to-end check
+  and carries its node's valid flag.
+- **Rationale:** These signals reach the flight software through the same checked path as every
+  other bus signal; a stale or failed node is excluded like a failed sensor.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-062 Actuator-bus protocol
+
+- **Requirement:** The servo command (position, engage and reset requests) and the two MCE
+  status messages (status 1: LVDT position, command echo, current and LVDT-valid flag; status 2:
+  BIT word, channel state, intra-actuator link bits and discretes), each sent once per minor
+  frame on CAN-A with end-to-end protection, shall be defined once and encoded and decoded by
+  one set of functions used by both the lane's HAL and the MCE. The MCE shall accept a command
+  only when its end-to-end check passes (a counter jump re-synchronising) and its position is
+  within 1.05; the HAL shall give for each channel the latest accepted status, the number of
+  status 2 messages accepted and the number of status messages rejected in a row.
+- **Rationale:** One definition on both sides removes the risk of the two ends of the link
+  disagreeing on a field; the lane judges freshness and integrity from the accepted count and
+  the reject count (HLR-FCS-171).
+- **Allocation:** `hal/drivers` (mce_icd, e2e), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-063 Raw air data
+
+- **Requirement:** The HAL shall give the total and static pressures (labels 242 and 246, 20-bit
+  BNR, 50 Hz), the total air temperature (211, 10 Hz) and the pitot and air temperature probe
+  heater currents (263 and 264, 5 Hz) from the air data module's ARINC 429 words with the
+  computed air data, and only while all of them are valid.
+- **Rationale:** The flight software computes air data from the raw pressures and monitors the
+  probe heaters; these values need the same parity, SDI, SSM and refresh checks as the
+  computed data.
+- **Allocation:** `hal/drivers` (a429, bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-064 IMU status and magnetometer
+
+- **Requirement:** The HAL shall give with the IMU rates and accelerations the IMU temperature,
+  its saturation, temperature and built-in-test status bits and its self-test result, all from
+  the checked SPI burst; and it shall give the magnetic field from the last magnetometer frame
+  that passed its CRC, valid while that frame is at most 30 ms old and the device does not
+  report a failure.
+- **Rationale:** The heading and sensor monitors need these values, from the same checked
+  transfers as the inertial data.
+- **Allocation:** `hal/drivers` (spi), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-065 Flight-management route over CAN-B
+
+- **Requirement:** The HAL shall assemble the flight-management route from the mission data
+  loader's route segments on CAN-B (five bytes of the route serialisation per segment, in turn),
+  restart the assembly and report it when a segment is out of order, forget the route when the
+  loader holds none, and give the route only while the route message is fresh and a complete
+  route has been assembled.
+- **Rationale:** The route reaches the lanes over a checked bus like any other data; its own
+  CRC (HLR-FCS-121) is checked by the flight management.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-066 Bus load
+
+- **Requirement:** The worst-case load of every bus and link of a lane (each ARINC 429 receiver,
+  the lane's ARINC 429 transmitter, CAN-A, CAN-B and the lane's CCDL transmitter) computed from
+  the message schedule tables with every frame at its longest (CAN fully stuffed, CCDL with
+  every byte escaped) shall not exceed 50 %.
+- **Rationale:** Margin for growth and for retransmissions after errors; the analysis uses the
+  same tables as the encoders, so a change to a message is checked at once.
+- **Allocation:** `hal/drivers` (bus_icd, hdlc)
+- **DAL:** A
+
+### HLR-HAL-067 Maintenance word pages
+
+- **Requirement:** The lane shall send on its ARINC 429 output the maintenance word (label 350)
+  every 50 ms in two pages in turn, each with a 2-bit sequence count, the page number and the
+  results of 16 CBIT tests (page p: tests 16 p to 16 p + 15), so that every CBIT test is reported
+  at 10 Hz.
+- **Rationale:** A single word has room for 16 results only; with 17 tests (0 to 16) the NVM
+  page check would otherwise never reach the maintenance recorder.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
 
 ## 4 FCS: lane architecture
 
@@ -1444,8 +1543,9 @@ rotor (one servo).
 ### HLR-FCS-062 Fault log
 
 - **Requirement:** P2 shall record the first activation of each fault after power-up in a fault
-  log in NVM (sequence number, time, power cycle, fault, flight phase, law, lane and CRC),
-  keeping the newest LOG_CAP (256) records across power cycles and identifying corrupt records.
+  log in NVM (sequence number, time, power cycle, fault, flight phase, law, lane and CRC; layout
+  in HLR-FCS-214), keeping the newest LOG_CAP (256) records across power cycles and identifying
+  corrupt records.
 - **Rationale:** Faults can be found and repaired after the flight.
 - **Allocation:** P2
 - **DAL:** B
@@ -1531,6 +1631,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
 | ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | Warning | see HLR-FCS-181 |
 | ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | Caution | see HLR-FCS-180 |
+| FMS DISAGREE | Caution | FLT_FMS_DISAGREE active (HLR-FCS-213) |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
@@ -1918,9 +2019,9 @@ the valve spool or motor shaft. Design: `docs/design/actuators-mce.md`.
 
 - **Requirement:** Each lane shall send every minor frame (160 Hz) to its MCE channel of each
   actuator a command holding the position command (the servo command plus the lane's
-  equalisation offset, limited to -1..1), the engage and reset requests, a sequence number that
-  advances by one each frame, and a CRC-32 check word over its byte serialisation that includes
-  the actuator and lane addresses.
+  equalisation offset, limited to -1..1) and the engage and reset requests, as the servo command
+  frame of the actuator-bus protocol (HLR-HAL-062), whose end-to-end protection covers the
+  actuator and lane addresses (data ID) and an alive counter.
 - **Rationale:** An MCE accepts only fresh, intact commands addressed to it, so a stale, corrupted
   or misrouted command cannot move an actuator.
 - **Allocation:** P0
@@ -1929,9 +2030,9 @@ the valve spool or motor shaft. Design: `docs/design/actuators-mce.md`.
 ### HLR-FCS-171 Actuator status acceptance
 
 - **Requirement:** Each lane shall accept a status from its MCE channel of an actuator only when
-  its sequence number is new and its check word matches, and shall declare the channel LOST when
-  no status has been accepted for 3 frames (18.75 ms) or when 3 consecutive new statuses fail the
-  check word (cause: invalid status).
+  the HAL's count of accepted status messages has changed (each having passed its end-to-end
+  check, HLR-HAL-062), and shall declare the channel LOST when no status has been accepted for 3
+  frames (18.75 ms) or when 3 status messages in a row were rejected (cause: invalid status).
 - **Rationale:** Decisions on a channel are taken only on fresh, intact data from it.
 - **Allocation:** P0
 - **DAL:** A
@@ -2493,3 +2594,66 @@ described in `docs/design/noise-models.md`.
   is the reference; in a crosswind the nose follows the track (sideslip equals the drift).
 - **Allocation:** P0
 - **DAL:** A
+
+## 18 FCS: cross-channel data link and flight-management equalisation
+
+### HLR-FCS-210 CCDL message layout
+
+- **Requirement:** Each CCDL message shall be serialised byte by byte in a fixed, versioned
+  layout: version, message type ('S' sensors, 'C' commands), sending lane, lane state and a
+  32-bit sequence number (little-endian), then the payload fields in a fixed order (integers
+  little-endian, floats as their IEEE-754 bits), then a CRC-32 of all preceding bytes; the
+  layout shall not depend on the compiler's structure layout.
+- **Rationale:** Lanes built by different compilers or for different processors read the same
+  bytes the same way; the version lets a layout change be detected instead of misread.
+- **Allocation:** P0 (fcs_ccdl, fcs_ser)
+- **DAL:** A
+
+### HLR-FCS-211 CCDL message checks and faults
+
+- **Requirement:** A lane shall use a CCDL message only when its length, CRC, version, type and
+  sending lane are those expected, checked in that order, and shall report each failed check
+  with its own fault (FLT_CCDL_LENGTH, FLT_CCDL_CRC, FLT_CCDL_VERSION, FLT_CCDL_TYPE,
+  FLT_CCDL_LANE) whose detail gives the channel and the sending lane, held for 16 frames after
+  the last rejection.
+- **Rationale:** A message that passed the link's frame check can still be from another software
+  version, of the wrong kind or misrouted; each cause is told apart for maintenance.
+- **Allocation:** P0 (check), P2 (faults)
+- **DAL:** A
+
+### HLR-FCS-212 Flight-management state equalisation
+
+- **Requirement:** Each lane shall send in its command message its active route (upload number
+  and CRC, zero without a route), active waypoint and mission phase. A lane with a route loaded
+  that alone differs, before its step, from two other operating lanes that agree among
+  themselves on its route, waypoint and phase shall take their waypoint and phase after
+  FMS_EQ_MS (250 ms).
+- **Rationale:** A lane that has missed a sequencing step, or whose state was upset, rejoins the
+  majority instead of flying another leg; the persistence keeps one-step sequencing lags
+  between lanes from causing an equalisation, and a route is never taken from another lane.
+- **Allocation:** P0 (fcs_fms, fcs_control)
+- **DAL:** A
+
+### HLR-FCS-213 Flight-management disagreement monitor
+
+- **Requirement:** A lane that has differed from another operating lane in active route,
+  waypoint or phase for FMS_DISAGREE_MS (1 s) shall report FLT_FMS_DISAGREE with the
+  disagreeing lanes, show the FMS DISAGREE caution and the maintenance message
+  FMS LANE DISAGREE; the fault shall clear when the lanes agree.
+- **Rationale:** A disagreement that equalisation does not resolve (different routes, or a lane
+  in the minority that does not recover) is shown to the crew and recorded for maintenance.
+- **Allocation:** P0 (monitor), P2 (fault, alert)
+- **DAL:** B
+
+### HLR-FCS-214 16-bit fault codes and fault-log layout
+
+- **Requirement:** FCS fault codes shall be held as 16-bit values wherever they are stored or
+  sent (fault table, fault log, maintenance text). The fault log in NVM shall be serialised byte
+  by byte (little-endian) with a layout version (2): a 20-byte header (marker, version, count,
+  head, power cycles, sequence number, CRC-32) and 20-byte records (sequence number, time, power
+  cycle, 16-bit code, detail, phase, law, lane, CRC-32). A version 1 log shall keep its power
+  cycle count and sequence number and have its records erased.
+- **Rationale:** The fault catalogue holds more than 255 codes; old records with 8-bit codes
+  would be misread with the new layout.
+- **Allocation:** P2 (fcs_maint, fcs_health)
+- **DAL:** B

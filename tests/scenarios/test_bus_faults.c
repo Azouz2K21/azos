@@ -15,7 +15,9 @@
 
 #include "busmon.h"
 #include "commands.h"
+#include "fcs_ccdl.h"
 #include "fcs_internal.h"
+#include "hdlc.h"
 #include "ut.h"
 #include "world.h"
 
@@ -112,7 +114,7 @@ static void dump(int lane)
     printf("\n");
 }
 
-/* @verifies HLR-HAL-020 HLR-HAL-022 HLR-HAL-024 HLR-HAL-025 HLR-HAL-026 HLR-HAL-027 HLR-HAL-028 HLR-HAL-030 HLR-HAL-031 HLR-HAL-032 HLR-HAL-033 HLR-HAL-036 HLR-HAL-039 LLR-HAL-BUS-105 LLR-HAL-BUS-108 LLR-HAL-BUS-119 LLR-HAL-BUS-122 LLR-HAL-BUS-123 LLR-HAL-BUS-124 LLR-HAL-BUS-126 LLR-HAL-BUS-129 LLR-HAL-BUS-131 LLR-HAL-BUS-142 LLR-HAL-BUS-143 LLR-HAL-BUS-144 LLR-HAL-BUS-145 LLR-HAL-BUS-146 LLR-HAL-BUS-147 LLR-HAL-BUS-150 LLR-HAL-BUS-151 LLR-HAL-BUS-154 LLR-HAL-BUS-155 LLR-HAL-BUS-106 LLR-HAL-BUS-107 LLR-HAL-BUS-109 LLR-HAL-BUS-110 LLR-HAL-BUS-111 LLR-HAL-BUS-112 LLR-HAL-BUS-113 LLR-HAL-BUS-115 LLR-HAL-BUS-117 LLR-HAL-BUS-135 LLR-HAL-BUS-149 LLR-HAL-BUS-156 LLR-HAL-BUS-157 LLR-HAL-BUS-161 LLR-HAL-BUS-163 */
+/* @verifies HLR-HAL-020 HLR-HAL-022 HLR-HAL-024 HLR-HAL-025 HLR-HAL-026 HLR-HAL-027 HLR-HAL-028 HLR-HAL-030 HLR-HAL-031 HLR-HAL-032 HLR-HAL-033 HLR-HAL-036 HLR-HAL-039 HLR-HAL-060 HLR-HAL-063 HLR-HAL-064 HLR-FCS-210 LLR-FCS-INP-003 LLR-HAL-BUS-105 LLR-HAL-BUS-108 LLR-HAL-BUS-119 LLR-HAL-BUS-122 LLR-HAL-BUS-123 LLR-HAL-BUS-176 LLR-HAL-BUS-177 LLR-HAL-BUS-183 LLR-HAL-BUS-126 LLR-HAL-BUS-129 LLR-HAL-BUS-131 LLR-HAL-BUS-142 LLR-HAL-BUS-143 LLR-HAL-BUS-144 LLR-HAL-BUS-145 LLR-HAL-BUS-146 LLR-HAL-BUS-147 LLR-HAL-BUS-150 LLR-HAL-BUS-151 LLR-HAL-BUS-154 LLR-HAL-BUS-155 LLR-HAL-BUS-106 LLR-HAL-BUS-107 LLR-HAL-BUS-109 LLR-HAL-BUS-110 LLR-HAL-BUS-111 LLR-HAL-BUS-112 LLR-HAL-BUS-113 LLR-HAL-BUS-115 LLR-HAL-BUS-117 LLR-HAL-BUS-135 LLR-HAL-BUS-149 LLR-HAL-BUS-156 LLR-HAL-BUS-157 LLR-HAL-BUS-161 LLR-HAL-BUS-163 */
 static void b_nominal(void)
 {
     int i;
@@ -152,8 +154,11 @@ static void b_nominal(void)
         UT_NEAR(s->ahrs.theta, L->io.ahrs.theta, 0.01);
         UT_NEAR(s->ahrs.phi, L->io.ahrs.phi, 0.01);
         /* the flight software computes air data from the raw pressures (fcs_cond.c): check the
-         * decoded static pressure label against the air data computer model instead */
-        UT_NEAR(L->io.drv.ext.p_static_pa, d->raw.p_static_pa, 10.0);
+         * decoded raw labels against the air data computer model */
+        UT_NEAR(s->air.p_static, L->io.air.p_static, 10.0);
+        UT_NEAR(s->air.p_total, L->io.air.p_total, 10.0);
+        UT_NEAR(s->air.tat, L->io.air.tat, 0.5);
+        UT_NEAR(s->imu.temp, L->io.imu.temp, 0.2);
         UT_NEAR(s->radalt.height, L->io.radalt.height, 0.5);
         UT_NEAR(s->gnss.pos_n, L->io.gnss.pos_n, 0.5);
         UT_NEAR(s->gnss.pos_e, L->io.gnss.pos_e, 0.5);
@@ -162,17 +167,21 @@ static void b_nominal(void)
         UT_NEAR(s->rotor.nr, L->io.rotor.nr, 0.2);
         UT_NEAR(s->inc.coll, L->io.inc.coll, 0.005);
         UT_NEAR(s->act_pos[0], L->io.act_fb.pos[0], 0.01);
-        /* bus loads within their budgets */
+        /* bus loads within their budgets (design limit 50 %) */
         UT_ASSERT(d->st[BUS_CAN].load > 0.05 && d->st[BUS_CAN].load < 0.5);
+        UT_ASSERT(d->st[BUS_CANB].load > 0.05 && d->st[BUS_CANB].load < 0.5);
         UT_ASSERT(d->st[BUS_CCDL].load > 0.02 && d->st[BUS_CCDL].load < 0.7);
         if (i == 0) {
-            printf("    bus load lane A: CAN %.1f %%, CCDL %.1f %%, AHRS %.1f %%, ADC %.1f %%, RA %.1f %%, GNSS %.1f %%\n",
-                   100.0 * d->st[BUS_CAN].load, 100.0 * d->st[BUS_CCDL].load, 100.0 * d->st[BUS_AHRS].load,
+            printf("    bus load lane A: CAN-A %.1f %%, CAN-B %.1f %%, CCDL %.1f %%, AHRS %.1f %%, ADC %.1f %%, RA %.1f %%, GNSS %.1f %%\n",
+                   100.0 * d->st[BUS_CAN].load, 100.0 * d->st[BUS_CANB].load, 100.0 * d->st[BUS_CCDL].load,
+                   100.0 * d->st[BUS_AHRS].load,
                    100.0 * d->st[BUS_ADC].load, 100.0 * d->st[BUS_RA].load, 100.0 * d->st[BUS_GNSS].load);
         }
         UT_ASSERT(d->st[BUS_AHRS].load > 0.01 && d->st[BUS_AHRS].load < 0.5);
-        UT_EQ(L->io.hw.can.tec, 0);
-        UT_EQ(L->io.hw.can.rec, 0);
+        UT_EQ(L->io.hw.can[BP_CAN_A].tec, 0);
+        UT_EQ(L->io.hw.can[BP_CAN_A].rec, 0);
+        UT_EQ(L->io.hw.can[BP_CAN_B].tec, 0);
+        UT_EQ(L->io.hw.can[BP_CAN_B].rec, 0);
     }
     /* the engines are commanded through the EIU: rotor speed governed */
     UT_ASSERT(heli_nr(&W.heli) > 98.0 && heli_nr(&W.heli) < 102.0);
@@ -200,17 +209,27 @@ static const bus_case_t k_cases[] = {
     { "bus ra B ssm", 4.0, BP_FLT_A429_SSM, SELF, BP_CB_A429_SSM, BP_FLT_CB_A429_SSM, SG_RADALT, false },
     { "bus gnss B sdi", 4.0, BP_FLT_A429_SDI, SELF, BP_CB_A429_REFRESH, BP_FLT_CB_A429_REFRESH, SG_GNSS, false },
     { "bus wrap B off", 4.0, BP_FLT_CB_A429_WRAP, SELF, BP_CB_A429_WRAP, BP_FLT_CB_A429_WRAP, NO_GROUP, false },
-    /* CAN / ARINC 825 */
+    /* CAN-A / ARINC 825: the lane's MCE channels (servo commands, MCE status) */
     { "bus can B ber 0.001", 4.0, BP_FLT_CAN_BUSERR, SELF, NO_CBIT, 0u, NO_GROUP, false },
     { "bus can B drop 0.5", 4.0, BP_FLT_CAN_E2E_LOST, SELF, BP_CB_CAN_E2E, BP_FLT_CB_CAN_E2E, NO_GROUP, false },
-    { "bus can B babble", 4.0, BP_FLT_CAN_ID, SELF, BP_CB_CAN_LOAD, BP_FLT_CB_CAN_LOAD, NO_GROUP, false },
+    /* CAN-A carries about 22 % in the hover: a node winning 75 % of the arbitrations takes it above
+       the 70 % CBIT limit (the default 50 % only doubles it) */
+    { "bus can B babble 0.75", 4.0, BP_FLT_CAN_ID, SELF, BP_CB_CAN_LOAD, BP_FLT_CB_CAN_LOAD, NO_GROUP, false },
     { "bus can B stuck", 4.0, BP_FLT_CAN_E2E_REP, SELF, BP_CB_CAN_E2E, BP_FLT_CB_CAN_E2E, SG_LVDT, false },
-    { "bus can B crc", 4.0, BP_FLT_CAN_E2E_CRC, SELF, BP_CB_CAN_E2E, BP_FLT_CB_CAN_E2E, SG_ENG1, false },
-    { "bus can B rci", 4.0, BP_FLT_CAN_RCI, SELF, BP_CB_CAN_REFRESH, BP_FLT_CB_CAN_REFRESH, SG_ENG2, false },
+    { "bus can B crc", 4.0, BP_FLT_CAN_E2E_CRC, SELF, BP_CB_CAN_E2E, BP_FLT_CB_CAN_E2E, SG_LVDT, false },
+    { "bus can B rci", 4.0, BP_FLT_CAN_RCI, SELF, BP_CB_CAN_REFRESH, BP_FLT_CB_CAN_REFRESH, SG_LVDT, false },
     { "bus can B dlc", 4.0, BP_FLT_CAN_DLC, SELF, BP_CB_CAN_REFRESH, BP_FLT_CB_CAN_REFRESH, SG_LVDT, false },
     { "bus can B busoff", 4.0, BP_FLT_CAN_BUSOFF, SELF, BP_CB_CAN_STATE, BP_FLT_CB_CAN_BUSOFF, SG_LVDT, false },
     { "bus can B off", 4.0, BP_FLT_CAN_TIMEOUT, SELF, BP_CB_CAN_REFRESH, BP_FLT_CB_CAN_REFRESH, SG_LVDT, false },
     { "bus can B echo", 4.0, BP_FLT_CB_CAN_WRAP, SELF, BP_CB_CAN_WRAP, BP_FLT_CB_CAN_WRAP, NO_GROUP, false },
+    /* CAN-B / ARINC 825: EIU, DMU, FQU and MDL (engines, drive train, fuel, route) */
+    { "bus canb B ber 0.001", 4.0, BP_FLT_CAN_BUSERR, SELF, NO_CBIT, 0u, NO_GROUP, false },
+    { "bus canb B babble", 4.0, BP_FLT_CAN_ID, SELF, BP_CB_CAN_LOAD, BP_FLT_CB_CAN_LOAD, NO_GROUP, false },
+    { "bus canb B stuck", 4.0, BP_FLT_CAN_E2E_REP, SELF, BP_CB_CAN_E2E, BP_FLT_CB_CAN_E2E, SG_ENG1, false },
+    { "bus canb B crc", 4.0, BP_FLT_CAN_E2E_CRC, SELF, BP_CB_CAN_E2E, BP_FLT_CB_CAN_E2E, SG_ENG1, false },
+    { "bus canb B rci", 4.0, BP_FLT_CAN_RCI, SELF, BP_CB_CAN_REFRESH, BP_FLT_CB_CAN_REFRESH, SG_ENG2, false },
+    { "bus canb B busoff", 4.0, BP_FLT_CAN_BUSOFF, SELF, BP_CB_CAN_STATE, BP_FLT_CB_CAN_BUSOFF, SG_ENG1, false },
+    { "bus canb B off", 4.0, BP_FLT_CAN_TIMEOUT, SELF, BP_CB_CAN_REFRESH, BP_FLT_CB_CAN_REFRESH, SG_ENG1, false },
     /* CCDL: B's transmitter is faulty, A and C detect it */
     { "bus ccdl B ber 0.0001", 4.0, BP_FLT_CCDL_FCS, PARTNERS, BP_CB_CCDL, BP_FLT_CB_CCDL, NO_GROUP, false },
     { "bus ccdl B babble", 4.0, BP_FLT_CCDL_ABORT, PARTNERS, BP_CB_CCDL, BP_FLT_CB_CCDL, NO_GROUP, true },
@@ -237,7 +256,7 @@ static const bus_case_t k_cases[] = {
     { "bus din B switch 1", 4.0, BP_FLT_DIN_SWITCH, SELF, NO_CBIT, 0u, NO_GROUP, false },
 };
 
-/* @verifies HLR-HAL-021 HLR-HAL-023 HLR-HAL-024 HLR-HAL-025 HLR-HAL-026 HLR-HAL-027 HLR-HAL-028 HLR-HAL-029 HLR-HAL-031 HLR-HAL-035 HLR-HAL-036 HLR-HAL-037 HLR-HAL-038 LLR-HAL-BUS-101 LLR-HAL-BUS-102 LLR-HAL-BUS-114 LLR-HAL-BUS-116 LLR-HAL-BUS-118 LLR-HAL-BUS-120 LLR-HAL-BUS-121 LLR-HAL-BUS-125 LLR-HAL-BUS-127 LLR-HAL-BUS-128 LLR-HAL-BUS-130 LLR-HAL-BUS-132 LLR-HAL-BUS-133 LLR-HAL-BUS-134 LLR-HAL-BUS-136 LLR-HAL-BUS-137 LLR-HAL-BUS-138 LLR-HAL-BUS-139 LLR-HAL-BUS-140 LLR-HAL-BUS-141 LLR-HAL-BUS-148 LLR-HAL-BUS-152 LLR-HAL-BUS-153 */
+/* @verifies HLR-HAL-021 HLR-HAL-023 HLR-HAL-024 HLR-HAL-025 HLR-HAL-026 HLR-HAL-027 HLR-HAL-028 HLR-HAL-029 HLR-HAL-031 HLR-HAL-035 HLR-HAL-036 HLR-HAL-037 HLR-HAL-038 HLR-HAL-060 HLR-HAL-061 HLR-HAL-067 LLR-HAL-BUS-170 LLR-HAL-BUS-101 LLR-HAL-BUS-102 LLR-HAL-BUS-114 LLR-HAL-BUS-116 LLR-HAL-BUS-118 LLR-HAL-BUS-120 LLR-HAL-BUS-121 LLR-HAL-BUS-125 LLR-HAL-BUS-127 LLR-HAL-BUS-128 LLR-HAL-BUS-130 LLR-HAL-BUS-132 LLR-HAL-BUS-133 LLR-HAL-BUS-134 LLR-HAL-BUS-136 LLR-HAL-BUS-137 LLR-HAL-BUS-138 LLR-HAL-BUS-139 LLR-HAL-BUS-140 LLR-HAL-BUS-141 LLR-HAL-BUS-148 LLR-HAL-BUS-152 LLR-HAL-BUS-153 */
 static void b_fault_injection(void)
 {
     unsigned c;
@@ -289,13 +308,102 @@ static void b_fault_injection(void)
     }
 }
 
+/** A fault with this code and detail was tracked by the health partition of the lane. */
+static bool fcs_seen(int lane, fcs_fault_t code, uint8_t detail)
+{
+    const fcs_p2_t *p2 = &W.lane[lane].fcs.p2;
+    uint8_t i;
+    for (i = 0u; i < p2->n_faults; i++) {
+        if ((p2->faults[i].code == (uint16_t)code) && (p2->faults[i].detail == detail)) return true;
+    }
+    return false;
+}
+
+/** Recompute the CRC-32 trailer of a serialised CCDL message. */
+static void reseal(uint8_t *b, uint16_t len)
+{
+    uint32_t c = azos_crc32(0u, b, (azos_size)(len - FCS_CCDL_CRC_BYTES));
+    b[len - 4u] = (uint8_t)c;
+    b[len - 3u] = (uint8_t)(c >> 8);
+    b[len - 2u] = (uint8_t)(c >> 16);
+    b[len - 1u] = (uint8_t)(c >> 24);
+}
+
+/** Lane A's CCDL receiver gets a well-framed HDLC frame from lane B carrying this message,
+ *  queued right behind B's own frames of a minor frame (still in lane A's receive FIFO), so that
+ *  it is the latest one when lane A reads the link; repeated at B's next frames (at most 3 times)
+ *  until lane A has rejected it. */
+static void inject_to_a(uint8_t ch, const uint8_t *msg, uint16_t len)
+{
+    uint8_t wire[BP_HDLC_WIRE_MAX];
+    uint16_t n = hdlc_encode((uint8_t)(BP_HDLC_ADDR_BASE + LANE_B), ch, msg, len, wire, (uint16_t)sizeof(wire));
+    uint16_t i;
+    int k, t;
+    for (t = 0; (t < 3) && (W.lane[0].fcs.p0.ccdl_rej[LANE_B][ch] == 0u); t++) {
+        run(1.0 / WORLD_STEPS_PER_S);
+        for (k = 0; (k < 100) && (W.lane[0].io.hw.ccdl_rx[LANE_B].n == 0u); k++) run(1.0 / WORLD_STEPS_PER_S);
+        for (i = 0; i < n; i++) (void)hal_sitl_fifo_push(&W.lane[0].io.hw.ccdl_rx[LANE_B], wire[i]);
+        for (k = 0; (k < (int)(AZOS_MINOR_US / WORLD_STEP_US)) && (W.lane[0].fcs.p0.ccdl_rej[LANE_B][ch] == 0u); k++) {
+            run(1.0 / WORLD_STEPS_PER_S);
+        }
+    }
+}
+
+/* Messages that pass the link's frame check but not the lanes' message checks: each check has its
+ * own fault, with the channel and sending lane, at the receiving lane only; the link stays in use.
+ * @verifies HLR-FCS-210 HLR-FCS-211 LLR-FCS-CCD-001 LLR-FCS-CCD-003 LLR-FCS-OUT-603 LLR-FCS-HLT-602
+ *           LLR-FCS-HLT-603 LLR-FCS-INP-004 */
+static void b_ccdl_message_checks(void)
+{
+    static const fcs_fault_t k_code[] = { FLT_CCDL_LENGTH, FLT_CCDL_CRC, FLT_CCDL_VERSION, FLT_CCDL_TYPE,
+                                          FLT_CCDL_LANE };
+    const uint8_t detail = (uint8_t)(CCDL_CH_SENSORS * FCS_CCDL_DETAIL_STRIDE + LANE_B);
+    unsigned c, j;
+    boot_hover();
+    for (c = 0; c < UT_COUNT(k_code); c++) {
+        static ccdl_sensor_msg_t m;
+        uint8_t w[FCS_CCDL_SENS_BYTES];
+        uint16_t n;
+        bool bad = false;
+        int i;
+        m = W.lane[LANE_B].fcs.p0.own_sens;
+        n = fcs_ccdl_sens_encode(&m, w);
+        switch (k_code[c]) {
+        case FLT_CCDL_LENGTH: n = (uint16_t)(n - 1u); break;
+        case FLT_CCDL_CRC: w[20] ^= 0x04u; break;
+        case FLT_CCDL_VERSION: w[FCS_CCDL_OFF_VERSION] = (uint8_t)(FCS_CCDL_VERSION + 1u); reseal(w, n); break;
+        case FLT_CCDL_TYPE: w[FCS_CCDL_OFF_TYPE] = FCS_CCDL_TYPE_COMMANDS; reseal(w, n); break;
+        default: w[FCS_CCDL_OFF_LANE] = 2u; reseal(w, n); break;
+        }
+        inject_to_a(CCDL_CH_SENSORS, w, n);
+        run(0.3);
+        CHECK(fcs_seen(0, k_code[c], detail));
+        for (j = 0; j <= c; j++) {
+            CHECK(!fcs_seen(2, k_code[j], detail));
+        }
+        for (j = c + 1u; j < UT_COUNT(k_code); j++) {
+            CHECK(!fcs_seen(0, k_code[j], detail));
+        }
+        /* no HAL frame error: the frame itself was sound */
+        CHECK(count(0, BP_FLT_CCDL_FCS) == 0u);
+        CHECK((W.lane[0].fcs.p0.ccdl_ok & 2u) != 0u);
+        CHECK(relays() == 3);
+        if (bad) {
+            printf("    case %u:\n", c);
+            for (i = 0; i < (int)HAL_LANES; i++) dump(i);
+        }
+    }
+    UT_ASSERT(!W.heli.crashed);
+}
+
 /* @verifies HLR-HAL-022 HLR-HAL-024 HLR-HAL-030 HLR-HAL-032 HLR-HAL-035 HLR-HAL-036 LLR-HAL-BUS-126 LLR-HAL-BUS-127 LLR-HAL-BUS-129 LLR-HAL-BUS-137 LLR-HAL-BUS-151 */
 static void b_busoff_recovery(void)
 {
     boot_hover();
     UT_ASSERT(sim_command(&W, "bus can B busoff"));
     (void)fly(2.0);
-    UT_ASSERT(W.lane[LANE_B].io.hw.can.bus_off);
+    UT_ASSERT(W.lane[LANE_B].io.hw.can[BP_CAN_A].bus_off);
+    UT_ASSERT(!W.lane[LANE_B].io.hw.can[BP_CAN_B].bus_off);
     UT_EQ(cbit(LANE_B, BP_CB_CAN_STATE)->level, BP_CB_LEVEL_FAIL);
     /* lane B cannot command its MCE channels: they time out and it disengages */
     UT_ASSERT(!W.lane[LANE_B].relay);
@@ -303,8 +411,8 @@ static void b_busoff_recovery(void)
     UT_ASSERT(sim_command(&W, "bus clear"));
     (void)fly(3.0);
     /* 128 x 11 recessive bits, then the controller rejoins and the data is valid again */
-    UT_ASSERT(!W.lane[LANE_B].io.hw.can.bus_off);
-    UT_EQ(W.lane[LANE_B].io.hw.can.tec, 0);
+    UT_ASSERT(!W.lane[LANE_B].io.hw.can[BP_CAN_A].bus_off);
+    UT_EQ(W.lane[LANE_B].io.hw.can[BP_CAN_A].tec, 0);
     UT_EQ(cbit(LANE_B, BP_CB_CAN_STATE)->level, BP_CB_LEVEL_PASS);
     UT_ASSERT((W.lane[LANE_B].fcs.p0.own_sens.valid & (1u << SG_LVDT)) != 0u);
     UT_ASSERT((W.lane[LANE_B].fcs.p0.own_sens.valid & (1u << SG_ENG1)) != 0u);
@@ -346,7 +454,12 @@ static void b_fault_log_records(void)
         UT_ASSERT(strstr(mon, "\"type\":\"bus\"") != NULL);
         UT_ASSERT(strstr(mon, "A429 parity") != NULL);
         UT_ASSERT(strstr(mon, "pressure altitude") != NULL);
-        UT_ASSERT(strstr(mon, "MCE fast status") != NULL);
+        UT_ASSERT(strstr(mon, "MCE status 1") != NULL);
+        /* both CAN controllers and the status of every label and message */
+        UT_ASSERT(strstr(mon, "\"name\":\"CAN-B\"") != NULL);
+        UT_ASSERT(strstr(mon, "\"msgs\":[[\"ahrs\",\"324\"") != NULL);
+        UT_ASSERT(strstr(mon, "\"engine data 3, ENG 2\",\"rx\"") != NULL);
+        UT_ASSERT(strstr(mon, "\"route segment\",\"rx\"") != NULL);
     }
     UT_ASSERT(sim_command(&W, "bus watch off"));
     UT_EQ(busmon_json(&W, buf, sizeof(buf)), 0);
@@ -365,6 +478,7 @@ void suite_bus_faults(void)
         { "buses: every injected bus fault detected by the lane's software", b_fault_injection },
         { "buses: CAN bus-off disengages the lane, recovery after the fault", b_busoff_recovery },
         { "buses: fault records, CBIT table and bus monitor", b_fault_log_records },
+        { "buses: CCDL message checks (length, CRC, version, type, lane) end to end", b_ccdl_message_checks },
     };
     (void)ut_run("Avionics buses in the loop", cases, UT_COUNT(cases));
 }

@@ -9,45 +9,9 @@
 #include <string.h>
 
 #include "fcs_internal.h"
+#include "fcs_maint_params.h"
+#include "fcs_ser.h"
 #include "fcs_util.h"
-
-/** Fault-log header marker ("AZFL"). */
-#define LOG_MAGIC 0x4C465A41u
-/** Fault-log format version. */
-#define LOG_VERSION 1u
-/** NVM address of the fault-log header. */
-#define LOG_HDR_ADDR 0u
-/** NVM address of the first fault record. */
-#define LOG_REC_ADDR 64u
-/** Fault records held (oldest overwritten). */
-#define LOG_CAP 256u
-/** Records listed by the faultlog command. */
-#define LOG_LIST 20u
-
-/** Fault-log header in NVM. */
-typedef struct {
-    uint32_t magic;          /**< LOG_MAGIC. */
-    uint16_t version;        /**< LOG_VERSION. */
-    uint16_t count;          /**< Records held. */
-    uint16_t head;           /**< Next record slot. */
-    uint16_t power_cycles;   /**< Power-ups recorded. */
-    uint32_t seq;            /**< Next record sequence number. */
-    uint32_t crc;            /**< CRC-32 of the bytes before this field. */
-} log_hdr_t;
-
-/** Fault record in NVM. */
-typedef struct {
-    uint32_t seq;            /**< Sequence number. */
-    uint32_t time_cs;        /**< Time since power-up, 10 ms. */
-    uint16_t power_cycle;    /**< Power-up of the record. */
-    uint8_t code;            /**< fcs_fault_t. */
-    uint8_t detail;          /**< Fault detail. */
-    uint8_t phase;           /**< Flight phase. */
-    uint8_t law;             /**< Control law in use. */
-    uint8_t lane;            /**< Recording lane. */
-    uint8_t pad;             /**< Alignment. */
-    uint32_t crc;            /**< CRC-32 of the bytes before this field. */
-} log_rec_t;
 
 /** Text line under construction. */
 typedef struct {
@@ -148,9 +112,11 @@ static void put_x(line_t *ln, uint32_t v)
  *      unknown code.
  * @llr LLR-FCS-MNT-601 fcs_fault_name shall name each actuator and MCE fault code (FLT_MCE_*,
  *      FLT_ACT_*) distinctly.
- * @trace HLR-FCS-062, HLR-FCS-179, HLR-FCS-202
+ * @llr LLR-FCS-MNT-602 fcs_fault_name shall name each CCDL message fault (FLT_CCDL_*) and the FMS
+ *      lane disagreement (FLT_FMS_DISAGREE) distinctly.
+ * @trace HLR-FCS-062, HLR-FCS-179, HLR-FCS-202, HLR-FCS-211, HLR-FCS-213
  */
-const char *fcs_fault_name(uint8_t code)
+const char *fcs_fault_name(azos_u16 code)
 {
     const char *n = "FAULT";
     switch (code) {
@@ -251,6 +217,12 @@ const char *fcs_fault_name(uint8_t code)
     case FLT_FMS_NAV_LOST: n = "FMS NAV INVALID"; break;
     case FLT_FMS_NAV_RANGE: n = "FMS NAV RANGE"; break;
     case FLT_FMS_ELEV: n = "FMS FIELD ELEVATION"; break;
+    case FLT_FMS_DISAGREE: n = "FMS LANE DISAGREE"; break;
+    case FLT_CCDL_LENGTH: n = "CCDL MSG LENGTH"; break;
+    case FLT_CCDL_CRC: n = "CCDL MSG CRC"; break;
+    case FLT_CCDL_VERSION: n = "CCDL MSG VERSION"; break;
+    case FLT_CCDL_TYPE: n = "CCDL MSG TYPE"; break;
+    case FLT_CCDL_LANE: n = "CCDL MSG LANE"; break;
     default: break;
     }
     return n;
@@ -317,53 +289,76 @@ void fcs_maint_reply(fcs_lane_t *l, const char *text)
 /**
  * @brief Write the fault-log header from the P2 state.
  *
- * @llr LLR-FCS-LOG-001 write_header shall write the marker, version, record count, head, power
- *      cycles, next sequence number and a CRC-32 of these to NVM.
- * @trace HLR-FCS-062
+ * @llr LLR-FCS-LOG-001 write_header shall serialise byte by byte (fcs_ser.h, LOG_HDR_BYTES) the
+ *      marker, LOG_VERSION, record count, head, power cycles, next sequence number and a CRC-32
+ *      of these, and write them to NVM.
+ * @trace HLR-FCS-062, HLR-FCS-214
  */
 static void write_header(const fcs_lane_t *l)
 {
     const fcs_p2_t *p2 = &l->p2;
-    log_hdr_t h;
-    (void)memset(&h, 0, sizeof(h));
-    h.magic = LOG_MAGIC;
-    h.version = LOG_VERSION;
-    h.count = p2->log_count;
-    h.head = p2->log_head;
-    h.power_cycles = p2->power_cycles;
-    h.seq = p2->log_seq;
-    h.crc = azos_crc32(0u, &h, offsetof(log_hdr_t, crc));
-    (void)l->hal->ops->nvm_write(l->hal->ctx, LOG_HDR_ADDR, &h, (uint32_t)sizeof(h));
+    azos_u8 b[LOG_HDR_BYTES];
+    fcs_wr_t w;
+    fcs_wr_init(&w, b, (azos_u16)LOG_HDR_BYTES);
+    fcs_wr_u32(&w, LOG_MAGIC);
+    fcs_wr_u16(&w, (azos_u16)LOG_VERSION);
+    fcs_wr_u16(&w, p2->log_count);
+    fcs_wr_u16(&w, p2->log_head);
+    fcs_wr_u16(&w, p2->power_cycles);
+    fcs_wr_u32(&w, p2->log_seq);
+    fcs_wr_crc(&w);
+    (void)l->hal->ops->nvm_write(l->hal->ctx, LOG_HDR_ADDR, b, (azos_u32)w.n);
 }
 
 /**
  * @brief Open the fault log at power-up.
  *
- * @llr LLR-FCS-LOG-002 fcs_log_init shall read the header; when its marker, version or CRC is
- *      wrong or its count or head exceeds LOG_CAP, the log shall be formatted empty with the
- *      sequence number 1. It shall then add one to the power-cycle count and write the header.
- * @trace HLR-FCS-062
+ * @llr LLR-FCS-LOG-002 fcs_log_init shall read and deserialise the header; when the read fails,
+ *      or its marker or CRC is wrong, or its count or head exceeds LOG_CAP, or its version is
+ *      neither LOG_VERSION nor LOG_VERSION_V1, the log shall be formatted empty with the sequence
+ *      number 1 and no power cycle. A version LOG_VERSION_V1 header (8-bit fault codes) shall keep
+ *      its power-cycle count and sequence number and erase its records (count and head 0). It
+ *      shall then add one to the power-cycle count and write the header (LOG_VERSION).
+ * @trace HLR-FCS-062, HLR-FCS-214
  */
 void fcs_log_init(fcs_lane_t *l)
 {
     fcs_p2_t *p2 = &l->p2;
-    log_hdr_t h;
-    bool ok;
-    (void)memset(&h, 0, sizeof(h));
-    ok = (l->hal->ops->nvm_read(l->hal->ctx, LOG_HDR_ADDR, &h, (uint32_t)sizeof(h)) == HAL_OK) &&
-         (h.magic == LOG_MAGIC) && (h.version == LOG_VERSION) &&
-         (h.crc == azos_crc32(0u, &h, offsetof(log_hdr_t, crc))) && (h.count <= LOG_CAP) &&
-         (h.head < LOG_CAP);
-    if (ok) {
-        p2->log_count = h.count;
-        p2->log_head = h.head;
-        p2->log_seq = h.seq;
-        p2->power_cycles = h.power_cycles;
+    azos_u8 b[LOG_HDR_BYTES];
+    fcs_rd_t r;
+    azos_u32 magic;
+    azos_u16 version;
+    azos_u16 count;
+    azos_u16 head;
+    azos_u16 cycles;
+    azos_u32 seq;
+    azos_bool ok;
+    (void)memset(b, 0, sizeof(b));
+    ok = (l->hal->ops->nvm_read(l->hal->ctx, LOG_HDR_ADDR, b, (azos_u32)LOG_HDR_BYTES) == HAL_OK) &&
+         fcs_crc_ok(b, (azos_u16)LOG_HDR_BYTES);
+    fcs_rd_init(&r, b, (azos_u16)LOG_HDR_BYTES);
+    magic = fcs_rd_u32(&r);
+    version = fcs_rd_u16(&r);
+    count = fcs_rd_u16(&r);
+    head = fcs_rd_u16(&r);
+    cycles = fcs_rd_u16(&r);
+    seq = fcs_rd_u32(&r);
+    ok = ok && (magic == LOG_MAGIC) && (count <= LOG_CAP) && (head < LOG_CAP);
+    p2->log_count = 0u;
+    p2->log_head = 0u;
+    p2->log_seq = 1u;
+    p2->power_cycles = 0u;
+    if (ok && (version == (azos_u16)LOG_VERSION)) {
+        p2->log_count = count;
+        p2->log_head = head;
+        p2->log_seq = seq;
+        p2->power_cycles = cycles;
+    } else if (ok && (version == (azos_u16)LOG_VERSION_V1)) {
+        /* migration: the version 1 records hold 8-bit codes and the old layout; erase them */
+        p2->log_seq = seq;
+        p2->power_cycles = cycles;
     } else {
-        p2->log_count = 0u;
-        p2->log_head = 0u;
-        p2->log_seq = 1u;
-        p2->power_cycles = 0u;
+        /* no valid log: formatted empty */
     }
     p2->power_cycles++;
     write_header(l);
@@ -373,12 +368,12 @@ void fcs_log_init(fcs_lane_t *l)
  * @brief Write the oldest queued fault to the log.
  *
  * @llr LLR-FCS-LOG-003 fcs_log_write_pending shall, when a fault is queued, remove the oldest
- *      from the queue and write a record with the next sequence number, the time since
- *      power-up, the power cycle, the fault code and detail, the flight phase and law, the lane
- *      and a CRC-32, at the head slot; advance the head (wrapping at LOG_CAP), count (up to
- *      LOG_CAP) and sequence number; write the header; and return true. With none queued it
- *      shall return false.
- * @trace HLR-FCS-062
+ *      from the queue and write a record, serialised byte by byte (fcs_ser.h, LOG_REC_BYTES),
+ *      with the next sequence number, the time since power-up in 10 ms, the power cycle, the
+ *      16-bit fault code and the detail, the flight phase and law, the lane and a CRC-32, at the
+ *      head slot; advance the head (wrapping at LOG_CAP), count (up to LOG_CAP) and sequence
+ *      number; write the header; and return true. With none queued it shall return false.
+ * @trace HLR-FCS-062, HLR-FCS-214
  */
 bool fcs_log_write_pending(fcs_lane_t *l)
 {
@@ -386,21 +381,21 @@ bool fcs_log_write_pending(fcs_lane_t *l)
     bool wrote = false;
     if (p2->n_pending > 0u) {
         const fcs_fault_entry_t *f = &p2->faults[p2->pending[0]];
-        log_rec_t r;
+        azos_u8 b[LOG_REC_BYTES];
+        fcs_wr_t w;
         uint8_t i;
-        (void)memset(&r, 0, sizeof(r));
-        r.seq = p2->log_seq;
-        r.time_cs = (uint32_t)(((uint64_t)p2->uptime_frames * AZOS_MINOR_US) / 10000u);
-        r.power_cycle = p2->power_cycles;
-        r.code = f->code;
-        r.detail = f->detail;
-        r.phase = p2->fcs_ok ? p2->fcs.phase : (uint8_t)PH_POWER_UP;
-        r.law = p2->fcs_ok ? p2->fcs.law_active : (uint8_t)LAW_NORMAL;
-        r.lane = l->lane;
-        r.crc = azos_crc32(0u, &r, offsetof(log_rec_t, crc));
-        (void)l->hal->ops->nvm_write(l->hal->ctx,
-                                     LOG_REC_ADDR + ((uint32_t)p2->log_head * (uint32_t)sizeof(r)),
-                                     &r, (uint32_t)sizeof(r));
+        fcs_wr_init(&w, b, (azos_u16)LOG_REC_BYTES);
+        fcs_wr_u32(&w, p2->log_seq);
+        fcs_wr_u32(&w, (azos_u32)(((azos_u64)p2->uptime_frames * AZOS_MINOR_US) / LOG_US_PER_CS));
+        fcs_wr_u16(&w, p2->power_cycles);
+        fcs_wr_u16(&w, f->code);
+        fcs_wr_u8(&w, f->detail);
+        fcs_wr_u8(&w, p2->fcs_ok ? p2->fcs.phase : (azos_u8)PH_POWER_UP);
+        fcs_wr_u8(&w, p2->fcs_ok ? p2->fcs.law_active : (azos_u8)LAW_NORMAL);
+        fcs_wr_u8(&w, l->lane);
+        fcs_wr_crc(&w);
+        (void)l->hal->ops->nvm_write(l->hal->ctx, LOG_REC_ADDR + ((azos_u32)p2->log_head * LOG_REC_BYTES), b,
+                                     (azos_u32)w.n);
         for (i = 1u; i < p2->n_pending; i++) {
             p2->pending[i - 1u] = p2->pending[i];
         }
@@ -441,41 +436,52 @@ void fcs_log_clear(fcs_lane_t *l)
  * @brief Format one fault-log record.
  *
  * @llr LLR-FCS-LOG-005 fcs_log_read shall return false when age is not below the record count;
- *      otherwise it shall read the record written age records before the newest and format its
- *      sequence number, power cycle, time, fault name, code, detail and phase, or "CORRUPT
- *      RECORD" when its CRC does not match, and return true.
- * @trace HLR-FCS-062, HLR-FCS-082
+ *      otherwise it shall read the record written age records before the newest, deserialise it
+ *      (LLR-FCS-LOG-003) and format its sequence number, power cycle, time, fault name, code,
+ *      detail and phase, or "CORRUPT RECORD" when its CRC does not match, and return true.
+ * @trace HLR-FCS-062, HLR-FCS-082, HLR-FCS-214
  */
 bool fcs_log_read(fcs_lane_t *l, uint16_t age, char *text, uint32_t size)
 {
     const fcs_p2_t *p2 = &l->p2;
     bool ok = false;
     if ((age < p2->log_count) && (text != NULL) && (size > 1u)) {
-        uint32_t slot = ((uint32_t)p2->log_head + LOG_CAP - 1u - (uint32_t)age) % LOG_CAP;
-        log_rec_t r;
+        azos_u32 slot = ((azos_u32)p2->log_head + LOG_CAP - 1u - (azos_u32)age) % LOG_CAP;
+        azos_u8 b[LOG_REC_BYTES];
         line_t ln;
         ln.buf = text;
         ln.size = size;
         ln.len = 0u;
         text[0] = '\0';
-        (void)memset(&r, 0, sizeof(r));
-        (void)l->hal->ops->nvm_read(l->hal->ctx, LOG_REC_ADDR + (slot * (uint32_t)sizeof(r)), &r,
-                                    (uint32_t)sizeof(r));
-        if (r.crc == azos_crc32(0u, &r, offsetof(log_rec_t, crc))) {
+        (void)memset(b, 0, sizeof(b));
+        (void)l->hal->ops->nvm_read(l->hal->ctx, LOG_REC_ADDR + (slot * LOG_REC_BYTES), b, (azos_u32)LOG_REC_BYTES);
+        if (fcs_crc_ok(b, (azos_u16)LOG_REC_BYTES)) {
+            fcs_rd_t r;
+            azos_u32 seq;
+            azos_u32 time_cs;
+            azos_u16 cycle;
+            azos_u16 code;
+            azos_u8 detail;
+            fcs_rd_init(&r, b, (azos_u16)LOG_REC_BYTES);
+            seq = fcs_rd_u32(&r);
+            time_cs = fcs_rd_u32(&r);
+            cycle = fcs_rd_u16(&r);
+            code = fcs_rd_u16(&r);
+            detail = fcs_rd_u8(&r);
             put_s(&ln, "#");
-            put_u(&ln, r.seq);
+            put_u(&ln, seq);
             put_s(&ln, " PC");
-            put_u(&ln, r.power_cycle);
+            put_u(&ln, cycle);
             put_s(&ln, " T+");
-            put_u(&ln, r.time_cs / 100u);
+            put_u(&ln, time_cs / LOG_CS_PER_S);
             put_s(&ln, "s ");
-            put_s(&ln, fcs_fault_name(r.code));
+            put_s(&ln, fcs_fault_name(code));
             put_s(&ln, " (");
-            put_u(&ln, r.code);
+            put_u(&ln, code);
             put_s(&ln, "/");
-            put_u(&ln, r.detail);
+            put_u(&ln, detail);
             put_s(&ln, ") ");
-            put_s(&ln, phase_name(r.phase));
+            put_s(&ln, phase_name(fcs_rd_u8(&r)));
         } else {
             put_s(&ln, "CORRUPT RECORD");
         }

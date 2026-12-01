@@ -5,7 +5,9 @@
  */
 #include <string.h>
 
+#include "fcs_ccdl.h"
 #include "fcs_drivetrain.h"
+#include "fcs_maint_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
@@ -81,14 +83,14 @@ void fcs_fault_set(fcs_p2_t *p2, fcs_fault_t code, uint8_t detail, bool active)
     uint8_t i;
     fcs_fault_entry_t *f = NULL;
     for (i = 0u; (i < p2->n_faults) && (f == NULL); i++) {
-        if ((p2->faults[i].code == (uint8_t)code) && (p2->faults[i].detail == detail)) {
+        if ((p2->faults[i].code == (azos_u16)code) && (p2->faults[i].detail == detail)) {
             f = &p2->faults[i];
         }
     }
     if ((f == NULL) && active && (p2->n_faults < FCS_FAULTS_MAX)) {
         f = &p2->faults[p2->n_faults];
         (void)memset(f, 0, sizeof(*f));
-        f->code = (uint8_t)code;
+        f->code = (azos_u16)code;
         f->detail = detail;
         p2->n_faults++;
     }
@@ -115,7 +117,7 @@ static bool fault_active(const fcs_p2_t *p2, fcs_fault_t code, uint8_t detail)
     uint8_t i;
     for (i = 0u; i < p2->n_faults; i++) {
         const fcs_fault_entry_t *f = &p2->faults[i];
-        if (f->active && (f->code == (uint8_t)code) && ((detail == 0xFFu) || (f->detail == detail))) {
+        if (f->active && (f->code == (azos_u16)code) && ((detail == 0xFFu) || (f->detail == detail))) {
             a = true;
         }
     }
@@ -193,7 +195,7 @@ static void os_events(fcs_lane_t *l)
 static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
 {
     const uint8_t *d = m->detail;
-    uint16_t a = m->active;
+    azos_u32 a = m->active;
     fcs_fault_set(p2, FLT_FMS_ROUTE_CRC, d[FMS_FLT_ROUTE_CRC], (a & (1u << FMS_FLT_ROUTE_CRC)) != 0u);
     fcs_fault_set(p2, FLT_FMS_ROUTE_COUNT, d[FMS_FLT_ROUTE_COUNT], (a & (1u << FMS_FLT_ROUTE_COUNT)) != 0u);
     fcs_fault_set(p2, FLT_FMS_ROUTE_VALUE, d[FMS_FLT_ROUTE_VALUE], (a & (1u << FMS_FLT_ROUTE_VALUE)) != 0u);
@@ -211,6 +213,34 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
     fcs_fault_set(p2, FLT_FMS_NAV_LOST, d[FMS_FLT_NAV_LOST], (a & (1u << FMS_FLT_NAV_LOST)) != 0u);
     fcs_fault_set(p2, FLT_FMS_NAV_RANGE, d[FMS_FLT_NAV_RANGE], (a & (1u << FMS_FLT_NAV_RANGE)) != 0u);
     fcs_fault_set(p2, FLT_FMS_ELEV, d[FMS_FLT_ELEV], (a & (1u << FMS_FLT_ELEV)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_DISAGREE, d[FMS_FLT_DISAGREE], (a & (1u << FMS_FLT_DISAGREE)) != 0u);
+}
+
+/**
+ * @brief Record the CCDL message rejections reported by P0.
+ *
+ * @llr LLR-FCS-HLT-602 ccdl_faults shall set or clear, for each sending lane and CCDL channel,
+ *      the fault of each receive check (FLT_CCDL_LENGTH, FLT_CCDL_CRC, FLT_CCDL_VERSION,
+ *      FLT_CCDL_TYPE, FLT_CCDL_LANE) from the matching bit of the rejected-message indication in
+ *      the FCS status, with the detail channel * FCS_CCDL_DETAIL_STRIDE + lane.
+ * @trace HLR-FCS-211
+ */
+static void ccdl_faults(fcs_p2_t *p2, const msg_fcs_status_t *s)
+{
+    static const fcs_fault_t k_code[FCS_CCDL_RESULTS] = {
+        FLT_NONE, FLT_CCDL_LENGTH, FLT_CCDL_CRC, FLT_CCDL_VERSION, FLT_CCDL_TYPE, FLT_CCDL_LANE
+    };
+    azos_u8 j;
+    azos_u8 ch;
+    azos_u8 r;
+    for (j = 0u; j < (azos_u8)HAL_LANES; j++) {
+        for (ch = 0u; ch < (azos_u8)CCDL_CHANNELS; ch++) {
+            azos_u8 detail = (azos_u8)((ch * FCS_CCDL_DETAIL_STRIDE) + j);
+            for (r = (azos_u8)FCS_CCDL_E_LENGTH; r < (azos_u8)FCS_CCDL_RESULTS; r++) {
+                fcs_fault_set(p2, k_code[r], detail, (s->ccdl_rej[j][ch] & (azos_u8)(1u << r)) != 0u);
+            }
+        }
+    }
 }
 
 /**
@@ -243,7 +273,10 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
  *      oil and fuel detections as faults (LLR-FCS-HLT-501).
  * @llr LLR-FCS-HLT-601 With FCS status available, CBIT shall set the actuator and MCE channel
  *      faults of fcs_act_cbit.
- * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197
+ * @llr LLR-FCS-HLT-603 With FCS status available, CBIT shall report the flight-management faults
+ *      (fms_faults) and the CCDL message rejections (ccdl_faults).
+ * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197,
+ *        HLR-FCS-211, HLR-FCS-213
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -301,6 +334,7 @@ void fcs_proc_cbit(void *arg)
         fcs_fault_set(p2, FLT_CUE_NAV_DATA, l->lane, (s->cue_fault & CUE_FLT_NAV) != 0u);
         fcs_act_cbit(l);
         fms_faults(p2, &s->fms);
+        ccdl_faults(p2, s);
     }
     if (p2->eng_ok) {
         for (j = 0u; j < HAL_ENGINES; j++) {
@@ -364,7 +398,8 @@ static bool eng_starting(uint8_t st)
  * @llr LLR-FCS-CAS-601 The actuator alerts shall be set by fcs_act_cas.
  * @llr LLR-FCS-CAS-503 The drive-train, engine oil and fuel alerts shall be evaluated last
  *      (LLR-FCS-CAS-501, 502) from the engine status.
- * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181
+ * @llr LLR-FCS-CAS-603 FMS DISAGREE shall be on while FLT_FMS_DISAGREE is active.
+ * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT])
 {
@@ -431,6 +466,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
     cond[CAS_AP_DISC] = p2->fcs_ok && s->ap_disc;
     cond[CAS_FCC_FAULT_LOGGED] = p2->fcs_ok && s->on_ground && !p2->maint && (p2->log_count > 0u) &&
                                  (p2->n_faults > 0u);
+    cond[CAS_FMS_DISAGREE] = fault_active(p2, FLT_FMS_DISAGREE, FCS_DETAIL_ANY);
     fcs_act_cas(l, cond);
     fcs_dt_cas(&e->dt, p2->eng_ok, cond);
 }

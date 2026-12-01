@@ -41,6 +41,7 @@ typedef enum {
     FMS_FLT_NAV_RANGE,      /**< Navigation data not finite: FMS step skipped. */
     FMS_FLT_ELEV,           /**< Ground elevation from the radar altimeter differs from the
                                  flight-plan aerodrome elevation. detail: 1 departure, 2 destination. */
+    FMS_FLT_DISAGREE,       /**< Lanes disagree on the active route, leg or phase. detail: lane bits. */
     FMS_FLT_COUNT
 } fcs_fms_flt_t;
 
@@ -54,7 +55,7 @@ enum {
 
 /** FMS faults reported to P2 (bit f of active: fault f active, with detail[f]). */
 typedef struct {
-    uint16_t active;                 /**< Active faults, bit per fcs_fms_flt_t. */
+    azos_u32 active;                 /**< Active faults, bit per fcs_fms_flt_t. */
     uint8_t detail[FMS_FLT_COUNT];   /**< Detail of each fault. */
 } fcs_fms_faults_t;
 
@@ -150,6 +151,12 @@ typedef struct {
     uint32_t peer_crc[FMS_PEERS];  /**< Their route CRCs. */
     uint8_t peer_stat[FMS_PEERS];  /**< Their validation results (fcs_route_stat_t). */
     uint8_t peer_lane[FMS_PEERS];  /**< Their lane numbers. */
+    azos_u8 n_eq;                  /**< Other lanes with a fresh command message, operating. */
+    azos_u32 eq_id[FMS_PEERS];     /**< Their active (loaded) route upload numbers, 0 for none. */
+    azos_u32 eq_crc[FMS_PEERS];    /**< Their active route CRCs. */
+    azos_u8 eq_leg[FMS_PEERS];     /**< Their active waypoints. */
+    azos_u8 eq_phase[FMS_PEERS];   /**< Their mission phases (fcs_fms_phase_t). */
+    azos_u8 eq_lane[FMS_PEERS];    /**< Their lane numbers. */
     bool engaged;        /**< FMS mode engaged. */
     bool on_ground;      /**< Weight on wheels. */
     bool gnd_run;        /**< Flight phase GROUND_RUN (rotor at flight speed on the ground). */
@@ -235,6 +242,11 @@ typedef struct {
     fcs_fms_cmd_t cmd;           /**< Commands to the guidance. */
     fcs_fms_tlm_t tlm;           /**< Telemetry. */
     fcs_fms_faults_t flt;        /**< Faults reported to P2. */
+    /* Cross-lane state equalisation */
+    azos_u16 eq_timer;           /**< Consecutive steps this lane alone differs from agreeing lanes. */
+    azos_u16 dis_timer;          /**< Consecutive steps with another lane disagreeing. */
+    azos_u16 eq_count;           /**< Equalisations made (state taken from the other lanes). */
+    azos_u8 dis_lanes;           /**< Lanes disagreeing in the last step, bit per lane. */
 } fcs_fms_t;
 
 /** Turn plan of a fly-by waypoint (fcs_fms_turn_plan). */

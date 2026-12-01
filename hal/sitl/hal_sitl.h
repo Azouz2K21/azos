@@ -44,27 +44,27 @@ typedef struct {
     bool imu_ok, ahrs_ok, air_ok, radalt_ok, gnss_ok, inc_ok, rotor_ok; /**< Device valid. */
     bool eng_ok[HAL_ENGINES];              /**< Engine data valid. */
     bool act_fb_ok;                        /**< Actuator feedback valid. */
-    /* Engine monitoring, transmission and fuel sensors: read directly by the HAL (no bus model
-     * yet; mapping them onto the CAN engine and airframe buses is a follow-up). */
+    /* Engine monitoring, transmission and fuel sensors: put on CAN-B by the simulator's EIU, DMU
+     * and FQU models (engine data 2 and 3, drive train 1-3, fuel quantity and switches). */
     hal_engine_mon_t eng_mon[HAL_ENGINES]; /**< Engine monitoring sensors. */
     hal_drivetrain_t drivetrain;           /**< Transmission sensors. */
     hal_fuel_t fuel;                       /**< Fuel system sensors. */
     bool eng_mon_ok[HAL_ENGINES];          /**< Engine monitoring data valid. */
     bool drivetrain_ok, fuel_ok;           /**< Transmission and fuel data valid. */
-    /* Magnetometer and the raw sensor fields of hal_imu_t and hal_air_t (sim/sensors.c): read
-     * directly by the HAL; carrying them in the SPI and ARINC 429 frames is a follow-up. */
+    /* Magnetometer: put in its SPI frame by the simulator's device model (the IMU temperature,
+     * status and self-test go in the IMU burst, the raw air data in ARINC 429 labels 242, 246,
+     * 211, 263 and 264). */
     hal_mag_t mag;                         /**< Magnetometer. */
     bool mag_ok;                           /**< Magnetometer valid. */
     hal_sitl_mailbox_t ccdl_rx[HAL_LANES][HAL_CCDL_CHANNELS]; /**< Decoded by the HAL from the CCDL, by sender and channel. */
     char maint_in[HAL_MAINT_MAX];          /**< Maintenance line waiting for the lane. */
     uint16_t maint_in_len;                 /**< Its length, 0 when none. */
     bool fail_ram, fail_rom, fail_wdg, fail_io; /**< BIT failure injection. */
-    hal_route_t route;                     /**< Mission data loader: latest uploaded route. */
+    hal_route_t route;                     /**< Mission data loader: latest uploaded route (sent on CAN-B in segments). */
     bool route_ok;                         /**< A route has been uploaded. */
     uint32_t rom_crc;                      /**< Program CRC stored at build time. */
     /* Outputs. act_cmd and eng_cmd are written by the simulator's actuator (MCE) and engine
-     * interface models from the CAN commands they receive, not by the HAL; only act_cmd.mce (the
-     * MCE command protocol, not carried by the CAN servo command frame) is written by the HAL. */
+     * interface models from the CAN commands they receive, not by the HAL. */
     hal_act_cmd_t act_cmd;                 /**< Servo commands as received by the MCEs (engage: interlock). */
     hal_engine_cmd_t eng_cmd;              /**< Engine commands as received by the EIUs. */
     hal_annunc_t annunc;                   /**< Crew annunciator outputs. */
@@ -110,6 +110,11 @@ hal_status_t hal_sitl_nvm_read(void *ctx, uint32_t addr, void *buf, uint32_t len
 hal_status_t hal_sitl_nvm_write(void *ctx, uint32_t addr, const void *buf, uint32_t len);
 hal_status_t hal_sitl_bit_io(void *ctx);
 hal_status_t hal_sitl_annunc_write(void *ctx, const hal_annunc_t *a);
+hal_status_t hal_sitl_engine_mon_read(void *ctx, azos_u8 eng, hal_engine_mon_t *out);
+hal_status_t hal_sitl_drivetrain_read(void *ctx, hal_drivetrain_t *out);
+hal_status_t hal_sitl_fuel_read(void *ctx, hal_fuel_t *out);
+hal_status_t hal_sitl_mag_read(void *ctx, hal_mag_t *out);
+hal_status_t hal_sitl_route_read(void *ctx, hal_route_t *out);
 void hal_sitl_bus_service(hal_sitl_io_t *r);
 /* The FRAM bytes addr..addr+len-1 were written outside the HAL (the processor port's AZOS
  * fault-log window): the NVM CBIT learns those pages again. */

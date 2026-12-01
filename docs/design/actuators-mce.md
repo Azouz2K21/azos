@@ -54,8 +54,8 @@ flowchart LR
         LV --> MC
     end
 
-    LA -->|"command 160 Hz, 10 B, CRC-32<br/>engage discrete"| MA
-    MA -->|"status 1.6 kHz, 48 B, CRC-32"| LA
+    LA -->|"CAN-A servo command 160 Hz<br/>engage discrete"| MA
+    MA -->|"CAN-A MCE status 1 and 2"| LA
     LB --> MB
     MB --> LB
     LC --> MC
@@ -94,45 +94,22 @@ electrical, valve and motor dynamics.
 
 ## 2 Actuator bus messages
 
-Both messages are serialised byte by byte, little-endian. The check word is CRC-32 (reflected
-polynomial 0xEDB88320, as `azos_crc32`) over the bytes below. The actuator index and lane are
-included in the CRC, so a message delivered to the wrong channel fails its check. The airborne
-code builds the bytes field by field (`fcs_act_cmd_check`, `fcs_act_status_check`). The
-simulator has its own table-driven CRC (`mce_cmd_check`, `mce_status_check`), so the two sides
-are written independently.
+The lane and its channel of each actuator talk over CAN-A (1 Mbit/s, one bus per lane). The
+frames are defined once in `hal/drivers/bus_icd.c` and encoded and decoded by one module,
+`hal/drivers/mce_icd.c`, used by the FCC HAL and by the simulated MCE firmware alike. Each
+frame carries the ARINC 825 end-to-end protection (CRC-8 and alive counter, with the data ID of
+the actuator and lane, so a frame delivered to the wrong channel fails its check). Byte layouts,
+scaling and response times: `docs/icd/avionics-buses.md`, section 3.
 
-**Command, lane to channel, every FCC frame (160 Hz): `hal_mce_cmd_t`, 10 bytes in the check.**
-
-| Byte | Field | Unit / meaning |
+| Frame | Direction, timing | Content |
 | --- | --- | --- |
-| 0 | actuator index | 0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL (not sent; in the check only) |
-| 1 | lane | 0..2 (not sent; in the check only) |
-| 2 | seq | frame counter, +1 every frame |
-| 3 | flags | bit 0 engage, bit 1 reset |
-| 4..7 | pos | IEEE-754 float, ram position demand, -1..1 of half stroke, equalisation included |
-| 8..9 | zero | |
-| (sent) | check | uint32 CRC-32 of bytes 0..9 |
+| Servo command | lane to channel, every FCC frame (160 Hz) | position demand (int16, -1..1 of half stroke, equalisation included), flags engage and reset |
+| MCE status 1 | channel to lane, 2.5 ms after each command | LVDT position, command echo (int16, -1..1), flag LVDT valid |
+| MCE status 2 | channel to lane, 3.05 ms after each command | BIT word (`HAL_MCE_BIT_*`, section 4), state and ICCL link bits, coil current (int16, mA), discretes (bypass valves, engage discrete seen, EMA) |
 
-**Status, channel to lane, every MCE cycle (1.6 kHz): `hal_mce_status_t`, 48 bytes in the check.**
-
-| Byte | Field | Unit / meaning |
-| --- | --- | --- |
-| 0, 1 | actuator index, lane | in the check only |
-| 2..3 | seq | uint16 status counter |
-| 4 | state | 0 TEST, 1 STANDBY, 2 ENGAGED, 3 FAILED |
-| 5 | disc | bit 0 bypass 1 open, bit 1 bypass 2 open, bit 2 engage discrete seen, bit 3 EMA |
-| 6 | xalive | bit k: channel k heard on the ICCL |
-| 7 | spare | 0 |
-| 8..11 | bit | uint32 built-in-test word (`HAL_MCE_BIT_*`, section 4) |
-| 12..15 | pos | float, ram position from this channel's LVDT, -1..1 |
-| 16..19 | inner | float, DDV slide position (rated openings) or EMA motor speed (rad/s) |
-| 20..23 | cmd | float, the position command the channel is following |
-| 24..27 | current | float, coil current from the control sensor, A |
-| 28..31 | temp_coil | float, °C |
-| 32..35 | temp_elec | float, °C |
-| 36..39 | supply | float, V |
-| 40..47 | dp[2] | float, load pressure of each ram half, bar (0 for the EMA) |
-| (sent) | check | uint32 CRC-32 of bytes 0..47 |
+The HAL merges the latest status 1 and status 2 of each actuator into `hal_mce_status_t`. The
+current travels in the later status, so that the force-fight monitor uses a sample taken as
+late as possible before the FCS reads it at the start of the next frame.
 
 **Channel record on the CCDL and in the FCS view, 8 bytes per channel (`put_rec`):** state
 (`FCS_CH_*`: 0 NO DATA, 1 TEST, 2 STANDBY, 3 ENGAGED, 4 FAILED, 5 LOST), lane flags

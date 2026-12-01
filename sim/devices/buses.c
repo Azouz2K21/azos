@@ -1,7 +1,7 @@
 /**
  * @file buses.c
- * @brief Avionics bus models: lane hooks, fault injection, placeholder raw signals and the
- *        helpers shared by the device models. See buses.h.
+ * @brief Avionics bus models: lane hooks, fault injection and the helpers shared by the device
+ *        models. See buses.h.
  */
 #include <math.h>
 #include <stdio.h>
@@ -11,7 +11,7 @@
 #include "buses.h"
 #include "world.h"
 
-const char *const buses_bus_names[BUS_N] = { "ahrs", "adc", "ra", "gnss", "wrap", "can", "ccdl",
+const char *const buses_bus_names[BUS_N] = { "ahrs", "adc", "ra", "gnss", "wrap", "can", "canb", "ccdl",
                                              "imu", "ain", "mag", "i2c", "board", "din" };
 const char *const buses_fault_names[BF_N] = { "none", "ber", "drop", "babble", "stuck", "label", "ssm",
                                               "sdi", "off", "busoff", "crc", "rci", "dlc", "echo",
@@ -26,7 +26,9 @@ static const uint32_t k_allowed[BUS_N] = {
     FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_LABEL) | FB(BF_SSM) | FB(BF_SDI) | FB(BF_OFF), /* gnss */
     FB(BF_BER) | FB(BF_DROP) | FB(BF_OFF),                                                          /* wrap */
     FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_STUCK) | FB(BF_CRC) | FB(BF_RCI) | FB(BF_DLC) |
-        FB(BF_OFF) | FB(BF_BUSOFF) | FB(BF_ECHO),                                                   /* can */
+        FB(BF_OFF) | FB(BF_BUSOFF) | FB(BF_ECHO),                                                   /* can (CAN-A) */
+    FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_STUCK) | FB(BF_CRC) | FB(BF_RCI) | FB(BF_DLC) |
+        FB(BF_OFF) | FB(BF_BUSOFF) | FB(BF_ECHO),                                                   /* canb (CAN-B) */
     FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_OFF),                                          /* ccdl */
     FB(BF_BER) | FB(BF_OFF) | FB(BF_STUCK),                                                         /* imu */
     FB(BF_BER) | FB(BF_OFF),                                                                        /* ain */
@@ -90,7 +92,8 @@ static double bus_bps(uint8_t bus)
     switch (bus) {
     case BUS_RA: return (double)BP_A429_LS_BPS;
     case BUS_AHRS: case BUS_ADC: case BUS_GNSS: case BUS_WRAP: return (double)BP_A429_HS_BPS;
-    case BUS_CAN: return (double)BP_CAN_BPS;
+    case BUS_CAN: return (double)BP_CAN_A_BPS;
+    case BUS_CANB: return (double)BP_CAN_B_BPS;
     case BUS_CCDL: return (double)BP_CCDL_BPS;
     case BUS_IMU: return (double)BP_SPI_IMU_HZ;
     case BUS_AIN: return (double)BP_SPI_AIN_HZ;
@@ -124,70 +127,15 @@ void dev_stat(dev_lane_t *d, uint8_t bus, uint32_t bits, bool err)
     }
 }
 
-/* ---- Placeholder raw signals ---------------------------------------------------------------- */
+/* ---- Board values ------------------------------------------------------------------------- */
 
-/** Raw air data, magnetic field, actuator, engine and drive-train values from the aircraft truth. */
-static void raw_update(world_t *w, uint8_t lane)
+/** Lane board temperature and supply current read by the I2C sensors (an injected board fault
+ *  replaces the nominal value). */
+static void board_update(world_t *w, uint8_t lane)
 {
     dev_lane_t *d = &w->bus.lane[lane];
-    dev_raw_t *x = &d->raw;
-    const heli_t *h = &w->heli;
-    const sim_lane_t *L = &w->lane[lane];
-    double v = h->tas;
-    double rho = DP_ISA_RHO0 * w->env.sigma;
-    double nr = heli_nr(h);
-    double sf = sin(h->phi), cf = cos(h->phi), st = sin(h->theta), ct = cos(h->theta);
-    double sp = sin(h->psi), cp = cos(h->psi);
-    double n = DP_MAG_N_NT, e = DP_MAG_E_NT, dn = DP_MAG_D_NT;
-    uint8_t a, k;
-    x->p_static_pa = DP_ISA_P0_PA * w->env.delta;
-    x->p_total_pa = x->p_static_pa + DP_HALF * rho * v * v;
-    x->sat_c = DP_ISA_T0_K * w->env.theta - DP_K_TO_C;
-    x->tat_c = x->sat_c + DP_TAT_RECOVERY * DP_HALF * v * v / DP_CP_AIR;
-    x->probe_dis = BP_DIS_PITOT_HEAT;
-    /* Earth field into body axes (3-2-1 Euler rotation). */
-    x->mag_nt[0] = ct * cp * n + ct * sp * e - st * dn;
-    x->mag_nt[1] = (sf * st * cp - cf * sp) * n + (sf * st * sp + cf * cp) * e + sf * ct * dn;
-    x->mag_nt[2] = (cf * st * cp + sf * sp) * n + (cf * st * sp - sf * cp) * e + cf * ct * dn;
-    x->mag_temp_c = DP_MAG_TEMP_C;
-    x->imu_temp_c = DP_IMU_TEMP_C;
-    for (a = 0; a < HAL_ACTS; a++) {
-        double err = fabs(L->drive[a] - h->act[a]);
-        double cur = DP_MCE_I_IDLE_A + DP_MCE_I_PER_ERR_A * err;
-        double others = 0.0;
-        uint8_t j, n_others = 0u;
-        x->act_current[a] = (cur > DP_MCE_I_MAX_A) ? DP_MCE_I_MAX_A : cur;
-        x->act_temp[a] = DP_MCE_TEMP_C + DP_MCE_TEMP_PER_A * x->act_current[a];
-        /* Force fight: this channel pushing against the other engaged channels on the same ram. */
-        for (j = 0; j < HAL_LANES; j++) {
-            if (j != lane && w->lane[j].relay) {
-                others += w->lane[j].drive[a];
-                n_others++;
-            }
-        }
-        x->act_force[a] = (L->relay && n_others > 0u)
-                              ? fmin(DP_FF_PCT_MAX, DP_FF_PCT_PER_UNIT * fabs(L->drive[a] - others / (double)n_others))
-                              : 0.0;
-    }
-    for (k = 0; k < HAL_ENGINES; k++) {
-        const heli_engine_t *g = &h->eng[k];
-        x->eng_oil_temp[k] = g->lit ? DP_OIL_TEMP_BASE_C + DP_OIL_TEMP_PER_PCT * g->torque : w->env.oat;
-        x->eng_vib[k] = DP_ENG_VIB_BASE_IPS + DP_ENG_VIB_PER_PCT * g->n1;
-        x->eng_chip[k] = false;
-        x->eng_n2[k] = g->lit ? nr : 0.0;
-        x->eng_ff[k] = g->lit ? DP_FF_IDLE_KG_H + DP_SFC_KG_PER_KWH * g->power / DP_W_PER_KW : 0.0;
-        x->eng_fuel_p[k] = w->hin.fuel_valve[k] ? DP_FUEL_P_BAR : 0.0;
-    }
-    x->mgb_oil_p = DP_MGB_OIL_P_BAR * fmin(1.0, nr / DP_PCT);
-    x->mgb_oil_t = DP_MGB_OIL_T_C;
-    x->tgb_oil_t = DP_TGB_OIL_T_C;
-    x->tgb_oil_p = DP_TGB_OIL_P_BAR * fmin(1.0, nr / DP_PCT);
-    x->mgb_vib = DP_GB_VIB_PER_PCT * nr;
-    x->tgb_vib = DP_GB_VIB_PER_PCT * nr;
-    x->chips = 0u;
-    x->fuel_temp = DP_FUEL_TEMP_C;
-    x->board_temp_c = (d->f[BUS_BOARD].kind == BF_TEMP) ? d->f[BUS_BOARD].value : DP_BOARD_TEMP_C;
-    x->lane_current_a = (d->f[BUS_BOARD].kind == BF_CURRENT) ? d->f[BUS_BOARD].value : DP_LANE_CURRENT_A;
+    d->board_temp_c = (d->f[BUS_BOARD].kind == BF_TEMP) ? d->f[BUS_BOARD].value : DP_BOARD_TEMP_C;
+    d->lane_current_a = (d->f[BUS_BOARD].kind == BF_CURRENT) ? d->f[BUS_BOARD].value : DP_LANE_CURRENT_A;
 }
 
 /* ---- Lane hooks ----------------------------------------------------------------------------- */
@@ -209,11 +157,7 @@ void buses_init(sim_buses_t *b, void *world)
 
 void buses_restart(sim_buses_t *b)
 {
-    uint8_t e;
     buses_fault_clear(b);
-    for (e = 0; e < HAL_ENGINES; e++) {
-        b->fuel_kg[e] = DP_FUEL_TANK_KG;
-    }
 }
 
 void buses_lane_boot(void *world, uint8_t lane)
@@ -231,7 +175,7 @@ void buses_lane_boot(void *world, uint8_t lane)
     io->hw.spi = dev_spi_xfer;
     io->hw.i2c = dev_i2c_xfer;
     io->hw.dev = d;
-    raw_update(w, lane);
+    board_update(w, lane);
     discretes(w, lane);
     dev_a429_prime(world, lane);
     dev_can_boot(world, lane);
@@ -280,7 +224,7 @@ void buses_lane_pre(void *world, uint8_t lane)
     dev_lane_t *d = &w->bus.lane[lane];
     bus_fault_t *fb = &d->f[BUS_BOARD];
     io->hw.time_us = (uint32_t)w->us;
-    raw_update(w, lane);
+    board_update(w, lane);
     if (fb->kind == BF_FRAM && !fb->done) {
         uint32_t page = (fb->value > 0.0) ? (uint32_t)fb->value : DP_FRAM_PAGE_DEFAULT;
         uint32_t at = ((page % BP_FRAM_PAGES) * BP_FRAM_PAGE) + (BP_FRAM_PAGE / 2u);
@@ -295,8 +239,7 @@ void buses_lane_pre(void *world, uint8_t lane)
 void buses_step(void *world)
 {
     world_t *w = (world_t *)world;
-    uint8_t i, b, e;
-    double dt = (double)WORLD_STEP_US / DP_US_PER_S;
+    uint8_t i, b;
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         dev_can_step(world, i);
@@ -309,10 +252,6 @@ void buses_step(void *world)
         }
     }
     dev_ccdl_step(world);
-    for (e = 0; e < HAL_ENGINES; e++) {
-        double ff = w->bus.lane[0].raw.eng_ff[e];
-        w->bus.fuel_kg[e] = fmax(0.0, w->bus.fuel_kg[e] - ff / DP_S_PER_H * dt);
-    }
 }
 
 bool buses_eiu_channel_ok(const void *world, uint8_t lane)
