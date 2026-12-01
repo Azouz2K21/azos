@@ -286,8 +286,8 @@ there when you add such an item. A signal with no meaning shows "no description 
 | Scenario | A scripted flight: start condition, weather and timed failures. | `scenarios/*.scn`, `sim/scenario.c`. |
 | Fault injection | Making a part fail on purpose to test the reaction. | `fault` command (`sim/commands.c:cmd_fault`). |
 | Ground station | The browser display: map, instruments, signals, engines, CAS, lanes. | `groundstation/`. |
-| Signal | A named value sent to the ground station every frame (30 Hz). | Section 12.1. |
-| Status message | A JSON message with the discrete state, sent 4 times a second. | Section 12.2. |
+| Signal | A named value sent to the ground station in every `frame` message (30 Hz). | [Ground-station signals](#ground-station-signals) |
+| Status message | A JSON message with the discrete state, sent 4 times a second. | [Status message fields](#status-message-fields) |
 | CAS | Crew alerting system: the list of warnings (red), cautions (amber) and advisories (cyan). | 35 messages (`fcs_lane.c:k_cas`). |
 | Master warning, master caution | Flashing lamps that light for a new warning or caution until the pilot presses them. | MW/MC acknowledge buttons. |
 | Aural alert | A spoken or tone alert for a warning. | The first unacknowledged warning (`fcs_health.c:cas_alerting`). |
@@ -375,7 +375,7 @@ there when you add such an item. A signal with no meaning shows "no description 
 
 ## Data dictionary (generated)
 
-Everything below this heading up to section 13 is generated. Do not edit between the markers:
+The tables between the markers below are generated. Do not edit them by hand:
 edit the source comments or the `CURATED_*` tables in `tools/gen_glossary.py`, then rerun it.
 
 ### Ground-station signals
