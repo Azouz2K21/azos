@@ -24,7 +24,9 @@
 #include <stdint.h>
 
 #include "hal.h"
+#include "heli.h"
 #include "noise.h"
+#include "noise_params.h"
 
 /** Sensor groups of the noise settings. */
 typedef enum {
@@ -46,9 +48,24 @@ typedef enum { STF_NONE = 0, STF_BLOCKED, STF_COUNT } static_fault_t;
 typedef enum { TF_NONE = 0, TF_HEATER, TF_OPEN, TF_STUCK, TF_COUNT } tat_fault_t;
 typedef enum { MF_NONE = 0, MF_STUCK, MF_BIAS, MF_INVALID, MF_COUNT } mag_fault_t;
 typedef enum { IF_NONE = 0, IF_STATUS, IF_OVERTEMP, IF_SELFTEST, IF_COUNT } imu_hw_fault_t;
+/** Raw-sensor fault kinds (the sensor word of the fault command; sensors_fault_text). */
+typedef enum { SFK_PITOT = 0, SFK_STATIC, SFK_TAT, SFK_MAG, SFK_IMU_HW, SENS_FAULT_KINDS } sens_fault_kind_t;
 
-/** Pending button edges per lane. */
-#define SENS_BTN_EDGES 32
+/** IMU channels: body rates p, q, r, then specific forces ax, ay, az (the accelerometer triad
+ *  starts at IMU_AX). */
+enum { IMU_P = 0, IMU_Q, IMU_R, IMU_AX, IMU_AY, IMU_AZ, IMU_CH_N };
+/** IMU misalignment unit constants: the two cross-axis terms of each axis of a triad. */
+enum { IMU_MIS_PER_AXIS = AX_N - 1, IMU_MIS_N = AX_N * IMU_MIS_PER_AXIS };
+/** AHRS heading deviation unit constants: error A + B sin(psi) + C cos(psi). */
+enum { HDG_DEV_A = 0, HDG_DEV_B, HDG_DEV_C, HDG_DEV_N };
+/** Magnetometer soft-iron unit constants (symmetric matrix): the diagonal, then the
+ *  off-diagonal terms. */
+enum { SOFT_XX = 0, SOFT_YY, SOFT_ZZ, SOFT_XY, SOFT_XZ, SOFT_YZ, SOFT_N };
+/** GNSS truth at an epoch: position north, east, altitude, then velocity north, east, down
+ *  (each part indexed with AX_X..AX_Z). */
+enum { GN_TRUTH_POS = 0, GN_TRUTH_VEL = AX_N, GN_TRUTH_N = GN_TRUTH_VEL + AX_N };
+/** Pilot inceptor channels. */
+enum { INC_LON = 0, INC_LAT, INC_COLL, INC_PED, INC_N };
 
 /** Settings. */
 typedef struct {
@@ -64,26 +81,27 @@ typedef struct {
     nz_rng_t rng[NZ_COUNT];      /**< Run-time random streams. */
     double next[NZ_COUNT];       /**< Next output sample of the held sensors, s. */
     /* unit constants */
-    double u_imu_sf[6], u_imu_mis[6], u_imu_tc[6];
+    double u_imu_sf[IMU_CH_N], u_imu_mis[IMU_MIS_N], u_imu_tc[IMU_CH_N];
     double u_mount_gain, u_mount_phase;
-    double u_ahrs_dev[3], u_ahrs_k;
+    double u_ahrs_dev[HDG_DEV_N], u_ahrs_k;
     double u_ps_lag, u_ps_pe, u_ps_side, u_ps_bias, u_ps_tc, u_dw_ps, u_dp0, u_pt_pe, u_dw_v;
     double u_tat_cal;
-    double u_mag_hard[3], u_mag_soft[6];
+    double u_mag_hard[AX_N], u_mag_soft[SOFT_N];
     double u_ra_sf, u_ra_off;
     double u_gn_lat;
-    double u_tot_tau[2], u_tot_cal[2], u_tot_cjc[2], u_tq_off[2];
-    double u_inc_off[4];
-    double u_hyd_off[2], u_bus_off;
+    double u_tot_tau[HAL_ENGINES], u_tot_cal[HAL_ENGINES], u_tot_cjc[HAL_ENGINES];
+    double u_tq_off[HAL_ENGINES];
+    double u_inc_off[INC_N];
+    double u_hyd_off[HAL_HYD], u_bus_off;
     double u_bay_rise;
     /* power-on state */
-    double imu_to[6];            /**< Turn-on biases (normalised). */
-    double ahrs_lvl[2];          /**< Levelling errors (normalised). */
+    double imu_to[IMU_CH_N];     /**< Turn-on biases (normalised). */
+    double ahrs_lvl[AX_H];       /**< Levelling errors, roll and pitch (normalised). */
     /* processes */
-    double imu_bi[6], imu_rrw[6];
-    nz_biquad_t imu_lp[6];
+    double imu_bi[IMU_CH_N], imu_rrw[IMU_CH_N];
+    nz_biquad_t imu_lp[IMU_CH_N];
     double imu_slow_next;
-    double ahrs_gm[3], ahrs_dyn[2];
+    double ahrs_gm[AX_N], ahrs_dyn[AX_H];
     hal_ahrs_t ahrs_out;
     double ps_line, pt_line;     /**< Pressures at the transducers (after the line lags), Pa. */
     double dw_ps, dw_v, water;   /**< Downwash and water-in-line processes (normalised). */
@@ -92,23 +110,23 @@ typedef struct {
     bool air_primed;
     double ps_frozen, pt_frozen; /**< Pressures trapped by a blockage, Pa. */
     hal_air_t air_out;
-    double mag_elec[3];
+    double mag_elec[AX_N];
     hal_mag_t mag_out;
     hal_radalt_t ra_out;
     bool ra_ok;
     double ra_drop_until;
-    double gn_rx[3], gn_mp[3];
+    double gn_rx[AX_N], gn_mp[AX_N];
     hal_gnss_t gn_out, gn_pend;
     double gn_release;
     bool gn_pending, gn_ok;
     bool gn_fix;                 /**< A fix has been output since power-on (no fix: invalid). */
     uint32_t gn_epoch_seen;
     double gn_outage_until, gn_next_outage;
-    double tot_f[2];
+    double tot_f[HAL_ENGINES];
     bool tot_primed;
-    hal_engine_sens_t eng_out[2];
-    double hyd_out[2], bus_out;
-    double emi_until[4], emi_val[4];
+    hal_engine_sens_t eng_out[HAL_ENGINES];
+    double hyd_out[HAL_HYD], bus_out;
+    double emi_until[INC_N], emi_val[INC_N];
     double t_bay, t_imu, next_thermal;
     double overtemp;             /**< Extra IMU temperature of the over-temperature fault, deg C. */
     bool powered;                /**< Sensor power (follows the lane power switch). */
@@ -134,14 +152,14 @@ typedef struct {
     double a1;                   /**< 1/rev imbalance factor (environment gain and NR applied). */
     double vib_mod;              /**< Amplitude modulation (normalised). */
     double trem_ph, trem_f, trem_mod; /**< Tremor phase (rad), frequency wander and modulation (normalised). */
-    double gn_common[3];         /**< GNSS common-mode error (normalised). */
+    double gn_common[AX_N];      /**< GNSS common-mode error (normalised). */
     double gn_next_epoch;        /**< Next GNSS epoch, s. */
     double gn_epoch_t;           /**< Time of the last epoch, s. */
     uint32_t gn_epoch;           /**< Epoch counter. */
-    double gn_truth[6];          /**< Truth at the last epoch: N, E, alt, vN, vE, vD. */
+    double gn_truth[GN_TRUTH_N]; /**< Truth at the last epoch: N, E, alt, vN, vE, vD. */
     double gn_agl;               /**< Height above ground at the last epoch, m. */
-    double ah[2];                /**< Smoothed horizontal acceleration, heading frame (fwd, right), m/s^2. */
-    double vel_prev[2];          /**< NED horizontal velocity at the last step, m/s. */
+    double ah[AX_H];             /**< Smoothed horizontal acceleration, heading frame (fwd, right), m/s^2. */
+    double vel_prev[AX_H];       /**< NED horizontal velocity at the last step, m/s. */
     double uair;                 /**< Airspeed along the body x axis, m/s (this step). */
     double beta;                 /**< Sideslip, rad (this step). */
     bool moisture;               /**< Visible moisture at the aircraft (cloud or rain). */
@@ -194,10 +212,7 @@ const char *sensors_group_name(uint8_t g);
 /** Settings and sensor temperatures as a JSON object; returns the length written. */
 size_t sensors_json(const struct world_s *w, char *buf, size_t size);
 
-/** Number of raw-sensor fault kinds listed by sensors_fault_text. */
-#define SENS_FAULT_KINDS 5
-
-/** Text of an injected raw-sensor fault (kind 0..SENS_FAULT_KINDS-1: pitot, static, tat, mag,
+/** Text of an injected raw-sensor fault (kind: sens_fault_kind_t, pitot, static, tat, mag,
  *  imu_hw) of a lane, e.g. "pitot A blocked"; false when that kind is not injected. */
 bool sensors_fault_text(const struct world_s *w, uint8_t lane, int kind, char *t, size_t size);
 

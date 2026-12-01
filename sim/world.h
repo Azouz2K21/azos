@@ -20,6 +20,7 @@
 #include "heli.h"
 #include "actuator.h"
 #include "sensors.h"
+#include "world_params.h"
 
 /** Sensor groups that can be faulted. */
 enum { SF_IMU = 0, SF_AHRS, SF_AIR, SF_RADALT, SF_GNSS, SF_INCEPT, SF_LVDT, SF_NR, SF_COUNT };
@@ -65,7 +66,7 @@ typedef struct {
     uint32_t tlm_count;           /**< Telemetry frames seen. */
     double drive[HELI_ACTS];      /**< Servo drive actually applied by this lane. */
     uint64_t nvm_saved_ms;        /**< Last NVM save. */
-    double bias_seed[8];          /**< Per-lane sensor calibration offsets. */
+    double bias_seed[WORLD_BIAS_SEEDS]; /**< Per-lane sensor calibration offsets. */
     bool engaged_prev;            /**< Engagement in the previous step (events). */
     uint8_t state_prev;           /**< Lane state in the previous step (events). */
     uint32_t ccdl_sent[HAL_CCDL_CHANNELS]; /**< Messages already delivered, by channel. */
@@ -75,23 +76,21 @@ typedef struct {
 /** Cockpit as set by the pilot. */
 typedef struct {
     double lon, lat, coll, ped;   /**< Inceptors. */
-    uint8_t eng_sw[2];            /**< Engine switches. */
+    uint8_t eng_sw[HELI_ENGINES]; /**< Engine switches. */
     bool maint_sw;                /**< Maintenance switch. */
     bool direct_sw;               /**< Direct law. */
     uint32_t buttons;             /**< Buttons waiting to be latched in each lane. */
     double sel_hdg_deg, sel_alt, sel_spd, wp_n, wp_e; /**< Selections. */
 } cockpit_t;
 
-/** Events for the ground station. */
-#define WORLD_EVENTS 32
+/** An event for the ground station (ring of WORLD_EVENTS in world_t). */
 typedef struct {
     double t;
-    char level[8];
-    char text[120];
+    char level[WORLD_EVENT_LEVEL_LEN];
+    char text[WORLD_EVENT_TEXT_LEN];
 } world_event_t;
 
-/** Maintenance reply lines for the ground station. */
-#define WORLD_REPLIES 128
+/** A maintenance reply line for the ground station (ring of WORLD_REPLIES in world_t). */
 typedef struct {
     uint8_t lane;
     char text[HAL_MAINT_MAX];
@@ -119,11 +118,10 @@ typedef struct {
 } world_env_t;
 
 /** A command waiting for its time (scenario events and the "at" command). */
-#define WORLD_SCHED 64
 typedef struct {
     double t;            /**< Due time: simulation s, or s after release while not armed. */
     bool armed;          /**< t is absolute (false: relative to the aircraft release). */
-    char cmd[128];       /**< Simulator command. */
+    char cmd[WORLD_CMD_LEN]; /**< Simulator command. */
 } world_sched_t;
 
 /** Mission data loader: the flight-management route sent to the lanes (sim/mission.c). */
@@ -138,7 +136,7 @@ typedef struct {
 /** Simulation step: one AZOS tick of every lane, us. */
 #define WORLD_STEP_US AZOS_TICK_US
 /** Simulation steps per second (1600). */
-#define WORLD_STEPS_PER_S (1000000u / WORLD_STEP_US)
+#define WORLD_STEPS_PER_S (PHYS_US_PER_S / WORLD_STEP_US)
 
 /** Whole simulation. */
 typedef struct world_s {
@@ -156,10 +154,10 @@ typedef struct world_s {
     bool hold;                     /**< Aircraft frozen until the lanes engage (air resets). */
     uint64_t hold_until_ms;        /**< Latest release of the hold. */
     uint32_t rng;                  /**< Sensor noise. */
-    bool hyd_fail[2];              /**< Hydraulic faults. */
-    bool eng_flameout[2], eng_hotstart[2]; /**< Engine faults. */
-    bool eng_hungstart[2];                 /**< Engine fault: hung start. */
-    int eng_blowout[2];                    /**< Transient flame-out: steps left with no combustion. */
+    bool hyd_fail[HELI_HYD_SYSTEMS]; /**< Hydraulic faults. */
+    bool eng_flameout[HELI_ENGINES], eng_hotstart[HELI_ENGINES]; /**< Engine faults. */
+    bool eng_hungstart[HELI_ENGINES];      /**< Engine fault: hung start. */
+    int eng_blowout[HELI_ENGINES];         /**< Transient flame-out: steps left with no combustion. */
     hal_annunc_t annunc;                   /**< Cockpit annunciators as lit by the lanes. */
     uint8_t act_fault[HELI_ACTS];  /**< Actuator faults. */
     act_sys_t acts;                /**< Actuators and their MCE channels (sim/actuator.c). */
@@ -170,10 +168,10 @@ typedef struct world_s {
     world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
     uint32_t n_sched;              /**< Timed commands waiting. */
     bool scn_active;               /**< A scenario is running. */
-    char scn_id[40];               /**< Its identifier. */
-    char scn_name[96];             /**< Its name. */
+    char scn_id[WORLD_SCN_ID_LEN]; /**< Its identifier. */
+    char scn_name[WORLD_SCN_NAME_LEN]; /**< Its name. */
     double scn_t0;                 /**< Its time zero (aircraft release), simulation s; < 0 before. */
-    char nvm_dir[200];             /**< Where lane NVM files are kept ("" for none). */
+    char nvm_dir[WORLD_DIR_LEN];   /**< Where lane NVM files are kept ("" for none). */
     world_event_t ev[WORLD_EVENTS];/**< Event ring. */
     uint32_t ev_head, ev_count;    /**< Ring state (count = total written). */
     world_reply_t rep[WORLD_REPLIES]; /**< Reply ring. */
@@ -190,9 +188,9 @@ typedef struct world_s {
        are above the origin's elevation. */
     double geo_lat, geo_lon;       /**< Origin, deg WGS84. */
     double geo_elev;               /**< Origin elevation, m above MSL; "env reset" restores the field elevation to it. */
-    char geo_name[64];             /**< Origin name ("" when none was given). */
+    char geo_name[WORLD_GEO_NAME_LEN]; /**< Origin name ("" when none was given). */
     terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
-    char terrain_dir[200];         /**< Folder searched for a grid after "geo origin" ("" for none). */
+    char terrain_dir[WORLD_DIR_LEN]; /**< Folder searched for a grid after "geo origin" ("" for none). */
     bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
     sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
     sens_world_t sens;             /**< Sensor error models and their settings (sim/sensors.h). */
