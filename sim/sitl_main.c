@@ -18,6 +18,7 @@
 #include "busmon.h"
 #include "commands.h"
 #include "fcs_internal.h"
+#include "ig_host.h"
 #include "mission.h"
 #include "os_json.h"
 #include "pad_sim.h"
@@ -42,6 +43,7 @@
 #define WF_TO_KGH 220.0
 
 static world_t W;
+static ig_host_t g_ig; /* image generator link (docs/icd/cigi-ig.md) */
 static volatile sig_atomic_t g_quit = 0;
 static bool g_paused = false;
 static double g_speed = 1.0;
@@ -772,6 +774,11 @@ static void send_status(void)
         (void)sim_mission_json(&W, mis, sizeof(mis));
         jb_add(b, ",\"mission\":%s", mis);
     }
+    {
+        char igj[IG_STATUS_JSON_MAX];
+        ig_host_status_json(&g_ig, &W, now_s(), igj, sizeof(igj));
+        jb_add(b, ",\"ig\":%s", igj);
+    }
     jb_add(b, ",\"injected\":[");
     injected(b);
     jb_add(b, "],\"os\":%s}", os_json_status(&W));
@@ -943,6 +950,8 @@ static void command(int client, const char *text)
         ok = true;
     } else if (strcmp(tok[0], "pad") == 0) {
         ok = pad_sim_command(&W, line);
+    } else if (ig_host_is_command(line)) {
+        ok = ig_host_command(&g_ig, &W, line);
     } else {
         if (strcmp(tok[0], "in") == 0) pad_sim_browser_input(); /* the ground station takes control */
         ok = sim_command(&W, line);
@@ -978,11 +987,12 @@ static void on_sigint(int s)
 static void usage(void)
 {
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
-           "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--open] [--no-pad] [--pad-list]\n"
-           "                 [--pad-probe]\n"
+           "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--ig HOST:PORT] [--open] [--no-pad]\n"
+           "                 [--pad-list] [--pad-probe]\n"
            "  --scenarios  folder of scenario files (default scenarios)\n"
            "  --scenario   start in that scenario\n"
            "  --terrain    folder of terrain grids for geo origin (default terrain_cache)\n"
+           "  --ig         send the aircraft to an image generator over CIGI 3.3 / UDP (docs/icd/cigi-ig.md)\n"
            "  --open       open the ground station in the default browser once the server is listening\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
            "  --pad-list   list the game controllers and exit\n"
@@ -1048,6 +1058,7 @@ int main(int argc, char **argv)
     const char *scn_dir = "scenarios";
     const char *scn_first = NULL;
     const char *terrain_dir = NULL;
+    const char *ig_addr = NULL;
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
     bool pad = true;
@@ -1077,6 +1088,8 @@ int main(int argc, char **argv)
             pad_probe = 0;
         } else if (strcmp(argv[i], "--pad-probe") == 0) {
             pad_probe = 1;
+        } else if (strcmp(argv[i], "--ig") == 0 && i + 1 < argc) {
+            ig_addr = argv[++i];
         } else {
             usage();
             return 2;
@@ -1095,6 +1108,10 @@ int main(int argc, char **argv)
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
+    ig_host_init(&g_ig);
+    if (ig_addr != NULL) {
+        (void)ig_host_connect(&g_ig, &W, ig_addr, 0u);
+    }
     if (start != HELI_RESET_GROUND) world_reset(&W, start);
     pad_sim_init(&W, nvm, pad);
     printf("Scenarios: %d loaded from %s\n", scn_load_dir(scn_dir), scn_dir);
@@ -1172,9 +1189,11 @@ int main(int argc, char **argv)
             next_status += 1.0 / STATUS_HZ;
             if (next_status < t) next_status = t + 1.0 / STATUS_HZ;
         }
+        ig_host_poll(&g_ig, &W, t, g_paused, g_speed);
         fflush(stdout);
         server_poll(1, &cb);
     }
+    ig_host_disconnect(&g_ig, &W);
     pad_sim_shutdown(&W); /* rumble off, trigger effects off, lights reset */
     printf("\nStopping: saving lane NVM.\n");
     for (i = 0; i < (int)HAL_LANES; i++) W.lane[i].io.nvm_dirty = true;

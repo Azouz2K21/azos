@@ -120,6 +120,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
   it back). While `enabled` and `connected` are true the ground station does not read the
   gamepad itself, and sends `in` only while the keyboard flies. `kind`: `PS5`, `PS4`, `XBOX`, ...;
   `conn`: `usb` or `bluetooth`; `count`: controllers found; `error`: why there is none.
+- `ig`: the image generator link over CIGI 3.3 (`enabled`, `connected`, `addr`, `fps`, `hot`,
+  `origin`, ...); fields in `docs/icd/cigi-ig.md`, "Simulator commands and status".
 
 ### `bus` (5 Hz, only while a client watches a lane with `bus watch`)
 
@@ -363,6 +365,7 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `sim reset <ground\|hover\|cruise>` | Restart in a given condition |
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
 | `geo origin <lat_deg> <lon_deg> <elev_m> [name ...]` | Move the origin of the flat world to a point on the Earth (see [Real world](#real-world-geo-reference)). The simulator resets on the ground at the origin, sets the field elevation (`env elev`) to `elev_m`, and loads a terrain grid made for this origin from its terrain folder, if there is one. Refused outside lat -89..89, lon -180..180, elev -500..9000 m |
+| `ig connect <host:port> [local port]` / `ig off` / `ig status` / `ig view\|fov\|light\|search\|origin\|geoid\|tower\|date ...` / `hot [<n> <e>]` | Image generator link (Unreal Engine IG over CIGI 3.3) and the IG's terrain height; see `docs/icd/cigi-ig.md` |
 | `geo terrain <file>` / `geo terrain off` | Load a terrain grid file made for the present origin (refused when it was made for another origin), or go back to flat ground. On the ground, the aircraft is reset onto the new ground |
 | `maint <A\|B\|C> <command>` | Maintenance port command: `status`, `faultlog`, `clearlog`, `ibit`, `rig <fwd\|left\|right\|tail> <-1..1>`, `rig off`, `params` |
 | `pad list` | List the game controllers in the event log |

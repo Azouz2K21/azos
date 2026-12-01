@@ -394,6 +394,63 @@ its articulated nodes, pivots and the signals that drive them.
 
 ![Close-up on the ground: rotor head, cabin and skids](docs/images/view-rotor-head.png)
 
+## High-fidelity graphics (Unreal Engine)
+
+An optional image generator (IG) in Unreal Engine 5.8 draws the helicopter over Google
+Photorealistic 3D Tiles. The simulator drives it over CIGI 3.3 on UDP
+(`docs/icd/cigi-ig.md`): position and attitude at 60 Hz with rates for extrapolation, the
+articulated rotor (hub, blade flap, lead-lag and feathering, swashplate, servos), cockpit
+controls, lights, engines, sun, visibility, wind, cloud and rain. The IG answers each frame and
+reports the terrain height under the aircraft; the simulator shows it but never uses it for
+ground contact. The IG has a cockpit view with mouse head look, chase, orbit, tower and free
+views, sky atmosphere, volumetric clouds and fog, rain with wet surfaces, downwash dust, heat
+haze, landing light and searchlight, a rotor disc instead of strobing blades and a procedural
+rotor sound. Without a Google key it shows a flat ground.
+
+**What you need** (about 100 GB of disk): Unreal Engine 5.8 from the Epic Games Launcher;
+Visual Studio 2022 or its Build Tools with "Desktop development with C++", MSVC v143, a
+Windows 10/11 SDK and the ".NET Framework 4.8 SDK" component (the editor build needs it); a GPU
+with DirectX 12. `setup.ps1` keeps the project's large folders (Cesium plugin, build output,
+caches, about 12 GB) in `D:\AzosIG\project` and links them into the project; `-WorkDir`
+chooses another place. For the 3D Tiles, a Google Cloud API key with the
+Map Tiles API enabled, in `groundstation/local_config.json` (ignored by git):
+
+```json
+{"googleMapTilesKey": "YOUR-KEY"}
+```
+
+or in the environment variable `AZOS_GOOGLE_MAP_TILES_KEY`. The key is sent in a request
+header and never logged.
+
+**Google bills the 3D Tiles per request** (1,000 free a month, then about $6 per 1,000). The IG
+counts every request it makes to `tile.googleapis.com`, per calendar day (UTC), in
+`%LOCALAPPDATA%\AzosIG\google_tiles_usage.json` (shared by every IG on the computer), and shows
+today's count and the cap at the bottom of the picture, above Google's attribution. When the
+count reaches the daily cap it stops the tiles, shows the flat ground with a message, and
+starts again the next UTC day. The cap is `"googleTilesDailyCap"` in the same
+`local_config.json` (a whole number of requests, 2000 when absent, 0 turns Google off):
+
+```json
+{"googleMapTilesKey": "YOUR-KEY", "googleTilesDailyCap": 2000}
+```
+
+Every tile, not only the first of a session, is counted, so the figure is an upper bound on
+what Google bills; one flight over a city can use several hundred requests.
+
+```
+powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
+ig\unreal\run_ig.bat                                           # the IG (editor game mode or packaged)
+azos_sitl --ig 127.0.0.1:47100                                 # or "ig connect 127.0.0.1:47100"
+powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: standalone build in D:\AzosIG\package
+```
+
+In the IG: 1 cockpit, 2 chase, 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse
+to look, wheel to zoom, WASD/QE to fly the free camera, M sound, H status text. The ground
+station shows the link on its top bar and an IG card with view buttons on the WEATHER / SIM
+tab; `ig view`, `ig light`, `ig search`, `ig origin`, `ig date` and `hot` control it from the
+simulator's command line. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
+the link without the engine.
+
 ## What is inside
 
 ```
@@ -537,7 +594,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 158 unit test cases and 76 closed-loop scenarios
+make test       # 172 unit test cases and 76 closed-loop scenarios
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
@@ -575,6 +632,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `sim/` | Helicopter model, simulation backplane, bus device models (`sim/devices/`), WebSocket server, `azos_sitl` |
 | `groundstation/` | Browser ground station |
 | `assets/models/` | The helicopter as glTF (`tools/export_heli_glb.py`) |
+| `ig/unreal/` | Unreal Engine image generator (CIGI 3.3) |
 | `scenarios/` | Scenario files for the SCENARIOS tab and `--scenario` |
 | `tests/` | Unit tests and closed-loop scenario tests |
 | `docs/` | Interface control document, design notes (`docs/design/`) and DO-178C life-cycle data |
@@ -583,4 +641,5 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 ## Licence
 
 MIT, see `LICENSE`. three.js in `groundstation/vendor/` is under its own MIT licence. Other
-third-party code, data and services: see `THIRD_PARTY.md`.
+third-party code, data and services, and the software the Unreal image generator downloads or
+needs: see `THIRD_PARTY.md`.

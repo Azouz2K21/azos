@@ -10,6 +10,7 @@ import { ActuatorsPanel } from './actuators.js';
 import { BusPanel } from './buses.js';
 import { ControllerPanel } from './controller.js';
 import { DrivetrainDisplay } from './drivetrain.js';
+import { igCard } from './ig.js';
 import { MissionPanel } from './mission.js';
 import { OsView } from './os.js';
 import { worldCard } from './world/world_panel.js';
@@ -811,6 +812,7 @@ export class Panels {
     grid.append(card('Status', kv));
     // real world: world shown, Google key, origin at an airport (world/world_panel.js)
     grid.append(worldCard({ store: this.store, send: (c) => this.send(c), onReset: () => this.input.onReset('ground') }));
+    grid.append(igCard(this.store, (c) => this.send(c)));
   }
 
   // ------------------------------------------------------------------ maintenance

@@ -633,7 +633,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 45 headers: every `typedef struct`, 141 structures with 1794 fields. Unit and meaning come from the comment of each field.
+Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2421,6 +2421,265 @@ Generated from 45 headers: every `typedef struct`, 141 structures with 1794 fiel
 | `cmd` | `hal_act_cmd_t[ACT_CH]` |  | Latest actuator-bus command register of each lane |
 | `discrete` | `bool[ACT_CH]` |  | Engage discrete of each lane |
 
+#### `sim/cigi.h`
+
+**`cigi_ig_ctrl_t`**: IG Control (host to IG, first packet of every host message).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `database` | `int8_t` |  | Database Number (0 = no load) |
+| `ig_mode` | `uint8_t` |  | CIGI_IG_MODE_\* |
+| `timestamp_valid` | `bool` |  | Timestamp holds a valid value |
+| `extrapolation` | `bool` |  | Extrapolation/Interpolation Enable |
+| `minor_version` | `uint8_t` |  | Minor version (decoded; the encoder writes CIGI_MINOR_VERSION) |
+| `host_frame` | `uint32_t` |  | Host Frame Number |
+| `timestamp` | `uint32_t` |  | 10 us ticks |
+| `last_ig_frame` | `uint32_t` |  | IG Frame Number of the last Start of Frame received |
+
+**`cigi_entity_ctrl_t`**: Entity Control. Top-level entity: geodetic position, attitude from local north-east-down.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `entity_id` | `uint16_t` |  |  |
+| `state` | `uint8_t` |  | CIGI_ENTITY_\* |
+| `attach` | `bool` |  |  |
+| `collision` | `bool` |  |  |
+| `inherit_alpha` | `bool` |  |  |
+| `clamp` | `uint8_t` |  | Ground/Ocean Clamp (0 none) |
+| `anim_dir` | `bool` |  |  |
+| `anim_loop` | `bool` |  |  |
+| `anim_state` | `uint8_t` |  |  |
+| `extrapolation` | `bool` |  | Linear Extrapolation/Interpolation Enable |
+| `alpha` | `uint8_t` |  | 0 transparent .. 255 opaque |
+| `entity_type` | `uint16_t` |  |  |
+| `parent_id` | `uint16_t` |  |  |
+| `roll` | `float` |  | deg |
+| `pitch` | `float` |  | deg |
+| `yaw` | `float` |  | deg |
+| `lat` | `double` |  | deg, deg, m above mean sea level (or offsets, m, for children) |
+| `lon` | `double` |  | deg, deg, m above mean sea level (or offsets, m, for children) |
+| `alt` | `double` |  | deg, deg, m above mean sea level (or offsets, m, for children) |
+
+**`cigi_component_ctrl_t`**: Component Control.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `component_id` | `uint16_t` |  |  |
+| `instance_id` | `uint16_t` |  |  |
+| `component_class` | `uint8_t` |  | CIGI_CLASS_\* |
+| `component_state` | `uint8_t` |  |  |
+| `data` | `uint32_t[CIGI_COMPONENT_WORDS]` |  |  |
+
+**`cigi_artpart_ctrl_t`**: Articulated Part Control.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `entity_id` | `uint16_t` |  |  |
+| `part_id` | `uint8_t` |  |  |
+| `part_enable` | `bool` |  |  |
+| `x_enable` | `bool` |  |  |
+| `y_enable` | `bool` |  |  |
+| `z_enable` | `bool` |  |  |
+| `roll_enable` | `bool` |  |  |
+| `pitch_enable` | `bool` |  |  |
+| `yaw_enable` | `bool` |  |  |
+| `x` | `float` |  | m |
+| `y` | `float` |  | m |
+| `z` | `float` |  | m |
+| `roll` | `float` |  | deg |
+| `pitch` | `float` |  | deg |
+| `yaw` | `float` |  | deg |
+
+**`cigi_rate_ctrl_t`**: Rate Control.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `entity_id` | `uint16_t` |  |  |
+| `part_id` | `uint8_t` |  |  |
+| `apply_to_part` | `bool` |  |  |
+| `local` | `bool` |  | Coordinate System: false = world/parent, true = local |
+| `x_rate` | `float` |  | m/s |
+| `y_rate` | `float` |  | m/s |
+| `z_rate` | `float` |  | m/s |
+| `roll_rate` | `float` |  | deg/s |
+| `pitch_rate` | `float` |  | deg/s |
+| `yaw_rate` | `float` |  | deg/s |
+
+**`cigi_celestial_ctrl_t`**: Celestial Sphere Control. Hour and Minute are UTC.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `hour` | `uint8_t` |  |  |
+| `minute` | `uint8_t` |  |  |
+| `ephemeris` | `bool` |  |  |
+| `sun` | `bool` |  |  |
+| `moon` | `bool` |  |  |
+| `stars` | `bool` |  |  |
+| `date_valid` | `bool` |  |  |
+| `date` | `uint32_t` |  | MMDDYYYY as a number |
+| `star_intensity` | `float` |  | % |
+
+**`cigi_atmos_ctrl_t`**: Atmosphere Control.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `model_enable` | `bool` |  |  |
+| `humidity` | `uint8_t` |  | % |
+| `air_temp` | `float` |  | deg C |
+| `visibility` | `float` |  | m |
+| `wind_h` | `float` |  | m/s (vertical positive up) |
+| `wind_v` | `float` |  | m/s (vertical positive up) |
+| `wind_dir` | `float` |  | deg true, the direction the wind blows from |
+| `pressure` | `float` |  | hPa |
+
+**`cigi_weather_ctrl_t`**: Weather Control.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `region_id` | `uint16_t` |  | Entity ID / Region ID |
+| `layer_id` | `uint8_t` |  | CIGI_LAYER_\* |
+| `humidity` | `uint8_t` |  | % |
+| `enable` | `bool` |  |  |
+| `scud` | `bool` |  |  |
+| `random_winds` | `bool` |  |  |
+| `lightning` | `bool` |  |  |
+| `cloud_type` | `uint8_t` |  | CIGI_CLOUD_\* |
+| `scope` | `uint8_t` |  | CIGI_SCOPE_\* |
+| `severity` | `uint8_t` | 0..5 |  |
+| `air_temp` | `float` |  | deg C |
+| `visibility` | `float` |  | m |
+| `scud_freq` | `float` |  | % |
+| `coverage` | `float` |  | % |
+| `base` | `float` |  | m above mean sea level |
+| `thickness` | `float` |  | m |
+| `transition` | `float` |  | m |
+| `wind_h` | `float` |  | m/s |
+| `wind_v` | `float` |  | m/s |
+| `wind_dir` | `float` |  | deg, from |
+| `pressure` | `float` |  | hPa |
+| `aerosol` | `float` |  | g/m^3 |
+
+**`cigi_view_ctrl_t`**: View Control.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `view_id` | `uint16_t` |  |  |
+| `group_id` | `uint8_t` |  |  |
+| `x_enable` | `bool` |  |  |
+| `y_enable` | `bool` |  |  |
+| `z_enable` | `bool` |  |  |
+| `roll_enable` | `bool` |  |  |
+| `pitch_enable` | `bool` |  |  |
+| `yaw_enable` | `bool` |  |  |
+| `entity_id` | `uint16_t` |  |  |
+| `x` | `float` |  | m, entity body axes (x forward, y right, z down) |
+| `y` | `float` |  | m, entity body axes (x forward, y right, z down) |
+| `z` | `float` |  | m, entity body axes (x forward, y right, z down) |
+| `roll` | `float` |  | deg |
+| `pitch` | `float` |  | deg |
+| `yaw` | `float` |  | deg |
+
+**`cigi_view_def_t`**: View Definition.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `view_id` | `uint16_t` |  |  |
+| `group_id` | `uint8_t` |  |  |
+| `near_enable` | `bool` |  |  |
+| `far_enable` | `bool` |  |  |
+| `left_enable` | `bool` |  |  |
+| `right_enable` | `bool` |  |  |
+| `top_enable` | `bool` |  |  |
+| `bottom_enable` | `bool` |  |  |
+| `mirror` | `uint8_t` |  |  |
+| `pixel_replication` | `uint8_t` |  |  |
+| `orthographic` | `bool` |  | Projection Type |
+| `reorder` | `bool` |  |  |
+| `view_type` | `uint8_t` |  |  |
+| `near_m` | `float` |  | m |
+| `far_m` | `float` |  | m |
+| `left` | `float` |  | deg (left and bottom negative) |
+| `right` | `float` |  | deg (left and bottom negative) |
+| `top` | `float` |  | deg (left and bottom negative) |
+| `bottom` | `float` |  | deg (left and bottom negative) |
+
+**`cigi_hot_req_t`**: HAT/HOT Request.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `hot_id` | `uint16_t` |  |  |
+| `request_type` | `uint8_t` |  | CIGI_HOT_TYPE_\* |
+| `coord` | `uint8_t` |  | CIGI_HOT_COORD_\* |
+| `update_period` | `uint8_t` |  | 0 = one response |
+| `entity_id` | `uint16_t` |  |  |
+| `lat` | `double` | m) | deg, deg, m above mean sea level (or entity offsets |
+| `lon` | `double` | m) | deg, deg, m above mean sea level (or entity offsets |
+| `alt` | `double` | m) | deg, deg, m above mean sea level (or entity offsets |
+
+**`cigi_sof_t`**: Start of Frame (IG to host, first packet of every IG message).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `database` | `int8_t` |  |  |
+| `ig_status` | `uint8_t` |  |  |
+| `ig_mode` | `uint8_t` |  |  |
+| `timestamp_valid` | `bool` |  |  |
+| `earth_model_host` | `bool` |  | Earth Reference Model: false = WGS84 |
+| `minor_version` | `uint8_t` |  |  |
+| `ig_frame` | `uint32_t` |  |  |
+| `timestamp` | `uint32_t` |  | 10 us ticks |
+| `last_host_frame` | `uint32_t` |  |  |
+
+**`cigi_hot_resp_t`**: HAT/HOT Response.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `hot_id` | `uint16_t` |  |  |
+| `valid` | `bool` |  |  |
+| `response_type` | `uint8_t` |  | CIGI_HOT_TYPE_HAT or CIGI_HOT_TYPE_HOT |
+| `host_frame_lsn` | `uint8_t` |  |  |
+| `height` | `double` |  | m (HOT: terrain above mean sea level) |
+
+**`cigi_hot_xresp_t`**: HAT/HOT Extended Response.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `hot_id` | `uint16_t` |  |  |
+| `valid` | `bool` |  |  |
+| `host_frame_lsn` | `uint8_t` |  |  |
+| `hat` | `double` |  | m |
+| `hot` | `double` |  | m |
+| `material` | `uint32_t` |  |  |
+| `normal_az` | `float` |  | deg |
+| `normal_el` | `float` |  | deg |
+
+**`cigi_packet_t`**: One decoded packet. known is false for packets outside the subset (skipped by size).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `id` | `uint8_t` |  |  |
+| `size` | `uint8_t` |  |  |
+| `known` | `bool` |  |  |
+| `u` | `union {...}` |  |  |
+
+**`cigi_writer_t`**: Message being written.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `buf` | `uint8_t *` |  |  |
+| `cap` | `size_t` |  |  |
+| `len` | `size_t` |  |  |
+| `overflow` | `bool` |  | A packet did not fit (it was not written) |
+
+**`cigi_reader_t`**: Message being read.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `msg` | `const uint8_t *` |  |  |
+| `len` | `size_t` |  |  |
+| `pos` | `size_t` |  |  |
+| `little_endian` | `bool` |  | The sender wrote little-endian fields |
+
 #### `sim/drivetrain.h`
 
 **`dt_faults_t`**: Injected failures.
@@ -2577,6 +2836,95 @@ Generated from 45 headers: every `typedef struct`, 141 structures with 1794 fiel
 | `speed` | `double` | m/s | Ground speed along the heading |
 | `vs` | `double` |  | Vertical speed, m/s, positive up |
 | `rotor` | `bool` |  | On the ground: rotor at 100 % and engines running (always in the air) |
+
+#### `sim/ig_geo.h`
+
+**`ig_geo_origin_t`**: Geographic origin of the simulator's north and east.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `lat` | `double` |  | deg, WGS84 |
+| `lon` | `double` |  | deg, WGS84 |
+| `elev` | `double` |  | m above mean sea level |
+| `radius` | `double` | m | Gaussian radius of curvature at lat (set by ig_geo_set_origin) |
+
+#### `sim/ig_host.h`
+
+**`ig_hot_query_t`**: One terrain query ("hot &lt;n> &lt;e>").
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `used` | `bool` |  | Slot holds a query |
+| `answered` | `bool` |  | The IG answered |
+| `valid` | `bool` |  | The answer has a height |
+| `n` | `double` | m | Point |
+| `e` | `double` | m | Point |
+| `msl` | `double` | m above mean sea level | Terrain height |
+
+**`ig_host_t`**: Link state.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `enabled` | `bool` |  | A socket is open and frames are sent |
+| `sock` | `uintptr_t` |  | UDP socket (platform handle) |
+| `peer_ip` | `uint32_t` |  | IG address (network byte order) |
+| `peer_port` | `uint16_t` |  | IG port |
+| `local_port` | `uint16_t` |  | Port the host receives on |
+| `addr_text` | `char[IG_ADDR_TEXT_MAX]` |  | "host:port" as given |
+| `host_frame` | `uint32_t` |  | Next Host Frame Number |
+| `next_frame_t` | `double` | s | Wall time of the next frame |
+| `have_last_us` | `bool` |  | last_us is valid |
+| `last_us` | `uint64_t` | us | Simulation time of the previous frame |
+| `mr_azimuth_rad` | `double` |  | Main rotor azimuth (blade 1), direction of rotation |
+| `tr_azimuth_rad` | `double` |  | Fenestron azimuth |
+| `tx_time` | `double[IG_TX_HISTORY]` |  | Wall time each recent frame was sent |
+| `frame_overflow` | `bool` |  | The last frame did not fit (packets left out) |
+| `env_dirty` | `bool` |  | Send weather / view in the next frame |
+| `view_dirty` | `bool` |  | Send weather / view in the next frame |
+| `sof_seen` | `bool` |  | A Start of Frame arrived since connect |
+| `connected` | `bool` |  | Start of Frame within IG_LINK_TIMEOUT_S |
+| `ig_frame` | `uint32_t` |  | Last IG Frame Number |
+| `ig_mode` | `uint8_t` |  | From the last Start of Frame |
+| `ig_status` | `uint8_t` |  | From the last Start of Frame |
+| `last_sof_t` | `double` |  | Wall time of the last Start of Frame |
+| `fps` | `double` | Hz | IG frame rate |
+| `fps_t0` | `double` |  | Start of the averaging window |
+| `fps_count` | `uint32_t` |  | Frames in the window |
+| `latency_s` | `double` | s | Host frame sent to its Start of Frame answer |
+| `latency_valid` | `bool` |  | (IG as seen through Start of Frame) |
+| `tx_msgs` | `uint32_t` |  | (counters) |
+| `rx_msgs` | `uint32_t` |  | (counters) |
+| `tx_errors` | `uint32_t` |  | (counters) |
+| `rx_errors` | `uint32_t` |  | (counters) |
+| `malformed` | `uint32_t` |  | (counters) |
+| `unknown_hot` | `uint32_t` |  | (counters) |
+| `foreign` | `uint32_t` |  | (counters) |
+| `overflows` | `uint32_t` |  | (counters) |
+| `fail_seen` | `uint32_t[IG_FAIL_COUNT]` |  | Occurrences of each failure kind (report throttling) |
+| `origin` | `ig_geo_origin_t` |  | Geodetic origin of north and east |
+| `geoid_known` | `bool` |  | geoid_m holds the geoid separation at the origin |
+| `geoid_m` | `double` | m | Geoid above the ellipsoid at the origin |
+| `view` | `ig_view_mode_t` |  | (settings) |
+| `fov_deg` | `double` |  | Horizontal field of view |
+| `tower_n` | `double` | m about the origin | Tower eye |
+| `tower_e` | `double` | m about the origin | Tower eye |
+| `tower_h` | `double` | m about the origin | Tower eye |
+| `light` | `ig_light_mode_t[IG_LIGHT_COUNT]` |  | (settings) |
+| `search_pan_deg` | `double` |  | (settings) |
+| `search_tilt_deg` | `double` |  | (settings) |
+| `date_set` | `bool` |  | Date given ("ig date"); otherwise today |
+| `date_year` | `int` |  | (settings) |
+| `date_month` | `int` |  | (settings) |
+| `date_day` | `int` |  | (settings) |
+| `hot_valid` | `bool` |  | hot_msl holds a recent answer |
+| `hot_msl` | `double` | m above mean sea level | Terrain under the aircraft |
+| `hot_t` | `double` |  | Wall time of the answer |
+| `hot_answers` | `uint32_t` |  | Answers received |
+| `hot_invalid_reported` | `bool` |  | "No terrain" reported (once until a valid answer) |
+| `query` | `ig_hot_query_t[IG_HOT_QUERIES]` |  | (terrain answers) |
+| `next_query` | `uint32_t` |  | Slot of the next query |
+| `paused` | `bool` |  | (simulation state given to ig_host_poll) |
+| `speed` | `double` |  | (simulation state given to ig_host_poll) |
 
 #### `sim/noise.h`
 
@@ -3186,7 +3534,7 @@ Generated from 45 headers: every `typedef struct`, 141 structures with 1794 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 87 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1486 constants.
+Generated from 95 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1782 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4204,6 +4552,143 @@ Generated from 87 files: every `#define` at file level (include guards and macro
 | `ACT_FLT_EMA_ISENSE_BIAS` | `5.0` |  |  | Current sensor bias injected by default, A (EMA) |
 | `ACT_FLT_OVERTEMP_RATE` | `20.0` |  |  | Over-temperature failure: heating rate of the power stage injected by default, K/s |
 
+#### `sim/cigi_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `CIGI_MAJOR_VERSION` | `3u` |  |  | Major version (IG Control and Start of Frame, byte 2) |
+| `CIGI_MINOR_VERSION` | `3u` |  |  | Minor version 3 = CIGI 3.3 (ICD section 1.3) |
+| `CIGI_MAGIC` | `0x8000u` | `32768` |  | Byte-swap magic number as written by the sender |
+| `CIGI_MAGIC_SWAPPED` | `0x0080u` | `128` |  | The magic number read with the wrong byte order |
+| `CIGI_HEADER_BYTES` | `2u` |  | bytes | Packet ID and Packet Size |
+| `CIGI_TICK_S` | `1.0e-5` |  |  | Timestamp unit: 10 us |
+| `CIGI_US_PER_TICK` | `10u` |  |  | Microseconds per timestamp tick |
+| `CIGI_COMPONENT_WORDS` | `6u` |  |  | Component Data words in a Component Control packet |
+| `CIGI_VERSION_OFFSET` | `2u` |  |  | Byte of the major version in IG Control / Start of Frame |
+| `CIGI_MAGIC_OFFSET` | `6u` |  |  | First byte of the magic number in IG Control / Start of Frame |
+| `CIGI_ID_IG_CTRL` | `1u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_ENTITY_CTRL` | `2u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_COMPONENT_CTRL` | `4u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_ARTPART_CTRL` | `6u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_RATE_CTRL` | `8u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_CELESTIAL_CTRL` | `9u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_ATMOS_CTRL` | `10u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_WEATHER_CTRL` | `12u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_VIEW_CTRL` | `16u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_VIEW_DEF` | `21u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_HOT_REQ` | `24u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_SOF` | `101u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_HOT_RESP` | `102u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_ID_HOT_XRESP` | `103u` |  |  | (---- Packet identifiers (Table 1) -----------------------------------------------------------) |
+| `CIGI_SIZE_IG_CTRL` | `24u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_ENTITY_CTRL` | `48u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_COMPONENT_CTRL` | `32u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_ARTPART_CTRL` | `32u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_RATE_CTRL` | `32u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_CELESTIAL_CTRL` | `16u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_ATMOS_CTRL` | `32u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_WEATHER_CTRL` | `56u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_VIEW_CTRL` | `32u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_VIEW_DEF` | `32u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_HOT_REQ` | `32u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_SOF` | `24u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_HOT_RESP` | `16u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_SIZE_HOT_XRESP` | `40u` |  |  | (---- Packet sizes, bytes (Table 1) ----------------------------------------------------------) |
+| `CIGI_BITS_PER_BYTE` | `8u` |  |  | (---- Byte packing ---------------------------------------------------------------------------) |
+| `CIGI_BYTE_MASK` | `0xFFu` | `255` |  | (---- Byte packing ---------------------------------------------------------------------------) |
+| `CIGI_U16_BYTES` | `2u` |  | bytes | (---- Byte packing ---------------------------------------------------------------------------) |
+| `CIGI_U32_BYTES` | `4u` |  | bytes | (---- Byte packing ---------------------------------------------------------------------------) |
+| `CIGI_U64_BYTES` | `8u` |  | bytes | (---- Byte packing ---------------------------------------------------------------------------) |
+| `CIGI_U32_BITS` | `32u` |  |  | (---- Byte packing ---------------------------------------------------------------------------) |
+| `CIGI_FLAG_MASK` | `0x01u` | `1` |  | One-bit field |
+| `CIGI_2BIT_MASK` | `0x03u` | `3` |  | Two-bit field |
+| `CIGI_3BIT_MASK` | `0x07u` | `7` |  | Three-bit field |
+| `CIGI_4BIT_MASK` | `0x0Fu` | `15` |  | Four-bit field |
+| `CIGI_6BIT_MASK` | `0x3Fu` | `63` |  | Six-bit field |
+| `CIGI_MODE_SHIFT` | `0u` |  |  | IG Mode, 2 bits |
+| `CIGI_TSVALID_SHIFT` | `2u` |  |  | Timestamp Valid |
+| `CIGI_IGC_EXTRAP_SHIFT` | `3u` |  |  | IG Control: Extrapolation/Interpolation Enable |
+| `CIGI_SOF_ERM_SHIFT` | `3u` |  |  | Start of Frame: Earth Reference Model |
+| `CIGI_MINOR_SHIFT` | `4u` |  |  | Minor Version, 4 bits |
+| `CIGI_ENT_STATE_SHIFT` | `0u` |  |  | Entity State, 2 bits |
+| `CIGI_ENT_ATTACH_SHIFT` | `2u` |  |  | (Entity Control byte 4) |
+| `CIGI_ENT_COLLISION_SHIFT` | `3u` |  |  | (Entity Control byte 4) |
+| `CIGI_ENT_INHERIT_SHIFT` | `4u` |  |  | (Entity Control byte 4) |
+| `CIGI_ENT_CLAMP_SHIFT` | `5u` |  |  | Ground/Ocean Clamp, 2 bits |
+| `CIGI_ENT_ANIM_DIR_SHIFT` | `0u` |  |  | (Entity Control byte 5) |
+| `CIGI_ENT_ANIM_LOOP_SHIFT` | `1u` |  |  | (Entity Control byte 5) |
+| `CIGI_ENT_ANIM_STATE_SHIFT` | `2u` |  |  | Animation State, 2 bits |
+| `CIGI_ENT_EXTRAP_SHIFT` | `4u` |  |  | Linear Extrapolation/Interpolation Enable |
+| `CIGI_ART_ENABLE_SHIFT` | `0u` |  |  | Articulated Part Enable (Articulated Part Control only) |
+| `CIGI_ART_X_SHIFT` | `1u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_ART_Y_SHIFT` | `2u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_ART_Z_SHIFT` | `3u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_ART_ROLL_SHIFT` | `4u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_ART_PITCH_SHIFT` | `5u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_ART_YAW_SHIFT` | `6u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_VIEW_X_SHIFT` | `0u` |  |  | View Control: X Offset Enable; the others follow |
+| `CIGI_VIEW_Y_SHIFT` | `1u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_VIEW_Z_SHIFT` | `2u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_VIEW_ROLL_SHIFT` | `3u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_VIEW_PITCH_SHIFT` | `4u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_VIEW_YAW_SHIFT` | `5u` |  |  | (Articulated Part Control byte 5 and View Control byte 5: enable flags from bit 0) |
+| `CIGI_RATE_PART_SHIFT` | `0u` |  |  | Apply to Articulated Part |
+| `CIGI_RATE_LOCAL_SHIFT` | `1u` |  |  | Coordinate System (0 world/parent, 1 local) |
+| `CIGI_CEL_EPHEMERIS_SHIFT` | `0u` |  |  | (Celestial Sphere Control byte 4) |
+| `CIGI_CEL_SUN_SHIFT` | `1u` |  |  | (Celestial Sphere Control byte 4) |
+| `CIGI_CEL_MOON_SHIFT` | `2u` |  |  | (Celestial Sphere Control byte 4) |
+| `CIGI_CEL_STARS_SHIFT` | `3u` |  |  | (Celestial Sphere Control byte 4) |
+| `CIGI_CEL_DATE_VALID_SHIFT` | `4u` |  |  | (Celestial Sphere Control byte 4) |
+| `CIGI_WX_ENABLE_SHIFT` | `0u` |  |  | (Weather Control byte 6 and byte 7) |
+| `CIGI_WX_SCUD_SHIFT` | `1u` |  |  | (Weather Control byte 6 and byte 7) |
+| `CIGI_WX_RANDOM_WINDS_SHIFT` | `2u` |  |  | (Weather Control byte 6 and byte 7) |
+| `CIGI_WX_LIGHTNING_SHIFT` | `3u` |  |  | (Weather Control byte 6 and byte 7) |
+| `CIGI_WX_CLOUD_TYPE_SHIFT` | `4u` |  |  | Cloud Type, 4 bits |
+| `CIGI_WX_SCOPE_SHIFT` | `0u` |  |  | Scope, 2 bits (byte 7) |
+| `CIGI_WX_SEVERITY_SHIFT` | `2u` |  |  | Severity, 3 bits (byte 7) |
+| `CIGI_VDEF_NEAR_SHIFT` | `0u` |  |  | (View Definition byte 5 and byte 6) |
+| `CIGI_VDEF_FAR_SHIFT` | `1u` |  |  | (View Definition byte 5 and byte 6) |
+| `CIGI_VDEF_LEFT_SHIFT` | `2u` |  |  | (View Definition byte 5 and byte 6) |
+| `CIGI_VDEF_RIGHT_SHIFT` | `3u` |  |  | (View Definition byte 5 and byte 6) |
+| `CIGI_VDEF_TOP_SHIFT` | `4u` |  |  | (View Definition byte 5 and byte 6) |
+| `CIGI_VDEF_BOTTOM_SHIFT` | `5u` |  |  | (View Definition byte 5 and byte 6) |
+| `CIGI_VDEF_MIRROR_SHIFT` | `6u` |  |  | Mirror Mode, 2 bits |
+| `CIGI_VDEF_PIXREP_SHIFT` | `0u` |  |  | Pixel Replication Mode, 3 bits (byte 6) |
+| `CIGI_VDEF_PROJ_SHIFT` | `3u` |  |  | Projection Type (byte 6) |
+| `CIGI_VDEF_REORDER_SHIFT` | `4u` |  |  | Reorder (byte 6) |
+| `CIGI_VDEF_TYPE_SHIFT` | `5u` |  |  | View Type, 3 bits (byte 6) |
+| `CIGI_HOTQ_TYPE_SHIFT` | `0u` |  |  | Request Type, 2 bits |
+| `CIGI_HOTQ_COORD_SHIFT` | `2u` |  |  | Coordinate System |
+| `CIGI_HOTR_VALID_SHIFT` | `0u` |  |  | (HAT/HOT Response byte 4 and HAT/HOT Extended Response byte 4) |
+| `CIGI_HOTR_TYPE_SHIFT` | `1u` |  |  | Response Type (HAT/HOT Response only) |
+| `CIGI_HOTR_LSN_SHIFT` | `4u` |  |  | Host Frame Number LSN, 4 bits |
+| `CIGI_IG_MODE_STANDBY` | `0u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_IG_MODE_OPERATE` | `1u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_IG_MODE_DEBUG` | `2u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_ENTITY_INACTIVE` | `0u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_ENTITY_ACTIVE` | `1u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_HOT_TYPE_HAT` | `0u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_HOT_TYPE_HOT` | `1u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_HOT_TYPE_EXTENDED` | `2u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_HOT_COORD_GEODETIC` | `0u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_HOT_COORD_ENTITY` | `1u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_CLASS_ENTITY` | `0u` |  |  | Component Class values (Table 9) |
+| `CIGI_CLASS_VIEW` | `1u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_CLASS_SYSTEM` | `13u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_LAYER_GROUND_FOG` | `0u` |  |  | Weather layer identifiers |
+| `CIGI_LAYER_CLOUD1` | `1u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_LAYER_RAIN` | `4u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_CLOUD_NONE` | `0u` |  |  | Cloud types |
+| `CIGI_CLOUD_CUMULONIMBUS` | `6u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_CLOUD_CUMULUS` | `7u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_CLOUD_NIMBOSTRATUS` | `8u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_CLOUD_STRATOCUMULUS` | `9u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_CLOUD_STRATUS` | `10u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_SCOPE_GLOBAL` | `0u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_SEVERITY_MAX` | `5u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+| `CIGI_DATE_MONTH_SCALE` | `1000000u` |  |  | Date = month x 1000000 + day x 10000 + year |
+| `CIGI_DATE_DAY_SCALE` | `10000u` |  |  | (---- Enumerated values ----------------------------------------------------------------------) |
+
 #### `sim/commands.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -4400,6 +4885,180 @@ Generated from 87 files: every `#define` at file level (include guards and macro
 | `HELI_CONING_MIN_RAD` | `(-0.05)` |  | rad | Lower limit of the coning output |
 | `HELI_CONING_MAX_RAD` | `0.15` |  | rad | Upper limit of the coning output |
 | `HELI_CONING_NR_FADE` | `0.3` |  |  | Rotor speed / 100 % below which the coning output fades to zero (quadratically) |
+
+#### `sim/ig_host.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `IG_SOCK_BAD` | `INVALID_SOCKET` |  |  | [when _WIN32 is defined] |
+| `IG_SOCK_BAD` | `(-1)` |  |  | [otherwise (#else of _WIN32)] |
+
+#### `sim/ig_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `IG_PI` | `3.14159265358979323846` |  |  | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_DEG_PER_RAD` | `(180.0 / IG_PI)` | `57.2958` |  | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_RAD_PER_DEG` | `(IG_PI / 180.0)` | `0.0174533` | deg | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_TWO_PI` | `(2.0 * IG_PI)` | `6.28319` |  | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_FULL_CIRCLE_DEG` | `360.0` |  | deg | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_HALF_CIRCLE_DEG` | `180.0` |  | deg | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_LON_WRAP_OFFSET_DEG` | `540.0` |  | deg | geo.js: ((lon + 540) % 360) - 180 |
+| `IG_S_PER_US` | `1.0e-6` |  | us | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_MS_PER_S` | `1000.0` |  |  | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_PERCENT` | `100.0` |  |  | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_HALF` | `0.5` |  |  | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_G_MPS2` | `9.80665` |  |  | (---- Units and mathematics ------------------------------------------------------------------) |
+| `IG_WGS84_A_M` | `6378137.0` |  | m | (---- Geodesy (groundstation/js/geo.js) ------------------------------------------------------) |
+| `IG_WGS84_F` | `(1.0 / 298.257223563)` | `0.00335281` |  | (---- Geodesy (groundstation/js/geo.js) ------------------------------------------------------) |
+| `IG_WGS84_E2` | `(IG_WGS84_F * (2.0 - IG_WGS84_F))` | `0.00669438` |  | First eccentricity squared |
+| `IG_GEO_TINY_ANGLE_RAD` | `1.0e-12` |  |  | Below this the point is the origin (toLocal) |
+| `IG_GEO_TINY_DIST_M` | `1.0e-6` |  | m | Below this the point is the origin (toGeo) |
+| `IG_GEO_CONVERGENCE_STEP_M` | `100.0` |  | m | Step north used to find the grid convergence |
+| `IG_DEFAULT_ORIGIN_LAT_DEG` | `52.0` |  | deg | geo.js DEFAULT_ORIGIN ("AZOS pad") |
+| `IG_DEFAULT_ORIGIN_LON_DEG` | `5.0` |  | deg | (---- Geodesy (groundstation/js/geo.js) ------------------------------------------------------) |
+| `IG_DEFAULT_ORIGIN_ELEV_M` | `0.0` |  | m | (---- Geodesy (groundstation/js/geo.js) ------------------------------------------------------) |
+| `IG_LAT_LIMIT_DEG` | `90.0` |  | deg | (---- Geodesy (groundstation/js/geo.js) ------------------------------------------------------) |
+| `IG_ELEV_MIN_M` | `(-500.0)` |  | m | (---- Geodesy (groundstation/js/geo.js) ------------------------------------------------------) |
+| `IG_ELEV_MAX_M` | `9000.0` |  | m | (---- Geodesy (groundstation/js/geo.js) ------------------------------------------------------) |
+| `IG_DEFAULT_PORT` | `47100u` |  |  | UDP port the IG listens on (CIGI defines none) |
+| `IG_PORT_MAX` | `65535L` |  |  | (---- Network --------------------------------------------------------------------------------) |
+| `IG_DECIMAL` | `10` |  |  | Number base of ports in the command text |
+| `IG_MSG_MAX_BYTES` | `1400u` |  | bytes | Largest message: one Ethernet frame less IP and UDP headers |
+| `IG_RX_BUF_BYTES` | `2048u` |  | bytes | Receive buffer (an IG message is small) |
+| `IG_RX_MAX_PER_POLL` | `64u` |  |  | Messages read per poll at most |
+| `IG_ADDR_TEXT_MAX` | `96u` |  |  | "host:port" text |
+| `IG_HOST_TEXT_MAX` | `80u` |  |  | Host name or address |
+| `IG_WINSOCK_MAJOR` | `2u` |  |  | Winsock version requested |
+| `IG_WINSOCK_MINOR` | `2u` |  |  | (---- Network --------------------------------------------------------------------------------) |
+| `IG_REPORT_EVERY` | `600u` |  |  | Repeated link failures: event for the first and then every 600th |
+| `IG_FRAME_HZ` | `60.0` |  | Hz | Entity, rates and articulated parts every frame |
+| `IG_COMPONENT_EVERY` | `6u` |  |  | Components (lights, engines, rotor, system, view mode): 10 Hz |
+| `IG_COMPONENT_PHASE` | `1u` |  |  | (---- Rates (frames at IG_FRAME_HZ; phases spread the slow packets over the frames) ---------) |
+| `IG_HOT_EVERY` | `6u` |  |  | HOT requests: 10 Hz |
+| `IG_HOT_PHASE` | `4u` |  |  | (---- Rates (frames at IG_FRAME_HZ; phases spread the slow packets over the frames) ---------) |
+| `IG_ENV_EVERY` | `60u` |  |  | Celestial, atmosphere, weather: 1 Hz (and at once on change) |
+| `IG_ENV_PHASE` | `2u` |  |  | (---- Rates (frames at IG_FRAME_HZ; phases spread the slow packets over the frames) ---------) |
+| `IG_VIEW_EVERY` | `60u` |  |  | View definition and control: 1 Hz (and at once on change) |
+| `IG_VIEW_PHASE` | `3u` |  |  | (---- Rates (frames at IG_FRAME_HZ; phases spread the slow packets over the frames) ---------) |
+| `IG_LINK_TIMEOUT_S` | `1.0` |  |  | No Start of Frame for this long: IG disconnected |
+| `IG_FPS_WINDOW_S` | `1.0` |  |  | IG frame-rate averaging window |
+| `IG_TX_HISTORY` | `64u` |  |  | Send times kept for the round-trip latency |
+| `IG_HOT_STALE_S` | `2.0` |  |  | A HOT answer older than this is no longer used |
+| `IG_OWNSHIP_ID` | `0u` |  |  | (---- Identifiers (docs/icd/cigi-ig.md) ------------------------------------------------------) |
+| `IG_OWNSHIP_TYPE` | `135u` |  |  | Entity type of the light twin in the IG's model table |
+| `IG_VIEW_ID` | `0u` |  |  | (---- Identifiers (docs/icd/cigi-ig.md) ------------------------------------------------------) |
+| `IG_VIEW_GROUP` | `0u` |  |  | (---- Identifiers (docs/icd/cigi-ig.md) ------------------------------------------------------) |
+| `IG_DATABASE` | `0` |  |  | Global (round-earth) database: no load requests |
+| `IG_PART_MR_HUB` | `1u` |  | deg | Yaw = rotor azimuth (blade 1 over the tail = 0) |
+| `IG_PART_MR_BLADE1` | `2u` |  | deg | Blades 1..4: roll = pitch, pitch = flap, yaw = lead-lag |
+| `IG_PART_SWASHPLATE` | `6u` |  | deg | z = -rise (m), roll = right side down, pitch = front up |
+| `IG_PART_SERVO_FWD` | `7u` |  | m | Servo rams fwd, left, right, tail: x = extension |
+| `IG_PART_TR_HUB` | `11u` |  | deg | Yaw = fan azimuth |
+| `IG_PART_TR_BLADES` | `12u` |  | deg | Roll = fan blade pitch |
+| `IG_PART_CYCLIC` | `13u` |  | deg | Pitch = stick forward, roll = stick right |
+| `IG_PART_COLLECTIVE` | `14u` |  | deg | Pitch = lever up |
+| `IG_PART_PEDALS` | `15u` |  | m | x = right pedal forward (left pedal opposite) |
+| `IG_PART_SKIDS` | `16u` |  | m | z = gear travel relative to the fuselage (down positive) |
+| `IG_PART_SEARCHLIGHT` | `17u` |  | deg | Yaw = pan right, pitch = tilt up |
+| `IG_COMP_NAV_LIGHTS` | `1u` |  |  | (Components of the ownship (class Entity, instance = ownship)) |
+| `IG_COMP_STROBE` | `2u` |  |  | (Components of the ownship (class Entity, instance = ownship)) |
+| `IG_COMP_LANDING_LIGHT` | `3u` |  |  | (Components of the ownship (class Entity, instance = ownship)) |
+| `IG_COMP_SEARCHLIGHT` | `4u` |  |  | (Components of the ownship (class Entity, instance = ownship)) |
+| `IG_COMP_ENGINE1` | `5u` |  |  | Engine 2 is IG_COMP_ENGINE1 + 1 |
+| `IG_COMP_ROTOR` | `7u` |  |  | (Components of the ownship (class Entity, instance = ownship)) |
+| `IG_COMP_SYS_ORIGIN` | `1u` |  |  | (Components of the system (class System) and of the view (class View)) |
+| `IG_COMP_SYS_STATE` | `2u` |  |  | (Components of the system (class System) and of the view (class View)) |
+| `IG_COMP_VIEW_MODE` | `1u` |  |  | (Components of the system (class System) and of the view (class View)) |
+| `IG_WORD_A` | `0u` |  |  | Component Data 1 (index into the data array) |
+| `IG_WORD_B` | `1u` |  |  | (Component data words) |
+| `IG_WORD_C` | `2u` |  |  | (Component data words) |
+| `IG_WORD_D` | `3u` |  |  | (Component data words) |
+| `IG_WORD_E` | `4u` |  |  | (Component data words) |
+| `IG_WORD_F` | `5u` |  |  | (Component data words) |
+| `IG_ACT_FWD` | `0u` |  |  | (Servo order in the model (sim/heli.c act[])) |
+| `IG_ACT_LEFT` | `1u` |  |  | (Servo order in the model (sim/heli.c act[])) |
+| `IG_ACT_RIGHT` | `2u` |  |  | (Servo order in the model (sim/heli.c act[])) |
+| `IG_ACT_TAIL` | `3u` |  |  | (Servo order in the model (sim/heli.c act[])) |
+| `IG_ALPHA_OPAQUE` | `255u` |  |  | Entity alpha |
+| `IG_COS_MIN` | `1.0e-3` |  |  | Euler rates: cos(pitch) kept above this |
+| `IG_NUM_TEXT_MAX` | `32u` |  |  | One number in the status text |
+| `IG_HOT_ID_OWNSHIP` | `0u` |  |  | (HOT requests) |
+| `IG_HOT_QUERIES` | `8u` |  |  | Point queries kept ("hot &lt;n> &lt;e>"); identifiers 1..8 |
+| `IG_MR_BLADES` | `4u` |  |  | (---- Rotor and drive geometry (sim/heli.c: R_MR 5.1 m, OMEGA0 41.5 rad/s, 4 blades) -------) |
+| `IG_OMEGA_NOMINAL_RAD_S` | `41.5` |  |  | 100 % rotor speed |
+| `IG_TR_GEAR_RATIO` | `8.95` |  |  | Fenestron to main rotor speed (about 3,530 / 395 rpm) |
+| `IG_NR_TURNING_PCT` | `5.0` |  |  | Rotor component "turning" above this rotor speed |
+| `IG_CONING_AT_1G_DEG` | `2.5` |  | deg | Coning with thrust = weight at 100 % (precone of a bearingless hub) |
+| `IG_CONING_MIN_DEG` | `(-2.0)` |  | deg | (---- Rotor and drive geometry (sim/heli.c: R_MR 5.1 m, OMEGA0 41.5 rad/s, 4 blades) -------) |
+| `IG_CONING_MAX_DEG` | `8.0` |  | deg | (---- Rotor and drive geometry (sim/heli.c: R_MR 5.1 m, OMEGA0 41.5 rad/s, 4 blades) -------) |
+| `IG_DROOP_DEG` | `1.5` |  | deg | Static droop of a stopped blade |
+| `IG_LAG_AT_MCP_DEG` | `1.2` |  | deg | Blade lag behind the hub at maximum continuous power |
+| `IG_MCP_W` | `450000.0` |  |  | Maximum continuous power (heli.c P_MCP) |
+| `IG_MASS_KG` | `2700.0` |  | kg | Mass of the model (heli.c MASS) |
+| `IG_SERVO_STROKE_M` | `0.045` |  | m | Main servo extension at command +1 |
+| `IG_TAIL_SERVO_STROKE_M` | `0.030` |  | m | Tail servo extension at command +1 |
+| `IG_SWASH_FWD_ARM_M` | `0.25` |  | m | Forward servo ahead of the mast |
+| `IG_SWASH_AFT_ARM_M` | `0.125` |  | m | Left and right servos behind the mast |
+| `IG_SWASH_SIDE_ARM_M` | `0.2165` |  | m | Left and right servos either side of the centre line |
+| `IG_CYCLIC_TRAVEL_DEG` | `12.0` |  | deg | Stick angle at full deflection |
+| `IG_COLLECTIVE_TRAVEL_DEG` | `20.0` |  | deg | Lever angle from bottom to top |
+| `IG_PEDAL_TRAVEL_M` | `0.08` |  | m | Pedal travel at full deflection |
+| `IG_SKID_STIFFNESS_N_PER_M` | `400000.0` |  | m | Four contact points of 100 kN/m (heli.c SKID_K) |
+| `IG_SKID_TRAVEL_MAX_M` | `0.15` |  | m | (Skid gear) |
+| `IG_EYE_X_M` | `1.9` |  | m | Pilot eye ahead of the reference point |
+| `IG_EYE_Y_M` | `0.45` |  | m | Right-hand seat |
+| `IG_EYE_Z_M` | `(-0.45)` |  | m | Above the reference point (body z is down) |
+| `IG_FOV_DEFAULT_DEG` | `90.0` |  | deg | Horizontal field of view |
+| `IG_FOV_MIN_DEG` | `20.0` |  | deg | (---- Views ----------------------------------------------------------------------------------) |
+| `IG_FOV_MAX_DEG` | `150.0` |  | deg | (---- Views ----------------------------------------------------------------------------------) |
+| `IG_NEAR_M` | `0.05` |  | m | (---- Views ----------------------------------------------------------------------------------) |
+| `IG_FAR_M` | `300000.0` |  | m | (---- Views ----------------------------------------------------------------------------------) |
+| `IG_TOWER_N_M` | `(-250.0)` |  | m | Default tower eye about the origin |
+| `IG_TOWER_E_M` | `180.0` |  | m | (---- Views ----------------------------------------------------------------------------------) |
+| `IG_TOWER_HEIGHT_M` | `25.0` |  | m | Above the origin's elevation |
+| `IG_SEARCH_PAN_DEFAULT_DEG` | `0.0` |  | deg | (---- Views ----------------------------------------------------------------------------------) |
+| `IG_SEARCH_TILT_DEFAULT_DEG` | `(-20.0)` |  | deg | (---- Views ----------------------------------------------------------------------------------) |
+| `IG_SEARCH_PAN_LIMIT_DEG` | `120.0` |  | deg | (---- Views ----------------------------------------------------------------------------------) |
+| `IG_SEARCH_TILT_MIN_DEG` | `(-90.0)` |  | deg | (---- Views ----------------------------------------------------------------------------------) |
+| `IG_SEARCH_TILT_MAX_DEG` | `10.0` |  | deg | (---- Views ----------------------------------------------------------------------------------) |
+| `IG_LANDING_LIGHT_HEIGHT_M` | `150.0` |  | m | Landing light on below this height with the rotor turning |
+| `IG_LANDING_LIGHT_NR_PCT` | `50.0` |  |  | (---- Lights (automatic mode) ----------------------------------------------------------------) |
+| `IG_QNH_HPA` | `1013.25` |  |  | (---- Weather and time -----------------------------------------------------------------------) |
+| `IG_HUMIDITY_DRY_PCT` | `50.0` |  |  | Humidity with no rain and good visibility |
+| `IG_HUMIDITY_WET_PCT` | `95.0` |  |  | Humidity in rain or fog |
+| `IG_FOG_VIS_M` | `1000.0` |  | m | Visibility below which the air counts as fog |
+| `IG_CLOUD_THICK_MIN_M` | `300.0` |  | m | Cloud layer thickness at no cover |
+| `IG_CLOUD_THICK_PER_COVER_M` | `1500.0` |  | m | ... plus this times the cover |
+| `IG_CLOUD_TRANSITION_M` | `150.0` |  | m | (---- Weather and time -----------------------------------------------------------------------) |
+| `IG_CLOUD_VIS_M` | `60.0` |  | m | Visibility inside the cloud |
+| `IG_COVER_OVERCAST` | `0.875` |  |  | 7 oktas and more: stratus (nimbostratus in rain) |
+| `IG_COVER_BROKEN` | `0.5` |  |  | 4 oktas and more: stratocumulus; less: cumulus |
+| `IG_RAIN_HEAVY` | `0.7` |  |  | Rain above this under broken cloud: cumulonimbus |
+| `IG_HOURS_PER_DAY` | `24.0` |  |  | (---- Weather and time -----------------------------------------------------------------------) |
+| `IG_MINUTES_PER_HOUR` | `60.0` |  |  | (---- Weather and time -----------------------------------------------------------------------) |
+| `IG_DEG_PER_HOUR` | `15.0` |  |  | Earth rotation: local mean solar time = UTC + lon / 15 |
+| `IG_TM_YEAR_BASE` | `1900` |  |  | struct tm years |
+| `IG_TM_MONTH_BASE` | `1` |  |  | struct tm months start at 0 |
+| `IG_NOON_H` | `12` |  |  | Hour used when normalising a date (away from DST changes) |
+| `IG_YEAR_MIN` | `1900` |  |  | (---- Weather and time -----------------------------------------------------------------------) |
+| `IG_YEAR_MAX` | `2200` |  |  | (---- Weather and time -----------------------------------------------------------------------) |
+| `IG_MONTHS` | `12` |  |  | (---- Weather and time -----------------------------------------------------------------------) |
+| `IG_DAYS_MAX` | `31` |  |  | (---- Weather and time -----------------------------------------------------------------------) |
+| `IG_DATE_FIELDS` | `3` |  |  | yyyy-mm-dd |
+| `IG_CMD_MAX` | `256u` |  |  | Command line copy |
+| `IG_CMD_TOKENS` | `8u` |  |  | (---- Text -----------------------------------------------------------------------------------) |
+| `IG_STATUS_JSON_MAX` | `768u` |  |  | Status object for the ground station |
+| `IG_ARGS_SUB` | `2` |  |  | "ig &lt;sub>", "hot" + 1 |
+| `IG_ARGS_SUB1` | `3` |  |  | "ig &lt;sub> &lt;a>" |
+| `IG_ARGS_SUB2` | `4` |  |  | "ig &lt;sub> &lt;a> &lt;b>", "hot &lt;n> &lt;e>" is IG_ARGS_SUB1 |
+| `IG_ARGS_SUB3` | `5` |  |  | "ig &lt;sub> &lt;a> &lt;b> &lt;c>" |
+| `IG_TOK_A` | `2` |  |  | Token of the first argument of "ig &lt;sub>" |
+| `IG_TOK_B` | `3` |  |  | (---- Text -----------------------------------------------------------------------------------) |
+| `IG_TOK_C` | `4` |  |  | (---- Text -----------------------------------------------------------------------------------) |
+| `IG_TOK_HOT_N` | `1` |  |  | "hot &lt;n> &lt;e>" |
+| `IG_TOK_HOT_E` | `2` |  |  | (---- Text -----------------------------------------------------------------------------------) |
+| `IG_NED_DOWN` | `2u` |  |  | Down component of a north-east-down vector |
 
 #### `sim/mission_params.h`
 
@@ -4979,7 +5638,7 @@ None.
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 45 headers: 90 enumerations with 781 members. A member without a value in the source has the previous value plus one.
+Generated from 50 headers: 96 enumerations with 817 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5965,6 +6624,21 @@ Generated from 45 headers: 90 enumerations with 781 members. A member without a 
 | `MCE_F_OVERTEMP` | `7` | Power-stage cooling lost: electronics heat up. |
 | `MCE_F_COUNT` | `8` | Number of members (not a value) |
 
+#### `sim/cigi.h`
+
+**`cigi_status_t`**: Result of an encoder or decoder call. Each failure has its own code and text.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `CIGI_OK` | `0` | Done. |
+| `CIGI_END` | `1` | No more packets in the message. |
+| `CIGI_E_SHORT` | `2` | The message ends inside a packet header or inside a packet. |
+| `CIGI_E_SIZE` | `3` | A packet's size field is wrong for its identifier (or below 2). |
+| `CIGI_E_FIRST` | `4` | The first packet is neither IG Control nor Start of Frame. |
+| `CIGI_E_VERSION` | `5` | The major version is not 3. |
+| `CIGI_E_MAGIC` | `6` | The byte-swap magic number is neither 8000h nor 0080h. |
+| `CIGI_E_OVERFLOW` | `7` | The encoder's buffer has no room for the packet. |
+
 #### `sim/heli.h`
 
 **`heli_reset_t`**: Reset conditions.
@@ -5974,6 +6648,61 @@ Generated from 45 headers: 90 enumerations with 781 members. A member without a 
 | `HELI_RESET_GROUND` | `0` | On the ground, engines off |
 | `HELI_RESET_HOVER` | `1` | Trimmed hover at 30 m |
 | `HELI_RESET_CRUISE` | `2` | Trimmed cruise at 300 m and 40 m/s |
+
+#### `sim/ig_host.h`
+
+**`ig_view_mode_t`**: Camera views of the IG (wire values 0..4, View Mode component state).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IG_VIEW_COCKPIT` | `0` |  |
+| `IG_VIEW_CHASE` | `1` |  |
+| `IG_VIEW_ORBIT` | `2` |  |
+| `IG_VIEW_TOWER` | `3` |  |
+| `IG_VIEW_FREE` | `4` |  |
+| `IG_VIEW_COUNT` | `5` | Number of members (not a value) |
+
+**`ig_light_t`**: Aircraft lights.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IG_LIGHT_NAV` | `0` |  |
+| `IG_LIGHT_STROBE` | `1` |  |
+| `IG_LIGHT_LANDING` | `2` |  |
+| `IG_LIGHT_SEARCH` | `3` |  |
+| `IG_LIGHT_COUNT` | `4` | Number of members (not a value) |
+
+**`ig_light_mode_t`**: Light switch: automatic, forced on or forced off.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IG_LIGHT_AUTO` | `0` |  |
+| `IG_LIGHT_ON` | `1` |  |
+| `IG_LIGHT_OFF` | `2` |  |
+
+**`ig_sys_state_t`**: Simulation state sent to the IG (wire values 0..2, System State component state).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IG_SYS_RUNNING` | `0` |  |
+| `IG_SYS_PAUSED` | `1` |  |
+| `IG_SYS_CRASHED` | `2` |  |
+
+**`ig_fail_t`**: Failure kinds, each reported with its own text and throttled on its own.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IG_FAIL_BAD_MSG` | `0` |  |
+| `IG_FAIL_NOT_SOF` | `1` |  |
+| `IG_FAIL_BAD_PACKET` | `2` |  |
+| `IG_FAIL_UNKNOWN_HOT` | `3` |  |
+| `IG_FAIL_REFUSED` | `4` |  |
+| `IG_FAIL_TOO_BIG` | `5` |  |
+| `IG_FAIL_RECV` | `6` |  |
+| `IG_FAIL_FOREIGN` | `7` |  |
+| `IG_FAIL_SEND` | `8` |  |
+| `IG_FAIL_OVERFLOW` | `9` |  |
+| `IG_FAIL_COUNT` | `10` | Number of members (not a value) |
 
 #### `sim/pad.h`
 
