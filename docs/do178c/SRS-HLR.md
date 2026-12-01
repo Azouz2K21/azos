@@ -515,8 +515,8 @@ rotor (one servo).
 
 - **Requirement:** Each HAL input service (IMU, AHRS, air data, radar altimeter, GNSS, inceptors,
   rotor speed, engines, actuator feedback, power, cockpit, engine monitoring, transmission and
-  fuel system, magnetometer) shall return the latest data of its device and a status that tells
-  whether the device reports them valid.
+  fuel system, magnetometer, flight-management route) shall return the latest data of its
+  device and a status that tells whether the device reports them valid.
 - **Rationale:** The application never uses data a device has declared invalid.
 - **Allocation:** `hal/sitl`
 - **DAL:** A
@@ -1004,9 +1004,9 @@ rotor (one servo).
 ### HLR-FCS-023 Height above ground, airspeed and load factor
 
 - **Requirement:** Each lane shall provide height above ground (the radar altimeter when valid and
-  in range, otherwise altitude minus the last ground elevation), airspeed (calibrated airspeed
-  from the raw pressures; while it is declared unreliable, the airspeed predicted from the
-  velocity and wind; without either, ground speed) and load factor.
+  in range, otherwise as HLR-FCS-134), airspeed (calibrated airspeed from the raw pressures;
+  while it is declared unreliable, the airspeed predicted from the velocity and wind; without
+  either, ground speed) and load factor.
 - **Rationale:** Landing, autorotation, flight phases and protections depend on these values.
 - **Allocation:** P0
 - **DAL:** A
@@ -2193,4 +2193,203 @@ described in `docs/design/noise-models.md`.
 - **Rationale:** Sensor noise around a limit must not raise exceedance alerts, while a real
   exceedance is still reported.
 - **Allocation:** P0 (TOT compensation), P1 (exceedances)
+- **DAL:** A
+
+## 17 FCS: flight management (automatic missions)
+
+### HLR-FCS-120 Flight-management mode and mission phases
+
+- **Requirement:** P0 shall provide a flight-management (FMS) autopilot mode that, once engaged
+  with a route loaded and valid navigation, flies the route from the present position to the
+  landing point through the phases PREFLIGHT, TAKEOFF, CLIMB, CRUISE, DESCENT, APPROACH,
+  LANDING, LANDED and GO_AROUND; engaged on the ground with the rotor running it shall take off
+  with AUTO T/O first. The FMS step shall run once per major frame (40 Hz).
+- **Rationale:** The crew picks a departure and a destination and the aircraft flies the whole
+  mission; the phase tells the crew what the automation is doing.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-121 Route upload, validation and integrity
+
+- **Requirement:** Each lane shall read the route (up to 16 waypoints of north, east, altitude
+  above the origin elevation, leg speed and type fly-by, fly-over, hover or land, with an upload
+  number, the origin elevation and a CRC-32) through the HAL and shall reject it, with the
+  reason and the waypoint, when the CRC computed byte by byte over the serialised fields does
+  not match, the count is 0 or above 16, a value is not finite or out of range, a type is
+  unknown, the landing point is not the last waypoint (or appears earlier), two consecutive
+  waypoints are closer than 50 m, or the final leg is shorter than 500 m.
+- **Rationale:** A route is data from outside the aircraft; the FMS must not fly a corrupted
+  route or one it cannot fly, and the crew must know why it was refused. A CRC over explicitly
+  serialised fields does not depend on the processor's memory layout.
+- **Allocation:** P0 (HAL route register)
+- **DAL:** A
+
+### HLR-FCS-122 Route agreement between lanes
+
+- **Requirement:** Each lane shall send the upload number, CRC and validation result of its route
+  to the other lanes over the CCDL and shall load the route only when every other operating lane
+  reports the same number and CRC with a valid route; a disagreement lasting 1 s shall reject
+  the route as a lane mismatch.
+- **Rationale:** The three lanes must fly the same route, or their commands diverge and the
+  mid-value vote averages two different missions.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-123 Flight-management autopilot mode, pilot override
+
+- **Requirement:** The FMS button shall engage the FMS autopilot mode when it is available (route
+  loaded, valid navigation, in flight or on the ground with the rotor running before the
+  mission) and the lateral references are valid, and shall drop it when pressed again. While
+  engaged, guidance shall use the FMS bank or ground-velocity, heading, speed and vertical-speed
+  commands. The mode shall be dropped by AP OFF, the other autopilot mode buttons, a cyclic,
+  pedal or collective input out of its detent, a law reversion or the loss of valid navigation
+  (with the AP DISCONNECT annunciation when the FMS drops itself); the mission state shall be
+  kept so that the FMS can be engaged again on the same leg.
+- **Rationale:** The pilot can take control at any time without a separate disconnect action,
+  and resume the mission afterwards.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-124 Leg sequencing
+
+- **Requirement:** The FMS shall sequence a fly-by waypoint with a turn anticipated by the lead
+  distance of a 20 deg bank turn at the leg speed (track changes between 1 and 120 deg, lead at
+  most half of either leg), a fly-over waypoint when reaching it, and a hover point after
+  stopping over it for 10 s.
+- **Rationale:** Fly-by turns keep the aircraft on a smooth path without overshoot; fly-over and
+  hover points let the crew mark places the aircraft must pass over or stop at.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-125 Lateral guidance
+
+- **Requirement:** In forward flight the FMS shall command bank by the L1 law (Park, Deyst and
+  How) toward a reference point on the path made of the leg, the fly-by turn arc and the next
+  leg, intercepting at 45 deg from far off the path, limited to 30 deg and 10 deg/s, and turn
+  the nose toward the ground track; at low speed it shall command the ground velocity along the
+  leg and back toward it.
+- **Rationale:** L1 guidance follows straight legs and arcs with a single gain scheduled on
+  speed and degrades gracefully in wind.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-126 Vertical guidance
+
+- **Requirement:** The FMS shall climb to each leg's altitude and descend from the top of descent
+  on a 4 deg path to later waypoints and on the approach profile to the landing point, never
+  below 15 m above the ground, with a climb rate up to 4 m/s (1.5 m/s in the hover) and a
+  descent rate up to 4 m/s.
+- **Rationale:** A continuous descent that starts at the right distance meets the approach
+  profile without level-offs or steep corrections.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-127 Speed schedule
+
+- **Requirement:** The FMS shall command each leg's ground speed, reduced before the final
+  approach fix (2 km out) to 25 m/s at 0.3 m/s^2, then to the hover at 0.4 m/s^2, and to a stop
+  at hover points.
+- **Rationale:** Arrives at the final approach fix at approach speed and decelerates to the
+  hover over the landing point within the helicopter's comfortable deceleration.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-128 Approach and automatic landing
+
+- **Requirement:** The FMS shall fly the final approach on a 7 deg glide path decelerating to a
+  hover 15 m above the landing point, hold the position over it and engage AUTO LAND once
+  stable (within 3 m of the hover height, within 3 m of the point and below 0.7 m/s for 3 s),
+  ending in LANDED at touchdown with the FMS and HOVER modes dropped.
+- **Rationale:** A helicopter approach on a 6 to 9 deg path to a hover keeps obstacle clearance
+  and lets the aircraft settle before the vertical landing.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-129 Stabilised approach and go-around
+
+- **Requirement:** Below 150 m above the landing point on the approach, an altitude off the path
+  by more than the larger of 10 m and 15 % of the height, a ground speed 8 m/s above or 10 m/s
+  below the target, or a cross-track error above 40 m, lasting 2 s, shall start a go-around:
+  climb to 150 m above the landing point at 30 m/s, fly to a fix 3 km out on the final track
+  and fly a new approach. After two go-arounds the FMS shall hover at the missed-approach
+  altitude and leave the landing to the crew.
+- **Rationale:** An unstable approach close to the ground (wind shear, microburst, a guidance
+  fault) is safer flown again than continued.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-130 One engine inoperative
+
+- **Requirement:** With one engine inoperative the FMS shall report it, limit the speed target to
+  the safe single-engine speed (35 m/s) and the climb rate to 1 m/s, continue the route, and
+  descend to touchdown from the landing hover at 0.4 m/s instead of engaging AUTO LAND.
+- **Rationale:** Near the minimum-power speed the remaining engine has the largest margin; a
+  gentle descent keeps the torque within the single-engine limit at the landing.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-131 Mission telemetry
+
+- **Requirement:** The telemetry shall carry the FMS phase, route status and rejected waypoint,
+  upload number, active leg, waypoint count, mode flags, go-around count, distance and time to
+  go, cross-track error, altitude and speed targets, distance to the active waypoint, course,
+  altitude off the path and distance to the top of descent.
+- **Rationale:** The crew and the ground station follow the mission and see why a route was
+  refused.
+- **Allocation:** P0 (P3 sends it)
+- **DAL:** A
+
+### HLR-FCS-132 Flight-management monitoring
+
+- **Requirement:** The FMS shall report a distinct fault for each detection: each route
+  rejection reason, a CRC mismatch, a lane mismatch, a leg sequencing error, an unstable
+  approach, the go-around limit, a bank command at its limit for 3 s near the path, the
+  vertical path not held (60 m), invalid navigation in a mission and non-finite navigation
+  data; P2 shall record them in the fault log.
+- **Rationale:** Every failure the FMS can detect must reach the crew and maintenance, not stay
+  a silent flag.
+- **Allocation:** P0 (detection), P2 (fault log)
+- **DAL:** A
+
+### HLR-FCS-133 Identical commands in every lane
+
+- **Requirement:** The FMS of each lane shall compute from the voted navigation solution, the
+  shared route and the cross-lane-agreed mode inputs only, so that all lanes compute the same
+  commands.
+- **Rationale:** The mid-value vote of the servo commands assumes the lanes fly the same
+  mission; dissimilar control laws stay below the FMS, which feeds them identical references.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-134 Height above ground at elevated fields and above the radar's range
+
+- **Requirement:** Each lane shall learn the ground elevation (altitude minus radar height,
+  filtered) while the radar altimeter is valid within its range and use the radar height as the
+  height above ground. Above the radar's range it shall use the altitude minus the flight-plan
+  aerodrome elevation (the departure before the descent, the destination from the descent on)
+  when a route is loaded, otherwise minus the last learned ground elevation, and otherwise mark
+  the height invalid; it shall never use the altitude above mean sea level alone. Flight phases,
+  automatic take-off and landing and the FMS shall use the height only while it is valid. Near
+  the departure or the landing point, a learned ground elevation more than 30 m from the flight
+  plan's for 2 s shall be reported as a fault and the flight plan's no longer used. The radar
+  height shall be displayed only while it is valid within its range (dashes above it).
+- **Rationale:** At an elevated field (Seattle-Tacoma, 132 m) the fallback to the barometric
+  altitude showed the height above sea level as the radar height and fed it to height-based
+  logic. A ground elevation learned or planned keeps the estimate meaningful above the radar's
+  range; the comparison catches a wrong field elevation in the flight plan.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-135 Sideslip and heading in forward flight
+
+- **Requirement:** In forward flight the FCS shall yaw at the turn rate of the flight path
+  measured from bank and lateral acceleration, turn the nose toward the ground track, and hold
+  the heading reference without a steady error (bank trim learned by heading hold), so that
+  in calm air the sideslip stays below 3 deg and the heading within 1 deg of the reference in
+  autopilot cruise.
+- **Rationale:** The coordinated-turn rate g tan(bank)/speed makes wings-level the only straight
+  flight, while the tail rotor's side force needs a small bank: in 10 minutes of ALT/HDG/SPD
+  cruise the aircraft built 15 deg of sideslip. Without a sideslip sensor the ground track
+  is the reference; in a crosswind the nose follows the track (sideslip equals the drift).
+- **Allocation:** P0
 - **DAL:** A

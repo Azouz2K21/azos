@@ -38,6 +38,9 @@
  *    the ground at the origin), `geo terrain <file>|off`.
  *  - Time: `at <s> <command>`, `at <s1>..<s2> <command>` (random time in the window),
  *    `at clear`.
+ *  - Missions: `route clear`, `route add <n> <e> <alt> <spd> [flyby|flyover|hover|land]`,
+ *    `route activate`, `route load <n,e,alt,spd[,type]> ...`, `route engage`,
+ *    `route corrupt [A|B|C]` (see mission.h); `btn fms`.
  *  - Start: `start ground|ground_run|air [n=] [e=] [height=] [hdg=] [speed=] [vs=]` (speed is
  *    airspeed above 10 m/s, ground speed up to 10 m/s),
  *    `scn run <id>`, `scn stop`.

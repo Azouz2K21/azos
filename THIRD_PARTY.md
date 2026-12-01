@@ -60,3 +60,16 @@ The add-on files in `groundstation/vendor/three-addons/` are unmodified except t
 import, rewritten to the vendored `three.module.min.js` with a relative path (no import map or
 bundler is used). The sound is synthesized in the browser; no recordings are used.
 <!-- END graphics-audio -->
+<!-- BEGIN missions: automatic missions between airports -->
+## Missions (MISSION tab)
+
+The mission planner takes its airports and runways from the OurAirports data above
+(`groundstation/js/airports.js`).
+
+Fetched at run time by the browser (nothing stored in the repository). Requests carry only tile
+coordinates.
+
+| Name | Version | Licence / terms | URL | Use |
+|---|---|---|---|---|
+| OpenStreetMap standard tiles | live service | Map data ODbL, cartography CC BY-SA; OSMF tile usage policy; "© OpenStreetMap contributors" shown on the map | https://tile.openstreetmap.org | `groundstation/js/mission.js`: background map of the MISSION tab |
+<!-- END missions -->

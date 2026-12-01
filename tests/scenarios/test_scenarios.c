@@ -25,6 +25,8 @@ static world_t W;
 void suite_act_scenarios(void); /* test_act_scenarios.c */
 static uint32_t g_rep_seen;
 
+void suite_missions(void); /* test_missions.c */
+
 static void replies_mark(void);
 void suite_noise_scenarios(void);
 
@@ -1354,6 +1356,7 @@ int main(void)
     suite_cue_scenarios();
     suite_act_scenarios();
     suite_noise_scenarios(); /* test_noise_scn.c */
+    suite_missions();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

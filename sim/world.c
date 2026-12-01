@@ -9,6 +9,7 @@
 
 #include "fcs_internal.h"
 #include "buses.h"
+#include "mission.h"
 #include "world.h"
 
 #define PI 3.14159265358979323846
@@ -699,6 +700,11 @@ static void lane_sensors(world_t *w, uint8_t i)
     io->cockpit.wp_n = (float)w->ck.wp_n;
     io->cockpit.wp_e = (float)w->ck.wp_e;
     sensors_cockpit(w, i);
+    io->route_ok = w->mis.uploaded;
+    if (w->mis.uploaded) {
+        io->route = w->mis.up;
+        if ((w->mis.corrupt & (1u << i)) != 0u) io->route.crc ^= SIM_MISSION_CRC_FLIP;
+    }
 
     for (g = 0; g < SF_COUNT; g++) {
         sensor_fault_t *f = &L->sf[g];

@@ -52,7 +52,8 @@ export class PFD {
     const psi = g('fcs.psi');
     const ias = g('fcs.ias');
     const alt = g('fcs.alt');
-    const agl = g('fcs.agl');
+    const agl = g('fcs.agl'); // height above ground (radar, flight plan or held); null when unknown
+    const ra = g('fcs.ra'); // radar height; null above the radar's range
     const hdot = g('fcs.hdot');
     const st = S.status;
     const sel = (st && st.sel) || {};
@@ -116,16 +117,16 @@ export class PFD {
       fmt: (v) => String(Math.round(v)), dp: 1,
     });
     this._label(ctx, ax, tapeY - 6, altW, 'ALT M', isNum(sel.alt) ? fmt(sel.alt, 0) : '');
-    // radar height box
-    const raTxt = isNum(agl) ? `RA ${fmt(agl, agl < 100 ? 1 : 0)}` : 'RA ---';
+    // radar height box: dashes above the radar's range
+    const raTxt = isNum(ra) ? `RA ${fmt(ra, ra < 100 ? 1 : 0)}` : 'RA ---';
     ctx.font = `bold 13px ${MONO}`;
     const raW = altW;
     ctx.fillStyle = '#000';
     ctx.fillRect(ax, tapeY + tapeH + 4, raW, 20);
-    ctx.strokeStyle = isNum(agl) && agl < 15 ? COL.amber : COL.green;
+    ctx.strokeStyle = isNum(ra) && ra < 15 ? COL.amber : COL.green;
     ctx.lineWidth = 1;
     ctx.strokeRect(ax + 0.5, tapeY + tapeH + 4.5, raW - 1, 19);
-    ctx.fillStyle = isNum(agl) && agl < 15 ? COL.amber : COL.green;
+    ctx.fillStyle = isNum(ra) && ra < 15 ? COL.amber : COL.green;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(raTxt, ax + raW / 2, tapeY + tapeH + 14);

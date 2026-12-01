@@ -21,6 +21,7 @@
 
 #include "azos/azos_limits.h"
 #include "fcs_dt_types.h"
+#include "fcs_fms.h"
 #include "hal.h"
 
 /** FCS software part number and version. */
@@ -74,7 +75,8 @@ typedef enum { HV_GROUND = 0, HV_ALT_HOLD, HV_VSPEED, HV_NR_GOV, HV_DIRECT, HV_C
 /** Autopilot modes (bits). */
 enum {
     AP_ALT = 1u << 0, AP_HDG = 1u << 1, AP_SPD = 1u << 2, AP_NAV = 1u << 3, AP_HOVER = 1u << 4,
-    AP_AUTO_TO = 1u << 5, AP_AUTO_LAND = 1u << 6
+    AP_AUTO_TO = 1u << 5, AP_AUTO_LAND = 1u << 6,
+    AP_FMS = AP_AUTO_LAND << 1u /**< Flight management: automatic mission along the loaded route. */
 };
 
 /** Automatic hover phase, for the flight-mode annunciator. */
@@ -205,6 +207,23 @@ typedef enum {
     FLT_ACT_FORCE_FIGHT = 124,   /**< Own channel fights the others: disengaged by the FCC. */
     FLT_ACT_NO_CHANNEL = 125,    /**< No engaged channel while the lanes are engaged. detail: actuator */
     FLT_ACT_IBIT_CHANNEL = 126,  /**< IBIT: an actuator does not follow one lane's channel alone. */
+    /* Flight management, one code per detection point (fcs_fms_flt_t, same order), 130 to 149. */
+    FLT_FMS_ROUTE_CRC = 130,  /**< Route upload: CRC mismatch. */ /* rules: allow MAGIC -- first FMS fault code */
+    FLT_FMS_ROUTE_COUNT, /**< Route upload: waypoint count. detail: count */
+    FLT_FMS_ROUTE_VALUE, /**< Route upload: value out of range. detail: waypoint */
+    FLT_FMS_ROUTE_TYPE, /**< Route upload: unknown waypoint type. detail: waypoint */
+    FLT_FMS_ROUTE_LAND, /**< Route upload: landing point missing or not last. detail: waypoint */
+    FLT_FMS_ROUTE_LEG,  /**< Route upload: leg too short. detail: waypoint */
+    FLT_FMS_ROUTE_FINAL, /**< Route upload: final leg too short. detail: waypoint */
+    FLT_FMS_ROUTE_MISMATCH, /**< Lanes disagree on the route. detail: lane bits */
+    FLT_FMS_SEQUENCE,   /**< Leg sequencing error. detail: waypoint */
+    FLT_FMS_UNSTABLE,   /**< Unstable approach, go-around. detail: gate bits */
+    FLT_FMS_GA_LIMIT,   /**< Go-around limit reached. detail: go-arounds */
+    FLT_FMS_BANK_LIMIT, /**< Bank command at its limit. detail: waypoint */
+    FLT_FMS_PATH_LIMIT, /**< Vertical path not held. detail: waypoint */
+    FLT_FMS_NAV_LOST,   /**< Navigation invalid in a mission. */
+    FLT_FMS_NAV_RANGE,  /**< Navigation data not finite. */
+    FLT_FMS_ELEV,       /**< Radar ground elevation differs from the flight-plan aerodrome elevation. detail: 1 departure, 2 destination */
     /* Drive train, engine oil and fuel (fcs_drivetrain.c), one code per detection; detail:
        engine (or the supply tank and transfer pump of its side) for 150 to 162, 0 otherwise. */
     FLT_ENG_OIL_PRESS = 150, FLT_ENG_OIL_TEMP = 151, FLT_ENG_CHIP = 152, FLT_ENG_N2_HIGH = 153,
@@ -296,7 +315,10 @@ typedef struct {
     uint8_t maint_sw;                   /**< Maintenance switch. */
     uint8_t direct_sw;                  /**< Direct-law switch. */
     uint8_t raw_ok;                     /**< RAW_* flags of raw values outside the sensor groups. */
-    uint8_t pad[2];                     /**< Alignment. */
+    uint8_t route_stat;                 /**< Sender's route validation (fcs_route_stat_t). */
+    uint8_t pad[1];                     /**< Alignment. */
+    uint32_t route_id;                  /**< Sender's latest route upload number. */
+    uint32_t route_crc;                 /**< Its CRC. */
     uint32_t crc;                       /**< CRC-32 of the bytes before this field. */
 } ccdl_sensor_msg_t;
 
@@ -374,6 +396,15 @@ typedef struct {
     bool direct_sw;                      /**< Direct-law switch (majority). */
 } fcs_voted_t;
 
+/** Source of the height above ground. */
+typedef enum {
+    AGL_NONE = 0, /**< No estimate: radar out of range, no flight plan, nothing learned. */
+    AGL_RADAR,    /**< Radar altimeter. */
+    AGL_PLAN,     /**< Altitude minus the flight-plan aerodrome elevation. */
+    AGL_HELD,     /**< Altitude minus the last ground elevation learned from the radar. */
+    AGL_SRC_COUNT
+} fcs_agl_src_t;
+
 /** Navigation solution. */
 typedef struct {
     float phi, theta, psi;   /**< Attitude, rad. */
@@ -384,9 +415,13 @@ typedef struct {
     float pos_n, pos_e;      /**< Position, m. */
     float alt;               /**< Altitude, m. */
     float hdot;              /**< Vertical speed, m/s up. */
-    float agl;               /**< Height above ground, m. */
+    float agl;               /**< Height above ground, m (0 when agl_ok is false). */
+    float ra;                /**< Radar height, m (0 when ra_ok is false). */
+    float gnd_elev;          /**< Ground elevation learned from the radar altimeter, m MSL. */
+    uint8_t agl_src;         /**< Source of the height above ground (fcs_agl_src_t). */
     float ias;               /**< Airspeed, m/s. */
     float nz;                /**< Normal load factor, g. */
+    float ay;                /**< Lateral specific force, body y (right), m/s^2. */
     float tas;               /**< True airspeed from the air data, m/s. */
     float oat;               /**< Outside (static) air temperature, deg C. */
     float dens_alt;          /**< Density altitude, m. */
@@ -401,6 +436,8 @@ typedef struct {
     bool vel_ok;             /**< Velocity and position valid. */
     bool alt_ok;             /**< Altitude and vertical speed valid. */
     bool agl_ok;             /**< Height valid. */
+    bool ra_ok;              /**< Radar height valid and within the radar's range. */
+    bool gnd_ok;             /**< Ground elevation learned since power-up. */
 } fcs_nav_t;
 
 /** Outer-loop commands to the control law. */
@@ -530,6 +567,7 @@ typedef struct {
     uint8_t tat_miscompare;           /**< Bit l: lane l's air temperature probe disagrees. */
     uint8_t cue_fault;                /**< Tactile cue faults (CUE_FLT_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
     uint8_t act[FCS_ACT_VIEW_BYTES];  /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
+    fcs_fms_faults_t fms;             /**< Flight-management faults. */
 } msg_fcs_status_t;
 
 /** P1 to P2: engine monitoring. */
@@ -585,6 +623,7 @@ typedef struct {
     float sel[5];                      /**< Autopilot selections. */
     uint8_t sens_failed[SG_COUNT];     /**< Failed sensors per group, lane bits. */
     uint8_t act[FCS_ACT_VIEW_BYTES];   /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
+    fcs_fms_tlm_t fms;                 /**< Flight management. */
 } msg_tlm_fcs_t;
 
 /** Telemetry from P1. */

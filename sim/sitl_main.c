@@ -18,6 +18,7 @@
 #include "busmon.h"
 #include "commands.h"
 #include "fcs_internal.h"
+#include "mission.h"
 #include "os_json.h"
 #include "pad_sim.h"
 #include "scenario.h"
@@ -62,8 +63,9 @@ static const char *const k_bit[] = { "IDLE", "RUNNING", "PASS", "FAIL" };
 static const char *const k_axis[] = { "GROUND", "TRC", "ACAH", "SPEED", "ATTITUDE", "RATE", "DIRECT", "MAINT", "FLARE" };
 static const char *const k_yaw[] = { "GROUND", "HDG HOLD", "RATE", "COORD", "DIRECT" };
 static const char *const k_heave[] = { "GROUND", "ALT HOLD", "VSPEED", "NR GOV", "DIRECT" };
-static const char *const k_ap[] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND" };
+static const char *const k_ap[] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND", "FMS" };
 static const char *const k_hover[] = { "NONE", "DECEL", "HOLD" };
+static const char *const k_agl_src[] = { "NONE", "RADAR", "PLAN", "HELD" };
 static const char *const k_cas_level[] = { "NONE", "ADVISORY", "CAUTION", "WARNING" };
 #define k_sw sim_sw_names
 #define k_act sim_act_names
@@ -367,7 +369,10 @@ static void signals(sigctx_t *s)
     S("fcs.ias", "m/s", ok ? f->nav.ias : X);
     S("fcs.gs", "m/s", ok ? f->nav.gs : X);
     S("fcs.alt", "m", ok ? f->nav.alt : X);
-    S("fcs.agl", "m", ok ? f->nav.agl : X);
+    S("fcs.agl", "m", (ok && f->nav.agl_ok) ? f->nav.agl : X);
+    S("fcs.ra", "m", (ok && f->nav.ra_ok) ? f->nav.ra : X);
+    SE("fcs.agl_src", k_agl_src, ok ? f->nav.agl_src : X);
+    S("fcs.gnd_elev", "m", (ok && f->nav.gnd_ok) ? f->nav.gnd_elev : X);
     S("fcs.hdot", "m/s", ok ? f->nav.hdot : X);
     S("fcs.vx", "m/s", ok ? f->nav.vx : X);
     S("fcs.vy", "m/s", ok ? f->nav.vy : X);
@@ -475,6 +480,19 @@ static void signals(sigctx_t *s)
             S(k_disc_name[k], "", ok ? (((d->discretes & k_disc[k]) != 0u) ? 1.0 : 0.0) : X);
         }
     }
+
+    grp = "FMS";
+    SE("fms.phase", sim_fms_phase_names, ok ? f->fms.phase : X);
+    S("fms.leg", "", ok ? f->fms.leg : X);
+    S("fms.engaged", "", ok ? ((f->fms.flags & FMS_F_ENGAGED) ? 1.0 : 0.0) : X);
+    S("fms.dtg", "m", ok ? f->fms.dtg : X);
+    S("fms.eta", "s", ok ? f->fms.eta : X);
+    S("fms.xte", "m", ok ? f->fms.xte : X);
+    S("fms.alt_tgt", "m", ok ? f->fms.alt_tgt : X);
+    S("fms.alt_dev", "m", ok ? f->fms.path_dev : X);
+    S("fms.spd_tgt", "m/s", ok ? f->fms.spd_tgt : X);
+    S("fms.wpt_dist", "m", ok ? f->fms.wpt_dist : X);
+    S("fms.go_arounds", "", ok ? f->fms.go_arounds : X);
 
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &W.lane[i];
@@ -748,6 +766,11 @@ static void send_status(void)
         static char nz[2048];
         (void)sensors_json(&W, nz, sizeof(nz));
         jb_add(b, ",\"noise\":%s", nz);
+    }
+    {
+        static char mis[SIM_MISSION_JSON_MAX];
+        (void)sim_mission_json(&W, mis, sizeof(mis));
+        jb_add(b, ",\"mission\":%s", mis);
     }
     jb_add(b, ",\"injected\":[");
     injected(b);

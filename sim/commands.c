@@ -11,6 +11,7 @@
 #include "buses.h"
 #include "commands.h"
 #include "drivetrain_params.h"
+#include "mission.h"
 
 #define PI 3.14159265358979323846
 #define N_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
@@ -21,7 +22,8 @@ const char *const sim_lane_fault_names[4] = { "none", "halt", "hardover", "babbl
 const char *const sim_env_presets[] = { "calm", "breezy", "gusty", "storm", "hot_high", "fog", "night", "cold", NULL };
 
 static const char *const k_buttons[] = { "ap_alt", "ap_hdg", "ap_spd", "ap_nav", "hover", "auto_to",
-                                         "auto_land", "ap_off", "fcc_reset", "ibit", "mw_ack", "mc_ack" };
+                                         "auto_land", "ap_off", "fcc_reset", "ibit", "mw_ack", "mc_ack",
+                                         "fms" };
 
 /** Failures picked by "fault random": the emergencies a crew trains for. */
 static const char *const k_random_faults[] = {
@@ -743,6 +745,9 @@ bool sim_command(world_t *w, const char *text)
     }
     if (strcmp(tok[0], "fault") == 0) {
         return cmd_fault(w, tok, n);
+    }
+    if (strcmp(tok[0], "route") == 0) {
+        return sim_mission_command(w, tok, n);
     }
     if (strcmp(tok[0], "env") == 0) {
         return cmd_env(w, tok, n);

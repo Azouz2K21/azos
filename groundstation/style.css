@@ -565,3 +565,20 @@ canvas.dt-canvas { display: block; width: 100%; height: 236px; background: #000;
 .bus-val { width: 62px; font: 11px var(--mono); }
 .bus-inject { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 2px; }
 .bus-inject .code { margin: 2px 0; }
+/* ---- MISSION tab ---- */
+.mis-grid { grid-template-columns: minmax(300px, 1.05fr) minmax(0, 2.2fr) minmax(200px, 0.8fr); }
+.mis-grid > .card { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.mis-mapcard { padding: 4px; }
+.mis-mapcard > h3 { font-size: 10px; }
+.mis-map { position: relative; flex: 1; min-height: 150px; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.mis-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.mis-attrib { position: absolute; right: 0; bottom: 0; padding: 1px 5px; font-size: 10px; color: #333; background: rgba(255, 255, 255, 0.75); }
+.mis-attrib a { color: #0645ad; }
+.mis-mapbtns { position: absolute; top: 4px; right: 4px; display: flex; gap: 3px; }
+.mis-ap { width: 64px; text-transform: uppercase; }
+.mis-apname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mis-wlist { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 4px; }
+.mis-wchip { display: inline-flex; align-items: center; gap: 3px; font: 11px var(--mono); color: var(--magenta); border: 1px solid var(--line2); border-radius: 3px; padding: 0 0 0 4px; }
+.mis-wchip .btn { border: 0; padding: 0 5px; }
+.mis-preview { white-space: pre-wrap; }
+.mis-reason { margin-top: 6px; }

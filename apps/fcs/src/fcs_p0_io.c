@@ -55,9 +55,11 @@ void fcs_p0_init(void *arg, azos_start_t start)
  * @llr LLR-FCS-INP-003 The input process shall complete the sensor message with the counter,
  *      lane, lane state and a CRC-32 of the preceding bytes, send it on CCDL channel 0 and
  *      keep it as this lane's fresh message.
+ * @llr LLR-FCS-INP-201 The sensor message shall carry this lane's latest route upload number,
+ *      route CRC and route validation result from the flight management.
  * @llr LLR-FCS-INP-601 The input process shall pass the actuator feedback (with the MCE
  *      statuses), the received CCDL command messages and their freshness to fcs_act_input.
- * @trace HLR-FCS-010, HLR-FCS-100, HLR-FCS-171, HLR-FCS-172
+ * @trace HLR-FCS-010, HLR-FCS-100, HLR-FCS-122, HLR-FCS-171, HLR-FCS-172
  */
 void fcs_proc_input(void *arg)
 {
@@ -110,6 +112,9 @@ void fcs_proc_input(void *arg)
     m->sel[2] = ck.sel_spd;
     m->sel[3] = ck.wp_n;
     m->sel[4] = ck.wp_e;
+    m->route_id = p0->fms.own_id;
+    m->route_crc = p0->fms.own_crc;
+    m->route_stat = p0->fms.own_stat;
     m->valid = valid;
     fcs_cond_input(p0, m);
     m->seq = p0->seq;
@@ -474,7 +479,10 @@ static void check_wrap(fcs_lane_t *l)
  *      detections, the navigation detections and the air temperature probe miscompares.
  * @llr LLR-FCS-OUT-601 The FCS status and the P0 telemetry shall carry the actuator view of
  *      fcs_act_pack_view.
- * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-184, HLR-FCS-197
+ * @llr LLR-FCS-OUT-201 The FCS status shall carry the flight-management faults and the P0
+ *      telemetry the flight-management telemetry.
+ * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
+ *        HLR-FCS-184, HLR-FCS-197
  */
 static void publish(fcs_lane_t *l)
 {
@@ -550,6 +558,7 @@ static void publish(fcs_lane_t *l)
     s.nav_faults = p0->navf.faults;
     s.tat_miscompare = p0->navf.tat_bad;
     fcs_act_pack_view(&p0->act, s.act);
+    s.fms = p0->fms.flt;
     (void)azos_sampling_write(l->os, PORT_FCS_STATUS, &s, (uint16_t)sizeof(s));
 
     (void)memset(&t, 0, sizeof(t));
@@ -593,6 +602,7 @@ static void publish(fcs_lane_t *l)
         t.sens_failed[i] = p0->sens_failed[i];
     }
     fcs_act_pack_view(&p0->act, t.act);
+    t.fms = p0->fms.tlm;
     (void)azos_sampling_write(l->os, PORT_TLM_FCS, &t, (uint16_t)sizeof(t));
 }
 

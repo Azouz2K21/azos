@@ -386,7 +386,7 @@ software sees and does.
 
 <!-- BEGIN GENERATED: signals (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from `signals()` in `sim/sitl_main.c`: 223 signals (165 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
+Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
 
 #### Aircraft (truth)
 
@@ -491,7 +491,10 @@ Generated from `signals()` in `sim/sitl_main.c`: 223 signals (165 rows; `{A,B,C}
 | `fcs.ias` | m/s | Airspeed used by the FCS (indicated airspeed, or ground speed without air data) | `f->nav.ias` |
 | `fcs.gs` | m/s | Ground speed from the voted GNSS | `f->nav.gs` |
 | `fcs.alt` | m | Altitude from the vertical complementary filter | `f->nav.alt` |
-| `fcs.agl` | m | Height above ground (radar altimeter, or altitude minus ground elevation) | `f->nav.agl` |
+| `fcs.agl` | m | Height above ground: radar altimeter in range, else altitude minus the flight plan's aerodrome elevation or the learned ground elevation; null when none is valid | `(ok && f->nav.agl_ok) ? f->nav.agl : X` |
+| `fcs.ra` | m | Radar altimeter height; null when the radar is invalid or above its 400 m range (PFD shows RA ---) | `(ok && f->nav.ra_ok) ? f->nav.ra : X` |
+| `fcs.agl_src` | enum: NONE, RADAR, PLAN, HELD | Source of fcs.agl: radar, flight-plan elevation, held learned elevation, or none | `f->nav.agl_src` |
+| `fcs.gnd_elev` | m | Ground elevation learned from altitude minus radar height (held above the radar's range) | `(ok && f->nav.gnd_ok) ? f->nav.gnd_elev : X` |
 | `fcs.hdot` | m/s | Vertical speed from the complementary filter, up positive | `f->nav.hdot` |
 | `fcs.vx` | m/s | Ground speed forward along the heading | `f->nav.vx` |
 | `fcs.vy` | m/s | Ground speed to the right of the heading | `f->nav.vy` |
@@ -583,6 +586,22 @@ Generated from `signals()` in `sim/sitl_main.c`: 223 signals (165 rows; `{A,B,C}
 | `fcs.fuel_low` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(d->st.fuel.low ? 1.0 : 0.0)` |
 | `k_disc_name[k]` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(((d->discretes & k_disc[k]) != 0u) ? 1.0 : 0.0)` |
 
+#### FMS
+
+| Signal | Unit / values | Meaning | Computed from |
+|---|---|---|---|
+| `fms.phase` | enum: PREFLIGHT, TAKEOFF, CLIMB, CRUISE, DESCENT, APPROACH, LANDING, LANDED, GO_AROUND | Mission phase of the flight-management system | `f->fms.phase` |
+| `fms.leg` |  | Index of the active waypoint (0 = first) | `f->fms.leg` |
+| `fms.engaged` |  | FMS mode engaged (1) or not (0) | `((f->fms.flags & FMS_F_ENGAGED) ? 1.0 : 0.0)` |
+| `fms.dtg` | m | Distance to go along the route to the landing point | `f->fms.dtg` |
+| `fms.eta` | s | Time to go to the landing point | `f->fms.eta` |
+| `fms.xte` | m | Cross-track error from the active leg, positive right | `f->fms.xte` |
+| `fms.alt_tgt` | m | Altitude target of the vertical profile (above mean sea level) | `f->fms.alt_tgt` |
+| `fms.alt_dev` | m | Altitude minus the altitude target | `f->fms.path_dev` |
+| `fms.spd_tgt` | m/s | Ground speed target | `f->fms.spd_tgt` |
+| `fms.wpt_dist` | m | Distance to the active waypoint | `f->fms.wpt_dist` |
+| `fms.go_arounds` |  | Go-arounds flown in this mission | `f->fms.go_arounds` |
+
 #### Lane {A,B,C}
 
 | Signal | Unit / values | Meaning | Computed from |
@@ -614,7 +633,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fields. Unit and meaning come from the comment of each field.
+Generated from 45 headers: every `typedef struct`, 141 structures with 1794 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -866,6 +885,164 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `nr` | `float` | % | Rotor speed |
 | `nr_ok` | `bool` |  | Rotor speed valid |
 
+#### `apps/fcs/include/fcs_fms.h`
+
+**`fcs_fms_faults_t`**: FMS faults reported to P2 (bit f of active: fault f active, with detail[f]).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `active` | `uint16_t` |  | Active faults, bit per fcs_fms_flt_t |
+| `detail` | `uint8_t[FMS_FLT_COUNT]` |  | Detail of each fault |
+
+**`fcs_fms_tlm_t`**: Flight-management telemetry (part of the P0 telemetry).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `phase` | `uint8_t` |  | fcs_fms_phase_t |
+| `route_stat` | `uint8_t` |  | fcs_route_stat_t of the latest upload |
+| `leg` | `uint8_t` |  | Active waypoint (the leg flown leads to it) |
+| `n_wpt` | `uint8_t` |  | Waypoints of the loaded route |
+| `flags` | `uint8_t` |  | FMS_F_\* bits |
+| `go_arounds` | `uint8_t` |  | Go-arounds flown in this mission |
+| `bad` | `uint8_t` |  | Failing waypoint (or count) of a rejected upload |
+| `pad` | `uint8_t` |  | Alignment |
+| `route_id` | `uint32_t` |  | Upload number of the loaded route, 0 for none |
+| `dtg` | `float` | m | Distance to go along the route |
+| `eta` | `float` | s | Estimated time to touchdown |
+| `xte` | `float` |  | Cross-track error, m, right of the path positive |
+| `alt_tgt` | `float` | m | Altitude target on the vertical path |
+| `spd_tgt` | `float` | m/s | Ground-speed target |
+| `wpt_dist` | `float` | m | Distance to the active waypoint |
+| `crs` | `float` | rad | Desired track |
+| `path_dev` | `float` | m | Altitude minus the altitude target |
+| `tod` | `float` | m | Distance to the top of descent (0: none ahead) |
+
+**`fcs_fms_cmd_t`**: Flight-management commands to the guidance.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `lat` | `bool` |  | Lateral and speed commands valid |
+| `vert` | `bool` |  | Vertical-speed command valid |
+| `phi_cmd` | `float` | rad | Bank command in forward flight |
+| `spd_cmd` | `float` | m/s | Forward ground-speed target in forward flight |
+| `vn_cmd` | `float` | m/s | North ground-velocity command at low speed |
+| `ve_cmd` | `float` | m/s | East ground-velocity command at low speed |
+| `psi_cmd` | `float` | rad | Heading command at low speed |
+| `hdot_cmd` | `float` | m/s up | Vertical-speed command |
+| `alt_tgt` | `float` | m | Altitude target (shown as the altitude reference) |
+
+**`fcs_fms_in_t`**: Inputs of one flight-management step.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `route` | `const hal_route_t *` |  | Route read through the HAL (NULL or route_rd false: none) |
+| `route_rd` | `bool` |  | The route read succeeded |
+| `n_peer` | `uint8_t` |  | Other lanes fresh and operating |
+| `peer_id` | `uint32_t[FMS_PEERS]` |  | Their upload numbers |
+| `peer_crc` | `uint32_t[FMS_PEERS]` |  | Their route CRCs |
+| `peer_stat` | `uint8_t[FMS_PEERS]` |  | Their validation results (fcs_route_stat_t) |
+| `peer_lane` | `uint8_t[FMS_PEERS]` |  | Their lane numbers |
+| `engaged` | `bool` |  | FMS mode engaged |
+| `on_ground` | `bool` |  | Weight on wheels |
+| `gnd_run` | `bool` |  | Flight phase GROUND_RUN (rotor at flight speed on the ground) |
+| `nav_ok` | `bool` |  | NORMAL law with valid attitude, velocity, position and altitude |
+| `auto_to` | `bool` |  | AUTO T/O engaged |
+| `auto_land` | `bool` |  | AUTO LAND engaged |
+| `fwd` | `bool` |  | Guidance in forward-flight mode |
+| `oei` | `bool` |  | One engine inoperative |
+| `agl_ok` | `bool` |  | Height above ground valid |
+| `ra_ok` | `bool` |  | Radar height valid and within the radar's range |
+| `gnd_ok` | `bool` |  | Ground elevation learned from the radar altimeter |
+| `gnd_elev` | `float` | m above mean sea level | That ground elevation (filtered) |
+| `pos_n` | `float` | m | Position |
+| `pos_e` | `float` | m | Position |
+| `alt` | `float` | m | Altitude above mean sea level |
+| `agl` | `float` | m | Height above ground |
+| `vn` | `float` | m/s | Ground velocity |
+| `ve` | `float` | m/s | Ground velocity |
+
+**`fcs_fms_out_t`**: Outputs of one flight-management step besides the guidance commands.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `ap_set` | `uint16_t` |  | Autopilot modes to engage (AP_\* bits) |
+| `ap_clr` | `uint16_t` |  | Autopilot modes to drop (AP_\* bits) |
+| `disc` | `bool` |  | Annunciate an autopilot disconnect (FMS dropped by a lost condition) |
+| `hold` | `bool` |  | Engage position hold at hold_n, hold_e |
+| `hold_n` | `float` | m | Position hold point |
+| `hold_e` | `float` | m | Position hold point |
+
+**`fcs_fms_t`**: Flight-management state of one lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `cand` | `hal_route_t` |  | This lane's latest valid upload |
+| `own_id` | `uint32_t` |  | Upload number read through the HAL (0: none) |
+| `own_crc` | `uint32_t` |  | Its CRC |
+| `own_stat` | `uint8_t` |  | Its validation result (fcs_route_stat_t) |
+| `bad` | `uint8_t` |  | Waypoint (or count) that failed the validation |
+| `stat` | `uint8_t` |  | Status reported: validation and agreement |
+| `pend` | `uint16_t` |  | FMS steps spent waiting for agreement |
+| `loaded` | `bool` |  | A route is loaded |
+| `route` | `hal_route_t` |  | The loaded route |
+| `alt_msl` | `float[HAL_ROUTE_MAX]` | m | Waypoint altitudes above mean sea level |
+| `len` | `float[HAL_ROUTE_MAX]` | m | Length of the leg from waypoint k - 1 to k (k >= 1) |
+| `rem` | `float[HAL_ROUTE_MAX]` | m | Route distance from waypoint k to the last one |
+| `phase` | `uint8_t` |  | fcs_fms_phase_t |
+| `to` | `uint8_t` |  | Active waypoint |
+| `ga` | `uint8_t` |  | Go-arounds flown |
+| `started` | `bool` |  | Mission under way |
+| `was_engaged` | `bool` |  | FMS mode engaged in the last step |
+| `avail` | `bool` |  | FMS mode can be engaged (set by the process) |
+| `oei` | `bool` |  | OEI limits applied |
+| `from_n` | `float` | m | Start of the active leg |
+| `from_e` | `float` | m | Start of the active leg |
+| `fix` | `bool` |  | Flying to the go-around re-entry fix |
+| `fix_n` | `float` | m | Re-entry fix |
+| `fix_e` | `float` | m | Re-entry fix |
+| `reentry` | `bool` |  | Final approach after a go-around (missed-approach level) |
+| `fin_un` | `float` |  | Final approach track when the go-around began |
+| `fin_ue` | `float` |  | Final approach track when the go-around began |
+| `ga_hold` | `bool` |  | Last go-around flown: hover at the missed-approach level |
+| `oei_land` | `bool` |  | Landing hover stable with one engine out: FMS descent |
+| `elev_ok` | `bool` |  | elev valid (route loaded, elevation monitor not tripped) |
+| `elev_bad` | `bool` |  | Elevation monitor tripped for the loaded route |
+| `elev_timer` | `uint16_t` |  | Consecutive steps with the elevations disagreeing |
+| `elev` | `float` | m MSL | Aerodrome elevation for the height estimate |
+| `turn` | `bool` |  | Flying a fly-by turn |
+| `tc_n` | `float` | m | Turn centre |
+| `tc_e` | `float` | m | Turn centre |
+| `t_r` | `float` | m | Turn radius |
+| `t_exit` | `float` | m | Along-track distance on the new leg where the turn ends |
+| `t_dir` | `float` |  | Turn direction: 1 right, -1 left |
+| `pl_ok` | `bool` |  | A fly-by turn is planned at the end of the active leg |
+| `pl_cn` | `float` | m | Its centre |
+| `pl_ce` | `float` | m | Its centre |
+| `pl_r` | `float` | m | Its radius |
+| `pl_dir` | `float` |  | Its direction: 1 right, -1 left |
+| `pl_s1` | `float` | m | Along-track distance on the active leg where it starts |
+| `dwell` | `bool` |  | Hovering over a hover point |
+| `gates` | `bool` |  | Stabilised-approach gates armed |
+| `unstable` | `bool` |  | Outside a gate in this step |
+| `timer` | `uint16_t` |  | Steps in the dwell or in the landing hover |
+| `stable` | `uint16_t` |  | Consecutive steps stable in the landing hover |
+| `gate_timer` | `uint16_t` |  | Consecutive steps outside a stabilised-approach gate |
+| `lim_timer` | `uint16_t` |  | Steps with the bank command at its limit |
+| `gate_bits` | `uint8_t` |  | Gates exceeded in this step (FMS_GATE_\*) |
+| `ma_alt` | `float` | m | Missed-approach altitude |
+| `phi_prev` | `float` | rad | Bank command of the last step |
+| `cmd` | `fcs_fms_cmd_t` |  | Commands to the guidance |
+| `tlm` | `fcs_fms_tlm_t` |  | Telemetry |
+| `flt` | `fcs_fms_faults_t` |  | Faults reported to P2 |
+
+**`fcs_fms_turn_t`**: Turn plan of a fly-by waypoint (fcs_fms_turn_plan).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `lead` | `float` | m | Distance before the waypoint where the turn starts |
+| `radius` | `float` | m | Turn radius |
+| `dir` | `float` |  | 1 for a right turn, -1 for a left turn |
+
 #### `apps/fcs/include/fcs_lane.h`
 
 **`fcs_p0_t`**: Partition P0 (flight control) data.
@@ -897,6 +1074,9 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `nav_init` | `bool` |  | Navigation filters initialised |
 | `cond` | `fcs_cond_t` |  | Input conditioning (fcs_cond.c) |
 | `navf` | `fcs_navf_t` |  | Navigation filters and air-data monitors |
+| `gnd_learned` | `bool` |  | ground_elev learned from the radar altimeter |
+| `ay_f` | `float` | m/s^2 | Filtered lateral specific force (turn coordination) |
+| `phi_trim` | `float` | rad | Bank trim learned by forward-flight heading hold |
 | `phase` | `fcs_phase_t` |  | Flight phase |
 | `law` | `fcs_law_t` |  | Control law |
 | `ap` | `uint16_t` |  | Engaged autopilot modes |
@@ -939,6 +1119,7 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `last_cmd` | `float[HAL_ACTS]` |  | Command sent last frame |
 | `reset_seen` | `uint32_t` |  | Last FCC reset count handled |
 | `eng` | `msg_eng_to_fcs_t` |  | Latest engine data |
+| `fms` | `fcs_fms_t` |  | Flight management |
 | `health` | `msg_health_to_fcs_t` |  | Latest health commands |
 | `cue` | `fcs_cue_state_t` |  | Tactile cues of the active inceptors |
 | `act` | `fcs_act_p0_t` |  | Actuator management (fcs_act.c) |
@@ -1089,7 +1270,10 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `maint_sw` | `uint8_t` |  | Maintenance switch |
 | `direct_sw` | `uint8_t` |  | Direct-law switch |
 | `raw_ok` | `uint8_t` |  | RAW_\* flags of raw values outside the sensor groups |
-| `pad` | `uint8_t[2]` |  | Alignment |
+| `route_stat` | `uint8_t` |  | Sender's route validation (fcs_route_stat_t) |
+| `pad` | `uint8_t[1]` |  | Alignment |
+| `route_id` | `uint32_t` |  | Sender's latest route upload number |
+| `route_crc` | `uint32_t` |  | Its CRC |
 | `crc` | `uint32_t` |  | CRC-32 of the bytes before this field |
 
 **`ccdl_cmd_msg_t`**: Lane command message, broadcast after the control law (channel 1).
@@ -1160,9 +1344,13 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `pos_e` | `float` | m | Position |
 | `alt` | `float` | m | Altitude |
 | `hdot` | `float` | m/s up | Vertical speed |
-| `agl` | `float` | m | Height above ground |
+| `agl` | `float` | m | Height above ground (0 when agl_ok is false) |
+| `ra` | `float` | m | Radar height (0 when ra_ok is false) |
+| `gnd_elev` | `float` | m MSL | Ground elevation learned from the radar altimeter |
+| `agl_src` | `uint8_t` |  | Source of the height above ground (fcs_agl_src_t) |
 | `ias` | `float` | m/s | Airspeed |
 | `nz` | `float` | g | Normal load factor |
+| `ay` | `float` | m/s^2 | Lateral specific force, body y (right) |
 | `tas` | `float` | m/s | True airspeed from the air data |
 | `oat` | `float` | deg C | Outside (static) air temperature |
 | `dens_alt` | `float` | m | Density altitude |
@@ -1178,6 +1366,8 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `vel_ok` | `bool` |  | Velocity and position valid |
 | `alt_ok` | `bool` |  | Altitude and vertical speed valid |
 | `agl_ok` | `bool` |  | Height valid |
+| `ra_ok` | `bool` |  | Radar height valid and within the radar's range |
+| `gnd_ok` | `bool` |  | Ground elevation learned since power-up |
 
 **`fcs_guid_t`**: Outer-loop commands to the control law.
 
@@ -1314,6 +1504,7 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `tat_miscompare` | `uint8_t` |  | Bit l: lane l's air temperature probe disagrees |
 | `cue_fault` | `uint8_t` |  | Tactile cue faults (CUE_FLT_\*, fcs_cue.h) |
 | `act` | `uint8_t[FCS_ACT_VIEW_BYTES]` |  | Actuators and MCE channels, serialised (fcs_act_pack_view) |
+| `fms` | `fcs_fms_faults_t` |  | Flight-management faults |
 
 **`msg_eng_status_t`**: P1 to P2: engine monitoring.
 
@@ -1384,6 +1575,7 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `sel` | `float[5]` |  | Autopilot selections |
 | `sens_failed` | `uint8_t[SG_COUNT]` | lane bits | Failed sensors per group |
 | `act` | `uint8_t[FCS_ACT_VIEW_BYTES]` |  | Actuators and MCE channels, serialised (fcs_act_pack_view) |
+| `fms` | `fcs_fms_tlm_t` |  | Flight management |
 
 **`msg_tlm_eng_t`**: Telemetry from P1.
 
@@ -1452,6 +1644,28 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `level` | `fcs_cas_level_t` |  | Level |
 
 #### `hal/include/hal.h`
+
+**`hal_wpt_t`**: One flight-management waypoint (local north-east frame of the GNSS).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `n` | `float` | m | Position |
+| `e` | `float` | m | Position |
+| `alt` | `float` | m | Altitude above the route's origin elevation |
+| `spd` | `float` | m/s | Ground speed on the leg to this waypoint |
+| `type` | `uint8_t` |  | HAL_WPT_\* |
+| `pad` | `uint8_t[3]` |  | Alignment (zero) |
+
+**`hal_route_t`**: A flight-management route as uploaded by the mission data loader.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `id` | `uint32_t` |  | Upload number; changes with every upload, 0 = none |
+| `n` | `uint8_t` |  | Waypoints used |
+| `pad` | `uint8_t[3]` |  | Alignment (zero) |
+| `elev` | `float` | m | Origin elevation above mean sea level |
+| `wpt` | `hal_wpt_t[HAL_ROUTE_MAX]` |  | Waypoints in flying order |
+| `crc` | `uint32_t` |  | CRC-32 of the serialised fields (fcs_fms_route_crc) |
 
 **`hal_imu_t`**: Inertial measurement unit (body axes x forward, y right, z down).
 
@@ -1706,6 +1920,7 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `fuel_read` | `hal_status_t (*)(void *ctx, hal_fuel_t *out)` |  | Read the fuel system sensors |
 | `inceptor_cue_write` | `hal_status_t (*)(void *ctx, const hal_inceptor_cue_t *cue)` |  | Drive the active-inceptor tactile cues (collective soft stop and detent, shaker) |
 | `mag_read` | `hal_status_t (*)(void *ctx, hal_mag_t *out)` |  | Read the magnetometer (may be NULL on a platform without one) |
+| `route_read` | `hal_status_t (*)(void *ctx, hal_route_t *out)` |  | Latest flight-management route from the mission data loader (HAL_E_INVALID: none) |
 
 **`hal_t`**: A HAL instance: operations and their context.
 
@@ -2897,6 +3112,16 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `armed` | `bool` |  | t is absolute (false: relative to the aircraft release) |
 | `cmd` | `char[128]` |  | Simulator command |
 
+**`world_mission_t`**: Mission data loader: the flight-management route sent to the lanes (sim/mission.c).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `draft` | `hal_route_t` |  | Route being entered (route add) |
+| `up` | `hal_route_t` |  | Route uploaded to the lanes |
+| `uploaded` | `bool` |  | A route has been uploaded |
+| `next_id` | `uint32_t` |  | Last upload number used |
+| `corrupt` | `uint8_t` |  | Lane bits whose copy carries a corrupted CRC (fault injection) |
+
 **`world_t`**: Whole simulation.
 
 | Field | Type | Unit | Meaning |
@@ -2944,6 +3169,7 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 | `fcs_src` | `uint8_t` |  | Lane used for FCS telemetry |
 | `epoch_ms` | `uint64_t` |  | Start of frame 0 of the lanes (frame alignment) |
 | `resets` | `uint32_t` |  | Simulator resets (schema resend) |
+| `mis` | `world_mission_t` |  | Mission data loader |
 | `geo_lat` | `double` | deg WGS84 | Origin |
 | `geo_lon` | `double` | deg WGS84 | Origin |
 | `geo_elev` | `double` |  | Origin elevation, m above MSL; "env reset" restores the field elevation to it |
@@ -2960,7 +3186,7 @@ Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 80 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1382 constants.
+Generated from 87 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1486 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3204,6 +3430,112 @@ Generated from 80 files: every `#define` at file level (include guards and macro
 | `FCP_ENG_TOT_PERSIST` | `FCS_HALF_FRAMES(1000u)` | `80` | half-rate frames (80 Hz) | TOT above the limit for 1 s (thermocouple noise and lag), monitor frames |
 | `FCP_ENG_TQ_PERSIST` | `FCS_HALF_FRAMES(500u)` | `40` | half-rate frames (80 Hz) | Torque above the limit for 0.5 s, monitor frames |
 | `FCP_ENG_N1_PERSIST` | `FCS_HALF_FRAMES(500u)` | `40` | half-rate frames (80 Hz) | N1 above the limit for 0.5 s, monitor frames |
+
+#### `apps/fcs/include/fcs_fms_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FMS_DT` | `((float)AZOS_MAJOR_US * 1.0e-6f)` | `0.025` |  | FMS period, s (once per major frame, 40 Hz) |
+| `FMS_STEPS(ms)` | `((((uint32_t)(ms) * 1000u) + (AZOS_MAJOR_US / 2u)) / AZOS_MAJOR_US)` |  |  | Number of FMS steps in ms milliseconds (rounded) |
+| `FMS_POS_MAX` | `200000.0f` |  | m | Largest north or east distance of a waypoint from the origin |
+| `FMS_ALT_MIN` | `(-500.0f)` |  | m | Lowest waypoint or origin altitude above mean sea level |
+| `FMS_ALT_MAX` | `6000.0f` |  | m | Highest waypoint or origin altitude above mean sea level |
+| `FMS_SPD_MIN` | `5.0f` |  | m/s | Lowest leg speed |
+| `FMS_SPD_MAX` | `75.0f` |  | m/s | Highest leg speed (the guidance speed-reference limit) |
+| `FMS_LEG_MIN` | `50.0f` |  | m | Shortest leg between two consecutive waypoints |
+| `FMS_FINAL_MIN` | `500.0f` |  |  | Shortest final leg (to the landing point), m: room to settle on the approach |
+| `FMS_AGREE_MS` | `1000u` |  | ms | Time a valid upload may wait for the other lanes to agree before it is rejected |
+| `FMS_CRC_POLY` | `0xEDB88320u` | `3988292384` |  | Route CRC-32: reflected polynomial (IEEE 802.3) |
+| `FMS_CRC_INIT` | `0xFFFFFFFFu` | `4294967295` |  | Route CRC-32: initial register value and final exclusive-or |
+| `FMS_CRC_BITS` | `8u` |  |  | Route CRC-32: bits per byte processed |
+| `FMS_BYTE_MASK` | `0xFFu` | `255` |  | Mask of the least significant byte of a word |
+| `FMS_DISC_MS` | `2000u` |  | ms | AP DISCONNECT annunciation after the FMS drops itself |
+| `FMS_L1_PER_V` | `4.5f` |  | V | L1 distance per m/s of ground speed, s: zeta T / pi with damping 0.707 and period 20 s |
+| `FMS_L1_MIN` | `60.0f` |  | m | Shortest L1 distance |
+| `FMS_L1_GAIN` | `2.0f` |  |  | Lateral acceleration gain of the L1 law (a = K V^2 sin(eta) / L1), dimensionless |
+| `FMS_PHI_MAX` | `(30.0f * 0.0174532925f)` | `0.523599` | rad | Largest bank command of the FMS |
+| `FMS_PHI_TURN` | `(20.0f * 0.0174532925f)` | `0.349066` | rad | Bank used to plan fly-by turns |
+| `FMS_PHI_RATE` | `(10.0f * 0.0174532925f)` | `0.174533` | rad/s | Bank-command rate limit |
+| `FMS_TURN_MAX` | `(120.0f * 0.0174532925f)` | `2.0944` | rad | Largest track change flown as a fly-by turn; larger changes are flown over |
+| `FMS_TURN_MIN` | `(1.0f * 0.0174532925f)` | `0.0174533` | rad | Smallest track change flown as a turn; smaller changes are sequenced at the waypoint |
+| `FMS_ICPT_FRAC` | `0.70710678f` |  |  | Cross-track error, as a fraction of L1, beyond which the path is intercepted at 45 deg (1 / sqrt(2): the L1 reference point and the 45-deg intercept point coincide there) |
+| `FMS_ARC_AHEAD_MAX` | `1.5707963f` |  | rad | Largest angle around a turn's centre between the aircraft and its reference point |
+| `FMS_TURN_V_MIN` | `10.0f` |  | m/s | Lowest speed used to plan a turn |
+| `FMS_TURN_LEAD_FRAC` | `0.5f` |  |  | Largest fraction of either adjacent leg taken by a fly-by turn's lead distance |
+| `FMS_K_XT` | `0.2f` |  | 1/s | Low-speed cross-track gain: lateral speed per m of cross-track error |
+| `FMS_VXT_MAX` | `3.0f` |  | m/s | Low-speed cross-track speed limit |
+| `FMS_K_H` | `0.25f` |  | 1/s | Altitude-error gain of the vertical path |
+| `FMS_T_LOOK` | `2.0f` |  | s | Look-ahead used for the vertical feed-forward |
+| `FMS_CLIMB_MAX` | `4.0f` |  | m/s | Largest climb rate in forward flight |
+| `FMS_CLIMB_HOVER` | `1.5f` |  | m/s | Climb rate allowed in the hover (rising linearly to FMS_CLIMB_MAX at FMS_CLIMB_V) |
+| `FMS_CLIMB_V` | `15.0f` |  | m/s | Ground speed from which the full climb rate is allowed |
+| `FMS_CLIMB_OEI` | `1.0f` |  | m/s | Largest climb rate with one engine inoperative |
+| `FMS_DESC_MAX` | `4.0f` |  | m/s | Largest descent rate |
+| `FMS_TAN_DESC` | `0.0699268f` |  | m/m | Gradient of en-route descents (4 deg) |
+| `FMS_TAN_APP` | `0.1227846f` |  | m/m | Gradient of the final approach glide path (7 deg) |
+| `FMS_HOVER_HGT` | `15.0f` |  | m | Hover height above the landing point at the end of the approach |
+| `FMS_FLOOR_HGT` | `15.0f` |  | m | Lowest height above the ground of the vertical path (radar height floor) |
+| `FMS_D_FAF` | `2000.0f` |  | m | Distance of the final approach fix from the landing point |
+| `FMS_CRZ_CAPTURE` | `5.0f` |  | m | CLIMB becomes CRUISE within this distance below the altitude target |
+| `FMS_CRZ_LEAVE` | `30.0f` |  | m | CRUISE becomes CLIMB more than this distance below the altitude target |
+| `FMS_DESC_MARGIN` | `1.0f` |  | m | The altitude target counts as a descent this far below the leg level |
+| `FMS_V_APP` | `25.0f` |  | m/s | Approach ground speed at the final approach fix |
+| `FMS_A_SLOW` | `0.3f` |  | m/s^2 | Deceleration before the final approach fix |
+| `FMS_A_FIN` | `0.4f` |  | m/s^2 | Deceleration to the hover on the final approach and at hover points |
+| `FMS_K_STOP` | `0.35f` |  | 1/s | Speed per m of distance close to a stop (position-capture gain) |
+| `FMS_V_OEI` | `35.0f` |  | m/s | Safe single-engine speed (close to the minimum-power speed) |
+| `FMS_CAPTURE_D` | `3.0f` |  | m | Distance from a hover or landing point that counts as over it |
+| `FMS_CAPTURE_GS` | `1.5f` |  | m/s | Ground speed below which a hover or landing point can be captured |
+| `FMS_DWELL_MS` | `10000u` |  | ms | Hover time at a hover point |
+| `FMS_LAND_DH` | `3.0f` |  | m | Landing hover: largest height error before AUTO LAND |
+| `FMS_LAND_GS` | `0.7f` |  | m/s | Landing hover: largest ground speed before AUTO LAND |
+| `FMS_LAND_STABLE_MS` | `3000u` |  | ms | Landing hover: time stable before AUTO LAND |
+| `FMS_LAND_WAIT_MS` | `20000u` |  | ms | Landing hover: AUTO LAND after this time even if not yet stable |
+| `FMS_LAND_WAIT_D` | `5.0f` |  | m | Landing hover: largest distance from the landing point for the late AUTO LAND |
+| `FMS_LAND_VS_OEI` | `0.4f` |  | m/s | Descent rate to touchdown with one engine inoperative (FMS descent instead of AUTO LAND, whose step to its descent rate would leave no torque margin) |
+| `FMS_LAND_VS_RAMP` | `0.05f` |  | m/s^2 | Rate of change of the vertical-speed command of that descent |
+| `FMS_ETA_LAND` | `25.0f` |  | s | Time allowed for touchdown and landing hover in the time estimate |
+| `FMS_ETA_FRAC` | `0.5f` |  |  | Fraction of the leg speed below which the ground speed is not used for the time estimate |
+| `FMS_ETA_V_MIN` | `5.0f` |  | m/s | Lowest speed used for the time estimate |
+| `FMS_GATE_HGT` | `150.0f` |  | m | Gates are monitored below this height above the landing point (decision height) |
+| `FMS_GATE_D_MIN` | `60.0f` |  | m | Gates are no longer monitored this close to the landing point (final deceleration) |
+| `FMS_GATE_H_MIN` | `10.0f` |  | m | Smallest glide-path gate (altitude off the path) |
+| `FMS_GATE_H_K` | `0.15f` |  |  | Glide-path gate per m of height above the landing point |
+| `FMS_GATE_V_FAST` | `8.0f` |  | m/s | Gate on ground speed above the target |
+| `FMS_GATE_V_SLOW` | `10.0f` |  | m/s | Gate on ground speed below the target |
+| `FMS_GATE_XT` | `40.0f` |  | m | Gate on cross-track error |
+| `FMS_GATE_MS` | `2000u` |  | ms | Time outside a gate before a go-around |
+| `FMS_MA_HGT` | `150.0f` |  | m | Missed-approach height above the landing point |
+| `FMS_MA_SPD` | `30.0f` |  | m/s | Missed-approach ground speed |
+| `FMS_MA_CAPTURE` | `20.0f` |  | m | The climb-out ends this close below the missed-approach altitude |
+| `FMS_FIX_DIST` | `3000.0f` |  | m | Distance of the re-entry fix before the landing point on the final track |
+| `FMS_FIX_SPD` | `35.0f` |  | m/s | Ground speed to the re-entry fix |
+| `FMS_GA_MAX` | `2u` |  |  | Go-arounds flown with a new approach; after more, the FMS hovers at the missed-approach altitude and leaves the landing to the pilot |
+| `FMS_LIM_MS` | `3000u` |  | ms | Bank command at its limit for this long reports a guidance limit |
+| `FMS_LIM_XT` | `50.0f` |  |  | The bank limit is monitored only this close to the path (leg line or turn arc), m: an intercept from far off saturates the bank by design |
+| `FMS_PEERS` | `2u` |  |  | Largest number of other lanes whose route status is compared |
+| `FMS_BUDGET_US` | `300u` |  | us | Execution budget of the FMS process |
+| `FMS_U32_BYTES` | `4u` |  | bytes | Bytes in a serialised 32-bit field of the route CRC |
+| `NAV_K_GND` | `0.5f` |  | 1/s | Gain of the filter on the ground elevation learned from the radar altimeter |
+| `FMS_ELEV_NEAR` | `500.0f` |  | m | Distance from the departure (route origin) or the landing point within which the ground under the aircraft is taken to be that aerodrome |
+| `FMS_ELEV_TOL` | `30.0f` |  | m | Largest difference between the radar-learned ground elevation and the aerodrome elevation |
+| `FMS_ELEV_MS` | `2000u` |  | ms | Time the difference must persist to trip the monitor |
+| `FMS_PATH_DEV_MAX` | `60.0f` |  | m | Altitude off the vertical path in descent or approach that reports a guidance limit |
+| `FMS_SEQ_OVERSHOOT` | `200.0f` |  | m | Overshoot past a hover or landing point that reports a sequencing error |
+| `FMS_EPS_D` | `0.1f` |  | m | Smallest distance used for a unit vector |
+
+#### `apps/fcs/include/fcs_guid_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `GUI_V_COORD_MIN` | `10.0f` |  | m/s | Smallest forward speed used to turn a lateral acceleration into a turn rate |
+| `GUI_K_AY` | `1.0f` |  | 1/s | Bandwidth of the filter on the lateral specific force used for turn coordination |
+| `GUI_BETA_V_MIN` | `10.0f` |  | m/s | Ground speed above which the nose is turned toward the ground track |
+| `GUI_K_BETA` | `0.2f` |  | 1/s | Track-minus-heading (sideslip over the ground) to yaw rate |
+| `GUI_R_BETA` | `(3.0f * 0.0174532925f)` | `0.0523599` | rad/s | Largest yaw rate added to turn the nose toward the ground track |
+| `GUI_K_PSI_I` | `0.08f` |  | 1/s | Integral gain of forward-flight heading hold (heading error to bank trim) |
+| `GUI_PSI_I_BAND` | `(5.0f * 0.0174532925f)` | `0.0872665` | rad | Heading error within which the bank trim integrates |
+| `GUI_PHI_TRIM_MAX` | `(5.0f * 0.0174532925f)` | `0.0872665` | rad | Largest bank trim of forward-flight heading hold |
 
 #### `apps/fcs/include/fcs_lane.h`
 
@@ -3546,6 +3878,7 @@ Generated from 80 files: every `#define` at file level (include guards and macro
 | `HAL_BUS_MAX` | `1024u` |  |  | Largest data-bus (telemetry) message, in bytes |
 | `HAL_MAINT_MAX` | `96u` |  |  | Largest maintenance-port message, in bytes |
 | `HAL_FUEL_TANKS` | `3u` |  |  | Number of fuel tanks: the main tank and one supply tank per engine (HAL_TANK_\*) |
+| `HAL_ROUTE_MAX` | `16u` |  |  | rules: allow MAGIC -- size of the route register, fixed by the HAL interface |
 | `HAL_MCE_BIT_CMD_TIMEOUT` | `0x00000001u` | `1` |  | Engaged with no fresh, intact command for 25 ms |
 | `HAL_MCE_BIT_CMD_INVALID` | `0x00000002u` | `2` |  | Consecutive commands failing the check word or range |
 | `HAL_MCE_BIT_LVDT` | `0x00000004u` | `4` |  | Ram LVDT sum (demodulation) check failed |
@@ -4067,6 +4400,18 @@ Generated from 80 files: every `#define` at file level (include guards and macro
 | `HELI_CONING_MIN_RAD` | `(-0.05)` |  | rad | Lower limit of the coning output |
 | `HELI_CONING_MAX_RAD` | `0.15` |  | rad | Upper limit of the coning output |
 | `HELI_CONING_NR_FADE` | `0.3` |  |  | Rotor speed / 100 % below which the coning output fades to zero (quadratically) |
+
+#### `sim/mission_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `SIM_MISSION_JSON_MAX` | `4096u` |  | bytes | Size of the mission JSON object written by sim_mission_json |
+| `SIM_MISSION_CRC_FLIP` | `1u` |  |  | Bit flipped in a lane's route CRC by `route corrupt` |
+| `SIM_MISSION_WPT_TEXT` | `128` |  | bytes | Longest waypoint text of `route load` (n,e,alt,spd,type) |
+| `SIM_MISSION_REASON_MAX` | `160` |  | bytes | Longest route-status reason in the mission JSON |
+| `SIM_MISSION_R2D` | `(180.0 / 3.14159265358979)` | `57.2958` |  | Degrees per radian |
+| `SIM_MISSION_DEG_TURN` | `360.0` |  |  | Degrees in a full turn |
+| `SIM_MISSION_ARG` | `2` |  |  | Position of the first argument in a `route` command (route, subcommand, arguments) |
 
 #### `sim/noise.c`
 
@@ -4634,7 +4979,7 @@ None.
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 40 headers: 82 enumerations with 699 members. A member without a value in the source has the previous value plus one.
+Generated from 45 headers: 90 enumerations with 781 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4724,6 +5069,91 @@ Generated from 40 headers: 82 enumerations with 699 members. A member without a 
 | `DTD_LOW1` | `1024 (0x400)` | Supply tank 1 low-level switch. |
 | `DTD_LOW2` | `2048 (0x800)` | Supply tank 2 low-level switch. |
 
+#### `apps/fcs/include/fcs_fms.h`
+
+**`fcs_fms_flt_t`**: Detection points of the FMS. Each is reported as its own fault (FLT_FMS_\* in fcs_types.h) through the FCS status message to the fault management of P2.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `FMS_FLT_ROUTE_CRC` | `0` | Upload rejected: CRC mismatch. |
+| `FMS_FLT_ROUTE_COUNT` | `1` | Upload rejected: waypoint count. detail: count. |
+| `FMS_FLT_ROUTE_VALUE` | `2` | Upload rejected: value not finite or out of range. detail: waypoint. |
+| `FMS_FLT_ROUTE_TYPE` | `3` | Upload rejected: unknown waypoint type. detail: waypoint. |
+| `FMS_FLT_ROUTE_LAND` | `4` | Upload rejected: landing point missing or not last. detail: waypoint. |
+| `FMS_FLT_ROUTE_LEG` | `5` | Upload rejected: leg too short. detail: waypoint. |
+| `FMS_FLT_ROUTE_FINAL` | `6` | Upload rejected: final leg too short. detail: waypoint. |
+| `FMS_FLT_ROUTE_MISMATCH` | `7` | Lanes disagree on the route. detail: disagreeing lane bits. |
+| `FMS_FLT_SEQUENCE` | `8` | Leg sequencing error. detail: active waypoint. |
+| `FMS_FLT_UNSTABLE` | `9` | Unstable approach: go-around. detail: gate bits (FMS_GATE_\*). |
+| `FMS_FLT_GA_LIMIT` | `10` | Go-around limit reached: hover hold. detail: go-arounds. |
+| `FMS_FLT_BANK_LIMIT` | `11` | Guidance limit: bank command saturated. detail: active waypoint. |
+| `FMS_FLT_PATH_LIMIT` | `12` | Guidance limit: vertical path not held. detail: active waypoint. |
+| `FMS_FLT_NAV_LOST` | `13` | Navigation data invalid with FMS engaged: FMS dropped. |
+| `FMS_FLT_NAV_RANGE` | `14` | Navigation data not finite: FMS step skipped. |
+| `FMS_FLT_ELEV` | `15` | Ground elevation from the radar altimeter differs from the flight-plan aerodrome elevation. detail: 1 departure, 2 destination. |
+| `FMS_FLT_COUNT` | `16` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Gate bits of the unstable-approach fault detail.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `FMS_GATE_PATH` | `1 (0x1)` | Off the glide path. |
+| `FMS_GATE_FAST` | `2 (0x2)` | Too fast. |
+| `FMS_GATE_SLOW` | `4 (0x4)` | Too slow. |
+| `FMS_GATE_TRACK` | `8 (0x8)` | Off the final track. |
+
+**(unnamed `enum`)**: Aerodrome of an elevation-monitor trip (detail of FMS_FLT_ELEV).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `FMS_ELEV_AT_DEP` | `1` | The departure (route origin). |
+| `FMS_ELEV_AT_DEST` | `2` | The destination (landing point). |
+
+**`fcs_fms_phase_t`**: Mission phases.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `FMS_PREFLIGHT` | `0` | Route loaded or not; mission not started. |
+| `FMS_TAKEOFF` | `1` | Automatic vertical take-off (AUTO T/O). |
+| `FMS_CLIMB` | `2` | Climbing to the altitude of the active leg. |
+| `FMS_CRUISE` | `3` | Level en route. |
+| `FMS_DESCENT` | `4` | Past the top of descent, on the descent path. |
+| `FMS_APPROACH` | `5` | On the final approach to the landing point. |
+| `FMS_LANDING` | `6` | Hover above the landing point, then AUTO LAND. |
+| `FMS_LANDED` | `7` | On the ground at the end of the mission. |
+| `FMS_GO_AROUND` | `8` | Missed approach: climb out and come back to the approach. |
+| `FMS_PHASE_COUNT` | `9` | Number of members (not a value) |
+
+**`fcs_route_stat_t`**: Status of the latest route upload: validation, then cross-lane agreement.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `ROUTE_NONE` | `0` | No route uploaded. |
+| `ROUTE_OK` | `1` | Valid and the same in every healthy lane: loaded. |
+| `ROUTE_PENDING` | `2` | Valid here; waiting for the other lanes to agree. |
+| `ROUTE_E_CRC` | `3` | The CRC does not match the contents. |
+| `ROUTE_E_COUNT` | `4` | No waypoint, or more than HAL_ROUTE_MAX. |
+| `ROUTE_E_VALUE` | `5` | A value is not finite or is out of range. |
+| `ROUTE_E_TYPE` | `6` | Unknown waypoint type. |
+| `ROUTE_E_LAND` | `7` | The landing point is not the last waypoint, or there is none. |
+| `ROUTE_E_LEG` | `8` | Two consecutive waypoints closer than FMS_LEG_MIN. |
+| `ROUTE_E_FINAL` | `9` | The final approach leg is shorter than FMS_FINAL_MIN. |
+| `ROUTE_E_MISMATCH` | `10` | The healthy lanes hold different routes. |
+| `ROUTE_STAT_COUNT` | `11` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Flag bits of fcs_fms_tlm_t::flags.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `FMS_F_ENGAGED` | `1 (0x1)` | FMS mode engaged. |
+| `FMS_F_AVAIL` | `2 (0x2)` | FMS mode can be engaged now. |
+| `FMS_F_OEI` | `4 (0x4)` | One engine inoperative: OEI speed and climb limits. |
+| `FMS_F_TURN` | `8 (0x8)` | Flying a fly-by turn. |
+| `FMS_F_GATES` | `16 (0x10)` | Stabilised-approach gates monitored. |
+| `FMS_F_UNSTABLE` | `32 (0x20)` | Approach outside a gate now. |
+| `FMS_F_HOLD` | `64 (0x40)` | Hovering over a hover point, or after the last go-around. |
+| `FMS_F_FIX` | `128 (0x80)` | Flying to the go-around re-entry fix. |
+
 #### `apps/fcs/include/fcs_lane.h`
 
 **(unnamed `enum`)**: Partition indices.
@@ -4755,7 +5185,8 @@ Generated from 40 headers: 82 enumerations with 699 members. A member without a 
 | `PROC_TELEMETRY` | `12` | Process "telemetry" of PART_IO: fcs_proc_telemetry(), tick 9, even minor frames (80 Hz), budget 500 us |
 | `PROC_MAINT_IO` | `13` | Process "maint_io" of PART_IO: fcs_proc_maint_io(), tick 9, odd minor frames (80 Hz), budget 500 us |
 | `PROC_OS_HEALTH` | `14` | Process "os_health" of PART_HEALTH: fcs_proc_os_health(), tick 7, first minor frame of each major frame (40 Hz), budget 250 us |
-| `PROC_COUNT` | `15` | Number of members (not a value) |
+| `PROC_FMS` | `15` |  |
+| `PROC_COUNT` | `16` | Number of members (not a value) |
 
 **(unnamed `enum`)**: Module schedule indices.
 
@@ -4861,6 +5292,7 @@ Generated from 40 headers: 82 enumerations with 699 members. A member without a 
 | `AP_HOVER` | `16 (0x10)` | HOVER: slow down and hold the position |
 | `AP_AUTO_TO` | `32 (0x20)` | AUTO T/O: climb at 1.5 m/s to a 10 m hover |
 | `AP_AUTO_LAND` | `64 (0x40)` | AUTO LAND: descend at 1 m/s, 0.5 m/s below 5 m, until touchdown |
+| `AP_FMS` | `128 (0x80)` | Flight management: automatic mission along the loaded route. |
 
 **`fcs_hover_phase_t`**: Automatic hover phase, for the flight-mode annunciator.
 
@@ -5111,6 +5543,22 @@ Generated from 40 headers: 82 enumerations with 699 members. A member without a 
 | `FLT_ACT_FORCE_FIGHT` | `124` | Own channel fights the others: disengaged by the FCC. |
 | `FLT_ACT_NO_CHANNEL` | `125` | No engaged channel while the lanes are engaged. detail: actuator |
 | `FLT_ACT_IBIT_CHANNEL` | `126` | IBIT: an actuator does not follow one lane's channel alone. |
+| `FLT_FMS_ROUTE_CRC` | `130` | Route upload: CRC mismatch. |
+| `FLT_FMS_ROUTE_COUNT` | `131` | Route upload: waypoint count. detail: count |
+| `FLT_FMS_ROUTE_VALUE` | `132` | Route upload: value out of range. detail: waypoint |
+| `FLT_FMS_ROUTE_TYPE` | `133` | Route upload: unknown waypoint type. detail: waypoint |
+| `FLT_FMS_ROUTE_LAND` | `134` | Route upload: landing point missing or not last. detail: waypoint |
+| `FLT_FMS_ROUTE_LEG` | `135` | Route upload: leg too short. detail: waypoint |
+| `FLT_FMS_ROUTE_FINAL` | `136` | Route upload: final leg too short. detail: waypoint |
+| `FLT_FMS_ROUTE_MISMATCH` | `137` | Lanes disagree on the route. detail: lane bits |
+| `FLT_FMS_SEQUENCE` | `138` | Leg sequencing error. detail: waypoint |
+| `FLT_FMS_UNSTABLE` | `139` | Unstable approach, go-around. detail: gate bits |
+| `FLT_FMS_GA_LIMIT` | `140` | Go-around limit reached. detail: go-arounds |
+| `FLT_FMS_BANK_LIMIT` | `141` | Bank command at its limit. detail: waypoint |
+| `FLT_FMS_PATH_LIMIT` | `142` | Vertical path not held. detail: waypoint |
+| `FLT_FMS_NAV_LOST` | `143` | Navigation invalid in a mission. |
+| `FLT_FMS_NAV_RANGE` | `144` | Navigation data not finite. |
+| `FLT_FMS_ELEV` | `145` | Radar ground elevation differs from the flight-plan aerodrome elevation. detail: 1 departure, 2 destination |
 | `FLT_ENG_OIL_PRESS` | `150` | Drive train, engine oil and fuel (fcs_drivetrain.c), one code per detection; detail: engine (or the supply tank and transfer pump of its side) for 150 to 162, 0 otherwise. |
 | `FLT_ENG_OIL_TEMP` | `151` |  |
 | `FLT_ENG_CHIP` | `152` |  |
@@ -5232,6 +5680,16 @@ Generated from 40 headers: 82 enumerations with 699 members. A member without a 
 | `CUE_V_SHAKER` | `2` | Shaker level. |
 | `CUE_V_COUNT` | `3` | Number of members (not a value) |
 
+**`fcs_agl_src_t`**: Source of the height above ground.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `AGL_NONE` | `0` | No estimate: radar out of range, no flight plan, nothing learned. |
+| `AGL_RADAR` | `1` | Radar altimeter. |
+| `AGL_PLAN` | `2` | Altitude minus the flight-plan aerodrome elevation. |
+| `AGL_HELD` | `3` | Altitude minus the last ground elevation learned from the radar. |
+| `AGL_SRC_COUNT` | `4` | Number of members (not a value) |
+
 **(unnamed `enum`)**: Axis indices of fcs_claw_out_t::axis and integ.
 
 | Member | Value | Meaning |
@@ -5293,6 +5751,17 @@ Generated from 40 headers: 82 enumerations with 699 members. A member without a 
 | `HAL_BTN_IBIT` | `512 (0x200)` | Start initiated built-in test. |
 | `HAL_BTN_MW_ACK` | `1024 (0x400)` | MASTER WARNING lamp pressed: acknowledge warnings. |
 | `HAL_BTN_MC_ACK` | `2048 (0x800)` | MASTER CAUTION lamp pressed: acknowledge cautions. |
+| `HAL_BTN_FMS` | `4096 (0x1000)` | Flight management: engage or disengage the FMS mode. |
+
+**(unnamed `enum`)**: Flight-management waypoint types.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_WPT_FLYBY` | `0` | Turn onto the next leg before the waypoint (turn anticipation). |
+| `HAL_WPT_FLYOVER` | `1` | Overfly the waypoint, then turn onto the next leg. |
+| `HAL_WPT_HOVER` | `2` | Stop and hover over the waypoint, then go on. |
+| `HAL_WPT_LAND` | `3` | Landing point: approach, hover above it and land (last waypoint). |
+| `HAL_WPT_COUNT` | `4` | Number of waypoint types. |
 
 **`hal_status_t`**: Status of a HAL service.
 

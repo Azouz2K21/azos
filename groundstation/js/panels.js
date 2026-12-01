@@ -10,12 +10,13 @@ import { ActuatorsPanel } from './actuators.js';
 import { BusPanel } from './buses.js';
 import { ControllerPanel } from './controller.js';
 import { DrivetrainDisplay } from './drivetrain.js';
+import { MissionPanel } from './mission.js';
 import { OsView } from './os.js';
 import { worldCard } from './world/world_panel.js';
 
 const TABS = [
-  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['act', 'ACTUATORS'], ['fault', 'FAULTS'],
-  ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['os', 'OS'], ['bus', 'BUS'], ['pad', 'CONTROLLER'],
+  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['mis', 'MISSION'], ['fcs', 'FCS'], ['act', 'ACTUATORS'],
+  ['fault', 'FAULTS'], ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['os', 'OS'], ['bus', 'BUS'], ['pad', 'CONTROLLER'],
   ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'], ['help', 'HELP'],
 ];
 
@@ -224,6 +225,7 @@ export class Panels {
     this._scenarios(this.panes.scn);
     this._engines(this.panes.eng);
     this._autopilot(this.panes.ap);
+    this.mission = new MissionPanel(this.panes.mis, store, net, input);
     this._fcs(this.panes.fcs);
     this.acts = new ActuatorsPanel(this.panes.act, store, (c) => this.send(c));
     this._faults(this.panes.fault);
@@ -370,6 +372,8 @@ export class Panels {
     this.voting.visible = id === 'fcs';
     this.bus.setVisible(id === 'bus');
     this.dtDisp.visible = id === 'eng';
+    this.mission.visible = id === 'mis';
+    if (id === 'mis') this.mission.needDraw = true;
     if (id === 'os') this.os.show();
     else this.os.visible = false;
     this.pad.visible = id === 'pad';
@@ -386,6 +390,7 @@ export class Panels {
     this.bus.tick(now);
     this.dtDisp.draw(now);
     this.acts.tick(now);
+    this.mission.tick(now);
   }
 
   // ------------------------------------------------------------------ engines

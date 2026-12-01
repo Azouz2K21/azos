@@ -579,21 +579,31 @@ static void mag_heading(fcs_p0_t *p0)
 /**
  * @brief Compute the navigation solution from the voted sensors.
  *
- * @llr LLR-FCS-NAV-002 Attitude and rates shall be taken from the voted AHRS and IMU; the
- *      attitude shall be valid when both groups are valid and the rates when the IMU is.
+ * @llr LLR-FCS-NAV-002 Attitude, rates and the lateral specific force shall be taken from the
+ *      voted AHRS and IMU; the attitude shall be valid when both groups are valid and the rates
+ *      when the IMU is.
  * @llr LLR-FCS-NAV-003 Velocity and position shall come from the horizontal filter
  *      (LLR-FCS-NAV-104), and the heading-frame velocity shall be vx = vn cos(psi) + ve sin(psi),
  *      vy = -vn sin(psi) + ve cos(psi); ground speed shall be the horizontal magnitude.
- * @llr LLR-FCS-NAV-005 Height above ground shall be the radar-altimeter height when valid and
- *      below FNP_RADALT_MAX, and otherwise the altitude minus the last ground elevation estimate
- *      (altitude minus radar height while it was valid).
+ * @llr LLR-FCS-NAV-005 The radar height shall be marked valid (ra_ok) only when the radar
+ *      altimeter is valid and reads below FNP_RADALT_MAX; otherwise it shall be 0 and invalid.
+ *      While it is valid, height above ground shall be the radar height (source RADAR).
+ * @llr LLR-FCS-NAV-201 While the radar height and the altitude are valid, the ground elevation
+ *      shall be learned from altitude minus radar height: set to it on the first such frame
+ *      since power-up, then filtered with gain NAV_K_GND; it shall be held when they are not.
+ * @llr LLR-FCS-NAV-202 Without a valid radar height and with a valid altitude, height above
+ *      ground shall be the altitude minus the flight-plan aerodrome elevation when the flight
+ *      management gives a valid one (source PLAN), else minus the learned ground elevation
+ *      when one was learned (source HELD); otherwise it shall be 0 and invalid (source NONE),
+ *      never the altitude alone.
  * @llr LLR-FCS-NAV-006 Airspeed shall be the voted calibrated airspeed when air data are valid
  *      and not declared unreliable, otherwise the predicted airspeed (LLR-FCS-NAV-111) when
  *      available, otherwise the ground speed; the load factor shall be -az / g.
  * @llr LLR-FCS-NAV-115 The navigation process shall clear the navigation detections each frame,
  *      run the filters and monitors, store the filter estimates in the delay history, and report
  *      NF_BTN_STUCK while a button is stuck.
- * @trace HLR-FCS-020, HLR-FCS-021, HLR-FCS-022, HLR-FCS-023, HLR-FCS-102, HLR-FCS-114
+ * @trace HLR-FCS-020, HLR-FCS-021, HLR-FCS-022, HLR-FCS-023, HLR-FCS-102, HLR-FCS-114,
+ *        HLR-FCS-134, HLR-FCS-135
  */
 void fcs_proc_nav(void *arg)
 {
@@ -615,6 +625,7 @@ void fcs_proc_nav(void *arg)
     n->theta = v->ahrs.theta;
     n->psi = v->ahrs.psi;
     n->nz = -v->imu.az / FCS_G;
+    n->ay = v->imu.ay;
 
     horiz_filter(p0);
     vert_filter(p0);
@@ -626,15 +637,35 @@ void fcs_proc_nav(void *arg)
     f->h_hdot[f->head] = p0->hdot_f;
     f->head = (uint8_t)((f->head + 1u) % FNP_DELAY);
 
-    if (v->ok[SG_RADALT] && (v->radalt.height < FNP_RADALT_MAX)) {
-        n->agl = v->radalt.height;
-        n->agl_ok = true;
-        if (n->alt_ok) {
-            p0->ground_elev = n->alt - v->radalt.height;
+    n->ra_ok = v->ok[SG_RADALT] && (v->radalt.height < FNP_RADALT_MAX);
+    n->ra = n->ra_ok ? v->radalt.height : 0.0f;
+    if (n->ra_ok && n->alt_ok) {
+        float sample = n->alt - v->radalt.height;
+        if (!p0->gnd_learned) {
+            p0->ground_elev = sample;
+            p0->gnd_learned = true;
+        } else {
+            p0->ground_elev += NAV_K_GND * (sample - p0->ground_elev) * FCS_DT;
         }
-    } else {
+    }
+    n->gnd_ok = p0->gnd_learned;
+    n->gnd_elev = p0->ground_elev;
+    if (n->ra_ok) {
+        n->agl = n->ra;
+        n->agl_ok = true;
+        n->agl_src = (uint8_t)AGL_RADAR;
+    } else if (n->alt_ok && p0->fms.elev_ok) {
+        n->agl = n->alt - p0->fms.elev;
+        n->agl_ok = true;
+        n->agl_src = (uint8_t)AGL_PLAN;
+    } else if (n->alt_ok && p0->gnd_learned) {
         n->agl = n->alt - p0->ground_elev;
-        n->agl_ok = n->alt_ok;
+        n->agl_ok = true;
+        n->agl_src = (uint8_t)AGL_HELD;
+    } else {
+        n->agl = 0.0f;
+        n->agl_ok = false;
+        n->agl_src = (uint8_t)AGL_NONE;
     }
 
     tat_vote(p0);

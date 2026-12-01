@@ -5,6 +5,7 @@
 #include <math.h>
 
 #include "fcs_envelope_params.h"
+#include "fcs_guid_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
@@ -118,6 +119,31 @@ static float waypoint(const fcs_p0_t *p0, float *bearing)
 }
 
 /**
+ * @brief Whether the flight management gives the lateral and speed commands.
+ *
+ * @llr LLR-FCS-GUI-201 The flight-management lateral and speed commands shall be used while the
+ *      FMS mode is engaged and the flight management marks them valid; its vertical-speed
+ *      command likewise.
+ * @trace HLR-FCS-123
+ */
+static bool fms_lat(const fcs_p0_t *p0)
+{
+    return ((p0->ap & AP_FMS) != 0u) && p0->fms.cmd.lat;
+}
+
+/**
+ * @brief Whether the flight management gives the vertical-speed command.
+ *
+ * @llr LLR-FCS-GUI-202 fms_vert shall return true while the FMS mode is engaged and the
+ *      flight management marks its vertical-speed command valid.
+ * @trace HLR-FCS-123
+ */
+static bool fms_vert(const fcs_p0_t *p0)
+{
+    return ((p0->ap & AP_FMS) != 0u) && p0->fms.cmd.vert;
+}
+
+/**
  * @brief Pitch and roll at low speed: translational-rate command and hover hold.
  *
  * @llr LLR-FCS-GUI-005 At low speed with valid velocity, the cyclic (after the dead band)
@@ -134,7 +160,10 @@ static float waypoint(const fcs_p0_t *p0, float *bearing)
  *      ground track.
  * @llr LLR-FCS-GUI-007 Without valid velocity, the cyclic shall command pitch (15 deg full
  *      aft, nose up) and bank (20 deg full) directly (attitude command, attitude hold).
- * @trace HLR-FCS-033, HLR-FCS-037, HLR-FCS-048
+ * @llr LLR-FCS-GUI-203 With the cyclic centred and the FMS commands in use, the velocity target
+ *      shall be the FMS ground-velocity command in the heading frame, with position hold
+ *      released.
+ * @trace HLR-FCS-033, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125
  */
 static void low_speed(fcs_p0_t *p0, float lon, float lat)
 {
@@ -162,7 +191,10 @@ static void low_speed(fcs_p0_t *p0, float lon, float lat)
         vx_tgt = lon * TRC_VX_MAX;
         vy_tgt = lat * TRC_VY_MAX;
         if ((lon == 0.0f) && (lat == 0.0f)) {
-            if ((p0->ap & AP_NAV) != 0u) {
+            if (fms_lat(p0)) {
+                to_heading(p0->fms.cmd.vn_cmd, p0->fms.cmd.ve_cmd, n->psi, &vx_tgt, &vy_tgt);
+                p0->pos_hold = false;
+            } else if ((p0->ap & AP_NAV) != 0u) {
                 float brg;
                 float dist = waypoint(p0, &brg);
                 float spd = fcs_clamp(0.3f * dist, 0.0f, p0->v.sel[2]);
@@ -217,10 +249,16 @@ static void low_speed(fcs_p0_t *p0, float lon, float lat)
  *      that the deceleration is commanded directly and not through the integrator.
  * @llr LLR-FCS-GUI-009 The lateral stick shall command bank up to 35 deg and cancel heading
  *      hold. With the stick centred, heading hold shall engage at the present heading once
- *      the bank is below 5 deg, and shall command bank = K_PSI_PHI x heading error limited to
- *      20 deg; HDG and NAV shall set the heading reference to the selected heading or the
- *      waypoint bearing.
- * @trace HLR-FCS-034, HLR-FCS-035, HLR-FCS-037, HLR-FCS-048
+ *      the bank is below 5 deg, and shall command bank = K_PSI_PHI x heading error plus the bank
+ *      trim, limited to 20 deg; HDG and NAV shall set the heading reference to the selected
+ *      heading or the waypoint bearing.
+ * @llr LLR-FCS-GUI-208 While forward-flight heading hold is engaged and the heading error is
+ *      within GUI_PSI_I_BAND, the bank trim shall integrate GUI_K_PSI_I x heading error, limited
+ *      to +/-GUI_PHI_TRIM_MAX; it shall be kept otherwise.
+ * @llr LLR-FCS-GUI-204 With the FMS commands in use, the speed reference shall move toward the
+ *      FMS speed target at SPD_ACC_AP and the bank command shall be the FMS bank command, with
+ *      heading hold released and the heading reference at the present heading.
+ * @trace HLR-FCS-034, HLR-FCS-035, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-127, HLR-FCS-135
  */
 static void forward(fcs_p0_t *p0, float lon, float lat)
 {
@@ -234,7 +272,9 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
     if (!p0->guid_fwd_prev) {
         p0->spd_ref = n->vx;
     }
-    if ((p0->ap & AP_HOVER) != 0u) {
+    if (fms_lat(p0)) {
+        p0->spd_ref = fcs_rate_limit(p0->fms.cmd.spd_cmd, p0->spd_ref, SPD_ACC_AP * FCS_DT);
+    } else if ((p0->ap & AP_HOVER) != 0u) {
         p0->spd_ref = fcs_rate_limit(0.0f, p0->spd_ref, AH_DECEL * FCS_DT);
     } else if ((p0->ap & AP_SPD) != 0u) {
         p0->spd_ref = fcs_rate_limit(p0->v.sel[2], p0->spd_ref, SPD_ACC_AP * FCS_DT);
@@ -246,7 +286,7 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
     }
     p0->spd_ref = fcs_clamp(p0->spd_ref, 0.0f, SPD_MAX);
     vx_tgt = p0->spd_ref;
-    if ((p0->ap & AP_HOVER) != 0u) {
+    if (((p0->ap & AP_HOVER) != 0u) && !fms_lat(p0)) {
         vx_tgt = fcs_clamp(p0->spd_ref - (AH_DECEL * VEL_TAU), 0.0f, SPD_MAX);
     }
     g->vy_cmd = 0.0f;
@@ -266,7 +306,11 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
     } else {
         /* pilot heading */
     }
-    if (lat != 0.0f) {
+    if (fms_lat(p0)) {
+        g->phi_cmd = p0->fms.cmd.phi_cmd;
+        p0->hdg_hold = false;
+        p0->psi_ref = n->psi;
+    } else if (lat != 0.0f) {
         g->phi_cmd = lat * PHI_LIM_FWD;
         p0->hdg_hold = false;
     } else {
@@ -274,9 +318,16 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
             p0->hdg_hold = true;
             p0->psi_ref = n->psi;
         }
-        g->phi_cmd = p0->hdg_hold
-                         ? fcs_clamp(K_PSI_PHI * fcs_wrap_pi(p0->psi_ref - n->psi), -PHI_HDG_LIM, PHI_HDG_LIM)
-                         : 0.0f;
+        if (p0->hdg_hold) {
+            float e = fcs_wrap_pi(p0->psi_ref - n->psi);
+            if (fcs_absf(e) < GUI_PSI_I_BAND) {
+                p0->phi_trim = fcs_clamp(p0->phi_trim + (GUI_K_PSI_I * e * FCS_DT), -GUI_PHI_TRIM_MAX,
+                                         GUI_PHI_TRIM_MAX);
+            }
+            g->phi_cmd = fcs_clamp((K_PSI_PHI * e) + p0->phi_trim, -PHI_HDG_LIM, PHI_HDG_LIM);
+        } else {
+            g->phi_cmd = 0.0f;
+        }
     }
     g->pitch_mode = AX_SPEED;
     g->roll_mode = AX_ATTITUDE;
@@ -285,26 +336,42 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
 /**
  * @brief Yaw axis.
  *
- * @llr LLR-FCS-GUI-010 In forward flight the yaw-rate command shall be the coordinated-turn rate
- *      g tan(phi) / max(vx, 10 m/s) plus the pedal times R_PEDAL_FWD.
+ * @llr LLR-FCS-GUI-010 In forward flight the yaw-rate command shall be the turn rate of the flight
+ *      path, (g sin(phi) cos(theta) + ay_f) / max(vx, GUI_V_COORD_MIN), where ay_f is the lateral
+ *      specific force filtered at GUI_K_AY, plus the pedal times R_PEDAL_FWD.
  * @llr LLR-FCS-GUI-011 At low speed the pedals shall command yaw rate up to R_PEDAL and cancel
  *      heading hold; with the pedals centred, heading hold shall engage at the present heading
  *      once the yaw rate is below 3 deg/s and command K_PSI_R x heading error limited to
  *      R_HDG_LIM; HDG and NAV (beyond 10 m) shall set the heading reference.
- * @trace HLR-FCS-035, HLR-FCS-037
+ * @llr LLR-FCS-GUI-205 At low speed with the FMS commands in use, heading hold shall hold the
+ *      FMS heading command.
+ * @llr LLR-FCS-GUI-207 In forward flight with valid velocity and the ground speed above
+ *      GUI_BETA_V_MIN, GUI_K_BETA times the ground track minus the heading, limited to
+ *      +/-GUI_R_BETA, shall be added to the yaw-rate command.
+ * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125, HLR-FCS-135
  */
 static void yaw(fcs_p0_t *p0, float ped)
 {
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
     if (p0->fwd_mode) {
-        float v = (n->vx > 10.0f) ? n->vx : 10.0f;
-        g->r_cmd = ((FCS_G * tanf(n->phi)) / v) + (ped * R_PEDAL_FWD);
+        float v = (n->vx > GUI_V_COORD_MIN) ? n->vx : GUI_V_COORD_MIN;
+        float a_lat;
+        p0->ay_f += GUI_K_AY * (n->ay - p0->ay_f) * FCS_DT;
+        a_lat = (FCS_G * sinf(n->phi) * cosf(n->theta)) + p0->ay_f;
+        g->r_cmd = (a_lat / v) + (ped * R_PEDAL_FWD);
+        if (n->vel_ok && (n->gs > GUI_BETA_V_MIN)) {
+            float beta = fcs_wrap_pi(atan2f(n->ve, n->vn) - n->psi);
+            g->r_cmd += fcs_clamp(GUI_K_BETA * beta, -GUI_R_BETA, GUI_R_BETA);
+        }
         g->yaw_mode = YAW_COORD;
     } else {
         float brg = 0.0f;
         float dist = waypoint(p0, &brg);
-        if ((p0->ap & AP_HDG) != 0u) {
+        if (fms_lat(p0)) {
+            p0->hdg_hold = true;
+            p0->psi_ref = p0->fms.cmd.psi_cmd;
+        } else if ((p0->ap & AP_HDG) != 0u) {
             p0->hdg_hold = true;
             p0->psi_ref = p0->v.sel[0];
         } else if (((p0->ap & AP_NAV) != 0u) && (dist > 10.0f)) {
@@ -334,16 +401,20 @@ static void yaw(fcs_p0_t *p0, float ped)
  *
  * @llr LLR-FCS-GUI-012 On the ground the heave mode shall be GROUND unless the lever is above
  *      the detent or AUTO T/O is engaged, which command a climb (lever schedule or 1.5 m/s).
- * @llr LLR-FCS-GUI-013 In flight: AUTO T/O shall climb at 1.5 m/s and, at AUTO_TO_HEIGHT,
- *      change to altitude hold at the present altitude; AUTO LAND shall descend at 1 m/s
- *      above 5 m and 0.5 m/s below; ALT shall capture the selected altitude at K_ALT limited
+ * @llr LLR-FCS-GUI-013 In flight: AUTO T/O shall climb at 1.5 m/s and, at AUTO_TO_HEIGHT
+ *      (or without a valid height above ground), change to altitude hold at the present
+ *      altitude; AUTO LAND shall descend at 1 m/s above 5 m and 0.5 m/s below 5 m or without
+ *      a valid height above ground; ALT shall capture the selected altitude at K_ALT limited
  *      to ALT_RATE_LIM; with the lever in the detent, altitude hold shall engage once the
  *      vertical speed is below 0.5 m/s and hold with K_ALT; otherwise the lever schedule
  *      applies.
  * @llr LLR-FCS-GUI-014 With a valid height the descent command shall be no faster than
  *      0.5 + 0.2 x height m/s (limited to 0.5..5 m/s); all commands shall be limited to
  *      -DESC_MAX..CLIMB_MAX. Without a valid altitude the heave mode shall be DIRECT.
- * @trace HLR-FCS-036, HLR-FCS-038, HLR-FCS-040
+ * @llr LLR-FCS-GUI-206 In flight with the FMS vertical command in use (and neither AUTO T/O nor
+ *      AUTO LAND engaged), the vertical-speed command shall be the FMS command and the altitude
+ *      reference the FMS altitude target, with altitude hold released.
+ * @trace HLR-FCS-036, HLR-FCS-038, HLR-FCS-040, HLR-FCS-126, HLR-FCS-134
  */
 static void heave(fcs_p0_t *p0)
 {
@@ -372,15 +443,20 @@ static void heave(fcs_p0_t *p0)
         if ((p0->ap & AP_AUTO_TO) != 0u) {
             g->hdot_cmd = 1.5f;
             g->heave_mode = HV_VSPEED;
-            if (n->agl >= AUTO_TO_HEIGHT) {
+            if (!n->agl_ok || (n->agl >= AUTO_TO_HEIGHT)) {
                 p0->ap = (uint16_t)(p0->ap & (uint16_t)~AP_AUTO_TO);
                 p0->alt_hold = true;
                 p0->alt_ref = n->alt;
             }
         } else if ((p0->ap & AP_AUTO_LAND) != 0u) {
-            g->hdot_cmd = (n->agl > 5.0f) ? -1.0f : -0.5f;
+            g->hdot_cmd = (n->agl_ok && (n->agl > 5.0f)) ? -1.0f : -0.5f;
             g->heave_mode = HV_VSPEED;
             p0->alt_hold = false;
+        } else if (fms_vert(p0)) {
+            p0->alt_hold = false;
+            p0->alt_ref = p0->fms.cmd.alt_tgt;
+            g->hdot_cmd = p0->fms.cmd.hdot_cmd;
+            g->heave_mode = HV_VSPEED;
         } else if ((p0->ap & AP_ALT) != 0u) {
             p0->alt_ref = p0->v.sel[1];
             p0->alt_hold = false;

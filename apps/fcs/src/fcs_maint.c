@@ -234,6 +234,22 @@ static const char *fault_name(uint8_t code)
     case FLT_HDG_DISAGREE: n = "HEADING DISAGREE"; break;
     case FLT_NAV_GNSS_REJECT: n = "NAV GNSS REJECTED"; break;
     case FLT_NAV_RESET: n = "NAV FILTER RESET"; break;
+    case FLT_FMS_ROUTE_CRC: n = "FMS ROUTE CRC"; break;
+    case FLT_FMS_ROUTE_COUNT: n = "FMS ROUTE COUNT"; break;
+    case FLT_FMS_ROUTE_VALUE: n = "FMS ROUTE VALUE"; break;
+    case FLT_FMS_ROUTE_TYPE: n = "FMS ROUTE TYPE"; break;
+    case FLT_FMS_ROUTE_LAND: n = "FMS ROUTE LANDING"; break;
+    case FLT_FMS_ROUTE_LEG: n = "FMS ROUTE LEG"; break;
+    case FLT_FMS_ROUTE_FINAL: n = "FMS ROUTE FINAL"; break;
+    case FLT_FMS_ROUTE_MISMATCH: n = "FMS ROUTE MISMATCH"; break;
+    case FLT_FMS_SEQUENCE: n = "FMS SEQUENCING"; break;
+    case FLT_FMS_UNSTABLE: n = "FMS UNSTABLE APPROACH"; break;
+    case FLT_FMS_GA_LIMIT: n = "FMS GO-AROUND LIMIT"; break;
+    case FLT_FMS_BANK_LIMIT: n = "FMS BANK LIMIT"; break;
+    case FLT_FMS_PATH_LIMIT: n = "FMS PATH LIMIT"; break;
+    case FLT_FMS_NAV_LOST: n = "FMS NAV INVALID"; break;
+    case FLT_FMS_NAV_RANGE: n = "FMS NAV RANGE"; break;
+    case FLT_FMS_ELEV: n = "FMS FIELD ELEVATION"; break;
     default: break;
     }
     return n;

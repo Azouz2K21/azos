@@ -126,6 +126,15 @@ typedef struct {
     char cmd[128];       /**< Simulator command. */
 } world_sched_t;
 
+/** Mission data loader: the flight-management route sent to the lanes (sim/mission.c). */
+typedef struct {
+    hal_route_t draft;   /**< Route being entered (route add). */
+    hal_route_t up;      /**< Route uploaded to the lanes. */
+    bool uploaded;       /**< A route has been uploaded. */
+    uint32_t next_id;    /**< Last upload number used. */
+    uint8_t corrupt;     /**< Lane bits whose copy carries a corrupted CRC (fault injection). */
+} world_mission_t;
+
 /** Simulation step: one AZOS tick of every lane, us. */
 #define WORLD_STEP_US AZOS_TICK_US
 /** Simulation steps per second (1600). */
@@ -171,6 +180,7 @@ typedef struct world_s {
     uint8_t fcs_src;               /**< Lane used for FCS telemetry. */
     uint64_t epoch_ms;             /**< Start of frame 0 of the lanes (frame alignment). */
     uint32_t resets;               /**< Simulator resets (schema resend). */
+    world_mission_t mis;           /**< Mission data loader. */
     /* Geo-reference ("geo origin"): where the flat world sits on the Earth. North and east are
        the azimuthal-equidistant projection about the origin (groundstation/js/geo.js); heights
        are above the origin's elevation. */
