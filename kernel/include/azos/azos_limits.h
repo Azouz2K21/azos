@@ -32,8 +32,9 @@
 /**
  * Ticks in one minor frame.
  *
- * 6.25 ms, 160 Hz, at the default tick. At most 16. Valid range 0 .. 16. Source: definition.
- * Status: assumed. Build option: may be set with -DAZOS_TICKS_PER_MINOR=<value>.
+ * 6.25 ms, 160 Hz, at the default tick. At most 16. Valid range 0 .. 16. Source: design:
+ * docs/design/control-law-design.md section 2.2 (time base), 10 ticks per minor frame. Status:
+ * imported. Build option: may be set with -DAZOS_TICKS_PER_MINOR=<value>.
  */
 #ifndef AZOS_TICKS_PER_MINOR
 #define AZOS_TICKS_PER_MINOR 10u
@@ -42,8 +43,9 @@
 /**
  * Minor frames in one major frame.
  *
- * 25 ms, 40 Hz, at the defaults. At most 16. Valid range 0 .. 16. Source: definition. Status:
- * assumed. Build option: may be set with -DAZOS_MINORS_PER_MAJOR=<value>.
+ * 25 ms, 40 Hz, at the defaults. At most 16. Valid range 0 .. 16. Source: design:
+ * docs/design/control-law-design.md section 2.2 (time base), 4 minor frames per major frame.
+ * Status: imported. Build option: may be set with -DAZOS_MINORS_PER_MAJOR=<value>.
  */
 #ifndef AZOS_MINORS_PER_MAJOR
 #define AZOS_MINORS_PER_MAJOR 4u
@@ -325,35 +327,39 @@
 /**
  * Bytes of one RAM test word, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: bytes of a 32-bit word. Status: imported.
  */
 #define AZOS_CBIT_WORD_BYTES 4u
 
 /**
  * Number of known-answer checks of the CBIT processor test, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: the known-answer checks of azos_cbit.c (KAT_* enumeration, checked by a static
+ * assertion). Status: imported.
  */
 #define AZOS_CBIT_CPU_CHECKS 16u
 
 /**
  * Reflected CRC-32 polynomial.
  *
- * IEEE 802.3. Source: standard: IEEE 802.3. Status: assumed.
+ * IEEE 802.3. Source: standard: IEEE 802.3 CRC-32, reflected polynomial (CRC catalogue
+ * CRC-32/ISO-HDLC). Status: imported.
  */
 #define AZOS_CRC32_POLY 0xEDB88320u
 
 /**
  * Word patterns of the March C- test.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: March C- memory test (A. J. van de Goor), all-zero data background. Status:
+ * imported.
  */
 #define AZOS_MARCH_ZERO 0x00000000u
 
 /**
  * Word patterns of the March C- test.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: March C- memory test (A. J. van de Goor), all-one data background. Status:
+ * imported.
  */
 #define AZOS_MARCH_ONE 0xFFFFFFFFu
 
@@ -367,43 +373,84 @@
 /**
  * Configuration tables covered by the configuration CRC before the per-partition ones.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: the fixed configuration tables of azos_integrity.c (CFG_TABLE_* enumeration,
+ * checked by a static assertion). Status: imported.
  */
 #define AZOS_CFG_FIXED_TABLES 8u
 
 /**
  * Microseconds in one minor frame, us.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/control-law-design.md section 2.2 (time base), minor frame 6.25 ms.
+ * Status: imported.
  */
 #define AZOS_MINOR_US (AZOS_TICK_US * AZOS_TICKS_PER_MINOR)
 
 /**
  * Microseconds in one major frame, us.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/control-law-design.md section 2.2 (time base), major frame 25 ms.
+ * Status: imported.
  */
 #define AZOS_MAJOR_US (AZOS_MINOR_US * AZOS_MINORS_PER_MAJOR)
 
 /**
  * Bits of a minor-frame mask that name existing minor frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: one bit per minor frame of the major frame. Status: imported.
  */
 #define AZOS_MINOR_MASK_ALL ((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
 
 /**
  * Bits of a window mask that name existing ticks.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: one bit per tick of the minor frame. Status: imported.
  */
 #define AZOS_TICK_MASK_ALL ((azos_u16)((1u << AZOS_TICKS_PER_MINOR) - 1u))
+
+/**
+ * Configuration format accepted by this kernel (azos_config_t.format).
+ *
+ * azos_init refuses a configuration written for another layout (LLR-AZOS-CFG-002). Valid range 1 ..
+ * 65535. Source: definition: layout version of azos_config_t (azos.h), checked by azos_init
+ * (LLR-AZOS-CFG-413); version 2 is the layout with module schedules and memory regions. Status:
+ * imported.
+ */
+#define AZOS_CONFIG_FORMAT 2u
+
+/**
+ * A whole processor in tenths of a percent: the scale of the loads and partition shares, 0.1 %.
+ *
+ * Valid range 1000 .. 1000 0.1 %. Source: definition: 100 % = 1000 tenths of a percent. Status:
+ * imported.
+ */
+#define AZOS_PCT10_FULL 1000u
+
+/**
+ * azos_ram_test result for a NULL accessor, a missing read or write function or zero words.
+ *
+ * Valid range -2 .. -2. Source: definition: LLR-AZOS-INT-004; word indices are 0 or more and -1
+ * means every word passed. Status: imported.
+ */
+#define AZOS_RAM_TEST_INVALID (-2)
+
+/**
+ * Most NVM record writes one azos_fault_flush tries, count.
+ *
+ * Bounds the flush loop: every record the RAM log holds, plus the AZOS_FLT_NVM_LOST and
+ * AZOS_FLT_LOG_OVERFLOW records the flush itself can add while it runs. Source: design:
+ * LLR-AZOS-FLT-036. Status: imported.
+ */
+#define AZOS_FAULT_FLUSH_MAX (AZOS_FAULT_LOG_DEPTH + 2u)
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT((AZOS_TICKS_PER_MINOR) <= 16u, prm_AZOS_TICKS_PER_MINOR);
 AZOS_STATIC_ASSERT((AZOS_MINORS_PER_MAJOR) <= 16u, prm_AZOS_MINORS_PER_MAJOR);
 AZOS_STATIC_ASSERT((AZOS_CBIT_RAM_WORDS) <= 64u, prm_AZOS_CBIT_RAM_WORDS);
+AZOS_STATIC_ASSERT(((AZOS_CONFIG_FORMAT) >= 1u) && ((AZOS_CONFIG_FORMAT) <= 65535u), prm_AZOS_CONFIG_FORMAT);
+AZOS_STATIC_ASSERT(((AZOS_PCT10_FULL) >= 1000u) && ((AZOS_PCT10_FULL) <= 1000u), prm_AZOS_PCT10_FULL);
+AZOS_STATIC_ASSERT(((AZOS_RAM_TEST_INVALID) >= (-2)) && ((AZOS_RAM_TEST_INVALID) <= (-2)), prm_AZOS_RAM_TEST_INVALID);
 
 /* ---- Consistency checks ---------------------------------------------------------------------- */
 

@@ -59,8 +59,10 @@ static void line_put(world_t *w, uint8_t lane, uint8_t ch, uint32_t word, uint8_
     }
     if (f->kind == BF_BER && dev_flip_bits(&w->bus, f->value, bytes, DP_A429_BITS) > 0u) {
         err = true;
-        word = (uint32_t)bytes[0] | ((uint32_t)bytes[1] << DP_BYTE_BITS) |
-               ((uint32_t)bytes[2] << (2u * DP_BYTE_BITS)) | ((uint32_t)bytes[3] << (3u * DP_BYTE_BITS));
+        word = 0u;
+        for (k = 0; k < sizeof(uint32_t); k++) {
+            word |= (uint32_t)bytes[k] << (DP_BYTE_BITS * k);
+        }
     }
     dev_stat(d, ch, BP_A429_WORD_BITS, err);
     busmon_add(&w->bus, t_end, lane, ch, a429_label(word), bytes, (uint8_t)sizeof(uint32_t), !a429_parity_ok(word));
@@ -136,11 +138,11 @@ static uint32_t label_word(world_t *w, uint8_t lane, uint8_t idx)
         uint32_t hh = tenths / (uint32_t)(DP_MIN_PER_H * DP_TENTHS);
         uint32_t mm = (tenths / (uint32_t)DP_TENTHS) % (uint32_t)DP_MIN_PER_H;
         uint8_t dig[BP_UTC_DIGITS];
-        dig[0] = (uint8_t)(hh / DP_DEC);
-        dig[1] = (uint8_t)(hh % DP_DEC);
-        dig[2] = (uint8_t)(mm / DP_DEC);
-        dig[3] = (uint8_t)(mm % DP_DEC);
-        dig[4] = (uint8_t)(tenths % DP_DEC);
+        dig[DP_UTC_H10] = (uint8_t)(hh / DP_DEC);
+        dig[DP_UTC_H1] = (uint8_t)(hh % DP_DEC);
+        dig[DP_UTC_M10] = (uint8_t)(mm / DP_DEC);
+        dig[DP_UTC_M1] = (uint8_t)(mm % DP_DEC);
+        dig[DP_UTC_TENTHS] = (uint8_t)(tenths % DP_DEC);
         return a429_word(def->label, sdi, a429_bcd_bits(dig, BP_UTC_DIGITS), BP_A429_BCD_PLUS);
     }
     default:

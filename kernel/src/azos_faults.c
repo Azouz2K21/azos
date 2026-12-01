@@ -429,6 +429,27 @@ azos_bool azos_fault_raise(azos_t *os, azos_u16 code, azos_s32 detail, const azo
 }
 
 /**
+ * @brief Record a fault detected by a service that only reads the instance.
+ *
+ * The services that read the instance take it as const; the fault log is written through the
+ * instance's own pointer, which azos_init sets, never through a cast.
+ *
+ * @llr LLR-AZOS-FLT-040 azos_fault_raise_ro shall return false for a NULL instance or one whose
+ *      own pointer does not designate it (an instance azos_init has not set up, or a copy), and
+ *      otherwise apply azos_fault_raise to the instance through its own pointer.
+ * @trace HLR-AZOS-055
+ */
+azos_bool azos_fault_raise_ro(const azos_t *os, azos_u16 code, azos_s32 detail,
+                              const azos_site_t *site)
+{
+    azos_bool logged = AZOS_FALSE;
+    if ((os != NULL) && (os->self == os)) {
+        logged = azos_fault_raise(os->self, code, detail, site);
+    }
+    return logged;
+}
+
+/**
  * @brief Number of records ever written to the RAM log.
  *
  * @llr LLR-AZOS-FLT-022 azos_fault_count shall return the number of records ever written, or
@@ -443,25 +464,30 @@ azos_u32 azos_fault_count(const azos_t *os)
 /**
  * @brief Read a record of the RAM log by age (0 = newest).
  *
- * @llr LLR-AZOS-FLT-023 azos_fault_read shall return AZOS_E_PARAM for a NULL argument or an age
- *      not below the number of records held; otherwise it shall copy the record written age
- *      records before the newest and return AZOS_E_CRC when its CRC does not match its
- *      contents, else AZOS_OK.
+ * @llr LLR-AZOS-FLT-023 azos_fault_read shall return AZOS_E_PARAM for a NULL argument, recording
+ *      fault AZOS_FLT_LOG_READ_PARAM, or an age not below the number of records held, recording
+ *      fault AZOS_FLT_LOG_READ_AGE; otherwise it shall copy the record written age records
+ *      before the newest and return AZOS_E_CRC when its CRC does not match its contents,
+ *      recording fault AZOS_FLT_LOG_RECORD_CRC, else AZOS_OK (detail of each: the age;
+ *      LLR-AZOS-FLT-040).
  * @trace HLR-AZOS-055, HLR-AZOS-058
  */
 azos_status_t azos_fault_read(const azos_t *os, azos_u32 age, azos_fault_record_t *out)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (out == NULL)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_LOG_READ_PARAM, azos_u32_to_s32(age));
         st = AZOS_E_PARAM;
     } else {
         const azos_fault_log_t *f = &os->flog;
         azos_u32 held = (f->total < AZOS_FAULT_LOG_DEPTH) ? f->total : AZOS_FAULT_LOG_DEPTH;
         if (age >= held) {
+            (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_LOG_READ_AGE, azos_u32_to_s32(age));
             st = AZOS_E_PARAM;
         } else {
             *out = f->log[(f->total - 1u - age) % AZOS_FAULT_LOG_DEPTH];
             if (record_crc(out) != out->crc) {
+                (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_LOG_RECORD_CRC, azos_u32_to_s32(age));
                 st = AZOS_E_CRC;
             }
         }
@@ -483,6 +509,7 @@ azos_status_t azos_fault_status(const azos_t *os, azos_fault_status_t *out)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (out == NULL)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_LOG_STATUS_PARAM, 0);
         st = AZOS_E_PARAM;
     } else {
         const azos_fault_log_t *f = &os->flog;
@@ -523,6 +550,7 @@ azos_status_t azos_fault_active_read(const azos_t *os, azos_u8 index, azos_fault
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (out == NULL) || (index >= AZOS_FAULT_ACTIVE_MAX)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_LOG_ACTIVE_PARAM, (azos_s32)index);
         st = AZOS_E_PARAM;
     } else if (os->flog.active[index].code == 0u) {
         st = AZOS_E_EMPTY;
@@ -543,26 +571,29 @@ static azos_bool may_clear(const azos_t *os)
 {
     azos_u8 p = os->current_partition;
     return (p == AZOS_NO_PARTITION) ||
-           ((p < 16u) && ((((azos_u32)os->cfg->fault_authority >> p) & 1u) != 0u));
+           ((p < AZOS_U16_BITS) && ((((azos_u32)os->cfg->fault_authority >> p) & 1u) != 0u));
 }
 
 /**
  * @brief Clear an active fault, so that its next detection is logged again.
  *
  * @llr LLR-AZOS-FLT-027 azos_fault_clear shall return AZOS_E_PARAM for a NULL or uninitialised
- *      instance and AZOS_E_ACCESS for a caller without fault authority.
+ *      instance and AZOS_E_ACCESS for a caller without fault authority, recording fault
+ *      AZOS_FLT_LOG_CLEAR_ACCESS (detail: the code).
  * @llr LLR-AZOS-FLT-028 For AZOS_FLT_LOG_OVERFLOW or AZOS_FLT_ACTIVE_FULL (any source) it shall
  *      make that fault inactive; for another code it shall return AZOS_E_PARAM when no entry
- *      holds the code and source, and otherwise make the entry inactive, keeping its
- *      occurrence count. Clearing any fault shall also make the table-full fault inactive.
+ *      holds the code and source, recording fault AZOS_FLT_LOG_CLEAR_UNKNOWN (detail: the code),
+ *      and otherwise make the entry inactive, keeping its occurrence count. Clearing any fault
+ *      shall also make the table-full fault inactive.
  * @trace HLR-AZOS-056
  */
 azos_status_t azos_fault_clear(azos_t *os, azos_u16 code, azos_u16 source)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL)) {
-        st = AZOS_E_PARAM;
+        st = AZOS_E_PARAM; /* rules: allow FAULT -- no initialised instance, no fault log */
     } else if (!may_clear(os)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_LOG_CLEAR_ACCESS, (azos_s32)code);
         st = AZOS_E_ACCESS;
     } else if (code == (azos_u16)AZOS_FLT_LOG_OVERFLOW) {
         os->flog.overflow_active = AZOS_FALSE;
@@ -571,6 +602,7 @@ azos_status_t azos_fault_clear(azos_t *os, azos_u16 code, azos_u16 source)
     } else {
         azos_fault_active_t *e = find_entry(os, code, source);
         if (e == NULL) {
+            (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_LOG_CLEAR_UNKNOWN, (azos_s32)code);
             st = AZOS_E_PARAM;
         } else {
             if (e->active) {
@@ -586,7 +618,8 @@ azos_status_t azos_fault_clear(azos_t *os, azos_u16 code, azos_u16 source)
 /**
  * @brief Clear every active fault.
  *
- * @llr LLR-AZOS-FLT-029 azos_fault_clear_all shall return the errors of LLR-AZOS-FLT-027 and
+ * @llr LLR-AZOS-FLT-029 azos_fault_clear_all shall return the errors of LLR-AZOS-FLT-027, with
+ *      fault AZOS_FLT_LOG_CLEAR_ALL_ACCESS recorded for a caller without fault authority, and
  *      otherwise make every fault inactive, keeping the occurrence counts.
  * @trace HLR-AZOS-056
  */
@@ -594,8 +627,9 @@ azos_status_t azos_fault_clear_all(azos_t *os)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL)) {
-        st = AZOS_E_PARAM;
+        st = AZOS_E_PARAM; /* rules: allow FAULT -- no initialised instance, no fault log */
     } else if (!may_clear(os)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_LOG_CLEAR_ALL_ACCESS, 0);
         st = AZOS_E_ACCESS;
     } else {
         azos_u32 i;
@@ -738,27 +772,32 @@ void azos_fault_nvm_step(azos_t *os)
  * @brief Write every pending record to NVM.
  *
  * @llr LLR-AZOS-FLT-036 azos_fault_flush shall return AZOS_E_PARAM for a NULL or uninitialised
- *      instance and AZOS_E_STATE when the NVM depth is zero; otherwise it shall write pending
- *      records until none is pending, a write fails or AZOS_FAULT_LOG_DEPTH + 2 writes were
- *      tried, and return AZOS_OK when none is pending, else AZOS_E_STATE.
+ *      instance and AZOS_E_STATE when the NVM depth is zero, recording fault
+ *      AZOS_FLT_LOG_FLUSH_NO_NVM; otherwise it shall write pending records until none is
+ *      pending, a write fails or AZOS_FAULT_FLUSH_MAX writes were tried, and return AZOS_OK when
+ *      none is pending, else record fault AZOS_FLT_LOG_FLUSH_INCOMPLETE (detail: records
+ *      pending) and return AZOS_E_STATE.
  * @trace HLR-AZOS-058
  */
 azos_status_t azos_fault_flush(azos_t *os)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL)) {
-        st = AZOS_E_PARAM;
+        st = AZOS_E_PARAM; /* rules: allow FAULT -- no initialised instance, no fault log */
     } else if (os->flog.nvm_depth == 0u) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_LOG_FLUSH_NO_NVM, 0);
         st = AZOS_E_STATE;
     } else {
         azos_bool ok = AZOS_TRUE;
         azos_u32 n;
         for (n = 0u;
-             ok && (os->flog.nvm_next < os->flog.total) && (n < (AZOS_FAULT_LOG_DEPTH + 2u));
+             ok && (os->flog.nvm_next < os->flog.total) && (n < AZOS_FAULT_FLUSH_MAX);
              n++) {
             ok = nvm_put(os);
         }
         if (os->flog.nvm_next < os->flog.total) {
+            (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_LOG_FLUSH_INCOMPLETE,
+                             azos_u32_to_s32(os->flog.total - os->flog.nvm_next));
             st = AZOS_E_STATE;
         }
     }
@@ -768,8 +807,9 @@ azos_status_t azos_fault_flush(azos_t *os)
 /**
  * @brief Erase the fault log (maintenance, after the log has been read out).
  *
- * @llr LLR-AZOS-FLT-037 azos_fault_erase shall return the errors of LLR-AZOS-FLT-027 and
- *      otherwise empty the RAM log and the active-fault table, clear its counters and, when
+ * @llr LLR-AZOS-FLT-037 azos_fault_erase shall return the errors of LLR-AZOS-FLT-027, with fault
+ *      AZOS_FLT_LOG_ERASE_ACCESS recorded for a caller without fault authority, and otherwise
+ *      empty the RAM log and the active-fault table, clear its counters and, when
  *      there is NVM, write a header with no record written (counting a write error when that
  *      fails).
  * @trace HLR-AZOS-056, HLR-AZOS-058
@@ -778,8 +818,9 @@ azos_status_t azos_fault_erase(azos_t *os)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL)) {
-        st = AZOS_E_PARAM;
+        st = AZOS_E_PARAM; /* rules: allow FAULT -- no initialised instance, no fault log */
     } else if (!may_clear(os)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_LOG_ERASE_ACCESS, 0);
         st = AZOS_E_ACCESS;
     } else {
         azos_fault_log_t *f = &os->flog;
@@ -827,32 +868,41 @@ azos_u32 azos_fault_nvm_count(const azos_t *os)
 /**
  * @brief Read a record of the NVM log by age (0 = newest), for maintenance.
  *
- * @llr LLR-AZOS-FLT-039 azos_fault_nvm_read shall return AZOS_E_PARAM for a NULL argument or an
- *      age not below azos_fault_nvm_count, AZOS_E_STATE when the NVM depth is zero or the read
- *      fails; otherwise it shall decode the record written age records before the newest
- *      (LLR-AZOS-FLT-006) and return AZOS_E_CRC when its CRC does not match, else AZOS_OK.
+ * @llr LLR-AZOS-FLT-039 azos_fault_nvm_read shall return AZOS_E_PARAM for a NULL argument
+ *      (fault AZOS_FLT_LOG_NVM_READ_PARAM) or an age not below azos_fault_nvm_count (fault
+ *      AZOS_FLT_LOG_NVM_READ_AGE), AZOS_E_STATE when the NVM depth is zero (fault
+ *      AZOS_FLT_LOG_NVM_READ_NO_NVM) or the read fails (fault AZOS_FLT_LOG_NVM_READ_FAIL, detail:
+ *      the NVM offset); otherwise it shall decode the record written age records before the
+ *      newest (LLR-AZOS-FLT-006) and return AZOS_E_CRC when its CRC does not match (fault
+ *      AZOS_FLT_LOG_NVM_RECORD_CRC), else AZOS_OK. It shall record each fault named
+ *      (LLR-AZOS-FLT-040), with the age as detail unless another is given.
  * @trace HLR-AZOS-058
  */
 azos_status_t azos_fault_nvm_read(const azos_t *os, azos_u32 age, azos_fault_record_t *out)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (out == NULL) || (os->cfg == NULL)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_LOG_NVM_READ_PARAM, azos_u32_to_s32(age));
         st = AZOS_E_PARAM;
     } else if (os->flog.nvm_depth == 0u) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_LOG_NVM_READ_NO_NVM, azos_u32_to_s32(age));
         st = AZOS_E_STATE;
     } else if (age >= azos_fault_nvm_count(os)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_LOG_NVM_READ_AGE, azos_u32_to_s32(age));
         st = AZOS_E_PARAM;
     } else {
         const azos_fault_log_t *f = &os->flog;
         azos_u8 buf[AZOS_FAULT_REC_BYTES];
         azos_u32 slot = (f->nvm_written - 1u - age) % f->nvm_depth;
-        if (!os->port->nvm_read(os->port->ctx,
-                                AZOS_FAULT_NVM_HDR_BYTES + (slot * AZOS_FAULT_REC_BYTES), buf,
-                                AZOS_FAULT_REC_BYTES)) {
+        azos_u32 offset = AZOS_FAULT_NVM_HDR_BYTES + (slot * AZOS_FAULT_REC_BYTES);
+        if (!os->port->nvm_read(os->port->ctx, offset, buf, AZOS_FAULT_REC_BYTES)) {
+            (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_LOG_NVM_READ_FAIL, azos_u32_to_s32(offset));
             st = AZOS_E_STATE;
         } else {
             decode(buf, out);
             if (azos_crc16((azos_u16)AZOS_CRC16_INIT, buf, AZOS_FAULT_REC_CRC_BYTES) != out->crc) {
+                (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_LOG_NVM_RECORD_CRC,
+                                    azos_u32_to_s32(age));
                 st = AZOS_E_CRC;
             }
         }

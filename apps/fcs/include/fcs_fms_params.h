@@ -27,14 +27,14 @@
  *
  * once per major frame, 40 Hz. Source: assumed. Status: assumed.
  */
-#define FMS_DT ((float)AZOS_MAJOR_US * 1.0e-6f)
+#define FMS_DT ((azos_f32)AZOS_MAJOR_US * 1.0e-6f)
 
 /**
  * Number of FMS steps in ms milliseconds.
  *
  * rounded. Source: assumed. Status: assumed.
  */
-#define FMS_STEPS(ms) ((((uint32_t)(ms) * 1000u) + (AZOS_MAJOR_US / 2u)) / AZOS_MAJOR_US)
+#define FMS_STEPS(ms) ((((azos_u32)(ms) * 1000u) + (AZOS_MAJOR_US / 2u)) / AZOS_MAJOR_US)
 
 /* ---- Route validation ------------------------------------------------------------------------ */
 

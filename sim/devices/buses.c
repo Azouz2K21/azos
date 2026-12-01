@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "buses.h"
+#include "commands_params.h"
 #include "world.h"
 
 const char *const buses_bus_names[BUS_N] = { "ahrs", "adc", "ra", "gnss", "wrap", "can", "canb", "ccdl",
@@ -227,7 +228,7 @@ void buses_lane_pre(void *world, uint8_t lane)
     board_update(w, lane);
     if (fb->kind == BF_FRAM && !fb->done) {
         uint32_t page = (fb->value > 0.0) ? (uint32_t)fb->value : DP_FRAM_PAGE_DEFAULT;
-        uint32_t at = ((page % BP_FRAM_PAGES) * BP_FRAM_PAGE) + (BP_FRAM_PAGE / 2u);
+        uint32_t at = ((page % BP_FRAM_PAGES) * BP_FRAM_PAGE) + DP_FRAM_FLIP_AT;
         io->nvm[at] ^= DP_FRAM_FLIP;
         fb->done = true;
     }
@@ -340,31 +341,32 @@ bool buses_command(void *world, char **tok, int n)
     world_t *w = (world_t *)world;
     int bus, lane, kind;
     double v = 0.0;
-    if (n == 2 && strcmp(tok[1], "clear") == 0) {
+    /* bus clear | bus watch <lane|off> | bus <bus> <lane> <fault> [value], the words of a failure */
+    if (n == CMD_WORDS_NOARG && strcmp(tok[1], "clear") == 0) {
         buses_fault_clear(&w->bus);
         world_event(w, "INFO", "All bus faults removed");
         return true;
     }
-    if (n == 3 && strcmp(tok[1], "watch") == 0) {
-        if (strcmp(tok[2], "off") == 0) {
+    if (n == CMD_WORDS_1ARG && strcmp(tok[1], "watch") == 0) {
+        if (strcmp(tok[CMD_ARG1], "off") == 0) {
             w->bus.watch = -1;
             return true;
         }
-        lane = lane_arg(tok[2]);
+        lane = lane_arg(tok[CMD_ARG1]);
         if (lane < 0) return false;
         w->bus.watch = (int8_t)lane;
         return true;
     }
-    if (n < 4 || n > 5) return false;
+    if (n < CMD_FAULT_WORDS || n > CMD_FAULT_WORDS_VALUE) return false;
     bus = find_name(buses_bus_names, BUS_N, tok[1]);
-    lane = lane_arg(tok[2]);
-    kind = find_name(buses_fault_names, BF_N, tok[3]);
+    lane = lane_arg(tok[CMD_FAULT_UNIT]);
+    kind = find_name(buses_fault_names, BF_N, tok[CMD_FAULT_MODE]);
     if (bus < 0 || lane < 0 || kind < 0) return false;
     if (kind != BF_NONE && (k_allowed[bus] & FB(kind)) == 0u) return false;
-    if (n == 5) {
+    if (n == CMD_FAULT_WORDS_VALUE) {
         char *end;
-        v = strtod(tok[4], &end);
-        if (end == tok[4] || *end != '\0' || !isfinite(v) || v < 0.0) return false;
+        v = strtod(tok[CMD_FAULT_VALUE], &end);
+        if (end == tok[CMD_FAULT_VALUE] || *end != '\0' || !isfinite(v) || v < 0.0) return false;
     } else {
         v = fault_default((uint8_t)kind);
     }
@@ -378,7 +380,7 @@ bool buses_command(void *world, char **tok, int n)
     if (kind == BF_NONE) {
         world_event(w, "INFO", "Injected: bus %s %c restored", tok[1], 'A' + lane);
     } else {
-        world_event(w, "WARN", "Injected: bus %s %c %s %g", tok[1], 'A' + lane, tok[3], v);
+        world_event(w, "WARN", "Injected: bus %s %c %s %g", tok[1], 'A' + lane, tok[CMD_FAULT_MODE], v);
     }
     return true;
 }

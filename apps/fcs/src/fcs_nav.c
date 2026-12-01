@@ -17,13 +17,13 @@
  *      specific force, rotated by roll and pitch, plus gravity, with the sign changed to up.
  * @trace HLR-FCS-022
  */
-static float accel_up(const hal_imu_t *imu, float phi, float theta)
+static azos_f32 accel_up(const hal_imu_t *imu, azos_f32 phi, azos_f32 theta)
 {
-    float sphi = sinf(phi);
-    float cphi = cosf(phi);
-    float sth = sinf(theta);
-    float cth = cosf(theta);
-    float f_down = (-sth * imu->ax) + (sphi * cth * imu->ay) + (cphi * cth * imu->az);
+    azos_f32 sphi = sinf(phi);
+    azos_f32 cphi = cosf(phi);
+    azos_f32 sth = sinf(theta);
+    azos_f32 cth = cosf(theta);
+    azos_f32 f_down = (-sth * imu->ax) + (sphi * cth * imu->ay) + (cphi * cth * imu->az);
     return -(f_down + FCS_G);
 }
 
@@ -35,14 +35,14 @@ static float accel_up(const hal_imu_t *imu, float phi, float theta)
  *      pitch and heading (yaw-pitch-roll order).
  * @trace HLR-FCS-114
  */
-static void accel_ne(const hal_imu_t *imu, float phi, float theta, float psi, float *an, float *ae)
+static void accel_ne(const hal_imu_t *imu, azos_f32 phi, azos_f32 theta, azos_f32 psi, azos_f32 *an, azos_f32 *ae)
 {
-    float sf = sinf(phi);
-    float cf = cosf(phi);
-    float st = sinf(theta);
-    float ct = cosf(theta);
-    float sp = sinf(psi);
-    float cp = cosf(psi);
+    azos_f32 sf = sinf(phi);
+    azos_f32 cf = cosf(phi);
+    azos_f32 st = sinf(theta);
+    azos_f32 ct = cosf(theta);
+    azos_f32 sp = sinf(psi);
+    azos_f32 cp = cosf(psi);
     *an = (ct * cp * imu->ax) + (((sf * st * cp) - (cf * sp)) * imu->ay) +
           (((cf * st * cp) + (sf * sp)) * imu->az);
     *ae = (ct * sp * imu->ax) + (((sf * st * sp) + (cf * cp)) * imu->ay) +
@@ -58,9 +58,9 @@ static void accel_ne(const hal_imu_t *imu, float phi, float theta, float psi, fl
  *      keep the declaration.
  * @trace HLR-FCS-115, HLR-FCS-116, HLR-FCS-117
  */
-static bool declare(uint16_t *bad_n, uint16_t *ok_n, bool checked, bool bad, bool decl, uint32_t set_n)
+static azos_bool declare(azos_u16 *bad_n, azos_u16 *ok_n, azos_bool checked, azos_bool bad, azos_bool decl, azos_u32 set_n)
 {
-    bool out = decl;
+    azos_bool out = decl;
     if (!checked) {
         *bad_n = 0u;
         *ok_n = 0u;
@@ -69,7 +69,7 @@ static bool declare(uint16_t *bad_n, uint16_t *ok_n, bool checked, bool bad, boo
         if (*bad_n < UINT16_MAX) {
             (*bad_n)++;
         }
-        if ((uint32_t)*bad_n >= set_n) {
+        if ((azos_u32)*bad_n >= set_n) {
             out = true;
         }
     } else {
@@ -77,7 +77,7 @@ static bool declare(uint16_t *bad_n, uint16_t *ok_n, bool checked, bool bad, boo
         if (*ok_n < UINT16_MAX) {
             (*ok_n)++;
         }
-        if ((uint32_t)*ok_n >= FNP_CLEAR_PERSIST) {
+        if ((azos_u32)*ok_n >= FNP_CLEAR_PERSIST) {
             out = false;
         }
     }
@@ -94,7 +94,7 @@ static bool declare(uint16_t *bad_n, uint16_t *ok_n, bool checked, bool bad, boo
  */
 static void horiz_reset(fcs_navf_t *f, const hal_gnss_t *g)
 {
-    uint8_t i;
+    azos_u8 i;
     f->vn = g->vel_n;
     f->ve = g->vel_e;
     f->pn = g->pos_n;
@@ -140,23 +140,23 @@ static void horiz_filter(fcs_p0_t *p0)
     fcs_navf_t *f = &p0->navf;
     fcs_nav_t *n = &p0->nav;
     const fcs_voted_t *v = &p0->v;
-    bool gnss = v->ok[SG_GNSS];
-    float pn_old = f->pn;
-    float pe_old = f->pe;
-    bool shifted = false;
+    azos_bool gnss = v->ok[SG_GNSS];
+    azos_f32 pn_old = f->pn;
+    azos_f32 pe_old = f->pe;
+    azos_bool shifted = false;
 
     if (!f->h_init) {
         if (gnss) {
             horiz_reset(f, &v->gnss);
         }
     } else {
-        float an = 0.0f;
-        float ae = 0.0f;
-        float dvn = 0.0f;
-        float dve = 0.0f;
-        float dpn = 0.0f;
-        float dpe = 0.0f;
-        bool used = false;
+        azos_f32 an = 0.0f;
+        azos_f32 ae = 0.0f;
+        azos_f32 dvn = 0.0f;
+        azos_f32 dve = 0.0f;
+        azos_f32 dpn = 0.0f;
+        azos_f32 dpe = 0.0f;
+        azos_bool used = false;
         if (n->att_ok) {
             accel_ne(&v->imu, n->phi, n->theta, n->psi, &an, &ae);
         }
@@ -174,7 +174,7 @@ static void horiz_filter(fcs_p0_t *p0)
             if (f->settle_n < UINT16_MAX) {
                 f->settle_n++;
             }
-        } else if (gnss && ((uint32_t)f->settle_n < FNP_SETTLE)) {
+        } else if (gnss && ((azos_u32)f->settle_n < FNP_SETTLE)) {
             horiz_reset(f, &v->gnss); /* still aligning: take the GNSS */
             shifted = true;
             dvn = 0.0f;
@@ -201,13 +201,13 @@ static void horiz_filter(fcs_p0_t *p0)
         f->ve += (ae + (FNP_KV * dve) + (FNP_KPV * dpe)) * FCS_DT;
         f->pn += (f->vn + (FNP_KP * dpn)) * FCS_DT;
         f->pe += (f->ve + (FNP_KP * dpe)) * FCS_DT;
-        if ((uint32_t)f->reject_n >= FNP_REJECT_REPORT) {
+        if ((azos_u32)f->reject_n >= FNP_REJECT_REPORT) {
             f->faults |= NF_GNSS_REJECT;
         }
         if (!fcs_finite(f->vn) || !fcs_finite(f->ve) || !fcs_finite(f->pn) || !fcs_finite(f->pe) ||
             (fcs_absf(f->pn) > FNP_FINITE_MAX) || (fcs_absf(f->pe) > FNP_FINITE_MAX) ||
-            ((uint32_t)f->reject_n >= FNP_REJECT_RESET)) {
-            f->reset_hold = (uint16_t)FCP_EVENT_HOLD;
+            ((azos_u32)f->reject_n >= FNP_REJECT_RESET)) {
+            f->reset_hold = (azos_u16)FCP_EVENT_HOLD;
             if (gnss) {
                 horiz_reset(f, &v->gnss);
                 shifted = fcs_finite(pn_old) && fcs_finite(pe_old);
@@ -224,10 +224,10 @@ static void horiz_filter(fcs_p0_t *p0)
         f->faults |= NF_RESET;
         f->reset_hold--;
     }
-    n->vel_ok = f->h_init && ((uint32_t)f->coast_n < FNP_COAST);
+    n->vel_ok = f->h_init && ((azos_u32)f->coast_n < FNP_COAST);
     if (n->vel_ok) {
-        float cps = cosf(n->psi);
-        float sps = sinf(n->psi);
+        azos_f32 cps = cosf(n->psi);
+        azos_f32 sps = sinf(n->psi);
         n->vn = f->vn;
         n->ve = f->ve;
         n->vd = gnss ? v->gnss.vel_d : -p0->hdot_f;
@@ -277,21 +277,21 @@ static void vert_filter(fcs_p0_t *p0)
     fcs_navf_t *f = &p0->navf;
     fcs_nav_t *n = &p0->nav;
     const fcs_voted_t *v = &p0->v;
-    bool gnss = v->ok[SG_GNSS];
-    bool baro = v->ok[SG_AIR] && !f->alt_unrel;
-    float alt_ref = 0.0f;
-    float hdot_ref = 0.0f;
-    float alt_prev = p0->alt_f;
-    float hdot_prev = p0->hdot_f;
-    bool ref_ok = true;
-    bool realign = false;
-    uint8_t i;
+    azos_bool gnss = v->ok[SG_GNSS];
+    azos_bool baro = v->ok[SG_AIR] && !f->alt_unrel;
+    azos_f32 alt_ref = 0.0f;
+    azos_f32 hdot_ref = 0.0f;
+    azos_f32 alt_prev = p0->alt_f;
+    azos_f32 hdot_prev = p0->hdot_f;
+    azos_bool ref_ok = true;
+    azos_bool realign = false;
+    azos_u8 i;
 
     if (gnss && v->ok[SG_AIR]) {
-        float d = v->air.baro_alt - v->gnss.alt;
+        azos_f32 d = v->air.baro_alt - v->gnss.alt;
         if (!f->baro_init) {
             f->baro_init_n++;
-            if ((uint32_t)f->baro_init_n >= FNP_BARO_INIT) {
+            if ((azos_u32)f->baro_init_n >= FNP_BARO_INIT) {
                 f->baro_bias = d;
                 f->baro_init = true;
             }
@@ -323,9 +323,9 @@ static void vert_filter(fcs_p0_t *p0)
         realign = true;
     }
     if (gnss && v->ok[SG_RADALT] && (v->radalt.height < FNP_RA_AID_MAX)) {
-        float g = v->gnss.alt - v->radalt.height;
-        float gs = sqrtf((v->gnss.vel_n * v->gnss.vel_n) + (v->gnss.vel_e * v->gnss.vel_e));
-        if (!f->ra_init || ((uint32_t)f->ra_gap_n >= FNP_RA_STALE)) {
+        azos_f32 g = v->gnss.alt - v->radalt.height;
+        azos_f32 gs = sqrtf((v->gnss.vel_n * v->gnss.vel_n) + (v->gnss.vel_e * v->gnss.vel_e));
+        if (!f->ra_init || ((azos_u32)f->ra_gap_n >= FNP_RA_STALE)) {
             f->ra_ground = g;
             f->ra_init = true;
         } else {
@@ -341,7 +341,7 @@ static void vert_filter(fcs_p0_t *p0)
     }
 
     if (ref_ok) {
-        float acc = n->att_ok ? accel_up(&v->imu, n->phi, n->theta) : 0.0f;
+        azos_f32 acc = n->att_ok ? accel_up(&v->imu, n->phi, n->theta) : 0.0f;
         if (!p0->nav_init) {
             if (realign) {
                 p0->alt_ref += alt_ref - p0->alt_f;
@@ -366,7 +366,7 @@ static void vert_filter(fcs_p0_t *p0)
         n->alt = p0->alt_f;
         n->hdot = p0->hdot_f;
     }
-    n->alt_ok = ref_ok && (f->v_gnss || ((uint32_t)f->v_align_n >= FNP_V_ALIGN));
+    n->alt_ok = ref_ok && (f->v_gnss || ((azos_u32)f->v_align_n >= FNP_V_ALIGN));
 }
 
 /**
@@ -381,12 +381,12 @@ static void vert_filter(fcs_p0_t *p0)
 static void tat_vote(fcs_p0_t *p0)
 {
     fcs_navf_t *f = &p0->navf;
-    float t[HAL_LANES];
-    bool use[HAL_LANES];
-    uint8_t n_used = 0u;
-    uint8_t j;
+    azos_f32 t[HAL_LANES];
+    azos_bool use[HAL_LANES];
+    azos_u8 n_used = 0u;
+    azos_u8 j;
     for (j = 0u; j < HAL_LANES; j++) {
-        uint8_t bit = (uint8_t)(1u << j);
+        azos_u8 bit = (azos_u8)(1u << j);
         t[j] = p0->rx_sens[j].air.tat;
         use[j] = p0->sens_fresh[j] && ((p0->rx_sens[j].raw_ok & RAW_TAT_OK) != 0u) &&
                  ((f->tat_bad & bit) == 0u) && fcs_finite(t[j]);
@@ -394,7 +394,7 @@ static void tat_vote(fcs_p0_t *p0)
     f->tat = fcs_vote_value(t, use, false, &n_used);
     f->tat_ok = (n_used > 0u);
     for (j = 0u; j < HAL_LANES; j++) {
-        bool off = (n_used == HAL_LANES) && (fcs_absf(t[j] - f->tat) > FCP_TAT_THR);
+        azos_bool off = (n_used == HAL_LANES) && (fcs_absf(t[j] - f->tat) > FCP_TAT_THR);
         if (!off) {
             f->tat_n[j] = 0u;
         } else if (f->tat_n[j] < UINT16_MAX) {
@@ -402,8 +402,8 @@ static void tat_vote(fcs_p0_t *p0)
         } else {
             /* saturated */
         }
-        if ((uint32_t)f->tat_n[j] >= FCP_TAT_PERSIST) {
-            f->tat_bad = (uint8_t)(f->tat_bad | (1u << j));
+        if ((azos_u32)f->tat_n[j] >= FCP_TAT_PERSIST) {
+            f->tat_bad = (azos_u8)(f->tat_bad | (1u << j));
         }
     }
 }
@@ -427,14 +427,14 @@ static void air_data(fcs_p0_t *p0)
     const fcs_voted_t *v = &p0->v;
     n->tas_ok = v->ok[SG_AIR];
     if (n->tas_ok) {
-        float r = v->air.ias / FCP_A0;
-        float ratio = fcs_clamp(1.0f - (v->air.baro_alt / FCP_ISA_H_K), FCP_ISA_RATIO_MIN,
+        azos_f32 r = v->air.ias / FCP_A0;
+        azos_f32 ratio = fcs_clamp(1.0f - (v->air.baro_alt / FCP_ISA_H_K), FCP_ISA_RATIO_MIN,
                                 FCP_ISA_RATIO_MAX);
-        float ps = FCP_P0 * powf(ratio, FCP_ISA_H_INV_N);
-        float qc = FCP_P0 * (powf(1.0f + (FCP_ST_A * r * r), FCP_ST_E) - 1.0f);
-        float m = fcs_air_mach(qc, ps);
-        float ts;
-        float rho;
+        azos_f32 ps = FCP_P0 * powf(ratio, FCP_ISA_H_INV_N);
+        azos_f32 qc = FCP_P0 * (powf(1.0f + (FCP_ST_A * r * r), FCP_ST_E) - 1.0f);
+        azos_f32 m = fcs_air_mach(qc, ps);
+        azos_f32 ts;
+        azos_f32 rho;
         if (f->tat_ok) {
             ts = (f->tat + FCP_C_TO_K) / (1.0f + (FCP_ST_A * FCP_TAT_RECOVERY * m * m));
         } else {
@@ -464,29 +464,29 @@ static void air_data(fcs_p0_t *p0)
  *      per LLR-FCS-NAV-102.
  * @trace HLR-FCS-110, HLR-FCS-115
  */
-static void wind_airspeed(fcs_p0_t *p0, float *pred, bool *pred_ok)
+static void wind_airspeed(fcs_p0_t *p0, azos_f32 *pred, azos_bool *pred_ok)
 {
     fcs_navf_t *f = &p0->navf;
     fcs_nav_t *n = &p0->nav;
-    bool checked = false;
-    bool bad = false;
+    azos_bool checked = false;
+    azos_bool bad = false;
     *pred_ok = false;
     *pred = 0.0f;
-    if (n->vel_ok && n->att_ok && ((uint32_t)f->settle_n >= FNP_SETTLE)) {
-        float cps = cosf(n->psi);
-        float sps = sinf(n->psi);
+    if (n->vel_ok && n->att_ok && ((azos_u32)f->settle_n >= FNP_SETTLE)) {
+        azos_f32 cps = cosf(n->psi);
+        azos_f32 sps = sinf(n->psi);
         if (f->wind_init) {
             *pred = ((n->vn - f->wind_n) * cps) + ((n->ve - f->wind_e) * sps);
             *pred_ok = true;
         }
         if (n->tas_ok) {
-            float diff = n->tas - *pred;
+            azos_f32 diff = n->tas - *pred;
             checked = *pred_ok && ((n->tas > FNP_IAS_CHECK_MIN) || (*pred > FNP_IAS_CHECK_MIN));
             bad = checked && (fcs_absf(diff) > FNP_IAS_DIFF);
             if ((n->tas > FNP_WIND_TAS_MIN) && !f->ias_unrel &&
                 (!f->wind_init || (fcs_absf(diff) <= FNP_WIND_FREEZE))) {
-                float wn = n->vn - (n->tas * cps);
-                float we = n->ve - (n->tas * sps);
+                azos_f32 wn = n->vn - (n->tas * cps);
+                azos_f32 we = n->ve - (n->tas * sps);
                 if (!f->wind_init) {
                     f->wind_n = wn;
                     f->wind_e = we;
@@ -522,12 +522,12 @@ static void baro_monitor(fcs_p0_t *p0)
 {
     fcs_navf_t *f = &p0->navf;
     const fcs_voted_t *v = &p0->v;
-    bool checked = v->ok[SG_GNSS] && v->ok[SG_AIR] && f->baro_init;
-    bool vs_checked = checked && (v->air.ias > FCP_AIR_LOWSPEED);
-    float gvs = -v->gnss.vel_d;
-    bool alt_bad = checked &&
+    azos_bool checked = v->ok[SG_GNSS] && v->ok[SG_AIR] && f->baro_init;
+    azos_bool vs_checked = checked && (v->air.ias > FCP_AIR_LOWSPEED);
+    azos_f32 gvs = -v->gnss.vel_d;
+    azos_bool alt_bad = checked &&
                    (fcs_absf(v->air.baro_alt - f->baro_bias - v->gnss.alt) > FNP_BARO_ALT_DIFF);
-    bool vs_bad = vs_checked &&
+    azos_bool vs_bad = vs_checked &&
                   (fcs_absf(v->air.baro_rate - gvs) > (FNP_BARO_VS_DIFF + (FNP_BARO_VS_REL * fcs_absf(gvs))));
     f->alt_unrel = declare(&f->alt_n, &f->alt_ok_n, checked, alt_bad, f->alt_unrel, FNP_BARO_PERSIST);
     f->vs_unrel = declare(&f->vs_n, &f->vs_ok_n, vs_checked, vs_bad, f->vs_unrel, FNP_BARO_PERSIST);
@@ -557,16 +557,16 @@ static void mag_heading(fcs_p0_t *p0)
     fcs_navf_t *f = &p0->navf;
     fcs_nav_t *n = &p0->nav;
     const fcs_voted_t *v = &p0->v;
-    bool bad = false;
+    azos_bool bad = false;
     n->mag_ok = v->ok[SG_MAG] && v->ok[SG_AHRS] && (fcs_absf(v->ahrs.phi) < FNP_MAG_ATT_MAX) &&
                 (fcs_absf(v->ahrs.theta) < FNP_MAG_ATT_MAX);
     if (n->mag_ok) {
-        float sf = sinf(v->ahrs.phi);
-        float cf = cosf(v->ahrs.phi);
-        float st = sinf(v->ahrs.theta);
-        float ct = cosf(v->ahrs.theta);
-        float bxh = (v->mag.bx * ct) + (v->mag.by * sf * st) + (v->mag.bz * cf * st);
-        float byh = (v->mag.by * cf) - (v->mag.bz * sf);
+        azos_f32 sf = sinf(v->ahrs.phi);
+        azos_f32 cf = cosf(v->ahrs.phi);
+        azos_f32 st = sinf(v->ahrs.theta);
+        azos_f32 ct = cosf(v->ahrs.theta);
+        azos_f32 bxh = (v->mag.bx * ct) + (v->mag.by * sf * st) + (v->mag.bz * cf * st);
+        azos_f32 byh = (v->mag.by * cf) - (v->mag.bz * sf);
         n->mag_hdg = fcs_wrap_2pi(atan2f(-byh, bxh) + FNP_MAG_DECL);
         bad = fcs_absf(fcs_wrap_pi(n->mag_hdg - v->ahrs.psi)) > FNP_HDG_DIFF;
     }
@@ -612,8 +612,8 @@ void fcs_proc_nav(void *arg)
     fcs_navf_t *f = &p0->navf;
     const fcs_voted_t *v = &p0->v;
     fcs_nav_t *n = &p0->nav;
-    float pred = 0.0f;
-    bool pred_ok = false;
+    azos_f32 pred = 0.0f;
+    azos_bool pred_ok = false;
 
     f->faults = 0u;
     n->rate_ok = v->ok[SG_IMU];
@@ -635,12 +635,12 @@ void fcs_proc_nav(void *arg)
     f->h_pe[f->head] = f->pe;
     f->h_alt[f->head] = p0->alt_f;
     f->h_hdot[f->head] = p0->hdot_f;
-    f->head = (uint8_t)((f->head + 1u) % FNP_DELAY);
+    f->head = (azos_u8)((f->head + 1u) % FNP_DELAY);
 
     n->ra_ok = v->ok[SG_RADALT] && (v->radalt.height < FNP_RADALT_MAX);
     n->ra = n->ra_ok ? v->radalt.height : 0.0f;
     if (n->ra_ok && n->alt_ok) {
-        float sample = n->alt - v->radalt.height;
+        azos_f32 sample = n->alt - v->radalt.height;
         if (!p0->gnd_learned) {
             p0->ground_elev = sample;
             p0->gnd_learned = true;
@@ -653,19 +653,19 @@ void fcs_proc_nav(void *arg)
     if (n->ra_ok) {
         n->agl = n->ra;
         n->agl_ok = true;
-        n->agl_src = (uint8_t)AGL_RADAR;
+        n->agl_src = (azos_u8)AGL_RADAR;
     } else if (n->alt_ok && p0->fms.elev_ok) {
         n->agl = n->alt - p0->fms.elev;
         n->agl_ok = true;
-        n->agl_src = (uint8_t)AGL_PLAN;
+        n->agl_src = (azos_u8)AGL_PLAN;
     } else if (n->alt_ok && p0->gnd_learned) {
         n->agl = n->alt - p0->ground_elev;
         n->agl_ok = true;
-        n->agl_src = (uint8_t)AGL_HELD;
+        n->agl_src = (azos_u8)AGL_HELD;
     } else {
         n->agl = 0.0f;
         n->agl_ok = false;
-        n->agl_src = (uint8_t)AGL_NONE;
+        n->agl_src = (azos_u8)AGL_NONE;
     }
 
     tat_vote(p0);

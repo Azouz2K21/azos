@@ -23,8 +23,7 @@
 #ifndef HAL_CAN_H
 #define HAL_CAN_H
 
-#include <stdbool.h>
-#include <stdint.h>
+#include "azos/azos_types.h"
 
 #include "bus_params.h"
 
@@ -42,30 +41,30 @@ typedef enum {
 
 /** A CAN frame. */
 typedef struct {
-    uint32_t id;                   /**< Identifier (29 bits when extended, 11 otherwise). */
-    uint8_t ext;                   /**< 1 for an extended (29-bit) identifier. */
-    uint8_t dlc;                   /**< Data length code, 0..8. */
-    uint8_t data[BP_CAN_DATA_MAX]; /**< Data bytes. */
+    azos_u32 id;                   /**< Identifier (29 bits when extended, 11 otherwise). */
+    azos_u8 ext;                   /**< 1 for an extended (29-bit) identifier. */
+    azos_u8 dlc;                   /**< Data length code, 0..8. */
+    azos_u8 data[BP_CAN_DATA_MAX]; /**< Data bytes. */
 } can_frame_t;
 
 /** Fields of an ARINC 825 one-to-many identifier. */
 typedef struct {
-    uint8_t lcc;   /**< Logical communication channel. */
-    uint8_t fid;   /**< Function code. */
-    uint8_t lcl;   /**< Local bit. */
-    uint8_t pvt;   /**< Private bit. */
-    uint16_t doc;  /**< Data object code. */
-    uint8_t rci;   /**< Redundancy channel identifier. */
+    azos_u8 lcc;   /**< Logical communication channel. */
+    azos_u8 fid;   /**< Function code. */
+    azos_u8 lcl;   /**< Local bit. */
+    azos_u8 pvt;   /**< Private bit. */
+    azos_u16 doc;  /**< Data object code. */
+    azos_u8 rci;   /**< Redundancy channel identifier. */
 } a825_id_t;
 
-uint32_t a825_id(const a825_id_t *f);
-void a825_fields(uint32_t id, a825_id_t *f);
-uint16_t can_encode_bits(const can_frame_t *f, uint8_t *bits, uint16_t max);
-uint16_t can_frame_bits(const can_frame_t *f);
-uint16_t can_frame_bits_max(uint8_t ext, uint8_t dlc);
-can_rx_t can_decode_bits(const uint8_t *bits, uint16_t n, can_frame_t *f, uint16_t *err_bit);
-uint16_t can_get_u16(const uint8_t *p);
-void can_put_u16(uint8_t *p, uint16_t v);
+azos_u32 a825_id(const a825_id_t *f);
+void a825_fields(azos_u32 id, a825_id_t *f);
+azos_u16 can_encode_bits(const can_frame_t *f, azos_u8 *bits, azos_u16 max);
+azos_u16 can_frame_bits(const can_frame_t *f);
+azos_u16 can_frame_bits_max(azos_u8 ext, azos_u8 dlc);
+can_rx_t can_decode_bits(const azos_u8 *bits, azos_u16 n, can_frame_t *f, azos_u16 *err_bit);
+azos_u16 can_get_u16(const azos_u8 *p);
+void can_put_u16(azos_u8 *p, azos_u16 v);
 
 #ifdef __cplusplus
 }

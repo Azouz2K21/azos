@@ -15,9 +15,7 @@
 #ifndef FCS_FMS_H
 #define FCS_FMS_H
 
-#include <stdbool.h>
-#include <stdint.h>
-
+#include "azos/azos_types.h"
 #include "fcs_fms_params.h"
 #include "hal.h"
 
@@ -56,7 +54,7 @@ enum {
 /** FMS faults reported to P2 (bit f of active: fault f active, with detail[f]). */
 typedef struct {
     azos_u32 active;                 /**< Active faults, bit per fcs_fms_flt_t. */
-    uint8_t detail[FMS_FLT_COUNT];   /**< Detail of each fault. */
+    azos_u8 detail[FMS_FLT_COUNT];   /**< Detail of each fault. */
 } fcs_fms_faults_t;
 
 /** Aerodrome of an elevation-monitor trip (detail of FMS_FLT_ELEV). */
@@ -109,136 +107,136 @@ enum {
 
 /** Flight-management telemetry (part of the P0 telemetry). */
 typedef struct {
-    uint8_t phase;       /**< fcs_fms_phase_t. */
-    uint8_t route_stat;  /**< fcs_route_stat_t of the latest upload. */
-    uint8_t leg;         /**< Active waypoint (the leg flown leads to it). */
-    uint8_t n_wpt;       /**< Waypoints of the loaded route. */
-    uint8_t flags;       /**< FMS_F_* bits. */
-    uint8_t go_arounds;  /**< Go-arounds flown in this mission. */
-    uint8_t bad;         /**< Failing waypoint (or count) of a rejected upload. */
-    uint8_t pad;         /**< Alignment. */
-    uint32_t route_id;   /**< Upload number of the loaded route, 0 for none. */
-    float dtg;           /**< Distance to go along the route, m. */
-    float eta;           /**< Estimated time to touchdown, s. */
-    float xte;           /**< Cross-track error, m, right of the path positive. */
-    float alt_tgt;       /**< Altitude target on the vertical path, m. */
-    float spd_tgt;       /**< Ground-speed target, m/s. */
-    float wpt_dist;      /**< Distance to the active waypoint, m. */
-    float crs;           /**< Desired track, rad. */
-    float path_dev;      /**< Altitude minus the altitude target, m. */
-    float tod;           /**< Distance to the top of descent, m (0: none ahead). */
+    azos_u8 phase;       /**< fcs_fms_phase_t. */
+    azos_u8 route_stat;  /**< fcs_route_stat_t of the latest upload. */
+    azos_u8 leg;         /**< Active waypoint (the leg flown leads to it). */
+    azos_u8 n_wpt;       /**< Waypoints of the loaded route. */
+    azos_u8 flags;       /**< FMS_F_* bits. */
+    azos_u8 go_arounds;  /**< Go-arounds flown in this mission. */
+    azos_u8 bad;         /**< Failing waypoint (or count) of a rejected upload. */
+    azos_u8 pad;         /**< Alignment. */
+    azos_u32 route_id;   /**< Upload number of the loaded route, 0 for none. */
+    azos_f32 dtg;        /**< Distance to go along the route, m. */
+    azos_f32 eta;        /**< Estimated time to touchdown, s. */
+    azos_f32 xte;        /**< Cross-track error, m, right of the path positive. */
+    azos_f32 alt_tgt;    /**< Altitude target on the vertical path, m. */
+    azos_f32 spd_tgt;    /**< Ground-speed target, m/s. */
+    azos_f32 wpt_dist;   /**< Distance to the active waypoint, m. */
+    azos_f32 crs;        /**< Desired track, rad. */
+    azos_f32 path_dev;   /**< Altitude minus the altitude target, m. */
+    azos_f32 tod;        /**< Distance to the top of descent, m (0: none ahead). */
 } fcs_fms_tlm_t;
 
 /** Flight-management commands to the guidance. */
 typedef struct {
-    bool lat;            /**< Lateral and speed commands valid. */
-    bool vert;           /**< Vertical-speed command valid. */
-    float phi_cmd;       /**< Bank command in forward flight, rad. */
-    float spd_cmd;       /**< Forward ground-speed target in forward flight, m/s. */
-    float vn_cmd;        /**< North ground-velocity command at low speed, m/s. */
-    float ve_cmd;        /**< East ground-velocity command at low speed, m/s. */
-    float psi_cmd;       /**< Heading command at low speed, rad. */
-    float hdot_cmd;      /**< Vertical-speed command, m/s up. */
-    float alt_tgt;       /**< Altitude target, m (shown as the altitude reference). */
+    azos_bool lat;       /**< Lateral and speed commands valid. */
+    azos_bool vert;      /**< Vertical-speed command valid. */
+    azos_f32 phi_cmd;    /**< Bank command in forward flight, rad. */
+    azos_f32 spd_cmd;    /**< Forward ground-speed target in forward flight, m/s. */
+    azos_f32 vn_cmd;     /**< North ground-velocity command at low speed, m/s. */
+    azos_f32 ve_cmd;     /**< East ground-velocity command at low speed, m/s. */
+    azos_f32 psi_cmd;    /**< Heading command at low speed, rad. */
+    azos_f32 hdot_cmd;   /**< Vertical-speed command, m/s up. */
+    azos_f32 alt_tgt;    /**< Altitude target, m (shown as the altitude reference). */
 } fcs_fms_cmd_t;
 
 /** Inputs of one flight-management step. */
 typedef struct {
     const hal_route_t *route;      /**< Route read through the HAL (NULL or route_rd false: none). */
-    bool route_rd;                 /**< The route read succeeded. */
-    uint8_t n_peer;                /**< Other lanes fresh and operating. */
-    uint32_t peer_id[FMS_PEERS];   /**< Their upload numbers. */
-    uint32_t peer_crc[FMS_PEERS];  /**< Their route CRCs. */
-    uint8_t peer_stat[FMS_PEERS];  /**< Their validation results (fcs_route_stat_t). */
-    uint8_t peer_lane[FMS_PEERS];  /**< Their lane numbers. */
+    azos_bool route_rd;            /**< The route read succeeded. */
+    azos_u8 n_peer;                /**< Other lanes fresh and operating. */
+    azos_u32 peer_id[FMS_PEERS];   /**< Their upload numbers. */
+    azos_u32 peer_crc[FMS_PEERS];  /**< Their route CRCs. */
+    azos_u8 peer_stat[FMS_PEERS];  /**< Their validation results (fcs_route_stat_t). */
+    azos_u8 peer_lane[FMS_PEERS];  /**< Their lane numbers. */
     azos_u8 n_eq;                  /**< Other lanes with a fresh command message, operating. */
     azos_u32 eq_id[FMS_PEERS];     /**< Their active (loaded) route upload numbers, 0 for none. */
     azos_u32 eq_crc[FMS_PEERS];    /**< Their active route CRCs. */
     azos_u8 eq_leg[FMS_PEERS];     /**< Their active waypoints. */
     azos_u8 eq_phase[FMS_PEERS];   /**< Their mission phases (fcs_fms_phase_t). */
     azos_u8 eq_lane[FMS_PEERS];    /**< Their lane numbers. */
-    bool engaged;        /**< FMS mode engaged. */
-    bool on_ground;      /**< Weight on wheels. */
-    bool gnd_run;        /**< Flight phase GROUND_RUN (rotor at flight speed on the ground). */
-    bool nav_ok;         /**< NORMAL law with valid attitude, velocity, position and altitude. */
-    bool auto_to;        /**< AUTO T/O engaged. */
-    bool auto_land;      /**< AUTO LAND engaged. */
-    bool fwd;            /**< Guidance in forward-flight mode. */
-    bool oei;            /**< One engine inoperative. */
-    bool agl_ok;         /**< Height above ground valid. */
-    bool ra_ok;          /**< Radar height valid and within the radar's range. */
-    bool gnd_ok;         /**< Ground elevation learned from the radar altimeter. */
-    float gnd_elev;      /**< That ground elevation (filtered), m above mean sea level. */
-    float pos_n, pos_e;  /**< Position, m. */
-    float alt;           /**< Altitude above mean sea level, m. */
-    float agl;           /**< Height above ground, m. */
-    float vn, ve;        /**< Ground velocity, m/s. */
+    azos_bool engaged;   /**< FMS mode engaged. */
+    azos_bool on_ground; /**< Weight on wheels. */
+    azos_bool gnd_run;   /**< Flight phase GROUND_RUN (rotor at flight speed on the ground). */
+    azos_bool nav_ok;    /**< NORMAL law with valid attitude, velocity, position and altitude. */
+    azos_bool auto_to;   /**< AUTO T/O engaged. */
+    azos_bool auto_land; /**< AUTO LAND engaged. */
+    azos_bool fwd;       /**< Guidance in forward-flight mode. */
+    azos_bool oei;       /**< One engine inoperative. */
+    azos_bool agl_ok;    /**< Height above ground valid. */
+    azos_bool ra_ok;     /**< Radar height valid and within the radar's range. */
+    azos_bool gnd_ok;    /**< Ground elevation learned from the radar altimeter. */
+    azos_f32 gnd_elev;   /**< That ground elevation (filtered), m above mean sea level. */
+    azos_f32 pos_n, pos_e; /**< Position, m. */
+    azos_f32 alt;        /**< Altitude above mean sea level, m. */
+    azos_f32 agl;        /**< Height above ground, m. */
+    azos_f32 vn, ve;     /**< Ground velocity, m/s. */
 } fcs_fms_in_t;
 
 /** Outputs of one flight-management step besides the guidance commands. */
 typedef struct {
-    uint16_t ap_set;     /**< Autopilot modes to engage (AP_* bits). */
-    uint16_t ap_clr;     /**< Autopilot modes to drop (AP_* bits). */
-    bool disc;           /**< Annunciate an autopilot disconnect (FMS dropped by a lost condition). */
-    bool hold;           /**< Engage position hold at hold_n, hold_e. */
-    float hold_n, hold_e;/**< Position hold point, m. */
+    azos_u16 ap_set;     /**< Autopilot modes to engage (AP_* bits). */
+    azos_u16 ap_clr;     /**< Autopilot modes to drop (AP_* bits). */
+    azos_bool disc;      /**< Annunciate an autopilot disconnect (FMS dropped by a lost condition). */
+    azos_bool hold;      /**< Engage position hold at hold_n, hold_e. */
+    azos_f32 hold_n, hold_e;/**< Position hold point, m. */
 } fcs_fms_out_t;
 
 /** Flight-management state of one lane. */
 typedef struct {
     /* Upload and cross-check */
     hal_route_t cand;            /**< This lane's latest valid upload. */
-    uint32_t own_id;             /**< Upload number read through the HAL (0: none). */
-    uint32_t own_crc;            /**< Its CRC. */
-    uint8_t own_stat;            /**< Its validation result (fcs_route_stat_t). */
-    uint8_t bad;                 /**< Waypoint (or count) that failed the validation. */
-    uint8_t stat;                /**< Status reported: validation and agreement. */
-    uint16_t pend;               /**< FMS steps spent waiting for agreement. */
+    azos_u32 own_id;             /**< Upload number read through the HAL (0: none). */
+    azos_u32 own_crc;            /**< Its CRC. */
+    azos_u8 own_stat;            /**< Its validation result (fcs_route_stat_t). */
+    azos_u8 bad;                 /**< Waypoint (or count) that failed the validation. */
+    azos_u8 stat;                /**< Status reported: validation and agreement. */
+    azos_u16 pend;               /**< FMS steps spent waiting for agreement. */
     /* Loaded route */
-    bool loaded;                 /**< A route is loaded. */
+    azos_bool loaded;            /**< A route is loaded. */
     hal_route_t route;           /**< The loaded route. */
-    float alt_msl[HAL_ROUTE_MAX];/**< Waypoint altitudes above mean sea level, m. */
-    float len[HAL_ROUTE_MAX];    /**< Length of the leg from waypoint k - 1 to k (k >= 1), m. */
-    float rem[HAL_ROUTE_MAX];    /**< Route distance from waypoint k to the last one, m. */
+    azos_f32 alt_msl[HAL_ROUTE_MAX];/**< Waypoint altitudes above mean sea level, m. */
+    azos_f32 len[HAL_ROUTE_MAX]; /**< Length of the leg from waypoint k - 1 to k (k >= 1), m. */
+    azos_f32 rem[HAL_ROUTE_MAX]; /**< Route distance from waypoint k to the last one, m. */
     /* Mission */
-    uint8_t phase;               /**< fcs_fms_phase_t. */
-    uint8_t to;                  /**< Active waypoint. */
-    uint8_t ga;                  /**< Go-arounds flown. */
-    bool started;                /**< Mission under way. */
-    bool was_engaged;            /**< FMS mode engaged in the last step. */
-    bool avail;                  /**< FMS mode can be engaged (set by the process). */
-    bool oei;                    /**< OEI limits applied. */
-    float from_n, from_e;        /**< Start of the active leg, m. */
-    bool fix;                    /**< Flying to the go-around re-entry fix. */
-    float fix_n, fix_e;          /**< Re-entry fix, m. */
-    bool reentry;                /**< Final approach after a go-around (missed-approach level). */
-    float fin_un, fin_ue;        /**< Final approach track when the go-around began. */
-    bool ga_hold;                /**< Last go-around flown: hover at the missed-approach level. */
-    bool oei_land;               /**< Landing hover stable with one engine out: FMS descent. */
-    bool elev_ok;                /**< elev valid (route loaded, elevation monitor not tripped). */
-    bool elev_bad;               /**< Elevation monitor tripped for the loaded route. */
-    uint16_t elev_timer;         /**< Consecutive steps with the elevations disagreeing. */
-    float elev;                  /**< Aerodrome elevation for the height estimate, m MSL. */
-    bool turn;                   /**< Flying a fly-by turn. */
-    float tc_n, tc_e;            /**< Turn centre, m. */
-    float t_r;                   /**< Turn radius, m. */
-    float t_exit;                /**< Along-track distance on the new leg where the turn ends, m. */
-    float t_dir;                 /**< Turn direction: 1 right, -1 left. */
-    bool pl_ok;                  /**< A fly-by turn is planned at the end of the active leg. */
-    float pl_cn, pl_ce;          /**< Its centre, m. */
-    float pl_r;                  /**< Its radius, m. */
-    float pl_dir;                /**< Its direction: 1 right, -1 left. */
-    float pl_s1;                 /**< Along-track distance on the active leg where it starts, m. */
-    bool dwell;                  /**< Hovering over a hover point. */
-    bool gates;                  /**< Stabilised-approach gates armed. */
-    bool unstable;               /**< Outside a gate in this step. */
-    uint16_t timer;              /**< Steps in the dwell or in the landing hover. */
-    uint16_t stable;             /**< Consecutive steps stable in the landing hover. */
-    uint16_t gate_timer;         /**< Consecutive steps outside a stabilised-approach gate. */
-    uint16_t lim_timer;          /**< Steps with the bank command at its limit. */
-    uint8_t gate_bits;           /**< Gates exceeded in this step (FMS_GATE_*). */
-    float ma_alt;                /**< Missed-approach altitude, m. */
-    float phi_prev;              /**< Bank command of the last step, rad. */
+    azos_u8 phase;               /**< fcs_fms_phase_t. */
+    azos_u8 to;                  /**< Active waypoint. */
+    azos_u8 ga;                  /**< Go-arounds flown. */
+    azos_bool started;           /**< Mission under way. */
+    azos_bool was_engaged;       /**< FMS mode engaged in the last step. */
+    azos_bool avail;             /**< FMS mode can be engaged (set by the process). */
+    azos_bool oei;               /**< OEI limits applied. */
+    azos_f32 from_n, from_e;     /**< Start of the active leg, m. */
+    azos_bool fix;               /**< Flying to the go-around re-entry fix. */
+    azos_f32 fix_n, fix_e;       /**< Re-entry fix, m. */
+    azos_bool reentry;           /**< Final approach after a go-around (missed-approach level). */
+    azos_f32 fin_un, fin_ue;     /**< Final approach track when the go-around began. */
+    azos_bool ga_hold;           /**< Last go-around flown: hover at the missed-approach level. */
+    azos_bool oei_land;          /**< Landing hover stable with one engine out: FMS descent. */
+    azos_bool elev_ok;           /**< elev valid (route loaded, elevation monitor not tripped). */
+    azos_bool elev_bad;          /**< Elevation monitor tripped for the loaded route. */
+    azos_u16 elev_timer;         /**< Consecutive steps with the elevations disagreeing. */
+    azos_f32 elev;               /**< Aerodrome elevation for the height estimate, m MSL. */
+    azos_bool turn;              /**< Flying a fly-by turn. */
+    azos_f32 tc_n, tc_e;         /**< Turn centre, m. */
+    azos_f32 t_r;                /**< Turn radius, m. */
+    azos_f32 t_exit;             /**< Along-track distance on the new leg where the turn ends, m. */
+    azos_f32 t_dir;              /**< Turn direction: 1 right, -1 left. */
+    azos_bool pl_ok;             /**< A fly-by turn is planned at the end of the active leg. */
+    azos_f32 pl_cn, pl_ce;       /**< Its centre, m. */
+    azos_f32 pl_r;               /**< Its radius, m. */
+    azos_f32 pl_dir;             /**< Its direction: 1 right, -1 left. */
+    azos_f32 pl_s1;              /**< Along-track distance on the active leg where it starts, m. */
+    azos_bool dwell;             /**< Hovering over a hover point. */
+    azos_bool gates;             /**< Stabilised-approach gates armed. */
+    azos_bool unstable;          /**< Outside a gate in this step. */
+    azos_u16 timer;              /**< Steps in the dwell or in the landing hover. */
+    azos_u16 stable;             /**< Consecutive steps stable in the landing hover. */
+    azos_u16 gate_timer;         /**< Consecutive steps outside a stabilised-approach gate. */
+    azos_u16 lim_timer;          /**< Steps with the bank command at its limit. */
+    azos_u8 gate_bits;           /**< Gates exceeded in this step (FMS_GATE_*). */
+    azos_f32 ma_alt;             /**< Missed-approach altitude, m. */
+    azos_f32 phi_prev;           /**< Bank command of the last step, rad. */
     fcs_fms_cmd_t cmd;           /**< Commands to the guidance. */
     fcs_fms_tlm_t tlm;           /**< Telemetry. */
     fcs_fms_faults_t flt;        /**< Faults reported to P2. */
@@ -251,28 +249,28 @@ typedef struct {
 
 /** Turn plan of a fly-by waypoint (fcs_fms_turn_plan). */
 typedef struct {
-    float lead;    /**< Distance before the waypoint where the turn starts, m. */
-    float radius;  /**< Turn radius, m. */
-    float dir;     /**< 1 for a right turn, -1 for a left turn. */
+    azos_f32 lead; /**< Distance before the waypoint where the turn starts, m. */
+    azos_f32 radius; /**< Turn radius, m. */
+    azos_f32 dir;  /**< 1 for a right turn, -1 for a left turn. */
 } fcs_fms_turn_t;
 
 /* Pure functions, used by the FMS step and verified by unit tests. */
-uint32_t fcs_fms_route_crc(const hal_route_t *r);
-fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, uint8_t *bad);
+azos_u32 fcs_fms_route_crc(const hal_route_t *r);
+fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, azos_u8 *bad);
 void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r);
-void fcs_fms_leg_pos(float an, float ae, float un, float ue, float pn, float pe, float *along,
-                     float *cross);
-void fcs_fms_ref_line(float an, float ae, float un, float ue, float pn, float pe, float l1,
-                      float *rn, float *re);
-void fcs_fms_ref_arc(float cn, float ce, float r, float dir, float pn, float pe, float l1,
-                     float *rn, float *re);
-float fcs_fms_l1_accel(float vn, float ve, float los_n, float los_e);
-bool fcs_fms_turn_plan(float u1n, float u1e, float u2n, float u2e, float v, float len1, float len2,
-                       fcs_fms_turn_t *t);
-float fcs_fms_app_height(float d);
-float fcs_fms_app_speed(float d);
-float fcs_fms_stop_speed(float d);
-bool fcs_fms_field_elev(const fcs_fms_t *f, float *elev);
+void fcs_fms_leg_pos(azos_f32 an, azos_f32 ae, azos_f32 un, azos_f32 ue, azos_f32 pn, azos_f32 pe, azos_f32 *along,
+                     azos_f32 *cross);
+void fcs_fms_ref_line(azos_f32 an, azos_f32 ae, azos_f32 un, azos_f32 ue, azos_f32 pn, azos_f32 pe, azos_f32 l1,
+                      azos_f32 *rn, azos_f32 *re);
+void fcs_fms_ref_arc(azos_f32 cn, azos_f32 ce, azos_f32 r, azos_f32 dir, azos_f32 pn, azos_f32 pe, azos_f32 l1,
+                     azos_f32 *rn, azos_f32 *re);
+azos_f32 fcs_fms_l1_accel(azos_f32 vn, azos_f32 ve, azos_f32 los_n, azos_f32 los_e);
+azos_bool fcs_fms_turn_plan(azos_f32 u1n, azos_f32 u1e, azos_f32 u2n, azos_f32 u2e, azos_f32 v, azos_f32 len1, azos_f32 len2,
+                            fcs_fms_turn_t *t);
+azos_f32 fcs_fms_app_height(azos_f32 d);
+azos_f32 fcs_fms_app_speed(azos_f32 d);
+azos_f32 fcs_fms_stop_speed(azos_f32 d);
+azos_bool fcs_fms_field_elev(const fcs_fms_t *f, azos_f32 *elev);
 void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out);
 
 #endif /* FCS_FMS_H */

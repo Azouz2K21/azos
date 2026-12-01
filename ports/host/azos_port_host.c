@@ -62,42 +62,69 @@ azos_u32 azos_port_host_clock_us(void)
 }
 
 #if defined(_WIN32)
+#if !(defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86))
+#error "The Windows execution clock converts time-stamp counter cycles: x86 and x86-64 hosts only"
+#endif
 /**
- * @brief Rate of the Windows thread cycle counter, cycles per millisecond, measured once.
+ * @brief Read the time-stamp counter together with the host monotonic time.
  *
- * QueryThreadCycleTime counts the cycles of the time-stamp counter while the thread runs. Its
- * rate is not published, so it is measured against the performance counter while this thread
- * spins. GetThreadTimes is not used because it advances only at the scheduler's clock tick.
+ * The counter is read between two readings of the monotonic time, again until they are at most
+ * 1 us apart; the first of them is then less than 2 us before the moment of the reading,
+ * whatever the scheduler did (a preemption between the readings makes them further apart).
  *
- * @llr LLR-PORT-HOST-702 On Windows, at its first use, the rate of the thread cycle counter
- *      shall be measured AZOS_PORT_HOST_CAL_RUNS times over AZOS_PORT_HOST_CAL_RUN_US of host
- *      monotonic time while the thread spins, and the largest rate kept (at least one cycle
- *      per millisecond).
+ * @llr LLR-PORT-HOST-709 On Windows, host_tsc_reading shall read the time-stamp counter between
+ *      two readings of the host monotonic time, repeat until those are at most 1 us apart, and
+ *      give the counter and the first of the two times.
+ * @trace HLR-AZOS-071
+ */
+static void host_tsc_reading(azos_u64 *tsc, azos_u64 *wall_us)
+{
+    azos_u64 w0;
+    azos_u64 w1;
+    azos_u64 c;
+    do {
+        w0 = azos_port_host_wall_us();
+        c = (azos_u64)ReadTimeStampCounter();
+        w1 = azos_port_host_wall_us();
+    } while ((w1 - w0) > 1u);
+    *tsc = c;
+    *wall_us = w0;
+}
+
+/**
+ * @brief Rate of the time-stamp counter, cycles per millisecond, measured once.
+ *
+ * QueryThreadCycleTime counts cycles of the time-stamp counter (TSC) while the thread runs, so
+ * its cycles divided by the TSC's rate are the thread's processor time. The TSC counts at a
+ * constant rate in real time, whether this thread runs or not (an invariant TSC), so its rate is
+ * measured between two readings of the TSC and the performance counter AZOS_PORT_HOST_CAL_US
+ * apart: a preemption of this thread changes neither count. (The thread's own cycles while it
+ * spins are not a measure of that rate: on a loaded host the scheduler takes part of every spin,
+ * and rates 1 to 23 % low were measured, which made the processor time run faster than real
+ * time.) GetThreadTimes is not used because it advances only at the scheduler's clock tick.
+ *
+ * @llr LLR-PORT-HOST-702 On Windows, at its first use, the rate of the time-stamp counter shall
+ *      be measured as the cycles counted between two readings of LLR-PORT-HOST-709 at least
+ *      AZOS_PORT_HOST_CAL_US of host monotonic time apart, divided by that time (at least one
+ *      cycle per millisecond).
  * @trace HLR-AZOS-071
  */
 static azos_u64 host_cycles_per_ms(void)
 {
     static azos_u64 rate = 0u;
     if (rate == 0u) {
-        azos_u64 best = 1u;
-        azos_u32 k;
-        for (k = 0u; k < AZOS_PORT_HOST_CAL_RUNS; k++) {
-            ULONG64 c0 = 0u;
-            ULONG64 c1 = 0u;
-            azos_u64 w0 = azos_port_host_wall_us();
-            azos_u64 w1 = w0;
-            azos_u64 r;
-            (void)QueryThreadCycleTime(GetCurrentThread(), &c0);
-            while ((w1 - w0) < AZOS_PORT_HOST_CAL_RUN_US) {
-                w1 = azos_port_host_wall_us();
-            }
-            (void)QueryThreadCycleTime(GetCurrentThread(), &c1);
-            r = ((azos_u64)(c1 - c0) * AZOS_PORT_HOST_US_PER_MS) / (w1 - w0);
-            if (r > best) {
-                best = r;
-            }
+        azos_u64 c0;
+        azos_u64 w0;
+        azos_u64 c1;
+        azos_u64 w1;
+        host_tsc_reading(&c0, &w0);
+        do {
+            host_tsc_reading(&c1, &w1);
+        } while ((w1 - w0) < AZOS_PORT_HOST_CAL_US);
+        rate = ((c1 - c0) * AZOS_PORT_HOST_US_PER_MS) / (w1 - w0);
+        if (rate == 0u) {
+            rate = 1u;
         }
-        rate = best;
     }
     return rate;
 }
@@ -108,7 +135,8 @@ static azos_u64 host_cycles_per_ms(void)
  *
  * @llr LLR-PORT-HOST-703 azos_port_host_cpu_us shall return the processor time used by the
  *      calling thread in microseconds, truncated to 32 bits: on Windows the thread cycle count
- *      divided by the rate of LLR-PORT-HOST-702, on POSIX hosts CLOCK_THREAD_CPUTIME_ID.
+ *      (QueryThreadCycleTime) divided by the rate of LLR-PORT-HOST-702, on POSIX hosts
+ *      CLOCK_THREAD_CPUTIME_ID.
  * @trace HLR-AZOS-071
  */
 azos_u32 azos_port_host_cpu_us(void)
@@ -130,22 +158,30 @@ azos_u32 azos_port_host_cpu_us(void)
 }
 
 /**
- * @brief Execution time of a lane: the thread's processor time, read at most once per
- *        AZOS_PORT_HOST_CPU_READ_US of real time.
+ * @brief Execution time of a lane: the thread's processor time, read at the start of every
+ *        release and otherwise at most once per AZOS_PORT_HOST_CPU_READ_US of real time.
  *
  * Reading the processor time is a system call (about 0.3 us on Windows, against 0.02 us for the
  * performance counter) and the kernel reads the execution clock about nine times per tick. A
  * stretch of real time shorter than AZOS_PORT_HOST_CPU_READ_US cannot hide a preemption long
  * enough to overrun a budget, so it is counted as it is; any longer stretch is counted in
- * processor time.
+ * processor time, as the processor time used since the last reading less the real time already
+ * counted since then. Whatever the thread did not run in those earlier stretches is taken off
+ * the stretch that reads the processor time. So that it is never taken off a release, the start
+ * of every release reads the processor time: the stack paint marks it (the kernel paints just
+ * before it reads a release's start time, LLR-AZOS-STK-001). A release is then counted in
+ * processor time when it lasts AZOS_PORT_HOST_CPU_READ_US of real time or more, and in real
+ * time (less than that) otherwise, and never more than AZOS_PORT_HOST_EXEC_ERR_US short of its
+ * processor time (docs/design/os-timing.md section 3).
  *
  * @llr LLR-PORT-HOST-708 host_exec_time shall keep the execution time of the port in
  *      microseconds. At its first use it shall read the thread's processor time and add nothing.
- *      Afterwards, while less than AZOS_PORT_HOST_CPU_READ_US of host monotonic time has passed
- *      since the last processor-time reading, it shall add the monotonic time since its
- *      previous use; otherwise it shall read the processor time again and add the processor
- *      time used since the last reading less the monotonic time already added since then,
- *      limited to 0 and to the monotonic time since its previous use.
+ *      Afterwards, while no release start is marked (LLR-PORT-HOST-710) and less than
+ *      AZOS_PORT_HOST_CPU_READ_US of host monotonic time has passed since the last
+ *      processor-time reading, it shall add the monotonic time since its previous use;
+ *      otherwise it shall read the processor time again and add the processor time used since
+ *      the last reading less the monotonic time already added since then, limited to 0 and to
+ *      the monotonic time since its previous use. Every use shall clear the mark.
  * @trace HLR-AZOS-071
  */
 static azos_u32 host_exec_time(azos_port_host_t *h)
@@ -155,7 +191,7 @@ static azos_u32 host_exec_time(azos_port_host_t *h)
     if (h->exec_cpu_wall_us == 0u) {
         h->exec_cpu_us = azos_port_host_cpu_us();
         h->exec_cpu_wall_us = now;
-    } else if ((now - h->exec_cpu_wall_us) < AZOS_PORT_HOST_CPU_READ_US) {
+    } else if (!h->exec_start && ((now - h->exec_cpu_wall_us) < AZOS_PORT_HOST_CPU_READ_US)) {
         h->exec_us += gap;
     } else {
         azos_u32 cpu = azos_port_host_cpu_us();
@@ -167,6 +203,7 @@ static azos_u32 host_exec_time(azos_port_host_t *h)
         h->exec_cpu_wall_us = now;
     }
     h->exec_wall_us = now;
+    h->exec_start = AZOS_FALSE;
     return (azos_u32)h->exec_us;
 }
 
@@ -325,7 +362,10 @@ azos_bool azos_port_host_mpu_allows(const azos_port_host_t *h, const void *addr,
  *      of the host stack ending AZOS_PORT_HOST_STACK_MARGIN bytes below its own frame with
  *      AZOS_PORT_HOST_STACK_PATTERN, writing from the highest word down, and record the top and
  *      size of the painted area.
- * @trace HLR-AZOS-052
+ * @llr LLR-PORT-HOST-710 The stack paint service shall also mark a release start for the
+ *      execution clock (LLR-PORT-HOST-708): the kernel paints the stack just before it reads the
+ *      start time of a release (LLR-AZOS-STK-001).
+ * @trace HLR-AZOS-052, HLR-AZOS-071
  */
 static void host_stack_paint(void *ctx, azos_u32 bytes)
 {
@@ -345,6 +385,7 @@ static void host_stack_paint(void *ctx, azos_u32 bytes)
     }
     h->stack_top = top;
     h->stack_window = window;
+    h->exec_start = AZOS_TRUE;
     marker = 1u;
 }
 
@@ -383,7 +424,9 @@ static azos_u32 host_stack_used(void *ctx)
 static void host_find_image(azos_port_host_t *h)
 {
 #if defined(_WIN32)
-    static const azos_char k_text[8] = { '.', 't', 'e', 'x', 't', '\0', '\0', '\0' };
+    /* A section name is IMAGE_SIZEOF_SHORT_NAME bytes, padded with zeros (PE/COFF format). */
+    static const azos_char k_text[IMAGE_SIZEOF_SHORT_NAME] = { '.', 't', 'e', 'x',
+                                                               't', '\0', '\0', '\0' };
     const azos_u8 *mod = (const azos_u8 *)(const void *)GetModuleHandleA(NULL);
     h->image_base = NULL;
     h->image_len = 0u;
@@ -396,7 +439,7 @@ static void host_find_image(azos_port_host_t *h)
         for (i = 0u; (i < nt->FileHeader.NumberOfSections) && (h->image_base == NULL); i++) {
             azos_u8 k;
             azos_bool same = AZOS_TRUE;
-            for (k = 0u; k < 8u; k++) {
+            for (k = 0u; k < IMAGE_SIZEOF_SHORT_NAME; k++) {
                 if (sec[i].Name[k] != (BYTE)k_text[k]) {
                     same = AZOS_FALSE;
                 }
@@ -561,7 +604,7 @@ void azos_port_host_trap(azos_port_host_t *h)
  *      the MPU as loaded for no partition and find the code image.
  * @llr LLR-PORT-HOST-707 azos_port_host_init shall also fill in the tick age service of
  *      LLR-PORT-HOST-704 with a frame deadline of AZOS_PORT_HOST_DEADLINE_US and, on Windows,
- *      measure the rate of the thread cycle counter (LLR-PORT-HOST-702) so that the first
+ *      measure the rate of the time-stamp counter (LLR-PORT-HOST-702) so that the first
  *      release is not charged for it.
  * @trace HLR-AZOS-020, HLR-AZOS-052, HLR-AZOS-071, HLR-AZOS-072
  */

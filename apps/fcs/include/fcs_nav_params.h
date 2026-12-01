@@ -66,21 +66,21 @@
  * Frames of continuous rejection before the filter is reset to the GNSS, frames.
  *
  * 2 s: a consistent GNSS outweighs the inertial estimate, whose drift after a 5 s coast stays
- * inside the gates. Source: assumed. Status: assumed.
+ * inside the gates. Source: design: SRS-HLR.md HLR-FCS-118.
  */
 #define FNP_REJECT_RESET FCS_FRAMES(2000u)
 
 /**
  * Frames of continuous rejection before it is reported, frames.
  *
- * 1 s: a single bad epoch is not reported. Source: assumed. Status: assumed.
+ * 1 s: a single bad epoch is not reported. Source: design: SRS-HLR.md HLR-FCS-118.
  */
 #define FNP_REJECT_REPORT FCS_FRAMES(1000u)
 
 /**
  * Inertial coasting allowed without GNSS (5 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Short GNSS outages must not drop the hold modes. Source: design: SRS-HLR.md HLR-FCS-114.
  */
 #define FNP_COAST FCS_FRAMES(5000u)
 
@@ -178,14 +178,14 @@
 /**
  * Wind estimator time constant, s.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: SRS-HLR.md HLR-FCS-110.
  */
 #define FNP_WIND_TAU 60.0f
 
 /**
  * Wind estimated only above this true airspeed, m/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: SRS-HLR.md HLR-FCS-110.
  */
 #define FNP_WIND_TAS_MIN 15.0f
 
@@ -208,35 +208,37 @@
 /**
  * Airspeed minus (GNSS velocity - wind) beyond this is a disagreement, m/s.
  *
- * Source: assumed. Status: assumed.
+ * A blocked pitot or static port gives a plausible but wrong airspeed in all lanes at once, which
+ * the vote cannot find. Source: design: SRS-HLR.md HLR-FCS-115.
  */
 #define FNP_IAS_DIFF 10.0f
 
 /**
  * Disagreement persistence before airspeed is unreliable (3 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: SRS-HLR.md HLR-FCS-115.
  */
 #define FNP_IAS_PERSIST FCS_FRAMES(3000u)
 
 /**
  * Agreement persistence before an unreliable declaration clears (10 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: SRS-HLR.md HLR-FCS-115, HLR-FCS-116, HLR-FCS-117.
  */
 #define FNP_CLEAR_PERSIST FCS_FRAMES(10000u)
 
 /**
  * Pressure altitude minus bias minus GNSS altitude beyond this is a disagreement, m.
  *
- * Source: assumed. Status: assumed.
+ * A blocked static port freezes the pressure altitude and vertical speed in all lanes at once.
+ * Source: design: SRS-HLR.md HLR-FCS-116.
  */
 #define FNP_BARO_ALT_DIFF 60.0f
 
 /**
  * Pressure vertical speed minus GNSS vertical speed: fixed part, m/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: SRS-HLR.md HLR-FCS-116.
  */
 #define FNP_BARO_VS_DIFF 3.0f
 
@@ -250,7 +252,7 @@
 /**
  * Barometric disagreement persistence (5 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: SRS-HLR.md HLR-FCS-116.
  */
 #define FNP_BARO_PERSIST FCS_FRAMES(5000u)
 
@@ -265,14 +267,14 @@
 /**
  * Magnetic minus AHRS heading beyond this is a disagreement, rad.
  *
- * 10 deg. Source: assumed. Status: assumed.
+ * 10 deg. Source: design: SRS-HLR.md HLR-FCS-117.
  */
 #define FNP_HDG_DIFF 0.1745329f
 
 /**
  * Heading disagreement persistence (5 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: SRS-HLR.md HLR-FCS-117.
  */
 #define FNP_HDG_PERSIST FCS_FRAMES(5000u)
 

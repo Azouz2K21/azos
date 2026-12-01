@@ -31,8 +31,9 @@ typedef enum {
      */
     FLT_PBIT_SENSORS = 9,
     /**
-     * A fault written to the fault log since power-up is no longer detected. Detail: code of the
-     * fault * 256 + its detail.
+     * A fault written to the fault log since power-up is no longer detected. Detail: occurrences of
+     * the fault since P2 started (saturated at 255) * 8388608 + its code * 256 + its detail
+     * (FLR_OCC_SCALE, FLR_DETAIL_SCALE).
      */
     FLT_FAULT_CLEARED = 10,
     FLT_SENSOR = 20,              /**< Sensor. Detail: group * 16 + lane. */

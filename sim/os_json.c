@@ -11,9 +11,6 @@
 #include <stdio.h>
 #include <string.h>
 
-/** Size of each text buffer. */
-#define OS_JSON_CAP (128u * 1024u)
-
 typedef struct {
     char *p;
     size_t n;
@@ -43,7 +40,7 @@ static void ob_str(obuf_t *b, const char *s)
     for (; s != NULL && *s != '\0'; s++) {
         unsigned char c = (unsigned char)*s;
         if (c == '"' || c == '\\') ob_add(b, "\\%c", c);
-        else if (c < 0x20u) ob_add(b, "\\u%04x", c);
+        else if (c < ST_JSON_CTRL_END) ob_add(b, "\\u%04x", c);
         else ob_add(b, "%c", c);
     }
     ob_add(b, "\"");
@@ -121,7 +118,8 @@ static void config_lane(obuf_t *b, const sim_lane_t *L, int i)
         ob_add(b, "%s{\"name\":", s ? "," : "");
         ob_str(b, azos_schedule_name(os, (azos_u8)s));
         ob_add(b, ",\"processes\":%u,\"slack\":%u,\"warm_start\":%u,\"windows\":",
-               sc ? (unsigned)sc->processes : 0xFFFFFFFFu, sc ? (unsigned)sc->slack : 0xFFFFu,
+               /* no schedule table: every process and every slack process runs */
+               sc ? (unsigned)sc->processes : AZOS_U32_MAX, sc ? (unsigned)sc->slack : AZOS_U16_MAX,
                sc ? (unsigned)sc->warm_start : 0u);
         if (sc != NULL && sc->windows != NULL) {
             ob_add(b, "[");
@@ -285,14 +283,14 @@ const char *os_json_status(const world_t *w)
 
 bool os_json_changed(const world_t *w)
 {
-    static uint32_t seen = 0xFFFFFFFFu;
+    static uint32_t seen = AZOS_U32_MAX; /* no key seen yet */
     uint32_t key = 0;
     int i;
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &w->lane[i];
-        key = key * 31u + L->boots;
-        key = key * 31u + (uint32_t)(lane_os(L) != NULL);
-        key = key * 31u + (uint32_t)L->run;
+        key = key * OS_JSON_HASH_MUL + L->boots;
+        key = key * OS_JSON_HASH_MUL + (uint32_t)(lane_os(L) != NULL);
+        key = key * OS_JSON_HASH_MUL + (uint32_t)L->run;
     }
     if (key == seen) return false;
     seen = key;

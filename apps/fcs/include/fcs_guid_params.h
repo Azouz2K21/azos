@@ -1,9 +1,13 @@
 /* GENERATED from params/fcs_guid.ini by tools/gen_params.py - do not edit. */
 /**
  * @file fcs_guid_params.h
- * @brief Guidance parameters of forward-flight turn coordination (fcs_guidance.c), in one place.
+ * @brief Guidance parameters (fcs_guidance.c): command models, outer-loop gains, mode thresholds
+ *        and the collective protections.
  *
- * Units are SI: m/s, rad, rad/s, 1/s.
+ * Units are SI: m, m/s, m/s^2, rad, rad/s, 1/s; collective is a fraction of its 0 .. 1 travel.
+ * Values given in degrees (unit deg or deg/s) are multiplied by FCS_D2R where they are used, so
+ * that the product keeps the order of evaluation of the code. docs/design/control-law-design.md
+ * section 5 describes the guidance and analyses the loops.
  *
  * Domain: airborne, DAL A. Every value, its unit, range and source is defined in params/fcs_guid.ini;
  * change it there and run python tools/gen_params.py (docs/design/parameters.md).
@@ -16,60 +20,510 @@
 #ifndef FCS_GUID_PARAMS_H
 #define FCS_GUID_PARAMS_H
 
-/**
- * Smallest forward speed used to turn a lateral acceleration into a turn rate, m/s.
- *
- * Source: assumed. Status: assumed.
- */
-#define GUI_V_COORD_MIN 10.0f
+#include "fcs_types.h"
+
+/* ---- Velocity loop (control-law-design.md 5.2) ----------------------------------------------- */
 
 /**
- * Bandwidth of the filter on the lateral specific force used for turn coordination, 1/s.
+ * Time constant of the velocity command model, s.
  *
- * Source: assumed. Status: assumed.
+ * A step of the stick gives a smooth, predictable acceleration. Valid range 0.1 .. 10 s. Source:
+ * design: control-law-design.md 5.2.
  */
-#define GUI_K_AY 1.0f
+#define GUI_VEL_TAU 1.0f
 
 /**
- * Ground speed above which the nose is turned toward the ground track, m/s.
+ * Largest acceleration of the velocity command model, m/s^2.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 0 .. 10 m/s^2. Source: design: control-law-design.md 5.2.
  */
-#define GUI_BETA_V_MIN 10.0f
+#define GUI_VEL_ACC_LIM 2.0f
 
 /**
- * Track-minus-heading (sideslip over the ground) to yaw rate, 1/s.
+ * Velocity loop gain, 1/s.
  *
- * Source: assumed. Status: assumed.
+ * With GUI_KIV the loop is s^2 + 0.5 s + 0.08: omega_n 0.28 rad/s, zeta 0.88, about seven times
+ * slower than the pitch attitude loop, so the two loops can be designed separately. Valid range 0
+ * .. 10 1/s. Source: design: control-law-design.md 5.2.
  */
-#define GUI_K_BETA 0.2f
+#define GUI_KV 0.5f
 
 /**
- * Largest yaw rate added to turn the nose toward the ground track, rad/s.
+ * Velocity loop integral gain, 1/s^2.
  *
- * Source: assumed. Status: assumed.
+ * See GUI_KV. Valid range 0 .. 10 1/s^2. Source: design: control-law-design.md 5.2.
  */
-#define GUI_R_BETA (3.0f * 0.0174532925f)
+#define GUI_KIV 0.08f
+
+/**
+ * Velocity integrator limit (anti-windup), m/s^2.
+ *
+ * Valid range 0 .. 10 m/s^2. Source: design: control-law-design.md 3.7.
+ */
+#define GUI_VINT_MAX 2.5f
+
+/* ---- Low speed: TRC, position hold and waypoints (control-law-design.md 5.3) ----------------- */
+
+/**
+ * Pitch command at full aft cyclic without valid velocity (attitude command, attitude hold), deg.
+ *
+ * Valid range 0 .. 45 deg. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_ACAH_PITCH_DEG 15.0f
+
+/**
+ * Bank command at full lateral cyclic without valid velocity, deg.
+ *
+ * Valid range 0 .. 45 deg. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_ACAH_BANK_DEG 20.0f
+
+/**
+ * Forward speed target at full longitudinal cyclic (translational-rate command), m/s.
+ *
+ * Valid range 0 .. 50 m/s. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_TRC_VX_MAX 18.0f
+
+/**
+ * Sideways speed target at full lateral cyclic, m/s.
+ *
+ * Valid range 0 .. 50 m/s. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_TRC_VY_MAX 8.0f
+
+/**
+ * Low-speed NAV: speed toward the waypoint per metre of distance (at most the selected speed), 1/s.
+ *
+ * Valid range 0 .. 10 1/s. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_K_NAV 0.3f
+
+/**
+ * Distance to the waypoint below which no direction toward it is computed, m.
+ *
+ * The direction divides by the distance; the waypoint is captured at GUI_WP_CAPTURE anyway. Valid
+ * range 0 .. 3 m. Source: definition.
+ */
+#define GUI_NAV_DIST_MIN 0.1f
+
+/**
+ * Distance at which low-speed NAV changes to HOVER with the position held at the waypoint, m.
+ *
+ * Valid range 0 .. 100 m. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_WP_CAPTURE 3.0f
+
+/**
+ * Position hold gain (velocity target per metre of position error), 1/s.
+ *
+ * Valid range 0 .. 10 1/s. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_KPOS 0.35f
+
+/**
+ * Largest velocity target of position hold, m/s.
+ *
+ * Valid range 0 .. 20 m/s. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_POS_VMAX 5.0f
+
+/**
+ * Ground speed below which position hold engages at the present position, m/s.
+ *
+ * Valid range 0 .. 5 m/s. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_PHOLD_GS 0.5f
+
+/**
+ * Ground speed below which position hold engages with HOVER, m/s.
+ *
+ * Valid range 0 .. 5 m/s. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_PHOLD_GS_HOVER 1.0f
+
+/**
+ * Deceleration of HOVER (automatic hover), and the rate at which it winds the speed reference down
+ * in forward flight, m/s^2.
+ *
+ * Valid range 0 .. 5 m/s^2. Source: design: control-law-design.md 5.3.
+ */
+#define GUI_AH_DECEL 1.5f
+
+/* ---- Forward flight: speed and bank (control-law-design.md 5.4) ------------------------------ */
+
+/**
+ * Largest speed reference, m/s.
+ *
+ * Valid range 0 .. 100 m/s. Source: design: control-law-design.md 5.4.
+ */
+#define GUI_SPD_MAX 75.0f
+
+/**
+ * Speed reference change per unit longitudinal stick (speed beep), m/s^2.
+ *
+ * Valid range 0 .. 10 m/s^2. Source: design: control-law-design.md 5.4.
+ */
+#define GUI_SPD_ACC_STICK 2.5f
+
+/**
+ * Speed reference change rate of SPD, NAV and the FMS, m/s^2.
+ *
+ * Valid range 0 .. 10 m/s^2. Source: design: control-law-design.md 5.4.
+ */
+#define GUI_SPD_ACC_AP 1.5f
+
+/**
+ * Forward-flight NAV: deceleration that brings the speed down to stop at GUI_NAV_STOP_DIST before
+ * the waypoint, m/s^2.
+ *
+ * Valid range 0.1 .. 5 m/s^2. Source: design: control-law-design.md 5.4.
+ */
+#define GUI_NAV_DECEL 0.8f
+
+/**
+ * Twice GUI_NAV_DECEL: the NAV speed target is sqrt(GUI_NAV_2DECEL x (distance -
+ * GUI_NAV_STOP_DIST)), m/s^2.
+ *
+ * v^2 = 2 a d for a constant deceleration a over the distance d. Valid range 0.2 .. 10 m/s^2.
+ * Source: definition.
+ */
+#define GUI_NAV_2DECEL (2.0f * GUI_NAV_DECEL)
+
+/**
+ * Distance before the waypoint at which the forward-flight NAV speed target reaches zero, m.
+ *
+ * Valid range 0 .. 1000 m. Source: design: control-law-design.md 5.4.
+ */
+#define GUI_NAV_STOP_DIST 40.0f
+
+/**
+ * Largest distance used for the forward-flight NAV speed target, m.
+ *
+ * Only bounds the argument of the square root: farther than any route, and the speed target is
+ * limited to the selected speed. Valid range 1000 .. 1.0e7 m. Source: definition.
+ */
+#define GUI_NAV_DIST_MAX 1.0e6f
+
+/**
+ * Decay per frame of the lateral velocity integrator in forward flight (1 % per frame).
+ *
+ * In forward flight the velocity loop runs on the forward axis only and its bank output is
+ * discarded. Valid range 0 .. 1. Source: design: control-law-design.md 5.4.
+ */
+#define GUI_VY_INT_DECAY 0.99f
+
+/**
+ * Bank below which forward-flight heading hold engages at the present heading, rad.
+ *
+ * Valid range 0 .. 0.5 rad. Source: design: control-law-design.md 5.4.
+ */
+#define GUI_HDG_CAPTURE_BANK (5.0f * FCS_D2R)
+
+/**
+ * Forward-flight heading hold: bank command per radian of heading error, rad/rad.
+ *
+ * First-order heading loop with its pole at 2 g / V, 0.49 rad/s at 40 m/s. Valid range 0 .. 10
+ * rad/rad. Source: design: control-law-design.md 5.5.
+ */
+#define GUI_K_PSI_PHI 2.0f
+
+/**
+ * Largest bank command of heading hold, rad.
+ *
+ * Valid range 0 .. 1 rad. Source: design: control-law-design.md 5.8.
+ */
+#define GUI_PHI_HDG_LIM (20.0f * FCS_D2R)
 
 /**
  * Integral gain of forward-flight heading hold (heading error to bank trim), 1/s.
  *
- * Source: assumed. Status: assumed.
+ * Straight flight without sideslip needs a small bank against the tail rotor side force (about 2.3
+ * deg left at 50 m/s), which a proportional loop could only hold with a steady heading error. Valid
+ * range 0 .. 1 1/s. Source: design: control-law-design.md 5.4.
  */
 #define GUI_K_PSI_I 0.08f
 
 /**
  * Heading error within which the bank trim integrates, rad.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 0 .. 0.5 rad. Source: design: control-law-design.md 5.4.
  */
 #define GUI_PSI_I_BAND (5.0f * 0.0174532925f)
 
 /**
  * Largest bank trim of forward-flight heading hold, rad.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 0 .. 0.5 rad. Source: design: control-law-design.md 5.4.
  */
 #define GUI_PHI_TRIM_MAX (5.0f * 0.0174532925f)
+
+/* ---- Yaw: heading hold and turn coordination (control-law-design.md 5.5) --------------------- */
+
+/**
+ * Smallest forward speed used to turn a lateral acceleration into a turn rate, m/s.
+ *
+ * Keeps the turn rate finite; below the forward-flight exit speed (MOD_FWD_EXIT, 10 m/s) the
+ * low-speed yaw law runs. Valid range 1 .. 50 m/s. Source: design: control-law-design.md 5.5.
+ */
+#define GUI_V_COORD_MIN 10.0f
+
+/**
+ * Bandwidth of the filter on the lateral specific force used for turn coordination, 1/s.
+ *
+ * Valid range 0 .. 100 1/s. Source: design: control-law-design.md 5.5.
+ */
+#define GUI_K_AY 1.0f
+
+/**
+ * Ground speed above which the nose is turned toward the ground track, m/s.
+ *
+ * Valid range 0 .. 50 m/s. Source: design: control-law-design.md 5.5.
+ */
+#define GUI_BETA_V_MIN 10.0f
+
+/**
+ * Track-minus-heading (sideslip over the ground) to yaw rate, 1/s.
+ *
+ * There is no sideslip sensor: in a crosswind the nose follows the track and the sideslip equals
+ * the drift angle. Valid range 0 .. 10 1/s. Source: design: control-law-design.md 5.5.
+ */
+#define GUI_K_BETA 0.2f
+
+/**
+ * Largest yaw rate added to turn the nose toward the ground track, rad/s.
+ *
+ * Valid range 0 .. 1 rad/s. Source: design: control-law-design.md 5.5.
+ */
+#define GUI_R_BETA (3.0f * 0.0174532925f)
+
+/**
+ * Yaw rate added at full pedal in forward flight, rad/s.
+ *
+ * Valid range 0 .. 2 rad/s. Source: design: control-law-design.md 5.5.
+ */
+#define GUI_R_PEDAL_FWD (10.0f * FCS_D2R)
+
+/**
+ * Yaw rate at full pedal at low speed and in DEGRADED law, rad/s.
+ *
+ * Valid range 0 .. 2 rad/s. Source: design: control-law-design.md 5.5.
+ */
+#define GUI_R_PEDAL (30.0f * FCS_D2R)
+
+/**
+ * Yaw rate below which low-speed heading hold engages at the present heading, rad/s.
+ *
+ * Valid range 0 .. 1 rad/s. Source: design: control-law-design.md 5.5.
+ */
+#define GUI_HDG_CAPTURE_RATE (3.0f * FCS_D2R)
+
+/**
+ * Low-speed heading hold: yaw rate per radian of heading error, 1/s.
+ *
+ * Heading loop pole at 1.5 rad/s. Valid range 0 .. 10 1/s. Source: design: control-law-design.md
+ * 5.5.
+ */
+#define GUI_K_PSI_R 1.5f
+
+/**
+ * Largest yaw-rate command of low-speed heading hold, rad/s.
+ *
+ * Valid range 0 .. 2 rad/s. Source: design: control-law-design.md 5.8.
+ */
+#define GUI_R_HDG_LIM (20.0f * FCS_D2R)
+
+/**
+ * Distance to the waypoint beyond which low-speed NAV sets the held heading to the bearing, m.
+ *
+ * Valid range 0 .. 1000 m. Source: design: control-law-design.md 5.5.
+ */
+#define GUI_NAV_HDG_DIST 10.0f
+
+/* ---- Heave: vertical speed and height (control-law-design.md 5.6) ---------------------------- */
+
+/**
+ * Climb rate of AUTO T/O, m/s.
+ *
+ * Valid range 0 .. 7.5 m/s. Source: design: control-law-design.md 5.6.
+ */
+#define GUI_AUTO_TO_RATE 1.5f
+
+/**
+ * Height above ground at which AUTO T/O changes to altitude hold, m.
+ *
+ * Valid range 0 .. 100 m. Source: design: control-law-design.md 5.6.
+ */
+#define GUI_AUTO_TO_HEIGHT 10.0f
+
+/**
+ * Height above ground below which AUTO LAND descends at GUI_AUTOLAND_SINK_LOW, m.
+ *
+ * Valid range 0 .. 100 m. Source: design: control-law-design.md 5.6.
+ */
+#define GUI_AUTOLAND_HEIGHT 5.0f
+
+/**
+ * Descent rate of AUTO LAND above GUI_AUTOLAND_HEIGHT, m/s.
+ *
+ * Valid range 0 .. 5 m/s. Source: design: control-law-design.md 5.6.
+ */
+#define GUI_AUTOLAND_SINK 1.0f
+
+/**
+ * Descent rate of AUTO LAND below GUI_AUTOLAND_HEIGHT or without a valid height above ground, m/s.
+ *
+ * Valid range 0 .. 5 m/s. Source: design: control-law-design.md 5.6.
+ */
+#define GUI_AUTOLAND_SINK_LOW 0.5f
+
+/**
+ * Altitude hold gain (vertical-speed command per metre of altitude error), 1/s.
+ *
+ * With the heave PI: s^3 + 1.72 s^2 + 1.67 s + 0.53, a pair at omega_n 1.03 rad/s, zeta 0.59, and a
+ * real pole at -0.5 rad/s. Valid range 0 .. 10 1/s. Source: design: control-law-design.md 5.6.
+ */
+#define GUI_K_ALT 0.6f
+
+/**
+ * Largest vertical-speed command of ALT (capture of the selected altitude), m/s.
+ *
+ * Valid range 0 .. 7.5 m/s. Source: design: control-law-design.md 5.6.
+ */
+#define GUI_ALT_RATE_LIM 3.0f
+
+/**
+ * Largest vertical-speed command of altitude hold with the lever in the detent, m/s.
+ *
+ * Valid range 0 .. 7.5 m/s. Source: design: control-law-design.md 5.6.
+ */
+#define GUI_ALT_HOLD_RATE_LIM 2.0f
+
+/**
+ * Vertical speed below which altitude hold engages with the lever in the detent, m/s.
+ *
+ * Valid range 0 .. 5 m/s. Source: design: control-law-design.md 5.6.
+ */
+#define GUI_ALT_CAPTURE_HDOT 0.5f
+
+/**
+ * Descent-rate limit at the ground, m/s.
+ *
+ * Near the ground the FCS will not descend fast. Valid range 0 .. 5 m/s. Source: design:
+ * control-law-design.md 5.6.
+ */
+#define GUI_DESC_MIN 0.5f
+
+/**
+ * Increase of the descent-rate limit per metre of height above ground (up to the lever full-down
+ * rate), 1/s.
+ *
+ * Valid range 0 .. 1 1/s. Source: design: control-law-design.md 5.6.
+ */
+#define GUI_DESC_PER_AGL 0.2f
+
+/* ---- Autorotation (control-law-design.md 5.7) ------------------------------------------------ */
+
+/**
+ * Collective bias per unit lever above the detent in autorotation.
+ *
+ * The pilot can still pull collective while the collective governs rotor speed. Valid range 0 .. 5.
+ * Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_LEVER_GAIN 1.2f
+
+/**
+ * Height above ground below which the cushion is added, m.
+ *
+ * Valid range 0 .. 50 m. Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_CUSHION_AGL 5.0f
+
+/**
+ * Collective bias of the cushion.
+ *
+ * Spends rotor energy to stop the descent just before touchdown. Valid range 0 .. 1. Source:
+ * design: control-law-design.md 5.7.
+ */
+#define GUI_AR_CUSHION 0.35f
+
+/**
+ * Height above ground below which the flare holds the pitch command nose up, m.
+ *
+ * Valid range 0 .. 200 m. Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_FLARE_AGL 25.0f
+
+/**
+ * Forward speed above which the flare is commanded, m/s.
+ *
+ * Valid range 0 .. 50 m/s. Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_FLARE_VX 8.0f
+
+/**
+ * Smallest nose-up pitch command of the flare, rad.
+ *
+ * Slows the aircraft and puts energy back into the rotor. Valid range 0 .. 0.5 rad. Source: design:
+ * control-law-design.md 5.7.
+ */
+#define GUI_AR_FLARE_THETA (12.0f * FCS_D2R)
+
+/* ---- DEGRADED law rate commands (control-law-design.md 3.3) ---------------------------------- */
+
+/**
+ * Pitch rate command at full aft cyclic in DEGRADED law (nose up), deg/s.
+ *
+ * Valid range 0 .. 100 deg/s. Source: design: control-law-design.md 3.3.
+ */
+#define GUI_RATE_PITCH_DEG 20.0f
+
+/**
+ * Roll rate command at full lateral cyclic in DEGRADED law, deg/s.
+ *
+ * Valid range 0 .. 100 deg/s. Source: design: control-law-design.md 3.3.
+ */
+#define GUI_RATE_ROLL_DEG 40.0f
+
+/* ---- Collective protections (control-law-design.md 5.8) -------------------------------------- */
+
+/**
+ * Engine torque margin below which the collective limit follows the present collective, %.
+ *
+ * Valid range 0 .. 100 %. Source: design: control-law-design.md 5.8.
+ */
+#define GUI_TQ_MARGIN_LIM 15.0f
+
+/**
+ * Collective the limit allows above the present collective per % of torque margin, per frame, 1/%.
+ *
+ * 0.08 per second per % of margin; with a negative margin (overtorque) the collective must come
+ * down. Valid range 0 .. 0.01 1/%. Source: design: control-law-design.md 5.8.
+ */
+#define GUI_K_TQ_COLL 0.0005f
+
+/**
+ * Rotor speed below which, airborne and outside autorotation, the collective limit lowers, %.
+ *
+ * Valid range 80 .. 100 %. Source: design: control-law-design.md 5.8.
+ */
+#define GUI_NR_DROOP 95.0f
+
+/**
+ * Collective the limit takes off per % of rotor speed below GUI_NR_DROOP, per frame, 1/%.
+ *
+ * Reduced to 0.0002 after closed-loop testing showed the earlier, harder limit overstressed the
+ * aircraft after an engine failure (commit 2df2e4d). Valid range 0 .. 0.01 1/%. Source: design:
+ * control-law-design.md 5.8.
+ */
+#define GUI_K_NR_COLL 0.0002f
+
+/**
+ * Lowest collective limit.
+ *
+ * Equal to the flat-pitch collective CLAW_FLAT_PITCH. Valid range 0 .. 1. Source: design:
+ * control-law-design.md 5.8.
+ */
+#define GUI_COLL_MAX_MIN 0.05f
 
 #endif /* FCS_GUID_PARAMS_H */

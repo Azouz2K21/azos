@@ -4,12 +4,16 @@
  */
 #include <math.h>
 #include <dirent.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "terrain.h"
+
+/** Bytes of a little-endian word, lowest first. */
+enum { BYTE0 = 0, BYTE1, BYTE2, BYTE3 };
 
 void terrain_init(terrain_t *t)
 {
@@ -25,8 +29,8 @@ void terrain_free(terrain_t *t)
 static void min_max(terrain_t *t)
 {
     size_t i, n = (size_t)t->nx * (size_t)t->ny;
-    t->h_min = 1e30;
-    t->h_max = -1e30;
+    t->h_min = TERRAIN_H_SENTINEL;
+    t->h_max = -TERRAIN_H_SENTINEL;
     for (i = 0; i < n; i++) {
         double v = (double)t->h[i] + t->offset;
         if (v < t->h_min) t->h_min = v;
@@ -69,14 +73,15 @@ static double rd_f64(const unsigned char *p)
     uint64_t u = 0;
     double d;
     int i;
-    for (i = 7; i >= 0; i--) u = (u << 8) | p[i];
+    for (i = TERRAIN_F64_SIZE - 1; i >= 0; i--) u = (u << CHAR_BIT) | p[i];
     memcpy(&d, &u, sizeof(d));
     return d;
 }
 
 static uint32_t rd_u32(const unsigned char *p)
 {
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+    return (uint32_t)p[BYTE0] | ((uint32_t)p[BYTE1] << (BYTE1 * CHAR_BIT)) |
+           ((uint32_t)p[BYTE2] << (BYTE2 * CHAR_BIT)) | ((uint32_t)p[BYTE3] << (BYTE3 * CHAR_BIT));
 }
 
 bool terrain_load(terrain_t *t, const char *path, double origin_elev, char *err, size_t err_size)
@@ -98,15 +103,16 @@ bool terrain_load(terrain_t *t, const char *path, double origin_elev, char *err,
     if (fread(hdr, 1, sizeof(hdr), f) != sizeof(hdr) || memcmp(hdr, TERRAIN_MAGIC, TERRAIN_MAGIC_LEN) != 0) {
         why = "not a terrain grid (no AZOSTER1 header)";
     } else {
-        lat = rd_f64(hdr + 8);
-        lon = rd_f64(hdr + 16);
-        elev = rd_f64(hdr + 24);
-        spacing = rd_f64(hdr + 32);
-        n0 = rd_f64(hdr + 40);
-        e0 = rd_f64(hdr + 48);
-        nx = rd_u32(hdr + 56);
-        ny = rd_u32(hdr + 60);
-        if (!(fabs(lat) <= 90.0) || !(fabs(lon) <= 180.0) || !isfinite(elev) || !isfinite(n0) || !isfinite(e0) ||
+        lat = rd_f64(hdr + TERRAIN_OFS_LAT);
+        lon = rd_f64(hdr + TERRAIN_OFS_LON);
+        elev = rd_f64(hdr + TERRAIN_OFS_ELEV);
+        spacing = rd_f64(hdr + TERRAIN_OFS_SPACING);
+        n0 = rd_f64(hdr + TERRAIN_OFS_N0);
+        e0 = rd_f64(hdr + TERRAIN_OFS_E0);
+        nx = rd_u32(hdr + TERRAIN_OFS_NX);
+        ny = rd_u32(hdr + TERRAIN_OFS_NY);
+        if (!(fabs(lat) <= TERRAIN_FILE_LAT_MAX) || !(fabs(lon) <= TERRAIN_FILE_LON_MAX) || !isfinite(elev) ||
+            !isfinite(n0) || !isfinite(e0) ||
             nx > (uint32_t)TERRAIN_MAX_POINTS || ny > (uint32_t)TERRAIN_MAX_POINTS ||
             !size_ok((int)nx, (int)ny, spacing)) {
             why = "bad terrain header";
@@ -114,15 +120,15 @@ bool terrain_load(terrain_t *t, const char *path, double origin_elev, char *err,
     }
     if (why == NULL) {
         n = (size_t)nx * (size_t)ny;
-        raw = (unsigned char *)malloc(n * 4u);
+        raw = (unsigned char *)malloc(n * TERRAIN_H_SIZE);
         h = (float *)malloc(n * sizeof(float));
         if (raw == NULL || h == NULL) {
             why = "out of memory";
-        } else if (fread(raw, 4, n, f) != n) {
+        } else if (fread(raw, TERRAIN_H_SIZE, n, f) != n) {
             why = "terrain grid truncated";
         } else {
             for (i = 0; i < n; i++) {
-                uint32_t u = rd_u32(raw + 4u * i);
+                uint32_t u = rd_u32(raw + TERRAIN_H_SIZE * i);
                 float v;
                 memcpy(&v, &u, sizeof(v));
                 h[i] = isfinite(v) ? v : 0.0f;
@@ -166,7 +172,7 @@ terrain_find_t terrain_find(const char *dir, double lat, double lon, char *path,
     while (res != TERRAIN_FOUND && (de = readdir(d)) != NULL) {
         size_t L = strlen(de->d_name);
         unsigned char hdr[TERRAIN_HEADER];
-        char p[400];
+        char p[TERRAIN_FIND_PATH_LEN];
         FILE *f;
         if (L <= ext || strcmp(de->d_name + L - ext, TERRAIN_EXT) != 0) continue;
         snprintf(p, sizeof(p), "%s/%s", dir, de->d_name);
@@ -177,8 +183,8 @@ terrain_find_t terrain_find(const char *dir, double lat, double lon, char *path,
         }
         if (fread(hdr, 1, sizeof(hdr), f) != sizeof(hdr) || memcmp(hdr, TERRAIN_MAGIC, TERRAIN_MAGIC_LEN) != 0) {
             if (skipped != NULL) (*skipped)++; /* not a grid, or truncated: the caller reports it */
-        } else if (fabs(rd_f64(hdr + 8) - lat) < TERRAIN_ORIGIN_TOL_DEG &&
-                   fabs(rd_f64(hdr + 16) - lon) < TERRAIN_ORIGIN_TOL_DEG) {
+        } else if (fabs(rd_f64(hdr + TERRAIN_OFS_LAT) - lat) < TERRAIN_ORIGIN_TOL_DEG &&
+                   fabs(rd_f64(hdr + TERRAIN_OFS_LON) - lon) < TERRAIN_ORIGIN_TOL_DEG) {
             snprintf(path, path_size, "%s", p);
             res = TERRAIN_FOUND;
         }
@@ -210,10 +216,10 @@ static int axis(double x, int n, double *frac, bool *inside)
     if (x >= (double)(n - 1)) {
         *inside = false;
         *frac = 1.0;
-        return n - 2;
+        return n - TERRAIN_CELL_POINTS; /* the last cell */
     }
     i = (int)x;
-    if (i > n - 2) i = n - 2;
+    if (i > n - TERRAIN_CELL_POINTS) i = n - TERRAIN_CELL_POINTS;
     *frac = x - (double)i;
     return i;
 }

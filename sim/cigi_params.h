@@ -17,7 +17,8 @@
 /**
  * Major version.
  *
- * IG Control and Start of Frame, byte 2. Source: assumed. Status: assumed.
+ * IG Control and Start of Frame, byte 2. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008),
+ * IG Control and Start of Frame, byte 2. Status: imported.
  */
 #define CIGI_MAJOR_VERSION 3u
 
@@ -31,335 +32,370 @@
 /**
  * Byte-swap magic number as written by the sender.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control and Start of Frame, Byte
+ * Swap Magic Number. Status: imported.
  */
 #define CIGI_MAGIC 0x8000u
 
 /**
  * The magic number read with the wrong byte order.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Byte Swap Magic Number read in the
+ * other byte order. Status: imported.
  */
 #define CIGI_MAGIC_SWAPPED 0x0080u
 
 /**
  * Packet ID and Packet Size, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), packet header: Packet ID and Packet
+ * Size, one byte each. Status: imported.
  */
 #define CIGI_HEADER_BYTES 2u
 
 /**
- * Timestamp unit: 10 us.
+ * Timestamp unit: 10 us, s.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control and Start of Frame,
+ * Timestamp in units of 10 us. Status: imported.
  */
 #define CIGI_TICK_S 1.0e-5
 
 /**
- * Microseconds per timestamp tick.
+ * Microseconds per timestamp tick, us.
  *
  * Source: definition. Status: assumed.
  */
 #define CIGI_US_PER_TICK 10u
 
 /**
- * Component Data words in a Component Control packet.
+ * Component Data words in a Component Control packet, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Component Control, Component Data 1 to
+ * 6. Status: imported.
  */
 #define CIGI_COMPONENT_WORDS 6u
 
 /**
- * Byte of the major version in IG Control / Start of Frame.
+ * Byte of the major version in IG Control / Start of Frame, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control and Start of Frame, byte 2.
+ * Status: imported.
  */
 #define CIGI_VERSION_OFFSET 2u
 
 /**
- * First byte of the magic number in IG Control / Start of Frame.
+ * First byte of the magic number in IG Control / Start of Frame, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control and Start of Frame, bytes
+ * 6-7. Status: imported.
  */
 #define CIGI_MAGIC_OFFSET 6u
 
 /* ---- Packet identifiers (Table 1) ------------------------------------------------------------ */
 
 /**
- * (Packet identifiers).
+ * Packet ID of IG Control.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_IG_CTRL 1u
 
 /**
- * (Packet identifiers).
+ * Packet ID of Entity Control.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_ENTITY_CTRL 2u
 
 /**
- * (Packet identifiers).
+ * Packet ID of Component Control.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_COMPONENT_CTRL 4u
 
 /**
- * (Packet identifiers).
+ * Packet ID of Articulated Part Control.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_ARTPART_CTRL 6u
 
 /**
- * (Packet identifiers).
+ * Packet ID of Rate Control.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_RATE_CTRL 8u
 
 /**
- * (Packet identifiers).
+ * Packet ID of Celestial Sphere Control.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_CELESTIAL_CTRL 9u
 
 /**
- * (Packet identifiers).
+ * Packet ID of Atmosphere Control.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_ATMOS_CTRL 10u
 
 /**
- * (Packet identifiers).
+ * Packet ID of Weather Control.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_WEATHER_CTRL 12u
 
 /**
- * (Packet identifiers).
+ * Packet ID of View Control.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_VIEW_CTRL 16u
 
 /**
- * (Packet identifiers).
+ * Packet ID of View Definition.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_VIEW_DEF 21u
 
 /**
- * (Packet identifiers).
+ * Packet ID of HAT/HOT Request.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_HOT_REQ 24u
 
 /**
- * (Packet identifiers).
+ * Packet ID of Start of Frame.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_SOF 101u
 
 /**
- * (Packet identifiers).
+ * Packet ID of HAT/HOT Response.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_HOT_RESP 102u
 
 /**
- * (Packet identifiers).
+ * Packet ID of HAT/HOT Extended Response.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
  */
 #define CIGI_ID_HOT_XRESP 103u
 
 /* ---- Packet sizes, bytes (Table 1) ----------------------------------------------------------- */
 
 /**
- * (Packet sizes), bytes.
+ * Size of the IG Control packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_IG_CTRL 24u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the Entity Control packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_ENTITY_CTRL 48u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the Component Control packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_COMPONENT_CTRL 32u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the Articulated Part Control packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_ARTPART_CTRL 32u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the Rate Control packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_RATE_CTRL 32u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the Celestial Sphere Control packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_CELESTIAL_CTRL 16u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the Atmosphere Control packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_ATMOS_CTRL 32u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the Weather Control packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_WEATHER_CTRL 56u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the View Control packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_VIEW_CTRL 32u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the View Definition packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_VIEW_DEF 32u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the HAT/HOT Request packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_HOT_REQ 32u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the Start of Frame packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_SOF 24u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the HAT/HOT Response packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_HOT_RESP 16u
 
 /**
- * (Packet sizes), bytes.
+ * Size of the HAT/HOT Extended Response packet, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
  */
 #define CIGI_SIZE_HOT_XRESP 40u
 
 /* ---- Byte packing ---------------------------------------------------------------------------- */
 
 /**
- * (Byte packing).
+ * Bits per byte, bits.
  *
  * Source: definition. Status: assumed.
  */
 #define CIGI_BITS_PER_BYTE 8u
 
 /**
- * (Byte packing), mask.
+ * Mask of one byte, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define CIGI_BYTE_MASK 0xFFu
 
 /**
- * (Byte packing), bytes.
+ * Bytes of a 16-bit field, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define CIGI_U16_BYTES 2u
 
 /**
- * (Byte packing), bytes.
+ * Bytes of a 32-bit field, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define CIGI_U32_BYTES 4u
 
 /**
- * (Byte packing), bytes.
+ * Bytes of a 64-bit field, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define CIGI_U64_BYTES 8u
 
 /**
- * (Byte packing), bits.
+ * Bits of a 32-bit field, bits.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define CIGI_U32_BITS 32u
 
 /**
  * One-bit field, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define CIGI_FLAG_MASK 0x01u
 
 /**
  * Two-bit field, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define CIGI_2BIT_MASK 0x03u
 
 /**
  * Three-bit field, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define CIGI_3BIT_MASK 0x07u
 
 /**
  * Four-bit field, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define CIGI_4BIT_MASK 0x0Fu
 
 /**
  * Six-bit field, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define CIGI_6BIT_MASK 0x3Fu
 
@@ -368,336 +404,384 @@
 /**
  * IG Mode, 2 bits, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control and Start of Frame packet
+ * layout. Status: imported.
  */
 #define CIGI_MODE_SHIFT 0u
 
 /**
  * Timestamp Valid, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control and Start of Frame packet
+ * layout. Status: imported.
  */
 #define CIGI_TSVALID_SHIFT 2u
 
 /**
  * IG Control: Extrapolation/Interpolation Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control packet layout. Status:
+ * imported.
  */
 #define CIGI_IGC_EXTRAP_SHIFT 3u
 
 /**
  * Start of Frame: Earth Reference Model, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Start of Frame packet layout. Status:
+ * imported.
  */
 #define CIGI_SOF_ERM_SHIFT 3u
 
 /**
  * Minor Version, 4 bits, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control and Start of Frame packet
+ * layout. Status: imported.
  */
 #define CIGI_MINOR_SHIFT 4u
 
 /**
  * Entity State, 2 bits, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control packet layout. Status:
+ * imported.
  */
 #define CIGI_ENT_STATE_SHIFT 0u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * Entity Control: Attach State, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control packet layout. Status:
+ * imported.
  */
 #define CIGI_ENT_ATTACH_SHIFT 2u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * Entity Control: Collision Detection Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control packet layout. Status:
+ * imported.
  */
 #define CIGI_ENT_COLLISION_SHIFT 3u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * Entity Control: Inherit Alpha, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control packet layout. Status:
+ * imported.
  */
 #define CIGI_ENT_INHERIT_SHIFT 4u
 
 /**
  * Ground/Ocean Clamp, 2 bits, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control packet layout. Status:
+ * imported.
  */
 #define CIGI_ENT_CLAMP_SHIFT 5u
 
 /**
  * Entity Control byte 5, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control packet layout. Status:
+ * imported.
  */
 #define CIGI_ENT_ANIM_DIR_SHIFT 0u
 
 /**
  * Entity Control byte 5, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control packet layout. Status:
+ * imported.
  */
 #define CIGI_ENT_ANIM_LOOP_SHIFT 1u
 
 /**
  * Animation State, 2 bits, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control packet layout. Status:
+ * imported.
  */
 #define CIGI_ENT_ANIM_STATE_SHIFT 2u
 
 /**
  * Linear Extrapolation/Interpolation Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control packet layout. Status:
+ * imported.
  */
 #define CIGI_ENT_EXTRAP_SHIFT 4u
 
 /**
  * Articulated Part Enable, bit.
  *
- * Articulated Part Control only. Source: assumed. Status: assumed.
+ * Articulated Part Control only. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008),
+ * Articulated Part Control packet layout. Status: imported.
  */
 #define CIGI_ART_ENABLE_SHIFT 0u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * Articulated Part Control: X Offset Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Articulated Part Control packet layout.
+ * Status: imported.
  */
 #define CIGI_ART_X_SHIFT 1u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * Articulated Part Control: Y Offset Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Articulated Part Control packet layout.
+ * Status: imported.
  */
 #define CIGI_ART_Y_SHIFT 2u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * Articulated Part Control: Z Offset Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Articulated Part Control packet layout.
+ * Status: imported.
  */
 #define CIGI_ART_Z_SHIFT 3u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * Articulated Part Control: Roll Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Articulated Part Control packet layout.
+ * Status: imported.
  */
 #define CIGI_ART_ROLL_SHIFT 4u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * Articulated Part Control: Pitch Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Articulated Part Control packet layout.
+ * Status: imported.
  */
 #define CIGI_ART_PITCH_SHIFT 5u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * Articulated Part Control: Yaw Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Articulated Part Control packet layout.
+ * Status: imported.
  */
 #define CIGI_ART_YAW_SHIFT 6u
 
 /**
  * View Control: X Offset Enable; the others follow, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Control packet layout. Status:
+ * imported.
  */
 #define CIGI_VIEW_X_SHIFT 0u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * View Control: Y Offset Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Control packet layout. Status:
+ * imported.
  */
 #define CIGI_VIEW_Y_SHIFT 1u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * View Control: Z Offset Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Control packet layout. Status:
+ * imported.
  */
 #define CIGI_VIEW_Z_SHIFT 2u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * View Control: Roll Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Control packet layout. Status:
+ * imported.
  */
 #define CIGI_VIEW_ROLL_SHIFT 3u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * View Control: Pitch Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Control packet layout. Status:
+ * imported.
  */
 #define CIGI_VIEW_PITCH_SHIFT 4u
 
 /**
- * (Bit positions in the packed bytes), bit.
+ * View Control: Yaw Enable, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Control packet layout. Status:
+ * imported.
  */
 #define CIGI_VIEW_YAW_SHIFT 5u
 
 /**
  * Apply to Articulated Part, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Rate Control packet layout. Status:
+ * imported.
  */
 #define CIGI_RATE_PART_SHIFT 0u
 
 /**
  * Coordinate System, bit.
  *
- * 0 world/parent, 1 local. Source: assumed. Status: assumed.
+ * 0 world/parent, 1 local. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Rate Control
+ * packet layout. Status: imported.
  */
 #define CIGI_RATE_LOCAL_SHIFT 1u
 
 /**
  * Celestial Sphere Control byte 4, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Celestial Sphere Control packet layout.
+ * Status: imported.
  */
 #define CIGI_CEL_EPHEMERIS_SHIFT 0u
 
 /**
  * Celestial Sphere Control byte 4, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Celestial Sphere Control packet layout.
+ * Status: imported.
  */
 #define CIGI_CEL_SUN_SHIFT 1u
 
 /**
  * Celestial Sphere Control byte 4, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Celestial Sphere Control packet layout.
+ * Status: imported.
  */
 #define CIGI_CEL_MOON_SHIFT 2u
 
 /**
  * Celestial Sphere Control byte 4, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Celestial Sphere Control packet layout.
+ * Status: imported.
  */
 #define CIGI_CEL_STARS_SHIFT 3u
 
 /**
  * Celestial Sphere Control byte 4, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Celestial Sphere Control packet layout.
+ * Status: imported.
  */
 #define CIGI_CEL_DATE_VALID_SHIFT 4u
 
 /**
  * Weather Control byte 6 and byte 7, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control packet layout. Status:
+ * imported.
  */
 #define CIGI_WX_ENABLE_SHIFT 0u
 
 /**
  * Weather Control byte 6 and byte 7, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control packet layout. Status:
+ * imported.
  */
 #define CIGI_WX_SCUD_SHIFT 1u
 
 /**
  * Weather Control byte 6 and byte 7, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control packet layout. Status:
+ * imported.
  */
 #define CIGI_WX_RANDOM_WINDS_SHIFT 2u
 
 /**
  * Weather Control byte 6 and byte 7, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control packet layout. Status:
+ * imported.
  */
 #define CIGI_WX_LIGHTNING_SHIFT 3u
 
 /**
  * Cloud Type, 4 bits, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control packet layout. Status:
+ * imported.
  */
 #define CIGI_WX_CLOUD_TYPE_SHIFT 4u
 
 /**
  * Scope, 2 bits, bit.
  *
- * byte 7. Source: assumed. Status: assumed.
+ * byte 7. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control packet layout.
+ * Status: imported.
  */
 #define CIGI_WX_SCOPE_SHIFT 0u
 
 /**
  * Severity, 3 bits, bit.
  *
- * byte 7. Source: assumed. Status: assumed.
+ * byte 7. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control packet layout.
+ * Status: imported.
  */
 #define CIGI_WX_SEVERITY_SHIFT 2u
 
 /**
  * View Definition byte 5 and byte 6, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Definition packet layout. Status:
+ * imported.
  */
 #define CIGI_VDEF_NEAR_SHIFT 0u
 
 /**
  * View Definition byte 5 and byte 6, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Definition packet layout. Status:
+ * imported.
  */
 #define CIGI_VDEF_FAR_SHIFT 1u
 
 /**
  * View Definition byte 5 and byte 6, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Definition packet layout. Status:
+ * imported.
  */
 #define CIGI_VDEF_LEFT_SHIFT 2u
 
 /**
  * View Definition byte 5 and byte 6, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Definition packet layout. Status:
+ * imported.
  */
 #define CIGI_VDEF_RIGHT_SHIFT 3u
 
 /**
  * View Definition byte 5 and byte 6, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Definition packet layout. Status:
+ * imported.
  */
 #define CIGI_VDEF_TOP_SHIFT 4u
 
 /**
  * View Definition byte 5 and byte 6, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Definition packet layout. Status:
+ * imported.
  */
 #define CIGI_VDEF_BOTTOM_SHIFT 5u
 
 /**
  * Mirror Mode, 2 bits, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Definition packet layout. Status:
+ * imported.
  */
 #define CIGI_VDEF_MIRROR_SHIFT 6u
 
@@ -711,240 +795,271 @@
 /**
  * Projection Type, bit.
  *
- * byte 6. Source: assumed. Status: assumed.
+ * byte 6. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Definition packet layout.
+ * Status: imported.
  */
 #define CIGI_VDEF_PROJ_SHIFT 3u
 
 /**
  * Reorder, bit.
  *
- * byte 6. Source: assumed. Status: assumed.
+ * byte 6. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Definition packet layout.
+ * Status: imported.
  */
 #define CIGI_VDEF_REORDER_SHIFT 4u
 
 /**
  * View Type, 3 bits, bit.
  *
- * byte 6. Source: assumed. Status: assumed.
+ * byte 6. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), View Definition packet layout.
+ * Status: imported.
  */
 #define CIGI_VDEF_TYPE_SHIFT 5u
 
 /**
  * Request Type, 2 bits, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Request packet layout. Status:
+ * imported.
  */
 #define CIGI_HOTQ_TYPE_SHIFT 0u
 
 /**
  * Coordinate System, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Request packet layout. Status:
+ * imported.
  */
 #define CIGI_HOTQ_COORD_SHIFT 2u
 
 /**
  * HAT/HOT Response byte 4 and HAT/HOT Extended Response byte 4, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Response packet layout. Status:
+ * imported.
  */
 #define CIGI_HOTR_VALID_SHIFT 0u
 
 /**
  * Response Type, bit.
  *
- * HAT/HOT Response only. Source: assumed. Status: assumed.
+ * HAT/HOT Response only. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Response
+ * packet layout. Status: imported.
  */
 #define CIGI_HOTR_TYPE_SHIFT 1u
 
 /**
  * Host Frame Number LSN, 4 bits, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Response packet layout. Status:
+ * imported.
  */
 #define CIGI_HOTR_LSN_SHIFT 4u
 
 /* ---- Enumerated values ----------------------------------------------------------------------- */
 
 /**
- * (Enumerated values).
+ * IG Mode value Standby.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control, IG Mode. Status: imported.
  */
 #define CIGI_IG_MODE_STANDBY 0u
 
 /**
- * (Enumerated values).
+ * IG Mode value Operate.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control, IG Mode. Status: imported.
  */
 #define CIGI_IG_MODE_OPERATE 1u
 
 /**
- * (Enumerated values).
+ * IG Mode value Debug.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control, IG Mode. Status: imported.
  */
 #define CIGI_IG_MODE_DEBUG 2u
 
 /**
- * (Enumerated values).
+ * Entity State value Inactive.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control, Entity State. Status:
+ * imported.
  */
 #define CIGI_ENTITY_INACTIVE 0u
 
 /**
- * (Enumerated values).
+ * Entity State value Active.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control, Entity State. Status:
+ * imported.
  */
 #define CIGI_ENTITY_ACTIVE 1u
 
 /**
- * (Enumerated values).
+ * HAT/HOT Request Type value HAT.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Request, Request Type. Status:
+ * imported.
  */
 #define CIGI_HOT_TYPE_HAT 0u
 
 /**
- * (Enumerated values).
+ * HAT/HOT Request Type value HOT.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Request, Request Type. Status:
+ * imported.
  */
 #define CIGI_HOT_TYPE_HOT 1u
 
 /**
- * (Enumerated values).
+ * HAT/HOT Request Type value Extended.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Request, Request Type. Status:
+ * imported.
  */
 #define CIGI_HOT_TYPE_EXTENDED 2u
 
 /**
- * (Enumerated values).
+ * HAT/HOT Request Coordinate System value Geodetic.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Request, Coordinate System.
+ * Status: imported.
  */
 #define CIGI_HOT_COORD_GEODETIC 0u
 
 /**
- * (Enumerated values).
+ * HAT/HOT Request Coordinate System value Entity.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Request, Coordinate System.
+ * Status: imported.
  */
 #define CIGI_HOT_COORD_ENTITY 1u
 
 /**
- * Component Class values.
+ * Component Class value Entity.
  *
- * Table 9. Source: assumed. Status: assumed.
+ * Table 9. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Component Control, Component
+ * Class. Status: imported.
  */
 #define CIGI_CLASS_ENTITY 0u
 
 /**
- * (Enumerated values).
+ * Component Class value View.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Component Control, Component Class.
+ * Status: imported.
  */
 #define CIGI_CLASS_VIEW 1u
 
 /**
- * (Enumerated values).
+ * Component Class value System.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Component Control, Component Class.
+ * Status: imported.
  */
 #define CIGI_CLASS_SYSTEM 13u
 
 /**
- * Weather layer identifiers.
+ * Weather layer identifier Ground Fog.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Layer ID. Status:
+ * imported.
  */
 #define CIGI_LAYER_GROUND_FOG 0u
 
 /**
- * (Enumerated values).
+ * Weather layer identifier Cloud 1.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Layer ID. Status:
+ * imported.
  */
 #define CIGI_LAYER_CLOUD1 1u
 
 /**
- * (Enumerated values).
+ * Weather layer identifier Rain.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Layer ID. Status:
+ * imported.
  */
 #define CIGI_LAYER_RAIN 4u
 
 /**
- * Cloud types.
+ * Cloud Type value None.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Cloud Type. Status:
+ * imported.
  */
 #define CIGI_CLOUD_NONE 0u
 
 /**
- * (Enumerated values).
+ * Cloud Type value Cumulonimbus.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Cloud Type. Status:
+ * imported.
  */
 #define CIGI_CLOUD_CUMULONIMBUS 6u
 
 /**
- * (Enumerated values).
+ * Cloud Type value Cumulus.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Cloud Type. Status:
+ * imported.
  */
 #define CIGI_CLOUD_CUMULUS 7u
 
 /**
- * (Enumerated values).
+ * Cloud Type value Nimbostratus.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Cloud Type. Status:
+ * imported.
  */
 #define CIGI_CLOUD_NIMBOSTRATUS 8u
 
 /**
- * (Enumerated values).
+ * Cloud Type value Stratocumulus.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Cloud Type. Status:
+ * imported.
  */
 #define CIGI_CLOUD_STRATOCUMULUS 9u
 
 /**
- * (Enumerated values).
+ * Cloud Type value Stratus.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Cloud Type. Status:
+ * imported.
  */
 #define CIGI_CLOUD_STRATUS 10u
 
 /**
- * (Enumerated values).
+ * Weather Scope value Global.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Scope. Status:
+ * imported.
  */
 #define CIGI_SCOPE_GLOBAL 0u
 
 /**
- * (Enumerated values).
+ * Largest weather Severity.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Severity (0 to 5).
+ * Status: imported.
  */
 #define CIGI_SEVERITY_MAX 5u
 
 /**
- * Date = month x 1000000 + day x 10000 + year.
+ * Date = month x 1000000 + day x 10000 + year: weight of the month.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Celestial Sphere Control, Date
+ * (MMDDYYYY). Status: imported.
  */
 #define CIGI_DATE_MONTH_SCALE 1000000u
 
 /**
- * (Enumerated values).
+ * Weight of the day in the Date.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Celestial Sphere Control, Date
+ * (MMDDYYYY). Status: imported.
  */
 #define CIGI_DATE_DAY_SCALE 10000u
 

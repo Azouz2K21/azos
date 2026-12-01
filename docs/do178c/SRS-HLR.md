@@ -542,16 +542,22 @@ rotor (one servo).
 ### HLR-AZOS-071 Host execution clock: processor time
 
 - **Requirement:** The host port's execution clock shall be the processor time used by the
-  calling thread, in microseconds: on Windows the thread's cycle count divided by the cycle rate
-  measured against the performance counter when the port is initialised, on POSIX the thread's
-  CPU-time clock. The processor time may be read at most once per 100 us of real time, with
-  shorter stretches counted in real time.
+  calling thread, in microseconds: on Windows the thread's cycle count divided by the rate of the
+  time-stamp counter, measured against the performance counter when the port is initialised; on
+  POSIX the thread's CPU-time clock. The processor time shall be read at the start of every
+  release; between release starts it may be read at most once per 100 us of real time, with
+  shorter stretches counted in real time. A release of up to 10 ms of processor time shall not
+  be measured more than AZOS_PORT_HOST_EXEC_ERR_US (10 us) short of it.
 - **Rationale:** On a desktop computer other programs take the processor from the simulator.
   Measured in real time, that time was charged to whichever process had been running and showed
   as budget overruns that the flight software did not cause. The thread's processor time
   charges a process with its own work only (docs/design/os-timing.md). Reading it is a system
   call; read at every use it made the scenario tests 36 % slower. A stretch shorter than 100 us
-  cannot hide a preemption that makes a release exceed a budget (250 us or more).
+  cannot hide a preemption that makes a release exceed a budget (250 us or more). Reading it at
+  each release start keeps the real time counted before the release, when the thread did not
+  run, from being taken off the release. The time-stamp counter's rate is measured in real time
+  because the thread's own cycles while it spins are fewer on a loaded host, which made the
+  processor time run up to 30 % faster than real time.
 - **Allocation:** `ports/host`
 - **DAL:** A
 
@@ -1074,7 +1080,7 @@ rotor (one servo).
 ### HLR-FCS-012 Sensor failure detection and isolation
 
 - **Requirement:** With three sensors taking part, each lane shall latch as failed a sensor that
-  differs from the voted value by more than the group threshold for SENSOR_PERSIST (100 ms,
+  differs from the voted value by more than the group threshold for VOT_SENSOR_PERSIST (100 ms,
   16) consecutive frames, shall exclude failed, invalid and non-finite sensors from the vote, and
   shall declare a group valid while at least one sensor takes part. The hydraulic pressures, the
   power-bus voltage and the cockpit selections received over the CCDL shall be voted, monitored
@@ -1088,7 +1094,7 @@ rotor (one servo).
 - **Requirement:** Each lane shall majority-vote the weight-on-wheels, maintenance and direct-law
   switches and the cockpit pushbuttons over the fresh lane messages, and take the middle
   position of each engine control switch. With three lanes taking part, a lane whose discrete,
-  or pushbutton word, differs from the vote for DISCRETE_PERSIST (1 s) shall have that input
+  or pushbutton word, differs from the vote for VOT_DISCRETE_PERSIST (1 s) shall have that input
   latched failed and excluded from the vote.
 - **Rationale:** All lanes act on the same discrete inputs, one failed switch contact cannot
   change a mode, and a contact that stays wrong is found before a second failure.
@@ -1108,7 +1114,7 @@ rotor (one servo).
 ### HLR-FCS-015 Cross-lane monitoring
 
 - **Requirement:** Each lane shall vote failed a lane whose CCDL link has failed, or whose command
-  differs from the vote by more than OUTPUT_THRESHOLD (0.06) for OUTPUT_PERSIST (50 ms, 8)
+  differs from the vote by more than VOT_OUTPUT_THRESHOLD (0.06) for VOT_OUTPUT_PERSIST (50 ms, 8)
   consecutive frames, and a lane voted failed by both other lanes shall be voted out until an FCC reset.
 - **Rationale:** A faulty lane is found and removed by the healthy lanes.
 - **Allocation:** P0
@@ -1141,7 +1147,7 @@ rotor (one servo).
 
 - **Requirement:** An FCC RESET pressed by the crew shall clear each lane's latched faults and
   vote-outs, after which a lane shall re-engage only once its command has agreed with the vote
-  for REENGAGE_FRAMES (1 s), or at once when no other lane is engaged.
+  for VOT_REENGAGE_FRAMES (1 s), or at once when no other lane is engaged.
 - **Rationale:** A lane disconnected by a transient can be recovered by the crew, but only if it
   is shown to agree with the others.
 - **Allocation:** P0; P2 counts the FCC RESET presses
@@ -2692,9 +2698,13 @@ described in `docs/design/noise-models.md`.
   file, function and line of the detection point and the detail. A record shall be written when
   a fault is detected for the first time since power-up or since the fault log was cleared, and
   one FLT_FAULT_CLEARED record when that fault is then no longer detected; a fault that stays
-  detected, or comes back, shall not be written again until the fault log is cleared.
+  detected, or comes back, shall not be written again until the fault log is cleared. The P2
+  fault table shall count every detection of each fault since P2 started and keep the time of the
+  last; the maintenance status shall report both, and the FLT_FAULT_CLEARED record shall carry
+  the count.
 - **Rationale:** Maintenance must know when, where and by which partition and process each
   fault of the flight software was detected, in the same log and format as the kernel's, without
-  a fault that persists or chatters filling the log.
+  a fault that persists or chatters filling the log; the count keeps an intermittent fault
+  visible although it is written once.
 - **Allocation:** P2 (fcs_health, fcs_lane, fcs_maint)
 - **DAL:** B

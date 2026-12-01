@@ -33,7 +33,7 @@ the source is in [SDS-standards.md](SDS-standards.md)).
    of conditions. If a requirement needs "and also", it is split.
 3. **Verifiable.** The behaviour can be shown by test, or where that is impossible by analysis
    or review; thresholds, times and limits are given as numbers with units or as named
-   constants that exist in the code (`OUTPUT_THRESHOLD (0.06)`).
+   constants that exist in the code (`VOT_OUTPUT_THRESHOLD (0.06)`).
 4. **Unambiguous.** Terms are used consistently: "lane", "partition", "process", "minor frame",
    "engaged", "voted out", "valid", "fresh", "available" have the meanings of the SRS and the
    code.

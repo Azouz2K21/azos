@@ -21,25 +21,27 @@
 #define FCS_CUE_PARAMS_H
 
 #include "fcs_types.h"
+#include "azos/azos_types.h"
 
 /* ---- Collective soft stop at the power limit (HLR-FCS-191, HLR-FCS-192) ---------------------- */
 
 /**
- * Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C.
+ * Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C, 1/deg C.
  *
  * The model engine gives 5.3 deg C of TOT per % N1 (corrected TOT map at 95 % corrected N1), and
  * the torque slope below makes this 0.05 / 5.3 = 0.0095 of the present torque per deg C. Source:
- * definition. Status: assumed.
+ * analysis: engine model TOT map at 95 % corrected N1. Status: imported.
  */
 #define CUE_TQF_PER_TOT 0.0095f
 
 /**
  * Torque equivalent of 1 % of N1 margin, fraction of the present torque per %: engine power goes as
  * ((N1c - 62) / 38)^1.8 in the model, so dP / P = 1.8 / (N1c - 62) = 0.047 to 0.054 per % from 100
- * to 95 % corrected N1.
+ * to 95 % corrected N1, 1/%.
  *
  * checked in the simulator at 30 deg C and 2500 m: hover torque 72 %, N1 2.7 % below its limit, 80
- * % power available at the limit. Source: definition. Status: assumed.
+ * % power available at the limit. Source: analysis: engine model power law, checked in the
+ * simulator. Status: imported.
  */
 #define CUE_TQF_PER_N1 0.05f
 
@@ -59,16 +61,18 @@
 
 /**
  * Climb rate per unit of excess power over weight in a hover, (m/s)/(W/N): momentum theory, dP/dVc
- * = W/2.
+ * = W/2, (m/s)/(W/N).
  *
- * Source: assumed. Status: assumed.
+ * Momentum theory: in a hover dP/dVc = W/2. Source: analysis: momentum theory. Status: imported.
  */
 #define CUE_K_CLIMB_HOVER 2.0f
 
 /**
- * Climb rate per unit of excess power over weight in forward flight, (m/s)/(W/N): dP/dVc = W.
+ * Climb rate per unit of excess power over weight in forward flight, (m/s)/(W/N): dP/dVc = W,
+ * (m/s)/(W/N).
  *
- * Source: assumed. Status: assumed.
+ * Momentum theory: in forward flight dP/dVc = W. Source: analysis: momentum theory. Status:
+ * imported.
  */
 #define CUE_K_CLIMB_FWD 1.0f
 
@@ -98,7 +102,7 @@
 /**
  * Rotor speed for full shaft power per % torque, %.
  *
- * torque is referred to 100 % rotor speed. Source: assumed. Status: assumed.
+ * torque is referred to 100 % rotor speed. Source: definition. Status: imported.
  */
 #define CUE_NR_REF 100.0f
 
@@ -231,8 +235,12 @@
 /**
  * Bits of a cue flag byte voted bit by bit, bits.
  *
- * Source: assumed. Status: assumed.
+ * Bits of a byte. Valid range 8 .. 8 bits. Source: definition. Status: imported.
  */
 #define CUE_BYTE_BITS 8u
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((CUE_BYTE_BITS) >= 8u) && ((CUE_BYTE_BITS) <= 8u), prm_CUE_BYTE_BITS);
 
 #endif /* FCS_CUE_PARAMS_H */

@@ -28,7 +28,7 @@ azos_u32 azos_crc32(azos_u32 crc, const void *data, azos_size len)
         azos_size i;
         c = ~c;
         for (i = 0u; i < len; i++) {
-            c = (c >> 8u) ^ azos_crc32_table[(c ^ (azos_u32)p[i]) & 0xFFu];
+            c = (c >> AZOS_U8_BITS) ^ azos_crc32_table[(c ^ (azos_u32)p[i]) & AZOS_U8_MAX];
         }
         c = ~c;
     }
@@ -52,9 +52,9 @@ azos_u16 azos_crc16(azos_u16 crc, const void *data, azos_size len)
         azos_size i;
         for (i = 0u; i < len; i++) {
             azos_u8 b;
-            c = (azos_u16)(c ^ (azos_u16)((azos_u16)p[i] << 8u));
-            for (b = 0u; b < 8u; b++) {
-                azos_u16 mask = (azos_u16)(0u - (azos_u32)((c >> 15u) & 1u));
+            c = (azos_u16)(c ^ (azos_u16)((azos_u16)p[i] << AZOS_U8_BITS));
+            for (b = 0u; b < AZOS_U8_BITS; b++) {
+                azos_u16 mask = (azos_u16)(0u - (azos_u32)((c >> (AZOS_U16_BITS - 1u)) & 1u));
                 c = (azos_u16)((azos_u16)(c << 1u) ^ (azos_u16)(AZOS_CRC16_POLY & mask));
             }
         }
@@ -92,7 +92,7 @@ azos_s32 azos_ram_test(const azos_mem_access_t *mem, azos_u32 words)
     azos_u32 i;
 
     if ((mem == NULL) || (mem->read == NULL) || (mem->write == NULL) || (words == 0u)) {
-        fail = -2;
+        fail = AZOS_RAM_TEST_INVALID;
     } else {
         for (i = 0u; i < words; i++) {
             mem->write(mem->ctx, i, AZOS_MARCH_ZERO);
@@ -130,6 +130,21 @@ azos_s32 azos_ram_test(const azos_mem_access_t *mem, azos_u32 words)
     return fail;
 }
 
+/** Numbers of the configuration tables covered before the per-partition and per-schedule ones. */
+enum {
+    CFG_TABLE_CONFIG = 0, /**< The configuration record. */
+    CFG_TABLE_PARTITIONS, /**< Partition table. */
+    CFG_TABLE_PROCESSES,  /**< Process table. */
+    CFG_TABLE_SLACK,      /**< Slack process table. */
+    CFG_TABLE_PORTS,      /**< Port table. */
+    CFG_TABLE_MODULE_HM,  /**< Module health-monitor rules. */
+    CFG_TABLE_SCHEDULES,  /**< Module schedules. */
+    CFG_TABLE_REGIONS,    /**< Memory regions. */
+    CFG_TABLE_FIXED_      /**< Number of these tables. */
+};
+
+AZOS_STATIC_ASSERT((azos_u32)CFG_TABLE_FIXED_ == AZOS_CFG_FIXED_TABLES, cfg_fixed_tables);
+
 /**
  * @brief One table of the configuration, in the order the configuration CRC covers them.
  *
@@ -153,35 +168,35 @@ azos_bool azos_config_table(const azos_config_t *cfg, azos_u32 k, const void **d
     *data = NULL;
     *len = 0u;
     switch (k) {
-    case 0u:
+    case CFG_TABLE_CONFIG:
         *data = cfg;
         *len = sizeof(*cfg);
         break;
-    case 1u:
+    case CFG_TABLE_PARTITIONS:
         *data = cfg->partitions;
         *len = sizeof(azos_partition_cfg_t) * np;
         break;
-    case 2u:
+    case CFG_TABLE_PROCESSES:
         *data = cfg->processes;
         *len = sizeof(azos_process_cfg_t) * cfg->n_processes;
         break;
-    case 3u:
+    case CFG_TABLE_SLACK:
         *data = cfg->slack;
         *len = sizeof(azos_slack_cfg_t) * cfg->n_slack;
         break;
-    case 4u:
+    case CFG_TABLE_PORTS:
         *data = cfg->ports;
         *len = sizeof(azos_port_cfg_t) * cfg->n_ports;
         break;
-    case 5u:
+    case CFG_TABLE_MODULE_HM:
         *data = cfg->module_hm;
         *len = sizeof(azos_hm_rule_t) * (azos_size)AZOS_ERR_COUNT;
         break;
-    case 6u:
+    case CFG_TABLE_SCHEDULES:
         *data = cfg->schedules;
         *len = sizeof(azos_schedule_cfg_t) * ns;
         break;
-    case 7u:
+    case CFG_TABLE_REGIONS:
         *data = cfg->regions;
         *len = sizeof(azos_region_cfg_t) * cfg->n_regions;
         break;
@@ -257,7 +272,8 @@ azos_bool azos_config_check(azos_t *os)
  * @brief Identification of the running software and configuration.
  *
  * @llr LLR-AZOS-INT-423 azos_ident shall return AZOS_E_PARAM for a NULL argument or an
- *      uninitialised instance, and otherwise give AZOS_VERSION, the configuration part number
+ *      uninitialised instance, recording fault AZOS_FLT_IDENT_PARAM (LLR-AZOS-FLT-040), and
+ *      otherwise give AZOS_VERSION, the configuration part number
  *      ("" when none is given), the configuration CRC recorded at initialisation and the code
  *      image CRC taken at initialisation (0 when the port gives no code image).
  * @trace HLR-AZOS-050
@@ -266,6 +282,7 @@ azos_status_t azos_ident(const azos_t *os, azos_ident_t *out)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (out == NULL) || (os->cfg == NULL)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_IDENT_PARAM, 0);
         st = AZOS_E_PARAM;
     } else {
         out->kernel_version = AZOS_VERSION;
