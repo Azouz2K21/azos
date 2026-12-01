@@ -4081,7 +4081,7 @@ Source: [apps/fcs/lanes/claw_c.c](../../apps/fcs/lanes/claw_c.c)
 
 claw_c_init shall clear every state, set the heave integrator to the ground collective and mark that no frame has run.
 
-- Function: [`claw_c_init`](../../apps/fcs/lanes/claw_c.c#L81)
+- Function: [`claw_c_init`](../../apps/fcs/lanes/claw_c.c#L86)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law)
 - Verified by: [`t_claw_ground`](../../tests/unit/test_fcs.c#L260)
 
@@ -4089,7 +4089,7 @@ claw_c_init shall clear every state, set the heave integrator to the ground coll
 
 claw_c_equalize shall set the state vector to the given integrators.
 
-- Function: [`claw_c_equalize`](../../apps/fcs/lanes/claw_c.c#L95)
+- Function: [`claw_c_equalize`](../../apps/fcs/lanes/claw_c.c#L100)
 - Parent HLRs: [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation)
 - Verified by: [`t_claw_equalize`](../../tests/unit/test_fcs.c#L277)
 
@@ -4097,7 +4097,7 @@ claw_c_equalize shall set the state vector to the given integrators.
 
 tustin shall return x + ki dt (e + e_prev) / 2 limited to +-lim and store e as the next e_prev.
 
-- Function: [`tustin`](../../apps/fcs/lanes/claw_c.c#L111)
+- Function: [`tustin`](../../apps/fcs/lanes/claw_c.c#L116)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations)
 - Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L211)
 
@@ -4105,7 +4105,7 @@ tustin shall return x + ki dt (e + e_prev) / 2 limited to +-lim and store e as t
 
 Lane C's heave axis shall implement the heave behaviour of LLR-FCS-CLA-003 and LLR-FCS-CLA-004, integrating with the trapezoidal rule.
 
-- Function: [`heave_c`](../../apps/fcs/lanes/claw_c.c#L125)
+- Function: [`heave_c`](../../apps/fcs/lanes/claw_c.c#L130)
 - Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations), [HLR-FCS-200](SRS-HLR.md#hlr-fcs-200-heave-integrator-at-the-collective-limit), [HLR-FCS-201](SRS-HLR.md#hlr-fcs-201-rotor-speed-after-a-pull-through-the-soft-stop)
 - Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L211), [`t_claw_heave_limit_backcalc`](../../tests/unit/test_fcs.c#L332)
 
@@ -4113,7 +4113,7 @@ Lane C's heave axis shall implement the heave behaviour of LLR-FCS-CLA-003 and L
 
 Lane C shall implement the pitch, roll and yaw behaviour of LLR-FCS-CLA-005 to LLR-FCS-CLA-009 as one loop over the three axes with the gain set of the law (NORMAL or DEGRADED), integrating with the trapezoidal rule.
 
-- Function: [`claw_c_step`](../../apps/fcs/lanes/claw_c.c#L168)
+- Function: [`claw_c_step`](../../apps/fcs/lanes/claw_c.c#L173)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations)
 - Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L211), [`t_claw_degraded_agree`](../../tests/unit/test_fcs.c#L228), [`t_claw_direct`](../../tests/unit/test_fcs.c#L238)
 
@@ -4121,7 +4121,7 @@ Lane C shall implement the pitch, roll and yaw behaviour of LLR-FCS-CLA-005 to L
 
 Lane C shall implement the transition offsets of LLR-FCS-CLA-010 and the limits and mixing of LLR-FCS-CLA-011.
 
-- Function: [`claw_c_step`](../../apps/fcs/lanes/claw_c.c#L168)
+- Function: [`claw_c_step`](../../apps/fcs/lanes/claw_c.c#L173)
 - Parent HLRs: [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-045](SRS-HLR.md#hlr-fcs-045-servo-mixing-and-limits), [HLR-FCS-046](SRS-HLR.md#hlr-fcs-046-law-change-transients), [HLR-FCS-047](SRS-HLR.md#hlr-fcs-047-equivalent-dissimilar-implementations)
 - Verified by: [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L211), [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#L296), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L369), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L390)
 
@@ -8093,7 +8093,7 @@ Source: [apps/fcs/src/fcs_vote.c](../../apps/fcs/src/fcs_vote.c)
 
 fcs_vote_value shall use the values whose use flag is set: the middle value of three, the mean of two, the single value of one, and 0 when none.
 
-- Function: [`fcs_vote_value`](../../apps/fcs/src/fcs_vote.c#L76)
+- Function: [`fcs_vote_value`](../../apps/fcs/src/fcs_vote.c#L81)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting)
 - Verified by: [`t_vote_value`](../../tests/unit/test_fcs.c#L62)
 
@@ -8101,7 +8101,7 @@ fcs_vote_value shall use the values whose use flag is set: the middle value of t
 
 For an angle, fcs_vote_value shall first express each used value within pi of the first used value and wrap the result to [0, 2 pi).
 
-- Function: [`fcs_vote_value`](../../apps/fcs/src/fcs_vote.c#L76)
+- Function: [`fcs_vote_value`](../../apps/fcs/src/fcs_vote.c#L81)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting)
 - Verified by: [`t_vote_angle`](../../tests/unit/test_fcs.c#L82)
 
@@ -8109,7 +8109,7 @@ For an angle, fcs_vote_value shall first express each used value within pi of th
 
 fcs_vote_value shall give the number of values used when n_used is not NULL.
 
-- Function: [`fcs_vote_value`](../../apps/fcs/src/fcs_vote.c#L76)
+- Function: [`fcs_vote_value`](../../apps/fcs/src/fcs_vote.c#L81)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting)
 - Verified by: [`t_vote_value`](../../tests/unit/test_fcs.c#L62)
 
@@ -8117,7 +8117,7 @@ fcs_vote_value shall give the number of values used when n_used is not NULL.
 
 fcs_vote_majority shall return true when more than half of the used values are true, and false when no value is used.
 
-- Function: [`fcs_vote_majority`](../../apps/fcs/src/fcs_vote.c#L118)
+- Function: [`fcs_vote_majority`](../../apps/fcs/src/fcs_vote.c#L123)
 - Parent HLRs: [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting)
 - Verified by: [`t_vote_majority`](../../tests/unit/test_fcs.c#L96)
 
@@ -8125,7 +8125,7 @@ fcs_vote_majority shall return true when more than half of the used values are t
 
 group_get shall copy the values of the group, in the order of the HAL structure fields, from the message.
 
-- Function: [`group_get`](../../apps/fcs/src/fcs_vote.c#L141)
+- Function: [`group_get`](../../apps/fcs/src/fcs_vote.c#L146)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting)
 - Verified by: *no test yet*
 
@@ -8133,7 +8133,7 @@ group_get shall copy the values of the group, in the order of the HAL structure 
 
 group_put shall write the voted values of the group into the matching fields of the voted sensor set.
 
-- Function: [`group_put`](../../apps/fcs/src/fcs_vote.c#L202)
+- Function: [`group_put`](../../apps/fcs/src/fcs_vote.c#L207)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting)
 - Verified by: *no test yet*
 
@@ -8141,7 +8141,7 @@ group_put shall write the voted values of the group into the matching fields of 
 
 The radar-altimeter miscompare threshold shall be the group threshold plus FCP_RADALT_THR_K times the voted height (the altimeter error grows with height).
 
-- Function: [`value_compared`](../../apps/fcs/src/fcs_vote.c#L265)
+- Function: [`value_compared`](../../apps/fcs/src/fcs_vote.c#L270)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors)
 - Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
@@ -8149,7 +8149,7 @@ The radar-altimeter miscompare threshold shall be the group threshold plus FCP_R
 
 With the voted airspeed below FCP_AIR_LOWSPEED the airspeed and pressure vertical-speed values shall not be compared (rotor downwash on the pitot-static system); every other value shall use the group threshold.
 
-- Function: [`value_compared`](../../apps/fcs/src/fcs_vote.c#L265)
+- Function: [`value_compared`](../../apps/fcs/src/fcs_vote.c#L270)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors)
 - Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
@@ -8157,7 +8157,7 @@ With the voted airspeed below FCP_AIR_LOWSPEED the airspeed and pressure vertica
 
 A lane's sensor shall take part in the vote of a group only when the lane's message is fresh, its valid bit for the group is set, the sensor is not latched failed, and all its values are finite.
 
-- Function: [`vote_group`](../../apps/fcs/src/fcs_vote.c#L294)
+- Function: [`vote_group`](../../apps/fcs/src/fcs_vote.c#L299)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting), [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation)
 - Verified by: *no test yet*
 
@@ -8165,7 +8165,7 @@ A lane's sensor shall take part in the vote of a group only when the lane's mess
 
 When three sensors take part, a sensor whose difference from the voted value exceeds the value's threshold (LLR-FCS-VOT-101, LLR-FCS-VOT-102) for any compared value in VOT_SENSOR_PERSIST (100 ms, 16) consecutive frames shall be latched failed; its counter shall reset on any agreeing frame.
 
-- Function: [`vote_group`](../../apps/fcs/src/fcs_vote.c#L294)
+- Function: [`vote_group`](../../apps/fcs/src/fcs_vote.c#L299)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting), [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation)
 - Verified by: *no test yet*
 
@@ -8173,7 +8173,7 @@ When three sensors take part, a sensor whose difference from the voted value exc
 
 The group shall be valid when at least one sensor took part, and the number of sensors used shall be recorded.
 
-- Function: [`vote_group`](../../apps/fcs/src/fcs_vote.c#L294)
+- Function: [`vote_group`](../../apps/fcs/src/fcs_vote.c#L299)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting), [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation)
 - Verified by: *no test yet*
 
@@ -8181,7 +8181,7 @@ The group shall be valid when at least one sensor took part, and the number of s
 
 When three lanes take part in the vote of a monitored input, a lane whose input miscompares with the vote for VOT_SENSOR_PERSIST (100 ms) consecutive frames for a value, or VOT_DISCRETE_PERSIST (1 s) for a discrete or the button word, shall have that input latched failed, which excludes it from the vote; its counter shall reset on any agreeing frame.
 
-- Function: [`input_monitor`](../../apps/fcs/src/fcs_vote.c#L371)
+- Function: [`input_monitor`](../../apps/fcs/src/fcs_vote.c#L376)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting)
 - Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L743)
 
@@ -8189,7 +8189,7 @@ When three lanes take part in the vote of a monitored input, a lane whose input 
 
 A lane's input shall take part in its vote only when the lane's message is fresh, the input is not latched failed for that lane and, for a value, the value is finite.
 
-- Function: [`input_use`](../../apps/fcs/src/fcs_vote.c#L400)
+- Function: [`input_use`](../../apps/fcs/src/fcs_vote.c#L405)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting)
 - Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L743)
 
@@ -8197,7 +8197,7 @@ A lane's input shall take part in its vote only when the lane's message is fresh
 
 Hydraulic pressures, power-bus voltage and the cockpit selections (heading as an angle) shall be voted as values (LLR-FCS-VOT-001) from the lanes taking part, and a lane shall miscompare when its value differs from the vote by more than the input's threshold in k_in_thr.
 
-- Function: [`vote_value_input`](../../apps/fcs/src/fcs_vote.c#L422)
+- Function: [`vote_value_input`](../../apps/fcs/src/fcs_vote.c#L427)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting), [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation)
 - Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L743)
 
@@ -8205,7 +8205,7 @@ Hydraulic pressures, power-bus voltage and the cockpit selections (heading as an
 
 Weight on wheels, the maintenance switch and the direct-law switch shall be majority-voted (LLR-FCS-VOT-004) from the lanes taking part; each engine switch shall take the middle position; each button shall be set when the majority of the lanes taking part report it. A lane shall miscompare when its discrete, or its button word, differs from the vote.
 
-- Function: [`vote_discrete_input`](../../apps/fcs/src/fcs_vote.c#L451)
+- Function: [`vote_discrete_input`](../../apps/fcs/src/fcs_vote.c#L456)
 - Parent HLRs: [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting)
 - Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L743)
 
@@ -8213,6 +8213,6 @@ Weight on wheels, the maintenance switch and the direct-law switch shall be majo
 
 fcs_vote_sensors shall vote every sensor group, then every monitored input (fcs_input_t) with LLR-FCS-VOT-011 and LLR-FCS-VOT-012; weight on wheels and the maintenance and direct-law switches shall be taken as 1 when non-zero.
 
-- Function: [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L498)
+- Function: [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L503)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting), [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting)
 - Verified by: [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L743)

@@ -18,6 +18,11 @@
 
 /** Loop axes of the state vector, in the order of the integrators INT_PITCH .. INT_YAW. */
 enum { LOOP_PITCH, LOOP_ROLL, LOOP_YAW, LOOP_AXES };
+AZOS_STATIC_ASSERT(((azos_u32)LOOP_PITCH == (azos_u32)INT_PITCH) &&
+                       ((azos_u32)LOOP_ROLL == (azos_u32)INT_ROLL) &&
+                       ((azos_u32)LOOP_YAW == (azos_u32)INT_YAW) &&
+                       ((azos_u32)LOOP_AXES == (azos_u32)INT_HEAVE),
+                   clc_loops_are_the_integrators);
 /** Entries of the heave gain vector. */
 enum { HG_KH, HG_KIH, HG_RAMP, HG_FLAT, HG_SLEW, HG_COUNT };
 /** Entries of the rotor-speed gain vector. */
@@ -63,12 +68,12 @@ static const azos_f32 k_sign[LOOP_AXES] = { -1.0f, 1.0f, 1.0f };
 
 /** Lane C state. */
 typedef struct {
-    azos_f32 x[CLAW_INTEGRATORS];      /**< Integrators: pitch, roll, yaw, heave. */
-    azos_f32 e_prev[CLAW_INTEGRATORS]; /**< Errors of the last frame. */
-    azos_f32 off[CLAW_AXES];           /**< Transition offsets (collective, lon, lat, pedal). */
-    azos_f32 y_prev[CLAW_AXES];        /**< Axis outputs of the last frame before offsets. */
-    azos_s32 law_prev;        /**< Law of the last frame (-1 before the first). */
-    azos_s32 ground_prev;     /**< Weight on wheels in the last frame. */
+    azos_f32 x[INT_COUNT];       /**< Integrators: pitch, roll, yaw, heave. */
+    azos_f32 e_prev[INT_COUNT];  /**< Errors of the last frame. */
+    azos_f32 off[AXIS_COUNT];    /**< Transition offsets (collective, lon, lat, pedal). */
+    azos_f32 y_prev[AXIS_COUNT]; /**< Axis outputs of the last frame before offsets. */
+    azos_s32 law_prev;           /**< Law of the last frame (-1 before the first). */
+    azos_s32 ground_prev;        /**< Weight on wheels in the last frame. */
 } claw_c_t;
 
 /**
@@ -92,11 +97,11 @@ static void claw_c_init(void *state)
  * @llr LLR-FCS-CLC-002 claw_c_equalize shall set the state vector to the given integrators.
  * @trace HLR-FCS-017
  */
-static void claw_c_equalize(void *state, const azos_f32 integ[CLAW_INTEGRATORS])
+static void claw_c_equalize(void *state, const azos_f32 integ[INT_COUNT])
 {
     claw_c_t *s = (claw_c_t *)state;
     azos_u8 k;
-    for (k = 0u; k < CLAW_INTEGRATORS; k++) {
+    for (k = 0u; k < INT_COUNT; k++) {
         s->x[k] = integ[k];
     }
 }
@@ -168,7 +173,7 @@ static azos_f32 heave_c(claw_c_t *s, const fcs_claw_in_t *in)
 static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
     claw_c_t *s = (claw_c_t *)state;
-    azos_f32 y[CLAW_AXES];
+    azos_f32 y[AXIS_COUNT];
     azos_f32 e[LOOP_AXES];
     azos_f32 w[LOOP_AXES];
     azos_f32 stick[LOOP_AXES];
@@ -216,11 +221,11 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     }
 
     if ((s->law_prev >= 0) && (((azos_s32)in->law != s->law_prev) || (ground != s->ground_prev))) {
-        for (k = 0u; k < CLAW_AXES; k++) {
+        for (k = 0u; k < AXIS_COUNT; k++) {
             s->off[k] = (s->y_prev[k] + s->off[k]) - y[k];
         }
     }
-    for (k = 0u; k < CLAW_AXES; k++) {
+    for (k = 0u; k < AXIS_COUNT; k++) {
         s->off[k] = k_fade * s->off[k];
         s->y_prev[k] = y[k];
         y[k] = y[k] + s->off[k];
@@ -233,7 +238,7 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     out->axis[AXIS_LAT] = fcs_clamp(y[AXIS_LAT], -1.0f, 1.0f);
     out->axis[AXIS_PED] = fcs_clamp(y[AXIS_PED], -1.0f, 1.0f);
     {
-        static const azos_f32 mix[HAL_ACTS][CLAW_AXES] = {
+        static const azos_f32 mix[HAL_ACTS][AXIS_COUNT] = {
             { MIX_Z, -CLAW_MIX_CYC, 0.0f, 0.0f }, /* forward servo */
             { MIX_Z, 0.0f, CLAW_MIX_CYC, 0.0f },  /* left servo */
             { MIX_Z, 0.0f, -CLAW_MIX_CYC, 0.0f }, /* right servo */
@@ -245,13 +250,13 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         azos_u8 a;
         for (a = 0u; a < HAL_ACTS; a++) {
             azos_f32 v = bias[a];
-            for (k = 0u; k < CLAW_AXES; k++) {
+            for (k = 0u; k < AXIS_COUNT; k++) {
                 v += mix[a][k] * out->axis[k];
             }
             out->servo[a] = in->rig_active ? fcs_clamp(in->rig[a], -1.0f, 1.0f) : fcs_clamp(v, -1.0f, 1.0f);
         }
     }
-    for (k = 0u; k < CLAW_INTEGRATORS; k++) {
+    for (k = 0u; k < INT_COUNT; k++) {
         out->integ[k] = s->x[k];
     }
 }

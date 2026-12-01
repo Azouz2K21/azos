@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "fcs_ccdl_params.h"
+#include "fcs_cond.h"
 #include "fcs_filter_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
@@ -18,22 +19,26 @@
 #define SG_AIR_ALT 1u
 
 /* Positions of the values in each sensor group, in the order of the HAL structure fields
- * (group_get, group_put); the last name of each list is the group's number of values. */
-enum { GV_IMU_P, GV_IMU_Q, GV_IMU_R, GV_IMU_AX, GV_IMU_AY, GV_IMU_AZ, GV_IMU_COUNT };
+ * (group_get, group_put); the last name of each list is the group's number of values. The IMU,
+ * inceptor and magnetometer groups use the conditioning indices CND_* (FCP_*_N values). */
 enum { GV_AHRS_PHI, GV_AHRS_THETA, GV_AHRS_PSI, GV_AHRS_COUNT };
 enum { GV_AIR_IAS, GV_AIR_ALT, GV_AIR_RATE, GV_AIR_COUNT };
 enum { GV_RADALT_H, GV_RADALT_COUNT };
 enum { GV_GNSS_PN, GV_GNSS_PE, GV_GNSS_ALT, GV_GNSS_VN, GV_GNSS_VE, GV_GNSS_VD, GV_GNSS_COUNT };
-enum { GV_INC_LON, GV_INC_LAT, GV_INC_COLL, GV_INC_PED, GV_INC_COUNT };
 enum { GV_NR, GV_NR_COUNT };
 enum { GV_ENG_N1, GV_ENG_TOT, GV_ENG_TORQUE, GV_ENG_OIL, GV_ENG_COUNT };
-enum { GV_MAG_BX, GV_MAG_BY, GV_MAG_BZ, GV_MAG_COUNT };
 
 /** Miscompare thresholds of the monitored values (fcs_vote_params.h). Discretes must match. */
 static const azos_f32 k_in_thr[(azos_u8)IN_SEL_WPE + 1u] = {
     VOT_THR_HYD, VOT_THR_HYD, VOT_THR_BUS, VOT_THR_SEL_HDG, VOT_THR_SEL_ALT, VOT_THR_SEL_SPD,
     VOT_THR_SEL_WP, VOT_THR_SEL_WP
 };
+
+/* The autopilot selections SEL_* are voted as the inputs IN_SEL_HDG .. IN_SEL_WPE, in the same
+ * order, and every lane sends them over the CCDL as FCS_CCDL_SEL_N values. */
+AZOS_STATIC_ASSERT(((azos_u32)IN_SEL_WPE - (azos_u32)IN_SEL_HDG + 1u) == (azos_u32)SEL_COUNT,
+                   vot_sel_inputs);
+AZOS_STATIC_ASSERT(FCS_CCDL_SEL_N == (azos_u32)SEL_COUNT, vot_ccdl_sel_count);
 
 /** Voting description of a sensor group. */
 typedef struct {
@@ -44,7 +49,7 @@ typedef struct {
 
 /** Group definitions, indexed by fcs_sensor_group_t. */
 static const group_def_t k_groups[SG_COUNT] = {
-    { GV_IMU_COUNT, -1,
+    { FCP_IMU_N, -1,
       { VOT_THR_RATE, VOT_THR_RATE, VOT_THR_RATE, VOT_THR_ACCEL, VOT_THR_ACCEL, VOT_THR_ACCEL } },
     { GV_AHRS_COUNT, GV_AHRS_PSI, { VOT_THR_ATT, VOT_THR_ATT, VOT_THR_HDG, 0.0f, 0.0f, 0.0f } },
     { GV_AIR_COUNT, -1, { VOT_THR_IAS, VOT_THR_BARO_ALT, VOT_THR_BARO_RATE, 0.0f, 0.0f, 0.0f } },
@@ -52,14 +57,14 @@ static const group_def_t k_groups[SG_COUNT] = {
     { GV_GNSS_COUNT, -1,
       { VOT_THR_GNSS_POS, VOT_THR_GNSS_POS, VOT_THR_GNSS_POS, VOT_THR_GNSS_VEL, VOT_THR_GNSS_VEL,
         VOT_THR_GNSS_VEL } },
-    { GV_INC_COUNT, -1,
+    { FCP_INC_N, -1,
       { VOT_THR_INCEPT, VOT_THR_INCEPT, VOT_THR_INCEPT, VOT_THR_INCEPT, 0.0f, 0.0f } },
     { GV_NR_COUNT, -1, { VOT_THR_NR, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f } },
     /* engine 1, then engine 2 */
     { GV_ENG_COUNT, -1, { VOT_THR_N1, VOT_THR_TOT, VOT_THR_TORQUE, VOT_THR_OIL, 0.0f, 0.0f } },
     { GV_ENG_COUNT, -1, { VOT_THR_N1, VOT_THR_TOT, VOT_THR_TORQUE, VOT_THR_OIL, 0.0f, 0.0f } },
     { HAL_ACTS, -1, { VOT_THR_LVDT, VOT_THR_LVDT, VOT_THR_LVDT, VOT_THR_LVDT, 0.0f, 0.0f } },
-    { GV_MAG_COUNT, -1, { FCP_MAG_THR, FCP_MAG_THR, FCP_MAG_THR, 0.0f, 0.0f, 0.0f } }
+    { FCP_MAG_N, -1, { FCP_MAG_THR, FCP_MAG_THR, FCP_MAG_THR, 0.0f, 0.0f, 0.0f } }
 };
 
 /**
@@ -142,8 +147,8 @@ static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, azos_f32
 {
     switch (g) {
     case SG_IMU:
-        out[GV_IMU_P] = m->imu.p; out[GV_IMU_Q] = m->imu.q; out[GV_IMU_R] = m->imu.r;
-        out[GV_IMU_AX] = m->imu.ax; out[GV_IMU_AY] = m->imu.ay; out[GV_IMU_AZ] = m->imu.az;
+        out[CND_IMU_P] = m->imu.p; out[CND_IMU_Q] = m->imu.q; out[CND_IMU_R] = m->imu.r;
+        out[CND_IMU_AX] = m->imu.ax; out[CND_IMU_AY] = m->imu.ay; out[CND_IMU_AZ] = m->imu.az;
         break;
     case SG_AHRS:
         out[GV_AHRS_PHI] = m->ahrs.phi;
@@ -167,8 +172,8 @@ static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, azos_f32
         out[GV_GNSS_VD] = m->gnss.vel_d;
         break;
     case SG_INCEPT:
-        out[GV_INC_LON] = m->inc.lon; out[GV_INC_LAT] = m->inc.lat;
-        out[GV_INC_COLL] = m->inc.coll; out[GV_INC_PED] = m->inc.ped;
+        out[CND_INC_LON] = m->inc.lon; out[CND_INC_LAT] = m->inc.lat;
+        out[CND_INC_COLL] = m->inc.coll; out[CND_INC_PED] = m->inc.ped;
         break;
     case SG_NR:
         out[GV_NR] = m->rotor.nr;
@@ -181,7 +186,7 @@ static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, azos_f32
         break;
     }
     case SG_MAG:
-        out[GV_MAG_BX] = m->mag.bx; out[GV_MAG_BY] = m->mag.by; out[GV_MAG_BZ] = m->mag.bz;
+        out[CND_MAG_X] = m->mag.bx; out[CND_MAG_Y] = m->mag.by; out[CND_MAG_Z] = m->mag.bz;
         break;
     case SG_LVDT:
     default:
@@ -203,8 +208,8 @@ static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const azos_f32 in[VO
 {
     switch (g) {
     case SG_IMU:
-        v->imu.p = in[GV_IMU_P]; v->imu.q = in[GV_IMU_Q]; v->imu.r = in[GV_IMU_R];
-        v->imu.ax = in[GV_IMU_AX]; v->imu.ay = in[GV_IMU_AY]; v->imu.az = in[GV_IMU_AZ];
+        v->imu.p = in[CND_IMU_P]; v->imu.q = in[CND_IMU_Q]; v->imu.r = in[CND_IMU_R];
+        v->imu.ax = in[CND_IMU_AX]; v->imu.ay = in[CND_IMU_AY]; v->imu.az = in[CND_IMU_AZ];
         break;
     case SG_AHRS:
         v->ahrs.phi = in[GV_AHRS_PHI];
@@ -228,8 +233,8 @@ static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const azos_f32 in[VO
         v->gnss.vel_d = in[GV_GNSS_VD];
         break;
     case SG_INCEPT:
-        v->inc.lon = in[GV_INC_LON]; v->inc.lat = in[GV_INC_LAT];
-        v->inc.coll = in[GV_INC_COLL]; v->inc.ped = in[GV_INC_PED];
+        v->inc.lon = in[CND_INC_LON]; v->inc.lat = in[CND_INC_LAT];
+        v->inc.coll = in[CND_INC_COLL]; v->inc.ped = in[CND_INC_PED];
         break;
     case SG_NR:
         v->nr = in[GV_NR];
@@ -242,7 +247,7 @@ static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const azos_f32 in[VO
         break;
     }
     case SG_MAG:
-        v->mag.bx = in[GV_MAG_BX]; v->mag.by = in[GV_MAG_BY]; v->mag.bz = in[GV_MAG_BZ];
+        v->mag.bx = in[CND_MAG_X]; v->mag.by = in[CND_MAG_Y]; v->mag.bz = in[CND_MAG_Z];
         break;
     case SG_LVDT:
     default:
@@ -517,7 +522,7 @@ void fcs_vote_sensors(fcs_p0_t *p0)
         col[l] = p0->rx_sens[l].bus_volts;
     }
     p0->v.bus_volts = vote_value_input(p0, IN_BUS, col);
-    for (i = 0u; i < FCS_CCDL_SEL_N; i++) {
+    for (i = 0u; i < SEL_COUNT; i++) {
         for (l = 0u; l < HAL_LANES; l++) {
             col[l] = p0->rx_sens[l].sel[i];
         }

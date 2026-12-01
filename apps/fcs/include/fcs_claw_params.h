@@ -24,24 +24,6 @@
 #include "fcs_types.h"
 #include "azos/azos_types.h"
 
-/* ---- Axes and integrators -------------------------------------------------------------------- */
-
-/**
- * Axis commands of the control law: collective, longitudinal, lateral, pedal (AXIS_COLL ..
- * AXIS_PED), count.
- *
- * Valid range 4 .. 4 count. Source: definition: fcs_types.h AXIS_COLL .. AXIS_PED.
- */
-#define CLAW_AXES ((azos_u32)AXIS_PED + 1u)
-
-/**
- * Control-law integrators exchanged for equalisation: pitch, roll, yaw, heave (INT_PITCH ..
- * INT_HEAVE), count.
- *
- * Valid range 4 .. 4 count. Source: definition: fcs_types.h INT_PITCH .. INT_HEAVE.
- */
-#define CLAW_INTEGRATORS ((azos_u32)INT_HEAVE + 1u)
-
 /* ---- NORMAL law: pitch and roll attitude, yaw rate (control-law-design.md 3.2) --------------- */
 
 /**
@@ -398,8 +380,6 @@
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
-AZOS_STATIC_ASSERT(((CLAW_AXES) >= 4u) && ((CLAW_AXES) <= 4u), prm_CLAW_AXES);
-AZOS_STATIC_ASSERT(((CLAW_INTEGRATORS) >= 4u) && ((CLAW_INTEGRATORS) <= 4u), prm_CLAW_INTEGRATORS);
 AZOS_STATIC_ASSERT(((CLB_ONE) >= 65536) && ((CLB_ONE) <= 65536), prm_CLB_ONE);
 AZOS_STATIC_ASSERT(((CLB_HALF_LSB) >= 32768) && ((CLB_HALF_LSB) <= 32768), prm_CLB_HALF_LSB);
 

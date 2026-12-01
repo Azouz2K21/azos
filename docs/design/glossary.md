@@ -3657,7 +3657,7 @@ Generated from 79 headers: every `typedef struct`, 171 structures with 2097 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 128 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2611 constants.
+Generated from 128 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2608 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3782,8 +3782,6 @@ Generated from 128 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `CLAW_AXES` | `((azos_u32)AXIS_PED + 1u)` |  |  | Axis commands of the control law: collective, longitudinal, lateral, pedal (AXIS_COLL .. AXIS_PED), count |
-| `CLAW_INTEGRATORS` | `((azos_u32)INT_HEAVE + 1u)` |  |  | Control-law integrators exchanged for equalisation: pitch, roll, yaw, heave (INT_PITCH .. INT_HEAVE), count |
 | `CLAW_KTH` | `3.3f` |  |  | Pitch attitude gain, 1/rad |
 | `CLAW_KITH` | `1.0f` |  |  | Pitch attitude integral gain, 1/(rad s) |
 | `CLAW_KQ` | `1.43f` |  | s/rad | Pitch rate damping |
@@ -4487,7 +4485,6 @@ Generated from 128 files: every `#define` at file level (include guards and macr
 | `VOT_ENG_SW_ROUND` | `0.25f` |  |  | Added to the voted engine-switch position before it is truncated to a position |
 | `VOT_BUTTON_BITS` | `16u` |  | bits | Bits of the button word voted one by one (bit-wise majority) |
 | `VOT_BUTTON_MASK` | `((1u << VOT_BUTTON_BITS) - 1u)` | `65535` |  | The voted bits of the button word |
-| `VOT_SEL(item)` | `((azos_u32)(item) - (azos_u32)IN_SEL_HDG)` |  |  | Index in the autopilot selections (sel[]) of the monitored input item, IN_SEL_HDG .. IN_SEL_WPE |
 | `VOT_SENSOR_PERSIST` | `FCS_FRAMES(100u)` |  | frames | Consecutive miscompare frames before a sensor, or a monitored input value, is latched failed (100 ms, 16 frames) |
 | `VOT_DISCRETE_PERSIST` | `FCS_FRAMES(1000u)` |  | frames | Consecutive miscompare frames before a lane's discrete, engine switch or button word is latched failed (1 s, 160 frames) |
 | `VOT_THR_RATE` | `0.06f` |  | rad/s | Miscompare threshold of the IMU body rates p, q, r |

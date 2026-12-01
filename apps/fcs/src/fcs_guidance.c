@@ -100,8 +100,8 @@ static void velocity_loop(fcs_p0_t *p0, azos_f32 vx_tgt, azos_f32 vy_tgt, azos_f
  */
 static azos_f32 waypoint(const fcs_p0_t *p0, azos_f32 *bearing)
 {
-    azos_f32 dn = p0->v.sel[VOT_SEL(IN_SEL_WPN)] - p0->nav.pos_n;
-    azos_f32 de = p0->v.sel[VOT_SEL(IN_SEL_WPE)] - p0->nav.pos_e;
+    azos_f32 dn = p0->v.sel[SEL_WP_N] - p0->nav.pos_n;
+    azos_f32 de = p0->v.sel[SEL_WP_E] - p0->nav.pos_e;
     *bearing = fcs_wrap_2pi(atan2f(de, dn));
     return sqrtf((dn * dn) + (de * de));
 }
@@ -186,17 +186,17 @@ static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
             } else if ((p0->ap & AP_NAV) != 0u) {
                 azos_f32 brg;
                 azos_f32 dist = waypoint(p0, &brg);
-                azos_f32 spd = fcs_clamp(GUI_K_NAV * dist, 0.0f, p0->v.sel[VOT_SEL(IN_SEL_SPD)]);
-                azos_f32 dn = p0->v.sel[VOT_SEL(IN_SEL_WPN)] - n->pos_n;
-                azos_f32 de = p0->v.sel[VOT_SEL(IN_SEL_WPE)] - n->pos_e;
+                azos_f32 spd = fcs_clamp(GUI_K_NAV * dist, 0.0f, p0->v.sel[SEL_SPD]);
+                azos_f32 dn = p0->v.sel[SEL_WP_N] - n->pos_n;
+                azos_f32 de = p0->v.sel[SEL_WP_E] - n->pos_e;
                 if (dist > GUI_NAV_DIST_MIN) {
                     to_heading((dn / dist) * spd, (de / dist) * spd, n->psi, &vx_tgt, &vy_tgt);
                 }
                 if (dist < GUI_WP_CAPTURE) {
                     p0->ap = (azos_u16)((p0->ap & (azos_u16)~AP_NAV) | AP_HOVER);
                     p0->pos_hold = true;
-                    p0->pos_ref_n = p0->v.sel[VOT_SEL(IN_SEL_WPN)];
-                    p0->pos_ref_e = p0->v.sel[VOT_SEL(IN_SEL_WPE)];
+                    p0->pos_ref_n = p0->v.sel[SEL_WP_N];
+                    p0->pos_ref_e = p0->v.sel[SEL_WP_E];
                 }
             } else if (p0->pos_hold) {
                 azos_f32 ex;
@@ -270,11 +270,11 @@ static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
         p0->spd_ref = fcs_rate_limit(0.0f, p0->spd_ref, GUI_AH_DECEL * FCS_DT);
     } else if ((p0->ap & AP_SPD) != 0u) {
         p0->spd_ref =
-            fcs_rate_limit(p0->v.sel[VOT_SEL(IN_SEL_SPD)], p0->spd_ref, GUI_SPD_ACC_AP * FCS_DT);
+            fcs_rate_limit(p0->v.sel[SEL_SPD], p0->spd_ref, GUI_SPD_ACC_AP * FCS_DT);
     } else if ((p0->ap & AP_NAV) != 0u) {
         azos_f32 tgt =
             fcs_clamp(sqrtf(GUI_NAV_2DECEL * fcs_clamp(dist - GUI_NAV_STOP_DIST, 0.0f, GUI_NAV_DIST_MAX)),
-                      0.0f, p0->v.sel[VOT_SEL(IN_SEL_SPD)]);
+                      0.0f, p0->v.sel[SEL_SPD]);
         p0->spd_ref = fcs_rate_limit(tgt, p0->spd_ref, GUI_SPD_ACC_AP * FCS_DT);
     } else {
         p0->spd_ref += lon * GUI_SPD_ACC_STICK * FCS_DT;
@@ -294,7 +294,7 @@ static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
 
     if ((p0->ap & AP_HDG) != 0u) {
         p0->hdg_hold = true;
-        p0->psi_ref = p0->v.sel[VOT_SEL(IN_SEL_HDG)];
+        p0->psi_ref = p0->v.sel[SEL_HDG];
     } else if ((p0->ap & AP_NAV) != 0u) {
         p0->hdg_hold = true;
         p0->psi_ref = brg;
@@ -369,7 +369,7 @@ static void yaw(fcs_p0_t *p0, azos_f32 ped)
             p0->psi_ref = p0->fms.cmd.psi_cmd;
         } else if ((p0->ap & AP_HDG) != 0u) {
             p0->hdg_hold = true;
-            p0->psi_ref = p0->v.sel[VOT_SEL(IN_SEL_HDG)];
+            p0->psi_ref = p0->v.sel[SEL_HDG];
         } else if (((p0->ap & AP_NAV) != 0u) && (dist > GUI_NAV_HDG_DIST)) {
             p0->hdg_hold = true;
             p0->psi_ref = brg;
@@ -457,7 +457,7 @@ static void heave(fcs_p0_t *p0)
             g->hdot_cmd = p0->fms.cmd.hdot_cmd;
             g->heave_mode = HV_VSPEED;
         } else if ((p0->ap & AP_ALT) != 0u) {
-            p0->alt_ref = p0->v.sel[VOT_SEL(IN_SEL_ALT)];
+            p0->alt_ref = p0->v.sel[SEL_ALT];
             p0->alt_hold = false;
             g->hdot_cmd =
                 fcs_clamp(GUI_K_ALT * (p0->alt_ref - n->alt), -GUI_ALT_RATE_LIM, GUI_ALT_RATE_LIM);

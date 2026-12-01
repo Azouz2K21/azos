@@ -151,8 +151,6 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_CCDL_SEQ_HALF", (double)(FCS_CCDL_SEQ_HALF), 2147483648.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_REJ_HOLD", (double)(FCS_CCDL_REJ_HOLD), 16.0, 1.0, 255.0, 0 },
     { "FCS_CCDL_DETAIL_STRIDE", (double)(FCS_CCDL_DETAIL_STRIDE), 16.0, 0.0, 4294967295.0, 0 },
-    { "CLAW_AXES", (double)(CLAW_AXES), 4.0, 4.0, 4.0, 0 },
-    { "CLAW_INTEGRATORS", (double)(CLAW_INTEGRATORS), 4.0, 4.0, 4.0, 0 },
     { "CLAW_KTH", (double)(CLAW_KTH), 3.299999952316284, 0.0, 100.0, 1 },
     { "CLAW_KITH", (double)(CLAW_KITH), 1.0, 0.0, 100.0, 1 },
     { "CLAW_KQ", (double)(CLAW_KQ), 1.4299999475479126, 0.0, 100.0, 1 },
@@ -3105,6 +3103,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3037u
+#define PRM_ROWS 3035u
 
 #endif /* PARAMS_TABLE_H */

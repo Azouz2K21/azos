@@ -58,16 +58,16 @@ typedef azos_s32 q16_t;
 #define B_HALF QP(CLAW_COLL_MID)
 #define B_HUNDRED QP(CLAW_NR_REF)
 
-AZOS_STATIC_ASSERT(CLAW_AXES == CLAW_INTEGRATORS, clb_one_integrator_per_axis);
+AZOS_STATIC_ASSERT((azos_u32)AXIS_COUNT == (azos_u32)INT_COUNT, clb_one_integrator_per_axis);
 
 /** Lane B state. */
 typedef struct {
-    q16_t i[CLAW_INTEGRATORS];          /**< Integrators: pitch, roll, yaw, heave. */
-    q16_t fade[CLAW_AXES];       /**< Transition offsets. */
-    q16_t prev[CLAW_AXES];       /**< Axis outputs of the last frame (before offsets). */
-    azos_u8 prev_law;    /**< Law of the last frame. */
-    azos_u8 prev_ground; /**< Weight on wheels in the last frame. */
-    azos_u8 started;     /**< At least one step run. */
+    q16_t i[INT_COUNT];     /**< Integrators: pitch, roll, yaw, heave. */
+    q16_t fade[AXIS_COUNT]; /**< Transition offsets. */
+    q16_t prev[AXIS_COUNT]; /**< Axis outputs of the last frame (before offsets). */
+    azos_u8 prev_law;       /**< Law of the last frame. */
+    azos_u8 prev_ground;    /**< Weight on wheels in the last frame. */
+    azos_u8 started;        /**< At least one step run. */
 } claw_b_t;
 
 /**
@@ -184,11 +184,11 @@ static void claw_b_init(void *state)
  *      converted to Q16.16.
  * @trace HLR-FCS-017
  */
-static void claw_b_equalize(void *state, const azos_f32 integ[CLAW_INTEGRATORS])
+static void claw_b_equalize(void *state, const azos_f32 integ[INT_COUNT])
 {
     claw_b_t *s = (claw_b_t *)state;
     azos_u8 k;
-    for (k = 0u; k < CLAW_INTEGRATORS; k++) {
+    for (k = 0u; k < INT_COUNT; k++) {
         s->i[k] = q_from(integ[k]);
     }
 }
@@ -247,7 +247,7 @@ static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
 static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
     claw_b_t *s = (claw_b_t *)state;
-    q16_t ax[CLAW_AXES];
+    q16_t ax[AXIS_COUNT];
     q16_t ped_ff;
     q16_t e;
     q16_t z0;
@@ -301,11 +301,11 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     }
 
     if ((s->started != 0u) && (((azos_u8)in->law != s->prev_law) || (ground != s->prev_ground))) {
-        for (k = 0u; k < CLAW_AXES; k++) {
+        for (k = 0u; k < AXIS_COUNT; k++) {
             s->fade[k] = q_add(q_add(s->prev[k], s->fade[k]), -ax[k]);
         }
     }
-    for (k = 0u; k < CLAW_AXES; k++) {
+    for (k = 0u; k < AXIS_COUNT; k++) {
         s->fade[k] = q_mul(s->fade[k], B_FADE);
         s->prev[k] = ax[k];
         ax[k] = q_add(ax[k], s->fade[k]);
@@ -329,7 +329,7 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
             out->servo[k] = q_to(q_lim(q_from(in->rig[k]), -Q_ONE, Q_ONE));
         }
     }
-    for (k = 0u; k < CLAW_AXES; k++) { /* as many integrators as axes (static assert above) */
+    for (k = 0u; k < AXIS_COUNT; k++) { /* as many integrators as axes (static assert above) */
         out->axis[k] = q_to(ax[k]);
         out->integ[k] = q_to(s->i[k]);
     }

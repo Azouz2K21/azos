@@ -79,14 +79,6 @@
  */
 #define VOT_BUTTON_MASK ((1u << VOT_BUTTON_BITS) - 1u)
 
-/**
- * Index in the autopilot selections (sel[]) of the monitored input item, IN_SEL_HDG .. IN_SEL_WPE.
- *
- * The selections are in the order of their fcs_input_t items: heading, altitude, speed, waypoint
- * north, waypoint east. Source: definition: fcs_types.h fcs_input_t.
- */
-#define VOT_SEL(item) ((azos_u32)(item) - (azos_u32)IN_SEL_HDG)
-
 /* ---- Sensor monitoring (control-law-design.md 2.6) ------------------------------------------- */
 
 /**

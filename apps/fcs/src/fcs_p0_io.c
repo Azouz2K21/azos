@@ -124,11 +124,11 @@ void fcs_proc_input(void *arg)
     m->maint_sw = ck.maint_switch ? 1u : 0u;
     m->direct_sw = ck.direct_law ? 1u : 0u;
     m->buttons = ck.buttons;
-    m->sel[VOT_SEL(IN_SEL_HDG)] = ck.sel_hdg;
-    m->sel[VOT_SEL(IN_SEL_ALT)] = ck.sel_alt;
-    m->sel[VOT_SEL(IN_SEL_SPD)] = ck.sel_spd;
-    m->sel[VOT_SEL(IN_SEL_WPN)] = ck.wp_n;
-    m->sel[VOT_SEL(IN_SEL_WPE)] = ck.wp_e;
+    m->sel[SEL_HDG] = ck.sel_hdg;
+    m->sel[SEL_ALT] = ck.sel_alt;
+    m->sel[SEL_SPD] = ck.sel_spd;
+    m->sel[SEL_WP_N] = ck.wp_n;
+    m->sel[SEL_WP_E] = ck.wp_e;
     m->route_id = p0->fms.own_id;
     m->route_crc = p0->fms.own_crc;
     m->route_stat = p0->fms.own_stat;
@@ -614,7 +614,7 @@ static void publish(fcs_lane_t *l)
     t.vx_cmd = p0->guid.vx_cmd;
     t.vy_cmd = p0->guid.vy_cmd;
     t.alt_ref = p0->guid.alt_ref;
-    for (i = 0u; i < CLAW_AXES; i++) {
+    for (i = 0u; i < AXIS_COUNT; i++) {
         t.axis[i] = p0->claw_out.axis[i];
     }
     for (i = 0u; i < HAL_ACTS; i++) {
@@ -626,7 +626,7 @@ static void publish(fcs_lane_t *l)
     for (j = 0u; j < HAL_LANES; j++) {
         t.miscompare[j] = p0->miscompare[j];
     }
-    for (i = 0u; i < FCS_CCDL_SEL_N; i++) {
+    for (i = 0u; i < SEL_COUNT; i++) {
         t.sel[i] = p0->v.sel[i];
     }
     for (i = 0u; i < (azos_u8)SG_COUNT; i++) {
@@ -651,7 +651,7 @@ static void track_servos(fcs_p0_t *p0)
     const azos_f32 *s = p0->v.act_pos;
     azos_f32 z0 = UTL_HALF * (s[HAL_ACT_LEFT] + s[HAL_ACT_RIGHT]);
     azos_f32 coll = fcs_clamp(((z0 / CLAW_MIX_COLL) + 1.0f) / CLAW_COLL_SCALE, 0.0f, 1.0f);
-    azos_f32 integ[CLAW_INTEGRATORS];
+    azos_f32 integ[INT_COUNT];
     integ[INT_PITCH] = -fcs_clamp((z0 - s[HAL_ACT_FWD]) / CLAW_MIX_CYC, -1.0f, 1.0f);
     /* left minus right is the lateral axis times the cyclic travel of both servos */
     integ[INT_ROLL] =
@@ -763,10 +763,10 @@ void fcs_proc_output(void *arg)
     fcs_cue_output(l, use);
 
     {
-        azos_f32 integ[CLAW_INTEGRATORS];
+        azos_f32 integ[INT_COUNT];
         azos_u8 k;
         azos_u8 n = 0u;
-        for (k = 0u; k < CLAW_INTEGRATORS; k++) {
+        for (k = 0u; k < INT_COUNT; k++) {
             azos_f32 col[HAL_LANES];
             for (j = 0u; j < HAL_LANES; j++) {
                 col[j] = p0->rx_cmd[j].integ[k];

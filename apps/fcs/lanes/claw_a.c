@@ -20,8 +20,8 @@
 /** Lane A state. */
 typedef struct {
     azos_f32 ip, ir, iy, ih;        /**< Integrators: pitch, roll, yaw, heave. */
-    azos_f32 fade[CLAW_AXES];       /**< Transition offsets per axis. */
-    azos_f32 prev_axis[CLAW_AXES];  /**< Axis outputs of the last frame. */
+    azos_f32 fade[AXIS_COUNT];      /**< Transition offsets per axis. */
+    azos_f32 prev_axis[AXIS_COUNT]; /**< Axis outputs of the last frame. */
     fcs_law_t prev_law;             /**< Law of the last frame. */
     azos_bool prev_ground;          /**< On the ground in the last frame. */
     azos_bool started;              /**< At least one step run. */
@@ -48,7 +48,7 @@ static void claw_a_init(void *state)
  *      the given values.
  * @trace HLR-FCS-017
  */
-static void claw_a_equalize(void *state, const azos_f32 integ[CLAW_INTEGRATORS])
+static void claw_a_equalize(void *state, const azos_f32 integ[INT_COUNT])
 {
     claw_a_t *s = (claw_a_t *)state;
     s->ip = integ[INT_PITCH];
@@ -143,7 +143,7 @@ static azos_f32 heave_a(claw_a_t *s, const fcs_claw_in_t *in)
 static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
     claw_a_t *s = (claw_a_t *)state;
-    azos_f32 ax[CLAW_AXES];
+    azos_f32 ax[AXIS_COUNT];
     azos_f32 ped_ff;
     azos_f32 e;
     azos_u8 i;
@@ -192,11 +192,11 @@ static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     }
 
     if (s->started && ((in->law != s->prev_law) || (in->on_ground != s->prev_ground))) {
-        for (i = 0u; i < CLAW_AXES; i++) {
+        for (i = 0u; i < AXIS_COUNT; i++) {
             s->fade[i] = (s->prev_axis[i] + s->fade[i]) - ax[i];
         }
     }
-    for (i = 0u; i < CLAW_AXES; i++) {
+    for (i = 0u; i < AXIS_COUNT; i++) {
         s->fade[i] *= A_FADE;
         s->prev_axis[i] = ax[i];
         ax[i] += s->fade[i];
@@ -209,7 +209,7 @@ static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     ax[AXIS_LON] = fcs_clamp(ax[AXIS_LON], -1.0f, 1.0f);
     ax[AXIS_LAT] = fcs_clamp(ax[AXIS_LAT], -1.0f, 1.0f);
     ax[AXIS_PED] = fcs_clamp(ax[AXIS_PED], -1.0f, 1.0f);
-    for (i = 0u; i < CLAW_AXES; i++) {
+    for (i = 0u; i < AXIS_COUNT; i++) {
         out->axis[i] = ax[i];
     }
     {
