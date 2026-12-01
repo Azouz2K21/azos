@@ -158,8 +158,8 @@ Rotor and engines (truth), group `Rotor and engines (truth)`:
 `sim.nr` %, `sim.thrust_kn` kN, `sim.power_kw` kW, `sim.tr_thrust_kn` kN,
 `sim.flap_fwd_deg` `sim.flap_right_deg` deg (main rotor tip-path-plane tilt forward and right
 relative to the shaft), `sim.coning_deg` deg, `sim.inflow` m/s (induced velocity through the
-disc), `sim.eng1_n1` %, `sim.eng1_tot` degC, `sim.eng1_tq` %, `sim.eng1_running` (0/1), and the same
-for `eng2`.
+disc), `sim.eng1_n1` %, `sim.eng1_tot` degC, `sim.eng1_tq` %, `sim.eng1_running` (0/1),
+`sim.eng1_starter` (0/1, starter motor engaged), and the same for `eng2`.
 
 Actuators and blade pitch (truth), group `Actuators (truth)`:
 

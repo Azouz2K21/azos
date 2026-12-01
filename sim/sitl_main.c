@@ -240,6 +240,8 @@ static void signals(sigctx_t *s)
         S(nm, "%", h->eng[k].torque);
         snprintf(nm, sizeof(nm), "sim.eng%d_running", k + 1);
         S(nm, "", h->eng[k].lit ? 1.0 : 0.0);
+        snprintf(nm, sizeof(nm), "sim.eng%d_starter", k + 1);
+        S(nm, "", W.hin.starter[k] ? 1.0 : 0.0);
     }
 
     grp = "Actuators (truth)";
