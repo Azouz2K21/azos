@@ -21,6 +21,8 @@
 #define R2D (180.0 / 3.14159265358979323846)
 
 static world_t W;
+
+void suite_act_scenarios(void); /* test_act_scenarios.c */
 static uint32_t g_rep_seen;
 
 static void replies_mark(void);
@@ -1150,6 +1152,7 @@ int main(void)
     };
     int failures;
     (void)ut_run("Closed-loop scenarios", cases, UT_COUNT(cases));
+    suite_act_scenarios();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }
