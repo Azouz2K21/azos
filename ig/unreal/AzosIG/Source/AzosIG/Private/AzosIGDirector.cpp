@@ -27,6 +27,11 @@
 
 #include <limits>
 
+// windows.h (pulled in by a dependency) maps GetEnvironmentVariable to GetEnvironmentVariableW
+#ifdef GetEnvironmentVariable
+#undef GetEnvironmentVariable
+#endif
+
 namespace
 {
 	using namespace AzosIG;
