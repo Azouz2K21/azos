@@ -75,13 +75,6 @@
  */
 #define PAD_TRIG_PRESSED 0.12
 
-/**
- * Weight on wheels above which the aircraft counts as on the ground.
- *
- * input.js sim.wow >= 0.5. Source: assumed. Status: assumed.
- */
-#define PAD_WOW_GROUND 0.5
-
 /* ---- Lever feel with the collective on the right stick (rate lever) -------------------------- */
 
 /**
@@ -382,13 +375,6 @@
  * heli.c OMEGA0. Source: assumed. Status: assumed.
  */
 #define PAD_OMEGA0 41.5
-
-/**
- * Main rotor blades.
- *
- * N/rev = 4/rev, about 26 Hz. Source: analysis: N/rev = 4/rev, about 26 Hz. Status: assumed.
- */
-#define PAD_BLADES 4.0
 
 /**
  * Sea-level air density, kg/m^3.
@@ -1170,8 +1156,6 @@
  * assumed.
  */
 #define PAD_PATH_LEN 260
-
-/* ---- Tables (pad_params.c) ------------------------------------------------------------------- */
 
 #include "pad_tables.h"
 

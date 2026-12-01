@@ -340,14 +340,6 @@
 #define AZOS_CBIT_CPU_CHECKS 16u
 
 /**
- * Reflected CRC-32 polynomial.
- *
- * IEEE 802.3. Source: standard: IEEE 802.3 CRC-32, reflected polynomial (CRC catalogue
- * CRC-32/ISO-HDLC). Status: imported.
- */
-#define AZOS_CRC32_POLY 0xEDB88320u
-
-/**
  * Word patterns of the March C- test.
  *
  * Source: standard: March C- memory test (A. J. van de Goor), all-zero data background. Status:

@@ -122,14 +122,6 @@
  */
 #define DT_LEAK_MAX_KGH 2000.0
 
-/**
- * Fuel density used to report volumes, kg/l.
- *
- * Jet A-1 at 15 deg C. Source: ASTM D1655 range 0.775..0.840 kg/l, mid value. Source: assumed.
- * Status: assumed.
- */
-#define DT_FUEL_DENSITY 0.80
-
 /* ---- Fuel feed to the engines ---------------------------------------------------------------- */
 
 /**

@@ -40,13 +40,6 @@
 #define DP_US_PER_MS 1000u
 
 /**
- * Milliseconds per second.
- *
- * Implementation setting of the bus models. Source: assumed. Status: assumed.
- */
-#define DP_MS_PER_S 1000.0
-
-/**
  * Pi.
  *
  * Source: definition: pi.
@@ -216,8 +209,6 @@
  */
 #define DP_RNG_SEED 0x2468ACEu
 
-/* ---- Atmosphere (placeholder raw air data) --------------------------------------------------- */
-
 /* ---- ARINC 429 transmitters ------------------------------------------------------------------ */
 
 /**
@@ -233,13 +224,6 @@
  * Source: standard: ARINC 429 transmitters. Status: imported.
  */
 #define DP_GNSS_MIN_US 90000u
-
-/**
- * Babbling transmitter: bit times between words.
- *
- * none. Source: standard: ARINC 429 transmitters. Status: imported.
- */
-#define DP_A429_BABBLE_GAP 0u
 
 /**
  * Babbling transmitter: label of the garbage words.

@@ -54,14 +54,6 @@
 #define CIGI_HEADER_BYTES 2u
 
 /**
- * Timestamp unit: 10 us, s.
- *
- * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control and Start of Frame,
- * Timestamp in units of 10 us. Status: imported.
- */
-#define CIGI_TICK_S 1.0e-5
-
-/**
  * Microseconds per timestamp tick, us.
  *
  * Source: standard: CIGI ICD version 3.3 (SISO), IG Control timestamp in 10 us ticks.
@@ -859,33 +851,11 @@
 /* ---- Enumerated values ----------------------------------------------------------------------- */
 
 /**
- * IG Mode value Standby.
- *
- * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control, IG Mode. Status: imported.
- */
-#define CIGI_IG_MODE_STANDBY 0u
-
-/**
  * IG Mode value Operate.
  *
  * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control, IG Mode. Status: imported.
  */
 #define CIGI_IG_MODE_OPERATE 1u
-
-/**
- * IG Mode value Debug.
- *
- * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), IG Control, IG Mode. Status: imported.
- */
-#define CIGI_IG_MODE_DEBUG 2u
-
-/**
- * Entity State value Inactive.
- *
- * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control, Entity State. Status:
- * imported.
- */
-#define CIGI_ENTITY_INACTIVE 0u
 
 /**
  * Entity State value Active.
@@ -894,14 +864,6 @@
  * imported.
  */
 #define CIGI_ENTITY_ACTIVE 1u
-
-/**
- * HAT/HOT Request Type value HAT.
- *
- * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Request, Request Type. Status:
- * imported.
- */
-#define CIGI_HOT_TYPE_HAT 0u
 
 /**
  * HAT/HOT Request Type value HOT.
@@ -958,14 +920,6 @@
  * Status: imported.
  */
 #define CIGI_CLASS_SYSTEM 13u
-
-/**
- * Weather layer identifier Ground Fog.
- *
- * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Weather Control, Layer ID. Status:
- * imported.
- */
-#define CIGI_LAYER_GROUND_FOG 0u
 
 /**
  * Weather layer identifier Cloud 1.

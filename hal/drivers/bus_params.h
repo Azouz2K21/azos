@@ -89,13 +89,6 @@
 #define BP_WORD32_BITS 32u
 
 /**
- * Microseconds per millisecond.
- *
- * Source: definition: SI prefixes micro and milli. Status: imported.
- */
-#define BP_US_PER_MS 1000u
-
-/**
  * Microseconds per second.
  *
  * Source: definition: SI prefix micro. Status: imported.
@@ -402,13 +395,6 @@
  * plus. Source: standard: ARINC 429 word format (integer bit = ARINC bit - 1). Status: imported.
  */
 #define BP_A429_DIS_NO 0u
-
-/**
- * Discrete and BCD SSM: no computed data.
- *
- * Source: analysis: Discrete and BCD SSM: no computed data. Status: imported.
- */
-#define BP_A429_DIS_NCD 1u
 
 /**
  * Discrete and BCD SSM: functional test.
@@ -739,20 +725,6 @@
  * Source: standard: CAN 2.0B frame format and ARINC 825 identifier. Status: imported.
  */
 #define BP_A825_LCC_NOC 2u
-
-/**
- * Logical channel: node service.
- *
- * Source: standard: CAN 2.0B frame format and ARINC 825 identifier. Status: imported.
- */
-#define BP_A825_LCC_NSC 4u
-
-/**
- * Logical channel: test and maintenance.
- *
- * Source: standard: CAN 2.0B frame format and ARINC 825 identifier. Status: imported.
- */
-#define BP_A825_LCC_TMC 6u
 
 /* ---- End-to-end protection (CAN payloads) ---------------------------------------------------- */
 
@@ -2194,14 +2166,6 @@
 #define BP_ROUTE_BYTES_MAX 285u
 
 /**
- * Segments of the longest route.
- *
- * Source: icd: docs/icd/avionics-buses.md section 3, route segments (16-waypoint route, 57
- * segments). Status: imported.
- */
-#define BP_ROUTE_SEGS_MAX 57u
-
-/**
  * Offset of the waypoint count in the serialised route.
  *
  * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
@@ -2462,30 +2426,6 @@
 #define BP_I16_SIGN 0x8000u
 
 /**
- * Messages received by a lane: 4 + 4 MCE, 3 x 2 EIU, 3 DMU, 2 FQU, 1 MDL.
- *
- * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (each lane receives 20
- * messages). Status: imported.
- */
-#define BP_CAN_RX_N 20u
-
-/**
- * Messages sent by a lane: 4 servo and 2 engine commands.
- *
- * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (each lane sends 6
- * messages). Status: imported.
- */
-#define BP_CAN_TX_N 6u
-
-/**
- * Message definitions.
- *
- * each with its instances. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (3
- * CAN-A and 10 CAN-B messages). Status: imported.
- */
-#define BP_CAN_DEFS 13u
-
-/**
  * CAN controller receive FIFO, frames.
  *
  * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
@@ -2550,34 +2490,11 @@
 #define BP_SPI_CS_MAG 2u
 
 /**
- * Longest SPI transfer, bytes.
- *
- * Source: assumed. Status: assumed.
- */
-#define BP_SPI_MAX 32u
-
-/**
  * Burst read command word.
  *
  * Source: icd: docs/icd/avionics-buses.md section 5 (burst command 0x6800). Status: imported.
  */
 #define BP_ADIS_CMD_BURST 0x6800u
-
-/**
- * Write GLOB_CMD low byte = 0x04: start the sensor self test.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (self-test: GLOB_CMD 0xE804,
- * 0xE900). Status: imported.
- */
-#define BP_ADIS_CMD_STEST_LO 0xE804u
-
-/**
- * Write GLOB_CMD high byte = 0x00.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (self-test: GLOB_CMD 0xE804,
- * 0xE900). Status: imported.
- */
-#define BP_ADIS_CMD_STEST_HI 0xE900u
 
 /**
  * Words after the command: DIAG_STAT, 3 gyro, 3 accel, TEMP, DATA_CNTR, CHECKSUM.
@@ -2687,44 +2604,12 @@
 #define BP_ADIS_TEMP_LSB_C 0.1f
 
 /**
- * DIAG_STAT: data path overrun.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x02 overrun). Status:
- * imported.
- */
-#define BP_ADIS_DIAG_OVERRUN 0x0002u
-
-/**
- * DIAG_STAT: SPI communication error.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x08 SPI error).
- * Status: imported.
- */
-#define BP_ADIS_DIAG_SPI 0x0008u
-
-/**
  * DIAG_STAT: sensor failure.
  *
  * also the self-test result. Source: icd: docs/icd/avionics-buses.md section 5, IMU details
  * (DIAG_STAT 0x20 sensor failure). Status: imported.
  */
 #define BP_ADIS_DIAG_SENSOR 0x0020u
-
-/**
- * DIAG_STAT: memory failure.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x40 memory). Status:
- * imported.
- */
-#define BP_ADIS_DIAG_MEMORY 0x0040u
-
-/**
- * DIAG_STAT: clock error.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x80 clock). Status:
- * imported.
- */
-#define BP_ADIS_DIAG_CLOCK 0x0080u
 
 /**
  * DIAG_STAT bits that invalidate the data, mask.
@@ -2793,13 +2678,6 @@
  * after 5 ms). Status: imported.
  */
 #define BP_IMU_STALE_US 5000u
-
-/**
- * NULL command: read the conversion data.
- *
- * Source: datasheet: TI ADS131M08, NULL command 0000h. Status: imported.
- */
-#define BP_ADS_CMD_NULL 0x0000u
 
 /**
  * Channels.
@@ -3574,13 +3452,6 @@
 #define BP_CB_PERSIST_2 2u
 
 /**
- * Persistence: three consecutive failing runs.
- *
- * Source: assumed. Status: assumed.
- */
-#define BP_CB_PERSIST_3 3u
-
-/**
  * ARINC 429 parity errors above this per million words fail (1 %).
  *
  * Source: icd: docs/icd/avionics-buses.md section 9 (parity errors above 1 % of words). Status:
@@ -3700,14 +3571,6 @@
  * imported.
  */
 #define BP_CB_CUR_FAIL_A 3.0f
-
-/**
- * A wrap-around word must return within this many periods.
- *
- * Source: icd: docs/icd/avionics-buses.md section 9 (label 350 back within 3 intervals). Status:
- * imported.
- */
-#define BP_CB_WRAP_PERIODS 3u
 
 /**
  * Parts per million.

@@ -78,13 +78,6 @@
 #define NZP_FT 0.3048
 
 /**
- * Knot (1852 m per hour, rounded to the micrometre per second), m/s.
- *
- * Source: definition: 1 kt = 1852 m/h (BIPM SI Brochure, 9th edition, table 8). Status: imported.
- */
-#define NZP_KT 0.514444
-
-/**
  * Milli-g (1e-3 NZP_G), m/s^2.
  *
  * Source: definition. Status: imported.

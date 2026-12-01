@@ -2868,7 +2868,7 @@ Generated from 80 headers: every `typedef struct`, 171 structures with 2101 fiel
 |---|---|---|---|
 | `hot_id` | `uint16_t` |  |  |
 | `valid` | `bool` |  |  |
-| `response_type` | `uint8_t` |  | CIGI_HOT_TYPE_HAT or CIGI_HOT_TYPE_HOT |
+| `response_type` | `uint8_t` |  | 0 HAT or CIGI_HOT_TYPE_HOT |
 | `host_frame_lsn` | `uint8_t` |  |  |
 | `height` | `double` |  | m (HOT: terrain above mean sea level) |
 
@@ -3797,7 +3797,7 @@ Generated from 80 headers: every `typedef struct`, 171 structures with 2101 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 130 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2615 constants.
+Generated from 130 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2602 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3978,7 +3978,6 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `FCS_G` | `9.80665f` |  | m/s^2 | Gravity |
 | `FCS_PI` | `3.14159265f` |  |  | Pi |
 | `FCS_D2R` | `(FCS_PI / 180.0f)` | `0.0174533` | rad/deg | Degrees to radians |
-| `FCS_R2D` | `(180.0f / FCS_PI)` | `57.2958` | deg/rad | Radians to degrees |
 | `FCS_MAINT_NR_MAX` | `5.0f` |  | % | Rotor speed below which maintenance mode, rigging and the initiated BIT are allowed |
 | `FCS_ACT_REC_BYTES` | `8u` |  | bytes | Serialised record of one MCE channel (fcs_act.c) |
 | `FCS_ACT_UNIT_BYTES` | `4u` |  | bytes | Serialised record of one actuator (fcs_act.c) |
@@ -5011,7 +5010,6 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `AZOS_CBIT_WDG_MAX_US` | `(AZOS_MAJOR_US * 2u)` | `50000` | us | Watchdog service window: shortest and longest interval between two services |
 | `AZOS_CBIT_WORD_BYTES` | `4u` |  | bytes | Bytes of one RAM test word |
 | `AZOS_CBIT_CPU_CHECKS` | `16u` |  |  | Number of known-answer checks of the CBIT processor test, count |
-| `AZOS_CRC32_POLY` | `0xEDB88320u` | `3988292384` |  | Reflected CRC-32 polynomial |
 | `AZOS_MARCH_ZERO` | `0x00000000u` | `0` |  | Word patterns of the March C- test |
 | `AZOS_MARCH_ONE` | `0xFFFFFFFFu` | `4294967295` |  | Word patterns of the March C- test |
 | `AZOS_PORT_SLOT_HEADER` | `2u` |  | bytes | Bytes of the length field that precedes each queuing-port message slot |
@@ -5234,7 +5232,6 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `CIGI_MAGIC` | `0x8000u` | `32768` |  | Byte-swap magic number as written by the sender |
 | `CIGI_MAGIC_SWAPPED` | `0x0080u` | `128` |  | The magic number read with the wrong byte order |
 | `CIGI_HEADER_BYTES` | `2u` |  | bytes | Packet ID and Packet Size |
-| `CIGI_TICK_S` | `1.0e-5` |  | s | Timestamp unit: 10 us |
 | `CIGI_US_PER_TICK` | `10u` |  | us | Microseconds per timestamp tick |
 | `CIGI_COMPONENT_WORDS` | `6u` |  |  | Component Data words in a Component Control packet, count |
 | `CIGI_VERSION_OFFSET` | `2u` |  | bytes | Byte of the major version in IG Control / Start of Frame |
@@ -5335,12 +5332,8 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `CIGI_HOTR_VALID_SHIFT` | `0u` |  |  | HAT/HOT Response byte 4 and HAT/HOT Extended Response byte 4, bit |
 | `CIGI_HOTR_TYPE_SHIFT` | `1u` |  |  | Response Type, bit |
 | `CIGI_HOTR_LSN_SHIFT` | `4u` |  |  | Host Frame Number LSN, 4 bits, bit |
-| `CIGI_IG_MODE_STANDBY` | `0u` |  |  | IG Mode value Standby |
 | `CIGI_IG_MODE_OPERATE` | `1u` |  |  | IG Mode value Operate |
-| `CIGI_IG_MODE_DEBUG` | `2u` |  |  | IG Mode value Debug |
-| `CIGI_ENTITY_INACTIVE` | `0u` |  |  | Entity State value Inactive |
 | `CIGI_ENTITY_ACTIVE` | `1u` |  |  | Entity State value Active |
-| `CIGI_HOT_TYPE_HAT` | `0u` |  |  | HAT/HOT Request Type value HAT |
 | `CIGI_HOT_TYPE_HOT` | `1u` |  |  | HAT/HOT Request Type value HOT |
 | `CIGI_HOT_TYPE_EXTENDED` | `2u` |  |  | HAT/HOT Request Type value Extended |
 | `CIGI_HOT_COORD_GEODETIC` | `0u` |  |  | HAT/HOT Request Coordinate System value Geodetic |
@@ -5348,7 +5341,6 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `CIGI_CLASS_ENTITY` | `0u` |  |  | Component Class value Entity |
 | `CIGI_CLASS_VIEW` | `1u` |  |  | Component Class value View |
 | `CIGI_CLASS_SYSTEM` | `13u` |  |  | Component Class value System |
-| `CIGI_LAYER_GROUND_FOG` | `0u` |  |  | Weather layer identifier Ground Fog |
 | `CIGI_LAYER_CLOUD1` | `1u` |  |  | Weather layer identifier Cloud 1 |
 | `CIGI_LAYER_RAIN` | `4u` |  |  | Weather layer identifier Rain |
 | `CIGI_CLOUD_NONE` | `0u` |  |  | Cloud Type value None |
@@ -5499,7 +5491,6 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `DT_XFER_CAP_KGH` | `300.0` |  | kg/h | Delivery of one transfer pump (main tank to its supply tank) |
 | `DT_LEAK_DEFAULT_KGH` | `150.0` |  | kg/h | Default leak rate of the main tank for "fault fuel main leak" |
 | `DT_LEAK_MAX_KGH` | `2000.0` |  | kg/h | Largest leak rate accepted by the command |
-| `DT_FUEL_DENSITY` | `0.80` |  | kg/l | Fuel density used to report volumes |
 | `DT_FF_MAX_KGH` | `200.0` |  | kg/h | Fuel mass flow at full fuel demand (wf = 1) |
 | `DT_BOOST_PRESS_BAR` | `1.2` |  | bar gauge | Engine-inlet fuel pressure with the boost pump running and a clean filter |
 | `DT_SUCTION_PRESS_BAR` | `0.25` |  | bar gauge | Engine-inlet fuel pressure with the boost pump failed (engine-driven pump suction feed) |
@@ -5842,7 +5833,6 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `IG_LAT_LIMIT_DEG` | `90.0` |  | deg | (Geodesy) |
 | `IG_ELEV_MIN_M` | `(-500.0)` |  | m | (Geodesy) |
 | `IG_ELEV_MAX_M` | `9000.0` |  | m | (Geodesy) |
-| `IG_DEFAULT_PORT` | `47100u` |  |  | UDP port the IG listens on |
 | `IG_PORT_MAX` | `65535L` |  |  | (Network) |
 | `IG_DECIMAL` | `10` |  |  | Number base of ports in the command text |
 | `IG_MSG_MAX_BYTES` | `1400u` |  | bytes | Largest message: one Ethernet frame less IP and UDP headers |
@@ -6004,7 +5994,6 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `NZP_ISA_T0_K` | `PHYS_T0_K` | `288.15` |  | ISA sea-level temperature (PHYS_T0_K), K |
 | `NZP_C_TO_K` | `PHYS_C_TO_K` | `273.15` |  | Celsius to kelvin offset (PHYS_C_TO_K), K |
 | `NZP_FT` | `0.3048` |  | m | Foot |
-| `NZP_KT` | `0.514444` |  | m/s | Knot (1852 m per hour, rounded to the micrometre per second) |
 | `NZP_MG` | `(1.0e-3 * NZP_G)` | `0.00980665` | m/s^2 | Milli-g (1e-3 NZP_G) |
 | `NZP_PER_HOUR` | `(1.0 / 3600.0)` | `0.000277778` |  | Per hour to per second, h/s |
 | `NZP_SQRT_HOUR` | `60.0` |  |  | sqrt(3600 s): unit/sqrt(h) to unit/sqrt(s), sqrt(s/h) |
@@ -6271,7 +6260,6 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `PAD_ENG_DOWN_HOLD_S` | `1.0` |  | s | D-pad down hold time before the engine switches step down |
 | `PAD_LEVER_DETENT` | `0.5` |  | 0..1 | Collective lever position of the hold detent |
 | `PAD_TRIG_PRESSED` | `0.12` |  |  | Trigger travel above which L2 / R2 count as pressed buttons |
-| `PAD_WOW_GROUND` | `0.5` |  |  | Weight on wheels above which the aircraft counts as on the ground |
 | `PAD_STOP_RATE_FACTOR` | `0.25` |  | fraction | Lever rate kept while pushing up beyond the soft stop |
 | `PAD_STOP_PUSH_RANGE` | `0.05` |  | 0..1 | Lever travel beyond the soft stop at which the push cue is at full level |
 | `PAD_DETENT_BAND` | `0.025` |  | 0..1 | Half-width of the detent band on the lever |
@@ -6311,7 +6299,6 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `PAD_ROTOR_R` | `5.1` |  | m | Main rotor radius |
 | `PAD_ROTOR_SIGMA` | `0.075` |  |  | Main rotor solidity |
 | `PAD_OMEGA0` | `41.5` |  | rad/s | Main rotor speed at 100 % |
-| `PAD_BLADES` | `4.0` |  |  | Main rotor blades |
 | `PAD_RHO0` | `1.225` |  | kg/m^3 | Sea-level air density |
 | `PAD_VH` | `11.5` |  | m/s | Hover induced velocity |
 | `PAD_TWO_PI` | `6.283185307179586` |  | rad | Two pi |

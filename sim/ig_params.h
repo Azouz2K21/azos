@@ -192,13 +192,6 @@
 /* ---- Network --------------------------------------------------------------------------------- */
 
 /**
- * UDP port the IG listens on.
- *
- * CIGI defines none. Source: assumed. Status: assumed.
- */
-#define IG_DEFAULT_PORT 47100u
-
-/**
  * (Network).
  *
  * Source: standard: RFC 768, 16-bit UDP port number.
