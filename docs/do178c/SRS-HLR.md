@@ -245,6 +245,260 @@ rotor (one servo).
 - **Allocation:** kernel, `ports/host`
 - **DAL:** A
 
+### HLR-AZOS-030 Module schedules
+
+- **Requirement:** AZOS shall support up to AZOS_MAX_SCHEDULES module schedules, each selecting
+  the schedule-table entries and slack processes that run and, optionally, its own partition
+  tick windows, and shall check every schedule at initialisation against the rules of
+  HLR-AZOS-001 and HLR-AZOS-005.
+- **Rationale:** ARINC 653 Part 2 multiple module schedules: ground-only functions (maintenance)
+  get their own time plan without changing the flight schedule.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-031 Module schedule change
+
+- **Requirement:** AZOS shall let a partition with schedule-change authority request another
+  schedule; the change shall take effect only at a major-frame boundary, after which the
+  release accounting, watchdog monitoring and warm starts shall follow the new schedule.
+- **Rationale:** A change in the middle of a major frame would break the time partitioning
+  and the release-sequence monitoring.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-032 Module schedule status
+
+- **Requirement:** AZOS shall give the active and next schedule, the number of schedules, the
+  number of changes, the major frame of the last change and the schedule names.
+- **Rationale:** ARINC 653 GET_MODULE_SCHEDULE_STATUS; the ground station shows the plan in use.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-035 Memory regions
+
+- **Requirement:** AZOS shall accept a table of up to AZOS_MAX_REGIONS memory regions, each owned
+  by one partition and readable by a configured set of others, reject at initialisation regions
+  that are malformed or overlap each other, the AZOS instance or the port table, and decide for
+  any partition and address range whether a read or write is allowed.
+- **Rationale:** Space partitioning (ARINC 653, DO-178C robust partitioning): a partition's data
+  is protected from the others.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-036 Memory protection unit hook
+
+- **Requirement:** AZOS shall have the processor port program its memory protection unit for a
+  partition each time a different partition is entered, and for no partition before any
+  partition is started.
+- **Rationale:** The hardware enforces space partitioning; switching only on a change of
+  partition keeps the overhead low.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-037 Service buffer checks
+
+- **Requirement:** Every AZOS port service shall check that the calling partition may read the
+  message it passes and write every output it is given, and shall refuse the call
+  (AZOS_E_ACCESS) and report a memory error otherwise.
+- **Rationale:** A kernel service running with supervisor rights must not be used to read or
+  write another partition's memory.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-038 Memory fault reporting
+
+- **Requirement:** AZOS shall provide a buffer check service and a memory fault entry for the
+  port's protection fault handler; both shall report a memory error to the health monitor
+  attributed to the running partition and process with the region concerned.
+- **Rationale:** A memory protection violation is handled by the health monitor like any other
+  partition error.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-040 Stack monitoring
+
+- **Requirement:** When the port provides stack services, AZOS shall measure the stack used by
+  each release, keep the last value and the high-water mark of every process, and report a
+  stack error when a release exceeds the process's stack budget.
+- **Rationale:** Stack overflow is a common cause of memory corruption; measured margins are
+  needed for the stack usage analysis.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-041 CBIT: processor known-answer tests
+
+- **Requirement:** AZOS shall run, in slack time, known-answer tests of the processor: integer
+  addition, subtraction, logic, shifts and rotation, multiplication and division (32 and 64
+  bits, signed and unsigned), binary32 and binary64 arithmetic including denormals, NaN and
+  infinity, and register bit patterns; a failure shall be logged with its own fault code and
+  reported as a hardware error. A verification hook shall force one check to fail.
+- **Rationale:** Continuous BIT of the processor (DO-254/ARP 4754A latent failure coverage).
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-042 CBIT: timer cross-check
+
+- **Requirement:** When the port provides a reference clock independent of the tick, AZOS shall
+  compare, in slack time, the AZOS time elapsed with the reference time elapsed and log a timer
+  fault and report a hardware error when they differ by more than AZOS_CBIT_TIMER_TOL_US.
+- **Rationale:** A drifting or stalled tick timer would corrupt every time-triggered function.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-043 CBIT: RAM, code and configuration
+
+- **Requirement:** AZOS shall test, in bounded slack-time steps, all of its own RAM and every
+  memory region with a non-destructive March C- test, and the code image and the configuration
+  tables against CRC-32 references taken at initialisation; each failure shall be logged with
+  its own fault code and reported (hardware, image or configuration error).
+- **Rationale:** Continuous BIT detects latent memory faults and corruption of code or tables in
+  operation, with full coverage over a measured cycle.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-044 CBIT: scheduling and results table
+
+- **Requirement:** AZOS shall run the CBIT tests selected by the configuration, one bounded step
+  per tick in the time left after the slack processes, in turn and no more often than each
+  test's period, and shall keep for every test its period, verdict, last run time, runs,
+  failures, completed full-coverage cycles, last cycle time, coverage and last failure detail.
+- **Rationale:** The tests must not disturb the schedule; the results table shows that the
+  tests run and how long full coverage takes.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-045 CBIT: watchdog
+
+- **Requirement:** AZOS shall check, in slack time, that the watchdog is serviced once per major
+  frame within a window of half to twice the major frame, as seen by AZOS and by the port's
+  watchdog, and log a watchdog fault otherwise.
+- **Rationale:** A watchdog serviced too often or never is a latent failure of the last line of
+  defence.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-046 Partition processor time
+
+- **Requirement:** AZOS shall measure the processor time used by each partition's releases and
+  slack steps and give, for every partition, its last and largest share of a major frame and,
+  for every process, its smallest, largest and average execution time.
+- **Rationale:** Time partitioning is verified by measurement; the margins are shown to the
+  crew and maintenance.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-047 CBIT: stacks and guard words
+
+- **Requirement:** AZOS shall check, in slack time, the stack high-water mark of every process
+  against its budget and the guard words at both ends of the AZOS instance, and log a stack
+  fault (reporting a stack error for a damaged guard word).
+- **Rationale:** Detects a stack that overflowed into neighbouring data and damage to the kernel
+  state.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-048 CBIT: traps
+
+- **Requirement:** When the port counts unexpected traps and exceptions, AZOS shall check the
+  count in slack time and log a trap fault and report a hardware error for every increase.
+- **Rationale:** An unexpected exception is evidence of a hardware or software fault even when
+  it was recovered.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-050 Identification
+
+- **Requirement:** AZOS shall reject a configuration that does not carry the expected format and
+  shall give the kernel version, the configuration part number, the configuration CRC and the
+  code image CRC.
+- **Rationale:** Configuration management: the loaded software and tables can be identified on
+  the aircraft (DO-178C 11.4, 11.16).
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-052 Host port services
+
+- **Requirement:** The host port shall model the optional processor services on a desktop
+  computer: memory protection checks, stack painting and measurement, the code image, a window
+  of non-volatile memory, a reference clock and watchdog view from the simulator's backplane,
+  and a trap counter for fault injection.
+- **Rationale:** Every kernel function can be run and tested in simulation.
+- **Allocation:** `ports/host`
+- **DAL:** A
+
+### HLR-AZOS-053 Byte-order helpers
+
+- **Requirement:** AZOS shall provide services that load and store 16-, 32- and 64-bit unsigned
+  values in little-endian and big-endian byte order at any byte address, whatever the
+  processor's own byte order.
+- **Rationale:** Records in non-volatile memory and on data links have one defined layout on
+  every processor.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-054 Project types
+
+- **Requirement:** The kernel and its ports shall use only the project types of azos_types.h
+  (fixed-size integers, binary32 and binary64, boolean, character and size), mapped by each
+  port's azos_port_types.h and checked for size and signedness at compile time, and shall
+  provide a defined conversion of a 32-bit pattern to a signed value.
+- **Rationale:** MISRA C Dir 4.6 and AUTOSAR Platform_Types: the size of every object is known
+  and the same on every processor.
+- **Allocation:** kernel, `ports/host`
+- **DAL:** A
+
+### HLR-AZOS-055 Fault record
+
+- **Requirement:** AZOS shall record every fault in a record of eight fields: time (us), fault
+  code, severity, source (module, partition, process), file ID, function (name in RAM, CRC-16
+  of the name in non-volatile memory), line and a signed detail, each record protected by a
+  CRC-16, and shall provide AZOS_FAULT to record a fault at the place of the call.
+- **Rationale:** Maintenance must know exactly where and when each fault was detected.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-056 Active faults
+
+- **Requirement:** AZOS shall log a fault only when it becomes active (first detection, or
+  detection after it was cleared), keep a table of up to AZOS_FAULT_ACTIVE_MAX active faults
+  with occurrence counts and first and last detection times, and let only authorised partitions
+  or the supervisor clear faults and erase the log.
+- **Rationale:** A fault that persists does not flood the log; its occurrences are still
+  counted.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-057 Fault log overflow
+
+- **Requirement:** When the RAM fault log of AZOS_FAULT_LOG_DEPTH records is full, AZOS shall
+  overwrite the oldest record, count the overwritten records and log the overflow as a fault of
+  its own; a full active-fault table shall also be logged as a fault.
+- **Rationale:** The newest faults matter most; a lost record is never silent.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-058 Fault log persistence
+
+- **Requirement:** When the port provides non-volatile memory, AZOS shall copy every fault record
+  to a ring in it in slack time, one record per tick, write all pending records before a module
+  reset, continue the ring after a restart, and let maintenance read the records back with
+  their CRC checked.
+- **Rationale:** Faults survive a reset or power loss for the maintenance read-out.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-059 Fault catalogue and file table
+
+- **Requirement:** AZOS shall define every kernel fault code with its name, severity and meaning
+  in one catalogue and every source file ID in one file table, accept an application catalogue
+  of codes in the HAL and application ranges, log an unknown code as a fault of its own, and
+  route every health-monitor error (detected by the kernel or reported by an application)
+  through the fault log with a code that tells the detection point.
+- **Rationale:** One central list of faults and files that all partitions and the ground station
+  share.
+- **Allocation:** kernel
+- **DAL:** A
+
 ## 3 Hardware abstraction layer
 
 ### HLR-HAL-001 Platform independence

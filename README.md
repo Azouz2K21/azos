@@ -265,6 +265,13 @@ relay; lanes A and C keep flying. The chart compares each lane's servo command w
 
 ![FCS tab: lane B failed and disengaged](docs/images/lanes.png)
 
+**Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
+lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
+and timeline show every process of the FLIGHT schedule at its tick, with budgets and measured
+times; one budget overrun on the loaded desktop host is logged as a caution.
+
+![OS tab: schedule, major-frame timeline, CBIT results and fault log of lane B](docs/images/os.png)
+
 ## What is inside
 
 ```
@@ -291,6 +298,27 @@ released by a static schedule table, in every minor frame, in selected minor fra
 per major frame (or every N major frames). Sampling and queuing ports between partitions,
 execution budgets, a health monitor with per-partition rules (log, restart the partition, reset
 the module), a watchdog, configuration CRC, an event log and slack-time background processes.
+
+Kernel 1.1.0 adds what a certifiable partitioned RTOS (ARINC 653, DO-178C level A) is expected
+to have. *Module schedules*: up to four schedule tables (here FLIGHT and MAINT), switched only at
+a major-frame boundary by an authorised partition. *Space partitioning*: each partition's data
+is a memory region; every port service checks the caller's buffers against the regions, and the
+processor port is told to load its MPU on every partition switch (the host port models the MPU
+in software). *Monitoring*: stack use and high-water mark of every process, processor time of
+every partition, minimum, maximum and average execution times. *Central fault log*: every fault
+is one record of time, code, severity, source (lane, partition, process), file, function, line
+and detail, written with `AZOS_FAULT(os, code, detail)`, protected by a CRC-16, logged once while
+active, kept in a 64-record RAM ring that reports its own overflow and copied to NVM in slack
+time so it survives a reset; codes and file IDs come from central catalogues
+(`azos_faults.h`, `azos_files.h`). *Continuous BIT* in the time left after the slack processes:
+a March test over all kernel and partition RAM, CRC-32 of the code image and configuration,
+processor known-answer tests (integer, shifts, multiply and divide, floating point with
+denormals, NaN and infinity), a timer cross-check against an independent clock, the watchdog
+window, stack guards and the trap counter, each with its own fault code. *Identification* of
+the kernel version, configuration part number and CRCs, and project types (`azos_types.h`).
+The ground station's **OS** tab shows all of it per lane: the schedule of every process with its
+rate, release times, budget and measured times, a timeline of one major frame, partition time,
+the CBIT results table and the fault log (`fault os <lane> trap|cpu` injects a fault).
 
 **Hardware abstraction layer** (`hal/include/hal.h`). The flight software reaches hardware only
 through a table of function pointers: sensors, cockpit, servo commands and engage relay, engine

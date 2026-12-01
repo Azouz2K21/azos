@@ -57,7 +57,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "env":{"wind_from":230,"wind_speed":16,"turb":0.6,"shear":0.16,"gust_amp":10,"gust_period":5,
         "oat":15,"elev":0,"vis":3000,"cloud_base":400,"cloud_cover":0.95,"rain":0.8,"hour":17,
         "dens_alt":400,"sigma":0.962,"microburst":{"n":2739,"e":593,"radius":400,"speed":8}},
- "geo":{"lat":47.4479420,"lon":-122.3102760,"elev":119.10,"name":"KSEA RWY 16L","terrain":true}}
+ "geo":{"lat":47.4479420,"lon":-122.3102760,"elev":119.10,"name":"KSEA RWY 16L","terrain":true},
+ "os":[{"id":"A","state":"RUNNING", ...see "OS view"...}]}
 ```
 
 - `modes.hover`: phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing
@@ -88,6 +89,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `lat`, `lon`: origin, degrees WGS84, 7 decimals. `elev`: origin elevation, metres above mean
   sea level. `name`: free text (may be empty). `terrain`: a terrain grid is loaded (otherwise
   the ground is flat at the origin's elevation). Default: `52.0`, `5.0`, `0`, `AZOS pad`.
+
+- `os`: the AZOS operating system of each lane; see "OS view" below.
 
 `mission` (flight management, from the first engaged lane):
 
@@ -120,6 +123,60 @@ The order of `signals` is the order of the values in every `frame` message. A si
   (m, 0 once descending).
 - `draft`: waypoints entered with `route add` and not uploaded yet. `uploaded`: the last route
   sent to the lanes (upload number, origin elevation, CRC, waypoints) or `null`.
+
+### OS view: `os_config` (sent on connect and when a lane boots, halts or is switched off)
+
+The static AZOS tables of every lane, read from its configuration (`sim/os_json.c`):
+
+```json
+{"type":"os_config","tick_us":625,"ticks_per_minor":10,"minors_per_major":4,"major_us":25000,
+ "cbit":["RAM","CODE","CONFIG","CPU","TIMER","WDG","STACK","TRAP"],
+ "lanes":[{"id":"A","valid":true,"version":"1.1.0","ident":"AZOS-FCS-CFG AZOS-FCS 1.1.0",
+   "config_crc":"C80DCC5C","image_crc":"D4C4E83D","module_id":0,"cbit_mask":255,
+   "partitions":[{"name":"FCS","dal":"A","window":31}],
+   "processes":[{"name":"input","part":0,"minor_mask":15,"tick":0,"major_period":1,"major_phase":0,
+                 "budget_us":300,"critical":true,"stack_bytes":8192}],
+   "slack":[{"name":"health_slack","part":2}],
+   "schedules":[{"name":"FLIGHT","processes":65535,"slack":1,"warm_start":0,"windows":null}],
+   "regions":[{"name":"p0","owner":0,"readers":0,"bytes":5120}]}]}
+```
+
+- `valid` is false while the lane is off or booting (no other field then).
+- `window`, `minor_mask`, `processes`, `slack`, `warm_start`, `readers` are bit masks as in
+  `azos.h`. A schedule's `windows` (one tick mask per partition) is `null` when it uses the
+  partitions' own windows. A process is released at tick `tick` of every minor frame `m` with bit
+  `m` set in `minor_mask`, in major frames where `major_count % major_period == major_phase`.
+
+### OS view: `os` in `status`
+
+```json
+"os":[{"id":"A","state":"RUNNING","time_us":21250000,"major":850,"load":12,"load_max":31,
+  "sched":{"cur":0,"next":0,"switches":0,"last_major":0},
+  "parts":[{"mode":"NORMAL","cpu":11,"cpu_max":24,"restarts":0}],
+  "procs":[{"rel":3400,"over":0,"missed":0,"last":12,"max":60,"min":0,"avg":9,"stack":256,
+            "stack_max":256,"on":true}],
+  "cbit":[{"v":"PASS","period":1,"last_us":21249375,"runs":8304,"fails":0,"cycles":18,
+           "cycle_us":898125,"coverage":27960,"detail":0}],
+  "flog":{"records":1,"held":1,"overflows":0,"repeats":2,"active":1,"worst":"CAUTION",
+          "nvm_depth":64,"nvm_records":1,"nvm_held":1,"nvm_pending":0,"nvm_errors":0,"nvm_lost":0,
+          "latest":[{"t_us":39007000,"code":2,"name":"AZOS_FLT_BUDGET","sev":"CAUTION","src":4353,
+                     "file":"kernel/src/azos_core.c","func":"release_processes","func_crc":58872,
+                     "line":413,"detail":499}],
+          "nvm_latest":[...same fields, "func" is ""...],
+          "active_list":[{"code":2,"name":"AZOS_FLT_BUDGET","src":4353,"sev":"CAUTION","n":3,
+                          "first_us":39007000,"last_us":44360000}]}}]
+```
+
+- `state`: `RUNNING`, `HALTED`, or `BOOT` / `OFF` (no other field then). `load`, `cpu`: share of
+  the last major frame in 0.1 %; `load_max`, `cpu_max`: largest share.
+- `procs[]` follow `os_config.processes`; times in us, stack in bytes; `on`: released.
+- `cbit[]` follow `os_config.cbit`: verdict `NOT_RUN`, `PASS`, `FAIL`, `UNAVAILABLE`; `period`
+  in ticks; `cycles` full-coverage cycles and `cycle_us` the time of the last one; `coverage` in
+  bytes (RAM, CODE, CONFIG) or checks; `detail` of the last failure.
+- `flog.latest`: the newest RAM fault records (at most 12), `nvm_latest` the newest records kept
+  in non-volatile memory (at most 6; they survive a lane reset and carry only the CRC-16 of the
+  function name). `src` = lane << 12 | partition << 8 | process (partition 15: the module,
+  process 255: none). Severities: `INFO`, `ADVISORY`, `CAUTION`, `WARNING`, `FATAL`.
 
 ### `scenarios` (sent on connect and in reply to `scn list`)
 
@@ -166,6 +223,7 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
 | `fault lane <A\|B\|C> <none\|halt\|hardover\|babble>` | Lane processor fault |
+| `fault os <A\|B\|C> <trap\|cpu> [check]` | AZOS fault: an unexpected trap, or processor known-answer check `check` (1-16, default 1) forced to fail. Both are found by CBIT and end in a module reset; the record stays in the lane's NVM fault log. |
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow>` | Actuator fault |
