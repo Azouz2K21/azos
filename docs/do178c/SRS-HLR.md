@@ -260,8 +260,8 @@ rotor (one servo).
 ### HLR-HAL-002 Device inputs with validity
 
 - **Requirement:** Each HAL input service (IMU, AHRS, air data, radar altimeter, GNSS, inceptors,
-  rotor speed, engines, actuator feedback, power, cockpit) shall return the latest data of its
-  device and a status that tells whether the device reports them valid.
+  rotor speed, engines, actuator feedback, power, cockpit, magnetometer) shall return the latest
+  data of its device and a status that tells whether the device reports them valid.
 - **Rationale:** The application never uses data a device has declared invalid.
 - **Allocation:** `hal/sitl`
 - **DAL:** A
@@ -466,7 +466,8 @@ rotor (one servo).
 ### HLR-FCS-021 Velocity and position
 
 - **Requirement:** Each lane shall provide position, north-east velocity, velocity in the heading
-  frame and ground speed from the voted GNSS, valid only while the GNSS is valid.
+  frame and ground speed from a complementary filter of the inertial accelerations corrected
+  toward the voted GNSS (HLR-FCS-114), valid while the GNSS has been used within the last 5 s.
 - **Rationale:** Translational rate command, position hold and navigation need velocity and
   position.
 - **Allocation:** P0
@@ -476,7 +477,8 @@ rotor (one servo).
 
 - **Requirement:** Each lane shall estimate altitude and vertical speed with a complementary
   filter that integrates the vertical acceleration and is corrected toward the GNSS altitude
-  and vertical speed, or toward the barometric values without GNSS.
+  and vertical speed (below 50 m radar height, toward a ground elevation estimate plus the radar
+  height), or toward the barometric values corrected for their bias without GNSS.
 - **Rationale:** The vertical axis needs a smooth, low-lag vertical speed.
 - **Allocation:** P0
 - **DAL:** A
@@ -484,8 +486,9 @@ rotor (one servo).
 ### HLR-FCS-023 Height above ground, airspeed and load factor
 
 - **Requirement:** Each lane shall provide height above ground (the radar altimeter when valid and
-  in range, otherwise altitude minus the last ground elevation), airspeed (indicated airspeed,
-  or ground speed without air data) and load factor.
+  in range, otherwise altitude minus the last ground elevation), airspeed (calibrated airspeed
+  from the raw pressures; while it is declared unreliable, the airspeed predicted from the
+  velocity and wind; without either, ground speed) and load factor.
 - **Rationale:** Landing, autorotation, flight phases and protections depend on these values.
 - **Allocation:** P0
 - **DAL:** A
@@ -984,3 +987,216 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
   margins.
 - **Allocation:** P3 (P0, P1 and P2 publish their parts)
 - **DAL:** D
+
+## 13 FCS: input conditioning, raw sensors and navigation monitors
+
+The requirements of this section make the software tolerate realistic sensor noise and errors
+(white noise, bias, scale factor, quantisation, rotor vibration, latency, dropouts, contact
+bounce) without nuisance failures, while it still detects real faults. Every detection has its
+own fault code (HLR-FCS-112). The numbers are in `apps/fcs/include/fcs_filter_params.h` and
+`apps/fcs/include/fcs_nav_params.h`; the sensor error models the software was tuned against are
+described in `docs/design/noise-models.md`.
+
+### HLR-FCS-100 Sensor input conditioning
+
+- **Requirement:** Each lane shall filter its own sensor readings before it sends them on the
+  CCDL: body rates and accelerations through a notch at the main-rotor blade-passage frequency
+  (4 per revolution) scheduled with the voted rotor speed, accelerations also through a 10 Hz
+  low-pass, and the turbine outlet temperature through a lead-lag that cancels the
+  thermocouple lag.
+- **Rationale:** Rotor vibration and sensor noise must not reach the voting monitors, the
+  control laws or the engine limiters; a lagging TOT makes the topping loop overshoot.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-101 Pilot inceptor conditioning
+
+- **Requirement:** Each lane shall remove one-sample spikes from its inceptor readings and
+  low-pass filter them, and shall shape the voted cyclic and pedal through a dead band with
+  hysteresis and the collective detent with hysteresis, so that inceptor noise alone neither
+  commands the aircraft nor takes it out of an automatic mode.
+- **Rationale:** Potentiometer noise, interference and hand tremor at the edge of a dead band
+  would otherwise toggle pilot override and hold modes.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-102 Cockpit button debounce
+
+- **Requirement:** Each lane shall act on a voted cockpit pushbutton press at most once per
+  350 ms lockout and shall report a button pressed without a break for 5 s as stuck.
+- **Rationale:** Contact bounce must not toggle a mode twice; a stuck button is found before it
+  is needed.
+- **Allocation:** P0, P2 (report)
+- **DAL:** A
+
+### HLR-FCS-103 Sensor invalid persistence
+
+- **Requirement:** Each lane shall report a sensor group of a lane as invalid to health
+  monitoring only after that lane's reading has been invalid for the persistence time of the
+  group (100 ms to 5 s), with its own fault code, separate from a sensor failed by the vote.
+- **Rationale:** GNSS dropouts and single bad frames are normal and must not raise failures; a
+  lasting loss is still reported.
+- **Allocation:** P0, P2 (report)
+- **DAL:** A
+
+### HLR-FCS-104 Air data from raw pressures
+
+- **Requirement:** Each lane shall compute the calibrated airspeed (compressible flow), the ISA
+  pressure altitude and the pressure vertical speed from its own static and total pressures,
+  and the Mach number and true airspeed from them and the air temperature; a pressure that is
+  not finite or out of range shall make the lane's air data invalid at once and be reported
+  after 100 ms.
+- **Rationale:** The air-data sensors are raw transducers; the conversion and its range checks
+  are the flight software's.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-105 Air temperature and density altitude
+
+- **Requirement:** Each lane shall derive the static air temperature from the total air
+  temperature probe, vote it over the lanes with a valid probe, report a probe out of range or
+  differing from the vote by more than 5 deg C for 10 s, report a pitot or probe heater
+  current below 1 A for 2 s, and provide outside air temperature, true airspeed and density
+  altitude.
+- **Rationale:** True airspeed, density altitude and the wind estimate need the temperature; a
+  failed heater leads to icing of the probe.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-106 IMU health monitoring
+
+- **Requirement:** Each lane shall report and invalidate its own IMU when the IMU status word
+  shows a saturation or a BIT failure, when its self-test fails, or when its temperature has
+  been outside -40 to 85 deg C for 1 s.
+- **Rationale:** The IMU's own monitoring finds failures the cross-lane vote finds late or not
+  at all (a common temperature drift, a saturated axis).
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-107 IMU frozen-data detection
+
+- **Requirement:** Each lane shall latch its own IMU as frozen, report it and invalidate it when
+  its raw sample has stayed identical for 100 ms while the voted IMU moved.
+- **Rationale:** A frozen IMU output is plausible to range checks and, while the aircraft is
+  steady, to the vote.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-108 Magnetometer monitoring
+
+- **Requirement:** Each lane shall report and invalidate its own magnetometer when the field
+  strength differs from the expected strength by more than 30 % for 1 s, or when its raw
+  sample has stayed identical for 1 s while the voted field changed.
+- **Rationale:** A disconnected, saturated or frozen magnetometer must not reach the heading
+  monitor.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-109 Vote tolerances for sensor errors
+
+- **Requirement:** Each lane shall widen the radar-altimeter miscompare threshold in proportion
+  to the voted height and shall not count airspeed and pressure vertical-speed miscompares
+  below 15 m/s voted airspeed.
+- **Rationale:** The radar-altimeter error grows with height and rotor downwash corrupts the
+  pitot-static system at low speed; fixed thresholds would fail healthy sensors.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-110 Wind estimate
+
+- **Requirement:** Each lane shall estimate the horizontal wind as the GNSS-aided velocity minus
+  the true airspeed along the heading, filtered with a 60 s time constant, only while the
+  airspeed is above 15 m/s, valid and consistent with the estimate.
+- **Rationale:** The wind is needed to predict the airspeed for the airspeed monitor and for the
+  crew; a failing airspeed sensor must not corrupt it.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-111 Magnetic heading
+
+- **Requirement:** Each lane shall compute a true heading from the voted magnetometer, tilt
+  compensated with the voted roll and pitch and corrected for the magnetic declination, while
+  bank and pitch are below 40 deg.
+- **Rationale:** An independent heading source to monitor the AHRS heading.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-112 Detection reporting
+
+- **Requirement:** Health monitoring shall report each conditioning and navigation detection of
+  HLR-FCS-100 to HLR-FCS-119 with its own fault code, active while the detection is.
+- **Rationale:** Maintenance must be able to tell the detections apart; no detection is a silent
+  flag.
+- **Allocation:** P2 (P0 publishes the detections)
+- **DAL:** B
+
+### HLR-FCS-113 Filter integrity
+
+- **Requirement:** Each lane shall reset a conditioning filter whose output is not finite, pass
+  the unfiltered value for that frame and report it, and shall bypass the rotor notch and
+  report it when the voted rotor speed is invalid after the first second of operation.
+- **Rationale:** A filter must not hold a corrupted state, and a notch at a wrong frequency
+  adds phase lag without removing the vibration.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-114 Navigation filters
+
+- **Requirement:** Each lane shall estimate velocity, position and altitude with complementary
+  filters of the inertial accelerations corrected toward the voted GNSS, with the GNSS latency
+  compensated, and shall coast on the inertial solution for up to 5 s without GNSS.
+- **Rationale:** GNSS noise and its 10 Hz update must not reach the hold modes; short GNSS
+  outages must not drop them.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-115 Airspeed reliability
+
+- **Requirement:** Each lane shall declare the airspeed unreliable when it has differed from the
+  airspeed predicted from the GNSS-aided velocity and the wind estimate by more than 10 m/s for
+  3 s, report it, and clear the declaration after 10 s of agreement.
+- **Rationale:** A blocked pitot or static port gives a plausible but wrong airspeed in all
+  lanes at once, which the vote cannot find.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-116 Barometric altitude and vertical-speed reliability
+
+- **Requirement:** Each lane shall declare the pressure altitude unreliable when, corrected for
+  its bias, it has differed from the GNSS altitude by more than 60 m for 5 s, and the pressure
+  vertical speed unreliable when it has differed from the GNSS vertical speed by more than
+  3 m/s plus 20 % for 5 s; each shall be reported and cleared after 10 s of agreement.
+- **Rationale:** A blocked static port freezes the pressure altitude and vertical speed in all
+  lanes at once.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-117 Heading cross-check
+
+- **Requirement:** Each lane shall report a heading disagreement when the magnetic heading has
+  differed from the AHRS heading by more than 10 deg for 5 s, cleared after 10 s of
+  agreement.
+- **Rationale:** A slow AHRS heading drift common to all lanes is not found by the vote.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-118 GNSS gating and navigation reset
+
+- **Requirement:** Each lane shall reject GNSS samples outside a position and velocity gate,
+  report rejection lasting 1 s, reset the navigation filter to the GNSS after 2 s of rejection
+  or when its estimate is not finite, report the reset, and shift the position and altitude
+  hold references by the step the reset makes in the estimate.
+- **Rationale:** A GNSS jump must not move the aircraft, a diverged filter must recover, and a
+  reset must not be flown as a step command.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-119 Engine sensor conditioning and exceedance persistence
+
+- **Requirement:** Each lane shall compensate the TOT thermocouple lag (HLR-FCS-100) and shall
+  report an engine exceedance (TOT, torque, N1) only after it has persisted (1 s for TOT,
+  0.5 s for torque and N1).
+- **Rationale:** Sensor noise around a limit must not raise exceedance alerts, while a real
+  exceedance is still reported.
+- **Allocation:** P0 (TOT compensation), P1 (exceedances)
+- **DAL:** A

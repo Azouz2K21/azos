@@ -30,6 +30,7 @@
 #define FNP_BARO_TAU 60.0f              /**< Barometric-minus-GNSS altitude bias estimator time constant, s. */
 #define FNP_BARO_INIT FCS_FRAMES(1000u) /**< Frames with GNSS and air data valid before the barometric bias is initialised (1 s). */
 #define FNP_RADALT_MAX 400.0f           /**< Largest radar-altimeter height used, m (as before). */
+#define FNP_V_ALIGN FCS_FRAMES(1000u)   /**< Frames before a vertical filter started on an unbiased pressure altitude is valid (1 s: two FCP_RATE_TAU). */
 #define FNP_RA_AID_MAX 50.0f            /**< Radar-aided altitude below this radar height, m (low hover and landing: GNSS height noise of 1-2 m with multipath near the ground is too large). */
 #define FNP_GROUND_TAU 30.0f            /**< Ground elevation estimator time constant, s (averages GNSS height noise). */
 #define FNP_RA_STALE FCS_FRAMES(2000u)  /**< Frames without radar aiding after which the ground elevation estimate restarts (2 s). */

@@ -617,7 +617,11 @@ static void track_servos(fcs_p0_t *p0)
  *      take part in the output vote, each guidance state of the command message (GEQ_*) shall
  *      be set to the value vote of those lanes' states, the heading reference voted as an angle,
  *      so that a restarted lane computes the same command before it re-engages.
- * @trace HLR-FCS-016, HLR-FCS-018
+ * @llr LLR-FCS-OUT-102 In the same way, each slow navigation state (GEQ_RA_GROUND, GEQ_BARO_BIAS,
+ *      GEQ_WIND_N, GEQ_WIND_E) shall be set to the value vote of those lanes' states once this
+ *      lane has started that estimate itself (its ground elevation, barometric bias or wind
+ *      estimate held), so that a restarted lane does not wait for its 30 to 60 s time constants.
+ * @trace HLR-FCS-016, HLR-FCS-018, HLR-FCS-114
  */
 static void equalize_guidance(fcs_lane_t *l, const bool use[HAL_LANES])
 {
@@ -644,6 +648,16 @@ static void equalize_guidance(fcs_lane_t *l, const bool use[HAL_LANES])
         p0->alt_ref = g[GEQ_ALT_REF];
         p0->psi_ref = g[GEQ_PSI_REF];
         p0->spd_ref = g[GEQ_SPD_REF];
+        if (p0->navf.ra_init) {
+            p0->navf.ra_ground = g[GEQ_RA_GROUND];
+        }
+        if (p0->navf.baro_init) {
+            p0->navf.baro_bias = g[GEQ_BARO_BIAS];
+        }
+        if (p0->navf.wind_init) {
+            p0->navf.wind_n = g[GEQ_WIND_N];
+            p0->navf.wind_e = g[GEQ_WIND_E];
+        }
     }
 }
 

@@ -226,7 +226,7 @@ static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const float in[GROUP
  * @llr LLR-FCS-VOT-102 With the voted airspeed below FCP_AIR_LOWSPEED the airspeed and pressure
  *      vertical-speed values shall not be compared (rotor downwash on the pitot-static system);
  *      every other value shall use the group threshold.
- * @trace HLR-FCS-103
+ * @trace HLR-FCS-012, HLR-FCS-109
  */
 static bool value_compared(fcs_sensor_group_t g, uint8_t e, const float voted[GROUP_MAX], float *thr)
 {

@@ -90,7 +90,7 @@ static bool declare(uint16_t *bad_n, uint16_t *ok_n, bool checked, bool bad, boo
  * @llr LLR-FCS-NAV-103 A horizontal filter reset shall set the velocity and position estimates
  *      and every delayed estimate to the voted GNSS velocity and position, and restart the
  *      settling count.
- * @trace HLR-FCS-114
+ * @trace HLR-FCS-114, HLR-FCS-118
  */
 static void horiz_reset(fcs_navf_t *f, const hal_gnss_t *g)
 {
@@ -130,7 +130,10 @@ static void horiz_reset(fcs_navf_t *f, const hal_gnss_t *g)
  *      frames shall report NF_GNSS_REJECT.
  * @llr LLR-FCS-NAV-106 Velocity and position shall be valid while the filter runs and the GNSS
  *      has been used within the last FNP_COAST frames (inertial coasting).
- * @trace HLR-FCS-114
+ * @llr LLR-FCS-NAV-117 A reset of a running filter to the GNSS shall add the step it makes in the
+ *      position estimate to the position-hold reference, so that position hold does not fly the
+ *      step.
+ * @trace HLR-FCS-114, HLR-FCS-118
  */
 static void horiz_filter(fcs_p0_t *p0)
 {
@@ -138,6 +141,9 @@ static void horiz_filter(fcs_p0_t *p0)
     fcs_nav_t *n = &p0->nav;
     const fcs_voted_t *v = &p0->v;
     bool gnss = v->ok[SG_GNSS];
+    float pn_old = f->pn;
+    float pe_old = f->pe;
+    bool shifted = false;
 
     if (!f->h_init) {
         if (gnss) {
@@ -170,6 +176,7 @@ static void horiz_filter(fcs_p0_t *p0)
             }
         } else if (gnss && ((uint32_t)f->settle_n < FNP_SETTLE)) {
             horiz_reset(f, &v->gnss); /* still aligning: take the GNSS */
+            shifted = true;
             dvn = 0.0f;
             dve = 0.0f;
             dpn = 0.0f;
@@ -203,10 +210,15 @@ static void horiz_filter(fcs_p0_t *p0)
             f->reset_hold = (uint16_t)FCP_EVENT_HOLD;
             if (gnss) {
                 horiz_reset(f, &v->gnss);
+                shifted = fcs_finite(pn_old) && fcs_finite(pe_old);
             } else {
                 f->h_init = false;
             }
         }
+    }
+    if (shifted) {
+        p0->pos_ref_n += f->pn - pn_old;
+        p0->pos_ref_e += f->pe - pe_old;
     }
     if (f->reset_hold > 0u) {
         f->faults |= NF_RESET;
@@ -245,11 +257,18 @@ static void horiz_filter(fcs_p0_t *p0)
  *      a first-order lag of FNP_GROUND_TAU, and the altitude reference shall be that estimate plus
  *      the radar height, compared with the current altitude estimate (radar-aided height: GNSS
  *      long-term, radar altimeter short-term).
+ * @llr LLR-FCS-NAV-119 Altitude and vertical speed shall be valid while a reference is available
+ *      and the filter is aligned: started or realigned on the GNSS or on a pressure altitude with
+ *      its barometric bias, or, started on a pressure altitude without a bias, after FNP_V_ALIGN
+ *      frames (the pressure vertical speed has settled).
+ * @llr LLR-FCS-NAV-118 A realignment of a running filter to the GNSS shall add the step it makes
+ *      in the altitude estimate to the altitude reference, so that altitude hold does not fly the
+ *      step.
  * @llr LLR-FCS-NAV-107 With GNSS and air data valid for FNP_BARO_INIT consecutive frames, the
  *      barometric bias shall start at the pressure altitude minus the GNSS altitude and then
  *      follow that difference through a first-order lag of FNP_BARO_TAU, frozen while the
  *      pressure altitude is declared unreliable.
- * @trace HLR-FCS-022, HLR-FCS-114, HLR-FCS-116
+ * @trace HLR-FCS-022, HLR-FCS-114, HLR-FCS-116, HLR-FCS-118
  */
 static void vert_filter(fcs_p0_t *p0)
 {
@@ -263,6 +282,7 @@ static void vert_filter(fcs_p0_t *p0)
     float alt_prev = p0->alt_f;
     float hdot_prev = p0->hdot_f;
     bool ref_ok = true;
+    bool realign = false;
     uint8_t i;
 
     if (gnss && v->ok[SG_AIR]) {
@@ -298,6 +318,7 @@ static void vert_filter(fcs_p0_t *p0)
     }
     if (gnss && p0->nav_init && !f->v_gnss) {
         p0->nav_init = false; /* started on uncorrected pressure altitude: realign to the GNSS */
+        realign = true;
     }
     if (gnss && v->ok[SG_RADALT] && (v->radalt.height < FNP_RA_AID_MAX)) {
         float g = v->gnss.alt - v->radalt.height;
@@ -316,10 +337,12 @@ static void vert_filter(fcs_p0_t *p0)
         /* saturated */
     }
 
-    n->alt_ok = ref_ok;
     if (ref_ok) {
         float acc = n->att_ok ? accel_up(&v->imu, n->phi, n->theta) : 0.0f;
         if (!p0->nav_init) {
+            if (realign) {
+                p0->alt_ref += alt_ref - p0->alt_f;
+            }
             p0->alt_f = alt_ref;
             p0->hdot_f = hdot_ref;
             alt_prev = alt_ref;
@@ -330,12 +353,17 @@ static void vert_filter(fcs_p0_t *p0)
             }
             p0->nav_init = true;
             f->v_gnss = gnss || f->baro_init;
+            f->v_align_n = 0u;
+        }
+        if (!f->v_gnss && (f->v_align_n < UINT16_MAX)) {
+            f->v_align_n++;
         }
         p0->hdot_f += (acc + (FNP_K_HDOT * (hdot_ref - hdot_prev))) * FCS_DT;
         p0->alt_f += (p0->hdot_f + (FNP_K_ALT * (alt_ref - alt_prev))) * FCS_DT;
         n->alt = p0->alt_f;
         n->hdot = p0->hdot_f;
     }
+    n->alt_ok = ref_ok && (f->v_gnss || ((uint32_t)f->v_align_n >= FNP_V_ALIGN));
 }
 
 /**
@@ -431,7 +459,7 @@ static void air_data(fcs_p0_t *p0)
  *      FNP_IAS_CHECK_MIN, a difference above FNP_IAS_DIFF shall be a disagreement; persisting
  *      FNP_IAS_PERSIST frames it shall declare the airspeed unreliable (NF_AIRSPEED), cleared
  *      per LLR-FCS-NAV-102.
- * @trace HLR-FCS-115
+ * @trace HLR-FCS-110, HLR-FCS-115
  */
 static void wind_airspeed(fcs_p0_t *p0, float *pred, bool *pred_ok)
 {
@@ -519,7 +547,7 @@ static void baro_monitor(fcs_p0_t *p0)
  * @llr LLR-FCS-NAV-114 A magnetic heading that differs from the AHRS heading by more than
  *      FNP_HDG_DIFF shall be a disagreement; persisting FNP_HDG_PERSIST frames it shall report
  *      NF_HDG, cleared per LLR-FCS-NAV-102.
- * @trace HLR-FCS-117
+ * @trace HLR-FCS-111, HLR-FCS-117
  */
 static void mag_heading(fcs_p0_t *p0)
 {

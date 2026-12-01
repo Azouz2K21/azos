@@ -79,6 +79,7 @@ typedef struct {
     uint16_t reset_hold;            /**< Frames left to report a filter reset. */
     uint16_t settle_n;              /**< Consecutive frames using the GNSS since the last reset. */
     bool v_gnss;                    /**< Vertical filter aligned to the GNSS (or a biased pressure altitude). */
+    uint16_t v_align_n;             /**< Frames since the vertical filter started on an unbiased pressure altitude. */
     float ra_ground;                /**< Ground elevation under the aircraft (GNSS minus radar height), m. */
     bool ra_init;                   /**< Ground elevation estimate valid. */
     uint16_t ra_gap_n;              /**< Frames without a radar-aided altitude reference. */

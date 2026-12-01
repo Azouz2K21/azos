@@ -81,6 +81,10 @@ void fcs_proc_claw(void *arg)
     m->guid[GEQ_ALT_REF] = p0->alt_ref;
     m->guid[GEQ_PSI_REF] = p0->psi_ref;
     m->guid[GEQ_SPD_REF] = p0->spd_ref;
+    m->guid[GEQ_RA_GROUND] = p0->navf.ra_ground;
+    m->guid[GEQ_BARO_BIAS] = p0->navf.baro_bias;
+    m->guid[GEQ_WIND_N] = p0->navf.wind_n;
+    m->guid[GEQ_WIND_E] = p0->navf.wind_e;
     m->crc = azos_crc32(0u, m, offsetof(ccdl_cmd_msg_t, crc));
     (void)l->hal->ops->ccdl_send(l->hal->ctx, CCDL_CH_COMMANDS, m, (uint16_t)sizeof(*m));
 }

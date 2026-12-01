@@ -257,6 +257,10 @@ enum {
     GEQ_ALT_REF,    /**< Altitude reference. */
     GEQ_PSI_REF,    /**< Heading reference (an angle). */
     GEQ_SPD_REF,    /**< Forward speed reference. */
+    GEQ_RA_GROUND,  /**< Navigation: ground elevation under the aircraft, m (slow state). */
+    GEQ_BARO_BIAS,  /**< Navigation: barometric bias, m (slow state). */
+    GEQ_WIND_N,     /**< Navigation: wind toward north, m/s (slow state). */
+    GEQ_WIND_E,     /**< Navigation: wind toward east, m/s (slow state). */
     GEQ_COUNT
 };
 
