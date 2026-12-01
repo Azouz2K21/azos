@@ -35,6 +35,7 @@
 #include "mission_params.h"
 #include "noise_params.h"
 #include "pad_params.h"
+#include "scenario_params.h"
 #include "server_params.h"
 #include "terrain_params.h"
 
@@ -2049,6 +2050,35 @@ static const prm_row_t k_param_rows[] = {
     { "PAD_PEDAL_FEEL_DEFAULT", (double)(PAD_PEDAL_FEEL_DEFAULT), 2.0, -2147483648.0, 2147483647.0, 0 },
     { "PAD_LINE_LEN", (double)(PAD_LINE_LEN), 160.0, -2147483648.0, 2147483647.0, 0 },
     { "PAD_PATH_LEN", (double)(PAD_PATH_LEN), 260.0, -2147483648.0, 2147483647.0, 0 },
+    { "SCN_MAX", (double)(SCN_MAX), 64.0, 1.0, 1024.0, 0 },
+    { "SCN_LINES", (double)(SCN_LINES), 40.0, 1.0, 1024.0, 0 },
+    { "SCN_CMD", (double)(SCN_CMD), 128.0, 16.0, 4096.0, 0 },
+    { "SCN_ID_TEXT", (double)(SCN_ID_TEXT), 40.0, 8.0, 256.0, 0 },
+    { "SCN_NAME_TEXT", (double)(SCN_NAME_TEXT), 96.0, 16.0, 1024.0, 0 },
+    { "SCN_CATEGORY_TEXT", (double)(SCN_CATEGORY_TEXT), 24.0, 8.0, 256.0, 0 },
+    { "SCN_DESC_TEXT", (double)(SCN_DESC_TEXT), 480.0, 32.0, 4096.0, 0 },
+    { "SCN_LINE_TEXT", (double)(SCN_LINE_TEXT), 512.0, 64.0, 4096.0, 0 },
+    { "SCN_TOKENS", (double)(SCN_TOKENS), 24.0, 4.0, 256.0, 0 },
+    { "SCN_FILE_MAX", (double)(SCN_FILE_MAX), 32768.0, 1024.0, 1048576.0, 0 },
+    { "SCN_PATH_TEXT", (double)(SCN_PATH_TEXT), 512.0, 64.0, 4096.0, 0 },
+    { "SCN_ERR_TEXT", (double)(SCN_ERR_TEXT), 160.0, 32.0, 1024.0, 0 },
+    { "SCN_KEY_TEXT", (double)(SCN_KEY_TEXT), 16.0, 8.0, 64.0, 0 },
+    { "SCN_TIME_TEXT", (double)(SCN_TIME_TEXT), 32.0, 8.0, 64.0, 0 },
+    { "SCN_JOIN_EXTRA", (double)(SCN_JOIN_EXTRA), 2.0, 2.0, 2.0, 0 },
+    { "SCN_ORDER_DEFAULT", (double)(SCN_ORDER_DEFAULT), 50.0, 0.0, 999.0, 0 },
+    { "SCN_ORDER_MAX", (double)(SCN_ORDER_MAX), 999.0, 0.0, 999.0, 2 },
+    { "SCN_ORDER_WORDS", (double)(SCN_ORDER_WORDS), 2.0, 2.0, 2.0, 0 },
+    { "SCN_AT_COMMAND", (double)(SCN_AT_COMMAND), 2.0, 2.0, 2.0, 0 },
+    { "SCN_AT_WORDS_MIN", (double)(SCN_AT_WORDS_MIN), 3.0, 3.0, 3.0, 0 },
+    { "SCN_TIME_MAX_S", (double)(SCN_TIME_MAX_S), 36000.0, 1.0, 86400.0, 2 },
+    { "SCN_RANK_OTHER", (double)(SCN_RANK_OTHER), 99.0, 5.0, 1000.0, 0 },
+    { "SCN_AIR_HEIGHT_M", (double)(SCN_AIR_HEIGHT_M), 30.0, 3.0, 3000.0, 2 },
+    { "SCN_POS_MAX_M", (double)(SCN_POS_MAX_M), 2000000.0, 0.0, 1.0e308, 2 },
+    { "SCN_TURN_DEG", (double)(SCN_TURN_DEG), 360.0, 360.0, 360.0, 2 },
+    { "SCN_HEIGHT_MIN_M", (double)(SCN_HEIGHT_MIN_M), 3.0, 0.0, 3000.0, 2 },
+    { "SCN_HEIGHT_MAX_M", (double)(SCN_HEIGHT_MAX_M), 3000.0, 3.0, 1.0e308, 2 },
+    { "SCN_SPEED_MAX_MPS", (double)(SCN_SPEED_MAX_MPS), 75.0, 0.0, 1.0e308, 2 },
+    { "SCN_VS_MAX_MPS", (double)(SCN_VS_MAX_MPS), 8.0, 0.0, 1.0e308, 2 },
     { "SERVER_MAX_CLIENTS", (double)(SERVER_MAX_CLIENTS), 8.0, 1.0, 64.0, 0 },
     { "SRV_LISTEN_BACKLOG", (double)(SRV_LISTEN_BACKLOG), 8.0, 1.0, 128.0, 0 },
     { "SRV_DEFAULT_PORT", (double)(SRV_DEFAULT_PORT), 8080.0, 1.0, 65535.0, 0 },
@@ -2143,6 +2173,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2090u
+#define PRM_ROWS 2119u
 
 #endif /* PARAMS_TABLE_H */
