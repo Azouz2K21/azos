@@ -25,6 +25,7 @@
 #define IZZ 6000.0
 /* Main rotor */
 #define R_MR 5.1
+#define N_BLADES 4
 #define A_MR (PI * R_MR * R_MR)
 #define SIGMA 0.075
 #define A_LIFT 5.7
@@ -84,6 +85,7 @@ typedef struct {
     double T, Ttr;             /**< Thrusts. */
     double P_rotor, P_tr, P_acc; /**< Powers. */
     double beta_f_ss, beta_r_ss; /**< Steady disc tilts. */
+    double beta0;              /**< Coning angle. */
     double vi_target;          /**< Quasi-steady induced velocity. */
     double ground_N;           /**< Skid normal force. */
     bool hard_contact;         /**< Stinger or nose touches. */
@@ -362,6 +364,20 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         double blow = (8.0 / 3.0 * theta0 - 2.0 * lam) / (1.0 - 0.5 * mu2);
         a->beta_f_ss = clampd(B1 - mux * blow + (16.0 / LOCK) * h->q / om, -0.25, 0.25);
         a->beta_r_ss = clampd(A1 - muy * blow - (16.0 / LOCK) * h->p / om, -0.25, 0.25);
+    }
+
+    /* Coning (output only): each blade's flap equilibrium of lift, centrifugal and hub-spring
+       moments, beta0 = Lock / (8 nu^2) (theta0 (1 + mu^2) - 4/3 lambda). The flap frequency ratio
+       nu^2 = 1 + K_beta / (I_b Omega^2) uses the per-blade share of the hub stiffness,
+       K_beta = 2 K_HUB / N_BLADES, and the blade inertia given by the Lock number. Faded out at
+       low rotor speed, where it is not defined. */
+    {
+        double chord = SIGMA * PI * R_MR / N_BLADES;
+        double ib = RHO * A_LIFT * chord * pow(R_MR, 4.0) / LOCK;
+        double nu2 = 1.0 + (2.0 * K_HUB / N_BLADES) / (ib * OMEGA0 * OMEGA0);
+        double fade = clampd(nrr / 0.3, 0.0, 1.0);
+        a->beta0 = clampd(LOCK / (8.0 * nu2) * (theta0 * (1.0 + mu2) - 4.0 / 3.0 * lam), -0.05, 0.15) *
+                   fade * fade;
     }
 
     /* Rotor force and moments */
@@ -672,6 +688,7 @@ void heli_update_outputs(heli_t *h, const heli_in_t *in)
     h->lon_deg = a.lon * LON_MAX_DEG;
     h->lat_deg = a.lat * LAT_MAX_DEG;
     h->tr_deg = a.tr_deg;
+    h->coning = a.beta0;
     h->ground_force = a.ground_N;
     h->wow = a.ground_N > 1000.0;
     for (i = 0; i < 3; i++) {
@@ -949,6 +966,7 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
     h->lon_deg = a.lon * LON_MAX_DEG;
     h->lat_deg = a.lat * LAT_MAX_DEG;
     h->tr_deg = a.tr_deg;
+    h->coning = a.beta0;
     h->ground_force = a.ground_N;
     h->wow = a.ground_N > 1000.0;
     dcm(h, c);

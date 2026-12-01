@@ -227,6 +227,10 @@ static void signals(sigctx_t *s)
     S("sim.thrust_kn", "kN", h->thrust / 1000.0);
     S("sim.power_kw", "kW", h->power_req / 1000.0);
     S("sim.tr_thrust_kn", "kN", h->tr_thrust / 1000.0);
+    S("sim.flap_fwd_deg", "deg", h->beta_f * R2D);
+    S("sim.flap_right_deg", "deg", h->beta_r * R2D);
+    S("sim.coning_deg", "deg", h->coning * R2D);
+    S("sim.inflow", "m/s", h->vi);
     for (k = 0; k < 2; k++) {
         snprintf(nm, sizeof(nm), "sim.eng%d_n1", k + 1);
         S(nm, "%", h->eng[k].n1);
