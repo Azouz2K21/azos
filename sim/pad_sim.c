@@ -163,7 +163,7 @@ void pad_sim_inputs(const world_t *w, pad_hin_t *in)
     in->tr_drive_fail = w->tr_drive_fail;
     in->act_jam = false;
     for (i = 0; i < HELI_ACTS; i++) {
-        if (w->act_fault[i] == 1u) {
+        if (w->act_fault[i] == HELI_ACTF_JAM) {
             in->act_jam = true;
         }
     }

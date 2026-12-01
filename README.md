@@ -247,7 +247,11 @@ heliports (OurAirports) by ICAO or IATA code, name or city. Choose the spot: the
 reference point, a runway threshold or a helipad. With **ALIGN WITH RUNWAY** ticked the aircraft
 faces down the runway. **SET ORIGIN** moves the simulator's flat world there
 (`geo origin <lat> <lon> <elev_m> <name>`, see `docs/icd/ground-station-protocol.md`). The
-simulator resets on the ground at that spot, and the 3D view loads the place.
+simulator resets on the ground at that spot, and the 3D view loads the place. The simulator keeps
+the last origin you set in `geo_origin.cfg`, next to its NVM folder (`build/geo_origin.cfg` by
+default), and starts there next time; the first start, or one with no such file, is at
+Seattle-Tacoma (KSEA, 47.46380, -122.30800, 132 m). Scenario origins are not kept; delete the
+file to go back to KSEA.
 
 **Three worlds**, chosen on the same card and remembered by the browser:
 
@@ -516,8 +520,9 @@ simulator's web server at the CIGI host's address on port 8080 (`DisplayPort` in
 `DefaultGame.ini`, or `-AzosDisplayPort=<n>` for a simulator started with `--port <n>`). Without
 the simulator the screens stay dark and the IG asks again every 5 s; they are redrawn only while
 the camera is near the cockpit, and `-AzosDisplays=0` turns them off. The cockpit view rests 10 deg
-nose down like the ground station's, so the displays are in view (the lower CAS screen too at
-`ig fov 105`, the ground station's framing; the host's default 90 deg shows a little less).
+nose down, so the displays are in view (the lower CAS screen too at `ig fov 105`; the host's
+default 90 deg shows a little less). The ground station's cockpit camera rests 24 deg down and
+15 deg left, toward the panel centre, with a 64 deg vertical field of view.
 
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
@@ -692,8 +697,9 @@ make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
-make params     # regenerate the parameter headers and fault catalogues from params/ and faults/
-make params-check  # check them: in step with the databases, values in range, codes unique
+make params     # regenerate the parameter headers and fault catalogues from params/ and faults/,
+                # and the function names of the fault records (tools/gen_func_names.py)
+make params-check  # check them: in step with the databases and sources, values in range, codes unique
 make nosdl      # simulator and unit tests built without SDL3 (in build/nosdl), unit tests run
 ```
 

@@ -480,8 +480,9 @@ export class Scene3D {
       if (this.mode === COCKPIT) {
         const C = CAMERA.COCKPIT;
         const k = C.DRAG * (this.head.fov / CAMERA.FOV.COCKPIT);
-        this.head.tyaw = clamp(this.head.tyaw - dx * k, -C.YAW_RANGE, C.YAW_RANGE);
-        this.head.tpitch = clamp(this.head.tpitch - dy * k, C.PITCH_RANGE[0], C.PITCH_RANGE[1]);
+        // the head angles are from the resting look; the ranges from the nose
+        this.head.tyaw = clamp(this.head.tyaw - dx * k, -C.YAW_RANGE - C.BASE_YAW, C.YAW_RANGE - C.BASE_YAW);
+        this.head.tpitch = clamp(this.head.tpitch - dy * k, C.PITCH_RANGE[0] - C.BASE_PITCH, C.PITCH_RANGE[1] - C.BASE_PITCH);
         return;
       }
       if (this.mode !== ORBIT && drag.moved > CAMERA.DRAG_SWITCH_PX) this._orbitFromCamera();
@@ -544,8 +545,9 @@ export class Scene3D {
 
   _applyMode() {
     if (this.camBtn) this.camBtn.textContent = 'CAM: ' + CAM_MODES[this.mode];
-    if (!this.ok) return;
     const inside = this.mode === COCKPIT;
+    this.root.classList.toggle('cam-cockpit', inside); // the overlays leave the panel free (style.css)
+    if (!this.ok) return;
     this.model.setInside(inside);
     const F = CAMERA.FOV;
     this.camera.fov = [F.CHASE, this.head.fov, F.ORBIT, F.TOWER][this.mode];
@@ -586,7 +588,7 @@ export class Scene3D {
       this.heli.updateMatrixWorld();
       cam.position.copy(this.cockpit.eyeLocal(this._v[1]));
       this.heli.localToWorld(cam.position);
-      this._q.setFromAxisAngle(UP, H.yaw * D2R);
+      this._q.setFromAxisAngle(UP, (C.COCKPIT.BASE_YAW + H.yaw) * D2R);
       this._q2.setFromAxisAngle(X_AXIS, (C.COCKPIT.BASE_PITCH + H.pitch) * D2R);
       cam.quaternion.copy(this.heli.quaternion).multiply(this._q).multiply(this._q2);
       fov = H.fov;

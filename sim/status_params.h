@@ -11,6 +11,7 @@
 #ifndef SIM_STATUS_PARAMS_H
 #define SIM_STATUS_PARAMS_H
 
+#include "drivetrain_params.h"
 #include "azos/azos_types.h"
 
 /* ---- Main loop (sim/sitl_main.c) ------------------------------------------------------------- */
@@ -251,18 +252,11 @@
 /**
  * Fuel flow shown for a fuel demand (wf) of 1 of the FCS engine telemetry, kg/h.
  *
- * a display scale only; the drive-train model uses 200 kg/h at full demand (DT_ params). Valid
- * range 0 .. inf kg/h. Source: assumed. Status: assumed.
+ * the fuel flow of the drive-train model at full demand, so that the demand shown in kg/h is the
+ * flow the model then meters. Valid range 0 .. inf kg/h. Source: design: DT_FF_MAX_KGH
+ * (params/sim_drivetrain.ini). Status: imported.
  */
-#define ST_WF_TO_KGH 220.0
-
-/**
- * Servo command miscompare of a lane above which the status message counts a miscompare.
- *
- * the threshold of the FCS output monitor, so that the count matches what the lanes see. Valid
- * range 0 .. 1. Source: design: OUTPUT_THRESHOLD of apps/fcs/src/fcs_p0_io.c. Status: imported.
- */
-#define ST_MISCOMPARE_THR 0.06f
+#define ST_WF_TO_KGH DT_FF_MAX_KGH
 
 /**
  * Bit of bypass valve 1 in the signal act.<actuator>.bypass.

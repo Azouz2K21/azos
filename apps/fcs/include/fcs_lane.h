@@ -169,6 +169,11 @@ typedef struct {
     azos_bool cleared; /**< Its clear written to the AZOS fault log since it was (fcs_fault_log.h). */
     azos_u16 occurrences; /**< Detections since P2 started, each re-detection after a clear counted (saturates). */
     azos_u32 last_frame;  /**< P2 frame count (uptime_frames) at its last detection. */
+    /* Site of the detection queued for the NVM fault log (the record fcs_log_write_pending writes). */
+    azos_u16 source;      /**< Fault source: lane, partition and process (azos_fault_source). */
+    azos_u16 file;        /**< File ID (azos_files.h). */
+    azos_u16 func_crc;    /**< CRC-16 of the function name (azos_fault_name_crc). */
+    azos_u16 line;        /**< Line. */
 } fcs_fault_entry_t;
 
 /** Partition P2 (health) data. */

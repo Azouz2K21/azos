@@ -208,7 +208,10 @@ export class BitView {
     return d ? `detail ${d}` : '';
   }
 
-  /** Fault-log cell for FCS faults: [{code, detail, active, logged, n, t}]. */
+  /** Fault-log cell for FCS faults: [{code, detail, active, logged, n, t, occ, last_frame, last_s}].
+   *  The count is the flight software's own (occ: fcs_fault_entry_t occurrences) with the lane
+   *  uptime of the last detection (last_s) while the fault is in its table, else the activations
+   *  the simulator saw (n). */
   fcsLog(list, B) {
     const cell = h('td', { class: 'log' });
     if (!list.length) {
@@ -218,8 +221,12 @@ export class BitView {
     const sorted = list.slice().sort((a, b) => (b.active - a.active) || ((b.t ?? -1) - (a.t ?? -1)));
     for (const f of sorted.slice(0, 4)) {
       const det = this.detailText(f.code, f.detail, B);
-      const text = `${this.faultName(f.code)}${det ? ' ' + det : ''} ×${f.n}${f.active ? ' ACTIVE' : ''}${f.logged ? ' · NVM' : ''}`;
-      const title = `code ${f.code}, detail ${f.detail}; ${f.n} activation(s), last at ${f.t === null ? '---' : f.t.toFixed(1) + ' s'}` +
+      const fcs = f.occ !== null && f.occ !== undefined;
+      const text = `${this.faultName(f.code)}${det ? ' ' + det : ''} ×${fcs ? f.occ : f.n}` +
+        `${fcs ? ' T+' + Math.floor(f.last_s) + 's' : ''}${f.active ? ' ACTIVE' : ''}${f.logged ? ' · NVM' : ''}`;
+      const title = `code ${f.code}, detail ${f.detail}; ` +
+        (fcs ? `flight software: ${f.occ} occurrence(s), the last at frame ${f.last_frame} (T+${f.last_s.toFixed(1)} s of the lane's uptime); ` : '') +
+        `simulator: ${f.n} activation(s), the last at ${f.t === null ? '---' : f.t.toFixed(1) + ' s'}` +
         (f.logged ? '; written to the lane\'s NVM fault log' : '');
       cell.append(h('span', { class: 'bit-e ' + (f.active ? 'bad' : 'warn'), title }, text));
     }

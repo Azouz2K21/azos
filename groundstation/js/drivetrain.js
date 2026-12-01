@@ -25,9 +25,10 @@ const MAIN_KG = 500; // main tank capacity, kg (sim/drivetrain_params.h)
 const SUPPLY_KG = 30; // supply tank capacity, kg
 const LOW_KG = 20; // supply-tank low-level switch, kg
 const XFER_MAIN_MIN_KG = 15; // below this the transfer pumps uncover: no pump output is not a failure
-// Engine states (fcs.engN_state) in which the engine runs. The FCS alerts on low engine oil
-// pressure only then (LLR-FCS-DRV-009): a stopped engine has no oil pressure, which is normal, so
-// its OIL P is drawn neutral, without the red low zone.
+// Engine states (fcs.engN_state) in which the engine runs. The FCS alerts on low engine oil and
+// engine-inlet fuel pressure only then (LLR-FCS-DRV-009, FLT_FUEL_PRESS "while running"): a
+// stopped engine has neither pressure, which is normal, so its OIL P and FUEL P are drawn
+// neutral, without the red low zone.
 const ENGINE_RUNNING = new Set(['IDLE', 'FLY', 'OEI']);
 
 /** Colour of a value against its limits: red beyond a red line or below a low limit. */
@@ -59,6 +60,12 @@ export class DrivetrainDisplay {
   d(name) {
     const v = this.s.get(name);
     return isNum(v) ? v >= 0.5 : null;
+  }
+
+  /** Engine k is known to be stopped (its state is not one of ENGINE_RUNNING). */
+  stopped(k) {
+    const state = this.s.label(`fcs.eng${k}_state`);
+    return state !== null && !ENGINE_RUNNING.has(state);
   }
 
   draw(now) {
@@ -242,7 +249,7 @@ export class DrivetrainDisplay {
       ctx.font = `bold 11px ${MONO}`;
       ctx.fillStyle = COL.white;
       ctx.fillText(`${isNum(ff) ? fmt(ff, 0) : '---'} kg/h`, tcx, fy + 30);
-      ctx.fillStyle = zoneCol(fp, LIM.fuelP) === COL.red ? COL.red : COL.white;
+      ctx.fillStyle = !this.stopped(k) && zoneCol(fp, LIM.fuelP) === COL.red ? COL.red : COL.white;
       ctx.fillText(`${isNum(fp) ? fmt(fp, 2) : '---'} bar`, tcx, fy + 43);
     }
     if (low) {
@@ -277,13 +284,12 @@ export class DrivetrainDisplay {
       yy += 18;
       this._bar(ctx, x, yy, w, 'N2', n2, LIM.n2, '%');
       yy += 16;
-      const state = this.s.label(`fcs.eng${k}_state`);
-      const stopped = state !== null && !ENGINE_RUNNING.has(state);
+      const stopped = this.stopped(k);
       this._bar(ctx, x, yy, w, 'OIL P', this.g(`fcs.eng${k}_oil_press`), LIM.oilP, 'bar', stopped);
       yy += 16;
       this._bar(ctx, x, yy, w, 'OIL T', this.g(`fcs.eng${k}_oil_temp`), LIM.oilT, '°C');
       yy += 16;
-      this._bar(ctx, x, yy, w, 'FUEL P', this.g(`fcs.eng${k}_fuel_press`), LIM.fuelP, 'bar');
+      this._bar(ctx, x, yy, w, 'FUEL P', this.g(`fcs.eng${k}_fuel_press`), LIM.fuelP, 'bar', stopped);
       yy += 26;
     }
   }
