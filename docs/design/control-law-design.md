@@ -289,7 +289,7 @@ A received message is accepted (`fcs_p0_io.c:ccdl_receive`, LLR-FCS-CCD-001) onl
    counter is accepted, so a lane that rebooted and restarted its counter is taken back.
 
 Each rejected frame adds one to the link's stale count; an accepted frame resets it. A link is
-**down** when the sensor or command stale count reaches `CCDL_STALE_LIMIT` (5 frames, 30 ms)
+**down** when the sensor or command stale count reaches `VOT_CCDL_STALE_LIMIT` (5 frames, 30 ms)
 (`fcs_p0_io.c:monitor_lanes`).
 
 ### 2.6 Sensor voting
@@ -302,7 +302,7 @@ Every lane votes every sensor group with the same rule (`apps/fcs/src/fcs_vote.c
   value (`fcs_vote.c:fcs_vote_value`). The median is also called *mid-value select*: one wrong
   value, however wrong, cannot get through. Angles (heading) are voted on the circle.
 - **Monitoring** needs three values: a lane whose value differs from the vote by more than the
-  threshold for `SENSOR_PERSIST` (16 frames, 100 ms) in a row is declared failed. The failure
+  threshold for `VOT_SENSOR_PERSIST` (16 frames, 100 ms) in a row is declared failed. The failure
   is *latched*: it stays until an FCC reset.
 - A group is valid (`v.ok[g]`) while at least one lane provides it.
 
@@ -318,14 +318,14 @@ Every lane votes every sensor group with the same rule (`apps/fcs/src/fcs_vote.c
 | Engine 1, engine 2 | N1 (%), TOT (°C), torque (%), oil pressure (bar) | 4, 40, 6, 1.5 |
 | Servo positions (LVDT) | four positions | 0.08 |
 
-Source: `fcs_vote.c`, table `k_groups`.
+Source: `fcs_vote_params.h` (`params/fcs_vote.ini`), used by the table `k_groups` of `fcs_vote.c`.
 
 Other inputs are voted one by one (`fcs_vote.c:vote_value_input`, `vote_discrete_input`):
 hydraulic pressures (threshold 20 bar), bus voltage (2 V), the selected heading (0.035 rad),
 altitude (5 m), speed (1 m/s) and waypoint (5 m) use the median; weight on wheels and the
 switches use the majority (more than half of the used lanes); each button bit uses its own
 majority; the engine switches use the median rounded. Discretes must disagree for
-`DISCRETE_PERSIST` (1 s) before a lane's input is latched as failed.
+`VOT_DISCRETE_PERSIST` (1 s) before a lane's input is latched as failed.
 
 ### 2.7 Output voting, lane monitoring and engagement
 
@@ -351,10 +351,10 @@ single value) of the used commands. With no used command the lane uses its own.
 - the *miscompare* is the largest difference, over the four servos, between lane j's command and
   the vote;
 - the miscompare counter counts up while lane j is used, at least two lanes are used, the
-  miscompare is above `OUTPUT_THRESHOLD` (0.06), and neither this lane nor lane j is in a phase
+  miscompare is above `VOT_OUTPUT_THRESHOLD` (0.06), and neither this lane nor lane j is in a phase
   with the rotor stopped (POWER_UP, PBIT, GROUND_OFF, MAINTENANCE, PBIT_FAIL); otherwise it
   resets;
-- this lane puts lane j in its **ballot** when the counter reaches `OUTPUT_PERSIST` (8 frames,
+- this lane puts lane j in its **ballot** when the counter reaches `VOT_OUTPUT_PERSIST` (8 frames,
   50 ms) or the CCDL link to lane j is down.
 
 A lane is **voted out** when at least two ballots from fresh messages name it. The vote-out is
@@ -381,7 +381,7 @@ has a wrap fault. Then the lane is engaged (its relay closed) when **all** of th
 - the state is OPERATE and PBIT passed;
 - there is no own fault and P2 does not force a disengagement (IBIT relay test);
 - the lane was already engaged, **or** its command has agreed with the vote for
-  `REENGAGE_FRAMES` (160 frames, 1 s), **or** no other lane is engaged.
+  `VOT_REENGAGE_FRAMES` (160 frames, 1 s), **or** no other lane is engaged.
 
 The last rule makes the first lane to finish PBIT engage at once, and makes a lane coming back
 after a reset wait until it agrees with the others.
@@ -562,36 +562,37 @@ integrator to ±0.5 with back-calculation (section 6.4).
 
 ### 3.8 Gains
 
-Lane A's gains are `#define`s in `apps/fcs/lanes/claw_a.c`; lane B holds the same values in
-Q16.16 (`B_*`), lane C in its gain-set tables (`k_normal`, `k_degraded`, `k_heave`, `k_nr`,
-`k_direct`). The code comment says only "common control-law specification"; the values have not
-changed since the first commit of the flight software (e950912), except the fader constant
-(rewritten as 1 − Δt when the frame rate changed, 2793ef8) and the heave error limit (added in
-2df2e4d).
+The gains are parameters of the common control-law specification in `params/fcs_claw.ini`
+(`fcs_claw_params.h`), shared by the three lanes: lane A uses them as `azos_f32`, lane B converts
+them to Q16.16 at compile time (`B_*` in `claw_b.c`), lane C holds them in its gain-set tables
+(`k_normal`, `k_degraded`, `k_heave`, `k_nr`, `k_direct`). The values have not changed since the
+first commit of the flight software (e950912), except the fader constant (rewritten as 1 − Δt
+when the frame rate changed, 2793ef8) and the heave error limit (added in 2df2e4d); until the
+parameter database they were `#define`s in each lane (`A_KTH` and so on in `claw_a.c`).
 
 | Gain | Value | Unit | Meaning | Reasoning |
 |---|---|---|---|---|
-| `A_KTH` | 3.3 | per rad | pitch attitude | full longitudinal axis at 0.30 rad (17°) of pitch error |
-| `A_KITH` | 1.0 | per rad s | pitch integral | trims out a steady error in about 3 s (Analysis below) |
-| `A_KQ` | 1.43 | per rad/s | pitch rate damping | makes the pitch response critically damped (Analysis) |
-| `A_KPH` | 2.41 | per rad | roll attitude | full lateral axis at 0.41 rad (24°) |
-| `A_KIPH` | 0.7 | per rad s | roll integral | |
-| `A_KP` | 0.535 | per rad/s | roll rate damping | the roll axis is lighter and more damped than pitch |
-| `A_KR` | 1.0 | per rad/s | yaw rate | |
-| `A_KIR` | 1.5 | per rad | yaw integral | holds the heading against the torque changes |
-| `A_KPED_FF` | 0.6 | per unit collective | pedal feedforward | zero at collective 0.5, close to the hover collective 0.52 (Analysis) |
-| `A_KH` | 0.06 | per m/s | vertical speed | |
-| `A_KIH` | 0.04 | per m | vertical-speed integral | |
-| `HV_ERR_MAX` | 4 | m/s | heave error limit | stops a large error from slamming the collective (2df2e4d) |
-| `A_GROUND_RAMP` | 0.25 | per s | take-off collective ramp | flat pitch to hover collective in about 2 s |
-| `A_FLAT_PITCH` | 0.05 | | ground collective | |
-| `A_KNR` | 0.02 | per % | autorotation NR gain | 5 % of NR error moves the collective by 0.1 |
-| `A_KINR` | 0.01 | per % s | autorotation NR integral | |
-| `A_KQR`, `A_KIQR` | 0.8, 1.0 | | DEGRADED pitch rate | |
-| `A_KPR`, `A_KIPR` | 0.4, 0.8 | | DEGRADED roll rate | |
-| `A_KDIR` | 0.6 | | DIRECT stick gain | 0.6 of full authority at full stick |
-| `A_KQD`, `A_KPD`, `A_KRD` | 0.5, 0.3, 0.5 | per rad/s | DIRECT damping | adds damping without integrators (Analysis) |
-| `A_INT_ATT`, `A_INT_YAW` | 0.5, 0.8 | | integrator limits | half (pitch, roll) or most (yaw) of the authority for trim |
+| `CLAW_KTH` | 3.3 | per rad | pitch attitude | full longitudinal axis at 0.30 rad (17°) of pitch error |
+| `CLAW_KITH` | 1.0 | per rad s | pitch integral | trims out a steady error in about 3 s (Analysis below) |
+| `CLAW_KQ` | 1.43 | per rad/s | pitch rate damping | makes the pitch response critically damped (Analysis) |
+| `CLAW_KPH` | 2.41 | per rad | roll attitude | full lateral axis at 0.41 rad (24°) |
+| `CLAW_KIPH` | 0.7 | per rad s | roll integral | |
+| `CLAW_KP` | 0.535 | per rad/s | roll rate damping | the roll axis is lighter and more damped than pitch |
+| `CLAW_KR` | 1.0 | per rad/s | yaw rate | |
+| `CLAW_KIR` | 1.5 | per rad | yaw integral | holds the heading against the torque changes |
+| `CLAW_KPED_FF` | 0.6 | per unit collective | pedal feedforward | zero at collective 0.5, close to the hover collective 0.52 (Analysis) |
+| `CLAW_KH` | 0.06 | per m/s | vertical speed | |
+| `CLAW_KIH` | 0.04 | per m | vertical-speed integral | |
+| `CLAW_HV_ERR_MAX` | 4 | m/s | heave error limit | stops a large error from slamming the collective (2df2e4d) |
+| `CLAW_GROUND_RAMP` | 0.25 | per s | take-off collective ramp | flat pitch to hover collective in about 2 s |
+| `CLAW_FLAT_PITCH` | 0.05 | | ground collective | |
+| `CLAW_KNR` | 0.02 | per % | autorotation NR gain | 5 % of NR error moves the collective by 0.1 |
+| `CLAW_KINR` | 0.01 | per % s | autorotation NR integral | |
+| `CLAW_KQR`, `CLAW_KIQR` | 0.8, 1.0 | | DEGRADED pitch rate | |
+| `CLAW_KPR`, `CLAW_KIPR` | 0.4, 0.8 | | DEGRADED roll rate | |
+| `CLAW_KDIR` | 0.6 | | DIRECT stick gain | 0.6 of full authority at full stick |
+| `CLAW_KQD`, `CLAW_KPD`, `CLAW_KRD` | 0.5, 0.3, 0.5 | per rad/s | DIRECT damping | adds damping without integrators (Analysis) |
+| `CLAW_INT_ATT`, `CLAW_INT_YAW` | 0.5, 0.8 | | integrator limits | half (pitch, roll) or most (yaw) of the authority for trim |
 | `A_FADE` | 1 − Δt | | fader | 1 s time constant |
 
 **Analysis: hover dynamics of the model.** Small open-loop steps of each control from a 300 m
@@ -649,8 +650,8 @@ the rest (trim table in section 8.11).
 
 **Lane B arithmetic.** `claw_b.c:q_from` converts with rounding and saturation; `q_add` saturates;
 `q_mul` forms the 64-bit product and rounds it to nearest (adds 2¹⁵, then a floor division by
-2¹⁶); `q_lim` clamps. Constants are built at compile time by the `Q()` macro, with the frame
-period folded into the integral gains (`B_KITH_DT` = 1.0 × 0.00625 rounded to 410/65536). Lane
+2¹⁶); `q_lim` clamps. Constants are built at compile time from the `azos_f32` parameters by the `Q()` macro, with the
+frame period (`CLB_DT`, in double precision) folded into the integral gains (`B_KITH_DT` = 1.0 × 0.00625 rounded to 410/65536). Lane
 B's integration quantises small errors to zero: with `B_KIH_DT` = 16, a vertical-speed error below
 0.031 m/s adds nothing; with `B_KINR_DT` = 4, an NR error below 0.125 % adds nothing. This does not
 accumulate, because equalisation sets lane B's integrators to the vote every frame.
@@ -852,7 +853,8 @@ HOVER holds position.
 
 Guidance (`apps/fcs/src/fcs_guidance.c:fcs_proc_guidance`) is the *outer loop*: it turns pilot
 inputs and autopilot modes into the commands the control law follows (attitude, rates, vertical
-speed). It runs every minor frame, just before the control law.
+speed). It runs every minor frame, just before the control law. Its gains, limits and thresholds
+are the parameters `GUI_*` of `params/fcs_guid.ini` (`fcs_guid_params.h`).
 
 ### 5.1 Inceptor shaping
 
@@ -1379,12 +1381,18 @@ event (an AZOS health-monitor event, a BIT step). The macro adds the place of th
 | Event | Record in the AZOS fault log |
 |---|---|
 | first detection of (code, detail) since power-up or since `clearlog` | the fault's code, with its detail |
-| the same fault no longer detected, the first time after that | `FLT_FAULT_CLEARED` (INFO), detail = code * 256 + detail |
+| the same fault no longer detected, the first time after that | `FLT_FAULT_CLEARED` (INFO), detail = occurrences * 8388608 + code * 256 + detail (`FLR_OCC_SCALE`, `FLR_DETAIL_SCALE`; occurrences saturate at 255) |
 | the fault stays detected, or comes and goes again | none (the P2 table follows it) |
 | `FCS_FAULT_EVENT` | the detection only, never a clear |
 | a new fault when the P2 table (48 faults) is full | the fault's code; AZOS logs it once per code and source |
 
-So a fault that persists or chatters writes at most two records per power cycle. The state of an
+So a fault that persists or chatters writes at most two records per power cycle. Its
+intermittency is not lost: the P2 table counts every detection of each fault since P2 started
+(`fcs_fault_entry_t.occurrences`, a re-detection after a clear counts) with the frame of the last
+one (`last_frame`). The maintenance `status` command lists every tracked fault as
+`ACTIVE|INACTIVE <name> (<code>/<detail>) COUNT <n> LAST T+<s>s`, and the clear record carries
+the count at the time it is written (so after a `clearlog` it shows how often the fault came
+back before). The state of an
 FCS fault is the P2 table's: after writing a tracked fault's record, `fcs_fault_report` clears the
 code from AZOS's active-fault table, so that the kernel's de-duplication (by code and source) never
 hides the record of another detail of the same code. `fcs_fault_set(p2, code, detail, active)`

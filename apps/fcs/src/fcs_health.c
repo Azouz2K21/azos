@@ -14,24 +14,16 @@
 
 #define AZOS_FILE_ID AZOS_FILE_FCS_HEALTH
 
-#define HYD_LOW_BAR 100.0f      /**< Hydraulic pressure below which a driven system is low. */
-#define HYD_DRIVEN_NR 60.0f     /**< Rotor speed at which the gearbox pumps are driven, %. */
-#define BUS_LOW_V 24.0f         /**< Lowest acceptable bus voltage. */
-#define NR_LOW 95.0f            /**< Rotor speed low warning in flight, %. */
-#define NR_HIGH 108.0f          /**< Rotor speed high warning, %. */
-#define ACT_TRACK_ERR 0.15f     /**< Servo tracking error that counts as a fault. */
-
 /** Persistence counter indices (80 Hz). */
 enum {
     PS_HYD1 = 0, PS_HYD2, PS_POWER, PS_NR_LOW, PS_NR_HIGH, PS_ACT0, PS_ACT1, PS_ACT2, PS_ACT3,
     PS_COUNT
 };
 
-/** Persistence limits, half-rate frames of 12.5 ms (0.2 s or 0.5 s). */
-static const uint16_t k_persist[PS_COUNT] = {
-    FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(500u),
-    FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(500u), FCS_HALF_FRAMES(500u), FCS_HALF_FRAMES(500u),
-    FCS_HALF_FRAMES(500u)
+/** Persistence limits, half-rate frames of 12.5 ms (fcs_health_params.h). */
+static const azos_u16 k_persist[PS_COUNT] = {
+    HLT_PERSIST_HYD, HLT_PERSIST_HYD, HLT_PERSIST_POWER, HLT_PERSIST_NR_LOW, HLT_PERSIST_NR_HIGH,
+    HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT
 };
 
 /**
@@ -51,15 +43,15 @@ void fcs_p2_init(void *arg, azos_start_t start)
     fcs_lane_t *l = (fcs_lane_t *)arg;
     fcs_p2_t *p2 = &l->p2;
     fcs_bit_status_t pbit = p2->pbit;
-    uint32_t resets = p2->reset_count;
-    uint32_t log_seq = p2->log_seq;
-    uint16_t log_count = p2->log_count;
-    uint16_t log_head = p2->log_head;
-    uint16_t cycles = p2->power_cycles;
+    azos_u32 resets = p2->reset_count;
+    azos_u32 log_seq = p2->log_seq;
+    azos_u16 log_count = p2->log_count;
+    azos_u16 log_head = p2->log_head;
+    azos_u16 cycles = p2->power_cycles;
 
     (void)memset(p2, 0, sizeof(*p2));
     p2->os = l->os;
-    p2->rig_act = 0xFFu;
+    p2->rig_act = MNT_RIG_NONE;
     if ((start == AZOS_START_WARM) && ((pbit == BIT_PASS) || (pbit == BIT_FAIL))) {
         p2->pbit = pbit;
         p2->reset_count = resets;
@@ -79,14 +71,18 @@ void fcs_p2_init(void *arg, azos_start_t start)
 #define FCS_KDEF(name, code, sev, text) { FCS_FAULT_KCODE(code), (azos_u8)(sev), #name, (text) },
 static const azos_fault_def_t k_catalogue[] = { FCS_FAULTS(FCS_KDEF) };
 
-/** Every FCS code lies in the application range of AZOS once placed there. */
-#define FCS_KFITS(name, code, sev, text) \
-    AZOS_STATIC_ASSERT((code) <= (AZOS_FAULT_APP_LAST - AZOS_FAULT_APP_FIRST), kfits_##name);
+/** Every FCS code lies in the application range of AZOS once placed there, and fits the code
+ *  field of an FLT_FAULT_CLEARED detail. */
+#define FCS_KFITS(name, code, sev, text)                                                    \
+    AZOS_STATIC_ASSERT((code) <= (AZOS_FAULT_APP_LAST - AZOS_FAULT_APP_FIRST), kfits_##name); \
+    AZOS_STATIC_ASSERT((code) < (FLR_OCC_SCALE / FLR_DETAIL_SCALE), kclr_##name);
 FCS_FAULTS(FCS_KFITS)
 
 /** Entries of the FCS catalogue. */
 #define FCS_KCOUNT (sizeof(k_catalogue) / sizeof(k_catalogue[0]))
 AZOS_STATIC_ASSERT(FCS_KCOUNT <= AZOS_MAX_APP_FAULTS, fcs_catalogue_size);
+/** The detail byte of an FLT_FAULT_CLEARED detail holds every fault detail. */
+AZOS_STATIC_ASSERT(FLR_DETAIL_SCALE == ((azos_u32)AZOS_U8_MAX + 1u), fcs_clear_detail);
 
 /**
  * @brief The FCS fault catalogue in the form AZOS takes as an application catalogue.
@@ -199,8 +195,13 @@ static fcs_fault_entry_t *tracked(fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail
  *      and has not been queued for the fault log since power-up or the last clearing of the log.
  * @llr LLR-FCS-HLT-707 When a tracked fault queued for the fault log becomes inactive for the first
  *      time since, fcs_fault_report shall write an AZOS record of FLT_FAULT_CLEARED whose detail
- *      is the fault's code * (AZOS_U8_MAX + 1) + its detail, and write no other clear record of
- *      that fault until the fault log is cleared.
+ *      is its occurrences (LLR-FCS-HLT-711, at most FLR_OCC_MAX) * FLR_OCC_SCALE + the fault's
+ *      code * FLR_DETAIL_SCALE + its detail, and write no other clear record of that fault until
+ *      the fault log is cleared.
+ * @llr LLR-FCS-HLT-711 Each time a tracked fault becomes active, fcs_fault_report shall count the
+ *      occurrence (fcs_fault_entry_t.occurrences, saturating at AZOS_U16_MAX) and keep the P2
+ *      frame count (uptime_frames) as the time of its last occurrence, whether a record is
+ *      written or not.
  * @llr LLR-FCS-HLT-708 An active fault that the full fault table cannot track shall be recorded
  *      with azos_fault_raise without releasing its code, so that AZOS logs it once per code and
  *      source.
@@ -211,6 +212,12 @@ void fcs_fault_report(fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail, azos_bool 
 {
     fcs_fault_entry_t *f = tracked(p2, code, detail, active);
     if (f != NULL) {
+        if (active && !f->active) {
+            if (f->occurrences < AZOS_U16_MAX) {
+                f->occurrences++;
+            }
+            f->last_frame = p2->uptime_frames;
+        }
         if (active && !f->active && !f->logged) {
             kernel_record(p2->os, code, (azos_s32)detail, site);
             f->cleared = AZOS_FALSE;
@@ -220,8 +227,9 @@ void fcs_fault_report(fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail, azos_bool 
                 f->logged = AZOS_TRUE;
             }
         } else if (!active && f->active && f->logged && !f->cleared) {
+            azos_u32 occ = (f->occurrences < FLR_OCC_MAX) ? f->occurrences : FLR_OCC_MAX;
             kernel_record(p2->os, FLT_FAULT_CLEARED,
-                          (azos_s32)(((azos_u32)code * ((azos_u32)AZOS_U8_MAX + 1u)) + detail),
+                          (azos_s32)((occ * FLR_OCC_SCALE) + ((azos_u32)code * FLR_DETAIL_SCALE) + detail),
                           site);
             f->cleared = AZOS_TRUE;
         } else {
@@ -272,13 +280,13 @@ void fcs_fault_set(fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail, azos_bool act
  *      and detail (any detail for 0xFF) is active.
  * @trace HLR-FCS-061
  */
-static bool fault_active(const fcs_p2_t *p2, fcs_fault_t code, uint8_t detail)
+static azos_bool fault_active(const fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail)
 {
-    bool a = false;
-    uint8_t i;
+    azos_bool a = false;
+    azos_u8 i;
     for (i = 0u; i < p2->n_faults; i++) {
         const fcs_fault_entry_t *f = &p2->faults[i];
-        if (f->active && (f->code == (azos_u16)code) && ((detail == 0xFFu) || (f->detail == detail))) {
+        if (f->active && (f->code == (azos_u16)code) && ((detail == FCS_DETAIL_ANY) || (f->detail == detail))) {
             a = true;
         }
     }
@@ -293,10 +301,10 @@ static bool fault_active(const fcs_p2_t *p2, fcs_fault_t code, uint8_t detail)
  *      monitor's limit.
  * @trace HLR-FCS-061
  */
-static bool persist(fcs_p2_t *p2, uint8_t idx, bool cond)
+static azos_bool persist(fcs_p2_t *p2, azos_u8 idx, azos_bool cond)
 {
     if (cond) {
-        if (p2->persist[idx] < 0xFFFFu) {
+        if (p2->persist[idx] < AZOS_U16_MAX) {
             p2->persist[idx]++;
         }
     } else {
@@ -318,9 +326,9 @@ static bool persist(fcs_p2_t *p2, uint8_t idx, bool cond)
 static void os_events(fcs_lane_t *l)
 {
     fcs_p2_t *p2 = &l->p2;
-    uint32_t n = azos_log_count(l->os);
-    uint32_t fresh = n - p2->os_log_seen;
-    uint32_t k;
+    azos_u32 n = azos_log_count(l->os);
+    azos_u32 fresh = n - p2->os_log_seen;
+    azos_u32 k;
     if (fresh > AZOS_LOG_DEPTH) {
         fresh = AZOS_LOG_DEPTH;
     }
@@ -328,7 +336,7 @@ static void os_events(fcs_lane_t *l)
         azos_log_entry_t e;
         if (azos_log_read(l->os, k - 1u, &e) == AZOS_OK) {
             fcs_fault_t code = FLT_OS_OTHER;
-            uint8_t detail = (uint8_t)e.error;
+            azos_u8 detail = (azos_u8)e.error;
             if (e.error == AZOS_ERR_BUDGET) {
                 code = FLT_OS_BUDGET;
                 detail = e.process;
@@ -354,7 +362,7 @@ static void os_events(fcs_lane_t *l)
  */
 static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
 {
-    const uint8_t *d = m->detail;
+    const azos_u8 *d = m->detail;
     azos_u32 a = m->active;
     FCS_FAULT_IF(p2, FLT_FMS_ROUTE_CRC, d[FMS_FLT_ROUTE_CRC], (a & (1u << FMS_FLT_ROUTE_CRC)) != 0u);
     FCS_FAULT_IF(p2, FLT_FMS_ROUTE_COUNT, d[FMS_FLT_ROUTE_COUNT], (a & (1u << FMS_FLT_ROUTE_COUNT)) != 0u);
@@ -415,13 +423,13 @@ static void ccdl_faults(fcs_p2_t *p2, const msg_fcs_status_t *s)
  *      and lane while the status reports the lane's group invalid for its persistence time, and
  *      report the conditioning and navigation detections with fcs_cond_cbit.
  * @llr LLR-FCS-HLT-009 With servo positions valid, a lane engaged, hydraulic pressure available
- *      and neither rigging nor IBIT active, a servo tracking error above ACT_TRACK_ERR for 0.5 s
+ *      and neither rigging nor IBIT active, a servo tracking error above HLT_ACT_TRACK_ERR for 0.5 s
  *      shall set the actuator fault of that servo.
- * @llr LLR-FCS-HLT-010 With the rotor above HYD_DRIVEN_NR, a hydraulic system below
- *      HYD_LOW_BAR for 0.2 s shall set its fault; a bus below BUS_LOW_V for 0.2 s shall set the
+ * @llr LLR-FCS-HLT-010 With the rotor above HLT_HYD_DRIVEN_NR, a hydraulic system below
+ *      HLT_HYD_LOW_BAR for 0.2 s shall set its fault; a bus below HLT_BUS_LOW_V for 0.2 s shall set the
  *      power fault.
- * @llr LLR-FCS-HLT-011 Airborne, rotor speed below NR_LOW for 0.5 s shall set the rotor-low
- *      fault; rotor speed above NR_HIGH for 0.2 s shall set the rotor-high fault.
+ * @llr LLR-FCS-HLT-011 Airborne, rotor speed below HLT_NR_LOW for 0.5 s shall set the rotor-low
+ *      fault; rotor speed above HLT_NR_HIGH for 0.2 s shall set the rotor-high fault.
  * @llr LLR-FCS-HLT-012 The sensed law DEGRADED or DIRECT shall set the matching law fault.
  * @llr LLR-FCS-HLT-013 With engine status available, the engine failure, start abort,
  *      over-temperature, over-torque and N1 exceedance indications shall set the matching
@@ -443,31 +451,31 @@ void fcs_proc_cbit(void *arg)
     fcs_lane_t *l = (fcs_lane_t *)arg;
     fcs_p2_t *p2 = &l->p2;
     const msg_fcs_status_t *s = &p2->fcs;
-    uint8_t g;
-    uint8_t j;
-    uint8_t a;
+    azos_u8 g;
+    azos_u8 j;
+    azos_u8 a;
 
-    p2->eng_ok = (azos_sampling_read(l->os, PORT_ENG_STATUS, &p2->eng, (uint16_t)sizeof(p2->eng),
+    p2->eng_ok = (azos_sampling_read(l->os, PORT_ENG_STATUS, &p2->eng, (azos_u16)sizeof(p2->eng),
                                      NULL, NULL) == AZOS_OK);
     if (p2->fcs_ok) {
-        float hyd_max = (s->hyd[0] > s->hyd[1]) ? s->hyd[0] : s->hyd[1];
-        bool driven = (s->nr > HYD_DRIVEN_NR);
-        for (g = 0u; g < (uint8_t)SG_COUNT; g++) {
+        azos_f32 hyd_max = (s->hyd[0] > s->hyd[1]) ? s->hyd[0] : s->hyd[1];
+        azos_bool driven = (s->nr > HLT_HYD_DRIVEN_NR);
+        for (g = 0u; g < (azos_u8)SG_COUNT; g++) {
             for (j = 0u; j < HAL_LANES; j++) {
-                uint8_t bit = (uint8_t)(1u << j);
-                FCS_FAULT_IF(p2, FLT_SENSOR, (uint8_t)((g * 16u) + j), (s->sens_failed[g] & bit) != 0u);
-                FCS_FAULT_IF(p2, FLT_SENSOR_INVALID, (uint8_t)((g * 16u) + j),
+                azos_u8 bit = (azos_u8)(1u << j);
+                FCS_FAULT_IF(p2, FLT_SENSOR, (azos_u8)((g * HLT_GROUP_DETAIL) + j), (s->sens_failed[g] & bit) != 0u);
+                FCS_FAULT_IF(p2, FLT_SENSOR_INVALID, (azos_u8)((g * HLT_GROUP_DETAIL) + j),
                               (s->sens_invalid[g] & bit) != 0u);
             }
         }
-        for (g = 0u; g < (uint8_t)IN_COUNT; g++) {
+        for (g = 0u; g < (azos_u8)IN_COUNT; g++) {
             for (j = 0u; j < HAL_LANES; j++) {
-                FCS_FAULT_IF(p2, FLT_INPUT, (uint8_t)((g * 16u) + j),
-                              (s->in_failed[g] & (uint8_t)(1u << j)) != 0u);
+                FCS_FAULT_IF(p2, FLT_INPUT, (azos_u8)((g * HLT_GROUP_DETAIL) + j),
+                              (s->in_failed[g] & (azos_u8)(1u << j)) != 0u);
             }
         }
         for (j = 0u; j < HAL_LANES; j++) {
-            uint8_t bit = (uint8_t)(1u << j);
+            azos_u8 bit = (azos_u8)(1u << j);
             if (!l->simplex && (j != l->lane)) {
                 FCS_FAULT_IF(p2, FLT_CCDL_LINK, j, (s->ccdl_ok & bit) == 0u);
             }
@@ -477,18 +485,18 @@ void fcs_proc_cbit(void *arg)
         FCS_FAULT_IF(p2, FLT_LANE_MISCOMPARE, l->lane, s->own_miscompare);
         fcs_cond_cbit(p2, s, l->lane);
         for (a = 0u; a < HAL_ACTS; a++) {
-            bool watch = s->lvdt_ok && (s->engaged != 0u) && (hyd_max > HYD_LOW_BAR) &&
+            azos_bool watch = s->lvdt_ok && (s->engaged != 0u) && (hyd_max > HLT_HYD_LOW_BAR) &&
                          !p2->rig_active && !p2->ibit_drive;
-            bool bad = persist(p2, (uint8_t)(PS_ACT0 + a), watch && (fcs_absf(s->act_err[a]) > ACT_TRACK_ERR));
+            azos_bool bad = persist(p2, (azos_u8)(PS_ACT0 + a), watch && (fcs_absf(s->act_err[a]) > HLT_ACT_TRACK_ERR));
             FCS_FAULT_IF(p2, FLT_ACT_TRACK, a, bad);
         }
-        FCS_FAULT_IF(p2, FLT_HYD_LOW, 0u, persist(p2, PS_HYD1, driven && (s->hyd[0] < HYD_LOW_BAR)));
-        FCS_FAULT_IF(p2, FLT_HYD_LOW, 1u, persist(p2, PS_HYD2, driven && (s->hyd[1] < HYD_LOW_BAR)));
-        FCS_FAULT_IF(p2, FLT_POWER_LOW, 0u, persist(p2, PS_POWER, s->bus_volts < BUS_LOW_V));
-        FCS_FAULT_IF(p2, FLT_NR_LOW, 0u, persist(p2, PS_NR_LOW, !s->on_ground && (s->nr < NR_LOW)));
-        FCS_FAULT_IF(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > NR_HIGH));
-        FCS_FAULT_IF(p2, FLT_LAW_DEGRADED, 0u, s->law == (uint8_t)LAW_DEGRADED);
-        FCS_FAULT_IF(p2, FLT_LAW_DIRECT, 0u, s->law == (uint8_t)LAW_DIRECT);
+        FCS_FAULT_IF(p2, FLT_HYD_LOW, 0u, persist(p2, PS_HYD1, driven && (s->hyd[0] < HLT_HYD_LOW_BAR)));
+        FCS_FAULT_IF(p2, FLT_HYD_LOW, 1u, persist(p2, PS_HYD2, driven && (s->hyd[1] < HLT_HYD_LOW_BAR)));
+        FCS_FAULT_IF(p2, FLT_POWER_LOW, 0u, persist(p2, PS_POWER, s->bus_volts < HLT_BUS_LOW_V));
+        FCS_FAULT_IF(p2, FLT_NR_LOW, 0u, persist(p2, PS_NR_LOW, !s->on_ground && (s->nr < HLT_NR_LOW)));
+        FCS_FAULT_IF(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > HLT_NR_HIGH));
+        FCS_FAULT_IF(p2, FLT_LAW_DEGRADED, 0u, s->law == (azos_u8)LAW_DEGRADED);
+        FCS_FAULT_IF(p2, FLT_LAW_DIRECT, 0u, s->law == (azos_u8)LAW_DIRECT);
         FCS_FAULT_IF(p2, FLT_CUE_WRITE, l->lane, (s->cue_fault & CUE_FLT_WRITE) != 0u);
         FCS_FAULT_IF(p2, FLT_CUE_ENG_DATA, l->lane, (s->cue_fault & CUE_FLT_ENG) != 0u);
         FCS_FAULT_IF(p2, FLT_CUE_NAV_DATA, l->lane, (s->cue_fault & CUE_FLT_NAV) != 0u);
@@ -528,10 +536,10 @@ void fcs_proc_os_health(void *arg)
  *      holds and fewer than FCS_CAS_MAX messages are listed.
  * @trace HLR-FCS-072
  */
-static void cas_add(fcs_p2_t *p2, fcs_cas_t msg, bool cond)
+static void cas_add(fcs_p2_t *p2, fcs_cas_t msg, azos_bool cond)
 {
     if (cond && (p2->n_cas < FCS_CAS_MAX)) {
-        p2->cas[p2->n_cas] = (uint8_t)msg;
+        p2->cas[p2->n_cas] = (azos_u8)msg;
         p2->n_cas++;
     }
 }
@@ -542,10 +550,10 @@ static void cas_add(fcs_p2_t *p2, fcs_cas_t msg, bool cond)
  * @llr LLR-FCS-CAS-004 eng_starting shall be true for the states CRANK, LIGHTOFF and ACCEL.
  * @trace HLR-FCS-072
  */
-static bool eng_starting(uint8_t st)
+static azos_bool eng_starting(azos_u8 st)
 {
-    return (st == (uint8_t)ENG_CRANK) || (st == (uint8_t)ENG_LIGHTOFF) ||
-           (st == (uint8_t)ENG_ACCEL);
+    return (st == (azos_u8)ENG_CRANK) || (st == (azos_u8)ENG_LIGHTOFF) ||
+           (st == (azos_u8)ENG_ACCEL);
 }
 
 /**
@@ -561,29 +569,29 @@ static bool eng_starting(uint8_t st)
  * @llr LLR-FCS-CAS-603 FMS DISAGREE shall be on while FLT_FMS_DISAGREE is active.
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213
  */
-static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT])
+static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
     const msg_fcs_status_t *s = &p2->fcs;
     const msg_eng_status_t *e = &p2->eng;
-    bool fly0 = (e->state[0] == (uint8_t)ENG_FLY) || (e->state[0] == (uint8_t)ENG_OEI);
-    bool fly1 = (e->state[1] == (uint8_t)ENG_FLY) || (e->state[1] == (uint8_t)ENG_OEI);
-    bool airborne = p2->fcs_ok && !s->on_ground;
-    bool booted = p2->fcs_ok && (s->phase != (uint8_t)PH_POWER_UP) && (s->phase != (uint8_t)PH_PBIT);
-    uint8_t j;
+    azos_bool fly0 = (e->state[0] == (azos_u8)ENG_FLY) || (e->state[0] == (azos_u8)ENG_OEI);
+    azos_bool fly1 = (e->state[1] == (azos_u8)ENG_FLY) || (e->state[1] == (azos_u8)ENG_OEI);
+    azos_bool airborne = p2->fcs_ok && !s->on_ground;
+    azos_bool booted = p2->fcs_ok && (s->phase != (azos_u8)PH_POWER_UP) && (s->phase != (azos_u8)PH_PBIT);
+    azos_u8 j;
 
-    (void)memset(cond, 0, sizeof(bool) * (size_t)CAS_COUNT);
+    (void)memset(cond, 0, sizeof(azos_bool) * (azos_size)CAS_COUNT);
     cond[CAS_ENG1_FAIL] = p2->eng_ok && (e->failed[0] || e->relight[0] ||
-                                         (e->state[0] == (uint8_t)ENG_FAILED));
+                                         (e->state[0] == (azos_u8)ENG_FAILED));
     cond[CAS_ENG2_FAIL] = p2->eng_ok && (e->failed[1] || e->relight[1] ||
-                                         (e->state[1] == (uint8_t)ENG_FAILED));
-    cond[CAS_ROTOR_LOW] = fault_active(p2, FLT_NR_LOW, 0xFFu);
-    cond[CAS_ROTOR_HIGH] = fault_active(p2, FLT_NR_HIGH, 0xFFu);
-    cond[CAS_FCS_DIRECT] = p2->fcs_ok && (s->law_active == (uint8_t)LAW_DIRECT);
+                                         (e->state[1] == (azos_u8)ENG_FAILED));
+    cond[CAS_ROTOR_LOW] = fault_active(p2, FLT_NR_LOW, FCS_DETAIL_ANY);
+    cond[CAS_ROTOR_HIGH] = fault_active(p2, FLT_NR_HIGH, FCS_DETAIL_ANY);
+    cond[CAS_FCS_DIRECT] = p2->fcs_ok && (s->law_active == (azos_u8)LAW_DIRECT);
     cond[CAS_DUAL_ENG_OUT] = airborne && p2->eng_ok && !fly0 && !fly1;
-    cond[CAS_FCS_DEGRADED] = p2->fcs_ok && (s->law_active == (uint8_t)LAW_DEGRADED);
+    cond[CAS_FCS_DEGRADED] = p2->fcs_ok && (s->law_active == (azos_u8)LAW_DEGRADED);
     for (j = 0u; j < HAL_LANES; j++) {
-        uint8_t bit = (uint8_t)(1u << j);
-        bool show = booted && (!l->simplex || (j == l->lane)) &&
+        azos_u8 bit = (azos_u8)(1u << j);
+        azos_bool show = booted && (!l->simplex || (j == l->lane)) &&
                     (((s->engaged & bit) == 0u) || ((s->voted_out & bit) != 0u) ||
                      ((s->ccdl_ok & bit) == 0u));
         cond[CAS_LANE_A + j] = show;
@@ -595,23 +603,23 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
     cond[CAS_ENG2_OVERTEMP] = fault_active(p2, FLT_ENG_OVERTEMP, 1u);
     cond[CAS_ENG1_OVERTQ] = fault_active(p2, FLT_ENG_OVERTORQUE, 0u);
     cond[CAS_ENG2_OVERTQ] = fault_active(p2, FLT_ENG_OVERTORQUE, 1u);
-    cond[CAS_ACT_FAIL] = fault_active(p2, FLT_ACT_TRACK, 0xFFu);
+    cond[CAS_ACT_FAIL] = fault_active(p2, FLT_ACT_TRACK, FCS_DETAIL_ANY);
     cond[CAS_AHRS_FAIL] = p2->fcs_ok && !s->group_ok[SG_AHRS];
     cond[CAS_IMU_FAIL] = p2->fcs_ok && !s->group_ok[SG_IMU];
     cond[CAS_ENG1_START_ABORT] = p2->eng_ok && e->abort[0];
     cond[CAS_ENG2_START_ABORT] = p2->eng_ok && e->abort[1];
-    cond[CAS_POWER] = fault_active(p2, FLT_POWER_LOW, 0xFFu);
+    cond[CAS_POWER] = fault_active(p2, FLT_POWER_LOW, FCS_DETAIL_ANY);
     cond[CAS_GNSS_FAIL] = p2->fcs_ok && !s->group_ok[SG_GNSS];
     cond[CAS_RADALT_FAIL] = p2->fcs_ok && !s->group_ok[SG_RADALT];
     cond[CAS_AIR_FAIL] = p2->fcs_ok && !s->group_ok[SG_AIR];
     if (p2->fcs_ok) {
-        uint8_t g;
-        for (g = 0u; g < (uint8_t)SG_COUNT; g++) {
+        azos_u8 g;
+        for (g = 0u; g < (azos_u8)SG_COUNT; g++) {
             if (s->group_ok[g] && ((s->sens_failed[g] | s->sens_invalid[g]) != 0u)) {
                 cond[CAS_SENSOR_DEGRADED] = true;
             }
         }
-        for (g = 0u; g < (uint8_t)IN_COUNT; g++) {
+        for (g = 0u; g < (azos_u8)IN_COUNT; g++) {
             if (s->in_failed[g] != 0u) {
                 cond[CAS_SENSOR_DEGRADED] = true;
             }
@@ -645,12 +653,12 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
  *      fault-management frame, independently of the display path through P3.
  * @trace HLR-FCS-074, HLR-HAL-008
  */
-static void cas_alerting(const fcs_lane_t *l, fcs_p2_t *p2, const bool cond[CAS_COUNT])
+static void cas_alerting(const fcs_lane_t *l, fcs_p2_t *p2, const azos_bool cond[CAS_COUNT])
 {
     const fcs_cas_def_t *tab = fcs_cas_table();
-    uint8_t c;
+    azos_u8 c;
 
-    for (c = 0u; c < (uint8_t)CAS_COUNT; c++) {
+    for (c = 0u; c < (azos_u8)CAS_COUNT; c++) {
         if ((p2->ack_warn && (tab[c].level == CAS_WARNING)) ||
             (p2->ack_caut && (tab[c].level == CAS_CAUTION))) {
             p2->cas_unack[c] = false;
@@ -659,7 +667,7 @@ static void cas_alerting(const fcs_lane_t *l, fcs_p2_t *p2, const bool cond[CAS_
     p2->ack_warn = false;
     p2->ack_caut = false;
     (void)memset(&p2->annunc, 0, sizeof(p2->annunc));
-    for (c = 0u; c < (uint8_t)CAS_COUNT; c++) {
+    for (c = 0u; c < (azos_u8)CAS_COUNT; c++) {
         if (!cond[c]) {
             p2->cas_unack[c] = false;
         } else if (!p2->cas_on[c] && (tab[c].level >= CAS_CAUTION)) {
@@ -672,7 +680,7 @@ static void cas_alerting(const fcs_lane_t *l, fcs_p2_t *p2, const bool cond[CAS_
             if (tab[c].level == CAS_WARNING) {
                 p2->annunc.master_warning = true;
                 if (p2->annunc.aural == 0u) {
-                    p2->annunc.aural = (uint8_t)(c + 1u);
+                    p2->annunc.aural = (azos_u8)(c + 1u);
                 }
             } else {
                 p2->annunc.master_caution = true;
@@ -700,18 +708,18 @@ void fcs_proc_faults(void *arg)
     fcs_lane_t *l = (fcs_lane_t *)arg;
     fcs_p2_t *p2 = &l->p2;
     const fcs_cas_def_t *tab = fcs_cas_table();
-    bool cond[CAS_COUNT];
+    azos_bool cond[CAS_COUNT];
     msg_tlm_health_t t;
-    uint8_t lvl;
-    uint8_t c;
-    uint8_t i;
-    uint16_t active = 0u;
+    azos_u8 lvl;
+    azos_u8 c;
+    azos_u8 i;
+    azos_u16 active = 0u;
 
     evaluate_cas(l, p2, cond);
     p2->n_cas = 0u;
-    for (lvl = (uint8_t)CAS_WARNING; lvl >= (uint8_t)CAS_ADVISORY; lvl--) {
-        for (c = 0u; c < (uint8_t)CAS_COUNT; c++) {
-            if ((uint8_t)tab[c].level == lvl) {
+    for (lvl = (azos_u8)CAS_WARNING; lvl >= (azos_u8)CAS_ADVISORY; lvl--) {
+        for (c = 0u; c < (azos_u8)CAS_COUNT; c++) {
+            if ((azos_u8)tab[c].level == lvl) {
                 cas_add(p2, (fcs_cas_t)c, cond[c]);
             }
         }
@@ -723,7 +731,7 @@ void fcs_proc_faults(void *arg)
         }
     }
     if ((p2->pbit == BIT_FAIL) ||
-        (p2->fcs_ok && (p2->fcs.lane_states[l->lane] == (uint8_t)LS_FAILED))) {
+        (p2->fcs_ok && (p2->fcs.lane_states[l->lane] == (azos_u8)LS_FAILED))) {
         p2->health = HEALTH_FAILED;
     } else if (active > 0u) {
         p2->health = HEALTH_DEGRADED;
@@ -737,26 +745,23 @@ void fcs_proc_faults(void *arg)
     for (i = 0u; i < p2->n_cas; i++) {
         t.cas[i] = p2->cas[i];
         if (p2->cas_unack[p2->cas[i]]) {
-            t.cas_unack = (uint16_t)(t.cas_unack | (uint16_t)(1u << i));
+            t.cas_unack = (azos_u16)(t.cas_unack | (azos_u16)(1u << i));
         }
     }
     t.master_warning = p2->annunc.master_warning ? 1u : 0u;
     t.master_caution = p2->annunc.master_caution ? 1u : 0u;
     t.aural = p2->annunc.aural;
-    t.pbit = (uint8_t)p2->pbit;
-    t.ibit = (uint8_t)p2->ibit;
+    t.pbit = (azos_u8)p2->pbit;
+    t.ibit = (azos_u8)p2->ibit;
     t.ibit_progress = p2->ibit_progress;
     t.maint_active = p2->maint ? 1u : 0u;
-    t.rig_act = p2->rig_active ? p2->rig_act : 0xFFu;
+    t.rig_act = p2->rig_active ? p2->rig_act : MNT_RIG_NONE;
     t.rig_pos = p2->rig_pos;
-    t.health = (uint8_t)p2->health;
+    t.health = (azos_u8)p2->health;
     t.faults_logged = p2->log_count;
     t.faults_active = active;
-    (void)azos_sampling_write(l->os, PORT_TLM_HEALTH, &t, (uint16_t)sizeof(t));
+    (void)azos_sampling_write(l->os, PORT_TLM_HEALTH, &t, (azos_u16)sizeof(t));
 }
-
-/** Words of the background RAM test region. */
-#define SCRUB_WORDS 16u
 
 /**
  * @brief Read one word of the background test region.
@@ -764,9 +769,9 @@ void fcs_proc_faults(void *arg)
  * @llr LLR-FCS-HLT-017 scrub_read shall return the given word of the lane's test region.
  * @trace HLR-FCS-063
  */
-static uint32_t scrub_read(void *ctx, uint32_t index)
+static azos_u32 scrub_read(void *ctx, azos_u32 index)
 {
-    const uint32_t *w = (const uint32_t *)ctx;
+    const azos_u32 *w = (const azos_u32 *)ctx;
     return w[index];
 }
 
@@ -776,9 +781,9 @@ static uint32_t scrub_read(void *ctx, uint32_t index)
  * @llr LLR-FCS-HLT-018 scrub_write shall write the given word of the lane's test region.
  * @trace HLR-FCS-063
  */
-static void scrub_write(void *ctx, uint32_t index, uint32_t value)
+static void scrub_write(void *ctx, azos_u32 index, azos_u32 value)
 {
-    uint32_t *w = (uint32_t *)ctx;
+    azos_u32 *w = (azos_u32 *)ctx;
     w[index] = value;
 }
 
@@ -791,17 +796,17 @@ static void scrub_write(void *ctx, uint32_t index, uint32_t value)
  *      its own error). The step shall return false (no more work in this window).
  * @trace HLR-FCS-063, HLR-AZOS-016
  */
-bool fcs_slack_health(void *arg)
+azos_bool fcs_slack_health(void *arg)
 {
     fcs_lane_t *l = (fcs_lane_t *)arg;
     fcs_p2_t *p2 = &l->p2;
     if (p2->slack_phase == 0u) {
         azos_mem_access_t m = { scrub_read, scrub_write, NULL };
-        int32_t r;
+        azos_s32 r;
         m.ctx = p2->scrub;
-        r = azos_ram_test(&m, SCRUB_WORDS);
+        r = azos_ram_test(&m, HLT_SCRUB_WORDS);
         if (r != -1) {
-            azos_hm_report(l->os, AZOS_ERR_HARDWARE, (uint32_t)r);
+            azos_hm_report(l->os, AZOS_ERR_HARDWARE, (azos_u32)r);
         }
         p2->slack_phase = 1u;
     } else {

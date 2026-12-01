@@ -639,7 +639,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 73 headers: every `typedef struct`, 171 structures with 2095 fields. Unit and meaning come from the comment of each field.
+Generated from 79 headers: every `typedef struct`, 171 structures with 2097 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1184,6 +1184,8 @@ Generated from 73 headers: every `typedef struct`, 171 structures with 2095 fiel
 | `active` | `azos_bool` |  | Condition present |
 | `logged` | `azos_bool` |  | Written to the fault log |
 | `cleared` | `azos_bool` |  | Its clear written to the AZOS fault log since it was (fcs_fault_log.h) |
+| `occurrences` | `azos_u16` |  | Detections since P2 started, each re-detection after a clear counted (saturates) |
+| `last_frame` | `azos_u32` |  | P2 frame count (uptime_frames) at its last detection |
 
 **`fcs_p2_t`**: Partition P2 (health) data.
 
@@ -3655,7 +3657,7 @@ Generated from 73 headers: every `typedef struct`, 171 structures with 2095 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 122 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2450 constants.
+Generated from 128 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2608 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3775,6 +3777,54 @@ Generated from 122 files: every `#define` at file level (include guards and macr
 | `FCS_CCDL_SEQ_HALF` | `0x80000000u` | `2147483648` |  | A counter less than this ahead of the last accepted one (modulo 2^32) is newer |
 | `FCS_CCDL_REJ_HOLD` | `16u` |  | frames | Frames a rejected-message indication is held for fault management |
 | `FCS_CCDL_DETAIL_STRIDE` | `16u` |  |  | Fault detail of a rejected message: channel \* stride + sending lane |
+
+#### `apps/fcs/include/fcs_claw_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `CLAW_KTH` | `3.3f` |  |  | Pitch attitude gain, 1/rad |
+| `CLAW_KITH` | `1.0f` |  |  | Pitch attitude integral gain, 1/(rad s) |
+| `CLAW_KQ` | `1.43f` |  | s/rad | Pitch rate damping |
+| `CLAW_KPH` | `2.41f` |  |  | Roll attitude gain, 1/rad |
+| `CLAW_KIPH` | `0.7f` |  |  | Roll attitude integral gain, 1/(rad s) |
+| `CLAW_KP` | `0.535f` |  | s/rad | Roll rate damping |
+| `CLAW_KR` | `1.0f` |  | s/rad | Yaw rate gain |
+| `CLAW_KIR` | `1.5f` |  |  | Yaw rate integral gain, 1/rad |
+| `CLAW_KPED_FF` | `0.6f` |  |  | Collective-to-pedal feedforward, pedal per unit collective above CLAW_COLL_MID |
+| `CLAW_COLL_MID` | `0.5f` |  |  | Collective at which the pedal feedforward is zero (the middle of the 0 .. 1 travel) |
+| `CLAW_INT_ATT` | `0.5f` |  |  | Pitch and roll integrator limit (fraction of the cyclic authority) |
+| `CLAW_INT_YAW` | `0.8f` |  |  | Yaw integrator limit (fraction of the pedal authority) |
+| `CLAW_KH` | `0.06f` |  | s/m | Vertical-speed gain (collective per m/s of error) |
+| `CLAW_KIH` | `0.04f` |  |  | Vertical-speed integral gain, 1/m |
+| `CLAW_HV_ERR_MAX` | `4.0f` |  | m/s | Largest vertical-speed error used by the heave loop |
+| `CLAW_GROUND_RAMP` | `0.25f` |  | 1/s | Collective ramp added on the ground while a climb is commanded (take-off) |
+| `CLAW_FLAT_PITCH` | `0.05f` |  |  | Ground collective (flat pitch), and the heave integrator after a reset |
+| `CLAW_GROUND_SLEW` | `0.3f` |  | 1/s | Rate at which the ground heave mode (HV_GROUND) moves the collective to flat pitch |
+| `CLAW_NR_REF` | `100.0f` |  | % | Rotor speed the collective governs to in autorotation (HV_NR_GOV) |
+| `CLAW_KNR` | `0.02f` |  |  | Autorotation rotor-speed gain (collective per % of NR error), 1/% |
+| `CLAW_KINR` | `0.01f` |  |  | Autorotation rotor-speed integral gain, 1/(% s) |
+| `CLAW_KQR` | `0.8f` |  | s/rad | DEGRADED pitch-rate gain |
+| `CLAW_KIQR` | `1.0f` |  |  | DEGRADED pitch-rate integral gain (the integral of a rate error is an attitude error: a centred stick holds the attitude), 1/rad |
+| `CLAW_KPR` | `0.4f` |  | s/rad | DEGRADED roll-rate gain |
+| `CLAW_KIPR` | `0.8f` |  |  | DEGRADED roll-rate integral gain, 1/rad |
+| `CLAW_KDIR` | `0.6f` |  |  | DIRECT-law stick gain, also the pedal gain on the ground |
+| `CLAW_KQD` | `0.5f` |  | s/rad | DIRECT-law pitch damping |
+| `CLAW_KPD` | `0.3f` |  | s/rad | DIRECT-law roll damping |
+| `CLAW_KRD` | `0.5f` |  | s/rad | DIRECT-law yaw damping |
+| `CLAW_GROUND_STICK` | `0.3f` |  |  | Cyclic authority on the ground in NORMAL law (axis per unit stick) |
+| `CLAW_COLL_SCALE` | `2.0f` |  |  | Collective 0 .. 1 to the symmetric -1 .. 1: z0 = CLAW_MIX_COLL (CLAW_COLL_SCALE u_coll - 1) |
+| `CLAW_MIX_COLL` | `0.6f` |  |  | Travel of the three swashplate servos per unit symmetric collective (z0) |
+| `CLAW_MIX_CYC` | `0.4f` |  |  | Servo travel per unit cyclic axis: forward servo against the longitudinal axis, left and right servos with and against the lateral axis |
+| `CLB_ONE` | `65536` |  |  | 1.0 in Q16.16 (16 fractional bits) |
+| `CLB_HALF_LSB` | `(CLB_ONE / 2)` | `32768` |  | Half a Q16.16 step of a 64-bit product (2^15), added before the floor division to round to nearest |
+| `CLB_SCALE` | `((azos_f32)CLB_ONE)` |  |  | Q16.16 scale for the conversion of the inputs and outputs (q_from, q_to) |
+| `CLB_SCALE_D` | `((azos_f64)CLB_ONE)` |  |  | Q16.16 scale in double precision, for the constants built at compile time (Q() in claw_b.c) |
+| `CLB_ROUND` | `0.5f` |  |  | Half a step, added (or taken off below zero) before the conversion to an integer rounds to nearest |
+| `CLB_ROUND_D` | `0.5` |  |  | CLB_ROUND in double precision, for the constants built at compile time |
+| `CLB_SAT` | `2147483520.0f` |  |  | Scaled input from which q_from saturates to the azos_s32 range |
+| `CLB_DT` | `((azos_f64)AZOS_MINOR_US * 1.0e-6)` |  | s | Frame period in double precision, folded into lane B's integral gains and fader at compile time |
+| `CLC_TUSTIN` | `0.5f` |  |  | Weight of each of the two error samples of the trapezoidal (Tustin) step: x += ki dt (e + e_prev) CLC_TUSTIN |
+| `CLC_HEAVE_STEP_LIM` | `2.0f` |  |  | Limit of lane C's heave Tustin step before the 0 .. 1 clamp |
 
 #### `apps/fcs/include/fcs_core_params.h`
 
@@ -4181,20 +4231,144 @@ Generated from 122 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
+| `GUI_VEL_TAU` | `1.0f` |  | s | Time constant of the velocity command model |
+| `GUI_VEL_ACC_LIM` | `2.0f` |  | m/s^2 | Largest acceleration of the velocity command model |
+| `GUI_KV` | `0.5f` |  | 1/s | Velocity loop gain |
+| `GUI_KIV` | `0.08f` |  | 1/s^2 | Velocity loop integral gain |
+| `GUI_VINT_MAX` | `2.5f` |  | m/s^2 | Velocity integrator limit (anti-windup) |
+| `GUI_ACAH_PITCH_DEG` | `15.0f` |  | deg | Pitch command at full aft cyclic without valid velocity (attitude command, attitude hold) |
+| `GUI_ACAH_BANK_DEG` | `20.0f` |  | deg | Bank command at full lateral cyclic without valid velocity |
+| `GUI_TRC_VX_MAX` | `18.0f` |  | m/s | Forward speed target at full longitudinal cyclic (translational-rate command) |
+| `GUI_TRC_VY_MAX` | `8.0f` |  | m/s | Sideways speed target at full lateral cyclic |
+| `GUI_K_NAV` | `0.3f` |  | 1/s | Low-speed NAV: speed toward the waypoint per metre of distance (at most the selected speed) |
+| `GUI_NAV_DIST_MIN` | `0.1f` |  | m | Distance to the waypoint below which no direction toward it is computed |
+| `GUI_WP_CAPTURE` | `3.0f` |  | m | Distance at which low-speed NAV changes to HOVER with the position held at the waypoint |
+| `GUI_KPOS` | `0.35f` |  | 1/s | Position hold gain (velocity target per metre of position error) |
+| `GUI_POS_VMAX` | `5.0f` |  | m/s | Largest velocity target of position hold |
+| `GUI_PHOLD_GS` | `0.5f` |  | m/s | Ground speed below which position hold engages at the present position |
+| `GUI_PHOLD_GS_HOVER` | `1.0f` |  | m/s | Ground speed below which position hold engages with HOVER |
+| `GUI_AH_DECEL` | `1.5f` |  | m/s^2 | Deceleration of HOVER (automatic hover), and the rate at which it winds the speed reference down in forward flight |
+| `GUI_SPD_MAX` | `75.0f` |  | m/s | Largest speed reference |
+| `GUI_SPD_ACC_STICK` | `2.5f` |  | m/s^2 | Speed reference change per unit longitudinal stick (speed beep) |
+| `GUI_SPD_ACC_AP` | `1.5f` |  | m/s^2 | Speed reference change rate of SPD, NAV and the FMS |
+| `GUI_NAV_DECEL` | `0.8f` |  | m/s^2 | Forward-flight NAV: deceleration that brings the speed down to stop at GUI_NAV_STOP_DIST before the waypoint |
+| `GUI_NAV_2DECEL` | `(2.0f * GUI_NAV_DECEL)` | `1.6` | m/s^2 | Twice GUI_NAV_DECEL: the NAV speed target is sqrt(GUI_NAV_2DECEL x (distance - GUI_NAV_STOP_DIST)) |
+| `GUI_NAV_STOP_DIST` | `40.0f` |  | m | Distance before the waypoint at which the forward-flight NAV speed target reaches zero |
+| `GUI_NAV_DIST_MAX` | `1.0e6f` |  | m | Largest distance used for the forward-flight NAV speed target |
+| `GUI_VY_INT_DECAY` | `0.99f` |  |  | Decay per frame of the lateral velocity integrator in forward flight (1 % per frame) |
+| `GUI_HDG_CAPTURE_BANK` | `(5.0f * FCS_D2R)` | `0.0872665` | rad | Bank below which forward-flight heading hold engages at the present heading |
+| `GUI_K_PSI_PHI` | `2.0f` |  | rad/rad | Forward-flight heading hold: bank command per radian of heading error |
+| `GUI_PHI_HDG_LIM` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Largest bank command of heading hold |
+| `GUI_K_PSI_I` | `0.08f` |  | 1/s | Integral gain of forward-flight heading hold (heading error to bank trim) |
+| `GUI_PSI_I_BAND` | `(5.0f * 0.0174532925f)` | `0.0872665` | rad | Heading error within which the bank trim integrates |
+| `GUI_PHI_TRIM_MAX` | `(5.0f * 0.0174532925f)` | `0.0872665` | rad | Largest bank trim of forward-flight heading hold |
 | `GUI_V_COORD_MIN` | `10.0f` |  | m/s | Smallest forward speed used to turn a lateral acceleration into a turn rate |
 | `GUI_K_AY` | `1.0f` |  | 1/s | Bandwidth of the filter on the lateral specific force used for turn coordination |
 | `GUI_BETA_V_MIN` | `10.0f` |  | m/s | Ground speed above which the nose is turned toward the ground track |
 | `GUI_K_BETA` | `0.2f` |  | 1/s | Track-minus-heading (sideslip over the ground) to yaw rate |
 | `GUI_R_BETA` | `(3.0f * 0.0174532925f)` | `0.0523599` | rad/s | Largest yaw rate added to turn the nose toward the ground track |
-| `GUI_K_PSI_I` | `0.08f` |  | 1/s | Integral gain of forward-flight heading hold (heading error to bank trim) |
-| `GUI_PSI_I_BAND` | `(5.0f * 0.0174532925f)` | `0.0872665` | rad | Heading error within which the bank trim integrates |
-| `GUI_PHI_TRIM_MAX` | `(5.0f * 0.0174532925f)` | `0.0872665` | rad | Largest bank trim of forward-flight heading hold |
+| `GUI_R_PEDAL_FWD` | `(10.0f * FCS_D2R)` | `0.174533` | rad/s | Yaw rate added at full pedal in forward flight |
+| `GUI_R_PEDAL` | `(30.0f * FCS_D2R)` | `0.523599` | rad/s | Yaw rate at full pedal at low speed and in DEGRADED law |
+| `GUI_HDG_CAPTURE_RATE` | `(3.0f * FCS_D2R)` | `0.0523599` | rad/s | Yaw rate below which low-speed heading hold engages at the present heading |
+| `GUI_K_PSI_R` | `1.5f` |  | 1/s | Low-speed heading hold: yaw rate per radian of heading error |
+| `GUI_R_HDG_LIM` | `(20.0f * FCS_D2R)` | `0.349066` | rad/s | Largest yaw-rate command of low-speed heading hold |
+| `GUI_NAV_HDG_DIST` | `10.0f` |  | m | Distance to the waypoint beyond which low-speed NAV sets the held heading to the bearing |
+| `GUI_AUTO_TO_RATE` | `1.5f` |  | m/s | Climb rate of AUTO T/O |
+| `GUI_AUTO_TO_HEIGHT` | `10.0f` |  | m | Height above ground at which AUTO T/O changes to altitude hold |
+| `GUI_AUTOLAND_HEIGHT` | `5.0f` |  | m | Height above ground below which AUTO LAND descends at GUI_AUTOLAND_SINK_LOW |
+| `GUI_AUTOLAND_SINK` | `1.0f` |  | m/s | Descent rate of AUTO LAND above GUI_AUTOLAND_HEIGHT |
+| `GUI_AUTOLAND_SINK_LOW` | `0.5f` |  | m/s | Descent rate of AUTO LAND below GUI_AUTOLAND_HEIGHT or without a valid height above ground |
+| `GUI_K_ALT` | `0.6f` |  | 1/s | Altitude hold gain (vertical-speed command per metre of altitude error) |
+| `GUI_ALT_RATE_LIM` | `3.0f` |  | m/s | Largest vertical-speed command of ALT (capture of the selected altitude) |
+| `GUI_ALT_HOLD_RATE_LIM` | `2.0f` |  | m/s | Largest vertical-speed command of altitude hold with the lever in the detent |
+| `GUI_ALT_CAPTURE_HDOT` | `0.5f` |  | m/s | Vertical speed below which altitude hold engages with the lever in the detent |
+| `GUI_DESC_MIN` | `0.5f` |  | m/s | Descent-rate limit at the ground |
+| `GUI_DESC_PER_AGL` | `0.2f` |  | 1/s | Increase of the descent-rate limit per metre of height above ground (up to the lever full-down rate) |
+| `GUI_AR_LEVER_GAIN` | `1.2f` |  |  | Collective bias per unit lever above the detent in autorotation |
+| `GUI_AR_CUSHION_AGL` | `5.0f` |  | m | Height above ground below which the cushion is added |
+| `GUI_AR_CUSHION` | `0.35f` |  |  | Collective bias of the cushion |
+| `GUI_AR_FLARE_AGL` | `25.0f` |  | m | Height above ground below which the flare holds the pitch command nose up |
+| `GUI_AR_FLARE_VX` | `8.0f` |  | m/s | Forward speed above which the flare is commanded |
+| `GUI_AR_FLARE_THETA` | `(12.0f * FCS_D2R)` | `0.20944` | rad | Smallest nose-up pitch command of the flare |
+| `GUI_RATE_PITCH_DEG` | `20.0f` |  | deg/s | Pitch rate command at full aft cyclic in DEGRADED law (nose up) |
+| `GUI_RATE_ROLL_DEG` | `40.0f` |  | deg/s | Roll rate command at full lateral cyclic in DEGRADED law |
+| `GUI_TQ_MARGIN_LIM` | `15.0f` |  | % | Engine torque margin below which the collective limit follows the present collective |
+| `GUI_K_TQ_COLL` | `0.0005f` |  |  | Collective the limit allows above the present collective per % of torque margin, per frame, 1/% |
+| `GUI_NR_DROOP` | `95.0f` |  | % | Rotor speed below which, airborne and outside autorotation, the collective limit lowers |
+| `GUI_K_NR_COLL` | `0.0002f` |  |  | Collective the limit takes off per % of rotor speed below GUI_NR_DROOP, per frame, 1/% |
+| `GUI_COLL_MAX_MIN` | `0.05f` |  |  | Lowest collective limit |
+
+#### `apps/fcs/include/fcs_health_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FLR_DETAIL_SCALE` | `256u` |  |  | Weight of the fault code in the detail of an FLT_FAULT_CLEARED record |
+| `FLR_OCC_SCALE` | `(FLR_DETAIL_SCALE * 32768u)` | `8388608` |  | Weight of the occurrence count in the detail of an FLT_FAULT_CLEARED record |
+| `FLR_OCC_MAX` | `255u` |  |  | Largest occurrence count written in an FLT_FAULT_CLEARED record (the count saturates there), count |
+| `HLT_HYD_LOW_BAR` | `100.0f` |  | bar | Hydraulic pressure below which a driven system is low, and above which servo tracking is monitored |
+| `HLT_HYD_DRIVEN_NR` | `60.0f` |  | % | Rotor speed above which the gearbox-driven pumps must give pressure (hydraulic-low monitor armed) |
+| `HLT_BUS_LOW_V` | `24.0f` |  | V | Bus voltage below which the FCC power is low |
+| `HLT_NR_LOW` | `95.0f` |  | % | Rotor speed below which, airborne, the rotor-low fault is set |
+| `HLT_NR_HIGH` | `108.0f` |  | % | Rotor speed above which the rotor-high fault is set |
+| `HLT_ACT_TRACK_ERR` | `0.15f` |  |  | Servo tracking error (position against the voted command, fraction of the -1 .. 1 travel) that counts as a fault |
+| `HLT_PERSIST_HYD` | `FCS_HALF_FRAMES(200u)` |  | frames | Persistence of a hydraulic-low condition, 0.2 s in 80 Hz runs of the CBIT process |
+| `HLT_PERSIST_POWER` | `FCS_HALF_FRAMES(200u)` |  | frames | Persistence of a bus-low condition, 0.2 s in 80 Hz runs |
+| `HLT_PERSIST_NR_LOW` | `FCS_HALF_FRAMES(500u)` |  | frames | Persistence of a rotor-low condition, 0.5 s in 80 Hz runs |
+| `HLT_PERSIST_NR_HIGH` | `FCS_HALF_FRAMES(200u)` |  | frames | Persistence of a rotor-high condition, 0.2 s in 80 Hz runs |
+| `HLT_PERSIST_ACT` | `FCS_HALF_FRAMES(500u)` |  | frames | Persistence of a servo tracking error, 0.5 s in 80 Hz runs |
+| `HLT_GROUP_DETAIL` | `16u` |  |  | Weight of the group in the detail of a sensor or input fault: group \* HLT_GROUP_DETAIL + lane |
+| `HLT_SCRUB_WORDS` | `16u` |  |  | Words of the background RAM test region (March C- in slack time), words |
 
 #### `apps/fcs/include/fcs_lane.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `FCS_NVM_AZOS_LOG_BYTES` | `(AZOS_FAULT_NVM_HDR_BYTES + (AZOS_FAULT_NVM_DEPTH_MAX * AZOS_FAULT_REC_BYTES))` | `1680` | bytes | Bytes of the AZOS fault log window: a header and AZOS_FAULT_NVM_DEPTH_MAX records |
+
+#### `apps/fcs/include/fcs_lane_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `LNP_P0_TICKS` | `0x001Fu` | `31` |  | Ticks of partition P0 FCS: 0 to 4 |
+| `LNP_P1_TICKS` | `0x0060u` | `96` |  | Ticks of partition P1 ENGINE: 5 and 6 |
+| `LNP_P2_TICKS` | `0x0180u` | `384` |  | Ticks of partition P2 HEALTH: 7 and 8 |
+| `LNP_P3_TICKS` | `0x0200u` | `512` |  | Ticks of partition P3 IO: 9 |
+| `LNP_HM_SEQUENCE_RESET` | `2u` |  |  | Sequence errors (a critical process missed a run) before P0, P1 or the module reset the lane, count |
+| `LNP_HM_APPLICATION_RESTART` | `3u` |  |  | Application errors of P2 or P3 before the partition is restarted, count |
+| `LNP_MASK_EVEN` | `0x5555u` | `21845` |  | Bit pattern of the even minor frames of a major frame (0, 2, ...), cut to AZOS_MINORS_PER_MAJOR |
+| `LNP_MASK_ODD` | `0xAAAAu` | `43690` |  | Bit pattern of the odd minor frames of a major frame (1, 3, ...), cut to AZOS_MINORS_PER_MAJOR |
+| `LNP_TICK_INPUT` | `0u` |  |  | Tick of the input process (P0), tick |
+| `LNP_TICK_VOTE` | `1u` |  |  | Tick of the vote process (P0), tick |
+| `LNP_TICK_NAV` | `1u` |  |  | Tick of the navigation process (P0), after the vote of the same tick, tick |
+| `LNP_TICK_MODES` | `2u` |  |  | Tick of the modes process (P0), tick |
+| `LNP_TICK_GUIDANCE` | `2u` |  |  | Tick of the guidance process (P0), after the modes of the same tick, tick |
+| `LNP_TICK_CLAW` | `3u` |  |  | Tick of the control-law process (P0), tick |
+| `LNP_TICK_OUTPUT` | `4u` |  |  | Tick of the output process (P0), tick |
+| `LNP_TICK_ENGINE` | `5u` |  |  | Tick of the engine-control process (P1), tick |
+| `LNP_TICK_ENG_MON` | `6u` |  |  | Tick of the engine-monitoring process (P1), tick |
+| `LNP_TICK_HEALTH` | `7u` |  |  | Tick of the continuous-BIT, fault-management and OS-health processes (P2), tick |
+| `LNP_TICK_BIT` | `8u` |  |  | Tick of the BIT and maintenance process (P2), tick |
+| `LNP_TICK_IO` | `9u` |  |  | Tick of the telemetry and maintenance I/O processes (P3), tick |
+| `LNP_BUDGET_INPUT_US` | `300u` |  | us | Budget of the input process |
+| `LNP_BUDGET_VOTE_US` | `300u` |  | us | Budget of the vote process |
+| `LNP_BUDGET_NAV_US` | `250u` |  | us | Budget of the navigation process |
+| `LNP_BUDGET_MODES_US` | `250u` |  | us | Budget of the modes process |
+| `LNP_BUDGET_GUIDANCE_US` | `300u` |  | us | Budget of the guidance process |
+| `LNP_BUDGET_CLAW_US` | `500u` |  | us | Budget of the control-law process |
+| `LNP_BUDGET_OUTPUT_US` | `500u` |  | us | Budget of the output process |
+| `LNP_BUDGET_ENGINE_US` | `500u` |  | us | Budget of the engine-control process |
+| `LNP_BUDGET_ENG_MON_US` | `400u` |  | us | Budget of the engine-monitoring process |
+| `LNP_BUDGET_CBIT_US` | `350u` |  | us | Budget of the continuous-BIT process |
+| `LNP_BUDGET_FAULTS_US` | `350u` |  | us | Budget of the fault-management process |
+| `LNP_BUDGET_BIT_US` | `500u` |  | us | Budget of the BIT and maintenance process |
+| `LNP_BUDGET_IO_US` | `500u` |  | us | Budget of the telemetry and of the maintenance I/O process |
+| `LNP_BUDGET_OS_HEALTH_US` | `250u` |  | us | Budget of the OS health check |
+| `LNP_REFRESH_CTRL_US` | `30000u` |  | us | Refresh period of the sampling ports between P0 and P1 (fcs_to_eng, eng_to_fcs) |
+| `LNP_REFRESH_STATUS_US` | `50000u` |  | us | Refresh period of the status, health and telemetry sampling ports (fcs_status, eng_status, health_to_fcs, health_to_eng, tlm_fcs, tlm_eng) |
+| `LNP_REFRESH_TLM_HEALTH_US` | `100000u` |  | us | Refresh period of the tlm_health sampling port (P2 to P3) |
+| `LNP_MAINT_REQ_DEPTH` | `4u` |  |  | Depth of the maint_req queuing port (P3 to P2), command lines, count |
+| `LNP_MAINT_RSP_DEPTH` | `48u` |  |  | Depth of the maint_rsp queuing port (P2 to P3), reply lines, count |
+| `LNP_PROC_STACK_BYTES` | `8192u` |  | bytes | Stack budget of every process (host stack, measured by the host port) |
 
 #### `apps/fcs/include/fcs_maint_params.h`
 
@@ -4212,6 +4386,36 @@ Generated from 122 files: every `#define` at file level (include guards and macr
 | `LOG_US_PER_CS` | `10000u` |  |  | Time stamp unit of a record: 10 ms per count |
 | `LOG_CS_PER_S` | `100u` |  |  | Time stamp counts per second |
 | `FCS_DETAIL_ANY` | `0xFFu` | `255` |  | Fault detail that matches any detail when asking whether a fault is active |
+| `MNT_STATUS_FAULT_LINES` | `(LNP_MAINT_RSP_DEPTH - 4u)` | `44` |  | Fault lines of the status reply at most, count |
+| `MNT_LINES_PER_FRAME` | `8u` |  |  | Reply lines that the maintenance I/O process (P3) passes to the maintenance port per run, count |
+| `MNT_RIG_NONE` | `0xFFu` | `255` |  | Actuator index meaning that no actuator is being rigged |
+| `MNT_DEC_BASE` | `10u` |  |  | Base of the decimal numbers in the replies |
+| `MNT_U32_DIGITS` | `10u` |  |  | Decimal digits of the largest azos_u32 (4294967295), count |
+| `MNT_DIGIT_STR` | `2u` |  | bytes | Characters of a one-digit string: the digit and the terminator |
+| `MNT_F3_SCALE` | `1000u` |  |  | Scale of a number written with three decimals (put_f3) |
+| `MNT_F3_MAX` | `999999.0f` |  |  | Largest magnitude written with three decimals; larger values are written as this |
+| `MNT_ROUND_HALF` | `0.5f` |  |  | Added before the conversion to an integer, which truncates, to round to the nearest |
+| `MNT_DEC_STEP` | `0.1f` |  |  | Weight of the first decimal of a number typed in a command (parse_num); each further decimal is MNT_DEC_STEP times smaller |
+| `MNT_HEX_DIGITS` | `8u` |  |  | Hexadecimal digits of an azos_u32 (put_x), count |
+| `MNT_HEX_PREFIX` | `2u` |  |  | Characters of the hexadecimal prefix "0x", count |
+| `MNT_NIBBLE_BITS` | `4u` |  | bits | Bits of one hexadecimal digit |
+| `MNT_NIBBLE_MASK` | `0xFu` | `15` |  | Mask of one hexadecimal digit |
+| `MNT_CMD_CHARS` | `16u` |  | bytes | Buffer of the command word of a maintenance line, with its terminator |
+| `MNT_ACT_CHARS` | `8u` |  | bytes | Buffer of the actuator word of the rig command, with its terminator |
+| `MNT_NUM_CHARS` | `16u` |  | bytes | Buffer of the position word of the rig command, with its terminator |
+
+#### `apps/fcs/include/fcs_modes_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `MOD_FWD_ENTER` | `15.0f` |  | m/s | Ground speed along the heading above which the forward-flight mode is entered |
+| `MOD_FWD_EXIT` | `10.0f` |  | m/s | Ground speed along the heading below which the forward-flight mode is left |
+| `MOD_LOW_HEIGHT` | `3.0f` |  | m | Height above ground that ends take-off and below which a descent is a landing |
+| `MOD_LAND_SINK` | `(-0.2f)` |  | m/s | Vertical speed (up positive) below which the aircraft counts as descending for the landing phase |
+| `MOD_NR_RUN` | `95.0f` |  | % | Rotor speed at which the ground idle phase becomes ground run |
+| `MOD_NR_STOPPED` | `10.0f` |  | % | Rotor speed below which the rotor counts as stopped (shutdown ends) |
+| `MOD_AP_DISC_FRAMES` | `FCS_FRAMES(2000u)` |  | frames | Time the AP DISCONNECT advisory is shown after a reversion, 2 s |
+| `MOD_AUTOLAND_GS_MAX` | `5.0f` |  | m/s | Largest ground speed at which AUTO LAND is accepted |
 
 #### `apps/fcs/include/fcs_nav_params.h`
 
@@ -4262,84 +4466,113 @@ Generated from 122 files: every `#define` at file level (include guards and macr
 | `FCS_ACT_CCDL_BYTES` | `(HAL_ACTS * FCS_ACT_REC_BYTES)` | `32` | bytes | CCDL: this lane's channel of each actuator |
 | `FCS_ACT_VIEW_BYTES` | `(HAL_ACTS * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES))` | `112` | bytes | Status and telemetry: every channel and actuator as this lane sees them |
 
+#### `apps/fcs/include/fcs_util_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `UTL_TWO_PI` | `(2.0f * FCS_PI)` | `6.28319` | rad | One turn, the period of the angle wrapping |
+| `UTL_FINITE_MAX` | `3.0e38f` |  |  | Magnitude from which a value counts as not finite (fcs_finite) |
+| `UTL_HALF` | `0.5f` |  |  | Weight of each of two values in their mean (the vote of two lanes, the collective servo position from the left and right servos) |
+
+#### `apps/fcs/include/fcs_vote_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `VOT_MEDIAN_VALUES` | `3u` |  |  | Used values voted by their median (mid-value select), count |
+| `VOT_MEAN_VALUES` | `(VOT_MEDIAN_VALUES - 1u)` | `2` |  | Used values voted by their mean (one lane of the triplex excluded), count |
+| `VOT_MONITOR_VALUES` | `VOT_MEDIAN_VALUES` | `3` |  | Used values needed to monitor a sensor group or input, that is to count a lane's miscompares with the vote, count |
+| `VOT_GROUP_MAX` | `6u` |  |  | Largest number of values in a sensor group (IMU and GNSS: six), count |
+| `VOT_ENG_SW_ROUND` | `0.25f` |  |  | Added to the voted engine-switch position before it is truncated to a position |
+| `VOT_BUTTON_BITS` | `16u` |  | bits | Bits of the button word voted one by one (bit-wise majority) |
+| `VOT_BUTTON_MASK` | `((1u << VOT_BUTTON_BITS) - 1u)` | `65535` |  | The voted bits of the button word |
+| `VOT_SENSOR_PERSIST` | `FCS_FRAMES(100u)` |  | frames | Consecutive miscompare frames before a sensor, or a monitored input value, is latched failed (100 ms, 16 frames) |
+| `VOT_DISCRETE_PERSIST` | `FCS_FRAMES(1000u)` |  | frames | Consecutive miscompare frames before a lane's discrete, engine switch or button word is latched failed (1 s, 160 frames) |
+| `VOT_THR_RATE` | `0.06f` |  | rad/s | Miscompare threshold of the IMU body rates p, q, r |
+| `VOT_THR_ACCEL` | `2.0f` |  | m/s^2 | Miscompare threshold of the IMU accelerations ax, ay, az |
+| `VOT_THR_ATT` | `0.06f` |  | rad | Miscompare threshold of the AHRS bank and pitch angles |
+| `VOT_THR_HDG` | `0.10f` |  | rad | Miscompare threshold of the AHRS heading (compared on the circle) |
+| `VOT_THR_IAS` | `4.0f` |  | m/s | Miscompare threshold of the indicated airspeed |
+| `VOT_THR_BARO_ALT` | `20.0f` |  | m | Miscompare threshold of the barometric altitude |
+| `VOT_THR_BARO_RATE` | `2.5f` |  | m/s | Miscompare threshold of the barometric vertical speed |
+| `VOT_THR_RADALT` | `4.0f` |  | m | Miscompare threshold of the radar-altimeter height near the ground (it grows with height by FCP_RADALT_THR_K) |
+| `VOT_THR_GNSS_POS` | `20.0f` |  | m | Miscompare threshold of the GNSS position north, east and altitude |
+| `VOT_THR_GNSS_VEL` | `1.5f` |  | m/s | Miscompare threshold of the GNSS velocities north, east and down |
+| `VOT_THR_INCEPT` | `0.08f` |  |  | Miscompare threshold of the inceptor positions (fraction of full travel) |
+| `VOT_THR_NR` | `3.0f` |  | % | Miscompare threshold of the rotor speed |
+| `VOT_THR_N1` | `4.0f` |  | % | Miscompare threshold of an engine's gas-generator speed N1 |
+| `VOT_THR_TOT` | `40.0f` |  | degC | Miscompare threshold of an engine's turbine outlet temperature |
+| `VOT_THR_TORQUE` | `6.0f` |  | % | Miscompare threshold of an engine's torque |
+| `VOT_THR_OIL` | `1.5f` |  | bar | Miscompare threshold of an engine's oil pressure |
+| `VOT_THR_LVDT` | `0.08f` |  | fraction of the -1 .. 1 travel) | Miscompare threshold of the servo positions (LVDTs |
+| `VOT_THR_HYD` | `20.0f` |  | bar | Miscompare threshold of the hydraulic pressures |
+| `VOT_THR_BUS` | `2.0f` |  | V | Miscompare threshold of the bus voltage |
+| `VOT_THR_SEL_HDG` | `0.035f` |  | rad | Miscompare threshold of the selected heading (2 deg) |
+| `VOT_THR_SEL_ALT` | `5.0f` |  | m | Miscompare threshold of the selected altitude |
+| `VOT_THR_SEL_SPD` | `1.0f` |  | m/s | Miscompare threshold of the selected speed |
+| `VOT_THR_SEL_WP` | `5.0f` |  | m | Miscompare threshold of the waypoint position north and east |
+| `VOT_CCDL_STALE_LIMIT` | `FCS_FRAMES(30u)` |  | frames | Consecutive stale frames before a CCDL link is declared down (30 ms, 5 frames) |
+| `VOT_OUTPUT_THRESHOLD` | `0.06f` |  |  | Servo command difference from the vote that counts as a miscompare (fraction of the -1 .. 1 travel) |
+| `VOT_OUTPUT_PERSIST` | `FCS_FRAMES(50u)` |  | frames | Consecutive miscompare frames before a lane puts another lane in its ballot, or counts its own fault (50 ms, 8 frames) |
+| `VOT_COMPARE_MIN` | `2u` |  |  | Used commands needed to count output miscompares, count |
+| `VOT_BALLOTS_OUT` | `(HAL_LANES - 1u)` | `2` |  | Ballots from fresh command messages that vote a lane out, count |
+| `VOT_WRAP_THRESHOLD` | `0.05f` |  |  | Difference between the servo drive read back and the command sent that counts as a wrap-around fault (fraction of the -1 .. 1 travel) |
+| `VOT_WRAP_PERSIST` | `FCS_FRAMES(30u)` |  | frames | Consecutive wrap-around fault frames before the lane counts its own fault and disengages (30 ms, 5 frames) |
+| `VOT_REENGAGE_FRAMES` | `FCS_FRAMES(1000u)` |  | frames | Frames of agreement with the vote needed to engage after a reset or start, while another lane is engaged (1 s, 160 frames) |
+| `VOT_EQUALIZE_MIN` | `2u` |  |  | Used lanes needed to set the control-law integrators (and, while disengaged, the guidance states) to their vote, count |
+
 #### `apps/fcs/lanes/claw_a.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `A_KTH` | `3.3f` |  |  | Pitch attitude gain |
-| `A_KITH` | `1.0f` |  |  | Pitch attitude integral gain |
-| `A_KQ` | `1.43f` |  |  | Pitch rate damping |
-| `A_KPH` | `2.41f` |  |  | Roll attitude gain |
-| `A_KIPH` | `0.7f` |  |  | Roll attitude integral gain |
-| `A_KP` | `0.535f` |  |  | Roll rate damping |
-| `A_KR` | `1.0f` |  |  | Yaw rate gain |
-| `A_KIR` | `1.5f` |  |  | Yaw rate integral gain |
-| `A_KPED_FF` | `0.6f` |  |  | Collective-to-pedal feedforward |
-| `A_KH` | `0.06f` |  |  | Vertical-speed gain |
-| `A_KIH` | `0.04f` |  |  | Vertical-speed integral gain |
-| `A_GROUND_RAMP` | `0.25f` |  | 1/s | Take-off collective ramp |
-| `A_FLAT_PITCH` | `0.05f` |  |  | Ground collective |
-| `A_KNR` | `0.02f` |  | per % | Rotor-speed proportional gain |
-| `A_KINR` | `0.01f` |  | per % s | Rotor-speed integral gain |
-| `A_KQR` | `0.8f` |  |  | Degraded pitch-rate gain |
-| `A_KIQR` | `1.0f` |  |  | Degraded pitch-rate integral gain |
-| `A_KPR` | `0.4f` |  |  | Degraded roll-rate gain |
-| `A_KIPR` | `0.8f` |  |  | Degraded roll-rate integral gain |
-| `A_KDIR` | `0.6f` |  |  | Direct-law stick gain |
-| `A_KQD` | `0.5f` |  |  | Direct-law pitch damping |
-| `A_KPD` | `0.3f` |  |  | Direct-law roll damping |
-| `A_KRD` | `0.5f` |  |  | Direct-law yaw damping |
-| `A_INT_ATT` | `0.5f` |  |  | Pitch and roll integrator limit |
-| `A_INT_YAW` | `0.8f` |  |  | Yaw integrator limit |
 | `A_FADE` | `(1.0f - FCS_DT)` |  |  | Transition fader decay per frame (1 s time constant) |
-| `HV_ERR_MAX` | `4.0f` |  | m/s | Largest vertical-speed error used by the heave loop |
 
 #### `apps/fcs/lanes/claw_b.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `Q_ONE` | `65536` |  | Q16.16 | 1.0 in Q16.16 |
-| `Q(x)` | `((q16_t)((x) * 65536.0 + (((x) >= 0.0) ? 0.5 : -0.5)))` |  |  | Constant to Q16.16 |
-| `B_DT` | `((double)AZOS_MINOR_US * 1.0e-6)` | `0.00625` | s | Frame period in double precision, for the Q16.16 constants (6.25 ms) |
-| `B_KTH` | `Q(3.3)` | `216269 (= 3.3)` | Q16.16 | Lane B copy of A_KTH: Pitch attitude gain |
-| `B_KITH_DT` | `Q(1.0 * B_DT)` | `410 (= 0.0062561)` | Q16.16 | Lane B copy of A_KITH: Pitch attitude integral gain (times the frame period, for the per-frame sum) |
-| `B_KQ` | `Q(1.43)` | `93716 (= 1.42999)` | Q16.16 | Lane B copy of A_KQ: Pitch rate damping |
-| `B_KPH` | `Q(2.41)` | `157942 (= 2.41)` | Q16.16 | Lane B copy of A_KPH: Roll attitude gain |
-| `B_KIPH_DT` | `Q(0.7 * B_DT)` | `287 (= 0.00437927)` | Q16.16 | Lane B copy of A_KIPH: Roll attitude integral gain (times the frame period, for the per-frame sum) |
-| `B_KP` | `Q(0.535)` | `35062 (= 0.535004)` | Q16.16 | Lane B copy of A_KP: Roll rate damping |
-| `B_KR` | `Q(1.0)` | `65536 (= 1.0)` | Q16.16 | Lane B copy of A_KR: Yaw rate gain |
-| `B_KIR_DT` | `Q(1.5 * B_DT)` | `614 (= 0.0093689)` | Q16.16 | Lane B copy of A_KIR: Yaw rate integral gain (times the frame period, for the per-frame sum) |
-| `B_KPED_FF` | `Q(0.6)` | `39322 (= 0.600006)` | Q16.16 | Lane B copy of A_KPED_FF: Collective-to-pedal feedforward |
-| `B_KH` | `Q(0.06)` | `3932 (= 0.0599976)` | Q16.16 | Lane B copy of A_KH: Vertical-speed gain |
-| `B_KIH_DT` | `Q(0.04 * B_DT)` | `16 (= 0.000244141)` | Q16.16 | Lane B copy of A_KIH: Vertical-speed integral gain (times the frame period, for the per-frame sum) |
-| `B_RAMP_DT` | `Q(0.25 * B_DT)` | `102 (= 0.0015564)` | Q16.16 | Lane B copy of A_GROUND_RAMP: Take-off collective ramp (times the frame period, for the per-frame sum) |
-| `B_FLAT` | `Q(0.05)` | `3277 (= 0.0500031)` | Q16.16 | Lane B copy of A_FLAT_PITCH: Ground collective |
-| `B_GROUND_STEP` | `Q(0.3 * B_DT)` | `123 (= 0.00187683)` | Q16.16 | Largest ground-collective change per frame (0.3 /s times the frame period) |
-| `B_KNR` | `Q(0.02)` | `1311 (= 0.0200043)` | Q16.16 | Lane B copy of A_KNR: Rotor-speed proportional gain |
-| `B_KINR_DT` | `Q(0.01 * B_DT)` | `4 (= 6.10352e-05)` | Q16.16 | Lane B copy of A_KINR: Rotor-speed integral gain (times the frame period, for the per-frame sum) |
-| `B_KQR` | `Q(0.8)` | `52429 (= 0.800003)` | Q16.16 | Lane B copy of A_KQR: Degraded pitch-rate gain |
-| `B_KIQR_DT` | `Q(1.0 * B_DT)` | `410 (= 0.0062561)` | Q16.16 | Lane B copy of A_KIQR: Degraded pitch-rate integral gain (times the frame period, for the per-frame sum) |
-| `B_KPR` | `Q(0.4)` | `26214 (= 0.399994)` | Q16.16 | Lane B copy of A_KPR: Degraded roll-rate gain |
-| `B_KIPR_DT` | `Q(0.8 * B_DT)` | `328 (= 0.00500488)` | Q16.16 | Lane B copy of A_KIPR: Degraded roll-rate integral gain (times the frame period, for the per-frame sum) |
-| `B_KDIR` | `Q(0.6)` | `39322 (= 0.600006)` | Q16.16 | Lane B copy of A_KDIR: Direct-law stick gain |
-| `B_KQD` | `Q(0.5)` | `32768 (= 0.5)` | Q16.16 | Lane B copy of A_KQD: Direct-law pitch damping |
-| `B_KPD` | `Q(0.3)` | `19661 (= 0.300003)` | Q16.16 | Lane B copy of A_KPD: Direct-law roll damping |
-| `B_KRD` | `Q(0.5)` | `32768 (= 0.5)` | Q16.16 | Lane B copy of A_KRD: Direct-law yaw damping |
-| `B_INT_ATT` | `Q(0.5)` | `32768 (= 0.5)` | Q16.16 | Lane B copy of A_INT_ATT: Pitch and roll integrator limit |
-| `B_INT_YAW` | `Q(0.8)` | `52429 (= 0.800003)` | Q16.16 | Lane B copy of A_INT_YAW: Yaw integrator limit |
-| `B_FADE` | `Q(1.0 - B_DT)` | `65126 (= 0.993744)` | Q16.16 | Lane B copy of A_FADE: Transition fader decay per frame (1 s time constant) |
-| `B_HV_ERR_MAX` | `Q(4.0)` | `262144 (= 4.0)` | Q16.16 | Lane B copy of HV_ERR_MAX: Largest vertical-speed error used by the heave loop |
-| `B_GROUND_STICK` | `Q(0.3)` | `19661 (= 0.300003)` | Q16.16 | Cyclic gain on the ground (0.3 of flight authority) |
-| `B_MIX_C` | `Q(0.6)` | `39322 (= 0.600006)` | Q16.16 | Collective gain of the swashplate mixing (0.6) |
-| `B_MIX_CYC` | `Q(0.4)` | `26214 (= 0.399994)` | Q16.16 | Cyclic gain of the swashplate mixing (0.4) |
-| `B_HALF` | `Q(0.5)` | `32768 (= 0.5)` | Q16.16 | 0.5: collective at which the pedal feedforward is zero |
-| `B_HUNDRED` | `Q(100.0)` | `6553600 (= 100.0)` | Q16.16 | 100 %: governed rotor speed in NR_GOV |
+| `Q_ONE` | `CLB_ONE` | `65536` | Q16.16 | 1.0 in Q16.16 |
+| `Q(x)` | `((q16_t)(((x) * CLB_SCALE_D) + (((x) >= 0.0) ? CLB_ROUND_D : -CLB_ROUND_D)))` |  |  | Constant to Q16.16, rounded to nearest at compile time |
+| `QP(g)` | `Q((azos_f64)(g))` |  | Q16.16 | Q16.16 value of an azos_f32 parameter |
+| `QP_DT(g)` | `Q((azos_f64)(g) * CLB_DT)` |  | Q16.16 | Q16.16 value of an azos_f32 integral gain or rate times the frame period CLB_DT |
+| `B_KTH` | `QP(CLAW_KTH)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KITH_DT` | `QP_DT(CLAW_KITH)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KQ` | `QP(CLAW_KQ)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KPH` | `QP(CLAW_KPH)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KIPH_DT` | `QP_DT(CLAW_KIPH)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KP` | `QP(CLAW_KP)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KR` | `QP(CLAW_KR)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KIR_DT` | `QP_DT(CLAW_KIR)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KPED_FF` | `QP(CLAW_KPED_FF)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KH` | `QP(CLAW_KH)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KIH_DT` | `QP_DT(CLAW_KIH)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_RAMP_DT` | `QP_DT(CLAW_GROUND_RAMP)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_FLAT` | `QP(CLAW_FLAT_PITCH)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_GROUND_STEP` | `QP_DT(CLAW_GROUND_SLEW)` |  | Q16.16 | Largest ground-collective change per frame (0.3 /s times the frame period) |
+| `B_KNR` | `QP(CLAW_KNR)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KINR_DT` | `QP_DT(CLAW_KINR)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KQR` | `QP(CLAW_KQR)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KIQR_DT` | `QP_DT(CLAW_KIQR)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KPR` | `QP(CLAW_KPR)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KIPR_DT` | `QP_DT(CLAW_KIPR)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KDIR` | `QP(CLAW_KDIR)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KQD` | `QP(CLAW_KQD)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KPD` | `QP(CLAW_KPD)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_KRD` | `QP(CLAW_KRD)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_INT_ATT` | `QP(CLAW_INT_ATT)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_INT_YAW` | `QP(CLAW_INT_YAW)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_FADE` | `Q(1.0 - CLB_DT)` |  | Q16.16 | Lane B copy of A_FADE: Transition fader decay per frame (1 s time constant) |
+| `B_HV_ERR_MAX` | `QP(CLAW_HV_ERR_MAX)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_GROUND_STICK` | `QP(CLAW_GROUND_STICK)` |  | Q16.16 | Cyclic gain on the ground (0.3 of flight authority) |
+| `B_MIX_C` | `QP(CLAW_MIX_COLL)` |  | Q16.16 | Collective gain of the swashplate mixing (0.6) |
+| `B_MIX_CYC` | `QP(CLAW_MIX_CYC)` |  | Q16.16 | Cyclic gain of the swashplate mixing (0.4) |
+| `B_HALF` | `QP(CLAW_COLL_MID)` |  | Q16.16 | 0.5: collective at which the pedal feedforward is zero |
+| `B_HUNDRED` | `QP(CLAW_NR_REF)` |  | Q16.16 | 100 %: governed rotor speed in NR_GOV |
 
 #### `apps/fcs/lanes/claw_c.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `HV_ERR_MAX` | `4.0f` |  | m/s | Largest vertical-speed error used by the heave loop |
+| `MIX_Z` | `(CLAW_COLL_SCALE * CLAW_MIX_COLL)` | `1.2` |  | Servo travel per unit collective axis: z0 = MIX_Z u_coll - CLAW_MIX_COLL |
 
 #### `apps/fcs/src/fcs_act_health.c`
 
@@ -4371,98 +4604,45 @@ Generated from 122 files: every `#define` at file level (include guards and macr
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `DETENT` | `FCS_LEVER_DETENT` | `0.05` |  | Collective detent half-width |
-| `TRC_VX_MAX` | `18.0f` |  | m/s | Full-stick forward speed command |
-| `TRC_VY_MAX` | `8.0f` |  | m/s | Full-stick lateral speed command |
-| `VEL_ACC_LIM` | `2.0f` |  | m/s^2 | Velocity-command acceleration limit |
-| `VEL_TAU` | `1.0f` |  | s | Velocity-command time constant |
-| `KV` | `0.5f` |  | 1/s | Velocity loop gain |
-| `KIV` | `0.08f` |  | 1/s^2 | Velocity loop integral gain |
-| `VINT_MAX` | `2.5f` |  | m/s^2 | Velocity integrator limit |
-| `KPOS` | `0.35f` |  | 1/s | Position hold gain |
-| `POS_VMAX` | `5.0f` |  | m/s | Position hold speed limit |
+| `LEVER_UP` | `(FCS_LEVER_DETENT_POS + DETENT)` | `0.55` |  | Top of the collective detent |
+| `LEVER_DOWN` | `(FCS_LEVER_DETENT_POS - DETENT)` | `0.45` |  | Bottom of the collective detent |
 | `THETA_LIM_TRC` | `FCS_ENV_THETA_LIM_TRC` | `0.349066` |  | Pitch limit at low speed |
 | `THETA_LIM_FWD` | `FCS_ENV_THETA_LIM_FWD` | `0.436332` |  | Pitch limit in forward flight |
 | `PHI_LIM_TRC` | `FCS_ENV_PHI_LIM_TRC` | `0.349066` |  | Bank limit at low speed |
 | `PHI_LIM_FWD` | `FCS_ENV_PHI_LIM_FWD` | `0.610865` |  | Bank limit in forward flight |
-| `PHI_HDG_LIM` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Bank used for heading hold |
-| `SPD_MAX` | `75.0f` |  | m/s | Largest speed reference |
-| `SPD_ACC_STICK` | `2.5f` |  | m/s^2 | Speed beep rate at full stick |
-| `SPD_ACC_AP` | `1.5f` |  | m/s^2 | Speed change rate of SPD and NAV |
-| `K_PSI_PHI` | `2.0f` |  | rad/rad | Heading error to bank |
-| `K_PSI_R` | `1.5f` |  | 1/s | Heading error to yaw rate |
-| `R_HDG_LIM` | `(20.0f * FCS_D2R)` | `0.349066` | rad/s | Yaw rate used for heading hold |
-| `R_PEDAL` | `(30.0f * FCS_D2R)` | `0.523599` | rad/s | Full-pedal yaw rate |
-| `R_PEDAL_FWD` | `(10.0f * FCS_D2R)` | `0.174533` | rad/s | Full-pedal yaw rate in forward flight |
 | `CLIMB_MAX` | `FCS_LEVER_CLIMB_MAX` | `7.5` | m/s | Full-lever climb rate |
 | `DESC_MAX` | `FCS_LEVER_DESC_MAX` | `5.0` | m/s | Full-down-lever descent rate |
-| `K_ALT` | `0.6f` |  | 1/s | Altitude hold gain |
-| `ALT_RATE_LIM` | `3.0f` |  | m/s | Altitude capture rate limit |
-| `AUTO_TO_HEIGHT` | `10.0f` |  | m | Automatic take-off hover height |
-| `AH_DECEL` | `1.5f` |  | m/s^2 | Automatic hover deceleration |
 
 #### `apps/fcs/src/fcs_health.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `AZOS_FILE_ID` | `AZOS_FILE_FCS_HEALTH` |  |  |  |
-| `HYD_LOW_BAR` | `100.0f` |  | bar | Hydraulic pressure below which a driven system is low |
-| `HYD_DRIVEN_NR` | `60.0f` |  | % | Rotor speed at which the gearbox pumps are driven |
-| `BUS_LOW_V` | `24.0f` |  | V | Lowest acceptable bus voltage |
-| `NR_LOW` | `95.0f` |  | % | Rotor speed low warning in flight |
-| `NR_HIGH` | `108.0f` |  | % | Rotor speed high warning |
-| `ACT_TRACK_ERR` | `0.15f` |  |  | Servo tracking error that counts as a fault |
 | `FCS_KDEF(name, code, sev, text)` | `{ FCS_FAULT_KCODE(code), (azos_u8)(sev), #name, (text) },` |  |  | The FCS catalogue as the application catalogue of AZOS, each code at FCS_FAULT_KCODE |
-| `FCS_KFITS(name, code, sev, text)` | `AZOS_STATIC_ASSERT((code) <= (AZOS_FAULT_APP_LAST - AZOS_FAULT_APP_FIRST), kfits_##name);` |  |  | Every FCS code lies in the application range of AZOS once placed there |
+| `FCS_KFITS(name, code, sev, text)` | `AZOS_STATIC_ASSERT((code) <= (AZOS_FAULT_APP_LAST - AZOS_FAULT_APP_FIRST), kfits_##name); AZOS_STATIC_ASSERT((code) < (FLR_OCC_SCALE / FLR_DETAIL_SCALE), kclr_##name);` |  |  | Every FCS code lies in the application range of AZOS once placed there, and fits the code field of an FLT_FAULT_CLEARED detail |
 | `FCS_KCOUNT` | `(sizeof(k_catalogue) / sizeof(k_catalogue[0]))` |  |  | Entries of the FCS catalogue |
-| `SCRUB_WORDS` | `16u` |  |  | Words of the background RAM test region |
-
-#### `apps/fcs/src/fcs_io.c`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `MAINT_LINES_PER_FRAME` | `8u` |  |  | Maintenance replies forwarded per frame |
 
 #### `apps/fcs/src/fcs_lane.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `ALL_PROCS` | `((uint64_t)((AZOS_PROC_BIT(PROC_COUNT)) - 1u))` |  |  | Every schedule-table entry of the lane |
-| `PROC_STACK_BYTES` | `8192u` |  | bytes | Stack budget of every process, bytes (host stack, measured by the host port) |
-| `ALL` | `((uint16_t)((1u << AZOS_MINORS_PER_MAJOR) - 1u))` | `15` |  | Every minor frame (160 Hz) |
-| `EVEN` | `((uint16_t)(0x5555u & ALL))` | `5` |  | Even minor frames (80 Hz) |
-| `ODD` | `((uint16_t)(0xAAAAu & ALL))` | `10` |  | Odd minor frames (80 Hz) |
+| `ALL_PROCS` | `((azos_u64)((AZOS_PROC_BIT(PROC_COUNT)) - 1u))` |  |  | Every schedule-table entry of the lane |
+| `ALL` | `((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))` |  |  | Every minor frame (160 Hz) |
+| `EVEN` | `((azos_u16)(LNP_MASK_EVEN & ALL))` |  |  | Even minor frames (80 Hz) |
+| `ODD` | `((azos_u16)(LNP_MASK_ODD & ALL))` |  |  | Odd minor frames (80 Hz) |
 | `MAJOR` | `0x0001u` | `1` |  | First minor frame of the major frame only (40 Hz, a major-frame process) |
 
-#### `apps/fcs/src/fcs_modes.c`
+#### `apps/fcs/src/fcs_maint.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `FWD_ENTER` | `15.0f` |  | m/s | Forward-flight mode entry and exit ground speeds |
-| `FWD_EXIT` | `10.0f` |  | m/s | Forward-flight mode entry and exit ground speeds |
-| `LOW_HEIGHT` | `3.0f` |  | m | Height that ends take-off and starts landing |
-| `NR_RUN` | `95.0f` |  | % | Rotor speed for ground run |
-| `NR_STOPPED` | `10.0f` |  | % | Rotor speed below which the rotor counts as stopped |
-| `AP_DISC_FRAMES` | `FCS_FRAMES(2000u)` |  | frames (160 Hz) | Frames shown for an autopilot disconnect |
-
-#### `apps/fcs/src/fcs_p0_io.c`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `CCDL_STALE_LIMIT` | `FCS_FRAMES(30u)` |  | frames (160 Hz) | Consecutive stale frames before a CCDL link is declared down (30 ms, 5 frames) |
-| `OUTPUT_THRESHOLD` | `0.06f` |  |  | Servo command difference from the vote that counts as a miscompare |
-| `OUTPUT_PERSIST` | `FCS_FRAMES(50u)` |  | frames (160 Hz) | Consecutive miscompare frames before a lane is voted out (50 ms, 8 frames) |
-| `WRAP_THRESHOLD` | `0.05f` |  |  | Output wrap-around difference that counts as a fault |
-| `WRAP_PERSIST` | `FCS_FRAMES(30u)` |  | frames (160 Hz) | Consecutive wrap-around fault frames before the lane disengages (30 ms, 5 frames) |
-| `REENGAGE_FRAMES` | `FCS_FRAMES(1000u)` |  | frames (160 Hz) | Frames of agreement needed to re-engage after a reset |
+| `HEALTH_NAMES` | `((azos_u32)HEALTH_FAILED + 1u)` |  |  | Names of the lane health, one per fcs_health_t value |
 
 #### `apps/fcs/src/fcs_vote.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `SG_AIR_ALT` | `1u` |  |  | Index of the pressure altitude in the air-data group |
-| `SENSOR_PERSIST` | `FCS_FRAMES(100u)` |  | frames (160 Hz) | Consecutive miscompare frames before a sensor is declared failed (100 ms, 16 frames) |
-| `GROUP_MAX` | `6u` |  |  | Largest number of values in a sensor group |
-| `DISCRETE_PERSIST` | `FCS_FRAMES(1000u)` |  | frames (160 Hz) | Consecutive miscompare frames before a lane's discrete or button word is latched (1 s) |
 
 #### `hal/include/hal.h`
 
@@ -6471,7 +6651,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 73 headers: 116 enumerations with 930 members. A member without a value in the source has the previous value plus one.
+Generated from 79 headers: 116 enumerations with 930 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6630,7 +6810,7 @@ Generated from 73 headers: 116 enumerations with 930 members. A member without a
 | `FLT_PBIT_IO` | `7` | PBIT: input/output wrap-around test failed. |
 | `FLT_PBIT_CCDL` | `8` | PBIT: a CCDL partner did not answer within 3 s (recorded, not a failure). |
 | `FLT_PBIT_SENSORS` | `9` | PBIT: one of this lane's own IMU, AHRS, inceptor, rotor-speed or servo-position sensors was not valid within 3 s. |
-| `FLT_FAULT_CLEARED` | `10` | A fault written to the fault log since power-up is no longer detected. Detail: code of the fault \* 256 + its detail. |
+| `FLT_FAULT_CLEARED` | `10` | A fault written to the fault log since power-up is no longer detected. Detail: occurrences of the fault since P2 started (saturated at 255) \* 8388608 + its code \* 256 + its detail (FLR_OCC_SCALE, FLR_DETAIL_SCALE). |
 | `FLT_SENSOR` | `20` | Sensor. Detail: group \* 16 + lane. |
 | `FLT_INPUT` | `21` | Input. Detail: input \* 16 + lane. |
 | `FLT_CCDL_LINK` | `30` | CCDL link. Detail: lane. |
@@ -6855,21 +7035,21 @@ Generated from 73 headers: 116 enumerations with 930 members. A member without a
 
 | Member | Value | Meaning |
 |---|---|---|
-| `PROC_INPUT` | `0` | Process "input" of PART_FCS: fcs_proc_input(), tick 0, every minor frame (160 Hz), budget 300 us, critical |
-| `PROC_VOTE` | `1` | Process "vote" of PART_FCS: fcs_proc_vote(), tick 1, every minor frame (160 Hz), budget 300 us, critical |
-| `PROC_NAV` | `2` | Process "nav" of PART_FCS: fcs_proc_nav(), tick 1, every minor frame (160 Hz), budget 250 us, critical |
-| `PROC_MODES` | `3` | Process "modes" of PART_FCS: fcs_proc_modes(), tick 2, every minor frame (160 Hz), budget 250 us, critical |
-| `PROC_GUIDANCE` | `4` | Process "guidance" of PART_FCS: fcs_proc_guidance(), tick 2, every minor frame (160 Hz), budget 300 us, critical |
-| `PROC_CLAW` | `5` | Process "claw" of PART_FCS: fcs_proc_claw(), tick 3, every minor frame (160 Hz), budget 500 us, critical |
-| `PROC_OUTPUT` | `6` | Process "output" of PART_FCS: fcs_proc_output(), tick 4, every minor frame (160 Hz), budget 500 us, critical |
-| `PROC_ENGINE` | `7` | Process "engine" of PART_ENGINE: fcs_proc_engine(), tick 5, every minor frame (160 Hz), budget 500 us, critical |
-| `PROC_ENG_MON` | `8` | Process "eng_mon" of PART_ENGINE: fcs_proc_eng_monitor(), tick 6, even minor frames (80 Hz), budget 400 us |
-| `PROC_CBIT` | `9` | Process "cbit" of PART_HEALTH: fcs_proc_cbit(), tick 7, even minor frames (80 Hz), budget 350 us |
-| `PROC_FAULTS` | `10` | Process "faults" of PART_HEALTH: fcs_proc_faults(), tick 7, odd minor frames (80 Hz), budget 350 us |
-| `PROC_BIT` | `11` | Process "bit_maint" of PART_HEALTH: fcs_proc_bit(), tick 8, every minor frame (160 Hz), budget 500 us |
-| `PROC_TELEMETRY` | `12` | Process "telemetry" of PART_IO: fcs_proc_telemetry(), tick 9, even minor frames (80 Hz), budget 500 us |
-| `PROC_MAINT_IO` | `13` | Process "maint_io" of PART_IO: fcs_proc_maint_io(), tick 9, odd minor frames (80 Hz), budget 500 us |
-| `PROC_OS_HEALTH` | `14` | Process "os_health" of PART_HEALTH: fcs_proc_os_health(), tick 7, first minor frame of each major frame (40 Hz), budget 250 us |
+| `PROC_INPUT` | `0` |  |
+| `PROC_VOTE` | `1` |  |
+| `PROC_NAV` | `2` |  |
+| `PROC_MODES` | `3` |  |
+| `PROC_GUIDANCE` | `4` |  |
+| `PROC_CLAW` | `5` |  |
+| `PROC_OUTPUT` | `6` |  |
+| `PROC_ENGINE` | `7` |  |
+| `PROC_ENG_MON` | `8` |  |
+| `PROC_CBIT` | `9` |  |
+| `PROC_FAULTS` | `10` |  |
+| `PROC_BIT` | `11` |  |
+| `PROC_TELEMETRY` | `12` |  |
+| `PROC_MAINT_IO` | `13` |  |
+| `PROC_OS_HEALTH` | `14` |  |
 | `PROC_FMS` | `15` |  |
 | `PROC_COUNT` | `16` | Number of members (not a value) |
 
@@ -6885,17 +7065,17 @@ Generated from 73 headers: 116 enumerations with 930 members. A member without a
 
 | Member | Value | Meaning |
 |---|---|---|
-| `PORT_FCS_TO_ENG` | `0` | Port "fcs_to_eng": sampling, PART_FCS to PART_ENGINE, message msg_fcs_to_eng_t, refresh 30 ms |
-| `PORT_ENG_TO_FCS` | `1` | Port "eng_to_fcs": sampling, PART_ENGINE to PART_FCS, message msg_eng_to_fcs_t, refresh 30 ms |
-| `PORT_FCS_STATUS` | `2` | Port "fcs_status": sampling, PART_FCS to PART_HEALTH, message msg_fcs_status_t, refresh 50 ms |
-| `PORT_ENG_STATUS` | `3` | Port "eng_status": sampling, PART_ENGINE to PART_HEALTH, message msg_eng_status_t, refresh 50 ms |
-| `PORT_HEALTH_TO_FCS` | `4` | Port "health_to_fcs": sampling, PART_HEALTH to PART_FCS, message msg_health_to_fcs_t, refresh 50 ms |
-| `PORT_HEALTH_TO_ENG` | `5` | Port "health_to_eng": sampling, PART_HEALTH to PART_ENGINE, message msg_health_to_eng_t, refresh 50 ms |
-| `PORT_TLM_FCS` | `6` | Port "tlm_fcs": sampling, PART_FCS to PART_IO, message msg_tlm_fcs_t, refresh 50 ms |
-| `PORT_TLM_ENG` | `7` | Port "tlm_eng": sampling, PART_ENGINE to PART_IO, message msg_tlm_eng_t, refresh 50 ms |
-| `PORT_TLM_HEALTH` | `8` | Port "tlm_health": sampling, PART_HEALTH to PART_IO, message msg_tlm_health_t, refresh 100 ms |
-| `PORT_MAINT_REQ` | `9` | Port "maint_req": queuing, PART_IO to PART_HEALTH, message msg_maint_line_t, depth 4 |
-| `PORT_MAINT_RSP` | `10` | Port "maint_rsp": queuing, PART_HEALTH to PART_IO, message msg_maint_line_t, depth 48 |
+| `PORT_FCS_TO_ENG` | `0` |  |
+| `PORT_ENG_TO_FCS` | `1` |  |
+| `PORT_FCS_STATUS` | `2` |  |
+| `PORT_ENG_STATUS` | `3` |  |
+| `PORT_HEALTH_TO_FCS` | `4` |  |
+| `PORT_HEALTH_TO_ENG` | `5` |  |
+| `PORT_TLM_FCS` | `6` |  |
+| `PORT_TLM_ENG` | `7` |  |
+| `PORT_TLM_HEALTH` | `8` |  |
+| `PORT_MAINT_REQ` | `9` |  |
+| `PORT_MAINT_RSP` | `10` |  |
 | `PORT_COUNT` | `11` | Number of members (not a value) |
 
 **(unnamed `enum`)**: Exceedance monitors of an engine (fcs_engine_t::exc_n).

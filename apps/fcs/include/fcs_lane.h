@@ -167,6 +167,8 @@ typedef struct {
     azos_bool active;  /**< Condition present. */
     azos_bool logged;  /**< Written to the fault log. */
     azos_bool cleared; /**< Its clear written to the AZOS fault log since it was (fcs_fault_log.h). */
+    azos_u16 occurrences; /**< Detections since P2 started, each re-detection after a clear counted (saturates). */
+    azos_u32 last_frame;  /**< P2 frame count (uptime_frames) at its last detection. */
 } fcs_fault_entry_t;
 
 /** Partition P2 (health) data. */

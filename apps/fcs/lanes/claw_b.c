@@ -8,61 +8,66 @@
  */
 #include <string.h>
 
+#include "fcs_claw_params.h"
 #include "fcs_internal.h"
 
 /** Q16.16 fixed-point value. */
-typedef int32_t q16_t;
+typedef azos_s32 q16_t;
 
-#define Q_ONE 65536                 /**< 1.0 in Q16.16. */
-#define Q(x) ((q16_t)((x) * 65536.0 + (((x) >= 0.0) ? 0.5 : -0.5))) /**< Constant to Q16.16. */
+#define Q_ONE CLB_ONE /**< 1.0 in Q16.16. */
+/** Constant to Q16.16, rounded to nearest at compile time. */
+#define Q(x) ((q16_t)(((x) * CLB_SCALE_D) + (((x) >= 0.0) ? CLB_ROUND_D : -CLB_ROUND_D)))
+/** Q16.16 value of an azos_f32 parameter. */
+#define QP(g) Q((azos_f64)(g))
+/** Q16.16 value of an azos_f32 integral gain or rate times the frame period CLB_DT. */
+#define QP_DT(g) Q((azos_f64)(g) * CLB_DT)
 
-/* Gains of the common control-law specification, in Q16.16. Products with the frame period
- * are folded into the constants named _DT. */
-/** Frame period in double precision, for the Q16.16 constants, s (6.25 ms). */
-#define B_DT ((double)AZOS_MINOR_US * 1.0e-6)
+/* Gains of the common control-law specification (fcs_claw_params.h), in Q16.16. Products with
+ * the frame period are folded into the constants named _DT. */
+#define B_KTH QP(CLAW_KTH)
+#define B_KITH_DT QP_DT(CLAW_KITH)
+#define B_KQ QP(CLAW_KQ)
+#define B_KPH QP(CLAW_KPH)
+#define B_KIPH_DT QP_DT(CLAW_KIPH)
+#define B_KP QP(CLAW_KP)
+#define B_KR QP(CLAW_KR)
+#define B_KIR_DT QP_DT(CLAW_KIR)
+#define B_KPED_FF QP(CLAW_KPED_FF)
+#define B_KH QP(CLAW_KH)
+#define B_KIH_DT QP_DT(CLAW_KIH)
+#define B_RAMP_DT QP_DT(CLAW_GROUND_RAMP)
+#define B_FLAT QP(CLAW_FLAT_PITCH)
+#define B_GROUND_STEP QP_DT(CLAW_GROUND_SLEW)
+#define B_KNR QP(CLAW_KNR)
+#define B_KINR_DT QP_DT(CLAW_KINR)
+#define B_KQR QP(CLAW_KQR)
+#define B_KIQR_DT QP_DT(CLAW_KIQR)
+#define B_KPR QP(CLAW_KPR)
+#define B_KIPR_DT QP_DT(CLAW_KIPR)
+#define B_KDIR QP(CLAW_KDIR)
+#define B_KQD QP(CLAW_KQD)
+#define B_KPD QP(CLAW_KPD)
+#define B_KRD QP(CLAW_KRD)
+#define B_INT_ATT QP(CLAW_INT_ATT)
+#define B_INT_YAW QP(CLAW_INT_YAW)
+#define B_FADE Q(1.0 - CLB_DT)
+#define B_HV_ERR_MAX QP(CLAW_HV_ERR_MAX)
+#define B_GROUND_STICK QP(CLAW_GROUND_STICK)
+#define B_MIX_C QP(CLAW_MIX_COLL)
+#define B_MIX_CYC QP(CLAW_MIX_CYC)
+#define B_HALF QP(CLAW_COLL_MID)
+#define B_HUNDRED QP(CLAW_NR_REF)
 
-#define B_KTH Q(3.3)
-#define B_KITH_DT Q(1.0 * B_DT)
-#define B_KQ Q(1.43)
-#define B_KPH Q(2.41)
-#define B_KIPH_DT Q(0.7 * B_DT)
-#define B_KP Q(0.535)
-#define B_KR Q(1.0)
-#define B_KIR_DT Q(1.5 * B_DT)
-#define B_KPED_FF Q(0.6)
-#define B_KH Q(0.06)
-#define B_KIH_DT Q(0.04 * B_DT)
-#define B_RAMP_DT Q(0.25 * B_DT)
-#define B_FLAT Q(0.05)
-#define B_GROUND_STEP Q(0.3 * B_DT)
-#define B_KNR Q(0.02)
-#define B_KINR_DT Q(0.01 * B_DT)
-#define B_KQR Q(0.8)
-#define B_KIQR_DT Q(1.0 * B_DT)
-#define B_KPR Q(0.4)
-#define B_KIPR_DT Q(0.8 * B_DT)
-#define B_KDIR Q(0.6)
-#define B_KQD Q(0.5)
-#define B_KPD Q(0.3)
-#define B_KRD Q(0.5)
-#define B_INT_ATT Q(0.5)
-#define B_INT_YAW Q(0.8)
-#define B_FADE Q(1.0 - B_DT)
-#define B_HV_ERR_MAX Q(4.0)
-#define B_GROUND_STICK Q(0.3)
-#define B_MIX_C Q(0.6)
-#define B_MIX_CYC Q(0.4)
-#define B_HALF Q(0.5)
-#define B_HUNDRED Q(100.0)
+AZOS_STATIC_ASSERT((azos_u32)AXIS_COUNT == (azos_u32)INT_COUNT, clb_one_integrator_per_axis);
 
 /** Lane B state. */
 typedef struct {
-    q16_t i[4];          /**< Integrators: pitch, roll, yaw, heave. */
-    q16_t fade[4];       /**< Transition offsets. */
-    q16_t prev[4];       /**< Axis outputs of the last frame (before offsets). */
-    uint8_t prev_law;    /**< Law of the last frame. */
-    uint8_t prev_ground; /**< Weight on wheels in the last frame. */
-    uint8_t started;     /**< At least one step run. */
+    q16_t i[INT_COUNT];     /**< Integrators: pitch, roll, yaw, heave. */
+    q16_t fade[AXIS_COUNT]; /**< Transition offsets. */
+    q16_t prev[AXIS_COUNT]; /**< Axis outputs of the last frame (before offsets). */
+    azos_u8 prev_law;       /**< Law of the last frame. */
+    azos_u8 prev_ground;    /**< Weight on wheels in the last frame. */
+    azos_u8 started;        /**< At least one step run. */
 } claw_b_t;
 
 /**
@@ -72,16 +77,16 @@ typedef struct {
  *      int32 range, and return 0 for NaN.
  * @trace HLR-FCS-047
  */
-static q16_t q_from(float x)
+static q16_t q_from(azos_f32 x)
 {
     q16_t r = 0;
-    float s = x * 65536.0f;
-    if (s >= 2147483520.0f) {
+    azos_f32 s = x * CLB_SCALE;
+    if (s >= CLB_SAT) {
         r = INT32_MAX;
-    } else if (s <= -2147483520.0f) {
+    } else if (s <= -CLB_SAT) {
         r = INT32_MIN;
     } else if (s == s) {
-        r = (q16_t)((s >= 0.0f) ? (s + 0.5f) : (s - 0.5f));
+        r = (q16_t)((s >= 0.0f) ? (s + CLB_ROUND) : (s - CLB_ROUND));
     } else {
         r = 0;
     }
@@ -94,9 +99,9 @@ static q16_t q_from(float x)
  * @llr LLR-FCS-CLB-002 q_to shall return q / 65536.
  * @trace HLR-FCS-047
  */
-static float q_to(q16_t q)
+static azos_f32 q_to(q16_t q)
 {
-    return (float)q / 65536.0f;
+    return (azos_f32)q / CLB_SCALE;
 }
 
 /**
@@ -107,7 +112,7 @@ static float q_to(q16_t q)
  */
 static q16_t q_add(q16_t a, q16_t b)
 {
-    int64_t s = (int64_t)a + (int64_t)b;
+    azos_s64 s = (azos_s64)a + (azos_s64)b;
     if (s > INT32_MAX) {
         s = INT32_MAX;
     } else if (s < INT32_MIN) {
@@ -127,8 +132,8 @@ static q16_t q_add(q16_t a, q16_t b)
  */
 static q16_t q_mul(q16_t a, q16_t b)
 {
-    int64_t p = ((int64_t)a * (int64_t)b) + 32768;
-    p = p / 65536 - (((p % 65536) < 0) ? 1 : 0);
+    azos_s64 p = ((azos_s64)a * (azos_s64)b) + CLB_HALF_LSB;
+    p = (p / CLB_ONE) - (((p % CLB_ONE) < 0) ? 1 : 0);
     if (p > INT32_MAX) {
         p = INT32_MAX;
     } else if (p < INT32_MIN) {
@@ -179,11 +184,11 @@ static void claw_b_init(void *state)
  *      converted to Q16.16.
  * @trace HLR-FCS-017
  */
-static void claw_b_equalize(void *state, const float integ[4])
+static void claw_b_equalize(void *state, const azos_f32 integ[INT_COUNT])
 {
     claw_b_t *s = (claw_b_t *)state;
-    uint8_t k;
-    for (k = 0u; k < 4u; k++) {
+    azos_u8 k;
+    for (k = 0u; k < INT_COUNT; k++) {
         s->i[k] = q_from(integ[k]);
     }
 }
@@ -242,15 +247,15 @@ static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
 static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
     claw_b_t *s = (claw_b_t *)state;
-    q16_t ax[4];
+    q16_t ax[AXIS_COUNT];
     q16_t ped_ff;
     q16_t e;
     q16_t z0;
-    uint8_t k;
+    azos_u8 k;
     q16_t q = q_from(in->q);
     q16_t p = q_from(in->p);
     q16_t r = q_from(in->r);
-    uint8_t ground = in->on_ground ? 1u : 0u;
+    azos_u8 ground = in->on_ground ? 1u : 0u;
 
     ax[AXIS_COLL] = heave_b(s, in);
     ped_ff = -q_mul(B_KPED_FF, q_add(ax[AXIS_COLL], -B_HALF));
@@ -295,17 +300,17 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         ax[AXIS_PED] = q_add(q_add(ped_ff, q_mul(B_KR, e)), s->i[INT_YAW]);
     }
 
-    if ((s->started != 0u) && (((uint8_t)in->law != s->prev_law) || (ground != s->prev_ground))) {
-        for (k = 0u; k < 4u; k++) {
+    if ((s->started != 0u) && (((azos_u8)in->law != s->prev_law) || (ground != s->prev_ground))) {
+        for (k = 0u; k < AXIS_COUNT; k++) {
             s->fade[k] = q_add(q_add(s->prev[k], s->fade[k]), -ax[k]);
         }
     }
-    for (k = 0u; k < 4u; k++) {
+    for (k = 0u; k < AXIS_COUNT; k++) {
         s->fade[k] = q_mul(s->fade[k], B_FADE);
         s->prev[k] = ax[k];
         ax[k] = q_add(ax[k], s->fade[k]);
     }
-    s->prev_law = (uint8_t)in->law;
+    s->prev_law = (azos_u8)in->law;
     s->prev_ground = ground;
     s->started = 1u;
 
@@ -324,7 +329,7 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
             out->servo[k] = q_to(q_lim(q_from(in->rig[k]), -Q_ONE, Q_ONE));
         }
     }
-    for (k = 0u; k < 4u; k++) {
+    for (k = 0u; k < AXIS_COUNT; k++) { /* as many integrators as axes (static assert above) */
         out->axis[k] = q_to(ax[k]);
         out->integ[k] = q_to(s->i[k]);
     }

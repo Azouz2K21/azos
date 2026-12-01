@@ -1,34 +1,5 @@
 {
- "FAULT": {
-  "apps/fcs/src/fcs_lane.c": 1
- },
- "MAGIC": {
-  "apps/fcs/lanes/claw_a.c": 40,
-  "apps/fcs/lanes/claw_b.c": 52,
-  "apps/fcs/lanes/claw_c.c": 76,
-  "apps/fcs/src/fcs_guidance.c": 79,
-  "apps/fcs/src/fcs_health.c": 27,
-  "apps/fcs/src/fcs_io.c": 5,
-  "apps/fcs/src/fcs_lane.c": 48,
-  "apps/fcs/src/fcs_maint.c": 32,
-  "apps/fcs/src/fcs_modes.c": 9,
-  "apps/fcs/src/fcs_p0_io.c": 28,
-  "apps/fcs/src/fcs_util.c": 7,
-  "apps/fcs/src/fcs_vote.c": 107
- },
- "TYPES": {
-  "apps/fcs/lanes/claw_a.c": 14,
-  "apps/fcs/lanes/claw_b.c": 21,
-  "apps/fcs/lanes/claw_c.c": 45,
-  "apps/fcs/src/fcs_guidance.c": 68,
-  "apps/fcs/src/fcs_health.c": 103,
-  "apps/fcs/src/fcs_io.c": 17,
-  "apps/fcs/src/fcs_lane.c": 32,
-  "apps/fcs/src/fcs_maint.c": 96,
-  "apps/fcs/src/fcs_modes.c": 33,
-  "apps/fcs/src/fcs_nav.c": 110,
-  "apps/fcs/src/fcs_p0_io.c": 92,
-  "apps/fcs/src/fcs_util.c": 28,
-  "apps/fcs/src/fcs_vote.c": 93
- }
+ "FAULT": {},
+ "MAGIC": {},
+ "TYPES": {}
 }
