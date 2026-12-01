@@ -148,13 +148,63 @@ static azos_bool ident_valid(const azos_config_t *cfg)
     return cfg->format == AZOS_CONFIG_FORMAT;
 }
 
+/** Configuration checks of azos_init in the order they run (detail of AZOS_FLT_INIT_CONFIG). */
+enum {
+    CFG_CHECKS_PASS = 0,  /**< Every check passed. */
+    CFG_CHECK_IDENT,      /**< Configuration format. */
+    CFG_CHECK_PARTITIONS, /**< Partition table. */
+    CFG_CHECK_PROCESSES,  /**< Schedule table. */
+    CFG_CHECK_TABLES,     /**< Slack, port and health-monitor tables. */
+    CFG_CHECK_SCHEDULES,  /**< Module schedules. */
+    CFG_CHECK_REGIONS,    /**< Memory regions. */
+    CFG_CHECK_FAULTS      /**< Application fault catalogue and module identity. */
+};
+
+/**
+ * @brief First configuration check that fails.
+ *
+ * @llr LLR-AZOS-CFG-415 The configuration check shall run the format, partition, process, table,
+ *      schedule, region and fault catalogue checks in this order, stop at the first that fails
+ *      and give its number (1 to 7), or 0 when every check passes.
+ * @trace HLR-AZOS-001
+ */
+static azos_s32 config_check(const azos_config_t *cfg, const azos_t *os, const azos_port_t *port)
+{
+    azos_s32 failed = CFG_CHECKS_PASS;
+    if (!ident_valid(cfg)) {
+        failed = CFG_CHECK_IDENT;
+    } else if (!partitions_valid(cfg)) {
+        failed = CFG_CHECK_PARTITIONS;
+    } else if (!processes_valid(cfg)) {
+        failed = CFG_CHECK_PROCESSES;
+    } else if (!tables_valid(cfg)) {
+        failed = CFG_CHECK_TABLES;
+    } else if (!azos_schedules_valid(cfg)) {
+        failed = CFG_CHECK_SCHEDULES;
+    } else if (!azos_regions_valid(cfg, os, port)) {
+        failed = CFG_CHECK_REGIONS;
+    } else if (!azos_faults_valid(cfg)) {
+        failed = CFG_CHECK_FAULTS;
+    } else {
+        /* every check passed */
+    }
+    return failed;
+}
+
 /**
  * @brief Validate a configuration and initialise an AZOS instance.
  *
  * @llr LLR-AZOS-CFG-001 azos_init shall return AZOS_E_PARAM when the instance, configuration
  *      or port is NULL, or when the port lacks an execution clock, watchdog or reset service.
- * @llr LLR-AZOS-CFG-002 azos_init shall return AZOS_E_CONFIG and leave the instance in state
- *      UNINIT when any configuration check fails.
+ *      With an instance and a configuration given, it shall first clear the instance, set it to
+ *      UNINIT with no partition and no process running, and record fault AZOS_FLT_INIT_PORT for
+ *      a refused port (LLR-AZOS-CFG-416).
+ * @llr LLR-AZOS-CFG-002 azos_init shall return AZOS_E_CONFIG, record fault AZOS_FLT_INIT_CONFIG
+ *      (detail: number of the failed check, LLR-AZOS-CFG-415; LLR-AZOS-CFG-416) and leave the
+ *      instance in state UNINIT when any configuration check fails.
+ * @llr LLR-AZOS-CFG-416 A refusal of azos_init shall be recorded in the cleared instance with the
+ *      configuration given, for the catalogue and module identity only, and the instance left
+ *      without a configuration, so that azos_fault_read gives the record.
  * @llr LLR-AZOS-CFG-011 On success azos_init shall clear the instance, lay out the port
  *      buffers, enable every process, set every partition to IDLE, record the CRC-32 of the
  *      configuration tables and set the state to READY.
@@ -174,21 +224,33 @@ azos_status_t azos_init(azos_t *os, const azos_config_t *cfg, const azos_port_t 
     azos_status_t st = AZOS_OK;
     azos_u8 i;
 
-    if ((os == NULL) || (cfg == NULL) || (port == NULL) || (port->exec_clock_us == NULL) ||
-        (port->wdg_kick == NULL) || (port->module_reset == NULL)) {
-        st = AZOS_E_PARAM;
+    if ((os == NULL) || (cfg == NULL)) {
+        st = AZOS_E_PARAM; /* rules: allow FAULT -- no initialised instance, no fault log */
     } else {
+        azos_bool port_ok = (port != NULL) && (port->exec_clock_us != NULL) &&
+                            (port->wdg_kick != NULL) && (port->module_reset != NULL);
+        azos_s32 failed = CFG_CHECKS_PASS;
         (void)memset(os, 0, sizeof(*os));
         os->state = AZOS_STATE_UNINIT;
-        if (!ident_valid(cfg) || !partitions_valid(cfg) || !processes_valid(cfg) ||
-            !tables_valid(cfg) || !azos_schedules_valid(cfg) ||
-            !azos_regions_valid(cfg, os, port) || !azos_faults_valid(cfg)) {
+        os->self = os;
+        os->current_partition = AZOS_NO_PARTITION;
+        os->current_process = AZOS_NO_PROCESS;
+        if (port_ok) {
+            failed = config_check(cfg, os, port);
+        }
+        if (!port_ok) {
+            os->cfg = cfg;
+            (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_INIT_PORT, 0);
+            os->cfg = NULL;
+            st = AZOS_E_PARAM;
+        } else if (failed != CFG_CHECKS_PASS) {
+            os->cfg = cfg;
+            (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_INIT_CONFIG, failed);
+            os->cfg = NULL;
             st = AZOS_E_CONFIG;
         } else {
             os->cfg = cfg;
             os->port = port;
-            os->current_partition = AZOS_NO_PARTITION;
-            os->current_process = AZOS_NO_PROCESS;
             os->sched = cfg->initial_schedule;
             os->sched_next = cfg->initial_schedule;
             os->mpu_partition = AZOS_NO_PARTITION;
@@ -262,7 +324,8 @@ static void begin_major(azos_t *os)
  * @brief Start every partition and begin dispatching.
  *
  * @llr LLR-AZOS-SCH-001 azos_start shall return AZOS_E_PARAM for a NULL instance and
- *      AZOS_E_STATE unless the instance is READY.
+ *      AZOS_E_STATE, recording fault AZOS_FLT_START_STATE (detail: the state), unless the
+ *      instance is READY.
  * @llr LLR-AZOS-SCH-002 azos_start shall cold-start every partition in table order, then
  *      prepare major frame 0 and set the state to RUNNING at tick 0 of minor frame 0.
  * @llr LLR-AZOS-MEM-011 Before the partitions are started, azos_start shall call the port's
@@ -276,8 +339,9 @@ azos_status_t azos_start(azos_t *os)
     azos_u8 i;
 
     if (os == NULL) {
-        st = AZOS_E_PARAM;
+        st = AZOS_E_PARAM; /* rules: allow FAULT -- no initialised instance, no fault log */
     } else if (os->state != AZOS_STATE_READY) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_START_STATE, (azos_s32)os->state);
         st = AZOS_E_STATE;
     } else {
         if (os->port->mpu_switch != NULL) {
@@ -514,7 +578,7 @@ static void account_major(azos_t *os)
     azos_u8 p;
     for (p = 0u; p < os->cfg->n_partitions; p++) {
         azos_partition_state_t *ps = &os->part[p];
-        azos_u32 share = (azos_u32)(((azos_u64)ps->busy_us * 1000u) / AZOS_MAJOR_US);
+        azos_u32 share = (azos_u32)(((azos_u64)ps->busy_us * AZOS_PCT10_FULL) / AZOS_MAJOR_US);
         ps->cpu_pct10 = share;
         if (share > ps->cpu_max_pct10) {
             ps->cpu_max_pct10 = share;
@@ -541,7 +605,7 @@ static void advance_time(azos_t *os)
     os->ticks++;
     os->tick = (azos_u8)(os->tick + 1u);
     if (os->tick >= AZOS_TICKS_PER_MINOR) {
-        azos_u32 load = (azos_u32)(((azos_u64)os->minor_busy_us * 1000u) / AZOS_MINOR_US);
+        azos_u32 load = (azos_u32)(((azos_u64)os->minor_busy_us * AZOS_PCT10_FULL) / AZOS_MINOR_US);
         os->util_last_pct10 = load;
         if (load > os->util_max_pct10) {
             os->util_max_pct10 = load;
@@ -701,13 +765,15 @@ azos_u8 azos_tick_index(const azos_t *os)
  * @brief Copy the statistics of a process.
  *
  * @llr LLR-AZOS-STA-004 azos_process_stats shall return AZOS_E_PARAM for a NULL argument or
- *      an index not below the process count, and otherwise copy the process statistics.
+ *      an index not below the process count, recording fault AZOS_FLT_PROCESS_STATS (detail: the
+ *      index), and otherwise copy the process statistics.
  * @trace HLR-AZOS-017
  */
 azos_status_t azos_process_stats(const azos_t *os, azos_u8 process, azos_process_stats_t *out)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (out == NULL) || (os->cfg == NULL) || (process >= os->cfg->n_processes)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_PROCESS_STATS, (azos_s32)process);
         st = AZOS_E_PARAM;
     } else {
         *out = os->proc[process];
@@ -719,7 +785,9 @@ azos_status_t azos_process_stats(const azos_t *os, azos_u8 process, azos_process
  * @brief Enable or disable the release of a non-critical process.
  *
  * @llr LLR-AZOS-SCH-011 azos_process_enable shall return AZOS_E_PARAM for a NULL instance or
- *      an invalid index, and AZOS_E_STATE when asked to disable a critical process.
+ *      an invalid index, recording fault AZOS_FLT_PROCESS_ENABLE, and AZOS_E_STATE when asked to
+ *      disable a critical process, recording fault AZOS_FLT_PROCESS_CRITICAL (detail of both: the
+ *      index).
  * @llr LLR-AZOS-SCH-012 Otherwise azos_process_enable shall set whether the process is
  *      released.
  * @trace HLR-AZOS-003, HLR-AZOS-014
@@ -728,8 +796,10 @@ azos_status_t azos_process_enable(azos_t *os, azos_u8 process, azos_bool enabled
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL) || (process >= os->cfg->n_processes)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PROCESS_ENABLE, (azos_s32)process);
         st = AZOS_E_PARAM;
     } else if (!enabled && os->cfg->processes[process].critical) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PROCESS_CRITICAL, (azos_s32)process);
         st = AZOS_E_STATE;
     } else {
         os->proc[process].enabled = enabled;

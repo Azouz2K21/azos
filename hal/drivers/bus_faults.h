@@ -4,7 +4,7 @@
  * @brief Fault codes of the HAL bus drivers (ARINC 429, MIL-STD-1553B, RS-422 and the other buses
  *        of bus_params.h).
  *
- * Code space: HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_SITL_FAULT): group (source
+ * Code space: HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_FAULT_SITL): group (source
  * BP_SRC_*, 0-7) in the high byte, index (0-31) in the low byte. Every code, its severity, text,
  * detection, crew alert and maintenance message is defined in faults/hal_bus.ini; change it there
  * and run python tools/gen_faults.py (docs/design/fault-catalogue.md).
@@ -19,6 +19,43 @@
 #define BP_FLT_NULL_FUEL 0x0003u        /**< fuel_read called with a NULL output. Detail: 0. */
 #define BP_FLT_NULL_MAG 0x0004u         /**< mag_read called with a NULL output. Detail: 0. */
 #define BP_FLT_NULL_ROUTE 0x0005u       /**< route_read called with a NULL output. Detail: 0. */
+/** bus_send called with a NULL message or a length above HAL_BUS_MAX. Detail: length. */
+#define BP_FLT_BUS_SEND_PARAM 0x0006u
+#define BP_FLT_MAINT_SEND_PARAM 0x0007u /**< maint_send called with a NULL message. Detail: 0. */
+/** Maintenance reply lines full: a reply line was not sent. Detail: length. */
+#define BP_FLT_MAINT_FULL 0x0008u
+#define BP_FLT_BIT_RAM 0x0009u          /**< Processor RAM test failed. Detail: 0. */
+#define BP_FLT_BIT_ROM_PARAM 0x000Au    /**< bit_rom called with a NULL pointer. Detail: 0. */
+#define BP_FLT_BIT_WDG 0x000Bu          /**< Watchdog test failed. Detail: 0. */
+/** Tactile cue rejected: NULL, or soft stop, detent or shaker level out of range. Detail: 0. */
+#define BP_FLT_CUE_REJECT 0x000Cu
+#define BP_FLT_NULL_IMU 0x000Du         /**< imu_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_AHRS 0x000Eu        /**< ahrs_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_AIR 0x000Fu         /**< air_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_RADALT 0x0010u      /**< radalt_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_GNSS 0x0011u        /**< gnss_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_INCEPTORS 0x0012u   /**< inceptors_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_ROTOR 0x0013u       /**< rotor_read called with a NULL output. Detail: 0. */
+/** engine_read called with a NULL output or an engine not below HAL_ENGINES. Detail: engine. */
+#define BP_FLT_NULL_ENGINE 0x0014u
+#define BP_FLT_NULL_ACT_FB 0x0015u      /**< act_fb_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_POWER 0x0016u       /**< power_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_COCKPIT 0x0017u     /**< cockpit_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_ACT_CMD 0x0018u     /**< act_write called with a NULL command. Detail: 0. */
+#define BP_FLT_NULL_ENGINE_CMD 0x0019u  /**< engine_write called with a NULL command. Detail: 0. */
+/**
+ * ccdl_send called with a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above
+ * HAL_CCDL_MAX. Detail: length.
+ */
+#define BP_FLT_CCDL_SEND_PARAM 0x001Au
+/**
+ * ccdl_recv called with a NULL pointer, or a lane or channel out of range. Detail: sending lane.
+ */
+#define BP_FLT_CCDL_RECV_PARAM 0x001Bu
+/** nvm_read or nvm_write called with a NULL buffer. Detail: address. */
+#define BP_FLT_NULL_NVM 0x001Cu
+#define BP_FLT_NULL_ANNUNC 0x001Du      /**< annunc_write called with a NULL argument. Detail: 0. */
+#define BP_FLT_BIT_IO 0x001Eu           /**< I/O wrap-around test failed. Detail: 0. */
 #define BP_FLT_A429_PARITY 0x0101u      /**< Word with even parity. Detail: channel << 8 | label. */
 /** Word with the SDI of another installation. Detail: channel << 8 | label. */
 #define BP_FLT_A429_SDI 0x0102u
@@ -83,6 +120,8 @@
 #define BP_FLT_CCDL_TXFULL 0x0306u
 /** Frame shorter than header and FCS. Detail: sending lane. */
 #define BP_FLT_CCDL_SHORT 0x0307u
+/** Latest message larger than the receive buffer: not delivered. Detail: message length. */
+#define BP_FLT_CCDL_RX_SIZE 0x0308u
 #define BP_FLT_IMU_XFER 0x0401u         /**< IMU SPI transfer failed. Detail: 0. */
 #define BP_FLT_IMU_SUM 0x0402u          /**< IMU burst checksum wrong. Detail: checksum received. */
 #define BP_FLT_IMU_DIAG 0x0403u         /**< IMU diagnostic flags set (onset). Detail: DIAG_STAT. */
@@ -164,6 +203,42 @@
     X(BP_FLT_NULL_FUEL, 0x0003u, AZOS_SEV_ADVISORY, "fuel_read called with a NULL output")         \
     X(BP_FLT_NULL_MAG, 0x0004u, AZOS_SEV_ADVISORY, "mag_read called with a NULL output")           \
     X(BP_FLT_NULL_ROUTE, 0x0005u, AZOS_SEV_ADVISORY, "route_read called with a NULL output")       \
+    X(BP_FLT_BUS_SEND_PARAM, 0x0006u, AZOS_SEV_ADVISORY,                                           \
+      "bus_send called with a NULL message or a length above HAL_BUS_MAX")                         \
+    X(BP_FLT_MAINT_SEND_PARAM, 0x0007u, AZOS_SEV_ADVISORY,                                         \
+      "maint_send called with a NULL message")                                                     \
+    X(BP_FLT_MAINT_FULL, 0x0008u, AZOS_SEV_ADVISORY,                                               \
+      "Maintenance reply lines full: a reply line was not sent")                                   \
+    X(BP_FLT_BIT_RAM, 0x0009u, AZOS_SEV_CAUTION, "Processor RAM test failed")                      \
+    X(BP_FLT_BIT_ROM_PARAM, 0x000Au, AZOS_SEV_ADVISORY, "bit_rom called with a NULL pointer")      \
+    X(BP_FLT_BIT_WDG, 0x000Bu, AZOS_SEV_CAUTION, "Watchdog test failed")                           \
+    X(BP_FLT_CUE_REJECT, 0x000Cu, AZOS_SEV_ADVISORY,                                               \
+      "Tactile cue rejected: NULL, or soft stop, detent or shaker level out of range")             \
+    X(BP_FLT_NULL_IMU, 0x000Du, AZOS_SEV_ADVISORY, "imu_read called with a NULL output")           \
+    X(BP_FLT_NULL_AHRS, 0x000Eu, AZOS_SEV_ADVISORY, "ahrs_read called with a NULL output")         \
+    X(BP_FLT_NULL_AIR, 0x000Fu, AZOS_SEV_ADVISORY, "air_read called with a NULL output")           \
+    X(BP_FLT_NULL_RADALT, 0x0010u, AZOS_SEV_ADVISORY, "radalt_read called with a NULL output")     \
+    X(BP_FLT_NULL_GNSS, 0x0011u, AZOS_SEV_ADVISORY, "gnss_read called with a NULL output")         \
+    X(BP_FLT_NULL_INCEPTORS, 0x0012u, AZOS_SEV_ADVISORY,                                           \
+      "inceptors_read called with a NULL output")                                                  \
+    X(BP_FLT_NULL_ROTOR, 0x0013u, AZOS_SEV_ADVISORY, "rotor_read called with a NULL output")       \
+    X(BP_FLT_NULL_ENGINE, 0x0014u, AZOS_SEV_ADVISORY,                                              \
+      "engine_read called with a NULL output or an engine not below HAL_ENGINES")                  \
+    X(BP_FLT_NULL_ACT_FB, 0x0015u, AZOS_SEV_ADVISORY, "act_fb_read called with a NULL output")     \
+    X(BP_FLT_NULL_POWER, 0x0016u, AZOS_SEV_ADVISORY, "power_read called with a NULL output")       \
+    X(BP_FLT_NULL_COCKPIT, 0x0017u, AZOS_SEV_ADVISORY, "cockpit_read called with a NULL output")   \
+    X(BP_FLT_NULL_ACT_CMD, 0x0018u, AZOS_SEV_ADVISORY, "act_write called with a NULL command")     \
+    X(BP_FLT_NULL_ENGINE_CMD, 0x0019u, AZOS_SEV_ADVISORY,                                          \
+      "engine_write called with a NULL command")                                                   \
+    X(BP_FLT_CCDL_SEND_PARAM, 0x001Au, AZOS_SEV_ADVISORY,                                          \
+      "ccdl_send called with a NULL message, a channel not below HAL_CCDL_CHANNELS or a length "   \
+      "above HAL_CCDL_MAX")                                                                        \
+    X(BP_FLT_CCDL_RECV_PARAM, 0x001Bu, AZOS_SEV_ADVISORY,                                          \
+      "ccdl_recv called with a NULL pointer, or a lane or channel out of range")                   \
+    X(BP_FLT_NULL_NVM, 0x001Cu, AZOS_SEV_ADVISORY,                                                 \
+      "nvm_read or nvm_write called with a NULL buffer")                                           \
+    X(BP_FLT_NULL_ANNUNC, 0x001Du, AZOS_SEV_ADVISORY, "annunc_write called with a NULL argument")  \
+    X(BP_FLT_BIT_IO, 0x001Eu, AZOS_SEV_CAUTION, "I/O wrap-around test failed")                     \
     X(BP_FLT_A429_PARITY, 0x0101u, AZOS_SEV_ADVISORY, "Word with even parity")                     \
     X(BP_FLT_A429_SDI, 0x0102u, AZOS_SEV_ADVISORY, "Word with the SDI of another installation")    \
     X(BP_FLT_A429_SSM, 0x0103u, AZOS_SEV_CAUTION, "SSM failure warning or test (onset)")           \
@@ -207,6 +282,8 @@
     X(BP_FLT_CCDL_TXFULL, 0x0306u, AZOS_SEV_ADVISORY,                                              \
       "Transmit FIFO full: a message was not sent")                                                \
     X(BP_FLT_CCDL_SHORT, 0x0307u, AZOS_SEV_ADVISORY, "Frame shorter than header and FCS")          \
+    X(BP_FLT_CCDL_RX_SIZE, 0x0308u, AZOS_SEV_ADVISORY,                                             \
+      "Latest message larger than the receive buffer: not delivered")                              \
     X(BP_FLT_IMU_XFER, 0x0401u, AZOS_SEV_CAUTION, "IMU SPI transfer failed")                       \
     X(BP_FLT_IMU_SUM, 0x0402u, AZOS_SEV_ADVISORY, "IMU burst checksum wrong")                      \
     X(BP_FLT_IMU_DIAG, 0x0403u, AZOS_SEV_CAUTION, "IMU diagnostic flags set (onset)")              \

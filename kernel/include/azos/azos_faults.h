@@ -144,7 +144,105 @@ typedef struct {
     X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING,                                          \
       "Stack error reported through azos_hm_report. Detail: as reported.")                         \
     X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL,                                            \
-      "Code image error reported through azos_hm_report. Detail: as reported.")
+      "Code image error reported through azos_hm_report. Detail: as reported.")                    \
+    X(AZOS_FLT_INIT_PORT, 0x0100u, AZOS_SEV_WARNING,                                               \
+      "azos_init refused a missing port or one without an execution clock, watchdog or module "    \
+      "reset service; the instance stays uninitialised. Detail: 0.")                               \
+    X(AZOS_FLT_INIT_CONFIG, 0x0101u, AZOS_SEV_WARNING,                                             \
+      "azos_init refused the configuration; the instance stays uninitialised. Detail: first "      \
+      "check that failed (1 identification, 2 partitions, 3 processes, 4 tables, 5 schedules, "    \
+      "6 regions, 7 fault catalogue).")                                                            \
+    X(AZOS_FLT_START_STATE, 0x0102u, AZOS_SEV_ADVISORY,                                            \
+      "azos_start called when the instance is not READY. Detail: kernel state.")                   \
+    X(AZOS_FLT_PROCESS_STATS, 0x0103u, AZOS_SEV_ADVISORY,                                          \
+      "azos_process_stats called without an output or for a process not configured. Detail: "      \
+      "process index.")                                                                            \
+    X(AZOS_FLT_PROCESS_ENABLE, 0x0104u, AZOS_SEV_ADVISORY,                                         \
+      "azos_process_enable called for a process not configured. Detail: process index.")           \
+    X(AZOS_FLT_PROCESS_CRITICAL, 0x0105u, AZOS_SEV_WARNING,                                        \
+      "Request to disable a critical process refused. Detail: process index.")                     \
+    X(AZOS_FLT_PART_RESTART_PARAM, 0x0110u, AZOS_SEV_ADVISORY,                                     \
+      "azos_partition_restart called for a partition not configured. Detail: partition index.")    \
+    X(AZOS_FLT_PART_RESTART_ACCESS, 0x0111u, AZOS_SEV_WARNING,                                     \
+      "Partition asked to restart another partition. Detail: partition index.")                    \
+    X(AZOS_FLT_PART_STOP_PARAM, 0x0112u, AZOS_SEV_ADVISORY,                                        \
+      "azos_partition_stop called for a partition not configured. Detail: partition index.")       \
+    X(AZOS_FLT_PART_STOP_ACCESS, 0x0113u, AZOS_SEV_WARNING,                                        \
+      "Partition asked to stop another partition. Detail: partition index.")                       \
+    X(AZOS_FLT_SCHED_SET_PARAM, 0x0118u, AZOS_SEV_ADVISORY,                                        \
+      "azos_schedule_set called for a schedule not configured. Detail: schedule index.")           \
+    X(AZOS_FLT_SCHED_SET_ACCESS, 0x0119u, AZOS_SEV_WARNING,                                        \
+      "Partition without schedule-change authority asked for a module schedule. Detail: "          \
+      "schedule index.")                                                                           \
+    X(AZOS_FLT_SCHED_SET_STATE, 0x011Au, AZOS_SEV_ADVISORY,                                        \
+      "azos_schedule_set called while the instance is HALTED. Detail: schedule index.")            \
+    X(AZOS_FLT_SCHED_STATUS, 0x011Bu, AZOS_SEV_ADVISORY,                                           \
+      "azos_schedule_status called without an output. Detail: 0.")                                 \
+    X(AZOS_FLT_PORT_PARAM, 0x0120u, AZOS_SEV_ADVISORY,                                             \
+      "Port service called for a port not configured or without a buffer. Detail: port index.")    \
+    X(AZOS_FLT_PORT_KIND, 0x0121u, AZOS_SEV_ADVISORY,                                              \
+      "Sampling service called for a queuing port, or a queuing service for a sampling port. "     \
+      "Detail: port index.")                                                                       \
+    X(AZOS_FLT_PORT_WRITE_SIZE, 0x0122u, AZOS_SEV_ADVISORY,                                        \
+      "Sampling message empty or longer than the port's message size. Detail: length, bytes.")     \
+    X(AZOS_FLT_PORT_READ_SIZE, 0x0123u, AZOS_SEV_ADVISORY,                                         \
+      "Sampling read buffer smaller than the message held. Detail: message length, bytes.")        \
+    X(AZOS_FLT_PORT_STALE, 0x0124u, AZOS_SEV_ADVISORY,                                             \
+      "Sampling message older than the port's refresh period. Detail: port index.")                \
+    X(AZOS_FLT_PORT_SEND_SIZE, 0x0125u, AZOS_SEV_ADVISORY,                                         \
+      "Queuing message empty or longer than the port's message size. Detail: length, bytes.")      \
+    X(AZOS_FLT_PORT_RECEIVE_SIZE, 0x0126u, AZOS_SEV_ADVISORY,                                      \
+      "Queuing receive buffer smaller than the oldest message; the message stays queued. "         \
+      "Detail: message length, bytes.")                                                            \
+    X(AZOS_FLT_MEM_CHECK_PARAM, 0x0130u, AZOS_SEV_ADVISORY,                                        \
+      "azos_mem_check called with a NULL address or a zero length. Detail: length, bytes.")        \
+    X(AZOS_FLT_LOG_READ_PARAM, 0x0140u, AZOS_SEV_ADVISORY,                                         \
+      "azos_fault_read called without an output. Detail: age asked for.")                          \
+    X(AZOS_FLT_LOG_READ_AGE, 0x0141u, AZOS_SEV_ADVISORY,                                           \
+      "azos_fault_read asked for a record older than the records held. Detail: age asked for.")    \
+    X(AZOS_FLT_LOG_RECORD_CRC, 0x0142u, AZOS_SEV_CAUTION,                                          \
+      "Fault record in RAM does not match its CRC. Detail: age of the record.")                    \
+    X(AZOS_FLT_LOG_STATUS_PARAM, 0x0143u, AZOS_SEV_ADVISORY,                                       \
+      "azos_fault_status called without an output. Detail: 0.")                                    \
+    X(AZOS_FLT_LOG_ACTIVE_PARAM, 0x0144u, AZOS_SEV_ADVISORY,                                       \
+      "azos_fault_active_read called without an output or for an index past the active-fault "     \
+      "table. Detail: index.")                                                                     \
+    X(AZOS_FLT_LOG_CLEAR_ACCESS, 0x0145u, AZOS_SEV_WARNING,                                        \
+      "Caller without fault authority asked to clear a fault. Detail: its code.")                  \
+    X(AZOS_FLT_LOG_CLEAR_UNKNOWN, 0x0146u, AZOS_SEV_ADVISORY,                                      \
+      "Request to clear a fault that has no entry in the active-fault table. Detail: its code.")   \
+    X(AZOS_FLT_LOG_CLEAR_ALL_ACCESS, 0x0147u, AZOS_SEV_WARNING,                                    \
+      "Caller without fault authority asked to clear every fault. Detail: 0.")                     \
+    X(AZOS_FLT_LOG_FLUSH_NO_NVM, 0x0148u, AZOS_SEV_ADVISORY,                                       \
+      "azos_fault_flush called without non-volatile memory for the log. Detail: 0.")               \
+    X(AZOS_FLT_LOG_FLUSH_INCOMPLETE, 0x0149u, AZOS_SEV_CAUTION,                                    \
+      "Fault records still pending after a flush. Detail: records pending.")                       \
+    X(AZOS_FLT_LOG_ERASE_ACCESS, 0x014Au, AZOS_SEV_WARNING,                                        \
+      "Caller without fault authority asked to erase the fault log. Detail: 0.")                   \
+    X(AZOS_FLT_LOG_NVM_READ_PARAM, 0x014Bu, AZOS_SEV_ADVISORY,                                     \
+      "azos_fault_nvm_read called without an output. Detail: age asked for.")                      \
+    X(AZOS_FLT_LOG_NVM_READ_NO_NVM, 0x014Cu, AZOS_SEV_ADVISORY,                                    \
+      "azos_fault_nvm_read called without non-volatile memory for the log. Detail: age asked "     \
+      "for.")                                                                                      \
+    X(AZOS_FLT_LOG_NVM_READ_AGE, 0x014Du, AZOS_SEV_ADVISORY,                                       \
+      "azos_fault_nvm_read asked for a record older than the records held. Detail: age asked "     \
+      "for.")                                                                                      \
+    X(AZOS_FLT_LOG_NVM_READ_FAIL, 0x014Eu, AZOS_SEV_CAUTION,                                       \
+      "Non-volatile memory read of a fault record failed. Detail: NVM offset, bytes.")             \
+    X(AZOS_FLT_LOG_NVM_RECORD_CRC, 0x014Fu, AZOS_SEV_CAUTION,                                      \
+      "Fault record in non-volatile memory does not match its CRC. Detail: age of the record.")    \
+    X(AZOS_FLT_HM_LOG_READ_PARAM, 0x0150u, AZOS_SEV_ADVISORY,                                      \
+      "azos_log_read called without an output. Detail: age asked for.")                            \
+    X(AZOS_FLT_HM_LOG_READ_AGE, 0x0151u, AZOS_SEV_ADVISORY,                                        \
+      "azos_log_read asked for an event older than the events held. Detail: age asked for.")       \
+    X(AZOS_FLT_IDENT_PARAM, 0x0158u, AZOS_SEV_ADVISORY,                                            \
+      "azos_ident called without an output. Detail: 0.")                                           \
+    X(AZOS_FLT_CBIT_RESULT_PARAM, 0x0159u, AZOS_SEV_ADVISORY,                                      \
+      "azos_cbit_result called without an output or for a test that does not exist. Detail: "      \
+      "test number.")                                                                              \
+    X(AZOS_FLT_CBIT_INJECT_PARAM, 0x015Au, AZOS_SEV_ADVISORY,                                      \
+      "azos_cbit_cpu_inject called for a processor check that does not exist. Detail: check "      \
+      "number.")
 
 /** Kernel fault codes. */
 enum { AZOS_KERNEL_FAULTS(AZOS_FAULT_ENUM) AZOS_FLT_END_ };

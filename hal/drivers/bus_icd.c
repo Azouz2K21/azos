@@ -85,11 +85,11 @@ const bus_can_def_t bus_can_defs[BC_N] = {
  *      receiver and label given, or BA_N when there is none.
  * @trace HLR-HAL-020
  */
-uint8_t bus_a429_find(uint8_t ch, uint8_t label)
+azos_u8 bus_a429_find(azos_u8 ch, azos_u8 label)
 {
-    uint8_t i;
-    uint8_t found = (uint8_t)BA_N;
-    for (i = 0u; (i < (uint8_t)BA_N) && (found == (uint8_t)BA_N); i++) {
+    azos_u8 i;
+    azos_u8 found = (azos_u8)BA_N;
+    for (i = 0u; (i < (azos_u8)BA_N) && (found == (azos_u8)BA_N); i++) {
         if ((bus_a429_defs[i].ch == ch) && (bus_a429_defs[i].label == label)) {
             found = i;
         }
@@ -104,9 +104,9 @@ uint8_t bus_a429_find(uint8_t ch, uint8_t label)
  *      or 0 for an index not below BA_N.
  * @trace HLR-HAL-021
  */
-uint32_t bus_a429_timeout_us(uint8_t idx)
+azos_u32 bus_a429_timeout_us(azos_u8 idx)
 {
-    return (idx < (uint8_t)BA_N) ? (BP_TMO_PERIODS * bus_a429_defs[idx].period_us) : 0u;
+    return (idx < (azos_u8)BA_N) ? (BP_TMO_PERIODS * bus_a429_defs[idx].period_us) : 0u;
 }
 
 /**
@@ -118,12 +118,12 @@ uint32_t bus_a429_timeout_us(uint8_t idx)
  *      index not below BA_N.
  * @trace HLR-HAL-020
  */
-uint32_t bus_a429_bnr_word(uint8_t idx, float value, uint8_t sdi, uint8_t ssm)
+azos_u32 bus_a429_bnr_word(azos_u8 idx, azos_f32 value, azos_u8 sdi, azos_u8 ssm)
 {
-    uint32_t w = 0u;
-    if (idx < (uint8_t)BA_N) {
+    azos_u32 w = 0u;
+    if (idx < (azos_u8)BA_N) {
         const bus_a429_def_t *d = &bus_a429_defs[idx];
-        uint32_t data = a429_bnr_bits(a429_bnr_quantize(value, d->res, d->sig), d->sig);
+        azos_u32 data = a429_bnr_bits(a429_bnr_quantize(value, d->res, d->sig), d->sig);
         w = a429_word(d->label, (d->sdi != 0u) ? sdi : 0u, data, ssm);
     }
     return w;
@@ -136,10 +136,10 @@ uint32_t bus_a429_bnr_word(uint8_t idx, float value, uint8_t sdi, uint8_t ssm)
  *      significant bits and resolution, or 0 for an index not below BA_N.
  * @trace HLR-HAL-020
  */
-float bus_a429_bnr(uint8_t idx, uint32_t w)
+azos_f32 bus_a429_bnr(azos_u8 idx, azos_u32 w)
 {
-    float v = 0.0f;
-    if (idx < (uint8_t)BA_N) {
+    azos_f32 v = 0.0f;
+    if (idx < (azos_u8)BA_N) {
         v = a429_bnr_value(w, bus_a429_defs[idx].sig, bus_a429_defs[idx].res);
     }
     return v;
@@ -153,16 +153,16 @@ float bus_a429_bnr(uint8_t idx, uint32_t w)
  *      lane; 0 for an entry not below BC_N.
  * @trace HLR-HAL-022
  */
-uint32_t bus_can_id(uint8_t def, uint8_t inst, uint8_t lane)
+azos_u32 bus_can_id(azos_u8 def, azos_u8 inst, azos_u8 lane)
 {
-    uint32_t id = 0u;
-    if (def < (uint8_t)BC_N) {
+    azos_u32 id = 0u;
+    if (def < (azos_u8)BC_N) {
         a825_id_t f;
         f.lcc = BP_A825_LCC_NOC;
         f.fid = bus_can_defs[def].fid;
         f.lcl = BP_CAN_LCL;
         f.pvt = 0u;
-        f.doc = (uint16_t)(bus_can_defs[def].doc + inst);
+        f.doc = (azos_u16)(bus_can_defs[def].doc + inst);
         f.rci = lane;
         id = a825_id(&f);
     }
@@ -176,12 +176,12 @@ uint32_t bus_can_id(uint8_t def, uint8_t inst, uint8_t lane)
  *      not below BC_N.
  * @trace HLR-HAL-023
  */
-uint16_t bus_can_data_id(uint8_t def, uint8_t inst, uint8_t lane)
+azos_u16 bus_can_data_id(azos_u8 def, azos_u8 inst, azos_u8 lane)
 {
-    uint16_t id = 0u;
-    if (def < (uint8_t)BC_N) {
-        id = (uint16_t)((uint16_t)(bus_can_defs[def].doc + inst) |
-                        (uint16_t)((uint16_t)(lane & BP_A825_RCI_MASK) << BP_E2E_ID_RCI_SHIFT));
+    azos_u16 id = 0u;
+    if (def < (azos_u8)BC_N) {
+        id = (azos_u16)((azos_u16)(bus_can_defs[def].doc + inst) |
+                        (azos_u16)((azos_u16)(lane & BP_A825_RCI_MASK) << BP_E2E_ID_RCI_SHIFT));
     }
     return id;
 }
@@ -195,18 +195,18 @@ uint16_t bus_can_data_id(uint8_t def, uint8_t inst, uint8_t lane)
  *      identifier with another LCC or none found.
  * @trace HLR-HAL-022, HLR-HAL-024
  */
-bool bus_can_lookup(uint32_t id, uint8_t *def, uint8_t *inst)
+azos_bool bus_can_lookup(azos_u32 id, azos_u8 *def, azos_u8 *inst)
 {
     a825_id_t f;
-    uint8_t i;
-    bool found = false;
+    azos_u8 i;
+    azos_bool found = AZOS_FALSE;
     a825_fields(id, &f);
-    for (i = 0u; (i < (uint8_t)BC_N) && !found && (f.lcc == BP_A825_LCC_NOC); i++) {
+    for (i = 0u; (i < (azos_u8)BC_N) && !found && (f.lcc == BP_A825_LCC_NOC); i++) {
         const bus_can_def_t *d = &bus_can_defs[i];
-        if ((d->fid == f.fid) && (f.doc >= d->doc) && (f.doc < (uint16_t)(d->doc + d->count))) {
+        if ((d->fid == f.fid) && (f.doc >= d->doc) && (f.doc < (azos_u16)(d->doc + d->count))) {
             *def = i;
-            *inst = (uint8_t)(f.doc - d->doc);
-            found = true;
+            *inst = (azos_u8)(f.doc - d->doc);
+            found = AZOS_TRUE;
         }
     }
     return found;
@@ -219,9 +219,9 @@ bool bus_can_lookup(uint32_t id, uint8_t *def, uint8_t *inst)
  *      or 0 for an entry not below BC_N.
  * @trace HLR-HAL-024
  */
-uint32_t bus_can_timeout_us(uint8_t def)
+azos_u32 bus_can_timeout_us(azos_u8 def)
 {
-    return (def < (uint8_t)BC_N) ? (BP_TMO_PERIODS * bus_can_defs[def].period_us) : 0u;
+    return (def < (azos_u8)BC_N) ? (BP_TMO_PERIODS * bus_can_defs[def].period_us) : 0u;
 }
 
 /**
@@ -231,12 +231,12 @@ uint32_t bus_can_timeout_us(uint8_t def)
  *      limited to -32768..32767 (signed) or 0..65535 (unsigned), as 16 bits.
  * @trace HLR-HAL-022
  */
-static uint16_t field_code(const bus_can_field_t *f, float value)
+static azos_u16 field_code(const bus_can_field_t *f, azos_f32 value)
 {
-    float lo = (f->sgn != 0u) ? BP_I16_MIN : 0.0f;
-    float hi = (f->sgn != 0u) ? BP_I16_MAX : BP_U16_MAX;
-    float c = (f->lsb > 0.0f) ? floorf((value / f->lsb) + BP_HALF) : 0.0f;
-    uint16_t code;
+    azos_f32 lo = (f->sgn != 0u) ? BP_I16_MIN : 0.0f;
+    azos_f32 hi = (f->sgn != 0u) ? BP_I16_MAX : BP_U16_MAX;
+    azos_f32 c = (f->lsb > 0.0f) ? floorf((value / f->lsb) + BP_HALF) : 0.0f;
+    azos_u16 code;
     if (!(c >= lo)) {
         c = lo;
     }
@@ -244,9 +244,9 @@ static uint16_t field_code(const bus_can_field_t *f, float value)
         c = hi;
     }
     if (c < 0.0f) {
-        code = (uint16_t)((int32_t)BP_U16_RANGE + (int32_t)c);
+        code = (azos_u16)((azos_s32)BP_U16_RANGE + (azos_s32)c);
     } else {
-        code = (uint16_t)c;
+        code = (azos_u16)c;
     }
     return code;
 }
@@ -259,15 +259,15 @@ static uint16_t field_code(const bus_can_field_t *f, float value)
  *      at bytes 2 + 2 k; the CRC and counter are left for e2e_protect.
  * @trace HLR-HAL-022
  */
-void bus_can_pack(uint8_t def, const float *v, uint8_t flags, uint8_t *data)
+void bus_can_pack(azos_u8 def, const azos_f32 *v, azos_u8 flags, azos_u8 *data)
 {
-    if ((def < (uint8_t)BC_N) && (v != NULL) && (data != NULL)) {
+    if ((def < (azos_u8)BC_N) && (v != NULL) && (data != NULL)) {
         const bus_can_def_t *d = &bus_can_defs[def];
-        uint8_t k;
+        azos_u8 k;
         for (k = 0u; k < BP_CAN_DATA_MAX; k++) {
             data[k] = 0u;
         }
-        data[BP_E2E_CTR_BYTE] = (uint8_t)(flags & BP_E2E_FLAGS_MASK);
+        data[BP_E2E_CTR_BYTE] = (azos_u8)(flags & BP_E2E_FLAGS_MASK);
         for (k = 0u; k < d->nf; k++) {
             can_put_u16(&data[BP_E2E_DATA_BYTE + (BP_CAN_FIELD_BYTES * k)], field_code(&d->f[k], v[k]));
         }
@@ -281,18 +281,18 @@ void bus_can_pack(uint8_t def, const float *v, uint8_t flags, uint8_t *data)
  *      (two's complement when signed) times its lsb.
  * @trace HLR-HAL-022
  */
-void bus_can_unpack(uint8_t def, const uint8_t *data, float *v)
+void bus_can_unpack(azos_u8 def, const azos_u8 *data, azos_f32 *v)
 {
-    if ((def < (uint8_t)BC_N) && (v != NULL) && (data != NULL)) {
+    if ((def < (azos_u8)BC_N) && (v != NULL) && (data != NULL)) {
         const bus_can_def_t *d = &bus_can_defs[def];
-        uint8_t k;
+        azos_u8 k;
         for (k = 0u; k < d->nf; k++) {
-            uint16_t raw = can_get_u16(&data[BP_E2E_DATA_BYTE + (BP_CAN_FIELD_BYTES * k)]);
-            int32_t code = (int32_t)raw;
+            azos_u16 raw = can_get_u16(&data[BP_E2E_DATA_BYTE + (BP_CAN_FIELD_BYTES * k)]);
+            azos_s32 code = (azos_s32)raw;
             if ((d->f[k].sgn != 0u) && ((raw & BP_I16_SIGN) != 0u)) {
-                code = (int32_t)raw - BP_U16_RANGE;
+                code = (azos_s32)raw - BP_U16_RANGE;
             }
-            v[k] = (float)code * d->f[k].lsb;
+            v[k] = (azos_f32)code * d->f[k].lsb;
         }
     }
 }
