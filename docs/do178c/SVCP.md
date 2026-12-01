@@ -2,7 +2,7 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SVCP | Draft B (release 1.1.0) | Demonstration project. Not reviewed by a certification authority. |
+| AZOS-SVCP | Draft C (`develop`, 2026-12-01) | Demonstration project. Not reviewed by a certification authority. |
 
 This document says how to run each verification activity of [SVP.md](SVP.md) and where its
 results go. All commands run from the repository root in a POSIX shell (on Windows, Git Bash
@@ -20,12 +20,30 @@ static void process_enable_rules(void)
 static const ut_case_t cases[] = { ..., { "process enable rules", process_enable_rules }, ... };
 ```
 
-| Suite | File | Content |
-|---|---|---|
-| AZOS kernel | `tests/unit/test_azos.c` | configuration check, scheduling, time base, frame overrun and the real-time frame deadline, partitions, ports, health monitor, event log, watchdog, slack, statistics, integrity services; uses a test port with a settable clock and tick age |
-| AZOS OS services | `tests/unit/test_azos_os.c` | 33 cases for kernel 1.1.0: project types and byte order; module schedules (configuration checks, change at a major frame, warm starts, status); memory regions, MPU switching, buffer checks in the port services and memory faults; stacks; partition time; identification; the fault log (record fields from `AZOS_FAULT`, CRC-16, encoding, logging only on activation, clearing and authority, overflow, full active table, catalogue and unknown codes, health-monitor routing, NVM copy across a restart, damaged records and header, write failures, flush and erase); CBIT, each test shown to detect an injected fault (stuck RAM bit, changed code byte, changed configuration table, forced processor-check failure, stalled and fast reference clock, late watchdog, stack over budget, damaged guard words, a trap); and the host port services, including its clocks (a wait costs no processor time, busy work counts in full, the processor time does not run faster than real time, the execution clock reads the processor time at each release start and otherwise once per 100 us) and the kernel on the host port (a 20 ms wait is no budget overrun, 3 ms of processor time is and measures within AZOS_PORT_HOST_EXEC_ERR_US of 3 ms, a 60 ms wait in real time misses the frame deadline). Uses a test port with every optional service and fault injection |
-| Flight control software | `tests/unit/test_fcs.c` | utilities, voting, and back-to-back runs of the three control-law implementations in every law, on the ground, with rigging, limits and transitions |
-| Scenarios | `tests/scenarios/test_scenarios.c` | 24 closed-loop cases that fly the three lanes against the simulator in `sim/`: power-up, engine start (phase order, run-up torque and overspeed), rotor governing (single-engine run-up, hover band), take-off, hover, wind, cruise, HOVER from cruise, lane hardover, halt and power cycle, sensor faults, CCDL babble, engine failures, blow-out and automatic relight, hot and hung starts, autorotation entry, master warning and caution, maintenance, a corrupted health partition, IBIT and the fault log |
+| Suite | File | Cases (with `@verifies`) | Content |
+|---|---|---:|---|
+| AZOS kernel | `tests/unit/test_azos.c` | 24 (24) | configuration check, scheduling, time base, frame overrun and the real-time frame deadline, partitions, ports, health monitor, event log, watchdog, slack, statistics, integrity services; uses a test port with a settable clock and tick age |
+| AZOS OS services | `tests/unit/test_azos_os.c` | 33 (33) | kernel 1.1.0: project types and byte order; module schedules (configuration checks, change at a major frame, warm starts, status); memory regions, MPU switching, buffer checks in the port services and memory faults; stacks; partition time; identification; the fault log (record fields from `AZOS_FAULT`, CRC-16, encoding, logging only on activation, clearing and authority, overflow, full active table, catalogue and unknown codes, health-monitor routing, NVM copy across a restart, damaged records and header, write failures, flush and erase); CBIT, each test shown to detect an injected fault (stuck RAM bit, changed code byte, changed configuration table, forced processor-check failure, stalled and fast reference clock, late watchdog, stack over budget, damaged guard words, a trap); and the host port services, including its clocks (a wait costs no processor time, busy work counts in full, the processor time does not run faster than real time, the execution clock reads the processor time at each release start and otherwise once per 100 us) and the kernel on the host port (a 20 ms wait is no budget overrun, 3 ms of processor time is and measures within AZOS_PORT_HOST_EXEC_ERR_US of 3 ms, a 60 ms wait in real time misses the frame deadline). Uses a test port with every optional service and fault injection |
+| Avionics buses | `tests/unit/test_buses.c` | 12 (12) | bus drivers of `hal/drivers`: CRCs against their standard check values, ARINC 429, CAN 2.0B and ARINC 825, end-to-end protection, HDLC framing, SPI and I2C device frames; the argument checks of the SITL HAL bus operations |
+| Flight control software | `tests/unit/test_fcs.c` | 19 (19) | utilities, voting, and back-to-back runs of the three control-law implementations in every law, on the ground, with rigging, limits and transitions |
+| FCS fault record | `tests/unit/test_fcs_faults.c` | 6 (6) | the 8-field AZOS record of an FCS detection, the logging policy, one-shot events, a full fault table, the legacy wrapper, a real detection point in closed loop and each drive-train detection from its own call site |
+| Flight management | `tests/unit/test_fms.c` | 15 (15) | route CRC and validation, cross-lane agreement, leg geometry, L1 guidance, turn planning, approach profiles, leg sequencing, stabilised-approach gates, OEI and navigation monitoring |
+| Tactile cues | `tests/unit/test_cue.c` | 8 (8) | the cues of the active inceptors and the HAL cue output |
+| Actuators | `tests/unit/test_act.c` | 9 (5) | the actuator-bus protocol, channel records over the CCDL, status acceptance, force-fight equalisation and disengagement; 4 cases check the simulated MCE channels |
+| Drive train and fuel | `tests/unit/test_drivetrain.c` | 17 (6) | the flight software's drive-train, oil and fuel monitoring; 11 cases check the simulator's drive-train model |
+| Input conditioning and sensor models | `tests/unit/test_noise.c` | 16 (12) | the flight software's input conditioning; 4 cases check the simulated sensors against their datasheet figures (Allan deviation, power spectral density, random walk, Johnson-Nyquist noise) |
+| Databases | `tests/unit/test_params.c` | 4 (4) | every compiled parameter value and fault code against the databases; the fault names of the maintenance port and the bus monitor as generated |
+| Simulator and test equipment | `tests/unit/test_bit.c`, `test_cigi.c`, `test_gtiles.c`, `test_pad.c`, `test_terrain.c` | 41 (0) | the BIT view of the lanes, the CIGI 3.3 link against golden bytes, the Google 3D Tiles budget, the game controller, the terrain grid and the start location (kept geo origin, else KSEA). Test equipment: no requirement tags |
+| Scenarios | `tests/scenarios/test_scenarios.c` | 35 (28) | closed-loop cases that fly the three lanes against the simulator in `sim/`: power-up, engine start, rotor governing, take-off, hover, wind, cruise, HOVER from cruise, lane hardover, halt and power cycle, sensor faults, CCDL babble, engine failures, blow-out and relight, hot and hung starts, autorotation entry, master warning and caution, maintenance, a corrupted health partition, IBIT, the fault log, OS timing faults; 7 cases check the simulator (start anywhere, hot and high, microburst, gusts, tail-rotor drive failure) |
+| Actuator scenarios | `tests/scenarios/test_act_scenarios.c` | 11 (11) | every injectable actuator and MCE failure in flight with its detection time, fault code, crew alert and transient; force fight; reconfiguration; actuator BIT |
+| Bus scenarios | `tests/scenarios/test_bus_faults.c` | 5 (5) | every signal carried as wire frames by the bus models; injected bus faults reported by the lane's HAL |
+| Cue scenarios | `tests/scenarios/test_cue_scenarios.c` | 4 (4) | the cues in closed loop, through to the controller feedback |
+| Drive-train scenarios | `tests/scenarios/test_drivetrain_scn.c` | 10 (10) | each drive-train, oil and fuel failure: detection time, crew alert, fault code, consequence |
+| Missions | `tests/scenarios/test_missions.c` | 9 (9) | complete routes flown by the flight management, with wind, an unstable approach, an engine failure, a pilot override and bad uploads |
+| Noise scenarios | `tests/scenarios/test_noise_scn.c` | 10 (10) | long flights at nominal and high noise without a false alarm, and raw-sensor faults detected in time ([noise-models.md](../design/noise-models.md)) |
+
+In all 288 cases (204 unit, 84 scenario); 221 name the requirements they verify. The other 67
+check the simulator and the test equipment, which the scenario results depend on.
 
 The inputs, expected results and pass criteria of each case are the `UT_ASSERT`, `UT_EQ` and
 `UT_NEAR` checks in its body; the comment above the case and the requirement it names are the
@@ -96,7 +114,7 @@ doxygen Doxyfile             # HTML in docs/doxygen/
 ### 2.6 Reviews
 
 Reviews use the checklists of SVP.md section 2. The record of a review is a Markdown file in
-`docs/do178c/records/` (to be created) naming the items and their commit, the reviewer, the
+`docs/do178c/records/` (made with the first record) naming the items and their commit, the reviewer, the
 findings and their closure, or the review comments of the pull request that carried the change.
 
 ## 3 Results
