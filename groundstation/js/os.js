@@ -18,6 +18,7 @@ const CSS = `
 .os-pick { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 .os-lane { cursor: pointer; }
 .os-lane.sel { border-color: var(--cyan); }
+.os-lane .fv { white-space: normal; overflow-wrap: anywhere; }
 .os-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 6px; align-items: start; }
 .os-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .os-scroll { overflow-x: auto; }
@@ -78,6 +79,12 @@ function ms(us, dp = 2) {
 function hex(v, n = 4) {
   return '0x' + (v >>> 0).toString(16).toUpperCase().padStart(n, '0');
 }
+
+/** Tooltips of the lane summary fields. */
+const LANE_FIELD_HINT = {
+  frames: 'Frame deadlines missed (a tick whose work ended more than the frame deadline after the backplane ' +
+    'released it, in real time) and frame overruns (ticks that came while the previous tick was running)',
+};
 
 function td(text, cls) {
   return h('td', cls ? { class: cls } : null, text);
@@ -173,9 +180,9 @@ export class OsView {
       const kv = h('div', { class: 'kv' });
       const f = {};
       for (const [k, label] of [['state', 'STATE'], ['sched', 'SCHEDULE'], ['load', 'LOAD %'], ['major', 'MAJOR'],
-        ['cbit', 'CBIT'], ['faults', 'FAULTS'], ['nvm', 'NVM LOG'], ['worst', 'WORST']]) {
+        ['frames', 'FRAMES'], ['cbit', 'CBIT'], ['faults', 'FAULTS'], ['nvm', 'NVM LOG'], ['worst', 'WORST']]) {
         f[k] = h('span', { class: 'fv' }, '---');
-        kv.append(h('span', { class: 'fk' }, label), f[k]);
+        kv.append(h('span', { class: 'fk', title: LANE_FIELD_HINT[k] }, label), f[k]);
       }
       const badge = h('span', { class: 'badge' }, '---');
       const el = h('div', { class: 'card os-lane', onclick: () => this.pick(i), title: `Show lane ${L}` },
@@ -351,6 +358,10 @@ export class OsView {
       setText(u.f.sched, o.sched.next !== o.sched.cur ? `${sname} → ${nname}` : String(sname));
       setText(u.f.load, `${(o.load / 10).toFixed(1)} / ${(o.load_max / 10).toFixed(1)}`);
       setText(u.f.major, String(o.major));
+      // frame timing (HLR-AZOS-070, os-timing.md): deadlines missed in real time, ticks that came
+      // while the previous tick's work was still running
+      setText(u.f.frames, `${o.deadline_misses ?? '---'} missed  ${o.frame_overruns ?? '---'} overrun`);
+      setClass(u.f.frames, 'fv' + (o.deadline_misses > 0 || o.frame_overruns > 0 ? ' os-bad' : ' os-good'));
       setText(u.f.cbit, `${pass} pass  ${fails} fail`);
       setClass(u.f.cbit, 'fv' + (fails ? ' os-bad' : ' os-good'));
       setText(u.f.faults, `${fl.active} active  ${fl.records} logged`);
