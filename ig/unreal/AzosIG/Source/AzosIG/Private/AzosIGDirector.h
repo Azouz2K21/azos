@@ -4,11 +4,13 @@
 //
 // The Google Map Tiles key is read at run time (environment variable AZOS_GOOGLE_MAP_TILES_KEY,
 // -AzosConfig=<file> or groundstation/local_config.json {"googleMapTilesKey": "..."}); it is sent
-// in a request header and never logged or shown.
+// in a request header and never logged or shown. Google requests are counted per UTC day and
+// capped (FAzosTileBudget, "googleTilesDailyCap"): at the cap the IG falls back to the flat ground.
 #pragma once
 
 #include "AzosCigiLink.h"
 #include "AzosHostState.h"
+#include "AzosTileBudget.h"
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 
@@ -35,6 +37,10 @@ public:
 
 	/** Status lines for the HUD (empty when hidden with H). */
 	void GetStatusLines(TArray<FString>& Out) const;
+	/** Google 3D Tiles requests today and the cap, drawn near the attribution (empty without a key). */
+	FString GetTileBudgetLine() const;
+	/** True when that line is a warning (cap reached). */
+	bool IsTileBudgetWarning() const { return bGoogleCapped; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -54,8 +60,17 @@ private:
 	};
 
 	void LoadSettings();
+	TArray<FString> ConfigFiles() const;
 	bool ReadGoogleKey(FString& Key);
+	/** "googleTilesDailyCap" from local_config.json, or FAzosTileBudget::DefaultDailyCap. */
+	int32 ReadDailyCap() const;
 	void SetupWorld(const FString& Key);
+	void CreateTileset(const FString& Key);
+	void EnableFlatGround();
+	/** Stop the Google tiles (cap reached) and show the flat ground instead. */
+	void StopGoogleTiles();
+	/** Cap enforcement every frame; Google comes back on a new UTC day. */
+	void UpdateTileBudget(double Now);
 	void ApplyOrigin();
 	void UpdateDatum(double Now);
 	void ServiceHot(const TArray<AzosCigi::FHotReq>& Requests);
@@ -72,6 +87,7 @@ private:
 
 	FAzosCigiLink Link;
 	FAzosHostState Host;
+	FAzosTileBudget Budget;
 
 	// settings
 	int32 CigiPort = 47100;
@@ -80,6 +96,8 @@ private:
 	bool bKeyInUrl = false;
 	bool bAudio = true;
 	FString KeySource;
+	bool bHaveKey = false;
+	bool bGoogleCapped = false;
 
 	UPROPERTY(VisibleAnywhere)
 	USceneComponent* Root = nullptr;

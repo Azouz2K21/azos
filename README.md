@@ -184,6 +184,21 @@ Map Tiles API enabled, in `groundstation/local_config.json` (ignored by git):
 or in the environment variable `AZOS_GOOGLE_MAP_TILES_KEY`. The key is sent in a request
 header and never logged.
 
+**Google bills the 3D Tiles per request** (1,000 free a month, then about $6 per 1,000). The IG
+counts every request it makes to `tile.googleapis.com`, per calendar day (UTC), in
+`%LOCALAPPDATA%\AzosIG\google_tiles_usage.json` (shared by every IG on the computer), and shows
+today's count and the cap at the bottom of the picture, above Google's attribution. When the
+count reaches the daily cap it stops the tiles, shows the flat ground with a message, and
+starts again the next UTC day. The cap is `"googleTilesDailyCap"` in the same
+`local_config.json` (a whole number of requests, 2000 when absent, 0 turns Google off):
+
+```json
+{"googleMapTilesKey": "YOUR-KEY", "googleTilesDailyCap": 2000}
+```
+
+Every tile, not only the first of a session, is counted, so the figure is an upper bound on
+what Google bills; one flight over a city can use several hundred requests.
+
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
 ig\unreal\run_ig.bat                                           # the IG (editor game mode or packaged)

@@ -18,6 +18,8 @@ namespace
 	constexpr float HudLineGap = 1.15f;
 	const FLinearColor HudText(0.95f, 0.95f, 0.9f);
 	const FLinearColor HudShadow(0.0f, 0.0f, 0.0f, 0.8f);
+	const FLinearColor HudWarning(1.0f, 0.75f, 0.1f);
+	constexpr float HudBottomLines = 3.0f;   // clear of the Cesium attribution line at the bottom
 }
 
 AAzosIGGameMode::AAzosIGGameMode()
@@ -76,5 +78,15 @@ void AAzosHUD::DrawHUD()
 		Item.EnableShadow(HudShadow);
 		Canvas->DrawItem(Item);
 		Y += LineHeight;
+	}
+	// Google request count and cap, always shown (also with H), above the attribution at the bottom
+	const FString Budget = Mode->GetDirector()->GetTileBudgetLine();
+	if (!Budget.IsEmpty())
+	{
+		const bool bWarn = Mode->GetDirector()->IsTileBudgetWarning();
+		FCanvasTextItem Item(FVector2D(HudMarginPx, Canvas->ClipY - HudBottomLines * LineHeight), FText::FromString(Budget), Font,
+			bWarn ? HudWarning : HudText);
+		Item.EnableShadow(HudShadow);
+		Canvas->DrawItem(Item);
 	}
 }

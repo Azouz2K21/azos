@@ -16,6 +16,7 @@ public class AzosIG : ModuleRules
 			"Sockets",
 			"Networking",
 			"Json",
+			"HTTP",
 			"ProceduralMeshComponent",
 			"CesiumRuntime",
 			"AudioMixer",

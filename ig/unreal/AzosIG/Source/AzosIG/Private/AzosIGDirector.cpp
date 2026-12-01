@@ -34,6 +34,7 @@ namespace
 	const TCHAR* const SettingsSection = TEXT("AzosIG");
 	const TCHAR* const KeyEnvironmentVariable = TEXT("AZOS_GOOGLE_MAP_TILES_KEY");
 	const TCHAR* const KeyField = TEXT("googleMapTilesKey");
+	const TCHAR* const CapField = TEXT("googleTilesDailyCap");
 	const TCHAR* const KeyHeader = TEXT("X-Goog-Api-Key");
 	const TCHAR* const DefaultTilesetUrl = TEXT("https://tile.googleapis.com/v1/3dtiles/root.json");
 	constexpr int32 KeyMinChars = 20;
@@ -105,6 +106,50 @@ void AAzosIGDirector::LoadSettings()
 	NextShot = FPlatformTime::Seconds() + FirstShotS;
 }
 
+TArray<FString> AAzosIGDirector::ConfigFiles() const
+{
+	TArray<FString> Files;
+	FString Given;
+	if (FParse::Value(FCommandLine::Get(), TEXT("AzosConfig="), Given))
+	{
+		Files.Add(Given);
+	}
+	Files.Add(FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../../../groundstation/local_config.json"))));
+	return Files;
+}
+
+int32 AAzosIGDirector::ReadDailyCap() const
+{
+	for (const FString& File : ConfigFiles())
+	{
+		FString Text;
+		if (!FFileHelper::LoadFileToString(Text, *File))
+		{
+			continue;
+		}
+		TSharedPtr<FJsonObject> Json;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
+		if (!FJsonSerializer::Deserialize(Reader, Json) || !Json.IsValid())
+		{
+			continue;
+		}
+		if (!Json->HasField(CapField))
+		{
+			return FAzosTileBudget::DefaultDailyCap;
+		}
+		double Cap = 0.0;
+		if (!Json->TryGetNumberField(CapField, Cap) || Cap < 0.0 || Cap > static_cast<double>(TNumericLimits<int32>::Max()) ||
+			Cap != FMath::FloorToDouble(Cap))
+		{
+			UE_LOG(LogAzosIG, Warning, TEXT("%s: \"%s\" must be a whole number >= 0; using %d"), *FPaths::GetCleanFilename(File), CapField,
+				FAzosTileBudget::DefaultDailyCap);
+			return FAzosTileBudget::DefaultDailyCap;
+		}
+		return static_cast<int32>(Cap);
+	}
+	return FAzosTileBudget::DefaultDailyCap;
+}
+
 bool AAzosIGDirector::ReadGoogleKey(FString& Key)
 {
 	auto Valid = [](const FString& K)
@@ -133,14 +178,7 @@ bool AAzosIGDirector::ReadGoogleKey(FString& Key)
 		}
 		UE_LOG(LogAzosIG, Warning, TEXT("%s is set but does not look like a Map Tiles API key (ignored)"), KeyEnvironmentVariable);
 	}
-	TArray<FString> Files;
-	FString Given;
-	if (FParse::Value(FCommandLine::Get(), TEXT("AzosConfig="), Given))
-	{
-		Files.Add(Given);
-	}
-	Files.Add(FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../../../groundstation/local_config.json"))));
-	for (const FString& File : Files)
+	for (const FString& File : ConfigFiles())
 	{
 		FString Text;
 		if (!FFileHelper::LoadFileToString(Text, *File))
@@ -173,9 +211,19 @@ void AAzosIGDirector::BeginPlay()
 	Super::BeginPlay();
 	LoadSettings();
 	FString Key;
-	const bool bKey = ReadGoogleKey(Key);
-	UE_LOG(LogAzosIG, Display, TEXT("Google Map Tiles key: %s"), bKey ? *FString::Printf(TEXT("from %s"), *KeySource) : TEXT("none (flat ground)"));
-	SetupWorld(bKey ? Key : FString());
+	bHaveKey = ReadGoogleKey(Key);
+	UE_LOG(LogAzosIG, Display, TEXT("Google Map Tiles key: %s"), bHaveKey ? *FString::Printf(TEXT("from %s"), *KeySource) : TEXT("none (flat ground)"));
+	if (bHaveKey)
+	{
+		Budget.Start(ReadDailyCap());
+		if (Budget.IsExhausted())
+		{
+			bGoogleCapped = true;
+			UE_LOG(LogAzosIG, Warning, TEXT("Google 3D Tiles off: %lld of %d requests used today (UTC); flat ground until the next UTC day"),
+				Budget.GetToday(), Budget.GetCap());
+		}
+	}
+	SetupWorld((bHaveKey && !bGoogleCapped) ? Key : FString());
 	Key.Reset();
 	if (!Link.Open(CigiPort))
 	{
@@ -187,6 +235,7 @@ void AAzosIGDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Link.Close();
 	OnCesium3DTilesetLoadFailure.RemoveAll(this);
+	Budget.Stop();
 	Super::EndPlay(Reason);
 }
 
@@ -196,9 +245,32 @@ void AAzosIGDirector::SetupWorld(const FString& Key)
 	Georeference = ACesiumGeoreference::GetDefaultGeoreference(this);
 	if (!Key.IsEmpty())
 	{
-		Tileset = World->SpawnActor<ACesium3DTileset>();
+		CreateTileset(Key);
 	}
-	if (Tileset != nullptr)
+	if (Tileset == nullptr)
+	{
+		EnableFlatGround();
+	}
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	Environment = World->SpawnActor<AAzosEnvironment>(Params);
+	Ownship = World->SpawnActor<AAzosHelicopter>(Params);
+	if (Ownship != nullptr)
+	{
+		Ownship->SetSoundEnabled(bAudio);
+	}
+	ApplyOrigin();
+}
+
+void AAzosIGDirector::CreateTileset(const FString& Key)
+{
+	Tileset = GetWorld()->SpawnActor<ACesium3DTileset>();
+	if (Tileset == nullptr)
+	{
+		UE_LOG(LogAzosIG, Error, TEXT("Cannot spawn the Cesium tileset: flat ground"));
+		return;
+	}
+	FlatGround->SetVisibility(false);
 	{
 		Tileset->SetTilesetSource(ETilesetSource::FromUrl);
 		if (bKeyInUrl)
@@ -216,24 +288,89 @@ void AAzosIGDirector::SetupWorld(const FString& Key)
 		Tileset->SetMaximumScreenSpaceError(ScreenSpaceError);
 		Tileset->SetCreatePhysicsMeshes(false);
 		Tileset->ShowCreditsOnScreen = true; // Google's attribution
+		OnCesium3DTilesetLoadFailure.RemoveAll(this);
 		OnCesium3DTilesetLoadFailure.AddUObject(this, &AAzosIGDirector::OnTilesetLoadFailure);
 	}
-	else if (UStaticMesh* Plane = AzosAssets::EngineMesh(TEXT("/Engine/BasicShapes/Plane.Plane")))
+}
+
+void AAzosIGDirector::EnableFlatGround()
+{
+	if (FlatGround->GetStaticMesh() == nullptr)
 	{
+		UStaticMesh* Plane = AzosAssets::EngineMesh(TEXT("/Engine/BasicShapes/Plane.Plane"));
+		if (Plane == nullptr)
+		{
+			return;
+		}
 		FlatGround->SetStaticMesh(Plane);
 		FlatGround->SetMaterial(0, AzosAssets::Paint(this, FLinearColor(0.16f, 0.22f, 0.12f), 0.9f));
 		FlatGround->SetRelativeScale3D(FVector(FlatGroundSizeM / EnginePlaneSizeM));
-		FlatGround->SetVisibility(true);
 	}
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	Environment = World->SpawnActor<AAzosEnvironment>(Params);
-	Ownship = World->SpawnActor<AAzosHelicopter>(Params);
-	if (Ownship != nullptr)
+	FlatGround->SetVisibility(true);
+}
+
+void AAzosIGDirector::StopGoogleTiles()
+{
+	bGoogleCapped = true;
+	UE_LOG(LogAzosIG, Warning, TEXT("Google 3D Tiles daily cap reached (%lld of %d requests today, UTC): tiles stopped, flat ground until the next UTC day"),
+		Budget.GetToday(), Budget.GetCap());
+	OnCesium3DTilesetLoadFailure.RemoveAll(this);
+	if (Tileset != nullptr)
 	{
-		Ownship->SetSoundEnabled(bAudio);
+		Tileset->Destroy();
+		Tileset = nullptr;
 	}
-	ApplyOrigin();
+	// The tiles' answers will not come: start the height queries and the datum afresh.
+	HotSlots.Reset();
+	bOwnGroundValid = false;
+	bDatumInFlight = false;
+	EnableFlatGround();
+}
+
+void AAzosIGDirector::UpdateTileBudget(double Now)
+{
+	if (!bHaveKey)
+	{
+		return;
+	}
+	Budget.Tick(Now);
+	if (Tileset != nullptr && Budget.IsExhausted())
+	{
+		StopGoogleTiles();
+	}
+	else if (Tileset == nullptr && bGoogleCapped && !Budget.IsExhausted())
+	{
+		FString Key;
+		if (ReadGoogleKey(Key))
+		{
+			UE_LOG(LogAzosIG, Display, TEXT("Google 3D Tiles back on (new UTC day)"));
+			bGoogleCapped = false;
+			bDatumKnown = false;
+			bTilesFailed = false;
+			HotSlots.Reset();
+			bOwnGroundValid = false;
+			CreateTileset(Key);
+		}
+		Key.Reset();
+	}
+}
+
+FString AAzosIGDirector::GetTileBudgetLine() const
+{
+	if (!bHaveKey)
+	{
+		return FString();
+	}
+	if (Budget.GetCap() <= 0)
+	{
+		return TEXT("Google 3D Tiles disabled (googleTilesDailyCap 0 in groundstation/local_config.json): flat ground");
+	}
+	if (bGoogleCapped)
+	{
+		return FString::Printf(TEXT("GOOGLE 3D TILES DAILY CAP REACHED: %lld / %d requests today (UTC). Flat ground until 00:00 UTC; raise googleTilesDailyCap in groundstation/local_config.json to continue."),
+			Budget.GetToday(), Budget.GetCap());
+	}
+	return FString::Printf(TEXT("Google 3D Tiles requests today (UTC): %lld / %d"), Budget.GetToday(), Budget.GetCap());
 }
 
 double AAzosIGDirector::Geoid() const
@@ -410,6 +547,7 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 		FrameRate = FrameRate <= 0.0 ? 1.0 / DeltaSeconds : FMath::Lerp(FrameRate, 1.0 / DeltaSeconds, FrameRateSmoothing);
 	}
 
+	UpdateTileBudget(Now);
 	TArray<AzosCigi::FHotReq> Requests;
 	Link.Poll(Host, Requests);
 	ApplyOrigin();
@@ -691,7 +829,8 @@ void AAzosIGDirector::GetStatusLines(TArray<FString>& Out) const
 	}
 	const FString World = Tileset != nullptr
 		? FString::Printf(TEXT("Google Photorealistic 3D Tiles (key from %s)%s"), *KeySource, bTilesFailed ? TEXT(" - LOAD FAILED, see the log") : TEXT(""))
-		: FString(TEXT("flat ground (no Google Map Tiles key: see README)"));
+		: (bGoogleCapped ? FString(TEXT("flat ground (Google 3D Tiles off: daily cap)"))
+						 : FString(TEXT("flat ground (no Google Map Tiles key: see README)")));
 	const FString Datum = Host.bGeoidKnown ? FString::Printf(TEXT("geoid %.1f m (host)"), Host.GeoidM)
 		: (Tileset == nullptr ? FString(TEXT("MSL = ellipsoid")) : (bDatumKnown ? FString::Printf(TEXT("geoid %.1f m (fitted at the origin)"), DatumM) : FString(TEXT("fitting the datum ..."))));
 	const FString Ground = bOwnGroundValid ? FString::Printf(TEXT("terrain below %.1f m MSL"), OwnGroundEllipsoidM - Geoid()) : FString(TEXT("terrain below: -"));
