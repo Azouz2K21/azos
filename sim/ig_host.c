@@ -743,6 +743,14 @@ static void put_weather(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr
     (void)cigi_put_weather_ctrl(wr, &c);
 }
 
+/** Where the IG finds the display pages: the simulator's web server port (1 Hz). */
+static void put_web(const ig_host_t *ig, cigi_writer_t *wr)
+{
+    cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_WEB, 1u);
+    c.data[IG_WORD_A] = ig->http_port;
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
 static void put_view(const ig_host_t *ig, cigi_writer_t *wr)
 {
     cigi_view_def_t d;
@@ -833,6 +841,9 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
     }
     if ((f % IG_HOT_EVERY) == IG_HOT_PHASE) {
         put_hot(ig, w, &wr);
+    }
+    if ((ig->http_port != 0u) && ((f % IG_WEB_EVERY) == IG_WEB_PHASE)) {
+        put_web(ig, &wr);
     }
     ig->frame_overflow = wr.overflow;
     ig->tx_time[f % IG_TX_HISTORY] = now_s;

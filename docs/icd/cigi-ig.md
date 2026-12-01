@@ -40,6 +40,7 @@ the ownship between host frames from Rate Control. Slow packets are spread over 
 | Celestial Sphere, Atmosphere, 2 Weather Control | `f % 60 == 2` (1 Hz), and at once after connect |
 | View Definition, View Control | `f % 60 == 3` (1 Hz), and at once after `ig view`, `ig fov` or connect |
 | HAT/HOT Request (ownship, then open point queries) | `f % 6 == 4` (10 Hz) |
+| Component Control (system web server) | `f % 60 == 5` (1 Hz) |
 
 The IG answers every host message with one message that starts with Start of Frame and
 carries the HAT/HOT responses that are ready. The host counts the link as connected while a
@@ -156,7 +157,15 @@ first (the bit pattern split in two).
 | 0 Entity | 0 | 7 Main rotor | 1 when turning (Nr > 5 %) | 1: Nr %, 2: thrust N, 3: power W, 4: induced velocity m/s, 5: coning deg (floats) |
 | 13 System | 0 | 1 Geodetic origin | 1 when the geoid separation is given (`ig geoid`) | 1-2: latitude deg (double), 3-4: longitude deg (double), 5: elevation m MSL (float), 6: geoid separation m (float) |
 | 13 System | 0 | 2 Simulation state | 0 running, 1 paused, 2 crashed | 1: simulation speed (float) |
+| 13 System | 0 | 3 Web server (1 Hz, `f % 60 == 5`) | 1 | 1: the simulator's HTTP port (unsigned integer, its `--port`) |
 | 1 View | 0 | 1 View mode | 0 cockpit, 1 chase, 2 orbit, 3 tower, 4 free | 1-2: tower eye latitude (double), 3-4: longitude (double), 5: tower eye height m MSL (float) |
+
+The web server component tells the IG where the cockpit display pages are
+(`http://<CIGI host address>:<port>/display.html?d=...`, `docs/icd/ground-station-protocol.md`
+"Display page"), so the IG needs no port setting; the Unreal IG's `-AzosDisplayPort=<n>` or
+`DisplayPort` overrides it. Before showing a page the IG fetches it over HTTP and checks that it
+is the AZOS display page (`<title>AZOS display</title>`); anything else on that port (another
+local web server, a WSL port forward) leaves the screens dark.
 
 Lights in automatic mode (`ig light <name> auto`, the default): navigation lights always on;
 strobes on with an engine running or the rotor turning; landing light on below 150 m above the

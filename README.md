@@ -461,8 +461,11 @@ Windows 10/11 SDK and the ".NET Framework 4.8 SDK" component (the editor build n
 with DirectX 12. `setup.ps1` keeps the project's large folders (Cesium plugin, build output,
 caches, about 12 GB) in `D:\AzosIG\project` and links them into the project, and points the
 engine's shader and derived-data caches (Zen) at `D:\AzosIG\Zen` and `D:\AzosIG\DDC` instead of
-`%LOCALAPPDATA%` (for its own runs and `run_ig.bat`/`build.ps1`); `-WorkDir` chooses another
-place; `-Jobs 2` compiles with two processes at a time on a computer short of memory.
+`%LOCALAPPDATA%` (for its own runs and `run_ig.bat`/`build.ps1`). `run_ig.bat` also starts the IG
+with `-userdir=D:\AzosIG\project`, so Cesium's request cache (`cesium-request-cache.sqlite`, next
+to the project otherwise) and the web browser's cache (`%LOCALAPPDATA%\UnrealEngine\AzosIG`
+otherwise) stay on that drive too. `-WorkDir` chooses another place; `-Jobs 2` compiles with two
+processes at a time on a computer short of memory.
 
 **The world** is chosen by `"igWorld"` in `groundstation/local_config.json` (ignored by git), or
 `-AzosWorld=` on the IG's command line:
@@ -512,9 +515,12 @@ describes. Without the file the IG draws a simple placeholder (also `-AzosModel=
 per page (Unreal's Web Browser plugin, Chromium Embedded), drawn into a texture 30 times a second
 at the page's own size (PFD 640 x 480, the others 512 x 384) and shown as a lit screen under a
 slightly reflective glass; the standby shows the PFD's picture. The pages come from the
-simulator's web server at the CIGI host's address on port 8080 (`DisplayPort` in
-`DefaultGame.ini`, or `-AzosDisplayPort=<n>` for a simulator started with `--port <n>`). Without
-the simulator the screens stay dark and the IG asks again every 5 s; they are redrawn only while
+simulator's web server at the CIGI host's address, on the port the simulator gives over CIGI
+(whatever `--port` it was started with; `-AzosDisplayPort=<n>` or `DisplayPort` in
+`DefaultGame.ini` sets one instead). The IG asks for a page over HTTP first and shows it only when
+it is the AZOS display page (title `AZOS display`), so another web server on that port (a WSL
+port forward, say) leaves the screens dark. Without the simulator the screens stay dark and the IG
+asks again every 5 s; they are redrawn only while
 the camera is near the cockpit, and `-AzosDisplays=0` turns them off. The cockpit view rests 10 deg
 nose down like the ground station's, so the displays are in view (the lower CAS screen too at
 `ig fov 105`, the ground station's framing; the host's default 90 deg shows a little less).

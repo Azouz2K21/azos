@@ -875,6 +875,7 @@ static void t_frames_fit(void)
     size_t most = 0;
     set_state();
     ig_host_init(&ig);
+    ig.http_port = 8090u; /* the web server component too */
     for (i = 0; i < IG_HOT_QUERIES; i++) {
         snprintf(cmd, sizeof(cmd), "hot %u %u", (unsigned)(i * 100u), (unsigned)(i * 50u));
         UT_ASSERT(ig_host_command(&ig, &W, cmd));
@@ -888,6 +889,37 @@ static void t_frames_fit(void)
     }
     UT_ASSERT(most <= IG_MSG_MAX_BYTES);
     printf("    largest frame %u bytes (limit %u)\n", (unsigned)most, (unsigned)IG_MSG_MAX_BYTES);
+}
+
+/** The System web server component: the simulator's HTTP port at 1 Hz, nothing without one. */
+static void t_web_port(void)
+{
+    static ig_host_t ig;
+    uint8_t buf[IG_MSG_MAX_BYTES];
+    frame_t f;
+    uint32_t i, seen = 0;
+    set_state();
+    ig_host_init(&ig);
+    for (i = 0; i < IG_WEB_EVERY; i++) {
+        size_t n = ig_host_build_frame(&ig, &W, (double)i / 60.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        UT_ASSERT(find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_WEB) == NULL); /* no web server known */
+    }
+    ig.http_port = 8090u;
+    for (i = 0; i < 2u * IG_WEB_EVERY; i++) {
+        const cigi_component_ctrl_t *c;
+        size_t n = ig_host_build_frame(&ig, &W, 1.0 + (double)i / 60.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_WEB);
+        if (c != NULL) {
+            seen++;
+            UT_EQ(f.igc.host_frame % IG_WEB_EVERY, IG_WEB_PHASE);
+            UT_EQ(c->instance_id, 0);
+            UT_EQ(c->component_state, 1);
+            UT_EQ(c->data[IG_WORD_A], 8090u);
+        }
+    }
+    UT_EQ(seen, 2u);
 }
 
 static const char *last_event(void)
@@ -1167,6 +1199,7 @@ void suite_cigi(void)
         { "geo: grid convergence away from the origin", t_geo_convergence },
         { "IG host: frame content (entity, parts, weather, components)", t_frame_content },
         { "IG host: worst-case frames fit one datagram", t_frames_fit },
+        { "IG host: the web server port, 1 Hz", t_web_port },
         { "IG host: Start of Frame, HOT answers and failure reports", t_receive_hot },
         { "IG host: commands", t_commands },
         { "IG host: lights, weather, UTC date and pause", t_lights_and_weather },

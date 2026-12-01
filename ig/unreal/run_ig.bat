@@ -13,13 +13,18 @@ rem engine caches on the work drive (see setup.ps1)
 if not defined UE-LocalDataCachePath set "UE-LocalDataCachePath=%AZOS_WORK_DIR%\DDC"
 if not defined UE-ZenDataPath set "UE-ZenDataPath=%AZOS_WORK_DIR%\Zen"
 set "ARGS=-AzosConfig="%REPO%\groundstation\local_config.json" -windowed -ResX=1600 -ResY=900 -log"
+rem the IG's own caches on the work drive too (Cesium's request cache, next to the project otherwise,
+rem and the web browser's, in %LOCALAPPDATA% otherwise): -userdir moves them; with the junctions of
+rem setup.ps1, Saved and Intermediate stay where they are
+set "USERDIR="
+if exist "%AZOS_WORK_DIR%\project\" set "USERDIR=-userdir="%AZOS_WORK_DIR%\project""
 
 if exist "%AZOS_IG_PACKAGE%\Windows\AzosIG.exe" (
-    start "" "%AZOS_IG_PACKAGE%\Windows\AzosIG.exe" %* %ARGS%
+    start "" "%AZOS_IG_PACKAGE%\Windows\AzosIG.exe" %* %ARGS% -userdir="%AZOS_IG_PACKAGE%\user"
     goto :eof
 )
 if exist "%AZOS_UE_DIR%\Engine\Binaries\Win64\UnrealEditor.exe" (
-    start "" "%AZOS_UE_DIR%\Engine\Binaries\Win64\UnrealEditor.exe" "%HERE%AzosIG\AzosIG.uproject" -game %* %ARGS%
+    start "" "%AZOS_UE_DIR%\Engine\Binaries\Win64\UnrealEditor.exe" "%HERE%AzosIG\AzosIG.uproject" -game %* %ARGS% %USERDIR%
     goto :eof
 )
 echo No packaged IG in %AZOS_IG_PACKAGE% and no Unreal Engine in %AZOS_UE_DIR%.

@@ -539,8 +539,9 @@ void AAzosIGDirector::CreateDisplays()
 	{
 		Displays->AddScreen(S.Key, S.Value);
 	}
-	UE_LOG(LogAzosIG, Display, TEXT("Cockpit displays: %d screens, %d pages from %s on the simulator's port %d at %d Hz"), Displays->NumScreens(),
-		Displays->NumPages(), *DisplaySettings.UrlPattern, DisplaySettings.Port, DisplaySettings.RateHz);
+	UE_LOG(LogAzosIG, Display, TEXT("Cockpit displays: %d screens, %d pages from %s on %s at %d Hz"), Displays->NumScreens(), Displays->NumPages(),
+		*DisplaySettings.UrlPattern, DisplaySettings.Port > 0 ? *FString::Printf(TEXT("port %d (set)"), DisplaySettings.Port) : TEXT("the port the simulator gives over CIGI"),
+		DisplaySettings.RateHz);
 }
 
 void AAzosIGDirector::CreateTileset(const FString& Key)
@@ -1090,7 +1091,11 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 	{
 		const bool bHostUp = Link.HasHost() && Now - Link.GetLastMessageTime() < DisplayHostTimeoutS;
 		const bool bNear = View == EView::Cockpit || FVector::Dist(LastCameraLocation, Ownship->GetActorLocation()) < DisplayNearM * CmPerM;
-		Displays->Update(Now, Link.GetHostIp(), bHostUp, bNear);
+		// a set port wins; otherwise the simulator's own (System web server component), forgotten
+		// when it goes silent: the next simulator may serve on another port
+		Host.HttpPort = bHostUp ? Host.HttpPort : 0;
+		const int32 Port = DisplaySettings.Port > 0 ? DisplaySettings.Port : Host.HttpPort;
+		Displays->Update(Now, Link.GetHostIp(), Port, bHostUp, bNear);
 	}
 	for (UAzosTileExcluder* X : Excluders)
 	{

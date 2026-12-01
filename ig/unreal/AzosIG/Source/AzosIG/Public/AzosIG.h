@@ -45,6 +45,7 @@ namespace AzosIG
 	};
 	constexpr uint16 CompSysOrigin = 1;
 	constexpr uint16 CompSysState = 2;
+	constexpr uint16 CompSysWeb = 3; // the host's web server: Component Data 1 = its HTTP port
 	constexpr uint16 CompViewMode = 1;
 
 	// Weather layers

@@ -2299,6 +2299,8 @@ static const prm_row_t k_param_rows[] = {
     { "IG_ENV_PHASE", (double)(IG_ENV_PHASE), 2.0, 0.0, 4294967295.0, 0 },
     { "IG_VIEW_EVERY", (double)(IG_VIEW_EVERY), 60.0, 0.0, 4294967295.0, 0 },
     { "IG_VIEW_PHASE", (double)(IG_VIEW_PHASE), 3.0, 0.0, 4294967295.0, 0 },
+    { "IG_WEB_EVERY", (double)(IG_WEB_EVERY), 60.0, 0.0, 4294967295.0, 0 },
+    { "IG_WEB_PHASE", (double)(IG_WEB_PHASE), 5.0, 0.0, 4294967295.0, 0 },
     { "IG_LINK_TIMEOUT_S", (double)(IG_LINK_TIMEOUT_S), 1.0, -1.0e308, 1.0e308, 2 },
     { "IG_FPS_WINDOW_S", (double)(IG_FPS_WINDOW_S), 1.0, -1.0e308, 1.0e308, 2 },
     { "IG_TX_HISTORY", (double)(IG_TX_HISTORY), 64.0, 0.0, 4294967295.0, 0 },
@@ -2327,6 +2329,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_COMP_ROTOR", (double)(IG_COMP_ROTOR), 7.0, 0.0, 4294967295.0, 0 },
     { "IG_COMP_SYS_ORIGIN", (double)(IG_COMP_SYS_ORIGIN), 1.0, 0.0, 4294967295.0, 0 },
     { "IG_COMP_SYS_STATE", (double)(IG_COMP_SYS_STATE), 2.0, 0.0, 4294967295.0, 0 },
+    { "IG_COMP_SYS_WEB", (double)(IG_COMP_SYS_WEB), 3.0, 0.0, 4294967295.0, 0 },
     { "IG_COMP_VIEW_MODE", (double)(IG_COMP_VIEW_MODE), 1.0, 0.0, 4294967295.0, 0 },
     { "IG_WORD_A", (double)(IG_WORD_A), 0.0, 0.0, 4294967295.0, 0 },
     { "IG_WORD_B", (double)(IG_WORD_B), 1.0, 0.0, 4294967295.0, 0 },
@@ -3103,6 +3106,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3035u
+#define PRM_ROWS 3038u
 
 #endif /* PARAMS_TABLE_H */

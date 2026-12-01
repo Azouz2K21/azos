@@ -639,7 +639,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 79 headers: every `typedef struct`, 171 structures with 2097 fields. Unit and meaning come from the comment of each field.
+Generated from 79 headers: every `typedef struct`, 171 structures with 2098 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3038,6 +3038,7 @@ Generated from 79 headers: every `typedef struct`, 171 structures with 2097 fiel
 | `date_year` | `int` |  | (settings) |
 | `date_month` | `int` |  | (settings) |
 | `date_day` | `int` |  | (settings) |
+| `http_port` | `uint16_t` |  | The simulator's web server (display pages), 0 = none: sent to the IG in the System web server component |
 | `hot_valid` | `bool` |  | hot_msl holds a recent answer |
 | `hot_msl` | `double` | m above mean sea level | Terrain under the aircraft |
 | `hot_t` | `double` |  | Wall time of the answer |
@@ -3657,7 +3658,7 @@ Generated from 79 headers: every `typedef struct`, 171 structures with 2097 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 128 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2608 constants.
+Generated from 128 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2611 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5719,6 +5720,8 @@ Generated from 128 files: every `#define` at file level (include guards and macr
 | `IG_ENV_PHASE` | `2u` |  |  | (Rates) |
 | `IG_VIEW_EVERY` | `60u` |  |  | View definition and control: 1 Hz |
 | `IG_VIEW_PHASE` | `3u` |  |  | (Rates) |
+| `IG_WEB_EVERY` | `60u` |  |  | System web server component (the simulator's HTTP port): 1 Hz |
+| `IG_WEB_PHASE` | `5u` |  |  | (Rates) |
 | `IG_LINK_TIMEOUT_S` | `1.0` |  |  | No Start of Frame for this long: IG disconnected |
 | `IG_FPS_WINDOW_S` | `1.0` |  |  | IG frame-rate averaging window |
 | `IG_TX_HISTORY` | `64u` |  |  | Send times kept for the round-trip latency |
@@ -5747,6 +5750,7 @@ Generated from 128 files: every `#define` at file level (include guards and macr
 | `IG_COMP_ROTOR` | `7u` |  |  | (Identifiers) |
 | `IG_COMP_SYS_ORIGIN` | `1u` |  |  | Components of the system (class System) and of the view |
 | `IG_COMP_SYS_STATE` | `2u` |  |  | Components of the system (class System) and of the view |
+| `IG_COMP_SYS_WEB` | `3u` |  |  | System component: the simulator's web server (State 1, Component Data 1 = its HTTP port), so the IG finds the display pages |
 | `IG_COMP_VIEW_MODE` | `1u` |  |  | Components of the system (class System) and of the view |
 | `IG_WORD_A` | `0u` |  |  | Component Data 1 |
 | `IG_WORD_B` | `1u` |  |  | (Identifiers) |

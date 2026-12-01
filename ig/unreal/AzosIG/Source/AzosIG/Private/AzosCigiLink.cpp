@@ -261,6 +261,10 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 			S.bGeoidKnown = C.State == 1;
 			S.bHaveOrigin = true;
 		}
+		else if (C.Class == ClassSystem && C.Id == CompSysWeb)
+		{
+			S.HttpPort = C.State != 0 && C.Data[0] > 0 && C.Data[0] <= MAX_uint16 ? static_cast<int32>(C.Data[0]) : 0;
+		}
 		else if (C.Class == ClassSystem && C.Id == CompSysState)
 		{
 			S.SimState = C.State <= static_cast<uint8>(ESimState::Crashed) ? static_cast<ESimState>(C.State) : ESimState::Running;

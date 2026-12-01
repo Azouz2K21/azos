@@ -44,6 +44,7 @@ struct FAzosHostState
 	double GeoidM = 0.0;
 	AzosIG::ESimState SimState = AzosIG::ESimState::Running;
 	float SimSpeed = 1.0f;
+	int32 HttpPort = 0; // the host's web server (cockpit display pages), 0 = not given
 
 	// View mode component
 	bool bHaveViewMode = false;

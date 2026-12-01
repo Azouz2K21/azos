@@ -329,6 +329,20 @@
 #define IG_VIEW_PHASE 3u
 
 /**
+ * System web server component (the simulator's HTTP port): 1 Hz.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define IG_WEB_EVERY 60u
+
+/**
+ * (Rates).
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define IG_WEB_PHASE 5u
+
+/**
  * No Start of Frame for this long: IG disconnected.
  *
  * Source: assumed. Status: assumed.
@@ -529,6 +543,14 @@
  * class View. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: imported.
  */
 #define IG_COMP_SYS_STATE 2u
+
+/**
+ * System component: the simulator's web server (State 1, Component Data 1 = its HTTP port), so the
+ * IG finds the display pages.
+ *
+ * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ */
+#define IG_COMP_SYS_WEB 3u
 
 /**
  * Components of the system (class System) and of the view.
