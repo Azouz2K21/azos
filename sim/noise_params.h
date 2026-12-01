@@ -217,7 +217,7 @@
 #define NZP_PS_LAG_SPREAD 0.05                 /**< Lane spread of the static lag (uniform +/-), s. */
 #define NZP_PT_LAG 0.1                         /**< Pitot line pneumatic lag, s (assumed). */
 #define NZP_PS_PE 0.01                         /**< Static-source position error, 1 sigma, fraction of impact pressure (assumed). */
-#define NZP_PS_BETA 0.3                        /**< Static error per radian of sideslip, fraction of impact pressure, sign by side (assumed). */
+#define NZP_PS_BETA 0.05                       /**< Residual static error per radian of sideslip of a cross-plumbed left/right port pair (port asymmetry), 1 sigma, fraction of impact pressure (assumed; a single side port is about 0.3). */
 #define NZP_DP_WHITE 1.5                       /**< Impact-pressure noise, 1 sigma, Pa (assumed). */
 #define NZP_DP_OFFSET 2.0                      /**< Impact-pressure zero offset, 1 sigma, Pa (assumed). */
 #define NZP_PITOT_PE 0.01                      /**< Pitot airspeed position error, 1 sigma, fraction (assumed). */

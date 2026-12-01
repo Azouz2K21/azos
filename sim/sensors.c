@@ -122,7 +122,6 @@ static void draw_units(sens_lane_t *L, uint32_t seed, uint8_t lane)
     L->u_ahrs_k = u11(&r);
     L->u_ps_lag = u11(&r);
     L->u_ps_pe = nz_gauss(&r);
-    L->u_ps_side = (lane == 1u) ? -1.0 : 1.0; /* lane B's ports on the other side */
     L->u_ps_bias = nz_gauss(&r);
     L->u_ps_tc = nz_gauss(&r);
     L->u_dw_ps = nz_gauss(&r);
@@ -145,6 +144,7 @@ static void draw_units(sens_lane_t *L, uint32_t seed, uint8_t lane)
     }
     L->u_bus_off = nz_gauss(&r);
     L->u_bay_rise = u11(&r);
+    L->u_ps_side = nz_gauss(&r); /* drawn last: the constants above keep their values */
 }
 
 static void power_on(sens_lane_t *L, double t)

@@ -254,9 +254,11 @@ static void horiz_filter(fcs_p0_t *p0)
  * @llr LLR-FCS-NAV-116 With GNSS valid and the radar-altimeter height valid and below
  *      FNP_RA_AID_MAX, the ground elevation estimate shall start (also after FNP_RA_STALE frames
  *      without such a frame) at the GNSS altitude minus the radar height and then follow it through
- *      a first-order lag of FNP_GROUND_TAU, and the altitude reference shall be that estimate plus
- *      the radar height, compared with the current altitude estimate (radar-aided height: GNSS
- *      long-term, radar altimeter short-term).
+ *      a first-order lag of FNP_GROUND_TAU, scaled down by the GNSS ground speed over
+ *      FNP_GROUND_SPEED when slower (the estimate averages over a distance of track: the terrain
+ *      under a hovering aircraft does not change, the GNSS height error does), and the altitude
+ *      reference shall be that estimate plus the radar height, compared with the current altitude
+ *      estimate (radar-aided height: GNSS long-term, radar altimeter short-term).
  * @llr LLR-FCS-NAV-119 Altitude and vertical speed shall be valid while a reference is available
  *      and the filter is aligned: started or realigned on the GNSS or on a pressure altitude with
  *      its barometric bias, or, started on a pressure altitude without a bias, after FNP_V_ALIGN
@@ -322,11 +324,12 @@ static void vert_filter(fcs_p0_t *p0)
     }
     if (gnss && v->ok[SG_RADALT] && (v->radalt.height < FNP_RA_AID_MAX)) {
         float g = v->gnss.alt - v->radalt.height;
+        float gs = sqrtf((v->gnss.vel_n * v->gnss.vel_n) + (v->gnss.vel_e * v->gnss.vel_e));
         if (!f->ra_init || ((uint32_t)f->ra_gap_n >= FNP_RA_STALE)) {
             f->ra_ground = g;
             f->ra_init = true;
         } else {
-            f->ra_ground += (g - f->ra_ground) * (FCS_DT / FNP_GROUND_TAU);
+            f->ra_ground += (g - f->ra_ground) * (FCS_DT / FNP_GROUND_TAU) * fminf(gs / FNP_GROUND_SPEED, 1.0f);
         }
         f->ra_gap_n = 0u;
         alt_ref = f->ra_ground + v->radalt.height;

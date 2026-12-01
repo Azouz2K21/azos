@@ -32,7 +32,8 @@
 #define FNP_RADALT_MAX 400.0f           /**< Largest radar-altimeter height used, m (as before). */
 #define FNP_V_ALIGN FCS_FRAMES(1000u)   /**< Frames before a vertical filter started on an unbiased pressure altitude is valid (1 s: two FCP_RATE_TAU). */
 #define FNP_RA_AID_MAX 50.0f            /**< Radar-aided altitude below this radar height, m (low hover and landing: GNSS height noise of 1-2 m with multipath near the ground is too large). */
-#define FNP_GROUND_TAU 30.0f            /**< Ground elevation estimator time constant, s (averages GNSS height noise). */
+#define FNP_GROUND_TAU 30.0f            /**< Ground elevation estimator time constant at and above FNP_GROUND_SPEED, s (averages GNSS height noise). */
+#define FNP_GROUND_SPEED 10.0f          /**< Ground speed below which the ground elevation time constant grows as 1 / speed, m/s (averaging over 300 m of track; with the 30 s time constant in a hover the height followed the GNSS height error, 27-40 m in a 30 m hover at level high). */
 #define FNP_RA_STALE FCS_FRAMES(2000u)  /**< Frames without radar aiding after which the ground elevation estimate restarts (2 s). */
 
 /* ---- Air data, wind and reliability monitors ------------------------------------------------- */

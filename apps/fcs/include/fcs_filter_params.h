@@ -112,7 +112,7 @@
 
 #define FCP_RADALT_THR_K 0.06f          /**< Radar-altimeter miscompare threshold growth with height (2 x 3 sigma of 0.5 % scale error, high level), fraction. */
 #define FCP_AIR_LOWSPEED 15.0f          /**< Below this voted airspeed the airspeed and pressure vertical-speed miscompares are not counted (rotor downwash), m/s. */
-#define FCP_MAG_THR 1500.0f             /**< Magnetometer miscompare threshold per axis, nT. */
+#define FCP_MAG_THR 4000.0f             /**< Magnetometer miscompare threshold per axis, nT (above 3.5 sigma of the lane-to-lane difference at level high: residual soft iron 1.5 % of 49.5 uT and hard iron 150 nT per lane and axis give 1.1 uT; 1.5 uT failed healthy sensors at level high). */
 #define FCP_TAT_THR 5.0f                /**< Air temperature probe miscompare threshold, deg C. */
 #define FCP_TAT_PERSIST FCS_FRAMES(10000u) /**< Air temperature probe miscompare persistence (10 s). */
 

@@ -886,6 +886,7 @@ void world_step(world_t *w)
     w->us += WORLD_STEP_US;
     w->ms = w->us / 1000u;
 
+    sensors_common(w); /* before a lane boots: its first sensor samples prime the sensor lags */
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         if (L->powered && L->run == LP_WAIT_BOOT && w->ms >= L->boot_at_ms) {
@@ -893,7 +894,6 @@ void world_step(world_t *w)
         }
     }
 
-    sensors_common(w);
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         if (lane_running(L)) {
