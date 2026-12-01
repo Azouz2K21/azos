@@ -13,6 +13,7 @@
 
 #include "azos/azos.h"
 #include "azos_port_host.h"
+#include "drivetrain.h"
 #include "fcs_lane.h"
 #include "hal_sitl.h"
 #include "heli.h"
@@ -148,6 +149,7 @@ typedef struct {
     double wind_from, wind_speed, turb; /**< Environment: mean wind at 10 m and turbulence. */
     world_env_t env;               /**< Weather and atmosphere. */
     bool tr_drive_fail;            /**< Fault: tail rotor drive. */
+    drivetrain_t dt;               /**< Drive train, engine oil and fuel system (drivetrain.h). */
     world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
     uint32_t n_sched;              /**< Timed commands waiting. */
     bool scn_active;               /**< A scenario is running. */

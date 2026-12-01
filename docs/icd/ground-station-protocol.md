@@ -48,10 +48,11 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "impl":"float, parallel PID","cpu_pct":11.2,"max_exec_us":140,
            "overruns":0,"miscompares":0,"faults":0}],
  "engines":[{"id":1,"switch":"FLY","state":"FLY","abort":"NONE","relights":0},{"id":2,"switch":"FLY","state":"FLY","abort":"NONE","relights":0}],
+ "fuel":{"valid":true,"qty_kg":412.6,"burn_kgh":238.4,"endurance_min":103.8,"low":false},
  "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true},{"level":"CAUTION","text":"FCC LANE B","new":false}],
  "annunc":{"master_warning":true,"master_caution":false,"aural":"ENG 1 FAIL"},
  "maint":{"active":false,"ibit":"IDLE","ibit_progress":0,"rig":""},
- "injected":["ahrs B bias 10"],
+ "injected":["ahrs B bias 10","fuel 2 pump","chip mgb on"],
  "scenario":{"active":true,"id":"eng1_fail_cruise","name":"Engine 1 failure in cruise",
              "t":3.7,"pending":1,"next":11.3},
  "env":{"wind_from":230,"wind_speed":16,"turb":0.6,"shear":0.16,"gust_amp":10,"gust_period":5,
@@ -74,6 +75,15 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`.
 - `engines[].abort`: reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`,
   `HUNG`, `TIMEOUT`. `engines[].relights`: automatic relight attempts since power-up.
+- `fuel`: the fuel state the flight computer computes (source lane, HLR-FCS-163/168): `qty_kg`
+  (filtered total of the three tank gauges), `burn_kgh` (filtered total of the two fuel-flow
+  meters), `endurance_min` (usable fuel over the burn; `null` while the burn is below 20 kg/h or
+  the quantity is invalid), `low` (the FUEL LOW caution condition: under 50 kg for 10 s, or a
+  supply-tank low-level switch for 10 s). `valid` is false while a tank gauge is invalid or out of range.
+- `injected`: one string per injected failure, in the words of its `fault` command without
+  `fault` (sensor faults, `lane B halt`, `eng 1 flameout`, `fuel 2 pump`, `fuel main leak 150`,
+  `oil mgb loss`, `chip eng1 on`, `freewheel 1 slip`, `vib tr on`, ...). Sending
+  `fault <first word> <second word> none` removes it.
 - `scenario`: the scenario started with `scn run` (`active` false and `id` empty otherwise).
   `t`: seconds since the aircraft was released to the flight control system (`null` while
   the lanes engage). `pending`: timed commands still to run, from the scenario or from `at`.
@@ -190,7 +200,14 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow>` | Actuator fault |
 | `fault tr <drive\|none>` | Tail rotor drive failure: the tail rotor stops giving thrust |
-| `fault random` | One failure picked at random (engine, hydraulics, tail rotor drive, lane, sensor, actuator) |
+| `fault fuel <1\|2> <pump\|xfer\|filter\|starve\|none>` | Fuel system of engine 1 or 2. `pump`: the supply-tank boost pump fails (suction feed only: FUEL n PRESS and FUEL n PUMP; flame-out above about 3000 m pressure altitude). `xfer`: the transfer pump from the main tank fails (XFER PUMP; the supply tank drains and its low-level switch closes after about 5 min in cruise). `filter`: the filter clogs (FUEL n FILTER when the impending-bypass switch closes after 30 s, bypass at 40 s). `starve`: the feed line is blocked (FUEL n PRESS, flame-out 3 s later). `none` removes all four and clears the clog |
+| `fault fuel main leak [kg_per_h]` / `fault fuel main none` | Main tank leak, 150 kg/h by default, 2000 at most (FUEL LEAK after three 15 s windows of unexplained loss) |
+| `fault oil <1\|2> <leak\|hot\|none>` | Engine oil. `leak`: 2 l/min drains; the pressure starts to fall after about 1.5 min (ENG n OIL PRESS) and a loaded engine seizes 60 s after the pressure is lost. `hot`: the oil cooler fails (ENG n OIL TEMP). `none` refills the oil and frees a seized engine |
+| `fault oil mgb <loss\|none>` | Main gearbox oil pump fails: MGB OIL PRESS at once, MGB OIL TEMP after about 4 min, the gearbox fails after about 9 min at cruise power |
+| `fault chip <eng1\|eng2\|mgb\|tgb> <on\|none>` | Metal on a chip detector (ENG n CHIP, MGB CHIP, TGB CHIP); left on, the distress grows into a bearing failure |
+| `fault freewheel <1\|2> <slip\|none>` | The freewheel unit of engine 1 or 2 slips: the power turbine runs away (ENG n OVERSPEED, the FADEC cuts the fuel at 118 % N2) |
+| `fault vib <mr\|tr> <on\|none>` | Main rotor (1/rev) or tail rotor drive shaft vibration grows (VIBRATION, after about 110 s for the tail shaft); a tail shaft left on fails after about 7 min |
+| `fault random` | One failure picked at random (engine, hydraulics, tail rotor drive, lane, sensor, actuator, fuel, oil, chip, vibration) |
 | `fault clear` | Remove every injected fault |
 | `env wind <from_deg> <speed_mps> <turbulence_0_to_1>` | Wind at 10 m |
 | `env shear <exponent>` | Wind shear: speed x (height / 10 m)^exponent, from 10 m to 300 m (0.14 open ground, 0.25 towns) |
@@ -198,7 +215,8 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `env temp <deg_C>` / `env elev <m>` | Temperature and elevation of the field (density altitude) |
 | `env vis <m>` / `env cloud <base_m> <cover_0_to_1>` / `env rain <0_to_1>` / `env time <hour>` | Visibility, cloud, rain, time of day (shown in the 3D view) |
 | `env microburst <north_m> <east_m> [radius_m] [downdraft_mps]` | Microburst at a point; `env microburst ahead <distance_m> [radius_m] [downdraft_mps]` places it ahead of the aircraft; `env microburst off` |
-| `env preset <calm\|breezy\|gusty\|storm\|hot_high\|fog\|night\|cold>` / `env reset` | Weather presets; ISA sea level, calm, clear and noon |
+| `env preset <calm\|breezy\|gusty\|storm\|hot_high\|fog\|night\|cold>` / `env reset` | Weather presets; ISA sea level, calm, clear and noon (`env reset` also puts full tanks back for the next start) |
+| `env fuel <kg>` | Fuel on board, 0 to 560 kg (main tank 500, two supply tanks 30 each; the supply tanks take half each, up to 30 kg, the rest goes in the main tank). Applies now and at every later start or reset until changed. The aircraft mass follows the fuel |
 | `at <s> <command>` / `at <s1>..<s2> <command>` / `at clear` | Run a command after a delay, or at a random time in a window (the event log does not show which command) |
 | `start <air\|ground_run\|ground> [n=] [e=] [height=] [hdg=] [speed=] [vs=]` | Start anywhere, trimmed in the present weather. `speed` is airspeed along the heading above 10 m/s, ground speed up to 10 m/s; `vs` is up positive |
 | `scn run <id>` / `scn stop` / `scn list` | Run a scenario from `scenarios/`; cancel its timed commands; resend the list |
@@ -258,6 +276,15 @@ Rotor and engines (truth), group `Rotor and engines (truth)`:
 `sim.eng1_n1` %, `sim.eng1_tot` degC, `sim.eng1_tq` %, `sim.eng1_running` (0/1), and the same
 for `eng2`.
 
+Drive train and fuel (truth), group `Drive train and fuel (truth)`:
+
+`sim.eng1_n2` % (power turbine, referred to the rotor), `sim.eng1_ff` kg/h, `sim.eng1_fuel_press`
+bar, `sim.eng1_oil_press` bar, `sim.eng1_oil_temp` degC, `sim.eng1_oil_qty` l, and the same for
+`eng2`; `sim.fuel_main` `sim.fuel_supply1` `sim.fuel_supply2` `sim.fuel_total` `sim.fuel_used`
+kg, `sim.mass` kg, `sim.mgb_oil_press` bar, `sim.mgb_oil_temp` `sim.tgb_oil_temp` degC,
+`sim.mgb_tq` % (main gearbox torque, 100 % = twice the 450 kW engine MCP at 100 % NR), `sim.vib_1r` `sim.vib_nr`
+`sim.vib_tr` in/s (main rotor once and N per rev, tail drive shaft).
+
 Actuators and blade pitch (truth), group `Actuators (truth)`:
 
 `sim.act_fwd`, `sim.act_left`, `sim.act_right`, `sim.act_tail` (servo position, -1 to 1),
@@ -275,6 +302,20 @@ m/s, `fcs.cmd_alt` m, `fcs.out_coll` `fcs.out_lon` `fcs.out_lat` `fcs.out_ped`,
 `fcs.eng1_state` (enum), `fcs.eng1_wf`, `fcs.eng1_abort` (enum), `fcs.eng1_relights`, `fcs.eng2_state`
 (enum), `fcs.eng2_wf`, `fcs.eng2_abort` (enum), `fcs.eng2_relights`,
 `fcs.cas_warn` `fcs.cas_caut` `fcs.cas_adv` (counts).
+
+Drive train and fuel as the flight computer reads them, group `Drive train and fuel (FCS)` (from
+the P1 engine telemetry of the first engaged lane; NaN without a lane):
+
+`fcs.eng1_n2` %, `fcs.eng1_ff` kg/h, `fcs.eng1_fuel_press` bar, `fcs.eng1_oil_press` bar,
+`fcs.eng1_oil_temp` degC, and the same for `eng2`; `fcs.mgb_oil_press` bar, `fcs.mgb_oil_temp`
+`fcs.tgb_oil_temp` degC, `fcs.mgb_tq` %, `fcs.vib_1r` `fcs.vib_nr` `fcs.vib_tr` in/s,
+`fcs.fuel_main` `fcs.fuel_supply1` `fcs.fuel_supply2` kg (tank gauges), `fcs.fuel_qty` kg and
+`fcs.fuel_burn` kg/h (filtered), `fcs.fuel_endurance` min (NaN when not computed, as
+`status.fuel`), `fcs.fuel_low` (0/1). Discretes (0/1): `fcs.chip_eng1` `fcs.chip_eng2`
+`fcs.chip_mgb` `fcs.chip_tgb` (chip detector bridged), `fcs.fuel1_bypass` `fcs.fuel2_bypass`
+(filter impending bypass), `fcs.fuel1_boost` `fcs.fuel2_boost` (boost pump pressure present),
+`fcs.fuel1_xfer` `fcs.fuel2_xfer` (transfer pump delivering), `fcs.fuel1_low` `fcs.fuel2_low`
+(supply-tank low-level switch).
 
 Lanes, groups `Lane A`, `Lane B`, `Lane C` (shown for A):
 

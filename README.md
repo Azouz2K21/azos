@@ -100,7 +100,8 @@ engines reach IDLE), right stick up to lift off, △ to hold the height, ✕ to 
 5. Lower the collective with **F** to descend and land.
 
 Then break it: on the FAULTS tab inject a sensor fault in one lane, halt a lane, blow out or
-flame out an engine, give it a hot or hung start, or fail a hydraulic system, and watch the
+flame out an engine, give it a hot or hung start, fail a hydraulic system, starve an engine of
+fuel, fail a fuel pump, drain the main gearbox oil or put metal on a chip detector, and watch the
 voting, the crew alerts, the lane panels on the FCS tab and the signal charts. New warnings and
 cautions light MASTER WARNING or MASTER CAUTION and sound an aural alert until you press the
 lamp (or **M**). The MAINT tab is the maintenance terminal (`status`,
@@ -109,10 +110,10 @@ need the aircraft on the ground with the engines off.
 
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 23 of them, from a cold
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 26 of them, from a cold
 start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
-microburst on the approach, hot and high, fog at night, and training runs with failures at
-random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
+main gearbox oil pressure loss, chip lights, a low-fuel diversion, a microburst on the
+approach, hot and high, fog at night, and training runs with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
 modes, and commands at set or random times after the release.
 
 ```
@@ -126,8 +127,9 @@ at 15 fault eng 1 flameout
 
 **Start anywhere** sets any position, height, heading, speed and climb, trimmed in the present
 weather. The **FAULTS** tab has one-click failures (an engine, both engines, a blow-out,
-hydraulics, the tail rotor drive, a lane hardover, a random one), now, in 10 or 30 s or at a
-random time. **WEATHER / SIM** sets wind with shear and gusts, the temperature and field
+hydraulics, the tail rotor drive, a lane hardover, fuel starvation, a boost pump, a fuel leak,
+main gearbox oil loss, a gearbox chip, a slipping freewheel, a random one), now, in 10 or 30 s
+or at a random time, and a card for every drive-train, oil and fuel failure. **WEATHER / SIM** sets wind with shear and gusts, the temperature and field
 elevation (it shows the density altitude), visibility, cloud, rain, the time of day and a
 microburst ahead of the aircraft; the 3D view draws them.
 
@@ -226,6 +228,17 @@ automatic relight brings engine 1 back a few seconds later and the height is rec
 
 ![ENGINES tab: engine state machines during a start](docs/images/engines.png)
 
+**Drive train and fuel.** The same tab shows what the flight computer reads from its monitoring
+sensors: the main and supply tanks with their transfer and boost pumps, filter and low-level
+lights, fuel flow, pressure, burn and endurance, N2 against NR (the needles split when a
+freewheel overruns or slips), engine and gearbox oil pressures and temperatures, gearbox torque,
+chip lights and rotor and tail shaft vibration, each against the flight software's limits. Here
+engine 2's freewheel slipped: its N2 ran to the 118 % trip, the FADEC cut its fuel and N2 runs
+down below NR, while a tail gearbox chip and a failed transfer pump are lit. The NR dial carries
+the two N2 needles, and FUEL LOW on the CAS shows the endurance in minutes.
+
+![ENGINES tab: drive train, oil and fuel synoptic](docs/images/drivetrain.png)
+
 **Crew alerting.** A hydraulic failure and an engine flame-out in cruise: the flight software
 lights MASTER WARNING and MASTER CAUTION, the engine tries to relight, and engine 2 goes to its
 one-engine-inoperative rating.
@@ -323,6 +336,12 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
   light-off, slow starter, timeout) with dry motoring, idle governing, rotor speed governing
   with a run-up ramp and rate damping, topping on N1, TOT and torque, torque sharing,
   one-engine-inoperative limits, and automatic relight after a flame-out in flight.
+- *Drive train and fuel*: per-lane monitoring of N2, fuel flow and pressure, engine and gearbox
+  oil, chip detectors, freewheels, fuel pumps, filters, supply-tank low level and vibration, each
+  with its own persistence, fault code and crew alert (ENG OIL PRESS, MGB OIL PRESS, ENG
+  OVERSPEED, FUEL PRESS, XFER PUMP, FUEL LOW, FUEL LEAK, CHIP, VIBRATION and others); fuel
+  quantity, burn and endurance for the crew and flight management; an N2 overspeed trip and N2
+  topping in the FADEC.
 - *Redundancy*: output voting, lane monitoring and 2-out-of-3 disconnect, integrator and
   guidance equalisation, re-engagement after an FCC reset.
 - *Health*: PBIT, continuous BIT, initiated BIT (pressure, servo stroke, relay, memory), a
@@ -333,7 +352,9 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
 
 **Simulator** (`sim/`, test equipment): a six-degree-of-freedom helicopter model, the three
 lanes on their own AZOS instances, the CCDL, relays, watchdogs, NVM files, wind and turbulence,
-and fault injection, stepped together once per AZOS tick (1.6 kHz). `azos_sitl` runs it in real
+the engine power turbines and freewheels, oil systems, main and tail gearboxes, the fuel
+system (main and supply tanks, transfer and boost pumps, filters, leaks) with the aircraft mass
+following the fuel burnt, and fault injection, stepped together once per AZOS tick (1.6 kHz). `azos_sitl` runs it in real
 time and serves the
 ground station (`groundstation/`) over the WebSocket protocol in
 `docs/icd/ground-station-protocol.md`.
@@ -342,7 +363,7 @@ ground station (`groundstation/`) over the WebSocket protocol in
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 37 unit test cases and 24 closed-loop scenarios
+make test       # 56 unit test cases and 43 closed-loop scenarios
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
@@ -356,7 +377,9 @@ scenario tests (`tests/scenarios/`) fly the three lanes against the helicopter m
 and hover, wind, cruise, HOVER from cruise, lane hardover and halt, sensor faults, CCDL babble,
 engine start, hot and hung starts, blow-out and relight, engine failures, rotor governing,
 autorotation entry, master warning and caution, maintenance mode, IBIT and the fault log across
-a power cycle.
+a power cycle, and every drive-train, oil and fuel failure from the sensor to the crew alert:
+fuel starvation, pumps and filter, low fuel and endurance, a fuel leak, engine and gearbox oil
+loss, chip lights, a freewheel overspeed and vibration, with no false alerts in normal flight.
 
 Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -Wpedantic
 -Wshadow -Wconversion -Wdouble-promotion -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual

@@ -1,0 +1,15 @@
+name Low fuel: divert to the pad
+category Emergencies
+order 70
+desc Cruise at 300 m and 45 m/s, 4 km east of the pad, with only 60 kg of fuel: about 15 minutes
+desc at this burn. FUEL LOW comes on after a couple of minutes (below 50 kg) and the supply-tank
+desc low-level switches some minutes later. The ENGINES page shows the fuel, the burn and the
+desc endurance: the autopilot navigates back to the pad at the best-range speed. Land before the
+desc endurance runs out; both engines flame out when the supply tanks are dry.
+env fuel 60
+start air height=300 speed=45 hdg=270 n=0 e=4000
+btn ap_alt
+btn ap_spd
+sel spd 40
+sel wp 0 0
+btn ap_nav

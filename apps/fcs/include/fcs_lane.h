@@ -140,6 +140,7 @@ typedef struct {
     float nr_dot;                 /**< Filtered rotor speed rate, %/s. */
     bool nr_init;                 /**< nr_prev holds a sample. */
     msg_eng_status_t status;      /**< Monitoring result. */
+    fcs_dt_t dt;                  /**< Drive-train, engine-oil and fuel monitoring. */
 } fcs_p1_t;
 
 /** Largest number of faults tracked at once. */

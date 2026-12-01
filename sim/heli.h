@@ -51,6 +51,9 @@ typedef struct {
     double delta;                /**< Static pressure / ISA sea level (0 = 1). */
     double theta;                /**< Temperature / ISA sea level (0 = 1). */
     bool tr_drive_fail;          /**< Fault: tail rotor drive shaft failed (no tail rotor thrust). */
+    double mass;                 /**< Aircraft mass, kg (0 = the reference 2700 kg); fuel burn. */
+    bool drive_lost[HELI_ENGINES]; /**< Engine power not reaching the rotor (freewheel slipping,
+                                        main gearbox failed); its torque reads zero. */
     const terrain_t *terrain;    /**< Ground heights about the origin; NULL: flat ground at height 0. */
 } heli_in_t;
 
