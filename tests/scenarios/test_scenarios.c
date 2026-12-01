@@ -1310,7 +1310,7 @@ void suite_drivetrain_scenarios(void); /* test_drivetrain_scn.c */
 void suite_bus_faults(void); /* test_bus_faults.c */
 void suite_cue_scenarios(void);
 
-int main(void)
+int main(int argc, char **argv)
 {
     static const ut_case_t cases[] = {
         { "power-up: PBIT passes and all lanes engage", s_power_up },
@@ -1350,6 +1350,9 @@ int main(void)
         { "real-world terrain: on a slope, radar altimeter over a hill, landing on it", s_terrain_landing },
     };
     int failures;
+    if (ut_args(argc, argv) != 0) {
+        return 2;
+    }
     (void)ut_run("Closed-loop scenarios", cases, UT_COUNT(cases));
     suite_bus_faults();
     suite_drivetrain_scenarios();
