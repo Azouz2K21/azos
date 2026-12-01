@@ -633,7 +633,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 54 headers: every `typedef struct`, 163 structures with 2050 fields. Unit and meaning come from the comment of each field.
+Generated from 58 headers: every `typedef struct`, 171 structures with 2087 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1190,7 +1190,7 @@ Generated from 54 headers: every `typedef struct`, 163 structures with 2050 fiel
 | `pbit` | `fcs_bit_status_t` |  | Power-up BIT status |
 | `pbit_step` | `uint8_t` |  | Current step |
 | `pbit_timer` | `uint16_t` |  | Frames in the step |
-| `pbit_fault` | `uint8_t` |  | First failing check |
+| `pbit_fault` | `azos_u16` |  | First failing check (fcs_fault_t) |
 | `ibit` | `fcs_bit_status_t` |  | Initiated BIT status |
 | `ibit_step` | `uint8_t` |  | Current step |
 | `ibit_timer` | `uint16_t` |  | Frames in the step |
@@ -2375,7 +2375,7 @@ Generated from 54 headers: every `typedef struct`, 163 structures with 2050 fiel
 | `rx_dlc` | `uint8_t` |  | Its length |
 | `rx_new` | `bool` |  | The mailbox holds a frame the firmware has not read |
 | `e2e_rx` | `e2e_rx_t` |  | End-to-end receiver of the servo commands |
-| `e2e_tx` | `e2e_tx_t[2]` |  | Alive counters of status frames 1 and 2 |
+| `e2e_tx` | `e2e_tx_t[ACT_STS_FRAMES]` |  | Alive counters of status frames 1 and 2 |
 | `cmd_age` | `double` | s | Time since the last accepted command |
 | `bad` | `uint8_t` |  | Consecutive invalid command frames |
 | `cmd_engage` | `bool` |  | Engage request of the last accepted command |
@@ -2446,6 +2446,57 @@ Generated from 54 headers: every `typedef struct`, 163 structures with 2050 fiel
 | `lvdt_hook` | `act_lvdt_hook_t` |  | Optional LVDT error model (sensor-noise package), or NULL |
 | `lvdt_hook_ctx` | `void *` |  | Its context |
 | `discrete` | `bool[ACT_CH]` |  | Engage discrete of each lane |
+
+#### `sim/bit_json.h`
+
+**`bit_run_t`**: Results of one kind of BIT (power-up or initiated) of one lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `last` | `uint8_t` |  | Status when last seen (fcs_bit_status_t) |
+| `runs` | `uint32_t` |  | Runs completed (PASS or FAIL) since the simulator started |
+| `fails` | `uint32_t` |  | Runs that ended with FAIL |
+| `t` | `double` | s | Simulator time of the last result (negative: none yet) |
+
+**`bit_fault_t`**: One FCS fault (code and detail) of one lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `code` | `uint16_t` |  | fcs_fault_t (16 bits) |
+| `detail` | `uint8_t` |  | Detail |
+| `active` | `bool` |  | Active when last seen |
+| `logged` | `bool` |  | Queued for the lane's NVM fault log when last seen |
+| `n` | `uint32_t` |  | Activations seen |
+| `t` | `double` | s | Simulator time of the last activation |
+
+**`bit_lane_t`**: One lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `boots` | `uint32_t` |  | Boots of the lane when last seen |
+| `pbit` | `bit_run_t` |  | Power-up BIT |
+| `ibit` | `bit_run_t` |  | Initiated BIT |
+| `cbit_runs` | `uint32_t` |  | Releases of the FCS CBIT process when last seen |
+| `cbit_t` | `double` | s | Simulator time of its last release seen (negative: none) |
+| `f` | `bit_fault_t[BIT_FAULTS_MAX]` |  | Faults seen since the simulator started |
+| `n` | `uint8_t` |  | Entries used |
+
+**`bit_chan_t`**: One MCE channel.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `bit` | `uint32_t` |  | BIT word when last seen (HAL_MCE_BIT_\*) |
+| `seq` | `uint16_t` |  | Status counter when last seen |
+| `fails` | `uint32_t` |  | BIT bits that came on since the simulator started |
+| `t_fail` | `double` | s | Simulator time of the last one (negative: none) |
+| `t_run` | `double` | s | Simulator time of the channel's last status word (negative: none) |
+
+**`bit_track_t`**: What the simulator tracks for the BIT view.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `lane` | `bit_lane_t[HAL_LANES]` |  | Lanes |
+| `mce` | `bit_chan_t[ACT_N][ACT_CH]` |  | MCE channels by actuator and lane |
 
 #### `sim/cigi.h`
 
@@ -2768,6 +2819,32 @@ Generated from 54 headers: every `typedef struct`, 163 structures with 2050 fiel
 | `tr_shaft_t` | `double` | s | Time since the tail shaft bearing started to fail |
 | `tr_shaft_failed` | `bool` |  | Tail drive shaft failed |
 
+#### `sim/gtiles.h`
+
+**`gtiles_entry_t`**: One day or month of the usage file.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `key` | `char[GTILES_KEY_MAX]` |  | "YYYY-MM-DD" or "YYYY-MM" |
+| `n` | `double` |  | Requests counted |
+
+**`gtiles_usage_t`**: The usage file in memory, most recent entry first.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `days` | `gtiles_entry_t[GTILES_KEEP_DAYS]` |  | UTC days |
+| `n_days` | `int` |  | Days used |
+| `months` | `gtiles_entry_t[GTILES_KEEP_MONTHS]` |  | UTC months |
+| `n_months` | `int` |  | Months used |
+
+**`gtiles_caps_t`**: Caps from local_config.json.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `monthly` | `int` |  | Requests per UTC month (0: Google 3D disabled) |
+| `daily` | `int` |  | Requests per UTC day, GTILES_NO_CAP for none (0: disabled) |
+| `note` | `char[GTILES_NOTE_MAX]` |  | Why a value was not used (invalid field), or "" |
+
 #### `sim/heli.h`
 
 **`heli_engine_t`**: Engine state of the model.
@@ -2928,6 +3005,10 @@ Generated from 54 headers: every `typedef struct`, 163 structures with 2050 fiel
 | `overflows` | `uint32_t` |  | (counters) |
 | `fail_seen` | `uint32_t[IG_FAIL_COUNT]` |  | Occurrences of each failure kind (report throttling) |
 | `origin` | `ig_geo_origin_t` |  | Geodetic origin of north and east |
+| `geo_followed` | `bool` |  | geo_lat/lon/elev hold the world's geo origin last adopted |
+| `geo_lat` | `double` | deg | Latitude of the world geo origin last adopted |
+| `geo_lon` | `double` | deg | Longitude of the world geo origin last adopted |
+| `geo_elev` | `double` | m MSL | Elevation of the world geo origin last adopted |
 | `geoid_known` | `bool` |  | geoid_m holds the geoid separation at the origin |
 | `geoid_m` | `double` | m | Geoid above the ellipsoid at the origin |
 | `view` | `ig_view_mode_t` |  | (settings) |
@@ -3194,8 +3275,8 @@ Generated from 54 headers: every `typedef struct`, 163 structures with 2050 fiel
 | `desc` | `char[480]` |  | What happens and what to do |
 | `order` | `int` |  | Position in its category (default 50) |
 | `start` | `heli_start_t` |  | Start condition |
-| `n_env` | `int` |  | env lines (before the start) |
-| `env` | `char[SCN_LINES][SCN_CMD]` |  | Setup commands run before the start (env lines) |
+| `n_env` | `int` |  | env and geo lines (before the start) |
+| `env` | `char[SCN_LINES][SCN_CMD]` |  | Setup commands run before the start (env and geo lines) |
 | `n_ev` | `int` |  | Commands after the release |
 | `ev` | `scn_event_t[SCN_LINES]` |  | Timed commands after the release |
 
@@ -3560,7 +3641,7 @@ Generated from 54 headers: every `typedef struct`, 163 structures with 2050 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 101 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1797 constants.
+Generated from 107 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1843 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3957,6 +4038,7 @@ Generated from 101 files: every `#define` at file level (include guards and macr
 | `LOG_LIST` | `20u` |  |  | Records listed by the faultlog command. Sized |
 | `LOG_US_PER_CS` | `10000u` |  |  | Time stamp unit of a record: 10 ms per count. Layout |
 | `LOG_CS_PER_S` | `100u` |  |  | Time stamp counts per second. Layout |
+| `FCS_DETAIL_ANY` | `0xFFu` | `255` |  | Fault detail that matches any detail when asking whether a fault is active |
 
 #### `apps/fcs/include/fcs_nav_params.h`
 
@@ -4468,6 +4550,7 @@ Generated from 101 files: every `#define` at file level (include guards and macr
 | `ACT_EPS` | `1.0e-9` |  |  | Smallest divisor used to avoid a division by zero. Numerical |
 | `ACT_GAUSS_N` | `4` |  |  | Uniform samples summed for a fast approximately normal random number. Numerical |
 | `ACT_GAUSS_SCALE` | `1.7320508075688772` |  |  | Scale of that sum (sqrt(12 / ACT_GAUSS_N)) for unit variance. Numerical |
+| `ACT_STS_FRAMES` | `2` |  |  | MCE status frames sent per actuator command period (status 1 and status 2) |
 | `ACT_GAUSS_MEAN` | `2.0` |  |  | Mean of that sum (ACT_GAUSS_N / 2). Numerical |
 | `ACT_PERCENT` | `100.0` |  |  | Fraction to percent. Definition |
 | `ACT_UNI_SCALE` | `1.7320508075688772` |  |  | Scale of a uniform random number on [-1, 1) to unit variance (sqrt(3)). Numerical |
@@ -4597,6 +4680,22 @@ Generated from 101 files: every `#define` at file level (include guards and macr
 | `ACT_FLT_DDV_ISENSE_BIAS` | `0.5` |  |  | Current sensor bias injected by default, A (DDV) |
 | `ACT_FLT_EMA_ISENSE_BIAS` | `5.0` |  |  | Current sensor bias injected by default, A (EMA) |
 | `ACT_FLT_OVERTEMP_RATE` | `20.0` |  |  | Over-temperature failure: heating rate of the power stage injected by default, K/s |
+
+#### `sim/bit_json.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `N_OF(a)` | `(sizeof(a) / sizeof((a)[0]))` |  |  | Number of elements of an array |
+
+#### `sim/bit_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `BIT_FAULTS_MAX` | `96u` |  |  | FCS faults (code and detail) tracked per lane since the simulator started |
+| `BIT_BUS_RECS` | `8u` |  |  | Latest bus CBIT fault records of each lane in the status message |
+| `BIT_FCS_CODES` | `512u` |  |  | FCS fault codes looked up for the name catalogue (16-bit codes, allocated below 512) |
+| `BIT_STATUS_MAX` | `49152u` |  |  | Bytes of the "bit" object of the status message |
+| `BIT_CONFIG_MAX` | `12288u` |  |  | Bytes of the {"type":"bit_config"} message |
 
 #### `sim/cigi_params.h`
 
@@ -4859,6 +4958,49 @@ Generated from 101 files: every `#define` at file level (include guards and macr
 | `DT_SN_QTY` | `0.3` |  | kg. Model choice | Fuel quantity probe noise (1 sigma) |
 | `DT_SB_QTY` | `0.01` |  |  | Fuel quantity probe calibration error per lane (1 sigma), fraction of reading. Class figure (about 1 % of reading) |
 | `DT_RNG_SEED` | `0x5EED1234u` | `1592594996` |  | Random-number seed of the model's own sensor noise, -. Any non-zero value |
+
+#### `sim/gtiles_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `GTILES_DIR_WINDOWS` | `"AzosIG"` |  |  | Folder of the usage file under %LOCALAPPDATA% (Windows), shared with the Unreal IG |
+| `GTILES_DIR_XDG` | `"azos"` |  |  | Folder of the usage file under $XDG_STATE_HOME, or under $HOME/GTILES_HOME_STATE (other systems) |
+| `GTILES_HOME_STATE` | `".local/state"` |  |  | State folder under the home folder when $XDG_STATE_HOME is not set |
+| `GTILES_FILE_NAME` | `"google_tiles_usage.json"` |  |  | Name of the usage file |
+| `GTILES_TMP_SUFFIX` | `".tmp"` |  |  | Suffix of the temporary file written before it is renamed over the usage file |
+| `GTILES_FORMAT_VERSION` | `1` |  |  | Format version written in the file ("version") |
+| `GTILES_KEEP_DAYS` | `62` |  |  | UTC days kept in the file ("days"), most recent first |
+| `GTILES_KEEP_MONTHS` | `24` |  |  | UTC months kept in the file ("months"), most recent first |
+| `GTILES_FILE_MAX` | `16384u` |  | bytes | Largest usage file read (62 days and 24 months take about 2 kB) |
+| `GTILES_DAY_CHARS` | `10u` |  |  | Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM" |
+| `GTILES_MONTH_CHARS` | `7u` |  |  | Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM" |
+| `GTILES_KEY_MAX` | `12u` |  |  | Room for a day key and its terminating NUL |
+| `GTILES_PATH_MAX` | `520u` |  |  | Longest path of the usage file and of the settings file |
+| `GTILES_TRIES` | `20` |  |  | Attempts to read or replace the usage file while another program (the IG) holds it |
+| `GTILES_RETRY_MS` | `10u` |  | ms | ... and the wait between two attempts |
+| `GTILES_NS_PER_MS` | `1000000L` |  | ms | Nanoseconds per millisecond (POSIX sleep) |
+| `GTILES_JSON_U_DIGITS` | `4` |  |  | Hexadecimal digits of a JSON \\u escape |
+| `GTILES_JSON_DEPTH` | `16` |  |  | Deepest nesting of JSON values skipped |
+| `GTILES_NOTE_MAX` | `160u` |  |  | Room for a note about the caps |
+| `GTILES_MONTHLY_CAP_DEFAULT` | `900` |  |  | Monthly cap when "googleTilesMonthlyCap" is absent: below Google's 1,000 free requests a month |
+| `GTILES_NO_CAP` | `(-1)` |  |  | No daily cap ("googleTilesDailyCap" absent) |
+| `GTILES_CAP_MAX` | `2147483647.0` |  |  | Largest cap accepted (int32) |
+| `GTILES_FIELD_MONTHLY` | `"googleTilesMonthlyCap"` |  |  | Field names in local_config.json |
+| `GTILES_FIELD_DAILY` | `"googleTilesDailyCap"` |  |  | Field names in local_config.json |
+| `GTILES_URL` | `"/api/google-tiles"` |  |  | Path of the endpoint: GET reads the counts and caps, POST {"delta": n} adds n requests |
+| `GTILES_BODY_MAX` | `1024u` |  | bytes | Largest request body accepted |
+| `GTILES_DELTA_MAX` | `100000.0` |  |  | Largest delta accepted in one POST (requests) |
+| `GTILES_REPLY_MAX` | `640u` |  | bytes | Largest answer |
+| `GTILES_HOST_LOCALHOST` | `"localhost:"` |  |  | Host headers accepted (the server listens on loopback only; other names are DNS rebinding) |
+| `GTILES_HOST_LOOPBACK` | `"127.0.0.1:"` |  |  | Host headers accepted (the server listens on loopback only; other names are DNS rebinding) |
+| `GTILES_ORIGIN_LOCALHOST` | `"http://" GTILES_HOST_LOCALHOST` |  |  | Origin headers accepted (pages of the ground station served on loopback) |
+| `GTILES_ORIGIN_LOOPBACK` | `"http://" GTILES_HOST_LOOPBACK` |  |  | Origin headers accepted (pages of the ground station served on loopback) |
+| `GTILES_HTTP_OK` | `200` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_BAD_REQUEST` | `400` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_FORBIDDEN` | `403` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_NOT_ALLOWED` | `405` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_TOO_LARGE` | `413` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_UNAVAILABLE` | `503` |  |  | HTTP status codes of the endpoint |
 
 #### `sim/heli.c`
 
@@ -5684,7 +5826,7 @@ None.
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 54 headers: 97 enumerations with 833 members. A member without a value in the source has the previous value plus one.
+Generated from 58 headers: 97 enumerations with 833 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 

@@ -170,9 +170,10 @@ bool scn_parse(const char *text, const char *id, scenario_t *s, char *err, size_
             }
             copy_rest(e->cmd, sizeof(e->cmd), tok, 2, n);
             s->n_ev++;
-        } else if (strcmp(tok[0], "env") == 0) {
+        } else if (strcmp(tok[0], "env") == 0 || strcmp(tok[0], "geo") == 0) {
+            /* the weather and the place: set before the start, in the order written */
             if (s->n_env >= SCN_LINES) {
-                snprintf(err, errlen, "line %d: too many env lines", ln);
+                snprintf(err, errlen, "line %d: too many env and geo lines", ln);
                 return false;
             }
             copy_rest(s->env[s->n_env++], SCN_CMD, tok, 0, n);

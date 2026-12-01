@@ -9,6 +9,10 @@
  * 1.6 kHz model step. The IG's terrain height is only reported (status, "hot" command); it does
  * not change the simulator's ground contact.
  *
+ * The IG's origin follows the simulator's geo origin ("geo origin", also from a scenario or the
+ * ground station's WORLD card): each new geo origin is adopted, with the geoid back to automatic.
+ * "ig origin" sets another one, kept until the next geo origin.
+ *
  * Commands (also from the ground station):
  *   ig connect <host:port> [local port] | ig off | ig status
  *   ig view cockpit|chase|orbit|tower|free | ig fov <deg>
@@ -94,6 +98,10 @@ typedef struct {
     uint32_t fail_seen[IG_FAIL_COUNT];  /**< Occurrences of each failure kind (report throttling). */
     /* settings */
     ig_geo_origin_t origin;             /**< Geodetic origin of north and east. */
+    bool geo_followed;                  /**< geo_lat/lon/elev hold the world's geo origin last adopted. */
+    double geo_lat;                     /**< Latitude of the world geo origin last adopted, deg. */
+    double geo_lon;                     /**< Longitude of the world geo origin last adopted, deg. */
+    double geo_elev;                    /**< Elevation of the world geo origin last adopted, m MSL. */
     bool geoid_known;                   /**< geoid_m holds the geoid separation at the origin. */
     double geoid_m;                     /**< Geoid above the ellipsoid at the origin, m. */
     ig_view_mode_t view;
@@ -122,7 +130,8 @@ void ig_host_init(ig_host_t *ig);
 bool ig_host_connect(ig_host_t *ig, world_t *w, const char *hostport, uint16_t local_port);
 /** Close the link. */
 void ig_host_disconnect(ig_host_t *ig, world_t *w);
-/** Call from the main loop: reads the IG's messages and sends a frame when one is due. */
+/** Call from the main loop: follows the geo origin, reads the IG's messages and sends a frame
+    when one is due. */
 void ig_host_poll(ig_host_t *ig, world_t *w, double now_s, bool paused, double speed);
 /**
  * Build the next host message (one frame) into buf. Returns its length; frame_overflow is set

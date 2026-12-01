@@ -16,7 +16,7 @@ const LANES = ['A', 'B', 'C'];
 const RATED_A = { EHSA: 2, EMA: 12 }; // channel rated current, A (sim/actuator_params.h)
 
 // HAL_MCE_BIT_* (hal/include/hal.h)
-const MCE_BITS = [
+export const MCE_BITS = [
   [0x1, 'CMD TIMEOUT'], [0x2, 'CMD INVALID'], [0x4, 'LVDT'], [0x8, 'COIL OPEN'], [0x10, 'COIL SHORT'],
   [0x20, 'POWER STAGE'], [0x40, 'I SENSOR'], [0x80, 'OVERTEMP'], [0x100, 'TEMP HIGH'], [0x200, 'UNDERVOLT'],
   [0x400, 'RAM JAM'], [0x800, 'SEC SLIDE'], [0x1000, 'SELF-TEST'],

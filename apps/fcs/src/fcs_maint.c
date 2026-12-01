@@ -108,15 +108,15 @@ static void put_x(line_t *ln, uint32_t v)
 /**
  * @brief Text name of a fault code.
  *
- * @llr LLR-FCS-MNT-005 fault_name shall return the name of each fault code and "FAULT" for an
+ * @llr LLR-FCS-MNT-005 fcs_fault_name shall return the name of each fault code and "FAULT" for an
  *      unknown code.
- * @llr LLR-FCS-MNT-601 fault_name shall name each actuator and MCE fault code (FLT_MCE_*,
+ * @llr LLR-FCS-MNT-601 fcs_fault_name shall name each actuator and MCE fault code (FLT_MCE_*,
  *      FLT_ACT_*) distinctly.
- * @llr LLR-FCS-MNT-602 fault_name shall name each CCDL message fault (FLT_CCDL_*) and the FMS
+ * @llr LLR-FCS-MNT-602 fcs_fault_name shall name each CCDL message fault (FLT_CCDL_*) and the FMS
  *      lane disagreement (FLT_FMS_DISAGREE) distinctly.
  * @trace HLR-FCS-062, HLR-FCS-179, HLR-FCS-211, HLR-FCS-213
  */
-static const char *fault_name(azos_u16 code)
+const char *fcs_fault_name(azos_u16 code)
 {
     const char *n = "FAULT";
     switch (code) {
@@ -474,7 +474,7 @@ bool fcs_log_read(fcs_lane_t *l, uint16_t age, char *text, uint32_t size)
             put_s(&ln, " T+");
             put_u(&ln, time_cs / LOG_CS_PER_S);
             put_s(&ln, "s ");
-            put_s(&ln, fault_name(code));
+            put_s(&ln, fcs_fault_name(code));
             put_s(&ln, " (");
             put_u(&ln, code);
             put_s(&ln, "/");
@@ -655,7 +655,7 @@ static void cmd_status(fcs_lane_t *l)
         if (f->active) {
             ln.len = 0u;
             put_s(&ln, "ACTIVE ");
-            put_s(&ln, fault_name(f->code));
+            put_s(&ln, fcs_fault_name(f->code));
             put_s(&ln, " (");
             put_u(&ln, f->code);
             put_s(&ln, "/");
