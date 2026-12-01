@@ -55,7 +55,7 @@ the LLR.
 | [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow) | Fault log overflow | A | 6 | 6 | 2 |
 | [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence) | Fault log persistence | A | 23 | 23 | 3 |
 | [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table) | Fault catalogue and file table | A | 20 | 20 | 2 |
-| [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database) | Parameter database | A | 20 | 11 | 2 |
+| [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database) | Parameter database | A | 20 | 18 | 2 |
 | [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database) | Fault catalogue database | A | 3 | 3 | 1 |
 | [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline) | Execution clock and frame deadline | A | 9 | 9 | 3 |
 | [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time) | Host execution clock: processor time | A | 7 | 7 | 4 |
@@ -1070,26 +1070,26 @@ Tests naming this HLR: [`catalogue_and_unknown_codes`](../../tests/unit/test_azo
 
 ### HLR-AZOS-060 Parameter database
 
-Tests naming this HLR: [`t_param_values`](../../tests/unit/test_params.c#L39), [`t_param_ranges`](../../tests/unit/test_params.c#L58)
+Tests naming this HLR: [`t_param_values`](../../tests/unit/test_params.c#L39), [`t_param_ranges`](../../tests/unit/test_params.c#L60)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-PRM-FCS-ACT-001](SDD-LLR.md#llr-prm-fcs-act-001) | [`FCS_ACT_PARAMS_H`](../../apps/fcs/include/fcs_act_params.h#L18) (fcs_act_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-CCDL-001](SDD-LLR.md#llr-prm-fcs-ccdl-001) | [`FCS_CCDL_PARAMS_H`](../../apps/fcs/include/fcs_ccdl_params.h#L18) (fcs_ccdl_params.h) | *none* |
-| [LLR-PRM-FCS-CLAW-001](SDD-LLR.md#llr-prm-fcs-claw-001) | [`FCS_CLAW_PARAMS_H`](../../apps/fcs/include/fcs_claw_params.h#L21) (fcs_claw_params.h) | *none* |
+| [LLR-PRM-FCS-CLAW-001](SDD-LLR.md#llr-prm-fcs-claw-001) | [`FCS_CLAW_PARAMS_H`](../../apps/fcs/include/fcs_claw_params.h#L21) (fcs_claw_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-CUE-001](SDD-LLR.md#llr-prm-fcs-cue-001) | [`FCS_CUE_PARAMS_H`](../../apps/fcs/include/fcs_cue_params.h#L20) (fcs_cue_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-DRIVETRAIN-001](SDD-LLR.md#llr-prm-fcs-drivetrain-001) | [`FCS_DRIVETRAIN_PARAMS_H`](../../apps/fcs/include/fcs_drivetrain_params.h#L21) (fcs_drivetrain_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-ENVELOPE-001](SDD-LLR.md#llr-prm-fcs-envelope-001) | [`FCS_ENVELOPE_PARAMS_H`](../../apps/fcs/include/fcs_envelope_params.h#L19) (fcs_envelope_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-FILTER-001](SDD-LLR.md#llr-prm-fcs-filter-001) | [`FCS_FILTER_PARAMS_H`](../../apps/fcs/include/fcs_filter_params.h#L18) (fcs_filter_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-FMS-001](SDD-LLR.md#llr-prm-fcs-fms-001) | [`FCS_FMS_PARAMS_H`](../../apps/fcs/include/fcs_fms_params.h#L18) (fcs_fms_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-GUID-001](SDD-LLR.md#llr-prm-fcs-guid-001) | [`FCS_GUID_PARAMS_H`](../../apps/fcs/include/fcs_guid_params.h#L20) (fcs_guid_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
-| [LLR-PRM-FCS-HLT-001](SDD-LLR.md#llr-prm-fcs-hlt-001) | [`FCS_HEALTH_PARAMS_H`](../../apps/fcs/include/fcs_health_params.h#L17) (fcs_health_params.h) | *none* |
-| [LLR-PRM-FCS-LANE-001](SDD-LLR.md#llr-prm-fcs-lane-001) | [`FCS_LANE_PARAMS_H`](../../apps/fcs/include/fcs_lane_params.h#L19) (fcs_lane_params.h) | *none* |
-| [LLR-PRM-FCS-MAINT-001](SDD-LLR.md#llr-prm-fcs-maint-001) | [`FCS_MAINT_PARAMS_H`](../../apps/fcs/include/fcs_maint_params.h#L19) (fcs_maint_params.h) | *none* |
-| [LLR-PRM-FCS-MOD-001](SDD-LLR.md#llr-prm-fcs-mod-001) | [`FCS_MODES_PARAMS_H`](../../apps/fcs/include/fcs_modes_params.h#L17) (fcs_modes_params.h) | *none* |
+| [LLR-PRM-FCS-HLT-001](SDD-LLR.md#llr-prm-fcs-hlt-001) | [`FCS_HEALTH_PARAMS_H`](../../apps/fcs/include/fcs_health_params.h#L17) (fcs_health_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
+| [LLR-PRM-FCS-LANE-001](SDD-LLR.md#llr-prm-fcs-lane-001) | [`FCS_LANE_PARAMS_H`](../../apps/fcs/include/fcs_lane_params.h#L19) (fcs_lane_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
+| [LLR-PRM-FCS-MAINT-001](SDD-LLR.md#llr-prm-fcs-maint-001) | [`FCS_MAINT_PARAMS_H`](../../apps/fcs/include/fcs_maint_params.h#L19) (fcs_maint_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
+| [LLR-PRM-FCS-MOD-001](SDD-LLR.md#llr-prm-fcs-mod-001) | [`FCS_MODES_PARAMS_H`](../../apps/fcs/include/fcs_modes_params.h#L17) (fcs_modes_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-NAV-001](SDD-LLR.md#llr-prm-fcs-nav-001) | [`FCS_NAV_PARAMS_H`](../../apps/fcs/include/fcs_nav_params.h#L16) (fcs_nav_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
-| [LLR-PRM-FCS-UTL-001](SDD-LLR.md#llr-prm-fcs-utl-001) | [`FCS_UTIL_PARAMS_H`](../../apps/fcs/include/fcs_util_params.h#L14) (fcs_util_params.h) | *none* |
-| [LLR-PRM-FCS-VOT-001](SDD-LLR.md#llr-prm-fcs-vot-001) | [`FCS_VOTE_PARAMS_H`](../../apps/fcs/include/fcs_vote_params.h#L19) (fcs_vote_params.h) | *none* |
+| [LLR-PRM-FCS-UTL-001](SDD-LLR.md#llr-prm-fcs-utl-001) | [`FCS_UTIL_PARAMS_H`](../../apps/fcs/include/fcs_util_params.h#L14) (fcs_util_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
+| [LLR-PRM-FCS-VOT-001](SDD-LLR.md#llr-prm-fcs-vot-001) | [`FCS_VOTE_PARAMS_H`](../../apps/fcs/include/fcs_vote_params.h#L19) (fcs_vote_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-HAL-BUS-001](SDD-LLR.md#llr-prm-hal-bus-001) | [`BUS_PARAMS_H`](../../hal/drivers/bus_params.h#L21) (bus_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-KERNEL-001](SDD-LLR.md#llr-prm-kernel-001) | [`AZOS_LIMITS_H`](../../kernel/include/azos/azos_limits.h#L17) (azos_limits.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-KERNEL-FAULTS-001](SDD-LLR.md#llr-prm-kernel-faults-001) | [`AZOS_FAULT_PARAMS_H`](../../kernel/include/azos/azos_fault_params.h#L14) (azos_fault_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
@@ -1097,13 +1097,13 @@ Tests naming this HLR: [`t_param_values`](../../tests/unit/test_params.c#L39), [
 
 ### HLR-AZOS-061 Fault catalogue database
 
-Tests naming this HLR: [`t_fault_catalogues`](../../tests/unit/test_params.c#L135)
+Tests naming this HLR: [`t_fault_catalogues`](../../tests/unit/test_params.c#L137)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-CAT-001](SDD-LLR.md#llr-azos-cat-001) | [`AZOS_KERNEL_FAULTS`](../../kernel/include/azos/azos_faults.h#L77) (azos_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L135) |
-| [LLR-FCS-CAT-001](SDD-LLR.md#llr-fcs-cat-001) | [`FCS_FAULTS`](../../apps/fcs/include/fcs_faults.h#L212) (fcs_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L135) |
-| [LLR-HAL-CAT-001](SDD-LLR.md#llr-hal-cat-001) | [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L159) (bus_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L135) |
+| [LLR-AZOS-CAT-001](SDD-LLR.md#llr-azos-cat-001) | [`AZOS_KERNEL_FAULTS`](../../kernel/include/azos/azos_faults.h#L77) (azos_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L137) |
+| [LLR-FCS-CAT-001](SDD-LLR.md#llr-fcs-cat-001) | [`FCS_FAULTS`](../../apps/fcs/include/fcs_faults.h#L212) (fcs_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L137) |
+| [LLR-HAL-CAT-001](SDD-LLR.md#llr-hal-cat-001) | [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L159) (bus_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L137) |
 
 ### HLR-AZOS-070 Execution clock and frame deadline
 

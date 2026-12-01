@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 69 | 971 | 711 |
+| 69 | 971 | 718 |
 
 ## Contents
 
@@ -106,7 +106,7 @@ AZOS_KERNEL_FAULTS shall list every fault of the kernel catalogue faults/kernel.
 
 - Function: [`AZOS_KERNEL_FAULTS`](../../kernel/include/azos/azos_faults.h#L77)
 - Parent HLRs: [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database)
-- Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L135)
+- Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L137)
 
 ## kernel/include/azos/azos_limits.h
 
@@ -2246,7 +2246,7 @@ The BP_FLT_* codes and BP_FAULTS shall define every fault of faults/hal_bus.ini 
 
 - Function: [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L159)
 - Parent HLRs: [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database)
-- Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L135)
+- Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L137)
 
 ## hal/drivers/bus_icd.c
 
@@ -3638,7 +3638,7 @@ fcs_claw_params.h shall define each parameter of params/fcs_claw.ini with the va
 
 - Function: [`FCS_CLAW_PARAMS_H`](../../apps/fcs/include/fcs_claw_params.h#L21)
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
-- Verified by: *no test yet*
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
 
 ## apps/fcs/include/fcs_cue_params.h
 
@@ -3686,7 +3686,7 @@ fcs_fault_t and FCS_FAULTS shall define every fault of faults/fcs.ini with the c
 
 - Function: [`FCS_FAULTS`](../../apps/fcs/include/fcs_faults.h#L212)
 - Parent HLRs: [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database)
-- Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L135)
+- Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L137)
 
 ## apps/fcs/include/fcs_filter_params.h
 
@@ -3734,7 +3734,7 @@ fcs_health_params.h shall define each parameter of params/fcs_health.ini with th
 
 - Function: [`FCS_HEALTH_PARAMS_H`](../../apps/fcs/include/fcs_health_params.h#L17)
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
-- Verified by: *no test yet*
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
 
 ## apps/fcs/include/fcs_lane_params.h
 
@@ -3746,7 +3746,7 @@ fcs_lane_params.h shall define each parameter of params/fcs_lane.ini with the va
 
 - Function: [`FCS_LANE_PARAMS_H`](../../apps/fcs/include/fcs_lane_params.h#L19)
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
-- Verified by: *no test yet*
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
 
 ## apps/fcs/include/fcs_maint_params.h
 
@@ -3758,7 +3758,7 @@ fcs_maint_params.h shall define each parameter of params/fcs_maint.ini with the 
 
 - Function: [`FCS_MAINT_PARAMS_H`](../../apps/fcs/include/fcs_maint_params.h#L19)
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
-- Verified by: *no test yet*
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
 
 ## apps/fcs/include/fcs_modes_params.h
 
@@ -3770,7 +3770,7 @@ fcs_modes_params.h shall define each parameter of params/fcs_modes.ini with the 
 
 - Function: [`FCS_MODES_PARAMS_H`](../../apps/fcs/include/fcs_modes_params.h#L17)
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
-- Verified by: *no test yet*
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
 
 ## apps/fcs/include/fcs_nav_params.h
 
@@ -3794,7 +3794,7 @@ fcs_util_params.h shall define each parameter of params/fcs_util.ini with the va
 
 - Function: [`FCS_UTIL_PARAMS_H`](../../apps/fcs/include/fcs_util_params.h#L14)
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
-- Verified by: *no test yet*
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
 
 ## apps/fcs/include/fcs_vote_params.h
 
@@ -3806,7 +3806,7 @@ fcs_vote_params.h shall define each parameter of params/fcs_vote.ini with the va
 
 - Function: [`FCS_VOTE_PARAMS_H`](../../apps/fcs/include/fcs_vote_params.h#L19)
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
-- Verified by: *no test yet*
+- Verified by: [`t_param_values`](../../tests/unit/test_params.c#L39)
 
 ## apps/fcs/lanes/claw_a.c
 
