@@ -7,60 +7,21 @@
 #include <string.h>
 
 #include "fcs_drivetrain.h"
+#include "fcs_engine_params.h"
 #include "fcs_filter_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
-#define N1_FUEL_ON 12.0f        /**< N1 for ignition and fuel during start, %. */
-#define N1_STARTER_OFF 50.0f    /**< N1 for starter cut-out, %. */
-#define N1_IDLE_REACHED 66.0f   /**< N1 at which the start is complete, %. */
-#define N1_IDLE_REF 70.0f       /**< Ground-idle N1, %. */
-#define N1_RUNNING_MIN 55.0f    /**< N1 below which a running engine has failed, %. */
-#define N1_FLT_IDLE 65.0f       /**< Flight-idle N1: the least N1 governed in FLY and OEI, %. */
-#define OEI_EXIT_SHARE 0.8f     /**< Other engine's torque, fraction of own, that ends OEI. */
-#define OEI_SPLIT_SHARE 0.5f    /**< Other engine's torque, fraction of own, below which OEI arms. */
-#define OEI_SPLIT_TQ 25.0f      /**< Own torque above which the split is judged, %. */
-#define OEI_SPLIT_N1 5.0f       /**< Other engine's N1 shortfall that confirms the split, %. */
-#define N1_STOPPED 8.0f         /**< N1 at which a shut-down engine is stopped, %. */
-#define N1_RELIGHT_MIN 15.0f    /**< N1 below which a relight without the starter is given up, %. */
-#define N1_HUNG_RISE 1.0f       /**< Smallest N1 rise in a hung-start window, %. */
-#define TOT_LIGHTOFF 300.0f     /**< TOT rise that shows light-off, deg C. */
-#define TOT_START_MAX 850.0f    /**< TOT limit during start, deg C. */
-#define CRANK_FRAMES FCS_FRAMES(15000u)   /**< Time for the starter to reach N1_FUEL_ON (15 s). */
-#define LIGHTOFF_FRAMES FCS_FRAMES(10000u) /**< Time allowed for light-off after fuel on (10 s). */
-#define HUNG_FRAMES FCS_FRAMES(10000u)     /**< Hung-start window (10 s). */
-#define START_FRAMES FCS_FRAMES(45000u)    /**< Time allowed for a whole start (45 s). */
-#define RELIGHT_FRAMES FCS_FRAMES(10000u)  /**< Time allowed for an automatic relight (10 s). */
-#define MOTOR_FRAMES FCS_FRAMES(10000u)    /**< Dry motoring after an aborted start (10 s). */
-#define FAIL_FRAMES FCS_FRAMES(300u)       /**< Failure persistence (0.3 s). */
-#define NR_REF 100.0f           /**< Governed rotor speed, %. */
-#define K_GOV_P 0.03f           /**< Governor proportional gain, per %. */
-#define K_GOV_I 0.04f           /**< Governor integral gain, per % s. */
-#define K_GOV_D 0.02f           /**< Governor rotor-speed-rate damping, per %/s. */
-#define NR_DOT_TAU 0.05f        /**< Rotor speed rate filter time constant, s. */
-#define NR_RAMP 5.0f            /**< Governor reference ramp at rotor run-up, %/s. */
-#define K_IDLE_P 0.01f          /**< Idle governor proportional gain, per %. */
-#define K_IDLE_I 0.02f          /**< Idle governor integral gain, per % s. */
-#define WF_FF0 0.47f            /**< Fuel feedforward at flat pitch. */
-#define WF_FF1 0.36f            /**< Fuel feedforward per unit collective. */
-#define WF_START 0.12f          /**< Fuel at light-off. */
-#define WF_START_RAMP 0.02f     /**< Start fuel ramp, per s. */
-#define WF_RELIGHT 0.3f         /**< Fuel at the start of an automatic relight. */
-#define WF_RELIGHT_RAMP 0.1f    /**< Relight fuel ramp, per s. */
-#define WF_RELIGHT_MAX 0.6f     /**< Largest relight fuel. */
-#define WF_MIN_RUN 0.18f        /**< Minimum fuel while running (flame-out protection). */
-#define WF_ACC 0.5f             /**< Fuel acceleration limit, per s. */
-#define WF_DEC 0.8f             /**< Fuel deceleration limit, per s. */
-#define K_LIM 0.004f            /**< Topping-limiter gain, fuel per unit of exceedance. */
-#define K_SHARE 0.002f          /**< Torque-sharing gain, fuel per % torque difference. */
-#define SHARE_MAX 0.05f         /**< Largest torque-sharing fuel increase. */
-#define SHARE_N1_MIN 75.0f      /**< Other engine N1 below which sharing stops, %. */
-#define K_SHARE_I 0.004f        /**< Torque-matching integral gain, fuel per % torque per s. */
-#define SHARE_DIFF_MAX 20.0f    /**< Torque difference used by the integral, at most, %. */
+/** Indices of the limits in k_lim_aeo and k_lim_oei. */
+enum { LIM_N1 = 0, LIM_TOT, LIM_TQ, LIM_COUNT };
 
 /** Limits: N1 %, TOT deg C, torque %; all engines operating, then one engine inoperative. */
-static const azos_f32 k_lim_aeo[3] = { 102.0f, 850.0f, 100.0f };
-static const azos_f32 k_lim_oei[3] = { 105.0f, 900.0f, 130.0f };
+static const azos_f32 k_lim_aeo[LIM_COUNT] = {
+    FCS_ENG_AEO_N1_MAX, FCS_ENG_AEO_TOT_MAX, FCS_ENG_AEO_TQ_MAX
+};
+static const azos_f32 k_lim_oei[LIM_COUNT] = {
+    FCS_ENG_OEI_N1_MAX, FCS_ENG_OEI_TOT_MAX, FCS_ENG_OEI_TQ_MAX
+};
 
 /**
  * @brief Initialise partition P1.
@@ -133,48 +94,48 @@ static void abort_start(fcs_engine_t *e, fcs_abort_t reason, fcs_eng_state_t nex
  *      change to ACCEL at light-off (TOT above 300 deg C); ACCEL shall change to IDLE when N1
  *      reaches 66 %, with the idle governor integrator set to the present fuel.
  * @llr LLR-FCS-ENG-031 A start shall abort: to ABORT when the switch returns to OFF (SWITCH) or
- *      when CRANK lasts more than 15 s (CRANK); to MOTOR when LIGHTOFF lasts more than 10 s
- *      without light-off (NO_LIGHT), when TOT exceeds 850 deg C in LIGHTOFF or ACCEL (HOT), when
- *      N1 rises by less than 1 % in any 5 s of ACCEL (HUNG), or when the start has lasted more
- *      than 45 s (TIMEOUT).
+ *      when CRANK lasts more than 15 s (CRANK); to MOTOR when LIGHTOFF lasts more than 10 s without
+ *      light-off (NO_LIGHT), when TOT exceeds 850 deg C in LIGHTOFF or ACCEL (HOT), when N1 rises
+ *      by less than 1 % in a 10 s window of ACCEL (HUNG), or when the start has lasted more than
+ *      45 s (TIMEOUT).
  * @trace HLR-FCS-051
  */
 static void start_transitions(fcs_engine_t *e, azos_u8 sw, azos_f32 n1, azos_f32 tot)
 {
-    if (e->start_timer < 0xFFFFu) {
+    if (e->start_timer < AZOS_U16_MAX) {
         e->start_timer++;
     }
-    if (tot > TOT_LIGHTOFF) {
+    if (tot > FCS_ENG_TOT_LIGHTOFF) {
         e->lit = true;
     }
     if (sw == HAL_ENG_SW_OFF) {
         abort_start(e, ABORT_SWITCH, ENG_ABORT);
     } else if (e->state == ENG_CRANK) {
-        if (n1 >= N1_FUEL_ON) {
+        if (n1 >= FCS_ENG_N1_FUEL_ON) {
             set_state(e, ENG_LIGHTOFF);
-        } else if (e->timer > CRANK_FRAMES) {
+        } else if (e->timer > FCS_ENG_CRANK_FRAMES) {
             abort_start(e, ABORT_CRANK, ENG_ABORT);
         } else {
             /* cranking */
         }
-    } else if (tot > TOT_START_MAX) {
+    } else if (tot > FCS_ENG_TOT_START_MAX) {
         abort_start(e, ABORT_HOT, ENG_MOTOR);
     } else if (e->state == ENG_LIGHTOFF) {
         if (e->lit) {
             set_state(e, ENG_ACCEL);
             e->n1_ref = n1;
-        } else if (e->timer > LIGHTOFF_FRAMES) {
+        } else if (e->timer > FCS_ENG_LIGHTOFF_FRAMES) {
             abort_start(e, ABORT_NO_LIGHT, ENG_MOTOR);
         } else {
             /* waiting for light-off */
         }
-    } else if (n1 >= N1_IDLE_REACHED) {
+    } else if (n1 >= FCS_ENG_N1_IDLE_REACHED) {
         set_state(e, ENG_IDLE);
         e->gov_int = e->wf;
-    } else if (e->start_timer > START_FRAMES) {
+    } else if (e->start_timer > FCS_ENG_START_FRAMES) {
         abort_start(e, ABORT_TIMEOUT, ENG_MOTOR);
-    } else if ((e->timer % HUNG_FRAMES) == 0u) {
-        if (n1 < (e->n1_ref + N1_HUNG_RISE)) {
+    } else if ((e->timer % FCS_ENG_HUNG_FRAMES) == 0u) {
+        if (n1 < (e->n1_ref + FCS_ENG_N1_HUNG_RISE)) {
             abort_start(e, ABORT_HUNG, ENG_MOTOR);
         } else {
             e->n1_ref = n1;
@@ -192,12 +153,12 @@ static void start_transitions(fcs_engine_t *e, azos_u8 sw, azos_f32 n1, azos_f32
  * @llr LLR-FCS-ENG-016 IDLE, FLY and OEI: N1 below 55 % for 0.3 s shall give RELIGHT with the
  *      fuel demand cleared, counting the attempt, when the aircraft is airborne; otherwise
  *      FAILED with the failure latched.
- * @llr LLR-FCS-ENG-017 FLY shall become OEI in flight when the other engine does not deliver
- *      power, or when it is losing power: with this engine's torque above OEI_SPLIT_TQ, the
- *      other's torque below OEI_SPLIT_SHARE times this engine's and its N1 at least OEI_SPLIT_N1
- *      below this engine's. OEI shall return to FLY on the ground, or when the other engine
- *      delivers power again with a torque of at least OEI_EXIT_SHARE times this engine's, so
- *      that the OEI limits stay while a relit engine accelerates.
+ * @llr LLR-FCS-ENG-017 FLY shall become OEI in flight when the other engine does not deliver power,
+ *      or when it is losing power: with this engine's torque above FCS_ENG_OEI_SPLIT_TQ, the
+ *      other's torque below FCS_ENG_OEI_SPLIT_SHARE times this engine's and its N1 at least
+ *      FCS_ENG_OEI_SPLIT_N1 below this engine's. OEI shall return to FLY on the ground, or when the
+ *      other engine delivers power again with a torque of at least FCS_ENG_OEI_EXIT_SHARE times
+ *      this engine's, so that the OEI limits stay while a relit engine accelerates.
  * @trace HLR-FCS-050, HLR-FCS-055, HLR-FCS-056, HLR-FCS-059
  */
 static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, azos_u8 i, azos_u8 sw, azos_f32 n1)
@@ -205,9 +166,11 @@ static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, azos_u8 i, 
     const fcs_engine_t *other = &p1->e[1u - i];
     const hal_engine_sens_t *own_s = &p1->in.eng[i];
     const hal_engine_sens_t *oth_s = &p1->in.eng[1u - i];
-    azos_bool shared = delivering(other->state) && (oth_s->torque >= (OEI_EXIT_SHARE * own_s->torque));
-    azos_bool split = (own_s->torque > OEI_SPLIT_TQ) && (oth_s->torque < (OEI_SPLIT_SHARE * own_s->torque)) &&
-                 (oth_s->n1 < (own_s->n1 - OEI_SPLIT_N1));
+    azos_bool shared = delivering(other->state) &&
+                       (oth_s->torque >= (FCS_ENG_OEI_EXIT_SHARE * own_s->torque));
+    azos_bool split = (own_s->torque > FCS_ENG_OEI_SPLIT_TQ) &&
+                      (oth_s->torque < (FCS_ENG_OEI_SPLIT_SHARE * own_s->torque)) &&
+                      (oth_s->n1 < (own_s->n1 - FCS_ENG_OEI_SPLIT_N1));
     if (sw == HAL_ENG_SW_OFF) {
         set_state(e, ENG_SHUTDOWN);
     } else if ((sw == HAL_ENG_SW_IDLE) && (e->state != ENG_IDLE)) {
@@ -219,13 +182,13 @@ static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, azos_u8 i, 
     } else {
         /* keep */
     }
-    if ((n1 < N1_RUNNING_MIN) && (e->state != ENG_SHUTDOWN)) {
+    if ((n1 < FCS_ENG_N1_RUNNING_MIN) && (e->state != ENG_SHUTDOWN)) {
         e->fail_count++;
-        if (e->fail_count >= FAIL_FRAMES) {
+        if (e->fail_count >= FCS_ENG_FAIL_FRAMES) {
             if (!p1->in.on_ground) {
                 set_state(e, ENG_RELIGHT);
                 e->wf = 0.0f;
-                if (e->relights < 0xFFu) {
+                if (e->relights < AZOS_U8_MAX) {
                     e->relights++;
                 }
             } else {
@@ -248,11 +211,11 @@ static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, azos_u8 i, 
 /**
  * @brief State transitions of one engine.
  *
- * @llr LLR-FCS-ENG-013 OFF: a switch at IDLE or FLY with valid engine data showing N1 at or
- *      above 66 % (an engine already running when this computer starts) shall resume control in
- *      the state of the switch: in FLY with the fuel demand at WF_FF0 + WF_FF1 x collective and
- *      the governor integrator at 0, in IDLE with the fuel demand and the governor integrator at
- *      0.3. Otherwise a switch at IDLE or FLY, without the maintenance start inhibit, shall
+ * @llr LLR-FCS-ENG-013 OFF: a switch at IDLE or FLY with valid engine data showing N1 at or above
+ *      66 % (an engine already running when this computer starts) shall resume control in the state
+ *      of the switch: in FLY with the fuel demand at FCS_ENG_WF_FF0 + FCS_ENG_WF_FF1 x collective
+ *      and the governor integrator at 0, in IDLE with the fuel demand and the governor integrator
+ *      at 0.3. Otherwise a switch at IDLE or FLY, without the maintenance start inhibit, shall
  *      begin a start in CRANK with no fuel, light-off not seen and no abort reason.
  * @llr LLR-FCS-ENG-032 RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above 66 % shall give
  *      FLY with the governor integrator at 0 when the switch is at FLY, or IDLE with the
@@ -271,15 +234,16 @@ static void transitions(fcs_p1_t *p1, azos_u8 i)
     azos_f32 n1 = p1->in.eng[i].n1;
     azos_f32 tot = p1->in.eng[i].tot;
 
-    if (e->timer < 0xFFFFu) {
+    if (e->timer < AZOS_U16_MAX) {
         e->timer++;
     }
     switch (e->state) {
     case ENG_OFF:
-        if ((sw != HAL_ENG_SW_OFF) && (n1 >= N1_IDLE_REACHED) && p1->in.eng_ok[i]) {
+        if ((sw != HAL_ENG_SW_OFF) && (n1 >= FCS_ENG_N1_IDLE_REACHED) && p1->in.eng_ok[i]) {
             /* Engine found running after a restart of this computer: resume control. */
             set_state(e, (sw == HAL_ENG_SW_FLY) ? ENG_FLY : ENG_IDLE);
-            e->wf = (sw == HAL_ENG_SW_FLY) ? (WF_FF0 + (WF_FF1 * p1->in.coll)) : 0.3f;
+            e->wf = (sw == HAL_ENG_SW_FLY) ? (FCS_ENG_WF_FF0 + (FCS_ENG_WF_FF1 * p1->in.coll))
+                                           : FCS_ENG_WF_RESUME_IDLE;
             e->gov_int = (sw == HAL_ENG_SW_FLY) ? 0.0f : e->wf;
             e->lit = true;
         } else if ((sw != HAL_ENG_SW_OFF) && !p1->health.inhibit_start) {
@@ -305,10 +269,10 @@ static void transitions(fcs_p1_t *p1, azos_u8 i)
     case ENG_RELIGHT:
         if (sw == HAL_ENG_SW_OFF) {
             set_state(e, ENG_SHUTDOWN);
-        } else if (n1 >= N1_IDLE_REACHED) {
+        } else if (n1 >= FCS_ENG_N1_IDLE_REACHED) {
             set_state(e, (sw == HAL_ENG_SW_FLY) ? ENG_FLY : ENG_IDLE);
             e->gov_int = (sw == HAL_ENG_SW_FLY) ? 0.0f : e->wf;
-        } else if ((e->timer > RELIGHT_FRAMES) || (n1 < N1_RELIGHT_MIN)) {
+        } else if ((e->timer > FCS_ENG_RELIGHT_FRAMES) || (n1 < FCS_ENG_N1_RELIGHT_MIN)) {
             set_state(e, ENG_FAILED);
             e->failed_latched = true;
         } else {
@@ -316,9 +280,9 @@ static void transitions(fcs_p1_t *p1, azos_u8 i)
         }
         break;
     case ENG_SHUTDOWN:
-        if (n1 < N1_STOPPED) {
+        if (n1 < FCS_ENG_N1_STOPPED) {
             set_state(e, ENG_OFF);
-        } else if ((sw != HAL_ENG_SW_OFF) && (n1 >= N1_IDLE_REACHED)) {
+        } else if ((sw != HAL_ENG_SW_OFF) && (n1 >= FCS_ENG_N1_IDLE_REACHED)) {
             set_state(e, ENG_IDLE);
         } else {
             /* spooling down */
@@ -327,7 +291,7 @@ static void transitions(fcs_p1_t *p1, azos_u8 i)
     case ENG_MOTOR:
         if (sw == HAL_ENG_SW_OFF) {
             set_state(e, ENG_OFF);
-        } else if (e->timer > MOTOR_FRAMES) {
+        } else if (e->timer > FCS_ENG_MOTOR_FRAMES) {
             set_state(e, ENG_ABORT);
         } else {
             /* motoring */
@@ -348,35 +312,35 @@ static void transitions(fcs_p1_t *p1, azos_u8 i)
  * @brief Fuel demand and engine discretes of one engine.
  *
  * @llr LLR-FCS-ENG-019 CRANK shall command the starter only. LIGHTOFF shall command starter,
- *      ignition and fuel, with fuel starting at WF_START and rising at WF_START_RAMP per second.
- *      ACCEL shall command the starter while N1 is below 50 %, ignition, and fuel rising at
- *      WF_START_RAMP per second, above N1 60 % moved toward the idle N1 by
- *      K_IDLE_P x (70 % - N1) x 10 per second.
+ *      ignition and fuel, with fuel starting at FCS_ENG_WF_START and rising at
+ *      FCS_ENG_WF_START_RAMP per second. ACCEL shall command the starter while N1 is below 50 %,
+ *      ignition, and fuel rising at FCS_ENG_WF_START_RAMP per second, above N1 60 % moved toward
+ *      the idle N1 by FCS_ENG_K_IDLE_P x (70 % - N1) x FCS_ENG_ACCEL_IDLE_GAIN per second.
  * @llr LLR-FCS-ENG-020 IDLE: fuel shall be governed to N1 70 % by a PI loop.
  * @llr LLR-FCS-ENG-034 On entering FLY or OEI from another state, the governor reference shall
  *      start at the present rotor speed (at most 100 %) and the governor integrator shall be set
- *      so that the fuel does not step; the reference shall then rise to 100 % at NR_RAMP.
- * @llr LLR-FCS-ENG-021 FLY and OEI: fuel shall be the feedforward WF_FF0 + WF_FF1 x collective
- *      plus a PI loop on rotor speed toward the governor reference, plus K_GOV_D times the
- *      reference rate less the filtered rotor speed rate, plus torque sharing when both engines
- *      deliver power (FLY or OEI) and the other engine's N1 is at least SHARE_N1_MIN:
- *      K_SHARE x (other torque - own torque), limited to 0..SHARE_MAX so that sharing only
- *      raises the lower engine. While the other engine's torque is the higher, the governor
- *      integrator shall also rise by K_SHARE_I x the difference (at most SHARE_DIFF_MAX) per
- *      second, so that the torques match. The governor integrator shall not be reduced by the
- *      sharing terms.
- * @llr LLR-FCS-ENG-022 FLY and OEI: the governor fuel, after the rate limits of
- *      LLR-FCS-ENG-023, shall be raised to at least the present fuel plus
- *      K_LIM x 2 x (N1_FLT_IDLE - N1) (the flight-idle loop), and then limited by topping loops
- *      on N1, TOT and torque (AEO limits 102 %, 850 deg C, 100 %; OEI limits 105 %, 900 deg C,
- *      130 %), each giving the present fuel plus K_LIM x margin (scaled), the smallest
- *      applying, and by the N2 topping loop (LLR-FCS-ENG-503); the governor integrator shall
- *      follow the fuel that these loops add or remove.
- * @llr LLR-FCS-ENG-023 While running, fuel shall change by at most WF_ACC per second up and
- *      WF_DEC per second down and stay at or above WF_MIN_RUN.
+ *      so that the fuel does not step; the reference shall then rise to 100 % at FCS_ENG_NR_RAMP.
+ * @llr LLR-FCS-ENG-021 FLY and OEI: fuel shall be the feedforward FCS_ENG_WF_FF0 + FCS_ENG_WF_FF1 x
+ *      collective plus a PI loop on rotor speed toward the governor reference, plus FCS_ENG_K_GOV_D
+ *      times the reference rate less the filtered rotor speed rate, plus torque sharing when both
+ *      engines deliver power (FLY or OEI) and the other engine's N1 is at least
+ *      FCS_ENG_SHARE_N1_MIN: FCS_ENG_K_SHARE x (other torque - own torque), limited to
+ *      0..FCS_ENG_SHARE_MAX so that sharing only raises the lower engine. While the other engine's
+ *      torque is the higher, the governor integrator shall also rise by FCS_ENG_K_SHARE_I x the
+ *      difference (at most FCS_ENG_SHARE_DIFF_MAX) per second, so that the torques match. The
+ *      governor integrator shall not be reduced by the sharing terms.
+ * @llr LLR-FCS-ENG-022 FLY and OEI: the governor fuel, after the rate limits of LLR-FCS-ENG-023,
+ *      shall be raised to at least the present fuel plus FCS_ENG_K_LIM x FCS_ENG_LIM_N1_SCALE x
+ *      (FCS_ENG_N1_FLT_IDLE - N1) (the flight-idle loop), and then limited by topping loops on N1,
+ *      TOT and torque (AEO limits 102 %, 850 deg C, 100 %; OEI limits 105 %, 900 deg C, 130 %),
+ *      each giving the present fuel plus FCS_ENG_K_LIM x margin (scaled), the smallest applying,
+ *      and by the N2 topping loop (LLR-FCS-ENG-503); the governor integrator shall follow the fuel
+ *      that these loops add or remove.
+ * @llr LLR-FCS-ENG-023 While running, fuel shall change by at most FCS_ENG_WF_ACC per second up and
+ *      FCS_ENG_WF_DEC per second down and stay at or above FCS_ENG_WF_MIN_RUN.
  * @llr LLR-FCS-ENG-033 RELIGHT shall command ignition and fuel without the starter, the fuel
- *      starting at WF_RELIGHT and rising at WF_RELIGHT_RAMP per second up to WF_RELIGHT_MAX.
- *      MOTOR shall command the starter only, with the fuel valve closed.
+ *      starting at FCS_ENG_WF_RELIGHT and rising at FCS_ENG_WF_RELIGHT_RAMP per second up to
+ *      FCS_ENG_WF_RELIGHT_MAX. MOTOR shall command the starter only, with the fuel valve closed.
  * @llr LLR-FCS-ENG-024 In OFF, SHUTDOWN, FAILED and ABORT the fuel valve shall be closed, with
  *      no fuel, no ignition and no starter.
  * @trace HLR-FCS-049, HLR-FCS-050, HLR-FCS-052, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-057,
@@ -405,32 +369,36 @@ static void control(fcs_p1_t *p1, azos_u8 i, hal_engine_cmd_t *cmd)
         cmd->starter[i] = true;
         cmd->ignition[i] = true;
         cmd->fuel_valve[i] = true;
-        wf = (e->wf <= 0.0f) ? WF_START : (e->wf + (WF_START_RAMP * FCS_DT));
+        wf = (e->wf <= 0.0f) ? FCS_ENG_WF_START : (e->wf + (FCS_ENG_WF_START_RAMP * FCS_DT));
         break;
     case ENG_ACCEL:
-        cmd->starter[i] = (s->n1 < N1_STARTER_OFF);
+        cmd->starter[i] = (s->n1 < FCS_ENG_N1_STARTER_OFF);
         cmd->ignition[i] = true;
         cmd->fuel_valve[i] = true;
-        wf = e->wf + (WF_START_RAMP * FCS_DT);
-        if (s->n1 > 60.0f) {
-            wf = e->wf + (K_IDLE_P * (N1_IDLE_REF - s->n1) * FCS_DT * 10.0f);
+        wf = e->wf + (FCS_ENG_WF_START_RAMP * FCS_DT);
+        if (s->n1 > FCS_ENG_ACCEL_N1_IDLE) {
+            wf = e->wf + (FCS_ENG_K_IDLE_P * (FCS_ENG_N1_IDLE_REF - s->n1) * FCS_DT *
+                          FCS_ENG_ACCEL_IDLE_GAIN);
         }
         break;
     case ENG_RELIGHT:
         cmd->ignition[i] = true;
         cmd->fuel_valve[i] = true;
-        wf = (e->wf <= 0.0f) ? WF_RELIGHT
-                             : fcs_clamp(e->wf + (WF_RELIGHT_RAMP * FCS_DT), 0.0f, WF_RELIGHT_MAX);
+        wf = (e->wf <= 0.0f) ? FCS_ENG_WF_RELIGHT
+                             : fcs_clamp(e->wf + (FCS_ENG_WF_RELIGHT_RAMP * FCS_DT), 0.0f,
+                                         FCS_ENG_WF_RELIGHT_MAX);
         break;
     case ENG_IDLE:
         cmd->fuel_valve[i] = true;
-        e->gov_int = fcs_clamp(e->gov_int + (K_IDLE_I * (N1_IDLE_REF - s->n1) * FCS_DT), 0.1f, 0.6f);
-        wf = e->gov_int + (K_IDLE_P * (N1_IDLE_REF - s->n1));
+        e->gov_int = fcs_clamp(e->gov_int + (FCS_ENG_K_IDLE_I * (FCS_ENG_N1_IDLE_REF - s->n1) *
+                                             FCS_DT),
+                               FCS_ENG_IDLE_INT_MIN, FCS_ENG_IDLE_INT_MAX);
+        wf = e->gov_int + (FCS_ENG_K_IDLE_P * (FCS_ENG_N1_IDLE_REF - s->n1));
         break;
     case ENG_FLY:
     case ENG_OEI: {
         const azos_f32 *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
-        azos_f32 ff = WF_FF0 + (WF_FF1 * p1->in.coll);
+        azos_f32 ff = FCS_ENG_WF_FF0 + (FCS_ENG_WF_FF1 * p1->in.coll);
         azos_f32 ref_prev;
         azos_f32 damp;
         azos_f32 err;
@@ -440,37 +408,40 @@ static void control(fcs_p1_t *p1, azos_u8 i, hal_engine_cmd_t *cmd)
         cmd->fuel_valve[i] = true;
         if (!e->gov_on) {
             e->gov_on = true;
-            e->nr_ref = fcs_clamp(p1->in.nr, 0.0f, NR_REF);
-            e->gov_int = fcs_clamp(e->wf - ff + (K_GOV_D * p1->nr_dot), -0.5f, 0.5f);
+            e->nr_ref = fcs_clamp(p1->in.nr, 0.0f, FCS_ENG_NR_REF);
+            e->gov_int = fcs_clamp(e->wf - ff + (FCS_ENG_K_GOV_D * p1->nr_dot),
+                                   -FCS_ENG_GOV_INT_MAX, FCS_ENG_GOV_INT_MAX);
         }
         ref_prev = e->nr_ref;
-        e->nr_ref = fcs_rate_limit(NR_REF, e->nr_ref, NR_RAMP * FCS_DT);
-        damp = K_GOV_D * (((e->nr_ref - ref_prev) / FCS_DT) - p1->nr_dot);
+        e->nr_ref = fcs_rate_limit(FCS_ENG_NR_REF, e->nr_ref, FCS_ENG_NR_RAMP * FCS_DT);
+        damp = FCS_ENG_K_GOV_D * (((e->nr_ref - ref_prev) / FCS_DT) - p1->nr_dot);
         err = e->nr_ref - p1->in.nr;
-        e->gov_int = fcs_clamp(e->gov_int + (K_GOV_I * err * FCS_DT), -0.5f, 0.5f);
+        e->gov_int = fcs_clamp(e->gov_int + (FCS_ENG_K_GOV_I * err * FCS_DT),
+                               -FCS_ENG_GOV_INT_MAX, FCS_ENG_GOV_INT_MAX);
         if (delivering(p1->e[0].state) && delivering(p1->e[1].state) &&
-            (p1->in.eng[1u - i].n1 >= SHARE_N1_MIN)) {
+            (p1->in.eng[1u - i].n1 >= FCS_ENG_SHARE_N1_MIN)) {
             azos_f32 diff = p1->in.eng[1u - i].torque - s->torque;
-            share = fcs_clamp(K_SHARE * diff, 0.0f, SHARE_MAX);
-            e->gov_int = fcs_clamp(e->gov_int + (K_SHARE_I * fcs_clamp(diff, 0.0f, SHARE_DIFF_MAX) * FCS_DT),
-                                   -0.5f, 0.5f);
+            share = fcs_clamp(FCS_ENG_K_SHARE * diff, 0.0f, FCS_ENG_SHARE_MAX);
+            e->gov_int = fcs_clamp(e->gov_int + (FCS_ENG_K_SHARE_I *
+                                                 fcs_clamp(diff, 0.0f, FCS_ENG_SHARE_DIFF_MAX) * FCS_DT),
+                                   -FCS_ENG_GOV_INT_MAX, FCS_ENG_GOV_INT_MAX);
         }
-        wf = ff + (K_GOV_P * err) + damp + e->gov_int + share;
-        wf = fcs_clamp(wf, e->wf - (WF_DEC * FCS_DT), e->wf + (WF_ACC * FCS_DT));
+        wf = ff + (FCS_ENG_K_GOV_P * err) + damp + e->gov_int + share;
+        wf = fcs_clamp(wf, e->wf - (FCS_ENG_WF_DEC * FCS_DT), e->wf + (FCS_ENG_WF_ACC * FCS_DT));
         top = wf;
-        wf_lim = e->wf + (K_LIM * (N1_FLT_IDLE - s->n1) * 2.0f);
+        wf_lim = e->wf + (FCS_ENG_K_LIM * (FCS_ENG_N1_FLT_IDLE - s->n1) * FCS_ENG_LIM_N1_SCALE);
         if (wf_lim > wf) {
             wf = wf_lim;
         }
-        wf_lim = e->wf + (K_LIM * (lim[0] - s->n1) * 2.0f);
+        wf_lim = e->wf + (FCS_ENG_K_LIM * (lim[LIM_N1] - s->n1) * FCS_ENG_LIM_N1_SCALE);
         if (wf_lim < wf) {
             wf = wf_lim;
         }
-        wf_lim = e->wf + (K_LIM * (lim[1] - s->tot) * 0.1f);
+        wf_lim = e->wf + (FCS_ENG_K_LIM * (lim[LIM_TOT] - s->tot) * FCS_ENG_LIM_TOT_SCALE);
         if (wf_lim < wf) {
             wf = wf_lim;
         }
-        wf_lim = e->wf + (K_LIM * (lim[2] - s->torque));
+        wf_lim = e->wf + (FCS_ENG_K_LIM * (lim[LIM_TQ] - s->torque));
         if (wf_lim < wf) {
             wf = wf_lim;
         }
@@ -478,7 +449,7 @@ static void control(fcs_p1_t *p1, azos_u8 i, hal_engine_cmd_t *cmd)
         if (wf_lim < wf) {
             wf = wf_lim;
         }
-        e->gov_int = fcs_clamp(e->gov_int - (top - wf), -0.5f, 0.5f);
+        e->gov_int = fcs_clamp(e->gov_int - (top - wf), -FCS_ENG_GOV_INT_MAX, FCS_ENG_GOV_INT_MAX);
         break;
     }
     case ENG_OFF:
@@ -491,8 +462,8 @@ static void control(fcs_p1_t *p1, azos_u8 i, hal_engine_cmd_t *cmd)
     }
 
     if ((e->state == ENG_IDLE) || delivering(e->state)) {
-        wf = fcs_clamp(wf, e->wf - (WF_DEC * FCS_DT), e->wf + (WF_ACC * FCS_DT));
-        wf = fcs_clamp(wf, WF_MIN_RUN, 1.0f);
+        wf = fcs_clamp(wf, e->wf - (FCS_ENG_WF_DEC * FCS_DT), e->wf + (FCS_ENG_WF_ACC * FCS_DT));
+        wf = fcs_clamp(wf, FCS_ENG_WF_MIN_RUN, 1.0f);
     }
     e->wf = fcs_clamp(wf, 0.0f, 1.0f);
     cmd->wf[i] = e->wf;
@@ -532,7 +503,7 @@ static void overspeed(fcs_p1_t *p1, azos_u8 i)
  *      write the engine commands through the HAL.
  * @llr LLR-FCS-ENG-035 With a fresh input it shall first update the rotor speed rate, the
  *      difference of two successive rotor speeds over the frame time filtered with the time
- *      constant NR_DOT_TAU (0 until two samples have been seen).
+ *      constant FCS_ENG_NR_DOT_TAU (0 until two samples have been seen).
  * @llr LLR-FCS-ENG-027 It shall publish to P0 the engine states, whether no engine delivers
  *      power, whether one engine is inoperative, the smallest torque margin to the active
  *      limit (100 when none delivers power), the smallest TOT and N1 margins to the active
@@ -567,7 +538,7 @@ void fcs_proc_engine(void *arg)
 
     if (p1->in_ok) {
         azos_f32 d = p1->nr_init ? ((p1->in.nr - p1->nr_prev) / FCS_DT) : 0.0f;
-        p1->nr_dot += (d - p1->nr_dot) * (FCS_DT / NR_DOT_TAU);
+        p1->nr_dot += (d - p1->nr_dot) * (FCS_DT / FCS_ENG_NR_DOT_TAU);
         p1->nr_prev = p1->in.nr;
         p1->nr_init = true;
     }
@@ -588,15 +559,15 @@ void fcs_proc_engine(void *arg)
     (void)l->hal->ops->engine_write(l->hal->ctx, &cmd);
 
     (void)memset(&o, 0, sizeof(o));
-    o.tq_margin = 100.0f;
+    o.tq_margin = FCS_ENG_TQ_MARGIN_NONE;
     for (i = 0u; i < HAL_ENGINES; i++) {
         const fcs_engine_t *e = &p1->e[i];
         o.state[i] = (azos_u8)e->state;
         if (delivering(e->state)) {
             const azos_f32 *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
-            azos_f32 m = lim[2] - p1->in.eng[i].torque;
-            azos_f32 m_tot = lim[1] - p1->in.eng[i].tot;
-            azos_f32 m_n1 = lim[0] - p1->in.eng[i].n1;
+            azos_f32 m = lim[LIM_TQ] - p1->in.eng[i].torque;
+            azos_f32 m_tot = lim[LIM_TOT] - p1->in.eng[i].tot;
+            azos_f32 m_n1 = lim[LIM_N1] - p1->in.eng[i].n1;
             if (m < o.tq_margin) {
                 o.tq_margin = m;
             }
@@ -688,11 +659,13 @@ void fcs_proc_eng_monitor(void *arg)
         const azos_f32 *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
         azos_bool running = (e->state == ENG_IDLE) || delivering(e->state);
         s->state[i] = (azos_u8)e->state;
-        s->overtemp[i] = exceeded(&e->exc_n[0], running && (p1->in.eng[i].tot > lim[1]),
+        s->overtemp[i] = exceeded(&e->exc_n[EXC_TOT], running && (p1->in.eng[i].tot > lim[LIM_TOT]),
                                   FCP_ENG_TOT_PERSIST);
-        s->overtorque[i] = exceeded(&e->exc_n[1], running && (p1->in.eng[i].torque > (lim[2] + 2.0f)),
+        s->overtorque[i] = exceeded(&e->exc_n[EXC_TQ],
+                                    running && (p1->in.eng[i].torque >
+                                                (lim[LIM_TQ] + FCS_ENG_OVERTORQUE_MARGIN)),
                                     FCP_ENG_TQ_PERSIST);
-        s->n1_high[i] = exceeded(&e->exc_n[2], running && (p1->in.eng[i].n1 > lim[0]),
+        s->n1_high[i] = exceeded(&e->exc_n[EXC_N1], running && (p1->in.eng[i].n1 > lim[LIM_N1]),
                                  FCP_ENG_N1_PERSIST);
         s->abort[i] = (e->state == ENG_ABORT) || (e->state == ENG_MOTOR);
         s->abort_reason[i] = e->abort_reason;

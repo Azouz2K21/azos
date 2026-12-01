@@ -1226,7 +1226,8 @@ flight-idle floor is applied first, so the topping limits win over it.
 | TOT | 850 °C | 900 °C |
 | Torque | 100 % | 130 % |
 
-Source: `fcs_engine.c`, tables `k_lim_aeo` and `k_lim_oei`.
+Source: `fcs_engine.c`, tables `k_lim_aeo` and `k_lim_oei`; the values are in `params/fcs_engine.ini`
+(`FCS_ENG_AEO_*_MAX`, `FCS_ENG_OEI_*_MAX`).
 
 **Anti-windup by back-calculation.** After limiting, the governor integrator is reduced by what
 the limiters removed: $I \mathrel{-}= (w_{gov} - w_{new})$. While a limit holds the fuel, the
@@ -1666,7 +1667,6 @@ they are listed so they can be fixed.
 
 | Where | What | Code does |
 |---|---|---|
-| `apps/fcs/src/fcs_engine.c`, LLR-FCS-ENG-031 | says a hung start is N1 rising less than 1 % "in any 5 s of ACCEL" | `HUNG_FRAMES` is 10 s, as HLR-FCS-051 says |
 | `apps/fcs/include/fcs_types.h`, `AX_FLARE` | an axis mode for the flare is defined | never set: the flare keeps the pitch mode and clamps θ_cmd (section 5.7) |
 | `sim/sitl_main.c`, status field `armed` | the ground-station protocol has an `armed` list of modes | always sent as `[]` |
 | `docs/icd/ground-station-protocol.md`, example | shows the lane `impl` as "float, parallel PID" | lane A's name is "A: float, parallel PI, forward Euler" |
