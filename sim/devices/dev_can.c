@@ -16,6 +16,9 @@
 #include "mce_icd.h"
 #include "world.h"
 
+/** Fields 0, 1, 2 of a CAN data message (docs/icd/avionics-buses.md, bytes 2-3, 4-5, 6-7). */
+enum { CAN_F0 = 0, CAN_F1, CAN_F2 };
+
 static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, uint64_t ready, bool direct);
 
 /** Fault entry of a CAN bus (BUS_CAN: CAN-A, BUS_CANB: CAN-B). */
@@ -265,49 +268,49 @@ static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, ui
         }
         return;
     case BC_ENG_DAT1:
-        v[0] = io->eng[e].n1;
-        v[1] = io->eng[e].tot;
-        v[2] = io->eng[e].torque;
+        v[CAN_F0] = io->eng[e].n1;
+        v[CAN_F1] = io->eng[e].tot;
+        v[CAN_F2] = io->eng[e].torque;
         flags = io->eng_ok[e] ? BP_F_VALID : 0u;
         break;
     case BC_ENG_DAT2:
-        v[0] = io->eng[e].oil_press;
-        v[1] = io->eng_mon[e].oil_temp;
+        v[CAN_F0] = io->eng[e].oil_press;
+        v[CAN_F1] = io->eng_mon[e].oil_temp;
         flags = (uint8_t)((io->eng_ok[e] ? BP_F_VALID : 0u) | (io->eng_mon_ok[e] ? BP_F_ENG_MON_VALID : 0u) |
                           (io->eng_mon[e].chip ? BP_F_ENG_CHIP : 0u) |
                           (io->eng_mon[e].filter_bypass ? BP_F_ENG_FILTER : 0u));
         break;
     case BC_ENG_DAT3:
-        v[0] = io->eng_mon[e].n2;
-        v[1] = io->eng_mon[e].fuel_flow;
-        v[2] = io->eng_mon[e].fuel_press;
+        v[CAN_F0] = io->eng_mon[e].n2;
+        v[CAN_F1] = io->eng_mon[e].fuel_flow;
+        v[CAN_F2] = io->eng_mon[e].fuel_press;
         flags = io->eng_mon_ok[e] ? BP_F_VALID : 0u;
         break;
     case BC_DRV1:
-        v[0] = io->drivetrain.mgb_oil_press;
-        v[1] = io->drivetrain.mgb_oil_temp;
-        v[2] = io->drivetrain.tgb_oil_temp;
+        v[CAN_F0] = io->drivetrain.mgb_oil_press;
+        v[CAN_F1] = io->drivetrain.mgb_oil_temp;
+        v[CAN_F2] = io->drivetrain.tgb_oil_temp;
         flags = (uint8_t)((io->drivetrain_ok ? BP_F_VALID : 0u) | (io->drivetrain.mgb_chip ? BP_F_MGB_CHIP : 0u) |
                           (io->drivetrain.tgb_chip ? BP_F_TGB_CHIP : 0u));
         break;
     case BC_DRV2:
-        v[0] = io->drivetrain.vib_1r;
-        v[1] = io->drivetrain.vib_nr;
-        v[2] = io->drivetrain.vib_tr_shaft;
+        v[CAN_F0] = io->drivetrain.vib_1r;
+        v[CAN_F1] = io->drivetrain.vib_nr;
+        v[CAN_F2] = io->drivetrain.vib_tr_shaft;
         flags = io->drivetrain_ok ? BP_F_VALID : 0u;
         break;
     case BC_DRV3:
-        v[0] = io->drivetrain.mgb_torque;
+        v[CAN_F0] = io->drivetrain.mgb_torque;
         flags = io->drivetrain_ok ? BP_F_VALID : 0u;
         break;
     case BC_FUEL1:
-        v[0] = io->fuel.qty[HAL_TANK_MAIN];
-        v[1] = io->fuel.qty[HAL_TANK_SUPPLY1];
-        v[2] = io->fuel.qty[HAL_TANK_SUPPLY2];
+        v[CAN_F0] = io->fuel.qty[HAL_TANK_MAIN];
+        v[CAN_F1] = io->fuel.qty[HAL_TANK_SUPPLY1];
+        v[CAN_F2] = io->fuel.qty[HAL_TANK_SUPPLY2];
         flags = io->fuel_ok ? BP_F_VALID : 0u;
         break;
     case BC_FUEL2:
-        v[0] = (float)fuel_switches(&io->fuel);
+        v[CAN_F0] = (float)fuel_switches(&io->fuel);
         flags = io->fuel_ok ? BP_F_VALID : 0u;
         break;
     case BC_ROUTE:
@@ -387,7 +390,7 @@ static void node_receive(world_t *w, uint8_t lane, const can_frame_t *f, uint64_
         dev_eiu_t *e = &c->eiu[inst];
         if (e2e_accept(e2e_check(&e->rx, bus_can_data_id(def, inst, lane), f->data, f->dlc, BP_E2E_MAX_DELTA))) {
             bus_can_unpack(def, f->data, v);
-            e->wf = v[0];
+            e->wf = v[CAN_F0];
             e->flags = (uint8_t)(f->data[BP_E2E_CTR_BYTE] & BP_E2E_FLAGS_MASK);
             e->cmd_us = t_end;
             e->have = true;

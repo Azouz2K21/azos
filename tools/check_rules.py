@@ -18,6 +18,10 @@ Three project rules are checked in the C sources:
          fault-log service) in the same block. An unbraced "if (...) return AZOS_E_x;" never
          passes: give it a block and report first.
 
+--check also compares the pilot's eye point the image generator is sent (sim/ig_params.h IG_EYE_*)
+with the one the ground station's 3D view and glTF model use (AIRCRAFT.EYE in
+groundstation/js/visual_config.js), so the two cockpit views stay the same.
+
 A finding can be waived on its own line with a comment naming the rule and the reason:
     x = buf[2];  /* rules: allow MAGIC -- byte 2 of the ARINC 429 word, ICD table 4 */
 
@@ -248,6 +252,33 @@ def check(found):
     return 0
 
 
+IG_PARAMS = os.path.join(ROOT, "sim", "ig_params.h")
+VISUAL_CONFIG = os.path.join(ROOT, "groundstation", "js", "visual_config.js")
+EYE_TOL_M = 1e-9
+
+
+def check_eye():
+    """IG_EYE_X/Y/Z_M must be AIRCRAFT.EYE [X, Y, Z] (X fwd, Y up, Z right) as (X, Z, -Y)."""
+    with open(VISUAL_CONFIG, encoding="utf-8") as fh:
+        js = fh.read()
+    with open(IG_PARAMS, encoding="utf-8") as fh:
+        h = fh.read()
+    m = re.search(r"export const AIRCRAFT\s*=\s*\{.*?\bEYE:\s*\[([^\]]*)\]", js, re.S)
+    ig = {k: re.search(r"#define\s+IG_EYE_%s_M\s+\(?\s*([-+0-9.eE]+)\s*\)?" % k, h) for k in "XYZ"}
+    if not m or not all(ig.values()):
+        print("check_rules: EYE: AIRCRAFT.EYE or IG_EYE_X/Y/Z_M not found")
+        return 1
+    X, Y, Z = (float(v) for v in m.group(1).split(","))
+    want = {"X": X, "Y": Z, "Z": -Y}
+    bad = [k for k in "XYZ" if abs(float(ig[k].group(1)) - want[k]) > EYE_TOL_M]
+    if bad:
+        print("check_rules: EYE: sim/ig_params.h IG_EYE_*_M (%s) differ from AIRCRAFT.EYE %s, which gives x %g, y %g, z %g"
+              % (", ".join("%s %s" % (k, ig[k].group(1)) for k in "XYZ"), [X, Y, Z], want["X"], want["Y"], want["Z"]))
+        return 1
+    print("check_rules: EYE OK (IG_EYE_* = AIRCRAFT.EYE)")
+    return 0
+
+
 def main(argv):
     found = scan()
     if "--update-baseline" in argv:
@@ -257,7 +288,7 @@ def main(argv):
         summary(found)
         return 0
     if "--check" in argv:
-        return check(found)
+        return check(found) | check_eye()
     if "--list" in argv:
         i = argv.index("--list")
         rule = argv[i + 1] if i + 1 < len(argv) else ""

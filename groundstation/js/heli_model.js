@@ -270,6 +270,119 @@ function skinPoint(X, Y, s) {
   return new THREE.Vector3(s * lat, Y, -X);
 }
 
+/** Half width of the cabin lining (the inside of the cabin) at body (X, Y), m. */
+function cabinInnerHalfWidth(X, Y) {
+  const p = CABIN_P(X);
+  return secPt(p, angleAt(p, Y))[0] - AF.LINING_INSET;
+}
+
+/** Height of the lining's top centre line at body X, m. */
+function cabinInnerTop(X) {
+  return CABIN_P(X).yT - AF.LINING_INSET;
+}
+
+/**
+ * A window or door outline as the cabin textures cut it: the rounded polygon through the midpoints
+ * of its sides (paintCabin), sampled in the loft's (X, section angle) space. dA narrows the outline
+ * at the top centre line (the windscreen centre post). Returns [{ X, a }], closed.
+ */
+function outlineSamples(pts, dA) {
+  const P = pts.map(([X, Y]) => ({ X, a: Y >= LV.TOP ? Math.PI - dA : angleAt(CABIN_P(X), Y) }));
+  const n = P.length;
+  const mid = (i) => {
+    const p = P[(i + n) % n];
+    const q = P[(i + 1 + n) % n];
+    return { X: (p.X + q.X) / 2, a: (p.a + q.a) / 2 };
+  };
+  const out = [];
+  const N = AF.EDGE_STEPS;
+  for (let i = 0; i < n; i++) {
+    const q0 = mid(i - 1);
+    const c = P[i];
+    const q1 = mid(i);
+    for (let k = 0; k < N; k++) {
+      const t = k / N;
+      const u = 1 - t;
+      out.push({ X: u * u * q0.X + 2 * u * t * c.X + t * t * q1.X, a: u * u * q0.a + 2 * u * t * c.a + t * t * q1.a });
+    }
+  }
+  out.push(out[0]);
+  return out;
+}
+
+/** Point of the cabin surface at (X, section angle a) on side s, moved d (m) along its outward normal. */
+function cabinSurfacePoint(X, a, s, d) {
+  const e = 1e-3;
+  const sec = CABIN_P(X);
+  const [lat, y] = secPt(sec, a);
+  const pa = secPt(sec, a + e);
+  const pb = secPt(sec, a - e);
+  const qa = secPt(CABIN_P(X + e), a);
+  const qb = secPt(CABIN_P(X - e), a);
+  const tA = new THREE.Vector3(pa[0] - pb[0], pa[1] - pb[1], 0);
+  const tX = new THREE.Vector3(qa[0] - qb[0], qa[1] - qb[1], -2 * e);
+  const n = new THREE.Vector3().crossVectors(tA, tX).normalize();
+  if (n.x * lat + n.y * (y - sec.yW) < 0) n.negate();
+  return new THREE.Vector3(s * (lat + n.x * d), y + n.y * d, -X + n.z * d);
+}
+
+/**
+ * The edge of an opening in the skin: a strip along the outline from the skin offset d0 to d1 (m,
+ * along the normal; negative = inside), so a window or door shows the depth between the skin and
+ * the lining, and a trim moulding on the lining along it (AF.EDGE_TRIM), which also covers the
+ * texel-wide seam where the lining's alpha-masked opening meets the strip. trim = +1 puts the
+ * moulding outside the outline (an opening), -1 inside it (the edge of a door panel). Several
+ * outlines (both sides) are merged into one geometry.
+ */
+function edgeStrips(list) {
+  const pos = [];
+  const uv = [];
+  const idx = [];
+  const [tIn, tW] = AF.EDGE_TRIM;
+  const quads = (base, n) => {
+    for (let k = 0; k < n - 1; k++) {
+      const a = base + 2 * k;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  };
+  for (const { pts, dA, s, d0, d1, trim = 1 } of list) {
+    const samples = outlineSamples(pts, dA);
+    const n = samples.length;
+    const u = (k) => k / (n - 1);
+    let base = pos.length / 3;
+    samples.forEach(({ X, a }, k) => {
+      for (const d of [d0, d1]) {
+        const p = cabinSurfacePoint(X, a, s, d);
+        pos.push(p.x, p.y, p.z);
+      }
+      uv.push(u(k), 0, u(k), 1);
+    });
+    quads(base, n);
+    // trim: in the lining's tangent plane, across the outline
+    const dt = d1 - AF.EDGE_TRIM_LIFT;
+    const ring = samples.map(({ X, a }) => cabinSurfacePoint(X, a, s, dt));
+    const inward = samples.map(({ X, a }) => cabinSurfacePoint(X, a, s, dt - 1).sub(cabinSurfacePoint(X, a, s, dt)));
+    const centre = ring.slice(0, n - 1).reduce((c, p) => c.add(p), new THREE.Vector3()).multiplyScalar(1 / (n - 1));
+    base = pos.length / 3;
+    ring.forEach((p, k) => {
+      const t = ring[Math.min(n - 1, k + 1)].clone().sub(ring[Math.max(0, k - 1)]);
+      const o = new THREE.Vector3().crossVectors(t, inward[k]).normalize();
+      if (o.dot(p.clone().sub(centre)) * trim < 0) o.negate(); // away from the opening (trim > 0)
+      const q0 = p.clone().addScaledVector(o, -tIn);
+      const q1 = p.clone().addScaledVector(o, tW);
+      pos.push(q0.x, q0.y, q0.z, q1.x, q1.y, q1.z);
+      uv.push(u(k), 0, u(k), 1);
+    });
+    quads(base, n);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 // ------------------------------------------------------------------ livery, window and door masks
 
 /**
@@ -409,6 +522,74 @@ function paintCabin(prof, Xs) {
  * RGBA canvas w x h: the base picture (or white) kept only where the mask drawn by keep(ctx) is
  * opaque. Used to bake the window and door cut-outs into texture alpha (exports to glTF as-is).
  */
+/**
+ * The triangles of an indexed geometry whose uv footprint touches a pixel of mask (a canvas, uv
+ * (0,0) = its top-left) with alpha > 0, with only the vertices they use. A glass sheet made from the
+ * whole cabin loft keeps its windows (the rest is cut by the alpha mask anyway), so the exported
+ * model carries no invisible glass.
+ */
+const MASK_SAT = new WeakMap(); // mask canvas -> summed-area table of its opaque pixels (read once)
+
+function facesOnMask(g, mask) {
+  const W = mask.width;
+  const H = mask.height;
+  let sat = MASK_SAT.get(mask);
+  if (!sat) {
+    const a = mask.getContext('2d').getImageData(0, 0, W, H).data;
+    sat = new Uint32Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++) {
+      let row = 0;
+      for (let x = 0; x < W; x++) {
+        row += a[(y * W + x) * 4 + 3] > 0 ? 1 : 0;
+        sat[(y + 1) * (W + 1) + x + 1] = sat[y * (W + 1) + x + 1] + row;
+      }
+    }
+    MASK_SAT.set(mask, sat);
+  }
+  const any = (x0, y0, x1, y1) => {
+    const X0 = Math.max(0, x0);
+    const Y0 = Math.max(0, y0);
+    const X1 = Math.min(W, x1);
+    const Y1 = Math.min(H, y1);
+    if (X1 <= X0 || Y1 <= Y0) return false;
+    const S = (x, y) => sat[y * (W + 1) + x];
+    return S(X1, Y1) - S(X0, Y1) - S(X1, Y0) + S(X0, Y0) > 0;
+  };
+  const idx = g.index.array;
+  const uv = g.attributes.uv;
+  const keep = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    let u0 = Infinity;
+    let v0 = Infinity;
+    let u1 = -Infinity;
+    let v1 = -Infinity;
+    for (let k = 0; k < 3; k++) {
+      const u = uv.getX(idx[i + k]);
+      const v = uv.getY(idx[i + k]);
+      u0 = Math.min(u0, u);
+      u1 = Math.max(u1, u);
+      v0 = Math.min(v0, v);
+      v1 = Math.max(v1, v);
+    }
+    if (any(Math.floor(u0 * W) - 1, Math.floor(v0 * H) - 1, Math.ceil(u1 * W) + 1, Math.ceil(v1 * H) + 1)) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+  }
+  // compact the vertices
+  const map = new Map();
+  const out = new THREE.BufferGeometry();
+  const index = keep.map((v) => {
+    if (!map.has(v)) map.set(v, map.size);
+    return map.get(v);
+  });
+  for (const [name, attr] of Object.entries(g.attributes)) {
+    const n = attr.itemSize;
+    const arr = new Float32Array(map.size * n);
+    for (const [from, to] of map) for (let c = 0; c < n; c++) arr[to * n + c] = attr.array[from * n + c];
+    out.setAttribute(name, new THREE.BufferAttribute(arr, n));
+  }
+  out.setIndex(index);
+  return out;
+}
+
 function maskedCanvas(base, w, h, keep) {
   const m = canvas(w, h);
   keep(m.getContext('2d'), w, h);
@@ -610,8 +791,10 @@ export class HeliModel {
     const hh = TH / 2;
     const liningTex = tex(maskedCanvas(null, hw, hh, keepSkin));
     const doorLiningTex = tex(maskedCanvas(null, hw, hh, keepDoor));
-    const glassTex = tex(maskedCanvas(null, hw, hh, keepGlass));
-    const doorGlassTex = tex(maskedCanvas(null, hw, hh, keepDoorGlass));
+    this.glassMask = maskedCanvas(null, hw, hh, keepGlass);
+    this.doorGlassMask = maskedCanvas(null, hw, hh, keepDoorGlass);
+    const glassTex = tex(this.glassMask);
+    const doorGlassTex = tex(this.doorGlassMask);
     const boomTex = tex(paintBand());
 
     const Paint = this.opt.physicalPaint ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
@@ -645,6 +828,7 @@ export class HeliModel {
     M.interior = std(MT.INTERIOR, 0.85);
     M.seat = std(MT.SEAT, 0.95);
     M.grille = std(MT.GRILLE, 0.9);
+    M.seal = std(MT.SEAL, 0.9, 0, { side: THREE.DoubleSide });
   }
 
   // ---------------------------------------------------------------- fuselage
@@ -654,9 +838,24 @@ export class HeliModel {
     const geo = loft(CABIN_P, this.cabinXs, AF.CABIN_SEGMENTS);
     this._add(new THREE.Mesh(geo, M.cabin), this.fuselage, 'cabin_skin');
     this._add(new THREE.Mesh(flipFaces(offsetGeo(geo, -AF.LINING_INSET)), M.lining), this.fuselage, 'cabin_lining').userData.noShadow = true;
-    const glass = this._add(new THREE.Mesh(offsetGeo(geo, AF.GLASS_OFFSET), M.glass), this.fuselage, 'cabin_glass');
+    const glass = this._add(new THREE.Mesh(facesOnMask(offsetGeo(geo, AF.GLASS_OFFSET), this.glassMask), M.glass), this.fuselage, 'cabin_glass');
     glass.userData.noShadow = true;
     glass.renderOrder = 3;
+    // inner face of the glass (seen from the cabin), GLASS_THICKNESS inside the outer one
+    const innerGeo = facesOnMask(flipFaces(offsetGeo(geo, AF.GLASS_OFFSET - AF.GLASS_THICKNESS)), this.glassMask);
+    const inner = this._add(new THREE.Mesh(innerGeo, M.glass), this.fuselage, 'cabin_glass_inner');
+    inner.userData.noShadow = true;
+    inner.renderOrder = 3;
+    // window edges (glass to lining) and the edges of the door openings (skin to lining)
+    const edges = [];
+    for (const [, s] of SIDES) {
+      for (const w of [LV.WINDSCREEN, LV.CHIN, LV.ROOF_WINDOW]) {
+        const dA = w === LV.CHIN ? 0 : LV.CENTRE_POST_RAD;
+        edges.push({ pts: w, dA, s, d0: AF.GLASS_OFFSET, d1: -AF.LINING_INSET });
+      }
+      for (const d of [DOORS.FRONT, DOORS.SLIDE]) edges.push({ pts: d.OUTLINE, dA: 0, s, d0: 0, d1: -AF.LINING_INSET });
+    }
+    this._add(new THREE.Mesh(edgeStrips(edges), M.seal), this.fuselage, 'cabin_edges').userData.noShadow = true;
 
     // engine and transmission cowling with panel seams
     this._add(new THREE.Mesh(loft(COWL_P, stations(COWL_P.xFront, COWL_P.xBack, AF.COWL_RINGS), AF.COWL_SEGMENTS), M.paint), this.fuselage, 'cowling');
@@ -750,8 +949,15 @@ export class HeliModel {
       };
       part(offsetGeo(geo, DOORS.GAP), M.door, 'panel');
       part(flipFaces(offsetGeo(geo, DOORS.GAP - AF.LINING_INSET)), M.doorLining, 'lining').userData.noShadow = true;
-      const gl = part(offsetGeo(geo, DOORS.GAP + AF.GLASS_OFFSET), M.doorGlass, 'glass', 3);
+      const gl = part(facesOnMask(offsetGeo(geo, DOORS.GAP + AF.GLASS_OFFSET), this.doorGlassMask), M.doorGlass, 'glass', 3);
       gl.userData.noShadow = true;
+      const gi = part(facesOnMask(flipFaces(offsetGeo(geo, DOORS.GAP + AF.GLASS_OFFSET - AF.GLASS_THICKNESS)), this.doorGlassMask), M.doorGlass, 'glass_inner', 3);
+      gi.userData.noShadow = true;
+      const win = key === 'front' ? LV.FRONT_DOOR_WINDOW : LV.REAR_DOOR_WINDOW;
+      part(edgeStrips([
+        { pts: win, dA: 0, s, d0: DOORS.GAP + AF.GLASS_OFFSET, d1: DOORS.GAP - AF.LINING_INSET },
+        { pts: d.OUTLINE, dA: 0, s, d0: DOORS.GAP, d1: DOORS.GAP - AF.LINING_INSET, trim: -1 },
+      ]), M.seal, 'edges').userData.noShadow = true;
       this.doors[`${key}_${sideName}`] = node;
     };
     for (const [sideName, s] of SIDES) {
@@ -1378,4 +1584,4 @@ float bladeCov(float r, float phi) {
   }
 }
 
-export { V as bodyV };
+export { V as bodyV, seeded, cabinInnerHalfWidth, cabinInnerTop };

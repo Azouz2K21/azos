@@ -13,8 +13,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/** Largest number of simultaneous connections. */
-#define SERVER_MAX_CLIENTS 8
+#include "server_params.h" /* SERVER_MAX_CLIENTS and the protocol constants */
 
 /** Callbacks from server_poll. */
 typedef struct {

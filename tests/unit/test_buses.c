@@ -1,7 +1,8 @@
 /**
  * @file test_buses.c
  * @brief Unit tests of the avionics bus drivers (hal/drivers): CRCs, ARINC 429, CAN 2.0B and
- *        ARINC 825, end-to-end protection, HDLC framing, SPI device frames and I2C devices.
+ *        ARINC 825, end-to-end protection, HDLC framing, SPI device frames and I2C devices, and
+ *        the fault records of the SITL HAL operations' argument checks.
  *
  * The expected values are standard check values (CRC catalogue, "123456789") or were computed
  * by an independent Python implementation written from the standards, not from this code.
@@ -15,6 +16,7 @@
 #include "crc.h"
 #include "e2e.h"
 #include "fcs_ccdl_params.h"
+#include "hal_sitl.h"
 #include "hdlc.h"
 #include "i2c.h"
 #include "spi.h"
@@ -488,6 +490,92 @@ static void t_bus_load(void)
     UT_ASSERT(pct <= (float)BP_BUS_LOAD_MAX_PCT);
 }
 
+/* @verifies LLR-HAL-SITL-019 LLR-HAL-SITL-021 LLR-HAL-SITL-024 LLR-HAL-SITL-025 LLR-HAL-SITL-026 */
+/* @verifies LLR-HAL-SITL-033 LLR-HAL-BUS-143 LLR-HAL-BUS-144 LLR-HAL-BUS-145 LLR-HAL-BUS-146 */
+/* @verifies LLR-HAL-BUS-147 LLR-HAL-BUS-148 LLR-HAL-BUS-149 LLR-HAL-BUS-150 LLR-HAL-BUS-151 */
+/* @verifies LLR-HAL-BUS-152 LLR-HAL-BUS-153 LLR-HAL-BUS-154 LLR-HAL-BUS-155 LLR-HAL-BUS-156 */
+/* @verifies LLR-HAL-BUS-157 LLR-HAL-BUS-158 LLR-HAL-BUS-161 LLR-HAL-BUS-162 HLR-HAL-035 */
+static void t_sitl_argument_faults(void)
+{
+    static const struct {
+        uint16_t code;
+    } k_once[] = {
+        { BP_FLT_NULL_IMU }, { BP_FLT_NULL_AHRS }, { BP_FLT_NULL_AIR }, { BP_FLT_NULL_RADALT },
+        { BP_FLT_NULL_GNSS }, { BP_FLT_NULL_INCEPTORS }, { BP_FLT_NULL_ROTOR }, { BP_FLT_NULL_ACT_FB },
+        { BP_FLT_NULL_POWER }, { BP_FLT_NULL_COCKPIT }, { BP_FLT_NULL_ACT_CMD },
+        { BP_FLT_NULL_ENGINE_CMD }, { BP_FLT_NULL_ANNUNC }, { BP_FLT_BUS_SEND_PARAM },
+        { BP_FLT_MAINT_SEND_PARAM }, { BP_FLT_MAINT_FULL }, { BP_FLT_BIT_RAM },
+        { BP_FLT_BIT_ROM_PARAM }, { BP_FLT_BIT_WDG }, { BP_FLT_BIT_IO }, { BP_FLT_CUE_REJECT },
+        { BP_FLT_CCDL_RX_SIZE },
+    };
+    static hal_sitl_io_t io;
+    static hal_t hal;
+    const hal_ops_t *o;
+    const hal_sitl_fault_t *f;
+    uint8_t buf[HAL_CCDL_MAX];
+    uint16_t n = 0u;
+    uint32_t crc = 0u;
+    size_t i;
+    memset(&io, 0, sizeof(io));
+    hal_sitl_bind(&hal, &io);
+    o = hal.ops;
+    io.hw.time_us = 1000u;
+    /* each NULL output or command: HAL_E_PARAM and one record of its own code */
+    UT_EQ(o->imu_read(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->ahrs_read(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->air_read(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->radalt_read(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->gnss_read(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->inceptors_read(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->rotor_read(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->act_fb_read(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->power_read(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->cockpit_read(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->act_write(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->engine_write(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->annunc_write(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(o->bus_send(hal.ctx, NULL, 4u), HAL_E_PARAM);
+    UT_EQ(o->maint_send(hal.ctx, NULL, 4u), HAL_E_PARAM);
+    UT_EQ(o->bit_rom(hal.ctx, &crc, NULL), HAL_E_PARAM);
+    UT_EQ(o->inceptor_cue_write(hal.ctx, NULL), HAL_E_PARAM);
+    UT_EQ(io.cue_rejects, 1u);
+    /* the engine, CCDL and NVM checks give the engine, length, lane or address as detail */
+    UT_EQ(o->engine_read(hal.ctx, (uint8_t)HAL_ENGINES, NULL), HAL_E_PARAM);
+    UT_EQ(hal_sitl_fault_count(&io.drv, BP_FLT_NULL_ENGINE), 1u);
+    f = &io.drv.log[(io.drv.log_head + BP_FLT_LOG - 1u) % BP_FLT_LOG];
+    UT_EQ(f->code, BP_FLT_NULL_ENGINE);
+    UT_EQ(f->detail, HAL_ENGINES);
+    UT_EQ(f->src, BP_SRC_HAL);
+    UT_EQ(f->t_us, 1000u);
+    UT_ASSERT(f->file != NULL && strstr(f->file, "hal_sitl_bus.c") != NULL);
+    UT_ASSERT(f->func != NULL && strcmp(f->func, "hal_sitl_engine_read") == 0);
+    UT_EQ(o->ccdl_send(hal.ctx, 0u, buf, (uint16_t)(HAL_CCDL_MAX + 1u)), HAL_E_PARAM);
+    UT_EQ(hal_sitl_fault_count(&io.drv, BP_FLT_CCDL_SEND_PARAM), 1u);
+    UT_EQ(o->ccdl_recv(hal.ctx, (uint8_t)HAL_LANES, 0u, buf, sizeof(buf), &n), HAL_E_PARAM);
+    UT_EQ(hal_sitl_fault_count(&io.drv, BP_FLT_CCDL_RECV_PARAM), 1u);
+    UT_EQ(o->nvm_read(hal.ctx, 16u, NULL, 4u), HAL_E_PARAM);
+    UT_EQ(hal_sitl_fault_count(&io.drv, BP_FLT_NULL_NVM), 1u);
+    /* a full maintenance reply buffer and injected processor BIT failures */
+    io.maint_out_n = HAL_SITL_MAINT_LINES;
+    UT_EQ(o->maint_send(hal.ctx, "x", 1u), HAL_E_HW);
+    io.fail_ram = true;
+    io.fail_wdg = true;
+    io.fail_io = true;
+    UT_EQ(o->bit_ram(hal.ctx), HAL_E_HW);
+    UT_EQ(o->bit_wdg(hal.ctx), HAL_E_HW);
+    UT_EQ(o->bit_io(hal.ctx), HAL_E_HW);
+    /* CCDL receive: nothing yet is no fault; a message larger than the buffer is one */
+    UT_EQ(o->ccdl_recv(hal.ctx, 1u, 0u, buf, sizeof(buf), &n), HAL_E_INVALID);
+    io.ccdl_rx[1][0].len = 8u;
+    UT_EQ(o->ccdl_recv(hal.ctx, 1u, 0u, buf, 4u, &n), HAL_E_INVALID);
+    UT_EQ(n, 0u);
+    UT_EQ(o->ccdl_recv(hal.ctx, 1u, 0u, buf, 8u, &n), HAL_OK);
+    UT_EQ(n, 8u);
+    for (i = 0u; i < UT_COUNT(k_once); i++) {
+        UT_EQ(hal_sitl_fault_count(&io.drv, k_once[i].code), 1u);
+    }
+}
+
 void suite_buses(void);
 void suite_buses(void)
 {
@@ -503,6 +591,7 @@ void suite_buses(void)
         { "buses: SPI analogue-input frame", t_spi_adc },
         { "buses: I2C power monitor, temperature sensor, FRAM", t_i2c_devices },
         { "buses: worst-case load of every bus within 50 %", t_bus_load },
+        { "buses: SITL HAL argument checks and BIT failures recorded", t_sitl_argument_faults },
     };
     (void)ut_run("Avionics bus drivers", cases, UT_COUNT(cases));
 }

@@ -10,12 +10,8 @@
 
 #include <stdbool.h>
 
+#include "status_params.h" /* OS_JSON_FAULTS, OS_JSON_NVM_FAULTS and the buffer size */
 #include "world.h"
-
-/** Records of each lane's RAM fault log given in the status message. */
-#define OS_JSON_FAULTS 12u
-/** Records of each lane's NVM fault log (kept across resets) given in the status message. */
-#define OS_JSON_NVM_FAULTS 6u
 
 /**
  * The message {"type":"os_config",...} with the static tables of every lane. The text stays

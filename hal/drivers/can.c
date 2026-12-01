@@ -8,7 +8,7 @@
 #include "crc.h"
 
 /** Bits after the CRC sequence: CRC delimiter, ACK slot (dominant), ACK delimiter, end of frame. */
-static const uint8_t k_tail[BP_CAN_TAIL_BITS] = { 1u, 0u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u };
+static const azos_u8 k_tail[BP_CAN_TAIL_BITS] = { 1u, 0u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u };
 
 /**
  * @brief Build an ARINC 825 one-to-many identifier.
@@ -18,14 +18,14 @@ static const uint8_t k_tail[BP_CAN_TAIL_BITS] = { 1u, 0u, 1u, 1u, 1u, 1u, 1u, 1u
  *      18 zero), or 0 for a NULL pointer.
  * @trace HLR-HAL-022
  */
-uint32_t a825_id(const a825_id_t *f)
+azos_u32 a825_id(const a825_id_t *f)
 {
-    uint32_t id = 0u;
+    azos_u32 id = 0u;
     if (f != NULL) {
-        id = (((uint32_t)f->lcc & BP_A825_LCC_MASK) << BP_A825_LCC_SHIFT) |
-             (((uint32_t)f->fid & BP_A825_FID_MASK) << BP_A825_FID_SHIFT) |
-             (((uint32_t)f->lcl & 1u) << BP_A825_LCL_SHIFT) | (((uint32_t)f->pvt & 1u) << BP_A825_PVT_SHIFT) |
-             (((uint32_t)f->doc & BP_A825_DOC_MASK) << BP_A825_DOC_SHIFT) | ((uint32_t)f->rci & BP_A825_RCI_MASK);
+        id = (((azos_u32)f->lcc & BP_A825_LCC_MASK) << BP_A825_LCC_SHIFT) |
+             (((azos_u32)f->fid & BP_A825_FID_MASK) << BP_A825_FID_SHIFT) |
+             (((azos_u32)f->lcl & 1u) << BP_A825_LCL_SHIFT) | (((azos_u32)f->pvt & 1u) << BP_A825_PVT_SHIFT) |
+             (((azos_u32)f->doc & BP_A825_DOC_MASK) << BP_A825_DOC_SHIFT) | ((azos_u32)f->rci & BP_A825_RCI_MASK);
     }
     return id;
 }
@@ -36,15 +36,15 @@ uint32_t a825_id(const a825_id_t *f)
  * @llr LLR-HAL-CAN-002 a825_fields shall give the fields of LLR-HAL-CAN-001 from the identifier.
  * @trace HLR-HAL-022
  */
-void a825_fields(uint32_t id, a825_id_t *f)
+void a825_fields(azos_u32 id, a825_id_t *f)
 {
     if (f != NULL) {
-        f->lcc = (uint8_t)((id >> BP_A825_LCC_SHIFT) & BP_A825_LCC_MASK);
-        f->fid = (uint8_t)((id >> BP_A825_FID_SHIFT) & BP_A825_FID_MASK);
-        f->lcl = (uint8_t)((id >> BP_A825_LCL_SHIFT) & 1u);
-        f->pvt = (uint8_t)((id >> BP_A825_PVT_SHIFT) & 1u);
-        f->doc = (uint16_t)((id >> BP_A825_DOC_SHIFT) & BP_A825_DOC_MASK);
-        f->rci = (uint8_t)(id & BP_A825_RCI_MASK);
+        f->lcc = (azos_u8)((id >> BP_A825_LCC_SHIFT) & BP_A825_LCC_MASK);
+        f->fid = (azos_u8)((id >> BP_A825_FID_SHIFT) & BP_A825_FID_MASK);
+        f->lcl = (azos_u8)((id >> BP_A825_LCL_SHIFT) & 1u);
+        f->pvt = (azos_u8)((id >> BP_A825_PVT_SHIFT) & 1u);
+        f->doc = (azos_u16)((id >> BP_A825_DOC_SHIFT) & BP_A825_DOC_MASK);
+        f->rci = (azos_u8)(id & BP_A825_RCI_MASK);
     }
 }
 
@@ -55,12 +55,12 @@ void a825_fields(uint32_t id, a825_id_t *f)
  *      bit array at its count and advance the count.
  * @trace HLR-HAL-022
  */
-static void put_bits(uint8_t *u, uint16_t *nu, uint32_t v, uint8_t n)
+static void put_bits(azos_u8 *u, azos_u16 *nu, azos_u32 v, azos_u8 n)
 {
-    uint8_t i;
+    azos_u8 i;
     for (i = n; i > 0u; i--) {
-        u[*nu] = (uint8_t)((v >> (i - 1u)) & 1u);
-        *nu = (uint16_t)(*nu + 1u);
+        u[*nu] = (azos_u8)((v >> (i - 1u)) & 1u);
+        *nu = (azos_u16)(*nu + 1u);
     }
 }
 
@@ -71,12 +71,12 @@ static void put_bits(uint8_t *u, uint16_t *nu, uint32_t v, uint8_t n)
  *      first bit most significant.
  * @trace HLR-HAL-022
  */
-static uint32_t get_bits(const uint8_t *u, uint16_t at, uint8_t n)
+static azos_u32 get_bits(const azos_u8 *u, azos_u16 at, azos_u8 n)
 {
-    uint32_t v = 0u;
-    uint8_t i;
+    azos_u32 v = 0u;
+    azos_u8 i;
     for (i = 0u; i < n; i++) {
-        v = (v << 1) | (uint32_t)u[at + i];
+        v = (v << 1) | (azos_u32)u[at + i];
     }
     return v;
 }
@@ -90,11 +90,11 @@ static uint32_t get_bits(const uint8_t *u, uint16_t at, uint8_t n)
  *      most significant bit first, and the CRC-15/CAN of all these bits; it shall return the count.
  * @trace HLR-HAL-022
  */
-static uint16_t raw_bits(const can_frame_t *f, uint8_t *u)
+static azos_u16 raw_bits(const can_frame_t *f, azos_u8 *u)
 {
-    uint16_t n = 0u;
-    uint8_t nd = (f->dlc > BP_CAN_DATA_MAX) ? (uint8_t)BP_CAN_DATA_MAX : f->dlc;
-    uint8_t k;
+    azos_u16 n = 0u;
+    azos_u8 nd = (f->dlc > BP_CAN_DATA_MAX) ? (azos_u8)BP_CAN_DATA_MAX : f->dlc;
+    azos_u8 k;
     put_bits(u, &n, 0u, 1u);
     if (f->ext != 0u) {
         put_bits(u, &n, f->id >> BP_CAN_ID_B_BITS, BP_CAN_ID_A_BITS);
@@ -122,15 +122,15 @@ static uint16_t raw_bits(const can_frame_t *f, uint8_t *u)
  *      the stream would exceed max.
  * @trace HLR-HAL-022
  */
-uint16_t can_encode_bits(const can_frame_t *f, uint8_t *bits, uint16_t max)
+azos_u16 can_encode_bits(const can_frame_t *f, azos_u8 *bits, azos_u16 max)
 {
-    uint8_t u[BP_CAN_RAW_MAX];
-    uint16_t nu;
-    uint16_t i;
-    uint16_t n = 0u;
-    uint8_t last = 0u;
-    uint8_t run = 0u;
-    bool ok = (f != NULL) && (bits != NULL);
+    azos_u8 u[BP_CAN_RAW_MAX];
+    azos_u16 nu;
+    azos_u16 i;
+    azos_u16 n = 0u;
+    azos_u8 last = 0u;
+    azos_u8 run = 0u;
+    azos_bool ok = (f != NULL) && (bits != NULL);
     if (ok) {
         nu = raw_bits(f, u);
         for (i = 0u; ok && (i < nu); i++) {
@@ -138,12 +138,12 @@ uint16_t can_encode_bits(const can_frame_t *f, uint8_t *bits, uint16_t max)
             if (ok) {
                 bits[n] = u[i];
                 n++;
-                run = ((run > 0u) && (u[i] == last)) ? (uint8_t)(run + 1u) : 1u;
+                run = ((run > 0u) && (u[i] == last)) ? (azos_u8)(run + 1u) : 1u;
                 last = u[i];
                 if (run == BP_CAN_STUFF_RUN) {
                     ok = (n < max);
                     if (ok) {
-                        last = (uint8_t)(1u - last);
+                        last = (azos_u8)(1u - last);
                         bits[n] = last;
                         n++;
                         run = 1u;
@@ -151,7 +151,7 @@ uint16_t can_encode_bits(const can_frame_t *f, uint8_t *bits, uint16_t max)
                 }
             }
         }
-        ok = ok && (((uint32_t)n + BP_CAN_TAIL_BITS) <= (uint32_t)max);
+        ok = ok && (((azos_u32)n + BP_CAN_TAIL_BITS) <= (azos_u32)max);
         if (ok) {
             for (i = 0u; i < BP_CAN_TAIL_BITS; i++) {
                 bits[n] = k_tail[i];
@@ -169,11 +169,11 @@ uint16_t can_encode_bits(const can_frame_t *f, uint8_t *bits, uint16_t max)
  *      LLR-HAL-CAN-006 plus the three intermission bits, or 0 for a NULL pointer.
  * @trace HLR-HAL-022
  */
-uint16_t can_frame_bits(const can_frame_t *f)
+azos_u16 can_frame_bits(const can_frame_t *f)
 {
-    uint8_t bits[BP_CAN_BITS_MAX];
-    uint16_t n = can_encode_bits(f, bits, (uint16_t)BP_CAN_BITS_MAX);
-    return (n > 0u) ? (uint16_t)(n + BP_CAN_IFS_BITS) : 0u;
+    azos_u8 bits[BP_CAN_BITS_MAX];
+    azos_u16 n = can_encode_bits(f, bits, (azos_u16)BP_CAN_BITS_MAX);
+    return (n > 0u) ? (azos_u16)(n + BP_CAN_IFS_BITS) : 0u;
 }
 
 /**
@@ -184,12 +184,12 @@ uint16_t can_frame_bits(const can_frame_t *f)
  *      (stuffable bits, the largest number of stuff bits, tail and intermission).
  * @trace HLR-HAL-022
  */
-uint16_t can_frame_bits_max(uint8_t ext, uint8_t dlc)
+azos_u16 can_frame_bits_max(azos_u8 ext, azos_u8 dlc)
 {
-    uint16_t s = (dlc > BP_CAN_DATA_MAX) ? (uint16_t)BP_CAN_DATA_MAX : (uint16_t)dlc;
-    uint16_t g = (ext != 0u) ? BP_CAN_STUFFABLE_EXT : BP_CAN_STUFFABLE_STD;
-    uint16_t len = (uint16_t)(g + (BP_BITS_PER_BYTE * s));
-    return (uint16_t)(len + ((len - 1u) / BP_CAN_STUFF_DIV) + BP_CAN_TAIL_BITS + BP_CAN_IFS_BITS);
+    azos_u16 s = (dlc > BP_CAN_DATA_MAX) ? (azos_u16)BP_CAN_DATA_MAX : (azos_u16)dlc;
+    azos_u16 g = (ext != 0u) ? BP_CAN_STUFFABLE_EXT : BP_CAN_STUFFABLE_STD;
+    azos_u16 len = (azos_u16)(g + (BP_BITS_PER_BYTE * s));
+    return (azos_u16)(len + ((len - 1u) / BP_CAN_STUFF_DIV) + BP_CAN_TAIL_BITS + BP_CAN_IFS_BITS);
 }
 
 /**
@@ -204,16 +204,16 @@ uint16_t can_frame_bits_max(uint8_t ext, uint8_t dlc)
  *      the stream index at which the error was found.
  * @trace HLR-HAL-022
  */
-can_rx_t can_decode_bits(const uint8_t *bits, uint16_t n, can_frame_t *f, uint16_t *err_bit)
+can_rx_t can_decode_bits(const azos_u8 *bits, azos_u16 n, can_frame_t *f, azos_u16 *err_bit)
 {
-    uint8_t u[BP_CAN_RAW_MAX];
-    uint16_t nu = 0u;
-    uint16_t i = 0u;
-    uint16_t need = BP_CAN_TO_IDE;
-    uint16_t dlc_end = 0u;
-    uint8_t last = 0u;
-    uint8_t run = 0u;
-    uint8_t ext = 0u;
+    azos_u8 u[BP_CAN_RAW_MAX];
+    azos_u16 nu = 0u;
+    azos_u16 i = 0u;
+    azos_u16 need = BP_CAN_TO_IDE;
+    azos_u16 dlc_end = 0u;
+    azos_u8 last = 0u;
+    azos_u8 run = 0u;
+    azos_u8 ext = 0u;
     can_rx_t st = CAN_RX_OK;
 
     if ((bits == NULL) || (f == NULL)) {
@@ -223,7 +223,7 @@ can_rx_t can_decode_bits(const uint8_t *bits, uint16_t n, can_frame_t *f, uint16
         if (i >= n) {
             st = CAN_RX_FORM;
         } else {
-            uint8_t b = (bits[i] != 0u) ? 1u : 0u;
+            azos_u8 b = (bits[i] != 0u) ? 1u : 0u;
             if (run == BP_CAN_STUFF_RUN) {
                 if (b == last) {
                     st = CAN_RX_STUFF;
@@ -233,7 +233,7 @@ can_rx_t can_decode_bits(const uint8_t *bits, uint16_t n, can_frame_t *f, uint16
                     i++;
                 }
             } else {
-                run = ((run > 0u) && (b == last)) ? (uint8_t)(run + 1u) : 1u;
+                run = ((run > 0u) && (b == last)) ? (azos_u8)(run + 1u) : 1u;
                 last = b;
                 u[nu] = b;
                 nu++;
@@ -245,10 +245,10 @@ can_rx_t can_decode_bits(const uint8_t *bits, uint16_t n, can_frame_t *f, uint16
                     need = (ext != 0u) ? BP_CAN_TO_DLC_EXT : BP_CAN_TO_DLC_STD;
                     dlc_end = need;
                 } else if ((dlc_end != 0u) && (nu == dlc_end)) {
-                    uint8_t dlc = (uint8_t)get_bits(u, (uint16_t)(nu - BP_CAN_DLC_BITS), BP_CAN_DLC_BITS);
-                    uint8_t rtr = (ext != 0u) ? u[BP_CAN_IDX_RTR_EXT] : u[BP_CAN_IDX_RTR_STD];
-                    uint8_t nd = (rtr != 0u) ? 0u : ((dlc > BP_CAN_DATA_MAX) ? (uint8_t)BP_CAN_DATA_MAX : dlc);
-                    need = (uint16_t)(need + (BP_BITS_PER_BYTE * nd) + BP_CAN_CRC_BITS);
+                    azos_u8 dlc = (azos_u8)get_bits(u, (azos_u16)(nu - BP_CAN_DLC_BITS), BP_CAN_DLC_BITS);
+                    azos_u8 rtr = (ext != 0u) ? u[BP_CAN_IDX_RTR_EXT] : u[BP_CAN_IDX_RTR_STD];
+                    azos_u8 nd = (rtr != 0u) ? 0u : ((dlc > BP_CAN_DATA_MAX) ? (azos_u8)BP_CAN_DATA_MAX : dlc);
+                    need = (azos_u16)(need + (BP_BITS_PER_BYTE * nd) + BP_CAN_CRC_BITS);
                     dlc_end = 0u;
                 } else {
                     /* identifier, control, data or CRC bit */
@@ -267,10 +267,10 @@ can_rx_t can_decode_bits(const uint8_t *bits, uint16_t n, can_frame_t *f, uint16
         }
     }
     if (st == CAN_RX_OK) {
-        uint16_t crc_at = (uint16_t)(nu - BP_CAN_CRC_BITS);
-        uint16_t crc = (uint16_t)get_bits(u, crc_at, BP_CAN_CRC_BITS);
-        uint16_t k;
-        if (((uint32_t)i + BP_CAN_TAIL_BITS) > (uint32_t)n) {
+        azos_u16 crc_at = (azos_u16)(nu - BP_CAN_CRC_BITS);
+        azos_u16 crc = (azos_u16)get_bits(u, crc_at, BP_CAN_CRC_BITS);
+        azos_u16 k;
+        if (((azos_u32)i + BP_CAN_TAIL_BITS) > (azos_u32)n) {
             st = CAN_RX_FORM;
         } else if (bits[i] == 0u) {
             st = CAN_RX_FORM;
@@ -280,24 +280,24 @@ can_rx_t can_decode_bits(const uint8_t *bits, uint16_t n, can_frame_t *f, uint16
             for (k = BP_CAN_ACK_DELIM; (k < BP_CAN_TAIL_BITS) && (st == CAN_RX_OK); k++) {
                 if (bits[i + k] == 0u) {
                     st = CAN_RX_FORM;
-                    i = (uint16_t)(i + k);
+                    i = (azos_u16)(i + k);
                 }
             }
         }
     }
     if (st == CAN_RX_OK) {
-        uint16_t k;
-        uint16_t at = (ext != 0u) ? BP_CAN_IDX_DLC_EXT : BP_CAN_IDX_DLC_STD;
-        uint8_t nd;
+        azos_u16 k;
+        azos_u16 at = (ext != 0u) ? BP_CAN_IDX_DLC_EXT : BP_CAN_IDX_DLC_STD;
+        azos_u8 nd;
         f->ext = ext;
         f->id = get_bits(u, 1u, BP_CAN_ID_A_BITS);
         if (ext != 0u) {
             f->id = (f->id << BP_CAN_ID_B_BITS) | get_bits(u, BP_CAN_IDX_ID_B, BP_CAN_ID_B_BITS);
         }
-        f->dlc = (uint8_t)get_bits(u, at, BP_CAN_DLC_BITS);
-        nd = (uint8_t)(((uint16_t)(nu - BP_CAN_CRC_BITS) - (uint16_t)(at + BP_CAN_DLC_BITS)) / BP_BITS_PER_BYTE);
+        f->dlc = (azos_u8)get_bits(u, at, BP_CAN_DLC_BITS);
+        nd = (azos_u8)(((azos_u16)(nu - BP_CAN_CRC_BITS) - (azos_u16)(at + BP_CAN_DLC_BITS)) / BP_BITS_PER_BYTE);
         for (k = 0u; k < BP_CAN_DATA_MAX; k++) {
-            f->data[k] = (k < nd) ? (uint8_t)get_bits(u, (uint16_t)(at + BP_CAN_DLC_BITS + (BP_BITS_PER_BYTE * k)),
+            f->data[k] = (k < nd) ? (azos_u8)get_bits(u, (azos_u16)(at + BP_CAN_DLC_BITS + (BP_BITS_PER_BYTE * k)),
                                                       BP_BITS_PER_BYTE)
                                   : 0u;
         }
@@ -314,9 +314,9 @@ can_rx_t can_decode_bits(const uint8_t *bits, uint16_t n, can_frame_t *f, uint16
  * @llr LLR-HAL-CAN-010 can_get_u16 shall return byte 0 times 256 plus byte 1.
  * @trace HLR-HAL-022
  */
-uint16_t can_get_u16(const uint8_t *p)
+azos_u16 can_get_u16(const azos_u8 *p)
 {
-    return (uint16_t)(((uint16_t)p[0] << BP_BITS_PER_BYTE) | (uint16_t)p[1]);
+    return (azos_u16)(((azos_u16)p[0] << BP_BITS_PER_BYTE) | (azos_u16)p[1]);
 }
 
 /**
@@ -326,8 +326,8 @@ uint16_t can_get_u16(const uint8_t *p)
  *      byte 1.
  * @trace HLR-HAL-022
  */
-void can_put_u16(uint8_t *p, uint16_t v)
+void can_put_u16(azos_u8 *p, azos_u16 v)
 {
-    p[0] = (uint8_t)(v >> BP_BITS_PER_BYTE);
-    p[1] = (uint8_t)(v & BP_BYTE_MASK);
+    p[0] = (azos_u8)(v >> BP_BITS_PER_BYTE);
+    p[1] = (azos_u8)(v & BP_BYTE_MASK);
 }

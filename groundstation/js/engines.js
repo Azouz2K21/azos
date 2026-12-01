@@ -248,6 +248,21 @@ export class EngineDisplay {
  * unacknowledged, lights MASTER WARNING / MASTER CAUTION and chooses the aural alert; this panel
  * only shows them. Pressing a lamp (or M) sends the cockpit acknowledge button to the lanes.
  */
+/**
+ * The crew alerting messages of a status message, as the CAS list and the CAS display show them:
+ * [{ level: 'WARNING' | 'CAUTION' | 'ADVISORY', text, fresh }]. FUEL LOW shows the endurance the
+ * flight computer computes (status.fuel), in whole minutes.
+ */
+export function casItems(status) {
+  const cas = status && Array.isArray(status.cas) ? status.cas : [];
+  const list = cas.map((c) => ({ level: String(c.level || 'ADVISORY').toUpperCase(), text: String(c.text || ''), fresh: c.new === true }));
+  const fuel = (status && status.fuel) || {};
+  for (const c of list) {
+    if (c.text === 'FUEL LOW' && isNum(fuel.endurance_min)) c.text = `FUEL LOW ${Math.floor(fuel.endurance_min)} MIN`;
+  }
+  return list;
+}
+
 export class CasList {
   constructor(root, store, net) {
     this.net = net;
@@ -264,7 +279,7 @@ export class CasList {
       this.list);
     this.aural = new AuralAlerts((on) => setText(this.audioBtn, on ? 'AURAL ON' : 'AURAL OFF'));
     store.on('status', (s) => {
-      this.update(Array.isArray(s.cas) ? s.cas : []);
+      this.update(casItems(s));
       const a = s.annunc || {};
       this.mw.classList.toggle('on', !!a.master_warning);
       this.mc.classList.toggle('on', !!a.master_caution);
@@ -276,13 +291,7 @@ export class CasList {
     this.net.send(`btn ${which}`);
   }
 
-  update(cas) {
-    const list = cas.map((c) => ({ level: String(c.level || 'ADVISORY').toUpperCase(), text: String(c.text || ''), fresh: c.new === true }));
-    // FUEL LOW shows the endurance the flight computer computes (status.fuel), in whole minutes
-    const fuel = (this.store && this.store.status && this.store.status.fuel) || {};
-    for (const c of list) {
-      if (c.text === 'FUEL LOW' && isNum(fuel.endurance_min)) c.text = `FUEL LOW ${Math.floor(fuel.endurance_min)} MIN`;
-    }
+  update(list) {
     const sig = JSON.stringify(list);
     if (sig === this.sig) return;
     this.sig = sig;

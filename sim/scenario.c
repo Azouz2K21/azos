@@ -16,6 +16,9 @@ static int g_n;
 
 static const char *const k_order[] = { "Normal", "Emergencies", "Systems", "Weather", "Training" };
 
+/** Separator of the two times of a window (`at 20..90`). */
+static const char k_window[] = "..";
+
 int scn_split(char *line, char **tok, int max)
 {
     int n = 0;
@@ -27,6 +30,12 @@ int scn_split(char *line, char **tok, int max)
         while (*p != '\0' && !isspace((unsigned char)*p)) p++;
     }
     return n;
+}
+
+/** True when s starts with prefix. */
+static bool starts(const char *s, const char *prefix)
+{
+    return strncmp(s, prefix, strlen(prefix)) == 0;
 }
 
 static bool number(const char *s, double *v)
@@ -46,13 +55,13 @@ bool scn_parse_start(char **tok, int n, heli_start_t *s)
     } else if (strcmp(tok[0], "ground_run") == 0) {
         s->rotor = true;
     } else if (strcmp(tok[0], "air") == 0) {
-        s->height = 30.0;
+        s->height = SCN_AIR_HEIGHT_M;
         s->rotor = true;
     } else {
         return false;
     }
     for (i = 1; i < n; i++) {
-        char key[16];
+        char key[SCN_KEY_TEXT];
         const char *eq = strchr(tok[i], '=');
         double v;
         size_t k;
@@ -61,12 +70,12 @@ bool scn_parse_start(char **tok, int n, heli_start_t *s)
         if (k == 0u || k >= sizeof(key) || !number(eq + 1, &v)) return false;
         memcpy(key, tok[i], k);
         key[k] = '\0';
-        if (strcmp(key, "n") == 0 && fabs(v) <= 2.0e6) s->n = v;
-        else if (strcmp(key, "e") == 0 && fabs(v) <= 2.0e6) s->e = v;
-        else if (strcmp(key, "hdg") == 0) s->hdg_deg = fmod(fmod(v, 360.0) + 360.0, 360.0);
-        else if (strcmp(key, "height") == 0 && v >= 3.0 && v <= 3000.0 && strcmp(tok[0], "air") == 0) s->height = v;
-        else if (strcmp(key, "speed") == 0 && v >= 0.0 && v <= 75.0 && strcmp(tok[0], "air") == 0) s->speed = v;
-        else if (strcmp(key, "vs") == 0 && fabs(v) <= 8.0 && strcmp(tok[0], "air") == 0) s->vs = v;
+        if (strcmp(key, "n") == 0 && fabs(v) <= SCN_POS_MAX_M) s->n = v;
+        else if (strcmp(key, "e") == 0 && fabs(v) <= SCN_POS_MAX_M) s->e = v;
+        else if (strcmp(key, "hdg") == 0) s->hdg_deg = fmod(fmod(v, SCN_TURN_DEG) + SCN_TURN_DEG, SCN_TURN_DEG);
+        else if (strcmp(key, "height") == 0 && v >= SCN_HEIGHT_MIN_M && v <= SCN_HEIGHT_MAX_M && strcmp(tok[0], "air") == 0) s->height = v;
+        else if (strcmp(key, "speed") == 0 && v >= 0.0 && v <= SCN_SPEED_MAX_MPS && strcmp(tok[0], "air") == 0) s->speed = v;
+        else if (strcmp(key, "vs") == 0 && fabs(v) <= SCN_VS_MAX_MPS && strcmp(tok[0], "air") == 0) s->vs = v;
         else return false;
     }
     return true;
@@ -75,17 +84,17 @@ bool scn_parse_start(char **tok, int n, heli_start_t *s)
 /** "15" or "20..90" (seconds after the release). */
 static bool parse_time(const char *s, double *t, double *t2)
 {
-    char a[32];
-    const char *dots = strstr(s, "..");
+    char a[SCN_TIME_TEXT];
+    const char *dots = strstr(s, k_window);
     if (dots == NULL) {
-        if (!number(s, t) || *t < 0.0 || *t > 36000.0) return false;
+        if (!number(s, t) || *t < 0.0 || *t > SCN_TIME_MAX_S) return false;
         *t2 = *t;
         return true;
     }
     if ((size_t)(dots - s) >= sizeof(a)) return false;
     memcpy(a, s, (size_t)(dots - s));
     a[dots - s] = '\0';
-    return number(a, t) && number(dots + 2, t2) && *t >= 0.0 && *t2 > *t && *t2 <= 36000.0;
+    return number(a, t) && number(dots + strlen(k_window), t2) && *t >= 0.0 && *t2 > *t && *t2 <= SCN_TIME_MAX_S;
 }
 
 static void copy_rest(char *dst, size_t size, char **tok, int from, int n)
@@ -93,7 +102,7 @@ static void copy_rest(char *dst, size_t size, char **tok, int from, int n)
     int i;
     dst[0] = '\0';
     for (i = from; i < n; i++) {
-        if (strlen(dst) + strlen(tok[i]) + 2u > size) break;
+        if (strlen(dst) + strlen(tok[i]) + SCN_JOIN_EXTRA > size) break;
         if (i > from) strcat(dst, " ");
         strcat(dst, tok[i]);
     }
@@ -101,7 +110,7 @@ static void copy_rest(char *dst, size_t size, char **tok, int from, int n)
 
 bool scn_parse(const char *text, const char *id, scenario_t *s, char *err, size_t errlen)
 {
-    char line[512];
+    char line[SCN_LINE_TEXT];
     const char *p = text;
     int ln = 0;
     bool have_start = false;
@@ -109,11 +118,11 @@ bool scn_parse(const char *text, const char *id, scenario_t *s, char *err, size_
     snprintf(s->id, sizeof(s->id), "%s", id);
     snprintf(s->name, sizeof(s->name), "%s", id);
     snprintf(s->category, sizeof(s->category), "Training");
-    s->order = 50;
+    s->order = SCN_ORDER_DEFAULT;
     while (*p != '\0') {
         const char *nl = strchr(p, '\n');
         size_t len = (nl != NULL) ? (size_t)(nl - p) : strlen(p);
-        char *tok[24];
+        char *tok[SCN_TOKENS];
         char *hash;
         int n;
         ln++;
@@ -126,7 +135,7 @@ bool scn_parse(const char *text, const char *id, scenario_t *s, char *err, size_
         p += len + ((nl != NULL) ? 1u : 0u);
         hash = strchr(line, '#');
         if (hash != NULL) *hash = '\0';
-        if (strncmp(line, "name ", 5) == 0 || strncmp(line, "desc ", 5) == 0 || strncmp(line, "category ", 9) == 0) {
+        if (starts(line, "name ") || starts(line, "desc ") || starts(line, "category ")) {
             char *v = strchr(line, ' ') + 1;
             size_t L = strlen(v);
             while (L > 0u && isspace((unsigned char)v[L - 1u])) v[--L] = '\0';
@@ -142,11 +151,11 @@ bool scn_parse(const char *text, const char *id, scenario_t *s, char *err, size_
             }
             continue;
         }
-        n = scn_split(line, tok, 24);
+        n = scn_split(line, tok, SCN_TOKENS);
         if (n == 0) continue;
         if (strcmp(tok[0], "order") == 0) {
             double v;
-            if (n != 2 || !number(tok[1], &v) || v < 0.0 || v > 999.0) {
+            if (n != SCN_ORDER_WORDS || !number(tok[1], &v) || v < 0.0 || v > SCN_ORDER_MAX) {
                 snprintf(err, errlen, "line %d: bad order", ln);
                 return false;
             }
@@ -159,7 +168,7 @@ bool scn_parse(const char *text, const char *id, scenario_t *s, char *err, size_
             have_start = true;
         } else if (strcmp(tok[0], "at") == 0) {
             scn_event_t *e;
-            if (n < 3 || s->n_ev >= SCN_LINES) {
+            if (n < SCN_AT_WORDS_MIN || s->n_ev >= SCN_LINES) {
                 snprintf(err, errlen, "line %d: bad at line or too many events", ln);
                 return false;
             }
@@ -168,7 +177,7 @@ bool scn_parse(const char *text, const char *id, scenario_t *s, char *err, size_
                 snprintf(err, errlen, "line %d: bad time %s", ln, tok[1]);
                 return false;
             }
-            copy_rest(e->cmd, sizeof(e->cmd), tok, 2, n);
+            copy_rest(e->cmd, sizeof(e->cmd), tok, SCN_AT_COMMAND, n);
             s->n_ev++;
         } else if (strcmp(tok[0], "env") == 0 || strcmp(tok[0], "geo") == 0) {
             /* the weather and the place: set before the start, in the order written */
@@ -204,7 +213,7 @@ static int category_rank(const char *c)
     for (i = 0; i < (int)(sizeof(k_order) / sizeof(k_order[0])); i++) {
         if (strcmp(c, k_order[i]) == 0) return i;
     }
-    return 99;
+    return SCN_RANK_OTHER;
 }
 
 static int compare(const void *a, const void *b)
@@ -220,7 +229,7 @@ int scn_load_dir(const char *dir)
 {
     DIR *d = opendir(dir);
     struct dirent *de;
-    static char text[32768];
+    static char text[SCN_FILE_MAX];
     g_n = 0;
     if (d == NULL) {
         return 0;
@@ -228,12 +237,13 @@ int scn_load_dir(const char *dir)
     while ((de = readdir(d)) != NULL && g_n < SCN_MAX) {
         const char *name = de->d_name;
         size_t L = strlen(name);
-        char path[512], id[40], err[160];
+        const size_t ext = strlen(SCN_EXT);
+        char path[SCN_PATH_TEXT], id[SCN_ID_TEXT], err[SCN_ERR_TEXT];
         FILE *f;
         size_t got;
-        if (L < 5u || strcmp(name + L - 4u, ".scn") != 0 || L - 4u >= sizeof(id)) continue;
-        memcpy(id, name, L - 4u);
-        id[L - 4u] = '\0';
+        if (L <= ext || strcmp(name + L - ext, SCN_EXT) != 0 || L - ext >= sizeof(id)) continue;
+        memcpy(id, name, L - ext);
+        id[L - ext] = '\0';
         snprintf(path, sizeof(path), "%s/%s", dir, name);
         f = fopen(path, "rb");
         if (f == NULL) continue;

@@ -6,12 +6,7 @@
 
 #include "bus_params.h"
 #include "crc.h"
-
-/** CRC-32 (reflected polynomial 0xEDB88320) of each value of a 4-bit nibble. */
-static const uint32_t k_crc32_nibble[16] = {
-    0x00000000u, 0x1DB71064u, 0x3B6E20C8u, 0x26D930ACu, 0x76DC4190u, 0x6B6B51F4u, 0x4DB26158u, 0x5005713Cu,
-    0xEDB88320u, 0xF00F9344u, 0xD6D6A3E8u, 0xCB61B38Cu, 0x9B64C2B0u, 0x86D3D2D4u, 0xA00AE278u, 0xBDBDF21Cu
-};
+#include "crc_tables.h"
 
 /**
  * @brief Advance a CRC-8/SAE-J1850 register over some bytes.
@@ -21,16 +16,16 @@ static const uint32_t k_crc32_nibble[16] = {
  *      any final XOR; a NULL pointer shall leave the register unchanged.
  * @trace HLR-HAL-034, HLR-HAL-023
  */
-uint8_t hal_crc8_j1850_update(uint8_t reg, const uint8_t *data, uint32_t len)
+azos_u8 hal_crc8_j1850_update(azos_u8 reg, const azos_u8 *data, azos_u32 len)
 {
-    uint8_t c = reg;
-    uint32_t i;
+    azos_u8 c = reg;
+    azos_u32 i;
     if (data != NULL) {
         for (i = 0u; i < len; i++) {
-            uint8_t b;
-            c = (uint8_t)(c ^ data[i]);
+            azos_u8 b;
+            c = (azos_u8)(c ^ data[i]);
             for (b = 0u; b < BP_BITS_PER_BYTE; b++) {
-                c = ((c & BP_BYTE_MSB) != 0u) ? (uint8_t)((uint8_t)(c << 1) ^ BP_CRC8_POLY) : (uint8_t)(c << 1);
+                c = ((c & BP_BYTE_MSB) != 0u) ? (azos_u8)((azos_u8)(c << 1) ^ BP_CRC8_POLY) : (azos_u8)(c << 1);
             }
         }
     }
@@ -44,9 +39,9 @@ uint8_t hal_crc8_j1850_update(uint8_t reg, const uint8_t *data, uint32_t len)
  *      final XOR 0xFF) of the bytes, so that the CRC of "123456789" is 0x4B.
  * @trace HLR-HAL-034, HLR-HAL-023
  */
-uint8_t hal_crc8_j1850(const uint8_t *data, uint32_t len)
+azos_u8 hal_crc8_j1850(const azos_u8 *data, azos_u32 len)
 {
-    return (uint8_t)(hal_crc8_j1850_update(BP_CRC8_INIT, data, len) ^ BP_CRC8_XOROUT);
+    return (azos_u8)(hal_crc8_j1850_update(BP_CRC8_INIT, data, len) ^ BP_CRC8_XOROUT);
 }
 
 /**
@@ -56,12 +51,12 @@ uint8_t hal_crc8_j1850(const uint8_t *data, uint32_t len)
  *      the polynomial 0x4599 when the input bit differs from the bit shifted out.
  * @trace HLR-HAL-034, HLR-HAL-022
  */
-static uint16_t crc15_bit(uint16_t c, uint16_t in)
+static azos_u16 crc15_bit(azos_u16 c, azos_u16 in)
 {
-    uint16_t top = (uint16_t)((c >> BP_CRC15_TOP) & 1u);
-    uint16_t r = (uint16_t)((uint16_t)(c << 1) & BP_CRC15_MASK);
+    azos_u16 top = (azos_u16)((c >> BP_CRC15_TOP) & 1u);
+    azos_u16 r = (azos_u16)((azos_u16)(c << 1) & BP_CRC15_MASK);
     if ((in ^ top) != 0u) {
-        r = (uint16_t)(r ^ BP_CRC15_POLY);
+        r = (azos_u16)(r ^ BP_CRC15_POLY);
     }
     return r;
 }
@@ -74,10 +69,10 @@ static uint16_t crc15_bit(uint16_t c, uint16_t in)
  *      computes its CRC sequence, and return the register.
  * @trace HLR-HAL-034, HLR-HAL-022
  */
-uint16_t hal_crc15_can_bits(const uint8_t *bits, uint32_t nbits)
+azos_u16 hal_crc15_can_bits(const azos_u8 *bits, azos_u32 nbits)
 {
-    uint16_t c = 0u;
-    uint32_t i;
+    azos_u16 c = 0u;
+    azos_u32 i;
     if (bits != NULL) {
         for (i = 0u; i < nbits; i++) {
             c = crc15_bit(c, (bits[i] != 0u) ? 1u : 0u);
@@ -93,15 +88,15 @@ uint16_t hal_crc15_can_bits(const uint8_t *bits, uint32_t nbits)
  *      most significant bit first, so that the CRC of "123456789" is 0x059E.
  * @trace HLR-HAL-034, HLR-HAL-022
  */
-uint16_t hal_crc15_can(const uint8_t *data, uint32_t len)
+azos_u16 hal_crc15_can(const azos_u8 *data, azos_u32 len)
 {
-    uint16_t c = 0u;
-    uint32_t i;
+    azos_u16 c = 0u;
+    azos_u32 i;
     if (data != NULL) {
         for (i = 0u; i < len; i++) {
-            uint8_t b;
+            azos_u8 b;
             for (b = 0u; b < BP_BITS_PER_BYTE; b++) {
-                c = crc15_bit(c, (uint16_t)((uint16_t)(data[i] >> ((BP_BITS_PER_BYTE - 1u) - b)) & 1u));
+                c = crc15_bit(c, (azos_u16)((azos_u16)(data[i] >> ((BP_BITS_PER_BYTE - 1u) - b)) & 1u));
             }
         }
     }
@@ -116,16 +111,16 @@ uint16_t hal_crc15_can(const uint8_t *data, uint32_t len)
  *      "123456789" is 0x29B1; a NULL pointer shall give 0xFFFF.
  * @trace HLR-HAL-034, HLR-HAL-027
  */
-uint16_t hal_crc16_ccitt(const uint8_t *data, uint32_t len)
+azos_u16 hal_crc16_ccitt(const azos_u8 *data, azos_u32 len)
 {
-    uint16_t c = BP_CRC16_INIT;
-    uint32_t i;
+    azos_u16 c = BP_CRC16_INIT;
+    azos_u32 i;
     if (data != NULL) {
         for (i = 0u; i < len; i++) {
-            uint8_t b;
-            c = (uint16_t)(c ^ (uint16_t)((uint16_t)data[i] << BP_BITS_PER_BYTE));
+            azos_u8 b;
+            c = (azos_u16)(c ^ (azos_u16)((azos_u16)data[i] << BP_BITS_PER_BYTE));
             for (b = 0u; b < BP_BITS_PER_BYTE; b++) {
-                c = ((c & BP_CRC16_TOP) != 0u) ? (uint16_t)((uint16_t)(c << 1) ^ BP_CRC16_POLY) : (uint16_t)(c << 1);
+                c = ((c & BP_CRC16_TOP) != 0u) ? (azos_u16)((azos_u16)(c << 1) ^ BP_CRC16_POLY) : (azos_u16)(c << 1);
             }
         }
     }
@@ -142,16 +137,16 @@ uint16_t hal_crc16_ccitt(const uint8_t *data, uint32_t len)
  *      return the CRC given.
  * @trace HLR-HAL-034, HLR-HAL-025
  */
-uint32_t hal_crc32_update(uint32_t crc, const uint8_t *data, uint32_t len)
+azos_u32 hal_crc32_update(azos_u32 crc, const azos_u8 *data, azos_u32 len)
 {
-    uint32_t c = crc;
-    uint32_t i;
+    azos_u32 c = crc;
+    azos_u32 i;
     if (data != NULL) {
         c = ~c;
         for (i = 0u; i < len; i++) {
-            c = (c >> BP_NIBBLE_BITS) ^ k_crc32_nibble[(c ^ (uint32_t)data[i]) & BP_NIBBLE_MASK];
+            c = (c >> BP_NIBBLE_BITS) ^ hal_crc32_nibble[(c ^ (azos_u32)data[i]) & BP_NIBBLE_MASK];
             c = (c >> BP_NIBBLE_BITS) ^
-                k_crc32_nibble[(c ^ ((uint32_t)data[i] >> BP_NIBBLE_BITS)) & BP_NIBBLE_MASK];
+                hal_crc32_nibble[(c ^ ((azos_u32)data[i] >> BP_NIBBLE_BITS)) & BP_NIBBLE_MASK];
         }
         c = ~c;
     }
@@ -164,7 +159,7 @@ uint32_t hal_crc32_update(uint32_t crc, const uint8_t *data, uint32_t len)
  * @llr LLR-HAL-CRC-008 hal_crc32 shall return hal_crc32_update(0, data, len).
  * @trace HLR-HAL-034, HLR-HAL-025
  */
-uint32_t hal_crc32(const uint8_t *data, uint32_t len)
+azos_u32 hal_crc32(const azos_u8 *data, azos_u32 len)
 {
     return hal_crc32_update(0u, data, len);
 }

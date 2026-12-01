@@ -151,9 +151,9 @@ static const char *const k_bus_kind[BUS_N] = { "ARINC 429 HS", "ARINC 429 HS", "
 
 static const char *ssm_text(uint8_t fmt, uint8_t ssm)
 {
-    static const char *const bnr[4] = { "FW", "NCD", "FT", "NO" };
-    static const char *const dis[4] = { "NO", "NCD", "FT", "FW" };
-    static const char *const bcd[4] = { "+", "NCD", "FT", "-" };
+    static const char *const bnr[BP_A429_SSM_MASK + 1u] = { "FW", "NCD", "FT", "NO" };
+    static const char *const dis[BP_A429_SSM_MASK + 1u] = { "NO", "NCD", "FT", "FW" };
+    static const char *const bcd[BP_A429_SSM_MASK + 1u] = { "+", "NCD", "FT", "-" };
     if (fmt == BP_A429_FMT_DIS) return dis[ssm & BP_A429_SSM_MASK];
     if (fmt == BP_A429_FMT_BCD) return bcd[ssm & BP_A429_SSM_MASK];
     return bnr[ssm & BP_A429_SSM_MASK];
@@ -206,8 +206,8 @@ static void decode(const busmon_rec_t *r, char *s, size_t n)
             } else if (def->fmt == BP_A429_FMT_BCD) {
                 uint8_t g[BP_A429_BCD_DIGITS] = { 0, 0, 0, 0, 0 };
                 bool ok = a429_bcd_digits(w, def->sig, g);
-                snprintf(s, n, "%s%s %u%u:%u%u.%u%s %s", par, def->name, g[0], g[1], g[2], g[3], g[4],
-                         ok ? "" : " BAD DIGIT", ssm);
+                snprintf(s, n, "%s%s %u%u:%u%u.%u%s %s", par, def->name, g[DP_UTC_H10], g[DP_UTC_H1], g[DP_UTC_M10],
+                         g[DP_UTC_M1], g[DP_UTC_TENTHS], ok ? "" : " BAD DIGIT", ssm);
             } else {
                 snprintf(s, n, "%s%s 0x%X SDI%u %s", par, def->name, (unsigned)a429_field(w, def->lsb, def->sig),
                          (unsigned)a429_sdi(w), ssm);
@@ -245,9 +245,9 @@ static void decode(const busmon_rec_t *r, char *s, size_t n)
         }
     } else if (r->bus == BUS_IMU) {
         snprintf(s, n, "diag %04X gyro %.2f %.2f %.2f deg/s", (unsigned)spi_get_u16(&d[0]),
-                 (double)(int16_t)spi_get_u16(&d[BP_REG_BYTES * (BP_ADIS_W_GYRO + 0u)]) * (double)BP_ADIS_GYRO_LSB_DPS,
-                 (double)(int16_t)spi_get_u16(&d[BP_REG_BYTES * (BP_ADIS_W_GYRO + 1u)]) * (double)BP_ADIS_GYRO_LSB_DPS,
-                 (double)(int16_t)spi_get_u16(&d[BP_REG_BYTES * (BP_ADIS_W_GYRO + 2u)]) * (double)BP_ADIS_GYRO_LSB_DPS);
+                 (double)(int16_t)spi_get_u16(&d[BP_REG_BYTES * (BP_ADIS_W_GYRO + DP_ADIS_X)]) * (double)BP_ADIS_GYRO_LSB_DPS,
+                 (double)(int16_t)spi_get_u16(&d[BP_REG_BYTES * (BP_ADIS_W_GYRO + DP_ADIS_Y)]) * (double)BP_ADIS_GYRO_LSB_DPS,
+                 (double)(int16_t)spi_get_u16(&d[BP_REG_BYTES * (BP_ADIS_W_GYRO + DP_ADIS_Z)]) * (double)BP_ADIS_GYRO_LSB_DPS);
     } else if (r->bus == BUS_AIN) {
         snprintf(s, n, "status %04X lon %.3f V", (unsigned)spi_get_u16(&d[0]),
                  (double)ads_volts(spi_get_i24(&d[BP_ADS_WORD])));
@@ -283,14 +283,14 @@ static void hex(const busmon_rec_t *r, char *s, size_t n)
         snprintf(s, n, "%08X", (unsigned)w);
         return;
     }
-    for (i = 0; i < m && k + 3u < n; i++) {
+    for (i = 0; i < m && k + DP_MON_HEX_CHARS < n; i++) {
         k += (size_t)snprintf(s + k, n - k, i ? " %02X" : "%02X", r->data[i]);
     }
 }
 
 static void rec_json(jw_t *j, const busmon_rec_t *r)
 {
-    char id[24], hx[40], dec[200];
+    char id[DP_MON_ID_TEXT], hx[DP_MON_HEX_TEXT], dec[DP_MON_DEC_TEXT];
     id_text(r, id, sizeof(id));
     hex(r, hx, sizeof(hx));
     decode(r, dec, sizeof(dec));
@@ -466,7 +466,7 @@ size_t busmon_json(void *world, char *buf, size_t cap)
     for (b = 0; b < BUS_N; b++) {
         const dev_stat_t *s = &d->st[b];
         const bus_fault_t *f = &d->f[b];
-        char ft[48] = "";
+        char ft[DP_MON_FAULT_TEXT] = "";
         if (f->kind != BF_NONE) {
             snprintf(ft, sizeof(ft), "%s %g", buses_fault_names[f->kind], f->value);
         }
