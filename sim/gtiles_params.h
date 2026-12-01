@@ -11,6 +11,9 @@
 #ifndef SIM_GTILES_PARAMS_H
 #define SIM_GTILES_PARAMS_H
 
+#include "server_params.h"
+#include "azos/azos_types.h"
+
 /* ---- Usage file ------------------------------------------------------------------------------ */
 
 /**
@@ -245,45 +248,61 @@
 #define GTILES_ORIGIN_LOOPBACK "http://" GTILES_HOST_LOOPBACK
 
 /**
- * HTTP status codes of the endpoint.
+ * HTTP status of the endpoint for success (GET, or POST accepted).
  *
- * Source: assumed. Status: assumed.
+ * Valid range 100 .. 599. Source: standard: RFC 9110 section 15 (SRV_HTTP_OK, sim/server_params.h).
+ * Status: imported.
  */
-#define GTILES_HTTP_OK 200
+#define GTILES_HTTP_OK (SRV_HTTP_OK)
 
 /**
- * HTTP status codes of the endpoint.
+ * HTTP status of the endpoint for a malformed POST body.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 100 .. 599. Source: standard: RFC 9110 section 15 (SRV_HTTP_BAD_REQUEST,
+ * sim/server_params.h). Status: imported.
  */
-#define GTILES_HTTP_BAD_REQUEST 400
+#define GTILES_HTTP_BAD_REQUEST (SRV_HTTP_BAD_REQUEST)
 
 /**
- * HTTP status codes of the endpoint.
+ * HTTP status of the endpoint for a request from a page of another site.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 100 .. 599. Source: standard: RFC 9110 section 15 (SRV_HTTP_FORBIDDEN,
+ * sim/server_params.h). Status: imported.
  */
-#define GTILES_HTTP_FORBIDDEN 403
+#define GTILES_HTTP_FORBIDDEN (SRV_HTTP_FORBIDDEN)
 
 /**
- * HTTP status codes of the endpoint.
+ * HTTP status of the endpoint for a method other than GET or POST.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 100 .. 599. Source: standard: RFC 9110 section 15 (SRV_HTTP_NOT_ALLOWED,
+ * sim/server_params.h). Status: imported.
  */
-#define GTILES_HTTP_NOT_ALLOWED 405
+#define GTILES_HTTP_NOT_ALLOWED (SRV_HTTP_NOT_ALLOWED)
 
 /**
- * HTTP status codes of the endpoint.
+ * HTTP status of the endpoint for a body over GTILES_BODY_MAX.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 100 .. 599. Source: standard: RFC 9110 section 15 (SRV_HTTP_TOO_LARGE,
+ * sim/server_params.h). Status: imported.
  */
-#define GTILES_HTTP_TOO_LARGE 413
+#define GTILES_HTTP_TOO_LARGE (SRV_HTTP_TOO_LARGE)
 
 /**
- * HTTP status codes of the endpoint.
+ * HTTP status of the endpoint when there is no folder for the usage file, or the file cannot be
+ * read or written.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 100 .. 599. Source: standard: RFC 9110 section 15 (SRV_HTTP_UNAVAILABLE,
+ * sim/server_params.h). Status: imported.
  */
-#define GTILES_HTTP_UNAVAILABLE 503
+#define GTILES_HTTP_UNAVAILABLE (SRV_HTTP_UNAVAILABLE)
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((GTILES_HTTP_OK) >= 100) && ((GTILES_HTTP_OK) <= 599), prm_GTILES_HTTP_OK);
+AZOS_STATIC_ASSERT(((GTILES_HTTP_BAD_REQUEST) >= 100) && ((GTILES_HTTP_BAD_REQUEST) <= 599), prm_GTILES_HTTP_BAD_REQUEST);
+AZOS_STATIC_ASSERT(((GTILES_HTTP_FORBIDDEN) >= 100) && ((GTILES_HTTP_FORBIDDEN) <= 599), prm_GTILES_HTTP_FORBIDDEN);
+AZOS_STATIC_ASSERT(((GTILES_HTTP_NOT_ALLOWED) >= 100) && ((GTILES_HTTP_NOT_ALLOWED) <= 599), prm_GTILES_HTTP_NOT_ALLOWED);
+AZOS_STATIC_ASSERT(((GTILES_HTTP_TOO_LARGE) >= 100) && ((GTILES_HTTP_TOO_LARGE) <= 599), prm_GTILES_HTTP_TOO_LARGE);
+AZOS_STATIC_ASSERT(((GTILES_HTTP_UNAVAILABLE) >= 100) && ((GTILES_HTTP_UNAVAILABLE) <= 599), prm_GTILES_HTTP_UNAVAILABLE);
 
 #endif /* SIM_GTILES_PARAMS_H */
