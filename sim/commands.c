@@ -14,12 +14,14 @@
 #include "drivetrain_params.h"
 #include "mission.h"
 
-#define PI 3.14159265358979323846
 #define N_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
-const char *const sim_sw_names[3] = { "OFF", "IDLE", "FLY" };
+const char *const sim_sw_names[HAL_ENG_SW_FLY + 1] = { "OFF", "IDLE", "FLY" };
 const char *const sim_act_names[HELI_ACTS] = { "fwd", "left", "right", "tail" };
-const char *const sim_lane_fault_names[4] = { "none", "halt", "hardover", "babble" };
+const char *const sim_lane_fault_names[LF_BABBLE + 1] = { "none", "halt", "hardover", "babble" };
+
+/** Separator of the two times of a window (`at 20..90`). */
+static const char k_window[] = "..";
 const char *const sim_env_presets[] = { "calm", "breezy", "gusty", "storm", "hot_high", "fog", "night", "cold", NULL };
 
 static const char *const k_buttons[] = { "ap_alt", "ap_hdg", "ap_spd", "ap_nav", "hover", "auto_to",
@@ -67,7 +69,7 @@ static int lane_of(const char *s)
 
 double sim_density_altitude(double sigma)
 {
-    return 44330.8 * (1.0 - pow((sigma > 0.05) ? sigma : 0.05, 0.234969));
+    return CMD_DA_SCALE_M * (1.0 - pow((sigma > CMD_DA_SIGMA_MIN) ? sigma : CMD_DA_SIGMA_MIN, CMD_DA_EXPONENT));
 }
 
 /* ---- Faults ----------------------------------------------------------------------------------- */
@@ -82,17 +84,18 @@ double sim_density_altitude(double sigma)
 static int cmd_fault_drivetrain(world_t *w, char **tok, int n)
 {
     dt_faults_t *f = &w->dt.f;
-    const char *sys = tok[1], *unit = tok[2], *mode = tok[3];
+    const char *sys = tok[1], *unit = tok[CMD_FAULT_UNIT], *mode = tok[CMD_FAULT_MODE];
     bool none = strcmp(mode, "none") == 0;
     int e = (unit[0] >= '1' && unit[0] <= '2' && unit[1] == '\0') ? unit[0] - '1' : -1;
     double v = DT_LEAK_DEFAULT_KGH;
     if (strcmp(sys, "fuel") == 0) {
         if (strcmp(unit, "main") == 0) {
-            if (!none && (strcmp(mode, "leak") != 0 || n > 5 || (n == 5 && !num(tok[4], &v)))) return 0;
-            if (none && n != 4) return 0;
+            if (!none && (strcmp(mode, "leak") != 0 || n > CMD_FAULT_WORDS_VALUE ||
+                          (n == CMD_FAULT_WORDS_VALUE && !num(tok[CMD_FAULT_VALUE], &v)))) return 0;
+            if (none && n != CMD_FAULT_WORDS) return 0;
             f->leak_kgh = none ? 0.0 : clampd(v, 0.0, DT_LEAK_MAX_KGH);
         } else {
-            if (e < 0 || n != 4) return 0;
+            if (e < 0 || n != CMD_FAULT_WORDS) return 0;
             if (none) {
                 f->boost_fail[e] = f->xfer_fail[e] = f->filter_clog[e] = f->starve[e] = false;
                 w->dt.clog[e] = 0.0;
@@ -103,7 +106,7 @@ static int cmd_fault_drivetrain(world_t *w, char **tok, int n)
             else return 0;
         }
     } else if (strcmp(sys, "oil") == 0) {
-        if (n != 4) return 0;
+        if (n != CMD_FAULT_WORDS) return 0;
         if (strcmp(unit, "mgb") == 0) {
             if (!none && strcmp(mode, "loss") != 0) return 0;
             f->mgb_oil_loss = !none;
@@ -124,9 +127,9 @@ static int cmd_fault_drivetrain(world_t *w, char **tok, int n)
         }
     } else if (strcmp(sys, "chip") == 0) {
         bool on = strcmp(mode, "on") == 0;
-        if (n != 4 || (!on && !none)) return 0;
+        if (n != CMD_FAULT_WORDS || (!on && !none)) return 0;
         if (strcmp(unit, "eng1") == 0 || strcmp(unit, "eng2") == 0) {
-            int k = unit[3] - '1';
+            int k = unit[CMD_ENG_NAME_DIGIT] - '1';
             f->chip_eng[k] = on;
             if (none) {
                 w->dt.eng_distress[k] = 0.0;
@@ -145,11 +148,11 @@ static int cmd_fault_drivetrain(world_t *w, char **tok, int n)
             return 0;
         }
     } else if (strcmp(sys, "freewheel") == 0) {
-        if (e < 0 || n != 4 || (!none && strcmp(mode, "slip") != 0)) return 0;
+        if (e < 0 || n != CMD_FAULT_WORDS || (!none && strcmp(mode, "slip") != 0)) return 0;
         f->freewheel[e] = !none;
     } else if (strcmp(sys, "vib") == 0) {
         bool on = strcmp(mode, "on") == 0;
-        if (n != 4 || (!on && !none)) return 0;
+        if (n != CMD_FAULT_WORDS || (!on && !none)) return 0;
         if (strcmp(unit, "mr") == 0) {
             f->vib_mr = on;
         } else if (strcmp(unit, "tr") == 0) {
@@ -164,8 +167,8 @@ static int cmd_fault_drivetrain(world_t *w, char **tok, int n)
     } else {
         return -1;
     }
-    world_event(w, none ? "INFO" : "WARN", "Injected: %s %s %s%s%s", sys, unit, mode, (n == 5) ? " " : "",
-                (n == 5) ? tok[4] : "");
+    world_event(w, none ? "INFO" : "WARN", "Injected: %s %s %s%s%s", sys, unit, mode,
+                (n == CMD_FAULT_WORDS_VALUE) ? " " : "", (n == CMD_FAULT_WORDS_VALUE) ? tok[CMD_FAULT_VALUE] : "");
     return 1;
 }
 
@@ -173,7 +176,7 @@ static bool cmd_fault(world_t *w, char **tok, int n)
 {
     double v = 0.0;
     int i, k;
-    if (n == 2 && strcmp(tok[1], "clear") == 0) {
+    if (n == CMD_WORDS_NOARG && strcmp(tok[1], "clear") == 0) {
         for (i = 0; i < (int)HAL_LANES; i++) {
             memset(w->lane[i].sf, 0, sizeof(w->lane[i].sf));
             w->lane[i].lane_fault = LF_NONE;
@@ -191,15 +194,15 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         world_event(w, "INFO", "All injected faults removed");
         return true;
     }
-    if (n == 2 && strcmp(tok[1], "random") == 0) {
+    if (n == CMD_WORDS_NOARG && strcmp(tok[1], "random") == 0) {
         int pick = (int)(world_random(w) * (double)N_OF(k_random_faults));
         if (pick >= N_OF(k_random_faults)) pick = N_OF(k_random_faults) - 1;
         world_event(w, "WARN", "Random failure");
         return sim_command(w, k_random_faults[pick]);
     }
-    if (n == 3 && strcmp(tok[1], "tr") == 0) {
-        if (strcmp(tok[2], "drive") == 0) w->tr_drive_fail = true;
-        else if (strcmp(tok[2], "none") == 0) w->tr_drive_fail = false;
+    if (n == CMD_WORDS_1ARG && strcmp(tok[1], "tr") == 0) {
+        if (strcmp(tok[CMD_ARG1], "drive") == 0) w->tr_drive_fail = true;
+        else if (strcmp(tok[CMD_ARG1], "none") == 0) w->tr_drive_fail = false;
         else return false;
         world_event(w, w->tr_drive_fail ? "WARN" : "INFO", "Injected: tail rotor %s",
                     w->tr_drive_fail ? "drive failure" : "drive restored");
@@ -207,9 +210,9 @@ static bool cmd_fault(world_t *w, char **tok, int n)
     }
     {
         bool ok = false;
-        if (n >= 2 && sensors_fault(w, tok, n, &ok)) return ok; /* raw-sensor faults (sim/sensors.c) */
+        if (n >= CMD_WORDS_NOARG && sensors_fault(w, tok, n, &ok)) return ok; /* raw-sensor faults (sim/sensors.c) */
     }
-    if (n < 4) return false;
+    if (n < CMD_FAULT_WORDS) return false;
     {
         int r = cmd_fault_drivetrain(w, tok, n);
         if (r >= 0) return r > 0;
@@ -220,13 +223,14 @@ static bool cmd_fault(world_t *w, char **tok, int n)
            processor's time: "overrun <us>" keeps the processor busy in the next IMU read of the
            lane (a budget overrun), "stall <us>" blocks it there without using the processor
            (a missed frame deadline when the backplane runs in real time). */
-        int l = lane_of(tok[2]);
+        int l = lane_of(tok[CMD_FAULT_UNIT]);
         sim_lane_t *L = (l >= 0) ? &w->lane[l] : NULL;
-        if (L == NULL || n > 5) return false;
-        if (strcmp(tok[3], "trap") == 0 && n == 4) {
+        if (L == NULL || n > CMD_FAULT_OS_TOKENS) return false;
+        if (strcmp(tok[CMD_FAULT_OS_WHAT], "trap") == 0 && n == CMD_FAULT_WORDS) {
             azos_port_host_trap(&L->host);
-        } else if (strcmp(tok[3], "cpu") == 0) {
-            if (azos_cbit_cpu_inject(&L->os, (azos_u8)((n == 5) ? atoi(tok[4]) : 1)) != AZOS_OK) return false;
+        } else if (strcmp(tok[CMD_FAULT_OS_WHAT], "cpu") == 0) {
+            if (azos_cbit_cpu_inject(&L->os, (azos_u8)((n == CMD_FAULT_OS_TOKENS) ? atoi(tok[CMD_FAULT_OS_VALUE]) : 1)) !=
+                AZOS_OK) return false;
         } else if (strcmp(tok[CMD_FAULT_OS_WHAT], "overrun") == 0 ||
                    strcmp(tok[CMD_FAULT_OS_WHAT], "stall") == 0) {
             int us = (n == CMD_FAULT_OS_TOKENS) ? atoi(tok[CMD_FAULT_OS_VALUE]) : 0;
@@ -239,121 +243,124 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         } else {
             return false;
         }
-        world_event(w, "WARN", "Injected: lane %c AZOS %s", 'A' + l, tok[3]);
+        world_event(w, "WARN", "Injected: lane %c AZOS %s", 'A' + l, tok[CMD_FAULT_OS_WHAT]);
         return true;
     }
     if (strcmp(tok[1], "lane") == 0) {
-        int l = lane_of(tok[2]);
-        int m = find(sim_lane_fault_names, 4, tok[3]);
-        if (l < 0 || m < 0 || n != 4) return false;
+        int l = lane_of(tok[CMD_FAULT_UNIT]);
+        int m = find(sim_lane_fault_names, N_OF(sim_lane_fault_names), tok[CMD_FAULT_MODE]);
+        if (l < 0 || m < 0 || n != CMD_FAULT_WORDS) return false;
         w->lane[l].lane_fault = (uint8_t)m;
-        world_event(w, m ? "WARN" : "INFO", "Injected: lane %c processor %s", 'A' + l, tok[3]);
+        world_event(w, m ? "WARN" : "INFO", "Injected: lane %c processor %s", 'A' + l, tok[CMD_FAULT_MODE]);
         return true;
     }
     if (strcmp(tok[1], "eng") == 0 || strcmp(tok[1], "hyd") == 0) {
-        int e = atoi(tok[2]) - 1;
-        if (e < 0 || e > 1 || n != 4 || tok[2][1] != '\0') return false;
+        const char *mode = tok[CMD_FAULT_MODE];
+        int e = atoi(tok[CMD_FAULT_UNIT]) - 1;
+        if (e < 0 || e > 1 || n != CMD_FAULT_WORDS || tok[CMD_FAULT_UNIT][1] != '\0') return false;
         if (strcmp(tok[1], "eng") == 0) {
-            if (strcmp(tok[3], "none") == 0) {
+            if (strcmp(mode, "none") == 0) {
                 w->eng_flameout[e] = false;
                 w->eng_hotstart[e] = false;
                 w->eng_hungstart[e] = false;
-            } else if (strcmp(tok[3], "flameout") == 0) {
+            } else if (strcmp(mode, "flameout") == 0) {
                 w->eng_flameout[e] = true;
-            } else if (strcmp(tok[3], "blowout") == 0) {
-                w->eng_blowout[e] = (int)(WORLD_STEPS_PER_S / 5u);
-            } else if (strcmp(tok[3], "hotstart") == 0) {
+            } else if (strcmp(mode, "blowout") == 0) {
+                w->eng_blowout[e] = (int)(WORLD_STEPS_PER_S / CMD_ENG_BLOWOUT_DIV);
+            } else if (strcmp(mode, "hotstart") == 0) {
                 w->eng_hotstart[e] = true;
-            } else if (strcmp(tok[3], "hungstart") == 0) {
+            } else if (strcmp(mode, "hungstart") == 0) {
                 w->eng_hungstart[e] = true;
             } else {
                 return false;
             }
         } else {
-            if (strcmp(tok[3], "none") == 0) w->hyd_fail[e] = false;
-            else if (strcmp(tok[3], "fail") == 0) w->hyd_fail[e] = true;
+            if (strcmp(mode, "none") == 0) w->hyd_fail[e] = false;
+            else if (strcmp(mode, "fail") == 0) w->hyd_fail[e] = true;
             else return false;
         }
-        world_event(w, strcmp(tok[3], "none") ? "WARN" : "INFO", "Injected: %s %d %s", tok[1], e + 1, tok[3]);
+        world_event(w, strcmp(mode, "none") ? "WARN" : "INFO", "Injected: %s %d %s", tok[1], e + 1, mode);
         return true;
     }
     if (strcmp(tok[1], "act") == 0) {
-        int a = find(sim_act_names, HELI_ACTS, tok[2]);
+        const char *mode = tok[CMD_FAULT_MODE];
+        int a = find(sim_act_names, HELI_ACTS, tok[CMD_FAULT_UNIT]);
         act_unit_t *u;
-        if (a < 0 || n != 4) return false;
+        if (a < 0 || n != CMD_FAULT_WORDS) return false;
         u = &w->acts.u[a];
-        if (strcmp(tok[3], "none") == 0) {
+        if (strcmp(mode, "none") == 0) {
             w->act_fault[a] = 0;
             u->f_spool_jam = false;
             u->spool_jammed = false;
             u->xsec = 0.0;
             u->f_bypass[0] = u->f_bypass[1] = false;
-        } else if (strcmp(tok[3], "jam") == 0) {
-            w->act_fault[a] = 1;
-        } else if (strcmp(tok[3], "slow") == 0) {
-            w->act_fault[a] = 2;
-        } else if (u->kind == ACT_KIND_EHSA && strcmp(tok[3], "spool") == 0) {
+        } else if (strcmp(mode, "jam") == 0) {
+            w->act_fault[a] = CMD_ACT_FAULT_JAM;
+        } else if (strcmp(mode, "slow") == 0) {
+            w->act_fault[a] = CMD_ACT_FAULT_SLOW;
+        } else if (u->kind == ACT_KIND_EHSA && strcmp(mode, "spool") == 0) {
             u->f_spool_jam = true;
-        } else if (u->kind == ACT_KIND_EHSA && strcmp(tok[3], "bypass1") == 0) {
+        } else if (u->kind == ACT_KIND_EHSA && strcmp(mode, "bypass1") == 0) {
             u->f_bypass[0] = true;
-        } else if (u->kind == ACT_KIND_EHSA && strcmp(tok[3], "bypass2") == 0) {
+        } else if (u->kind == ACT_KIND_EHSA && strcmp(mode, "bypass2") == 0) {
             u->f_bypass[1] = true;
         } else {
             return false;
         }
-        world_event(w, strcmp(tok[3], "none") ? "WARN" : "INFO", "Injected: actuator %s %s", tok[2], tok[3]);
+        world_event(w, strcmp(mode, "none") ? "WARN" : "INFO", "Injected: actuator %s %s", tok[CMD_FAULT_UNIT], mode);
         return true;
     }
     if (strcmp(tok[1], "mce") == 0) {
         /* fault mce <act> <lane> <failure|none> [value] */
-        int a = find(sim_act_names, HELI_ACTS, tok[2]);
-        int l = (n >= 4) ? lane_of(tok[3]) : -1;
-        int f = (n >= 5) ? find(act_mce_fault_names, MCE_F_COUNT, tok[4]) : -1;
+        int a = find(sim_act_names, HELI_ACTS, tok[CMD_FAULT_UNIT]);
+        int l = (n > CMD_MCE_LANE) ? lane_of(tok[CMD_MCE_LANE]) : -1;
+        int f = (n > CMD_MCE_FAILURE) ? find(act_mce_fault_names, MCE_F_COUNT, tok[CMD_MCE_FAILURE]) : -1;
+        bool value = (n == CMD_MCE_WORDS_VALUE);
         act_unit_t *u;
         mce_fault_t *cf;
-        if (a < 0 || l < 0 || n < 5 || n > 6) return false;
-        if (n == 6 && !num(tok[5], &v)) return false;
+        if (a < 0 || l < 0 || n < CMD_MCE_WORDS || n > CMD_MCE_WORDS_VALUE) return false;
+        if (value && !num(tok[CMD_MCE_VALUE], &v)) return false;
         u = &w->acts.u[a];
         cf = &u->cf[l];
-        if (strcmp(tok[4], "none") == 0) {
+        if (strcmp(tok[CMD_MCE_FAILURE], "none") == 0) {
             bool was_halted = cf->on[MCE_F_HALT];
             memset(cf, 0, sizeof(*cf));
             if (was_halted && u->ch[l].powered) {
                 mce_power_up(&u->ch[l]); /* the processor restarts */
             }
-        } else if (f < 0 || (n == 6 && f != MCE_F_ISENSE && f != MCE_F_OVERTEMP)) {
+        } else if (f < 0 || (value && f != MCE_F_ISENSE && f != MCE_F_OVERTEMP)) {
             return false;
         } else {
             cf->on[f] = true;
             if (f == MCE_F_ISENSE) {
-                cf->isense_bias = (n == 6) ? v : (u->kind == ACT_KIND_EMA ? ACT_FLT_EMA_ISENSE_BIAS : ACT_FLT_DDV_ISENSE_BIAS);
+                cf->isense_bias = value ? v : (u->kind == ACT_KIND_EMA ? ACT_FLT_EMA_ISENSE_BIAS : ACT_FLT_DDV_ISENSE_BIAS);
             } else if (f == MCE_F_OVERTEMP) {
-                cf->overtemp_rate = (n == 6) ? v : ACT_FLT_OVERTEMP_RATE;
+                cf->overtemp_rate = value ? v : ACT_FLT_OVERTEMP_RATE;
             }
         }
-        world_event(w, strcmp(tok[4], "none") ? "WARN" : "INFO", "Injected: MCE %s channel %c %s%s%s", tok[2],
-                    'A' + l, tok[4], n == 6 ? " " : "", n == 6 ? tok[5] : "");
+        world_event(w, strcmp(tok[CMD_MCE_FAILURE], "none") ? "WARN" : "INFO", "Injected: MCE %s channel %c %s%s%s",
+                    tok[CMD_FAULT_UNIT], 'A' + l, tok[CMD_MCE_FAILURE], value ? " " : "", value ? tok[CMD_MCE_VALUE] : "");
         return true;
     }
     for (k = 0; k < SF_COUNT; k++) {
         if (strcmp(tok[1], world_sensor_name((uint8_t)k)) == 0) break;
     }
     {
-        int l = lane_of(tok[2]);
+        int l = lane_of(tok[CMD_FAULT_UNIT]);
         int m;
         sensor_fault_t *f;
         for (m = 0; m < FM_COUNT; m++) {
-            if (strcmp(tok[3], world_mode_name((uint8_t)m)) == 0) break;
+            if (strcmp(tok[CMD_FAULT_MODE], world_mode_name((uint8_t)m)) == 0) break;
         }
-        if (k == SF_COUNT || l < 0 || m == FM_COUNT || n > 5) return false;
-        if (n == 5 && !num(tok[4], &v)) return false;
+        if (k == SF_COUNT || l < 0 || m == FM_COUNT || n > CMD_FAULT_WORDS_VALUE) return false;
+        if (n == CMD_FAULT_WORDS_VALUE && !num(tok[CMD_FAULT_VALUE], &v)) return false;
         f = &w->lane[l].sf[k];
         f->mode = (uint8_t)m;
         f->value = v;
-        f->t0 = (double)(w->ms - w->epoch_ms) / 1000.0;
+        f->t0 = (double)(w->ms - w->epoch_ms) / CMD_MS_PER_S;
         f->frozen = false;
-        world_event(w, m ? "WARN" : "INFO", "Injected: %s lane %c %s%s%s", tok[1], 'A' + l, tok[3],
-                    n == 5 ? " " : "", n == 5 ? tok[4] : "");
+        world_event(w, m ? "WARN" : "INFO", "Injected: %s lane %c %s%s%s", tok[1], 'A' + l, tok[CMD_FAULT_MODE],
+                    n == CMD_FAULT_WORDS_VALUE ? " " : "", n == CMD_FAULT_WORDS_VALUE ? tok[CMD_FAULT_VALUE] : "");
     }
     return true;
 }
@@ -374,23 +381,30 @@ static bool env_preset(world_t *w, const char *name)
     if (find(sim_env_presets, N_OF(sim_env_presets) - 1, name) < 0) return false;
     env_reset(w);
     if (strcmp(name, "breezy") == 0) {
-        w->wind_from = 270.0; w->wind_speed = 8.0; w->turb = 0.15; e->shear = 0.14;
+        w->wind_from = CMD_BREEZY_WIND_FROM_DEG; w->wind_speed = CMD_BREEZY_WIND_MPS; w->turb = CMD_BREEZY_TURB;
+        e->shear = CMD_BREEZY_SHEAR;
     } else if (strcmp(name, "gusty") == 0) {
-        w->wind_from = 250.0; w->wind_speed = 12.0; w->turb = 0.35; e->shear = 0.14;
-        e->gust_amp = 8.0; e->gust_period = 6.0; e->cloud_cover = 0.6; e->cloud_base = 900.0;
+        w->wind_from = CMD_GUSTY_WIND_FROM_DEG; w->wind_speed = CMD_GUSTY_WIND_MPS; w->turb = CMD_GUSTY_TURB;
+        e->shear = CMD_GUSTY_SHEAR;
+        e->gust_amp = CMD_GUSTY_GUST_MPS; e->gust_period = CMD_GUSTY_GUST_PERIOD_S;
+        e->cloud_cover = CMD_GUSTY_CLOUD_COVER; e->cloud_base = CMD_GUSTY_CLOUD_BASE_M;
     } else if (strcmp(name, "storm") == 0) {
-        w->wind_from = 230.0; w->wind_speed = 16.0; w->turb = 0.6; e->shear = 0.16;
-        e->gust_amp = 10.0; e->gust_period = 5.0; e->vis = 3000.0; e->cloud_base = 400.0;
-        e->cloud_cover = 0.95; e->rain = 0.8; e->hour = 17.0;
+        w->wind_from = CMD_STORM_WIND_FROM_DEG; w->wind_speed = CMD_STORM_WIND_MPS; w->turb = CMD_STORM_TURB;
+        e->shear = CMD_STORM_SHEAR;
+        e->gust_amp = CMD_STORM_GUST_MPS; e->gust_period = CMD_STORM_GUST_PERIOD_S; e->vis = CMD_STORM_VIS_M;
+        e->cloud_base = CMD_STORM_CLOUD_BASE_M; e->cloud_cover = CMD_STORM_CLOUD_COVER; e->rain = CMD_STORM_RAIN;
+        e->hour = CMD_STORM_HOUR;
     } else if (strcmp(name, "hot_high") == 0) {
-        e->oat = 30.0; e->elev = 2000.0; w->wind_from = 200.0; w->wind_speed = 3.0;
+        e->oat = CMD_HOT_HIGH_OAT_C; e->elev = CMD_HOT_HIGH_ELEV_M; w->wind_from = CMD_HOT_HIGH_WIND_FROM_DEG;
+        w->wind_speed = CMD_HOT_HIGH_WIND_MPS;
     } else if (strcmp(name, "fog") == 0) {
-        e->vis = 400.0; e->cloud_base = 120.0; e->cloud_cover = 1.0; e->oat = 8.0;
-        w->wind_from = 90.0; w->wind_speed = 2.0; e->hour = 8.0;
+        e->vis = CMD_FOG_VIS_M; e->cloud_base = CMD_FOG_CLOUD_BASE_M; e->cloud_cover = 1.0; e->oat = CMD_FOG_OAT_C;
+        w->wind_from = CMD_FOG_WIND_FROM_DEG; w->wind_speed = CMD_FOG_WIND_MPS; e->hour = CMD_FOG_HOUR;
     } else if (strcmp(name, "night") == 0) {
-        e->hour = 22.5; e->oat = 10.0; e->cloud_cover = 0.1;
+        e->hour = CMD_NIGHT_HOUR; e->oat = CMD_NIGHT_OAT_C; e->cloud_cover = CMD_NIGHT_CLOUD_COVER;
     } else if (strcmp(name, "cold") == 0) {
-        e->oat = -25.0; w->wind_from = 340.0; w->wind_speed = 6.0; e->cloud_cover = 0.3;
+        e->oat = CMD_COLD_OAT_C; w->wind_from = CMD_COLD_WIND_FROM_DEG; w->wind_speed = CMD_COLD_WIND_MPS;
+        e->cloud_cover = CMD_COLD_CLOUD_COVER;
     }
     world_event(w, "INFO", "Weather: %s", name);
     return true;
@@ -400,100 +414,101 @@ static bool cmd_env(world_t *w, char **tok, int n)
 {
     world_env_t *e = &w->env;
     double a, b, c, d;
-    if (n < 2) return false;
-    if (strcmp(tok[1], "wind") == 0 && n == 5 && num(tok[2], &a) && num(tok[3], &b) && num(tok[4], &c)) {
-        w->wind_from = fmod(fmod(a, 360.0) + 360.0, 360.0);
-        w->wind_speed = clampd(b, 0.0, 40.0);
+    if (n < CMD_WORDS_NOARG) return false;
+    if (strcmp(tok[1], "wind") == 0 && n == CMD_WORDS_3ARG && num(tok[CMD_ARG1], &a) && num(tok[CMD_ARG2], &b) &&
+        num(tok[CMD_ARG3], &c)) {
+        w->wind_from = fmod(fmod(a, CMD_TURN_DEG) + CMD_TURN_DEG, CMD_TURN_DEG);
+        w->wind_speed = clampd(b, 0.0, CMD_WIND_MAX_MPS);
         w->turb = clampd(c, 0.0, 1.0);
         world_event(w, "INFO", "Wind from %.0f deg at %.1f m/s, turbulence %.2f", w->wind_from, w->wind_speed, w->turb);
         return true;
     }
-    if (strcmp(tok[1], "shear") == 0 && n == 3 && num(tok[2], &a)) {
-        e->shear = clampd(a, 0.0, 0.5);
+    if (strcmp(tok[1], "shear") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
+        e->shear = clampd(a, 0.0, CMD_SHEAR_MAX);
         world_event(w, "INFO", "Wind shear exponent %.2f (wind at 100 m %.1f x surface)", e->shear,
-                    pow(10.0, e->shear));
+                    pow(CMD_SHEAR_RATIO, e->shear));
         return true;
     }
-    if (strcmp(tok[1], "gust") == 0 && n == 4 && num(tok[2], &a) && num(tok[3], &b)) {
-        e->gust_amp = clampd(a, 0.0, 25.0);
-        e->gust_period = clampd(b, 1.0, 120.0);
+    if (strcmp(tok[1], "gust") == 0 && n == CMD_WORDS_2ARG && num(tok[CMD_ARG1], &a) && num(tok[CMD_ARG2], &b)) {
+        e->gust_amp = clampd(a, 0.0, CMD_GUST_MAX_MPS);
+        e->gust_period = clampd(b, 1.0, CMD_GUST_PERIOD_MAX_S);
         e->gust_t = -1.0;
         e->gust_next = world_time(w) + e->gust_period * world_random(w);
         world_event(w, "INFO", "Gusts up to %.0f m/s every %.0f s on average", e->gust_amp, e->gust_period);
         return true;
     }
-    if (strcmp(tok[1], "temp") == 0 && n == 3 && num(tok[2], &a)) {
-        e->oat = clampd(a, -50.0, 55.0);
+    if (strcmp(tok[1], "temp") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
+        e->oat = clampd(a, CMD_OAT_MIN_C, CMD_OAT_MAX_C);
         world_event(w, "INFO", "Outside air temperature %.0f deg C", e->oat);
         return true;
     }
-    if (strcmp(tok[1], "elev") == 0 && n == 3 && num(tok[2], &a)) {
-        e->elev = clampd(a, -400.0, 5000.0);
+    if (strcmp(tok[1], "elev") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
+        e->elev = clampd(a, GEO_ENV_ELEV_MIN_M, GEO_ENV_ELEV_MAX_M);
         world_event(w, "INFO", "Field elevation %.0f m", e->elev);
         return true;
     }
-    if (strcmp(tok[1], "vis") == 0 && n == 3 && num(tok[2], &a)) {
-        e->vis = clampd(a, 50.0, 50000.0);
+    if (strcmp(tok[1], "vis") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
+        e->vis = clampd(a, CMD_VIS_MIN_M, CMD_VIS_MAX_M);
         world_event(w, "INFO", "Visibility %.0f m", e->vis);
         return true;
     }
-    if (strcmp(tok[1], "cloud") == 0 && n == 4 && num(tok[2], &a) && num(tok[3], &b)) {
-        e->cloud_base = clampd(a, 30.0, 6000.0);
+    if (strcmp(tok[1], "cloud") == 0 && n == CMD_WORDS_2ARG && num(tok[CMD_ARG1], &a) && num(tok[CMD_ARG2], &b)) {
+        e->cloud_base = clampd(a, CMD_CLOUD_BASE_MIN_M, CMD_CLOUD_BASE_MAX_M);
         e->cloud_cover = clampd(b, 0.0, 1.0);
-        world_event(w, "INFO", "Cloud base %.0f m, cover %.0f %%", e->cloud_base, 100.0 * e->cloud_cover);
+        world_event(w, "INFO", "Cloud base %.0f m, cover %.0f %%", e->cloud_base, CMD_PCT * e->cloud_cover);
         return true;
     }
-    if (strcmp(tok[1], "rain") == 0 && n == 3 && num(tok[2], &a)) {
+    if (strcmp(tok[1], "rain") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
         e->rain = clampd(a, 0.0, 1.0);
-        world_event(w, "INFO", "Rain %.0f %%", 100.0 * e->rain);
+        world_event(w, "INFO", "Rain %.0f %%", CMD_PCT * e->rain);
         return true;
     }
-    if (strcmp(tok[1], "time") == 0 && n == 3 && num(tok[2], &a)) {
-        e->hour = fmod(fmod(a, 24.0) + 24.0, 24.0);
-        world_event(w, "INFO", "Time of day %02d:%02d", (int)e->hour, (int)(fmod(e->hour, 1.0) * 60.0));
+    if (strcmp(tok[1], "time") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
+        e->hour = fmod(fmod(a, CMD_H_PER_DAY) + CMD_H_PER_DAY, CMD_H_PER_DAY);
+        world_event(w, "INFO", "Time of day %02d:%02d", (int)e->hour, (int)(fmod(e->hour, 1.0) * CMD_MIN_PER_H));
         return true;
     }
-    if (strcmp(tok[1], "microburst") == 0 && n >= 3) {
-        int at = 2;
-        if (strcmp(tok[2], "off") == 0 && n == 3) {
+    if (strcmp(tok[1], "microburst") == 0 && n >= CMD_WORDS_1ARG) {
+        int at = CMD_ARG1;
+        if (strcmp(tok[CMD_ARG1], "off") == 0 && n == CMD_WORDS_1ARG) {
             e->mb_on = false;
             world_event(w, "INFO", "Microburst removed");
             return true;
         }
-        if (strcmp(tok[2], "ahead") == 0 && n >= 4 && num(tok[3], &a)) {
-            double dist = clampd(a, 0.0, 20000.0);
+        if (strcmp(tok[CMD_ARG1], "ahead") == 0 && n >= CMD_WORDS_2ARG && num(tok[CMD_MB_ARG_DIST], &a)) {
+            double dist = clampd(a, 0.0, CMD_MB_DIST_MAX_M);
             e->mb_n = w->heli.pos[0] + dist * cos(w->heli.psi);
             e->mb_e = w->heli.pos[1] + dist * sin(w->heli.psi);
-            at = 4;
-        } else if (n >= 4 && num(tok[2], &a) && num(tok[3], &b)) {
+            at = CMD_MB_OPTIONS;
+        } else if (n >= CMD_WORDS_2ARG && num(tok[CMD_ARG1], &a) && num(tok[CMD_ARG2], &b)) {
             e->mb_n = a;
             e->mb_e = b;
-            at = 4;
+            at = CMD_MB_OPTIONS;
         } else {
             return false;
         }
-        c = 400.0;
-        d = 6.0;
+        c = CMD_MB_RADIUS_M;
+        d = CMD_MB_SPEED_MPS;
         if (n > at && !num(tok[at], &c)) return false;
         if (n > at + 1 && !num(tok[at + 1], &d)) return false;
-        if (n > at + 2) return false;
-        e->mb_radius = clampd(c, 100.0, 2000.0);
-        e->mb_speed = clampd(d, 1.0, 25.0);
+        if (n > at + CMD_MB_OPTIONS_MAX) return false;
+        e->mb_radius = clampd(c, CMD_MB_RADIUS_MIN_M, CMD_MB_RADIUS_MAX_M);
+        e->mb_speed = clampd(d, 1.0, CMD_MB_SPEED_MAX_MPS);
         e->mb_on = true;
         world_event(w, "WARN", "Microburst at N %.0f E %.0f: core %.0f m, downdraft %.0f m/s", e->mb_n, e->mb_e,
                     e->mb_radius, e->mb_speed);
         return true;
     }
-    if (strcmp(tok[1], "preset") == 0 && n == 3) {
-        return env_preset(w, tok[2]);
+    if (strcmp(tok[1], "preset") == 0 && n == CMD_WORDS_1ARG) {
+        return env_preset(w, tok[CMD_ARG1]);
     }
-    if (strcmp(tok[1], "reset") == 0 && n == 2) {
+    if (strcmp(tok[1], "reset") == 0 && n == CMD_WORDS_NOARG) {
         env_reset(w);
         drivetrain_set_load(&w->dt, DT_FUEL_DEFAULT_KG, false); /* full tanks at the next start */
         world_event(w, "INFO", "Weather reset: ISA, calm, clear");
         return true;
     }
-    if (strcmp(tok[1], "fuel") == 0 && n == 3 && num(tok[2], &a)) {
+    if (strcmp(tok[1], "fuel") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
         drivetrain_set_load(&w->dt, a, true);
         world_event(w, "INFO", "Fuel on board %.0f kg (also at the next start)", w->dt.load_kg);
         return true;
@@ -506,7 +521,7 @@ static bool cmd_env(world_t *w, char **tok, int n)
 /** Load a terrain grid made for the present origin; false (and a WARN event) when it cannot. */
 static bool terrain_from_file(world_t *w, const char *path)
 {
-    char err[256];
+    char err[CMD_TERRAIN_ERR_TEXT];
     terrain_t t;
     terrain_init(&t);
     if (!terrain_load(&t, path, w->geo_elev, err, sizeof(err))) {
@@ -523,7 +538,7 @@ static bool terrain_from_file(world_t *w, const char *path)
     w->terrain = t; /* takes the grid */
     w->off_grid = false;
     world_event(w, "INFO", "Terrain: %d x %d points at %.0f m (%.1f x %.1f km), %.0f to %.0f m above the origin",
-                t.nx, t.ny, t.spacing, (t.nx - 1) * t.spacing / 1000.0, (t.ny - 1) * t.spacing / 1000.0, t.h_min,
+                t.nx, t.ny, t.spacing, (t.nx - 1) * t.spacing / CMD_M_PER_KM, (t.ny - 1) * t.spacing / CMD_M_PER_KM, t.h_min,
                 t.h_max);
     return true;
 }
@@ -531,19 +546,21 @@ static bool terrain_from_file(world_t *w, const char *path)
 static bool cmd_geo(world_t *w, char **tok, int n)
 {
     double lat, lon, elev;
-    if (n >= 5 && strcmp(tok[1], "origin") == 0 && num(tok[2], &lat) && num(tok[3], &lon) && num(tok[4], &elev)) {
+    if (n >= CMD_WORDS_3ARG && strcmp(tok[1], "origin") == 0 && num(tok[CMD_ARG1], &lat) && num(tok[CMD_ARG2], &lon) &&
+        num(tok[CMD_ARG3], &elev)) {
         char name[sizeof(w->geo_name)] = "";
-        char path[400];
+        char path[CMD_TERRAIN_PATH];
         int i, skipped = 0;
         terrain_find_t found;
         if (fabs(lat) > GEO_MAX_LAT_DEG || fabs(lon) > GEO_MAX_LON_DEG || elev < GEO_MIN_ELEV_M || elev > GEO_MAX_ELEV_M) {
             world_event(w, "WARN", "Origin refused: %s %s %s is outside lat +-%.0f, lon +-%.0f, elevation %.0f..%.0f m",
-                        tok[2], tok[3], tok[4], GEO_MAX_LAT_DEG, GEO_MAX_LON_DEG, GEO_MIN_ELEV_M, GEO_MAX_ELEV_M);
+                        tok[CMD_ARG1], tok[CMD_ARG2], tok[CMD_ARG3], GEO_MAX_LAT_DEG, GEO_MAX_LON_DEG, GEO_MIN_ELEV_M,
+                        GEO_MAX_ELEV_M);
             return false;
         }
-        for (i = 5; i < n; i++) {
-            if (strlen(name) + strlen(tok[i]) + 2u > sizeof(name)) break;
-            if (i > 5) strcat(name, " ");
+        for (i = CMD_GEO_NAME; i < n; i++) {
+            if (strlen(name) + strlen(tok[i]) + SCN_JOIN_EXTRA > sizeof(name)) break;
+            if (i > CMD_GEO_NAME) strcat(name, " ");
             strcat(name, tok[i]);
         }
         w->geo_lat = lat;
@@ -575,13 +592,13 @@ static bool cmd_geo(world_t *w, char **tok, int n)
         world_reset(w, HELI_RESET_GROUND);
         return true;
     }
-    if (n == 3 && strcmp(tok[1], "terrain") == 0) {
+    if (n == CMD_WORDS_1ARG && strcmp(tok[1], "terrain") == 0) {
         bool on_ground = w->heli.wow || w->heli.crashed;
-        if (strcmp(tok[2], "off") == 0) {
+        if (strcmp(tok[CMD_ARG1], "off") == 0) {
             terrain_free(&w->terrain);
             w->off_grid = false;
             world_event(w, "INFO", "Terrain off: flat ground");
-        } else if (!terrain_from_file(w, tok[2])) {
+        } else if (!terrain_from_file(w, tok[CMD_ARG1])) {
             return false;
         }
         if (on_ground) {
@@ -601,27 +618,27 @@ static bool cmd_at(world_t *w, char **tok, int n)
     double t1, t2;
     int i;
     const char *dots;
-    if (n == 2 && strcmp(tok[1], "clear") == 0) {
+    if (n == CMD_WORDS_NOARG && strcmp(tok[1], "clear") == 0) {
         world_schedule_clear(w);
         world_event(w, "INFO", "Timed commands cleared");
         return true;
     }
-    if (n < 3) return false;
-    dots = strstr(tok[1], "..");
+    if (n < CMD_AT_WORDS_MIN) return false;
+    dots = strstr(tok[1], k_window);
     if (dots != NULL) {
-        char a[32];
+        char a[CMD_TIME_TEXT];
         if ((size_t)(dots - tok[1]) >= sizeof(a)) return false;
         memcpy(a, tok[1], (size_t)(dots - tok[1]));
         a[dots - tok[1]] = '\0';
-        if (!num(a, &t1) || !num(dots + 2, &t2) || t1 < 0.0 || t2 <= t1) return false;
+        if (!num(a, &t1) || !num(dots + strlen(k_window), &t2) || t1 < 0.0 || t2 <= t1) return false;
         t1 += (t2 - t1) * world_random(w);
     } else if (!num(tok[1], &t1) || t1 < 0.0) {
         return false;
     }
     cmd[0] = '\0';
-    for (i = 2; i < n; i++) {
-        if (strlen(cmd) + strlen(tok[i]) + 2u > sizeof(cmd)) return false;
-        if (i > 2) strcat(cmd, " ");
+    for (i = CMD_AT_COMMAND; i < n; i++) {
+        if (strlen(cmd) + strlen(tok[i]) + SCN_JOIN_EXTRA > sizeof(cmd)) return false;
+        if (i > CMD_AT_COMMAND) strcat(cmd, " ");
         strcat(cmd, tok[i]);
     }
     if (!world_schedule(w, world_time(w) + t1, true, cmd)) return false;
@@ -687,69 +704,71 @@ void sim_tick(world_t *w)
 
 bool sim_command(world_t *w, const char *text)
 {
-    char line[512];
-    char *tok[16];
+    char line[CMD_LINE_MAX];
+    char *tok[CMD_TOKENS_MAX];
     int n;
     double a, b, c, d;
     snprintf(line, sizeof(line), "%s", text);
-    n = scn_split(line, tok, 16);
+    n = scn_split(line, tok, CMD_TOKENS_MAX);
     if (n == 0) return false;
 
     if (strcmp(tok[0], "in") == 0) {
-        if (n != 5 || !num(tok[1], &a) || !num(tok[2], &b) || !num(tok[3], &c) || !num(tok[4], &d)) return false;
+        if (n != CMD_IN_WORDS || !num(tok[CMD_IN_LON], &a) || !num(tok[CMD_IN_LAT], &b) || !num(tok[CMD_IN_COLL], &c) ||
+            !num(tok[CMD_IN_PED], &d)) return false;
         w->ck.lon = clampd(a, -1, 1);
         w->ck.lat = clampd(b, -1, 1);
         w->ck.coll = clampd(c, 0, 1);
         w->ck.ped = clampd(d, -1, 1);
         return true;
     }
-    if (strcmp(tok[0], "btn") == 0 && n == 2) {
+    if (strcmp(tok[0], "btn") == 0 && n == CMD_WORDS_NOARG) {
         int i = find(k_buttons, N_OF(k_buttons), tok[1]);
         if (i < 0) return false;
         world_button(w, 1u << i);
         return true;
     }
-    if (strcmp(tok[0], "sw") == 0 && n >= 3) {
-        if ((strcmp(tok[1], "eng1") == 0 || strcmp(tok[1], "eng2") == 0) && n == 3) {
-            int v = find(sim_sw_names, 3, tok[2]);
+    if (strcmp(tok[0], "sw") == 0 && n >= CMD_WORDS_1ARG) {
+        const char *pos = tok[CMD_ARG1];
+        if ((strcmp(tok[1], "eng1") == 0 || strcmp(tok[1], "eng2") == 0) && n == CMD_WORDS_1ARG) {
+            int v = find(sim_sw_names, N_OF(sim_sw_names), pos);
             if (v < 0) return false;
-            w->ck.eng_sw[tok[1][3] - '1'] = (uint8_t)v;
-            world_event(w, "INFO", "Engine %c switch %s", tok[1][3], tok[2]);
+            w->ck.eng_sw[tok[1][CMD_ENG_NAME_DIGIT] - '1'] = (uint8_t)v;
+            world_event(w, "INFO", "Engine %c switch %s", tok[1][CMD_ENG_NAME_DIGIT], pos);
             return true;
         }
-        if (strcmp(tok[1], "maint") == 0 && n == 3) {
-            if (strcmp(tok[2], "ON") != 0 && strcmp(tok[2], "OFF") != 0) return false;
-            w->ck.maint_sw = strcmp(tok[2], "ON") == 0;
-            world_event(w, "INFO", "Maintenance switch %s", tok[2]);
+        if (strcmp(tok[1], "maint") == 0 && n == CMD_WORDS_1ARG) {
+            if (strcmp(pos, "ON") != 0 && strcmp(pos, "OFF") != 0) return false;
+            w->ck.maint_sw = strcmp(pos, "ON") == 0;
+            world_event(w, "INFO", "Maintenance switch %s", pos);
             return true;
         }
-        if (strcmp(tok[1], "law") == 0 && n == 3) {
-            if (strcmp(tok[2], "AUTO") != 0 && strcmp(tok[2], "DIRECT") != 0) return false;
-            w->ck.direct_sw = strcmp(tok[2], "DIRECT") == 0;
-            world_event(w, w->ck.direct_sw ? "WARN" : "INFO", "Pilot law selection %s", tok[2]);
+        if (strcmp(tok[1], "law") == 0 && n == CMD_WORDS_1ARG) {
+            if (strcmp(pos, "AUTO") != 0 && strcmp(pos, "DIRECT") != 0) return false;
+            w->ck.direct_sw = strcmp(pos, "DIRECT") == 0;
+            world_event(w, w->ck.direct_sw ? "WARN" : "INFO", "Pilot law selection %s", pos);
             return true;
         }
-        if (strcmp(tok[1], "lane") == 0 && n == 4 && lane_of(tok[2]) >= 0) {
-            if (strcmp(tok[3], "ON") != 0 && strcmp(tok[3], "OFF") != 0) return false;
-            world_lane_power(w, (uint8_t)lane_of(tok[2]), strcmp(tok[3], "ON") == 0);
+        if (strcmp(tok[1], "lane") == 0 && n == CMD_WORDS_2ARG && lane_of(tok[CMD_ARG1]) >= 0) {
+            if (strcmp(tok[CMD_ARG2], "ON") != 0 && strcmp(tok[CMD_ARG2], "OFF") != 0) return false;
+            world_lane_power(w, (uint8_t)lane_of(tok[CMD_ARG1]), strcmp(tok[CMD_ARG2], "ON") == 0);
             return true;
         }
         return false;
     }
-    if (strcmp(tok[0], "sel") == 0 && n >= 3) {
-        if (strcmp(tok[1], "hdg") == 0 && n == 3 && num(tok[2], &a)) {
-            w->ck.sel_hdg_deg = fmod(fmod(a, 360.0) + 360.0, 360.0);
+    if (strcmp(tok[0], "sel") == 0 && n >= CMD_WORDS_1ARG) {
+        if (strcmp(tok[1], "hdg") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
+            w->ck.sel_hdg_deg = fmod(fmod(a, CMD_TURN_DEG) + CMD_TURN_DEG, CMD_TURN_DEG);
             return true;
         }
-        if (strcmp(tok[1], "alt") == 0 && n == 3 && num(tok[2], &a)) {
-            w->ck.sel_alt = clampd(a, -400.0, 6000.0);
+        if (strcmp(tok[1], "alt") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
+            w->ck.sel_alt = clampd(a, CMD_SEL_ALT_MIN_M, CMD_SEL_ALT_MAX_M);
             return true;
         }
-        if (strcmp(tok[1], "spd") == 0 && n == 3 && num(tok[2], &a)) {
-            w->ck.sel_spd = clampd(a, 0.0, 75.0);
+        if (strcmp(tok[1], "spd") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
+            w->ck.sel_spd = clampd(a, 0.0, CMD_SEL_SPD_MAX_MPS);
             return true;
         }
-        if (strcmp(tok[1], "wp") == 0 && n == 4 && num(tok[2], &a) && num(tok[3], &b)) {
+        if (strcmp(tok[1], "wp") == 0 && n == CMD_WORDS_2ARG && num(tok[CMD_ARG1], &a) && num(tok[CMD_ARG2], &b)) {
             w->ck.wp_n = a;
             w->ck.wp_e = b;
             return true;
@@ -766,17 +785,18 @@ bool sim_command(world_t *w, const char *text)
         return cmd_env(w, tok, n);
     }
     if (strcmp(tok[0], "noise") == 0) {
-        if (n == 2 && strcmp(tok[1], "seed") != 0) {
+        if (n == CMD_WORDS_NOARG && strcmp(tok[1], "seed") != 0) {
             if (!sensors_set_level(w, tok[1])) return false;
             world_event(w, "INFO", "Sensor noise %s", tok[1]);
             return true;
         }
-        if (n == 3 && strcmp(tok[1], "seed") == 0 && num(tok[2], &a) && a >= 0.0 && a <= 4294967295.0) {
+        if (n == CMD_WORDS_1ARG && strcmp(tok[1], "seed") == 0 && num(tok[CMD_ARG1], &a) && a >= 0.0 &&
+            a <= (double)UINT32_MAX) {
             sensors_set_seed(w, (uint32_t)a);
             world_event(w, "INFO", "Sensor noise seed %u (takes effect at the next start)", (unsigned)a);
             return true;
         }
-        if (n == 3 && num(tok[2], &a) && sensors_set_scale(w, tok[1], a)) {
+        if (n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a) && sensors_set_scale(w, tok[1], a)) {
             world_event(w, "INFO", "Sensor noise %s x%g", tok[1], a);
             return true;
         }
@@ -785,7 +805,7 @@ bool sim_command(world_t *w, const char *text)
     if (strcmp(tok[0], "bus") == 0) {
         return buses_command(w, tok, n);
     }
-    if (strcmp(tok[0], "geo") == 0 && n >= 2) {
+    if (strcmp(tok[0], "geo") == 0 && n >= CMD_WORDS_NOARG) {
         return cmd_geo(w, tok, n);
     }
     if (strcmp(tok[0], "at") == 0) {
@@ -800,12 +820,12 @@ bool sim_command(world_t *w, const char *text)
         }
         return true;
     }
-    if (strcmp(tok[0], "scn") == 0 && n >= 2) {
-        if (strcmp(tok[1], "run") == 0 && n == 3) {
-            const scenario_t *s = scn_find(tok[2]);
+    if (strcmp(tok[0], "scn") == 0 && n >= CMD_WORDS_NOARG) {
+        if (strcmp(tok[1], "run") == 0 && n == CMD_WORDS_1ARG) {
+            const scenario_t *s = scn_find(tok[CMD_ARG1]);
             return (s != NULL) && sim_scenario_run(w, s);
         }
-        if (strcmp(tok[1], "stop") == 0 && n == 2) {
+        if (strcmp(tok[1], "stop") == 0 && n == CMD_WORDS_NOARG) {
             sim_scenario_clear(w);
             world_event(w, "INFO", "Scenario stopped; timed commands cleared");
             return true;
