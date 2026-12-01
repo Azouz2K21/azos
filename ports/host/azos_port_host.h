@@ -3,8 +3,9 @@
  * @brief AZOS processor port for a desktop host (Windows or POSIX), used by the simulator.
  *
  * The tick is driven by the caller (the simulator's backplane), so no timer interrupt is
- * involved. The execution clock is the processor time of the calling thread, so the time the
- * host gives to other programs is not charged to a process's budget; the frame deadline is
+ * involved. The execution clock is the processor time of the calling thread, read at the start of
+ * every release (marked by the stack paint), so the time the host gives to other programs is not
+ * charged to a process's budget; the frame deadline is
  * watched in real time from the moment the backplane releases each tick (release_us), when
  * the backplane runs in real time. The watchdog and module reset are recorded so the
  * backplane can model the lane's hardware.
@@ -57,6 +58,9 @@ typedef struct {
     azos_u64 exec_wall_us;       /**< Host monotonic time of its last reading, us. */
     azos_u64 exec_cpu_wall_us;   /**< Host monotonic time of its last processor-time reading. */
     azos_u32 exec_cpu_us;        /**< Processor time at that reading, us (wraps). */
+    /** Release start marked by the stack paint: the next execution-clock reading reads the
+        processor time. */
+    azos_bool exec_start;
 } azos_port_host_t;
 
 void azos_port_host_init(azos_port_host_t *h, azos_port_t *port);

@@ -50,20 +50,17 @@
 #define AZOS_PORT_HOST_DEADLINE_US (2u * AZOS_MAJOR_US)
 
 /**
- * Windows execution clock: number of calibration runs of the thread cycle counter against the
- * performance counter.
+ * Windows execution clock: real time over which the rate of the time-stamp counter is measured
+ * against the performance counter, us.
  *
- * The largest rate seen is kept, because a run in which the host takes the processor away counts
- * fewer cycles, never more. Source: assumed. Status: assumed.
+ * Each of the two readings of the counter is placed in time to within 2 us (it is read between two
+ * readings of the performance counter at most 1 us apart), so over 10 ms the rate is known to
+ * within 0.02 %: 0.6 us on a 3 ms release. The time-stamp counter runs in real time, so a
+ * preemption of the thread during the measurement does not bias it. 10 ms is what the five 2 ms
+ * spins of the earlier measurement took at start-up. Valid range 1000 .. 1000000 us. Source:
+ * analysis: docs/design/os-timing.md section 3. Status: imported.
  */
-#define AZOS_PORT_HOST_CAL_RUNS 5u
-
-/**
- * Real time of one calibration run, us.
- *
- * 2 ms: 0.05 % resolution at a 10 MHz performance counter. Source: assumed. Status: assumed.
- */
-#define AZOS_PORT_HOST_CAL_RUN_US 2000u
+#define AZOS_PORT_HOST_CAL_US 10000u
 
 /**
  * Execution clock: real time after which the processor time is read again, us.
@@ -72,11 +69,29 @@
  * exceed a budget, as it is below the smallest process budget (250 us, fcs_lane.c) and a preemption
  * by the host's scheduler lasts a quantum (milliseconds). The kernel reads the execution clock
  * about nine times per tick; reading the processor time each time (a system call, 0.3 us on
- * Windows) made the scenario suite take 146 s instead of 107 s. Once per 100 us is about once per
- * lane and tick in the tests. Source: design: A shorter stretch is counted in real time: it cannot
- * hide a. Status: imported.
+ * Windows) made the scenario suite take 146 s instead of 107 s. Once per 100 us and at every
+ * release start is about 1.25 times per lane and tick in the tests. Source: design: A shorter
+ * stretch is counted in real time: it cannot hide a. Status: imported.
  */
 #define AZOS_PORT_HOST_CPU_READ_US 100u
+
+/**
+ * Execution clock: largest amount by which a release of up to 10 ms of processor time is measured
+ * short of its processor time, us.
+ *
+ * The start of every release reads the processor time (LLR-PORT-HOST-708, -710). A release that
+ * lasts AZOS_PORT_HOST_CPU_READ_US of real time or more is measured as the processor time from its
+ * start to its end, limited to the real time between them; a shorter one as its real time, which is
+ * never less than its processor time. The measurement is short by at most 1 us (the readings are
+ * whole microseconds) plus the error of the processor-time clock's rate against real time over the
+ * release: Windows 0.02 % (AZOS_PORT_HOST_CAL_US), POSIX the slew of CLOCK_MONOTONIC, at most 0.05
+ * % under the kernel's NTP frequency limit: 5 us over 10 ms. 6 us, rounded up. The unit and
+ * scenario tests check an injected 3 ms burn against it. The other way, a release is measured long
+ * by at most the same, or by the preemptions in a release shorter than AZOS_PORT_HOST_CPU_READ_US
+ * (it then measures less than that). Valid range 0 .. 250 us. Source: analysis:
+ * docs/design/os-timing.md section 3. Status: imported.
+ */
+#define AZOS_PORT_HOST_EXEC_ERR_US 10u
 
 /* ---- Stack measurement ----------------------------------------------------------------------- */
 
@@ -115,6 +130,8 @@
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT(((AZOS_PORT_HOST_CAL_US) >= 1000u) && ((AZOS_PORT_HOST_CAL_US) <= 1000000u), prm_AZOS_PORT_HOST_CAL_US);
+AZOS_STATIC_ASSERT((AZOS_PORT_HOST_EXEC_ERR_US) <= 250u, prm_AZOS_PORT_HOST_EXEC_ERR_US);
 AZOS_STATIC_ASSERT(((AZOS_PORT_HOST_STACK_WINDOW) >= 256u) && ((AZOS_PORT_HOST_STACK_WINDOW) <= 1048576u), prm_AZOS_PORT_HOST_STACK_WINDOW);
 AZOS_STATIC_ASSERT((AZOS_PORT_HOST_STACK_MARGIN) <= 4096u, prm_AZOS_PORT_HOST_STACK_MARGIN);
 AZOS_STATIC_ASSERT(((AZOS_PORT_HOST_STACK_WORD) >= 4u) && ((AZOS_PORT_HOST_STACK_WORD) <= 4u), prm_AZOS_PORT_HOST_STACK_WORD);

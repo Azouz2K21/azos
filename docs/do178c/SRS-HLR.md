@@ -542,16 +542,22 @@ rotor (one servo).
 ### HLR-AZOS-071 Host execution clock: processor time
 
 - **Requirement:** The host port's execution clock shall be the processor time used by the
-  calling thread, in microseconds: on Windows the thread's cycle count divided by the cycle rate
-  measured against the performance counter when the port is initialised, on POSIX the thread's
-  CPU-time clock. The processor time may be read at most once per 100 us of real time, with
-  shorter stretches counted in real time.
+  calling thread, in microseconds: on Windows the thread's cycle count divided by the rate of the
+  time-stamp counter, measured against the performance counter when the port is initialised; on
+  POSIX the thread's CPU-time clock. The processor time shall be read at the start of every
+  release; between release starts it may be read at most once per 100 us of real time, with
+  shorter stretches counted in real time. A release of up to 10 ms of processor time shall not
+  be measured more than AZOS_PORT_HOST_EXEC_ERR_US (10 us) short of it.
 - **Rationale:** On a desktop computer other programs take the processor from the simulator.
   Measured in real time, that time was charged to whichever process had been running and showed
   as budget overruns that the flight software did not cause. The thread's processor time
   charges a process with its own work only (docs/design/os-timing.md). Reading it is a system
   call; read at every use it made the scenario tests 36 % slower. A stretch shorter than 100 us
-  cannot hide a preemption that makes a release exceed a budget (250 us or more).
+  cannot hide a preemption that makes a release exceed a budget (250 us or more). Reading it at
+  each release start keeps the real time counted before the release, when the thread did not
+  run, from being taken off the release. The time-stamp counter's rate is measured in real time
+  because the thread's own cycles while it spins are fewer on a loaded host, which made the
+  processor time run up to 30 % faster than real time.
 - **Allocation:** `ports/host`
 - **DAL:** A
 

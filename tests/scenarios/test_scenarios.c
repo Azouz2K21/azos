@@ -808,10 +808,11 @@ static void s_os_timing_faults(void)
            (unsigned)W.lane[0].os.proc[PROC_INPUT].last_us,
            (unsigned)W.lane[1].os.proc[PROC_INPUT].last_us,
            (unsigned)W.lane[2].os.proc[PROC_INPUT].last_us);
-    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us >= 2900u);    /* less the clock's error */
+    /* measured to within the execution clock's error bound; the other lanes: not injected */
+    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us >= 3000u - AZOS_PORT_HOST_EXEC_ERR_US);
     UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].overruns >= in[0] + 1u);
-    UT_ASSERT(W.lane[1].os.proc[PROC_INPUT].last_us < 2900u);     /* the other lanes: not injected */
-    UT_ASSERT(W.lane[2].os.proc[PROC_INPUT].last_us < 2900u);
+    UT_ASSERT(W.lane[1].os.proc[PROC_INPUT].last_us < 3000u - AZOS_PORT_HOST_EXEC_ERR_US);
+    UT_ASSERT(W.lane[2].os.proc[PROC_INPUT].last_us < 3000u - AZOS_PORT_HOST_EXEC_ERR_US);
     run(0.5);
     UT_ASSERT(tracked(0, FLT_OS_BUDGET, PROC_INPUT));
     UT_ASSERT(os_records(0, AZOS_FLT_BUDGET, 0) >= 1u);
