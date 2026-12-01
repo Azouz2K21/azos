@@ -520,8 +520,9 @@ simulator's web server at the CIGI host's address on port 8080 (`DisplayPort` in
 `DefaultGame.ini`, or `-AzosDisplayPort=<n>` for a simulator started with `--port <n>`). Without
 the simulator the screens stay dark and the IG asks again every 5 s; they are redrawn only while
 the camera is near the cockpit, and `-AzosDisplays=0` turns them off. The cockpit view rests 10 deg
-nose down like the ground station's, so the displays are in view (the lower CAS screen too at
-`ig fov 105`, the ground station's framing; the host's default 90 deg shows a little less).
+nose down, so the displays are in view (the lower CAS screen too at `ig fov 105`; the host's
+default 90 deg shows a little less). The ground station's cockpit camera rests 24 deg down and
+15 deg left, toward the panel centre, with a 64 deg vertical field of view.
 
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
