@@ -114,7 +114,7 @@ typedef struct {
     double eng_n2[HAL_ENGINES];         /**< Power turbine speed, %. */
     double eng_ff[HAL_ENGINES];         /**< Fuel flow, kg/h. */
     double eng_fuel_p[HAL_ENGINES];     /**< Fuel pressure, bar. */
-    double mgb_oil_p, mgb_oil_t, tgb_oil_t, igb_oil_t; /**< Gearbox oil, bar and deg C. */
+    double mgb_oil_p, mgb_oil_t, tgb_oil_t, tgb_oil_p; /**< Gearbox oil, bar and deg C. */
     double mgb_vib, tgb_vib;            /**< Gearbox vibration, in/s. */
     uint8_t chips;                      /**< Gearbox chip detectors (BP_F_CHIP*). */
     double fuel_temp;                   /**< Fuel temperature, deg C. */

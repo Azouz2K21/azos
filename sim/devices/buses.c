@@ -165,7 +165,7 @@ static void raw_update(world_t *w, uint8_t lane)
     x->mgb_oil_p = DP_MGB_OIL_P_BAR * fmin(1.0, nr / DP_PCT);
     x->mgb_oil_t = DP_MGB_OIL_T_C;
     x->tgb_oil_t = DP_TGB_OIL_T_C;
-    x->igb_oil_t = DP_IGB_OIL_T_C;
+    x->tgb_oil_p = DP_TGB_OIL_P_BAR * fmin(1.0, nr / DP_PCT);
     x->mgb_vib = DP_GB_VIB_PER_PCT * nr;
     x->tgb_vib = DP_GB_VIB_PER_PCT * nr;
     x->chips = 0u;

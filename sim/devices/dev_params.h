@@ -89,7 +89,7 @@
 #define DP_MGB_OIL_P_BAR 4.5            /**< Main gearbox oil pressure at 100 % NR, bar. */
 #define DP_MGB_OIL_T_C 75.0             /**< Main gearbox oil temperature, deg C. */
 #define DP_TGB_OIL_T_C 65.0             /**< Tail gearbox oil temperature, deg C. */
-#define DP_IGB_OIL_T_C 62.0             /**< Intermediate gearbox oil temperature, deg C. */
+#define DP_TGB_OIL_P_BAR 1.8            /**< Tail gearbox oil pressure at 100 % NR, bar. */
 #define DP_GB_VIB_PER_PCT 0.0015        /**< Gearbox vibration per % NR, in/s. */
 #define DP_FUEL_TANK_KG 300.0           /**< Fuel per tank at start, kg. */
 #define DP_FUEL_LOW_KG 40.0             /**< Low-fuel switch per tank, kg. */

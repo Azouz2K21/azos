@@ -27,7 +27,7 @@ static const struct {
     { BP_FLT_CAN_RCI, "CAN wrong RCI" }, { BP_FLT_CAN_DLC, "CAN wrong DLC" }, { BP_FLT_CAN_TIMEOUT, "CAN timeout" },
     { BP_FLT_CAN_BUSOFF, "CAN bus-off" }, { BP_FLT_CAN_OVERRUN, "CAN FIFO overrun" },
     { BP_FLT_CAN_TXFULL, "CAN TX full" }, { BP_FLT_CAN_STATUS, "CAN node invalid" },
-    { BP_FLT_CAN_PASSIVE, "CAN error passive" }, { BP_FLT_CAN_E2E_LOST, "CAN E2E lost" },
+    { BP_FLT_CAN_PASSIVE, "CAN error passive" }, { BP_FLT_CAN_E2E_LOST, "CAN E2E lost" }, { BP_FLT_CAN_BUSERR, "CAN bus error" },
     { BP_FLT_CCDL_FCS, "CCDL FCS" }, { BP_FLT_CCDL_ABORT, "CCDL abort" }, { BP_FLT_CCDL_ADDR, "CCDL address" },
     { BP_FLT_CCDL_FORMAT, "CCDL format" }, { BP_FLT_CCDL_RXOVR, "CCDL RX overrun" },
     { BP_FLT_CCDL_TXFULL, "CCDL TX full" }, { BP_FLT_CCDL_SHORT, "CCDL short frame" },

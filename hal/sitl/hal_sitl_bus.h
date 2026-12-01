@@ -57,6 +57,7 @@ typedef struct {
     can_frame_t echo;                     /**< Self-reception: the last frame sent successfully. */
     uint32_t echo_count;                  /**< Frames sent successfully. */
     uint32_t tx_bits;                     /**< Bit times of the frames sent successfully. */
+    uint32_t bus_errors;                  /**< Error frames while sending or receiving (bus error interrupts). */
 } hal_sitl_can_hw_t;
 
 /** Byte FIFO of a UART. */
@@ -173,7 +174,7 @@ typedef struct {
     float mgb_oil_p;               /**< Main gearbox oil pressure, bar. */
     float mgb_oil_t;               /**< Main gearbox oil temperature, deg C. */
     float tgb_oil_t;               /**< Tail gearbox oil temperature, deg C. */
-    float igb_oil_t;               /**< Intermediate gearbox oil temperature, deg C. */
+    float tgb_oil_p;               /**< Tail gearbox oil pressure, bar. */
     float mgb_vib;                 /**< Main gearbox vibration, in/s. */
     float tgb_vib;                 /**< Tail gearbox vibration, in/s. */
     uint8_t chips;                 /**< Gearbox chip detectors (BP_F_CHIP1 MGB, 2 TGB, 3 IGB). */
@@ -191,6 +192,7 @@ typedef struct {
     uint32_t svc_us;                           /**< Timer value of the last service. */
     uint32_t a429_ovr[BP_A429_RX_CH];          /**< Receiver overruns already reported. */
     uint32_t can_ovr;                          /**< CAN overruns already reported. */
+    uint32_t can_berr;                         /**< CAN bus errors already reported. */
     uint32_t ccdl_ovr[HAL_LANES];              /**< CCDL overruns already reported. */
     uint32_t can_queued_seen;                  /**< Frames queued at the last wrap-around check. */
     hal_sitl_label_t a429[BA_N];               /**< Labels. */

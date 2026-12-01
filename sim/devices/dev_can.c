@@ -197,7 +197,7 @@ static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, ui
     case BC_DRV2:
         v[0] = (float)x->mgb_vib;
         v[1] = (float)x->tgb_vib;
-        v[2] = (float)x->igb_oil_t;
+        v[2] = (float)x->tgb_oil_p;
         flags = BP_F_VALID;
         break;
     case BC_FUEL:
@@ -421,6 +421,9 @@ void dev_can_step(void *world, uint8_t lane)
         if (eb != 0u) {
             /* Error frame: the frame stays queued and is sent again. */
             t += (uint64_t)eb + DP_CAN_ERRFRAME_BITS;
+            if (from_fcc || attached) {
+                hw->bus_errors++;
+            }
             if (from_fcc) {
                 cnt_up(&hw->tec, DP_CAN_TEC_ERR, BP_CAN_ERR_BUSOFF);
                 if (hw->tec >= BP_CAN_ERR_BUSOFF) {

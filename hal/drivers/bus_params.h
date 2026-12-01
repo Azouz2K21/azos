@@ -299,7 +299,7 @@
 #define BP_DOC_ENG_DAT2 0x390u      /**< EIU -> FCC: oil pressure and temperature, vibration, + engine. */
 #define BP_DOC_ENG_DAT3 0x3A0u      /**< EIU -> FCC: N2, fuel flow, fuel pressure, + engine. */
 #define BP_DOC_DRV1 0x3C0u          /**< DMU -> FCC: gearbox oil pressure and temperatures, chips. */
-#define BP_DOC_DRV2 0x3C1u          /**< DMU -> FCC: gearbox vibration, IGB oil temperature. */
+#define BP_DOC_DRV2 0x3C1u          /**< DMU -> FCC: gearbox vibration, TGB oil pressure. */
 #define BP_DOC_FUEL 0x3D0u          /**< FQU -> FCC: fuel quantity per tank, fuel temperature. */
 /* Data lengths */
 #define BP_DLC_CMD 4u               /**< Commands: CRC, counter/flags, one 16-bit field. */
@@ -596,6 +596,7 @@
 #define BP_FLT_CAN_STATUS 0x020Bu   /**< Node reports its data invalid (onset). detail: message index. */
 #define BP_FLT_CAN_PASSIVE 0x020Cu  /**< Controller error passive (onset). detail: TEC << 8 | REC. */
 #define BP_FLT_CAN_E2E_LOST 0x020Du /**< Alive counter skipped one value: a message was lost, data accepted. detail: message index. */
+#define BP_FLT_CAN_BUSERR 0x020Eu   /**< Error frames on the bus (bus error interrupt). detail: error frames since the last report. */
 #define BP_FLT_CCDL_FCS 0x0301u     /**< Frame check sequence wrong. detail: sending lane. */
 #define BP_FLT_CCDL_ABORT 0x0302u   /**< Frame aborted or too long. detail: sending lane. */
 #define BP_FLT_CCDL_ADDR 0x0303u    /**< Frame with the address of another lane. detail: sending lane << 8 | address. */

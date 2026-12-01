@@ -61,7 +61,7 @@ const bus_can_def_t bus_can_defs[BC_N] = {
       { { 0u, BP_SCALE_PRESS, "MGB oil press", "bar" }, { 1u, BP_SCALE_TEMP, "MGB oil temp", "C" }, { 1u, BP_SCALE_TEMP, "TGB oil temp", "C" } },
       "drive train 1" },
     { BP_DOC_DRV2, 1u, BP_FID_DMU, BP_DLC_FULL, 1u, BR_DRV2, BP_DRV_PERIOD_US, 3u,
-      { { 0u, BP_SCALE_VIB, "MGB vib", "ips" }, { 0u, BP_SCALE_VIB, "TGB vib", "ips" }, { 1u, BP_SCALE_TEMP, "IGB oil temp", "C" } },
+      { { 0u, BP_SCALE_VIB, "MGB vib", "ips" }, { 0u, BP_SCALE_VIB, "TGB vib", "ips" }, { 0u, BP_SCALE_PRESS, "TGB oil press", "bar" } },
       "drive train 2" },
     { BP_DOC_FUEL, 1u, BP_FID_FQU, BP_DLC_FULL, 1u, BR_FUEL, BP_FUEL_PERIOD_US, 3u,
       { { 0u, BP_SCALE_QTY, "tank 1", "kg" }, { 0u, BP_SCALE_QTY, "tank 2", "kg" }, { 1u, BP_SCALE_TEMP, "fuel temp", "C" } },

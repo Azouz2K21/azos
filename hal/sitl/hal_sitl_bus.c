@@ -527,7 +527,7 @@ static int32_t pos_code(uint32_t coarse, uint32_t fine)
  *
  * @llr LLR-HAL-BUS-124 can_ext shall store the field values and flags of MCE status, engine data
  *      2 and 3, drive-train and fuel messages in the decoded-signal block.
- * @trace HLR-HAL-024, HLR-HAL-039
+ * @trace HLR-HAL-024, HLR-HAL-032, HLR-HAL-039
  */
 static void can_ext(hal_sitl_drv_t *d, uint8_t def, uint8_t inst, const uint8_t *data)
 {
@@ -564,7 +564,7 @@ static void can_ext(hal_sitl_drv_t *d, uint8_t def, uint8_t inst, const uint8_t 
     case BC_DRV2:
         x->mgb_vib = v[0];
         x->tgb_vib = v[1];
-        x->igb_oil_t = v[2];
+        x->tgb_oil_p = v[2];
         break;
     case BC_FUEL:
         x->fuel_kg[0] = v[0];
@@ -641,7 +641,7 @@ static void can_frame_in(hal_sitl_io_t *r, const hal_sitl_can_rx_t *in)
  *
  * @llr LLR-HAL-BUS-126 can_drain shall pass every frame waiting in the CAN receive FIFO, oldest
  *      first, to can_frame_in; it shall report BP_FLT_CAN_OVERRUN when the overrun count has
- *      grown, BP_FLT_CAN_BUSOFF once when the controller enters bus-off and BP_FLT_CAN_PASSIVE
+ *      grown, BP_FLT_CAN_BUSERR when the bus error count has grown, BP_FLT_CAN_BUSOFF once when the controller enters bus-off and BP_FLT_CAN_PASSIVE
  *      once when an error counter reaches 128 without bus-off (each re-armed when the condition
  *      ends).
  * @trace HLR-HAL-022, HLR-HAL-035
@@ -661,6 +661,10 @@ static void can_drain(hal_sitl_io_t *r)
     if (c->rx_overruns != d->can_ovr) {
         HAL_SITL_FAULT(d, hw, BP_FLT_CAN_OVERRUN, BP_SEV_WARNING, BP_SRC_CAN, c->rx_overruns - d->can_ovr);
         d->can_ovr = c->rx_overruns;
+    }
+    if (c->bus_errors != d->can_berr) {
+        HAL_SITL_FAULT(d, hw, BP_FLT_CAN_BUSERR, BP_SEV_WARNING, BP_SRC_CAN, c->bus_errors - d->can_berr);
+        d->can_berr = c->bus_errors;
     }
     if (c->bus_off && !d->can_busoff) {
         HAL_SITL_FAULT(d, hw, BP_FLT_CAN_BUSOFF, BP_SEV_FAULT, BP_SRC_CAN, c->tec);
@@ -1366,7 +1370,8 @@ static void maint_send(hal_sitl_io_t *r)
  * @brief Service the bus hardware once per timer value.
  *
  * @llr LLR-HAL-BUS-142 hal_sitl_bus_service shall, on its first call after a power-on reset,
- *      reset the CCDL deframers and start the CBIT periods and the start-up grace; then, once per
+ *      reset the CCDL deframers, start the CBIT periods and the start-up grace and learn the CRC
+ *      of every NVM page (LLR-HAL-BUS-139); then, once per
  *      timer value, drain the ARINC 429, CAN and CCDL receivers, read the magnetometer when due,
  *      run the due CBIT tests and send the maintenance word when due.
  * @trace HLR-HAL-020, HLR-HAL-022, HLR-HAL-025, HLR-HAL-036
@@ -1387,6 +1392,10 @@ void hal_sitl_bus_service(hal_sitl_io_t *r)
         }
         for (i = 0u; i < BP_CB_N; i++) {
             d->cbit[i].last_us = hw->time_us;
+        }
+        d->page_known = 0u;
+        for (i = 0u; i < BP_FRAM_PAGES; i++) {
+            (void)nvm_page_check(r, i);
         }
     } else if (d->svc_us == hw->time_us) {
         run = false;
@@ -1760,7 +1769,7 @@ hal_status_t hal_sitl_engine_read(void *ctx, uint8_t eng, hal_engine_sens_t *out
  *      pressures from analogue channels 4-5 (300 bar per V) of the last good frame and the engage
  *      relay read-back from the discrete inputs, and return HAL_OK when the fast status of all
  *      four servos is valid with the LVDT-valid flag and HAL_E_INVALID otherwise.
- * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-027, HLR-HAL-031
+ * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-027, HLR-HAL-031, HLR-HAL-032
  */
 hal_status_t hal_sitl_act_fb_read(void *ctx, hal_act_fb_t *out)
 {
@@ -1882,7 +1891,7 @@ hal_status_t hal_sitl_cockpit_read(void *ctx, hal_cockpit_t *out)
  * @llr LLR-HAL-BUS-154 hal_sitl_act_write shall return HAL_E_PARAM for a NULL command; otherwise
  *      send one servo command per actuator (LLR-HAL-BUS-129) with its position and the engage flag,
  *      set the engage-relay and pump discrete outputs and return HAL_OK.
- * @trace HLR-HAL-005, HLR-HAL-030
+ * @trace HLR-HAL-005, HLR-HAL-030, HLR-HAL-032
  */
 hal_status_t hal_sitl_act_write(void *ctx, const hal_act_cmd_t *cmd)
 {
@@ -2009,8 +2018,8 @@ hal_status_t hal_sitl_ccdl_recv(void *ctx, uint8_t from, uint8_t ch, void *buf, 
  * @llr LLR-HAL-BUS-158 fram_access shall return HAL_E_PARAM for a NULL buffer or a range outside
  *      the 8 KiB FRAM (reporting BP_FLT_NVM_RANGE for the range); otherwise transfer the bytes in
  *      transactions of at most 64 bytes (LLR-HAL-I2C-002, writes copied through a local buffer)
- *      and return HAL_E_HW when a transaction fails and HAL_OK otherwise; a write shall mark the
- *      CRC of every page it touches unknown.
+ *      and return HAL_E_HW when a transaction fails and HAL_OK otherwise; after a write it shall
+ *      read back every page it touched and learn its CRC (LLR-HAL-BUS-139).
  * @trace HLR-HAL-007, HLR-HAL-029, HLR-HAL-035
  */
 static hal_status_t fram_access(hal_sitl_io_t *r, uint32_t addr, uint8_t *rd, const uint8_t *wr, uint32_t len)
@@ -2044,6 +2053,7 @@ static hal_status_t fram_access(hal_sitl_io_t *r, uint32_t addr, uint8_t *rd, co
             uint32_t p;
             for (p = addr / BP_FRAM_PAGE; p <= ((addr + len - 1u) / BP_FRAM_PAGE); p++) {
                 d->page_known = (uint8_t)(d->page_known & (uint8_t)~(1u << p));
+                (void)nvm_page_check(r, (uint8_t)p);
             }
         }
         st = ok ? HAL_OK : HAL_E_HW;
