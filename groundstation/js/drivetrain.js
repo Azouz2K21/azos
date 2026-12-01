@@ -25,6 +25,10 @@ const MAIN_KG = 500; // main tank capacity, kg (sim/drivetrain_params.h)
 const SUPPLY_KG = 30; // supply tank capacity, kg
 const LOW_KG = 20; // supply-tank low-level switch, kg
 const XFER_MAIN_MIN_KG = 15; // below this the transfer pumps uncover: no pump output is not a failure
+// Engine states (fcs.engN_state) in which the engine runs. The FCS alerts on low engine oil
+// pressure only then (LLR-FCS-DRV-009): a stopped engine has no oil pressure, which is normal, so
+// its OIL P is drawn neutral, without the red low zone.
+const ENGINE_RUNNING = new Set(['IDLE', 'FLY', 'OEI']);
 
 /** Colour of a value against its limits: red beyond a red line or below a low limit. */
 function zoneCol(v, d) {
@@ -107,14 +111,15 @@ export class DrivetrainDisplay {
     ctx.fillText(label, x + w / 2, y + 0.5);
   }
 
-  /** Horizontal gauge: label, bar with its limit marks, value. */
-  _bar(ctx, x, y, w, label, v, d, unit) {
+  /** Horizontal gauge: label, bar with its limit marks, value. neutral: no zone colours (the
+      limits do not apply now). */
+  _bar(ctx, x, y, w, label, v, d, unit, neutral = false) {
     const lw = 46;
     const vw = 62;
     const bx = x + lw;
     const bw = Math.max(20, w - lw - vw);
     const bh = 8;
-    const col = zoneCol(v, d);
+    const col = neutral ? COL.dim : zoneCol(v, d);
     ctx.font = `10px ${MONO}`;
     ctx.textAlign = 'left';
     ctx.fillStyle = COL.dim;
@@ -134,12 +139,12 @@ export class DrivetrainDisplay {
       ctx.lineTo(xOf(q), y + bh / 2 + 3);
       ctx.stroke();
     };
-    if (d.low !== undefined) mark(d.low, COL.red);
-    if (d.amber !== undefined) mark(d.amber, COL.amber);
-    if (d.red !== undefined) mark(d.red, COL.red);
+    if (d.low !== undefined) mark(d.low, neutral ? COL.dim : COL.red);
+    if (d.amber !== undefined) mark(d.amber, neutral ? COL.dim : COL.amber);
+    if (d.red !== undefined) mark(d.red, neutral ? COL.dim : COL.red);
     ctx.textAlign = 'right';
     ctx.font = `bold 11px ${MONO}`;
-    ctx.fillStyle = col === COL.dim ? COL.dim : col === COL.green ? COL.white : col;
+    ctx.fillStyle = neutral && isNum(v) ? COL.white : col === COL.dim ? COL.dim : col === COL.green ? COL.white : col;
     ctx.fillText(isNum(v) ? fmt(v, d.dp) : '---', x + w - 26, y);
     ctx.font = `9px ${MONO}`;
     ctx.fillStyle = COL.dim;
@@ -272,7 +277,9 @@ export class DrivetrainDisplay {
       yy += 18;
       this._bar(ctx, x, yy, w, 'N2', n2, LIM.n2, '%');
       yy += 16;
-      this._bar(ctx, x, yy, w, 'OIL P', this.g(`fcs.eng${k}_oil_press`), LIM.oilP, 'bar');
+      const state = this.s.label(`fcs.eng${k}_state`);
+      const stopped = state !== null && !ENGINE_RUNNING.has(state);
+      this._bar(ctx, x, yy, w, 'OIL P', this.g(`fcs.eng${k}_oil_press`), LIM.oilP, 'bar', stopped);
       yy += 16;
       this._bar(ctx, x, yy, w, 'OIL T', this.g(`fcs.eng${k}_oil_temp`), LIM.oilT, '°C');
       yy += 16;

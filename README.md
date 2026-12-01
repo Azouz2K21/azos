@@ -230,8 +230,12 @@ flight plan's aerodrome elevation, or from the ground elevation learned from the
 from the altitude above sea level (the PFD shows RA dashes there); a learned elevation that
 disagrees with the flight plan's at the departure or the destination is reported.
 `scenarios/mission_kpdx_kttd.scn` is the 17 km flight from Portland International
-to Troutdale ready to engage; from a terminal, `route load` and `route engage` do the same
-(`docs/icd/ground-station-protocol.md`).
+to Troutdale ready to engage. It sets the geo origin to KPDX first (a `geo origin` line), so the
+map, the 3D world, the terrain and the IG open at Portland; the MISSION map moves to a new
+origin and fits a route uploaded from elsewhere. From a terminal, `route load` and
+`route engage` do the same (`docs/icd/ground-station-protocol.md`).
+
+![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
 ### Real world
 
@@ -296,6 +300,31 @@ a grid or removes it by hand. `azos_sitl --terrain <dir>` sets another folder.
    Like any browser-side key, it travels in the tile request URLs and can be seen in the
    browser's network tools. The website restriction is what protects it.
 
+**Google 3D budget.** Google bills the 3D Tiles per request (1,000 free a month, then about $6
+per 1,000). The ground station and the Unreal IG count every request to `tile.googleapis.com` in
+one file, so together they stay under the caps: `%LOCALAPPDATA%\AzosIG\google_tiles_usage.json`
+on Windows, `$XDG_STATE_HOME/azos/` or `~/.local/state/azos/` on Linux. The simulator keeps it
+for the ground station (`/api/google-tiles`). Set the caps in `local_config.json`:
+
+```json
+{"googleMapTilesKey": "AIza...", "googleTilesMonthlyCap": 900, "googleTilesDailyCap": 100}
+```
+
+- `googleTilesMonthlyCap`: requests per UTC month, 900 when absent; 0 turns GOOGLE 3D off.
+- `googleTilesDailyCap`: requests per UTC day, no daily limit when absent; 0 turns GOOGLE 3D off.
+
+The World card's TILES row shows the month and today against the caps, and the 3D view shows
+the same next to Google's attribution. At a cap the ground station stops asking for tiles,
+switches to SATELLITE and says which limit was reached; GOOGLE 3D works again in the next UTC day
+or month. If the simulator's counter does not answer (an older simulator, or the file cannot be
+written), the browser counts in its own storage and the World card says so: that count is not
+shared with the IG. Every request is counted, so the figure is an upper bound on what Google
+bills. Design: [docs/design/google-tiles-budget.md](docs/design/google-tiles-budget.md).
+
+![World card: the TILES row with the month and today against the caps, one counter with the IG](docs/images/google-3d-budget.png)
+
+![The daily cap reached: back to SATELLITE, and the card says which limit stopped the tiles](docs/images/google-3d-cap-reached.png)
+
 **Attribution.** The 3D view shows the credits each provider requires while its data is on
 screen:
 
@@ -331,7 +360,8 @@ freewheel overruns or slips), engine and gearbox oil pressures and temperatures,
 chip lights and rotor and tail shaft vibration, each against the flight software's limits. Here
 engine 2's freewheel slipped: its N2 ran to the 118 % trip, the FADEC cut its fuel and N2 runs
 down below NR, while a tail gearbox chip and a failed transfer pump are lit. The NR dial carries
-the two N2 needles, and FUEL LOW on the CAS shows the endurance in minutes.
+the two N2 needles, and FUEL LOW on the CAS shows the endurance in minutes. A stopped engine
+has no oil pressure, so its OIL P bar is grey rather than red.
 
 ![ENGINES tab: drive train, oil and fuel synoptic](docs/images/drivetrain.png)
 
@@ -362,6 +392,16 @@ and timeline show every process of the FLIGHT schedule at its tick, with budgets
 times; one budget overrun on the loaded desktop host is logged as a caution.
 
 ![OS tab: schedule, major-frame timeline, CBIT results and fault log of lane B](docs/images/os.png)
+
+**Built-in tests.** The BIT tab puts every test of a lane in one place: the flight software's
+power-up, initiated and continuous BIT (its monitors grouped by system), the AZOS kernel CBIT
+(RAM, CODE, CONFIG, CPU, TIMER, WDG, STACK, TRAP), each actuator's MCE channel BIT, the sensor
+monitors and the bus driver CBIT. Each test shows its status, its last run, how many times it
+failed and the fault-log entries it raised. Here an open coil on FWD channel B, an invalid IMU
+on lane C and a CAN bus-off on lane A are in, and lane A has been reset by a trap: its PBIT
+failed on the sensor step after the reboot.
+
+![BIT tab: flight software, kernel, MCE, sensor and bus tests of lane A](docs/images/bit.png)
 
 **Avionics buses.** The BUS tab shows the frames on one lane's buses with their decoded values,
 the load and error count of each bus, the CAN controller state, the continuous built-in test
@@ -423,19 +463,12 @@ or in the environment variable `AZOS_GOOGLE_MAP_TILES_KEY`. The key is sent in a
 header and never logged.
 
 **Google bills the 3D Tiles per request** (1,000 free a month, then about $6 per 1,000). The IG
-counts every request it makes to `tile.googleapis.com`, per calendar day (UTC), in
-`%LOCALAPPDATA%\AzosIG\google_tiles_usage.json` (shared by every IG on the computer), and shows
-today's count and the cap at the bottom of the picture, above Google's attribution. When the
-count reaches the daily cap it stops the tiles, shows the flat ground with a message, and
-starts again the next UTC day. The cap is `"googleTilesDailyCap"` in the same
-`local_config.json` (a whole number of requests, 2000 when absent, 0 turns Google off):
-
-```json
-{"googleMapTilesKey": "YOUR-KEY", "googleTilesDailyCap": 2000}
-```
-
-Every tile, not only the first of a session, is counted, so the figure is an upper bound on
-what Google bills; one flight over a city can use several hundred requests.
+counts every request it makes to `tile.googleapis.com` in the same file as the ground station
+(`%LOCALAPPDATA%\AzosIG\google_tiles_usage.json`), under the same caps in `local_config.json`,
+and shows the count at the bottom of the picture, above Google's attribution; at a cap it stops
+the tiles and shows the flat ground with a message. See [Google 3D budget](#real-world) and
+[docs/design/google-tiles-budget.md](docs/design/google-tiles-budget.md). One flight over a city
+can use several hundred requests.
 
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
@@ -448,7 +481,8 @@ In the IG: 1 cockpit, 2 chase, 3 orbit, 4 tower, 5 free, 0 back to the simulator
 to look, wheel to zoom, WASD/QE to fly the free camera, M sound, H status text. The ground
 station shows the link on its top bar and an IG card with view buttons on the WEATHER / SIM
 tab; `ig view`, `ig light`, `ig search`, `ig origin`, `ig date` and `hot` control it from the
-simulator's command line. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
+simulator's command line. The IG's origin follows `geo origin`; `ig origin` overrides it until
+the geo origin changes again. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
 the link without the engine.
 
 ## What is inside

@@ -2282,7 +2282,7 @@ Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetra
 
 ### HLR-FCS-056 One engine inoperative
 
-Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L493), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L517), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1095)
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L493), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L517), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1111)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2339,7 +2339,7 @@ Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_s
 
 ### HLR-FCS-059 Automatic relight
 
-Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L517), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1095)
+Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L517), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1111)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2362,7 +2362,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 
 ### HLR-FCS-049 Flight idle
 
-Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L853), [`s_flight_idle_floor`](../../tests/scenarios/test_scenarios.c#L915)
+Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L853), [`s_flight_idle_floor`](../../tests/scenarios/test_scenarios.c#L931)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2446,9 +2446,9 @@ Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenario
 | [LLR-FCS-LOG-003](SDD-LLR.md#llr-fcs-log-003) | [`fcs_log_write_pending`](../../apps/fcs/src/fcs_maint.c#L382) (fcs_maint.c) | *none* |
 | [LLR-FCS-LOG-004](SDD-LLR.md#llr-fcs-log-004) | [`fcs_log_clear`](../../apps/fcs/src/fcs_maint.c#L426) (fcs_maint.c) | *none* |
 | [LLR-FCS-LOG-005](SDD-LLR.md#llr-fcs-log-005) | [`fcs_log_read`](../../apps/fcs/src/fcs_maint.c#L448) (fcs_maint.c) | *none* |
-| [LLR-FCS-MNT-005](SDD-LLR.md#llr-fcs-mnt-005) | [`fault_name`](../../apps/fcs/src/fcs_maint.c#L153) (fcs_maint.c) | *none* |
+| [LLR-FCS-MNT-005](SDD-LLR.md#llr-fcs-mnt-005) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L153) (fcs_maint.c) | *none* |
 | [LLR-FCS-MNT-016](SDD-LLR.md#llr-fcs-mnt-016) | [`cmd_faultlog`](../../apps/fcs/src/fcs_maint.c#L671) (fcs_maint.c) | *none* |
-| [LLR-FCS-MNT-601](SDD-LLR.md#llr-fcs-mnt-601) | [`fault_name`](../../apps/fcs/src/fcs_maint.c#L153) (fcs_maint.c) | [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311) |
+| [LLR-FCS-MNT-601](SDD-LLR.md#llr-fcs-mnt-601) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L153) (fcs_maint.c) | [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311) |
 
 ### HLR-FCS-063 Continuous BIT
 
@@ -3230,8 +3230,8 @@ Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act
 | [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L246) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L246) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 | [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L246) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-MNT-005](SDD-LLR.md#llr-fcs-mnt-005) | [`fault_name`](../../apps/fcs/src/fcs_maint.c#L153) (fcs_maint.c) | *none* |
-| [LLR-FCS-MNT-601](SDD-LLR.md#llr-fcs-mnt-601) | [`fault_name`](../../apps/fcs/src/fcs_maint.c#L153) (fcs_maint.c) | [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311) |
+| [LLR-FCS-MNT-005](SDD-LLR.md#llr-fcs-mnt-005) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L153) (fcs_maint.c) | *none* |
+| [LLR-FCS-MNT-601](SDD-LLR.md#llr-fcs-mnt-601) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L153) (fcs_maint.c) | [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311) |
 
 ### HLR-FCS-180 Actuator degraded alert
 

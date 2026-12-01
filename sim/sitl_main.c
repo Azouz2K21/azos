@@ -14,10 +14,12 @@
 #include <string.h>
 
 #include "actuator_params.h"
+#include "bit_json.h"
 #include "buses.h"
 #include "busmon.h"
 #include "commands.h"
 #include "fcs_internal.h"
+#include "gtiles.h"
 #include "ig_host.h"
 #include "mission.h"
 #include "os_json.h"
@@ -44,6 +46,7 @@
 
 static world_t W;
 static ig_host_t g_ig; /* image generator link (docs/icd/cigi-ig.md) */
+static bit_track_t g_bit; /* BIT view of the lanes (sim/bit_json.c) */
 static volatile sig_atomic_t g_quit = 0;
 static bool g_paused = false;
 static double g_speed = 1.0;
@@ -779,6 +782,11 @@ static void send_status(void)
         ig_host_status_json(&g_ig, &W, now_s(), igj, sizeof(igj));
         jb_add(b, ",\"ig\":%s", igj);
     }
+    {
+        static char bit[BIT_STATUS_MAX];
+        (void)bit_json_status(&g_bit, &W, bit, sizeof(bit));
+        jb_add(b, ",\"bit\":%s", bit);
+    }
     jb_add(b, ",\"injected\":[");
     injected(b);
     jb_add(b, "],\"os\":%s}", os_json_status(&W));
@@ -790,6 +798,14 @@ static void send_os_config(int client)
 {
     const char *t = os_json_config(&W);
     server_send(client, t, strlen(t));
+}
+
+/* Names for the BIT view (FCS fault codes, BIT steps, bus CBIT tests), sent on connect. */
+static void send_bit_config(int client)
+{
+    static char t[BIT_CONFIG_MAX];
+    size_t n = bit_json_config(t, sizeof(t));
+    if (n > 0u) server_send(client, t, n);
 }
 
 static void send_scenarios(int client)
@@ -969,6 +985,7 @@ static void on_open(void *ctx, int client)
     send_schema(client);
     send_scenarios(client);
     send_os_config(client);
+    send_bit_config(client);
     printf("Ground station connected (client %d)\n", client);
 }
 
@@ -988,7 +1005,7 @@ static void usage(void)
 {
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
            "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--ig HOST:PORT] [--open] [--no-pad]\n"
-           "                 [--pad-list] [--pad-probe]\n"
+           "                 [--pad-list] [--pad-probe] [--tile-usage FILE]\n"
            "  --scenarios  folder of scenario files (default scenarios)\n"
            "  --scenario   start in that scenario\n"
            "  --terrain    folder of terrain grids for geo origin (default terrain_cache)\n"
@@ -996,7 +1013,9 @@ static void usage(void)
            "  --open       open the ground station in the default browser once the server is listening\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
            "  --pad-list   list the game controllers and exit\n"
-           "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n");
+           "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n"
+           "  --tile-usage Google 3D Tiles usage file to use instead of the one shared with the Unreal IG\n"
+           "               (docs/design/google-tiles-budget.md); for tests\n");
 }
 
 /** Create a directory and its parents; false when it cannot be created. */
@@ -1090,6 +1109,8 @@ int main(int argc, char **argv)
             pad_probe = 1;
         } else if (strcmp(argv[i], "--ig") == 0 && i + 1 < argc) {
             ig_addr = argv[++i];
+        } else if (strcmp(argv[i], "--tile-usage") == 0 && i + 1 < argc) {
+            gtiles_set_path(argv[++i]);
         } else {
             usage();
             return 2;
@@ -1107,6 +1128,7 @@ int main(int argc, char **argv)
     }
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
+    bit_track_init(&g_bit);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
     ig_host_init(&g_ig);
     if (ig_addr != NULL) {
@@ -1130,6 +1152,7 @@ int main(int argc, char **argv)
     }
     printf("AZOS SITL running. Open http://localhost:%d/ in a browser. Ctrl+C to stop.\n", port);
     printf("  lanes: A = %s\n         B = %s\n         C = %s\n", fcs_claw_a.name, fcs_claw_b.name, fcs_claw_c.name);
+    printf("  Google 3D Tiles usage file: %s\n", (gtiles_path()[0] != '\0') ? gtiles_path() : "none (no folder known)");
     fflush(stdout);
     if (open) {
         open_browser(port);
@@ -1149,6 +1172,7 @@ int main(int argc, char **argv)
         while (budget >= 1.0 && steps < MAX_STEPS_PER_LOOP) {
             world_step(&W);
             sim_tick(&W);
+            bit_track_step(&g_bit, &W);
             budget -= 1.0;
             steps++;
         }

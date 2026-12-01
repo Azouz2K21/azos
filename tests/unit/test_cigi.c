@@ -1111,6 +1111,47 @@ static void t_lights_and_weather(void)
     UT_NEAR(f.rate_own.x_rate, 0.0, 0.0);
 }
 
+/* The IG's origin follows the simulator's geo origin; "ig origin" overrides it until the next one. */
+static void t_follow_geo(void)
+{
+    static ig_host_t ig;
+    set_state();
+    ig_host_init(&ig);
+    UT_ASSERT(ig_host_command(&ig, &W, "ig geoid 43.5"));
+    ig_host_poll(&ig, &W, 0.0, false, 1.0); /* the default geo origin is the IG's default: no change */
+    UT_NEAR(ig.origin.lat, IG_DEFAULT_ORIGIN_LAT_DEG, 0.0);
+    UT_ASSERT(ig.geoid_known);
+    /* "geo origin 45.588699 -122.598 9.4 KPDX" (a scenario, the WORLD card) */
+    W.geo_lat = 45.588699;
+    W.geo_lon = -122.598;
+    W.geo_elev = 9.4;
+    snprintf(W.geo_name, sizeof(W.geo_name), "KPDX");
+    ig.env_dirty = false;
+    ig_host_poll(&ig, &W, 0.1, false, 1.0);
+    UT_NEAR(ig.origin.lat, 45.588699, 0.0);
+    UT_NEAR(ig.origin.lon, -122.598, 0.0);
+    UT_NEAR(ig.origin.elev, 9.4, 0.0);
+    UT_NEAR(ig.origin.radius, ig_geo_gaussian_radius(45.588699), 1e-6);
+    UT_ASSERT(!ig.geoid_known); /* the geoid given was for the old origin */
+    UT_ASSERT(ig.env_dirty);    /* sent with the next frame */
+    /* "ig origin" overrides it, and is kept while the geo origin stays */
+    UT_ASSERT(ig_host_command(&ig, &W, "ig origin -33.9461 151.1772 6"));
+    ig_host_poll(&ig, &W, 0.2, false, 1.0);
+    UT_NEAR(ig.origin.lat, -33.9461, 0.0);
+    /* the next geo origin wins again */
+    W.geo_lat = 47.0;
+    W.geo_lon = -121.0;
+    W.geo_elev = 500.0;
+    ig_host_poll(&ig, &W, 0.3, false, 1.0);
+    UT_NEAR(ig.origin.lat, 47.0, 0.0);
+    UT_NEAR(ig.origin.elev, 500.0, 0.0);
+    /* an origin the IG cannot take is reported and the IG keeps its own */
+    W.geo_elev = IG_ELEV_MAX_M + 1.0;
+    ig_host_poll(&ig, &W, 0.4, false, 1.0);
+    UT_NEAR(ig.origin.elev, 500.0, 0.0);
+    UT_ASSERT(strstr(last_event(), "outside the IG's range") != NULL);
+}
+
 void suite_cigi(void);
 void suite_cigi(void)
 {
@@ -1129,6 +1170,7 @@ void suite_cigi(void)
         { "IG host: Start of Frame, HOT answers and failure reports", t_receive_hot },
         { "IG host: commands", t_commands },
         { "IG host: lights, weather, UTC date and pause", t_lights_and_weather },
+        { "IG host: the origin follows the geo origin", t_follow_geo },
     };
     (void)ut_run("Image generator link (CIGI 3.3)", cases, UT_COUNT(cases));
 }
