@@ -762,11 +762,28 @@ static unsigned os_records(int lane, azos_u16 code, int32_t min_detail)
     return found;
 }
 
+/** Step until lane l's IMU read has taken the timing injection (at most one major frame). The
+    release of the input process that took it is then the lane's last one. */
+static bool injection_taken(int l)
+{
+    int k;
+    for (k = 0; k < (int)(AZOS_MAJOR_US / WORLD_STEP_US); k++) {
+        if (W.lane[l].io.inject_cpu_us == 0u && W.lane[l].io.inject_wait_us == 0u) return true;
+        world_step(&W);
+        sim_tick(&W);
+    }
+    return false;
+}
+
 /**
  * Timing faults injected the way the ground station injects them. Processor time spent past a
  * budget is an overrun of that process on that lane only; real time spent without the processor
  * (a stall) is not, but it misses the frame deadline when the backplane runs in real time; the
  * processor known-answer check still ends in a module reset.
+ *
+ * The release that takes the injection is checked, not the overrun counts: on a loaded test host
+ * other releases can overrun too (in a virtual machine such as WSL 2 the thread's processor time
+ * includes the time the host takes the virtual processor away).
  */
 /* @verifies LLR-HAL-SITL-701 LLR-FCS-HLT-007 HLR-AZOS-070 HLR-AZOS-071 HLR-AZOS-072 HLR-AZOS-073 HLR-FCS-202 HLR-FCS-061 */
 static void s_os_timing_faults(void)
@@ -777,6 +794,8 @@ static void s_os_timing_faults(void)
     boot(HELI_RESET_HOVER);
     run(3.0);
     for (l = 0; l < (int)HAL_LANES; l++) in[l] = W.lane[l].os.proc[PROC_INPUT].overruns;
+    printf("    input overruns before the injections (host): A %u, B %u, C %u\n", (unsigned)in[0],
+           (unsigned)in[1], (unsigned)in[2]);
     /* malformed injections are refused */
     UT_ASSERT(!sim_command(&W, "fault os A overrun"));
     UT_ASSERT(!sim_command(&W, "fault os A overrun 0"));
@@ -784,29 +803,38 @@ static void s_os_timing_faults(void)
     UT_ASSERT(!sim_command(&W, "fault os D stall 1000"));
     /* 3 ms of processor time in lane A's input process (budget 300 us) */
     UT_ASSERT(sim_command(&W, "fault os A overrun 3000"));
+    UT_ASSERT(injection_taken(0));
+    printf("    overrun 3000: input took A %u, B %u, C %u us\n",
+           (unsigned)W.lane[0].os.proc[PROC_INPUT].last_us,
+           (unsigned)W.lane[1].os.proc[PROC_INPUT].last_us,
+           (unsigned)W.lane[2].os.proc[PROC_INPUT].last_us);
+    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us >= 2900u);    /* less the clock's error */
+    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].overruns >= in[0] + 1u);
+    UT_ASSERT(W.lane[1].os.proc[PROC_INPUT].last_us < 2900u);     /* the other lanes: not injected */
+    UT_ASSERT(W.lane[2].os.proc[PROC_INPUT].last_us < 2900u);
     run(0.5);
-    UT_EQ(W.lane[0].os.proc[PROC_INPUT].overruns, in[0] + 1u);
-    UT_EQ(W.lane[1].os.proc[PROC_INPUT].overruns, in[1]);
-    UT_EQ(W.lane[2].os.proc[PROC_INPUT].overruns, in[2]);
     UT_ASSERT(tracked(0, FLT_OS_BUDGET, PROC_INPUT));
-    UT_ASSERT(os_records(0, AZOS_FLT_BUDGET, 2900) >= 1u);
-    /* 60 ms of real time without the processor, backplane not in real time: nothing */
+    UT_ASSERT(os_records(0, AZOS_FLT_BUDGET, 0) >= 1u);
+    /* 60 ms of real time without the processor, backplane not in real time: no deadline, and
+       the stall is not execution time (charged, it would be 60 000 us) */
     UT_ASSERT(sim_command(&W, "fault os A stall 60000"));
+    UT_ASSERT(injection_taken(0));
+    printf("    stall 60000: input took %u us\n", (unsigned)W.lane[0].os.proc[PROC_INPUT].last_us);
+    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us < 3000u);
     run(0.5);
-    UT_EQ(W.lane[0].os.proc[PROC_INPUT].overruns, in[0] + 1u);
     UT_EQ(W.lane[0].os.deadline_misses, 0);
     /* the same with the backplane in real time: lane A misses its frame deadline (50 ms) with
        the stall. Real time is real here: on a loaded test host the scheduler can hold any lane
        for 50 ms, so the other lanes are only reported, and the window is kept short. */
     W.realtime = true;
     UT_ASSERT(sim_command(&W, "fault os A stall 60000"));
-    run(0.02);                                 /* past lane A's next input release */
+    UT_ASSERT(injection_taken(0));
     W.realtime = false;
     printf("    deadline misses: A %u, B %u, C %u\n", (unsigned)W.lane[0].os.deadline_misses,
            (unsigned)W.lane[1].os.deadline_misses, (unsigned)W.lane[2].os.deadline_misses);
     UT_ASSERT(W.lane[0].os.deadline_misses >= 1u);
     UT_ASSERT(os_records(0, AZOS_FLT_DEADLINE, 60000) >= 1u);
-    UT_EQ(W.lane[0].os.proc[PROC_INPUT].overruns, in[0] + 1u);
+    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us < 3000u);
     run(0.5);
     UT_ASSERT(tracked(0, FLT_OS_DEADLINE, AZOS_ERR_FRAME_OVERRUN));
     UT_EQ(engaged_count(), 3);                 /* logged: the lanes keep flying */

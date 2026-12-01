@@ -189,3 +189,11 @@ processor time; a process that waits 20 ms is charged 8 to 13 µs.
 - Processor time on Windows depends on the measured cycle rate. A wrong rate scales every
   execution time; the unit test above catches a rate more than 10 % too high (times too short)
   or 1 % too low (times too long).
+- In a virtual machine the thread's processor time includes the time the host takes the virtual
+  processor away, unless the guest is told that time (steal time). WSL 2 is not told (the steal
+  column of `/proc/stat` stays 0). With the scenario suite running beside it on the same 16
+  logical processors, the scenario `OS timing faults` saw 0 to 10 budget overruns of `input` per
+  lane in its first 3 s there; the Windows simulator logged none in 10 minutes under that load
+  (section 6). The scenario therefore checks the release
+  that took the injection, not the overrun counts. A budget fault on a loaded virtual machine is
+  not evidence against the flight software; the Windows simulator is the reference.
