@@ -5,6 +5,7 @@
 #include "ut.h"
 
 void suite_azos(void);
+void suite_azos_os(void);
 void suite_fcs(void);
 void suite_terrain(void);
 
@@ -12,6 +13,7 @@ int main(void)
 {
     int failures;
     suite_azos();
+    suite_azos_os();
     suite_fcs();
     suite_terrain();
     failures = ut_total_failures();

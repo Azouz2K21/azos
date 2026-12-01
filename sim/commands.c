@@ -97,6 +97,22 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         return true;
     }
     if (n < 4) return false;
+    if (strcmp(tok[1], "os") == 0) {
+        /* AZOS faults for the CBIT and fault-log views: an unexpected trap, or one processor
+           known-answer check forced to fail (both end in a module reset and a reboot). */
+        int l = lane_of(tok[2]);
+        sim_lane_t *L = (l >= 0) ? &w->lane[l] : NULL;
+        if (L == NULL || n > 5) return false;
+        if (strcmp(tok[3], "trap") == 0 && n == 4) {
+            azos_port_host_trap(&L->host);
+        } else if (strcmp(tok[3], "cpu") == 0) {
+            if (azos_cbit_cpu_inject(&L->os, (azos_u8)((n == 5) ? atoi(tok[4]) : 1)) != AZOS_OK) return false;
+        } else {
+            return false;
+        }
+        world_event(w, "WARN", "Injected: lane %c AZOS %s", 'A' + l, tok[3]);
+        return true;
+    }
     if (strcmp(tok[1], "lane") == 0) {
         int l = lane_of(tok[2]);
         int m = find(sim_lane_fault_names, 4, tok[3]);

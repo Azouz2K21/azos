@@ -15,6 +15,7 @@
 
 #include "commands.h"
 #include "fcs_internal.h"
+#include "os_json.h"
 #include "scenario.h"
 #include "server.h"
 #include "world.h"
@@ -531,8 +532,15 @@ static void send_status(void)
     }
     jb_add(b, ",\"injected\":[");
     injected(b);
-    jb_add(b, "]}");
+    jb_add(b, "],\"os\":%s}", os_json_status(&W));
     send_buf(-1, b);
+}
+
+/* AZOS tables of every lane for the OS tab (sent on connect and when a lane boots or stops). */
+static void send_os_config(int client)
+{
+    const char *t = os_json_config(&W);
+    server_send(client, t, strlen(t));
 }
 
 static void send_scenarios(int client)
@@ -706,6 +714,7 @@ static void on_open(void *ctx, int client)
     (void)ctx;
     send_schema(client);
     send_scenarios(client);
+    send_os_config(client);
     printf("Ground station connected (client %d)\n", client);
 }
 
@@ -880,6 +889,7 @@ int main(int argc, char **argv)
             if (next_frame < t) next_frame = t + 1.0 / FRAME_HZ;
         }
         if (t >= next_status) {
+            if (os_json_changed(&W) && server_clients() > 0) send_os_config(-1);
             if (server_clients() > 0) send_status();
             next_status += 1.0 / STATUS_HZ;
             if (next_status < t) next_status = t + 1.0 / STATUS_HZ;

@@ -7,6 +7,7 @@
  *    `sw maint ON|OFF`, `sw law AUTO|DIRECT`, `sw lane A|B|C ON|OFF`,
  *    `sel hdg|alt|spd <v>`, `sel wp <n> <e>`.
  *  - Faults: `fault <sensor> <lane> <mode> [value]`, `fault lane <lane> none|halt|hardover|babble`,
+ *    `fault os <lane> trap|cpu [check]` (AZOS trap or failed processor check),
  *    `fault eng 1|2 none|flameout|blowout|hotstart|hungstart`, `fault hyd 1|2 none|fail`,
  *    `fault act fwd|left|right|tail none|jam|slow`, `fault tr drive|none`, `fault random`,
  *    `fault clear`.

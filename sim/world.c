@@ -322,6 +322,8 @@ static void lane_boot(world_t *w, uint8_t i)
     L->io.rom_crc = ROM_CRC;
     memset(&L->frozen, 0, sizeof(L->frozen));
     azos_port_host_init(&L->host, &L->port);
+    azos_port_host_attach_nvm(&L->host, &L->port, &L->io.nvm[FCS_NVM_AZOS_LOG_ADDR],
+                              FCS_NVM_AZOS_LOG_BYTES, &L->io.nvm_dirty);
     hal_sitl_bind(&L->hal, &L->io);
     lane_sensors(w, i);
     if (fcs_lane_init(&L->fcs, &L->os, &L->port, &L->hal, false) != AZOS_OK ||

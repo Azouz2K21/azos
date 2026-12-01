@@ -23,6 +23,7 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | Suite | File | Content |
 |---|---|---|
 | AZOS kernel | `tests/unit/test_azos.c` | configuration check, scheduling, time base, partitions, ports, health monitor, event log, watchdog, slack, statistics, integrity services; uses a test port with a settable clock |
+| AZOS OS services | `tests/unit/test_azos_os.c` | 30 cases for kernel 1.1.0: project types and byte order; module schedules (configuration checks, change at a major frame, warm starts, status); memory regions, MPU switching, buffer checks in the port services and memory faults; stacks; partition time; identification; the fault log (record fields from `AZOS_FAULT`, CRC-16, encoding, logging only on activation, clearing and authority, overflow, full active table, catalogue and unknown codes, health-monitor routing, NVM copy across a restart, damaged records and header, write failures, flush and erase); CBIT, each test shown to detect an injected fault (stuck RAM bit, changed code byte, changed configuration table, forced processor-check failure, stalled and fast reference clock, late watchdog, stack over budget, damaged guard words, a trap); and the host port services. Uses a test port with every optional service and fault injection |
 | Flight control software | `tests/unit/test_fcs.c` | utilities, voting, and back-to-back runs of the three control-law implementations in every law, on the ground, with rigging, limits and transitions |
 | Scenarios | `tests/scenarios/test_scenarios.c` | 24 closed-loop cases that fly the three lanes against the simulator in `sim/`: power-up, engine start (phase order, run-up torque and overspeed), rotor governing (single-engine run-up, hover band), take-off, hover, wind, cruise, HOVER from cruise, lane hardover, halt and power cycle, sensor faults, CCDL babble, engine failures, blow-out and automatic relight, hot and hung starts, autorotation entry, master warning and caution, maintenance, a corrupted health partition, IBIT and the fault log |
 
@@ -101,6 +102,20 @@ findings and their closure, or the review comments of the pull request that carr
 | Reviews and analyses | `docs/do178c/records/` or the pull request |
 
 ## 4 Results observed for this revision
+
+Branch `feature/os-features` (kernel 1.1.0), on 2026-12-01, on Windows 11 with gcc 11.2.0, GNU
+Make 4.3 and Python 3.9.6 (not yet on Ubuntu, not from a clean `git archive`):
+
+- Build of `all` with the airborne warning set: no warnings.
+- Unit tests: 69 cases (23 kernel, 30 OS services, 16 flight control software), 0 failed.
+  Scenario tests: 33 cases, 0 failed.
+- Trace check: passed; 112 HLRs, 502 LLRs; every LLR traces to an HLR and every HLR has an LLR;
+  279 of 502 LLRs (55.6 %) and 101 of 112 HLRs (directly or through an LLR) are named by a
+  test, including every kernel and port LLR.
+- Structural coverage: not measured for this branch.
+- The ground station OS tab was checked against `azos_sitl` in headless Microsoft Edge (all
+  three lanes running, then an injected trap and processor-check failure shown in the NVM fault
+  log after the lane resets).
 
 Release 1.1.0, on 2026-11-30, on Windows 11 with gcc 11.2.0, GNU Make 4.3 and Python 3.9.6, and
 on Ubuntu 24.04 (WSL) with gcc 13.3, from a clean `git archive` of `release/1.1.0`:
