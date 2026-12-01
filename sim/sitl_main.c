@@ -219,7 +219,8 @@ static void act_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
 #define CN(field) snprintf(nm, sizeof(nm), "act.%s.%c.%s", k_act[a], 'A' + k, field)
             CN("state"); SE(nm, k_mce_state, st);
             CN("cmd"); S(nm, "", c->pos_cmd);
-            CN("cur"); S(nm, "A", c->cur_f);
+            /* the MCE's filtered reading while it drives; the true coil current once isolated */
+            CN("cur"); S(nm, "A", (c->isolated || !c->powered) ? c->i : c->cur_f);
             CN("tcoil"); S(nm, "degC", c->t_coil);
             CN("telec"); S(nm, "degC", c->t_elec);
             CN("bits"); S(nm, "", (double)c->bit);

@@ -1,12 +1,13 @@
-// Tabbed control panels along the bottom: scenarios, engines, autopilot, FCS lanes, fault
+// Tabbed control panels along the bottom: scenarios, engines, autopilot, FCS lanes, actuators, fault
 // injection, weather/simulation, maintenance, signal monitor, values table, events log and help.
 // Every command string follows docs/icd/ground-station-protocol.md.
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
+import { ActuatorsPanel } from './actuators.js';
 
 const TABS = [
-  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
+  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['act', 'ACTUATORS'], ['fault', 'FAULTS'],
   ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'],
   ['help', 'HELP'],
 ];
@@ -192,6 +193,7 @@ export class Panels {
     this._engines(this.panes.eng);
     this._autopilot(this.panes.ap);
     this._fcs(this.panes.fcs);
+    this.acts = new ActuatorsPanel(this.panes.act, store, (c) => this.send(c));
     this._faults(this.panes.fault);
     this._env(this.panes.env);
     this._maint(this.panes.maint);
@@ -331,6 +333,7 @@ export class Panels {
     this.monitor.visible = id === 'sig';
     this.values.visible = id === 'val';
     this.voting.visible = id === 'fcs';
+    this.acts.visible = id === 'act';
     if (id === 'sig') this.monitor.needDraw = true;
     if (id === 'val') this.values.last = 0;
     storageSet('azos.gs.tab', id);
@@ -340,6 +343,7 @@ export class Panels {
     this.monitor.draw(now);
     this.values.tick(now);
     this.voting.draw(now);
+    this.acts.tick(now);
   }
 
   // ------------------------------------------------------------------ engines
