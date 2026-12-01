@@ -139,10 +139,8 @@
 #define IG_SKID_TRAVEL_MAX_M 0.15
 
 /* ---- Views ---------------------------------------------------------------------------------- */
-/* Pilot's eye in the right-hand seat, as the ground station's model (visual_config.js AIRCRAFT.EYE, the
- * glTF node "pilot" sits 0.05 m behind it). */
-#define IG_EYE_X_M 1.32                /**< Ahead of the reference point. */
-#define IG_EYE_Y_M 0.38                /**< Right of the centre line. */
+#define IG_EYE_X_M 1.32                /**< Pilot eye ahead of the reference point (ground station AIRCRAFT.EYE). */
+#define IG_EYE_Y_M 0.38                /**< Right-hand seat. */
 #define IG_EYE_Z_M (-0.12)             /**< Above the reference point (body z is down). */
 #define IG_FOV_DEFAULT_DEG 90.0        /**< Horizontal field of view. */
 #define IG_FOV_MIN_DEG 20.0
