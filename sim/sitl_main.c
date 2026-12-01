@@ -19,6 +19,7 @@
 #include "buses.h"
 #include "busmon.h"
 #include "commands.h"
+#include "commands_params.h"
 #include "fcs_internal.h"
 #include "gtiles.h"
 #include "ig_host.h"
@@ -27,6 +28,7 @@
 #include "pad_sim.h"
 #include "scenario.h"
 #include "server.h"
+#include "status_params.h"
 #include "world.h"
 
 #ifdef _WIN32
@@ -37,13 +39,6 @@
 #include <sys/stat.h>
 #include <time.h>
 #endif
-
-#define FRAME_HZ 30.0
-#define STATUS_HZ 4.0
-#define BUS_HZ 5.0 /* bus monitor messages while the BUS tab watches a lane */
-#define MAX_STEPS_PER_LOOP 400u /* 250 ms of simulated time */
-#define R2D (180.0 / 3.14159265358979323846)
-#define WF_TO_KGH 220.0
 
 static world_t W;
 static ig_host_t g_ig; /* image generator link (docs/icd/cigi-ig.md) */
@@ -79,6 +74,20 @@ static const char *const k_cas_level[] = { "NONE", "ADVISORY", "CAUTION", "WARNI
 
 #define N_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
+/** Components of the aircraft's vectors (north, east, down or body x, y, z). */
+enum { VEC_X = 0, VEC_Y, VEC_Z };
+/** Vibration channels of the FCS drive-train telemetry (fcs_dt_tlm_t vib). */
+enum { VIB_1R = 0, VIB_NR, VIB_TR };
+/* injected() lists the engines and the hydraulic systems in pairs */
+AZOS_STATIC_ASSERT(HAL_HYD == HAL_ENGINES, hyd_systems_pair_with_engines);
+
+/** Lane tag in front of a control-law name ("A: float, ..."), left out of the status. */
+static const char k_claw_tag[] = "A: ";
+/** Prefix of a maintenance command, sent to the lane as it is. */
+static const char k_maint[] = "maint ";
+/** Lane letter and space after "maint". */
+static const char k_lane_arg[] = "A ";
+
 static const char *name_of(const char *const *t, int n, int i)
 {
     return (i >= 0 && i < n) ? t[i] : "?";
@@ -97,7 +106,7 @@ static double now_s(void)
 #else
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
+    return (double)ts.tv_sec + (double)ts.tv_nsec * ST_S_PER_NS;
 #endif
 }
 
@@ -111,7 +120,7 @@ typedef struct {
 static void jb_reset(jbuf_t *b)
 {
     if (b->p == NULL) {
-        b->cap = 1u << 17;
+        b->cap = ST_JSON_INITIAL;
         b->p = (char *)malloc(b->cap);
     }
     b->n = 0;
@@ -133,10 +142,10 @@ static void jb_add(jbuf_t *b, const char *fmt, ...)
             return;
         }
         {
-            char *q = (char *)realloc(b->p, b->cap * 2u);
+            char *q = (char *)realloc(b->p, b->cap * ST_JSON_GROWTH);
             if (q == NULL) return;
             b->p = q;
-            b->cap *= 2u;
+            b->cap *= ST_JSON_GROWTH;
         }
     }
 }
@@ -148,7 +157,7 @@ static void jb_str(jbuf_t *b, const char *s)
         unsigned char c = (unsigned char)*s;
         if (c == '"' || c == '\\') jb_add(b, "\\%c", c);
         else if (c == '\n') jb_add(b, "\\n");
-        else if (c < 0x20u) jb_add(b, "\\u%04x", c);
+        else if (c < ST_JSON_CTRL_END) jb_add(b, "\\u%04x", c);
         else jb_add(b, "%c", c);
     }
     jb_add(b, "\"");
@@ -194,16 +203,24 @@ static void sig(sigctx_t *s, const char *name, const char *unit, const char *gro
 #define S(name, unit, v) sig(s, name, unit, grp, NULL, 0, (v))
 #define SE(name, tab, v) sig(s, name, "", grp, tab, N_OF(tab), (v))
 
+/** Angle in degrees, 0 .. 360, of an angle in radians (headings). */
+static double deg360(double rad)
+{
+    return fmod(rad * ST_DEG_PER_RAD + ST_WRAP_OFFSET_DEG, ST_TURN_DEG);
+}
+
 /* MCE channel state as simulated (HAL_MCE_ST_* then OFF, HALTED) and as the FCS sees it (FCS_CH_*). */
 static const char *const k_mce_state[] = { "TEST", "STANDBY", "ENGAGED", "FAILED", "OFF", "HALTED" };
 static const char *const k_mce_view[] = { "NO DATA", "TEST", "STANDBY", "ENGAGED", "FAILED", "LOST" };
+/** States of k_mce_state after the HAL_MCE_ST_* ones. */
+enum { MCE_VIEW_OFF = HAL_MCE_ST_FAILED + 1, MCE_VIEW_HALTED };
 
 /** Actuator and MCE channel signals (ground station ACTUATORS view, animation). */
 static void act_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
 {
     const char *grp = "Actuators (MCE)";
     const double X = NAN;
-    char nm[48];
+    char nm[ST_SIGNAL_NAME_TEXT];
     int a, k;
     for (a = 0; a < HELI_ACTS; a++) {
         const act_unit_t *u = &W.acts.u[a];
@@ -214,19 +231,19 @@ static void act_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
         AN("cmd"); S(nm, "", ok ? f->servo_voted[a] : X);
         AN("pos"); S(nm, "", u->x);
         AN("rate"); S(nm, "1/s", u->xdot);
-        AN("load_kn"); S(nm, "kN", u->load / 1000.0);
+        AN("load_kn"); S(nm, "kN", u->load / ST_KILO);
         AN("ff"); S(nm, "%", act_force_fight_pct(u));
         AN("inner"); S(nm, ema ? "rad/s" : "", ema ? u->w : u->xs / DDV_STROKE_M);
         AN("dp1"); S(nm, "bar", ema ? X : u->dp[0]);
         AN("dp2"); S(nm, "bar", ema ? X : u->dp[1]);
-        AN("bypass"); S(nm, "", ema ? X : (double)((u->bypass[0] ? 1 : 0) | (u->bypass[1] ? 2 : 0)));
+        AN("bypass"); S(nm, "", ema ? X : (double)((u->bypass[0] ? ST_BYPASS1_BIT : 0) | (u->bypass[1] ? ST_BYPASS2_BIT : 0)));
         AN("eq"); S(nm, "", ok ? fu.eq : X);
         AN("fcs_ff"); S(nm, "%", ok ? fu.ff_pct : X);
         AN("flags"); S(nm, "", ok ? fu.flags : X);
 #undef AN
         for (k = 0; k < ACT_CH; k++) {
             const mce_chan_t *c = &u->ch[k];
-            int st = !c->powered ? 4 : (u->cf[k].on[MCE_F_HALT] ? 5 : c->state);
+            int st = !c->powered ? MCE_VIEW_OFF : (u->cf[k].on[MCE_F_HALT] ? MCE_VIEW_HALTED : c->state);
             fcs_act_chan_t fc;
             fcs_act_view_chan(f->act, (uint8_t)a, (uint8_t)k, &fc);
 #define CN(field) snprintf(nm, sizeof(nm), "act.%s.%c.%s", k_act[a], 'A' + k, field)
@@ -255,48 +272,48 @@ static void signals(sigctx_t *s)
     const msg_tlm_health_t *hl = &SL->tlm.health;
     const double X = NAN;
     const char *grp;
-    char nm[48];
+    char nm[ST_SIGNAL_NAME_TEXT];
     int i, k;
-    double wn = h->wind[0], we = h->wind[1];
+    double wn = h->wind[VEC_X], we = h->wind[VEC_Y];
     int cw = 0, cc = 0, ca = 0;
 
     grp = "Aircraft (truth)";
-    S("sim.pos_n", "m", h->pos[0]);
-    S("sim.pos_e", "m", h->pos[1]);
+    S("sim.pos_n", "m", h->pos[VEC_X]);
+    S("sim.pos_e", "m", h->pos[VEC_Y]);
     S("sim.alt", "m", heli_height(h));
     S("sim.agl", "m", world_agl(&W));
-    S("sim.vn", "m/s", h->vel_ned[0]);
-    S("sim.ve", "m/s", h->vel_ned[1]);
-    S("sim.vd", "m/s", h->vel_ned[2]);
-    S("sim.u", "m/s", h->vel[0]);
-    S("sim.v", "m/s", h->vel[1]);
-    S("sim.w", "m/s", h->vel[2]);
+    S("sim.vn", "m/s", h->vel_ned[VEC_X]);
+    S("sim.ve", "m/s", h->vel_ned[VEC_Y]);
+    S("sim.vd", "m/s", h->vel_ned[VEC_Z]);
+    S("sim.u", "m/s", h->vel[VEC_X]);
+    S("sim.v", "m/s", h->vel[VEC_Y]);
+    S("sim.w", "m/s", h->vel[VEC_Z]);
     S("sim.tas", "m/s", h->tas);
-    S("sim.gs", "m/s", sqrt(h->vel_ned[0] * h->vel_ned[0] + h->vel_ned[1] * h->vel_ned[1]));
-    S("sim.phi", "deg", h->phi * R2D);
-    S("sim.theta", "deg", h->theta * R2D);
-    S("sim.psi", "deg", fmod(h->psi * R2D + 720.0, 360.0));
-    S("sim.p", "deg/s", h->p * R2D);
-    S("sim.q", "deg/s", h->q * R2D);
-    S("sim.r", "deg/s", h->r * R2D);
-    S("sim.nz", "g", -h->acc[2] / 9.80665);
+    S("sim.gs", "m/s", sqrt(h->vel_ned[VEC_X] * h->vel_ned[VEC_X] + h->vel_ned[VEC_Y] * h->vel_ned[VEC_Y]));
+    S("sim.phi", "deg", h->phi * ST_DEG_PER_RAD);
+    S("sim.theta", "deg", h->theta * ST_DEG_PER_RAD);
+    S("sim.psi", "deg", deg360(h->psi));
+    S("sim.p", "deg/s", h->p * ST_DEG_PER_RAD);
+    S("sim.q", "deg/s", h->q * ST_DEG_PER_RAD);
+    S("sim.r", "deg/s", h->r * ST_DEG_PER_RAD);
+    S("sim.nz", "g", -h->acc[VEC_Z] / ST_G0);
     S("sim.wow", "", h->wow ? 1.0 : 0.0);
     S("sim.wind_n", "m/s", wn);
     S("sim.wind_e", "m/s", we);
-    S("sim.wind_d", "m/s", h->wind[2]);
-    S("sim.oat", "degC", W.env.oat - 0.0065 * heli_height(h));
+    S("sim.wind_d", "m/s", h->wind[VEC_Z]);
+    S("sim.oat", "degC", W.env.oat - ST_ISA_LAPSE_K_PER_M * heli_height(h));
     S("sim.dens_alt", "m", sim_density_altitude(W.env.sigma));
 
     grp = "Rotor and engines (truth)";
     S("sim.nr", "%", heli_nr(h));
-    S("sim.thrust_kn", "kN", h->thrust / 1000.0);
-    S("sim.power_kw", "kW", h->power_req / 1000.0);
-    S("sim.tr_thrust_kn", "kN", h->tr_thrust / 1000.0);
-    S("sim.flap_fwd_deg", "deg", h->beta_f * R2D);
-    S("sim.flap_right_deg", "deg", h->beta_r * R2D);
-    S("sim.coning_deg", "deg", h->coning * R2D);
+    S("sim.thrust_kn", "kN", h->thrust / ST_KILO);
+    S("sim.power_kw", "kW", h->power_req / ST_KILO);
+    S("sim.tr_thrust_kn", "kN", h->tr_thrust / ST_KILO);
+    S("sim.flap_fwd_deg", "deg", h->beta_f * ST_DEG_PER_RAD);
+    S("sim.flap_right_deg", "deg", h->beta_r * ST_DEG_PER_RAD);
+    S("sim.coning_deg", "deg", h->coning * ST_DEG_PER_RAD);
     S("sim.inflow", "m/s", h->vi);
-    for (k = 0; k < 2; k++) {
+    for (k = 0; k < HELI_ENGINES; k++) {
         snprintf(nm, sizeof(nm), "sim.eng%d_n1", k + 1);
         S(nm, "%", h->eng[k].n1);
         snprintf(nm, sizeof(nm), "sim.eng%d_tot", k + 1);
@@ -312,7 +329,7 @@ static void signals(sigctx_t *s)
     grp = "Drive train and fuel (truth)";
     {
         const drivetrain_t *d = &W.dt;
-        for (k = 0; k < 2; k++) {
+        for (k = 0; k < HELI_ENGINES; k++) {
             snprintf(nm, sizeof(nm), "sim.eng%d_n2", k + 1);
             S(nm, "%", d->n2[k]);
             snprintf(nm, sizeof(nm), "sim.eng%d_ff", k + 1);
@@ -342,10 +359,10 @@ static void signals(sigctx_t *s)
     }
 
     grp = "Actuators (truth)";
-    S("sim.act_fwd", "", h->act[0]);
-    S("sim.act_left", "", h->act[1]);
-    S("sim.act_right", "", h->act[2]);
-    S("sim.act_tail", "", h->act[3]);
+    S("sim.act_fwd", "", h->act[HAL_ACT_FWD]);
+    S("sim.act_left", "", h->act[HAL_ACT_LEFT]);
+    S("sim.act_right", "", h->act[HAL_ACT_RIGHT]);
+    S("sim.act_tail", "", h->act[HAL_ACT_TAIL]);
     S("sim.coll_deg", "deg", h->coll_deg);
     S("sim.lon_deg", "deg", h->lon_deg);
     S("sim.lat_deg", "deg", h->lat_deg);
@@ -366,12 +383,12 @@ static void signals(sigctx_t *s)
     SE("fcs.phase", k_phase, ok ? f->phase : X);
     SE("fcs.law", k_law, ok ? f->law : X);
     SE("fcs.hover", k_hover, ok ? f->hover_phase : X);
-    S("fcs.phi", "deg", ok ? f->nav.phi * R2D : X);
-    S("fcs.theta", "deg", ok ? f->nav.theta * R2D : X);
-    S("fcs.psi", "deg", ok ? fmod(f->nav.psi * R2D + 720.0, 360.0) : X);
-    S("fcs.p", "deg/s", ok ? f->nav.p * R2D : X);
-    S("fcs.q", "deg/s", ok ? f->nav.q * R2D : X);
-    S("fcs.r", "deg/s", ok ? f->nav.r * R2D : X);
+    S("fcs.phi", "deg", ok ? f->nav.phi * ST_DEG_PER_RAD : X);
+    S("fcs.theta", "deg", ok ? f->nav.theta * ST_DEG_PER_RAD : X);
+    S("fcs.psi", "deg", ok ? deg360(f->nav.psi) : X);
+    S("fcs.p", "deg/s", ok ? f->nav.p * ST_DEG_PER_RAD : X);
+    S("fcs.q", "deg/s", ok ? f->nav.q * ST_DEG_PER_RAD : X);
+    S("fcs.r", "deg/s", ok ? f->nav.r * ST_DEG_PER_RAD : X);
     S("fcs.ias", "m/s", ok ? f->nav.ias : X);
     S("fcs.gs", "m/s", ok ? f->nav.gs : X);
     S("fcs.alt", "m", ok ? f->nav.alt : X);
@@ -387,27 +404,27 @@ static void signals(sigctx_t *s)
     S("fcs.pilot_lat", "", ok ? f->pilot.lat : X);
     S("fcs.pilot_coll", "", ok ? f->pilot.coll : X);
     S("fcs.pilot_ped", "", ok ? f->pilot.ped : X);
-    S("fcs.cmd_theta", "deg", ok ? f->theta_cmd * R2D : X);
-    S("fcs.cmd_phi", "deg", ok ? f->phi_cmd * R2D : X);
-    S("fcs.cmd_psi", "deg", ok ? fmod(f->psi_ref * R2D + 720.0, 360.0) : X);
+    S("fcs.cmd_theta", "deg", ok ? f->theta_cmd * ST_DEG_PER_RAD : X);
+    S("fcs.cmd_phi", "deg", ok ? f->phi_cmd * ST_DEG_PER_RAD : X);
+    S("fcs.cmd_psi", "deg", ok ? deg360(f->psi_ref) : X);
     S("fcs.cmd_hdot", "m/s", ok ? f->hdot_cmd : X);
     S("fcs.cmd_vx", "m/s", ok ? f->vx_cmd : X);
     S("fcs.cmd_vy", "m/s", ok ? f->vy_cmd : X);
     S("fcs.cmd_alt", "m", ok ? f->alt_ref : X);
-    S("fcs.out_coll", "", ok ? f->axis[0] : X);
-    S("fcs.out_lon", "", ok ? f->axis[1] : X);
-    S("fcs.out_lat", "", ok ? f->axis[2] : X);
-    S("fcs.out_ped", "", ok ? f->axis[3] : X);
-    S("fcs.servo_fwd", "", ok ? f->servo_voted[0] : X);
-    S("fcs.servo_left", "", ok ? f->servo_voted[1] : X);
-    S("fcs.servo_right", "", ok ? f->servo_voted[2] : X);
-    S("fcs.servo_tail", "", ok ? f->servo_voted[3] : X);
+    S("fcs.out_coll", "", ok ? f->axis[AXIS_COLL] : X);
+    S("fcs.out_lon", "", ok ? f->axis[AXIS_LON] : X);
+    S("fcs.out_lat", "", ok ? f->axis[AXIS_LAT] : X);
+    S("fcs.out_ped", "", ok ? f->axis[AXIS_PED] : X);
+    S("fcs.servo_fwd", "", ok ? f->servo_voted[HAL_ACT_FWD] : X);
+    S("fcs.servo_left", "", ok ? f->servo_voted[HAL_ACT_LEFT] : X);
+    S("fcs.servo_right", "", ok ? f->servo_voted[HAL_ACT_RIGHT] : X);
+    S("fcs.servo_tail", "", ok ? f->servo_voted[HAL_ACT_TAIL] : X);
     SE("fcs.eng1_state", k_eng, ok ? e->state[0] : X);
-    S("fcs.eng1_wf", "kg/h", ok ? e->wf[0] * WF_TO_KGH : X);
+    S("fcs.eng1_wf", "kg/h", ok ? e->wf[0] * ST_WF_TO_KGH : X);
     SE("fcs.eng1_abort", k_abort, ok ? e->abort_reason[0] : X);
     S("fcs.eng1_relights", "", ok ? e->relights[0] : X);
     SE("fcs.eng2_state", k_eng, ok ? e->state[1] : X);
-    S("fcs.eng2_wf", "kg/h", ok ? e->wf[1] * WF_TO_KGH : X);
+    S("fcs.eng2_wf", "kg/h", ok ? e->wf[1] * ST_WF_TO_KGH : X);
     SE("fcs.eng2_abort", k_abort, ok ? e->abort_reason[1] : X);
     S("fcs.eng2_relights", "", ok ? e->relights[1] : X);
     S("fcs.cas_warn", "", ok ? cw : X);
@@ -422,13 +439,13 @@ static void signals(sigctx_t *s)
     S("fcs.dens_alt", "m", ok && f->nav.tas_ok ? f->nav.dens_alt : X);
     S("fcs.wind_n", "m/s", ok ? f->nav.wind_n : X);
     S("fcs.wind_e", "m/s", ok ? f->nav.wind_e : X);
-    S("fcs.mag_hdg", "deg", ok && f->nav.mag_ok ? fmod(f->nav.mag_hdg * R2D + 720.0, 360.0) : X);
+    S("fcs.mag_hdg", "deg", ok && f->nav.mag_ok ? deg360(f->nav.mag_hdg) : X);
     S("fcs.ias_unreliable", "", ok ? (f->nav.ias_unrel ? 1.0 : 0.0) : X);
     S("fcs.baro_unreliable", "", ok ? (f->nav.baro_unrel ? 1.0 : 0.0) : X);
 
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sens_lane_t *R = &W.sens.lane[i];
-        char g[24];
+        char g[ST_GROUP_TEXT];
         snprintf(g, sizeof(g), "Raw sensors %c", 'A' + i);
         grp = g;
 #define RN(suffix) (snprintf(nm, sizeof(nm), "raw%c." suffix, 'A' + i), nm)
@@ -456,7 +473,7 @@ static void signals(sigctx_t *s)
                                                    "fcs.fuel1_bypass", "fcs.fuel2_bypass", "fcs.fuel1_boost",
                                                    "fcs.fuel2_boost", "fcs.fuel1_xfer", "fcs.fuel2_xfer",
                                                    "fcs.fuel1_low", "fcs.fuel2_low" };
-        for (k = 0; k < 2; k++) {
+        for (k = 0; k < (int)HAL_ENGINES; k++) {
             snprintf(nm, sizeof(nm), "fcs.eng%d_n2", k + 1);
             S(nm, "%", ok ? d->n2[k] : X);
             snprintf(nm, sizeof(nm), "fcs.eng%d_ff", k + 1);
@@ -472,9 +489,9 @@ static void signals(sigctx_t *s)
         S("fcs.mgb_oil_temp", "degC", ok ? d->mgb_temp : X);
         S("fcs.tgb_oil_temp", "degC", ok ? d->tgb_temp : X);
         S("fcs.mgb_tq", "%", ok ? d->mgb_tq : X);
-        S("fcs.vib_1r", "in/s", ok ? d->vib[0] : X);
-        S("fcs.vib_nr", "in/s", ok ? d->vib[1] : X);
-        S("fcs.vib_tr", "in/s", ok ? d->vib[2] : X);
+        S("fcs.vib_1r", "in/s", ok ? d->vib[VIB_1R] : X);
+        S("fcs.vib_nr", "in/s", ok ? d->vib[VIB_NR] : X);
+        S("fcs.vib_tr", "in/s", ok ? d->vib[VIB_TR] : X);
         S("fcs.fuel_main", "kg", ok ? d->qty[HAL_TANK_MAIN] : X);
         S("fcs.fuel_supply1", "kg", ok ? d->qty[HAL_TANK_SUPPLY1] : X);
         S("fcs.fuel_supply2", "kg", ok ? d->qty[HAL_TANK_SUPPLY2] : X);
@@ -503,18 +520,18 @@ static void signals(sigctx_t *s)
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &W.lane[i];
         bool lok = L->tlm_ok && L->run == LP_RUNNING;
-        char g[8];
+        char g[ST_LANE_GROUP_TEXT];
         snprintf(g, sizeof(g), "Lane %c", 'A' + i);
         grp = g;
 #define LN(suffix) (snprintf(nm, sizeof(nm), "lane%c." suffix, 'A' + i), nm)
         S(LN("engaged"), "", L->relay ? 1.0 : 0.0);
         SE(LN("health"), k_health, lok ? L->tlm.health.health : (double)HEALTH_FAILED);
-        S(LN("servo_fwd"), "", lok ? L->tlm.fcs.servo_lane[i][0] : X);
-        S(LN("servo_left"), "", lok ? L->tlm.fcs.servo_lane[i][1] : X);
-        S(LN("servo_right"), "", lok ? L->tlm.fcs.servo_lane[i][2] : X);
-        S(LN("servo_tail"), "", lok ? L->tlm.fcs.servo_lane[i][3] : X);
+        S(LN("servo_fwd"), "", lok ? L->tlm.fcs.servo_lane[i][HAL_ACT_FWD] : X);
+        S(LN("servo_left"), "", lok ? L->tlm.fcs.servo_lane[i][HAL_ACT_LEFT] : X);
+        S(LN("servo_right"), "", lok ? L->tlm.fcs.servo_lane[i][HAL_ACT_RIGHT] : X);
+        S(LN("servo_tail"), "", lok ? L->tlm.fcs.servo_lane[i][HAL_ACT_TAIL] : X);
         S(LN("miscompare"), "", ok ? f->miscompare[i] : X);
-        S(LN("cpu"), "%", lok ? L->tlm.cpu_pct10 / 10.0 : X);
+        S(LN("cpu"), "%", lok ? L->tlm.cpu_pct10 / ST_PCT10_PER_PCT : X);
         S(LN("claw_us"), "us", lok ? L->tlm.claw_us : X);
         S(LN("overruns"), "", lok ? L->tlm.overruns : X);
 #undef LN
@@ -527,7 +544,7 @@ static void send_schema(int client)
 {
     sigctx_t s;
     jb_reset(&g_jb);
-    jb_add(&g_jb, "{\"type\":\"schema\",\"rate_hz\":%g,\"signals\":[", FRAME_HZ);
+    jb_add(&g_jb, "{\"type\":\"schema\",\"rate_hz\":%g,\"signals\":[", ST_FRAME_HZ);
     s.b = &g_jb;
     s.schema = true;
     s.n = 0;
@@ -538,7 +555,7 @@ static void send_schema(int client)
 
 static double sim_t(void)
 {
-    return (double)(W.ms - W.epoch_ms) / 1000.0;
+    return (double)(W.ms - W.epoch_ms) / ST_MS_PER_S;
 }
 
 static void send_frame(void)
@@ -567,7 +584,7 @@ static const char *lane_state_name(const sim_lane_t *L)
 static void injected(jbuf_t *b)
 {
     int i, g, n = 0;
-    char t[96];
+    char t[ST_INJECTED_TEXT];
 #define ADD() do { jb_add(b, n++ ? "," : ""); jb_str(b, t); } while (0)
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &W.lane[i];
@@ -586,7 +603,7 @@ static void injected(jbuf_t *b)
             if (sensors_fault_text(&W, (uint8_t)i, g, t, sizeof(t))) ADD();
         }
     }
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < (int)HAL_ENGINES; i++) { /* engine i + 1 and hydraulic system i + 1 */
         if (W.eng_flameout[i]) { snprintf(t, sizeof(t), "eng %d flameout", i + 1); ADD(); }
         if (W.eng_hotstart[i]) { snprintf(t, sizeof(t), "eng %d hotstart", i + 1); ADD(); }
         if (W.eng_hungstart[i]) { snprintf(t, sizeof(t), "eng %d hungstart", i + 1); ADD(); }
@@ -595,7 +612,7 @@ static void injected(jbuf_t *b)
     for (i = 0; i < HELI_ACTS; i++) {
         const act_unit_t *u = &W.acts.u[i];
         if (W.act_fault[i] != 0u) {
-            snprintf(t, sizeof(t), "act %s %s", k_act[i], W.act_fault[i] == 1u ? "jam" : "slow");
+            snprintf(t, sizeof(t), "act %s %s", k_act[i], W.act_fault[i] == CMD_ACT_FAULT_JAM ? "jam" : "slow");
             ADD();
         }
         if (u->f_spool_jam) { snprintf(t, sizeof(t), "act %s spool", k_act[i]); ADD(); }
@@ -667,21 +684,21 @@ static void send_status(void)
         const sim_lane_t *L = &W.lane[i];
         bool lok = L->tlm_ok && L->run == LP_RUNNING;
         const char *impl = (L->fcs.p0.claw != NULL) ? L->fcs.p0.claw->name : "";
-        if (strlen(impl) > 3u && impl[1] == ':') impl += 3;
+        if (strlen(impl) > strlen(k_claw_tag) && impl[1] == ':') impl += strlen(k_claw_tag);
         jb_add(b, "%s{\"id\":\"%c\",\"engaged\":%s,\"state\":\"%s\",\"health\":\"%s\",\"pbit\":\"%s\",\"impl\":", i ? "," : "",
                'A' + i, L->relay ? "true" : "false", lane_state_name(L),
                lok ? name_of(k_health, N_OF(k_health), L->tlm.health.health) : "FAILED",
                lok ? name_of(k_bit, N_OF(k_bit), L->tlm.health.pbit) : "---");
         jb_str(b, impl);
         jb_add(b, ",\"cpu_pct\":%.1f,\"max_exec_us\":%u,\"overruns\":%u,\"miscompares\":%u,\"faults\":%u,\"boots\":%u}",
-               lok ? L->tlm.cpu_pct10 / 10.0 : 0.0, lok ? (unsigned)L->tlm.claw_max_us : 0u,
+               lok ? L->tlm.cpu_pct10 / ST_PCT10_PER_PCT : 0.0, lok ? (unsigned)L->tlm.claw_max_us : 0u,
                lok ? (unsigned)L->tlm.overruns : 0u, (unsigned)g_miscompares[i],
                lok ? (unsigned)L->tlm.health.faults_active : 0u, (unsigned)L->boots);
     }
     jb_add(b, "]");
 
     jb_add(b, ",\"engines\":[");
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < (int)HAL_ENGINES; i++) {
         jb_add(b, "%s{\"id\":%d,\"switch\":\"%s\",\"state\":\"%s\",\"abort\":\"%s\",\"relights\":%d}",
                i ? "," : "", i + 1, name_of(k_sw, N_OF(k_sw), W.ck.eng_sw[i]),
                ok ? name_of(k_eng, N_OF(k_eng), SL->tlm.eng.state[i]) : "---",
@@ -720,7 +737,7 @@ static void send_status(void)
     jb_add(b, "}");
 
     {
-        char rig[32] = "";
+        char rig[ST_RIG_TEXT] = "";
         if (ok && hl->rig_act < HAL_ACTS) snprintf(rig, sizeof(rig), "%s %+.2f", k_act[hl->rig_act], hl->rig_pos);
         jb_add(b, ",\"maint\":{\"active\":%s,\"ibit\":\"%s\",\"ibit_progress\":%u,\"rig\":\"%s\"}",
                (ok && hl->maint_active) ? "true" : "false", ok ? name_of(k_bit, N_OF(k_bit), hl->ibit) : "IDLE",
@@ -759,7 +776,7 @@ static void send_status(void)
         jb_add(b, ",\"terrain\":%s}", W.terrain.loaded ? "true" : "false");
     }
     {
-        static char cbit[32768];
+        static char cbit[ST_CBIT_JSON];
         size_t n = busmon_cbit_json(&W, cbit, sizeof(cbit));
         jb_add(b, ",\"bus_cbit\":%s", (n > 0u) ? cbit : "[]");
     }
@@ -769,7 +786,7 @@ static void send_status(void)
         jb_add(b, ",\"pad\":%s", pj);
     }
     {
-        static char nz[2048];
+        static char nz[ST_NOISE_JSON];
         (void)sensors_json(&W, nz, sizeof(nz));
         jb_add(b, ",\"noise\":%s", nz);
     }
@@ -872,7 +889,7 @@ static void update_counters(void)
     int i;
     if (!SL->tlm_ok) return;
     for (i = 0; i < (int)HAL_LANES; i++) {
-        bool m = SL->tlm.fcs.miscompare[i] > 0.06f;
+        bool m = SL->tlm.fcs.miscompare[i] > ST_MISCOMPARE_THR;
         if (m && !g_mis_prev[i]) g_miscompares[i]++;
         g_mis_prev[i] = m;
     }
@@ -904,15 +921,15 @@ static double clampd(double v, double lo, double hi)
 static bool cmd_maint(char *line)
 {
     /* "maint <lane> <command ...>" */
-    char *p = line + 6;
+    char *p = line + strlen(k_maint);
     int l;
-    char lane[4] = { 0 };
-    if (strlen(p) < 3u || p[1] != ' ') return false;
+    char lane[] = { '\0', '\0' }; /* the lane letter as a string */
+    if (strlen(p) <= strlen(k_lane_arg) || p[1] != ' ') return false;
     lane[0] = p[0];
     l = lane_of(lane);
     if (l < 0) return false;
-    p += 2;
-    if (strncmp(p, "rig", 3) == 0 || strcmp(p, "ibit") == 0) {
+    p += strlen(k_lane_arg);
+    if (strncmp(p, "rig", strlen("rig")) == 0 || strcmp(p, "ibit") == 0) {
         int i;
         for (i = 0; i < (int)HAL_LANES; i++) world_maint(&W, (uint8_t)i, p); /* the lanes rig together */
     } else {
@@ -923,9 +940,9 @@ static bool cmd_maint(char *line)
 
 static void command(int client, const char *text)
 {
-    char line[512];
-    char tmp[512];
-    char *tok[12];
+    char line[CMD_LINE_MAX];
+    char tmp[CMD_LINE_MAX];
+    char *tok[ST_CMD_TOKENS];
     int n;
     bool ok = false;
     double a;
@@ -934,35 +951,35 @@ static void command(int client, const char *text)
         size_t L = strlen(line);
         while (L > 0u && (line[L - 1u] == '\r' || line[L - 1u] == '\n' || line[L - 1u] == ' ')) line[--L] = '\0';
     }
-    if (strncmp(line, "maint ", 6) == 0) {
+    if (strncmp(line, k_maint, strlen(k_maint)) == 0) {
         if (!cmd_maint(line)) world_event(&W, "WARN", "Rejected command: %s", line);
         return;
     }
     snprintf(tmp, sizeof(tmp), "%s", line);
-    n = scn_split(tmp, tok, 12);
+    n = scn_split(tmp, tok, ST_CMD_TOKENS);
     if (n == 0) return;
-    if (strcmp(tok[0], "sim") == 0 && n >= 2) {
-        if (strcmp(tok[1], "reset") == 0 && n == 3) {
+    if (strcmp(tok[0], "sim") == 0 && n >= CMD_WORDS_NOARG) {
+        if (strcmp(tok[1], "reset") == 0 && n == CMD_WORDS_1ARG) {
             heli_reset_t m = HELI_RESET_GROUND;
             ok = true;
-            if (strcmp(tok[2], "hover") == 0) m = HELI_RESET_HOVER;
-            else if (strcmp(tok[2], "cruise") == 0) m = HELI_RESET_CRUISE;
-            else if (strcmp(tok[2], "ground") != 0) ok = false;
+            if (strcmp(tok[CMD_ARG1], "hover") == 0) m = HELI_RESET_HOVER;
+            else if (strcmp(tok[CMD_ARG1], "cruise") == 0) m = HELI_RESET_CRUISE;
+            else if (strcmp(tok[CMD_ARG1], "ground") != 0) ok = false;
             if (ok) {
                 sim_scenario_clear(&W);
                 world_reset(&W, m);
             }
-        } else if (strcmp(tok[1], "pause") == 0 && n == 2) {
+        } else if (strcmp(tok[1], "pause") == 0 && n == CMD_WORDS_NOARG) {
             g_paused = true;
             ok = true;
-        } else if (strcmp(tok[1], "resume") == 0 && n == 2) {
+        } else if (strcmp(tok[1], "resume") == 0 && n == CMD_WORDS_NOARG) {
             g_paused = false;
             ok = true;
-        } else if (strcmp(tok[1], "speed") == 0 && n == 3 && num(tok[2], &a)) {
-            g_speed = clampd(a, 0.25, 4.0);
+        } else if (strcmp(tok[1], "speed") == 0 && n == CMD_WORDS_1ARG && num(tok[CMD_ARG1], &a)) {
+            g_speed = clampd(a, CMD_SIM_SPEED_MIN, CMD_SIM_SPEED_MAX);
             ok = true;
         }
-    } else if (strcmp(tok[0], "scn") == 0 && n == 2 && strcmp(tok[1], "list") == 0) {
+    } else if (strcmp(tok[0], "scn") == 0 && n == CMD_WORDS_NOARG && strcmp(tok[1], "list") == 0) {
         send_scenarios(client);
         ok = true;
     } else if (strcmp(tok[0], "pad") == 0) {
@@ -1022,7 +1039,7 @@ static void usage(void)
 /** Create a directory and its parents; false when it cannot be created. */
 static bool make_dirs(const char *path)
 {
-    char p[260];
+    char p[ST_PATH_TEXT];
     size_t i;
     size_t n = strlen(path);
     if ((n == 0u) || (n >= sizeof(p))) {
@@ -1038,7 +1055,7 @@ static bool make_dirs(const char *path)
                 return false;
             }
 #else
-            if ((mkdir(p, 0777) != 0) && (errno != EEXIST)) {
+            if ((mkdir(p, S_IRWXU | S_IRWXG | S_IRWXO) != 0) && (errno != EEXIST)) {
                 return false;
             }
 #endif
@@ -1051,13 +1068,13 @@ static bool make_dirs(const char *path)
 /** Open the page in the default browser (the URL holds only the port number). */
 static void open_browser(int port)
 {
-    char url[64];
+    char url[ST_URL_TEXT];
     snprintf(url, sizeof(url), "http://localhost:%d/", port);
 #ifdef _WIN32
     ShellExecuteA(NULL, "open", url, NULL, NULL, SW_SHOWNORMAL);
 #else
     {
-        char cmd[128];
+        char cmd[ST_SHELL_TEXT];
 #ifdef __APPLE__
         snprintf(cmd, sizeof(cmd), "open %s", url);
 #else
@@ -1072,7 +1089,7 @@ static void open_browser(int port)
 
 int main(int argc, char **argv)
 {
-    int port = 8080, i;
+    int port = SRV_DEFAULT_PORT, i;
     const char *root = "groundstation";
     const char *nvm = "build/nvm";
     const char *scn_dir = "scenarios";
@@ -1114,7 +1131,7 @@ int main(int argc, char **argv)
             gtiles_set_path(argv[++i]);
         } else {
             usage();
-            return 2;
+            return ST_EXIT_USAGE;
         }
     }
     if (pad_probe >= 0) {
@@ -1143,7 +1160,7 @@ int main(int argc, char **argv)
         const scenario_t *sc = scn_find(scn_first);
         if (sc == NULL) {
             fprintf(stderr, "azos_sitl: no scenario %s in %s\n", scn_first, scn_dir);
-            return 2;
+            return ST_EXIT_USAGE;
         }
         (void)sim_scenario_run(&W, sc);
     }
@@ -1169,9 +1186,9 @@ int main(int argc, char **argv)
         double dt = t - last;
         uint32_t steps = 0;
         last = t;
-        if (dt > 0.1) dt = 0.1;
+        if (dt > ST_DT_MAX_S) dt = ST_DT_MAX_S;
         if (!g_paused) budget += dt * g_speed * (double)WORLD_STEPS_PER_S;
-        while (budget >= 1.0 && steps < MAX_STEPS_PER_LOOP) {
+        while (budget >= 1.0 && steps < ST_MAX_STEPS) {
             world_step(&W);
             sim_tick(&W);
             bit_track_step(&g_bit, &W);
@@ -1203,21 +1220,21 @@ int main(int argc, char **argv)
         drain_events();
         if (t >= next_frame) {
             if (server_clients() > 0) send_frame();
-            next_frame += 1.0 / FRAME_HZ;
-            if (next_frame < t) next_frame = t + 1.0 / FRAME_HZ;
+            next_frame += 1.0 / ST_FRAME_HZ;
+            if (next_frame < t) next_frame = t + 1.0 / ST_FRAME_HZ;
         }
         if (t >= next_bus) {
             static char mon[DP_JSON_CAP];
             size_t n = (server_clients() > 0) ? busmon_json(&W, mon, sizeof(mon)) : 0u;
             if (n > 0u) server_send(-1, mon, n);
-            next_bus += 1.0 / BUS_HZ;
-            if (next_bus < t) next_bus = t + 1.0 / BUS_HZ;
+            next_bus += 1.0 / ST_BUS_HZ;
+            if (next_bus < t) next_bus = t + 1.0 / ST_BUS_HZ;
         }
         if (t >= next_status) {
             if (os_json_changed(&W) && server_clients() > 0) send_os_config(-1);
             if (server_clients() > 0) send_status();
-            next_status += 1.0 / STATUS_HZ;
-            if (next_status < t) next_status = t + 1.0 / STATUS_HZ;
+            next_status += 1.0 / ST_STATUS_HZ;
+            if (next_status < t) next_status = t + 1.0 / ST_STATUS_HZ;
         }
         ig_host_poll(&g_ig, &W, t, g_paused, g_speed);
         fflush(stdout);

@@ -49,12 +49,12 @@ static void imu_burst(world_t *w, dev_lane_t *d, uint8_t *rx)
     double g = (double)BP_ADIS_GYRO_LSB_DPS / DP_R2D;
     double a = (double)BP_ADIS_ACCL_LSB_G * DP_G;
     b.diag = (uint16_t)((io->imu_ok ? 0u : BP_ADIS_DIAG_SENSOR) | imu_diag(&io->imu));
-    b.gyro[0] = q16((double)io->imu.p, g);
-    b.gyro[1] = q16((double)io->imu.q, g);
-    b.gyro[2] = q16((double)io->imu.r, g);
-    b.accl[0] = q16((double)io->imu.ax, a);
-    b.accl[1] = q16((double)io->imu.ay, a);
-    b.accl[2] = q16((double)io->imu.az, a);
+    b.gyro[DP_ADIS_X] = q16((double)io->imu.p, g);
+    b.gyro[DP_ADIS_Y] = q16((double)io->imu.q, g);
+    b.gyro[DP_ADIS_Z] = q16((double)io->imu.r, g);
+    b.accl[DP_ADIS_X] = q16((double)io->imu.ax, a);
+    b.accl[DP_ADIS_Y] = q16((double)io->imu.ay, a);
+    b.accl[DP_ADIS_Z] = q16((double)io->imu.az, a);
     b.temp = q16((double)io->imu.temp, (double)BP_ADIS_TEMP_LSB_C);
     b.cntr = (uint16_t)(w->us / BP_ADIS_SAMPLE_US);
     adis_burst_encode(&b, rx);

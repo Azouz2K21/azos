@@ -398,30 +398,30 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 
 | Signal | Unit / values | Meaning | Computed from |
 |---|---|---|---|
-| `sim.pos_n` | m | Aircraft position north of the start origin | `h->pos[0]` |
-| `sim.pos_e` | m | Aircraft position east of the start origin | `h->pos[1]` |
+| `sim.pos_n` | m | Aircraft position north of the start origin | `h->pos[VEC_X]` |
+| `sim.pos_e` | m | Aircraft position east of the start origin | `h->pos[VEC_Y]` |
 | `sim.alt` | m | Height of the aircraft reference point above the ground (field) | `heli_height(h)` |
 | `sim.agl` | m | Skid height above the simulator's ground (flat, or the terrain grid), truth | `world_agl(&W)` |
-| `sim.vn` | m/s | Ground velocity, north component | `h->vel_ned[0]` |
-| `sim.ve` | m/s | Ground velocity, east component | `h->vel_ned[1]` |
-| `sim.vd` | m/s | Ground velocity, down component (positive = descending) | `h->vel_ned[2]` |
-| `sim.u` | m/s | Body-axis velocity, forward | `h->vel[0]` |
-| `sim.v` | m/s | Body-axis velocity, right | `h->vel[1]` |
-| `sim.w` | m/s | Body-axis velocity, down | `h->vel[2]` |
+| `sim.vn` | m/s | Ground velocity, north component | `h->vel_ned[VEC_X]` |
+| `sim.ve` | m/s | Ground velocity, east component | `h->vel_ned[VEC_Y]` |
+| `sim.vd` | m/s | Ground velocity, down component (positive = descending) | `h->vel_ned[VEC_Z]` |
+| `sim.u` | m/s | Body-axis velocity, forward | `h->vel[VEC_X]` |
+| `sim.v` | m/s | Body-axis velocity, right | `h->vel[VEC_Y]` |
+| `sim.w` | m/s | Body-axis velocity, down | `h->vel[VEC_Z]` |
 | `sim.tas` | m/s | True airspeed (velocity relative to the air mass, wind and gusts included) | `h->tas` |
-| `sim.gs` | m/s | Ground speed (horizontal) | `sqrt(h->vel_ned[0] * h->vel_ned[0] + h->vel_ned[1] * h->vel_ned[1])` |
-| `sim.phi` | deg | Roll (bank) angle, right wing down positive | `h->phi * R2D` |
-| `sim.theta` | deg | Pitch angle, nose up positive | `h->theta * R2D` |
-| `sim.psi` | deg | Heading, 0 to 360 deg | `fmod(h->psi * R2D + 720.0, 360.0)` |
-| `sim.p` | deg/s | Roll rate (body x) | `h->p * R2D` |
-| `sim.q` | deg/s | Pitch rate (body y) | `h->q * R2D` |
-| `sim.r` | deg/s | Yaw rate (body z) | `h->r * R2D` |
-| `sim.nz` | g | Normal load factor (1 g in steady level flight) | `-h->acc[2] / 9.80665` |
+| `sim.gs` | m/s | Ground speed (horizontal) | `sqrt(h->vel_ned[VEC_X] * h->vel_ned[VEC_X] + h->vel_ned[VEC_Y] * h->vel_ned[VEC_Y])` |
+| `sim.phi` | deg | Roll (bank) angle, right wing down positive | `h->phi * ST_DEG_PER_RAD` |
+| `sim.theta` | deg | Pitch angle, nose up positive | `h->theta * ST_DEG_PER_RAD` |
+| `sim.psi` | deg | Heading, 0 to 360 deg | `deg360(h->psi)` |
+| `sim.p` | deg/s | Roll rate (body x) | `h->p * ST_DEG_PER_RAD` |
+| `sim.q` | deg/s | Pitch rate (body y) | `h->q * ST_DEG_PER_RAD` |
+| `sim.r` | deg/s | Yaw rate (body z) | `h->r * ST_DEG_PER_RAD` |
+| `sim.nz` | g | Normal load factor (1 g in steady level flight) | `-h->acc[VEC_Z] / ST_G0` |
 | `sim.wow` |  | Weight on wheels: skids loaded (0/1) | `h->wow ? 1.0 : 0.0` |
 | `sim.wind_n` | m/s | Total wind at the aircraft, north component (mean wind, shear, gusts, turbulence, microburst) | `wn` |
 | `sim.wind_e` | m/s | Total wind at the aircraft, east component | `we` |
-| `sim.wind_d` | m/s | Total wind at the aircraft, down component (positive = downdraft) | `h->wind[2]` |
-| `sim.oat` | degC | Outside air temperature at the aircraft (field temperature less 6.5 K/km) | `W.env.oat - 0.0065 * heli_height(h)` |
+| `sim.wind_d` | m/s | Total wind at the aircraft, down component (positive = downdraft) | `h->wind[VEC_Z]` |
+| `sim.oat` | degC | Outside air temperature at the aircraft (field temperature less 6.5 K/km) | `W.env.oat - ST_ISA_LAPSE_K_PER_M * heli_height(h)` |
 | `sim.dens_alt` | m | Density altitude at the aircraft | `sim_density_altitude(W.env.sigma)` |
 
 #### Rotor and engines (truth)
@@ -429,12 +429,12 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | Signal | Unit / values | Meaning | Computed from |
 |---|---|---|---|
 | `sim.nr` | % | Main rotor speed, percent of nominal (41.5 rad/s) | `heli_nr(h)` |
-| `sim.thrust_kn` | kN | Main rotor thrust | `h->thrust / 1000.0` |
-| `sim.power_kw` | kW | Shaft power required by the main rotor, tail rotor and accessories | `h->power_req / 1000.0` |
-| `sim.tr_thrust_kn` | kN | Tail rotor thrust (positive pushes the tail right) | `h->tr_thrust / 1000.0` |
-| `sim.flap_fwd_deg` | deg | Main rotor tip-path plane tilt forward, relative to the shaft (3D view) | `h->beta_f * R2D` |
-| `sim.flap_right_deg` | deg | Main rotor tip-path plane tilt to the right, relative to the shaft (3D view) | `h->beta_r * R2D` |
-| `sim.coning_deg` | deg | Main rotor blade coning angle (3D view) | `h->coning * R2D` |
+| `sim.thrust_kn` | kN | Main rotor thrust | `h->thrust / ST_KILO` |
+| `sim.power_kw` | kW | Shaft power required by the main rotor, tail rotor and accessories | `h->power_req / ST_KILO` |
+| `sim.tr_thrust_kn` | kN | Tail rotor thrust (positive pushes the tail right) | `h->tr_thrust / ST_KILO` |
+| `sim.flap_fwd_deg` | deg | Main rotor tip-path plane tilt forward, relative to the shaft (3D view) | `h->beta_f * ST_DEG_PER_RAD` |
+| `sim.flap_right_deg` | deg | Main rotor tip-path plane tilt to the right, relative to the shaft (3D view) | `h->beta_r * ST_DEG_PER_RAD` |
+| `sim.coning_deg` | deg | Main rotor blade coning angle (3D view) | `h->coning * ST_DEG_PER_RAD` |
 | `sim.inflow` | m/s | Induced velocity through the main rotor disc (3D view downwash) | `h->vi` |
 | `sim.eng{1,2}_n1` | % | Engine gas-generator speed N1 (model truth) | `h->eng[k].n1` |
 | `sim.eng{1,2}_tot` | degC | Engine turbine outlet temperature (model truth) | `h->eng[k].tot` |
@@ -470,10 +470,10 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 
 | Signal | Unit / values | Meaning | Computed from |
 |---|---|---|---|
-| `sim.act_fwd` |  | Forward swashplate servo position, -1 to 1 | `h->act[0]` |
-| `sim.act_left` |  | Left swashplate servo position, -1 to 1 | `h->act[1]` |
-| `sim.act_right` |  | Right swashplate servo position, -1 to 1 | `h->act[2]` |
-| `sim.act_tail` |  | Tail rotor pitch servo position, -1 to 1 | `h->act[3]` |
+| `sim.act_fwd` |  | Forward swashplate servo position, -1 to 1 | `h->act[HAL_ACT_FWD]` |
+| `sim.act_left` |  | Left swashplate servo position, -1 to 1 | `h->act[HAL_ACT_LEFT]` |
+| `sim.act_right` |  | Right swashplate servo position, -1 to 1 | `h->act[HAL_ACT_RIGHT]` |
+| `sim.act_tail` |  | Tail rotor pitch servo position, -1 to 1 | `h->act[HAL_ACT_TAIL]` |
 | `sim.coll_deg` | deg | Main rotor collective blade pitch | `h->coll_deg` |
 | `sim.lon_deg` | deg | Longitudinal cyclic blade pitch (B1, forward positive) | `h->lon_deg` |
 | `sim.lat_deg` | deg | Lateral cyclic blade pitch (A1, right positive) | `h->lat_deg` |
@@ -488,12 +488,12 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | `fcs.phase` | enum: POWER_UP, PBIT, GROUND_OFF, MAINTENANCE, ENGINE_START, GROUND_IDLE, GROUND_RUN, TAKEOFF, HOVER, FORWARD_FLIGHT, LANDING, AUTOROTATION, SHUTDOWN, PBIT_FAIL | Flight phase (fcs_phase_t) | `f->phase` |
 | `fcs.law` | enum: NORMAL, DEGRADED, DIRECT | Control law in use (fcs_law_t), pilot direct-law selection included | `f->law` |
 | `fcs.hover` | enum: NONE, DECEL, HOLD | Automatic hover phase for the flight-mode annunciator | `f->hover_phase` |
-| `fcs.phi` | deg | Roll angle from the voted AHRS (navigation solution) | `f->nav.phi * R2D` |
-| `fcs.theta` | deg | Pitch angle from the voted AHRS | `f->nav.theta * R2D` |
-| `fcs.psi` | deg | Heading from the voted AHRS | `fmod(f->nav.psi * R2D + 720.0, 360.0)` |
-| `fcs.p` | deg/s | Roll rate from the voted IMU | `f->nav.p * R2D` |
-| `fcs.q` | deg/s | Pitch rate from the voted IMU | `f->nav.q * R2D` |
-| `fcs.r` | deg/s | Yaw rate from the voted IMU | `f->nav.r * R2D` |
+| `fcs.phi` | deg | Roll angle from the voted AHRS (navigation solution) | `f->nav.phi * ST_DEG_PER_RAD` |
+| `fcs.theta` | deg | Pitch angle from the voted AHRS | `f->nav.theta * ST_DEG_PER_RAD` |
+| `fcs.psi` | deg | Heading from the voted AHRS | `deg360(f->nav.psi)` |
+| `fcs.p` | deg/s | Roll rate from the voted IMU | `f->nav.p * ST_DEG_PER_RAD` |
+| `fcs.q` | deg/s | Pitch rate from the voted IMU | `f->nav.q * ST_DEG_PER_RAD` |
+| `fcs.r` | deg/s | Yaw rate from the voted IMU | `f->nav.r * ST_DEG_PER_RAD` |
 | `fcs.ias` | m/s | Airspeed used by the FCS (indicated airspeed, or ground speed without air data) | `f->nav.ias` |
 | `fcs.gs` | m/s | Ground speed from the voted GNSS | `f->nav.gs` |
 | `fcs.alt` | m | Altitude from the vertical complementary filter | `f->nav.alt` |
@@ -509,27 +509,27 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | `fcs.pilot_lat` |  | Voted lateral cyclic, -1 to 1, right positive | `f->pilot.lat` |
 | `fcs.pilot_coll` |  | Voted collective lever, 0 to 1 | `f->pilot.coll` |
 | `fcs.pilot_ped` |  | Voted pedals, -1 to 1, right positive | `f->pilot.ped` |
-| `fcs.cmd_theta` | deg | Pitch attitude command from guidance | `f->theta_cmd * R2D` |
-| `fcs.cmd_phi` | deg | Bank angle command from guidance | `f->phi_cmd * R2D` |
-| `fcs.cmd_psi` | deg | Heading reference | `fmod(f->psi_ref * R2D + 720.0, 360.0)` |
+| `fcs.cmd_theta` | deg | Pitch attitude command from guidance | `f->theta_cmd * ST_DEG_PER_RAD` |
+| `fcs.cmd_phi` | deg | Bank angle command from guidance | `f->phi_cmd * ST_DEG_PER_RAD` |
+| `fcs.cmd_psi` | deg | Heading reference | `deg360(f->psi_ref)` |
 | `fcs.cmd_hdot` | m/s | Vertical speed command | `f->hdot_cmd` |
 | `fcs.cmd_vx` | m/s | Forward velocity command (TRC) or speed reference (forward flight) | `f->vx_cmd` |
 | `fcs.cmd_vy` | m/s | Lateral velocity command | `f->vy_cmd` |
 | `fcs.cmd_alt` | m | Altitude reference | `f->alt_ref` |
-| `fcs.out_coll` |  | Control-law collective axis output, 0 to 1 | `f->axis[0]` |
-| `fcs.out_lon` |  | Control-law longitudinal axis output, -1 to 1 (nose-down positive) | `f->axis[1]` |
-| `fcs.out_lat` |  | Control-law lateral axis output, -1 to 1 | `f->axis[2]` |
-| `fcs.out_ped` |  | Control-law pedal axis output, -1 to 1 | `f->axis[3]` |
-| `fcs.servo_fwd` |  | Voted forward servo command | `f->servo_voted[0]` |
-| `fcs.servo_left` |  | Voted left servo command | `f->servo_voted[1]` |
-| `fcs.servo_right` |  | Voted right servo command | `f->servo_voted[2]` |
-| `fcs.servo_tail` |  | Voted tail servo command | `f->servo_voted[3]` |
+| `fcs.out_coll` |  | Control-law collective axis output, 0 to 1 | `f->axis[AXIS_COLL]` |
+| `fcs.out_lon` |  | Control-law longitudinal axis output, -1 to 1 (nose-down positive) | `f->axis[AXIS_LON]` |
+| `fcs.out_lat` |  | Control-law lateral axis output, -1 to 1 | `f->axis[AXIS_LAT]` |
+| `fcs.out_ped` |  | Control-law pedal axis output, -1 to 1 | `f->axis[AXIS_PED]` |
+| `fcs.servo_fwd` |  | Voted forward servo command | `f->servo_voted[HAL_ACT_FWD]` |
+| `fcs.servo_left` |  | Voted left servo command | `f->servo_voted[HAL_ACT_LEFT]` |
+| `fcs.servo_right` |  | Voted right servo command | `f->servo_voted[HAL_ACT_RIGHT]` |
+| `fcs.servo_tail` |  | Voted tail servo command | `f->servo_voted[HAL_ACT_TAIL]` |
 | `fcs.eng1_state` | enum: OFF, CRANK, LIGHTOFF, ACCEL, IDLE, FLY, OEI, RELIGHT, SHUTDOWN, MOTOR, ABORT, FAILED | Engine control state of the FADEC (fcs_eng_state_t) | `e->state[0]` |
-| `fcs.eng1_wf` | kg/h | Fuel flow demand (0..1 of maximum, shown as kg/h with 1.0 = 220 kg/h) | `e->wf[0] * WF_TO_KGH` |
+| `fcs.eng1_wf` | kg/h | Fuel flow demand (0..1 of maximum, shown as kg/h with 1.0 = 220 kg/h) | `e->wf[0] * ST_WF_TO_KGH` |
 | `fcs.eng1_abort` | enum: NONE, SWITCH, CRANK, NO LIGHT, HOT, HUNG, TIMEOUT | Reason of the last start abort (fcs_abort_t) | `e->abort_reason[0]` |
 | `fcs.eng1_relights` |  | Automatic relight attempts since power-up | `e->relights[0]` |
 | `fcs.eng2_state` | enum: OFF, CRANK, LIGHTOFF, ACCEL, IDLE, FLY, OEI, RELIGHT, SHUTDOWN, MOTOR, ABORT, FAILED | Engine control state of the FADEC (fcs_eng_state_t) | `e->state[1]` |
-| `fcs.eng2_wf` | kg/h | Fuel flow demand (0..1 of maximum, shown as kg/h with 1.0 = 220 kg/h) | `e->wf[1] * WF_TO_KGH` |
+| `fcs.eng2_wf` | kg/h | Fuel flow demand (0..1 of maximum, shown as kg/h with 1.0 = 220 kg/h) | `e->wf[1] * ST_WF_TO_KGH` |
 | `fcs.eng2_abort` | enum: NONE, SWITCH, CRANK, NO LIGHT, HOT, HUNG, TIMEOUT | Reason of the last start abort (fcs_abort_t) | `e->abort_reason[1]` |
 | `fcs.eng2_relights` |  | Automatic relight attempts since power-up | `e->relights[1]` |
 | `fcs.cas_warn` |  | Number of active warnings | `cw` |
@@ -547,7 +547,7 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | `fcs.dens_alt` | m | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.tas_ok ? f->nav.dens_alt : X` |
 | `fcs.wind_n` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.wind_n` |
 | `fcs.wind_e` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.wind_e` |
-| `fcs.mag_hdg` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.mag_ok ? fmod(f->nav.mag_hdg * R2D + 720.0, 360.0) : X` |
+| `fcs.mag_hdg` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.mag_ok ? deg360(f->nav.mag_hdg) : X` |
 | `fcs.ias_unreliable` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(f->nav.ias_unrel ? 1.0 : 0.0)` |
 | `fcs.baro_unreliable` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(f->nav.baro_unrel ? 1.0 : 0.0)` |
 
@@ -580,9 +580,9 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | `fcs.mgb_oil_temp` | degC | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->mgb_temp` |
 | `fcs.tgb_oil_temp` | degC | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->tgb_temp` |
 | `fcs.mgb_tq` | % | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->mgb_tq` |
-| `fcs.vib_1r` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[0]` |
-| `fcs.vib_nr` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[1]` |
-| `fcs.vib_tr` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[2]` |
+| `fcs.vib_1r` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[VIB_1R]` |
+| `fcs.vib_nr` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[VIB_NR]` |
+| `fcs.vib_tr` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[VIB_TR]` |
 | `fcs.fuel_main` | kg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->qty[HAL_TANK_MAIN]` |
 | `fcs.fuel_supply1` | kg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->qty[HAL_TANK_SUPPLY1]` |
 | `fcs.fuel_supply2` | kg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->qty[HAL_TANK_SUPPLY2]` |
@@ -614,12 +614,12 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 |---|---|---|---|
 | `lane{A,B,C}.engaged` |  | Servo engage relay of the lane closed (hardware, 0/1) | `L->relay ? 1.0 : 0.0` |
 | `lane{A,B,C}.health` | enum: OK, DEGRADED, FAILED | Lane health from P2 (FAILED when the lane is not running) | `L->tlm.health.health` |
-| `lane{A,B,C}.servo_fwd` |  | The lane's own forward servo command before voting | `L->tlm.fcs.servo_lane[i][0]` |
-| `lane{A,B,C}.servo_left` |  | The lane's own left servo command before voting | `L->tlm.fcs.servo_lane[i][1]` |
-| `lane{A,B,C}.servo_right` |  | The lane's own right servo command before voting | `L->tlm.fcs.servo_lane[i][2]` |
-| `lane{A,B,C}.servo_tail` |  | The lane's own tail servo command before voting | `L->tlm.fcs.servo_lane[i][3]` |
+| `lane{A,B,C}.servo_fwd` |  | The lane's own forward servo command before voting | `L->tlm.fcs.servo_lane[i][HAL_ACT_FWD]` |
+| `lane{A,B,C}.servo_left` |  | The lane's own left servo command before voting | `L->tlm.fcs.servo_lane[i][HAL_ACT_LEFT]` |
+| `lane{A,B,C}.servo_right` |  | The lane's own right servo command before voting | `L->tlm.fcs.servo_lane[i][HAL_ACT_RIGHT]` |
+| `lane{A,B,C}.servo_tail` |  | The lane's own tail servo command before voting | `L->tlm.fcs.servo_lane[i][HAL_ACT_TAIL]` |
 | `lane{A,B,C}.miscompare` |  | Largest difference between this lane's servo commands and the vote, as seen by the telemetry lane | `f->miscompare[i]` |
-| `lane{A,B,C}.cpu` | % | Processor load of the last minor frame | `L->tlm.cpu_pct10 / 10.0` |
+| `lane{A,B,C}.cpu` | % | Processor load of the last minor frame | `L->tlm.cpu_pct10 / ST_PCT10_PER_PCT` |
 | `lane{A,B,C}.claw_us` | us | Execution time of the control-law process | `L->tlm.claw_us` |
 | `lane{A,B,C}.overruns` |  | Execution-budget overruns of all processes since boot | `L->tlm.overruns` |
 
@@ -639,7 +639,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fields. Unit and meaning come from the comment of each field.
+Generated from 69 headers: every `typedef struct`, 171 structures with 2094 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3281,10 +3281,10 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `id` | `char[40]` |  | File name without the extension |
-| `name` | `char[96]` |  | Title |
-| `category` | `char[24]` |  | Group in the ground station |
-| `desc` | `char[480]` |  | What happens and what to do |
+| `id` | `char[SCN_ID_TEXT]` |  | File name without the extension |
+| `name` | `char[SCN_NAME_TEXT]` |  | Title |
+| `category` | `char[SCN_CATEGORY_TEXT]` |  | Group in the ground station |
+| `desc` | `char[SCN_DESC_TEXT]` |  | What happens and what to do |
 | `order` | `int` |  | Position in its category (default 50) |
 | `start` | `heli_start_t` |  | Start condition |
 | `n_env` | `int` |  | env and geo lines (before the start) |
@@ -3654,7 +3654,7 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 115 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1915 constants.
+Generated from 118 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2151 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4807,45 +4807,45 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `CIGI_MAGIC` | `0x8000u` | `32768` |  | Byte-swap magic number as written by the sender |
 | `CIGI_MAGIC_SWAPPED` | `0x0080u` | `128` |  | The magic number read with the wrong byte order |
 | `CIGI_HEADER_BYTES` | `2u` |  | bytes | Packet ID and Packet Size |
-| `CIGI_TICK_S` | `1.0e-5` |  |  | Timestamp unit: 10 us |
-| `CIGI_US_PER_TICK` | `10u` |  |  | Microseconds per timestamp tick |
-| `CIGI_COMPONENT_WORDS` | `6u` |  |  | Component Data words in a Component Control packet |
-| `CIGI_VERSION_OFFSET` | `2u` |  |  | Byte of the major version in IG Control / Start of Frame |
-| `CIGI_MAGIC_OFFSET` | `6u` |  |  | First byte of the magic number in IG Control / Start of Frame |
-| `CIGI_ID_IG_CTRL` | `1u` |  |  | (Packet identifiers) |
-| `CIGI_ID_ENTITY_CTRL` | `2u` |  |  | (Packet identifiers) |
-| `CIGI_ID_COMPONENT_CTRL` | `4u` |  |  | (Packet identifiers) |
-| `CIGI_ID_ARTPART_CTRL` | `6u` |  |  | (Packet identifiers) |
-| `CIGI_ID_RATE_CTRL` | `8u` |  |  | (Packet identifiers) |
-| `CIGI_ID_CELESTIAL_CTRL` | `9u` |  |  | (Packet identifiers) |
-| `CIGI_ID_ATMOS_CTRL` | `10u` |  |  | (Packet identifiers) |
-| `CIGI_ID_WEATHER_CTRL` | `12u` |  |  | (Packet identifiers) |
-| `CIGI_ID_VIEW_CTRL` | `16u` |  |  | (Packet identifiers) |
-| `CIGI_ID_VIEW_DEF` | `21u` |  |  | (Packet identifiers) |
-| `CIGI_ID_HOT_REQ` | `24u` |  |  | (Packet identifiers) |
-| `CIGI_ID_SOF` | `101u` |  |  | (Packet identifiers) |
-| `CIGI_ID_HOT_RESP` | `102u` |  |  | (Packet identifiers) |
-| `CIGI_ID_HOT_XRESP` | `103u` |  |  | (Packet identifiers) |
-| `CIGI_SIZE_IG_CTRL` | `24u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_ENTITY_CTRL` | `48u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_COMPONENT_CTRL` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_ARTPART_CTRL` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_RATE_CTRL` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_CELESTIAL_CTRL` | `16u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_ATMOS_CTRL` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_WEATHER_CTRL` | `56u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_VIEW_CTRL` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_VIEW_DEF` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_HOT_REQ` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_SOF` | `24u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_HOT_RESP` | `16u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_HOT_XRESP` | `40u` |  | bytes | (Packet sizes) |
-| `CIGI_BITS_PER_BYTE` | `8u` |  |  | (Byte packing) |
-| `CIGI_BYTE_MASK` | `0xFFu` | `255` |  | (Byte packing), mask |
-| `CIGI_U16_BYTES` | `2u` |  | bytes | (Byte packing) |
-| `CIGI_U32_BYTES` | `4u` |  | bytes | (Byte packing) |
-| `CIGI_U64_BYTES` | `8u` |  | bytes | (Byte packing) |
-| `CIGI_U32_BITS` | `32u` |  | bits | (Byte packing) |
+| `CIGI_TICK_S` | `1.0e-5` |  | s | Timestamp unit: 10 us |
+| `CIGI_US_PER_TICK` | `10u` |  | us | Microseconds per timestamp tick |
+| `CIGI_COMPONENT_WORDS` | `6u` |  |  | Component Data words in a Component Control packet, count |
+| `CIGI_VERSION_OFFSET` | `2u` |  | bytes | Byte of the major version in IG Control / Start of Frame |
+| `CIGI_MAGIC_OFFSET` | `6u` |  | bytes | First byte of the magic number in IG Control / Start of Frame |
+| `CIGI_ID_IG_CTRL` | `1u` |  |  | Packet ID of IG Control |
+| `CIGI_ID_ENTITY_CTRL` | `2u` |  |  | Packet ID of Entity Control |
+| `CIGI_ID_COMPONENT_CTRL` | `4u` |  |  | Packet ID of Component Control |
+| `CIGI_ID_ARTPART_CTRL` | `6u` |  |  | Packet ID of Articulated Part Control |
+| `CIGI_ID_RATE_CTRL` | `8u` |  |  | Packet ID of Rate Control |
+| `CIGI_ID_CELESTIAL_CTRL` | `9u` |  |  | Packet ID of Celestial Sphere Control |
+| `CIGI_ID_ATMOS_CTRL` | `10u` |  |  | Packet ID of Atmosphere Control |
+| `CIGI_ID_WEATHER_CTRL` | `12u` |  |  | Packet ID of Weather Control |
+| `CIGI_ID_VIEW_CTRL` | `16u` |  |  | Packet ID of View Control |
+| `CIGI_ID_VIEW_DEF` | `21u` |  |  | Packet ID of View Definition |
+| `CIGI_ID_HOT_REQ` | `24u` |  |  | Packet ID of HAT/HOT Request |
+| `CIGI_ID_SOF` | `101u` |  |  | Packet ID of Start of Frame |
+| `CIGI_ID_HOT_RESP` | `102u` |  |  | Packet ID of HAT/HOT Response |
+| `CIGI_ID_HOT_XRESP` | `103u` |  |  | Packet ID of HAT/HOT Extended Response |
+| `CIGI_SIZE_IG_CTRL` | `24u` |  | bytes | Size of the IG Control packet |
+| `CIGI_SIZE_ENTITY_CTRL` | `48u` |  | bytes | Size of the Entity Control packet |
+| `CIGI_SIZE_COMPONENT_CTRL` | `32u` |  | bytes | Size of the Component Control packet |
+| `CIGI_SIZE_ARTPART_CTRL` | `32u` |  | bytes | Size of the Articulated Part Control packet |
+| `CIGI_SIZE_RATE_CTRL` | `32u` |  | bytes | Size of the Rate Control packet |
+| `CIGI_SIZE_CELESTIAL_CTRL` | `16u` |  | bytes | Size of the Celestial Sphere Control packet |
+| `CIGI_SIZE_ATMOS_CTRL` | `32u` |  | bytes | Size of the Atmosphere Control packet |
+| `CIGI_SIZE_WEATHER_CTRL` | `56u` |  | bytes | Size of the Weather Control packet |
+| `CIGI_SIZE_VIEW_CTRL` | `32u` |  | bytes | Size of the View Control packet |
+| `CIGI_SIZE_VIEW_DEF` | `32u` |  | bytes | Size of the View Definition packet |
+| `CIGI_SIZE_HOT_REQ` | `32u` |  | bytes | Size of the HAT/HOT Request packet |
+| `CIGI_SIZE_SOF` | `24u` |  | bytes | Size of the Start of Frame packet |
+| `CIGI_SIZE_HOT_RESP` | `16u` |  | bytes | Size of the HAT/HOT Response packet |
+| `CIGI_SIZE_HOT_XRESP` | `40u` |  | bytes | Size of the HAT/HOT Extended Response packet |
+| `CIGI_BITS_PER_BYTE` | `8u` |  | bits | Bits per byte |
+| `CIGI_BYTE_MASK` | `0xFFu` | `255` |  | Mask of one byte, mask |
+| `CIGI_U16_BYTES` | `2u` |  | bytes | Bytes of a 16-bit field |
+| `CIGI_U32_BYTES` | `4u` |  | bytes | Bytes of a 32-bit field |
+| `CIGI_U64_BYTES` | `8u` |  | bytes | Bytes of a 64-bit field |
+| `CIGI_U32_BITS` | `32u` |  | bits | Bits of a 32-bit field |
 | `CIGI_FLAG_MASK` | `0x01u` | `1` |  | One-bit field, mask |
 | `CIGI_2BIT_MASK` | `0x03u` | `3` |  | Two-bit field, mask |
 | `CIGI_3BIT_MASK` | `0x07u` | `7` |  | Three-bit field, mask |
@@ -4857,27 +4857,27 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `CIGI_SOF_ERM_SHIFT` | `3u` |  |  | Start of Frame: Earth Reference Model, bit |
 | `CIGI_MINOR_SHIFT` | `4u` |  |  | Minor Version, 4 bits, bit |
 | `CIGI_ENT_STATE_SHIFT` | `0u` |  |  | Entity State, 2 bits, bit |
-| `CIGI_ENT_ATTACH_SHIFT` | `2u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ENT_COLLISION_SHIFT` | `3u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ENT_INHERIT_SHIFT` | `4u` |  |  | (Bit positions in the packed bytes), bit |
+| `CIGI_ENT_ATTACH_SHIFT` | `2u` |  |  | Entity Control: Attach State, bit |
+| `CIGI_ENT_COLLISION_SHIFT` | `3u` |  |  | Entity Control: Collision Detection Enable, bit |
+| `CIGI_ENT_INHERIT_SHIFT` | `4u` |  |  | Entity Control: Inherit Alpha, bit |
 | `CIGI_ENT_CLAMP_SHIFT` | `5u` |  |  | Ground/Ocean Clamp, 2 bits, bit |
 | `CIGI_ENT_ANIM_DIR_SHIFT` | `0u` |  |  | Entity Control byte 5, bit |
 | `CIGI_ENT_ANIM_LOOP_SHIFT` | `1u` |  |  | Entity Control byte 5, bit |
 | `CIGI_ENT_ANIM_STATE_SHIFT` | `2u` |  |  | Animation State, 2 bits, bit |
 | `CIGI_ENT_EXTRAP_SHIFT` | `4u` |  |  | Linear Extrapolation/Interpolation Enable, bit |
 | `CIGI_ART_ENABLE_SHIFT` | `0u` |  |  | Articulated Part Enable, bit |
-| `CIGI_ART_X_SHIFT` | `1u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ART_Y_SHIFT` | `2u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ART_Z_SHIFT` | `3u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ART_ROLL_SHIFT` | `4u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ART_PITCH_SHIFT` | `5u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ART_YAW_SHIFT` | `6u` |  |  | (Bit positions in the packed bytes), bit |
+| `CIGI_ART_X_SHIFT` | `1u` |  |  | Articulated Part Control: X Offset Enable, bit |
+| `CIGI_ART_Y_SHIFT` | `2u` |  |  | Articulated Part Control: Y Offset Enable, bit |
+| `CIGI_ART_Z_SHIFT` | `3u` |  |  | Articulated Part Control: Z Offset Enable, bit |
+| `CIGI_ART_ROLL_SHIFT` | `4u` |  |  | Articulated Part Control: Roll Enable, bit |
+| `CIGI_ART_PITCH_SHIFT` | `5u` |  |  | Articulated Part Control: Pitch Enable, bit |
+| `CIGI_ART_YAW_SHIFT` | `6u` |  |  | Articulated Part Control: Yaw Enable, bit |
 | `CIGI_VIEW_X_SHIFT` | `0u` |  |  | View Control: X Offset Enable; the others follow, bit |
-| `CIGI_VIEW_Y_SHIFT` | `1u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_VIEW_Z_SHIFT` | `2u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_VIEW_ROLL_SHIFT` | `3u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_VIEW_PITCH_SHIFT` | `4u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_VIEW_YAW_SHIFT` | `5u` |  |  | (Bit positions in the packed bytes), bit |
+| `CIGI_VIEW_Y_SHIFT` | `1u` |  |  | View Control: Y Offset Enable, bit |
+| `CIGI_VIEW_Z_SHIFT` | `2u` |  |  | View Control: Z Offset Enable, bit |
+| `CIGI_VIEW_ROLL_SHIFT` | `3u` |  |  | View Control: Roll Enable, bit |
+| `CIGI_VIEW_PITCH_SHIFT` | `4u` |  |  | View Control: Pitch Enable, bit |
+| `CIGI_VIEW_YAW_SHIFT` | `5u` |  |  | View Control: Yaw Enable, bit |
 | `CIGI_RATE_PART_SHIFT` | `0u` |  |  | Apply to Articulated Part, bit |
 | `CIGI_RATE_LOCAL_SHIFT` | `1u` |  |  | Coordinate System, bit |
 | `CIGI_CEL_EPHEMERIS_SHIFT` | `0u` |  |  | Celestial Sphere Control byte 4, bit |
@@ -4908,48 +4908,155 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `CIGI_HOTR_VALID_SHIFT` | `0u` |  |  | HAT/HOT Response byte 4 and HAT/HOT Extended Response byte 4, bit |
 | `CIGI_HOTR_TYPE_SHIFT` | `1u` |  |  | Response Type, bit |
 | `CIGI_HOTR_LSN_SHIFT` | `4u` |  |  | Host Frame Number LSN, 4 bits, bit |
-| `CIGI_IG_MODE_STANDBY` | `0u` |  |  | (Enumerated values) |
-| `CIGI_IG_MODE_OPERATE` | `1u` |  |  | (Enumerated values) |
-| `CIGI_IG_MODE_DEBUG` | `2u` |  |  | (Enumerated values) |
-| `CIGI_ENTITY_INACTIVE` | `0u` |  |  | (Enumerated values) |
-| `CIGI_ENTITY_ACTIVE` | `1u` |  |  | (Enumerated values) |
-| `CIGI_HOT_TYPE_HAT` | `0u` |  |  | (Enumerated values) |
-| `CIGI_HOT_TYPE_HOT` | `1u` |  |  | (Enumerated values) |
-| `CIGI_HOT_TYPE_EXTENDED` | `2u` |  |  | (Enumerated values) |
-| `CIGI_HOT_COORD_GEODETIC` | `0u` |  |  | (Enumerated values) |
-| `CIGI_HOT_COORD_ENTITY` | `1u` |  |  | (Enumerated values) |
-| `CIGI_CLASS_ENTITY` | `0u` |  |  | Component Class values |
-| `CIGI_CLASS_VIEW` | `1u` |  |  | (Enumerated values) |
-| `CIGI_CLASS_SYSTEM` | `13u` |  |  | (Enumerated values) |
-| `CIGI_LAYER_GROUND_FOG` | `0u` |  |  | Weather layer identifiers |
-| `CIGI_LAYER_CLOUD1` | `1u` |  |  | (Enumerated values) |
-| `CIGI_LAYER_RAIN` | `4u` |  |  | (Enumerated values) |
-| `CIGI_CLOUD_NONE` | `0u` |  |  | Cloud types |
-| `CIGI_CLOUD_CUMULONIMBUS` | `6u` |  |  | (Enumerated values) |
-| `CIGI_CLOUD_CUMULUS` | `7u` |  |  | (Enumerated values) |
-| `CIGI_CLOUD_NIMBOSTRATUS` | `8u` |  |  | (Enumerated values) |
-| `CIGI_CLOUD_STRATOCUMULUS` | `9u` |  |  | (Enumerated values) |
-| `CIGI_CLOUD_STRATUS` | `10u` |  |  | (Enumerated values) |
-| `CIGI_SCOPE_GLOBAL` | `0u` |  |  | (Enumerated values) |
-| `CIGI_SEVERITY_MAX` | `5u` |  |  | (Enumerated values) |
-| `CIGI_DATE_MONTH_SCALE` | `1000000u` |  |  | Date = month x 1000000 + day x 10000 + year |
-| `CIGI_DATE_DAY_SCALE` | `10000u` |  |  | (Enumerated values) |
+| `CIGI_IG_MODE_STANDBY` | `0u` |  |  | IG Mode value Standby |
+| `CIGI_IG_MODE_OPERATE` | `1u` |  |  | IG Mode value Operate |
+| `CIGI_IG_MODE_DEBUG` | `2u` |  |  | IG Mode value Debug |
+| `CIGI_ENTITY_INACTIVE` | `0u` |  |  | Entity State value Inactive |
+| `CIGI_ENTITY_ACTIVE` | `1u` |  |  | Entity State value Active |
+| `CIGI_HOT_TYPE_HAT` | `0u` |  |  | HAT/HOT Request Type value HAT |
+| `CIGI_HOT_TYPE_HOT` | `1u` |  |  | HAT/HOT Request Type value HOT |
+| `CIGI_HOT_TYPE_EXTENDED` | `2u` |  |  | HAT/HOT Request Type value Extended |
+| `CIGI_HOT_COORD_GEODETIC` | `0u` |  |  | HAT/HOT Request Coordinate System value Geodetic |
+| `CIGI_HOT_COORD_ENTITY` | `1u` |  |  | HAT/HOT Request Coordinate System value Entity |
+| `CIGI_CLASS_ENTITY` | `0u` |  |  | Component Class value Entity |
+| `CIGI_CLASS_VIEW` | `1u` |  |  | Component Class value View |
+| `CIGI_CLASS_SYSTEM` | `13u` |  |  | Component Class value System |
+| `CIGI_LAYER_GROUND_FOG` | `0u` |  |  | Weather layer identifier Ground Fog |
+| `CIGI_LAYER_CLOUD1` | `1u` |  |  | Weather layer identifier Cloud 1 |
+| `CIGI_LAYER_RAIN` | `4u` |  |  | Weather layer identifier Rain |
+| `CIGI_CLOUD_NONE` | `0u` |  |  | Cloud Type value None |
+| `CIGI_CLOUD_CUMULONIMBUS` | `6u` |  |  | Cloud Type value Cumulonimbus |
+| `CIGI_CLOUD_CUMULUS` | `7u` |  |  | Cloud Type value Cumulus |
+| `CIGI_CLOUD_NIMBOSTRATUS` | `8u` |  |  | Cloud Type value Nimbostratus |
+| `CIGI_CLOUD_STRATOCUMULUS` | `9u` |  |  | Cloud Type value Stratocumulus |
+| `CIGI_CLOUD_STRATUS` | `10u` |  |  | Cloud Type value Stratus |
+| `CIGI_SCOPE_GLOBAL` | `0u` |  |  | Weather Scope value Global |
+| `CIGI_SEVERITY_MAX` | `5u` |  |  | Largest weather Severity |
+| `CIGI_DATE_MONTH_SCALE` | `1000000u` |  |  | Date = month x 1000000 + day x 10000 + year: weight of the month |
+| `CIGI_DATE_DAY_SCALE` | `10000u` |  |  | Weight of the day in the Date |
 
 #### `sim/commands.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `PI` | `3.14159265358979323846` |  |  | Pi |
 | `N_OF(a)` | `((int)(sizeof(a) / sizeof((a)[0])))` |  |  | Number of elements of an array |
 
 #### `sim/commands_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `CMD_FAULT_OS_TOKENS` | `5` |  |  | Tokens of "fault os &lt;lane> overrun &lt;us>" and "fault os &lt;lane> stall &lt;us>" |
-| `CMD_FAULT_OS_WHAT` | `3` |  |  | Index of the injection's name (trap, cpu, overrun, stall) in "fault os &lt;lane> ..." |
-| `CMD_FAULT_OS_VALUE` | `4` |  |  | Index of the value token in "fault os &lt;lane> &lt;what> &lt;value>" |
-| `CMD_FAULT_OS_MAX_US` | `1000000` |  | us | Largest processor time (overrun) or real time (stall) injected, us: 1 s, twenty times the host frame deadline (AZOS_PORT_HOST_DEADLINE_US) and over a thousand times the largest process budget (fcs_lane.c), short enough that the simulator stays responsive |
+| `CMD_LINE_MAX` | `512` |  | bytes | Longest command line the interpreter takes, with its terminating NUL (longer text is cut) |
+| `CMD_TOKENS_MAX` | `16` |  |  | Most words of a command (more are ignored), count |
+| `CMD_ARG1` | `2` |  |  | Position of the first argument, after the verb and its object (`sel hdg &lt;deg>`, `env wind &lt;from> ...`) |
+| `CMD_ARG2` | `(CMD_ARG1 + 1)` | `3` |  | Position of the second argument |
+| `CMD_ARG3` | `(CMD_ARG2 + 1)` | `4` |  | Position of the third argument |
+| `CMD_WORDS_NOARG` | `(CMD_ARG1)` | `2` |  | Words of a command with a verb and an object only (`fault clear`, `sim pause`), count |
+| `CMD_WORDS_1ARG` | `(CMD_ARG2)` | `3` |  | Words of a command with one argument after its object, count |
+| `CMD_WORDS_2ARG` | `(CMD_ARG3)` | `4` |  | Words of a command with two arguments after its object, count |
+| `CMD_WORDS_3ARG` | `(CMD_ARG3 + 1)` | `5` |  | Words of a command with three arguments after its object, count |
+| `CMD_TIME_TEXT` | `32` |  | bytes | Longest first time of a time window (`at T1..T2`), with its terminating NUL |
+| `CMD_AT_COMMAND` | `(CMD_ARG1)` | `2` |  | Position of the first word of the timed command in `at &lt;s> &lt;command>` |
+| `CMD_AT_WORDS_MIN` | `(CMD_AT_COMMAND + 1)` | `3` |  | Fewest words of an at command: at, the time and a one-word command, count |
+| `CMD_ENG_NAME_DIGIT` | `3` |  |  | Position of the engine number in the words eng1 and eng2 (`sw eng1 FLY`, `fault chip eng2 on`) |
+| `CMD_IN_LON` | `1` |  |  | Position of the longitudinal stick in `in &lt;lon> &lt;lat> &lt;coll> &lt;ped>` |
+| `CMD_IN_LAT` | `(CMD_IN_LON + 1)` | `2` |  | Position of the lateral stick in `in` |
+| `CMD_IN_COLL` | `(CMD_IN_LAT + 1)` | `3` |  | Position of the collective in `in` |
+| `CMD_IN_PED` | `(CMD_IN_COLL + 1)` | `4` |  | Position of the pedals in `in` |
+| `CMD_IN_WORDS` | `(CMD_IN_PED + 1)` | `5` |  | Words of an `in` command, count |
+| `CMD_SEL_ALT_MIN_M` | `(-400.0)` |  | m | Lowest selected altitude (`sel alt`) |
+| `CMD_SEL_ALT_MAX_M` | `6000.0` |  | m | Highest selected altitude (`sel alt`) |
+| `CMD_SEL_SPD_MAX_MPS` | `75.0` |  | m/s | Highest selected speed (`sel spd`) |
+| `CMD_SIM_SPEED_MIN` | `0.25` |  |  | Slowest simulation speed of `sim speed` (times real time) |
+| `CMD_SIM_SPEED_MAX` | `4.0` |  |  | Fastest simulation speed of `sim speed` (times real time) |
+| `CMD_FAULT_UNIT` | `(CMD_ARG1)` | `2` |  | Position of the unit, lane or engine number in `fault &lt;system> &lt;unit> &lt;mode> [value]` |
+| `CMD_FAULT_MODE` | `(CMD_FAULT_UNIT + 1)` | `3` |  | Position of the failure mode in `fault &lt;system> &lt;unit> &lt;mode> [value]` |
+| `CMD_FAULT_VALUE` | `(CMD_FAULT_MODE + 1)` | `4` |  | Position of the optional value in `fault &lt;system> &lt;unit> &lt;mode> [value]` |
+| `CMD_FAULT_WORDS` | `(CMD_FAULT_VALUE)` | `4` |  | Words of a failure command without its value, count |
+| `CMD_FAULT_WORDS_VALUE` | `(CMD_FAULT_VALUE + 1)` | `5` |  | Words of a failure command with its value, count |
+| `CMD_MCE_LANE` | `(CMD_FAULT_UNIT + 1)` | `3` |  | Position of the lane in `fault mce &lt;act> &lt;lane> &lt;failure> [value]` |
+| `CMD_MCE_FAILURE` | `(CMD_MCE_LANE + 1)` | `4` |  | Position of the failure in `fault mce &lt;act> &lt;lane> &lt;failure> [value]` |
+| `CMD_MCE_VALUE` | `(CMD_MCE_FAILURE + 1)` | `5` |  | Position of the optional value in `fault mce &lt;act> &lt;lane> &lt;failure> [value]` |
+| `CMD_MCE_WORDS` | `(CMD_MCE_VALUE)` | `5` |  | Words of an MCE failure command without its value, count |
+| `CMD_MCE_WORDS_VALUE` | `(CMD_MCE_VALUE + 1)` | `6` |  | Words of an MCE failure command with its value, count |
+| `CMD_FAULT_OS_TOKENS` | `(CMD_FAULT_WORDS_VALUE)` | `5` |  | Words of "fault os &lt;lane> overrun &lt;us>" and "fault os &lt;lane> stall &lt;us>", count |
+| `CMD_FAULT_OS_WHAT` | `(CMD_FAULT_MODE)` | `3` |  | Position of the injection's name (trap, cpu, overrun, stall) in "fault os &lt;lane> ..." |
+| `CMD_FAULT_OS_VALUE` | `(CMD_FAULT_VALUE)` | `4` |  | Position of the value in "fault os &lt;lane> &lt;what> &lt;value>" |
+| `CMD_FAULT_OS_MAX_US` | `1000000` |  | us | Largest processor time (overrun) or real time (stall) injected |
+| `CMD_ENG_BLOWOUT_DIV` | `5u` |  | 1/s | Divisor of one second giving the length of an injected engine blow-out (1/5 s = 0.2 s of simulation steps) |
+| `CMD_ACT_FAULT_JAM` | `1u` |  |  | Actuator failure code of `fault act &lt;act> jam` (world_t act_fault) |
+| `CMD_ACT_FAULT_SLOW` | `2u` |  |  | Actuator failure code of `fault act &lt;act> slow` (world_t act_fault) |
+| `CMD_WIND_MAX_MPS` | `40.0` |  | m/s | Strongest mean wind (`env wind`) |
+| `CMD_SHEAR_MAX` | `0.5` |  |  | Largest wind shear exponent (`env shear`, power law from 10 m) |
+| `CMD_SHEAR_RATIO` | `10.0` |  |  | Ratio of the heights compared in the shear message: wind at 100 m over the wind at the 10 m reference height |
+| `CMD_GUST_MAX_MPS` | `25.0` |  | m/s | Strongest gust peak (`env gust`) |
+| `CMD_GUST_PERIOD_MAX_S` | `120.0` |  | s | Longest mean interval between gusts (`env gust`) |
+| `CMD_VIS_MIN_M` | `50.0` |  | m | Lowest visibility (`env vis`) |
+| `CMD_VIS_MAX_M` | `50000.0` |  | m | Highest visibility (`env vis`) |
+| `CMD_CLOUD_BASE_MIN_M` | `30.0` |  | m | Lowest cloud base above the field (`env cloud`) |
+| `CMD_CLOUD_BASE_MAX_M` | `6000.0` |  | m | Highest cloud base above the field (`env cloud`) |
+| `CMD_OAT_MIN_C` | `(-50.0)` |  | degC | Lowest outside air temperature at the field (`env temp`) |
+| `CMD_OAT_MAX_C` | `55.0` |  | degC | Highest outside air temperature at the field (`env temp`) |
+| `CMD_MB_ARG_DIST` | `(CMD_ARG2)` | `3` |  | Position of the distance in `env microburst ahead &lt;distance m> [radius] [downdraft]` |
+| `CMD_MB_OPTIONS` | `(CMD_ARG3)` | `4` |  | Position of the first optional argument (the core radius) of `env microburst` |
+| `CMD_MB_OPTIONS_MAX` | `2` |  |  | Optional arguments of `env microburst`: core radius and peak downdraft, count |
+| `CMD_MB_DIST_MAX_M` | `20000.0` |  | m | Farthest microburst placed ahead (`env microburst ahead`) |
+| `CMD_MB_RADIUS_M` | `400.0` |  | m | Core radius of a microburst when none is given |
+| `CMD_MB_RADIUS_MIN_M` | `100.0` |  | m | Smallest microburst core radius |
+| `CMD_MB_RADIUS_MAX_M` | `2000.0` |  | m | Largest microburst core radius |
+| `CMD_MB_SPEED_MPS` | `6.0` |  | m/s | Peak downdraft of a microburst when none is given |
+| `CMD_MB_SPEED_MAX_MPS` | `25.0` |  | m/s | Strongest microburst downdraft |
+| `CMD_TURN_DEG` | `360.0` |  | deg | Degrees in a full turn |
+| `CMD_H_PER_DAY` | `24.0` |  |  | Hours in a day, h |
+| `CMD_MIN_PER_H` | `60.0` |  |  | Minutes per hour, min/h |
+| `CMD_PCT` | `100.0` |  | % | Percent in one |
+| `CMD_MS_PER_S` | `1000.0` |  | ms/s | Milliseconds per second |
+| `CMD_M_PER_KM` | `1000.0` |  | m/km | Metres per kilometre |
+| `CMD_DA_SCALE_M` | `44330.8` |  | m | Height scale of the density altitude: sea-level temperature over the lapse rate, T0 / L = 288.15 K / 0.0065 K/m |
+| `CMD_DA_EXPONENT` | `0.234969` |  |  | Exponent of the density ratio in the density altitude: 1 / (g / (R L) - 1) = 1 / 4.25588 |
+| `CMD_DA_SIGMA_MIN` | `0.05` |  |  | Smallest density ratio used for the density altitude |
+| `CMD_TERRAIN_ERR_TEXT` | `256` |  | bytes | Size of the error text of a terrain grid that does not load |
+| `CMD_TERRAIN_PATH` | `400` |  | bytes | Longest path of a terrain grid file, with its terminating NUL |
+| `CMD_GEO_NAME` | `(CMD_ARG3 + 1)` | `5` |  | Position of the first word of the name in `geo origin &lt;lat> &lt;lon> &lt;elev m> [name]` |
+| `CMD_BREEZY_WIND_FROM_DEG` | `270.0` |  | deg | Preset breezy: wind direction (from) |
+| `CMD_BREEZY_WIND_MPS` | `8.0` |  | m/s | Preset breezy: mean wind speed |
+| `CMD_BREEZY_TURB` | `0.15` |  |  | Preset breezy: turbulence |
+| `CMD_BREEZY_SHEAR` | `0.14` |  |  | Preset breezy: shear exponent |
+| `CMD_GUSTY_WIND_FROM_DEG` | `250.0` |  | deg | Preset gusty: wind direction (from) |
+| `CMD_GUSTY_WIND_MPS` | `12.0` |  | m/s | Preset gusty: mean wind speed |
+| `CMD_GUSTY_TURB` | `0.35` |  |  | Preset gusty: turbulence |
+| `CMD_GUSTY_SHEAR` | `0.14` |  |  | Preset gusty: shear exponent |
+| `CMD_GUSTY_GUST_MPS` | `8.0` |  | m/s | Preset gusty: gust peak |
+| `CMD_GUSTY_GUST_PERIOD_S` | `6.0` |  | s | Preset gusty: mean interval between gusts |
+| `CMD_GUSTY_CLOUD_COVER` | `0.6` |  |  | Preset gusty: cloud cover |
+| `CMD_GUSTY_CLOUD_BASE_M` | `900.0` |  | m | Preset gusty: cloud base above the field |
+| `CMD_STORM_WIND_FROM_DEG` | `230.0` |  | deg | Preset storm: wind direction (from) |
+| `CMD_STORM_WIND_MPS` | `16.0` |  | m/s | Preset storm: mean wind speed |
+| `CMD_STORM_TURB` | `0.6` |  |  | Preset storm: turbulence |
+| `CMD_STORM_SHEAR` | `0.16` |  |  | Preset storm: shear exponent |
+| `CMD_STORM_GUST_MPS` | `10.0` |  | m/s | Preset storm: gust peak |
+| `CMD_STORM_GUST_PERIOD_S` | `5.0` |  | s | Preset storm: mean interval between gusts |
+| `CMD_STORM_VIS_M` | `3000.0` |  | m | Preset storm: visibility |
+| `CMD_STORM_CLOUD_BASE_M` | `400.0` |  | m | Preset storm: cloud base above the field |
+| `CMD_STORM_CLOUD_COVER` | `0.95` |  |  | Preset storm: cloud cover |
+| `CMD_STORM_RAIN` | `0.8` |  |  | Preset storm: rain (0 .. 1) |
+| `CMD_STORM_HOUR` | `17.0` |  |  | Preset storm: local time, h |
+| `CMD_HOT_HIGH_OAT_C` | `30.0` |  | degC | Preset hot_high: outside air temperature at the field |
+| `CMD_HOT_HIGH_ELEV_M` | `2000.0` |  | m | Preset hot_high: field elevation |
+| `CMD_HOT_HIGH_WIND_FROM_DEG` | `200.0` |  | deg | Preset hot_high: wind direction (from) |
+| `CMD_HOT_HIGH_WIND_MPS` | `3.0` |  | m/s | Preset hot_high: mean wind speed |
+| `CMD_FOG_VIS_M` | `400.0` |  | m | Preset fog: visibility |
+| `CMD_FOG_CLOUD_BASE_M` | `120.0` |  | m | Preset fog: cloud base above the field |
+| `CMD_FOG_OAT_C` | `8.0` |  | degC | Preset fog: outside air temperature at the field |
+| `CMD_FOG_WIND_FROM_DEG` | `90.0` |  | deg | Preset fog: wind direction (from) |
+| `CMD_FOG_WIND_MPS` | `2.0` |  | m/s | Preset fog: mean wind speed |
+| `CMD_FOG_HOUR` | `8.0` |  |  | Preset fog: local time, h |
+| `CMD_NIGHT_HOUR` | `22.5` |  |  | Preset night: local time, h |
+| `CMD_NIGHT_OAT_C` | `10.0` |  | degC | Preset night: outside air temperature at the field |
+| `CMD_NIGHT_CLOUD_COVER` | `0.1` |  |  | Preset night: cloud cover |
+| `CMD_COLD_OAT_C` | `(-25.0)` |  | degC | Preset cold: outside air temperature at the field |
+| `CMD_COLD_WIND_FROM_DEG` | `340.0` |  | deg | Preset cold: wind direction (from) |
+| `CMD_COLD_WIND_MPS` | `6.0` |  | m/s | Preset cold: mean wind speed |
+| `CMD_COLD_CLOUD_COVER` | `0.3` |  |  | Preset cold: cloud cover |
 
 #### `sim/drivetrain.c`
 
@@ -5105,12 +5212,12 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `GTILES_HOST_LOOPBACK` | `"127.0.0.1:"` |  |  | Host headers accepted |
 | `GTILES_ORIGIN_LOCALHOST` | `"http://" GTILES_HOST_LOCALHOST` |  |  | Origin headers accepted |
 | `GTILES_ORIGIN_LOOPBACK` | `"http://" GTILES_HOST_LOOPBACK` |  |  | Origin headers accepted |
-| `GTILES_HTTP_OK` | `200` |  |  | HTTP status codes of the endpoint |
-| `GTILES_HTTP_BAD_REQUEST` | `400` |  |  | HTTP status codes of the endpoint |
-| `GTILES_HTTP_FORBIDDEN` | `403` |  |  | HTTP status codes of the endpoint |
-| `GTILES_HTTP_NOT_ALLOWED` | `405` |  |  | HTTP status codes of the endpoint |
-| `GTILES_HTTP_TOO_LARGE` | `413` |  |  | HTTP status codes of the endpoint |
-| `GTILES_HTTP_UNAVAILABLE` | `503` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_OK` | `(SRV_HTTP_OK)` | `200` |  | HTTP status of the endpoint for success (GET, or POST accepted) |
+| `GTILES_HTTP_BAD_REQUEST` | `(SRV_HTTP_BAD_REQUEST)` | `400` |  | HTTP status of the endpoint for a malformed POST body |
+| `GTILES_HTTP_FORBIDDEN` | `(SRV_HTTP_FORBIDDEN)` | `403` |  | HTTP status of the endpoint for a request from a page of another site |
+| `GTILES_HTTP_NOT_ALLOWED` | `(SRV_HTTP_NOT_ALLOWED)` | `405` |  | HTTP status of the endpoint for a method other than GET or POST |
+| `GTILES_HTTP_TOO_LARGE` | `(SRV_HTTP_TOO_LARGE)` | `413` |  | HTTP status of the endpoint for a body over GTILES_BODY_MAX |
+| `GTILES_HTTP_UNAVAILABLE` | `(SRV_HTTP_UNAVAILABLE)` | `503` |  | HTTP status of the endpoint when there is no folder for the usage file, or the file cannot be read or written |
 
 #### `sim/heli.c`
 
@@ -5639,15 +5746,7 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `OS_JSON_CAP` | `(128u * 1024u)` | `131072` |  | Size of each text buffer |
 | `PICK(names, i)` | `pick((names), (unsigned)(sizeof(names) / sizeof((names)[0])), (unsigned)(i))` |  |  |  |
-
-#### `sim/os_json.h`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `OS_JSON_FAULTS` | `12u` |  |  | Records of each lane's RAM fault log given in the status message |
-| `OS_JSON_NVM_FAULTS` | `6u` |  |  | Records of each lane's NVM fault log (kept across resets) given in the status message |
 
 #### `sim/pad_params.c`
 
@@ -5822,13 +5921,40 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 |---|---|---|---|---|
 | `N_SW` | `((int)(sizeof(sim_sw_names) / sizeof(sim_sw_names[0])))` |  |  |  |
 
-#### `sim/scenario.h`
+#### `sim/scenario_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `SCN_MAX` | `64` |  |  | Scenarios in the library |
-| `SCN_LINES` | `40` |  |  | Setup lines and timed events per scenario |
-| `SCN_CMD` | `128` |  |  | Longest command |
+| `SCN_MAX` | `64` |  |  | Scenarios in the library (more files are not loaded), count |
+| `SCN_LINES` | `40` |  |  | Setup lines (env, geo) and timed events of one scenario, each, count |
+| `SCN_CMD` | `128` |  | bytes | Longest command of a scenario line or of a timed command, with its terminating NUL |
+| `SCN_ID_TEXT` | `40` |  | bytes | Longest scenario identifier (file name without .scn), with its terminating NUL |
+| `SCN_NAME_TEXT` | `96` |  | bytes | Longest title, with its terminating NUL |
+| `SCN_CATEGORY_TEXT` | `24` |  | bytes | Longest category (group in the ground station), with its terminating NUL |
+| `SCN_DESC_TEXT` | `480` |  | bytes | Longest description (desc lines joined), with its terminating NUL |
+| `SCN_LINE_TEXT` | `512` |  | bytes | Longest line of a scenario file, with its terminating NUL (a longer line is an error) |
+| `SCN_TOKENS` | `24` |  |  | Most words of a scenario line (more are ignored), count |
+| `SCN_FILE_MAX` | `32768` |  | bytes | Largest scenario file read (the rest is ignored) |
+| `SCN_PATH_TEXT` | `512` |  | bytes | Longest path of a scenario file, with its terminating NUL |
+| `SCN_ERR_TEXT` | `160` |  | bytes | Size of the error text of a scenario that does not parse |
+| `SCN_KEY_TEXT` | `16` |  | bytes | Longest key of a start condition (n, e, height, hdg, speed, vs), with its terminating NUL |
+| `SCN_TIME_TEXT` | `32` |  | bytes | Longest first time of a time window (`at T1..T2`), with its terminating NUL |
+| `SCN_JOIN_EXTRA` | `2u` |  | bytes | Room each word needs when words are joined into a command, besides its own characters: the separating space and the terminating NUL |
+| `SCN_EXT` | `".scn"` |  |  | File name extension of a scenario file |
+| `SCN_ORDER_DEFAULT` | `50` |  |  | Position of a scenario in its category when the file has no order line |
+| `SCN_ORDER_MAX` | `999.0` |  |  | Largest position given by an order line |
+| `SCN_ORDER_WORDS` | `2` |  |  | Words of an order line: order and the position, count |
+| `SCN_AT_COMMAND` | `2` |  |  | Position of the first word of the command in an `at &lt;time> &lt;command>` line |
+| `SCN_AT_WORDS_MIN` | `(SCN_AT_COMMAND + 1)` | `3` |  | Fewest words of an at line: at, the time and a one-word command, count |
+| `SCN_TIME_MAX_S` | `36000.0` |  | s | Latest time of a timed command after the release |
+| `SCN_RANK_OTHER` | `99` |  |  | Sort rank of a category that is not one of the known ones (Normal, Emergencies, Systems, Weather, Training): after them |
+| `SCN_AIR_HEIGHT_M` | `30.0` |  | m | Height of an air start without height= |
+| `SCN_POS_MAX_M` | `2000000.0` |  | m | Largest distance north (n=) or east (e=) of a start from the origin |
+| `SCN_TURN_DEG` | `360.0` |  | deg | Degrees in a full turn (hdg= is wrapped to 0 .. 360) |
+| `SCN_HEIGHT_MIN_M` | `3.0` |  | m | Lowest height of an air start (height=) |
+| `SCN_HEIGHT_MAX_M` | `3000.0` |  | m | Highest height of an air start (height=) |
+| `SCN_SPEED_MAX_MPS` | `75.0` |  | m/s | Highest speed of an air start (speed=) |
+| `SCN_VS_MAX_MPS` | `8.0` |  | m/s | Largest vertical speed of an air start (vs=), up or down |
 
 #### `sim/sensors.c`
 
@@ -5851,32 +5977,142 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `sock_close` | `closesocket` |  |  | Socket close function of the platform [when _WIN32 is defined] |
 | `SOCK_BAD` | `(-1)` |  |  | Invalid socket value of the platform [otherwise (#else of _WIN32)] |
 | `sock_close` | `close` |  |  | Socket close function of the platform [otherwise (#else of _WIN32)] |
-| `IN_MAX` | `(64u * 1024u)` | `65536` | bytes | Largest buffered input from one client |
-| `MSG_MAX` | `(64u * 1024u)` | `65536` | bytes | Largest WebSocket message accepted |
-| `OUT_DROP` | `(8u * 1024u * 1024u)` | `8388608` | bytes | Output backlog above which a slow client's frames are dropped |
 
-#### `sim/server.h`
+#### `sim/server_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `SERVER_MAX_CLIENTS` | `8` |  |  | Largest number of simultaneous connections |
+| `SERVER_MAX_CLIENTS` | `8` |  |  | Largest number of simultaneous connections (WebSockets and HTTP requests), count |
+| `SRV_LISTEN_BACKLOG` | `(SERVER_MAX_CLIENTS)` | `8` |  | Connections the operating system queues before the server accepts them (listen backlog), count |
+| `SRV_DEFAULT_PORT` | `8080` |  |  | TCP port of the ground station when --port is not given (http://localhost:8080/) |
+| `SRV_IN_MAX` | `(64u * 1024u)` | `65536` | bytes | Receive buffer of each connection: one HTTP request (header and body) or the WebSocket frames not processed yet |
+| `SRV_MSG_MAX` | `(64u * 1024u)` | `65536` | bytes | Longest WebSocket message kept after joining its fragments (the rest is dropped) |
+| `SRV_OUT_INITIAL` | `65536u` |  | bytes | First size of a connection's send buffer; it doubles when a message does not fit |
+| `SRV_OUT_GROWTH` | `2u` |  |  | Factor by which a send buffer grows when a message does not fit |
+| `SRV_OUT_DROP` | `(8u * 1024u * 1024u)` | `8388608` | bytes | Unsent data above which a WebSocket client that does not read is dropped |
+| `SRV_ROOT_TEXT` | `512` |  | bytes | Longest path of the folder served (--root), with its terminating NUL |
+| `SRV_URL_TEXT` | `512` |  | bytes | Longest URL path of a request kept, with its terminating NUL |
+| `SRV_FILE_PATH` | `(SRV_ROOT_TEXT + SRV_URL_TEXT)` | `1024` | bytes | Longest file path served: the root folder followed by the URL path |
+| `SRV_HEADER_TEXT` | `256` |  | bytes | Size of the response header of a file or of an error |
+| `SRV_METHOD_TEXT` | `8` |  | bytes | Longest HTTP method word kept, with its terminating NUL (GET, POST, OPTIONS) |
+| `SRV_REQUEST_FIELDS` | `2` |  |  | Fields read from the request line: the method and the URL, count |
+| `SRV_WS_KEY_TEXT` | `128` |  | bytes | Longest Sec-WebSocket-Key header value kept, with its terminating NUL |
+| `SRV_UPGRADE_TEXT` | `64` |  | bytes | Longest Upgrade header value kept, with its terminating NUL |
+| `SRV_ACCEPT_INPUT` | `256` |  | bytes | Size of the text hashed for Sec-WebSocket-Accept: the client's key followed by SRV_WS_GUID |
+| `SRV_ACCEPT_TEXT` | `64` |  | bytes | Size of the Sec-WebSocket-Accept value: the base64 text of a SHA-1 digest (28 characters) and its terminating NUL |
+| `SRV_RESPONSE_TEXT` | `256` |  | bytes | Size of the 101 Switching Protocols response |
+| `SRV_MS_PER_S` | `1000` |  | ms/s | Milliseconds per second |
+| `SRV_US_PER_MS` | `1000` |  | us/ms | Microseconds per millisecond |
+| `SRV_WINSOCK_MAJOR` | `2` |  |  | Major version of the Windows Sockets interface requested from WSAStartup |
+| `SRV_WINSOCK_MINOR` | `2` |  |  | Minor version of the Windows Sockets interface requested from WSAStartup |
+| `SRV_HTTP_OK` | `200` |  |  | HTTP status OK: the request succeeded |
+| `SRV_HTTP_BAD_REQUEST` | `400` |  |  | HTTP status Bad Request: the request is malformed |
+| `SRV_HTTP_FORBIDDEN` | `403` |  |  | HTTP status Forbidden: a path outside the served folder, or an API request from another site |
+| `SRV_HTTP_NOT_FOUND` | `404` |  |  | HTTP status Not Found: no such file |
+| `SRV_HTTP_NOT_ALLOWED` | `405` |  |  | HTTP status Method Not Allowed: a method other than GET for a file |
+| `SRV_HTTP_TOO_LARGE` | `413` |  |  | HTTP status Content Too Large: a request body over GTILES_BODY_MAX |
+| `SRV_HTTP_HEADER_TOO_LARGE` | `431` |  |  | HTTP status Request Header Fields Too Large: a request header that fills SRV_IN_MAX |
+| `SRV_HTTP_UNAVAILABLE` | `503` |  |  | HTTP status Service Unavailable: the endpoint cannot serve the request now |
+| `SRV_WS_FIN` | `0x80` | `128` |  | FIN bit of header byte 0: last fragment of a message |
+| `SRV_WS_OPCODE_MASK` | `0x0F` | `15` |  | Opcode bits of header byte 0 |
+| `SRV_WS_MASKED` | `0x80` | `128` |  | MASK bit of header byte 1: the payload is masked (every client-to-server frame) |
+| `SRV_WS_LEN_MASK` | `0x7Fu` | `127` |  | Payload length bits of header byte 1 |
+| `SRV_WS_LEN16` | `126u` |  |  | Payload length code for a 16-bit extended length; shorter payloads have their length in the 7 bits |
+| `SRV_WS_LEN64` | `127u` |  |  | Payload length code for a 64-bit extended length |
+| `SRV_WS_LEN16_LIMIT` | `65536u` |  | bytes | Payload lengths below this fit the 16-bit extended length |
+| `SRV_WS_HEAD` | `2u` |  | bytes | Bytes of the basic frame header (header bytes 0 and 1) |
+| `SRV_WS_EXT16_BYTES` | `2u` |  | bytes | Bytes of the 16-bit extended length |
+| `SRV_WS_EXT64_BYTES` | `8u` |  | bytes | Bytes of the 64-bit extended length |
+| `SRV_WS_HEAD16` | `(SRV_WS_HEAD + SRV_WS_EXT16_BYTES)` | `4` | bytes | Bytes of a frame header with a 16-bit extended length (without masking key) |
+| `SRV_WS_HEAD64` | `(SRV_WS_HEAD + SRV_WS_EXT64_BYTES)` | `10` | bytes | Bytes of a frame header with a 64-bit extended length (without masking key): the longest header the server sends |
+| `SRV_WS_MASK_BYTES` | `4u` |  | bytes | Bytes of the masking key of a client frame |
+| `SRV_WS_CLOSE_ECHO` | `2u` |  | bytes | Bytes of a close frame's payload echoed in the reply: the 2-byte status code |
+| `SRV_WS_OP_CONT` | `0x0` | `0` |  | WebSocket opcode: continuation frame |
+| `SRV_WS_OP_TEXT` | `0x1` | `1` |  | WebSocket opcode: text frame |
+| `SRV_WS_OP_BINARY` | `0x2` | `2` |  | WebSocket opcode: binary frame |
+| `SRV_WS_OP_CLOSE` | `0x8` | `8` |  | WebSocket opcode: connection close |
+| `SRV_WS_OP_PING` | `0x9` | `9` |  | WebSocket opcode: ping |
+| `SRV_WS_OP_PONG` | `0xA` | `10` |  | WebSocket opcode: pong |
+| `SRV_WS_GUID` | `"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"` |  |  | GUID appended to the client's key before hashing it for Sec-WebSocket-Accept |
+| `SRV_SHA1_DIGEST` | `20u` |  | bytes | Bytes of a SHA-1 message digest (160 bits) |
+| `SRV_SHA1_WORDS` | `5` |  |  | 32-bit words of the SHA-1 hash value (H0 to H4), count |
+| `SRV_SHA1_H` | `{ 0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0 }` |  |  | Initial hash value H0 to H4 |
+| `SRV_SHA1_K` | `{ 0x5A827999, 0x6ED9EBA1, 0x8F1BBCDC, 0xCA62C1D6 }` |  |  | Round constants, one per stage of SRV_SHA1_STAGE_ROUNDS rounds |
+| `SRV_SHA1_BLOCK` | `64u` |  | bytes | Bytes of a message block (512 bits) |
+| `SRV_SHA1_BLOCK_WORDS` | `16` |  |  | 32-bit words of a message block, count |
+| `SRV_SHA1_LEN_BYTES` | `8u` |  | bytes | Bytes of the message length (in bits) at the end of the padded message |
+| `SRV_SHA1_PAD` | `0x80u` | `128` |  | First padding byte: a 1 bit, then zeros |
+| `SRV_SHA1_WORD_BYTES` | `4u` |  | bytes | Bytes of a word (big-endian) |
+| `SRV_SHA1_WORD_BITS` | `32` |  | bits | Bits of a word |
+| `SRV_SHA1_ROUNDS` | `80` |  |  | Rounds of the compression function, and words of the message schedule, count |
+| `SRV_SHA1_STAGE_ROUNDS` | `20` |  |  | Rounds of each stage (same function and round constant), count |
+| `SRV_SHA1_PARITY_FIRST` | `(SRV_SHA1_STAGE_ROUNDS)` | `20` |  | First round of the first Parity stage (rounds 20 to 39) |
+| `SRV_SHA1_MAJ_FIRST` | `(2 * SRV_SHA1_STAGE_ROUNDS)` | `40` |  | First round of the Maj stage (rounds 40 to 59) |
+| `SRV_SHA1_MAJ_END` | `(3 * SRV_SHA1_STAGE_ROUNDS)` | `60` |  | First round after the Maj stage (the second Parity stage, rounds 60 to 79) |
+| `SRV_SHA1_TAP_A` | `3` |  |  | Message schedule: W(t) uses W(t - 3), words |
+| `SRV_SHA1_TAP_B` | `8` |  |  | Message schedule: W(t) uses W(t - 8), words |
+| `SRV_SHA1_TAP_C` | `14` |  |  | Message schedule: W(t) uses W(t - 14), words |
+| `SRV_SHA1_TAP_D` | `16` |  |  | Message schedule: W(t) uses W(t - 16), words |
+| `SRV_SHA1_ROT_A` | `5` |  | bits | Left rotation of the working variable a in a round |
+| `SRV_SHA1_ROT_B` | `30` |  | bits | Left rotation of the working variable b in a round |
+| `SRV_B64_IN_BYTES` | `3u` |  | bytes | Bytes encoded by each group of characters |
+| `SRV_B64_OUT_CHARS` | `4u` |  |  | Characters of each group, count |
+| `SRV_B64_BITS` | `6` |  | bits | Bits encoded by each character |
+| `SRV_B64_MASK` | `63u` |  |  | Mask of the bits of one character (2^6 - 1) |
 
 #### `sim/sitl_main.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `FRAME_HZ` | `30.0` |  | Hz | Rate of the frame messages (signal values) to the ground station |
-| `STATUS_HZ` | `4.0` |  | Hz | Rate of the status messages to the ground station |
-| `BUS_HZ` | `5.0` |  | Hz | bus monitor messages while the BUS tab watches a lane |
-| `MAX_STEPS_PER_LOOP` | `400u` |  |  | 250 ms of simulated time |
-| `R2D` | `(180.0 / 3.14159265358979323846)` | `57.2958` | deg/rad | Radians to degrees |
-| `WF_TO_KGH` | `220.0` |  | kg/h | Fuel flow at a fuel demand of 1.0 (display scaling of fcs.engN_wf) |
 | `k_sw` | `sim_sw_names` |  |  | Alias of sim_sw_names (engine switch names) |
 | `k_act` | `sim_act_names` |  |  | Alias of sim_act_names (actuator names) |
 | `k_lane_fault` | `sim_lane_fault_names` |  |  | Alias of sim_lane_fault_names (lane fault names) |
 | `N_OF(a)` | `((int)(sizeof(a) / sizeof((a)[0])))` |  |  | Number of elements of an array |
 | `S(name, unit, v)` | `sig(s, name, unit, grp, NULL, 0, (v))` |  |  | Add one signal (name, unit, value) to the schema or to a frame |
 | `SE(name, tab, v)` | `sig(s, name, "", grp, tab, N_OF(tab), (v))` |  |  | Add one enumerated signal (name, name table, value) |
+
+#### `sim/status_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `ST_FRAME_HZ` | `30.0` |  | Hz | Rate of the frame messages (every signal's value) to the ground station |
+| `ST_STATUS_HZ` | `4.0` |  | Hz | Rate of the status messages (modes, lanes, faults, weather, OS view) |
+| `ST_BUS_HZ` | `5.0` |  | Hz | Rate of the bus monitor messages while the BUS tab watches a lane |
+| `ST_MAX_STEPS` | `400u` |  |  | Most simulation steps run in one pass of the main loop, count |
+| `ST_DT_MAX_S` | `0.1` |  | s | Longest real time counted between two passes of the main loop |
+| `ST_S_PER_NS` | `1e-09` |  | s/ns | Seconds per nanosecond (POSIX clock) |
+| `ST_MS_PER_S` | `1000.0` |  | ms/s | Milliseconds per second |
+| `ST_EXIT_USAGE` | `2` |  |  | Exit status of azos_sitl for a wrong command line or an unknown --scenario |
+| `ST_PATH_TEXT` | `260` |  | bytes | Longest folder path azos_sitl creates for the lane NVM, with its terminating NUL |
+| `ST_URL_TEXT` | `64` |  | bytes | Size of the ground station address opened in the browser (http://localhost:&lt;port>/) |
+| `ST_SHELL_TEXT` | `128` |  | bytes | Size of the command that opens the browser on Linux and macOS |
+| `ST_CMD_TOKENS` | `12` |  |  | Words of a ground station command looked at by the main loop's own commands (sim, scn list); the whole line goes on to sim_command (CMD_TOKENS_MAX words), count |
+| `ST_JSON_INITIAL` | `(128u * 1024u)` | `131072` | bytes | First size of the message buffer (it doubles when a message does not fit) |
+| `ST_JSON_GROWTH` | `2u` |  |  | Factor by which the message buffer grows |
+| `ST_JSON_CTRL_END` | `0x20u` | `32` |  | First character code that a JSON string may hold unescaped; codes below are written as \\u00XX |
+| `ST_SIGNAL_NAME_TEXT` | `48` |  | bytes | Longest signal name built in the schema (act.&lt;actuator>.&lt;channel>.&lt;field>), with its terminating NUL |
+| `ST_GROUP_TEXT` | `24` |  | bytes | Size of a signal group name built for each lane ("Raw sensors A") |
+| `ST_LANE_GROUP_TEXT` | `8` |  | bytes | Size of the signal group name of a lane ("Lane A") |
+| `ST_INJECTED_TEXT` | `96` |  | bytes | Size of one line of the status message's list of injected failures |
+| `ST_RIG_TEXT` | `32` |  | bytes | Size of the rigging text of the status message (actuator and position) |
+| `ST_CBIT_JSON` | `32768` |  | bytes | Size of the bus CBIT list of the status message (busmon_cbit_json) |
+| `ST_NOISE_JSON` | `2048` |  | bytes | Size of the sensor noise settings of the status message (sensors_json) |
+| `ST_PI` | `3.14159265358979323846` |  |  | Pi |
+| `ST_DEG_PER_RAD` | `(180.0 / ST_PI)` | `57.2958` | deg/rad | Degrees per radian (angles are sent in degrees) |
+| `ST_TURN_DEG` | `360.0` |  | deg | Degrees in a full turn |
+| `ST_WRAP_OFFSET_DEG` | `(2.0 * ST_TURN_DEG)` | `720.0` | deg | Two full turns added to a heading before it is wrapped to 0 .. 360 deg, so that fmod sees a positive angle for any heading down to -720 deg |
+| `ST_G0` | `9.80665` |  | m/s^2 | Standard acceleration of gravity (load factor nz in g) |
+| `ST_ISA_LAPSE_K_PER_M` | `0.0065` |  | m | Temperature lapse rate of the ISA troposphere (outside air temperature at the aircraft from the temperature at the field), K/m |
+| `ST_KILO` | `1000.0` |  | W to kW) | SI prefix kilo (N to kN |
+| `ST_PCT10_PER_PCT` | `10.0` |  |  | Tenths of a percent per percent (lane CPU load in the telemetry, cpu_pct10) |
+| `ST_WF_TO_KGH` | `220.0` |  | kg/h | Fuel flow shown for a fuel demand (wf) of 1 of the FCS engine telemetry |
+| `ST_MISCOMPARE_THR` | `0.06f` |  |  | Servo command miscompare of a lane above which the status message counts a miscompare |
+| `ST_BYPASS1_BIT` | `1` |  |  | Bit of bypass valve 1 in the signal act.&lt;actuator>.bypass |
+| `ST_BYPASS2_BIT` | `2` |  |  | Bit of bypass valve 2 in the signal act.&lt;actuator>.bypass |
+| `OS_JSON_CAP` | `(128u * 1024u)` | `131072` | bytes | Size of each OS view text buffer (os_config message, os array of the status message) |
+| `OS_JSON_FAULTS` | `12u` |  |  | Records of each lane's RAM fault log given in the status message, count |
+| `OS_JSON_NVM_FAULTS` | `6u` |  |  | Records of each lane's NVM fault log (kept across resets) given in the status message, count |
+| `OS_JSON_HASH_MUL` | `31u` |  |  | Multiplier of the hash of the lanes' boot counts and run states that tells when to resend the OS tables |
 
 #### `sim/terrain_params.h`
 
@@ -5936,7 +6172,7 @@ None.
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 66 headers: 103 enumerations with 864 members. A member without a value in the source has the previous value plus one.
+Generated from 69 headers: 103 enumerations with 864 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
