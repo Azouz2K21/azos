@@ -2065,6 +2065,7 @@ static const prm_row_t k_param_rows[] = {
     { "NZP_BTN_RELEASE_P", (double)(NZP_BTN_RELEASE_P), 0.5, -1.0e308, 1.0e308, 2 },
     { "NZP_BTN_RELEASE_MAX_N", (double)(NZP_BTN_RELEASE_MAX_N), 2.0, -2147483648.0, 2147483647.0, 0 },
     { "NZP_BTN_RELEASE_T1", (double)(NZP_BTN_RELEASE_T1), 0.003, -1.0e308, 1.0e308, 2 },
+    { "SENS_BTN_EDGES", (double)(SENS_BTN_EDGES), 32.0, 8.0, 256.0, 0 },
     { "NZP_HYD_WHITE", (double)(NZP_HYD_WHITE), 0.5, -1.0e308, 1.0e308, 2 },
     { "NZP_HYD_OFFSET", (double)(NZP_HYD_OFFSET), 1.0, -1.0e308, 1.0e308, 2 },
     { "NZP_BUS_V", (double)(NZP_BUS_V), 28.0, -1.0e308, 1.0e308, 2 },
@@ -2328,6 +2329,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2274u
+#define PRM_ROWS 2275u
 
 #endif /* PARAMS_TABLE_H */

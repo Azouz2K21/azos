@@ -17,6 +17,8 @@
 #ifndef SIM_NOISE_PARAMS_H
 #define SIM_NOISE_PARAMS_H
 
+#include "azos/azos_types.h"
+
 /* ---- Mathematical and physical constants ----------------------------------------------------- */
 
 /**
@@ -1780,6 +1782,16 @@
  */
 #define NZP_BTN_RELEASE_T1 0.003
 
+/**
+ * Pending button edges kept per lane (the make, bounce and release edges of presses not yet
+ * latched), count.
+ *
+ * room for four presses, each with at most 1 + NZP_BTN_BOUNCE_MAX_N + NZP_BTN_RELEASE_MAX_N = 7
+ * edges; when full, a press is latched at once. Valid range 8 .. 256 count. Source: design. Status:
+ * imported.
+ */
+#define SENS_BTN_EDGES 32
+
 /* ---- Hydraulic pressure and bus voltage ------------------------------------------------------ */
 
 /**
@@ -1816,5 +1828,9 @@
  * assumed. Source: assumed. Status: assumed.
  */
 #define NZP_BUS_OFFSET 0.1
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((SENS_BTN_EDGES) >= 8) && ((SENS_BTN_EDGES) <= 256), prm_SENS_BTN_EDGES);
 
 #endif /* SIM_NOISE_PARAMS_H */
