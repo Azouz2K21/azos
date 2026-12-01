@@ -15,6 +15,10 @@
 //   ground = each engine switch one step down. 12 % dead zone on the sticks, 5 % on the
 //   triggers. Buttons act only while the page has focus; a button held when the pad first
 //   appears does nothing.
+// Native controller: when the simulator reads the controller itself (status.pad: enabled and
+//   connected; SDL3 build), this page leaves the gamepad alone and sends `in` only while the
+//   keyboard flies (flight keys held, then until stick and pedals are back at centre), so the
+//   controller keeps flying when another window (an image generator) has the focus.
 
 import { clamp, CanvasBox, COL, MONO, isTyping, isNum } from './util.js';
 
@@ -82,8 +86,17 @@ export class Input {
     // On (re)connect take the lever position the FCS already has, so opening the page on a
     // flying simulator does not slam the collective down.
     this.syncPending = false;
+    this.statusSeen = false; // the first status says whether the simulator reads the controller
+    this.kbdDriving = false; // native controller: the keyboard flies until stick and pedals are centred
+    this.kbdPulse = false; // native controller: send once (C: lever to the detent)
     net.on('state', (s) => {
-      if (s === 'open') this.syncPending = true;
+      if (s === 'open') {
+        this.syncPending = true;
+        this.statusSeen = false;
+      }
+    });
+    store.on('status', () => {
+      this.statusSeen = true;
     });
     store.on('frame', () => {
       this.changed = true;
@@ -105,10 +118,21 @@ export class Input {
 
   centreCollective() {
     this.coll = 0.5;
+    this.kbdPulse = true;
     this.changed = true;
   }
 
+  /** The simulator reads the controller natively (status.pad), so this page must not. */
+  get nativeOwns() {
+    const p = this.store.status && this.store.status.pad;
+    return !!(p && p.enabled && p.connected);
+  }
+
   get sourceText() {
+    if (this.nativeOwns && !this.kbdDriving) {
+      const k = this.store.status.pad.kind;
+      return k ? `NATIVE ${k}` : 'NATIVE PAD';
+    }
     if (!this.focused) return 'NO FOCUS';
     if (this.source !== 'gamepad') return 'KEYBOARD';
     const k = padKind(this.padName);
@@ -216,16 +240,21 @@ export class Input {
     this.last = now;
 
     const focused = document.hasFocus();
+    const native = this.nativeOwns;
     if (!focused && this.focused) {
-      // Focus lost: release keys, centre stick and pedals, send that once, then stop sending.
+      // Focus lost: release keys, centre stick and pedals, send that once, then stop sending
+      // (not when the simulator reads the controller: it keeps flying without the focus).
       this.keys.clear();
-      this.lon = this.lat = this.ped = 0;
-      this._send();
+      if (!native || this.kbdDriving) {
+        this.lon = this.lat = this.ped = 0;
+        this._send();
+      }
+      this.kbdDriving = false;
       this.changed = true;
     }
     this.focused = focused;
 
-    const pad = this._pad();
+    const pad = native ? null : this._pad();
     if (pad) {
       this.padName = pad.id;
       const ax = pad.axes;
@@ -283,8 +312,31 @@ export class Input {
       if (K.has('KeyF')) this.coll = Math.max(0, this.coll - COLL_RATE_KBD * dt);
     }
 
-    if (focused && !this.syncPending) this._send(); // wait for the lever sync after connecting
+    if (native) {
+      const held = [...this.keys].some((k) => FLIGHT_KEYS.has(k));
+      if (focused && (held || this.kbdPulse)) this.kbdDriving = true;
+      else if (this.kbdDriving && !held && this.lon === 0 && this.lat === 0 && this.ped === 0) this.kbdDriving = false;
+      if (!this.kbdDriving) this._follow();
+    } else {
+      this.kbdDriving = false;
+    }
+    this.kbdPulse = false;
+    // wait for the lever sync and the first status after connecting
+    if (focused && !this.syncPending && this.statusSeen && (!native || this.kbdDriving)) this._send();
     this.changed = true;
+  }
+
+  /** Native controller flying: follow the cockpit, so the keyboard starts from where it is. */
+  _follow() {
+    const S = this.store;
+    const v = (name, lo, hi, d) => {
+      const x = S.get(name);
+      return isNum(x) ? clamp(x, lo, hi) : d;
+    };
+    this.lon = v('fcs.pilot_lon', -1, 1, 0);
+    this.lat = v('fcs.pilot_lat', -1, 1, 0);
+    this.ped = v('fcs.pilot_ped', -1, 1, 0);
+    this.coll = v('fcs.pilot_coll', 0, 1, this.coll);
   }
 
   _send() {
@@ -374,9 +426,10 @@ export class Input {
     ctx.fillText(`LAT ${this.lat >= 0 ? '+' : ''}${this.lat.toFixed(2)}`, bx, ty + 14);
     ctx.fillText(`PED ${this.ped >= 0 ? '+' : ''}${this.ped.toFixed(2)}`, bx, ty + 28);
     ctx.fillText(`COL  ${this.coll.toFixed(2)}`, bx, ty + 42);
-    ctx.fillStyle = this.focused ? (this.source === 'gamepad' ? COL.cyan : COL.green) : COL.amber;
+    const nat = this.nativeOwns && !this.kbdDriving;
+    ctx.fillStyle = nat || (this.focused && this.source === 'gamepad') ? COL.cyan : (this.focused ? COL.green : COL.amber);
     ctx.font = `10px ${MONO}`;
-    ctx.fillText(this.focused ? `SRC ${this.sourceText}` : 'NO FOCUS', bx, ty + 58);
+    ctx.fillText(`SRC ${this.sourceText}`, bx, ty + 58);
 
     // collective lever
     const cx = W - 40;

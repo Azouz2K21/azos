@@ -105,6 +105,9 @@ export class Net extends Emitter {
         S.scenarios = m;
         S.emit('scenarios', m);
         break;
+      case 'pad':
+        S.emit('pad', m);
+        break;
       default:
         break;
     }

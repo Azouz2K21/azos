@@ -37,6 +37,7 @@ typedef struct {
     pad_map_t map;                   /**< Mapping. */
     pad_map_out_t mout;              /**< Last mapping result. */
     bool lever_in_det;               /**< Cockpit lever in the detent band at the last feedback step. */
+    double ck_coll;                  /**< Lever this module last wrote to the cockpit (-1: none). */
     bool browser;                    /**< The ground station has control. */
     pad_haptics_t hap;               /**< Feedback model. */
     pad_hin_t hin;                   /**< Its last inputs. */
@@ -334,6 +335,11 @@ static void read_controller(world_t *w, double dt, pad_req_t *req)
     if (!P.open.open) {
         return;
     }
+    if (P.map.active && !P.browser && P.ck_coll >= 0.0 && w->ck.coll != P.ck_coll) {
+        /* the lever was moved under the controller (simulator reset, start, scenario): the
+         * rate lever carries on from there */
+        P.map.coll = w->ck.coll;
+    }
     pad_map_step(&P.map, &P.raw, P.set.coll_mode, &P.hin.cue, dt, w->heli.wow, w->ck.coll, &P.mout);
     if (P.mout.took_control) {
         P.browser = false;
@@ -343,7 +349,10 @@ static void read_controller(world_t *w, double dt, pad_req_t *req)
         w->ck.lat = clampd(P.map.lat, -1.0, 1.0);
         w->ck.coll = clampd(P.map.coll, 0.0, 1.0);
         w->ck.ped = clampd(P.map.ped, -1.0, 1.0);
+        P.ck_coll = w->ck.coll;
         actions(w, &P.mout, req);
+    } else {
+        P.ck_coll = -1.0;
     }
 }
 
@@ -581,6 +590,9 @@ int pad_sim_message(char *out, size_t n, double now)
     out[0] = '\0';
     pad_put(out, n, &len, "{\"type\":\"pad\",");
     status_fields(out, n, &len);
+    pad_put(out, n, &len, ",\"caps\":{\"rumble\":%s,\"rgb\":%s,\"player\":%s,\"trig_rumble\":%s,\"ds5\":%s}",
+            P.open.rumble ? "true" : "false", P.open.rgb ? "true" : "false", P.open.player ? "true" : "false",
+            P.open.trig_rumble ? "true" : "false", P.open.ds5 ? "true" : "false");
     pad_put(out, n, &len, ",\"in\":{\"lon\":%.3f,\"lat\":%.3f,\"coll\":%.3f,\"ped\":%.3f},\"raw\":{\"ax\":[", P.map.lon,
             P.map.lat, P.map.coll, P.map.ped);
     for (i = 0; i < PAD_AX_COUNT; i++) {

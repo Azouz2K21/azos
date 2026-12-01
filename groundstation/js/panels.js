@@ -4,11 +4,12 @@
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
+import { ControllerPanel } from './controller.js';
 
 const TABS = [
   ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
-  ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'],
-  ['help', 'HELP'],
+  ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['pad', 'CONTROLLER'], ['sig', 'SIGNALS'], ['val', 'VALUES'],
+  ['ev', 'EVENTS'], ['help', 'HELP'],
 ];
 
 const SCN_CAT_HINT = {
@@ -195,6 +196,7 @@ export class Panels {
     this._faults(this.panes.fault);
     this._env(this.panes.env);
     this._maint(this.panes.maint);
+    this.pad = new ControllerPanel(this.panes.pad, store, net, input);
     this.monitor = new SignalMonitor(this.panes.sig, store);
     this.values = new ValuesTable(this.panes.val, store);
     this._events(this.panes.ev);
@@ -331,6 +333,7 @@ export class Panels {
     this.monitor.visible = id === 'sig';
     this.values.visible = id === 'val';
     this.voting.visible = id === 'fcs';
+    this.pad.visible = id === 'pad';
     if (id === 'sig') this.monitor.needDraw = true;
     if (id === 'val') this.values.last = 0;
     storageSet('azos.gs.tab', id);
