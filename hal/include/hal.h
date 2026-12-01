@@ -19,73 +19,57 @@
 #define HAL_H
 
 #include "azos/azos_types.h"
+#include "hal_params.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/** Number of lanes of the flight control computer. */
-#define HAL_LANES 3u
-/** Number of flight-control servo actuators. */
-#define HAL_ACTS 4u
-/** Number of engines. */
-#define HAL_ENGINES 2u
-/** Number of hydraulic systems. */
-#define HAL_HYD 2u
-/** Bytes of non-volatile memory available to the application. */
-#define HAL_NVM_SIZE 8192u
-/** Largest cross-channel data link message, in bytes. */
-#define HAL_CCDL_MAX 256u
-/** Number of cross-channel data link channels. */
-#define HAL_CCDL_CHANNELS 2u
-/** Largest data-bus (telemetry) message, in bytes. */
-#define HAL_BUS_MAX 1024u
-/** Largest maintenance-port message, in bytes. */
-#define HAL_MAINT_MAX 96u
-/** Number of fuel tanks: the main tank and one supply tank per engine (HAL_TANK_*). */
-#define HAL_FUEL_TANKS 3u
+/* The dimensions of the interface (HAL_LANES, HAL_ACTS, HAL_ENGINES, HAL_HYD, HAL_FUEL_TANKS,
+   HAL_NVM_SIZE, HAL_CCDL_MAX, HAL_CCDL_CHANNELS, HAL_BUS_MAX, HAL_MAINT_MAX, HAL_ROUTE_MAX) are
+   parameters: hal_params.h, generated from params/hal.ini. */
 
 /** Actuator indices. */
 enum {
-    HAL_ACT_FWD = 0,   /**< Swashplate forward servo. */
-    HAL_ACT_LEFT = 1,  /**< Swashplate left servo. */
-    HAL_ACT_RIGHT = 2, /**< Swashplate right servo. */
-    HAL_ACT_TAIL = 3   /**< Tail-rotor pitch servo. */
+    HAL_ACT_FWD = 0, /**< Swashplate forward servo. */
+    HAL_ACT_LEFT,    /**< Swashplate left servo. */
+    HAL_ACT_RIGHT,   /**< Swashplate right servo. */
+    HAL_ACT_TAIL     /**< Tail-rotor pitch servo. */
 };
 
 /** Fuel tank indices of hal_fuel_t::qty. Supply tank 1 feeds engine 1, supply tank 2 engine 2. */
 enum {
-    HAL_TANK_MAIN = 0,    /**< Main tank: transfer pumps feed the supply tanks from it. */
-    HAL_TANK_SUPPLY1 = 1, /**< Supply tank of engine 1. */
-    HAL_TANK_SUPPLY2 = 2  /**< Supply tank of engine 2. */
+    HAL_TANK_MAIN = 0, /**< Main tank: transfer pumps feed the supply tanks from it. */
+    HAL_TANK_SUPPLY1,  /**< Supply tank of engine 1. */
+    HAL_TANK_SUPPLY2   /**< Supply tank of engine 2. */
 };
+
+AZOS_STATIC_ASSERT((azos_u32)HAL_ACT_TAIL == (HAL_ACTS - 1u), hal_act_indices);
+AZOS_STATIC_ASSERT((azos_u32)HAL_TANK_SUPPLY2 == (HAL_FUEL_TANKS - 1u), hal_tank_indices);
 
 /** Engine control switch positions. */
 enum {
-    HAL_ENG_SW_OFF = 0,  /**< Engine off. */
-    HAL_ENG_SW_IDLE = 1, /**< Start and run at ground idle. */
-    HAL_ENG_SW_FLY = 2   /**< Governed flight. */
+    HAL_ENG_SW_OFF = 0, /**< Engine off. */
+    HAL_ENG_SW_IDLE,    /**< Start and run at ground idle. */
+    HAL_ENG_SW_FLY      /**< Governed flight. */
 };
 
-/** Cockpit pushbuttons, latched until read. */
+/** Cockpit pushbuttons, latched until read: each the next bit up from the one before. */
 enum {
-    HAL_BTN_AP_ALT = 1u << 0,    /**< Altitude hold. */
-    HAL_BTN_AP_HDG = 1u << 1,    /**< Heading select. */
-    HAL_BTN_AP_SPD = 1u << 2,    /**< Speed select. */
-    HAL_BTN_AP_NAV = 1u << 3,    /**< Waypoint navigation. */
-    HAL_BTN_HOVER = 1u << 4,     /**< Hover hold. */
-    HAL_BTN_AUTO_TO = 1u << 5,   /**< Automatic take-off. */
-    HAL_BTN_AUTO_LAND = 1u << 6, /**< Automatic landing. */
-    HAL_BTN_AP_OFF = 1u << 7,    /**< Cancel autopilot modes. */
-    HAL_BTN_FCC_RESET = 1u << 8, /**< Re-engage lanes after a fault. */
-    HAL_BTN_IBIT = 1u << 9,      /**< Start initiated built-in test. */
-    HAL_BTN_MW_ACK = 1u << 10,   /**< MASTER WARNING lamp pressed: acknowledge warnings. */
-    HAL_BTN_MC_ACK = 1u << 11,   /**< MASTER CAUTION lamp pressed: acknowledge cautions. */
-    HAL_BTN_FMS = HAL_BTN_MC_ACK << 1u       /**< Flight management: engage or disengage the FMS mode. */
+    HAL_BTN_AP_ALT = 1u,                       /**< Altitude hold. */
+    HAL_BTN_AP_HDG = HAL_BTN_AP_ALT << 1u,     /**< Heading select. */
+    HAL_BTN_AP_SPD = HAL_BTN_AP_HDG << 1u,     /**< Speed select. */
+    HAL_BTN_AP_NAV = HAL_BTN_AP_SPD << 1u,     /**< Waypoint navigation. */
+    HAL_BTN_HOVER = HAL_BTN_AP_NAV << 1u,      /**< Hover hold. */
+    HAL_BTN_AUTO_TO = HAL_BTN_HOVER << 1u,     /**< Automatic take-off. */
+    HAL_BTN_AUTO_LAND = HAL_BTN_AUTO_TO << 1u, /**< Automatic landing. */
+    HAL_BTN_AP_OFF = HAL_BTN_AUTO_LAND << 1u,  /**< Cancel autopilot modes. */
+    HAL_BTN_FCC_RESET = HAL_BTN_AP_OFF << 1u,  /**< Re-engage lanes after a fault. */
+    HAL_BTN_IBIT = HAL_BTN_FCC_RESET << 1u,    /**< Start initiated built-in test. */
+    HAL_BTN_MW_ACK = HAL_BTN_IBIT << 1u,       /**< MASTER WARNING lamp pressed: acknowledge warnings. */
+    HAL_BTN_MC_ACK = HAL_BTN_MW_ACK << 1u,     /**< MASTER CAUTION lamp pressed: acknowledge cautions. */
+    HAL_BTN_FMS = HAL_BTN_MC_ACK << 1u         /**< Flight management: engage or disengage the FMS mode. */
 };
-
-/** Largest number of waypoints in a flight-management route. */
-#define HAL_ROUTE_MAX 16u /* rules: allow MAGIC -- size of the route register, fixed by the HAL interface */
 
 /** Flight-management waypoint types. */
 enum {
@@ -123,16 +107,16 @@ typedef enum {
     HAL_E_HW         /**< Hardware failure. */
 } hal_status_t;
 
-/** IMU status word bits (hal_imu_t.status). */
+/** IMU status word bits (hal_imu_t.status): each the next bit up from the one before. */
 enum {
-    HAL_IMU_ST_GYRO_SAT = 1u << 0,  /**< A gyro is outside its input range. */
-    HAL_IMU_ST_ACC_SAT = 1u << 1,   /**< An accelerometer is outside its input range. */
-    HAL_IMU_ST_TEMP = 1u << 2,      /**< Sensor temperature outside the operating range. */
-    HAL_IMU_ST_BIT_FAIL = 1u << 3   /**< Internal continuous BIT failed. */
+    HAL_IMU_ST_GYRO_SAT = 1u,                       /**< A gyro is outside its input range. */
+    HAL_IMU_ST_ACC_SAT = HAL_IMU_ST_GYRO_SAT << 1u, /**< An accelerometer is outside its input range. */
+    HAL_IMU_ST_TEMP = HAL_IMU_ST_ACC_SAT << 1u,     /**< Sensor temperature outside the operating range. */
+    HAL_IMU_ST_BIT_FAIL = HAL_IMU_ST_TEMP << 1u     /**< Internal continuous BIT failed. */
 };
 
 /** IMU self-test result (hal_imu_t.self_test). */
-enum { HAL_IMU_ST_NOT_RUN = 0u, HAL_IMU_ST_PASS = 1u, HAL_IMU_ST_FAIL = 2u };
+enum { HAL_IMU_ST_NOT_RUN = 0, HAL_IMU_ST_PASS, HAL_IMU_ST_FAIL };
 
 /** Inertial measurement unit (body axes x forward, y right, z down). */
 typedef struct {
@@ -236,37 +220,56 @@ typedef struct {
 
 /** MCE channel states (hal_mce_status_t::state). */
 enum {
-    HAL_MCE_ST_TEST = 0,    /**< Power-up or reset self-test running; power stage off. */
-    HAL_MCE_ST_STANDBY = 1, /**< Healthy, power stage off (engage discrete open or not requested). */
-    HAL_MCE_ST_ENGAGED = 2, /**< Closing the position loop on the actuator. */
-    HAL_MCE_ST_FAILED = 3   /**< A latched fault: power stage isolated until a reset. */
+    HAL_MCE_ST_TEST = 0, /**< Power-up or reset self-test running; power stage off. */
+    HAL_MCE_ST_STANDBY,  /**< Healthy, power stage off (engage discrete open or not requested). */
+    HAL_MCE_ST_ENGAGED,  /**< Closing the position loop on the actuator. */
+    HAL_MCE_ST_FAILED    /**< A latched fault: power stage isolated until a reset. */
+};
+
+/** Bit numbers of the MCE built-in-test word, in the order of the monitor table
+    (docs/design/actuators-mce.md section 4). */
+enum {
+    HAL_MCE_BITNO_CMD_TIMEOUT = 0, /**< HAL_MCE_BIT_CMD_TIMEOUT. */
+    HAL_MCE_BITNO_CMD_INVALID,     /**< HAL_MCE_BIT_CMD_INVALID. */
+    HAL_MCE_BITNO_LVDT,            /**< HAL_MCE_BIT_LVDT. */
+    HAL_MCE_BITNO_COIL_OPEN,       /**< HAL_MCE_BIT_COIL_OPEN. */
+    HAL_MCE_BITNO_COIL_SHORT,      /**< HAL_MCE_BIT_COIL_SHORT. */
+    HAL_MCE_BITNO_PWR_STAGE,       /**< HAL_MCE_BIT_PWR_STAGE. */
+    HAL_MCE_BITNO_ISENSE,          /**< HAL_MCE_BIT_ISENSE. */
+    HAL_MCE_BITNO_OVERTEMP,        /**< HAL_MCE_BIT_OVERTEMP. */
+    HAL_MCE_BITNO_TEMP_WARN,       /**< HAL_MCE_BIT_TEMP_WARN. */
+    HAL_MCE_BITNO_UNDERVOLT,       /**< HAL_MCE_BIT_UNDERVOLT. */
+    HAL_MCE_BITNO_JAM,             /**< HAL_MCE_BIT_JAM. */
+    HAL_MCE_BITNO_SEC_SLIDE,       /**< HAL_MCE_BIT_SEC_SLIDE. */
+    HAL_MCE_BITNO_PBIT             /**< HAL_MCE_BIT_PBIT. */
 };
 
 /* MCE built-in-test word (hal_mce_status_t::bit). Faults are latched by the MCE until a reset
    request; HAL_MCE_BIT_TEMP_WARN and HAL_MCE_BIT_UNDERVOLT follow the condition. */
-#define HAL_MCE_BIT_CMD_TIMEOUT 0x00000001u  /**< Engaged with no fresh, intact command for 25 ms. */
-#define HAL_MCE_BIT_CMD_INVALID 0x00000002u  /**< Consecutive commands failing the check word or range. */
-#define HAL_MCE_BIT_LVDT        0x00000004u  /**< Ram LVDT sum (demodulation) check failed. */
-#define HAL_MCE_BIT_COIL_OPEN   0x00000008u  /**< Coil or winding open: the current does not follow its demand. */
-#define HAL_MCE_BIT_COIL_SHORT  0x00000010u  /**< Coil or winding short: resistance estimate too low. */
-#define HAL_MCE_BIT_PWR_STAGE   0x00000020u  /**< Power stage output disagrees with demand, or over-current. */
-#define HAL_MCE_BIT_ISENSE      0x00000040u  /**< Control and monitor current sensors disagree. */
-#define HAL_MCE_BIT_OVERTEMP    0x00000080u  /**< Coil or electronics above its limit: shut down. */
-#define HAL_MCE_BIT_TEMP_WARN   0x00000100u  /**< Coil or electronics temperature high (warning). */
-#define HAL_MCE_BIT_UNDERVOLT   0x00000200u  /**< Supply below its minimum: power stage inhibited. */
-#define HAL_MCE_BIT_JAM         0x00000400u  /**< Ram does not move with every engaged channel saturated the same way. */
-#define HAL_MCE_BIT_SEC_SLIDE   0x00000800u  /**< Secondary slide displaced: primary spool jammed (DDV). */
-#define HAL_MCE_BIT_PBIT        0x00001000u  /**< The self-test failed (with the failing monitor's bit). */
+#define HAL_MCE_BIT_CMD_TIMEOUT (1u << HAL_MCE_BITNO_CMD_TIMEOUT) /**< Engaged with no fresh, intact command for 25 ms. */
+#define HAL_MCE_BIT_CMD_INVALID (1u << HAL_MCE_BITNO_CMD_INVALID) /**< Consecutive commands failing the check word or range. */
+#define HAL_MCE_BIT_LVDT        (1u << HAL_MCE_BITNO_LVDT)        /**< Ram LVDT sum (demodulation) check failed. */
+#define HAL_MCE_BIT_COIL_OPEN   (1u << HAL_MCE_BITNO_COIL_OPEN)   /**< Coil or winding open: the current does not follow its demand. */
+#define HAL_MCE_BIT_COIL_SHORT  (1u << HAL_MCE_BITNO_COIL_SHORT)  /**< Coil or winding short: resistance estimate too low. */
+#define HAL_MCE_BIT_PWR_STAGE   (1u << HAL_MCE_BITNO_PWR_STAGE)   /**< Power stage output disagrees with demand, or over-current. */
+#define HAL_MCE_BIT_ISENSE      (1u << HAL_MCE_BITNO_ISENSE)      /**< Control and monitor current sensors disagree. */
+#define HAL_MCE_BIT_OVERTEMP    (1u << HAL_MCE_BITNO_OVERTEMP)    /**< Coil or electronics above its limit: shut down. */
+#define HAL_MCE_BIT_TEMP_WARN   (1u << HAL_MCE_BITNO_TEMP_WARN)   /**< Coil or electronics temperature high (warning). */
+#define HAL_MCE_BIT_UNDERVOLT   (1u << HAL_MCE_BITNO_UNDERVOLT)   /**< Supply below its minimum: power stage inhibited. */
+#define HAL_MCE_BIT_JAM         (1u << HAL_MCE_BITNO_JAM)         /**< Ram does not move with every engaged channel saturated the same way. */
+#define HAL_MCE_BIT_SEC_SLIDE   (1u << HAL_MCE_BITNO_SEC_SLIDE)   /**< Secondary slide displaced: primary spool jammed (DDV). */
+#define HAL_MCE_BIT_PBIT        (1u << HAL_MCE_BITNO_PBIT)        /**< The self-test failed (with the failing monitor's bit). */
 /** Bits that put the channel in HAL_MCE_ST_FAILED (the others are reported only). */
 #define HAL_MCE_BIT_FAILING (HAL_MCE_BIT_CMD_TIMEOUT | HAL_MCE_BIT_CMD_INVALID | HAL_MCE_BIT_LVDT | \
                              HAL_MCE_BIT_COIL_OPEN | HAL_MCE_BIT_COIL_SHORT | HAL_MCE_BIT_PWR_STAGE | \
                              HAL_MCE_BIT_ISENSE | HAL_MCE_BIT_OVERTEMP | HAL_MCE_BIT_PBIT)
 
-/* MCE discretes (hal_mce_status_t::disc). */
-#define HAL_MCE_DISC_BYPASS1   0x01u  /**< Bypass valve of ram half 1 (hydraulic system 1) open. */
-#define HAL_MCE_DISC_BYPASS2   0x02u  /**< Bypass valve of ram half 2 (hydraulic system 2) open. */
-#define HAL_MCE_DISC_ENGAGE_IN 0x04u  /**< The lane's engage discrete is seen closed. */
-#define HAL_MCE_DISC_EMA       0x08u  /**< Electromechanical actuator (no hydraulics, no spool). */
+/* MCE discretes (hal_mce_status_t::disc): each the next bit up from the one before, in the order
+   of the MCE status 2 frame (docs/icd/avionics-buses.md section 3, message catalogue). */
+#define HAL_MCE_DISC_BYPASS1   1u                             /**< Bypass valve of ram half 1 (hydraulic system 1) open. */
+#define HAL_MCE_DISC_BYPASS2   (HAL_MCE_DISC_BYPASS1 << 1u)   /**< Bypass valve of ram half 2 (hydraulic system 2) open. */
+#define HAL_MCE_DISC_ENGAGE_IN (HAL_MCE_DISC_BYPASS2 << 1u)   /**< The lane's engage discrete is seen closed. */
+#define HAL_MCE_DISC_EMA       (HAL_MCE_DISC_ENGAGE_IN << 1u) /**< Electromechanical actuator (no hydraulics, no spool). */
 
 /**
  * Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz) as

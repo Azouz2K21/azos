@@ -23,7 +23,7 @@
 | Host processor port | `ports/host/azos_port_host.c`, `azos_port_host.h`, `azos_port_host_params.h` (host clock constants and frame deadline), `azos_port_types.h` | 4 |
 | HAL interface | `hal/include/hal.h` | 1 |
 | SITL HAL | `hal/sitl/hal_sitl.c`, `hal_sitl.h`, `hal_sitl_bus.c`, `hal_sitl_bus.h` | 4 |
-| Avionics bus drivers | `hal/drivers/a429.c`, `a429.h`, `bus_icd.c`, `bus_icd.h`, `bus_params.h`, `can.c`, `can.h`, `crc.c`, `crc.h`, `e2e.c`, `e2e.h`, `hdlc.c`, `hdlc.h`, `i2c.c`, `i2c.h`, `spi.c`, `spi.h` | 17 |
+| Avionics bus drivers | `hal/drivers/a429.c`, `a429.h`, `bus_icd.c`, `bus_icd.h`, `bus_params.h`, `can.c`, `can.h`, `crc.c`, `crc.h`, `crc_tables.c`, `crc_tables.h`, `e2e.c`, `e2e.h`, `hdlc.c`, `hdlc.h`, `i2c.c`, `i2c.h`, `spi.c`, `spi.h` | 19 |
 | Flight software headers | `apps/fcs/include/fcs_internal.h`, `fcs_lane.h`, `fcs_types.h`, `fcs_util.h` | 4 |
 | Flight software | `apps/fcs/src/fcs_bit.c`, `fcs_control.c`, `fcs_engine.c`, `fcs_guidance.c`, `fcs_health.c`, `fcs_io.c`, `fcs_lane.c`, `fcs_maint.c`, `fcs_modes.c`, `fcs_nav.c`, `fcs_p0_io.c`, `fcs_util.c`, `fcs_vote.c` | 13 |
 | Control-law implementations | `apps/fcs/lanes/claw_a.c`, `claw_b.c`, `claw_c.c` | 3 |
@@ -39,9 +39,9 @@ are listed so that a reviewer knows not to change them by hand.
 
 | Item | Path |
 |---|---|
-| Parameter database | `params/*.ini`: `kernel.ini`, `kernel_cbit.ini`, `kernel_faults.ini`, `hal_bus.ini`, `fcs_act.ini`, `fcs_cue.ini`, `fcs_drivetrain.ini`, `fcs_envelope.ini`, `fcs_filter.ini`, `fcs_fms.ini`, `fcs_guid.ini`, `fcs_nav.ini`, `fcs_ccdl.ini`, `fcs_maint.ini`, `port_host.ini` (airborne) and `sim_*.ini` (simulator) |
+| Parameter database | `params/*.ini`: `kernel.ini`, `kernel_cbit.ini`, `kernel_faults.ini`, `hal.ini`, `hal_bus.ini`, `fcs_act.ini`, `fcs_cue.ini`, `fcs_drivetrain.ini`, `fcs_envelope.ini`, `fcs_filter.ini`, `fcs_fms.ini`, `fcs_guid.ini`, `fcs_nav.ini`, `fcs_ccdl.ini`, `fcs_maint.ini`, `port_host.ini` (airborne) and `sim_*.ini` (simulator) |
 | Fault catalogue database | `faults/kernel.ini`, `faults/hal_bus.ini`, `faults/fcs.ini` |
-| Generated from the parameter database | `kernel/include/azos/azos_limits.h`, `azos_cbit_params.h`, `azos_fault_params.h`, `ports/host/azos_port_host_params.h`, `hal/drivers/bus_params.h`, `apps/fcs/include/fcs_*_params.h`, `sim/*_params.h`, `sim/devices/dev_params.h`, `tests/unit/params_table.h`, the tables of `docs/design/parameters.md` |
+| Generated from the parameter database | `kernel/include/azos/azos_limits.h`, `azos_cbit_params.h`, `azos_fault_params.h`, `ports/host/azos_port_host_params.h`, `hal/include/hal_params.h`, `hal/drivers/bus_params.h`, `apps/fcs/include/fcs_*_params.h`, `sim/*_params.h`, `sim/devices/dev_params.h`, `tests/unit/params_table.h`, the tables of `docs/design/parameters.md` |
 | Generated from the fault catalogue database | `kernel/include/azos/azos_faults.h`, `hal/drivers/bus_faults.h`, `apps/fcs/include/fcs_faults.h`, `groundstation/js/fault_catalogue.js`, `tests/unit/faults_table.h`, the tables of `docs/design/fault-catalogue.md` |
 
 ### 2.2 Build and verification items

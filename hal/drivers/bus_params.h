@@ -21,6 +21,8 @@
 #ifndef BUS_PARAMS_H
 #define BUS_PARAMS_H
 
+#include "azos/azos_types.h"
+
 /* ---- General --------------------------------------------------------------------------------- */
 
 /**
@@ -3804,6 +3806,195 @@
  * always counted. Source: assumed. Status: assumed.
  */
 #define BP_FLT_REPEAT_US 100000u
+
+/* ---- CAN message fields (docs/icd/avionics-buses.md section 3, message catalogue) ------------ */
+
+/**
+ * Engine data 1 field index: N1.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of engine data 1. Status: imported.
+ */
+#define BP_ENG1_F_N1 0u
+
+/**
+ * Engine data 1 field index: turbine outlet temperature.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of engine data 1. Status: imported.
+ */
+#define BP_ENG1_F_TOT 1u
+
+/**
+ * Engine data 1 field index: torque.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of engine data 1. Status: imported.
+ */
+#define BP_ENG1_F_TORQUE 2u
+
+/**
+ * Engine data 2 field index: oil pressure.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of engine data 2. Status: imported.
+ */
+#define BP_ENG2_F_OIL_PRESS 0u
+
+/**
+ * Engine data 2 field index: oil temperature.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of engine data 2. Status: imported.
+ */
+#define BP_ENG2_F_OIL_TEMP 1u
+
+/**
+ * Engine data 3 field index: N2.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of engine data 3. Status: imported.
+ */
+#define BP_ENG3_F_N2 0u
+
+/**
+ * Engine data 3 field index: fuel flow.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of engine data 3. Status: imported.
+ */
+#define BP_ENG3_F_FUEL_FLOW 1u
+
+/**
+ * Engine data 3 field index: fuel pressure.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of engine data 3. Status: imported.
+ */
+#define BP_ENG3_F_FUEL_PRESS 2u
+
+/**
+ * Drive train 1 field index: MGB oil pressure.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of drive train 1. Status: imported.
+ */
+#define BP_DRV1_F_MGB_OIL_PRESS 0u
+
+/**
+ * Drive train 1 field index: MGB oil temperature.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of drive train 1. Status: imported.
+ */
+#define BP_DRV1_F_MGB_OIL_TEMP 1u
+
+/**
+ * Drive train 1 field index: TGB oil temperature.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of drive train 1. Status: imported.
+ */
+#define BP_DRV1_F_TGB_OIL_TEMP 2u
+
+/**
+ * Drive train 2 field index: 1/rev vibration.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of drive train 2. Status: imported.
+ */
+#define BP_DRV2_F_VIB_1R 0u
+
+/**
+ * Drive train 2 field index: N/rev vibration.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of drive train 2. Status: imported.
+ */
+#define BP_DRV2_F_VIB_NR 1u
+
+/**
+ * Drive train 2 field index: tail-rotor shaft vibration.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of drive train 2. Status: imported.
+ */
+#define BP_DRV2_F_VIB_TR_SHAFT 2u
+
+/**
+ * Drive train 3 field index: MGB input torque.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of drive train 3. Status: imported.
+ */
+#define BP_DRV3_F_MGB_TORQUE 0u
+
+/* ---- Inertial sensor axes -------------------------------------------------------------------- */
+
+/**
+ * Index of the X axis in the gyro and accelerometer words of an IMU burst.
+ *
+ * Valid range 0 .. 2. Source: datasheet: ADIS16470 burst read, X, Y, Z order of the gyro and
+ * accelerometer outputs. Status: imported.
+ */
+#define BP_ADIS_X 0u
+
+/**
+ * Index of the Y axis in the gyro and accelerometer words of an IMU burst.
+ *
+ * Valid range 0 .. 2. Source: datasheet: ADIS16470 burst read, X, Y, Z order of the gyro and
+ * accelerometer outputs. Status: imported.
+ */
+#define BP_ADIS_Y 1u
+
+/**
+ * Index of the Z axis in the gyro and accelerometer words of an IMU burst.
+ *
+ * Valid range 0 .. 2. Source: datasheet: ADIS16470 burst read, X, Y, Z order of the gyro and
+ * accelerometer outputs. Status: imported.
+ */
+#define BP_ADIS_Z 2u
+
+/* ---- HDLC escape and SITL buffers ------------------------------------------------------------ */
+
+/**
+ * Bytes an escaped byte takes on the wire: BP_HDLC_ESC and the byte XOR BP_HDLC_XOR, bytes.
+ *
+ * Valid range 2 .. 2 bytes. Source: standard: RFC 1662 section 4.2 (octet stuffing), as ISO/IEC
+ * 13239. Status: imported.
+ */
+#define BP_HDLC_ESC_BYTES 2u
+
+/**
+ * Maintenance reply lines the SITL HAL buffers for the simulator, count.
+ *
+ * Valid range 1 .. 1024 count. Source: design: longest maintenance reply (the fault log read-out,
+ * one line per record) collected once per simulator step. Status: imported.
+ */
+#define HAL_SITL_MAINT_LINES 64u
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT((BP_ENG1_F_N1) <= 2u, prm_BP_ENG1_F_N1);
+AZOS_STATIC_ASSERT((BP_ENG1_F_TOT) <= 2u, prm_BP_ENG1_F_TOT);
+AZOS_STATIC_ASSERT((BP_ENG1_F_TORQUE) <= 2u, prm_BP_ENG1_F_TORQUE);
+AZOS_STATIC_ASSERT((BP_ENG2_F_OIL_PRESS) <= 2u, prm_BP_ENG2_F_OIL_PRESS);
+AZOS_STATIC_ASSERT((BP_ENG2_F_OIL_TEMP) <= 2u, prm_BP_ENG2_F_OIL_TEMP);
+AZOS_STATIC_ASSERT((BP_ENG3_F_N2) <= 2u, prm_BP_ENG3_F_N2);
+AZOS_STATIC_ASSERT((BP_ENG3_F_FUEL_FLOW) <= 2u, prm_BP_ENG3_F_FUEL_FLOW);
+AZOS_STATIC_ASSERT((BP_ENG3_F_FUEL_PRESS) <= 2u, prm_BP_ENG3_F_FUEL_PRESS);
+AZOS_STATIC_ASSERT((BP_DRV1_F_MGB_OIL_PRESS) <= 2u, prm_BP_DRV1_F_MGB_OIL_PRESS);
+AZOS_STATIC_ASSERT((BP_DRV1_F_MGB_OIL_TEMP) <= 2u, prm_BP_DRV1_F_MGB_OIL_TEMP);
+AZOS_STATIC_ASSERT((BP_DRV1_F_TGB_OIL_TEMP) <= 2u, prm_BP_DRV1_F_TGB_OIL_TEMP);
+AZOS_STATIC_ASSERT((BP_DRV2_F_VIB_1R) <= 2u, prm_BP_DRV2_F_VIB_1R);
+AZOS_STATIC_ASSERT((BP_DRV2_F_VIB_NR) <= 2u, prm_BP_DRV2_F_VIB_NR);
+AZOS_STATIC_ASSERT((BP_DRV2_F_VIB_TR_SHAFT) <= 2u, prm_BP_DRV2_F_VIB_TR_SHAFT);
+AZOS_STATIC_ASSERT((BP_DRV3_F_MGB_TORQUE) <= 2u, prm_BP_DRV3_F_MGB_TORQUE);
+AZOS_STATIC_ASSERT((BP_ADIS_X) <= 2u, prm_BP_ADIS_X);
+AZOS_STATIC_ASSERT((BP_ADIS_Y) <= 2u, prm_BP_ADIS_Y);
+AZOS_STATIC_ASSERT((BP_ADIS_Z) <= 2u, prm_BP_ADIS_Z);
+AZOS_STATIC_ASSERT(((BP_HDLC_ESC_BYTES) >= 2u) && ((BP_HDLC_ESC_BYTES) <= 2u), prm_BP_HDLC_ESC_BYTES);
+AZOS_STATIC_ASSERT(((HAL_SITL_MAINT_LINES) >= 1u) && ((HAL_SITL_MAINT_LINES) <= 1024u), prm_HAL_SITL_MAINT_LINES);
 
 #include "bus_faults.h"
 

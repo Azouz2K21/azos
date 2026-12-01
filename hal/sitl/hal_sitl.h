@@ -16,8 +16,7 @@
 #include "hal.h"
 #include "hal_sitl_bus.h"
 
-/** Maintenance reply lines buffered for the simulator. */
-#define HAL_SITL_MAINT_LINES 64u
+/* Maintenance reply lines buffered for the simulator: HAL_SITL_MAINT_LINES (bus_params.h). */
 
 /** One CCDL mailbox. */
 typedef struct {

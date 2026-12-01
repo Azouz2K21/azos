@@ -19,11 +19,11 @@ static azos_bool put_stuffed(azos_u8 *out, azos_u16 *n, azos_u16 max, azos_u8 b)
 {
     azos_bool ok;
     if ((b == BP_HDLC_FLAG) || (b == BP_HDLC_ESC)) {
-        ok = ((azos_u32)*n + 2u) <= (azos_u32)max;
+        ok = ((azos_u32)*n + BP_HDLC_ESC_BYTES) <= (azos_u32)max;
         if (ok) {
             out[*n] = BP_HDLC_ESC;
             out[*n + 1u] = (azos_u8)(b ^ BP_HDLC_XOR);
-            *n = (azos_u16)(*n + 2u);
+            *n = (azos_u16)(*n + BP_HDLC_ESC_BYTES);
         }
     } else {
         ok = *n < max;

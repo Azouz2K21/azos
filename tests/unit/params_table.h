@@ -19,6 +19,7 @@
 #include "fcs_guid_params.h"
 #include "fcs_maint_params.h"
 #include "fcs_nav_params.h"
+#include "hal_params.h"
 #include "bus_params.h"
 #include "azos/azos_limits.h"
 #include "azos/azos_cbit_params.h"
@@ -411,6 +412,17 @@ static const prm_row_t k_param_rows[] = {
     { "FNP_HDG_DIFF", (double)(FNP_HDG_DIFF), 0.1745329052209854, -1.0e308, 1.0e308, 1 },
     { "FNP_HDG_PERSIST", (double)(FNP_HDG_PERSIST), 800.0, 0.0, 4294967295.0, 0 },
     { "FNP_MAG_ATT_MAX", (double)(FNP_MAG_ATT_MAX), 0.699999988079071, -1.0e308, 1.0e308, 1 },
+    { "HAL_LANES", (double)(HAL_LANES), 3.0, 3.0, 3.0, 0 },
+    { "HAL_ACTS", (double)(HAL_ACTS), 4.0, 4.0, 4.0, 0 },
+    { "HAL_ENGINES", (double)(HAL_ENGINES), 2.0, 2.0, 2.0, 0 },
+    { "HAL_HYD", (double)(HAL_HYD), 2.0, 2.0, 2.0, 0 },
+    { "HAL_FUEL_TANKS", (double)(HAL_FUEL_TANKS), 3.0, 3.0, 3.0, 0 },
+    { "HAL_NVM_SIZE", (double)(HAL_NVM_SIZE), 8192.0, 1024.0, 65536.0, 0 },
+    { "HAL_CCDL_MAX", (double)(HAL_CCDL_MAX), 256.0, 1.0, 1024.0, 0 },
+    { "HAL_CCDL_CHANNELS", (double)(HAL_CCDL_CHANNELS), 2.0, 2.0, 2.0, 0 },
+    { "HAL_BUS_MAX", (double)(HAL_BUS_MAX), 1024.0, 1.0, 65535.0, 0 },
+    { "HAL_MAINT_MAX", (double)(HAL_MAINT_MAX), 96.0, 2.0, 255.0, 0 },
+    { "HAL_ROUTE_MAX", (double)(HAL_ROUTE_MAX), 16.0, 2.0, 255.0, 0 },
     { "BP_BITS_PER_BYTE", (double)(BP_BITS_PER_BYTE), 8.0, 0.0, 4294967295.0, 0 },
     { "BP_BYTE_MASK", (double)(BP_BYTE_MASK), 255.0, 0.0, 4294967295.0, 0 },
     { "BP_BYTE_MSB", (double)(BP_BYTE_MSB), 128.0, 0.0, 4294967295.0, 0 },
@@ -928,6 +940,26 @@ static const prm_row_t k_param_rows[] = {
     { "BP_FLT_SLOTS", (double)(BP_FLT_SLOTS), 256.0, 0.0, 4294967295.0, 0 },
     { "BP_FLT_LOG", (double)(BP_FLT_LOG), 64.0, 0.0, 4294967295.0, 0 },
     { "BP_FLT_REPEAT_US", (double)(BP_FLT_REPEAT_US), 100000.0, 0.0, 4294967295.0, 0 },
+    { "BP_ENG1_F_N1", (double)(BP_ENG1_F_N1), 0.0, 0.0, 2.0, 0 },
+    { "BP_ENG1_F_TOT", (double)(BP_ENG1_F_TOT), 1.0, 0.0, 2.0, 0 },
+    { "BP_ENG1_F_TORQUE", (double)(BP_ENG1_F_TORQUE), 2.0, 0.0, 2.0, 0 },
+    { "BP_ENG2_F_OIL_PRESS", (double)(BP_ENG2_F_OIL_PRESS), 0.0, 0.0, 2.0, 0 },
+    { "BP_ENG2_F_OIL_TEMP", (double)(BP_ENG2_F_OIL_TEMP), 1.0, 0.0, 2.0, 0 },
+    { "BP_ENG3_F_N2", (double)(BP_ENG3_F_N2), 0.0, 0.0, 2.0, 0 },
+    { "BP_ENG3_F_FUEL_FLOW", (double)(BP_ENG3_F_FUEL_FLOW), 1.0, 0.0, 2.0, 0 },
+    { "BP_ENG3_F_FUEL_PRESS", (double)(BP_ENG3_F_FUEL_PRESS), 2.0, 0.0, 2.0, 0 },
+    { "BP_DRV1_F_MGB_OIL_PRESS", (double)(BP_DRV1_F_MGB_OIL_PRESS), 0.0, 0.0, 2.0, 0 },
+    { "BP_DRV1_F_MGB_OIL_TEMP", (double)(BP_DRV1_F_MGB_OIL_TEMP), 1.0, 0.0, 2.0, 0 },
+    { "BP_DRV1_F_TGB_OIL_TEMP", (double)(BP_DRV1_F_TGB_OIL_TEMP), 2.0, 0.0, 2.0, 0 },
+    { "BP_DRV2_F_VIB_1R", (double)(BP_DRV2_F_VIB_1R), 0.0, 0.0, 2.0, 0 },
+    { "BP_DRV2_F_VIB_NR", (double)(BP_DRV2_F_VIB_NR), 1.0, 0.0, 2.0, 0 },
+    { "BP_DRV2_F_VIB_TR_SHAFT", (double)(BP_DRV2_F_VIB_TR_SHAFT), 2.0, 0.0, 2.0, 0 },
+    { "BP_DRV3_F_MGB_TORQUE", (double)(BP_DRV3_F_MGB_TORQUE), 0.0, 0.0, 2.0, 0 },
+    { "BP_ADIS_X", (double)(BP_ADIS_X), 0.0, 0.0, 2.0, 0 },
+    { "BP_ADIS_Y", (double)(BP_ADIS_Y), 1.0, 0.0, 2.0, 0 },
+    { "BP_ADIS_Z", (double)(BP_ADIS_Z), 2.0, 0.0, 2.0, 0 },
+    { "BP_HDLC_ESC_BYTES", (double)(BP_HDLC_ESC_BYTES), 2.0, 2.0, 2.0, 0 },
+    { "HAL_SITL_MAINT_LINES", (double)(HAL_SITL_MAINT_LINES), 64.0, 1.0, 1024.0, 0 },
     { "AZOS_TICK_US", (double)(AZOS_TICK_US), 625.0, 0.0, 4294967295.0, 0 },
     { "AZOS_TICKS_PER_MINOR", (double)(AZOS_TICKS_PER_MINOR), 10.0, 0.0, 16.0, 0 },
     { "AZOS_MINORS_PER_MAJOR", (double)(AZOS_MINORS_PER_MAJOR), 4.0, 0.0, 16.0, 0 },
@@ -2138,6 +2170,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2085u
+#define PRM_ROWS 2116u
 
 #endif /* PARAMS_TABLE_H */

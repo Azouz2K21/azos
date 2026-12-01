@@ -19,7 +19,7 @@ static azos_u32 ones_odd(azos_u32 w)
 {
     azos_u32 p = w;
     azos_u32 s;
-    for (s = BP_WORD32_BITS / 2u; s > 0u; s = s / 2u) {
+    for (s = BP_WORD32_BITS >> 1u; s > 0u; s >>= 1u) {
         p ^= p >> s;
     }
     return p & 1u;

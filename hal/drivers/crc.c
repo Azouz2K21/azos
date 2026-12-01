@@ -6,12 +6,7 @@
 
 #include "bus_params.h"
 #include "crc.h"
-
-/** CRC-32 (reflected polynomial 0xEDB88320) of each value of a 4-bit nibble. */
-static const azos_u32 k_crc32_nibble[16] = {
-    0x00000000u, 0x1DB71064u, 0x3B6E20C8u, 0x26D930ACu, 0x76DC4190u, 0x6B6B51F4u, 0x4DB26158u, 0x5005713Cu,
-    0xEDB88320u, 0xF00F9344u, 0xD6D6A3E8u, 0xCB61B38Cu, 0x9B64C2B0u, 0x86D3D2D4u, 0xA00AE278u, 0xBDBDF21Cu
-};
+#include "crc_tables.h"
 
 /**
  * @brief Advance a CRC-8/SAE-J1850 register over some bytes.
@@ -149,9 +144,9 @@ azos_u32 hal_crc32_update(azos_u32 crc, const azos_u8 *data, azos_u32 len)
     if (data != NULL) {
         c = ~c;
         for (i = 0u; i < len; i++) {
-            c = (c >> BP_NIBBLE_BITS) ^ k_crc32_nibble[(c ^ (azos_u32)data[i]) & BP_NIBBLE_MASK];
+            c = (c >> BP_NIBBLE_BITS) ^ hal_crc32_nibble[(c ^ (azos_u32)data[i]) & BP_NIBBLE_MASK];
             c = (c >> BP_NIBBLE_BITS) ^
-                k_crc32_nibble[(c ^ ((azos_u32)data[i] >> BP_NIBBLE_BITS)) & BP_NIBBLE_MASK];
+                hal_crc32_nibble[(c ^ ((azos_u32)data[i] >> BP_NIBBLE_BITS)) & BP_NIBBLE_MASK];
         }
         c = ~c;
     }
