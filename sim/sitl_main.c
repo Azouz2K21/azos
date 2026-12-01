@@ -309,6 +309,36 @@ static void signals(sigctx_t *s)
     S("sim.master_caution", "", W.annunc.master_caution ? 1.0 : 0.0);
     S("fcs.cas_adv", "", ok ? ca : X);
 
+    grp = "FCS air data and heading";
+    S("fcs.tas", "m/s", ok && f->nav.tas_ok ? f->nav.tas : X);
+    S("fcs.oat", "degC", ok && f->nav.tas_ok ? f->nav.oat : X);
+    S("fcs.dens_alt", "m", ok && f->nav.tas_ok ? f->nav.dens_alt : X);
+    S("fcs.wind_n", "m/s", ok ? f->nav.wind_n : X);
+    S("fcs.wind_e", "m/s", ok ? f->nav.wind_e : X);
+    S("fcs.mag_hdg", "deg", ok && f->nav.mag_ok ? fmod(f->nav.mag_hdg * R2D + 720.0, 360.0) : X);
+    S("fcs.ias_unreliable", "", ok ? (f->nav.ias_unrel ? 1.0 : 0.0) : X);
+    S("fcs.baro_unreliable", "", ok ? (f->nav.baro_unrel ? 1.0 : 0.0) : X);
+
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        const sens_lane_t *R = &W.sens.lane[i];
+        char g[24];
+        snprintf(g, sizeof(g), "Raw sensors %c", 'A' + i);
+        grp = g;
+#define RN(suffix) (snprintf(nm, sizeof(nm), "raw%c." suffix, 'A' + i), nm)
+        S(RN("p_static"), "Pa", R->air_out.p_static);
+        S(RN("p_total"), "Pa", R->air_out.p_total);
+        S(RN("tat"), "degC", R->air_out.tat);
+        S(RN("pitot_heat"), "A", R->air_out.pitot_heat_a);
+        S(RN("tat_heat"), "A", R->air_out.tat_heat_a);
+        S(RN("mag_bx"), "nT", R->mag_out.bx);
+        S(RN("mag_by"), "nT", R->mag_out.by);
+        S(RN("mag_bz"), "nT", R->mag_out.bz);
+        S(RN("imu_temp"), "degC", W.lane[i].io.imu.temp);
+        S(RN("imu_status"), "", W.lane[i].io.imu.status);
+        S(RN("bay_temp"), "degC", R->t_bay);
+#undef RN
+    }
+
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &W.lane[i];
         bool lok = L->tlm_ok && L->run == LP_RUNNING;
@@ -390,6 +420,9 @@ static void injected(jbuf_t *b)
         if (L->lane_fault != LF_NONE) {
             snprintf(t, sizeof(t), "lane %c %s", 'A' + i, k_lane_fault[L->lane_fault]);
             ADD();
+        }
+        for (g = 0; g < SENS_FAULT_KINDS; g++) {
+            if (sensors_fault_text(&W, (uint8_t)i, g, t, sizeof(t))) ADD();
         }
     }
     for (i = 0; i < 2; i++) {
@@ -523,6 +556,11 @@ static void send_status(void)
             jb_add(b, "null");
         }
         jb_add(b, "}");
+    }
+    {
+        static char nz[2048];
+        (void)sensors_json(&W, nz, sizeof(nz));
+        jb_add(b, ",\"noise\":%s", nz);
     }
     jb_add(b, ",\"injected\":[");
     injected(b);

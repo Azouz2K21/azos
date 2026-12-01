@@ -83,10 +83,24 @@ typedef enum {
     HAL_E_HW         /**< Hardware failure. */
 } hal_status_t;
 
+/** IMU status word bits (hal_imu_t.status). */
+enum {
+    HAL_IMU_ST_GYRO_SAT = 1u << 0,  /**< A gyro is outside its input range. */
+    HAL_IMU_ST_ACC_SAT = 1u << 1,   /**< An accelerometer is outside its input range. */
+    HAL_IMU_ST_TEMP = 1u << 2,      /**< Sensor temperature outside the operating range. */
+    HAL_IMU_ST_BIT_FAIL = 1u << 3   /**< Internal continuous BIT failed. */
+};
+
+/** IMU self-test result (hal_imu_t.self_test). */
+enum { HAL_IMU_ST_NOT_RUN = 0u, HAL_IMU_ST_PASS = 1u, HAL_IMU_ST_FAIL = 2u };
+
 /** Inertial measurement unit (body axes x forward, y right, z down). */
 typedef struct {
     float p, q, r;     /**< Angular rates, rad/s. */
     float ax, ay, az;  /**< Specific force, m/s^2. */
+    float temp;        /**< Sensor temperature, deg C. */
+    uint16_t status;   /**< HAL_IMU_ST_* bits, 0 when healthy. */
+    uint8_t self_test; /**< Power-on self-test result, HAL_IMU_ST_NOT_RUN/PASS/FAIL. */
 } hal_imu_t;
 
 /** Attitude and heading reference. */
@@ -94,12 +108,23 @@ typedef struct {
     float phi, theta, psi; /**< Roll, pitch, heading, rad (heading 0..2 pi). */
 } hal_ahrs_t;
 
-/** Air data. */
+/** Air data: raw probe measurements of this lane (pitot-static, air temperature, probe
+ *  heaters) and the air data computed from them by the flight computer. */
 typedef struct {
-    float ias;       /**< Indicated airspeed, m/s (unreliable below about 15 m/s). */
-    float baro_alt;  /**< Pressure altitude, m. */
-    float baro_rate; /**< Pressure altitude rate, m/s up. */
+    float ias;          /**< Computed (indicated) airspeed, m/s (unreliable below about 15 m/s). */
+    float baro_alt;     /**< Pressure altitude, m. */
+    float baro_rate;    /**< Pressure altitude rate, m/s up. */
+    float p_total;      /**< Raw: pitot (total) pressure, Pa. */
+    float p_static;     /**< Raw: static pressure, Pa. */
+    float tat;          /**< Raw: total air temperature probe, deg C. */
+    float pitot_heat_a; /**< Raw: pitot heater current, A. */
+    float tat_heat_a;   /**< Raw: air temperature probe heater current, A. */
 } hal_air_t;
+
+/** Three-axis magnetometer (body axes x forward, y right, z down). */
+typedef struct {
+    float bx, by, bz;   /**< Magnetic flux density, nT. */
+} hal_mag_t;
 
 /** Radar altimeter. */
 typedef struct {
@@ -211,6 +236,8 @@ typedef struct {
     hal_status_t (*bit_io)(void *ctx);                                     /**< Analog and discrete wrap-around test. */
     /** Drive the crew annunciators (master lamps and aural alert generator). */
     hal_status_t (*annunc_write)(void *ctx, const hal_annunc_t *a);
+    /** Read the magnetometer (may be NULL on a platform without one). */
+    hal_status_t (*mag_read)(void *ctx, hal_mag_t *out);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */

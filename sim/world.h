@@ -16,6 +16,7 @@
 #include "fcs_lane.h"
 #include "hal_sitl.h"
 #include "heli.h"
+#include "sensors.h"
 
 /** Sensor groups that can be faulted. */
 enum { SF_IMU = 0, SF_AHRS, SF_AIR, SF_RADALT, SF_GNSS, SF_INCEPT, SF_LVDT, SF_NR, SF_COUNT };
@@ -128,7 +129,7 @@ typedef struct {
 #define WORLD_STEPS_PER_S (1000000u / WORLD_STEP_US)
 
 /** Whole simulation. */
-typedef struct {
+typedef struct world_s {
     uint64_t steps;                /**< Steps since start (backplane ticks). */
     uint64_t us;                   /**< Backplane time, us. */
     uint64_t ms;                   /**< Backplane time, whole ms (us / 1000). */
@@ -165,6 +166,7 @@ typedef struct {
     uint8_t fcs_src;               /**< Lane used for FCS telemetry. */
     uint64_t epoch_ms;             /**< Start of frame 0 of the lanes (frame alignment). */
     uint32_t resets;               /**< Simulator resets (schema resend). */
+    sens_world_t sens;             /**< Sensor error models and their settings (sim/sensors.h). */
 } world_t;
 
 void world_init(world_t *w, const char *nvm_dir);

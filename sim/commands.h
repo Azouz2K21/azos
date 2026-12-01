@@ -9,7 +9,12 @@
  *  - Faults: `fault <sensor> <lane> <mode> [value]`, `fault lane <lane> none|halt|hardover|babble`,
  *    `fault eng 1|2 none|flameout|blowout|hotstart|hungstart`, `fault hyd 1|2 none|fail`,
  *    `fault act fwd|left|right|tail none|jam|slow`, `fault tr drive|none`, `fault random`,
- *    `fault clear`.
+ *    `fault clear`. Raw sensors: `fault pitot <lane> none|blocked|blocked_sealed|heater|water`
+ *    (blocked: ram inlet blocked, drain open; blocked_sealed: drain blocked too),
+ *    `fault static <lane> none|blocked`, `fault tat <lane> none|heater|open|stuck`,
+ *    `fault mag <lane> none|stuck|bias|invalid`, `fault imu_hw <lane> none|status|overtemp|selftest`.
+ *  - Sensor noise: `noise off|nominal|high`, `noise <group>|all <scale 0..10>` (groups imu, ahrs,
+ *    air, radalt, gnss, incept, lvdt, nr, eng, hyd, btn, vib, mag, tat), `noise seed <n>`.
  *  - Weather: `env wind <from deg> <m/s> <turbulence 0..1>`, `env shear <exponent>` (power law
  *    from 10 m to 300 m),
  *    `env gust <peak m/s> <mean interval s>`, `env temp <deg C>`, `env elev <m>`,
