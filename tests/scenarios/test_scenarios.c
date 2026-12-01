@@ -24,6 +24,7 @@ static world_t W;
 static uint32_t g_rep_seen;
 
 static void replies_mark(void);
+void suite_noise_scenarios(void);
 
 /** Start the simulator with the sensor-noise level of the AZOS_NOISE environment variable
  *  (off, nominal or high; the simulator default, nominal, when unset). */
@@ -1161,6 +1162,7 @@ int main(void)
     };
     int failures;
     (void)ut_run("Closed-loop scenarios", cases, UT_COUNT(cases));
+    suite_noise_scenarios(); /* test_noise_scn.c */
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

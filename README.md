@@ -129,6 +129,24 @@ random time. **WEATHER / SIM** sets wind with shear and gusts, the temperature a
 elevation (it shows the density altitude), visibility, cloud, rain, the time of day and a
 microburst ahead of the aircraft; the 3D view draws them.
 
+**Sensor noise.** Every sensor the computers read has the errors of a real unit, taken from
+datasheets where one is public (STIM300 IMU, NEO-M8 GNSS, HMR2300 magnetometer) and assumed
+for the class of equipment otherwise:
+
+- noise, bias drift and temperature effects;
+- rotor vibration at 4/rev;
+- pitot-static lag and downwash;
+- GNSS multipath and outages;
+- radar-altimeter dropouts;
+- pilot tremor and switch bounce.
+
+The computers receive raw pressures, air temperature and magnetic field and compute the air
+data themselves. They filter, vote and monitor the inputs, and give each raw-sensor failure
+its own fault code. `noise off|nominal|high` sets the level (`noise imu 2` scales one sensor
+group), and `fault pitot|static|tat|mag|imu_hw <lane> <mode>` fails a raw sensor. See
+[docs/design/noise-models.md](docs/design/noise-models.md) for the models, the monitors and the
+measured false-alarm rate and detection times.
+
 ![SCENARIOS tab: engine 1 failure in cruise, 11 s to the failure](docs/images/scenarios.png)
 
 ![Cruise into a storm: rain, low cloud and 27 m/s of wind at 400 m](docs/images/weather.png)
@@ -241,6 +259,9 @@ make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
 ```
+
+The scenario tests fly with nominal sensor noise. Set `AZOS_NOISE=off` or `AZOS_NOISE=high` to
+use another level.
 
 `python3 tools/trace.py --sdd --matrix` regenerates the design description
 (`docs/do178c/SDD-LLR.md`) and the trace matrix from the source.
