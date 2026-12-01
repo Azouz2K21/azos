@@ -18,6 +18,8 @@
 #ifndef FCS_CCDL_PARAMS_H
 #define FCS_CCDL_PARAMS_H
 
+#include "azos/azos_types.h"
+
 /* ---- Layout ---------------------------------------------------------------------------------- */
 
 /**
@@ -80,9 +82,10 @@
  * Payload of the sensor message: validity (2), IMU (31), AHRS (12), air data (32), radar altimeter
  * (4), GNSS (24), inceptors (16), rotor (4), engines (32), magnetometer (12), servo positions (16),
  * hydraulics (8), bus voltage (4), selections (20), buttons (4), discretes (7), route upload (8)
- * bytes.
+ * bytes, bytes.
  *
- * ICD. Source: icd. Status: assumed.
+ * Sum of the fields of ccdl_sensor_msg_t as serialised by fcs_ccdl.c. Source: icd:
+ * ccdl_sensor_msg_t (fcs_types.h), serialised by fcs_ccdl.c. Status: imported.
  */
 #define FCS_CCDL_SENS_PAYLOAD 236u
 
@@ -117,9 +120,11 @@
 #define FCS_CCDL_INTEG_N 4u
 
 /**
- * Cockpit selections carried in the sensor message.
+ * Cockpit selections carried in the sensor message, count.
  *
- * ccdl_sensor_msg_t::sel. ICD. Source: icd. Status: assumed.
+ * One per autopilot selection, ccdl_sensor_msg_t::sel[SEL_COUNT]; checked against the message by a
+ * static assertion in fcs_ccdl.c. Valid range 5 .. 5 count. Source: icd: ccdl_sensor_msg_t::sel
+ * (fcs_types.h). Status: imported.
  */
 #define FCS_CCDL_SEL_N 5u
 
@@ -128,22 +133,31 @@
 /**
  * A counter less than this ahead of the last accepted one (modulo 2^32) is newer.
  *
- * Source: assumed. Status: assumed.
+ * Half the range of the 32-bit sequence counter: serial number arithmetic, so a counter that has
+ * wrapped is still recognised as newer. Source: standard: RFC 1982 (serial number arithmetic).
+ * Status: imported.
  */
 #define FCS_CCDL_SEQ_HALF 0x80000000u
 
 /**
- * Frames a rejected-message indication is held for fault management.
+ * Frames a rejected-message indication is held for fault management, frames.
  *
- * 100 ms: CBIT samples it every 12.5 ms. Sized. Source: analysis. Status: assumed.
+ * 100 ms: CBIT (80 Hz) samples it every 12.5 ms, so it is seen at least eight times. Valid range 1
+ * .. 255 frames. Source: analysis: CBIT sampling period (fcs_health.c, 80 Hz). Status: imported.
  */
 #define FCS_CCDL_REJ_HOLD 16u
 
 /**
  * Fault detail of a rejected message: channel * stride + sending lane.
  *
- * as the other FCS faults. Source: assumed. Status: assumed.
+ * Larger than the lanes, so channel and sending lane read back from one detail byte; the same
+ * stride as FCS_ACT_DETAIL_STRIDE. Source: definition. Status: imported.
  */
 #define FCS_CCDL_DETAIL_STRIDE 16u
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((FCS_CCDL_SEL_N) >= 5u) && ((FCS_CCDL_SEL_N) <= 5u), prm_FCS_CCDL_SEL_N);
+AZOS_STATIC_ASSERT(((FCS_CCDL_REJ_HOLD) >= 1u) && ((FCS_CCDL_REJ_HOLD) <= 255u), prm_FCS_CCDL_REJ_HOLD);
 
 #endif /* FCS_CCDL_PARAMS_H */

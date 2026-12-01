@@ -1,36 +1,5 @@
 {
  "FAULT": {},
- "MAGIC": {
-  "apps/fcs/include/fcs_act.h": 14,
-  "apps/fcs/include/fcs_cond.h": 9,
-  "apps/fcs/include/fcs_dt_types.h": 11,
-  "apps/fcs/include/fcs_lane.h": 12,
-  "apps/fcs/include/fcs_types.h": 51,
-  "apps/fcs/src/fcs_act.c": 23,
-  "apps/fcs/src/fcs_bit.c": 50,
-  "apps/fcs/src/fcs_cond.c": 12,
-  "apps/fcs/src/fcs_control.c": 1,
-  "apps/fcs/src/fcs_drivetrain.c": 1,
-  "apps/fcs/src/fcs_engine.c": 78
- },
- "TYPES": {
-  "apps/fcs/include/fcs_act.h": 33,
-  "apps/fcs/include/fcs_cond.h": 62,
-  "apps/fcs/include/fcs_drivetrain.h": 10,
-  "apps/fcs/include/fcs_dt_types.h": 44,
-  "apps/fcs/include/fcs_fms.h": 155,
-  "apps/fcs/include/fcs_fms_params.h": 2,
-  "apps/fcs/include/fcs_internal.h": 39,
-  "apps/fcs/include/fcs_lane.h": 111,
-  "apps/fcs/include/fcs_types.h": 221,
-  "apps/fcs/include/fcs_util.h": 23,
-  "apps/fcs/src/fcs_act.c": 110,
-  "apps/fcs/src/fcs_act_health.c": 16,
-  "apps/fcs/src/fcs_bit.c": 61,
-  "apps/fcs/src/fcs_cond.c": 122,
-  "apps/fcs/src/fcs_control.c": 4,
-  "apps/fcs/src/fcs_drivetrain.c": 112,
-  "apps/fcs/src/fcs_engine.c": 53,
-  "apps/fcs/src/fcs_fms.c": 333
- }
+ "MAGIC": {},
+ "TYPES": {}
 }

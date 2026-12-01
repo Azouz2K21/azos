@@ -31,7 +31,7 @@
  *      two is the larger.
  * @trace HLR-FCS-194
  */
-static float ramp(float x, float onset, float full) /* rules: allow TYPES -- until azos_types.h */
+static azos_f32 ramp(azos_f32 x, azos_f32 onset, azos_f32 full)
 {
     return fcs_clamp((x - onset) / (full - onset), 0.0f, 1.0f);
 }
@@ -45,11 +45,11 @@ static float ramp(float x, float onset, float full) /* rules: allow TYPES -- unt
  *      the lever travel below it, limited to 0..1 (the inverse of LLR-FCS-GUI-001).
  * @trace HLR-FCS-191
  */
-static float lever_of_hdot(float hdot) /* rules: allow TYPES -- until azos_types.h */
+static azos_f32 lever_of_hdot(azos_f32 hdot)
 {
-    float top = FCS_LEVER_DETENT_POS + FCS_LEVER_DETENT; /* rules: allow TYPES -- until azos_types.h */
-    float bottom = FCS_LEVER_DETENT_POS - FCS_LEVER_DETENT; /* rules: allow TYPES -- until azos_types.h */
-    float pos = top + ((hdot / FCS_LEVER_CLIMB_MAX) * (1.0f - top)); /* rules: allow TYPES -- until azos_types.h */
+    azos_f32 top = FCS_LEVER_DETENT_POS + FCS_LEVER_DETENT;
+    azos_f32 bottom = FCS_LEVER_DETENT_POS - FCS_LEVER_DETENT;
+    azos_f32 pos = top + ((hdot / FCS_LEVER_CLIMB_MAX) * (1.0f - top));
     if (hdot < 0.0f) {
         pos = bottom + ((hdot / FCS_LEVER_DESC_MAX) * bottom);
     }
@@ -62,9 +62,9 @@ static float lever_of_hdot(float hdot) /* rules: allow TYPES -- until azos_types
  * @llr LLR-FCS-CUE-012 cue_delivering shall be true for the engine states FLY and OEI.
  * @trace HLR-FCS-191
  */
-static bool cue_delivering(uint8_t state) /* rules: allow TYPES -- until azos_types.h */
+static azos_bool cue_delivering(azos_u8 state)
 {
-    return (state == (uint8_t)ENG_FLY) || (state == (uint8_t)ENG_OEI); /* rules: allow TYPES -- until azos_types.h */
+    return (state == (azos_u8)ENG_FLY) || (state == (azos_u8)ENG_OEI);
 }
 
 /**
@@ -74,7 +74,7 @@ static bool cue_delivering(uint8_t state) /* rules: allow TYPES -- until azos_ty
  *      GROUND_OFF, MAINTENANCE and PBIT_FAIL.
  * @trace HLR-FCS-196
  */
-static bool cue_inactive_phase(fcs_phase_t ph) /* rules: allow TYPES -- until azos_types.h */
+static azos_bool cue_inactive_phase(fcs_phase_t ph)
 {
     return (ph == PH_POWER_UP) || (ph == PH_PBIT) || (ph == PH_GROUND_OFF) ||
            (ph == PH_MAINTENANCE) || (ph == PH_PBIT_FAIL);
@@ -88,9 +88,9 @@ static bool cue_inactive_phase(fcs_phase_t ph) /* rules: allow TYPES -- until az
  *      valid, otherwise 0 (hover).
  * @trace HLR-FCS-191
  */
-static float cue_speed(const fcs_p0_t *p0) /* rules: allow TYPES -- until azos_types.h */
+static azos_f32 cue_speed(const fcs_p0_t *p0)
 {
-    float v = 0.0f; /* rules: allow TYPES -- until azos_types.h */
+    azos_f32 v = 0.0f;
     if (p0->v.ok[SG_AIR] && (p0->nav.ias >= CUE_IAS_VALID)) {
         v = p0->nav.ias;
     } else if (p0->nav.vel_ok) {
@@ -132,44 +132,44 @@ static void soft_stop(fcs_p0_t *p0, hal_inceptor_cue_t *c)
 {
     fcs_cue_state_t *s = &p0->cue;
     const msg_eng_to_fcs_t *e = &p0->eng;
-    float n_eng = 0.0f; /* rules: allow TYPES -- until azos_types.h */
-    float tq_sum = 0.0f; /* rules: allow TYPES -- until azos_types.h */
-    bool eng_ok = true; /* rules: allow TYPES -- until azos_types.h */
-    uint8_t i; /* rules: allow TYPES -- until azos_types.h */
+    azos_f32 n_eng = 0.0f;
+    azos_f32 tq_sum = 0.0f;
+    azos_bool eng_ok = true;
+    azos_u8 i;
 
     for (i = 0u; i < HAL_ENGINES; i++) {
         if (cue_delivering(e->state[i])) {
             n_eng += 1.0f;
             tq_sum += p0->v.eng[i].torque;
-            if (!p0->v.ok[(uint8_t)SG_ENG1 + i]) { /* rules: allow TYPES -- until azos_types.h */
+            if (!p0->v.ok[(azos_u8)SG_ENG1 + i]) {
                 eng_ok = false;
             }
         }
     }
     c->coll_stop = 1.0f;
-    c->stop_src = (uint8_t)HAL_CUE_STOP_NONE; /* rules: allow TYPES -- until azos_types.h */
+    c->stop_src = (azos_u8)HAL_CUE_STOP_NONE;
     c->oei = e->oei;
     if (p0->v.wow || (n_eng <= 0.0f) || (p0->phase == PH_AUTOROTATION)) {
         s->stop_init = false;
     } else if (!eng_ok) {
         s->stop_init = false;
-        s->fault = (uint8_t)(s->fault | CUE_FLT_ENG); /* rules: allow TYPES -- until azos_types.h */
+        s->fault = (azos_u8)(s->fault | CUE_FLT_ENG);
     } else {
-        float margin = e->tq_margin; /* rules: allow TYPES -- until azos_types.h */
-        float tq = tq_sum / n_eng; /* rules: allow TYPES -- until azos_types.h */
-        float m_tot = e->tot_margin * CUE_TQF_PER_TOT * tq; /* rules: allow TYPES -- until azos_types.h */
-        float m_n1 = e->n1_margin * CUE_TQF_PER_N1 * tq; /* rules: allow TYPES -- until azos_types.h */
-        uint8_t src = (uint8_t)HAL_CUE_STOP_TORQUE; /* rules: allow TYPES -- until azos_types.h */
-        float power; /* rules: allow TYPES -- until azos_types.h */
-        float k; /* rules: allow TYPES -- until azos_types.h */
-        float raw; /* rules: allow TYPES -- until azos_types.h */
+        azos_f32 margin = e->tq_margin;
+        azos_f32 tq = tq_sum / n_eng;
+        azos_f32 m_tot = e->tot_margin * CUE_TQF_PER_TOT * tq;
+        azos_f32 m_n1 = e->n1_margin * CUE_TQF_PER_N1 * tq;
+        azos_u8 src = (azos_u8)HAL_CUE_STOP_TORQUE;
+        azos_f32 power;
+        azos_f32 k;
+        azos_f32 raw;
         if (m_tot < margin) {
             margin = m_tot;
-            src = (uint8_t)HAL_CUE_STOP_TOT; /* rules: allow TYPES -- until azos_types.h */
+            src = (azos_u8)HAL_CUE_STOP_TOT;
         }
         if (m_n1 < margin) {
             margin = m_n1;
-            src = (uint8_t)HAL_CUE_STOP_N1; /* rules: allow TYPES -- until azos_types.h */
+            src = (azos_u8)HAL_CUE_STOP_N1;
         }
         power = margin * CUE_W_PER_TQ * n_eng * (p0->v.nr / CUE_NR_REF);
         k = CUE_K_CLIMB_HOVER + ((CUE_K_CLIMB_FWD - CUE_K_CLIMB_HOVER) *
@@ -210,7 +210,7 @@ static void detent(fcs_p0_t *p0, hal_inceptor_cue_t *c)
     fcs_cue_state_t *s = &p0->cue;
     const fcs_nav_t *n = &p0->nav;
     fcs_heave_mode_t hm = p0->guid.heave_mode;
-    float coll = p0->claw_out.axis[AXIS_COLL]; /* rules: allow TYPES -- until azos_types.h */
+    azos_f32 coll = p0->claw_out.axis[AXIS_COLL];
 
     c->coll_detent = -1.0f;
     if (p0->v.wow) {
@@ -242,13 +242,13 @@ static void detent(fcs_p0_t *p0, hal_inceptor_cue_t *c)
  *      is larger and set the condition's source bit when its level is above 0.
  * @trace HLR-FCS-194
  */
-static void shake_add(hal_inceptor_cue_t *c, float level, uint8_t bit) /* rules: allow TYPES -- until azos_types.h */
+static void shake_add(hal_inceptor_cue_t *c, azos_f32 level, azos_u8 bit)
 {
     if (level > c->shaker) {
         c->shaker = level;
     }
     if (level > 0.0f) {
-        c->shaker_src = (uint8_t)(c->shaker_src | bit); /* rules: allow TYPES -- until azos_types.h */
+        c->shaker_src = (azos_u8)(c->shaker_src | bit);
     }
 }
 
@@ -279,30 +279,30 @@ static void shaker(fcs_p0_t *p0, hal_inceptor_cue_t *c)
     c->shaker_src = 0u;
     if (!p0->v.wow) {
         if (!n->att_ok || !p0->v.ok[SG_AIR]) {
-            p0->cue.fault = (uint8_t)(p0->cue.fault | CUE_FLT_NAV); /* rules: allow TYPES -- until azos_types.h */
+            p0->cue.fault = (azos_u8)(p0->cue.fault | CUE_FLT_NAV);
         }
         if (n->att_ok) {
-            float phi_lim = CUE_PHI_LIM_DIRECT; /* rules: allow TYPES -- until azos_types.h */
-            float theta_lim = CUE_THETA_LIM_DIRECT; /* rules: allow TYPES -- until azos_types.h */
+            azos_f32 phi_lim = CUE_PHI_LIM_DIRECT;
+            azos_f32 theta_lim = CUE_THETA_LIM_DIRECT;
             if (p0->guid.law == LAW_NORMAL) {
                 phi_lim = p0->fwd_mode ? FCS_ENV_PHI_LIM_FWD : FCS_ENV_PHI_LIM_TRC;
                 theta_lim = p0->fwd_mode ? FCS_ENV_THETA_LIM_FWD : FCS_ENV_THETA_LIM_TRC;
             }
             shake_add(c, ramp(fcs_absf(n->phi), CUE_ENV_ONSET * phi_lim, phi_lim + CUE_ENV_OVER),
-                      (uint8_t)HAL_CUE_SRC_BANK); /* rules: allow TYPES -- until azos_types.h */
+                      (azos_u8)HAL_CUE_SRC_BANK);
             shake_add(c, ramp(fcs_absf(n->theta), CUE_ENV_ONSET * theta_lim, theta_lim + CUE_ENV_OVER),
-                      (uint8_t)HAL_CUE_SRC_PITCH); /* rules: allow TYPES -- until azos_types.h */
+                      (azos_u8)HAL_CUE_SRC_PITCH);
         }
         if (p0->v.ok[SG_AIR] && (n->ias >= CUE_IAS_VALID)) {
-            shake_add(c, ramp(n->ias, CUE_VNE_ONSET, CUE_VNE), (uint8_t)HAL_CUE_SRC_SPEED); /* rules: allow TYPES -- until azos_types.h */
+            shake_add(c, ramp(n->ias, CUE_VNE_ONSET, CUE_VNE), (azos_u8)HAL_CUE_SRC_SPEED);
         }
         if (p0->v.ok[SG_NR]) {
-            shake_add(c, ramp(p0->v.nr, CUE_NR_ONSET, CUE_NR_FULL), (uint8_t)HAL_CUE_SRC_NR_LOW); /* rules: allow TYPES -- until azos_types.h */
+            shake_add(c, ramp(p0->v.nr, CUE_NR_ONSET, CUE_NR_FULL), (azos_u8)HAL_CUE_SRC_NR_LOW);
         }
         if (n->vel_ok && n->alt_ok && (!n->agl_ok || (n->agl > CUE_VRS_MIN_AGL))) {
             shake_add(c, ramp(-n->hdot, CUE_VRS_SINK_ONSET, CUE_VRS_SINK_FULL) *
                              ramp(n->gs, CUE_VRS_SPD_CLEAR, CUE_VRS_SPD_FULL),
-                      (uint8_t)HAL_CUE_SRC_VRS); /* rules: allow TYPES -- until azos_types.h */
+                      (azos_u8)HAL_CUE_SRC_VRS);
         }
     }
 }
@@ -321,7 +321,7 @@ void fcs_cue_compute(fcs_p0_t *p0)
 {
     fcs_cue_state_t *s = &p0->cue;
     hal_inceptor_cue_t *c = &s->own;
-    s->fault = (uint8_t)(s->fault & CUE_FLT_WRITE); /* rules: allow TYPES -- until azos_types.h */
+    s->fault = (azos_u8)(s->fault & CUE_FLT_WRITE);
     (void)memset(c, 0, sizeof(*c));
     if (cue_inactive_phase(p0->phase)) {
         c->coll_stop = 1.0f;
@@ -353,7 +353,7 @@ void fcs_cue_pack(const fcs_p0_t *p0, ccdl_cmd_msg_t *m)
     m->cue[CUE_V_SHAKER] = c->shaker;
     m->cue_src = c->shaker_src;
     m->cue_stop = c->stop_src;
-    m->cue_flags = (uint8_t)((c->valid ? CUE_FLAG_VALID : 0u) | (c->oei ? CUE_FLAG_OEI : 0u)); /* rules: allow TYPES -- until azos_types.h */
+    m->cue_flags = (azos_u8)((c->valid ? CUE_FLAG_VALID : 0u) | (c->oei ? CUE_FLAG_OEI : 0u));
 }
 
 /**
@@ -363,19 +363,19 @@ void fcs_cue_pack(const fcs_p0_t *p0, ccdl_cmd_msg_t *m)
  *      of the lanes taking part (LLR-FCS-VOT-004).
  * @trace HLR-FCS-195
  */
-static uint8_t vote_bits(const uint8_t v[HAL_LANES], const bool use[HAL_LANES]) /* rules: allow TYPES -- until azos_types.h */
+static azos_u8 vote_bits(const azos_u8 v[HAL_LANES], const azos_bool use[HAL_LANES])
 {
-    uint8_t out = 0u; /* rules: allow TYPES -- until azos_types.h */
-    uint8_t b; /* rules: allow TYPES -- until azos_types.h */
-    uint8_t j; /* rules: allow TYPES -- until azos_types.h */
+    azos_u8 out = 0u;
+    azos_u8 b;
+    azos_u8 j;
     for (b = 0u; b < CUE_BYTE_BITS; b++) {
-        uint8_t mask = (uint8_t)(1u << b); /* rules: allow TYPES -- until azos_types.h */
-        bool bit[HAL_LANES]; /* rules: allow TYPES -- until azos_types.h */
+        azos_u8 mask = (azos_u8)(1u << b);
+        azos_bool bit[HAL_LANES];
         for (j = 0u; j < HAL_LANES; j++) {
             bit[j] = ((v[j] & mask) != 0u);
         }
         if (fcs_vote_majority(bit, use)) {
-            out = (uint8_t)(out | mask); /* rules: allow TYPES -- until azos_types.h */
+            out = (azos_u8)(out | mask);
         }
     }
     return out;
@@ -393,21 +393,21 @@ static uint8_t vote_bits(const uint8_t v[HAL_LANES], const bool use[HAL_LANES]) 
  *      otherwise.
  * @trace HLR-FCS-190, HLR-FCS-195, HLR-FCS-197, HLR-HAL-050
  */
-void fcs_cue_output(fcs_lane_t *l, const bool use[HAL_LANES]) /* rules: allow TYPES -- until azos_types.h */
+void fcs_cue_output(fcs_lane_t *l, const azos_bool use[HAL_LANES])
 {
     fcs_p0_t *p0 = &l->p0;
     fcs_cue_state_t *s = &p0->cue;
     hal_inceptor_cue_t *v = &s->voted;
-    float val[CUE_V_COUNT]; /* rules: allow TYPES -- until azos_types.h */
-    uint8_t src[HAL_LANES]; /* rules: allow TYPES -- until azos_types.h */
-    uint8_t flg[HAL_LANES]; /* rules: allow TYPES -- until azos_types.h */
-    uint8_t fv; /* rules: allow TYPES -- until azos_types.h */
-    uint8_t n = 0u; /* rules: allow TYPES -- until azos_types.h */
-    uint8_t k; /* rules: allow TYPES -- until azos_types.h */
-    uint8_t j; /* rules: allow TYPES -- until azos_types.h */
+    azos_f32 val[CUE_V_COUNT];
+    azos_u8 src[HAL_LANES];
+    azos_u8 flg[HAL_LANES];
+    azos_u8 fv;
+    azos_u8 n = 0u;
+    azos_u8 k;
+    azos_u8 j;
 
-    for (k = 0u; k < (uint8_t)CUE_V_COUNT; k++) { /* rules: allow TYPES -- until azos_types.h */
-        float col[HAL_LANES]; /* rules: allow TYPES -- until azos_types.h */
+    for (k = 0u; k < (azos_u8)CUE_V_COUNT; k++) {
+        azos_f32 col[HAL_LANES];
         for (j = 0u; j < HAL_LANES; j++) {
             col[j] = p0->rx_cmd[j].cue[k];
         }
@@ -416,8 +416,8 @@ void fcs_cue_output(fcs_lane_t *l, const bool use[HAL_LANES]) /* rules: allow TY
     if (n == 0u) {
         *v = s->own;
     } else {
-        float best = 0.0f; /* rules: allow TYPES -- until azos_types.h */
-        bool have = false; /* rules: allow TYPES -- until azos_types.h */
+        azos_f32 best = 0.0f;
+        azos_bool have = false;
         v->coll_stop = val[CUE_V_STOP];
         v->coll_detent = val[CUE_V_DETENT];
         v->shaker = val[CUE_V_SHAKER];
@@ -425,7 +425,7 @@ void fcs_cue_output(fcs_lane_t *l, const bool use[HAL_LANES]) /* rules: allow TY
             src[j] = p0->rx_cmd[j].cue_src;
             flg[j] = p0->rx_cmd[j].cue_flags;
             if (use[j]) {
-                float d = fcs_absf(p0->rx_cmd[j].cue[CUE_V_STOP] - v->coll_stop); /* rules: allow TYPES -- until azos_types.h */
+                azos_f32 d = fcs_absf(p0->rx_cmd[j].cue[CUE_V_STOP] - v->coll_stop);
                 if (!have || (d < best)) {
                     best = d;
                     have = true;
@@ -440,8 +440,8 @@ void fcs_cue_output(fcs_lane_t *l, const bool use[HAL_LANES]) /* rules: allow TY
     }
     if ((l->hal->ops->inceptor_cue_write != NULL) &&
         (l->hal->ops->inceptor_cue_write(l->hal->ctx, v) != HAL_OK)) {
-        s->fault = (uint8_t)(s->fault | CUE_FLT_WRITE); /* rules: allow TYPES -- until azos_types.h */
+        s->fault = (azos_u8)(s->fault | CUE_FLT_WRITE);
     } else {
-        s->fault = (uint8_t)(s->fault & (uint8_t)~CUE_FLT_WRITE); /* rules: allow TYPES -- until azos_types.h */
+        s->fault = (azos_u8)(s->fault & (azos_u8)~CUE_FLT_WRITE);
     }
 }

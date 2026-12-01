@@ -55,7 +55,7 @@ the LLR.
 | [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow) | Fault log overflow | A | 6 | 6 | 2 |
 | [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence) | Fault log persistence | A | 24 | 23 | 3 |
 | [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table) | Fault catalogue and file table | A | 20 | 20 | 2 |
-| [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database) | Parameter database | A | 22 | 18 | 2 |
+| [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database) | Parameter database | A | 25 | 21 | 2 |
 | [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database) | Fault catalogue database | A | 3 | 3 | 1 |
 | [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline) | Execution clock and frame deadline | A | 9 | 9 | 3 |
 | [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time) | Host execution clock: processor time | A | 7 | 7 | 4 |
@@ -1079,15 +1079,18 @@ Tests naming this HLR: [`catalogue_and_unknown_codes`](../../tests/unit/test_azo
 
 ### HLR-AZOS-060 Parameter database
 
-Tests naming this HLR: [`t_param_values`](../../tests/unit/test_params.c#L39), [`t_param_ranges`](../../tests/unit/test_params.c#L60)
+Tests naming this HLR: [`t_param_values`](../../tests/unit/test_params.c#L39), [`t_param_ranges`](../../tests/unit/test_params.c#L61)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-PRM-FCS-ACT-001](SDD-LLR.md#llr-prm-fcs-act-001) | [`FCS_ACT_PARAMS_H`](../../apps/fcs/include/fcs_act_params.h#L18) (fcs_act_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
+| [LLR-PRM-FCS-BIT-001](SDD-LLR.md#llr-prm-fcs-bit-001) | [`FCS_BIT_PARAMS_H`](../../apps/fcs/include/fcs_bit_params.h#L19) (fcs_bit_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-CCDL-001](SDD-LLR.md#llr-prm-fcs-ccdl-001) | [`FCS_CCDL_PARAMS_H`](../../apps/fcs/include/fcs_ccdl_params.h#L18) (fcs_ccdl_params.h) | *none* |
 | [LLR-PRM-FCS-CLAW-001](SDD-LLR.md#llr-prm-fcs-claw-001) | [`FCS_CLAW_PARAMS_H`](../../apps/fcs/include/fcs_claw_params.h#L21) (fcs_claw_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
+| [LLR-PRM-FCS-CORE-001](SDD-LLR.md#llr-prm-fcs-core-001) | [`FCS_CORE_PARAMS_H`](../../apps/fcs/include/fcs_core_params.h#L18) (fcs_core_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-CUE-001](SDD-LLR.md#llr-prm-fcs-cue-001) | [`FCS_CUE_PARAMS_H`](../../apps/fcs/include/fcs_cue_params.h#L20) (fcs_cue_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-DRIVETRAIN-001](SDD-LLR.md#llr-prm-fcs-drivetrain-001) | [`FCS_DRIVETRAIN_PARAMS_H`](../../apps/fcs/include/fcs_drivetrain_params.h#L21) (fcs_drivetrain_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
+| [LLR-PRM-FCS-ENGINE-001](SDD-LLR.md#llr-prm-fcs-engine-001) | [`FCS_ENGINE_PARAMS_H`](../../apps/fcs/include/fcs_engine_params.h#L21) (fcs_engine_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-ENVELOPE-001](SDD-LLR.md#llr-prm-fcs-envelope-001) | [`FCS_ENVELOPE_PARAMS_H`](../../apps/fcs/include/fcs_envelope_params.h#L19) (fcs_envelope_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-FILTER-001](SDD-LLR.md#llr-prm-fcs-filter-001) | [`FCS_FILTER_PARAMS_H`](../../apps/fcs/include/fcs_filter_params.h#L18) (fcs_filter_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
 | [LLR-PRM-FCS-FMS-001](SDD-LLR.md#llr-prm-fcs-fms-001) | [`FCS_FMS_PARAMS_H`](../../apps/fcs/include/fcs_fms_params.h#L18) (fcs_fms_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L39) |
@@ -1108,13 +1111,13 @@ Tests naming this HLR: [`t_param_values`](../../tests/unit/test_params.c#L39), [
 
 ### HLR-AZOS-061 Fault catalogue database
 
-Tests naming this HLR: [`t_fault_catalogues`](../../tests/unit/test_params.c#L137)
+Tests naming this HLR: [`t_fault_catalogues`](../../tests/unit/test_params.c#L138)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-CAT-001](SDD-LLR.md#llr-azos-cat-001) | [`AZOS_KERNEL_FAULTS`](../../kernel/include/azos/azos_faults.h#L77) (azos_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L137) |
-| [LLR-FCS-CAT-001](SDD-LLR.md#llr-fcs-cat-001) | [`FCS_FAULTS`](../../apps/fcs/include/fcs_faults.h#L212) (fcs_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L137) |
-| [LLR-HAL-CAT-001](SDD-LLR.md#llr-hal-cat-001) | [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L198) (bus_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L137) |
+| [LLR-AZOS-CAT-001](SDD-LLR.md#llr-azos-cat-001) | [`AZOS_KERNEL_FAULTS`](../../kernel/include/azos/azos_faults.h#L77) (azos_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L138) |
+| [LLR-FCS-CAT-001](SDD-LLR.md#llr-fcs-cat-001) | [`FCS_FAULTS`](../../apps/fcs/include/fcs_faults.h#L212) (fcs_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L138) |
+| [LLR-HAL-CAT-001](SDD-LLR.md#llr-hal-cat-001) | [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L198) (bus_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L138) |
 
 ### HLR-AZOS-070 Execution clock and frame deadline
 
@@ -1678,12 +1681,12 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L155) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
-| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L155) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L154) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
+| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L154) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
 | [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L2026) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L399), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493) |
 | [LLR-HAL-BUS-154](SDD-LLR.md#llr-hal-bus-154) | [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L2165) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493) |
 | [LLR-HAL-BUS-170](SDD-LLR.md#llr-hal-bus-170) | [`reject`](../../hal/sitl/hal_sitl_bus.c#L539) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259) |
@@ -1949,12 +1952,12 @@ Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/te
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
 | [LLR-FCS-ENG-001](SDD-LLR.md#llr-fcs-eng-001) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L422) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-002](SDD-LLR.md#llr-fcs-eng-002) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L422) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-003](SDD-LLR.md#llr-fcs-eng-003) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L422) (fcs_p0_io.c) | *none* |
@@ -2423,28 +2426,28 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-010](SDD-LLR.md#llr-fcs-eng-010) | [`fcs_p1_init`](../../apps/fcs/src/fcs_engine.c#L72) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-012](SDD-LLR.md#llr-fcs-eng-012) | [`set_state`](../../apps/fcs/src/fcs_engine.c#L107) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-015](SDD-LLR.md#llr-fcs-eng-015) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-016](SDD-LLR.md#llr-fcs-eng-016) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-017](SDD-LLR.md#llr-fcs-eng-017) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-029](SDD-LLR.md#llr-fcs-eng-029) | [`starting`](../../apps/fcs/src/fcs_engine.c#L96) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-010](SDD-LLR.md#llr-fcs-eng-010) | [`fcs_p1_init`](../../apps/fcs/src/fcs_engine.c#L33) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-012](SDD-LLR.md#llr-fcs-eng-012) | [`set_state`](../../apps/fcs/src/fcs_engine.c#L68) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-015](SDD-LLR.md#llr-fcs-eng-015) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-016](SDD-LLR.md#llr-fcs-eng-016) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-017](SDD-LLR.md#llr-fcs-eng-017) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-029](SDD-LLR.md#llr-fcs-eng-029) | [`starting`](../../apps/fcs/src/fcs_engine.c#L57) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-051 Engine start and start abort
 
@@ -2452,13 +2455,13 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-014](SDD-LLR.md#llr-fcs-eng-014) | [`start_transitions`](../../apps/fcs/src/fcs_engine.c#L142) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-029](SDD-LLR.md#llr-fcs-eng-029) | [`starting`](../../apps/fcs/src/fcs_engine.c#L96) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-030](SDD-LLR.md#llr-fcs-eng-030) | [`abort_start`](../../apps/fcs/src/fcs_engine.c#L123) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-031](SDD-LLR.md#llr-fcs-eng-031) | [`start_transitions`](../../apps/fcs/src/fcs_engine.c#L142) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-014](SDD-LLR.md#llr-fcs-eng-014) | [`start_transitions`](../../apps/fcs/src/fcs_engine.c#L103) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-029](SDD-LLR.md#llr-fcs-eng-029) | [`starting`](../../apps/fcs/src/fcs_engine.c#L57) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-030](SDD-LLR.md#llr-fcs-eng-030) | [`abort_start`](../../apps/fcs/src/fcs_engine.c#L84) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-031](SDD-LLR.md#llr-fcs-eng-031) | [`start_transitions`](../../apps/fcs/src/fcs_engine.c#L103) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
 
 ### HLR-FCS-052 Fuel scheduling
 
@@ -2466,14 +2469,14 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
 
 ### HLR-FCS-053 Rotor speed governing
 
@@ -2481,20 +2484,20 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-011](SDD-LLR.md#llr-fcs-eng-011) | [`delivering`](../../apps/fcs/src/fcs_engine.c#L85) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-011](SDD-LLR.md#llr-fcs-eng-011) | [`delivering`](../../apps/fcs/src/fcs_engine.c#L46) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-054 Engine limits
 
@@ -2502,21 +2505,21 @@ Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenario
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-055 Engine failure detection
 
@@ -2524,14 +2527,14 @@ Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetra
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-015](SDD-LLR.md#llr-fcs-eng-015) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-016](SDD-LLR.md#llr-fcs-eng-016) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-017](SDD-LLR.md#llr-fcs-eng-017) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-015](SDD-LLR.md#llr-fcs-eng-015) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-016](SDD-LLR.md#llr-fcs-eng-016) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-017](SDD-LLR.md#llr-fcs-eng-017) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-056 One engine inoperative
 
@@ -2539,41 +2542,41 @@ Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetra
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-015](SDD-LLR.md#llr-fcs-eng-015) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-016](SDD-LLR.md#llr-fcs-eng-016) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-017](SDD-LLR.md#llr-fcs-eng-017) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-015](SDD-LLR.md#llr-fcs-eng-015) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-016](SDD-LLR.md#llr-fcs-eng-016) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-017](SDD-LLR.md#llr-fcs-eng-017) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-057 Resuming control of a running engine
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
 
 ### HLR-FCS-058 Torque sharing
 
@@ -2581,14 +2584,14 @@ Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_s
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
 
 ### HLR-FCS-059 Automatic relight
 
@@ -2596,22 +2599,22 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-015](SDD-LLR.md#llr-fcs-eng-015) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-016](SDD-LLR.md#llr-fcs-eng-016) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-017](SDD-LLR.md#llr-fcs-eng-017) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L203) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L267) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-013](SDD-LLR.md#llr-fcs-eng-013) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-015](SDD-LLR.md#llr-fcs-eng-015) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-016](SDD-LLR.md#llr-fcs-eng-016) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-017](SDD-LLR.md#llr-fcs-eng-017) | [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-018](SDD-LLR.md#llr-fcs-eng-018) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L230) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-049 Flight idle
 
@@ -2619,14 +2622,14 @@ Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenari
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
 
 ### HLR-FCS-060 Power-up BIT
 
@@ -2634,22 +2637,22 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L17
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-BIT-001](SDD-LLR.md#llr-fcs-bit-001) | [`cpu_test`](../../apps/fcs/src/fcs_bit.c#L47) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-002](SDD-LLR.md#llr-fcs-bit-002) | [`ram_read`](../../apps/fcs/src/fcs_bit.c#L67) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-003](SDD-LLR.md#llr-fcs-bit-003) | [`ram_write`](../../apps/fcs/src/fcs_bit.c#L79) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-004](SDD-LLR.md#llr-fcs-bit-004) | [`ram_test`](../../apps/fcs/src/fcs_bit.c#L92) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-005](SDD-LLR.md#llr-fcs-bit-005) | [`rom_test`](../../apps/fcs/src/fcs_bit.c#L107) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-006](SDD-LLR.md#llr-fcs-bit-006) | [`nvm_test`](../../apps/fcs/src/fcs_bit.c#L121) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-007](SDD-LLR.md#llr-fcs-bit-007) | [`pbit_fail`](../../apps/fcs/src/fcs_bit.c#L142) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-008](SDD-LLR.md#llr-fcs-bit-008) | [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L163) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-009](SDD-LLR.md#llr-fcs-bit-009) | [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L163) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-010](SDD-LLR.md#llr-fcs-bit-010) | [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L163) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
+| [LLR-FCS-BIT-001](SDD-LLR.md#llr-fcs-bit-001) | [`cpu_test`](../../apps/fcs/src/fcs_bit.c#L29) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-002](SDD-LLR.md#llr-fcs-bit-002) | [`ram_read`](../../apps/fcs/src/fcs_bit.c#L52) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-003](SDD-LLR.md#llr-fcs-bit-003) | [`ram_write`](../../apps/fcs/src/fcs_bit.c#L64) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-004](SDD-LLR.md#llr-fcs-bit-004) | [`ram_test`](../../apps/fcs/src/fcs_bit.c#L77) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-005](SDD-LLR.md#llr-fcs-bit-005) | [`rom_test`](../../apps/fcs/src/fcs_bit.c#L92) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-006](SDD-LLR.md#llr-fcs-bit-006) | [`nvm_test`](../../apps/fcs/src/fcs_bit.c#L106) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-007](SDD-LLR.md#llr-fcs-bit-007) | [`pbit_fail`](../../apps/fcs/src/fcs_bit.c#L129) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-008](SDD-LLR.md#llr-fcs-bit-008) | [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L150) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-009](SDD-LLR.md#llr-fcs-bit-009) | [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L150) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-010](SDD-LLR.md#llr-fcs-bit-010) | [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L150) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
 | [LLR-FCS-HLT-001](SDD-LLR.md#llr-fcs-hlt-001) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L41) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-002](SDD-LLR.md#llr-fcs-hlt-002) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L41) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-701](SDD-LLR.md#llr-fcs-hlt-701) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L41) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L86) |
@@ -2660,9 +2663,9 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-101](SDD-LLR.md#llr-fcs-eng-101) | [`exceeded`](../../apps/fcs/src/fcs_engine.c#L650) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-101](SDD-LLR.md#llr-fcs-eng-101) | [`exceeded`](../../apps/fcs/src/fcs_engine.c#L621) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 | [LLR-FCS-HLT-003](SDD-LLR.md#llr-fcs-hlt-003) | [`tracked`](../../apps/fcs/src/fcs_health.c#L168) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L86) |
 | [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L210) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L148) |
 | [LLR-FCS-HLT-005](SDD-LLR.md#llr-fcs-hlt-005) | [`fault_active`](../../apps/fcs/src/fcs_health.c#L283) (fcs_health.c) | *none* |
@@ -2748,22 +2751,22 @@ Tests naming this HLR: [`s_ibit`](../../tests/scenarios/test_scenarios.c#L694)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-BIT-004](SDD-LLR.md#llr-fcs-bit-004) | [`ram_test`](../../apps/fcs/src/fcs_bit.c#L92) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-005](SDD-LLR.md#llr-fcs-bit-005) | [`rom_test`](../../apps/fcs/src/fcs_bit.c#L107) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-011](SDD-LLR.md#llr-fcs-bit-011) | [`fcs_bit_ibit_start`](../../apps/fcs/src/fcs_bit.c#L226) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-012](SDD-LLR.md#llr-fcs-bit-012) | [`ibit_end`](../../apps/fcs/src/fcs_bit.c#L263) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-013](SDD-LLR.md#llr-fcs-bit-013) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-014](SDD-LLR.md#llr-fcs-bit-014) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-015](SDD-LLR.md#llr-fcs-bit-015) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-016](SDD-LLR.md#llr-fcs-bit-016) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-017](SDD-LLR.md#llr-fcs-bit-017) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-601](SDD-LLR.md#llr-fcs-bit-601) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
-| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
+| [LLR-FCS-BIT-004](SDD-LLR.md#llr-fcs-bit-004) | [`ram_test`](../../apps/fcs/src/fcs_bit.c#L77) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-005](SDD-LLR.md#llr-fcs-bit-005) | [`rom_test`](../../apps/fcs/src/fcs_bit.c#L92) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-011](SDD-LLR.md#llr-fcs-bit-011) | [`fcs_bit_ibit_start`](../../apps/fcs/src/fcs_bit.c#L213) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-012](SDD-LLR.md#llr-fcs-bit-012) | [`ibit_end`](../../apps/fcs/src/fcs_bit.c#L250) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-013](SDD-LLR.md#llr-fcs-bit-013) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-014](SDD-LLR.md#llr-fcs-bit-014) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-015](SDD-LLR.md#llr-fcs-bit-015) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-016](SDD-LLR.md#llr-fcs-bit-016) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-017](SDD-LLR.md#llr-fcs-bit-017) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-601](SDD-LLR.md#llr-fcs-bit-601) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
+| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
 
 ### HLR-FCS-072 Crew alerting
 
@@ -2791,12 +2794,12 @@ Tests naming this HLR: [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
 | [LLR-FCS-CAS-005](SDD-LLR.md#llr-fcs-cas-005) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L656) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-006](SDD-LLR.md#llr-fcs-cas-006) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L656) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-007](SDD-LLR.md#llr-fcs-cas-007) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L656) (fcs_health.c) | *none* |
@@ -2831,12 +2834,12 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
 | [LLR-FCS-MNT-009](SDD-LLR.md#llr-fcs-mnt-009) | [`interlocks`](../../apps/fcs/src/fcs_maint.c#L504) (fcs_maint.c) | *none* |
 | [LLR-FCS-MNT-010](SDD-LLR.md#llr-fcs-mnt-010) | [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L523) (fcs_maint.c) | *none* |
 | [LLR-FCS-MNT-011](SDD-LLR.md#llr-fcs-mnt-011) | [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L523) (fcs_maint.c) | *none* |
@@ -2854,13 +2857,13 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-BIT-011](SDD-LLR.md#llr-fcs-bit-011) | [`fcs_bit_ibit_start`](../../apps/fcs/src/fcs_bit.c#L226) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
+| [LLR-FCS-BIT-011](SDD-LLR.md#llr-fcs-bit-011) | [`fcs_bit_ibit_start`](../../apps/fcs/src/fcs_bit.c#L213) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
 | [LLR-FCS-MNT-018](SDD-LLR.md#llr-fcs-mnt-018) | [`cmd_rig`](../../apps/fcs/src/fcs_maint.c#L769) (fcs_maint.c) | *none* |
 | [LLR-FCS-MNT-019](SDD-LLR.md#llr-fcs-mnt-019) | [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L818) (fcs_maint.c) | *none* |
 | [LLR-FCS-MNT-020](SDD-LLR.md#llr-fcs-mnt-020) | [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L818) (fcs_maint.c) | *none* |
@@ -2906,21 +2909,21 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-090 Telemetry
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 | [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L706) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L706) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L706) (fcs_health.c) | *none* |
@@ -2951,13 +2954,13 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 | [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 | [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491), [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582) |
 | [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 | [LLR-FCS-FUEL-001](SDD-LLR.md#llr-fcs-fuel-001) | [`qty_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L213) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531) |
 
 ### HLR-FCS-151 Engine oil monitoring
@@ -3025,15 +3028,15 @@ Tests naming this HLR: [`d_freewheel_overspeed`](../../tests/scenarios/test_driv
 | [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
 | [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 | [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-501](SDD-LLR.md#llr-fcs-eng-501) | [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L151) (fcs_drivetrain.c) | [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615) |
 | [LLR-FCS-ENG-502](SDD-LLR.md#llr-fcs-eng-502) | [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L151) (fcs_drivetrain.c) | [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615) |
-| [LLR-FCS-ENG-504](SDD-LLR.md#llr-fcs-eng-504) | [`overspeed`](../../apps/fcs/src/fcs_engine.c#L512) (fcs_engine.c) | [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306) |
-| [LLR-FCS-ENG-505](SDD-LLR.md#llr-fcs-eng-505) | [`overspeed`](../../apps/fcs/src/fcs_engine.c#L512) (fcs_engine.c) | [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306) |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-504](SDD-LLR.md#llr-fcs-eng-504) | [`overspeed`](../../apps/fcs/src/fcs_engine.c#L483) (fcs_engine.c) | [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306) |
+| [LLR-FCS-ENG-505](SDD-LLR.md#llr-fcs-eng-505) | [`overspeed`](../../apps/fcs/src/fcs_engine.c#L483) (fcs_engine.c) | [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306) |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-156 N2 topping
 
@@ -3041,14 +3044,14 @@ Tests naming this HLR: [`t_overspeed_and_topping`](../../tests/unit/test_drivetr
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L385) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-019](SDD-LLR.md#llr-fcs-eng-019) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-020](SDD-LLR.md#llr-fcs-eng-020) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-021](SDD-LLR.md#llr-fcs-eng-021) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-022](SDD-LLR.md#llr-fcs-eng-022) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-023](SDD-LLR.md#llr-fcs-eng-023) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L349) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-503](SDD-LLR.md#llr-fcs-eng-503) | [`fcs_dt_n2_topping`](../../apps/fcs/src/fcs_drivetrain.c#L175) (fcs_drivetrain.c) | [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615) |
 
 ### HLR-FCS-157 Fuel pressure monitoring
@@ -3184,8 +3187,8 @@ Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetra
 |---|---|---|
 | [LLR-FCS-DRV-001](SDD-LLR.md#llr-fcs-drv-001) | [`bit`](../../apps/fcs/src/fcs_drivetrain.c#L71) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 | [LLR-FCS-DRV-003](SDD-LLR.md#llr-fcs-drv-003) | [`persist`](../../apps/fcs/src/fcs_drivetrain.c#L96) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
-| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L677) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L648) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L449) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L344) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L449) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L449) (fcs_health.c) | *none* |
@@ -3206,11 +3209,11 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-DRV-016](SDD-LLR.md#llr-fcs-drv-016) | [`fcs_dt_telemetry`](../../apps/fcs/src/fcs_drivetrain.c#L477) (fcs_drivetrain.c) | [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L654) |
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-168 Fuel state to the flight management
 
@@ -3218,11 +3221,11 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-190 Tactile cueing
 
@@ -3255,11 +3258,11 @@ Tests naming this HLR: [`s_cue_power_limit_climb`](../../tests/scenarios/test_cu
 | [LLR-FCS-CUE-011](SDD-LLR.md#llr-fcs-cue-011) | [`lever_of_hdot`](../../apps/fcs/src/fcs_cue.c#L48) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67) |
 | [LLR-FCS-CUE-012](SDD-LLR.md#llr-fcs-cue-012) | [`cue_delivering`](../../apps/fcs/src/fcs_cue.c#L65) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67) |
 | [LLR-FCS-CUE-014](SDD-LLR.md#llr-fcs-cue-014) | [`cue_speed`](../../apps/fcs/src/fcs_cue.c#L91) (fcs_cue.c) | [`t_cue_soft_stop_limits`](../../tests/unit/test_cue.c#L67) |
-| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L550) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | *none* |
+| [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L521) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 
 ### HLR-FCS-192 Soft stop at the one-engine-inoperative limits
 
@@ -3376,10 +3379,10 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
 | [LLR-FCS-OUT-006](SDD-LLR.md#llr-fcs-out-006) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L732) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-007](SDD-LLR.md#llr-fcs-out-007) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L732) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-602](SDD-LLR.md#llr-fcs-out-602) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L732) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
@@ -3390,9 +3393,9 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L72) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
-| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L155) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
-| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L155) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
+| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L71) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
+| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L154) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
+| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L154) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
 | [LLR-FCS-INP-001](SDD-LLR.md#llr-fcs-inp-001) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L79) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-002](SDD-LLR.md#llr-fcs-inp-002) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L79) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-003](SDD-LLR.md#llr-fcs-inp-003) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L79) (fcs_p0_io.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117) |
@@ -3407,9 +3410,9 @@ Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-012](SDD-LLR.md#llr-fcs-act-012) | [`classify_lost`](../../apps/fcs/src/fcs_act.c#L118) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
-| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L155) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
-| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L155) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
+| [LLR-FCS-ACT-012](SDD-LLR.md#llr-fcs-act-012) | [`classify_lost`](../../apps/fcs/src/fcs_act.c#L117) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
+| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L154) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
+| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L154) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
 | [LLR-FCS-INP-001](SDD-LLR.md#llr-fcs-inp-001) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L79) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-002](SDD-LLR.md#llr-fcs-inp-002) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L79) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-003](SDD-LLR.md#llr-fcs-inp-003) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L79) (fcs_p0_io.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117) |
@@ -3425,16 +3428,16 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-ACT-001](SDD-LLR.md#llr-fcs-act-001) | [`put_u16`](../../apps/fcs/src/fcs_act.c#L22) (fcs_act.c) | *none* |
-| [LLR-FCS-ACT-002](SDD-LLR.md#llr-fcs-act-002) | [`get_u16`](../../apps/fcs/src/fcs_act.c#L34) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-005](SDD-LLR.md#llr-fcs-act-005) | [`put_i16`](../../apps/fcs/src/fcs_act.c#L46) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-006](SDD-LLR.md#llr-fcs-act-006) | [`get_i16`](../../apps/fcs/src/fcs_act.c#L60) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-010](SDD-LLR.md#llr-fcs-act-010) | [`put_rec`](../../apps/fcs/src/fcs_act.c#L84) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-011](SDD-LLR.md#llr-fcs-act-011) | [`get_rec`](../../apps/fcs/src/fcs_act.c#L100) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-015](SDD-LLR.md#llr-fcs-act-015) | [`fcs_act_pack_ccdl`](../../apps/fcs/src/fcs_act.c#L200) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-002](SDD-LLR.md#llr-fcs-act-002) | [`get_u16`](../../apps/fcs/src/fcs_act.c#L33) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-005](SDD-LLR.md#llr-fcs-act-005) | [`put_i16`](../../apps/fcs/src/fcs_act.c#L45) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-006](SDD-LLR.md#llr-fcs-act-006) | [`get_i16`](../../apps/fcs/src/fcs_act.c#L59) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-010](SDD-LLR.md#llr-fcs-act-010) | [`put_rec`](../../apps/fcs/src/fcs_act.c#L83) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-011](SDD-LLR.md#llr-fcs-act-011) | [`get_rec`](../../apps/fcs/src/fcs_act.c#L99) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-015](SDD-LLR.md#llr-fcs-act-015) | [`fcs_act_pack_ccdl`](../../apps/fcs/src/fcs_act.c#L199) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
 | [LLR-FCS-CTL-001](SDD-LLR.md#llr-fcs-ctl-001) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L30) (fcs_control.c) | *none* |
 | [LLR-FCS-CTL-002](SDD-LLR.md#llr-fcs-ctl-002) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L30) (fcs_control.c) | *none* |
 | [LLR-FCS-CTL-601](SDD-LLR.md#llr-fcs-ctl-601) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L30) (fcs_control.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
@@ -3446,9 +3449,9 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-016](SDD-LLR.md#llr-fcs-act-016) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L226) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-017](SDD-LLR.md#llr-fcs-act-017) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L226) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-018](SDD-LLR.md#llr-fcs-act-018) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L226) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-016](SDD-LLR.md#llr-fcs-act-016) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L225) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-017](SDD-LLR.md#llr-fcs-act-017) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L225) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-018](SDD-LLR.md#llr-fcs-act-018) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L225) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
 
 ### HLR-FCS-175 Force-fight monitor
 
@@ -3456,10 +3459,10 @@ Tests naming this HLR: [`s_act_force_fight_disengage`](../../tests/scenarios/tes
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L72) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
-| [LLR-FCS-ACT-016](SDD-LLR.md#llr-fcs-act-016) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L226) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-017](SDD-LLR.md#llr-fcs-act-017) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L226) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-018](SDD-LLR.md#llr-fcs-act-018) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L226) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L71) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
+| [LLR-FCS-ACT-016](SDD-LLR.md#llr-fcs-act-016) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L225) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-017](SDD-LLR.md#llr-fcs-act-017) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L225) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-018](SDD-LLR.md#llr-fcs-act-018) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L225) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
 
 ### HLR-FCS-176 Channel engagement and reconfiguration
 
@@ -3467,10 +3470,10 @@ Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
 
 ### HLR-FCS-177 Channel reset
 
@@ -3478,10 +3481,10 @@ Tests naming this HLR: [`s_act_channel_reset`](../../tests/scenarios/test_act_sc
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
 
 ### HLR-FCS-178 Actuator monitors
 
@@ -3489,9 +3492,9 @@ Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L72) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
-| [LLR-FCS-ACT-019](SDD-LLR.md#llr-fcs-act-019) | [`unit_monitor`](../../apps/fcs/src/fcs_act.c#L277) (fcs_act.c) | [`t_act_unit_monitor`](../../tests/unit/test_act.c#L453) |
-| [LLR-FCS-ACT-020](SDD-LLR.md#llr-fcs-act-020) | [`unit_monitor`](../../apps/fcs/src/fcs_act.c#L277) (fcs_act.c) | [`t_act_unit_monitor`](../../tests/unit/test_act.c#L453) |
+| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L71) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L285) |
+| [LLR-FCS-ACT-019](SDD-LLR.md#llr-fcs-act-019) | [`unit_monitor`](../../apps/fcs/src/fcs_act.c#L278) (fcs_act.c) | [`t_act_unit_monitor`](../../tests/unit/test_act.c#L453) |
+| [LLR-FCS-ACT-020](SDD-LLR.md#llr-fcs-act-020) | [`unit_monitor`](../../apps/fcs/src/fcs_act.c#L278) (fcs_act.c) | [`t_act_unit_monitor`](../../tests/unit/test_act.c#L453) |
 | [LLR-FCS-ACT-032](SDD-LLR.md#llr-fcs-act-032) | [`fcs_act_cbit`](../../apps/fcs/src/fcs_act_health.c#L63) (fcs_act_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
 
 ### HLR-FCS-179 Actuator fault codes
@@ -3563,23 +3566,23 @@ Tests naming this HLR: [`s_act_ibit_channels`](../../tests/scenarios/test_act_sc
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L336) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
-| [LLR-FCS-BIT-013](SDD-LLR.md#llr-fcs-bit-013) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-014](SDD-LLR.md#llr-fcs-bit-014) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-015](SDD-LLR.md#llr-fcs-bit-015) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-016](SDD-LLR.md#llr-fcs-bit-016) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-017](SDD-LLR.md#llr-fcs-bit-017) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | *none* |
-| [LLR-FCS-BIT-601](SDD-LLR.md#llr-fcs-bit-601) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
-| [LLR-FCS-BIT-602](SDD-LLR.md#llr-fcs-bit-602) | [`ibit_channels`](../../apps/fcs/src/fcs_bit.c#L288) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
-| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L337) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L363) |
+| [LLR-FCS-BIT-013](SDD-LLR.md#llr-fcs-bit-013) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-014](SDD-LLR.md#llr-fcs-bit-014) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-015](SDD-LLR.md#llr-fcs-bit-015) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-016](SDD-LLR.md#llr-fcs-bit-016) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-017](SDD-LLR.md#llr-fcs-bit-017) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-018](SDD-LLR.md#llr-fcs-bit-018) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-019](SDD-LLR.md#llr-fcs-bit-019) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-020](SDD-LLR.md#llr-fcs-bit-020) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | *none* |
+| [LLR-FCS-BIT-601](SDD-LLR.md#llr-fcs-bit-601) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
+| [LLR-FCS-BIT-602](SDD-LLR.md#llr-fcs-bit-602) | [`ibit_channels`](../../apps/fcs/src/fcs_bit.c#L275) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
+| [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
 
 ### HLR-FCS-184 Actuator data in status and telemetry
 
@@ -3588,14 +3591,14 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-ACT-001](SDD-LLR.md#llr-fcs-act-001) | [`put_u16`](../../apps/fcs/src/fcs_act.c#L22) (fcs_act.c) | *none* |
-| [LLR-FCS-ACT-002](SDD-LLR.md#llr-fcs-act-002) | [`get_u16`](../../apps/fcs/src/fcs_act.c#L34) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-005](SDD-LLR.md#llr-fcs-act-005) | [`put_i16`](../../apps/fcs/src/fcs_act.c#L46) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-006](SDD-LLR.md#llr-fcs-act-006) | [`get_i16`](../../apps/fcs/src/fcs_act.c#L60) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-010](SDD-LLR.md#llr-fcs-act-010) | [`put_rec`](../../apps/fcs/src/fcs_act.c#L84) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-011](SDD-LLR.md#llr-fcs-act-011) | [`get_rec`](../../apps/fcs/src/fcs_act.c#L100) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-025](SDD-LLR.md#llr-fcs-act-025) | [`fcs_act_pack_view`](../../apps/fcs/src/fcs_act.c#L392) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-026](SDD-LLR.md#llr-fcs-act-026) | [`fcs_act_view_chan`](../../apps/fcs/src/fcs_act.c#L415) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
-| [LLR-FCS-ACT-027](SDD-LLR.md#llr-fcs-act-027) | [`fcs_act_view_unit`](../../apps/fcs/src/fcs_act.c#L437) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-002](SDD-LLR.md#llr-fcs-act-002) | [`get_u16`](../../apps/fcs/src/fcs_act.c#L33) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-005](SDD-LLR.md#llr-fcs-act-005) | [`put_i16`](../../apps/fcs/src/fcs_act.c#L45) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-006](SDD-LLR.md#llr-fcs-act-006) | [`get_i16`](../../apps/fcs/src/fcs_act.c#L59) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-010](SDD-LLR.md#llr-fcs-act-010) | [`put_rec`](../../apps/fcs/src/fcs_act.c#L83) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-011](SDD-LLR.md#llr-fcs-act-011) | [`get_rec`](../../apps/fcs/src/fcs_act.c#L99) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-025](SDD-LLR.md#llr-fcs-act-025) | [`fcs_act_pack_view`](../../apps/fcs/src/fcs_act.c#L393) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-026](SDD-LLR.md#llr-fcs-act-026) | [`fcs_act_view_chan`](../../apps/fcs/src/fcs_act.c#L416) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
+| [LLR-FCS-ACT-027](SDD-LLR.md#llr-fcs-act-027) | [`fcs_act_view_unit`](../../apps/fcs/src/fcs_act.c#L438) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L221) |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L517) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L517) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L517) (fcs_p0_io.c) | *none* |
@@ -3618,16 +3621,16 @@ Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-007](SDD-LLR.md#llr-fcs-cnd-007) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L240) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
-| [LLR-FCS-CND-008](SDD-LLR.md#llr-fcs-cnd-008) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L240) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
-| [LLR-FCS-CND-009](SDD-LLR.md#llr-fcs-cnd-009) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L240) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
-| [LLR-FCS-CND-018](SDD-LLR.md#llr-fcs-cnd-018) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L535) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
-| [LLR-FCS-CND-025](SDD-LLR.md#llr-fcs-cnd-025) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L535) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
-| [LLR-FCS-CND-026](SDD-LLR.md#llr-fcs-cnd-026) | [`tot_lead`](../../apps/fcs/src/fcs_cond.c#L491) (fcs_cond.c) | [`t_fcs_tot_lead`](../../tests/unit/test_noise.c#L474) |
-| [LLR-FCS-FLT-001](SDD-LLR.md#llr-fcs-flt-001) | [`fcs_bq_lowpass`](../../apps/fcs/src/fcs_cond.c#L24) (fcs_cond.c) | [`t_fcs_filters`](../../tests/unit/test_noise.c#L195) |
-| [LLR-FCS-FLT-002](SDD-LLR.md#llr-fcs-flt-002) | [`fcs_bq_notch`](../../apps/fcs/src/fcs_cond.c#L43) (fcs_cond.c) | [`t_fcs_filters`](../../tests/unit/test_noise.c#L195) |
-| [LLR-FCS-FLT-003](SDD-LLR.md#llr-fcs-flt-003) | [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L64) (fcs_cond.c) | [`t_fcs_filters`](../../tests/unit/test_noise.c#L195) |
-| [LLR-FCS-FLT-004](SDD-LLR.md#llr-fcs-flt-004) | [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L64) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
+| [LLR-FCS-CND-007](SDD-LLR.md#llr-fcs-cnd-007) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L246) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
+| [LLR-FCS-CND-008](SDD-LLR.md#llr-fcs-cnd-008) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L246) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
+| [LLR-FCS-CND-009](SDD-LLR.md#llr-fcs-cnd-009) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L246) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
+| [LLR-FCS-CND-018](SDD-LLR.md#llr-fcs-cnd-018) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L542) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
+| [LLR-FCS-CND-025](SDD-LLR.md#llr-fcs-cnd-025) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L542) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
+| [LLR-FCS-CND-026](SDD-LLR.md#llr-fcs-cnd-026) | [`tot_lead`](../../apps/fcs/src/fcs_cond.c#L498) (fcs_cond.c) | [`t_fcs_tot_lead`](../../tests/unit/test_noise.c#L474) |
+| [LLR-FCS-FLT-001](SDD-LLR.md#llr-fcs-flt-001) | [`fcs_bq_lowpass`](../../apps/fcs/src/fcs_cond.c#L30) (fcs_cond.c) | [`t_fcs_filters`](../../tests/unit/test_noise.c#L195) |
+| [LLR-FCS-FLT-002](SDD-LLR.md#llr-fcs-flt-002) | [`fcs_bq_notch`](../../apps/fcs/src/fcs_cond.c#L49) (fcs_cond.c) | [`t_fcs_filters`](../../tests/unit/test_noise.c#L195) |
+| [LLR-FCS-FLT-003](SDD-LLR.md#llr-fcs-flt-003) | [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L70) (fcs_cond.c) | [`t_fcs_filters`](../../tests/unit/test_noise.c#L195) |
+| [LLR-FCS-FLT-004](SDD-LLR.md#llr-fcs-flt-004) | [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L70) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
 | [LLR-FCS-INP-001](SDD-LLR.md#llr-fcs-inp-001) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L79) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-002](SDD-LLR.md#llr-fcs-inp-002) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L79) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-003](SDD-LLR.md#llr-fcs-inp-003) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L79) (fcs_p0_io.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117) |
@@ -3642,12 +3645,12 @@ Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-016](SDD-LLR.md#llr-fcs-cnd-016) | [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L425) (fcs_cond.c) | [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451) |
-| [LLR-FCS-CND-017](SDD-LLR.md#llr-fcs-cnd-017) | [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L425) (fcs_cond.c) | [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451) |
-| [LLR-FCS-CND-019](SDD-LLR.md#llr-fcs-cnd-019) | [`hyst_deadband`](../../apps/fcs/src/fcs_cond.c#L561) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
-| [LLR-FCS-CND-020](SDD-LLR.md#llr-fcs-cnd-020) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L589) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
-| [LLR-FCS-CND-021](SDD-LLR.md#llr-fcs-cnd-021) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L589) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
-| [LLR-FCS-CND-022](SDD-LLR.md#llr-fcs-cnd-022) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L589) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
+| [LLR-FCS-CND-016](SDD-LLR.md#llr-fcs-cnd-016) | [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L432) (fcs_cond.c) | [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451) |
+| [LLR-FCS-CND-017](SDD-LLR.md#llr-fcs-cnd-017) | [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L432) (fcs_cond.c) | [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451) |
+| [LLR-FCS-CND-019](SDD-LLR.md#llr-fcs-cnd-019) | [`hyst_deadband`](../../apps/fcs/src/fcs_cond.c#L568) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
+| [LLR-FCS-CND-020](SDD-LLR.md#llr-fcs-cnd-020) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L596) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
+| [LLR-FCS-CND-021](SDD-LLR.md#llr-fcs-cnd-021) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L596) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
+| [LLR-FCS-CND-022](SDD-LLR.md#llr-fcs-cnd-022) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L596) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
 | [LLR-FCS-MOD-009](SDD-LLR.md#llr-fcs-mod-009) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L140) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-010](SDD-LLR.md#llr-fcs-mod-010) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L140) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-011](SDD-LLR.md#llr-fcs-mod-011) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L140) (fcs_modes.c) | *none* |
@@ -3664,9 +3667,9 @@ Tests naming this HLR: [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L49
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-020](SDD-LLR.md#llr-fcs-cnd-020) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L589) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
-| [LLR-FCS-CND-021](SDD-LLR.md#llr-fcs-cnd-021) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L589) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
-| [LLR-FCS-CND-022](SDD-LLR.md#llr-fcs-cnd-022) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L589) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
+| [LLR-FCS-CND-020](SDD-LLR.md#llr-fcs-cnd-020) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L596) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
+| [LLR-FCS-CND-021](SDD-LLR.md#llr-fcs-cnd-021) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L596) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
+| [LLR-FCS-CND-022](SDD-LLR.md#llr-fcs-cnd-022) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L596) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497) |
 | [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
@@ -3684,7 +3687,7 @@ Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-023](SDD-LLR.md#llr-fcs-cnd-023) | [`fcs_cond_invalid`](../../apps/fcs/src/fcs_cond.c#L638) (fcs_cond.c) | [`t_fcs_invalid_persistence`](../../tests/unit/test_noise.c#L553) |
+| [LLR-FCS-CND-023](SDD-LLR.md#llr-fcs-cnd-023) | [`fcs_cond_invalid`](../../apps/fcs/src/fcs_cond.c#L645) (fcs_cond.c) | [`t_fcs_invalid_persistence`](../../tests/unit/test_noise.c#L553) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L449) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L344) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L449) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L449) (fcs_health.c) | *none* |
@@ -3708,15 +3711,15 @@ Tests naming this HLR: [`n_detect_pitot_static`](../../tests/scenarios/test_nois
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-001](SDD-LLR.md#llr-fcs-cnd-001) | [`fcs_air_cas`](../../apps/fcs/src/fcs_cond.c#L98) (fcs_cond.c) | [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246) |
-| [LLR-FCS-CND-002](SDD-LLR.md#llr-fcs-cnd-002) | [`fcs_air_alt`](../../apps/fcs/src/fcs_cond.c#L114) (fcs_cond.c) | [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246) |
-| [LLR-FCS-CND-003](SDD-LLR.md#llr-fcs-cnd-003) | [`fcs_air_mach`](../../apps/fcs/src/fcs_cond.c#L126) (fcs_cond.c) | [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246) |
-| [LLR-FCS-CND-010](SDD-LLR.md#llr-fcs-cnd-010) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
-| [LLR-FCS-CND-011](SDD-LLR.md#llr-fcs-cnd-011) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
-| [LLR-FCS-CND-012](SDD-LLR.md#llr-fcs-cnd-012) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
-| [LLR-FCS-CND-013](SDD-LLR.md#llr-fcs-cnd-013) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
-| [LLR-FCS-CND-018](SDD-LLR.md#llr-fcs-cnd-018) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L535) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
-| [LLR-FCS-CND-025](SDD-LLR.md#llr-fcs-cnd-025) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L535) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
+| [LLR-FCS-CND-001](SDD-LLR.md#llr-fcs-cnd-001) | [`fcs_air_cas`](../../apps/fcs/src/fcs_cond.c#L104) (fcs_cond.c) | [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246) |
+| [LLR-FCS-CND-002](SDD-LLR.md#llr-fcs-cnd-002) | [`fcs_air_alt`](../../apps/fcs/src/fcs_cond.c#L120) (fcs_cond.c) | [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246) |
+| [LLR-FCS-CND-003](SDD-LLR.md#llr-fcs-cnd-003) | [`fcs_air_mach`](../../apps/fcs/src/fcs_cond.c#L132) (fcs_cond.c) | [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246) |
+| [LLR-FCS-CND-010](SDD-LLR.md#llr-fcs-cnd-010) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
+| [LLR-FCS-CND-011](SDD-LLR.md#llr-fcs-cnd-011) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
+| [LLR-FCS-CND-012](SDD-LLR.md#llr-fcs-cnd-012) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
+| [LLR-FCS-CND-013](SDD-LLR.md#llr-fcs-cnd-013) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
+| [LLR-FCS-CND-018](SDD-LLR.md#llr-fcs-cnd-018) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L542) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
+| [LLR-FCS-CND-025](SDD-LLR.md#llr-fcs-cnd-025) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L542) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
 | [LLR-FCS-NAV-109](SDD-LLR.md#llr-fcs-nav-109) | [`air_data`](../../apps/fcs/src/fcs_nav.c#L423) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L457) |
 
 ### HLR-FCS-105 Air temperature and density altitude
@@ -3725,10 +3728,10 @@ Tests naming this HLR: [`n_detect_heaters_and_probe`](../../tests/scenarios/test
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-010](SDD-LLR.md#llr-fcs-cnd-010) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
-| [LLR-FCS-CND-011](SDD-LLR.md#llr-fcs-cnd-011) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
-| [LLR-FCS-CND-012](SDD-LLR.md#llr-fcs-cnd-012) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
-| [LLR-FCS-CND-013](SDD-LLR.md#llr-fcs-cnd-013) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
+| [LLR-FCS-CND-010](SDD-LLR.md#llr-fcs-cnd-010) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
+| [LLR-FCS-CND-011](SDD-LLR.md#llr-fcs-cnd-011) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
+| [LLR-FCS-CND-012](SDD-LLR.md#llr-fcs-cnd-012) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
+| [LLR-FCS-CND-013](SDD-LLR.md#llr-fcs-cnd-013) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
 | [LLR-FCS-NAV-108](SDD-LLR.md#llr-fcs-nav-108) | [`tat_vote`](../../apps/fcs/src/fcs_nav.c#L381) (fcs_nav.c) | [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L431) |
 | [LLR-FCS-NAV-109](SDD-LLR.md#llr-fcs-nav-109) | [`air_data`](../../apps/fcs/src/fcs_nav.c#L423) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L457) |
 
@@ -3738,9 +3741,9 @@ Tests naming this HLR: [`n_detect_imu`](../../tests/scenarios/test_noise_scn.c#L
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-004](SDD-LLR.md#llr-fcs-cnd-004) | [`persist_step`](../../apps/fcs/src/fcs_cond.c#L144) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
-| [LLR-FCS-CND-005](SDD-LLR.md#llr-fcs-cnd-005) | [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L170) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
-| [LLR-FCS-CND-006](SDD-LLR.md#llr-fcs-cnd-006) | [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L170) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
+| [LLR-FCS-CND-004](SDD-LLR.md#llr-fcs-cnd-004) | [`persist_step`](../../apps/fcs/src/fcs_cond.c#L150) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
+| [LLR-FCS-CND-005](SDD-LLR.md#llr-fcs-cnd-005) | [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L176) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
+| [LLR-FCS-CND-006](SDD-LLR.md#llr-fcs-cnd-006) | [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L176) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
 
 ### HLR-FCS-107 IMU frozen-data detection
 
@@ -3748,8 +3751,8 @@ Tests naming this HLR: [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-005](SDD-LLR.md#llr-fcs-cnd-005) | [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L170) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
-| [LLR-FCS-CND-006](SDD-LLR.md#llr-fcs-cnd-006) | [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L170) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
+| [LLR-FCS-CND-005](SDD-LLR.md#llr-fcs-cnd-005) | [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L176) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
+| [LLR-FCS-CND-006](SDD-LLR.md#llr-fcs-cnd-006) | [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L176) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
 
 ### HLR-FCS-108 Magnetometer monitoring
 
@@ -3757,8 +3760,8 @@ Tests naming this HLR: [`n_detect_magnetometer`](../../tests/scenarios/test_nois
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-014](SDD-LLR.md#llr-fcs-cnd-014) | [`mag_monitor`](../../apps/fcs/src/fcs_cond.c#L367) (fcs_cond.c) | [`t_fcs_mag_monitors`](../../tests/unit/test_noise.c#L428) |
-| [LLR-FCS-CND-015](SDD-LLR.md#llr-fcs-cnd-015) | [`mag_monitor`](../../apps/fcs/src/fcs_cond.c#L367) (fcs_cond.c) | [`t_fcs_mag_monitors`](../../tests/unit/test_noise.c#L428) |
+| [LLR-FCS-CND-014](SDD-LLR.md#llr-fcs-cnd-014) | [`mag_monitor`](../../apps/fcs/src/fcs_cond.c#L373) (fcs_cond.c) | [`t_fcs_mag_monitors`](../../tests/unit/test_noise.c#L428) |
+| [LLR-FCS-CND-015](SDD-LLR.md#llr-fcs-cnd-015) | [`mag_monitor`](../../apps/fcs/src/fcs_cond.c#L373) (fcs_cond.c) | [`t_fcs_mag_monitors`](../../tests/unit/test_noise.c#L428) |
 
 ### HLR-FCS-109 Vote tolerances for sensor errors
 
@@ -3793,7 +3796,7 @@ Tests naming this HLR: [`n_detect_imu`](../../tests/scenarios/test_noise_scn.c#L
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-024](SDD-LLR.md#llr-fcs-cnd-024) | [`fcs_cond_cbit`](../../apps/fcs/src/fcs_cond.c#L662) (fcs_cond.c) | [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L568) |
+| [LLR-FCS-CND-024](SDD-LLR.md#llr-fcs-cnd-024) | [`fcs_cond_cbit`](../../apps/fcs/src/fcs_cond.c#L669) (fcs_cond.c) | [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L568) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L449) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L344) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L449) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L449) (fcs_health.c) | *none* |
@@ -3817,15 +3820,15 @@ Tests naming this HLR: [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-007](SDD-LLR.md#llr-fcs-cnd-007) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L240) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
-| [LLR-FCS-CND-008](SDD-LLR.md#llr-fcs-cnd-008) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L240) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
-| [LLR-FCS-CND-009](SDD-LLR.md#llr-fcs-cnd-009) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L240) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
-| [LLR-FCS-CND-016](SDD-LLR.md#llr-fcs-cnd-016) | [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L425) (fcs_cond.c) | [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451) |
-| [LLR-FCS-CND-017](SDD-LLR.md#llr-fcs-cnd-017) | [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L425) (fcs_cond.c) | [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451) |
-| [LLR-FCS-CND-018](SDD-LLR.md#llr-fcs-cnd-018) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L535) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
-| [LLR-FCS-CND-025](SDD-LLR.md#llr-fcs-cnd-025) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L535) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
-| [LLR-FCS-FLT-003](SDD-LLR.md#llr-fcs-flt-003) | [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L64) (fcs_cond.c) | [`t_fcs_filters`](../../tests/unit/test_noise.c#L195) |
-| [LLR-FCS-FLT-004](SDD-LLR.md#llr-fcs-flt-004) | [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L64) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
+| [LLR-FCS-CND-007](SDD-LLR.md#llr-fcs-cnd-007) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L246) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
+| [LLR-FCS-CND-008](SDD-LLR.md#llr-fcs-cnd-008) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L246) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
+| [LLR-FCS-CND-009](SDD-LLR.md#llr-fcs-cnd-009) | [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L246) (fcs_cond.c) | [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336) |
+| [LLR-FCS-CND-016](SDD-LLR.md#llr-fcs-cnd-016) | [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L432) (fcs_cond.c) | [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451) |
+| [LLR-FCS-CND-017](SDD-LLR.md#llr-fcs-cnd-017) | [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L432) (fcs_cond.c) | [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451) |
+| [LLR-FCS-CND-018](SDD-LLR.md#llr-fcs-cnd-018) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L542) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
+| [LLR-FCS-CND-025](SDD-LLR.md#llr-fcs-cnd-025) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L542) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
+| [LLR-FCS-FLT-003](SDD-LLR.md#llr-fcs-flt-003) | [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L70) (fcs_cond.c) | [`t_fcs_filters`](../../tests/unit/test_noise.c#L195) |
+| [LLR-FCS-FLT-004](SDD-LLR.md#llr-fcs-flt-004) | [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L70) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
 
 ### HLR-FCS-114 Navigation filters
 
@@ -3911,8 +3914,8 @@ Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CND-026](SDD-LLR.md#llr-fcs-cnd-026) | [`tot_lead`](../../apps/fcs/src/fcs_cond.c#L491) (fcs_cond.c) | [`t_fcs_tot_lead`](../../tests/unit/test_noise.c#L474) |
-| [LLR-FCS-ENG-101](SDD-LLR.md#llr-fcs-eng-101) | [`exceeded`](../../apps/fcs/src/fcs_engine.c#L650) (fcs_engine.c) | *none* |
+| [LLR-FCS-CND-026](SDD-LLR.md#llr-fcs-cnd-026) | [`tot_lead`](../../apps/fcs/src/fcs_cond.c#L498) (fcs_cond.c) | [`t_fcs_tot_lead`](../../tests/unit/test_noise.c#L474) |
+| [LLR-FCS-ENG-101](SDD-LLR.md#llr-fcs-eng-101) | [`exceeded`](../../apps/fcs/src/fcs_engine.c#L621) (fcs_engine.c) | *none* |
 
 ### HLR-FCS-120 Flight-management mode and mission phases
 
