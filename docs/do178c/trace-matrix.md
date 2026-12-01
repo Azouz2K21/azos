@@ -439,7 +439,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L16
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-111](SDD-LLR.md#llr-hal-bus-111) | [`regs`](../../hal/sitl/hal_sitl_bus.c#L258) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-111](SDD-LLR.md#llr-hal-bus-111) | [`regs`](../../hal/sitl/hal_sitl_bus.c#L258) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 | [LLR-HAL-SITL-001](SDD-LLR.md#llr-hal-sitl-001) | [`io`](../../hal/sitl/hal_sitl.c#L17) (hal_sitl.c) | *none* |
 | [LLR-HAL-SITL-003](SDD-LLR.md#llr-hal-sitl-003) | [`s_lane_id`](../../hal/sitl/hal_sitl.c#L23) (hal_sitl.c) | *none* |
 | [LLR-HAL-SITL-028](SDD-LLR.md#llr-hal-sitl-028) | [`hal_sitl_bind`](../../hal/sitl/hal_sitl.c#L120) (hal_sitl.c) | *none* |
@@ -448,23 +448,23 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L16
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-143](SDD-LLR.md#llr-hal-bus-143) | [`hal_sitl_imu_read`](../../hal/sitl/hal_sitl_bus.c#L1433) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-144](SDD-LLR.md#llr-hal-bus-144) | [`hal_sitl_ahrs_read`](../../hal/sitl/hal_sitl_bus.c#L1504) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-145](SDD-LLR.md#llr-hal-bus-145) | [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1537) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-146](SDD-LLR.md#llr-hal-bus-146) | [`hal_sitl_radalt_read`](../../hal/sitl/hal_sitl_bus.c#L1578) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-147](SDD-LLR.md#llr-hal-bus-147) | [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1606) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-148](SDD-LLR.md#llr-hal-bus-148) | [`hal_sitl_inceptors_read`](../../hal/sitl/hal_sitl_bus.c#L1668) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-149](SDD-LLR.md#llr-hal-bus-149) | [`hal_sitl_rotor_read`](../../hal/sitl/hal_sitl_bus.c#L1708) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-150](SDD-LLR.md#llr-hal-bus-150) | [`hal_sitl_engine_read`](../../hal/sitl/hal_sitl_bus.c#L1741) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-152](SDD-LLR.md#llr-hal-bus-152) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L1810) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-153](SDD-LLR.md#llr-hal-bus-153) | [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L1853) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
+| [LLR-HAL-BUS-143](SDD-LLR.md#llr-hal-bus-143) | [`hal_sitl_imu_read`](../../hal/sitl/hal_sitl_bus.c#L1433) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-144](SDD-LLR.md#llr-hal-bus-144) | [`hal_sitl_ahrs_read`](../../hal/sitl/hal_sitl_bus.c#L1504) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-145](SDD-LLR.md#llr-hal-bus-145) | [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1537) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-146](SDD-LLR.md#llr-hal-bus-146) | [`hal_sitl_radalt_read`](../../hal/sitl/hal_sitl_bus.c#L1578) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-147](SDD-LLR.md#llr-hal-bus-147) | [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1606) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-148](SDD-LLR.md#llr-hal-bus-148) | [`hal_sitl_inceptors_read`](../../hal/sitl/hal_sitl_bus.c#L1668) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-149](SDD-LLR.md#llr-hal-bus-149) | [`hal_sitl_rotor_read`](../../hal/sitl/hal_sitl_bus.c#L1708) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-150](SDD-LLR.md#llr-hal-bus-150) | [`hal_sitl_engine_read`](../../hal/sitl/hal_sitl_bus.c#L1741) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-152](SDD-LLR.md#llr-hal-bus-152) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L1810) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-153](SDD-LLR.md#llr-hal-bus-153) | [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L1853) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
 
 ### HLR-HAL-003 Hardware test services
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-161](SDD-LLR.md#llr-hal-bus-161) | [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2095) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-161](SDD-LLR.md#llr-hal-bus-161) | [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2095) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 | [LLR-HAL-SITL-024](SDD-LLR.md#llr-hal-sitl-024) | [`s_bit_ram`](../../hal/sitl/hal_sitl.c#L82) (hal_sitl.c) | *none* |
 | [LLR-HAL-SITL-025](SDD-LLR.md#llr-hal-sitl-025) | [`s_bit_rom`](../../hal/sitl/hal_sitl.c#L89) (hal_sitl.c) | *none* |
 | [LLR-HAL-SITL-026](SDD-LLR.md#llr-hal-sitl-026) | [`s_bit_wdg`](../../hal/sitl/hal_sitl.c#L101) (hal_sitl.c) | *none* |
@@ -475,7 +475,7 @@ Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_s
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-153](SDD-LLR.md#llr-hal-bus-153) | [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L1853) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
+| [LLR-HAL-BUS-153](SDD-LLR.md#llr-hal-bus-153) | [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L1853) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
 
 ### HLR-HAL-005 Actuator and engine outputs
 
@@ -483,8 +483,8 @@ Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-154](SDD-LLR.md#llr-hal-bus-154) | [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L1896) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-155](SDD-LLR.md#llr-hal-bus-155) | [`hal_sitl_engine_write`](../../hal/sitl/hal_sitl_bus.c#L1930) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-154](SDD-LLR.md#llr-hal-bus-154) | [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L1896) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-155](SDD-LLR.md#llr-hal-bus-155) | [`hal_sitl_engine_write`](../../hal/sitl/hal_sitl_bus.c#L1930) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 
 ### HLR-HAL-006 Cross-channel data link
 
@@ -492,8 +492,8 @@ Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-156](SDD-LLR.md#llr-hal-bus-156) | [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L1961) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-157](SDD-LLR.md#llr-hal-bus-157) | [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L1997) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-156](SDD-LLR.md#llr-hal-bus-156) | [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L1961) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-157](SDD-LLR.md#llr-hal-bus-157) | [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L1997) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 
 ### HLR-HAL-007 Data bus, maintenance port and non-volatile memory
 
@@ -522,7 +522,7 @@ Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_s
 
 ### HLR-HAL-020 ARINC 429 sensor interfaces
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`t_a429_bnr`](../../tests/unit/test_buses.c#L41), [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`t_a429_bnr`](../../tests/unit/test_buses.c#L41), [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -543,43 +543,43 @@ Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97
 | [LLR-HAL-BUS-001](SDD-LLR.md#llr-hal-bus-001) | [`bus_a429_find`](../../hal/drivers/bus_icd.c#L78) (bus_icd.c) | [`t_a429_bnr`](../../tests/unit/test_buses.c#L41) |
 | [LLR-HAL-BUS-003](SDD-LLR.md#llr-hal-bus-003) | [`bus_a429_bnr_word`](../../hal/drivers/bus_icd.c#L111) (bus_icd.c) | [`t_a429_bnr`](../../tests/unit/test_buses.c#L41) |
 | [LLR-HAL-BUS-004](SDD-LLR.md#llr-hal-bus-004) | [`bus_a429_bnr`](../../hal/drivers/bus_icd.c#L129) (bus_icd.c) | [`t_a429_bnr`](../../tests/unit/test_buses.c#L41) |
-| [LLR-HAL-BUS-105](SDD-LLR.md#llr-hal-bus-105) | [`hal_sitl_a429_rx_push`](../../hal/sitl/hal_sitl_bus.c#L136) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-106](SDD-LLR.md#llr-hal-bus-106) | [`a429_rx_pop`](../../hal/sitl/hal_sitl_bus.c#L161) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-107](SDD-LLR.md#llr-hal-bus-107) | [`hal_sitl_a429_tx_pop`](../../hal/sitl/hal_sitl_bus.c#L180) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-118](SDD-LLR.md#llr-hal-bus-118) | [`a429_word_in`](../../hal/sitl/hal_sitl_bus.c#L389) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-119](SDD-LLR.md#llr-hal-bus-119) | [`a429_drain`](../../hal/sitl/hal_sitl_bus.c#L446) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-122](SDD-LLR.md#llr-hal-bus-122) | [`label_value`](../../hal/sitl/hal_sitl_bus.c#L504) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-141](SDD-LLR.md#llr-hal-bus-141) | [`maint_send`](../../hal/sitl/hal_sitl_bus.c#L1342) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-142](SDD-LLR.md#llr-hal-bus-142) | [`hal_sitl_bus_service`](../../hal/sitl/hal_sitl_bus.c#L1379) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-144](SDD-LLR.md#llr-hal-bus-144) | [`hal_sitl_ahrs_read`](../../hal/sitl/hal_sitl_bus.c#L1504) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-145](SDD-LLR.md#llr-hal-bus-145) | [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1537) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-146](SDD-LLR.md#llr-hal-bus-146) | [`hal_sitl_radalt_read`](../../hal/sitl/hal_sitl_bus.c#L1578) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-147](SDD-LLR.md#llr-hal-bus-147) | [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1606) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-105](SDD-LLR.md#llr-hal-bus-105) | [`hal_sitl_a429_rx_push`](../../hal/sitl/hal_sitl_bus.c#L136) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-106](SDD-LLR.md#llr-hal-bus-106) | [`a429_rx_pop`](../../hal/sitl/hal_sitl_bus.c#L161) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-107](SDD-LLR.md#llr-hal-bus-107) | [`hal_sitl_a429_tx_pop`](../../hal/sitl/hal_sitl_bus.c#L180) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-118](SDD-LLR.md#llr-hal-bus-118) | [`a429_word_in`](../../hal/sitl/hal_sitl_bus.c#L389) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-119](SDD-LLR.md#llr-hal-bus-119) | [`a429_drain`](../../hal/sitl/hal_sitl_bus.c#L446) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-122](SDD-LLR.md#llr-hal-bus-122) | [`label_value`](../../hal/sitl/hal_sitl_bus.c#L504) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-141](SDD-LLR.md#llr-hal-bus-141) | [`maint_send`](../../hal/sitl/hal_sitl_bus.c#L1342) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-142](SDD-LLR.md#llr-hal-bus-142) | [`hal_sitl_bus_service`](../../hal/sitl/hal_sitl_bus.c#L1379) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-144](SDD-LLR.md#llr-hal-bus-144) | [`hal_sitl_ahrs_read`](../../hal/sitl/hal_sitl_bus.c#L1504) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-145](SDD-LLR.md#llr-hal-bus-145) | [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1537) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-146](SDD-LLR.md#llr-hal-bus-146) | [`hal_sitl_radalt_read`](../../hal/sitl/hal_sitl_bus.c#L1578) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-147](SDD-LLR.md#llr-hal-bus-147) | [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1606) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 
 ### HLR-HAL-021 ARINC 429 receive validation
 
-Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`t_a429_bnr`](../../tests/unit/test_buses.c#L41), [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
+Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`t_a429_bnr`](../../tests/unit/test_buses.c#L41), [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-HAL-A429-007](SDD-LLR.md#llr-hal-a429-007) | [`a429_parity_ok`](../../hal/drivers/a429.c#L107) (a429.c) | [`t_a429_bnr`](../../tests/unit/test_buses.c#L41) |
 | [LLR-HAL-A429-015](SDD-LLR.md#llr-hal-a429-015) | [`a429_bcd_digits`](../../hal/drivers/a429.c#L245) (a429.c) | [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73) |
 | [LLR-HAL-BUS-002](SDD-LLR.md#llr-hal-bus-002) | [`bus_a429_timeout_us`](../../hal/drivers/bus_icd.c#L97) (bus_icd.c) | [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73) |
-| [LLR-HAL-BUS-112](SDD-LLR.md#llr-hal-bus-112) | [`age`](../../hal/sitl/hal_sitl_bus.c#L269) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-113](SDD-LLR.md#llr-hal-bus-113) | [`started`](../../hal/sitl/hal_sitl_bus.c#L281) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-116](SDD-LLR.md#llr-hal-bus-116) | [`ssm_bad`](../../hal/sitl/hal_sitl_bus.c#L344) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-117](SDD-LLR.md#llr-hal-bus-117) | [`ssm_ok`](../../hal/sitl/hal_sitl_bus.c#L364) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-118](SDD-LLR.md#llr-hal-bus-118) | [`a429_word_in`](../../hal/sitl/hal_sitl_bus.c#L389) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-120](SDD-LLR.md#llr-hal-bus-120) | [`label_fresh`](../../hal/sitl/hal_sitl_bus.c#L471) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-121](SDD-LLR.md#llr-hal-bus-121) | [`label_valid`](../../hal/sitl/hal_sitl_bus.c#L492) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-144](SDD-LLR.md#llr-hal-bus-144) | [`hal_sitl_ahrs_read`](../../hal/sitl/hal_sitl_bus.c#L1504) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-145](SDD-LLR.md#llr-hal-bus-145) | [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1537) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-146](SDD-LLR.md#llr-hal-bus-146) | [`hal_sitl_radalt_read`](../../hal/sitl/hal_sitl_bus.c#L1578) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-147](SDD-LLR.md#llr-hal-bus-147) | [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1606) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-112](SDD-LLR.md#llr-hal-bus-112) | [`age`](../../hal/sitl/hal_sitl_bus.c#L269) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-113](SDD-LLR.md#llr-hal-bus-113) | [`started`](../../hal/sitl/hal_sitl_bus.c#L281) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-116](SDD-LLR.md#llr-hal-bus-116) | [`ssm_bad`](../../hal/sitl/hal_sitl_bus.c#L344) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-117](SDD-LLR.md#llr-hal-bus-117) | [`ssm_ok`](../../hal/sitl/hal_sitl_bus.c#L364) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-118](SDD-LLR.md#llr-hal-bus-118) | [`a429_word_in`](../../hal/sitl/hal_sitl_bus.c#L389) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-120](SDD-LLR.md#llr-hal-bus-120) | [`label_fresh`](../../hal/sitl/hal_sitl_bus.c#L471) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-121](SDD-LLR.md#llr-hal-bus-121) | [`label_valid`](../../hal/sitl/hal_sitl_bus.c#L492) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-144](SDD-LLR.md#llr-hal-bus-144) | [`hal_sitl_ahrs_read`](../../hal/sitl/hal_sitl_bus.c#L1504) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-145](SDD-LLR.md#llr-hal-bus-145) | [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1537) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-146](SDD-LLR.md#llr-hal-bus-146) | [`hal_sitl_radalt_read`](../../hal/sitl/hal_sitl_bus.c#L1578) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-147](SDD-LLR.md#llr-hal-bus-147) | [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1606) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 
 ### HLR-HAL-022 CAN and ARINC 825 interface
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263), [`t_can_stuffing`](../../tests/unit/test_buses.c#L117), [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283), [`t_can_stuffing`](../../tests/unit/test_buses.c#L117), [`t_arinc825`](../../tests/unit/test_buses.c#L169)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -588,11 +588,11 @@ Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97
 | [LLR-HAL-BUS-009](SDD-LLR.md#llr-hal-bus-009) | [`field_code`](../../hal/drivers/bus_icd.c#L224) (bus_icd.c) | [`t_arinc825`](../../tests/unit/test_buses.c#L169) |
 | [LLR-HAL-BUS-010](SDD-LLR.md#llr-hal-bus-010) | [`bus_can_pack`](../../hal/drivers/bus_icd.c#L252) (bus_icd.c) | [`t_arinc825`](../../tests/unit/test_buses.c#L169) |
 | [LLR-HAL-BUS-011](SDD-LLR.md#llr-hal-bus-011) | [`bus_can_unpack`](../../hal/drivers/bus_icd.c#L274) (bus_icd.c) | [`t_arinc825`](../../tests/unit/test_buses.c#L169) |
-| [LLR-HAL-BUS-108](SDD-LLR.md#llr-hal-bus-108) | [`hal_sitl_can_rx_push`](../../hal/sitl/hal_sitl_bus.c#L198) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-125](SDD-LLR.md#llr-hal-bus-125) | [`can_frame_in`](../../hal/sitl/hal_sitl_bus.c#L593) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-126](SDD-LLR.md#llr-hal-bus-126) | [`can_drain`](../../hal/sitl/hal_sitl_bus.c#L649) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-129](SDD-LLR.md#llr-hal-bus-129) | [`can_send`](../../hal/sitl/hal_sitl_bus.c#L740) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-142](SDD-LLR.md#llr-hal-bus-142) | [`hal_sitl_bus_service`](../../hal/sitl/hal_sitl_bus.c#L1379) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-108](SDD-LLR.md#llr-hal-bus-108) | [`hal_sitl_can_rx_push`](../../hal/sitl/hal_sitl_bus.c#L198) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-125](SDD-LLR.md#llr-hal-bus-125) | [`can_frame_in`](../../hal/sitl/hal_sitl_bus.c#L593) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-126](SDD-LLR.md#llr-hal-bus-126) | [`can_drain`](../../hal/sitl/hal_sitl_bus.c#L649) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-129](SDD-LLR.md#llr-hal-bus-129) | [`can_send`](../../hal/sitl/hal_sitl_bus.c#L740) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-142](SDD-LLR.md#llr-hal-bus-142) | [`hal_sitl_bus_service`](../../hal/sitl/hal_sitl_bus.c#L1379) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 | [LLR-HAL-CAN-001](SDD-LLR.md#llr-hal-can-001) | [`a825_id`](../../hal/drivers/can.c#L21) (can.c) | [`t_arinc825`](../../tests/unit/test_buses.c#L169) |
 | [LLR-HAL-CAN-002](SDD-LLR.md#llr-hal-can-002) | [`a825_fields`](../../hal/drivers/can.c#L39) (can.c) | [`t_arinc825`](../../tests/unit/test_buses.c#L169) |
 | [LLR-HAL-CAN-003](SDD-LLR.md#llr-hal-can-003) | [`put_bits`](../../hal/drivers/can.c#L58) (can.c) | [`t_can_stuffing`](../../tests/unit/test_buses.c#L117) |
@@ -610,13 +610,13 @@ Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97
 
 ### HLR-HAL-023 CAN end-to-end protection
 
-Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`t_e2e`](../../tests/unit/test_buses.c#L222)
+Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`t_e2e`](../../tests/unit/test_buses.c#L222)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-HAL-BUS-006](SDD-LLR.md#llr-hal-bus-006) | [`bus_can_data_id`](../../hal/drivers/bus_icd.c#L169) (bus_icd.c) | [`t_arinc825`](../../tests/unit/test_buses.c#L169) |
-| [LLR-HAL-BUS-125](SDD-LLR.md#llr-hal-bus-125) | [`can_frame_in`](../../hal/sitl/hal_sitl_bus.c#L593) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-129](SDD-LLR.md#llr-hal-bus-129) | [`can_send`](../../hal/sitl/hal_sitl_bus.c#L740) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
+| [LLR-HAL-BUS-125](SDD-LLR.md#llr-hal-bus-125) | [`can_frame_in`](../../hal/sitl/hal_sitl_bus.c#L593) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-129](SDD-LLR.md#llr-hal-bus-129) | [`can_send`](../../hal/sitl/hal_sitl_bus.c#L740) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
 | [LLR-HAL-CRC-001](SDD-LLR.md#llr-hal-crc-001) | [`hal_crc8_j1850_update`](../../hal/drivers/crc.c#L24) (crc.c) | [`t_crc_check_values`](../../tests/unit/test_buses.c#L23) |
 | [LLR-HAL-CRC-002](SDD-LLR.md#llr-hal-crc-002) | [`hal_crc8_j1850`](../../hal/drivers/crc.c#L47) (crc.c) | [`t_crc_check_values`](../../tests/unit/test_buses.c#L23) |
 | [LLR-HAL-E2E-001](SDD-LLR.md#llr-hal-e2e-001) | [`e2e_crc`](../../hal/drivers/e2e.c#L19) (e2e.c) | [`t_e2e`](../../tests/unit/test_buses.c#L222) |
@@ -626,34 +626,34 @@ Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faul
 
 ### HLR-HAL-024 CAN node data validity
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263), [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283), [`t_arinc825`](../../tests/unit/test_buses.c#L169)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-HAL-BUS-007](SDD-LLR.md#llr-hal-bus-007) | [`bus_can_lookup`](../../hal/drivers/bus_icd.c#L188) (bus_icd.c) | [`t_arinc825`](../../tests/unit/test_buses.c#L169) |
 | [LLR-HAL-BUS-008](SDD-LLR.md#llr-hal-bus-008) | [`bus_can_timeout_us`](../../hal/drivers/bus_icd.c#L212) (bus_icd.c) | [`t_arinc825`](../../tests/unit/test_buses.c#L169) |
-| [LLR-HAL-BUS-112](SDD-LLR.md#llr-hal-bus-112) | [`age`](../../hal/sitl/hal_sitl_bus.c#L269) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-113](SDD-LLR.md#llr-hal-bus-113) | [`started`](../../hal/sitl/hal_sitl_bus.c#L281) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-124](SDD-LLR.md#llr-hal-bus-124) | [`can_ext`](../../hal/sitl/hal_sitl_bus.c#L532) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-125](SDD-LLR.md#llr-hal-bus-125) | [`can_frame_in`](../../hal/sitl/hal_sitl_bus.c#L593) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-127](SDD-LLR.md#llr-hal-bus-127) | [`can_fresh`](../../hal/sitl/hal_sitl_bus.c#L689) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-128](SDD-LLR.md#llr-hal-bus-128) | [`can_valid`](../../hal/sitl/hal_sitl_bus.c#L711) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-150](SDD-LLR.md#llr-hal-bus-150) | [`hal_sitl_engine_read`](../../hal/sitl/hal_sitl_bus.c#L1741) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
+| [LLR-HAL-BUS-112](SDD-LLR.md#llr-hal-bus-112) | [`age`](../../hal/sitl/hal_sitl_bus.c#L269) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-113](SDD-LLR.md#llr-hal-bus-113) | [`started`](../../hal/sitl/hal_sitl_bus.c#L281) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-124](SDD-LLR.md#llr-hal-bus-124) | [`can_ext`](../../hal/sitl/hal_sitl_bus.c#L532) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-125](SDD-LLR.md#llr-hal-bus-125) | [`can_frame_in`](../../hal/sitl/hal_sitl_bus.c#L593) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-127](SDD-LLR.md#llr-hal-bus-127) | [`can_fresh`](../../hal/sitl/hal_sitl_bus.c#L689) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-128](SDD-LLR.md#llr-hal-bus-128) | [`can_valid`](../../hal/sitl/hal_sitl_bus.c#L711) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-150](SDD-LLR.md#llr-hal-bus-150) | [`hal_sitl_engine_read`](../../hal/sitl/hal_sitl_bus.c#L1741) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
 
 ### HLR-HAL-025 CCDL framing
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`t_hdlc`](../../tests/unit/test_buses.c#L277)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`t_hdlc`](../../tests/unit/test_buses.c#L277)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-109](SDD-LLR.md#llr-hal-bus-109) | [`hal_sitl_fifo_push`](../../hal/sitl/hal_sitl_bus.c#L220) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-110](SDD-LLR.md#llr-hal-bus-110) | [`hal_sitl_fifo_pop`](../../hal/sitl/hal_sitl_bus.c#L239) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-130](SDD-LLR.md#llr-hal-bus-130) | [`ccdl_event`](../../hal/sitl/hal_sitl_bus.c#L776) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-131](SDD-LLR.md#llr-hal-bus-131) | [`ccdl_drain`](../../hal/sitl/hal_sitl_bus.c#L818) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-142](SDD-LLR.md#llr-hal-bus-142) | [`hal_sitl_bus_service`](../../hal/sitl/hal_sitl_bus.c#L1379) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-156](SDD-LLR.md#llr-hal-bus-156) | [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L1961) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-157](SDD-LLR.md#llr-hal-bus-157) | [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L1997) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-109](SDD-LLR.md#llr-hal-bus-109) | [`hal_sitl_fifo_push`](../../hal/sitl/hal_sitl_bus.c#L220) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-110](SDD-LLR.md#llr-hal-bus-110) | [`hal_sitl_fifo_pop`](../../hal/sitl/hal_sitl_bus.c#L239) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-130](SDD-LLR.md#llr-hal-bus-130) | [`ccdl_event`](../../hal/sitl/hal_sitl_bus.c#L776) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-131](SDD-LLR.md#llr-hal-bus-131) | [`ccdl_drain`](../../hal/sitl/hal_sitl_bus.c#L818) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-142](SDD-LLR.md#llr-hal-bus-142) | [`hal_sitl_bus_service`](../../hal/sitl/hal_sitl_bus.c#L1379) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-156](SDD-LLR.md#llr-hal-bus-156) | [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L1961) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-157](SDD-LLR.md#llr-hal-bus-157) | [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L1997) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 | [LLR-HAL-CRC-007](SDD-LLR.md#llr-hal-crc-007) | [`hal_crc32_update`](../../hal/drivers/crc.c#L145) (crc.c) | [`t_crc_check_values`](../../tests/unit/test_buses.c#L23) |
 | [LLR-HAL-CRC-008](SDD-LLR.md#llr-hal-crc-008) | [`hal_crc32`](../../hal/drivers/crc.c#L167) (crc.c) | [`t_crc_check_values`](../../tests/unit/test_buses.c#L23) |
 | [LLR-HAL-HDLC-001](SDD-LLR.md#llr-hal-hdlc-001) | [`put_stuffed`](../../hal/drivers/hdlc.c#L18) (hdlc.c) | [`t_hdlc`](../../tests/unit/test_buses.c#L277) |
@@ -664,12 +664,12 @@ Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97
 
 ### HLR-HAL-026 SPI inertial and magnetic sensors
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-133](SDD-LLR.md#llr-hal-bus-133) | [`mag_poll`](../../hal/sitl/hal_sitl_bus.c#L893) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-143](SDD-LLR.md#llr-hal-bus-143) | [`hal_sitl_imu_read`](../../hal/sitl/hal_sitl_bus.c#L1433) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-133](SDD-LLR.md#llr-hal-bus-133) | [`mag_poll`](../../hal/sitl/hal_sitl_bus.c#L893) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-143](SDD-LLR.md#llr-hal-bus-143) | [`hal_sitl_imu_read`](../../hal/sitl/hal_sitl_bus.c#L1433) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 | [LLR-HAL-SPI-001](SDD-LLR.md#llr-hal-spi-001) | [`spi_get_u16`](../../hal/drivers/spi.c#L17) (spi.c) | [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329) |
 | [LLR-HAL-SPI-002](SDD-LLR.md#llr-hal-spi-002) | [`spi_put_u16`](../../hal/drivers/spi.c#L28) (spi.c) | [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329) |
 | [LLR-HAL-SPI-005](SDD-LLR.md#llr-hal-spi-005) | [`adis_checksum`](../../hal/drivers/spi.c#L72) (spi.c) | [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329) |
@@ -681,13 +681,13 @@ Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97
 
 ### HLR-HAL-027 SPI analogue inputs
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`t_spi_adc`](../../tests/unit/test_buses.c#L384)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`t_spi_adc`](../../tests/unit/test_buses.c#L384)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-132](SDD-LLR.md#llr-hal-bus-132) | [`ain_sample`](../../hal/sitl/hal_sitl_bus.c#L850) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-148](SDD-LLR.md#llr-hal-bus-148) | [`hal_sitl_inceptors_read`](../../hal/sitl/hal_sitl_bus.c#L1668) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
+| [LLR-HAL-BUS-132](SDD-LLR.md#llr-hal-bus-132) | [`ain_sample`](../../hal/sitl/hal_sitl_bus.c#L850) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-148](SDD-LLR.md#llr-hal-bus-148) | [`hal_sitl_inceptors_read`](../../hal/sitl/hal_sitl_bus.c#L1668) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
 | [LLR-HAL-CRC-006](SDD-LLR.md#llr-hal-crc-006) | [`hal_crc16_ccitt`](../../hal/drivers/crc.c#L119) (crc.c) | [`t_crc_check_values`](../../tests/unit/test_buses.c#L23) |
 | [LLR-HAL-SPI-003](SDD-LLR.md#llr-hal-spi-003) | [`spi_get_i24`](../../hal/drivers/spi.c#L41) (spi.c) | [`t_spi_adc`](../../tests/unit/test_buses.c#L384) |
 | [LLR-HAL-SPI-004](SDD-LLR.md#llr-hal-spi-004) | [`spi_put_i24`](../../hal/drivers/spi.c#L58) (spi.c) | [`t_spi_adc`](../../tests/unit/test_buses.c#L384) |
@@ -698,14 +698,14 @@ Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97
 
 ### HLR-HAL-028 I2C board devices
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-114](SDD-LLR.md#llr-hal-bus-114) | [`i2c_xfer`](../../hal/sitl/hal_sitl_bus.c#L295) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-115](SDD-LLR.md#llr-hal-bus-115) | [`i2c_reg`](../../hal/sitl/hal_sitl_bus.c#L321) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-152](SDD-LLR.md#llr-hal-bus-152) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L1810) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-161](SDD-LLR.md#llr-hal-bus-161) | [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2095) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-114](SDD-LLR.md#llr-hal-bus-114) | [`i2c_xfer`](../../hal/sitl/hal_sitl_bus.c#L295) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-115](SDD-LLR.md#llr-hal-bus-115) | [`i2c_reg`](../../hal/sitl/hal_sitl_bus.c#L321) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-152](SDD-LLR.md#llr-hal-bus-152) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L1810) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-161](SDD-LLR.md#llr-hal-bus-161) | [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2095) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 | [LLR-HAL-I2C-001](SDD-LLR.md#llr-hal-i2c-001) | [`i2c_reg_read_msgs`](../../hal/drivers/i2c.c#L17) (i2c.c) | [`t_i2c_devices`](../../tests/unit/test_buses.c#L415) |
 | [LLR-HAL-I2C-002](SDD-LLR.md#llr-hal-i2c-002) | [`i2c_fram_msgs`](../../hal/drivers/i2c.c#L37) (i2c.c) | [`t_i2c_devices`](../../tests/unit/test_buses.c#L415) |
 | [LLR-HAL-I2C-003](SDD-LLR.md#llr-hal-i2c-003) | [`ina226_volts`](../../hal/drivers/i2c.c#L57) (i2c.c) | [`t_i2c_devices`](../../tests/unit/test_buses.c#L415) |
@@ -717,54 +717,54 @@ Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97
 
 ### HLR-HAL-029 Non-volatile memory in FRAM
 
-Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211)
+Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-139](SDD-LLR.md#llr-hal-bus-139) | [`nvm_page_check`](../../hal/sitl/hal_sitl_bus.c#L1218) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
+| [LLR-HAL-BUS-139](SDD-LLR.md#llr-hal-bus-139) | [`nvm_page_check`](../../hal/sitl/hal_sitl_bus.c#L1218) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
 | [LLR-HAL-BUS-158](SDD-LLR.md#llr-hal-bus-158) | [`fram_access`](../../hal/sitl/hal_sitl_bus.c#L2025) (hal_sitl_bus.c) | *none* |
 | [LLR-HAL-BUS-159](SDD-LLR.md#llr-hal-bus-159) | [`hal_sitl_nvm_read`](../../hal/sitl/hal_sitl_bus.c#L2070) (hal_sitl_bus.c) | *none* |
 | [LLR-HAL-BUS-160](SDD-LLR.md#llr-hal-bus-160) | [`hal_sitl_nvm_write`](../../hal/sitl/hal_sitl_bus.c#L2081) (hal_sitl_bus.c) | *none* |
 
 ### HLR-HAL-030 Command outputs on the buses
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-129](SDD-LLR.md#llr-hal-bus-129) | [`can_send`](../../hal/sitl/hal_sitl_bus.c#L740) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-154](SDD-LLR.md#llr-hal-bus-154) | [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L1896) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-155](SDD-LLR.md#llr-hal-bus-155) | [`hal_sitl_engine_write`](../../hal/sitl/hal_sitl_bus.c#L1930) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-129](SDD-LLR.md#llr-hal-bus-129) | [`can_send`](../../hal/sitl/hal_sitl_bus.c#L740) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-154](SDD-LLR.md#llr-hal-bus-154) | [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L1896) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-155](SDD-LLR.md#llr-hal-bus-155) | [`hal_sitl_engine_write`](../../hal/sitl/hal_sitl_bus.c#L1930) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 
 ### HLR-HAL-031 Discrete inputs and outputs
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-149](SDD-LLR.md#llr-hal-bus-149) | [`hal_sitl_rotor_read`](../../hal/sitl/hal_sitl_bus.c#L1708) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-153](SDD-LLR.md#llr-hal-bus-153) | [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L1853) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
+| [LLR-HAL-BUS-149](SDD-LLR.md#llr-hal-bus-149) | [`hal_sitl_rotor_read`](../../hal/sitl/hal_sitl_bus.c#L1708) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-153](SDD-LLR.md#llr-hal-bus-153) | [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L1853) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
 | [LLR-HAL-BUS-162](SDD-LLR.md#llr-hal-bus-162) | [`hal_sitl_annunc_write`](../../hal/sitl/hal_sitl_bus.c#L2124) (hal_sitl_bus.c) | *none* |
 
 ### HLR-HAL-032 Actuator motor control electronics
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263), [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283), [`t_arinc825`](../../tests/unit/test_buses.c#L169)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-124](SDD-LLR.md#llr-hal-bus-124) | [`can_ext`](../../hal/sitl/hal_sitl_bus.c#L532) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-154](SDD-LLR.md#llr-hal-bus-154) | [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L1896) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-124](SDD-LLR.md#llr-hal-bus-124) | [`can_ext`](../../hal/sitl/hal_sitl_bus.c#L532) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-154](SDD-LLR.md#llr-hal-bus-154) | [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L1896) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 
 ### HLR-HAL-033 GNSS position words
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-123](SDD-LLR.md#llr-hal-bus-123) | [`pos_code`](../../hal/sitl/hal_sitl_bus.c#L516) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-147](SDD-LLR.md#llr-hal-bus-147) | [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1606) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-123](SDD-LLR.md#llr-hal-bus-123) | [`pos_code`](../../hal/sitl/hal_sitl_bus.c#L516) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-147](SDD-LLR.md#llr-hal-bus-147) | [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1606) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 
 ### HLR-HAL-034 Check sequences
 
@@ -783,81 +783,81 @@ Tests naming this HLR: [`t_crc_check_values`](../../tests/unit/test_buses.c#L23)
 
 ### HLR-HAL-035 Bus fault reporting
 
-Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263), [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L285)
+Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283), [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L305)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-100](SDD-LLR.md#llr-hal-bus-100) | [`flt_slot`](../../hal/sitl/hal_sitl_bus.c#L53) (hal_sitl_bus.c) | [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L285) |
-| [LLR-HAL-BUS-101](SDD-LLR.md#llr-hal-bus-101) | [`hal_sitl_bus_fault`](../../hal/sitl/hal_sitl_bus.c#L68) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L285) |
-| [LLR-HAL-BUS-102](SDD-LLR.md#llr-hal-bus-102) | [`hal_sitl_fault_count`](../../hal/sitl/hal_sitl_bus.c#L97) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-114](SDD-LLR.md#llr-hal-bus-114) | [`i2c_xfer`](../../hal/sitl/hal_sitl_bus.c#L295) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-118](SDD-LLR.md#llr-hal-bus-118) | [`a429_word_in`](../../hal/sitl/hal_sitl_bus.c#L389) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-119](SDD-LLR.md#llr-hal-bus-119) | [`a429_drain`](../../hal/sitl/hal_sitl_bus.c#L446) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-120](SDD-LLR.md#llr-hal-bus-120) | [`label_fresh`](../../hal/sitl/hal_sitl_bus.c#L471) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-125](SDD-LLR.md#llr-hal-bus-125) | [`can_frame_in`](../../hal/sitl/hal_sitl_bus.c#L593) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-126](SDD-LLR.md#llr-hal-bus-126) | [`can_drain`](../../hal/sitl/hal_sitl_bus.c#L649) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-127](SDD-LLR.md#llr-hal-bus-127) | [`can_fresh`](../../hal/sitl/hal_sitl_bus.c#L689) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-128](SDD-LLR.md#llr-hal-bus-128) | [`can_valid`](../../hal/sitl/hal_sitl_bus.c#L711) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-129](SDD-LLR.md#llr-hal-bus-129) | [`can_send`](../../hal/sitl/hal_sitl_bus.c#L740) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-130](SDD-LLR.md#llr-hal-bus-130) | [`ccdl_event`](../../hal/sitl/hal_sitl_bus.c#L776) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-131](SDD-LLR.md#llr-hal-bus-131) | [`ccdl_drain`](../../hal/sitl/hal_sitl_bus.c#L818) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-132](SDD-LLR.md#llr-hal-bus-132) | [`ain_sample`](../../hal/sitl/hal_sitl_bus.c#L850) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-133](SDD-LLR.md#llr-hal-bus-133) | [`mag_poll`](../../hal/sitl/hal_sitl_bus.c#L893) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-143](SDD-LLR.md#llr-hal-bus-143) | [`hal_sitl_imu_read`](../../hal/sitl/hal_sitl_bus.c#L1433) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-148](SDD-LLR.md#llr-hal-bus-148) | [`hal_sitl_inceptors_read`](../../hal/sitl/hal_sitl_bus.c#L1668) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-149](SDD-LLR.md#llr-hal-bus-149) | [`hal_sitl_rotor_read`](../../hal/sitl/hal_sitl_bus.c#L1708) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-152](SDD-LLR.md#llr-hal-bus-152) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L1810) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-153](SDD-LLR.md#llr-hal-bus-153) | [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L1853) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-156](SDD-LLR.md#llr-hal-bus-156) | [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L1961) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-100](SDD-LLR.md#llr-hal-bus-100) | [`flt_slot`](../../hal/sitl/hal_sitl_bus.c#L53) (hal_sitl_bus.c) | [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L305) |
+| [LLR-HAL-BUS-101](SDD-LLR.md#llr-hal-bus-101) | [`hal_sitl_bus_fault`](../../hal/sitl/hal_sitl_bus.c#L68) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L305) |
+| [LLR-HAL-BUS-102](SDD-LLR.md#llr-hal-bus-102) | [`hal_sitl_fault_count`](../../hal/sitl/hal_sitl_bus.c#L97) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-114](SDD-LLR.md#llr-hal-bus-114) | [`i2c_xfer`](../../hal/sitl/hal_sitl_bus.c#L295) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-118](SDD-LLR.md#llr-hal-bus-118) | [`a429_word_in`](../../hal/sitl/hal_sitl_bus.c#L389) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-119](SDD-LLR.md#llr-hal-bus-119) | [`a429_drain`](../../hal/sitl/hal_sitl_bus.c#L446) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-120](SDD-LLR.md#llr-hal-bus-120) | [`label_fresh`](../../hal/sitl/hal_sitl_bus.c#L471) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-125](SDD-LLR.md#llr-hal-bus-125) | [`can_frame_in`](../../hal/sitl/hal_sitl_bus.c#L593) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-126](SDD-LLR.md#llr-hal-bus-126) | [`can_drain`](../../hal/sitl/hal_sitl_bus.c#L649) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-127](SDD-LLR.md#llr-hal-bus-127) | [`can_fresh`](../../hal/sitl/hal_sitl_bus.c#L689) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-128](SDD-LLR.md#llr-hal-bus-128) | [`can_valid`](../../hal/sitl/hal_sitl_bus.c#L711) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-129](SDD-LLR.md#llr-hal-bus-129) | [`can_send`](../../hal/sitl/hal_sitl_bus.c#L740) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-130](SDD-LLR.md#llr-hal-bus-130) | [`ccdl_event`](../../hal/sitl/hal_sitl_bus.c#L776) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-131](SDD-LLR.md#llr-hal-bus-131) | [`ccdl_drain`](../../hal/sitl/hal_sitl_bus.c#L818) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-132](SDD-LLR.md#llr-hal-bus-132) | [`ain_sample`](../../hal/sitl/hal_sitl_bus.c#L850) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-133](SDD-LLR.md#llr-hal-bus-133) | [`mag_poll`](../../hal/sitl/hal_sitl_bus.c#L893) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-143](SDD-LLR.md#llr-hal-bus-143) | [`hal_sitl_imu_read`](../../hal/sitl/hal_sitl_bus.c#L1433) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-148](SDD-LLR.md#llr-hal-bus-148) | [`hal_sitl_inceptors_read`](../../hal/sitl/hal_sitl_bus.c#L1668) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-149](SDD-LLR.md#llr-hal-bus-149) | [`hal_sitl_rotor_read`](../../hal/sitl/hal_sitl_bus.c#L1708) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-152](SDD-LLR.md#llr-hal-bus-152) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L1810) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-153](SDD-LLR.md#llr-hal-bus-153) | [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L1853) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-156](SDD-LLR.md#llr-hal-bus-156) | [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L1961) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 | [LLR-HAL-BUS-158](SDD-LLR.md#llr-hal-bus-158) | [`fram_access`](../../hal/sitl/hal_sitl_bus.c#L2025) (hal_sitl_bus.c) | *none* |
-| [LLR-HAL-BUS-161](SDD-LLR.md#llr-hal-bus-161) | [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2095) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-161](SDD-LLR.md#llr-hal-bus-161) | [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2095) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 
 ### HLR-HAL-036 Continuous built-in test of the buses
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-103](SDD-LLR.md#llr-hal-bus-103) | [`hal_sitl_cbit_name`](../../hal/sitl/hal_sitl_bus.c#L109) (hal_sitl_bus.c) | [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L285) |
-| [LLR-HAL-BUS-104](SDD-LLR.md#llr-hal-bus-104) | [`hal_sitl_cbit_period`](../../hal/sitl/hal_sitl_bus.c#L121) (hal_sitl_bus.c) | [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L285) |
-| [LLR-HAL-BUS-134](SDD-LLR.md#llr-hal-bus-134) | [`cb_run`](../../hal/sitl/hal_sitl_bus.c#L941) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-135](SDD-LLR.md#llr-hal-bus-135) | [`cb_due`](../../hal/sitl/hal_sitl_bus.c#L977) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-136](SDD-LLR.md#llr-hal-bus-136) | [`cbit_a429`](../../hal/sitl/hal_sitl_bus.c#L994) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-137](SDD-LLR.md#llr-hal-bus-137) | [`cbit_can`](../../hal/sitl/hal_sitl_bus.c#L1066) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-138](SDD-LLR.md#llr-hal-bus-138) | [`cbit_links`](../../hal/sitl/hal_sitl_bus.c#L1160) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-140](SDD-LLR.md#llr-hal-bus-140) | [`cbit_board`](../../hal/sitl/hal_sitl_bus.c#L1257) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-142](SDD-LLR.md#llr-hal-bus-142) | [`hal_sitl_bus_service`](../../hal/sitl/hal_sitl_bus.c#L1379) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-103](SDD-LLR.md#llr-hal-bus-103) | [`hal_sitl_cbit_name`](../../hal/sitl/hal_sitl_bus.c#L109) (hal_sitl_bus.c) | [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L305) |
+| [LLR-HAL-BUS-104](SDD-LLR.md#llr-hal-bus-104) | [`hal_sitl_cbit_period`](../../hal/sitl/hal_sitl_bus.c#L121) (hal_sitl_bus.c) | [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L305) |
+| [LLR-HAL-BUS-134](SDD-LLR.md#llr-hal-bus-134) | [`cb_run`](../../hal/sitl/hal_sitl_bus.c#L941) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-135](SDD-LLR.md#llr-hal-bus-135) | [`cb_due`](../../hal/sitl/hal_sitl_bus.c#L977) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-136](SDD-LLR.md#llr-hal-bus-136) | [`cbit_a429`](../../hal/sitl/hal_sitl_bus.c#L994) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-137](SDD-LLR.md#llr-hal-bus-137) | [`cbit_can`](../../hal/sitl/hal_sitl_bus.c#L1066) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-138](SDD-LLR.md#llr-hal-bus-138) | [`cbit_links`](../../hal/sitl/hal_sitl_bus.c#L1160) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-140](SDD-LLR.md#llr-hal-bus-140) | [`cbit_board`](../../hal/sitl/hal_sitl_bus.c#L1257) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-142](SDD-LLR.md#llr-hal-bus-142) | [`hal_sitl_bus_service`](../../hal/sitl/hal_sitl_bus.c#L1379) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 
 ### HLR-HAL-037 Wrap-around tests
 
-Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211)
+Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-134](SDD-LLR.md#llr-hal-bus-134) | [`cb_run`](../../hal/sitl/hal_sitl_bus.c#L941) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-136](SDD-LLR.md#llr-hal-bus-136) | [`cbit_a429`](../../hal/sitl/hal_sitl_bus.c#L994) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-137](SDD-LLR.md#llr-hal-bus-137) | [`cbit_can`](../../hal/sitl/hal_sitl_bus.c#L1066) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L263) |
-| [LLR-HAL-BUS-138](SDD-LLR.md#llr-hal-bus-138) | [`cbit_links`](../../hal/sitl/hal_sitl_bus.c#L1160) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-141](SDD-LLR.md#llr-hal-bus-141) | [`maint_send`](../../hal/sitl/hal_sitl_bus.c#L1342) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
+| [LLR-HAL-BUS-134](SDD-LLR.md#llr-hal-bus-134) | [`cb_run`](../../hal/sitl/hal_sitl_bus.c#L941) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-136](SDD-LLR.md#llr-hal-bus-136) | [`cbit_a429`](../../hal/sitl/hal_sitl_bus.c#L994) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-137](SDD-LLR.md#llr-hal-bus-137) | [`cbit_can`](../../hal/sitl/hal_sitl_bus.c#L1066) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L283) |
+| [LLR-HAL-BUS-138](SDD-LLR.md#llr-hal-bus-138) | [`cbit_links`](../../hal/sitl/hal_sitl_bus.c#L1160) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-141](SDD-LLR.md#llr-hal-bus-141) | [`maint_send`](../../hal/sitl/hal_sitl_bus.c#L1342) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
 
 ### HLR-HAL-038 Board monitoring
 
-Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211), [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
+Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231), [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-139](SDD-LLR.md#llr-hal-bus-139) | [`nvm_page_check`](../../hal/sitl/hal_sitl_bus.c#L1218) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-140](SDD-LLR.md#llr-hal-bus-140) | [`cbit_board`](../../hal/sitl/hal_sitl_bus.c#L1257) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
+| [LLR-HAL-BUS-139](SDD-LLR.md#llr-hal-bus-139) | [`nvm_page_check`](../../hal/sitl/hal_sitl_bus.c#L1218) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-140](SDD-LLR.md#llr-hal-bus-140) | [`cbit_board`](../../hal/sitl/hal_sitl_bus.c#L1257) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
 
 ### HLR-HAL-039 Raw sensor and drive-train data
 
-Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97), [`t_arinc825`](../../tests/unit/test_buses.c#L169), [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
+Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`t_arinc825`](../../tests/unit/test_buses.c#L169), [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-BUS-124](SDD-LLR.md#llr-hal-bus-124) | [`can_ext`](../../hal/sitl/hal_sitl_bus.c#L532) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
-| [LLR-HAL-BUS-133](SDD-LLR.md#llr-hal-bus-133) | [`mag_poll`](../../hal/sitl/hal_sitl_bus.c#L893) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L211) |
-| [LLR-HAL-BUS-145](SDD-LLR.md#llr-hal-bus-145) | [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1537) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L97) |
+| [LLR-HAL-BUS-124](SDD-LLR.md#llr-hal-bus-124) | [`can_ext`](../../hal/sitl/hal_sitl_bus.c#L532) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
+| [LLR-HAL-BUS-133](SDD-LLR.md#llr-hal-bus-133) | [`mag_poll`](../../hal/sitl/hal_sitl_bus.c#L893) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L231) |
+| [LLR-HAL-BUS-145](SDD-LLR.md#llr-hal-bus-145) | [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1537) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115) |
 
 ### HLR-FCS-001 Partitioned lane software
 

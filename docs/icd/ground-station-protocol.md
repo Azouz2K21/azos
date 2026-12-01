@@ -51,7 +51,9 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true},{"level":"CAUTION","text":"FCC LANE B","new":false}],
  "annunc":{"master_warning":true,"master_caution":false,"aural":"ENG 1 FAIL"},
  "maint":{"active":false,"ibit":"IDLE","ibit_progress":0,"rig":""},
- "injected":["ahrs B bias 10"],
+ "injected":["ahrs B bias 10","bus can B ber 0.001"],
+ "bus_cbit":[{"lane":"A","tests":[{"id":0,"name":"A429 parity rate","period_ms":1000,"last_s":12.000,
+              "runs":12,"fails":0,"level":0,"detail":0}]}],
  "scenario":{"active":true,"id":"eng1_fail_cruise","name":"Engine 1 failure in cruise",
              "t":3.7,"pending":1,"next":11.3},
  "env":{"wind_from":230,"wind_speed":16,"turb":0.6,"shear":0.16,"gust_amp":10,"gust_period":5,
@@ -83,6 +85,43 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `cloud_cover` and `rain` (0..1), `hour` the local time. `dens_alt` (m) and `sigma` (density
   ratio) are at the aircraft. `microburst` is its centre (north and east, m), core radius (m)
   and peak downdraft (m/s), or `null`.
+- `injected`: every active injected fault as its command text (sensor faults without the
+  `fault` prefix; bus faults as `bus <bus> <lane> <fault> [value]`).
+- `bus_cbit`: the continuous built-in test results of each lane
+  (`docs/icd/avionics-buses.md` section 9). Each test has `id` (0-16), `name`, `period_ms`,
+  `last_s` (simulation time of the last run), `runs`, `fails` (runs that failed), `level`
+  (0 pass, 1 warning, 2 fail) and `detail` (the measured value or channel of the last
+  non-passing run).
+
+### `bus` (5 Hz, only while a client watches a lane with `bus watch`)
+
+```json
+{"type":"bus","t":12.3,"lane":"B",
+ "buses":[{"name":"can","kind":"CAN","load":0.4512,"fps":3485.0,"frames":41820,"errors":0,"fault":""}],
+ "can":{"tec":0,"rec":0,"bus_off":false,"tx_queue":0},
+ "ids":[{"count":1968,"rate":160.0,"f":[12.2969,"can","08DA0801","FC 16 BA E2",4,"servo command 0: position -0.54 ...",0]}],
+ "log":[[12.2969,"can","08DA0801","FC 16 BA E2",4,"servo command 0: position -0.54 ...",0]],
+ "hal_faults":[{"code":"0x0201","name":"CAN E2E CRC","count":3}],
+ "hal_log":[{"t":12.1,"code":"0x0201","name":"CAN E2E CRC","sev":1,"src":2,"file":"hal_sitl_bus.c",
+             "func":"can_drain","line":812,"detail":4}],
+ "cbit":{"lane":"B","tests":[...]}}
+```
+
+- `buses`: one entry per bus of the lane (`ahrs`, `adc`, `ra`, `gnss`, `wrap`, `can`, `ccdl`,
+  `imu`, `ain`, `mag`, `i2c`, `board`, `din`). `load` is the fraction of the bus time used in
+  the last second. `fps` is frames per second. `frames` and `errors` count since start-up.
+  `fault` is the injected fault, or empty.
+- `can`: the lane's CAN controller: transmit and receive error counters, bus-off, frames
+  waiting to be sent.
+- A frame is `[t, bus, id, hex, length, decoded, error]`. `id` is the octal label (ARINC 429),
+  8 hex digits (CAN), `<lane> ch<n>` (CCDL), `<addr>:<reg>` (I2C) or `CS<n>` (SPI). `error`
+  is 1 for a frame received with an error (parity, error frame, bad FCS).
+- `ids`: the latest good frame of each identifier on this lane, with its count and rate.
+- `log`: at most 250 frames of this lane recorded since the last message.
+- `hal_faults`: the lane's HAL bus fault counters (non-zero only).
+- `hal_log`: the newest 24 HAL fault records (time, code, severity, source, file, function,
+  line, detail).
+- `cbit`: the lane's CBIT results, as in `status.bus_cbit`.
 
 ### `scenarios` (sent on connect and in reply to `scn list`)
 
@@ -128,7 +167,10 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow>` | Actuator fault |
 | `fault tr <drive\|none>` | Tail rotor drive failure: the tail rotor stops giving thrust |
 | `fault random` | One failure picked at random (engine, hydraulics, tail rotor drive, lane, sensor, actuator) |
-| `fault clear` | Remove every injected fault |
+| `fault clear` | Remove every injected fault, bus faults included |
+| `bus <bus> <lane> <fault> [value]` | Avionics bus fault (`docs/icd/avionics-buses.md` section 10). `bus`: `ahrs`, `adc`, `ra`, `gnss`, `wrap` (ARINC 429); `can`; `ccdl`; `imu`, `ain`, `mag` (SPI); `i2c`; `board`; `din`. `fault`: `ber [rate]` (1e-3), `drop [fraction]` (0.5), `babble [p]` (0.5), `stuck`, `label`, `ssm`, `sdi`, `off`, `busoff`, `crc`, `rci`, `dlc`, `echo`, `nack [fraction]` (1), `temp [deg_C]` (110), `volt [V]` (20), `current [A]` (3.5), `fram [page]` (7), `switch <1\|2>`. Each bus accepts only its own faults. `none` restores the bus. |
+| `bus clear` | Remove every bus fault |
+| `bus watch <A\|B\|C>` / `bus watch off` | Start or stop the `bus` monitor stream for one lane |
 | `env wind <from_deg> <speed_mps> <turbulence_0_to_1>` | Wind at 10 m |
 | `env shear <exponent>` | Wind shear: speed x (height / 10 m)^exponent, from 10 m to 300 m (0.14 open ground, 0.25 towns) |
 | `env gust <amplitude_mps> [period_s]` | Discrete gusts |

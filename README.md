@@ -159,6 +159,14 @@ relay; lanes A and C keep flying. The chart compares each lane's servo command w
 
 ![FCS tab: lane B failed and disengaged](docs/images/lanes.png)
 
+**Avionics buses.** The BUS tab shows the frames on one lane's buses with their decoded values,
+the load and error count of each bus, the CAN controller state, the continuous built-in test
+results of all three lanes and the HAL fault records. It can also inject bus faults. Here lane
+B's CAN bus has a bit error rate of 2e-3 and its AHRS line 1e-2. Error frames are shown in red,
+the controller is error passive, and the A429 parity CBIT test has failed on lane B only.
+
+![BUS tab: bus faults injected on lane B](docs/images/buses.png)
+
 ## What is inside
 
 ```
@@ -232,6 +240,33 @@ time and serves the
 ground station (`groundstation/`) over the WebSocket protocol in
 `docs/icd/ground-station-protocol.md`.
 
+**Avionics buses** (`hal/drivers/`, `sim/devices/`, ICD in `docs/icd/avionics-buses.md`). The
+lanes reach their sensors, actuators, engines and each other through bit-exact protocol
+messages:
+
+- *ARINC 429*: AHRS, air data (including raw pitot and static pressure, TAT, OAT and probe
+  heat), radar altimeter and GNSS, with label, SDI, SSM and parity checks. The FCC also
+  transmits a maintenance word, which comes back on a wrap-around receiver.
+- *CAN 2.0B with ARINC 825 identifiers*: one 1 Mbit/s bus per lane. It carries the actuator
+  motor control electronics (MCE, one channel per lane on each actuator), the engine interface
+  units (N1, N2, TOT, torque, oil, vibration, fuel flow and pressure), the drive-train monitor
+  (gearbox oil, chips, vibration) and fuel quantity. Every payload has an end-to-end CRC-8 and
+  an alive counter.
+- *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422.
+- *Board buses*: an SPI IMU burst with checksum (temperature, diagnostics, self-test), an SPI
+  ADC and magnetometer with CRC-16, I2C TMP117, INA226 and FRAM, plus discretes.
+
+The drivers are airborne code: fixed-width types, byte-by-byte encoding and no dynamic memory.
+The simulator models the timing: bit-level CAN arbitration with stuffing and error counters,
+word times, latency and bus load. The SITL HAL decodes the real frames, and receive-side
+errors drive the validity flags.
+
+Every detection reports its own fault code, with time, severity, source, file, function, line
+and detail. Seventeen continuous built-in tests watch error rates, refresh, wrap-around, bus
+load, board temperature and power, and the NVM CRC. The command `bus <bus> <lane> <fault>`
+injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-off and more.
+`tests/scenarios/test_bus_faults.c` proves each check in closed loop.
+
 ## Build and test
 
 ```
@@ -262,9 +297,9 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 |---|---|
 | `kernel/` | AZOS kernel |
 | `ports/host/` | AZOS port for a desktop OS |
-| `hal/` | HAL interface and its SITL implementation |
+| `hal/` | HAL interface, its SITL implementation and the avionics bus drivers (`hal/drivers/`) |
 | `apps/fcs/` | Flight control software; `lanes/` holds the three control-law implementations |
-| `sim/` | Helicopter model, simulation backplane, WebSocket server, `azos_sitl` |
+| `sim/` | Helicopter model, simulation backplane, bus device models (`sim/devices/`), WebSocket server, `azos_sitl` |
 | `groundstation/` | Browser ground station |
 | `scenarios/` | Scenario files for the SCENARIOS tab and `--scenario` |
 | `tests/` | Unit tests and closed-loop scenario tests |
