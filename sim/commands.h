@@ -16,6 +16,9 @@
  *    `env vis <m>`, `env cloud <base m> <cover 0..1>`, `env rain <0..1>`, `env time <hour>`,
  *    `env microburst <n> <e> [radius] [downdraft]`, `env microburst ahead <distance m>
  *    [radius] [downdraft]`, `env microburst off`, `env preset <name>`, `env reset`.
+ *  - Real world: `geo origin <lat> <lon> <elev m> [name]` (origin of north and east, field
+ *    elevation, terrain grid from the terrain folder when one matches; the aircraft is reset on
+ *    the ground at the origin), `geo terrain <file>|off`.
  *  - Time: `at <s> <command>`, `at <s1>..<s2> <command>` (random time in the window),
  *    `at clear`.
  *  - Missions: `route clear`, `route add <n> <e> <alt> <spd> [flyby|flyover|hover|land]`,
