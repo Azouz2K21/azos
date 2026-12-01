@@ -192,7 +192,8 @@
  *
  * @llr LLR-HAL-CAT-001 The BP_FLT_* codes and BP_FAULTS shall define every fault of
  *      faults/hal_bus.ini with the code written there, and BP_FAULTS shall list them in its order
- *      with their severity and text.
+ *      with their severity and text. BP_FAULTS_MAINT shall list the same faults in the same order
+ *      with their maintenance message.
  * @trace HLR-AZOS-061
  */
 #define BP_FAULTS(X)                                                                               \
@@ -337,5 +338,116 @@
       "CBIT: lane current above the failure limit")                                                \
     X(BP_FLT_CB_NVM, 0x0716u, AZOS_SEV_CAUTION,                                                    \
       "CBIT: FRAM page read-back CRC differs or unreadable")
+
+/**
+ * The codes above as X(name, code, maintenance message): the name the maintenance port, the
+ * maintenance page and the bus monitor show (maint in faults/hal_bus.ini).
+ */
+#define BP_FAULTS_MAINT(X)                                                                         \
+    X(BP_FLT_NULL_ENG_MON, 0x0001u, "engine mon NULL")                                             \
+    X(BP_FLT_NULL_DRIVETRAIN, 0x0002u, "drive train NULL")                                         \
+    X(BP_FLT_NULL_FUEL, 0x0003u, "fuel NULL")                                                      \
+    X(BP_FLT_NULL_MAG, 0x0004u, "mag NULL")                                                        \
+    X(BP_FLT_NULL_ROUTE, 0x0005u, "route NULL")                                                    \
+    X(BP_FLT_BUS_SEND_PARAM, 0x0006u, "bus send arg")                                              \
+    X(BP_FLT_MAINT_SEND_PARAM, 0x0007u, "maint send NULL")                                         \
+    X(BP_FLT_MAINT_FULL, 0x0008u, "maint replies full")                                            \
+    X(BP_FLT_BIT_RAM, 0x0009u, "RAM test")                                                         \
+    X(BP_FLT_BIT_ROM_PARAM, 0x000Au, "ROM test NULL")                                              \
+    X(BP_FLT_BIT_WDG, 0x000Bu, "watchdog test")                                                    \
+    X(BP_FLT_CUE_REJECT, 0x000Cu, "cue rejected")                                                  \
+    X(BP_FLT_NULL_IMU, 0x000Du, "IMU NULL")                                                        \
+    X(BP_FLT_NULL_AHRS, 0x000Eu, "AHRS NULL")                                                      \
+    X(BP_FLT_NULL_AIR, 0x000Fu, "air data NULL")                                                   \
+    X(BP_FLT_NULL_RADALT, 0x0010u, "radalt NULL")                                                  \
+    X(BP_FLT_NULL_GNSS, 0x0011u, "GNSS NULL")                                                      \
+    X(BP_FLT_NULL_INCEPTORS, 0x0012u, "inceptors NULL")                                            \
+    X(BP_FLT_NULL_ROTOR, 0x0013u, "rotor NULL")                                                    \
+    X(BP_FLT_NULL_ENGINE, 0x0014u, "engine NULL")                                                  \
+    X(BP_FLT_NULL_ACT_FB, 0x0015u, "servo feedback NULL")                                          \
+    X(BP_FLT_NULL_POWER, 0x0016u, "power NULL")                                                    \
+    X(BP_FLT_NULL_COCKPIT, 0x0017u, "cockpit NULL")                                                \
+    X(BP_FLT_NULL_ACT_CMD, 0x0018u, "servo command NULL")                                          \
+    X(BP_FLT_NULL_ENGINE_CMD, 0x0019u, "engine command NULL")                                      \
+    X(BP_FLT_CCDL_SEND_PARAM, 0x001Au, "CCDL send arg")                                            \
+    X(BP_FLT_CCDL_RECV_PARAM, 0x001Bu, "CCDL receive arg")                                         \
+    X(BP_FLT_NULL_NVM, 0x001Cu, "NVM NULL")                                                        \
+    X(BP_FLT_NULL_ANNUNC, 0x001Du, "annunciators NULL")                                            \
+    X(BP_FLT_BIT_IO, 0x001Eu, "I/O test")                                                          \
+    X(BP_FLT_A429_PARITY, 0x0101u, "A429 parity")                                                  \
+    X(BP_FLT_A429_SDI, 0x0102u, "A429 SDI")                                                        \
+    X(BP_FLT_A429_SSM, 0x0103u, "A429 SSM fail")                                                   \
+    X(BP_FLT_A429_TIMEOUT, 0x0104u, "A429 timeout")                                                \
+    X(BP_FLT_A429_BCD, 0x0105u, "A429 BCD digit")                                                  \
+    X(BP_FLT_A429_LABEL, 0x0106u, "A429 unknown label")                                            \
+    X(BP_FLT_A429_OVERRUN, 0x0107u, "A429 FIFO overrun")                                           \
+    X(BP_FLT_A429_TXFULL, 0x0108u, "A429 TX full")                                                 \
+    X(BP_FLT_GNSS_TEAR, 0x0109u, "GNSS torn fix")                                                  \
+    X(BP_FLT_CAN_E2E_CRC, 0x0201u, "CAN E2E CRC")                                                  \
+    X(BP_FLT_CAN_E2E_REP, 0x0202u, "CAN E2E repeated")                                             \
+    X(BP_FLT_CAN_E2E_SEQ, 0x0203u, "CAN E2E sequence")                                             \
+    X(BP_FLT_CAN_ID, 0x0204u, "CAN unknown ID")                                                    \
+    X(BP_FLT_CAN_RCI, 0x0205u, "CAN wrong RCI")                                                    \
+    X(BP_FLT_CAN_DLC, 0x0206u, "CAN wrong DLC")                                                    \
+    X(BP_FLT_CAN_TIMEOUT, 0x0207u, "CAN timeout")                                                  \
+    X(BP_FLT_CAN_BUSOFF, 0x0208u, "CAN bus-off")                                                   \
+    X(BP_FLT_CAN_OVERRUN, 0x0209u, "CAN FIFO overrun")                                             \
+    X(BP_FLT_CAN_TXFULL, 0x020Au, "CAN TX full")                                                   \
+    X(BP_FLT_CAN_STATUS, 0x020Bu, "CAN node invalid")                                              \
+    X(BP_FLT_CAN_PASSIVE, 0x020Cu, "CAN error passive")                                            \
+    X(BP_FLT_CAN_E2E_LOST, 0x020Du, "CAN E2E lost")                                                \
+    X(BP_FLT_CAN_BUSERR, 0x020Eu, "CAN bus error")                                                 \
+    X(BP_FLT_CAN_ROUTE, 0x020Fu, "route segment")                                                  \
+    X(BP_FLT_CAN_ROUTE_LEN, 0x0210u, "route length")                                               \
+    X(BP_FLT_CCDL_FCS, 0x0301u, "CCDL FCS")                                                        \
+    X(BP_FLT_CCDL_ABORT, 0x0302u, "CCDL abort")                                                    \
+    X(BP_FLT_CCDL_ADDR, 0x0303u, "CCDL address")                                                   \
+    X(BP_FLT_CCDL_FORMAT, 0x0304u, "CCDL format")                                                  \
+    X(BP_FLT_CCDL_RXOVR, 0x0305u, "CCDL RX overrun")                                               \
+    X(BP_FLT_CCDL_TXFULL, 0x0306u, "CCDL TX full")                                                 \
+    X(BP_FLT_CCDL_SHORT, 0x0307u, "CCDL short frame")                                              \
+    X(BP_FLT_CCDL_RX_SIZE, 0x0308u, "CCDL RX too long")                                            \
+    X(BP_FLT_IMU_XFER, 0x0401u, "IMU transfer")                                                    \
+    X(BP_FLT_IMU_SUM, 0x0402u, "IMU checksum")                                                     \
+    X(BP_FLT_IMU_DIAG, 0x0403u, "IMU diagnostic")                                                  \
+    X(BP_FLT_IMU_STALE, 0x0404u, "IMU stale")                                                      \
+    X(BP_FLT_AIN_XFER, 0x0411u, "ADC transfer")                                                    \
+    X(BP_FLT_AIN_CRC, 0x0412u, "ADC CRC")                                                          \
+    X(BP_FLT_AIN_STATUS, 0x0413u, "ADC status")                                                    \
+    X(BP_FLT_AIN_EXC, 0x0414u, "RVDT excitation")                                                  \
+    X(BP_FLT_MAG_XFER, 0x0415u, "MAG transfer")                                                    \
+    X(BP_FLT_MAG_CRC, 0x0416u, "MAG CRC")                                                          \
+    X(BP_FLT_MAG_STATUS, 0x0417u, "MAG status")                                                    \
+    X(BP_FLT_I2C_NACK, 0x0501u, "I2C NACK")                                                        \
+    X(BP_FLT_I2C_RETRY, 0x0502u, "I2C retry")                                                      \
+    X(BP_FLT_I2C_RANGE, 0x0503u, "VBUS range")                                                     \
+    X(BP_FLT_I2C_AGREE, 0x0504u, "VBUS disagree")                                                  \
+    X(BP_FLT_I2C_ID, 0x0505u, "I2C device ID")                                                     \
+    X(BP_FLT_I2C_TEMP, 0x0506u, "temp implausible")                                                \
+    X(BP_FLT_NVM_RANGE, 0x0507u, "NVM range")                                                      \
+    X(BP_FLT_DIN_SWITCH, 0x0601u, "engine switch")                                                 \
+    X(BP_FLT_NR_SIGNAL, 0x0602u, "NR no signal")                                                   \
+    X(BP_FLT_CB_A429_PARITY, 0x0701u, "CBIT A429 parity")                                          \
+    X(BP_FLT_CB_A429_SSM, 0x0702u, "CBIT A429 SSM")                                                \
+    X(BP_FLT_CB_A429_REFRESH, 0x0703u, "CBIT A429 refresh")                                        \
+    X(BP_FLT_CB_A429_WRAP, 0x0704u, "CBIT A429 wrap")                                              \
+    X(BP_FLT_CB_CAN_PASSIVE, 0x0705u, "CBIT CAN passive")                                          \
+    X(BP_FLT_CB_CAN_BUSOFF, 0x0706u, "CBIT CAN bus-off")                                           \
+    X(BP_FLT_CB_CAN_E2E, 0x0707u, "CBIT CAN E2E")                                                  \
+    X(BP_FLT_CB_CAN_REFRESH, 0x0708u, "CBIT CAN refresh")                                          \
+    X(BP_FLT_CB_CAN_LOAD, 0x0709u, "CBIT CAN load")                                                \
+    X(BP_FLT_CB_CAN_WRAP, 0x070Au, "CBIT CAN wrap")                                                \
+    X(BP_FLT_CB_CCDL, 0x070Bu, "CBIT CCDL")                                                        \
+    X(BP_FLT_CB_IMU, 0x070Cu, "CBIT IMU")                                                          \
+    X(BP_FLT_CB_AIN, 0x070Du, "CBIT ADC")                                                          \
+    X(BP_FLT_CB_MAG, 0x070Eu, "CBIT MAG")                                                          \
+    X(BP_FLT_CB_I2C, 0x070Fu, "CBIT I2C")                                                          \
+    X(BP_FLT_CB_TEMP_WARN, 0x0710u, "CBIT temp warn")                                              \
+    X(BP_FLT_CB_TEMP_FAIL, 0x0711u, "CBIT temp fail")                                              \
+    X(BP_FLT_CB_VOLT_WARN, 0x0712u, "CBIT volt warn")                                              \
+    X(BP_FLT_CB_VOLT_FAIL, 0x0713u, "CBIT volt fail")                                              \
+    X(BP_FLT_CB_CUR_WARN, 0x0714u, "CBIT current warn")                                            \
+    X(BP_FLT_CB_CUR_FAIL, 0x0715u, "CBIT current fail")                                            \
+    X(BP_FLT_CB_NVM, 0x0716u, "CBIT NVM CRC")
 
 #endif /* BUS_FAULTS_H */

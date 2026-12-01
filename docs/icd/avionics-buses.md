@@ -516,20 +516,23 @@ with those in the latest command message of each other operating lane whose mess
   and the maintenance message FMS LANE DISAGREE. It clears in the first step without
   disagreement.
 
-### NVM fault log, layout version 2 (HLR-FCS-214)
+### NVM fault log, layout version 3 (HLR-FCS-214)
 
 Each lane's fault log is in its FRAM (I2C, §6), serialised byte by byte, little-endian
 (`apps/fcs/src/fcs_maint.c`, constants in `fcs_maint_params.h`).
 
 | Address | Bytes | Content |
 |---|---|---|
-| 0 | 20 | Header: marker `0x4C465A41` ("AZFL", u32), layout version 2 (u16), record count (u16), head slot (u16), power cycles (u16), next sequence number (u32), CRC-32 of bytes 0-15 |
-| 64 + 20 k | 20 | Record k (k = 0..255): sequence number (u32), time since power-up in 10 ms (u32), power cycle (u16), fault code (u16), detail (u8), flight phase (u8), law (u8), lane (u8), CRC-32 of bytes 0-15 |
+| 0 | 20 | Header: marker `0x4C465A41` ("AZFL", u32), layout version 3 (u16), record count (u16), head slot (u16), power cycles (u16), next sequence number (u32), CRC-32 of bytes 0-15 |
+| 64 + 28 k | 28 | Record k (k = 0..199): sequence number (u32), time since power-up in 10 ms (u32), power cycle (u16), fault code (u16), detail (u8), flight phase (u8), law (u8), lane (u8), site of the detection: source (u16, lane << 12 \| partition << 8 \| process, as in the AZOS fault log), file ID (u16, `azos_files.h`), CRC-16 of the function name (u16, CRC-16/CCITT-FALSE as in the AZOS fault log) and line (u16); CRC-32 of bytes 0-23 |
 
+The records end at byte 5663, before the AZOS fault-log window (`FCS_NVM_AZOS_LOG_ADDR`, 6400).
 FCS fault codes are 16-bit wherever they are stored or sent (fault table, this log, the
-maintenance text). At power-up a version 1 header (8-bit codes) keeps its power-cycle count and
-sequence number and its records are erased; any other version, a wrong marker or CRC, or an
-impossible count formats the log.
+maintenance text). At power-up a version 1 header (8-bit codes) or version 2 header (20-byte
+records without the site of the detection) keeps its power-cycle count and sequence number and
+its records are erased; any other version, a wrong marker or CRC, or an impossible count formats
+the log. The maintenance port lists the records (`faultlog`, two lines each:
+[ground-station-protocol.md](ground-station-protocol.md) `maint_reply`).
 
 ## 5. SPI devices (lane board)
 

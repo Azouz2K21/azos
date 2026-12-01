@@ -289,15 +289,15 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         if (a < 0 || n != CMD_FAULT_WORDS) return false;
         u = &w->acts.u[a];
         if (strcmp(mode, "none") == 0) {
-            w->act_fault[a] = 0;
+            w->act_fault[a] = HELI_ACTF_NONE;
             u->f_spool_jam = false;
             u->spool_jammed = false;
             u->xsec = 0.0;
             u->f_bypass[0] = u->f_bypass[1] = false;
         } else if (strcmp(mode, "jam") == 0) {
-            w->act_fault[a] = CMD_ACT_FAULT_JAM;
+            w->act_fault[a] = HELI_ACTF_JAM;
         } else if (strcmp(mode, "slow") == 0) {
-            w->act_fault[a] = CMD_ACT_FAULT_SLOW;
+            w->act_fault[a] = HELI_ACTF_SLOW;
         } else if (u->kind == ACT_KIND_EHSA && strcmp(mode, "spool") == 0) {
             u->f_spool_jam = true;
         } else if (u->kind == ACT_KIND_EHSA && strcmp(mode, "bypass1") == 0) {

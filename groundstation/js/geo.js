@@ -5,7 +5,9 @@
 // airports and missions. Conventions (shared by every module that uses them):
 //
 //   * Origin: { lat, lon (deg, WGS84), elev (m above mean sea level) }. Usually the departure
-//     airport or the helipad. The default is the simulator's own pad.
+//     airport or the helipad. The simulator's status gives it; until then the page uses the last
+//     origin it saw (kept in this browser), or none: originSource() says which, and nothing is
+//     shown or loaded at a place that is not known.
 //   * Horizontal: simulator (north, east) is the azimuthal-equidistant projection about the
 //     origin on a sphere of the Gaussian radius of curvature there. Distance and bearing from
 //     the origin are kept, so a route of a few hundred km stays within a few hundred metres.
@@ -23,10 +25,39 @@ export const R_MEAN = 6371008.8;
 const D2R = Math.PI / 180;
 const R2D = 180 / Math.PI;
 
-/** The simulator's pad when no airport is chosen: open country in the Netherlands, 0 m. */
+/** The simulation library's own pad (open country in the Netherlands, 0 m): the origin for the
+    arithmetic until one is known. It is never shown; the simulator starts at the last origin set
+    or at KSEA. */
 export const DEFAULT_ORIGIN = Object.freeze({ lat: 52.0, lon: 5.0, elev: 0, name: 'AZOS pad' });
 
-let origin = { ...DEFAULT_ORIGIN };
+/** localStorage key of the last origin this browser saw. */
+const SAVE_KEY = 'azos.geo.origin';
+
+/** A valid origin object, or null. */
+function validOrigin(o) {
+  if (!o || !Number.isFinite(o.lat) || !Number.isFinite(o.lon) || Math.abs(o.lat) > 90 || Math.abs(o.lon) > 180) return null;
+  return { lat: o.lat, lon: o.lon, elev: Number.isFinite(o.elev) ? o.elev : 0, name: typeof o.name === 'string' ? o.name : '' };
+}
+
+function loadSaved() {
+  try {
+    return validOrigin(JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'));
+  } catch {
+    return null;
+  }
+}
+
+function save(o) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(o));
+  } catch {
+    // no storage (private window, blocked): the next page load waits for the simulator
+  }
+}
+
+const saved = loadSaved();
+let origin = saved || { ...DEFAULT_ORIGIN };
+let source = saved ? 'saved' : ''; // '' not known yet, 'saved' this browser's last one, 'set' current
 let gaussR = gaussianRadius(origin.lat);
 const listeners = new Set();
 
@@ -43,11 +74,32 @@ export function getOrigin() {
   return { ...origin };
 }
 
+/** Where the origin comes from: '' not known yet (the simulator has not said), 'saved' the last
+    one this browser saw (until the simulator says), 'set' from the simulator or the user. */
+export function originSource() {
+  return source;
+}
+
+/** Whether the origin is a real place (saved or set): the real worlds load only then. */
+export function originKnown() {
+  return source !== '';
+}
+
 /** Move the origin; listeners are told (the world reloads, routes are recomputed). */
 export function setOrigin(o) {
   if (!Number.isFinite(o.lat) || !Number.isFinite(o.lon)) throw new Error('origin needs lat and lon');
   origin = { lat: o.lat, lon: o.lon, elev: Number.isFinite(o.elev) ? o.elev : 0, name: o.name || '' };
   gaussR = gaussianRadius(origin.lat);
+  source = 'set';
+  save(origin);
+  for (const f of listeners) f(getOrigin());
+}
+
+/** The simulator reports the origin in use (the same place): it is now current. */
+export function confirmOrigin() {
+  if (source === 'set') return;
+  source = 'set';
+  save(origin);
   for (const f of listeners) f(getOrigin());
 }
 

@@ -73,6 +73,14 @@ $('#cam-btn').addEventListener('click', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.cycleCamera();
 });
+// glance at the panel in the cockpit view (P: tap to toggle, or hold; D-pad left on a gamepad)
+input.onGlance = () => scene.toggleGlance();
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyP' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.glanceKey(true);
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'KeyP') scene.glanceKey(false);
+});
 const camParam = new URLSearchParams(location.search).get('cam');
 if (camParam) {
   const i = ['chase', 'cockpit', 'orbit', 'tower'].indexOf(camParam.toLowerCase());

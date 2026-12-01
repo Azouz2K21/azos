@@ -6,6 +6,7 @@
 
 import { h, setText, setClass, storageGet, storageSet } from './util.js';
 import { faultInfo, faultName } from './fault_catalogue.js';
+import { FUNC_CRC_NONE, funcName } from './func_names.js';
 
 const LANES = ['A', 'B', 'C'];
 const PART_COL = ['#3ad7f5', '#ffb526', '#3ee45e', '#ff63e6', '#b48cff', '#ff8a3d', '#9be05a', '#f1f5f7'];
@@ -17,6 +18,7 @@ const CSS = `
 .os-pick { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 .os-lane { cursor: pointer; }
 .os-lane.sel { border-color: var(--cyan); }
+.os-lane .fv { white-space: normal; overflow-wrap: anywhere; }
 .os-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 6px; align-items: start; }
 .os-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .os-scroll { overflow-x: auto; }
@@ -78,8 +80,25 @@ function hex(v, n = 4) {
   return '0x' + (v >>> 0).toString(16).toUpperCase().padStart(n, '0');
 }
 
+/** Tooltips of the lane summary fields. */
+const LANE_FIELD_HINT = {
+  frames: 'Frame deadlines missed (a tick whose work ended more than the frame deadline after the backplane ' +
+    'released it, in real time) and frame overruns (ticks that came while the previous tick was running)',
+};
+
 function td(text, cls) {
   return h('td', cls ? { class: cls } : null, text);
+}
+
+/** Function cell of a fault record: the name a RAM record carries; for an NVM record (only the
+ *  CRC of the name kept) the name the generated table gives for its file and CRC
+ *  (func_names.js, tools/gen_func_names.py), the CRC in the tooltip; else the CRC. */
+function funcCell(r) {
+  if (r.func) return td(r.func, 'l');
+  if (r.func_crc === FUNC_CRC_NONE) return td('---', 'l dim');
+  const name = funcName(r.file, r.func_crc);
+  if (name) return h('td', { class: 'l', title: `from the CRC ${hex(r.func_crc)} of the record (NVM)` }, name);
+  return h('td', { class: 'l dim', title: 'function not in the table of tools/gen_func_names.py' }, 'crc ' + hex(r.func_crc));
 }
 
 function th(text, cls, title) {
@@ -161,9 +180,9 @@ export class OsView {
       const kv = h('div', { class: 'kv' });
       const f = {};
       for (const [k, label] of [['state', 'STATE'], ['sched', 'SCHEDULE'], ['load', 'LOAD %'], ['major', 'MAJOR'],
-        ['cbit', 'CBIT'], ['faults', 'FAULTS'], ['nvm', 'NVM LOG'], ['worst', 'WORST']]) {
+        ['frames', 'FRAMES'], ['cbit', 'CBIT'], ['faults', 'FAULTS'], ['nvm', 'NVM LOG'], ['worst', 'WORST']]) {
         f[k] = h('span', { class: 'fv' }, '---');
-        kv.append(h('span', { class: 'fk' }, label), f[k]);
+        kv.append(h('span', { class: 'fk', title: LANE_FIELD_HINT[k] }, label), f[k]);
       }
       const badge = h('span', { class: 'badge' }, '---');
       const el = h('div', { class: 'card os-lane', onclick: () => this.pick(i), title: `Show lane ${L}` },
@@ -339,6 +358,10 @@ export class OsView {
       setText(u.f.sched, o.sched.next !== o.sched.cur ? `${sname} → ${nname}` : String(sname));
       setText(u.f.load, `${(o.load / 10).toFixed(1)} / ${(o.load_max / 10).toFixed(1)}`);
       setText(u.f.major, String(o.major));
+      // frame timing (HLR-AZOS-070, os-timing.md): deadlines missed in real time, ticks that came
+      // while the previous tick's work was still running
+      setText(u.f.frames, `${o.deadline_misses ?? '---'} missed  ${o.frame_overruns ?? '---'} overrun`);
+      setClass(u.f.frames, 'fv' + (o.deadline_misses > 0 || o.frame_overruns > 0 ? ' os-bad' : ' os-good'));
       setText(u.f.cbit, `${pass} pass  ${fails} fail`);
       setClass(u.f.cbit, 'fv' + (fails ? ' os-bad' : ' os-good'));
       setText(u.f.faults, `${fl.active} active  ${fl.records} logged`);
@@ -497,7 +520,7 @@ export class OsView {
       (fl.nvm_depth ? `NVM ${fl.nvm_held}/${fl.nvm_depth} (${fl.nvm_records} written, ${fl.nvm_pending} pending, ${fl.nvm_errors} errors, ${fl.nvm_lost} lost)` : 'no NVM'));
     const row = (r) => h('tr', null,
       td((r.t_us / 1e6).toFixed(3), 'l'), td(r.sev, 'l os-sev-' + r.sev), td(hex(r.code), 'l'), faultCell(r),
-      td(this.source(r.src, lc), 'l'), td(r.file, 'l'), td(String(r.line)), td(r.func || 'crc ' + hex(r.func_crc), 'l'), detailCell(r));
+      td(this.source(r.src, lc), 'l'), td(r.file, 'l'), td(String(r.line)), funcCell(r), detailCell(r));
     const rows = fl.latest.map(row);
     if (!rows.length) rows.push(h('tr', null, h('td', { class: 'l dim', colspan: 9 }, 'No faults logged since the lane started.')));
     this.ui.flogBody.replaceChildren(...rows);

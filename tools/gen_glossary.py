@@ -178,7 +178,7 @@ CURATED_SIGNALS = {
     "fcs.servo_right": "Voted right servo command",
     "fcs.servo_tail": "Voted tail servo command",
     "fcs.eng{1,2}_state": "Engine control state of the FADEC (fcs_eng_state_t)",
-    "fcs.eng{1,2}_wf": "Fuel flow demand (0..1 of maximum, shown as kg/h with 1.0 = 220 kg/h)",
+    "fcs.eng{1,2}_wf": "Fuel flow demand (0..1 of maximum, shown as kg/h with 1.0 = DT_FF_MAX_KGH, 200 kg/h)",
     "fcs.eng{1,2}_abort": "Reason of the last start abort (fcs_abort_t)",
     "fcs.eng{1,2}_relights": "Automatic relight attempts since power-up",
     "fcs.cas_warn": "Number of active warnings",

@@ -663,13 +663,14 @@ static const prm_row_t k_param_rows[] = {
     { "LNP_MAINT_RSP_DEPTH", (double)(LNP_MAINT_RSP_DEPTH), 48.0, 8.0, 65535.0, 0 },
     { "LNP_PROC_STACK_BYTES", (double)(LNP_PROC_STACK_BYTES), 8192.0, 1.0, 4294967295.0, 0 },
     { "LOG_MAGIC", (double)(LOG_MAGIC), 1279679041.0, 0.0, 4294967295.0, 0 },
-    { "LOG_VERSION", (double)(LOG_VERSION), 2.0, 0.0, 4294967295.0, 0 },
+    { "LOG_VERSION", (double)(LOG_VERSION), 3.0, 0.0, 4294967295.0, 0 },
     { "LOG_VERSION_V1", (double)(LOG_VERSION_V1), 1.0, 0.0, 4294967295.0, 0 },
+    { "LOG_VERSION_V2", (double)(LOG_VERSION_V2), 2.0, 0.0, 4294967295.0, 0 },
     { "LOG_HDR_ADDR", (double)(LOG_HDR_ADDR), 0.0, 0.0, 4294967295.0, 0 },
     { "LOG_HDR_BYTES", (double)(LOG_HDR_BYTES), 20.0, 0.0, 4294967295.0, 0 },
     { "LOG_REC_ADDR", (double)(LOG_REC_ADDR), 64.0, 0.0, 4294967295.0, 0 },
-    { "LOG_REC_BYTES", (double)(LOG_REC_BYTES), 20.0, 0.0, 4294967295.0, 0 },
-    { "LOG_CAP", (double)(LOG_CAP), 256.0, 0.0, 4294967295.0, 0 },
+    { "LOG_REC_BYTES", (double)(LOG_REC_BYTES), 28.0, 0.0, 4294967295.0, 0 },
+    { "LOG_CAP", (double)(LOG_CAP), 200.0, 0.0, 4294967295.0, 0 },
     { "LOG_LIST", (double)(LOG_LIST), 20.0, 0.0, 4294967295.0, 0 },
     { "LOG_US_PER_CS", (double)(LOG_US_PER_CS), 10000.0, 0.0, 4294967295.0, 0 },
     { "LOG_CS_PER_S", (double)(LOG_CS_PER_S), 100.0, 0.0, 4294967295.0, 0 },
@@ -685,6 +686,7 @@ static const prm_row_t k_param_rows[] = {
     { "MNT_ROUND_HALF", (double)(MNT_ROUND_HALF), 0.5, 0.5, 0.5, 1 },
     { "MNT_DEC_STEP", (double)(MNT_DEC_STEP), 0.10000000149011612, 0.0, 1.0, 1 },
     { "MNT_HEX_DIGITS", (double)(MNT_HEX_DIGITS), 8.0, 8.0, 8.0, 0 },
+    { "MNT_HEX16_DIGITS", (double)(MNT_HEX16_DIGITS), 4.0, 1.0, 8.0, 0 },
     { "MNT_HEX_PREFIX", (double)(MNT_HEX_PREFIX), 2.0, 2.0, 2.0, 0 },
     { "MNT_NIBBLE_BITS", (double)(MNT_NIBBLE_BITS), 4.0, 4.0, 4.0, 0 },
     { "MNT_NIBBLE_MASK", (double)(MNT_NIBBLE_MASK), 15.0, 15.0, 15.0, 0 },
@@ -1797,8 +1799,6 @@ static const prm_row_t k_param_rows[] = {
     { "CMD_FAULT_OS_VALUE", (double)(CMD_FAULT_OS_VALUE), 4.0, 4.0, 4.0, 0 },
     { "CMD_FAULT_OS_MAX_US", (double)(CMD_FAULT_OS_MAX_US), 1000000.0, 1.0, 10000000.0, 0 },
     { "CMD_ENG_BLOWOUT_DIV", (double)(CMD_ENG_BLOWOUT_DIV), 5.0, 1.0, 1000.0, 0 },
-    { "CMD_ACT_FAULT_JAM", (double)(CMD_ACT_FAULT_JAM), 1.0, 1.0, 1.0, 0 },
-    { "CMD_ACT_FAULT_SLOW", (double)(CMD_ACT_FAULT_SLOW), 2.0, 2.0, 2.0, 0 },
     { "CMD_WIND_MAX_MPS", (double)(CMD_WIND_MAX_MPS), 40.0, 0.0, 1.0e308, 2 },
     { "CMD_SHEAR_MAX", (double)(CMD_SHEAR_MAX), 0.5, 0.0, 1.0, 2 },
     { "CMD_SHEAR_RATIO", (double)(CMD_SHEAR_RATIO), 10.0, 10.0, 10.0, 2 },
@@ -3001,8 +3001,7 @@ static const prm_row_t k_param_rows[] = {
     { "ST_ISA_LAPSE_K_PER_M", (double)(ST_ISA_LAPSE_K_PER_M), 0.0065, 0.0065, 0.0065, 2 },
     { "ST_KILO", (double)(ST_KILO), 1000.0, 1000.0, 1000.0, 2 },
     { "ST_PCT10_PER_PCT", (double)(ST_PCT10_PER_PCT), 10.0, 10.0, 10.0, 2 },
-    { "ST_WF_TO_KGH", (double)(ST_WF_TO_KGH), 220.0, 0.0, 1.0e308, 2 },
-    { "ST_MISCOMPARE_THR", (double)(ST_MISCOMPARE_THR), 0.05999999865889549, 0.0, 1.0, 1 },
+    { "ST_WF_TO_KGH", (double)(ST_WF_TO_KGH), 200.0, 0.0, 1.0e308, 2 },
     { "ST_BYPASS1_BIT", (double)(ST_BYPASS1_BIT), 1.0, 1.0, 1.0, 0 },
     { "ST_BYPASS2_BIT", (double)(ST_BYPASS2_BIT), 2.0, 2.0, 2.0, 0 },
     { "OS_JSON_CAP", (double)(OS_JSON_CAP), 131072.0, 4096.0, 16777216.0, 0 },
@@ -3035,6 +3034,9 @@ static const prm_row_t k_param_rows[] = {
     { "TERRAIN_ORIGIN_TOL_DEG", (double)(TERRAIN_ORIGIN_TOL_DEG), 0.0001, -1.0e308, 1.0e308, 2 },
     { "GEO_DEFAULT_LAT", (double)(GEO_DEFAULT_LAT), 52.0, -1.0e308, 1.0e308, 2 },
     { "GEO_DEFAULT_LON", (double)(GEO_DEFAULT_LON), 5.0, -1.0e308, 1.0e308, 2 },
+    { "GEO_START_LAT", (double)(GEO_START_LAT), 47.4638, -90.0, 90.0, 2 },
+    { "GEO_START_LON", (double)(GEO_START_LON), -122.308, -180.0, 180.0, 2 },
+    { "GEO_START_ELEV_M", (double)(GEO_START_ELEV_M), 132.0, -500.0, 9000.0, 2 },
     { "GEO_MAX_LAT_DEG", (double)(GEO_MAX_LAT_DEG), 89.0, -1.0e308, 1.0e308, 2 },
     { "GEO_MAX_LON_DEG", (double)(GEO_MAX_LON_DEG), 180.0, -1.0e308, 1.0e308, 2 },
     { "GEO_MIN_ELEV_M", (double)(GEO_MIN_ELEV_M), -500.0, -1.0e308, 1.0e308, 2 },
@@ -3106,6 +3108,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3038u
+#define PRM_ROWS 3040u
 
 #endif /* PARAMS_TABLE_H */

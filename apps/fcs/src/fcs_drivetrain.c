@@ -51,20 +51,6 @@ static const azos_u16 k_sys_persist[DTS_COUNT] = {
     FCS_HALF_FRAMES(FCS_DRV_DISCRETE_MS)     /* DTS_FUEL_SENS_RANGE */
 };
 
-/** Fault code of each per-engine detection (index DTE_*); the detail is the engine. */
-static const fcs_fault_t k_eng_fault[DTE_COUNT] = {
-    FLT_ENG_OIL_PRESS, FLT_ENG_OIL_TEMP, FLT_ENG_CHIP, FLT_ENG_N2_HIGH, FLT_ENG_OSP_TRIP,
-    FLT_ENG_FREEWHEEL, FLT_FUEL_PRESS, FLT_FUEL_FILTER, FLT_FUEL_PUMP, FLT_FUEL_XFER,
-    FLT_FUEL_LOW_LEVEL, FLT_ENG_MON_INVALID, FLT_ENG_MON_RANGE
-};
-
-/** Fault code of each aircraft detection (index DTS_*); the detail is 0. */
-static const fcs_fault_t k_sys_fault[DTS_COUNT] = {
-    FLT_MGB_OIL_PRESS, FLT_MGB_OIL_TEMP, FLT_MGB_CHIP, FLT_TGB_CHIP, FLT_TGB_OIL_TEMP,
-    FLT_VIB_MR_1R, FLT_VIB_MR_NR, FLT_VIB_TR_SHAFT, FLT_FUEL_LOW_QTY, FLT_FUEL_LEAK,
-    FLT_DT_SENS_INVALID, FLT_DT_SENS_RANGE, FLT_FUEL_SENS_INVALID, FLT_FUEL_SENS_RANGE
-};
-
 /**
  * @brief Bit of a detection.
  *
@@ -515,26 +501,62 @@ void fcs_dt_telemetry(const fcs_dt_t *d, const azos_f32 oil_press[HAL_ENGINES], 
 }
 
 /**
+ * @brief Whether a detection's bit is set in a detection word.
+ *
+ * @llr LLR-FCS-DRV-017 detected shall be true when bit k (LLR-FCS-DRV-001) of the word is set.
+ * @trace HLR-FCS-166
+ */
+static azos_bool detected(azos_u16 word, azos_u8 k)
+{
+    return (word & bit(k)) != 0u;
+}
+
+/**
  * @brief Report every drive-train detection as a fault (P2).
  *
  * @llr LLR-FCS-HLT-501 fcs_dt_report_faults shall set, for each engine and each per-engine
- *      detection, the fault of k_eng_fault with the engine as detail, and for each aircraft
- *      detection the fault of k_sys_fault with detail 0, active while the detection's bit is
+ *      detection, the fault of that detection with the engine as detail, and for each aircraft
+ *      detection the fault of that detection with detail 0, active while the detection's bit is
  *      set; each detection has its own fault code.
- * @trace HLR-FCS-166
+ * @llr LLR-FCS-DRV-018 Each detection shall be reported by its own FCS_FAULT_IF call, so that the
+ *      line of its fault record (fcs_fault_log.h) differs from that of every other detection and
+ *      the record names the detection point, the detail naming the engine.
+ * @trace HLR-FCS-166, HLR-FCS-215
  */
 void fcs_dt_report_faults(fcs_p2_t *p2, const fcs_dt_status_t *s)
 {
     azos_u8 i;
-    azos_u8 k;
+    azos_u16 y = s->sys;
     for (i = 0u; i < HAL_ENGINES; i++) {
-        for (k = 0u; k < (azos_u8)DTE_COUNT; k++) {
-            FCS_FAULT_IF(p2, k_eng_fault[k], i, (s->eng[i] & bit(k)) != 0u);
-        }
+        azos_u16 e = s->eng[i];
+        FCS_FAULT_IF(p2, FLT_ENG_OIL_PRESS, i, detected(e, (azos_u8)DTE_OIL_PRESS));
+        FCS_FAULT_IF(p2, FLT_ENG_OIL_TEMP, i, detected(e, (azos_u8)DTE_OIL_TEMP));
+        FCS_FAULT_IF(p2, FLT_ENG_CHIP, i, detected(e, (azos_u8)DTE_CHIP));
+        FCS_FAULT_IF(p2, FLT_ENG_N2_HIGH, i, detected(e, (azos_u8)DTE_N2_HIGH));
+        FCS_FAULT_IF(p2, FLT_ENG_OSP_TRIP, i, detected(e, (azos_u8)DTE_OSP_TRIP));
+        FCS_FAULT_IF(p2, FLT_ENG_FREEWHEEL, i, detected(e, (azos_u8)DTE_FREEWHEEL));
+        FCS_FAULT_IF(p2, FLT_FUEL_PRESS, i, detected(e, (azos_u8)DTE_FUEL_PRESS));
+        FCS_FAULT_IF(p2, FLT_FUEL_FILTER, i, detected(e, (azos_u8)DTE_FUEL_FILTER));
+        FCS_FAULT_IF(p2, FLT_FUEL_PUMP, i, detected(e, (azos_u8)DTE_FUEL_PUMP));
+        FCS_FAULT_IF(p2, FLT_FUEL_XFER, i, detected(e, (azos_u8)DTE_XFER_PUMP));
+        FCS_FAULT_IF(p2, FLT_FUEL_LOW_LEVEL, i, detected(e, (azos_u8)DTE_LOW_LEVEL));
+        FCS_FAULT_IF(p2, FLT_ENG_MON_INVALID, i, detected(e, (azos_u8)DTE_SENS_INVALID));
+        FCS_FAULT_IF(p2, FLT_ENG_MON_RANGE, i, detected(e, (azos_u8)DTE_SENS_RANGE));
     }
-    for (k = 0u; k < (azos_u8)DTS_COUNT; k++) {
-        FCS_FAULT_IF(p2, k_sys_fault[k], 0u, (s->sys & bit(k)) != 0u);
-    }
+    FCS_FAULT_IF(p2, FLT_MGB_OIL_PRESS, 0u, detected(y, (azos_u8)DTS_MGB_OIL_PRESS));
+    FCS_FAULT_IF(p2, FLT_MGB_OIL_TEMP, 0u, detected(y, (azos_u8)DTS_MGB_OIL_TEMP));
+    FCS_FAULT_IF(p2, FLT_MGB_CHIP, 0u, detected(y, (azos_u8)DTS_MGB_CHIP));
+    FCS_FAULT_IF(p2, FLT_TGB_CHIP, 0u, detected(y, (azos_u8)DTS_TGB_CHIP));
+    FCS_FAULT_IF(p2, FLT_TGB_OIL_TEMP, 0u, detected(y, (azos_u8)DTS_TGB_OIL_TEMP));
+    FCS_FAULT_IF(p2, FLT_VIB_MR_1R, 0u, detected(y, (azos_u8)DTS_VIB_1R));
+    FCS_FAULT_IF(p2, FLT_VIB_MR_NR, 0u, detected(y, (azos_u8)DTS_VIB_NR));
+    FCS_FAULT_IF(p2, FLT_VIB_TR_SHAFT, 0u, detected(y, (azos_u8)DTS_VIB_TR));
+    FCS_FAULT_IF(p2, FLT_FUEL_LOW_QTY, 0u, detected(y, (azos_u8)DTS_FUEL_LOW));
+    FCS_FAULT_IF(p2, FLT_FUEL_LEAK, 0u, detected(y, (azos_u8)DTS_FUEL_LEAK));
+    FCS_FAULT_IF(p2, FLT_DT_SENS_INVALID, 0u, detected(y, (azos_u8)DTS_DT_SENS_INVALID));
+    FCS_FAULT_IF(p2, FLT_DT_SENS_RANGE, 0u, detected(y, (azos_u8)DTS_DT_SENS_RANGE));
+    FCS_FAULT_IF(p2, FLT_FUEL_SENS_INVALID, 0u, detected(y, (azos_u8)DTS_FUEL_SENS_INVALID));
+    FCS_FAULT_IF(p2, FLT_FUEL_SENS_RANGE, 0u, detected(y, (azos_u8)DTS_FUEL_SENS_RANGE));
 }
 
 /**

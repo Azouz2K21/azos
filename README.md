@@ -59,6 +59,7 @@ The script builds `build/azos_sitl`, starts it, and opens the ground station at
 | Space | Autopilot off |
 | M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
 | V | Camera: chase, cockpit, orbit, tower (mouse drag orbits, or looks around in the cockpit; wheel zooms) |
+| P | Cockpit view: glance at the panel (all five displays) and back; tap to toggle, or hold |
 
 The page must have focus for the inputs to be sent.
 
@@ -78,6 +79,7 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 | □ (X) | Acknowledge MASTER WARNING and MASTER CAUTION |
 | △ (Y) | Collective to 0.5, the hold detent |
 | R1 (RB) | Camera |
+| D-pad left | Cockpit view: glance at the panel and back |
 | D-pad up | Engine switches one step up: OFF, IDLE, FLY |
 | D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
 | OPTIONS (Menu) | Pause / resume |
@@ -247,7 +249,12 @@ heliports (OurAirports) by ICAO or IATA code, name or city. Choose the spot: the
 reference point, a runway threshold or a helipad. With **ALIGN WITH RUNWAY** ticked the aircraft
 faces down the runway. **SET ORIGIN** moves the simulator's flat world there
 (`geo origin <lat> <lon> <elev_m> <name>`, see `docs/icd/ground-station-protocol.md`). The
-simulator resets on the ground at that spot, and the 3D view loads the place.
+simulator resets on the ground at that spot, and the 3D view loads the place. The simulator keeps
+the last origin you set in `geo_origin.cfg`, next to its NVM folder (`build/geo_origin.cfg` by
+default), and starts there next time; the first start, or one with no such file, is at
+Seattle-Tacoma (KSEA, 47.46380, -122.30800, 132 m). Scenario origins are not kept; delete the
+file to go back to KSEA. Until the simulator's first status arrives, the ground station shows the
+last origin it saw in this browser, or nothing: no imagery is fetched for a place it does not know.
 
 **Three worlds**, chosen on the same card and remembered by the browser:
 
@@ -522,8 +529,10 @@ it is the AZOS display page (title `AZOS display`), so another web server on tha
 port forward, say) leaves the screens dark. Without the simulator the screens stay dark and the IG
 asks again every 5 s; they are redrawn only while
 the camera is near the cockpit, and `-AzosDisplays=0` turns them off. The cockpit view rests 10 deg
-nose down like the ground station's, so the displays are in view (the lower CAS screen too at
-`ig fov 105`, the ground station's framing; the host's default 90 deg shows a little less).
+nose down, so the displays are in view (the lower CAS screen too at `ig fov 105`; the host's
+default 90 deg shows a little less). The ground station's cockpit camera rests straight ahead and
+12 deg down with a 64 deg vertical field of view; its P key (D-pad left) glances at the panel, 15 deg
+left and 24 deg down.
 
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
@@ -698,8 +707,9 @@ make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
-make params     # regenerate the parameter headers and fault catalogues from params/ and faults/
-make params-check  # check them: in step with the databases, values in range, codes unique
+make params     # regenerate the parameter headers and fault catalogues from params/ and faults/,
+                # and the function names of the fault records (tools/gen_func_names.py)
+make params-check  # check them: in step with the databases and sources, values in range, codes unique
 make nosdl      # simulator and unit tests built without SDL3 (in build/nosdl), unit tests run
 ```
 

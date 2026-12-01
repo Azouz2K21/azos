@@ -106,7 +106,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
 - `geo`: the geo-reference, set with `geo origin` (see [Real world](#real-world-geo-reference)).
   `lat`, `lon`: origin, degrees WGS84, 7 decimals. `elev`: origin elevation, metres above mean
   sea level. `name`: free text (may be empty). `terrain`: a terrain grid is loaded (otherwise
-  the ground is flat at the origin's elevation). Default: `52.0`, `5.0`, `0`, `AZOS pad`.
+  the ground is flat at the origin's elevation). At start: the last origin set with `geo origin`
+  from the ground station, kept in `geo_origin.cfg` next to the NVM folder (`--nvm`), else
+  `47.46380`, `-122.30800`, `132`, `KSEA`; a `--scenario` with its own origin replaces it. The
+  simulation library's own default (tests, `world_init`) is `52.0`, `5.0`, `0`, `AZOS pad`.
 
 - `os`: the AZOS operating system of each lane; see "OS view" below.
 - `bit`: the built-in tests of each lane beyond `os` and `bus_cbit` (flight software PBIT, IBIT
@@ -256,7 +259,10 @@ The static AZOS tables of every lane, read from its configuration (`sim/os_json.
   bytes (RAM, CODE, CONFIG) or checks; `detail` of the last failure.
 - `flog.latest`: the newest RAM fault records (at most 12), `nvm_latest` the newest records kept
   in non-volatile memory (at most 6; they survive a lane reset and carry only the CRC-16 of the
-  function name). `src` = lane << 12 | partition << 8 | process (partition 15: the module,
+  function name: `func` is empty). The ground station gives the name of such a record from its
+  `file` and `func_crc` with the table `groundstation/js/func_names.js`, generated from the
+  source files of the AZOS file table by `tools/gen_func_names.py` (`--check` in CI); a CRC
+  that is not in the table is shown as `crc 0x....`. `src` = lane << 12 | partition << 8 | process (partition 15: the module,
   process 255: none). Severities: `INFO`, `ADVISORY`, `CAUTION`, `WARNING`, `FATAL`.
 
 ### BIT view: `bit_config` (sent on connect)
@@ -286,7 +292,8 @@ tracks it after every step; counts are since the simulator started.
    "pbit":{"v":"PASS","step":"DONE","fault":0,"runs":1,"fails":0,"t":0.843},
    "ibit":{"v":"IDLE","step":"PRESSURE","progress":0,"runs":0,"fails":0,"t":null},
    "cbit":{"runs":24800,"t":312.533},
-   "faults":[{"code":200,"detail":34,"active":true,"logged":true,"n":1,"t":267.629}],
+   "faults":[{"code":200,"detail":34,"active":true,"logged":true,"n":1,"t":267.629,
+     "occ":1,"last_frame":53420,"last_s":267.100}],
    "bus":[{"test":4,"code":"0x0706","name":"CBIT CAN bus-off","t_us":311700000,"detail":256}],
    "kernel":[{"test":7,"code":71,"ram":0,"nvm":1,"t_us":181250000,"detail":1}]}],
  "mce":[{"act":"fwd","ch":[{"state":"ENGAGED","powered":true,"bits":0,"fails":0,"t_fail":null,"t_run":312.500}]}]}
@@ -306,7 +313,12 @@ tracks it after every step; counts are since the simulator started.
 - `faults`: every FCS fault (16-bit code and detail, as in the maintenance fault log) seen since the
   simulator started. `active`: now; `logged`: queued for the lane's NVM fault log in this boot;
   `n`: activations seen; `t`: the last one. A fault set and cleared within one frame counts once,
-  when it is first logged.
+  when it is first logged. `occ`, `last_frame`, `last_s`: the flight software's own count and
+  time while the fault is in its P2 fault table (`fcs_fault_entry_t`: detections since P2
+  started, each re-detection after a clear counted; the P2 frame of the last one, and that frame
+  in seconds of P2 uptime), the `COUNT` and `LAST T+` of `maint <lane> status`; `null` when the
+  lane is not running or the fault is not in the table. The BIT tab shows `occ` and `last_s`
+  when known, else `n`.
 - `bus`: the newest records of the lane's bus driver fault log that come from a CBIT test (at
   most 8, newest first): `test` (the `bus_cbit` test `id`), `code`, `name`, `t_us`, `detail`.
 - `kernel`: for each AZOS CBIT test (`test` as in `os_config.cbit`) whose fault (`code`,
@@ -336,7 +348,7 @@ can play the rumble through the browser.
  "trig":["vibrate 4","vibrate 4"],"trig_rumble":[0.27,0.27],
  "led":{"rgb":[0,48,64],"player":14,"mute":false},
  "cue":{"valid":true,"stop":0.712,"detent":0.500,"shaker":0.386,"src":1,"stop_src":2,"oei":false,"push":0.0},
- "pattern":null,"cam":3,
+ "pattern":null,"cam":3,"glance":1,
  "list":[{"name":"DualSense Wireless Controller","kind":"PS5","open":true}],
  "settings":{"intensity":0.70,"native":true,"coll":"stick","pedal_feel":2,"calm":[0,48,64],"select":"",
              "fx":{"seat":true,"rotor":true,"...":true},"out":{"triggers":true,"lightbar":true,"player_leds":true,"mute_led":true}}}
@@ -358,7 +370,9 @@ can play the rumble through the browser.
   soft-stop limit `stop_src` (0 none, 1 torque, 2 TOT, 3 N1), `oei` (one-engine-inoperative
   limits), `push` (how far the cockpit lever is beyond the soft stop, 0..1).
 - `pattern`: the failure or event pattern playing, or `null`. `cam`: counts R1 presses on the
-  native controller (the ground station changes the camera when it changes).
+  native controller (the ground station changes the camera when it changes). `glance`: counts
+  D-pad left presses (the ground station's cockpit view glances at the panel, or back, when it
+  changes).
 - `list`: the controllers found; `settings`: as kept in `controller.cfg` in the NVM folder.
 
 ### `scenarios` (sent on connect and in reply to `scn list`)
@@ -375,8 +389,30 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 ### `maint_reply`
 
 ```json
-{"type":"maint_reply","lane":"A","lines":["FAULT LOG (3 entries)","0001 ..."]}
+{"type":"maint_reply","lane":"A","lines":["FAULT LOG 3 RECORDS, POWER CYCLE 2",
+ "#3 PC2 T+0.01s 31 LANE VOTED OUT CAUTION DETAIL 0 PBIT",
+ "  SRC A/P2/9 FILE apps/fcs/src/fcs_health.c LINE 501 FUNC 0xE1E0", "...", "END"]}
 ```
+
+The lines of the selected lane's maintenance port (`maint <lane> <command>`), as the flight
+software writes them (`apps/fcs/src/fcs_maint.c`, at most 95 characters each). The reply to
+`faultlog`: the number of records and the power cycle, then the newest 20 records of the lane's
+NVM fault log (newest first, [avionics-buses.md](avionics-buses.md) "NVM fault log"), each on
+two lines, then `END`:
+
+- `#<seq> PC<power cycle> T+<s>s <code> <name> <severity> DETAIL <detail> <phase>`: sequence
+  number, power cycle and time since that power-up (10 ms resolution) of the record, the FCS
+  fault code and its maintenance message (`maint` in `faults/fcs.ini`), the severity of the
+  catalogue (`INFO`, `ADVISORY`, `CAUTION`, `WARNING`, `FATAL`), the detail and the flight
+  phase; `CORRUPT RECORD` when the record's CRC is wrong (no second line then).
+- `  SRC <lane>/<partition>/<process> FILE <path> LINE <line> FUNC 0x<crc>`: the site of the
+  detection: source (lane letter, `P<n>` or `MOD` for the module, process number, left out
+  for none), source file, line and the CRC-16 of the function name (the record keeps only the
+  CRC). The MAINT tab shows the function name after `FUNC` from `groundstation/js/func_names.js`
+  (`tools/gen_func_names.py`), the CRC in brackets.
+
+`status` lists each tracked fault as `ACTIVE|INACTIVE <name> (<code>/<detail>) COUNT <n> LAST
+T+<s>s`: occurrences since the lane started and the time of the last one.
 
 ### `event`
 

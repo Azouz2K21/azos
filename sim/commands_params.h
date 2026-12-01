@@ -308,22 +308,6 @@
  */
 #define CMD_ENG_BLOWOUT_DIV 5u
 
-/**
- * Actuator failure code of `fault act <act> jam` (world_t act_fault).
- *
- * Valid range 1 .. 1. Source: definition: heli.c and actuator.c read 1 as a jammed ram. Status:
- * imported.
- */
-#define CMD_ACT_FAULT_JAM 1u
-
-/**
- * Actuator failure code of `fault act <act> slow` (world_t act_fault).
- *
- * Valid range 2 .. 2. Source: definition: heli.c and actuator.c read 2 as a slow ram. Status:
- * imported.
- */
-#define CMD_ACT_FAULT_SLOW 2u
-
 /* ---- Weather (env ...) ----------------------------------------------------------------------- */
 
 /**
@@ -884,8 +868,6 @@ AZOS_STATIC_ASSERT(((CMD_FAULT_OS_WHAT) >= 3) && ((CMD_FAULT_OS_WHAT) <= 3), prm
 AZOS_STATIC_ASSERT(((CMD_FAULT_OS_VALUE) >= 4) && ((CMD_FAULT_OS_VALUE) <= 4), prm_CMD_FAULT_OS_VALUE);
 AZOS_STATIC_ASSERT(((CMD_FAULT_OS_MAX_US) >= 1) && ((CMD_FAULT_OS_MAX_US) <= 10000000), prm_CMD_FAULT_OS_MAX_US);
 AZOS_STATIC_ASSERT(((CMD_ENG_BLOWOUT_DIV) >= 1u) && ((CMD_ENG_BLOWOUT_DIV) <= 1000u), prm_CMD_ENG_BLOWOUT_DIV);
-AZOS_STATIC_ASSERT(((CMD_ACT_FAULT_JAM) >= 1u) && ((CMD_ACT_FAULT_JAM) <= 1u), prm_CMD_ACT_FAULT_JAM);
-AZOS_STATIC_ASSERT(((CMD_ACT_FAULT_SLOW) >= 2u) && ((CMD_ACT_FAULT_SLOW) <= 2u), prm_CMD_ACT_FAULT_SLOW);
 AZOS_STATIC_ASSERT(((CMD_MB_ARG_DIST) >= 3) && ((CMD_MB_ARG_DIST) <= 3), prm_CMD_MB_ARG_DIST);
 AZOS_STATIC_ASSERT(((CMD_MB_OPTIONS) >= 4) && ((CMD_MB_OPTIONS) <= 4), prm_CMD_MB_OPTIONS);
 AZOS_STATIC_ASSERT(((CMD_MB_OPTIONS_MAX) >= 2) && ((CMD_MB_OPTIONS_MAX) <= 2), prm_CMD_MB_OPTIONS_MAX);

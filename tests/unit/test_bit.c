@@ -125,6 +125,7 @@ static void t_mce_bits(void)
 static void t_messages(void)
 {
     fcs_p2_t *p2 = &W.lane[0].fcs.p2;
+    char want[160];
     size_t n;
     setup();
     p2->pbit = BIT_FAIL;
@@ -133,17 +134,28 @@ static void t_messages(void)
     p2->n_faults = 1u;
     p2->faults[0].code = (azos_u16)FLT_PBIT_RAM;
     p2->faults[0].active = true;
+    p2->faults[0].occurrences = 3u;
+    p2->faults[0].last_frame = (azos_u32)(FCS_RATE_HZ * 5u / 2u); /* 2.5 s after P2 started */
     W.acts.u[3].ch[0].powered = true;
     W.acts.u[3].ch[0].state = HAL_MCE_ST_ENGAGED;
     at(1.5);
     n = bit_json_status(&B, &W, text, sizeof(text));
     UT_ASSERT(n > 0u && n == strlen(text));
     UT_ASSERT(strstr(text, "\"pbit\":{\"v\":\"FAIL\",\"step\":\"RAM\",\"fault\":2,\"runs\":1,\"fails\":1,\"t\":1.500}") != NULL);
-    UT_ASSERT(strstr(text, "{\"code\":2,\"detail\":0,\"active\":true,\"logged\":false,\"n\":1,\"t\":1.500}") != NULL);
+    /* the simulator's view (n, t) and the flight software's own count and time (occ, last_s) */
+    snprintf(want, sizeof(want),
+             "{\"code\":2,\"detail\":0,\"active\":true,\"logged\":false,\"n\":1,\"t\":1.500,"
+             "\"occ\":3,\"last_frame\":%u,\"last_s\":2.500}", (unsigned)(FCS_RATE_HZ * 5u / 2u));
+    UT_ASSERT(strstr(text, want) != NULL);
     UT_ASSERT(strstr(text, "{\"id\":\"B\",\"run\":false") != NULL);
     UT_ASSERT(strstr(text, "\"bus\":[],\"kernel\":[]}") != NULL); /* no OS tables: no kernel records */
     UT_ASSERT(strstr(text, "{\"act\":\"tail\",\"ch\":[{\"state\":\"ENGAGED\",\"powered\":true") != NULL);
     UT_ASSERT(strstr(text, "{\"state\":\"OFF\",\"powered\":false") != NULL);
+    /* a fault no longer in the flight software's table: its count and time are not known */
+    p2->n_faults = 0u;
+    (void)bit_json_status(&B, &W, text, sizeof(text));
+    UT_ASSERT(strstr(text, "\"n\":1,\"t\":1.500,\"occ\":null,\"last_frame\":null,\"last_s\":null}") != NULL);
+    p2->n_faults = 1u;
     /* too small: null, length 0 */
     UT_EQ(bit_json_status(&B, &W, text, 16u), 0);
     UT_ASSERT(strcmp(text, "null") == 0);
