@@ -11,6 +11,12 @@
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
+/* The index enumerations of fcs_cond.h match the sizes of the parameter database. */
+AZOS_STATIC_ASSERT(((azos_u32)CND_IMU_AZ + 1u) == FCP_IMU_N, cnd_imu_count);
+AZOS_STATIC_ASSERT((azos_u32)CND_IMU_AX == FCP_IMU_ACC0, cnd_imu_acc0);
+AZOS_STATIC_ASSERT(((azos_u32)CND_INC_PED + 1u) == FCP_INC_N, cnd_inc_count);
+AZOS_STATIC_ASSERT(((azos_u32)CND_MAG_Z + 1u) == FCP_MAG_N, cnd_mag_count);
+
 /* ---- Digital filters ------------------------------------------------------------------------ */
 
 /**
@@ -26,9 +32,9 @@ void fcs_bq_lowpass(fcs_bq_coef_t *c, azos_f32 fc, azos_f32 fs)
     azos_f32 k = tanf(FCP_PI * fc / fs);
     azos_f32 norm = 1.0f / (1.0f + (k / FCP_BW_Q) + (k * k));
     c->b0 = k * k * norm;
-    c->b1 = 2.0f * c->b0;
+    c->b1 = 2.0f * c->b0; /* rules: allow MAGIC -- bilinear transform */
     c->b2 = c->b0;
-    c->a1 = 2.0f * ((k * k) - 1.0f) * norm;
+    c->a1 = 2.0f * ((k * k) - 1.0f) * norm; /* rules: allow MAGIC -- bilinear transform */
     c->a2 = (1.0f - (k / FCP_BW_Q) + (k * k)) * norm;
 }
 
@@ -45,7 +51,7 @@ void fcs_bq_notch(fcs_bq_coef_t *c, azos_f32 f0, azos_f32 q, azos_f32 fs)
     azos_f32 k = tanf(FCP_PI * f0 / fs);
     azos_f32 norm = 1.0f / (1.0f + (k / q) + (k * k));
     c->b0 = (1.0f + (k * k)) * norm;
-    c->b1 = 2.0f * ((k * k) - 1.0f) * norm;
+    c->b1 = 2.0f * ((k * k) - 1.0f) * norm; /* rules: allow MAGIC -- bilinear transform */
     c->b2 = c->b0;
     c->a1 = c->b1;
     c->a2 = (1.0f - (k / q) + (k * k)) * norm;
@@ -279,12 +285,12 @@ static void imu_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
     if (diverged) {
         c->filter_hold = (azos_u16)FCP_EVENT_HOLD;
     }
-    m->imu.p = x[0];
-    m->imu.q = x[1];
-    m->imu.r = x[2];
-    m->imu.ax = x[3];
-    m->imu.ay = x[4];
-    m->imu.az = x[5];
+    m->imu.p = x[CND_IMU_P];
+    m->imu.q = x[CND_IMU_Q];
+    m->imu.r = x[CND_IMU_R];
+    m->imu.ax = x[CND_IMU_AX];
+    m->imu.ay = x[CND_IMU_AY];
+    m->imu.az = x[CND_IMU_AZ];
 }
 
 /**
@@ -374,7 +380,8 @@ static void mag_monitor(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
     azos_u8 k;
 
     if ((m->valid & (azos_u16)(1u << SG_MAG)) != 0u) {
-        azos_f32 f = sqrtf((raw[0] * raw[0]) + (raw[1] * raw[1]) + (raw[2] * raw[2]));
+        azos_f32 f = sqrtf((raw[CND_MAG_X] * raw[CND_MAG_X]) + (raw[CND_MAG_Y] * raw[CND_MAG_Y]) +
+                           (raw[CND_MAG_Z] * raw[CND_MAG_Z]));
         azos_bool bad = false;
         azos_bool off = !fcs_finite(f) || (fcs_absf(f - FCP_MAG_F_NOM) > (FCP_MAG_F_TOL * FCP_MAG_F_NOM));
         if (persist_step(&c->mag_range_n, off, FCP_MAG_RANGE_PERSIST)) {
@@ -473,10 +480,10 @@ static void stick_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
     if (diverged) {
         c->filter_hold = (azos_u16)FCP_EVENT_HOLD;
     }
-    m->inc.lon = fcs_clamp(x[0], -1.0f, 1.0f);
-    m->inc.lat = fcs_clamp(x[1], -1.0f, 1.0f);
-    m->inc.coll = fcs_clamp(x[2], 0.0f, 1.0f);
-    m->inc.ped = fcs_clamp(x[3], -1.0f, 1.0f);
+    m->inc.lon = fcs_clamp(x[CND_INC_LON], -1.0f, 1.0f);
+    m->inc.lat = fcs_clamp(x[CND_INC_LAT], -1.0f, 1.0f);
+    m->inc.coll = fcs_clamp(x[CND_INC_COLL], 0.0f, 1.0f);
+    m->inc.ped = fcs_clamp(x[CND_INC_PED], -1.0f, 1.0f);
 }
 
 /**
@@ -491,7 +498,7 @@ static void stick_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 static void tot_lead(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 {
     fcs_cond_t *c = &p0->cond;
-    azos_f32 k = 2.0f * FCP_FS_HZ;
+    azos_f32 k = FCP_TUSTIN_K;
     azos_f32 den = 1.0f + (FCP_TOT_LEAD_F * k);
     azos_f32 b0 = (1.0f + (FCP_TOT_TAU * k)) / den;
     azos_f32 b1 = (1.0f - (FCP_TOT_TAU * k)) / den;

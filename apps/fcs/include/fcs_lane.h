@@ -17,7 +17,7 @@
 #include "hal.h"
 
 /** Partition indices. */
-enum { PART_FCS = 0, PART_ENGINE = 1, PART_HEALTH = 2, PART_IO = 3, PART_COUNT = 4 };
+enum { PART_FCS = 0, PART_ENGINE, PART_HEALTH, PART_IO, PART_COUNT };
 
 /** Process indices (schedule table order). */
 enum {
@@ -27,13 +27,10 @@ enum {
 };
 
 /** Module schedule indices. */
-enum { SCHED_FLIGHT = 0, SCHED_MAINT = 1, SCHED_COUNT = 2 };
+enum { SCHED_FLIGHT = 0, SCHED_MAINT, SCHED_COUNT };
 
-/**
- * NVM window of the AZOS fault log: after the FCS fault log (bytes 0 to 6207) and before the
- * NVM BIT test word (HAL_NVM_SIZE - 8). The processor port gives AZOS this window only.
- */
-#define FCS_NVM_AZOS_LOG_ADDR 6400u
+/* NVM window of the AZOS fault log: from FCS_NVM_AZOS_LOG_ADDR (fcs_core_params.h), after the FCS
+   fault log and before the NVM BIT test word. The processor port gives AZOS this window only. */
 /** Bytes of the AZOS fault log window: a header and AZOS_FAULT_NVM_DEPTH_MAX records. */
 #define FCS_NVM_AZOS_LOG_BYTES \
     (AZOS_FAULT_NVM_HDR_BYTES + (AZOS_FAULT_NVM_DEPTH_MAX * AZOS_FAULT_REC_BYTES))
@@ -100,7 +97,8 @@ typedef struct {
     azos_bool guid_init;                         /**< Guidance references initialised. */
     /* Control law */
     const fcs_claw_ops_t *claw;                  /**< This lane's implementation. */
-    azos_u64 claw_state[FCS_CLAW_STATE_BYTES / 8u]; /**< Its state (aligned storage). */
+    /** Its state (64-bit aligned storage). */
+    azos_u64 claw_state[FCS_CLAW_STATE_BYTES / sizeof(azos_u64)];
     fcs_claw_in_t claw_in;                       /**< Last input. */
     fcs_claw_out_t claw_out;                     /**< Last output. */
     /* Output */
@@ -125,6 +123,9 @@ typedef struct {
     fcs_act_p0_t act;                            /**< Actuator management (fcs_act.c). */
 } fcs_p0_t;
 
+/** Exceedance monitors of an engine (fcs_engine_t::exc_n). */
+enum { EXC_TOT = 0, EXC_TQ, EXC_N1, EXC_COUNT };
+
 /** Per-engine control data of P1. */
 typedef struct {
     fcs_eng_state_t state;   /**< Control state. */
@@ -140,7 +141,7 @@ typedef struct {
     azos_u8 abort_reason;    /**< fcs_abort_t of the last start. */
     azos_u8 relights;        /**< Automatic relight attempts. */
     azos_bool failed_latched; /**< Failure detected and not yet cleared. */
-    azos_u16 exc_n[3];       /**< Exceedance persistence: TOT, torque, N1 (monitor frames). */
+    azos_u16 exc_n[EXC_COUNT]; /**< Exceedance persistence: TOT, torque, N1 (monitor frames). */
 } fcs_engine_t;
 
 /** Partition P1 (engine control) data. */
@@ -157,8 +158,7 @@ typedef struct {
     fcs_dt_t dt;                  /**< Drive-train, engine-oil and fuel monitoring. */
 } fcs_p1_t;
 
-/** Largest number of faults tracked at once. */
-#define FCS_FAULTS_MAX 48u
+/* Largest number of faults tracked at once: FCS_FAULTS_MAX (fcs_core_params.h). */
 
 /** Tracked fault. */
 typedef struct {
@@ -198,7 +198,7 @@ typedef struct {
     /* Faults */
     fcs_fault_entry_t faults[FCS_FAULTS_MAX]; /**< Tracked faults. */
     azos_u8 n_faults;                  /**< Entries used. */
-    azos_u16 persist[16];              /**< Persistence counters of CBIT monitors. */
+    azos_u16 persist[FCS_CBIT_PERSIST_MAX]; /**< Persistence counters of CBIT monitors. */
     azos_u32 os_log_seen;              /**< AZOS log entries already processed. */
     azos_u8 cas[FCS_CAS_MAX];          /**< Active crew alerts. */
     azos_u8 n_cas;                     /**< Number of active alerts. */
@@ -212,12 +212,12 @@ typedef struct {
     azos_u32 log_seq;                  /**< Next record sequence number. */
     azos_u16 log_count;                /**< Records held. */
     azos_u16 log_head;                 /**< Next record slot. */
-    azos_u8 pending[8];                /**< Fault-table entries waiting to be written. */
+    azos_u8 pending[FCS_LOG_PENDING_MAX]; /**< Fault-table entries waiting to be written. */
     azos_u8 n_pending;                 /**< Entries waiting. */
     azos_u32 uptime_frames;            /**< Minor frames since start (for time stamps). */
     azos_u16 power_cycles;             /**< Power-ups recorded in NVM. */
     /* Background checks */
-    azos_u32 scrub[16];                /**< Background RAM test region. */
+    azos_u32 scrub[FCS_SCRUB_WORDS];   /**< Background RAM test region. */
     azos_u8 slack_phase;               /**< Next background check. */
 } fcs_p2_t;
 
@@ -235,7 +235,7 @@ typedef struct {
     azos_bool simplex;                            /**< Single-lane bench mode (no CCDL partners). */
     azos_partition_cfg_t parts[PART_COUNT];       /**< Partition table. */
     azos_process_cfg_t procs[PROC_COUNT];         /**< Schedule table. */
-    azos_slack_cfg_t slack[2];                    /**< Slack processes. */
+    azos_slack_cfg_t slack[FCS_SLACK_MAX];        /**< Slack processes. */
     azos_port_cfg_t ports[PORT_COUNT];            /**< Port table. */
     azos_region_cfg_t regions[PART_COUNT];        /**< Memory regions: partition data. */
     azos_config_t cfg;                            /**< AZOS configuration. */

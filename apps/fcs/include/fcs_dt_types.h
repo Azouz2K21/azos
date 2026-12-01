@@ -66,20 +66,28 @@ typedef struct {
     fcs_fuel_state_t fuel;      /**< Fuel state. */
 } fcs_dt_status_t;
 
-/** Discrete bits of fcs_dt_tlm_t::discretes. */
+/** Discrete bits of fcs_dt_tlm_t::discretes, each the next one up. */
 enum {
-    DTD_CHIP_ENG1 = 1u << 0,  /**< Engine 1 chip detector. */
-    DTD_CHIP_ENG2 = 1u << 1,  /**< Engine 2 chip detector. */
-    DTD_CHIP_MGB = 1u << 2,   /**< Main gearbox chip detector. */
-    DTD_CHIP_TGB = 1u << 3,   /**< Tail gearbox chip detector. */
-    DTD_BYPASS1 = 1u << 4,    /**< Engine 1 fuel filter impending bypass. */
-    DTD_BYPASS2 = 1u << 5,    /**< Engine 2 fuel filter impending bypass. */
-    DTD_BOOST1 = 1u << 6,     /**< Boost pump 1 delivering. */
-    DTD_BOOST2 = 1u << 7,     /**< Boost pump 2 delivering. */
-    DTD_XFER1 = 1u << 8,      /**< Transfer pump 1 delivering. */
-    DTD_XFER2 = 1u << 9,      /**< Transfer pump 2 delivering. */
-    DTD_LOW1 = 1u << 10,      /**< Supply tank 1 low-level switch. */
-    DTD_LOW2 = 1u << 11       /**< Supply tank 2 low-level switch. */
+    DTD_CHIP_ENG1 = 1u,                  /**< Engine 1 chip detector. */
+    DTD_CHIP_ENG2 = DTD_CHIP_ENG1 << 1u, /**< Engine 2 chip detector. */
+    DTD_CHIP_MGB = DTD_CHIP_ENG2 << 1u,  /**< Main gearbox chip detector. */
+    DTD_CHIP_TGB = DTD_CHIP_MGB << 1u,   /**< Tail gearbox chip detector. */
+    DTD_BYPASS1 = DTD_CHIP_TGB << 1u,    /**< Engine 1 fuel filter impending bypass. */
+    DTD_BYPASS2 = DTD_BYPASS1 << 1u,     /**< Engine 2 fuel filter impending bypass. */
+    DTD_BOOST1 = DTD_BYPASS2 << 1u,      /**< Boost pump 1 delivering. */
+    DTD_BOOST2 = DTD_BOOST1 << 1u,       /**< Boost pump 2 delivering. */
+    DTD_XFER1 = DTD_BOOST2 << 1u,        /**< Transfer pump 1 delivering. */
+    DTD_XFER2 = DTD_XFER1 << 1u,         /**< Transfer pump 2 delivering. */
+    DTD_LOW1 = DTD_XFER2 << 1u,          /**< Supply tank 1 low-level switch. */
+    DTD_LOW2 = DTD_LOW1 << 1u            /**< Supply tank 2 low-level switch. */
+};
+
+/** Vibration channels of fcs_dt_tlm_t::vib. */
+enum {
+    DT_VIB_1R = 0, /**< Main rotor once per revolution. */
+    DT_VIB_NR,     /**< Main rotor blade passage (4/rev). */
+    DT_VIB_TR,     /**< Tail drive shaft. */
+    DT_VIB_COUNT
 };
 
 /** Drive-train and fuel telemetry (P1 to P3): the last valid readings; the sensor detections
@@ -94,7 +102,7 @@ typedef struct {
     azos_f32 mgb_temp;              /**< Main gearbox oil temperature, deg C. */
     azos_f32 tgb_temp;              /**< Tail gearbox oil temperature, deg C. */
     azos_f32 mgb_tq;                /**< Main gearbox torque, %. */
-    azos_f32 vib[3];                /**< Vibration 1/rev, 4/rev and tail shaft, in/s. */
+    azos_f32 vib[DT_VIB_COUNT];     /**< Vibration 1/rev, 4/rev and tail shaft (DT_VIB_*), in/s. */
     azos_f32 qty[HAL_FUEL_TANKS];   /**< Fuel per tank (HAL_TANK_*), kg. */
     azos_u16 discretes;             /**< Bits DTD_*. */
     azos_u16 pad;                   /**< Alignment. */

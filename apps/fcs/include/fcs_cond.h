@@ -23,24 +23,32 @@ typedef struct {
     azos_bool primed;        /**< Initialised to steady state on the first sample. */
 } fcs_bq_state_t;
 
+/** Indices of the IMU values in the conditioning arrays (FCP_IMU_N, accelerations from
+    FCP_IMU_ACC0). */
+enum { CND_IMU_P = 0, CND_IMU_Q, CND_IMU_R, CND_IMU_AX, CND_IMU_AY, CND_IMU_AZ };
+/** Indices of the inceptors in the conditioning arrays (FCP_INC_N). */
+enum { CND_INC_LON = 0, CND_INC_LAT, CND_INC_COLL, CND_INC_PED };
+/** Indices of the magnetometer axes in the conditioning arrays (FCP_MAG_N). */
+enum { CND_MAG_X = 0, CND_MAG_Y, CND_MAG_Z };
+
 /** Input-conditioning state of one lane (partition P0). */
 typedef struct {
     /* own sensors, before the cross-lane exchange */
-    fcs_bq_state_t notch[6];        /**< Rotor notch on p, q, r, ax, ay, az. */
-    fcs_bq_state_t acc_lp[3];       /**< Accelerometer low-pass. */
-    fcs_bq_state_t stick_lp[4];     /**< Inceptor low-pass. */
-    azos_f32 stick_hist[4][2];      /**< Last two raw inceptor samples (median of three). */
+    fcs_bq_state_t notch[FCP_IMU_N]; /**< Rotor notch on p, q, r, ax, ay, az. */
+    fcs_bq_state_t acc_lp[FCP_IMU_N - FCP_IMU_ACC0]; /**< Accelerometer low-pass. */
+    fcs_bq_state_t stick_lp[FCP_INC_N]; /**< Inceptor low-pass. */
+    azos_f32 stick_hist[FCP_INC_N][FCP_MEDIAN_HIST]; /**< Last raw inceptor samples, newest first. */
     azos_bool stick_init;           /**< Inceptor history initialised. */
     azos_u16 spike_n;               /**< Spikes in the current window. */
     azos_u16 spike_win;             /**< Frames into the window. */
     azos_bool spike_hold;           /**< The last window had too many spikes. */
     azos_u16 filter_hold;           /**< Frames left to report a non-finite filter output. */
-    azos_f32 imu_prev[6];           /**< Raw IMU of the last frame. */
+    azos_f32 imu_prev[FCP_IMU_N];   /**< Raw IMU of the last frame. */
     azos_u16 imu_same;              /**< Identical raw IMU frames while the vote changed. */
-    azos_f32 mag_prev[3];           /**< Raw magnetometer of the last frame. */
+    azos_f32 mag_prev[FCP_MAG_N];   /**< Raw magnetometer of the last frame. */
     azos_u16 mag_same;              /**< Identical raw magnetometer frames while the vote changed. */
-    azos_f32 vimu_prev[6];          /**< Voted IMU of the last frame. */
-    azos_f32 vmag_prev[3];          /**< Voted magnetometer of the last frame. */
+    azos_f32 vimu_prev[FCP_IMU_N];  /**< Voted IMU of the last frame. */
+    azos_f32 vmag_prev[FCP_MAG_N];  /**< Voted magnetometer of the last frame. */
     azos_bool imu_stuck, mag_stuck; /**< Latched frozen-sensor detections. */
     azos_u16 imu_temp_n;            /**< IMU over-temperature persistence. */
     azos_u16 press_n;               /**< Pressure out-of-range persistence. */

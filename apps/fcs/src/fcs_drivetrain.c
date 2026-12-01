@@ -501,9 +501,9 @@ void fcs_dt_telemetry(const fcs_dt_t *d, const azos_f32 oil_press[HAL_ENGINES], 
     t->mgb_temp = d->dt.mgb_oil_temp;
     t->tgb_temp = d->dt.tgb_oil_temp;
     t->mgb_tq = d->dt.mgb_torque;
-    t->vib[0] = d->dt.vib_1r;
-    t->vib[1] = d->dt.vib_nr;
-    t->vib[2] = d->dt.vib_tr_shaft;
+    t->vib[DT_VIB_1R] = d->dt.vib_1r;
+    t->vib[DT_VIB_NR] = d->dt.vib_nr;
+    t->vib[DT_VIB_TR] = d->dt.vib_tr_shaft;
     for (i = 0u; i < HAL_FUEL_TANKS; i++) {
         t->qty[i] = d->fuel.qty[i];
     }

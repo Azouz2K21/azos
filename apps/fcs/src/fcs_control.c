@@ -77,7 +77,7 @@ void fcs_proc_claw(void *arg)
     for (i = 0u; i < HAL_ACTS; i++) {
         m->servo[i] = p0->claw_out.servo[i];
     }
-    for (i = 0u; i < 4u; i++) {
+    for (i = 0u; i < INT_COUNT; i++) {
         m->integ[i] = p0->claw_out.integ[i];
     }
     m->guid[GEQ_VX_INT] = p0->vx_int;
