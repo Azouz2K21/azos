@@ -1355,10 +1355,39 @@ IBIT aborts with FAIL if the aircraft leaves the ground or an engine leaves OFF.
 
 ### 7.4 Fault log and health summary
 
-`fcs_health.c:fcs_fault_set` keeps a table of faults, each with an active flag. The first time a
-fault becomes active it is queued once for the log; `fcs_maint.c:fcs_log_write_pending` writes at
-most one record per frame to non-volatile memory (256 records, oldest overwritten, header and
-records protected by CRC-32). The log survives a power cycle.
+Every detection point reports through one macro of `apps/fcs/include/fcs_fault_log.h`
+(HLR-FCS-215): `FCS_FAULT_IF(p2, code, detail, detected)` for a monitor that runs every frame,
+`FCS_FAULT` / `FCS_FAULT_CLEAR` for a detection or its end, `FCS_FAULT_EVENT` for a one-shot
+event (an AZOS health-monitor event, a BIT step). The macro adds the place of the call
+(`AZOS_SITE`: the file ID of `azos_files.h` that the file defines as `AZOS_FILE_ID`, the line and
+`__func__`) and `fcs_health.c:fcs_fault_report` then does two things:
+
+- **P2 fault table.** It keeps each fault (code, detail) active or inactive. The crew alerts, the
+  lane health, the maintenance `status` command and the BIT tab read this table. The first time a
+  fault becomes active it is queued once for the NVM fault log; `fcs_maint.c:fcs_log_write_pending`
+  writes at most one record per frame to non-volatile memory (256 records, oldest overwritten,
+  header and records protected by CRC-32). The log survives a power cycle.
+- **AZOS fault record.** It writes the 8-field record of the kernel's fault log (HLR-AZOS-055):
+  the AZOS time, the code (`FCS_FAULT_KCODE`: the FCS catalogue placed at 0x2000, the start of
+  the application range), the severity of the catalogue (`faults/fcs.ini`; `fcs_lane.c` gives the
+  FCS catalogue to AZOS as the lane's application catalogue), the source (lane, partition,
+  process that ran the detection), the file, function and line, and the detail. The kernel keeps
+  it in its RAM ring with a CRC-16 and copies it to its NVM window in slack time, so the record
+  survives a reset; the ground station's OS tab shows the eight fields.
+
+| Event | Record in the AZOS fault log |
+|---|---|
+| first detection of (code, detail) since power-up or since `clearlog` | the fault's code, with its detail |
+| the same fault no longer detected, the first time after that | `FLT_FAULT_CLEARED` (INFO), detail = code * 256 + detail |
+| the fault stays detected, or comes and goes again | none (the P2 table follows it) |
+| `FCS_FAULT_EVENT` | the detection only, never a clear |
+| a new fault when the P2 table (48 faults) is full | the fault's code; AZOS logs it once per code and source |
+
+So a fault that persists or chatters writes at most two records per power cycle. The state of an
+FCS fault is the P2 table's: after writing a tracked fault's record, `fcs_fault_report` clears the
+code from AZOS's active-fault table, so that the kernel's de-duplication (by code and source) never
+hides the record of another detail of the same code. `fcs_fault_set(p2, code, detail, active)`
+remains as a thin wrapper for the files not converted yet; its records carry its own site.
 
 The lane's health (`fcs_health.c:fcs_proc_faults`) is FAILED when PBIT failed or the lane's state
 is FAILED, DEGRADED when any fault is active, and OK otherwise.

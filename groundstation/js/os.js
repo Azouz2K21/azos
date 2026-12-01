@@ -5,6 +5,7 @@
 // live figures from "os" in the status message (docs/icd/ground-station-protocol.md, OS view).
 
 import { h, setText, setClass, storageGet, storageSet } from './util.js';
+import { faultInfo, faultName } from './fault_catalogue.js';
 
 const LANES = ['A', 'B', 'C'];
 const PART_COL = ['#3ad7f5', '#ffb526', '#3ee45e', '#ff63e6', '#b48cff', '#ff8a3d', '#9be05a', '#f1f5f7'];
@@ -83,6 +84,33 @@ function td(text, cls) {
 
 function th(text, cls, title) {
   return h('th', { class: cls, title }, text);
+}
+
+// FCS fault records in the AZOS fault log: code 0x2000 + the code of faults/fcs.ini, the start of
+// the application range (FCS_FAULT_KCODE, apps/fcs/include/fcs_fault_log.h).
+const FCS_KCODE_FIRST = 0x2000;
+const FCS_KCODE_LAST = 0x7FFF;
+
+/** The FCS catalogue entry of an AZOS fault code, or null. */
+function fcsEntry(code) {
+  return code >= FCS_KCODE_FIRST && code <= FCS_KCODE_LAST ? faultInfo('fcs', code - FCS_KCODE_FIRST) : null;
+}
+
+/** Name cell of a record or active fault: the FCS maintenance message, else the catalogue name. */
+function faultCell(r) {
+  const f = fcsEntry(r.code);
+  if (!f) return td(r.name || '(unknown)', 'l');
+  return h('td', { class: 'l', title: `${f.name}: ${f.text}${f.detail ? '. Detail: ' + f.detail : ''}` }, f.maint || f.name);
+}
+
+/** Detail cell: the code and detail of the fault that cleared for FLT_FAULT_CLEARED. */
+function detailCell(r) {
+  const f = fcsEntry(r.code);
+  if (f && f.name === 'FLT_FAULT_CLEARED') {
+    const code = Math.floor(r.detail / 256);
+    return h('td', { title: `cleared: code ${code}, detail ${r.detail % 256}` }, `${faultName('fcs', code)} /${r.detail % 256}`);
+  }
+  return td(String(r.detail));
 }
 
 /** Rate of a process: releases per major frame, Hz, and whether the releases are evenly spaced. */
@@ -460,8 +488,8 @@ export class OsView {
     setText(this.ui.flogSum, `${fl.records} logged, ${fl.held} held, ${fl.overflows} overwritten, ${fl.repeats} repeats while active  ·  ` +
       (fl.nvm_depth ? `NVM ${fl.nvm_held}/${fl.nvm_depth} (${fl.nvm_records} written, ${fl.nvm_pending} pending, ${fl.nvm_errors} errors, ${fl.nvm_lost} lost)` : 'no NVM'));
     const row = (r) => h('tr', null,
-      td((r.t_us / 1e6).toFixed(3), 'l'), td(r.sev, 'l os-sev-' + r.sev), td(hex(r.code), 'l'), td(r.name || '(unknown)', 'l'),
-      td(this.source(r.src, lc), 'l'), td(r.file, 'l'), td(String(r.line)), td(r.func || 'crc ' + hex(r.func_crc), 'l'), td(String(r.detail)));
+      td((r.t_us / 1e6).toFixed(3), 'l'), td(r.sev, 'l os-sev-' + r.sev), td(hex(r.code), 'l'), faultCell(r),
+      td(this.source(r.src, lc), 'l'), td(r.file, 'l'), td(String(r.line)), td(r.func || 'crc ' + hex(r.func_crc), 'l'), detailCell(r));
     const rows = fl.latest.map(row);
     if (!rows.length) rows.push(h('tr', null, h('td', { class: 'l dim', colspan: 9 }, 'No faults logged since the lane started.')));
     this.ui.flogBody.replaceChildren(...rows);
@@ -471,7 +499,7 @@ export class OsView {
     const act = fl.active_list || [];
     setText(this.ui.activeHint, act.length ? `${act.length} active, worst ${fl.worst}. Cleared by the HEALTH partition (fault authority) or maintenance.` : 'No active faults.');
     this.ui.activeBody.replaceChildren(...act.map((a) => h('tr', null,
-      td(hex(a.code), 'l'), td(a.name || '(unknown)', 'l'), td(this.source(a.src, lc), 'l'), td(a.sev, 'l os-sev-' + a.sev),
+      td(hex(a.code), 'l'), faultCell(a), td(this.source(a.src, lc), 'l'), td(a.sev, 'l os-sev-' + a.sev),
       td(String(a.n)), td((a.first_us / 1e6).toFixed(2)), td((a.last_us / 1e6).toFixed(2)))));
   }
 }

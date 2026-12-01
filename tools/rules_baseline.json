@@ -79,7 +79,7 @@
   "apps/fcs/src/fcs_engine.c": 53,
   "apps/fcs/src/fcs_fms.c": 333,
   "apps/fcs/src/fcs_guidance.c": 68,
-  "apps/fcs/src/fcs_health.c": 107,
+  "apps/fcs/src/fcs_health.c": 103,
   "apps/fcs/src/fcs_io.c": 17,
   "apps/fcs/src/fcs_lane.c": 32,
   "apps/fcs/src/fcs_maint.c": 96,

@@ -415,8 +415,8 @@ bool fcs_log_write_pending(fcs_lane_t *l)
  * @brief Erase the fault log.
  *
  * @llr LLR-FCS-LOG-004 fcs_log_clear shall empty the log (keeping the power-cycle count and
- *      sequence number), drop queued records, allow every tracked fault to be logged again, and
- *      write the header.
+ *      sequence number), drop queued records, allow every tracked fault to be logged again (its
+ *      detection and its clear, fcs_fault_log.h), and write the header.
  * @trace HLR-FCS-062, HLR-FCS-082
  */
 void fcs_log_clear(fcs_lane_t *l)
@@ -428,6 +428,7 @@ void fcs_log_clear(fcs_lane_t *l)
     p2->n_pending = 0u;
     for (i = 0u; i < p2->n_faults; i++) {
         p2->faults[i].logged = false;
+        p2->faults[i].cleared = AZOS_FALSE;
     }
     write_header(l);
 }
