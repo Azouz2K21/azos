@@ -8,7 +8,6 @@
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
-#define STICK_DB 0.05f          /**< Stick dead band. */
 #define DETENT FCS_LEVER_DETENT /**< Collective detent half-width. */
 #define TRC_VX_MAX 18.0f        /**< Full-stick forward speed command, m/s. */
 #define TRC_VY_MAX 8.0f         /**< Full-stick lateral speed command, m/s. */
@@ -352,7 +351,7 @@ static void heave(fcs_p0_t *p0)
     const fcs_nav_t *n = &p0->nav;
     float lever = p0->v.inc.coll;
     float hdot_pilot = lever_to_hdot(lever);
-    bool in_detent = fcs_absf(lever - 0.5f) <= DETENT;
+    bool in_detent = !p0->cond.coll_out;
 
     g->hdot_cmd = 0.0f;
     if (!n->alt_ok) {
@@ -471,9 +470,9 @@ void fcs_proc_guidance(void *arg)
     fcs_p0_t *p0 = &l->p0;
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
-    float lon = fcs_deadband(p0->v.inc.lon, STICK_DB);
-    float lat = fcs_deadband(p0->v.inc.lat, STICK_DB);
-    float ped = fcs_deadband(p0->v.inc.ped, STICK_DB);
+    float lon = p0->cond.lon;
+    float lat = p0->cond.lat;
+    float ped = p0->cond.ped;
 
     g->p_cmd = 0.0f;
     g->q_cmd = 0.0f;

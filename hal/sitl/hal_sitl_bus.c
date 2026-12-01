@@ -1428,6 +1428,9 @@ void hal_sitl_bus_service(hal_sitl_io_t *r)
  *      specific forces (0.25 mg per count, in m/s^2) and return HAL_E_INVALID when DIAG_STAT has
  *      a failure bit (BP_FLT_IMU_DIAG once) or the sample counter has not changed for 5 ms
  *      (BP_FLT_IMU_STALE once), and HAL_OK otherwise.
+ * @llr LLR-HAL-SITL-102 With a burst decoded, the IMU reading shall also give, unchanged, the
+ *      temperature, status word and self-test result of the lane's IMU register (written by the
+ *      simulator's IMU model; not yet carried by the burst decoded here).
  * @trace HLR-HAL-002, HLR-HAL-026, HLR-HAL-035
  */
 hal_status_t hal_sitl_imu_read(void *ctx, hal_imu_t *out)
@@ -1464,6 +1467,9 @@ hal_status_t hal_sitl_imu_read(void *ctx, hal_imu_t *out)
             out->ax = (float)b.accl[0] * a;
             out->ay = (float)b.accl[1] * a;
             out->az = (float)b.accl[2] * a;
+            out->temp = r->imu.temp;
+            out->status = r->imu.status;
+            out->self_test = r->imu.self_test;
             if ((b.diag & BP_ADIS_DIAG_MASK) != 0u) {
                 ok = false;
                 if (!d->imu_diag) {
@@ -1532,6 +1538,10 @@ hal_status_t hal_sitl_ahrs_read(void *ctx, hal_ahrs_t *out)
  *      in m/s and return HAL_OK when the three labels are valid and HAL_E_INVALID otherwise; it
  *      shall also decode total and static pressure (242, 246) in Pa, total and static air
  *      temperature (211, 213) and the probe-heat discretes (270) into the decoded-signal block.
+ * @llr LLR-HAL-SITL-103 The air data shall also give, unchanged, the raw total and static
+ *      pressures, total air temperature and probe heater currents of the lane's air data register
+ *      (written by the simulator's pitot-static and air temperature probe models; not yet carried
+ *      by the labels decoded here).
  * @trace HLR-HAL-002, HLR-HAL-020, HLR-HAL-021, HLR-HAL-039
  */
 hal_status_t hal_sitl_air_read(void *ctx, hal_air_t *out)
@@ -1553,6 +1563,11 @@ hal_status_t hal_sitl_air_read(void *ctx, hal_air_t *out)
         out->ias = label_value(r, (uint8_t)BA_CAS) * BP_KT_TO_MPS;
         out->baro_alt = label_value(r, (uint8_t)BA_PALT) * BP_FT_TO_M;
         out->baro_rate = label_value(r, (uint8_t)BA_ALTR) * BP_FPM_TO_MPS;
+        out->p_total = r->air.p_total;
+        out->p_static = r->air.p_static;
+        out->tat = r->air.tat;
+        out->pitot_heat_a = r->air.pitot_heat_a;
+        out->tat_heat_a = r->air.tat_heat_a;
         raw1 = label_valid(r, (uint8_t)BA_PT);
         raw2 = label_valid(r, (uint8_t)BA_PS);
         raw3 = label_valid(r, (uint8_t)BA_TAT) && label_valid(r, (uint8_t)BA_SAT);

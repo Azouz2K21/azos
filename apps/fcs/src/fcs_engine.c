@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "fcs_drivetrain.h"
+#include "fcs_filter_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
@@ -638,10 +639,32 @@ void fcs_proc_engine(void *arg)
 }
 
 /**
+ * @brief Exceedance persistence.
+ *
+ * @llr LLR-FCS-ENG-101 An engine exceedance shall be reported only after its condition has held
+ *      for its persistence (FCP_ENG_TOT_PERSIST for TOT, FCP_ENG_TQ_PERSIST for torque,
+ *      FCP_ENG_N1_PERSIST for N1) in consecutive monitor frames; any frame without it shall
+ *      reset the count.
+ * @trace HLR-FCS-061, HLR-FCS-119
+ */
+static bool exceeded(uint16_t *n, bool cond, uint32_t limit)
+{
+    if (!cond) {
+        *n = 0u;
+    } else if (*n < UINT16_MAX) {
+        (*n)++;
+    } else {
+        /* saturated */
+    }
+    return (uint32_t)*n >= limit;
+}
+
+/**
  * @brief Engine monitoring process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-ENG-028 The monitoring process shall publish to P2, per engine, the state and
- *      whether TOT, torque and N1 exceed the active limits (torque by more than 2 %), whether
+ *      whether TOT, torque and N1 exceed the active limits (torque by more than 2 %) with the
+ *      persistence of LLR-FCS-ENG-101, whether
  *      the start aborted (MOTOR or ABORT) and why, whether a relight is in progress and whether
  *      a failure is latched; and whether one engine is inoperative, the rotor speed and whether
  *      the aircraft is airborne.
@@ -661,13 +684,16 @@ void fcs_proc_eng_monitor(void *arg)
 
     (void)memset(s, 0, sizeof(*s));
     for (i = 0u; i < HAL_ENGINES; i++) {
-        const fcs_engine_t *e = &p1->e[i];
+        fcs_engine_t *e = &p1->e[i];
         const float *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
         bool running = (e->state == ENG_IDLE) || delivering(e->state);
         s->state[i] = (uint8_t)e->state;
-        s->overtemp[i] = running && (p1->in.eng[i].tot > lim[1]);
-        s->overtorque[i] = running && (p1->in.eng[i].torque > (lim[2] + 2.0f));
-        s->n1_high[i] = running && (p1->in.eng[i].n1 > lim[0]);
+        s->overtemp[i] = exceeded(&e->exc_n[0], running && (p1->in.eng[i].tot > lim[1]),
+                                  FCP_ENG_TOT_PERSIST);
+        s->overtorque[i] = exceeded(&e->exc_n[1], running && (p1->in.eng[i].torque > (lim[2] + 2.0f)),
+                                    FCP_ENG_TQ_PERSIST);
+        s->n1_high[i] = exceeded(&e->exc_n[2], running && (p1->in.eng[i].n1 > lim[0]),
+                                 FCP_ENG_N1_PERSIST);
         s->abort[i] = (e->state == ENG_ABORT) || (e->state == ENG_MOTOR);
         s->abort_reason[i] = e->abort_reason;
         s->relight[i] = (e->state == ENG_RELIGHT);

@@ -109,7 +109,8 @@ A label is valid when all three of these hold:
 
 - it was refreshed within 3 transmit intervals (`BP_TMO_PERIODS`); the timeout onset is `0x0104`;
 - its SSM is normal; failure warning and test have onset `0x0103`, and NCD makes the label
-  invalid without a fault;
+  invalid without a fault (the radar altimeter out of track and the GNSS receiver without a fix
+  send NCD; a failed GNSS receiver sends failure warning);
 - it decoded without error.
 
 A HAL read returns `HAL_OK` only when every label it uses is valid. Otherwise it returns

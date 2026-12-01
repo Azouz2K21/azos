@@ -15,6 +15,12 @@
  *    `fault oil 1|2 leak|hot|none`, `fault oil mgb loss|none`,
  *    `fault chip eng1|eng2|mgb|tgb on|none`, `fault freewheel 1|2 slip|none`,
  *    `fault vib mr|tr on|none`.
+ *    Raw sensors: `fault pitot <lane> none|blocked|blocked_sealed|heater|water`
+ *    (blocked: ram inlet blocked, drain open; blocked_sealed: drain blocked too),
+ *    `fault static <lane> none|blocked`, `fault tat <lane> none|heater|open|stuck`,
+ *    `fault mag <lane> none|stuck|bias|invalid`, `fault imu_hw <lane> none|status|overtemp|selftest`.
+ *  - Sensor noise: `noise off|nominal|high`, `noise <group>|all <scale 0..10>` (groups imu, ahrs,
+ *    air, radalt, gnss, incept, lvdt, nr, eng, hyd, btn, vib, mag, tat), `noise seed <n>`.
  *  - Buses: `bus <bus> <lane> <fault> [value]` with bus ahrs|adc|ra|gnss|wrap|can|ccdl|imu|ain|
  *    mag|i2c|board|din and fault none|ber|drop|babble|stuck|label|ssm|sdi|off|busoff|crc|rci|dlc|
  *    echo|nack|temp|volt|current|fram|switch (see docs/icd/ground-station-protocol.md),

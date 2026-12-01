@@ -390,6 +390,7 @@ void world_lane_power(world_t *w, uint8_t i, bool on)
         return;
     }
     L->powered = on;
+    sensors_power(w, i, on);
     if (on) {
         L->run = LP_WAIT_BOOT;
         L->boot_at_ms = aligned(w, 1u);
@@ -404,6 +405,9 @@ void world_lane_power(world_t *w, uint8_t i, bool on)
 void world_button(world_t *w, uint32_t b)
 {
     uint8_t i;
+    if (sensors_button(w, b)) {
+        return; /* make and bounce edges latched by sensors_cockpit */
+    }
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].io.cockpit.buttons |= b;
     }
@@ -452,6 +456,7 @@ void world_init(world_t *w, const char *nvm_dir)
     act_sys_init(&w->acts, w->rng);
     drivetrain_init(&w->dt);
     world_env_defaults(w);
+    sensors_init(w);
     world_reset(w, HELI_RESET_GROUND);
 }
 
@@ -540,6 +545,7 @@ bool world_start(world_t *w, const heli_start_t *s)
     w->gnss_hold_t = -1.0;
     w->crash_reported = false;
     w->resets++;
+    sensors_flight(w, air || s->rotor);
     buses_restart(&w->bus);
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
@@ -588,7 +594,7 @@ static void offset_group(hal_sitl_io_t *io, uint8_t g, double d)
     switch (g) {
     case SF_IMU: io->imu.p += df; io->imu.q += df; io->imu.r += df; break;
     case SF_AHRS: io->ahrs.phi += df; io->ahrs.theta += df; break;
-    case SF_AIR: io->air.ias += df; io->air.baro_alt += df; io->air.baro_rate += 0.1f * df; break;
+    case SF_AIR: sensors_air_offset(&io->air, d); break;
     case SF_RADALT: io->radalt.height += df; break;
     case SF_GNSS:
         io->gnss.pos_n += df; io->gnss.pos_e += df; io->gnss.alt += df;
@@ -639,7 +645,7 @@ static void hardover_group(hal_sitl_io_t *io, uint8_t g)
     switch (g) {
     case SF_IMU: io->imu.p = io->imu.q = io->imu.r = 2.0f; break;
     case SF_AHRS: io->ahrs.phi = 1.0f; io->ahrs.theta = 1.0f; break;
-    case SF_AIR: io->air.ias = 120.0f; io->air.baro_alt += 2000.0f; io->air.baro_rate = 30.0f; break;
+    case SF_AIR: sensors_air_hardover(&io->air); break;
     case SF_RADALT: io->radalt.height = 0.0f; break;
     case SF_GNSS: io->gnss.pos_n += 5000.0f; io->gnss.alt += 3000.0f; io->gnss.vel_n = 90.0f; break;
     case SF_INCEPT: io->inc.lon = 1.0f; io->inc.lat = 1.0f; break;
@@ -658,83 +664,21 @@ static void lane_sensors(world_t *w, uint8_t i)
     sim_lane_t *L = &w->lane[i];
     hal_sitl_io_t *io = &L->io;
     const heli_t *h = &w->heli;
-    const double *bs = L->bias_seed;
     uint32_t *rng = &w->rng;
     double t = (double)(w->ms - w->epoch_ms) / 1000.0;
-    double alt = heli_height(h);
-    double cf = cos(h->phi), ct = cos(h->theta);
-    double uair;
     uint8_t g, a;
     uint32_t buttons = io->cockpit.buttons;
 
-    {
-        double sp = sin(h->psi), cp = cos(h->psi), st = sin(h->theta);
-        double wx = ct * cp * h->wind[0] + ct * sp * h->wind[1] - st * h->wind[2];
-        uair = h->vel[0] - wx;
-    }
-
-    io->imu.p = (float)(h->p + 0.001 * bs[0] + 0.001 * gauss(rng));
-    io->imu.q = (float)(h->q + 0.001 * bs[1] + 0.001 * gauss(rng));
-    io->imu.r = (float)(h->r + 0.001 * bs[2] + 0.001 * gauss(rng));
-    io->imu.ax = (float)(h->acc[0] + 0.03 * gauss(rng));
-    io->imu.ay = (float)(h->acc[1] + 0.03 * gauss(rng));
-    io->imu.az = (float)(h->acc[2] + 0.03 * gauss(rng));
-    io->imu_ok = true;
-    io->ahrs.phi = (float)(h->phi + 0.002 * bs[3] + 0.001 * gauss(rng));
-    io->ahrs.theta = (float)(h->theta + 0.002 * bs[4] + 0.001 * gauss(rng));
-    io->ahrs.psi = (float)fmod(h->psi + 0.002 * bs[5] + 2.0 * PI, 2.0 * PI);
-    io->ahrs_ok = true;
-    uair *= sqrt(w->env.sigma); /* indicated (equivalent) airspeed */
-    io->air.ias = (float)((uair > 0.0 ? uair : 0.0) + ((uair < 15.0) ? 1.0 * gauss(rng) : 0.1 * gauss(rng)));
-    if (io->air.ias < 0.0f) {
-        io->air.ias = 0.0f;
-    }
-    io->air.baro_alt = (float)(w->env.elev + alt + 0.5 * bs[6] + 0.1 * gauss(rng));
-    io->air.baro_rate = (float)(-h->vel_ned[2] + 0.1 * gauss(rng));
-    io->air_ok = true;
-    {
-        double hr = (alt - world_ground(w, h->pos[0], h->pos[1]) - SKID_HEIGHT) / ((cf * ct > 0.3) ? cf * ct : 0.3);
-        io->radalt.height = (float)((hr > 0.0 ? hr : 0.0) + 0.02 * gauss(rng));
-        io->radalt_ok = (hr < 750.0) && (fabs(h->phi) < 0.7) && (fabs(h->theta) < 0.7);
-    }
-    if (t - w->gnss_hold_t >= 0.1 || w->gnss_hold_t < 0.0) {
-        w->gnss_hold_t = t;
-        w->gnss_truth.pos_n = (float)h->pos[0];
-        w->gnss_truth.pos_e = (float)h->pos[1];
-        w->gnss_truth.alt = (float)(w->env.elev + alt);
-        w->gnss_truth.vel_n = (float)h->vel_ned[0];
-        w->gnss_truth.vel_e = (float)h->vel_ned[1];
-        w->gnss_truth.vel_d = (float)h->vel_ned[2];
-    }
-    io->gnss = w->gnss_truth;
-    io->gnss.pos_n += (float)(0.2 * bs[7]);
-    io->gnss.pos_e += (float)(0.2 * bs[0]);
-    io->gnss.alt += (float)(0.2 * bs[1]);
-    io->gnss_ok = true;
-    io->inc.lon = (float)clampd(w->ck.lon + 0.001 * gauss(rng), -1.0, 1.0);
-    io->inc.lat = (float)clampd(w->ck.lat + 0.001 * gauss(rng), -1.0, 1.0);
-    io->inc.coll = (float)clampd(w->ck.coll + 0.001 * gauss(rng), 0.0, 1.0);
-    io->inc.ped = (float)clampd(w->ck.ped + 0.001 * gauss(rng), -1.0, 1.0);
-    io->inc_ok = true;
-    io->rotor.nr = (float)(heli_nr(h) + 0.03 * gauss(rng));
-    io->rotor_ok = true;
+    sensors_lane(w, i); /* sensor values with their error models (sim/sensors.c) */
     for (g = 0; g < HAL_ENGINES; g++) {
-        io->eng[g].n1 = (float)(h->eng[g].n1 + 0.05 * gauss(rng));
-        io->eng[g].tot = (float)(h->eng[g].tot + 1.0 * gauss(rng));
-        io->eng[g].torque = (float)(h->eng[g].torque + 0.2 * gauss(rng));
-        io->eng[g].oil_press = (float)w->dt.oil_press[g];
-        io->eng_ok[g] = true;
         io->eng_mon_ok[g] = true;
     }
     drivetrain_sensors(&w->dt, i, h, io->eng_mon, &io->drivetrain, &io->fuel);
     io->drivetrain_ok = true;
     io->fuel_ok = true;
     for (a = 0; a < HAL_ACTS; a++) {
-        io->act_fb.pos[a] = (float)(h->act[a] + 0.001 * gauss(rng));
         io->act_fb.wrap[a] = (float)L->drive[a];
     }
-    io->act_fb.hyd[0] = (float)h->hyd[0];
-    io->act_fb.hyd[1] = (float)h->hyd[1];
     io->act_fb.engaged = L->relay;
     for (a = 0; a < HAL_ACTS; a++) {
         hal_mce_status_t st;
@@ -743,7 +687,6 @@ static void lane_sensors(world_t *w, uint8_t i)
         }
     }
     io->act_fb_ok = true;
-    io->power.bus_volts = (float)(28.0 + 0.05 * gauss(rng));
     io->cockpit.wow = h->wow;
     io->cockpit.eng_switch[0] = w->ck.eng_sw[0];
     io->cockpit.eng_switch[1] = w->ck.eng_sw[1];
@@ -755,6 +698,7 @@ static void lane_sensors(world_t *w, uint8_t i)
     io->cockpit.sel_spd = (float)w->ck.sel_spd;
     io->cockpit.wp_n = (float)w->ck.wp_n;
     io->cockpit.wp_e = (float)w->ck.wp_e;
+    sensors_cockpit(w, i);
 
     for (g = 0; g < SF_COUNT; g++) {
         sensor_fault_t *f = &L->sf[g];
@@ -991,6 +935,7 @@ void world_step(world_t *w)
     w->us += WORLD_STEP_US;
     w->ms = w->us / 1000u;
 
+    sensors_common(w); /* before a lane boots: its first sensor samples prime the sensor lags */
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         if (L->powered && L->run == LP_WAIT_BOOT && w->ms >= L->boot_at_ms) {

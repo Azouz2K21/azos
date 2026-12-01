@@ -386,7 +386,7 @@ software sees and does.
 
 <!-- BEGIN GENERATED: signals (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from `signals()` in `sim/sitl_main.c`: 182 signals (146 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
+Generated from `signals()` in `sim/sitl_main.c`: 223 signals (165 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
 
 #### Aircraft (truth)
 
@@ -529,6 +529,35 @@ Generated from `signals()` in `sim/sitl_main.c`: 182 signals (146 rows; `{A,B,C}
 | `sim.master_caution` |  | MASTER CAUTION lamp as lit by the lanes through the HAL (0/1) | `W.annunc.master_caution ? 1.0 : 0.0` |
 | `fcs.cas_adv` |  | Number of active advisories | `ca` |
 
+#### FCS air data and heading
+
+| Signal | Unit / values | Meaning | Computed from |
+|---|---|---|---|
+| `fcs.tas` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.tas_ok ? f->nav.tas : X` |
+| `fcs.oat` | degC | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.tas_ok ? f->nav.oat : X` |
+| `fcs.dens_alt` | m | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.tas_ok ? f->nav.dens_alt : X` |
+| `fcs.wind_n` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.wind_n` |
+| `fcs.wind_e` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.wind_e` |
+| `fcs.mag_hdg` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.mag_ok ? fmod(f->nav.mag_hdg * R2D + 720.0, 360.0) : X` |
+| `fcs.ias_unreliable` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(f->nav.ias_unrel ? 1.0 : 0.0)` |
+| `fcs.baro_unreliable` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(f->nav.baro_unrel ? 1.0 : 0.0)` |
+
+#### Raw sensors {A,B,C}
+
+| Signal | Unit / values | Meaning | Computed from |
+|---|---|---|---|
+| `raw{A,B,C}.p_static` | Pa | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `R->air_out.p_static` |
+| `raw{A,B,C}.p_total` | Pa | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `R->air_out.p_total` |
+| `raw{A,B,C}.tat` | degC | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `R->air_out.tat` |
+| `raw{A,B,C}.pitot_heat` | A | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `R->air_out.pitot_heat_a` |
+| `raw{A,B,C}.tat_heat` | A | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `R->air_out.tat_heat_a` |
+| `raw{A,B,C}.mag_bx` | nT | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `R->mag_out.bx` |
+| `raw{A,B,C}.mag_by` | nT | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `R->mag_out.by` |
+| `raw{A,B,C}.mag_bz` | nT | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `R->mag_out.bz` |
+| `raw{A,B,C}.imu_temp` | degC | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `W.lane[i].io.imu.temp` |
+| `raw{A,B,C}.imu_status` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `W.lane[i].io.imu.status` |
+| `raw{A,B,C}.bay_temp` | degC | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `R->t_bay` |
+
 #### Drive train and fuel (FCS)
 
 | Signal | Unit / values | Meaning | Computed from |
@@ -585,7 +614,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fields. Unit and meaning come from the comment of each field.
+Generated from 40 headers: every `typedef struct`, 131 structures with 1639 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -626,6 +655,125 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `nochan_count` | `uint8_t[HAL_ACTS]` |  | No-channel persistence |
 | `reset_seen` | `uint32_t` |  | FCC reset count handled |
 | `reset_frames` | `uint8_t` |  | Frames left with the reset request |
+
+#### `apps/fcs/include/fcs_cond.h`
+
+**`fcs_bq_coef_t`**: Second-order IIR section coefficients (a0 = 1).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `b0` | `float` |  |  |
+| `b1` | `float` |  |  |
+| `b2` | `float` |  |  |
+| `a1` | `float` |  |  |
+| `a2` | `float` |  |  |
+
+**`fcs_bq_state_t`**: Second-order IIR section state (direct form I).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `x1` | `float` |  |  |
+| `x2` | `float` |  |  |
+| `y1` | `float` |  |  |
+| `y2` | `float` |  |  |
+| `primed` | `bool` |  | Initialised to steady state on the first sample |
+
+**`fcs_cond_t`**: Input-conditioning state of one lane (partition P0).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `notch` | `fcs_bq_state_t[6]` |  | Rotor notch on p, q, r, ax, ay, az |
+| `acc_lp` | `fcs_bq_state_t[3]` |  | Accelerometer low-pass |
+| `stick_lp` | `fcs_bq_state_t[4]` |  | Inceptor low-pass |
+| `stick_hist` | `float[4][2]` |  | Last two raw inceptor samples (median of three) |
+| `stick_init` | `bool` |  | Inceptor history initialised |
+| `spike_n` | `uint16_t` |  | Spikes in the current window |
+| `spike_win` | `uint16_t` |  | Frames into the window |
+| `spike_hold` | `bool` |  | The last window had too many spikes |
+| `filter_hold` | `uint16_t` |  | Frames left to report a non-finite filter output |
+| `imu_prev` | `float[6]` |  | Raw IMU of the last frame |
+| `imu_same` | `uint16_t` |  | Identical raw IMU frames while the vote changed |
+| `mag_prev` | `float[3]` |  | Raw magnetometer of the last frame |
+| `mag_same` | `uint16_t` |  | Identical raw magnetometer frames while the vote changed |
+| `vimu_prev` | `float[6]` |  | Voted IMU of the last frame |
+| `vmag_prev` | `float[3]` |  | Voted magnetometer of the last frame |
+| `imu_stuck` | `bool` |  | Latched frozen-sensor detections |
+| `mag_stuck` | `bool` |  | Latched frozen-sensor detections |
+| `imu_temp_n` | `uint16_t` |  | IMU over-temperature persistence |
+| `press_n` | `uint16_t` |  | Pressure out-of-range persistence |
+| `pitot_heat_n` | `uint16_t` |  | Heater-current persistence |
+| `tat_heat_n` | `uint16_t` |  | Heater-current persistence |
+| `mag_range_n` | `uint16_t` |  | Field-strength persistence |
+| `tot_x` | `float[HAL_ENGINES]` | deg C | TOT lead compensation: last input |
+| `tot_y` | `float[HAL_ENGINES]` | deg C | TOT lead compensation: last output |
+| `tot_init` | `bool[HAL_ENGINES]` |  | TOT lead compensation initialised |
+| `alt_prev` | `float` | m | Pressure altitude of the last frame |
+| `rate_f` | `float` | m/s | Filtered pressure vertical speed |
+| `air_init` | `bool` |  | Air-data rate filter initialised |
+| `faults` | `uint32_t` |  | CF_\* detections this frame |
+| `lon_out` | `bool` |  | Stick outside the dead band (with hysteresis) |
+| `lat_out` | `bool` |  | Stick outside the dead band (with hysteresis) |
+| `ped_out` | `bool` |  | Stick outside the dead band (with hysteresis) |
+| `coll_out` | `bool` |  | Collective outside the detent (with hysteresis) |
+| `lon` | `float` |  | Shaped stick: 0 in the dead band, rescaled outside |
+| `lat` | `float` |  | Shaped stick: 0 in the dead band, rescaled outside |
+| `ped` | `float` |  | Shaped stick: 0 in the dead band, rescaled outside |
+| `btn_lock` | `uint16_t[FCP_BTNS]` |  | Lockout frames left per button |
+| `btn_held` | `uint16_t[FCP_BTNS]` |  | Consecutive frames reported per button |
+| `btn_stuck` | `bool` |  | A button is stuck |
+| `invalid_n` | `uint16_t[SG_COUNT][HAL_LANES]` |  | Invalid-indication persistence counters |
+
+**`fcs_navf_t`**: Navigation-filter state (partition P0).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `vn` | `float` |  | Horizontal velocity and position estimates |
+| `ve` | `float` |  | Horizontal velocity and position estimates |
+| `pn` | `float` |  | Horizontal velocity and position estimates |
+| `pe` | `float` |  | Horizontal velocity and position estimates |
+| `h_vn` | `float[FNP_DELAY]` |  | Past estimates |
+| `h_ve` | `float[FNP_DELAY]` |  | Past estimates |
+| `h_pn` | `float[FNP_DELAY]` |  | Past estimates |
+| `h_pe` | `float[FNP_DELAY]` |  | Past estimates |
+| `alt` | `float` |  | Vertical estimates |
+| `hdot` | `float` |  | Vertical estimates |
+| `h_alt` | `float[FNP_DELAY]` |  |  |
+| `h_hdot` | `float[FNP_DELAY]` |  |  |
+| `head` | `uint8_t` |  | Ring position of the oldest estimate |
+| `h_init` | `bool` |  | Horizontal and vertical filters initialised |
+| `v_init` | `bool` |  | Horizontal and vertical filters initialised |
+| `reject_n` | `uint16_t` |  | Frames of continuous GNSS rejection |
+| `coast_n` | `uint16_t` |  | Frames without GNSS |
+| `reset_hold` | `uint16_t` |  | Frames left to report a filter reset |
+| `settle_n` | `uint16_t` |  | Consecutive frames using the GNSS since the last reset |
+| `v_gnss` | `bool` |  | Vertical filter aligned to the GNSS (or a biased pressure altitude) |
+| `v_align_n` | `uint16_t` |  | Frames since the vertical filter started on an unbiased pressure altitude |
+| `ra_ground` | `float` | m | Ground elevation under the aircraft (GNSS minus radar height) |
+| `ra_init` | `bool` |  | Ground elevation estimate valid |
+| `ra_gap_n` | `uint16_t` |  | Frames without a radar-aided altitude reference |
+| `baro_bias` | `float` | m | Pressure altitude minus GNSS altitude |
+| `baro_init` | `bool` |  |  |
+| `baro_init_n` | `uint16_t` |  | Frames with GNSS and air data valid before initialisation |
+| `wind_n` | `float` | m/s | Wind estimate |
+| `wind_e` | `float` | m/s | Wind estimate |
+| `wind_init` | `bool` |  |  |
+| `ias_n` | `uint16_t` |  | Disagreement persistence counters |
+| `alt_n` | `uint16_t` |  | Disagreement persistence counters |
+| `vs_n` | `uint16_t` |  | Disagreement persistence counters |
+| `hdg_n` | `uint16_t` |  | Disagreement persistence counters |
+| `ias_ok_n` | `uint16_t` |  | Agreement persistence counters |
+| `alt_ok_n` | `uint16_t` |  | Agreement persistence counters |
+| `vs_ok_n` | `uint16_t` |  | Agreement persistence counters |
+| `hdg_ok_n` | `uint16_t` |  | Agreement persistence counters |
+| `ias_unrel` | `bool` |  | Declarations |
+| `alt_unrel` | `bool` |  | Declarations |
+| `vs_unrel` | `bool` |  | Declarations |
+| `hdg_dis` | `bool` |  | Declarations |
+| `tat_n` | `uint16_t[HAL_LANES]` |  | Air temperature probe miscompare persistence |
+| `tat_bad` | `uint8_t` |  | Lanes whose air temperature probe is excluded |
+| `tat` | `float` | deg C | Voted air temperature probe reading |
+| `tat_ok` | `bool` |  |  |
+| `faults` | `uint16_t` |  | NF_\* detections this frame |
 
 #### `apps/fcs/include/fcs_cue.h`
 
@@ -747,6 +895,8 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `alt_f` | `float` |  | Navigation filter states |
 | `ground_elev` | `float` |  | Navigation filter states |
 | `nav_init` | `bool` |  | Navigation filters initialised |
+| `cond` | `fcs_cond_t` |  | Input conditioning (fcs_cond.c) |
+| `navf` | `fcs_navf_t` |  | Navigation filters and air-data monitors |
 | `phase` | `fcs_phase_t` |  | Flight phase |
 | `law` | `fcs_law_t` |  | Control law |
 | `ap` | `uint16_t` |  | Engaged autopilot modes |
@@ -810,6 +960,7 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `abort_reason` | `uint8_t` |  | fcs_abort_t of the last start |
 | `relights` | `uint8_t` |  | Automatic relight attempts |
 | `failed_latched` | `bool` |  | Failure detected and not yet cleared |
+| `exc_n` | `uint16_t[3]` |  | Exceedance persistence: TOT, torque, N1 (monitor frames) |
 
 **`fcs_p1_t`**: Partition P1 (engine control) data.
 
@@ -927,6 +1078,7 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `inc` | `hal_inceptors_t` |  | Inceptors |
 | `rotor` | `hal_rotor_t` |  | Rotor speed |
 | `eng` | `hal_engine_sens_t[HAL_ENGINES]` |  | Engines |
+| `mag` | `hal_mag_t` |  | Magnetometer |
 | `act_pos` | `float[HAL_ACTS]` |  | Servo LVDTs |
 | `hyd` | `float[HAL_HYD]` |  | Hydraulic pressure |
 | `bus_volts` | `float` |  | Power bus |
@@ -936,7 +1088,8 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `eng_sw` | `uint8_t[HAL_ENGINES]` |  | Engine switches |
 | `maint_sw` | `uint8_t` |  | Maintenance switch |
 | `direct_sw` | `uint8_t` |  | Direct-law switch |
-| `pad` | `uint8_t[3]` |  | Alignment |
+| `raw_ok` | `uint8_t` |  | RAW_\* flags of raw values outside the sensor groups |
+| `pad` | `uint8_t[2]` |  | Alignment |
 | `crc` | `uint32_t` |  | CRC-32 of the bytes before this field |
 
 **`ccdl_cmd_msg_t`**: Lane command message, broadcast after the control law (channel 1).
@@ -974,6 +1127,7 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `inc` | `hal_inceptors_t` |  | Inceptors |
 | `nr` | `float` | % | Rotor speed |
 | `eng` | `hal_engine_sens_t[HAL_ENGINES]` |  | Engines |
+| `mag` | `hal_mag_t` |  | Magnetometer, nT |
 | `act_pos` | `float[HAL_ACTS]` |  | Servo positions |
 | `hyd` | `float[HAL_HYD]` | bar | Hydraulics |
 | `bus_volts` | `float` | V | Lowest valid power bus |
@@ -1009,6 +1163,16 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `agl` | `float` | m | Height above ground |
 | `ias` | `float` | m/s | Airspeed |
 | `nz` | `float` | g | Normal load factor |
+| `tas` | `float` | m/s | True airspeed from the air data |
+| `oat` | `float` | deg C | Outside (static) air temperature |
+| `dens_alt` | `float` | m | Density altitude |
+| `wind_n` | `float` | m/s | Estimated wind (air mass velocity) |
+| `wind_e` | `float` | m/s | Estimated wind (air mass velocity) |
+| `mag_hdg` | `float` | rad | True heading from the magnetometers (tilt-compensated) |
+| `tas_ok` | `bool` |  | True airspeed, temperature and density altitude valid |
+| `mag_ok` | `bool` |  | Magnetic heading valid |
+| `ias_unrel` | `bool` |  | Airspeed declared unreliable (synthetic airspeed in ias) |
+| `baro_unrel` | `bool` |  | Pressure altitude declared unreliable |
 | `att_ok` | `bool` |  | Attitude and rates valid |
 | `rate_ok` | `bool` |  | Rates valid |
 | `vel_ok` | `bool` |  | Velocity and position valid |
@@ -1123,7 +1287,8 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `ap` | `uint16_t` |  | Autopilot modes |
 | `ap_disc` | `bool` |  | Autopilot disconnect annunciation |
 | `sens_failed` | `uint8_t[SG_COUNT]` |  | Bit l: lane l's sensor in this group failed (latched) |
-| `sens_invalid` | `uint8_t[SG_COUNT]` |  | Bit l: lane l reports this group invalid now |
+| `sens_invalid` | `uint8_t[SG_COUNT]` |  | Bit l: lane l has reported this group invalid for its persistence time |
+| `sens_invalid_now` | `uint8_t[SG_COUNT]` |  | Bit l: lane l reports this group invalid now |
 | `in_failed` | `uint8_t[IN_COUNT]` |  | Bit l: lane l's input (fcs_input_t) failed (latched) |
 | `group_ok` | `bool[SG_COUNT]` |  | Group has a valid voted value |
 | `ccdl_ok` | `uint8_t` |  | Bit l: messages from lane l fresh and intact |
@@ -1144,6 +1309,9 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `inc_ok` | `bool` |  | Inceptors valid |
 | `act_pos` | `float[HAL_ACTS]` |  | Voted servo positions |
 | `lvdt_ok` | `bool` |  | Servo positions valid |
+| `cond_faults` | `uint32_t` |  | This lane's conditioning detections (CF_\*) |
+| `nav_faults` | `uint16_t` |  | Navigation and cross-lane detections (NF_\*) |
+| `tat_miscompare` | `uint8_t` |  | Bit l: lane l's air temperature probe disagrees |
 | `cue_fault` | `uint8_t` |  | Tactile cue faults (CUE_FLT_\*, fcs_cue.h) |
 | `act` | `uint8_t[FCS_ACT_VIEW_BYTES]` |  | Actuators and MCE channels, serialised (fcs_act_pack_view) |
 
@@ -1295,6 +1463,9 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `ax` | `float` | m/s^2 | Specific force |
 | `ay` | `float` | m/s^2 | Specific force |
 | `az` | `float` | m/s^2 | Specific force |
+| `temp` | `float` | deg C | Sensor temperature |
+| `status` | `uint16_t` |  | HAL_IMU_ST_\* bits, 0 when healthy |
+| `self_test` | `uint8_t` |  | Power-on self-test result, HAL_IMU_ST_NOT_RUN/PASS/FAIL |
 
 **`hal_ahrs_t`**: Attitude and heading reference.
 
@@ -1304,13 +1475,26 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `theta` | `float` | rad | Roll, pitch, heading (heading 0..2 pi) |
 | `psi` | `float` | rad | Roll, pitch, heading (heading 0..2 pi) |
 
-**`hal_air_t`**: Air data.
+**`hal_air_t`**: Air data: raw probe measurements of this lane (pitot-static, air temperature, probe heaters) and the air data computed from them by the flight computer.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `ias` | `float` | m/s | Indicated airspeed (unreliable below about 15 m/s) |
+| `ias` | `float` | m/s | Computed (indicated) airspeed (unreliable below about 15 m/s) |
 | `baro_alt` | `float` | m | Pressure altitude |
 | `baro_rate` | `float` | m/s up | Pressure altitude rate |
+| `p_total` | `float` |  | Raw: pitot (total) pressure, Pa |
+| `p_static` | `float` |  | Raw: static pressure, Pa |
+| `tat` | `float` | deg C | Raw: total air temperature probe |
+| `pitot_heat_a` | `float` |  | Raw: pitot heater current, A |
+| `tat_heat_a` | `float` |  | Raw: air temperature probe heater current, A |
+
+**`hal_mag_t`**: Three-axis magnetometer (body axes x forward, y right, z down).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `bx` | `float` |  | Magnetic flux density, nT |
+| `by` | `float` |  | Magnetic flux density, nT |
+| `bz` | `float` |  | Magnetic flux density, nT |
 
 **`hal_radalt_t`**: Radar altimeter.
 
@@ -1521,6 +1705,7 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `drivetrain_read` | `hal_status_t (*)(void *ctx, hal_drivetrain_t *out)` |  | Read the transmission sensors |
 | `fuel_read` | `hal_status_t (*)(void *ctx, hal_fuel_t *out)` |  | Read the fuel system sensors |
 | `inceptor_cue_write` | `hal_status_t (*)(void *ctx, const hal_inceptor_cue_t *cue)` |  | Drive the active-inceptor tactile cues (collective soft stop and detent, shaker) |
+| `mag_read` | `hal_status_t (*)(void *ctx, hal_mag_t *out)` |  | Read the magnetometer (may be NULL on a platform without one) |
 
 **`hal_t`**: A HAL instance: operations and their context.
 
@@ -2178,6 +2363,31 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `vs` | `double` |  | Vertical speed, m/s, positive up |
 | `rotor` | `bool` |  | On the ground: rotor at 100 % and engines running (always in the air) |
 
+#### `sim/noise.h`
+
+**`nz_rng_t`**: One random stream: xorshift64\* with a cached second Gaussian (polar method).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `s` | `uint64_t` |  | Generator state (never 0) |
+| `spare` | `double` |  | Second Gaussian of the last pair |
+| `have_spare` | `bool` |  | spare is valid |
+
+**`nz_biquad_t`**: Second-order IIR section (direct form I).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `b0` | `double` |  | Coefficients (a0 = 1) |
+| `b1` | `double` |  | Coefficients (a0 = 1) |
+| `b2` | `double` |  | Coefficients (a0 = 1) |
+| `a1` | `double` |  | Coefficients (a0 = 1) |
+| `a2` | `double` |  | Coefficients (a0 = 1) |
+| `x1` | `double` |  | Past inputs and outputs |
+| `x2` | `double` |  | Past inputs and outputs |
+| `y1` | `double` |  | Past inputs and outputs |
+| `y2` | `double` |  | Past inputs and outputs |
+| `primed` | `bool` |  | State initialised to the first input |
+
 #### `sim/pad.h`
 
 **`pad_raw_t`**: Raw controller state, normalised like the Gamepad API.
@@ -2400,6 +2610,149 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `n_ev` | `int` |  | Commands after the release |
 | `ev` | `scn_event_t[SCN_LINES]` |  | Timed commands after the release |
 
+#### `sim/sensors.h`
+
+**`noise_cfg_t`**: Settings.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `level` | `uint8_t` |  | nz_level_t |
+| `scale` | `double[NZ_COUNT]` |  | Per-group multiplier (1 = as the level says) |
+| `seed` | `uint32_t` |  | Base seed |
+
+**`sens_lane_t`**: One lane's sensors. Values named u_\* are unit constants drawn once per seed (N(0,1) or U(-1,1)); random processes are kept normalised (unit sigma) and scaled at the output, so a change of level takes effect at once.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `rng` | `nz_rng_t[NZ_COUNT]` |  | Run-time random streams |
+| `next` | `double[NZ_COUNT]` | s | Next output sample of the held sensors |
+| `u_imu_sf` | `double[6]` |  | (unit constants) |
+| `u_imu_mis` | `double[6]` |  | (unit constants) |
+| `u_imu_tc` | `double[6]` |  | (unit constants) |
+| `u_mount_gain` | `double` |  | (unit constants) |
+| `u_mount_phase` | `double` |  | (unit constants) |
+| `u_ahrs_dev` | `double[3]` |  | (unit constants) |
+| `u_ahrs_k` | `double` |  | (unit constants) |
+| `u_ps_lag` | `double` |  | (unit constants) |
+| `u_ps_pe` | `double` |  | (unit constants) |
+| `u_ps_side` | `double` |  | (unit constants) |
+| `u_ps_bias` | `double` |  | (unit constants) |
+| `u_ps_tc` | `double` |  | (unit constants) |
+| `u_dw_ps` | `double` |  | (unit constants) |
+| `u_dp0` | `double` |  | (unit constants) |
+| `u_pt_pe` | `double` |  | (unit constants) |
+| `u_dw_v` | `double` |  | (unit constants) |
+| `u_tat_cal` | `double` |  | (unit constants) |
+| `u_mag_hard` | `double[3]` |  | (unit constants) |
+| `u_mag_soft` | `double[6]` |  | (unit constants) |
+| `u_ra_sf` | `double` |  | (unit constants) |
+| `u_ra_off` | `double` |  | (unit constants) |
+| `u_gn_lat` | `double` |  | (unit constants) |
+| `u_tot_tau` | `double[2]` |  | (unit constants) |
+| `u_tot_cal` | `double[2]` |  | (unit constants) |
+| `u_tot_cjc` | `double[2]` |  | (unit constants) |
+| `u_tq_off` | `double[2]` |  | (unit constants) |
+| `u_inc_off` | `double[4]` |  | (unit constants) |
+| `u_hyd_off` | `double[2]` |  | (unit constants) |
+| `u_bus_off` | `double` |  | (unit constants) |
+| `u_bay_rise` | `double` |  | (unit constants) |
+| `imu_to` | `double[6]` |  | Turn-on biases (normalised) |
+| `ahrs_lvl` | `double[2]` |  | Levelling errors (normalised) |
+| `imu_bi` | `double[6]` |  | (processes) |
+| `imu_rrw` | `double[6]` |  | (processes) |
+| `imu_lp` | `nz_biquad_t[6]` |  | (processes) |
+| `imu_slow_next` | `double` |  | (processes) |
+| `ahrs_gm` | `double[3]` |  | (processes) |
+| `ahrs_dyn` | `double[2]` |  | (processes) |
+| `ahrs_out` | `hal_ahrs_t` |  | (processes) |
+| `ps_line` | `double` |  | Pressures at the transducers (after the line lags), Pa |
+| `pt_line` | `double` |  | Pressures at the transducers (after the line lags), Pa |
+| `dw_ps` | `double` |  | Downwash and water-in-line processes (normalised) |
+| `dw_v` | `double` |  | Downwash and water-in-line processes (normalised) |
+| `water` | `double` |  | Downwash and water-in-line processes (normalised) |
+| `ice` | `double` |  | Pitot ice blockage 0..1 |
+| `tat_f` | `double` | deg C | TAT probe sensing element temperature |
+| `air_primed` | `bool` |  | (processes) |
+| `ps_frozen` | `double` |  | Pressures trapped by a blockage, Pa |
+| `pt_frozen` | `double` |  | Pressures trapped by a blockage, Pa |
+| `air_out` | `hal_air_t` |  | (processes) |
+| `mag_elec` | `double[3]` |  | (processes) |
+| `mag_out` | `hal_mag_t` |  | (processes) |
+| `ra_out` | `hal_radalt_t` |  | (processes) |
+| `ra_ok` | `bool` |  | (processes) |
+| `ra_drop_until` | `double` |  | (processes) |
+| `gn_rx` | `double[3]` |  | (processes) |
+| `gn_mp` | `double[3]` |  | (processes) |
+| `gn_out` | `hal_gnss_t` |  | (processes) |
+| `gn_pend` | `hal_gnss_t` |  | (processes) |
+| `gn_release` | `double` |  | (processes) |
+| `gn_pending` | `bool` |  | (processes) |
+| `gn_ok` | `bool` |  | (processes) |
+| `gn_fix` | `bool` |  | A fix has been output since power-on (no fix: invalid) |
+| `gn_epoch_seen` | `uint32_t` |  | (processes) |
+| `gn_outage_until` | `double` |  | (processes) |
+| `gn_next_outage` | `double` |  | (processes) |
+| `tot_f` | `double[2]` |  | (processes) |
+| `tot_primed` | `bool` |  | (processes) |
+| `eng_out` | `hal_engine_sens_t[2]` |  | (processes) |
+| `hyd_out` | `double[2]` |  | (processes) |
+| `bus_out` | `double` |  | (processes) |
+| `emi_until` | `double[4]` |  | (processes) |
+| `emi_val` | `double[4]` |  | (processes) |
+| `t_bay` | `double` |  | (processes) |
+| `t_imu` | `double` |  | (processes) |
+| `next_thermal` | `double` |  | (processes) |
+| `overtemp` | `double` | deg C | Extra IMU temperature of the over-temperature fault |
+| `powered` | `bool` |  | Sensor power (follows the lane power switch) |
+| `f_pitot` | `uint8_t` |  | (injected raw-sensor faults) |
+| `f_static` | `uint8_t` |  | (injected raw-sensor faults) |
+| `f_tat` | `uint8_t` |  | (injected raw-sensor faults) |
+| `f_mag` | `uint8_t` |  | (injected raw-sensor faults) |
+| `f_imu` | `uint8_t` |  | (injected raw-sensor faults) |
+| `f_pitot_new` | `bool` |  | (injected raw-sensor faults) |
+| `f_static_new` | `bool` |  | (injected raw-sensor faults) |
+| `f_tat_new` | `bool` |  | (injected raw-sensor faults) |
+| `f_mag_new` | `bool` |  | (injected raw-sensor faults) |
+| `tat_frozen` | `double` |  | (injected raw-sensor faults) |
+| `mag_frozen` | `hal_mag_t` |  | (injected raw-sensor faults) |
+| `btn_t` | `double[SENS_BTN_EDGES]` |  | (buttons) |
+| `btn_b` | `uint32_t[SENS_BTN_EDGES]` |  | (buttons) |
+| `n_btn` | `uint8_t` |  | (buttons) |
+
+**`sens_world_t`**: Sensor environment shared by the lanes, and the settings.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `cfg` | `noise_cfg_t` |  |  |
+| `rng` | `nz_rng_t` |  | Common stream (environment) |
+| `t` | `double` | s | Time of the last common update |
+| `rotor_az` | `double` | rad | Main-rotor azimuth |
+| `s1` | `double` |  | sin and cos of 1, 4 and 8 times the azimuth |
+| `c1` | `double` |  | sin and cos of 1, 4 and 8 times the azimuth |
+| `s4` | `double` |  | sin and cos of 1, 4 and 8 times the azimuth |
+| `c4` | `double` |  | sin and cos of 1, 4 and 8 times the azimuth |
+| `s8` | `double` |  | sin and cos of 1, 4 and 8 times the azimuth |
+| `c8` | `double` |  | sin and cos of 1, 4 and 8 times the azimuth |
+| `a4` | `double` | g | 4/rev vertical vibration amplitude (environment gain applied) |
+| `a1` | `double` |  | 1/rev imbalance factor (environment gain and NR applied) |
+| `vib_mod` | `double` |  | Amplitude modulation (normalised) |
+| `trem_ph` | `double` |  | Tremor phase (rad), frequency wander and modulation (normalised) |
+| `trem_f` | `double` |  | Tremor phase (rad), frequency wander and modulation (normalised) |
+| `trem_mod` | `double` |  | Tremor phase (rad), frequency wander and modulation (normalised) |
+| `gn_common` | `double[3]` |  | GNSS common-mode error (normalised) |
+| `gn_next_epoch` | `double` | s | Next GNSS epoch |
+| `gn_epoch_t` | `double` | s | Time of the last epoch |
+| `gn_epoch` | `uint32_t` |  | Epoch counter |
+| `gn_truth` | `double[6]` |  | Truth at the last epoch: N, E, alt, vN, vE, vD |
+| `gn_agl` | `double` | m | Height above ground at the last epoch |
+| `ah` | `double[2]` | m/s^2 | Smoothed horizontal acceleration, heading frame (fwd, right) |
+| `vel_prev` | `double[2]` | m/s | NED horizontal velocity at the last step |
+| `uair` | `double` | m/s | Airspeed along the body x axis (this step) |
+| `beta` | `double` | rad | Sideslip (this step) |
+| `moisture` | `bool` |  | Visible moisture at the aircraft (cloud or rain) |
+| `primed` | `bool` |  | Common state initialised |
+| `lane` | `sens_lane_t[HAL_LANES]` |  | Per-lane sensors |
+
 #### `sim/server.h`
 
 **`server_cb_t`**: Callbacks from server_poll.
@@ -2599,6 +2952,7 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 | `terrain_dir` | `char[200]` |  | Folder searched for a grid after "geo origin" ("" for none) |
 | `off_grid` | `bool` |  | The aircraft is outside the terrain grid (reported once) |
 | `bus` | `sim_buses_t` |  | Avionics buses and their devices (sim/devices) |
+| `sens` | `sens_world_t` |  | Sensor error models and their settings (sim/sensors.h) |
 
 <!-- END GENERATED: structs -->
 
@@ -2606,7 +2960,7 @@ Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 71 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1016 constants.
+Generated from 80 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1382 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2764,6 +3118,93 @@ Generated from 71 files: every `#define` at file level (include guards and macro
 | `FCS_ENV_PHI_LIM_TRC` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Bank limit at low speed (20 deg) |
 | `FCS_ENV_PHI_LIM_FWD` | `(35.0f * FCS_D2R)` | `0.610865` | rad | Bank limit in forward flight (35 deg) |
 
+#### `apps/fcs/include/fcs_filter_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FCP_PI` | `3.14159265f` |  |  | pi |
+| `FCP_P0` | `101325.0f` |  |  | ISA sea-level pressure, Pa (ICAO Doc 7488) |
+| `FCP_A0` | `340.294f` |  | m/s | ISA sea-level speed of sound (ICAO Doc 7488) |
+| `FCP_T0_K` | `288.15f` |  |  | ISA sea-level temperature, K |
+| `FCP_C_TO_K` | `273.15f` |  |  | Celsius to kelvin, K |
+| `FCP_R_AIR` | `287.05287f` |  |  | Specific gas constant of dry air, J/(kg K) |
+| `FCP_GAMMA` | `1.4f` |  |  | Ratio of specific heats |
+| `FCP_RHO0` | `1.225f` |  | kg/m^3 | ISA sea-level density |
+| `FCP_ST_A` | `0.2f` |  |  | Saint-Venant: (gamma - 1) / 2 |
+| `FCP_ST_E` | `3.5f` |  |  | Saint-Venant: gamma / (gamma - 1) |
+| `FCP_ST_INV_E` | `0.2857143f` |  |  | 1 / FCP_ST_E = 2/7 |
+| `FCP_ST_K` | `5.0f` |  |  | 2 / (gamma - 1) |
+| `FCP_ISA_H_K` | `44330.77f` |  | m | ISA troposphere: h = K (1 - (p/p0)^N) |
+| `FCP_ISA_H_N` | `0.1902632f` |  |  | ISA troposphere exponent R L / g |
+| `FCP_ISA_RHO_N` | `0.2349690f` |  |  | ISA troposphere density exponent 1 / (g / (L R) - 1) |
+| `FCP_ISA_H_INV_N` | `5.255876f` |  |  | 1 / FCP_ISA_H_N: p / p0 = (1 - h / K)^5.255876 |
+| `FCP_ISA_LAPSE` | `0.0065f` |  |  | ISA troposphere temperature lapse rate, K/m |
+| `FCP_ISA_RATIO_MIN` | `0.5f` |  |  | Lowest 1 - h / K used (h about 22 km), keeps powf in range |
+| `FCP_ISA_RATIO_MAX` | `1.2f` |  |  | Highest 1 - h / K used (h about -8.9 km) |
+| `FCP_TS_MIN_K` | `180.0f` |  |  | Lowest static temperature used, K (-93 deg C) |
+| `FCP_TS_MAX_K` | `350.0f` |  |  | Highest static temperature used, K (77 deg C) |
+| `FCP_TAT_RECOVERY` | `0.98f` |  |  | Air temperature probe recovery factor (probe data, assumed 0.98) |
+| `FCP_BLADES` | `4.0f` |  |  | Main-rotor blades: notch at the 4/rev blade-passage frequency |
+| `FCP_ROTOR_HZ_100` | `6.605f` |  | Hz | Rotor frequency at 100 % NR (41.5 rad/s) |
+| `FCP_NR_FULL` | `100.0f` |  | % | NR of FCP_ROTOR_HZ_100 |
+| `FCP_NOTCH_NR_MIN` | `50.0f` |  | % | Below this NR the notch is bypassed (no rotor vibration to remove) |
+| `FCP_NOTCH_Q` | `3.0f` |  |  | Notch quality factor: -3 dB width f0/3 (8.8 Hz at 26.4 Hz), 2.2 deg lag at 3 Hz |
+| `FCP_ACC_LP_HZ` | `10.0f` |  | Hz | Accelerometer 2nd-order Butterworth low-pass (navigation only) |
+| `FCP_FS_HZ` | `160.0f` |  | Hz | Filter sample rate (FCS frame) |
+| `FCP_NYQ_MARGIN` | `0.45f` |  |  | Highest notch frequency as a fraction of the sample rate |
+| `FCP_BW_Q` | `0.70710678f` |  |  | Butterworth quality factor 1/sqrt(2) |
+| `FCP_EVENT_HOLD` | `FCS_FRAMES(1000u)` | `160` | frames (160 Hz) | Frames a one-frame event (filter reset) stays reported, so the 40 Hz fault process sees it (1 s) |
+| `FCP_NR_STARTUP` | `FCS_FRAMES(1000u)` | `160` | frames (160 Hz) | Frames after start before an invalid rotor speed is reported (1 s) |
+| `FCP_TOT_TAU` | `0.6f` |  | s | TOT thermocouple time constant cancelled by the lead compensation (probe data; the sim assumes 0.6 s +/-3 %) |
+| `FCP_TOT_LEAD_F` | `0.05f` |  |  | Lead-compensation filter time constant, s (high-frequency gain 12; 0.1 s left the TOT topping loop oscillating +/-15 deg C at hot and high, 0.05 s keeps it within +/-5 deg C) |
+| `FCP_STICK_LP_HZ` | `8.0f` |  | Hz | Inceptor 2nd-order low-pass (removes tremor and 4/rev feedthrough above it) |
+| `FCP_SPIKE_THR` | `0.02f` |  | fraction of half-span | A sample this far from both neighbours, in the same direction, is a spike (10x tremor, 1 % of span) |
+| `FCP_SPIKE_WINDOW` | `FCS_FRAMES(1000u)` | `160` | frames | Spike-rate window (1 s) |
+| `FCP_SPIKE_MAX` | `8u` |  |  | More spikes than this in a window: intermittent inceptor sensor |
+| `FCP_STICK_DB` | `0.05f` |  | fraction | Cyclic and pedal dead band (as guidance STICK_DB) |
+| `FCP_STICK_HYST` | `0.01f` |  |  | Hysteresis above the dead band to leave the centre (5x tremor) |
+| `FCP_DETENT` | `0.05f` |  |  | Collective detent half-width around mid lever (as guidance DETENT) |
+| `FCP_DETENT_HYST` | `0.01f` |  |  | Hysteresis to leave the detent |
+| `FCP_LEVER_MID` | `0.5f` |  |  | Collective detent centre |
+| `FCP_BTNS` | `16u` |  |  | Buttons in the button word |
+| `FCP_BTN_LOCKOUT` | `FCS_FRAMES(350u)` | `56` | frames (160 Hz) | Frames a button is ignored after an accepted press (covers press and release bounce of a press up to 0.35 s) |
+| `FCP_BTN_STUCK` | `FCS_FRAMES(5000u)` | `800` | frames (160 Hz) | Frames pressed without a break before the button counts as stuck (5 s) |
+| `FCP_IMU_TEMP_MIN` | `(-40.0f)` |  | deg C | Lowest operating IMU temperature (STIM300 datasheet) |
+| `FCP_IMU_TEMP_MAX` | `85.0f` |  | deg C | Highest operating IMU temperature (STIM300 datasheet) |
+| `FCP_IMU_TEMP_PERSIST` | `FCS_FRAMES(1000u)` | `160` | frames (160 Hz) | Over-temperature persistence (1 s) |
+| `FCP_IMU_STATUS_BAD` | `(HAL_IMU_ST_GYRO_SAT \| HAL_IMU_ST_ACC_SAT \| HAL_IMU_ST_BIT_FAIL)` |  |  | Status bits that invalidate the IMU data |
+| `FCP_IMU_N` | `6u` |  |  | IMU values: p, q, r, ax, ay, az |
+| `FCP_IMU_ACC0` | `3u` |  |  | Index of the first acceleration |
+| `FCP_MAG_N` | `3u` |  |  | Magnetometer values: bx, by, bz |
+| `FCP_INC_N` | `4u` |  |  | Inceptors: lon, lat, coll, ped |
+| `FCP_IMU_STUCK` | `FCS_FRAMES(100u)` | `16` | frames (160 Hz) | Identical raw IMU frames, while the vote changes, that mean a frozen IMU (100 ms) |
+| `FCP_MAG_STUCK` | `FCS_FRAMES(1000u)` | `160` | frames (160 Hz) | Identical raw magnetometer frames, while the vote changes, that mean a frozen sensor (1 s, 50 samples) |
+| `FCP_MOVE_RATE` | `1.0e-4f` |  |  | Voted rate change per frame that counts as motion, rad/s (above filter rounding, below sensor noise) |
+| `FCP_MOVE_ACC` | `1.0e-3f` |  | m/s^2 | Voted acceleration change per frame that counts as motion |
+| `FCP_MOVE_MAG` | `1.0f` |  |  | Voted field change per frame that counts as motion, nT (below the 6.7 nT resolution) |
+| `FCP_PS_MIN` | `10000.0f` |  |  | Lowest plausible static pressure, Pa (above 16 km) |
+| `FCP_PS_MAX` | `110000.0f` |  |  | Highest plausible static pressure, Pa |
+| `FCP_QC_MIN` | `(-500.0f)` |  |  | Lowest plausible impact pressure, Pa (negative: noise and gusts at rest) |
+| `FCP_QC_MAX` | `20000.0f` |  |  | Highest plausible impact pressure, Pa (about 175 m/s) |
+| `FCP_PRESS_PERSIST` | `FCS_FRAMES(100u)` | `16` | frames (160 Hz) | Pressure out-of-range persistence (100 ms) |
+| `FCP_RATE_TAU` | `0.5f` |  | s | Pressure vertical-speed filter time constant |
+| `FCP_TAT_MIN` | `(-70.0f)` |  | deg C | Lowest plausible air temperature probe reading |
+| `FCP_TAT_MAX` | `100.0f` |  | deg C | Highest plausible air temperature probe reading |
+| `FCP_HEAT_MIN_A` | `1.0f` |  |  | Probe heater current below which the heater has failed, A (nominal 4 A pitot, 2 A TAT) |
+| `FCP_HEAT_PERSIST` | `FCS_FRAMES(2000u)` | `320` | frames (160 Hz) | Heater-current persistence (2 s) |
+| `FCP_MAG_F_NOM` | `49500.0f` |  |  | Expected field strength at the operating area, nT (WMM2025 at 52 N 5 E) |
+| `FCP_MAG_F_TOL` | `0.3f` |  | fraction | Allowed field-strength deviation |
+| `FCP_MAG_RANGE_PERSIST` | `FCS_FRAMES(1000u)` | `160` | frames (160 Hz) | Field-strength persistence (1 s) |
+| `FCP_RADALT_THR_K` | `0.06f` |  | fraction | Radar-altimeter miscompare threshold growth with height (2 x 3 sigma of 0.5 % scale error, high level) |
+| `FCP_AIR_LOWSPEED` | `15.0f` |  | m/s | Below this voted airspeed the airspeed and pressure vertical-speed miscompares are not counted (rotor downwash) |
+| `FCP_MAG_THR` | `4000.0f` |  |  | Magnetometer miscompare threshold per axis, nT (above 3.5 sigma of the lane-to-lane difference at level high: residual soft iron 1.5 % of 49.5 uT and hard iron 150 nT per lane and axis give 1.1 uT; 1.5 uT failed healthy sensors at level high) |
+| `FCP_TAT_THR` | `5.0f` |  | deg C | Air temperature probe miscompare threshold |
+| `FCP_TAT_PERSIST` | `FCS_FRAMES(10000u)` | `1600` | frames (160 Hz) | Air temperature probe miscompare persistence (10 s) |
+| `FCP_INVALID_PERSIST` | `{ FCS_FRAMES(100u), FCS_FRAMES(100u), FCS_FRAMES(500u), FCS_FRAMES(2000u), FCS_FRAMES(5000u), FCS_FRAMES(100u), FCS_FRAMES(100u), FCS_FRAMES(500u), FCS_FRAMES(500u), FCS_FRAMES(100u), FCS_FRAMES(1000u) }` |  | frames (160 Hz) | Persistence of a sensor's invalid indication before it is reported, frames, by sensor group: IMU, AHRS 100 ms; air data 0.5 s; radar altimeter 2 s (dropouts at the range limit and in steep bank); GNSS 5 s (short outages); inceptors, rotor speed, LVDTs 100 ms; engines 0.5 s; magnetometer 1 s. The data are excluded from the vote at once |
+| `FCP_ENG_TOT_PERSIST` | `FCS_HALF_FRAMES(1000u)` | `80` | half-rate frames (80 Hz) | TOT above the limit for 1 s (thermocouple noise and lag), monitor frames |
+| `FCP_ENG_TQ_PERSIST` | `FCS_HALF_FRAMES(500u)` | `40` | half-rate frames (80 Hz) | Torque above the limit for 0.5 s, monitor frames |
+| `FCP_ENG_N1_PERSIST` | `FCS_HALF_FRAMES(500u)` | `40` | half-rate frames (80 Hz) | N1 above the limit for 0.5 s, monitor frames |
+
 #### `apps/fcs/include/fcs_lane.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -2771,6 +3212,47 @@ Generated from 71 files: every `#define` at file level (include guards and macro
 | `FCS_NVM_AZOS_LOG_ADDR` | `6400u` |  |  | NVM window of the AZOS fault log: after the FCS fault log (bytes 0 to 6207) and before the NVM BIT test word (HAL_NVM_SIZE - 8). The processor port gives AZOS this window only |
 | `FCS_NVM_AZOS_LOG_BYTES` | `(AZOS_FAULT_NVM_HDR_BYTES + (AZOS_FAULT_NVM_DEPTH_MAX * AZOS_FAULT_REC_BYTES))` | `1680` | bytes | Bytes of the AZOS fault log window: a header and AZOS_FAULT_NVM_DEPTH_MAX records |
 | `FCS_FAULTS_MAX` | `48u` |  |  | Largest number of faults tracked at once |
+
+#### `apps/fcs/include/fcs_nav_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FNP_DELAY` | `16u` |  | frames | GNSS delay compensation (100 ms: receiver latency 30-80 ms + half of the 10 Hz update) |
+| `FNP_KV` | `0.8f` |  | 1/s | Velocity correction from the velocity innovation |
+| `FNP_KPV` | `0.1f` |  | 1/s^2 | Velocity correction from the position innovation |
+| `FNP_KP` | `0.5f` |  | 1/s | Position correction from the position innovation |
+| `FNP_GATE_POS` | `30.0f` |  | m | GNSS position innovation gate (above 3 x the common-mode error at level high) |
+| `FNP_GATE_VEL` | `5.0f` |  | m/s | GNSS velocity innovation gate |
+| `FNP_REJECT_RESET` | `FCS_FRAMES(2000u)` | `320` | frames (160 Hz) | Frames of continuous rejection before the filter is reset to the GNSS (2 s: a consistent GNSS outweighs the inertial estimate, whose drift after a 5 s coast stays inside the gates) |
+| `FNP_REJECT_REPORT` | `FCS_FRAMES(1000u)` | `160` | frames (160 Hz) | Frames of continuous rejection before it is reported (1 s: a single bad epoch is not reported) |
+| `FNP_COAST` | `FCS_FRAMES(5000u)` | `800` | frames (160 Hz) | Inertial coasting allowed without GNSS (5 s) |
+| `FNP_SETTLE` | `FCS_FRAMES(5000u)` | `800` | frames (160 Hz) | Consecutive frames using the GNSS before the filter counts as settled (5 s, about 3.5 time constants) |
+| `FNP_FINITE_MAX` | `1.0e6f` |  |  | Filter states beyond this magnitude count as diverged |
+| `FNP_K_HDOT` | `1.2f` |  | 1/s | Vertical-speed correction from the vertical-speed innovation (as before) |
+| `FNP_K_ALT` | `0.8f` |  | 1/s | Altitude correction from the altitude innovation (as before) |
+| `FNP_BARO_TAU` | `60.0f` |  | s | Barometric-minus-GNSS altitude bias estimator time constant |
+| `FNP_BARO_INIT` | `FCS_FRAMES(1000u)` | `160` | frames (160 Hz) | Frames with GNSS and air data valid before the barometric bias is initialised (1 s) |
+| `FNP_RADALT_MAX` | `400.0f` |  | m | Largest radar-altimeter height used (as before) |
+| `FNP_V_ALIGN` | `FCS_FRAMES(1000u)` | `160` | frames (160 Hz) | Frames before a vertical filter started on an unbiased pressure altitude is valid (1 s: two FCP_RATE_TAU) |
+| `FNP_RA_AID_MAX` | `50.0f` |  | m | Radar-aided altitude below this radar height (low hover and landing: GNSS height noise of 1-2 m with multipath near the ground is too large) |
+| `FNP_GROUND_TAU` | `30.0f` |  | s | Ground elevation estimator time constant at and above FNP_GROUND_SPEED (averages GNSS height noise) |
+| `FNP_GROUND_SPEED` | `10.0f` |  |  | Ground speed below which the ground elevation time constant grows as 1 / speed, m/s (averaging over 300 m of track; with the 30 s time constant in a hover the height followed the GNSS height error, 27-40 m in a 30 m hover at level high) |
+| `FNP_RA_STALE` | `FCS_FRAMES(2000u)` | `320` | frames (160 Hz) | Frames without radar aiding after which the ground elevation estimate restarts (2 s) |
+| `FNP_WIND_TAU` | `60.0f` |  | s | Wind estimator time constant |
+| `FNP_WIND_TAS_MIN` | `15.0f` |  | m/s | Wind estimated only above this true airspeed |
+| `FNP_WIND_FREEZE` | `5.0f` |  |  | Wind estimate frozen while airspeed and predicted airspeed differ by more than this, m/s (half the disagreement threshold, so a failing pitot does not drag the wind along) |
+| `FNP_IAS_CHECK_MIN` | `20.0f` |  | m/s | Airspeed checked when the measured or predicted airspeed exceeds this |
+| `FNP_IAS_DIFF` | `10.0f` |  | m/s | Airspeed minus (GNSS velocity - wind) beyond this is a disagreement |
+| `FNP_IAS_PERSIST` | `FCS_FRAMES(3000u)` | `480` | frames (160 Hz) | Disagreement persistence before airspeed is unreliable (3 s) |
+| `FNP_CLEAR_PERSIST` | `FCS_FRAMES(10000u)` | `1600` | frames (160 Hz) | Agreement persistence before an unreliable declaration clears (10 s) |
+| `FNP_BARO_ALT_DIFF` | `60.0f` |  | m | Pressure altitude minus bias minus GNSS altitude beyond this is a disagreement |
+| `FNP_BARO_VS_DIFF` | `3.0f` |  | m/s | Pressure vertical speed minus GNSS vertical speed: fixed part |
+| `FNP_BARO_VS_REL` | `0.2f` |  |  | ... plus this fraction of the GNSS vertical speed (temperature deviation from ISA) |
+| `FNP_BARO_PERSIST` | `FCS_FRAMES(5000u)` | `800` | frames (160 Hz) | Barometric disagreement persistence (5 s) |
+| `FNP_MAG_DECL` | `0.0453786f` |  |  | Magnetic declination at the operating area, rad (2.6 deg E, WMM2025 at 52 N 5 E, 2026.9) |
+| `FNP_HDG_DIFF` | `0.1745329f` |  | rad | Magnetic minus AHRS heading beyond this is a disagreement (10 deg) |
+| `FNP_HDG_PERSIST` | `FCS_FRAMES(5000u)` | `800` | frames (160 Hz) | Heading disagreement persistence (5 s) |
+| `FNP_MAG_ATT_MAX` | `0.7f` |  | rad | Magnetic heading computed only below this bank and pitch (40 deg) |
 
 #### `apps/fcs/include/fcs_types.h`
 
@@ -2949,7 +3431,6 @@ Generated from 71 files: every `#define` at file level (include guards and macro
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `STICK_DB` | `0.05f` |  |  | Stick dead band |
 | `DETENT` | `FCS_LEVER_DETENT` | `0.05` |  | Collective detent half-width |
 | `TRC_VX_MAX` | `18.0f` |  | m/s | Full-stick forward speed command |
 | `TRC_VY_MAX` | `8.0f` |  | m/s | Full-stick lateral speed command |
@@ -3024,22 +3505,12 @@ Generated from 71 files: every `#define` at file level (include guards and macro
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `STICK_DB` | `0.05f` |  |  | Stick dead band (fraction of travel) |
-| `DETENT` | `0.05f` |  |  | Half-width of the collective hold detent around 0.5 |
 | `FWD_ENTER` | `15.0f` |  | m/s | Forward-flight mode entry and exit ground speeds |
 | `FWD_EXIT` | `10.0f` |  | m/s | Forward-flight mode entry and exit ground speeds |
 | `LOW_HEIGHT` | `3.0f` |  | m | Height that ends take-off and starts landing |
 | `NR_RUN` | `95.0f` |  | % | Rotor speed for ground run |
 | `NR_STOPPED` | `10.0f` |  | % | Rotor speed below which the rotor counts as stopped |
 | `AP_DISC_FRAMES` | `FCS_FRAMES(2000u)` | `320` | frames (160 Hz) | Frames shown for an autopilot disconnect |
-
-#### `apps/fcs/src/fcs_nav.c`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `K_HDOT` | `1.2f` |  | 1/s | Complementary-filter gain on the vertical-speed reference |
-| `K_ALT` | `0.8f` |  | 1/s | Complementary-filter gain on the altitude reference |
-| `RADALT_MAX` | `400.0f` |  | m | Largest radar-altimeter height used |
 
 #### `apps/fcs/src/fcs_p0_io.c`
 
@@ -3056,6 +3527,7 @@ Generated from 71 files: every `#define` at file level (include guards and macro
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
+| `SG_AIR_ALT` | `1u` |  |  | Index of the pressure altitude in the air-data group |
 | `SENSOR_PERSIST` | `FCS_FRAMES(100u)` | `16` | frames (160 Hz) | Consecutive miscompare frames before a sensor is declared failed (100 ms, 16 frames) |
 | `GROUP_MAX` | `6u` |  |  | Largest number of values in a sensor group |
 | `DISCRETE_PERSIST` | `FCS_FRAMES(1000u)` | `160` | frames (160 Hz) | Consecutive miscompare frames before a lane's discrete or button word is latched (1 s) |
@@ -3596,6 +4068,271 @@ Generated from 71 files: every `#define` at file level (include guards and macro
 | `HELI_CONING_MAX_RAD` | `0.15` |  | rad | Upper limit of the coning output |
 | `HELI_CONING_NR_FADE` | `0.3` |  |  | Rotor speed / 100 % below which the coning output fades to zero (quadratically) |
 
+#### `sim/noise.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `M_PI` | `3.14159265358979323846` |  |  | [can be overridden with -DM_PI=...] |
+
+#### `sim/noise.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `NZ_K_BOLTZMANN` | `1.380649e-23` |  |  | Boltzmann constant, J/K |
+
+#### `sim/noise_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `NZP_PI` | `3.14159265358979323846` |  |  | pi |
+| `NZP_D2R` | `(NZP_PI / 180.0)` | `0.0174533` |  | Degrees to radians |
+| `NZP_G` | `9.80665` |  | m/s^2 | Standard gravity (ISO 80000-3) |
+| `NZP_RHO0` | `1.225` |  | kg/m^3 | ISA sea-level density (ICAO Doc 7488) |
+| `NZP_ISA_T0_K` | `288.15` |  |  | ISA sea-level temperature, K (ICAO Doc 7488) |
+| `NZP_C_TO_K` | `273.15` |  |  | Celsius to kelvin offset, K |
+| `NZP_FT` | `0.3048` |  | m | Foot |
+| `NZP_KT` | `0.514444` |  | m/s | Knot |
+| `NZP_MG` | `(1.0e-3 * NZP_G)` | `0.00980665` | m/s^2 | Milli-g |
+| `NZP_PER_HOUR` | `(1.0 / 3600.0)` | `0.000277778` |  | Per hour to per second |
+| `NZP_SQRT_HOUR` | `60.0` |  |  | sqrt(3600 s): unit/sqrt(h) to unit/sqrt(s) |
+| `NZP_UNIFORM_SPAN` | `2.0` |  |  | U(0,1) to U(-1,1): 2u - 1 |
+| `NZP_UNIFORM_SHIFT` | `1.0` |  |  | U(0,1) to U(-1,1): 2u - 1 |
+| `NZP_STEP_HZ` | `1600.0` |  | Hz | Simulator step (AZOS tick) (sim/world.h) |
+| `NZP_SEED_DEFAULT` | `1u` |  |  | Default noise seed (any value is allowed) |
+| `NZP_SEED_TAG_UNIT` | `0x554E4954u` | `1431193940` |  | Seed stream tag: unit constants ("UNIT") |
+| `NZP_SEED_TAG_RUN` | `0x52554E30u` | `1381322288` |  | Seed stream tag: run-time noise ("RUN0") |
+| `NZP_SEED_TAG_COMMON` | `0x434F4D4Du` | `1129270605` |  | Seed stream tag: shared environment ("COMM") |
+| `NZP_IMU_SLOW_DT` | `0.01` |  | s | Update period of the IMU bias processes |
+| `NZP_SCALE_MAX` | `10.0` |  |  | Largest per-sensor scale accepted by "noise" |
+| `NZP_HIGH_RANDOM` | `2.5` |  |  | Level "high": multiplier on white noise and random processes. Assumed harsh environment |
+| `NZP_HIGH_ENV` | `2.0` |  |  | Level "high": multiplier on environmental disturbances (vibration, downwash, multipath, EMI, tremor, dropout and outage rates). Assumed |
+| `NZP_HIGH_CAL` | `1.5` |  |  | Level "high": multiplier on calibration constants (biases, scale factors, misalignment, offsets): units at the edge of their specification. Assumed |
+| `NZP_THERMAL_DT` | `1.0` |  | s | Thermal model update period |
+| `NZP_BAY_RISE_C` | `22.0` |  | deg C | Powered bay temperature above OAT (assumed) |
+| `NZP_BAY_RISE_SPREAD_C` | `4.0` |  | deg C | Lane-to-lane spread of the rise (uniform +/-) |
+| `NZP_BAY_TAU` | `900.0` |  | s | Bay thermal time constant (assumed) |
+| `NZP_IMU_SELF_HEAT_C` | `8.0` |  | deg C | IMU internal rise above the bay (assumed) |
+| `NZP_IMU_TAU` | `300.0` |  | s | IMU thermal time constant (assumed) |
+| `NZP_T_CAL_C` | `25.0` |  | deg C | Calibration reference temperature |
+| `NZP_IMU_FILTER_HZ` | `66.0` |  | Hz | Internal -3 dB filter (STIM300 option 16..262 Hz) |
+| `NZP_GYRO_ARW` | `(0.15 * NZP_D2R / NZP_SQRT_HOUR)` | `4.36332e-05` | rad/sqrt | ARW 0.15 deg/sqrt(h) (datasheet) (s) |
+| `NZP_GYRO_BI` | `(0.3 * NZP_D2R * NZP_PER_HOUR)` | `1.45444e-06` | rad/s | Bias instability 0.3 deg/h (datasheet) |
+| `NZP_GYRO_BI_TAU` | `300.0` |  | s | Correlation time of the bias-instability process (assumed) |
+| `NZP_GYRO_RRW` | `(0.02 * NZP_D2R * NZP_PER_HOUR / NZP_SQRT_HOUR)` | `1.61605e-09` | rad/s/sqrt | Rate random walk 0.02 deg/h/sqrt(h) (assumed) (s) |
+| `NZP_GYRO_TURNON` | `(5.0 * NZP_D2R * NZP_PER_HOUR)` | `2.42407e-05` | rad/s | Turn-on bias 1 sigma 5 deg/h (assumed) |
+| `NZP_GYRO_TC` | `(0.1 * NZP_D2R * NZP_PER_HOUR)` | `4.84814e-07` | rad/s/K | Residual bias tempco 1 sigma 0.1 deg/h/K (assumed, within the +/-10 deg/h rms gradient spec) |
+| `NZP_GYRO_SF` | `500.0e-6` |  |  | Scale-factor accuracy +/-500 ppm (datasheet), bound |
+| `NZP_GYRO_MIS` | `1.0e-3` |  | rad | Misalignment +/-1 mrad (datasheet), bound |
+| `NZP_GYRO_RANGE` | `(400.0 * NZP_D2R)` | `6.98132` | rad/s | Input range +/-400 deg/s (datasheet) |
+| `NZP_GYRO_LSB` | `(0.22 * NZP_D2R * NZP_PER_HOUR)` | `1.06659e-06` | rad/s | Output resolution 0.22 deg/h (datasheet) |
+| `NZP_ACC_VRW` | `(0.07 / NZP_SQRT_HOUR)` | `0.00116667` | m/s/sqrt | VRW 0.07 m/s/sqrt(h) (datasheet) (s) |
+| `NZP_ACC_BI` | `(0.05 * NZP_MG)` | `0.000490333` | m/s^2 | Bias instability 0.05 mg (datasheet) |
+| `NZP_ACC_BI_TAU` | `300.0` |  | s | Correlation time of the accelerometer bias process (assumed) |
+| `NZP_ACC_TURNON` | `(0.75 * NZP_MG)` | `0.00735499` | m/s^2 | Turn-on bias 1 sigma 0.75 mg (assumed, within the +/-2 mg rms gradient spec) |
+| `NZP_ACC_TC` | `(0.02 * NZP_MG)` | `0.000196133` | m/s^2/K | Residual bias tempco 1 sigma 0.02 mg/K (assumed) |
+| `NZP_ACC_SF` | `300.0e-6` |  | fraction | Scale-factor error bound 300 ppm (assumed) |
+| `NZP_ACC_MIS` | `1.0e-3` |  | rad | Misalignment +/-1 mrad (datasheet), bound |
+| `NZP_ACC_RANGE` | `(10.0 * NZP_G)` | `98.0665` | m/s^2 | Input range +/-10 g (STIM300 10 g variant) |
+| `NZP_ACC_LSB` | `(2.0e-6 * NZP_G)` | `1.96133e-05` | m/s^2 | Output resolution about 2 micro-g (assumed from 24-bit output) |
+| `NZP_ALLAN_GM_PEAK` | `0.62` |  |  | Peak Allan deviation of a Gauss-Markov process / its sigma (IEEE Std 952 Annex C) |
+| `NZP_BLADES` | `4.0` |  |  | Main-rotor blades: dominant vibration at 4/rev |
+| `NZP_HARM2` | `2.0` |  |  | Second blade-passage harmonic (8/rev) multiple of N/rev |
+| `NZP_VIB_POINTS` | `10` |  |  | Points of the 4/rev level table |
+| `NZP_VIB_SPEEDS` | `{ 0.0, 5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0 }` |  | m/s | True airspeed of the 4/rev level table |
+| `NZP_VIB_LEVELS` | `{ 0.05, 0.07, 0.10, 0.12, 0.10, 0.05, 0.04, 0.05, 0.07, 0.10 }` |  |  | 4/rev vertical acceleration amplitude at the IMU, g: hover, transition peak near 15 m/s, minimum in cruise, rising at high speed (shape typical of helicopter vibration surveys; levels assumed, of the order of the 0.1 g crew-station criteria of ADS-27A-SP) |
+| `NZP_VIB_GROUND_G` | `0.03` |  | g | 4/rev level on the skids at 100 % NR (assumed) |
+| `NZP_VIB_NR_MIN` | `20.0` |  | % | No rotor vibration below this NR (assumed) |
+| `NZP_VIB_NR_REF` | `100.0` |  | % | Reference NR of the table |
+| `NZP_VIB_X_RATIO` | `0.35` |  |  | Longitudinal / vertical 4/rev amplitude (assumed) |
+| `NZP_VIB_Y_RATIO` | `0.45` |  |  | Lateral / vertical 4/rev amplitude (assumed) |
+| `NZP_VIB_X_PHASE` | `(40.0 * NZP_D2R)` | `0.698132` | rad | Longitudinal phase relative to vertical (assumed) |
+| `NZP_VIB_Y_PHASE` | `(-70.0 * NZP_D2R)` | `-1.22173` | rad | Lateral phase relative to vertical (assumed) |
+| `NZP_VIB_8REV_RATIO` | `0.3` |  |  | 8/rev / 4/rev amplitude (assumed) |
+| `NZP_VIB_1REV_Y_G` | `0.015` |  | g | 1/rev lateral (rotor imbalance after track and balance, ~0.2 in/s) (assumed) |
+| `NZP_VIB_1REV_Z_G` | `0.007` |  | g | 1/rev vertical (assumed) |
+| `NZP_VIB_ANG_REF_G` | `0.08` |  | g | 4/rev level at which the angular amplitudes below apply |
+| `NZP_VIB_ANG_PQ` | `(0.25 * NZP_D2R)` | `0.00436332` | rad/s | 4/rev roll and pitch rate amplitude (assumed) |
+| `NZP_VIB_ANG_R` | `(0.08 * NZP_D2R)` | `0.00139626` | rad/s | 4/rev yaw rate amplitude (assumed) |
+| `NZP_VIB_MOD_SIGMA` | `0.15` |  |  | Relative amplitude modulation (beating), 1 sigma (assumed) |
+| `NZP_VIB_MOD_TAU` | `2.0` |  | s | Modulation correlation time (assumed) |
+| `NZP_MOUNT_GAIN_SPREAD` | `0.15` |  | fraction | Lane IMU mount transmissibility spread (uniform +/-) (assumed) |
+| `NZP_MOUNT_PHASE_SPREAD` | `(15.0 * NZP_D2R)` | `0.261799` | rad | Lane IMU mount phase spread at 4/rev (uniform +/-) (assumed) |
+| `NZP_AHRS_HZ` | `100.0` |  | Hz | Output rate, Hz (ARINC 429 attitude, assumed) |
+| `NZP_AHRS_LEVEL` | `(0.15 * NZP_D2R)` | `0.00261799` | rad | Levelling error per power-on, 1 sigma (accel bias / g + mounting) |
+| `NZP_AHRS_GM` | `(0.05 * NZP_D2R)` | `0.000872665` | rad | Slow attitude wander, 1 sigma (assumed) |
+| `NZP_AHRS_GM_TAU` | `60.0` |  | s | Wander correlation time (assumed) |
+| `NZP_AHRS_DYN_K` | `0.05` |  | rad/rad | Erection error per unit horizontal accel/g (assumed) |
+| `NZP_AHRS_DYN_SPREAD` | `0.3` |  | fraction | Lane spread of the erection gain (uniform +/-) |
+| `NZP_AHRS_DYN_TAU` | `30.0` |  | s | Erection time constant (assumed) |
+| `NZP_AHRS_ACC_TAU` | `1.0` |  | s | Smoothing of the horizontal acceleration (assumed) |
+| `NZP_AHRS_WHITE` | `(0.01 * NZP_D2R)` | `0.000174533` | rad | Attitude output noise, 1 sigma (assumed) |
+| `NZP_AHRS_DEV_A` | `(0.3 * NZP_D2R)` | `0.00523599` | rad | Residual compass deviation, constant term, 1 sigma (assumed) |
+| `NZP_AHRS_DEV_BC` | `(0.4 * NZP_D2R)` | `0.00698132` | rad | Residual compass deviation, one-cycle terms, 1 sigma (assumed) |
+| `NZP_AHRS_MAG_GM` | `(0.3 * NZP_D2R)` | `0.00523599` | rad | Magnetic disturbance, 1 sigma (assumed) |
+| `NZP_AHRS_MAG_TAU` | `20.0` |  | s | Magnetic disturbance correlation time (assumed) |
+| `NZP_AHRS_HDG_WHITE` | `(0.02 * NZP_D2R)` | `0.000349066` | rad | Heading output noise, 1 sigma (assumed) |
+| `NZP_AHRS_LSB` | `(180.0 / 32768.0 * NZP_D2R)` | `9.58738e-05` | rad | ARINC 429 BNR attitude resolution (15 bits for 180 deg) |
+| `NZP_AIR_HZ` | `32.0` |  | Hz | Output rate of the pressure and temperature words, Hz (ARINC 429 class, assumed) |
+| `NZP_HALF` | `0.5` |  |  | Dynamic pressure q = 1/2 rho V^2 |
+| `NZP_AIR_HO_V` | `120.0` |  | m/s | "fault air hardover": airspeed read (as the original model) |
+| `NZP_AIR_HO_DH` | `2000.0` |  | m | "fault air hardover": altitude error (as the original model) |
+| `NZP_RA_HZ` | `50.0` |  | Hz | Output rate (assumed) |
+| `NZP_RA_SKID` | `1.534` |  | m | Antenna height above the skids (same as sim/world.c SKID_HEIGHT) |
+| `NZP_RA_COS_MIN` | `0.3` |  |  | Smallest cos(phi) cos(theta) of the slant-range model |
+| `NZP_RA_SF` | `0.005` |  | fraction | Scale error per unit, 1 sigma (assumed: 2 % at 3 sigma class) |
+| `NZP_RA_OFFSET` | `0.1` |  | m | Zero offset per unit, 1 sigma (assumed) |
+| `NZP_RA_WHITE0` | `0.05` |  | m | Noise at zero height, 1 sigma (assumed) |
+| `NZP_RA_WHITE_K` | `0.004` |  | fraction of height | Noise growth with height, 1 sigma (assumed) |
+| `NZP_RA_LSB` | `(0.125 * NZP_FT)` | `0.0381` | m | Radio-height resolution 0.125 ft (ARINC 429 label 164) |
+| `NZP_RA_MAX` | `762.0` |  | m | Maximum range 2500 ft |
+| `NZP_RA_DROP_H` | `600.0` |  | m | Dropouts start this far up the range (assumed) |
+| `NZP_RA_ATT_MAX` | `(40.0 * NZP_D2R)` | `0.698132` | rad | No track beyond this bank or pitch (assumed) |
+| `NZP_RA_DROP_ATT` | `(25.0 * NZP_D2R)` | `0.436332` | rad | Dropouts start at this bank or pitch (assumed) |
+| `NZP_RA_DROP_RATE` | `2.0` |  | 1/s | Dropout rate at the edge of the envelope (assumed) |
+| `NZP_RA_DROP_MIN` | `0.1` |  | s | Shortest dropout (assumed) |
+| `NZP_RA_DROP_MAX` | `0.6` |  | s | Longest dropout (assumed) |
+| `NZP_GNSS_EPOCH` | `0.1` |  | s | Navigation epoch 10 Hz (datasheet maximum update rate) |
+| `NZP_GNSS_COMMON_H` | `1.0` |  | m | Common-mode horizontal error (atmosphere, ephemeris), 1 sigma per axis (assumed; 2.5 m CEP class) |
+| `NZP_GNSS_COMMON_V` | `2.0` |  | m | Common-mode vertical error, 1 sigma (assumed) |
+| `NZP_GNSS_COMMON_TAU` | `300.0` |  | s | Common-mode correlation time (assumed) |
+| `NZP_GNSS_RX_H` | `0.4` |  | m | Receiver horizontal error, 1 sigma per axis (assumed) |
+| `NZP_GNSS_RX_V` | `0.8` |  | m | Receiver vertical error, 1 sigma (assumed) |
+| `NZP_GNSS_RX_TAU` | `30.0` |  | s | Receiver error correlation time (assumed) |
+| `NZP_GNSS_WHITE_H` | `0.1` |  | m | Epoch-to-epoch horizontal noise, 1 sigma (assumed) |
+| `NZP_GNSS_WHITE_V` | `0.2` |  | m | Epoch-to-epoch vertical noise, 1 sigma (assumed) |
+| `NZP_GNSS_VEL_H` | `0.05` |  | m/s | Horizontal velocity noise, 1 sigma (datasheet 0.05 m/s) |
+| `NZP_GNSS_VEL_V` | `0.1` |  | m/s | Vertical velocity noise, 1 sigma (assumed 2 x horizontal) |
+| `NZP_GNSS_MP_HEIGHT` | `20.0` |  | m | Ground multipath below this height (assumed) |
+| `NZP_GNSS_MP_H` | `1.0` |  | m | Multipath horizontal error at the ground, 1 sigma (assumed) |
+| `NZP_GNSS_MP_V` | `1.5` |  | m | Multipath vertical error at the ground, 1 sigma (assumed) |
+| `NZP_GNSS_MP_TAU` | `5.0` |  | s | Multipath correlation time (assumed) |
+| `NZP_GNSS_MP_VEL` | `0.1` |  | m/s | Multipath velocity noise at the ground, 1 sigma (assumed) |
+| `NZP_GNSS_LAT_MIN` | `0.030` |  | s | Shortest output latency after the epoch (assumed) |
+| `NZP_GNSS_LAT_MAX` | `0.080` |  | s | Longest output latency after the epoch (assumed) |
+| `NZP_GNSS_OUTAGE_MEAN` | `900.0` |  | s | Mean time between outages per receiver (assumed) |
+| `NZP_GNSS_OUTAGE_MIN` | `0.5` |  | s | Shortest outage (assumed) |
+| `NZP_GNSS_OUTAGE_MAX` | `3.0` |  | s | Longest outage (assumed) |
+| `NZP_GNSS_POS_LSB` | `0.01` |  | m | Position resolution (assumed) |
+| `NZP_ENG_HZ` | `50.0` |  | Hz | Engine data rate (assumed) |
+| `NZP_N1_WHITE` | `0.03` |  | % | N1 pickup jitter, 1 sigma (assumed) |
+| `NZP_N1_LSB` | `0.01` |  | % | N1 resolution |
+| `NZP_TOT_TAU` | `0.6` |  |  | TOT thermocouple time constant, s (assumed, exposed junction in hot gas) |
+| `NZP_TOT_TAU_SPREAD` | `0.03` |  | fraction | Lane spread of the time constant (uniform +/-) |
+| `NZP_TOT_CAL` | `0.0025` |  | fraction of reading | Thermocouple calibration error, 1 sigma (ASTM E230 type K standard limits 0.75 % at 3 sigma) |
+| `NZP_TOT_CJC` | `0.5` |  | deg C | Cold-junction compensation error, 1 sigma (assumed) |
+| `NZP_TOT_CJC_TC` | `0.02` |  | deg C/K | Cold-junction error per kelvin of bay temperature from calibration (assumed) |
+| `NZP_TOT_WHITE` | `0.5` |  | deg C | TOT noise, 1 sigma (assumed) |
+| `NZP_TOT_LSB` | `0.25` |  | deg C | TOT resolution |
+| `NZP_TQ_WHITE` | `0.3` |  | % | Torque noise, 1 sigma (assumed) |
+| `NZP_TQ_OFFSET` | `0.3` |  | % | Torque offset per channel, 1 sigma (assumed) |
+| `NZP_TQ_LSB` | `0.1` |  | % | Torque resolution |
+| `NZP_OIL_WHITE` | `0.02` |  | bar | Oil pressure noise, 1 sigma (assumed) |
+| `NZP_OIL_LSB` | `0.01` |  | bar | Oil pressure resolution |
+| `NZP_NR_WHITE` | `0.015` |  | % | Rotor speed pickup jitter, 1 sigma (assumed) |
+| `NZP_NR_LSB` | `0.01` |  | % | Rotor speed resolution |
+| `NZP_LVDT_WHITE` | `0.001` |  |  | Position noise, 1 sigma, position units (unchanged from the original model) |
+| `NZP_P0` | `101325.0` |  |  | ISA sea-level pressure, Pa (ICAO Doc 7488) |
+| `NZP_GAMMA` | `1.4` |  |  | Ratio of specific heats of air |
+| `NZP_R_AIR` | `287.05287` |  |  | Specific gas constant of dry air, J/(kg K) (ICAO Doc 7488) |
+| `NZP_ST_A` | `0.2` |  |  | Saint-Venant: (gamma - 1) / 2 |
+| `NZP_ST_E` | `3.5` |  |  | Saint-Venant: gamma / (gamma - 1) |
+| `NZP_PS_BIAS` | `6.0` |  |  | Static transducer bias, 1 sigma, Pa (about 0.5 m; TERPS class 0.01 % FS of 1.3 bar = 13 Pa) |
+| `NZP_PS_TC` | `0.25` |  |  | Static transducer bias tempco, 1 sigma, Pa/K (assumed) |
+| `NZP_PS_WHITE` | `0.25` |  |  | Static pressure noise, 1 sigma, Pa (assumed) |
+| `NZP_P_LSB` | `0.1` |  |  | Pressure resolution, Pa (assumed 24-bit digital transducer) |
+| `NZP_PS_LAG` | `0.25` |  | s | Static line pneumatic lag (assumed) |
+| `NZP_PS_LAG_SPREAD` | `0.05` |  | s | Lane spread of the static lag (uniform +/-) |
+| `NZP_PT_LAG` | `0.1` |  | s | Pitot line pneumatic lag (assumed) |
+| `NZP_PS_PE` | `0.01` |  | fraction of impact pressure | Static-source position error, 1 sigma (assumed) |
+| `NZP_PS_BETA` | `0.05` |  | fraction of impact pressure | Residual static error per radian of sideslip of a cross-plumbed left/right port pair (port asymmetry), 1 sigma (assumed; a single side port is about 0.3) |
+| `NZP_DP_WHITE` | `1.5` |  |  | Impact-pressure noise, 1 sigma, Pa (assumed) |
+| `NZP_DP_OFFSET` | `2.0` |  |  | Impact-pressure zero offset, 1 sigma, Pa (assumed) |
+| `NZP_PITOT_PE` | `0.01` |  | fraction | Pitot airspeed position error, 1 sigma (assumed) |
+| `NZP_DW_SPEED` | `15.0` |  |  | Rotor downwash affects the pitot-static system below this airspeed, m/s (about 30 kt, assumed) |
+| `NZP_DW_NR` | `50.0` |  | % | Downwash present above this NR (assumed) |
+| `NZP_DW_PS_BIAS` | `18.0` |  |  | Hover static error per port, 1 sigma, Pa (about 1.5 m, assumed) |
+| `NZP_DW_PS_GM` | `7.0` |  |  | Hover static fluctuation, 1 sigma, Pa (about 0.6 m, assumed) |
+| `NZP_DW_PS_TAU` | `1.5` |  | s | Hover static fluctuation correlation time (assumed) |
+| `NZP_DW_V_BIAS` | `2.0` |  | m/s | Hover pitot error per probe, 1 sigma (assumed) |
+| `NZP_DW_V_GM` | `3.0` |  | m/s | Hover pitot fluctuation, 1 sigma (assumed) |
+| `NZP_DW_V_TAU` | `0.5` |  | s | Hover pitot fluctuation correlation time (assumed) |
+| `NZP_PITOT_HEAT_A` | `4.0` |  |  | Pitot heater current, A (assumed 28 V, about 110 W) |
+| `NZP_HEAT_WHITE_A` | `0.05` |  |  | Heater current measurement noise, 1 sigma, A (assumed) |
+| `NZP_ICE_SAT_C` | `5.0` |  | deg C | Icing possible below this static air temperature |
+| `NZP_ICE_RAIN` | `0.05` |  |  | Rain intensity (0..1) counted as visible moisture |
+| `NZP_ICE_CLOUD` | `0.5` |  |  | Cloud cover (0..1) counted as visible moisture inside the cloud |
+| `NZP_ICE_RATE` | `(1.0 / 60.0)` | `0.0166667` | fraction of full blockage per s | Ice growth on an unheated probe (assumed) |
+| `NZP_ICE_MELT` | `(1.0 / 20.0)` | `0.05` | fraction per s | Ice loss when heated or out of icing (assumed) |
+| `NZP_BLOCK_TAU` | `2.0` |  | s | Leak time constant of a blocked line with the drain open (assumed) |
+| `NZP_WATER_LAG` | `2.0` |  | s | Pitot line lag with water in the line (assumed) |
+| `NZP_WATER_GM` | `50.0` |  |  | Water-in-line pressure disturbance, 1 sigma, Pa (assumed) |
+| `NZP_WATER_TAU` | `5.0` |  | s | Water-in-line disturbance correlation time (assumed) |
+| `NZP_TAT_RECOVERY` | `0.98` |  |  | Recovery factor (assumed; heated TAT probes about 0.97-1.0) |
+| `NZP_TAT_DHE_C` | `1.0` |  | deg C | De-icing heater error at zero speed (assumed) |
+| `NZP_TAT_DHE_MACH` | `0.3` |  |  | Mach number at which the heater error has vanished (assumed) |
+| `NZP_TAT_CAL` | `0.1` |  | deg C | RTD calibration error, 1 sigma (IEC 60751 class A: 0.15 + 0.002 \|T\| at 3 sigma) |
+| `NZP_TAT_WHITE` | `0.05` |  | deg C | TAT noise, 1 sigma (assumed) |
+| `NZP_TAT_LAG` | `2.0` |  | s | Probe time constant (assumed) |
+| `NZP_TAT_LSB` | `0.25` |  |  | TAT resolution 0.25 deg C (ARINC 429 label 211) |
+| `NZP_TAT_HEAT_A` | `2.0` |  |  | TAT probe heater current, A (assumed) |
+| `NZP_TAT_OPEN_C` | `500.0` |  | deg C | Reading of an open-circuit RTD (input clamps high) (assumed) |
+| `NZP_TAT_ICE_C` | `0.0` |  | deg C | An iced probe reads the ice temperature |
+| `NZP_MAG_DECL` | `(2.6 * NZP_D2R)` | `0.0453786` |  | Declination, rad (east positive), WMM2025 at the origin |
+| `NZP_MAG_INCL` | `(67.6 * NZP_D2R)` | `1.17984` |  | Inclination, rad (down positive), WMM2025 at the origin |
+| `NZP_MAG_F` | `49500.0` |  |  | Total intensity, nT, WMM2025 at the origin |
+| `NZP_MAG_HARD` | `100.0` |  |  | Residual hard iron after compensation, 1 sigma per axis, nT (assumed) |
+| `NZP_MAG_SOFT` | `0.01` |  | fraction | Residual soft iron after compensation, 1 sigma per term (assumed) |
+| `NZP_MAG_ELEC` | `50.0` |  |  | Disturbance from electrical loads, 1 sigma per axis, nT (assumed) |
+| `NZP_MAG_ELEC_TAU` | `10.0` |  | s | Electrical disturbance correlation time (assumed) |
+| `NZP_MAG_HEATER_NT` | `30.0` |  |  | Field of the pitot heater current at the sensor, nT per A along z (assumed) |
+| `NZP_MAG_ROTOR` | `30.0` |  |  | 1/rev rotor disturbance, amplitude, nT (assumed) |
+| `NZP_MAG_WHITE` | `5.0` |  |  | Sensor noise, 1 sigma, nT (Honeywell HMR2300 class) |
+| `NZP_MAG_LSB` | `6.7` |  |  | Resolution 67 micro-gauss, nT (HMR2300 datasheet) |
+| `NZP_MAG_HZ` | `50.0` |  | Hz | Output rate (assumed) |
+| `NZP_MAG_BIAS_FAULT` | `5000.0` |  |  | "fault mag bias": a magnetised part near the sensor, nT (assumed) |
+| `NZP_IMU_TEMP_MAX` | `85.0` |  | deg C | Upper operating temperature (STIM300 datasheet) |
+| `NZP_IMU_TEMP_MIN` | `-40.0` |  | deg C | Lower operating temperature (STIM300 datasheet) |
+| `NZP_IMU_OVERTEMP_RATE` | `0.5` |  | deg C/s | Temperature ramp of the over-temperature fault (assumed) |
+| `NZP_IMU_TEMP_LSB` | `0.01` |  | deg C | Temperature resolution |
+| `NZP_INC_R` | `5000.0` |  |  | Potentiometer resistance, ohm (assumed) |
+| `NZP_INC_BW` | `157.0` |  | Hz | Noise bandwidth of the 100 Hz RC input filter (pi/2 x 100 Hz) |
+| `NZP_INC_VEXC` | `10.0` |  | V | Potentiometer excitation (assumed) |
+| `NZP_INC_BITS` | `12.0` |  | bits | ADC resolution |
+| `NZP_INC_ADC_NOISE` | `0.5` |  |  | ADC input noise, 1 sigma, LSB (typical 12-bit SAR) |
+| `NZP_INC_REF_NOISE` | `10.0e-6` |  | fraction of reading | ADC reference noise, 1 sigma (assumed) |
+| `NZP_INC_OFFSET` | `0.003` |  | fraction of span | Rigging offset per lane, 1 sigma (assumed) |
+| `NZP_INC_EMI_RATE` | `0.02` |  | 1/s | EMI spike rate per channel (assumed) |
+| `NZP_INC_EMI_MIN` | `0.01` |  | fraction of span | Smallest spike (assumed) |
+| `NZP_INC_EMI_MAX` | `0.05` |  | fraction of span | Largest spike (assumed) |
+| `NZP_INC_EMI_LEN` | `(1.0 / 160.0)` | `0.00625` | s | Spike duration: one FCS sample (6.25 ms) |
+| `NZP_TREMOR_HZ` | `10.0` |  | Hz | Physiological tremor centre frequency, Hz (8-12 Hz band, Elble and Koller 1990) |
+| `NZP_TREMOR_HZ_SIGMA` | `0.7` |  | Hz | Tremor frequency wander, 1 sigma (assumed) |
+| `NZP_TREMOR_HZ_TAU` | `3.0` |  | s | Tremor frequency correlation time (assumed) |
+| `NZP_TREMOR_HZ_MIN` | `8.0` |  | Hz | Tremor band lower edge |
+| `NZP_TREMOR_HZ_MAX` | `12.0` |  | Hz | Tremor band upper edge |
+| `NZP_TREMOR_CYCLIC` | `0.002` |  | fraction of half-span | Tremor at the cyclic, amplitude (assumed) |
+| `NZP_TREMOR_PEDAL` | `0.001` |  |  | Tremor at the pedals, amplitude (assumed) |
+| `NZP_TREMOR_COLL` | `0.0005` |  |  | Tremor at the collective, amplitude (assumed) |
+| `NZP_TREMOR_MOD_SIGMA` | `0.5` |  | fraction | Tremor amplitude modulation, 1 sigma (assumed) |
+| `NZP_TREMOR_MOD_TAU` | `1.0` |  | s | Tremor amplitude modulation correlation time (assumed) |
+| `NZP_TREMOR_LAT_PHASE` | `(NZP_PI / 3.0)` | `1.0472` | rad | Phase of the lateral tremor relative to longitudinal (assumed) |
+| `NZP_BIODYN` | `0.0015` |  |  | 4/rev biodynamic feedthrough at the cyclic at NZP_VIB_ANG_REF_G, amplitude (assumed) |
+| `NZP_BTN_SKEW` | `0.001` |  | s | Largest make-time skew between the poles of one button (assumed) |
+| `NZP_BTN_BOUNCE_MIN_N` | `1` |  |  | Fewest extra make edges on press |
+| `NZP_BTN_BOUNCE_MAX_N` | `4` |  |  | Most extra make edges on press |
+| `NZP_BTN_BOUNCE_T0` | `0.0003` |  | s | Earliest bounce edge after the make |
+| `NZP_BTN_BOUNCE_T1` | `0.008` |  | s | Latest bounce edge after the make (Ganssle: bounce mostly &lt; 10 ms) |
+| `NZP_BTN_HOLD_MIN` | `0.08` |  | s | Shortest press (assumed) |
+| `NZP_BTN_HOLD_MAX` | `0.25` |  | s | Longest press (assumed) |
+| `NZP_BTN_RELEASE_P` | `0.5` |  |  | Probability of re-make edges on release (assumed) |
+| `NZP_BTN_RELEASE_MAX_N` | `2` |  |  | Most re-make edges on release |
+| `NZP_BTN_RELEASE_T1` | `0.003` |  | s | Latest re-make edge after the release (assumed) |
+| `NZP_HYD_WHITE` | `0.5` |  | bar | Pressure transducer noise, 1 sigma (assumed 0.2 % of 250 bar FS) |
+| `NZP_HYD_OFFSET` | `1.0` |  | bar | Pressure transducer offset, 1 sigma (assumed) |
+| `NZP_BUS_V` | `28.0` |  | V | Nominal DC bus voltage (MIL-STD-704) |
+| `NZP_BUS_WHITE` | `0.05` |  | V | Bus voltage measurement noise, 1 sigma (assumed) |
+| `NZP_BUS_OFFSET` | `0.1` |  | V | Bus voltage measurement offset, 1 sigma (assumed) |
+
 #### `sim/os_json.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -3791,6 +4528,19 @@ Generated from 71 files: every `#define` at file level (include guards and macro
 | `SCN_LINES` | `40` |  |  | Setup lines and timed events per scenario |
 | `SCN_CMD` | `128` |  |  | Longest command |
 
+#### `sim/sensors.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `TWO_PI` | `(2.0 * NZP_PI)` | `6.28319` |  |  |
+
+#### `sim/sensors.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `SENS_BTN_EDGES` | `32` |  |  | Pending button edges per lane |
+| `SENS_FAULT_KINDS` | `5` |  |  | Number of raw-sensor fault kinds listed by sensors_fault_text |
+
 #### `sim/server.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -3876,11 +4626,7 @@ Generated from 71 files: every `#define` at file level (include guards and macro
 
 #### Same name, different values
 
-These names are local to each file but mean different things; read the file you are in.
-
-| Name | Values |
-|---|---|
-| `K_ALT` | `0.6` in `apps/fcs/src/fcs_guidance.c`; `0.8` in `apps/fcs/src/fcs_nav.c` |
+None.
 
 <!-- END GENERATED: constants -->
 
@@ -3888,7 +4634,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 34 headers: 69 enumerations with 597 members. A member without a value in the source has the previous value plus one.
+Generated from 40 headers: 82 enumerations with 699 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4198,7 +4944,8 @@ Generated from 34 headers: 69 enumerations with 597 members. A member without a 
 | `SG_ENG1` | `7` | Engine 1 N1, TOT, torque and oil pressure |
 | `SG_ENG2` | `8` | Engine 2 N1, TOT, torque and oil pressure |
 | `SG_LVDT` | `9` | Servo position feedback |
-| `SG_COUNT` | `10` | Number of members (not a value) |
+| `SG_MAG` | `10` |  |
+| `SG_COUNT` | `11` | Number of members (not a value) |
 
 **`fcs_input_t`**: Cross-lane inputs outside the sensor groups: values, cockpit selections and discretes.
 
@@ -4391,6 +5138,64 @@ Generated from 34 headers: 69 enumerations with 597 members. A member without a 
 | `FLT_DT_SENS_RANGE` | `181` |  |
 | `FLT_FUEL_SENS_INVALID` | `182` |  |
 | `FLT_FUEL_SENS_RANGE` | `183` |  |
+| `FLT_SENSOR_INVALID` | `200` | Sensor invalid indication persisted; detail: group \* 16 + lane |
+| `FLT_IMU_STATUS` | `201` | IMU status word reports a failure or saturation; detail: lane |
+| `FLT_IMU_TEMP` | `202` | IMU temperature outside its operating range; detail: lane |
+| `FLT_IMU_STUCK` | `203` | IMU output frozen while the other IMUs change; detail: lane |
+| `FLT_IMU_SELFTEST` | `204` | IMU self-test failed; detail: lane |
+| `FLT_PRESS_RANGE` | `205` | Raw static or impact pressure out of range; detail: lane |
+| `FLT_PITOT_HEAT` | `206` | Pitot heater current low; detail: lane |
+| `FLT_TAT_HEAT` | `207` | Air temperature probe heater current low; detail: lane |
+| `FLT_TAT_RANGE` | `208` | Air temperature probe reading out of range; detail: lane |
+| `FLT_TAT_MISCOMPARE` | `209` | Air temperature probe disagrees with the others; detail: lane |
+| `FLT_MAG_RANGE` | `210` | Magnetometer field strength out of range; detail: lane |
+| `FLT_MAG_STUCK` | `211` | Magnetometer output frozen while the others change; detail: lane |
+| `FLT_COND_FILTER` | `212` | A conditioning filter produced a non-finite output and was reset; detail: lane |
+| `FLT_NOTCH_SCHED` | `213` | Rotor speed invalid: rotor notch filters not scheduled; detail: lane |
+| `FLT_INCEPT_SPIKE` | `214` | Inceptor spikes above the allowed rate; detail: lane |
+| `FLT_BTN_STUCK` | `215` | A push button reported pressed continuously; detail: 0 |
+| `FLT_AIRSPEED_UNREL` | `216` | Airspeed disagrees with GNSS ground speed and estimated wind; detail: 0 |
+| `FLT_BARO_ALT_UNREL` | `217` | Pressure altitude disagrees with GNSS altitude; detail: 0 |
+| `FLT_BARO_VS_UNREL` | `218` | Pressure vertical speed disagrees with GNSS vertical speed; detail: 0 |
+| `FLT_HDG_DISAGREE` | `219` | Magnetic heading disagrees with the AHRS heading; detail: 0 |
+| `FLT_NAV_GNSS_REJECT` | `220` | GNSS rejected by the navigation innovation gate; detail: 0 |
+| `FLT_NAV_RESET` | `221` | Navigation filter diverged and was reset; detail: 0 |
+
+**(unnamed `enum`)**: Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `CF_IMU_STATUS` | `1 (0x1)` |  |
+| `CF_IMU_TEMP` | `2 (0x2)` |  |
+| `CF_IMU_STUCK` | `4 (0x4)` |  |
+| `CF_IMU_SELFTEST` | `8 (0x8)` |  |
+| `CF_PRESS_RANGE` | `16 (0x10)` |  |
+| `CF_PITOT_HEAT` | `32 (0x20)` |  |
+| `CF_TAT_HEAT` | `64 (0x40)` |  |
+| `CF_TAT_RANGE` | `128 (0x80)` |  |
+| `CF_MAG_RANGE` | `256 (0x100)` |  |
+| `CF_MAG_STUCK` | `512 (0x200)` |  |
+| `CF_FILTER` | `1024 (0x400)` |  |
+| `CF_NOTCH_SCHED` | `2048 (0x800)` |  |
+| `CF_INCEPT_SPIKE` | `4096 (0x1000)` |  |
+
+**(unnamed `enum`)**: Navigation and cross-lane detections (msg_fcs_status_t::nav_faults bits).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `NF_AIRSPEED` | `1 (0x1)` |  |
+| `NF_BARO_ALT` | `2 (0x2)` |  |
+| `NF_BARO_VS` | `4 (0x4)` |  |
+| `NF_HDG` | `8 (0x8)` |  |
+| `NF_GNSS_REJECT` | `16 (0x10)` |  |
+| `NF_RESET` | `32 (0x20)` |  |
+| `NF_BTN_STUCK` | `64 (0x40)` |  |
+
+**(unnamed `enum`)**: Raw-sensor flags of a lane sensor message (ccdl_sensor_msg_t::raw_ok).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `RAW_TAT_OK` | `1 (0x1)` |  |
 
 **(unnamed `enum`)**: CCDL channels.
 
@@ -4412,7 +5217,11 @@ Generated from 34 headers: 69 enumerations with 597 members. A member without a 
 | `GEQ_ALT_REF` | `6` | Altitude reference. |
 | `GEQ_PSI_REF` | `7` | Heading reference (an angle). |
 | `GEQ_SPD_REF` | `8` | Forward speed reference. |
-| `GEQ_COUNT` | `9` | Number of members (not a value) |
+| `GEQ_RA_GROUND` | `9` | Navigation: ground elevation under the aircraft, m (slow state). |
+| `GEQ_BARO_BIAS` | `10` | Navigation: barometric bias, m (slow state). |
+| `GEQ_WIND_N` | `11` | Navigation: wind toward north, m/s (slow state). |
+| `GEQ_WIND_E` | `12` | Navigation: wind toward east, m/s (slow state). |
+| `GEQ_COUNT` | `13` | Number of members (not a value) |
 
 **(unnamed `enum`)**: Tactile cue values carried in the command message for the vote (ccdl_cmd_msg_t::cue).
 
@@ -4493,6 +5302,23 @@ Generated from 34 headers: 69 enumerations with 597 members. A member without a 
 | `HAL_E_INVALID` | `1` | Device reports invalid data or is not present. |
 | `HAL_E_PARAM` | `2` | Bad argument. |
 | `HAL_E_HW` | `3` | Hardware failure. |
+
+**(unnamed `enum`)**: IMU status word bits (hal_imu_t.status).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_IMU_ST_GYRO_SAT` | `1 (0x1)` | A gyro is outside its input range. |
+| `HAL_IMU_ST_ACC_SAT` | `2 (0x2)` | An accelerometer is outside its input range. |
+| `HAL_IMU_ST_TEMP` | `4 (0x4)` | Sensor temperature outside the operating range. |
+| `HAL_IMU_ST_BIT_FAIL` | `8 (0x8)` | Internal continuous BIT failed. |
+
+**(unnamed `enum`)**: IMU self-test result (hal_imu_t.self_test).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_IMU_ST_NOT_RUN` | `0` |  |
+| `HAL_IMU_ST_PASS` | `1` |  |
+| `HAL_IMU_ST_FAIL` | `2` |  |
 
 **(unnamed `enum`)**: MCE channel states (hal_mce_status_t::state).
 
@@ -4802,6 +5628,95 @@ Generated from 34 headers: 69 enumerations with 597 members. A member without a 
 | `PAD_EV_ADDED` | `1` |  |
 | `PAD_EV_REMOVED` | `2` |  |
 | `PAD_EV_LOST` | `3` |  |
+
+#### `sim/sensors.h`
+
+**`nz_group_t`**: Sensor groups of the noise settings.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `NZ_IMU` | `0` |  |
+| `NZ_AHRS` | `1` |  |
+| `NZ_AIR` | `2` |  |
+| `NZ_RADALT` | `3` |  |
+| `NZ_GNSS` | `4` |  |
+| `NZ_INCEPT` | `5` |  |
+| `NZ_LVDT` | `6` |  |
+| `NZ_NR` | `7` |  |
+| `NZ_ENG` | `8` |  |
+| `NZ_HYD` | `9` |  |
+| `NZ_BTN` | `10` |  |
+| `NZ_VIB` | `11` |  |
+| `NZ_MAG` | `12` |  |
+| `NZ_TAT` | `13` |  |
+| `NZ_COUNT` | `14` | Number of members (not a value) |
+
+**`nz_level_t`**: Noise levels.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `NZ_OFF` | `0` |  |
+| `NZ_NOMINAL` | `1` |  |
+| `NZ_HIGH` | `2` |  |
+| `NZ_LEVELS` | `3` |  |
+
+**`nz_cat_t`**: Error-term categories: each has its own multiplier at level "high".
+
+| Member | Value | Meaning |
+|---|---|---|
+| `NZC_RANDOM` | `0` |  |
+| `NZC_ENV` | `1` |  |
+| `NZC_CAL` | `2` |  |
+| `NZC_COUNT` | `3` | Number of members (not a value) |
+
+**`pitot_fault_t`**: Raw-sensor failure modes injected with "fault pitot\|static\|tat\|mag\|imu_hw".
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PF_NONE` | `0` |  |
+| `PF_BLOCKED` | `1` |  |
+| `PF_BLOCKED_SEALED` | `2` |  |
+| `PF_HEATER` | `3` |  |
+| `PF_WATER` | `4` |  |
+| `PF_COUNT` | `5` | Number of members (not a value) |
+
+**`static_fault_t`**
+
+| Member | Value | Meaning |
+|---|---|---|
+| `STF_NONE` | `0` |  |
+| `STF_BLOCKED` | `1` |  |
+| `STF_COUNT` | `2` | Number of members (not a value) |
+
+**`tat_fault_t`**
+
+| Member | Value | Meaning |
+|---|---|---|
+| `TF_NONE` | `0` |  |
+| `TF_HEATER` | `1` |  |
+| `TF_OPEN` | `2` |  |
+| `TF_STUCK` | `3` |  |
+| `TF_COUNT` | `4` | Number of members (not a value) |
+
+**`mag_fault_t`**
+
+| Member | Value | Meaning |
+|---|---|---|
+| `MF_NONE` | `0` |  |
+| `MF_STUCK` | `1` |  |
+| `MF_BIAS` | `2` |  |
+| `MF_INVALID` | `3` |  |
+| `MF_COUNT` | `4` | Number of members (not a value) |
+
+**`imu_hw_fault_t`**
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IF_NONE` | `0` |  |
+| `IF_STATUS` | `1` |  |
+| `IF_OVERTEMP` | `2` |  |
+| `IF_SELFTEST` | `3` |  |
+| `IF_COUNT` | `4` | Number of members (not a value) |
 
 #### `sim/terrain.h`
 

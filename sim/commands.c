@@ -184,6 +184,7 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         w->tr_drive_fail = false;
         buses_fault_clear(&w->bus);
         drivetrain_clear_faults(&w->dt);
+        sensors_fault_clear(w);
         world_event(w, "INFO", "All injected faults removed");
         return true;
     }
@@ -200,6 +201,10 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         world_event(w, w->tr_drive_fail ? "WARN" : "INFO", "Injected: tail rotor %s",
                     w->tr_drive_fail ? "drive failure" : "drive restored");
         return true;
+    }
+    {
+        bool ok = false;
+        if (n >= 2 && sensors_fault(w, tok, n, &ok)) return ok; /* raw-sensor faults (sim/sensors.c) */
     }
     if (n < 4) return false;
     {
@@ -741,6 +746,23 @@ bool sim_command(world_t *w, const char *text)
     }
     if (strcmp(tok[0], "env") == 0) {
         return cmd_env(w, tok, n);
+    }
+    if (strcmp(tok[0], "noise") == 0) {
+        if (n == 2 && strcmp(tok[1], "seed") != 0) {
+            if (!sensors_set_level(w, tok[1])) return false;
+            world_event(w, "INFO", "Sensor noise %s", tok[1]);
+            return true;
+        }
+        if (n == 3 && strcmp(tok[1], "seed") == 0 && num(tok[2], &a) && a >= 0.0 && a <= 4294967295.0) {
+            sensors_set_seed(w, (uint32_t)a);
+            world_event(w, "INFO", "Sensor noise seed %u (takes effect at the next start)", (unsigned)a);
+            return true;
+        }
+        if (n == 3 && num(tok[2], &a) && sensors_set_scale(w, tok[1], a)) {
+            world_event(w, "INFO", "Sensor noise %s x%g", tok[1], a);
+            return true;
+        }
+        return false;
     }
     if (strcmp(tok[0], "bus") == 0) {
         return buses_command(w, tok, n);

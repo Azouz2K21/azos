@@ -185,10 +185,13 @@ static void os_events(fcs_lane_t *l)
  * @brief Continuous BIT process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-HLT-008 CBIT shall read the engine status port and, with FCS status available,
- *      set the sensor faults (latched miscompare or reported invalid, per group and lane), the
+ *      set the sensor faults (latched miscompare, per group and lane), the
  *      input faults (latched input miscompare, per input and lane), the
  *      CCDL link faults (triplex only), the voted-out lane faults, and this lane's wrap-around
  *      and miscompare faults.
+ * @llr LLR-FCS-HLT-101 With FCS status available, CBIT shall set FLT_SENSOR_INVALID per group
+ *      and lane while the status reports the lane's group invalid for its persistence time, and
+ *      report the conditioning and navigation detections with fcs_cond_cbit.
  * @llr LLR-FCS-HLT-009 With servo positions valid, a lane engaged, hydraulic pressure available
  *      and neither rigging nor IBIT active, a servo tracking error above ACT_TRACK_ERR for 0.5 s
  *      shall set the actuator fault of that servo.
@@ -208,7 +211,7 @@ static void os_events(fcs_lane_t *l)
  *      oil and fuel detections as faults (LLR-FCS-HLT-501).
  * @llr LLR-FCS-HLT-601 With FCS status available, CBIT shall set the actuator and MCE channel
  *      faults of fcs_act_cbit.
- * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197
+ * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -227,8 +230,9 @@ void fcs_proc_cbit(void *arg)
         for (g = 0u; g < (uint8_t)SG_COUNT; g++) {
             for (j = 0u; j < HAL_LANES; j++) {
                 uint8_t bit = (uint8_t)(1u << j);
-                bool bad = ((s->sens_failed[g] & bit) != 0u) || ((s->sens_invalid[g] & bit) != 0u);
-                fcs_fault_set(p2, FLT_SENSOR, (uint8_t)((g * 16u) + j), bad);
+                fcs_fault_set(p2, FLT_SENSOR, (uint8_t)((g * 16u) + j), (s->sens_failed[g] & bit) != 0u);
+                fcs_fault_set(p2, FLT_SENSOR_INVALID, (uint8_t)((g * 16u) + j),
+                              (s->sens_invalid[g] & bit) != 0u);
             }
         }
         for (g = 0u; g < (uint8_t)IN_COUNT; g++) {
@@ -246,6 +250,7 @@ void fcs_proc_cbit(void *arg)
         }
         fcs_fault_set(p2, FLT_LANE_WRAP, l->lane, s->own_wrap_fault);
         fcs_fault_set(p2, FLT_LANE_MISCOMPARE, l->lane, s->own_miscompare);
+        fcs_cond_cbit(p2, s, l->lane);
         for (a = 0u; a < HAL_ACTS; a++) {
             bool watch = s->lvdt_ok && (s->engaged != 0u) && (hyd_max > HYD_LOW_BAR) &&
                          !p2->rig_active && !p2->ibit_drive;

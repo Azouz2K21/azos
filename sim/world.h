@@ -19,6 +19,7 @@
 #include "hal_sitl.h"
 #include "heli.h"
 #include "actuator.h"
+#include "sensors.h"
 
 /** Sensor groups that can be faulted. */
 enum { SF_IMU = 0, SF_AHRS, SF_AIR, SF_RADALT, SF_GNSS, SF_INCEPT, SF_LVDT, SF_NR, SF_COUNT };
@@ -131,7 +132,7 @@ typedef struct {
 #define WORLD_STEPS_PER_S (1000000u / WORLD_STEP_US)
 
 /** Whole simulation. */
-typedef struct {
+typedef struct world_s {
     uint64_t steps;                /**< Steps since start (backplane ticks). */
     uint64_t us;                   /**< Backplane time, us. */
     uint64_t ms;                   /**< Backplane time, whole ms (us / 1000). */
@@ -180,6 +181,7 @@ typedef struct {
     char terrain_dir[200];         /**< Folder searched for a grid after "geo origin" ("" for none). */
     bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
     sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
+    sens_world_t sens;             /**< Sensor error models and their settings (sim/sensors.h). */
 } world_t;
 
 

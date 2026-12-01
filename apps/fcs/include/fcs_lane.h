@@ -11,6 +11,7 @@
 
 #include "azos/azos.h"
 #include "fcs_act.h"
+#include "fcs_cond.h"
 #include "fcs_cue.h"
 #include "fcs_types.h"
 #include "hal.h"
@@ -67,6 +68,8 @@ typedef struct {
     fcs_nav_t nav;                               /**< Navigation solution. */
     float hdot_f, alt_f, ground_elev;            /**< Navigation filter states. */
     bool nav_init;                               /**< Navigation filters initialised. */
+    fcs_cond_t cond;                             /**< Input conditioning (fcs_cond.c). */
+    fcs_navf_t navf;                             /**< Navigation filters and air-data monitors. */
     /* Modes */
     fcs_phase_t phase;                           /**< Flight phase. */
     fcs_law_t law;                               /**< Control law. */
@@ -131,6 +134,7 @@ typedef struct {
     uint8_t abort_reason;    /**< fcs_abort_t of the last start. */
     uint8_t relights;        /**< Automatic relight attempts. */
     bool failed_latched;     /**< Failure detected and not yet cleared. */
+    uint16_t exc_n[3];       /**< Exceedance persistence: TOT, torque, N1 (monitor frames). */
 } fcs_engine_t;
 
 /** Partition P1 (engine control) data. */

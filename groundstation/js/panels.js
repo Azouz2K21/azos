@@ -86,6 +86,16 @@ const SENSOR_HINT = {
 const SENSOR_MODES = ['none', 'freeze', 'bias', 'noise', 'hardover', 'invalid', 'drift'];
 const VALUE_MODES = new Set(['bias', 'noise', 'hardover', 'drift']);
 const LANES = ['A', 'B', 'C'];
+// raw flight-sensor faults (sim/sensors.c): kind -> modes
+const RAW_FAULTS = {
+  pitot: ['blocked', 'blocked_sealed', 'heater', 'water', 'none'],
+  static: ['blocked', 'none'],
+  tat: ['heater', 'open', 'stuck', 'none'],
+  mag: ['bias', 'stuck', 'invalid', 'none'],
+  imu_hw: ['status', 'overtemp', 'selftest', 'none'],
+};
+// sensor-noise groups of the "noise <group> <scale>" command
+const NOISE_GROUPS = ['all', 'imu', 'ahrs', 'air', 'radalt', 'gnss', 'incept', 'lvdt', 'nr', 'eng', 'hyd', 'btn', 'vib', 'mag', 'tat'];
 
 // Engine control state machine (P1), drawn as a diagram with the active state lit.
 const ENG_NODES = {
@@ -625,6 +635,14 @@ export class Panels {
     const hyN = select(['1', '2'], '1');
     const hyM = select(['none', 'fail'], 'fail');
     injectCard('Hydraulic', [['SYSTEM', hyN], ['FAULT', hyM]], () => `fault hyd ${hyN.value} ${hyM.value}`);
+    const rwK = select(Object.keys(RAW_FAULTS), 'pitot');
+    const rwL = select(LANES, 'B');
+    const rwM = select(RAW_FAULTS.pitot, 'blocked');
+    rwK.addEventListener('change', () => {
+      rwM.replaceChildren(...RAW_FAULTS[rwK.value].map((m) => h('option', { value: m }, m)));
+      rwM.value = RAW_FAULTS[rwK.value][0];
+    });
+    injectCard('Raw flight sensor', [['SENSOR', rwK], ['LANE', rwL], ['FAULT', rwM]], () => `fault ${rwK.value} ${rwL.value} ${rwM.value}`);
     const acA = select(['fwd', 'left', 'right', 'tail'], 'fwd');
     const acM = select(['none', 'jam', 'slow'], 'slow');
     injectCard('Actuator', [['ACTUATOR', acA], ['FAULT', acM]], () => `fault act ${acA.value} ${acM.value}`);
@@ -750,6 +768,25 @@ export class Panels {
         btn('REMOVE', () => this.send('env microburst off'), 'sm')),
       h('div', { class: 'row' }, h('span', { class: 'fk' }, 'NOW'), this.ui.mbNow),
       h('p', { class: 'hint' }, 'A downburst from a storm cell: headwind, then a strong downdraft, then tailwind.')));
+
+    // sensor noise (sim/sensors.c): level, per-group scale, seed
+    this.ui.noiseLvl = seg([['off', 'OFF'], ['nominal', 'NOMINAL'], ['high', 'HIGH']], (v) => this.send(`noise ${v}`));
+    const nzG = select(NOISE_GROUPS, 'all');
+    const nzS = num(1, 0, 10, 0.1, 56);
+    const nzSeed = num(1, 0, 4294967295, 1, 96);
+    const kvN = h('div', { class: 'kv two' });
+    this.ui.noise = {
+      seed: field(kvN, 'SEED'), scale: field(kvN, 'SCALED'), bay: field(kvN, 'BAY °C A/B/C'),
+      imu: field(kvN, 'IMU °C A/B/C'), vib: field(kvN, '4/REV VIB'), ice: field(kvN, 'PITOT ICE A/B/C'),
+    };
+    grid.append(card('Sensor noise',
+      h('div', { class: 'row' }, h('label', null, 'LEVEL'), this.ui.noiseLvl),
+      h('div', { class: 'row' }, h('label', null, 'SCALE'), nzG, nzS,
+        btn('SET', () => this.send(`noise ${nzG.value} ${fmt(clamp(Number(nzS.value) || 0, 0, 10), 2)}`), 'sm')),
+      h('div', { class: 'row' }, h('label', null, 'SEED'), nzSeed,
+        btn('SET', () => this.send(`noise seed ${Math.max(0, Math.floor(Number(nzSeed.value) || 0))}`), 'sm')),
+      kvN,
+      h('p', { class: 'hint' }, 'Datasheet error models on every signal into the flight computers (docs/design/noise-models.md). OFF gives ideal sensors. Level and scale apply at once; a new seed from the next reset.')));
 
     this.ui.pause = seg([['pause', 'PAUSE'], ['resume', 'RESUME']], (v) => this.send(`sim ${v}`));
     this.ui.speed = seg(['0.25', '0.5', '1', '2', '4'], (v) => this.send(`sim speed ${v}`));
@@ -1164,6 +1201,20 @@ export class Panels {
     this.ui.pause.set(s.paused ? 'pause' : 'resume');
     const spd = Number(s.speed);
     this.ui.speed.set(isNum(spd) ? String(spd) : '');
+    const nz = s.noise;
+    if (nz && this.ui.noise) {
+      const N = this.ui.noise;
+      const three = (a, d) => (Array.isArray(a) ? a.map((x) => fmt(Number(x), d)).join(' / ') : '---');
+      this.ui.noiseLvl.set(nz.level);
+      setText(N.seed, String(nz.seed));
+      const sc = Object.entries(nz.scale || {}).filter(([, v]) => Number(v) !== 1).map(([k, v]) => `${k} ${fmt(Number(v), 2)}`);
+      setText(N.scale, sc.length ? sc.join(', ') : 'none');
+      setText(N.bay, three(nz.bay_c, 1));
+      setText(N.imu, three(nz.imu_c, 1));
+      setText(N.vib, `${fmt(Number(nz.vib_g), 3)} g`);
+      setText(N.ice, three(nz.ice, 2));
+      setClass(N.ice, 'fv ' + ((nz.ice || []).some((x) => Number(x) > 0.05) ? 'c-amber' : ''));
+    }
     const I = this.ui.simInfo;
     setText(I.t, fmtTime(Number(s.t)));
     setText(I.run, s.paused ? 'PAUSED' : 'RUNNING');

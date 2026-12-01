@@ -13,6 +13,7 @@ void suite_terrain(void);
 void suite_cue(void);
 void suite_pad(void);
 void suite_act(void);
+void suite_noise(void);
 
 int main(void)
 {
@@ -26,6 +27,7 @@ int main(void)
     suite_cue();
     suite_pad();
     suite_act();
+    suite_noise();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

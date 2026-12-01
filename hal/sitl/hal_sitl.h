@@ -50,6 +50,10 @@ typedef struct {
     hal_fuel_t fuel;                       /**< Fuel system sensors. */
     bool eng_mon_ok[HAL_ENGINES];          /**< Engine monitoring data valid. */
     bool drivetrain_ok, fuel_ok;           /**< Transmission and fuel data valid. */
+    /* Magnetometer and the raw sensor fields of hal_imu_t and hal_air_t (sim/sensors.c): read
+     * directly by the HAL; carrying them in the SPI and ARINC 429 frames is a follow-up. */
+    hal_mag_t mag;                         /**< Magnetometer. */
+    bool mag_ok;                           /**< Magnetometer valid. */
     hal_sitl_mailbox_t ccdl_rx[HAL_LANES][HAL_CCDL_CHANNELS]; /**< Decoded by the HAL from the CCDL, by sender and channel. */
     char maint_in[HAL_MAINT_MAX];          /**< Maintenance line waiting for the lane. */
     uint16_t maint_in_len;                 /**< Its length, 0 when none. */

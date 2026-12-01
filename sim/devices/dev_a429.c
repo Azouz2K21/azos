@@ -74,6 +74,19 @@ static void line_put(world_t *w, uint8_t lane, uint8_t ch, uint32_t word, uint8_
     }
 }
 
+/** SSM of the GNSS labels: no computed data while the receiver has no fix (acquisition or an
+ *  outage of the sensor model, sim/sensors.c), failure warning when the receiver is failed by an
+ *  injected sensor fault. */
+static uint8_t gnss_ssm(const world_t *w, uint8_t lane)
+{
+    const sim_lane_t *L = &w->lane[lane];
+    uint8_t ssm = BP_A429_SSM_NO;
+    if (!L->io.gnss_ok) {
+        ssm = (L->sf[SF_GNSS].mode == FM_INVALID) ? BP_A429_SSM_FW : BP_A429_SSM_NCD;
+    }
+    return ssm;
+}
+
 /** Word of a catalogue label from the lane's device values. */
 static uint32_t label_word(world_t *w, uint8_t lane, uint8_t idx)
 {
@@ -102,17 +115,17 @@ static uint32_t label_word(world_t *w, uint8_t lane, uint8_t idx)
     case BA_ADCDIS:
         return a429_word(def->label, sdi, (uint32_t)x->probe_dis << BP_A429_DIS_LSB, BP_A429_DIS_NO);
     case BA_RALT: v = (double)io->radalt.height * DP_M_TO_FT; ssm = io->radalt_ok ? BP_A429_SSM_NO : BP_A429_SSM_NCD; break;
-    case BA_GALT: v = (double)io->gnss.alt * DP_M_TO_FT; ssm = io->gnss_ok ? BP_A429_SSM_NO : BP_A429_SSM_FW; break;
-    case BA_GVNS: v = (double)io->gnss.vel_n * DP_MPS_TO_KT; ssm = io->gnss_ok ? BP_A429_SSM_NO : BP_A429_SSM_FW; break;
-    case BA_GVEW: v = (double)io->gnss.vel_e * DP_MPS_TO_KT; ssm = io->gnss_ok ? BP_A429_SSM_NO : BP_A429_SSM_FW; break;
-    case BA_GVZ: v = -(double)io->gnss.vel_d * DP_MPS_TO_FPM; ssm = io->gnss_ok ? BP_A429_SSM_NO : BP_A429_SSM_FW; break;
+    case BA_GALT: v = (double)io->gnss.alt * DP_M_TO_FT; ssm = gnss_ssm(w, lane); break;
+    case BA_GVNS: v = (double)io->gnss.vel_n * DP_MPS_TO_KT; ssm = gnss_ssm(w, lane); break;
+    case BA_GVEW: v = (double)io->gnss.vel_e * DP_MPS_TO_KT; ssm = gnss_ssm(w, lane); break;
+    case BA_GVZ: v = -(double)io->gnss.vel_d * DP_MPS_TO_FPM; ssm = gnss_ssm(w, lane); break;
     case BA_GLAT: case BA_GLATF: case BA_GLON: case BA_GLONF: {
         bool lat = (idx == BA_GLAT) || (idx == BA_GLATF);
         double m = lat ? (double)io->gnss.pos_n : (double)io->gnss.pos_e;
         double per = (double)BP_POS_LSB_RAD * (double)BP_EARTH_R_M * (lat ? 1.0 : (double)BP_COS_LAT0);
         int64_t code = (int64_t)floor(m / per + DP_HALF) + (lat ? (int64_t)BP_NAV_LAT0_CODE : (int64_t)BP_NAV_LON0_CODE);
         uint32_t c32 = (uint32_t)code;
-        ssm = io->gnss_ok ? BP_A429_SSM_NO : BP_A429_SSM_FW;
+        ssm = gnss_ssm(w, lane);
         if (idx == BA_GLATF || idx == BA_GLONF) {
             return a429_word(def->label, sdi, (c32 & BP_POS_FINE_MASK) << BP_POS_FINE_LSB, ssm);
         }

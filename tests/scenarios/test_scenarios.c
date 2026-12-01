@@ -26,6 +26,18 @@ void suite_act_scenarios(void); /* test_act_scenarios.c */
 static uint32_t g_rep_seen;
 
 static void replies_mark(void);
+void suite_noise_scenarios(void);
+
+/** Start the simulator with the sensor-noise level of the AZOS_NOISE environment variable
+ *  (off, nominal or high; the simulator default, nominal, when unset). */
+static void init_world(void)
+{
+    const char *lvl = getenv("AZOS_NOISE");
+    world_init(&W, "");
+    if ((lvl != NULL) && (lvl[0] != '\0')) {
+        (void)sensors_set_level(&W, lvl);
+    }
+}
 
 /* ---- Helpers ---------------------------------------------------------------------------------- */
 
@@ -40,7 +52,7 @@ static void run(double s)
 
 static void boot(heli_reset_t mode)
 {
-    world_init(&W, "");
+    init_world();
     if (mode != HELI_RESET_GROUND) {
         world_reset(&W, mode);
     }
@@ -756,7 +768,7 @@ static void s_start_anywhere(void)
         { 300.0, 60.0, 225.0, 0.0 }, { 500.0, 30.0, 90.0, -3.0 }, { 200.0, 25.0, 300.0, 2.5 },
     };
     unsigned i;
-    world_init(&W, "");
+    init_world();
     for (i = 0; i < UT_COUNT(k_cases); i++) {
         char cmd[128];
         watch_t wt;
@@ -843,7 +855,7 @@ static void s_scenario_library(void)
     int i, n = scn_load_dir("scenarios");
     UT_ASSERT(n >= 20);
     UT_EQ(n, scn_files("scenarios"));
-    world_init(&W, "");
+    init_world();
     for (i = 0; i < n; i++) {
         const scenario_t *sc = scn_get(i);
         watch_t wt;
@@ -905,7 +917,7 @@ static void s_flight_idle_floor(void)
     double n1_min = 200.0, nr_max = 0.0;
     bool bad = false;
     int k;
-    world_init(&W, "");
+    init_world();
     UT_ASSERT(sim_command(&W, "env wind 230 28 0"));
     UT_ASSERT(sim_command(&W, "start air height=400 speed=40 hdg=230"));
     UT_ASSERT(released());
@@ -973,7 +985,7 @@ static void s_timed_and_random_failures(void)
 static void s_hot_and_high(void)
 {
     double p_sl, tot_sl, p_hh, tot_hh, da;
-    world_init(&W, "");
+    init_world();
     UT_ASSERT(sim_command(&W, "start air height=30"));
     UT_ASSERT(released());
     run(10.0);
@@ -1016,7 +1028,7 @@ static void s_microburst(void)
     double peak_down = 0.0;
     int k;
     double p0, peak_p = 0.0;
-    world_init(&W, "");
+    init_world();
     UT_ASSERT(sim_command(&W, "start air height=150"));
     UT_ASSERT(released());
     run(5.0);
@@ -1049,7 +1061,7 @@ static void s_gusts_and_shear(void)
 {
     double peak = 0.0;
     int k;
-    world_init(&W, "");
+    init_world();
     UT_ASSERT(sim_command(&W, "env wind 270 10 0"));
     UT_ASSERT(sim_command(&W, "env shear 0.2"));
     UT_ASSERT(sim_command(&W, "start air height=300 speed=30 hdg=270"));
@@ -1084,7 +1096,7 @@ static void s_blowout_low_hover(void)
     watch_t wt;
     bool out = false, relit = false, oei_after_relight = false;
     int k, k_oei = -1;
-    world_init(&W, "");
+    init_world();
     UT_ASSERT(sim_command(&W, "start air height=10"));
     UT_ASSERT(released());
     run(4.0);
@@ -1119,7 +1131,7 @@ static void s_tail_rotor_drive_failure(void)
 {
     watch_t wt;
     double h0;
-    world_init(&W, "");
+    init_world();
     UT_ASSERT(sim_command(&W, "start air height=300 speed=50 hdg=90"));
     UT_ASSERT(released());
     run(3.0);
@@ -1341,6 +1353,7 @@ int main(void)
     suite_drivetrain_scenarios();
     suite_cue_scenarios();
     suite_act_scenarios();
+    suite_noise_scenarios(); /* test_noise_scn.c */
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

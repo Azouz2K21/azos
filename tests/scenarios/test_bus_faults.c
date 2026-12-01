@@ -151,12 +151,14 @@ static void b_nominal(void)
          * one transmit interval */
         UT_NEAR(s->ahrs.theta, L->io.ahrs.theta, 0.01);
         UT_NEAR(s->ahrs.phi, L->io.ahrs.phi, 0.01);
-        UT_NEAR(s->air.baro_alt, L->io.air.baro_alt, 1.0);
+        /* the flight software computes air data from the raw pressures (fcs_cond.c): check the
+         * decoded static pressure label against the air data computer model instead */
+        UT_NEAR(L->io.drv.ext.p_static_pa, d->raw.p_static_pa, 10.0);
         UT_NEAR(s->radalt.height, L->io.radalt.height, 0.5);
         UT_NEAR(s->gnss.pos_n, L->io.gnss.pos_n, 0.5);
         UT_NEAR(s->gnss.pos_e, L->io.gnss.pos_e, 0.5);
         UT_NEAR(s->eng[0].n1, L->io.eng[0].n1, 0.5);
-        UT_NEAR(s->eng[1].tot, L->io.eng[1].tot, 2.0);
+        UT_NEAR(L->fcs.p0.cond.tot_x[1], L->io.eng[1].tot, 2.0); /* TOT before its lag compensation */
         UT_NEAR(s->rotor.nr, L->io.rotor.nr, 0.2);
         UT_NEAR(s->inc.coll, L->io.inc.coll, 0.005);
         UT_NEAR(s->act_pos[0], L->io.act_fb.pos[0], 0.01);
