@@ -200,6 +200,7 @@ static void signals(sigctx_t *s)
     S("sim.pos_n", "m", h->pos[0]);
     S("sim.pos_e", "m", h->pos[1]);
     S("sim.alt", "m", heli_height(h));
+    S("sim.agl", "m", world_agl(&W));
     S("sim.vn", "m/s", h->vel_ned[0]);
     S("sim.ve", "m/s", h->vel_ned[1]);
     S("sim.vd", "m/s", h->vel_ned[2]);
@@ -523,6 +524,10 @@ static void send_status(void)
             jb_add(b, "null");
         }
         jb_add(b, "}");
+        /* geo-reference: the ground station puts its world (imagery, terrain, airports) here */
+        jb_add(b, ",\"geo\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f,\"name\":", W.geo_lat, W.geo_lon, W.geo_elev);
+        jb_str(b, W.geo_name);
+        jb_add(b, ",\"terrain\":%s}", W.terrain.loaded ? "true" : "false");
     }
     jb_add(b, ",\"injected\":[");
     injected(b);
@@ -719,9 +724,10 @@ static void on_sigint(int s)
 static void usage(void)
 {
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
-           "                 [--scenarios DIR] [--scenario ID] [--open]\n"
+           "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--open]\n"
            "  --scenarios  folder of scenario files (default scenarios)\n"
            "  --scenario   start in that scenario\n"
+           "  --terrain    folder of terrain grids for geo origin (default terrain_cache)\n"
            "  --open       open the ground station in the default browser once the server is listening\n");
 }
 
@@ -783,6 +789,7 @@ int main(int argc, char **argv)
     const char *nvm = "build/nvm";
     const char *scn_dir = "scenarios";
     const char *scn_first = NULL;
+    const char *terrain_dir = NULL;
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
     server_cb_t cb = { on_open, on_text, NULL };
@@ -800,6 +807,8 @@ int main(int argc, char **argv)
             scn_dir = argv[++i];
         } else if (strcmp(argv[i], "--scenario") == 0 && i + 1 < argc) {
             scn_first = argv[++i];
+        } else if (strcmp(argv[i], "--terrain") == 0 && i + 1 < argc) {
+            terrain_dir = argv[++i];
         } else if (strcmp(argv[i], "--open") == 0) {
             open = true;
         } else {
@@ -816,6 +825,7 @@ int main(int argc, char **argv)
     }
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
+    if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
     if (start != HELI_RESET_GROUND) world_reset(&W, start);
     printf("Scenarios: %d loaded from %s\n", scn_load_dir(scn_dir), scn_dir);
     if (scn_first != NULL) {

@@ -4,6 +4,7 @@
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
+import { worldCard } from './world/world_panel.js';
 
 const TABS = [
   ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
@@ -590,7 +591,7 @@ export class Panels {
   // ------------------------------------------------------------------ environment / sim
 
   _env(p) {
-    const grid = h('div', { class: 'cards', style: 'grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr)' });
+    const grid = h('div', { class: 'cards', style: 'grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.5fr)' });
     p.append(grid);
     const num = (v, min, max, step, w = 64) => h('input', { type: 'number', value: v, min, max, step, style: `width:${w}px` });
     const range = (v, min, max, step) => h('input', { type: 'range', value: v, min, max, step, style: 'width:110px' });
@@ -689,6 +690,8 @@ export class Panels {
       crash: field(kv, 'CRASHED'), conn: field(kv, 'LINK'),
     };
     grid.append(card('Status', kv));
+    // real world: world shown, Google key, origin at an airport (world/world_panel.js)
+    grid.append(worldCard({ store: this.store, send: (c) => this.send(c), onReset: () => this.input.onReset('ground') }));
   }
 
   // ------------------------------------------------------------------ maintenance

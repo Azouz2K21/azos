@@ -25,3 +25,8 @@
 .DS_Store
 Thumbs.db
 __pycache__/
+
+# Real world: terrain grids fetched by tools/build_terrain.py, and the ground station's local
+# settings (a Google Map Tiles API key must never be committed)
+/terrain_cache/
+/groundstation/local_config.json
