@@ -15,6 +15,7 @@
 
 #include "commands.h"
 #include "fcs_internal.h"
+#include "os_json.h"
 #include "scenario.h"
 #include "server.h"
 #include "world.h"
@@ -200,6 +201,7 @@ static void signals(sigctx_t *s)
     S("sim.pos_n", "m", h->pos[0]);
     S("sim.pos_e", "m", h->pos[1]);
     S("sim.alt", "m", heli_height(h));
+    S("sim.agl", "m", world_agl(&W));
     S("sim.vn", "m/s", h->vel_ned[0]);
     S("sim.ve", "m/s", h->vel_ned[1]);
     S("sim.vd", "m/s", h->vel_ned[2]);
@@ -615,11 +617,22 @@ static void send_status(void)
             jb_add(b, "null");
         }
         jb_add(b, "}");
+        /* geo-reference: the ground station puts its world (imagery, terrain, airports) here */
+        jb_add(b, ",\"geo\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f,\"name\":", W.geo_lat, W.geo_lon, W.geo_elev);
+        jb_str(b, W.geo_name);
+        jb_add(b, ",\"terrain\":%s}", W.terrain.loaded ? "true" : "false");
     }
     jb_add(b, ",\"injected\":[");
     injected(b);
-    jb_add(b, "]}");
+    jb_add(b, "],\"os\":%s}", os_json_status(&W));
     send_buf(-1, b);
+}
+
+/* AZOS tables of every lane for the OS tab (sent on connect and when a lane boots or stops). */
+static void send_os_config(int client)
+{
+    const char *t = os_json_config(&W);
+    server_send(client, t, strlen(t));
 }
 
 static void send_scenarios(int client)
@@ -793,6 +806,7 @@ static void on_open(void *ctx, int client)
     (void)ctx;
     send_schema(client);
     send_scenarios(client);
+    send_os_config(client);
     printf("Ground station connected (client %d)\n", client);
 }
 
@@ -811,9 +825,10 @@ static void on_sigint(int s)
 static void usage(void)
 {
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
-           "                 [--scenarios DIR] [--scenario ID] [--open]\n"
+           "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--open]\n"
            "  --scenarios  folder of scenario files (default scenarios)\n"
            "  --scenario   start in that scenario\n"
+           "  --terrain    folder of terrain grids for geo origin (default terrain_cache)\n"
            "  --open       open the ground station in the default browser once the server is listening\n");
 }
 
@@ -875,6 +890,7 @@ int main(int argc, char **argv)
     const char *nvm = "build/nvm";
     const char *scn_dir = "scenarios";
     const char *scn_first = NULL;
+    const char *terrain_dir = NULL;
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
     server_cb_t cb = { on_open, on_text, NULL };
@@ -892,6 +908,8 @@ int main(int argc, char **argv)
             scn_dir = argv[++i];
         } else if (strcmp(argv[i], "--scenario") == 0 && i + 1 < argc) {
             scn_first = argv[++i];
+        } else if (strcmp(argv[i], "--terrain") == 0 && i + 1 < argc) {
+            terrain_dir = argv[++i];
         } else if (strcmp(argv[i], "--open") == 0) {
             open = true;
         } else {
@@ -908,6 +926,7 @@ int main(int argc, char **argv)
     }
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
+    if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
     if (start != HELI_RESET_GROUND) world_reset(&W, start);
     printf("Scenarios: %d loaded from %s\n", scn_load_dir(scn_dir), scn_dir);
     if (scn_first != NULL) {
@@ -962,6 +981,7 @@ int main(int argc, char **argv)
             if (next_frame < t) next_frame = t + 1.0 / FRAME_HZ;
         }
         if (t >= next_status) {
+            if (os_json_changed(&W) && server_clients() > 0) send_os_config(-1);
             if (server_clients() > 0) send_status();
             next_status += 1.0 / STATUS_HZ;
             if (next_status < t) next_status = t + 1.0 / STATUS_HZ;

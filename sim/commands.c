@@ -202,6 +202,22 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         int r = cmd_fault_drivetrain(w, tok, n);
         if (r >= 0) return r > 0;
     }
+    if (strcmp(tok[1], "os") == 0) {
+        /* AZOS faults for the CBIT and fault-log views: an unexpected trap, or one processor
+           known-answer check forced to fail (both end in a module reset and a reboot). */
+        int l = lane_of(tok[2]);
+        sim_lane_t *L = (l >= 0) ? &w->lane[l] : NULL;
+        if (L == NULL || n > 5) return false;
+        if (strcmp(tok[3], "trap") == 0 && n == 4) {
+            azos_port_host_trap(&L->host);
+        } else if (strcmp(tok[3], "cpu") == 0) {
+            if (azos_cbit_cpu_inject(&L->os, (azos_u8)((n == 5) ? atoi(tok[4]) : 1)) != AZOS_OK) return false;
+        } else {
+            return false;
+        }
+        world_event(w, "WARN", "Injected: lane %c AZOS %s", 'A' + l, tok[3]);
+        return true;
+    }
     if (strcmp(tok[1], "lane") == 0) {
         int l = lane_of(tok[2]);
         int m = find(sim_lane_fault_names, 4, tok[3]);
@@ -413,6 +429,98 @@ static bool cmd_env(world_t *w, char **tok, int n)
     return false;
 }
 
+/* ---- Geo-reference and terrain ---------------------------------------------------------------- */
+
+/** Load a terrain grid made for the present origin; false (and a WARN event) when it cannot. */
+static bool terrain_from_file(world_t *w, const char *path)
+{
+    char err[256];
+    terrain_t t;
+    terrain_init(&t);
+    if (!terrain_load(&t, path, w->geo_elev, err, sizeof(err))) {
+        world_event(w, "WARN", "Terrain not loaded: %s", err);
+        return false;
+    }
+    if (fabs(t.lat - w->geo_lat) > TERRAIN_ORIGIN_TOL_DEG || fabs(t.lon - w->geo_lon) > TERRAIN_ORIGIN_TOL_DEG) {
+        world_event(w, "WARN", "Terrain not loaded: %s was made for %.5f %.5f, the origin is %.5f %.5f", path, t.lat,
+                    t.lon, w->geo_lat, w->geo_lon);
+        terrain_free(&t);
+        return false;
+    }
+    terrain_free(&w->terrain);
+    w->terrain = t; /* takes the grid */
+    w->off_grid = false;
+    world_event(w, "INFO", "Terrain: %d x %d points at %.0f m (%.1f x %.1f km), %.0f to %.0f m above the origin",
+                t.nx, t.ny, t.spacing, (t.nx - 1) * t.spacing / 1000.0, (t.ny - 1) * t.spacing / 1000.0, t.h_min,
+                t.h_max);
+    return true;
+}
+
+static bool cmd_geo(world_t *w, char **tok, int n)
+{
+    double lat, lon, elev;
+    if (n >= 5 && strcmp(tok[1], "origin") == 0 && num(tok[2], &lat) && num(tok[3], &lon) && num(tok[4], &elev)) {
+        char name[sizeof(w->geo_name)] = "";
+        char path[400];
+        int i, skipped = 0;
+        terrain_find_t found;
+        if (fabs(lat) > GEO_MAX_LAT_DEG || fabs(lon) > GEO_MAX_LON_DEG || elev < GEO_MIN_ELEV_M || elev > GEO_MAX_ELEV_M) {
+            world_event(w, "WARN", "Origin refused: %s %s %s is outside lat +-%.0f, lon +-%.0f, elevation %.0f..%.0f m",
+                        tok[2], tok[3], tok[4], GEO_MAX_LAT_DEG, GEO_MAX_LON_DEG, GEO_MIN_ELEV_M, GEO_MAX_ELEV_M);
+            return false;
+        }
+        for (i = 5; i < n; i++) {
+            if (strlen(name) + strlen(tok[i]) + 2u > sizeof(name)) break;
+            if (i > 5) strcat(name, " ");
+            strcat(name, tok[i]);
+        }
+        w->geo_lat = lat;
+        w->geo_lon = lon;
+        w->geo_elev = elev;
+        snprintf(w->geo_name, sizeof(w->geo_name), "%s", name);
+        w->env.elev = clampd(elev, GEO_ENV_ELEV_MIN_M, GEO_ENV_ELEV_MAX_M);
+        if (w->env.elev != elev) {
+            world_event(w, "WARN", "Field elevation for the atmosphere limited to %.0f m", w->env.elev);
+        }
+        terrain_free(&w->terrain);
+        w->off_grid = false;
+        sim_scenario_clear(w);
+        world_event(w, "INFO", "Origin %s%s%.5f %.5f, elevation %.0f m", name, name[0] ? ": " : "", lat, lon, elev);
+        found = terrain_find(w->terrain_dir, lat, lon, path, sizeof(path), &skipped);
+        if (skipped > 0) {
+            world_event(w, "WARN", "Terrain folder %s: %d grid file(s) unreadable or corrupt, skipped", w->terrain_dir,
+                        skipped);
+        }
+        if (found == TERRAIN_FOUND) {
+            (void)terrain_from_file(w, path);
+        } else if (found == TERRAIN_NO_FOLDER) {
+            world_event(w, "INFO", "Terrain folder %s not found: flat ground (tools/build_terrain.py makes grids)",
+                        w->terrain_dir[0] ? w->terrain_dir : "(none set)");
+        } else {
+            world_event(w, "INFO", "No terrain grid for this origin in %s: flat ground (tools/build_terrain.py makes one)",
+                        w->terrain_dir);
+        }
+        world_reset(w, HELI_RESET_GROUND);
+        return true;
+    }
+    if (n == 3 && strcmp(tok[1], "terrain") == 0) {
+        bool on_ground = w->heli.wow || w->heli.crashed;
+        if (strcmp(tok[2], "off") == 0) {
+            terrain_free(&w->terrain);
+            w->off_grid = false;
+            world_event(w, "INFO", "Terrain off: flat ground");
+        } else if (!terrain_from_file(w, tok[2])) {
+            return false;
+        }
+        if (on_ground) {
+            sim_scenario_clear(w);
+            world_reset(w, HELI_RESET_GROUND); /* back on the skids, on the new ground */
+        }
+        return true;
+    }
+    return false;
+}
+
 /* ---- Timed commands, start and scenarios ------------------------------------------------------ */
 
 static bool cmd_at(world_t *w, char **tok, int n)
@@ -581,6 +689,9 @@ bool sim_command(world_t *w, const char *text)
     }
     if (strcmp(tok[0], "env") == 0) {
         return cmd_env(w, tok, n);
+    }
+    if (strcmp(tok[0], "geo") == 0 && n >= 2) {
+        return cmd_geo(w, tok, n);
     }
     if (strcmp(tok[0], "at") == 0) {
         return cmd_at(w, tok, n);

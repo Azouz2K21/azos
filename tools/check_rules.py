@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Coding-rule checker for AZOS.
+
+Three project rules are checked in the C sources:
+
+  TYPES  Airborne code (kernel/, hal/, apps/, ports/) uses only the project's own type names.
+         Built-in C types (int, unsigned, char, float, double, bool, size_t, uint8_t, ...) may
+         appear only in the central types header and in each port's type mapping, so that a new
+         processor changes one file (MISRA C:2012 Dir 4.6).
+  MAGIC  No numeric constant other than 0 and 1 is written in code. Every other value lives in a
+         parameter header or table (file names *_params.h / *_params.c, azos_limits.h, the types
+         headers, the fault and file catalogues *_faults.h / *_files.h and data-only lookup tables
+         *_tables.c), named, with its unit. Checked in airborne code and in the simulator.
+  FAULT  Every failure path reports a fault. A statement that returns or assigns an error status
+         (AZOS_E_* except AZOS_E_EMPTY, HAL_E_*) must follow a fault-report call (azos_hm_report, fcs_fault_set, the
+         fault-log service) in the same block. An unbraced "if (...) return AZOS_E_x;" never
+         passes: give it a block and report first.
+
+A finding can be waived on its own line with a comment naming the rule and the reason:
+    x = buf[2];  /* rules: allow MAGIC -- byte 2 of the ARINC 429 word, ICD table 4 */
+
+The existing code does not meet the rules yet, so the check is a ratchet: tools/rules_baseline.json
+holds the number of findings per rule and file, and --check fails when any count grows or a new
+file has findings. When a change removes findings, --update-baseline records the lower counts.
+
+Usage:
+    python tools/check_rules.py                  summary per rule and area
+    python tools/check_rules.py --check          ratchet against the baseline (CI)
+    python tools/check_rules.py --update-baseline
+    python tools/check_rules.py --list MAGIC [path-prefix]   every finding with its line
+"""
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASELINE = os.path.join(ROOT, "tools", "rules_baseline.json")
+
+AIRBORNE = ("kernel/", "hal/", "apps/", "ports/")
+SCOPE = {
+    "TYPES": AIRBORNE,
+    "MAGIC": AIRBORNE + ("sim/",),
+    "FAULT": AIRBORNE,
+}
+
+# Files where the rule does not apply: they are where the types and the constants are defined.
+TYPES_HOME = re.compile(r"(^|/)(azos_types\.h|azos_port_types\.h|[a-z0-9_]*_port_types\.h)$")
+# Parameter files, catalogues (fault codes, file identifiers) and constant lookup tables are
+# where values are defined, so the MAGIC rule does not apply inside them.
+PARAM_HOME = re.compile(r"(^|/)([a-z0-9_]*_params\.[ch]|azos_limits\.h|azos_types\.h|[a-z0-9_]*port_types\.h|"
+                        r"[a-z0-9_]*_faults\.h|[a-z0-9_]*_files\.h|[a-z0-9_]*_tables\.c)$")
+
+BUILTIN = re.compile(
+    r"\b(int|unsigned|signed|long|short|char|float|double|bool|_Bool|size_t|ssize_t|ptrdiff_t|"
+    r"u?int(?:8|16|32|64)_t|u?int_(?:least|fast)(?:8|16|32|64)_t|u?intptr_t|u?intmax_t)\b")
+
+NUMBER = re.compile(
+    r"(?<![A-Za-z0-9_.])"
+    r"(0[xX][0-9a-fA-F]+[uUlL]*|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[fFuUlL]*)"
+    r"(?![A-Za-z0-9_.])")
+
+# AZOS_E_EMPTY is not a failure: "no message waiting" is a normal answer of a queuing port.
+ERROR_STATUS = r"(?:AZOS_E_(?!EMPTY\b)[A-Z_]+|HAL_E_[A-Z_]+)"
+ERROR_STMT = re.compile(r"\breturn\b[^;]*\b" + ERROR_STATUS + r"\b[^;]*;|[^=!<>]=\s*" + ERROR_STATUS + r"\b")
+REPORT_CALL = re.compile(
+    r"\b(azos_hm_report|azos_fault_[a-z_]+|AZOS_FAULT[A-Z_]*|FCS_FAULT[A-Z_]*|fcs_fault_set|"
+    r"hal_fault_[a-z_]+|HAL_FAULT[A-Z_]*)\s*\(")
+WAIVER = re.compile(r"rules:\s*allow\s+([A-Z, ]+?)\s*--\s*\S")
+
+
+def strip(src):
+    """Blank out comments, string and character literals, keeping every newline in place."""
+    out = []
+    i, n = 0, len(src)
+    while i < n:
+        c = src[i]
+        if c == "/" and i + 1 < n and src[i + 1] == "/":
+            j = src.find("\n", i)
+            j = n if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        elif c == "/" and i + 1 < n and src[i + 1] == "*":
+            j = src.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append(re.sub(r"[^\n]", " ", src[i:j]))
+            i = j
+        elif c in "\"'":
+            j = i + 1
+            while j < n and src[j] != c and src[j] != "\n":
+                j += 2 if src[j] == "\\" else 1
+            j = min(j + 1, n)
+            out.append(c + re.sub(r"[^\n]", " ", src[i + 1:j - 1]) + c if j - i >= 2 else src[i:j])
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def waivers(src):
+    """Line number -> set of rules waived on that line."""
+    w = {}
+    for no, line in enumerate(src.splitlines(), 1):
+        m = WAIVER.search(line)
+        if m:
+            w[no] = {r.strip() for r in m.group(1).split(",") if r.strip()}
+    return w
+
+
+def line_of(text, pos):
+    return text.count("\n", 0, pos) + 1
+
+
+def is_zero_or_one(lit):
+    s = lit.rstrip("uUlLfF") if not lit.lower().startswith("0x") else lit.rstrip("uUlL")
+    try:
+        v = int(s, 16) if s.lower().startswith("0x") else float(s)
+    except ValueError:
+        return False
+    return v in (0.0, 1.0)
+
+
+def find_types(code):
+    for m in BUILTIN.finditer(code):
+        yield line_of(code, m.start()), m.group(1)
+
+
+def find_magic(code):
+    for m in NUMBER.finditer(code):
+        start = code.rfind("\n", 0, m.start()) + 1
+        if re.match(r"\s*#\s*(include|line|pragma)\b", code[start:m.start()]):
+            continue
+        if not is_zero_or_one(m.group(1)):
+            yield line_of(code, m.start()), m.group(1)
+
+
+def enclosing_block_start(code, pos):
+    depth = 0
+    for i in range(pos - 1, -1, -1):
+        c = code[i]
+        if c == "}":
+            depth += 1
+        elif c == "{":
+            if depth == 0:
+                return i
+            depth -= 1
+    return 0
+
+
+def find_faults(code):
+    for m in ERROR_STMT.finditer(code):
+        pos = m.start()
+        stmt = max(code.rfind(";", 0, pos), code.rfind("{", 0, pos), code.rfind("}", 0, pos)) + 1
+        head = code[stmt:pos].strip()
+        if re.match(r"(if|else|while|for)\b", head):
+            region = code[stmt:pos]  # unbraced body: nowhere to report
+        else:
+            region = code[enclosing_block_start(code, pos):pos]
+        if not REPORT_CALL.search(region):
+            yield line_of(code, pos), " ".join(m.group(0).split())[:70]
+
+
+FINDERS = {"TYPES": find_types, "MAGIC": find_magic, "FAULT": find_faults}
+
+
+def sources():
+    for top in sorted({p.split("/")[0] for s in SCOPE.values() for p in s}):
+        for d, _, files in os.walk(os.path.join(ROOT, top)):
+            for f in sorted(files):
+                if f.endswith((".c", ".h")):
+                    yield os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, "/")
+
+
+def scan():
+    """{rule: {file: [(line, text), ...]}}"""
+    found = {r: {} for r in FINDERS}
+    for rel in sources():
+        with open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace") as fh:
+            src = fh.read()
+        code = strip(src)
+        waived = waivers(src)
+        for rule, finder in FINDERS.items():
+            if not rel.startswith(SCOPE[rule]):
+                continue
+            if rule == "TYPES" and TYPES_HOME.search(rel):
+                continue
+            if rule == "MAGIC" and PARAM_HOME.search(rel):
+                continue
+            hits = [(ln, t) for ln, t in finder(code) if rule not in waived.get(ln, ())]
+            if hits:
+                found[rule][rel] = hits
+    return found
+
+
+def counts(found):
+    return {r: {f: len(h) for f, h in sorted(files.items())} for r, files in found.items()}
+
+
+def area(rel):
+    return rel.split("/")[0] + ("/" + rel.split("/")[1] if rel.startswith("apps/") else "")
+
+
+def summary(found):
+    areas = sorted({area(f) for files in found.values() for f in files})
+    print("%-12s" % "area" + "".join("%9s" % r for r in FINDERS))
+    for a in areas:
+        print("%-12s" % a + "".join("%9d" % sum(len(h) for f, h in found[r].items() if area(f) == a)
+                                    for r in FINDERS))
+    print("%-12s" % "total" + "".join("%9d" % sum(len(h) for h in found[r].values()) for r in FINDERS))
+
+
+def check(found):
+    try:
+        with open(BASELINE, encoding="utf-8") as fh:
+            base = json.load(fh)
+    except FileNotFoundError:
+        print("check_rules: no baseline; run with --update-baseline first")
+        return 1
+    now = counts(found)
+    worse, better = [], []
+    for rule in FINDERS:
+        files = set(now[rule]) | set(base.get(rule, {}))
+        for f in sorted(files):
+            a, b = now[rule].get(f, 0), base.get(rule, {}).get(f, 0)
+            if a > b:
+                worse.append((rule, f, b, a))
+            elif a < b:
+                better.append((rule, f, b, a))
+    for rule, f, b, a in worse:
+        print("check_rules: %s %s: %d findings, baseline %d (all: --list %s %s)" % (rule, f, a, b, rule, f))
+        for ln, t in found[rule][f][-12:]:
+            print("    %s:%d  %s" % (f, ln, t))
+    if better:
+        print("check_rules: %d file(s) improved; run --update-baseline to lock the gain" % len(better))
+    if worse:
+        print("check_rules: FAILED (%d file(s) got worse). Fix them, or waive a line with "
+              "/* rules: allow RULE -- reason */" % len(worse))
+        return 1
+    total = sum(sum(v.values()) for v in now.values())
+    print("check_rules: OK (%d findings, none above the baseline)" % total)
+    return 0
+
+
+def main(argv):
+    found = scan()
+    if "--update-baseline" in argv:
+        with open(BASELINE, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(counts(found), fh, indent=1, sort_keys=True)
+            fh.write("\n")
+        summary(found)
+        return 0
+    if "--check" in argv:
+        return check(found)
+    if "--list" in argv:
+        i = argv.index("--list")
+        rule = argv[i + 1] if i + 1 < len(argv) else ""
+        prefix = argv[i + 2] if i + 2 < len(argv) else ""
+        if rule not in FINDERS:
+            print("rules: " + ", ".join(FINDERS))
+            return 2
+        for f, hits in sorted(found[rule].items()):
+            if f.startswith(prefix):
+                for ln, t in hits:
+                    print("%s:%d  %s" % (f, ln, t))
+        return 0
+    summary(found)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

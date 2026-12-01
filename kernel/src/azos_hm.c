@@ -5,6 +5,8 @@
 #include "azos/azos.h"
 #include "azos_internal.h"
 
+#define AZOS_FILE_ID AZOS_FILE_KERNEL_HM
+
 /**
  * @brief Check a health-monitor rule table.
  *
@@ -12,18 +14,18 @@
  *      action and, for the module table, no action restarts or stops a partition.
  * @trace HLR-AZOS-001, HLR-AZOS-012
  */
-bool azos_hm_rules_valid(const azos_hm_rule_t *rules, bool module_level)
+azos_bool azos_hm_rules_valid(const azos_hm_rule_t *rules, azos_bool module_level)
 {
-    bool ok = true;
-    uint8_t e;
-    for (e = 0u; e < (uint8_t)AZOS_ERR_COUNT; e++) {
+    azos_bool ok = AZOS_TRUE;
+    azos_u8 e;
+    for (e = 0u; e < (azos_u8)AZOS_ERR_COUNT; e++) {
         azos_action_t a = rules[e].action;
         if ((a != AZOS_ACT_IGNORE) && (a != AZOS_ACT_LOG) && (a != AZOS_ACT_RESTART_PARTITION) &&
             (a != AZOS_ACT_STOP_PARTITION) && (a != AZOS_ACT_RESET_MODULE)) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else if (module_level &&
                    ((a == AZOS_ACT_RESTART_PARTITION) || (a == AZOS_ACT_STOP_PARTITION))) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else {
             /* valid rule */
         }
@@ -39,8 +41,8 @@ bool azos_hm_rules_valid(const azos_hm_rule_t *rules, bool module_level)
  *      once AZOS_LOG_DEPTH entries are held.
  * @trace HLR-AZOS-013
  */
-static void log_write(azos_t *os, azos_error_t error, uint8_t partition, uint8_t process,
-                      azos_action_t action, uint32_t detail)
+static void log_write(azos_t *os, azos_error_t error, azos_u8 partition, azos_u8 process,
+                      azos_action_t action, azos_u32 detail)
 {
     azos_log_entry_t *e = &os->log[os->log_total % AZOS_LOG_DEPTH];
     e->major = os->major;
@@ -71,15 +73,19 @@ static void log_write(azos_t *os, azos_error_t error, uint8_t partition, uint8_t
  * @llr LLR-AZOS-HM-007 After applying the action the health monitor shall call the
  *      application callback, when configured, with the error, partition, process, action and
  *      detail.
- * @trace HLR-AZOS-012, HLR-AZOS-013
+ * @llr LLR-AZOS-HM-410 Before applying the action the health monitor shall record the fault in
+ *      the fault log (azos_fault_at) with the fault code of the detection point, the partition,
+ *      process, detail (as a signed bit pattern) and site; before a module reset it shall write
+ *      the pending fault records to NVM (azos_fault_flush).
+ * @trace HLR-AZOS-012, HLR-AZOS-013, HLR-AZOS-059
  */
-void azos_hm_raise(azos_t *os, azos_error_t error, uint8_t partition, uint8_t process,
-                   uint32_t detail)
+void azos_hm_raise(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partition,
+                   azos_u8 process, azos_u32 detail, const azos_site_t *site)
 {
     const azos_config_t *cfg = os->cfg;
     const azos_hm_rule_t *rules = cfg->module_hm;
-    uint8_t *count = &os->module_err_count[error];
-    bool in_partition = (partition != AZOS_NO_PARTITION) && (partition < cfg->n_partitions);
+    azos_u8 *count = &os->module_err_count[error];
+    azos_bool in_partition = (partition != AZOS_NO_PARTITION) && (partition < cfg->n_partitions);
     azos_action_t action;
 
     if (in_partition) {
@@ -89,7 +95,7 @@ void azos_hm_raise(azos_t *os, azos_error_t error, uint8_t partition, uint8_t pr
         }
     }
     if (*count < 255u) {
-        *count = (uint8_t)(*count + 1u);
+        *count = (azos_u8)(*count + 1u);
     }
 
     action = rules[error].action;
@@ -101,20 +107,22 @@ void azos_hm_raise(azos_t *os, azos_error_t error, uint8_t partition, uint8_t pr
         action = AZOS_ACT_LOG;
     }
 
+    (void)azos_fault_at(os, code, partition, process, azos_u32_to_s32(detail), site);
     if (action != AZOS_ACT_IGNORE) {
         log_write(os, error, partition, process, action, detail);
     }
 
     switch (action) {
     case AZOS_ACT_RESTART_PARTITION:
-        os->part[partition].restart_pending = true;
+        os->part[partition].restart_pending = AZOS_TRUE;
         break;
     case AZOS_ACT_STOP_PARTITION:
         os->part[partition].mode = AZOS_PART_IDLE;
-        os->part[partition].restart_pending = false;
+        os->part[partition].restart_pending = AZOS_FALSE;
         break;
     case AZOS_ACT_RESET_MODULE:
         os->state = AZOS_STATE_HALTED;
+        (void)azos_fault_flush(os);
         os->port->module_reset(os->port->ctx, error);
         break;
     case AZOS_ACT_IGNORE:
@@ -129,19 +137,34 @@ void azos_hm_raise(azos_t *os, azos_error_t error, uint8_t partition, uint8_t pr
 }
 
 /**
+ * @brief Report an error detected by the application or a HAL at a site (AZOS_HM_REPORT).
+ *
+ * @llr LLR-AZOS-HM-008 azos_hm_report_at shall ignore a NULL instance or site, an instance that
+ *      is not RUNNING and an error class not below AZOS_ERR_COUNT.
+ * @llr LLR-AZOS-HM-009 Otherwise azos_hm_report_at shall raise the error attributed to the
+ *      current partition and process, with the fault code AZOS_FLT_REPORTED_FIRST plus the
+ *      error class and the given site.
+ * @trace HLR-AZOS-012, HLR-AZOS-059
+ */
+void azos_hm_report_at(azos_t *os, azos_error_t error, azos_u32 detail, const azos_site_t *site)
+{
+    if ((os != NULL) && (site != NULL) && (os->state == AZOS_STATE_RUNNING) &&
+        (error < AZOS_ERR_COUNT)) {
+        azos_hm_raise(os, (azos_u16)(AZOS_FLT_REPORTED_FIRST + (azos_u32)error), error,
+                      os->current_partition, os->current_process, detail, site);
+    }
+}
+
+/**
  * @brief Report an error detected by the application or a HAL.
  *
- * @llr LLR-AZOS-HM-008 azos_hm_report shall ignore a NULL instance, an instance that is not
- *      RUNNING and an error class not below AZOS_ERR_COUNT.
- * @llr LLR-AZOS-HM-009 Otherwise azos_hm_report shall raise the error attributed to the
- *      current partition and process.
- * @trace HLR-AZOS-012
+ * @llr LLR-AZOS-HM-411 azos_hm_report shall apply azos_hm_report_at with the site of its own
+ *      call; callers that want their own site in the fault log use AZOS_HM_REPORT.
+ * @trace HLR-AZOS-012, HLR-AZOS-059
  */
-void azos_hm_report(azos_t *os, azos_error_t error, uint32_t detail)
+void azos_hm_report(azos_t *os, azos_error_t error, azos_u32 detail)
 {
-    if ((os != NULL) && (os->state == AZOS_STATE_RUNNING) && (error < AZOS_ERR_COUNT)) {
-        azos_hm_raise(os, error, os->current_partition, os->current_process, detail);
-    }
+    azos_hm_report_at(os, error, detail, AZOS_SITE);
 }
 
 /**
@@ -151,7 +174,7 @@ void azos_hm_report(azos_t *os, azos_error_t error, uint32_t detail)
  *      zero for NULL.
  * @trace HLR-AZOS-013
  */
-uint32_t azos_log_count(const azos_t *os)
+azos_u32 azos_log_count(const azos_t *os)
 {
     return (os == NULL) ? 0u : os->log_total;
 }
@@ -164,10 +187,10 @@ uint32_t azos_log_count(const azos_t *os)
  *      before the newest.
  * @trace HLR-AZOS-013
  */
-azos_status_t azos_log_read(const azos_t *os, uint32_t age, azos_log_entry_t *out)
+azos_status_t azos_log_read(const azos_t *os, azos_u32 age, azos_log_entry_t *out)
 {
     azos_status_t st = AZOS_OK;
-    uint32_t held;
+    azos_u32 held;
     if ((os == NULL) || (out == NULL)) {
         st = AZOS_E_PARAM;
     } else {

@@ -7,6 +7,7 @@
  *    `sw maint ON|OFF`, `sw law AUTO|DIRECT`, `sw lane A|B|C ON|OFF`,
  *    `sel hdg|alt|spd <v>`, `sel wp <n> <e>`.
  *  - Faults: `fault <sensor> <lane> <mode> [value]`, `fault lane <lane> none|halt|hardover|babble`,
+ *    `fault os <lane> trap|cpu [check]` (AZOS trap or failed processor check),
  *    `fault eng 1|2 none|flameout|blowout|hotstart|hungstart`, `fault hyd 1|2 none|fail`,
  *    `fault act fwd|left|right|tail none|jam|slow`, `fault tr drive|none`, `fault random`,
  *    `fault clear`. Drive train, oil and fuel (drivetrain.h):
@@ -22,6 +23,9 @@
  *    [radius] [downdraft]`, `env microburst off`, `env preset <name>`, `env reset`,
  *    `env fuel <kg>` (fuel on board now and at the next start; full tanks after `env reset` and
  *    at the start of a scenario without it).
+ *  - Real world: `geo origin <lat> <lon> <elev m> [name]` (origin of north and east, field
+ *    elevation, terrain grid from the terrain folder when one matches; the aircraft is reset on
+ *    the ground at the origin), `geo terrain <file>|off`.
  *  - Time: `at <s> <command>`, `at <s1>..<s2> <command>` (random time in the window),
  *    `at clear`.
  *  - Start: `start ground|ground_run|air [n=] [e=] [height=] [hdg=] [speed=] [vs=]` (speed is
