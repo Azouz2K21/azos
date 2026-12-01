@@ -26,6 +26,7 @@ const COLL_RATE_KBD = 0.25; // lever travel per second (R/F)
 const COLL_RATE_PAD = 0.5; // lever travel per second at full right-stick deflection
 const DEAD = 0.12;
 const TRIG_DEAD = 0.05;
+const TAKEOVER = 0.25; // stick movement from where it rested that gives the controller control
 const ENG_DOWN_HOLD_MS = 1000; // D-pad down must be held this long to step the engines down
 const ENG_SW = ['OFF', 'IDLE', 'FLY'];
 // Standard-mapping button indices, named after the PlayStation buttons.
@@ -251,7 +252,7 @@ export class Input {
       // Take over on stick movement away from where the axes rested when the keyboard took
       // control, or on a new button press (a resting offset alone never takes over).
       if (!this.padRef || this.padRef.length !== ax.length) this.padRef = Array.from(ax);
-      const moved = ax.some((v, i) => Math.abs(v - this.padRef[i]) > 0.25);
+      const moved = ax.some((v, i) => Math.abs(v - this.padRef[i]) > TAKEOVER);
       const newBtn = pad.buttons.some((b, i) => b && b.pressed && !this.prevBtn[i]);
       if (moved || newBtn) this.source = 'gamepad';
       if (this.source === 'gamepad') {
