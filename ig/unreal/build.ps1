@@ -41,4 +41,13 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "Packaging failed (exit $LASTEXITCODE): see the log above." -ForegroundColor Red
     exit $LASTEXITCODE
 }
+# The helicopter model, read at run time from <package>\AzosIG\Models (tools/export_heli_glb.py writes it)
+$Model = Join-Path $Here "..\..\assets\models\azos_heli.glb"
+if (Test-Path $Model) {
+    $Models = Join-Path $Out "Windows\AzosIG\Models"
+    New-Item -ItemType Directory -Force $Models | Out-Null
+    Copy-Item -Force $Model $Models
+} else {
+    Write-Host "No assets\models\azos_heli.glb (python tools/export_heli_glb.py): the IG draws its placeholder helicopter." -ForegroundColor Yellow
+}
 Write-Host "Packaged: $Out\Windows\AzosIG.exe (start it with ig\unreal\run_ig.bat)"

@@ -6,10 +6,15 @@
 #include "AzosEnvironment.h"
 #include "AzosHelicopter.h"
 #include "AzosIG.h"
+#include "AzosTileExcluder.h"
 #include "Cesium3DTileset.h"
 #include "Cesium3DTilesetLoadFailureDetails.h"
 #include "CesiumGeoreference.h"
 #include "CesiumGlobeAnchorComponent.h"
+#include "CesiumIonRasterOverlay.h"
+#include "CesiumRasterOverlay.h"
+#include "CesiumRasterOverlayLoadFailureDetails.h"
+#include "CesiumRuntime.h"
 #include "CesiumSampleHeightResult.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -26,6 +31,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "UnrealClient.h"
 
+#include <CesiumAsync/ICacheDatabase.h>
 #include <limits>
 
 // windows.h (pulled in by a dependency) maps GetEnvironmentVariable to GetEnvironmentVariableW
@@ -48,7 +54,34 @@ namespace
 	const TCHAR* const MonthlyCapEnvironmentVariable = TEXT("AZOS_GOOGLE_TILES_MONTHLY_CAP");
 	const TCHAR* const DailyCapEnvironmentVariable = TEXT("AZOS_GOOGLE_TILES_DAILY_CAP");
 	const TCHAR* const KeyHeader = TEXT("X-Goog-Api-Key");
+	const TCHAR* const IonTokenEnvironmentVariable = TEXT("AZOS_CESIUM_ION_TOKEN");
+	const TCHAR* const IonTokenField = TEXT("cesiumIonToken");
+	constexpr int32 IonTokenMinChars = 20;
+	constexpr int32 IonTokenMaxChars = 4096;      // a JWT
+	const TCHAR* const WorldField = TEXT("igWorld");
+	const TCHAR* const WorldOption = TEXT("AzosWorld=");
+	const TCHAR* const WorldCesium = TEXT("cesium");
+	const TCHAR* const WorldGoogle = TEXT("google");
+	const TCHAR* const WorldFlat = TEXT("flat");
+	// Cesium ion assets in every account's asset depot (free on the Community plan)
+	constexpr int64 IonWorldTerrainAsset = 1;
+	constexpr int64 IonBingAerialAsset = 2;
+	constexpr int64 IonSentinel2Asset = 3954;
+	constexpr int64 IonOsmBuildingsAsset = 96188;
 	const TCHAR* const DefaultTilesetUrl = TEXT("https://tile.googleapis.com/v1/3dtiles/root.json");
+	// The Google world's low-tile profile (Google bills every tile): docs/design/google-tiles-budget.md
+	constexpr double GoogleScreenSpaceError = 32.0;
+	constexpr double GoogleMaxLoadKm = 4.0;
+	constexpr int32 GoogleSimultaneousLoads = 8;
+	// Without preloading, refine past tiles still loading instead of loading the parent ("kicking"
+	// the descendants): only the tiles drawn in the end are requested.
+	constexpr int32 NoKickDescendantLimit = 1000000;
+	constexpr double MinScreenSpaceError = 1.0;
+	constexpr double MaxScreenSpaceError = 256.0;
+	constexpr double MinImageryScreenSpaceError = 0.5;
+	constexpr int32 MinImageryTexture = 256;
+	constexpr int32 MaxImageryTexture = 8192;
+	constexpr int32 MaxSimultaneousLoads = 64;
 	constexpr int32 KeyMinChars = 20;
 	constexpr int32 KeyMaxChars = 128;
 	constexpr double DatumRetryS = 5.0;
@@ -68,6 +101,8 @@ namespace
 	constexpr double FirstShotS = 20.0;           // let the tiles stream before the first picture
 	constexpr double ShotPollS = 0.25;            // -AzosShotEvery=0: look for a request this often
 	const TCHAR* const ShotRequestFile = TEXT("request.txt");
+	constexpr double ShotSettleMinS = 2.5;        // a requested picture waits at least this long (new tiles queue)
+	constexpr double ShotSettleMaxS = 120.0;      // and at most this long for the tiles to load
 	constexpr double StatsEveryS = 10.0;          // frame-rate line in the log
 	constexpr double ShotSwitchS = 1.0;           // next view this long after a picture is requested
 	constexpr double ShotMinEveryS = 2.0;
@@ -103,13 +138,50 @@ AAzosIGDirector::AAzosIGDirector()
 void AAzosIGDirector::LoadSettings()
 {
 	TilesetUrl = DefaultTilesetUrl;
+	GoogleLoading = { GoogleScreenSpaceError, false, GoogleMaxLoadKm, GoogleSimultaneousLoads };
 	if (GConfig != nullptr)
 	{
 		GConfig->GetInt(SettingsSection, TEXT("CigiPort"), CigiPort, GGameIni);
 		GConfig->GetString(SettingsSection, TEXT("TilesetUrl"), TilesetUrl, GGameIni);
 		GConfig->GetDouble(SettingsSection, TEXT("MaximumScreenSpaceError"), ScreenSpaceError, GGameIni);
+		GConfig->GetDouble(SettingsSection, TEXT("ImageryScreenSpaceError"), ImageryScreenSpaceError, GGameIni);
+		GConfig->GetInt(SettingsSection, TEXT("ImageryTextureSize"), ImageryTextureSize, GGameIni);
+		GConfig->GetDouble(SettingsSection, TEXT("GoogleScreenSpaceError"), GoogleLoading.ScreenSpaceError, GGameIni);
+		GConfig->GetBool(SettingsSection, TEXT("GooglePreload"), GoogleLoading.bPreload, GGameIni);
+		GConfig->GetDouble(SettingsSection, TEXT("GoogleMaxLoadKm"), GoogleLoading.MaxLoadKm, GGameIni);
+		GConfig->GetInt(SettingsSection, TEXT("GoogleSimultaneousLoads"), GoogleLoading.SimultaneousLoads, GGameIni);
+		GConfig->GetBool(SettingsSection, TEXT("FrozenView"), bFrozenView, GGameIni);
 		GConfig->GetBool(SettingsSection, TEXT("GoogleKeyInUrl"), bKeyInUrl, GGameIni);
 		GConfig->GetBool(SettingsSection, TEXT("ProceduralAudio"), bAudio, GGameIni);
+	}
+	// Command line overrides (tests and captures)
+	const TCHAR* Line = FCommandLine::Get();
+	FParse::Value(Line, TEXT("AzosSSE="), ScreenSpaceError);
+	FParse::Value(Line, TEXT("AzosImagerySSE="), ImageryScreenSpaceError);
+	FParse::Value(Line, TEXT("AzosImageryTextureSize="), ImageryTextureSize);
+	FParse::Value(Line, TEXT("GoogleSSE="), GoogleLoading.ScreenSpaceError);
+	FParse::Value(Line, TEXT("GoogleMaxLoadKm="), GoogleLoading.MaxLoadKm);
+	FParse::Value(Line, TEXT("GoogleSimultaneousLoads="), GoogleLoading.SimultaneousLoads);
+	FParse::Bool(Line, TEXT("GooglePreload="), GoogleLoading.bPreload);
+	bFrozenView = bFrozenView || FParse::Param(Line, TEXT("AzosFrozenView"));
+	bLowTileEverywhere = FParse::Param(Line, TEXT("AzosLowTileProfile"));
+	ScreenSpaceError = FMath::Clamp(ScreenSpaceError, MinScreenSpaceError, MaxScreenSpaceError);
+	GoogleLoading.ScreenSpaceError = FMath::Clamp(GoogleLoading.ScreenSpaceError, MinScreenSpaceError, MaxScreenSpaceError);
+	GoogleLoading.MaxLoadKm = FMath::Max(GoogleLoading.MaxLoadKm, 0.0);
+	GoogleLoading.SimultaneousLoads = FMath::Clamp(GoogleLoading.SimultaneousLoads, 1, MaxSimultaneousLoads);
+	ImageryScreenSpaceError = FMath::Clamp(ImageryScreenSpaceError, MinImageryScreenSpaceError, MaxScreenSpaceError);
+	ImageryTextureSize = static_cast<int32>(FMath::RoundUpToPowerOfTwo(static_cast<uint32>(FMath::Clamp(ImageryTextureSize, MinImageryTexture, MaxImageryTexture))));
+	UE_LOG(LogAzosIG, Display,
+		TEXT("Tile loading: Cesium world SSE %.1f, imagery SSE %.1f, %d px; Google SSE %.1f, preload %s, max load %s, %d loads at once%s%s"),
+		ScreenSpaceError, ImageryScreenSpaceError, ImageryTextureSize, GoogleLoading.ScreenSpaceError, GoogleLoading.bPreload ? TEXT("on") : TEXT("off"),
+		GoogleLoading.MaxLoadKm > 0.0 ? *FString::Printf(TEXT("%.1f km"), GoogleLoading.MaxLoadKm) : TEXT("none"), GoogleLoading.SimultaneousLoads,
+		bLowTileEverywhere ? TEXT("; low-tile profile on every world") : TEXT(""), bFrozenView ? TEXT("; frozen view") : TEXT(""));
+	TilesetUrl.TrimStartAndEndInline();
+	if (!TilesetUrl.StartsWith(TEXT("https://")) || TilesetUrl.Len() <= 8)
+	{
+		// e.g. an unquoted value cut at "//", which the engine's config reader takes for a comment
+		UE_LOG(LogAzosIG, Warning, TEXT("TilesetUrl \"%s\" is not an https:// address: using %s"), *TilesetUrl, DefaultTilesetUrl);
+		TilesetUrl = DefaultTilesetUrl;
 	}
 	FParse::Value(FCommandLine::Get(), TEXT("CigiPort="), CigiPort);
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoAudio")))
@@ -206,33 +278,34 @@ int32 AAzosIGDirector::ReadCap(const TCHAR* Field, const TCHAR* Option, const TC
 	return Default;
 }
 
-bool AAzosIGDirector::ReadGoogleKey(FString& Key)
+bool AAzosIGDirector::ReadSecret(const TCHAR* EnvironmentVariable, const TCHAR* Field, int32 MinChars, int32 MaxChars, const TCHAR* AllowedChars,
+	const TCHAR* What, FString& Out, FString& Source) const
 {
-	auto Valid = [](const FString& K)
+	auto Valid = [&](const FString& K)
 	{
-		if (K.Len() < KeyMinChars || K.Len() > KeyMaxChars)
+		if (K.Len() < MinChars || K.Len() > MaxChars)
 		{
 			return false;
 		}
 		for (const TCHAR C : K)
 		{
-			if (!FChar::IsAlnum(C) && C != TEXT('-') && C != TEXT('_'))
+			if (!FChar::IsAlnum(C) && FCString::Strchr(AllowedChars, C) == nullptr)
 			{
 				return false;
 			}
 		}
 		return true;
 	};
-	const FString FromEnv = FPlatformMisc::GetEnvironmentVariable(KeyEnvironmentVariable);
+	const FString FromEnv = FPlatformMisc::GetEnvironmentVariable(EnvironmentVariable);
 	if (!FromEnv.IsEmpty())
 	{
 		if (Valid(FromEnv))
 		{
-			Key = FromEnv;
-			KeySource = FString::Printf(TEXT("environment variable %s"), KeyEnvironmentVariable);
+			Out = FromEnv;
+			Source = FString::Printf(TEXT("environment variable %s"), EnvironmentVariable);
 			return true;
 		}
-		UE_LOG(LogAzosIG, Warning, TEXT("%s is set but does not look like a Map Tiles API key (ignored)"), KeyEnvironmentVariable);
+		UE_LOG(LogAzosIG, Warning, TEXT("%s is set but does not look like %s (ignored)"), EnvironmentVariable, What);
 	}
 	for (const FString& File : ConfigFiles())
 	{
@@ -244,31 +317,117 @@ bool AAzosIGDirector::ReadGoogleKey(FString& Key)
 		TSharedPtr<FJsonObject> Json;
 		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
 		FString FromFile;
-		if (!FJsonSerializer::Deserialize(Reader, Json) || !Json.IsValid() || !Json->TryGetStringField(KeyField, FromFile))
+		if (!FJsonSerializer::Deserialize(Reader, Json) || !Json.IsValid() || !Json->TryGetStringField(Field, FromFile))
 		{
-			UE_LOG(LogAzosIG, Warning, TEXT("%s has no \"%s\" string (JSON)"), *FPaths::GetCleanFilename(File), KeyField);
+			UE_LOG(LogAzosIG, Display, TEXT("%s has no \"%s\" string (JSON)"), *FPaths::GetCleanFilename(File), Field);
 			continue;
 		}
-		if (!Valid(FromFile))
+		if (!Valid(FromFile.TrimStartAndEnd()))
 		{
-			UE_LOG(LogAzosIG, Warning, TEXT("%s: \"%s\" does not look like a Map Tiles API key (ignored)"), *FPaths::GetCleanFilename(File), KeyField);
+			UE_LOG(LogAzosIG, Warning, TEXT("%s: \"%s\" does not look like %s (ignored)"), *FPaths::GetCleanFilename(File), Field, What);
 			continue;
 		}
-		Key = FromFile;
-		KeySource = FPaths::GetCleanFilename(File);
+		Out = FromFile.TrimStartAndEnd();
+		Source = FPaths::GetCleanFilename(File);
 		return true;
 	}
-	KeySource = TEXT("none");
+	Source = TEXT("none");
 	return false;
+}
+
+bool AAzosIGDirector::ReadGoogleKey(FString& Key)
+{
+	return ReadSecret(KeyEnvironmentVariable, KeyField, KeyMinChars, KeyMaxChars, TEXT("-_"), TEXT("a Map Tiles API key"), Key, KeySource);
+}
+
+FString AAzosIGDirector::ReadConfigString(const TCHAR* Field) const
+{
+	for (const FString& File : ConfigFiles())
+	{
+		FString Text;
+		if (!FFileHelper::LoadFileToString(Text, *File))
+		{
+			continue;
+		}
+		TSharedPtr<FJsonObject> Json;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
+		FString Value;
+		if (FJsonSerializer::Deserialize(Reader, Json) && Json.IsValid() && Json->TryGetStringField(Field, Value))
+		{
+			return Value;
+		}
+	}
+	return FString();
 }
 
 void AAzosIGDirector::BeginPlay()
 {
 	Super::BeginPlay();
 	LoadSettings();
+	if (!FParse::Param(FCommandLine::Get(), TEXT("AzosDebugMessages")) && GEngine != nullptr)
+	{
+		// Only the IG's own HUD is drawn: no engine notices ("Preparing shaders", ...) on screen.
+		GEngine->Exec(GetWorld(), TEXT("DisableAllScreenMessages"));
+	}
+	FAzosTileBudget::Hook(); // requests per picture and per run, any world
+	// Cesium keeps HTTP answers on disk only as their Cache-Control allows (Google's tiles: private,
+	// max-age 4 h, must-revalidate); expired ones are reused only after revalidation. Drop them
+	// at start so that nothing outlives its lifetime on disk.
+	if (const std::shared_ptr<CesiumAsync::ICacheDatabase>& Cache = getCacheDatabase())
+	{
+		UE_LOG(LogAzosIG, Display, TEXT("Cesium request cache: expired answers %s"), Cache->prune() ? TEXT("removed") : TEXT("could not be removed"));
+	}
+	FString Token;
+	const bool bHaveToken = ReadSecret(IonTokenEnvironmentVariable, IonTokenField, IonTokenMinChars, IonTokenMaxChars, TEXT("-_."),
+		TEXT("a Cesium ion access token"), Token, TokenSource);
+	FString Asked;
+	if (!FParse::Value(FCommandLine::Get(), WorldOption, Asked))
+	{
+		Asked = ReadConfigString(WorldField);
+	}
+	Asked = Asked.TrimStartAndEnd().ToLower();
+	if (!Asked.IsEmpty() && Asked != WorldCesium && Asked != WorldGoogle && Asked != WorldFlat)
+	{
+		UE_LOG(LogAzosIG, Warning, TEXT("\"%s\" must be \"cesium\", \"google\" or \"flat\" (ignored)"), WorldField);
+		Asked.Reset();
+	}
+	if (Asked.IsEmpty())
+	{
+		Asked = bHaveToken ? WorldCesium : WorldFlat;
+	}
+	UE_LOG(LogAzosIG, Display, TEXT("World: %s (Cesium ion token: %s)"), *Asked, bHaveToken ? *FString::Printf(TEXT("from %s"), *TokenSource) : TEXT("none"));
+	EWorldKind Kind = EWorldKind::Flat;
 	FString Key;
-	bHaveKey = ReadGoogleKey(Key);
-	UE_LOG(LogAzosIG, Display, TEXT("Google Map Tiles key: %s"), bHaveKey ? *FString::Printf(TEXT("from %s"), *KeySource) : TEXT("none (flat ground)"));
+	if (Asked == WorldFlat)
+	{
+		FlatReason = TEXT("igWorld flat");
+	}
+	else if (Asked == WorldCesium)
+	{
+		if (bHaveToken)
+		{
+			Kind = EWorldKind::Cesium;
+		}
+		else
+		{
+			FlatReason = TEXT("igWorld cesium but no cesiumIonToken: see README");
+			UE_LOG(LogAzosIG, Warning, TEXT("The Cesium world needs \"%s\" in groundstation/local_config.json (or %s): flat ground"), IonTokenField,
+				IonTokenEnvironmentVariable);
+		}
+	}
+	else
+	{
+		bHaveKey = ReadGoogleKey(Key);
+		UE_LOG(LogAzosIG, Display, TEXT("Google Map Tiles key: %s"), bHaveKey ? *FString::Printf(TEXT("from %s"), *KeySource) : TEXT("none (flat ground)"));
+		if (bHaveKey)
+		{
+			Kind = EWorldKind::Google;
+		}
+		else
+		{
+			FlatReason = TEXT("igWorld google but no googleMapTilesKey: see README");
+		}
+	}
 	if (bHaveKey)
 	{
 		FString MonthlySource;
@@ -283,10 +442,12 @@ void AAzosIGDirector::BeginPlay()
 		{
 			bGoogleCapped = true;
 			UE_LOG(LogAzosIG, Warning, TEXT("Google 3D Tiles off: %s; flat ground"), *DescribeLimit());
+			Kind = EWorldKind::Flat;
 		}
 	}
-	SetupWorld((bHaveKey && !bGoogleCapped) ? Key : FString());
+	SetupWorld(Kind, Kind == EWorldKind::Cesium ? Token : Key);
 	Key.Reset();
+	Token.Reset();
 	if (!Link.Open(CigiPort))
 	{
 		UE_LOG(LogAzosIG, Error, TEXT("The IG cannot receive the host's frames; start it with -CigiPort=<free port>"));
@@ -297,17 +458,24 @@ void AAzosIGDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Link.Close();
 	OnCesium3DTilesetLoadFailure.RemoveAll(this);
+	OnCesiumRasterOverlayLoadFailure.RemoveAll(this);
 	Budget.Stop();
+	FAzosTileBudget::Unhook();
 	Super::EndPlay(Reason);
 }
 
-void AAzosIGDirector::SetupWorld(const FString& Key)
+void AAzosIGDirector::SetupWorld(EWorldKind Kind, const FString& Secret)
 {
 	UWorld* World = GetWorld();
 	Georeference = ACesiumGeoreference::GetDefaultGeoreference(this);
-	if (!Key.IsEmpty())
+	WorldKind = Kind;
+	if (Kind == EWorldKind::Google)
 	{
-		CreateTileset(Key);
+		CreateTileset(Secret);
+	}
+	else if (Kind == EWorldKind::Cesium)
+	{
+		CreateCesiumWorld(Secret);
 	}
 	if (Tileset == nullptr)
 	{
@@ -347,11 +515,152 @@ void AAzosIGDirector::CreateTileset(const FString& Key)
 			Tileset->SetRequestHeaders(Headers);
 			Tileset->SetUrl(TilesetUrl);
 		}
-		Tileset->SetMaximumScreenSpaceError(ScreenSpaceError);
+		ApplyTileLoading(Tileset, GoogleLoading);
 		Tileset->SetCreatePhysicsMeshes(false);
 		Tileset->ShowCreditsOnScreen = true; // Google's attribution
 		OnCesium3DTilesetLoadFailure.RemoveAll(this);
 		OnCesium3DTilesetLoadFailure.AddUObject(this, &AAzosIGDirector::OnTilesetLoadFailure);
+	}
+	SetTilesFrozen(bFrozenView && PendingShot.IsEmpty());
+}
+
+void AAzosIGDirector::ApplyTileLoading(ACesium3DTileset* T, const FTileLoading& L)
+{
+	T->SetMaximumScreenSpaceError(L.ScreenSpaceError);
+	T->PreloadAncestors = L.bPreload;
+	T->PreloadSiblings = L.bPreload;
+	T->ForbidHoles = false;
+	T->EnableFogCulling = true;
+	T->MaximumSimultaneousTileLoads = L.SimultaneousLoads;
+	if (!L.bPreload)
+	{
+		T->LoadingDescendantLimit = NoKickDescendantLimit;
+	}
+	if (L.MaxLoadKm > 0.0)
+	{
+		// the tileset adds its active excluders when it starts loading (first tick)
+		UAzosTileExcluder* X = NewObject<UAzosTileExcluder>(T, TEXT("MaxLoadDistance"));
+		X->MaxDistanceCm = L.MaxLoadKm * 1000.0 * CmPerM;
+		X->Viewer = LastCameraLocation;
+		T->AddInstanceComponent(X);
+		X->RegisterComponent();
+		Excluders.Add(X);
+	}
+}
+
+void AAzosIGDirector::SetTilesFrozen(bool bFrozen)
+{
+	bTilesFrozen = bFrozen;
+	for (ACesium3DTileset* T : { Tileset, Buildings })
+	{
+		if (T != nullptr)
+		{
+			T->SuspendUpdate = bFrozen;
+		}
+	}
+}
+
+void AAzosIGDirector::CreateCesiumWorld(const FString& Token)
+{
+	OnCesium3DTilesetLoadFailure.RemoveAll(this);
+	OnCesium3DTilesetLoadFailure.AddUObject(this, &AAzosIGDirector::OnTilesetLoadFailure);
+	OnCesiumRasterOverlayLoadFailure.RemoveAll(this);
+	OnCesiumRasterOverlayLoadFailure.AddUObject(this, &AAzosIGDirector::OnImageryLoadFailure);
+	// The token goes only to these run-time actors (never saved): no Cesium ion server asset or
+	// project setting holds it.
+	auto Spawn = [&](int64 Asset) -> ACesium3DTileset*
+	{
+		ACesium3DTileset* T = GetWorld()->SpawnActor<ACesium3DTileset>();
+		if (T != nullptr)
+		{
+			T->SetTilesetSource(ETilesetSource::FromCesiumIon);
+			T->SetIonAccessToken(Token);
+			T->SetIonAssetID(Asset);
+			if (bLowTileEverywhere)
+			{
+				ApplyTileLoading(T, GoogleLoading);
+			}
+			else
+			{
+				T->SetMaximumScreenSpaceError(ScreenSpaceError);
+			}
+			T->SetCreatePhysicsMeshes(false);
+			T->ShowCreditsOnScreen = true; // Cesium ion, Bing / Microsoft, OpenStreetMap contributors
+		}
+		return T;
+	};
+	Tileset = Spawn(IonWorldTerrainAsset);
+	if (Tileset == nullptr)
+	{
+		UE_LOG(LogAzosIG, Error, TEXT("Cannot spawn the Cesium World Terrain tileset: flat ground"));
+		FlatReason = TEXT("cannot spawn the Cesium tilesets");
+		return;
+	}
+	FlatGround->SetVisibility(false);
+	Imagery = NewObject<UCesiumIonRasterOverlay>(Tileset, TEXT("Imagery"));
+	if (Imagery != nullptr)
+	{
+		Imagery->IonAssetID = IonBingAerialAsset;
+		Imagery->IonAccessToken = Token;
+		// sharper ground near the camera: finer imagery levels and larger textures per tile
+		Imagery->SetMaximumScreenSpaceError(ImageryScreenSpaceError);
+		Imagery->SetMaximumTextureSize(ImageryTextureSize);
+		// Bing's credit must be on screen; the property is protected (set in the editor or Blueprints)
+		if (FBoolProperty* Credits = FindFProperty<FBoolProperty>(UCesiumRasterOverlay::StaticClass(), TEXT("ShowCreditsOnScreen")))
+		{
+			Credits->SetPropertyValue_InContainer(Imagery, true);
+		}
+		Tileset->AddInstanceComponent(Imagery);
+		Imagery->RegisterComponent(); // active: it adds itself to the tileset
+	}
+	Buildings = Spawn(IonOsmBuildingsAsset);
+	SetTilesFrozen(bFrozenView && PendingShot.IsEmpty());
+}
+
+void AAzosIGDirector::DropWorld()
+{
+	OnCesium3DTilesetLoadFailure.RemoveAll(this);
+	OnCesiumRasterOverlayLoadFailure.RemoveAll(this);
+	if (Buildings != nullptr)
+	{
+		Buildings->Destroy();
+		Buildings = nullptr;
+	}
+	Imagery = nullptr; // owned by the tileset, as are the excluders
+	Excluders.Reset();
+	if (Tileset != nullptr)
+	{
+		Tileset->Destroy();
+		Tileset = nullptr;
+	}
+	// The tiles' answers will not come: start the height queries and the datum afresh.
+	HotSlots.Reset();
+	bOwnGroundValid = false;
+	bDatumInFlight = false;
+	bDatumKnown = false;
+	EnableFlatGround();
+}
+
+void AAzosIGDirector::UpdateWorldFailures()
+{
+	if (bImagerySwitch && Imagery != nullptr)
+	{
+		bImagerySwitch = false;
+		bImageryFallback = true;
+		Imagery->IonAssetID = IonSentinel2Asset;
+		Imagery->Refresh();
+	}
+	if (bTilesFailed && Tileset != nullptr && !bWorldDropped)
+	{
+		bWorldDropped = true;
+		FlatReason = WorldKind == EWorldKind::Cesium ? TEXT("Cesium ion World Terrain failed to load: see the log")
+													 : TEXT("Google 3D Tiles failed to load: see the log");
+		DropWorld();
+	}
+	if (bBuildingsFailed && Buildings != nullptr)
+	{
+		Buildings->Destroy();
+		Buildings = nullptr;
 	}
 }
 
@@ -375,17 +684,7 @@ void AAzosIGDirector::StopGoogleTiles()
 {
 	bGoogleCapped = true;
 	UE_LOG(LogAzosIG, Warning, TEXT("Google 3D Tiles stopped: %s; flat ground"), *DescribeLimit());
-	OnCesium3DTilesetLoadFailure.RemoveAll(this);
-	if (Tileset != nullptr)
-	{
-		Tileset->Destroy();
-		Tileset = nullptr;
-	}
-	// The tiles' answers will not come: start the height queries and the datum afresh.
-	HotSlots.Reset();
-	bOwnGroundValid = false;
-	bDatumInFlight = false;
-	EnableFlatGround();
+	DropWorld();
 }
 
 void AAzosIGDirector::UpdateTileBudget(double Now)
@@ -399,7 +698,7 @@ void AAzosIGDirector::UpdateTileBudget(double Now)
 	{
 		StopGoogleTiles();
 	}
-	else if (Tileset == nullptr && bGoogleCapped && !Budget.IsExhausted())
+	else if (Tileset == nullptr && bGoogleCapped && !bWorldDropped && !Budget.IsExhausted())
 	{
 		FString Key;
 		if (ReadGoogleKey(Key))
@@ -434,8 +733,13 @@ FString AAzosIGDirector::DescribeLimit() const
 	}
 }
 
-FString AAzosIGDirector::GetTileBudgetLine() const
+FString AAzosIGDirector::GetWorldLine() const
 {
+	if (WorldKind == EWorldKind::Cesium && Tileset != nullptr)
+	{
+		return FString::Printf(TEXT("Cesium ion: Cesium World Terrain | imagery %s | Cesium OSM Buildings, (c) OpenStreetMap contributors"),
+			bImageryFallback ? TEXT("Sentinel-2 cloudless (EOX)") : TEXT("Bing Maps Aerial, (c) Microsoft"));
+	}
 	if (!bHaveKey)
 	{
 		return FString();
@@ -529,13 +833,63 @@ void AAzosIGDirector::OnDatumSampled(ACesium3DTileset* /*Tiles*/, const TArray<F
 
 void AAzosIGDirector::OnTilesetLoadFailure(const FCesium3DTilesetLoadFailureDetails& Details)
 {
+	// The messages are not logged: they may contain a request URL (with the key or token). The
+	// status code of the failed request is in the message ("Received status code 404 for ..."); the
+	// details' own code can be that of an earlier, successful request.
+	int32 Status = static_cast<int32>(Details.HttpStatusCode);
+	const TCHAR* const StatusTag = TEXT("status code ");
+	const int32 At = Details.Message.Find(StatusTag);
+	if (At != INDEX_NONE)
+	{
+		const int32 Parsed = FCString::Atoi(*Details.Message.Mid(At + FCString::Strlen(StatusTag), 3));
+		Status = Parsed > 0 ? Parsed : Status;
+	}
+	if (Buildings != nullptr && Details.Tileset.Get() == Buildings)
+	{
+		if (!bBuildingsFailed)
+		{
+			UE_LOG(LogAzosIG, Error, TEXT("Cesium OSM Buildings failed to load (HTTP %d): the world goes on without buildings"), Status);
+		}
+		bBuildingsFailed = true;
+		return;
+	}
+	if (Tileset == nullptr || Details.Tileset.Get() != Tileset)
+	{
+		return;
+	}
 	if (!bTilesFailed)
 	{
-		// The message is not logged: it may contain a request URL.
-		UE_LOG(LogAzosIG, Error, TEXT("Google Photorealistic 3D Tiles failed to load (HTTP %d): check the key, that the Map Tiles API is enabled for it, and billing"),
-			static_cast<int32>(Details.HttpStatusCode));
+		if (WorldKind == EWorldKind::Cesium)
+		{
+			UE_LOG(LogAzosIG, Error, TEXT("Cesium World Terrain failed to load (HTTP %d): check cesiumIonToken (scope assets:read) and that the account has the asset; flat ground"),
+				Status);
+		}
+		else
+		{
+			UE_LOG(LogAzosIG, Error, TEXT("Google Photorealistic 3D Tiles failed to load (HTTP %d): check the key and its API restrictions, that the Map Tiles API is enabled with billing in its project, and that the billing account is outside the EEA (no 3D tiles there since July 2025); flat ground"),
+				Status);
+		}
 	}
 	bTilesFailed = true;
+}
+
+void AAzosIGDirector::OnImageryLoadFailure(const FCesiumRasterOverlayLoadFailureDetails& Details)
+{
+	if (Imagery == nullptr || Details.Overlay.Get() != Imagery)
+	{
+		return;
+	}
+	if (!bImageryFallback && !bImagerySwitch)
+	{
+		UE_LOG(LogAzosIG, Warning, TEXT("Bing Maps Aerial imagery failed to load from Cesium ion (HTTP %d): Sentinel-2 instead"),
+			static_cast<int32>(Details.HttpStatusCode));
+		bImagerySwitch = true;
+	}
+	else if (bImageryFallback)
+	{
+		UE_LOG(LogAzosIG, Error, TEXT("Sentinel-2 imagery failed to load from Cesium ion (HTTP %d): terrain without imagery"),
+			static_cast<int32>(Details.HttpStatusCode));
+	}
 }
 
 void AAzosIGDirector::ServiceHot(const TArray<AzosCigi::FHotReq>& Requests)
@@ -631,14 +985,27 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 	}
 	else if (Now - StatsStart >= StatsEveryS)
 	{
-		UE_LOG(LogAzosIG, Display, TEXT("Stats: %.1f fps over %.0f s, slowest frame %.1f ms, host %.1f Hz, view %s, Google tiles today %lld month %lld"),
-			StatsFrames / (Now - StatsStart), Now - StatsStart, StatsWorstS * 1000.0, Link.GetHostRate(), ViewName(View), Budget.GetToday(),
+		UE_LOG(LogAzosIG, Display,
+			TEXT("Stats: %.1f fps over %.0f s, slowest frame %.1f ms, host %.1f Hz, view %s, tiles %.0f %% loaded%s, HTTP requests this run %lld (Google %lld), Google tiles today %lld month %lld"),
+			StatsFrames / (Now - StatsStart), Now - StatsStart, StatsWorstS * 1000.0, Link.GetHostRate(), ViewName(View), TilesLoadedPct(),
+			bTilesFrozen ? TEXT(" (frozen)") : TEXT(""), FAzosTileBudget::GetRunRequests(), FAzosTileBudget::GetRunGoogleRequests(), Budget.GetToday(),
 			Budget.GetMonth());
+		for (UAzosTileExcluder* X : Excluders)
+		{
+			if (IsValid(X))
+			{
+				UE_LOG(LogAzosIG, Display, TEXT("Max load distance %.1f km (%s): %lld tile visits, %lld left out; nearest bound %.2f km, largest radius %.0f km"),
+					X->MaxDistanceCm / (1000.0 * CmPerM), *GetNameSafe(X->GetOwner()), X->Checked, X->Excluded, X->NearestCm / (1000.0 * CmPerM),
+					X->LargestCm / (1000.0 * CmPerM));
+				X->ResetCounts();
+			}
+		}
 		StatsStart = Now;
 		StatsFrames = 0;
 		StatsWorstS = 0.0;
 	}
 
+	UpdateWorldFailures();
 	UpdateTileBudget(Now);
 	TArray<AzosCigi::FHotReq> Requests;
 	Link.Poll(Host, Requests);
@@ -668,6 +1035,13 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 	HandleInput(DeltaSeconds);
 	UpdateScreenshots(Now);
 	UpdateCamera(DeltaSeconds);
+	for (UAzosTileExcluder* X : Excluders)
+	{
+		if (IsValid(X))
+		{
+			X->Viewer = LastCameraLocation;
+		}
+	}
 
 	// One IG frame: Start of Frame and the HOT answers that are ready
 	if (Link.HasHost())
@@ -756,6 +1130,19 @@ void AAzosIGDirector::HandleInput(float Dt)
 	}
 }
 
+float AAzosIGDirector::TilesLoadedPct() const
+{
+	float Pct = 100.0f;
+	for (const ACesium3DTileset* T : { Tileset, Buildings })
+	{
+		if (T != nullptr)
+		{
+			Pct = FMath::Min(Pct, T->GetLoadProgress());
+		}
+	}
+	return Pct;
+}
+
 void AAzosIGDirector::UpdateScreenshots(double Now)
 {
 	if (ShotDir.IsEmpty())
@@ -771,22 +1158,43 @@ void AAzosIGDirector::UpdateScreenshots(double Now)
 			return;
 		}
 		NextShot = Now + ShotPollS;
-		const FString Request = FPaths::Combine(ShotDir, ShotRequestFile);
-		FString Name;
-		if (!FPaths::FileExists(Request) || !FFileHelper::LoadFileToString(Name, *Request))
+		if (PendingShot.IsEmpty())
+		{
+			const FString Request = FPaths::Combine(ShotDir, ShotRequestFile);
+			FString Name;
+			if (!FPaths::FileExists(Request) || !FFileHelper::LoadFileToString(Name, *Request))
+			{
+				return;
+			}
+			IFileManager::Get().Delete(*Request, false, true, true);
+			Name = FPaths::MakeValidFileName(Name.TrimStartAndEnd(), TEXT('_'));
+			PendingShot = Name.IsEmpty() ? FString::Printf(TEXT("ig_%02d"), ShotCount) : Name;
+			PendingShotSince = Now;
+			PendingShotRequests = FAzosTileBudget::GetRunRequests();
+			PendingShotGoogle = FAzosTileBudget::GetRunGoogleRequests();
+			if (bFrozenView)
+			{
+				SetTilesFrozen(false); // load this view's tiles
+			}
+		}
+		// Let the tiles in view finish loading (or give up after ShotSettleMaxS).
+		const double Waited = Now - PendingShotSince;
+		const float Loaded = TilesLoadedPct();
+		if (Waited < ShotSettleMinS || (Loaded < 100.0f && Waited < ShotSettleMaxS))
 		{
 			return;
 		}
-		IFileManager::Get().Delete(*Request, false, true, true);
-		Name = FPaths::MakeValidFileName(Name.TrimStartAndEnd(), TEXT('_'));
-		if (Name.IsEmpty())
-		{
-			Name = FString::Printf(TEXT("ig_%02d"), ShotCount);
-		}
-		const FString File = FPaths::Combine(ShotDir, Name + TEXT(".png"));
+		const FString File = FPaths::Combine(ShotDir, PendingShot + TEXT(".png"));
 		FScreenshotRequest::RequestScreenshot(File, true, false);
-		UE_LOG(LogAzosIG, Display, TEXT("Screenshot %s"), *File);
+		UE_LOG(LogAzosIG, Display, TEXT("Screenshot %s (tiles %.0f %% loaded after %.1f s; HTTP requests for it %lld, Google %lld; Google this run %lld)"),
+			*File, Loaded, Waited, FAzosTileBudget::GetRunRequests() - PendingShotRequests, FAzosTileBudget::GetRunGoogleRequests() - PendingShotGoogle,
+			FAzosTileBudget::GetRunGoogleRequests());
+		PendingShot.Reset();
 		++ShotCount;
+		if (bFrozenView)
+		{
+			SetTilesFrozen(true); // the drawn tiles stay; nothing new loads until the next request
+		}
 		return;
 	}
 	if (ShotSwitchAt > 0.0 && Now >= ShotSwitchAt)
@@ -946,10 +1354,24 @@ void AAzosIGDirector::GetStatusLines(TArray<FString>& Out) const
 			FMath::Abs(P.Y), P.Y >= 0 ? TEXT("N") : TEXT("S"), FMath::Abs(P.X), P.X >= 0 ? TEXT("E") : TEXT("W"), P.Z,
 			Ownship->GetTrueHeadingDeg(), Ownship->GetRotorNrPct(), State, ViewName(View), bLocalView ? TEXT("local") : TEXT("host")));
 	}
-	const FString World = Tileset != nullptr
-		? FString::Printf(TEXT("Google Photorealistic 3D Tiles (key from %s)%s"), *KeySource, bTilesFailed ? TEXT(" - LOAD FAILED, see the log") : TEXT(""))
-		: (bGoogleCapped ? FString(TEXT("flat ground (Google 3D Tiles off: cap)"))
-						 : FString(TEXT("flat ground (no Google Map Tiles key: see README)")));
+	FString World;
+	if (Tileset != nullptr && WorldKind == EWorldKind::Cesium)
+	{
+		World = FString::Printf(TEXT("Cesium ion World Terrain + %s + %s (token from %s)"), bImageryFallback ? TEXT("Sentinel-2") : TEXT("Bing Maps Aerial"),
+			Buildings != nullptr ? TEXT("OSM Buildings") : TEXT("no buildings"), *TokenSource);
+	}
+	else if (Tileset != nullptr)
+	{
+		World = FString::Printf(TEXT("Google Photorealistic 3D Tiles (key from %s)"), *KeySource);
+	}
+	else if (bGoogleCapped && !bWorldDropped)
+	{
+		World = TEXT("flat ground (Google 3D Tiles off: cap)");
+	}
+	else
+	{
+		World = FString::Printf(TEXT("flat ground (%s)"), FlatReason.IsEmpty() ? TEXT("no world") : *FlatReason);
+	}
 	const FString Datum = Host.bGeoidKnown ? FString::Printf(TEXT("geoid %.1f m (host)"), Host.GeoidM)
 		: (Tileset == nullptr ? FString(TEXT("MSL = ellipsoid")) : (bDatumKnown ? FString::Printf(TEXT("geoid %.1f m (fitted at the origin)"), DatumM) : FString(TEXT("fitting the datum ..."))));
 	const FString Ground = bOwnGroundValid ? FString::Printf(TEXT("terrain below %.1f m MSL"), OwnGroundEllipsoidM - Geoid()) : FString(TEXT("terrain below: -"));

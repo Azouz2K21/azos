@@ -84,12 +84,21 @@ namespace
 
 	/** Requests counted by the HTTP hook (any thread) and not yet added to the file. */
 	std::atomic<int64> GPending { 0 };
+	/** Requests since the hook went in: to Google, to any host (cache hits make no request). */
+	std::atomic<int64> GRunGoogle { 0 };
+	std::atomic<int64> GRunAll { 0 };
+	std::atomic<bool> GCounting { false }; // only Start (Google with a key) adds to the file
 
 	void OnRequestAdded(const FHttpRequestRef& Request)
 	{
+		GRunAll.fetch_add(1);
 		if (Request->GetURL().Contains(GoogleTilesHost, ESearchCase::IgnoreCase))
 		{
-			GPending.fetch_add(1);
+			GRunGoogle.fetch_add(1);
+			if (GCounting)
+			{
+				GPending.fetch_add(1);
+			}
 		}
 	}
 
@@ -222,7 +231,8 @@ void FAzosTileBudget::Start(int32 InMonthlyCap, int32 InDailyCap)
 	bStarted = true;
 	Sync();
 	NextSync = FPlatformTime::Seconds() + SyncEveryS;
-	FHttpModule::Get().GetHttpManager().SetRequestAddedDelegate(FHttpManagerRequestAddedDelegate::CreateStatic(&OnRequestAdded));
+	Hook();
+	GCounting = true;
 	UE_LOG(LogAzosIG, Display, TEXT("Google 3D Tiles budget: %lld today (%s UTC), %lld this month; caps: month %d, day %s; counted in %s"),
 		GetToday(), *Day, GetMonth(), MonthlyCap, DailyCap < 0 ? TEXT("none") : *FString::FromInt(DailyCap), *File);
 }
@@ -233,9 +243,30 @@ void FAzosTileBudget::Stop()
 	{
 		return;
 	}
-	FHttpModule::Get().GetHttpManager().SetRequestAddedDelegate(FHttpManagerRequestAddedDelegate());
+	GCounting = false;
+	Unhook();
 	Sync();
 	bStarted = false;
+}
+
+void FAzosTileBudget::Hook()
+{
+	FHttpModule::Get().GetHttpManager().SetRequestAddedDelegate(FHttpManagerRequestAddedDelegate::CreateStatic(&OnRequestAdded));
+}
+
+void FAzosTileBudget::Unhook()
+{
+	FHttpModule::Get().GetHttpManager().SetRequestAddedDelegate(FHttpManagerRequestAddedDelegate());
+}
+
+int64 FAzosTileBudget::GetRunGoogleRequests()
+{
+	return GRunGoogle.load();
+}
+
+int64 FAzosTileBudget::GetRunRequests()
+{
+	return GRunAll.load();
 }
 
 void FAzosTileBudget::Tick(double Now)

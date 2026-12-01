@@ -213,6 +213,9 @@ void ig_host_init(ig_host_t *ig)
     memset(ig, 0, sizeof(*ig));
     ig->sock = (uintptr_t)IG_SOCK_BAD;
     ig_geo_set_origin(&ig->origin, IG_DEFAULT_ORIGIN_LAT_DEG, IG_DEFAULT_ORIGIN_LON_DEG, IG_DEFAULT_ORIGIN_ELEV_M);
+    ig->geo_lat = IG_DEFAULT_ORIGIN_LAT_DEG;
+    ig->geo_lon = IG_DEFAULT_ORIGIN_LON_DEG;
+    ig->geo_elev = IG_DEFAULT_ORIGIN_ELEV_M;
     ig->view = IG_VIEW_CHASE;
     ig->fov_deg = IG_FOV_DEFAULT_DEG;
     ig->tower_n = IG_TOWER_N_M;
@@ -985,6 +988,21 @@ static void send_msg(ig_host_t *ig, world_t *w, const uint8_t *buf, size_t len)
     ig->tx_msgs++;
 }
 
+void ig_host_follow_geo(ig_host_t *ig, world_t *w)
+{
+    if ((fabs(w->geo_lat - ig->geo_lat) < IG_ORIGIN_SAME_DEG) && (fabs(w->geo_lon - ig->geo_lon) < IG_ORIGIN_SAME_DEG) &&
+        (fabs(w->geo_elev - ig->geo_elev) < IG_ORIGIN_SAME_M)) {
+        return;
+    }
+    ig->geo_lat = w->geo_lat;
+    ig->geo_lon = w->geo_lon;
+    ig->geo_elev = w->geo_elev;
+    ig_geo_set_origin(&ig->origin, w->geo_lat, w->geo_lon, w->geo_elev);
+    ig->geoid_known = false;
+    ig->env_dirty = true;
+    world_event(w, "INFO", "IG link: origin %.6f %.6f, %.1f m MSL (geo origin)", w->geo_lat, w->geo_lon, w->geo_elev);
+}
+
 void ig_host_poll(ig_host_t *ig, world_t *w, double now_s, bool paused, double speed)
 {
     uint8_t buf[IG_MSG_MAX_BYTES];
@@ -993,6 +1011,7 @@ void ig_host_poll(ig_host_t *ig, world_t *w, double now_s, bool paused, double s
     }
     ig->paused = paused;
     ig->speed = speed;
+    ig_host_follow_geo(ig, w);
     receive_all(ig, w, now_s);
     if (ig->connected && (now_s - ig->last_sof_t > IG_LINK_TIMEOUT_S)) {
         ig->connected = false;

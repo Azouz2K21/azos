@@ -1037,6 +1037,29 @@ static void t_commands(void)
     UT_ASSERT(ig.geoid_known);
     UT_ASSERT(ig_host_command(&ig, &W, "ig geoid auto"));
     UT_ASSERT(!ig.geoid_known);
+    {
+        /* a new "geo origin" moves the IG's origin there and forgets a given geoid; "ig origin"
+         * still overrides it until the next "geo origin" */
+        const double lat0 = W.geo_lat, lon0 = W.geo_lon, elev0 = W.geo_elev;
+        ig_host_follow_geo(&ig, &W);
+        UT_NEAR(ig.origin.lat, -33.9461, 0.0);
+        W.geo_lat = 47.4638;
+        W.geo_lon = -122.308;
+        W.geo_elev = 132.0;
+        UT_ASSERT(ig_host_command(&ig, &W, "ig geoid 43.5"));
+        ig_host_follow_geo(&ig, &W);
+        UT_NEAR(ig.origin.lat, 47.4638, 0.0);
+        UT_NEAR(ig.origin.lon, -122.308, 0.0);
+        UT_NEAR(ig.origin.elev, 132.0, 0.0);
+        UT_ASSERT(!ig.geoid_known);
+        UT_ASSERT(strstr(last_event(), "(geo origin)") != NULL);
+        UT_ASSERT(ig_host_command(&ig, &W, "ig origin -33.9461 151.1772 6"));
+        ig_host_follow_geo(&ig, &W);
+        UT_NEAR(ig.origin.lat, -33.9461, 0.0);
+        W.geo_lat = lat0;
+        W.geo_lon = lon0;
+        W.geo_elev = elev0;
+    }
     UT_ASSERT(ig_host_command(&ig, &W, "ig tower -100 50 30"));
     UT_NEAR(ig.tower_h, 30.0, 0.0);
     UT_ASSERT(ig_host_command(&ig, &W, "ig date 2026-12-24"));

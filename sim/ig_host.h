@@ -94,6 +94,7 @@ typedef struct {
     uint32_t fail_seen[IG_FAIL_COUNT];  /**< Occurrences of each failure kind (report throttling). */
     /* settings */
     ig_geo_origin_t origin;             /**< Geodetic origin of north and east. */
+    double geo_lat, geo_lon, geo_elev;  /**< The simulator's geo origin last followed ("geo origin"). */
     bool geoid_known;                   /**< geoid_m holds the geoid separation at the origin. */
     double geoid_m;                     /**< Geoid above the ellipsoid at the origin, m. */
     ig_view_mode_t view;
@@ -133,6 +134,10 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
 void ig_host_receive(ig_host_t *ig, world_t *w, const uint8_t *msg, size_t len, double now_s);
 /** True when the line is an "ig" or "hot" command. */
 bool ig_host_is_command(const char *line);
+/** A new "geo origin" moves the IG's origin there too (polled every frame); "ig origin" can still
+ *  set its own until the next "geo origin". */
+void ig_host_follow_geo(ig_host_t *ig, world_t *w);
+
 /** Execute an "ig" or "hot" command; false when it is not understood (nothing changed). */
 bool ig_host_command(ig_host_t *ig, world_t *w, const char *line);
 /** The link's state as one JSON object (for the status message). */

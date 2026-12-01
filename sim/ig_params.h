@@ -32,6 +32,8 @@
 #define IG_DEFAULT_ORIGIN_LAT_DEG 52.0  /**< geo.js DEFAULT_ORIGIN ("AZOS pad"). */
 #define IG_DEFAULT_ORIGIN_LON_DEG 5.0
 #define IG_DEFAULT_ORIGIN_ELEV_M 0.0
+#define IG_ORIGIN_SAME_DEG 1.0e-9       /**< "geo origin" unchanged below this (lat, lon). */
+#define IG_ORIGIN_SAME_M 1.0e-3         /**< and this (elevation). */
 #define IG_LAT_LIMIT_DEG 90.0
 #define IG_ELEV_MIN_M (-500.0)
 #define IG_ELEV_MAX_M 9000.0
@@ -139,9 +141,11 @@
 #define IG_SKID_TRAVEL_MAX_M 0.15
 
 /* ---- Views ---------------------------------------------------------------------------------- */
-#define IG_EYE_X_M 1.9                 /**< Pilot eye ahead of the reference point. */
-#define IG_EYE_Y_M 0.45                /**< Right-hand seat. */
-#define IG_EYE_Z_M (-0.45)             /**< Above the reference point (body z is down). */
+/* Pilot's eye in the right-hand seat, as the ground station's model (visual_config.js AIRCRAFT.EYE, the
+ * glTF node "pilot" sits 0.05 m behind it). */
+#define IG_EYE_X_M 1.32                /**< Ahead of the reference point. */
+#define IG_EYE_Y_M 0.38                /**< Right of the centre line. */
+#define IG_EYE_Z_M (-0.12)             /**< Above the reference point (body z is down). */
 #define IG_FOV_DEFAULT_DEG 90.0        /**< Horizontal field of view. */
 #define IG_FOV_MIN_DEG 20.0
 #define IG_FOV_MAX_DEG 150.0

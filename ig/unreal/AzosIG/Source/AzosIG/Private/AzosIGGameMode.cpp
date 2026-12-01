@@ -19,7 +19,7 @@ namespace
 	const FLinearColor HudText(0.95f, 0.95f, 0.9f);
 	const FLinearColor HudShadow(0.0f, 0.0f, 0.0f, 0.8f);
 	const FLinearColor HudWarning(1.0f, 0.75f, 0.1f);
-	constexpr float HudBottomLines = 3.0f;   // clear of the Cesium attribution line at the bottom
+	constexpr float HudBottomLines = 4.5f;   // clear of the providers' credits (two lines) at the bottom
 }
 
 AAzosIGGameMode::AAzosIGGameMode()
@@ -79,8 +79,9 @@ void AAzosHUD::DrawHUD()
 		Canvas->DrawItem(Item);
 		Y += LineHeight;
 	}
-	// Google request count and cap, always shown (also with H), above the attribution at the bottom
-	const FString Budget = Mode->GetDirector()->GetTileBudgetLine();
+	// The world's sources or the Google tile totals and caps, always shown (also with H), above the
+	// providers' credits at the bottom
+	const FString Budget = Mode->GetDirector()->GetWorldLine();
 	if (!Budget.IsEmpty())
 	{
 		const bool bWarn = Mode->GetDirector()->IsTileBudgetWarning();

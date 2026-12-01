@@ -15,7 +15,7 @@
 namespace
 {
 	constexpr double KoschmiederContrast = 3.912;       // -ln(0.02): visibility = 3.912 / extinction
-	constexpr double FogDensityPerExtinction = 10.0;     // UE fog density is extinction per 10 m
+	constexpr double FogDensityPerExtinction = 10.0;     // UE fog density is base-2 extinction per 10 m (density / 1000 per cm, exp2)
 	constexpr double FogScaleHeightM = 1000.0;           // haze
 	constexpr double FogScaleHeightLowM = 150.0;         // fog (visibility below 1 km)
 	constexpr double FogLowVisibilityM = 1000.0;
@@ -139,7 +139,8 @@ void AAzosEnvironment::ApplyFogAndClouds(const FAzosHostState& S, double GeoidM)
 	WindMps = S.bHaveAtmos ? S.Atmos.WindH : 0.0f;
 	WindFromDeg = S.bHaveAtmos ? S.Atmos.WindDir : 0.0f;
 	const double Extinction = KoschmiederContrast / VisibilityM;
-	Fog->SetFogDensity(FMath::Min(static_cast<float>(Extinction * FogDensityPerExtinction), FogDensityMax));
+	// natural extinction (Koschmieder) to UE's base 2: divide by ln 2
+	Fog->SetFogDensity(FMath::Min(static_cast<float>(Extinction * FogDensityPerExtinction / Ln2), FogDensityMax));
 	const double ScaleHeight = VisibilityM < FogLowVisibilityM ? FogScaleHeightLowM : FogScaleHeightM;
 	// UE halves the density every 1000 / falloff cm: falloff = 1000 / (100 x scale height x ln 2)
 	Fog->SetFogHeightFalloff(static_cast<float>(1000.0 / (CmPerM * ScaleHeight * Ln2)));

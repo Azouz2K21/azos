@@ -34,6 +34,13 @@ public:
 	void Start(int32 InMonthlyCap, int32 InDailyCap);
 	/** Write the pending count and stop counting. */
 	void Stop();
+	/** Count requests in this process (any world; Start does it too). Unhook removes the hook. */
+	static void Hook();
+	static void Unhook();
+	/** HTTP requests since the hook went in: to tile.googleapis.com, to any host. Cached answers
+	 *  (Cesium's request cache) make no request and are not counted. */
+	static int64 GetRunGoogleRequests();
+	static int64 GetRunRequests();
 	/** Game thread, every frame: every 2 s adds the pending count to the file or re-reads it. */
 	void Tick(double Now);
 

@@ -2,11 +2,18 @@
 // georeference, Google Photorealistic 3D Tiles or a flat ground), the ownship, the environment and
 // the camera, answers Start of Frame and HAT/HOT, and fits the datum (docs/icd/cigi-ig.md).
 //
-// The Google Map Tiles key is read at run time (environment variable AZOS_GOOGLE_MAP_TILES_KEY,
-// -AzosConfig=<file> or groundstation/local_config.json {"googleMapTilesKey": "..."}); it is sent
-// in a request header and never logged or shown. Google requests are counted per UTC day and month
+// The world ("igWorld" in groundstation/local_config.json, or -AzosWorld=): "cesium" streams
+// Cesium World Terrain, Bing Maps Aerial imagery (Sentinel-2 when Bing is refused) and Cesium OSM
+// Buildings from Cesium ion with the user's free token ("cesiumIonToken"), "google" the Google
+// Photorealistic 3D Tiles ("googleMapTilesKey", billed per tile), "flat" a flat ground. Default:
+// "cesium" with a token, else "flat". The token and the key are read at run time (environment
+// variables AZOS_CESIUM_ION_TOKEN / AZOS_GOOGLE_MAP_TILES_KEY, -AzosConfig=<file> or
+// groundstation/local_config.json), set on the actors spawned here, never saved in the project
+// and never logged or shown. Google requests are counted per UTC day and month
 // in a file shared with the other clients and capped (FAzosTileBudget, "googleTilesMonthlyCap",
-// "googleTilesDailyCap"): at a cap the IG falls back to the flat ground.
+// "googleTilesDailyCap"): at a cap the IG falls back to the flat ground. The Google world loads with
+// a low-tile profile (no preloading, a coarser screen-space error, a maximum load distance; keys
+// Google* in Config/DefaultGame.ini), and -AzosFrozenView loads tiles only for requested pictures.
 #pragma once
 
 #include "AzosCigiLink.h"
@@ -26,6 +33,9 @@ class AAzosHelicopter;
 class AAzosCameraPawn;
 struct FCesiumSampleHeightResult;
 struct FCesium3DTilesetLoadFailureDetails;
+struct FCesiumRasterOverlayLoadFailureDetails;
+class UCesiumIonRasterOverlay;
+class UAzosTileExcluder;
 
 UCLASS()
 class AAzosIGDirector : public AActor
@@ -38,8 +48,9 @@ public:
 
 	/** Status lines for the HUD (empty when hidden with H). */
 	void GetStatusLines(TArray<FString>& Out) const;
-	/** Google 3D Tiles requests today and the cap, drawn near the attribution (empty without a key). */
-	FString GetTileBudgetLine() const;
+	/** The world's line near the providers' attribution: the Cesium ion sources, or the Google 3D
+	 *  Tiles totals and caps (empty on the flat ground). */
+	FString GetWorldLine() const;
 	/** True when that line is a warning (cap reached). */
 	bool IsTileBudgetWarning() const { return bGoogleCapped; }
 
@@ -62,13 +73,29 @@ private:
 
 	void LoadSettings();
 	TArray<FString> ConfigFiles() const;
+	/** A secret (key, token): the environment variable, else <Field> in the first config file that
+	 *  has it. Only [A-Za-z0-9] and AllowedChars, MinChars..MaxChars. Source names where it came from. */
+	bool ReadSecret(const TCHAR* EnvironmentVariable, const TCHAR* Field, int32 MinChars, int32 MaxChars, const TCHAR* AllowedChars,
+		const TCHAR* What, FString& Out, FString& Source) const;
 	bool ReadGoogleKey(FString& Key);
+	/** A string field of the first config file that has it, else empty. */
+	FString ReadConfigString(const TCHAR* Field) const;
 	/** A cap: -<Option><n>, then the environment variable, then <Field> in local_config.json, else Default. */
 	int32 ReadCap(const TCHAR* Field, const TCHAR* Option, const TCHAR* EnvironmentVariable, int32 Default, FString& Source) const;
 	/** Why Google is off (monthly/daily cap reached or disabled), for the screen and the log. */
 	FString DescribeLimit() const;
-	void SetupWorld(const FString& Key);
+	enum class EWorldKind : uint8
+	{
+		Flat,
+		Cesium,
+		Google
+	};
+	void SetupWorld(EWorldKind Kind, const FString& Secret);
 	void CreateTileset(const FString& Key);
+	/** Cesium World Terrain + imagery + OSM Buildings from Cesium ion. */
+	void CreateCesiumWorld(const FString& Token);
+	/** Remove the streamed world (cap reached or load failure) and show the flat ground. */
+	void DropWorld();
 	void EnableFlatGround();
 	/** Stop the Google tiles (cap reached) and show the flat ground instead. */
 	void StopGoogleTiles();
@@ -81,11 +108,29 @@ private:
 	void OnHotSampled(ACesium3DTileset* Tiles, const TArray<FCesiumSampleHeightResult>& Results, const TArray<FString>& Warnings, uint16 HotId);
 	void OnDatumSampled(ACesium3DTileset* Tiles, const TArray<FCesiumSampleHeightResult>& Results, const TArray<FString>& Warnings);
 	void OnTilesetLoadFailure(const FCesium3DTilesetLoadFailureDetails& Details);
+	void OnImageryLoadFailure(const FCesiumRasterOverlayLoadFailureDetails& Details);
+	/** Load failures are handled here, outside Cesium's callbacks. */
+	void UpdateWorldFailures();
 	void HandleInput(float Dt);
 	void UpdateCamera(float Dt);
 	/** Verification: -AzosShotDir=<dir> [-AzosShotEvery=<s>] saves a picture of each view in turn;
-	 *  -AzosShotEvery=0 saves one when <dir>/request.txt appears (its text names the picture). */
+	 *  -AzosShotEvery=0 saves one when <dir>/request.txt appears (its text names the picture),
+	 *  once the tiles in view have loaded. */
 	void UpdateScreenshots(double Now);
+	/** Load progress of the streamed world, % (the least loaded tileset; 100 on the flat ground). */
+	float TilesLoadedPct() const;
+
+	/** How a tileset loads: the Google world's low-tile profile, or Cesium's defaults. */
+	struct FTileLoading
+	{
+		double ScreenSpaceError = 16.0;
+		bool bPreload = true;          // ancestors and siblings ahead of need (more requests)
+		double MaxLoadKm = 0.0;        // tiles wholly beyond it are left out (0: no limit)
+		int32 SimultaneousLoads = 20;
+	};
+	void ApplyTileLoading(ACesium3DTileset* T, const FTileLoading& L);
+	/** Frozen view (-AzosFrozenView): the tilesets load nothing, except while a requested picture waits. */
+	void SetTilesFrozen(bool bFrozen);
 	/** Height of mean sea level above the ellipsoid at the origin, m. */
 	double Geoid() const;
 
@@ -97,10 +142,23 @@ private:
 	int32 CigiPort = 47100;
 	FString TilesetUrl;
 	double ScreenSpaceError = 8.0;
+	double ImageryScreenSpaceError = 2.0;
+	int32 ImageryTextureSize = 2048;
+	FTileLoading GoogleLoading;
+	bool bLowTileEverywhere = false; // -AzosLowTileProfile: Google's profile on the Cesium world too (tests)
+	bool bFrozenView = false;
+	bool bTilesFrozen = false;
 	bool bKeyInUrl = false;
 	bool bAudio = true;
 	FString KeySource;
-	bool bHaveKey = false;
+	bool bHaveKey = false; // the Google world with a key: the tile budget applies
+	EWorldKind WorldKind = EWorldKind::Flat;
+	FString TokenSource;
+	FString FlatReason;
+	bool bImageryFallback = false;  // Sentinel-2 instead of Bing
+	bool bImagerySwitch = false;    // Bing refused: switch on the next frame
+	bool bBuildingsFailed = false;
+	bool bWorldDropped = false;     // the ground tileset failed: flat ground
 	bool bGoogleCapped = false;
 
 	UPROPERTY(VisibleAnywhere)
@@ -111,8 +169,16 @@ private:
 	UStaticMeshComponent* FlatGround = nullptr;
 	UPROPERTY()
 	ACesiumGeoreference* Georeference = nullptr;
+	/** The ground: Google 3D Tiles or Cesium World Terrain (heights, datum, HOT). */
 	UPROPERTY()
 	ACesium3DTileset* Tileset = nullptr;
+	UPROPERTY()
+	ACesium3DTileset* Buildings = nullptr;
+	UPROPERTY()
+	UCesiumIonRasterOverlay* Imagery = nullptr;
+	/** Maximum load distance of the tilesets (owned by them), fed the camera every frame. */
+	UPROPERTY()
+	TArray<UAzosTileExcluder*> Excluders;
 	UPROPERTY()
 	AAzosEnvironment* Environment = nullptr;
 	UPROPERTY()
@@ -143,6 +209,10 @@ private:
 	double NextShot = 0.0;
 	double ShotSwitchAt = 0.0;
 	int32 ShotCount = 0;
+	FString PendingShot;          // requested picture waiting for the tiles to load
+	double PendingShotSince = 0.0;
+	int64 PendingShotRequests = 0;   // request counts when it was asked for
+	int64 PendingShotGoogle = 0;
 
 	// frames
 	uint32 IgFrame = 0;

@@ -110,3 +110,54 @@ The ground station's IG card and map show the same totals and caps.
 - A client that is killed loses its pending delta (at most 2 s of requests).
 - Clients that do not take the lock can still lose a delta when they write at the same instant
   as another client.
+
+## 7. Fewer tiles per view (the IG's low-tile profile)
+
+Measured on 2026-12-01 at KSEA (ground chase view at the gate, 1920x1080, horizontal field of
+view 70 deg) with Cesium for Unreal's defaults (screen-space error 16, ancestors and siblings
+preloaded): the IG made **397 requests in about 4 s** and was then stopped by a 400 test cap,
+before the view had loaded. By depth in Google's tile tree (plus `root.json`):
+
+| Depth | Geometric error (m) | Sub-trees (.json) | Tiles (.glb) |
+|---|---|---|---|
+| 2-8 | 16,436-525,958 | 7 | 57 |
+| 9-13 | 1,027-8,218 | 76 | 169 |
+| 14-18 | 64-514 | 14 | 26 |
+| 19-25 | 2-32 | 26 | 21 |
+
+Only 47 tiles were finer than 1 km of geometric error; the rest were sub-tree indexes and coarse
+tiles out to the horizon and beyond (bounds up to thousands of km away), which a view along the
+ground takes in because Cesium does not cull below the horizon. A selection model (the traversal
+re-run over the tree those requests revealed) puts the full view at about 1,500-2,000 requests
+with the defaults, and gives, per view, the requests without ancestor loads (lower bounds: some
+needed sub-trees were never fetched, each worth one request or more):
+
+| View | SSE 16, no limit | SSE 32, 25 km | SSE 32, 4 km | SSE 64, 4 km |
+|---|---|---|---|---|
+| Ground chase at the gate | 1,026 + 269 unfetched sub-trees | 255 + 62 | 188 + 60 | 110 + 28 |
+| 300 m, north to downtown (18 km) | 899 + 150 | 181 + 24 | 114 + 22 (no downtown) | 78 + 12 |
+
+So the Google world loads with a **low-tile profile** (`[AzosIG]` in `Config/DefaultGame.ini`,
+each key also on the command line):
+
+| Key | Default | Effect |
+|---|---|---|
+| `GoogleScreenSpaceError` | 32 | coarser level of detail than Cesium's 16 (about half the tiles) |
+| `GooglePreload` | False | no ancestors or siblings loaded ahead of need; descendants are not "kicked" for their parent (loading descendant limit 1,000,000), so only the tiles drawn in the end are requested |
+| `GoogleMaxLoadKm` | 4 | tiles wholly farther than this from the camera are neither requested nor drawn (`UAzosTileExcluder`); the ground beyond stays empty. Raise it for a view of a distant city (`-GoogleMaxLoadKm=25`) |
+| `GoogleSimultaneousLoads` | 8 | requests in flight (20 by default): a cap stops the loading with fewer requests already sent |
+| `FrozenView` | False | `-AzosFrozenView` with `-AzosShotDir=<dir> -AzosShotEvery=0`: the tilesets load nothing except while a requested picture waits for its tiles; after the picture they stay as they are (Cesium's `SuspendUpdate`), so moving the camera to the next view costs nothing |
+
+Cesium's fog culling stays on and holes are allowed (`ForbidHoles` off), as by default. Each
+requested picture logs its own request count (`Screenshot ... HTTP requests for it n, Google m`).
+
+**Caching.** The Map Tiles API policies forbid storing or prefetching content beyond what the
+HTTP cache headers allow, and ask clients to honour `max-age`, `must-revalidate` and `private`.
+Google's tiles come with `Cache-Control: private, max-age=14400, must-revalidate` (4 h), the root
+with `max-age=0`. Cesium for Unreal keeps answers in its local request cache
+(`cesium-request-cache.sqlite` in the project or package folder; not in git) for that lifetime
+and revalidates them afterwards, so a view taken again within 4 h costs no tile requests (the
+HTTP hook counts only real requests). The IG removes expired answers from the cache when it
+starts. Preloading is off, so nothing is fetched ahead of need. Note that the cache file also
+holds the request headers, the key among them, for as long as an answer is kept: it is a local
+file like `local_config.json`, never to be shared or committed.
