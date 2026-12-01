@@ -274,7 +274,7 @@ static void node_outputs(world_t *w, uint8_t lane)
     uint8_t a, e;
     for (a = 0; a < HAL_ACTS; a++) {
         dev_mce_t *m = &c->mce[a];
-        bool fresh = m->have && (w->us - m->cmd_us) <= BP_CMD_TMO_US;
+        bool fresh = m->have && dev_cmd_fresh(w->us, m->cmd_us);
         m->bit = (uint16_t)(fresh ? (m->bit & (uint16_t)~BP_MCE_BIT_CMD_TMO) : (m->bit | BP_MCE_BIT_CMD_TMO));
         m->bit = (uint16_t)(io->act_fb_ok ? (m->bit & (uint16_t)~BP_MCE_BIT_LVDT) : (m->bit | BP_MCE_BIT_LVDT));
         if (!m->have) {

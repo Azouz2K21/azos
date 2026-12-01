@@ -38,6 +38,11 @@ static const uint32_t k_allowed[BUS_N] = {
 
 /* ---- Helpers -------------------------------------------------------------------------------- */
 
+bool dev_cmd_fresh(uint64_t now_us, uint64_t at_us)
+{
+    return (at_us >= now_us) || ((now_us - at_us) <= BP_CMD_TMO_US);
+}
+
 double dev_rand(sim_buses_t *b)
 {
     b->rng = b->rng * DP_LCG_MUL + DP_LCG_ADD;
@@ -306,7 +311,7 @@ bool buses_eiu_channel_ok(const void *world, uint8_t lane)
     uint8_t e;
     bool ok = true;
     for (e = 0; e < HAL_ENGINES; e++) {
-        ok = ok && c->eiu[e].have && ((w->us - c->eiu[e].cmd_us) <= BP_CMD_TMO_US);
+        ok = ok && c->eiu[e].have && dev_cmd_fresh(w->us, c->eiu[e].cmd_us);
     }
     return ok;
 }

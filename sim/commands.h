@@ -12,7 +12,7 @@
  *    `fault clear` (also removes bus faults).
  *  - Buses: `bus <bus> <lane> <fault> [value]` with bus ahrs|adc|ra|gnss|wrap|can|ccdl|imu|ain|
  *    mag|i2c|board|din and fault none|ber|drop|babble|stuck|label|ssm|sdi|off|busoff|crc|rci|dlc|
- *    echo|nack|temp|volt|current|fram|switch (see docs/ground-station-protocol.md),
+ *    echo|nack|temp|volt|current|fram|switch (see docs/icd/ground-station-protocol.md),
  *    `bus clear`, `bus watch <lane>|off` (bus monitor stream).
  *  - Weather: `env wind <from deg> <m/s> <turbulence 0..1>`, `env shear <exponent>` (power law
  *    from 10 m to 300 m),

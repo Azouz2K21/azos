@@ -60,6 +60,9 @@ bool dev_spi_xfer(void *dev, uint8_t cs, const uint8_t *tx, uint8_t *rx, uint16_
 bool dev_i2c_xfer(void *dev, hal_i2c_msg_t *msgs, uint8_t n);
 
 /* Helpers shared by the device models (buses.c). */
+/** True when a command received at at_us (end of frame, possibly later in this step) is not older
+ *  than the node command timeout at now_us. */
+bool dev_cmd_fresh(uint64_t now_us, uint64_t at_us);
 double dev_rand(sim_buses_t *b);
 bool dev_hit(sim_buses_t *b, double p);
 uint32_t dev_flip_bits(sim_buses_t *b, double ber, uint8_t *data, uint32_t nbits);

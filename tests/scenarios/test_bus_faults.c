@@ -72,6 +72,24 @@ static double fly(double s)
     return worst;
 }
 
+/** Run s seconds step by step; give the number of engage-relay changes of all lanes. */
+static unsigned relay_changes(double s)
+{
+    uint64_t n = (uint64_t)(s * WORLD_STEPS_PER_S + 0.5);
+    bool last[HAL_LANES];
+    unsigned i, changes = 0u;
+    for (i = 0; i < HAL_LANES; i++) last[i] = W.lane[i].relay;
+    while (n-- > 0u) {
+        world_step(&W);
+        sim_tick(&W);
+        for (i = 0; i < HAL_LANES; i++) {
+            changes += (W.lane[i].relay != last[i]) ? 1u : 0u;
+            last[i] = W.lane[i].relay;
+        }
+    }
+    return changes;
+}
+
 static void boot_hover(void)
 {
     world_init(&W, "");
@@ -100,7 +118,9 @@ static void b_nominal(void)
     int i;
     unsigned g, t;
     boot_hover();
-    UT_ASSERT(fly(10.0) < 10.0);
+    /* the MCE channels see a fresh command every frame: no relay chatter */
+    UT_EQ(relay_changes(2.0), 0);
+    UT_ASSERT(fly(8.0) < 10.0);
     UT_EQ(relays(), 3);
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &W.lane[i];
