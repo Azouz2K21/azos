@@ -181,6 +181,35 @@ static void os_events(fcs_lane_t *l)
 }
 
 /**
+ * @brief Record the flight-management faults reported by P0.
+ *
+ * @llr LLR-FCS-HLT-201 fms_faults shall set or clear each flight-management fault (FLT_FMS_*)
+ *      from the matching bit of the FMS fault word in the FCS status, with its detail.
+ * @trace HLR-FCS-132, HLR-FCS-061
+ */
+static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
+{
+    const uint8_t *d = m->detail;
+    uint16_t a = m->active;
+    fcs_fault_set(p2, FLT_FMS_ROUTE_CRC, d[FMS_FLT_ROUTE_CRC], (a & (1u << FMS_FLT_ROUTE_CRC)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_COUNT, d[FMS_FLT_ROUTE_COUNT], (a & (1u << FMS_FLT_ROUTE_COUNT)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_VALUE, d[FMS_FLT_ROUTE_VALUE], (a & (1u << FMS_FLT_ROUTE_VALUE)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_TYPE, d[FMS_FLT_ROUTE_TYPE], (a & (1u << FMS_FLT_ROUTE_TYPE)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_LAND, d[FMS_FLT_ROUTE_LAND], (a & (1u << FMS_FLT_ROUTE_LAND)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_LEG, d[FMS_FLT_ROUTE_LEG], (a & (1u << FMS_FLT_ROUTE_LEG)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_FINAL, d[FMS_FLT_ROUTE_FINAL], (a & (1u << FMS_FLT_ROUTE_FINAL)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_MISMATCH, d[FMS_FLT_ROUTE_MISMATCH],
+                  (a & (1u << FMS_FLT_ROUTE_MISMATCH)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_SEQUENCE, d[FMS_FLT_SEQUENCE], (a & (1u << FMS_FLT_SEQUENCE)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_UNSTABLE, d[FMS_FLT_UNSTABLE], (a & (1u << FMS_FLT_UNSTABLE)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_GA_LIMIT, d[FMS_FLT_GA_LIMIT], (a & (1u << FMS_FLT_GA_LIMIT)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_BANK_LIMIT, d[FMS_FLT_BANK_LIMIT], (a & (1u << FMS_FLT_BANK_LIMIT)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_PATH_LIMIT, d[FMS_FLT_PATH_LIMIT], (a & (1u << FMS_FLT_PATH_LIMIT)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_NAV_LOST, d[FMS_FLT_NAV_LOST], (a & (1u << FMS_FLT_NAV_LOST)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_NAV_RANGE, d[FMS_FLT_NAV_RANGE], (a & (1u << FMS_FLT_NAV_RANGE)) != 0u);
+}
+
+/**
  * @brief Continuous BIT process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-HLT-008 CBIT shall read the engine status port and, with FCS status available,
@@ -251,6 +280,7 @@ void fcs_proc_cbit(void *arg)
         fcs_fault_set(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > NR_HIGH));
         fcs_fault_set(p2, FLT_LAW_DEGRADED, 0u, s->law == (uint8_t)LAW_DEGRADED);
         fcs_fault_set(p2, FLT_LAW_DIRECT, 0u, s->law == (uint8_t)LAW_DIRECT);
+        fms_faults(p2, &s->fms);
     }
     if (p2->eng_ok) {
         for (j = 0u; j < HAL_ENGINES; j++) {

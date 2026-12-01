@@ -53,7 +53,9 @@ void fcs_p0_init(void *arg, azos_start_t start)
  * @llr LLR-FCS-INP-003 The input process shall complete the sensor message with the counter,
  *      lane, lane state and a CRC-32 of the preceding bytes, send it on CCDL channel 0 and
  *      keep it as this lane's fresh message.
- * @trace HLR-FCS-010
+ * @llr LLR-FCS-INP-201 The sensor message shall carry this lane's latest route upload number,
+ *      route CRC and route validation result from the flight management.
+ * @trace HLR-FCS-010, HLR-FCS-122
  */
 void fcs_proc_input(void *arg)
 {
@@ -102,6 +104,9 @@ void fcs_proc_input(void *arg)
     m->sel[2] = ck.sel_spd;
     m->sel[3] = ck.wp_n;
     m->sel[4] = ck.wp_e;
+    m->route_id = p0->fms.own_id;
+    m->route_crc = p0->fms.own_crc;
+    m->route_stat = p0->fms.own_stat;
     m->valid = valid;
     m->seq = p0->seq;
     m->lane = l->lane;
@@ -456,7 +461,9 @@ static void check_wrap(fcs_lane_t *l)
  * @llr LLR-FCS-OUT-005 The output process shall write the engine-control input, the FCS status
  *      for fault management (including the latched sensor and input failures) and the P0
  *      telemetry to their sampling ports every frame.
- * @trace HLR-FCS-001, HLR-FCS-090
+ * @llr LLR-FCS-OUT-201 The FCS status shall carry the flight-management faults and the P0
+ *      telemetry the flight-management telemetry.
+ * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-131, HLR-FCS-132
  */
 static void publish(fcs_lane_t *l)
 {
@@ -523,6 +530,7 @@ static void publish(fcs_lane_t *l)
     s.buttons = p0->v.buttons;
     s.inc = p0->v.inc;
     s.inc_ok = p0->v.ok[SG_INCEPT];
+    s.fms = p0->fms.flt;
     (void)azos_sampling_write(l->os, PORT_FCS_STATUS, &s, (uint16_t)sizeof(s));
 
     (void)memset(&t, 0, sizeof(t));
@@ -565,6 +573,7 @@ static void publish(fcs_lane_t *l)
     for (i = 0u; i < (uint8_t)SG_COUNT; i++) {
         t.sens_failed[i] = p0->sens_failed[i];
     }
+    t.fms = p0->fms.tlm;
     (void)azos_sampling_write(l->os, PORT_TLM_FCS, &t, (uint16_t)sizeof(t));
 }
 

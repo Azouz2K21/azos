@@ -20,6 +20,7 @@
 #include <stdint.h>
 
 #include "azos/azos_limits.h"
+#include "fcs_fms.h"
 #include "hal.h"
 
 /** FCS software part number and version. */
@@ -73,7 +74,8 @@ typedef enum { HV_GROUND = 0, HV_ALT_HOLD, HV_VSPEED, HV_NR_GOV, HV_DIRECT, HV_C
 /** Autopilot modes (bits). */
 enum {
     AP_ALT = 1u << 0, AP_HDG = 1u << 1, AP_SPD = 1u << 2, AP_NAV = 1u << 3, AP_HOVER = 1u << 4,
-    AP_AUTO_TO = 1u << 5, AP_AUTO_LAND = 1u << 6
+    AP_AUTO_TO = 1u << 5, AP_AUTO_LAND = 1u << 6,
+    AP_FMS = 1u << 7 /**< Flight management: automatic mission along the loaded route. */
 };
 
 /** Automatic hover phase, for the flight-mode annunciator. */
@@ -168,7 +170,23 @@ typedef enum {
     FLT_ENG_FLAMEOUT = 65,    /**< detail: engine */
     FLT_NR_LOW = 70, FLT_NR_HIGH = 71,
     FLT_LAW_DEGRADED = 80, FLT_LAW_DIRECT = 81,
-    FLT_IBIT_FAIL = 90        /**< detail: step */
+    FLT_IBIT_FAIL = 90,       /**< detail: step */
+    /* Flight management, one code per detection point (fcs_fms_flt_t, same order). */
+    FLT_FMS_ROUTE_CRC = 100,  /**< Route upload: CRC mismatch. */
+    FLT_FMS_ROUTE_COUNT = 101, /**< Route upload: waypoint count. detail: count */
+    FLT_FMS_ROUTE_VALUE = 102, /**< Route upload: value out of range. detail: waypoint */
+    FLT_FMS_ROUTE_TYPE = 103, /**< Route upload: unknown waypoint type. detail: waypoint */
+    FLT_FMS_ROUTE_LAND = 104, /**< Route upload: landing point missing or not last. detail: waypoint */
+    FLT_FMS_ROUTE_LEG = 105,  /**< Route upload: leg too short. detail: waypoint */
+    FLT_FMS_ROUTE_FINAL = 106, /**< Route upload: final leg too short. detail: waypoint */
+    FLT_FMS_ROUTE_MISMATCH = 107, /**< Lanes disagree on the route. detail: lane bits */
+    FLT_FMS_SEQUENCE = 108,   /**< Leg sequencing error. detail: waypoint */
+    FLT_FMS_UNSTABLE = 109,   /**< Unstable approach, go-around. detail: gate bits */
+    FLT_FMS_GA_LIMIT = 110,   /**< Go-around limit reached. detail: go-arounds */
+    FLT_FMS_BANK_LIMIT = 111, /**< Bank command at its limit. detail: waypoint */
+    FLT_FMS_PATH_LIMIT = 112, /**< Vertical path not held. detail: waypoint */
+    FLT_FMS_NAV_LOST = 113,   /**< Navigation invalid in a mission. */
+    FLT_FMS_NAV_RANGE = 114   /**< Navigation data not finite. */
 } fcs_fault_t;
 
 /* ---- Cross-channel data link messages -------------------------------------------------- */
@@ -199,7 +217,10 @@ typedef struct {
     uint8_t eng_sw[HAL_ENGINES];        /**< Engine switches. */
     uint8_t maint_sw;                   /**< Maintenance switch. */
     uint8_t direct_sw;                  /**< Direct-law switch. */
-    uint8_t pad[3];                     /**< Alignment. */
+    uint8_t route_stat;                 /**< Sender's route validation (fcs_route_stat_t). */
+    uint8_t pad[2];                     /**< Alignment. */
+    uint32_t route_id;                  /**< Sender's latest route upload number. */
+    uint32_t route_crc;                 /**< Its CRC. */
     uint32_t crc;                       /**< CRC-32 of the bytes before this field. */
 } ccdl_sensor_msg_t;
 
@@ -396,6 +417,7 @@ typedef struct {
     bool inc_ok;                      /**< Inceptors valid. */
     float act_pos[HAL_ACTS];          /**< Voted servo positions. */
     bool lvdt_ok;                     /**< Servo positions valid. */
+    fcs_fms_faults_t fms;             /**< Flight-management faults. */
 } msg_fcs_status_t;
 
 /** P1 to P2: engine monitoring. */
@@ -448,6 +470,7 @@ typedef struct {
     float miscompare[HAL_LANES];       /**< Largest difference from the vote per lane. */
     float sel[5];                      /**< Autopilot selections. */
     uint8_t sens_failed[SG_COUNT];     /**< Failed sensors per group, lane bits. */
+    fcs_fms_tlm_t fms;                 /**< Flight management. */
 } msg_tlm_fcs_t;
 
 /** Telemetry from P1. */

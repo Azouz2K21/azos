@@ -135,13 +135,16 @@ const fcs_claw_ops_t *fcs_claw_for_lane(uint8_t lane)
  *      frames; fault management (tick 7) and maintenance I/O (tick 9) in odd minor frames; BIT
  *      and maintenance (tick 8) every minor frame; and the OS health check (tick 7) once per
  *      major frame, in its first minor frame. The P0 and P1 control processes shall be critical.
+ * @llr LLR-FCS-LAN-201 fcs_lane_init shall schedule the flight-management process in P0 at
+ *      tick 0 after the input process, once per major frame in its first minor frame (40 Hz),
+ *      with a budget of 300 us; it shall be critical.
  *      The execution budgets of the processes sharing a tick shall add up to no more than
  *      AZOS_TICK_US (625 us).
  * @llr LLR-FCS-LAN-008 fcs_lane_init shall configure the inter-partition sampling and queuing
  *      ports listed in fcs_lane.h and the slack process of P2.
  * @llr LLR-FCS-LAN-009 fcs_lane_init shall return the result of azos_init with this
  *      configuration.
- * @trace HLR-FCS-001, HLR-FCS-002
+ * @trace HLR-FCS-001, HLR-FCS-002, HLR-FCS-120
  */
 azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, const hal_t *hal,
                             bool simplex)
@@ -164,6 +167,7 @@ azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, 
         l->parts[PART_IO] = (azos_partition_cfg_t){ "IO", 'D', 0x0200u, fcs_p3_init, l, k_support_hm };
 
         set_proc(l, PROC_INPUT, "input", PART_FCS, fcs_proc_input, ALL, 0u, 300u, true);
+        set_proc(l, PROC_FMS, "fms", PART_FCS, fcs_proc_fms, MAJOR, 0u, 300u, true);
         set_proc(l, PROC_VOTE, "vote", PART_FCS, fcs_proc_vote, ALL, 1u, 300u, true);
         set_proc(l, PROC_NAV, "nav", PART_FCS, fcs_proc_nav, ALL, 1u, 250u, true);
         set_proc(l, PROC_MODES, "modes", PART_FCS, fcs_proc_modes, ALL, 2u, 250u, true);

@@ -304,12 +304,22 @@ static hal_status_t s_annunc_write(void *ctx, const hal_annunc_t *a)
     return HAL_OK;
 }
 
+/**
+ * @llr LLR-HAL-SITL-030 route_read shall follow LLR-HAL-SITL-002 for the mission data loader's
+ *      route register, valid once a route has been uploaded.
+ * @trace HLR-HAL-002, HLR-FCS-121
+ */
+static hal_status_t s_route(void *ctx, hal_route_t *out)
+{
+    return copy_in(out, &io(ctx)->route, (uint32_t)sizeof(*out), io(ctx)->route_ok);
+}
+
 /** Operations of the SITL HAL. */
 static const hal_ops_t k_ops = {
     s_lane_id, s_imu, s_ahrs, s_air, s_radalt, s_gnss, s_inc, s_rotor, s_engine, s_act_fb,
     s_power, s_cockpit, s_act_write, s_engine_write, s_ccdl_send, s_ccdl_recv, s_bus_send,
     s_maint_recv, s_maint_send, s_nvm_read, s_nvm_write, s_bit_ram, s_bit_rom, s_bit_wdg, s_bit_io,
-    s_annunc_write
+    s_annunc_write, s_route
 };
 
 /**

@@ -20,7 +20,7 @@ enum { PART_FCS = 0, PART_ENGINE = 1, PART_HEALTH = 2, PART_IO = 3, PART_COUNT =
 enum {
     PROC_INPUT = 0, PROC_VOTE, PROC_NAV, PROC_MODES, PROC_GUIDANCE, PROC_CLAW, PROC_OUTPUT,
     PROC_ENGINE, PROC_ENG_MON, PROC_CBIT, PROC_FAULTS, PROC_BIT, PROC_TELEMETRY, PROC_MAINT_IO,
-    PROC_OS_HEALTH, PROC_COUNT
+    PROC_OS_HEALTH, PROC_FMS, PROC_COUNT
 };
 
 /** Port indices. */
@@ -97,6 +97,7 @@ typedef struct {
     float last_cmd[HAL_ACTS];                    /**< Command sent last frame. */
     uint32_t reset_seen;                         /**< Last FCC reset count handled. */
     msg_eng_to_fcs_t eng;                        /**< Latest engine data. */
+    fcs_fms_t fms;                               /**< Flight management. */
     msg_health_to_fcs_t health;                  /**< Latest health commands. */
 } fcs_p0_t;
 

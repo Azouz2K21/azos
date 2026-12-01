@@ -19,6 +19,7 @@ void fcs_proc_vote(void *arg);
 void fcs_proc_nav(void *arg);
 void fcs_proc_modes(void *arg);
 void fcs_proc_guidance(void *arg);
+void fcs_proc_fms(void *arg);
 void fcs_proc_claw(void *arg);
 void fcs_proc_output(void *arg);
 

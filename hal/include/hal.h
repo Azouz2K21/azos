@@ -72,8 +72,39 @@ enum {
     HAL_BTN_FCC_RESET = 1u << 8, /**< Re-engage lanes after a fault. */
     HAL_BTN_IBIT = 1u << 9,      /**< Start initiated built-in test. */
     HAL_BTN_MW_ACK = 1u << 10,   /**< MASTER WARNING lamp pressed: acknowledge warnings. */
-    HAL_BTN_MC_ACK = 1u << 11    /**< MASTER CAUTION lamp pressed: acknowledge cautions. */
+    HAL_BTN_MC_ACK = 1u << 11,   /**< MASTER CAUTION lamp pressed: acknowledge cautions. */
+    HAL_BTN_FMS = 1u << 12       /**< Flight management: engage or disengage the FMS mode. */
 };
+
+/** Largest number of waypoints in a flight-management route. */
+#define HAL_ROUTE_MAX 16u
+
+/** Flight-management waypoint types. */
+enum {
+    HAL_WPT_FLYBY = 0,   /**< Turn onto the next leg before the waypoint (turn anticipation). */
+    HAL_WPT_FLYOVER = 1, /**< Overfly the waypoint, then turn onto the next leg. */
+    HAL_WPT_HOVER = 2,   /**< Stop and hover over the waypoint, then go on. */
+    HAL_WPT_LAND = 3     /**< Landing point: approach, hover above it and land (last waypoint). */
+};
+
+/** One flight-management waypoint (local north-east frame of the GNSS). */
+typedef struct {
+    float n, e;       /**< Position, m. */
+    float alt;        /**< Altitude above the route's origin elevation, m. */
+    float spd;        /**< Ground speed on the leg to this waypoint, m/s. */
+    uint8_t type;     /**< HAL_WPT_*. */
+    uint8_t pad[3];   /**< Alignment (zero). */
+} hal_wpt_t;
+
+/** A flight-management route as uploaded by the mission data loader. */
+typedef struct {
+    uint32_t id;                    /**< Upload number; changes with every upload, 0 = none. */
+    uint8_t n;                      /**< Waypoints used. */
+    uint8_t pad[3];                 /**< Alignment (zero). */
+    float elev;                     /**< Origin elevation above mean sea level, m. */
+    hal_wpt_t wpt[HAL_ROUTE_MAX];   /**< Waypoints in flying order. */
+    uint32_t crc;                   /**< CRC-32 of the serialised fields (fcs_fms_route_crc). */
+} hal_route_t;
 
 /** Status of a HAL service. */
 typedef enum {
@@ -211,6 +242,8 @@ typedef struct {
     hal_status_t (*bit_io)(void *ctx);                                     /**< Analog and discrete wrap-around test. */
     /** Drive the crew annunciators (master lamps and aural alert generator). */
     hal_status_t (*annunc_write)(void *ctx, const hal_annunc_t *a);
+    /** Latest flight-management route from the mission data loader (HAL_E_INVALID: none). */
+    hal_status_t (*route_read)(void *ctx, hal_route_t *out);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */

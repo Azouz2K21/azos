@@ -45,6 +45,8 @@ typedef struct {
     char maint_in[HAL_MAINT_MAX];          /**< Maintenance line waiting for the lane. */
     uint16_t maint_in_len;                 /**< Its length, 0 when none. */
     bool fail_ram, fail_rom, fail_wdg, fail_io; /**< BIT failure injection. */
+    hal_route_t route;                     /**< Mission data loader: latest uploaded route. */
+    bool route_ok;                         /**< A route has been uploaded. */
     uint32_t rom_crc;                      /**< Program CRC stored at build time. */
     /* Outputs read by the simulator. */
     hal_act_cmd_t act_cmd;                 /**< Servo commands. */
