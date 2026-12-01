@@ -84,6 +84,38 @@ The order of `signals` is the order of the values in every `frame` message. A si
   ratio) are at the aircraft. `microburst` is its centre (north and east, m), core radius (m)
   and peak downdraft (m/s), or `null`.
 
+`mission` (flight management, from the first engaged lane):
+
+```json
+"mission":{"phase":"CRUISE","route":"OK","reason":"route loaded in every lane","route_id":3,
+           "leg":1,"n":3,"engaged":true,"avail":true,"oei":false,"turn":false,"gates":false,
+           "unstable":false,"hold":false,"fix":false,"go_arounds":0,"dtg":10272,"eta":270,
+           "xte":-0.4,"alt_tgt":309.4,"alt_dev":0.2,"spd_tgt":50.0,"wpt_dist":4120,"crs":101.3,
+           "tod":4980,"draft":3,
+           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2",
+                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby"}]}}
+```
+
+- `phase`: `PREFLIGHT`, `TAKEOFF`, `CLIMB`, `CRUISE`, `DESCENT`, `APPROACH`, `LANDING`, `LANDED`,
+  `GO_AROUND` (`---` without telemetry).
+- `route`: `NONE`, `OK` (loaded in every lane), `PENDING` (waiting for the other lanes to agree),
+  or a rejection: `CRC`, `COUNT`, `VALUE`, `TYPE`, `LAND` (the landing point must be the last
+  waypoint, and only the last), `LEG` (two waypoints closer than 50 m), `FINAL` (final leg
+  shorter than 500 m), `MISMATCH` (the lanes hold different routes). `reason` says it in words,
+  with the waypoint (from 1).
+- `leg`: index of the active waypoint (0 = first); `n`: waypoints in the loaded route.
+- Flags: `engaged` (FMS mode on), `avail` (it can be engaged), `oei` (one engine inoperative:
+  speed limited to 35 m/s), `turn` (flying a fly-by turn), `gates` (stabilised-approach gates
+  monitored), `unstable` (a gate exceeded), `hold` (hovering at a hover point or after the
+  go-around limit), `fix` (going around to the re-entry fix).
+- `dtg` distance to go to the landing point (m), `eta` time to go (s), `xte` cross-track error
+  (m, positive right of the leg), `alt_tgt` altitude target (m above mean sea level), `alt_dev`
+  altitude minus target (m), `spd_tgt` ground speed target (m/s), `wpt_dist` distance to the
+  active waypoint (m), `crs` course of the leg (deg true), `tod` distance to the top of descent
+  (m, 0 once descending).
+- `draft`: waypoints entered with `route add` and not uploaded yet. `uploaded`: the last route
+  sent to the lanes (upload number, origin elevation, CRC, waypoints) or `null`.
+
 ### `scenarios` (sent on connect and in reply to `scn list`)
 
 ```json
@@ -114,13 +146,19 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | Command | Meaning |
 | --- | --- |
 | `in <lon> <lat> <coll> <ped>` | Pilot inceptors. `lon`, `lat`, `ped` in [-1, 1], `coll` in [0, 1]. Stick forward, stick right and right pedal are positive. Sent at 50 Hz while the page has focus. |
-| `btn <name>` | Momentary button: `ap_alt`, `ap_hdg`, `ap_spd`, `ap_nav`, `hover`, `auto_to`, `auto_land`, `ap_off`, `fcc_reset`, `ibit`, `mw_ack` (MASTER WARNING lamp), `mc_ack` (MASTER CAUTION lamp) |
+| `btn <name>` | Momentary button: `ap_alt`, `ap_hdg`, `ap_spd`, `ap_nav`, `hover`, `auto_to`, `auto_land`, `ap_off`, `fcc_reset`, `ibit`, `mw_ack` (MASTER WARNING lamp), `mc_ack` (MASTER CAUTION lamp), `fms` (flight management: engage with a route loaded, the collective in its detent; press again to disengage) |
 | `sw eng1 <OFF\|IDLE\|FLY>` | Engine 1 control switch (same for `eng2`) |
 | `sw maint <ON\|OFF>` | Ground maintenance switch |
 | `sw law <AUTO\|DIRECT>` | Pilot selection of direct law |
 | `sw lane <A\|B\|C> <ON\|OFF>` | Lane power |
 | `sel hdg <deg>` / `sel alt <m>` / `sel spd <m/s>` | Autopilot references |
 | `sel wp <north_m> <east_m>` | Navigation waypoint |
+| `route clear` | Empty the route being entered (the draft) |
+| `route add <north_m> <east_m> <alt_m> <speed_mps> [flyby\|flyover\|hover\|land]` | Append a waypoint to the draft: north and east of the origin, altitude above the origin elevation, ground speed on the leg to it, type (fly-by when omitted). At most 16; the last must be the landing point (`land`) |
+| `route activate` (or `route upload`) | Upload the draft to the three lanes, with a new upload number, the field elevation (`env elev`) as origin elevation and a CRC-32 |
+| `route load <n,e,alt,spd[,type]> ...` | Clear, add every waypoint and upload, in one line |
+| `route engage` | Press the FMS button (same as `btn fms`) |
+| `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
 | `fault lane <A\|B\|C> <none\|halt\|hardover\|babble>` | Lane processor fault |
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
@@ -167,7 +205,7 @@ Actuators and blade pitch (truth), group `Actuators (truth)`:
 Flight control computer, group `FCS` (from the first engaged lane):
 
 `fcs.phase` (enum), `fcs.law` (enum), `fcs.hover` (enum `NONE`, `DECEL`, `HOLD`), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
-deg/s, `fcs.ias` m/s, `fcs.gs` m/s, `fcs.alt` m, `fcs.agl` m, `fcs.hdot` m/s, `fcs.vx` `fcs.vy`
+deg/s, `fcs.ias` m/s, `fcs.gs` m/s, `fcs.alt` m, `fcs.agl` m (height above ground: radar, flight-plan aerodrome elevation or held ground elevation; absent when unknown), `fcs.ra` m (radar height, absent above the radar's 400 m range), `fcs.agl_src` (enum `NONE`, `RADAR`, `PLAN`, `HELD`), `fcs.gnd_elev` m (ground elevation learned from the radar), `fcs.hdot` m/s, `fcs.vx` `fcs.vy`
 m/s (forward and right ground speed in the heading frame), `fcs.nr` %,
 `fcs.pilot_lon` `fcs.pilot_lat` `fcs.pilot_coll` `fcs.pilot_ped`,
 `fcs.cmd_theta` `fcs.cmd_phi` `fcs.cmd_psi` deg, `fcs.cmd_hdot` m/s, `fcs.cmd_vx` `fcs.cmd_vy`
@@ -183,3 +221,8 @@ Lanes, groups `Lane A`, `Lane B`, `Lane C` (shown for A):
 `laneA.servo_left` `laneA.servo_right` `laneA.servo_tail` (the lane's own command before
 voting), `laneA.miscompare` (largest difference from the voted command), `laneA.cpu` % of the
 minor frame, `laneA.claw_us` (control-law task time, microseconds), `laneA.overruns`.
+
+Flight management, group `FMS` (from the first engaged lane):
+
+`fms.phase` (enum), `fms.leg`, `fms.engaged` (0/1), `fms.dtg` m, `fms.eta` s, `fms.xte` m,
+`fms.alt_tgt` m, `fms.alt_dev` m, `fms.spd_tgt` m/s, `fms.wpt_dist` m, `fms.go_arounds`.

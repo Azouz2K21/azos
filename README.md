@@ -107,7 +107,7 @@ need the aircraft on the ground with the engines off.
 
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 23 of them, from a cold
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 24 of them, from a cold
 start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
 microburst on the approach, hot and high, fog at night, and training runs with failures at
 random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
@@ -132,6 +132,34 @@ microburst ahead of the aircraft; the 3D view draws them.
 ![SCENARIOS tab: engine 1 failure in cruise, 11 s to the failure](docs/images/scenarios.png)
 
 ![Cruise into a storm: rain, low cloud and 27 m/s of wind at 400 m](docs/images/weather.png)
+
+### Missions between airports
+
+The **MISSION** tab flies a whole mission on its own. Choose a departure and a destination
+(KSEA, KBFI, KPAE, KRNT, KPDX, KTTD, EGLL, EGKK, LFPG, EHAM, EDDF in the built-in list), press
+**START AT** the departure (the simulator's origin and field elevation move there and the aircraft
+waits on the ground with the rotor turning), click the OpenStreetMap map to add fly-by, fly-over
+or hover waypoints, set the cruise height and speed, check the distance and time, then **UPLOAD**
+and **ENGAGE**. The page puts the final approach fix on the destination runway's centreline 3 km
+before the landing point.
+
+The flight-management system in each lane (`apps/fcs/src/fcs_fms.c`, P0, 40 Hz) checks the
+route (CRC-32 over the serialised fields, values, leg lengths, final leg) and loads it only when
+the three lanes agree on it over the CCDL. It takes off with AUTO T/O, climbs, follows the legs
+with L1 guidance and anticipated fly-by turns, starts the descent at the top of descent, slows to
+25 m/s at the final approach fix, flies a 7 deg approach to a hover 15 m above the landing point
+and lands with AUTO LAND. Below 150 m on the approach it watches the glide path, speed and
+cross-track gates: outside one for 2 s it goes around, comes back to a fix 3 km out and tries
+again (twice at most, then it hovers and leaves the landing to the pilot). With one engine out it
+slows to 35 m/s, carries on and descends to touchdown itself. Any stick, pedal or lever input
+takes over; FMS again resumes the mission. Every rejection and monitor raises its own fault in
+the fault log. Above the radar altimeter's 400 m range the height above ground comes from the
+flight plan's aerodrome elevation, or from the ground elevation learned from the radar, never
+from the altitude above sea level (the PFD shows RA dashes there); a learned elevation that
+disagrees with the flight plan's at the departure or the destination is reported.
+`scenarios/mission_kpdx_kttd.scn` is the 17 km flight from Portland International
+to Troutdale ready to engage; from a terminal, `route load` and `route engage` do the same
+(`docs/icd/ground-station-protocol.md`).
 
 ### The ground station
 
@@ -236,7 +264,7 @@ ground station (`groundstation/`) over the WebSocket protocol in
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 37 unit test cases and 24 closed-loop scenarios
+make test       # 52 unit test cases and 39 closed-loop scenarios
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
@@ -249,7 +277,8 @@ The unit tests (`tests/unit/`) exercise the kernel and the flight software funct
 scenario tests (`tests/scenarios/`) fly the three lanes against the helicopter model: take-off
 and hover, wind, cruise, HOVER from cruise, lane hardover and halt, sensor faults, CCDL babble,
 engine start, hot and hung starts, blow-out and relight, engine failures, rotor governing,
-autorotation entry, master warning and caution, maintenance mode, IBIT and the fault log across
+autorotation entry, master warning and caution, maintenance mode, IBIT, complete missions between
+airports (calm, wind, go-around, engine failure, pilot override, bad uploads) and the fault log across
 a power cycle.
 
 Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -Wpedantic

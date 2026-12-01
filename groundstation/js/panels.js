@@ -4,9 +4,10 @@
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
+import { MissionPanel } from './mission.js';
 
 const TABS = [
-  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
+  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['mis', 'MISSION'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
   ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'],
   ['help', 'HELP'],
 ];
@@ -191,6 +192,7 @@ export class Panels {
     this._scenarios(this.panes.scn);
     this._engines(this.panes.eng);
     this._autopilot(this.panes.ap);
+    this.mission = new MissionPanel(this.panes.mis, store, net, input);
     this._fcs(this.panes.fcs);
     this._faults(this.panes.fault);
     this._env(this.panes.env);
@@ -331,6 +333,8 @@ export class Panels {
     this.monitor.visible = id === 'sig';
     this.values.visible = id === 'val';
     this.voting.visible = id === 'fcs';
+    this.mission.visible = id === 'mis';
+    if (id === 'mis') this.mission.needDraw = true;
     if (id === 'sig') this.monitor.needDraw = true;
     if (id === 'val') this.values.last = 0;
     storageSet('azos.gs.tab', id);
@@ -340,6 +344,7 @@ export class Panels {
     this.monitor.draw(now);
     this.values.tick(now);
     this.voting.draw(now);
+    this.mission.tick(now);
   }
 
   // ------------------------------------------------------------------ engines
