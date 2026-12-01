@@ -639,7 +639,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 63 headers: every `typedef struct`, 171 structures with 2094 fields. Unit and meaning come from the comment of each field.
+Generated from 65 headers: every `typedef struct`, 171 structures with 2096 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1184,6 +1184,8 @@ Generated from 63 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `active` | `bool` |  | Condition present |
 | `logged` | `bool` |  | Written to the fault log |
 | `cleared` | `azos_bool` |  | Its clear written to the AZOS fault log since it was (fcs_fault_log.h) |
+| `occurrences` | `azos_u16` |  | Detections since P2 started, each re-detection after a clear counted (saturates) |
+| `last_frame` | `azos_u32` |  | P2 frame count (uptime_frames) at its last detection |
 
 **`fcs_p2_t`**: Partition P2 (health) data.
 
@@ -3654,7 +3656,7 @@ Generated from 63 headers: every `typedef struct`, 171 structures with 2094 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 112 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1857 constants.
+Generated from 114 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1901 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4044,6 +4046,14 @@ Generated from 112 files: every `#define` at file level (include guards and macr
 | `GUI_PSI_I_BAND` | `(5.0f * 0.0174532925f)` | `0.0872665` | rad | Heading error within which the bank trim integrates |
 | `GUI_PHI_TRIM_MAX` | `(5.0f * 0.0174532925f)` | `0.0872665` | rad | Largest bank trim of forward-flight heading hold |
 
+#### `apps/fcs/include/fcs_health_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FLR_DETAIL_SCALE` | `256u` |  |  | Weight of the fault code in the detail of an FLT_FAULT_CLEARED record |
+| `FLR_OCC_SCALE` | `(FLR_DETAIL_SCALE * 32768u)` | `8388608` |  | Weight of the occurrence count in the detail of an FLT_FAULT_CLEARED record |
+| `FLR_OCC_MAX` | `255u` |  |  | Largest occurrence count written in an FLT_FAULT_CLEARED record (the count saturates there), count |
+
 #### `apps/fcs/include/fcs_lane.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -4051,6 +4061,51 @@ Generated from 112 files: every `#define` at file level (include guards and macr
 | `FCS_NVM_AZOS_LOG_ADDR` | `6400u` |  |  | NVM window of the AZOS fault log: after the FCS fault log (bytes 0 to 6207) and before the NVM BIT test word (HAL_NVM_SIZE - 8). The processor port gives AZOS this window only |
 | `FCS_NVM_AZOS_LOG_BYTES` | `(AZOS_FAULT_NVM_HDR_BYTES + (AZOS_FAULT_NVM_DEPTH_MAX * AZOS_FAULT_REC_BYTES))` | `1680` | bytes | Bytes of the AZOS fault log window: a header and AZOS_FAULT_NVM_DEPTH_MAX records |
 | `FCS_FAULTS_MAX` | `48u` |  |  | Largest number of faults tracked at once |
+
+#### `apps/fcs/include/fcs_lane_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `LNP_P0_TICKS` | `0x001Fu` | `31` |  | Ticks of partition P0 FCS: 0 to 4 |
+| `LNP_P1_TICKS` | `0x0060u` | `96` |  | Ticks of partition P1 ENGINE: 5 and 6 |
+| `LNP_P2_TICKS` | `0x0180u` | `384` |  | Ticks of partition P2 HEALTH: 7 and 8 |
+| `LNP_P3_TICKS` | `0x0200u` | `512` |  | Ticks of partition P3 IO: 9 |
+| `LNP_HM_SEQUENCE_RESET` | `2u` |  |  | Sequence errors (a critical process missed a run) before P0, P1 or the module reset the lane, count |
+| `LNP_HM_APPLICATION_RESTART` | `3u` |  |  | Application errors of P2 or P3 before the partition is restarted, count |
+| `LNP_MASK_EVEN` | `0x5555u` | `21845` |  | Bit pattern of the even minor frames of a major frame (0, 2, ...), cut to AZOS_MINORS_PER_MAJOR |
+| `LNP_MASK_ODD` | `0xAAAAu` | `43690` |  | Bit pattern of the odd minor frames of a major frame (1, 3, ...), cut to AZOS_MINORS_PER_MAJOR |
+| `LNP_TICK_INPUT` | `0u` |  |  | Tick of the input process (P0), tick |
+| `LNP_TICK_VOTE` | `1u` |  |  | Tick of the vote process (P0), tick |
+| `LNP_TICK_NAV` | `1u` |  |  | Tick of the navigation process (P0), after the vote of the same tick, tick |
+| `LNP_TICK_MODES` | `2u` |  |  | Tick of the modes process (P0), tick |
+| `LNP_TICK_GUIDANCE` | `2u` |  |  | Tick of the guidance process (P0), after the modes of the same tick, tick |
+| `LNP_TICK_CLAW` | `3u` |  |  | Tick of the control-law process (P0), tick |
+| `LNP_TICK_OUTPUT` | `4u` |  |  | Tick of the output process (P0), tick |
+| `LNP_TICK_ENGINE` | `5u` |  |  | Tick of the engine-control process (P1), tick |
+| `LNP_TICK_ENG_MON` | `6u` |  |  | Tick of the engine-monitoring process (P1), tick |
+| `LNP_TICK_HEALTH` | `7u` |  |  | Tick of the continuous-BIT, fault-management and OS-health processes (P2), tick |
+| `LNP_TICK_BIT` | `8u` |  |  | Tick of the BIT and maintenance process (P2), tick |
+| `LNP_TICK_IO` | `9u` |  |  | Tick of the telemetry and maintenance I/O processes (P3), tick |
+| `LNP_BUDGET_INPUT_US` | `300u` |  | us | Budget of the input process |
+| `LNP_BUDGET_VOTE_US` | `300u` |  | us | Budget of the vote process |
+| `LNP_BUDGET_NAV_US` | `250u` |  | us | Budget of the navigation process |
+| `LNP_BUDGET_MODES_US` | `250u` |  | us | Budget of the modes process |
+| `LNP_BUDGET_GUIDANCE_US` | `300u` |  | us | Budget of the guidance process |
+| `LNP_BUDGET_CLAW_US` | `500u` |  | us | Budget of the control-law process |
+| `LNP_BUDGET_OUTPUT_US` | `500u` |  | us | Budget of the output process |
+| `LNP_BUDGET_ENGINE_US` | `500u` |  | us | Budget of the engine-control process |
+| `LNP_BUDGET_ENG_MON_US` | `400u` |  | us | Budget of the engine-monitoring process |
+| `LNP_BUDGET_CBIT_US` | `350u` |  | us | Budget of the continuous-BIT process |
+| `LNP_BUDGET_FAULTS_US` | `350u` |  | us | Budget of the fault-management process |
+| `LNP_BUDGET_BIT_US` | `500u` |  | us | Budget of the BIT and maintenance process |
+| `LNP_BUDGET_IO_US` | `500u` |  | us | Budget of the telemetry and of the maintenance I/O process |
+| `LNP_BUDGET_OS_HEALTH_US` | `250u` |  | us | Budget of the OS health check |
+| `LNP_REFRESH_CTRL_US` | `30000u` |  | us | Refresh period of the sampling ports between P0 and P1 (fcs_to_eng, eng_to_fcs) |
+| `LNP_REFRESH_STATUS_US` | `50000u` |  | us | Refresh period of the status, health and telemetry sampling ports (fcs_status, eng_status, health_to_fcs, health_to_eng, tlm_fcs, tlm_eng) |
+| `LNP_REFRESH_TLM_HEALTH_US` | `100000u` |  | us | Refresh period of the tlm_health sampling port (P2 to P3) |
+| `LNP_MAINT_REQ_DEPTH` | `4u` |  |  | Depth of the maint_req queuing port (P3 to P2), command lines, count |
+| `LNP_MAINT_RSP_DEPTH` | `48u` |  |  | Depth of the maint_rsp queuing port (P2 to P3), reply lines, count |
+| `LNP_PROC_STACK_BYTES` | `8192u` |  | bytes | Stack budget of every process (host stack, measured by the host port) |
 
 #### `apps/fcs/include/fcs_maint_params.h`
 
@@ -4068,6 +4123,7 @@ Generated from 112 files: every `#define` at file level (include guards and macr
 | `LOG_US_PER_CS` | `10000u` |  |  | Time stamp unit of a record: 10 ms per count |
 | `LOG_CS_PER_S` | `100u` |  |  | Time stamp counts per second |
 | `FCS_DETAIL_ANY` | `0xFFu` | `255` |  | Fault detail that matches any detail when asking whether a fault is active |
+| `MNT_STATUS_FAULT_LINES` | `(LNP_MAINT_RSP_DEPTH - 4u)` | `44` |  | Fault lines of the status reply at most, count |
 
 #### `apps/fcs/include/fcs_nav_params.h`
 
@@ -4329,7 +4385,7 @@ Generated from 112 files: every `#define` at file level (include guards and macr
 | `NR_HIGH` | `108.0f` |  | % | Rotor speed high warning |
 | `ACT_TRACK_ERR` | `0.15f` |  |  | Servo tracking error that counts as a fault |
 | `FCS_KDEF(name, code, sev, text)` | `{ FCS_FAULT_KCODE(code), (azos_u8)(sev), #name, (text) },` |  |  | The FCS catalogue as the application catalogue of AZOS, each code at FCS_FAULT_KCODE |
-| `FCS_KFITS(name, code, sev, text)` | `AZOS_STATIC_ASSERT((code) <= (AZOS_FAULT_APP_LAST - AZOS_FAULT_APP_FIRST), kfits_##name);` |  |  | Every FCS code lies in the application range of AZOS once placed there |
+| `FCS_KFITS(name, code, sev, text)` | `AZOS_STATIC_ASSERT((code) <= (AZOS_FAULT_APP_LAST - AZOS_FAULT_APP_FIRST), kfits_##name); AZOS_STATIC_ASSERT((code) < (FLR_OCC_SCALE / FLR_DETAIL_SCALE), kclr_##name);` |  |  | Every FCS code lies in the application range of AZOS once placed there, and fits the code field of an FLT_FAULT_CLEARED detail |
 | `FCS_KCOUNT` | `(sizeof(k_catalogue) / sizeof(k_catalogue[0]))` |  |  | Entries of the FCS catalogue |
 | `SCRUB_WORDS` | `16u` |  |  | Words of the background RAM test region |
 
@@ -5873,7 +5929,7 @@ None.
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 63 headers: 97 enumerations with 835 members. A member without a value in the source has the previous value plus one.
+Generated from 65 headers: 97 enumerations with 835 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5993,7 +6049,7 @@ Generated from 63 headers: 97 enumerations with 835 members. A member without a 
 | `FLT_PBIT_IO` | `7` | PBIT: input/output wrap-around test failed. |
 | `FLT_PBIT_CCDL` | `8` | PBIT: a CCDL partner did not answer within 3 s (recorded, not a failure). |
 | `FLT_PBIT_SENSORS` | `9` | PBIT: one of this lane's own IMU, AHRS, inceptor, rotor-speed or servo-position sensors was not valid within 3 s. |
-| `FLT_FAULT_CLEARED` | `10` | A fault written to the fault log since power-up is no longer detected. Detail: code of the fault \* 256 + its detail. |
+| `FLT_FAULT_CLEARED` | `10` | A fault written to the fault log since power-up is no longer detected. Detail: occurrences of the fault since P2 started (saturated at 255) \* 8388608 + its code \* 256 + its detail (FLR_OCC_SCALE, FLR_DETAIL_SCALE). |
 | `FLT_SENSOR` | `20` | Sensor. Detail: group \* 16 + lane. |
 | `FLT_INPUT` | `21` | Input. Detail: input \* 16 + lane. |
 | `FLT_CCDL_LINK` | `30` | CCDL link. Detail: lane. |

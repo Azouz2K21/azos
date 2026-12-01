@@ -1378,12 +1378,18 @@ event (an AZOS health-monitor event, a BIT step). The macro adds the place of th
 | Event | Record in the AZOS fault log |
 |---|---|
 | first detection of (code, detail) since power-up or since `clearlog` | the fault's code, with its detail |
-| the same fault no longer detected, the first time after that | `FLT_FAULT_CLEARED` (INFO), detail = code * 256 + detail |
+| the same fault no longer detected, the first time after that | `FLT_FAULT_CLEARED` (INFO), detail = occurrences * 8388608 + code * 256 + detail (`FLR_OCC_SCALE`, `FLR_DETAIL_SCALE`; occurrences saturate at 255) |
 | the fault stays detected, or comes and goes again | none (the P2 table follows it) |
 | `FCS_FAULT_EVENT` | the detection only, never a clear |
 | a new fault when the P2 table (48 faults) is full | the fault's code; AZOS logs it once per code and source |
 
-So a fault that persists or chatters writes at most two records per power cycle. The state of an
+So a fault that persists or chatters writes at most two records per power cycle. Its
+intermittency is not lost: the P2 table counts every detection of each fault since P2 started
+(`fcs_fault_entry_t.occurrences`, a re-detection after a clear counts) with the frame of the last
+one (`last_frame`). The maintenance `status` command lists every tracked fault as
+`ACTIVE|INACTIVE <name> (<code>/<detail>) COUNT <n> LAST T+<s>s`, and the clear record carries
+the count at the time it is written (so after a `clearlog` it shows how often the fault came
+back before). The state of an
 FCS fault is the P2 table's: after writing a tracked fault's record, `fcs_fault_report` clears the
 code from AZOS's active-fault table, so that the kernel's de-duplication (by code and source) never
 hides the record of another detail of the same code. `fcs_fault_set(p2, code, detail, active)`

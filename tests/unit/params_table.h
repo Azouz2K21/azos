@@ -17,6 +17,8 @@
 #include "fcs_filter_params.h"
 #include "fcs_fms_params.h"
 #include "fcs_guid_params.h"
+#include "fcs_health_params.h"
+#include "fcs_lane_params.h"
 #include "fcs_maint_params.h"
 #include "fcs_nav_params.h"
 #include "bus_params.h"
@@ -362,6 +364,49 @@ static const prm_row_t k_param_rows[] = {
     { "GUI_K_PSI_I", (double)(GUI_K_PSI_I), 0.07999999821186066, -1.0e308, 1.0e308, 1 },
     { "GUI_PSI_I_BAND", (double)(GUI_PSI_I_BAND), 0.0872664600610733, -1.0e308, 1.0e308, 1 },
     { "GUI_PHI_TRIM_MAX", (double)(GUI_PHI_TRIM_MAX), 0.0872664600610733, -1.0e308, 1.0e308, 1 },
+    { "FLR_DETAIL_SCALE", (double)(FLR_DETAIL_SCALE), 256.0, 256.0, 256.0, 0 },
+    { "FLR_OCC_SCALE", (double)(FLR_OCC_SCALE), 8388608.0, 8388608.0, 8388608.0, 0 },
+    { "FLR_OCC_MAX", (double)(FLR_OCC_MAX), 255.0, 255.0, 255.0, 0 },
+    { "LNP_P0_TICKS", (double)(LNP_P0_TICKS), 31.0, 0.0, 1023.0, 0 },
+    { "LNP_P1_TICKS", (double)(LNP_P1_TICKS), 96.0, 0.0, 1023.0, 0 },
+    { "LNP_P2_TICKS", (double)(LNP_P2_TICKS), 384.0, 0.0, 1023.0, 0 },
+    { "LNP_P3_TICKS", (double)(LNP_P3_TICKS), 512.0, 0.0, 1023.0, 0 },
+    { "LNP_HM_SEQUENCE_RESET", (double)(LNP_HM_SEQUENCE_RESET), 2.0, 1.0, 255.0, 0 },
+    { "LNP_HM_APPLICATION_RESTART", (double)(LNP_HM_APPLICATION_RESTART), 3.0, 1.0, 255.0, 0 },
+    { "LNP_MASK_EVEN", (double)(LNP_MASK_EVEN), 21845.0, 0.0, 65535.0, 0 },
+    { "LNP_MASK_ODD", (double)(LNP_MASK_ODD), 43690.0, 0.0, 65535.0, 0 },
+    { "LNP_TICK_INPUT", (double)(LNP_TICK_INPUT), 0.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_VOTE", (double)(LNP_TICK_VOTE), 1.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_NAV", (double)(LNP_TICK_NAV), 1.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_MODES", (double)(LNP_TICK_MODES), 2.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_GUIDANCE", (double)(LNP_TICK_GUIDANCE), 2.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_CLAW", (double)(LNP_TICK_CLAW), 3.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_OUTPUT", (double)(LNP_TICK_OUTPUT), 4.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_ENGINE", (double)(LNP_TICK_ENGINE), 5.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_ENG_MON", (double)(LNP_TICK_ENG_MON), 6.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_HEALTH", (double)(LNP_TICK_HEALTH), 7.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_BIT", (double)(LNP_TICK_BIT), 8.0, 0.0, 9.0, 0 },
+    { "LNP_TICK_IO", (double)(LNP_TICK_IO), 9.0, 0.0, 9.0, 0 },
+    { "LNP_BUDGET_INPUT_US", (double)(LNP_BUDGET_INPUT_US), 300.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_VOTE_US", (double)(LNP_BUDGET_VOTE_US), 300.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_NAV_US", (double)(LNP_BUDGET_NAV_US), 250.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_MODES_US", (double)(LNP_BUDGET_MODES_US), 250.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_GUIDANCE_US", (double)(LNP_BUDGET_GUIDANCE_US), 300.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_CLAW_US", (double)(LNP_BUDGET_CLAW_US), 500.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_OUTPUT_US", (double)(LNP_BUDGET_OUTPUT_US), 500.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_ENGINE_US", (double)(LNP_BUDGET_ENGINE_US), 500.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_ENG_MON_US", (double)(LNP_BUDGET_ENG_MON_US), 400.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_CBIT_US", (double)(LNP_BUDGET_CBIT_US), 350.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_FAULTS_US", (double)(LNP_BUDGET_FAULTS_US), 350.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_BIT_US", (double)(LNP_BUDGET_BIT_US), 500.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_IO_US", (double)(LNP_BUDGET_IO_US), 500.0, 1.0, 625.0, 0 },
+    { "LNP_BUDGET_OS_HEALTH_US", (double)(LNP_BUDGET_OS_HEALTH_US), 250.0, 1.0, 625.0, 0 },
+    { "LNP_REFRESH_CTRL_US", (double)(LNP_REFRESH_CTRL_US), 30000.0, 1.0, 4294967295.0, 0 },
+    { "LNP_REFRESH_STATUS_US", (double)(LNP_REFRESH_STATUS_US), 50000.0, 1.0, 4294967295.0, 0 },
+    { "LNP_REFRESH_TLM_HEALTH_US", (double)(LNP_REFRESH_TLM_HEALTH_US), 100000.0, 1.0, 4294967295.0, 0 },
+    { "LNP_MAINT_REQ_DEPTH", (double)(LNP_MAINT_REQ_DEPTH), 4.0, 1.0, 65535.0, 0 },
+    { "LNP_MAINT_RSP_DEPTH", (double)(LNP_MAINT_RSP_DEPTH), 48.0, 8.0, 65535.0, 0 },
+    { "LNP_PROC_STACK_BYTES", (double)(LNP_PROC_STACK_BYTES), 8192.0, 1.0, 4294967295.0, 0 },
     { "LOG_MAGIC", (double)(LOG_MAGIC), 1279679041.0, 0.0, 4294967295.0, 0 },
     { "LOG_VERSION", (double)(LOG_VERSION), 2.0, 0.0, 4294967295.0, 0 },
     { "LOG_VERSION_V1", (double)(LOG_VERSION_V1), 1.0, 0.0, 4294967295.0, 0 },
@@ -374,6 +419,7 @@ static const prm_row_t k_param_rows[] = {
     { "LOG_US_PER_CS", (double)(LOG_US_PER_CS), 10000.0, 0.0, 4294967295.0, 0 },
     { "LOG_CS_PER_S", (double)(LOG_CS_PER_S), 100.0, 0.0, 4294967295.0, 0 },
     { "FCS_DETAIL_ANY", (double)(FCS_DETAIL_ANY), 255.0, 0.0, 4294967295.0, 0 },
+    { "MNT_STATUS_FAULT_LINES", (double)(MNT_STATUS_FAULT_LINES), 44.0, 1.0, 255.0, 0 },
     { "FNP_DELAY", (double)(FNP_DELAY), 16.0, 0.0, 4294967295.0, 0 },
     { "FNP_KV", (double)(FNP_KV), 0.800000011920929, -1.0e308, 1.0e308, 1 },
     { "FNP_KPV", (double)(FNP_KPV), 0.10000000149011612, -1.0e308, 1.0e308, 1 },
@@ -2068,6 +2114,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2016u
+#define PRM_ROWS 2060u
 
 #endif /* PARAMS_TABLE_H */

@@ -79,14 +79,18 @@ void fcs_p2_init(void *arg, azos_start_t start)
 #define FCS_KDEF(name, code, sev, text) { FCS_FAULT_KCODE(code), (azos_u8)(sev), #name, (text) },
 static const azos_fault_def_t k_catalogue[] = { FCS_FAULTS(FCS_KDEF) };
 
-/** Every FCS code lies in the application range of AZOS once placed there. */
-#define FCS_KFITS(name, code, sev, text) \
-    AZOS_STATIC_ASSERT((code) <= (AZOS_FAULT_APP_LAST - AZOS_FAULT_APP_FIRST), kfits_##name);
+/** Every FCS code lies in the application range of AZOS once placed there, and fits the code
+ *  field of an FLT_FAULT_CLEARED detail. */
+#define FCS_KFITS(name, code, sev, text)                                                    \
+    AZOS_STATIC_ASSERT((code) <= (AZOS_FAULT_APP_LAST - AZOS_FAULT_APP_FIRST), kfits_##name); \
+    AZOS_STATIC_ASSERT((code) < (FLR_OCC_SCALE / FLR_DETAIL_SCALE), kclr_##name);
 FCS_FAULTS(FCS_KFITS)
 
 /** Entries of the FCS catalogue. */
 #define FCS_KCOUNT (sizeof(k_catalogue) / sizeof(k_catalogue[0]))
 AZOS_STATIC_ASSERT(FCS_KCOUNT <= AZOS_MAX_APP_FAULTS, fcs_catalogue_size);
+/** The detail byte of an FLT_FAULT_CLEARED detail holds every fault detail. */
+AZOS_STATIC_ASSERT(FLR_DETAIL_SCALE == ((azos_u32)AZOS_U8_MAX + 1u), fcs_clear_detail);
 
 /**
  * @brief The FCS fault catalogue in the form AZOS takes as an application catalogue.
@@ -199,8 +203,13 @@ static fcs_fault_entry_t *tracked(fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail
  *      and has not been queued for the fault log since power-up or the last clearing of the log.
  * @llr LLR-FCS-HLT-707 When a tracked fault queued for the fault log becomes inactive for the first
  *      time since, fcs_fault_report shall write an AZOS record of FLT_FAULT_CLEARED whose detail
- *      is the fault's code * (AZOS_U8_MAX + 1) + its detail, and write no other clear record of
- *      that fault until the fault log is cleared.
+ *      is its occurrences (LLR-FCS-HLT-711, at most FLR_OCC_MAX) * FLR_OCC_SCALE + the fault's
+ *      code * FLR_DETAIL_SCALE + its detail, and write no other clear record of that fault until
+ *      the fault log is cleared.
+ * @llr LLR-FCS-HLT-711 Each time a tracked fault becomes active, fcs_fault_report shall count the
+ *      occurrence (fcs_fault_entry_t.occurrences, saturating at AZOS_U16_MAX) and keep the P2
+ *      frame count (uptime_frames) as the time of its last occurrence, whether a record is
+ *      written or not.
  * @llr LLR-FCS-HLT-708 An active fault that the full fault table cannot track shall be recorded
  *      with azos_fault_raise without releasing its code, so that AZOS logs it once per code and
  *      source.
@@ -211,6 +220,12 @@ void fcs_fault_report(fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail, azos_bool 
 {
     fcs_fault_entry_t *f = tracked(p2, code, detail, active);
     if (f != NULL) {
+        if (active && !f->active) {
+            if (f->occurrences < AZOS_U16_MAX) {
+                f->occurrences++;
+            }
+            f->last_frame = p2->uptime_frames;
+        }
         if (active && !f->active && !f->logged) {
             kernel_record(p2->os, code, (azos_s32)detail, site);
             f->cleared = AZOS_FALSE;
@@ -220,8 +235,9 @@ void fcs_fault_report(fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail, azos_bool 
                 f->logged = AZOS_TRUE;
             }
         } else if (!active && f->active && f->logged && !f->cleared) {
+            azos_u32 occ = (f->occurrences < FLR_OCC_MAX) ? f->occurrences : FLR_OCC_MAX;
             kernel_record(p2->os, FLT_FAULT_CLEARED,
-                          (azos_s32)(((azos_u32)code * ((azos_u32)AZOS_U8_MAX + 1u)) + detail),
+                          (azos_s32)((occ * FLR_OCC_SCALE) + ((azos_u32)code * FLR_DETAIL_SCALE) + detail),
                           site);
             f->cleared = AZOS_TRUE;
         } else {

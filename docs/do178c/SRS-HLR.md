@@ -2692,9 +2692,13 @@ described in `docs/design/noise-models.md`.
   file, function and line of the detection point and the detail. A record shall be written when
   a fault is detected for the first time since power-up or since the fault log was cleared, and
   one FLT_FAULT_CLEARED record when that fault is then no longer detected; a fault that stays
-  detected, or comes back, shall not be written again until the fault log is cleared.
+  detected, or comes back, shall not be written again until the fault log is cleared. The P2
+  fault table shall count every detection of each fault since P2 started and keep the time of the
+  last; the maintenance status shall report both, and the FLT_FAULT_CLEARED record shall carry
+  the count.
 - **Rationale:** Maintenance must know when, where and by which partition and process each
   fault of the flight software was detected, in the same log and format as the kernel's, without
-  a fault that persists or chatters filling the log.
+  a fault that persists or chatters filling the log; the count keeps an intermittent fault
+  visible although it is written once.
 - **Allocation:** P2 (fcs_health, fcs_lane, fcs_maint)
 - **DAL:** B

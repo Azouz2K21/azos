@@ -614,9 +614,13 @@ static bool parse_num(const char *w, float *out)
  * @brief Reply with the lane status.
  *
  * @llr LLR-FCS-MNT-015 The status command shall reply with the lane, lane state, health,
- *      power-up and initiated BIT status, maintenance mode, flight phase, the active faults
- *      (name, code and detail) and END.
- * @trace HLR-FCS-082
+ *      power-up and initiated BIT status, maintenance mode, flight phase, the tracked faults and
+ *      END.
+ * @llr LLR-FCS-MNT-701 The status reply shall give one line per tracked fault, at most
+ *      MNT_STATUS_FAULT_LINES: ACTIVE or INACTIVE, its name, code and detail, its occurrences
+ *      (LLR-FCS-HLT-711) and the time since P2 started of the last one in seconds; and, when more
+ *      faults are tracked, a line with their number.
+ * @trace HLR-FCS-082, HLR-FCS-215
  */
 static void cmd_status(fcs_lane_t *l)
 {
@@ -652,19 +656,27 @@ static void cmd_status(fcs_lane_t *l)
     put_s(&ln, p2->fcs_ok ? phase_name(p2->fcs.phase) : "?");
     fcs_maint_reply(l, buf);
 
-    for (i = 0u; i < p2->n_faults; i++) {
+    for (i = 0u; (i < p2->n_faults) && (i < MNT_STATUS_FAULT_LINES); i++) {
         const fcs_fault_entry_t *f = &p2->faults[i];
-        if (f->active) {
-            ln.len = 0u;
-            put_s(&ln, "ACTIVE ");
-            put_s(&ln, fcs_fault_name(f->code));
-            put_s(&ln, " (");
-            put_u(&ln, f->code);
-            put_s(&ln, "/");
-            put_u(&ln, f->detail);
-            put_s(&ln, ")");
-            fcs_maint_reply(l, buf);
-        }
+        ln.len = 0u;
+        put_s(&ln, f->active ? "ACTIVE " : "INACTIVE ");
+        put_s(&ln, fcs_fault_name(f->code));
+        put_s(&ln, " (");
+        put_u(&ln, f->code);
+        put_s(&ln, "/");
+        put_u(&ln, f->detail);
+        put_s(&ln, ") COUNT ");
+        put_u(&ln, f->occurrences);
+        put_s(&ln, " LAST T+");
+        put_u(&ln, f->last_frame / FCS_RATE_HZ);
+        put_s(&ln, "s");
+        fcs_maint_reply(l, buf);
+    }
+    if (p2->n_faults > i) {
+        ln.len = 0u;
+        put_s(&ln, "FAULTS NOT LISTED ");
+        put_u(&ln, (azos_u32)p2->n_faults - (azos_u32)i);
+        fcs_maint_reply(l, buf);
     }
     fcs_maint_reply(l, "END");
 }

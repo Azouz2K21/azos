@@ -1,7 +1,8 @@
 /* GENERATED from params/fcs_maint.ini by tools/gen_params.py - do not edit. */
 /**
  * @file fcs_maint_params.h
- * @brief Parameters of the NVM fault log (fcs_maint.c), each with its unit and source.
+ * @brief Parameters of the NVM fault log and of the maintenance replies (fcs_maint.c), each with
+ *        its unit and source.
  *
  * Source "layout" means the value is fixed by the fault-log format in NVM (version LOG_VERSION,
  * docs/icd/avionics-buses.md, section "Fault log in NVM"); "sized" means chosen here for the
@@ -17,6 +18,9 @@
  */
 #ifndef FCS_MAINT_PARAMS_H
 #define FCS_MAINT_PARAMS_H
+
+#include "fcs_lane_params.h"
+#include "azos/azos_types.h"
 
 /* ---- Fault log ------------------------------------------------------------------------------- */
 
@@ -106,5 +110,20 @@
  * Source: assumed. Status: assumed.
  */
 #define FCS_DETAIL_ANY 0xFFu
+
+/* ---- Maintenance replies --------------------------------------------------------------------- */
+
+/**
+ * Fault lines of the status reply at most, count.
+ *
+ * The reply queue (maint_rsp) holds LNP_MAINT_RSP_DEPTH lines: the two status lines, the line of
+ * faults not listed and END take the other four. Valid range 1 .. 255 count. Source: design:
+ * control-law-design.md 2.4.
+ */
+#define MNT_STATUS_FAULT_LINES (LNP_MAINT_RSP_DEPTH - 4u)
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((MNT_STATUS_FAULT_LINES) >= 1u) && ((MNT_STATUS_FAULT_LINES) <= 255u), prm_MNT_STATUS_FAULT_LINES);
 
 #endif /* FCS_MAINT_PARAMS_H */
