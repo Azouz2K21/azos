@@ -4243,7 +4243,7 @@ Source: [apps/fcs/src/fcs_act_health.c](../../apps/fcs/src/fcs_act_health.c)
 
 For a channel with data, each latched MCE BIT bit shall set its own fault while reported in a valid MCE state: CMD_TIMEOUT FLT_MCE_CMD_TIMEOUT, CMD_INVALID FLT_MCE_CMD_INVALID, LVDT FLT_MCE_LVDT, COIL_OPEN FLT_MCE_COIL_OPEN, COIL_SHORT FLT_MCE_COIL_SHORT, PWR_STAGE FLT_MCE_PWR_STAGE, ISENSE FLT_MCE_ISENSE, OVERTEMP FLT_MCE_OVERTEMP, UNDERVOLT FLT_MCE_UNDERVOLT, TEMP_WARN FLT_MCE_TEMP_WARN and PBIT FLT_MCE_PBIT, with detail actuator * 16 + lane.
 
-- Function: [`channel_faults`](../../apps/fcs/src/fcs_act_health.c#L31)
+- Function: [`channel_faults`](../../apps/fcs/src/fcs_act_health.c#L34)
 - Parent HLRs: [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-182](SRS-HLR.md#hlr-fcs-182-mce-self-test-at-power-up)
 - Verified by: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273)
 
@@ -4251,7 +4251,7 @@ For a channel with data, each latched MCE BIT bit shall set its own fault while 
 
 For a channel with data, the findings of its lane shall set their own faults: HALT FLT_MCE_HALT, BUS FLT_MCE_BUS_LOSS, INVALID FLT_MCE_STATUS_INVALID, LOST FLT_MCE_NO_STATUS and FFIGHT FLT_ACT_FORCE_FIGHT.
 
-- Function: [`channel_faults`](../../apps/fcs/src/fcs_act_health.c#L31)
+- Function: [`channel_faults`](../../apps/fcs/src/fcs_act_health.c#L34)
 - Parent HLRs: [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-182](SRS-HLR.md#hlr-fcs-182-mce-self-test-at-power-up)
 - Verified by: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273)
 
@@ -4259,7 +4259,7 @@ For a channel with data, the findings of its lane shall set their own faults: HA
 
 With a fresh FCS status, each actuator finding shall set its own fault: JAM FLT_ACT_RAM_JAM, SPOOL FLT_ACT_SPOOL_JAM, NOCHAN FLT_ACT_NO_CHANNEL (detail actuator), BYP1 FLT_ACT_BYPASS1 and BYP2 FLT_ACT_BYPASS2 (detail actuator); then each channel with data shall be checked as in LLR-FCS-ACT-030 and LLR-FCS-ACT-031.
 
-- Function: [`fcs_act_cbit`](../../apps/fcs/src/fcs_act_health.c#L63)
+- Function: [`fcs_act_cbit`](../../apps/fcs/src/fcs_act_health.c#L66)
 - Parent HLRs: [HLR-FCS-178](SRS-HLR.md#hlr-fcs-178-actuator-monitors), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes)
 - Verified by: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273)
 
@@ -4267,7 +4267,7 @@ With a fresh FCS status, each actuator finding shall set its own fault: JAM FLT_
 
 ACT <actuator> FAIL shall be shown while the actuator is jammed, has no engaged channel while this lane is engaged, or, in flight, has both bypass valves open.
 
-- Function: [`fcs_act_cas`](../../apps/fcs/src/fcs_act_health.c#L101)
+- Function: [`fcs_act_cas`](../../apps/fcs/src/fcs_act_health.c#L104)
 - Parent HLRs: [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert)
 - Verified by: [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L349)
 
@@ -4275,7 +4275,7 @@ ACT <actuator> FAIL shall be shown while the actuator is jammed, has no engaged 
 
 ACT <actuator> DEGRADED shall be shown, when ACT <actuator> FAIL is not, while its main control valve slide is jammed, a bypass valve is open with pressure, or a channel with data reports a failing MCE BIT bit (HAL_MCE_BIT_FAILING) in a valid state or a halt, bus-loss, invalid-status, lost-status or force-fight finding. A channel that is only disengaged (lane disengaged, standby) shall not raise it.
 
-- Function: [`fcs_act_cas`](../../apps/fcs/src/fcs_act_health.c#L101)
+- Function: [`fcs_act_cas`](../../apps/fcs/src/fcs_act_health.c#L104)
 - Parent HLRs: [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert)
 - Verified by: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273)
 
@@ -4287,7 +4287,7 @@ Source: [apps/fcs/src/fcs_bit.c](../../apps/fcs/src/fcs_bit.c)
 
 The processor test shall pass when the CRC-32 of "123456789" is 0xCBF43926, integer exclusive-or, shift, multiply and divide give their known results, and 1.5 x 2 = 3 and 1 / 4 = 0.25 in single precision.
 
-- Function: [`cpu_test`](../../apps/fcs/src/fcs_bit.c#L29)
+- Function: [`cpu_test`](../../apps/fcs/src/fcs_bit.c#L32)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
 - Verified by: *no test yet*
 
@@ -4295,7 +4295,7 @@ The processor test shall pass when the CRC-32 of "123456789" is 0xCBF43926, inte
 
 ram_read shall return the given word of the lane's RAM test region.
 
-- Function: [`ram_read`](../../apps/fcs/src/fcs_bit.c#L52)
+- Function: [`ram_read`](../../apps/fcs/src/fcs_bit.c#L55)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
 - Verified by: *no test yet*
 
@@ -4303,7 +4303,7 @@ ram_read shall return the given word of the lane's RAM test region.
 
 ram_write shall write the given word of the lane's RAM test region.
 
-- Function: [`ram_write`](../../apps/fcs/src/fcs_bit.c#L64)
+- Function: [`ram_write`](../../apps/fcs/src/fcs_bit.c#L67)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
 - Verified by: *no test yet*
 
@@ -4311,7 +4311,7 @@ ram_write shall write the given word of the lane's RAM test region.
 
 The RAM test shall pass when the HAL RAM test passes and the March C- test of the P2 test region finds no fault.
 
-- Function: [`ram_test`](../../apps/fcs/src/fcs_bit.c#L77)
+- Function: [`ram_test`](../../apps/fcs/src/fcs_bit.c#L80)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit)
 - Verified by: *no test yet*
 
@@ -4319,7 +4319,7 @@ The RAM test shall pass when the HAL RAM test passes and the March C- test of th
 
 The program memory test shall pass when the HAL returns OK and the computed program CRC equals the expected one.
 
-- Function: [`rom_test`](../../apps/fcs/src/fcs_bit.c#L92)
+- Function: [`rom_test`](../../apps/fcs/src/fcs_bit.c#L95)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit)
 - Verified by: *no test yet*
 
@@ -4327,7 +4327,7 @@ The program memory test shall pass when the HAL returns OK and the computed prog
 
 The NVM test shall write the patterns 0xA5C3 0F96 and its complement to the test word and pass when both read back unchanged.
 
-- Function: [`nvm_test`](../../apps/fcs/src/fcs_bit.c#L106)
+- Function: [`nvm_test`](../../apps/fcs/src/fcs_bit.c#L109)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
 - Verified by: *no test yet*
 
@@ -4335,7 +4335,7 @@ The NVM test shall write the patterns 0xA5C3 0F96 and its complement to the test
 
 A power-up BIT failure shall set the status FAIL, record the failing check and raise its fault.
 
-- Function: [`pbit_fail`](../../apps/fcs/src/fcs_bit.c#L129)
+- Function: [`pbit_fail`](../../apps/fcs/src/fcs_bit.c#L132)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
 - Verified by: *no test yet*
 
@@ -4343,7 +4343,7 @@ A power-up BIT failure shall set the status FAIL, record the failing check and r
 
 The power-up BIT shall run, one step each FCS_BIT_PBIT_STEP_FRAMES frames, the processor, RAM, program memory, configuration CRC, NVM, watchdog and I/O wrap-around tests; the first failing test shall end the BIT with FAIL.
 
-- Function: [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L150)
+- Function: [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L153)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
 - Verified by: *no test yet*
 
@@ -4351,7 +4351,7 @@ The power-up BIT shall run, one step each FCS_BIT_PBIT_STEP_FRAMES frames, the p
 
 In triplex operation the BIT shall then wait up to FCS_BIT_PBIT_WAIT_FRAMES for healthy CCDL links to both other lanes; a timeout shall raise the CCDL fault without failing the BIT.
 
-- Function: [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L150)
+- Function: [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L153)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
 - Verified by: *no test yet*
 
@@ -4359,7 +4359,7 @@ In triplex operation the BIT shall then wait up to FCS_BIT_PBIT_WAIT_FRAMES for 
 
 The BIT shall then wait up to FCS_BIT_PBIT_WAIT_FRAMES for this lane's IMU, AHRS, inceptor, rotor-speed and servo-position data to be valid, and fail on a timeout; otherwise it shall end with PASS.
 
-- Function: [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L150)
+- Function: [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L153)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
 - Verified by: *no test yet*
 
@@ -4367,7 +4367,7 @@ The BIT shall then wait up to FCS_BIT_PBIT_WAIT_FRAMES for this lane's IMU, AHRS
 
 The initiated BIT shall start only on the ground with the rotor below 5 %, both engines OFF, the power-up BIT passed and no IBIT running; otherwise the request shall be rejected with a maintenance reply giving the reason.
 
-- Function: [`fcs_bit_ibit_start`](../../apps/fcs/src/fcs_bit.c#L213)
+- Function: [`fcs_bit_ibit_start`](../../apps/fcs/src/fcs_bit.c#L215)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
 - Verified by: *no test yet*
 
@@ -4375,7 +4375,7 @@ The initiated BIT shall start only on the ground with the rotor below 5 %, both 
 
 The end of IBIT shall release the servos and the engage relay, set the result, log an IBIT failure with the failing step, and send the result as a maintenance reply.
 
-- Function: [`ibit_end`](../../apps/fcs/src/fcs_bit.c#L250)
+- Function: [`ibit_end`](../../apps/fcs/src/fcs_bit.c#L252)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit)
 - Verified by: *no test yet*
 
@@ -4383,7 +4383,7 @@ The end of IBIT shall release the servos and the engage relay, set the result, l
 
 For each lane in turn for FCS_ACT_IBIT_SLOT_FRAMES, only that lane's MCE channels shall be engaged (ibit_solo) and every actuator commanded to FCS_ACT_IBIT_STROKE for FCS_ACT_IBIT_CHECK_FRAMES, then to 0; at FCS_ACT_IBIT_CHECK_FRAMES an actuator more than FCS_ACT_IBIT_TOL from the command shall log FLT_ACT_IBIT_CHANNEL (actuator * 16 + lane) and end IBIT with FAIL. After the three lanes the servos shall be released and the engage step started.
 
-- Function: [`ibit_channels`](../../apps/fcs/src/fcs_bit.c#L275)
+- Function: [`ibit_channels`](../../apps/fcs/src/fcs_bit.c#L276)
 - Parent HLRs: [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
 - Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560)
 
@@ -4543,7 +4543,7 @@ Source: [apps/fcs/src/fcs_cond.c](../../apps/fcs/src/fcs_cond.c)
 
 fcs_bq_lowpass shall set the coefficients of a second-order Butterworth low-pass of cut-off fc at sample rate fs by the bilinear transform with frequency prewarping (unity gain at 0 Hz).
 
-- Function: [`fcs_bq_lowpass`](../../apps/fcs/src/fcs_cond.c#L30)
+- Function: [`fcs_bq_lowpass`](../../apps/fcs/src/fcs_cond.c#L33)
 - Parent HLRs: [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning)
 - Verified by: [`t_fcs_filters`](../../tests/unit/test_noise.c#L195)
 
@@ -4551,7 +4551,7 @@ fcs_bq_lowpass shall set the coefficients of a second-order Butterworth low-pass
 
 fcs_bq_notch shall set the coefficients of a second-order notch of centre f0 and quality factor q at sample rate fs by the bilinear transform with prewarping (zero gain at f0, unity gain at 0 Hz and at the Nyquist frequency).
 
-- Function: [`fcs_bq_notch`](../../apps/fcs/src/fcs_cond.c#L49)
+- Function: [`fcs_bq_notch`](../../apps/fcs/src/fcs_cond.c#L52)
 - Parent HLRs: [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning)
 - Verified by: [`t_fcs_filters`](../../tests/unit/test_noise.c#L195)
 
@@ -4559,7 +4559,7 @@ fcs_bq_notch shall set the coefficients of a second-order notch of centre f0 and
 
 fcs_bq_run shall compute y = b0 x + b1 x1 + b2 x2 - a1 y1 - a2 y2 and shift the past values; on the first sample after a reset it shall first set the past inputs to x and the past outputs to the steady-state output for x.
 
-- Function: [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L70)
+- Function: [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L73)
 - Parent HLRs: [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning), [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity)
 - Verified by: [`t_fcs_filters`](../../tests/unit/test_noise.c#L195)
 
@@ -4567,7 +4567,7 @@ fcs_bq_run shall compute y = b0 x + b1 x1 + b2 x2 - a1 y1 - a2 y2 and shift the 
 
 When the output is not finite, fcs_bq_run shall reset the section, return the input and report the failure through its return flag.
 
-- Function: [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L70)
+- Function: [`fcs_bq_run`](../../apps/fcs/src/fcs_cond.c#L73)
 - Parent HLRs: [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning), [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity)
 - Verified by: [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219)
 
@@ -4575,7 +4575,7 @@ When the output is not finite, fcs_bq_run shall reset the section, return the in
 
 fcs_air_cas shall return a0 sqrt(5 ((qc / p0 + 1)^(2/7) - 1)) for a positive impact pressure qc (Saint-Venant, subsonic) and 0 otherwise.
 
-- Function: [`fcs_air_cas`](../../apps/fcs/src/fcs_cond.c#L104)
+- Function: [`fcs_air_cas`](../../apps/fcs/src/fcs_cond.c#L107)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures)
 - Verified by: [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246)
 
@@ -4583,7 +4583,7 @@ fcs_air_cas shall return a0 sqrt(5 ((qc / p0 + 1)^(2/7) - 1)) for a positive imp
 
 fcs_air_alt shall return the ISA troposphere pressure altitude 44330.77 (1 - (ps / p0)^0.190263) m.
 
-- Function: [`fcs_air_alt`](../../apps/fcs/src/fcs_cond.c#L120)
+- Function: [`fcs_air_alt`](../../apps/fcs/src/fcs_cond.c#L123)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures)
 - Verified by: [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246)
 
@@ -4591,7 +4591,7 @@ fcs_air_alt shall return the ISA troposphere pressure altitude 44330.77 (1 - (ps
 
 fcs_air_mach shall return sqrt(5 ((qc / ps + 1)^(2/7) - 1)) for positive qc and ps, and 0 otherwise.
 
-- Function: [`fcs_air_mach`](../../apps/fcs/src/fcs_cond.c#L132)
+- Function: [`fcs_air_mach`](../../apps/fcs/src/fcs_cond.c#L135)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures)
 - Verified by: [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246)
 
@@ -4599,7 +4599,7 @@ fcs_air_mach shall return sqrt(5 ((qc / ps + 1)^(2/7) - 1)) for positive qc and 
 
 persist_step shall add one to the counter (saturating at AZOS_U16_MAX) when the condition holds and set it to 0 otherwise, and return whether it has reached the limit.
 
-- Function: [`persist_step`](../../apps/fcs/src/fcs_cond.c#L150)
+- Function: [`persist_step`](../../apps/fcs/src/fcs_cond.c#L153)
 - Parent HLRs: [HLR-FCS-106](SRS-HLR.md#hlr-fcs-106-imu-health-monitoring)
 - Verified by: [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290)
 
@@ -4607,7 +4607,7 @@ persist_step shall add one to the counter (saturating at AZOS_U16_MAX) when the 
 
 With the IMU read valid, a status word with a saturation or BIT-failure bit shall report CF_IMU_STATUS, a failed self-test CF_IMU_SELFTEST, and a temperature outside FCP_IMU_TEMP_MIN..FCP_IMU_TEMP_MAX (or the status temperature bit) for FCP_IMU_TEMP_PERSIST frames CF_IMU_TEMP; each of these shall clear the IMU valid bit.
 
-- Function: [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L176)
+- Function: [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L179)
 - Parent HLRs: [HLR-FCS-106](SRS-HLR.md#hlr-fcs-106-imu-health-monitoring), [HLR-FCS-107](SRS-HLR.md#hlr-fcs-107-imu-frozen-data-detection)
 - Verified by: [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290)
 
@@ -4615,7 +4615,7 @@ With the IMU read valid, a status word with a saturation or BIT-failure bit shal
 
 A raw IMU sample identical in all six values to the previous one while a voted rate changed by more than FCP_MOVE_RATE or a voted acceleration by more than FCP_MOVE_ACC shall count a frozen frame (any change resets the count); after FCP_IMU_STUCK frozen frames the IMU shall be latched frozen, report CF_IMU_STUCK and have its valid bit cleared.
 
-- Function: [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L176)
+- Function: [`imu_monitor`](../../apps/fcs/src/fcs_cond.c#L179)
 - Parent HLRs: [HLR-FCS-106](SRS-HLR.md#hlr-fcs-106-imu-health-monitoring), [HLR-FCS-107](SRS-HLR.md#hlr-fcs-107-imu-frozen-data-detection)
 - Verified by: [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290)
 
@@ -4623,7 +4623,7 @@ A raw IMU sample identical in all six values to the previous one while a voted r
 
 With the IMU valid and the voted rotor speed valid and at least FCP_NOTCH_NR_MIN, the six IMU values shall pass a notch (quality FCP_NOTCH_Q) at the blade-passage frequency FCP_BLADES x FCP_ROTOR_HZ_100 x NR / 100 (at most FCP_NYQ_MARGIN of the frame rate); below that rotor speed the notch shall be bypassed and reset.
 
-- Function: [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L246)
+- Function: [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L249)
 - Parent HLRs: [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning), [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity)
 - Verified by: [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336)
 
@@ -4631,7 +4631,7 @@ With the IMU valid and the voted rotor speed valid and at least FCP_NOTCH_NR_MIN
 
 After the notch the three accelerations shall pass a second-order Butterworth low-pass at FCP_ACC_LP_HZ.
 
-- Function: [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L246)
+- Function: [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L249)
 - Parent HLRs: [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning), [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity)
 - Verified by: [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336)
 
@@ -4639,7 +4639,7 @@ After the notch the three accelerations shall pass a second-order Butterworth lo
 
 With the voted rotor speed invalid after the first second of operation the notch shall be bypassed and CF_NOTCH_SCHED reported; a non-finite filter output shall report CF_FILTER.
 
-- Function: [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L246)
+- Function: [`imu_filter`](../../apps/fcs/src/fcs_cond.c#L249)
 - Parent HLRs: [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning), [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity)
 - Verified by: [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336)
 
@@ -4647,7 +4647,7 @@ With the voted rotor speed invalid after the first second of operation the notch
 
 With air data read valid, a non-finite static pressure, a static pressure outside FCP_PS_MIN..FCP_PS_MAX or an impact pressure (total minus static) outside FCP_QC_MIN..FCP_QC_MAX shall clear the air-data valid bit at once and, after FCP_PRESS_PERSIST frames, report CF_PRESS_RANGE.
 
-- Function: [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312)
+- Function: [`air_compute`](../../apps/fcs/src/fcs_cond.c#L315)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures), [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
 - Verified by: [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382)
 
@@ -4655,7 +4655,7 @@ With air data read valid, a non-finite static pressure, a static pressure outsid
 
 Otherwise the message shall carry the calibrated airspeed (fcs_air_cas), the pressure altitude (fcs_air_alt) and the pressure vertical speed: the frame-to-frame altitude change over FCS_DT, filtered by a first-order lag of FCP_RATE_TAU (starting at 0).
 
-- Function: [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312)
+- Function: [`air_compute`](../../apps/fcs/src/fcs_cond.c#L315)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures), [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
 - Verified by: [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382)
 
@@ -4663,7 +4663,7 @@ Otherwise the message shall carry the calibrated airspeed (fcs_air_cas), the pre
 
 A pitot or air temperature probe heater current below FCP_HEAT_MIN_A for FCP_HEAT_PERSIST frames shall report CF_PITOT_HEAT or CF_TAT_HEAT.
 
-- Function: [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312)
+- Function: [`air_compute`](../../apps/fcs/src/fcs_cond.c#L315)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures), [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
 - Verified by: [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382)
 
@@ -4671,7 +4671,7 @@ A pitot or air temperature probe heater current below FCP_HEAT_MIN_A for FCP_HEA
 
 An air temperature probe reading that is finite and within FCP_TAT_MIN..FCP_TAT_MAX shall set RAW_TAT_OK; otherwise CF_TAT_RANGE shall be reported.
 
-- Function: [`air_compute`](../../apps/fcs/src/fcs_cond.c#L312)
+- Function: [`air_compute`](../../apps/fcs/src/fcs_cond.c#L315)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures), [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
 - Verified by: [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382)
 
@@ -4679,7 +4679,7 @@ An air temperature probe reading that is finite and within FCP_TAT_MIN..FCP_TAT_
 
 With the magnetometer read valid, a field strength that is not finite or differs from FCP_MAG_F_NOM by more than FCP_MAG_F_TOL of it for FCP_MAG_RANGE_PERSIST frames shall report CF_MAG_RANGE and clear the magnetometer valid bit.
 
-- Function: [`mag_monitor`](../../apps/fcs/src/fcs_cond.c#L373)
+- Function: [`mag_monitor`](../../apps/fcs/src/fcs_cond.c#L376)
 - Parent HLRs: [HLR-FCS-108](SRS-HLR.md#hlr-fcs-108-magnetometer-monitoring)
 - Verified by: [`t_fcs_mag_monitors`](../../tests/unit/test_noise.c#L428)
 
@@ -4687,7 +4687,7 @@ With the magnetometer read valid, a field strength that is not finite or differs
 
 A raw sample identical in all three values to the previous one while a voted field component changed by more than FCP_MOVE_MAG shall count a frozen frame (any change resets the count); after FCP_MAG_STUCK frozen frames the magnetometer shall be latched frozen, report CF_MAG_STUCK and have its valid bit cleared.
 
-- Function: [`mag_monitor`](../../apps/fcs/src/fcs_cond.c#L373)
+- Function: [`mag_monitor`](../../apps/fcs/src/fcs_cond.c#L376)
 - Parent HLRs: [HLR-FCS-108](SRS-HLR.md#hlr-fcs-108-magnetometer-monitoring)
 - Verified by: [`t_fcs_mag_monitors`](../../tests/unit/test_noise.c#L428)
 
@@ -4695,7 +4695,7 @@ A raw sample identical in all three values to the previous one while a voted fie
 
 With the inceptors read valid, each inceptor shall be replaced by the median of its last three raw samples and then pass a second-order Butterworth low-pass at FCP_STICK_LP_HZ; the filters shall start from the first sample.
 
-- Function: [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L432)
+- Function: [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L435)
 - Parent HLRs: [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning), [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity)
 - Verified by: [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451)
 
@@ -4703,7 +4703,7 @@ With the inceptors read valid, each inceptor shall be replaced by the median of 
 
 A frame in which, for any inceptor, the previous raw sample differs from both the sample before it and the current sample by more than FCP_SPIKE_THR in the same direction (a one-sample spike) shall count a spike; more than FCP_SPIKE_MAX spikes in a window of FCP_SPIKE_WINDOW frames shall report CF_INCEPT_SPIKE until the end of the following window.
 
-- Function: [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L432)
+- Function: [`stick_filter`](../../apps/fcs/src/fcs_cond.c#L435)
 - Parent HLRs: [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning), [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity)
 - Verified by: [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451)
 
@@ -4711,7 +4711,7 @@ A frame in which, for any inceptor, the previous raw sample differs from both th
 
 With an engine read valid, its TOT shall pass the lead-lag filter (1 + FCP_TOT_TAU s) / (1 + FCP_TOT_LEAD_F s), discretised by the bilinear transform at the frame rate and started at the first reading; a non-finite output shall reset the filter and report CF_FILTER (LLR-FCS-CND-025).
 
-- Function: [`tot_lead`](../../apps/fcs/src/fcs_cond.c#L498)
+- Function: [`tot_lead`](../../apps/fcs/src/fcs_cond.c#L501)
 - Parent HLRs: [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning), [HLR-FCS-119](SRS-HLR.md#hlr-fcs-119-engine-sensor-conditioning-and-exceedance-persistence)
 - Verified by: [`t_fcs_tot_lead`](../../tests/unit/test_noise.c#L474)
 
@@ -4719,7 +4719,7 @@ With an engine read valid, its TOT shall pass the lead-lag filter (1 + FCP_TOT_T
 
 fcs_cond_input shall clear the frame's conditioning detections and run, in order, the IMU monitors, the IMU filters, the air-data computation, the magnetometer monitors, the inceptor filters and the TOT lag compensation on the message.
 
-- Function: [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L542)
+- Function: [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L545)
 - Parent HLRs: [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning), [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures), [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity)
 - Verified by: [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290)
 
@@ -4727,7 +4727,7 @@ fcs_cond_input shall clear the frame's conditioning detections and run, in order
 
 A non-finite filter output shall report CF_FILTER for FCP_EVENT_HOLD frames from the frame it occurred in.
 
-- Function: [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L542)
+- Function: [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L545)
 - Parent HLRs: [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning), [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures), [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity)
 - Verified by: [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219)
 
@@ -4735,7 +4735,7 @@ A non-finite filter output shall report CF_FILTER for FCP_EVENT_HOLD frames from
 
 hyst_deadband shall leave the centre when |x| exceeds band + hyst, return to it when |x| falls below band, and give 0 at the centre and fcs_deadband(x, band) outside it.
 
-- Function: [`hyst_deadband`](../../apps/fcs/src/fcs_cond.c#L568)
+- Function: [`hyst_deadband`](../../apps/fcs/src/fcs_cond.c#L571)
 - Parent HLRs: [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning)
 - Verified by: [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497)
 
@@ -4743,7 +4743,7 @@ hyst_deadband shall leave the centre when |x| exceeds band + hyst, return to it 
 
 The cyclic and pedal inputs shall be shaped by hyst_deadband into cond.lon, cond.lat and cond.ped; the collective shall leave the detent when |lever - FCP_LEVER_MID| exceeds FCP_DETENT + FCP_DETENT_HYST and return when it falls below FCP_DETENT (cond.coll_out).
 
-- Function: [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L596)
+- Function: [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L599)
 - Parent HLRs: [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce)
 - Verified by: [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497)
 
@@ -4751,7 +4751,7 @@ The cyclic and pedal inputs shall be shaped by hyst_deadband into cond.lon, cond
 
 A voted button shall be passed on only when its lockout count is 0, which then becomes FCP_BTN_LOCKOUT; lockout counts shall decrease by one in every other frame.
 
-- Function: [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L596)
+- Function: [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L599)
 - Parent HLRs: [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce)
 - Verified by: [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497)
 
@@ -4759,7 +4759,7 @@ A voted button shall be passed on only when its lockout count is 0, which then b
 
 A button reported in FCP_BTN_STUCK consecutive frames shall set the stuck detection until it is released.
 
-- Function: [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L596)
+- Function: [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L599)
 - Parent HLRs: [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce)
 - Verified by: [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497)
 
@@ -4767,7 +4767,7 @@ A button reported in FCP_BTN_STUCK consecutive frames shall set the stuck detect
 
 fcs_cond_invalid shall count consecutive frames in which a lane reports a group invalid (reset when it does not) and return true once the count reaches the group's persistence in FCP_INVALID_PERSIST.
 
-- Function: [`fcs_cond_invalid`](../../apps/fcs/src/fcs_cond.c#L645)
+- Function: [`fcs_cond_invalid`](../../apps/fcs/src/fcs_cond.c#L648)
 - Parent HLRs: [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence)
 - Verified by: [`t_fcs_invalid_persistence`](../../tests/unit/test_noise.c#L553)
 
@@ -4775,7 +4775,7 @@ fcs_cond_invalid shall count consecutive frames in which a lane reports a group 
 
 CBIT shall set each conditioning detection of the status message (CF_IMU_STATUS, CF_IMU_TEMP, CF_IMU_STUCK, CF_IMU_SELFTEST, CF_PRESS_RANGE, CF_PITOT_HEAT, CF_TAT_HEAT, CF_TAT_RANGE, CF_MAG_RANGE, CF_MAG_STUCK, CF_FILTER, CF_NOTCH_SCHED, CF_INCEPT_SPIKE) as its own fault code with this lane as detail, each navigation detection (NF_AIRSPEED, NF_BARO_ALT, NF_BARO_VS, NF_HDG, NF_GNSS_REJECT, NF_RESET, NF_BTN_STUCK) as its own fault code with detail 0, and each lane's air temperature probe miscompare as FLT_TAT_MISCOMPARE with the lane as detail; a fault is active while its detection is.
 
-- Function: [`fcs_cond_cbit`](../../apps/fcs/src/fcs_cond.c#L669)
+- Function: [`fcs_cond_cbit`](../../apps/fcs/src/fcs_cond.c#L672)
 - Parent HLRs: [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting)
 - Verified by: [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L568)
 
@@ -5027,7 +5027,7 @@ Source: [apps/fcs/src/fcs_drivetrain.c](../../apps/fcs/src/fcs_drivetrain.c)
 
 bit shall return the 16-bit mask with only bit k set.
 
-- Function: [`bit`](../../apps/fcs/src/fcs_drivetrain.c#L71)
+- Function: [`bit`](../../apps/fcs/src/fcs_drivetrain.c#L74)
 - Parent HLRs: [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
@@ -5035,7 +5035,7 @@ bit shall return the 16-bit mask with only bit k set.
 
 in_range shall be true when the value is at or above lo and at or below hi, and false otherwise, a value that is not a number included.
 
-- Function: [`in_range`](../../apps/fcs/src/fcs_drivetrain.c#L83)
+- Function: [`in_range`](../../apps/fcs/src/fcs_drivetrain.c#L86)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
@@ -5043,7 +5043,7 @@ in_range shall be true when the value is at or above lo and at or below hi, and 
 
 persist shall count consecutive calls with the condition true (saturating at AZOS_U16_MAX), reset the count when it is false, and return true when the condition is true and the count has reached the limit.
 
-- Function: [`persist`](../../apps/fcs/src/fcs_drivetrain.c#L96)
+- Function: [`persist`](../../apps/fcs/src/fcs_drivetrain.c#L99)
 - Parent HLRs: [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
@@ -5051,7 +5051,7 @@ persist shall count consecutive calls with the condition true (saturating at AZO
 
 fcs_dt_read_engines shall read each engine's monitoring sensors through the HAL, record whether the read is valid (an absent HAL service is invalid) and keep the last valid reading.
 
-- Function: [`fcs_dt_read_engines`](../../apps/fcs/src/fcs_drivetrain.c#L116)
+- Function: [`fcs_dt_read_engines`](../../apps/fcs/src/fcs_drivetrain.c#L119)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -5059,7 +5059,7 @@ fcs_dt_read_engines shall read each engine's monitoring sensors through the HAL,
 
 n2_usable shall be true when the engine's monitoring read is valid and its N2 lies within FCS_DRV_N2_MIN..FCS_DRV_N2_MAX.
 
-- Function: [`n2_usable`](../../apps/fcs/src/fcs_drivetrain.c#L137)
+- Function: [`n2_usable`](../../apps/fcs/src/fcs_drivetrain.c#L140)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615)
 
@@ -5067,7 +5067,7 @@ n2_usable shall be true when the engine's monitoring read is valid and its N2 li
 
 fcs_dt_overspeed shall clear the engine's trip latch when clear is set.
 
-- Function: [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L151)
+- Function: [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L154)
 - Parent HLRs: [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
 - Verified by: [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615)
 
@@ -5075,7 +5075,7 @@ fcs_dt_overspeed shall clear the engine's trip latch when clear is set.
 
 With the protection armed and a usable N2 above FCS_DRV_N2_TRIP for FCS_DRV_N2_TRIP_MS, it shall latch the trip and return true once, on the frame the trip is latched; it shall return false otherwise.
 
-- Function: [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L151)
+- Function: [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L154)
 - Parent HLRs: [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
 - Verified by: [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615)
 
@@ -5083,7 +5083,7 @@ With the protection armed and a usable N2 above FCS_DRV_N2_TRIP for FCS_DRV_N2_T
 
 fcs_dt_n2_topping shall return, for a usable N2 above FCS_DRV_N2_TOP, the present fuel demand plus FCS_DRV_K_N2_TOP times (FCS_DRV_N2_TOP - N2), and FCS_DRV_WF_MAX (no limit) otherwise.
 
-- Function: [`fcs_dt_n2_topping`](../../apps/fcs/src/fcs_drivetrain.c#L175)
+- Function: [`fcs_dt_n2_topping`](../../apps/fcs/src/fcs_drivetrain.c#L178)
 - Parent HLRs: [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping)
 - Verified by: [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615)
 
@@ -5091,7 +5091,7 @@ fcs_dt_n2_topping shall return, for a usable N2 above FCS_DRV_N2_TOP, the presen
 
 fcs_dt_read_aircraft shall read the transmission and the fuel system sensors through the HAL, record whether each read is valid (an absent HAL service is invalid) and keep the last valid readings.
 
-- Function: [`fcs_dt_read_aircraft`](../../apps/fcs/src/fcs_drivetrain.c#L192)
+- Function: [`fcs_dt_read_aircraft`](../../apps/fcs/src/fcs_drivetrain.c#L195)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -5099,7 +5099,7 @@ fcs_dt_read_aircraft shall read the transmission and the fuel system sensors thr
 
 qty_in_range shall be true when every tank quantity lies within FCS_DRV_QTY_MIN_KG..FCS_DRV_QTY_MAX_KG.
 
-- Function: [`qty_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L213)
+- Function: [`qty_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L216)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance)
 - Verified by: [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
@@ -5107,7 +5107,7 @@ qty_in_range shall be true when every tank quantity lies within FCS_DRV_QTY_MIN_
 
 dt_in_range shall be true when the gearbox oil pressure lies within FCS_DRV_PRESS_MIN..MAX, both gearbox oil temperatures within FCS_DRV_TEMP_MIN..MAX, the gearbox torque within FCS_DRV_TQ_MIN..MAX and the three vibration levels within FCS_DRV_VIB_MIN..MAX.
 
-- Function: [`dt_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L232)
+- Function: [`dt_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L235)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
@@ -5115,7 +5115,7 @@ dt_in_range shall be true when the gearbox oil pressure lies within FCS_DRV_PRES
 
 ff_usable shall be true when the engine's monitoring read is valid and its fuel flow lies within FCS_DRV_FF_MIN..FCS_DRV_FF_MAX.
 
-- Function: [`ff_usable`](../../apps/fcs/src/fcs_drivetrain.c#L250)
+- Function: [`ff_usable`](../../apps/fcs/src/fcs_drivetrain.c#L253)
 - Parent HLRs: [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance)
 - Verified by: [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
@@ -5123,7 +5123,7 @@ ff_usable shall be true when the engine's monitoring read is valid and its fuel 
 
 With valid fuel readings in range, the fuel on board shall be the sum of the tank quantities filtered with the time constant FCS_DRV_QTY_TAU_S, set to the sum on the first valid frame.
 
-- Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275)
+- Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L278)
 - Parent HLRs: [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
 - Verified by: [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
@@ -5131,7 +5131,7 @@ With valid fuel readings in range, the fuel on board shall be the sum of the tan
 
 With both fuel flow readings usable, the burn shall be their sum filtered with the time constant FCS_DRV_BURN_TAU_S, set to the sum on the first usable frame.
 
-- Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275)
+- Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L278)
 - Parent HLRs: [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
 - Verified by: [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
@@ -5139,7 +5139,7 @@ With both fuel flow readings usable, the burn shall be their sum filtered with t
 
 The endurance shall be (fuel on board - FCS_DRV_UNUSABLE_KG) / burn x 60 minutes, limited to 0..FCS_DRV_ENDURANCE_MAX_MIN, when the quantity is valid, both flows are usable and the burn is at least FCS_DRV_BURN_MIN_KGH; otherwise it shall be 0 and not computed.
 
-- Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275)
+- Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L278)
 - Parent HLRs: [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
 - Verified by: [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
@@ -5147,7 +5147,7 @@ The endurance shall be (fuel on board - FCS_DRV_UNUSABLE_KG) / burn x 60 minutes
 
 With the quantity valid and both flows usable, the fuel measured burned shall be integrated over windows of FCS_DRV_LEAK_WINDOW_S; at the end of each window a loss of fuel on board exceeding the fuel burned by more than FCS_DRV_LEAK_KGH (as a rate over the window) shall count one window, and any other window shall reset the count. Without valid data the count and the window shall restart.
 
-- Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275)
+- Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L278)
 - Parent HLRs: [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
 - Verified by: [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582)
 
@@ -5155,7 +5155,7 @@ With the quantity valid and both flows usable, the fuel measured burned shall be
 
 An engine's monitoring readings shall be usable when the read is valid and N2, fuel flow, fuel pressure and oil temperature are in their ranges; an invalid read shall be the SENS_INVALID condition and a valid read with a reading out of range the SENS_RANGE condition.
 
-- Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359)
+- Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L362)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-154](SRS-HLR.md#hlr-fcs-154-freewheel-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
@@ -5163,7 +5163,7 @@ An engine's monitoring readings shall be usable when the read is valid and N2, f
 
 The conditions shall be: OIL_PRESS, the engine running (IDLE, FLY or OEI) with valid voted data, N1 at or above FCS_DRV_N1_MON and voted oil pressure below FCS_DRV_ENG_OIL_P_MIN; OIL_TEMP, usable oil temperature above FCS_DRV_ENG_OIL_T_MAX; CHIP, a valid read with the chip detector bridged; N2_HIGH, usable N2 above FCS_DRV_N2_HIGH; OSP_TRIP, the overspeed trip latched; FREEWHEEL, the engine running with usable N2 more than FCS_DRV_FREEWHEEL_SPLIT above a valid rotor speed; FUEL_PRESS, the engine running with usable fuel pressure below FCS_DRV_FUEL_P_MIN; FUEL_FILTER, a valid read with the impending-bypass switch closed.
 
-- Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359)
+- Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L362)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-154](SRS-HLR.md#hlr-fcs-154-freewheel-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491)
 
@@ -5171,7 +5171,7 @@ The conditions shall be: OIL_PRESS, the engine running (IDLE, FLY or OEI) with v
 
 The conditions from the fuel system readings of the engine's side shall be: FUEL_PUMP, a valid read with the boost pump pressure switch open; XFER_PUMP, a valid read with the main tank quantity in range and above FCS_DRV_XFER_MAIN_MIN and the transfer pump pressure switch open; LOW_LEVEL, a valid read with the supply-tank low-level switch closed.
 
-- Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359)
+- Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L362)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-154](SRS-HLR.md#hlr-fcs-154-freewheel-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
@@ -5179,7 +5179,7 @@ The conditions from the fuel system readings of the engine's side shall be: FUEL
 
 Each condition shall be confirmed by its persistence time (k_eng_persist, from fcs_drivetrain_params.h) and set its bit DTE_* in the result.
 
-- Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359)
+- Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L362)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-154](SRS-HLR.md#hlr-fcs-154-freewheel-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
@@ -5187,7 +5187,7 @@ Each condition shall be confirmed by its persistence time (k_eng_persist, from f
 
 The transmission readings shall be usable when the read is valid and in range (LLR-FCS-DRV-007); an invalid read shall be the DT_SENS_INVALID condition and a valid read out of range the DT_SENS_RANGE condition. An invalid fuel read shall be the FUEL_SENS_INVALID condition and a valid read with a quantity out of range the FUEL_SENS_RANGE condition.
 
-- Function: [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415)
+- Function: [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L418)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring), [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
@@ -5195,7 +5195,7 @@ The transmission readings shall be usable when the read is valid and in range (L
 
 The conditions shall be: MGB_OIL_PRESS, usable readings with a valid rotor speed above FCS_DRV_NR_DRIVEN and gearbox oil pressure below FCS_DRV_MGB_OIL_P_MIN; MGB_OIL_TEMP and TGB_OIL_TEMP, usable temperature above FCS_DRV_MGB_OIL_T_MAX and FCS_DRV_TGB_OIL_T_MAX; MGB_CHIP and TGB_CHIP, a valid read with the chip detector bridged; VIB_1R, VIB_NR and VIB_TR, usable vibration above FCS_DRV_VIB_1R_MAX, FCS_DRV_VIB_NR_MAX and FCS_DRV_VIB_TR_MAX; FUEL_LOW, a valid fuel on board below FCS_DRV_FUEL_LOW_KG; FUEL_LEAK, FCS_DRV_LEAK_WINDOWS leak windows in a row (LLR-FCS-FUEL-006).
 
-- Function: [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415)
+- Function: [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L418)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring), [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491), [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582)
 
@@ -5203,7 +5203,7 @@ The conditions shall be: MGB_OIL_PRESS, usable readings with a valid rotor speed
 
 Each condition shall be confirmed by its persistence time (k_sys_persist) and set its bit DTS_* in the result.
 
-- Function: [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415)
+- Function: [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L418)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring), [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
@@ -5211,7 +5211,7 @@ Each condition shall be confirmed by its persistence time (k_sys_persist) and se
 
 fcs_dt_evaluate shall update the fuel state (LLR-FCS-FUEL-003 to 006), then run the aircraft and per-engine monitors, and publish their detections with the fuel state, FUEL LOW being set when FUEL_LOW or either engine's LOW_LEVEL is confirmed.
 
-- Function: [`fcs_dt_evaluate`](../../apps/fcs/src/fcs_drivetrain.c#L455)
+- Function: [`fcs_dt_evaluate`](../../apps/fcs/src/fcs_drivetrain.c#L458)
 - Parent HLRs: [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
@@ -5219,7 +5219,7 @@ fcs_dt_evaluate shall update the fuel state (LLR-FCS-FUEL-003 to 006), then run 
 
 fcs_dt_telemetry shall fill the telemetry with the last valid engine, transmission and fuel readings, the voted engine oil pressures, the chip, filter, pump and low-level discretes, the detections and the fuel state.
 
-- Function: [`fcs_dt_telemetry`](../../apps/fcs/src/fcs_drivetrain.c#L477)
+- Function: [`fcs_dt_telemetry`](../../apps/fcs/src/fcs_drivetrain.c#L480)
 - Parent HLRs: [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry)
 - Verified by: [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L654)
 
@@ -5227,7 +5227,7 @@ fcs_dt_telemetry shall fill the telemetry with the last valid engine, transmissi
 
 fcs_dt_report_faults shall set, for each engine and each per-engine detection, the fault of k_eng_fault with the engine as detail, and for each aircraft detection the fault of k_sys_fault with detail 0, active while the detection's bit is set; each detection has its own fault code.
 
-- Function: [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L523)
+- Function: [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L526)
 - Parent HLRs: [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L654)
 
@@ -5235,7 +5235,7 @@ fcs_dt_report_faults shall set, for each engine and each per-engine detection, t
 
 With the engine status available, fcs_dt_cas shall set, for each engine, ENG n OIL PRESS on OIL_PRESS, ENG n OIL TEMP on OIL_TEMP, ENG n CHIP on CHIP, ENG n OVERSPEED on N2_HIGH or OSP_TRIP, FUEL n PRESS on FUEL_PRESS, FUEL n FILTER on FUEL_FILTER, FUEL n PUMP on FUEL_PUMP, and XFER PUMP on XFER_PUMP of either side.
 
-- Function: [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552)
+- Function: [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L555)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491)
 
@@ -5243,7 +5243,7 @@ With the engine status available, fcs_dt_cas shall set, for each engine, ENG n O
 
 It shall set MGB OIL PRESS, MGB OIL TEMP, MGB CHIP, TGB CHIP, TGB OIL TEMP and FUEL LEAK on the matching aircraft detection, VIBRATION on any vibration detection, FUEL LOW on the FUEL LOW state, and SENSOR DEGRADED on any monitoring sensor detection; it shall clear none of the alerts set before it.
 
-- Function: [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552)
+- Function: [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L555)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
 - Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
