@@ -10,7 +10,7 @@
  * speed, velocity, heading and vertical speed), above the dissimilar control laws, from the
  * voted navigation solution, so that every lane computes the same commands.
  *
- * Requirements: HLR-FCS-120 to HLR-FCS-132 in docs/do178c/SRS-HLR.md.
+ * Requirements: HLR-FCS-120 to HLR-FCS-133 in docs/do178c/SRS-HLR.md.
  */
 #ifndef FCS_FMS_H
 #define FCS_FMS_H

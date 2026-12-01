@@ -23,6 +23,8 @@
 static world_t W;
 static uint32_t g_rep_seen;
 
+void suite_missions(void); /* test_missions.c */
+
 static void replies_mark(void);
 
 /* ---- Helpers ---------------------------------------------------------------------------------- */
@@ -1150,6 +1152,7 @@ int main(void)
     };
     int failures;
     (void)ut_run("Closed-loop scenarios", cases, UT_COUNT(cases));
+    suite_missions();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

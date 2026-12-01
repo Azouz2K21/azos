@@ -1385,7 +1385,7 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
  * @llr LLR-FCS-FMS-054 It shall then apply the step's outputs: engage and drop the autopilot
  *      modes it gives, start the AP DISCONNECT annunciation when asked, and engage position hold
  *      at the point it gives.
- * @trace HLR-FCS-120, HLR-FCS-121, HLR-FCS-122, HLR-FCS-123
+ * @trace HLR-FCS-120, HLR-FCS-121, HLR-FCS-122, HLR-FCS-123, HLR-FCS-133
  */
 void fcs_proc_fms(void *arg)
 {
