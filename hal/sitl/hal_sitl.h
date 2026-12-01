@@ -12,6 +12,7 @@
 #ifndef HAL_SITL_H
 #define HAL_SITL_H
 
+#include "azos/azos_types.h"
 #include "hal.h"
 #include "hal_sitl_bus.h"
 
@@ -82,6 +83,9 @@ typedef struct {
     /* Bus hardware and HAL bus driver state. */
     hal_sitl_hw_t hw;                      /**< Bus hardware registers. */
     hal_sitl_drv_t drv;                    /**< HAL bus driver state. */
+    /* Fault injection of processor time (simulator command "fault os <lane> overrun|stall"). */
+    azos_u32 inject_cpu_us;                /**< Processor time the next IMU read keeps busy, us. */
+    azos_u32 inject_wait_us;               /**< Real time the next IMU read waits, us. */
 } hal_sitl_io_t;
 
 void hal_sitl_bind(hal_t *hal, hal_sitl_io_t *io);

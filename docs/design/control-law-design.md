@@ -183,8 +183,8 @@ action is taken (`kernel/src/azos_hm.c:azos_hm_raise`).
 
 | Error class | P0, P1 (`k_critical_hm`) | P2, P3 (`k_support_hm`) | Not attributed (`k_module_hm`) |
 |---|---|---|---|
-| BUDGET (a process ran too long) | log (host timing is not deterministic) | log | log |
-| FRAME_OVERRUN | log | log | log |
+| BUDGET (a process ran too long) | log (host timing is not deterministic; measured in processor time, [os-timing.md](os-timing.md)) | log | log |
+| FRAME_OVERRUN (a tick came before the last one's work ended; on the host, a tick's work ended over 50 ms late in real time) | log | log | log |
 | ACCESS (port or memory outside the partition) | reset the module | restart the partition | log |
 | PORT_OVERFLOW | log | log | log |
 | SEQUENCE (a critical process missed a run) | reset the module from the 2nd | log | reset the module from the 2nd |

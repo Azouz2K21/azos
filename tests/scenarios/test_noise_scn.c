@@ -74,9 +74,11 @@ static bool ns_fault(int l, fcs_fault_t code, unsigned detail)
 }
 
 /**
- * True for a fault that counts as a false alarm of a sensor monitor. The partition budget faults
- * (FLT_OS_*) are left out: on the host they measure the wall-clock time of a release, which the
- * desktop scheduler stretches when other programs run; they are counted and printed separately.
+ * True for a fault that counts as a false alarm of a sensor monitor. The AZOS timing faults
+ * (FLT_OS_BUDGET to FLT_OS_OTHER) are left out: they are not sensor monitors, and on the host the
+ * processor time of a release (HLR-AZOS-071) can still grow when other programs share the
+ * processor's caches; they are counted and printed separately. FLT_OS_DEADLINE needs the
+ * backplane in real time, which these tests do not use.
  */
 static bool ns_counted(uint8_t code)
 {

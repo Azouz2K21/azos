@@ -735,6 +735,94 @@ static void s_fault_log_survives_power_cycle(void)
     UT_ASSERT(reply_contains("SENSOR"));
 }
 
+/** True when lane l has tracked a fault event with the code and detail (0xFF: any detail). */
+static bool tracked(int lane, fcs_fault_t code, unsigned detail)
+{
+    const fcs_p2_t *p2 = &W.lane[lane].fcs.p2;
+    unsigned i;
+    for (i = 0; i < p2->n_faults; i++) {
+        const fcs_fault_entry_t *f = &p2->faults[i];
+        if (f->code == (uint8_t)code && (detail == 0xFFu || f->detail == detail)) return true;
+    }
+    return false;
+}
+
+/** Records with the AZOS fault code and a detail of at least min_detail in lane l's RAM log. */
+static unsigned os_records(int lane, azos_u16 code, int32_t min_detail)
+{
+    azos_t *os = &W.lane[lane].os;
+    uint32_t n = azos_fault_count(os);
+    uint32_t k;
+    unsigned found = 0;
+    if (n > AZOS_FAULT_LOG_DEPTH) n = AZOS_FAULT_LOG_DEPTH;
+    for (k = 0; k < n; k++) {
+        azos_fault_record_t r;
+        if (azos_fault_read(os, k, &r) == AZOS_OK && r.code == code && r.detail >= min_detail) found++;
+    }
+    return found;
+}
+
+/**
+ * Timing faults injected the way the ground station injects them. Processor time spent past a
+ * budget is an overrun of that process on that lane only; real time spent without the processor
+ * (a stall) is not, but it misses the frame deadline when the backplane runs in real time; the
+ * processor known-answer check still ends in a module reset.
+ */
+/* @verifies LLR-HAL-SITL-701 LLR-FCS-HLT-007 HLR-AZOS-070 HLR-AZOS-071 HLR-AZOS-072 HLR-AZOS-073 HLR-FCS-202 HLR-FCS-061 */
+static void s_os_timing_faults(void)
+{
+    uint32_t in[HAL_LANES];
+    uint32_t boots;
+    int l;
+    boot(HELI_RESET_HOVER);
+    run(3.0);
+    for (l = 0; l < (int)HAL_LANES; l++) in[l] = W.lane[l].os.proc[PROC_INPUT].overruns;
+    /* malformed injections are refused */
+    UT_ASSERT(!sim_command(&W, "fault os A overrun"));
+    UT_ASSERT(!sim_command(&W, "fault os A overrun 0"));
+    UT_ASSERT(!sim_command(&W, "fault os A stall 1000001"));
+    UT_ASSERT(!sim_command(&W, "fault os D stall 1000"));
+    /* 3 ms of processor time in lane A's input process (budget 300 us) */
+    UT_ASSERT(sim_command(&W, "fault os A overrun 3000"));
+    run(0.5);
+    UT_EQ(W.lane[0].os.proc[PROC_INPUT].overruns, in[0] + 1u);
+    UT_EQ(W.lane[1].os.proc[PROC_INPUT].overruns, in[1]);
+    UT_EQ(W.lane[2].os.proc[PROC_INPUT].overruns, in[2]);
+    UT_ASSERT(tracked(0, FLT_OS_BUDGET, PROC_INPUT));
+    UT_ASSERT(os_records(0, AZOS_FLT_BUDGET, 2900) >= 1u);
+    /* 60 ms of real time without the processor, backplane not in real time: nothing */
+    UT_ASSERT(sim_command(&W, "fault os A stall 60000"));
+    run(0.5);
+    UT_EQ(W.lane[0].os.proc[PROC_INPUT].overruns, in[0] + 1u);
+    UT_EQ(W.lane[0].os.deadline_misses, 0);
+    /* the same with the backplane in real time: lane A misses its frame deadline (50 ms) with
+       the stall. Real time is real here: on a loaded test host the scheduler can hold any lane
+       for 50 ms, so the other lanes are only reported, and the window is kept short. */
+    W.realtime = true;
+    UT_ASSERT(sim_command(&W, "fault os A stall 60000"));
+    run(0.02);                                 /* past lane A's next input release */
+    W.realtime = false;
+    printf("    deadline misses: A %u, B %u, C %u\n", (unsigned)W.lane[0].os.deadline_misses,
+           (unsigned)W.lane[1].os.deadline_misses, (unsigned)W.lane[2].os.deadline_misses);
+    UT_ASSERT(W.lane[0].os.deadline_misses >= 1u);
+    UT_ASSERT(os_records(0, AZOS_FLT_DEADLINE, 60000) >= 1u);
+    UT_EQ(W.lane[0].os.proc[PROC_INPUT].overruns, in[0] + 1u);
+    run(0.5);
+    UT_ASSERT(tracked(0, FLT_OS_DEADLINE, AZOS_ERR_FRAME_OVERRUN));
+    UT_EQ(engaged_count(), 3);                 /* logged: the lanes keep flying */
+    replies_mark();
+    world_maint(&W, 0, "faultlog");
+    run(0.5);
+    UT_ASSERT(reply_contains("OS DEADLINE"));
+    UT_ASSERT(reply_contains("OS BUDGET"));
+    /* the processor check forced to fail still ends in a module reset of lane A */
+    boots = W.lane[0].boots;
+    UT_ASSERT(sim_command(&W, "fault os A cpu"));
+    run(3.0);
+    UT_ASSERT(W.lane[0].boots > boots);
+    UT_EQ(W.lane[1].boots, 1u);
+}
+
 
 /* ---- Start anywhere, scenarios, weather -------------------------------------------------------- */
 
@@ -1338,6 +1426,7 @@ int main(int argc, char **argv)
         { "hung start: abort, dry motoring", s_engine_hung_start },
         { "IBIT passes, and fails with a jammed actuator", s_ibit },
         { "fault log survives a power cycle", s_fault_log_survives_power_cycle },
+        { "OS timing faults: processor overrun, real-time stall, processor check", s_os_timing_faults },
         { "start anywhere: trimmed at any height, heading, speed, climb", s_start_anywhere },
         { "scenario library: every scenario starts and runs", s_scenario_library },
         { "timed commands and random failures", s_timed_and_random_failures },

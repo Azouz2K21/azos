@@ -147,8 +147,10 @@ static bool persist(fcs_p2_t *p2, uint8_t idx, bool cond)
  *
  * @llr LLR-FCS-HLT-007 os_events shall read the AZOS event-log entries written since its last check
  *      (at most AZOS_LOG_DEPTH) and record each as a fault event: budget overruns with the
- *      process, frame overruns, sequence errors and other errors with the error class.
- * @trace HLR-FCS-061, HLR-AZOS-013
+ *      process, frame overruns, sequence errors and other errors with the error class. A frame
+ *      overrun with the fault code AZOS_FLT_DEADLINE (missed frame deadline in real time) shall
+ *      be recorded as FLT_OS_DEADLINE, any other frame overrun as FLT_OS_OVERRUN.
+ * @trace HLR-FCS-061, HLR-AZOS-013, HLR-FCS-202
  */
 static void os_events(fcs_lane_t *l)
 {
@@ -168,7 +170,7 @@ static void os_events(fcs_lane_t *l)
                 code = FLT_OS_BUDGET;
                 detail = e.process;
             } else if (e.error == AZOS_ERR_FRAME_OVERRUN) {
-                code = FLT_OS_OVERRUN;
+                code = (e.code == (azos_u16)AZOS_FLT_DEADLINE) ? FLT_OS_DEADLINE : FLT_OS_OVERRUN;
             } else if (e.error == AZOS_ERR_SEQUENCE) {
                 code = FLT_OS_SEQUENCE;
             } else {

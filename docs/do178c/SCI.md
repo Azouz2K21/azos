@@ -20,7 +20,7 @@
 |---|---|---|
 | Kernel interface | `kernel/include/azos/azos.h`, `azos_limits.h`, `azos_types.h` (project types), `azos_faults.h` (fault catalogue), `azos_files.h` (file table) | 5 |
 | Kernel implementation | `kernel/src/azos_core.c`, `azos_hm.c`, `azos_integrity.c`, `azos_partition.c`, `azos_ports.c`, `azos_schedule.c`, `azos_memory.c`, `azos_faults.c`, `azos_cbit.c`, `azos_internal.h` | 10 |
-| Host processor port | `ports/host/azos_port_host.c`, `azos_port_host.h`, `azos_port_types.h` | 3 |
+| Host processor port | `ports/host/azos_port_host.c`, `azos_port_host.h`, `azos_port_host_params.h` (host clock constants and frame deadline), `azos_port_types.h` | 4 |
 | HAL interface | `hal/include/hal.h` | 1 |
 | SITL HAL | `hal/sitl/hal_sitl.c`, `hal_sitl.h`, `hal_sitl_bus.c`, `hal_sitl_bus.h` | 4 |
 | Avionics bus drivers | `hal/drivers/a429.c`, `a429.h`, `bus_icd.c`, `bus_icd.h`, `bus_params.h`, `can.c`, `can.h`, `crc.c`, `crc.h`, `e2e.c`, `e2e.h`, `hdlc.c`, `hdlc.h`, `i2c.c`, `i2c.h`, `spi.c`, `spi.h` | 17 |
@@ -55,7 +55,7 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 
 | Item | Contents |
 |---|---|
-| `sim/` | helicopter model (`heli.c`), simulation backplane with the three lanes, fault injection and NVM (`world.c`), WebSocket server (`server.c`), OS view messages (`os_json.c`), real-time simulator `azos_sitl` (`sitl_main.c`) |
+| `sim/` | helicopter model (`heli.c`), simulation backplane with the three lanes, fault injection and NVM (`world.c`), text commands (`commands.c`, constants in `commands_params.h`), WebSocket server (`server.c`), OS view messages (`os_json.c`), real-time simulator `azos_sitl` (`sitl_main.c`) |
 | `tests/scenarios/` | closed-loop scenario tests, run by `make test`; `case_times.txt` holds run-time estimates that order the parallel run |
 | `tools/run_scenarios.py` | runs the scenario cases in parallel, one process per case (`make scenarios`) |
 | `groundstation/` | browser ground station (test equipment; `js/os.js` is the OS tab, `js/buses.js` the BUS tab); `groundstation/vendor/` holds three.js under its MIT licence |

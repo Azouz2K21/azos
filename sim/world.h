@@ -145,6 +145,10 @@ typedef struct world_s {
     uint64_t steps;                /**< Steps since start (backplane ticks). */
     uint64_t us;                   /**< Backplane time, us. */
     uint64_t ms;                   /**< Backplane time, whole ms (us / 1000). */
+    /** The backplane runs in real time (azos_sitl): each lane's tick is released at a host
+        time (azos_port_host_t release_us) and its frame deadline is watched. Off in the tests,
+        which run as fast as they can. */
+    bool realtime;
     sim_lane_t lane[HAL_LANES];    /**< Lanes. */
     heli_t heli;                   /**< Aircraft. */
     heli_in_t hin;                 /**< Aircraft inputs and faults. */

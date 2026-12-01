@@ -75,6 +75,8 @@ typedef struct {
       "Critical process missed releases in a major frame. Detail: releases missed.")            \
     X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING,                                                \
       "Process used more stack than its budget. Detail: bytes used.")                           \
+    X(AZOS_FLT_DEADLINE, 0x0005u, AZOS_SEV_CAUTION,                                             \
+      "Tick's work ended after the frame deadline, real time. Detail: tick age at the end, us.") \
     X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING,                                          \
       "Partition used a port it does not own. Detail: port index.")                             \
     X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY,                                       \

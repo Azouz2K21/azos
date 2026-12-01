@@ -324,6 +324,57 @@ static void frame_overrun_detected(void)
     UT_EQ(azos_tick_index(&g_os), 2);     /* the late tick was still processed */
 }
 
+static uint32_t g_age;
+static uint32_t t_age(void *ctx) { (void)ctx; return g_age; }
+static azos_port_t g_port_rt;
+
+/** The frame deadline is checked on the tick age (real time), not on the execution clock: a
+    tick whose processes use no execution time at all still misses its deadline when it ends
+    late, and the event log names the detection point. */
+/* @verifies LLR-AZOS-TIM-701 LLR-AZOS-SCH-008 LLR-AZOS-LOG-001 HLR-AZOS-070 HLR-AZOS-013 */
+static void frame_deadline_missed(void)
+{
+    azos_log_entry_t e;
+    fixture();
+    g_port_rt = g_port;
+    g_port_rt.tick_age_us = t_age;
+    g_port_rt.deadline_us = 0u;                /* the tick period */
+    UT_EQ(azos_init(&g_os, &g_cfg, &g_port_rt), AZOS_OK);
+    UT_EQ(azos_start(&g_os), AZOS_OK);
+    g_age = AZOS_TICK_US;                      /* on the deadline: in time */
+    run_ticks(AZOS_TICKS_PER_MINOR);
+    UT_EQ(g_os.deadline_misses, 0);
+    UT_EQ(azos_log_count(&g_os), 0);
+    g_age = AZOS_TICK_US + 1u;                 /* one microsecond late */
+    azos_tick(&g_os);
+    UT_EQ(g_os.deadline_misses, 1);
+    UT_EQ(g_os.frame_overruns, 0);
+    UT_EQ(azos_log_read(&g_os, 0, &e), AZOS_OK);
+    UT_EQ(e.error, AZOS_ERR_FRAME_OVERRUN);
+    UT_EQ(e.code, AZOS_FLT_DEADLINE);
+    UT_EQ(e.detail, AZOS_TICK_US + 1u);
+    UT_EQ(e.partition, AZOS_NO_PARTITION);
+    UT_EQ(e.process, 0xFF);                    /* no process (AZOS_NO_PROCESS) */
+    UT_EQ(azos_tick_index(&g_os), 1);          /* the late tick still advanced the time base */
+    /* a port deadline replaces the tick period */
+    g_port_rt.deadline_us = 50000u;
+    g_age = 40000u;
+    azos_tick(&g_os);
+    UT_EQ(g_os.deadline_misses, 1);
+    g_age = 50001u;
+    azos_tick(&g_os);
+    UT_EQ(g_os.deadline_misses, 2);
+    UT_EQ(azos_log_count(&g_os), 2);
+    /* the tick-interrupt overrun keeps its own code */
+    fixture();
+    g_procs[0].entry = overrun_proc;
+    start();
+    azos_tick(&g_os);
+    UT_EQ(azos_log_read(&g_os, 0, &e), AZOS_OK);
+    UT_EQ(e.code, AZOS_FLT_FRAME_OVERRUN);
+    UT_EQ(g_os.deadline_misses, 0);            /* no tick age: not monitored */
+}
+
 /* @verifies LLR-AZOS-PAR-004 LLR-AZOS-PAR-005 LLR-AZOS-PAR-006 LLR-AZOS-PAR-007 LLR-AZOS-PAR-008 HLR-AZOS-008 */
 static void partition_stop_and_restart(void)
 {
@@ -618,6 +669,7 @@ void suite_azos(void)
         { "multi-rate major period", multirate_major_period },
         { "budget overrun escalates to restart", budget_overrun_escalates_to_restart },
         { "frame overrun detected", frame_overrun_detected },
+        { "frame deadline missed in real time", frame_deadline_missed },
         { "partition stop and restart", partition_stop_and_restart },
         { "restart inside a tick is deferred", restart_requested_inside_tick_is_deferred },
         { "sampling port freshness", sampling_port_freshness },

@@ -148,7 +148,7 @@ static void put_x(line_t *ln, uint32_t v)
  *      unknown code.
  * @llr LLR-FCS-MNT-601 fault_name shall name each actuator and MCE fault code (FLT_MCE_*,
  *      FLT_ACT_*) distinctly.
- * @trace HLR-FCS-062, HLR-FCS-179
+ * @trace HLR-FCS-062, HLR-FCS-179, HLR-FCS-202
  */
 static const char *fault_name(uint8_t code)
 {
@@ -234,6 +234,7 @@ static const char *fault_name(uint8_t code)
     case FLT_HDG_DISAGREE: n = "HEADING DISAGREE"; break;
     case FLT_NAV_GNSS_REJECT: n = "NAV GNSS REJECTED"; break;
     case FLT_NAV_RESET: n = "NAV FILTER RESET"; break;
+    case FLT_OS_DEADLINE: n = "OS DEADLINE"; break;
     case FLT_FMS_ROUTE_CRC: n = "FMS ROUTE CRC"; break;
     case FLT_FMS_ROUTE_COUNT: n = "FMS ROUTE COUNT"; break;
     case FLT_FMS_ROUTE_VALUE: n = "FMS ROUTE VALUE"; break;
