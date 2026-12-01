@@ -34,7 +34,8 @@ tables are generated:
 ```
 python3 tools/gen_glossary.py           # rewrite the generated tables
 python3 tools/gen_glossary.py --check   # exit 1 if they are out of date
-make params                             # parameter headers and parameters.md section 5
+make params                             # parameter and fault headers, parameters.md section 5,
+                                        # function names of the fault records
 python3 tools/gen_faults.py             # fault headers and fault-catalogue.md
 ```
 

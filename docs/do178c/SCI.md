@@ -9,7 +9,7 @@
 | Item | Value |
 |---|---|
 | Software | AZOS kernel `1.1.0` (`AZOS_VERSION`; `1.0.0` in release 1.1.0), configuration format 2 (`AZOS_CONFIG_FORMAT`), flight control software `AZOS-FCS 1.1.0` (`FCS_VERSION`) |
-| Baseline | release 1.1.0: annotated tag `v1.1.0` on `main`, the merge of `release/1.1.0` (from `develop`). Previous baseline: tag `v1.0.0`. This index describes `develop` after release 1.1.0 (pull requests #20 to #54, section 2.7), which is not yet a baseline. |
+| Baseline | release 1.1.0: annotated tag `v1.1.0` on `main`, the merge of `release/1.1.0` (from `develop`). Previous baseline: tag `v1.0.0`. This index describes `develop` after release 1.1.0 (pull requests #20 to #55, section 2.7), which is not yet a baseline. |
 | Full file list with content hashes | `git ls-files -s` at the baseline commit |
 
 ## 2 Configuration items
@@ -43,13 +43,14 @@ are listed so that a reviewer knows not to change them by hand.
 | Fault catalogue database | `faults/kernel.ini`, `faults/hal_bus.ini`, `faults/fcs.ini` |
 | Generated from the parameter database | `kernel/include/azos/azos_limits.h`, `azos_cbit_params.h`, `azos_fault_params.h`, `ports/host/azos_port_host_params.h`, `hal/include/hal_params.h`, `hal/drivers/bus_params.h`, `apps/fcs/include/fcs_*_params.h`, `sim/*_params.h`, `sim/devices/dev_params.h`, `tests/unit/params_table.h`, the tables of `docs/design/parameters.md` |
 | Generated from the fault catalogue database | `kernel/include/azos/azos_faults.h`, `hal/drivers/bus_faults.h`, `apps/fcs/include/fcs_faults.h`, `groundstation/js/fault_catalogue.js`, `tests/unit/faults_table.h`, the tables of `docs/design/fault-catalogue.md` |
+| Generated from the source files | `groundstation/js/func_names.js` (CRC-16 and name of each function of the AZOS file table, for the fault records; `tools/gen_func_names.py`) |
 
 ### 2.2 Build and verification items
 
 | Item | Path |
 |---|---|
 | Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `scenarios-serial`, `sitl`, `coverage`, `trace`, `rules`, `glossary`, `params`, `params-check`, `nosdl`, `clean`) |
-| Data item tools | `tools/azos_db.py` (shared), `tools/gen_params.py`, `tools/gen_faults.py` (generators and checks), `tools/import_params.py`, `tools/import_faults.py` (importers of hand-written headers), `tests/tools/test_data_tools.py` (their tests) |
+| Data item tools | `tools/azos_db.py` (shared), `tools/gen_params.py`, `tools/gen_faults.py`, `tools/gen_func_names.py` (generators and checks), `tools/import_params.py`, `tools/import_faults.py` (importers of hand-written headers), `tests/tools/test_data_tools.py` (their tests) |
 | Code standard check | `tools/check_rules.py` and its ratchet `tools/rules_baseline.json` (SCS.md section 3) |
 | Documentation generator | `tools/gen_glossary.py` (data dictionary of `docs/design/glossary.md`) |
 | Continuous integration | `.github/workflows/ci.yml` |
@@ -72,7 +73,7 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 
 | Item | Contents |
 |---|---|
-| `sim/` | helicopter model (`heli.c`), sensor models and their errors (`sensors.c`, `noise.c`), actuators and their motor control electronics (`actuator.c`, `mce.c`), engines, drive train and fuel (`drivetrain.c`), terrain (`terrain.c`), simulation backplane with the three lanes, weather, fault injection and NVM (`world.c`), scenarios and missions (`scenario.c`, `mission.c`), text commands (`commands.c`), WebSocket server (`server.c`), OS and BIT view messages (`os_json.c`, `bit_json.c`), image-generator link over CIGI 3.3 (`cigi.c`, `ig_host.c`, `ig_geo.c`), game controller input and feedback (`pad_*.c`), Google 3D Tiles request counter shared with the IG (`gtiles.c`), real-time simulator `azos_sitl` (`sitl_main.c`); constants in the generated `sim/*_params.h` |
+| `sim/` | helicopter model (`heli.c`), sensor models and their errors (`sensors.c`, `noise.c`), actuators and their motor control electronics (`actuator.c`, `mce.c`), engines, drive train and fuel (`drivetrain.c`), terrain and the start location kept in `geo_origin.cfg` (`terrain.c`, `geo_start.c`), simulation backplane with the three lanes, weather, fault injection and NVM (`world.c`), scenarios and missions (`scenario.c`, `mission.c`), text commands (`commands.c`), WebSocket server (`server.c`), OS and BIT view messages (`os_json.c`, `bit_json.c`), image-generator link over CIGI 3.3 (`cigi.c`, `ig_host.c`, `ig_geo.c`), game controller input and feedback (`pad_*.c`), Google 3D Tiles request counter shared with the IG (`gtiles.c`), real-time simulator `azos_sitl` (`sitl_main.c`); constants in the generated `sim/*_params.h` |
 | `sim/devices/` | avionics bus device models, fault injection and bus monitor (`buses.c`, `dev_a429.c`, `dev_can.c`, `dev_ccdl.c`, `dev_spi.c`, `dev_i2c.c`, `busmon.c`, `bus_types.h`, `buses.h`, `busmon.h`, generated `dev_params.h`) |
 | `scenarios/` | scenario files (`*.scn`) loaded by the simulator and the scenario tests |
 | `groundstation/` | browser ground station (test equipment; `js/os.js` is the OS tab, `js/bit.js` the BIT tab, `js/buses.js` the BUS tab, `js/actuators.js` the ACTUATORS tab, `js/world/` the scenery); `groundstation/vendor/` holds three.js, 3DTilesRendererJS and the Draco decoder under their licences ([THIRD_PARTY.md](../../THIRD_PARTY.md)) |
@@ -134,6 +135,7 @@ locally (merge commits named after their branches); the others on GitHub.
 | #43 | Every signal over its bus, CAN-B, one MCE protocol, serialised CCDL, FMS equalisation | HLR-HAL-060 to 067; HLR-FCS-210 to 214 |
 | #45, #52 | FCS fault record: the 8-field AZOS record from every FCS detection | HLR-FCS-215 |
 | #47 to #51 | Coding rules to zero findings in the kernel, port, HAL, flight software and simulator | none (code standard) |
+| #55 | Ground-station and simulator follow-ups: NVM fault log layout 3 with the site of each detection, function names of the fault records, one call site per drive-train detection, the geo origin kept across starts, the cockpit camera | none (HLR-FCS-062 and 214 text brought to layout 3 afterwards) |
 
 ## 3 Executable object code
 
