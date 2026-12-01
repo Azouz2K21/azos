@@ -13,9 +13,12 @@
 
 #include "azos/azos.h"
 #include "azos_port_host.h"
+#include "bus_types.h"
+#include "drivetrain.h"
 #include "fcs_lane.h"
 #include "hal_sitl.h"
 #include "heli.h"
+#include "actuator.h"
 
 /** Sensor groups that can be faulted. */
 enum { SF_IMU = 0, SF_AHRS, SF_AIR, SF_RADALT, SF_GNSS, SF_INCEPT, SF_LVDT, SF_NR, SF_COUNT };
@@ -145,9 +148,11 @@ typedef struct {
     int eng_blowout[2];                    /**< Transient flame-out: steps left with no combustion. */
     hal_annunc_t annunc;                   /**< Cockpit annunciators as lit by the lanes. */
     uint8_t act_fault[HELI_ACTS];  /**< Actuator faults. */
+    act_sys_t acts;                /**< Actuators and their MCE channels (sim/actuator.c). */
     double wind_from, wind_speed, turb; /**< Environment: mean wind at 10 m and turbulence. */
     world_env_t env;               /**< Weather and atmosphere. */
     bool tr_drive_fail;            /**< Fault: tail rotor drive. */
+    drivetrain_t dt;               /**< Drive train, engine oil and fuel system (drivetrain.h). */
     world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
     uint32_t n_sched;              /**< Timed commands waiting. */
     bool scn_active;               /**< A scenario is running. */
@@ -174,6 +179,7 @@ typedef struct {
     terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
     char terrain_dir[200];         /**< Folder searched for a grid after "geo origin" ("" for none). */
     bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
+    sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
 } world_t;
 
 

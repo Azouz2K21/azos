@@ -10,6 +10,8 @@
 #define FCS_LANE_H
 
 #include "azos/azos.h"
+#include "fcs_act.h"
+#include "fcs_cue.h"
 #include "fcs_types.h"
 #include "hal.h"
 
@@ -22,6 +24,18 @@ enum {
     PROC_ENGINE, PROC_ENG_MON, PROC_CBIT, PROC_FAULTS, PROC_BIT, PROC_TELEMETRY, PROC_MAINT_IO,
     PROC_OS_HEALTH, PROC_COUNT
 };
+
+/** Module schedule indices. */
+enum { SCHED_FLIGHT = 0, SCHED_MAINT = 1, SCHED_COUNT = 2 };
+
+/**
+ * NVM window of the AZOS fault log: after the FCS fault log (bytes 0 to 6207) and before the
+ * NVM BIT test word (HAL_NVM_SIZE - 8). The processor port gives AZOS this window only.
+ */
+#define FCS_NVM_AZOS_LOG_ADDR 6400u
+/** Bytes of the AZOS fault log window: a header and AZOS_FAULT_NVM_DEPTH_MAX records. */
+#define FCS_NVM_AZOS_LOG_BYTES \
+    (AZOS_FAULT_NVM_HDR_BYTES + (AZOS_FAULT_NVM_DEPTH_MAX * AZOS_FAULT_REC_BYTES))
 
 /** Port indices. */
 enum {
@@ -98,6 +112,8 @@ typedef struct {
     uint32_t reset_seen;                         /**< Last FCC reset count handled. */
     msg_eng_to_fcs_t eng;                        /**< Latest engine data. */
     msg_health_to_fcs_t health;                  /**< Latest health commands. */
+    fcs_cue_state_t cue;                         /**< Tactile cues of the active inceptors. */
+    fcs_act_p0_t act;                            /**< Actuator management (fcs_act.c). */
 } fcs_p0_t;
 
 /** Per-engine control data of P1. */
@@ -128,6 +144,7 @@ typedef struct {
     float nr_dot;                 /**< Filtered rotor speed rate, %/s. */
     bool nr_init;                 /**< nr_prev holds a sample. */
     msg_eng_status_t status;      /**< Monitoring result. */
+    fcs_dt_t dt;                  /**< Drive-train, engine-oil and fuel monitoring. */
 } fcs_p1_t;
 
 /** Largest number of faults tracked at once. */
@@ -161,6 +178,7 @@ typedef struct {
     float ibit_cmd[HAL_ACTS];          /**< Servo commands of the stroke test. */
     bool ibit_drive;                   /**< IBIT drives the servos. */
     bool ibit_disengage;               /**< IBIT engage-relay test. */
+    uint8_t ibit_solo;                 /**< IBIT channel test: lane whose MCE channels drive alone. */
     /* Maintenance */
     bool maint;                        /**< Maintenance mode active. */
     bool rig_active;                   /**< Rigging active. */
@@ -209,6 +227,7 @@ typedef struct {
     azos_process_cfg_t procs[PROC_COUNT];         /**< Schedule table. */
     azos_slack_cfg_t slack[2];                    /**< Slack processes. */
     azos_port_cfg_t ports[PORT_COUNT];            /**< Port table. */
+    azos_region_cfg_t regions[PART_COUNT];        /**< Memory regions: partition data. */
     azos_config_t cfg;                            /**< AZOS configuration. */
     fcs_p0_t p0;                                  /**< Partition P0. */
     fcs_p1_t p1;                                  /**< Partition P1. */

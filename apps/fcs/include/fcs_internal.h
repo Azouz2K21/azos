@@ -43,6 +43,11 @@ float fcs_vote_value(const float v[HAL_LANES], const bool use[HAL_LANES], bool a
 bool fcs_vote_majority(const bool v[HAL_LANES], const bool use[HAL_LANES]);
 void fcs_vote_sensors(fcs_p0_t *p0);
 
+/* Tactile cues of the active inceptors (fcs_cue.c). */
+void fcs_cue_compute(fcs_p0_t *p0);
+void fcs_cue_pack(const fcs_p0_t *p0, ccdl_cmd_msg_t *m);
+void fcs_cue_output(fcs_lane_t *l, const bool use[HAL_LANES]); /* rules: allow TYPES -- until azos_types.h */
+
 /* Health services used by several P2 modules. */
 void fcs_fault_set(fcs_p2_t *p2, fcs_fault_t code, uint8_t detail, bool active);
 void fcs_maint_step(fcs_lane_t *l);
@@ -55,6 +60,10 @@ void fcs_log_init(fcs_lane_t *l);
 bool fcs_log_write_pending(fcs_lane_t *l);
 void fcs_log_clear(fcs_lane_t *l);
 bool fcs_log_read(fcs_lane_t *l, uint16_t age, char *line, uint32_t size);
+
+/* Actuator health (fcs_act_health.c). */
+void fcs_act_cbit(fcs_lane_t *l);
+void fcs_act_cas(const fcs_lane_t *l, bool cond[CAS_COUNT]);
 
 /* Control-law implementations (apps/fcs/lanes). */
 extern const fcs_claw_ops_t fcs_claw_a;

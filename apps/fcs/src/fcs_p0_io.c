@@ -53,7 +53,9 @@ void fcs_p0_init(void *arg, azos_start_t start)
  * @llr LLR-FCS-INP-003 The input process shall complete the sensor message with the counter,
  *      lane, lane state and a CRC-32 of the preceding bytes, send it on CCDL channel 0 and
  *      keep it as this lane's fresh message.
- * @trace HLR-FCS-010
+ * @llr LLR-FCS-INP-601 The input process shall pass the actuator feedback (with the MCE
+ *      statuses), the received CCDL command messages and their freshness to fcs_act_input.
+ * @trace HLR-FCS-010, HLR-FCS-171, HLR-FCS-172
  */
 void fcs_proc_input(void *arg)
 {
@@ -86,6 +88,7 @@ void fcs_proc_input(void *arg)
     }
     m->hyd[0] = fb.hyd[0];
     m->hyd[1] = fb.hyd[1];
+    fcs_act_input(&p0->act, l->lane, &fb, p0->rx_cmd, p0->cmd_fresh);
     (void)memset(&pw, 0, sizeof(pw));
     (void)h->power_read(c, &pw);
     m->bus_volts = pw.bus_volts;
@@ -454,9 +457,11 @@ static void check_wrap(fcs_lane_t *l)
  * @brief Publish P0 data to the other partitions.
  *
  * @llr LLR-FCS-OUT-005 The output process shall write the engine-control input, the FCS status
- *      for fault management (including the latched sensor and input failures) and the P0
- *      telemetry to their sampling ports every frame.
- * @trace HLR-FCS-001, HLR-FCS-090
+ *      for fault management (including the latched sensor and input failures and the tactile
+ *      cue faults) and the P0 telemetry to their sampling ports every frame.
+ * @llr LLR-FCS-OUT-601 The FCS status and the P0 telemetry shall carry the actuator view of
+ *      fcs_act_pack_view.
+ * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-184, HLR-FCS-197
  */
 static void publish(fcs_lane_t *l)
 {
@@ -512,6 +517,7 @@ static void publish(fcs_lane_t *l)
         s.act_pos[i] = p0->v.act_pos[i];
     }
     s.lvdt_ok = p0->v.ok[SG_LVDT];
+    s.cue_fault = p0->cue.fault;
     s.hyd[0] = p0->v.hyd[0];
     s.hyd[1] = p0->v.hyd[1];
     s.bus_volts = p0->v.bus_volts;
@@ -523,6 +529,7 @@ static void publish(fcs_lane_t *l)
     s.buttons = p0->v.buttons;
     s.inc = p0->v.inc;
     s.inc_ok = p0->v.ok[SG_INCEPT];
+    fcs_act_pack_view(&p0->act, s.act);
     (void)azos_sampling_write(l->os, PORT_FCS_STATUS, &s, (uint16_t)sizeof(s));
 
     (void)memset(&t, 0, sizeof(t));
@@ -565,6 +572,7 @@ static void publish(fcs_lane_t *l)
     for (i = 0u; i < (uint8_t)SG_COUNT; i++) {
         t.sens_failed[i] = p0->sens_failed[i];
     }
+    fcs_act_pack_view(&p0->act, t.act);
     (void)azos_sampling_write(l->os, PORT_TLM_FCS, &t, (uint16_t)sizeof(t));
 }
 
@@ -634,10 +642,14 @@ static void equalize_guidance(fcs_lane_t *l, const bool use[HAL_LANES])
  *      vote the commands, monitor the lanes, decide the engagement and then write the HAL
  *      servo command: the voted command when engaged (the rigging command when rigging is
  *      active), with the engage relay closed only when engaged, and the auxiliary pump as
- *      requested by P2.
+ *      requested by P2, and then drive the tactile cues (LLR-FCS-CUE-024).
  * @llr LLR-FCS-OUT-007 After an accepted vote, this lane's control law shall be equalised to
  *      the value vote of the integrators of the lanes that took part.
- * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-018, HLR-FCS-082
+ * @llr LLR-FCS-OUT-602 Before the servo command is written, the actuator-bus commands shall be
+ *      built by fcs_act_output (engagement, P2 commands, CCDL messages, hydraulic pressures),
+ *      and the command the wrap-around monitor reads back shall be each actuator's actuator-bus
+ *      position command.
+ * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-018, HLR-FCS-082, HLR-FCS-170, HLR-FCS-185, HLR-FCS-195
  */
 void fcs_proc_output(void *arg)
 {
@@ -665,7 +677,12 @@ void fcs_proc_output(void *arg)
     }
     cmd.engage = p0->engaged;
     cmd.aux_pump = p0->health.aux_pump;
+    fcs_act_output(&p0->act, l->lane, p0->engaged, &p0->health, p0->rx_cmd, p0->cmd_fresh, p0->v.hyd, &cmd);
+    for (a = 0u; a < HAL_ACTS; a++) {
+        p0->last_cmd[a] = cmd.mce[a].pos; /* the wrap-around reads back the actuator-bus command */
+    }
     (void)l->hal->ops->act_write(l->hal->ctx, &cmd);
+    fcs_cue_output(l, use);
 
     {
         float integ[4];

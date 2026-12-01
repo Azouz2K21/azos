@@ -47,10 +47,14 @@ export class EngineDisplay {
 
     let nr = S.get('fcs.nr');
     if (!isNum(nr)) nr = S.get('sim.nr');
+    const n2 = [1, 2].map((e) => {
+      const v = S.get(`fcs.eng${e}_n2`);
+      return isNum(v) ? v : S.get(`sim.eng${e}_n2`);
+    });
     const R = Math.max(30, Math.min(H * 0.36, W * 0.17));
     const dcx = 12 + R + 8;
     const dcy = 20 + R + 4;
-    this._nr(ctx, dcx, dcy, R, nr);
+    this._nr(ctx, dcx, dcy, R, nr, n2);
     // rotor/power summary under the dial
     ctx.font = `11px ${MONO}`;
     ctx.textAlign = 'center';
@@ -61,6 +65,8 @@ export class EngineDisplay {
     const ty = Math.min(H - 20, dcy + R + 24);
     ctx.fillText(`PWR ${isNum(pw) ? fmt(pw, 0) : '---'} kW`, dcx, ty);
     ctx.fillText(`THR ${isNum(th) ? fmt(th, 1) : '---'} kN`, dcx, ty + 14);
+    ctx.fillStyle = COL.cyan;
+    ctx.fillText(`N2 ${n2.map((v) => (isNum(v) ? fmt(v, 0) : '--')).join(' / ')} %`, dcx, ty - 14);
 
     const x0 = dcx + R + 22;
     const colW = (W - x0 - 6) / 2;
@@ -77,7 +83,7 @@ export class EngineDisplay {
     }
   }
 
-  _nr(ctx, cx, cy, R, nr) {
+  _nr(ctx, cx, cy, R, nr, n2 = []) {
     const ang = (v) => (135 + (clamp(v, 0, 120) / 120) * 270) * D2R;
     ctx.save();
     ctx.lineWidth = 2;
@@ -116,6 +122,22 @@ export class EngineDisplay {
       if (big && R > 45) ctx.fillText(String(v), cx + Math.cos(a) * (R - 20), cy + Math.sin(a) * (R - 20));
     }
     ctx.stroke();
+    // power-turbine needles (N2), numbered: they lie under the rotor needle while the freewheels
+    // drive, and split from it at flight idle in a descent or when a freewheel slips
+    n2.forEach((v, k) => {
+      if (!isNum(v)) return;
+      const a = ang(v);
+      const tip = R - 10;
+      ctx.strokeStyle = COL.cyan;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * R * 0.25, cy + Math.sin(a) * R * 0.25);
+      ctx.lineTo(cx + Math.cos(a) * tip, cy + Math.sin(a) * tip);
+      ctx.stroke();
+      ctx.fillStyle = COL.cyan;
+      ctx.font = `bold 9px ${MONO}`;
+      ctx.fillText(String(k + 1), cx + Math.cos(a) * (R * 0.25 - 7), cy + Math.sin(a) * (R * 0.25 - 7));
+    });
     // needle
     if (isNum(nr)) {
       const a = ang(nr);
@@ -229,6 +251,7 @@ export class EngineDisplay {
 export class CasList {
   constructor(root, store, net) {
     this.net = net;
+    this.store = store;
     this.sig = '';
     this.cnt = h('span', { class: 'cas-cnt' });
     this.audioBtn = h('button', { class: 'aural-btn', title: 'Aural alerts on/off', onclick: () => this.aural.toggle() });
@@ -255,6 +278,11 @@ export class CasList {
 
   update(cas) {
     const list = cas.map((c) => ({ level: String(c.level || 'ADVISORY').toUpperCase(), text: String(c.text || ''), fresh: c.new === true }));
+    // FUEL LOW shows the endurance the flight computer computes (status.fuel), in whole minutes
+    const fuel = (this.store && this.store.status && this.store.status.fuel) || {};
+    for (const c of list) {
+      if (c.text === 'FUEL LOW' && isNum(fuel.endurance_min)) c.text = `FUEL LOW ${Math.floor(fuel.endurance_min)} MIN`;
+    }
     const sig = JSON.stringify(list);
     if (sig === this.sig) return;
     this.sig = sig;

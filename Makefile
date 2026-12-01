@@ -7,8 +7,14 @@
 #   make coverage   build with gcov instrumentation and run the tests (needs gcovr for the report)
 #   make trace      check requirement traceability (needs Python 3)
 #   make rules      check the coding rules (types, constants, fault reporting) against the baseline
+#   make nosdl      build and run the unit tests with SDL3 switched off (build/nosdl)
 #   make glossary   regenerate docs/design/glossary.md from the sources
 #   make clean
+#
+# Native game controller: with SDL3 in third_party/SDL3 (sh tools/get_sdl3.sh, Windows MinGW-w64)
+# the simulator reads the controller itself and drives its rumble, triggers and lights; SDL3.dll
+# is copied next to azos_sitl. Without it (or with SDL=0) everything builds as before and the
+# ground station reads the controller. The tests always use the backend without SDL.
 
 ifeq ($(origin CC),default)
   CC := gcc
@@ -46,14 +52,14 @@ WARN_AIR := -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wdouble-promotion \
 # Simulation environment and tests (verification tools, not airborne).
 WARN_SIM := -Wall -Wextra -Wno-unused-parameter -Werror
 INC      := -Ikernel/include -Ikernel/src -Ihal/include -Ihal/sitl -Iports/host -Iapps/fcs/include \
-            -Iapps/demo -Isim -Itests
+            -Iapps/demo -Isim -Itests -Ihal/drivers -Isim/devices
 
 KERNEL_SRC := $(wildcard kernel/src/*.c)
 PORT_SRC   := ports/host/azos_port_host.c
-HAL_SRC    := $(wildcard hal/sitl/*.c)
+HAL_SRC    := $(wildcard hal/sitl/*.c) $(wildcard hal/drivers/*.c)
 FCS_SRC    := $(wildcard apps/fcs/src/*.c) $(wildcard apps/fcs/lanes/*.c)
 DEMO_SRC   := $(wildcard apps/demo/*.c)
-SIM_LIB    := $(filter-out sim/sitl_main.c,$(wildcard sim/*.c))
+SIM_LIB    := $(filter-out sim/sitl_main.c,$(wildcard sim/*.c)) $(wildcard sim/devices/*.c)
 UNIT_SRC   := tests/ut.c $(wildcard tests/unit/*.c)
 SCEN_SRC   := tests/ut.c $(wildcard tests/scenarios/*.c)
 
@@ -70,11 +76,30 @@ SCEN     := $(BUILD)/scenario_tests$(EXE)
 HAVE_SITL := $(wildcard sim/sitl_main.c)
 HAVE_SCEN := $(wildcard tests/scenarios/*.c)
 
-.PHONY: all sitl test unit scenarios coverage trace rules glossary clean
+# SDL3 for the native game controller (simulator only; see the top of this file).
+SDL     ?= 1
+SDL_DIR := third_party/SDL3/x86_64-w64-mingw32
+ifeq ($(OS),Windows_NT)
+  ifneq ($(SDL),0)
+    ifneq ($(wildcard $(SDL_DIR)/include/SDL3/SDL.h),)
+      HAVE_SDL := 1
+    endif
+  endif
+endif
+ifdef HAVE_SDL
+  PAD_SITL := $(BUILD)/obj/sim/pad_native_sdl.o
+  SDL_LIBS := -L$(SDL_DIR)/lib -lSDL3
+  SDL_DLL  := $(BUILD)/SDL3.dll
+else
+  PAD_SITL := $(filter $(BUILD)/obj/sim/pad_native.o,$(SIM_OBJ))
+endif
+SIM_OBJ_SITL := $(filter-out $(BUILD)/obj/sim/pad_native.o,$(SIM_OBJ)) $(PAD_SITL)
 
-all: $(UNIT) $(if $(HAVE_SITL),$(SITL)) $(if $(HAVE_SCEN),$(SCEN))
+.PHONY: all sitl test unit scenarios coverage trace rules glossary nosdl clean
 
-sitl: $(SITL)
+all: $(UNIT) $(if $(HAVE_SITL),$(SITL) $(SDL_DLL)) $(if $(HAVE_SCEN),$(SCEN))
+
+sitl: $(SITL) $(SDL_DLL)
 
 $(BUILD)/obj/kernel/%.o $(BUILD)/obj/ports/%.o $(BUILD)/obj/hal/%.o $(BUILD)/obj/apps/%.o: CFLAGS_X = $(WARN_AIR)
 $(BUILD)/obj/sim/%.o $(BUILD)/obj/tests/%.o: CFLAGS_X = $(WARN_SIM)
@@ -83,8 +108,23 @@ $(BUILD)/obj/%.o: %.c
 	@$(call MKDIR,$(dir $@))
 	$(CC) $(STD) $(DEFS) $(OPT) $(COV) $(CFLAGS_X) $(INC) -MMD -MP -c $< -o $@
 
-$(SITL): $(AIR_OBJ) $(SIM_OBJ) $(BUILD)/obj/sim/sitl_main.o
-	$(CC) $(OPT) $(COV) -o $@ $^ $(SYSLIBS) -lm
+# The controller backend with SDL3 (simulator only).
+$(BUILD)/obj/sim/pad_native_sdl.o: sim/pad_native.c
+	@$(call MKDIR,$(dir $@))
+	$(CC) $(STD) $(DEFS) $(OPT) $(COV) $(WARN_SIM) $(INC) -isystem $(SDL_DIR)/include -DAZOS_HAVE_SDL -MMD -MP -c $< -o $@
+
+$(SITL): $(AIR_OBJ) $(SIM_OBJ_SITL) $(BUILD)/obj/sim/sitl_main.o
+	$(CC) $(OPT) $(COV) -o $@ $^ $(SDL_LIBS) $(SYSLIBS) -lm
+
+ifdef HAVE_SDL
+$(SDL_DLL): $(SDL_DIR)/bin/SDL3.dll
+	@$(call MKDIR,$(dir $@))
+ifdef CMD_SHELL
+	copy /y "$(call winpath,$<)" "$(call winpath,$@)" >nul
+else
+	cp $< $@
+endif
+endif
 
 $(UNIT): $(AIR_OBJ) $(SIM_OBJ) $(UNIT_OBJ)
 	$(CC) $(OPT) $(COV) -o $@ $^ $(SYSLIBS) -lm
@@ -113,7 +153,13 @@ rules:
 glossary:
 	python3 tools/gen_glossary.py
 
+# The simulator and the unit tests with SDL3 switched off, as CI and the WSL build see them.
+nosdl:
+	$(MAKE) BUILD=$(BUILD)/nosdl SDL=0 $(BUILD)/nosdl/azos_sitl$(EXE) $(BUILD)/nosdl/unit_tests$(EXE)
+	$(BUILD)/nosdl/unit_tests$(EXE)
+
 clean:
 	$(call RMDIR,$(BUILD))
 
--include $(AIR_OBJ:.o=.d) $(SIM_OBJ:.o=.d) $(BUILD)/obj/sim/sitl_main.d $(UNIT_OBJ:.o=.d) $(SCEN_OBJ:.o=.d)
+-include $(AIR_OBJ:.o=.d) $(SIM_OBJ:.o=.d) $(BUILD)/obj/sim/sitl_main.d $(BUILD)/obj/sim/pad_native_sdl.d \
+         $(UNIT_OBJ:.o=.d) $(SCEN_OBJ:.o=.d)

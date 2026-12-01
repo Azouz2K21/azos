@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "fcs_internal.h"
+#include "buses.h"
 #include "world.h"
 
 #define PI 3.14159265358979323846
@@ -308,6 +309,24 @@ static uint64_t aligned(const world_t *w, uint32_t delay)
 
 static void lane_sensors(world_t *w, uint8_t i);
 
+/** The processor port's NVM write service (azos_port_host), wrapped by lane_azos_nvm_write. */
+static azos_bool (*s_port_nvm_write)(void *ctx, azos_u32 offset, const void *data, azos_u32 len);
+
+/**
+ * NVM write service of the AZOS fault log. The kernel writes its window of the lane's FRAM model
+ * through the processor port, not through the HAL FRAM driver; tell the driver which pages
+ * changed so that its NVM CRC CBIT learns them again instead of reporting a corrupted page.
+ */
+static azos_bool lane_azos_nvm_write(void *ctx, azos_u32 offset, const void *data, azos_u32 len)
+{
+    sim_lane_t *L = (sim_lane_t *)(void *)((char *)ctx - offsetof(sim_lane_t, host));
+    azos_bool ok = s_port_nvm_write(ctx, offset, data, len);
+    if (ok) {
+        hal_sitl_nvm_written(&L->io, FCS_NVM_AZOS_LOG_ADDR + offset, len);
+    }
+    return ok;
+}
+
 /** Power-on reset of a lane: clear its registers (keeping NVM), start AZOS and the FCS. */
 static void lane_boot(world_t *w, uint8_t i)
 {
@@ -322,8 +341,15 @@ static void lane_boot(world_t *w, uint8_t i)
     L->io.rom_crc = ROM_CRC;
     memset(&L->frozen, 0, sizeof(L->frozen));
     azos_port_host_init(&L->host, &L->port);
+    azos_port_host_attach_nvm(&L->host, &L->port, &L->io.nvm[FCS_NVM_AZOS_LOG_ADDR],
+                              FCS_NVM_AZOS_LOG_BYTES, &L->io.nvm_dirty);
+    if (L->port.nvm_write != NULL) {
+        s_port_nvm_write = L->port.nvm_write;
+        L->port.nvm_write = lane_azos_nvm_write;
+    }
     hal_sitl_bind(&L->hal, &L->io);
     lane_sensors(w, i);
+    buses_lane_boot(w, i);
     if (fcs_lane_init(&L->fcs, &L->os, &L->port, &L->hal, false) != AZOS_OK ||
         azos_start(&L->os) != AZOS_OK) {
         world_event(w, "ALERT", "Lane %c failed to start AZOS", 'A' + i);
@@ -411,6 +437,7 @@ void world_init(world_t *w, const char *nvm_dir)
     snprintf(w->terrain_dir, sizeof(w->terrain_dir), "%s", TERRAIN_DEFAULT_DIR);
     terrain_init(&w->terrain);
     w->rng = 0x1234567u;
+    buses_init(&w->bus, w);
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].powered = true;
         for (k = 0; k < 8; k++) {
@@ -422,6 +449,8 @@ void world_init(world_t *w, const char *nvm_dir)
     w->ck.sel_spd = 20.0;
     w->ck.wp_n = 500.0;
     w->ck.wp_e = 0.0;
+    act_sys_init(&w->acts, w->rng);
+    drivetrain_init(&w->dt);
     world_env_defaults(w);
     world_reset(w, HELI_RESET_GROUND);
 }
@@ -457,6 +486,8 @@ bool world_start(world_t *w, const heli_start_t *s)
     if (w->env.mb_on) {
         microburst(&w->env, w->heli.pos, air ? s->height : 0.0, w->hin.wind_extra);
     }
+    drivetrain_set_load(&w->dt, w->dt.load_kg, true);
+    w->hin.mass = drivetrain_mass(&w->dt);
     ok = heli_start(&w->heli, s, &w->hin);
     {
         heli_in_t keep = w->hin;
@@ -468,8 +499,10 @@ bool world_start(world_t *w, const heli_start_t *s)
         w->hin.wind_speed = keep.wind_speed;
         w->hin.turbulence = keep.turbulence;
         memcpy(w->hin.wind_extra, keep.wind_extra, sizeof(keep.wind_extra));
+        w->hin.mass = keep.mass;
         w->hin.terrain = keep.terrain;
     }
+    drivetrain_start(&w->dt, &w->heli, &w->hin);
     memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
     memset(w->eng_flameout, 0, sizeof(w->eng_flameout));
     memset(w->eng_hotstart, 0, sizeof(w->eng_hotstart));
@@ -501,10 +534,13 @@ bool world_start(world_t *w, const heli_start_t *s)
     for (i = 0; i < HELI_ACTS; i++) {
         w->hin.act_cmd[i] = w->heli.act[i];
     }
+    w->hin.act_external = true;
+    act_sys_reset(&w->acts, w->heli.act);
     w->epoch_ms = w->ms;
     w->gnss_hold_t = -1.0;
     w->crash_reported = false;
     w->resets++;
+    buses_restart(&w->bus);
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         L->lane_fault = LF_NONE;
@@ -686,9 +722,13 @@ static void lane_sensors(world_t *w, uint8_t i)
         io->eng[g].n1 = (float)(h->eng[g].n1 + 0.05 * gauss(rng));
         io->eng[g].tot = (float)(h->eng[g].tot + 1.0 * gauss(rng));
         io->eng[g].torque = (float)(h->eng[g].torque + 0.2 * gauss(rng));
-        io->eng[g].oil_press = (float)h->eng[g].oil;
+        io->eng[g].oil_press = (float)w->dt.oil_press[g];
         io->eng_ok[g] = true;
+        io->eng_mon_ok[g] = true;
     }
+    drivetrain_sensors(&w->dt, i, h, io->eng_mon, &io->drivetrain, &io->fuel);
+    io->drivetrain_ok = true;
+    io->fuel_ok = true;
     for (a = 0; a < HAL_ACTS; a++) {
         io->act_fb.pos[a] = (float)(h->act[a] + 0.001 * gauss(rng));
         io->act_fb.wrap[a] = (float)L->drive[a];
@@ -696,6 +736,12 @@ static void lane_sensors(world_t *w, uint8_t i)
     io->act_fb.hyd[0] = (float)h->hyd[0];
     io->act_fb.hyd[1] = (float)h->hyd[1];
     io->act_fb.engaged = L->relay;
+    for (a = 0; a < HAL_ACTS; a++) {
+        hal_mce_status_t st;
+        if (act_sys_status(&w->acts, i, a, &st)) {
+            io->act_fb.mce[a] = st; /* else the last status received stays in the register */
+        }
+    }
     io->act_fb_ok = true;
     io->power.bus_volts = (float)(28.0 + 0.05 * gauss(rng));
     io->cockpit.wow = h->wow;
@@ -748,36 +794,6 @@ static bool lane_running(const sim_lane_t *L)
     return L->run == LP_RUNNING;
 }
 
-/** Deliver new CCDL messages from each running lane to the others. */
-static void ccdl_deliver(world_t *w)
-{
-    uint8_t i, j, ch;
-    for (i = 0; i < HAL_LANES; i++) {
-        sim_lane_t *L = &w->lane[i];
-        if (!lane_running(L)) {
-            continue;
-        }
-        for (ch = 0; ch < HAL_CCDL_CHANNELS; ch++) {
-            hal_sitl_mailbox_t *tx = &L->io.ccdl_tx[ch];
-            if (tx->count != L->ccdl_sent[ch]) {
-                L->ccdl_sent[ch] = tx->count;
-                for (j = 0; j < HAL_LANES; j++) {
-                    if (j != i) {
-                        hal_sitl_mailbox_t *rx = &w->lane[j].io.ccdl_rx[i][ch];
-                        memcpy(rx->data, tx->data, tx->len);
-                        rx->len = tx->len;
-                        rx->count++;
-                        if (L->lane_fault == LF_BABBLE && rx->len > 12u) {
-                            rx->data[10] ^= 0x5A;
-                            rx->data[(w->ms * 7u) % rx->len] ^= 0xA5;
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** The vote-out ballot carried by a lane's latest command message, or 0. */
 static uint8_t ballot(const sim_lane_t *L)
 {
@@ -808,12 +824,18 @@ static void relays_and_servos(world_t *w)
             L->relay = was; /* a halted lane keeps its last drive until the watchdog bites */
         }
         if (lane_running(L)) {
-            for (a = 0; a < HELI_ACTS; a++) {
-                L->drive[a] = L->io.act_cmd.pos[a];
-            }
+            hal_act_cmd_t c = L->io.act_cmd;
             if (L->lane_fault == LF_HARDOVER) {
-                L->drive[0] = 1.0;
+                /* a wrong but well-formed command on the actuator bus */
+                c.mce[0].pos = 1.0f;
+                c.mce[0].check = mce_cmd_check(0u, i, &c.mce[0]);
             }
+            for (a = 0; a < HELI_ACTS; a++) {
+                L->drive[a] = c.mce[a].pos;
+            }
+            act_sys_command(&w->acts, i, &c, L->relay, L->powered);
+        } else {
+            act_sys_command(&w->acts, i, &w->acts.cmd[i], L->relay, L->powered);
         }
         if (L->relay) {
             for (a = 0; a < HELI_ACTS; a++) {
@@ -865,7 +887,7 @@ static void engine_commands(world_t *w)
     const hal_engine_cmd_t *c[HAL_LANES];
     uint8_t pumps = 0;
     for (i = 0; i < HAL_LANES; i++) {
-        if (lane_running(&w->lane[i]) && w->lane[i].tlm_ok) {
+        if (lane_running(&w->lane[i]) && w->lane[i].tlm_ok && buses_eiu_channel_ok(w, i)) {
             c[n++] = &w->lane[i].io.eng_cmd;
             pumps += w->lane[i].io.act_cmd.aux_pump ? 1u : 0u;
         }
@@ -985,6 +1007,7 @@ void world_step(world_t *w)
                 continue;
             }
             lane_sensors(w, i);
+            buses_lane_pre(w, i);
             L->host.now_tick = (uint32_t)w->steps;
             azos_tick(&L->os);
             if (L->host.wdg_kicks != L->kicks_seen) {
@@ -1001,7 +1024,7 @@ void world_step(world_t *w)
         }
     }
 
-    ccdl_deliver(w);
+    buses_step(w);
     relays_and_servos(w);
     collect(w);
     engine_commands(w);
@@ -1019,6 +1042,9 @@ void world_step(world_t *w)
     }
     memcpy(w->hin.act_fault, w->act_fault, sizeof(w->hin.act_fault));
     env_step(w);
+    act_sys_step(&w->acts, &w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
+    drivetrain_step(&w->dt, &w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
+    drivetrain_apply(&w->dt, &w->hin);
     if (w->terrain.loaded) {
         bool out = !terrain_inside(&w->terrain, w->heli.pos[0], w->heli.pos[1]);
         if (out != w->off_grid) {

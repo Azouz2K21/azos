@@ -98,12 +98,23 @@ export class Net extends Emitter {
       case 'event':
         S.addEvent(m);
         break;
+      case 'bus':
+        S.bus = m;
+        S.emit('bus', m);
+        break;
       case 'maint_reply':
         S.emit('maint', m);
         break;
       case 'scenarios':
         S.scenarios = m;
         S.emit('scenarios', m);
+        break;
+      case 'os_config':
+        S.osConfig = m;
+        S.emit('os_config', m);
+        break;
+      case 'pad':
+        S.emit('pad', m);
         break;
       default:
         break;
