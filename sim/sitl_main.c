@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "actuator_params.h"
+#include "bit_json.h"
 #include "buses.h"
 #include "busmon.h"
 #include "commands.h"
@@ -45,6 +46,7 @@
 
 static world_t W;
 static ig_host_t g_ig; /* image generator link (docs/icd/cigi-ig.md) */
+static bit_track_t g_bit; /* BIT view of the lanes (sim/bit_json.c) */
 static volatile sig_atomic_t g_quit = 0;
 static bool g_paused = false;
 static double g_speed = 1.0;
@@ -780,6 +782,11 @@ static void send_status(void)
         ig_host_status_json(&g_ig, &W, now_s(), igj, sizeof(igj));
         jb_add(b, ",\"ig\":%s", igj);
     }
+    {
+        static char bit[BIT_STATUS_MAX];
+        (void)bit_json_status(&g_bit, &W, bit, sizeof(bit));
+        jb_add(b, ",\"bit\":%s", bit);
+    }
     jb_add(b, ",\"injected\":[");
     injected(b);
     jb_add(b, "],\"os\":%s}", os_json_status(&W));
@@ -791,6 +798,14 @@ static void send_os_config(int client)
 {
     const char *t = os_json_config(&W);
     server_send(client, t, strlen(t));
+}
+
+/* Names for the BIT view (FCS fault codes, BIT steps, bus CBIT tests), sent on connect. */
+static void send_bit_config(int client)
+{
+    static char t[BIT_CONFIG_MAX];
+    size_t n = bit_json_config(t, sizeof(t));
+    if (n > 0u) server_send(client, t, n);
 }
 
 static void send_scenarios(int client)
@@ -970,6 +985,7 @@ static void on_open(void *ctx, int client)
     send_schema(client);
     send_scenarios(client);
     send_os_config(client);
+    send_bit_config(client);
     printf("Ground station connected (client %d)\n", client);
 }
 
@@ -1112,6 +1128,7 @@ int main(int argc, char **argv)
     }
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
+    bit_track_init(&g_bit);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
     ig_host_init(&g_ig);
     if (ig_addr != NULL) {
@@ -1155,6 +1172,7 @@ int main(int argc, char **argv)
         while (budget >= 1.0 && steps < MAX_STEPS_PER_LOOP) {
             world_step(&W);
             sim_tick(&W);
+            bit_track_step(&g_bit, &W);
             budget -= 1.0;
             steps++;
         }
