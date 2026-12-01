@@ -98,6 +98,7 @@ but new LLRs for lane engagement should use a new code (for example `EGG`); see 
    fresh and intact (CRC-32 for CCDL messages, the sampling port age for partition messages);
    otherwise the last good value or a safe default is used, as stated in the LLRs.
 5. **Devices through the HAL.** No airborne file includes a platform header except
-   `ports/host/azos_port_host.c` (host clock) and `hal/sitl/` (register block).
+   `ports/host/azos_port_host.c` (host clocks: real time and the thread's processor time) and
+   `hal/sitl/` (register block).
 6. **One function, one job.** A process function reads its inputs, calls helpers that each
    own a part of the behaviour (and their LLRs), and publishes its outputs.

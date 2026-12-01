@@ -960,6 +960,8 @@ void world_step(world_t *w)
             lane_sensors(w, i);
             buses_lane_pre(w, i);
             L->host.now_tick = (uint32_t)w->steps;
+            /* in real time, the tick is released now: its work must end within the deadline */
+            L->host.release_us = w->realtime ? azos_port_host_wall_us() : 0u;
             azos_tick(&L->os);
             if (L->host.wdg_kicks != L->kicks_seen) {
                 L->kicks_seen = L->host.wdg_kicks;

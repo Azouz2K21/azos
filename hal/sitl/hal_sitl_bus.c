@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "a429.h"
+#include "azos_port_host.h"
 #include "crc.h"
 #include "hal_sitl.h"
 #include "spi.h"
@@ -1419,6 +1420,29 @@ void hal_sitl_bus_service(hal_sitl_io_t *r)
 /* ---- HAL operations ------------------------------------------------------------------------- */
 
 /**
+ * @brief Fault injection: spend processor time, or real time, inside the reading process.
+ *
+ * A driver that loops on a device keeps the processor busy (a budget overrun); one that blocks
+ * stops the frame without using the processor (a missed deadline in real time).
+ *
+ * @llr LLR-HAL-SITL-701 An IMU read shall first keep the processor busy for the injected
+ *      processor time (azos_port_host_burn) and then wait the injected real time
+ *      (azos_port_host_wait), and clear both injections.
+ * @trace HLR-AZOS-073
+ */
+static void inject_timing(hal_sitl_io_t *r)
+{
+    if (r->inject_cpu_us != 0u) {
+        azos_port_host_burn(r->inject_cpu_us);
+        r->inject_cpu_us = 0u;
+    }
+    if (r->inject_wait_us != 0u) {
+        azos_port_host_wait(r->inject_wait_us);
+        r->inject_wait_us = 0u;
+    }
+}
+
+/**
  * @brief Read the IMU.
  *
  * @llr LLR-HAL-BUS-143 hal_sitl_imu_read shall return HAL_E_PARAM for a NULL output; otherwise
@@ -1431,7 +1455,7 @@ void hal_sitl_bus_service(hal_sitl_io_t *r)
  * @llr LLR-HAL-SITL-102 With a burst decoded, the IMU reading shall also give, unchanged, the
  *      temperature, status word and self-test result of the lane's IMU register (written by the
  *      simulator's IMU model; not yet carried by the burst decoded here).
- * @trace HLR-HAL-002, HLR-HAL-026, HLR-HAL-035
+ * @trace HLR-HAL-002, HLR-HAL-026, HLR-HAL-035, HLR-AZOS-073
  */
 hal_status_t hal_sitl_imu_read(void *ctx, hal_imu_t *out)
 {
@@ -1439,6 +1463,7 @@ hal_status_t hal_sitl_imu_read(void *ctx, hal_imu_t *out)
     hal_sitl_drv_t *d = &r->drv;
     hal_sitl_hw_t *hw = &r->hw;
     hal_status_t st = HAL_E_PARAM;
+    inject_timing(r);
     if (out != NULL) {
         uint8_t tx[BP_ADIS_LEN];
         uint8_t rx[BP_ADIS_LEN];

@@ -6,6 +6,9 @@
 // otherwise the gitignored groundstation/local_config.json {"googleMapTilesKey": "..."} is read
 // once at start-up. A missing file, invalid JSON, an empty string or the placeholder mean "no
 // key". The key is never logged or shown: only its last KEY_SHOWN_CHARS characters.
+//
+// The same file holds the caps of Google tile requests (tile_budget.js): the simulator's shared
+// counter reads them itself; localCaps() is for counting in this browser when it is unavailable.
 
 import { storageGet, storageSet } from '../util.js';
 import * as C from './world_config.js';
@@ -17,6 +20,7 @@ const status = new Map(); // source -> { level: 'info' | 'warn' | 'error', text 
 let fileKey = null;
 let fileNote = 'not read yet';
 let filePromise = null;
+let fileCaps = { monthly: C.GOOGLE_TILES_MONTHLY_CAP_DEFAULT, daily: null, note: '' };
 
 function validKey(k) {
   if (typeof k !== 'string') return null;
@@ -73,11 +77,33 @@ export function loadLocalConfig() {
     }
     fileKey = doc && typeof doc === 'object' ? validKey(doc[C.LOCAL_CONFIG_KEY_FIELD]) : null;
     fileNote = fileKey ? 'local_config.json' : 'no key in local_config.json';
+    fileCaps = parseCaps(doc);
   })();
   filePromise.then(() => {
     for (const f of modeListeners) f(getMode());
   });
   return filePromise;
+}
+
+/** A cap field: absent -> dflt; a whole number >= 0 -> it; anything else -> dflt and a note. */
+function capField(doc, field, dflt, notes) {
+  if (!doc || typeof doc !== 'object' || !(field in doc)) return dflt;
+  const v = doc[field];
+  if (Number.isInteger(v) && v >= 0) return v;
+  notes.push(`${field} must be a whole number >= 0`);
+  return dflt;
+}
+
+function parseCaps(doc) {
+  const notes = [];
+  const monthly = capField(doc, C.LOCAL_CONFIG_MONTHLY_CAP_FIELD, C.GOOGLE_TILES_MONTHLY_CAP_DEFAULT, notes);
+  const daily = capField(doc, C.LOCAL_CONFIG_DAILY_CAP_FIELD, null, notes);
+  return { monthly, daily, note: notes.join('; ') };
+}
+
+/** Caps of Google tile requests in local_config.json: { monthly, daily (null: none), note }. */
+export function localCaps() {
+  return { ...fileCaps };
 }
 
 /** The key typed in this browser, or null. */

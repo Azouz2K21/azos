@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "azos_port_host.h"
+#include "azos_port_host_params.h"
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -19,6 +20,36 @@ extern const azos_char etext[];
 #endif
 
 /**
+ * @brief Host monotonic clock in microseconds: real time.
+ *
+ * @llr LLR-PORT-HOST-701 azos_port_host_wall_us shall return the host's monotonic
+ *      high-resolution time in microseconds (Windows: the performance counter; POSIX:
+ *      CLOCK_MONOTONIC).
+ * @trace HLR-AZOS-072
+ */
+azos_u64 azos_port_host_wall_us(void)
+{
+    azos_u64 us;
+#if defined(_WIN32)
+    static LARGE_INTEGER freq;
+    LARGE_INTEGER now;
+    LONGLONG per_s = (LONGLONG)AZOS_PORT_HOST_US_PER_S;
+    if (freq.QuadPart == 0) {
+        (void)QueryPerformanceFrequency(&freq);
+    }
+    (void)QueryPerformanceCounter(&now);
+    us = (azos_u64)(((now.QuadPart / freq.QuadPart) * per_s) +
+                    (((now.QuadPart % freq.QuadPart) * per_s) / freq.QuadPart));
+#else
+    struct timespec ts;
+    (void)clock_gettime(CLOCK_MONOTONIC, &ts);
+    us = ((azos_u64)ts.tv_sec * AZOS_PORT_HOST_US_PER_S) +
+         ((azos_u64)ts.tv_nsec / AZOS_PORT_HOST_NS_PER_US);
+#endif
+    return us;
+}
+
+/**
  * @brief Host monotonic clock in microseconds (wraps every 71 minutes).
  *
  * @llr LLR-PORT-HOST-001 The host clock shall return the host's monotonic high-resolution
@@ -27,34 +58,198 @@ extern const azos_char etext[];
  */
 azos_u32 azos_port_host_clock_us(void)
 {
+    return (azos_u32)azos_port_host_wall_us();
+}
+
 #if defined(_WIN32)
-    static LARGE_INTEGER freq;
-    LARGE_INTEGER now;
-    if (freq.QuadPart == 0) {
-        (void)QueryPerformanceFrequency(&freq);
+/**
+ * @brief Rate of the Windows thread cycle counter, cycles per millisecond, measured once.
+ *
+ * QueryThreadCycleTime counts the cycles of the time-stamp counter while the thread runs. Its
+ * rate is not published, so it is measured against the performance counter while this thread
+ * spins. GetThreadTimes is not used because it advances only at the scheduler's clock tick.
+ *
+ * @llr LLR-PORT-HOST-702 On Windows, at its first use, the rate of the thread cycle counter
+ *      shall be measured AZOS_PORT_HOST_CAL_RUNS times over AZOS_PORT_HOST_CAL_RUN_US of host
+ *      monotonic time while the thread spins, and the largest rate kept (at least one cycle
+ *      per millisecond).
+ * @trace HLR-AZOS-071
+ */
+static azos_u64 host_cycles_per_ms(void)
+{
+    static azos_u64 rate = 0u;
+    if (rate == 0u) {
+        azos_u64 best = 1u;
+        azos_u32 k;
+        for (k = 0u; k < AZOS_PORT_HOST_CAL_RUNS; k++) {
+            ULONG64 c0 = 0u;
+            ULONG64 c1 = 0u;
+            azos_u64 w0 = azos_port_host_wall_us();
+            azos_u64 w1 = w0;
+            azos_u64 r;
+            (void)QueryThreadCycleTime(GetCurrentThread(), &c0);
+            while ((w1 - w0) < AZOS_PORT_HOST_CAL_RUN_US) {
+                w1 = azos_port_host_wall_us();
+            }
+            (void)QueryThreadCycleTime(GetCurrentThread(), &c1);
+            r = ((azos_u64)(c1 - c0) * AZOS_PORT_HOST_US_PER_MS) / (w1 - w0);
+            if (r > best) {
+                best = r;
+            }
+        }
+        rate = best;
     }
-    (void)QueryPerformanceCounter(&now);
-    return (azos_u32)((azos_u64)((now.QuadPart / freq.QuadPart) * 1000000LL +
-                                 ((now.QuadPart % freq.QuadPart) * 1000000LL) / freq.QuadPart));
+    return rate;
+}
+#endif
+
+/**
+ * @brief Processor time of the calling thread in microseconds (wraps every 71 minutes).
+ *
+ * @llr LLR-PORT-HOST-703 azos_port_host_cpu_us shall return the processor time used by the
+ *      calling thread in microseconds, truncated to 32 bits: on Windows the thread cycle count
+ *      divided by the rate of LLR-PORT-HOST-702, on POSIX hosts CLOCK_THREAD_CPUTIME_ID.
+ * @trace HLR-AZOS-071
+ */
+azos_u32 azos_port_host_cpu_us(void)
+{
+    azos_u64 us;
+#if defined(_WIN32)
+    ULONG64 cycles = 0u;
+    azos_u64 rate = host_cycles_per_ms();
+    (void)QueryThreadCycleTime(GetCurrentThread(), &cycles);
+    us = (((azos_u64)cycles / rate) * AZOS_PORT_HOST_US_PER_MS) +
+         ((((azos_u64)cycles % rate) * AZOS_PORT_HOST_US_PER_MS) / rate);
 #else
     struct timespec ts;
-    (void)clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (azos_u32)((azos_u64)ts.tv_sec * 1000000u + (azos_u64)ts.tv_nsec / 1000u);
+    (void)clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+    us = ((azos_u64)ts.tv_sec * AZOS_PORT_HOST_US_PER_S) +
+         ((azos_u64)ts.tv_nsec / AZOS_PORT_HOST_NS_PER_US);
 #endif
+    return (azos_u32)us;
+}
+
+/**
+ * @brief Execution time of a lane: the thread's processor time, read at most once per
+ *        AZOS_PORT_HOST_CPU_READ_US of real time.
+ *
+ * Reading the processor time is a system call (about 0.3 us on Windows, against 0.02 us for the
+ * performance counter) and the kernel reads the execution clock about nine times per tick. A
+ * stretch of real time shorter than AZOS_PORT_HOST_CPU_READ_US cannot hide a preemption long
+ * enough to overrun a budget, so it is counted as it is; any longer stretch is counted in
+ * processor time.
+ *
+ * @llr LLR-PORT-HOST-708 host_exec_time shall keep the execution time of the port in
+ *      microseconds. At its first use it shall read the thread's processor time and add nothing.
+ *      Afterwards, while less than AZOS_PORT_HOST_CPU_READ_US of host monotonic time has passed
+ *      since the last processor-time reading, it shall add the monotonic time since its
+ *      previous use; otherwise it shall read the processor time again and add the processor
+ *      time used since the last reading less the monotonic time already added since then,
+ *      limited to 0 and to the monotonic time since its previous use.
+ * @trace HLR-AZOS-071
+ */
+static azos_u32 host_exec_time(azos_port_host_t *h)
+{
+    azos_u64 now = azos_port_host_wall_us();
+    azos_u64 gap = now - h->exec_wall_us;
+    if (h->exec_cpu_wall_us == 0u) {
+        h->exec_cpu_us = azos_port_host_cpu_us();
+        h->exec_cpu_wall_us = now;
+    } else if ((now - h->exec_cpu_wall_us) < AZOS_PORT_HOST_CPU_READ_US) {
+        h->exec_us += gap;
+    } else {
+        azos_u32 cpu = azos_port_host_cpu_us();
+        azos_u64 used = (azos_u64)(azos_u32)(cpu - h->exec_cpu_us);
+        azos_u64 added = h->exec_wall_us - h->exec_cpu_wall_us;
+        azos_u64 more = (used > added) ? (used - added) : 0u;
+        h->exec_us += (more < gap) ? more : gap;
+        h->exec_cpu_us = cpu;
+        h->exec_cpu_wall_us = now;
+    }
+    h->exec_wall_us = now;
+    return (azos_u32)h->exec_us;
 }
 
 /**
  * @brief Execution clock service of the port.
  *
+ * On a desktop host the simulator shares the processor with other programs; the time they take
+ * while a process runs is not the process's execution time, so the clock is the processor time
+ * of the simulator's thread. Real time is watched separately, by the frame deadline.
+ *
  * @llr LLR-PORT-HOST-002 The execution clock shall use the test clock when one is installed
- *      and the host clock otherwise.
- * @trace HLR-AZOS-020
+ *      and the execution time of LLR-PORT-HOST-708 otherwise.
+ * @trace HLR-AZOS-020, HLR-AZOS-071
  */
 static azos_u32 host_exec_clock(void *ctx)
 {
     azos_port_host_t *h = (azos_port_host_t *)ctx;
-    return (h->clock_override != NULL) ? h->clock_override(h->clock_ctx)
-                                       : azos_port_host_clock_us();
+    return (h->clock_override != NULL) ? h->clock_override(h->clock_ctx) : host_exec_time(h);
+}
+
+/**
+ * @brief Tick age service of the port: real time since the backplane released the tick.
+ *
+ * @llr LLR-PORT-HOST-704 The tick age service shall return 0 while no release time is set (the
+ *      backplane does not run in real time), and otherwise the host monotonic time elapsed
+ *      since the release time (0 when that is in the future), limited to AZOS_U32_MAX.
+ * @trace HLR-AZOS-072
+ */
+static azos_u32 host_tick_age(void *ctx)
+{
+    const azos_port_host_t *h = (const azos_port_host_t *)ctx;
+    azos_u64 age = 0u;
+    if (h->release_us != 0u) {
+        azos_u64 now = azos_port_host_wall_us();
+        if (now > h->release_us) {
+            age = now - h->release_us;
+        }
+    }
+    return (age > AZOS_U32_MAX) ? AZOS_U32_MAX : (azos_u32)age;
+}
+
+/**
+ * @brief Keep the processor busy for a given processor time (fault injection).
+ *
+ * @llr LLR-PORT-HOST-705 azos_port_host_burn shall return once the processor time of the
+ *      calling thread has advanced by at least the given number of microseconds.
+ * @trace HLR-AZOS-073
+ */
+void azos_port_host_burn(azos_u32 cpu_us)
+{
+    azos_u32 t0 = azos_port_host_cpu_us();
+    while ((azos_port_host_cpu_us() - t0) < cpu_us) {
+        /* busy */
+    }
+}
+
+/**
+ * @brief Wait for a given real time without using the processor (fault injection).
+ *
+ * Each wake-up costs processor time (about 10 us in WSL 2), so the thread sleeps the whole
+ * remaining time at once instead of in short steps: a wait must not become a budget overrun.
+ *
+ * @llr LLR-PORT-HOST-706 azos_port_host_wait shall sleep for the remaining time (on Windows
+ *      rounded up to whole milliseconds), again until the host monotonic time has advanced by
+ *      at least the given number of microseconds.
+ * @trace HLR-AZOS-073
+ */
+void azos_port_host_wait(azos_u32 wall_us)
+{
+    azos_u64 t0 = azos_port_host_wall_us();
+    azos_u64 spent = 0u;
+    while (spent < wall_us) {
+        azos_u64 rest = (azos_u64)wall_us - spent;
+#if defined(_WIN32)
+        Sleep((DWORD)((rest + AZOS_PORT_HOST_US_PER_MS - 1u) / AZOS_PORT_HOST_US_PER_MS));
+#else
+        struct timespec ts;
+        ts.tv_sec = (time_t)(rest / AZOS_PORT_HOST_US_PER_S);
+        ts.tv_nsec = (azos_s64)((rest % AZOS_PORT_HOST_US_PER_S) * AZOS_PORT_HOST_NS_PER_US);
+        (void)nanosleep(&ts, NULL);
+#endif
+        spent = azos_port_host_wall_us() - t0;
+    }
 }
 
 /**
@@ -364,7 +559,11 @@ void azos_port_host_trap(azos_port_host_t *h)
  *      code image, reference clock, watchdog view and trap count services, leave the RAM access
  *      and NVM services empty (direct RAM access; no NVM until azos_port_host_attach_nvm), mark
  *      the MPU as loaded for no partition and find the code image.
- * @trace HLR-AZOS-020, HLR-AZOS-052
+ * @llr LLR-PORT-HOST-707 azos_port_host_init shall also fill in the tick age service of
+ *      LLR-PORT-HOST-704 with a frame deadline of AZOS_PORT_HOST_DEADLINE_US and, on Windows,
+ *      measure the rate of the thread cycle counter (LLR-PORT-HOST-702) so that the first
+ *      release is not charged for it.
+ * @trace HLR-AZOS-020, HLR-AZOS-052, HLR-AZOS-071, HLR-AZOS-072
  */
 void azos_port_host_init(azos_port_host_t *h, azos_port_t *port)
 {
@@ -389,4 +588,9 @@ void azos_port_host_init(azos_port_host_t *h, azos_port_t *port)
     port->ref_clock_us = host_ref_clock;
     port->wdg_age_us = host_wdg_age;
     port->trap_count = host_trap_count;
+    port->tick_age_us = host_tick_age;
+    port->deadline_us = AZOS_PORT_HOST_DEADLINE_US;
+#if defined(_WIN32)
+    (void)host_cycles_per_ms();
+#endif
 }

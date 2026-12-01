@@ -90,9 +90,12 @@ static void claw_a_equalize(void *state, const float integ[4])
  *      speed - 100) plus the collective bias; ALT_HOLD and VSPEED shall integrate A_KIH x
  *      vertical-speed error limited to +-HV_ERR_MAX (plus A_GROUND_RAMP per second while on
  *      the ground and climbing) and output the integrator plus A_KH x error.
- * @llr LLR-FCS-CLA-004 The collective shall be limited to 0..collective limit, and the heave
- *      integrator to 0..1 and to the collective limit.
- * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044
+ * @llr LLR-FCS-CLA-004 The collective shall be limited to 0..collective limit. The heave
+ *      integrator shall be limited to 0..1 and, when the collective before this limit is above
+ *      the collective limit, lowered by the excess (not below 0), so that the integrator plus
+ *      the proportional term is at the limit; a collective at or below the limit shall leave
+ *      the integrator unchanged.
+ * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-200, HLR-FCS-201
  */
 static float heave_a(claw_a_t *s, const fcs_claw_in_t *in)
 {
@@ -125,8 +128,11 @@ static float heave_a(claw_a_t *s, const fcs_claw_in_t *in)
         coll = s->ih + (A_KH * e);
         break;
     }
-    if (s->ih > in->coll_max) {
-        s->ih = in->coll_max;
+    if (coll > in->coll_max) {
+        /* Back-calculation: only the excess comes off the integrator. The collective limit
+           follows the present collective, so clamping the integrator to it would also take the
+           proportional term off every frame and run the collective down (HLR-FCS-200). */
+        s->ih = fcs_clamp(s->ih - (coll - in->coll_max), 0.0f, 1.0f);
     }
     return fcs_clamp(coll, 0.0f, in->coll_max);
 }

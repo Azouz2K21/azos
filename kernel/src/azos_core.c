@@ -357,14 +357,14 @@ static void check_stack(azos_t *os, azos_u8 process, azos_u32 used)
  *      the execution time to the process's total and to its partition's busy time.
  * @llr LLR-AZOS-SCH-006 When a release takes longer than its budget AZOS shall count an
  *      overrun and report AZOS_ERR_BUDGET (fault AZOS_FLT_BUDGET) with the execution time as
- *      detail.
+ *      detail. Execution times shall be read from the port's execution clock.
  * @llr LLR-AZOS-STK-001 When the port provides both stack services, AZOS shall have the port
  *      paint the process's stack budget plus AZOS_STACK_GUARD_BYTES (or its default window for
  *      a process without a budget) after entering the process's partition context and before
  *      reading the start time, read the stack bytes used after reading the end time, and pass
  *      them to the stack check of LLR-AZOS-STK-002.
  * @trace HLR-AZOS-003, HLR-AZOS-004, HLR-AZOS-005, HLR-AZOS-006, HLR-AZOS-017, HLR-AZOS-030,
- *        HLR-AZOS-040, HLR-AZOS-046
+ *        HLR-AZOS-040, HLR-AZOS-046, HLR-AZOS-070
  */
 static void release_processes(azos_t *os)
 {
@@ -561,14 +561,41 @@ static void advance_time(azos_t *os)
 }
 
 /**
+ * @brief Check the end of a tick's work against the frame deadline, in real time.
+ *
+ * The execution clock measures processor time; on a time-shared host that is not the time the
+ * frame took. The tick age is the real time since the tick was released, so a frame that ends
+ * too late is found even when its processes stayed within their budgets.
+ *
+ * @llr LLR-AZOS-TIM-701 When the port gives the tick age, at the end of each tick's work AZOS
+ *      shall read it and, when it is above the port's frame deadline (AZOS_TICK_US when the
+ *      port gives 0), count a missed deadline and report AZOS_ERR_FRAME_OVERRUN (fault
+ *      AZOS_FLT_DEADLINE) with the tick age as detail.
+ * @trace HLR-AZOS-070
+ */
+static void check_deadline(azos_t *os)
+{
+    if (os->port->tick_age_us != NULL) {
+        azos_u32 age = os->port->tick_age_us(os->port->ctx);
+        azos_u32 limit = (os->port->deadline_us == 0u) ? AZOS_TICK_US : os->port->deadline_us;
+        if (age > limit) {
+            os->deadline_misses++;
+            AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_DEADLINE, AZOS_ERR_FRAME_OVERRUN,
+                          AZOS_NO_PARTITION, AZOS_NO_PROCESS, age);
+        }
+    }
+}
+
+/**
  * @brief Run the work of all pending ticks. Call from the main loop or after azos_tick_isr.
  *
  * @llr LLR-AZOS-SCH-007 azos_dispatch shall do nothing unless the instance is RUNNING.
  * @llr LLR-AZOS-SCH-008 For each pending tick, azos_dispatch shall take one pending tick inside
  *      a critical section, mark the instance busy, release the due processes, run slack
  *      processes, apply pending partition restarts, add the elapsed time to the minor frame's
- *      busy time, advance the time base and clear the busy mark.
- * @trace HLR-AZOS-003, HLR-AZOS-007, HLR-AZOS-008, HLR-AZOS-015
+ *      busy time, check the frame deadline (LLR-AZOS-TIM-701), advance the time base and clear
+ *      the busy mark.
+ * @trace HLR-AZOS-003, HLR-AZOS-007, HLR-AZOS-008, HLR-AZOS-015, HLR-AZOS-070
  */
 void azos_dispatch(azos_t *os)
 {
@@ -589,6 +616,9 @@ void azos_dispatch(azos_t *os)
             run_slack(os, t0);
             azos_partition_apply_restarts(os);
             os->minor_busy_us += os->port->exec_clock_us(os->port->ctx) - t0;
+            if (os->state == AZOS_STATE_RUNNING) {
+                check_deadline(os);
+            }
             if (os->state == AZOS_STATE_RUNNING) {
                 advance_time(os);
             }

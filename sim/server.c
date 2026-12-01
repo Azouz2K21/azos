@@ -3,12 +3,14 @@
  * @brief Minimal HTTP and WebSocket server. See server.h.
  */
 #include "server.h"
+#include "gtiles.h"
 #include "terrain_params.h"
 
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #ifdef _WIN32
 #include <winsock2.h>
@@ -313,10 +315,80 @@ static void serve_file(client_t *c, const char *url)
     c->st = C_CLOSING;
 }
 
-static void http_request(client_t *c, char *req, const server_cb_t *cb, int idx)
+/** Content-Length of a request: 0 when absent, GTILES_BODY_MAX + 1 when it is not a number. */
+static size_t body_length(const char *req)
+{
+    char v[GTILES_KEY_MAX + GTILES_KEY_MAX];
+    unsigned long n;
+    if (header(req, "Content-Length", v, sizeof(v)) == NULL) {
+        return 0u;
+    }
+    if (sscanf(v, "%lu", &n) != 1) {
+        return GTILES_BODY_MAX + 1u;
+    }
+    return (n > GTILES_BODY_MAX) ? (GTILES_BODY_MAX + 1u) : (size_t)n;
+}
+
+static bool starts(const char *s, const char *prefix)
+{
+    return strncmp(s, prefix, strlen(prefix)) == 0;
+}
+
+/** A request from a page of this computer's ground station: Host and Origin (when sent) on loopback. */
+static bool loopback_request(const char *req)
+{
+    char v[GTILES_PATH_MAX];
+    if ((header(req, "Host", v, sizeof(v)) != NULL) && !starts(v, GTILES_HOST_LOCALHOST) &&
+        !starts(v, GTILES_HOST_LOOPBACK)) {
+        return false; /* another name resolving to this computer (DNS rebinding) */
+    }
+    if ((header(req, "Origin", v, sizeof(v)) != NULL) && !starts(v, GTILES_ORIGIN_LOCALHOST) &&
+        !starts(v, GTILES_ORIGIN_LOOPBACK)) {
+        return false; /* a page of another site */
+    }
+    return true;
+}
+
+static void http_json(client_t *c, int code, const char *body)
+{
+    char hdr[GTILES_REPLY_MAX];
+    int n = snprintf(hdr, sizeof(hdr),
+                     "HTTP/1.1 %d %s\r\nContent-Type: application/json\r\nContent-Length: %u\r\n"
+                     "Cache-Control: no-store\r\nConnection: close\r\n\r\n",
+                     code, (code == GTILES_HTTP_OK) ? "OK" : "Error", (unsigned)strlen(body));
+    out_put(c, hdr, (size_t)n);
+    out_put(c, body, strlen(body));
+    c->st = C_CLOSING;
+}
+
+/** The shared Google 3D Tiles counter (gtiles.h). */
+static void api_google_tiles(client_t *c, const char *method, const char *req, const char *body)
+{
+    char out[GTILES_REPLY_MAX];
+    char config[GTILES_PATH_MAX];
+    int n;
+    if (!loopback_request(req)) {
+        http_json(c, GTILES_HTTP_FORBIDDEN, "{\"error\":\"only the ground station served by this simulator may use this\"}");
+        return;
+    }
+    n = snprintf(config, sizeof(config), "%s%s", g_root, GS_LOCAL_CONFIG_URL);
+    if ((n < 0) || ((size_t)n >= sizeof(config))) {
+        http_json(c, GTILES_HTTP_UNAVAILABLE, "{\"error\":\"the ground station folder path is too long\"}");
+        return;
+    }
+    http_json(c, gtiles_http(method, body, config, time(NULL), out, sizeof(out)), out);
+}
+
+static void http_request(client_t *c, char *req, const char *body, const server_cb_t *cb, int idx)
 {
     char method[8], url[512], key[128], upg[64];
-    if (sscanf(req, "%7s %511s", method, url) != 2 || strcmp(method, "GET") != 0) {
+    size_t api = strlen(GTILES_URL);
+    bool parsed = (sscanf(req, "%7s %511s", method, url) == 2);
+    if (parsed && (strncmp(url, GTILES_URL, api) == 0) && ((url[api] == '\0') || (url[api] == '?'))) {
+        api_google_tiles(c, method, req, body);
+        return;
+    }
+    if (!parsed || strcmp(method, "GET") != 0) {
         http_status(c, 405, "Method Not Allowed");
         return;
     }
@@ -507,9 +579,17 @@ void server_poll(int timeout_ms, const server_cb_t *cb)
                     c->in[c->in_len < IN_MAX ? c->in_len : IN_MAX - 1u] = '\0';
                     end = strstr((char *)c->in, "\r\n\r\n");
                     if (end != NULL) {
-                        end[2] = '\0';
-                        http_request(c, (char *)c->in, cb, i);
-                        c->in_len = 0u;
+                        /* the header, then Content-Length bytes of body (POST to the API) */
+                        size_t head = (size_t)(end - (char *)c->in) + strlen("\r\n\r\n");
+                        size_t body = body_length((char *)c->in);
+                        if (body > GTILES_BODY_MAX) {
+                            http_status(c, GTILES_HTTP_TOO_LARGE, "Payload Too Large");
+                        } else if (c->in_len >= head + body) {
+                            end[2] = '\0';
+                            c->in[head + body] = '\0';
+                            http_request(c, (char *)c->in, (char *)c->in + head, cb, i);
+                            c->in_len = 0u;
+                        }
                     } else if (c->in_len >= IN_MAX - 1u) {
                         http_status(c, 431, "Request Header Fields Too Large");
                     }

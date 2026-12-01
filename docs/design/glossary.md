@@ -633,7 +633,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fields. Unit and meaning come from the comment of each field.
+Generated from 55 headers: every `typedef struct`, 169 structures with 2078 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2039,7 +2039,7 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `exec_clock_us` | `azos_u32 (*)(void *ctx)` |  | Free-running microsecond clock |
+| `exec_clock_us` | `azos_u32 (*)(void *ctx)` | us | Execution-time clock (wraps) |
 | `wdg_kick` | `void (*)(void *ctx)` |  | Service the hardware watchdog |
 | `module_reset` | `void (*)(void *ctx, azos_error_t cause)` |  | Request a module reset |
 | `crit_enter` | `azos_u32 (*)(void *ctx)` |  | Disable interrupts, return key |
@@ -2057,6 +2057,8 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `ref_clock_us` | `azos_u64 (*)(void *ctx)` | us | Reference clock independent of the tick |
 | `wdg_age_us` | `azos_u32 (*)(void *ctx)` |  | Time since the last service |
 | `trap_count` | `azos_u32 (*)(void *ctx)` |  | Unexpected traps taken since power-up |
+| `tick_age_us` | `azos_u32 (*)(void *ctx)` |  | Real time since the present tick was released (the tick timer's count), us; NULL: the frame deadline is not monitored |
+| `deadline_us` | `azos_u32` | us | Frame deadline: largest tick age at the end of a tick's work (0: AZOS_TICK_US) |
 
 **`azos_process_stats_t`**: Run-time statistics of a process.
 
@@ -2145,6 +2147,7 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `error` | `azos_error_t` |  | Error class |
 | `action` | `azos_action_t` |  | Action applied |
 | `detail` | `azos_u32` |  | Error-specific detail |
+| `code` | `azos_u16` |  | Fault code of the detection point (azos_faults.h) |
 
 **`azos_cbit_state_t`**: Progress of the CBIT tests. Private to AZOS.
 
@@ -2264,6 +2267,7 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `util_last_pct10` | `azos_u32` |  | Last minor frame load, 0.1 % |
 | `util_max_pct10` | `azos_u32` |  | Largest minor frame load |
 | `frame_overruns` | `azos_u32` |  | Frame overruns detected |
+| `deadline_misses` | `azos_u32` |  | Frame deadlines missed |
 | `wdg_kicks` | `azos_u32` |  | Watchdog services |
 | `proc` | `azos_process_stats_t[AZOS_MAX_PROCESSES]` |  | Process statistics |
 | `part` | `azos_partition_state_t[AZOS_MAX_PARTITIONS]` |  | Partition states |
@@ -2420,6 +2424,57 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `lvdt_hook_ctx` | `void *` |  | Its context |
 | `cmd` | `hal_act_cmd_t[ACT_CH]` |  | Latest actuator-bus command register of each lane |
 | `discrete` | `bool[ACT_CH]` |  | Engage discrete of each lane |
+
+#### `sim/bit_json.h`
+
+**`bit_run_t`**: Results of one kind of BIT (power-up or initiated) of one lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `last` | `uint8_t` |  | Status when last seen (fcs_bit_status_t) |
+| `runs` | `uint32_t` |  | Runs completed (PASS or FAIL) since the simulator started |
+| `fails` | `uint32_t` |  | Runs that ended with FAIL |
+| `t` | `double` | s | Simulator time of the last result (negative: none yet) |
+
+**`bit_fault_t`**: One FCS fault (code and detail) of one lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `code` | `uint8_t` |  | fcs_fault_t |
+| `detail` | `uint8_t` |  | Detail |
+| `active` | `bool` |  | Active when last seen |
+| `logged` | `bool` |  | Queued for the lane's NVM fault log when last seen |
+| `n` | `uint32_t` |  | Activations seen |
+| `t` | `double` | s | Simulator time of the last activation |
+
+**`bit_lane_t`**: One lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `boots` | `uint32_t` |  | Boots of the lane when last seen |
+| `pbit` | `bit_run_t` |  | Power-up BIT |
+| `ibit` | `bit_run_t` |  | Initiated BIT |
+| `cbit_runs` | `uint32_t` |  | Releases of the FCS CBIT process when last seen |
+| `cbit_t` | `double` | s | Simulator time of its last release seen (negative: none) |
+| `f` | `bit_fault_t[BIT_FAULTS_MAX]` |  | Faults seen since the simulator started |
+| `n` | `uint8_t` |  | Entries used |
+
+**`bit_chan_t`**: One MCE channel.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `bit` | `uint32_t` |  | BIT word when last seen (HAL_MCE_BIT_\*) |
+| `seq` | `uint16_t` |  | Status counter when last seen |
+| `fails` | `uint32_t` |  | BIT bits that came on since the simulator started |
+| `t_fail` | `double` | s | Simulator time of the last one (negative: none) |
+| `t_run` | `double` | s | Simulator time of the channel's last status word (negative: none) |
+
+**`bit_track_t`**: What the simulator tracks for the BIT view.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `lane` | `bit_lane_t[HAL_LANES]` |  | Lanes |
+| `mce` | `bit_chan_t[ACT_N][ACT_CH]` |  | MCE channels by actuator and lane |
 
 #### `sim/cigi.h`
 
@@ -2742,6 +2797,32 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `tr_shaft_t` | `double` | s | Time since the tail shaft bearing started to fail |
 | `tr_shaft_failed` | `bool` |  | Tail drive shaft failed |
 
+#### `sim/gtiles.h`
+
+**`gtiles_entry_t`**: One day or month of the usage file.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `key` | `char[GTILES_KEY_MAX]` |  | "YYYY-MM-DD" or "YYYY-MM" |
+| `n` | `double` |  | Requests counted |
+
+**`gtiles_usage_t`**: The usage file in memory, most recent entry first.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `days` | `gtiles_entry_t[GTILES_KEEP_DAYS]` |  | UTC days |
+| `n_days` | `int` |  | Days used |
+| `months` | `gtiles_entry_t[GTILES_KEEP_MONTHS]` |  | UTC months |
+| `n_months` | `int` |  | Months used |
+
+**`gtiles_caps_t`**: Caps from local_config.json.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `monthly` | `int` |  | Requests per UTC month (0: Google 3D disabled) |
+| `daily` | `int` |  | Requests per UTC day, GTILES_NO_CAP for none (0: disabled) |
+| `note` | `char[GTILES_NOTE_MAX]` |  | Why a value was not used (invalid field), or "" |
+
 #### `sim/heli.h`
 
 **`heli_engine_t`**: Engine state of the model.
@@ -2902,6 +2983,10 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `overflows` | `uint32_t` |  | (counters) |
 | `fail_seen` | `uint32_t[IG_FAIL_COUNT]` |  | Occurrences of each failure kind (report throttling) |
 | `origin` | `ig_geo_origin_t` |  | Geodetic origin of north and east |
+| `geo_followed` | `bool` |  | geo_lat/lon/elev hold the world's geo origin last adopted |
+| `geo_lat` | `double` | deg | Latitude of the world geo origin last adopted |
+| `geo_lon` | `double` | deg | Longitude of the world geo origin last adopted |
+| `geo_elev` | `double` | m MSL | Elevation of the world geo origin last adopted |
 | `geoid_known` | `bool` |  | geoid_m holds the geoid separation at the origin |
 | `geoid_m` | `double` | m | Geoid above the ellipsoid at the origin |
 | `view` | `ig_view_mode_t` |  | (settings) |
@@ -3168,8 +3253,8 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `desc` | `char[480]` |  | What happens and what to do |
 | `order` | `int` |  | Position in its category (default 50) |
 | `start` | `heli_start_t` |  | Start condition |
-| `n_env` | `int` |  | env lines (before the start) |
-| `env` | `char[SCN_LINES][SCN_CMD]` |  | Setup commands run before the start (env lines) |
+| `n_env` | `int` |  | env and geo lines (before the start) |
+| `env` | `char[SCN_LINES][SCN_CMD]` |  | Setup commands run before the start (env and geo lines) |
 | `n_ev` | `int` |  | Commands after the release |
 | `ev` | `scn_event_t[SCN_LINES]` |  | Timed commands after the release |
 
@@ -3477,6 +3562,7 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `steps` | `uint64_t` |  | Steps since start (backplane ticks) |
 | `us` | `uint64_t` | us | Backplane time |
 | `ms` | `uint64_t` |  | Backplane time, whole ms (us / 1000) |
+| `realtime` | `bool` |  | The backplane runs in real time (azos_sitl): each lane's tick is released at a host time (azos_port_host_t release_us) and its frame deadline is watched. Off in the tests, which run as fast as they can |
 | `lane` | `sim_lane_t[HAL_LANES]` |  | Lanes |
 | `heli` | `heli_t` |  | Aircraft |
 | `hin` | `heli_in_t` |  | Aircraft inputs and faults |
@@ -3534,7 +3620,7 @@ Generated from 50 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 95 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1782 constants.
+Generated from 102 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1830 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4278,7 +4364,7 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `AZOS_FAULT_APP_LAST` | `0x7FFFu` | `32767` |  | Last code of the flight software catalogue |
 | `AZOS_FAULT_ENUM(name, code, sev, text)` | `name = (code),` |  |  | Expand a catalogue entry into an enumeration constant |
 | `AZOS_FAULT_DEF(name, code, sev, text)` | `{ (code), (azos_u8)(sev), #name, (text) },` |  |  | Expand a catalogue entry into an azos_fault_def_t initialiser |
-| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
+| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_DEADLINE, 0x0005u, AZOS_SEV_CAUTION, "Tick's work ended after the frame deadline, real time. Detail: tick age at the end, us.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
 | `AZOS_FAULT_UNKNOWN_SEV` | `AZOS_SEV_WARNING` |  |  | Severity given to a fault whose code is in no catalogue |
 | `AZOS_FLT_REPORTED_FIRST` | `0x0080u` | `128` |  | Code of an error reported through azos_hm_report: this plus the error class |
 | `AZOS_FLT_DETAIL_WRITE` | `0x100u` | `256` |  | Detail flag of a memory fault: the refused access was a write |
@@ -4552,6 +4638,22 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `ACT_FLT_EMA_ISENSE_BIAS` | `5.0` |  |  | Current sensor bias injected by default, A (EMA) |
 | `ACT_FLT_OVERTEMP_RATE` | `20.0` |  |  | Over-temperature failure: heating rate of the power stage injected by default, K/s |
 
+#### `sim/bit_json.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `N_OF(a)` | `(sizeof(a) / sizeof((a)[0]))` |  |  | Number of elements of an array |
+
+#### `sim/bit_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `BIT_FAULTS_MAX` | `96u` |  |  | FCS faults (code and detail) tracked per lane since the simulator started |
+| `BIT_BUS_RECS` | `8u` |  |  | Latest bus CBIT fault records of each lane in the status message |
+| `BIT_FCS_CODES` | `256u` |  |  | FCS fault codes (8 bits) looked up for the name catalogue |
+| `BIT_STATUS_MAX` | `49152u` |  |  | Bytes of the "bit" object of the status message |
+| `BIT_CONFIG_MAX` | `12288u` |  |  | Bytes of the {"type":"bit_config"} message |
+
 #### `sim/cigi_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -4696,6 +4798,15 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `PI` | `3.14159265358979323846` |  |  | Pi |
 | `N_OF(a)` | `((int)(sizeof(a) / sizeof((a)[0])))` |  |  | Number of elements of an array |
 
+#### `sim/commands_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `CMD_FAULT_OS_TOKENS` | `5` |  |  | Tokens of "fault os &lt;lane> overrun &lt;us>" and "fault os &lt;lane> stall &lt;us>" |
+| `CMD_FAULT_OS_WHAT` | `3` |  |  | Index of the injection's name (trap, cpu, overrun, stall) in "fault os &lt;lane> ..." |
+| `CMD_FAULT_OS_VALUE` | `4` |  |  | Index of the value token in "fault os &lt;lane> &lt;what> &lt;value>" |
+| `CMD_FAULT_OS_MAX_US` | `1000000` |  | us | Largest processor time (overrun) or real time (stall) injected, us: 1 s, twenty times the host frame deadline (AZOS_PORT_HOST_DEADLINE_US) and over a thousand times the largest process budget (fcs_lane.c), short enough that the simulator stays responsive |
+
 #### `sim/drivetrain.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -4813,6 +4924,49 @@ Generated from 95 files: every `#define` at file level (include guards and macro
 | `DT_SN_QTY` | `0.3` |  | kg. Model choice | Fuel quantity probe noise (1 sigma) |
 | `DT_SB_QTY` | `0.01` |  |  | Fuel quantity probe calibration error per lane (1 sigma), fraction of reading. Class figure (about 1 % of reading) |
 | `DT_RNG_SEED` | `0x5EED1234u` | `1592594996` |  | Random-number seed of the model's own sensor noise, -. Any non-zero value |
+
+#### `sim/gtiles_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `GTILES_DIR_WINDOWS` | `"AzosIG"` |  |  | Folder of the usage file under %LOCALAPPDATA% (Windows), shared with the Unreal IG |
+| `GTILES_DIR_XDG` | `"azos"` |  |  | Folder of the usage file under $XDG_STATE_HOME, or under $HOME/GTILES_HOME_STATE (other systems) |
+| `GTILES_HOME_STATE` | `".local/state"` |  |  | State folder under the home folder when $XDG_STATE_HOME is not set |
+| `GTILES_FILE_NAME` | `"google_tiles_usage.json"` |  |  | Name of the usage file |
+| `GTILES_TMP_SUFFIX` | `".tmp"` |  |  | Suffix of the temporary file written before it is renamed over the usage file |
+| `GTILES_FORMAT_VERSION` | `1` |  |  | Format version written in the file ("version") |
+| `GTILES_KEEP_DAYS` | `62` |  |  | UTC days kept in the file ("days"), most recent first |
+| `GTILES_KEEP_MONTHS` | `24` |  |  | UTC months kept in the file ("months"), most recent first |
+| `GTILES_FILE_MAX` | `16384u` |  | bytes | Largest usage file read (62 days and 24 months take about 2 kB) |
+| `GTILES_DAY_CHARS` | `10u` |  |  | Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM" |
+| `GTILES_MONTH_CHARS` | `7u` |  |  | Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM" |
+| `GTILES_KEY_MAX` | `12u` |  |  | Room for a day key and its terminating NUL |
+| `GTILES_PATH_MAX` | `520u` |  |  | Longest path of the usage file and of the settings file |
+| `GTILES_TRIES` | `20` |  |  | Attempts to read or replace the usage file while another program (the IG) holds it |
+| `GTILES_RETRY_MS` | `10u` |  | ms | ... and the wait between two attempts |
+| `GTILES_NS_PER_MS` | `1000000L` |  | ms | Nanoseconds per millisecond (POSIX sleep) |
+| `GTILES_JSON_U_DIGITS` | `4` |  |  | Hexadecimal digits of a JSON \\u escape |
+| `GTILES_JSON_DEPTH` | `16` |  |  | Deepest nesting of JSON values skipped |
+| `GTILES_NOTE_MAX` | `160u` |  |  | Room for a note about the caps |
+| `GTILES_MONTHLY_CAP_DEFAULT` | `900` |  |  | Monthly cap when "googleTilesMonthlyCap" is absent: below Google's 1,000 free requests a month |
+| `GTILES_NO_CAP` | `(-1)` |  |  | No daily cap ("googleTilesDailyCap" absent) |
+| `GTILES_CAP_MAX` | `2147483647.0` |  |  | Largest cap accepted (int32) |
+| `GTILES_FIELD_MONTHLY` | `"googleTilesMonthlyCap"` |  |  | Field names in local_config.json |
+| `GTILES_FIELD_DAILY` | `"googleTilesDailyCap"` |  |  | Field names in local_config.json |
+| `GTILES_URL` | `"/api/google-tiles"` |  |  | Path of the endpoint: GET reads the counts and caps, POST {"delta": n} adds n requests |
+| `GTILES_BODY_MAX` | `1024u` |  | bytes | Largest request body accepted |
+| `GTILES_DELTA_MAX` | `100000.0` |  |  | Largest delta accepted in one POST (requests) |
+| `GTILES_REPLY_MAX` | `640u` |  | bytes | Largest answer |
+| `GTILES_HOST_LOCALHOST` | `"localhost:"` |  |  | Host headers accepted (the server listens on loopback only; other names are DNS rebinding) |
+| `GTILES_HOST_LOOPBACK` | `"127.0.0.1:"` |  |  | Host headers accepted (the server listens on loopback only; other names are DNS rebinding) |
+| `GTILES_ORIGIN_LOCALHOST` | `"http://" GTILES_HOST_LOCALHOST` |  |  | Origin headers accepted (pages of the ground station served on loopback) |
+| `GTILES_ORIGIN_LOOPBACK` | `"http://" GTILES_HOST_LOOPBACK` |  |  | Origin headers accepted (pages of the ground station served on loopback) |
+| `GTILES_HTTP_OK` | `200` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_BAD_REQUEST` | `400` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_FORBIDDEN` | `403` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_NOT_ALLOWED` | `405` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_TOO_LARGE` | `413` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_UNAVAILABLE` | `503` |  |  | HTTP status codes of the endpoint |
 
 #### `sim/heli.c`
 
@@ -5638,7 +5792,7 @@ None.
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 50 headers: 96 enumerations with 817 members. A member without a value in the source has the previous value plus one.
+Generated from 55 headers: 96 enumerations with 818 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6267,6 +6421,7 @@ Generated from 50 headers: 96 enumerations with 817 members. A member without a 
 | `FLT_HDG_DISAGREE` | `219` | Magnetic heading disagrees with the AHRS heading; detail: 0 |
 | `FLT_NAV_GNSS_REJECT` | `220` | GNSS rejected by the navigation innovation gate; detail: 0 |
 | `FLT_NAV_RESET` | `221` | Navigation filter diverged and was reset; detail: 0 |
+| `FLT_OS_DEADLINE` | `230` | AZOS frame deadline missed in real time; detail: error class |
 
 **(unnamed `enum`)**: Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits).
 

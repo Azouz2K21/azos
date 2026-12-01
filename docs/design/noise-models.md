@@ -336,8 +336,9 @@ The other cases cover:
 
 ### Long flights without false alarms (`tests/scenarios/test_noise_scn.c`)
 
-Each flight lasts about 10 minutes and is flown at `nominal` and at `high`. The test samples
-every 0.1 s and fails on any of these:
+Each flight lasts about 10 minutes and is flown at `nominal` and at `high`; each flight at each
+level is a test case of its own (six cases), so that a parallel run (`tools/run_scenarios.py`)
+spreads them over processes. The test samples every 0.1 s and fails on any of these:
 
 - a lane not engaged;
 - a lane not in OPERATE;
@@ -415,7 +416,7 @@ HLRs have an LLR, and 96 of them have a test.
 ## 7. Limitations and open points
 
 - **Assumed parameters:** most environmental parameters are assumptions for the class of equipment, marked *assumed* in `sim/noise_params.h`. Vibration levels, downwash, multipath and the AHRS errors should be replaced with measured data when it is available.
-- **Partition budget faults on the host:** on the host, `FLT_OS_BUDGET` (40) measures wall-clock execution time. The Windows scheduler stretches it whenever other programs run, as during parallel builds. The long-flight test counts these faults separately and does not treat them as sensor false alarms. In an unloaded run the largest execution time was 155 µs (vote) against a 300 µs budget.
+- **Partition budget faults on the host:** `FLT_OS_BUDGET` (40) used to measure wall-clock execution time, which the Windows scheduler stretched whenever other programs ran, as during parallel builds. The host port now measures the processor time of the simulator's thread ([os-timing.md](os-timing.md)). The long-flight test still counts these faults separately and does not treat them as sensor false alarms, because cache and memory contention from other programs can still lengthen a release. In an unloaded run with the wall clock the largest execution time was 155 µs (vote) against a 300 µs budget.
 - **Allan deviation at 10 s:** the tolerance is 30 %, because the estimator uncertainty is large for a 250 s record. A longer record would tighten it, at the cost of test time.
 - **Engine limiter:** TOT topping at hot and high relies on the lead compensation. Its gain of 12 amplifies thermocouple noise, so the limiter stays the most noise-sensitive loop.
 - **Simulator hold:** the simulator holds the aircraft for up to 8 s while the lanes start. Position is frozen and velocity stays at trim, which the navigation filter sees as inconsistent. The vertical alignment gate (FNP_V_ALIGN) and the reference shift handle it. A real aircraft starts on the ground.

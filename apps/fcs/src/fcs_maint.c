@@ -144,13 +144,13 @@ static void put_x(line_t *ln, uint32_t v)
 /**
  * @brief Text name of a fault code.
  *
- * @llr LLR-FCS-MNT-005 fault_name shall return the name of each fault code and "FAULT" for an
+ * @llr LLR-FCS-MNT-005 fcs_fault_name shall return the name of each fault code and "FAULT" for an
  *      unknown code.
- * @llr LLR-FCS-MNT-601 fault_name shall name each actuator and MCE fault code (FLT_MCE_*,
+ * @llr LLR-FCS-MNT-601 fcs_fault_name shall name each actuator and MCE fault code (FLT_MCE_*,
  *      FLT_ACT_*) distinctly.
- * @trace HLR-FCS-062, HLR-FCS-179
+ * @trace HLR-FCS-062, HLR-FCS-179, HLR-FCS-202
  */
-static const char *fault_name(uint8_t code)
+const char *fcs_fault_name(uint8_t code)
 {
     const char *n = "FAULT";
     switch (code) {
@@ -234,6 +234,7 @@ static const char *fault_name(uint8_t code)
     case FLT_HDG_DISAGREE: n = "HEADING DISAGREE"; break;
     case FLT_NAV_GNSS_REJECT: n = "NAV GNSS REJECTED"; break;
     case FLT_NAV_RESET: n = "NAV FILTER RESET"; break;
+    case FLT_OS_DEADLINE: n = "OS DEADLINE"; break;
     case FLT_FMS_ROUTE_CRC: n = "FMS ROUTE CRC"; break;
     case FLT_FMS_ROUTE_COUNT: n = "FMS ROUTE COUNT"; break;
     case FLT_FMS_ROUTE_VALUE: n = "FMS ROUTE VALUE"; break;
@@ -468,7 +469,7 @@ bool fcs_log_read(fcs_lane_t *l, uint16_t age, char *text, uint32_t size)
             put_s(&ln, " T+");
             put_u(&ln, r.time_cs / 100u);
             put_s(&ln, "s ");
-            put_s(&ln, fault_name(r.code));
+            put_s(&ln, fcs_fault_name(r.code));
             put_s(&ln, " (");
             put_u(&ln, r.code);
             put_s(&ln, "/");
@@ -649,7 +650,7 @@ static void cmd_status(fcs_lane_t *l)
         if (f->active) {
             ln.len = 0u;
             put_s(&ln, "ACTIVE ");
-            put_s(&ln, fault_name(f->code));
+            put_s(&ln, fcs_fault_name(f->code));
             put_s(&ln, " (");
             put_u(&ln, f->code);
             put_s(&ln, "/");

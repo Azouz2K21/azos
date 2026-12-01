@@ -164,6 +164,36 @@ export const GOOGLE_ALIGN_TRIES = 4;
 export const GOOGLE_DETAIL_CHARS = 220;
 /** The attribution line is refreshed every this many frames. */
 export const ATTRIBUTION_EVERY_FRAMES = 30;
+
+// ------------------------------------------------------------------------- Google 3D budget
+// Google bills Map Tiles requests beyond a free monthly allowance: every request is counted in
+// one file shared with the Unreal IG and capped (tile_budget.js, docs/design/google-tiles-budget.md).
+
+/** Host of every Google Map Tiles request: each one is counted and checked against the caps. */
+export const GOOGLE_TILES_HOST = 'tile.googleapis.com';
+/** The simulator's shared counter (sim/gtiles.c): GET the totals and caps, POST {"delta": n}. */
+export const GOOGLE_TILES_API_URL = 'api/google-tiles';
+/** Requests counted are posted at most this often, ms (and at once when the page is hidden). */
+export const GOOGLE_TILES_FLUSH_MS = 2000;
+/** While GOOGLE 3D is selected the shared totals are read again this often (the IG adds to them), ms. */
+export const GOOGLE_TILES_REFRESH_MS = 15000;
+/** Monthly cap when local_config.json sets none: below Google's 1,000 free requests a month. */
+export const GOOGLE_TILES_MONTHLY_CAP_DEFAULT = 900;
+/** Fields of LOCAL_CONFIG_URL with the caps: whole numbers >= 0, 0 disables Google 3D. Monthly
+    absent: GOOGLE_TILES_MONTHLY_CAP_DEFAULT; daily absent: no daily limit. */
+export const LOCAL_CONFIG_MONTHLY_CAP_FIELD = 'googleTilesMonthlyCap';
+export const LOCAL_CONFIG_DAILY_CAP_FIELD = 'googleTilesDailyCap';
+/** localStorage key of this browser's own count, used while the simulator's counter is unavailable
+    (same format as the shared file). */
+export const LS_GOOGLE_TILES = 'azos.world.googleTilesUsage';
+/** UTC days and months kept in that count, as in the shared file. */
+export const GOOGLE_TILES_KEEP_DAYS = 62;
+export const GOOGLE_TILES_KEEP_MONTHS = 24;
+/** Characters of an ISO 8601 UTC day "YYYY-MM-DD" and month "YYYY-MM". */
+export const ISO_DAY_CHARS = 10;
+export const ISO_MONTH_CHARS = 7;
+/** The counts on the WORLD card are redrawn at most this often, ms. */
+export const GOOGLE_TILES_UI_MS = 500;
 /** Status messages shown on the 3D view at most (the WORLD card lists them all). */
 export const OVERLAY_MESSAGES = 3;
 

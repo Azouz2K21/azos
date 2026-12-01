@@ -105,7 +105,7 @@ static float tustin(float x, float ki, float e, float *e_prev, float lim)
  *
  * @llr LLR-FCS-CLC-004 Lane C's heave axis shall implement the heave behaviour of
  *      LLR-FCS-CLA-003 and LLR-FCS-CLA-004, integrating with the trapezoidal rule.
- * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-047
+ * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-047, HLR-FCS-200, HLR-FCS-201
  */
 static float heave_c(claw_c_t *s, const fcs_claw_in_t *in)
 {
@@ -133,8 +133,9 @@ static float heave_c(claw_c_t *s, const fcs_claw_in_t *in)
         *x = fcs_clamp(*x, 0.0f, 1.0f);
         y = *x + (k_heave[0] * e);
     }
-    if (*x > in->coll_max) {
-        *x = in->coll_max;
+    if (y > in->coll_max) {
+        /* back-calculation: only the excess over the limit comes off the integrator */
+        *x = fcs_clamp(*x - (y - in->coll_max), 0.0f, 1.0f);
     }
     return fcs_clamp(y, 0.0f, in->coll_max);
 }

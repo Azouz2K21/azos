@@ -230,8 +230,12 @@ flight plan's aerodrome elevation, or from the ground elevation learned from the
 from the altitude above sea level (the PFD shows RA dashes there); a learned elevation that
 disagrees with the flight plan's at the departure or the destination is reported.
 `scenarios/mission_kpdx_kttd.scn` is the 17 km flight from Portland International
-to Troutdale ready to engage; from a terminal, `route load` and `route engage` do the same
-(`docs/icd/ground-station-protocol.md`).
+to Troutdale ready to engage. It sets the geo origin to KPDX first (a `geo origin` line), so the
+map, the 3D world, the terrain and the IG open at Portland; the MISSION map moves to a new
+origin and fits a route uploaded from elsewhere. From a terminal, `route load` and
+`route engage` do the same (`docs/icd/ground-station-protocol.md`).
+
+![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
 ### Real world
 
@@ -296,6 +300,31 @@ a grid or removes it by hand. `azos_sitl --terrain <dir>` sets another folder.
    Like any browser-side key, it travels in the tile request URLs and can be seen in the
    browser's network tools. The website restriction is what protects it.
 
+**Google 3D budget.** Google bills the 3D Tiles per request (1,000 free a month, then about $6
+per 1,000). The ground station and the Unreal IG count every request to `tile.googleapis.com` in
+one file, so together they stay under the caps: `%LOCALAPPDATA%\AzosIG\google_tiles_usage.json`
+on Windows, `$XDG_STATE_HOME/azos/` or `~/.local/state/azos/` on Linux. The simulator keeps it
+for the ground station (`/api/google-tiles`). Set the caps in `local_config.json`:
+
+```json
+{"googleMapTilesKey": "AIza...", "googleTilesMonthlyCap": 900, "googleTilesDailyCap": 100}
+```
+
+- `googleTilesMonthlyCap`: requests per UTC month, 900 when absent; 0 turns GOOGLE 3D off.
+- `googleTilesDailyCap`: requests per UTC day, no daily limit when absent; 0 turns GOOGLE 3D off.
+
+The World card's TILES row shows the month and today against the caps, and the 3D view shows
+the same next to Google's attribution. At a cap the ground station stops asking for tiles,
+switches to SATELLITE and says which limit was reached; GOOGLE 3D works again in the next UTC day
+or month. If the simulator's counter does not answer (an older simulator, or the file cannot be
+written), the browser counts in its own storage and the World card says so: that count is not
+shared with the IG. Every request is counted, so the figure is an upper bound on what Google
+bills. Design: [docs/design/google-tiles-budget.md](docs/design/google-tiles-budget.md).
+
+![World card: the TILES row with the month and today against the caps, one counter with the IG](docs/images/google-3d-budget.png)
+
+![The daily cap reached: back to SATELLITE, and the card says which limit stopped the tiles](docs/images/google-3d-cap-reached.png)
+
 **Attribution.** The 3D view shows the credits each provider requires while its data is on
 screen:
 
@@ -331,7 +360,8 @@ freewheel overruns or slips), engine and gearbox oil pressures and temperatures,
 chip lights and rotor and tail shaft vibration, each against the flight software's limits. Here
 engine 2's freewheel slipped: its N2 ran to the 118 % trip, the FADEC cut its fuel and N2 runs
 down below NR, while a tail gearbox chip and a failed transfer pump are lit. The NR dial carries
-the two N2 needles, and FUEL LOW on the CAS shows the endurance in minutes.
+the two N2 needles, and FUEL LOW on the CAS shows the endurance in minutes. A stopped engine
+has no oil pressure, so its OIL P bar is grey rather than red.
 
 ![ENGINES tab: drive train, oil and fuel synoptic](docs/images/drivetrain.png)
 
@@ -359,9 +389,21 @@ hover with under 0.5 % force fight. Design and measured detection times:
 **Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
 lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
 and timeline show every process of the FLIGHT schedule at its tick, with budgets and measured
-times; one budget overrun on the loaded desktop host is logged as a caution.
+times. Execution times are the processor time of the simulator's thread, so other programs on
+the desktop do not cause budget overruns; a lane that ends a tick more than 50 ms late in real
+time logs a missed deadline ([docs/design/os-timing.md](docs/design/os-timing.md)).
 
 ![OS tab: schedule, major-frame timeline, CBIT results and fault log of lane B](docs/images/os.png)
+
+**Built-in tests.** The BIT tab puts every test of a lane in one place: the flight software's
+power-up, initiated and continuous BIT (its monitors grouped by system), the AZOS kernel CBIT
+(RAM, CODE, CONFIG, CPU, TIMER, WDG, STACK, TRAP), each actuator's MCE channel BIT, the sensor
+monitors and the bus driver CBIT. Each test shows its status, its last run, how many times it
+failed and the fault-log entries it raised. Here an open coil on FWD channel B, an invalid IMU
+on lane C and a CAN bus-off on lane A are in, and lane A has been reset by a trap: its PBIT
+failed on the sensor step after the reboot.
+
+![BIT tab: flight software, kernel, MCE, sensor and bus tests of lane A](docs/images/bit.png)
 
 **Avionics buses.** The BUS tab shows the frames on one lane's buses with their decoded values,
 the load and error count of each bus, the CAN controller state, the continuous built-in test
@@ -439,26 +481,16 @@ provider's attribution (Cesium ion, Microsoft Bing, OpenStreetMap contributors, 
 the bottom of the picture.
 
 **Google bills the 3D Tiles per request** (1,000 free a month, then about $6 per 1,000). The IG
-and the browser ground station count every request to `tile.googleapis.com` per UTC day and
-month in one file, `%LOCALAPPDATA%\AzosIG\google_tiles_usage.json`, and the IG shows today's and
-this month's totals and both caps at the bottom of the picture, above Google's attribution.
-When a cap is reached the tiles stop, the flat ground appears with a message naming the limit,
-and Google comes back the next UTC day or month. The caps go in the same `local_config.json`:
-`"googleTilesMonthlyCap"` (900 when absent, under the free 1,000; 0 turns Google off) and
-`"googleTilesDailyCap"` (no daily limit when absent; 0 turns Google off):
-
-```json
-{"googleMapTilesKey": "YOUR-KEY", "googleTilesMonthlyCap": 900, "googleTilesDailyCap": 300}
-```
-
-For a test, `-GoogleTilesMonthlyCap=<n>` / `-GoogleTilesDailyCap=<n>` on the IG's command line
-(or `AZOS_GOOGLE_TILES_MONTHLY_CAP` / `AZOS_GOOGLE_TILES_DAILY_CAP`) override them. Every tile,
-not only the first of a session, is counted, so the figure is an upper bound on what Google
-bills; one view along the ground with Cesium's default settings takes over 1,000 requests. The IG
-therefore loads Google's tiles with a low-tile profile (coarser detail, no preloading, nothing
-beyond 4 km; `Google*` keys in `ig/unreal/AzosIG/Config/DefaultGame.ini`), and
-`-AzosFrozenView` loads tiles only for requested pictures. Design:
-[docs/design/google-tiles-budget.md](docs/design/google-tiles-budget.md).
+counts every request it makes to `tile.googleapis.com` in the same file as the ground station
+(`%LOCALAPPDATA%\AzosIG\google_tiles_usage.json`), under the same caps in `local_config.json`,
+and shows the count at the bottom of the picture, above Google's attribution; at a cap it stops
+the tiles and shows the flat ground with a message. See [Google 3D budget](#real-world) and
+[docs/design/google-tiles-budget.md](docs/design/google-tiles-budget.md). One view along the
+ground with Cesium's default settings takes over 1,000 requests, so the IG loads Google's tiles
+with a low-tile profile (coarser detail, no preloading, nothing beyond 4 km; `Google*` keys in
+`ig/unreal/AzosIG/Config/DefaultGame.ini`), and `-AzosFrozenView` loads tiles only for requested
+pictures. For a test, `-GoogleTilesMonthlyCap=<n>` / `-GoogleTilesDailyCap=<n>` on the IG's
+command line override the caps.
 
 **The helicopter** is the ground station's model, read when the IG starts from
 `assets/models/azos_heli.glb` (`python tools/export_heli_glb.py` writes it; a packaged IG reads
@@ -478,7 +510,8 @@ In the IG: 1 cockpit, 2 chase, 3 orbit, 4 tower, 5 free, 0 back to the simulator
 to look, wheel to zoom, WASD/QE to fly the free camera, M sound, H status text. The ground
 station shows the link on its top bar and an IG card with view buttons on the WEATHER / SIM
 tab; `ig view`, `ig light`, `ig search`, `ig origin`, `ig date` and `hot` control it from the
-simulator's command line. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
+simulator's command line. The IG's origin follows `geo origin`; `ig origin` overrides it until
+the geo origin changes again. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
 the link without the engine.
 
 ## What is inside
@@ -527,7 +560,8 @@ window, stack guards and the trap counter, each with its own fault code. *Identi
 the kernel version, configuration part number and CRCs, and project types (`azos_types.h`).
 The ground station's **OS** tab shows all of it per lane: the schedule of every process with its
 rate, release times, budget and measured times, a timeline of one major frame, partition time,
-the CBIT results table and the fault log (`fault os <lane> trap|cpu` injects a fault).
+the CBIT results table and the fault log (`fault os <lane> trap|cpu` injects a fault;
+`fault os <lane> overrun|stall <us>` a timing fault).
 
 **Hardware abstraction layer** (`hal/include/hal.h`). The flight software reaches hardware only
 through a table of function pointers: sensors, cockpit, servo commands and engage relay, engine
@@ -624,7 +658,8 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 172 unit test cases and 76 closed-loop scenarios
+make test       # 172 unit test cases and 80 closed-loop scenarios (scenarios in parallel)
+make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
@@ -633,6 +668,12 @@ make nosdl      # simulator and unit tests built without SDL3 (in build/nosdl), 
 
 The scenario tests fly with nominal sensor noise. Set `AZOS_NOISE=off` or `AZOS_NOISE=high` to
 use another level.
+
+`make scenarios` (and `make test`) runs the scenario cases in parallel with
+`tools/run_scenarios.py`: one process per case, longest first, CPUs - 1 at a time
+(`SCEN_JOBS=N` to change). It prints the full output of each failed case and fails if any case
+fails. The scenario binary takes `--list`, `--case NAME` and `--shard I/N` (every N-th case from
+the I-th) to run part of the suite by hand.
 
 `python3 tools/trace.py --sdd --matrix` regenerates the design description
 (`docs/do178c/SDD-LLR.md`) and the trace matrix from the source.

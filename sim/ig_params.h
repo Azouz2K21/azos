@@ -32,8 +32,6 @@
 #define IG_DEFAULT_ORIGIN_LAT_DEG 52.0  /**< geo.js DEFAULT_ORIGIN ("AZOS pad"). */
 #define IG_DEFAULT_ORIGIN_LON_DEG 5.0
 #define IG_DEFAULT_ORIGIN_ELEV_M 0.0
-#define IG_ORIGIN_SAME_DEG 1.0e-9       /**< "geo origin" unchanged below this (lat, lon). */
-#define IG_ORIGIN_SAME_M 1.0e-3         /**< and this (elevation). */
 #define IG_LAT_LIMIT_DEG 90.0
 #define IG_ELEV_MIN_M (-500.0)
 #define IG_ELEV_MAX_M 9000.0

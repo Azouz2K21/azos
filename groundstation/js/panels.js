@@ -1,12 +1,13 @@
 // Tabbed control panels along the bottom: scenarios, engines, autopilot, FCS lanes, actuators
-// (actuators.js), fault injection, weather/simulation, maintenance, AZOS operating system (os.js),
-// avionics buses (buses.js), game controller (controller.js), signal monitor, values table, events
-// log and help.
+// (actuators.js), fault injection, weather/simulation, maintenance, built-in tests (bit.js), AZOS
+// operating system (os.js), avionics buses (buses.js), game controller (controller.js), signal
+// monitor, values table, events log and help.
 // Every command string follows docs/icd/ground-station-protocol.md.
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
 import { ActuatorsPanel } from './actuators.js';
+import { BitView } from './bit.js';
 import { BusPanel } from './buses.js';
 import { ControllerPanel } from './controller.js';
 import { DrivetrainDisplay } from './drivetrain.js';
@@ -17,7 +18,7 @@ import { worldCard } from './world/world_panel.js';
 
 const TABS = [
   ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['mis', 'MISSION'], ['fcs', 'FCS'], ['act', 'ACTUATORS'],
-  ['fault', 'FAULTS'], ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['os', 'OS'], ['bus', 'BUS'], ['pad', 'CONTROLLER'],
+  ['fault', 'FAULTS'], ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['bit', 'BIT'], ['os', 'OS'], ['bus', 'BUS'], ['pad', 'CONTROLLER'],
   ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'], ['help', 'HELP'],
 ];
 
@@ -232,6 +233,7 @@ export class Panels {
     this._faults(this.panes.fault);
     this._env(this.panes.env);
     this._maint(this.panes.maint);
+    this.bitView = new BitView(this.panes.bit, store);
     this.os = new OsView(this.panes.os, store);
     this.bus = new BusPanel(this.panes.bus, store, net);
     this.pad = new ControllerPanel(this.panes.pad, store, net, input);
@@ -377,6 +379,8 @@ export class Panels {
     if (id === 'mis') this.mission.needDraw = true;
     if (id === 'os') this.os.show();
     else this.os.visible = false;
+    if (id === 'bit') this.bitView.show();
+    else this.bitView.visible = false;
     this.pad.visible = id === 'pad';
     this.acts.visible = id === 'act';
     if (id === 'sig') this.monitor.needDraw = true;

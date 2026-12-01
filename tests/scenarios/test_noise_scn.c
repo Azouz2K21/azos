@@ -74,9 +74,11 @@ static bool ns_fault(int l, fcs_fault_t code, unsigned detail)
 }
 
 /**
- * True for a fault that counts as a false alarm of a sensor monitor. The partition budget faults
- * (FLT_OS_*) are left out: on the host they measure the wall-clock time of a release, which the
- * desktop scheduler stretches when other programs run; they are counted and printed separately.
+ * True for a fault that counts as a false alarm of a sensor monitor. The AZOS timing faults
+ * (FLT_OS_BUDGET to FLT_OS_OTHER) are left out: they are not sensor monitors, and on the host the
+ * processor time of a release (HLR-AZOS-071) can still grow when other programs share the
+ * processor's caches; they are counted and printed separately. FLT_OS_DEADLINE needs the
+ * backplane in real time, which these tests do not use.
  */
 static bool ns_counted(uint8_t code)
 {
@@ -314,25 +316,65 @@ static void ns_long_approach(const char *level)
     UT_EQ(f0, 0);
 }
 
+/** False alarms counted in the long flight of this case (each case runs in its own process when
+    the suite runs in parallel, tools/run_scenarios.py). */
+static void ns_summary(void)
+{
+    printf("    false alarms: %d in %.1f lane-hours (host partition-budget faults, not counted: %u)\n",
+           g_false_alarms, g_lane_hours, g_os_faults);
+}
+
+/* The long flights are one case each, so that a parallel run spreads them over processes. */
+
 /* @verifies HLR-FCS-100 HLR-FCS-101 HLR-FCS-103 HLR-FCS-109 HLR-FCS-114 HLR-FCS-119
  * @verifies LLR-FCS-NAV-101 LLR-FCS-NAV-104 LLR-FCS-NAV-106 LLR-FCS-NAV-107 LLR-FCS-NAV-116
  * @verifies LLR-FCS-NAV-119 LLR-FCS-VOT-101 LLR-FCS-VOT-102 */
-static void n_long_nominal(void)
+static void n_long_nominal_hover(void)
 {
     ns_long_hover("nominal");
+    ns_summary();
+}
+
+/* @verifies HLR-FCS-100 HLR-FCS-101 HLR-FCS-103 HLR-FCS-109 HLR-FCS-114 HLR-FCS-119
+ * @verifies LLR-FCS-NAV-101 LLR-FCS-NAV-104 LLR-FCS-NAV-106 LLR-FCS-NAV-107 LLR-FCS-NAV-119
+ * @verifies LLR-FCS-VOT-102 */
+static void n_long_nominal_cruise(void)
+{
     ns_long_cruise("nominal");
+    ns_summary();
+}
+
+/* @verifies HLR-FCS-100 HLR-FCS-101 HLR-FCS-103 HLR-FCS-109 HLR-FCS-114 HLR-FCS-119
+ * @verifies LLR-FCS-NAV-101 LLR-FCS-NAV-104 LLR-FCS-NAV-106 LLR-FCS-NAV-107 LLR-FCS-NAV-116
+ * @verifies LLR-FCS-NAV-119 LLR-FCS-VOT-101 LLR-FCS-VOT-102 */
+static void n_long_nominal_approach(void)
+{
     ns_long_approach("nominal");
+    ns_summary();
+}
+
+/* @verifies HLR-FCS-100 HLR-FCS-101 HLR-FCS-103 HLR-FCS-109 HLR-FCS-114 HLR-FCS-118
+ * @verifies LLR-FCS-NAV-105 */
+static void n_long_high_hover(void)
+{
+    ns_long_hover("high");
+    ns_summary();
 }
 
 /* @verifies HLR-FCS-100 HLR-FCS-101 HLR-FCS-103 HLR-FCS-109 HLR-FCS-110 HLR-FCS-114 HLR-FCS-118
  * @verifies LLR-FCS-NAV-105 LLR-FCS-NAV-110 */
-static void n_long_high(void)
+static void n_long_high_cruise(void)
 {
-    ns_long_hover("high");
     ns_long_cruise("high");
+    ns_summary();
+}
+
+/* @verifies HLR-FCS-100 HLR-FCS-101 HLR-FCS-103 HLR-FCS-109 HLR-FCS-110 HLR-FCS-114 HLR-FCS-118
+ * @verifies LLR-FCS-NAV-105 LLR-FCS-NAV-110 */
+static void n_long_high_approach(void)
+{
     ns_long_approach("high");
-    printf("    false alarms: %d in %.1f lane-hours at nominal and high noise "
-           "(host partition-budget faults, not counted: %u)\n", g_false_alarms, g_lane_hours, g_os_faults);
+    ns_summary();
 }
 
 /* ---- Fault detection -------------------------------------------------------------------------- */
@@ -436,8 +478,12 @@ void suite_noise_scenarios(void);
 void suite_noise_scenarios(void)
 {
     static const ut_case_t cases[] = {
-        { "long flights at nominal noise: hover, cruise, approach", n_long_nominal },
-        { "long flights at high noise: hover, cruise, approach", n_long_high },
+        { "long flight at nominal noise: hover", n_long_nominal_hover },
+        { "long flight at nominal noise: cruise", n_long_nominal_cruise },
+        { "long flight at nominal noise: approach, hover and landing", n_long_nominal_approach },
+        { "long flight at high noise: hover", n_long_high_hover },
+        { "long flight at high noise: cruise", n_long_high_cruise },
+        { "long flight at high noise: approach, hover and landing", n_long_high_approach },
         { "raw faults detected: IMU", n_detect_imu },
         { "raw faults detected: heaters and air temperature probe", n_detect_heaters_and_probe },
         { "raw faults detected: magnetometer and heading", n_detect_magnetometer },
@@ -446,7 +492,9 @@ void suite_noise_scenarios(void)
     const char *lvl = getenv("AZOS_NOISE");
     if (lvl != NULL && lvl[0] != '\0' && strcmp(lvl, "nominal") != 0) {
         /* the cases set their own noise levels: a run per AZOS_NOISE level would repeat them */
-        printf("\nSensor noise: long flights and raw-fault detection: run with AZOS_NOISE unset\n");
+        if (!ut_listing()) {
+            printf("\nSensor noise: long flights and raw-fault detection: run with AZOS_NOISE unset\n");
+        }
         return;
     }
     (void)scn_load_dir("scenarios");
