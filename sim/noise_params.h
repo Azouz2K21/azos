@@ -17,98 +17,105 @@
 #ifndef SIM_NOISE_PARAMS_H
 #define SIM_NOISE_PARAMS_H
 
+#include "phys_params.h"
+#include "heli_params.h"
 #include "azos/azos_types.h"
 
 /* ---- Mathematical and physical constants ----------------------------------------------------- */
 
 /**
- * pi.
+ * pi (the simulator value, PHYS_PI).
  *
- * Source: definition. Status: assumed.
+ * Valid range PHYS_PI .. PHYS_PI. Source: definition. Status: imported.
  */
-#define NZP_PI 3.14159265358979323846
+#define NZP_PI PHYS_PI
 
 /**
- * Degrees to radians.
+ * Degrees to radians, rad/deg.
  *
- * Source: definition. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define NZP_D2R (NZP_PI / 180.0)
 
 /**
- * Standard gravity, m/s^2.
+ * Standard gravity (PHYS_G0), m/s^2.
  *
- * ISO 80000-3. Source: standard: ISO 80000-3. Status: imported.
+ * ISO 80000-3. Valid range PHYS_G0 .. PHYS_G0 m/s^2. Source: standard: ISO 80000-3. Status:
+ * imported.
  */
-#define NZP_G 9.80665
+#define NZP_G PHYS_G0
 
 /**
- * ISA sea-level density, kg/m^3.
+ * ISA sea-level density (PHYS_RHO0), kg/m^3.
  *
- * ICAO Doc 7488. Source: standard: ICAO Doc 7488. Status: imported.
+ * ICAO Doc 7488. Valid range PHYS_RHO0 .. PHYS_RHO0 kg/m^3. Source: standard: ICAO Doc 7488.
+ * Status: imported.
  */
-#define NZP_RHO0 1.225
+#define NZP_RHO0 PHYS_RHO0
 
 /**
- * ISA sea-level temperature, K.
+ * ISA sea-level temperature (PHYS_T0_K), K.
  *
- * ICAO Doc 7488. Source: standard: ICAO Doc 7488. Status: imported.
+ * ICAO Doc 7488. Valid range PHYS_T0_K .. PHYS_T0_K K. Source: standard: ICAO Doc 7488. Status:
+ * imported.
  */
-#define NZP_ISA_T0_K 288.15
+#define NZP_ISA_T0_K PHYS_T0_K
 
 /**
- * Celsius to kelvin offset, K.
+ * Celsius to kelvin offset (PHYS_C_TO_K), K.
  *
- * Source: definition. Status: imported.
+ * Valid range PHYS_C_TO_K .. PHYS_C_TO_K K. Source: standard: BIPM SI Brochure, 9th edition, 2019.
+ * Status: imported.
  */
-#define NZP_C_TO_K 273.15
+#define NZP_C_TO_K PHYS_C_TO_K
 
 /**
  * Foot, m.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 0.3048 .. 0.3048 m. Source: definition: international foot, exactly 0.3048 m (1959
+ * agreement). Status: imported.
  */
 #define NZP_FT 0.3048
 
 /**
- * Knot, m/s.
+ * Knot (1852 m per hour, rounded to the micrometre per second), m/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: 1 kt = 1852 m/h (BIPM SI Brochure, 9th edition, table 8). Status: imported.
  */
 #define NZP_KT 0.514444
 
 /**
- * Milli-g, m/s^2.
+ * Milli-g (1e-3 NZP_G), m/s^2.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define NZP_MG (1.0e-3 * NZP_G)
 
 /**
- * Per hour to per second.
+ * Per hour to per second, h/s.
  *
- * Source: definition. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define NZP_PER_HOUR (1.0 / 3600.0)
 
 /**
- * sqrt(3600 s): unit/sqrt(h) to unit/sqrt(s).
+ * sqrt(3600 s): unit/sqrt(h) to unit/sqrt(s), sqrt(s/h).
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define NZP_SQRT_HOUR 60.0
 
 /**
  * U(0,1) to U(-1,1): 2u - 1.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define NZP_UNIFORM_SPAN 2.0
 
 /**
- * U(0,1) to U(-1,1): 2u - 1, bit.
+ * U(0,1) to U(-1,1): 2u - 1.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define NZP_UNIFORM_SHIFT 1.0
 
@@ -700,12 +707,13 @@
 #define NZP_RA_HZ 50.0
 
 /**
- * Antenna height above the skids (same as sim/world.c SKID_HEIGHT), m.
+ * Radar altimeter antenna height above the ground with the aircraft on its skids
+ * (HELI_REST_HEIGHT), m.
  *
  * Source: standard: Radar altimeter (assumed low-range radio altimeter, ED-30 / DO-155. Status:
  * imported.
  */
-#define NZP_RA_SKID 1.534
+#define NZP_RA_SKID HELI_REST_HEIGHT
 
 /**
  * Smallest cos(phi) cos(theta) of the slant-range model.

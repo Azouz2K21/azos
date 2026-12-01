@@ -165,6 +165,14 @@
 #define PHYS_LAPSE 0.0065
 
 /**
+ * Boltzmann constant (exact since the 2019 redefinition of the SI units), J/K.
+ *
+ * Valid range 1.380649e-23 .. 1.380649e-23 J/K. Source: standard: CODATA 2018 recommended values
+ * (BIPM SI Brochure, 9th edition, 2019). Status: imported.
+ */
+#define PHYS_K_BOLTZMANN 1.380649e-23
+
+/**
  * Coefficient of the troposphere pressure ratio delta = (1 - k h)^n, 1/m.
  *
  * k = L / T0 = 0.0065 / 288.15 = 2.255770e-5 1/m, rounded to 6 digits as usually printed. Valid
@@ -258,6 +266,127 @@
  */
 #define SIM_BOX_MULLER_K 2.0
 
+/**
+ * Increment of the splitmix64 generator (2^64 divided by the golden ratio, odd).
+ *
+ * Source: definition: G. L. Steele, D. Lea and C. H. Flood, Fast splittable pseudorandom number
+ * generators, OOPSLA 2014. Status: imported.
+ */
+#define SIM_SM64_GAMMA 0x9E3779B97F4A7C15uLL
+
+/**
+ * First right shift of the splitmix64 finaliser, bits.
+ *
+ * Valid range 30 .. 30 bits. Source: definition: S. Vigna, splitmix64.c (public domain reference
+ * code, prng.di.unimi.it). Status: imported.
+ */
+#define SIM_SM64_SHIFT1 30
+
+/**
+ * First multiplier of the splitmix64 finaliser.
+ *
+ * Source: definition: S. Vigna, splitmix64.c (public domain reference code, prng.di.unimi.it).
+ * Status: imported.
+ */
+#define SIM_SM64_MUL1 0xBF58476D1CE4E5B9uLL
+
+/**
+ * Second right shift of the splitmix64 finaliser, bits.
+ *
+ * Valid range 27 .. 27 bits. Source: definition: S. Vigna, splitmix64.c (public domain reference
+ * code, prng.di.unimi.it). Status: imported.
+ */
+#define SIM_SM64_SHIFT2 27
+
+/**
+ * Second multiplier of the splitmix64 finaliser.
+ *
+ * Source: definition: S. Vigna, splitmix64.c (public domain reference code, prng.di.unimi.it).
+ * Status: imported.
+ */
+#define SIM_SM64_MUL2 0x94D049BB133111EBuLL
+
+/**
+ * Last right shift of the splitmix64 finaliser, bits.
+ *
+ * Valid range 31 .. 31 bits. Source: definition: S. Vigna, splitmix64.c (public domain reference
+ * code, prng.di.unimi.it). Status: imported.
+ */
+#define SIM_SM64_SHIFT3 31
+
+/**
+ * Second word mixed with the seed of a stream (nz_seed).
+ *
+ * any fixed value; changing it changes every random stream of the sensor models. Source: design.
+ * Status: imported.
+ */
+#define SIM_STREAM_TAG 0x5EED5EEDu
+
+/**
+ * First right shift of the xorshift64* generator (x ^= x >> a), bits.
+ *
+ * Valid range 12 .. 12 bits. Source: definition: S. Vigna, An experimental exploration of
+ * Marsaglia's xorshift generators, scrambled, ACM Transactions on Mathematical Software 42(4),
+ * 2016. Status: imported.
+ */
+#define SIM_XS64_A 12
+
+/**
+ * Left shift of the xorshift64* generator (x ^= x << b), bits.
+ *
+ * Valid range 25 .. 25 bits. Source: definition: S. Vigna, ACM Transactions on Mathematical
+ * Software 42(4), 2016. Status: imported.
+ */
+#define SIM_XS64_B 25
+
+/**
+ * Second right shift of the xorshift64* generator (x ^= x >> c), bits.
+ *
+ * Valid range 27 .. 27 bits. Source: definition: S. Vigna, ACM Transactions on Mathematical
+ * Software 42(4), 2016. Status: imported.
+ */
+#define SIM_XS64_C 27
+
+/**
+ * Output multiplier of the xorshift64* generator.
+ *
+ * Source: definition: S. Vigna, ACM Transactions on Mathematical Software 42(4), 2016. Status:
+ * imported.
+ */
+#define SIM_XS64_MUL 0x2545F4914F6CDD1DuLL
+
+/**
+ * State used when a seed mixes to 0 (the generator state must never be 0).
+ *
+ * any value other than 0; the output multiplier is used. Valid range 1 .. 18446744073709551615.
+ * Source: design. Status: imported.
+ */
+#define SIM_XS64_STATE0 SIM_XS64_MUL
+
+/**
+ * Low bits dropped from the 64-bit output, keeping the 53 bits of a binary64 mantissa, bits.
+ *
+ * Valid range 11 .. 11 bits. Source: definition: IEEE 754 binary64 has a 53-bit significand.
+ * Status: imported.
+ */
+#define SIM_XS64_DROP 11
+
+/**
+ * 2^53: the kept 53 bits divided by it give a uniform number in [0, 1).
+ *
+ * Valid range 9007199254740992.0 .. 9007199254740992.0. Source: definition. Status: imported.
+ */
+#define SIM_XS64_SCALE 9007199254740992.0
+
+/* ---- Numerical methods ----------------------------------------------------------------------- */
+
+/**
+ * Half a step: floor(x / lsb + SIM_ROUND_HALF) rounds x to the nearest step (quantisation).
+ *
+ * Valid range 0.5 .. 0.5. Source: definition. Status: imported.
+ */
+#define SIM_ROUND_HALF 0.5
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((PHYS_US_PER_MS) >= 1000u) && ((PHYS_US_PER_MS) <= 1000u), prm_PHYS_US_PER_MS);
@@ -266,5 +395,13 @@ AZOS_STATIC_ASSERT(((SIM_XS32_A) >= 13) && ((SIM_XS32_A) <= 13), prm_SIM_XS32_A)
 AZOS_STATIC_ASSERT(((SIM_XS32_B) >= 17) && ((SIM_XS32_B) <= 17), prm_SIM_XS32_B);
 AZOS_STATIC_ASSERT(((SIM_XS32_C) >= 5) && ((SIM_XS32_C) <= 5), prm_SIM_XS32_C);
 AZOS_STATIC_ASSERT(((SIM_XS32_DROP) >= 8) && ((SIM_XS32_DROP) <= 8), prm_SIM_XS32_DROP);
+AZOS_STATIC_ASSERT(((SIM_SM64_SHIFT1) >= 30) && ((SIM_SM64_SHIFT1) <= 30), prm_SIM_SM64_SHIFT1);
+AZOS_STATIC_ASSERT(((SIM_SM64_SHIFT2) >= 27) && ((SIM_SM64_SHIFT2) <= 27), prm_SIM_SM64_SHIFT2);
+AZOS_STATIC_ASSERT(((SIM_SM64_SHIFT3) >= 31) && ((SIM_SM64_SHIFT3) <= 31), prm_SIM_SM64_SHIFT3);
+AZOS_STATIC_ASSERT(((SIM_XS64_A) >= 12) && ((SIM_XS64_A) <= 12), prm_SIM_XS64_A);
+AZOS_STATIC_ASSERT(((SIM_XS64_B) >= 25) && ((SIM_XS64_B) <= 25), prm_SIM_XS64_B);
+AZOS_STATIC_ASSERT(((SIM_XS64_C) >= 27) && ((SIM_XS64_C) <= 27), prm_SIM_XS64_C);
+AZOS_STATIC_ASSERT((SIM_XS64_STATE0) >= 1uLL, prm_SIM_XS64_STATE0);
+AZOS_STATIC_ASSERT(((SIM_XS64_DROP) >= 11) && ((SIM_XS64_DROP) <= 11), prm_SIM_XS64_DROP);
 
 #endif /* SIM_PHYS_PARAMS_H */

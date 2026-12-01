@@ -1824,13 +1824,13 @@ static const prm_row_t k_param_rows[] = {
     { "SIM_MISSION_R2D", (double)(SIM_MISSION_R2D), 57.29577951308238, -1.0e308, 1.0e308, 2 },
     { "SIM_MISSION_DEG_TURN", (double)(SIM_MISSION_DEG_TURN), 360.0, -1.0e308, 1.0e308, 2 },
     { "SIM_MISSION_ARG", (double)(SIM_MISSION_ARG), 2.0, -2147483648.0, 2147483647.0, 0 },
-    { "NZP_PI", (double)(NZP_PI), 3.141592653589793, -1.0e308, 1.0e308, 2 },
+    { "NZP_PI", (double)(NZP_PI), 3.141592653589793, 3.141592653589793, 3.141592653589793, 2 },
     { "NZP_D2R", (double)(NZP_D2R), 0.017453292519943295, -1.0e308, 1.0e308, 2 },
-    { "NZP_G", (double)(NZP_G), 9.80665, -1.0e308, 1.0e308, 2 },
-    { "NZP_RHO0", (double)(NZP_RHO0), 1.225, -1.0e308, 1.0e308, 2 },
-    { "NZP_ISA_T0_K", (double)(NZP_ISA_T0_K), 288.15, -1.0e308, 1.0e308, 2 },
-    { "NZP_C_TO_K", (double)(NZP_C_TO_K), 273.15, -1.0e308, 1.0e308, 2 },
-    { "NZP_FT", (double)(NZP_FT), 0.3048, -1.0e308, 1.0e308, 2 },
+    { "NZP_G", (double)(NZP_G), 9.80665, 9.80665, 9.80665, 2 },
+    { "NZP_RHO0", (double)(NZP_RHO0), 1.225, 1.225, 1.225, 2 },
+    { "NZP_ISA_T0_K", (double)(NZP_ISA_T0_K), 288.15, 288.15, 288.15, 2 },
+    { "NZP_C_TO_K", (double)(NZP_C_TO_K), 273.15, 273.15, 273.15, 2 },
+    { "NZP_FT", (double)(NZP_FT), 0.3048, 0.3048, 0.3048, 2 },
     { "NZP_KT", (double)(NZP_KT), 0.514444, -1.0e308, 1.0e308, 2 },
     { "NZP_MG", (double)(NZP_MG), 0.00980665, -1.0e308, 1.0e308, 2 },
     { "NZP_PER_HOUR", (double)(NZP_PER_HOUR), 0.0002777777777777778, -1.0e308, 1.0e308, 2 },
@@ -2238,6 +2238,7 @@ static const prm_row_t k_param_rows[] = {
     { "PHYS_C_TO_K", (double)(PHYS_C_TO_K), 273.15, 273.15, 273.15, 2 },
     { "PHYS_T0_C", (double)(PHYS_T0_C), 15.0, 15.0, 15.0, 2 },
     { "PHYS_LAPSE", (double)(PHYS_LAPSE), 0.0065, 0.0065, 0.0065, 2 },
+    { "PHYS_K_BOLTZMANN", (double)(PHYS_K_BOLTZMANN), 1.380649e-23, 1.380649e-23, 1.380649e-23, 2 },
     { "PHYS_ISA_DELTA_K", (double)(PHYS_ISA_DELTA_K), 2.25577e-05, 2.2557e-05, 2.2558e-05, 2 },
     { "PHYS_ISA_DELTA_EXP", (double)(PHYS_ISA_DELTA_EXP), 5.25588, 5.2558, 5.2559, 2 },
     { "SIM_XS32_A", (double)(SIM_XS32_A), 13.0, 13.0, 13.0, 0 },
@@ -2249,6 +2250,21 @@ static const prm_row_t k_param_rows[] = {
     { "SIM_UNIFORM_MID", (double)(SIM_UNIFORM_MID), 0.5, 0.5, 0.5, 2 },
     { "SIM_GAUSS_U_MIN", (double)(SIM_GAUSS_U_MIN), 1e-12, 1e-15, 1e-09, 2 },
     { "SIM_BOX_MULLER_K", (double)(SIM_BOX_MULLER_K), 2.0, 2.0, 2.0, 2 },
+    { "SIM_SM64_GAMMA", (double)(SIM_SM64_GAMMA), 11400714819323198485.0, 0.0, 18446744073709551615.0, 0 },
+    { "SIM_SM64_SHIFT1", (double)(SIM_SM64_SHIFT1), 30.0, 30.0, 30.0, 0 },
+    { "SIM_SM64_MUL1", (double)(SIM_SM64_MUL1), 13787848793156543929.0, 0.0, 18446744073709551615.0, 0 },
+    { "SIM_SM64_SHIFT2", (double)(SIM_SM64_SHIFT2), 27.0, 27.0, 27.0, 0 },
+    { "SIM_SM64_MUL2", (double)(SIM_SM64_MUL2), 10723151780598845931.0, 0.0, 18446744073709551615.0, 0 },
+    { "SIM_SM64_SHIFT3", (double)(SIM_SM64_SHIFT3), 31.0, 31.0, 31.0, 0 },
+    { "SIM_STREAM_TAG", (double)(SIM_STREAM_TAG), 1592614637.0, 0.0, 4294967295.0, 0 },
+    { "SIM_XS64_A", (double)(SIM_XS64_A), 12.0, 12.0, 12.0, 0 },
+    { "SIM_XS64_B", (double)(SIM_XS64_B), 25.0, 25.0, 25.0, 0 },
+    { "SIM_XS64_C", (double)(SIM_XS64_C), 27.0, 27.0, 27.0, 0 },
+    { "SIM_XS64_MUL", (double)(SIM_XS64_MUL), 2685821657736338717.0, 0.0, 18446744073709551615.0, 0 },
+    { "SIM_XS64_STATE0", (double)(SIM_XS64_STATE0), 2685821657736338717.0, 1.0, 18446744073709551615.0, 0 },
+    { "SIM_XS64_DROP", (double)(SIM_XS64_DROP), 11.0, 11.0, 11.0, 0 },
+    { "SIM_XS64_SCALE", (double)(SIM_XS64_SCALE), 9007199254740992.0, 9007199254740992.0, 9007199254740992.0, 2 },
+    { "SIM_ROUND_HALF", (double)(SIM_ROUND_HALF), 0.5, 0.5, 0.5, 2 },
     { "TERRAIN_MAGIC_LEN", (double)(TERRAIN_MAGIC_LEN), 8.0, -2147483648.0, 2147483647.0, 0 },
     { "TERRAIN_HEADER", (double)(TERRAIN_HEADER), 64.0, -2147483648.0, 2147483647.0, 0 },
     { "TERRAIN_MAX_POINTS", (double)(TERRAIN_MAX_POINTS), 4000.0, -2147483648.0, 2147483647.0, 0 },
@@ -2329,6 +2345,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2275u
+#define PRM_ROWS 2291u
 
 #endif /* PARAMS_TABLE_H */
