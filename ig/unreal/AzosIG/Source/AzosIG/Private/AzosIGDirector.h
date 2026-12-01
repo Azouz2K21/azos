@@ -17,6 +17,7 @@
 #pragma once
 
 #include "AzosCigiLink.h"
+#include "AzosCockpitDisplays.h"
 #include "AzosHostState.h"
 #include "AzosTileBudget.h"
 #include "CoreMinimal.h"
@@ -130,6 +131,8 @@ private:
 	};
 	void ApplyTileLoading(ACesium3DTileset* T, const FTileLoading& L);
 	/** Frozen view (-AzosFrozenView): the tilesets load nothing, except while a requested picture waits. */
+	/** The live cockpit displays on the helicopter's screens (after it is spawned). */
+	void CreateDisplays();
 	void SetTilesFrozen(bool bFrozen);
 	/** Height of mean sea level above the ellipsoid at the origin, m. */
 	double Geoid() const;
@@ -150,6 +153,7 @@ private:
 	bool bTilesFrozen = false;
 	bool bKeyInUrl = false;
 	bool bAudio = true;
+	FAzosDisplaySettings DisplaySettings;
 	FString KeySource;
 	bool bHaveKey = false; // the Google world with a key: the tile budget applies
 	EWorldKind WorldKind = EWorldKind::Flat;
@@ -179,6 +183,9 @@ private:
 	/** Maximum load distance of the tilesets (owned by them), fed the camera every frame. */
 	UPROPERTY()
 	TArray<UAzosTileExcluder*> Excluders;
+	/** Live cockpit displays on the helicopter's screens (null when off or no screens). */
+	UPROPERTY()
+	UAzosCockpitDisplays* Displays = nullptr;
 	UPROPERTY()
 	AAzosEnvironment* Environment = nullptr;
 	UPROPERTY()

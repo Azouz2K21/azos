@@ -507,6 +507,18 @@ reader in the IG keeps the file's node tree and pivots, so the rotor head, swash
 blades, servos, fenestron, skids, cockpit controls and lamps move as `docs/design/heli-model.md`
 describes. Without the file the IG draws a simple placeholder (also `-AzosModel=none`).
 
+**The cockpit displays** are the simulator's own display pages (`display.html?d=pfd|nd|eng|cas`,
+`docs/icd/ground-station-protocol.md`) on the model's `SCREEN_*` surfaces: one off-screen browser
+per page (Unreal's Web Browser plugin, Chromium Embedded), drawn into a texture 30 times a second
+at the page's own size (PFD 640 x 480, the others 512 x 384) and shown as a lit screen under a
+slightly reflective glass; the standby shows the PFD's picture. The pages come from the
+simulator's web server at the CIGI host's address on port 8080 (`DisplayPort` in
+`DefaultGame.ini`, or `-AzosDisplayPort=<n>` for a simulator started with `--port <n>`). Without
+the simulator the screens stay dark and the IG asks again every 5 s; they are redrawn only while
+the camera is near the cockpit, and `-AzosDisplays=0` turns them off. The cockpit view rests 10 deg
+nose down like the ground station's, so the displays are in view (the lower CAS screen too at
+`ig fov 105`, the ground station's framing; the host's default 90 deg shows a little less).
+
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
 ig\unreal\run_ig.bat                                           # the IG (editor game mode or packaged)
