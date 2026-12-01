@@ -304,12 +304,38 @@ static hal_status_t s_annunc_write(void *ctx, const hal_annunc_t *a)
     return HAL_OK;
 }
 
+/**
+ * @llr LLR-HAL-SITL-030 engine_mon_read shall return HAL_E_PARAM for an engine index not below
+ *      HAL_ENGINES and otherwise follow LLR-HAL-SITL-002 for that engine's monitoring sensors.
+ * @trace HLR-HAL-002
+ */
+static hal_status_t s_engine_mon(void *ctx, uint8_t eng, hal_engine_mon_t *out)
+{
+    hal_status_t st = HAL_E_PARAM;
+    if (eng < HAL_ENGINES) {
+        st = copy_in(out, &io(ctx)->eng_mon[eng], (uint32_t)sizeof(*out), io(ctx)->eng_mon_ok[eng]);
+    }
+    return st;
+}
+
+/** @llr LLR-HAL-SITL-031 drivetrain_read shall follow LLR-HAL-SITL-002 for the transmission sensors. @trace HLR-HAL-002 */
+static hal_status_t s_drivetrain(void *ctx, hal_drivetrain_t *out)
+{
+    return copy_in(out, &io(ctx)->drivetrain, (uint32_t)sizeof(*out), io(ctx)->drivetrain_ok);
+}
+
+/** @llr LLR-HAL-SITL-032 fuel_read shall follow LLR-HAL-SITL-002 for the fuel system sensors. @trace HLR-HAL-002 */
+static hal_status_t s_fuel(void *ctx, hal_fuel_t *out)
+{
+    return copy_in(out, &io(ctx)->fuel, (uint32_t)sizeof(*out), io(ctx)->fuel_ok);
+}
+
 /** Operations of the SITL HAL. */
 static const hal_ops_t k_ops = {
     s_lane_id, s_imu, s_ahrs, s_air, s_radalt, s_gnss, s_inc, s_rotor, s_engine, s_act_fb,
     s_power, s_cockpit, s_act_write, s_engine_write, s_ccdl_send, s_ccdl_recv, s_bus_send,
     s_maint_recv, s_maint_send, s_nvm_read, s_nvm_write, s_bit_ram, s_bit_rom, s_bit_wdg, s_bit_io,
-    s_annunc_write
+    s_annunc_write, s_engine_mon, s_drivetrain, s_fuel
 };
 
 /**

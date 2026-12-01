@@ -260,8 +260,9 @@ rotor (one servo).
 ### HLR-HAL-002 Device inputs with validity
 
 - **Requirement:** Each HAL input service (IMU, AHRS, air data, radar altimeter, GNSS, inceptors,
-  rotor speed, engines, actuator feedback, power, cockpit) shall return the latest data of its
-  device and a status that tells whether the device reports them valid.
+  rotor speed, engines, actuator feedback, power, cockpit, engine monitoring, transmission and
+  fuel system) shall return the latest data of its device and a status that tells whether the
+  device reports them valid.
 - **Rationale:** The application never uses data a device has declared invalid.
 - **Allocation:** `hal/sitl`
 - **DAL:** A
@@ -897,8 +898,22 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | AHRS FAIL, IMU FAIL | Caution | the voted group is invalid |
 | ENG 1 START ABORT, ENG 2 START ABORT | Caution | engine status reports the start aborted |
 | FCC POWER | Caution | power-low fault active |
+| ENG 1 OIL PRESS, ENG 2 OIL PRESS | Warning | engine status available and the engine oil pressure detection confirmed (HLR-FCS-151) |
+| MGB OIL PRESS | Warning | engine status available and the main gearbox oil pressure detection confirmed (HLR-FCS-153) |
+| MGB OIL TEMP | Warning | engine status available and the main gearbox oil temperature detection confirmed (HLR-FCS-153) |
+| ENG 1 OVERSPEED, ENG 2 OVERSPEED | Warning | engine status available and the N2 high detection confirmed or the overspeed trip latched (HLR-FCS-155) |
+| ENG 1 OIL TEMP, ENG 2 OIL TEMP | Caution | engine status available and the engine oil temperature detection confirmed (HLR-FCS-151) |
+| ENG 1 CHIP, ENG 2 CHIP, MGB CHIP, TGB CHIP | Caution | engine status available and the chip detection of that engine or gearbox confirmed (HLR-FCS-152) |
+| TGB OIL TEMP | Caution | engine status available and the tail gearbox oil temperature detection confirmed (HLR-FCS-153) |
+| FUEL LOW | Caution | engine status available and the fuel state reports FUEL LOW (HLR-FCS-160, HLR-FCS-165) |
+| FUEL 1 PRESS, FUEL 2 PRESS | Caution | engine status available and the fuel pressure detection of that engine confirmed (HLR-FCS-157) |
+| FUEL 1 FILTER, FUEL 2 FILTER | Caution | engine status available and the filter detection of that engine confirmed (HLR-FCS-158) |
+| FUEL 1 PUMP, FUEL 2 PUMP | Caution | engine status available and the boost pump detection of that side confirmed (HLR-FCS-159) |
+| XFER PUMP | Caution | engine status available and the transfer pump detection of either side confirmed (HLR-FCS-159) |
+| FUEL LEAK | Caution | engine status available and the leak detection confirmed (HLR-FCS-165) |
+| VIBRATION | Caution | engine status available and any vibration detection confirmed (HLR-FCS-161) |
 | GNSS FAIL, RADALT FAIL, AIR DATA FAIL | Advisory | the voted group is invalid |
-| SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid, or a lane's cross-lane input is latched failed |
+| SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid, or a lane's cross-lane input is latched failed, or a drive-train, engine monitoring or fuel sensor detection is confirmed (HLR-FCS-162) |
 | MAINT MODE | Advisory | maintenance mode active |
 | IBIT IN PROGRESS | Advisory | initiated BIT running |
 | ENG 1 STARTING, ENG 2 STARTING | Advisory | the engine is in CRANK, LIGHTOFF or ACCEL |
@@ -984,3 +999,201 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
   margins.
 - **Allocation:** P3 (P0, P1 and P2 publish their parts)
 - **DAL:** D
+
+## 13 FCS: drive train, engine oil and fuel
+
+The limits, persistence times and constants of this section are those of
+`apps/fcs/include/fcs_drivetrain_params.h`, each with its unit and source. A detection is
+"confirmed" when its condition has held for its persistence time; each detection has its own
+fault code (`FLT_ENG_OIL_PRESS` = 150 to `FLT_FUEL_SENS_RANGE` = 183 in `fcs_types.h`).
+
+### HLR-FCS-150 Drive-train and fuel sensors
+
+- **Requirement:** P1 shall read through the HAL, each lane its own sensors, every minor frame the
+  engine monitoring sensors (N2, fuel flow, engine-inlet fuel pressure, oil temperature, chip
+  detector and fuel filter impending-bypass switch of each engine) and every other minor frame
+  the transmission sensors (main gearbox oil pressure and temperature, tail gearbox oil
+  temperature, main gearbox torque, main rotor 1/rev and blade-passage vibration, tail drive
+  shaft vibration, main and tail gearbox chip detectors) and the fuel system sensors (quantity
+  of the main and both supply tanks, supply-tank low-level switches, boost and transfer pump
+  pressure switches), and shall use an analogue reading only when its read is valid and the
+  reading lies within its range.
+- **Rationale:** The monitors of this section work on the lane's own sensors, so that every lane
+  computes the same alerts without loading the cross-channel link; a failed or out-of-range
+  sensor must not raise or hide an alert.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-151 Engine oil monitoring
+
+- **Requirement:** P1 shall detect, per engine, an oil pressure below 1.2 bar for 2 s while the
+  engine runs (IDLE, FLY or OEI) with N1 at or above 60 %, and an oil temperature above
+  115 deg C for 2 s; P2 shall raise ENG n OIL PRESS (warning) and ENG n OIL TEMP (caution).
+- **Rationale:** An engine run without oil pressure seizes within about a minute: the crew must
+  shut it down or land at once. High oil temperature precedes bearing distress.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-152 Chip detectors
+
+- **Requirement:** P1 shall detect an engine, main gearbox or tail gearbox chip detector that
+  stays bridged for 1 s; P2 shall raise ENG n CHIP, MGB CHIP or TGB CHIP (caution).
+- **Rationale:** Metal particles on a chip detector are the first sign of bearing or gear
+  distress: the crew lands as soon as practicable before the part fails.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-153 Transmission oil monitoring
+
+- **Requirement:** P1 shall detect a main gearbox oil pressure below 1.5 bar for 2 s with the
+  rotor speed above 70 %, a main gearbox oil temperature above 110 deg C for 2 s and a tail
+  gearbox oil temperature above 110 deg C for 2 s; P2 shall raise MGB OIL PRESS (warning), MGB
+  OIL TEMP (warning) and TGB OIL TEMP (caution).
+- **Rationale:** A main gearbox without oil runs for a limited time before it fails and the
+  drive to both rotors is lost: the crew must land immediately.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-154 Freewheel monitoring
+
+- **Requirement:** P1 shall detect, per running engine, an N2 more than 5 % above the rotor speed
+  for 0.5 s (freewheel slipping) and report it as a fault.
+- **Rationale:** A slipping freewheel unloads the power turbine, which overspeeds while the
+  rotor loses that engine's power; the fault tells the maintainer why the overspeed happened.
+- **Allocation:** P1 (P2 records the fault)
+- **DAL:** A
+
+### HLR-FCS-155 N2 overspeed protection
+
+- **Requirement:** P1 shall shut an engine down (FAILED, fuel valve closed) when its N2 exceeds
+  118 % for 10 ms while its fuel valve may be open, except in flight when the other engine does
+  not deliver power, shall detect an N2 above 110 % for 0.2 s, and P2 shall raise ENG n
+  OVERSPEED (warning) on either.
+- **Rationale:** An unloaded power turbine reaches burst speed in a fraction of a second; a
+  shutdown in two frames prevents an uncontained failure. The last engine delivering power in
+  flight is not shut down by this protection.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-156 N2 topping
+
+- **Requirement:** In FLY and OEI, P1 shall reduce an engine's fuel while its N2 is above 108 %,
+  in the same way as the other topping loops (HLR-FCS-054).
+- **Rationale:** Limits a power-turbine overspeed that the rotor speed governor does not see
+  before the overspeed protection shuts the engine down.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-157 Fuel pressure monitoring
+
+- **Requirement:** P1 shall detect, per running engine, an engine-inlet fuel pressure below
+  0.5 bar for 1 s; P2 shall raise FUEL n PRESS (caution).
+- **Rationale:** Low fuel pressure precedes a flame-out by fuel starvation or vapour lock.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-158 Fuel filter monitoring
+
+- **Requirement:** P1 shall detect, per engine, a fuel filter impending-bypass switch closed for
+  2 s; P2 shall raise FUEL n FILTER (caution).
+- **Rationale:** A clogging filter (contaminated fuel) will soon bypass unfiltered fuel to the
+  engine; the crew lands as soon as practicable.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-159 Fuel pump monitoring
+
+- **Requirement:** P1 shall detect, per side, a supply-tank boost pump pressure switch open for
+  2 s, and a transfer pump pressure switch open for 2 s while the main tank holds more than
+  15 kg; P2 shall raise FUEL n PUMP and XFER PUMP (caution).
+- **Rationale:** Without its boost pump an engine feeds by suction only and may flame out at
+  altitude; without transfer the supply tank empties while fuel remains in the main tank.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-160 Supply tank low level
+
+- **Requirement:** P1 shall detect a supply-tank low-level switch closed for 10 s and report FUEL
+  LOW.
+- **Rationale:** The supply tanks hold the last minutes of fuel for each engine; the switches are
+  independent of the quantity probes.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-161 Vibration monitoring
+
+- **Requirement:** P1 shall detect a main rotor 1/rev vibration above 0.5 in/s, a blade-passage
+  vibration above 1.0 in/s or a tail drive shaft vibration above 0.75 in/s, each for 5 s; P2
+  shall raise VIBRATION (caution).
+- **Rationale:** Rising drive-train vibration shows a rotor out of track, a damaged blade or a
+  failing shaft bearing before it fails (health and usage monitoring).
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-162 Monitoring sensor failures
+
+- **Requirement:** P1 shall detect, for each engine's monitoring sensors, for the transmission
+  sensors and for the fuel system sensors, a read reported invalid for 2 s and a reading out of
+  range for 2 s, each as its own detection; P2 shall raise SENSOR DEGRADED.
+- **Rationale:** A failed monitoring sensor removes an alert; the crew and the maintainer are
+  told.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-163 Fuel quantity and endurance
+
+- **Requirement:** P1 shall compute the fuel on board (sum of the tank quantities, filtered with a
+  5 s time constant), the burn (sum of the engine fuel flows, filtered with a 10 s time
+  constant) and the endurance ((fuel on board - 3 kg unusable) / burn, 0 to 999 min, computed
+  only with valid data and a burn of at least 20 kg/h), with their validity.
+- **Rationale:** The crew and the flight management plan the landing on the fuel remaining at the
+  present burn.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-164 Drive-train crew alerts
+
+- **Requirement:** P2 shall raise the drive-train, engine oil and fuel alerts of Table 1 from the
+  detections and the fuel state that P1 reports.
+- **Rationale:** Every confirmed detection reaches the crew with the level its urgency needs.
+- **Allocation:** P2 (P1 reports the detections)
+- **DAL:** B
+
+### HLR-FCS-165 Low fuel quantity and fuel leak
+
+- **Requirement:** P1 shall detect a fuel on board below 50 kg for 10 s and report FUEL LOW, and
+  shall detect a fuel leak when, over three consecutive 15 s windows, the fuel on board falls by
+  more than the fuel the engines burned plus 60 kg/h; P2 shall raise FUEL LOW and FUEL LEAK
+  (caution).
+- **Rationale:** About ten minutes of fuel remain at FUEL LOW; a leak empties the tanks faster
+  than the endurance shows.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-166 Drive-train fault reporting
+
+- **Requirement:** P2 shall report each confirmed drive-train, engine oil and fuel detection as an
+  active fault with its own fault code (with the engine as detail for the per-engine
+  detections), and as inactive when the detection clears.
+- **Rationale:** Every failure path is recorded with its own code for the fault log and
+  maintenance; no detection is a silent flag.
+- **Allocation:** P2 (P1 confirms the detections)
+- **DAL:** B
+
+### HLR-FCS-167 Drive-train telemetry
+
+- **Requirement:** P1 shall publish to P3 for the telemetry the N2, fuel flow, fuel pressure, oil
+  pressure and oil temperature of each engine, the transmission readings, the tank quantities,
+  the chip, filter, pump and low-level discretes, the detections and the fuel state.
+- **Rationale:** The displays and the ground station show the drive train and fuel system.
+- **Allocation:** P1 (P3 sends the telemetry)
+- **DAL:** D
+
+### HLR-FCS-168 Fuel state to the flight management
+
+- **Requirement:** P1 shall publish the fuel state (HLR-FCS-163) and FUEL LOW to P0 every minor
+  frame.
+- **Rationale:** The flight management function uses the endurance to check the route and the
+  diversion fuel.
+- **Allocation:** P1 (P0 receives it)
+- **DAL:** A

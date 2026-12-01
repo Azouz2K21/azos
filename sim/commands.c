@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "commands.h"
+#include "drivetrain_params.h"
 
 #define PI 3.14159265358979323846
 #define N_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
@@ -25,6 +26,8 @@ static const char *const k_random_faults[] = {
     "fault eng 1 flameout", "fault eng 2 flameout", "fault eng 1 blowout", "fault hyd 1 fail",
     "fault hyd 2 fail",     "fault tr drive",       "fault lane B hardover", "fault ahrs A drift",
     "fault air C freeze",   "fault gnss B bias",    "fault act tail slow",  "fault radalt A invalid",
+    "fault fuel 1 starve",  "fault fuel 2 pump",    "fault oil mgb loss",   "fault chip mgb on",
+    "fault oil 2 leak",     "fault vib tr on",
 };
 
 static double clampd(double v, double lo, double hi)
@@ -64,6 +67,103 @@ double sim_density_altitude(double sigma)
 
 /* ---- Faults ----------------------------------------------------------------------------------- */
 
+/**
+ * Drive-train, oil and fuel failures (drivetrain.h):
+ * `fault fuel 1|2 pump|xfer|filter|starve|none`, `fault fuel main leak [kg/h]|none`,
+ * `fault oil 1|2 leak|hot|none`, `fault oil mgb loss|none`, `fault chip eng1|eng2|mgb|tgb on|none`,
+ * `fault freewheel 1|2 slip|none`, `fault vib mr|tr on|none`.
+ * Returns -1 when the command is not one of these, 0 when it is malformed, 1 when done.
+ */
+static int cmd_fault_drivetrain(world_t *w, char **tok, int n)
+{
+    dt_faults_t *f = &w->dt.f;
+    const char *sys = tok[1], *unit = tok[2], *mode = tok[3];
+    bool none = strcmp(mode, "none") == 0;
+    int e = (unit[0] >= '1' && unit[0] <= '2' && unit[1] == '\0') ? unit[0] - '1' : -1;
+    double v = DT_LEAK_DEFAULT_KGH;
+    if (strcmp(sys, "fuel") == 0) {
+        if (strcmp(unit, "main") == 0) {
+            if (!none && (strcmp(mode, "leak") != 0 || n > 5 || (n == 5 && !num(tok[4], &v)))) return 0;
+            if (none && n != 4) return 0;
+            f->leak_kgh = none ? 0.0 : clampd(v, 0.0, DT_LEAK_MAX_KGH);
+        } else {
+            if (e < 0 || n != 4) return 0;
+            if (none) {
+                f->boost_fail[e] = f->xfer_fail[e] = f->filter_clog[e] = f->starve[e] = false;
+                w->dt.clog[e] = 0.0;
+            } else if (strcmp(mode, "pump") == 0) f->boost_fail[e] = true;
+            else if (strcmp(mode, "xfer") == 0) f->xfer_fail[e] = true;
+            else if (strcmp(mode, "filter") == 0) f->filter_clog[e] = true;
+            else if (strcmp(mode, "starve") == 0) f->starve[e] = true;
+            else return 0;
+        }
+    } else if (strcmp(sys, "oil") == 0) {
+        if (n != 4) return 0;
+        if (strcmp(unit, "mgb") == 0) {
+            if (!none && strcmp(mode, "loss") != 0) return 0;
+            f->mgb_oil_loss = !none;
+            if (none) {
+                w->dt.mgb_pump_failed = false;
+                w->dt.mgb_failed = false;
+            }
+        } else {
+            if (e < 0) return 0;
+            if (none) {
+                f->oil_leak[e] = f->oil_hot[e] = false;
+                w->dt.oil_qty[e] = DT_OIL_QTY_FULL_L;
+                w->dt.dry_t[e] = 0.0;
+                w->dt.seized[e] = false;
+            } else if (strcmp(mode, "leak") == 0) f->oil_leak[e] = true;
+            else if (strcmp(mode, "hot") == 0) f->oil_hot[e] = true;
+            else return 0;
+        }
+    } else if (strcmp(sys, "chip") == 0) {
+        bool on = strcmp(mode, "on") == 0;
+        if (n != 4 || (!on && !none)) return 0;
+        if (strcmp(unit, "eng1") == 0 || strcmp(unit, "eng2") == 0) {
+            int k = unit[3] - '1';
+            f->chip_eng[k] = on;
+            if (none) {
+                w->dt.eng_distress[k] = 0.0;
+                w->dt.bearing_failed[k] = false;
+            }
+        } else if (strcmp(unit, "mgb") == 0) {
+            f->chip_mgb = on;
+            if (none) w->dt.mgb_distress = 0.0;
+        } else if (strcmp(unit, "tgb") == 0) {
+            f->chip_tgb = on;
+            if (none) {
+                w->dt.tgb_distress = 0.0;
+                w->dt.tgb_failed = false;
+            }
+        } else {
+            return 0;
+        }
+    } else if (strcmp(sys, "freewheel") == 0) {
+        if (e < 0 || n != 4 || (!none && strcmp(mode, "slip") != 0)) return 0;
+        f->freewheel[e] = !none;
+    } else if (strcmp(sys, "vib") == 0) {
+        bool on = strcmp(mode, "on") == 0;
+        if (n != 4 || (!on && !none)) return 0;
+        if (strcmp(unit, "mr") == 0) {
+            f->vib_mr = on;
+        } else if (strcmp(unit, "tr") == 0) {
+            f->vib_tr = on;
+            if (none) {
+                w->dt.tr_shaft_t = 0.0;
+                w->dt.tr_shaft_failed = false;
+            }
+        } else {
+            return 0;
+        }
+    } else {
+        return -1;
+    }
+    world_event(w, none ? "INFO" : "WARN", "Injected: %s %s %s%s%s", sys, unit, mode, (n == 5) ? " " : "",
+                (n == 5) ? tok[4] : "");
+    return 1;
+}
+
 static bool cmd_fault(world_t *w, char **tok, int n)
 {
     double v = 0.0;
@@ -79,6 +179,7 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
         memset(w->act_fault, 0, sizeof(w->act_fault));
         w->tr_drive_fail = false;
+        drivetrain_clear_faults(&w->dt);
         world_event(w, "INFO", "All injected faults removed");
         return true;
     }
@@ -97,6 +198,10 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         return true;
     }
     if (n < 4) return false;
+    {
+        int r = cmd_fault_drivetrain(w, tok, n);
+        if (r >= 0) return r > 0;
+    }
     if (strcmp(tok[1], "lane") == 0) {
         int l = lane_of(tok[2]);
         int m = find(sim_lane_fault_names, 4, tok[3]);
@@ -296,7 +401,13 @@ static bool cmd_env(world_t *w, char **tok, int n)
     }
     if (strcmp(tok[1], "reset") == 0 && n == 2) {
         env_reset(w);
+        drivetrain_set_load(&w->dt, DT_FUEL_DEFAULT_KG, false); /* full tanks at the next start */
         world_event(w, "INFO", "Weather reset: ISA, calm, clear");
+        return true;
+    }
+    if (strcmp(tok[1], "fuel") == 0 && n == 3 && num(tok[2], &a)) {
+        drivetrain_set_load(&w->dt, a, true);
+        world_event(w, "INFO", "Fuel on board %.0f kg (also at the next start)", w->dt.load_kg);
         return true;
     }
     return false;
@@ -354,6 +465,7 @@ bool sim_scenario_run(world_t *w, const scenario_t *s)
     int i;
     sim_scenario_clear(w);
     env_reset(w);
+    drivetrain_set_load(&w->dt, DT_FUEL_DEFAULT_KG, false); /* full tanks unless "env fuel" */
     (void)sim_command(w, "fault clear");
     for (i = 0; i < s->n_env; i++) {
         if (!sim_command(w, s->env[i])) {

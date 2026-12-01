@@ -401,6 +401,7 @@ void world_init(world_t *w, const char *nvm_dir)
     w->ck.sel_spd = 20.0;
     w->ck.wp_n = 500.0;
     w->ck.wp_e = 0.0;
+    drivetrain_init(&w->dt);
     world_env_defaults(w);
     world_reset(w, HELI_RESET_GROUND);
 }
@@ -433,6 +434,8 @@ bool world_start(world_t *w, const heli_start_t *s)
     if (w->env.mb_on) {
         microburst(&w->env, w->heli.pos, air ? s->height : 0.0, w->hin.wind_extra);
     }
+    drivetrain_set_load(&w->dt, w->dt.load_kg, true);
+    w->hin.mass = drivetrain_mass(&w->dt);
     ok = heli_start(&w->heli, s, &w->hin);
     {
         heli_in_t keep = w->hin;
@@ -444,7 +447,9 @@ bool world_start(world_t *w, const heli_start_t *s)
         w->hin.wind_speed = keep.wind_speed;
         w->hin.turbulence = keep.turbulence;
         memcpy(w->hin.wind_extra, keep.wind_extra, sizeof(keep.wind_extra));
+        w->hin.mass = keep.mass;
     }
+    drivetrain_start(&w->dt, &w->heli, &w->hin);
     memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
     memset(w->eng_flameout, 0, sizeof(w->eng_flameout));
     memset(w->eng_hotstart, 0, sizeof(w->eng_hotstart));
@@ -661,9 +666,13 @@ static void lane_sensors(world_t *w, uint8_t i)
         io->eng[g].n1 = (float)(h->eng[g].n1 + 0.05 * gauss(rng));
         io->eng[g].tot = (float)(h->eng[g].tot + 1.0 * gauss(rng));
         io->eng[g].torque = (float)(h->eng[g].torque + 0.2 * gauss(rng));
-        io->eng[g].oil_press = (float)h->eng[g].oil;
+        io->eng[g].oil_press = (float)w->dt.oil_press[g];
         io->eng_ok[g] = true;
+        io->eng_mon_ok[g] = true;
     }
+    drivetrain_sensors(&w->dt, i, h, io->eng_mon, &io->drivetrain, &io->fuel);
+    io->drivetrain_ok = true;
+    io->fuel_ok = true;
     for (a = 0; a < HAL_ACTS; a++) {
         io->act_fb.pos[a] = (float)(h->act[a] + 0.001 * gauss(rng));
         io->act_fb.wrap[a] = (float)L->drive[a];
@@ -994,6 +1003,8 @@ void world_step(world_t *w)
     }
     memcpy(w->hin.act_fault, w->act_fault, sizeof(w->hin.act_fault));
     env_step(w);
+    drivetrain_step(&w->dt, &w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
+    drivetrain_apply(&w->dt, &w->hin);
 
     if (w->hold) {
         uint8_t n_on = 0, n_eng = 0;

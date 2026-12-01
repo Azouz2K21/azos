@@ -238,6 +238,38 @@ static void signals(sigctx_t *s)
         S(nm, "", h->eng[k].lit ? 1.0 : 0.0);
     }
 
+    grp = "Drive train and fuel (truth)";
+    {
+        const drivetrain_t *d = &W.dt;
+        for (k = 0; k < 2; k++) {
+            snprintf(nm, sizeof(nm), "sim.eng%d_n2", k + 1);
+            S(nm, "%", d->n2[k]);
+            snprintf(nm, sizeof(nm), "sim.eng%d_ff", k + 1);
+            S(nm, "kg/h", d->ff_kgh[k]);
+            snprintf(nm, sizeof(nm), "sim.eng%d_fuel_press", k + 1);
+            S(nm, "bar", d->fuel_press[k]);
+            snprintf(nm, sizeof(nm), "sim.eng%d_oil_press", k + 1);
+            S(nm, "bar", d->oil_press[k]);
+            snprintf(nm, sizeof(nm), "sim.eng%d_oil_temp", k + 1);
+            S(nm, "degC", d->oil_temp[k]);
+            snprintf(nm, sizeof(nm), "sim.eng%d_oil_qty", k + 1);
+            S(nm, "l", d->oil_qty[k]);
+        }
+        S("sim.fuel_main", "kg", d->tank[HAL_TANK_MAIN]);
+        S("sim.fuel_supply1", "kg", d->tank[HAL_TANK_SUPPLY1]);
+        S("sim.fuel_supply2", "kg", d->tank[HAL_TANK_SUPPLY2]);
+        S("sim.fuel_total", "kg", drivetrain_fuel(d));
+        S("sim.fuel_used", "kg", d->used_kg);
+        S("sim.mass", "kg", drivetrain_mass(d));
+        S("sim.mgb_oil_press", "bar", d->mgb_press);
+        S("sim.mgb_oil_temp", "degC", d->mgb_temp);
+        S("sim.tgb_oil_temp", "degC", d->tgb_temp);
+        S("sim.mgb_tq", "%", d->mgb_tq);
+        S("sim.vib_1r", "in/s", d->vib_1r);
+        S("sim.vib_nr", "in/s", d->vib_nr);
+        S("sim.vib_tr", "in/s", d->vib_tr);
+    }
+
     grp = "Actuators (truth)";
     S("sim.act_fwd", "", h->act[0]);
     S("sim.act_left", "", h->act[1]);
@@ -308,6 +340,47 @@ static void signals(sigctx_t *s)
     S("sim.master_warning", "", W.annunc.master_warning ? 1.0 : 0.0);
     S("sim.master_caution", "", W.annunc.master_caution ? 1.0 : 0.0);
     S("fcs.cas_adv", "", ok ? ca : X);
+
+    grp = "Drive train and fuel (FCS)";
+    {
+        const fcs_dt_tlm_t *d = &e->dt;
+        static const uint16_t k_disc[] = { DTD_CHIP_ENG1, DTD_CHIP_ENG2, DTD_CHIP_MGB, DTD_CHIP_TGB, DTD_BYPASS1,
+                                           DTD_BYPASS2, DTD_BOOST1, DTD_BOOST2, DTD_XFER1, DTD_XFER2, DTD_LOW1,
+                                           DTD_LOW2 };
+        static const char *const k_disc_name[] = { "fcs.chip_eng1", "fcs.chip_eng2", "fcs.chip_mgb", "fcs.chip_tgb",
+                                                   "fcs.fuel1_bypass", "fcs.fuel2_bypass", "fcs.fuel1_boost",
+                                                   "fcs.fuel2_boost", "fcs.fuel1_xfer", "fcs.fuel2_xfer",
+                                                   "fcs.fuel1_low", "fcs.fuel2_low" };
+        for (k = 0; k < 2; k++) {
+            snprintf(nm, sizeof(nm), "fcs.eng%d_n2", k + 1);
+            S(nm, "%", ok ? d->n2[k] : X);
+            snprintf(nm, sizeof(nm), "fcs.eng%d_ff", k + 1);
+            S(nm, "kg/h", ok ? d->fuel_flow[k] : X);
+            snprintf(nm, sizeof(nm), "fcs.eng%d_fuel_press", k + 1);
+            S(nm, "bar", ok ? d->fuel_press[k] : X);
+            snprintf(nm, sizeof(nm), "fcs.eng%d_oil_press", k + 1);
+            S(nm, "bar", ok ? d->oil_press[k] : X);
+            snprintf(nm, sizeof(nm), "fcs.eng%d_oil_temp", k + 1);
+            S(nm, "degC", ok ? d->oil_temp[k] : X);
+        }
+        S("fcs.mgb_oil_press", "bar", ok ? d->mgb_press : X);
+        S("fcs.mgb_oil_temp", "degC", ok ? d->mgb_temp : X);
+        S("fcs.tgb_oil_temp", "degC", ok ? d->tgb_temp : X);
+        S("fcs.mgb_tq", "%", ok ? d->mgb_tq : X);
+        S("fcs.vib_1r", "in/s", ok ? d->vib[0] : X);
+        S("fcs.vib_nr", "in/s", ok ? d->vib[1] : X);
+        S("fcs.vib_tr", "in/s", ok ? d->vib[2] : X);
+        S("fcs.fuel_main", "kg", ok ? d->qty[HAL_TANK_MAIN] : X);
+        S("fcs.fuel_supply1", "kg", ok ? d->qty[HAL_TANK_SUPPLY1] : X);
+        S("fcs.fuel_supply2", "kg", ok ? d->qty[HAL_TANK_SUPPLY2] : X);
+        S("fcs.fuel_qty", "kg", (ok && d->st.fuel.valid) ? d->st.fuel.qty_kg : X);
+        S("fcs.fuel_burn", "kg/h", ok ? d->st.fuel.burn_kgh : X);
+        S("fcs.fuel_endurance", "min", (ok && d->st.fuel.endurance_ok) ? d->st.fuel.endurance_min : X);
+        S("fcs.fuel_low", "", ok ? (d->st.fuel.low ? 1.0 : 0.0) : X);
+        for (k = 0; k < (int)N_OF(k_disc); k++) {
+            S(k_disc_name[k], "", ok ? (((d->discretes & k_disc[k]) != 0u) ? 1.0 : 0.0) : X);
+        }
+    }
 
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &W.lane[i];
@@ -408,6 +481,14 @@ static void injected(jbuf_t *b)
         snprintf(t, sizeof(t), "tr drive");
         ADD();
     }
+    {
+        char dt[DT_INJ_MAX][DT_INJ_TEXT];
+        int nd = drivetrain_injected(&W.dt, dt, DT_INJ_MAX);
+        for (i = 0; i < nd; i++) {
+            snprintf(t, sizeof(t), "%s", dt[i]);
+            ADD();
+        }
+    }
 #undef ADD
 }
 
@@ -470,6 +551,17 @@ static void send_status(void)
                ok ? (int)SL->tlm.eng.relights[i] : 0);
     }
     jb_add(b, "]");
+    {
+        const fcs_fuel_state_t *fu = &SL->tlm.eng.dt.st.fuel;
+        jb_add(b, ",\"fuel\":{\"valid\":%s,\"qty_kg\":%.1f,\"burn_kgh\":%.1f,\"endurance_min\":",
+               (ok && fu->valid) ? "true" : "false", ok ? (double)fu->qty_kg : 0.0, ok ? (double)fu->burn_kgh : 0.0);
+        if (ok && fu->endurance_ok) {
+            jb_add(b, "%.1f", (double)fu->endurance_min);
+        } else {
+            jb_add(b, "null");
+        }
+        jb_add(b, ",\"low\":%s}", (ok && fu->low) ? "true" : "false");
+    }
 
     jb_add(b, ",\"cas\":[");
     for (i = 0, n = 0; ok && i < hl->n_cas && i < (int)FCS_CAS_MAX; i++) {

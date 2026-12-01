@@ -98,6 +98,12 @@ static double clampd(double v, double lo, double hi)
     return (v < lo) ? lo : ((v > hi) ? hi : v);
 }
 
+/** Aircraft mass of the inputs (fuel burned), kg. */
+static double mass_of(const heli_in_t *in)
+{
+    return ((in != NULL) && (in->mass > 0.0)) ? in->mass : MASS;
+}
+
 /** Uniform random in [0, 1). */
 static double rnd(uint32_t *s)
 {
@@ -416,7 +422,9 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         double qe = 0.0;
         double om_e = (h->omega > 0.35 * OMEGA0) ? h->omega : 0.35 * OMEGA0;
         for (i = 0; i < HELI_ENGINES; i++) {
-            qe += h->eng[i].power / om_e;
+            if (!in->drive_lost[i]) {
+                qe += h->eng[i].power / om_e;
+            }
         }
         a->Q_eng = qe;
         a->M[2] += qe - (a->P_tr + a->P_acc) / om;
@@ -442,9 +450,9 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     }
 
     /* Gravity */
-    a->F[0] += MASS * G * c[0][2];
-    a->F[1] += MASS * G * c[1][2];
-    a->F[2] += MASS * G * c[2][2];
+    a->F[0] += mass_of(in) * G * c[0][2];
+    a->F[1] += mass_of(in) * G * c[1][2];
+    a->F[2] += mass_of(in) * G * c[2][2];
 
     /* Skids */
     if (ground) {
@@ -531,9 +539,9 @@ static void trim_residual(heli_t *h, const heli_in_t *in, const double x[6], con
         double qe_now = a.Q_eng;
         a.M[2] += qe - qe_now;
     }
-    res[0] = a.F[0] / MASS;
-    res[1] = a.F[1] / MASS;
-    res[2] = a.F[2] / MASS;
+    res[0] = a.F[0] / mass_of(in);
+    res[1] = a.F[1] / mass_of(in);
+    res[2] = a.F[2] / mass_of(in);
     res[3] = 10.0 * a.M[0] / IXX;
     res[4] = 10.0 * a.M[1] / IYY;
     res[5] = 10.0 * a.M[2] / IZZ;
@@ -675,8 +683,8 @@ void heli_update_outputs(heli_t *h, const heli_in_t *in)
     h->ground_force = a.ground_N;
     h->wow = a.ground_N > 1000.0;
     for (i = 0; i < 3; i++) {
-        double gb = MASS * G * c[i][2];
-        h->acc[i] = (a.F[i] - gb) / MASS;
+        double gb = mass_of(in) * G * c[i][2];
+        h->acc[i] = (a.F[i] - gb) / mass_of(in);
     }
     to_body(c, h->wind, vb);
     h->tas = sqrt((h->vel[0] - vb[0]) * (h->vel[0] - vb[0]) + (h->vel[1] - vb[1]) * (h->vel[1] - vb[1]) +
@@ -719,7 +727,7 @@ bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env)
     h->pos[1] = s->e;
     mean_wind(&in, h->wind);
     if (!(s->height > 0.0)) {
-        h->pos[2] = -(SKID_Z - MASS * G / (4.0 * SKID_K));
+        h->pos[2] = -(SKID_Z - mass_of(&in) * G / (4.0 * SKID_K));
         encode_swash(0.05, 0.0, 0.0, 0.3, h->act);
         if (s->rotor) {
             /* ground run: flat pitch, rotor governed, engines carrying the rotor */
@@ -793,7 +801,7 @@ static void engines_step(heli_t *h, const heli_in_t *in, double dt)
         e->power = e->lit ? eng_power_amb(e->n1, in) : 0.0;
         {
             double om_e = (h->omega > 0.35 * OMEGA0) ? h->omega : 0.35 * OMEGA0;
-            e->torque = 100.0 * (e->power / om_e) / (P_MCP / OMEGA0);
+            e->torque = in->drive_lost[i] ? 0.0 : 100.0 * (e->power / om_e) / (P_MCP / OMEGA0);
         }
         e->oil = 4.5 * e->n1 / 100.0;
     }
@@ -910,9 +918,9 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
         double u = h->vel[0], v = h->vel[1], w = h->vel[2];
         double p = h->p, q = h->q, r = h->r;
         double sf, cf, tt, ct;
-        h->vel[0] += (a.F[0] / MASS - q * w + r * v) * dt;
-        h->vel[1] += (a.F[1] / MASS - r * u + p * w) * dt;
-        h->vel[2] += (a.F[2] / MASS - p * v + q * u) * dt;
+        h->vel[0] += (a.F[0] / mass_of(in) - q * w + r * v) * dt;
+        h->vel[1] += (a.F[1] / mass_of(in) - r * u + p * w) * dt;
+        h->vel[2] += (a.F[2] / mass_of(in) - p * v + q * u) * dt;
         h->p += ((a.M[0] - (IZZ - IYY) * q * r) / IXX) * dt;
         h->q += ((a.M[1] - (IXX - IZZ) * p * r) / IYY) * dt;
         h->r += ((a.M[2] - (IYY - IXX) * p * q) / IZZ) * dt;
@@ -953,7 +961,7 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
     h->wow = a.ground_N > 1000.0;
     dcm(h, c);
     for (i = 0; i < 3; i++) {
-        h->acc[i] = (a.F[i] - MASS * G * c[i][2]) / MASS;
+        h->acc[i] = (a.F[i] - mass_of(in) * G * c[i][2]) / mass_of(in);
     }
     {
         double vb[3];

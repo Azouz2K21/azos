@@ -43,6 +43,8 @@ extern "C" {
 #define HAL_BUS_MAX 1024u
 /** Largest maintenance-port message, in bytes. */
 #define HAL_MAINT_MAX 96u
+/** Number of fuel tanks: the main tank and one supply tank per engine (HAL_TANK_*). */
+#define HAL_FUEL_TANKS 3u
 
 /** Actuator indices. */
 enum {
@@ -50,6 +52,13 @@ enum {
     HAL_ACT_LEFT = 1,  /**< Swashplate left servo. */
     HAL_ACT_RIGHT = 2, /**< Swashplate right servo. */
     HAL_ACT_TAIL = 3   /**< Tail-rotor pitch servo. */
+};
+
+/** Fuel tank indices of hal_fuel_t::qty. Supply tank 1 feeds engine 1, supply tank 2 engine 2. */
+enum {
+    HAL_TANK_MAIN = 0,    /**< Main tank: transfer pumps feed the supply tanks from it. */
+    HAL_TANK_SUPPLY1 = 1, /**< Supply tank of engine 1. */
+    HAL_TANK_SUPPLY2 = 2  /**< Supply tank of engine 2. */
 };
 
 /** Engine control switch positions. */
@@ -133,6 +142,40 @@ typedef struct {
     float oil_press; /**< Oil pressure, bar. */
 } hal_engine_sens_t;
 
+/**
+ * Engine monitoring sensors (power turbine, fuel feed and oil), one set per engine. Read by
+ * each lane for monitoring only; not exchanged on the cross-channel data link.
+ */
+typedef struct {
+    float n2;            /**< Power-turbine speed, percent of nominal (100 % drives the rotor at 100 %). */
+    float fuel_flow;     /**< Fuel mass flow to the engine (flowmeter), kg/h. */
+    float fuel_press;    /**< Fuel pressure at the engine inlet, downstream of the filter, bar gauge. */
+    float oil_temp;      /**< Engine oil temperature, deg C. */
+    bool chip;           /**< Engine magnetic chip detector bridged by debris. */
+    bool filter_bypass;  /**< Fuel filter impending-bypass switch (differential pressure high). */
+} hal_engine_mon_t;
+
+/** Transmission sensors: gearbox oil systems, chip detectors, torque and vibration. */
+typedef struct {
+    float mgb_oil_press;  /**< Main gearbox oil pressure, bar gauge. */
+    float mgb_oil_temp;   /**< Main gearbox oil temperature, deg C. */
+    float tgb_oil_temp;   /**< Tail gearbox oil temperature, deg C. */
+    float mgb_torque;     /**< Main gearbox input torque, percent of the twin-engine limit. */
+    float vib_1r;         /**< Main rotor once-per-revolution vibration (cabin vertical), in/s. */
+    float vib_nr;         /**< Main rotor blade-passage (4 per revolution) vibration, in/s. */
+    float vib_tr_shaft;   /**< Tail drive shaft hanger-bearing vibration, in/s. */
+    bool mgb_chip;        /**< Main gearbox chip detector bridged. */
+    bool tgb_chip;        /**< Tail gearbox chip detector bridged. */
+} hal_drivetrain_t;
+
+/** Fuel system sensors. */
+typedef struct {
+    float qty[HAL_FUEL_TANKS];      /**< Fuel mass per tank (HAL_TANK_*), capacitance probes, kg. */
+    bool low_level[HAL_ENGINES];    /**< Supply-tank low-level switch: fuel below the switch. */
+    bool boost_press[HAL_ENGINES];  /**< Supply-tank boost pump pressure switch: pump delivering. */
+    bool xfer_press[HAL_ENGINES];   /**< Transfer pump pressure switch: pump delivering. */
+} hal_fuel_t;
+
 /** Actuator and hydraulic feedback. */
 typedef struct {
     float pos[HAL_ACTS];      /**< Servo position (LVDT), -1..1. */
@@ -211,6 +254,12 @@ typedef struct {
     hal_status_t (*bit_io)(void *ctx);                                     /**< Analog and discrete wrap-around test. */
     /** Drive the crew annunciators (master lamps and aural alert generator). */
     hal_status_t (*annunc_write)(void *ctx, const hal_annunc_t *a);
+    /** Read an engine's monitoring sensors (N2, fuel flow and pressure, oil temperature, chip). */
+    hal_status_t (*engine_mon_read)(void *ctx, uint8_t eng, hal_engine_mon_t *out);
+    /** Read the transmission sensors. */
+    hal_status_t (*drivetrain_read)(void *ctx, hal_drivetrain_t *out);
+    /** Read the fuel system sensors. */
+    hal_status_t (*fuel_read)(void *ctx, hal_fuel_t *out);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */
