@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 24 | 397 | 135 |
+| 24 | 397 | 161 |
 
 ## Contents
 
@@ -1521,7 +1521,7 @@ bit shall return the 16-bit mask with only bit k set.
 
 - Function: [`bit`](../../apps/fcs/src/fcs_drivetrain.c#L71)
 - Parent HLRs: [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ### LLR-FCS-DRV-002
 
@@ -1529,7 +1529,7 @@ in_range shall be true when the value is at or above lo and at or below hi, and 
 
 - Function: [`in_range`](../../apps/fcs/src/fcs_drivetrain.c#L83)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ### LLR-FCS-DRV-003
 
@@ -1537,7 +1537,7 @@ persist shall count consecutive calls with the condition true (saturating at UIN
 
 - Function: [`persist`](../../apps/fcs/src/fcs_drivetrain.c#L96)
 - Parent HLRs: [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ### LLR-FCS-DRV-004
 
@@ -1553,7 +1553,7 @@ n2_usable shall be true when the engine's monitoring read is valid and its N2 li
 
 - Function: [`n2_usable`](../../apps/fcs/src/fcs_drivetrain.c#L137)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615)
 
 ### LLR-FCS-ENG-501
 
@@ -1561,7 +1561,7 @@ fcs_dt_overspeed shall clear the engine's trip latch when clear is set.
 
 - Function: [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L151)
 - Parent HLRs: [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
-- Verified by: *no test yet*
+- Verified by: [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615)
 
 ### LLR-FCS-ENG-502
 
@@ -1569,7 +1569,7 @@ With the protection armed and a usable N2 above FCS_DRV_N2_TRIP for FCS_DRV_N2_T
 
 - Function: [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L151)
 - Parent HLRs: [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
-- Verified by: *no test yet*
+- Verified by: [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615)
 
 ### LLR-FCS-ENG-503
 
@@ -1577,7 +1577,7 @@ fcs_dt_n2_topping shall return, for a usable N2 above FCS_DRV_N2_TOP, the presen
 
 - Function: [`fcs_dt_n2_topping`](../../apps/fcs/src/fcs_drivetrain.c#L175)
 - Parent HLRs: [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping)
-- Verified by: *no test yet*
+- Verified by: [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615)
 
 ### LLR-FCS-DRV-006
 
@@ -1593,7 +1593,7 @@ qty_in_range shall be true when every tank quantity lies within FCS_DRV_QTY_MIN_
 
 - Function: [`qty_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L213)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance)
-- Verified by: *no test yet*
+- Verified by: [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
 ### LLR-FCS-DRV-007
 
@@ -1601,7 +1601,7 @@ dt_in_range shall be true when the gearbox oil pressure lies within FCS_DRV_PRES
 
 - Function: [`dt_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L232)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ### LLR-FCS-FUEL-002
 
@@ -1609,7 +1609,7 @@ ff_usable shall be true when the engine's monitoring read is valid and its fuel 
 
 - Function: [`ff_usable`](../../apps/fcs/src/fcs_drivetrain.c#L250)
 - Parent HLRs: [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance)
-- Verified by: *no test yet*
+- Verified by: [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
 ### LLR-FCS-FUEL-003
 
@@ -1617,7 +1617,7 @@ With valid fuel readings in range, the fuel on board shall be the sum of the tan
 
 - Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275)
 - Parent HLRs: [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
-- Verified by: *no test yet*
+- Verified by: [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
 ### LLR-FCS-FUEL-004
 
@@ -1625,7 +1625,7 @@ With both fuel flow readings usable, the burn shall be their sum filtered with t
 
 - Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275)
 - Parent HLRs: [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
-- Verified by: *no test yet*
+- Verified by: [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
 ### LLR-FCS-FUEL-005
 
@@ -1633,7 +1633,7 @@ The endurance shall be (fuel on board - FCS_DRV_UNUSABLE_KG) / burn x 60 minutes
 
 - Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275)
 - Parent HLRs: [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
-- Verified by: *no test yet*
+- Verified by: [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
 ### LLR-FCS-FUEL-006
 
@@ -1641,7 +1641,7 @@ With the quantity valid and both flows usable, the fuel measured burned shall be
 
 - Function: [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275)
 - Parent HLRs: [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
-- Verified by: *no test yet*
+- Verified by: [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582)
 
 ### LLR-FCS-DRV-008
 
@@ -1649,7 +1649,7 @@ An engine's monitoring readings shall be usable when the read is valid and N2, f
 
 - Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-154](SRS-HLR.md#hlr-fcs-154-freewheel-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ### LLR-FCS-DRV-009
 
@@ -1657,7 +1657,7 @@ The conditions shall be: OIL_PRESS, the engine running (IDLE, FLY or OEI) with v
 
 - Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-154](SRS-HLR.md#hlr-fcs-154-freewheel-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491)
 
 ### LLR-FCS-DRV-010
 
@@ -1665,7 +1665,7 @@ The conditions from the fuel system readings of the engine's side shall be: FUEL
 
 - Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-154](SRS-HLR.md#hlr-fcs-154-freewheel-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ### LLR-FCS-DRV-011
 
@@ -1673,7 +1673,7 @@ Each condition shall be confirmed by its persistence time (k_eng_persist, from f
 
 - Function: [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-154](SRS-HLR.md#hlr-fcs-154-freewheel-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ### LLR-FCS-DRV-012
 
@@ -1681,7 +1681,7 @@ The transmission readings shall be usable when the read is valid and in range (L
 
 - Function: [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring), [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ### LLR-FCS-DRV-013
 
@@ -1689,7 +1689,7 @@ The conditions shall be: MGB_OIL_PRESS, usable readings with a valid rotor speed
 
 - Function: [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring), [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491), [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582)
 
 ### LLR-FCS-DRV-014
 
@@ -1697,7 +1697,7 @@ Each condition shall be confirmed by its persistence time (k_sys_persist) and se
 
 - Function: [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415)
 - Parent HLRs: [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring), [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ### LLR-FCS-DRV-015
 
@@ -1705,7 +1705,7 @@ fcs_dt_evaluate shall update the fuel state (LLR-FCS-FUEL-003 to 006), then run 
 
 - Function: [`fcs_dt_evaluate`](../../apps/fcs/src/fcs_drivetrain.c#L455)
 - Parent HLRs: [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ### LLR-FCS-DRV-016
 
@@ -1713,7 +1713,7 @@ fcs_dt_telemetry shall fill the telemetry with the last valid engine, transmissi
 
 - Function: [`fcs_dt_telemetry`](../../apps/fcs/src/fcs_drivetrain.c#L477)
 - Parent HLRs: [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry)
-- Verified by: *no test yet*
+- Verified by: [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L654)
 
 ### LLR-FCS-HLT-501
 
@@ -1721,7 +1721,7 @@ fcs_dt_report_faults shall set, for each engine and each per-engine detection, t
 
 - Function: [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L523)
 - Parent HLRs: [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L654)
 
 ### LLR-FCS-CAS-501
 
@@ -1729,7 +1729,7 @@ With the engine status available, fcs_dt_cas shall set, for each engine, ENG n O
 
 - Function: [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491)
 
 ### LLR-FCS-CAS-502
 
@@ -1737,7 +1737,7 @@ It shall set MGB OIL PRESS, MGB OIL TEMP, MGB CHIP, TGB CHIP, TGB OIL TEMP and F
 
 - Function: [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring), [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors), [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring), [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring), [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring), [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level), [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring), [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak)
-- Verified by: *no test yet*
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
 
 ## apps/fcs/src/fcs_engine.c
 

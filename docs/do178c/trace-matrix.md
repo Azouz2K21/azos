@@ -78,8 +78,8 @@ the LLR.
 | [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling) | Fuel scheduling | A | 8 | 0 | 2 |
 | [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing) | Rotor speed governing | A | 14 | 0 | 2 |
 | [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits) | Engine limits | A | 15 | 0 | 2 |
-| [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection) | Engine failure detection | A | 8 | 0 | 3 |
-| [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative) | One engine inoperative | A | 19 | 0 | 3 |
+| [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection) | Engine failure detection | A | 8 | 0 | 5 |
+| [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative) | One engine inoperative | A | 19 | 0 | 5 |
 | [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine) | Resuming control of a running engine | A | 11 | 0 | 0 |
 | [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing) | Torque sharing | A | 8 | 0 | 1 |
 | [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight) | Automatic relight | A | 16 | 0 | 2 |
@@ -90,33 +90,33 @@ the LLR.
 | [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit) | Continuous BIT | B | 10 | 0 | 0 |
 | [HLR-FCS-064](SRS-HLR.md#hlr-fcs-064-health-partition-restart) | Health partition restart | B | 2 | 0 | 0 |
 | [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit) | Initiated BIT | B | 14 | 0 | 1 |
-| [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting) | Crew alerting | B | 10 | 0 | 11 |
-| [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts) | Master warning, master caution and aural alerts | B | 12 | 0 | 1 |
+| [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting) | Crew alerting | B | 10 | 2 | 11 |
+| [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts) | Master warning, master caution and aural alerts | B | 12 | 0 | 2 |
 | [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition) | Crew alert inhibition | B | 2 | 0 | 0 |
 | [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode) | Maintenance mode | B | 14 | 0 | 2 |
 | [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging) | Servo rigging | A | 11 | 0 | 3 |
 | [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal) | Maintenance terminal | D | 23 | 0 | 2 |
 | [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit) | Engine start inhibit | A | 5 | 0 | 1 |
 | [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry) | Telemetry | D | 12 | 0 | 0 |
-| [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors) | Drive-train and fuel sensors | A | 20 | 0 | 0 |
-| [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring) | Engine oil monitoring | A | 6 | 0 | 0 |
-| [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors) | Chip detectors | A | 9 | 0 | 0 |
-| [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring) | Transmission oil monitoring | A | 5 | 0 | 0 |
-| [HLR-FCS-154](SRS-HLR.md#hlr-fcs-154-freewheel-monitoring) | Freewheel monitoring | A | 4 | 0 | 0 |
-| [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection) | N2 overspeed protection | A | 16 | 0 | 0 |
-| [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping) | N2 topping | A | 9 | 0 | 0 |
-| [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring) | Fuel pressure monitoring | A | 6 | 0 | 0 |
-| [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring) | Fuel filter monitoring | A | 6 | 0 | 0 |
-| [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring) | Fuel pump monitoring | A | 6 | 0 | 0 |
-| [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level) | Supply tank low level | A | 7 | 0 | 0 |
-| [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring) | Vibration monitoring | A | 5 | 0 | 0 |
-| [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures) | Monitoring sensor failures | A | 9 | 0 | 0 |
-| [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance) | Fuel quantity and endurance | A | 7 | 0 | 0 |
-| [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts) | Drive-train crew alerts | B | 4 | 0 | 0 |
-| [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak) | Low fuel quantity and fuel leak | A | 10 | 0 | 0 |
-| [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting) | Drive-train fault reporting | B | 12 | 0 | 0 |
-| [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry) | Drive-train telemetry | D | 6 | 0 | 0 |
-| [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management) | Fuel state to the flight management | A | 5 | 0 | 0 |
+| [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors) | Drive-train and fuel sensors | A | 20 | 11 | 2 |
+| [HLR-FCS-151](SRS-HLR.md#hlr-fcs-151-engine-oil-monitoring) | Engine oil monitoring | A | 6 | 6 | 3 |
+| [HLR-FCS-152](SRS-HLR.md#hlr-fcs-152-chip-detectors) | Chip detectors | A | 9 | 9 | 2 |
+| [HLR-FCS-153](SRS-HLR.md#hlr-fcs-153-transmission-oil-monitoring) | Transmission oil monitoring | A | 5 | 5 | 3 |
+| [HLR-FCS-154](SRS-HLR.md#hlr-fcs-154-freewheel-monitoring) | Freewheel monitoring | A | 4 | 4 | 1 |
+| [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection) | N2 overspeed protection | A | 16 | 9 | 3 |
+| [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping) | N2 topping | A | 9 | 1 | 1 |
+| [HLR-FCS-157](SRS-HLR.md#hlr-fcs-157-fuel-pressure-monitoring) | Fuel pressure monitoring | A | 6 | 6 | 4 |
+| [HLR-FCS-158](SRS-HLR.md#hlr-fcs-158-fuel-filter-monitoring) | Fuel filter monitoring | A | 6 | 6 | 2 |
+| [HLR-FCS-159](SRS-HLR.md#hlr-fcs-159-fuel-pump-monitoring) | Fuel pump monitoring | A | 6 | 6 | 2 |
+| [HLR-FCS-160](SRS-HLR.md#hlr-fcs-160-supply-tank-low-level) | Supply tank low level | A | 7 | 7 | 1 |
+| [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring) | Vibration monitoring | A | 5 | 5 | 2 |
+| [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures) | Monitoring sensor failures | A | 9 | 9 | 1 |
+| [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance) | Fuel quantity and endurance | A | 7 | 7 | 3 |
+| [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts) | Drive-train crew alerts | B | 4 | 2 | 13 |
+| [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak) | Low fuel quantity and fuel leak | A | 10 | 10 | 4 |
+| [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting) | Drive-train fault reporting | B | 12 | 3 | 10 |
+| [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry) | Drive-train telemetry | D | 6 | 1 | 2 |
+| [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management) | Fuel state to the flight management | A | 5 | 0 | 3 |
 
 ## Detail
 
@@ -1195,7 +1195,7 @@ Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenario
 
 ### HLR-FCS-055 Engine failure detection
 
-Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L477), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L501), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L553)
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L182), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L275), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L477), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L501), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L553)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1210,7 +1210,7 @@ Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_s
 
 ### HLR-FCS-056 One engine inoperative
 
-Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L477), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L501), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1049)
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L182), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L304), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L477), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L501), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1079)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1267,7 +1267,7 @@ Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_s
 
 ### HLR-FCS-059 Automatic relight
 
-Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L501), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1049)
+Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L501), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1079)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1290,7 +1290,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 
 ### HLR-FCS-049 Flight idle
 
-Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L819), [`s_flight_idle_floor`](../../tests/scenarios/test_scenarios.c#L877)
+Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L837), [`s_flight_idle_floor`](../../tests/scenarios/test_scenarios.c#L899)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1424,8 +1424,8 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 | [LLR-FCS-CAS-002](SDD-LLR.md#llr-fcs-cas-002) | [`cas_add`](../../apps/fcs/src/fcs_health.c#L290) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L321) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-004](SDD-LLR.md#llr-fcs-cas-004) | [`eng_starting`](../../apps/fcs/src/fcs_health.c#L304) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 | [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L321) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L453) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L453) (fcs_health.c) | *none* |
@@ -1433,7 +1433,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
-Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L571)
+Tests naming this HLR: [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L231), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L571)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1557,20 +1557,22 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 ### HLR-FCS-150 Drive-train and fuel sensors
 
+Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-DRV-002](SDD-LLR.md#llr-fcs-drv-002) | [`in_range`](../../apps/fcs/src/fcs_drivetrain.c#L83) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-DRV-002](SDD-LLR.md#llr-fcs-drv-002) | [`in_range`](../../apps/fcs/src/fcs_drivetrain.c#L83) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 | [LLR-FCS-DRV-004](SDD-LLR.md#llr-fcs-drv-004) | [`fcs_dt_read_engines`](../../apps/fcs/src/fcs_drivetrain.c#L116) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-005](SDD-LLR.md#llr-fcs-drv-005) | [`n2_usable`](../../apps/fcs/src/fcs_drivetrain.c#L137) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-DRV-005](SDD-LLR.md#llr-fcs-drv-005) | [`n2_usable`](../../apps/fcs/src/fcs_drivetrain.c#L137) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615) |
 | [LLR-FCS-DRV-006](SDD-LLR.md#llr-fcs-drv-006) | [`fcs_dt_read_aircraft`](../../apps/fcs/src/fcs_drivetrain.c#L192) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-007](SDD-LLR.md#llr-fcs-drv-007) | [`dt_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L232) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-DRV-007](SDD-LLR.md#llr-fcs-drv-007) | [`dt_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L232) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491), [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582) |
+| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 | [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
@@ -1578,74 +1580,86 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 | [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L642) (fcs_engine.c) | *none* |
-| [LLR-FCS-FUEL-001](SDD-LLR.md#llr-fcs-fuel-001) | [`qty_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L213) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-FUEL-001](SDD-LLR.md#llr-fcs-fuel-001) | [`qty_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L213) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531) |
 
 ### HLR-FCS-151 Engine oil monitoring
 
+Tests naming this HLR: [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L275), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 
 ### HLR-FCS-152 Chip detectors
 
+Tests naming this HLR: [`d_chip_lights`](../../tests/scenarios/test_drivetrain_scn.c#L256), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491), [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582) |
+| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 
 ### HLR-FCS-153 Transmission oil monitoring
 
+Tests naming this HLR: [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L231), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491), [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582) |
+| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 
 ### HLR-FCS-154 Freewheel monitoring
 
+Tests naming this HLR: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 
 ### HLR-FCS-155 N2 overspeed protection
 
+Tests naming this HLR: [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L304), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-005](SDD-LLR.md#llr-fcs-drv-005) | [`n2_usable`](../../apps/fcs/src/fcs_drivetrain.c#L137) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-005](SDD-LLR.md#llr-fcs-drv-005) | [`n2_usable`](../../apps/fcs/src/fcs_drivetrain.c#L137) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615) |
+| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 | [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-501](SDD-LLR.md#llr-fcs-eng-501) | [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L151) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-ENG-502](SDD-LLR.md#llr-fcs-eng-502) | [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L151) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-ENG-501](SDD-LLR.md#llr-fcs-eng-501) | [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L151) (fcs_drivetrain.c) | [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615) |
+| [LLR-FCS-ENG-502](SDD-LLR.md#llr-fcs-eng-502) | [`fcs_dt_overspeed`](../../apps/fcs/src/fcs_drivetrain.c#L151) (fcs_drivetrain.c) | [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615) |
 | [LLR-FCS-ENG-504](SDD-LLR.md#llr-fcs-eng-504) | [`overspeed`](../../apps/fcs/src/fcs_engine.c#L511) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-505](SDD-LLR.md#llr-fcs-eng-505) | [`overspeed`](../../apps/fcs/src/fcs_engine.c#L511) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 
 ### HLR-FCS-156 N2 topping
+
+Tests naming this HLR: [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1657,119 +1671,139 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 | [LLR-FCS-ENG-024](SDD-LLR.md#llr-fcs-eng-024) | [`control`](../../apps/fcs/src/fcs_engine.c#L384) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-033](SDD-LLR.md#llr-fcs-eng-033) | [`control`](../../apps/fcs/src/fcs_engine.c#L384) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-034](SDD-LLR.md#llr-fcs-eng-034) | [`control`](../../apps/fcs/src/fcs_engine.c#L384) (fcs_engine.c) | *none* |
-| [LLR-FCS-ENG-503](SDD-LLR.md#llr-fcs-eng-503) | [`fcs_dt_n2_topping`](../../apps/fcs/src/fcs_drivetrain.c#L175) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-ENG-503](SDD-LLR.md#llr-fcs-eng-503) | [`fcs_dt_n2_topping`](../../apps/fcs/src/fcs_drivetrain.c#L175) (fcs_drivetrain.c) | [`t_overspeed_and_topping`](../../tests/unit/test_drivetrain.c#L615) |
 
 ### HLR-FCS-157 Fuel pressure monitoring
 
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L182), [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L204), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 
 ### HLR-FCS-158 Fuel filter monitoring
 
+Tests naming this HLR: [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L204), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 
 ### HLR-FCS-159 Fuel pump monitoring
 
+Tests naming this HLR: [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L204), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 
 ### HLR-FCS-160 Supply tank low level
 
+Tests naming this HLR: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-015](SDD-LLR.md#llr-fcs-drv-015) | [`fcs_dt_evaluate`](../../apps/fcs/src/fcs_drivetrain.c#L455) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-015](SDD-LLR.md#llr-fcs-drv-015) | [`fcs_dt_evaluate`](../../apps/fcs/src/fcs_drivetrain.c#L455) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 
 ### HLR-FCS-161 Vibration monitoring
 
+Tests naming this HLR: [`d_vibration`](../../tests/scenarios/test_drivetrain_scn.c#L368), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491), [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582) |
+| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 
 ### HLR-FCS-162 Monitoring sensor failures
 
+Tests naming this HLR: [`t_monitors`](../../tests/unit/test_drivetrain.c#L441)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-008](SDD-LLR.md#llr-fcs-drv-008) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-009](SDD-LLR.md#llr-fcs-drv-009) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-DRV-010](SDD-LLR.md#llr-fcs-drv-010) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-011](SDD-LLR.md#llr-fcs-drv-011) | [`eng_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L359) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491), [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582) |
+| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 
 ### HLR-FCS-163 Fuel quantity and endurance
 
+Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`d_low_fuel`](../../tests/scenarios/test_drivetrain_scn.c#L330), [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-DRV-015](SDD-LLR.md#llr-fcs-drv-015) | [`fcs_dt_evaluate`](../../apps/fcs/src/fcs_drivetrain.c#L455) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-FUEL-001](SDD-LLR.md#llr-fcs-fuel-001) | [`qty_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L213) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-FUEL-002](SDD-LLR.md#llr-fcs-fuel-002) | [`ff_usable`](../../apps/fcs/src/fcs_drivetrain.c#L250) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-FUEL-003](SDD-LLR.md#llr-fcs-fuel-003) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-FUEL-004](SDD-LLR.md#llr-fcs-fuel-004) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-FUEL-005](SDD-LLR.md#llr-fcs-fuel-005) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-FUEL-006](SDD-LLR.md#llr-fcs-fuel-006) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-DRV-015](SDD-LLR.md#llr-fcs-drv-015) | [`fcs_dt_evaluate`](../../apps/fcs/src/fcs_drivetrain.c#L455) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-FUEL-001](SDD-LLR.md#llr-fcs-fuel-001) | [`qty_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L213) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531) |
+| [LLR-FCS-FUEL-002](SDD-LLR.md#llr-fcs-fuel-002) | [`ff_usable`](../../apps/fcs/src/fcs_drivetrain.c#L250) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531) |
+| [LLR-FCS-FUEL-003](SDD-LLR.md#llr-fcs-fuel-003) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531) |
+| [LLR-FCS-FUEL-004](SDD-LLR.md#llr-fcs-fuel-004) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531) |
+| [LLR-FCS-FUEL-005](SDD-LLR.md#llr-fcs-fuel-005) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531) |
+| [LLR-FCS-FUEL-006](SDD-LLR.md#llr-fcs-fuel-006) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582) |
 
 ### HLR-FCS-164 Drive-train crew alerts
+
+Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L182), [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L204), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L231), [`d_chip_lights`](../../tests/scenarios/test_drivetrain_scn.c#L256), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L275), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L304), [`d_low_fuel`](../../tests/scenarios/test_drivetrain_scn.c#L330), [`d_fuel_leak`](../../tests/scenarios/test_drivetrain_scn.c#L354), [`d_vibration`](../../tests/scenarios/test_drivetrain_scn.c#L368), [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L837), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L321) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 | [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L321) (fcs_health.c) | *none* |
 
 ### HLR-FCS-165 Low fuel quantity and fuel leak
 
+Tests naming this HLR: [`d_low_fuel`](../../tests/scenarios/test_drivetrain_scn.c#L330), [`d_fuel_leak`](../../tests/scenarios/test_drivetrain_scn.c#L354), [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531), [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-015](SDD-LLR.md#llr-fcs-drv-015) | [`fcs_dt_evaluate`](../../apps/fcs/src/fcs_drivetrain.c#L455) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-FUEL-003](SDD-LLR.md#llr-fcs-fuel-003) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-FUEL-004](SDD-LLR.md#llr-fcs-fuel-004) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-FUEL-005](SDD-LLR.md#llr-fcs-fuel-005) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-FUEL-006](SDD-LLR.md#llr-fcs-fuel-006) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491) |
+| [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L552) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-012](SDD-LLR.md#llr-fcs-drv-012) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-013](SDD-LLR.md#llr-fcs-drv-013) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L491), [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582) |
+| [LLR-FCS-DRV-014](SDD-LLR.md#llr-fcs-drv-014) | [`sys_monitors`](../../apps/fcs/src/fcs_drivetrain.c#L415) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-015](SDD-LLR.md#llr-fcs-drv-015) | [`fcs_dt_evaluate`](../../apps/fcs/src/fcs_drivetrain.c#L455) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-FUEL-003](SDD-LLR.md#llr-fcs-fuel-003) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531) |
+| [LLR-FCS-FUEL-004](SDD-LLR.md#llr-fcs-fuel-004) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531) |
+| [LLR-FCS-FUEL-005](SDD-LLR.md#llr-fcs-fuel-005) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531) |
+| [LLR-FCS-FUEL-006](SDD-LLR.md#llr-fcs-fuel-006) | [`fuel_state`](../../apps/fcs/src/fcs_drivetrain.c#L275) (fcs_drivetrain.c) | [`t_fuel_leak`](../../tests/unit/test_drivetrain.c#L582) |
 
 ### HLR-FCS-166 Drive-train fault reporting
 
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L182), [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L204), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L231), [`d_chip_lights`](../../tests/scenarios/test_drivetrain_scn.c#L256), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L275), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L304), [`d_fuel_leak`](../../tests/scenarios/test_drivetrain_scn.c#L354), [`d_vibration`](../../tests/scenarios/test_drivetrain_scn.c#L368), [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L654)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-DRV-001](SDD-LLR.md#llr-fcs-drv-001) | [`bit`](../../apps/fcs/src/fcs_drivetrain.c#L71) (fcs_drivetrain.c) | *none* |
-| [LLR-FCS-DRV-003](SDD-LLR.md#llr-fcs-drv-003) | [`persist`](../../apps/fcs/src/fcs_drivetrain.c#L96) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-DRV-001](SDD-LLR.md#llr-fcs-drv-001) | [`bit`](../../apps/fcs/src/fcs_drivetrain.c#L71) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
+| [LLR-FCS-DRV-003](SDD-LLR.md#llr-fcs-drv-003) | [`persist`](../../apps/fcs/src/fcs_drivetrain.c#L96) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441) |
 | [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L642) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L642) (fcs_engine.c) | *none* |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L208) (fcs_health.c) | *none* |
@@ -1778,14 +1812,16 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 | [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L208) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L208) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L208) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-501](SDD-LLR.md#llr-fcs-hlt-501) | [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L523) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-HLT-501](SDD-LLR.md#llr-fcs-hlt-501) | [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L523) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L441), [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L654) |
 | [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L208) (fcs_health.c) | *none* |
 
 ### HLR-FCS-167 Drive-train telemetry
 
+Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L654)
+
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-DRV-016](SDD-LLR.md#llr-fcs-drv-016) | [`fcs_dt_telemetry`](../../apps/fcs/src/fcs_drivetrain.c#L477) (fcs_drivetrain.c) | *none* |
+| [LLR-FCS-DRV-016](SDD-LLR.md#llr-fcs-drv-016) | [`fcs_dt_telemetry`](../../apps/fcs/src/fcs_drivetrain.c#L477) (fcs_drivetrain.c) | [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L654) |
 | [LLR-FCS-ENG-025](SDD-LLR.md#llr-fcs-eng-025) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-026](SDD-LLR.md#llr-fcs-eng-026) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-027](SDD-LLR.md#llr-fcs-eng-027) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
@@ -1793,6 +1829,8 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 | [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L547) (fcs_engine.c) | *none* |
 
 ### HLR-FCS-168 Fuel state to the flight management
+
+Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`d_low_fuel`](../../tests/scenarios/test_drivetrain_scn.c#L330), [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L531)
 
 | LLR | Function | Verified by |
 |---|---|---|

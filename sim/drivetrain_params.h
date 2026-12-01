@@ -127,20 +127,21 @@
 #define DT_OIL_P_TEMP_MIN 0.5
 /** Oil pressure time constant, s. Model choice. */
 #define DT_OIL_PRESS_TAU_S 0.5
-/** Oil temperature rise above outside air at idle, deg C. Class figure (60 to 70 deg C at idle
-    on a standard day). */
-#define DT_OIL_T_RISE_IDLE 45.0
+/** Oil temperature rise above outside air at idle, deg C. Class figure (about 50 deg C at
+    idle on a standard day). */
+#define DT_OIL_T_RISE_IDLE 35.0
 /** Further oil temperature rise at DT_OIL_P_REF_W of engine power, deg C. Model choice: about
-    76 deg C in cruise, 87 deg C in the hover on a standard day, about 104 deg C hovering at
-    30 deg C and 2000 m (below the 115 deg C limit used by the flight software). */
-#define DT_OIL_T_RISE_POWER 25.0
+    60 deg C in cruise and 66 deg C in the hover on a standard day; at 50 deg C outside and
+    maximum continuous power (450 kW) 112 deg C, still below the 115 deg C limit of the flight
+    software, as the oil cooler is sized for the hottest day. */
+#define DT_OIL_T_RISE_POWER 15.0
 /** Engine power for DT_OIL_T_RISE_POWER, W. Model choice (half the take-off power). */
 #define DT_OIL_P_REF_W 250000.0
 /** N1 at which the idle temperature rise is fully reached, %. Model choice. */
 #define DT_OIL_T_IDLE_N1 60.0
 /** Extra oil temperature rise with the oil cooler failed ("fault oil 1|2 hot"), deg C. Model
-    choice: crosses 115 deg C about 2 min after the failure in cruise. */
-#define DT_OIL_T_COOLER_FAIL 60.0
+    choice: crosses 115 deg C about 3 min after the failure in cruise. */
+#define DT_OIL_T_COOLER_FAIL 70.0
 /** Extra oil temperature rise from a distressed bearing at full distress, deg C. Model choice. */
 #define DT_OIL_T_DISTRESS 25.0
 /** Extra oil temperature rise when the oil has run out (no flow, friction heat), deg C. */
@@ -169,20 +170,21 @@
 #define DT_MGB_PRESS_LOSS 0.05
 /** Main gearbox oil pressure time constant, s. Model choice. */
 #define DT_MGB_PRESS_TAU_S 1.0
-/** Main gearbox oil temperature rise above outside air at 100 % rotor speed, no load, deg C. */
-#define DT_MGB_T_RISE_IDLE 50.0
-/** Further rise at DT_MGB_P_REF_W of transmitted power, deg C. Model choice: about 78 deg C in
-    cruise and 86 deg C in the hover on a standard day; about 103 deg C hovering at 30 deg C and
-    2000 m (585 kW). */
-#define DT_MGB_T_RISE_POWER 20.0
+/** Main gearbox oil temperature rise above outside air at 100 % rotor speed, no load, deg C.
+    Model choice. */
+#define DT_MGB_T_RISE_IDLE 38.0
+/** Further rise at DT_MGB_P_REF_W of transmitted power, deg C. Model choice: about 60 deg C in
+    cruise and 64 deg C in the hover on a standard day; 106 deg C at 50 deg C outside and the
+    twin-engine maximum continuous power (900 kW), below the 110 deg C limit. */
+#define DT_MGB_T_RISE_POWER 10.0
 /** Transmitted power for the temperature rises, W (twin-engine take-off power class). */
 #define DT_MGB_P_REF_W 500000.0
 /** Main gearbox oil temperature time constant with oil pressure, s. Model choice. */
 #define DT_MGB_T_TAU_S 600.0
 /** Equilibrium temperature rise without oil pressure at DT_MGB_P_REF_W, added to the no-load
-    rise, deg C. Model choice: in cruise (320 kW) the oil passes 110 deg C about 4 min after the
-    loss of pressure and DT_MGB_T_SEIZE about 12 min after it; in the hover (535 kW) after about
-    1.7 min and 6 min. Lowering the power (descent, landing) slows the rise. */
+    rise, deg C. Model choice: in cruise (about 340 kW) the oil passes 110 deg C about 6 min
+    after the loss of pressure and DT_MGB_T_SEIZE about 14 min after it; in the hover (535 kW)
+    after about 3 min and 7 min. Lowering the power (descent, landing) slows the rise. */
 #define DT_MGB_T_DRY_RISE 300.0
 /** Main gearbox temperature time constant without oil pressure, s. Model choice. */
 #define DT_MGB_T_DRY_TAU_S 1200.0

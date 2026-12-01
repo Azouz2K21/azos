@@ -813,10 +813,28 @@ static bool engine_fault_scenario(const scenario_t *sc)
     return false;
 }
 
+/** Whether a scenario injects a drive-train, engine oil or fuel failure (or a random one). */
+static bool drivetrain_fault_scenario(const scenario_t *sc)
+{
+    static const char *const k_cmds[] = { "fault fuel", "fault oil", "fault chip", "fault freewheel", "fault vib",
+                                          "fault random" };
+    int k;
+    unsigned c;
+    for (k = 0; k < sc->n_ev; k++) {
+        for (c = 0; c < UT_COUNT(k_cmds); c++) {
+            if (strstr(sc->ev[k].cmd, k_cmds[c]) != NULL) return true;
+        }
+    }
+    return false;
+}
+
+const char *drivetrain_alert(const world_t *w); /* test_drivetrain_scn.c */
+
 /**
  * Every scenario starts, flies 12 s without a crash, and, unless it injects an engine failure,
- * without any engine relighting or failing.
- * @verifies HLR-FCS-049
+ * without any engine relighting or failing; unless it injects a drive-train, engine oil or fuel
+ * failure, without any such alert.
+ * @verifies HLR-FCS-049 HLR-FCS-164
  */
 static void s_scenario_library(void)
 {
@@ -834,12 +852,16 @@ static void s_scenario_library(void)
         {
             int rl0 = tlm(0)->eng.relights[0] + tlm(0)->eng.relights[1];
             bool bad = false;
+            const char *dt_alert = NULL;
             uint64_t k, steps = (uint64_t)(12.0 * WORLD_STEPS_PER_S + 0.5);
             for (k = 0; k < steps; k += 160u) {
                 fly(160.0 / WORLD_STEPS_PER_S, &wt);
                 bad = bad || (tlm(0)->eng.state[0] == ENG_RELIGHT) || (tlm(0)->eng.state[1] == ENG_RELIGHT) ||
                       (tlm(0)->eng.state[0] == ENG_FAILED) || (tlm(0)->eng.state[1] == ENG_FAILED);
+                if (dt_alert == NULL) dt_alert = drivetrain_alert(&W);
             }
+            if (dt_alert != NULL && !drivetrain_fault_scenario(sc)) printf("    scenario %s: %s\n", sc->id, dt_alert);
+            UT_ASSERT(dt_alert == NULL || drivetrain_fault_scenario(sc));
             bad = bad || (tlm(0)->eng.relights[0] + tlm(0)->eng.relights[1] != rl0);
             if (bad && !engine_fault_scenario(sc)) printf("    scenario %s: an engine relit or failed\n", sc->id);
             UT_ASSERT(!bad || engine_fault_scenario(sc));
@@ -928,6 +950,10 @@ static void s_timed_and_random_failures(void)
     faults += W.eng_blowout[0] > 0 ? 1 : 0;
     faults += (W.hyd_fail[0] ? 1 : 0) + (W.hyd_fail[1] ? 1 : 0) + (W.tr_drive_fail ? 1 : 0);
     for (i = 0; i < HELI_ACTS; i++) faults += (W.act_fault[i] != 0u) ? 1 : 0;
+    {
+        char dt[DT_INJ_MAX][DT_INJ_TEXT];
+        faults += drivetrain_injected(&W.dt, dt, DT_INJ_MAX);
+    }
     /* engine 1 flame-out picked at random again, or exactly one other failure */
     UT_ASSERT(faults <= 1);
     UT_ASSERT(sim_command(&W, "at 30 btn hover"));
@@ -935,6 +961,10 @@ static void s_timed_and_random_failures(void)
     UT_EQ(W.n_sched, 0);
     UT_ASSERT(sim_command(&W, "fault clear"));
     UT_ASSERT(!W.eng_flameout[0]);
+    {
+        char dt[DT_INJ_MAX][DT_INJ_TEXT];
+        UT_EQ(drivetrain_injected(&W.dt, dt, DT_INJ_MAX), 0);
+    }
 }
 
 /** Hot and high: less dense air, so more power for the same hover, and less power available. */
@@ -1110,6 +1140,8 @@ static void s_tail_rotor_drive_failure(void)
     UT_ASSERT(!W.tr_drive_fail);
 }
 
+void suite_drivetrain_scenarios(void); /* test_drivetrain_scn.c */
+
 int main(void)
 {
     static const ut_case_t cases[] = {
@@ -1150,6 +1182,7 @@ int main(void)
     };
     int failures;
     (void)ut_run("Closed-loop scenarios", cases, UT_COUNT(cases));
+    suite_drivetrain_scenarios();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }
