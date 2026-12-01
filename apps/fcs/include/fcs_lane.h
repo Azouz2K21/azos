@@ -10,6 +10,7 @@
 #define FCS_LANE_H
 
 #include "azos/azos.h"
+#include "fcs_cue.h"
 #include "fcs_types.h"
 #include "hal.h"
 
@@ -110,6 +111,7 @@ typedef struct {
     uint32_t reset_seen;                         /**< Last FCC reset count handled. */
     msg_eng_to_fcs_t eng;                        /**< Latest engine data. */
     msg_health_to_fcs_t health;                  /**< Latest health commands. */
+    fcs_cue_state_t cue;                         /**< Tactile cues of the active inceptors. */
 } fcs_p0_t;
 
 /** Per-engine control data of P1. */

@@ -24,7 +24,7 @@
   "apps/fcs/src/fcs_control.c": 1,
   "apps/fcs/src/fcs_drivetrain.c": 1,
   "apps/fcs/src/fcs_engine.c": 77,
-  "apps/fcs/src/fcs_guidance.c": 90,
+  "apps/fcs/src/fcs_guidance.c": 83,
   "apps/fcs/src/fcs_health.c": 26,
   "apps/fcs/src/fcs_io.c": 5,
   "apps/fcs/src/fcs_lane.c": 48,

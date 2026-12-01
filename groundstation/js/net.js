@@ -113,6 +113,9 @@ export class Net extends Emitter {
         S.osConfig = m;
         S.emit('os_config', m);
         break;
+      case 'pad':
+        S.emit('pad', m);
+        break;
       default:
         break;
     }

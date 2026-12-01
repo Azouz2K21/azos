@@ -790,6 +790,30 @@ rotor (one servo).
 - **Allocation:** `hal/sitl` (hal_sitl_bus)
 - **DAL:** B
 
+### HLR-HAL-050 Inceptor cue output
+
+- **Requirement:** The HAL shall provide an inceptor cue output that drives the feel hardware of
+  the active inceptors of the lane with a collective soft-stop lever position (0..1, 1 meaning
+  no stop), a collective detent lever position (0..1, negative meaning no detent), a cyclic and
+  pedal shaker level (0..1), the shaker sources, the limit giving the soft stop, a
+  one-engine-inoperative flag and a validity flag; a platform without active inceptors shall
+  leave the output out of its operations.
+- **Rationale:** Tactile cues from the flight computers reach the pilot's hands through the
+  same HAL boundary as the other outputs, so that the flight software does not depend on the
+  inceptor hardware.
+- **Allocation:** `hal/include`, `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-051 Inceptor cue range check and reporting
+
+- **Requirement:** The HAL shall reject an inceptor cue whose soft stop or shaker level is
+  outside 0..1 or whose detent is above 1, keep the last accepted cue, count the rejection
+  and return HAL_E_PARAM, and it shall count every accepted cue.
+- **Rationale:** Out-of-range cues would drive the feel actuators past their travel; the
+  counters let the platform and the tests see both outcomes.
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
 ## 4 FCS: lane architecture
 
 ### HLR-FCS-001 Partitioned lane software
@@ -1666,4 +1690,91 @@ fault code (`FLT_ENG_OIL_PRESS` = 150 to `FLT_FUEL_SENS_RANGE` = 183 in `fcs_typ
 - **Rationale:** The flight management function uses the endurance to check the route and the
   diversion fuel.
 - **Allocation:** P1 (P0 receives it)
+- **DAL:** A
+
+## 14 FCS: tactile cueing of the active inceptors
+
+### HLR-FCS-190 Tactile cueing
+
+- **Requirement:** Each lane shall compute, every minor frame, a collective soft stop, a
+  collective detent and a cyclic and pedal shaker level for the active inceptors, and shall
+  drive them through the HAL inceptor cue output (HLR-HAL-050).
+- **Rationale:** Tactile cues let the pilot fly to the power and envelope limits with the eyes
+  outside, instead of watching the torque and attitude indications.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-191 Collective soft stop at the power limit
+
+- **Requirement:** Airborne with an engine delivering power, the soft stop shall be at the
+  collective lever position at which the smallest of the torque, TOT and N1 margins of the
+  delivering engines is used up, estimated from the excess shaft power through the climb-rate
+  sensitivity of the rotor (momentum theory, from hover to forward flight) in the
+  vertical-speed modes and through the collective sensitivity in the direct heave mode, and it
+  shall report which limit gives the stop.
+- **Rationale:** A soft stop at the first engine limit lets the pilot pull to the available
+  power without exceeding it; the margins are those P1 applies.
+- **Allocation:** P0 (P1 publishes the margins)
+- **DAL:** A
+
+### HLR-FCS-192 Soft stop at the one-engine-inoperative limits
+
+- **Requirement:** With one engine inoperative, the soft stop shall be computed from the margins
+  to the one-engine-inoperative limits applied by P1 and the cue shall carry the
+  one-engine-inoperative flag.
+- **Rationale:** After an engine failure the stop moves to the higher contingency limits of
+  the remaining engine, and the pilot feels that it has moved.
+- **Allocation:** P0 (P1 publishes the margins and the OEI state)
+- **DAL:** A
+
+### HLR-FCS-193 Collective detent
+
+- **Requirement:** The detent shall be at the zero vertical-speed lever position in the NORMAL
+  law vertical-speed modes, at the trim collective learned in steady level flight in the direct
+  heave mode, and absent otherwise.
+- **Rationale:** A detent at hover power or trim gives the pilot a tactile reference to return
+  to.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-194 Envelope shaker
+
+- **Requirement:** Airborne, the shaker level shall rise from 0 to 1 as the aircraft approaches
+  and passes the bank and pitch limits of the active law, the never-exceed speed, the low rotor
+  speed limit or the vortex-ring state boundary (descent rate at low speed away from the
+  ground), and the shaker shall report its sources.
+- **Rationale:** A stick shaker warns of the envelope limits through the hands.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-195 Cross-lane vote of the cues
+
+- **Requirement:** Each lane shall send its cue to the other lanes in its command message and
+  drive the HAL with the value vote of the cue values, the bit-by-bit majority of the sources
+  and flags, over the lanes taking part in the servo vote, and with its own cue when none takes
+  part.
+- **Rationale:** All lanes drive the same cue, and a failed lane cannot command a wrong cue.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-196 Cue inhibition and invalid data
+
+- **Requirement:** The cue shall be invalid and at rest (no stop, no detent, no shaker) with the
+  rotor stopped or in a test phase; the soft stop shall be absent on the ground, in
+  autorotation, with no engine delivering power or without valid data from a delivering engine;
+  the shaker shall be 0 on the ground and each shaker condition shall be used only with valid
+  data.
+- **Rationale:** A cue computed from invalid data or in a phase where it means nothing would
+  mislead the pilot.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-197 Cue fault reporting
+
+- **Requirement:** A cue output rejected by the HAL, a soft stop lost for invalid engine data and
+  a shaker computed without valid attitude or air data shall each set a distinct fault of the
+  lane (FLT_CUE_WRITE, FLT_CUE_ENG_DATA, FLT_CUE_NAV_DATA) in fault management.
+- **Rationale:** Loss of a cue is recorded for maintenance; it does not need a crew alert because
+  the indications on the displays remain.
+- **Allocation:** P0 (P2 sets the faults)
 - **DAL:** A

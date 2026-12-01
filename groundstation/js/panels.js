@@ -1,20 +1,20 @@
 // Tabbed control panels along the bottom: scenarios, engines, autopilot, FCS lanes, fault
 // injection, weather/simulation, maintenance, AZOS operating system (os.js), avionics buses
-// (buses.js), signal monitor, values table, events log and help.
+// (buses.js), game controller (controller.js), signal monitor, values table, events log and help.
 // Every command string follows docs/icd/ground-station-protocol.md.
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
 import { BusPanel } from './buses.js';
+import { ControllerPanel } from './controller.js';
 import { DrivetrainDisplay } from './drivetrain.js';
 import { OsView } from './os.js';
 import { worldCard } from './world/world_panel.js';
 
 const TABS = [
   ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
-  ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['os', 'OS'], ['bus', 'BUS'], ['sig', 'SIGNALS'], ['val', 'VALUES'],
-  ['ev', 'EVENTS'],
-  ['help', 'HELP'],
+  ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['os', 'OS'], ['bus', 'BUS'], ['pad', 'CONTROLLER'],
+  ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'], ['help', 'HELP'],
 ];
 
 const SCN_CAT_HINT = {
@@ -218,6 +218,7 @@ export class Panels {
     this._maint(this.panes.maint);
     this.os = new OsView(this.panes.os, store);
     this.bus = new BusPanel(this.panes.bus, store, net);
+    this.pad = new ControllerPanel(this.panes.pad, store, net, input);
     this.monitor = new SignalMonitor(this.panes.sig, store);
     this.values = new ValuesTable(this.panes.val, store);
     this._events(this.panes.ev);
@@ -358,6 +359,7 @@ export class Panels {
     this.dtDisp.visible = id === 'eng';
     if (id === 'os') this.os.show();
     else this.os.visible = false;
+    this.pad.visible = id === 'pad';
     if (id === 'sig') this.monitor.needDraw = true;
     if (id === 'val') this.values.last = 0;
     storageSet('azos.gs.tab', id);

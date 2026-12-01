@@ -39,7 +39,7 @@ reported by the maintenance `params` command.
 | Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `sitl`, `coverage`, `trace`, `clean`) |
 | Continuous integration | `.github/workflows/ci.yml` |
 | Unit test framework | `tests/ut.c`, `tests/ut.h` |
-| Unit tests | `tests/unit/main.c`, `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c`, `tests/unit/test_buses.c`, `tests/unit/test_drivetrain.c`, `tests/unit/test_fcs.c`, `tests/unit/test_terrain.c` |
+| Unit tests | `tests/unit/main.c`, `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c`, `tests/unit/test_buses.c`, `tests/unit/test_cue.c`, `tests/unit/test_drivetrain.c`, `tests/unit/test_fcs.c`, `tests/unit/test_pad.c`, `tests/unit/test_terrain.c` |
 | Trace tool | `tools/trace.py` |
 | Doxygen configuration | `Doxyfile` |
 | Repository settings | `.gitignore`, `.gitattributes` (line endings), `LICENSE`, `README.md` |

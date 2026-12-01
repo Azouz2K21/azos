@@ -10,6 +10,8 @@ void suite_fcs(void);
 void suite_buses(void);
 void suite_drivetrain(void);
 void suite_terrain(void);
+void suite_cue(void);
+void suite_pad(void);
 
 int main(void)
 {
@@ -20,6 +22,8 @@ int main(void)
     suite_buses();
     suite_drivetrain();
     suite_terrain();
+    suite_cue();
+    suite_pad();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

@@ -185,6 +185,9 @@ static const char *fault_name(uint8_t code)
     case FLT_LAW_DEGRADED: n = "LAW DEGRADED"; break;
     case FLT_LAW_DIRECT: n = "LAW DIRECT"; break;
     case FLT_IBIT_FAIL: n = "IBIT FAIL"; break;
+    case FLT_CUE_WRITE: n = "INCEPTOR CUE OUTPUT"; break;
+    case FLT_CUE_ENG_DATA: n = "CUE ENGINE DATA"; break;
+    case FLT_CUE_NAV_DATA: n = "CUE NAV DATA"; break;
     default: break;
     }
     return n;

@@ -145,6 +145,53 @@ static hal_status_t s_fuel(void *ctx, hal_fuel_t *out)
     return copy_in(out, &io(ctx)->fuel, (uint32_t)sizeof(*out), io(ctx)->fuel_ok);
 }
 
+/**
+ * @brief Record a rejected cue write in the device's error counter.
+ *
+ * @llr LLR-HAL-SITL-034 hal_fault_cue_reject shall add one to the cue-reject counter of the
+ *      register block, which the inceptor-feel hardware reports to its maintenance log.
+ * @trace HLR-HAL-051
+ */
+static void hal_fault_cue_reject(hal_sitl_io_t *r)
+{
+    r->cue_rejects++;
+}
+
+/**
+ * @brief Whether a lever position or level lies within 0..1.
+ *
+ * @llr LLR-HAL-SITL-035 in_unit shall return true when the value is a number within 0 to 1
+ *      inclusive (a NaN is outside).
+ * @trace HLR-HAL-051
+ */
+static bool in_unit(float v) /* rules: allow TYPES -- until azos_types.h */
+{
+    return (v >= 0.0f) && (v <= 1.0f);
+}
+
+/**
+ * @llr LLR-HAL-SITL-033 inceptor_cue_write shall copy the cue to its register and count the
+ *      write when the cue is not NULL, the soft-stop position and the shaker level are within
+ *      0..1 and the detent position is within 0..1 or negative (no detent); otherwise it shall
+ *      record the rejection (LLR-HAL-SITL-034), leave the register unchanged and return
+ *      HAL_E_PARAM.
+ * @trace HLR-HAL-050, HLR-HAL-051
+ */
+static hal_status_t s_inceptor_cue_write(void *ctx, const hal_inceptor_cue_t *cue)
+{
+    hal_sitl_io_t *r = io(ctx);
+    hal_status_t st = HAL_OK;
+    if ((cue != NULL) && in_unit(cue->coll_stop) && in_unit(cue->shaker) &&
+        (in_unit(cue->coll_detent) || (cue->coll_detent < 0.0f))) {
+        r->cue = *cue;
+        r->cue_writes++;
+    } else {
+        hal_fault_cue_reject(r);
+        st = HAL_E_PARAM;
+    }
+    return st;
+}
+
 /** Operations of the SITL HAL, in the order of hal_ops_t. */
 static const hal_ops_t k_ops = {
     s_lane_id, hal_sitl_imu_read, hal_sitl_ahrs_read, hal_sitl_air_read, hal_sitl_radalt_read,
@@ -152,7 +199,8 @@ static const hal_ops_t k_ops = {
     hal_sitl_act_fb_read, hal_sitl_power_read, hal_sitl_cockpit_read, hal_sitl_act_write,
     hal_sitl_engine_write, hal_sitl_ccdl_send, hal_sitl_ccdl_recv, s_bus_send, s_maint_recv,
     s_maint_send, hal_sitl_nvm_read, hal_sitl_nvm_write, s_bit_ram, s_bit_rom, s_bit_wdg,
-    hal_sitl_bit_io, hal_sitl_annunc_write, s_engine_mon, s_drivetrain, s_fuel
+    hal_sitl_bit_io, hal_sitl_annunc_write, s_engine_mon, s_drivetrain, s_fuel,
+    s_inceptor_cue_write
 };
 
 /**

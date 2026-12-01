@@ -1292,6 +1292,7 @@ static void s_terrain_landing(void)
 
 void suite_drivetrain_scenarios(void); /* test_drivetrain_scn.c */
 void suite_bus_faults(void); /* test_bus_faults.c */
+void suite_cue_scenarios(void);
 
 int main(void)
 {
@@ -1336,6 +1337,7 @@ int main(void)
     (void)ut_run("Closed-loop scenarios", cases, UT_COUNT(cases));
     suite_bus_faults();
     suite_drivetrain_scenarios();
+    suite_cue_scenarios();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

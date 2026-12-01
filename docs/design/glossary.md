@@ -580,7 +580,21 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 23 headers: every `typedef struct`, 95 structures with 1086 fields. Unit and meaning come from the comment of each field.
+Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fields. Unit and meaning come from the comment of each field.
+
+#### `apps/fcs/include/fcs_cue.h`
+
+**`fcs_cue_state_t`**: Cue state of partition P0.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `own` | `hal_inceptor_cue_t` |  | This lane's cue this frame (before the vote) |
+| `voted` | `hal_inceptor_cue_t` |  | Cue after the cross-lane vote, as written to the HAL |
+| `stop_f` | `float` | 0..1 | Filtered soft-stop lever position |
+| `trim_coll` | `float` | 0..1 | Trim collective remembered in steady flight |
+| `stop_init` | `bool` |  | stop_f holds a value |
+| `trim_ok` | `bool` |  | trim_coll holds a value |
+| `fault` | `uint8_t` |  | CUE_FLT_\* bits of this frame |
 
 #### `apps/fcs/include/fcs_dt_types.h`
 
@@ -731,6 +745,7 @@ Generated from 23 headers: every `typedef struct`, 95 structures with 1086 field
 | `reset_seen` | `uint32_t` |  | Last FCC reset count handled |
 | `eng` | `msg_eng_to_fcs_t` |  | Latest engine data |
 | `health` | `msg_health_to_fcs_t` |  | Latest health commands |
+| `cue` | `fcs_cue_state_t` |  | Tactile cues of the active inceptors |
 
 **`fcs_engine_t`**: Per-engine control data of P1.
 
@@ -892,6 +907,11 @@ Generated from 23 headers: every `typedef struct`, 95 structures with 1086 field
 | `servo` | `float[HAL_ACTS]` |  | Sender's own servo commands before voting |
 | `integ` | `float[4]` |  | Sender's control-law integrators |
 | `guid` | `float[GEQ_COUNT]` |  | Sender's guidance states (GEQ_\*) |
+| `cue_src` | `uint8_t` |  | Sender's shaker sources (HAL_CUE_SRC_\*) |
+| `cue_flags` | `uint8_t` |  | Sender's cue flags (CUE_FLAG_\*, fcs_cue.h) |
+| `cue_stop` | `uint8_t` |  | Sender's soft-stop limit (HAL_CUE_STOP_\*) |
+| `cue_pad` | `uint8_t` |  | Alignment |
+| `cue` | `float[CUE_V_COUNT]` |  | Sender's tactile cues before voting (CUE_V_\*) |
 | `crc` | `uint32_t` |  | CRC-32 of the bytes before this field |
 
 **`fcs_voted_t`**: Sensor values after cross-lane voting.
@@ -1040,6 +1060,8 @@ Generated from 23 headers: every `typedef struct`, 95 structures with 1086 field
 | `any_running` | `bool` |  | At least one engine starting, relighting or running |
 | `any_starting` | `bool` |  | At least one engine in CRANK, LIGHTOFF or ACCEL |
 | `fuel` | `fcs_fuel_state_t` |  | Fuel on board, burn and endurance (flight management) |
+| `tot_margin` | `float` | deg C | Smallest TOT margin to the active limit (0: none delivers) |
+| `n1_margin` | `float` | % | Smallest N1 margin to the active limit (0: none delivers) |
 
 **`msg_fcs_status_t`**: P0 to P2: monitor results for fault management.
 
@@ -1074,6 +1096,7 @@ Generated from 23 headers: every `typedef struct`, 95 structures with 1086 field
 | `inc_ok` | `bool` |  | Inceptors valid |
 | `act_pos` | `float[HAL_ACTS]` |  | Voted servo positions |
 | `lvdt_ok` | `bool` |  | Servo positions valid |
+| `cue_fault` | `uint8_t` |  | Tactile cue faults (CUE_FLT_\*, fcs_cue.h) |
 
 **`msg_eng_status_t`**: P1 to P2: engine monitoring.
 
@@ -1368,6 +1391,18 @@ Generated from 23 headers: every `typedef struct`, 95 structures with 1086 field
 | `master_caution` | `bool` |  | MASTER CAUTION lamp (amber) |
 | `aural` | `uint8_t` |  | Aural alert to sound: crew-alert message number + 1, 0 for none |
 
+**`hal_inceptor_cue_t`**: Tactile cues for active (force-feel) inceptors. Lever positions use the collective lever scale 0..1 of hal_inceptors_t.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `coll_stop` | `float` | 0..1 | Lever position of the power-limit soft stop (1: no stop) |
+| `coll_detent` | `float` | 0..1; negative: no detent | Lever position of the detent |
+| `shaker` | `float` | 0..1 | Cyclic and pedal shaker level |
+| `shaker_src` | `uint8_t` |  | HAL_CUE_SRC_\* bits of the conditions driving the shaker |
+| `stop_src` | `uint8_t` |  | HAL_CUE_STOP_\* limit that places the soft stop |
+| `oei` | `bool` |  | The soft stop is at the one-engine-inoperative limits |
+| `valid` | `bool` |  | Cues computed from valid data; false: inceptor feel at rest |
+
 **`hal_ops_t`**: Operations a platform provides. Each returns HAL_OK when the data are valid.
 
 | Field | Type | Unit | Meaning |
@@ -1401,6 +1436,7 @@ Generated from 23 headers: every `typedef struct`, 95 structures with 1086 field
 | `engine_mon_read` | `hal_status_t (*)(void *ctx, uint8_t eng, hal_engine_mon_t *out)` |  | Read an engine's monitoring sensors (N2, fuel flow and pressure, oil temperature, chip) |
 | `drivetrain_read` | `hal_status_t (*)(void *ctx, hal_drivetrain_t *out)` |  | Read the transmission sensors |
 | `fuel_read` | `hal_status_t (*)(void *ctx, hal_fuel_t *out)` |  | Read the fuel system sensors |
+| `inceptor_cue_write` | `hal_status_t (*)(void *ctx, const hal_inceptor_cue_t *cue)` |  | Drive the active-inceptor tactile cues (collective soft stop and detent, shaker) |
 
 **`hal_t`**: A HAL instance: operations and their context.
 
@@ -1945,6 +1981,203 @@ Generated from 23 headers: every `typedef struct`, 95 structures with 1086 field
 | `vs` | `double` |  | Vertical speed, m/s, positive up |
 | `rotor` | `bool` |  | On the ground: rotor at 100 % and engines running (always in the air) |
 
+#### `sim/pad.h`
+
+**`pad_raw_t`**: Raw controller state, normalised like the Gamepad API.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `ax` | `double[PAD_AX_COUNT]` |  | Sticks -1..1 (y positive down), triggers 0..1 |
+| `buttons` | `uint32_t` |  | Bit i: button i (PAD_BTN_\*) pressed |
+
+**`pad_cue_t`**: Voted tactile cue as seen by the inceptor (from the lanes' HAL cue output).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `valid` | `bool` |  | Cue valid |
+| `stop` | `double` | 0..1 | Collective soft stop (1 none) |
+| `detent` | `double` | 0..1 | Collective detent (negative none) |
+| `shaker` | `double` | 0..1 | Shaker level |
+| `src` | `uint8_t` |  | Shaker sources (HAL_CUE_SRC_\*) |
+| `stop_src` | `uint8_t` |  | Soft-stop limit (HAL_CUE_STOP_\*) |
+| `oei` | `bool` |  | Soft stop at the OEI limits |
+
+**`pad_map_t`**: Mapping state.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `lon` | `double` |  | Inceptors (cyclic -1..1, lever 0..1, pedals -1..1) |
+| `lat` | `double` |  | Inceptors (cyclic -1..1, lever 0..1, pedals -1..1) |
+| `coll` | `double` |  | Inceptors (cyclic -1..1, lever 0..1, pedals -1..1) |
+| `ped` | `double` |  | Inceptors (cyclic -1..1, lever 0..1, pedals -1..1) |
+| `active` | `bool` |  | The controller has control |
+| `have_ref` | `bool` |  | ref holds the resting axes |
+| `ref` | `double[PAD_AX_STICKS]` |  | Stick axes when another source took control |
+| `prev` | `uint32_t` |  | Buttons in the last step |
+| `fresh` | `bool` |  | Next step is the first with this controller |
+| `down_t` | `double` | s | Time D-pad down has been held |
+| `down_done` | `bool` |  | The hold acted (or the button was held at connect) |
+| `in_detent` | `bool` |  | Lever in the detent band in the last step |
+
+**`pad_map_out_t`**: Mapping result of one step.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `act` | `bool[PAD_ACT_COUNT]` |  | Actions |
+| `took_control` | `bool` |  | The controller took control in this step |
+| `detent_click` | `bool` |  | The lever entered the detent band |
+| `stop_push` | `double` | 0..1 | How far the lever is pushed into the soft stop |
+
+**`pad_hin_t`**: Inputs of the feedback model (from the simulation).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `acc` | `double[PAD_VEC]` | m/s^2 | Specific force, body axes |
+| `nr` | `double` | fraction of 100 % | Rotor speed |
+| `tas` | `double` | m/s | True airspeed |
+| `gs` | `double` | m/s | Ground speed |
+| `hdot` | `double` | m/s up | Vertical speed |
+| `ct_sigma` | `double` |  | Blade loading CT / solidity |
+| `mu` | `double` |  | Advance ratio |
+| `turb_vel` | `double[PAD_VEC]` | m/s | Turbulence and gust velocity |
+| `wow` | `bool` |  | Skids loaded |
+| `crashed` | `bool` |  | Crash |
+| `n1` | `double[PAD_ENGINES]` | % | Gas generator speed |
+| `lit` | `bool[PAD_ENGINES]` |  | Combustion |
+| `eng_on` | `bool[PAD_ENGINES]` |  | Engine switch not OFF |
+| `vib_1r` | `double` |  | Drive-train vibration, in/s (HUMS signals or own estimate) |
+| `vib_nr` | `double` |  | Drive-train vibration, in/s (HUMS signals or own estimate) |
+| `vib_tr` | `double` |  | Drive-train vibration, in/s (HUMS signals or own estimate) |
+| `tr_drive_fail` | `bool` |  | Tail rotor drive failed |
+| `hyd_fail` | `bool[PAD_HYD]` |  | Hydraulic systems failed |
+| `act_jam` | `bool` |  | A servo jammed |
+| `cue` | `pad_cue_t` |  | Voted tactile cue |
+| `stop_push` | `double` | 0..1 | Lever pushed into the soft stop (mapping) |
+| `detent_click` | `bool` |  | Lever entered the detent (mapping) |
+| `master_warning` | `bool` |  | MASTER WARNING lit |
+| `master_caution` | `bool` |  | MASTER CAUTION lit |
+| `lane_engaged` | `bool[PAD_LANES]` |  | Servo engage relays of lanes A, B, C |
+| `ap_engaged` | `bool` |  | An autopilot mode is engaged |
+| `test` | `bool` |  | Play the test pattern now |
+
+**`pad_trig_t`**: A trigger effect.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `data` | `uint8_t[PAD_TRIG_BYTES]` |  | DualSense effect block (mode first) |
+| `desc` | `char[PAD_TEXT_LEN]` |  | Description (ground station) |
+
+**`pad_hout_t`**: Feedback output.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `lo` | `double` | 0..1 | Rumble levels after the intensity |
+| `hi` | `double` | 0..1 | Rumble levels after the intensity |
+| `fx` | `double[PAD_FX_COUNT]` |  | Level of each effect before the intensity (ground station) |
+| `trig` | `pad_trig_t[PAD_TRIGGERS]` |  | Left and right trigger effects |
+| `trig_rumble` | `double[PAD_TRIGGERS]` | 0..1 | Trigger rumble for controllers without adaptive triggers |
+| `rgb` | `uint8_t[PAD_RGB]` |  | Lightbar |
+| `player` | `uint8_t` |  | Player LEDs (bits 0..4) |
+| `mute` | `bool` |  | Mute LED |
+| `pattern` | `int` |  | Pattern playing (PAD_PAT_\*), -1 none |
+
+**`pad_play_t`**: A playing pattern.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `id` | `int` |  | PAD_PAT_\*, -1 free |
+| `t` | `double` | s | Time into it |
+| `gain` | `double` |  | Level factor |
+
+**`pad_settings_t`**: Feedback settings.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `intensity` | `double` | 0..1 | Master intensity |
+| `fx` | `bool[PAD_FX_COUNT]` |  | Effect switches |
+| `out` | `bool[PAD_OUT_COUNT]` |  | Output switches |
+| `coll_mode` | `int` |  | PAD_COLL_\* |
+| `pedal_feel` | `int` | 1..8 | Pedal trigger resistance, 0 off |
+| `calm` | `uint8_t[PAD_RGB]` |  | Lightbar colour without alerts |
+| `native` | `bool` |  | Use the native controller |
+| `select` | `char[PAD_NAME_LEN]` |  | Preferred controller name ("" first found) |
+
+**`pad_haptics_t`**: Feedback model state.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `az_prev` | `double` |  | Accelerations in the last step |
+| `ay_prev` | `double` |  | Accelerations in the last step |
+| `az_hp` | `double` |  | High-passed accelerations |
+| `ay_hp` | `double` |  | High-passed accelerations |
+| `seat_lo` | `double` |  | Seat envelopes |
+| `seat_hi` | `double` |  | Seat envelopes |
+| `psi` | `double` | rad | Rotor azimuth |
+| `noise` | `double[PAD_NOISES]` |  | Filtered noise (buffet) |
+| `rng` | `uint32_t` |  | Noise generator |
+| `turb_prev` | `double[PAD_VEC]` |  | Turbulence velocity in the last step |
+| `turb_env` | `double` |  | Turbulence envelope |
+| `t` | `double` | s | Time |
+| `click_t` | `double` | s | Time left of the detent click |
+| `td` | `double` |  | Touchdown bump envelope |
+| `init` | `bool` |  | Previous values held |
+| `wow_prev` | `bool` |  |  |
+| `crashed_prev` | `bool` |  |  |
+| `tr_prev` | `bool` |  |  |
+| `jam_prev` | `bool` |  |  |
+| `test_prev` | `bool` |  |  |
+| `hyd_prev` | `bool[PAD_HYD]` |  |  |
+| `lit_prev` | `bool[PAD_ENGINES]` |  |  |
+| `hdot_prev` | `double` |  | Vertical speed in the last airborne step |
+| `play` | `pad_play_t[PAD_PAT_SLOTS]` |  |  |
+
+**`pad_dev_t`**: A controller found by the backend.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `id` | `uint32_t` |  | Backend identifier |
+| `name` | `char[PAD_NAME_LEN]` |  | Name |
+| `type` | `char[PAD_TEXT_LEN]` |  | Type (PS5, PS4, XBOX, ...) |
+
+**`pad_open_t`**: Capabilities and connection of the open controller.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `open` | `bool` |  | A controller is open |
+| `dev` | `pad_dev_t` |  | Which |
+| `conn` | `char[PAD_TEXT_LEN]` |  | Connection (usb, bluetooth) |
+| `rumble` | `bool` |  | Capabilities (ds5: adaptive triggers, mute LED) |
+| `rgb` | `bool` |  | Capabilities (ds5: adaptive triggers, mute LED) |
+| `player` | `bool` |  | Capabilities (ds5: adaptive triggers, mute LED) |
+| `trig_rumble` | `bool` |  | Capabilities (ds5: adaptive triggers, mute LED) |
+| `ds5` | `bool` |  | Capabilities (ds5: adaptive triggers, mute LED) |
+
+#### `sim/pad_params.h`
+
+**`pad_step_t`**: One step of a rumble pattern.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `s` | `double` | s | Duration |
+| `lo` | `double` | 0..1 | Low-frequency motor level |
+| `hi` | `double` | 0..1 | High-frequency motor level |
+
+**`pad_pattern_def_t`**: A rumble pattern.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `name` | `const char *` |  | Name (ground station) |
+| `steps` | `const pad_step_t *` |  | Steps |
+| `n` | `int` |  | Number of steps |
+
+#### `sim/pad_sim.h`
+
+**`pad_req_t`**: Requests to the simulator main loop.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `pause_toggle` | `bool` |  | OPTIONS pressed |
+
 #### `sim/scenario.h`
 
 **`scn_event_t`**: A command at a time after the release (t2 > t: a random time in t..t2).
@@ -2175,7 +2408,40 @@ Generated from 23 headers: every `typedef struct`, 95 structures with 1086 field
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 49 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 616 constants.
+Generated from 62 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 805 constants.
+
+#### `apps/fcs/include/fcs_cue_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `CUE_TQF_PER_TOT` | `0.0095f` |  |  | Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C. The model engine gives 5.3 deg C of TOT per % N1 (corrected TOT map at 95 % corrected N1), and the torque slope below makes this 0.05 / 5.3 = 0.0095 of the present torque per deg C |
+| `CUE_TQF_PER_N1` | `0.05f` |  |  | Torque equivalent of 1 % of N1 margin, fraction of the present torque per %: engine power goes as ((N1c - 62) / 38)^1.8 in the model, so dP / P = 1.8 / (N1c - 62) = 0.047 to 0.054 per % from 100 to 95 % corrected N1 (checked in the simulator at 30 deg C and 2500 m: hover torque 72 %, N1 2.7 % below its limit, 80 % power available at the limit) |
+| `CUE_W_PER_TQ` | `4500.0f` |  | W | Shaft power of one engine per % torque at 100 % rotor speed (450 kW / 100 %) |
+| `CUE_WEIGHT_N` | `26478.0f` |  | N | Nominal gross weight (2700 kg x 9.80665 m/s^2) |
+| `CUE_K_CLIMB_HOVER` | `2.0f` |  |  | Climb rate per unit of excess power over weight in a hover, (m/s)/(W/N): momentum theory, dP/dVc = W/2 |
+| `CUE_K_CLIMB_FWD` | `1.0f` |  |  | Climb rate per unit of excess power over weight in forward flight, (m/s)/(W/N): dP/dVc = W |
+| `CUE_V_CLIMB_FWD` | `23.0f` |  | m/s | Airspeed from which the forward-flight climb sensitivity applies (about 2 x hover induced velocity 11.5 m/s) |
+| `CUE_COLL_PER_W` | `8.5e-7f` |  |  | Collective lever travel per W of rotor power in a hover, 1/W (blade element: 88.7 m/s climb per unit collective; dP = W dVc / 2) |
+| `CUE_STOP_TAU` | `0.5f` |  | s | Time constant of the soft-stop position filter |
+| `CUE_NR_REF` | `100.0f` |  | % | Rotor speed for full shaft power per % torque (torque is referred to 100 % rotor speed) |
+| `CUE_TRIM_HDOT` | `0.5f` |  | m/s | Largest vertical speed at which the trim collective is learned |
+| `CUE_TRIM_PHI` | `(10.0f * FCS_D2R)` | `0.174533` | rad | Largest bank at which the trim collective is learned (10 deg) |
+| `CUE_TRIM_TAU` | `2.0f` |  | s | Time constant of the trim collective filter |
+| `CUE_ENV_ONSET` | `0.9f` |  |  | Fraction of an attitude limit at which the shaker starts |
+| `CUE_ENV_OVER` | `(3.0f * FCS_D2R)` | `0.0523599` | rad | Attitude beyond the limit at which the shaker is at full level (3 deg) |
+| `CUE_PHI_LIM_DIRECT` | `(45.0f * FCS_D2R)` | `0.785398` | rad | Bank envelope without protection (DEGRADED and DIRECT laws) (45 deg) |
+| `CUE_THETA_LIM_DIRECT` | `(30.0f * FCS_D2R)` | `0.523599` | rad | Pitch envelope without protection (DEGRADED and DIRECT laws) (30 deg) |
+| `CUE_VNE_ONSET` | `76.0f` |  | m/s | Airspeed at which the speed shaker starts (148 kt) |
+| `CUE_VNE` | `82.0f` |  | m/s | Never-exceed speed: full speed shaker (160 kt; the model's structural limit is 95 m/s) |
+| `CUE_IAS_VALID` | `15.0f` |  |  | Lowest airspeed at which the airspeed is used, m/s (air data unreliable below, hal_air_t) |
+| `CUE_NR_ONSET` | `97.0f` |  | % | Rotor speed at which the low-rotor shaker starts (ROTOR LOW alert at 95 %) |
+| `CUE_NR_FULL` | `90.0f` |  | % | Rotor speed at which the low-rotor shaker is at full level |
+| `CUE_VRS_SINK_ONSET` | `4.0f` |  | m/s | Descent rate at which the vortex-ring shaker starts (0.35 x hover induced velocity 11.5 m/s) |
+| `CUE_VRS_SINK_FULL` | `7.0f` |  | m/s | Descent rate of full vortex-ring shaker (0.6 x hover induced velocity) |
+| `CUE_VRS_SPD_FULL` | `6.0f` |  | m/s | Ground speed below which the vortex-ring risk is full (0.5 x hover induced velocity) |
+| `CUE_VRS_SPD_CLEAR` | `12.0f` |  | m/s | Ground speed above which the wake is swept clear: no vortex-ring risk (about the hover induced velocity) |
+| `CUE_VRS_MIN_AGL` | `10.0f` |  | m | Height above ground below which the vortex-ring shaker is inhibited (landing) |
+| `CUE_BYTE_BITS` | `8u` |  |  | Bits of a cue flag byte voted bit by bit |
 
 #### `apps/fcs/include/fcs_drivetrain_params.h`
 
@@ -2236,6 +2502,19 @@ Generated from 49 files: every `#define` at file level (include guards and macro
 | `FCS_DRV_TQ_MAX` | `200.0f` |  | %. Design choice | Torque reading range |
 | `FCS_DRV_VIB_MIN` | `(-0.1f)` |  |  | Vibration reading range, in/s. Design choice (accelerometer chain 0 to 10 in/s) |
 | `FCS_DRV_VIB_MAX` | `10.0f` |  |  | Vibration reading range, in/s. Design choice (accelerometer chain 0 to 10 in/s) |
+
+#### `apps/fcs/include/fcs_envelope_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FCS_LEVER_DETENT_POS` | `0.5f` |  | 0..1 | Lever position of the centre of the hold detent (zero vertical-speed command) |
+| `FCS_LEVER_DETENT` | `0.05f` |  |  | Half-width of the hold detent, lever 0..1 |
+| `FCS_LEVER_CLIMB_MAX` | `7.5f` |  | m/s | Climb rate commanded with the lever fully up |
+| `FCS_LEVER_DESC_MAX` | `5.0f` |  | m/s | Descent rate commanded with the lever fully down |
+| `FCS_ENV_THETA_LIM_TRC` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Pitch attitude limit at low speed (translational-rate command) (20 deg) |
+| `FCS_ENV_THETA_LIM_FWD` | `(25.0f * FCS_D2R)` | `0.436332` | rad | Pitch attitude limit in forward flight (25 deg) |
+| `FCS_ENV_PHI_LIM_TRC` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Bank limit at low speed (20 deg) |
+| `FCS_ENV_PHI_LIM_FWD` | `(35.0f * FCS_D2R)` | `0.610865` | rad | Bank limit in forward flight (35 deg) |
 
 #### `apps/fcs/include/fcs_lane.h`
 
@@ -2413,7 +2692,7 @@ Generated from 49 files: every `#define` at file level (include guards and macro
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `STICK_DB` | `0.05f` |  |  | Stick dead band |
-| `DETENT` | `0.05f` |  |  | Collective detent half-width |
+| `DETENT` | `FCS_LEVER_DETENT` | `0.05` |  | Collective detent half-width |
 | `TRC_VX_MAX` | `18.0f` |  | m/s | Full-stick forward speed command |
 | `TRC_VY_MAX` | `8.0f` |  | m/s | Full-stick lateral speed command |
 | `VEL_ACC_LIM` | `2.0f` |  | m/s^2 | Velocity-command acceleration limit |
@@ -2423,10 +2702,10 @@ Generated from 49 files: every `#define` at file level (include guards and macro
 | `VINT_MAX` | `2.5f` |  | m/s^2 | Velocity integrator limit |
 | `KPOS` | `0.35f` |  | 1/s | Position hold gain |
 | `POS_VMAX` | `5.0f` |  | m/s | Position hold speed limit |
-| `THETA_LIM_TRC` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Pitch limit at low speed |
-| `THETA_LIM_FWD` | `(25.0f * FCS_D2R)` | `0.436332` | rad | Pitch limit in forward flight |
-| `PHI_LIM_TRC` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Bank limit at low speed |
-| `PHI_LIM_FWD` | `(35.0f * FCS_D2R)` | `0.610865` | rad | Bank limit in forward flight |
+| `THETA_LIM_TRC` | `FCS_ENV_THETA_LIM_TRC` | `0.349066` |  | Pitch limit at low speed |
+| `THETA_LIM_FWD` | `FCS_ENV_THETA_LIM_FWD` | `0.436332` |  | Pitch limit in forward flight |
+| `PHI_LIM_TRC` | `FCS_ENV_PHI_LIM_TRC` | `0.349066` |  | Bank limit at low speed |
+| `PHI_LIM_FWD` | `FCS_ENV_PHI_LIM_FWD` | `0.610865` |  | Bank limit in forward flight |
 | `PHI_HDG_LIM` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Bank used for heading hold |
 | `SPD_MAX` | `75.0f` |  | m/s | Largest speed reference |
 | `SPD_ACC_STICK` | `2.5f` |  | m/s^2 | Speed beep rate at full stick |
@@ -2436,8 +2715,8 @@ Generated from 49 files: every `#define` at file level (include guards and macro
 | `R_HDG_LIM` | `(20.0f * FCS_D2R)` | `0.349066` | rad/s | Yaw rate used for heading hold |
 | `R_PEDAL` | `(30.0f * FCS_D2R)` | `0.523599` | rad/s | Full-pedal yaw rate |
 | `R_PEDAL_FWD` | `(10.0f * FCS_D2R)` | `0.174533` | rad/s | Full-pedal yaw rate in forward flight |
-| `CLIMB_MAX` | `7.5f` |  | m/s | Full-lever climb rate |
-| `DESC_MAX` | `5.0f` |  | m/s | Full-down-lever descent rate |
+| `CLIMB_MAX` | `FCS_LEVER_CLIMB_MAX` | `7.5` | m/s | Full-lever climb rate |
+| `DESC_MAX` | `FCS_LEVER_DESC_MAX` | `5.0` | m/s | Full-down-lever descent rate |
 | `K_ALT` | `0.6f` |  | 1/s | Altitude hold gain |
 | `ALT_RATE_LIM` | `3.0f` |  | m/s | Altitude capture rate limit |
 | `AUTO_TO_HEIGHT` | `10.0f` |  | m | Automatic take-off hover height |
@@ -2892,6 +3171,179 @@ Generated from 49 files: every `#define` at file level (include guards and macro
 | `OS_JSON_FAULTS` | `12u` |  |  | Records of each lane's RAM fault log given in the status message |
 | `OS_JSON_NVM_FAULTS` | `6u` |  |  | Records of each lane's NVM fault log (kept across resets) given in the status message |
 
+#### `sim/pad_params.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `N_OF(a)` | `((int)(sizeof(a) / sizeof((a)[0])))` |  |  |  |
+
+#### `sim/pad_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `PAD_DEAD` | `0.12` |  | fraction of travel | Stick dead zone (input.js DEAD) |
+| `PAD_TRIG_DEAD` | `0.05` |  | fraction of travel | Trigger dead zone (input.js TRIG_DEAD) |
+| `PAD_FINE` | `0.35` |  |  | Stick and pedal gain with L1 held (input.js FINE) |
+| `PAD_COLL_RATE` | `0.5` |  | 1/s | Collective lever travel per second at full right-stick deflection (input.js COLL_RATE_PAD) |
+| `PAD_TAKEOVER` | `0.25` |  |  | Axis movement from its resting position that gives the controller control (input.js) |
+| `PAD_ENG_DOWN_HOLD_S` | `1.0` |  | s | D-pad down hold time before the engine switches step down (input.js ENG_DOWN_HOLD_MS) |
+| `PAD_LEVER_DETENT` | `0.5` |  | 0..1 | Collective lever position of the hold detent (input.js TRIANGLE; FCS_LEVER_DETENT_POS) |
+| `PAD_TRIG_PRESSED` | `0.12` |  |  | Trigger travel above which L2 / R2 count as pressed buttons (Gamepad API threshold, Chrome) |
+| `PAD_WOW_GROUND` | `0.5` |  |  | Weight on wheels above which the aircraft counts as on the ground (input.js sim.wow >= 0.5) |
+| `PAD_STOP_RATE_FACTOR` | `0.25` |  |  | Lever rate kept while pushing up beyond the soft stop, fraction (soft stop, HLR-FCS-191) |
+| `PAD_STOP_PUSH_RANGE` | `0.05` |  | 0..1 | Lever travel beyond the soft stop at which the push cue is at full level |
+| `PAD_DETENT_BAND` | `0.025` |  | 0..1 | Half-width of the detent band on the lever (FCS_LEVER_DETENT 0.05 / 2) |
+| `PAD_DETENT_RATE_FACTOR` | `0.3` |  | fraction | Lever rate kept inside the detent band (a notch the lever slows through) |
+| `PAD_POLL_HZ` | `200.0` |  | Hz | Controller poll rate (brief: 100 to 250 Hz) |
+| `PAD_FEEDBACK_HZ` | `100.0` |  | Hz | Feedback computation rate |
+| `PAD_RUMBLE_HZ` | `50.0` |  | Hz | Rumble update rate (DualSense output reports; one report every 20 ms) |
+| `PAD_RUMBLE_MS` | `200u` |  | ms | Duration of each rumble command, ms (kept running between updates, stops if the simulator stalls) |
+| `PAD_RUMBLE_EPS` | `0.01` |  | 0..1 | Rumble level change that is sent at once |
+| `PAD_MSG_HZ` | `30.0` |  | Hz | Ground station "pad" message rate |
+| `PAD_DT_MAX` | `0.1` |  | s | Largest step of the feedback model (after a pause or a stall) |
+| `PAD_SDL_AXIS_MAX` | `32767.0` |  |  | Raw axis scale of SDL (Sint16 full scale) |
+| `PAD_SDL_RUMBLE_MAX` | `65535.0` |  |  | Rumble scale of SDL (Uint16 full scale) |
+| `PAD_PULSE_MS` | `300u` |  | ms | Test pulse: duration (safety: under 1 s) |
+| `PAD_PULSE_LEVEL` | `0.25` |  | 0..1 | Test pulse: low and high motor level (mild) |
+| `PAD_PROBE_SETTLE_MS` | `600u` |  | ms | Probe: time for the backend to find the controllers |
+| `PAD_PROBE_TAIL_MS` | `100u` |  | ms | Probe: time after the pulse before the reset |
+| `PAD_TEST_S` | `1.5` |  | s | `pad test`: duration of the demonstration (rumble pattern, trigger resistance, lightbar) |
+| `PAD_TEST_TRIG_STRENGTH` | `6` |  |  | `pad test`: trigger resistance (1..8) |
+| `PAD_MSG_LEN` | `4096` |  | bytes | Length of the ground station "pad" message |
+| `PAD_CMD_WORDS_1` | `2` |  |  | Words read by `pad &lt;sub> &lt;arg>` (sub and one argument) |
+| `PAD_CMD_WORDS_2` | `3` |  |  | Words read by `pad &lt;sub> &lt;arg1> &lt;arg2>` |
+| `PAD_MAX_DEVS` | `8` |  |  | Most controllers listed |
+| `PAD_NAME_LEN` | `64` |  |  | Length of a controller name |
+| `PAD_TEXT_LEN` | `24` |  |  | Length of a short text (type, connection, effect description) |
+| `PAD_ERR_LEN` | `160` |  |  | Length of an error text |
+| `PAD_VEC` | `3` |  |  | Vector components (x, y, z) |
+| `PAD_Z` | `2` |  |  | Index of the z (down) component |
+| `PAD_ENGINES` | `2` |  |  | Engines |
+| `PAD_HYD` | `2` |  |  | Hydraulic systems |
+| `PAD_LANES` | `3` |  |  | Flight control lanes |
+| `PAD_TRIGGERS` | `2` |  |  | Triggers (left, right) |
+| `PAD_RIGHT` | `1` |  |  | Index of the right trigger |
+| `PAD_NOISES` | `2` |  |  | Filtered noise signals of the buffet |
+| `PAD_PAT_SLOTS` | `4` |  |  | Concurrent rumble patterns |
+| `PAD_G` | `9.80665` |  | m/s^2 | Standard gravity |
+| `PAD_ROTOR_R` | `5.1` |  | m | Main rotor radius (heli.c R_MR) |
+| `PAD_ROTOR_SIGMA` | `0.075` |  |  | Main rotor solidity (heli.c SIGMA) |
+| `PAD_OMEGA0` | `41.5` |  | rad/s | Main rotor speed at 100 % (heli.c OMEGA0) |
+| `PAD_BLADES` | `4.0` |  |  | Main rotor blades (N/rev = 4/rev, about 26 Hz) |
+| `PAD_RHO0` | `1.225` |  | kg/m^3 | Sea-level air density (ISA) |
+| `PAD_VH` | `11.5` |  |  | Hover induced velocity, m/s (momentum theory at 2700 kg, sea level) |
+| `PAD_TWO_PI` | `6.283185307179586` |  |  | Two pi |
+| `PAD_PCT` | `100.0` |  |  | Percent per unit |
+| `PAD_SEAT_HP_HZ` | `0.5` |  | Hz | Seat vibration: high-pass corner of the accelerations (removes the steady 1 g and trim) |
+| `PAD_SEAT_K_VERT` | `0.18` |  |  | Seat vibration: low motor level per m/s^2 of high-passed vertical acceleration |
+| `PAD_SEAT_K_LAT` | `0.12` |  |  | Seat vibration: high motor level per m/s^2 of high-passed lateral acceleration |
+| `PAD_SEAT_TAU` | `0.08` |  | s | Seat vibration: envelope decay time constant |
+| `PAD_VIB_1R_BASE` | `0.08` |  |  | Own drive-train estimate: 1/rev vibration at rest, in/s (same order as the HUMS model) |
+| `PAD_VIB_1R_SPEED` | `0.05` |  |  | Own estimate: 1/rev growth at PAD_VIB_V_REF, in/s |
+| `PAD_VIB_NR_BASE` | `0.15` |  |  | Own estimate: N/rev vibration at rest, in/s |
+| `PAD_VIB_NR_SPEED` | `0.35` |  |  | Own estimate: N/rev growth at PAD_VIB_V_REF and 1 g, in/s |
+| `PAD_VIB_V_REF` | `70.0` |  | m/s | Own estimate: reference airspeed of the growth terms |
+| `PAD_VIB_V_MAX` | `1.5` |  |  | Own estimate: largest airspeed ratio used |
+| `PAD_MS_PER_S` | `1000.0` |  |  | Milliseconds per second |
+| `PAD_VIB_TR_BASE` | `0.1` |  |  | Own estimate: tail drive vibration, in/s |
+| `PAD_K_1R` | `0.6` |  |  | Motor level per in/s of 1/rev vibration (low motor, modulated at 1/rev) |
+| `PAD_K_NR` | `0.35` |  |  | Motor level per in/s of N/rev vibration (high motor) |
+| `PAD_K_TR` | `0.3` |  |  | Motor level per in/s of tail drive vibration (high motor) |
+| `PAD_ETL_V` | `11.5` |  | m/s | Translational lift shudder: centre airspeed (brief: 8 to 15 m/s) |
+| `PAD_ETL_HALF` | `3.5` |  | m/s | Translational lift shudder: half-width |
+| `PAD_ETL_LEVEL` | `0.35` |  |  | Translational lift shudder: peak low motor level |
+| `PAD_VRS_ONSET` | `0.35` |  |  | Vortex ring buffet: descent onset, fraction of PAD_VH (0.35 vh, 4 m/s) |
+| `PAD_VRS_FULL` | `0.75` |  | fraction of PAD_VH | Vortex ring buffet: full descent (0.75 vh) |
+| `PAD_VRS_SPD_FULL` | `0.3` |  | fraction of PAD_VH | Vortex ring buffet: airspeed below which it is full |
+| `PAD_VRS_SPD_CLEAR` | `0.9` |  | fraction of PAD_VH | Vortex ring buffet: airspeed above which there is none |
+| `PAD_VRS_LEVEL` | `0.8` |  |  | Vortex ring buffet: peak level (both motors, random) |
+| `PAD_BUFFET_TAU` | `0.05` |  |  | Buffet noise filter time constant, s (aperiodic thumping, about 3 Hz) |
+| `PAD_STALL_CT0` | `0.13` |  |  | Retreating blade stall: blade loading limit CT/sigma at zero advance ratio (McHugh boundary, simplified) |
+| `PAD_STALL_CT_MU` | `0.15` |  |  | Retreating blade stall: limit reduction per unit advance ratio |
+| `PAD_STALL_MU_MIN` | `0.2` |  |  | Retreating blade stall: advance ratio below which there is none |
+| `PAD_STALL_ONSET` | `0.9` |  | fraction of the limit | Retreating blade stall: onset |
+| `PAD_STALL_FULL` | `1.1` |  | fraction of the limit | Retreating blade stall: full |
+| `PAD_STALL_LEVEL` | `0.8` |  |  | Retreating blade stall: peak level |
+| `PAD_TURB_K` | `0.06` |  |  | Turbulence: high motor level per m/s^2 of change of the turbulence and gust velocity |
+| `PAD_ENG_WHINE` | `0.12` |  |  | Engine start: high motor whine at idle N1 |
+| `PAD_ENG_IDLE_N1` | `62.0` |  | % | Engine start: N1 of ground idle (heli.c engine map) |
+| `PAD_RUNUP_NR` | `0.45` |  | fraction of NR | Rotor run-up: centre of the shake hump (ground resonance region) |
+| `PAD_RUNUP_HALF` | `0.15` |  | fraction of NR | Rotor run-up: half-width of the hump |
+| `PAD_RUNUP_LEVEL` | `0.3` |  |  | Rotor run-up: hump level |
+| `PAD_NR_TURNING` | `0.1` |  | fraction | Rotor turning: NR above which the rotor vibration is felt |
+| `PAD_TD_K` | `0.3` |  |  | Touchdown: level per m/s of sink rate |
+| `PAD_TD_MIN` | `0.15` |  |  | Touchdown: smallest level |
+| `PAD_TD_HARD` | `2.5` |  | m/s | Hard landing: sink rate (heli.c crash at 3.5 m/s) |
+| `PAD_SLIDE_K` | `0.08` |  |  | Ground slide: high motor level per m/s of ground speed on the skids |
+| `PAD_SLIDE_MIN` | `0.3` |  | m/s | Ground slide: ground speed below which there is none |
+| `PAD_FLAMEOUT_N1` | `50.0` |  | % | Engine flame-out pattern: N1 above which a loss of combustion is a flame-out |
+| `PAD_CLICK_LO` | `0.2` |  |  | Detent click: low and high motor level |
+| `PAD_CLICK_HI` | `0.6` |  |  | Detent click: high motor level |
+| `PAD_CLICK_S` | `0.035` |  | s | Detent click: duration |
+| `PAD_STOP_KNOCK_HZ` | `8.0` |  | Hz | Soft stop knock: rate |
+| `PAD_STOP_LO` | `0.3` |  |  | Soft stop knock: low motor level at the start of the push and its growth to full push |
+| `PAD_STOP_LO_GROW` | `0.4` |  |  | Soft stop knock: growth to full push |
+| `PAD_SHAKER_HZ` | `10.0` |  | Hz | Shaker: rattle rate (on/off of the high motor; a stick shaker runs at 10 to 30 Hz) |
+| `PAD_SHAKER_HI` | `0.35` |  |  | Shaker: high motor level at onset |
+| `PAD_SHAKER_GROW` | `0.55` |  |  | Shaker: growth to full |
+| `PAD_SHAKER_LO_SHARE` | `0.3` |  |  | Shaker: low motor share of the level |
+| `PAD_HALF` | `0.5` |  |  | Half of a cycle (square-wave duty) |
+| `PAD_MOTOR_DEADBAND` | `0.03` |  |  | Rumble below this level is sent as 0 (motor dead band) |
+| `PAD_RNG_A` | `1664525u` |  |  | Noise generator: multiplier and increment (Numerical Recipes linear congruential generator) |
+| `PAD_RNG_C` | `1013904223u` |  |  | Noise generator: increment |
+| `PAD_RNG_SEED` | `12345u` |  |  | Noise generator: seed |
+| `PAD_RNG_SHIFT` | `8u` |  |  | Noise generator: low bits dropped |
+| `PAD_RNG_SCALE` | `(1.0 / 16777216.0)` | `5.96046e-08` |  | Noise generator: scale of the remaining 24 bits to 0..1 |
+| `PAD_TRIG_BYTES` | `11` |  | bytes | Bytes of a trigger effect block |
+| `PAD_TRIG_ZONES` | `10` |  |  | Trigger zones (positions 0..9 along the travel) |
+| `PAD_TRIG_STRENGTH_MAX` | `8` |  |  | Largest trigger effect strength (1..8) |
+| `PAD_TRIG_BITS` | `3` |  |  | Bits per zone strength in the packed field |
+| `PAD_BYTE_BITS` | `8` |  |  | Bits in a byte |
+| `PAD_TRIG_MODE_OFF` | `0x05u` | `5` |  | Effect mode: off |
+| `PAD_TRIG_MODE_FEEDBACK` | `0x21u` | `33` |  | Effect mode: resistance with a strength per zone |
+| `PAD_TRIG_MODE_VIBRATION` | `0x26u` | `38` |  | Effect mode: vibration with an amplitude per zone and a frequency |
+| `PAD_TRIG_FREQ_BYTE` | `9` |  |  | Vibration effect: byte of the frequency |
+| `PAD_TRIG_ZONE_BYTE` | `1` |  |  | Byte of the zone mask (two bytes, little-endian) in a trigger effect |
+| `PAD_TRIG_FORCE_BYTE` | `3` |  |  | Byte of the packed strengths (four bytes, little-endian) in a trigger effect |
+| `PAD_TRIG_FORCE_BYTES` | `4` |  | bytes | Bytes of the packed strengths |
+| `PAD_TRIG_SHAKER_HZ` | `25u` |  | Hz | Trigger vibration frequency for the shaker |
+| `PAD_TRIG_STOP_STRENGTH` | `8` |  |  | Soft stop strength (1..8) on a collective trigger |
+| `PAD_TRIG_DETENT_STRENGTH` | `5` |  |  | Detent strength (1..8) on a collective trigger |
+| `PAD_DS5_SIZE` | `47` |  | bytes | DualSense effects packet (SDL_SendGamepadEffect): size |
+| `PAD_DS5_ENABLE1` | `0` |  |  | Byte: enable bits 1 (0x04 right trigger, 0x08 left trigger) |
+| `PAD_DS5_ENABLE2` | `1` |  |  | Byte: enable bits 2 (0x01 mute LED, 0x10 player LEDs) |
+| `PAD_DS5_MIC_LED` | `8` |  |  | Byte: mute LED mode (0 off, 1 on) |
+| `PAD_DS5_RIGHT_TRIG` | `10` |  |  | Byte: right trigger effect |
+| `PAD_DS5_LEFT_TRIG` | `21` |  |  | Byte: left trigger effect |
+| `PAD_DS5_PLAYER` | `43` |  |  | Byte: player LEDs (bits 0..4, left to right) |
+| `PAD_DS5_EN_RIGHT` | `0x04u` | `4` |  | Enable bit: right trigger effect |
+| `PAD_DS5_EN_LEFT` | `0x08u` | `8` |  | Enable bit: left trigger effect |
+| `PAD_DS5_EN_MIC` | `0x01u` | `1` |  | Enable bit: mute LED |
+| `PAD_DS5_EN_PLAYER` | `0x10u` | `16` |  | Enable bit: player LEDs |
+| `PAD_MW_FLASH_HZ` | `2.0` |  | Hz | MASTER WARNING lightbar flash rate |
+| `PAD_PLAYER_LANE_A` | `0x02u` | `2` |  | Player LED of lane A, B, C (the three middle LEDs) |
+| `PAD_PLAYER_LANE_B` | `0x04u` | `4` |  | Player LED of lane B |
+| `PAD_PLAYER_LANE_C` | `0x08u` | `8` |  | Player LED of lane C |
+| `PAD_RGB` | `3` |  |  | Colour channels |
+| `PAD_INTENSITY_DEFAULT` | `0.7` |  | 0..1 | Default master intensity |
+| `PAD_PEDAL_FEEL_DEFAULT` | `2` |  | 1..8) | Default pedal trigger resistance (0 off |
+| `PAD_SETTINGS_FILE` | `"controller.cfg"` |  |  | Settings file name in the NVM folder |
+| `PAD_LINE_LEN` | `160` |  |  | Longest settings line |
+| `PAD_PATH_LEN` | `260` |  |  | Longest path |
+
+#### `sim/pad_settings.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FX_PREFIX` | `"fx."` |  |  |  |
+| `OUT_PREFIX` | `"out."` |  |  |  |
+
+#### `sim/pad_sim.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `N_SW` | `((int)(sizeof(sim_sw_names) / sizeof(sim_sw_names[0])))` |  |  |  |
+
 #### `sim/scenario.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -2997,7 +3449,24 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 23 headers: 51 enumerations with 449 members. A member without a value in the source has the previous value plus one.
+Generated from 29 headers: 65 enumerations with 546 members. A member without a value in the source has the previous value plus one.
+
+#### `apps/fcs/include/fcs_cue.h`
+
+**(unnamed `enum`)**: Flags of a lane's cue in its command message (ccdl_cmd_msg_t::cue_flags).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `CUE_FLAG_VALID` | `1 (0x1)` | Cue computed from valid data (hal_inceptor_cue_t::valid). |
+| `CUE_FLAG_OEI` | `2 (0x2)` | Soft stop at the OEI limits (hal_inceptor_cue_t::oei). |
+
+**(unnamed `enum`)**: Tactile cue faults reported to P2 (msg_fcs_status_t::cue_fault).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `CUE_FLT_WRITE` | `1 (0x1)` | The HAL rejected the cue output (FLT_CUE_WRITE). |
+| `CUE_FLT_ENG` | `2 (0x2)` | Soft stop without valid engine data (FLT_CUE_ENG_DATA). |
+| `CUE_FLT_NAV` | `4 (0x4)` | Shaker without valid attitude or air data (FLT_CUE_NAV_DATA). |
 
 #### `apps/fcs/include/fcs_dt_types.h`
 
@@ -3410,6 +3879,9 @@ Generated from 23 headers: 51 enumerations with 449 members. A member without a 
 | `FLT_LAW_DEGRADED` | `80` | Control law DEGRADED |
 | `FLT_LAW_DIRECT` | `81` | Control law DIRECT |
 | `FLT_IBIT_FAIL` | `90` | detail: step |
+| `FLT_CUE_WRITE` | `91` | (91) Inceptor cue output rejected by the HAL; detail: lane |
+| `FLT_CUE_ENG_DATA` | `92` | (92) Collective soft stop without valid engine data; detail: lane |
+| `FLT_CUE_NAV_DATA` | `93` | (93) Envelope shaker without valid attitude; detail: lane |
 | `FLT_ENG_OIL_PRESS` | `150` | Drive train, engine oil and fuel (fcs_drivetrain.c), one code per detection; detail: engine (or the supply tank and transfer pump of its side) for 150 to 162, 0 otherwise. |
 | `FLT_ENG_OIL_TEMP` | `151` |  |
 | `FLT_ENG_CHIP` | `152` |  |
@@ -3459,6 +3931,15 @@ Generated from 23 headers: 51 enumerations with 449 members. A member without a 
 | `GEQ_PSI_REF` | `7` | Heading reference (an angle). |
 | `GEQ_SPD_REF` | `8` | Forward speed reference. |
 | `GEQ_COUNT` | `9` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Tactile cue values carried in the command message for the vote (ccdl_cmd_msg_t::cue).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `CUE_V_STOP` | `0` | Collective soft-stop lever position. |
+| `CUE_V_DETENT` | `1` | Collective detent lever position (negative: none). |
+| `CUE_V_SHAKER` | `2` | Shaker level. |
+| `CUE_V_COUNT` | `3` | Number of members (not a value) |
 
 **(unnamed `enum`)**: Axis indices of fcs_claw_out_t::axis and integ.
 
@@ -3530,6 +4011,25 @@ Generated from 23 headers: 51 enumerations with 449 members. A member without a 
 | `HAL_E_INVALID` | `1` | Device reports invalid data or is not present. |
 | `HAL_E_PARAM` | `2` | Bad argument. |
 | `HAL_E_HW` | `3` | Hardware failure. |
+
+**(unnamed `enum`)**: Conditions that drive the inceptor shaker (hal_inceptor_cue_t::shaker_src bits).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_CUE_SRC_BANK` | `1 (0x1)` | Bank angle at the envelope limit. |
+| `HAL_CUE_SRC_PITCH` | `2 (0x2)` | Pitch attitude at the envelope limit. |
+| `HAL_CUE_SRC_SPEED` | `4 (0x4)` | Airspeed at the never-exceed speed. |
+| `HAL_CUE_SRC_NR_LOW` | `8 (0x8)` | Rotor speed low. |
+| `HAL_CUE_SRC_VRS` | `16 (0x10)` | Vortex-ring state risk. |
+
+**(unnamed `enum`)**: Engine limit that places the collective soft stop (hal_inceptor_cue_t::stop_src).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_CUE_STOP_NONE` | `0` | No soft stop (no engine delivers power, or on the ground). |
+| `HAL_CUE_STOP_TORQUE` | `1` | Torque limit. |
+| `HAL_CUE_STOP_TOT` | `2` | Turbine outlet temperature limit. |
+| `HAL_CUE_STOP_N1` | `3` | Gas-generator speed limit. |
 
 #### `kernel/include/azos/azos.h`
 
@@ -3665,6 +4165,129 @@ Generated from 23 headers: 51 enumerations with 449 members. A member without a 
 | `HELI_RESET_GROUND` | `0` | On the ground, engines off |
 | `HELI_RESET_HOVER` | `1` | Trimmed hover at 30 m |
 | `HELI_RESET_CRUISE` | `2` | Trimmed cruise at 300 m and 40 m/s |
+
+#### `sim/pad.h`
+
+**(unnamed `enum`)**: Buttons: W3C Gamepad standard-mapping indices (the same numbers as input.js PAD).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PAD_BTN_CROSS` | `0` |  |
+| `PAD_BTN_CIRCLE` | `1` |  |
+| `PAD_BTN_SQUARE` | `2` |  |
+| `PAD_BTN_TRIANGLE` | `3` |  |
+| `PAD_BTN_L1` | `4` |  |
+| `PAD_BTN_R1` | `5` |  |
+| `PAD_BTN_L2` | `6` |  |
+| `PAD_BTN_R2` | `7` |  |
+| `PAD_BTN_SHARE` | `8` |  |
+| `PAD_BTN_OPTIONS` | `9` |  |
+| `PAD_BTN_L3` | `10` |  |
+| `PAD_BTN_R3` | `11` |  |
+| `PAD_BTN_UP` | `12` |  |
+| `PAD_BTN_DOWN` | `13` |  |
+| `PAD_BTN_LEFT` | `14` |  |
+| `PAD_BTN_RIGHT` | `15` |  |
+| `PAD_BTN_PS` | `16` |  |
+| `PAD_BTN_TOUCHPAD` | `17` |  |
+| `PAD_BTN_COUNT` | `18` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Axes in pad_raw_t::ax (Gamepad API order; triggers last).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PAD_AX_LX` | `0` |  |
+| `PAD_AX_LY` | `1` |  |
+| `PAD_AX_RX` | `2` |  |
+| `PAD_AX_RY` | `3` |  |
+| `PAD_AX_STICKS` | `4` |  |
+| `PAD_AX_L2` | `4` |  |
+| `PAD_AX_R2` | `5` |  |
+| `PAD_AX_COUNT` | `6` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Controller actions (one step).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PAD_ACT_HOVER` | `0` | cross: btn hover. |
+| `PAD_ACT_AP_OFF` | `1` | circle: btn ap_off. |
+| `PAD_ACT_ACK` | `2` | square: btn mw_ack and mc_ack. |
+| `PAD_ACT_CAMERA` | `3` | R1: next camera (ground station and image generator). |
+| `PAD_ACT_PAUSE` | `4` | OPTIONS: pause or resume. |
+| `PAD_ACT_ENG_UP` | `5` | D-pad up: each engine switch one step up. |
+| `PAD_ACT_ENG_DOWN` | `6` | D-pad down held on the ground: each engine switch one step down. |
+| `PAD_ACT_COUNT` | `7` | Number of members (not a value) |
+
+**(unnamed `enum`)**: How the collective lever is flown.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PAD_COLL_STICK` | `0` | Right stick Y = lever rate (input.js); triggers = pedals. |
+| `PAD_COLL_R2` | `1` | R2 = lever position; right stick X = pedals. |
+| `PAD_COLL_COUNT` | `2` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Feedback effects with their own switch (settings key in pad_fx_names).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PAD_FX_SEAT` | `0` | Seat vibration: high-passed vertical and lateral acceleration. |
+| `PAD_FX_ROTOR` | `1` | Rotor 1/rev and N/rev. |
+| `PAD_FX_DRIVE` | `2` | Drive train (tail drive). |
+| `PAD_FX_ETL` | `3` | Translational lift shudder. |
+| `PAD_FX_VRS` | `4` | Vortex ring buffet. |
+| `PAD_FX_STALL` | `5` | Retreating blade stall buffet. |
+| `PAD_FX_TURB` | `6` | Turbulence and gusts. |
+| `PAD_FX_ENGINE` | `7` | Engine start and rotor run-up. |
+| `PAD_FX_GROUND` | `8` | Touchdown, hard landing, ground slide. |
+| `PAD_FX_FAIL` | `9` | Failure patterns. |
+| `PAD_FX_STOP` | `10` | Collective soft stop. |
+| `PAD_FX_DETENT` | `11` | Collective detent. |
+| `PAD_FX_SHAKER` | `12` | Cyclic and pedal shaker. |
+| `PAD_FX_COUNT` | `13` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Output switches (settings keys in pad_out_names).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PAD_OUT_TRIGGERS` | `0` |  |
+| `PAD_OUT_LIGHTBAR` | `1` |  |
+| `PAD_OUT_PLAYER` | `2` |  |
+| `PAD_OUT_MUTE` | `3` |  |
+| `PAD_OUT_COUNT` | `4` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Rumble patterns (pad_patterns).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PAD_PAT_FLAMEOUT` | `0` |  |
+| `PAD_PAT_TR_DRIVE` | `1` |  |
+| `PAD_PAT_HYD` | `2` |  |
+| `PAD_PAT_JAM` | `3` |  |
+| `PAD_PAT_LIGHTOFF` | `4` |  |
+| `PAD_PAT_HARD_LANDING` | `5` |  |
+| `PAD_PAT_CRASH` | `6` |  |
+| `PAD_PAT_TEST` | `7` |  |
+| `PAD_PAT_COUNT` | `8` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Lightbar colours (pad_colours).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PAD_COL_CALM` | `0` |  |
+| `PAD_COL_CAUTION` | `1` |  |
+| `PAD_COL_WARNING` | `2` |  |
+| `PAD_COL_WARNING_DIM` | `3` |  |
+| `PAD_COL_EXIT` | `4` |  |
+| `PAD_COL_COUNT` | `5` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Backend events.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PAD_EV_NONE` | `0` |  |
+| `PAD_EV_ADDED` | `1` |  |
+| `PAD_EV_REMOVED` | `2` |  |
+| `PAD_EV_LOST` | `3` |  |
 
 #### `sim/terrain.h`
 

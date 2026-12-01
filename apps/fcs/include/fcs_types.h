@@ -176,6 +176,9 @@ typedef enum {
     FLT_NR_LOW = 70, FLT_NR_HIGH = 71,
     FLT_LAW_DEGRADED = 80, FLT_LAW_DIRECT = 81,
     FLT_IBIT_FAIL = 90,       /**< detail: step */
+    FLT_CUE_WRITE,            /**< (91) Inceptor cue output rejected by the HAL; detail: lane */
+    FLT_CUE_ENG_DATA,         /**< (92) Collective soft stop without valid engine data; detail: lane */
+    FLT_CUE_NAV_DATA,         /**< (93) Envelope shaker without valid attitude; detail: lane */
     /* Drive train, engine oil and fuel (fcs_drivetrain.c), one code per detection; detail:
        engine (or the supply tank and transfer pump of its side) for 150 to 162, 0 otherwise. */
     FLT_ENG_OIL_PRESS = 150, FLT_ENG_OIL_TEMP = 151, FLT_ENG_CHIP = 152, FLT_ENG_N2_HIGH = 153,
@@ -234,6 +237,14 @@ enum {
     GEQ_COUNT
 };
 
+/** Tactile cue values carried in the command message for the vote (ccdl_cmd_msg_t::cue). */
+enum {
+    CUE_V_STOP = 0, /**< Collective soft-stop lever position. */
+    CUE_V_DETENT,   /**< Collective detent lever position (negative: none). */
+    CUE_V_SHAKER,   /**< Shaker level. */
+    CUE_V_COUNT
+};
+
 /** Lane command message, broadcast after the control law (channel 1). */
 typedef struct {
     uint32_t seq;                /**< Sender's minor-frame counter. */
@@ -247,6 +258,11 @@ typedef struct {
     float servo[HAL_ACTS];       /**< Sender's own servo commands before voting. */
     float integ[4];              /**< Sender's control-law integrators. */
     float guid[GEQ_COUNT];       /**< Sender's guidance states (GEQ_*). */
+    uint8_t cue_src;             /**< Sender's shaker sources (HAL_CUE_SRC_*). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t cue_flags;           /**< Sender's cue flags (CUE_FLAG_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t cue_stop;            /**< Sender's soft-stop limit (HAL_CUE_STOP_*). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t cue_pad;             /**< Alignment. */ /* rules: allow TYPES -- until azos_types.h */
+    float cue[CUE_V_COUNT];      /**< Sender's tactile cues before voting (CUE_V_*). */ /* rules: allow TYPES -- until azos_types.h */
     uint32_t crc;                /**< CRC-32 of the bytes before this field. */
 } ccdl_cmd_msg_t;
 
@@ -381,6 +397,8 @@ typedef struct {
     bool any_running;            /**< At least one engine starting, relighting or running. */
     bool any_starting;           /**< At least one engine in CRANK, LIGHTOFF or ACCEL. */
     fcs_fuel_state_t fuel;       /**< Fuel on board, burn and endurance (flight management). */
+    float tot_margin;            /**< Smallest TOT margin to the active limit, deg C (0: none delivers). */ /* rules: allow TYPES -- until azos_types.h */
+    float n1_margin;             /**< Smallest N1 margin to the active limit, % (0: none delivers). */ /* rules: allow TYPES -- until azos_types.h */
 } msg_eng_to_fcs_t;
 
 /** P0 to P2: monitor results for fault management. */
@@ -414,6 +432,7 @@ typedef struct {
     bool inc_ok;                      /**< Inceptors valid. */
     float act_pos[HAL_ACTS];          /**< Voted servo positions. */
     bool lvdt_ok;                     /**< Servo positions valid. */
+    uint8_t cue_fault;                /**< Tactile cue faults (CUE_FLT_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
 } msg_fcs_status_t;
 
 /** P1 to P2: engine monitoring. */
