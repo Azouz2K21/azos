@@ -427,16 +427,16 @@ Tests naming this HLR: [`crc32_known_answer`](../../tests/unit/test_azos.c#L544)
 | [LLR-AZOS-CFG-002](SDD-LLR.md#llr-azos-cfg-002) | [`azos_init`](../../kernel/src/azos_core.c#L172) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-011](SDD-LLR.md#llr-azos-cfg-011) | [`azos_init`](../../kernel/src/azos_core.c#L172) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L172) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L347) |
-| [LLR-AZOS-INT-001](SDD-LLR.md#llr-azos-int-001) | [`azos_crc32`](../../kernel/src/azos_integrity.c#L70) (azos_integrity.c) | [`crc32_known_answer`](../../tests/unit/test_azos.c#L544) |
-| [LLR-AZOS-INT-002](SDD-LLR.md#llr-azos-int-002) | [`azos_crc32`](../../kernel/src/azos_integrity.c#L70) (azos_integrity.c) | [`crc32_known_answer`](../../tests/unit/test_azos.c#L544) |
-| [LLR-AZOS-INT-003](SDD-LLR.md#llr-azos-int-003) | [`march_read`](../../kernel/src/azos_integrity.c#L119) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565) |
-| [LLR-AZOS-INT-004](SDD-LLR.md#llr-azos-int-004) | [`azos_ram_test`](../../kernel/src/azos_integrity.c#L136) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565) |
-| [LLR-AZOS-INT-005](SDD-LLR.md#llr-azos-int-005) | [`azos_ram_test`](../../kernel/src/azos_integrity.c#L136) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565) |
-| [LLR-AZOS-INT-006](SDD-LLR.md#llr-azos-int-006) | [`azos_ram_test`](../../kernel/src/azos_integrity.c#L136) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565) |
-| [LLR-AZOS-INT-007](SDD-LLR.md#llr-azos-int-007) | [`azos_config_table`](../../kernel/src/azos_integrity.c#L195) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1207) |
-| [LLR-AZOS-INT-008](SDD-LLR.md#llr-azos-int-008) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L289) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581) |
-| [LLR-AZOS-INT-009](SDD-LLR.md#llr-azos-int-009) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L289) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581) |
-| [LLR-AZOS-INT-415](SDD-LLR.md#llr-azos-int-415) | [`azos_config_crc`](../../kernel/src/azos_integrity.c#L266) (azos_integrity.c) | [`identification`](../../tests/unit/test_azos_os.c#L639) |
+| [LLR-AZOS-INT-001](SDD-LLR.md#llr-azos-int-001) | [`azos_crc32`](../../kernel/src/azos_integrity.c#L23) (azos_integrity.c) | [`crc32_known_answer`](../../tests/unit/test_azos.c#L544) |
+| [LLR-AZOS-INT-002](SDD-LLR.md#llr-azos-int-002) | [`azos_crc32`](../../kernel/src/azos_integrity.c#L23) (azos_integrity.c) | [`crc32_known_answer`](../../tests/unit/test_azos.c#L544) |
+| [LLR-AZOS-INT-003](SDD-LLR.md#llr-azos-int-003) | [`march_read`](../../kernel/src/azos_integrity.c#L72) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565) |
+| [LLR-AZOS-INT-004](SDD-LLR.md#llr-azos-int-004) | [`azos_ram_test`](../../kernel/src/azos_integrity.c#L89) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565) |
+| [LLR-AZOS-INT-005](SDD-LLR.md#llr-azos-int-005) | [`azos_ram_test`](../../kernel/src/azos_integrity.c#L89) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565) |
+| [LLR-AZOS-INT-006](SDD-LLR.md#llr-azos-int-006) | [`azos_ram_test`](../../kernel/src/azos_integrity.c#L89) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565) |
+| [LLR-AZOS-INT-007](SDD-LLR.md#llr-azos-int-007) | [`azos_config_table`](../../kernel/src/azos_integrity.c#L148) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1207) |
+| [LLR-AZOS-INT-008](SDD-LLR.md#llr-azos-int-008) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L242) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581) |
+| [LLR-AZOS-INT-009](SDD-LLR.md#llr-azos-int-009) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L242) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581) |
+| [LLR-AZOS-INT-415](SDD-LLR.md#llr-azos-int-415) | [`azos_config_crc`](../../kernel/src/azos_integrity.c#L219) (azos_integrity.c) | [`identification`](../../tests/unit/test_azos_os.c#L639) |
 | [LLR-FCS-HLT-019](SDD-LLR.md#llr-fcs-hlt-019) | [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L542) (fcs_health.c) | *none* |
 
 ### HLR-AZOS-017 Execution statistics
@@ -675,7 +675,7 @@ Tests naming this HLR: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos
 | [LLR-AZOS-CFG-002](SDD-LLR.md#llr-azos-cfg-002) | [`azos_init`](../../kernel/src/azos_core.c#L172) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-011](SDD-LLR.md#llr-azos-cfg-011) | [`azos_init`](../../kernel/src/azos_core.c#L172) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L172) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L347) |
-| [LLR-AZOS-INT-007](SDD-LLR.md#llr-azos-int-007) | [`azos_config_table`](../../kernel/src/azos_integrity.c#L195) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1207) |
+| [LLR-AZOS-INT-007](SDD-LLR.md#llr-azos-int-007) | [`azos_config_table`](../../kernel/src/azos_integrity.c#L148) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1207) |
 
 ### HLR-AZOS-044 CBIT: scheduling and results table
 
@@ -763,7 +763,7 @@ Tests naming this HLR: [`identification`](../../tests/unit/test_azos_os.c#L639)
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-AZOS-CFG-413](SDD-LLR.md#llr-azos-cfg-413) | [`ident_valid`](../../kernel/src/azos_core.c#L146) (azos_core.c) | [`identification`](../../tests/unit/test_azos_os.c#L639) |
-| [LLR-AZOS-INT-423](SDD-LLR.md#llr-azos-int-423) | [`azos_ident`](../../kernel/src/azos_integrity.c#L312) (azos_integrity.c) | [`identification`](../../tests/unit/test_azos_os.c#L639) |
+| [LLR-AZOS-INT-423](SDD-LLR.md#llr-azos-int-423) | [`azos_ident`](../../kernel/src/azos_integrity.c#L265) (azos_integrity.c) | [`identification`](../../tests/unit/test_azos_os.c#L639) |
 | [LLR-FCS-LAN-004](SDD-LLR.md#llr-fcs-lan-004) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L195) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-005](SDD-LLR.md#llr-fcs-lan-005) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L195) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-006](SDD-LLR.md#llr-fcs-lan-006) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L195) (fcs_lane.c) | *none* |
@@ -837,7 +837,7 @@ Tests naming this HLR: [`fault_record_says_where`](../../tests/unit/test_azos_os
 | [LLR-AZOS-FLT-020](SDD-LLR.md#llr-azos-flt-020) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L864) |
 | [LLR-AZOS-FLT-021](SDD-LLR.md#llr-azos-flt-021) | [`azos_fault_raise`](../../kernel/src/azos_faults.c#L422) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L675) |
 | [LLR-AZOS-FLT-023](SDD-LLR.md#llr-azos-flt-023) | [`azos_fault_read`](../../kernel/src/azos_faults.c#L452) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L675) |
-| [LLR-AZOS-INT-424](SDD-LLR.md#llr-azos-int-424) | [`azos_crc16`](../../kernel/src/azos_integrity.c#L94) (azos_integrity.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L675) |
+| [LLR-AZOS-INT-424](SDD-LLR.md#llr-azos-int-424) | [`azos_crc16`](../../kernel/src/azos_integrity.c#L47) (azos_integrity.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L675) |
 
 ### HLR-AZOS-056 Active faults
 
@@ -927,8 +927,8 @@ Tests naming this HLR: [`catalogue_and_unknown_codes`](../../tests/unit/test_azo
 | [LLR-AZOS-HM-009](SDD-LLR.md#llr-azos-hm-009) | [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L149) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L505), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L917) |
 | [LLR-AZOS-HM-410](SDD-LLR.md#llr-azos-hm-410) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L82) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L917), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1249) |
 | [LLR-AZOS-HM-411](SDD-LLR.md#llr-azos-hm-411) | [`azos_hm_report`](../../kernel/src/azos_hm.c#L165) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L917) |
-| [LLR-AZOS-INT-008](SDD-LLR.md#llr-azos-int-008) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L289) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581) |
-| [LLR-AZOS-INT-009](SDD-LLR.md#llr-azos-int-009) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L289) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581) |
+| [LLR-AZOS-INT-008](SDD-LLR.md#llr-azos-int-008) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L242) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581) |
+| [LLR-AZOS-INT-009](SDD-LLR.md#llr-azos-int-009) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L242) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L581) |
 
 ### HLR-HAL-001 Platform independence
 

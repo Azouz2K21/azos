@@ -1231,7 +1231,7 @@ Source: [kernel/src/azos_integrity.c](../../kernel/src/azos_integrity.c)
 
 azos_crc32 shall compute the CRC-32 of IEEE 802.3 (reflected polynomial 0xEDB88320, initial value and final XOR 0xFFFFFFFF) continuing from the running value given, so that azos_crc32(0, "123456789", 9) equals 0xCBF43926 and two chained calls equal one call over the concatenated bytes. It shall process one byte per step with a constant table of the CRC of each byte value.
 
-- Function: [`azos_crc32`](../../kernel/src/azos_integrity.c#L70)
+- Function: [`azos_crc32`](../../kernel/src/azos_integrity.c#L23)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: [`crc32_known_answer`](../../tests/unit/test_azos.c#L544)
 
@@ -1239,7 +1239,7 @@ azos_crc32 shall compute the CRC-32 of IEEE 802.3 (reflected polynomial 0xEDB883
 
 azos_crc32 shall return the input value unchanged for a NULL pointer or zero length.
 
-- Function: [`azos_crc32`](../../kernel/src/azos_integrity.c#L70)
+- Function: [`azos_crc32`](../../kernel/src/azos_integrity.c#L23)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: [`crc32_known_answer`](../../tests/unit/test_azos.c#L544)
 
@@ -1247,7 +1247,7 @@ azos_crc32 shall return the input value unchanged for a NULL pointer or zero len
 
 azos_crc16 shall compute the CRC-16/CCITT-FALSE (polynomial 0x1021, most significant bit first, no final XOR) continuing from the running value given, so that azos_crc16(AZOS_CRC16_INIT, "123456789", 9) equals 0x29B1; it shall return the running value unchanged for a NULL pointer or zero length.
 
-- Function: [`azos_crc16`](../../kernel/src/azos_integrity.c#L94)
+- Function: [`azos_crc16`](../../kernel/src/azos_integrity.c#L47)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
 - Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L675)
 
@@ -1255,7 +1255,7 @@ azos_crc16 shall compute the CRC-16/CCITT-FALSE (polynomial 0x1021, most signifi
 
 A March read element shall pass only when the word read equals the expected pattern.
 
-- Function: [`march_read`](../../kernel/src/azos_integrity.c#L119)
+- Function: [`march_read`](../../kernel/src/azos_integrity.c#L72)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565)
 
@@ -1263,7 +1263,7 @@ A March read element shall pass only when the word read equals the expected patt
 
 azos_ram_test shall return -2 for a NULL accessor, missing read or write function, or zero words.
 
-- Function: [`azos_ram_test`](../../kernel/src/azos_integrity.c#L136)
+- Function: [`azos_ram_test`](../../kernel/src/azos_integrity.c#L89)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565)
 
@@ -1271,7 +1271,7 @@ azos_ram_test shall return -2 for a NULL accessor, missing read or write functio
 
 azos_ram_test shall apply the March C- sequence: write 0 to all words; ascending read 0 and write 1; ascending read 1 and write 0; descending read 0 and write 1; descending read 1 and write 0; read 0 from all words.
 
-- Function: [`azos_ram_test`](../../kernel/src/azos_integrity.c#L136)
+- Function: [`azos_ram_test`](../../kernel/src/azos_integrity.c#L89)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565)
 
@@ -1279,7 +1279,7 @@ azos_ram_test shall apply the March C- sequence: write 0 to all words; ascending
 
 azos_ram_test shall return the index of the first word whose read differs from the expected pattern, or -1 when every read matches.
 
-- Function: [`azos_ram_test`](../../kernel/src/azos_integrity.c#L136)
+- Function: [`azos_ram_test`](../../kernel/src/azos_integrity.c#L89)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L565)
 
@@ -1287,7 +1287,7 @@ azos_ram_test shall return the index of the first word whose read differs from t
 
 The configuration CRC shall cover, in this order, the configuration record; the partition, process, slack, port, module health-monitor, schedule and region tables; the health-monitor table of each partition that has one; and the window table of each schedule that has one.
 
-- Function: [`azos_config_table`](../../kernel/src/azos_integrity.c#L195)
+- Function: [`azos_config_table`](../../kernel/src/azos_integrity.c#L148)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
 - Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L581), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1207)
 
@@ -1295,7 +1295,7 @@ The configuration CRC shall cover, in this order, the configuration record; the 
 
 The configuration CRC shall be the CRC-32 of the tables of LLR-AZOS-INT-007 taken one after the other.
 
-- Function: [`azos_config_crc`](../../kernel/src/azos_integrity.c#L266)
+- Function: [`azos_config_crc`](../../kernel/src/azos_integrity.c#L219)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: [`identification`](../../tests/unit/test_azos_os.c#L639)
 
@@ -1303,7 +1303,7 @@ The configuration CRC shall be the CRC-32 of the tables of LLR-AZOS-INT-007 take
 
 azos_config_check shall return false for a NULL or uninitialised instance.
 
-- Function: [`azos_config_check`](../../kernel/src/azos_integrity.c#L289)
+- Function: [`azos_config_check`](../../kernel/src/azos_integrity.c#L242)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
 - Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L581)
 
@@ -1311,7 +1311,7 @@ azos_config_check shall return false for a NULL or uninitialised instance.
 
 azos_config_check shall recompute the configuration CRC; on a mismatch it shall report AZOS_ERR_CONFIG_CRC at module level (fault AZOS_FLT_CONFIG_CHECK, detail: the new CRC) and return false, and otherwise return true.
 
-- Function: [`azos_config_check`](../../kernel/src/azos_integrity.c#L289)
+- Function: [`azos_config_check`](../../kernel/src/azos_integrity.c#L242)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
 - Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L581)
 
@@ -1319,7 +1319,7 @@ azos_config_check shall recompute the configuration CRC; on a mismatch it shall 
 
 azos_ident shall return AZOS_E_PARAM for a NULL argument or an uninitialised instance, and otherwise give AZOS_VERSION, the configuration part number ("" when none is given), the configuration CRC recorded at initialisation and the code image CRC taken at initialisation (0 when the port gives no code image).
 
-- Function: [`azos_ident`](../../kernel/src/azos_integrity.c#L312)
+- Function: [`azos_ident`](../../kernel/src/azos_integrity.c#L265)
 - Parent HLRs: [HLR-AZOS-050](SRS-HLR.md#hlr-azos-050-identification)
 - Verified by: [`identification`](../../tests/unit/test_azos_os.c#L639)
 

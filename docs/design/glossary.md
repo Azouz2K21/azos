@@ -523,87 +523,7 @@ The discrete state of the simulation, sent four times a second (`docs/icd/ground
 
 <!-- BEGIN GENERATED: status (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from the `status` example and its notes in `docs/icd/ground-station-protocol.md`: 77 fields. `[]` marks a field of every element of an array.
-
-| Field | Type | Example | Meaning |
-|---|---|---|---|
-| `type` | string | `"status"` | Message type, always "status" |
-| `t` | number | `12.3` | Simulation time, s |
-| `paused` | boolean | `false` | Simulation paused |
-| `speed` | number | `1.0` | Simulation speed factor (0.25 to 4) |
-| `crashed` | boolean | `false` | The crash detector of the model has fired; the model is frozen |
-| `crash_reason` | string | `""` | Why the model crashed (empty otherwise) |
-| `phase` | string | `"HOVER"` | Flight phase of the lane used for telemetry |
-| `law` | string | `"NORMAL"` | Control law in use |
-| `modes.pitch` | string | `"TRC"` | Pitch axis mode (fcs_axis_mode_t) |
-| `modes.roll` | string | `"TRC"` | Roll axis mode (fcs_axis_mode_t) |
-| `modes.yaw` | string | `"HDG HOLD"` | Yaw axis mode (fcs_yaw_mode_t) |
-| `modes.heave` | string | `"ALT HOLD"` | Heave (collective) axis mode (fcs_heave_mode_t) |
-| `modes.ap` | array of string | `["ALT", "HDG", "HOVER"]` | Engaged autopilot modes |
-| `modes.armed` | array | `[]` | Armed autopilot modes (always empty in this version) |
-| `modes.hover` | string | `"HOLD"` | Phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing down at 1.5 m/s^2) or `HOLD` (holding the position); `null` otherwise. |
-| `sel.hdg` | number | `90.0` | Selected heading, deg |
-| `sel.alt` | number | `30.0` | Selected altitude, m |
-| `sel.spd` | number | `20.0` | Selected speed, m/s |
-| `sel.wp_n` | number | `500.0` | Waypoint north, m |
-| `sel.wp_e` | number | `0.0` | Waypoint east, m |
-| `lanes[].id` | string | `"A"` | Lane letter |
-| `lanes[].engaged` | boolean | `true` | Servo engage relay closed |
-| `lanes[].state` | string | `"OPERATE"` | Lane state: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`. |
-| `lanes[].health` | string | `"OK"` | Lane health from P2: `OK`, `DEGRADED`, `FAILED`. |
-| `lanes[].pbit` | string | `"PASS"` | Power-up BIT status |
-| `lanes[].impl` | string | `"float, parallel PID"` | Control-law implementation of the lane (from fcs_claw_ops_t::name) |
-| `lanes[].cpu_pct` | number | `11.2` | Processor load of the last minor frame, % |
-| `lanes[].max_exec_us` | number | `140` | Largest control-law execution time, us |
-| `lanes[].overruns` | number | `0` | Execution-budget overruns |
-| `lanes[].miscompares` | number | `0` | Times the lane's command miscompared with the vote (counted by the simulator) |
-| `lanes[].faults` | number | `0` | Faults active in the lane's P2 |
-| `engines[].id` | number | `1` | Engine number |
-| `engines[].switch` | string | `"FLY"` | Engine control switch: OFF, IDLE, FLY |
-| `engines[].state` | string | `"FLY"` | Engine control state of the FADEC: `OFF`, `CRANK`, `LIGHTOFF`, `ACCEL`, `IDLE`, `FLY`, `OEI`, `RELIGHT`, `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`. |
-| `engines[].abort` | string | `"NONE"` | Reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`, `HUNG`, `TIMEOUT`. |
-| `engines[].relights` | number | `0` | Automatic relight attempts since power-up. |
-| `cas[].level` | string | `"WARNING"` | Alert level: `WARNING` (red), `CAUTION` (amber), `ADVISORY` (cyan). Sorted most severe first. |
-| `cas[].text` | string | `"ENG 1 FAIL"` | Message text |
-| `cas[].new` | boolean | `true` | The warning or caution has not been acknowledged yet (it flashes). |
-| `annunc.master_warning` | boolean | `true` | MASTER WARNING lamp |
-| `annunc.master_caution` | boolean | `false` | MASTER CAUTION lamp |
-| `annunc.aural` | string | `"ENG 1 FAIL"` | Text of the alert the aural generator sounds, or null |
-| `maint.active` | boolean | `false` | Maintenance mode active |
-| `maint.ibit` | string | `"IDLE"` | Initiated BIT status |
-| `maint.ibit_progress` | number | `0` | Initiated BIT progress, % |
-| `maint.rig` | string | `""` | Servo being rigged, empty when none |
-| `injected` | array of string | `["ahrs B bias 10"]` | Faults injected in the simulator, as short texts |
-| `scenario.active` | boolean | `true` | A scenario is running |
-| `scenario.id` | string | `"eng1_fail_cruise"` | Scenario identifier (file name without .scn) |
-| `scenario.name` | string | `"Engine 1 failure in cruise"` | Scenario name |
-| `scenario.t` | number | `3.7` | Seconds since the aircraft was released to the flight control system (`null` while the lanes engage). |
-| `scenario.pending` | number | `1` | Timed commands still to run, from the scenario or from `at`. |
-| `scenario.next` | number | `11.3` | Seconds until the next one, or `null`. |
-| `env.wind_from` | number | `230` | Direction the mean wind blows from, deg |
-| `env.wind_speed` | number | `16` | Mean wind speed at 10 m above the ground, m/s |
-| `env.turb` | number | `0.6` | Turbulence intensity, 0..1 |
-| `env.shear` | number | `0.16` | Wind shear exponent: the wind at height h is the 10 m wind times (h / 10 m)^shear (to 300 m) |
-| `env.gust_amp` | number | `10` | Largest peak of the discrete gusts, m/s (0 = no gusts) |
-| `env.gust_period` | number | `5` | Mean time between gusts, s |
-| `env.oat` | number | `15` | Outside air temperature at the field, deg C |
-| `env.elev` | number | `0` | Field elevation, m |
-| `env.vis` | number | `3000` | Visibility, m (display and camera only) |
-| `env.cloud_base` | number | `400` | Cloud base above the field, m (display and camera only) |
-| `env.cloud_cover` | number | `0.95` | Cloud cover, 0..1 (display and camera only) |
-| `env.rain` | number | `0.8` | Rain, 0..1 (display and camera only) |
-| `env.hour` | number | `17` | Local time of day, h (display and camera only) |
-| `env.dens_alt` | number | `400` | Density altitude at the aircraft, m |
-| `env.sigma` | number | `0.962` | Air density at the aircraft divided by the ISA sea-level density |
-| `env.microburst.n` | number | `2739` | Microburst centre north, m |
-| `env.microburst.e` | number | `593` | Microburst centre east, m |
-| `env.microburst.radius` | number | `400` | Microburst core radius, m |
-| `env.microburst.speed` | number | `8` | Microburst peak downdraft, m/s |
-| `geo.lat` | number | `47.447942` | `lat`, `lon`: origin, degrees WGS84, 7 decimals. |
-| `geo.lon` | number | `-122.310276` | `lat`, `lon`: origin, degrees WGS84, 7 decimals. |
-| `geo.elev` | number | `119.1` | Origin elevation, metres above mean sea level. |
-| `geo.name` | string | `"KSEA RWY 16L"` | Free text (may be empty). |
-| `geo.terrain` | boolean | `true` | A terrain grid is loaded (otherwise the ground is flat at the origin's elevation). Default: `52.0`, `5.0`, `0`, `AZOS pad`. |
+The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON (Expecting property name enclosed in double quotes: line 22 column 37 (char 1530)).
 
 <!-- END GENERATED: status -->
 
@@ -611,7 +531,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 14 headers: every `typedef struct`, 72 structures with 812 fields. Unit and meaning come from the comment of each field.
+Generated from 18 headers: every `typedef struct`, 85 structures with 956 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_lane.h`
 
@@ -793,6 +713,7 @@ Generated from 14 headers: every `typedef struct`, 72 structures with 812 fields
 | `procs` | `azos_process_cfg_t[PROC_COUNT]` |  | Schedule table |
 | `slack` | `azos_slack_cfg_t[2]` |  | Slack processes |
 | `ports` | `azos_port_cfg_t[PORT_COUNT]` |  | Port table |
+| `regions` | `azos_region_cfg_t[PART_COUNT]` |  | Memory regions: partition data |
 | `cfg` | `azos_config_t` |  | AZOS configuration |
 | `p0` | `fcs_p0_t` |  | Partition P0 |
 | `p1` | `fcs_p1_t` |  | Partition P1 |
@@ -1328,15 +1249,15 @@ Generated from 14 headers: every `typedef struct`, 72 structures with 812 fields
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `action` | `azos_action_t` |  | Action once the threshold is reached |
-| `threshold` | `uint8_t` |  | Occurrences before the action applies; earlier ones are logged |
+| `threshold` | `azos_u8` |  | Occurrences before the action applies; earlier ones are logged |
 
 **`azos_partition_cfg_t`**: Static configuration of a partition.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `name` | `const char *` |  | Name for logs and telemetry |
-| `dal` | `char` |  | Design assurance level, 'A' to 'E' |
-| `window_mask` | `uint16_t` |  | Bit t set: tick t of every minor frame is this partition's |
+| `name` | `const azos_char *` |  | Name for logs and telemetry |
+| `dal` | `azos_char` |  | Design assurance level, 'A' to 'E' |
+| `window_mask` | `azos_u16` |  | Bit t: tick t of every minor frame is this partition's |
 | `init` | `azos_partition_init_fn` |  | Initialisation hook, may be NULL |
 | `arg` | `void *` |  | Argument of the hook |
 | `hm` | `const azos_hm_rule_t *` |  | AZOS_ERR_COUNT rules, or NULL for the module rules |
@@ -1345,23 +1266,24 @@ Generated from 14 headers: every `typedef struct`, 72 structures with 812 fields
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `name` | `const char *` |  | Name for logs and telemetry |
-| `partition` | `uint8_t` |  | Owning partition index |
+| `name` | `const azos_char *` |  | Name for logs and telemetry |
+| `partition` | `azos_u8` |  | Owning partition index |
 | `entry` | `azos_process_fn` |  | Entry point |
 | `arg` | `void *` |  | Argument of the entry point |
-| `minor_mask` | `uint16_t` |  | Bit m set: released in minor frame m |
-| `tick` | `uint8_t` |  | Tick of the minor frame at which it is released |
-| `major_period` | `uint8_t` |  | Released every major_period major frames (1 = every one) |
-| `major_phase` | `uint8_t` |  | Major frame, modulo the period, in which it is released |
-| `budget_us` | `uint32_t` |  | Execution-time budget per release |
-| `critical` | `bool` |  | Must complete every release for the watchdog to be serviced |
+| `minor_mask` | `azos_u16` |  | Bit m set: released in minor frame m |
+| `tick` | `azos_u8` |  | Tick of the minor frame at which it is released |
+| `major_period` | `azos_u8` |  | Released every major_period major frames (1 = every one) |
+| `major_phase` | `azos_u8` |  | Major frame, modulo the period, in which it is released |
+| `budget_us` | `azos_u32` |  | Execution-time budget per release |
+| `critical` | `azos_bool` |  | Must complete every release for the watchdog to be serviced |
+| `stack_bytes` | `azos_u32` |  | Stack budget per release in bytes; 0: measured, not checked |
 
 **`azos_slack_cfg_t`**: Static configuration of a slack (background) process.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `name` | `const char *` |  | Name for logs and telemetry |
-| `partition` | `uint8_t` |  | Owning partition index |
+| `name` | `const azos_char *` |  | Name for logs and telemetry |
+| `partition` | `azos_u8` |  | Owning partition index |
 | `step` | `azos_slack_fn` |  | One bounded step of work |
 | `arg` | `void *` |  | Argument of the step function |
 
@@ -1369,126 +1291,337 @@ Generated from 14 headers: every `typedef struct`, 72 structures with 812 fields
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `name` | `const char *` |  | Name for logs |
+| `name` | `const azos_char *` |  | Name for logs |
 | `kind` | `azos_port_kind_t` |  | Sampling or queuing |
-| `src_partition` | `uint8_t` |  | Only partition allowed to write |
-| `dst_partition` | `uint8_t` |  | Only partition allowed to read |
-| `msg_size` | `uint16_t` |  | Largest message in bytes |
-| `depth` | `uint16_t` |  | Queuing: messages held. Sampling: ignored |
-| `refresh_us` | `uint32_t` |  | Sampling: age after which a message is stale |
+| `src_partition` | `azos_u8` |  | Only partition allowed to write |
+| `dst_partition` | `azos_u8` |  | Only partition allowed to read |
+| `msg_size` | `azos_u16` |  | Largest message in bytes |
+| `depth` | `azos_u16` |  | Queuing: messages held. Sampling: ignored |
+| `refresh_us` | `azos_u32` |  | Sampling: age after which a message is stale |
+
+**`azos_schedule_cfg_t`**: Static configuration of a module schedule (ARINC 653 Part 2). A schedule selects the schedule-table entries and slack processes that run and the tick windows of the partitions.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `name` | `const azos_char *` |  | Name for logs and telemetry |
+| `processes` | `azos_u64` |  | Bit i (AZOS_PROC_BIT): schedule-table entry i is released |
+| `slack` | `azos_u16` |  | Bit s: slack process s runs |
+| `windows` | `const azos_u16 *` |  | n_partitions window masks, or NULL for the partition table's |
+| `warm_start` | `azos_u16` |  | Bit p: partition p is warm-started when this schedule starts |
+
+**`azos_region_cfg_t`**: Static configuration of a memory region owned by a partition.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `name` | `const azos_char *` |  | Name for logs |
+| `base` | `void *` |  | First byte |
+| `size` | `azos_u32` |  | Length in bytes |
+| `owner` | `azos_u8` |  | Partition with read and write access |
+| `readers` | `azos_u16` |  | Bit p: partition p may also read the region |
 
 **`azos_config_t`**: Complete static configuration of an AZOS instance.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `partitions` | `const azos_partition_cfg_t *` |  | Partition table |
-| `n_partitions` | `uint8_t` |  | Entries in the partition table |
+| `n_partitions` | `azos_u8` |  | Entries in the partition table |
 | `processes` | `const azos_process_cfg_t *` |  | Schedule table, in release order |
-| `n_processes` | `uint8_t` |  | Entries in the schedule table |
+| `n_processes` | `azos_u8` |  | Entries in the schedule table |
 | `slack` | `const azos_slack_cfg_t *` |  | Slack process table, may be NULL |
-| `n_slack` | `uint8_t` |  | Entries in the slack table |
+| `n_slack` | `azos_u8` |  | Entries in the slack table |
 | `ports` | `const azos_port_cfg_t *` |  | Port table, may be NULL |
-| `n_ports` | `uint8_t` |  | Entries in the port table |
+| `n_ports` | `azos_u8` |  | Entries in the port table |
 | `module_hm` | `const azos_hm_rule_t *` |  | AZOS_ERR_COUNT rules for the module |
 | `hm_callback` | `azos_hm_callback_fn` |  | Application notification, may be NULL |
 | `hm_arg` | `void *` |  | Argument of the notification |
+| `format` | `azos_u16` |  | Must equal AZOS_CONFIG_FORMAT |
+| `ident` | `const azos_char *` |  | Configuration part number, may be NULL |
+| `schedules` | `const azos_schedule_cfg_t *` |  | Schedules, NULL: one implicit |
+| `n_schedules` | `azos_u8` |  | Entries in the schedule list |
+| `initial_schedule` | `azos_u8` |  | Schedule active at start |
+| `schedule_authority` | `azos_u16` |  | Bit p: p may change schedule |
+| `regions` | `const azos_region_cfg_t *` |  | Memory region table, may be NULL |
+| `n_regions` | `azos_u8` |  | Entries in the region table |
+| `cbit` | `azos_u8` |  | AZOS_CBIT_MASK_\* tests run in slack time |
+| `module_id` | `azos_u8` |  | Lane (module) number, 0 to AZOS_MAX_MODULE_ID |
+| `faults` | `const azos_fault_def_t *` |  | Application fault catalogue, may be NULL |
+| `n_faults` | `azos_u16` |  | Entries in the application catalogue |
+| `fault_authority` | `azos_u16` |  | Bit p: partition p may clear or erase faults |
 
-**`azos_port_t`**: Processor port: the only hardware AZOS uses.
+**`azos_port_t`**: Processor port: the only hardware AZOS uses. The services after ctx are optional (NULL when the processor has no such hardware or the port does not model it).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `exec_clock_us` | `uint32_t (*)(void *ctx)` |  | Free-running microsecond clock |
+| `exec_clock_us` | `azos_u32 (*)(void *ctx)` |  | Free-running microsecond clock |
 | `wdg_kick` | `void (*)(void *ctx)` |  | Service the hardware watchdog |
 | `module_reset` | `void (*)(void *ctx, azos_error_t cause)` |  | Request a module reset |
-| `crit_enter` | `uint32_t (*)(void *ctx)` |  | Disable interrupts, return key |
-| `crit_exit` | `void (*)(void *ctx, uint32_t key)` |  | Restore interrupts |
+| `crit_enter` | `azos_u32 (*)(void *ctx)` |  | Disable interrupts, return key |
+| `crit_exit` | `void (*)(void *ctx, azos_u32 key)` |  | Restore interrupts |
 | `ctx` | `void *` |  | Port context |
+| `mpu_switch` | `void (*)(void *ctx, azos_u8 partition, const azos_region_cfg_t *regions, azos_u8 n_regions)` |  | Program the memory protection unit for a partition (AZOS_NO_PARTITION: supervisor) |
+| `stack_paint` | `void (*)(void *ctx, azos_u32 bytes)` |  | Prepare a stack measurement of up to bytes bytes (0: the port's default window) |
+| `stack_used` | `azos_u32 (*)(void *ctx)` |  | Stack bytes used since paint |
+| `image` | `azos_bool (*)(void *ctx, const void **base, azos_u32 *len)` |  | Give the code image to check: first byte and length. False when unknown |
+| `ram_read` | `azos_u32 (*)(void *ctx, const void *addr)` |  | RAM test read of one word |
+| `ram_write` | `void (*)(void *ctx, void *addr, azos_u32 value)` |  | RAM test write of one word |
+| `nvm_read` | `azos_bool (*)(void *ctx, azos_u32 offset, void *data, azos_u32 len)` |  | Read bytes of the non-volatile memory given to the fault log. False on failure |
+| `nvm_write` | `azos_bool (*)(void *ctx, azos_u32 offset, const void *data, azos_u32 len)` |  | Write bytes of the non-volatile memory given to the fault log. False on failure |
+| `nvm_bytes` | `azos_u32` |  | Bytes of that memory (0: none) |
+| `ref_clock_us` | `azos_u64 (*)(void *ctx)` | us | Reference clock independent of the tick |
+| `wdg_age_us` | `azos_u32 (*)(void *ctx)` |  | Time since the last service |
+| `trap_count` | `azos_u32 (*)(void *ctx)` |  | Unexpected traps taken since power-up |
 
 **`azos_process_stats_t`**: Run-time statistics of a process.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `releases` | `uint32_t` |  | Completed releases |
-| `overruns` | `uint32_t` |  | Releases that exceeded the budget |
-| `last_us` | `uint32_t` |  | Execution time of the last release |
-| `max_us` | `uint32_t` |  | Largest execution time |
-| `done_in_major` | `uint16_t` |  | Releases completed in the current major frame |
-| `expected` | `uint16_t` |  | Releases due in the current major frame |
-| `missed` | `uint32_t` |  | Major frames in which a release was missed |
-| `enabled` | `bool` |  | Released by the schedule |
+| `releases` | `azos_u32` |  | Completed releases |
+| `overruns` | `azos_u32` |  | Releases that exceeded the budget |
+| `last_us` | `azos_u32` |  | Execution time of the last release |
+| `max_us` | `azos_u32` |  | Largest execution time |
+| `done_in_major` | `azos_u16` |  | Releases completed in the current major frame |
+| `expected` | `azos_u16` |  | Releases due in the current major frame |
+| `missed` | `azos_u32` |  | Major frames in which a release was missed |
+| `enabled` | `azos_bool` |  | Released by the schedule |
+| `min_us` | `azos_u32` |  | Smallest execution time (0 before the first release) |
+| `total_us` | `azos_u64` |  | Sum of execution times; average = total_us / releases |
+| `stack_last` | `azos_u32` |  | Stack bytes used by the last release (0: not measured) |
+| `stack_max` | `azos_u32` |  | Largest stack use of a release (high-water mark) |
 
 **`azos_partition_state_t`**: Run-time state of a partition.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `mode` | `azos_part_mode_t` |  | Operating mode |
-| `err_count` | `uint8_t[AZOS_ERR_COUNT]` |  | Errors since the last start, saturating |
-| `restarts` | `uint32_t` |  | Warm starts |
-| `restart_pending` | `bool` |  | Warm start at the end of the tick |
+| `err_count` | `azos_u8[AZOS_ERR_COUNT]` |  | Errors since the last start, saturating |
+| `restarts` | `azos_u32` |  | Warm starts |
+| `restart_pending` | `azos_bool` |  | Warm start at the end of the tick |
+| `busy_us` | `azos_u32` |  | Processor time used in this major frame |
+| `cpu_pct10` | `azos_u32` |  | Share of the last major frame, 0.1 % |
+| `cpu_max_pct10` | `azos_u32` |  | Largest share of a major frame, 0.1 % |
+
+**`azos_schedule_status_t`**: Module schedule status (ARINC 653 GET_MODULE_SCHEDULE_STATUS).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `current` | `azos_u8` |  | Active schedule |
+| `next` | `azos_u8` |  | Schedule from the next major frame on (current if none) |
+| `count` | `azos_u8` |  | Schedules configured (an implicit schedule counts as one) |
+| `switches` | `azos_u32` |  | Schedule changes since start |
+| `last_switch_major` | `azos_u32` |  | Major frame in which the last change took effect |
+
+**`azos_cbit_result_t`**: Result of one CBIT test (one row of the CBIT results table).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `period_ticks` | `azos_u16` |  | Shortest interval between two steps, ticks |
+| `verdict` | `azos_u8` |  | azos_cbit_verdict_t |
+| `last_run_us` | `azos_u64` |  | AZOS time of the last step |
+| `runs` | `azos_u32` |  | Steps run |
+| `fails` | `azos_u32` |  | Failures detected |
+| `cycles` | `azos_u32` |  | Full-coverage cycles completed |
+| `cycle_us` | `azos_u32` | us | AZOS time taken by the last full-coverage cycle |
+| `coverage` | `azos_u32` |  | Bytes (RAM, code, configuration) or checks of one cycle |
+| `last_detail` | `azos_s32` |  | Detail of the last failure (0 before any) |
+
+**`azos_ident_t`**: Identification of the running software and configuration.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `kernel_version` | `const azos_char *` |  | AZOS_VERSION |
+| `config_ident` | `const azos_char *` |  | Configuration part number, or "" when none is given |
+| `config_crc` | `azos_u32` |  | CRC-32 of the configuration tables at initialisation |
+| `image_crc` | `azos_u32` |  | CRC-32 of the code image at boot (0: no image) |
 
 **`azos_port_state_t`**: Run-time state of a port.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `offset` | `uint16_t` |  | Start of the buffer in the pool |
-| `len` | `uint16_t` |  | Sampling: length of the current message |
-| `stamp_us` | `uint32_t` |  | Sampling: time of the last write |
-| `written` | `bool` |  | Sampling: a message has been written |
-| `head` | `uint16_t` |  | Queuing: index of the oldest message |
-| `count` | `uint16_t` |  | Queuing: messages held |
-| `overflows` | `uint32_t` |  | Queuing: messages discarded |
-| `writes` | `uint32_t` |  | Messages written |
+| `offset` | `azos_u16` |  | Start of the buffer in the pool |
+| `len` | `azos_u16` |  | Sampling: length of the current message |
+| `stamp_us` | `azos_u32` |  | Sampling: time of the last write |
+| `written` | `azos_bool` |  | Sampling: a message has been written |
+| `head` | `azos_u16` |  | Queuing: index of the oldest message |
+| `count` | `azos_u16` |  | Queuing: messages held |
+| `overflows` | `azos_u32` |  | Queuing: messages discarded |
+| `writes` | `azos_u32` |  | Messages written |
 
 **`azos_log_entry_t`**: Health-monitor event log entry.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `major` | `uint32_t` |  | Major frame count |
-| `minor` | `uint8_t` |  | Minor frame |
-| `tick` | `uint8_t` |  | Tick |
-| `partition` | `uint8_t` |  | Partition, or AZOS_NO_PARTITION |
-| `process` | `uint8_t` |  | Process index, or 0xFF |
+| `major` | `azos_u32` |  | Major frame count |
+| `minor` | `azos_u8` |  | Minor frame |
+| `tick` | `azos_u8` |  | Tick |
+| `partition` | `azos_u8` |  | Partition, or AZOS_NO_PARTITION |
+| `process` | `azos_u8` |  | Process index, or 0xFF |
 | `error` | `azos_error_t` |  | Error class |
 | `action` | `azos_action_t` |  | Action applied |
-| `detail` | `uint32_t` |  | Error-specific detail |
+| `detail` | `azos_u32` |  | Error-specific detail |
+
+**`azos_cbit_state_t`**: Progress of the CBIT tests. Private to AZOS.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `next` | `azos_u8` |  | Test considered first at the next step |
+| `cycle_start_us` | `azos_u64[AZOS_CBIT_COUNT]` |  | Start of each test's current cycle |
+| `ram_area` | `azos_u8` |  | RAM area under test (0: the instance) |
+| `ram_offset` | `azos_u32` |  | Word offset in that area |
+| `code_offset` | `azos_u32` |  | Byte offset in the code image |
+| `code_crc` | `azos_u32` |  | Running CRC of the code cycle |
+| `code_ref` | `azos_u32` |  | CRC of the code image at initialisation |
+| `code_bytes` | `azos_u32` |  | Length of the code image (0: none) |
+| `cfg_table` | `azos_u32` |  | Configuration table being checked |
+| `cfg_offset` | `azos_u32` |  | Byte offset in that table |
+| `cfg_crc` | `azos_u32` |  | Running CRC of the configuration cycle |
+| `tmr_valid` | `azos_bool` |  | A timer reference point is held |
+| `tmr_ref_us` | `azos_u64` |  | Reference clock at that point |
+| `tmr_tick_us` | `azos_u64` |  | AZOS time at that point |
+| `wdg_services` | `azos_u32` |  | Watchdog services seen |
+| `wdg_last_us` | `azos_u64` |  | AZOS time of the last service |
+| `wdg_interval_us` | `azos_u32` |  | Interval between the last two services |
+| `trap_valid` | `azos_bool` |  | A trap count is held |
+| `trap_seen` | `azos_u32` |  | Trap count at the last check |
+| `cpu_inject` | `azos_u8` |  | Check forced to fail at the next CPU test |
+| `cycle_failed` | `azos_u8` |  | Bit n: test n failed in its current cycle |
+| `res` | `azos_cbit_result_t[AZOS_CBIT_COUNT]` |  | Results table |
+
+**`azos_site_t`**: Where a fault was detected: file, line and function. Filled by AZOS_SITE.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `file` | `azos_u16` |  | File ID (azos_files.h) |
+| `line` | `azos_u16` |  | Line |
+| `function` | `const azos_char *` |  | Function name (__func__) |
+
+**`azos_fault_record_t`**: Fault record: where and when a fault was detected.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `time_us` | `azos_u64` | us | AZOS time since power-up |
+| `code` | `azos_u16` |  | Fault code (catalogue) |
+| `severity` | `azos_u8` |  | azos_severity_t, from the catalogue |
+| `source` | `azos_u16` |  | Lane (4 bits), partition (4 bits), process (8 bits) |
+| `file` | `azos_u16` |  | File ID |
+| `function` | `const azos_char *` |  | Function name in RAM records; NULL in records from NVM |
+| `function_crc` | `azos_u16` |  | CRC-16 of the function name |
+| `line` | `azos_u16` |  | Line |
+| `detail` | `azos_s32` |  | Fault-specific value (catalogue) |
+| `crc` | `azos_u16` |  | CRC-16 of the encoded record |
+
+**`azos_fault_active_t`**: Entry of the active-fault table: one fault code at one source.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `code` | `azos_u16` |  | Fault code (0: free entry) |
+| `source` | `azos_u16` |  | Fault source |
+| `active` | `azos_bool` |  | Detected and not cleared since |
+| `severity` | `azos_u8` |  | Severity of the fault |
+| `occurrences` | `azos_u32` |  | Detections, including those while active |
+| `first_us` | `azos_u64` |  | AZOS time of the first detection |
+| `last_us` | `azos_u64` |  | AZOS time of the last detection |
+
+**`azos_fault_status_t`**: Fault log status.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `records` | `azos_u32` |  | Records ever written to the RAM log |
+| `held` | `azos_u32` |  | Records held in the RAM log |
+| `overflows` | `azos_u32` |  | Records overwritten before being read out |
+| `repeats` | `azos_u32` |  | Detections not logged because the fault was active |
+| `active` | `azos_u32` |  | Active faults |
+| `worst_active` | `azos_u8` |  | Highest severity of the active faults (INFO if none) |
+| `nvm_depth` | `azos_u32` |  | Records the NVM log holds (0: no NVM) |
+| `nvm_records` | `azos_u32` |  | Records ever written to the NVM log |
+| `nvm_pending` | `azos_u32` |  | RAM records not yet written to NVM |
+| `nvm_errors` | `azos_u32` |  | Failed NVM writes |
+| `nvm_lost` | `azos_u32` |  | Records overwritten in RAM before reaching NVM |
+
+**`azos_fault_log_t`**: Fault log state. Private to AZOS.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `log` | `azos_fault_record_t[AZOS_FAULT_LOG_DEPTH]` |  | RAM log (circular) |
+| `total` | `azos_u32` |  | Records ever written |
+| `overflows` | `azos_u32` |  | Records overwritten |
+| `repeats` | `azos_u32` |  | Detections while active |
+| `active` | `azos_fault_active_t[AZOS_FAULT_ACTIVE_MAX]` |  | Active-fault table |
+| `n_active` | `azos_u32` |  | Active entries |
+| `overflow_active` | `azos_bool` |  | Log overflow fault active |
+| `full_active` | `azos_bool` |  | Active-table full fault active |
+| `nvm_depth` | `azos_u32` |  | Slots of the NVM log (0: none) |
+| `nvm_written` | `azos_u32` |  | Records ever written to NVM |
+| `nvm_next` | `azos_u32` |  | RAM record to write next |
+| `nvm_errors` | `azos_u32` |  | Failed NVM writes |
+| `nvm_lost` | `azos_u32` |  | Records lost before NVM |
 
 **`struct azos`**: AZOS instance. Allocate statically; contents are private to AZOS.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
+| `guard_head` | `azos_u32` |  | AZOS_GUARD_PATTERN |
 | `cfg` | `const azos_config_t *` |  | Configuration |
 | `port` | `const azos_port_t *` |  | Processor port |
 | `state` | `azos_state_t` |  | Kernel state |
-| `config_crc` | `uint32_t` |  | CRC of the tables at init |
-| `ticks` | `uint64_t` |  | Ticks since start |
-| `major` | `uint32_t` |  | Major frames since start |
-| `minor` | `uint8_t` |  | Current minor frame |
-| `tick` | `uint8_t` |  | Current tick |
-| `pending` | `volatile uint32_t` |  | Ticks signalled, not run |
-| `busy` | `volatile bool` |  | Tick work in progress |
-| `current_partition` | `uint8_t` |  | Running partition |
-| `current_process` | `uint8_t` |  | Running process |
-| `slack_next` | `uint8_t` |  | Next slack process |
-| `minor_busy_us` | `uint32_t` |  | Busy time in this minor frame |
-| `util_last_pct10` | `uint32_t` |  | Last minor frame load, 0.1 % |
-| `util_max_pct10` | `uint32_t` |  | Largest minor frame load |
-| `frame_overruns` | `uint32_t` |  | Frame overruns detected |
-| `wdg_kicks` | `uint32_t` |  | Watchdog services |
+| `config_crc` | `azos_u32` |  | CRC of the tables at init |
+| `ticks` | `azos_u64` |  | Ticks since start |
+| `major` | `azos_u32` |  | Major frames since start |
+| `minor` | `azos_u8` |  | Current minor frame |
+| `tick` | `azos_u8` |  | Current tick |
+| `pending` | `volatile azos_u32` |  | Ticks signalled, not run |
+| `busy` | `volatile azos_bool` |  | Tick work in progress |
+| `current_partition` | `azos_u8` |  | Running partition |
+| `current_process` | `azos_u8` |  | Running process |
+| `slack_next` | `azos_u8` |  | Next slack process |
+| `minor_busy_us` | `azos_u32` |  | Busy time in this minor frame |
+| `util_last_pct10` | `azos_u32` |  | Last minor frame load, 0.1 % |
+| `util_max_pct10` | `azos_u32` |  | Largest minor frame load |
+| `frame_overruns` | `azos_u32` |  | Frame overruns detected |
+| `wdg_kicks` | `azos_u32` |  | Watchdog services |
 | `proc` | `azos_process_stats_t[AZOS_MAX_PROCESSES]` |  | Process statistics |
 | `part` | `azos_partition_state_t[AZOS_MAX_PARTITIONS]` |  | Partition states |
 | `ports` | `azos_port_state_t[AZOS_MAX_PORTS]` |  | Port states |
-| `pool` | `uint8_t[AZOS_PORT_POOL_BYTES]` |  | Port buffers |
-| `module_err_count` | `uint8_t[AZOS_ERR_COUNT]` |  | Module-level error counts |
+| `pool` | `azos_u8[AZOS_PORT_POOL_BYTES]` |  | Port buffers |
+| `module_err_count` | `azos_u8[AZOS_ERR_COUNT]` |  | Module-level error counts |
 | `log` | `azos_log_entry_t[AZOS_LOG_DEPTH]` |  | Event log |
-| `log_total` | `uint32_t` |  | Entries ever written |
+| `log_total` | `azos_u32` |  | Entries ever written |
+| `sched` | `azos_u8` |  | Active module schedule |
+| `sched_next` | `azos_u8` |  | Schedule from next major frame |
+| `sched_switches` | `azos_u32` |  | Schedule changes since start |
+| `sched_switch_major` | `azos_u32` |  | Major frame of the last change |
+| `mpu_partition` | `azos_u8` |  | Partition the MPU is set for |
+| `mpu_switches` | `azos_u32` |  | MPU reprogrammings |
+| `cbit` | `azos_cbit_state_t` |  | Continuous built-in tests |
+| `flog` | `azos_fault_log_t` |  | Fault log |
+| `guard_tail` | `azos_u32` |  | AZOS_GUARD_PATTERN |
 
 **`azos_mem_access_t`**: Memory accessor used by the RAM test, so tests can model faulty memory.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `read` | `uint32_t (*)(void *ctx, uint32_t index)` |  | Read one word |
-| `write` | `void (*)(void *ctx, uint32_t index, uint32_t value)` |  | Write one word |
+| `read` | `azos_u32 (*)(void *ctx, azos_u32 index)` |  | Read one word |
+| `write` | `void (*)(void *ctx, azos_u32 index, azos_u32 value)` |  | Write one word |
 | `ctx` | `void *` |  | Accessor context |
+
+#### `kernel/include/azos/azos_faults.h`
+
+**`azos_fault_def_t`**: One catalogue entry.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `code` | `azos_u16` |  | Fault code |
+| `severity` | `azos_u8` |  | azos_severity_t |
+| `name` | `const azos_char *` |  | Symbolic name |
+| `meaning` | `const azos_char *` |  | Meaning and content of the detail field |
+
+#### `kernel/include/azos/azos_files.h`
+
+**`azos_file_def_t`**: One entry of the file table.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `id` | `azos_u16` |  | File ID |
+| `path` | `const azos_char *` |  | Path from the repository root |
 
 #### `sim/heli.h`
 
@@ -1809,12 +1942,14 @@ Generated from 14 headers: every `typedef struct`, 72 structures with 812 fields
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 37 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 335 constants.
+Generated from 42 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 456 constants.
 
 #### `apps/fcs/include/fcs_lane.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
+| `FCS_NVM_AZOS_LOG_ADDR` | `6400u` |  |  | NVM window of the AZOS fault log: after the FCS fault log (bytes 0 to 6207) and before the NVM BIT test word (HAL_NVM_SIZE - 8). The processor port gives AZOS this window only |
+| `FCS_NVM_AZOS_LOG_BYTES` | `(AZOS_FAULT_NVM_HDR_BYTES + (AZOS_FAULT_NVM_DEPTH_MAX * AZOS_FAULT_REC_BYTES))` | `1680` | bytes | Bytes of the AZOS fault log window: a header and AZOS_FAULT_NVM_DEPTH_MAX records |
 | `FCS_FAULTS_MAX` | `48u` |  |  | Largest number of faults tracked at once |
 
 #### `apps/fcs/include/fcs_types.h`
@@ -2037,6 +2172,8 @@ Generated from 37 files: every `#define` at file level (include guards and macro
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
+| `ALL_PROCS` | `((uint64_t)((AZOS_PROC_BIT(PROC_COUNT)) - 1u))` |  |  | Every schedule-table entry of the lane |
+| `PROC_STACK_BYTES` | `8192u` |  | bytes | Stack budget of every process, bytes (host stack, measured by the host port) |
 | `ALL` | `((uint16_t)((1u << AZOS_MINORS_PER_MAJOR) - 1u))` | `15` |  | Every minor frame (160 Hz) |
 | `EVEN` | `((uint16_t)(0x5555u & ALL))` | `5` |  | Even minor frames (80 Hz) |
 | `ODD` | `((uint16_t)(0xAAAAu & ALL))` | `10` |  | Odd minor frames (80 Hz) |
@@ -2111,8 +2248,76 @@ Generated from 37 files: every `#define` at file level (include guards and macro
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `AZOS_VERSION` | `"1.0.0"` |  |  | AZOS version string |
+| `AZOS_VERSION` | `"1.1.0"` |  |  | AZOS version string |
+| `AZOS_CONFIG_FORMAT` | `2u` |  |  | Configuration format accepted by this kernel (azos_config_t.format) |
 | `AZOS_NO_PARTITION` | `0xFFu` | `255` |  | Partition identifier used when no partition is running |
+| `AZOS_PROC_BIT(i)` | `((azos_u64)1u << (i))` |  |  | Bit of schedule-table entry i in a schedule's process set |
+| `AZOS_CBIT_MASK_RAM` | `0x01u` | `1` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_CODE` | `0x02u` | `2` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_CONFIG` | `0x04u` | `4` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_CPU` | `0x08u` | `8` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_TIMER` | `0x10u` | `16` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_WDG` | `0x20u` | `32` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_STACK` | `0x40u` | `64` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_TRAP` | `0x80u` | `128` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_ALL` | `0xFFu` | `255` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_SITE` | `(&(const azos_site_t){ (azos_u16)AZOS_FILE_ID, (azos_u16)__LINE__, __func__ })` |  |  | Site of the call, for the fault log: this file's ID (each file defines AZOS_FILE_ID once, see azos_files.h), the line and the function name. Deviation D7 of the coding standard |
+| `AZOS_FAULT(os, code, detail)` | `azos_fault_raise((os), (code), (detail), AZOS_SITE)` |  |  | Record a fault detected here, attributed to the running partition and process |
+| `AZOS_HM_REPORT(os, error, detail)` | `azos_hm_report_at((os), (error), (detail), AZOS_SITE)` |  |  | Report an error to the health monitor from here (azos_hm_report with the call site) |
+
+#### `kernel/include/azos/azos_faults.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AZOS_FAULT_HAL_FIRST` | `0x1000u` | `4096` |  | First code of the HAL catalogue; codes below belong to the kernel |
+| `AZOS_FAULT_APP_FIRST` | `0x2000u` | `8192` |  | First code of the flight software catalogue |
+| `AZOS_FAULT_APP_LAST` | `0x7FFFu` | `32767` |  | Last code of the flight software catalogue |
+| `AZOS_FAULT_ENUM(name, code, sev, text)` | `name = (code),` |  |  | Expand a catalogue entry into an enumeration constant |
+| `AZOS_FAULT_DEF(name, code, sev, text)` | `{ (code), (azos_u8)(sev), #name, (text) },` |  |  | Expand a catalogue entry into an azos_fault_def_t initialiser |
+| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
+| `AZOS_FAULT_UNKNOWN_SEV` | `AZOS_SEV_WARNING` |  |  | Severity given to a fault whose code is in no catalogue |
+| `AZOS_FLT_REPORTED_FIRST` | `0x0080u` | `128` |  | Code of an error reported through azos_hm_report: this plus the error class |
+| `AZOS_FLT_DETAIL_WRITE` | `0x100u` | `256` |  | Detail flag of a memory fault: the refused access was a write |
+| `AZOS_FLT_DETAIL_GUARD` | `0x100u` | `256` |  | Detail flag of a CBIT stack fault: a guard word, not a process, failed |
+| `AZOS_FLT_NO_REGION` | `0xFFu` | `255` |  | Region detail of a memory fault when no region is involved |
+| `AZOS_SRC_LANE_SHIFT` | `12u` |  |  | Bit position of the lane (module) number in a fault source |
+| `AZOS_SRC_PART_SHIFT` | `8u` |  |  | Bit position of the partition in a fault source |
+| `AZOS_SRC_NIBBLE` | `0x0Fu` | `15` |  | Mask of the lane and partition parts of a fault source, after the shift |
+| `AZOS_SRC_PROC_MASK` | `0xFFu` | `255` |  | Mask of the process part of a fault source |
+| `AZOS_SRC_NO_PART` | `0x0Fu` | `15` |  | Partition part of a fault source when no partition was running |
+| `AZOS_MAX_MODULE_ID` | `15u` |  |  | Largest lane (module) number |
+| `AZOS_FAULT_REC_BYTES` | `26u` |  | bytes | Encoded record, little-endian, 26 bytes: |
+| `AZOS_FAULT_REC_CRC_BYTES` | `24u` |  | bytes | Bytes of an encoded record covered by its CRC |
+| `AZOS_FAULT_REC_TIME` | `0u` |  |  | Byte offsets of the encoded record fields |
+| `AZOS_FAULT_REC_CODE` | `8u` |  |  | Byte offsets of the encoded record fields |
+| `AZOS_FAULT_REC_SEV` | `10u` |  |  | Byte offsets of the encoded record fields |
+| `AZOS_FAULT_REC_RESERVED` | `11u` |  |  | Byte offsets of the encoded record fields |
+| `AZOS_FAULT_REC_SOURCE` | `12u` |  |  | Byte offsets of the encoded record fields |
+| `AZOS_FAULT_REC_FILE` | `14u` |  |  | Byte offsets of the encoded record fields |
+| `AZOS_FAULT_REC_FUNC` | `16u` |  |  | Byte offsets of the encoded record fields |
+| `AZOS_FAULT_REC_LINE` | `18u` |  |  | Byte offsets of the encoded record fields |
+| `AZOS_FAULT_REC_DETAIL` | `20u` |  |  | Byte offsets of the encoded record fields |
+| `AZOS_FAULT_REC_CRC` | `24u` |  |  | Byte offsets of the encoded record fields |
+| `AZOS_FAULT_NVM_HDR_BYTES` | `16u` |  | bytes | Header of the fault log in non-volatile memory, little-endian, 16 bytes: magic (0-3), format (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13 (14-15). The records follow it as a ring of `depth` slots |
+| `AZOS_FAULT_NVM_HDR_MAGIC` | `0u` |  |  | Header of the fault log in non-volatile memory, little-endian, 16 bytes: magic (0-3), format (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13 (14-15). The records follow it as a ring of `depth` slots |
+| `AZOS_FAULT_NVM_HDR_FORMAT` | `4u` |  |  | Header of the fault log in non-volatile memory, little-endian, 16 bytes: magic (0-3), format (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13 (14-15). The records follow it as a ring of `depth` slots |
+| `AZOS_FAULT_NVM_HDR_DEPTH` | `6u` |  |  | Header of the fault log in non-volatile memory, little-endian, 16 bytes: magic (0-3), format (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13 (14-15). The records follow it as a ring of `depth` slots |
+| `AZOS_FAULT_NVM_HDR_WRITTEN` | `8u` |  |  | Header of the fault log in non-volatile memory, little-endian, 16 bytes: magic (0-3), format (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13 (14-15). The records follow it as a ring of `depth` slots |
+| `AZOS_FAULT_NVM_HDR_RESERVED` | `12u` |  |  | Header of the fault log in non-volatile memory, little-endian, 16 bytes: magic (0-3), format (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13 (14-15). The records follow it as a ring of `depth` slots |
+| `AZOS_FAULT_NVM_HDR_CRC` | `14u` |  |  | Header of the fault log in non-volatile memory, little-endian, 16 bytes: magic (0-3), format (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13 (14-15). The records follow it as a ring of `depth` slots |
+| `AZOS_FAULT_NVM_MAGIC` | `0x4B465A41u` | `1262901825` |  | Magic number of the header ("AZFK": AZOS fault log, kernel) |
+| `AZOS_FAULT_NVM_FORMAT` | `1u` |  |  | Format of the non-volatile fault log |
+| `AZOS_CRC16_INIT` | `0xFFFFu` | `65535` |  | CRC-16/CCITT-FALSE: polynomial 0x1021, initial value 0xFFFF, no reflection, no final XOR |
+| `AZOS_CRC16_POLY` | `0x1021u` | `4129` |  | CRC-16/CCITT-FALSE: polynomial 0x1021, initial value 0xFFFF, no reflection, no final XOR |
+| `AZOS_FAULT_NAME_MAX` | `64u` |  |  | Longest function name covered by the name CRC, characters |
+
+#### `kernel/include/azos/azos_files.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AZOS_FILE_TABLE(X)` | `X(AZOS_FILE_UNKNOWN, 0x0000u, "?") X(AZOS_FILE_KERNEL_CORE, 0x0001u, "kernel/src/azos_core.c") X(AZOS_FILE_KERNEL_HM, 0x0002u, "kernel/src/azos_hm.c") X(AZOS_FILE_KERNEL_INTEGRITY, 0x0003u, "kernel/src/azos_integrity.c") X(AZOS_FILE_KERNEL_PARTITION, 0x0004u, "kernel/src/azos_partition.c") X(AZOS_FILE_KERNEL_PORTS, 0x0005u, "kernel/src/azos_ports.c") X(AZOS_FILE_KERNEL_SCHEDULE, 0x0006u, "kernel/src/azos_schedule.c") X(AZOS_FILE_KERNEL_MEMORY, 0x0007u, "kernel/src/azos_memory.c") X(AZOS_FILE_KERNEL_FAULTS, 0x0008u, "kernel/src/azos_faults.c") X(AZOS_FILE_KERNEL_CBIT, 0x0009u, "kernel/src/azos_cbit.c") X(AZOS_FILE_PORT_HOST, 0x0020u, "ports/host/azos_port_host.c") X(AZOS_FILE_HAL_SITL, 0x0030u, "hal/sitl/hal_sitl.c") X(AZOS_FILE_FCS_BIT, 0x0040u, "apps/fcs/src/fcs_bit.c") X(AZOS_FILE_FCS_CONTROL, 0x0041u, "apps/fcs/src/fcs_control.c") X(AZOS_FILE_FCS_ENGINE, 0x0042u, "apps/fcs/src/fcs_engine.c") X(AZOS_FILE_FCS_GUIDANCE, 0x0043u, "apps/fcs/src/fcs_guidance.c") X(AZOS_FILE_FCS_HEALTH, 0x0044u, "apps/fcs/src/fcs_health.c") X(AZOS_FILE_FCS_IO, 0x0045u, "apps/fcs/src/fcs_io.c") X(AZOS_FILE_FCS_LANE, 0x0046u, "apps/fcs/src/fcs_lane.c") X(AZOS_FILE_FCS_MAINT, 0x0047u, "apps/fcs/src/fcs_maint.c") X(AZOS_FILE_FCS_MODES, 0x0048u, "apps/fcs/src/fcs_modes.c") X(AZOS_FILE_FCS_NAV, 0x0049u, "apps/fcs/src/fcs_nav.c") X(AZOS_FILE_FCS_P0_IO, 0x004Au, "apps/fcs/src/fcs_p0_io.c") X(AZOS_FILE_FCS_UTIL, 0x004Bu, "apps/fcs/src/fcs_util.c") X(AZOS_FILE_FCS_VOTE, 0x004Cu, "apps/fcs/src/fcs_vote.c") X(AZOS_FILE_FCS_CLAW_A, 0x0060u, "apps/fcs/lanes/claw_a.c") X(AZOS_FILE_FCS_CLAW_B, 0x0061u, "apps/fcs/lanes/claw_b.c") X(AZOS_FILE_FCS_CLAW_C, 0x0062u, "apps/fcs/lanes/claw_c.c") X(AZOS_FILE_TEST_AZOS_OS, 0x0080u, "tests/unit/test_azos_os.c")` |  |  | Source files: X(enumeration name, file ID, path from the repository root) |
+| `AZOS_FILE_ENUM(name, id, path)` | `name = (id),` |  |  | Expand a file table entry into an enumeration constant |
+| `AZOS_FILE_ROW(name, id, path)` | `{ (id), (path) },` |  |  | Expand a file table entry into an azos_file_def_t initialiser |
 
 #### `kernel/include/azos/azos_limits.h`
 
@@ -2128,8 +2333,68 @@ Generated from 37 files: every `#define` at file level (include guards and macro
 | `AZOS_PORT_POOL_BYTES` | `16384u` |  | bytes | Bytes of static storage shared by all port buffers [can be overridden with -DAZOS_PORT_POOL_BYTES=...] |
 | `AZOS_LOG_DEPTH` | `64u` |  |  | Entries in the health-monitor event log (circular) [can be overridden with -DAZOS_LOG_DEPTH=...] |
 | `AZOS_SLACK_LIMIT_US` | `440u` |  | us | Part of each tick, in microseconds, after which no slack process is started (70 %) [can be overridden with -DAZOS_SLACK_LIMIT_US=...] |
+| `AZOS_MAX_SCHEDULES` | `4u` |  |  | Largest number of module schedules in a configuration (ARINC 653 Part 2) [can be overridden with -DAZOS_MAX_SCHEDULES=...] |
+| `AZOS_MAX_REGIONS` | `16u` |  |  | Largest number of memory regions in a configuration [can be overridden with -DAZOS_MAX_REGIONS=...] |
+| `AZOS_CBIT_CRC_BYTES` | `128u` |  | bytes | Bytes covered by one step of a CBIT CRC check (configuration or code image) [can be overridden with -DAZOS_CBIT_CRC_BYTES=...] |
+| `AZOS_CBIT_RAM_WORDS` | `16u` |  |  | 32-bit words covered by one step of the CBIT RAM test. At most 64 [can be overridden with -DAZOS_CBIT_RAM_WORDS=...] |
+| `AZOS_CBIT_PERIOD_RAM` | `1u` |  |  | Shortest interval between two steps of each CBIT test, in ticks [can be overridden with -DAZOS_CBIT_PERIOD_RAM=...] |
+| `AZOS_CBIT_PERIOD_CODE` | `1u` |  |  | Shortest interval between two steps of each CBIT test, in ticks [can be overridden with -DAZOS_CBIT_PERIOD_CODE=...] |
+| `AZOS_CBIT_PERIOD_CONFIG` | `2u` |  |  | Shortest interval between two steps of each CBIT test, in ticks [can be overridden with -DAZOS_CBIT_PERIOD_CONFIG=...] |
+| `AZOS_CBIT_PERIOD_CPU` | `40u` |  |  | Shortest interval between two steps of each CBIT test, in ticks [can be overridden with -DAZOS_CBIT_PERIOD_CPU=...] |
+| `AZOS_CBIT_PERIOD_TIMER` | `40u` |  |  | Shortest interval between two steps of each CBIT test, in ticks [can be overridden with -DAZOS_CBIT_PERIOD_TIMER=...] |
+| `AZOS_CBIT_PERIOD_WDG` | `40u` |  |  | Shortest interval between two steps of each CBIT test, in ticks [can be overridden with -DAZOS_CBIT_PERIOD_WDG=...] |
+| `AZOS_CBIT_PERIOD_STACK` | `160u` |  |  | Shortest interval between two steps of each CBIT test, in ticks [can be overridden with -DAZOS_CBIT_PERIOD_STACK=...] |
+| `AZOS_CBIT_PERIOD_TRAP` | `160u` |  |  | Shortest interval between two steps of each CBIT test, in ticks [can be overridden with -DAZOS_CBIT_PERIOD_TRAP=...] |
+| `AZOS_CBIT_TIMER_TOL_US` | `625u` |  | us | Largest difference between tick time and the port's reference clock over one check [can be overridden with -DAZOS_CBIT_TIMER_TOL_US=...] |
+| `AZOS_FAULT_LOG_DEPTH` | `64u` |  |  | Records held by the fault log in RAM (circular) [can be overridden with -DAZOS_FAULT_LOG_DEPTH=...] |
+| `AZOS_FAULT_ACTIVE_MAX` | `32u` |  |  | Entries of the active-fault table [can be overridden with -DAZOS_FAULT_ACTIVE_MAX=...] |
+| `AZOS_MAX_APP_FAULTS` | `512u` |  |  | Largest number of entries of an application fault catalogue [can be overridden with -DAZOS_MAX_APP_FAULTS=...] |
+| `AZOS_FAULT_NVM_DEPTH_MAX` | `64u` |  |  | Largest number of records of the fault log in non-volatile memory [can be overridden with -DAZOS_FAULT_NVM_DEPTH_MAX=...] |
+| `AZOS_STACK_GUARD_BYTES` | `64u` |  | bytes | Bytes of stack painted beyond a process's stack budget, so that an overrun is seen [can be overridden with -DAZOS_STACK_GUARD_BYTES=...] |
+| `AZOS_GUARD_PATTERN` | `0x5AFEC0DEu` | `1526644958` |  | Pattern of the guard words at both ends of the AZOS instance |
+| `AZOS_CBIT_WDG_MIN_US` | `(AZOS_MAJOR_US / 2u)` | `12500` | us | Watchdog service window: shortest and longest interval between two services |
+| `AZOS_CBIT_WDG_MAX_US` | `(AZOS_MAJOR_US * 2u)` | `50000` | us | Watchdog service window: shortest and longest interval between two services |
+| `AZOS_CBIT_WORD_BYTES` | `4u` |  | bytes | Bytes of one RAM test word |
+| `AZOS_CBIT_CPU_CHECKS` | `16u` |  |  | Number of known-answer checks of the CBIT processor test |
+| `AZOS_CRC32_POLY` | `0xEDB88320u` | `3988292384` |  | Reflected CRC-32 polynomial (IEEE 802.3) |
+| `AZOS_MARCH_ZERO` | `0x00000000u` | `0` |  | Word patterns of the March C- test |
+| `AZOS_MARCH_ONE` | `0xFFFFFFFFu` | `4294967295` |  | Word patterns of the March C- test |
+| `AZOS_PORT_SLOT_HEADER` | `2u` |  |  | Bytes of the length field that precedes each queuing-port message slot |
+| `AZOS_CFG_FIXED_TABLES` | `8u` |  |  | Configuration tables covered by the configuration CRC before the per-partition ones |
 | `AZOS_MINOR_US` | `(AZOS_TICK_US * AZOS_TICKS_PER_MINOR)` | `6250` | us | Microseconds in one minor frame |
 | `AZOS_MAJOR_US` | `(AZOS_MINOR_US * AZOS_MINORS_PER_MAJOR)` | `25000` | us | Microseconds in one major frame |
+| `AZOS_MINOR_MASK_ALL` | `((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))` |  |  | Bits of a minor-frame mask that name existing minor frames |
+| `AZOS_TICK_MASK_ALL` | `((azos_u16)((1u << AZOS_TICKS_PER_MINOR) - 1u))` |  |  | Bits of a window mask that name existing ticks |
+
+#### `kernel/include/azos/azos_types.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AZOS_TRUE` | `((azos_bool)1)` |  |  | Boolean values |
+| `AZOS_FALSE` | `((azos_bool)0)` |  |  | Boolean values |
+| `AZOS_U8_MAX` | `0xFFu` | `255` |  | Integer limits |
+| `AZOS_U16_MAX` | `0xFFFFu` | `65535` |  | Integer limits |
+| `AZOS_U32_MAX` | `0xFFFFFFFFu` | `4294967295` |  | Integer limits |
+| `AZOS_U64_MAX` | `0xFFFFFFFFFFFFFFFFu` | `18446744073709551615` |  | Integer limits |
+| `AZOS_S8_MAX` | `127` |  |  | Integer limits |
+| `AZOS_S8_MIN` | `(-127 - 1)` | `-128` |  | Integer limits |
+| `AZOS_S16_MAX` | `32767` |  |  | Integer limits |
+| `AZOS_S16_MIN` | `(-32767 - 1)` | `-32768` |  | Integer limits |
+| `AZOS_S32_MAX` | `2147483647` |  |  | Integer limits |
+| `AZOS_S32_MIN` | `(-2147483647 - 1)` | `-2147483648` |  | Integer limits |
+| `AZOS_S64_MAX` | `9223372036854775807` |  |  | Integer limits |
+| `AZOS_S64_MIN` | `(-9223372036854775807 - 1)` | `-9223372036854775808` |  | Integer limits |
+| `AZOS_F32_MAX` | `3.40282347e+38f` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
+| `AZOS_F32_MIN` | `1.17549435e-38f` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
+| `AZOS_F32_EPS` | `1.19209290e-7f` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
+| `AZOS_F64_MAX` | `1.7976931348623157e+308` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
+| `AZOS_F64_MIN` | `2.2250738585072014e-308` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
+| `AZOS_F64_EPS` | `2.2204460492503131e-16` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
+| `AZOS_PTR_BYTES` | `AZOS_PORT_PTR_BYTES` |  | bytes | Bytes of an object address |
+| `AZOS_LITTLE_ENDIAN` | `AZOS_PORT_LITTLE` |  |  | Byte orders, and the processor's (from the port) |
+| `AZOS_BIG_ENDIAN` | `AZOS_PORT_BIG` |  |  | Byte orders, and the processor's (from the port) |
+| `AZOS_ENDIAN` | `AZOS_PORT_ENDIAN` |  |  | Byte orders, and the processor's (from the port) |
+| `AZOS_STATIC_ASSERT(cond, name)` | `typedef azos_char azos_static_assert_##name[(cond) ? 1 : -1]` |  |  | Compile-time check (C99 has no static_assert): an array type of negative size when the constant condition is false stops the build |
 
 #### `sim/commands.c`
 
@@ -2200,6 +2465,20 @@ Generated from 37 files: every `#define` at file level (include guards and macro
 |---|---|---|---|---|
 | `HELI_ACTS` | `4` |  |  | Servo actuators in the model (forward, left, right, tail) |
 | `HELI_ENGINES` | `2` |  |  | Engines in the model |
+
+#### `sim/os_json.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `OS_JSON_CAP` | `(128u * 1024u)` | `131072` |  | Size of each text buffer |
+| `PICK(names, i)` | `pick((names), (unsigned)(sizeof(names) / sizeof((names)[0])), (unsigned)(i))` |  |  |  |
+
+#### `sim/os_json.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `OS_JSON_FAULTS` | `12u` |  |  | Records of each lane's RAM fault log given in the status message |
+| `OS_JSON_NVM_FAULTS` | `6u` |  |  | Records of each lane's NVM fault log (kept across resets) given in the status message |
 
 #### `sim/scenario.h`
 
@@ -2305,7 +2584,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 14 headers: 41 enumerations with 329 members. A member without a value in the source has the previous value plus one.
+Generated from 18 headers: 47 enumerations with 355 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_lane.h`
 
@@ -2339,6 +2618,14 @@ Generated from 14 headers: 41 enumerations with 329 members. A member without a 
 | `PROC_MAINT_IO` | `13` | Process "maint_io" of PART_IO: fcs_proc_maint_io(), tick 9, odd minor frames (80 Hz), budget 500 us |
 | `PROC_OS_HEALTH` | `14` | Process "os_health" of PART_HEALTH: fcs_proc_os_health(), tick 7, first minor frame of each major frame (40 Hz), budget 250 us |
 | `PROC_COUNT` | `15` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Module schedule indices.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `SCHED_FLIGHT` | `0` |  |
+| `SCHED_MAINT` | `1` |  |
+| `SCHED_COUNT` | `2` | Number of members (not a value) |
 
 **(unnamed `enum`)**: Port indices.
 
@@ -2717,6 +3004,29 @@ Generated from 14 headers: 41 enumerations with 329 members. A member without a 
 
 #### `kernel/include/azos/azos.h`
 
+**`azos_cbit_id_t`**: Continuous built-in tests (CBIT), run by AZOS in slack time.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `AZOS_CBIT_RAM` | `0` | Transparent March C- test of the AZOS instance and the regions. |
+| `AZOS_CBIT_CODE` | `1` | CRC-32 of the code image against the reference taken at boot. |
+| `AZOS_CBIT_CONFIG` | `2` | CRC-32 of the configuration tables against initialisation. |
+| `AZOS_CBIT_CPU` | `3` | Known-answer tests of the integer unit, FPU and registers. |
+| `AZOS_CBIT_TIMER` | `4` | Tick time against the port's reference clock. |
+| `AZOS_CBIT_WDG` | `5` | Watchdog service interval and the watchdog's own view. |
+| `AZOS_CBIT_STACK` | `6` | Stack high-water marks against budgets; instance guard words. |
+| `AZOS_CBIT_TRAP` | `7` | Unexpected processor traps counted by the port. |
+| `AZOS_CBIT_COUNT` | `8` | Number of CBIT tests. |
+
+**`azos_cbit_verdict_t`**: Verdict of a CBIT test.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `AZOS_CBIT_NOT_RUN` | `0` | No complete check yet. |
+| `AZOS_CBIT_PASS` | `1` | Last complete check passed. |
+| `AZOS_CBIT_FAIL` | `2` | Last complete check failed. |
+| `AZOS_CBIT_UNAVAILABLE` | `3` | Not selected, or the port lacks what the test needs. |
+
 **`azos_status_t`**: Return status of AZOS services.
 
 | Member | Value | Meaning |
@@ -2730,6 +3040,7 @@ Generated from 14 headers: 41 enumerations with 329 members. A member without a 
 | `AZOS_E_EMPTY` | `6` | No message available. |
 | `AZOS_E_SIZE` | `7` | Message larger than the port allows. |
 | `AZOS_E_STALE` | `8` | Sampling message older than its refresh period. |
+| `AZOS_E_CRC` | `9` | Stored data failed its CRC check. |
 
 **`azos_state_t`**: Kernel state.
 
@@ -2769,7 +3080,10 @@ Generated from 14 headers: 41 enumerations with 329 members. A member without a 
 | `AZOS_ERR_NUMERIC` | `6` | Numeric error reported by the application. |
 | `AZOS_ERR_HARDWARE` | `7` | Hardware error reported by the port or HAL. |
 | `AZOS_ERR_CONFIG_CRC` | `8` | Configuration tables changed after start. |
-| `AZOS_ERR_COUNT` | `9` | Number of error classes. |
+| `AZOS_ERR_MEMORY` | `9` | Partition accessed memory outside its rights. |
+| `AZOS_ERR_STACK` | `10` | Process used more stack than its budget. |
+| `AZOS_ERR_IMAGE` | `11` | Code image changed after its first background check. |
+| `AZOS_ERR_COUNT` | `12` | Number of error classes. |
 
 **`azos_action_t`**: Recovery actions of the health monitor.
 
@@ -2787,6 +3101,31 @@ Generated from 14 headers: 41 enumerations with 329 members. A member without a 
 |---|---|---|
 | `AZOS_PORT_SAMPLING` | `0` | Holds the latest message. |
 | `AZOS_PORT_QUEUING` | `1` | First-in first-out queue of messages. |
+
+#### `kernel/include/azos/azos_faults.h`
+
+**`azos_severity_t`**: Fault severity.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `AZOS_SEV_INFO` | `0` | Information only. |
+| `AZOS_SEV_ADVISORY` | `1` | Degradation without immediate effect. |
+| `AZOS_SEV_CAUTION` | `2` | Degradation that needs attention. |
+| `AZOS_SEV_WARNING` | `3` | Loss of a function or of protection. |
+| `AZOS_SEV_FATAL` | `4` | Loss of the module. |
+| `AZOS_SEV_COUNT` | `5` | Number of severities. |
+
+**(unnamed `enum`)**: Kernel fault codes.
+
+| Member | Value | Meaning |
+|---|---|---|
+
+#### `kernel/include/azos/azos_files.h`
+
+**(unnamed `enum`)**: File identities.
+
+| Member | Value | Meaning |
+|---|---|---|
 
 #### `sim/heli.h`
 

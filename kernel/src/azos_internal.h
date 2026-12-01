@@ -51,4 +51,10 @@ azos_bool azos_faults_valid(const azos_config_t *cfg);
 void azos_fault_init(azos_t *os);
 void azos_fault_nvm_step(azos_t *os);
 
+/** Number of entries of the CRC-32 byte table. */
+#define AZOS_CRC32_TABLE_SIZE 256u
+
+/** CRC-32 of each byte value (reflected polynomial AZOS_CRC32_POLY); in azos_tables.c. */
+extern const azos_u32 azos_crc32_table[AZOS_CRC32_TABLE_SIZE];
+
 #endif /* AZOS_INTERNAL_H */
