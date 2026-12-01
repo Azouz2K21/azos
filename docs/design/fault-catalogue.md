@@ -7,8 +7,8 @@ with are **generated** from it by `tools/gen_faults.py`:
 | Database file | Code space | Generated |
 |---|---|---|
 | `faults/kernel.ini` | AZOS fault log, kernel range 0x0001-0x0FFF | `kernel/include/azos/azos_faults.h` (the `AZOS_KERNEL_FAULTS` X-macro) |
-| `faults/hal_bus.ini` | HAL bus fault log of each lane | `hal/drivers/bus_faults.h` (`BP_FLT_*`, `BP_FAULTS`), included by `bus_params.h` |
-| `faults/fcs.ini` | Flight-software fault table and NVM fault log of partition P2, 16-bit codes 1-24575; each FCS fault record also goes to the AZOS fault log as code 0x2000 + code (`apps/fcs/include/fcs_fault_log.h`, the FCS catalogue being each lane's application catalogue) | `apps/fcs/include/fcs_faults.h` (`fcs_fault_t`, `fcs_fault_code_t`, `FCS_FAULTS`), included by `fcs_types.h` |
+| `faults/hal_bus.ini` | HAL bus fault log of each lane | `hal/drivers/bus_faults.h` (`BP_FLT_*`, `BP_FAULTS`, `BP_FAULTS_MAINT`), included by `bus_params.h`; the bus monitor (`sim/devices/busmon.c`) names its codes from `BP_FAULTS_MAINT` |
+| `faults/fcs.ini` | Flight-software fault table and NVM fault log of partition P2, 16-bit codes 1-24575; each FCS fault record also goes to the AZOS fault log as code 0x2000 + code (`apps/fcs/include/fcs_fault_log.h`, the FCS catalogue being each lane's application catalogue) | `apps/fcs/include/fcs_faults.h` (`fcs_fault_t`, `fcs_fault_code_t`, `FCS_FAULTS`, `FCS_FAULTS_MAINT`), included by `fcs_types.h`; the maintenance port (`fcs_fault_name`) names its codes from `FCS_FAULTS_MAINT` |
 | all | | `groundstation/js/fault_catalogue.js` (code to name, severity, text, crew alert, maintenance message) and the tables below |
 
 The constants of the fault log (code ranges, record layout, source field) are parameters:
@@ -58,8 +58,9 @@ code must fit it), `reserved` (ranges held for other work, `a-b, c-d: reason`), 
 - an entry names an HLR that is not in the SRS.
 
 The unit test `tests/unit/test_params.c` compiles the generated headers and checks every code,
-severity and text of the X-macros against the database, and the kernel's own lookup
-(`azos_fault_def`) against the kernel catalogue.
+severity and text of the X-macros against the database, the maintenance messages of the
+`_MAINT` X-macros (and the names the bus monitor and `fcs_fault_name` give) against the database,
+and the kernel's own lookup (`azos_fault_def`) against the kernel catalogue.
 
 ## 3 Workflow
 

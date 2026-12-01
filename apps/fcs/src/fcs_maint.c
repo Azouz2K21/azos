@@ -106,11 +106,27 @@ static void put_x(line_t *ln, azos_u32 v)
     put_s(ln, s);
 }
 
+/** Maintenance message of a fault code. */
+typedef struct {
+    azos_u16 code;           /**< FCS fault code. */
+    const azos_char *name;   /**< Maintenance message (maint in faults/fcs.ini). */
+} fault_name_t;
+
+/** Expand an FCS_FAULTS_MAINT entry into a fault_name_t initialiser. */
+#define FCS_MAINT_NAME(sym, code, maint) { (azos_u16)(code), (maint) },
+
+/** Every FCS fault code with its maintenance message, generated from the catalogue. */
+static const fault_name_t k_fault_names[] = { FCS_FAULTS_MAINT(FCS_MAINT_NAME) };
+
+/** Entries of k_fault_names. */
+#define FAULT_NAMES ((azos_size)(sizeof(k_fault_names) / sizeof(k_fault_names[0])))
+
 /**
  * @brief Text name of a fault code.
  *
- * @llr LLR-FCS-MNT-005 fcs_fault_name shall return the name of each fault code and "FAULT" for an
- *      unknown code.
+ * @llr LLR-FCS-MNT-005 fcs_fault_name shall return the maintenance message that the FCS fault
+ *      catalogue gives the code (FCS_FAULTS_MAINT, generated from faults/fcs.ini) and "FAULT" for
+ *      a code the catalogue does not have.
  * @llr LLR-FCS-MNT-601 fcs_fault_name shall name each actuator and MCE fault code (FLT_MCE_*,
  *      FLT_ACT_*) distinctly.
  * @llr LLR-FCS-MNT-602 fcs_fault_name shall name each CCDL message fault (FLT_CCDL_*) and the FMS
@@ -120,111 +136,11 @@ static void put_x(line_t *ln, azos_u32 v)
 const azos_char *fcs_fault_name(azos_u16 code)
 {
     const azos_char *n = "FAULT";
-    switch (code) {
-    case FLT_PBIT_CPU: n = "PBIT CPU"; break;
-    case FLT_PBIT_RAM: n = "PBIT RAM"; break;
-    case FLT_PBIT_ROM: n = "PBIT ROM CRC"; break;
-    case FLT_PBIT_NVM: n = "PBIT NVM"; break;
-    case FLT_PBIT_WDG: n = "PBIT WATCHDOG"; break;
-    case FLT_PBIT_CONFIG: n = "PBIT CONFIG CRC"; break;
-    case FLT_PBIT_IO: n = "PBIT IO WRAP"; break;
-    case FLT_PBIT_CCDL: n = "PBIT CCDL"; break;
-    case FLT_PBIT_SENSORS: n = "PBIT SENSORS"; break;
-    case FLT_SENSOR: n = "SENSOR"; break;
-    case FLT_INPUT: n = "INPUT"; break;
-    case FLT_CCDL_LINK: n = "CCDL LINK"; break;
-    case FLT_LANE_VOTED_OUT: n = "LANE VOTED OUT"; break;
-    case FLT_LANE_WRAP: n = "OUTPUT WRAP"; break;
-    case FLT_LANE_MISCOMPARE: n = "LANE MISCOMPARE"; break;
-    case FLT_OS_BUDGET: n = "OS BUDGET"; break;
-    case FLT_OS_OVERRUN: n = "OS FRAME OVERRUN"; break;
-    case FLT_OS_SEQUENCE: n = "OS SEQUENCE"; break;
-    case FLT_OS_OTHER: n = "OS ERROR"; break;
-    case FLT_ACT_TRACK: n = "SERVO TRACKING"; break;
-    case FLT_HYD_LOW: n = "HYD PRESS LOW"; break;
-    case FLT_POWER_LOW: n = "POWER LOW"; break;
-    case FLT_ENG_FAIL: n = "ENGINE FAIL"; break;
-    case FLT_ENG_START_ABORT: n = "START ABORT"; break;
-    case FLT_ENG_OVERTEMP: n = "ENGINE TOT"; break;
-    case FLT_ENG_OVERTORQUE: n = "ENGINE TORQUE"; break;
-    case FLT_ENG_N1_HIGH: n = "ENGINE N1"; break;
-    case FLT_ENG_FLAMEOUT: n = "ENGINE FLAMEOUT"; break;
-    case FLT_NR_LOW: n = "ROTOR LOW"; break;
-    case FLT_NR_HIGH: n = "ROTOR HIGH"; break;
-    case FLT_LAW_DEGRADED: n = "LAW DEGRADED"; break;
-    case FLT_LAW_DIRECT: n = "LAW DIRECT"; break;
-    case FLT_IBIT_FAIL: n = "IBIT FAIL"; break;
-    case FLT_CUE_WRITE: n = "INCEPTOR CUE OUTPUT"; break;
-    case FLT_CUE_ENG_DATA: n = "CUE ENGINE DATA"; break;
-    case FLT_CUE_NAV_DATA: n = "CUE NAV DATA"; break;
-    case FLT_MCE_CMD_TIMEOUT: n = "MCE CMD TIMEOUT"; break;
-    case FLT_MCE_CMD_INVALID: n = "MCE CMD INVALID"; break;
-    case FLT_MCE_LVDT: n = "MCE LVDT"; break;
-    case FLT_MCE_COIL_OPEN: n = "MCE COIL OPEN"; break;
-    case FLT_MCE_COIL_SHORT: n = "MCE COIL SHORT"; break;
-    case FLT_MCE_PWR_STAGE: n = "MCE POWER STAGE"; break;
-    case FLT_MCE_ISENSE: n = "MCE CURRENT SENSOR"; break;
-    case FLT_MCE_OVERTEMP: n = "MCE OVERTEMP"; break;
-    case FLT_MCE_UNDERVOLT: n = "MCE UNDERVOLT"; break;
-    case FLT_MCE_HALT: n = "MCE HALT"; break;
-    case FLT_MCE_BUS_LOSS: n = "MCE BUS LOSS"; break;
-    case FLT_MCE_STATUS_INVALID: n = "MCE STATUS INVALID"; break;
-    case FLT_MCE_NO_STATUS: n = "MCE NO STATUS"; break;
-    case FLT_MCE_PBIT: n = "MCE SELF-TEST"; break;
-    case FLT_MCE_TEMP_WARN: n = "MCE TEMP HIGH"; break;
-    case FLT_ACT_RAM_JAM: n = "ACT RAM JAM"; break;
-    case FLT_ACT_SPOOL_JAM: n = "ACT SPOOL JAM"; break;
-    case FLT_ACT_BYPASS1: n = "ACT BYPASS 1 OPEN"; break;
-    case FLT_ACT_BYPASS2: n = "ACT BYPASS 2 OPEN"; break;
-    case FLT_ACT_FORCE_FIGHT: n = "ACT FORCE FIGHT"; break;
-    case FLT_ACT_NO_CHANNEL: n = "ACT NO CHANNEL"; break;
-    case FLT_ACT_IBIT_CHANNEL: n = "ACT IBIT CHANNEL"; break;
-    case FLT_SENSOR_INVALID: n = "SENSOR INVALID"; break;
-    case FLT_IMU_STATUS: n = "IMU STATUS"; break;
-    case FLT_IMU_TEMP: n = "IMU TEMP"; break;
-    case FLT_IMU_STUCK: n = "IMU FROZEN"; break;
-    case FLT_IMU_SELFTEST: n = "IMU SELF-TEST"; break;
-    case FLT_PRESS_RANGE: n = "PITOT-STATIC RANGE"; break;
-    case FLT_PITOT_HEAT: n = "PITOT HEAT"; break;
-    case FLT_TAT_HEAT: n = "TAT PROBE HEAT"; break;
-    case FLT_TAT_RANGE: n = "TAT PROBE RANGE"; break;
-    case FLT_TAT_MISCOMPARE: n = "TAT PROBE MISCOMPARE"; break;
-    case FLT_MAG_RANGE: n = "MAG FIELD RANGE"; break;
-    case FLT_MAG_STUCK: n = "MAG FROZEN"; break;
-    case FLT_COND_FILTER: n = "INPUT FILTER RESET"; break;
-    case FLT_NOTCH_SCHED: n = "ROTOR NOTCH UNSCHEDULED"; break;
-    case FLT_INCEPT_SPIKE: n = "INCEPTOR SPIKES"; break;
-    case FLT_BTN_STUCK: n = "BUTTON STUCK"; break;
-    case FLT_AIRSPEED_UNREL: n = "AIRSPEED UNRELIABLE"; break;
-    case FLT_BARO_ALT_UNREL: n = "BARO ALT UNRELIABLE"; break;
-    case FLT_BARO_VS_UNREL: n = "BARO VS UNRELIABLE"; break;
-    case FLT_HDG_DISAGREE: n = "HEADING DISAGREE"; break;
-    case FLT_NAV_GNSS_REJECT: n = "NAV GNSS REJECTED"; break;
-    case FLT_NAV_RESET: n = "NAV FILTER RESET"; break;
-    case FLT_OS_DEADLINE: n = "OS DEADLINE"; break;
-    case FLT_FMS_ROUTE_CRC: n = "FMS ROUTE CRC"; break;
-    case FLT_FMS_ROUTE_COUNT: n = "FMS ROUTE COUNT"; break;
-    case FLT_FMS_ROUTE_VALUE: n = "FMS ROUTE VALUE"; break;
-    case FLT_FMS_ROUTE_TYPE: n = "FMS ROUTE TYPE"; break;
-    case FLT_FMS_ROUTE_LAND: n = "FMS ROUTE LANDING"; break;
-    case FLT_FMS_ROUTE_LEG: n = "FMS ROUTE LEG"; break;
-    case FLT_FMS_ROUTE_FINAL: n = "FMS ROUTE FINAL"; break;
-    case FLT_FMS_ROUTE_MISMATCH: n = "FMS ROUTE MISMATCH"; break;
-    case FLT_FMS_SEQUENCE: n = "FMS SEQUENCING"; break;
-    case FLT_FMS_UNSTABLE: n = "FMS UNSTABLE APPROACH"; break;
-    case FLT_FMS_GA_LIMIT: n = "FMS GO-AROUND LIMIT"; break;
-    case FLT_FMS_BANK_LIMIT: n = "FMS BANK LIMIT"; break;
-    case FLT_FMS_PATH_LIMIT: n = "FMS PATH LIMIT"; break;
-    case FLT_FMS_NAV_LOST: n = "FMS NAV INVALID"; break;
-    case FLT_FMS_NAV_RANGE: n = "FMS NAV RANGE"; break;
-    case FLT_FMS_ELEV: n = "FMS FIELD ELEVATION"; break;
-    case FLT_FMS_DISAGREE: n = "FMS LANE DISAGREE"; break;
-    case FLT_CCDL_LENGTH: n = "CCDL MSG LENGTH"; break;
-    case FLT_CCDL_CRC: n = "CCDL MSG CRC"; break;
-    case FLT_CCDL_VERSION: n = "CCDL MSG VERSION"; break;
-    case FLT_CCDL_TYPE: n = "CCDL MSG TYPE"; break;
-    case FLT_CCDL_LANE: n = "CCDL MSG LANE"; break;
-    default: break;
+    azos_size i;
+    for (i = 0u; i < FAULT_NAMES; i++) {
+        if (k_fault_names[i].code == code) {
+            n = k_fault_names[i].name;
+        }
     }
     return n;
 }

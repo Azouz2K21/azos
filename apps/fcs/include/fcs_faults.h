@@ -206,7 +206,8 @@ typedef azos_u16 fcs_fault_code_t;
  *
  * @llr LLR-FCS-CAT-001 fcs_fault_t and FCS_FAULTS shall define every fault of faults/fcs.ini with
  *      the code written there, and FCS_FAULTS shall list them in its order with their severity and
- *      text.
+ *      text. FCS_FAULTS_MAINT shall list the same faults in the same order with their maintenance
+ *      message.
  * @trace HLR-AZOS-061
  */
 #define FCS_FAULTS(X)                                                                              \
@@ -377,5 +378,142 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_CCDL_LANE, 304u, AZOS_SEV_CAUTION, "CCDL message lane field not the sending lane")       \
     X(FLT_FMS_DISAGREE, 305u, AZOS_SEV_CAUTION,                                                    \
       "Lanes' FMS state (active route, leg, phase) disagree")
+
+/**
+ * The codes above as X(name, code, maintenance message): the name the maintenance port, the
+ * maintenance page and the bus monitor show (maint in faults/fcs.ini).
+ */
+#define FCS_FAULTS_MAINT(X)                                                                        \
+    X(FLT_PBIT_CPU, 1u, "PBIT CPU")                                                                \
+    X(FLT_PBIT_RAM, 2u, "PBIT RAM")                                                                \
+    X(FLT_PBIT_ROM, 3u, "PBIT ROM CRC")                                                            \
+    X(FLT_PBIT_NVM, 4u, "PBIT NVM")                                                                \
+    X(FLT_PBIT_WDG, 5u, "PBIT WATCHDOG")                                                           \
+    X(FLT_PBIT_CONFIG, 6u, "PBIT CONFIG CRC")                                                      \
+    X(FLT_PBIT_IO, 7u, "PBIT IO WRAP")                                                             \
+    X(FLT_PBIT_CCDL, 8u, "PBIT CCDL")                                                              \
+    X(FLT_PBIT_SENSORS, 9u, "PBIT SENSORS")                                                        \
+    X(FLT_FAULT_CLEARED, 10u, "FAULT CLEARED")                                                     \
+    X(FLT_SENSOR, 20u, "SENSOR")                                                                   \
+    X(FLT_INPUT, 21u, "INPUT")                                                                     \
+    X(FLT_CCDL_LINK, 30u, "CCDL LINK")                                                             \
+    X(FLT_LANE_VOTED_OUT, 31u, "LANE VOTED OUT")                                                   \
+    X(FLT_LANE_WRAP, 32u, "OUTPUT WRAP")                                                           \
+    X(FLT_LANE_MISCOMPARE, 33u, "LANE MISCOMPARE")                                                 \
+    X(FLT_OS_BUDGET, 40u, "OS BUDGET")                                                             \
+    X(FLT_OS_OVERRUN, 41u, "OS FRAME OVERRUN")                                                     \
+    X(FLT_OS_SEQUENCE, 42u, "OS SEQUENCE")                                                         \
+    X(FLT_OS_OTHER, 43u, "OS ERROR")                                                               \
+    X(FLT_ACT_TRACK, 50u, "SERVO TRACKING")                                                        \
+    X(FLT_HYD_LOW, 55u, "HYD PRESS LOW")                                                           \
+    X(FLT_POWER_LOW, 56u, "POWER LOW")                                                             \
+    X(FLT_ENG_FAIL, 60u, "ENGINE FAIL")                                                            \
+    X(FLT_ENG_START_ABORT, 61u, "START ABORT")                                                     \
+    X(FLT_ENG_OVERTEMP, 62u, "ENGINE TOT")                                                         \
+    X(FLT_ENG_OVERTORQUE, 63u, "ENGINE TORQUE")                                                    \
+    X(FLT_ENG_N1_HIGH, 64u, "ENGINE N1")                                                           \
+    X(FLT_ENG_FLAMEOUT, 65u, "ENGINE FLAMEOUT")                                                    \
+    X(FLT_NR_LOW, 70u, "ROTOR LOW")                                                                \
+    X(FLT_NR_HIGH, 71u, "ROTOR HIGH")                                                              \
+    X(FLT_LAW_DEGRADED, 80u, "LAW DEGRADED")                                                       \
+    X(FLT_LAW_DIRECT, 81u, "LAW DIRECT")                                                           \
+    X(FLT_IBIT_FAIL, 90u, "IBIT FAIL")                                                             \
+    X(FLT_CUE_WRITE, 91u, "INCEPTOR CUE OUTPUT")                                                   \
+    X(FLT_CUE_ENG_DATA, 92u, "CUE ENGINE DATA")                                                    \
+    X(FLT_CUE_NAV_DATA, 93u, "CUE NAV DATA")                                                       \
+    X(FLT_MCE_CMD_TIMEOUT, 100u, "MCE CMD TIMEOUT")                                                \
+    X(FLT_MCE_CMD_INVALID, 101u, "MCE CMD INVALID")                                                \
+    X(FLT_MCE_LVDT, 102u, "MCE LVDT")                                                              \
+    X(FLT_MCE_COIL_OPEN, 103u, "MCE COIL OPEN")                                                    \
+    X(FLT_MCE_COIL_SHORT, 104u, "MCE COIL SHORT")                                                  \
+    X(FLT_MCE_PWR_STAGE, 105u, "MCE POWER STAGE")                                                  \
+    X(FLT_MCE_ISENSE, 106u, "MCE CURRENT SENSOR")                                                  \
+    X(FLT_MCE_OVERTEMP, 107u, "MCE OVERTEMP")                                                      \
+    X(FLT_MCE_UNDERVOLT, 108u, "MCE UNDERVOLT")                                                    \
+    X(FLT_MCE_HALT, 109u, "MCE HALT")                                                              \
+    X(FLT_MCE_BUS_LOSS, 110u, "MCE BUS LOSS")                                                      \
+    X(FLT_MCE_STATUS_INVALID, 111u, "MCE STATUS INVALID")                                          \
+    X(FLT_MCE_NO_STATUS, 112u, "MCE NO STATUS")                                                    \
+    X(FLT_MCE_PBIT, 113u, "MCE SELF-TEST")                                                         \
+    X(FLT_MCE_TEMP_WARN, 114u, "MCE TEMP HIGH")                                                    \
+    X(FLT_ACT_RAM_JAM, 120u, "ACT RAM JAM")                                                        \
+    X(FLT_ACT_SPOOL_JAM, 121u, "ACT SPOOL JAM")                                                    \
+    X(FLT_ACT_BYPASS1, 122u, "ACT BYPASS 1 OPEN")                                                  \
+    X(FLT_ACT_BYPASS2, 123u, "ACT BYPASS 2 OPEN")                                                  \
+    X(FLT_ACT_FORCE_FIGHT, 124u, "ACT FORCE FIGHT")                                                \
+    X(FLT_ACT_NO_CHANNEL, 125u, "ACT NO CHANNEL")                                                  \
+    X(FLT_ACT_IBIT_CHANNEL, 126u, "ACT IBIT CHANNEL")                                              \
+    X(FLT_FMS_ROUTE_CRC, 130u, "FMS ROUTE CRC")                                                    \
+    X(FLT_FMS_ROUTE_COUNT, 131u, "FMS ROUTE COUNT")                                                \
+    X(FLT_FMS_ROUTE_VALUE, 132u, "FMS ROUTE VALUE")                                                \
+    X(FLT_FMS_ROUTE_TYPE, 133u, "FMS ROUTE TYPE")                                                  \
+    X(FLT_FMS_ROUTE_LAND, 134u, "FMS ROUTE LANDING")                                               \
+    X(FLT_FMS_ROUTE_LEG, 135u, "FMS ROUTE LEG")                                                    \
+    X(FLT_FMS_ROUTE_FINAL, 136u, "FMS ROUTE FINAL")                                                \
+    X(FLT_FMS_ROUTE_MISMATCH, 137u, "FMS ROUTE MISMATCH")                                          \
+    X(FLT_FMS_SEQUENCE, 138u, "FMS SEQUENCING")                                                    \
+    X(FLT_FMS_UNSTABLE, 139u, "FMS UNSTABLE APPROACH")                                             \
+    X(FLT_FMS_GA_LIMIT, 140u, "FMS GO-AROUND LIMIT")                                               \
+    X(FLT_FMS_BANK_LIMIT, 141u, "FMS BANK LIMIT")                                                  \
+    X(FLT_FMS_PATH_LIMIT, 142u, "FMS PATH LIMIT")                                                  \
+    X(FLT_FMS_NAV_LOST, 143u, "FMS NAV INVALID")                                                   \
+    X(FLT_FMS_NAV_RANGE, 144u, "FMS NAV RANGE")                                                    \
+    X(FLT_FMS_ELEV, 145u, "FMS FIELD ELEVATION")                                                   \
+    X(FLT_ENG_OIL_PRESS, 150u, "ENG OIL PRESS")                                                    \
+    X(FLT_ENG_OIL_TEMP, 151u, "ENG OIL TEMP")                                                      \
+    X(FLT_ENG_CHIP, 152u, "ENG CHIP")                                                              \
+    X(FLT_ENG_N2_HIGH, 153u, "ENG N2 OVERSPEED")                                                   \
+    X(FLT_ENG_OSP_TRIP, 154u, "ENG OVERSPEED TRIP")                                                \
+    X(FLT_ENG_FREEWHEEL, 155u, "FREEWHEEL SLIP")                                                   \
+    X(FLT_FUEL_PRESS, 156u, "FUEL PRESS")                                                          \
+    X(FLT_FUEL_FILTER, 157u, "FUEL FILTER")                                                        \
+    X(FLT_FUEL_PUMP, 158u, "FUEL BOOST PUMP")                                                      \
+    X(FLT_FUEL_XFER, 159u, "FUEL XFER PUMP")                                                       \
+    X(FLT_FUEL_LOW_LEVEL, 160u, "FUEL LOW LEVEL")                                                  \
+    X(FLT_ENG_MON_INVALID, 161u, "ENG MON SENSOR INVALID")                                         \
+    X(FLT_ENG_MON_RANGE, 162u, "ENG MON RANGE")                                                    \
+    X(FLT_MGB_OIL_PRESS, 170u, "MGB OIL PRESS")                                                    \
+    X(FLT_MGB_OIL_TEMP, 171u, "MGB OIL TEMP")                                                      \
+    X(FLT_MGB_CHIP, 172u, "MGB CHIP")                                                              \
+    X(FLT_TGB_CHIP, 173u, "TGB CHIP")                                                              \
+    X(FLT_TGB_OIL_TEMP, 174u, "TGB OIL TEMP")                                                      \
+    X(FLT_VIB_MR_1R, 175u, "VIB MR 1/REV")                                                         \
+    X(FLT_VIB_MR_NR, 176u, "VIB MR N/REV")                                                         \
+    X(FLT_VIB_TR_SHAFT, 177u, "VIB TR SHAFT")                                                      \
+    X(FLT_FUEL_LOW_QTY, 178u, "FUEL LOW QTY")                                                      \
+    X(FLT_FUEL_LEAK, 179u, "FUEL LEAK")                                                            \
+    X(FLT_DT_SENS_INVALID, 180u, "DT SENSOR INVALID")                                              \
+    X(FLT_DT_SENS_RANGE, 181u, "DT SENSOR RANGE")                                                  \
+    X(FLT_FUEL_SENS_INVALID, 182u, "FUEL SENSOR INVALID")                                          \
+    X(FLT_FUEL_SENS_RANGE, 183u, "FUEL QTY RANGE")                                                 \
+    X(FLT_SENSOR_INVALID, 200u, "SENSOR INVALID")                                                  \
+    X(FLT_IMU_STATUS, 201u, "IMU STATUS")                                                          \
+    X(FLT_IMU_TEMP, 202u, "IMU TEMP")                                                              \
+    X(FLT_IMU_STUCK, 203u, "IMU FROZEN")                                                           \
+    X(FLT_IMU_SELFTEST, 204u, "IMU SELF-TEST")                                                     \
+    X(FLT_PRESS_RANGE, 205u, "PITOT-STATIC RANGE")                                                 \
+    X(FLT_PITOT_HEAT, 206u, "PITOT HEAT")                                                          \
+    X(FLT_TAT_HEAT, 207u, "TAT PROBE HEAT")                                                        \
+    X(FLT_TAT_RANGE, 208u, "TAT PROBE RANGE")                                                      \
+    X(FLT_TAT_MISCOMPARE, 209u, "TAT PROBE MISCOMPARE")                                            \
+    X(FLT_MAG_RANGE, 210u, "MAG FIELD RANGE")                                                      \
+    X(FLT_MAG_STUCK, 211u, "MAG FROZEN")                                                           \
+    X(FLT_COND_FILTER, 212u, "INPUT FILTER RESET")                                                 \
+    X(FLT_NOTCH_SCHED, 213u, "ROTOR NOTCH UNSCHEDULED")                                            \
+    X(FLT_INCEPT_SPIKE, 214u, "INCEPTOR SPIKES")                                                   \
+    X(FLT_BTN_STUCK, 215u, "BUTTON STUCK")                                                         \
+    X(FLT_AIRSPEED_UNREL, 216u, "AIRSPEED UNRELIABLE")                                             \
+    X(FLT_BARO_ALT_UNREL, 217u, "BARO ALT UNRELIABLE")                                             \
+    X(FLT_BARO_VS_UNREL, 218u, "BARO VS UNRELIABLE")                                               \
+    X(FLT_HDG_DISAGREE, 219u, "HEADING DISAGREE")                                                  \
+    X(FLT_NAV_GNSS_REJECT, 220u, "NAV GNSS REJECTED")                                              \
+    X(FLT_NAV_RESET, 221u, "NAV FILTER RESET")                                                     \
+    X(FLT_OS_DEADLINE, 230u, "OS DEADLINE")                                                        \
+    X(FLT_CCDL_LENGTH, 300u, "CCDL MSG LENGTH")                                                    \
+    X(FLT_CCDL_CRC, 301u, "CCDL MSG CRC")                                                          \
+    X(FLT_CCDL_VERSION, 302u, "CCDL MSG VERSION")                                                  \
+    X(FLT_CCDL_TYPE, 303u, "CCDL MSG TYPE")                                                        \
+    X(FLT_CCDL_LANE, 304u, "CCDL MSG LANE")                                                        \
+    X(FLT_FMS_DISAGREE, 305u, "FMS LANE DISAGREE")
 
 #endif /* FCS_FAULTS_H */
