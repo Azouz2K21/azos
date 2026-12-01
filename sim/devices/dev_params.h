@@ -13,6 +13,9 @@
 #ifndef DEV_PARAMS_H
 #define DEV_PARAMS_H
 
+#include "bus_params.h"
+#include "azos/azos_types.h"
+
 /* ---- Units and conversions ------------------------------------------------------------------- */
 
 /**
@@ -243,6 +246,46 @@
  */
 #define DP_A429_BABBLE_LABEL 0377u
 
+/**
+ * Digit of the tens of hours in the UTC word.
+ *
+ * Valid range 0 .. 0. Source: icd: docs/icd/avionics-buses.md label 125 (UTC hh mm.m, BCD, 5
+ * digits). Status: imported.
+ */
+#define DP_UTC_H10 0u
+
+/**
+ * Digit of the hours in the UTC word.
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/avionics-buses.md label 125 (UTC hh mm.m, BCD, 5
+ * digits). Status: imported.
+ */
+#define DP_UTC_H1 1u
+
+/**
+ * Digit of the tens of minutes in the UTC word.
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/avionics-buses.md label 125 (UTC hh mm.m, BCD, 5
+ * digits). Status: imported.
+ */
+#define DP_UTC_M10 2u
+
+/**
+ * Digit of the minutes in the UTC word.
+ *
+ * Valid range 3 .. 3. Source: icd: docs/icd/avionics-buses.md label 125 (UTC hh mm.m, BCD, 5
+ * digits). Status: imported.
+ */
+#define DP_UTC_M1 3u
+
+/**
+ * Digit of the tenths of a minute in the UTC word.
+ *
+ * Valid range 4 .. 4. Source: icd: docs/icd/avionics-buses.md label 125 (UTC hh mm.m, BCD, 5
+ * digits). Status: imported.
+ */
+#define DP_UTC_TENTHS 4u
+
 /* ---- CAN bus --------------------------------------------------------------------------------- */
 
 /**
@@ -372,6 +415,38 @@
  * Source: assumed. Status: assumed.
  */
 #define DP_FRAM_FLIP 0x5Au
+
+/**
+ * Offset in its page of the byte the FRAM fault corrupts: the middle of the page, bytes.
+ *
+ * Valid range 0 .. 65535 bytes. Source: design. Status: imported.
+ */
+#define DP_FRAM_FLIP_AT (BP_FRAM_PAGE / 2u)
+
+/**
+ * Position of the x axis in the gyroscope and accelerometer triples of the IMU burst (also the
+ * burst word after BP_ADIS_W_GYRO).
+ *
+ * Valid range 0 .. 0. Source: datasheet: Analog Devices ADIS16470, burst read (gyroscope then
+ * accelerometer, X, Y, Z). Status: imported.
+ */
+#define DP_ADIS_X 0u
+
+/**
+ * Position of the y axis in the IMU burst triples.
+ *
+ * Valid range 1 .. 1. Source: datasheet: Analog Devices ADIS16470, burst read (gyroscope then
+ * accelerometer, X, Y, Z). Status: imported.
+ */
+#define DP_ADIS_Y 1u
+
+/**
+ * Position of the z axis in the IMU burst triples.
+ *
+ * Valid range 2 .. 2. Source: datasheet: Analog Devices ADIS16470, burst read (gyroscope then
+ * accelerometer, X, Y, Z). Status: imported.
+ */
+#define DP_ADIS_Z 2u
 
 /* ---- CCDL link ------------------------------------------------------------------------------- */
 
@@ -527,6 +602,43 @@
 #define DP_MON_TEXT 48u
 
 /**
+ * Size of the identifier column text of a monitored frame (octal label, CAN identifier, CCDL
+ * channel, I2C address and register), bytes.
+ *
+ * Valid range 12 .. 256 bytes. Source: design. Status: imported.
+ */
+#define DP_MON_ID_TEXT 24u
+
+/**
+ * Characters of one byte in the data column: a space and two hex digits, chars.
+ *
+ * Valid range 3 .. 3 chars. Source: definition. Status: imported.
+ */
+#define DP_MON_HEX_CHARS 3u
+
+/**
+ * Size of the data column text of a monitored frame, bytes.
+ *
+ * DP_MON_DATA bytes of DP_MON_HEX_CHARS characters each, with room to spare. Valid range 25 .. 256
+ * bytes. Source: design. Status: imported.
+ */
+#define DP_MON_HEX_TEXT 40u
+
+/**
+ * Size of the decoded column text of a monitored frame, bytes.
+ *
+ * Valid range 64 .. 1024 bytes. Source: design. Status: imported.
+ */
+#define DP_MON_DEC_TEXT 200u
+
+/**
+ * Size of the injected fault text of a bus in the monitor message (fault name and value), bytes.
+ *
+ * Valid range 16 .. 256 bytes. Source: design. Status: imported.
+ */
+#define DP_MON_FAULT_TEXT 48u
+
+/**
  * Monitor message buffer, bytes.
  *
  * Source: assumed. Status: assumed.
@@ -539,5 +651,22 @@
  * Knuth. Source: assumed. Status: assumed.
  */
 #define DP_HASH_MUL 2654435761u
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT((DP_UTC_H10) <= 0u, prm_DP_UTC_H10);
+AZOS_STATIC_ASSERT(((DP_UTC_H1) >= 1u) && ((DP_UTC_H1) <= 1u), prm_DP_UTC_H1);
+AZOS_STATIC_ASSERT(((DP_UTC_M10) >= 2u) && ((DP_UTC_M10) <= 2u), prm_DP_UTC_M10);
+AZOS_STATIC_ASSERT(((DP_UTC_M1) >= 3u) && ((DP_UTC_M1) <= 3u), prm_DP_UTC_M1);
+AZOS_STATIC_ASSERT(((DP_UTC_TENTHS) >= 4u) && ((DP_UTC_TENTHS) <= 4u), prm_DP_UTC_TENTHS);
+AZOS_STATIC_ASSERT((DP_FRAM_FLIP_AT) <= 65535u, prm_DP_FRAM_FLIP_AT);
+AZOS_STATIC_ASSERT((DP_ADIS_X) <= 0u, prm_DP_ADIS_X);
+AZOS_STATIC_ASSERT(((DP_ADIS_Y) >= 1u) && ((DP_ADIS_Y) <= 1u), prm_DP_ADIS_Y);
+AZOS_STATIC_ASSERT(((DP_ADIS_Z) >= 2u) && ((DP_ADIS_Z) <= 2u), prm_DP_ADIS_Z);
+AZOS_STATIC_ASSERT(((DP_MON_ID_TEXT) >= 12u) && ((DP_MON_ID_TEXT) <= 256u), prm_DP_MON_ID_TEXT);
+AZOS_STATIC_ASSERT(((DP_MON_HEX_CHARS) >= 3u) && ((DP_MON_HEX_CHARS) <= 3u), prm_DP_MON_HEX_CHARS);
+AZOS_STATIC_ASSERT(((DP_MON_HEX_TEXT) >= 25u) && ((DP_MON_HEX_TEXT) <= 256u), prm_DP_MON_HEX_TEXT);
+AZOS_STATIC_ASSERT(((DP_MON_DEC_TEXT) >= 64u) && ((DP_MON_DEC_TEXT) <= 1024u), prm_DP_MON_DEC_TEXT);
+AZOS_STATIC_ASSERT(((DP_MON_FAULT_TEXT) >= 16u) && ((DP_MON_FAULT_TEXT) <= 256u), prm_DP_MON_FAULT_TEXT);
 
 #endif /* DEV_PARAMS_H */

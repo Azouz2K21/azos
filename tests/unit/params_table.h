@@ -1432,6 +1432,11 @@ static const prm_row_t k_param_rows[] = {
     { "DP_GNSS_MIN_US", (double)(DP_GNSS_MIN_US), 90000.0, 0.0, 4294967295.0, 0 },
     { "DP_A429_BABBLE_GAP", (double)(DP_A429_BABBLE_GAP), 0.0, 0.0, 4294967295.0, 0 },
     { "DP_A429_BABBLE_LABEL", (double)(DP_A429_BABBLE_LABEL), 255.0, 0.0, 4294967295.0, 0 },
+    { "DP_UTC_H10", (double)(DP_UTC_H10), 0.0, 0.0, 0.0, 0 },
+    { "DP_UTC_H1", (double)(DP_UTC_H1), 1.0, 1.0, 1.0, 0 },
+    { "DP_UTC_M10", (double)(DP_UTC_M10), 2.0, 2.0, 2.0, 0 },
+    { "DP_UTC_M1", (double)(DP_UTC_M1), 3.0, 3.0, 3.0, 0 },
+    { "DP_UTC_TENTHS", (double)(DP_UTC_TENTHS), 4.0, 4.0, 4.0, 0 },
     { "DP_CAN_PENDING", (double)(DP_CAN_PENDING), 48.0, 0.0, 4294967295.0, 0 },
     { "DP_CAN_DELIVER", (double)(DP_CAN_DELIVER), 64.0, 0.0, 4294967295.0, 0 },
     { "DP_CAN_ERRFRAME_BITS", (double)(DP_CAN_ERRFRAME_BITS), 23.0, 0.0, 4294967295.0, 0 },
@@ -1450,6 +1455,10 @@ static const prm_row_t k_param_rows[] = {
     { "DP_INA226_DIE", (double)(DP_INA226_DIE), 255.0, 0.0, 4294967295.0, 0 },
     { "DP_FRAM_PAGE_DEFAULT", (double)(DP_FRAM_PAGE_DEFAULT), 7.0, 0.0, 4294967295.0, 0 },
     { "DP_FRAM_FLIP", (double)(DP_FRAM_FLIP), 90.0, 0.0, 4294967295.0, 0 },
+    { "DP_FRAM_FLIP_AT", (double)(DP_FRAM_FLIP_AT), 512.0, 0.0, 65535.0, 0 },
+    { "DP_ADIS_X", (double)(DP_ADIS_X), 0.0, 0.0, 0.0, 0 },
+    { "DP_ADIS_Y", (double)(DP_ADIS_Y), 1.0, 1.0, 1.0, 0 },
+    { "DP_ADIS_Z", (double)(DP_ADIS_Z), 2.0, 2.0, 2.0, 0 },
     { "DP_CCDL_BYTES_STEP", (double)(DP_CCDL_BYTES_STEP), 625.0, 0.0, 4294967295.0, 0 },
     { "DP_CCDL_BYTE_NS", (double)(DP_CCDL_BYTE_NS), 1000.0, 0.0, 4294967295.0, 0 },
     { "DP_NS_PER_US", (double)(DP_NS_PER_US), 1000.0, 0.0, 4294967295.0, 0 },
@@ -1471,6 +1480,11 @@ static const prm_row_t k_param_rows[] = {
     { "DP_MON_WINDOW_US", (double)(DP_MON_WINDOW_US), 1000000.0, 0.0, 4294967295.0, 0 },
     { "DP_MON_FAULTS", (double)(DP_MON_FAULTS), 24.0, 0.0, 4294967295.0, 0 },
     { "DP_MON_TEXT", (double)(DP_MON_TEXT), 48.0, 0.0, 4294967295.0, 0 },
+    { "DP_MON_ID_TEXT", (double)(DP_MON_ID_TEXT), 24.0, 12.0, 256.0, 0 },
+    { "DP_MON_HEX_CHARS", (double)(DP_MON_HEX_CHARS), 3.0, 3.0, 3.0, 0 },
+    { "DP_MON_HEX_TEXT", (double)(DP_MON_HEX_TEXT), 40.0, 25.0, 256.0, 0 },
+    { "DP_MON_DEC_TEXT", (double)(DP_MON_DEC_TEXT), 200.0, 64.0, 1024.0, 0 },
+    { "DP_MON_FAULT_TEXT", (double)(DP_MON_FAULT_TEXT), 48.0, 16.0, 256.0, 0 },
     { "DP_JSON_CAP", (double)(DP_JSON_CAP), 262144.0, 0.0, 4294967295.0, 0 },
     { "DP_HASH_MUL", (double)(DP_HASH_MUL), 2654435761.0, 0.0, 4294967295.0, 0 },
     { "DT_ISA_T0_K", (double)(DT_ISA_T0_K), 288.15, -1.0e308, 1.0e308, 2 },
@@ -2320,6 +2334,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2265u
+#define PRM_ROWS 2279u
 
 #endif /* PARAMS_TABLE_H */
