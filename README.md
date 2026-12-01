@@ -680,8 +680,9 @@ make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
-make params     # regenerate the parameter headers and fault catalogues from params/ and faults/
-make params-check  # check them: in step with the databases, values in range, codes unique
+make params     # regenerate the parameter headers and fault catalogues from params/ and faults/,
+                # and the function names of the fault records (tools/gen_func_names.py)
+make params-check  # check them: in step with the databases and sources, values in range, codes unique
 make nosdl      # simulator and unit tests built without SDL3 (in build/nosdl), unit tests run
 ```
 

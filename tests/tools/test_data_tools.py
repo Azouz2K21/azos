@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of the parameter and fault catalogue tools (tools/azos_db.py, gen_params.py,
-gen_faults.py, import_params.py, import_faults.py, and the generated-file exemption of
-check_rules.py).
+gen_faults.py, gen_func_names.py, import_params.py, import_faults.py, and the generated-file
+exemption of check_rules.py).
 
 Each test builds a small repository in a temporary directory, so the real databases are not
 touched. Plain Python 3.6 or later, standard library only:
@@ -24,6 +24,7 @@ sys.path.insert(0, TOOLS)
 import azos_db as db  # noqa: E402
 import check_rules  # noqa: E402
 import gen_faults  # noqa: E402
+import gen_func_names  # noqa: E402
 import gen_params  # noqa: E402
 import import_faults  # noqa: E402
 import import_params  # noqa: E402
@@ -402,6 +403,75 @@ enum { AZOS_KERNEL_FAULTS(AZOS_FAULT_ENUM) AZOS_FLT_END_ };
         self.assertEqual([r[:4] for r in rows],
                          [("AZOS_FLT_ONE", "0x0001", "CAUTION", "First. Detail: ticks."),
                           ("AZOS_FLT_TWO", "0x0002", "FATAL", "Second.")])
+
+
+class GenFuncNamesTests(TempRepo):
+
+    FILES_H = """#define AZOS_FILE_TABLE(X)
+    X(AZOS_FILE_UNKNOWN, 0x0000u, "?")
+    X(AZOS_FILE_DEMO, 0x0040u, "apps/fcs/src/demo.c")
+    X(AZOS_FILE_GONE, 0x0041u, "apps/fcs/src/gone.c")
+"""
+    ADDED = """
+void added(void)
+{
+}
+"""
+    DEMO_C = """/* a comment with fake(int x) { */
+static const int k_tab[] =
+{
+    1, 2
+};
+
+/** Doc. */
+static azos_u16 helper(const azos_char *name,
+                       azos_size n)
+{
+    if (n) {
+        return 0u;
+    }
+    return 1u;
+}
+
+void fcs_proc_cbit(fcs_p2_t *p2)
+{
+    (void)helper("x", 0u);
+}
+"""
+
+    def setUp(self):
+        TempRepo.setUp(self)
+        self.write(gen_func_names.FILES_H, self.FILES_H)
+        self.write(gen_func_names.PARAMS_H, "#define AZOS_FAULT_NAME_MAX 64u")
+        self.write("apps/fcs/src/demo.c", self.DEMO_C)
+
+    def test_crc_is_the_kernel_name_crc(self):
+        # CRC-16/CCITT-FALSE check value, and the CRC the simulator shows for fcs_proc_cbit
+        self.assertEqual(gen_func_names.name_crc("123456789", 64), 0x29B1)
+        self.assertEqual(gen_func_names.name_crc("fcs_proc_cbit", 64), 0xE1E0)
+        self.assertEqual(gen_func_names.name_crc("", 64), gen_func_names.CRC_INIT)
+        self.assertEqual(gen_func_names.name_crc("a" * 70, 64), gen_func_names.name_crc("a" * 64, 64))
+
+    def test_functions_of_a_file(self):
+        self.assertEqual(gen_func_names.functions("apps/fcs/src/demo.c"), ["helper", "fcs_proc_cbit"])
+
+    def test_generates_table_and_check(self):
+        rc, out = run(gen_func_names.main, [])
+        self.assertEqual(rc, 0, out)
+        self.assertIn("gone.c (file 0x0041) not found", out)
+        js = self.read(gen_func_names.JS_PATH)
+        self.assertTrue(db.is_generated(js))
+        self.assertIn("  'apps/fcs/src/demo.c': {", js)
+        self.assertIn("    0xE1E0: 'fcs_proc_cbit',", js)
+        self.assertNotIn("k_tab", js)
+        self.assertNotIn("fake", js)
+        rc, out = run(gen_func_names.main, ["--check"])
+        self.assertEqual(rc, 0, out)
+        # a new function: the table is out of date
+        self.write("apps/fcs/src/demo.c", self.DEMO_C + self.ADDED)
+        rc, out = run(gen_func_names.main, ["--check"])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("out of date", out)
 
 
 class RulesTests(unittest.TestCase):

@@ -256,7 +256,10 @@ The static AZOS tables of every lane, read from its configuration (`sim/os_json.
   bytes (RAM, CODE, CONFIG) or checks; `detail` of the last failure.
 - `flog.latest`: the newest RAM fault records (at most 12), `nvm_latest` the newest records kept
   in non-volatile memory (at most 6; they survive a lane reset and carry only the CRC-16 of the
-  function name). `src` = lane << 12 | partition << 8 | process (partition 15: the module,
+  function name: `func` is empty). The ground station gives the name of such a record from its
+  `file` and `func_crc` with the table `groundstation/js/func_names.js`, generated from the
+  source files of the AZOS file table by `tools/gen_func_names.py` (`--check` in CI); a CRC
+  that is not in the table is shown as `crc 0x....`. `src` = lane << 12 | partition << 8 | process (partition 15: the module,
   process 255: none). Severities: `INFO`, `ADVISORY`, `CAUTION`, `WARNING`, `FATAL`.
 
 ### BIT view: `bit_config` (sent on connect)
