@@ -59,6 +59,7 @@ The script builds `build/azos_sitl`, starts it, and opens the ground station at
 | Space | Autopilot off |
 | M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
 | V | Camera: chase, cockpit, orbit, tower (mouse drag orbits, or looks around in the cockpit; wheel zooms) |
+| P | Cockpit view: glance at the panel (all five displays) and back; tap to toggle, or hold |
 
 The page must have focus for the inputs to be sent.
 
@@ -78,6 +79,7 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 | □ (X) | Acknowledge MASTER WARNING and MASTER CAUTION |
 | △ (Y) | Collective to 0.5, the hold detent |
 | R1 (RB) | Camera |
+| D-pad left | Cockpit view: glance at the panel and back |
 | D-pad up | Engine switches one step up: OFF, IDLE, FLY |
 | D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
 | OPTIONS (Menu) | Pause / resume |
@@ -521,8 +523,9 @@ simulator's web server at the CIGI host's address on port 8080 (`DisplayPort` in
 the simulator the screens stay dark and the IG asks again every 5 s; they are redrawn only while
 the camera is near the cockpit, and `-AzosDisplays=0` turns them off. The cockpit view rests 10 deg
 nose down, so the displays are in view (the lower CAS screen too at `ig fov 105`; the host's
-default 90 deg shows a little less). The ground station's cockpit camera rests 24 deg down and
-15 deg left, toward the panel centre, with a 64 deg vertical field of view.
+default 90 deg shows a little less). The ground station's cockpit camera rests straight ahead and
+12 deg down with a 64 deg vertical field of view; its P key (D-pad left) glances at the panel, 15 deg
+left and 24 deg down.
 
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials

@@ -6662,7 +6662,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 80 headers: 116 enumerations with 930 members. A member without a value in the source has the previous value plus one.
+Generated from 80 headers: 116 enumerations with 931 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -7930,7 +7930,8 @@ Generated from 80 headers: 116 enumerations with 930 members. A member without a
 | `PAD_ACT_PAUSE` | `4` | OPTIONS: pause or resume. |
 | `PAD_ACT_ENG_UP` | `5` | D-pad up: each engine switch one step up. |
 | `PAD_ACT_ENG_DOWN` | `6` | D-pad down held on the ground: each engine switch one step down. |
-| `PAD_ACT_COUNT` | `7` | Number of members (not a value) |
+| `PAD_ACT_GLANCE` | `7` | D-pad left: glance at the panel and back (ground station cockpit view). |
+| `PAD_ACT_COUNT` | `8` | Number of members (not a value) |
 
 **(unnamed `enum`)**: How the collective lever is flown.
 

@@ -143,6 +143,7 @@ export class ControllerPanel {
     this.msg = null;
     this.msgAt = 0;
     this.cam = null;
+    this.glance = null;
     this.rumbling = null; // actuator the page last rumbled
     this.browserRumble = storageGet('azos.gs.padRumble', '1') !== '0';
     if (!document.getElementById('pad-css')) document.head.append(h('style', { id: 'pad-css' }, CSS));
@@ -277,6 +278,11 @@ export class ControllerPanel {
     if (isNum(m.cam)) {
       if (this.cam !== null && m.cam !== this.cam && this.input.onCamera) this.input.onCamera();
       this.cam = m.cam;
+    }
+    // D-pad left on the native controller: glance at the panel, as in the browser
+    if (isNum(m.glance)) {
+      if (this.glance !== null && m.glance !== this.glance && this.input.onGlance) this.input.onGlance();
+      this.glance = m.glance;
     }
     if (this.visible) this._draw(m);
   }

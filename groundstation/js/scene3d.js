@@ -92,6 +92,9 @@ export class Scene3D {
     this.orbit = { az: CAMERA.ORBIT.AZ, el: CAMERA.ORBIT.EL, dist: CAMERA.ORBIT.DIST };
     this.chaseDist = CAMERA.CHASE.BACK;
     this.head = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, fov: CAMERA.FOV.COCKPIT };
+    // glance at the panel (cockpit): on = wanted, k = 0 (resting look) .. 1 (panel framing), the
+    // view where the last frame was drawn (yaw, pitch, fov), and the P key press (time, turned on)
+    this.glance = { on: false, k: 0, view: null, keyAt: null, keyOn: false };
     this.tower = null;
     this.towerZoom = 1;
     this.groundRef = 0; // m, simulator ground above the drawn ground (see update())
@@ -479,6 +482,7 @@ export class Scene3D {
       drag.moved += Math.abs(dx) + Math.abs(dy);
       if (this.mode === COCKPIT) {
         const C = CAMERA.COCKPIT;
+        this._glanceToHead(); // looking around from the panel view starts from it
         const k = C.DRAG * (this.head.fov / CAMERA.FOV.COCKPIT);
         // the head angles are from the resting look; the ranges from the nose
         this.head.tyaw = clamp(this.head.tyaw - dx * k, -C.YAW_RANGE - C.BASE_YAW, C.YAW_RANGE - C.BASE_YAW);
@@ -502,13 +506,17 @@ export class Scene3D {
         this.head.tyaw = 0;
         this.head.tpitch = 0;
         this.head.fov = CAMERA.FOV.COCKPIT;
+        this.glance.on = false;
       }
     });
     el.addEventListener('wheel', (e) => {
       e.preventDefault();
       const f = Math.exp(e.deltaY * CAMERA.WHEEL_ZOOM);
       if (this.mode === CHASE) this.chaseDist = clamp(this.chaseDist * f, ...CAMERA.CHASE.ZOOM);
-      else if (this.mode === COCKPIT) this.head.fov = clamp(this.head.fov * f, ...CAMERA.COCKPIT.FOV_RANGE);
+      else if (this.mode === COCKPIT) {
+        this._glanceToHead();
+        this.head.fov = clamp(this.head.fov * f, ...CAMERA.COCKPIT.FOV_RANGE);
+      }
       else if (this.mode === ORBIT) this.orbit.dist = clamp(this.orbit.dist * f, ...CAMERA.ORBIT.DIST_RANGE);
       else this.towerZoom = clamp(this.towerZoom * f, ...CAMERA.TOWER.ZOOM_RANGE);
     }, { passive: false });
@@ -536,7 +544,47 @@ export class Scene3D {
   setMode(m) {
     this.mode = clamp(m | 0, 0, CAM_MODES.length - 1);
     this.camInit = false;
+    if (this.mode !== COCKPIT) Object.assign(this.glance, { on: false, k: 0, view: null, keyAt: null });
     this._applyMode();
+  }
+
+  /** Cockpit view: glance at the panel (all five displays) or back to the resting look. */
+  toggleGlance() {
+    if (this.mode === COCKPIT) this.glance.on = !this.glance.on;
+    return this.glance.on;
+  }
+
+  /** The glance key (P) pressed or released: a tap toggles the glance; a press held longer than
+      GLANCE.HOLD_S that started it ends it on release. */
+  glanceKey(down) {
+    const G = this.glance;
+    if (down) {
+      if (this.mode !== COCKPIT) return;
+      G.keyAt = performance.now();
+      G.keyOn = this.toggleGlance();
+    } else if (G.keyAt !== null) {
+      if (G.keyOn && performance.now() - G.keyAt >= CAMERA.COCKPIT.GLANCE.HOLD_S * 1000) G.on = false;
+      G.keyAt = null;
+    }
+  }
+
+  /** Mouse look or zoom during a glance: the head takes the view where it is and the glance ends. */
+  _glanceToHead() {
+    const G = this.glance;
+    if (G.k <= 0 || !G.view) {
+      G.on = false;
+      return;
+    }
+    const C = CAMERA.COCKPIT;
+    const H = this.head;
+    H.yaw = H.tyaw = clamp(G.view.yaw - C.BASE_YAW, -C.YAW_RANGE - C.BASE_YAW, C.YAW_RANGE - C.BASE_YAW);
+    H.pitch = H.tpitch = clamp(G.view.pitch - C.BASE_PITCH, C.PITCH_RANGE[0] - C.BASE_PITCH, C.PITCH_RANGE[1] - C.BASE_PITCH);
+    H.fov = clamp(G.view.fov, ...C.FOV_RANGE);
+    Object.assign(G, { on: false, k: 0 });
+  }
+
+  get glancing() {
+    return this.mode === COCKPIT && this.glance.k > 0;
   }
 
   get modeName() {
@@ -582,16 +630,24 @@ export class Scene3D {
       fov = C.FOV.CHASE;
     } else if (this.mode === COCKPIT) {
       const H = this.head;
-      const k = 1 - Math.exp(-dt * C.COCKPIT.HEAD_RATE);
+      const CK = C.COCKPIT;
+      const k = 1 - Math.exp(-dt * CK.HEAD_RATE);
       H.yaw += (H.tyaw - H.yaw) * k;
       H.pitch += (H.tpitch - H.pitch) * k;
+      // glance at the panel: eases (smoothstep over GLANCE.TIME_S) from the head look to the panel framing
+      const G = this.glance;
+      G.k = clamp(G.k + (G.on ? dt : -dt) / CK.GLANCE.TIME_S, 0, 1);
+      const s = G.k * G.k * (3 - 2 * G.k);
+      const yaw = CK.BASE_YAW + H.yaw + (CK.GLANCE.YAW - CK.BASE_YAW - H.yaw) * s;
+      const pitch = CK.BASE_PITCH + H.pitch + (CK.GLANCE.PITCH - CK.BASE_PITCH - H.pitch) * s;
+      G.view = { yaw, pitch, fov: H.fov + (CK.GLANCE.FOV - H.fov) * s };
       this.heli.updateMatrixWorld();
       cam.position.copy(this.cockpit.eyeLocal(this._v[1]));
       this.heli.localToWorld(cam.position);
-      this._q.setFromAxisAngle(UP, (C.COCKPIT.BASE_YAW + H.yaw) * D2R);
-      this._q2.setFromAxisAngle(X_AXIS, (C.COCKPIT.BASE_PITCH + H.pitch) * D2R);
+      this._q.setFromAxisAngle(UP, yaw * D2R);
+      this._q2.setFromAxisAngle(X_AXIS, pitch * D2R);
       cam.quaternion.copy(this.heli.quaternion).multiply(this._q).multiply(this._q2);
-      fov = H.fov;
+      fov = G.view.fov;
       this.camInit = true;
     } else if (this.mode === ORBIT) {
       const o = this.orbit;
