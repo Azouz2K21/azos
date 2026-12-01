@@ -1,0 +1,203 @@
+/**
+ * @file actuator.h
+ * @brief Flight-control actuators and their Motor Control Electronics (verification environment).
+ *
+ * Four actuators, each with one MCE channel per flight-computer lane (docs/design/actuators-mce.md):
+ *
+ * - FWD, LEFT, RIGHT (swashplate): electro-hydraulic servo actuators. A dual tandem ram, one
+ *   half on each hydraulic system with a pressure-operated bypass valve, metered by a jam-tolerant
+ *   dual-slide main control valve driven directly by a linear force motor with three coils (a
+ *   direct-drive valve, DDV). Each coil is driven by one MCE channel through a PWM H-bridge.
+ * - TAIL: electromechanical actuator (EMA). A brushless motor with three independent winding sets,
+ *   each driven by one MCE channel through a three-phase inverter (modelled in the rotor d-q
+ *   frame, q axis), a gearbox and a ball screw.
+ *
+ * Each MCE channel receives its lane's command over the actuator bus (hal_mce_cmd_t), checks its
+ * freshness and check word, closes the position loop on its own ram LVDT, an inner loop on its own
+ * spool LVDT (DDV) or resolver speed (EMA), and the current loop, monitors itself and reports a
+ * status (hal_mce_status_t) to its lane. The channels of one actuator force-sum on the spool or
+ * motor shaft, so a disagreeing channel fights the others instead of being averaged.
+ *
+ * Not airborne software. Units SI unless stated; actuator positions normalised -1..1.
+ */
+#ifndef ACTUATOR_H
+#define ACTUATOR_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "hal.h"
+#include "heli.h"
+
+/** Actuators. */
+#define ACT_N 4
+/** MCE channels per actuator (one per lane). */
+#define ACT_CH 3
+
+/** Actuator technology. */
+typedef enum { ACT_KIND_EHSA = 0, ACT_KIND_EMA = 1 } act_kind_t;
+
+/** Injectable failures of one MCE channel (the "fault mce" command). */
+typedef enum {
+    MCE_F_COIL_OPEN = 0, /**< Coil (DDV) or winding set (EMA) open circuit. */
+    MCE_F_COIL_SHORT,    /**< Short across the coil or winding terminals. */
+    MCE_F_STUCK_ON,      /**< Power stage stuck on at full supply voltage (runaway drive). */
+    MCE_F_HALT,          /**< MCE processor halted. */
+    MCE_F_BUS,           /**< MCE lost its actuator bus (no commands in, no status out). */
+    MCE_F_LVDT,          /**< One secondary winding of the ram LVDT open. */
+    MCE_F_ISENSE,        /**< Bias on the control current sensor. */
+    MCE_F_OVERTEMP,      /**< Power-stage cooling lost: electronics heat up. */
+    MCE_F_COUNT
+} mce_fault_id_t;
+
+/** Injected failures of one MCE channel. */
+typedef struct {
+    bool on[MCE_F_COUNT];  /**< Failure present, by mce_fault_id_t. */
+    double isense_bias;    /**< Current sensor bias, A. */
+    double overtemp_rate;  /**< Electronics heating rate, K/s. */
+} mce_fault_t;
+
+/** One MCE channel: its electronics, coil and firmware. */
+typedef struct {
+    /* electronics and coil (plant) */
+    bool powered;         /**< Channel supply on (the lane's power). */
+    double i;             /**< Coil branch current, A. */
+    double i_b;           /**< Power-stage output current, A. */
+    double v_b;           /**< Power-stage output voltage, V. */
+    double i_peak;        /**< Largest |i_b| in the present cycle, A. */
+    double vbus;          /**< Supply voltage, V. */
+    double t_coil;        /**< Coil temperature, deg C. */
+    double t_elec;        /**< Electronics temperature, deg C. */
+    bool isolated;        /**< Power stage isolated (supply switch open, bridge off). */
+    bool k_driven;        /**< This step: bridge driving the coil. */
+    double k_vfac, k_rth, k_rt, k_decay; /**< This step: Thevenin voltage factor and resistance,
+                                              total loop resistance, R-L decay per substep. */
+    double k_grt, k_grds; /**< This step: 1 / k_rt and 1 / switch resistance, S. */
+    double lvdt_a;        /**< Ram LVDT secondary A after demodulation (normalised, sum 1). */
+    double lvdt_b;        /**< Ram LVDT secondary B after demodulation. */
+    double lvdt_cal;      /**< Calibration offset of this channel's ram LVDT, normalised. */
+    double inner_cal;     /**< Calibration offset of this channel's spool LVDT, rated openings. */
+    /* firmware */
+    uint8_t state;        /**< HAL_MCE_ST_*. */
+    uint32_t bit;         /**< HAL_MCE_BIT_* word. */
+    double halt_t;        /**< Time since the processor halted, s. */
+    bool have_cmd;        /**< A command was accepted since the last self-test. */
+    uint8_t last_seq;     /**< Sequence number of the last command seen. */
+    double cmd_age;       /**< Time since the last accepted command, s. */
+    uint8_t bad;          /**< Consecutive invalid commands. */
+    bool cmd_engage;      /**< Engage request of the last accepted command. */
+    bool cmd_reset;       /**< Reset request of the last accepted command. */
+    bool discrete;        /**< Lane engage discrete closed. */
+    double pos_cmd;       /**< Position command tracked, normalised. */
+    double pos_meas;      /**< Ram LVDT reading, normalised. */
+    double inner_dem;     /**< Spool demand (rated openings) or speed demand (rad/s). */
+    double inner_meas;    /**< Last spool reading (rated openings) or speed (rad/s). */
+    double vel_f;         /**< Filtered spool velocity, rated openings/s. */
+    double i_dem;         /**< Current demand, A (dither included). */
+    double i_ctl;         /**< Control current sensor reading, A. */
+    double i_mon;         /**< Monitor current sensor reading, A. */
+    double cur_f;         /**< Reported current: control sensor filtered over a dither period, A. */
+    double integ;         /**< Current-loop integrator, V. */
+    double v_cmd;         /**< Bridge voltage demand, V. */
+    double test_t;        /**< Time into the self-test, s. */
+    double test_imax;     /**< Largest current seen in the self-test pulse, A. */
+    double dither_t;      /**< Dither phase time, s. */
+    double iabs_f;        /**< Filtered |current|, A. */
+    double idem_f;        /**< Filtered |current demand|, A. */
+    double isense_f;      /**< Filtered control - monitor current, A. */
+    double r_num;         /**< Resistance estimator: filtered (v - back-EMF) i. */
+    double r_den;         /**< Resistance estimator: filtered i^2. */
+    double on_t;          /**< Time since the power stage was enabled, s. */
+    double jam_ref;       /**< Ram position when the jam condition began, normalised. */
+    double tm_lvdt, tm_open, tm_short, tm_isense, tm_oc, tm_vout, tm_temp, tm_jam; /**< Persistence timers, s. */
+    double iccl_age[ACT_CH]; /**< Time since the heartbeat of each channel on the intra-actuator link, s. */
+    uint16_t seq;         /**< Status counter. */
+    hal_mce_status_t st;  /**< Status as last sent. */
+} mce_chan_t;
+
+/** One actuator. */
+typedef struct {
+    act_kind_t kind;      /**< Technology. */
+    double x;             /**< Ram (rod) position, normalised. */
+    double xdot;          /**< Ram speed, normalised 1/s. */
+    double load;          /**< External load along the rod, N (positive pushes towards extension). */
+    double azimuth;       /**< Position of the servo round the swashplate, rad (vibratory load phase). */
+    /* EHSA */
+    double xs;            /**< Primary slide position (metering opening), m. */
+    double vs;            /**< Primary slide speed, m/s. */
+    double xsec;          /**< Secondary slide displacement, m. */
+    double xj;            /**< Primary slide opening relative to the secondary when it jammed, m. */
+    bool spool_jammed;    /**< The primary slide is jammed in the secondary. */
+    bool bypass[HAL_HYD]; /**< Bypass valve of each half open. */
+    double dp[HAL_HYD];   /**< Load pressure of each half, bar. */
+    /* EMA */
+    double w;             /**< Motor speed, rad/s. */
+    mce_chan_t ch[ACT_CH]; /**< MCE channels. */
+    bool f_spool_jam;     /**< Injected: primary spool jam (EHSA). */
+    bool f_bypass[HAL_HYD]; /**< Injected: bypass valve stuck open (EHSA). */
+    mce_fault_t cf[ACT_CH]; /**< Injected channel failures. */
+} act_unit_t;
+
+/** Hook for an LVDT error model: returns the reading given the ideal reading (normalised). */
+typedef double (*act_lvdt_hook_t)(void *ctx, int act, int chan, double reading);
+
+/** All actuators. */
+typedef struct {
+    act_unit_t u[ACT_N];      /**< Actuators. */
+    double psi_rotor;         /**< Main-rotor azimuth, rad (vibratory loads). */
+    uint32_t rng;             /**< Random state (sensor noise). */
+    act_lvdt_hook_t lvdt_hook; /**< Optional LVDT error model (sensor-noise package), or NULL. */
+    void *lvdt_hook_ctx;      /**< Its context. */
+    hal_act_cmd_t cmd[ACT_CH]; /**< Latest actuator-bus command register of each lane. */
+    bool discrete[ACT_CH];    /**< Engage discrete of each lane. */
+} act_sys_t;
+
+/** Names of the injectable channel failures, by mce_fault_id_t ("coil_open", ...). */
+extern const char *const act_mce_fault_names[MCE_F_COUNT];
+/** Names of the MCE channel states, by HAL_MCE_ST_*. */
+extern const char *const act_mce_state_names[4];
+
+/** Set up the actuators (technology, sensor calibration offsets from seed). */
+void act_sys_init(act_sys_t *s, uint32_t seed);
+/** Power-up of every MCE at the given positions: self-test, no injected failure. */
+void act_sys_reset(act_sys_t *s, const double pos[ACT_N]);
+/** Remove every injected actuator and MCE failure. */
+void act_faults_clear(act_sys_t *s);
+/** Latest command register, engage discrete and power of a lane (input of its MCE channels). */
+void act_sys_command(act_sys_t *s, uint8_t lane, const hal_act_cmd_t *cmd, bool discrete, bool powered);
+/**
+ * One world step: MCE firmware, electronics, valve, ram and motor dynamics, rotor loads. Writes
+ * the ram positions to h->act. Hydraulic pressures come from h->hyd; jam and slow faults from
+ * in->act_fault.
+ */
+void act_sys_step(act_sys_t *s, heli_t *h, const heli_in_t *in, double dt);
+/** Status a lane receives from its channel of an actuator; false when none arrives (unpowered or
+    halted MCE, or bus lost), and the lane keeps its last one. */
+bool act_sys_status(const act_sys_t *s, uint8_t lane, uint8_t act, hal_mce_status_t *out);
+/** Force fight of an actuator: half the spread of the driving channels' currents (each
+    channel's force is proportional to its current), percent of one channel's rated current;
+    0 with fewer than two channels driving. */
+double act_force_fight_pct(const act_unit_t *u);
+/** Rated current of a channel of the actuator, A. */
+double act_rated_current(const act_unit_t *u);
+/** Standard normal random number (fast approximation) from the actuator generator. */
+double act_gauss(act_sys_t *s);
+/** Uniform random number of zero mean and unit variance (cheapest noise, per sample). */
+double act_uniform(act_sys_t *s);
+
+/* MCE firmware (sim/mce.c), an implementation independent of the flight software. */
+
+/** CRC check word of a command, as the MCE computes it (HAL_MCE_CMD_BYTES serialisation). */
+uint32_t mce_cmd_check(uint8_t act, uint8_t lane, const hal_mce_cmd_t *c);
+/** CRC check word of a status, as the MCE computes it (HAL_MCE_STATUS_BYTES serialisation). */
+uint32_t mce_status_check(uint8_t act, uint8_t lane, const hal_mce_status_t *st);
+/** Power-up (or reset) of a channel: self-test, latches cleared. */
+void mce_power_up(mce_chan_t *c);
+/** Firmware cycle of channel k (1.6 kHz): command, sensors, outer loop, monitors, state. */
+void mce_cycle(act_sys_t *s, uint8_t a, uint8_t k, double dt);
+/** Inner loops of channel k (each substep): spool or speed loop and current loop. */
+void mce_inner(act_sys_t *s, uint8_t a, uint8_t k, double dt);
+/** Fill the status of channel k after the cycle. */
+void mce_status(act_sys_t *s, uint8_t a, uint8_t k);
+
+#endif /* ACTUATOR_H */

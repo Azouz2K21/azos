@@ -30,8 +30,8 @@ identity):
 
 | Component | Directory | Role | DAL |
 |---|---|---|:-:|
-| AZOS kernel | `kernel/` | time-triggered, partitioned executive in the style of ARINC 653: static schedule, tick windows, sampling and queuing ports, health monitor, watchdog, integrity checks | A |
-| Processor port | `ports/host/` | clock, watchdog and reset services for a desktop host | A |
+| AZOS kernel | `kernel/` | time-triggered, partitioned executive in the style of ARINC 653: static schedule tables and module schedules, tick windows, memory regions with an MPU hook, sampling and queuing ports, health monitor, central fault log with an NVM copy, continuous BIT, watchdog, stack and processor-time monitoring, integrity checks | A |
+| Processor port | `ports/host/` | clock, watchdog and reset services for a desktop host, and software models of the MPU, stack painting, code image, NVM window, reference clock and trap counter | A |
 | HAL | `hal/include/hal.h`, `hal/sitl/` | device interface; software-in-the-loop implementation | A |
 | P0 FCS | `apps/fcs/src`, `apps/fcs/lanes` | sensor voting, navigation, modes, guidance, control laws, output voting and lane monitoring | A |
 | P1 ENGINE | `apps/fcs/src/fcs_engine.c` | engine start, fuel control, rotor speed governing, limits, failure detection | A |
@@ -51,17 +51,20 @@ dynamic memory and no recursion, and its only interrupt entry point is the timer
 - **Partitioning (DO-178C 2.4.1).** Software of levels A, B and D shares one processor, so the
   claim that P2 and P3 cannot affect P0 and P1 rests on partitioning. AZOS provides time
   partitioning (fixed tick windows, execution budgets, watchdog on the release sequence) and
-  partitioning at the port interface (a partition may use only its configured ports). It does
-  **not** provide hardware memory protection: on the host port all partitions share one
-  address space and the separation of partition data (`p0` to `p3` in `fcs_lane_t`) is a
-  design rule checked by review, not enforced. A real target needs an MPU or MMU and a
-  partitioning analysis; this is an open issue (section 9).
+  partitioning at the port interface (a partition may use only its configured ports). Since
+  kernel 1.1.0 it also defines space partitioning: each partition's data is a configured memory
+  region (`p0` to `p3` in `fcs_lane_t`), every port service checks the caller's buffers against
+  the regions (HLR-AZOS-037), and the port is asked to program its MPU for a partition each time
+  one is entered (HLR-AZOS-036). The host port has no MPU: it records the regions and answers
+  checks in software, so the partitions still share one address space without hardware
+  enforcement. A real target needs an MPU or MMU behind that hook and a partitioning analysis;
+  this is an open issue (section 9).
 - **Dissimilarity.** The three control-law implementations are dissimilar (floating point,
   Q16.16 fixed point, state space with trapezoidal integration). No credit is taken for this
   dissimilarity in the software level; it is an additional design measure.
 - **Previously developed and library code.** The airborne code uses the C library functions
   `memset`, `memcpy`, `strcmp`, `strlen`, `sinf`, `cosf`, `tanf`, `sqrtf`, `atan2f` and
-  `fmodf` of the compiler's run-time library. That library code is part of the executable and will need its own
+  `fmodf` of the compiler's run-time library (the kernel uses only `memset` and `memcpy`). That library code is part of the executable and will need its own
   verification or replacement for a real target.
 - **Parameter data.** None. All configuration is compiled in.
 - **Target hardware.** None yet. The software runs on a desktop host under the simulator; the
@@ -108,7 +111,8 @@ held at the points named in the SDP transition criteria.
 
 ## 9 Open issues
 
-1. No hardware memory protection; partitioning analysis not performed.
+1. No hardware memory protection (the MPU hook is modelled in software on the host port);
+   partitioning analysis not performed.
 2. Data flows from lower-level partitions into level A partitions (P2 to P0 and P1) need a
    safety justification or a higher level for the sending function (see FHA.md section 5).
 3. No target hardware; worst-case execution time not analysed. Budgets are monitored, but the

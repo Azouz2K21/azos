@@ -7,20 +7,35 @@
  *    `sw maint ON|OFF`, `sw law AUTO|DIRECT`, `sw lane A|B|C ON|OFF`,
  *    `sel hdg|alt|spd <v>`, `sel wp <n> <e>`.
  *  - Faults: `fault <sensor> <lane> <mode> [value]`, `fault lane <lane> none|halt|hardover|babble`,
+ *    `fault os <lane> trap|cpu [check]` (AZOS trap or failed processor check),
  *    `fault eng 1|2 none|flameout|blowout|hotstart|hungstart`, `fault hyd 1|2 none|fail`,
  *    `fault act fwd|left|right|tail none|jam|slow`, `fault tr drive|none`, `fault random`,
- *    `fault clear`. Raw sensors: `fault pitot <lane> none|blocked|blocked_sealed|heater|water`
+ *    `fault clear` (also removes bus faults). Drive train, oil and fuel (drivetrain.h):
+ *    `fault fuel 1|2 pump|xfer|filter|starve|none`, `fault fuel main leak [kg/h]|none`,
+ *    `fault oil 1|2 leak|hot|none`, `fault oil mgb loss|none`,
+ *    `fault chip eng1|eng2|mgb|tgb on|none`, `fault freewheel 1|2 slip|none`,
+ *    `fault vib mr|tr on|none`.
+ *    Raw sensors: `fault pitot <lane> none|blocked|blocked_sealed|heater|water`
  *    (blocked: ram inlet blocked, drain open; blocked_sealed: drain blocked too),
  *    `fault static <lane> none|blocked`, `fault tat <lane> none|heater|open|stuck`,
  *    `fault mag <lane> none|stuck|bias|invalid`, `fault imu_hw <lane> none|status|overtemp|selftest`.
  *  - Sensor noise: `noise off|nominal|high`, `noise <group>|all <scale 0..10>` (groups imu, ahrs,
  *    air, radalt, gnss, incept, lvdt, nr, eng, hyd, btn, vib, mag, tat), `noise seed <n>`.
+ *  - Buses: `bus <bus> <lane> <fault> [value]` with bus ahrs|adc|ra|gnss|wrap|can|ccdl|imu|ain|
+ *    mag|i2c|board|din and fault none|ber|drop|babble|stuck|label|ssm|sdi|off|busoff|crc|rci|dlc|
+ *    echo|nack|temp|volt|current|fram|switch (see docs/icd/ground-station-protocol.md),
+ *    `bus clear`, `bus watch <lane>|off` (bus monitor stream).
  *  - Weather: `env wind <from deg> <m/s> <turbulence 0..1>`, `env shear <exponent>` (power law
  *    from 10 m to 300 m),
  *    `env gust <peak m/s> <mean interval s>`, `env temp <deg C>`, `env elev <m>`,
  *    `env vis <m>`, `env cloud <base m> <cover 0..1>`, `env rain <0..1>`, `env time <hour>`,
  *    `env microburst <n> <e> [radius] [downdraft]`, `env microburst ahead <distance m>
- *    [radius] [downdraft]`, `env microburst off`, `env preset <name>`, `env reset`.
+ *    [radius] [downdraft]`, `env microburst off`, `env preset <name>`, `env reset`,
+ *    `env fuel <kg>` (fuel on board now and at the next start; full tanks after `env reset` and
+ *    at the start of a scenario without it).
+ *  - Real world: `geo origin <lat> <lon> <elev m> [name]` (origin of north and east, field
+ *    elevation, terrain grid from the terrain folder when one matches; the aircraft is reset on
+ *    the ground at the origin), `geo terrain <file>|off`.
  *  - Time: `at <s> <command>`, `at <s1>..<s2> <command>` (random time in the window),
  *    `at clear`.
  *  - Start: `start ground|ground_run|air [n=] [e=] [height=] [hdg=] [speed=] [vs=]` (speed is

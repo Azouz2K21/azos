@@ -272,10 +272,10 @@ lane that restarts takes the voted values, so it re-engages without a miscompare
 
 | Monitor | Declared when | Fault |
 |---|---|---|
-| Airspeed | Measured minus (GNSS velocity − wind) along the heading differs by more than 10 m/s for 3 s (checked above 20 m/s; the wind is frozen while the difference exceeds 5 m/s) | `FLT_AIRSPEED_UNREL` (116) |
-| Pressure altitude | Pressure altitude − bias − GNSS altitude exceeds 60 m for 5 s | `FLT_BARO_ALT_UNREL` (117) |
-| Pressure vertical speed | Differs from the GNSS vertical speed by more than 3 m/s + 20 % of it for 5 s | `FLT_BARO_VS_UNREL` (118) |
-| Heading | Magnetic heading (tilt-compensated, 2.6° E declination) differs from the AHRS heading by more than 10° for 5 s (checked below 40° of bank and pitch) | `FLT_HDG_DISAGREE` (119) |
+| Airspeed | Measured minus (GNSS velocity − wind) along the heading differs by more than 10 m/s for 3 s (checked above 20 m/s; the wind is frozen while the difference exceeds 5 m/s) | `FLT_AIRSPEED_UNREL` (216) |
+| Pressure altitude | Pressure altitude − bias − GNSS altitude exceeds 60 m for 5 s | `FLT_BARO_ALT_UNREL` (217) |
+| Pressure vertical speed | Differs from the GNSS vertical speed by more than 3 m/s + 20 % of it for 5 s | `FLT_BARO_VS_UNREL` (218) |
+| Heading | Magnetic heading (tilt-compensated, 2.6° E declination) differs from the AHRS heading by more than 10° for 5 s (checked below 40° of bank and pitch) | `FLT_HDG_DISAGREE` (219) |
 
 Each declaration clears after 10 s of agreement.
 
@@ -286,25 +286,25 @@ it.
 
 | Code | Name | Detection |
 |---:|---|---|
-| 100 | `FLT_SENSOR_INVALID` | Invalid indication persisted (detail = group × 16 + lane) |
-| 101 | `FLT_IMU_STATUS` | IMU status word: saturation or BIT fail |
-| 102 | `FLT_IMU_TEMP` | IMU outside −40 to 85 °C for 1 s |
-| 103 | `FLT_IMU_STUCK` | Raw IMU identical for 100 ms while the vote changes |
-| 104 | `FLT_IMU_SELFTEST` | IMU self-test failed |
-| 105 | `FLT_PRESS_RANGE` | Raw static or impact pressure out of range for 100 ms |
-| 106 | `FLT_PITOT_HEAT` | Pitot heater current below 1 A for 2 s |
-| 107 | `FLT_TAT_HEAT` | TAT heater current below 1 A for 2 s |
-| 108 | `FLT_TAT_RANGE` | TAT outside −70 to 100 °C |
-| 109 | `FLT_TAT_MISCOMPARE` | TAT more than 5 °C from the others for 10 s |
-| 110 | `FLT_MAG_RANGE` | Field strength more than 30 % off for 1 s |
-| 111 | `FLT_MAG_STUCK` | Raw field identical for 1 s while the vote changes |
-| 112 | `FLT_COND_FILTER` | Non-finite filter output; the filter is reset |
-| 113 | `FLT_NOTCH_SCHED` | NR invalid; the notch is not scheduled |
-| 114 | `FLT_INCEPT_SPIKE` | More than 8 inceptor spikes in 1 s |
-| 115 | `FLT_BTN_STUCK` | Button held for 5 s |
-| 116 to 119 | air data and heading | See §4 |
-| 120 | `FLT_NAV_GNSS_REJECT` | GNSS rejected by the gate for 1 s |
-| 121 | `FLT_NAV_RESET` | Navigation filter diverged and was reset |
+| 200 | `FLT_SENSOR_INVALID` | Invalid indication persisted (detail = group × 16 + lane) |
+| 201 | `FLT_IMU_STATUS` | IMU status word: saturation or BIT fail |
+| 202 | `FLT_IMU_TEMP` | IMU outside −40 to 85 °C for 1 s |
+| 203 | `FLT_IMU_STUCK` | Raw IMU identical for 100 ms while the vote changes |
+| 204 | `FLT_IMU_SELFTEST` | IMU self-test failed |
+| 205 | `FLT_PRESS_RANGE` | Raw static or impact pressure out of range for 100 ms |
+| 206 | `FLT_PITOT_HEAT` | Pitot heater current below 1 A for 2 s |
+| 207 | `FLT_TAT_HEAT` | TAT heater current below 1 A for 2 s |
+| 208 | `FLT_TAT_RANGE` | TAT outside −70 to 100 °C |
+| 209 | `FLT_TAT_MISCOMPARE` | TAT more than 5 °C from the others for 10 s |
+| 210 | `FLT_MAG_RANGE` | Field strength more than 30 % off for 1 s |
+| 211 | `FLT_MAG_STUCK` | Raw field identical for 1 s while the vote changes |
+| 212 | `FLT_COND_FILTER` | Non-finite filter output; the filter is reset |
+| 213 | `FLT_NOTCH_SCHED` | NR invalid; the notch is not scheduled |
+| 214 | `FLT_INCEPT_SPIKE` | More than 8 inceptor spikes in 1 s |
+| 215 | `FLT_BTN_STUCK` | Button held for 5 s |
+| 216 to 219 | air data and heading | See §4 |
+| 220 | `FLT_NAV_GNSS_REJECT` | GNSS rejected by the gate for 1 s |
+| 221 | `FLT_NAV_RESET` | Navigation filter diverged and was reset |
 
 ## 6. Verification and results
 
@@ -375,19 +375,19 @@ full-lever climb case skips the engagement check.
 
 | Fault injected | Code | Detected after | Limit |
 |---|---:|---:|---:|
-| IMU status word BIT fail (lane A) | 101 | 0.02 s | 1 s |
-| IMU self-test failed (lane B) | 104 | 0.02 s | 1 s |
-| IMU over-temperature, ramp 0.5 °C/s from about 45 °C (lane C) | 102 | 80.0 s (1 s after crossing 85 °C) | 150 s |
-| Pitot heater failed (lane A) | 106 | 2.02 s | 5 s |
-| TAT probe heater failed (lane B) | 107 | 2.02 s | 5 s |
-| TAT probe open circuit (lane C) | 108 | 0.02 s | 1 s |
-| TAT probe stuck, then outside air +20 °C (lane A, reported by lane B) | 109 | 10.6 s | 60 s |
-| Magnetometer invalid (lane A) | 100 (detail 160) | 1.01 s | 3 s |
-| Magnetometer frozen, in a turn (lane B) | 111 | 3.21 s | 10 s |
-| Common 5 µT magnetometer bias, all lanes | 119 | 5.03 s | 20 s |
-| All pitot inlets blocked | 116 | 3.92 s | 20 s |
-| All static ports blocked, full-lever climb (7.5 m/s) | 118 | 5.68 s | 20 s |
-| All static ports blocked, ALT 300 to 500 m | 117 | 29.9 s | 90 s |
+| IMU status word BIT fail (lane A) | 201 | 0.02 s | 1 s |
+| IMU self-test failed (lane B) | 204 | 0.02 s | 1 s |
+| IMU over-temperature, ramp 0.5 °C/s from about 45 °C (lane C) | 202 | 80.0 s (1 s after crossing 85 °C) | 150 s |
+| Pitot heater failed (lane A) | 206 | 2.02 s | 5 s |
+| TAT probe heater failed (lane B) | 207 | 2.02 s | 5 s |
+| TAT probe open circuit (lane C) | 208 | 0.02 s | 1 s |
+| TAT probe stuck, then outside air +20 °C (lane A, reported by lane B) | 209 | 10.6 s | 60 s |
+| Magnetometer invalid (lane A) | 200 (detail 160) | 1.01 s | 3 s |
+| Magnetometer frozen, in a turn (lane B) | 211 | 3.21 s | 10 s |
+| Common 5 µT magnetometer bias, all lanes | 219 | 5.03 s | 20 s |
+| All pitot inlets blocked | 216 | 3.92 s | 20 s |
+| All static ports blocked, full-lever climb (7.5 m/s) | 218 | 5.68 s | 20 s |
+| All static ports blocked, ALT 300 to 500 m | 217 | 29.9 s | 90 s |
 
 Each detection time is the persistence plus the time the condition takes to build up. For the
 TAT probe, the outside air has to warm past the 5 °C threshold first. For the static ports,

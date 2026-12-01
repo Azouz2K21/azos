@@ -346,7 +346,7 @@ void sensors_common(world_t *w)
         S->gn_truth[3] = h->vel_ned[0];
         S->gn_truth[4] = h->vel_ned[1];
         S->gn_truth[5] = h->vel_ned[2];
-        S->gn_agl = heli_height(h);
+        S->gn_agl = heli_height(h) - world_ground(w, h->pos[0], h->pos[1]);
     }
 }
 
@@ -713,7 +713,7 @@ static void radalt_model(world_t *w, uint8_t i, double t)
     sens_lane_t *L = &w->sens.lane[i];
     hal_sitl_io_t *io = &w->lane[i].io;
     const heli_t *h = &w->heli;
-    double alt = heli_height(h);
+    double alt = heli_height(h) - world_ground(w, h->pos[0], h->pos[1]); /* above the terrain */
     double cc = cos(h->phi) * cos(h->theta);
     double hr = fmax(0.0, (alt - NZP_RA_SKID) / ((cc > NZP_RA_COS_MIN) ? cc : NZP_RA_COS_MIN));
     double att = fmax(fabs(h->phi), fabs(h->theta));
@@ -826,7 +826,7 @@ static void engine_model(world_t *w, uint8_t i, double t)
             tot = L->tot_f[e] * (1.0 + ec * NZP_TOT_CAL * L->u_tot_cal[e]) +
                   ec * (NZP_TOT_CJC * L->u_tot_cjc[e] + NZP_TOT_CJC_TC * (L->t_bay - NZP_T_CAL_C)) +
                   er * NZP_TOT_WHITE * nz_gauss(r);
-            oil = h->eng[e].oil + er * NZP_OIL_WHITE * nz_gauss(r);
+            oil = w->dt.oil_press[e] + er * NZP_OIL_WHITE * nz_gauss(r); /* drive-train oil model */
             L->eng_out[e].tot = (float)(on ? nz_quant(tot, NZP_TOT_LSB) : tot);
             L->eng_out[e].oil_press = (float)(on ? nz_quant(oil, NZP_OIL_LSB) : oil);
         }

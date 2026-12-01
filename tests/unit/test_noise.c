@@ -19,6 +19,10 @@
 #include "ut.h"
 #include "world.h"
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846 /* not in strict C99 <math.h> (glibc) */
+#endif
+
 /* ---- Helpers ---------------------------------------------------------------------------------- */
 
 /** Overlapping Allan deviation of x[0..n) for clusters of m samples (IEEE Std 952, eq. C.7). */

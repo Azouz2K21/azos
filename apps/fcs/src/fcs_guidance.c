@@ -4,10 +4,11 @@
  */
 #include <math.h>
 
+#include "fcs_envelope_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
-#define DETENT 0.05f            /**< Collective detent half-width. */
+#define DETENT FCS_LEVER_DETENT /**< Collective detent half-width. */
 #define TRC_VX_MAX 18.0f        /**< Full-stick forward speed command, m/s. */
 #define TRC_VY_MAX 8.0f         /**< Full-stick lateral speed command, m/s. */
 #define VEL_ACC_LIM 2.0f        /**< Velocity-command acceleration limit, m/s^2. */
@@ -17,10 +18,10 @@
 #define VINT_MAX 2.5f           /**< Velocity integrator limit, m/s^2. */
 #define KPOS 0.35f              /**< Position hold gain, 1/s. */
 #define POS_VMAX 5.0f           /**< Position hold speed limit, m/s. */
-#define THETA_LIM_TRC (20.0f * FCS_D2R) /**< Pitch limit at low speed. */
-#define THETA_LIM_FWD (25.0f * FCS_D2R) /**< Pitch limit in forward flight. */
-#define PHI_LIM_TRC (20.0f * FCS_D2R)   /**< Bank limit at low speed. */
-#define PHI_LIM_FWD (35.0f * FCS_D2R)   /**< Bank limit in forward flight. */
+#define THETA_LIM_TRC FCS_ENV_THETA_LIM_TRC /**< Pitch limit at low speed. */
+#define THETA_LIM_FWD FCS_ENV_THETA_LIM_FWD /**< Pitch limit in forward flight. */
+#define PHI_LIM_TRC FCS_ENV_PHI_LIM_TRC     /**< Bank limit at low speed. */
+#define PHI_LIM_FWD FCS_ENV_PHI_LIM_FWD     /**< Bank limit in forward flight. */
 #define PHI_HDG_LIM (20.0f * FCS_D2R)   /**< Bank used for heading hold. */
 #define SPD_MAX 75.0f           /**< Largest speed reference, m/s. */
 #define SPD_ACC_STICK 2.5f      /**< Speed beep rate at full stick, m/s^2. */
@@ -30,8 +31,8 @@
 #define R_HDG_LIM (20.0f * FCS_D2R)     /**< Yaw rate used for heading hold. */
 #define R_PEDAL (30.0f * FCS_D2R)       /**< Full-pedal yaw rate. */
 #define R_PEDAL_FWD (10.0f * FCS_D2R)   /**< Full-pedal yaw rate in forward flight. */
-#define CLIMB_MAX 7.5f          /**< Full-lever climb rate, m/s. */
-#define DESC_MAX 5.0f           /**< Full-down-lever descent rate, m/s. */
+#define CLIMB_MAX FCS_LEVER_CLIMB_MAX /**< Full-lever climb rate, m/s. */
+#define DESC_MAX FCS_LEVER_DESC_MAX   /**< Full-down-lever descent rate, m/s. */
 #define K_ALT 0.6f              /**< Altitude hold gain, 1/s. */
 #define ALT_RATE_LIM 3.0f       /**< Altitude capture rate limit, m/s. */
 #define AUTO_TO_HEIGHT 10.0f    /**< Automatic take-off hover height, m. */
@@ -458,8 +459,10 @@ static void protections(fcs_p0_t *p0)
  *      forward speed the pitch command shall be at least 12 deg nose up (flare).
  * @llr LLR-FCS-GUI-022 The hover phase shall be HOLD while HOVER is engaged in flight with
  *      position hold, DECEL while HOVER is engaged in flight without it, and NONE otherwise.
+ * @llr LLR-FCS-GUI-023 After the collective protections, guidance shall compute this lane's
+ *      tactile cues (LLR-FCS-CUE-001).
  * @trace HLR-FCS-032, HLR-FCS-033, HLR-FCS-034, HLR-FCS-039, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044,
- *        HLR-FCS-048
+ *        HLR-FCS-048, HLR-FCS-190
  */
 void fcs_proc_guidance(void *arg)
 {
@@ -539,4 +542,5 @@ void fcs_proc_guidance(void *arg)
     }
     p0->guid_fwd_prev = p0->fwd_mode;
     protections(p0);
+    fcs_cue_compute(p0);
 }

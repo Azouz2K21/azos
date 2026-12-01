@@ -53,7 +53,12 @@
   <section id="view3d">
     <div id="gl-host"></div>
     <div id="hud3d" class="hud"></div>
-    <button id="cam-btn" class="btn sm" title="Cycle camera (V). Drag to orbit, wheel to zoom.">CAM: CHASE</button>
+    <div id="view-tools">
+      <button id="snd-btn" class="btn sm" title="Sound on/off (sound starts with the first click or key press on the page)">SND: CLICK</button>
+      <input id="snd-vol" type="range" min="0" max="1" step="0.05" title="Volume">
+      <select id="gfx-q" title="Graphics quality (antialiasing and paint changes apply after a reload)"></select>
+      <button id="cam-btn" class="btn sm" title="Cycle camera (V): chase, cockpit, orbit, tower. Drag to orbit (to look around in the cockpit), wheel to zoom.">CAM: CHASE</button>
+    </div>
     <canvas id="input-ind" title="Pilot inceptors: filled = sent by this page, hollow = received by the FCS"></canvas>
     <div id="crash-banner" hidden>
       <div class="crash-title">CRASHED</div>
