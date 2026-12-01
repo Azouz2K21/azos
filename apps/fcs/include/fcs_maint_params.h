@@ -28,14 +28,14 @@
 /**
  * Fault-log header marker.
  *
- * "AZFL". Layout. Source: assumed. Status: assumed.
+ * "AZFL". Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
  */
 #define LOG_MAGIC 0x4C465A41u
 
 /**
  * Fault-log format version: 2, byte-wise records with 16-bit fault codes.
  *
- * Layout. Source: assumed. Status: assumed.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
  */
 #define LOG_VERSION 2u
 
@@ -43,14 +43,14 @@
  * Format version 1 (8-bit fault codes, records as laid out in RAM): at power-up its power-cycle
  * count and sequence number are kept and its records erased.
  *
- * Layout. Source: assumed. Status: assumed.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
  */
 #define LOG_VERSION_V1 1u
 
 /**
  * NVM address of the fault-log header.
  *
- * Layout. Source: assumed. Status: assumed.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
  */
 #define LOG_HDR_ADDR 0u
 
@@ -58,14 +58,14 @@
  * Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence
  * number (4) and CRC-32 of these (4) bytes, little-endian, bytes.
  *
- * Layout. Source: assumed. Status: assumed.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
  */
 #define LOG_HDR_BYTES 20u
 
 /**
  * NVM address of the first fault record.
  *
- * Layout. Source: assumed. Status: assumed.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
  */
 #define LOG_REC_ADDR 64u
 
@@ -73,7 +73,7 @@
  * Record: sequence number (4), time since power-up in 10 ms (4), power cycle (2), fault code (2),
  * detail, flight phase, law and lane (1 each) and CRC-32 of these (4) bytes, little-endian, bytes.
  *
- * Layout. Source: assumed. Status: assumed.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
  */
 #define LOG_REC_BYTES 20u
 
@@ -108,7 +108,8 @@
 /**
  * Fault detail that matches any detail when asking whether a fault is active.
  *
- * Source: assumed. Status: assumed.
+ * AZOS_U8_MAX, kept out of the details the FCS faults report, so that it can stand for any detail.
+ * Source: definition.
  */
 #define FCS_DETAIL_ANY 0xFFu
 
