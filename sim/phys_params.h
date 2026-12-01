@@ -233,6 +233,14 @@
 #define SIM_XS32_MID 0.5
 
 /**
+ * Middle of the unit interval: u - SIM_UNIFORM_MID is uniform in -0.5 .. 0.5 for u uniform in 0 ..
+ * 1.
+ *
+ * Valid range 0.5 .. 0.5. Source: design. Status: imported.
+ */
+#define SIM_UNIFORM_MID 0.5
+
+/**
  * Added to the uniform number before its logarithm in the Box-Muller transform (no log(0)).
  *
  * caps the normal number at about 7.4 sigma. Valid range 1e-15 .. 1e-9. Source: design. Status:

@@ -126,6 +126,16 @@
 #define HELI_SKID_Z 1.6
 
 /**
+ * Height of the reference point above flat ground with the aircraft resting on its skids (the zero
+ * of the height above ground and of the radar altimeter), m.
+ *
+ * HELI_SKID_Z less the static skid compression at the reference mass, HELI_MASS PHYS_G0 /
+ * (HELI_SKID_POINTS HELI_SKID_K) = 0.066 m, rounded to the millimetre. Valid range 0.5 .. 3.0 m.
+ * Source: analysis: static equilibrium on the skid springs. Status: imported.
+ */
+#define HELI_REST_HEIGHT 1.534
+
+/**
  * Tail stinger (lowest point of the tail) behind the reference point, m.
  *
  * Valid range -12.0 .. -3.0 m. Source: assumed: ducted tail rotor about 6 m behind the reference
