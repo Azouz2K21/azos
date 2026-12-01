@@ -8,8 +8,11 @@
 #include <math.h>
 #include <string.h>
 
+#include "fcs_fault_log.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
+
+#define AZOS_FILE_ID AZOS_FILE_FCS_COND
 
 /* The index enumerations of fcs_cond.h match the sizes of the parameter database. */
 AZOS_STATIC_ASSERT(((azos_u32)CND_IMU_AZ + 1u) == FCP_IMU_N, cnd_imu_count);
@@ -671,27 +674,27 @@ void fcs_cond_cbit(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
     azos_u32 cf = s->cond_faults;
     azos_u16 nf = s->nav_faults;
     azos_u8 j;
-    fcs_fault_set(p2, FLT_IMU_STATUS, lane, (cf & CF_IMU_STATUS) != 0u);
-    fcs_fault_set(p2, FLT_IMU_TEMP, lane, (cf & CF_IMU_TEMP) != 0u);
-    fcs_fault_set(p2, FLT_IMU_STUCK, lane, (cf & CF_IMU_STUCK) != 0u);
-    fcs_fault_set(p2, FLT_IMU_SELFTEST, lane, (cf & CF_IMU_SELFTEST) != 0u);
-    fcs_fault_set(p2, FLT_PRESS_RANGE, lane, (cf & CF_PRESS_RANGE) != 0u);
-    fcs_fault_set(p2, FLT_PITOT_HEAT, lane, (cf & CF_PITOT_HEAT) != 0u);
-    fcs_fault_set(p2, FLT_TAT_HEAT, lane, (cf & CF_TAT_HEAT) != 0u);
-    fcs_fault_set(p2, FLT_TAT_RANGE, lane, (cf & CF_TAT_RANGE) != 0u);
-    fcs_fault_set(p2, FLT_MAG_RANGE, lane, (cf & CF_MAG_RANGE) != 0u);
-    fcs_fault_set(p2, FLT_MAG_STUCK, lane, (cf & CF_MAG_STUCK) != 0u);
-    fcs_fault_set(p2, FLT_COND_FILTER, lane, (cf & CF_FILTER) != 0u);
-    fcs_fault_set(p2, FLT_NOTCH_SCHED, lane, (cf & CF_NOTCH_SCHED) != 0u);
-    fcs_fault_set(p2, FLT_INCEPT_SPIKE, lane, (cf & CF_INCEPT_SPIKE) != 0u);
-    fcs_fault_set(p2, FLT_AIRSPEED_UNREL, 0u, (nf & NF_AIRSPEED) != 0u);
-    fcs_fault_set(p2, FLT_BARO_ALT_UNREL, 0u, (nf & NF_BARO_ALT) != 0u);
-    fcs_fault_set(p2, FLT_BARO_VS_UNREL, 0u, (nf & NF_BARO_VS) != 0u);
-    fcs_fault_set(p2, FLT_HDG_DISAGREE, 0u, (nf & NF_HDG) != 0u);
-    fcs_fault_set(p2, FLT_NAV_GNSS_REJECT, 0u, (nf & NF_GNSS_REJECT) != 0u);
-    fcs_fault_set(p2, FLT_NAV_RESET, 0u, (nf & NF_RESET) != 0u);
-    fcs_fault_set(p2, FLT_BTN_STUCK, 0u, (nf & NF_BTN_STUCK) != 0u);
+    FCS_FAULT_IF(p2, FLT_IMU_STATUS, lane, (cf & CF_IMU_STATUS) != 0u);
+    FCS_FAULT_IF(p2, FLT_IMU_TEMP, lane, (cf & CF_IMU_TEMP) != 0u);
+    FCS_FAULT_IF(p2, FLT_IMU_STUCK, lane, (cf & CF_IMU_STUCK) != 0u);
+    FCS_FAULT_IF(p2, FLT_IMU_SELFTEST, lane, (cf & CF_IMU_SELFTEST) != 0u);
+    FCS_FAULT_IF(p2, FLT_PRESS_RANGE, lane, (cf & CF_PRESS_RANGE) != 0u);
+    FCS_FAULT_IF(p2, FLT_PITOT_HEAT, lane, (cf & CF_PITOT_HEAT) != 0u);
+    FCS_FAULT_IF(p2, FLT_TAT_HEAT, lane, (cf & CF_TAT_HEAT) != 0u);
+    FCS_FAULT_IF(p2, FLT_TAT_RANGE, lane, (cf & CF_TAT_RANGE) != 0u);
+    FCS_FAULT_IF(p2, FLT_MAG_RANGE, lane, (cf & CF_MAG_RANGE) != 0u);
+    FCS_FAULT_IF(p2, FLT_MAG_STUCK, lane, (cf & CF_MAG_STUCK) != 0u);
+    FCS_FAULT_IF(p2, FLT_COND_FILTER, lane, (cf & CF_FILTER) != 0u);
+    FCS_FAULT_IF(p2, FLT_NOTCH_SCHED, lane, (cf & CF_NOTCH_SCHED) != 0u);
+    FCS_FAULT_IF(p2, FLT_INCEPT_SPIKE, lane, (cf & CF_INCEPT_SPIKE) != 0u);
+    FCS_FAULT_IF(p2, FLT_AIRSPEED_UNREL, 0u, (nf & NF_AIRSPEED) != 0u);
+    FCS_FAULT_IF(p2, FLT_BARO_ALT_UNREL, 0u, (nf & NF_BARO_ALT) != 0u);
+    FCS_FAULT_IF(p2, FLT_BARO_VS_UNREL, 0u, (nf & NF_BARO_VS) != 0u);
+    FCS_FAULT_IF(p2, FLT_HDG_DISAGREE, 0u, (nf & NF_HDG) != 0u);
+    FCS_FAULT_IF(p2, FLT_NAV_GNSS_REJECT, 0u, (nf & NF_GNSS_REJECT) != 0u);
+    FCS_FAULT_IF(p2, FLT_NAV_RESET, 0u, (nf & NF_RESET) != 0u);
+    FCS_FAULT_IF(p2, FLT_BTN_STUCK, 0u, (nf & NF_BTN_STUCK) != 0u);
     for (j = 0u; j < HAL_LANES; j++) {
-        fcs_fault_set(p2, FLT_TAT_MISCOMPARE, j, (s->tat_miscompare & (azos_u8)(1u << j)) != 0u);
+        FCS_FAULT_IF(p2, FLT_TAT_MISCOMPARE, j, (s->tat_miscompare & (azos_u8)(1u << j)) != 0u);
     }
 }

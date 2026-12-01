@@ -3654,7 +3654,7 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 115 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1915 constants.
+Generated from 115 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1919 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4344,7 +4344,26 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
+| `AZOS_FILE_ID` | `AZOS_FILE_FCS_ACT_HEALTH` |  |  |  |
 | `ACT_DETAIL(a, k)` | `((azos_u8)(((a) * FCS_ACT_DETAIL_STRIDE) + (k)))` |  |  | Fault detail of a channel |
+
+#### `apps/fcs/src/fcs_bit.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AZOS_FILE_ID` | `AZOS_FILE_FCS_BIT` |  |  |  |
+
+#### `apps/fcs/src/fcs_cond.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AZOS_FILE_ID` | `AZOS_FILE_FCS_COND` |  |  |  |
+
+#### `apps/fcs/src/fcs_drivetrain.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AZOS_FILE_ID` | `AZOS_FILE_FCS_DRIVETRAIN` |  |  |  |
 
 #### `apps/fcs/src/fcs_guidance.c`
 
@@ -5928,7 +5947,11 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 
 #### Same name, different values
 
-None.
+These names are local to each file but mean different things; read the file you are in.
+
+| Name | Values |
+|---|---|
+| `AZOS_FILE_ID` | `AZOS_FILE_FCS_ACT_HEALTH` in `apps/fcs/src/fcs_act_health.c`; `AZOS_FILE_FCS_BIT` in `apps/fcs/src/fcs_bit.c`; `AZOS_FILE_FCS_COND` in `apps/fcs/src/fcs_cond.c`; `AZOS_FILE_FCS_DRIVETRAIN` in `apps/fcs/src/fcs_drivetrain.c`; `AZOS_FILE_FCS_HEALTH` in `apps/fcs/src/fcs_health.c` |
 
 <!-- END GENERATED: constants -->
 
