@@ -50,7 +50,7 @@ text search over the airborne sources (no qualified tool).
 | 13 | `volatile` only for data shared with the tick interrupt, to stop the compiler folding BIT computations and for the stack paint of the host port | yes (`azos.h`, `azos_cbit.c`, `fcs_bit.c`, `azos_port_host.c`) | script |
 | 14 | Object-like macros for named constants; conditional compilation only for include guards, `extern "C"` guards, build-time limits (`azos_limits.h`) and the host port's platform selection | yes | script |
 | 15 | File-local functions and data are `static`; external functions are declared in a header | yes (enforced by `-Wmissing-prototypes`) | compiler |
-| 16 | Every function has a Doxygen block with `@llr` and `@trace` (SDS-standards.md) | yes (640 functions found, all with LLRs; 41 more LLRs on generated parameter headers and macros) | `tools/trace.py`, script |
+| 16 | Every function has a Doxygen block with `@llr` and `@trace` (SDS-standards.md) | yes (646 functions found, all with LLRs; 41 more LLRs on generated parameter headers and macros) | `tools/trace.py`, script |
 | 17 | Partition code touches only its own partition data (`p0` to `p3`) | not checked mechanically | review |
 | 18 | TYPES: no built-in C type (`int`, `unsigned`, `char`, `float`, `double`, `bool`, `size_t`, `uint8_t`, ...) outside the central types header `azos_types.h` and each port's type mapping, so that a new processor changes one file (MISRA C:2012 Dir 4.6). Supersedes rule 9 once the types header exists | yes: no finding in the baseline (`apps/fcs`, `kernel/`, `ports/`, `hal/`) | `tools/check_rules.py` (ratchet) |
 | 19 | MAGIC: no numeric constant other than `0` and `1` in code; every other value is a named parameter of the parameter database (`params/*.ini`: type, value, unit, range, source; [parameters.md](../design/parameters.md)) and every fault code an entry of the fault catalogue database (`faults/*.ini`; [fault-catalogue.md](../design/fault-catalogue.md)). The headers generated from them (banner `GENERATED from ... - do not edit`) are the only headers exempt; a hand-written `*_params.h` is checked like any other file. The types headers, the file catalogue (`*_files.h`) and data-only lookup tables (`*_tables.c/h`, `*_params.c`) are definition places too. Also applied to the simulator | yes: no finding (`apps/fcs`, `kernel/`, `ports/`, `hal/`, `sim/`); 35 waived lines, section 4.1 | `tools/check_rules.py` (ratchet); `tools/gen_params.py --check`, `tools/gen_faults.py --check` |
@@ -123,8 +123,8 @@ characters except `sim/world.c` line 233 (136), left to its owner.
 ## 5 Style
 
 - Four spaces, no tabs (followed). Lines up to 100 characters (target). Measured on 2026-12-01,
-  411 hand-written lines of the airborne code are longer (kernel 1, HAL 201, flight software
-  209), 68 of them over 120 characters, the longest 157 (`fcs_types.h`); the generated headers
+  414 hand-written lines of the airborne code are longer (kernel 1, HAL 201, flight software
+  212), 67 of them over 120 characters, the longest 157 (`fcs_types.h`); the generated headers
   are not counted. To be tidied.
 - Names in `lower_snake_case`; macros and enumeration constants in `UPPER_SNAKE_CASE`. External
   functions start with `azos_` (kernel and port), `hal_` (HAL) or `fcs_` (flight software).
