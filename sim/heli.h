@@ -19,12 +19,6 @@
 #define HELI_ACTS 4
 #define HELI_ENGINES 2
 
-/* Rotor outputs given to the ground station (sim.coning_deg; see heli.c, evaluate()). */
-#define HELI_N_BLADES 4             /**< Main rotor blades (with solidity 0.075 and radius 5.1 m: chord 0.30 m). */
-#define HELI_CONING_MIN_RAD (-0.05) /**< Lower limit of the coning output, rad. */
-#define HELI_CONING_MAX_RAD 0.15    /**< Upper limit of the coning output, rad. */
-#define HELI_CONING_NR_FADE 0.3     /**< Rotor speed / 100 % below which the coning output fades to zero (quadratically). */
-
 /** Engine state of the model. */
 typedef struct {
     double n1;        /**< Gas generator speed, %. */

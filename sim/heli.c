@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "heli.h"
+#include "heli_params.h"
 
 #define PI 3.14159265358979323846
 #define D2R (PI / 180.0)
@@ -372,10 +373,11 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
        low rotor speed, where it is not defined. */
     {
         double chord = SIGMA * PI * R_MR / HELI_N_BLADES;
-        double ib = RHO * A_LIFT * chord * pow(R_MR, 4.0) / LOCK;
-        double nu2 = 1.0 + (2.0 * K_HUB / HELI_N_BLADES) / (ib * OMEGA0 * OMEGA0);
+        double ib = RHO * A_LIFT * chord * pow(R_MR, 4.0) / LOCK; /* rules: allow MAGIC -- Lock number definition, I_b = rho a c R^4 / Lock */
+        double nu2 = 1.0 + (2.0 * K_HUB / HELI_N_BLADES) / (ib * OMEGA0 * OMEGA0); /* rules: allow MAGIC -- K_beta = 2 K_HUB / N (formula above) */
         double fade = clampd(nrr / HELI_CONING_NR_FADE, 0.0, 1.0);
-        a->beta0 = clampd(LOCK / (8.0 * nu2) * (theta0 * (1.0 + mu2) - 4.0 / 3.0 * lam), HELI_CONING_MIN_RAD,
+        a->beta0 = clampd(LOCK / (8.0 * nu2) * (theta0 * (1.0 + mu2) - 4.0 / 3.0 * lam), /* rules: allow MAGIC -- coning equation (formula above) */
+                          HELI_CONING_MIN_RAD,
                           HELI_CONING_MAX_RAD) *
                    fade * fade;
     }

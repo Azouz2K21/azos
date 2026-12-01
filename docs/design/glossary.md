@@ -386,7 +386,7 @@ software sees and does.
 
 <!-- BEGIN GENERATED: signals (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from `signals()` in `sim/sitl_main.c`: 125 signals (101 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
+Generated from `signals()` in `sim/sitl_main.c`: 131 signals (106 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
 
 #### Aircraft (truth)
 
@@ -425,10 +425,15 @@ Generated from `signals()` in `sim/sitl_main.c`: 125 signals (101 rows; `{A,B,C}
 | `sim.thrust_kn` | kN | Main rotor thrust | `h->thrust / 1000.0` |
 | `sim.power_kw` | kW | Shaft power required by the main rotor, tail rotor and accessories | `h->power_req / 1000.0` |
 | `sim.tr_thrust_kn` | kN | Tail rotor thrust (positive pushes the tail right) | `h->tr_thrust / 1000.0` |
+| `sim.flap_fwd_deg` | deg | Main rotor tip-path plane tilt forward, relative to the shaft (3D view) | `h->beta_f * R2D` |
+| `sim.flap_right_deg` | deg | Main rotor tip-path plane tilt to the right, relative to the shaft (3D view) | `h->beta_r * R2D` |
+| `sim.coning_deg` | deg | Main rotor blade coning angle (3D view) | `h->coning * R2D` |
+| `sim.inflow` | m/s | Induced velocity through the main rotor disc (3D view downwash) | `h->vi` |
 | `sim.eng{1,2}_n1` | % | Engine gas-generator speed N1 (model truth) | `h->eng[k].n1` |
 | `sim.eng{1,2}_tot` | degC | Engine turbine outlet temperature (model truth) | `h->eng[k].tot` |
 | `sim.eng{1,2}_tq` | % | Engine torque, percent of maximum continuous (model truth) | `h->eng[k].torque` |
 | `sim.eng{1,2}_running` |  | Engine combustion lit (0/1) | `h->eng[k].lit ? 1.0 : 0.0` |
+| `sim.eng{1,2}_starter` |  | Engine starter motor engaged (0/1) | `W.hin.starter[k] ? 1.0 : 0.0` |
 
 #### Actuators (truth)
 
@@ -605,7 +610,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 12 headers: every `typedef struct`, 71 structures with 788 fields. Unit and meaning come from the comment of each field.
+Generated from 13 headers: every `typedef struct`, 71 structures with 789 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_lane.h`
 
@@ -1554,6 +1559,7 @@ Generated from 12 headers: every `typedef struct`, 71 structures with 788 fields
 | `lon_deg` | `double` | deg | Blade pitch |
 | `lat_deg` | `double` | deg | Blade pitch |
 | `tr_deg` | `double` | deg | Blade pitch |
+| `coning` | `double` | rad | Main rotor coning angle |
 | `ground_force` | `double` | N | Skid normal force |
 | `wow` | `bool` |  | Skids loaded |
 | `crashed` | `bool` |  | Crash detected (model frozen) |
@@ -1772,7 +1778,7 @@ Generated from 12 headers: every `typedef struct`, 71 structures with 788 fields
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 34 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 312 constants.
+Generated from 35 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 316 constants.
 
 #### `apps/fcs/include/fcs_lane.h`
 
@@ -2163,6 +2169,15 @@ Generated from 34 files: every `#define` at file level (include guards and macro
 | `HELI_ACTS` | `4` |  |  | Servo actuators in the model (forward, left, right, tail) |
 | `HELI_ENGINES` | `2` |  |  | Engines in the model |
 
+#### `sim/heli_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `HELI_N_BLADES` | `4` |  |  | Main rotor blades (with solidity 0.075 and radius 5.1 m: chord 0.30 m) |
+| `HELI_CONING_MIN_RAD` | `(-0.05)` |  | rad | Lower limit of the coning output |
+| `HELI_CONING_MAX_RAD` | `0.15` |  | rad | Upper limit of the coning output |
+| `HELI_CONING_NR_FADE` | `0.3` |  |  | Rotor speed / 100 % below which the coning output fades to zero (quadratically) |
+
 #### `sim/scenario.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -2240,7 +2255,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 12 headers: 40 enumerations with 326 members. A member without a value in the source has the previous value plus one.
+Generated from 13 headers: 40 enumerations with 326 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_lane.h`
 
