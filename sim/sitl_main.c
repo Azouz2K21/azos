@@ -13,8 +13,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "buses.h"
+#include "busmon.h"
 #include "commands.h"
 #include "fcs_internal.h"
+#include "os_json.h"
 #include "pad_sim.h"
 #include "scenario.h"
 #include "server.h"
@@ -31,6 +34,7 @@
 
 #define FRAME_HZ 30.0
 #define STATUS_HZ 4.0
+#define BUS_HZ 5.0 /* bus monitor messages while the BUS tab watches a lane */
 #define MAX_STEPS_PER_LOOP 400u /* 250 ms of simulated time */
 #define R2D (180.0 / 3.14159265358979323846)
 #define WF_TO_KGH 220.0
@@ -201,6 +205,7 @@ static void signals(sigctx_t *s)
     S("sim.pos_n", "m", h->pos[0]);
     S("sim.pos_e", "m", h->pos[1]);
     S("sim.alt", "m", heli_height(h));
+    S("sim.agl", "m", world_agl(&W));
     S("sim.vn", "m/s", h->vel_ned[0]);
     S("sim.ve", "m/s", h->vel_ned[1]);
     S("sim.vd", "m/s", h->vel_ned[2]);
@@ -237,6 +242,38 @@ static void signals(sigctx_t *s)
         S(nm, "%", h->eng[k].torque);
         snprintf(nm, sizeof(nm), "sim.eng%d_running", k + 1);
         S(nm, "", h->eng[k].lit ? 1.0 : 0.0);
+    }
+
+    grp = "Drive train and fuel (truth)";
+    {
+        const drivetrain_t *d = &W.dt;
+        for (k = 0; k < 2; k++) {
+            snprintf(nm, sizeof(nm), "sim.eng%d_n2", k + 1);
+            S(nm, "%", d->n2[k]);
+            snprintf(nm, sizeof(nm), "sim.eng%d_ff", k + 1);
+            S(nm, "kg/h", d->ff_kgh[k]);
+            snprintf(nm, sizeof(nm), "sim.eng%d_fuel_press", k + 1);
+            S(nm, "bar", d->fuel_press[k]);
+            snprintf(nm, sizeof(nm), "sim.eng%d_oil_press", k + 1);
+            S(nm, "bar", d->oil_press[k]);
+            snprintf(nm, sizeof(nm), "sim.eng%d_oil_temp", k + 1);
+            S(nm, "degC", d->oil_temp[k]);
+            snprintf(nm, sizeof(nm), "sim.eng%d_oil_qty", k + 1);
+            S(nm, "l", d->oil_qty[k]);
+        }
+        S("sim.fuel_main", "kg", d->tank[HAL_TANK_MAIN]);
+        S("sim.fuel_supply1", "kg", d->tank[HAL_TANK_SUPPLY1]);
+        S("sim.fuel_supply2", "kg", d->tank[HAL_TANK_SUPPLY2]);
+        S("sim.fuel_total", "kg", drivetrain_fuel(d));
+        S("sim.fuel_used", "kg", d->used_kg);
+        S("sim.mass", "kg", drivetrain_mass(d));
+        S("sim.mgb_oil_press", "bar", d->mgb_press);
+        S("sim.mgb_oil_temp", "degC", d->mgb_temp);
+        S("sim.tgb_oil_temp", "degC", d->tgb_temp);
+        S("sim.mgb_tq", "%", d->mgb_tq);
+        S("sim.vib_1r", "in/s", d->vib_1r);
+        S("sim.vib_nr", "in/s", d->vib_nr);
+        S("sim.vib_tr", "in/s", d->vib_tr);
     }
 
     grp = "Actuators (truth)";
@@ -309,6 +346,47 @@ static void signals(sigctx_t *s)
     S("sim.master_warning", "", W.annunc.master_warning ? 1.0 : 0.0);
     S("sim.master_caution", "", W.annunc.master_caution ? 1.0 : 0.0);
     S("fcs.cas_adv", "", ok ? ca : X);
+
+    grp = "Drive train and fuel (FCS)";
+    {
+        const fcs_dt_tlm_t *d = &e->dt;
+        static const uint16_t k_disc[] = { DTD_CHIP_ENG1, DTD_CHIP_ENG2, DTD_CHIP_MGB, DTD_CHIP_TGB, DTD_BYPASS1,
+                                           DTD_BYPASS2, DTD_BOOST1, DTD_BOOST2, DTD_XFER1, DTD_XFER2, DTD_LOW1,
+                                           DTD_LOW2 };
+        static const char *const k_disc_name[] = { "fcs.chip_eng1", "fcs.chip_eng2", "fcs.chip_mgb", "fcs.chip_tgb",
+                                                   "fcs.fuel1_bypass", "fcs.fuel2_bypass", "fcs.fuel1_boost",
+                                                   "fcs.fuel2_boost", "fcs.fuel1_xfer", "fcs.fuel2_xfer",
+                                                   "fcs.fuel1_low", "fcs.fuel2_low" };
+        for (k = 0; k < 2; k++) {
+            snprintf(nm, sizeof(nm), "fcs.eng%d_n2", k + 1);
+            S(nm, "%", ok ? d->n2[k] : X);
+            snprintf(nm, sizeof(nm), "fcs.eng%d_ff", k + 1);
+            S(nm, "kg/h", ok ? d->fuel_flow[k] : X);
+            snprintf(nm, sizeof(nm), "fcs.eng%d_fuel_press", k + 1);
+            S(nm, "bar", ok ? d->fuel_press[k] : X);
+            snprintf(nm, sizeof(nm), "fcs.eng%d_oil_press", k + 1);
+            S(nm, "bar", ok ? d->oil_press[k] : X);
+            snprintf(nm, sizeof(nm), "fcs.eng%d_oil_temp", k + 1);
+            S(nm, "degC", ok ? d->oil_temp[k] : X);
+        }
+        S("fcs.mgb_oil_press", "bar", ok ? d->mgb_press : X);
+        S("fcs.mgb_oil_temp", "degC", ok ? d->mgb_temp : X);
+        S("fcs.tgb_oil_temp", "degC", ok ? d->tgb_temp : X);
+        S("fcs.mgb_tq", "%", ok ? d->mgb_tq : X);
+        S("fcs.vib_1r", "in/s", ok ? d->vib[0] : X);
+        S("fcs.vib_nr", "in/s", ok ? d->vib[1] : X);
+        S("fcs.vib_tr", "in/s", ok ? d->vib[2] : X);
+        S("fcs.fuel_main", "kg", ok ? d->qty[HAL_TANK_MAIN] : X);
+        S("fcs.fuel_supply1", "kg", ok ? d->qty[HAL_TANK_SUPPLY1] : X);
+        S("fcs.fuel_supply2", "kg", ok ? d->qty[HAL_TANK_SUPPLY2] : X);
+        S("fcs.fuel_qty", "kg", (ok && d->st.fuel.valid) ? d->st.fuel.qty_kg : X);
+        S("fcs.fuel_burn", "kg/h", ok ? d->st.fuel.burn_kgh : X);
+        S("fcs.fuel_endurance", "min", (ok && d->st.fuel.endurance_ok) ? d->st.fuel.endurance_min : X);
+        S("fcs.fuel_low", "", ok ? (d->st.fuel.low ? 1.0 : 0.0) : X);
+        for (k = 0; k < (int)N_OF(k_disc); k++) {
+            S(k_disc_name[k], "", ok ? (((d->discretes & k_disc[k]) != 0u) ? 1.0 : 0.0) : X);
+        }
+    }
 
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &W.lane[i];
@@ -409,6 +487,17 @@ static void injected(jbuf_t *b)
         snprintf(t, sizeof(t), "tr drive");
         ADD();
     }
+    for (i = 0; buses_fault_text(&W.bus, (uint32_t)i, t, sizeof(t)); i++) {
+        ADD();
+    }
+    {
+        char dt[DT_INJ_MAX][DT_INJ_TEXT];
+        int nd = drivetrain_injected(&W.dt, dt, DT_INJ_MAX);
+        for (i = 0; i < nd; i++) {
+            snprintf(t, sizeof(t), "%.*s", (int)(sizeof(t) - 1u), dt[i]); /* bounded for gcc 13 */
+            ADD();
+        }
+    }
 #undef ADD
 }
 
@@ -471,6 +560,17 @@ static void send_status(void)
                ok ? (int)SL->tlm.eng.relights[i] : 0);
     }
     jb_add(b, "]");
+    {
+        const fcs_fuel_state_t *fu = &SL->tlm.eng.dt.st.fuel;
+        jb_add(b, ",\"fuel\":{\"valid\":%s,\"qty_kg\":%.1f,\"burn_kgh\":%.1f,\"endurance_min\":",
+               (ok && fu->valid) ? "true" : "false", ok ? (double)fu->qty_kg : 0.0, ok ? (double)fu->burn_kgh : 0.0);
+        if (ok && fu->endurance_ok) {
+            jb_add(b, "%.1f", (double)fu->endurance_min);
+        } else {
+            jb_add(b, "null");
+        }
+        jb_add(b, ",\"low\":%s}", (ok && fu->low) ? "true" : "false");
+    }
 
     jb_add(b, ",\"cas\":[");
     for (i = 0, n = 0; ok && i < hl->n_cas && i < (int)FCS_CAS_MAX; i++) {
@@ -524,6 +624,15 @@ static void send_status(void)
             jb_add(b, "null");
         }
         jb_add(b, "}");
+        /* geo-reference: the ground station puts its world (imagery, terrain, airports) here */
+        jb_add(b, ",\"geo\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f,\"name\":", W.geo_lat, W.geo_lon, W.geo_elev);
+        jb_str(b, W.geo_name);
+        jb_add(b, ",\"terrain\":%s}", W.terrain.loaded ? "true" : "false");
+    }
+    {
+        static char cbit[32768];
+        size_t n = busmon_cbit_json(&W, cbit, sizeof(cbit));
+        jb_add(b, ",\"bus_cbit\":%s", (n > 0u) ? cbit : "[]");
     }
     {
         static char pj[PAD_MSG_LEN];
@@ -532,8 +641,15 @@ static void send_status(void)
     }
     jb_add(b, ",\"injected\":[");
     injected(b);
-    jb_add(b, "]}");
+    jb_add(b, "],\"os\":%s}", os_json_status(&W));
     send_buf(-1, b);
+}
+
+/* AZOS tables of every lane for the OS tab (sent on connect and when a lane boots or stops). */
+static void send_os_config(int client)
+{
+    const char *t = os_json_config(&W);
+    server_send(client, t, strlen(t));
 }
 
 static void send_scenarios(int client)
@@ -710,6 +826,7 @@ static void on_open(void *ctx, int client)
     (void)ctx;
     send_schema(client);
     send_scenarios(client);
+    send_os_config(client);
     printf("Ground station connected (client %d)\n", client);
 }
 
@@ -728,9 +845,11 @@ static void on_sigint(int s)
 static void usage(void)
 {
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
-           "                 [--scenarios DIR] [--scenario ID] [--open] [--no-pad] [--pad-list] [--pad-probe]\n"
+           "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--open] [--no-pad] [--pad-list]\n"
+           "                 [--pad-probe]\n"
            "  --scenarios  folder of scenario files (default scenarios)\n"
            "  --scenario   start in that scenario\n"
+           "  --terrain    folder of terrain grids for geo origin (default terrain_cache)\n"
            "  --open       open the ground station in the default browser once the server is listening\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
            "  --pad-list   list the game controllers and exit\n"
@@ -795,12 +914,13 @@ int main(int argc, char **argv)
     const char *nvm = "build/nvm";
     const char *scn_dir = "scenarios";
     const char *scn_first = NULL;
+    const char *terrain_dir = NULL;
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
     bool pad = true;
     int pad_probe = -1; /* -1 none, 0 list, 1 list and pulse */
     server_cb_t cb = { on_open, on_text, NULL };
-    double last, next_frame, next_status, budget = 0.0;
+    double last, next_frame, next_status, next_bus, budget = 0.0;
 
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) port = atoi(argv[++i]);
@@ -814,6 +934,8 @@ int main(int argc, char **argv)
             scn_dir = argv[++i];
         } else if (strcmp(argv[i], "--scenario") == 0 && i + 1 < argc) {
             scn_first = argv[++i];
+        } else if (strcmp(argv[i], "--terrain") == 0 && i + 1 < argc) {
+            terrain_dir = argv[++i];
         } else if (strcmp(argv[i], "--open") == 0) {
             open = true;
         } else if (strcmp(argv[i], "--no-pad") == 0) {
@@ -839,6 +961,7 @@ int main(int argc, char **argv)
     }
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
+    if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
     if (start != HELI_RESET_GROUND) world_reset(&W, start);
     pad_sim_init(&W, nvm, pad);
     printf("Scenarios: %d loaded from %s\n", scn_load_dir(scn_dir), scn_dir);
@@ -865,6 +988,7 @@ int main(int argc, char **argv)
     last = now_s();
     next_frame = last;
     next_status = last;
+    next_bus = last;
     while (!g_quit) {
         double t = now_s();
         double dt = t - last;
@@ -902,7 +1026,15 @@ int main(int argc, char **argv)
             next_frame += 1.0 / FRAME_HZ;
             if (next_frame < t) next_frame = t + 1.0 / FRAME_HZ;
         }
+        if (t >= next_bus) {
+            static char mon[DP_JSON_CAP];
+            size_t n = (server_clients() > 0) ? busmon_json(&W, mon, sizeof(mon)) : 0u;
+            if (n > 0u) server_send(-1, mon, n);
+            next_bus += 1.0 / BUS_HZ;
+            if (next_bus < t) next_bus = t + 1.0 / BUS_HZ;
+        }
         if (t >= next_status) {
+            if (os_json_changed(&W) && server_clients() > 0) send_os_config(-1);
             if (server_clients() > 0) send_status();
             next_status += 1.0 / STATUS_HZ;
             if (next_status < t) next_status = t + 1.0 / STATUS_HZ;

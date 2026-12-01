@@ -375,7 +375,7 @@ static void t_cue_vote_and_output(void)
     UT_EQ(l.p0.cue.fault, 0);
 }
 
-/* @verifies LLR-HAL-SITL-030 LLR-HAL-SITL-031 LLR-HAL-SITL-032 HLR-HAL-050 HLR-HAL-051 */
+/* @verifies LLR-HAL-SITL-033 LLR-HAL-SITL-034 LLR-HAL-SITL-035 HLR-HAL-050 HLR-HAL-051 */
 static void t_hal_cue_range(void)
 {
     static hal_sitl_io_t io;

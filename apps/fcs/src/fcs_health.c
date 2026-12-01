@@ -5,6 +5,7 @@
  */
 #include <string.h>
 
+#include "fcs_drivetrain.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
@@ -203,7 +204,9 @@ static void os_events(fcs_lane_t *l)
  * @llr LLR-FCS-HLT-021 With FCS status available, the tactile cue fault bits CUE_FLT_WRITE,
  *      CUE_FLT_ENG and CUE_FLT_NAV shall set the faults FLT_CUE_WRITE, FLT_CUE_ENG_DATA and
  *      FLT_CUE_NAV_DATA of this lane.
- * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-197
+ * @llr LLR-FCS-HLT-502 With engine status available, CBIT shall report the drive-train, engine
+ *      oil and fuel detections as faults (LLR-FCS-HLT-501).
+ * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-166, HLR-FCS-197
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -267,6 +270,7 @@ void fcs_proc_cbit(void *arg)
             fcs_fault_set(p2, FLT_ENG_N1_HIGH, j, p2->eng.n1_high[j]);
             fcs_fault_set(p2, FLT_ENG_FLAMEOUT, j, p2->eng.relight[j]);
         }
+        fcs_dt_report_faults(p2, &p2->eng.dt);
     }
 }
 
@@ -316,7 +320,9 @@ static bool eng_starting(uint8_t st)
  *      FCS status, the engine status and the active faults, with the conditions given in the
  *      CAS table of the SRS (HLR-FCS-072), and listed warnings first, then cautions, then
  *      advisories.
- * @trace HLR-FCS-072, HLR-FCS-073
+ * @llr LLR-FCS-CAS-503 The drive-train, engine oil and fuel alerts shall be evaluated last
+ *      (LLR-FCS-CAS-501, 502) from the engine status.
+ * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT])
 {
@@ -383,6 +389,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
     cond[CAS_AP_DISC] = p2->fcs_ok && s->ap_disc;
     cond[CAS_FCC_FAULT_LOGGED] = p2->fcs_ok && s->on_ground && !p2->maint && (p2->log_count > 0u) &&
                                  (p2->n_faults > 0u);
+    fcs_dt_cas(&e->dt, p2->eng_ok, cond);
 }
 
 /**

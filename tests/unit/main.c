@@ -5,7 +5,11 @@
 #include "ut.h"
 
 void suite_azos(void);
+void suite_azos_os(void);
 void suite_fcs(void);
+void suite_buses(void);
+void suite_drivetrain(void);
+void suite_terrain(void);
 void suite_cue(void);
 void suite_pad(void);
 
@@ -13,7 +17,11 @@ int main(void)
 {
     int failures;
     suite_azos();
+    suite_azos_os();
     suite_fcs();
+    suite_buses();
+    suite_drivetrain();
+    suite_terrain();
     suite_cue();
     suite_pad();
     failures = ut_total_failures();

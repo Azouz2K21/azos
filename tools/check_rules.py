@@ -9,7 +9,8 @@ Three project rules are checked in the C sources:
          processor changes one file (MISRA C:2012 Dir 4.6).
   MAGIC  No numeric constant other than 0 and 1 is written in code. Every other value lives in a
          parameter header or table (file names *_params.h / *_params.c, azos_limits.h, the types
-         headers), named, with its unit. Checked in airborne code and in the simulator.
+         headers, the fault and file catalogues *_faults.h / *_files.h and data-only lookup tables
+         *_tables.c), named, with its unit. Checked in airborne code and in the simulator.
   FAULT  Every failure path reports a fault. A statement that returns or assigns an error status
          (AZOS_E_* except AZOS_E_EMPTY, HAL_E_*) must follow a fault-report call (azos_hm_report, fcs_fault_set, the
          fault-log service) in the same block. An unbraced "if (...) return AZOS_E_x;" never
@@ -45,7 +46,10 @@ SCOPE = {
 
 # Files where the rule does not apply: they are where the types and the constants are defined.
 TYPES_HOME = re.compile(r"(^|/)(azos_types\.h|azos_port_types\.h|[a-z0-9_]*_port_types\.h)$")
-PARAM_HOME = re.compile(r"(^|/)([a-z0-9_]*_params\.[ch]|azos_limits\.h|azos_types\.h|[a-z0-9_]*port_types\.h)$")
+# Parameter files, catalogues (fault codes, file identifiers) and constant lookup tables are
+# where values are defined, so the MAGIC rule does not apply inside them.
+PARAM_HOME = re.compile(r"(^|/)([a-z0-9_]*_params\.[ch]|azos_limits\.h|azos_types\.h|[a-z0-9_]*port_types\.h|"
+                        r"[a-z0-9_]*_faults\.h|[a-z0-9_]*_files\.h|[a-z0-9_]*_tables\.c)$")
 
 BUILTIN = re.compile(
     r"\b(int|unsigned|signed|long|short|char|float|double|bool|_Bool|size_t|ssize_t|ptrdiff_t|"

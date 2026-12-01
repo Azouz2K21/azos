@@ -20,6 +20,7 @@
 #include <stdint.h>
 
 #include "azos/azos_limits.h"
+#include "fcs_dt_types.h"
 #include "hal.h"
 
 /** FCS software part number and version. */
@@ -144,7 +145,13 @@ typedef enum {
     CAS_AHRS_FAIL, CAS_IMU_FAIL, CAS_ENG1_START_ABORT, CAS_ENG2_START_ABORT, CAS_POWER,
     CAS_GNSS_FAIL, CAS_RADALT_FAIL, CAS_AIR_FAIL, CAS_SENSOR_DEGRADED, CAS_MAINT_MODE, CAS_IBIT,
     CAS_ENG1_START, CAS_ENG2_START, CAS_AP_DISC, CAS_FCC_FAULT_LOGGED, CAS_ENG1_RELIGHT,
-    CAS_ENG2_RELIGHT, CAS_COUNT
+    CAS_ENG2_RELIGHT,
+    /* Drive train, engine oil and fuel (fcs_drivetrain.c) */
+    CAS_ENG1_OIL_PRESS, CAS_ENG2_OIL_PRESS, CAS_MGB_OIL_PRESS, CAS_MGB_OIL_TEMP, CAS_ENG1_OVSPD,
+    CAS_ENG2_OVSPD, CAS_ENG1_OIL_TEMP, CAS_ENG2_OIL_TEMP, CAS_ENG1_CHIP, CAS_ENG2_CHIP, CAS_MGB_CHIP,
+    CAS_TGB_CHIP, CAS_TGB_OIL_TEMP, CAS_FUEL_LOW, CAS_FUEL1_PRESS, CAS_FUEL2_PRESS, CAS_FUEL1_FILTER,
+    CAS_FUEL2_FILTER, CAS_FUEL1_PUMP, CAS_FUEL2_PUMP, CAS_XFER_PUMP, CAS_FUEL_LEAK, CAS_VIBRATION,
+    CAS_COUNT
 } fcs_cas_t;
 
 /** Fault codes recorded in the fault log. */
@@ -169,9 +176,19 @@ typedef enum {
     FLT_NR_LOW = 70, FLT_NR_HIGH = 71,
     FLT_LAW_DEGRADED = 80, FLT_LAW_DIRECT = 81,
     FLT_IBIT_FAIL = 90,       /**< detail: step */
-    FLT_CUE_WRITE,            /**< Inceptor cue output rejected by the HAL; detail: lane */
-    FLT_CUE_ENG_DATA,         /**< Collective soft stop without valid engine data; detail: lane */
-    FLT_CUE_NAV_DATA          /**< Envelope shaker without valid attitude; detail: lane */
+    FLT_CUE_WRITE,            /**< (91) Inceptor cue output rejected by the HAL; detail: lane */
+    FLT_CUE_ENG_DATA,         /**< (92) Collective soft stop without valid engine data; detail: lane */
+    FLT_CUE_NAV_DATA,         /**< (93) Envelope shaker without valid attitude; detail: lane */
+    /* Drive train, engine oil and fuel (fcs_drivetrain.c), one code per detection; detail:
+       engine (or the supply tank and transfer pump of its side) for 150 to 162, 0 otherwise. */
+    FLT_ENG_OIL_PRESS = 150, FLT_ENG_OIL_TEMP = 151, FLT_ENG_CHIP = 152, FLT_ENG_N2_HIGH = 153,
+    FLT_ENG_OSP_TRIP = 154, FLT_ENG_FREEWHEEL = 155, FLT_FUEL_PRESS = 156, FLT_FUEL_FILTER = 157,
+    FLT_FUEL_PUMP = 158, FLT_FUEL_XFER = 159, FLT_FUEL_LOW_LEVEL = 160, FLT_ENG_MON_INVALID = 161,
+    FLT_ENG_MON_RANGE = 162,
+    FLT_MGB_OIL_PRESS = 170, FLT_MGB_OIL_TEMP = 171, FLT_MGB_CHIP = 172, FLT_TGB_CHIP = 173,
+    FLT_TGB_OIL_TEMP = 174, FLT_VIB_MR_1R = 175, FLT_VIB_MR_NR = 176, FLT_VIB_TR_SHAFT = 177,
+    FLT_FUEL_LOW_QTY = 178, FLT_FUEL_LEAK = 179, FLT_DT_SENS_INVALID = 180, FLT_DT_SENS_RANGE = 181,
+    FLT_FUEL_SENS_INVALID = 182, FLT_FUEL_SENS_RANGE = 183
 } fcs_fault_t;
 
 /* ---- Cross-channel data link messages -------------------------------------------------- */
@@ -379,6 +396,7 @@ typedef struct {
     float tq_margin;             /**< Smallest torque margin to the active limit, %. */
     bool any_running;            /**< At least one engine starting, relighting or running. */
     bool any_starting;           /**< At least one engine in CRANK, LIGHTOFF or ACCEL. */
+    fcs_fuel_state_t fuel;       /**< Fuel on board, burn and endurance (flight management). */
     float tot_margin;            /**< Smallest TOT margin to the active limit, deg C (0: none delivers). */ /* rules: allow TYPES -- until azos_types.h */
     float n1_margin;             /**< Smallest N1 margin to the active limit, % (0: none delivers). */ /* rules: allow TYPES -- until azos_types.h */
 } msg_eng_to_fcs_t;
@@ -430,6 +448,7 @@ typedef struct {
     bool oei;                         /**< One engine inoperative. */
     float nr;                         /**< Rotor speed, %. */
     bool in_flight;                   /**< Airborne. */
+    fcs_dt_status_t dt;               /**< Drive-train, oil and fuel detections and fuel state. */
 } msg_eng_status_t;
 
 /** P2 to P0: built-in-test and maintenance commands. */
@@ -478,6 +497,7 @@ typedef struct {
     float nr;                          /**< Rotor speed. */
     uint8_t abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
     uint8_t relights[HAL_ENGINES];     /**< Automatic relight attempts since power-up. */
+    fcs_dt_tlm_t dt;                   /**< Drive train, engine oil and fuel. */
 } msg_tlm_eng_t;
 
 /** Largest number of crew-alerting messages shown at once. */

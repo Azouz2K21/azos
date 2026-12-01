@@ -6,6 +6,7 @@
  */
 #include <string.h>
 
+#include "fcs_drivetrain.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
@@ -368,8 +369,8 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
  *      K_LIM x 2 x (N1_FLT_IDLE - N1) (the flight-idle loop), and then limited by topping loops
  *      on N1, TOT and torque (AEO limits 102 %, 850 deg C, 100 %; OEI limits 105 %, 900 deg C,
  *      130 %), each giving the present fuel plus K_LIM x margin (scaled), the smallest
- *      applying; the governor integrator shall follow the fuel that these loops add or
- *      remove.
+ *      applying, and by the N2 topping loop (LLR-FCS-ENG-503); the governor integrator shall
+ *      follow the fuel that these loops add or remove.
  * @llr LLR-FCS-ENG-023 While running, fuel shall change by at most WF_ACC per second up and
  *      WF_DEC per second down and stay at or above WF_MIN_RUN.
  * @llr LLR-FCS-ENG-033 RELIGHT shall command ignition and fuel without the starter, the fuel
@@ -378,7 +379,7 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
  * @llr LLR-FCS-ENG-024 In OFF, SHUTDOWN, FAILED and ABORT the fuel valve shall be closed, with
  *      no fuel, no ignition and no starter.
  * @trace HLR-FCS-049, HLR-FCS-050, HLR-FCS-052, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-057,
- *        HLR-FCS-058, HLR-FCS-059
+ *        HLR-FCS-058, HLR-FCS-059, HLR-FCS-156
  */
 static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
 {
@@ -472,6 +473,10 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
         if (wf_lim < wf) {
             wf = wf_lim;
         }
+        wf_lim = fcs_dt_n2_topping(&p1->dt, i, e->wf);
+        if (wf_lim < wf) {
+            wf = wf_lim;
+        }
         e->gov_int = fcs_clamp(e->gov_int - (top - wf), -0.5f, 0.5f);
         break;
     }
@@ -493,6 +498,31 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
 }
 
 /**
+ * @brief N2 overspeed protection of one engine.
+ *
+ * @llr LLR-FCS-ENG-504 The overspeed protection of an engine shall be armed while its fuel
+ *      valve may be open (LIGHTOFF, ACCEL, RELIGHT, IDLE, FLY, OEI), except in flight while the
+ *      other engine does not deliver power (FLY or OEI), so that the protection never shuts
+ *      down the last engine delivering power; its latch shall be cleared in OFF.
+ * @llr LLR-FCS-ENG-505 A trip (LLR-FCS-ENG-502) shall change the engine to FAILED with the
+ *      failure latched and the fuel demand cleared.
+ * @trace HLR-FCS-155
+ */
+static void overspeed(fcs_p1_t *p1, uint8_t i)
+{
+    fcs_engine_t *e = &p1->e[i];
+    fcs_eng_state_t st = e->state;
+    bool fuelled = (st == ENG_LIGHTOFF) || (st == ENG_ACCEL) || (st == ENG_RELIGHT) || (st == ENG_IDLE) ||
+                   delivering(st);
+    bool last = !p1->in.on_ground && !delivering(p1->e[1u - i].state);
+    if (fcs_dt_overspeed(&p1->dt, i, fuelled && !last, st == ENG_OFF)) {
+        set_state(e, ENG_FAILED);
+        e->failed_latched = true;
+        e->wf = 0.0f;
+    }
+}
+
+/**
  * @brief Engine control process (160 Hz, every minor frame).
  *
  * @llr LLR-FCS-ENG-025 The engine process shall read the P0 input (keeping the last accepted
@@ -509,8 +539,12 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
  *      relights or runs, and
  *      whether any engine is in a start phase; and publish telemetry with the states, switches,
  *      fuel, engine data, abort reasons and relight attempts.
+ * @llr LLR-FCS-ENG-506 Each frame it shall read the engine monitoring sensors (LLR-FCS-DRV-004)
+ *      and, with a fresh input, apply the overspeed protection (LLR-FCS-ENG-504) to each engine
+ *      after its state transitions and before its fuel control; it shall publish the fuel state
+ *      to P0 and the drive-train telemetry (LLR-FCS-DRV-016) to P3.
  * @trace HLR-FCS-050, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-083, HLR-FCS-090,
- *        HLR-FCS-191
+ *        HLR-FCS-150, HLR-FCS-155, HLR-FCS-167, HLR-FCS-168, HLR-FCS-191
  */
 void fcs_proc_engine(void *arg)
 {
@@ -519,6 +553,7 @@ void fcs_proc_engine(void *arg)
     hal_engine_cmd_t cmd;
     msg_eng_to_fcs_t o;
     msg_tlm_eng_t t;
+    float oil_press[HAL_ENGINES];
     uint8_t i;
     bool first = true; /* rules: allow TYPES -- until azos_types.h */
 
@@ -535,10 +570,12 @@ void fcs_proc_engine(void *arg)
         p1->nr_prev = p1->in.nr;
         p1->nr_init = true;
     }
+    fcs_dt_read_engines(&p1->dt, l->hal);
     (void)memset(&cmd, 0, sizeof(cmd));
     for (i = 0u; i < HAL_ENGINES; i++) {
         if (p1->in_ok) {
             transitions(p1, i);
+            overspeed(p1, i);
             control(p1, i, &cmd);
         } else {
             cmd.wf[i] = p1->e[i].wf;
@@ -580,6 +617,7 @@ void fcs_proc_engine(void *arg)
     }
     o.all_out = !delivering(p1->e[0].state) && !delivering(p1->e[1].state);
     o.oei = (p1->e[0].state == ENG_OEI) || (p1->e[1].state == ENG_OEI);
+    o.fuel = p1->dt.st.fuel;
     (void)azos_sampling_write(l->os, PORT_ENG_TO_FCS, &o, (uint16_t)sizeof(o));
 
     (void)memset(&t, 0, sizeof(t));
@@ -592,8 +630,10 @@ void fcs_proc_engine(void *arg)
         t.tq[i] = p1->in.eng[i].torque;
         t.abort_reason[i] = p1->e[i].abort_reason;
         t.relights[i] = p1->e[i].relights;
+        oil_press[i] = p1->in.eng[i].oil_press;
     }
     t.nr = p1->in.nr;
+    fcs_dt_telemetry(&p1->dt, oil_press, &t.dt);
     (void)azos_sampling_write(l->os, PORT_TLM_ENG, &t, (uint16_t)sizeof(t));
 }
 
@@ -605,13 +645,18 @@ void fcs_proc_engine(void *arg)
  *      the start aborted (MOTOR or ABORT) and why, whether a relight is in progress and whether
  *      a failure is latched; and whether one engine is inoperative, the rotor speed and whether
  *      the aircraft is airborne.
- * @trace HLR-FCS-054, HLR-FCS-055, HLR-FCS-059, HLR-FCS-061
+ * @llr LLR-FCS-ENG-507 It shall then read the transmission and fuel sensors, run the
+ *      drive-train and fuel monitoring (LLR-FCS-DRV-015) with each engine's running state
+ *      (IDLE, FLY or OEI), voted N1 and oil pressure, the rotor speed and their validity, and
+ *      publish the detections and the fuel state to P2.
+ * @trace HLR-FCS-054, HLR-FCS-055, HLR-FCS-059, HLR-FCS-061, HLR-FCS-150, HLR-FCS-166
  */
 void fcs_proc_eng_monitor(void *arg)
 {
     fcs_lane_t *l = (fcs_lane_t *)arg;
     fcs_p1_t *p1 = &l->p1;
     msg_eng_status_t *s = &p1->status;
+    fcs_dt_ctx_t c;
     uint8_t i;
 
     (void)memset(s, 0, sizeof(*s));
@@ -631,5 +676,18 @@ void fcs_proc_eng_monitor(void *arg)
     s->oei = (p1->e[0].state == ENG_OEI) || (p1->e[1].state == ENG_OEI);
     s->nr = p1->in.nr;
     s->in_flight = !p1->in.on_ground;
+    fcs_dt_read_aircraft(&p1->dt, l->hal);
+    (void)memset(&c, 0, sizeof(c));
+    for (i = 0u; i < HAL_ENGINES; i++) {
+        fcs_eng_state_t st = p1->e[i].state;
+        c.running[i] = (st == ENG_IDLE) || delivering(st);
+        c.n1[i] = p1->in.eng[i].n1;
+        c.oil_press[i] = p1->in.eng[i].oil_press;
+        c.eng_ok[i] = p1->in_ok && p1->in.eng_ok[i];
+    }
+    c.nr = p1->in.nr;
+    c.nr_ok = p1->in_ok && p1->in.nr_ok;
+    fcs_dt_evaluate(&p1->dt, &c);
+    s->dt = p1->dt.st;
     (void)azos_sampling_write(l->os, PORT_ENG_STATUS, s, (uint16_t)sizeof(*s));
 }

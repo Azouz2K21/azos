@@ -245,6 +245,260 @@ rotor (one servo).
 - **Allocation:** kernel, `ports/host`
 - **DAL:** A
 
+### HLR-AZOS-030 Module schedules
+
+- **Requirement:** AZOS shall support up to AZOS_MAX_SCHEDULES module schedules, each selecting
+  the schedule-table entries and slack processes that run and, optionally, its own partition
+  tick windows, and shall check every schedule at initialisation against the rules of
+  HLR-AZOS-001 and HLR-AZOS-005.
+- **Rationale:** ARINC 653 Part 2 multiple module schedules: ground-only functions (maintenance)
+  get their own time plan without changing the flight schedule.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-031 Module schedule change
+
+- **Requirement:** AZOS shall let a partition with schedule-change authority request another
+  schedule; the change shall take effect only at a major-frame boundary, after which the
+  release accounting, watchdog monitoring and warm starts shall follow the new schedule.
+- **Rationale:** A change in the middle of a major frame would break the time partitioning
+  and the release-sequence monitoring.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-032 Module schedule status
+
+- **Requirement:** AZOS shall give the active and next schedule, the number of schedules, the
+  number of changes, the major frame of the last change and the schedule names.
+- **Rationale:** ARINC 653 GET_MODULE_SCHEDULE_STATUS; the ground station shows the plan in use.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-035 Memory regions
+
+- **Requirement:** AZOS shall accept a table of up to AZOS_MAX_REGIONS memory regions, each owned
+  by one partition and readable by a configured set of others, reject at initialisation regions
+  that are malformed or overlap each other, the AZOS instance or the port table, and decide for
+  any partition and address range whether a read or write is allowed.
+- **Rationale:** Space partitioning (ARINC 653, DO-178C robust partitioning): a partition's data
+  is protected from the others.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-036 Memory protection unit hook
+
+- **Requirement:** AZOS shall have the processor port program its memory protection unit for a
+  partition each time a different partition is entered, and for no partition before any
+  partition is started.
+- **Rationale:** The hardware enforces space partitioning; switching only on a change of
+  partition keeps the overhead low.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-037 Service buffer checks
+
+- **Requirement:** Every AZOS port service shall check that the calling partition may read the
+  message it passes and write every output it is given, and shall refuse the call
+  (AZOS_E_ACCESS) and report a memory error otherwise.
+- **Rationale:** A kernel service running with supervisor rights must not be used to read or
+  write another partition's memory.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-038 Memory fault reporting
+
+- **Requirement:** AZOS shall provide a buffer check service and a memory fault entry for the
+  port's protection fault handler; both shall report a memory error to the health monitor
+  attributed to the running partition and process with the region concerned.
+- **Rationale:** A memory protection violation is handled by the health monitor like any other
+  partition error.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-040 Stack monitoring
+
+- **Requirement:** When the port provides stack services, AZOS shall measure the stack used by
+  each release, keep the last value and the high-water mark of every process, and report a
+  stack error when a release exceeds the process's stack budget.
+- **Rationale:** Stack overflow is a common cause of memory corruption; measured margins are
+  needed for the stack usage analysis.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-041 CBIT: processor known-answer tests
+
+- **Requirement:** AZOS shall run, in slack time, known-answer tests of the processor: integer
+  addition, subtraction, logic, shifts and rotation, multiplication and division (32 and 64
+  bits, signed and unsigned), binary32 and binary64 arithmetic including denormals, NaN and
+  infinity, and register bit patterns; a failure shall be logged with its own fault code and
+  reported as a hardware error. A verification hook shall force one check to fail.
+- **Rationale:** Continuous BIT of the processor (DO-254/ARP 4754A latent failure coverage).
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-042 CBIT: timer cross-check
+
+- **Requirement:** When the port provides a reference clock independent of the tick, AZOS shall
+  compare, in slack time, the AZOS time elapsed with the reference time elapsed and log a timer
+  fault and report a hardware error when they differ by more than AZOS_CBIT_TIMER_TOL_US.
+- **Rationale:** A drifting or stalled tick timer would corrupt every time-triggered function.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-043 CBIT: RAM, code and configuration
+
+- **Requirement:** AZOS shall test, in bounded slack-time steps, all of its own RAM and every
+  memory region with a non-destructive March C- test, and the code image and the configuration
+  tables against CRC-32 references taken at initialisation; each failure shall be logged with
+  its own fault code and reported (hardware, image or configuration error).
+- **Rationale:** Continuous BIT detects latent memory faults and corruption of code or tables in
+  operation, with full coverage over a measured cycle.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-044 CBIT: scheduling and results table
+
+- **Requirement:** AZOS shall run the CBIT tests selected by the configuration, one bounded step
+  per tick in the time left after the slack processes, in turn and no more often than each
+  test's period, and shall keep for every test its period, verdict, last run time, runs,
+  failures, completed full-coverage cycles, last cycle time, coverage and last failure detail.
+- **Rationale:** The tests must not disturb the schedule; the results table shows that the
+  tests run and how long full coverage takes.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-045 CBIT: watchdog
+
+- **Requirement:** AZOS shall check, in slack time, that the watchdog is serviced once per major
+  frame within a window of half to twice the major frame, as seen by AZOS and by the port's
+  watchdog, and log a watchdog fault otherwise.
+- **Rationale:** A watchdog serviced too often or never is a latent failure of the last line of
+  defence.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-046 Partition processor time
+
+- **Requirement:** AZOS shall measure the processor time used by each partition's releases and
+  slack steps and give, for every partition, its last and largest share of a major frame and,
+  for every process, its smallest, largest and average execution time.
+- **Rationale:** Time partitioning is verified by measurement; the margins are shown to the
+  crew and maintenance.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-047 CBIT: stacks and guard words
+
+- **Requirement:** AZOS shall check, in slack time, the stack high-water mark of every process
+  against its budget and the guard words at both ends of the AZOS instance, and log a stack
+  fault (reporting a stack error for a damaged guard word).
+- **Rationale:** Detects a stack that overflowed into neighbouring data and damage to the kernel
+  state.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-048 CBIT: traps
+
+- **Requirement:** When the port counts unexpected traps and exceptions, AZOS shall check the
+  count in slack time and log a trap fault and report a hardware error for every increase.
+- **Rationale:** An unexpected exception is evidence of a hardware or software fault even when
+  it was recovered.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-050 Identification
+
+- **Requirement:** AZOS shall reject a configuration that does not carry the expected format and
+  shall give the kernel version, the configuration part number, the configuration CRC and the
+  code image CRC.
+- **Rationale:** Configuration management: the loaded software and tables can be identified on
+  the aircraft (DO-178C 11.4, 11.16).
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-052 Host port services
+
+- **Requirement:** The host port shall model the optional processor services on a desktop
+  computer: memory protection checks, stack painting and measurement, the code image, a window
+  of non-volatile memory, a reference clock and watchdog view from the simulator's backplane,
+  and a trap counter for fault injection.
+- **Rationale:** Every kernel function can be run and tested in simulation.
+- **Allocation:** `ports/host`
+- **DAL:** A
+
+### HLR-AZOS-053 Byte-order helpers
+
+- **Requirement:** AZOS shall provide services that load and store 16-, 32- and 64-bit unsigned
+  values in little-endian and big-endian byte order at any byte address, whatever the
+  processor's own byte order.
+- **Rationale:** Records in non-volatile memory and on data links have one defined layout on
+  every processor.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-054 Project types
+
+- **Requirement:** The kernel and its ports shall use only the project types of azos_types.h
+  (fixed-size integers, binary32 and binary64, boolean, character and size), mapped by each
+  port's azos_port_types.h and checked for size and signedness at compile time, and shall
+  provide a defined conversion of a 32-bit pattern to a signed value.
+- **Rationale:** MISRA C Dir 4.6 and AUTOSAR Platform_Types: the size of every object is known
+  and the same on every processor.
+- **Allocation:** kernel, `ports/host`
+- **DAL:** A
+
+### HLR-AZOS-055 Fault record
+
+- **Requirement:** AZOS shall record every fault in a record of eight fields: time (us), fault
+  code, severity, source (module, partition, process), file ID, function (name in RAM, CRC-16
+  of the name in non-volatile memory), line and a signed detail, each record protected by a
+  CRC-16, and shall provide AZOS_FAULT to record a fault at the place of the call.
+- **Rationale:** Maintenance must know exactly where and when each fault was detected.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-056 Active faults
+
+- **Requirement:** AZOS shall log a fault only when it becomes active (first detection, or
+  detection after it was cleared), keep a table of up to AZOS_FAULT_ACTIVE_MAX active faults
+  with occurrence counts and first and last detection times, and let only authorised partitions
+  or the supervisor clear faults and erase the log.
+- **Rationale:** A fault that persists does not flood the log; its occurrences are still
+  counted.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-057 Fault log overflow
+
+- **Requirement:** When the RAM fault log of AZOS_FAULT_LOG_DEPTH records is full, AZOS shall
+  overwrite the oldest record, count the overwritten records and log the overflow as a fault of
+  its own; a full active-fault table shall also be logged as a fault.
+- **Rationale:** The newest faults matter most; a lost record is never silent.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-058 Fault log persistence
+
+- **Requirement:** When the port provides non-volatile memory, AZOS shall copy every fault record
+  to a ring in it in slack time, one record per tick, write all pending records before a module
+  reset, continue the ring after a restart, and let maintenance read the records back with
+  their CRC checked.
+- **Rationale:** Faults survive a reset or power loss for the maintenance read-out.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-059 Fault catalogue and file table
+
+- **Requirement:** AZOS shall define every kernel fault code with its name, severity and meaning
+  in one catalogue and every source file ID in one file table, accept an application catalogue
+  of codes in the HAL and application ranges, log an unknown code as a fault of its own, and
+  route every health-monitor error (detected by the kernel or reported by an application)
+  through the fault log with a code that tells the detection point.
+- **Rationale:** One central list of faults and files that all partitions and the ground station
+  share.
+- **Allocation:** kernel
+- **DAL:** A
+
 ## 3 Hardware abstraction layer
 
 ### HLR-HAL-001 Platform independence
@@ -260,8 +514,9 @@ rotor (one servo).
 ### HLR-HAL-002 Device inputs with validity
 
 - **Requirement:** Each HAL input service (IMU, AHRS, air data, radar altimeter, GNSS, inceptors,
-  rotor speed, engines, actuator feedback, power, cockpit) shall return the latest data of its
-  device and a status that tells whether the device reports them valid.
+  rotor speed, engines, actuator feedback, power, cockpit, engine monitoring, transmission and
+  fuel system) shall return the latest data of its device and a status that tells whether the
+  device reports them valid.
 - **Rationale:** The application never uses data a device has declared invalid.
 - **Allocation:** `hal/sitl`
 - **DAL:** A
@@ -317,6 +572,222 @@ rotor (one servo).
   message number.
 - **Rationale:** The crew is alerted through a path that does not pass through the displays.
 - **Allocation:** `hal/sitl`
+- **DAL:** B
+
+### HLR-HAL-020 ARINC 429 sensor interfaces
+
+- **Requirement:** The HAL shall receive the AHRS, the air data computer, the radar altimeter and
+  the GNSS receiver on four ARINC 429 receivers (100 kbit/s, the radar altimeter 12.5 kbit/s),
+  decode every label of the catalogue in `docs/icd/avionics-buses.md` bit-exactly from its 32-bit
+  word (label bit-reversed in bits 1-8, SDI in bits 9-10, BNR, BCD or discrete data, SSM in bits
+  30-31, odd parity in bit 32), and transmit the lane's maintenance word (label 350) on its
+  ARINC 429 output.
+- **Rationale:** The sensors are separate line-replaceable units with standard digital outputs;
+  the decoding must match the transmitters' word layouts exactly.
+- **Allocation:** `hal/drivers` (a429, bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-021 ARINC 429 receive validation
+
+- **Requirement:** The HAL shall accept an ARINC 429 word only with odd parity, a label in the
+  receiver's catalogue, its own installation's SDI and BCD digits not above 9; it shall declare
+  a label's data invalid while its SSM is failure warning, no computed data or functional test,
+  or when the label has not been refreshed within three transmit intervals; each rejected word,
+  SSM onset and timeout onset shall be reported with its own fault code.
+- **Rationale:** Corrupt, misrouted, failed or stale sensor data must not reach the voters, and
+  the maintenance crew must see which check found it.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-022 CAN and ARINC 825 interface
+
+- **Requirement:** The HAL shall exchange the actuator, engine, drive-train and fuel messages on
+  the lane's own CAN 2.0B bus at 1 Mbit/s using 29-bit ARINC 825 identifiers (LCC, FID, LCL, PVT,
+  DOC and RCI = lane) and big-endian 16-bit fields, and shall reject a frame whose identifier is
+  not in the catalogue, whose RCI is another lane's or whose length is not the catalogue length.
+- **Rationale:** One bus per lane keeps a failed lane or bus from affecting the other lanes'
+  actuator channels; standard identifiers give deterministic arbitration priorities.
+- **Allocation:** `hal/drivers` (can, bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-023 CAN end-to-end protection
+
+- **Requirement:** Every CAN message shall carry in byte 0 a CRC-8/SAE-J1850 over its 16-bit data
+  ID (DOC | RCI << 14) and bytes 1 onwards, and in the low nibble of byte 1 an alive counter
+  0..14; the receiver shall reject a wrong CRC, a repeated counter and a counter jump of more
+  than two, accept one lost message, and report each case with its own fault code.
+- **Rationale:** The CAN CRC does not protect against a masquerading, stuck or repeating node or
+  corruption inside a controller.
+- **Allocation:** `hal/drivers` (e2e, crc), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-024 CAN node data validity
+
+- **Requirement:** The HAL shall declare the data of an MCE, engine, drive-train or fuel message
+  invalid when no payload of it was accepted within three transmit intervals or the node's valid
+  flag is clear, and report the onset of each condition.
+- **Rationale:** Stale or self-declared invalid node data must be excluded like an invalid sensor.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-025 CCDL framing
+
+- **Requirement:** The HAL shall send each CCDL message on the lane's RS-422 link (10 Mbit/s, 8N1)
+  as an HDLC-like frame (flag 0x7E, escape 0x7D with XOR 0x20, address 0xA0 + lane, control 0x03,
+  channel, message, CRC-32 least significant byte first) and deliver only frames with a correct
+  CRC, the sending lane's address, the control and channel fields and a valid length, reporting
+  CRC errors, aborts, short frames, address and format errors and overruns each with its own
+  code.
+- **Rationale:** The cross-lane link must not pass a corrupt or misdirected message to the voters.
+- **Allocation:** `hal/drivers` (hdlc, crc), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-026 SPI inertial and magnetic sensors
+
+- **Requirement:** The HAL shall read the IMU with a 22-byte burst (16-bit big-endian words and a
+  16-bit sum checksum) and the magnetometer with a 15-byte frame protected by a CRC-16/CCITT every
+  10 ms, and shall declare the data invalid and report when the transfer fails, the check fails,
+  the IMU diagnostic flags are set or the IMU sample counter stops.
+- **Rationale:** The inertial data drive the inner loops; a corrupt or frozen sample must not be
+  used.
+- **Allocation:** `hal/drivers` (spi), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-027 SPI analogue inputs
+
+- **Requirement:** The HAL shall read the inceptor demodulators, the hydraulic pressure
+  transducers and the RVDT excitation monitor from a 30-byte ADC frame (eight 24-bit channels,
+  CRC-16/CCITT) once per timer value, and declare the inceptors invalid and report when the frame
+  fails its CRC or status or the excitation is out of range.
+- **Rationale:** A failed converter or excitation must not be read as a pilot input.
+- **Allocation:** `hal/drivers` (spi), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-028 I2C board devices
+
+- **Requirement:** The HAL shall read the board temperature sensor (TMP117), the power monitor
+  (INA226: rail voltage and lane current) and the FRAM over I2C at 400 kHz, retry a transaction
+  that is not acknowledged twice, check the device identities, and report every retry, failed
+  transaction, out-of-range reading and pair of disagreeing voltage readings.
+- **Rationale:** Board health and the non-volatile memory depend on this bus.
+- **Allocation:** `hal/drivers` (i2c), `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-029 Non-volatile memory in FRAM
+
+- **Requirement:** The HAL shall keep the lane's non-volatile memory in the FRAM, accessed in
+  transactions of at most 64 bytes, and shall know the CRC-32 of every 1 KiB page from start-up
+  and after each write.
+- **Rationale:** The fault log and configuration survive power cycles; their corruption must be
+  detectable.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-030 Command outputs on the buses
+
+- **Requirement:** The HAL shall send every servo and engine command as an end-to-end protected
+  CAN message each time it is called (once per minor frame) and set the engage-relay and pump
+  discrete outputs; a command that cannot be queued shall be reported.
+- **Rationale:** The actuators and engines detect a lost or frozen command stream from the
+  counter and their command timeout.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-031 Discrete inputs and outputs
+
+- **Requirement:** The HAL shall read the cockpit switches, weight-on-wheels, the engage-relay
+  read-back and the two contacts of each engine switch from the discrete inputs, measure rotor
+  speed from the period of the phonic-wheel pickup, drive the relays and annunciators through
+  the discrete outputs, and report an engine switch with both contacts closed and a rotor pickup
+  without signal.
+- **Rationale:** Discrete signals have no message checks; plausibility checks replace them.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-032 Actuator motor control electronics
+
+- **Requirement:** For each of the four actuators the lane shall exchange with its own MCE
+  channel a servo command (position, engage flag) every minor frame, a fast status (LVDT
+  position, drive echo, force-fight level) at 400 Hz and a slow status (motor current,
+  temperature, channel state, BIT word) at 50 Hz, and shall give the servo positions as valid
+  feedback only while the fast status of all four channels is valid.
+- **Rationale:** Each actuator has one channel per lane so that a lane, its bus or its channel
+  can fail without affecting the others; the force-fight level shows disagreement between
+  channels.
+- **Allocation:** `hal/drivers` (bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-033 GNSS position words
+
+- **Requirement:** The HAL shall assemble latitude and longitude from a coarse word (20 bits and
+  sign) and a fine word (11 bits) of one output burst into a 32-bit angle with a least
+  significant bit of 180 / 2^31 degrees, and shall not use a fix whose words come from different
+  bursts, reporting it.
+- **Rationale:** A position assembled from words of two fixes can be wrong by the distance moved
+  between them.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-034 Check sequences
+
+- **Requirement:** The CRC-8/SAE-J1850, CRC-15/CAN, CRC-16/CCITT-FALSE and CRC-32/ISO-HDLC
+  functions shall give the check values of the CRC catalogue for the nine ASCII bytes
+  "123456789" (0x4B, 0x059E, 0x29B1 and 0xCBF43926).
+- **Rationale:** Every message check depends on the same, standard, algorithms as the devices.
+- **Allocation:** `hal/drivers` (crc)
+- **DAL:** A
+
+### HLR-HAL-035 Bus fault reporting
+
+- **Requirement:** The HAL shall report every detected bus or device failure with its own fault
+  code, a severity, a source, the detecting file, function and line, the time and a detail word;
+  it shall count every detection per code and keep the last 64 records, recording a repeated
+  code at most every 100 ms.
+- **Rationale:** No failure is detected silently; maintenance can tell which check found it.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-036 Continuous built-in test of the buses
+
+- **Requirement:** The HAL shall run continuous built-in tests at fixed periods (10 ms, 100 ms or
+  1 s) with persistence: ARINC 429 parity and SSM rates and label refresh, CAN controller error
+  state (error passive, bus-off), E2E error rate, message refresh and bus load (70 %), CCDL frame
+  error rate, IMU, ADC and magnetometer SPI checks and I2C failures; it shall keep for each test
+  its runs, fails, last run, level and detail, and a failing test shall report its own code.
+- **Rationale:** Degrading buses are found before they cause a loss of data.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-037 Wrap-around tests
+
+- **Requirement:** The HAL shall check that its ARINC 429 maintenance word comes back unchanged on
+  the wrap-around receiver within three transmit intervals, and that the CAN frames it sends are
+  received back by its controller, and shall report a failure of either.
+- **Rationale:** The lane's own transmitters are tested in operation.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-038 Board monitoring
+
+- **Requirement:** The HAL shall warn above 85 deg C and fail above 105 deg C board temperature,
+  warn outside 24-30.5 V and fail outside 22-32 V rail voltage, warn above 2.5 A and fail above
+  3 A lane current, and fail when an NVM page read back does not match its CRC.
+- **Rationale:** Overheating, a failing supply or corrupt memory is reported before it causes a
+  lane failure.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-039 Raw sensor and drive-train data
+
+- **Requirement:** The HAL shall decode for other functions the pitot total and static pressures,
+  total and static air temperatures and probe heat discretes (ARINC 429), the magnetometer field
+  and temperature (SPI), the IMU temperature and diagnostics, the MCE status, engine N2, fuel
+  flow, fuel pressure, oil pressure and temperature, vibration and chip detectors, gearbox oil
+  pressures and temperatures, vibration and chip detectors and the fuel quantity per tank (CAN)
+  into the lane's decoded-signal block.
+- **Rationale:** Air data, heading and engine and drive-train monitoring functions use these
+  signals.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
 - **DAL:** B
 
 ### HLR-HAL-050 Inceptor cue output
@@ -921,8 +1392,22 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | AHRS FAIL, IMU FAIL | Caution | the voted group is invalid |
 | ENG 1 START ABORT, ENG 2 START ABORT | Caution | engine status reports the start aborted |
 | FCC POWER | Caution | power-low fault active |
+| ENG 1 OIL PRESS, ENG 2 OIL PRESS | Warning | engine status available and the engine oil pressure detection confirmed (HLR-FCS-151) |
+| MGB OIL PRESS | Warning | engine status available and the main gearbox oil pressure detection confirmed (HLR-FCS-153) |
+| MGB OIL TEMP | Warning | engine status available and the main gearbox oil temperature detection confirmed (HLR-FCS-153) |
+| ENG 1 OVERSPEED, ENG 2 OVERSPEED | Warning | engine status available and the N2 high detection confirmed or the overspeed trip latched (HLR-FCS-155) |
+| ENG 1 OIL TEMP, ENG 2 OIL TEMP | Caution | engine status available and the engine oil temperature detection confirmed (HLR-FCS-151) |
+| ENG 1 CHIP, ENG 2 CHIP, MGB CHIP, TGB CHIP | Caution | engine status available and the chip detection of that engine or gearbox confirmed (HLR-FCS-152) |
+| TGB OIL TEMP | Caution | engine status available and the tail gearbox oil temperature detection confirmed (HLR-FCS-153) |
+| FUEL LOW | Caution | engine status available and the fuel state reports FUEL LOW (HLR-FCS-160, HLR-FCS-165) |
+| FUEL 1 PRESS, FUEL 2 PRESS | Caution | engine status available and the fuel pressure detection of that engine confirmed (HLR-FCS-157) |
+| FUEL 1 FILTER, FUEL 2 FILTER | Caution | engine status available and the filter detection of that engine confirmed (HLR-FCS-158) |
+| FUEL 1 PUMP, FUEL 2 PUMP | Caution | engine status available and the boost pump detection of that side confirmed (HLR-FCS-159) |
+| XFER PUMP | Caution | engine status available and the transfer pump detection of either side confirmed (HLR-FCS-159) |
+| FUEL LEAK | Caution | engine status available and the leak detection confirmed (HLR-FCS-165) |
+| VIBRATION | Caution | engine status available and any vibration detection confirmed (HLR-FCS-161) |
 | GNSS FAIL, RADALT FAIL, AIR DATA FAIL | Advisory | the voted group is invalid |
-| SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid, or a lane's cross-lane input is latched failed |
+| SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid, or a lane's cross-lane input is latched failed, or a drive-train, engine monitoring or fuel sensor detection is confirmed (HLR-FCS-162) |
 | MAINT MODE | Advisory | maintenance mode active |
 | IBIT IN PROGRESS | Advisory | initiated BIT running |
 | ENG 1 STARTING, ENG 2 STARTING | Advisory | the engine is in CRANK, LIGHTOFF or ACCEL |
@@ -1009,7 +1494,205 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 - **Allocation:** P3 (P0, P1 and P2 publish their parts)
 - **DAL:** D
 
-## 13 FCS: tactile cueing of the active inceptors
+## 13 FCS: drive train, engine oil and fuel
+
+The limits, persistence times and constants of this section are those of
+`apps/fcs/include/fcs_drivetrain_params.h`, each with its unit and source. A detection is
+"confirmed" when its condition has held for its persistence time; each detection has its own
+fault code (`FLT_ENG_OIL_PRESS` = 150 to `FLT_FUEL_SENS_RANGE` = 183 in `fcs_types.h`).
+
+### HLR-FCS-150 Drive-train and fuel sensors
+
+- **Requirement:** P1 shall read through the HAL, each lane its own sensors, every minor frame the
+  engine monitoring sensors (N2, fuel flow, engine-inlet fuel pressure, oil temperature, chip
+  detector and fuel filter impending-bypass switch of each engine) and every other minor frame
+  the transmission sensors (main gearbox oil pressure and temperature, tail gearbox oil
+  temperature, main gearbox torque, main rotor 1/rev and blade-passage vibration, tail drive
+  shaft vibration, main and tail gearbox chip detectors) and the fuel system sensors (quantity
+  of the main and both supply tanks, supply-tank low-level switches, boost and transfer pump
+  pressure switches), and shall use an analogue reading only when its read is valid and the
+  reading lies within its range.
+- **Rationale:** The monitors of this section work on the lane's own sensors, so that every lane
+  computes the same alerts without loading the cross-channel link; a failed or out-of-range
+  sensor must not raise or hide an alert.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-151 Engine oil monitoring
+
+- **Requirement:** P1 shall detect, per engine, an oil pressure below 1.2 bar for 2 s while the
+  engine runs (IDLE, FLY or OEI) with N1 at or above 60 %, and an oil temperature above
+  115 deg C for 2 s; P2 shall raise ENG n OIL PRESS (warning) and ENG n OIL TEMP (caution).
+- **Rationale:** An engine run without oil pressure seizes within about a minute: the crew must
+  shut it down or land at once. High oil temperature precedes bearing distress.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-152 Chip detectors
+
+- **Requirement:** P1 shall detect an engine, main gearbox or tail gearbox chip detector that
+  stays bridged for 1 s; P2 shall raise ENG n CHIP, MGB CHIP or TGB CHIP (caution).
+- **Rationale:** Metal particles on a chip detector are the first sign of bearing or gear
+  distress: the crew lands as soon as practicable before the part fails.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-153 Transmission oil monitoring
+
+- **Requirement:** P1 shall detect a main gearbox oil pressure below 1.5 bar for 2 s with the
+  rotor speed above 70 %, a main gearbox oil temperature above 110 deg C for 2 s and a tail
+  gearbox oil temperature above 110 deg C for 2 s; P2 shall raise MGB OIL PRESS (warning), MGB
+  OIL TEMP (warning) and TGB OIL TEMP (caution).
+- **Rationale:** A main gearbox without oil runs for a limited time before it fails and the
+  drive to both rotors is lost: the crew must land immediately.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-154 Freewheel monitoring
+
+- **Requirement:** P1 shall detect, per running engine, an N2 more than 5 % above the rotor speed
+  for 0.5 s (freewheel slipping) and report it as a fault.
+- **Rationale:** A slipping freewheel unloads the power turbine, which overspeeds while the
+  rotor loses that engine's power; the fault tells the maintainer why the overspeed happened.
+- **Allocation:** P1 (P2 records the fault)
+- **DAL:** A
+
+### HLR-FCS-155 N2 overspeed protection
+
+- **Requirement:** P1 shall shut an engine down (FAILED, fuel valve closed) when its N2 exceeds
+  118 % for 10 ms while its fuel valve may be open, except in flight when the other engine does
+  not deliver power, shall detect an N2 above 110 % for 0.2 s, and P2 shall raise ENG n
+  OVERSPEED (warning) on either.
+- **Rationale:** An unloaded power turbine reaches burst speed in a fraction of a second; a
+  shutdown in two frames prevents an uncontained failure. The last engine delivering power in
+  flight is not shut down by this protection.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-156 N2 topping
+
+- **Requirement:** In FLY and OEI, P1 shall reduce an engine's fuel while its N2 is above 108 %,
+  in the same way as the other topping loops (HLR-FCS-054).
+- **Rationale:** Limits a power-turbine overspeed that the rotor speed governor does not see
+  before the overspeed protection shuts the engine down.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-157 Fuel pressure monitoring
+
+- **Requirement:** P1 shall detect, per running engine, an engine-inlet fuel pressure below
+  0.5 bar for 1 s; P2 shall raise FUEL n PRESS (caution).
+- **Rationale:** Low fuel pressure precedes a flame-out by fuel starvation or vapour lock.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-158 Fuel filter monitoring
+
+- **Requirement:** P1 shall detect, per engine, a fuel filter impending-bypass switch closed for
+  2 s; P2 shall raise FUEL n FILTER (caution).
+- **Rationale:** A clogging filter (contaminated fuel) will soon bypass unfiltered fuel to the
+  engine; the crew lands as soon as practicable.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-159 Fuel pump monitoring
+
+- **Requirement:** P1 shall detect, per side, a supply-tank boost pump pressure switch open for
+  2 s, and a transfer pump pressure switch open for 2 s while the main tank holds more than
+  15 kg; P2 shall raise FUEL n PUMP and XFER PUMP (caution).
+- **Rationale:** Without its boost pump an engine feeds by suction only and may flame out at
+  altitude; without transfer the supply tank empties while fuel remains in the main tank.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-160 Supply tank low level
+
+- **Requirement:** P1 shall detect a supply-tank low-level switch closed for 10 s and report FUEL
+  LOW.
+- **Rationale:** The supply tanks hold the last minutes of fuel for each engine; the switches are
+  independent of the quantity probes.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-161 Vibration monitoring
+
+- **Requirement:** P1 shall detect a main rotor 1/rev vibration above 0.5 in/s, a blade-passage
+  vibration above 1.0 in/s or a tail drive shaft vibration above 0.75 in/s, each for 5 s; P2
+  shall raise VIBRATION (caution).
+- **Rationale:** Rising drive-train vibration shows a rotor out of track, a damaged blade or a
+  failing shaft bearing before it fails (health and usage monitoring).
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-162 Monitoring sensor failures
+
+- **Requirement:** P1 shall detect, for each engine's monitoring sensors, for the transmission
+  sensors and for the fuel system sensors, a read reported invalid for 2 s and a reading out of
+  range for 2 s, each as its own detection; P2 shall raise SENSOR DEGRADED.
+- **Rationale:** A failed monitoring sensor removes an alert; the crew and the maintainer are
+  told.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-163 Fuel quantity and endurance
+
+- **Requirement:** P1 shall compute the fuel on board (sum of the tank quantities, filtered with a
+  5 s time constant), the burn (sum of the engine fuel flows, filtered with a 10 s time
+  constant) and the endurance ((fuel on board - 3 kg unusable) / burn, 0 to 999 min, computed
+  only with valid data and a burn of at least 20 kg/h), with their validity.
+- **Rationale:** The crew and the flight management plan the landing on the fuel remaining at the
+  present burn.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-164 Drive-train crew alerts
+
+- **Requirement:** P2 shall raise the drive-train, engine oil and fuel alerts of Table 1 from the
+  detections and the fuel state that P1 reports.
+- **Rationale:** Every confirmed detection reaches the crew with the level its urgency needs.
+- **Allocation:** P2 (P1 reports the detections)
+- **DAL:** B
+
+### HLR-FCS-165 Low fuel quantity and fuel leak
+
+- **Requirement:** P1 shall detect a fuel on board below 50 kg for 10 s and report FUEL LOW, and
+  shall detect a fuel leak when, over three consecutive 15 s windows, the fuel on board falls by
+  more than the fuel the engines burned plus 60 kg/h; P2 shall raise FUEL LOW and FUEL LEAK
+  (caution).
+- **Rationale:** About ten minutes of fuel remain at FUEL LOW; a leak empties the tanks faster
+  than the endurance shows.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-166 Drive-train fault reporting
+
+- **Requirement:** P2 shall report each confirmed drive-train, engine oil and fuel detection as an
+  active fault with its own fault code (with the engine as detail for the per-engine
+  detections), and as inactive when the detection clears.
+- **Rationale:** Every failure path is recorded with its own code for the fault log and
+  maintenance; no detection is a silent flag.
+- **Allocation:** P2 (P1 confirms the detections)
+- **DAL:** B
+
+### HLR-FCS-167 Drive-train telemetry
+
+- **Requirement:** P1 shall publish to P3 for the telemetry the N2, fuel flow, fuel pressure, oil
+  pressure and oil temperature of each engine, the transmission readings, the tank quantities,
+  the chip, filter, pump and low-level discretes, the detections and the fuel state.
+- **Rationale:** The displays and the ground station show the drive train and fuel system.
+- **Allocation:** P1 (P3 sends the telemetry)
+- **DAL:** D
+
+### HLR-FCS-168 Fuel state to the flight management
+
+- **Requirement:** P1 shall publish the fuel state (HLR-FCS-163) and FUEL LOW to P0 every minor
+  frame.
+- **Rationale:** The flight management function uses the endurance to check the route and the
+  diversion fuel.
+- **Allocation:** P1 (P0 receives it)
+- **DAL:** A
+
+## 14 FCS: tactile cueing of the active inceptors
 
 ### HLR-FCS-190 Tactile cueing
 

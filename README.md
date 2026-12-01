@@ -19,6 +19,8 @@ low-level requirements as Doxygen tags on every function, tests tagged with what
 verify, and a traceability tool that ties them together. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
+How it works, with a glossary of every term and variable, is explained in
+[docs/design/README.md](docs/design/README.md).
 
 > **Demonstration project.** AZOS has not been reviewed by a certification authority, its
 > tools are not qualified, and it must not be used to fly anything real.
@@ -147,7 +149,8 @@ that the triggers and LEDs need. The mapping, the feedback model and the setting
 5. Lower the collective with **F** to descend and land.
 
 Then break it: on the FAULTS tab inject a sensor fault in one lane, halt a lane, blow out or
-flame out an engine, give it a hot or hung start, or fail a hydraulic system, and watch the
+flame out an engine, give it a hot or hung start, fail a hydraulic system, starve an engine of
+fuel, fail a fuel pump, drain the main gearbox oil or put metal on a chip detector, and watch the
 voting, the crew alerts, the lane panels on the FCS tab and the signal charts. New warnings and
 cautions light MASTER WARNING or MASTER CAUTION and sound an aural alert until you press the
 lamp (or **M**). The MAINT tab is the maintenance terminal (`status`,
@@ -156,10 +159,10 @@ need the aircraft on the ground with the engines off.
 
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 23 of them, from a cold
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 26 of them, from a cold
 start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
-microburst on the approach, hot and high, fog at night, and training runs with failures at
-random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
+main gearbox oil pressure loss, chip lights, a low-fuel diversion, a microburst on the
+approach, hot and high, fog at night, and training runs with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
 modes, and commands at set or random times after the release.
 
 ```
@@ -173,14 +176,91 @@ at 15 fault eng 1 flameout
 
 **Start anywhere** sets any position, height, heading, speed and climb, trimmed in the present
 weather. The **FAULTS** tab has one-click failures (an engine, both engines, a blow-out,
-hydraulics, the tail rotor drive, a lane hardover, a random one), now, in 10 or 30 s or at a
-random time. **WEATHER / SIM** sets wind with shear and gusts, the temperature and field
+hydraulics, the tail rotor drive, a lane hardover, fuel starvation, a boost pump, a fuel leak,
+main gearbox oil loss, a gearbox chip, a slipping freewheel, a random one), now, in 10 or 30 s
+or at a random time, and a card for every drive-train, oil and fuel failure. **WEATHER / SIM** sets wind with shear and gusts, the temperature and field
 elevation (it shows the density altitude), visibility, cloud, rain, the time of day and a
 microburst ahead of the aircraft; the 3D view draws them.
 
 ![SCENARIOS tab: engine 1 failure in cruise, 11 s to the failure](docs/images/scenarios.png)
 
 ![Cruise into a storm: rain, low cloud and 27 m/s of wind at 400 m](docs/images/weather.png)
+
+### Real world
+
+The simulator can fly from any airport on Earth, over real terrain, with real imagery in the 3D
+view.
+
+**Pick an airport.** On **WEATHER / SIM**, the **World** card searches 71,000 airports and
+heliports (OurAirports) by ICAO or IATA code, name or city. Choose the spot: the airport
+reference point, a runway threshold or a helipad. With **ALIGN WITH RUNWAY** ticked the aircraft
+faces down the runway. **SET ORIGIN** moves the simulator's flat world there
+(`geo origin <lat> <lon> <elev_m> <name>`, see `docs/icd/ground-station-protocol.md`). The
+simulator resets on the ground at that spot, and the 3D view loads the place.
+
+**Three worlds**, chosen on the same card and remembered by the browser:
+
+- **SATELLITE** (default, no key needed): Esri World Imagery draped over AWS Terrain Tiles
+  elevation. Detail streams in around the camera, and the terrain reaches to the horizon.
+- **GOOGLE 3D**: Google Photorealistic 3D Tiles (buildings, trees, bridges) with your own Map
+  Tiles API key. Satellite terrain shows until the tiles arrive. If the key is missing or
+  refused, the card and the 3D view say why, and the satellite world stays.
+- **PROCEDURAL**: the generic fields-and-helipad scenery. It needs no network.
+
+**Real terrain under the skids.** The simulator's ground is flat unless it has a terrain grid
+for the origin. Make one once per spot (about 40 x 40 km at 30 m, a minute or two the first
+time):
+
+```
+python tools/build_terrain.py --airport KSEA --spot 16L     # a runway threshold (or a helipad: --spot H1)
+python tools/build_terrain.py --airport EGLL                # the airport reference point
+python tools/build_terrain.py --lat 46.55 --lon 7.98        # anywhere
+```
+
+Grids go to `terrain_cache/` (gitignored). `geo origin` loads the matching grid by itself, and
+the World card shows `sim terrain` or `sim flat`. Skid contact on slopes, the radar altimeter,
+`sim.agl` and the wind near the ground then follow the terrain. `geo terrain <file>|off` loads
+a grid or removes it by hand. `azos_sitl --terrain <dir>` sets another folder.
+
+**A Google Map Tiles API key** (only for GOOGLE 3D):
+
+1. In the Google Cloud console (https://console.cloud.google.com/), create or pick a project
+   and attach a billing account. Google Maps Platform requires one, and has a monthly free
+   allowance.
+2. Under *APIs & Services > Library*, enable the **Map Tiles API**.
+3. Under *APIs & Services > Credentials*, choose *Create credentials > API key*. Restrict it:
+   *API restrictions* to the Map Tiles API, and *Website restrictions* to
+   `http://localhost:8080/*` (and any other port you use).
+4. Give the key to the ground station in one of two ways:
+   - Paste it into the **KEY** field of the World card. It stays in that browser's local
+     storage only.
+   - Or create `groundstation/local_config.json`, which is gitignored and must never be
+     committed:
+
+   ```json
+   {"googleMapTilesKey": "AIza..."}
+   ```
+
+   A key typed in the browser wins over the file. A missing file, invalid JSON, an empty string
+   or `PASTE_YOUR_KEY_HERE` all mean "no key", and other fields in the file are ignored. The
+   ground station reads the file once at start-up. It never logs the key, and shows only its
+   last 4 characters.
+
+   Like any browser-side key, it travels in the tile request URLs and can be seen in the
+   browser's network tools. The website restriction is what protects it.
+
+**Attribution.** The 3D view shows the credits each provider requires while its data is on
+screen:
+
+- Esri, Maxar, Earthstar Geographics, and the GIS User Community for the imagery.
+- Terrain Tiles (Mapzen, AWS Open Data) and their sources for the elevation.
+- Google and the data providers it lists for the 3D tiles.
+
+`THIRD_PARTY.md` lists every external library, data set and service.
+
+![Seattle-Tacoma, 30 m above the runway 16L threshold in the SATELLITE world](docs/images/real-world-ksea-30m.png)
+
+![Seattle-Tacoma from 500 m: terminal, runways and Mount Rainier on the horizon](docs/images/real-world-ksea-500m.png)
 
 ### The ground station
 
@@ -197,6 +277,17 @@ automatic relight brings engine 1 back a few seconds later and the height is rec
 
 ![ENGINES tab: engine state machines during a start](docs/images/engines.png)
 
+**Drive train and fuel.** The same tab shows what the flight computer reads from its monitoring
+sensors: the main and supply tanks with their transfer and boost pumps, filter and low-level
+lights, fuel flow, pressure, burn and endurance, N2 against NR (the needles split when a
+freewheel overruns or slips), engine and gearbox oil pressures and temperatures, gearbox torque,
+chip lights and rotor and tail shaft vibration, each against the flight software's limits. Here
+engine 2's freewheel slipped: its N2 ran to the 118 % trip, the FADEC cut its fuel and N2 runs
+down below NR, while a tail gearbox chip and a failed transfer pump are lit. The NR dial carries
+the two N2 needles, and FUEL LOW on the CAS shows the endurance in minutes.
+
+![ENGINES tab: drive train, oil and fuel synoptic](docs/images/drivetrain.png)
+
 **Crew alerting.** A hydraulic failure and an engine flame-out in cruise: the flight software
 lights MASTER WARNING and MASTER CAUTION, the engine tries to relight, and engine 2 goes to its
 one-engine-inoperative rating.
@@ -207,6 +298,21 @@ one-engine-inoperative rating.
 relay; lanes A and C keep flying. The chart compares each lane's servo command with the voted one.
 
 ![FCS tab: lane B failed and disengaged](docs/images/lanes.png)
+
+**Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
+lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
+and timeline show every process of the FLIGHT schedule at its tick, with budgets and measured
+times; one budget overrun on the loaded desktop host is logged as a caution.
+
+![OS tab: schedule, major-frame timeline, CBIT results and fault log of lane B](docs/images/os.png)
+
+**Avionics buses.** The BUS tab shows the frames on one lane's buses with their decoded values,
+the load and error count of each bus, the CAN controller state, the continuous built-in test
+results of all three lanes and the HAL fault records. It can also inject bus faults. Here lane
+B's CAN bus has a bit error rate of 2e-3 and its AHRS line 1e-2. Error frames are shown in red,
+the controller is error passive, and the A429 parity CBIT test has failed on lane B only.
+
+![BUS tab: bus faults injected on lane B](docs/images/buses.png)
 
 ## What is inside
 
@@ -234,6 +340,27 @@ released by a static schedule table, in every minor frame, in selected minor fra
 per major frame (or every N major frames). Sampling and queuing ports between partitions,
 execution budgets, a health monitor with per-partition rules (log, restart the partition, reset
 the module), a watchdog, configuration CRC, an event log and slack-time background processes.
+
+Kernel 1.1.0 adds what a certifiable partitioned RTOS (ARINC 653, DO-178C level A) is expected
+to have. *Module schedules*: up to four schedule tables (here FLIGHT and MAINT), switched only at
+a major-frame boundary by an authorised partition. *Space partitioning*: each partition's data
+is a memory region; every port service checks the caller's buffers against the regions, and the
+processor port is told to load its MPU on every partition switch (the host port models the MPU
+in software). *Monitoring*: stack use and high-water mark of every process, processor time of
+every partition, minimum, maximum and average execution times. *Central fault log*: every fault
+is one record of time, code, severity, source (lane, partition, process), file, function, line
+and detail, written with `AZOS_FAULT(os, code, detail)`, protected by a CRC-16, logged once while
+active, kept in a 64-record RAM ring that reports its own overflow and copied to NVM in slack
+time so it survives a reset; codes and file IDs come from central catalogues
+(`azos_faults.h`, `azos_files.h`). *Continuous BIT* in the time left after the slack processes:
+a March test over all kernel and partition RAM, CRC-32 of the code image and configuration,
+processor known-answer tests (integer, shifts, multiply and divide, floating point with
+denormals, NaN and infinity), a timer cross-check against an independent clock, the watchdog
+window, stack guards and the trap counter, each with its own fault code. *Identification* of
+the kernel version, configuration part number and CRCs, and project types (`azos_types.h`).
+The ground station's **OS** tab shows all of it per lane: the schedule of every process with its
+rate, release times, budget and measured times, a timeline of one major frame, partition time,
+the CBIT results table and the fault log (`fault os <lane> trap|cpu` injects a fault).
 
 **Hardware abstraction layer** (`hal/include/hal.h`). The flight software reaches hardware only
 through a table of function pointers: sensors, cockpit, servo commands and engage relay, engine
@@ -266,6 +393,12 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
   light-off, slow starter, timeout) with dry motoring, idle governing, rotor speed governing
   with a run-up ramp and rate damping, topping on N1, TOT and torque, torque sharing,
   one-engine-inoperative limits, and automatic relight after a flame-out in flight.
+- *Drive train and fuel*: per-lane monitoring of N2, fuel flow and pressure, engine and gearbox
+  oil, chip detectors, freewheels, fuel pumps, filters, supply-tank low level and vibration, each
+  with its own persistence, fault code and crew alert (ENG OIL PRESS, MGB OIL PRESS, ENG
+  OVERSPEED, FUEL PRESS, XFER PUMP, FUEL LOW, FUEL LEAK, CHIP, VIBRATION and others); fuel
+  quantity, burn and endurance for the crew and flight management; an N2 overspeed trip and N2
+  topping in the FADEC.
 - *Redundancy*: output voting, lane monitoring and 2-out-of-3 disconnect, integrator and
   guidance equalisation, re-engagement after an FCC reset.
 - *Health*: PBIT, continuous BIT, initiated BIT (pressure, servo stroke, relay, memory), a
@@ -276,16 +409,45 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
 
 **Simulator** (`sim/`, test equipment): a six-degree-of-freedom helicopter model, the three
 lanes on their own AZOS instances, the CCDL, relays, watchdogs, NVM files, wind and turbulence,
-and fault injection, stepped together once per AZOS tick (1.6 kHz). `azos_sitl` runs it in real
+the engine power turbines and freewheels, oil systems, main and tail gearboxes, the fuel
+system (main and supply tanks, transfer and boost pumps, filters, leaks) with the aircraft mass
+following the fuel burnt, and fault injection, stepped together once per AZOS tick (1.6 kHz). `azos_sitl` runs it in real
 time and serves the
 ground station (`groundstation/`) over the WebSocket protocol in
 `docs/icd/ground-station-protocol.md`.
+
+**Avionics buses** (`hal/drivers/`, `sim/devices/`, ICD in `docs/icd/avionics-buses.md`). The
+lanes reach their sensors, actuators, engines and each other through bit-exact protocol
+messages:
+
+- *ARINC 429*: AHRS, air data (including raw pitot and static pressure, TAT, OAT and probe
+  heat), radar altimeter and GNSS, with label, SDI, SSM and parity checks. The FCC also
+  transmits a maintenance word, which comes back on a wrap-around receiver.
+- *CAN 2.0B with ARINC 825 identifiers*: one 1 Mbit/s bus per lane. It carries the actuator
+  motor control electronics (MCE, one channel per lane on each actuator), the engine interface
+  units (N1, N2, TOT, torque, oil, vibration, fuel flow and pressure), the drive-train monitor
+  (gearbox oil, chips, vibration) and fuel quantity. Every payload has an end-to-end CRC-8 and
+  an alive counter.
+- *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422.
+- *Board buses*: an SPI IMU burst with checksum (temperature, diagnostics, self-test), an SPI
+  ADC and magnetometer with CRC-16, I2C TMP117, INA226 and FRAM, plus discretes.
+
+The drivers are airborne code: fixed-width types, byte-by-byte encoding and no dynamic memory.
+The simulator models the timing: bit-level CAN arbitration with stuffing and error counters,
+word times, latency and bus load. The SITL HAL decodes the real frames, and receive-side
+errors drive the validity flags.
+
+Every detection reports its own fault code, with time, severity, source, file, function, line
+and detail. Seventeen continuous built-in tests watch error rates, refresh, wrap-around, bus
+load, board temperature and power, and the NVM CRC. The command `bus <bus> <lane> <fault>`
+injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-off and more.
+`tests/scenarios/test_bus_faults.c` proves each check in closed loop.
 
 ## Build and test
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 37 unit test cases and 24 closed-loop scenarios
+make test       # 119 unit test cases and 51 closed-loop scenarios
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
@@ -300,7 +462,9 @@ scenario tests (`tests/scenarios/`) fly the three lanes against the helicopter m
 and hover, wind, cruise, HOVER from cruise, lane hardover and halt, sensor faults, CCDL babble,
 engine start, hot and hung starts, blow-out and relight, engine failures, rotor governing,
 autorotation entry, master warning and caution, maintenance mode, IBIT and the fault log across
-a power cycle.
+a power cycle, and every drive-train, oil and fuel failure from the sensor to the crew alert:
+fuel starvation, pumps and filter, low fuel and endurance, a fuel leak, engine and gearbox oil
+loss, chip lights, a freewheel overspeed and vibration, with no false alerts in normal flight.
 
 Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -Wpedantic
 -Wshadow -Wconversion -Wdouble-promotion -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual
@@ -312,9 +476,9 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 |---|---|
 | `kernel/` | AZOS kernel |
 | `ports/host/` | AZOS port for a desktop OS |
-| `hal/` | HAL interface and its SITL implementation |
+| `hal/` | HAL interface, its SITL implementation and the avionics bus drivers (`hal/drivers/`) |
 | `apps/fcs/` | Flight control software; `lanes/` holds the three control-law implementations |
-| `sim/` | Helicopter model, simulation backplane, WebSocket server, `azos_sitl` |
+| `sim/` | Helicopter model, simulation backplane, bus device models (`sim/devices/`), WebSocket server, `azos_sitl` |
 | `groundstation/` | Browser ground station |
 | `scenarios/` | Scenario files for the SCENARIOS tab and `--scenario` |
 | `tests/` | Unit tests and closed-loop scenario tests |
@@ -323,4 +487,5 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 
 ## Licence
 
-MIT, see `LICENSE`. three.js in `groundstation/vendor/` is under its own MIT licence.
+MIT, see `LICENSE`. three.js in `groundstation/vendor/` is under its own MIT licence. Other
+third-party code, data and services: see `THIRD_PARTY.md`.

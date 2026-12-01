@@ -1,0 +1,9 @@
+name Main gearbox oil pressure loss
+category Emergencies
+order 80
+desc Cruise at 300 m and 50 m/s. The main gearbox loses its oil pressure after 8 s: MGB OIL PRESS
+desc (warning). Without oil the gearbox heats up; MGB OIL TEMP follows within minutes and, if flown
+desc on, the gearbox fails about ten minutes after the loss and the drive to both rotors is lost.
+desc Reduce power and land as soon as possible: a lower power slows the heating.
+start air height=300 speed=50 hdg=90
+at 8 fault oil mgb loss

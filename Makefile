@@ -8,6 +8,7 @@
 #   make trace      check requirement traceability (needs Python 3)
 #   make rules      check the coding rules (types, constants, fault reporting) against the baseline
 #   make nosdl      build and run the unit tests with SDL3 switched off (build/nosdl)
+#   make glossary   regenerate docs/design/glossary.md from the sources
 #   make clean
 #
 # Native game controller: with SDL3 in third_party/SDL3 (sh tools/get_sdl3.sh, Windows MinGW-w64)
@@ -51,14 +52,14 @@ WARN_AIR := -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wdouble-promotion \
 # Simulation environment and tests (verification tools, not airborne).
 WARN_SIM := -Wall -Wextra -Wno-unused-parameter -Werror
 INC      := -Ikernel/include -Ikernel/src -Ihal/include -Ihal/sitl -Iports/host -Iapps/fcs/include \
-            -Iapps/demo -Isim -Itests
+            -Iapps/demo -Isim -Itests -Ihal/drivers -Isim/devices
 
 KERNEL_SRC := $(wildcard kernel/src/*.c)
 PORT_SRC   := ports/host/azos_port_host.c
-HAL_SRC    := $(wildcard hal/sitl/*.c)
+HAL_SRC    := $(wildcard hal/sitl/*.c) $(wildcard hal/drivers/*.c)
 FCS_SRC    := $(wildcard apps/fcs/src/*.c) $(wildcard apps/fcs/lanes/*.c)
 DEMO_SRC   := $(wildcard apps/demo/*.c)
-SIM_LIB    := $(filter-out sim/sitl_main.c,$(wildcard sim/*.c))
+SIM_LIB    := $(filter-out sim/sitl_main.c,$(wildcard sim/*.c)) $(wildcard sim/devices/*.c)
 UNIT_SRC   := tests/ut.c $(wildcard tests/unit/*.c)
 SCEN_SRC   := tests/ut.c $(wildcard tests/scenarios/*.c)
 
@@ -94,7 +95,7 @@ else
 endif
 SIM_OBJ_SITL := $(filter-out $(BUILD)/obj/sim/pad_native.o,$(SIM_OBJ)) $(PAD_SITL)
 
-.PHONY: all sitl test unit scenarios coverage trace rules nosdl clean
+.PHONY: all sitl test unit scenarios coverage trace rules glossary nosdl clean
 
 all: $(UNIT) $(if $(HAVE_SITL),$(SITL) $(SDL_DLL)) $(if $(HAVE_SCEN),$(SCEN))
 
@@ -148,6 +149,9 @@ trace:
 
 rules:
 	python3 tools/check_rules.py --check
+
+glossary:
+	python3 tools/gen_glossary.py
 
 # The simulator and the unit tests with SDL3 switched off, as CI and the WSL build see them.
 nosdl:

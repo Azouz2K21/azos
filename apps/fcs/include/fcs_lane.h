@@ -24,6 +24,18 @@ enum {
     PROC_OS_HEALTH, PROC_COUNT
 };
 
+/** Module schedule indices. */
+enum { SCHED_FLIGHT = 0, SCHED_MAINT = 1, SCHED_COUNT = 2 };
+
+/**
+ * NVM window of the AZOS fault log: after the FCS fault log (bytes 0 to 6207) and before the
+ * NVM BIT test word (HAL_NVM_SIZE - 8). The processor port gives AZOS this window only.
+ */
+#define FCS_NVM_AZOS_LOG_ADDR 6400u
+/** Bytes of the AZOS fault log window: a header and AZOS_FAULT_NVM_DEPTH_MAX records. */
+#define FCS_NVM_AZOS_LOG_BYTES \
+    (AZOS_FAULT_NVM_HDR_BYTES + (AZOS_FAULT_NVM_DEPTH_MAX * AZOS_FAULT_REC_BYTES))
+
 /** Port indices. */
 enum {
     PORT_FCS_TO_ENG = 0, PORT_ENG_TO_FCS, PORT_FCS_STATUS, PORT_ENG_STATUS, PORT_HEALTH_TO_FCS,
@@ -130,6 +142,7 @@ typedef struct {
     float nr_dot;                 /**< Filtered rotor speed rate, %/s. */
     bool nr_init;                 /**< nr_prev holds a sample. */
     msg_eng_status_t status;      /**< Monitoring result. */
+    fcs_dt_t dt;                  /**< Drive-train, engine-oil and fuel monitoring. */
 } fcs_p1_t;
 
 /** Largest number of faults tracked at once. */
@@ -211,6 +224,7 @@ typedef struct {
     azos_process_cfg_t procs[PROC_COUNT];         /**< Schedule table. */
     azos_slack_cfg_t slack[2];                    /**< Slack processes. */
     azos_port_cfg_t ports[PORT_COUNT];            /**< Port table. */
+    azos_region_cfg_t regions[PART_COUNT];        /**< Memory regions: partition data. */
     azos_config_t cfg;                            /**< AZOS configuration. */
     fcs_p0_t p0;                                  /**< Partition P0. */
     fcs_p1_t p1;                                  /**< Partition P1. */
