@@ -16,8 +16,6 @@
 #ifndef AZOS_PORT_HOST_H
 #define AZOS_PORT_HOST_H
 
-#include <stdbool.h>
-#include <stdint.h>
 
 #include "azos/azos.h"
 
@@ -32,26 +30,26 @@
 
 /** State of one host port instance (one lane). */
 typedef struct {
-    uint32_t wdg_kicks;          /**< Watchdog services. */
-    uint64_t last_kick_tick;     /**< Backplane tick of the last service. */
-    uint64_t now_tick;           /**< Backplane tick, set by the backplane. */
-    bool reset_requested;        /**< Module reset requested by AZOS. */
+    azos_u32 wdg_kicks;          /**< Watchdog services. */
+    azos_u64 last_kick_tick;     /**< Backplane tick of the last service. */
+    azos_u64 now_tick;           /**< Backplane tick, set by the backplane. */
+    azos_bool reset_requested;        /**< Module reset requested by AZOS. */
     azos_error_t reset_cause;    /**< Error that caused the reset. */
-    uint32_t (*clock_override)(void *ctx); /**< Test clock, or NULL for the host clock. */
+    azos_u32 (*clock_override)(void *ctx); /**< Test clock, or NULL for the host clock. */
     void *clock_ctx;             /**< Argument of the test clock. */
-    uint8_t mpu_partition;       /**< Partition whose regions the MPU holds (AZOS_NO_PARTITION: none). */
+    azos_u8 mpu_partition;       /**< Partition whose regions the MPU holds (AZOS_NO_PARTITION: none). */
     const azos_region_cfg_t *mpu_regions; /**< Region table loaded at the last switch. */
-    uint8_t mpu_n_regions;       /**< Entries in that table. */
-    uint32_t mpu_loads;          /**< MPU programmings. */
-    uintptr_t stack_top;         /**< Highest painted address (exclusive). */
-    uint32_t stack_window;       /**< Bytes painted. */
+    azos_u8 mpu_n_regions;       /**< Entries in that table. */
+    azos_u32 mpu_loads;          /**< MPU programmings. */
+    azos_uptr stack_top;         /**< Highest painted address (exclusive). */
+    azos_u32 stack_window;       /**< Bytes painted. */
     const void *image_base;      /**< First byte of the code section, or NULL. */
-    uint32_t image_len;          /**< Length of the code section. */
+    azos_u32 image_len;          /**< Length of the code section. */
 } azos_port_host_t;
 
 void azos_port_host_init(azos_port_host_t *h, azos_port_t *port);
-uint32_t azos_port_host_clock_us(void);
-bool azos_port_host_mpu_allows(const azos_port_host_t *h, const void *addr, uint32_t len,
-                               bool write);
+azos_u32 azos_port_host_clock_us(void);
+azos_bool azos_port_host_mpu_allows(const azos_port_host_t *h, const void *addr, azos_u32 len,
+                               azos_bool write);
 
 #endif /* AZOS_PORT_HOST_H */

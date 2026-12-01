@@ -14,8 +14,8 @@
 
 #if defined(__linux__)
 /* Start of the executable and end of its code, defined by the GNU and LLVM linkers. */
-extern const char __executable_start[];
-extern const char etext[];
+extern const azos_char __executable_start[];
+extern const azos_char etext[];
 #endif
 
 /** Bytes of one stack word. */
@@ -28,7 +28,7 @@ extern const char etext[];
  *      time in microseconds, truncated to 32 bits.
  * @trace HLR-AZOS-020
  */
-uint32_t azos_port_host_clock_us(void)
+azos_u32 azos_port_host_clock_us(void)
 {
 #if defined(_WIN32)
     static LARGE_INTEGER freq;
@@ -37,12 +37,12 @@ uint32_t azos_port_host_clock_us(void)
         (void)QueryPerformanceFrequency(&freq);
     }
     (void)QueryPerformanceCounter(&now);
-    return (uint32_t)((uint64_t)((now.QuadPart / freq.QuadPart) * 1000000LL +
+    return (azos_u32)((azos_u64)((now.QuadPart / freq.QuadPart) * 1000000LL +
                                  ((now.QuadPart % freq.QuadPart) * 1000000LL) / freq.QuadPart));
 #else
     struct timespec ts;
     (void)clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint32_t)((uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u);
+    return (azos_u32)((azos_u64)ts.tv_sec * 1000000u + (azos_u64)ts.tv_nsec / 1000u);
 #endif
 }
 
@@ -53,7 +53,7 @@ uint32_t azos_port_host_clock_us(void)
  *      and the host clock otherwise.
  * @trace HLR-AZOS-020
  */
-static uint32_t host_exec_clock(void *ctx)
+static azos_u32 host_exec_clock(void *ctx)
 {
     azos_port_host_t *h = (azos_port_host_t *)ctx;
     return (h->clock_override != NULL) ? h->clock_override(h->clock_ctx) : azos_port_host_clock_us();
@@ -83,7 +83,7 @@ static void host_wdg_kick(void *ctx)
 static void host_module_reset(void *ctx, azos_error_t cause)
 {
     azos_port_host_t *h = (azos_port_host_t *)ctx;
-    h->reset_requested = true;
+    h->reset_requested = AZOS_TRUE;
     h->reset_cause = cause;
 }
 
@@ -94,8 +94,8 @@ static void host_module_reset(void *ctx, azos_error_t cause)
  *      given, as an MPU loaded with that partition's rights, and count the programming.
  * @trace HLR-AZOS-052
  */
-static void host_mpu_switch(void *ctx, uint8_t partition, const azos_region_cfg_t *regions,
-                            uint8_t n_regions)
+static void host_mpu_switch(void *ctx, azos_u8 partition, const azos_region_cfg_t *regions,
+                            azos_u8 n_regions)
 {
     azos_port_host_t *h = (azos_port_host_t *)ctx;
     h->mpu_partition = partition;
@@ -112,8 +112,8 @@ static void host_mpu_switch(void *ctx, uint8_t partition, const azos_region_cfg_
  *      loaded into the MPU.
  * @trace HLR-AZOS-052
  */
-bool azos_port_host_mpu_allows(const azos_port_host_t *h, const void *addr, uint32_t len,
-                               bool write)
+azos_bool azos_port_host_mpu_allows(const azos_port_host_t *h, const void *addr, azos_u32 len,
+                               azos_bool write)
 {
     return (h != NULL) && azos_mem_allowed(h->mpu_regions, h->mpu_n_regions, h->mpu_partition,
                                            addr, len, write, NULL);
@@ -136,14 +136,14 @@ bool azos_port_host_mpu_allows(const azos_port_host_t *h, const void *addr, uint
 static void host_stack_paint(void *ctx)
 {
     azos_port_host_t *h = (azos_port_host_t *)ctx;
-    volatile uint32_t marker = 0u;
-    uintptr_t top = ((uintptr_t)&marker - AZOS_PORT_HOST_STACK_MARGIN) &
-                    ~(uintptr_t)(STACK_WORD - 1u);
-    uintptr_t a = top;
-    uint32_t n = AZOS_PORT_HOST_STACK_WINDOW / STACK_WORD;
+    volatile azos_u32 marker = 0u;
+    azos_uptr top = ((azos_uptr)&marker - AZOS_PORT_HOST_STACK_MARGIN) &
+                    ~(azos_uptr)(STACK_WORD - 1u);
+    azos_uptr a = top;
+    azos_u32 n = AZOS_PORT_HOST_STACK_WINDOW / STACK_WORD;
     while (n > 0u) {
         a -= STACK_WORD;
-        *(volatile uint32_t *)a = AZOS_PORT_HOST_STACK_PATTERN;
+        *(volatile azos_u32 *)a = AZOS_PORT_HOST_STACK_PATTERN;
         n--;
     }
     h->stack_top = top;
@@ -160,16 +160,16 @@ static void host_stack_paint(void *ctx)
  *      margin and at most the window plus the margin).
  * @trace HLR-AZOS-052
  */
-static uint32_t host_stack_used(void *ctx)
+static azos_u32 host_stack_used(void *ctx)
 {
     const azos_port_host_t *h = (const azos_port_host_t *)ctx;
-    uint32_t used = 0u;
+    azos_u32 used = 0u;
     if (h->stack_window > 0u) {
-        uintptr_t a = h->stack_top - h->stack_window;
-        while ((a < h->stack_top) && (*(const volatile uint32_t *)a == AZOS_PORT_HOST_STACK_PATTERN)) {
+        azos_uptr a = h->stack_top - h->stack_window;
+        while ((a < h->stack_top) && (*(const volatile azos_u32 *)a == AZOS_PORT_HOST_STACK_PATTERN)) {
             a += STACK_WORD;
         }
-        used = (uint32_t)(h->stack_top - a) + AZOS_PORT_HOST_STACK_MARGIN;
+        used = (azos_u32)(h->stack_top - a) + AZOS_PORT_HOST_STACK_MARGIN;
     }
     return used;
 }
@@ -185,33 +185,33 @@ static uint32_t host_stack_used(void *ctx)
 static void host_find_image(azos_port_host_t *h)
 {
 #if defined(_WIN32)
-    static const char k_text[8] = { '.', 't', 'e', 'x', 't', '\0', '\0', '\0' };
-    const uint8_t *mod = (const uint8_t *)(const void *)GetModuleHandleA(NULL);
+    static const azos_char k_text[8] = { '.', 't', 'e', 'x', 't', '\0', '\0', '\0' };
+    const azos_u8 *mod = (const azos_u8 *)(const void *)GetModuleHandleA(NULL);
     h->image_base = NULL;
     h->image_len = 0u;
     if (mod != NULL) {
         const IMAGE_DOS_HEADER *dos = (const IMAGE_DOS_HEADER *)(const void *)mod;
         const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)(const void *)(mod + dos->e_lfanew);
         const IMAGE_SECTION_HEADER *sec = (const IMAGE_SECTION_HEADER *)(const void *)(
-            (const uint8_t *)&nt->OptionalHeader + nt->FileHeader.SizeOfOptionalHeader);
+            (const azos_u8 *)&nt->OptionalHeader + nt->FileHeader.SizeOfOptionalHeader);
         WORD i;
         for (i = 0u; (i < nt->FileHeader.NumberOfSections) && (h->image_base == NULL); i++) {
-            uint8_t k;
-            bool same = true;
+            azos_u8 k;
+            azos_bool same = AZOS_TRUE;
             for (k = 0u; k < 8u; k++) {
                 if (sec[i].Name[k] != (BYTE)k_text[k]) {
-                    same = false;
+                    same = AZOS_FALSE;
                 }
             }
             if (same) {
                 h->image_base = mod + sec[i].VirtualAddress;
-                h->image_len = (uint32_t)sec[i].Misc.VirtualSize;
+                h->image_len = (azos_u32)sec[i].Misc.VirtualSize;
             }
         }
     }
 #elif defined(__linux__)
     h->image_base = __executable_start;
-    h->image_len = (uint32_t)((uintptr_t)etext - (uintptr_t)__executable_start);
+    h->image_len = (azos_u32)((azos_uptr)etext - (azos_uptr)__executable_start);
 #else
     h->image_base = NULL;
     h->image_len = 0u;
@@ -225,7 +225,7 @@ static void host_find_image(azos_port_host_t *h)
  *      initialisation and return false when none was found.
  * @trace HLR-AZOS-052
  */
-static bool host_image(void *ctx, const void **base, uint32_t *len)
+static azos_bool host_image(void *ctx, const void **base, azos_u32 *len)
 {
     const azos_port_host_t *h = (const azos_port_host_t *)ctx;
     *base = h->image_base;

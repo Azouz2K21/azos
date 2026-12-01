@@ -24,7 +24,7 @@
  *      ends.
  * @trace HLR-AZOS-035
  */
-static bool ranges_overlap(uintptr_t a, uintptr_t an, uintptr_t b, uintptr_t bn)
+static azos_bool ranges_overlap(azos_uptr a, azos_uptr an, azos_uptr b, azos_uptr bn)
 {
     return (a < (b + bn)) && (b < (a + an));
 }
@@ -40,29 +40,29 @@ static bool ranges_overlap(uintptr_t a, uintptr_t an, uintptr_t b, uintptr_t bn)
  *      the AZOS instance or the processor port table.
  * @trace HLR-AZOS-001, HLR-AZOS-035
  */
-bool azos_regions_valid(const azos_config_t *cfg, const azos_t *os, const azos_port_t *port)
+azos_bool azos_regions_valid(const azos_config_t *cfg, const azos_t *os, const azos_port_t *port)
 {
-    bool ok = (cfg->n_regions <= AZOS_MAX_REGIONS) &&
+    azos_bool ok = (cfg->n_regions <= AZOS_MAX_REGIONS) &&
               ((cfg->n_regions == 0u) || (cfg->regions != NULL));
-    uint16_t parts = (uint16_t)((1uL << cfg->n_partitions) - 1uL);
-    uint8_t i;
-    uint8_t j;
+    azos_u16 parts = (azos_u16)((1uL << cfg->n_partitions) - 1uL);
+    azos_u8 i;
+    azos_u8 j;
 
     for (i = 0u; ok && (i < cfg->n_regions); i++) {
         const azos_region_cfg_t *r = &cfg->regions[i];
-        uintptr_t base = (uintptr_t)r->base;
-        if ((r->base == NULL) || (r->size == 0u) || (base > (UINTPTR_MAX - (uintptr_t)r->size))) {
-            ok = false;
-        } else if ((r->owner >= cfg->n_partitions) || ((r->readers & (uint16_t)~parts) != 0u)) {
-            ok = false;
-        } else if (ranges_overlap(base, r->size, (uintptr_t)os, sizeof(*os)) ||
-                   ranges_overlap(base, r->size, (uintptr_t)port, sizeof(*port))) {
-            ok = false;
+        azos_uptr base = (azos_uptr)r->base;
+        if ((r->base == NULL) || (r->size == 0u) || (base > (UINTPTR_MAX - (azos_uptr)r->size))) {
+            ok = AZOS_FALSE;
+        } else if ((r->owner >= cfg->n_partitions) || ((r->readers & (azos_u16)~parts) != 0u)) {
+            ok = AZOS_FALSE;
+        } else if (ranges_overlap(base, r->size, (azos_uptr)os, sizeof(*os)) ||
+                   ranges_overlap(base, r->size, (azos_uptr)port, sizeof(*port))) {
+            ok = AZOS_FALSE;
         } else {
             for (j = 0u; ok && (j < i); j++) {
-                if (ranges_overlap(base, r->size, (uintptr_t)cfg->regions[j].base,
+                if (ranges_overlap(base, r->size, (azos_uptr)cfg->regions[j].base,
                                    cfg->regions[j].size)) {
-                    ok = false;
+                    ok = AZOS_FALSE;
                 }
             }
         }
@@ -92,21 +92,21 @@ bool azos_regions_valid(const azos_config_t *cfg, const azos_t *os, const azos_p
  * @param[out] region    Refusing region, may be NULL.
  * @return True when the access is allowed.
  */
-bool azos_mem_allowed(const azos_region_cfg_t *regions, uint8_t n_regions, uint8_t partition,
-                      const void *addr, uint32_t len, bool write, uint8_t *region)
+azos_bool azos_mem_allowed(const azos_region_cfg_t *regions, azos_u8 n_regions, azos_u8 partition,
+                      const void *addr, azos_u32 len, azos_bool write, azos_u8 *region)
 {
-    uintptr_t a = (uintptr_t)addr;
-    bool ok = (addr != NULL) && (len > 0u) && (a <= (UINTPTR_MAX - (uintptr_t)len));
-    uint8_t denied = NO_REGION;
-    uint8_t i;
+    azos_uptr a = (azos_uptr)addr;
+    azos_bool ok = (addr != NULL) && (len > 0u) && (a <= (UINTPTR_MAX - (azos_uptr)len));
+    azos_u8 denied = NO_REGION;
+    azos_u8 i;
 
     if (ok && (partition != AZOS_NO_PARTITION) && (regions != NULL)) {
         for (i = 0u; ok && (i < n_regions); i++) {
             const azos_region_cfg_t *r = &regions[i];
-            if (ranges_overlap(a, len, (uintptr_t)r->base, r->size) && (r->owner != partition)) {
-                bool reader = (partition < 16u) && ((r->readers & (uint16_t)(1u << partition)) != 0u);
+            if (ranges_overlap(a, len, (azos_uptr)r->base, r->size) && (r->owner != partition)) {
+                azos_bool reader = (partition < 16u) && ((r->readers & (azos_u16)(1u << partition)) != 0u);
                 if (write || !reader) {
-                    ok = false;
+                    ok = AZOS_FALSE;
                     denied = i;
                 }
             }
@@ -128,7 +128,7 @@ bool azos_mem_allowed(const azos_region_cfg_t *regions, uint8_t n_regions, uint8
  *      shall not reprogram the MPU.
  * @trace HLR-AZOS-036
  */
-void azos_context_set(azos_t *os, uint8_t partition, uint8_t process)
+void azos_context_set(azos_t *os, azos_u8 partition, azos_u8 process)
 {
     os->current_partition = partition;
     os->current_process = process;
@@ -150,14 +150,14 @@ void azos_context_set(azos_t *os, uint8_t partition, uint8_t process)
  *      region index (plus 0x100 for a write) as detail, and it shall fail.
  * @trace HLR-AZOS-037, HLR-AZOS-038
  */
-bool azos_mem_buffer_ok(azos_t *os, const void *addr, uint32_t len, bool write)
+azos_bool azos_mem_buffer_ok(azos_t *os, const void *addr, azos_u32 len, azos_bool write)
 {
-    uint8_t region = NO_REGION;
-    bool ok = azos_mem_allowed(os->cfg->regions, os->cfg->n_regions, os->current_partition, addr,
+    azos_u8 region = NO_REGION;
+    azos_bool ok = azos_mem_allowed(os->cfg->regions, os->cfg->n_regions, os->current_partition, addr,
                                len, write, &region);
     if (!ok && (os->state == AZOS_STATE_RUNNING)) {
         azos_hm_raise(os, AZOS_ERR_MEMORY, os->current_partition, os->current_process,
-                      (uint32_t)region | (write ? DETAIL_WRITE : 0u));
+                      (azos_u32)region | (write ? DETAIL_WRITE : 0u));
     }
     return ok;
 }
@@ -172,7 +172,7 @@ bool azos_mem_buffer_ok(azos_t *os, const void *addr, uint32_t len, bool write)
  *      fails, and AZOS_OK otherwise.
  * @trace HLR-AZOS-038
  */
-azos_status_t azos_mem_check(azos_t *os, const void *addr, uint32_t len, bool write)
+azos_status_t azos_mem_check(azos_t *os, const void *addr, azos_u32 len, azos_bool write)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL) || (addr == NULL) || (len == 0u)) {
@@ -194,14 +194,14 @@ azos_status_t azos_mem_check(azos_t *os, const void *addr, uint32_t len, bool wr
  *      does) plus 0x100 for a write as detail.
  * @trace HLR-AZOS-038
  */
-void azos_mem_fault(azos_t *os, const void *addr, bool write)
+void azos_mem_fault(azos_t *os, const void *addr, azos_bool write)
 {
-    uint8_t i;
-    uint32_t region = NO_REGION;
+    azos_u8 i;
+    azos_u32 region = NO_REGION;
     if ((os != NULL) && (os->state == AZOS_STATE_RUNNING)) {
         for (i = 0u; (i < os->cfg->n_regions) && (region == NO_REGION); i++) {
             const azos_region_cfg_t *r = &os->cfg->regions[i];
-            if (ranges_overlap((uintptr_t)addr, 1u, (uintptr_t)r->base, r->size)) {
+            if (ranges_overlap((azos_uptr)addr, 1u, (azos_uptr)r->base, r->size)) {
                 region = i;
             }
         }

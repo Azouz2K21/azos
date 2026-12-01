@@ -8,9 +8,9 @@
 #include "azos_internal.h"
 
 /** Bits of a minor-frame mask that name existing minor frames. */
-#define MINOR_MASK_ALL ((uint16_t)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
+#define MINOR_MASK_ALL ((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
 /** Bits of a window mask that name existing ticks. */
-#define TICK_MASK_ALL ((uint16_t)((1u << AZOS_TICKS_PER_MINOR) - 1u))
+#define TICK_MASK_ALL ((azos_u16)((1u << AZOS_TICKS_PER_MINOR) - 1u))
 
 /**
  * @brief Check the partition table.
@@ -22,25 +22,25 @@
  *      overlap.
  * @trace HLR-AZOS-001, HLR-AZOS-005
  */
-static bool partitions_valid(const azos_config_t *cfg)
+static azos_bool partitions_valid(const azos_config_t *cfg)
 {
-    bool ok = (cfg->partitions != NULL) && (cfg->n_partitions > 0u) &&
+    azos_bool ok = (cfg->partitions != NULL) && (cfg->n_partitions > 0u) &&
               (cfg->n_partitions <= AZOS_MAX_PARTITIONS);
-    uint16_t used = 0u;
-    uint8_t i;
+    azos_u16 used = 0u;
+    azos_u8 i;
 
     for (i = 0u; ok && (i < cfg->n_partitions); i++) {
         const azos_partition_cfg_t *p = &cfg->partitions[i];
         if ((p->dal < 'A') || (p->dal > 'E')) {
-            ok = false;
-        } else if ((p->window_mask == 0u) || ((p->window_mask & (uint16_t)~TICK_MASK_ALL) != 0u)) {
-            ok = false;
+            ok = AZOS_FALSE;
+        } else if ((p->window_mask == 0u) || ((p->window_mask & (azos_u16)~TICK_MASK_ALL) != 0u)) {
+            ok = AZOS_FALSE;
         } else if ((used & p->window_mask) != 0u) {
-            ok = false;
-        } else if ((p->hm != NULL) && !azos_hm_rules_valid(p->hm, false)) {
-            ok = false;
+            ok = AZOS_FALSE;
+        } else if ((p->hm != NULL) && !azos_hm_rules_valid(p->hm, AZOS_FALSE)) {
+            ok = AZOS_FALSE;
         } else {
-            used = (uint16_t)(used | p->window_mask);
+            used = (azos_u16)(used | p->window_mask);
         }
     }
     return ok;
@@ -58,29 +58,29 @@ static bool partitions_valid(const azos_config_t *cfg)
  *      with the partition table's windows.
  * @trace HLR-AZOS-001, HLR-AZOS-003, HLR-AZOS-005
  */
-static bool processes_valid(const azos_config_t *cfg)
+static azos_bool processes_valid(const azos_config_t *cfg)
 {
-    bool ok = (cfg->n_processes <= AZOS_MAX_PROCESSES) &&
+    azos_bool ok = (cfg->n_processes <= AZOS_MAX_PROCESSES) &&
               ((cfg->n_processes == 0u) || (cfg->processes != NULL));
-    uint8_t i;
+    azos_u8 i;
 
     for (i = 0u; ok && (i < cfg->n_processes); i++) {
         const azos_process_cfg_t *p = &cfg->processes[i];
         if ((p->partition >= cfg->n_partitions) || (p->entry == NULL)) {
-            ok = false;
-        } else if ((p->minor_mask == 0u) || ((p->minor_mask & (uint16_t)~MINOR_MASK_ALL) != 0u)) {
-            ok = false;
+            ok = AZOS_FALSE;
+        } else if ((p->minor_mask == 0u) || ((p->minor_mask & (azos_u16)~MINOR_MASK_ALL) != 0u)) {
+            ok = AZOS_FALSE;
         } else if ((p->tick >= AZOS_TICKS_PER_MINOR) || (p->major_period == 0u) ||
                    (p->major_phase >= p->major_period)) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else if ((p->budget_us == 0u) || (p->budget_us > AZOS_TICK_US)) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else {
             /* valid entry */
         }
     }
     if (ok && (cfg->n_schedules == 0u)) {
-        ok = azos_schedule_fits(cfg, ~(uint64_t)0u, NULL);
+        ok = azos_schedule_fits(cfg, ~(azos_u64)0u, NULL);
     }
     return ok;
 }
@@ -98,38 +98,38 @@ static bool processes_valid(const azos_config_t *cfg)
  *      table and module rules that stop or restart a partition.
  * @trace HLR-AZOS-001, HLR-AZOS-009, HLR-AZOS-010, HLR-AZOS-012, HLR-AZOS-015
  */
-static bool tables_valid(const azos_config_t *cfg)
+static azos_bool tables_valid(const azos_config_t *cfg)
 {
-    bool ok = (cfg->n_slack <= AZOS_MAX_SLACK) && ((cfg->n_slack == 0u) || (cfg->slack != NULL)) &&
+    azos_bool ok = (cfg->n_slack <= AZOS_MAX_SLACK) && ((cfg->n_slack == 0u) || (cfg->slack != NULL)) &&
               (cfg->n_ports <= AZOS_MAX_PORTS) && ((cfg->n_ports == 0u) || (cfg->ports != NULL));
-    uint8_t i;
+    azos_u8 i;
 
     for (i = 0u; ok && (i < cfg->n_slack); i++) {
         if ((cfg->slack[i].step == NULL) || (cfg->slack[i].partition >= cfg->n_partitions)) {
-            ok = false;
+            ok = AZOS_FALSE;
         }
     }
     for (i = 0u; ok && (i < cfg->n_ports); i++) {
         const azos_port_cfg_t *p = &cfg->ports[i];
         if ((p->kind != AZOS_PORT_SAMPLING) && (p->kind != AZOS_PORT_QUEUING)) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else if ((p->src_partition >= cfg->n_partitions) || (p->dst_partition >= cfg->n_partitions)) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else if (p->msg_size == 0u) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else if ((p->kind == AZOS_PORT_QUEUING) && (p->depth == 0u)) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else if ((p->kind == AZOS_PORT_SAMPLING) && (p->refresh_us == 0u)) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else {
             /* valid entry */
         }
     }
     if (ok && (azos_ports_pool_size(cfg) > AZOS_PORT_POOL_BYTES)) {
-        ok = false;
+        ok = AZOS_FALSE;
     }
-    if (ok && ((cfg->module_hm == NULL) || !azos_hm_rules_valid(cfg->module_hm, true))) {
-        ok = false;
+    if (ok && ((cfg->module_hm == NULL) || !azos_hm_rules_valid(cfg->module_hm, AZOS_TRUE))) {
+        ok = AZOS_FALSE;
     }
     return ok;
 }
@@ -141,10 +141,10 @@ static bool tables_valid(const azos_config_t *cfg)
  *      not AZOS_CONFIG_FORMAT or whose background check set names an undefined check.
  * @trace HLR-AZOS-001, HLR-AZOS-050
  */
-static bool ident_valid(const azos_config_t *cfg)
+static azos_bool ident_valid(const azos_config_t *cfg)
 {
     return (cfg->format == AZOS_CONFIG_FORMAT) &&
-           ((cfg->bg_checks & (uint8_t)~(AZOS_BG_CONFIG | AZOS_BG_IMAGE | AZOS_BG_RAM)) == 0u);
+           ((cfg->bg_checks & (azos_u8)~(AZOS_BG_CONFIG | AZOS_BG_IMAGE | AZOS_BG_RAM)) == 0u);
 }
 
 /**
@@ -170,7 +170,7 @@ static bool ident_valid(const azos_config_t *cfg)
 azos_status_t azos_init(azos_t *os, const azos_config_t *cfg, const azos_port_t *port)
 {
     azos_status_t st = AZOS_OK;
-    uint8_t i;
+    azos_u8 i;
 
     if ((os == NULL) || (cfg == NULL) || (port == NULL) || (port->exec_clock_us == NULL) ||
         (port->wdg_kick == NULL) || (port->module_reset == NULL)) {
@@ -190,11 +190,11 @@ azos_status_t azos_init(azos_t *os, const azos_config_t *cfg, const azos_port_t 
             os->sched = cfg->initial_schedule;
             os->sched_next = cfg->initial_schedule;
             os->mpu_partition = AZOS_NO_PARTITION;
-            os->integ.st.config_ok = true;
-            os->integ.st.image_ok = true;
-            os->integ.st.ram_ok = true;
+            os->integ.st.config_ok = AZOS_TRUE;
+            os->integ.st.image_ok = AZOS_TRUE;
+            os->integ.st.ram_ok = AZOS_TRUE;
             for (i = 0u; i < cfg->n_processes; i++) {
-                os->proc[i].enabled = true;
+                os->proc[i].enabled = AZOS_TRUE;
             }
             for (i = 0u; i < cfg->n_partitions; i++) {
                 os->part[i].mode = AZOS_PART_IDLE;
@@ -213,13 +213,13 @@ azos_status_t azos_init(azos_t *os, const azos_config_t *cfg, const azos_port_t 
  * @llr LLR-AZOS-SCH-010 bit_count shall return the number of set bits of its argument.
  * @trace HLR-AZOS-014
  */
-static uint16_t bit_count(uint16_t mask)
+static azos_u16 bit_count(azos_u16 mask)
 {
-    uint16_t n = 0u;
-    uint16_t v = mask;
+    azos_u16 n = 0u;
+    azos_u16 v = mask;
     while (v != 0u) {
-        n = (uint16_t)(n + (v & 1u));
-        v = (uint16_t)(v >> 1u);
+        n = (azos_u16)(n + (v & 1u));
+        v = (azos_u16)(v >> 1u);
     }
     return n;
 }
@@ -231,9 +231,9 @@ static uint16_t bit_count(uint16_t mask)
  *      period equals its major phase.
  * @trace HLR-AZOS-004
  */
-static bool major_due(const azos_process_cfg_t *p, uint32_t major)
+static azos_bool major_due(const azos_process_cfg_t *p, azos_u32 major)
 {
-    return (major % (uint32_t)p->major_period) == (uint32_t)p->major_phase;
+    return (major % (azos_u32)p->major_period) == (azos_u32)p->major_phase;
 }
 
 /**
@@ -247,7 +247,7 @@ static bool major_due(const azos_process_cfg_t *p, uint32_t major)
  */
 static void begin_major(azos_t *os)
 {
-    uint8_t i;
+    azos_u8 i;
     for (i = 0u; i < os->cfg->n_processes; i++) {
         const azos_process_cfg_t *p = &os->cfg->processes[i];
         os->proc[i].done_in_major = 0u;
@@ -272,7 +272,7 @@ static void begin_major(azos_t *os)
 azos_status_t azos_start(azos_t *os)
 {
     azos_status_t st = AZOS_OK;
-    uint8_t i;
+    azos_u8 i;
 
     if (os == NULL) {
         st = AZOS_E_PARAM;
@@ -328,7 +328,7 @@ void azos_tick_isr(azos_t *os)
  *      and its partition, with the bytes used as detail.
  * @trace HLR-AZOS-040
  */
-static void check_stack(azos_t *os, uint8_t process, uint32_t used)
+static void check_stack(azos_t *os, azos_u8 process, azos_u32 used)
 {
     const azos_process_cfg_t *p = &os->cfg->processes[process];
     azos_process_stats_t *s = &os->proc[process];
@@ -365,18 +365,18 @@ static void check_stack(azos_t *os, uint8_t process, uint32_t used)
 static void release_processes(azos_t *os)
 {
     const azos_config_t *cfg = os->cfg;
-    uint8_t i;
+    azos_u8 i;
 
     for (i = 0u; (i < cfg->n_processes) && (os->state == AZOS_STATE_RUNNING); i++) {
         const azos_process_cfg_t *p = &cfg->processes[i];
-        if ((p->tick == os->tick) && ((p->minor_mask & (uint16_t)(1u << os->minor)) != 0u) &&
+        if ((p->tick == os->tick) && ((p->minor_mask & (azos_u16)(1u << os->minor)) != 0u) &&
             major_due(p, os->major) && os->proc[i].enabled && azos_schedule_has_process(os, i) &&
             (os->part[p->partition].mode == AZOS_PART_NORMAL)) {
             azos_process_stats_t *s = &os->proc[i];
-            bool measure = (os->port->stack_paint != NULL) && (os->port->stack_used != NULL);
-            uint32_t stack = 0u;
-            uint32_t t0;
-            uint32_t dt;
+            azos_bool measure = (os->port->stack_paint != NULL) && (os->port->stack_used != NULL);
+            azos_u32 stack = 0u;
+            azos_u32 t0;
+            azos_u32 dt;
             azos_context_set(os, p->partition, i);
             if (measure) {
                 os->port->stack_paint(os->port->ctx);
@@ -425,18 +425,18 @@ static void release_processes(azos_t *os)
  *      AZOS shall run one background integrity step.
  * @trace HLR-AZOS-015, HLR-AZOS-030, HLR-AZOS-043, HLR-AZOS-046
  */
-static void run_slack(azos_t *os, uint32_t tick_start)
+static void run_slack(azos_t *os, azos_u32 tick_start)
 {
     const azos_config_t *cfg = os->cfg;
-    bool time_left = true;
-    uint8_t n;
+    azos_bool time_left = AZOS_TRUE;
+    azos_u8 n;
 
     for (n = 0u; (n < cfg->n_slack) && time_left && (os->state == AZOS_STATE_RUNNING); n++) {
-        uint8_t idx = (uint8_t)((os->slack_next + n) % cfg->n_slack);
+        azos_u8 idx = (azos_u8)((os->slack_next + n) % cfg->n_slack);
         const azos_slack_cfg_t *s = &cfg->slack[idx];
-        uint32_t t0 = os->port->exec_clock_us(os->port->ctx);
+        azos_u32 t0 = os->port->exec_clock_us(os->port->ctx);
         if ((t0 - tick_start) >= AZOS_SLACK_LIMIT_US) {
-            time_left = false;
+            time_left = AZOS_FALSE;
         } else if ((os->part[s->partition].mode == AZOS_PART_NORMAL) &&
                    azos_schedule_has_slack(os, idx)) {
             azos_context_set(os, s->partition, AZOS_NO_PROCESS);
@@ -448,7 +448,7 @@ static void run_slack(azos_t *os, uint32_t tick_start)
         }
     }
     if (cfg->n_slack > 0u) {
-        os->slack_next = (uint8_t)((os->slack_next + 1u) % cfg->n_slack);
+        os->slack_next = (azos_u8)((os->slack_next + 1u) % cfg->n_slack);
     }
     if ((cfg->bg_checks != 0u) && (os->state == AZOS_STATE_RUNNING) &&
         ((os->port->exec_clock_us(os->port->ctx) - tick_start) < AZOS_SLACK_LIMIT_US)) {
@@ -468,16 +468,16 @@ static void run_slack(azos_t *os, uint32_t tick_start)
  */
 static void end_major(azos_t *os)
 {
-    bool sequence_ok = true;
-    uint8_t i;
+    azos_bool sequence_ok = AZOS_TRUE;
+    azos_u8 i;
 
     for (i = 0u; i < os->cfg->n_processes; i++) {
         const azos_process_cfg_t *p = &os->cfg->processes[i];
         if (p->critical && (os->proc[i].done_in_major < os->proc[i].expected)) {
-            sequence_ok = false;
+            sequence_ok = AZOS_FALSE;
             os->proc[i].missed++;
             azos_hm_raise(os, AZOS_ERR_SEQUENCE, p->partition, i,
-                          (uint32_t)os->proc[i].expected - (uint32_t)os->proc[i].done_in_major);
+                          (azos_u32)os->proc[i].expected - (azos_u32)os->proc[i].done_in_major);
         }
     }
     if (sequence_ok && (os->state == AZOS_STATE_RUNNING)) {
@@ -496,10 +496,10 @@ static void end_major(azos_t *os)
  */
 static void account_major(azos_t *os)
 {
-    uint8_t p;
+    azos_u8 p;
     for (p = 0u; p < os->cfg->n_partitions; p++) {
         azos_partition_state_t *ps = &os->part[p];
-        uint32_t share = (uint32_t)(((uint64_t)ps->busy_us * 1000u) / AZOS_MAJOR_US);
+        azos_u32 share = (azos_u32)(((azos_u64)ps->busy_us * 1000u) / AZOS_MAJOR_US);
         ps->cpu_pct10 = share;
         if (share > ps->cpu_max_pct10) {
             ps->cpu_max_pct10 = share;
@@ -524,16 +524,16 @@ static void account_major(azos_t *os)
 static void advance_time(azos_t *os)
 {
     os->ticks++;
-    os->tick = (uint8_t)(os->tick + 1u);
+    os->tick = (azos_u8)(os->tick + 1u);
     if (os->tick >= AZOS_TICKS_PER_MINOR) {
-        uint32_t load = (uint32_t)(((uint64_t)os->minor_busy_us * 1000u) / AZOS_MINOR_US);
+        azos_u32 load = (azos_u32)(((azos_u64)os->minor_busy_us * 1000u) / AZOS_MINOR_US);
         os->util_last_pct10 = load;
         if (load > os->util_max_pct10) {
             os->util_max_pct10 = load;
         }
         os->minor_busy_us = 0u;
         os->tick = 0u;
-        os->minor = (uint8_t)(os->minor + 1u);
+        os->minor = (azos_u8)(os->minor + 1u);
         if (os->minor >= AZOS_MINORS_PER_MAJOR) {
             os->minor = 0u;
             end_major(os);
@@ -559,13 +559,13 @@ void azos_dispatch(azos_t *os)
 {
     if ((os != NULL) && (os->state == AZOS_STATE_RUNNING)) {
         while ((os->pending > 0u) && (os->state == AZOS_STATE_RUNNING)) {
-            uint32_t key = 0u;
-            uint32_t t0;
+            azos_u32 key = 0u;
+            azos_u32 t0;
             if (os->port->crit_enter != NULL) {
                 key = os->port->crit_enter(os->port->ctx);
             }
             os->pending = os->pending - 1u;
-            os->busy = true;
+            os->busy = AZOS_TRUE;
             if (os->port->crit_exit != NULL) {
                 os->port->crit_exit(os->port->ctx, key);
             }
@@ -577,7 +577,7 @@ void azos_dispatch(azos_t *os)
             if (os->state == AZOS_STATE_RUNNING) {
                 advance_time(os);
             }
-            os->busy = false;
+            os->busy = AZOS_FALSE;
         }
     }
 }
@@ -613,9 +613,9 @@ azos_state_t azos_state(const azos_t *os)
  *      AZOS_TICK_US, or zero for NULL.
  * @trace HLR-AZOS-002
  */
-uint64_t azos_time_us(const azos_t *os)
+azos_u64 azos_time_us(const azos_t *os)
 {
-    return (os == NULL) ? 0u : (os->ticks * (uint64_t)AZOS_TICK_US);
+    return (os == NULL) ? 0u : (os->ticks * (azos_u64)AZOS_TICK_US);
 }
 
 /**
@@ -624,7 +624,7 @@ uint64_t azos_time_us(const azos_t *os)
  * @llr LLR-AZOS-TIM-007 azos_major_count shall return the major frame count, or zero for NULL.
  * @trace HLR-AZOS-002
  */
-uint32_t azos_major_count(const azos_t *os)
+azos_u32 azos_major_count(const azos_t *os)
 {
     return (os == NULL) ? 0u : os->major;
 }
@@ -636,7 +636,7 @@ uint32_t azos_major_count(const azos_t *os)
  *      for NULL.
  * @trace HLR-AZOS-002
  */
-uint8_t azos_minor_index(const azos_t *os)
+azos_u8 azos_minor_index(const azos_t *os)
 {
     return (os == NULL) ? 0u : os->minor;
 }
@@ -647,7 +647,7 @@ uint8_t azos_minor_index(const azos_t *os)
  * @llr LLR-AZOS-TIM-009 azos_tick_index shall return the current tick index, or zero for NULL.
  * @trace HLR-AZOS-002
  */
-uint8_t azos_tick_index(const azos_t *os)
+azos_u8 azos_tick_index(const azos_t *os)
 {
     return (os == NULL) ? 0u : os->tick;
 }
@@ -659,7 +659,7 @@ uint8_t azos_tick_index(const azos_t *os)
  *      an index not below the process count, and otherwise copy the process statistics.
  * @trace HLR-AZOS-017
  */
-azos_status_t azos_process_stats(const azos_t *os, uint8_t process, azos_process_stats_t *out)
+azos_status_t azos_process_stats(const azos_t *os, azos_u8 process, azos_process_stats_t *out)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (out == NULL) || (os->cfg == NULL) || (process >= os->cfg->n_processes)) {
@@ -679,7 +679,7 @@ azos_status_t azos_process_stats(const azos_t *os, uint8_t process, azos_process
  *      released.
  * @trace HLR-AZOS-003, HLR-AZOS-014
  */
-azos_status_t azos_process_enable(azos_t *os, uint8_t process, bool enabled)
+azos_status_t azos_process_enable(azos_t *os, azos_u8 process, azos_bool enabled)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL) || (process >= os->cfg->n_processes)) {
@@ -699,7 +699,7 @@ azos_status_t azos_process_enable(azos_t *os, uint8_t process, bool enabled)
  *      AZOS_NO_PARTITION when none runs or the instance is NULL.
  * @trace HLR-AZOS-005, HLR-AZOS-011
  */
-uint8_t azos_current_partition(const azos_t *os)
+azos_u8 azos_current_partition(const azos_t *os)
 {
     return (os == NULL) ? AZOS_NO_PARTITION : os->current_partition;
 }
@@ -711,9 +711,9 @@ uint8_t azos_current_partition(const azos_t *os)
  *      frame load in tenths of a percent, or zero for NULL.
  * @trace HLR-AZOS-017
  */
-uint32_t azos_utilisation_pct10(const azos_t *os, bool maximum)
+azos_u32 azos_utilisation_pct10(const azos_t *os, azos_bool maximum)
 {
-    uint32_t v = 0u;
+    azos_u32 v = 0u;
     if (os != NULL) {
         v = maximum ? os->util_max_pct10 : os->util_last_pct10;
     }
@@ -728,9 +728,9 @@ uint32_t azos_utilisation_pct10(const azos_t *os, bool maximum)
  *      or an invalid index.
  * @trace HLR-AZOS-046
  */
-uint32_t azos_partition_cpu_pct10(const azos_t *os, uint8_t partition, bool maximum)
+azos_u32 azos_partition_cpu_pct10(const azos_t *os, azos_u8 partition, azos_bool maximum)
 {
-    uint32_t v = 0u;
+    azos_u32 v = 0u;
     if ((os != NULL) && (os->cfg != NULL) && (partition < os->cfg->n_partitions)) {
         v = maximum ? os->part[partition].cpu_max_pct10 : os->part[partition].cpu_pct10;
     }

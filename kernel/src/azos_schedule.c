@@ -13,7 +13,7 @@
 #include "azos_internal.h"
 
 /** Bits of a window mask that name existing ticks. */
-#define TICK_MASK_ALL ((uint16_t)((1u << AZOS_TICKS_PER_MINOR) - 1u))
+#define TICK_MASK_ALL ((azos_u16)((1u << AZOS_TICKS_PER_MINOR) - 1u))
 
 /**
  * @brief Bit of a schedule-table entry in a process set (i below 64).
@@ -21,9 +21,9 @@
  * @llr LLR-AZOS-MSC-014 proc_bit shall return a 64-bit mask with only bit i set.
  * @trace HLR-AZOS-030
  */
-static uint64_t proc_bit(uint8_t i)
+static azos_u64 proc_bit(azos_u8 i)
 {
-    return (uint64_t)1u << i;
+    return (azos_u64)1u << i;
 }
 
 /**
@@ -32,9 +32,9 @@ static uint64_t proc_bit(uint8_t i)
  * @llr LLR-AZOS-MSC-001 low_bits16 shall return a 16-bit mask with the n lowest bits set.
  * @trace HLR-AZOS-030
  */
-static uint16_t low_bits16(uint8_t n)
+static azos_u16 low_bits16(azos_u8 n)
 {
-    return (uint16_t)((1uL << n) - 1uL);
+    return (azos_u16)((1uL << n) - 1uL);
 }
 
 /**
@@ -44,9 +44,9 @@ static uint16_t low_bits16(uint8_t n)
  *      bits for n of 64.
  * @trace HLR-AZOS-030
  */
-static uint64_t low_bits64(uint8_t n)
+static azos_u64 low_bits64(azos_u8 n)
 {
-    return (n >= 64u) ? ~(uint64_t)0u : (proc_bit(n) - 1u);
+    return (n >= 64u) ? ~(azos_u64)0u : (proc_bit(n) - 1u);
 }
 
 /**
@@ -56,7 +56,7 @@ static uint64_t low_bits64(uint8_t n)
  *      table when the schedule has one, and the partition table's window otherwise.
  * @trace HLR-AZOS-005, HLR-AZOS-030
  */
-static uint16_t window_of(const azos_config_t *cfg, const uint16_t *windows, uint8_t partition)
+static azos_u16 window_of(const azos_config_t *cfg, const azos_u16 *windows, azos_u8 partition)
 {
     return (windows != NULL) ? windows[partition] : cfg->partitions[partition].window_mask;
 }
@@ -71,32 +71,32 @@ static uint16_t window_of(const azos_config_t *cfg, const uint16_t *windows, uin
  *      than one tick.
  * @trace HLR-AZOS-001, HLR-AZOS-003, HLR-AZOS-005, HLR-AZOS-030
  */
-bool azos_schedule_fits(const azos_config_t *cfg, uint64_t processes, const uint16_t *windows)
+azos_bool azos_schedule_fits(const azos_config_t *cfg, azos_u64 processes, const azos_u16 *windows)
 {
-    bool ok = true;
-    uint8_t i;
-    uint8_t m;
-    uint8_t t;
+    azos_bool ok = AZOS_TRUE;
+    azos_u8 i;
+    azos_u8 m;
+    azos_u8 t;
 
     for (i = 0u; ok && (i < cfg->n_processes); i++) {
         const azos_process_cfg_t *p = &cfg->processes[i];
         if (((processes & proc_bit(i)) != 0u) &&
-            ((window_of(cfg, windows, p->partition) & (uint16_t)(1u << p->tick)) == 0u)) {
-            ok = false;
+            ((window_of(cfg, windows, p->partition) & (azos_u16)(1u << p->tick)) == 0u)) {
+            ok = AZOS_FALSE;
         }
     }
     for (m = 0u; ok && (m < AZOS_MINORS_PER_MAJOR); m++) {
         for (t = 0u; ok && (t < AZOS_TICKS_PER_MINOR); t++) {
-            uint32_t sum = 0u;
+            azos_u32 sum = 0u;
             for (i = 0u; i < cfg->n_processes; i++) {
                 const azos_process_cfg_t *p = &cfg->processes[i];
                 if (((processes & proc_bit(i)) != 0u) && (p->tick == t) &&
-                    ((p->minor_mask & (uint16_t)(1u << m)) != 0u)) {
+                    ((p->minor_mask & (azos_u16)(1u << m)) != 0u)) {
                     sum += p->budget_us;
                 }
             }
             if (sum > AZOS_TICK_US) {
-                ok = false;
+                ok = AZOS_FALSE;
             }
         }
     }
@@ -111,17 +111,17 @@ bool azos_schedule_fits(const azos_config_t *cfg, uint64_t processes, const uint
  *      in the same table; a partition may have no window in a schedule.
  * @trace HLR-AZOS-001, HLR-AZOS-005, HLR-AZOS-030
  */
-static bool windows_valid(const azos_config_t *cfg, const uint16_t *windows)
+static azos_bool windows_valid(const azos_config_t *cfg, const azos_u16 *windows)
 {
-    bool ok = true;
-    uint16_t used = 0u;
-    uint8_t p;
+    azos_bool ok = AZOS_TRUE;
+    azos_u16 used = 0u;
+    azos_u8 p;
     if (windows != NULL) {
         for (p = 0u; ok && (p < cfg->n_partitions); p++) {
-            if (((windows[p] & (uint16_t)~TICK_MASK_ALL) != 0u) || ((used & windows[p]) != 0u)) {
-                ok = false;
+            if (((windows[p] & (azos_u16)~TICK_MASK_ALL) != 0u) || ((used & windows[p]) != 0u)) {
+                ok = AZOS_FALSE;
             } else {
-                used = (uint16_t)(used | windows[p]);
+                used = (azos_u16)(used | windows[p]);
             }
         }
     }
@@ -141,12 +141,12 @@ static bool windows_valid(const azos_config_t *cfg, const uint16_t *windows)
  *      windows.
  * @trace HLR-AZOS-001, HLR-AZOS-030
  */
-bool azos_schedules_valid(const azos_config_t *cfg)
+azos_bool azos_schedules_valid(const azos_config_t *cfg)
 {
-    bool ok = (cfg->n_schedules <= AZOS_MAX_SCHEDULES) &&
+    azos_bool ok = (cfg->n_schedules <= AZOS_MAX_SCHEDULES) &&
               ((cfg->n_schedules == 0u) || (cfg->schedules != NULL)) &&
-              ((cfg->schedule_authority & (uint16_t)~low_bits16(cfg->n_partitions)) == 0u);
-    uint8_t s;
+              ((cfg->schedule_authority & (azos_u16)~low_bits16(cfg->n_partitions)) == 0u);
+    azos_u8 s;
 
     if (ok && (cfg->n_schedules == 0u)) {
         ok = (cfg->initial_schedule == 0u);
@@ -158,13 +158,13 @@ bool azos_schedules_valid(const azos_config_t *cfg)
     for (s = 0u; ok && (s < cfg->n_schedules); s++) {
         const azos_schedule_cfg_t *sc = &cfg->schedules[s];
         if (((sc->processes & ~low_bits64(cfg->n_processes)) != 0u) ||
-            ((sc->slack & (uint16_t)~low_bits16(cfg->n_slack)) != 0u) ||
-            ((sc->warm_start & (uint16_t)~low_bits16(cfg->n_partitions)) != 0u)) {
-            ok = false;
+            ((sc->slack & (azos_u16)~low_bits16(cfg->n_slack)) != 0u) ||
+            ((sc->warm_start & (azos_u16)~low_bits16(cfg->n_partitions)) != 0u)) {
+            ok = AZOS_FALSE;
         } else if (!windows_valid(cfg, sc->windows)) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else if (!azos_schedule_fits(cfg, sc->processes, sc->windows)) {
-            ok = false;
+            ok = AZOS_FALSE;
         } else {
             /* valid schedule */
         }
@@ -179,7 +179,7 @@ bool azos_schedules_valid(const azos_config_t *cfg)
  *      configured, or when the active schedule's process set includes it.
  * @trace HLR-AZOS-003, HLR-AZOS-030
  */
-bool azos_schedule_has_process(const azos_t *os, uint8_t process)
+azos_bool azos_schedule_has_process(const azos_t *os, azos_u8 process)
 {
     return (os->cfg->n_schedules == 0u) ||
            ((os->cfg->schedules[os->sched].processes & proc_bit(process)) != 0u);
@@ -192,10 +192,10 @@ bool azos_schedule_has_process(const azos_t *os, uint8_t process)
  *      configured, or when the active schedule's slack set includes it.
  * @trace HLR-AZOS-015, HLR-AZOS-030
  */
-bool azos_schedule_has_slack(const azos_t *os, uint8_t slack)
+azos_bool azos_schedule_has_slack(const azos_t *os, azos_u8 slack)
 {
     return (os->cfg->n_schedules == 0u) ||
-           ((os->cfg->schedules[os->sched].slack & (uint16_t)(1u << slack)) != 0u);
+           ((os->cfg->schedules[os->sched].slack & (azos_u16)(1u << slack)) != 0u);
 }
 
 /**
@@ -210,14 +210,14 @@ bool azos_schedule_has_slack(const azos_t *os, uint8_t slack)
  */
 void azos_schedule_apply(azos_t *os)
 {
-    uint8_t p;
+    azos_u8 p;
     if (os->sched_next != os->sched) {
         const azos_schedule_cfg_t *sc = &os->cfg->schedules[os->sched_next];
         os->sched = os->sched_next;
         os->sched_switches++;
         os->sched_switch_major = os->major;
         for (p = 0u; (p < os->cfg->n_partitions) && (os->state == AZOS_STATE_RUNNING); p++) {
-            if ((sc->warm_start & (uint16_t)(1u << p)) != 0u) {
+            if ((sc->warm_start & (azos_u16)(1u << p)) != 0u) {
                 azos_partition_start(os, p, AZOS_START_WARM);
             }
         }
@@ -241,7 +241,7 @@ void azos_schedule_apply(azos_t *os)
  * @param[in]     schedule Index in the schedule list.
  * @return AZOS_OK, AZOS_E_PARAM, AZOS_E_ACCESS or AZOS_E_STATE.
  */
-azos_status_t azos_schedule_set(azos_t *os, uint8_t schedule)
+azos_status_t azos_schedule_set(azos_t *os, azos_u8 schedule)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL)) {
@@ -249,7 +249,7 @@ azos_status_t azos_schedule_set(azos_t *os, uint8_t schedule)
     } else if (schedule >= ((os->cfg->n_schedules == 0u) ? 1u : os->cfg->n_schedules)) {
         st = AZOS_E_PARAM;
     } else if ((os->current_partition != AZOS_NO_PARTITION) &&
-               ((os->cfg->schedule_authority & (uint16_t)(1u << os->current_partition)) == 0u)) {
+               ((os->cfg->schedule_authority & (azos_u16)(1u << os->current_partition)) == 0u)) {
         st = AZOS_E_ACCESS;
     } else if (os->state == AZOS_STATE_HALTED) {
         st = AZOS_E_STATE;
@@ -294,9 +294,9 @@ azos_status_t azos_schedule_status(const azos_t *os, azos_schedule_status_t *out
  *      invalid index or a schedule without a name.
  * @trace HLR-AZOS-032
  */
-const char *azos_schedule_name(const azos_t *os, uint8_t schedule)
+const azos_char *azos_schedule_name(const azos_t *os, azos_u8 schedule)
 {
-    const char *name = "";
+    const azos_char *name = "";
     if ((os != NULL) && (os->cfg != NULL)) {
         if ((os->cfg->n_schedules == 0u) && (schedule == 0u)) {
             name = "default";

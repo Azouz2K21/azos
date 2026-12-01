@@ -26,18 +26,18 @@
  *      or zero length.
  * @trace HLR-AZOS-016
  */
-uint32_t azos_crc32(uint32_t crc, const void *data, size_t len)
+azos_u32 azos_crc32(azos_u32 crc, const void *data, azos_size len)
 {
-    uint32_t c = crc;
+    azos_u32 c = crc;
     if ((data != NULL) && (len > 0u)) {
-        const uint8_t *p = (const uint8_t *)data;
-        size_t i;
+        const azos_u8 *p = (const azos_u8 *)data;
+        azos_size i;
         c = ~c;
         for (i = 0u; i < len; i++) {
-            uint8_t b;
-            c ^= (uint32_t)p[i];
+            azos_u8 b;
+            c ^= (azos_u32)p[i];
             for (b = 0u; b < 8u; b++) {
-                uint32_t mask = (uint32_t)(0u - (c & 1u));
+                azos_u32 mask = (azos_u32)(0u - (c & 1u));
                 c = (c >> 1u) ^ (CRC32_POLY & mask);
             }
         }
@@ -53,7 +53,7 @@ uint32_t azos_crc32(uint32_t crc, const void *data, size_t len)
  *      expected pattern.
  * @trace HLR-AZOS-016
  */
-static bool march_read(const azos_mem_access_t *mem, uint32_t i, uint32_t expect)
+static azos_bool march_read(const azos_mem_access_t *mem, azos_u32 i, azos_u32 expect)
 {
     return mem->read(mem->ctx, i) == expect;
 }
@@ -70,10 +70,10 @@ static bool march_read(const azos_mem_access_t *mem, uint32_t i, uint32_t expect
  *      differs from the expected pattern, or -1 when every read matches.
  * @trace HLR-AZOS-016
  */
-int32_t azos_ram_test(const azos_mem_access_t *mem, uint32_t words)
+azos_s32 azos_ram_test(const azos_mem_access_t *mem, azos_u32 words)
 {
-    int32_t fail = -1;
-    uint32_t i;
+    azos_s32 fail = -1;
+    azos_u32 i;
 
     if ((mem == NULL) || (mem->read == NULL) || (mem->write == NULL) || (words == 0u)) {
         fail = -2;
@@ -83,31 +83,31 @@ int32_t azos_ram_test(const azos_mem_access_t *mem, uint32_t words)
         }
         for (i = 0u; (i < words) && (fail < 0); i++) {
             if (!march_read(mem, i, MARCH_ZERO)) {
-                fail = (int32_t)i;
+                fail = (azos_s32)i;
             }
             mem->write(mem->ctx, i, MARCH_ONE);
         }
         for (i = 0u; (i < words) && (fail < 0); i++) {
             if (!march_read(mem, i, MARCH_ONE)) {
-                fail = (int32_t)i;
+                fail = (azos_s32)i;
             }
             mem->write(mem->ctx, i, MARCH_ZERO);
         }
         for (i = words; (i > 0u) && (fail < 0); i--) {
             if (!march_read(mem, i - 1u, MARCH_ZERO)) {
-                fail = (int32_t)(i - 1u);
+                fail = (azos_s32)(i - 1u);
             }
             mem->write(mem->ctx, i - 1u, MARCH_ONE);
         }
         for (i = words; (i > 0u) && (fail < 0); i--) {
             if (!march_read(mem, i - 1u, MARCH_ONE)) {
-                fail = (int32_t)(i - 1u);
+                fail = (azos_s32)(i - 1u);
             }
             mem->write(mem->ctx, i - 1u, MARCH_ZERO);
         }
         for (i = 0u; (i < words) && (fail < 0); i++) {
             if (!march_read(mem, i, MARCH_ZERO)) {
-                fail = (int32_t)i;
+                fail = (azos_s32)i;
             }
         }
     }
@@ -132,11 +132,11 @@ int32_t azos_ram_test(const azos_mem_access_t *mem, uint32_t words)
  * @param[out] len  Bytes in the table.
  * @return False when k is past the last table.
  */
-static bool config_table(const azos_config_t *cfg, uint32_t k, const void **data, size_t *len)
+static azos_bool config_table(const azos_config_t *cfg, azos_u32 k, const void **data, azos_size *len)
 {
-    bool exists = true;
-    uint32_t np = cfg->n_partitions;
-    uint32_t ns = cfg->n_schedules;
+    azos_bool exists = AZOS_TRUE;
+    azos_u32 np = cfg->n_partitions;
+    azos_u32 ns = cfg->n_schedules;
     *data = NULL;
     *len = 0u;
     switch (k) {
@@ -162,7 +162,7 @@ static bool config_table(const azos_config_t *cfg, uint32_t k, const void **data
         break;
     case 5u:
         *data = cfg->module_hm;
-        *len = sizeof(azos_hm_rule_t) * (size_t)AZOS_ERR_COUNT;
+        *len = sizeof(azos_hm_rule_t) * (azos_size)AZOS_ERR_COUNT;
         break;
     case 6u:
         *data = cfg->schedules;
@@ -177,16 +177,16 @@ static bool config_table(const azos_config_t *cfg, uint32_t k, const void **data
             const azos_hm_rule_t *hm = cfg->partitions[k - CFG_FIXED_TABLES].hm;
             if (hm != NULL) {
                 *data = hm;
-                *len = sizeof(azos_hm_rule_t) * (size_t)AZOS_ERR_COUNT;
+                *len = sizeof(azos_hm_rule_t) * (azos_size)AZOS_ERR_COUNT;
             }
         } else if (k < (CFG_FIXED_TABLES + np + ns)) {
-            const uint16_t *w = cfg->schedules[k - CFG_FIXED_TABLES - np].windows;
+            const azos_u16 *w = cfg->schedules[k - CFG_FIXED_TABLES - np].windows;
             if (w != NULL) {
                 *data = w;
-                *len = sizeof(uint16_t) * np;
+                *len = sizeof(azos_u16) * np;
             }
         } else {
-            exists = false;
+            exists = AZOS_FALSE;
         }
         break;
     }
@@ -203,12 +203,12 @@ static bool config_table(const azos_config_t *cfg, uint32_t k, const void **data
  *      LLR-AZOS-INT-007 taken one after the other.
  * @trace HLR-AZOS-016
  */
-uint32_t azos_config_crc(const azos_config_t *cfg)
+azos_u32 azos_config_crc(const azos_config_t *cfg)
 {
-    uint32_t c = 0u;
-    uint32_t k = 0u;
+    azos_u32 c = 0u;
+    azos_u32 k = 0u;
     const void *data = NULL;
-    size_t len = 0u;
+    azos_size len = 0u;
     while (config_table(cfg, k, &data, &len)) {
         c = azos_crc32(c, data, len);
         k++;
@@ -226,11 +226,11 @@ uint32_t azos_config_crc(const azos_config_t *cfg)
  *      false, and otherwise return true.
  * @trace HLR-AZOS-016
  */
-bool azos_config_check(azos_t *os)
+azos_bool azos_config_check(azos_t *os)
 {
-    bool ok = false;
+    azos_bool ok = AZOS_FALSE;
     if ((os != NULL) && (os->cfg != NULL)) {
-        uint32_t c = azos_config_crc(os->cfg);
+        azos_u32 c = azos_config_crc(os->cfg);
         ok = (c == os->config_crc);
         if (!ok) {
             azos_hm_raise(os, AZOS_ERR_CONFIG_CRC, AZOS_NO_PARTITION, AZOS_NO_PROCESS, c);
@@ -261,20 +261,20 @@ bool azos_config_check(azos_t *os)
 static void config_step(azos_t *os)
 {
     azos_integrity_state_t *g = &os->integ;
-    size_t budget = AZOS_BG_CRC_BYTES;
+    azos_size budget = AZOS_BG_CRC_BYTES;
     const void *data = NULL;
-    size_t len = 0u;
-    bool more = config_table(os->cfg, g->cfg_table, &data, &len);
+    azos_size len = 0u;
+    azos_bool more = config_table(os->cfg, g->cfg_table, &data, &len);
 
     while (more && (budget > 0u)) {
-        size_t take = len - (size_t)g->cfg_offset;
+        azos_size take = len - (azos_size)g->cfg_offset;
         if (take > budget) {
             take = budget;
         }
         if (take > 0u) {
-            g->cfg_crc = azos_crc32(g->cfg_crc, (const uint8_t *)data + g->cfg_offset, take);
+            g->cfg_crc = azos_crc32(g->cfg_crc, (const azos_u8 *)data + g->cfg_offset, take);
         }
-        g->cfg_offset += (uint32_t)take;
+        g->cfg_offset += (azos_u32)take;
         budget -= take;
         if (g->cfg_offset >= len) {
             g->cfg_table++;
@@ -283,13 +283,13 @@ static void config_step(azos_t *os)
         }
     }
     if (!more) {
-        uint32_t c = g->cfg_crc;
+        azos_u32 c = g->cfg_crc;
         g->st.config_passes++;
         g->cfg_table = 0u;
         g->cfg_offset = 0u;
         g->cfg_crc = 0u;
         if (c != os->config_crc) {
-            g->st.config_ok = false;
+            g->st.config_ok = AZOS_FALSE;
             azos_hm_raise(os, AZOS_ERR_CONFIG_CRC, AZOS_NO_PARTITION, AZOS_NO_PROCESS, c);
         }
     }
@@ -308,16 +308,16 @@ static void config_step(azos_t *os)
  *      start a new pass.
  * @trace HLR-AZOS-043, HLR-AZOS-050
  */
-static bool image_step(azos_t *os)
+static azos_bool image_step(azos_t *os)
 {
     azos_integrity_state_t *g = &os->integ;
     const void *base = NULL;
-    uint32_t len = 0u;
-    bool done = false;
+    azos_u32 len = 0u;
+    azos_bool done = AZOS_FALSE;
 
     if ((os->port->image != NULL) && os->port->image(os->port->ctx, &base, &len) &&
         (base != NULL) && (len > 0u)) {
-        uint32_t take = len - g->img_offset;
+        azos_u32 take = len - g->img_offset;
         if (g->img_offset >= len) {
             take = 0u;
         } else if (take > AZOS_BG_CRC_BYTES) {
@@ -325,14 +325,14 @@ static bool image_step(azos_t *os)
         } else {
             /* last piece */
         }
-        g->img_crc = azos_crc32(g->img_crc, (const uint8_t *)base + g->img_offset, take);
+        g->img_crc = azos_crc32(g->img_crc, (const azos_u8 *)base + g->img_offset, take);
         g->img_offset += take;
         if (g->img_offset >= len) {
             if (g->st.image_passes == 0u) {
                 g->st.image_crc = g->img_crc;
                 g->st.image_bytes = len;
             } else if (g->img_crc != g->st.image_crc) {
-                g->st.image_ok = false;
+                g->st.image_ok = AZOS_FALSE;
                 azos_hm_raise(os, AZOS_ERR_IMAGE, AZOS_NO_PARTITION, AZOS_NO_PROCESS, g->img_crc);
             } else {
                 /* image unchanged */
@@ -341,7 +341,7 @@ static bool image_step(azos_t *os)
             g->img_offset = 0u;
             g->img_crc = 0u;
         }
-        done = true;
+        done = AZOS_TRUE;
     }
     return done;
 }
@@ -349,7 +349,7 @@ static bool image_step(azos_t *os)
 /** Block of memory under test, seen through the RAM test's word accessor. */
 typedef struct {
     const azos_port_t *port; /**< Port, for its RAM access services. */
-    uint8_t *base;           /**< First byte of the block. */
+    azos_u8 *base;           /**< First byte of the block. */
 } ram_block_t;
 
 /**
@@ -359,11 +359,11 @@ typedef struct {
  *      otherwise copy the four bytes of the word.
  * @trace HLR-AZOS-043
  */
-static uint32_t block_read(void *ctx, uint32_t index)
+static azos_u32 block_read(void *ctx, azos_u32 index)
 {
     const ram_block_t *b = (const ram_block_t *)ctx;
-    uint8_t *addr = b->base + (index * WORD_BYTES);
-    uint32_t v = 0u;
+    azos_u8 *addr = b->base + (index * WORD_BYTES);
+    azos_u32 v = 0u;
     if (b->port->ram_read != NULL) {
         v = b->port->ram_read(b->port->ctx, addr);
     } else {
@@ -379,10 +379,10 @@ static uint32_t block_read(void *ctx, uint32_t index)
  *      and otherwise copy the four bytes of the word.
  * @trace HLR-AZOS-043
  */
-static void block_write(void *ctx, uint32_t index, uint32_t value)
+static void block_write(void *ctx, azos_u32 index, azos_u32 value)
 {
     const ram_block_t *b = (const ram_block_t *)ctx;
-    uint8_t *addr = b->base + (index * WORD_BYTES);
+    azos_u8 *addr = b->base + (index * WORD_BYTES);
     if (b->port->ram_write != NULL) {
         b->port->ram_write(b->port->ctx, addr, value);
     } else {
@@ -397,10 +397,10 @@ static void block_write(void *ctx, uint32_t index, uint32_t value)
  *      whole 32-bit-aligned words inside it.
  * @trace HLR-AZOS-043
  */
-static uint32_t region_words(const azos_region_cfg_t *r, uint32_t *first)
+static azos_u32 region_words(const azos_region_cfg_t *r, azos_u32 *first)
 {
-    uint32_t mis = (uint32_t)((uintptr_t)r->base % WORD_BYTES);
-    uint32_t skip = (mis == 0u) ? 0u : (WORD_BYTES - mis);
+    azos_u32 mis = (azos_u32)((azos_uptr)r->base % WORD_BYTES);
+    azos_u32 skip = (mis == 0u) ? 0u : (WORD_BYTES - mis);
     *first = skip;
     return (r->size > skip) ? ((r->size - skip) / WORD_BYTES) : 0u;
 }
@@ -419,29 +419,29 @@ static uint32_t region_words(const azos_region_cfg_t *r, uint32_t *first)
  *      the last word of the last region.
  * @trace HLR-AZOS-043
  */
-static bool ram_step(azos_t *os)
+static azos_bool ram_step(azos_t *os)
 {
     azos_integrity_state_t *g = &os->integ;
     const azos_config_t *cfg = os->cfg;
-    bool done = false;
+    azos_bool done = AZOS_FALSE;
 
     if (cfg->n_regions > 0u) {
         const azos_region_cfg_t *r = &cfg->regions[g->ram_region];
-        uint32_t first = 0u;
-        uint32_t words = region_words(r, &first);
-        uint32_t n = (g->ram_offset < words) ? (words - g->ram_offset) : 0u;
+        azos_u32 first = 0u;
+        azos_u32 words = region_words(r, &first);
+        azos_u32 n = (g->ram_offset < words) ? (words - g->ram_offset) : 0u;
         if (n > AZOS_BG_RAM_WORDS) {
             n = AZOS_BG_RAM_WORDS;
         }
         if (n > 0u) {
-            uint8_t save[AZOS_BG_RAM_WORDS * WORD_BYTES];
-            uint32_t offset = first + (g->ram_offset * WORD_BYTES);
+            azos_u8 save[AZOS_BG_RAM_WORDS * WORD_BYTES];
+            azos_u32 offset = first + (g->ram_offset * WORD_BYTES);
             ram_block_t blk;
             azos_mem_access_t acc;
-            uint32_t key = 0u;
-            int32_t fail;
+            azos_u32 key = 0u;
+            azos_s32 fail;
             blk.port = os->port;
-            blk.base = (uint8_t *)r->base + offset;
+            blk.base = (azos_u8 *)r->base + offset;
             acc.read = block_read;
             acc.write = block_write;
             acc.ctx = &blk;
@@ -456,10 +456,10 @@ static bool ram_step(azos_t *os)
             }
             if (fail >= 0) {
                 g->st.ram_errors++;
-                g->st.ram_ok = false;
+                g->st.ram_ok = AZOS_FALSE;
                 azos_hm_raise(os, AZOS_ERR_HARDWARE, AZOS_NO_PARTITION, AZOS_NO_PROCESS,
-                              ((uint32_t)g->ram_region << 24u) |
-                                  ((offset + ((uint32_t)fail * WORD_BYTES)) & 0x00FFFFFFu));
+                              ((azos_u32)g->ram_region << 24u) |
+                                  ((offset + ((azos_u32)fail * WORD_BYTES)) & 0x00FFFFFFu));
             }
         }
         g->ram_offset += n;
@@ -471,7 +471,7 @@ static bool ram_step(azos_t *os)
                 g->st.ram_passes++;
             }
         }
-        done = true;
+        done = AZOS_TRUE;
     }
     return done;
 }
@@ -487,16 +487,16 @@ static bool ram_step(azos_t *os)
  */
 void azos_integrity_step(azos_t *os)
 {
-    uint8_t bg = os->cfg->bg_checks;
-    bool done = false;
-    uint8_t n;
+    azos_u8 bg = os->cfg->bg_checks;
+    azos_bool done = AZOS_FALSE;
+    azos_u8 n;
     for (n = 0u; (n < BG_PHASES) && !done; n++) {
-        uint8_t phase = os->integ.phase;
-        os->integ.phase = (uint8_t)((phase + 1u) % BG_PHASES);
+        azos_u8 phase = os->integ.phase;
+        os->integ.phase = (azos_u8)((phase + 1u) % BG_PHASES);
         if (phase == 0u) {
             if ((bg & AZOS_BG_CONFIG) != 0u) {
                 config_step(os);
-                done = true;
+                done = AZOS_TRUE;
             }
         } else if (phase == 1u) {
             done = ((bg & AZOS_BG_IMAGE) != 0u) && image_step(os);
@@ -521,10 +521,10 @@ azos_status_t azos_integrity_status(const azos_t *os, azos_integrity_status_t *o
     if ((os == NULL) || (out == NULL) || (os->cfg == NULL)) {
         st = AZOS_E_PARAM;
     } else {
-        uint32_t bytes = 0u;
-        uint8_t i;
+        azos_u32 bytes = 0u;
+        azos_u8 i;
         for (i = 0u; i < os->cfg->n_regions; i++) {
-            uint32_t first = 0u;
+            azos_u32 first = 0u;
             bytes += region_words(&os->cfg->regions[i], &first) * WORD_BYTES;
         }
         *out = os->integ.st;
