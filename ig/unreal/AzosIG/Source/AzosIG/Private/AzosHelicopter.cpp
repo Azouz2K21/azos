@@ -1,7 +1,9 @@
-// The ownship. See AzosHelicopter.h and docs/icd/cigi-ig.md (articulated parts and components).
+// The ownship. See AzosHelicopter.h, docs/design/heli-model.md and docs/icd/cigi-ig.md
+// (articulated parts and components).
 #include "AzosHelicopter.h"
 
 #include "AzosAssets.h"
+#include "AzosGltf.h"
 #include "AzosIG.h"
 #include "AzosMeshBuilder.h"
 #include "AzosRotorSynth.h"
@@ -10,8 +12,14 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
+#include "Engine/Texture2D.h"
+#include "ImageCore.h"
+#include "ImageUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
+#include "TextureResource.h"
 
 namespace
 {
@@ -24,7 +32,9 @@ namespace
 	constexpr double DustHeightM = 2.0 * 2.0 * RotorRadiusM; // downwash reaches the ground below two diameters
 	constexpr double DustNrOnPct = 50.0;
 	constexpr double DustSpawnPerS = 60.0;
-	constexpr double StrobePeriodS = 1.0;
+	constexpr double BeaconPeriodS = 1.0 / 1.1;    // beacons about 1.1 Hz, strobes a double flash every
+	constexpr double StrobePeriodS = 1.3;          // 1.3 s (LIGHTS in groundstation/js/visual_config.js)
+	constexpr double StrobeGapS = 0.15;
 	constexpr double BeaconOnS = 0.08;
 	constexpr double StrobeOnS = 0.05;
 	constexpr double SoundFullM = 30.0;
@@ -43,7 +53,154 @@ namespace
 	constexpr float SearchCd = 600000.0f;
 	constexpr float SearchReachM = 600.0f;
 
+	// glTF model (docs/design/heli-model.md)
+	const TCHAR* const ModelFileName = TEXT("azos_heli.glb");
+	const TCHAR* const ModelOption = TEXT("AzosModel=");
+	constexpr double ServoStrokeM = 0.045;         // CIGI servo extension at full command (ICD)
+	constexpr double TailServoStrokeM = 0.030;
+	constexpr double ModelServoTravelM = 0.064;    // the model's rod travel at full command
+	constexpr double ModelTailServoTravelM = 0.02;
+	constexpr double SwashFwdM = 0.27;             // the model's forward rod eye ahead of the mast
+	constexpr double SwashSpanM = 0.54;            // between its left and right rod eyes
+	constexpr double CyclicFullDeg = 12.0;         // CIGI cyclic, collective and pedals at full travel
+	constexpr double CollectiveRangeDeg = 20.0;
+	constexpr double PedalFullM = 0.08;
+	constexpr double ModelStickDeg = 11.0;         // the model's cyclic throw
+	constexpr double ModelLeverRestDeg = 6.0;      // and collective lever, bottom and travel
+	constexpr double ModelLeverRangeDeg = 17.0;
+	const double ModelPedalDeg = FMath::RadiansToDegrees(FMath::Atan(0.06 / 0.17)); // pad 0.06 m on a 0.17 m arm
+	constexpr double SearchlightTiltDeg = -20.0;
+	constexpr int32 MaxTailBlades = 32;
+	constexpr float UnlitGlow = 800.0f;            // self-lit materials (displays): about 800 nit
+	constexpr float NavGlow = 3000.0f;             // lit bulbs
+	constexpr float FlashGlow = 30000.0f;
+	constexpr float LandingGlow = 30000.0f;
+	constexpr int32 MaxTextureSize = 8192;
+
 	FVector Cm(double X, double Y, double Z) { return FVector(X, Y, Z) * CmPerM; }
+
+	// The glTF file's frame (x right, y up, z aft; right-handed) to the actor's (x forward, y right,
+	// z up). The mirror between them reverses rotations: same axis (mapped), opposite angle.
+	FVector FileToUe(const FVector& V) { return FVector(-V.Z, V.X, V.Y); }
+	FVector FileToUe(const FVector3f& V) { return FVector(-V.Z, V.X, V.Y); }
+	FQuat FileToUe(const FQuat& Q) { return FQuat(Q.Z, -Q.X, -Q.Y, Q.W); }
+	FVector FileScaleToUe(const FVector& S) { return FVector(S.Z, S.X, S.Y); }
+	const FVector FileX(1.0, 0.0, 0.0);
+	const FVector FileY(0.0, 1.0, 0.0);
+	const FVector FileZ(0.0, 0.0, 1.0);
+	/** A rotation of Deg about a file axis (right-hand rule in the file), in the actor's frame. */
+	FQuat FileRotation(const FVector& FileAxis, double Deg) { return FileToUe(FQuat(FileAxis, FMath::DegreesToRadians(Deg))); }
+
+	/** -AzosModel=<path>, else the packaged copy (<project>/Models), else the source tree's. */
+	FString ModelPath()
+	{
+		FString Option;
+		if (FParse::Value(FCommandLine::Get(), ModelOption, Option))
+		{
+			return Option.TrimQuotes();
+		}
+		const FString Packaged = FPaths::Combine(FPaths::ProjectDir(), TEXT("Models"), ModelFileName);
+		const FString Source = FPaths::Combine(FPaths::ProjectDir(), TEXT("../../../assets/models"), ModelFileName);
+		return FPaths::ConvertRelativePathToFull(FPaths::FileExists(Packaged) ? Packaged : Source);
+	}
+
+	/** An sRGB texture with a full mip chain (2x2 box filter) from a PNG or JPEG. */
+	UTexture2D* MakeTexture(const TArray<uint8>& Encoded)
+	{
+		FImage Image;
+		if (Encoded.Num() == 0 || !FImageUtils::DecompressImage(Encoded.GetData(), Encoded.Num(), Image))
+		{
+			return nullptr;
+		}
+		Image.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB);
+		int32 W = Image.SizeX;
+		int32 H = Image.SizeY;
+		if (W <= 0 || H <= 0 || W > MaxTextureSize || H > MaxTextureSize)
+		{
+			return nullptr;
+		}
+		UTexture2D* T = UTexture2D::CreateTransient(W, H, PF_B8G8R8A8);
+		if (T == nullptr)
+		{
+			return nullptr;
+		}
+		FTexturePlatformData* Data = T->GetPlatformData();
+		TArray64<uint8> Level = MoveTemp(Image.RawData);
+		for (int32 Mip = 0;; ++Mip)
+		{
+			FTexture2DMipMap* M = &Data->Mips[0];
+			if (Mip > 0)
+			{
+				M = new FTexture2DMipMap(W, H, 1);
+				Data->Mips.Add(M);
+			}
+			M->BulkData.Lock(LOCK_READ_WRITE);
+			FMemory::Memcpy(M->BulkData.Realloc(Level.Num()), Level.GetData(), Level.Num());
+			M->BulkData.Unlock();
+			if (W == 1 && H == 1)
+			{
+				break;
+			}
+			const int32 W2 = FMath::Max(W / 2, 1);
+			const int32 H2 = FMath::Max(H / 2, 1);
+			TArray64<uint8> Next;
+			Next.SetNumUninitialized(static_cast<int64>(W2) * H2 * 4);
+			for (int32 Y = 0; Y < H2; ++Y)
+			{
+				const int64 Y0 = FMath::Min(2 * Y, H - 1);
+				const int64 Y1 = FMath::Min(2 * Y + 1, H - 1);
+				for (int32 X = 0; X < W2; ++X)
+				{
+					const int64 X0 = FMath::Min(2 * X, W - 1);
+					const int64 X1 = FMath::Min(2 * X + 1, W - 1);
+					for (int32 C = 0; C < 4; ++C)
+					{
+						const int32 Sum = Level[(Y0 * W + X0) * 4 + C] + Level[(Y0 * W + X1) * 4 + C] + Level[(Y1 * W + X0) * 4 + C] + Level[(Y1 * W + X1) * 4 + C];
+						Next[(static_cast<int64>(Y) * W2 + X) * 4 + C] = static_cast<uint8>((Sum + 2) / 4);
+					}
+				}
+			}
+			Level = MoveTemp(Next);
+			W = W2;
+			H = H2;
+		}
+		T->SRGB = true;
+		T->NeverStream = true;
+		T->AddressX = TA_Clamp;
+		T->AddressY = TA_Clamp;
+		T->UpdateResource();
+		return T;
+	}
+
+	/** Instance of the generated model material for a glTF material (stand-ins without textures). */
+	UMaterialInstanceDynamic* ModelMaterial(UObject* Outer, const FAzosGltfMaterial& M, const TArray<UTexture2D*>& Textures)
+	{
+		using EAlpha = FAzosGltfMaterial::EAlpha;
+		const TCHAR* Name = M.Alpha == EAlpha::Blend ? TEXT("M_AzosModelGlass")
+						  : M.Alpha == EAlpha::Mask  ? TEXT("M_AzosModelMasked")
+						  : M.bDoubleSided           ? TEXT("M_AzosModelTwoSided")
+													 : TEXT("M_AzosModel");
+		UMaterialInterface* Base = AzosAssets::Generated(Name);
+		if (Base == nullptr)
+		{
+			return M.Alpha == EAlpha::Blend ? AzosAssets::Glass(Outer) : AzosAssets::Paint(Outer, M.BaseColor, M.Roughness, M.Metallic);
+		}
+		UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(Base, Outer);
+		D->SetVectorParameterValue(TEXT("Color"), M.BaseColor);
+		if (Textures.IsValidIndex(M.BaseColorImage) && Textures[M.BaseColorImage] != nullptr)
+		{
+			D->SetTextureParameterValue(TEXT("BaseTexture"), Textures[M.BaseColorImage]);
+		}
+		D->SetScalarParameterValue(TEXT("Roughness"), M.Roughness);
+		D->SetScalarParameterValue(TEXT("Metallic"), M.Metallic);
+		D->SetScalarParameterValue(TEXT("Glow"), M.bUnlit ? UnlitGlow : 0.0f);
+		return D;
+	}
+
+	bool IsBulb(const FString& Name)
+	{
+		return Name.EndsWith(TEXT("_bulb")) || Name == TEXT("light_landing_lens");
+	}
 }
 
 AAzosHelicopter::AAzosHelicopter()
@@ -84,6 +241,262 @@ UProceduralMeshComponent* AAzosHelicopter::MeshNode(const TCHAR* Name, USceneCom
 }
 
 void AAzosHelicopter::BuildModel()
+{
+	if (!BuildGltfModel())
+	{
+		BuildPlaceholder();
+	}
+	BuildCommon();
+}
+
+USceneComponent* AAzosHelicopter::GltfNode(const TCHAR* Name) const
+{
+	USceneComponent* const* C = GltfByName.Find(Name);
+	return C != nullptr ? *C : nullptr;
+}
+
+bool AAzosHelicopter::BuildGltfModel()
+{
+	const FString Path = ModelPath();
+	if (Path.Equals(TEXT("none"), ESearchCase::IgnoreCase))
+	{
+		UE_LOG(LogAzosIG, Display, TEXT("Helicopter: the placeholder model (-AzosModel=none)"));
+		return false;
+	}
+	const double Start = FPlatformTime::Seconds();
+	FAzosGltf G;
+	FString Error;
+	if (!G.Load(Path, Error))
+	{
+		UE_LOG(LogAzosIG, Warning, TEXT("Helicopter model %s: %s: using the placeholder (export it with tools/export_heli_glb.py)"), *Path, *Error);
+		return false;
+	}
+	const TCHAR* const Required[] = { TEXT("heli"), TEXT("mr_head"), TEXT("mr_hub"), TEXT("mr_swash_stationary"), TEXT("mr_swash_rotating"),
+		TEXT("tr_hub"), TEXT("skid_left"), TEXT("skid_right") };
+	TArray<FString> Missing;
+	for (const TCHAR* R : Required)
+	{
+		if (G.FindNode(R) == INDEX_NONE)
+		{
+			Missing.Add(R);
+		}
+	}
+	if (Missing.Num() > 0)
+	{
+		UE_LOG(LogAzosIG, Warning, TEXT("Helicopter model %s lacks the node(s) %s (docs/design/heli-model.md): using the placeholder"), *Path,
+			*FString::Join(Missing, TEXT(", ")));
+		return false;
+	}
+	BuildGltfMaterials(G);
+	BuildGltfNodes(G, G.FindNode(TEXT("heli")));
+	bGltf = true;
+
+	// Articulated nodes
+	GltfHub = GltfNode(TEXT("mr_hub"));
+	GltfSwashStationary = GltfNode(TEXT("mr_swash_stationary"));
+	GltfSwashRotating = GltfNode(TEXT("mr_swash_rotating"));
+	for (int32 I = 0; I < MainBlades; ++I)
+	{
+		auto Blade = [this, I](const TCHAR* Part) { return GltfNode(*FString::Printf(TEXT("mr_blade%d%s"), I, Part)); };
+		FGltfBlade B;
+		B.Flap = Blade(TEXT("_flap"));
+		B.Flexbeam = Blade(TEXT("_flexbeam"));
+		B.Lag = Blade(TEXT("_lag"));
+		B.Pitch = Blade(TEXT("_pitch"));
+		B.Blade = Blade(TEXT(""));
+		B.HornTip = Blade(TEXT("_horn_tip"));
+		B.PitchLink = GltfNode(*FString::Printf(TEXT("mr_pitchlink%d"), I));
+		GltfBlades.Add(B);
+	}
+	GltfServoRods = { GltfNode(TEXT("mr_servo_fwd_rod")), GltfNode(TEXT("mr_servo_left_rod")), GltfNode(TEXT("mr_servo_right_rod")),
+		GltfNode(TEXT("tr_servo_rod")) };
+	GltfTailHub = GltfNode(TEXT("tr_hub"));
+	for (int32 K = 0; K < MaxTailBlades; ++K)
+	{
+		if (USceneComponent* C = GltfNode(*FString::Printf(TEXT("tr_blade%d"), K)))
+		{
+			GltfTailBlades.Add(C);
+		}
+	}
+	GltfSkids = { GltfNode(TEXT("skid_left")), GltfNode(TEXT("skid_right")) };
+	for (const TCHAR* Name : { TEXT("skid_crosstube_front_left"), TEXT("skid_crosstube_rear_left"), TEXT("skid_crosstube_front_right"),
+			 TEXT("skid_crosstube_rear_right") })
+	{
+		if (USceneComponent* C = GltfNode(Name))
+		{
+			// from the belly attachment down to the skid tube
+			GltfCrosstubes.Add(C);
+			GltfCrosstubeM.Add(FMath::Max(0.1, GltfRest.FindChecked(C).GetTranslation().Z / CmPerM - SkidHeightM));
+		}
+	}
+	GltfCyclics = { GltfNode(TEXT("ck_cyclic_left")), GltfNode(TEXT("ck_cyclic_right")) };
+	GltfCollectives = { GltfNode(TEXT("ck_collective_left")), GltfNode(TEXT("ck_collective_right")) };
+	GltfPedals = { GltfNode(TEXT("ck_pedal_left_l")), GltfNode(TEXT("ck_pedal_left_r")), GltfNode(TEXT("ck_pedal_right_l")),
+		GltfNode(TEXT("ck_pedal_right_r")) };
+	GltfPilot = GltfNode(TEXT("pilot"));
+	for (int32 K = 0; K < 2; ++K)
+	{
+		if (const USceneComponent* E = GltfNode(K == 0 ? TEXT("engine_left_exhaust") : TEXT("engine_right_exhaust")))
+		{
+			HazeLocal[K] = E->GetComponentTransform().GetRelativeTransform(GetActorTransform()).GetTranslation();
+		}
+	}
+	BuildGltfLamps();
+	UE_LOG(LogAzosIG, Display, TEXT("Helicopter model %s: %d nodes, %d triangles, %d materials, %d textures (%.0f ms)"), *Path, G.Nodes.Num(),
+		G.TriangleCount, G.Materials.Num(), G.Images.Num(), (FPlatformTime::Seconds() - Start) * 1000.0);
+	return true;
+}
+
+void AAzosHelicopter::BuildGltfMaterials(const FAzosGltf& G)
+{
+	for (const TArray<uint8>& Image : G.Images)
+	{
+		GltfTextures.Add(MakeTexture(Image));
+	}
+	for (const FAzosGltfMaterial& M : G.Materials)
+	{
+		GltfMaterials.Add(ModelMaterial(this, M, GltfTextures));
+	}
+}
+
+void AAzosHelicopter::BuildGltfNodes(const FAzosGltf& G, int32 RootNode)
+{
+	UMaterialInterface* Fallback = AzosAssets::Paint(this, FLinearColor(0.5f, 0.5f, 0.5f));
+	USceneComponent* Model = Node(TEXT("Model"), Ownship, FVector::ZeroVector);
+	TArray<TPair<int32, USceneComponent*>> Stack;
+	for (int32 K : G.Nodes[RootNode].Children)
+	{
+		Stack.Emplace(K, Model);
+	}
+	while (Stack.Num() > 0)
+	{
+		const TPair<int32, USceneComponent*> Item = Stack.Pop();
+		const FAzosGltfNode& N = G.Nodes[Item.Key];
+		const FString Label = TEXT("gltf_") + (N.Name.IsEmpty() ? FString::Printf(TEXT("node%d"), Item.Key) : N.Name);
+		USceneComponent* C = nullptr;
+		if (N.Mesh != INDEX_NONE)
+		{
+			UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this, MakeUniqueObjectName(this, UProceduralMeshComponent::StaticClass(), FName(*Label)));
+			M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			M->bUseAsyncCooking = true;
+			const bool bBulb = IsBulb(N.Name);
+			int32 Section = 0;
+			for (const FAzosGltfPrimitive& P : G.Meshes[N.Mesh])
+			{
+				const int32 Count = P.Positions.Num();
+				TArray<FVector> Positions;
+				TArray<FVector> Normals;
+				TArray<FVector2D> UVs;
+				TArray<FColor> Colors;
+				TArray<int32> Triangles;
+				Positions.SetNumUninitialized(Count);
+				Normals.SetNumUninitialized(Count);
+				UVs.SetNumUninitialized(Count);
+				Colors.SetNumUninitialized(Count);
+				for (int32 V = 0; V < Count; ++V)
+				{
+					Positions[V] = FileToUe(P.Positions[V]) * CmPerM;
+					Normals[V] = P.Normals.IsValidIndex(V) ? FileToUe(P.Normals[V]) : FVector::UpVector;
+					UVs[V] = P.UVs.IsValidIndex(V) ? FVector2D(P.UVs[V]) : FVector2D::ZeroVector;
+					Colors[V] = P.Colors.IsValidIndex(V) ? P.Colors[V].ToFColor(false) : FColor::White; // linear, as in the file
+				}
+				Triangles.SetNumUninitialized(P.Indices.Num());
+				for (int32 T = 0; T + 2 < P.Indices.Num(); T += 3)
+				{
+					// the mirror between the frames turns the winding round
+					Triangles[T] = P.Indices[T];
+					Triangles[T + 1] = P.Indices[T + 2];
+					Triangles[T + 2] = P.Indices[T + 1];
+				}
+				M->CreateMeshSection(Section, Positions, Triangles, Normals, UVs, Colors, TArray<FProcMeshTangent>(), false);
+				UMaterialInterface* Material = GltfMaterials.IsValidIndex(P.Material) && GltfMaterials[P.Material] != nullptr
+												   ? GltfMaterials[P.Material]
+												   : Fallback;
+				if (bBulb && G.Materials.IsValidIndex(P.Material))
+				{
+					// each lamp switches its own bulb: a material of its own, dark until lit
+					if (UMaterialInstanceDynamic* Own = ModelMaterial(this, G.Materials[P.Material], GltfTextures))
+					{
+						Own->SetScalarParameterValue(TEXT("Glow"), 0.0f);
+						GltfMaterials.Add(Own);
+						GltfBulbs.Add(N.Name, Own);
+						Material = Own;
+					}
+				}
+				M->SetMaterial(Section, Material);
+				++Section;
+			}
+			if (bBulb)
+			{
+				M->SetCastShadow(false);
+			}
+			C = M;
+		}
+		else
+		{
+			C = NewObject<USceneComponent>(this, MakeUniqueObjectName(this, USceneComponent::StaticClass(), FName(*Label)));
+		}
+		C->SetupAttachment(Item.Value);
+		const FTransform Rest(FileToUe(N.Rotation), FileToUe(N.Translation) * CmPerM, FileScaleToUe(N.Scale));
+		C->SetRelativeTransform(Rest);
+		C->RegisterComponent();
+		AddInstanceComponent(C);
+		GltfRest.Add(C, Rest);
+		if (!N.Name.IsEmpty() && !GltfByName.Contains(N.Name))
+		{
+			GltfByName.Add(N.Name, C);
+		}
+		for (int32 K : N.Children)
+		{
+			Stack.Emplace(K, C);
+		}
+	}
+}
+
+void AAzosHelicopter::BuildGltfLamps()
+{
+	struct FDef
+	{
+		const TCHAR* Node;
+		ELamp Kind;
+		FLinearColor Color;
+	};
+	const FDef Defs[] = {
+		{ TEXT("light_nav_left"), ELamp::Nav, Red },
+		{ TEXT("light_nav_right"), ELamp::Nav, Green },
+		{ TEXT("light_nav_tail"), ELamp::Nav, White },
+		{ TEXT("light_beacon_top"), ELamp::Beacon, Red },
+		{ TEXT("light_beacon_bottom"), ELamp::Beacon, Red },
+		{ TEXT("light_strobe_left"), ELamp::Strobe, White },
+		{ TEXT("light_strobe_right"), ELamp::Strobe, White },
+	};
+	for (const FDef& D : Defs)
+	{
+		USceneComponent* At = GltfNode(D.Node);
+		if (At == nullptr)
+		{
+			continue;
+		}
+		const bool bNav = D.Kind == ELamp::Nav;
+		UPointLightComponent* P = NewObject<UPointLightComponent>(this, MakeUniqueObjectName(this, UPointLightComponent::StaticClass(), FName(D.Node)));
+		P->SetupAttachment(At);
+		P->SetIntensityUnits(ELightUnits::Candelas);
+		P->SetIntensity(bNav ? NavCd : StrobeCd);
+		P->SetLightColor(D.Color);
+		P->SetAttenuationRadius((bNav ? NavReachM : StrobeReachM) * CmPerM);
+		P->SetCastShadows(false);
+		P->RegisterComponent();
+		P->SetVisibility(false);
+		FLamp L;
+		L.Light = P;
+		L.Kind = D.Kind;
+		L.Bulb = GltfBulbs.FindRef(FString(D.Node) + TEXT("_bulb"));
+		Lamps.Add(L);
+	}
+	LandingLens = GltfBulbs.FindRef(TEXT("light_landing_lens"));
+}
+
+void AAzosHelicopter::BuildPlaceholder()
 {
 	UMaterialInstanceDynamic* Body = AzosAssets::Paint(this, FLinearColor(0.80f, 0.42f, 0.03f), 0.35f);
 	UMaterialInstanceDynamic* Dark = AzosAssets::Paint(this, FLinearColor(0.04f, 0.04f, 0.045f), 0.6f);
@@ -160,16 +573,6 @@ void AAzosHelicopter::BuildModel()
 		BladeRoots.Add(Root);
 		BladeMeshes.Add(BladeMesh);
 	}
-	RotorDisc = MeshNode(TEXT("RotorDisc"), Ownship, FVector(0, 0, HubHeightM));
-	{
-		UMaterialInstanceDynamic* DiscMat = AzosAssets::Effect(this, TEXT("M_AzosRotorDisc"));
-		bHaveDiscMaterial = DiscMat != nullptr;
-		FAzosMeshBuilder D;
-		D.Disc(FVector::ZeroVector, RotorRadiusM);
-		D.Commit(RotorDisc, 0, DiscMat);
-		RotorDisc->SetVisibility(false);
-		RotorDisc->SetCastShadow(false);
-	}
 	Swashplate = Node(TEXT("Swashplate"), Ownship, FVector(0, 0, 1.12));
 	SwashRest = Swashplate->GetRelativeLocation();
 	{
@@ -244,8 +647,69 @@ void AAzosHelicopter::BuildModel()
 		K.Commit(MeshNode(TEXT("SkidsMesh"), Skids), 0, Metal);
 	}
 
-	// Searchlight and landing light
-	Searchlight = Node(TEXT("Searchlight"), Ownship, FVector(2.0, 0.45, -0.85), FRotator(-20.0, 0.0, 0.0));
+	// Navigation lights, beacon and strobes, with glowing bulbs (one bulb section per lamp)
+	struct FDef
+	{
+		const TCHAR* Name;
+		FVector At;
+		FLinearColor Color;
+		ELamp Kind;
+	};
+	const FDef Defs[] = {
+		{ TEXT("Nav_Left"), FVector(-4.8, -1.12, 0.62), Red, ELamp::Nav },
+		{ TEXT("Nav_Right"), FVector(-4.8, 1.12, 0.62), Green, ELamp::Nav },
+		{ TEXT("Nav_Tail"), FVector(-6.95, 0, 1.0), White, ELamp::Nav },
+		{ TEXT("Strobe_Top"), FVector(-0.7, 0, 1.3), Red, ELamp::Beacon },
+		{ TEXT("Strobe_Left"), FVector(-4.8, -1.12, 0.72), White, ELamp::Strobe },
+		{ TEXT("Strobe_Right"), FVector(-4.8, 1.12, 0.72), White, ELamp::Strobe },
+	};
+	Bulbs = MeshNode(TEXT("Bulbs"), Ownship);
+	Bulbs->SetCastShadow(false);
+	int32 Section = 0;
+	for (const FDef& D : Defs)
+	{
+		const bool bNav = D.Kind == ELamp::Nav;
+		UPointLightComponent* P = NewObject<UPointLightComponent>(this, D.Name);
+		P->SetupAttachment(Ownship);
+		P->SetRelativeLocation(D.At * CmPerM);
+		P->SetIntensityUnits(ELightUnits::Candelas);
+		P->SetIntensity(bNav ? NavCd : StrobeCd);
+		P->SetLightColor(D.Color);
+		P->SetAttenuationRadius((bNav ? NavReachM : StrobeReachM) * CmPerM);
+		P->SetCastShadows(false);
+		P->RegisterComponent();
+		P->SetVisibility(false);
+		FAzosMeshBuilder B;
+		B.Ellipsoid(D.At, FVector(0.045), 6, 10);
+		B.Commit(Bulbs, Section, AzosAssets::Emissive(this, D.Color, bNav ? 40.0f : 400.0f));
+		Bulbs->SetMeshSectionVisible(Section, false);
+		FLamp L;
+		L.Light = P;
+		L.Kind = D.Kind;
+		L.Section = Section;
+		Lamps.Add(L);
+		++Section;
+	}
+}
+
+void AAzosHelicopter::BuildCommon()
+{
+	// Rotor blur disc at the hub
+	RotorDisc = MeshNode(TEXT("RotorDisc"), Ownship, FVector(0, 0, HubHeightM));
+	{
+		UMaterialInstanceDynamic* DiscMat = AzosAssets::Effect(this, TEXT("M_AzosRotorDisc"));
+		bHaveDiscMaterial = DiscMat != nullptr;
+		FAzosMeshBuilder D;
+		D.Disc(FVector::ZeroVector, RotorRadiusM);
+		D.Commit(RotorDisc, 0, DiscMat);
+		RotorDisc->SetVisibility(false);
+		RotorDisc->SetCastShadow(false);
+	}
+
+	// Searchlight (not in the glTF model): under the nose, right of the centre line
+	UMaterialInstanceDynamic* Dark = AzosAssets::Paint(this, FLinearColor(0.04f, 0.04f, 0.045f), 0.6f);
+	PaintMaterials.Add(Dark);
+	Searchlight = Node(TEXT("Searchlight"), Ownship, bGltf ? FVector(2.1, 0.45, -1.02) : FVector(2.0, 0.45, -0.85), FRotator(SearchlightTiltDeg, 0.0, 0.0));
 	{
 		FAzosMeshBuilder S;
 		S.Cylinder(FVector(-0.05, 0, 0), FVector(0.22, 0, 0), 0.11, 0.14, 16);
@@ -264,9 +728,19 @@ void AAzosHelicopter::BuildModel()
 		SearchlightBeam->RegisterComponent();
 		SearchlightBeam->SetVisibility(false);
 	}
+
+	// Landing light: the glTF lamp's beam is along its node's +z (file frame), the actor's -x there
 	LandingLight = NewObject<USpotLightComponent>(this, TEXT("LandingLight"));
-	LandingLight->SetupAttachment(Ownship);
-	LandingLight->SetRelativeLocationAndRotation(Cm(2.6, 0, -0.7), FRotator(-12.0, 0.0, 0.0));
+	if (USceneComponent* Lamp = bGltf ? GltfNode(TEXT("light_landing")) : nullptr)
+	{
+		LandingLight->SetupAttachment(Lamp);
+		LandingLight->SetRelativeRotation(FRotator(0.0, 180.0, 0.0));
+	}
+	else
+	{
+		LandingLight->SetupAttachment(Ownship);
+		LandingLight->SetRelativeLocationAndRotation(Cm(2.6, 0, -0.7), FRotator(-12.0, 0.0, 0.0));
+	}
 	LandingLight->SetIntensityUnits(ELightUnits::Candelas);
 	LandingLight->SetIntensity(LandingCd);
 	LandingLight->SetLightColor(White);
@@ -277,45 +751,6 @@ void AAzosHelicopter::BuildModel()
 	LandingLight->SetCastShadows(false);
 	LandingLight->RegisterComponent();
 	LandingLight->SetVisibility(false);
-
-	// Navigation lights and strobes, with glowing bulbs (one bulb section per light)
-	struct FLamp
-	{
-		const TCHAR* Name;
-		FVector At;
-		FLinearColor Color;
-		bool bStrobe;
-	};
-	const FLamp Lamps[] = {
-		{ TEXT("Nav_Left"), FVector(-4.8, -1.12, 0.62), Red, false },
-		{ TEXT("Nav_Right"), FVector(-4.8, 1.12, 0.62), Green, false },
-		{ TEXT("Nav_Tail"), FVector(-6.95, 0, 1.0), White, false },
-		{ TEXT("Strobe_Top"), FVector(-0.7, 0, 1.3), Red, true },
-		{ TEXT("Strobe_Left"), FVector(-4.8, -1.12, 0.72), White, true },
-		{ TEXT("Strobe_Right"), FVector(-4.8, 1.12, 0.72), White, true },
-	};
-	Bulbs = MeshNode(TEXT("Bulbs"), Ownship);
-	Bulbs->SetCastShadow(false);
-	int32 Section = 0;
-	for (const FLamp& L : Lamps)
-	{
-		UPointLightComponent* P = NewObject<UPointLightComponent>(this, L.Name);
-		P->SetupAttachment(Ownship);
-		P->SetRelativeLocation(L.At * CmPerM);
-		P->SetIntensityUnits(ELightUnits::Candelas);
-		P->SetIntensity(L.bStrobe ? StrobeCd : NavCd);
-		P->SetLightColor(L.Color);
-		P->SetAttenuationRadius((L.bStrobe ? StrobeReachM : NavReachM) * CmPerM);
-		P->SetCastShadows(false);
-		P->RegisterComponent();
-		P->SetVisibility(false);
-		(L.bStrobe ? Strobes : NavLights).Add(P);
-		FAzosMeshBuilder B;
-		B.Ellipsoid(L.At, FVector(0.045), 6, 10);
-		B.Commit(Bulbs, Section, AzosAssets::Emissive(this, L.Color, L.bStrobe ? 400.0f : 40.0f));
-		Bulbs->SetMeshSectionVisible(Section, false);
-		++Section;
-	}
 
 	// Downwash dust and exhaust heat haze: camera-facing quads, opacity in custom data 0
 	UStaticMesh* Plane = AzosAssets::EngineMesh(TEXT("/Engine/BasicShapes/Plane.Plane"));
@@ -359,6 +794,15 @@ void AAzosHelicopter::BuildModel()
 void AAzosHelicopter::SetCockpitView(bool bInCockpit)
 {
 	bCockpit = bInCockpit;
+	if (bGltf)
+	{
+		// the glTF cabin has its own lining and panel: only the pilot figure is in the way
+		if (GltfPilot != nullptr)
+		{
+			GltfPilot->SetVisibility(!bInCockpit, true);
+		}
+		return;
+	}
 	if (Fuselage != nullptr)
 	{
 		Fuselage->SetVisibility(!bInCockpit);
@@ -390,11 +834,14 @@ void AAzosHelicopter::SetSoundEnabled(bool bEnabled)
 
 void AAzosHelicopter::SetWetness(float Wetness)
 {
-	for (UMaterialInstanceDynamic* M : PaintMaterials)
+	for (TArray<UMaterialInstanceDynamic*>* List : { &PaintMaterials, &GltfMaterials })
 	{
-		if (M != nullptr)
+		for (UMaterialInstanceDynamic* M : *List)
 		{
-			M->SetScalarParameterValue(TEXT("Wetness"), Wetness);
+			if (M != nullptr)
+			{
+				M->SetScalarParameterValue(TEXT("Wetness"), Wetness);
+			}
 		}
 	}
 }
@@ -447,8 +894,29 @@ void AAzosHelicopter::ApplyHostState(const FAzosHostState& S, double Now, double
 
 void AAzosHelicopter::ApplyParts(const FAzosHostState& S, double Now)
 {
-	const double Dt = FMath::Clamp(Now - S.PartTime, 0.0, MaxExtrapolationS);
 	const bool bBlur = bHaveDiscMaterial && NrPct > BlurOnPct;
+	if (RotorDisc != nullptr)
+	{
+		RotorDisc->SetVisibility(bBlur);
+		if (bBlur)
+		{
+			if (UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(RotorDisc->GetMaterial(0)))
+			{
+				M->SetScalarParameterValue(TEXT("Opacity"), static_cast<float>(0.10 + 0.06 * FMath::Clamp((NrPct - BlurOnPct) / 60.0, 0.0, 1.0)));
+			}
+		}
+	}
+	if (S.bHavePart[PartSearchlight])
+	{
+		const AzosCigi::FArtPart& A = S.Part[PartSearchlight];
+		Searchlight->SetRelativeRotation(FRotator(SearchlightTiltDeg + A.Pitch, A.Yaw, 0.0));
+	}
+	if (bGltf)
+	{
+		ApplyGltfParts(S, Now);
+		return;
+	}
+	const double Dt = FMath::Clamp(Now - S.PartTime, 0.0, MaxExtrapolationS);
 	if (S.bHavePart[PartMrHub])
 	{
 		// azimuth grows in the direction of rotation (counter-clockwise from above): negative yaw
@@ -463,17 +931,6 @@ void AAzosHelicopter::ApplyParts(const FAzosHostState& S, double Now)
 			const AzosCigi::FArtPart& A = S.Part[PartMrBlade1 + K];
 			// pitch = flap (tip up), yaw = lead-lag (lag negative), roll = feathering (leading edge up)
 			BladeRoots[K]->SetRelativeRotation(FRotator(A.Pitch, 180.0 - 90.0 * K - A.Yaw, A.Roll));
-		}
-	}
-	if (RotorDisc != nullptr)
-	{
-		RotorDisc->SetVisibility(bBlur);
-		if (bBlur)
-		{
-			if (UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(RotorDisc->GetMaterial(0)))
-			{
-				M->SetScalarParameterValue(TEXT("Opacity"), static_cast<float>(0.10 + 0.06 * FMath::Clamp((NrPct - BlurOnPct) / 60.0, 0.0, 1.0)));
-			}
 		}
 	}
 	if (S.bHavePart[PartSwashplate])
@@ -512,10 +969,146 @@ void AAzosHelicopter::ApplyParts(const FAzosHostState& S, double Now)
 	{
 		Skids->SetRelativeLocation(SkidsRest + FVector(0, 0, -S.Part[PartSkids].Z * CmPerM));
 	}
-	if (S.bHavePart[PartSearchlight])
+}
+
+void AAzosHelicopter::SetJoint(USceneComponent* C, const FQuat& Joint, const FVector& OffsetCm) const
+{
+	const FTransform* Rest = C != nullptr ? GltfRest.Find(C) : nullptr;
+	if (Rest != nullptr)
 	{
-		const AzosCigi::FArtPart& A = S.Part[PartSearchlight];
-		Searchlight->SetRelativeRotation(FRotator(A.Pitch, A.Yaw, 0.0));
+		C->SetRelativeLocationAndRotation(Rest->GetTranslation() + OffsetCm, Rest->GetRotation() * Joint);
+	}
+}
+
+void AAzosHelicopter::ApplyGltfParts(const FAzosHostState& S, double Now)
+{
+	// Joints as docs/design/heli-model.md: angles about the node's own axes in the file frame
+	const double Dt = FMath::Clamp(Now - S.PartTime, 0.0, MaxExtrapolationS);
+	const bool bBlur = bHaveDiscMaterial && NrPct > BlurOnPct;
+	auto Part = [&S](int32 Id) -> const AzosCigi::FArtPart* { return S.bHavePart[Id] ? &S.Part[Id] : nullptr; };
+
+	// Rotor head: Psi = azimuth of blade 1 (file blade 0) from over the tail, towards the right
+	double PsiDeg = 0.0;
+	if (const AzosCigi::FArtPart* A = Part(PartMrHub))
+	{
+		PsiDeg = FMath::Fmod(A->Yaw + S.MainRotorRateDegS * Dt, 360.0);
+	}
+	SetJoint(GltfHub, FileRotation(FileY, PsiDeg));
+	for (int32 K = 0; K < GltfBlades.Num(); ++K)
+	{
+		const FGltfBlade& B = GltfBlades[K];
+		if (B.Blade != nullptr)
+		{
+			B.Blade->SetVisibility(!bBlur, true);
+		}
+		if (const AzosCigi::FArtPart* A = Part(PartMrBlade1 + K))
+		{
+			// CIGI: Pitch = flap (up), Yaw = lead-lag (lag negative), Roll = feathering (nose up)
+			SetJoint(B.Flap, FileRotation(FileX, -A->Pitch));
+			SetJoint(B.Flexbeam, FileRotation(FileX, -0.5 * A->Pitch));
+			SetJoint(B.Lag, FileRotation(FileY, A->Yaw));
+			SetJoint(B.Pitch, FileRotation(FileZ, A->Roll));
+		}
+	}
+
+	// Servo rods (the ICD's stroke scaled to the model's travel), swashplate on their eyes
+	double Travel[Servos] = {};
+	for (int32 K = 0; K < Servos; ++K)
+	{
+		if (const AzosCigi::FArtPart* A = Part(PartServoFwd + K))
+		{
+			const bool bTail = K == Servos - 1;
+			Travel[K] = (bTail ? ModelTailServoTravelM : ModelServoTravelM) * FMath::Clamp(A->X / (bTail ? TailServoStrokeM : ServoStrokeM), -1.0, 1.0);
+		}
+	}
+	for (int32 K = 0; K < Servos && K < GltfServoRods.Num(); ++K)
+	{
+		// main rods slide along the mast (file y), the tail rod across the fan (file x)
+		SetJoint(GltfServoRods[K], FQuat::Identity, FileToUe((K == Servos - 1 ? FileX : FileY) * Travel[K]) * CmPerM);
+	}
+	const double Rise = 0.5 * (Travel[1] + Travel[2]);
+	const double SlopeFwd = (Travel[0] - Rise) / SwashFwdM;
+	const double SlopeRight = (Travel[2] - Travel[1]) / SwashSpanM;
+	const FVector Normal = FVector(-SlopeRight, 1.0, SlopeFwd).GetSafeNormal();
+	SetJoint(GltfSwashStationary, FileToUe(FQuat::FindBetweenNormals(FileY, Normal)), FileToUe(FileY * Rise) * CmPerM);
+	SetJoint(GltfSwashRotating, FileRotation(FileY, PsiDeg));
+
+	// Pitch links: from the lower ball on the rotating ring to the blade's horn (after the blades moved)
+	for (const FGltfBlade& B : GltfBlades)
+	{
+		const FTransform* Rest = B.PitchLink != nullptr ? GltfRest.Find(B.PitchLink) : nullptr;
+		if (Rest == nullptr || B.HornTip == nullptr || B.PitchLink->GetAttachParent() == nullptr)
+		{
+			continue;
+		}
+		const FVector Tip = B.PitchLink->GetAttachParent()->GetComponentTransform().InverseTransformPosition(B.HornTip->GetComponentLocation());
+		const FVector Rod = Tip - Rest->GetTranslation();
+		const double Length = Rod.Size();
+		if (Length > KINDA_SMALL_NUMBER)
+		{
+			// the rod's mesh is 1 m along the node's +y (the actor's +z): scale it to the length
+			const FVector Scale = Rest->GetScale3D();
+			B.PitchLink->SetRelativeTransform(FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Rod / Length), Rest->GetTranslation(),
+				FVector(Scale.X, Scale.Y, Length / CmPerM)));
+		}
+	}
+
+	// Fenestron: the hub turns about the fan axis (file x), the blades feather about their span
+	if (const AzosCigi::FArtPart* A = Part(PartTrHub))
+	{
+		SetJoint(GltfTailHub, FileRotation(FileX, -FMath::Fmod(A->Yaw + S.TailRotorRateDegS * Dt, 360.0)));
+	}
+	if (const AzosCigi::FArtPart* A = Part(PartTrBlades))
+	{
+		for (USceneComponent* C : GltfTailBlades)
+		{
+			SetJoint(C, FileRotation(FileY, A->Roll));
+		}
+	}
+
+	// Cockpit controls, both seats
+	if (const AzosCigi::FArtPart* A = Part(PartCyclic))
+	{
+		const double Lon = FMath::Clamp(A->Pitch / CyclicFullDeg, -1.0, 1.0);
+		const double Lat = FMath::Clamp(A->Roll / CyclicFullDeg, -1.0, 1.0);
+		const FQuat Q = FileToUe(FQuat(FileX, FMath::DegreesToRadians(-ModelStickDeg * Lon)) * FQuat(FileZ, FMath::DegreesToRadians(-ModelStickDeg * Lat)));
+		for (USceneComponent* C : GltfCyclics)
+		{
+			SetJoint(C, Q);
+		}
+	}
+	if (const AzosCigi::FArtPart* A = Part(PartCollective))
+	{
+		const FQuat Q = FileRotation(FileX, ModelLeverRestDeg + ModelLeverRangeDeg * FMath::Clamp(A->Pitch / CollectiveRangeDeg, 0.0, 1.0));
+		for (USceneComponent* C : GltfCollectives)
+		{
+			SetJoint(C, Q);
+		}
+	}
+	if (const AzosCigi::FArtPart* A = Part(PartPedals))
+	{
+		const double Ped = FMath::Clamp(A->X / PedalFullM, -1.0, 1.0);
+		for (int32 K = 0; K < GltfPedals.Num(); ++K)
+		{
+			const double Side = (K % 2 == 0) ? -1.0 : 1.0; // left pedal, right pedal of each seat
+			SetJoint(GltfPedals[K], FileRotation(FileX, -Side * Ped * ModelPedalDeg));
+		}
+	}
+
+	// Skids rise by the compression; the cross tubes shorten with them
+	if (const AzosCigi::FArtPart* A = Part(PartSkids))
+	{
+		const double UpM = FMath::Max(0.0, -A->Z);
+		for (USceneComponent* C : GltfSkids)
+		{
+			SetJoint(C, FQuat::Identity, FileToUe(FileY * UpM) * CmPerM);
+		}
+		for (int32 K = 0; K < GltfCrosstubes.Num(); ++K)
+		{
+			const FVector Scale = GltfRest.FindChecked(GltfCrosstubes[K]).GetScale3D();
+			const double Ratio = FMath::Max(0.1, (GltfCrosstubeM[K] - UpM) / GltfCrosstubeM[K]);
+			GltfCrosstubes[K]->SetRelativeScale3D(FVector(Scale.X, Scale.Y, Scale.Z * Ratio));
+		}
 	}
 }
 
@@ -523,21 +1116,28 @@ void AAzosHelicopter::ApplyLights(const FAzosHostState& S, double Now)
 {
 	const bool bNav = S.bLight[CompNavLights];
 	const bool bStrobes = S.bLight[CompStrobes];
-	const double Phase = FMath::Fmod(Now, StrobePeriodS);
-	const bool bBeacon = bStrobes && Phase < BeaconOnS;
-	const bool bWhite = bStrobes && FMath::Abs(Phase - 0.5 * StrobePeriodS) < 0.5 * StrobeOnS;
-	for (int32 I = 0; I < NavLights.Num(); ++I)
+	const bool bBeacon = bStrobes && FMath::Fmod(Now, BeaconPeriodS) < BeaconOnS;
+	const double T = FMath::Fmod(Now, StrobePeriodS);
+	const bool bWhite = bStrobes && (T < StrobeOnS || (T >= StrobeGapS && T < StrobeGapS + StrobeOnS));
+	for (const FLamp& L : Lamps)
 	{
-		NavLights[I]->SetVisibility(bNav);
-		Bulbs->SetMeshSectionVisible(I, bNav);
+		const bool bOn = L.Kind == ELamp::Nav ? bNav : (L.Kind == ELamp::Beacon ? bBeacon : bWhite);
+		L.Light->SetVisibility(bOn);
+		if (L.Section != INDEX_NONE && Bulbs != nullptr)
+		{
+			Bulbs->SetMeshSectionVisible(L.Section, bOn);
+		}
+		if (L.Bulb != nullptr)
+		{
+			L.Bulb->SetScalarParameterValue(TEXT("Glow"), bOn ? (L.Kind == ELamp::Nav ? NavGlow : FlashGlow) : 0.0f);
+		}
 	}
-	for (int32 I = 0; I < Strobes.Num(); ++I)
+	const bool bLanding = S.bLight[CompLandingLight];
+	LandingLight->SetVisibility(bLanding);
+	if (LandingLens != nullptr)
 	{
-		const bool bOn = (I == 0) ? bBeacon : bWhite;
-		Strobes[I]->SetVisibility(bOn);
-		Bulbs->SetMeshSectionVisible(NavLights.Num() + I, bOn);
+		LandingLens->SetScalarParameterValue(TEXT("Glow"), bLanding ? LandingGlow : 0.0f);
 	}
-	LandingLight->SetVisibility(S.bLight[CompLandingLight]);
 	SearchlightBeam->SetVisibility(S.bLight[CompSearchlight]);
 }
 
@@ -618,7 +1218,7 @@ void AAzosHelicopter::UpdateHaze(const FAzosHostState& S)
 	for (int32 K = 0; K < 2; ++K)
 	{
 		const bool bOn = S.bEngineRunning[K] && !IsHidden();
-		const FVector At = T.TransformPosition(Cm(-2.3, K == 0 ? -0.65 : 0.65, 1.35));
+		const FVector At = T.TransformPosition(HazeLocal[K]);
 		const FRotator Face = FRotationMatrix::MakeFromZ(Viewer - At).Rotator();
 		Haze->UpdateInstanceTransform(K, FTransform(Face, At, FVector(bOn ? 1.2 : 0.0)), true, false, true);
 		Haze->SetCustomDataValue(K, 0, FMath::Clamp(S.EngineN1[K] / 100.0f, 0.0f, 1.0f), false);

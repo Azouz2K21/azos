@@ -8,6 +8,10 @@ set "HERE=%~dp0"
 set "REPO=%HERE%..\.."
 if not defined AZOS_IG_PACKAGE set "AZOS_IG_PACKAGE=D:\AzosIG\package"
 if not defined AZOS_UE_DIR set "AZOS_UE_DIR=D:\Epic Games\UE_5.8"
+if not defined AZOS_WORK_DIR set "AZOS_WORK_DIR=D:\AzosIG"
+rem engine caches on the work drive (see setup.ps1)
+if not defined UE-LocalDataCachePath set "UE-LocalDataCachePath=%AZOS_WORK_DIR%\DDC"
+if not defined UE-ZenDataPath set "UE-ZenDataPath=%AZOS_WORK_DIR%\Zen"
 set "ARGS=-AzosConfig="%REPO%\groundstation\local_config.json" -windowed -ResX=1600 -ResY=900 -log"
 
 if exist "%AZOS_IG_PACKAGE%\Windows\AzosIG.exe" (

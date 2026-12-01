@@ -139,9 +139,9 @@
 #define IG_SKID_TRAVEL_MAX_M 0.15
 
 /* ---- Views ---------------------------------------------------------------------------------- */
-#define IG_EYE_X_M 1.9                 /**< Pilot eye ahead of the reference point. */
-#define IG_EYE_Y_M 0.45                /**< Right-hand seat. */
-#define IG_EYE_Z_M (-0.45)             /**< Above the reference point (body z is down). */
+#define IG_EYE_X_M 1.32                /**< Pilot eye ahead of the reference point (ground station AIRCRAFT.EYE). */
+#define IG_EYE_Y_M 0.38                /**< Right-hand seat. */
+#define IG_EYE_Z_M (-0.12)             /**< Above the reference point (body z is down). */
 #define IG_FOV_DEFAULT_DEG 90.0        /**< Horizontal field of view. */
 #define IG_FOV_MIN_DEG 20.0
 #define IG_FOV_MAX_DEG 150.0

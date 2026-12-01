@@ -6,13 +6,16 @@
 #   4. compiles the AzosIG editor module
 #   5. generates the materials (Scripts/generate_assets.py)
 # Needs no administrator rights and installs nothing system-wide.
-# Usage:  powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1 [-EngineDir <dir>] [-WorkDir D:\AzosIG] [-NoJunctions]
+# Usage:  powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1 [-EngineDir <dir>] [-WorkDir D:\AzosIG] [-NoJunctions] [-Jobs <n>]
+#   -Jobs <n>: at most n compilers at once, without the build accelerator (for a computer short of
+#   memory: the accelerator keeps its outputs in memory and the paging file grows on C:)
 param(
     [string]$EngineDir = "",
     [string]$WorkDir = "D:\AzosIG",
     [switch]$SkipBuild,
     [switch]$NoJunctions,
-    [switch]$SkipAssets
+    [switch]$SkipAssets,
+    [int]$Jobs = 0
 )
 $ErrorActionPreference = "Stop"
 
@@ -26,6 +29,14 @@ $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProjectDir = Join-Path $Here "AzosIG"
 $Project = Join-Path $ProjectDir "AzosIG.uproject"
 $RepoRoot = (Resolve-Path (Join-Path $Here "..\..")).Path
+
+# The engine's derived-data and shader caches (tens of GB) go to the work drive, not to
+# %LOCALAPPDATA% (for this script's processes only; run_ig.bat and build.ps1 do the same).
+$DdcDir = Join-Path $WorkDir "DDC"
+$ZenDir = Join-Path $WorkDir "Zen"
+New-Item -ItemType Directory -Force $DdcDir, $ZenDir | Out-Null
+Set-Item -Path "Env:UE-LocalDataCachePath" -Value $DdcDir
+Set-Item -Path "Env:UE-ZenDataPath" -Value $ZenDir
 
 function Find-Engine {
     if ($EngineDir -ne "") { return $EngineDir }
@@ -126,7 +137,11 @@ if (-not $NoJunctions -and -not $EnginePlugin) { Link-ToWorkDir "Plugins\CesiumF
 # --- Compile ---------------------------------------------------------------------------------
 if (-not $SkipBuild) {
     Write-Host "Compiling AzosIGEditor (first time: several minutes) ..."
-    & $BuildBat AzosIGEditor Win64 Development "-Project=$Project" -WaitMutex -NoHotReload
+    # -DisableAdaptiveUnity: the plugin's sources are outside git (junction), and adaptive unity
+    # would compile each of its ~190 files on its own
+    $Limit = @()
+    if ($Jobs -gt 0) { $Limit = @("-NoUBA", "-MaxParallelActions=$Jobs") }
+    & $BuildBat AzosIGEditor Win64 Development "-Project=$Project" -WaitMutex -NoHotReload -DisableAdaptiveUnity @Limit
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Compilation failed (exit $LASTEXITCODE). Visual Studio 2022 (or its Build Tools) with 'Desktop development with C++', MSVC v143, a Windows 10/11 SDK and the '.NET Framework 4.8 SDK' component is needed ('Could not find NetFxSDK install dir' means the last one is missing)." -ForegroundColor Red
         exit $LASTEXITCODE
@@ -139,7 +154,7 @@ if (-not $SkipAssets) {
     $Log = Join-Path $WorkDir "generate_assets.log"
     New-Item -ItemType Directory -Force $WorkDir | Out-Null
     Write-Host "Generating materials (log: $Log) ..."
-    & $EditorCmd $Project -run=pythonscript "-script=$Script" -unattended -nop4 -nosplash -NullRHI -stdout -FullStdOutLogOutput 2>&1 | Out-File -Encoding utf8 $Log
+    & $EditorCmd $Project -run=pythonscript "-script=$Script" "-ZenDataPath=$ZenDir" "-LocalDataCachePath=$DdcDir" -unattended -nop4 -nosplash -NullRHI -stdout -FullStdOutLogOutput 2>&1 | Out-File -Encoding utf8 $Log
     $Summary = Select-String -Path $Log -Pattern "AZOS generate_assets" | ForEach-Object { $_.Line }
     if ($Summary) { $Summary | ForEach-Object { Write-Host $_ } } else { Write-Host "No result from the generator: see $Log" -ForegroundColor Yellow }
 }

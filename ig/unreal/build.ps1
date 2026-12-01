@@ -29,9 +29,25 @@ if (-not (Test-Path $Uat)) {
     exit 1
 }
 New-Item -ItemType Directory -Force $Out | Out-Null
-& $Uat BuildCookRun "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$Configuration" -build -cook -stage -pak -iostore -prereqs -archive "-archivedirectory=$Out" -utf8output
+# Engine caches on the work drive (see setup.ps1)
+$WorkDir = Split-Path -Parent $Out
+$DdcDir = Join-Path $WorkDir "DDC"
+$ZenDir = Join-Path $WorkDir "Zen"
+New-Item -ItemType Directory -Force $DdcDir, $ZenDir | Out-Null
+Set-Item -Path "Env:UE-LocalDataCachePath" -Value $DdcDir
+Set-Item -Path "Env:UE-ZenDataPath" -Value $ZenDir
+& $Uat BuildCookRun "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$Configuration" -build -cook -stage -pak -iostore -prereqs -archive "-archivedirectory=$Out" -utf8output "-ubtargs=-DisableAdaptiveUnity"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Packaging failed (exit $LASTEXITCODE): see the log above." -ForegroundColor Red
     exit $LASTEXITCODE
+}
+# The helicopter model, read at run time from <package>\AzosIG\Models (tools/export_heli_glb.py writes it)
+$Model = Join-Path $Here "..\..\assets\models\azos_heli.glb"
+if (Test-Path $Model) {
+    $Models = Join-Path $Out "Windows\AzosIG\Models"
+    New-Item -ItemType Directory -Force $Models | Out-Null
+    Copy-Item -Force $Model $Models
+} else {
+    Write-Host "No assets\models\azos_heli.glb (python tools/export_heli_glb.py): the IG draws its placeholder helicopter." -ForegroundColor Yellow
 }
 Write-Host "Packaged: $Out\Windows\AzosIG.exe (start it with ig\unreal\run_ig.bat)"

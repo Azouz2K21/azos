@@ -438,8 +438,9 @@ its articulated nodes, pivots and the signals that drive them.
 
 ## High-fidelity graphics (Unreal Engine)
 
-An optional image generator (IG) in Unreal Engine 5.8 draws the helicopter over Google
-Photorealistic 3D Tiles. The simulator drives it over CIGI 3.3 on UDP
+An optional image generator (IG) in Unreal Engine 5.8 draws the helicopter over the real world:
+Cesium World Terrain with aerial imagery and OpenStreetMap buildings (free), or Google
+Photorealistic 3D Tiles (billed per tile). The simulator drives it over CIGI 3.3 on UDP
 (`docs/icd/cigi-ig.md`): position and attitude at 60 Hz with rates for extrapolation, the
 articulated rotor (hub, blade flap, lead-lag and feathering, swashplate, servos), cockpit
 controls, lights, engines, sun, visibility, wind, cloud and rain. The IG answers each frame and
@@ -447,30 +448,56 @@ reports the terrain height under the aircraft; the simulator shows it but never 
 ground contact. The IG has a cockpit view with mouse head look, chase, orbit, tower and free
 views, sky atmosphere, volumetric clouds and fog, rain with wet surfaces, downwash dust, heat
 haze, landing light and searchlight, a rotor disc instead of strobing blades and a procedural
-rotor sound. Without a Google key it shows a flat ground.
+rotor sound. Without a Cesium ion token or a Google key it shows a flat ground.
 
 **What you need** (about 100 GB of disk): Unreal Engine 5.8 from the Epic Games Launcher;
 Visual Studio 2022 or its Build Tools with "Desktop development with C++", MSVC v143, a
 Windows 10/11 SDK and the ".NET Framework 4.8 SDK" component (the editor build needs it); a GPU
 with DirectX 12. `setup.ps1` keeps the project's large folders (Cesium plugin, build output,
-caches, about 12 GB) in `D:\AzosIG\project` and links them into the project; `-WorkDir`
-chooses another place. For the 3D Tiles, a Google Cloud API key with the
-Map Tiles API enabled, in `groundstation/local_config.json` (ignored by git):
+caches, about 12 GB) in `D:\AzosIG\project` and links them into the project, and points the
+engine's shader and derived-data caches (Zen) at `D:\AzosIG\Zen` and `D:\AzosIG\DDC` instead of
+`%LOCALAPPDATA%` (for its own runs and `run_ig.bat`/`build.ps1`); `-WorkDir` chooses another
+place; `-Jobs 2` compiles with two processes at a time on a computer short of memory.
+
+**The world** is chosen by `"igWorld"` in `groundstation/local_config.json` (ignored by git), or
+`-AzosWorld=` on the IG's command line:
+
+| `igWorld` | World | Needs |
+|---|---|---|
+| `"cesium"` (default with a token) | Cesium World Terrain, Bing Maps Aerial imagery (Sentinel-2 if Bing is refused), Cesium OSM Buildings | a free [Cesium ion](https://ion.cesium.com) account (Community plan) and its access token in `"cesiumIonToken"` |
+| `"google"` | Google Photorealistic 3D Tiles | a Google Cloud API key with the Map Tiles API in `"googleMapTilesKey"`; billed per tile (below) |
+| `"flat"` (default without a token) | flat ground at the origin's elevation | nothing |
 
 ```json
-{"googleMapTilesKey": "YOUR-KEY"}
+{"igWorld": "cesium", "cesiumIonToken": "YOUR-ION-TOKEN", "googleMapTilesKey": "YOUR-KEY"}
 ```
 
-or in the environment variable `AZOS_GOOGLE_MAP_TILES_KEY`. The key is sent in a request
-header and never logged.
+The environment variables `AZOS_CESIUM_ION_TOKEN` and `AZOS_GOOGLE_MAP_TILES_KEY` take
+precedence over the file. The token and the key are read when the IG starts and given only to the
+actors it spawns: they are never written into the Unreal project (do not use the editor's
+"Connect to Cesium ion"), never logged and never shown. Cesium itself may write a failing
+request's URL, token included, into the IG's own log in `D:\AzosIG\project\Saved\Logs`. Each
+provider's attribution (Cesium ion, Microsoft Bing, OpenStreetMap contributors, Google) is shown at
+the bottom of the picture.
 
 **Google bills the 3D Tiles per request** (1,000 free a month, then about $6 per 1,000). The IG
 counts every request it makes to `tile.googleapis.com` in the same file as the ground station
 (`%LOCALAPPDATA%\AzosIG\google_tiles_usage.json`), under the same caps in `local_config.json`,
 and shows the count at the bottom of the picture, above Google's attribution; at a cap it stops
 the tiles and shows the flat ground with a message. See [Google 3D budget](#real-world) and
-[docs/design/google-tiles-budget.md](docs/design/google-tiles-budget.md). One flight over a city
-can use several hundred requests.
+[docs/design/google-tiles-budget.md](docs/design/google-tiles-budget.md). One view along the
+ground with Cesium's default settings takes over 1,000 requests, so the IG loads Google's tiles
+with a low-tile profile (coarser detail, no preloading, nothing beyond 4 km; `Google*` keys in
+`ig/unreal/AzosIG/Config/DefaultGame.ini`), and `-AzosFrozenView` loads tiles only for requested
+pictures. For a test, `-GoogleTilesMonthlyCap=<n>` / `-GoogleTilesDailyCap=<n>` on the IG's
+command line override the caps.
+
+**The helicopter** is the ground station's model, read when the IG starts from
+`assets/models/azos_heli.glb` (`python tools/export_heli_glb.py` writes it; a packaged IG reads
+`AzosIG/Models/azos_heli.glb` next to its executable, `-AzosModel=<file>` another file). A small
+reader in the IG keeps the file's node tree and pivots, so the rotor head, swashplate, pitch links,
+blades, servos, fenestron, skids, cockpit controls and lamps move as `docs/design/heli-model.md`
+describes. Without the file the IG draws a simple placeholder (also `-AzosModel=none`).
 
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
