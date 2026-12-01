@@ -73,6 +73,7 @@ void fcs_log_init(fcs_lane_t *l);
 azos_bool fcs_log_write_pending(fcs_lane_t *l);
 void fcs_log_clear(fcs_lane_t *l);
 azos_bool fcs_log_read(fcs_lane_t *l, azos_u16 age, azos_char *line, azos_u32 size);
+azos_bool fcs_log_read_site(fcs_lane_t *l, azos_u16 age, azos_char *line, azos_u32 size);
 
 /* Actuator health (fcs_act_health.c). */
 void fcs_act_cbit(fcs_lane_t *l);

@@ -2,16 +2,24 @@
  * @file test_terrain.c
  * @brief Unit tests of the simulator's terrain grid (sim/terrain.c): flat ground without a grid,
  *        bilinear heights and slopes, clamping outside the grid, the file format and the search
- *        for a grid made for an origin. The simulator is test equipment: no requirement IDs.
+ *        for a grid made for an origin; the start location kept next to the NVM folder
+ *        (sim/geo_start.c). The simulator is test equipment: no requirement IDs.
  */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "commands.h"
+#include "geo_start.h"
 #include "terrain.h"
+#include "terrain_params.h"
 #include "ut.h"
+#include "world.h"
 
 #define TMP_GRID "ut_terrain_tmp.azt"
+#define TMP_GEO "ut_geo_origin_tmp.cfg"
+
+static world_t W;
 
 static void put_f64(FILE *f, double v)
 {
@@ -179,6 +187,87 @@ static void t_file_and_search(void)
     remove(TMP_GRID);
 }
 
+/** A fresh world with no terrain folder (flat ground whatever the origin). */
+static void fresh_world(void)
+{
+    world_init(&W, "");
+    W.terrain_dir[0] = '\0';
+}
+
+/** The start location: the file next to the NVM folder keeps the last origin set; without one, or
+    with one that does not hold a valid origin, the start is KSEA; world_init alone keeps the pad. */
+static void t_geo_start(void)
+{
+    char path[256];
+    FILE *f;
+    /* the file is next to the NVM folder */
+    UT_ASSERT(geo_start_path("build/nvm", path, sizeof(path)));
+    UT_ASSERT(strcmp(path, "build/geo_origin.cfg") == 0);
+    UT_ASSERT(geo_start_path("build/nvm/", path, sizeof(path)));
+    UT_ASSERT(strcmp(path, "build/geo_origin.cfg") == 0);
+    UT_ASSERT(geo_start_path("C:\\sim\\nvm", path, sizeof(path)));
+    UT_ASSERT(strcmp(path, "C:\\sim\\geo_origin.cfg") == 0);
+    UT_ASSERT(geo_start_path("nvm", path, sizeof(path)));
+    UT_ASSERT(strcmp(path, GEO_SAVE_FILE) == 0);
+    UT_ASSERT(!geo_start_path("", path, sizeof(path)));
+    UT_ASSERT(path[0] == '\0');
+    UT_ASSERT(!geo_start_path(NULL, path, sizeof(path)));
+    /* nothing kept: KSEA, on the ground */
+    remove(TMP_GEO);
+    fresh_world();
+    UT_NEAR(W.geo_lat, GEO_DEFAULT_LAT, 0.0);
+    UT_ASSERT(!geo_start_apply(&W, TMP_GEO));
+    UT_NEAR(W.geo_lat, 47.46380, 1e-9);
+    UT_NEAR(W.geo_lon, -122.30800, 1e-9);
+    UT_NEAR(W.geo_elev, 132.0, 1e-9);
+    UT_ASSERT(strcmp(W.geo_name, "KSEA") == 0);
+    UT_ASSERT(W.heli.wow);
+    UT_ASSERT(!geo_start_apply(&W, "")); /* no file at all (no NVM folder) */
+    UT_ASSERT(strcmp(W.geo_name, "KSEA") == 0);
+    /* only "geo origin" lines are kept */
+    UT_ASSERT(geo_start_is_origin("geo origin 45.5886990 -122.5980000 9.4 KPDX"));
+    UT_ASSERT(!geo_start_is_origin("geo terrain off"));
+    UT_ASSERT(!geo_start_is_origin("at 5 geo origin 1 2 3"));
+    UT_ASSERT(!geo_start_is_origin(NULL));
+    /* an origin the user set is kept and is the next start location, name and all */
+    UT_ASSERT(sim_command(&W, "geo origin 45.5886990 -122.5980000 9.4 KPDX 28L"));
+    UT_ASSERT(geo_start_save(&W, TMP_GEO));
+    UT_ASSERT(!geo_start_save(&W, ""));
+    fresh_world();
+    UT_ASSERT(geo_start_apply(&W, TMP_GEO));
+    UT_NEAR(W.geo_lat, 45.588699, 1e-7);
+    UT_NEAR(W.geo_lon, -122.598, 1e-7);
+    UT_NEAR(W.geo_elev, 9.4, 1e-9);
+    UT_ASSERT(strcmp(W.geo_name, "KPDX 28L") == 0);
+    /* without a name */
+    UT_ASSERT(sim_command(&W, "geo origin -33.9461 151.1772 6"));
+    UT_ASSERT(geo_start_save(&W, TMP_GEO));
+    fresh_world();
+    UT_ASSERT(geo_start_apply(&W, TMP_GEO));
+    UT_NEAR(W.geo_lat, -33.9461, 1e-7);
+    UT_ASSERT(W.geo_name[0] == '\0');
+    /* a kept line the command language refuses, or another line: KSEA */
+    f = fopen(TMP_GEO, "w");
+    UT_ASSERT(f != NULL);
+    if (f != NULL) {
+        fputs("geo origin 95 0 0 nowhere\n", f);
+        fclose(f);
+    }
+    fresh_world();
+    UT_ASSERT(!geo_start_apply(&W, TMP_GEO));
+    UT_ASSERT(strcmp(W.geo_name, "KSEA") == 0);
+    f = fopen(TMP_GEO, "w");
+    if (f != NULL) {
+        fputs("env wind 270 10 0\n", f);
+        fclose(f);
+    }
+    fresh_world();
+    UT_ASSERT(!geo_start_apply(&W, TMP_GEO));
+    UT_ASSERT(strcmp(W.geo_name, "KSEA") == 0);
+    UT_NEAR(W.wind_speed, 0.0, 0.0); /* the other line is not run */
+    remove(TMP_GEO);
+}
+
 void suite_terrain(void);
 void suite_terrain(void)
 {
@@ -186,6 +275,7 @@ void suite_terrain(void)
         { "no grid: flat ground at 0", t_flat_without_grid },
         { "bilinear heights, slopes and edges", t_bilinear_lookup },
         { "grid file, origin elevation and search", t_file_and_search },
+        { "start location: kept origin, else KSEA", t_geo_start },
     };
     (void)ut_run("Simulator terrain", cases, UT_COUNT(cases));
 }

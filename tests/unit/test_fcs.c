@@ -616,10 +616,12 @@ static void put_log_header(uint16_t version, uint16_t count, uint16_t head, uint
     fcs_wr_crc(&w);
 }
 
-/* 16-bit fault codes in the fault log (layout version 2), and the migration of a version 1 log.
+/* 16-bit fault codes and the site of the detection in the fault log (layout version 3), the
+ * two lines of a record, and the migration of version 1 and 2 logs.
  * @verifies HLR-FCS-062 HLR-FCS-214 LLR-FCS-LOG-001 LLR-FCS-LOG-002 LLR-FCS-LOG-003 LLR-FCS-LOG-005
- *           LLR-FCS-MNT-602 */
-static void t_fault_log_v2(void)
+ *           LLR-FCS-LOG-006 LLR-FCS-LOG-007 LLR-FCS-MNT-602 LLR-FCS-MNT-004 LLR-FCS-MNT-021
+ *           LLR-FCS-MNT-022 */
+static void t_fault_log_v3(void)
 {
     static fcs_lane_t l;
     static hal_ops_t ops;
@@ -649,33 +651,70 @@ static void t_fault_log_v2(void)
     l.p2.n_faults = 1u;
     l.p2.faults[0].code = (uint16_t)FLT_FMS_DISAGREE;
     l.p2.faults[0].detail = 6u;
+    l.p2.faults[0].source = 0x2405u;  /* lane C, partition 4, process 5 */
+    l.p2.faults[0].file = AZOS_FILE_FCS_FMS;
+    l.p2.faults[0].func_crc = 0xE1E0u;
+    l.p2.faults[0].line = 1234u;
     l.p2.pending[0] = 0u;
     l.p2.n_pending = 1u;
-    l.p2.uptime_frames = 2u * FCS_RATE_HZ;
+    l.p2.uptime_frames = 2u * FCS_RATE_HZ + FCS_RATE_HZ / 20u; /* 2.05 s */
     UT_ASSERT(fcs_log_write_pending(&l));
     UT_ASSERT(!fcs_log_write_pending(&l));
+    UT_EQ(LOG_REC_BYTES, 28u);
     UT_EQ(azos_load_le32(&r[0]), 1u);   /* sequence number */
-    UT_EQ(azos_load_le32(&r[4]), 200u); /* 2 s in 10 ms */
+    UT_EQ(azos_load_le32(&r[4]), 205u); /* 2.05 s in 10 ms */
     UT_EQ(r[8] | (r[9] << 8), 1);       /* power cycle */
     UT_EQ(r[10] | (r[11] << 8), 305);   /* code, little-endian */
     UT_EQ(r[12], 6);                    /* detail */
     UT_EQ(r[13], PH_POWER_UP);
     UT_EQ(r[15], 2);                    /* lane */
+    UT_EQ(r[16] | (r[17] << 8), 0x2405); /* source */
+    UT_EQ(r[18] | (r[19] << 8), AZOS_FILE_FCS_FMS);
+    UT_EQ(r[20] | (r[21] << 8), 0xE1E0); /* function-name CRC */
+    UT_EQ(r[22] | (r[23] << 8), 1234);  /* line */
     UT_ASSERT(fcs_crc_ok(r, (azos_u16)LOG_REC_BYTES));
     UT_EQ(l.p2.log_count, 1);
     UT_EQ(l.p2.log_seq, 2u);
     UT_ASSERT(fcs_log_read(&l, 0u, text, sizeof(text)));
-    UT_ASSERT(strstr(text, "#1 PC1 T+2s FMS LANE DISAGREE (305/6)") != NULL);
+    UT_ASSERT(strcmp(text, "#1 PC1 T+2.05s 305 FMS LANE DISAGREE CAUTION DETAIL 6 POWER_UP") == 0);
+    UT_ASSERT(strlen(text) < HAL_MAINT_MAX);
+    UT_ASSERT(fcs_log_read_site(&l, 0u, text, sizeof(text)));
+    UT_ASSERT(strcmp(text, "  SRC C/P4/5 FILE apps/fcs/src/fcs_fms.c LINE 1234 FUNC 0xE1E0") == 0);
     UT_ASSERT(!fcs_log_read(&l, 1u, text, sizeof(text)));
-    /* the next power cycle keeps the record */
+    UT_ASSERT(!fcs_log_read_site(&l, 1u, text, sizeof(text)));
+    /* the module and no process; a lane number out of range is printed as a number */
+    l.p2.faults[0].source = 0x1FFFu;
+    l.p2.faults[0].file = 0u;
+    l.p2.pending[0] = 0u;
+    l.p2.n_pending = 1u;
+    UT_ASSERT(fcs_log_write_pending(&l));
+    UT_ASSERT(fcs_log_read_site(&l, 0u, text, sizeof(text)));
+    UT_ASSERT(strstr(text, "  SRC B/MOD FILE ? LINE 1234") == text);
+    l.p2.faults[0].source = 0x5203u;
+    l.p2.pending[0] = 0u;
+    l.p2.n_pending = 1u;
+    UT_ASSERT(fcs_log_write_pending(&l));
+    UT_ASSERT(fcs_log_read_site(&l, 0u, text, sizeof(text)));
+    UT_ASSERT(strstr(text, "  SRC 5/P2/3 ") == text);
+    fcs_log_clear(&l);
+    l.p2.n_faults = 1u;
+    l.p2.faults[0].source = 0x2405u;
+    l.p2.faults[0].file = AZOS_FILE_FCS_FMS;
+    l.p2.pending[0] = 0u;
+    l.p2.n_pending = 1u;
+    UT_ASSERT(fcs_log_write_pending(&l));
+    /* the next power cycle keeps the record (the fourth written: sequence number 4) */
     fcs_log_init(&l);
     UT_EQ(l.p2.power_cycles, 2);
     UT_EQ(l.p2.log_count, 1);
-    UT_EQ(l.p2.log_seq, 2u);
-    /* a damaged record is shown as such */
+    UT_EQ(l.p2.log_seq, 5u);
+    UT_ASSERT(fcs_log_read(&l, 0u, text, sizeof(text)));
+    UT_ASSERT(strstr(text, "#4 PC1 T+2.05s 305 FMS LANE DISAGREE") == text);
+    /* a damaged record is shown as such, with no site line */
     r[11] ^= 0x01u;
     UT_ASSERT(fcs_log_read(&l, 0u, text, sizeof(text)));
     UT_ASSERT(strstr(text, "CORRUPT RECORD") != NULL);
+    UT_ASSERT(!fcs_log_read_site(&l, 0u, text, sizeof(text)));
     /* a version 1 log (8-bit codes): power cycles and sequence number kept, records erased */
     put_log_header(LOG_VERSION_V1, 5u, 5u, 7u, 42u);
     fcs_log_init(&l);
@@ -686,6 +725,14 @@ static void t_fault_log_v2(void)
     UT_EQ(h[4] | (h[5] << 8), LOG_VERSION);
     UT_ASSERT(fcs_crc_ok(h, (azos_u16)LOG_HDR_BYTES));
     UT_ASSERT(!fcs_log_read(&l, 0u, text, sizeof(text)));
+    /* a version 2 log (20-byte records, no site): the same, even with more records than now fit */
+    put_log_header(LOG_VERSION_V2, (uint16_t)(LOG_CAP + 1u), 3u, 9u, 77u);
+    fcs_log_init(&l);
+    UT_EQ(l.p2.log_count, 0);
+    UT_EQ(l.p2.log_head, 0);
+    UT_EQ(l.p2.log_seq, 77u);
+    UT_EQ(l.p2.power_cycles, 10);
+    UT_EQ(h[4] | (h[5] << 8), LOG_VERSION);
     /* an unknown version, a wrong CRC or an impossible count: formatted */
     put_log_header(LOG_VERSION + 1u, 1u, 1u, 7u, 42u);
     fcs_log_init(&l);
@@ -824,7 +871,7 @@ void suite_fcs(void)
         { "control laws: transition offset", t_claw_transition_fade },
         { "CCDL: byte layout, version, type, lane and CRC checks", t_ccdl_layout },
         { "CCDL: integrity, sender and counter checks", t_ccdl_receive_checks },
-        { "fault log: 16-bit codes, layout version 2, version 1 migration", t_fault_log_v2 },
+        { "fault log: 16-bit codes and site, layout version 3, migrations", t_fault_log_v3 },
         { "vote: cross-lane inputs monitored and isolated", t_vote_inputs_monitored },
     };
     (void)ut_run("Flight control software", cases, UT_COUNT(cases));

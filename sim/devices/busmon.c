@@ -13,45 +13,13 @@
 #include "spi.h"
 #include "world.h"
 
-/** Short names of the HAL bus fault codes. */
+/** Maintenance names of the HAL bus fault codes, generated from the fault catalogue
+    (faults/hal_bus.ini, BP_FAULTS_MAINT in bus_faults.h), so a new code is named here too. */
+#define BUSMON_FAULT_NAME(name, code, maint) { (code), (maint) },
 static const struct {
     uint16_t code;
     const char *name;
-} k_fault_names[] = {
-    { BP_FLT_A429_PARITY, "A429 parity" }, { BP_FLT_A429_SDI, "A429 SDI" }, { BP_FLT_A429_SSM, "A429 SSM fail" },
-    { BP_FLT_A429_TIMEOUT, "A429 timeout" }, { BP_FLT_A429_BCD, "A429 BCD digit" },
-    { BP_FLT_A429_LABEL, "A429 unknown label" }, { BP_FLT_A429_OVERRUN, "A429 FIFO overrun" },
-    { BP_FLT_A429_TXFULL, "A429 TX full" }, { BP_FLT_GNSS_TEAR, "GNSS torn fix" },
-    { BP_FLT_CAN_E2E_CRC, "CAN E2E CRC" }, { BP_FLT_CAN_E2E_REP, "CAN E2E repeated" },
-    { BP_FLT_CAN_E2E_SEQ, "CAN E2E sequence" }, { BP_FLT_CAN_ID, "CAN unknown ID" },
-    { BP_FLT_CAN_RCI, "CAN wrong RCI" }, { BP_FLT_CAN_DLC, "CAN wrong DLC" }, { BP_FLT_CAN_TIMEOUT, "CAN timeout" },
-    { BP_FLT_CAN_BUSOFF, "CAN bus-off" }, { BP_FLT_CAN_OVERRUN, "CAN FIFO overrun" },
-    { BP_FLT_CAN_TXFULL, "CAN TX full" }, { BP_FLT_CAN_STATUS, "CAN node invalid" },
-    { BP_FLT_CAN_PASSIVE, "CAN error passive" }, { BP_FLT_CAN_E2E_LOST, "CAN E2E lost" }, { BP_FLT_CAN_BUSERR, "CAN bus error" },
-    { BP_FLT_CAN_ROUTE, "route segment" }, { BP_FLT_CAN_ROUTE_LEN, "route length" },
-    { BP_FLT_NULL_ENG_MON, "engine mon NULL" }, { BP_FLT_NULL_DRIVETRAIN, "drive train NULL" },
-    { BP_FLT_NULL_FUEL, "fuel NULL" }, { BP_FLT_NULL_MAG, "mag NULL" }, { BP_FLT_NULL_ROUTE, "route NULL" },
-    { BP_FLT_CCDL_FCS, "CCDL FCS" }, { BP_FLT_CCDL_ABORT, "CCDL abort" }, { BP_FLT_CCDL_ADDR, "CCDL address" },
-    { BP_FLT_CCDL_FORMAT, "CCDL format" }, { BP_FLT_CCDL_RXOVR, "CCDL RX overrun" },
-    { BP_FLT_CCDL_TXFULL, "CCDL TX full" }, { BP_FLT_CCDL_SHORT, "CCDL short frame" },
-    { BP_FLT_IMU_XFER, "IMU transfer" }, { BP_FLT_IMU_SUM, "IMU checksum" }, { BP_FLT_IMU_DIAG, "IMU diagnostic" },
-    { BP_FLT_IMU_STALE, "IMU stale" }, { BP_FLT_AIN_XFER, "ADC transfer" }, { BP_FLT_AIN_CRC, "ADC CRC" },
-    { BP_FLT_AIN_STATUS, "ADC status" }, { BP_FLT_AIN_EXC, "RVDT excitation" },
-    { BP_FLT_MAG_XFER, "MAG transfer" }, { BP_FLT_MAG_CRC, "MAG CRC" }, { BP_FLT_MAG_STATUS, "MAG status" },
-    { BP_FLT_I2C_NACK, "I2C NACK" }, { BP_FLT_I2C_RETRY, "I2C retry" }, { BP_FLT_I2C_RANGE, "VBUS range" },
-    { BP_FLT_I2C_AGREE, "VBUS disagree" }, { BP_FLT_I2C_ID, "I2C device ID" }, { BP_FLT_I2C_TEMP, "temp implausible" },
-    { BP_FLT_NVM_RANGE, "NVM range" }, { BP_FLT_DIN_SWITCH, "engine switch" }, { BP_FLT_NR_SIGNAL, "NR no signal" },
-    { BP_FLT_CB_A429_PARITY, "CBIT A429 parity" }, { BP_FLT_CB_A429_SSM, "CBIT A429 SSM" },
-    { BP_FLT_CB_A429_REFRESH, "CBIT A429 refresh" }, { BP_FLT_CB_A429_WRAP, "CBIT A429 wrap" },
-    { BP_FLT_CB_CAN_PASSIVE, "CBIT CAN passive" }, { BP_FLT_CB_CAN_BUSOFF, "CBIT CAN bus-off" },
-    { BP_FLT_CB_CAN_E2E, "CBIT CAN E2E" }, { BP_FLT_CB_CAN_REFRESH, "CBIT CAN refresh" },
-    { BP_FLT_CB_CAN_LOAD, "CBIT CAN load" }, { BP_FLT_CB_CAN_WRAP, "CBIT CAN wrap" },
-    { BP_FLT_CB_CCDL, "CBIT CCDL" }, { BP_FLT_CB_IMU, "CBIT IMU" }, { BP_FLT_CB_AIN, "CBIT ADC" },
-    { BP_FLT_CB_MAG, "CBIT MAG" }, { BP_FLT_CB_I2C, "CBIT I2C" }, { BP_FLT_CB_TEMP_WARN, "CBIT temp warn" },
-    { BP_FLT_CB_TEMP_FAIL, "CBIT temp fail" }, { BP_FLT_CB_VOLT_WARN, "CBIT volt warn" },
-    { BP_FLT_CB_VOLT_FAIL, "CBIT volt fail" }, { BP_FLT_CB_CUR_WARN, "CBIT current warn" },
-    { BP_FLT_CB_CUR_FAIL, "CBIT current fail" }, { BP_FLT_CB_NVM, "CBIT NVM CRC" },
-};
+} k_fault_names[] = { BP_FAULTS_MAINT(BUSMON_FAULT_NAME) };
 
 #define N_FAULT_NAMES (sizeof(k_fault_names) / sizeof(k_fault_names[0]))
 

@@ -258,6 +258,17 @@ static void kernel_json(bw_t *j, const sim_lane_t *L)
     bw(j, "]");
 }
 
+/** The flight software's own entry of an FCS fault in the P2 fault table, or NULL (not tracked
+    in this boot, or dropped from the table). */
+static const fcs_fault_entry_t *p2_entry(const fcs_p2_t *p2, uint16_t code, uint8_t detail)
+{
+    unsigned i;
+    for (i = 0; i < p2->n_faults && i < FCS_FAULTS_MAX; i++) {
+        if (p2->faults[i].code == code && p2->faults[i].detail == detail) return &p2->faults[i];
+    }
+    return NULL;
+}
+
 static void lane_json(bw_t *j, const bit_lane_t *T, const sim_lane_t *L, int lane)
 {
     const fcs_p2_t *p2 = &L->fcs.p2;
@@ -266,6 +277,7 @@ static void lane_json(bw_t *j, const bit_lane_t *T, const sim_lane_t *L, int lan
     uint32_t held = (d->log_count < BP_FLT_LOG) ? d->log_count : BP_FLT_LOG;
     uint32_t k;
     unsigned i, n;
+    const fcs_fault_entry_t *e;
     bw(j, "%s{\"id\":\"%c\",\"run\":%s,\"boots\":%u", lane ? "," : "", 'A' + lane, run ? "true" : "false",
        (unsigned)L->boots);
     bw(j, ",\"pbit\":{\"v\":\"%s\",\"step\":\"%s\",\"fault\":%u,\"runs\":%u,\"fails\":%u,\"t\":",
@@ -285,6 +297,14 @@ static void lane_json(bw_t *j, const bit_lane_t *T, const sim_lane_t *L, int lan
            (unsigned)f->code, (unsigned)f->detail, f->active ? "true" : "false", f->logged ? "true" : "false",
            (unsigned)f->n);
         bw_time(j, (f->n > 0u) ? f->t : -1.0);
+        /* the flight software's count and time (fcs_fault_entry_t), as in `maint <lane> status` */
+        e = run ? p2_entry(p2, f->code, f->detail) : NULL;
+        if (e != NULL) {
+            bw(j, ",\"occ\":%u,\"last_frame\":%lu,\"last_s\":%.3f", (unsigned)e->occurrences,
+               (unsigned long)e->last_frame, (double)e->last_frame / (double)FCS_RATE_HZ);
+        } else {
+            bw(j, ",\"occ\":null,\"last_frame\":null,\"last_s\":null");
+        }
         bw(j, "}");
     }
     bw(j, "],\"bus\":[");

@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "fcs_drivetrain.h"
 #include "fcs_fault_log.h"
 #include "fcs_internal.h"
 #include "fcs_maint_params.h"
@@ -83,7 +84,7 @@ static const fcs_fault_entry_t *entry(const fcs_p2_t *p2, fcs_fault_t code, azos
 }
 
 /* The catalogue given to AZOS and the eight fields of a record.
- * @verifies HLR-FCS-215 HLR-AZOS-055 LLR-FCS-HLT-003 LLR-FCS-HLT-701 LLR-FCS-HLT-702
+ * @verifies HLR-FCS-215 HLR-AZOS-055 LLR-FCS-HLT-003 LLR-FCS-HLT-701 LLR-FCS-HLT-702 LLR-FCS-HLT-712
  *           LLR-FCS-HLT-703 LLR-FCS-HLT-704 LLR-FCS-HLT-705 LLR-FCS-HLT-706 LLR-FCS-LAN-701 */
 static void t_record_fields(void)
 {
@@ -136,6 +137,12 @@ static void t_record_fields(void)
     UT_ASSERT(entry(p2, FLT_HYD_LOW, 1u)->active);
     UT_ASSERT(entry(p2, FLT_HYD_LOW, 1u)->logged);
     UT_EQ(p2->n_pending, pending + 1u);
+    /* ... with the site of the detection for the NVM fault log: the AZOS record's fields */
+    UT_EQ(entry(p2, FLT_HYD_LOW, 1u)->source, r.source);
+    UT_EQ(entry(p2, FLT_HYD_LOW, 1u)->file, AZOS_FILE_FCS_HEALTH);
+    UT_EQ(entry(p2, FLT_HYD_LOW, 1u)->line, 4321);
+    UT_EQ(entry(p2, FLT_HYD_LOW, 1u)->func_crc, r.function_crc);
+    UT_EQ(r.function_crc, azos_fault_name_crc("probe_detection"));
     /* AZOS does not hold the FCS fault active: the P2 table does */
     UT_EQ(fcs_codes_active(os), 0u);
     /* another detail of the same code is written too (no de-duplication by code and source) */
@@ -374,6 +381,81 @@ static void t_record_closed_loop(void)
     UT_ASSERT(strcmp(r.function, "fcs_proc_cbit") == 0);
 }
 
+/** The drive-train fault codes: per engine (detail: engine), then for the aircraft. */
+static const fcs_fault_t k_dt_eng[] = {
+    FLT_ENG_OIL_PRESS, FLT_ENG_OIL_TEMP, FLT_ENG_CHIP, FLT_ENG_N2_HIGH, FLT_ENG_OSP_TRIP,
+    FLT_ENG_FREEWHEEL, FLT_FUEL_PRESS, FLT_FUEL_FILTER, FLT_FUEL_PUMP, FLT_FUEL_XFER,
+    FLT_FUEL_LOW_LEVEL, FLT_ENG_MON_INVALID, FLT_ENG_MON_RANGE
+};
+static const fcs_fault_t k_dt_sys[] = {
+    FLT_MGB_OIL_PRESS, FLT_MGB_OIL_TEMP, FLT_MGB_CHIP, FLT_TGB_CHIP, FLT_TGB_OIL_TEMP,
+    FLT_VIB_MR_1R, FLT_VIB_MR_NR, FLT_VIB_TR_SHAFT, FLT_FUEL_LOW_QTY, FLT_FUEL_LEAK,
+    FLT_DT_SENS_INVALID, FLT_DT_SENS_RANGE, FLT_FUEL_SENS_INVALID, FLT_FUEL_SENS_RANGE
+};
+
+/* Every drive-train detection is reported from its own call: its record names the detection by
+ * its line (and its code), the detail names the engine.
+ * @verifies HLR-FCS-166 HLR-FCS-215 LLR-FCS-HLT-501 LLR-FCS-DRV-017 LLR-FCS-DRV-018 */
+static void t_record_drivetrain_sites(void)
+{
+    azos_t *os;
+    fcs_p2_t *p2;
+    fcs_dt_status_t st;
+    azos_fault_record_t r;
+    azos_u16 lines[UT_COUNT(k_dt_eng) + UT_COUNT(k_dt_sys)];
+    unsigned before[UT_COUNT(k_dt_eng)][HAL_ENGINES];
+    unsigned before_sys[UT_COUNT(k_dt_sys)];
+    unsigned n = 0u;
+    unsigned i;
+    unsigned k;
+    unsigned e;
+
+    boot();
+    os = &W.lane[0].os;
+    p2 = &W.lane[0].fcs.p2;
+    /* nothing detected, the fault log cleared: every detection below is a first one */
+    memset(&st, 0, sizeof(st));
+    fcs_dt_report_faults(p2, &st);
+    fcs_log_clear(&W.lane[0].fcs);
+    for (i = 0u; i < UT_COUNT(k_dt_eng); i++) {
+        for (e = 0u; e < HAL_ENGINES; e++) {
+            before[i][e] = records_of(os, FCS_FAULT_KCODE(k_dt_eng[i]), (azos_s32)e, NULL);
+        }
+    }
+    for (i = 0u; i < UT_COUNT(k_dt_sys); i++) {
+        before_sys[i] = records_of(os, FCS_FAULT_KCODE(k_dt_sys[i]), 0, NULL);
+    }
+    for (e = 0u; e < HAL_ENGINES; e++) {
+        st.eng[e] = (azos_u16)((1u << DTE_COUNT) - 1u);
+    }
+    st.sys = (azos_u16)((1u << DTS_COUNT) - 1u);
+    fcs_dt_report_faults(p2, &st);
+    for (i = 0u; i < UT_COUNT(k_dt_eng); i++) {
+        for (e = 0u; e < HAL_ENGINES; e++) {
+            UT_EQ(records_of(os, FCS_FAULT_KCODE(k_dt_eng[i]), (azos_s32)e, &r), before[i][e] + 1u);
+            UT_EQ(r.file, AZOS_FILE_FCS_DRIVETRAIN);
+            UT_ASSERT(strcmp(r.function, "fcs_dt_report_faults") == 0);
+            if (e == 0u) {
+                lines[n++] = r.line;
+            } else {
+                UT_EQ(r.line, lines[n - 1u]); /* both engines: one call, the detail differs */
+            }
+        }
+    }
+    for (i = 0u; i < UT_COUNT(k_dt_sys); i++) {
+        UT_EQ(records_of(os, FCS_FAULT_KCODE(k_dt_sys[i]), 0, &r), before_sys[i] + 1u);
+        UT_EQ(r.file, AZOS_FILE_FCS_DRIVETRAIN);
+        lines[n++] = r.line;
+    }
+    /* one line per detection */
+    for (i = 0u; i < n; i++) {
+        for (k = i + 1u; k < n; k++) {
+            UT_ASSERT(lines[i] != lines[k]);
+        }
+    }
+    UT_EQ(n, (unsigned)DTE_COUNT + (unsigned)DTS_COUNT);
+}
+
 void suite_fcs_faults(void);
 void suite_fcs_faults(void)
 {
@@ -383,6 +465,7 @@ void suite_fcs_faults(void)
         { "FCS fault record: events, full table, legacy wrapper", t_record_event_full_legacy },
         { "FCS fault record: intermittent fault counted and reported", t_record_intermittent },
         { "FCS fault record: CBIT detection in the closed loop", t_record_closed_loop },
+        { "FCS fault record: each drive-train detection from its own call", t_record_drivetrain_sites },
     };
     (void)ut_run("FCS fault record", cases, UT_COUNT(cases));
 }

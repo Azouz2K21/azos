@@ -10,7 +10,9 @@
 #include <string.h>
 
 #include "azos/azos.h"
+#include "busmon.h"
 #include "faults_table.h"
+#include "fcs_internal.h"
 #include "params_table.h"
 #include "ut.h"
 
@@ -28,6 +30,19 @@ typedef struct {
 static const xrow_t k_kernel_x[] = { AZOS_KERNEL_FAULTS(XROW) };
 static const xrow_t k_bus_x[] = { BP_FAULTS(XROW) };
 static const xrow_t k_fcs_x[] = { FCS_FAULTS(XROW) };
+
+/** A catalogue row as the maintenance X-macro of a generated fault header gives it. */
+typedef struct {
+    const char *name;
+    unsigned long code;
+    const char *maint;
+} mrow_t;
+
+/** Expand one X() entry of a maintenance X-macro into an mrow_t. */
+#define MROW(name, code, maint) { #name, (unsigned long)(code), (maint) },
+
+static const mrow_t k_bus_m[] = { BP_FAULTS_MAINT(MROW) };
+static const mrow_t k_fcs_m[] = { FCS_FAULTS_MAINT(MROW) };
 
 /** Compiled value of a parameter equal to the database value (exact, after the type's rounding). */
 static int value_ok(const prm_row_t *r)
@@ -114,6 +129,61 @@ static unsigned xmacro_bad(const char *catalogue, const xrow_t *x, unsigned n)
     return bad;
 }
 
+/** Rows of one catalogue against its maintenance X-macro (name, code, message), in order. */
+static unsigned maint_bad(const char *catalogue, const mrow_t *m, unsigned n)
+{
+    unsigned i;
+    unsigned k = 0u;
+    unsigned bad = 0u;
+    for (i = 0u; i < UT_COUNT(k_fault_rows); i++) {
+        const flt_row_t *r = &k_fault_rows[i];
+        if (strcmp(r->catalogue, catalogue) != 0) {
+            continue;
+        }
+        if ((k >= n) || (strcmp(m[k].name, r->name) != 0) || (m[k].code != r->db_code)
+            || (strcmp(m[k].maint, r->db_maint) != 0) || (r->db_maint[0] == '\0')) {
+            printf("    %s %s: maintenance X-macro entry %u differs from the database\n", catalogue, r->name, k);
+            bad++;
+        }
+        k++;
+    }
+    if (k != n) {
+        printf("    %s: %u maintenance X-macro entries, %u in the database\n", catalogue, n, k);
+        bad++;
+    }
+    return bad;
+}
+
+/** The bus monitor names every HAL bus code by its catalogue maintenance message. */
+static unsigned busmon_names_bad(void)
+{
+    unsigned i;
+    unsigned bad = 0u;
+    for (i = 0u; i < UT_COUNT(k_bus_m); i++) {
+        if (strcmp(busmon_fault_name((uint16_t)k_bus_m[i].code), k_bus_m[i].maint) != 0) {
+            printf("    busmon %s: named \"%s\", catalogue \"%s\"\n", k_bus_m[i].name,
+                   busmon_fault_name((uint16_t)k_bus_m[i].code), k_bus_m[i].maint);
+            bad++;
+        }
+    }
+    return bad;
+}
+
+/** The maintenance port names every FCS code by its catalogue maintenance message. */
+static unsigned fcs_names_bad(void)
+{
+    unsigned i;
+    unsigned bad = 0u;
+    for (i = 0u; i < UT_COUNT(k_fcs_m); i++) {
+        if (strcmp(fcs_fault_name((azos_u16)k_fcs_m[i].code), k_fcs_m[i].maint) != 0) {
+            printf("    fcs_fault_name %s: \"%s\", catalogue \"%s\"\n", k_fcs_m[i].name,
+                   fcs_fault_name((azos_u16)k_fcs_m[i].code), k_fcs_m[i].maint);
+            bad++;
+        }
+    }
+    return bad;
+}
+
 /** The kernel's own lookup (azos_fault_def) gives each kernel fault the database severity. */
 static unsigned kernel_lookup_bad(void)
 {
@@ -147,6 +217,25 @@ static void t_fault_catalogues(void)
     UT_EQ(kernel_lookup_bad(), 0);
 }
 
+/**
+ * The maintenance messages of the FCS and HAL catalogues as generated, and the bus monitor's
+ * names taken from them (a HAL code added to the catalogue is named without a hand-written list).
+ *
+ * @verifies HLR-AZOS-061 LLR-HAL-CAT-001 LLR-FCS-CAT-001 LLR-FCS-MNT-005 HLR-FCS-062
+ */
+static void t_fault_maint_names(void)
+{
+    UT_EQ(maint_bad("hal_bus", k_bus_m, UT_COUNT(k_bus_m)), 0);
+    UT_EQ(maint_bad("fcs", k_fcs_m, UT_COUNT(k_fcs_m)), 0);
+    UT_EQ(busmon_names_bad(), 0);
+    UT_EQ(fcs_names_bad(), 0);
+    UT_ASSERT(strcmp(fcs_fault_name(FLT_ENG_OIL_PRESS), "ENG OIL PRESS") == 0);
+    UT_ASSERT(strcmp(fcs_fault_name(FLT_FUEL_SENS_RANGE), "FUEL QTY RANGE") == 0);
+    UT_ASSERT(strcmp(fcs_fault_name(0u), "FAULT") == 0);
+    UT_ASSERT(strcmp(busmon_fault_name(BP_FLT_BIT_RAM), "RAM test") == 0);
+    UT_ASSERT(strcmp(busmon_fault_name(0u), "?") == 0);
+}
+
 void suite_params(void);
 void suite_params(void)
 {
@@ -154,6 +243,7 @@ void suite_params(void)
         { "parameter database: compiled values equal the database", t_param_values },
         { "parameter database: values inside their ranges", t_param_ranges },
         { "fault catalogue database: codes, severities and texts as generated", t_fault_catalogues },
+        { "fault catalogue database: maintenance names as generated, bus monitor names", t_fault_maint_names },
     };
     (void)ut_run("Parameter and fault catalogue databases", cases, UT_COUNT(cases));
 }

@@ -185,11 +185,29 @@ static fcs_fault_entry_t *tracked(fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail
 }
 
 /**
+ * @brief Keep the site of a detection queued for the NVM fault log with its tracked fault.
+ *
+ * @llr LLR-FCS-HLT-712 keep_site shall set the tracked fault's source to azos_fault_source of the
+ *      running partition and process (no partition and no process without an AZOS instance),
+ *      and its file ID, function-name CRC (azos_fault_name_crc) and line to those of the site
+ *      (file 0, the CRC of no name and line 0 for a NULL site).
+ * @trace HLR-FCS-062, HLR-FCS-214, HLR-FCS-215
+ */
+static void keep_site(const azos_t *os, fcs_fault_entry_t *f, const azos_site_t *site)
+{
+    f->source = (os != NULL) ? azos_fault_source(os, os->current_partition, os->current_process)
+                             : azos_fault_source(NULL, (azos_u8)AZOS_SRC_NO_PART, (azos_u8)AZOS_SRC_PROC_MASK);
+    f->file = (site != NULL) ? site->file : 0u;
+    f->func_crc = azos_fault_name_crc((site != NULL) ? site->function : NULL);
+    f->line = (site != NULL) ? site->line : 0u;
+}
+
+/**
  * @brief Report the result of a fault monitor (FCS_FAULT, FCS_FAULT_CLEAR, FCS_FAULT_IF).
  *
  * @llr LLR-FCS-HLT-004 The first activation of a tracked fault after power-up (or after the
  *      fault log was cleared) shall queue it for recording in the fault log when fewer than 8
- *      records are waiting.
+ *      records are waiting, with the site of the detection (LLR-FCS-HLT-712).
  * @llr LLR-FCS-HLT-706 fcs_fault_report shall set whether the tracked fault (LLR-FCS-HLT-003) is
  *      active and write its AZOS record (LLR-FCS-HLT-705) with the detail when it becomes active
  *      and has not been queued for the fault log since power-up or the last clearing of the log.
@@ -225,6 +243,7 @@ void fcs_fault_report(fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail, azos_bool 
                 p2->pending[p2->n_pending] = (azos_u8)(f - p2->faults);
                 p2->n_pending++;
                 f->logged = AZOS_TRUE;
+                keep_site(p2->os, f, site);
             }
         } else if (!active && f->active && f->logged && !f->cleared) {
             azos_u32 occ = (f->occurrences < FLR_OCC_MAX) ? f->occurrences : FLR_OCC_MAX;

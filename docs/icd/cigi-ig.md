@@ -194,8 +194,11 @@ View 0, group 0. View Definition: near 0.05 m, far 300 km, left = -FOV/2, right 
 aspect ratio). View Control: Entity 0, eye at x 1.42 m, y 0.38 m, z -0.18 m (right-hand seat,
 the pilot's design eye, the ground station's `AIRCRAFT.EYE`, so the eye sits in the glTF model's
 cockpit; `tools/check_rules.py --check` keeps the two equal) and zero
-angles; the IG uses it in cockpit view, adds the user's head look, and places the other views
-itself from the View Mode component.
+angles; the IG uses it in cockpit view, adds a resting pitch of 10 deg nose down (the displays are
+31 deg below a level look) and the user's head look, and places the other views itself from the
+View Mode component. The horizontal FOV is the host's: 90 deg is about 59 deg vertical at 16:9
+(`ig fov 105` about 72 deg). The ground station's cockpit camera rests 24 deg down and 15 deg
+left, toward the panel centre, with 64 deg vertical (`CAMERA.COCKPIT.BASE_PITCH`, `BASE_YAW`).
 
 ### HAT/HOT Request (24, 32 bytes), 10 Hz
 

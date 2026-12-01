@@ -510,7 +510,7 @@ static void t_mce_loops(void)
     plant_setup();
     /* self-test pulse, +10 % then -10 % of the rated current through every coil; rams and motor
        held so that no back-EMF disturbs the current loop */
-    for (a = 0; a < ACT_N; a++) HI.act_fault[a] = 1u;
+    for (a = 0; a < ACT_N; a++) HI.act_fault[a] = HELI_ACTF_JAM;
     plant_run(0.02);
     for (a = 0; a < ACT_N; a++) {
         double i0 = MCE_TEST_I_FRAC * act_rated_current(&S.u[a]);
@@ -524,7 +524,7 @@ static void t_mce_loops(void)
     for (a = 0; a < ACT_N; a++) {
         double i0 = MCE_TEST_I_FRAC * act_rated_current(&S.u[a]);
         UT_ASSERT(S.u[a].ch[2].i < -0.85 * i0);
-        HI.act_fault[a] = 0u;
+        HI.act_fault[a] = HELI_ACTF_NONE;
     }
     plant_run(0.2);
     UT_ASSERT(all_engaged());
@@ -702,14 +702,14 @@ static void t_mce_other_failures(void)
     /* ram jam: every channel sees the error, none fails (a jam is the actuator's) */
     plant_setup();
     plant_run(0.4);
-    HI.act_fault[HAL_ACT_FWD] = 1u;
+    HI.act_fault[HAL_ACT_FWD] = HELI_ACTF_JAM;
     g_cmd[HAL_ACT_FWD] = 0.2;
     t = plant_until_bit(HAL_ACT_FWD, 0, HAL_MCE_BIT_JAM, 1.0);
     printf("    ram jam, 0.2 step: JAM after %.0f ms\n", t * 1e3);
     UT_ASSERT(t < MCE_JAM_PERSIST + 0.05);
     plant_run(0.01);
     UT_ASSERT(all_engaged());
-    HI.act_fault[HAL_ACT_FWD] = 0u;
+    HI.act_fault[HAL_ACT_FWD] = HELI_ACTF_NONE;
     /* primary spool jam: the secondary slide takes over, the ram still follows */
     plant_setup();
     plant_run(0.4);

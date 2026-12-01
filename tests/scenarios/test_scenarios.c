@@ -702,7 +702,7 @@ static void s_ibit(void)
     UT_EQ(engaged_count(), 3); /* relays closed again after the engage test */
 
     boot(HELI_RESET_GROUND);
-    W.act_fault[HAL_ACT_FWD] = 1; /* jammed */
+    W.act_fault[HAL_ACT_FWD] = HELI_ACTF_JAM;
     world_button(&W, HAL_BTN_IBIT);
     for (k = 0; k < 300 && tlm(0)->health.ibit != BIT_PASS && tlm(0)->health.ibit != BIT_FAIL; k++) run(0.1);
     UT_EQ(tlm(0)->health.ibit, BIT_FAIL);
@@ -730,9 +730,14 @@ static void s_fault_log_survives_power_cycle(void)
     world_maint(&W, 0, "faultlog");
     run(0.5);
     UT_ASSERT(reply_contains("POWER CYCLE 2"));
-    UT_ASSERT(reply_contains("PC2 T+0s LANE VOTED OUT"));
+    UT_ASSERT(reply_contains(" PC2 T+0."));
+    UT_ASSERT(reply_contains("s 31 LANE VOTED OUT CAUTION DETAIL "));
     UT_ASSERT(reply_contains("PC1"));
     UT_ASSERT(reply_contains("SENSOR"));
+    /* each record's second line: the site of the detection */
+    UT_ASSERT(reply_contains("  SRC A/P2/"));
+    UT_ASSERT(reply_contains(" FILE apps/fcs/src/"));
+    UT_ASSERT(reply_contains(" FUNC 0x"));
 }
 
 /** True when lane l has tracked a fault event with the code and detail (0xFF: any detail). */
@@ -775,6 +780,32 @@ static bool injection_taken(int l)
     return false;
 }
 
+/** Injections of lane A's burn the scenario OS timing faults makes before it takes a lane B or C
+    release that measured as much as a fault: host steal time hits about 1 release in 100 on
+    WSL 2 (os-timing.md section 6), a burn charged to the wrong lane would hit every one. */
+#define OS_TIMING_TRIES 4
+
+/** Inject 3 ms of processor time into lane A's input process and step to the release that took
+    it: only lane A's injection is set and lane A's release measured the burn. True when lanes B
+    and C measured less than the burn at that step. */
+static bool burn_lane_a_only(void)
+{
+    const uint32_t least = 3000u - AZOS_PORT_HOST_EXEC_ERR_US;
+    UT_ASSERT(sim_command(&W, "fault os A overrun 3000"));
+    UT_EQ(W.lane[0].io.inject_cpu_us, 3000u);
+    UT_EQ(W.lane[1].io.inject_cpu_us, 0u);
+    UT_EQ(W.lane[2].io.inject_cpu_us, 0u);
+    UT_ASSERT(injection_taken(0));
+    printf("    overrun 3000: input took A %u, B %u, C %u us\n",
+           (unsigned)W.lane[0].os.proc[PROC_INPUT].last_us,
+           (unsigned)W.lane[1].os.proc[PROC_INPUT].last_us,
+           (unsigned)W.lane[2].os.proc[PROC_INPUT].last_us);
+    /* measured to within the execution clock's error bound (steal time only adds) */
+    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us >= least);
+    return (W.lane[1].os.proc[PROC_INPUT].last_us < least) &&
+           (W.lane[2].os.proc[PROC_INPUT].last_us < least);
+}
+
 /**
  * Timing faults injected the way the ground station injects them. Processor time spent past a
  * budget is an overrun of that process on that lane only; real time spent without the processor
@@ -783,7 +814,12 @@ static bool injection_taken(int l)
  *
  * The release that takes the injection is checked, not the overrun counts: on a loaded test host
  * other releases can overrun too (in a virtual machine such as WSL 2 the thread's processor time
- * includes the time the host takes the virtual processor away).
+ * includes the time the host takes the virtual processor away). That lanes B and C were not
+ * injected is checked twice: the command sets lane A's injection only (exact), and lanes B and C
+ * measured less than the burn at the release that took it, the burn injected again (up to
+ * OS_TIMING_TRIES times) while host steal time makes one of them read more (os-timing.md
+ * sections 6 and 7). A stall is checked not to be charged as execution time: charged, it would
+ * read 60 000 us, while steal time adds at most about 15 ms, so the bound is half the stall.
  */
 /* @verifies LLR-HAL-SITL-701 LLR-FCS-HLT-007 HLR-AZOS-070 HLR-AZOS-071 HLR-AZOS-072 HLR-AZOS-073 HLR-FCS-202 HLR-FCS-061 */
 static void s_os_timing_faults(void)
@@ -791,6 +827,7 @@ static void s_os_timing_faults(void)
     uint32_t in[HAL_LANES];
     uint32_t boots;
     int l;
+    int tries = 1;
     boot(HELI_RESET_HOVER);
     run(3.0);
     for (l = 0; l < (int)HAL_LANES; l++) in[l] = W.lane[l].os.proc[PROC_INPUT].overruns;
@@ -801,18 +838,15 @@ static void s_os_timing_faults(void)
     UT_ASSERT(!sim_command(&W, "fault os A overrun 0"));
     UT_ASSERT(!sim_command(&W, "fault os A stall 1000001"));
     UT_ASSERT(!sim_command(&W, "fault os D stall 1000"));
-    /* 3 ms of processor time in lane A's input process (budget 300 us) */
-    UT_ASSERT(sim_command(&W, "fault os A overrun 3000"));
-    UT_ASSERT(injection_taken(0));
-    printf("    overrun 3000: input took A %u, B %u, C %u us\n",
-           (unsigned)W.lane[0].os.proc[PROC_INPUT].last_us,
-           (unsigned)W.lane[1].os.proc[PROC_INPUT].last_us,
-           (unsigned)W.lane[2].os.proc[PROC_INPUT].last_us);
-    /* measured to within the execution clock's error bound; the other lanes: not injected */
-    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us >= 3000u - AZOS_PORT_HOST_EXEC_ERR_US);
-    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].overruns >= in[0] + 1u);
-    UT_ASSERT(W.lane[1].os.proc[PROC_INPUT].last_us < 3000u - AZOS_PORT_HOST_EXEC_ERR_US);
-    UT_ASSERT(W.lane[2].os.proc[PROC_INPUT].last_us < 3000u - AZOS_PORT_HOST_EXEC_ERR_US);
+    /* 3 ms of processor time in lane A's input process (budget 300 us), lane A only */
+    while (!burn_lane_a_only()) {
+        UT_ASSERT(tries < OS_TIMING_TRIES);
+        if (tries >= OS_TIMING_TRIES) break;
+        tries++;
+        run(0.2);
+    }
+    if (tries > 1) printf("    lanes B and C below the burn at try %d (host steal time)\n", tries);
+    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].overruns >= in[0] + (uint32_t)tries);
     run(0.5);
     UT_ASSERT(tracked(0, FLT_OS_BUDGET, PROC_INPUT));
     UT_ASSERT(os_records(0, AZOS_FLT_BUDGET, 0) >= 1u);
@@ -821,7 +855,7 @@ static void s_os_timing_faults(void)
     UT_ASSERT(sim_command(&W, "fault os A stall 60000"));
     UT_ASSERT(injection_taken(0));
     printf("    stall 60000: input took %u us\n", (unsigned)W.lane[0].os.proc[PROC_INPUT].last_us);
-    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us < 3000u);
+    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us < 60000u / 2u);
     run(0.5);
     UT_EQ(W.lane[0].os.deadline_misses, 0);
     /* the same with the backplane in real time: lane A misses its frame deadline (50 ms) with
@@ -835,7 +869,7 @@ static void s_os_timing_faults(void)
            (unsigned)W.lane[1].os.deadline_misses, (unsigned)W.lane[2].os.deadline_misses);
     UT_ASSERT(W.lane[0].os.deadline_misses >= 1u);
     UT_ASSERT(os_records(0, AZOS_FLT_DEADLINE, 60000) >= 1u);
-    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us < 3000u);
+    UT_ASSERT(W.lane[0].os.proc[PROC_INPUT].last_us < 60000u / 2u);
     run(0.5);
     UT_ASSERT(tracked(0, FLT_OS_DEADLINE, AZOS_ERR_FRAME_OVERRUN));
     UT_EQ(engaged_count(), 3);                 /* logged: the lanes keep flying */
@@ -1098,7 +1132,7 @@ static void s_timed_and_random_failures(void)
     faults += W.eng_flameout[1] ? 1 : 0;
     faults += W.eng_blowout[0] > 0 ? 1 : 0;
     faults += (W.hyd_fail[0] ? 1 : 0) + (W.hyd_fail[1] ? 1 : 0) + (W.tr_drive_fail ? 1 : 0);
-    for (i = 0; i < HELI_ACTS; i++) faults += (W.act_fault[i] != 0u) ? 1 : 0;
+    for (i = 0; i < HELI_ACTS; i++) faults += (W.act_fault[i] != HELI_ACTF_NONE) ? 1 : 0;
     {
         char dt[DT_INJ_MAX][DT_INJ_TEXT];
         faults += drivetrain_injected(&W.dt, dt, DT_INJ_MAX);

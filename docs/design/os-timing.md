@@ -237,9 +237,16 @@ there; it was the transfer of up to 100 µs into the release (section 3) that pu
 before-value at 2972 µs. What remains in WSL is counting too much, not too little: the time the
 host takes the virtual processor away counts as the thread's processor time (section 7). It hit
 6 of 50 injected 3 ms releases on lane A with each build (7 to 11 ms added) and, once in 100
-releases of 20 µs, lane C's `input` at the injection, which the scenario checks to be below
-2990 µs (the build before checked below 2900 µs, which that release fails as well). The port
-cannot see that time; the Windows build is the reference.
+releases of 20 µs, lane C's `input` at the injection, which the scenario then checked to be
+below 2990 µs (the build before checked below 2900 µs, which that release fails as well). The
+port cannot see that time; the Windows build is the reference. The scenario now checks that
+lanes B and C were not injected without depending on it: the command sets lane A's injection
+only (exact), and lanes B and C must read less than the burn at the release that took it, the
+burn being injected again, up to 4 times, while steal time makes one of them read more. A burn
+charged to the wrong lane would read more every time; steal time (1 release in 100) four times
+running, on either lane, is less than one run in a million. The stalls are checked below half
+the 60 ms stall instead of below 3 ms, since steal time can add up to about 15 ms to the 20 µs
+release.
 
 The 20 ms wait in real time of `host port: budget ...` missed the 50 ms deadline whenever the
 host held the test's thread for more than 30 ms after its sleep. That is a correct detection
@@ -266,5 +273,6 @@ really ended more than 50 ms after its release, measured by the test itself.
   logical processors, the scenario `OS timing faults` saw 0 to 10 budget overruns of `input` per
   lane in its first 3 s there; the Windows simulator logged none in 10 minutes under that load
   (section 6). The scenario therefore checks the release
-  that took the injection, not the overrun counts. A budget fault on a loaded virtual machine is
+  that took the injection, not the overrun counts, and takes a high reading of a lane that was
+  not injected only when it repeats (section 6). A budget fault on a loaded virtual machine is
   not evidence against the flight software; the Windows simulator is the reference.

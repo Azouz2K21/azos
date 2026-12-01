@@ -7,8 +7,10 @@ and HLRs. The format is described in docs/design/fault-catalogue.md section 1. T
 writes:
 
     kernel/include/azos/azos_faults.h   kernel catalogue (AZOS_KERNEL_FAULTS X-macro, enum)
-    hal/drivers/bus_faults.h            HAL bus fault codes (BP_FLT_*, BP_FAULTS X-macro)
-    apps/fcs/include/fcs_faults.h       flight-software fault codes (fcs_fault_t, FCS_FAULTS)
+    hal/drivers/bus_faults.h            HAL bus fault codes (BP_FLT_*, BP_FAULTS X-macro and
+                                        BP_FAULTS_MAINT, the same codes with their maintenance message)
+    apps/fcs/include/fcs_faults.h       flight-software fault codes (fcs_fault_t, FCS_FAULTS and
+                                        FCS_FAULTS_MAINT)
     groundstation/js/fault_catalogue.js the same catalogues for the ground station
     docs/design/fault-catalogue.md      the tables (between the generated-block markers)
 
@@ -279,6 +281,37 @@ def xmacro_lines(f, faults, comment, llr=None):
     return out
 
 
+def has_maint(faults):
+    """Every entry of the catalogue has a maintenance message (the FCS and HAL catalogues)."""
+    return bool(faults) and all(flt.sec.get("maint") for flt in faults)
+
+
+def maint_name(f):
+    """Name of the X-macro of maintenance messages: the catalogue's X-macro + _MAINT."""
+    return f.head.get("xmacro") + "_MAINT"
+
+
+def maint_text(f):
+    """The sentence the catalogue's LLR adds for its maintenance X-macro, or ''."""
+    return " %s shall list the same faults in the same order with their maintenance message." \
+        % maint_name(f)
+
+
+def maint_xmacro_lines(f, faults):
+    """X(name, code, maintenance message) of every fault: the names the maintenance page, the
+    maintenance port and the bus monitor show (sim/devices/busmon.c, fcs_maint.c)."""
+    out = ["", "/**"] + db.c_comment_lines(
+        "The codes above as X(name, code, maintenance message): the name the maintenance port, the "
+        "maintenance page and the bus monitor show (maint in %s)." % f.path) + [" */"]
+    rows = ["#define %s(X)" % maint_name(f)]
+    for flt in faults:
+        rows.append("    X(%s, %s, %s)" % (flt.name, code_c(flt), c_string(flt.sec.text("maint"))))
+    width = max(max(len(r) for r in rows) + 1, 100 - 1)
+    for k, r in enumerate(rows):
+        out.append(r.ljust(width) + "\\" if k + 1 < len(rows) else r)
+    return out
+
+
 def llr_lines(f, text):
     """@llr and @trace tags of a generated catalogue (the requirement ID from [catalogue] llr)."""
     head = f.head
@@ -391,12 +424,16 @@ def gen_enum(f, faults):
             "codes up to %s (code_type in %s)." % (head.get("enum_type"), bits,
                                                    head.get("code_max"), f.path)) + \
             [" */", "typedef %s %s;" % (ctype, name)]
+    maint = has_maint(faults)
     out += xmacro_lines(f, faults, "The codes above as X(name, code, severity, text), for tables "
                         "of names and severities (severity on the AZOS scale of azos_faults.h).",
                         llr_lines(f, "%s and %s shall define every fault of %s with the code "
                                   "written there, and %s shall list them in its order with their "
-                                  "severity and text." % (head.get("enum_type"), head.get("xmacro"),
-                                                          f.path, head.get("xmacro"))))
+                                  "severity and text.%s" % (head.get("enum_type"), head.get("xmacro"),
+                                                            f.path, head.get("xmacro"),
+                                                            maint_text(f) if maint else "")))
+    if maint:
+        out += maint_xmacro_lines(f, faults)
     out += ["", "#endif /* %s */" % guard]
     return "\n".join(out) + "\n"
 
@@ -422,12 +459,15 @@ def gen_defines(f, faults):
             flt = by[s.name]
             out.extend(member_lines("#define %s %s" % (flt.name, code_c(flt)), fault_comment(flt),
                                     "", col=40))
+    maint = has_maint(faults)
     out += xmacro_lines(f, faults, "The codes above as X(name, code, severity, text).",
                         llr_lines(f, "The %s codes and %s shall define every fault of %s with "
                                   "the code written there, and %s shall list them in its order "
-                                  "with their severity and text." % (
+                                  "with their severity and text.%s" % (
                                       head.get("prefix") + "*", head.get("xmacro"), f.path,
-                                      head.get("xmacro"))))
+                                      head.get("xmacro"), maint_text(f) if maint else "")))
+    if maint:
+        out += maint_xmacro_lines(f, faults)
     out += ["", "#endif /* %s */" % guard]
     return "\n".join(out) + "\n"
 
@@ -547,7 +587,8 @@ def gen_test_table(files, faults):
     for f in files:
         out.append('#include "%s"' % include_of(f.head.get("header")))
     out += ["",
-            "/** One fault: catalogue, name, compiled code, database code, severity and text. */",
+            "/** One fault: catalogue, name, compiled code, database code, severity, text and",
+            "    maintenance message (\"\" when the entry has none). */",
             "typedef struct {",
             "    const char *catalogue;",
             "    const char *name;",
@@ -555,14 +596,15 @@ def gen_test_table(files, faults):
             "    unsigned long db_code;",
             "    int db_sev;",
             "    const char *db_text;",
+            "    const char *db_maint;",
             "} flt_row_t;", "",
             "/** Faults checked by the unit tests, in database order per catalogue. */",
             "static const flt_row_t k_fault_rows[] = {"]
     for x in faults:
         cid = os.path.splitext(os.path.basename(x.file.path))[0]
-        out.append('    { "%s", "%s", (unsigned long)(%s), %dul, %d, %s },'
+        out.append('    { "%s", "%s", (unsigned long)(%s), %dul, %d, %s, %s },'
                    % (cid, x.name, x.name, x.code, SEV_NAMES.index(x.sec.get("severity")),
-                      c_string(x.sec.text("text"))))
+                      c_string(x.sec.text("text")), c_string(x.sec.text("maint") or "")))
     out += ["};", "", "/** Number of rows of k_fault_rows. */",
             "#define FAULT_ROWS %du" % len(faults), "",
             "#endif /* FAULTS_TABLE_H */"]
