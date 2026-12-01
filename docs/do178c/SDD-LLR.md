@@ -10,17 +10,18 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 66 | 966 | 711 |
+| 68 | 971 | 719 |
 
 ## Contents
 
+- [kernel/include/azos/azos_cbit_params.h](#kernelincludeazosazos_cbit_paramsh) (1)
 - [kernel/include/azos/azos_fault_params.h](#kernelincludeazosazos_fault_paramsh) (1)
 - [kernel/include/azos/azos_faults.h](#kernelincludeazosazos_faultsh) (1)
 - [kernel/include/azos/azos_limits.h](#kernelincludeazosazos_limitsh) (1)
 - [kernel/include/azos/azos_types.h](#kernelincludeazosazos_typesh) (13)
 - [kernel/src/azos_cbit.c](#kernelsrcazos_cbitc) (27)
-- [kernel/src/azos_core.c](#kernelsrcazos_corec) (53)
-- [kernel/src/azos_faults.c](#kernelsrcazos_faultsc) (39)
+- [kernel/src/azos_core.c](#kernelsrcazos_corec) (55)
+- [kernel/src/azos_faults.c](#kernelsrcazos_faultsc) (40)
 - [kernel/src/azos_hm.c](#kernelsrcazos_hmc) (14)
 - [kernel/src/azos_integrity.c](#kernelsrcazos_integrityc) (12)
 - [kernel/src/azos_memory.c](#kernelsrcazos_memoryc) (10)
@@ -40,6 +41,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [hal/drivers/i2c.c](#haldriversi2cc) (8)
 - [hal/drivers/mce_icd.c](#haldriversmce_icdc) (6)
 - [hal/drivers/spi.c](#haldriversspic) (14)
+- [hal/include/hal_params.h](#halincludehal_paramsh) (1)
 - [hal/sitl/hal_sitl.c](#halsitlhal_sitlc) (12)
 - [hal/sitl/hal_sitl_bus.c](#halsitlhal_sitl_busc) (78)
 - [apps/fcs/include/fcs_act_params.h](#appsfcsincludefcs_act_paramsh) (1)
@@ -80,6 +82,18 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_ser.c](#appsfcssrcfcs_serc) (16)
 - [apps/fcs/src/fcs_util.c](#appsfcssrcfcs_utilc) (8)
 - [apps/fcs/src/fcs_vote.c](#appsfcssrcfcs_votec) (16)
+
+## kernel/include/azos/azos_cbit_params.h
+
+Source: [kernel/include/azos/azos_cbit_params.h](../../kernel/include/azos/azos_cbit_params.h)
+
+### LLR-PRM-KERNEL-CBIT-001
+
+azos_cbit_params.h shall define each parameter of params/kernel_cbit.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`AZOS_CBIT_PARAMS_H`](../../kernel/include/azos/azos_cbit_params.h#L20)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: *no test yet*
 
 ## kernel/include/azos/azos_fault_params.h
 
@@ -125,7 +139,7 @@ Source: [kernel/include/azos/azos_types.h](../../kernel/include/azos/azos_types.
 
 azos_u32_to_s32 shall return its argument when it is at most AZOS_S32_MAX and otherwise the argument minus 2^32, without relying on the implementation-defined conversion of an out-of-range value to a signed type.
 
-- Function: [`azos_u32_to_s32`](../../kernel/include/azos/azos_types.h#L140)
+- Function: [`azos_u32_to_s32`](../../kernel/include/azos/azos_types.h#L150)
 - Parent HLRs: [HLR-AZOS-054](SRS-HLR.md#hlr-azos-054-project-types)
 - Verified by: [`types_have_their_sizes`](../../tests/unit/test_azos_os.c#L294)
 
@@ -133,7 +147,7 @@ azos_u32_to_s32 shall return its argument when it is at most AZOS_S32_MAX and ot
 
 azos_load_le16, azos_load_le32 and azos_load_le64 shall assemble the value from 2, 4 or 8 bytes with the byte at the lowest address as the least significant, whatever the processor's byte order.
 
-- Function: [`azos_load_le16`](../../kernel/include/azos/azos_types.h#L161)
+- Function: [`azos_load_le16`](../../kernel/include/azos/azos_types.h#L171)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -141,7 +155,7 @@ azos_load_le16, azos_load_le32 and azos_load_le64 shall assemble the value from 
 
 azos_load_be16, azos_load_be32 and azos_load_be64 shall assemble the value from 2, 4 or 8 bytes with the byte at the lowest address as the most significant, whatever the processor's byte order.
 
-- Function: [`azos_load_be16`](../../kernel/include/azos/azos_types.h#L174)
+- Function: [`azos_load_be16`](../../kernel/include/azos/azos_types.h#L184)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -149,7 +163,7 @@ azos_load_be16, azos_load_be32 and azos_load_be64 shall assemble the value from 
 
 azos_load_le32 shall follow LLR-AZOS-TYP-001 for four bytes.
 
-- Function: [`azos_load_le32`](../../kernel/include/azos/azos_types.h#L185)
+- Function: [`azos_load_le32`](../../kernel/include/azos/azos_types.h#L195)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -157,7 +171,7 @@ azos_load_le32 shall follow LLR-AZOS-TYP-001 for four bytes.
 
 azos_load_be32 shall follow LLR-AZOS-TYP-002 for four bytes.
 
-- Function: [`azos_load_be32`](../../kernel/include/azos/azos_types.h#L197)
+- Function: [`azos_load_be32`](../../kernel/include/azos/azos_types.h#L207)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -165,7 +179,7 @@ azos_load_be32 shall follow LLR-AZOS-TYP-002 for four bytes.
 
 azos_load_le64 shall follow LLR-AZOS-TYP-001 for eight bytes.
 
-- Function: [`azos_load_le64`](../../kernel/include/azos/azos_types.h#L209)
+- Function: [`azos_load_le64`](../../kernel/include/azos/azos_types.h#L219)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -173,7 +187,7 @@ azos_load_le64 shall follow LLR-AZOS-TYP-001 for eight bytes.
 
 azos_load_be64 shall follow LLR-AZOS-TYP-002 for eight bytes.
 
-- Function: [`azos_load_be64`](../../kernel/include/azos/azos_types.h#L220)
+- Function: [`azos_load_be64`](../../kernel/include/azos/azos_types.h#L230)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -181,7 +195,7 @@ azos_load_be64 shall follow LLR-AZOS-TYP-002 for eight bytes.
 
 azos_store_le16, azos_store_le32 and azos_store_le64 shall write the value to 2, 4 or 8 bytes with the least significant byte at the lowest address, whatever the processor's byte order.
 
-- Function: [`azos_store_le16`](../../kernel/include/azos/azos_types.h#L233)
+- Function: [`azos_store_le16`](../../kernel/include/azos/azos_types.h#L243)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -189,7 +203,7 @@ azos_store_le16, azos_store_le32 and azos_store_le64 shall write the value to 2,
 
 azos_store_be16, azos_store_be32 and azos_store_be64 shall write the value to 2, 4 or 8 bytes with the most significant byte at the lowest address, whatever the processor's byte order.
 
-- Function: [`azos_store_be16`](../../kernel/include/azos/azos_types.h#L247)
+- Function: [`azos_store_be16`](../../kernel/include/azos/azos_types.h#L257)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -197,7 +211,7 @@ azos_store_be16, azos_store_be32 and azos_store_be64 shall write the value to 2,
 
 azos_store_le32 shall follow LLR-AZOS-TYP-007 for four bytes.
 
-- Function: [`azos_store_le32`](../../kernel/include/azos/azos_types.h#L259)
+- Function: [`azos_store_le32`](../../kernel/include/azos/azos_types.h#L269)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -205,7 +219,7 @@ azos_store_le32 shall follow LLR-AZOS-TYP-007 for four bytes.
 
 azos_store_be32 shall follow LLR-AZOS-TYP-008 for four bytes.
 
-- Function: [`azos_store_be32`](../../kernel/include/azos/azos_types.h#L273)
+- Function: [`azos_store_be32`](../../kernel/include/azos/azos_types.h#L283)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -213,7 +227,7 @@ azos_store_be32 shall follow LLR-AZOS-TYP-008 for four bytes.
 
 azos_store_le64 shall follow LLR-AZOS-TYP-007 for eight bytes.
 
-- Function: [`azos_store_le64`](../../kernel/include/azos/azos_types.h#L287)
+- Function: [`azos_store_le64`](../../kernel/include/azos/azos_types.h#L297)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -221,7 +235,7 @@ azos_store_le64 shall follow LLR-AZOS-TYP-007 for eight bytes.
 
 azos_store_be64 shall follow LLR-AZOS-TYP-008 for eight bytes.
 
-- Function: [`azos_store_be64`](../../kernel/include/azos/azos_types.h#L299)
+- Function: [`azos_store_be64`](../../kernel/include/azos/azos_types.h#L309)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
 - Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
 
@@ -233,217 +247,217 @@ Source: [kernel/src/azos_cbit.c](../../kernel/src/azos_cbit.c)
 
 A RAM test read shall use the port's RAM read service when present and otherwise copy the four bytes of the word.
 
-- Function: [`block_read`](../../kernel/src/azos_cbit.c#L41)
+- Function: [`block_read`](../../kernel/src/azos_cbit.c#L42)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1166)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
 
 ### LLR-AZOS-CBT-002
 
 A RAM test write shall use the port's RAM write service when present and otherwise copy the four bytes of the word.
 
-- Function: [`block_write`](../../kernel/src/azos_cbit.c#L61)
+- Function: [`block_write`](../../kernel/src/azos_cbit.c#L62)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1166)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
 
 ### LLR-AZOS-CBT-003
 
 RAM area 0 shall be the AZOS instance and area k (1 to the region count) the memory region k - 1; the words of an area shall be the whole 32-bit-aligned words inside it. Any other area shall have no word.
 
-- Function: [`azos_ram_area`](../../kernel/src/azos_cbit.c#L80)
+- Function: [`azos_ram_area`](../../kernel/src/azos_cbit.c#L81)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1166)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
 
 ### LLR-AZOS-CBT-004
 
 A CBIT failure shall add one to the test's failure count, record the detail, set the verdict to FAIL and mark the test's current cycle as failed.
 
-- Function: [`cbit_fail`](../../kernel/src/azos_cbit.c#L111)
+- Function: [`cbit_fail`](../../kernel/src/azos_cbit.c#L112)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1166)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
 
 ### LLR-AZOS-CBT-005
 
 At the end of a full-coverage cycle the test shall count a cycle, record the AZOS time the cycle took, start the next cycle and set the verdict to FAIL when the cycle had a failure and to PASS otherwise.
 
-- Function: [`cbit_cycle`](../../kernel/src/azos_cbit.c#L128)
+- Function: [`cbit_cycle`](../../kernel/src/azos_cbit.c#L129)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1166)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
 
 ### LLR-AZOS-CBT-006
 
 A RAM step shall, inside a critical section, save up to AZOS_CBIT_RAM_WORDS words of the current area (LLR-AZOS-CBT-003), continuing where the last step stopped, run the March C- test of LLR-AZOS-INT-005 on them and restore them, using only local copies of what it needs from the AZOS instance while the words are under test.
 
-- Function: [`ram_step`](../../kernel/src/azos_cbit.c#L156)
+- Function: [`ram_step`](../../kernel/src/azos_cbit.c#L157)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1166)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
 
 ### LLR-AZOS-CBT-007
 
 A failing block shall be a CBIT failure and be reported as AZOS_ERR_HARDWARE at module level with fault AZOS_FLT_CBIT_RAM and the area index times 2^24 plus the byte offset of the failing word in the area as detail.
 
-- Function: [`ram_step`](../../kernel/src/azos_cbit.c#L156)
+- Function: [`ram_step`](../../kernel/src/azos_cbit.c#L157)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1166)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
 
 ### LLR-AZOS-CBT-008
 
 RAM steps shall take the areas in order and close a cycle after the last word of the last area.
 
-- Function: [`ram_step`](../../kernel/src/azos_cbit.c#L156)
+- Function: [`ram_step`](../../kernel/src/azos_cbit.c#L157)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1166)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
 
 ### LLR-AZOS-CBT-009
 
 A code step shall add up to AZOS_CBIT_CRC_BYTES bytes of the code image given by the port, continuing where the last step stopped, to the running CRC-32. At the end of the image it shall compare the CRC with the reference taken at initialisation, close a cycle and start a new one.
 
-- Function: [`code_step`](../../kernel/src/azos_cbit.c#L220)
+- Function: [`code_step`](../../kernel/src/azos_cbit.c#L222)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1209)
+- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
 
 ### LLR-AZOS-CBT-010
 
 A CRC different from the reference, or a port that no longer gives an image of the reference length, shall be a CBIT failure and be reported as AZOS_ERR_IMAGE at module level with fault AZOS_FLT_CBIT_CODE and the CRC found (or the length given) as detail; after a missing image the next step shall start a new cycle.
 
-- Function: [`code_step`](../../kernel/src/azos_cbit.c#L220)
+- Function: [`code_step`](../../kernel/src/azos_cbit.c#L222)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1209)
+- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
 
 ### LLR-AZOS-CBT-011
 
 A configuration step shall add up to AZOS_CBIT_CRC_BYTES bytes of the tables of LLR-AZOS-INT-007, continuing where the last step stopped, to the running CRC. After the last table it shall compare the CRC with the one recorded at initialisation, close a cycle and start a new one. A difference shall be a CBIT failure and be reported as AZOS_ERR_CONFIG_CRC at module level with fault AZOS_FLT_CBIT_CONFIG and the CRC found as detail.
 
-- Function: [`config_step`](../../kernel/src/azos_cbit.c#L263)
+- Function: [`config_step`](../../kernel/src/azos_cbit.c#L265)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1209)
+- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
 
 ### LLR-AZOS-CBT-012
 
 The register check shall pass only when a one shifted through each of the 32 bit positions of a volatile word reads back as that single bit, the checkerboard words 0xAAAAAAAA and 0x55555555 read back unchanged and complement each other, and the first byte in memory of the word 0x01020304 is 0x04 on a little-endian port and 0x01 on a big-endian one (AZOS_ENDIAN).
 
-- Function: [`register_check`](../../kernel/src/azos_cbit.c#L311)
+- Function: [`register_check`](../../kernel/src/azos_cbit.c#L313)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1251)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
 
 ### LLR-AZOS-CBT-013
 
 The processor test shall run AZOS_CBIT_CPU_CHECKS known-answer checks on volatile operands, so that the compiler cannot fold them: 32-bit addition with carry, subtraction with borrow, AND/OR/XOR/NOT, shifts, rotation, 32x32 to 64-bit multiplication, 32-bit multiplication, unsigned division and remainder, signed division and remainder (truncation toward zero), 64-bit addition and shifts, 64-bit multiplication and division, binary32 and binary64 arithmetic with exact results, gradual underflow (denormals are neither flushed to zero nor lost), NaN and infinity behaviour, and the register check of LLR-AZOS-CBT-012. Each check shall pass only when every result equals its known answer.
 
-- Function: [`cpu_check`](../../kernel/src/azos_cbit.c#L345)
+- Function: [`cpu_check`](../../kernel/src/azos_cbit.c#L371)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1251)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
 
 ### LLR-AZOS-CBT-014
 
 A processor step shall run checks 1 to AZOS_CBIT_CPU_CHECKS of LLR-AZOS-CBT-013, treat the check chosen by azos_cbit_cpu_inject (if any) as failed and then forget that choice, and close a cycle. A failed check shall be a CBIT failure and be reported as AZOS_ERR_HARDWARE at module level with fault AZOS_FLT_CBIT_CPU and the number of the first failed check as detail.
 
-- Function: [`cpu_step`](../../kernel/src/azos_cbit.c#L442)
+- Function: [`cpu_step`](../../kernel/src/azos_cbit.c#L477)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1251)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
 
 ### LLR-AZOS-CBT-015
 
 A timer step shall read the port's reference clock and the AZOS time. The first step shall only keep them as the reference point. Each later step shall compare the AZOS time elapsed since the reference point with the reference clock time elapsed; a difference larger than AZOS_CBIT_TIMER_TOL_US shall be a CBIT failure and be reported as AZOS_ERR_HARDWARE at module level with fault AZOS_FLT_CBIT_TIMER and the difference (AZOS time minus reference, saturated to 32 bits) as detail. The step shall then keep the new readings as the reference point and close a cycle.
 
-- Function: [`timer_step`](../../kernel/src/azos_cbit.c#L473)
+- Function: [`timer_step`](../../kernel/src/azos_cbit.c#L508)
 - Parent HLRs: [HLR-AZOS-042](SRS-HLR.md#hlr-azos-042-cbit-timer-cross-check)
-- Verified by: [`cbit_timer_finds_a_stalled_clock`](../../tests/unit/test_azos_os.c#L1282)
+- Verified by: [`cbit_timer_finds_a_stalled_clock`](../../tests/unit/test_azos_os.c#L1309)
 
 ### LLR-AZOS-CBT-016
 
 At each watchdog service AZOS shall record the AZOS time and, from the second service on, the interval since the previous one.
 
-- Function: [`azos_cbit_wdg_serviced`](../../kernel/src/azos_cbit.c#L505)
+- Function: [`azos_cbit_wdg_serviced`](../../kernel/src/azos_cbit.c#L540)
 - Parent HLRs: [HLR-AZOS-045](SRS-HLR.md#hlr-azos-045-cbit-watchdog)
-- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1308)
+- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335)
 
 ### LLR-AZOS-CBT-017
 
 A watchdog step shall fail when, after at least two services, the last interval between services is below AZOS_CBIT_WDG_MIN_US or above AZOS_CBIT_WDG_MAX_US (detail: the interval); when the AZOS time since the last service (since start before the first) is above AZOS_CBIT_WDG_MAX_US (detail: that age); or when the port reports that the watchdog itself has not been serviced for more than AZOS_CBIT_WDG_MAX_US (detail: the port's age). A failure shall be a CBIT failure recorded with fault AZOS_FLT_CBIT_WDG at module level, without a health-monitor action (the watchdog acts). The step shall close a cycle.
 
-- Function: [`wdg_step`](../../kernel/src/azos_cbit.c#L529)
+- Function: [`wdg_step`](../../kernel/src/azos_cbit.c#L564)
 - Parent HLRs: [HLR-AZOS-045](SRS-HLR.md#hlr-azos-045-cbit-watchdog)
-- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1308)
+- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335)
 
 ### LLR-AZOS-CBT-018
 
 A stack step shall fail for each process with a stack budget whose stack high-water mark is above the budget, recording fault AZOS_FLT_CBIT_STACK attributed to the process (detail: its index) without a health-monitor action (the release that used the stack was reported already).
 
-- Function: [`stack_step`](../../kernel/src/azos_cbit.c#L573)
+- Function: [`stack_step`](../../kernel/src/azos_cbit.c#L608)
 - Parent HLRs: [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words)
-- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1348)
+- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1375)
 
 ### LLR-AZOS-CBT-019
 
 It shall also fail when a guard word at the start or end of the AZOS instance differs from AZOS_GUARD_PATTERN, reporting AZOS_ERR_STACK at module level with fault AZOS_FLT_CBIT_STACK and detail AZOS_FLT_DETAIL_GUARD (start) or AZOS_FLT_DETAIL_GUARD + 1 (end). The step shall close a cycle.
 
-- Function: [`stack_step`](../../kernel/src/azos_cbit.c#L573)
+- Function: [`stack_step`](../../kernel/src/azos_cbit.c#L608)
 - Parent HLRs: [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words)
-- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1348)
+- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1375)
 
 ### LLR-AZOS-CBT-020
 
 A trap step shall read the port's trap count. The first step shall only keep it. A later count above the one kept shall be a CBIT failure and be reported as AZOS_ERR_HARDWARE at module level with fault AZOS_FLT_CBIT_TRAP and the number of new traps as detail. The step shall keep the count and close a cycle.
 
-- Function: [`trap_step`](../../kernel/src/azos_cbit.c#L607)
+- Function: [`trap_step`](../../kernel/src/azos_cbit.c#L642)
 - Parent HLRs: [HLR-AZOS-048](SRS-HLR.md#hlr-azos-048-cbit-traps)
-- Verified by: [`cbit_trap_counter`](../../tests/unit/test_azos_os.c#L1381)
+- Verified by: [`cbit_trap_counter`](../../tests/unit/test_azos_os.c#L1408)
 
 ### LLR-AZOS-CBT-021
 
 At initialisation every test shall get its period (AZOS_CBIT_PERIOD_*), the verdict NOT_RUN when the configuration selects it and the port has what it needs (CODE: a code image; TIMER: a reference clock; TRAP: a trap count) and UNAVAILABLE otherwise, and its coverage: bytes of all RAM areas, of the code image and of the configuration tables; AZOS_CBIT_CPU_CHECKS checks; one check for TIMER, WDG and TRAP; the number of processes plus two guard words for STACK.
 
-- Function: [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L638)
+- Function: [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests), [HLR-AZOS-042](SRS-HLR.md#hlr-azos-042-cbit-timer-cross-check), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words), [HLR-AZOS-048](SRS-HLR.md#hlr-azos-048-cbit-traps)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1097)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
 
 ### LLR-AZOS-CBT-022
 
 At initialisation the CRC-32 of the whole code image given by the port shall be taken as the code reference, and both guard words of the instance shall be set to AZOS_GUARD_PATTERN.
 
-- Function: [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L638)
+- Function: [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests), [HLR-AZOS-042](SRS-HLR.md#hlr-azos-042-cbit-timer-cross-check), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words), [HLR-AZOS-048](SRS-HLR.md#hlr-azos-048-cbit-traps)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1097)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
 
 ### LLR-AZOS-CBT-023
 
 A test shall be due when it has not run yet or when at least its period of ticks has passed since its last step.
 
-- Function: [`due`](../../kernel/src/azos_cbit.c#L695)
+- Function: [`due`](../../kernel/src/azos_cbit.c#L730)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1097)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
 
 ### LLR-AZOS-CBT-024
 
 Each CBIT step shall consider the tests in turn, starting after the test stepped last, and step the first one that is selected, not UNAVAILABLE and due, then count a run and record the AZOS time of the step for it.
 
-- Function: [`azos_cbit_step`](../../kernel/src/azos_cbit.c#L710)
+- Function: [`azos_cbit_step`](../../kernel/src/azos_cbit.c#L745)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1097)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
 
 ### LLR-AZOS-CBT-025
 
-azos_cbit_result shall return AZOS_E_PARAM for a NULL argument, an uninitialised instance or a test not below AZOS_CBIT_COUNT, and otherwise copy the test's result.
+azos_cbit_result shall return AZOS_E_PARAM for a NULL argument, an uninitialised instance or a test not below AZOS_CBIT_COUNT, recording fault AZOS_FLT_CBIT_RESULT_PARAM (detail: the test; LLR-AZOS-FLT-040), and otherwise copy the test's result.
 
-- Function: [`azos_cbit_result`](../../kernel/src/azos_cbit.c#L762)
+- Function: [`azos_cbit_result`](../../kernel/src/azos_cbit.c#L798)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1097)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
 
 ### LLR-AZOS-CBT-026
 
 azos_cbit_name shall return the test's name, or "?" for a test not below AZOS_CBIT_COUNT.
 
-- Function: [`azos_cbit_name`](../../kernel/src/azos_cbit.c#L780)
+- Function: [`azos_cbit_name`](../../kernel/src/azos_cbit.c#L817)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1097)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
 
 ### LLR-AZOS-CBT-027
 
-azos_cbit_cpu_inject shall return AZOS_E_PARAM for a NULL or uninitialised instance or a check outside 1 to AZOS_CBIT_CPU_CHECKS, and otherwise make that check fail at the next processor step only.
+azos_cbit_cpu_inject shall return AZOS_E_PARAM for a NULL or uninitialised instance or a check outside 1 to AZOS_CBIT_CPU_CHECKS, recording fault AZOS_FLT_CBIT_INJECT_PARAM (detail: the check), and otherwise make that check fail at the next processor step only.
 
-- Function: [`azos_cbit_cpu_inject`](../../kernel/src/azos_cbit.c#L793)
+- Function: [`azos_cbit_cpu_inject`](../../kernel/src/azos_cbit.c#L831)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1251)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
 
 ## kernel/src/azos_core.c
 
@@ -513,27 +527,43 @@ The configuration check shall reject a configuration whose format is not AZOS_CO
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-050](SRS-HLR.md#hlr-azos-050-identification)
 - Verified by: [`identification`](../../tests/unit/test_azos_os.c#L641)
 
+### LLR-AZOS-CFG-415
+
+The configuration check shall run the format, partition, process, table, schedule, region and fault catalogue checks in this order, stop at the first that fails and give its number (1 to 7), or 0 when every check passes.
+
+- Function: [`config_check`](../../kernel/src/azos_core.c#L171)
+- Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation)
+- Verified by: *no test yet*
+
 ### LLR-AZOS-CFG-001
 
-azos_init shall return AZOS_E_PARAM when the instance, configuration or port is NULL, or when the port lacks an execution clock, watchdog or reset service.
+azos_init shall return AZOS_E_PARAM when the instance, configuration or port is NULL, or when the port lacks an execution clock, watchdog or reset service. With an instance and a configuration given, it shall first clear the instance, set it to UNINIT with no partition and no process running, and record fault AZOS_FLT_INIT_PORT for a refused port (LLR-AZOS-CFG-416).
 
-- Function: [`azos_init`](../../kernel/src/azos_core.c#L172)
+- Function: [`azos_init`](../../kernel/src/azos_core.c#L222)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-018](SRS-HLR.md#hlr-azos-018-static-resource-allocation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
 - Verified by: [`init_checks_arguments`](../../tests/unit/test_azos.c#L156)
 
 ### LLR-AZOS-CFG-002
 
-azos_init shall return AZOS_E_CONFIG and leave the instance in state UNINIT when any configuration check fails.
+azos_init shall return AZOS_E_CONFIG, record fault AZOS_FLT_INIT_CONFIG (detail: number of the failed check, LLR-AZOS-CFG-415; LLR-AZOS-CFG-416) and leave the instance in state UNINIT when any configuration check fails.
 
-- Function: [`azos_init`](../../kernel/src/azos_core.c#L172)
+- Function: [`azos_init`](../../kernel/src/azos_core.c#L222)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-018](SRS-HLR.md#hlr-azos-018-static-resource-allocation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
 - Verified by: [`init_checks_arguments`](../../tests/unit/test_azos.c#L156)
+
+### LLR-AZOS-CFG-416
+
+A refusal of azos_init shall be recorded in the cleared instance with the configuration given, for the catalogue and module identity only, and the instance left without a configuration, so that azos_fault_read gives the record.
+
+- Function: [`azos_init`](../../kernel/src/azos_core.c#L222)
+- Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-018](SRS-HLR.md#hlr-azos-018-static-resource-allocation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
+- Verified by: *no test yet*
 
 ### LLR-AZOS-CFG-011
 
 On success azos_init shall clear the instance, lay out the port buffers, enable every process, set every partition to IDLE, record the CRC-32 of the configuration tables and set the state to READY.
 
-- Function: [`azos_init`](../../kernel/src/azos_core.c#L172)
+- Function: [`azos_init`](../../kernel/src/azos_core.c#L222)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-018](SRS-HLR.md#hlr-azos-018-static-resource-allocation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
 - Verified by: [`init_checks_arguments`](../../tests/unit/test_azos.c#L156)
 
@@ -541,7 +571,7 @@ On success azos_init shall clear the instance, lay out the port buffers, enable 
 
 On success azos_init shall make the initial schedule active with no change pending, mark the MPU as set for no partition, prepare the CBIT tests (LLR-AZOS-CBT-021, LLR-AZOS-CBT-022) and open the fault log (LLR-AZOS-FLT-031, LLR-AZOS-FLT-032).
 
-- Function: [`azos_init`](../../kernel/src/azos_core.c#L172)
+- Function: [`azos_init`](../../kernel/src/azos_core.c#L222)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-018](SRS-HLR.md#hlr-azos-018-static-resource-allocation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
 - Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
 
@@ -549,7 +579,7 @@ On success azos_init shall make the initial schedule active with no change pendi
 
 bit_count shall return the number of set bits of its argument.
 
-- Function: [`bit_count`](../../kernel/src/azos_core.c#L217)
+- Function: [`bit_count`](../../kernel/src/azos_core.c#L279)
 - Parent HLRs: [HLR-AZOS-014](SRS-HLR.md#hlr-azos-014-watchdog-and-release-sequence-monitoring)
 - Verified by: [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493)
 
@@ -557,7 +587,7 @@ bit_count shall return the number of set bits of its argument.
 
 A process shall be due in major frame k only when k modulo its major period equals its major phase.
 
-- Function: [`major_due`](../../kernel/src/azos_core.c#L235)
+- Function: [`major_due`](../../kernel/src/azos_core.c#L297)
 - Parent HLRs: [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling)
 - Verified by: [`multirate_major_period`](../../tests/unit/test_azos.c#L273)
 
@@ -565,15 +595,15 @@ A process shall be due in major frame k only when k modulo its major period equa
 
 At the start of each major frame AZOS shall set, for every process, the number of releases expected in that major frame (the number of minor frames in its mask when the process is due and in the active schedule, else zero) and clear its completed count.
 
-- Function: [`begin_major`](../../kernel/src/azos_core.c#L249)
+- Function: [`begin_major`](../../kernel/src/azos_core.c#L311)
 - Parent HLRs: [HLR-AZOS-014](SRS-HLR.md#hlr-azos-014-watchdog-and-release-sequence-monitoring), [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change)
 - Verified by: [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493)
 
 ### LLR-AZOS-SCH-001
 
-azos_start shall return AZOS_E_PARAM for a NULL instance and AZOS_E_STATE unless the instance is READY.
+azos_start shall return AZOS_E_PARAM for a NULL instance and AZOS_E_STATE, recording fault AZOS_FLT_START_STATE (detail: the state), unless the instance is READY.
 
-- Function: [`azos_start`](../../kernel/src/azos_core.c#L273)
+- Function: [`azos_start`](../../kernel/src/azos_core.c#L336)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-008](SRS-HLR.md#hlr-azos-008-partition-start-restart-and-stop), [HLR-AZOS-036](SRS-HLR.md#hlr-azos-036-memory-protection-unit-hook)
 - Verified by: [`start_cold_starts_partitions`](../../tests/unit/test_azos.c#L237)
 
@@ -581,7 +611,7 @@ azos_start shall return AZOS_E_PARAM for a NULL instance and AZOS_E_STATE unless
 
 azos_start shall cold-start every partition in table order, then prepare major frame 0 and set the state to RUNNING at tick 0 of minor frame 0.
 
-- Function: [`azos_start`](../../kernel/src/azos_core.c#L273)
+- Function: [`azos_start`](../../kernel/src/azos_core.c#L336)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-008](SRS-HLR.md#hlr-azos-008-partition-start-restart-and-stop), [HLR-AZOS-036](SRS-HLR.md#hlr-azos-036-memory-protection-unit-hook)
 - Verified by: [`start_cold_starts_partitions`](../../tests/unit/test_azos.c#L237)
 
@@ -589,7 +619,7 @@ azos_start shall cold-start every partition in table order, then prepare major f
 
 Before the partitions are started, azos_start shall call the port's MPU service (when present) for AZOS_NO_PARTITION, so that no partition's regions are enabled until a partition is entered.
 
-- Function: [`azos_start`](../../kernel/src/azos_core.c#L273)
+- Function: [`azos_start`](../../kernel/src/azos_core.c#L336)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-008](SRS-HLR.md#hlr-azos-008-partition-start-restart-and-stop), [HLR-AZOS-036](SRS-HLR.md#hlr-azos-036-memory-protection-unit-hook)
 - Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
 
@@ -597,7 +627,7 @@ Before the partitions are started, azos_start shall call the port's MPU service 
 
 azos_tick_isr shall do nothing unless the instance is RUNNING.
 
-- Function: [`azos_tick_isr`](../../kernel/src/azos_core.c#L311)
+- Function: [`azos_tick_isr`](../../kernel/src/azos_core.c#L375)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-007](SRS-HLR.md#hlr-azos-007-frame-overrun-detection)
 - Verified by: [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255)
 
@@ -605,7 +635,7 @@ azos_tick_isr shall do nothing unless the instance is RUNNING.
 
 azos_tick_isr shall report AZOS_ERR_FRAME_OVERRUN (fault AZOS_FLT_FRAME_OVERRUN) to the health monitor when the previous tick's work is still running or not yet started.
 
-- Function: [`azos_tick_isr`](../../kernel/src/azos_core.c#L311)
+- Function: [`azos_tick_isr`](../../kernel/src/azos_core.c#L375)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-007](SRS-HLR.md#hlr-azos-007-frame-overrun-detection)
 - Verified by: [`frame_overrun_detected`](../../tests/unit/test_azos.c#L315)
 
@@ -613,7 +643,7 @@ azos_tick_isr shall report AZOS_ERR_FRAME_OVERRUN (fault AZOS_FLT_FRAME_OVERRUN)
 
 azos_tick_isr shall add one to the count of pending ticks.
 
-- Function: [`azos_tick_isr`](../../kernel/src/azos_core.c#L311)
+- Function: [`azos_tick_isr`](../../kernel/src/azos_core.c#L375)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-007](SRS-HLR.md#hlr-azos-007-frame-overrun-detection)
 - Verified by: [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255)
 
@@ -621,7 +651,7 @@ azos_tick_isr shall add one to the count of pending ticks.
 
 The stack check shall record the bytes used as the process's last stack use and keep the largest value as its stack high-water mark.
 
-- Function: [`check_stack`](../../kernel/src/azos_core.c#L333)
+- Function: [`check_stack`](../../kernel/src/azos_core.c#L397)
 - Parent HLRs: [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring)
 - Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
 
@@ -629,7 +659,7 @@ The stack check shall record the bytes used as the process's last stack use and 
 
 When the process has a stack budget and the release used more bytes than the budget, the stack check shall report AZOS_ERR_STACK (fault AZOS_FLT_STACK) attributed to the process and its partition, with the bytes used as detail.
 
-- Function: [`check_stack`](../../kernel/src/azos_core.c#L333)
+- Function: [`check_stack`](../../kernel/src/azos_core.c#L397)
 - Parent HLRs: [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring)
 - Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
 
@@ -637,7 +667,7 @@ When the process has a stack budget and the release used more bytes than the bud
 
 For the current tick AZOS shall release, in schedule-table order, every enabled process of the active schedule whose tick equals the current tick, whose minor mask includes the current minor frame, which is due in the current major frame, and whose partition is NORMAL.
 
-- Function: [`release_processes`](../../kernel/src/azos_core.c#L369)
+- Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
 - Verified by: [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255)
 
@@ -645,7 +675,7 @@ For the current tick AZOS shall release, in schedule-table order, every enabled 
 
 While a process runs, AZOS shall set its partition and index as the partition context (LLR-AZOS-MEM-007), and clear the context when it returns.
 
-- Function: [`release_processes`](../../kernel/src/azos_core.c#L369)
+- Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
 - Verified by: [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645)
 
@@ -653,7 +683,7 @@ While a process runs, AZOS shall set its partition and index as the partition co
 
 After each release AZOS shall add one to the release and completed-in-major counts, record the last, largest and smallest execution time, add the execution time to the process's total and to its partition's busy time.
 
-- Function: [`release_processes`](../../kernel/src/azos_core.c#L369)
+- Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
 - Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616)
 
@@ -661,15 +691,15 @@ After each release AZOS shall add one to the release and completed-in-major coun
 
 When a release takes longer than its budget AZOS shall count an overrun and report AZOS_ERR_BUDGET (fault AZOS_FLT_BUDGET) with the execution time as detail. Execution times shall be read from the port's execution clock.
 
-- Function: [`release_processes`](../../kernel/src/azos_core.c#L369)
+- Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1577)
+- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1604)
 
 ### LLR-AZOS-STK-001
 
 When the port provides both stack services, AZOS shall have the port paint the process's stack budget plus AZOS_STACK_GUARD_BYTES (or its default window for a process without a budget) after entering the process's partition context and before reading the start time, read the stack bytes used after reading the end time, and pass them to the stack check of LLR-AZOS-STK-002.
 
-- Function: [`release_processes`](../../kernel/src/azos_core.c#L369)
+- Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
 - Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
 
@@ -677,7 +707,7 @@ When the port provides both stack services, AZOS shall have the port paint the p
 
 After the time-triggered releases of a tick, AZOS shall call, in the partition context of their partition, the step function of the slack processes of the active schedule whose partition is NORMAL, round robin starting after the last one called, each at most once per tick, and add each step's execution time to its partition's busy time.
 
-- Function: [`run_slack`](../../kernel/src/azos_core.c#L436)
+- Function: [`run_slack`](../../kernel/src/azos_core.c#L500)
 - Parent HLRs: [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
 - Verified by: [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524)
 
@@ -685,7 +715,7 @@ After the time-triggered releases of a tick, AZOS shall call, in the partition c
 
 AZOS shall call no further slack step in a tick once the time since the start of the tick's work reaches AZOS_SLACK_LIMIT_US.
 
-- Function: [`run_slack`](../../kernel/src/azos_core.c#L436)
+- Function: [`run_slack`](../../kernel/src/azos_core.c#L500)
 - Parent HLRs: [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
 - Verified by: [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524)
 
@@ -693,23 +723,23 @@ AZOS shall call no further slack step in a tick once the time since the start of
 
 After the slack processes, when the configuration selects CBIT tests and the time since the start of the tick's work is below AZOS_SLACK_LIMIT_US, AZOS shall run one CBIT step (LLR-AZOS-CBT-024).
 
-- Function: [`run_slack`](../../kernel/src/azos_core.c#L436)
+- Function: [`run_slack`](../../kernel/src/azos_core.c#L500)
 - Parent HLRs: [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1097)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
 
 ### LLR-AZOS-SLK-404
 
 Then, when the time since the start of the tick's work is still below AZOS_SLACK_LIMIT_US, AZOS shall run one NVM step of the fault log (LLR-AZOS-FLT-035).
 
-- Function: [`run_slack`](../../kernel/src/azos_core.c#L436)
+- Function: [`run_slack`](../../kernel/src/azos_core.c#L500)
 - Parent HLRs: [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L955)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
 
 ### LLR-AZOS-WDG-002
 
 At the end of each major frame AZOS shall compare, for every critical process, the releases completed with the releases expected; for each shortfall it shall count a missed frame and report AZOS_ERR_SEQUENCE (fault AZOS_FLT_SEQUENCE).
 
-- Function: [`end_major`](../../kernel/src/azos_core.c#L482)
+- Function: [`end_major`](../../kernel/src/azos_core.c#L546)
 - Parent HLRs: [HLR-AZOS-014](SRS-HLR.md#hlr-azos-014-watchdog-and-release-sequence-monitoring), [HLR-AZOS-045](SRS-HLR.md#hlr-azos-045-cbit-watchdog)
 - Verified by: [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493)
 
@@ -717,15 +747,15 @@ At the end of each major frame AZOS shall compare, for every critical process, t
 
 AZOS shall service the watchdog through the port at the end of a major frame only when no critical process had a shortfall in that frame, and record the service for the CBIT watchdog test (LLR-AZOS-CBT-016).
 
-- Function: [`end_major`](../../kernel/src/azos_core.c#L482)
+- Function: [`end_major`](../../kernel/src/azos_core.c#L546)
 - Parent HLRs: [HLR-AZOS-014](SRS-HLR.md#hlr-azos-014-watchdog-and-release-sequence-monitoring), [HLR-AZOS-045](SRS-HLR.md#hlr-azos-045-cbit-watchdog)
-- Verified by: [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493), [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1308)
+- Verified by: [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493), [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335)
 
 ### LLR-AZOS-STA-406
 
 At the end of each major frame AZOS shall record, for every partition, its busy time in that frame as a share of the major frame in tenths of a percent, keep the largest such share, and clear the busy time.
 
-- Function: [`account_major`](../../kernel/src/azos_core.c#L512)
+- Function: [`account_major`](../../kernel/src/azos_core.c#L576)
 - Parent HLRs: [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time)
 - Verified by: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616)
 
@@ -733,7 +763,7 @@ At the end of each major frame AZOS shall record, for every partition, its busy 
 
 AZOS shall advance the tick index after each tick's work, wrap it to zero after AZOS_TICKS_PER_MINOR ticks and then advance the minor frame index.
 
-- Function: [`advance_time`](../../kernel/src/azos_core.c#L539)
+- Function: [`advance_time`](../../kernel/src/azos_core.c#L603)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time)
 - Verified by: [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255)
 
@@ -741,7 +771,7 @@ AZOS shall advance the tick index after each tick's work, wrap it to zero after 
 
 AZOS shall wrap the minor frame index to zero after AZOS_MINORS_PER_MAJOR minor frames, close the major frame, account the partitions' processor time, add one to the major frame count, apply a pending schedule change and prepare the next major frame.
 
-- Function: [`advance_time`](../../kernel/src/azos_core.c#L539)
+- Function: [`advance_time`](../../kernel/src/azos_core.c#L603)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time)
 - Verified by: [`multirate_major_period`](../../tests/unit/test_azos.c#L273)
 
@@ -749,7 +779,7 @@ AZOS shall wrap the minor frame index to zero after AZOS_MINORS_PER_MAJOR minor 
 
 At the end of each minor frame AZOS shall record that frame's busy time as a load in tenths of a percent and keep the largest such load.
 
-- Function: [`advance_time`](../../kernel/src/azos_core.c#L539)
+- Function: [`advance_time`](../../kernel/src/azos_core.c#L603)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time)
 - Verified by: [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543)
 
@@ -757,15 +787,15 @@ At the end of each minor frame AZOS shall record that frame's busy time as a loa
 
 When the port gives the tick age, at the end of each tick's work AZOS shall read it and, when it is above the port's frame deadline (AZOS_TICK_US when the port gives 0), count a missed deadline and report AZOS_ERR_FRAME_OVERRUN (fault AZOS_FLT_DEADLINE) with the tick age as detail.
 
-- Function: [`check_deadline`](../../kernel/src/azos_core.c#L576)
+- Function: [`check_deadline`](../../kernel/src/azos_core.c#L640)
 - Parent HLRs: [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1577)
+- Verified by: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1604)
 
 ### LLR-AZOS-SCH-007
 
 azos_dispatch shall do nothing unless the instance is RUNNING.
 
-- Function: [`azos_dispatch`](../../kernel/src/azos_core.c#L600)
+- Function: [`azos_dispatch`](../../kernel/src/azos_core.c#L664)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-007](SRS-HLR.md#hlr-azos-007-frame-overrun-detection), [HLR-AZOS-008](SRS-HLR.md#hlr-azos-008-partition-start-restart-and-stop), [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
 - Verified by: [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255)
 
@@ -773,7 +803,7 @@ azos_dispatch shall do nothing unless the instance is RUNNING.
 
 For each pending tick, azos_dispatch shall take one pending tick inside a critical section, mark the instance busy, release the due processes, run slack processes, apply pending partition restarts, add the elapsed time to the minor frame's busy time, check the frame deadline (LLR-AZOS-TIM-701), advance the time base and clear the busy mark.
 
-- Function: [`azos_dispatch`](../../kernel/src/azos_core.c#L600)
+- Function: [`azos_dispatch`](../../kernel/src/azos_core.c#L664)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-007](SRS-HLR.md#hlr-azos-007-frame-overrun-detection), [HLR-AZOS-008](SRS-HLR.md#hlr-azos-008-partition-start-restart-and-stop), [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
 - Verified by: [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255), [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334)
 
@@ -781,7 +811,7 @@ For each pending tick, azos_dispatch shall take one pending tick inside a critic
 
 azos_tick shall have the effect of azos_tick_isr followed by azos_dispatch.
 
-- Function: [`azos_tick`](../../kernel/src/azos_core.c#L637)
+- Function: [`azos_tick`](../../kernel/src/azos_core.c#L701)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release)
 - Verified by: [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255)
 
@@ -789,7 +819,7 @@ azos_tick shall have the effect of azos_tick_isr followed by azos_dispatch.
 
 azos_state shall return the instance state, or UNINIT for NULL.
 
-- Function: [`azos_state`](../../kernel/src/azos_core.c#L649)
+- Function: [`azos_state`](../../kernel/src/azos_core.c#L713)
 - Parent HLRs: [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics)
 - Verified by: [`init_checks_arguments`](../../tests/unit/test_azos.c#L156)
 
@@ -797,7 +827,7 @@ azos_state shall return the instance state, or UNINIT for NULL.
 
 azos_time_us shall return the number of completed ticks times AZOS_TICK_US, or zero for NULL.
 
-- Function: [`azos_time_us`](../../kernel/src/azos_core.c#L661)
+- Function: [`azos_time_us`](../../kernel/src/azos_core.c#L725)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base)
 - Verified by: [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412)
 
@@ -805,7 +835,7 @@ azos_time_us shall return the number of completed ticks times AZOS_TICK_US, or z
 
 azos_major_count shall return the major frame count, or zero for NULL.
 
-- Function: [`azos_major_count`](../../kernel/src/azos_core.c#L672)
+- Function: [`azos_major_count`](../../kernel/src/azos_core.c#L736)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base)
 - Verified by: [`multirate_major_period`](../../tests/unit/test_azos.c#L273)
 
@@ -813,7 +843,7 @@ azos_major_count shall return the major frame count, or zero for NULL.
 
 azos_minor_index shall return the current minor frame index, or zero for NULL.
 
-- Function: [`azos_minor_index`](../../kernel/src/azos_core.c#L684)
+- Function: [`azos_minor_index`](../../kernel/src/azos_core.c#L748)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base)
 - Verified by: [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645)
 
@@ -821,23 +851,23 @@ azos_minor_index shall return the current minor frame index, or zero for NULL.
 
 azos_tick_index shall return the current tick index, or zero for NULL.
 
-- Function: [`azos_tick_index`](../../kernel/src/azos_core.c#L695)
+- Function: [`azos_tick_index`](../../kernel/src/azos_core.c#L759)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base)
 - Verified by: [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645)
 
 ### LLR-AZOS-STA-004
 
-azos_process_stats shall return AZOS_E_PARAM for a NULL argument or an index not below the process count, and otherwise copy the process statistics.
+azos_process_stats shall return AZOS_E_PARAM for a NULL argument or an index not below the process count, recording fault AZOS_FLT_PROCESS_STATS (detail: the index), and otherwise copy the process statistics.
 
-- Function: [`azos_process_stats`](../../kernel/src/azos_core.c#L707)
+- Function: [`azos_process_stats`](../../kernel/src/azos_core.c#L772)
 - Parent HLRs: [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics)
 - Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
 
 ### LLR-AZOS-SCH-011
 
-azos_process_enable shall return AZOS_E_PARAM for a NULL instance or an invalid index, and AZOS_E_STATE when asked to disable a critical process.
+azos_process_enable shall return AZOS_E_PARAM for a NULL instance or an invalid index, recording fault AZOS_FLT_PROCESS_ENABLE, and AZOS_E_STATE when asked to disable a critical process, recording fault AZOS_FLT_PROCESS_CRITICAL (detail of both: the index).
 
-- Function: [`azos_process_enable`](../../kernel/src/azos_core.c#L727)
+- Function: [`azos_process_enable`](../../kernel/src/azos_core.c#L795)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-014](SRS-HLR.md#hlr-azos-014-watchdog-and-release-sequence-monitoring)
 - Verified by: [`process_enable_rules`](../../tests/unit/test_azos.c#L511)
 
@@ -845,7 +875,7 @@ azos_process_enable shall return AZOS_E_PARAM for a NULL instance or an invalid 
 
 Otherwise azos_process_enable shall set whether the process is released.
 
-- Function: [`azos_process_enable`](../../kernel/src/azos_core.c#L727)
+- Function: [`azos_process_enable`](../../kernel/src/azos_core.c#L795)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-014](SRS-HLR.md#hlr-azos-014-watchdog-and-release-sequence-monitoring)
 - Verified by: [`process_enable_rules`](../../tests/unit/test_azos.c#L511)
 
@@ -853,7 +883,7 @@ Otherwise azos_process_enable shall set whether the process is released.
 
 azos_current_partition shall return the running partition, or AZOS_NO_PARTITION when none runs or the instance is NULL.
 
-- Function: [`azos_current_partition`](../../kernel/src/azos_core.c#L747)
+- Function: [`azos_current_partition`](../../kernel/src/azos_core.c#L817)
 - Parent HLRs: [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control)
 - Verified by: [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645)
 
@@ -861,7 +891,7 @@ azos_current_partition shall return the running partition, or AZOS_NO_PARTITION 
 
 azos_utilisation_pct10 shall return the largest or the last minor frame load in tenths of a percent, or zero for NULL.
 
-- Function: [`azos_utilisation_pct10`](../../kernel/src/azos_core.c#L759)
+- Function: [`azos_utilisation_pct10`](../../kernel/src/azos_core.c#L829)
 - Parent HLRs: [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics)
 - Verified by: [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543)
 
@@ -869,7 +899,7 @@ azos_utilisation_pct10 shall return the largest or the last minor frame load in 
 
 azos_partition_cpu_pct10 shall return the partition's largest or last major-frame share in tenths of a percent, or zero for a NULL or uninitialised instance or an invalid index.
 
-- Function: [`azos_partition_cpu_pct10`](../../kernel/src/azos_core.c#L776)
+- Function: [`azos_partition_cpu_pct10`](../../kernel/src/azos_core.c#L846)
 - Parent HLRs: [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time)
 - Verified by: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616)
 
@@ -891,7 +921,7 @@ azos_fault_def shall return the kernel catalogue entry of the code, or else the 
 
 - Function: [`azos_fault_def`](../../kernel/src/azos_faults.c#L45)
 - Parent HLRs: [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L866)
+- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891)
 
 ### LLR-AZOS-FLT-003
 
@@ -899,7 +929,7 @@ The configuration check shall reject a module identity above AZOS_MAX_MODULE_ID,
 
 - Function: [`azos_faults_valid`](../../kernel/src/azos_faults.c#L75)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L866)
+- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891)
 
 ### LLR-AZOS-FLT-004
 
@@ -915,7 +945,7 @@ azos_fault_encode shall write the record's time, code, severity, a zero byte, so
 
 - Function: [`azos_fault_encode`](../../kernel/src/azos_faults.c#L125)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L726)
+- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739)
 
 ### LLR-AZOS-FLT-006
 
@@ -923,7 +953,7 @@ Decoding shall be the inverse of LLR-AZOS-FLT-005 and give a NULL function name.
 
 - Function: [`decode`](../../kernel/src/azos_faults.c#L146)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L726)
+- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739)
 
 ### LLR-AZOS-FLT-007
 
@@ -963,7 +993,7 @@ Storing a record shall write it after the newest record of the ring of AZOS_FAUL
 
 - Function: [`ring_put`](../../kernel/src/azos_faults.c#L239)
 - Parent HLRs: [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L801)
+- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L826)
 
 ### LLR-AZOS-FLT-012
 
@@ -971,7 +1001,7 @@ When appending a record overwrites the oldest one and the log overflow fault is 
 
 - Function: [`append`](../../kernel/src/azos_faults.c#L258)
 - Parent HLRs: [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L801)
+- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L826)
 
 ### LLR-AZOS-FLT-013
 
@@ -979,7 +1009,7 @@ The active-fault lookup shall return the entry holding the code and source, or N
 
 - Function: [`find_entry`](../../kernel/src/azos_faults.c#L281)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L757)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
 
 ### LLR-AZOS-FLT-014
 
@@ -987,7 +1017,7 @@ A new active-fault entry shall be the first free entry; when none is free, the c
 
 - Function: [`new_entry`](../../kernel/src/azos_faults.c#L302)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L831)
+- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856)
 
 ### LLR-AZOS-FLT-015
 
@@ -995,7 +1025,7 @@ When the code and source are active, a detection shall add one to the occurrence
 
 - Function: [`note`](../../kernel/src/azos_faults.c#L338)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L757)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
 
 ### LLR-AZOS-FLT-016
 
@@ -1003,7 +1033,7 @@ Otherwise the detection shall make the entry active (taking a new entry of LLR-A
 
 - Function: [`note`](../../kernel/src/azos_faults.c#L338)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L757)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
 
 ### LLR-AZOS-FLT-017
 
@@ -1011,7 +1041,7 @@ When no entry can be taken, the detection shall still be appended and, unless th
 
 - Function: [`note`](../../kernel/src/azos_faults.c#L338)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L831)
+- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856)
 
 ### LLR-AZOS-FLT-018
 
@@ -1035,7 +1065,7 @@ For a code that no catalogue has (code 0 included), it shall also note an AZOS_F
 
 - Function: [`azos_fault_at`](../../kernel/src/azos_faults.c#L396)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L866)
+- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891)
 
 ### LLR-AZOS-FLT-021
 
@@ -1045,19 +1075,27 @@ azos_fault_raise shall return false for a NULL instance, and otherwise apply azo
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
 - Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
 
+### LLR-AZOS-FLT-040
+
+azos_fault_raise_ro shall return false for a NULL instance or one whose own pointer does not designate it (an instance azos_init has not set up, or a copy), and otherwise apply azos_fault_raise to the instance through its own pointer.
+
+- Function: [`azos_fault_raise_ro`](../../kernel/src/azos_faults.c#L442)
+- Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+
 ### LLR-AZOS-FLT-022
 
 azos_fault_count shall return the number of records ever written, or zero for NULL.
 
-- Function: [`azos_fault_count`](../../kernel/src/azos_faults.c#L438)
+- Function: [`azos_fault_count`](../../kernel/src/azos_faults.c#L459)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
 - Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
 
 ### LLR-AZOS-FLT-023
 
-azos_fault_read shall return AZOS_E_PARAM for a NULL argument or an age not below the number of records held; otherwise it shall copy the record written age records before the newest and return AZOS_E_CRC when its CRC does not match its contents, else AZOS_OK.
+azos_fault_read shall return AZOS_E_PARAM for a NULL argument, recording fault AZOS_FLT_LOG_READ_PARAM, or an age not below the number of records held, recording fault AZOS_FLT_LOG_READ_AGE; otherwise it shall copy the record written age records before the newest and return AZOS_E_CRC when its CRC does not match its contents, recording fault AZOS_FLT_LOG_RECORD_CRC, else AZOS_OK (detail of each: the age; LLR-AZOS-FLT-040).
 
-- Function: [`azos_fault_read`](../../kernel/src/azos_faults.c#L452)
+- Function: [`azos_fault_read`](../../kernel/src/azos_faults.c#L475)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
 - Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
 
@@ -1065,129 +1103,129 @@ azos_fault_read shall return AZOS_E_PARAM for a NULL argument or an age not belo
 
 azos_fault_status shall return AZOS_E_PARAM for a NULL argument, and otherwise give the records written and held, overflows, repeats, the number of active faults (table entries plus the active overflow and table-full faults) and their highest severity, and the NVM depth, records written, records pending, write errors and records lost.
 
-- Function: [`azos_fault_status`](../../kernel/src/azos_faults.c#L482)
+- Function: [`azos_fault_status`](../../kernel/src/azos_faults.c#L508)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L757)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
 
 ### LLR-AZOS-FLT-025
 
 azos_fault_active_read shall return AZOS_E_PARAM for a NULL argument or an index not below AZOS_FAULT_ACTIVE_MAX, AZOS_E_EMPTY for a free entry, and otherwise copy the entry.
 
-- Function: [`azos_fault_active_read`](../../kernel/src/azos_faults.c#L522)
+- Function: [`azos_fault_active_read`](../../kernel/src/azos_faults.c#L549)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L757)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
 
 ### LLR-AZOS-FLT-026
 
 Clearing and erasing faults shall be allowed outside any partition and to the partitions named in the configuration's fault authority, and refused to others.
 
-- Function: [`may_clear`](../../kernel/src/azos_faults.c#L542)
+- Function: [`may_clear`](../../kernel/src/azos_faults.c#L570)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L757)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
 
 ### LLR-AZOS-FLT-027
 
-azos_fault_clear shall return AZOS_E_PARAM for a NULL or uninitialised instance and AZOS_E_ACCESS for a caller without fault authority.
+azos_fault_clear shall return AZOS_E_PARAM for a NULL or uninitialised instance and AZOS_E_ACCESS for a caller without fault authority, recording fault AZOS_FLT_LOG_CLEAR_ACCESS (detail: the code).
 
-- Function: [`azos_fault_clear`](../../kernel/src/azos_faults.c#L560)
+- Function: [`azos_fault_clear`](../../kernel/src/azos_faults.c#L590)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L757)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
 
 ### LLR-AZOS-FLT-028
 
-For AZOS_FLT_LOG_OVERFLOW or AZOS_FLT_ACTIVE_FULL (any source) it shall make that fault inactive; for another code it shall return AZOS_E_PARAM when no entry holds the code and source, and otherwise make the entry inactive, keeping its occurrence count. Clearing any fault shall also make the table-full fault inactive.
+For AZOS_FLT_LOG_OVERFLOW or AZOS_FLT_ACTIVE_FULL (any source) it shall make that fault inactive; for another code it shall return AZOS_E_PARAM when no entry holds the code and source, recording fault AZOS_FLT_LOG_CLEAR_UNKNOWN (detail: the code), and otherwise make the entry inactive, keeping its occurrence count. Clearing any fault shall also make the table-full fault inactive.
 
-- Function: [`azos_fault_clear`](../../kernel/src/azos_faults.c#L560)
+- Function: [`azos_fault_clear`](../../kernel/src/azos_faults.c#L590)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L757)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
 
 ### LLR-AZOS-FLT-029
 
-azos_fault_clear_all shall return the errors of LLR-AZOS-FLT-027 and otherwise make every fault inactive, keeping the occurrence counts.
+azos_fault_clear_all shall return the errors of LLR-AZOS-FLT-027, with fault AZOS_FLT_LOG_CLEAR_ALL_ACCESS recorded for a caller without fault authority, and otherwise make every fault inactive, keeping the occurrence counts.
 
-- Function: [`azos_fault_clear_all`](../../kernel/src/azos_faults.c#L593)
+- Function: [`azos_fault_clear_all`](../../kernel/src/azos_faults.c#L626)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L757)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
 
 ### LLR-AZOS-FLT-030
 
 The NVM header shall hold, little-endian, AZOS_FAULT_NVM_MAGIC, AZOS_FAULT_NVM_FORMAT, the depth, the records ever written, a zero half-word and the CRC-16 of the bytes before it, and be written at offset 0.
 
-- Function: [`nvm_header_write`](../../kernel/src/azos_faults.c#L620)
+- Function: [`nvm_header_write`](../../kernel/src/azos_faults.c#L654)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L955)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
 
 ### LLR-AZOS-FLT-031
 
 At initialisation the NVM depth shall be zero when the port lacks an NVM read or write service or gives fewer bytes than one header and one record, and otherwise the number of whole records after the header, at most AZOS_FAULT_NVM_DEPTH_MAX.
 
-- Function: [`azos_fault_init`](../../kernel/src/azos_faults.c#L644)
+- Function: [`azos_fault_init`](../../kernel/src/azos_faults.c#L678)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L955)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
 
 ### LLR-AZOS-FLT-032
 
 When the NVM header can be read and has the magic number, format, depth and a matching CRC, the fault log shall continue after the records it says were written; otherwise it shall start with no record and write a new header.
 
-- Function: [`azos_fault_init`](../../kernel/src/azos_faults.c#L644)
+- Function: [`azos_fault_init`](../../kernel/src/azos_faults.c#L678)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L955)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
 
 ### LLR-AZOS-FLT-033
 
 When more records are pending than the RAM log holds, the fault log shall count the overwritten ones as lost, continue with the oldest record held and note an AZOS_FLT_NVM_LOST detection, attributed to the module, whose detail is the records lost so far.
 
-- Function: [`nvm_put`](../../kernel/src/azos_faults.c#L686)
+- Function: [`nvm_put`](../../kernel/src/azos_faults.c#L720)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1040)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
 
 ### LLR-AZOS-FLT-034
 
 It shall then write the oldest pending record, encoded with its stored CRC (LLR-AZOS-FLT-005), to the NVM slot after the newest one (slot = records written modulo the depth) and the header with one more record written. When both writes succeed the record shall stop being pending; otherwise it shall stay pending, a write error shall be counted and an AZOS_FLT_NVM_WRITE detection noted whose detail is the slot's offset.
 
-- Function: [`nvm_put`](../../kernel/src/azos_faults.c#L686)
+- Function: [`nvm_put`](../../kernel/src/azos_faults.c#L720)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1040)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
 
 ### LLR-AZOS-FLT-035
 
 Each NVM step shall write at most one pending record (LLR-AZOS-FLT-033, LLR-AZOS-FLT-034) and do nothing when the NVM depth is zero or no record is pending.
 
-- Function: [`azos_fault_nvm_step`](../../kernel/src/azos_faults.c#L730)
+- Function: [`azos_fault_nvm_step`](../../kernel/src/azos_faults.c#L764)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L955)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
 
 ### LLR-AZOS-FLT-036
 
-azos_fault_flush shall return AZOS_E_PARAM for a NULL or uninitialised instance and AZOS_E_STATE when the NVM depth is zero; otherwise it shall write pending records until none is pending, a write fails or AZOS_FAULT_LOG_DEPTH + 2 writes were tried, and return AZOS_OK when none is pending, else AZOS_E_STATE.
+azos_fault_flush shall return AZOS_E_PARAM for a NULL or uninitialised instance and AZOS_E_STATE when the NVM depth is zero, recording fault AZOS_FLT_LOG_FLUSH_NO_NVM; otherwise it shall write pending records until none is pending, a write fails or AZOS_FAULT_FLUSH_MAX writes were tried, and return AZOS_OK when none is pending, else record fault AZOS_FLT_LOG_FLUSH_INCOMPLETE (detail: records pending) and return AZOS_E_STATE.
 
-- Function: [`azos_fault_flush`](../../kernel/src/azos_faults.c#L746)
+- Function: [`azos_fault_flush`](../../kernel/src/azos_faults.c#L782)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1040)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
 
 ### LLR-AZOS-FLT-037
 
-azos_fault_erase shall return the errors of LLR-AZOS-FLT-027 and otherwise empty the RAM log and the active-fault table, clear its counters and, when there is NVM, write a header with no record written (counting a write error when that fails).
+azos_fault_erase shall return the errors of LLR-AZOS-FLT-027, with fault AZOS_FLT_LOG_ERASE_ACCESS recorded for a caller without fault authority, and otherwise empty the RAM log and the active-fault table, clear its counters and, when there is NVM, write a header with no record written (counting a write error when that fails).
 
-- Function: [`azos_fault_erase`](../../kernel/src/azos_faults.c#L777)
+- Function: [`azos_fault_erase`](../../kernel/src/azos_faults.c#L817)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1040)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
 
 ### LLR-AZOS-FLT-038
 
 azos_fault_nvm_count shall return the smaller of the records ever written to NVM and the NVM depth, or zero for NULL.
 
-- Function: [`azos_fault_nvm_count`](../../kernel/src/azos_faults.c#L818)
+- Function: [`azos_fault_nvm_count`](../../kernel/src/azos_faults.c#L859)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L955)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
 
 ### LLR-AZOS-FLT-039
 
-azos_fault_nvm_read shall return AZOS_E_PARAM for a NULL argument or an age not below azos_fault_nvm_count, AZOS_E_STATE when the NVM depth is zero or the read fails; otherwise it shall decode the record written age records before the newest (LLR-AZOS-FLT-006) and return AZOS_E_CRC when its CRC does not match, else AZOS_OK.
+azos_fault_nvm_read shall return AZOS_E_PARAM for a NULL argument (fault AZOS_FLT_LOG_NVM_READ_PARAM) or an age not below azos_fault_nvm_count (fault AZOS_FLT_LOG_NVM_READ_AGE), AZOS_E_STATE when the NVM depth is zero (fault AZOS_FLT_LOG_NVM_READ_NO_NVM) or the read fails (fault AZOS_FLT_LOG_NVM_READ_FAIL, detail: the NVM offset); otherwise it shall decode the record written age records before the newest (LLR-AZOS-FLT-006) and return AZOS_E_CRC when its CRC does not match (fault AZOS_FLT_LOG_NVM_RECORD_CRC), else AZOS_OK. It shall record each fault named (LLR-AZOS-FLT-040), with the age as detail unless another is given.
 
-- Function: [`azos_fault_nvm_read`](../../kernel/src/azos_faults.c#L836)
+- Function: [`azos_fault_nvm_read`](../../kernel/src/azos_faults.c#L881)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L955)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
 
 ## kernel/src/azos_hm.c
 
@@ -1259,49 +1297,49 @@ After applying the action the health monitor shall call the application callback
 
 ### LLR-AZOS-HM-410
 
-Before applying the action the health monitor shall record the fault in the fault log (azos_fault_at) with the fault code of the detection point, the partition, process, detail (as a signed bit pattern) and site; before a module reset it shall write the pending fault records to NVM (azos_fault_flush).
+Before applying the action the health monitor shall record the fault in the fault log (azos_fault_at) with the fault code of the detection point, the partition, process, detail (as a signed bit pattern) and site; before a module reset it shall write the pending fault records to NVM (azos_fault_flush) when the log has NVM.
 
 - Function: [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L919), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1251)
+- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
 
 ### LLR-AZOS-HM-008
 
 azos_hm_report_at shall ignore a NULL instance or site, an instance that is not RUNNING and an error class not below AZOS_ERR_COUNT.
 
-- Function: [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L150)
+- Function: [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L919)
+- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944)
 
 ### LLR-AZOS-HM-009
 
 Otherwise azos_hm_report_at shall raise the error attributed to the current partition and process, with the fault code AZOS_FLT_REPORTED_FIRST plus the error class and the given site.
 
-- Function: [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L150)
+- Function: [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L919)
+- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944)
 
 ### LLR-AZOS-HM-411
 
 azos_hm_report shall apply azos_hm_report_at with the site of its own call; callers that want their own site in the fault log use AZOS_HM_REPORT.
 
-- Function: [`azos_hm_report`](../../kernel/src/azos_hm.c#L166)
+- Function: [`azos_hm_report`](../../kernel/src/azos_hm.c#L168)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L919)
+- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944)
 
 ### LLR-AZOS-LOG-002
 
 azos_log_count shall return the number of entries ever written, or zero for NULL.
 
-- Function: [`azos_log_count`](../../kernel/src/azos_hm.c#L178)
+- Function: [`azos_log_count`](../../kernel/src/azos_hm.c#L180)
 - Parent HLRs: [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log)
 - Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556)
 
 ### LLR-AZOS-LOG-003
 
-azos_log_read shall return AZOS_E_PARAM for a NULL argument or an age not below the number of entries held, and otherwise copy the entry written age entries before the newest.
+azos_log_read shall return AZOS_E_PARAM for a NULL argument, recording fault AZOS_FLT_HM_LOG_READ_PARAM, or an age not below the number of entries held, recording fault AZOS_FLT_HM_LOG_READ_AGE (detail of both: the age; LLR-AZOS-FLT-040), and otherwise copy the entry written age entries before the newest.
 
-- Function: [`azos_log_read`](../../kernel/src/azos_hm.c#L191)
+- Function: [`azos_log_read`](../../kernel/src/azos_hm.c#L194)
 - Parent HLRs: [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log)
 - Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556)
 
@@ -1369,15 +1407,15 @@ azos_ram_test shall return the index of the first word whose read differs from t
 
 The configuration CRC shall cover, in this order, the configuration record; the partition, process, slack, port, module health-monitor, schedule and region tables; the health-monitor table of each partition that has one; and the window table of each schedule that has one.
 
-- Function: [`azos_config_table`](../../kernel/src/azos_integrity.c#L148)
+- Function: [`azos_config_table`](../../kernel/src/azos_integrity.c#L163)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L632), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1209)
+- Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L632), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
 
 ### LLR-AZOS-INT-415
 
 The configuration CRC shall be the CRC-32 of the tables of LLR-AZOS-INT-007 taken one after the other.
 
-- Function: [`azos_config_crc`](../../kernel/src/azos_integrity.c#L219)
+- Function: [`azos_config_crc`](../../kernel/src/azos_integrity.c#L234)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: [`identification`](../../tests/unit/test_azos_os.c#L641)
 
@@ -1385,7 +1423,7 @@ The configuration CRC shall be the CRC-32 of the tables of LLR-AZOS-INT-007 take
 
 azos_config_check shall return false for a NULL or uninitialised instance.
 
-- Function: [`azos_config_check`](../../kernel/src/azos_integrity.c#L242)
+- Function: [`azos_config_check`](../../kernel/src/azos_integrity.c#L257)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
 - Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L632)
 
@@ -1393,15 +1431,15 @@ azos_config_check shall return false for a NULL or uninitialised instance.
 
 azos_config_check shall recompute the configuration CRC; on a mismatch it shall report AZOS_ERR_CONFIG_CRC at module level (fault AZOS_FLT_CONFIG_CHECK, detail: the new CRC) and return false, and otherwise return true.
 
-- Function: [`azos_config_check`](../../kernel/src/azos_integrity.c#L242)
+- Function: [`azos_config_check`](../../kernel/src/azos_integrity.c#L257)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
 - Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L632)
 
 ### LLR-AZOS-INT-423
 
-azos_ident shall return AZOS_E_PARAM for a NULL argument or an uninitialised instance, and otherwise give AZOS_VERSION, the configuration part number ("" when none is given), the configuration CRC recorded at initialisation and the code image CRC taken at initialisation (0 when the port gives no code image).
+azos_ident shall return AZOS_E_PARAM for a NULL argument or an uninitialised instance, recording fault AZOS_FLT_IDENT_PARAM (LLR-AZOS-FLT-040), and otherwise give AZOS_VERSION, the configuration part number ("" when none is given), the configuration CRC recorded at initialisation and the code image CRC taken at initialisation (0 when the port gives no code image).
 
-- Function: [`azos_ident`](../../kernel/src/azos_integrity.c#L265)
+- Function: [`azos_ident`](../../kernel/src/azos_integrity.c#L281)
 - Parent HLRs: [HLR-AZOS-050](SRS-HLR.md#hlr-azos-050-identification)
 - Verified by: [`identification`](../../tests/unit/test_azos_os.c#L641)
 
@@ -1467,17 +1505,17 @@ Setting the partition context shall record the running partition and process. Wh
 
 ### LLR-AZOS-MEM-008
 
-A service buffer check shall pass when azos_mem_allowed allows the running partition the access. Otherwise, while the instance is RUNNING, it shall report AZOS_ERR_MEMORY (fault AZOS_FLT_MEM_BUFFER) attributed to the running partition and process, with the refusing region index (plus 0x100 for a write) as detail, and it shall fail.
+A service buffer check shall return AZOS_OK when azos_mem_allowed allows the running partition the access. Otherwise, while the instance is RUNNING, it shall report AZOS_ERR_MEMORY (fault AZOS_FLT_MEM_BUFFER) attributed to the running partition and process, and in any other state record fault AZOS_FLT_MEM_BUFFER, with the refusing region index (plus 0x100 for a write) as detail, and it shall return AZOS_E_ACCESS.
 
-- Function: [`azos_mem_buffer_ok`](../../kernel/src/azos_memory.c#L151)
-- Parent HLRs: [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks), [HLR-AZOS-038](SRS-HLR.md#hlr-azos-038-memory-fault-reporting)
+- Function: [`azos_mem_buffer_check`](../../kernel/src/azos_memory.c#L151)
+- Parent HLRs: [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks), [HLR-AZOS-038](SRS-HLR.md#hlr-azos-038-memory-fault-reporting), [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
 - Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
 
 ### LLR-AZOS-MEM-009
 
-azos_mem_check shall return AZOS_E_PARAM for a NULL or uninitialised instance, a NULL address or a zero length, AZOS_E_ACCESS when the service buffer check fails, and AZOS_OK otherwise.
+azos_mem_check shall return AZOS_E_PARAM for a NULL or uninitialised instance, a NULL address or a zero length, recording fault AZOS_FLT_MEM_CHECK_PARAM (detail: the length), and otherwise the result of the service buffer check.
 
-- Function: [`azos_mem_check`](../../kernel/src/azos_memory.c#L174)
+- Function: [`azos_mem_check`](../../kernel/src/azos_memory.c#L179)
 - Parent HLRs: [HLR-AZOS-038](SRS-HLR.md#hlr-azos-038-memory-fault-reporting)
 - Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
 
@@ -1485,7 +1523,7 @@ azos_mem_check shall return AZOS_E_PARAM for a NULL or uninitialised instance, a
 
 azos_mem_fault shall ignore a NULL instance or one that is not RUNNING; otherwise it shall report AZOS_ERR_MEMORY (fault AZOS_FLT_MEM_FAULT) attributed to the running partition and process, with the index of the first region containing the address (0xFF when none does) plus 0x100 for a write as detail.
 
-- Function: [`azos_mem_fault`](../../kernel/src/azos_memory.c#L196)
+- Function: [`azos_mem_fault`](../../kernel/src/azos_memory.c#L200)
 - Parent HLRs: [HLR-AZOS-038](SRS-HLR.md#hlr-azos-038-memory-fault-reporting)
 - Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
 
@@ -1535,9 +1573,9 @@ azos_partition_mode shall return the mode of the partition, or IDLE for a NULL i
 
 ### LLR-AZOS-PAR-006
 
-azos_partition_restart shall return AZOS_E_PARAM for a NULL or uninitialised instance or an invalid index, and AZOS_E_ACCESS when called from another partition.
+azos_partition_restart shall return AZOS_E_PARAM for a NULL or uninitialised instance or an invalid index, recording fault AZOS_FLT_PART_RESTART_PARAM, and AZOS_E_ACCESS when called from another partition, recording fault AZOS_FLT_PART_RESTART_ACCESS (detail of both: the index).
 
-- Function: [`azos_partition_restart`](../../kernel/src/azos_partition.c#L103)
+- Function: [`azos_partition_restart`](../../kernel/src/azos_partition.c#L104)
 - Parent HLRs: [HLR-AZOS-008](SRS-HLR.md#hlr-azos-008-partition-start-restart-and-stop)
 - Verified by: [`partition_stop_and_restart`](../../tests/unit/test_azos.c#L378)
 
@@ -1545,15 +1583,15 @@ azos_partition_restart shall return AZOS_E_PARAM for a NULL or uninitialised ins
 
 Otherwise it shall set the partition's mode to WARM_START-pending: the restart is applied at the end of the current tick when called during a tick, immediately otherwise. An IDLE partition is restarted as well.
 
-- Function: [`azos_partition_restart`](../../kernel/src/azos_partition.c#L103)
+- Function: [`azos_partition_restart`](../../kernel/src/azos_partition.c#L104)
 - Parent HLRs: [HLR-AZOS-008](SRS-HLR.md#hlr-azos-008-partition-start-restart-and-stop)
 - Verified by: [`partition_stop_and_restart`](../../tests/unit/test_azos.c#L378), [`restart_requested_inside_tick_is_deferred`](../../tests/unit/test_azos.c#L401)
 
 ### LLR-AZOS-PAR-008
 
-azos_partition_stop shall return AZOS_E_PARAM for a NULL or uninitialised instance or an invalid index, AZOS_E_ACCESS when called from another partition, and otherwise set the partition's mode to IDLE and cancel any restart.
+azos_partition_stop shall return AZOS_E_PARAM for a NULL or uninitialised instance or an invalid index, recording fault AZOS_FLT_PART_STOP_PARAM, AZOS_E_ACCESS when called from another partition, recording fault AZOS_FLT_PART_STOP_ACCESS (detail of both: the index), and otherwise set the partition's mode to IDLE and cancel any restart.
 
-- Function: [`azos_partition_stop`](../../kernel/src/azos_partition.c#L129)
+- Function: [`azos_partition_stop`](../../kernel/src/azos_partition.c#L134)
 - Parent HLRs: [HLR-AZOS-008](SRS-HLR.md#hlr-azos-008-partition-start-restart-and-stop)
 - Verified by: [`partition_stop_and_restart`](../../tests/unit/test_azos.c#L378)
 
@@ -1605,39 +1643,39 @@ Storing a message shall write its length (low byte first) and copy its bytes int
 
 The length of a stored message shall be read from the slot's first two bytes, low byte first.
 
-- Function: [`slot_len`](../../kernel/src/azos_ports.c#L97)
+- Function: [`slot_len`](../../kernel/src/azos_ports.c#L96)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports)
 - Verified by: [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459)
 
 ### LLR-AZOS-PRT-007
 
-A port service shall return AZOS_E_PARAM when the instance is NULL or uninitialised, the index is invalid, the port is of the other kind, or a buffer pointer is NULL.
+A port service shall return AZOS_E_PARAM when the instance is NULL or uninitialised, the index is invalid or a buffer pointer is NULL, recording fault AZOS_FLT_PORT_PARAM, or when the port is of the other kind, recording fault AZOS_FLT_PORT_KIND (detail of both: port index).
 
-- Function: [`check_access`](../../kernel/src/azos_ports.c#L114)
+- Function: [`check_access`](../../kernel/src/azos_ports.c#L115)
 - Parent HLRs: [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control)
 - Verified by: [`port_access_is_partitioned`](../../tests/unit/test_azos.c#L435)
 
 ### LLR-AZOS-PRT-008
 
-A write or send shall be allowed only from the port's source partition and a read or receive only from its destination partition; otherwise the service shall report AZOS_ERR_ACCESS (fault AZOS_FLT_PORT_ACCESS, detail: port index) and return AZOS_E_ACCESS.
+A write or send shall be allowed only from the port's source partition and a read or receive only from its destination partition; otherwise the service shall report AZOS_ERR_ACCESS (fault AZOS_FLT_PORT_ACCESS, detail: port index) while the instance is RUNNING, record fault AZOS_FLT_PORT_ACCESS in any other state, and return AZOS_E_ACCESS.
 
-- Function: [`check_access`](../../kernel/src/azos_ports.c#L114)
+- Function: [`check_access`](../../kernel/src/azos_ports.c#L115)
 - Parent HLRs: [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control)
 - Verified by: [`port_access_is_partitioned`](../../tests/unit/test_azos.c#L435)
 
 ### LLR-AZOS-PRT-422
 
-The output check of a read or receive service shall pass when the service buffer check (LLR-AZOS-MEM-008) allows the caller write access to the buffer (when its size is not zero) and to each length or age output given.
+The output check of a read or receive service shall return AZOS_OK when the service buffer check (LLR-AZOS-MEM-008) allows the caller write access to the buffer (when its size is not zero) and to each length or age output given, checked in this order, and otherwise the result of the first check that refuses.
 
-- Function: [`outputs_ok`](../../kernel/src/azos_ports.c#L145)
+- Function: [`outputs_check`](../../kernel/src/azos_ports.c#L151)
 - Parent HLRs: [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
 
 ### LLR-AZOS-PRT-009
 
-azos_sampling_write shall return AZOS_E_SIZE for a length of zero or above the port's message size.
+azos_sampling_write shall return AZOS_E_SIZE for a length of zero or above the port's message size, recording fault AZOS_FLT_PORT_WRITE_SIZE (detail: the length).
 
-- Function: [`azos_sampling_write`](../../kernel/src/azos_ports.c#L168)
+- Function: [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412)
 
@@ -1645,7 +1683,7 @@ azos_sampling_write shall return AZOS_E_SIZE for a length of zero or above the p
 
 azos_sampling_write shall return AZOS_E_ACCESS when the service buffer check (LLR-AZOS-MEM-008) refuses the caller read access to the message.
 
-- Function: [`azos_sampling_write`](../../kernel/src/azos_ports.c#L168)
+- Function: [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
 
@@ -1653,23 +1691,23 @@ azos_sampling_write shall return AZOS_E_ACCESS when the service buffer check (LL
 
 azos_sampling_write shall replace the held message with the new one, inside a critical section, and record the current time and that a message is held.
 
-- Function: [`azos_sampling_write`](../../kernel/src/azos_ports.c#L168)
+- Function: [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412)
 
 ### LLR-AZOS-PRT-011
 
-azos_sampling_read shall return AZOS_E_EMPTY when no message has been written and AZOS_E_SIZE when the buffer is smaller than the held message.
+azos_sampling_read shall return AZOS_E_EMPTY when no message has been written and AZOS_E_SIZE when the buffer is smaller than the held message, recording fault AZOS_FLT_PORT_READ_SIZE (detail: the message length).
 
-- Function: [`azos_sampling_read`](../../kernel/src/azos_ports.c#L207)
+- Function: [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412), [`port_access_is_partitioned`](../../tests/unit/test_azos.c#L435)
 
 ### LLR-AZOS-PRT-012
 
-azos_sampling_read shall copy the held message and give its length and age; it shall return AZOS_E_STALE when the age exceeds the port's refresh period and AZOS_OK otherwise.
+azos_sampling_read shall copy the held message and give its length and age; it shall return AZOS_E_STALE when the age exceeds the port's refresh period, recording fault AZOS_FLT_PORT_STALE (detail: port index), and AZOS_OK otherwise.
 
-- Function: [`azos_sampling_read`](../../kernel/src/azos_ports.c#L207)
+- Function: [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412)
 
@@ -1677,15 +1715,15 @@ azos_sampling_read shall copy the held message and give its length and age; it s
 
 Before any other check of the message, azos_sampling_read shall return AZOS_E_ACCESS when the output check (LLR-AZOS-PRT-422) of the buffer, length and age fails.
 
-- Function: [`azos_sampling_read`](../../kernel/src/azos_ports.c#L207)
+- Function: [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
 
 ### LLR-AZOS-PRT-013
 
-azos_queuing_send shall return AZOS_E_SIZE for a length of zero or above the port's message size.
+azos_queuing_send shall return AZOS_E_SIZE for a length of zero or above the port's message size, recording fault AZOS_FLT_PORT_SEND_SIZE (detail: the length).
 
-- Function: [`azos_queuing_send`](../../kernel/src/azos_ports.c#L251)
+- Function: [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459)
 
@@ -1693,7 +1731,7 @@ azos_queuing_send shall return AZOS_E_SIZE for a length of zero or above the por
 
 When the queue holds depth messages, azos_queuing_send shall discard the new message, count an overflow, report AZOS_ERR_PORT_OVERFLOW (fault AZOS_FLT_PORT_OVERFLOW, detail: port index) and return AZOS_E_FULL.
 
-- Function: [`azos_queuing_send`](../../kernel/src/azos_ports.c#L251)
+- Function: [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459)
 
@@ -1701,7 +1739,7 @@ When the queue holds depth messages, azos_queuing_send shall discard the new mes
 
 Otherwise azos_queuing_send shall store the message after the newest one, inside a critical section.
 
-- Function: [`azos_queuing_send`](../../kernel/src/azos_ports.c#L251)
+- Function: [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459)
 
@@ -1709,15 +1747,15 @@ Otherwise azos_queuing_send shall store the message after the newest one, inside
 
 After the size check, azos_queuing_send shall return AZOS_E_ACCESS when the service buffer check refuses the caller read access to the message.
 
-- Function: [`azos_queuing_send`](../../kernel/src/azos_ports.c#L251)
+- Function: [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
 
 ### LLR-AZOS-PRT-016
 
-azos_queuing_receive shall return AZOS_E_EMPTY when the queue is empty and AZOS_E_SIZE (leaving the message queued) when the buffer is smaller than the oldest message.
+azos_queuing_receive shall return AZOS_E_EMPTY when the queue is empty and AZOS_E_SIZE (leaving the message queued) when the buffer is smaller than the oldest message, recording fault AZOS_FLT_PORT_RECEIVE_SIZE (detail: the message length).
 
-- Function: [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L296)
+- Function: [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459)
 
@@ -1725,7 +1763,7 @@ azos_queuing_receive shall return AZOS_E_EMPTY when the queue is empty and AZOS_
 
 Otherwise azos_queuing_receive shall copy the oldest message, give its length and remove it from the queue, inside a critical section.
 
-- Function: [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L296)
+- Function: [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459)
 
@@ -1733,7 +1771,7 @@ Otherwise azos_queuing_receive shall copy the oldest message, give its length an
 
 Before any other check of the queue, azos_queuing_receive shall return AZOS_E_ACCESS when the output check (LLR-AZOS-PRT-422) of the buffer and length fails.
 
-- Function: [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L296)
+- Function: [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
 - Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
 
@@ -1741,7 +1779,7 @@ Before any other check of the queue, azos_queuing_receive shall return AZOS_E_AC
 
 azos_queuing_count shall return the number of messages held, or zero for a NULL instance, an invalid index or a sampling port.
 
-- Function: [`azos_queuing_count`](../../kernel/src/azos_ports.c#L340)
+- Function: [`azos_queuing_count`](../../kernel/src/azos_ports.c#L362)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports)
 - Verified by: [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459)
 
@@ -1847,9 +1885,9 @@ At each major-frame boundary with a schedule change pending, AZOS shall make the
 
 ### LLR-AZOS-MSC-010
 
-azos_schedule_set shall return AZOS_E_PARAM for a NULL or uninitialised instance or a schedule not below the number of schedules (one when none is configured), AZOS_E_ACCESS when called from a partition without schedule-change authority, and AZOS_E_STATE when the instance is HALTED.
+azos_schedule_set shall return AZOS_E_PARAM for a NULL or uninitialised instance or a schedule not below the number of schedules (one when none is configured), recording fault AZOS_FLT_SCHED_SET_PARAM, AZOS_E_ACCESS when called from a partition without schedule-change authority, recording fault AZOS_FLT_SCHED_SET_ACCESS, and AZOS_E_STATE when the instance is HALTED, recording fault AZOS_FLT_SCHED_SET_STATE (detail of each: the schedule).
 
-- Function: [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L245)
+- Function: [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L247)
 - Parent HLRs: [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change)
 - Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
 
@@ -1857,15 +1895,15 @@ azos_schedule_set shall return AZOS_E_PARAM for a NULL or uninitialised instance
 
 Before azos_start, azos_schedule_set shall make the schedule active at once. While running it shall record the schedule to become active at the next major-frame boundary; a later request shall replace an earlier one, and a request for the active schedule shall cancel a pending change.
 
-- Function: [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L245)
+- Function: [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L247)
 - Parent HLRs: [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change)
 - Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
 
 ### LLR-AZOS-MSC-012
 
-azos_schedule_status shall return AZOS_E_PARAM for a NULL argument or an uninitialised instance, and otherwise give the active and next schedule, the number of schedules (one when none is configured), the number of changes and the major frame of the last change.
+azos_schedule_status shall return AZOS_E_PARAM for a NULL argument or an uninitialised instance, recording fault AZOS_FLT_SCHED_STATUS (LLR-AZOS-FLT-040), and otherwise give the active and next schedule, the number of schedules (one when none is configured), the number of changes and the major frame of the last change.
 
-- Function: [`azos_schedule_status`](../../kernel/src/azos_schedule.c#L275)
+- Function: [`azos_schedule_status`](../../kernel/src/azos_schedule.c#L280)
 - Parent HLRs: [HLR-AZOS-032](SRS-HLR.md#hlr-azos-032-module-schedule-status)
 - Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
 
@@ -1873,7 +1911,7 @@ azos_schedule_status shall return AZOS_E_PARAM for a NULL argument or an uniniti
 
 azos_schedule_name shall return the configured name of the schedule, "default" for the implicit schedule, and "" for a NULL or uninitialised instance, an invalid index or a schedule without a name.
 
-- Function: [`azos_schedule_name`](../../kernel/src/azos_schedule.c#L298)
+- Function: [`azos_schedule_name`](../../kernel/src/azos_schedule.c#L304)
 - Parent HLRs: [HLR-AZOS-032](SRS-HLR.md#hlr-azos-032-module-schedule-status)
 - Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
 
@@ -1887,7 +1925,7 @@ azos_port_host_wall_us shall return the host's monotonic high-resolution time in
 
 - Function: [`azos_port_host_wall_us`](../../ports/host/azos_port_host.c#L30)
 - Parent HLRs: [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1463)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1490)
 
 ### LLR-PORT-HOST-001
 
@@ -1895,7 +1933,7 @@ The host clock shall return the host's monotonic high-resolution time in microse
 
 - Function: [`azos_port_host_clock_us`](../../ports/host/azos_port_host.c#L59)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
 
 ### LLR-PORT-HOST-702
 
@@ -1903,7 +1941,7 @@ On Windows, at its first use, the rate of the thread cycle counter shall be meas
 
 - Function: [`host_cycles_per_ms`](../../ports/host/azos_port_host.c#L78)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1463)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1490)
 
 ### LLR-PORT-HOST-703
 
@@ -1911,7 +1949,7 @@ azos_port_host_cpu_us shall return the processor time used by the calling thread
 
 - Function: [`azos_port_host_cpu_us`](../../ports/host/azos_port_host.c#L114)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1463)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1490)
 
 ### LLR-PORT-HOST-708
 
@@ -1919,7 +1957,7 @@ host_exec_time shall keep the execution time of the port in microseconds. At its
 
 - Function: [`host_exec_time`](../../ports/host/azos_port_host.c#L151)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1509)
+- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1536)
 
 ### LLR-PORT-HOST-002
 
@@ -1927,7 +1965,7 @@ The execution clock shall use the test clock when one is installed and the execu
 
 - Function: [`host_exec_clock`](../../ports/host/azos_port_host.c#L184)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1509), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1577)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1536), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1604)
 
 ### LLR-PORT-HOST-704
 
@@ -1935,7 +1973,7 @@ The tick age service shall return 0 while no release time is set (the backplane 
 
 - Function: [`host_tick_age`](../../ports/host/azos_port_host.c#L198)
 - Parent HLRs: [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1577)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1604)
 
 ### LLR-PORT-HOST-705
 
@@ -1943,7 +1981,7 @@ azos_port_host_burn shall return once the processor time of the calling thread h
 
 - Function: [`azos_port_host_burn`](../../ports/host/azos_port_host.c#L218)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1463), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1577)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1490), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1604)
 
 ### LLR-PORT-HOST-706
 
@@ -1951,7 +1989,7 @@ azos_port_host_wait shall sleep for the remaining time (on Windows rounded up to
 
 - Function: [`azos_port_host_wait`](../../ports/host/azos_port_host.c#L237)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1463), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1577)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1490), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1604)
 
 ### LLR-PORT-HOST-003
 
@@ -1959,7 +1997,7 @@ The watchdog service shall count the service and record the backplane tick at wh
 
 - Function: [`host_wdg_kick`](../../ports/host/azos_port_host.c#L262)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
 
 ### LLR-PORT-HOST-004
 
@@ -1967,7 +2005,7 @@ The module reset service shall record the request and its cause for the backplan
 
 - Function: [`host_module_reset`](../../ports/host/azos_port_host.c#L276)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
 
 ### LLR-PORT-HOST-406
 
@@ -1975,7 +2013,7 @@ The MPU service shall record the partition and the region table it is given, as 
 
 - Function: [`host_mpu_switch`](../../ports/host/azos_port_host.c#L290)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
 
 ### LLR-PORT-HOST-407
 
@@ -1983,7 +2021,7 @@ azos_port_host_mpu_allows shall return false for a NULL port and otherwise the d
 
 - Function: [`azos_port_host_mpu_allows`](../../ports/host/azos_port_host.c#L308)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
 
 ### LLR-PORT-HOST-408
 
@@ -1991,7 +2029,7 @@ The stack paint service shall fill the requested number of bytes (AZOS_PORT_HOST
 
 - Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L330)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1636)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1663)
 
 ### LLR-PORT-HOST-409
 
@@ -1999,7 +2037,7 @@ The stack use service shall return 0 when no area is painted, and otherwise the 
 
 - Function: [`host_stack_used`](../../ports/host/azos_port_host.c#L360)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1636)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1663)
 
 ### LLR-PORT-HOST-410
 
@@ -2007,95 +2045,95 @@ On Windows the code image shall be the ".text" section of the running executable
 
 - Function: [`host_find_image`](../../ports/host/azos_port_host.c#L383)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
 
 ### LLR-PORT-HOST-411
 
 The code image service shall give the code section found at initialisation and return false when none was found.
 
-- Function: [`host_image`](../../ports/host/azos_port_host.c#L426)
+- Function: [`host_image`](../../ports/host/azos_port_host.c#L428)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
 
 ### LLR-PORT-HOST-413
 
 The NVM read service shall copy the bytes from the attached NVM window and return false when no window is attached, the buffer is NULL or the bytes are not all inside the window.
 
-- Function: [`host_nvm_read`](../../ports/host/azos_port_host.c#L442)
+- Function: [`host_nvm_read`](../../ports/host/azos_port_host.c#L444)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1636)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1663)
 
 ### LLR-PORT-HOST-414
 
 The NVM write service shall check its arguments as the read service does, copy the bytes into the window, count the write and mark the NVM as written.
 
-- Function: [`host_nvm_write`](../../ports/host/azos_port_host.c#L460)
+- Function: [`host_nvm_write`](../../ports/host/azos_port_host.c#L462)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1636)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1663)
 
 ### LLR-PORT-HOST-415
 
 azos_port_host_attach_nvm shall do nothing for a NULL port, and otherwise record the window and the written flag and fill in the port table's NVM services and size (no services and size 0 for a NULL window).
 
-- Function: [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L483)
+- Function: [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L485)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1636)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1663)
 
 ### LLR-PORT-HOST-416
 
 The reference clock shall be the backplane tick times AZOS_PORT_HOST_TICK_US.
 
-- Function: [`host_ref_clock`](../../ports/host/azos_port_host.c#L503)
+- Function: [`host_ref_clock`](../../ports/host/azos_port_host.c#L505)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1636)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1663)
 
 ### LLR-PORT-HOST-417
 
 The watchdog view shall be 0 before the first service and otherwise the backplane ticks since the last service times AZOS_PORT_HOST_TICK_US, saturated to 32 bits.
 
-- Function: [`host_wdg_age`](../../ports/host/azos_port_host.c#L516)
+- Function: [`host_wdg_age`](../../ports/host/azos_port_host.c#L518)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1636)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1663)
 
 ### LLR-PORT-HOST-418
 
 The trap count service shall return the traps counted by azos_port_host_trap.
 
-- Function: [`host_trap_count`](../../ports/host/azos_port_host.c#L533)
+- Function: [`host_trap_count`](../../ports/host/azos_port_host.c#L535)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1636)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1663)
 
 ### LLR-PORT-HOST-419
 
 azos_port_host_trap shall add one to the trap count of a non-NULL port.
 
-- Function: [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L545)
+- Function: [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L547)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1636)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1663)
 
 ### LLR-PORT-HOST-005
 
 azos_port_host_init shall clear the port state and fill the AZOS port table with the host execution clock, watchdog and reset services and no critical section services (the host port is single-threaded).
 
-- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L568)
+- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L570)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time), [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
 
 ### LLR-PORT-HOST-412
 
 azos_port_host_init shall also fill in the MPU, stack paint, stack use, code image, reference clock, watchdog view and trap count services, leave the RAM access and NVM services empty (direct RAM access; no NVM until azos_port_host_attach_nvm), mark the MPU as loaded for no partition and find the code image.
 
-- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L568)
+- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L570)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time), [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
 
 ### LLR-PORT-HOST-707
 
 azos_port_host_init shall also fill in the tick age service of LLR-PORT-HOST-704 with a frame deadline of AZOS_PORT_HOST_DEADLINE_US and, on Windows, measure the rate of the thread cycle counter (LLR-PORT-HOST-702) so that the first release is not charged for it.
 
-- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L568)
+- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L570)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time), [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1403), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1577)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1604)
 
 ## ports/host/azos_port_host_params.h
 
@@ -2119,7 +2157,7 @@ ones_odd shall return 1 when the word has an odd number of ones and 0 otherwise.
 
 - Function: [`ones_odd`](../../hal/drivers/a429.c#L18)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-002
 
@@ -2127,7 +2165,7 @@ a429_reverse8 shall return the byte with bit i moved to bit 7 - i.
 
 - Function: [`a429_reverse8`](../../hal/drivers/a429.c#L34)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-003
 
@@ -2135,7 +2173,7 @@ a429_word shall place the label bit-reversed in bits 0-7, the low two bits of th
 
 - Function: [`a429_word`](../../hal/drivers/a429.c#L54)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-004
 
@@ -2143,7 +2181,7 @@ a429_label shall return bits 0-7 of the word bit-reversed (the label as written 
 
 - Function: [`a429_label`](../../hal/drivers/a429.c#L73)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-005
 
@@ -2151,7 +2189,7 @@ a429_sdi shall return bits 8-9 of the word.
 
 - Function: [`a429_sdi`](../../hal/drivers/a429.c#L84)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-006
 
@@ -2159,7 +2197,7 @@ a429_ssm shall return bits 29-30 of the word.
 
 - Function: [`a429_ssm`](../../hal/drivers/a429.c#L95)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-007
 
@@ -2167,7 +2205,7 @@ a429_parity_ok shall return true when the 32 bits of the word hold an odd number
 
 - Function: [`a429_parity_ok`](../../hal/drivers/a429.c#L107)
 - Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-008
 
@@ -2175,7 +2213,7 @@ a429_bnr_quantize shall return value / resolution rounded to the nearest integer
 
 - Function: [`a429_bnr_quantize`](../../hal/drivers/a429.c#L120)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-009
 
@@ -2183,7 +2221,7 @@ a429_bnr_bits shall return the low sig + 1 bits of the code shifted so that its 
 
 - Function: [`a429_bnr_bits`](../../hal/drivers/a429.c#L146)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-010
 
@@ -2191,7 +2229,7 @@ a429_bnr_code shall return the sig + 1 bits ending at bit 28 as a two's-compleme
 
 - Function: [`a429_bnr_code`](../../hal/drivers/a429.c#L163)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-011
 
@@ -2199,7 +2237,7 @@ a429_bnr_value shall return the BNR code of the word times the resolution.
 
 - Function: [`a429_bnr_value`](../../hal/drivers/a429.c#L185)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-A429-012
 
@@ -2207,7 +2245,7 @@ a429_field shall return the width bits starting at integer bit lsb, or 0 when th
 
 - Function: [`a429_field`](../../hal/drivers/a429.c#L197)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L75)
+- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L77)
 
 ### LLR-HAL-A429-013
 
@@ -2215,7 +2253,7 @@ bcd_shift shall return 26 for digit 0 and 26 - 4 i for digit i.
 
 - Function: [`bcd_shift`](../../hal/drivers/a429.c#L212)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L75)
+- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L77)
 
 ### LLR-HAL-A429-014
 
@@ -2223,7 +2261,7 @@ a429_bcd_bits shall place digit 0 (the most significant, low 3 bits) in bits 26-
 
 - Function: [`a429_bcd_bits`](../../hal/drivers/a429.c#L225)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L75)
+- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L77)
 
 ### LLR-HAL-A429-015
 
@@ -2231,7 +2269,7 @@ a429_bcd_digits shall extract the first n digits (at most 5) from the positions 
 
 - Function: [`a429_bcd_digits`](../../hal/drivers/a429.c#L245)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
-- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L75)
+- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L77)
 
 ## hal/drivers/bus_faults.h
 
@@ -2241,7 +2279,7 @@ Source: [hal/drivers/bus_faults.h](../../hal/drivers/bus_faults.h)
 
 The BP_FLT_* codes and BP_FAULTS shall define every fault of faults/hal_bus.ini with the code written there, and BP_FAULTS shall list them in its order with their severity and text.
 
-- Function: [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L159)
+- Function: [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L198)
 - Parent HLRs: [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database)
 - Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L136)
 
@@ -2255,7 +2293,7 @@ bus_a429_find shall return the index of the catalogue entry with the receiver an
 
 - Function: [`bus_a429_find`](../../hal/drivers/bus_icd.c#L88)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-BUS-002
 
@@ -2263,7 +2301,7 @@ bus_a429_timeout_us shall return three transmit intervals of the label, or 0 for
 
 - Function: [`bus_a429_timeout_us`](../../hal/drivers/bus_icd.c#L107)
 - Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
-- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L75)
+- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L77)
 
 ### LLR-HAL-BUS-003
 
@@ -2271,7 +2309,7 @@ bus_a429_bnr_word shall return the word of LLR-HAL-A429-003 for the label of the
 
 - Function: [`bus_a429_bnr_word`](../../hal/drivers/bus_icd.c#L121)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-BUS-004
 
@@ -2279,7 +2317,7 @@ bus_a429_bnr shall return the BNR value of the word with the entry's significant
 
 - Function: [`bus_a429_bnr`](../../hal/drivers/bus_icd.c#L139)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
-- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L43)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L45)
 
 ### LLR-HAL-BUS-005
 
@@ -2287,7 +2325,7 @@ bus_can_id shall return the identifier of LLR-HAL-CAN-001 with LCC normal operat
 
 - Function: [`bus_can_id`](../../hal/drivers/bus_icd.c#L156)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ### LLR-HAL-BUS-006
 
@@ -2295,7 +2333,7 @@ bus_can_data_id shall return (DOC + instance) | lane << 14; 0 for an entry not b
 
 - Function: [`bus_can_data_id`](../../hal/drivers/bus_icd.c#L179)
 - Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ### LLR-HAL-BUS-007
 
@@ -2303,7 +2341,7 @@ bus_can_lookup shall find the entry whose sender FID equals the identifier's FID
 
 - Function: [`bus_can_lookup`](../../hal/drivers/bus_icd.c#L198)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ### LLR-HAL-BUS-008
 
@@ -2311,7 +2349,7 @@ bus_can_timeout_us shall return three transmit intervals of the entry, or 0 for 
 
 - Function: [`bus_can_timeout_us`](../../hal/drivers/bus_icd.c#L222)
 - Parent HLRs: [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ### LLR-HAL-BUS-009
 
@@ -2319,7 +2357,7 @@ field_code shall return value / lsb rounded to the nearest integer and limited t
 
 - Function: [`field_code`](../../hal/drivers/bus_icd.c#L234)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ### LLR-HAL-BUS-010
 
@@ -2327,7 +2365,7 @@ bus_can_pack shall clear the data bytes of the entry's length, set the high nibb
 
 - Function: [`bus_can_pack`](../../hal/drivers/bus_icd.c#L262)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ### LLR-HAL-BUS-011
 
@@ -2335,7 +2373,7 @@ bus_can_unpack shall give each field of the entry as its big-endian code (two's 
 
 - Function: [`bus_can_unpack`](../../hal/drivers/bus_icd.c#L284)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ### LLR-HAL-BUS-012
 
@@ -2343,7 +2381,7 @@ bus_can_bps shall return BP_CAN_A_BPS for BP_CAN_A and BP_CAN_B_BPS for any othe
 
 - Function: [`bus_can_bps`](../../hal/drivers/bus_icd.c#L307)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
-- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L452)
+- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L454)
 
 ### LLR-HAL-BUS-013
 
@@ -2351,7 +2389,7 @@ bus_can_load_pct shall return, in percent of the bus bit rate, the sum over the 
 
 - Function: [`bus_can_load_pct`](../../hal/drivers/bus_icd.c#L321)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
-- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L452)
+- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L454)
 
 ### LLR-HAL-BUS-014
 
@@ -2359,7 +2397,7 @@ bus_a429_bps shall return BP_A429_LS_BPS for the radar altimeter receiver BP_A42
 
 - Function: [`bus_a429_bps`](../../hal/drivers/bus_icd.c#L342)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
-- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L452)
+- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L454)
 
 ### LLR-HAL-BUS-015
 
@@ -2367,7 +2405,7 @@ bus_a429_load_pct shall return, in percent of the receiver's bit rate (bus_a429_
 
 - Function: [`bus_a429_load_pct`](../../hal/drivers/bus_icd.c#L355)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
-- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L452)
+- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L454)
 
 ### LLR-HAL-BUS-016
 
@@ -2375,7 +2413,7 @@ bus_ccdl_load_pct shall return, in percent of BP_CCDL_BPS, the load of a CCDL tr
 
 - Function: [`bus_ccdl_load_pct`](../../hal/drivers/bus_icd.c#L377)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
-- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L452)
+- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L454)
 
 ## hal/drivers/bus_params.h
 
@@ -2399,7 +2437,7 @@ a825_id shall return LCC in bits 26-28, FID in bits 19-25, LCL in bit 17, PVT in
 
 - Function: [`a825_id`](../../hal/drivers/can.c#L21)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ### LLR-HAL-CAN-002
 
@@ -2407,7 +2445,7 @@ a825_fields shall give the fields of LLR-HAL-CAN-001 from the identifier.
 
 - Function: [`a825_fields`](../../hal/drivers/can.c#L39)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ### LLR-HAL-CAN-003
 
@@ -2415,7 +2453,7 @@ put_bits shall append the low n bits of v, most significant first, to the bit ar
 
 - Function: [`put_bits`](../../hal/drivers/can.c#L58)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L119)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L121)
 
 ### LLR-HAL-CAN-004
 
@@ -2423,7 +2461,7 @@ get_bits shall return the n bits from index at as an unsigned value, the first b
 
 - Function: [`get_bits`](../../hal/drivers/can.c#L74)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L119)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L121)
 
 ### LLR-HAL-CAN-005
 
@@ -2431,7 +2469,7 @@ raw_bits shall give SOF (0); for an extended frame identifier bits 28-18, SRR (1
 
 - Function: [`raw_bits`](../../hal/drivers/can.c#L93)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L119)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L121)
 
 ### LLR-HAL-CAN-006
 
@@ -2439,7 +2477,7 @@ can_encode_bits shall write the bits of LLR-HAL-CAN-005, inserting after every f
 
 - Function: [`can_encode_bits`](../../hal/drivers/can.c#L125)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L119)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L121)
 
 ### LLR-HAL-CAN-007
 
@@ -2447,7 +2485,7 @@ can_frame_bits shall return the number of bits of the stream of LLR-HAL-CAN-006 
 
 - Function: [`can_frame_bits`](../../hal/drivers/can.c#L172)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L119)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L121)
 
 ### LLR-HAL-CAN-008
 
@@ -2455,7 +2493,7 @@ can_frame_bits_max shall return g + 8 s + floor((g + 8 s - 1) / 4) + 13, where s
 
 - Function: [`can_frame_bits_max`](../../hal/drivers/can.c#L187)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L119)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L121)
 
 ### LLR-HAL-CAN-009
 
@@ -2463,7 +2501,7 @@ can_decode_bits shall remove the stuff bits of the stream and report CAN_RX_STUF
 
 - Function: [`can_decode_bits`](../../hal/drivers/can.c#L207)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L119)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L121)
 
 ### LLR-HAL-CAN-010
 
@@ -2471,7 +2509,7 @@ can_get_u16 shall return byte 0 times 256 plus byte 1.
 
 - Function: [`can_get_u16`](../../hal/drivers/can.c#L317)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ### LLR-HAL-CAN-011
 
@@ -2479,7 +2517,7 @@ can_put_u16 shall store the high byte of v in byte 0 and the low byte in byte 1.
 
 - Function: [`can_put_u16`](../../hal/drivers/can.c#L329)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L171)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L173)
 
 ## hal/drivers/crc.c
 
@@ -2489,65 +2527,65 @@ Source: [hal/drivers/crc.c](../../hal/drivers/crc.c)
 
 hal_crc8_j1850_update shall shift each byte, most significant bit first, through the 8-bit register given, with polynomial 0x1D, and return the register without any final XOR; a NULL pointer shall leave the register unchanged.
 
-- Function: [`hal_crc8_j1850_update`](../../hal/drivers/crc.c#L24)
+- Function: [`hal_crc8_j1850_update`](../../hal/drivers/crc.c#L19)
 - Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
-- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L25)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L27)
 
 ### LLR-HAL-CRC-002
 
 hal_crc8_j1850 shall return the CRC-8/SAE-J1850 (initial value 0xFF, final XOR 0xFF) of the bytes, so that the CRC of "123456789" is 0x4B.
 
-- Function: [`hal_crc8_j1850`](../../hal/drivers/crc.c#L47)
+- Function: [`hal_crc8_j1850`](../../hal/drivers/crc.c#L42)
 - Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
-- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L25)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L27)
 
 ### LLR-HAL-CRC-003
 
 crc15_bit shall shift the register left by one within 15 bits and XOR the polynomial 0x4599 when the input bit differs from the bit shifted out.
 
-- Function: [`crc15_bit`](../../hal/drivers/crc.c#L59)
+- Function: [`crc15_bit`](../../hal/drivers/crc.c#L54)
 - Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L25)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L27)
 
 ### LLR-HAL-CRC-004
 
 hal_crc15_can_bits shall shift the bits given (one per byte, any non-zero byte a one) through a 15-bit register starting at zero, as the CAN protocol computes its CRC sequence, and return the register.
 
-- Function: [`hal_crc15_can_bits`](../../hal/drivers/crc.c#L77)
+- Function: [`hal_crc15_can_bits`](../../hal/drivers/crc.c#L72)
 - Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L25)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L27)
 
 ### LLR-HAL-CRC-005
 
 hal_crc15_can shall return the CRC-15/CAN of the bits of the bytes taken most significant bit first, so that the CRC of "123456789" is 0x059E.
 
-- Function: [`hal_crc15_can`](../../hal/drivers/crc.c#L96)
+- Function: [`hal_crc15_can`](../../hal/drivers/crc.c#L91)
 - Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
-- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L25)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L27)
 
 ### LLR-HAL-CRC-006
 
 hal_crc16_ccitt shall return the CRC-16/CCITT-FALSE (polynomial 0x1021, initial value 0xFFFF, not reflected, no final XOR) of the bytes, so that the CRC of "123456789" is 0x29B1; a NULL pointer shall give 0xFFFF.
 
-- Function: [`hal_crc16_ccitt`](../../hal/drivers/crc.c#L119)
+- Function: [`hal_crc16_ccitt`](../../hal/drivers/crc.c#L114)
 - Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
-- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L25)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L27)
 
 ### LLR-HAL-CRC-007
 
 hal_crc32_update shall continue the CRC-32 (ISO-HDLC: reflected polynomial 0xEDB88320, initial value and final XOR 0xFFFFFFFF) given over the bytes, four bits at a time from a table, so that hal_crc32_update(0, "123456789", 9) is 0xCBF43926 and two calls over consecutive parts equal one call over the whole; a NULL pointer shall return the CRC given.
 
-- Function: [`hal_crc32_update`](../../hal/drivers/crc.c#L145)
+- Function: [`hal_crc32_update`](../../hal/drivers/crc.c#L140)
 - Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
-- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L25)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L27)
 
 ### LLR-HAL-CRC-008
 
 hal_crc32 shall return hal_crc32_update(0, data, len).
 
-- Function: [`hal_crc32`](../../hal/drivers/crc.c#L167)
+- Function: [`hal_crc32`](../../hal/drivers/crc.c#L162)
 - Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
-- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L25)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L27)
 
 ## hal/drivers/e2e.c
 
@@ -2559,7 +2597,7 @@ e2e_crc shall return the CRC-8/SAE-J1850 of the data ID low byte, the data ID hi
 
 - Function: [`e2e_crc`](../../hal/drivers/e2e.c#L19)
 - Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
-- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L226)
+- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L228)
 
 ### LLR-HAL-E2E-002
 
@@ -2567,7 +2605,7 @@ e2e_protect shall write the sender's counter into the low nibble of byte 1 (keep
 
 - Function: [`e2e_protect`](../../hal/drivers/e2e.c#L43)
 - Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
-- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L226)
+- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L228)
 
 ### LLR-HAL-E2E-003
 
@@ -2575,7 +2613,7 @@ e2e_check shall return E2E_WRONG_CRC when the CRC differs from that of LLR-HAL-E
 
 - Function: [`e2e_check`](../../hal/drivers/e2e.c#L65)
 - Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
-- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L226)
+- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L228)
 
 ### LLR-HAL-E2E-004
 
@@ -2583,7 +2621,7 @@ e2e_accept shall return true for E2E_OK, E2E_OK_SOME_LOST and E2E_INITIAL only.
 
 - Function: [`e2e_accept`](../../hal/drivers/e2e.c#L99)
 - Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
-- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L226)
+- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L228)
 
 ## hal/drivers/hdlc.c
 
@@ -2595,7 +2633,7 @@ put_stuffed shall append 0x7D and the byte XOR 0x20 for 0x7E and 0x7D, and the b
 
 - Function: [`put_stuffed`](../../hal/drivers/hdlc.c#L18)
 - Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
-- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L281)
+- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L283)
 
 ### LLR-HAL-HDLC-002
 
@@ -2603,7 +2641,7 @@ hdlc_encode shall write a flag, then stuffed per LLR-HAL-HDLC-001 the address, t
 
 - Function: [`hdlc_encode`](../../hal/drivers/hdlc.c#L48)
 - Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
-- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L281)
+- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L283)
 
 ### LLR-HAL-HDLC-006
 
@@ -2611,7 +2649,7 @@ hdlc_wire_max shall return the wire length in bytes of the frame of a message of
 
 - Function: [`hdlc_wire_max`](../../hal/drivers/hdlc.c#L89)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
-- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L452)
+- Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L454)
 
 ### LLR-HAL-HDLC-003
 
@@ -2619,7 +2657,7 @@ hdlc_rx_reset shall clear the receiver so that bytes are ignored until a flag is
 
 - Function: [`hdlc_rx_reset`](../../hal/drivers/hdlc.c#L101)
 - Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
-- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L281)
+- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L283)
 
 ### LLR-HAL-HDLC-004
 
@@ -2627,7 +2665,7 @@ frame_end shall return HDLC_ABORT when an escape preceded the flag, HDLC_TOO_LON
 
 - Function: [`frame_end`](../../hal/drivers/hdlc.c#L122)
 - Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
-- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L281)
+- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L283)
 
 ### LLR-HAL-HDLC-005
 
@@ -2635,7 +2673,7 @@ hdlc_rx_byte shall, for a flag, end the frame in progress (when it holds any byt
 
 - Function: [`hdlc_rx_byte`](../../hal/drivers/hdlc.c#L158)
 - Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
-- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L281)
+- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L283)
 
 ## hal/drivers/i2c.c
 
@@ -2647,7 +2685,7 @@ i2c_reg_read_msgs shall set message 0 to a one-byte write of the register pointe
 
 - Function: [`i2c_reg_read_msgs`](../../hal/drivers/i2c.c#L17)
 - Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
-- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L419)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L421)
 
 ### LLR-HAL-I2C-002
 
@@ -2655,7 +2693,7 @@ i2c_fram_msgs shall store the memory address big-endian in hdr and set message 0
 
 - Function: [`i2c_fram_msgs`](../../hal/drivers/i2c.c#L37)
 - Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
-- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L419)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L421)
 
 ### LLR-HAL-I2C-003
 
@@ -2663,7 +2701,7 @@ ina226_volts shall return the raw bus voltage register times 1.25 mV.
 
 - Function: [`ina226_volts`](../../hal/drivers/i2c.c#L57)
 - Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
-- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L419)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L421)
 
 ### LLR-HAL-I2C-004
 
@@ -2671,7 +2709,7 @@ ina226_amps shall return the current register as a 16-bit two's-complement value
 
 - Function: [`ina226_amps`](../../hal/drivers/i2c.c#L69)
 - Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
-- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L419)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L421)
 
 ### LLR-HAL-I2C-005
 
@@ -2679,7 +2717,7 @@ ina226_raw_volts shall return the voltage / 1.25 mV rounded and limited to 0..32
 
 - Function: [`ina226_raw_volts`](../../hal/drivers/i2c.c#L81)
 - Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
-- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L419)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L421)
 
 ### LLR-HAL-I2C-006
 
@@ -2687,7 +2725,7 @@ ina226_raw_amps shall return the current / 0.1 mA rounded and limited to the 16-
 
 - Function: [`ina226_raw_amps`](../../hal/drivers/i2c.c#L100)
 - Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
-- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L419)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L421)
 
 ### LLR-HAL-I2C-007
 
@@ -2695,7 +2733,7 @@ tmp117_celsius shall return the register as a 16-bit two's-complement value time
 
 - Function: [`tmp117_celsius`](../../hal/drivers/i2c.c#L119)
 - Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
-- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L419)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L421)
 
 ### LLR-HAL-I2C-008
 
@@ -2703,7 +2741,7 @@ tmp117_raw shall return the temperature / 7.8125 m deg C rounded and limited to 
 
 - Function: [`tmp117_raw`](../../hal/drivers/i2c.c#L131)
 - Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
-- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L419)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L421)
 
 ## hal/drivers/mce_icd.c
 
@@ -2767,7 +2805,7 @@ spi_get_u16 shall return byte 0 times 256 plus byte 1.
 
 - Function: [`spi_get_u16`](../../hal/drivers/spi.c#L17)
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
-- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L333)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L335)
 
 ### LLR-HAL-SPI-002
 
@@ -2775,7 +2813,7 @@ spi_put_u16 shall store the high byte in byte 0 and the low byte in byte 1.
 
 - Function: [`spi_put_u16`](../../hal/drivers/spi.c#L28)
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
-- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L333)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L335)
 
 ### LLR-HAL-SPI-003
 
@@ -2783,7 +2821,7 @@ spi_get_i24 shall return the three bytes, most significant first, as a 24-bit tw
 
 - Function: [`spi_get_i24`](../../hal/drivers/spi.c#L41)
 - Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
-- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L388)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L390)
 
 ### LLR-HAL-SPI-004
 
@@ -2791,7 +2829,7 @@ spi_put_i24 shall store the low 24 bits of the value, most significant byte firs
 
 - Function: [`spi_put_i24`](../../hal/drivers/spi.c#L58)
 - Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
-- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L388)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L390)
 
 ### LLR-HAL-SPI-005
 
@@ -2799,7 +2837,7 @@ adis_checksum shall return the 16-bit sum of the 18 bytes given.
 
 - Function: [`adis_checksum`](../../hal/drivers/spi.c#L72)
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
-- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L333)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L335)
 
 ### LLR-HAL-SPI-006
 
@@ -2807,7 +2845,7 @@ adis_burst_request shall fill 22 bytes with the burst command 0x68 0x00 followed
 
 - Function: [`adis_burst_request`](../../hal/drivers/spi.c#L89)
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
-- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L333)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L335)
 
 ### LLR-HAL-SPI-007
 
@@ -2815,7 +2853,7 @@ adis_burst_encode shall fill 22 bytes: two zero bytes, the nine data words big-e
 
 - Function: [`adis_burst_encode`](../../hal/drivers/spi.c#L105)
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
-- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L333)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L335)
 
 ### LLR-HAL-SPI-008
 
@@ -2823,7 +2861,7 @@ adis_burst_decode shall read the words of spi.h from the 22 bytes received and r
 
 - Function: [`adis_burst_decode`](../../hal/drivers/spi.c#L131)
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
-- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L333)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L335)
 
 ### LLR-HAL-SPI-009
 
@@ -2831,7 +2869,7 @@ ads_frame_encode shall fill 30 bytes: STATUS in the top 16 bits of word 0, the e
 
 - Function: [`ads_frame_encode`](../../hal/drivers/spi.c#L153)
 - Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
-- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L388)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L390)
 
 ### LLR-HAL-SPI-010
 
@@ -2839,7 +2877,7 @@ ads_frame_decode shall read STATUS and the eight channel codes and return true w
 
 - Function: [`ads_frame_decode`](../../hal/drivers/spi.c#L172)
 - Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
-- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L388)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L390)
 
 ### LLR-HAL-SPI-011
 
@@ -2847,7 +2885,7 @@ ads_volts shall return code x 1.2 V / 2^23.
 
 - Function: [`ads_volts`](../../hal/drivers/spi.c#L188)
 - Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
-- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L388)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L390)
 
 ### LLR-HAL-SPI-012
 
@@ -2855,7 +2893,7 @@ ads_code shall return volts x 2^23 / 1.2 V rounded to the nearest integer and li
 
 - Function: [`ads_code`](../../hal/drivers/spi.c#L200)
 - Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
-- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L388)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L390)
 
 ### LLR-HAL-SPI-013
 
@@ -2863,7 +2901,7 @@ mag_frame_encode shall fill 15 bytes: a zero byte, STATUS, X, Y, Z as 24-bit wor
 
 - Function: [`mag_frame_encode`](../../hal/drivers/spi.c#L219)
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
-- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L333)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L335)
 
 ### LLR-HAL-SPI-014
 
@@ -2871,7 +2909,19 @@ mag_frame_decode shall read STATUS, X, Y, Z and TEMP and return true when the CR
 
 - Function: [`mag_frame_decode`](../../hal/drivers/spi.c#L238)
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
-- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L333)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L335)
+
+## hal/include/hal_params.h
+
+Source: [hal/include/hal_params.h](../../hal/include/hal_params.h)
+
+### LLR-PRM-HAL-001
+
+hal_params.h shall define each parameter of params/hal.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`HAL_PARAMS_H`](../../hal/include/hal_params.h#L19)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: *no test yet*
 
 ## hal/sitl/hal_sitl.c
 
@@ -2895,57 +2945,57 @@ lane_id shall return the strapped lane identity.
 
 ### LLR-HAL-SITL-019
 
-bus_send shall return HAL_E_PARAM for a NULL message or a length above HAL_BUS_MAX, and otherwise copy it to the bus register and count it.
+bus_send shall report BP_FLT_BUS_SEND_PARAM and return HAL_E_PARAM for a NULL message or a length above HAL_BUS_MAX, and otherwise copy it to the bus register and count it.
 
-- Function: [`s_bus_send`](../../hal/sitl/hal_sitl.c#L31)
+- Function: [`s_bus_send`](../../hal/sitl/hal_sitl.c#L32)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory)
-- Verified by: *no test yet*
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-SITL-020
 
 maint_recv shall copy the waiting maintenance line (at most size bytes), mark it taken and return its length, or return 0 when none waits.
 
-- Function: [`s_maint_recv`](../../hal/sitl/hal_sitl.c#L48)
+- Function: [`s_maint_recv`](../../hal/sitl/hal_sitl.c#L53)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory)
 - Verified by: *no test yet*
 
 ### LLR-HAL-SITL-021
 
-maint_send shall append the message (truncated to HAL_MAINT_MAX - 1 characters, terminated) to the reply lines, or return HAL_E_HW when they are full.
+maint_send shall report BP_FLT_MAINT_SEND_PARAM and return HAL_E_PARAM for a NULL message, report BP_FLT_MAINT_FULL and return HAL_E_HW when the reply lines are full, and otherwise append the message (truncated to HAL_MAINT_MAX - 1 characters, terminated) to the reply lines.
 
-- Function: [`s_maint_send`](../../hal/sitl/hal_sitl.c#L65)
+- Function: [`s_maint_send`](../../hal/sitl/hal_sitl.c#L72)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory)
-- Verified by: *no test yet*
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-SITL-024
 
-bit_ram shall fail when RAM failure is injected.
+bit_ram shall report BP_FLT_BIT_RAM and return HAL_E_HW when RAM failure is injected, and return HAL_OK otherwise.
 
-- Function: [`s_bit_ram`](../../hal/sitl/hal_sitl.c#L83)
+- Function: [`s_bit_ram`](../../hal/sitl/hal_sitl.c#L97)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
-- Verified by: *no test yet*
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-SITL-025
 
-bit_rom shall give the stored program CRC as expected value and, as computed value, the same CRC (or its complement when ROM failure is injected).
+bit_rom shall report BP_FLT_BIT_ROM_PARAM and return HAL_E_PARAM for a NULL pointer, and otherwise give the stored program CRC as expected value and, as computed value, the same CRC (or its complement when ROM failure is injected).
 
-- Function: [`s_bit_rom`](../../hal/sitl/hal_sitl.c#L90)
+- Function: [`s_bit_rom`](../../hal/sitl/hal_sitl.c#L114)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
-- Verified by: *no test yet*
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-SITL-026
 
-bit_wdg shall fail when watchdog failure is injected.
+bit_wdg shall report BP_FLT_BIT_WDG and return HAL_E_HW when watchdog failure is injected, and return HAL_OK otherwise.
 
-- Function: [`s_bit_wdg`](../../hal/sitl/hal_sitl.c#L102)
+- Function: [`s_bit_wdg`](../../hal/sitl/hal_sitl.c#L134)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
-- Verified by: *no test yet*
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-SITL-034
 
 hal_fault_cue_reject shall add one to the cue-reject counter of the register block, which the inceptor-feel hardware reports to its maintenance log.
 
-- Function: [`hal_fault_cue_reject`](../../hal/sitl/hal_sitl.c#L111)
+- Function: [`hal_fault_cue_reject`](../../hal/sitl/hal_sitl.c#L152)
 - Parent HLRs: [HLR-HAL-051](SRS-HLR.md#hlr-hal-051-inceptor-cue-range-check-and-reporting)
 - Verified by: [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378)
 
@@ -2953,23 +3003,23 @@ hal_fault_cue_reject shall add one to the cue-reject counter of the register blo
 
 in_unit shall return true when the value is a number within 0 to 1 inclusive (a NaN is outside).
 
-- Function: [`in_unit`](../../hal/sitl/hal_sitl.c#L123)
+- Function: [`in_unit`](../../hal/sitl/hal_sitl.c#L164)
 - Parent HLRs: [HLR-HAL-051](SRS-HLR.md#hlr-hal-051-inceptor-cue-range-check-and-reporting)
 - Verified by: [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378)
 
 ### LLR-HAL-SITL-033
 
-inceptor_cue_write shall copy the cue to its register and count the write when the cue is not NULL, the soft-stop position and the shaker level are within 0..1 and the detent position is within 0..1 or negative (no detent); otherwise it shall record the rejection (LLR-HAL-SITL-034), leave the register unchanged and return HAL_E_PARAM.
+inceptor_cue_write shall copy the cue to its register and count the write when the cue is not NULL, the soft-stop position and the shaker level are within 0..1 and the detent position is within 0..1 or negative (no detent); otherwise it shall count the rejection (LLR-HAL-SITL-034), report BP_FLT_CUE_REJECT, leave the register unchanged and return HAL_E_PARAM.
 
-- Function: [`s_inceptor_cue_write`](../../hal/sitl/hal_sitl.c#L136)
+- Function: [`s_inceptor_cue_write`](../../hal/sitl/hal_sitl.c#L177)
 - Parent HLRs: [HLR-HAL-050](SRS-HLR.md#hlr-hal-050-inceptor-cue-output), [HLR-HAL-051](SRS-HLR.md#hlr-hal-051-inceptor-cue-range-check-and-reporting)
-- Verified by: [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378)
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493), [`t_hal_cue_range`](../../tests/unit/test_cue.c#L378)
 
 ### LLR-HAL-SITL-028
 
 hal_sitl_bind shall set the HAL operations to the SITL operations and the context to the register block.
 
-- Function: [`hal_sitl_bind`](../../hal/sitl/hal_sitl.c#L169)
+- Function: [`hal_sitl_bind`](../../hal/sitl/hal_sitl.c#L211)
 - Parent HLRs: [HLR-HAL-001](SRS-HLR.md#hlr-hal-001-platform-independence)
 - Verified by: *no test yet*
 
@@ -3379,11 +3429,11 @@ An IMU read shall first keep the processor busy for the injected processor time 
 
 ### LLR-HAL-BUS-143
 
-hal_sitl_imu_read shall return HAL_E_PARAM for a NULL output; otherwise read a 22-byte burst (chip select 0, LLR-HAL-SPI-006) and return HAL_E_HW after a failed transfer (BP_FLT_IMU_XFER) and HAL_E_INVALID for a wrong checksum (BP_FLT_IMU_SUM), each counted in the CBIT window; it shall give the rates (0.025 deg/s per count, in rad/s) and specific forces (0.25 mg per count, in m/s^2) and return HAL_E_INVALID when DIAG_STAT has a failure bit (BP_FLT_IMU_DIAG once) or the sample counter has not changed for 5 ms (BP_FLT_IMU_STALE once), and HAL_OK otherwise.
+hal_sitl_imu_read shall report BP_FLT_NULL_IMU and return HAL_E_PARAM for a NULL output; otherwise read a 22-byte burst (chip select 0, LLR-HAL-SPI-006) and return HAL_E_HW after a failed transfer (BP_FLT_IMU_XFER) and HAL_E_INVALID for a wrong checksum (BP_FLT_IMU_SUM), each counted in the CBIT window; it shall give the rates (0.025 deg/s per count, in rad/s) and specific forces (0.25 mg per count, in m/s^2) and return HAL_E_INVALID when DIAG_STAT has a failure bit (BP_FLT_IMU_DIAG once) or the sample counter has not changed for 5 ms (BP_FLT_IMU_STALE once), and HAL_OK otherwise.
 
 - Function: [`hal_sitl_imu_read`](../../hal/sitl/hal_sitl_bus.c#L1653)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting), [HLR-HAL-064](SRS-HLR.md#hlr-hal-064-imu-status-and-magnetometer)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-176
 
@@ -3395,113 +3445,113 @@ With a burst decoded, hal_sitl_imu_read shall give the temperature of TEMP_OUT (
 
 ### LLR-HAL-BUS-144
 
-hal_sitl_ahrs_read shall return HAL_E_PARAM for a NULL output; otherwise give roll (label 325), pitch (324) and true heading (314, from -180..180 to 0..360 deg) in rad and return HAL_OK when all three labels are valid (LLR-HAL-BUS-121) and HAL_E_INVALID otherwise.
+hal_sitl_ahrs_read shall report BP_FLT_NULL_AHRS and return HAL_E_PARAM for a NULL output; otherwise give roll (label 325), pitch (324) and true heading (314, from -180..180 to 0..360 deg) in rad and return HAL_OK when all three labels are valid (LLR-HAL-BUS-121) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_ahrs_read`](../../hal/sitl/hal_sitl_bus.c#L1732)
+- Function: [`hal_sitl_ahrs_read`](../../hal/sitl/hal_sitl_bus.c#L1735)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-145
 
-hal_sitl_air_read shall return HAL_E_PARAM for a NULL output; otherwise give computed airspeed (206) in m/s, pressure altitude (203) in m and altitude rate (212) in m/s, total and static pressure (242, 246) in Pa, total air temperature (211) in deg C and the pitot and air temperature probe heater currents (263, 264) in A, and return HAL_OK when all eight labels are valid (LLR-HAL-BUS-121) and HAL_E_INVALID otherwise.
+hal_sitl_air_read shall report BP_FLT_NULL_AIR and return HAL_E_PARAM for a NULL output; otherwise give computed airspeed (206) in m/s, pressure altitude (203) in m and altitude rate (212) in m/s, total and static pressure (242, 246) in Pa, total air temperature (211) in deg C and the pitot and air temperature probe heater currents (263, 264) in A, and return HAL_OK when all eight labels are valid (LLR-HAL-BUS-121) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1765)
+- Function: [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1772)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-063](SRS-HLR.md#hlr-hal-063-raw-air-data)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-146
 
-hal_sitl_radalt_read shall return HAL_E_PARAM for a NULL output; otherwise give the radio height (164) in m and return HAL_OK when the label is valid (no computed data when out of track) and HAL_E_INVALID otherwise.
+hal_sitl_radalt_read shall report BP_FLT_NULL_RADALT and return HAL_E_PARAM for a NULL output; otherwise give the radio height (164) in m and return HAL_OK when the label is valid (no computed data when out of track) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_radalt_read`](../../hal/sitl/hal_sitl_bus.c#L1797)
+- Function: [`hal_sitl_radalt_read`](../../hal/sitl/hal_sitl_bus.c#L1807)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-147
 
-hal_sitl_gnss_read shall return HAL_E_PARAM for a NULL output; otherwise, when the eight position, altitude and velocity labels are valid and arrived within 5 ms of the latitude word (one fix), build a new fix from a latitude word not used before: north and east from the 32-bit position codes (LLR-HAL-BUS-123) by an equirectangular projection about the navigation origin (52 N, 5 E, Earth radius 6371008.8 m), altitude (076) in m and velocities (166, 174, 165 up) in m/s with down positive; labels that are valid but not from one fix more than 5 ms after the newest arrived shall report BP_FLT_GNSS_TEAR. It shall give the latest fix and return HAL_OK while it is newer than three fix intervals, and HAL_E_INVALID otherwise.
+hal_sitl_gnss_read shall report BP_FLT_NULL_GNSS and return HAL_E_PARAM for a NULL output; otherwise, when the eight position, altitude and velocity labels are valid and arrived within 5 ms of the latitude word (one fix), build a new fix from a latitude word not used before: north and east from the 32-bit position codes (LLR-HAL-BUS-123) by an equirectangular projection about the navigation origin (52 N, 5 E, Earth radius 6371008.8 m), altitude (076) in m and velocities (166, 174, 165 up) in m/s with down positive; labels that are valid but not from one fix more than 5 ms after the newest arrived shall report BP_FLT_GNSS_TEAR. It shall give the latest fix and return HAL_OK while it is newer than three fix intervals, and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1825)
+- Function: [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1838)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-033](SRS-HLR.md#hlr-hal-033-gnss-position-words)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-148
 
-hal_sitl_inceptors_read shall return HAL_E_PARAM for a NULL output; otherwise take the analogue-input frame of this tick (LLR-HAL-BUS-132) and give the cyclic, collective and pedal positions from channels 0-3 (1 V per unit) of the last good frame; it shall return HAL_OK when the frame is good and the RVDT excitation monitor (channel 6) is within 0.8-1.0 V, report BP_FLT_AIN_EXC once while the excitation is out of range, and return HAL_E_INVALID otherwise.
+hal_sitl_inceptors_read shall report BP_FLT_NULL_INCEPTORS and return HAL_E_PARAM for a NULL output; otherwise take the analogue-input frame of this tick (LLR-HAL-BUS-132) and give the cyclic, collective and pedal positions from channels 0-3 (1 V per unit) of the last good frame; it shall return HAL_OK when the frame is good and the RVDT excitation monitor (channel 6) is within 0.8-1.0 V, report BP_FLT_AIN_EXC once while the excitation is out of range, and return HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_inceptors_read`](../../hal/sitl/hal_sitl_bus.c#L1887)
+- Function: [`hal_sitl_inceptors_read`](../../hal/sitl/hal_sitl_bus.c#L1903)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-149
 
-hal_sitl_rotor_read shall return HAL_E_PARAM for a NULL output; otherwise give NR = 100 % x (10 MHz / 1 kHz) / capture, or 0 when the capture register shows the overflow value (rotor stopped), and return HAL_OK; a capture of 0 (no signal) shall report BP_FLT_NR_SIGNAL once until a signal returns and return HAL_E_INVALID.
+hal_sitl_rotor_read shall report BP_FLT_NULL_ROTOR and return HAL_E_PARAM for a NULL output; otherwise give NR = 100 % x (10 MHz / 1 kHz) / capture, or 0 when the capture register shows the overflow value (rotor stopped), and return HAL_OK; a capture of 0 (no signal) shall report BP_FLT_NR_SIGNAL once until a signal returns and return HAL_E_INVALID.
 
-- Function: [`hal_sitl_rotor_read`](../../hal/sitl/hal_sitl_bus.c#L1927)
+- Function: [`hal_sitl_rotor_read`](../../hal/sitl/hal_sitl_bus.c#L1947)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-150
 
-hal_sitl_engine_read shall return HAL_E_PARAM for a NULL output or an engine not below HAL_ENGINES; otherwise give N1, TOT and torque from engine data 1 and oil pressure from engine data 2 of that engine, and return HAL_OK when both messages are valid (LLR-HAL-BUS-128 with the data-valid flag) and HAL_E_INVALID otherwise.
+hal_sitl_engine_read shall report BP_FLT_NULL_ENGINE and return HAL_E_PARAM for a NULL output or an engine not below HAL_ENGINES; otherwise give N1, TOT and torque from engine data 1 and oil pressure from engine data 2 of that engine, and return HAL_OK when both messages are valid (LLR-HAL-BUS-128 with the data-valid flag) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_engine_read`](../../hal/sitl/hal_sitl_bus.c#L1960)
+- Function: [`hal_sitl_engine_read`](../../hal/sitl/hal_sitl_bus.c#L1984)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-151
 
-hal_sitl_act_fb_read shall return HAL_E_PARAM for a NULL output; otherwise give each servo's LVDT position and command echo from its MCE status 1 (mce_icd_sts1_decode), the hydraulic pressures from analogue channels 4-5 (300 bar per V) of the last good frame and the engage relay read-back from the discrete inputs, and return HAL_OK when status 1 of all four servos is valid with the LVDT-valid flag and HAL_E_INVALID otherwise.
+hal_sitl_act_fb_read shall report BP_FLT_NULL_ACT_FB and return HAL_E_PARAM for a NULL output; otherwise give each servo's LVDT position and command echo from its MCE status 1 (mce_icd_sts1_decode), the hydraulic pressures from analogue channels 4-5 (300 bar per V) of the last good frame and the engage relay read-back from the discrete inputs, and return HAL_OK when status 1 of all four servos is valid with the LVDT-valid flag and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1999)
+- Function: [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L2026)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs), [HLR-HAL-032](SRS-HLR.md#hlr-hal-032-actuator-motor-control-electronics), [HLR-HAL-041](SRS-HLR.md#hlr-hal-041-actuator-bus-statuses), [HLR-HAL-062](SRS-HLR.md#hlr-hal-062-actuator-bus-protocol)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L399)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L399), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-178
 
 hal_sitl_act_fb_read shall give for each actuator the MCE channel status: state, discretes, BIT word, link bits and current of the latest status 2 accepted (mce_icd_sts2_decode), position and command of the latest status 1 accepted, the number of status 2 payloads accepted as sequence count and the larger of the two messages' counts of frames rejected in a row.
 
-- Function: [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1999)
+- Function: [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L2026)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs), [HLR-HAL-032](SRS-HLR.md#hlr-hal-032-actuator-motor-control-electronics), [HLR-HAL-041](SRS-HLR.md#hlr-hal-041-actuator-bus-statuses), [HLR-HAL-062](SRS-HLR.md#hlr-hal-062-actuator-bus-protocol)
 - Verified by: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194)
 
 ### LLR-HAL-BUS-152
 
-hal_sitl_power_read shall return HAL_E_PARAM for a NULL output; otherwise read the power monitor's bus voltage register twice; when a read fails it shall return HAL_E_HW, when a reading exceeds 36 V it shall report BP_FLT_I2C_RANGE and when the two readings differ by more than 0.25 V it shall report BP_FLT_I2C_AGREE and return HAL_E_INVALID, in each case giving the last good voltage; otherwise it shall give and keep the second reading and return HAL_OK.
+hal_sitl_power_read shall report BP_FLT_NULL_POWER and return HAL_E_PARAM for a NULL output; otherwise read the power monitor's bus voltage register twice; when a read fails (i2c_xfer reporting BP_FLT_I2C_NACK) it shall return HAL_E_HW, when a reading exceeds 36 V it shall report BP_FLT_I2C_RANGE and when the two readings differ by more than 0.25 V it shall report BP_FLT_I2C_AGREE and return HAL_E_INVALID, in each case giving the last good voltage; otherwise it shall give and keep the second reading and return HAL_OK.
 
-- Function: [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2041)
+- Function: [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2071)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-153
 
-hal_sitl_cockpit_read shall return HAL_E_PARAM for a NULL output; otherwise give weight on wheels, maintenance and direct-law switches from the discrete inputs and each engine switch as FLY (FLY contact), IDLE (IDLE contact) or OFF (neither); both contacts closed shall keep the last valid position and report BP_FLT_DIN_SWITCH. The buttons and selections shall be copied from the control panel register and the latched buttons cleared; it shall return HAL_OK.
+hal_sitl_cockpit_read shall report BP_FLT_NULL_COCKPIT and return HAL_E_PARAM for a NULL output; otherwise give weight on wheels, maintenance and direct-law switches from the discrete inputs and each engine switch as FLY (FLY contact), IDLE (IDLE contact) or OFF (neither); both contacts closed shall keep the last valid position and report BP_FLT_DIN_SWITCH. The buttons and selections shall be copied from the control panel register and the latched buttons cleared; it shall return HAL_OK.
 
-- Function: [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L2084)
+- Function: [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L2117)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-004](SRS-HLR.md#hlr-hal-004-latched-cockpit-pushbuttons), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-154
 
-hal_sitl_act_write shall return HAL_E_PARAM for a NULL command; otherwise queue one servo command per actuator (LLR-HAL-BUS-129) with the payload of mce_icd_cmd_encode for that actuator's MCE command (its position and the engage flag only while the command's engage is set too), set the engage-relay and pump discrete outputs and return HAL_OK.
+hal_sitl_act_write shall report BP_FLT_NULL_ACT_CMD and return HAL_E_PARAM for a NULL command; otherwise queue one servo command per actuator (LLR-HAL-BUS-129) with the payload of mce_icd_cmd_encode for that actuator's MCE command (its position and the engage flag only while the command's engage is set too), set the engage-relay and pump discrete outputs and return HAL_OK.
 
-- Function: [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L2129)
+- Function: [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L2165)
 - Parent HLRs: [HLR-HAL-005](SRS-HLR.md#hlr-hal-005-actuator-and-engine-outputs), [HLR-HAL-030](SRS-HLR.md#hlr-hal-030-command-outputs-on-the-buses), [HLR-HAL-032](SRS-HLR.md#hlr-hal-032-actuator-motor-control-electronics), [HLR-HAL-040](SRS-HLR.md#hlr-hal-040-actuator-bus-commands), [HLR-HAL-062](SRS-HLR.md#hlr-hal-062-actuator-bus-protocol)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-155
 
-hal_sitl_engine_write shall return HAL_E_PARAM for a NULL command; otherwise send one engine command per engine (LLR-HAL-BUS-129) with the fuel demand and the starter, igniter and fuel-valve flags, and return HAL_OK.
+hal_sitl_engine_write shall report BP_FLT_NULL_ENGINE_CMD and return HAL_E_PARAM for a NULL command; otherwise send one engine command per engine (LLR-HAL-BUS-129) with the fuel demand and the starter, igniter and fuel-valve flags, and return HAL_OK.
 
-- Function: [`hal_sitl_engine_write`](../../hal/sitl/hal_sitl_bus.c#L2167)
+- Function: [`hal_sitl_engine_write`](../../hal/sitl/hal_sitl_bus.c#L2207)
 - Parent HLRs: [HLR-HAL-005](SRS-HLR.md#hlr-hal-005-actuator-and-engine-outputs), [HLR-HAL-030](SRS-HLR.md#hlr-hal-030-command-outputs-on-the-buses)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-180
 
 hal_sitl_engine_mon_read shall report BP_FLT_NULL_ENG_MON and return HAL_E_PARAM for a NULL output or an engine not below HAL_ENGINES; otherwise give N2, fuel flow and fuel pressure from engine data 3 and oil temperature, chip and filter-bypass flags from engine data 2 of that engine, and return HAL_OK when engine data 3 is valid with the data-valid flag and engine data 2 with the monitoring-valid flag (LLR-HAL-BUS-128), and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_engine_mon_read`](../../hal/sitl/hal_sitl_bus.c#L2199)
+- Function: [`hal_sitl_engine_mon_read`](../../hal/sitl/hal_sitl_bus.c#L2242)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-061](SRS-HLR.md#hlr-hal-061-engine-monitoring-drive-train-and-fuel-data-over-can-b)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -3509,7 +3559,7 @@ hal_sitl_engine_mon_read shall report BP_FLT_NULL_ENG_MON and return HAL_E_PARAM
 
 hal_sitl_drivetrain_read shall report BP_FLT_NULL_DRIVETRAIN and return HAL_E_PARAM for a NULL output; otherwise give the main gearbox oil pressure and temperature, tail gearbox oil temperature and the two chip flags from drive train 1, the three vibration levels from drive train 2 and the main gearbox torque from drive train 3, and return HAL_OK when the three messages are valid with the data-valid flag (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_drivetrain_read`](../../hal/sitl/hal_sitl_bus.c#L2239)
+- Function: [`hal_sitl_drivetrain_read`](../../hal/sitl/hal_sitl_bus.c#L2282)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-061](SRS-HLR.md#hlr-hal-061-engine-monitoring-drive-train-and-fuel-data-over-can-b)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -3517,7 +3567,7 @@ hal_sitl_drivetrain_read shall report BP_FLT_NULL_DRIVETRAIN and return HAL_E_PA
 
 hal_sitl_fuel_read shall report BP_FLT_NULL_FUEL and return HAL_E_PARAM for a NULL output; otherwise give the three tank quantities from fuel quantity and, for each engine e, the low-level, boost-pressure and transfer-pressure switches from bits 0 + e, 2 + e and 4 + e of the fuel switch word, and return HAL_OK when both messages are valid with the data-valid flag (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_fuel_read`](../../hal/sitl/hal_sitl_bus.c#L2283)
+- Function: [`hal_sitl_fuel_read`](../../hal/sitl/hal_sitl_bus.c#L2326)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-061](SRS-HLR.md#hlr-hal-061-engine-monitoring-drive-train-and-fuel-data-over-can-b)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -3525,7 +3575,7 @@ hal_sitl_fuel_read shall report BP_FLT_NULL_FUEL and return HAL_E_PARAM for a NU
 
 hal_sitl_mag_read shall report BP_FLT_NULL_MAG and return HAL_E_PARAM for a NULL output; otherwise give the field of the last good magnetometer frame (LLR-HAL-BUS-133) and return HAL_OK when that frame is at most 30 ms old and the device status is not failed, and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_mag_read`](../../hal/sitl/hal_sitl_bus.c#L2324)
+- Function: [`hal_sitl_mag_read`](../../hal/sitl/hal_sitl_bus.c#L2367)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors), [HLR-HAL-064](SRS-HLR.md#hlr-hal-064-imu-status-and-magnetometer)
 - Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
 
@@ -3533,39 +3583,39 @@ hal_sitl_mag_read shall report BP_FLT_NULL_MAG and return HAL_E_PARAM for a NULL
 
 hal_sitl_route_read shall report BP_FLT_NULL_ROUTE and return HAL_E_PARAM for a NULL output; otherwise give the last route assembled from the mission data loader's segments (LLR-HAL-BUS-174) and return HAL_OK while the route message is fresh (LLR-HAL-BUS-127) and a route has been assembled, and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_route_read`](../../hal/sitl/hal_sitl_bus.c#L2353)
+- Function: [`hal_sitl_route_read`](../../hal/sitl/hal_sitl_bus.c#L2396)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-065](SRS-HLR.md#hlr-hal-065-flight-management-route-over-can-b), [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity)
 - Verified by: [`s_route_rejection`](../../tests/scenarios/test_missions.c#L423)
 
 ### LLR-HAL-BUS-156
 
-hal_sitl_ccdl_send shall return HAL_E_PARAM for a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above HAL_CCDL_MAX; otherwise keep the message in the channel's transmit mailbox (read by the vote-out hardware), frame it (LLR-HAL-HDLC-002, address 0xA0 + lane) into the UART transmit FIFO and return HAL_OK, or report BP_FLT_CCDL_TXFULL and return HAL_E_HW when the FIFO has no room for the whole frame.
+hal_sitl_ccdl_send shall report BP_FLT_CCDL_SEND_PARAM and return HAL_E_PARAM for a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above HAL_CCDL_MAX; otherwise keep the message in the channel's transmit mailbox (read by the vote-out hardware), frame it (LLR-HAL-HDLC-002, address 0xA0 + lane) into the UART transmit FIFO and return HAL_OK, or report BP_FLT_CCDL_TXFULL and return HAL_E_HW when the FIFO has no room for the whole frame.
 
-- Function: [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L2380)
+- Function: [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L2424)
 - Parent HLRs: [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-157
 
-hal_sitl_ccdl_recv shall return HAL_E_PARAM for NULL pointers or a lane or channel out of range; otherwise service the receivers and return HAL_E_INVALID when the lane's channel mailbox is empty or larger than the buffer, and otherwise copy the latest message, give its length and return HAL_OK.
+hal_sitl_ccdl_recv shall report BP_FLT_CCDL_RECV_PARAM and return HAL_E_PARAM for NULL pointers or a lane or channel out of range; otherwise service the receivers and return HAL_E_INVALID when the lane's channel mailbox is empty or (reporting BP_FLT_CCDL_RX_SIZE) larger than the buffer, and otherwise copy the latest message, give its length and return HAL_OK.
 
-- Function: [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L2416)
+- Function: [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L2464)
 - Parent HLRs: [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-158
 
-fram_access shall return HAL_E_PARAM for a NULL buffer or a range outside the 8 KiB FRAM (reporting BP_FLT_NVM_RANGE for the range); otherwise transfer the bytes in transactions of at most 64 bytes (LLR-HAL-I2C-002, writes copied through a local buffer) and return HAL_E_HW when a transaction fails and HAL_OK otherwise; after a write it shall read back every page it touched and learn its CRC (LLR-HAL-BUS-139).
+fram_access shall return HAL_E_PARAM for a NULL buffer or a range outside the 8 KiB FRAM (reporting BP_FLT_NULL_NVM for the buffer and BP_FLT_NVM_RANGE for the range); otherwise transfer the bytes in transactions of at most 64 bytes (LLR-HAL-I2C-002, writes copied through a local buffer) and return HAL_E_HW when a transaction fails and HAL_OK otherwise; after a write it shall read back every page it touched and learn its CRC (LLR-HAL-BUS-139).
 
-- Function: [`fram_access`](../../hal/sitl/hal_sitl_bus.c#L2444)
+- Function: [`fram_access`](../../hal/sitl/hal_sitl_bus.c#L2499)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: *no test yet*
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-163
 
 hal_sitl_nvm_written shall forget the learned CRC of every NVM page that the bytes addr to addr + len - 1 touch (none for len 0 or addr outside the FRAM; the range clipped to the FRAM), so that the next check of such a page learns its CRC again (LLR-HAL-BUS-139) instead of reporting it corrupted.
 
-- Function: [`hal_sitl_nvm_written`](../../hal/sitl/hal_sitl_bus.c#L2492)
+- Function: [`hal_sitl_nvm_written`](../../hal/sitl/hal_sitl_bus.c#L2549)
 - Parent HLRs: [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram), [HLR-HAL-038](SRS-HLR.md#hlr-hal-038-board-monitoring)
 - Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
 
@@ -3573,7 +3623,7 @@ hal_sitl_nvm_written shall forget the learned CRC of every NVM page that the byt
 
 hal_sitl_nvm_read shall read the bytes from the FRAM (LLR-HAL-BUS-158).
 
-- Function: [`hal_sitl_nvm_read`](../../hal/sitl/hal_sitl_bus.c#L2510)
+- Function: [`hal_sitl_nvm_read`](../../hal/sitl/hal_sitl_bus.c#L2567)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram)
 - Verified by: *no test yet*
 
@@ -3581,25 +3631,25 @@ hal_sitl_nvm_read shall read the bytes from the FRAM (LLR-HAL-BUS-158).
 
 hal_sitl_nvm_write shall write the bytes to the FRAM (LLR-HAL-BUS-158).
 
-- Function: [`hal_sitl_nvm_write`](../../hal/sitl/hal_sitl_bus.c#L2521)
+- Function: [`hal_sitl_nvm_write`](../../hal/sitl/hal_sitl_bus.c#L2578)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram)
 - Verified by: *no test yet*
 
 ### LLR-HAL-BUS-161
 
-hal_sitl_bit_io shall return HAL_E_HW when I/O failure is injected, the power monitor's manufacturer ID is not 0x5449 or the temperature sensor's device ID is not 0x117 (each wrong ID reporting BP_FLT_I2C_ID), or the analogue-input frame is not good, and HAL_OK otherwise.
+hal_sitl_bit_io shall return HAL_E_HW when I/O failure is injected (reporting BP_FLT_BIT_IO), the power monitor's manufacturer ID is not 0x5449 or the temperature sensor's device ID is not 0x117 (each wrong ID reporting BP_FLT_I2C_ID), or the analogue-input frame is not good (LLR-HAL-BUS-132), and HAL_OK otherwise.
 
-- Function: [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2535)
+- Function: [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2593)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services), [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ### LLR-HAL-BUS-162
 
-hal_sitl_annunc_write shall return HAL_E_PARAM for a NULL argument; otherwise copy the annunciator outputs to their register, set the MASTER WARNING and MASTER CAUTION discrete outputs and return HAL_OK.
+hal_sitl_annunc_write shall report BP_FLT_NULL_ANNUNC and return HAL_E_PARAM for a NULL argument; otherwise copy the annunciator outputs to their register, set the MASTER WARNING and MASTER CAUTION discrete outputs and return HAL_OK.
 
-- Function: [`hal_sitl_annunc_write`](../../hal/sitl/hal_sitl_bus.c#L2564)
+- Function: [`hal_sitl_annunc_write`](../../hal/sitl/hal_sitl_bus.c#L2625)
 - Parent HLRs: [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs)
-- Verified by: *no test yet*
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L493)
 
 ## apps/fcs/include/fcs_act_params.h
 

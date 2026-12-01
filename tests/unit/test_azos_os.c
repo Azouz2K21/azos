@@ -674,7 +674,7 @@ static void hook_fault(void)
     o_line = (azos_u16)__LINE__; o_logged = AZOS_FAULT(&o_os, 0x2001u, -5);
 }
 
-/* @verifies LLR-AZOS-FLT-001 LLR-AZOS-FLT-004 LLR-AZOS-FLT-007 LLR-AZOS-FLT-008 LLR-AZOS-FLT-009 LLR-AZOS-FLT-010 LLR-AZOS-FLT-018 LLR-AZOS-FLT-019 LLR-AZOS-FLT-021 LLR-AZOS-FLT-022 LLR-AZOS-FLT-023 LLR-AZOS-INT-424 HLR-AZOS-055 */
+/* @verifies LLR-AZOS-FLT-001 LLR-AZOS-FLT-004 LLR-AZOS-FLT-007 LLR-AZOS-FLT-008 LLR-AZOS-FLT-009 LLR-AZOS-FLT-010 LLR-AZOS-FLT-018 LLR-AZOS-FLT-019 LLR-AZOS-FLT-021 LLR-AZOS-FLT-022 LLR-AZOS-FLT-023 LLR-AZOS-FLT-040 LLR-AZOS-INT-424 HLR-AZOS-055 */
 static void fault_record_says_where(void)
 {
     azos_fault_record_t r;
@@ -704,9 +704,22 @@ static void fault_record_says_where(void)
     o_os.flog.log[0].line++;
     UT_EQ(azos_fault_read(&o_os, 0, &r), AZOS_E_CRC);
     o_os.flog.log[0].line--;
-    UT_EQ(azos_fault_read(&o_os, 1, &r), AZOS_E_PARAM);
+    /* Each refused read is a fault of its own, recorded through the instance's own pointer. */
+    UT_EQ(azos_fault_count(&o_os), 2);
+    UT_EQ(azos_fault_read(&o_os, 0, &r), AZOS_OK);
+    UT_EQ(r.code, AZOS_FLT_LOG_RECORD_CRC); UT_EQ(r.detail, 0); UT_EQ(r.source, O_SRC_MODULE);
+    UT_EQ(strcmp(r.function, "azos_fault_read"), 0);
+    UT_EQ(azos_fault_read(&o_os, 2, &r), AZOS_E_PARAM);
     UT_EQ(azos_fault_read(&o_os, 0, NULL), AZOS_E_PARAM);
+    UT_EQ(azos_fault_read(&o_os, 1, &r), AZOS_OK);
+    UT_EQ(r.code, AZOS_FLT_LOG_READ_AGE); UT_EQ(r.detail, 2);
+    UT_EQ(azos_fault_read(&o_os, 0, &r), AZOS_OK);
+    UT_EQ(r.code, AZOS_FLT_LOG_READ_PARAM);
     UT_EQ(azos_fault_read(NULL, 0, &r), AZOS_E_PARAM);
+    /* A copy of the instance is not written through: its own pointer designates the original. */
+    blank = o_os;
+    UT_EQ(azos_fault_read(&blank, 99, &r), AZOS_E_PARAM);
+    UT_EQ(azos_fault_count(&blank), 4); UT_EQ(azos_fault_count(&o_os), 4);
     /* A site without a function name; a supervisor fault; kernel catalogue severity. */
     UT_EQ(azos_fault_raise(&o_os, AZOS_FLT_BUDGET, 3, &site), true);
     UT_EQ(azos_fault_read(&o_os, 0, &r), AZOS_OK);
@@ -757,6 +770,7 @@ static void hook_clear_p1(void) { o_clear_st = azos_fault_clear(&o_os, 0x2001u, 
 /* @verifies LLR-AZOS-FLT-013 LLR-AZOS-FLT-015 LLR-AZOS-FLT-016 LLR-AZOS-FLT-024 LLR-AZOS-FLT-025 LLR-AZOS-FLT-026 LLR-AZOS-FLT-027 LLR-AZOS-FLT-028 LLR-AZOS-FLT-029 HLR-AZOS-056 */
 static void fault_logged_once_while_active(void)
 {
+    azos_fault_record_t r;
     azos_fault_status_t fs;
     azos_fault_active_t a;
     fixture();
@@ -773,19 +787,29 @@ static void fault_logged_once_while_active(void)
     UT_EQ(a.occurrences, 2); UT_EQ(a.severity, AZOS_SEV_CAUTION);
     UT_EQ(azos_fault_active_read(&o_os, 2, &a), AZOS_E_EMPTY);
     UT_EQ(azos_fault_active_read(&o_os, AZOS_FAULT_ACTIVE_MAX, &a), AZOS_E_PARAM);
+    UT_EQ(find(AZOS_FLT_LOG_ACTIVE_PARAM, &r), 0); UT_EQ(r.detail, AZOS_FAULT_ACTIVE_MAX);
     UT_EQ(azos_fault_active_read(NULL, 0, &a), AZOS_E_PARAM);
     /* P1 has no fault authority. */
     o_hook[2] = hook_clear_p1;
     run(AZOS_TICKS_PER_MINOR);
     o_hook[2] = NULL;
     UT_EQ(o_clear_st, AZOS_E_ACCESS);
+    UT_EQ(find(AZOS_FLT_LOG_CLEAR_ACCESS, &r), 0); UT_EQ(r.detail, 0x2001);
+    UT_EQ(r.source, (O_MODULE << 12) | (1u << 8) | 2u); UT_EQ(r.severity, AZOS_SEV_WARNING);
     UT_EQ(azos_fault_clear(&o_os, 0x2001u, 0x1234u), AZOS_E_PARAM);   /* no such entry */
+    UT_EQ(find(AZOS_FLT_LOG_CLEAR_UNKNOWN, &r), 0); UT_EQ(r.detail, 0x2001);
     UT_EQ(azos_fault_clear(NULL, 0x2001u, 0), AZOS_E_PARAM);
+    UT_EQ(azos_fault_count(&o_os), 5);
+    /* The refusals are faults of their own: clear them too. */
+    UT_EQ(azos_fault_clear(&o_os, AZOS_FLT_LOG_ACTIVE_PARAM, O_SRC_MODULE), AZOS_OK);
+    UT_EQ(azos_fault_clear(&o_os, AZOS_FLT_LOG_CLEAR_ACCESS,
+                           (azos_u16)((O_MODULE << 12) | (1u << 8) | 2u)), AZOS_OK);
+    UT_EQ(azos_fault_clear(&o_os, AZOS_FLT_LOG_CLEAR_UNKNOWN, O_SRC_MODULE), AZOS_OK);
     UT_EQ(azos_fault_clear(&o_os, 0x2001u, O_SRC_MODULE), AZOS_OK);
     UT_EQ(azos_fault_status(&o_os, &fs), AZOS_OK);
     UT_EQ(fs.active, 1); UT_EQ(fs.worst_active, AZOS_SEV_INFO);
     UT_EQ(AZOS_FAULT(&o_os, 0x2001u, 4), true);                  /* logged again */
-    UT_EQ(azos_fault_count(&o_os), 3);
+    UT_EQ(azos_fault_count(&o_os), 6);
     UT_EQ(azos_fault_active_read(&o_os, 0, &a), AZOS_OK);
     UT_EQ(a.occurrences, 3); UT_EQ(a.active, true);
     UT_EQ(azos_fault_clear_all(&o_os), AZOS_OK);
@@ -796,6 +820,7 @@ static void fault_logged_once_while_active(void)
     UT_EQ(azos_fault_clear_all(NULL), AZOS_E_PARAM);
     UT_EQ(azos_fault_status(NULL, &fs), AZOS_E_PARAM);
     UT_EQ(azos_fault_status(&o_os, NULL), AZOS_E_PARAM);
+    UT_EQ(find(AZOS_FLT_LOG_STATUS_PARAM, &r), 0);
 }
 
 /* @verifies LLR-AZOS-FLT-011 LLR-AZOS-FLT-012 HLR-AZOS-057 */
@@ -1054,10 +1079,11 @@ static void nvm_errors_flush_and_erase(void)
     UT_EQ(find(AZOS_FLT_NVM_WRITE, &r), 0);
     UT_EQ(r.detail, AZOS_FAULT_NVM_HDR_BYTES); UT_EQ(r.source, O_SRC_MODULE);
     UT_EQ(azos_fault_flush(&o_os), AZOS_E_STATE);
+    UT_EQ(find(AZOS_FLT_LOG_FLUSH_INCOMPLETE, &r), 0); UT_EQ(r.detail, 2);   /* records pending */
     o_nvm_wfail = AZOS_FALSE;
     UT_EQ(azos_fault_flush(&o_os), AZOS_OK);
     UT_EQ(azos_fault_status(&o_os, &fs), AZOS_OK);
-    UT_EQ(fs.nvm_pending, 0); UT_EQ(fs.nvm_records, 2);
+    UT_EQ(fs.nvm_pending, 0); UT_EQ(fs.nvm_records, 3);
     UT_EQ(azos_fault_flush(NULL), AZOS_E_PARAM);
     /* More records pending than the RAM log holds: the overwritten ones are lost. */
     UT_EQ(azos_fault_clear(&o_os, 0x2001u, O_SRC_MODULE), AZOS_OK);
@@ -1089,6 +1115,7 @@ static void nvm_errors_flush_and_erase(void)
     fixture();
     start();
     UT_EQ(azos_fault_flush(&o_os), AZOS_E_STATE);
+    UT_EQ(find(AZOS_FLT_LOG_FLUSH_NO_NVM, &r), 0);
     UT_EQ(azos_fault_erase(&o_os), AZOS_OK);
 }
 

@@ -15,7 +15,7 @@ list are removed unless --keep is given, and everything else in the file stays a
 
 Each new entry is filled in from the sources: the maintenance names of fcs_maint.c
 (fault_name) and of sim/devices/busmon.c, the functions that use the code (detection) and the
-HLRs of their @trace tags, the HAL bus severity and source of the HAL_SITL_FAULT calls, and a
+HLRs of their @trace tags, the HAL bus severity and source of the HAL_FAULT_SITL calls, and a
 crew alert and severity for the flight-software codes from the CAS table (by name; such entries
 get status = assumed for review).
 
@@ -80,7 +80,7 @@ CATALOGUES = [
      "header": "hal/drivers/bus_faults.h", "guard": "BUS_FAULTS_H", "template": "defines",
      "prefix": "BP_FLT_", "xmacro": "BP_FAULTS", "subsystem": "HAL bus drivers",
      "dirs": ("hal/sitl", "hal/drivers"), "dal": "A",
-     "space": "HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_SITL_FAULT): group "
+     "space": "HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_FAULT_SITL): group "
               "(source BP_SRC_*, 0-7) in the high byte, index (0-31) in the low byte",
      "head": [("brief", "Fault codes of the HAL bus drivers (ARINC 429, MIL-STD-1553B, RS-422 "
                         "and the other buses of bus_params.h)."),
@@ -352,7 +352,7 @@ def functions(dirs):
 
 
 def hal_calls(dirs):
-    """{BP name: (set of BP_SEV_*, set of BP_SRC_*)} from the HAL_SITL_FAULT calls."""
+    """{BP name: (set of BP_SEV_*, set of BP_SRC_*)} from the HAL_FAULT_SITL calls."""
     out = {}
     for d in dirs:
         full = os.path.join(db.ROOT, d)

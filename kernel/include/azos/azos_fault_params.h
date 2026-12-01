@@ -134,84 +134,96 @@
  * | 20-23 | detail                                 |
  * | 24-25 | CRC-16 of bytes 0-23 (the record CRC)  |
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_REC_BYTES 26u
 
 /**
  * Bytes of an encoded record covered by its CRC, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: CRC over the record before the CRC, LLR-AZOS-FLT-007. Status: imported.
  */
 #define AZOS_FAULT_REC_CRC_BYTES 24u
 
 /**
  * Byte offsets of the encoded record fields.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_REC_TIME 0u
 
 /**
  * Byte offsets of the encoded record fields.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_REC_CODE 8u
 
 /**
  * Byte offsets of the encoded record fields.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_REC_SEV 10u
 
 /**
  * Byte offsets of the encoded record fields.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_REC_RESERVED 11u
 
 /**
  * Byte offsets of the encoded record fields.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_REC_SOURCE 12u
 
 /**
  * Byte offsets of the encoded record fields.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_REC_FILE 14u
 
 /**
  * Byte offsets of the encoded record fields.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_REC_FUNC 16u
 
 /**
  * Byte offsets of the encoded record fields.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_REC_LINE 18u
 
 /**
  * Byte offsets of the encoded record fields.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_REC_DETAIL 20u
 
 /**
  * Byte offsets of the encoded record fields.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: field order of LLR-AZOS-FLT-005, packed, with the sizes time 8, code 2, severity
+ * 1, zero 1, source 2, file 2, function 2, line 2, detail 4, CRC 2 bytes and LLR-AZOS-FLT-007.
+ * Status: imported.
  */
 #define AZOS_FAULT_REC_CRC 24u
 
@@ -220,7 +232,9 @@
  * (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13
  * (14-15), bytes.
  *
- * The records follow it as a ring of `depth` slots. Source: assumed. Status: assumed.
+ * The records follow it as a ring of `depth` slots. Source: design: field order of
+ * LLR-AZOS-FLT-030, packed, with the sizes magic 4, format 2, depth 2, records written 4, zero 2,
+ * CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_NVM_HDR_BYTES 16u
 
@@ -229,7 +243,9 @@
  * (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13
  * (14-15).
  *
- * The records follow it as a ring of `depth` slots. Source: assumed. Status: assumed.
+ * The records follow it as a ring of `depth` slots. Source: design: field order of
+ * LLR-AZOS-FLT-030, packed, with the sizes magic 4, format 2, depth 2, records written 4, zero 2,
+ * CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_NVM_HDR_MAGIC 0u
 
@@ -238,7 +254,9 @@
  * (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13
  * (14-15).
  *
- * The records follow it as a ring of `depth` slots. Source: assumed. Status: assumed.
+ * The records follow it as a ring of `depth` slots. Source: design: field order of
+ * LLR-AZOS-FLT-030, packed, with the sizes magic 4, format 2, depth 2, records written 4, zero 2,
+ * CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_NVM_HDR_FORMAT 4u
 
@@ -247,7 +265,9 @@
  * (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13
  * (14-15).
  *
- * The records follow it as a ring of `depth` slots. Source: assumed. Status: assumed.
+ * The records follow it as a ring of `depth` slots. Source: design: field order of
+ * LLR-AZOS-FLT-030, packed, with the sizes magic 4, format 2, depth 2, records written 4, zero 2,
+ * CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_NVM_HDR_DEPTH 6u
 
@@ -256,7 +276,9 @@
  * (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13
  * (14-15).
  *
- * The records follow it as a ring of `depth` slots. Source: assumed. Status: assumed.
+ * The records follow it as a ring of `depth` slots. Source: design: field order of
+ * LLR-AZOS-FLT-030, packed, with the sizes magic 4, format 2, depth 2, records written 4, zero 2,
+ * CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_NVM_HDR_WRITTEN 8u
 
@@ -265,7 +287,9 @@
  * (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13
  * (14-15).
  *
- * The records follow it as a ring of `depth` slots. Source: assumed. Status: assumed.
+ * The records follow it as a ring of `depth` slots. Source: design: field order of
+ * LLR-AZOS-FLT-030, packed, with the sizes magic 4, format 2, depth 2, records written 4, zero 2,
+ * CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_NVM_HDR_RESERVED 12u
 
@@ -274,7 +298,9 @@
  * (4-5), depth in records (6-7), records ever written (8-11), 0 (12-13), CRC-16 of bytes 0-13
  * (14-15).
  *
- * The records follow it as a ring of `depth` slots. Source: assumed. Status: assumed.
+ * The records follow it as a ring of `depth` slots. Source: design: field order of
+ * LLR-AZOS-FLT-030, packed, with the sizes magic 4, format 2, depth 2, records written 4, zero 2,
+ * CRC 2 bytes. Status: imported.
  */
 #define AZOS_FAULT_NVM_HDR_CRC 14u
 
@@ -295,14 +321,16 @@
 /**
  * CRC-16/CCITT-FALSE: polynomial 0x1021, initial value 0xFFFF, no reflection, no final XOR.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CRC catalogue CRC-16/IBM-3740 (CRC-16/CCITT-FALSE: init 0xFFFF, check 0x29B1).
+ * Status: imported.
  */
 #define AZOS_CRC16_INIT 0xFFFFu
 
 /**
  * CRC-16/CCITT-FALSE: polynomial 0x1021, initial value 0xFFFF, no reflection, no final XOR.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CRC catalogue CRC-16/IBM-3740 (CRC-16/CCITT-FALSE: poly 0x1021). Status:
+ * imported.
  */
 #define AZOS_CRC16_POLY 0x1021u
 

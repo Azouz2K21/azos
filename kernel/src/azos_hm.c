@@ -77,7 +77,7 @@ static void log_write(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 par
  * @llr LLR-AZOS-HM-410 Before applying the action the health monitor shall record the fault in
  *      the fault log (azos_fault_at) with the fault code of the detection point, the partition,
  *      process, detail (as a signed bit pattern) and site; before a module reset it shall write
- *      the pending fault records to NVM (azos_fault_flush).
+ *      the pending fault records to NVM (azos_fault_flush) when the log has NVM.
  * @trace HLR-AZOS-012, HLR-AZOS-013, HLR-AZOS-059
  */
 void azos_hm_raise(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partition,
@@ -95,7 +95,7 @@ void azos_hm_raise(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partit
             rules = cfg->partitions[partition].hm;
         }
     }
-    if (*count < 255u) {
+    if (*count < AZOS_U8_MAX) {
         *count = (azos_u8)(*count + 1u);
     }
 
@@ -123,7 +123,9 @@ void azos_hm_raise(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partit
         break;
     case AZOS_ACT_RESET_MODULE:
         os->state = AZOS_STATE_HALTED;
-        (void)azos_fault_flush(os);
+        if (os->flog.nvm_depth > 0u) {
+            (void)azos_fault_flush(os);
+        }
         os->port->module_reset(os->port->ctx, error);
         break;
     case AZOS_ACT_IGNORE:
@@ -183,9 +185,10 @@ azos_u32 azos_log_count(const azos_t *os)
 /**
  * @brief Read an event-log entry by age (0 = newest).
  *
- * @llr LLR-AZOS-LOG-003 azos_log_read shall return AZOS_E_PARAM for a NULL argument or an age
- *      not below the number of entries held, and otherwise copy the entry written age entries
- *      before the newest.
+ * @llr LLR-AZOS-LOG-003 azos_log_read shall return AZOS_E_PARAM for a NULL argument, recording
+ *      fault AZOS_FLT_HM_LOG_READ_PARAM, or an age not below the number of entries held,
+ *      recording fault AZOS_FLT_HM_LOG_READ_AGE (detail of both: the age; LLR-AZOS-FLT-040),
+ *      and otherwise copy the entry written age entries before the newest.
  * @trace HLR-AZOS-013
  */
 azos_status_t azos_log_read(const azos_t *os, azos_u32 age, azos_log_entry_t *out)
@@ -193,10 +196,12 @@ azos_status_t azos_log_read(const azos_t *os, azos_u32 age, azos_log_entry_t *ou
     azos_status_t st = AZOS_OK;
     azos_u32 held;
     if ((os == NULL) || (out == NULL)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_HM_LOG_READ_PARAM, azos_u32_to_s32(age));
         st = AZOS_E_PARAM;
     } else {
         held = (os->log_total < AZOS_LOG_DEPTH) ? os->log_total : AZOS_LOG_DEPTH;
         if (age >= held) {
+            (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_HM_LOG_READ_AGE, azos_u32_to_s32(age));
             st = AZOS_E_PARAM;
         } else {
             *out = os->log[(os->log_total - 1u - age) % AZOS_LOG_DEPTH];

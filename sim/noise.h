@@ -12,9 +12,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/** Boltzmann constant, J/K. */
-#define NZ_K_BOLTZMANN 1.380649e-23
-
 /** One random stream: xorshift64* with a cached second Gaussian (polar method). */
 typedef struct {
     uint64_t s;        /**< Generator state (never 0). */

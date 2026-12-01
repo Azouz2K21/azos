@@ -18,8 +18,7 @@
 #ifndef HAL_SPI_H
 #define HAL_SPI_H
 
-#include <stdbool.h>
-#include <stdint.h>
+#include "azos/azos_types.h"
 
 #include "bus_params.h"
 
@@ -29,40 +28,40 @@ extern "C" {
 
 /** IMU burst data. */
 typedef struct {
-    uint16_t diag;                  /**< DIAG_STAT. */
-    int16_t gyro[BP_ADIS_AXES];     /**< X, Y, Z gyro, LSB 0.025 deg/s. */
-    int16_t accl[BP_ADIS_AXES];     /**< X, Y, Z accelerometer, LSB 0.25 mg. */
-    int16_t temp;                   /**< Temperature, LSB 0.1 deg C. */
-    uint16_t cntr;                  /**< Sample counter. */
+    azos_u16 diag;                  /**< DIAG_STAT. */
+    azos_s16 gyro[BP_ADIS_AXES];    /**< X, Y, Z gyro, LSB 0.025 deg/s. */
+    azos_s16 accl[BP_ADIS_AXES];    /**< X, Y, Z accelerometer, LSB 0.25 mg. */
+    azos_s16 temp;                  /**< Temperature, LSB 0.1 deg C. */
+    azos_u16 cntr;                  /**< Sample counter. */
 } adis_burst_t;
 
 /** Analogue-input ADC frame. */
 typedef struct {
-    uint16_t status;                /**< STATUS. */
-    int32_t ch[BP_ADS_CH];          /**< Channel codes. */
+    azos_u16 status;                /**< STATUS. */
+    azos_s32 ch[BP_ADS_CH];         /**< Channel codes. */
 } ads_frame_t;
 
 /** Magnetometer frame. */
 typedef struct {
-    uint8_t status;                 /**< STATUS. */
-    int32_t xyz[BP_ADIS_AXES];      /**< Field, nT. */
-    int16_t temp;                   /**< Temperature, LSB 0.01 deg C. */
+    azos_u8 status;                 /**< STATUS. */
+    azos_s32 xyz[BP_ADIS_AXES];     /**< Field, nT. */
+    azos_s16 temp;                  /**< Temperature, LSB 0.01 deg C. */
 } mag_frame_t;
 
-uint16_t spi_get_u16(const uint8_t *p);
-void spi_put_u16(uint8_t *p, uint16_t v);
-int32_t spi_get_i24(const uint8_t *p);
-void spi_put_i24(uint8_t *p, int32_t v);
-uint16_t adis_checksum(const uint8_t *p);
-void adis_burst_request(uint8_t *tx);
-void adis_burst_encode(const adis_burst_t *b, uint8_t *rx);
-bool adis_burst_decode(const uint8_t *rx, adis_burst_t *b);
-void ads_frame_encode(const ads_frame_t *f, uint8_t *rx);
-bool ads_frame_decode(const uint8_t *rx, ads_frame_t *f);
-float ads_volts(int32_t code);
-int32_t ads_code(float volts);
-void mag_frame_encode(const mag_frame_t *m, uint8_t *rx);
-bool mag_frame_decode(const uint8_t *rx, mag_frame_t *m);
+azos_u16 spi_get_u16(const azos_u8 *p);
+void spi_put_u16(azos_u8 *p, azos_u16 v);
+azos_s32 spi_get_i24(const azos_u8 *p);
+void spi_put_i24(azos_u8 *p, azos_s32 v);
+azos_u16 adis_checksum(const azos_u8 *p);
+void adis_burst_request(azos_u8 *tx);
+void adis_burst_encode(const adis_burst_t *b, azos_u8 *rx);
+azos_bool adis_burst_decode(const azos_u8 *rx, adis_burst_t *b);
+void ads_frame_encode(const ads_frame_t *f, azos_u8 *rx);
+azos_bool ads_frame_decode(const azos_u8 *rx, ads_frame_t *f);
+azos_f32 ads_volts(azos_s32 code);
+azos_s32 ads_code(azos_f32 volts);
+void mag_frame_encode(const mag_frame_t *m, azos_u8 *rx);
+azos_bool mag_frame_decode(const azos_u8 *rx, mag_frame_t *m);
 
 #ifdef __cplusplus
 }

@@ -15,21 +15,21 @@
  *      exceed max.
  * @trace HLR-HAL-025
  */
-static bool put_stuffed(uint8_t *out, uint16_t *n, uint16_t max, uint8_t b)
+static azos_bool put_stuffed(azos_u8 *out, azos_u16 *n, azos_u16 max, azos_u8 b)
 {
-    bool ok;
+    azos_bool ok;
     if ((b == BP_HDLC_FLAG) || (b == BP_HDLC_ESC)) {
-        ok = ((uint32_t)*n + 2u) <= (uint32_t)max;
+        ok = ((azos_u32)*n + BP_HDLC_ESC_BYTES) <= (azos_u32)max;
         if (ok) {
             out[*n] = BP_HDLC_ESC;
-            out[*n + 1u] = (uint8_t)(b ^ BP_HDLC_XOR);
-            *n = (uint16_t)(*n + 2u);
+            out[*n + 1u] = (azos_u8)(b ^ BP_HDLC_XOR);
+            *n = (azos_u16)(*n + BP_HDLC_ESC_BYTES);
         }
     } else {
         ok = *n < max;
         if (ok) {
             out[*n] = b;
-            *n = (uint16_t)(*n + 1u);
+            *n = (azos_u16)(*n + 1u);
         }
     }
     return ok;
@@ -45,13 +45,13 @@ static bool put_stuffed(uint8_t *out, uint16_t *n, uint16_t max, uint8_t b)
  *      message longer than 256 bytes or an output longer than max.
  * @trace HLR-HAL-025
  */
-uint16_t hdlc_encode(uint8_t addr, uint8_t ch, const uint8_t *msg, uint16_t len, uint8_t *out, uint16_t max)
+azos_u16 hdlc_encode(azos_u8 addr, azos_u8 ch, const azos_u8 *msg, azos_u16 len, azos_u8 *out, azos_u16 max)
 {
-    uint8_t hdr[BP_HDLC_HDR];
-    uint16_t n = 0u;
-    uint16_t i;
-    uint32_t fcs;
-    bool ok = (out != NULL) && ((msg != NULL) || (len == 0u)) && (len <= BP_HDLC_INFO_MAX) && (max > 0u);
+    azos_u8 hdr[BP_HDLC_HDR];
+    azos_u16 n = 0u;
+    azos_u16 i;
+    azos_u32 fcs;
+    azos_bool ok = (out != NULL) && ((msg != NULL) || (len == 0u)) && (len <= BP_HDLC_INFO_MAX) && (max > 0u);
     if (ok) {
         hdr[BP_HDLC_IDX_ADDR] = addr;
         hdr[BP_HDLC_IDX_CTRL] = BP_HDLC_CTRL_UI;
@@ -67,7 +67,7 @@ uint16_t hdlc_encode(uint8_t addr, uint8_t ch, const uint8_t *msg, uint16_t len,
             ok = put_stuffed(out, &n, max, msg[i]);
         }
         for (i = 0u; ok && (i < BP_HDLC_FCS); i++) {
-            ok = put_stuffed(out, &n, max, (uint8_t)((fcs >> (BP_BITS_PER_BYTE * i)) & BP_BYTE_MASK));
+            ok = put_stuffed(out, &n, max, (azos_u8)((fcs >> (BP_BITS_PER_BYTE * i)) & BP_BYTE_MASK));
         }
         ok = ok && (n < max);
         if (ok) {
@@ -129,11 +129,11 @@ static hdlc_event_t frame_end(hdlc_rx_t *s)
     } else if (s->n < (BP_HDLC_HDR + BP_HDLC_FCS)) {
         ev = HDLC_SHORT;
     } else {
-        uint16_t body = (uint16_t)(s->n - BP_HDLC_FCS);
-        uint32_t rx = 0u;
-        uint16_t i;
+        azos_u16 body = (azos_u16)(s->n - BP_HDLC_FCS);
+        azos_u32 rx = 0u;
+        azos_u16 i;
         for (i = 0u; i < BP_HDLC_FCS; i++) {
-            rx |= (uint32_t)s->buf[body + i] << (BP_BITS_PER_BYTE * i);
+            rx |= (azos_u32)s->buf[body + i] << (BP_BITS_PER_BYTE * i);
         }
         if (rx == hal_crc32(s->buf, body)) {
             s->len = body;
@@ -155,7 +155,7 @@ static hdlc_event_t frame_end(hdlc_rx_t *s)
  *      shall be ignored. It shall return HDLC_NONE unless a frame ended.
  * @trace HLR-HAL-025
  */
-hdlc_event_t hdlc_rx_byte(hdlc_rx_t *s, uint8_t b)
+hdlc_event_t hdlc_rx_byte(hdlc_rx_t *s, azos_u8 b)
 {
     hdlc_event_t ev = HDLC_NONE;
     if (s != NULL) {
@@ -172,7 +172,7 @@ hdlc_event_t hdlc_rx_byte(hdlc_rx_t *s, uint8_t b)
         } else if (b == BP_HDLC_ESC) {
             s->esc = 1u;
         } else {
-            uint8_t v = (s->esc != 0u) ? (uint8_t)(b ^ BP_HDLC_XOR) : b;
+            azos_u8 v = (s->esc != 0u) ? (azos_u8)(b ^ BP_HDLC_XOR) : b;
             s->esc = 0u;
             if (s->n < BP_HDLC_RAW_MAX) {
                 s->buf[s->n] = v;

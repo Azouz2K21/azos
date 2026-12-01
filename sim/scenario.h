@@ -31,10 +31,7 @@
 #include <stddef.h>
 
 #include "heli.h"
-
-#define SCN_MAX 64         /**< Scenarios in the library. */
-#define SCN_LINES 40       /**< Setup lines and timed events per scenario. */
-#define SCN_CMD 128        /**< Longest command. */
+#include "scenario_params.h" /* SCN_MAX, SCN_LINES, SCN_CMD and the text sizes */
 
 /** A command at a time after the release (t2 > t: a random time in t..t2). */
 typedef struct {
@@ -44,10 +41,10 @@ typedef struct {
 
 /** One scenario. */
 typedef struct {
-    char id[40];           /**< File name without the extension. */
-    char name[96];         /**< Title. */
-    char category[24];     /**< Group in the ground station. */
-    char desc[480];        /**< What happens and what to do. */
+    char id[SCN_ID_TEXT];             /**< File name without the extension. */
+    char name[SCN_NAME_TEXT];         /**< Title. */
+    char category[SCN_CATEGORY_TEXT]; /**< Group in the ground station. */
+    char desc[SCN_DESC_TEXT];         /**< What happens and what to do. */
     int order;             /**< Position in its category (default 50). */
     heli_start_t start;    /**< Start condition. */
     int n_env;             /**< env and geo lines (before the start). */

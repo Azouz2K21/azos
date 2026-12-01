@@ -50,7 +50,7 @@ typedef struct {
     int nx, ny;          /**< Columns (east) and rows (north). */
     float *h;            /**< Heights, row-major, row 0 south (owned, malloc). */
     double h_min, h_max; /**< Lowest and highest height in the grid (with offset), m. */
-    char path[200];      /**< File it came from ("" when made in memory). */
+    char path[TERRAIN_PATH_LEN]; /**< File it came from ("" when made in memory). */
 } terrain_t;
 
 /** Flat ground (no grid). Does not free: use on zeroed or freed storage. */

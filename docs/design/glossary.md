@@ -398,30 +398,30 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 
 | Signal | Unit / values | Meaning | Computed from |
 |---|---|---|---|
-| `sim.pos_n` | m | Aircraft position north of the start origin | `h->pos[0]` |
-| `sim.pos_e` | m | Aircraft position east of the start origin | `h->pos[1]` |
+| `sim.pos_n` | m | Aircraft position north of the start origin | `h->pos[VEC_X]` |
+| `sim.pos_e` | m | Aircraft position east of the start origin | `h->pos[VEC_Y]` |
 | `sim.alt` | m | Height of the aircraft reference point above the ground (field) | `heli_height(h)` |
 | `sim.agl` | m | Skid height above the simulator's ground (flat, or the terrain grid), truth | `world_agl(&W)` |
-| `sim.vn` | m/s | Ground velocity, north component | `h->vel_ned[0]` |
-| `sim.ve` | m/s | Ground velocity, east component | `h->vel_ned[1]` |
-| `sim.vd` | m/s | Ground velocity, down component (positive = descending) | `h->vel_ned[2]` |
-| `sim.u` | m/s | Body-axis velocity, forward | `h->vel[0]` |
-| `sim.v` | m/s | Body-axis velocity, right | `h->vel[1]` |
-| `sim.w` | m/s | Body-axis velocity, down | `h->vel[2]` |
+| `sim.vn` | m/s | Ground velocity, north component | `h->vel_ned[VEC_X]` |
+| `sim.ve` | m/s | Ground velocity, east component | `h->vel_ned[VEC_Y]` |
+| `sim.vd` | m/s | Ground velocity, down component (positive = descending) | `h->vel_ned[VEC_Z]` |
+| `sim.u` | m/s | Body-axis velocity, forward | `h->vel[VEC_X]` |
+| `sim.v` | m/s | Body-axis velocity, right | `h->vel[VEC_Y]` |
+| `sim.w` | m/s | Body-axis velocity, down | `h->vel[VEC_Z]` |
 | `sim.tas` | m/s | True airspeed (velocity relative to the air mass, wind and gusts included) | `h->tas` |
-| `sim.gs` | m/s | Ground speed (horizontal) | `sqrt(h->vel_ned[0] * h->vel_ned[0] + h->vel_ned[1] * h->vel_ned[1])` |
-| `sim.phi` | deg | Roll (bank) angle, right wing down positive | `h->phi * R2D` |
-| `sim.theta` | deg | Pitch angle, nose up positive | `h->theta * R2D` |
-| `sim.psi` | deg | Heading, 0 to 360 deg | `fmod(h->psi * R2D + 720.0, 360.0)` |
-| `sim.p` | deg/s | Roll rate (body x) | `h->p * R2D` |
-| `sim.q` | deg/s | Pitch rate (body y) | `h->q * R2D` |
-| `sim.r` | deg/s | Yaw rate (body z) | `h->r * R2D` |
-| `sim.nz` | g | Normal load factor (1 g in steady level flight) | `-h->acc[2] / 9.80665` |
+| `sim.gs` | m/s | Ground speed (horizontal) | `sqrt(h->vel_ned[VEC_X] * h->vel_ned[VEC_X] + h->vel_ned[VEC_Y] * h->vel_ned[VEC_Y])` |
+| `sim.phi` | deg | Roll (bank) angle, right wing down positive | `h->phi * ST_DEG_PER_RAD` |
+| `sim.theta` | deg | Pitch angle, nose up positive | `h->theta * ST_DEG_PER_RAD` |
+| `sim.psi` | deg | Heading, 0 to 360 deg | `deg360(h->psi)` |
+| `sim.p` | deg/s | Roll rate (body x) | `h->p * ST_DEG_PER_RAD` |
+| `sim.q` | deg/s | Pitch rate (body y) | `h->q * ST_DEG_PER_RAD` |
+| `sim.r` | deg/s | Yaw rate (body z) | `h->r * ST_DEG_PER_RAD` |
+| `sim.nz` | g | Normal load factor (1 g in steady level flight) | `-h->acc[VEC_Z] / ST_G0` |
 | `sim.wow` |  | Weight on wheels: skids loaded (0/1) | `h->wow ? 1.0 : 0.0` |
 | `sim.wind_n` | m/s | Total wind at the aircraft, north component (mean wind, shear, gusts, turbulence, microburst) | `wn` |
 | `sim.wind_e` | m/s | Total wind at the aircraft, east component | `we` |
-| `sim.wind_d` | m/s | Total wind at the aircraft, down component (positive = downdraft) | `h->wind[2]` |
-| `sim.oat` | degC | Outside air temperature at the aircraft (field temperature less 6.5 K/km) | `W.env.oat - 0.0065 * heli_height(h)` |
+| `sim.wind_d` | m/s | Total wind at the aircraft, down component (positive = downdraft) | `h->wind[VEC_Z]` |
+| `sim.oat` | degC | Outside air temperature at the aircraft (field temperature less 6.5 K/km) | `W.env.oat - ST_ISA_LAPSE_K_PER_M * heli_height(h)` |
 | `sim.dens_alt` | m | Density altitude at the aircraft | `sim_density_altitude(W.env.sigma)` |
 
 #### Rotor and engines (truth)
@@ -429,12 +429,12 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | Signal | Unit / values | Meaning | Computed from |
 |---|---|---|---|
 | `sim.nr` | % | Main rotor speed, percent of nominal (41.5 rad/s) | `heli_nr(h)` |
-| `sim.thrust_kn` | kN | Main rotor thrust | `h->thrust / 1000.0` |
-| `sim.power_kw` | kW | Shaft power required by the main rotor, tail rotor and accessories | `h->power_req / 1000.0` |
-| `sim.tr_thrust_kn` | kN | Tail rotor thrust (positive pushes the tail right) | `h->tr_thrust / 1000.0` |
-| `sim.flap_fwd_deg` | deg | Main rotor tip-path plane tilt forward, relative to the shaft (3D view) | `h->beta_f * R2D` |
-| `sim.flap_right_deg` | deg | Main rotor tip-path plane tilt to the right, relative to the shaft (3D view) | `h->beta_r * R2D` |
-| `sim.coning_deg` | deg | Main rotor blade coning angle (3D view) | `h->coning * R2D` |
+| `sim.thrust_kn` | kN | Main rotor thrust | `h->thrust / ST_KILO` |
+| `sim.power_kw` | kW | Shaft power required by the main rotor, tail rotor and accessories | `h->power_req / ST_KILO` |
+| `sim.tr_thrust_kn` | kN | Tail rotor thrust (positive pushes the tail right) | `h->tr_thrust / ST_KILO` |
+| `sim.flap_fwd_deg` | deg | Main rotor tip-path plane tilt forward, relative to the shaft (3D view) | `h->beta_f * ST_DEG_PER_RAD` |
+| `sim.flap_right_deg` | deg | Main rotor tip-path plane tilt to the right, relative to the shaft (3D view) | `h->beta_r * ST_DEG_PER_RAD` |
+| `sim.coning_deg` | deg | Main rotor blade coning angle (3D view) | `h->coning * ST_DEG_PER_RAD` |
 | `sim.inflow` | m/s | Induced velocity through the main rotor disc (3D view downwash) | `h->vi` |
 | `sim.eng{1,2}_n1` | % | Engine gas-generator speed N1 (model truth) | `h->eng[k].n1` |
 | `sim.eng{1,2}_tot` | degC | Engine turbine outlet temperature (model truth) | `h->eng[k].tot` |
@@ -470,10 +470,10 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 
 | Signal | Unit / values | Meaning | Computed from |
 |---|---|---|---|
-| `sim.act_fwd` |  | Forward swashplate servo position, -1 to 1 | `h->act[0]` |
-| `sim.act_left` |  | Left swashplate servo position, -1 to 1 | `h->act[1]` |
-| `sim.act_right` |  | Right swashplate servo position, -1 to 1 | `h->act[2]` |
-| `sim.act_tail` |  | Tail rotor pitch servo position, -1 to 1 | `h->act[3]` |
+| `sim.act_fwd` |  | Forward swashplate servo position, -1 to 1 | `h->act[HAL_ACT_FWD]` |
+| `sim.act_left` |  | Left swashplate servo position, -1 to 1 | `h->act[HAL_ACT_LEFT]` |
+| `sim.act_right` |  | Right swashplate servo position, -1 to 1 | `h->act[HAL_ACT_RIGHT]` |
+| `sim.act_tail` |  | Tail rotor pitch servo position, -1 to 1 | `h->act[HAL_ACT_TAIL]` |
 | `sim.coll_deg` | deg | Main rotor collective blade pitch | `h->coll_deg` |
 | `sim.lon_deg` | deg | Longitudinal cyclic blade pitch (B1, forward positive) | `h->lon_deg` |
 | `sim.lat_deg` | deg | Lateral cyclic blade pitch (A1, right positive) | `h->lat_deg` |
@@ -488,12 +488,12 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | `fcs.phase` | enum: POWER_UP, PBIT, GROUND_OFF, MAINTENANCE, ENGINE_START, GROUND_IDLE, GROUND_RUN, TAKEOFF, HOVER, FORWARD_FLIGHT, LANDING, AUTOROTATION, SHUTDOWN, PBIT_FAIL | Flight phase (fcs_phase_t) | `f->phase` |
 | `fcs.law` | enum: NORMAL, DEGRADED, DIRECT | Control law in use (fcs_law_t), pilot direct-law selection included | `f->law` |
 | `fcs.hover` | enum: NONE, DECEL, HOLD | Automatic hover phase for the flight-mode annunciator | `f->hover_phase` |
-| `fcs.phi` | deg | Roll angle from the voted AHRS (navigation solution) | `f->nav.phi * R2D` |
-| `fcs.theta` | deg | Pitch angle from the voted AHRS | `f->nav.theta * R2D` |
-| `fcs.psi` | deg | Heading from the voted AHRS | `fmod(f->nav.psi * R2D + 720.0, 360.0)` |
-| `fcs.p` | deg/s | Roll rate from the voted IMU | `f->nav.p * R2D` |
-| `fcs.q` | deg/s | Pitch rate from the voted IMU | `f->nav.q * R2D` |
-| `fcs.r` | deg/s | Yaw rate from the voted IMU | `f->nav.r * R2D` |
+| `fcs.phi` | deg | Roll angle from the voted AHRS (navigation solution) | `f->nav.phi * ST_DEG_PER_RAD` |
+| `fcs.theta` | deg | Pitch angle from the voted AHRS | `f->nav.theta * ST_DEG_PER_RAD` |
+| `fcs.psi` | deg | Heading from the voted AHRS | `deg360(f->nav.psi)` |
+| `fcs.p` | deg/s | Roll rate from the voted IMU | `f->nav.p * ST_DEG_PER_RAD` |
+| `fcs.q` | deg/s | Pitch rate from the voted IMU | `f->nav.q * ST_DEG_PER_RAD` |
+| `fcs.r` | deg/s | Yaw rate from the voted IMU | `f->nav.r * ST_DEG_PER_RAD` |
 | `fcs.ias` | m/s | Airspeed used by the FCS (indicated airspeed, or ground speed without air data) | `f->nav.ias` |
 | `fcs.gs` | m/s | Ground speed from the voted GNSS | `f->nav.gs` |
 | `fcs.alt` | m | Altitude from the vertical complementary filter | `f->nav.alt` |
@@ -509,27 +509,27 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | `fcs.pilot_lat` |  | Voted lateral cyclic, -1 to 1, right positive | `f->pilot.lat` |
 | `fcs.pilot_coll` |  | Voted collective lever, 0 to 1 | `f->pilot.coll` |
 | `fcs.pilot_ped` |  | Voted pedals, -1 to 1, right positive | `f->pilot.ped` |
-| `fcs.cmd_theta` | deg | Pitch attitude command from guidance | `f->theta_cmd * R2D` |
-| `fcs.cmd_phi` | deg | Bank angle command from guidance | `f->phi_cmd * R2D` |
-| `fcs.cmd_psi` | deg | Heading reference | `fmod(f->psi_ref * R2D + 720.0, 360.0)` |
+| `fcs.cmd_theta` | deg | Pitch attitude command from guidance | `f->theta_cmd * ST_DEG_PER_RAD` |
+| `fcs.cmd_phi` | deg | Bank angle command from guidance | `f->phi_cmd * ST_DEG_PER_RAD` |
+| `fcs.cmd_psi` | deg | Heading reference | `deg360(f->psi_ref)` |
 | `fcs.cmd_hdot` | m/s | Vertical speed command | `f->hdot_cmd` |
 | `fcs.cmd_vx` | m/s | Forward velocity command (TRC) or speed reference (forward flight) | `f->vx_cmd` |
 | `fcs.cmd_vy` | m/s | Lateral velocity command | `f->vy_cmd` |
 | `fcs.cmd_alt` | m | Altitude reference | `f->alt_ref` |
-| `fcs.out_coll` |  | Control-law collective axis output, 0 to 1 | `f->axis[0]` |
-| `fcs.out_lon` |  | Control-law longitudinal axis output, -1 to 1 (nose-down positive) | `f->axis[1]` |
-| `fcs.out_lat` |  | Control-law lateral axis output, -1 to 1 | `f->axis[2]` |
-| `fcs.out_ped` |  | Control-law pedal axis output, -1 to 1 | `f->axis[3]` |
-| `fcs.servo_fwd` |  | Voted forward servo command | `f->servo_voted[0]` |
-| `fcs.servo_left` |  | Voted left servo command | `f->servo_voted[1]` |
-| `fcs.servo_right` |  | Voted right servo command | `f->servo_voted[2]` |
-| `fcs.servo_tail` |  | Voted tail servo command | `f->servo_voted[3]` |
+| `fcs.out_coll` |  | Control-law collective axis output, 0 to 1 | `f->axis[AXIS_COLL]` |
+| `fcs.out_lon` |  | Control-law longitudinal axis output, -1 to 1 (nose-down positive) | `f->axis[AXIS_LON]` |
+| `fcs.out_lat` |  | Control-law lateral axis output, -1 to 1 | `f->axis[AXIS_LAT]` |
+| `fcs.out_ped` |  | Control-law pedal axis output, -1 to 1 | `f->axis[AXIS_PED]` |
+| `fcs.servo_fwd` |  | Voted forward servo command | `f->servo_voted[HAL_ACT_FWD]` |
+| `fcs.servo_left` |  | Voted left servo command | `f->servo_voted[HAL_ACT_LEFT]` |
+| `fcs.servo_right` |  | Voted right servo command | `f->servo_voted[HAL_ACT_RIGHT]` |
+| `fcs.servo_tail` |  | Voted tail servo command | `f->servo_voted[HAL_ACT_TAIL]` |
 | `fcs.eng1_state` | enum: OFF, CRANK, LIGHTOFF, ACCEL, IDLE, FLY, OEI, RELIGHT, SHUTDOWN, MOTOR, ABORT, FAILED | Engine control state of the FADEC (fcs_eng_state_t) | `e->state[0]` |
-| `fcs.eng1_wf` | kg/h | Fuel flow demand (0..1 of maximum, shown as kg/h with 1.0 = 220 kg/h) | `e->wf[0] * WF_TO_KGH` |
+| `fcs.eng1_wf` | kg/h | Fuel flow demand (0..1 of maximum, shown as kg/h with 1.0 = 220 kg/h) | `e->wf[0] * ST_WF_TO_KGH` |
 | `fcs.eng1_abort` | enum: NONE, SWITCH, CRANK, NO LIGHT, HOT, HUNG, TIMEOUT | Reason of the last start abort (fcs_abort_t) | `e->abort_reason[0]` |
 | `fcs.eng1_relights` |  | Automatic relight attempts since power-up | `e->relights[0]` |
 | `fcs.eng2_state` | enum: OFF, CRANK, LIGHTOFF, ACCEL, IDLE, FLY, OEI, RELIGHT, SHUTDOWN, MOTOR, ABORT, FAILED | Engine control state of the FADEC (fcs_eng_state_t) | `e->state[1]` |
-| `fcs.eng2_wf` | kg/h | Fuel flow demand (0..1 of maximum, shown as kg/h with 1.0 = 220 kg/h) | `e->wf[1] * WF_TO_KGH` |
+| `fcs.eng2_wf` | kg/h | Fuel flow demand (0..1 of maximum, shown as kg/h with 1.0 = 220 kg/h) | `e->wf[1] * ST_WF_TO_KGH` |
 | `fcs.eng2_abort` | enum: NONE, SWITCH, CRANK, NO LIGHT, HOT, HUNG, TIMEOUT | Reason of the last start abort (fcs_abort_t) | `e->abort_reason[1]` |
 | `fcs.eng2_relights` |  | Automatic relight attempts since power-up | `e->relights[1]` |
 | `fcs.cas_warn` |  | Number of active warnings | `cw` |
@@ -547,7 +547,7 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | `fcs.dens_alt` | m | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.tas_ok ? f->nav.dens_alt : X` |
 | `fcs.wind_n` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.wind_n` |
 | `fcs.wind_e` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.wind_e` |
-| `fcs.mag_hdg` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.mag_ok ? fmod(f->nav.mag_hdg * R2D + 720.0, 360.0) : X` |
+| `fcs.mag_hdg` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.mag_ok ? deg360(f->nav.mag_hdg) : X` |
 | `fcs.ias_unreliable` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(f->nav.ias_unrel ? 1.0 : 0.0)` |
 | `fcs.baro_unreliable` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(f->nav.baro_unrel ? 1.0 : 0.0)` |
 
@@ -580,9 +580,9 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | `fcs.mgb_oil_temp` | degC | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->mgb_temp` |
 | `fcs.tgb_oil_temp` | degC | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->tgb_temp` |
 | `fcs.mgb_tq` | % | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->mgb_tq` |
-| `fcs.vib_1r` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[0]` |
-| `fcs.vib_nr` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[1]` |
-| `fcs.vib_tr` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[2]` |
+| `fcs.vib_1r` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[VIB_1R]` |
+| `fcs.vib_nr` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[VIB_NR]` |
+| `fcs.vib_tr` | in/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->vib[VIB_TR]` |
 | `fcs.fuel_main` | kg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->qty[HAL_TANK_MAIN]` |
 | `fcs.fuel_supply1` | kg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->qty[HAL_TANK_SUPPLY1]` |
 | `fcs.fuel_supply2` | kg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `d->qty[HAL_TANK_SUPPLY2]` |
@@ -614,12 +614,12 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 |---|---|---|---|
 | `lane{A,B,C}.engaged` |  | Servo engage relay of the lane closed (hardware, 0/1) | `L->relay ? 1.0 : 0.0` |
 | `lane{A,B,C}.health` | enum: OK, DEGRADED, FAILED | Lane health from P2 (FAILED when the lane is not running) | `L->tlm.health.health` |
-| `lane{A,B,C}.servo_fwd` |  | The lane's own forward servo command before voting | `L->tlm.fcs.servo_lane[i][0]` |
-| `lane{A,B,C}.servo_left` |  | The lane's own left servo command before voting | `L->tlm.fcs.servo_lane[i][1]` |
-| `lane{A,B,C}.servo_right` |  | The lane's own right servo command before voting | `L->tlm.fcs.servo_lane[i][2]` |
-| `lane{A,B,C}.servo_tail` |  | The lane's own tail servo command before voting | `L->tlm.fcs.servo_lane[i][3]` |
+| `lane{A,B,C}.servo_fwd` |  | The lane's own forward servo command before voting | `L->tlm.fcs.servo_lane[i][HAL_ACT_FWD]` |
+| `lane{A,B,C}.servo_left` |  | The lane's own left servo command before voting | `L->tlm.fcs.servo_lane[i][HAL_ACT_LEFT]` |
+| `lane{A,B,C}.servo_right` |  | The lane's own right servo command before voting | `L->tlm.fcs.servo_lane[i][HAL_ACT_RIGHT]` |
+| `lane{A,B,C}.servo_tail` |  | The lane's own tail servo command before voting | `L->tlm.fcs.servo_lane[i][HAL_ACT_TAIL]` |
 | `lane{A,B,C}.miscompare` |  | Largest difference between this lane's servo commands and the vote, as seen by the telemetry lane | `f->miscompare[i]` |
-| `lane{A,B,C}.cpu` | % | Processor load of the last minor frame | `L->tlm.cpu_pct10 / 10.0` |
+| `lane{A,B,C}.cpu` | % | Processor load of the last minor frame | `L->tlm.cpu_pct10 / ST_PCT10_PER_PCT` |
 | `lane{A,B,C}.claw_us` | us | Execution time of the control-law process | `L->tlm.claw_us` |
 | `lane{A,B,C}.overruns` |  | Execution-budget overruns of all processes since boot | `L->tlm.overruns` |
 
@@ -639,7 +639,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fields. Unit and meaning come from the comment of each field.
+Generated from 73 headers: every `typedef struct`, 171 structures with 2095 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1689,238 +1689,238 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `n` | `float` | m | Position |
-| `e` | `float` | m | Position |
-| `alt` | `float` | m | Altitude above the route's origin elevation |
-| `spd` | `float` | m/s | Ground speed on the leg to this waypoint |
-| `type` | `uint8_t` |  | HAL_WPT_\* |
-| `pad` | `uint8_t[3]` |  | Alignment (zero) |
+| `n` | `azos_f32` | m | Position |
+| `e` | `azos_f32` | m | Position |
+| `alt` | `azos_f32` | m | Altitude above the route's origin elevation |
+| `spd` | `azos_f32` | m/s | Ground speed on the leg to this waypoint |
+| `type` | `azos_u8` |  | HAL_WPT_\* |
+| `pad` | `azos_u8[HAL_WORD_PAD_BYTES]` |  | Alignment (zero): the waypoint is 20 bytes |
 
 **`hal_route_t`**: A flight-management route as uploaded by the mission data loader.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `id` | `uint32_t` |  | Upload number; changes with every upload, 0 = none |
-| `n` | `uint8_t` |  | Waypoints used |
-| `pad` | `uint8_t[3]` |  | Alignment (zero) |
-| `elev` | `float` | m | Origin elevation above mean sea level |
+| `id` | `azos_u32` |  | Upload number; changes with every upload, 0 = none |
+| `n` | `azos_u8` |  | Waypoints used |
+| `pad` | `azos_u8[HAL_WORD_PAD_BYTES]` |  | Alignment (zero) |
+| `elev` | `azos_f32` | m | Origin elevation above mean sea level |
 | `wpt` | `hal_wpt_t[HAL_ROUTE_MAX]` |  | Waypoints in flying order |
-| `crc` | `uint32_t` |  | CRC-32 of the serialised fields (fcs_fms_route_crc) |
+| `crc` | `azos_u32` |  | CRC-32 of the serialised fields (fcs_fms_route_crc) |
 
 **`hal_imu_t`**: Inertial measurement unit (body axes x forward, y right, z down).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `p` | `float` | rad/s | Angular rates |
-| `q` | `float` | rad/s | Angular rates |
-| `r` | `float` | rad/s | Angular rates |
-| `ax` | `float` | m/s^2 | Specific force |
-| `ay` | `float` | m/s^2 | Specific force |
-| `az` | `float` | m/s^2 | Specific force |
-| `temp` | `float` | deg C | Sensor temperature |
-| `status` | `uint16_t` |  | HAL_IMU_ST_\* bits, 0 when healthy |
-| `self_test` | `uint8_t` |  | Power-on self-test result, HAL_IMU_ST_NOT_RUN/PASS/FAIL |
+| `p` | `azos_f32` | rad/s | Angular rates |
+| `q` | `azos_f32` | rad/s | Angular rates |
+| `r` | `azos_f32` | rad/s | Angular rates |
+| `ax` | `azos_f32` | m/s^2 | Specific force |
+| `ay` | `azos_f32` | m/s^2 | Specific force |
+| `az` | `azos_f32` | m/s^2 | Specific force |
+| `temp` | `azos_f32` | deg C | Sensor temperature |
+| `status` | `azos_u16` |  | HAL_IMU_ST_\* bits, 0 when healthy |
+| `self_test` | `azos_u8` |  | Power-on self-test result, HAL_IMU_ST_NOT_RUN/PASS/FAIL |
 
 **`hal_ahrs_t`**: Attitude and heading reference.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `phi` | `float` | rad | Roll, pitch, heading (heading 0..2 pi) |
-| `theta` | `float` | rad | Roll, pitch, heading (heading 0..2 pi) |
-| `psi` | `float` | rad | Roll, pitch, heading (heading 0..2 pi) |
+| `phi` | `azos_f32` | rad | Roll, pitch, heading (heading 0..2 pi) |
+| `theta` | `azos_f32` | rad | Roll, pitch, heading (heading 0..2 pi) |
+| `psi` | `azos_f32` | rad | Roll, pitch, heading (heading 0..2 pi) |
 
 **`hal_air_t`**: Air data: raw probe measurements of this lane (pitot-static, air temperature, probe heaters) and the air data computed from them by the flight computer.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `ias` | `float` | m/s | Computed (indicated) airspeed (unreliable below about 15 m/s) |
-| `baro_alt` | `float` | m | Pressure altitude |
-| `baro_rate` | `float` | m/s up | Pressure altitude rate |
-| `p_total` | `float` |  | Raw: pitot (total) pressure, Pa |
-| `p_static` | `float` |  | Raw: static pressure, Pa |
-| `tat` | `float` | deg C | Raw: total air temperature probe |
-| `pitot_heat_a` | `float` |  | Raw: pitot heater current, A |
-| `tat_heat_a` | `float` |  | Raw: air temperature probe heater current, A |
+| `ias` | `azos_f32` | m/s | Computed (indicated) airspeed (unreliable below about 15 m/s) |
+| `baro_alt` | `azos_f32` | m | Pressure altitude |
+| `baro_rate` | `azos_f32` | m/s up | Pressure altitude rate |
+| `p_total` | `azos_f32` |  | Raw: pitot (total) pressure, Pa |
+| `p_static` | `azos_f32` |  | Raw: static pressure, Pa |
+| `tat` | `azos_f32` | deg C | Raw: total air temperature probe |
+| `pitot_heat_a` | `azos_f32` |  | Raw: pitot heater current, A |
+| `tat_heat_a` | `azos_f32` |  | Raw: air temperature probe heater current, A |
 
 **`hal_mag_t`**: Three-axis magnetometer (body axes x forward, y right, z down).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `bx` | `float` |  | Magnetic flux density, nT |
-| `by` | `float` |  | Magnetic flux density, nT |
-| `bz` | `float` |  | Magnetic flux density, nT |
+| `bx` | `azos_f32` |  | Magnetic flux density, nT |
+| `by` | `azos_f32` |  | Magnetic flux density, nT |
+| `bz` | `azos_f32` |  | Magnetic flux density, nT |
 
 **`hal_radalt_t`**: Radar altimeter.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `height` | `float` | m | Height above ground |
+| `height` | `azos_f32` | m | Height above ground |
 
 **`hal_gnss_t`**: Satellite navigation receiver (local north-east frame).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `pos_n` | `float` | m | Position |
-| `pos_e` | `float` | m | Position |
-| `alt` | `float` | m | Position |
-| `vel_n` | `float` | m/s | Velocity (down positive) |
-| `vel_e` | `float` | m/s | Velocity (down positive) |
-| `vel_d` | `float` | m/s | Velocity (down positive) |
+| `pos_n` | `azos_f32` | m | Position |
+| `pos_e` | `azos_f32` | m | Position |
+| `alt` | `azos_f32` | m | Position |
+| `vel_n` | `azos_f32` | m/s | Velocity (down positive) |
+| `vel_e` | `azos_f32` | m/s | Velocity (down positive) |
+| `vel_d` | `azos_f32` | m/s | Velocity (down positive) |
 
 **`hal_inceptors_t`**: Pilot inceptor position sensors.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `lon` | `float` | -1..1 | Cyclic, forward positive |
-| `lat` | `float` | -1..1 | Cyclic, right positive |
-| `coll` | `float` | 0..1 | Collective lever |
-| `ped` | `float` | -1..1 | Pedals, right positive |
+| `lon` | `azos_f32` | -1..1 | Cyclic, forward positive |
+| `lat` | `azos_f32` | -1..1 | Cyclic, right positive |
+| `coll` | `azos_f32` | 0..1 | Collective lever |
+| `ped` | `azos_f32` | -1..1 | Pedals, right positive |
 
 **`hal_rotor_t`**: Rotor speed sensor.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `nr` | `float` | percent of nominal | Main rotor speed |
+| `nr` | `azos_f32` | percent of nominal | Main rotor speed |
 
 **`hal_engine_sens_t`**: Engine sensors.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `n1` | `float` | percent | Gas-generator speed |
-| `tot` | `float` | deg C | Turbine outlet temperature |
-| `torque` | `float` | percent of maximum continuous | Output torque |
-| `oil_press` | `float` | bar | Oil pressure |
+| `n1` | `azos_f32` | percent | Gas-generator speed |
+| `tot` | `azos_f32` | deg C | Turbine outlet temperature |
+| `torque` | `azos_f32` | percent of maximum continuous | Output torque |
+| `oil_press` | `azos_f32` | bar | Oil pressure |
 
 **`hal_engine_mon_t`**: Engine monitoring sensors (power turbine, fuel feed and oil), one set per engine. Read by each lane for monitoring only; not exchanged on the cross-channel data link.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `n2` | `float` | percent of nominal | Power-turbine speed (100 % drives the rotor at 100 %) |
-| `fuel_flow` | `float` | kg/h | Fuel mass flow to the engine (flowmeter) |
-| `fuel_press` | `float` | bar gauge | Fuel pressure at the engine inlet, downstream of the filter |
-| `oil_temp` | `float` | deg C | Engine oil temperature |
-| `chip` | `bool` |  | Engine magnetic chip detector bridged by debris |
-| `filter_bypass` | `bool` |  | Fuel filter impending-bypass switch (differential pressure high) |
+| `n2` | `azos_f32` | percent of nominal | Power-turbine speed (100 % drives the rotor at 100 %) |
+| `fuel_flow` | `azos_f32` | kg/h | Fuel mass flow to the engine (flowmeter) |
+| `fuel_press` | `azos_f32` | bar gauge | Fuel pressure at the engine inlet, downstream of the filter |
+| `oil_temp` | `azos_f32` | deg C | Engine oil temperature |
+| `chip` | `azos_bool` |  | Engine magnetic chip detector bridged by debris |
+| `filter_bypass` | `azos_bool` |  | Fuel filter impending-bypass switch (differential pressure high) |
 
 **`hal_drivetrain_t`**: Transmission sensors: gearbox oil systems, chip detectors, torque and vibration.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `mgb_oil_press` | `float` | bar gauge | Main gearbox oil pressure |
-| `mgb_oil_temp` | `float` | deg C | Main gearbox oil temperature |
-| `tgb_oil_temp` | `float` | deg C | Tail gearbox oil temperature |
-| `mgb_torque` | `float` | percent of the twin-engine limit | Main gearbox input torque |
-| `vib_1r` | `float` |  | Main rotor once-per-revolution vibration (cabin vertical), in/s |
-| `vib_nr` | `float` |  | Main rotor blade-passage (4 per revolution) vibration, in/s |
-| `vib_tr_shaft` | `float` |  | Tail drive shaft hanger-bearing vibration, in/s |
-| `mgb_chip` | `bool` |  | Main gearbox chip detector bridged |
-| `tgb_chip` | `bool` |  | Tail gearbox chip detector bridged |
+| `mgb_oil_press` | `azos_f32` | bar gauge | Main gearbox oil pressure |
+| `mgb_oil_temp` | `azos_f32` | deg C | Main gearbox oil temperature |
+| `tgb_oil_temp` | `azos_f32` | deg C | Tail gearbox oil temperature |
+| `mgb_torque` | `azos_f32` | percent of the twin-engine limit | Main gearbox input torque |
+| `vib_1r` | `azos_f32` |  | Main rotor once-per-revolution vibration (cabin vertical), in/s |
+| `vib_nr` | `azos_f32` |  | Main rotor blade-passage (4 per revolution) vibration, in/s |
+| `vib_tr_shaft` | `azos_f32` |  | Tail drive shaft hanger-bearing vibration, in/s |
+| `mgb_chip` | `azos_bool` |  | Main gearbox chip detector bridged |
+| `tgb_chip` | `azos_bool` |  | Tail gearbox chip detector bridged |
 
 **`hal_fuel_t`**: Fuel system sensors.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `qty` | `float[HAL_FUEL_TANKS]` | kg | Fuel mass per tank (HAL_TANK_\*), capacitance probes |
-| `low_level` | `bool[HAL_ENGINES]` |  | Supply-tank low-level switch: fuel below the switch |
-| `boost_press` | `bool[HAL_ENGINES]` |  | Supply-tank boost pump pressure switch: pump delivering |
-| `xfer_press` | `bool[HAL_ENGINES]` |  | Transfer pump pressure switch: pump delivering |
+| `qty` | `azos_f32[HAL_FUEL_TANKS]` | kg | Fuel mass per tank (HAL_TANK_\*), capacitance probes |
+| `low_level` | `azos_bool[HAL_ENGINES]` |  | Supply-tank low-level switch: fuel below the switch |
+| `boost_press` | `azos_bool[HAL_ENGINES]` |  | Supply-tank boost pump pressure switch: pump delivering |
+| `xfer_press` | `azos_bool[HAL_ENGINES]` |  | Transfer pump pressure switch: pump delivering |
 
 **`hal_mce_cmd_t`**: Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz) as the actuator-bus servo command frame (CAN-A, docs/icd/avionics-buses.md, encoded and decoded by hal/drivers/mce_icd.c on both sides). Freshness and integrity are the frame's end-to-end protection (alive counter and CRC-8 over the data ID); the MCE accepts a command only when that check passes and \|pos\| &lt;= BP_MCE_CMD_RANGE.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `pos` | `float` |  | Ram position demand, normalised -1..1 (force-fight equalisation included) |
-| `engage` | `uint8_t` |  | 1: engage this channel (needs the lane's engage discrete closed too) |
-| `reset` | `uint8_t` |  | 1: clear the channel's latched faults and repeat its self-test |
+| `pos` | `azos_f32` |  | Ram position demand, normalised -1..1 (force-fight equalisation included) |
+| `engage` | `azos_u8` |  | 1: engage this channel (needs the lane's engage discrete closed too) |
+| `reset` | `azos_u8` |  | 1: clear the channel's latched faults and repeat its self-test |
 
 **`hal_mce_status_t`**: Status of this lane's channel of one actuator's MCE, decoded by the HAL from the channel's two status frames (CAN-A, 160 Hz each, docs/icd/avionics-buses.md, mce_icd.c). seq counts the status 2 frames accepted (state, BIT, discretes, link); rejects counts the status frames rejected by the end-to-end check in a row.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `seq` | `uint16_t` |  | Status 2 frames accepted since start (+1 each; 0: none yet) |
-| `state` | `uint8_t` |  | HAL_MCE_ST_\* |
-| `disc` | `uint8_t` |  | HAL_MCE_DISC_\* discretes |
-| `xalive` | `uint8_t` |  | Bit k: channel k of this actuator is heard on the intra-actuator link |
+| `seq` | `azos_u16` |  | Status 2 frames accepted since start (+1 each; 0: none yet) |
+| `state` | `azos_u8` |  | HAL_MCE_ST_\* |
+| `disc` | `azos_u8` |  | HAL_MCE_DISC_\* discretes |
+| `xalive` | `azos_u8` |  | Bit k: channel k of this actuator is heard on the intra-actuator link |
 | `rejects` | `azos_u8` |  | Status frames rejected by the end-to-end check in a row (saturating) |
-| `bit` | `uint32_t` |  | HAL_MCE_BIT_\* built-in-test word |
-| `pos` | `float` |  | Ram position from this channel's LVDT, normalised -1..1 (status 1) |
-| `cmd` | `float` | -1..1 | Position command the channel received (status 1) |
-| `current` | `float` |  | Coil (DDV) or q-axis winding (EMA) current, A (status 1) |
+| `bit` | `azos_u32` |  | HAL_MCE_BIT_\* built-in-test word |
+| `pos` | `azos_f32` |  | Ram position from this channel's LVDT, normalised -1..1 (status 1) |
+| `cmd` | `azos_f32` | -1..1 | Position command the channel received (status 1) |
+| `current` | `azos_f32` |  | Coil (DDV) or q-axis winding (EMA) current, A (status 1) |
 
 **`hal_act_fb_t`**: Actuator and hydraulic feedback.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `pos` | `float[HAL_ACTS]` | -1..1 | Servo position (LVDT) |
-| `wrap` | `float[HAL_ACTS]` | -1..1 | This lane's servo drive read back |
-| `hyd` | `float[HAL_HYD]` | bar | Hydraulic pressure |
-| `engaged` | `bool` |  | This lane's servo engage relay closed (read back) |
+| `pos` | `azos_f32[HAL_ACTS]` | -1..1 | Servo position (LVDT) |
+| `wrap` | `azos_f32[HAL_ACTS]` | -1..1 | This lane's servo drive read back |
+| `hyd` | `azos_f32[HAL_HYD]` | bar | Hydraulic pressure |
+| `engaged` | `azos_bool` |  | This lane's servo engage relay closed (read back) |
 | `mce` | `hal_mce_status_t[HAL_ACTS]` |  | Latest status of this lane's MCE channel of each actuator |
 
 **`hal_power_t`**: Electrical power monitor.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `bus_volts` | `float` | V | Lane power bus |
+| `bus_volts` | `azos_f32` | V | Lane power bus |
 
 **`hal_cockpit_t`**: Cockpit discretes and autopilot panel.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `wow` | `bool` |  | Weight on wheels (this lane's switch) |
-| `eng_switch` | `uint8_t[HAL_ENGINES]` |  | HAL_ENG_SW_\* per engine |
-| `maint_switch` | `bool` |  | Ground maintenance switch |
-| `direct_law` | `bool` |  | Pilot-selected direct law |
-| `buttons` | `uint32_t` |  | HAL_BTN_\* pressed since the last read |
-| `sel_hdg` | `float` | rad | Selected heading |
-| `sel_alt` | `float` | m | Selected altitude |
-| `sel_spd` | `float` | m/s | Selected ground speed |
-| `wp_n` | `float` | m | Waypoint |
-| `wp_e` | `float` | m | Waypoint |
+| `wow` | `azos_bool` |  | Weight on wheels (this lane's switch) |
+| `eng_switch` | `azos_u8[HAL_ENGINES]` |  | HAL_ENG_SW_\* per engine |
+| `maint_switch` | `azos_bool` |  | Ground maintenance switch |
+| `direct_law` | `azos_bool` |  | Pilot-selected direct law |
+| `buttons` | `azos_u32` |  | HAL_BTN_\* pressed since the last read |
+| `sel_hdg` | `azos_f32` | rad | Selected heading |
+| `sel_alt` | `azos_f32` | m | Selected altitude |
+| `sel_spd` | `azos_f32` | m/s | Selected ground speed |
+| `wp_n` | `azos_f32` | m | Waypoint |
+| `wp_e` | `azos_f32` | m | Waypoint |
 
 **`hal_act_cmd_t`**: Servo commands of this lane.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `pos` | `float[HAL_ACTS]` | -1..1 | Commanded servo position |
-| `engage` | `bool` |  | Close this lane's servo engage relay (engage discrete to its MCE channels) |
-| `aux_pump` | `bool` |  | Run the electric hydraulic pump (ground only) |
+| `pos` | `azos_f32[HAL_ACTS]` | -1..1 | Commanded servo position |
+| `engage` | `azos_bool` |  | Close this lane's servo engage relay (engage discrete to its MCE channels) |
+| `aux_pump` | `azos_bool` |  | Run the electric hydraulic pump (ground only) |
 | `mce` | `hal_mce_cmd_t[HAL_ACTS]` |  | Actuator-bus command to this lane's MCE channel of each actuator |
 
 **`hal_engine_cmd_t`**: Engine commands of this lane.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `wf` | `float[HAL_ENGINES]` | 0..1 of maximum | Fuel flow demand |
-| `starter` | `bool[HAL_ENGINES]` |  | Starter motor |
-| `ignition` | `bool[HAL_ENGINES]` |  | Igniters |
-| `fuel_valve` | `bool[HAL_ENGINES]` |  | Fuel shut-off valve open |
+| `wf` | `azos_f32[HAL_ENGINES]` | 0..1 of maximum | Fuel flow demand |
+| `starter` | `azos_bool[HAL_ENGINES]` |  | Starter motor |
+| `ignition` | `azos_bool[HAL_ENGINES]` |  | Igniters |
+| `fuel_valve` | `azos_bool[HAL_ENGINES]` |  | Fuel shut-off valve open |
 
 **`hal_annunc_t`**: Crew annunciator outputs: master lamps and aural alert generator.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `master_warning` | `bool` |  | MASTER WARNING lamp (flashing red) |
-| `master_caution` | `bool` |  | MASTER CAUTION lamp (amber) |
-| `aural` | `uint8_t` |  | Aural alert to sound: crew-alert message number + 1, 0 for none |
+| `master_warning` | `azos_bool` |  | MASTER WARNING lamp (flashing red) |
+| `master_caution` | `azos_bool` |  | MASTER CAUTION lamp (amber) |
+| `aural` | `azos_u8` |  | Aural alert to sound: crew-alert message number + 1, 0 for none |
 
 **`hal_inceptor_cue_t`**: Tactile cues for active (force-feel) inceptors. Lever positions use the collective lever scale 0..1 of hal_inceptors_t.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `coll_stop` | `float` | 0..1 | Lever position of the power-limit soft stop (1: no stop) |
-| `coll_detent` | `float` | 0..1; negative: no detent | Lever position of the detent |
-| `shaker` | `float` | 0..1 | Cyclic and pedal shaker level |
-| `shaker_src` | `uint8_t` |  | HAL_CUE_SRC_\* bits of the conditions driving the shaker |
-| `stop_src` | `uint8_t` |  | HAL_CUE_STOP_\* limit that places the soft stop |
-| `oei` | `bool` |  | The soft stop is at the one-engine-inoperative limits |
-| `valid` | `bool` |  | Cues computed from valid data; false: inceptor feel at rest |
+| `coll_stop` | `azos_f32` | 0..1 | Lever position of the power-limit soft stop (1: no stop) |
+| `coll_detent` | `azos_f32` | 0..1; negative: no detent | Lever position of the detent |
+| `shaker` | `azos_f32` | 0..1 | Cyclic and pedal shaker level |
+| `shaker_src` | `azos_u8` |  | HAL_CUE_SRC_\* bits of the conditions driving the shaker |
+| `stop_src` | `azos_u8` |  | HAL_CUE_STOP_\* limit that places the soft stop |
+| `oei` | `azos_bool` |  | The soft stop is at the one-engine-inoperative limits |
+| `valid` | `azos_bool` |  | Cues computed from valid data; false: inceptor feel at rest |
 
 **`hal_ops_t`**: Operations a platform provides. Each returns HAL_OK when the data are valid.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `lane_id` | `uint8_t (*)(void *ctx)` | 0..2 | Lane strapping |
+| `lane_id` | `azos_u8 (*)(void *ctx)` | 0..2 | Lane strapping |
 | `imu_read` | `hal_status_t (*)(void *ctx, hal_imu_t *out)` |  | Read the IMU |
 | `ahrs_read` | `hal_status_t (*)(void *ctx, hal_ahrs_t *out)` |  | Read the AHRS |
 | `air_read` | `hal_status_t (*)(void *ctx, hal_air_t *out)` |  | Read air data |
@@ -1928,25 +1928,25 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `gnss_read` | `hal_status_t (*)(void *ctx, hal_gnss_t *out)` |  | Read the GNSS receiver |
 | `inceptors_read` | `hal_status_t (*)(void *ctx, hal_inceptors_t *out)` |  | Read the inceptors |
 | `rotor_read` | `hal_status_t (*)(void *ctx, hal_rotor_t *out)` |  | Read rotor speed |
-| `engine_read` | `hal_status_t (*)(void *ctx, uint8_t eng, hal_engine_sens_t *out)` |  | Read an engine |
+| `engine_read` | `hal_status_t (*)(void *ctx, azos_u8 eng, hal_engine_sens_t *out)` |  | Read an engine |
 | `act_fb_read` | `hal_status_t (*)(void *ctx, hal_act_fb_t *out)` |  | Read actuator feedback |
 | `power_read` | `hal_status_t (*)(void *ctx, hal_power_t *out)` |  | Read the power bus |
 | `cockpit_read` | `hal_status_t (*)(void *ctx, hal_cockpit_t *out)` |  | Read cockpit discretes |
 | `act_write` | `hal_status_t (*)(void *ctx, const hal_act_cmd_t *cmd)` |  | Drive the servos |
 | `engine_write` | `hal_status_t (*)(void *ctx, const hal_engine_cmd_t *cmd)` |  | Drive the engines |
-| `ccdl_send` | `hal_status_t (*)(void *ctx, uint8_t ch, const void *msg, uint16_t len)` |  | Broadcast on the CCDL |
-| `ccdl_recv` | `hal_status_t (*)(void *ctx, uint8_t from, uint8_t ch, void *buf, uint16_t size, uint16_t *len)` |  | Latest CCDL message from a lane |
-| `bus_send` | `hal_status_t (*)(void *ctx, const void *msg, uint16_t len)` |  | Send on the display data bus |
-| `maint_recv` | `uint16_t (*)(void *ctx, void *buf, uint16_t size)` |  | Maintenance port input; bytes read |
-| `maint_send` | `hal_status_t (*)(void *ctx, const void *msg, uint16_t len)` |  | Maintenance port output |
-| `nvm_read` | `hal_status_t (*)(void *ctx, uint32_t addr, void *buf, uint32_t len)` |  | Read NVM |
-| `nvm_write` | `hal_status_t (*)(void *ctx, uint32_t addr, const void *buf, uint32_t len)` |  | Write NVM |
+| `ccdl_send` | `hal_status_t (*)(void *ctx, azos_u8 ch, const void *msg, azos_u16 len)` |  | Broadcast on the CCDL |
+| `ccdl_recv` | `hal_status_t (*)(void *ctx, azos_u8 from, azos_u8 ch, void *buf, azos_u16 size, azos_u16 *len)` |  | Latest CCDL message from a lane |
+| `bus_send` | `hal_status_t (*)(void *ctx, const void *msg, azos_u16 len)` |  | Send on the display data bus |
+| `maint_recv` | `azos_u16 (*)(void *ctx, void *buf, azos_u16 size)` |  | Maintenance port input; bytes read |
+| `maint_send` | `hal_status_t (*)(void *ctx, const void *msg, azos_u16 len)` |  | Maintenance port output |
+| `nvm_read` | `hal_status_t (*)(void *ctx, azos_u32 addr, void *buf, azos_u32 len)` |  | Read NVM |
+| `nvm_write` | `hal_status_t (*)(void *ctx, azos_u32 addr, const void *buf, azos_u32 len)` |  | Write NVM |
 | `bit_ram` | `hal_status_t (*)(void *ctx)` |  | RAM test of the test region |
-| `bit_rom` | `hal_status_t (*)(void *ctx, uint32_t *computed, uint32_t *expected)` |  | Program CRC |
+| `bit_rom` | `hal_status_t (*)(void *ctx, azos_u32 *computed, azos_u32 *expected)` |  | Program CRC |
 | `bit_wdg` | `hal_status_t (*)(void *ctx)` |  | Watchdog circuit test |
 | `bit_io` | `hal_status_t (*)(void *ctx)` |  | Analog and discrete wrap-around test |
 | `annunc_write` | `hal_status_t (*)(void *ctx, const hal_annunc_t *a)` |  | Drive the crew annunciators (master lamps and aural alert generator) |
-| `engine_mon_read` | `hal_status_t (*)(void *ctx, uint8_t eng, hal_engine_mon_t *out)` |  | Read an engine's monitoring sensors (N2, fuel flow and pressure, oil temperature, chip) |
+| `engine_mon_read` | `hal_status_t (*)(void *ctx, azos_u8 eng, hal_engine_mon_t *out)` |  | Read an engine's monitoring sensors (N2, fuel flow and pressure, oil temperature, chip) |
 | `drivetrain_read` | `hal_status_t (*)(void *ctx, hal_drivetrain_t *out)` |  | Read the transmission sensors |
 | `fuel_read` | `hal_status_t (*)(void *ctx, hal_fuel_t *out)` |  | Read the fuel system sensors |
 | `inceptor_cue_write` | `hal_status_t (*)(void *ctx, const hal_inceptor_cue_t *cue)` |  | Drive the active-inceptor tactile cues (collective soft stop and detent, shaker) |
@@ -2315,6 +2315,7 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `mpu_switches` | `azos_u32` |  | MPU reprogrammings |
 | `cbit` | `azos_cbit_state_t` |  | Continuous built-in tests |
 | `flog` | `azos_fault_log_t` |  | Fault log |
+| `self` | `azos_t *` |  | This instance, set by azos_init |
 | `guard_tail` | `azos_u32` |  | AZOS_GUARD_PATTERN |
 
 **`azos_mem_access_t`**: Memory accessor used by the RAM test, so tests can model faulty memory.
@@ -2797,7 +2798,7 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `load_kg` | `double` | kg | Fuel load put on board at a start |
 | `f` | `dt_faults_t` |  | Injected failures |
 | `rng` | `uint32_t` |  | Sensor noise generator |
-| `lane_bias` | `double[HAL_LANES][2]` |  | Per-lane calibration errors: flowmeters, probes (sigma units) |
+| `lane_bias` | `double[HAL_LANES][DT_BIAS_N]` |  | Per-lane calibration errors: flowmeters, probes (sigma units) |
 | `tank` | `double[HAL_FUEL_TANKS]` | kg | Fuel per tank (HAL_TANK_\*) |
 | `xfer_kgh` | `double[HELI_ENGINES]` | kg/h | Transfer flow into each supply tank |
 | `ff_kgh` | `double[HELI_ENGINES]` | kg/h | Fuel flow to each engine |
@@ -2885,17 +2886,17 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `flameout` | `bool[HELI_ENGINES]` |  | Fault: no combustion possible |
 | `hotstart` | `bool[HELI_ENGINES]` |  | Fault: over-fuelling during start |
 | `hungstart` | `bool[HELI_ENGINES]` |  | Fault: gas generator stalls below idle during start |
-| `hyd_fail` | `bool[2]` |  | Fault: hydraulic system lost |
-| `act_fault` | `uint8_t[HELI_ACTS]` |  | 0 none, 1 jam, 2 slow |
+| `hyd_fail` | `bool[HELI_HYD_SYSTEMS]` |  | Fault: hydraulic system lost |
+| `act_fault` | `uint8_t[HELI_ACTS]` |  | HELI_ACTF_\*: 0 none, 1 jam, 2 slow |
 | `wind_from_deg` | `double` |  | Wind direction (from) |
 | `wind_speed` | `double` | m/s | Wind speed |
 | `turbulence` | `double` | 0..1 | Turbulence intensity |
-| `wind_extra` | `double[3]` |  | Wind added to the mean wind (gusts, microburst), NED m/s |
+| `wind_extra` | `double[AX_N]` |  | Wind added to the mean wind (gusts, microburst), NED m/s |
 | `sigma` | `double` |  | Air density / ISA sea level (0 = 1) |
 | `delta` | `double` |  | Static pressure / ISA sea level (0 = 1) |
 | `theta` | `double` |  | Temperature / ISA sea level (0 = 1) |
 | `tr_drive_fail` | `bool` |  | Fault: tail rotor drive shaft failed (no tail rotor thrust) |
-| `mass` | `double` |  | Aircraft mass, kg (0 = the reference 2700 kg); fuel burn |
+| `mass` | `double` |  | Aircraft mass, kg (0 = the reference HELI_MASS); fuel burn |
 | `drive_lost` | `bool[HELI_ENGINES]` |  | Engine power not reaching the rotor (freewheel slipping, main gearbox failed); its torque reads zero |
 | `terrain` | `const terrain_t *` |  | Ground heights about the origin; NULL: flat ground at height 0 |
 
@@ -2904,8 +2905,8 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `t` | `double` | s | Time |
-| `pos` | `double[3]` | m | North, east, down |
-| `vel` | `double[3]` | m/s | Body velocity u, v, w |
+| `pos` | `double[AX_N]` | m | North, east, down |
+| `vel` | `double[AX_N]` | m/s | Body velocity u, v, w |
 | `phi` | `double` | rad | Euler angles |
 | `theta` | `double` | rad | Euler angles |
 | `psi` | `double` | rad | Euler angles |
@@ -2917,15 +2918,15 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `beta_r` | `double` | rad | Disc tilt forward and right relative to the shaft |
 | `vi` | `double` | m/s | Main rotor induced velocity |
 | `act` | `double[HELI_ACTS]` |  | Servo positions |
-| `hyd` | `double[2]` | bar | Hydraulic pressure |
+| `hyd` | `double[HELI_HYD_SYSTEMS]` | bar | Hydraulic pressure |
 | `eng` | `heli_engine_t[HELI_ENGINES]` |  | Engines |
-| `gust` | `double[3]` | m/s NED | Turbulence |
+| `gust` | `double[AX_N]` | m/s NED | Turbulence |
 | `rng` | `uint32_t` |  | Random state |
-| `skid_anchor` | `double[4][3]` |  | On terrain: where each skid sticks (static friction), NED m |
-| `skid_stuck` | `bool[4]` |  | On terrain: skid_anchor is valid (skid in contact) |
-| `wind` | `double[3]` | m/s | Total wind NED |
-| `acc` | `double[3]` | m/s^2 | Specific force, body |
-| `vel_ned` | `double[3]` |  | Velocity NED |
+| `skid_anchor` | `double[HELI_SKID_POINTS][AX_N]` |  | On terrain: where each skid sticks (static friction), NED m |
+| `skid_stuck` | `bool[HELI_SKID_POINTS]` |  | On terrain: skid_anchor is valid (skid in contact) |
+| `wind` | `double[AX_N]` | m/s | Total wind NED |
+| `acc` | `double[AX_N]` | m/s^2 | Specific force, body |
+| `vel_ned` | `double[AX_N]` |  | Velocity NED |
 | `thrust` | `double` | N | Rotor thrusts |
 | `tr_thrust` | `double` | N | Rotor thrusts |
 | `power_req` | `double` | W | Rotor shaft power |
@@ -2937,7 +2938,7 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `ground_force` | `double` | N | Skid normal force |
 | `wow` | `bool` |  | Skids loaded |
 | `crashed` | `bool` |  | Crash detected (model frozen) |
-| `crash_reason` | `char[64]` |  | Why |
+| `crash_reason` | `char[HELI_CRASH_TEXT]` |  | Why |
 | `tas` | `double` |  | True airspeed |
 
 **`heli_start_t`**: Start condition: anywhere, at any heading, speed and vertical speed.
@@ -3281,10 +3282,10 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `id` | `char[40]` |  | File name without the extension |
-| `name` | `char[96]` |  | Title |
-| `category` | `char[24]` |  | Group in the ground station |
-| `desc` | `char[480]` |  | What happens and what to do |
+| `id` | `char[SCN_ID_TEXT]` |  | File name without the extension |
+| `name` | `char[SCN_NAME_TEXT]` |  | Title |
+| `category` | `char[SCN_CATEGORY_TEXT]` |  | Group in the ground station |
+| `desc` | `char[SCN_DESC_TEXT]` |  | What happens and what to do |
 | `order` | `int` |  | Position in its category (default 50) |
 | `start` | `heli_start_t` |  | Start condition |
 | `n_env` | `int` |  | env and geo lines (before the start) |
@@ -3308,12 +3309,12 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 |---|---|---|---|
 | `rng` | `nz_rng_t[NZ_COUNT]` |  | Run-time random streams |
 | `next` | `double[NZ_COUNT]` | s | Next output sample of the held sensors |
-| `u_imu_sf` | `double[6]` |  | (unit constants) |
-| `u_imu_mis` | `double[6]` |  | (unit constants) |
-| `u_imu_tc` | `double[6]` |  | (unit constants) |
+| `u_imu_sf` | `double[IMU_CH_N]` |  | (unit constants) |
+| `u_imu_mis` | `double[IMU_MIS_N]` |  | (unit constants) |
+| `u_imu_tc` | `double[IMU_CH_N]` |  | (unit constants) |
 | `u_mount_gain` | `double` |  | (unit constants) |
 | `u_mount_phase` | `double` |  | (unit constants) |
-| `u_ahrs_dev` | `double[3]` |  | (unit constants) |
+| `u_ahrs_dev` | `double[HDG_DEV_N]` |  | (unit constants) |
 | `u_ahrs_k` | `double` |  | (unit constants) |
 | `u_ps_lag` | `double` |  | (unit constants) |
 | `u_ps_pe` | `double` |  | (unit constants) |
@@ -3325,27 +3326,27 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `u_pt_pe` | `double` |  | (unit constants) |
 | `u_dw_v` | `double` |  | (unit constants) |
 | `u_tat_cal` | `double` |  | (unit constants) |
-| `u_mag_hard` | `double[3]` |  | (unit constants) |
-| `u_mag_soft` | `double[6]` |  | (unit constants) |
+| `u_mag_hard` | `double[AX_N]` |  | (unit constants) |
+| `u_mag_soft` | `double[SOFT_N]` |  | (unit constants) |
 | `u_ra_sf` | `double` |  | (unit constants) |
 | `u_ra_off` | `double` |  | (unit constants) |
 | `u_gn_lat` | `double` |  | (unit constants) |
-| `u_tot_tau` | `double[2]` |  | (unit constants) |
-| `u_tot_cal` | `double[2]` |  | (unit constants) |
-| `u_tot_cjc` | `double[2]` |  | (unit constants) |
-| `u_tq_off` | `double[2]` |  | (unit constants) |
-| `u_inc_off` | `double[4]` |  | (unit constants) |
-| `u_hyd_off` | `double[2]` |  | (unit constants) |
+| `u_tot_tau` | `double[HAL_ENGINES]` |  | (unit constants) |
+| `u_tot_cal` | `double[HAL_ENGINES]` |  | (unit constants) |
+| `u_tot_cjc` | `double[HAL_ENGINES]` |  | (unit constants) |
+| `u_tq_off` | `double[HAL_ENGINES]` |  | (unit constants) |
+| `u_inc_off` | `double[INC_N]` |  | (unit constants) |
+| `u_hyd_off` | `double[HAL_HYD]` |  | (unit constants) |
 | `u_bus_off` | `double` |  | (unit constants) |
 | `u_bay_rise` | `double` |  | (unit constants) |
-| `imu_to` | `double[6]` |  | Turn-on biases (normalised) |
-| `ahrs_lvl` | `double[2]` |  | Levelling errors (normalised) |
-| `imu_bi` | `double[6]` |  | (processes) |
-| `imu_rrw` | `double[6]` |  | (processes) |
-| `imu_lp` | `nz_biquad_t[6]` |  | (processes) |
+| `imu_to` | `double[IMU_CH_N]` |  | Turn-on biases (normalised) |
+| `ahrs_lvl` | `double[AX_H]` |  | Levelling errors, roll and pitch (normalised) |
+| `imu_bi` | `double[IMU_CH_N]` |  | (processes) |
+| `imu_rrw` | `double[IMU_CH_N]` |  | (processes) |
+| `imu_lp` | `nz_biquad_t[IMU_CH_N]` |  | (processes) |
 | `imu_slow_next` | `double` |  | (processes) |
-| `ahrs_gm` | `double[3]` |  | (processes) |
-| `ahrs_dyn` | `double[2]` |  | (processes) |
+| `ahrs_gm` | `double[AX_N]` |  | (processes) |
+| `ahrs_dyn` | `double[AX_H]` |  | (processes) |
 | `ahrs_out` | `hal_ahrs_t` |  | (processes) |
 | `ps_line` | `double` |  | Pressures at the transducers (after the line lags), Pa |
 | `pt_line` | `double` |  | Pressures at the transducers (after the line lags), Pa |
@@ -3358,13 +3359,13 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `ps_frozen` | `double` |  | Pressures trapped by a blockage, Pa |
 | `pt_frozen` | `double` |  | Pressures trapped by a blockage, Pa |
 | `air_out` | `hal_air_t` |  | (processes) |
-| `mag_elec` | `double[3]` |  | (processes) |
+| `mag_elec` | `double[AX_N]` |  | (processes) |
 | `mag_out` | `hal_mag_t` |  | (processes) |
 | `ra_out` | `hal_radalt_t` |  | (processes) |
 | `ra_ok` | `bool` |  | (processes) |
 | `ra_drop_until` | `double` |  | (processes) |
-| `gn_rx` | `double[3]` |  | (processes) |
-| `gn_mp` | `double[3]` |  | (processes) |
+| `gn_rx` | `double[AX_N]` |  | (processes) |
+| `gn_mp` | `double[AX_N]` |  | (processes) |
 | `gn_out` | `hal_gnss_t` |  | (processes) |
 | `gn_pend` | `hal_gnss_t` |  | (processes) |
 | `gn_release` | `double` |  | (processes) |
@@ -3374,13 +3375,13 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `gn_epoch_seen` | `uint32_t` |  | (processes) |
 | `gn_outage_until` | `double` |  | (processes) |
 | `gn_next_outage` | `double` |  | (processes) |
-| `tot_f` | `double[2]` |  | (processes) |
+| `tot_f` | `double[HAL_ENGINES]` |  | (processes) |
 | `tot_primed` | `bool` |  | (processes) |
-| `eng_out` | `hal_engine_sens_t[2]` |  | (processes) |
-| `hyd_out` | `double[2]` |  | (processes) |
+| `eng_out` | `hal_engine_sens_t[HAL_ENGINES]` |  | (processes) |
+| `hyd_out` | `double[HAL_HYD]` |  | (processes) |
 | `bus_out` | `double` |  | (processes) |
-| `emi_until` | `double[4]` |  | (processes) |
-| `emi_val` | `double[4]` |  | (processes) |
+| `emi_until` | `double[INC_N]` |  | (processes) |
+| `emi_val` | `double[INC_N]` |  | (processes) |
 | `t_bay` | `double` |  | (processes) |
 | `t_imu` | `double` |  | (processes) |
 | `next_thermal` | `double` |  | (processes) |
@@ -3421,14 +3422,14 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `trem_ph` | `double` |  | Tremor phase (rad), frequency wander and modulation (normalised) |
 | `trem_f` | `double` |  | Tremor phase (rad), frequency wander and modulation (normalised) |
 | `trem_mod` | `double` |  | Tremor phase (rad), frequency wander and modulation (normalised) |
-| `gn_common` | `double[3]` |  | GNSS common-mode error (normalised) |
+| `gn_common` | `double[AX_N]` |  | GNSS common-mode error (normalised) |
 | `gn_next_epoch` | `double` | s | Next GNSS epoch |
 | `gn_epoch_t` | `double` | s | Time of the last epoch |
 | `gn_epoch` | `uint32_t` |  | Epoch counter |
-| `gn_truth` | `double[6]` |  | Truth at the last epoch: N, E, alt, vN, vE, vD |
+| `gn_truth` | `double[GN_TRUTH_N]` |  | Truth at the last epoch: N, E, alt, vN, vE, vD |
 | `gn_agl` | `double` | m | Height above ground at the last epoch |
-| `ah` | `double[2]` | m/s^2 | Smoothed horizontal acceleration, heading frame (fwd, right) |
-| `vel_prev` | `double[2]` | m/s | NED horizontal velocity at the last step |
+| `ah` | `double[AX_H]` | m/s^2 | Smoothed horizontal acceleration, heading frame (fwd, right) |
+| `vel_prev` | `double[AX_H]` | m/s | NED horizontal velocity at the last step |
 | `uair` | `double` | m/s | Airspeed along the body x axis (this step) |
 | `beta` | `double` | rad | Sideslip (this step) |
 | `moisture` | `bool` |  | Visible moisture at the aircraft (cloud or rain) |
@@ -3464,7 +3465,7 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `h` | `float *` |  | Heights, row-major, row 0 south (owned, malloc) |
 | `h_min` | `double` | m | Lowest and highest height in the grid (with offset) |
 | `h_max` | `double` | m | Lowest and highest height in the grid (with offset) |
-| `path` | `char[200]` |  | File it came from ("" when made in memory) |
+| `path` | `char[TERRAIN_PATH_LEN]` |  | File it came from ("" when made in memory) |
 
 #### `sim/world.h`
 
@@ -3503,7 +3504,7 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `tlm_count` | `uint32_t` |  | Telemetry frames seen |
 | `drive` | `double[HELI_ACTS]` |  | Servo drive actually applied by this lane |
 | `nvm_saved_ms` | `uint64_t` |  | Last NVM save |
-| `bias_seed` | `double[8]` |  | Per-lane sensor calibration offsets |
+| `bias_seed` | `double[WORLD_BIAS_SEEDS]` |  | Per-lane sensor calibration offsets |
 | `engaged_prev` | `bool` |  | Engagement in the previous step (events) |
 | `state_prev` | `uint8_t` |  | Lane state in the previous step (events) |
 | `ccdl_sent` | `uint32_t[HAL_CCDL_CHANNELS]` |  | Messages already delivered, by channel |
@@ -3517,7 +3518,7 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `lat` | `double` |  | Inceptors |
 | `coll` | `double` |  | Inceptors |
 | `ped` | `double` |  | Inceptors |
-| `eng_sw` | `uint8_t[2]` |  | Engine switches |
+| `eng_sw` | `uint8_t[HELI_ENGINES]` |  | Engine switches |
 | `maint_sw` | `bool` |  | Maintenance switch |
 | `direct_sw` | `bool` |  | Direct law |
 | `buttons` | `uint32_t` |  | Buttons waiting to be latched in each lane |
@@ -3527,15 +3528,15 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `wp_n` | `double` |  | Selections |
 | `wp_e` | `double` |  | Selections |
 
-**`world_event_t`**: Events for the ground station.
+**`world_event_t`**: An event for the ground station (ring of WORLD_EVENTS in world_t).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `t` | `double` | s | Simulation time of the event |
-| `level` | `char[8]` |  | Event level: INFO, WARN or ALERT |
-| `text` | `char[120]` |  | Event text |
+| `level` | `char[WORLD_EVENT_LEVEL_LEN]` |  | Event level: INFO, WARN or ALERT |
+| `text` | `char[WORLD_EVENT_TEXT_LEN]` |  | Event text |
 
-**`world_reply_t`**: Maintenance reply lines for the ground station.
+**`world_reply_t`**: A maintenance reply line for the ground station (ring of WORLD_REPLIES in world_t).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
@@ -3577,7 +3578,7 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 |---|---|---|---|
 | `t` | `double` |  | Due time: simulation s, or s after release while not armed |
 | `armed` | `bool` |  | t is absolute (false: relative to the aircraft release) |
-| `cmd` | `char[128]` |  | Simulator command |
+| `cmd` | `char[WORLD_CMD_LEN]` |  | Simulator command |
 
 **`world_mission_t`**: Mission data loader: the flight-management route sent to the lanes (sim/mission.c).
 
@@ -3604,11 +3605,11 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `hold` | `bool` |  | Aircraft frozen until the lanes engage (air resets) |
 | `hold_until_ms` | `uint64_t` |  | Latest release of the hold |
 | `rng` | `uint32_t` |  | Sensor noise |
-| `hyd_fail` | `bool[2]` |  | Hydraulic faults |
-| `eng_flameout` | `bool[2]` |  | Engine faults |
-| `eng_hotstart` | `bool[2]` |  | Engine faults |
-| `eng_hungstart` | `bool[2]` |  | Engine fault: hung start |
-| `eng_blowout` | `int[2]` |  | Transient flame-out: steps left with no combustion |
+| `hyd_fail` | `bool[HELI_HYD_SYSTEMS]` |  | Hydraulic faults |
+| `eng_flameout` | `bool[HELI_ENGINES]` |  | Engine faults |
+| `eng_hotstart` | `bool[HELI_ENGINES]` |  | Engine faults |
+| `eng_hungstart` | `bool[HELI_ENGINES]` |  | Engine fault: hung start |
+| `eng_blowout` | `int[HELI_ENGINES]` |  | Transient flame-out: steps left with no combustion |
 | `annunc` | `hal_annunc_t` |  | Cockpit annunciators as lit by the lanes |
 | `act_fault` | `uint8_t[HELI_ACTS]` |  | Actuator faults |
 | `acts` | `act_sys_t` |  | Actuators and their MCE channels (sim/actuator.c) |
@@ -3621,10 +3622,10 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `sched` | `world_sched_t[WORLD_SCHED]` |  | Timed commands |
 | `n_sched` | `uint32_t` |  | Timed commands waiting |
 | `scn_active` | `bool` |  | A scenario is running |
-| `scn_id` | `char[40]` |  | Its identifier |
-| `scn_name` | `char[96]` |  | Its name |
+| `scn_id` | `char[WORLD_SCN_ID_LEN]` |  | Its identifier |
+| `scn_name` | `char[WORLD_SCN_NAME_LEN]` |  | Its name |
 | `scn_t0` | `double` |  | Its time zero (aircraft release), simulation s; &lt; 0 before |
-| `nvm_dir` | `char[200]` |  | Where lane NVM files are kept ("" for none) |
+| `nvm_dir` | `char[WORLD_DIR_LEN]` |  | Where lane NVM files are kept ("" for none) |
 | `ev` | `world_event_t[WORLD_EVENTS]` |  | Event ring |
 | `ev_head` | `uint32_t` |  | Ring state (count = total written) |
 | `ev_count` | `uint32_t` |  | Ring state (count = total written) |
@@ -3641,9 +3642,9 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 | `geo_lat` | `double` | deg WGS84 | Origin |
 | `geo_lon` | `double` | deg WGS84 | Origin |
 | `geo_elev` | `double` |  | Origin elevation, m above MSL; "env reset" restores the field elevation to it |
-| `geo_name` | `char[64]` |  | Origin name ("" when none was given) |
+| `geo_name` | `char[WORLD_GEO_NAME_LEN]` |  | Origin name ("" when none was given) |
 | `terrain` | `terrain_t` |  | Terrain about the origin; flat ground at height 0 when not loaded |
-| `terrain_dir` | `char[200]` |  | Folder searched for a grid after "geo origin" ("" for none) |
+| `terrain_dir` | `char[WORLD_DIR_LEN]` |  | Folder searched for a grid after "geo origin" ("" for none) |
 | `off_grid` | `bool` |  | The aircraft is outside the terrain grid (reported once) |
 | `bus` | `sim_buses_t` |  | Avionics buses and their devices (sim/devices) |
 | `sens` | `sens_world_t` |  | Sensor error models and their settings (sim/sensors.h) |
@@ -3654,7 +3655,7 @@ Generated from 66 headers: every `typedef struct`, 171 structures with 2094 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 115 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1919 constants.
+Generated from 122 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2450 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4467,56 +4468,127 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `HAL_LANES` | `3u` |  |  | Number of lanes of the flight control computer |
-| `HAL_ACTS` | `4u` |  |  | Number of flight-control servo actuators |
-| `HAL_ENGINES` | `2u` |  |  | Number of engines |
-| `HAL_HYD` | `2u` |  |  | Number of hydraulic systems |
-| `HAL_NVM_SIZE` | `8192u` |  |  | Bytes of non-volatile memory available to the application |
-| `HAL_CCDL_MAX` | `256u` |  |  | Largest cross-channel data link message, in bytes |
-| `HAL_CCDL_CHANNELS` | `2u` |  |  | Number of cross-channel data link channels |
-| `HAL_BUS_MAX` | `1024u` |  |  | Largest data-bus (telemetry) message, in bytes |
-| `HAL_MAINT_MAX` | `96u` |  |  | Largest maintenance-port message, in bytes |
-| `HAL_FUEL_TANKS` | `3u` |  |  | Number of fuel tanks: the main tank and one supply tank per engine (HAL_TANK_\*) |
-| `HAL_ROUTE_MAX` | `16u` |  |  | rules: allow MAGIC -- size of the route register, fixed by the HAL interface |
-| `HAL_MCE_BIT_CMD_TIMEOUT` | `0x00000001u` | `1` |  | Engaged with no fresh, intact command for 25 ms |
-| `HAL_MCE_BIT_CMD_INVALID` | `0x00000002u` | `2` |  | Consecutive commands failing the check word or range |
-| `HAL_MCE_BIT_LVDT` | `0x00000004u` | `4` |  | Ram LVDT sum (demodulation) check failed |
-| `HAL_MCE_BIT_COIL_OPEN` | `0x00000008u` | `8` |  | Coil or winding open: the current does not follow its demand |
-| `HAL_MCE_BIT_COIL_SHORT` | `0x00000010u` | `16` |  | Coil or winding short: resistance estimate too low |
-| `HAL_MCE_BIT_PWR_STAGE` | `0x00000020u` | `32` |  | Power stage output disagrees with demand, or over-current |
-| `HAL_MCE_BIT_ISENSE` | `0x00000040u` | `64` |  | Control and monitor current sensors disagree |
-| `HAL_MCE_BIT_OVERTEMP` | `0x00000080u` | `128` |  | Coil or electronics above its limit: shut down |
-| `HAL_MCE_BIT_TEMP_WARN` | `0x00000100u` | `256` |  | Coil or electronics temperature high (warning) |
-| `HAL_MCE_BIT_UNDERVOLT` | `0x00000200u` | `512` |  | Supply below its minimum: power stage inhibited |
-| `HAL_MCE_BIT_JAM` | `0x00000400u` | `1024` |  | Ram does not move with every engaged channel saturated the same way |
-| `HAL_MCE_BIT_SEC_SLIDE` | `0x00000800u` | `2048` |  | Secondary slide displaced: primary spool jammed (DDV) |
-| `HAL_MCE_BIT_PBIT` | `0x00001000u` | `4096` |  | The self-test failed (with the failing monitor's bit) |
-| `HAL_MCE_BIT_FAILING` | `(HAL_MCE_BIT_CMD_TIMEOUT \| HAL_MCE_BIT_CMD_INVALID \| HAL_MCE_BIT_LVDT \| HAL_MCE_BIT_COIL_OPEN \| HAL_MCE_BIT_COIL_SHORT \| HAL_MCE_BIT_PWR_STAGE \| HAL_MCE_BIT_ISENSE \| HAL_MCE_BIT_OVERTEMP \| HAL_MCE_BIT_PBIT)` | `4351` |  | Bits that put the channel in HAL_MCE_ST_FAILED (the others are reported only) |
-| `HAL_MCE_DISC_BYPASS1` | `0x01u` | `1` |  | Bypass valve of ram half 1 (hydraulic system 1) open |
-| `HAL_MCE_DISC_BYPASS2` | `0x02u` | `2` |  | Bypass valve of ram half 2 (hydraulic system 2) open |
-| `HAL_MCE_DISC_ENGAGE_IN` | `0x04u` | `4` |  | The lane's engage discrete is seen closed |
-| `HAL_MCE_DISC_EMA` | `0x08u` | `8` |  | Electromechanical actuator (no hydraulics, no spool) |
+| `HAL_MCE_BIT_CMD_TIMEOUT` | `(1u << HAL_MCE_BITNO_CMD_TIMEOUT)` |  |  | Engaged with no fresh, intact command for 25 ms |
+| `HAL_MCE_BIT_CMD_INVALID` | `(1u << HAL_MCE_BITNO_CMD_INVALID)` |  |  | Consecutive commands failing the check word or range |
+| `HAL_MCE_BIT_LVDT` | `(1u << HAL_MCE_BITNO_LVDT)` |  |  | Ram LVDT sum (demodulation) check failed |
+| `HAL_MCE_BIT_COIL_OPEN` | `(1u << HAL_MCE_BITNO_COIL_OPEN)` |  |  | Coil or winding open: the current does not follow its demand |
+| `HAL_MCE_BIT_COIL_SHORT` | `(1u << HAL_MCE_BITNO_COIL_SHORT)` |  |  | Coil or winding short: resistance estimate too low |
+| `HAL_MCE_BIT_PWR_STAGE` | `(1u << HAL_MCE_BITNO_PWR_STAGE)` |  |  | Power stage output disagrees with demand, or over-current |
+| `HAL_MCE_BIT_ISENSE` | `(1u << HAL_MCE_BITNO_ISENSE)` |  |  | Control and monitor current sensors disagree |
+| `HAL_MCE_BIT_OVERTEMP` | `(1u << HAL_MCE_BITNO_OVERTEMP)` |  |  | Coil or electronics above its limit: shut down |
+| `HAL_MCE_BIT_TEMP_WARN` | `(1u << HAL_MCE_BITNO_TEMP_WARN)` |  |  | Coil or electronics temperature high (warning) |
+| `HAL_MCE_BIT_UNDERVOLT` | `(1u << HAL_MCE_BITNO_UNDERVOLT)` |  |  | Supply below its minimum: power stage inhibited |
+| `HAL_MCE_BIT_JAM` | `(1u << HAL_MCE_BITNO_JAM)` |  |  | Ram does not move with every engaged channel saturated the same way |
+| `HAL_MCE_BIT_SEC_SLIDE` | `(1u << HAL_MCE_BITNO_SEC_SLIDE)` |  |  | Secondary slide displaced: primary spool jammed (DDV) |
+| `HAL_MCE_BIT_PBIT` | `(1u << HAL_MCE_BITNO_PBIT)` |  |  | The self-test failed (with the failing monitor's bit) |
+| `HAL_MCE_BIT_FAILING` | `(HAL_MCE_BIT_CMD_TIMEOUT \| HAL_MCE_BIT_CMD_INVALID \| HAL_MCE_BIT_LVDT \| HAL_MCE_BIT_COIL_OPEN \| HAL_MCE_BIT_COIL_SHORT \| HAL_MCE_BIT_PWR_STAGE \| HAL_MCE_BIT_ISENSE \| HAL_MCE_BIT_OVERTEMP \| HAL_MCE_BIT_PBIT)` |  |  | Bits that put the channel in HAL_MCE_ST_FAILED (the others are reported only) |
+| `HAL_MCE_DISC_BYPASS1` | `1u` |  |  | Bypass valve of ram half 1 (hydraulic system 1) open |
+| `HAL_MCE_DISC_BYPASS2` | `(HAL_MCE_DISC_BYPASS1 << 1u)` | `2` |  | Bypass valve of ram half 2 (hydraulic system 2) open |
+| `HAL_MCE_DISC_ENGAGE_IN` | `(HAL_MCE_DISC_BYPASS2 << 1u)` | `4` |  | The lane's engage discrete is seen closed |
+| `HAL_MCE_DISC_EMA` | `(HAL_MCE_DISC_ENGAGE_IN << 1u)` | `8` |  | Electromechanical actuator (no hydraulics, no spool) |
+
+#### `hal/include/hal_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `HAL_LANES` | `3u` |  |  | Number of lanes of the flight control computer, count |
+| `HAL_ACTS` | `4u` |  |  | Number of flight-control servo actuators (HAL_ACT_\*), count |
+| `HAL_ENGINES` | `2u` |  |  | Number of engines, count |
+| `HAL_HYD` | `2u` |  |  | Number of hydraulic systems, count |
+| `HAL_FUEL_TANKS` | `3u` |  |  | Number of fuel tanks: the main tank and one supply tank per engine (HAL_TANK_\*), count |
+| `HAL_NVM_SIZE` | `8192u` |  | bytes | Bytes of non-volatile memory available to the application |
+| `HAL_CCDL_MAX` | `256u` |  | bytes | Largest cross-channel data link message |
+| `HAL_CCDL_CHANNELS` | `2u` |  |  | Number of cross-channel data link channels, count |
+| `HAL_BUS_MAX` | `1024u` |  | bytes | Largest data-bus (telemetry) message |
+| `HAL_MAINT_MAX` | `96u` |  | bytes | Largest maintenance-port message (text line, terminating NUL included) |
+| `HAL_ROUTE_MAX` | `16u` |  |  | Largest number of waypoints in a flight-management route, count |
+| `HAL_WORD_PAD_BYTES` | `3u` |  | bytes | Padding after a single byte that ends a 32-bit word (hal_wpt_t, hal_route_t) |
 
 #### `kernel/include/azos/azos.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `AZOS_VERSION` | `"1.1.0"` |  |  | AZOS version string |
-| `AZOS_CONFIG_FORMAT` | `2u` |  |  | Configuration format accepted by this kernel (azos_config_t.format) |
-| `AZOS_NO_PARTITION` | `0xFFu` | `255` |  | Partition identifier used when no partition is running |
+| `AZOS_NO_PARTITION` | `AZOS_U8_MAX` | `255` |  | Partition identifier used when no partition is running |
 | `AZOS_PROC_BIT(i)` | `((azos_u64)1u << (i))` |  |  | Bit of schedule-table entry i in a schedule's process set |
-| `AZOS_CBIT_MASK_RAM` | `0x01u` | `1` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_CODE` | `0x02u` | `2` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_CONFIG` | `0x04u` | `4` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_CPU` | `0x08u` | `8` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_TIMER` | `0x10u` | `16` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_WDG` | `0x20u` | `32` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_STACK` | `0x40u` | `64` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_TRAP` | `0x80u` | `128` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
-| `AZOS_CBIT_MASK_ALL` | `0xFFu` | `255` |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_RAM` | `(1u << AZOS_CBIT_RAM)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_CODE` | `(1u << AZOS_CBIT_CODE)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_CONFIG` | `(1u << AZOS_CBIT_CONFIG)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_CPU` | `(1u << AZOS_CBIT_CPU)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_TIMER` | `(1u << AZOS_CBIT_TIMER)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_WDG` | `(1u << AZOS_CBIT_WDG)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_STACK` | `(1u << AZOS_CBIT_STACK)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_TRAP` | `(1u << AZOS_CBIT_TRAP)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
+| `AZOS_CBIT_MASK_ALL` | `((1u << AZOS_CBIT_COUNT) - 1u)` |  |  | CBIT selection bits (azos_config_t.cbit): bit n selects test n |
 | `AZOS_SITE` | `(&(const azos_site_t){ (azos_u16)AZOS_FILE_ID, (azos_u16)__LINE__, __func__ })` |  |  | Site of the call, for the fault log: this file's ID (each file defines AZOS_FILE_ID once, see azos_files.h), the line and the function name. Deviation D7 of the coding standard |
 | `AZOS_FAULT(os, code, detail)` | `azos_fault_raise((os), (code), (detail), AZOS_SITE)` |  |  | Record a fault detected here, attributed to the running partition and process |
 | `AZOS_HM_REPORT(os, error, detail)` | `azos_hm_report_at((os), (error), (detail), AZOS_SITE)` |  |  | Report an error to the health monitor from here (azos_hm_report with the call site) |
+
+#### `kernel/include/azos/azos_cbit_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AZOS_CBIT_RAM_AREA_SHIFT` | `24u` |  | bits | Position of the RAM area index in the detail of an AZOS_FLT_CBIT_RAM record |
+| `AZOS_CBIT_RAM_OFFSET_MASK` | `0x00FFFFFFu` | `16777215` |  | Bits of the byte offset in the detail of an AZOS_FLT_CBIT_RAM record |
+| `AZOS_CBIT_WDG_MIN_SERVICES` | `2u` |  |  | Watchdog services seen before the service interval is checked, count |
+| `AZOS_CBIT_STACK_GUARDS` | `2u` |  |  | Guard words of the AZOS instance counted in the stack test coverage, count |
+| `AZOS_KAT_X` | `0x12345678u` | `305419896` |  | First 32-bit integer operand |
+| `AZOS_KAT_Y` | `0x9ABCDEF0u` | `2596069104` |  | Second 32-bit integer operand |
+| `AZOS_KAT_CHECKER_A` | `0xAAAAAAAAu` | `2863311530` |  | Checkerboard word of the register check (odd bits set) |
+| `AZOS_KAT_CHECKER_B` | `0x55555555u` | `1431655765` |  | Checkerboard word of the register check (even bits set), complement of AZOS_KAT_CHECKER_A |
+| `AZOS_KAT_ORDER_WORD` | `0x01020304u` | `16909060` |  | Word whose first byte in memory shows the processor's byte order |
+| `AZOS_KAT_ORDER_LSB` | `0x04u` | `4` |  | Least significant byte of AZOS_KAT_ORDER_WORD (first in memory when little-endian) |
+| `AZOS_KAT_ORDER_MSB` | `0x01u` | `1` |  | Most significant byte of AZOS_KAT_ORDER_WORD (first in memory when big-endian) |
+| `AZOS_KAT_SN` | `(-7)` |  |  | Signed dividend |
+| `AZOS_KAT_SD` | `2` |  |  | Signed divisor |
+| `AZOS_KAT_QA` | `0x0123456789ABCDEFuLL` | `81985529216486895` |  | First 64-bit operand |
+| `AZOS_KAT_QB` | `0xFEDCBA9876543211uLL` | `18364758544493064721` |  | Second 64-bit operand, 2^64 - AZOS_KAT_QA |
+| `AZOS_KAT_FA` | `1.5f` |  |  | First binary32 operand |
+| `AZOS_KAT_FB` | `2.25f` |  |  | Second binary32 operand |
+| `AZOS_KAT_DA` | `10.0` |  |  | First binary64 operand |
+| `AZOS_KAT_DB` | `4.0` |  |  | Second binary64 operand |
+| `AZOS_KAT_SHIFT_NIBBLE` | `4u` |  | bits | Short shift of check 4 |
+| `AZOS_KAT_SHIFT_BYTE` | `8u` |  | bits | Byte shift of check 4 |
+| `AZOS_KAT_ROTATE` | `13u` |  | bits | Left rotation of check 5 |
+| `AZOS_KAT_SHIFT_WIDE` | `36u` |  | bits | 64-bit right shift across the word boundary of check 10 |
+| `AZOS_KAT_SHIFT_MID` | `20u` |  | bits | 64-bit left shift of check 10 |
+| `AZOS_KAT_DIV3` | `3u` |  |  | Divisor of checks 8 and 11 |
+| `AZOS_KAT_MOD7` | `7u` |  |  | Divisor of the remainder of check 8 |
+| `AZOS_KAT_POW2_32` | `0x100000000uLL` | `4294967296` |  | 2^32, divisor of the 64-bit remainder of check 11 |
+| `AZOS_KAT_TRUNC_SCALE` | `1.25` |  |  | Factor of the binary64 to integer conversion of check 13 |
+| `AZOS_KAT_DENORMAL_SCALE` | `0.5f` |  |  | Factor that takes the smallest normal number into the denormal range (check 14) |
+| `AZOS_KAT_DENORMAL_UNSCALE` | `2.0f` |  |  | Inverse of AZOS_KAT_DENORMAL_SCALE: brings the denormal back to the smallest normal |
+| `AZOS_KAT_DENORMAL_SCALE64` | `0.5` |  |  | binary64 counterpart of AZOS_KAT_DENORMAL_SCALE |
+| `AZOS_KAT_DENORMAL_UNSCALE64` | `2.0` |  |  | binary64 counterpart of AZOS_KAT_DENORMAL_UNSCALE |
+| `AZOS_KAT_OVERFLOW_SCALE` | `2.0f` |  |  | Factor that takes AZOS_F32_MAX to infinity (check 15) |
+| `AZOS_KAT_X_PLUS_Y` | `0xACF13568u` | `2901489000` |  | AZOS_KAT_X + AZOS_KAT_Y modulo 2^32 |
+| `AZOS_KAT_Y_MINUS_X` | `0x88888878u` | `2290649208` |  | AZOS_KAT_Y - AZOS_KAT_X |
+| `AZOS_KAT_X_AND_Y` | `0x12345670u` | `305419888` |  | AZOS_KAT_X AND AZOS_KAT_Y |
+| `AZOS_KAT_X_OR_Y` | `0x9ABCDEF8u` | `2596069112` |  | AZOS_KAT_X OR AZOS_KAT_Y |
+| `AZOS_KAT_X_XOR_Y` | `0x88888888u` | `2290649224` |  | AZOS_KAT_X XOR AZOS_KAT_Y |
+| `AZOS_KAT_NOT_X` | `0xEDCBA987u` | `3989547399` |  | NOT AZOS_KAT_X |
+| `AZOS_KAT_U32_MSB` | `0x80000000u` | `2147483648` |  | One shifted to bit 31 |
+| `AZOS_KAT_X_SHL` | `0x23456780u` | `591751040` |  | AZOS_KAT_X shifted left by AZOS_KAT_SHIFT_NIBBLE |
+| `AZOS_KAT_X_SHR` | `0x00123456u` | `1193046` |  | AZOS_KAT_X shifted right by AZOS_KAT_SHIFT_BYTE |
+| `AZOS_KAT_X_ROTL` | `0x8ACF0246u` | `2328822342` |  | AZOS_KAT_X rotated left by AZOS_KAT_ROTATE |
+| `AZOS_KAT_ONES_SQUARED` | `0xFFFFFFFE00000001uLL` | `18446744065119617025` |  | (2^32 - 1) x (2^32 - 1), the full 64-bit product |
+| `AZOS_KAT_X_TIMES_Y` | `0x242D2080u` | `606937216` |  | AZOS_KAT_X x AZOS_KAT_Y modulo 2^32 |
+| `AZOS_KAT_ONES_DIV3` | `0x55555555u` | `1431655765` |  | (2^32 - 1) / AZOS_KAT_DIV3 |
+| `AZOS_KAT_ONES_MOD7` | `3u` |  |  | (2^32 - 1) modulo AZOS_KAT_MOD7 |
+| `AZOS_KAT_SN_DIV_SD` | `(-3)` |  |  | AZOS_KAT_SN / AZOS_KAT_SD, truncated toward zero |
+| `AZOS_KAT_SN_MOD_SD` | `(-1)` |  |  | AZOS_KAT_SN % AZOS_KAT_SD (sign of the dividend) |
+| `AZOS_KAT_QA_SHR` | `0x123456uLL` | `1193046` |  | AZOS_KAT_QA shifted right by AZOS_KAT_SHIFT_WIDE |
+| `AZOS_KAT_QA_SHL` | `0x56789ABCDEF00000uLL` | `6230900220451880960` |  | AZOS_KAT_QA shifted left by AZOS_KAT_SHIFT_MID modulo 2^64 |
+| `AZOS_KAT_U64_DIV_ONES` | `0x100000001uLL` | `4294967297` |  | (2^64 - 1) / (2^32 - 1) |
+| `AZOS_KAT_QA_LOW` | `0x89ABCDEFuLL` | `2309737967` |  | AZOS_KAT_QA modulo 2^32 |
+| `AZOS_KAT_FA_TIMES_FB` | `3.375f` |  |  | AZOS_KAT_FA x AZOS_KAT_FB |
+| `AZOS_KAT_FA_PLUS_FB` | `3.75f` |  |  | AZOS_KAT_FA + AZOS_KAT_FB |
+| `AZOS_KAT_FB_MINUS_FA` | `0.75f` |  |  | AZOS_KAT_FB - AZOS_KAT_FA |
+| `AZOS_KAT_FB_DIV_FA` | `1.5f` |  |  | AZOS_KAT_FB / AZOS_KAT_FA |
+| `AZOS_KAT_DA_DIV_DB` | `2.5` |  |  | AZOS_KAT_DA / AZOS_KAT_DB |
+| `AZOS_KAT_DA_TIMES_DB` | `40.0` |  |  | AZOS_KAT_DA x AZOS_KAT_DB |
+| `AZOS_KAT_DA_MINUS_DB` | `6.0` |  |  | AZOS_KAT_DA - AZOS_KAT_DB |
+| `AZOS_KAT_TRUNC_RESULT` | `12` |  |  | AZOS_KAT_DA x AZOS_KAT_TRUNC_SCALE (12.5) converted to an integer (truncation) |
 
 #### `kernel/include/azos/azos_fault_params.h`
 
@@ -4567,7 +4639,7 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 |---|---|---|---|---|
 | `AZOS_FAULT_ENUM(name, code, sev, text)` | `name = (code),` |  |  | Expand a catalogue entry into an enumeration constant |
 | `AZOS_FAULT_DEF(name, code, sev, text)` | `{ (code), (azos_u8)(sev), #name, (text) },` |  |  | Expand a catalogue entry into an azos_fault_def_t initialiser |
-| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_DEADLINE, 0x0005u, AZOS_SEV_CAUTION, "Tick's work ended after the frame deadline, real time. Detail: tick age at the end, us.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
+| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_DEADLINE, 0x0005u, AZOS_SEV_CAUTION, "Tick's work ended after the frame deadline, real time. Detail: tick age at the end, us.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_INIT_PORT, 0x0100u, AZOS_SEV_WARNING, "azos_init refused a missing port or one without an execution clock, watchdog or module " "reset service; the instance stays uninitialised. Detail: 0.") X(AZOS_FLT_INIT_CONFIG, 0x0101u, AZOS_SEV_WARNING, "azos_init refused the configuration; the instance stays uninitialised. Detail: first " "check that failed (1 identification, 2 partitions, 3 processes, 4 tables, 5 schedules, " "6 regions, 7 fault catalogue).") X(AZOS_FLT_START_STATE, 0x0102u, AZOS_SEV_ADVISORY, "azos_start called when the instance is not READY. Detail: kernel state.") X(AZOS_FLT_PROCESS_STATS, 0x0103u, AZOS_SEV_ADVISORY, "azos_process_stats called without an output or for a process not configured. Detail: " "process index.") X(AZOS_FLT_PROCESS_ENABLE, 0x0104u, AZOS_SEV_ADVISORY, "azos_process_enable called for a process not configured. Detail: process index.") X(AZOS_FLT_PROCESS_CRITICAL, 0x0105u, AZOS_SEV_WARNING, "Request to disable a critical process refused. Detail: process index.") X(AZOS_FLT_PART_RESTART_PARAM, 0x0110u, AZOS_SEV_ADVISORY, "azos_partition_restart called for a partition not configured. Detail: partition index.") X(AZOS_FLT_PART_RESTART_ACCESS, 0x0111u, AZOS_SEV_WARNING, "Partition asked to restart another partition. Detail: partition index.") X(AZOS_FLT_PART_STOP_PARAM, 0x0112u, AZOS_SEV_ADVISORY, "azos_partition_stop called for a partition not configured. Detail: partition index.") X(AZOS_FLT_PART_STOP_ACCESS, 0x0113u, AZOS_SEV_WARNING, "Partition asked to stop another partition. Detail: partition index.") X(AZOS_FLT_SCHED_SET_PARAM, 0x0118u, AZOS_SEV_ADVISORY, "azos_schedule_set called for a schedule not configured. Detail: schedule index.") X(AZOS_FLT_SCHED_SET_ACCESS, 0x0119u, AZOS_SEV_WARNING, "Partition without schedule-change authority asked for a module schedule. Detail: " "schedule index.") X(AZOS_FLT_SCHED_SET_STATE, 0x011Au, AZOS_SEV_ADVISORY, "azos_schedule_set called while the instance is HALTED. Detail: schedule index.") X(AZOS_FLT_SCHED_STATUS, 0x011Bu, AZOS_SEV_ADVISORY, "azos_schedule_status called without an output. Detail: 0.") X(AZOS_FLT_PORT_PARAM, 0x0120u, AZOS_SEV_ADVISORY, "Port service called for a port not configured or without a buffer. Detail: port index.") X(AZOS_FLT_PORT_KIND, 0x0121u, AZOS_SEV_ADVISORY, "Sampling service called for a queuing port, or a queuing service for a sampling port. " "Detail: port index.") X(AZOS_FLT_PORT_WRITE_SIZE, 0x0122u, AZOS_SEV_ADVISORY, "Sampling message empty or longer than the port's message size. Detail: length, bytes.") X(AZOS_FLT_PORT_READ_SIZE, 0x0123u, AZOS_SEV_ADVISORY, "Sampling read buffer smaller than the message held. Detail: message length, bytes.") X(AZOS_FLT_PORT_STALE, 0x0124u, AZOS_SEV_ADVISORY, "Sampling message older than the port's refresh period. Detail: port index.") X(AZOS_FLT_PORT_SEND_SIZE, 0x0125u, AZOS_SEV_ADVISORY, "Queuing message empty or longer than the port's message size. Detail: length, bytes.") X(AZOS_FLT_PORT_RECEIVE_SIZE, 0x0126u, AZOS_SEV_ADVISORY, "Queuing receive buffer smaller than the oldest message; the message stays queued. " "Detail: message length, bytes.") X(AZOS_FLT_MEM_CHECK_PARAM, 0x0130u, AZOS_SEV_ADVISORY, "azos_mem_check called with a NULL address or a zero length. Detail: length, bytes.") X(AZOS_FLT_LOG_READ_PARAM, 0x0140u, AZOS_SEV_ADVISORY, "azos_fault_read called without an output. Detail: age asked for.") X(AZOS_FLT_LOG_READ_AGE, 0x0141u, AZOS_SEV_ADVISORY, "azos_fault_read asked for a record older than the records held. Detail: age asked for.") X(AZOS_FLT_LOG_RECORD_CRC, 0x0142u, AZOS_SEV_CAUTION, "Fault record in RAM does not match its CRC. Detail: age of the record.") X(AZOS_FLT_LOG_STATUS_PARAM, 0x0143u, AZOS_SEV_ADVISORY, "azos_fault_status called without an output. Detail: 0.") X(AZOS_FLT_LOG_ACTIVE_PARAM, 0x0144u, AZOS_SEV_ADVISORY, "azos_fault_active_read called without an output or for an index past the active-fault " "table. Detail: index.") X(AZOS_FLT_LOG_CLEAR_ACCESS, 0x0145u, AZOS_SEV_WARNING, "Caller without fault authority asked to clear a fault. Detail: its code.") X(AZOS_FLT_LOG_CLEAR_UNKNOWN, 0x0146u, AZOS_SEV_ADVISORY, "Request to clear a fault that has no entry in the active-fault table. Detail: its code.") X(AZOS_FLT_LOG_CLEAR_ALL_ACCESS, 0x0147u, AZOS_SEV_WARNING, "Caller without fault authority asked to clear every fault. Detail: 0.") X(AZOS_FLT_LOG_FLUSH_NO_NVM, 0x0148u, AZOS_SEV_ADVISORY, "azos_fault_flush called without non-volatile memory for the log. Detail: 0.") X(AZOS_FLT_LOG_FLUSH_INCOMPLETE, 0x0149u, AZOS_SEV_CAUTION, "Fault records still pending after a flush. Detail: records pending.") X(AZOS_FLT_LOG_ERASE_ACCESS, 0x014Au, AZOS_SEV_WARNING, "Caller without fault authority asked to erase the fault log. Detail: 0.") X(AZOS_FLT_LOG_NVM_READ_PARAM, 0x014Bu, AZOS_SEV_ADVISORY, "azos_fault_nvm_read called without an output. Detail: age asked for.") X(AZOS_FLT_LOG_NVM_READ_NO_NVM, 0x014Cu, AZOS_SEV_ADVISORY, "azos_fault_nvm_read called without non-volatile memory for the log. Detail: age asked " "for.") X(AZOS_FLT_LOG_NVM_READ_AGE, 0x014Du, AZOS_SEV_ADVISORY, "azos_fault_nvm_read asked for a record older than the records held. Detail: age asked " "for.") X(AZOS_FLT_LOG_NVM_READ_FAIL, 0x014Eu, AZOS_SEV_CAUTION, "Non-volatile memory read of a fault record failed. Detail: NVM offset, bytes.") X(AZOS_FLT_LOG_NVM_RECORD_CRC, 0x014Fu, AZOS_SEV_CAUTION, "Fault record in non-volatile memory does not match its CRC. Detail: age of the record.") X(AZOS_FLT_HM_LOG_READ_PARAM, 0x0150u, AZOS_SEV_ADVISORY, "azos_log_read called without an output. Detail: age asked for.") X(AZOS_FLT_HM_LOG_READ_AGE, 0x0151u, AZOS_SEV_ADVISORY, "azos_log_read asked for an event older than the events held. Detail: age asked for.") X(AZOS_FLT_IDENT_PARAM, 0x0158u, AZOS_SEV_ADVISORY, "azos_ident called without an output. Detail: 0.") X(AZOS_FLT_CBIT_RESULT_PARAM, 0x0159u, AZOS_SEV_ADVISORY, "azos_cbit_result called without an output or for a test that does not exist. Detail: " "test number.") X(AZOS_FLT_CBIT_INJECT_PARAM, 0x015Au, AZOS_SEV_ADVISORY, "azos_cbit_cpu_inject called for a processor check that does not exist. Detail: check " "number.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
 
 #### `kernel/include/azos/azos_files.h`
 
@@ -4623,6 +4695,10 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `AZOS_MAJOR_US` | `(AZOS_MINOR_US * AZOS_MINORS_PER_MAJOR)` | `25000` | us | Microseconds in one major frame |
 | `AZOS_MINOR_MASK_ALL` | `((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))` |  |  | Bits of a minor-frame mask that name existing minor frames |
 | `AZOS_TICK_MASK_ALL` | `((azos_u16)((1u << AZOS_TICKS_PER_MINOR) - 1u))` |  |  | Bits of a window mask that name existing ticks |
+| `AZOS_CONFIG_FORMAT` | `2u` |  |  | Configuration format accepted by this kernel (azos_config_t.format) |
+| `AZOS_PCT10_FULL` | `1000u` |  |  | A whole processor in tenths of a percent: the scale of the loads and partition shares, 0.1 % |
+| `AZOS_RAM_TEST_INVALID` | `(-2)` |  |  | azos_ram_test result for a NULL accessor, a missing read or write function or zero words |
+| `AZOS_FAULT_FLUSH_MAX` | `(AZOS_FAULT_LOG_DEPTH + 2u)` | `66` |  | Most NVM record writes one azos_fault_flush tries, count |
 
 #### `kernel/include/azos/azos_types.h`
 
@@ -4642,6 +4718,10 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `AZOS_S32_MIN` | `(-2147483647 - 1)` | `-2147483648` |  | Integer limits |
 | `AZOS_S64_MAX` | `9223372036854775807` |  |  | Integer limits |
 | `AZOS_S64_MIN` | `(-9223372036854775807 - 1)` | `-9223372036854775808` |  | Integer limits |
+| `AZOS_U8_BITS` | `8u` |  |  | Bits of each unsigned integer type (shift counts, bit masks, byte assembly) |
+| `AZOS_U16_BITS` | `16u` |  |  | Bits of each unsigned integer type (shift counts, bit masks, byte assembly) |
+| `AZOS_U32_BITS` | `32u` |  |  | Bits of each unsigned integer type (shift counts, bit masks, byte assembly) |
+| `AZOS_U64_BITS` | `64u` |  |  | Bits of each unsigned integer type (shift counts, bit masks, byte assembly) |
 | `AZOS_F32_MAX` | `3.40282347e+38f` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
 | `AZOS_F32_MIN` | `1.17549435e-38f` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
 | `AZOS_F32_EPS` | `1.19209290e-7f` |  |  | Floating-point limits: largest finite value, smallest normal value and the difference between 1 and the next value |
@@ -4658,15 +4738,13 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `ACT_N` | `4` |  |  | Actuators |
-| `ACT_CH` | `3` |  |  | MCE channels per actuator (one per lane) |
+| `ACT_N` | `HELI_ACTS` | `4` |  | Actuators: the servos of the aircraft model (HELI_ACT_\*) |
 
 #### `sim/actuator_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `ACT_SUBSTEPS` | `8` |  |  | Substeps of the electrical, spool and motor dynamics per 625 us world step |
-| `ACT_PI` | `3.14159265358979323846` |  |  | pi |
 | `ACT_EPS` | `1.0e-9` |  |  | Smallest divisor used to avoid a division by zero |
 | `ACT_GAUSS_N` | `4` |  |  | Uniform samples summed for a fast approximately normal random number |
 | `ACT_GAUSS_SCALE` | `1.7320508075688772` |  |  | Scale of that sum (sqrt(12 / ACT_GAUSS_N)) for unit variance |
@@ -4800,6 +4878,11 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `ACT_FLT_DDV_ISENSE_BIAS` | `0.5` |  |  | Current sensor bias injected by default, A |
 | `ACT_FLT_EMA_ISENSE_BIAS` | `5.0` |  |  | Current sensor bias injected by default, A |
 | `ACT_FLT_OVERTEMP_RATE` | `20.0` |  |  | Over-temperature failure: heating rate of the power stage injected by default, K/s |
+| `ACT_LVDT_K` | `0.5` |  |  | LVDT secondary amplitudes per unit of the excitation: a = K (1 + x), b = K (1 - x), so that a + b is constant and a - b is the position x (-1 .. 1) |
+| `ACT_FIGHT_MIN_CH` | `2u` |  |  | Channels that must be driving before a force fight is measured, count |
+| `ACT_FIGHT_K` | `0.5` |  |  | Force fight: this fraction of the spread of the channel currents, so that two channels driving +i and -i fight with i |
+| `MCE_DITHER_DUTY` | `0.5` |  |  | Fraction of the dither period spent at +d (a symmetric square wave) |
+| `MCE_SELFTEST_SPLIT` | `0.5` |  |  | Fraction of the power-up self test spent driving positive current (the rest negative) |
 
 #### `sim/bit_json.c`
 
@@ -4826,45 +4909,45 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `CIGI_MAGIC` | `0x8000u` | `32768` |  | Byte-swap magic number as written by the sender |
 | `CIGI_MAGIC_SWAPPED` | `0x0080u` | `128` |  | The magic number read with the wrong byte order |
 | `CIGI_HEADER_BYTES` | `2u` |  | bytes | Packet ID and Packet Size |
-| `CIGI_TICK_S` | `1.0e-5` |  |  | Timestamp unit: 10 us |
-| `CIGI_US_PER_TICK` | `10u` |  |  | Microseconds per timestamp tick |
-| `CIGI_COMPONENT_WORDS` | `6u` |  |  | Component Data words in a Component Control packet |
-| `CIGI_VERSION_OFFSET` | `2u` |  |  | Byte of the major version in IG Control / Start of Frame |
-| `CIGI_MAGIC_OFFSET` | `6u` |  |  | First byte of the magic number in IG Control / Start of Frame |
-| `CIGI_ID_IG_CTRL` | `1u` |  |  | (Packet identifiers) |
-| `CIGI_ID_ENTITY_CTRL` | `2u` |  |  | (Packet identifiers) |
-| `CIGI_ID_COMPONENT_CTRL` | `4u` |  |  | (Packet identifiers) |
-| `CIGI_ID_ARTPART_CTRL` | `6u` |  |  | (Packet identifiers) |
-| `CIGI_ID_RATE_CTRL` | `8u` |  |  | (Packet identifiers) |
-| `CIGI_ID_CELESTIAL_CTRL` | `9u` |  |  | (Packet identifiers) |
-| `CIGI_ID_ATMOS_CTRL` | `10u` |  |  | (Packet identifiers) |
-| `CIGI_ID_WEATHER_CTRL` | `12u` |  |  | (Packet identifiers) |
-| `CIGI_ID_VIEW_CTRL` | `16u` |  |  | (Packet identifiers) |
-| `CIGI_ID_VIEW_DEF` | `21u` |  |  | (Packet identifiers) |
-| `CIGI_ID_HOT_REQ` | `24u` |  |  | (Packet identifiers) |
-| `CIGI_ID_SOF` | `101u` |  |  | (Packet identifiers) |
-| `CIGI_ID_HOT_RESP` | `102u` |  |  | (Packet identifiers) |
-| `CIGI_ID_HOT_XRESP` | `103u` |  |  | (Packet identifiers) |
-| `CIGI_SIZE_IG_CTRL` | `24u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_ENTITY_CTRL` | `48u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_COMPONENT_CTRL` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_ARTPART_CTRL` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_RATE_CTRL` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_CELESTIAL_CTRL` | `16u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_ATMOS_CTRL` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_WEATHER_CTRL` | `56u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_VIEW_CTRL` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_VIEW_DEF` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_HOT_REQ` | `32u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_SOF` | `24u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_HOT_RESP` | `16u` |  | bytes | (Packet sizes) |
-| `CIGI_SIZE_HOT_XRESP` | `40u` |  | bytes | (Packet sizes) |
-| `CIGI_BITS_PER_BYTE` | `8u` |  |  | (Byte packing) |
-| `CIGI_BYTE_MASK` | `0xFFu` | `255` |  | (Byte packing), mask |
-| `CIGI_U16_BYTES` | `2u` |  | bytes | (Byte packing) |
-| `CIGI_U32_BYTES` | `4u` |  | bytes | (Byte packing) |
-| `CIGI_U64_BYTES` | `8u` |  | bytes | (Byte packing) |
-| `CIGI_U32_BITS` | `32u` |  | bits | (Byte packing) |
+| `CIGI_TICK_S` | `1.0e-5` |  | s | Timestamp unit: 10 us |
+| `CIGI_US_PER_TICK` | `10u` |  | us | Microseconds per timestamp tick |
+| `CIGI_COMPONENT_WORDS` | `6u` |  |  | Component Data words in a Component Control packet, count |
+| `CIGI_VERSION_OFFSET` | `2u` |  | bytes | Byte of the major version in IG Control / Start of Frame |
+| `CIGI_MAGIC_OFFSET` | `6u` |  | bytes | First byte of the magic number in IG Control / Start of Frame |
+| `CIGI_ID_IG_CTRL` | `1u` |  |  | Packet ID of IG Control |
+| `CIGI_ID_ENTITY_CTRL` | `2u` |  |  | Packet ID of Entity Control |
+| `CIGI_ID_COMPONENT_CTRL` | `4u` |  |  | Packet ID of Component Control |
+| `CIGI_ID_ARTPART_CTRL` | `6u` |  |  | Packet ID of Articulated Part Control |
+| `CIGI_ID_RATE_CTRL` | `8u` |  |  | Packet ID of Rate Control |
+| `CIGI_ID_CELESTIAL_CTRL` | `9u` |  |  | Packet ID of Celestial Sphere Control |
+| `CIGI_ID_ATMOS_CTRL` | `10u` |  |  | Packet ID of Atmosphere Control |
+| `CIGI_ID_WEATHER_CTRL` | `12u` |  |  | Packet ID of Weather Control |
+| `CIGI_ID_VIEW_CTRL` | `16u` |  |  | Packet ID of View Control |
+| `CIGI_ID_VIEW_DEF` | `21u` |  |  | Packet ID of View Definition |
+| `CIGI_ID_HOT_REQ` | `24u` |  |  | Packet ID of HAT/HOT Request |
+| `CIGI_ID_SOF` | `101u` |  |  | Packet ID of Start of Frame |
+| `CIGI_ID_HOT_RESP` | `102u` |  |  | Packet ID of HAT/HOT Response |
+| `CIGI_ID_HOT_XRESP` | `103u` |  |  | Packet ID of HAT/HOT Extended Response |
+| `CIGI_SIZE_IG_CTRL` | `24u` |  | bytes | Size of the IG Control packet |
+| `CIGI_SIZE_ENTITY_CTRL` | `48u` |  | bytes | Size of the Entity Control packet |
+| `CIGI_SIZE_COMPONENT_CTRL` | `32u` |  | bytes | Size of the Component Control packet |
+| `CIGI_SIZE_ARTPART_CTRL` | `32u` |  | bytes | Size of the Articulated Part Control packet |
+| `CIGI_SIZE_RATE_CTRL` | `32u` |  | bytes | Size of the Rate Control packet |
+| `CIGI_SIZE_CELESTIAL_CTRL` | `16u` |  | bytes | Size of the Celestial Sphere Control packet |
+| `CIGI_SIZE_ATMOS_CTRL` | `32u` |  | bytes | Size of the Atmosphere Control packet |
+| `CIGI_SIZE_WEATHER_CTRL` | `56u` |  | bytes | Size of the Weather Control packet |
+| `CIGI_SIZE_VIEW_CTRL` | `32u` |  | bytes | Size of the View Control packet |
+| `CIGI_SIZE_VIEW_DEF` | `32u` |  | bytes | Size of the View Definition packet |
+| `CIGI_SIZE_HOT_REQ` | `32u` |  | bytes | Size of the HAT/HOT Request packet |
+| `CIGI_SIZE_SOF` | `24u` |  | bytes | Size of the Start of Frame packet |
+| `CIGI_SIZE_HOT_RESP` | `16u` |  | bytes | Size of the HAT/HOT Response packet |
+| `CIGI_SIZE_HOT_XRESP` | `40u` |  | bytes | Size of the HAT/HOT Extended Response packet |
+| `CIGI_BITS_PER_BYTE` | `8u` |  | bits | Bits per byte |
+| `CIGI_BYTE_MASK` | `0xFFu` | `255` |  | Mask of one byte, mask |
+| `CIGI_U16_BYTES` | `2u` |  | bytes | Bytes of a 16-bit field |
+| `CIGI_U32_BYTES` | `4u` |  | bytes | Bytes of a 32-bit field |
+| `CIGI_U64_BYTES` | `8u` |  | bytes | Bytes of a 64-bit field |
+| `CIGI_U32_BITS` | `32u` |  | bits | Bits of a 32-bit field |
 | `CIGI_FLAG_MASK` | `0x01u` | `1` |  | One-bit field, mask |
 | `CIGI_2BIT_MASK` | `0x03u` | `3` |  | Two-bit field, mask |
 | `CIGI_3BIT_MASK` | `0x07u` | `7` |  | Three-bit field, mask |
@@ -4876,27 +4959,27 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `CIGI_SOF_ERM_SHIFT` | `3u` |  |  | Start of Frame: Earth Reference Model, bit |
 | `CIGI_MINOR_SHIFT` | `4u` |  |  | Minor Version, 4 bits, bit |
 | `CIGI_ENT_STATE_SHIFT` | `0u` |  |  | Entity State, 2 bits, bit |
-| `CIGI_ENT_ATTACH_SHIFT` | `2u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ENT_COLLISION_SHIFT` | `3u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ENT_INHERIT_SHIFT` | `4u` |  |  | (Bit positions in the packed bytes), bit |
+| `CIGI_ENT_ATTACH_SHIFT` | `2u` |  |  | Entity Control: Attach State, bit |
+| `CIGI_ENT_COLLISION_SHIFT` | `3u` |  |  | Entity Control: Collision Detection Enable, bit |
+| `CIGI_ENT_INHERIT_SHIFT` | `4u` |  |  | Entity Control: Inherit Alpha, bit |
 | `CIGI_ENT_CLAMP_SHIFT` | `5u` |  |  | Ground/Ocean Clamp, 2 bits, bit |
 | `CIGI_ENT_ANIM_DIR_SHIFT` | `0u` |  |  | Entity Control byte 5, bit |
 | `CIGI_ENT_ANIM_LOOP_SHIFT` | `1u` |  |  | Entity Control byte 5, bit |
 | `CIGI_ENT_ANIM_STATE_SHIFT` | `2u` |  |  | Animation State, 2 bits, bit |
 | `CIGI_ENT_EXTRAP_SHIFT` | `4u` |  |  | Linear Extrapolation/Interpolation Enable, bit |
 | `CIGI_ART_ENABLE_SHIFT` | `0u` |  |  | Articulated Part Enable, bit |
-| `CIGI_ART_X_SHIFT` | `1u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ART_Y_SHIFT` | `2u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ART_Z_SHIFT` | `3u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ART_ROLL_SHIFT` | `4u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ART_PITCH_SHIFT` | `5u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_ART_YAW_SHIFT` | `6u` |  |  | (Bit positions in the packed bytes), bit |
+| `CIGI_ART_X_SHIFT` | `1u` |  |  | Articulated Part Control: X Offset Enable, bit |
+| `CIGI_ART_Y_SHIFT` | `2u` |  |  | Articulated Part Control: Y Offset Enable, bit |
+| `CIGI_ART_Z_SHIFT` | `3u` |  |  | Articulated Part Control: Z Offset Enable, bit |
+| `CIGI_ART_ROLL_SHIFT` | `4u` |  |  | Articulated Part Control: Roll Enable, bit |
+| `CIGI_ART_PITCH_SHIFT` | `5u` |  |  | Articulated Part Control: Pitch Enable, bit |
+| `CIGI_ART_YAW_SHIFT` | `6u` |  |  | Articulated Part Control: Yaw Enable, bit |
 | `CIGI_VIEW_X_SHIFT` | `0u` |  |  | View Control: X Offset Enable; the others follow, bit |
-| `CIGI_VIEW_Y_SHIFT` | `1u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_VIEW_Z_SHIFT` | `2u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_VIEW_ROLL_SHIFT` | `3u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_VIEW_PITCH_SHIFT` | `4u` |  |  | (Bit positions in the packed bytes), bit |
-| `CIGI_VIEW_YAW_SHIFT` | `5u` |  |  | (Bit positions in the packed bytes), bit |
+| `CIGI_VIEW_Y_SHIFT` | `1u` |  |  | View Control: Y Offset Enable, bit |
+| `CIGI_VIEW_Z_SHIFT` | `2u` |  |  | View Control: Z Offset Enable, bit |
+| `CIGI_VIEW_ROLL_SHIFT` | `3u` |  |  | View Control: Roll Enable, bit |
+| `CIGI_VIEW_PITCH_SHIFT` | `4u` |  |  | View Control: Pitch Enable, bit |
+| `CIGI_VIEW_YAW_SHIFT` | `5u` |  |  | View Control: Yaw Enable, bit |
 | `CIGI_RATE_PART_SHIFT` | `0u` |  |  | Apply to Articulated Part, bit |
 | `CIGI_RATE_LOCAL_SHIFT` | `1u` |  |  | Coordinate System, bit |
 | `CIGI_CEL_EPHEMERIS_SHIFT` | `0u` |  |  | Celestial Sphere Control byte 4, bit |
@@ -4927,76 +5010,163 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `CIGI_HOTR_VALID_SHIFT` | `0u` |  |  | HAT/HOT Response byte 4 and HAT/HOT Extended Response byte 4, bit |
 | `CIGI_HOTR_TYPE_SHIFT` | `1u` |  |  | Response Type, bit |
 | `CIGI_HOTR_LSN_SHIFT` | `4u` |  |  | Host Frame Number LSN, 4 bits, bit |
-| `CIGI_IG_MODE_STANDBY` | `0u` |  |  | (Enumerated values) |
-| `CIGI_IG_MODE_OPERATE` | `1u` |  |  | (Enumerated values) |
-| `CIGI_IG_MODE_DEBUG` | `2u` |  |  | (Enumerated values) |
-| `CIGI_ENTITY_INACTIVE` | `0u` |  |  | (Enumerated values) |
-| `CIGI_ENTITY_ACTIVE` | `1u` |  |  | (Enumerated values) |
-| `CIGI_HOT_TYPE_HAT` | `0u` |  |  | (Enumerated values) |
-| `CIGI_HOT_TYPE_HOT` | `1u` |  |  | (Enumerated values) |
-| `CIGI_HOT_TYPE_EXTENDED` | `2u` |  |  | (Enumerated values) |
-| `CIGI_HOT_COORD_GEODETIC` | `0u` |  |  | (Enumerated values) |
-| `CIGI_HOT_COORD_ENTITY` | `1u` |  |  | (Enumerated values) |
-| `CIGI_CLASS_ENTITY` | `0u` |  |  | Component Class values |
-| `CIGI_CLASS_VIEW` | `1u` |  |  | (Enumerated values) |
-| `CIGI_CLASS_SYSTEM` | `13u` |  |  | (Enumerated values) |
-| `CIGI_LAYER_GROUND_FOG` | `0u` |  |  | Weather layer identifiers |
-| `CIGI_LAYER_CLOUD1` | `1u` |  |  | (Enumerated values) |
-| `CIGI_LAYER_RAIN` | `4u` |  |  | (Enumerated values) |
-| `CIGI_CLOUD_NONE` | `0u` |  |  | Cloud types |
-| `CIGI_CLOUD_CUMULONIMBUS` | `6u` |  |  | (Enumerated values) |
-| `CIGI_CLOUD_CUMULUS` | `7u` |  |  | (Enumerated values) |
-| `CIGI_CLOUD_NIMBOSTRATUS` | `8u` |  |  | (Enumerated values) |
-| `CIGI_CLOUD_STRATOCUMULUS` | `9u` |  |  | (Enumerated values) |
-| `CIGI_CLOUD_STRATUS` | `10u` |  |  | (Enumerated values) |
-| `CIGI_SCOPE_GLOBAL` | `0u` |  |  | (Enumerated values) |
-| `CIGI_SEVERITY_MAX` | `5u` |  |  | (Enumerated values) |
-| `CIGI_DATE_MONTH_SCALE` | `1000000u` |  |  | Date = month x 1000000 + day x 10000 + year |
-| `CIGI_DATE_DAY_SCALE` | `10000u` |  |  | (Enumerated values) |
+| `CIGI_IG_MODE_STANDBY` | `0u` |  |  | IG Mode value Standby |
+| `CIGI_IG_MODE_OPERATE` | `1u` |  |  | IG Mode value Operate |
+| `CIGI_IG_MODE_DEBUG` | `2u` |  |  | IG Mode value Debug |
+| `CIGI_ENTITY_INACTIVE` | `0u` |  |  | Entity State value Inactive |
+| `CIGI_ENTITY_ACTIVE` | `1u` |  |  | Entity State value Active |
+| `CIGI_HOT_TYPE_HAT` | `0u` |  |  | HAT/HOT Request Type value HAT |
+| `CIGI_HOT_TYPE_HOT` | `1u` |  |  | HAT/HOT Request Type value HOT |
+| `CIGI_HOT_TYPE_EXTENDED` | `2u` |  |  | HAT/HOT Request Type value Extended |
+| `CIGI_HOT_COORD_GEODETIC` | `0u` |  |  | HAT/HOT Request Coordinate System value Geodetic |
+| `CIGI_HOT_COORD_ENTITY` | `1u` |  |  | HAT/HOT Request Coordinate System value Entity |
+| `CIGI_CLASS_ENTITY` | `0u` |  |  | Component Class value Entity |
+| `CIGI_CLASS_VIEW` | `1u` |  |  | Component Class value View |
+| `CIGI_CLASS_SYSTEM` | `13u` |  |  | Component Class value System |
+| `CIGI_LAYER_GROUND_FOG` | `0u` |  |  | Weather layer identifier Ground Fog |
+| `CIGI_LAYER_CLOUD1` | `1u` |  |  | Weather layer identifier Cloud 1 |
+| `CIGI_LAYER_RAIN` | `4u` |  |  | Weather layer identifier Rain |
+| `CIGI_CLOUD_NONE` | `0u` |  |  | Cloud Type value None |
+| `CIGI_CLOUD_CUMULONIMBUS` | `6u` |  |  | Cloud Type value Cumulonimbus |
+| `CIGI_CLOUD_CUMULUS` | `7u` |  |  | Cloud Type value Cumulus |
+| `CIGI_CLOUD_NIMBOSTRATUS` | `8u` |  |  | Cloud Type value Nimbostratus |
+| `CIGI_CLOUD_STRATOCUMULUS` | `9u` |  |  | Cloud Type value Stratocumulus |
+| `CIGI_CLOUD_STRATUS` | `10u` |  |  | Cloud Type value Stratus |
+| `CIGI_SCOPE_GLOBAL` | `0u` |  |  | Weather Scope value Global |
+| `CIGI_SEVERITY_MAX` | `5u` |  |  | Largest weather Severity |
+| `CIGI_DATE_MONTH_SCALE` | `1000000u` |  |  | Date = month x 1000000 + day x 10000 + year: weight of the month |
+| `CIGI_DATE_DAY_SCALE` | `10000u` |  |  | Weight of the day in the Date |
 
 #### `sim/commands.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `PI` | `3.14159265358979323846` |  |  | Pi |
 | `N_OF(a)` | `((int)(sizeof(a) / sizeof((a)[0])))` |  |  | Number of elements of an array |
 
 #### `sim/commands_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `CMD_FAULT_OS_TOKENS` | `5` |  |  | Tokens of "fault os &lt;lane> overrun &lt;us>" and "fault os &lt;lane> stall &lt;us>" |
-| `CMD_FAULT_OS_WHAT` | `3` |  |  | Index of the injection's name (trap, cpu, overrun, stall) in "fault os &lt;lane> ..." |
-| `CMD_FAULT_OS_VALUE` | `4` |  |  | Index of the value token in "fault os &lt;lane> &lt;what> &lt;value>" |
-| `CMD_FAULT_OS_MAX_US` | `1000000` |  | us | Largest processor time (overrun) or real time (stall) injected, us: 1 s, twenty times the host frame deadline (AZOS_PORT_HOST_DEADLINE_US) and over a thousand times the largest process budget (fcs_lane.c), short enough that the simulator stays responsive |
-
-#### `sim/drivetrain.c`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `PI` | `3.14159265358979323846` |  |  |  |
-| `S_PER_H` | `3600.0` |  |  | Seconds per hour (unit conversion) |
-| `S_PER_MIN` | `60.0` |  |  | Seconds per minute (unit conversion) |
-| `PCT` | `100.0` |  |  | Percent per unit (unit conversion) |
-| `NR_TURNING` | `50.0` |  | % | Rotor speed above which the gearbox is turning under load (distress grows) |
-| `NR_STOPPED` | `10.0` |  | % | Rotor speed below which the gearbox is stopped (cooling) |
-| `OMEGA_MIN_FRAC` | `0.35` |  | fraction of DT_OMEGA0 | Lowest rotor speed used to turn power into torque |
-| `PT_OMEGA_MIN_FRAC` | `0.05` |  | fraction of DT_OMEGA0 | Lowest power-turbine speed used in its acceleration |
-
-#### `sim/drivetrain.h`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `DT_INJ_TEXT` | `40` |  |  | Longest text of an injected failure (drivetrain_injected) |
-| `DT_INJ_MAX` | `32` |  |  | Most injected failures listed at once |
+| `CMD_LINE_MAX` | `512` |  | bytes | Longest command line the interpreter takes, with its terminating NUL (longer text is cut) |
+| `CMD_TOKENS_MAX` | `16` |  |  | Most words of a command (more are ignored), count |
+| `CMD_ARG1` | `2` |  |  | Position of the first argument, after the verb and its object (`sel hdg &lt;deg>`, `env wind &lt;from> ...`) |
+| `CMD_ARG2` | `(CMD_ARG1 + 1)` | `3` |  | Position of the second argument |
+| `CMD_ARG3` | `(CMD_ARG2 + 1)` | `4` |  | Position of the third argument |
+| `CMD_WORDS_NOARG` | `(CMD_ARG1)` | `2` |  | Words of a command with a verb and an object only (`fault clear`, `sim pause`), count |
+| `CMD_WORDS_1ARG` | `(CMD_ARG2)` | `3` |  | Words of a command with one argument after its object, count |
+| `CMD_WORDS_2ARG` | `(CMD_ARG3)` | `4` |  | Words of a command with two arguments after its object, count |
+| `CMD_WORDS_3ARG` | `(CMD_ARG3 + 1)` | `5` |  | Words of a command with three arguments after its object, count |
+| `CMD_TIME_TEXT` | `32` |  | bytes | Longest first time of a time window (`at T1..T2`), with its terminating NUL |
+| `CMD_AT_COMMAND` | `(CMD_ARG1)` | `2` |  | Position of the first word of the timed command in `at &lt;s> &lt;command>` |
+| `CMD_AT_WORDS_MIN` | `(CMD_AT_COMMAND + 1)` | `3` |  | Fewest words of an at command: at, the time and a one-word command, count |
+| `CMD_ENG_NAME_DIGIT` | `3` |  |  | Position of the engine number in the words eng1 and eng2 (`sw eng1 FLY`, `fault chip eng2 on`) |
+| `CMD_IN_LON` | `1` |  |  | Position of the longitudinal stick in `in &lt;lon> &lt;lat> &lt;coll> &lt;ped>` |
+| `CMD_IN_LAT` | `(CMD_IN_LON + 1)` | `2` |  | Position of the lateral stick in `in` |
+| `CMD_IN_COLL` | `(CMD_IN_LAT + 1)` | `3` |  | Position of the collective in `in` |
+| `CMD_IN_PED` | `(CMD_IN_COLL + 1)` | `4` |  | Position of the pedals in `in` |
+| `CMD_IN_WORDS` | `(CMD_IN_PED + 1)` | `5` |  | Words of an `in` command, count |
+| `CMD_SEL_ALT_MIN_M` | `(-400.0)` |  | m | Lowest selected altitude (`sel alt`) |
+| `CMD_SEL_ALT_MAX_M` | `6000.0` |  | m | Highest selected altitude (`sel alt`) |
+| `CMD_SEL_SPD_MAX_MPS` | `75.0` |  | m/s | Highest selected speed (`sel spd`) |
+| `CMD_SIM_SPEED_MIN` | `0.25` |  |  | Slowest simulation speed of `sim speed` (times real time) |
+| `CMD_SIM_SPEED_MAX` | `4.0` |  |  | Fastest simulation speed of `sim speed` (times real time) |
+| `CMD_FAULT_UNIT` | `(CMD_ARG1)` | `2` |  | Position of the unit, lane or engine number in `fault &lt;system> &lt;unit> &lt;mode> [value]` |
+| `CMD_FAULT_MODE` | `(CMD_FAULT_UNIT + 1)` | `3` |  | Position of the failure mode in `fault &lt;system> &lt;unit> &lt;mode> [value]` |
+| `CMD_FAULT_VALUE` | `(CMD_FAULT_MODE + 1)` | `4` |  | Position of the optional value in `fault &lt;system> &lt;unit> &lt;mode> [value]` |
+| `CMD_FAULT_WORDS` | `(CMD_FAULT_VALUE)` | `4` |  | Words of a failure command without its value, count |
+| `CMD_FAULT_WORDS_VALUE` | `(CMD_FAULT_VALUE + 1)` | `5` |  | Words of a failure command with its value, count |
+| `CMD_MCE_LANE` | `(CMD_FAULT_UNIT + 1)` | `3` |  | Position of the lane in `fault mce &lt;act> &lt;lane> &lt;failure> [value]` |
+| `CMD_MCE_FAILURE` | `(CMD_MCE_LANE + 1)` | `4` |  | Position of the failure in `fault mce &lt;act> &lt;lane> &lt;failure> [value]` |
+| `CMD_MCE_VALUE` | `(CMD_MCE_FAILURE + 1)` | `5` |  | Position of the optional value in `fault mce &lt;act> &lt;lane> &lt;failure> [value]` |
+| `CMD_MCE_WORDS` | `(CMD_MCE_VALUE)` | `5` |  | Words of an MCE failure command without its value, count |
+| `CMD_MCE_WORDS_VALUE` | `(CMD_MCE_VALUE + 1)` | `6` |  | Words of an MCE failure command with its value, count |
+| `CMD_FAULT_OS_TOKENS` | `(CMD_FAULT_WORDS_VALUE)` | `5` |  | Words of "fault os &lt;lane> overrun &lt;us>" and "fault os &lt;lane> stall &lt;us>", count |
+| `CMD_FAULT_OS_WHAT` | `(CMD_FAULT_MODE)` | `3` |  | Position of the injection's name (trap, cpu, overrun, stall) in "fault os &lt;lane> ..." |
+| `CMD_FAULT_OS_VALUE` | `(CMD_FAULT_VALUE)` | `4` |  | Position of the value in "fault os &lt;lane> &lt;what> &lt;value>" |
+| `CMD_FAULT_OS_MAX_US` | `1000000` |  | us | Largest processor time (overrun) or real time (stall) injected |
+| `CMD_ENG_BLOWOUT_DIV` | `5u` |  | 1/s | Divisor of one second giving the length of an injected engine blow-out (1/5 s = 0.2 s of simulation steps) |
+| `CMD_ACT_FAULT_JAM` | `1u` |  |  | Actuator failure code of `fault act &lt;act> jam` (world_t act_fault) |
+| `CMD_ACT_FAULT_SLOW` | `2u` |  |  | Actuator failure code of `fault act &lt;act> slow` (world_t act_fault) |
+| `CMD_WIND_MAX_MPS` | `40.0` |  | m/s | Strongest mean wind (`env wind`) |
+| `CMD_SHEAR_MAX` | `0.5` |  |  | Largest wind shear exponent (`env shear`, power law from 10 m) |
+| `CMD_SHEAR_RATIO` | `10.0` |  |  | Ratio of the heights compared in the shear message: wind at 100 m over the wind at the 10 m reference height |
+| `CMD_GUST_MAX_MPS` | `25.0` |  | m/s | Strongest gust peak (`env gust`) |
+| `CMD_GUST_PERIOD_MAX_S` | `120.0` |  | s | Longest mean interval between gusts (`env gust`) |
+| `CMD_VIS_MIN_M` | `50.0` |  | m | Lowest visibility (`env vis`) |
+| `CMD_VIS_MAX_M` | `50000.0` |  | m | Highest visibility (`env vis`) |
+| `CMD_CLOUD_BASE_MIN_M` | `30.0` |  | m | Lowest cloud base above the field (`env cloud`) |
+| `CMD_CLOUD_BASE_MAX_M` | `6000.0` |  | m | Highest cloud base above the field (`env cloud`) |
+| `CMD_OAT_MIN_C` | `(-50.0)` |  | degC | Lowest outside air temperature at the field (`env temp`) |
+| `CMD_OAT_MAX_C` | `55.0` |  | degC | Highest outside air temperature at the field (`env temp`) |
+| `CMD_MB_ARG_DIST` | `(CMD_ARG2)` | `3` |  | Position of the distance in `env microburst ahead &lt;distance m> [radius] [downdraft]` |
+| `CMD_MB_OPTIONS` | `(CMD_ARG3)` | `4` |  | Position of the first optional argument (the core radius) of `env microburst` |
+| `CMD_MB_OPTIONS_MAX` | `2` |  |  | Optional arguments of `env microburst`: core radius and peak downdraft, count |
+| `CMD_MB_DIST_MAX_M` | `20000.0` |  | m | Farthest microburst placed ahead (`env microburst ahead`) |
+| `CMD_MB_RADIUS_M` | `400.0` |  | m | Core radius of a microburst when none is given |
+| `CMD_MB_RADIUS_MIN_M` | `100.0` |  | m | Smallest microburst core radius |
+| `CMD_MB_RADIUS_MAX_M` | `2000.0` |  | m | Largest microburst core radius |
+| `CMD_MB_SPEED_MPS` | `6.0` |  | m/s | Peak downdraft of a microburst when none is given |
+| `CMD_MB_SPEED_MAX_MPS` | `25.0` |  | m/s | Strongest microburst downdraft |
+| `CMD_TURN_DEG` | `360.0` |  | deg | Degrees in a full turn |
+| `CMD_H_PER_DAY` | `24.0` |  |  | Hours in a day, h |
+| `CMD_MIN_PER_H` | `60.0` |  |  | Minutes per hour, min/h |
+| `CMD_PCT` | `100.0` |  | % | Percent in one |
+| `CMD_MS_PER_S` | `1000.0` |  | ms/s | Milliseconds per second |
+| `CMD_M_PER_KM` | `1000.0` |  | m/km | Metres per kilometre |
+| `CMD_DA_SCALE_M` | `44330.8` |  | m | Height scale of the density altitude: sea-level temperature over the lapse rate, T0 / L = 288.15 K / 0.0065 K/m |
+| `CMD_DA_EXPONENT` | `0.234969` |  |  | Exponent of the density ratio in the density altitude: 1 / (g / (R L) - 1) = 1 / 4.25588 |
+| `CMD_DA_SIGMA_MIN` | `0.05` |  |  | Smallest density ratio used for the density altitude |
+| `CMD_TERRAIN_ERR_TEXT` | `256` |  | bytes | Size of the error text of a terrain grid that does not load |
+| `CMD_TERRAIN_PATH` | `400` |  | bytes | Longest path of a terrain grid file, with its terminating NUL |
+| `CMD_GEO_NAME` | `(CMD_ARG3 + 1)` | `5` |  | Position of the first word of the name in `geo origin &lt;lat> &lt;lon> &lt;elev m> [name]` |
+| `CMD_BREEZY_WIND_FROM_DEG` | `270.0` |  | deg | Preset breezy: wind direction (from) |
+| `CMD_BREEZY_WIND_MPS` | `8.0` |  | m/s | Preset breezy: mean wind speed |
+| `CMD_BREEZY_TURB` | `0.15` |  |  | Preset breezy: turbulence |
+| `CMD_BREEZY_SHEAR` | `0.14` |  |  | Preset breezy: shear exponent |
+| `CMD_GUSTY_WIND_FROM_DEG` | `250.0` |  | deg | Preset gusty: wind direction (from) |
+| `CMD_GUSTY_WIND_MPS` | `12.0` |  | m/s | Preset gusty: mean wind speed |
+| `CMD_GUSTY_TURB` | `0.35` |  |  | Preset gusty: turbulence |
+| `CMD_GUSTY_SHEAR` | `0.14` |  |  | Preset gusty: shear exponent |
+| `CMD_GUSTY_GUST_MPS` | `8.0` |  | m/s | Preset gusty: gust peak |
+| `CMD_GUSTY_GUST_PERIOD_S` | `6.0` |  | s | Preset gusty: mean interval between gusts |
+| `CMD_GUSTY_CLOUD_COVER` | `0.6` |  |  | Preset gusty: cloud cover |
+| `CMD_GUSTY_CLOUD_BASE_M` | `900.0` |  | m | Preset gusty: cloud base above the field |
+| `CMD_STORM_WIND_FROM_DEG` | `230.0` |  | deg | Preset storm: wind direction (from) |
+| `CMD_STORM_WIND_MPS` | `16.0` |  | m/s | Preset storm: mean wind speed |
+| `CMD_STORM_TURB` | `0.6` |  |  | Preset storm: turbulence |
+| `CMD_STORM_SHEAR` | `0.16` |  |  | Preset storm: shear exponent |
+| `CMD_STORM_GUST_MPS` | `10.0` |  | m/s | Preset storm: gust peak |
+| `CMD_STORM_GUST_PERIOD_S` | `5.0` |  | s | Preset storm: mean interval between gusts |
+| `CMD_STORM_VIS_M` | `3000.0` |  | m | Preset storm: visibility |
+| `CMD_STORM_CLOUD_BASE_M` | `400.0` |  | m | Preset storm: cloud base above the field |
+| `CMD_STORM_CLOUD_COVER` | `0.95` |  |  | Preset storm: cloud cover |
+| `CMD_STORM_RAIN` | `0.8` |  |  | Preset storm: rain (0 .. 1) |
+| `CMD_STORM_HOUR` | `17.0` |  |  | Preset storm: local time, h |
+| `CMD_HOT_HIGH_OAT_C` | `30.0` |  | degC | Preset hot_high: outside air temperature at the field |
+| `CMD_HOT_HIGH_ELEV_M` | `2000.0` |  | m | Preset hot_high: field elevation |
+| `CMD_HOT_HIGH_WIND_FROM_DEG` | `200.0` |  | deg | Preset hot_high: wind direction (from) |
+| `CMD_HOT_HIGH_WIND_MPS` | `3.0` |  | m/s | Preset hot_high: mean wind speed |
+| `CMD_FOG_VIS_M` | `400.0` |  | m | Preset fog: visibility |
+| `CMD_FOG_CLOUD_BASE_M` | `120.0` |  | m | Preset fog: cloud base above the field |
+| `CMD_FOG_OAT_C` | `8.0` |  | degC | Preset fog: outside air temperature at the field |
+| `CMD_FOG_WIND_FROM_DEG` | `90.0` |  | deg | Preset fog: wind direction (from) |
+| `CMD_FOG_WIND_MPS` | `2.0` |  | m/s | Preset fog: mean wind speed |
+| `CMD_FOG_HOUR` | `8.0` |  |  | Preset fog: local time, h |
+| `CMD_NIGHT_HOUR` | `22.5` |  |  | Preset night: local time, h |
+| `CMD_NIGHT_OAT_C` | `10.0` |  | degC | Preset night: outside air temperature at the field |
+| `CMD_NIGHT_CLOUD_COVER` | `0.1` |  |  | Preset night: cloud cover |
+| `CMD_COLD_OAT_C` | `(-25.0)` |  | degC | Preset cold: outside air temperature at the field |
+| `CMD_COLD_WIND_FROM_DEG` | `340.0` |  | deg | Preset cold: wind direction (from) |
+| `CMD_COLD_WIND_MPS` | `6.0` |  | m/s | Preset cold: mean wind speed |
+| `CMD_COLD_CLOUD_COVER` | `0.3` |  |  | Preset cold: cloud cover |
 
 #### `sim/drivetrain_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `DT_ISA_T0_K` | `288.15` |  |  | ISA sea-level temperature, K |
-| `DT_C_TO_K` | `273.15` |  |  | Celsius to kelvin offset, K |
-| `DT_MASS_REF_KG` | `2700.0` |  | kg | Mass with the default fuel load |
+| `DT_ISA_T0_K` | `PHYS_T0_K` | `288.15` |  | ISA sea-level temperature (PHYS_T0_K), K |
+| `DT_C_TO_K` | `PHYS_C_TO_K` | `273.15` |  | Celsius to kelvin offset (PHYS_C_TO_K), K |
+| `DT_MASS_REF_KG` | `HELI_MASS` | `2700.0` | kg | Mass with the default fuel load |
 | `DT_FUEL_DEFAULT_KG` | `(DT_MAIN_CAP_KG + 2.0 * DT_SUPPLY_CAP_KG)` | `560.0` | kg | Default fuel load (full tanks) |
 | `DT_ZFM_KG` | `(DT_MASS_REF_KG - DT_FUEL_DEFAULT_KG)` | `2140.0` | kg | Zero-fuel mass (crew, payload and empty aircraft) |
 | `DT_MAIN_CAP_KG` | `500.0` |  | kg | Main tank capacity |
@@ -5018,7 +5188,7 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `DT_FUEL_PRESS_TAU_S` | `0.3` |  | s | Engine-inlet fuel pressure time constant |
 | `DT_STARVE_DELAY_S` | `3.0` |  | s | Time an engine keeps running on the fuel left in its feed line after the feed stops |
 | `DT_NR_MAX_FRAC` | `1.2` |  |  | Largest rotor (or N1) speed ratio used in the pump-pressure and temperature laws |
-| `DT_OMEGA0` | `41.5` |  | rad/s | Rotor speed at 100 % |
+| `DT_OMEGA0` | `HELI_OMEGA0` | `41.5` | rad/s | Rotor speed at 100 % |
 | `DT_PT_INERTIA` | `25.0` |  | kg m^2 | Power-turbine inertia referred to rotor speed |
 | `DT_PT_DRAG_W` | `6000.0` |  | W | Power absorbed by an unloaded power turbine at 100 % (windage and bearings) |
 | `DT_N2_MAX` | `160.0` |  | % | Highest power-turbine speed the model reaches |
@@ -5062,7 +5232,7 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `DT_TGB_T_TAU_S` | `300.0` |  | s | Tail gearbox temperature time constant |
 | `DT_TGB_T_DISTRESS` | `90.0` |  | deg C | Extra tail gearbox temperature rise at full bearing distress |
 | `DT_TGB_CHIP_FAIL_S` | `1200.0` |  | s | Time from a bridged tail gearbox chip detector to the loss of the tail rotor drive |
-| `DT_P_MCP_W` | `450000.0` |  | W | Engine maximum continuous power used to scale torque |
+| `DT_P_MCP_W` | `HELI_P_MCP` | `450000.0` | W | Engine maximum continuous power used to scale torque (HELI_P_MCP) |
 | `DT_VIB_1R_BASE` | `0.08` |  |  | Main rotor 1/rev vibration of a well-tracked rotor, in/s |
 | `DT_VIB_1R_SPEED` | `0.05` |  |  | 1/rev growth at DT_VIB_V_REF of airspeed, in/s |
 | `DT_VIB_1R_FAULT` | `0.6` |  |  | 1/rev added by a damaged or out-of-track blade ("fault vib mr on"), in/s |
@@ -5087,6 +5257,12 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `DT_SN_QTY` | `0.3` |  | kg | Fuel quantity probe noise (1 sigma) |
 | `DT_SB_QTY` | `0.01` |  | fraction of reading | Fuel quantity probe calibration error per lane (1 sigma) |
 | `DT_RNG_SEED` | `0x5EED1234u` | `1592594996` |  | Random-number seed of the model's own sensor noise |
+| `DT_NR_TURNING` | `50.0` |  | % | Rotor speed above which the gearboxes turn under load (chip distress grows) |
+| `DT_NR_STOPPED` | `10.0` |  | % | Rotor speed below which the gearboxes are stopped (they cool to the outside air; an engine that is not lit counts as engaged) |
+| `DT_PT_OMEGA_MIN_FRAC` | `0.05` |  | fraction of DT_OMEGA0 | Lowest power-turbine speed used in its acceleration (no division by a stopped turbine) |
+| `DT_SUPPLY_TANKS` | `2` |  |  | Supply tanks, one per engine (HAL_TANK_SUPPLY1, HAL_TANK_SUPPLY2); fuel loaded goes to them first in equal shares, count |
+| `DT_INJ_TEXT` | `40` |  | bytes | Longest text of an injected failure (drivetrain_injected), with its terminating zero |
+| `DT_INJ_MAX` | `32` |  |  | Most injected failures listed at once, count |
 
 #### `sim/gtiles_params.h`
 
@@ -5124,84 +5300,189 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `GTILES_HOST_LOOPBACK` | `"127.0.0.1:"` |  |  | Host headers accepted |
 | `GTILES_ORIGIN_LOCALHOST` | `"http://" GTILES_HOST_LOCALHOST` |  |  | Origin headers accepted |
 | `GTILES_ORIGIN_LOOPBACK` | `"http://" GTILES_HOST_LOOPBACK` |  |  | Origin headers accepted |
-| `GTILES_HTTP_OK` | `200` |  |  | HTTP status codes of the endpoint |
-| `GTILES_HTTP_BAD_REQUEST` | `400` |  |  | HTTP status codes of the endpoint |
-| `GTILES_HTTP_FORBIDDEN` | `403` |  |  | HTTP status codes of the endpoint |
-| `GTILES_HTTP_NOT_ALLOWED` | `405` |  |  | HTTP status codes of the endpoint |
-| `GTILES_HTTP_TOO_LARGE` | `413` |  |  | HTTP status codes of the endpoint |
-| `GTILES_HTTP_UNAVAILABLE` | `503` |  |  | HTTP status codes of the endpoint |
-
-#### `sim/heli.c`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `PI` | `3.14159265358979323846` |  |  | Pi |
-| `D2R` | `(PI / 180.0)` | `0.0174533` | rad/deg | Degrees to radians |
-| `R2D` | `(180.0 / PI)` | `57.2958` | deg/rad | Radians to degrees |
-| `RHO` | `1.225` |  | kg/m^3 | ISA sea-level air density |
-| `G` | `9.80665` |  | m/s^2 | Gravity |
-| `MASS` | `2700.0` |  | kg | Aircraft mass |
-| `IXX` | `1800.0` |  | kg m^2 | Roll moment of inertia |
-| `IYY` | `7000.0` |  | kg m^2 | Pitch moment of inertia |
-| `IZZ` | `6000.0` |  | kg m^2 | Yaw moment of inertia |
-| `R_MR` | `5.1` |  | m | Main rotor radius |
-| `A_MR` | `(PI * R_MR * R_MR)` | `81.7128` | m^2 | Main rotor disc area |
-| `SIGMA` | `0.075` |  |  | Main rotor solidity (blade area / disc area) |
-| `A_LIFT` | `5.7` |  | 1/rad | Blade lift-curve slope |
-| `CD0` | `0.011` |  |  | Blade profile drag coefficient |
-| `OMEGA0` | `41.5` |  | rad/s | Nominal main rotor speed (100 % NR, about 396 rpm) |
-| `LOCK` | `8.0` |  |  | Blade Lock number (aerodynamic to inertia forces); sets flapping damping and lag |
-| `K_HUB` | `140000.0` |  | N m/rad | Hub stiffness: moment per radian of disc tilt at 100 % NR |
-| `HUB_Z` | `(-1.5)` |  | m | Rotor hub height above the reference point (z down, so negative) |
-| `KAPPA` | `1.15` |  |  | Induced-power factor (non-ideal inflow) |
-| `COLL_MAX_DEG` | `18.0` |  | deg | Collective blade pitch at full collective (1.0) |
-| `LON_MAX_DEG` | `10.0` |  | deg | Longitudinal cyclic pitch at full longitudinal axis (1.0) |
-| `LAT_MAX_DEG` | `7.0` |  | deg | Lateral cyclic pitch at full lateral axis (1.0) |
-| `I_ROTOR` | `2000.0` |  | kg m^2 | Rotor and drive-train polar moment of inertia |
-| `TAU_INFLOW` | `0.1` |  | s | Dynamic-inflow time constant |
-| `L_TR` | `6.0` |  | m | Tail rotor arm behind the reference point |
-| `Z_TR` | `(-1.0)` |  | m | Tail rotor height above the reference point (z down, so negative) |
-| `K_TR` | `250.0` |  | N/deg | Tail rotor thrust per degree of blade pitch at 100 % NR |
-| `KV_TR` | `120.0` |  | N s/m | Tail rotor thrust lost per m/s of sideways air through the duct |
-| `A_TR` | `0.8` |  | m^2 | Tail rotor (duct) disc area |
-| `TR_PITCH0` | `7.0` |  | deg | Tail rotor pitch with the tail servo centred |
-| `TR_PITCH_RANGE` | `18.0` |  | deg | Tail rotor pitch change from centre to full tail servo |
-| `FX_AREA` | `1.4` |  | m^2 | Fuselage drag area, forward |
-| `FY_AREA` | `8.0` |  | m^2 | Fuselage drag area, sideways |
-| `FZ_AREA` | `10.0` |  | m^2 | Fuselage drag area, vertical |
-| `S_HS` | `1.5` |  | m^2 | Horizontal stabiliser area |
-| `L_HS` | `5.5` |  | m | Horizontal stabiliser arm |
-| `S_VF` | `1.2` |  | m^2 | Vertical fin area |
-| `L_VF` | `6.0` |  | m | Vertical fin arm |
-| `A_SURF` | `3.5` |  | 1/rad | Lift-curve slope of the stabiliser and fin |
-| `P_ENG_REF` | `500000.0` |  | W | Engine power at N1 100 % (sea level, ISA) |
-| `P_MCP` | `450000.0` |  | W | Maximum continuous power of one engine: 100 % torque at 100 % NR |
-| `P_ACC` | `15000.0` |  | W | Accessory (gearbox, pumps, generators) power at 100 % NR |
-| `ACT_RATE` | `2.0` |  | 1/s | Servo rate limit with both hydraulic systems (full travel is 2) |
-| `ACT_TAU` | `0.025` |  | s | Servo time constant |
-| `HYD_NOMINAL` | `207.0` |  | bar | Hydraulic pressure delivered by the gearbox pumps at speed |
-| `SKID_K` | `100000.0` |  | N/m | Skid contact stiffness per contact point |
-| `SKID_C` | `8000.0` |  | N s/m | Skid contact damping per contact point |
-| `SKID_MU` | `0.6` |  |  | Skid friction coefficient (sliding) |
-| `SKID_CT` | `20000.0` |  | N s/m | Skid friction slope at low sliding speed |
-| `SKID_Z` | `1.6` |  | m | Skid contact points below the reference point |
-| `SKID_KT` | `TERRAIN_SKID_KT` | `60000.0` |  | on terrain (terrain_params.h) |
-
-#### `sim/heli.h`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `HELI_ACTS` | `4` |  |  | Servo actuators in the model (forward, left, right, tail) |
-| `HELI_ENGINES` | `2` |  |  | Engines in the model |
+| `GTILES_HTTP_OK` | `(SRV_HTTP_OK)` | `200` |  | HTTP status of the endpoint for success (GET, or POST accepted) |
+| `GTILES_HTTP_BAD_REQUEST` | `(SRV_HTTP_BAD_REQUEST)` | `400` |  | HTTP status of the endpoint for a malformed POST body |
+| `GTILES_HTTP_FORBIDDEN` | `(SRV_HTTP_FORBIDDEN)` | `403` |  | HTTP status of the endpoint for a request from a page of another site |
+| `GTILES_HTTP_NOT_ALLOWED` | `(SRV_HTTP_NOT_ALLOWED)` | `405` |  | HTTP status of the endpoint for a method other than GET or POST |
+| `GTILES_HTTP_TOO_LARGE` | `(SRV_HTTP_TOO_LARGE)` | `413` |  | HTTP status of the endpoint for a body over GTILES_BODY_MAX |
+| `GTILES_HTTP_UNAVAILABLE` | `(SRV_HTTP_UNAVAILABLE)` | `503` |  | HTTP status of the endpoint when there is no folder for the usage file, or the file cannot be read or written |
 
 #### `sim/heli_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `HELI_N_BLADES` | `4` |  |  | Main rotor blades |
+| `HELI_ACTS` | `4` |  |  | Servo actuators in the model: swashplate forward, left, right, and tail rotor, count |
+| `HELI_ENGINES` | `2` |  |  | Engines in the model, count |
+| `HELI_HYD_SYSTEMS` | `2` |  |  | Hydraulic systems (each servo is a tandem ram, one half on each system), count |
+| `HELI_CRASH_TEXT` | `64` |  | bytes | Size of the crash reason text, with its terminating zero |
+| `HELI_MASS` | `2700.0` |  | kg | Reference aircraft mass (when the inputs give none) |
+| `HELI_IXX` | `1800.0` |  | kg m^2 | Roll moment of inertia |
+| `HELI_IYY` | `7000.0` |  | kg m^2 | Pitch moment of inertia |
+| `HELI_IZZ` | `6000.0` |  | kg m^2 | Yaw moment of inertia |
+| `HELI_SKID_POINTS` | `4` |  |  | Skid contact points: front and rear cross tube on each skid, count |
+| `HELI_SKID_X_FWD` | `1.4` |  | m | Front skid contact points ahead of the reference point |
+| `HELI_SKID_X_AFT` | `(-1.6)` |  | m | Rear skid contact points (behind the reference point, so negative) |
+| `HELI_SKID_Y` | `1.1` |  | m | Skids left and right of the centre line (half the skid track) |
+| `HELI_SKID_Z` | `1.6` |  | m | Skid contact points below the reference point |
+| `HELI_REST_HEIGHT` | `1.534` |  | m | Height of the reference point above flat ground with the aircraft resting on its skids (the zero of the height above ground and of the radar altimeter) |
+| `HELI_STINGER_X` | `(-7.0)` |  | m | Tail stinger (lowest point of the tail) behind the reference point |
+| `HELI_STINGER_Z` | `0.7` |  | m | Tail stinger below the reference point: touches the ground at about 10 deg nose up |
+| `HELI_NOSE_X` | `2.4` |  | m | Nose (lowest point of the cabin front) ahead of the reference point |
+| `HELI_NOSE_Z` | `1.2` |  | m | Nose below the reference point |
+| `HELI_N_BLADES` | `4` |  |  | Main rotor blades, count |
+| `HELI_R_MR` | `5.1` |  | m | Main rotor radius |
+| `HELI_A_MR` | `(PHYS_PI * HELI_R_MR * HELI_R_MR)` | `81.7128` | m^2 | Main rotor disc area pi R^2 |
+| `HELI_SIGMA` | `0.075` |  |  | Main rotor solidity N c / (pi R) |
+| `HELI_A_LIFT` | `5.7` |  |  | Blade lift-curve slope, 1/rad |
+| `HELI_CD0` | `0.011` |  |  | Blade profile drag coefficient |
+| `HELI_OMEGA0` | `41.5` |  | rad/s | Main rotor speed at 100 % NR |
+| `HELI_LOCK` | `8.0` |  |  | Blade Lock number gamma = rho a c R^4 / I_b |
+| `HELI_K_HUB` | `140000.0` |  | N m/rad | Hub moment stiffness per radian of disc tilt at 100 % NR (scaled with NR^2) |
+| `HELI_HUB_Z` | `(-1.5)` |  | m | Hub position on the body z axis: 1.5 m above the reference point (z down, so negative) |
+| `HELI_KAPPA` | `1.15` |  |  | Induced power factor of momentum theory; also the hover value of Johnson's vortex-ring fit |
+| `HELI_COLL_MAX_DEG` | `18.0` |  | deg | Collective pitch at full collective (0 at minimum) |
+| `HELI_LON_MAX_DEG` | `10.0` |  | deg | Longitudinal cyclic at full stick |
+| `HELI_LAT_MAX_DEG` | `7.0` |  | deg | Lateral cyclic at full stick |
+| `HELI_I_ROTOR` | `2000.0` |  | kg m^2 | Polar moment of inertia of the rotor and drive train about the shaft |
+| `HELI_TAU_INFLOW` | `0.1` |  | s | Dynamic-inflow time constant |
+| `HELI_CT_MIN` | `(-0.004)` |  |  | Lowest thrust coefficient (blade stall is not modelled) |
+| `HELI_CT_MAX` | `0.02` |  |  | Highest thrust coefficient: about three times the hover value (blade stall is not modelled) |
+| `HELI_PROFILE_K` | `4.65` |  |  | Factor of the advance ratio in the profile power, P0 = sigma Cd0 / 8 rho A (Omega R)^3 (1 + K mu^2) |
+| `HELI_FLAP_K` | `16.0` |  |  | Numerator of the first-order flapping terms: disc time constant 16 / (gamma Omega) and lag of the disc behind a pitching or rolling shaft (16 / gamma) q / Omega |
+| `HELI_BETA_MAX` | `0.25` |  | rad | Largest steady disc tilt relative to the shaft |
+| `HELI_TAU_FLAP_MIN` | `0.02` |  | s | Shortest flapping time constant (the integration step is 625 us) |
+| `HELI_TAU_FLAP_MAX` | `0.2` |  | s | Longest flapping time constant (rotor slowing down) |
+| `HELI_OMEGA_MIN_AERO` | `5.0` |  | rad/s | Smallest rotor speed used in the flapping and torque terms (no division by a stopped rotor) |
 | `HELI_CONING_MIN_RAD` | `(-0.05)` |  | rad | Lower limit of the coning output |
 | `HELI_CONING_MAX_RAD` | `0.15` |  | rad | Upper limit of the coning output |
 | `HELI_CONING_NR_FADE` | `0.3` |  |  | Rotor speed / 100 % below which the coning output fades to zero |
+| `HELI_SWASH_COLL` | `0.6` |  |  | Servo travel from mid to full or minimum collective |
+| `HELI_SWASH_CYC` | `0.4` |  |  | Servo travel for full cyclic (forward servo for longitudinal, left and right servos in opposition for lateral) |
+| `HELI_SWASH_DIFF` | `(2.0 * HELI_SWASH_CYC)` | `0.8` |  | Difference between the left and right servos at full lateral cyclic |
+| `HELI_VI_START` | `11.0` |  | m/s | First guess of the induced velocity for an air start (about the hover value sqrt(T / (2 rho A)) = 11.5 m/s at 2700 kg) |
+| `HELI_VI_MIN` | `0.1` |  | m/s | Smallest start value of the inflow iteration |
+| `HELI_VH0_MIN` | `0.05` |  | m/s | Hover induced velocity below which the rotor is taken as unloaded (no inflow) |
+| `HELI_INFLOW_ITER` | `10` |  |  | Newton iterations of the momentum-theory inflow per evaluation, count |
+| `HELI_INFLOW_D_MIN` | `0.05` |  | m/s | Smallest resultant velocity at the disc in the inflow iteration (no division by zero) |
+| `HELI_INFLOW_DF_MIN` | `0.2` |  |  | Smallest derivative of the inflow residual (keeps the Newton step bounded) |
+| `HELI_INFLOW_RELAX` | `0.7` |  |  | Relaxation of the Newton step of the inflow iteration |
+| `HELI_INFLOW_MAX_K` | `4.0` |  |  | Largest inflow in units of the hover induced velocity (plus 1 m/s) |
+| `HELI_VR_X_MIN` | `(-2.0)` |  |  | Lowest climb ratio Vc / vh of Johnson's vortex-ring fit; below it the windmill branch of momentum theory applies |
+| `HELI_VR_K1` | `1.125` |  |  | Johnson's vortex-ring fit vi / vh = kappa - k1 x - k2 x^2 - k3 x^3 - k4 x^4, x = Vc / vh: coefficient k1 |
+| `HELI_VR_K2` | `1.372` |  |  | Johnson's vortex-ring fit: coefficient k2 (see HELI_VR_K1) |
+| `HELI_VR_K3` | `1.718` |  |  | Johnson's vortex-ring fit: coefficient k3 (see HELI_VR_K1) |
+| `HELI_VR_K4` | `0.655` |  |  | Johnson's vortex-ring fit: coefficient k4 (see HELI_VR_K1) |
+| `HELI_IGE_H_MAX_R` | `4.0` |  |  | Hub height, in rotor radii, above which there is no ground effect, R |
+| `HELI_IGE_CB_K` | `4.0` |  |  | Factor of the hub height in the ground-effect term (R / (4 z))^2 |
+| `HELI_IGE_H_MIN` | `0.6` |  | m | Smallest hub height used in the ground-effect term (no division by zero below the ground) |
+| `HELI_IGE_K_MAX` | `0.5` |  |  | Largest reduction of the inflow in ground effect |
+| `HELI_L_TR` | `6.0` |  | m | Tail rotor arm behind the reference point |
+| `HELI_Z_TR` | `(-1.0)` |  | m | Tail rotor position on the body z axis: 1 m above the reference point (z down, so negative) |
+| `HELI_K_TR` | `250.0` |  | N/deg | Tail rotor thrust per degree of blade pitch at 100 % NR |
+| `HELI_KV_TR` | `120.0` |  | N s/m | Tail rotor thrust lost per m/s of sideways air through the duct, at 100 % NR |
+| `HELI_A_TR` | `0.8` |  | m^2 | Tail rotor (duct) disc area |
+| `HELI_TR_PITCH0` | `7.0` |  | deg | Tail rotor pitch with the tail servo centred |
+| `HELI_TR_PITCH_RANGE` | `18.0` |  | deg | Tail rotor pitch change from centre to full tail servo |
+| `HELI_TR_KAPPA` | `1.2` |  |  | Induced power factor of the tail rotor |
+| `HELI_TR_P0` | `8000.0` |  | W | Tail rotor profile power at 100 % NR (scaled with NR^3) |
+| `HELI_FX_AREA` | `1.4` |  | m^2 | Fuselage drag area, forward |
+| `HELI_FY_AREA` | `8.0` |  | m^2 | Fuselage drag area, sideways |
+| `HELI_FZ_AREA` | `10.0` |  | m^2 | Fuselage drag area, vertical |
+| `HELI_S_HS` | `1.5` |  | m^2 | Horizontal stabiliser area |
+| `HELI_L_HS` | `5.5` |  | m | Horizontal stabiliser arm behind the reference point |
+| `HELI_S_VF` | `1.2` |  | m^2 | Vertical fin area |
+| `HELI_L_VF` | `6.0` |  | m | Vertical fin arm behind the reference point |
+| `HELI_A_SURF` | `3.5` |  |  | Lift-curve slope of the stabiliser and fin, 1/rad |
+| `HELI_SURF_V0` | `5.0` |  | m/s | Airspeed above which the stabiliser and fin start to act (below it they sit in the downwash) |
+| `HELI_SURF_FADE_V` | `10.0` |  | m/s | Airspeed band over which the stabiliser and fin fade in (full effect from 15 m/s) |
+| `HELI_SURF_ALPHA_MAX` | `0.4` |  | rad | Largest angle of attack or sideslip of the stabiliser and fin (stall) |
+| `HELI_P_ACC` | `15000.0` |  | W | Accessory power (gearbox, pumps, generators) at 100 % NR |
+| `HELI_NR_ACC_MAX` | `1.2` |  |  | Rotor speed / 100 % above which the accessory power stops growing |
+| `HELI_OMEGA_ENG_MIN_FRAC` | `0.35` |  |  | Smallest rotor speed, as a fraction of 100 % NR, used to turn engine power into shaft torque (an engine starting against a stopped rotor) |
+| `HELI_Q_FRIC0` | `20.0` |  | N m | Drive-train friction torque at rest |
+| `HELI_Q_FRIC_K` | `2.0` |  | N m s/rad | Drive-train friction torque per rad/s of rotor speed |
+| `HELI_OMEGA_STOP` | `0.5` |  | rad/s | Rotor speed below which friction holds a rotor that the engines do not drive |
+| `HELI_P_ENG_REF` | `500000.0` |  | W | Engine power at N1 100 % (sea level, ISA) |
+| `HELI_P_MCP` | `450000.0` |  | W | Maximum continuous power of one engine: 100 % torque at 100 % NR |
+| `HELI_N1_IDLE` | `62.0` |  | % | Gas generator speed of ground idle: the power map gives zero power there, and hot and hung starts act below it |
+| `HELI_N1_P_SPAN` | `(PHYS_PERCENT - HELI_N1_IDLE)` | `38.0` | % | Gas generator speed span from ground idle to 100 %, over which the power map rises to HELI_P_ENG_REF |
+| `HELI_ENG_X_MAX` | `1.4` |  |  | Largest normalised gas generator speed of the power map (N1 about 115 %) |
+| `HELI_ENG_P_EXP` | `1.8` |  |  | Exponent of the power map P = P_ref x^n, x = (N1 - idle) / (100 - idle) |
+| `HELI_ENG_P_RATIO_MAX` | `1.8` |  |  | Largest power ratio P / P_ref given to the inverse power map (about HELI_ENG_X_MAX^n) |
+| `HELI_N1_WF0` | `33.0` |  | % | Steady corrected N1 at zero fuel demand of the fuel map N1 = a + b wf |
+| `HELI_N1_PER_WF` | `81.0` |  | % | Steady corrected N1 per unit of fuel demand (slope of the fuel map) |
+| `HELI_N1_MAX` | `112.0` |  | % | Largest steady gas generator speed (overspeed protection of the engine control) |
+| `HELI_ENG_LIGHT_WF` | `0.02` |  |  | Smallest fuel demand for light-off |
+| `HELI_ENG_LIGHT_N1` | `10.0` |  | % | Smallest gas generator speed for light-off |
+| `HELI_ENG_FLAMEOUT_WF` | `0.03` |  |  | Fuel demand below which a lit engine flames out (above the light-off value: hysteresis) |
+| `HELI_STARTER_N1_ADD` | `15.0` |  | % | Gas generator speed the starter adds to a lit engine (assisted acceleration) |
+| `HELI_STARTER_N1` | `25.0` |  | % | Gas generator speed the starter holds an unlit engine at (dry motoring) |
+| `HELI_HUNG_N1` | `45.0` |  | % | Gas generator speed a hung start stagnates at (below ground idle) |
+| `HELI_N1_TAU_UP_LIT` | `0.5` |  | s | Gas generator acceleration time constant, lit |
+| `HELI_N1_TAU_UP_UNLIT` | `2.0` |  | s | Gas generator acceleration time constant on the starter, unlit |
+| `HELI_N1_TAU_DN_LIT` | `0.7` |  | s | Gas generator deceleration time constant, lit |
+| `HELI_N1_TAU_DN_UNLIT` | `3.0` |  | s | Gas generator run-down time constant, unlit |
+| `HELI_TOT_BASE` | `300.0` |  | deg C | Corrected turbine outlet temperature at zero fuel demand of the map TOT = a + b wc sqrt(100 / N1c) |
+| `HELI_TOT_GAIN` | `600.0` |  | deg C | Corrected turbine outlet temperature per unit of corrected fuel flow at 100 % N1 |
+| `HELI_TOT_N1C_MIN` | `15.0` |  | % | Smallest corrected N1 in the temperature map (no division by a stopped gas generator) |
+| `HELI_TOT_HOTSTART` | `600.0` |  | deg C | Extra turbine outlet temperature of an injected hot start below ground idle |
+| `HELI_TOT_TAU_LIT` | `1.2` |  | s | Turbine outlet temperature lag, lit |
+| `HELI_TOT_TAU_COOL` | `6.0` |  | s | Turbine outlet temperature cooling time constant, unlit |
+| `HELI_OIL_P100` | `4.5` |  | bar | Engine oil pressure at 100 % N1 (proportional to N1) |
+| `HELI_ACT_RATE` | `2.0` |  | 1/s | Servo rate limit with both hydraulic systems (full travel is 2) |
+| `HELI_ACT_TAU` | `0.025` |  | s | Servo time constant |
+| `HELI_HYD_NOMINAL` | `207.0` |  | bar | Hydraulic pressure delivered by the gearbox pumps at speed |
+| `HELI_PUMP_NR0` | `30.0` |  | % | Rotor speed at which the gearbox pumps start to build pressure |
+| `HELI_PUMP_NR_SPAN` | `30.0` |  | % | Rotor speed band over which the pump pressure rises to nominal (nominal from 60 % NR) |
+| `HELI_AUX_PUMP_BAR` | `180.0` |  | bar | Pressure the electric auxiliary pump holds system 1 at (IBIT, rigging) |
+| `HELI_HYD_TAU` | `0.3` |  | s | Hydraulic pressure time constant |
+| `HELI_HYD_MIN_BAR` | `100.0` |  | bar | Pressure above which a hydraulic system powers its half of the servos |
+| `HELI_HYD_SHARE` | `0.5` |  |  | Share of the servo rate of one hydraulic system (two systems give the full rate) |
+| `HELI_ACT_RATE_ONE_SYS` | `0.6` |  |  | Servo rate factor with one hydraulic system (a tandem ram moves faster than half rate on one system: the other half bypasses) |
+| `HELI_ACT_SLOW_RATE` | `0.15` |  | 1/s | Rate limit of a servo with the injected "slow" fault |
+| `HELI_SKID_K` | `100000.0` |  | N/m | Skid contact stiffness per contact point |
+| `HELI_SKID_C` | `8000.0` |  | N s/m | Skid contact damping per contact point |
+| `HELI_SKID_MU` | `0.6` |  |  | Skid friction coefficient (sliding) |
+| `HELI_SKID_CT` | `20000.0` |  | N s/m | Skid friction slope at low sliding speed |
+| `HELI_SKID_VT_MIN` | `1e-6` |  | m/s | Sliding speed below which a skid on flat ground has no friction direction |
+| `HELI_FRICTION_EPS` | `1e-9` |  | N | Friction force below which a skid on terrain is not scaled to the friction limit |
+| `HELI_WOW_N` | `1000.0` |  | N | Skid normal force above which the skids are loaded (weight on wheels) |
+| `HELI_TURB_SIGMA` | `2.5` |  | m/s | Horizontal turbulence standard deviation at intensity 1 |
+| `HELI_TURB_TAU_H` | `3.0` |  | s | Correlation time of the horizontal turbulence |
+| `HELI_TURB_TAU_V` | `1.5` |  | s | Correlation time of the vertical turbulence |
+| `HELI_TURB_V_RATIO` | `0.5` |  |  | Vertical turbulence standard deviation as a fraction of the horizontal one |
+| `HELI_QS_ITER` | `60` |  |  | Iterations of inflow and flapping towards their steady values in each trim evaluation, count |
+| `HELI_QS_RELAX` | `0.5` |  |  | Relaxation of the inflow towards its target in each of those iterations |
+| `HELI_TRIM_ITER` | `40` |  |  | Newton iterations of the trim, count |
+| `HELI_TRIM_DX` | `1e-4` |  |  | Perturbation of each trim variable for the numerical Jacobian |
+| `HELI_TRIM_STEP_MAX` | `0.1` |  |  | Largest change of a trim variable in one Newton iteration |
+| `HELI_TRIM_TOL` | `0.05` |  | m/s^2 | Largest residual (acceleration, or scaled angular acceleration) of a successful trim |
+| `HELI_TRIM_M_SCALE` | `10.0` |  | m | Weight of the angular-acceleration residuals against the linear ones in the trim |
+| `HELI_TRIM_PIVOT_MIN` | `1e-12` |  |  | Smallest pivot of the trim Jacobian (singular below) |
+| `HELI_TRIM_COLL0` | `0.52` |  |  | First guess of the collective (hover trim, control-law-design.md 8.11) |
+| `HELI_TRIM_FWD_V` | `10.0` |  | m/s | Ground speed above which the trim starts from the forward-flight guess |
+| `HELI_TRIM_COLL0_FWD` | `0.45` |  |  | First guess of the collective in forward flight |
+| `HELI_TRIM_LON0_FWD` | `0.2` |  |  | First guess of the longitudinal cyclic in forward flight |
+| `HELI_TRIM_THETA0_FWD` | `(-0.05)` |  | rad | First guess of the pitch attitude in forward flight |
+| `HELI_COS_THETA_MIN` | `0.05` |  |  | Smallest \|cos theta\| in the Euler-angle kinematics (no division by zero at 90 deg pitch) |
+| `HELI_HOVER_HEIGHT` | `30.0` |  | m | Height of the hover reset |
+| `HELI_CRUISE_HEIGHT` | `300.0` |  | m | Height of the cruise reset |
+| `HELI_CRUISE_SPEED` | `40.0` |  | m/s | Speed of the cruise reset (about the speed of least power, trim table) |
+| `HELI_START_GS_MAX` | `10.0` |  | m/s | Start speeds up to this are ground speeds (the flight control system holds ground speed there); above it they are airspeeds along the heading |
+| `HELI_GROUND_COLL` | `0.05` |  |  | Collective servo setting on the ground (flat pitch) |
+| `HELI_GROUND_PED` | `0.3` |  |  | Pedal servo setting on the ground (about the anti-torque of flat pitch) |
+| `HELI_RNG_SEED` | `0x2545F491u` | `625341585` |  | Seed of the turbulence generator (any value except 0) |
+| `HELI_CRASH_VZ` | `3.5` |  | m/s | Touchdown sink rate above which the landing is a crash |
+| `HELI_CRASH_GS` | `15.0` |  | m/s | Touchdown ground speed above which the landing is a crash |
+| `HELI_CRASH_ATT_DEG` | `20.0` |  | deg | Bank or pitch at touchdown above which the landing is a crash |
+| `HELI_ROLLOVER_DEG` | `18.0` |  | deg | Bank on the ground above which the aircraft rolls over (dynamic rollover) |
+| `HELI_ROTOR_CLEAR` | `0.3` |  | m | Rotor tip clearance above the ground below which the main rotor strikes |
+| `HELI_CRASH_NR_MIN` | `10.0` |  | % | Rotor speed above which a tip touching the ground is a rotor strike |
+| `HELI_CRASH_SINK` | `0.5` |  | m | Depth of the reference point below the ground that is a ground impact |
+| `HELI_VMAX_STRUCT` | `95.0` |  | m/s | True airspeed above which the structure fails (well above the VNE of the class, about 80 m/s) |
+| `HELI_NZ_MAX` | `3.5` |  | g | Airborne load factor above which the aircraft is overstressed |
+| `HELI_NZ_MIN` | `(-1.0)` |  | g | Airborne load factor below which the aircraft is overstressed |
+| `HELI_NR_OVERSPEED` | `125.0` |  | % | Rotor speed above which the rotor fails (overspeed) |
 
 #### `sim/ig_host.c`
 
@@ -5323,9 +5604,9 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `IG_PEDAL_TRAVEL_M` | `0.08` |  | m | Pedal travel at full deflection |
 | `IG_SKID_STIFFNESS_N_PER_M` | `400000.0` |  | m | Four contact points of 100 kN/m |
 | `IG_SKID_TRAVEL_MAX_M` | `0.15` |  | m | (Rotor and drive geometry) |
-| `IG_EYE_X_M` | `1.32` |  | m | Pilot eye ahead of the reference point |
-| `IG_EYE_Y_M` | `0.38` |  | m | Right-hand seat |
-| `IG_EYE_Z_M` | `(-0.12)` |  | m | Above the reference point |
+| `IG_EYE_X_M` | `1.42` |  | m | Pilot's design eye (right-hand seat) ahead of the reference point |
+| `IG_EYE_Y_M` | `0.38` |  | m | Pilot's eye right of the centre line (right-hand seat) |
+| `IG_EYE_Z_M` | `(-0.18)` |  | m | Pilot's eye above the reference point (body z is down) |
 | `IG_FOV_DEFAULT_DEG` | `90.0` |  | deg | Horizontal field of view |
 | `IG_FOV_MIN_DEG` | `20.0` |  | deg | (Views) |
 | `IG_FOV_MAX_DEG` | `150.0` |  | deg | (Views) |
@@ -5389,35 +5670,23 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `SIM_MISSION_DEG_TURN` | `360.0` |  |  | Degrees in a full turn |
 | `SIM_MISSION_ARG` | `2` |  |  | Position of the first argument in a `route` command |
 
-#### `sim/noise.c`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `M_PI` | `3.14159265358979323846` |  |  | [can be overridden with -DM_PI=...] |
-
-#### `sim/noise.h`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `NZ_K_BOLTZMANN` | `1.380649e-23` |  |  | Boltzmann constant, J/K |
-
 #### `sim/noise_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `NZP_PI` | `3.14159265358979323846` |  |  | pi |
-| `NZP_D2R` | `(NZP_PI / 180.0)` | `0.0174533` |  | Degrees to radians |
-| `NZP_G` | `9.80665` |  | m/s^2 | Standard gravity |
-| `NZP_RHO0` | `1.225` |  | kg/m^3 | ISA sea-level density |
-| `NZP_ISA_T0_K` | `288.15` |  |  | ISA sea-level temperature, K |
-| `NZP_C_TO_K` | `273.15` |  |  | Celsius to kelvin offset, K |
+| `NZP_PI` | `PHYS_PI` | `3.14159` |  | pi (the simulator value, PHYS_PI) |
+| `NZP_D2R` | `(NZP_PI / 180.0)` | `0.0174533` | rad/deg | Degrees to radians |
+| `NZP_G` | `PHYS_G0` | `9.80665` | m/s^2 | Standard gravity (PHYS_G0) |
+| `NZP_RHO0` | `PHYS_RHO0` | `1.225` | kg/m^3 | ISA sea-level density (PHYS_RHO0) |
+| `NZP_ISA_T0_K` | `PHYS_T0_K` | `288.15` |  | ISA sea-level temperature (PHYS_T0_K), K |
+| `NZP_C_TO_K` | `PHYS_C_TO_K` | `273.15` |  | Celsius to kelvin offset (PHYS_C_TO_K), K |
 | `NZP_FT` | `0.3048` |  | m | Foot |
-| `NZP_KT` | `0.514444` |  | m/s | Knot |
-| `NZP_MG` | `(1.0e-3 * NZP_G)` | `0.00980665` | m/s^2 | Milli-g |
-| `NZP_PER_HOUR` | `(1.0 / 3600.0)` | `0.000277778` |  | Per hour to per second |
-| `NZP_SQRT_HOUR` | `60.0` |  |  | sqrt(3600 s): unit/sqrt(h) to unit/sqrt(s) |
-| `NZP_UNIFORM_SPAN` | `2.0` |  |  | U(0,1) to U(-1,1): 2u - 1 |
-| `NZP_UNIFORM_SHIFT` | `1.0` |  |  | U(0,1) to U(-1,1): 2u - 1, bit |
+| `NZP_KT` | `0.514444` |  | m/s | Knot (1852 m per hour, rounded to the micrometre per second) |
+| `NZP_MG` | `(1.0e-3 * NZP_G)` | `0.00980665` | m/s^2 | Milli-g (1e-3 NZP_G) |
+| `NZP_PER_HOUR` | `(1.0 / 3600.0)` | `0.000277778` |  | Per hour to per second, h/s |
+| `NZP_SQRT_HOUR` | `60.0` |  |  | sqrt(3600 s): unit/sqrt(h) to unit/sqrt(s), sqrt(s/h) |
+| `NZP_UNIFORM_SPAN` | `SIM_U11_SPAN` | `2.0` |  | U(0,1) to U(-1,1): 2u - 1 |
+| `NZP_UNIFORM_SHIFT` | `1.0` |  |  | U(0,1) to U(-1,1): 2u - 1 |
 | `NZP_STEP_HZ` | `1600.0` |  | Hz | Simulator step (AZOS tick) |
 | `NZP_SEED_DEFAULT` | `1u` |  |  | Default noise seed |
 | `NZP_SEED_TAG_UNIT` | `0x554E4954u` | `1431193940` |  | Seed stream tag: unit constants |
@@ -5498,7 +5767,7 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `NZP_AIR_HO_V` | `120.0` |  | m/s | "fault air hardover": airspeed read |
 | `NZP_AIR_HO_DH` | `2000.0` |  | m | "fault air hardover": altitude error |
 | `NZP_RA_HZ` | `50.0` |  | Hz | Output rate |
-| `NZP_RA_SKID` | `1.534` |  | m | Antenna height above the skids (same as sim/world.c SKID_HEIGHT) |
+| `NZP_RA_SKID` | `HELI_REST_HEIGHT` | `1.534` | m | Radar altimeter antenna height above the ground with the aircraft on its skids (HELI_REST_HEIGHT) |
 | `NZP_RA_COS_MIN` | `0.3` |  |  | Smallest cos(phi) cos(theta) of the slant-range model |
 | `NZP_RA_SF` | `0.005` |  | fraction | Scale error per unit, 1 sigma |
 | `NZP_RA_OFFSET` | `0.1` |  | m | Zero offset per unit, 1 sigma |
@@ -5648,6 +5917,7 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `NZP_BTN_RELEASE_P` | `0.5` |  |  | Probability of re-make edges on release |
 | `NZP_BTN_RELEASE_MAX_N` | `2` |  |  | Most re-make edges on release, count |
 | `NZP_BTN_RELEASE_T1` | `0.003` |  | s | Latest re-make edge after the release |
+| `SENS_BTN_EDGES` | `32` |  |  | Pending button edges kept per lane (the make, bounce and release edges of presses not yet latched), count |
 | `NZP_HYD_WHITE` | `0.5` |  | bar | Pressure transducer noise, 1 sigma |
 | `NZP_HYD_OFFSET` | `1.0` |  | bar | Pressure transducer offset, 1 sigma |
 | `NZP_BUS_V` | `28.0` |  | V | Nominal DC bus voltage |
@@ -5658,15 +5928,7 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `OS_JSON_CAP` | `(128u * 1024u)` | `131072` |  | Size of each text buffer |
 | `PICK(names, i)` | `pick((names), (unsigned)(sizeof(names) / sizeof((names)[0])), (unsigned)(i))` |  |  |  |
-
-#### `sim/os_json.h`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `OS_JSON_FAULTS` | `12u` |  |  | Records of each lane's RAM fault log given in the status message |
-| `OS_JSON_NVM_FAULTS` | `6u` |  |  | Records of each lane's NVM fault log (kept across resets) given in the status message |
 
 #### `sim/pad_params.c`
 
@@ -5841,26 +6103,91 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 |---|---|---|---|---|
 | `N_SW` | `((int)(sizeof(sim_sw_names) / sizeof(sim_sw_names[0])))` |  |  |  |
 
-#### `sim/scenario.h`
+#### `sim/phys_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `SCN_MAX` | `64` |  |  | Scenarios in the library |
-| `SCN_LINES` | `40` |  |  | Setup lines and timed events per scenario |
-| `SCN_CMD` | `128` |  |  | Longest command |
+| `PHYS_PI` | `3.14159265358979323846` |  |  | pi |
+| `PHYS_TWO_PI` | `(2.0 * PHYS_PI)` | `6.28319` | rad | One revolution |
+| `PHYS_D2R` | `(PHYS_PI / 180.0)` | `0.0174533` | rad/deg | Degrees to radians |
+| `PHYS_DEG_REV` | `360.0` |  | deg | Degrees in one revolution (headings are wrapped to 0 .. 360) |
+| `PHYS_DEG_HALF_REV` | `180.0` |  | deg | Degrees in half a revolution (the wind blows towards its direction "from" + 180 deg) |
+| `PHYS_PERCENT` | `100.0` |  | % | Per cent of a ratio of 1 (rotor speed, gas generator speed, torque) |
+| `PHYS_S_PER_US` | `1.0e-6` |  | s/us | Microseconds to seconds |
+| `PHYS_MS_PER_S` | `1000.0` |  | ms/s | Milliseconds in one second |
+| `PHYS_US_PER_MS` | `1000u` |  | us/ms | Microseconds in one millisecond (integer times of the backplane) |
+| `PHYS_US_PER_S` | `1000000u` |  | us/s | Microseconds in one second (integer times of the backplane) |
+| `PHYS_S_PER_MIN` | `60.0` |  | s/min | Seconds in one minute |
+| `PHYS_S_PER_H` | `3600.0` |  | s/h | Seconds in one hour |
+| `PHYS_G0` | `9.80665` |  | m/s^2 | Standard acceleration of gravity |
+| `PHYS_RHO0` | `1.225` |  | kg/m^3 | ISA air density at mean sea level |
+| `PHYS_T0_K` | `288.15` |  |  | ISA temperature at mean sea level, K |
+| `PHYS_C_TO_K` | `273.15` |  |  | Kelvin temperature of 0 deg C, K |
+| `PHYS_T0_C` | `(PHYS_T0_K - PHYS_C_TO_K)` | `15.0` | deg C | ISA temperature at mean sea level in degrees Celsius |
+| `PHYS_LAPSE` | `0.0065` |  |  | ISA temperature gradient of the troposphere (temperature falls 6.5 K per km), K/m |
+| `PHYS_K_BOLTZMANN` | `1.380649e-23` |  |  | Boltzmann constant (exact since the 2019 redefinition of the SI units), J/K |
+| `PHYS_ISA_DELTA_K` | `2.25577e-5` |  |  | Coefficient of the troposphere pressure ratio delta = (1 - k h)^n, 1/m |
+| `PHYS_ISA_DELTA_EXP` | `5.25588` |  |  | Exponent of the troposphere pressure ratio delta = (1 - k h)^n |
+| `SIM_XS32_A` | `13` |  | bits | First left shift of the 32-bit xorshift generator (x ^= x &lt;&lt; a) |
+| `SIM_XS32_B` | `17` |  | bits | Right shift of the 32-bit xorshift generator (x ^= x >> b) |
+| `SIM_XS32_C` | `5` |  | bits | Second left shift of the 32-bit xorshift generator (x ^= x &lt;&lt; c) |
+| `SIM_XS32_DROP` | `8` |  | bits | Low bits of the 32-bit state dropped to make a uniform number: the top 24 bits are kept |
+| `SIM_XS32_SCALE` | `16777216.0` |  |  | 2^24: the kept 24 bits divided by it give a uniform number in [0, 1) |
+| `SIM_XS32_MID` | `0.5` |  |  | Offset of the kept 24 bits to the middle of their interval, so that the uniform number is in (0, 1) and never 0 (drivetrain.c) |
+| `SIM_UNIFORM_MID` | `0.5` |  |  | Middle of the unit interval: u - SIM_UNIFORM_MID is uniform in -0.5 .. 0.5 for u uniform in 0 .. 1 |
+| `SIM_U11_SPAN` | `2.0` |  |  | Width of the interval -1 .. 1: SIM_U11_SPAN u - 1 is uniform in -1 .. 1 for u uniform in 0 .. 1 |
+| `SIM_GAUSS_U_MIN` | `1e-12` |  |  | Added to the uniform number before its logarithm in the Box-Muller transform (no log(0)) |
+| `SIM_BOX_MULLER_K` | `2.0` |  |  | Factor of the Box-Muller transform z = sqrt(-K ln u1) cos(2 pi u2), and of its polar form z = u sqrt(-K ln s / s) |
+| `SIM_SM64_GAMMA` | `0x9E3779B97F4A7C15uLL` | `11400714819323198485` |  | Increment of the splitmix64 generator (2^64 divided by the golden ratio, odd) |
+| `SIM_SM64_SHIFT1` | `30` |  | bits | First right shift of the splitmix64 finaliser |
+| `SIM_SM64_MUL1` | `0xBF58476D1CE4E5B9uLL` | `13787848793156543929` |  | First multiplier of the splitmix64 finaliser |
+| `SIM_SM64_SHIFT2` | `27` |  | bits | Second right shift of the splitmix64 finaliser |
+| `SIM_SM64_MUL2` | `0x94D049BB133111EBuLL` | `10723151780598845931` |  | Second multiplier of the splitmix64 finaliser |
+| `SIM_SM64_SHIFT3` | `31` |  | bits | Last right shift of the splitmix64 finaliser |
+| `SIM_STREAM_TAG` | `0x5EED5EEDu` | `1592614637` |  | Second word mixed with the seed of a stream (nz_seed) |
+| `SIM_XS64_A` | `12` |  | bits | First right shift of the xorshift64\* generator (x ^= x >> a) |
+| `SIM_XS64_B` | `25` |  | bits | Left shift of the xorshift64\* generator (x ^= x &lt;&lt; b) |
+| `SIM_XS64_C` | `27` |  | bits | Second right shift of the xorshift64\* generator (x ^= x >> c) |
+| `SIM_XS64_MUL` | `0x2545F4914F6CDD1DuLL` | `2685821657736338717` |  | Output multiplier of the xorshift64\* generator |
+| `SIM_XS64_STATE0` | `SIM_XS64_MUL` | `2685821657736338717` |  | State used when a seed mixes to 0 (the generator state must never be 0) |
+| `SIM_XS64_DROP` | `11` |  | bits | Low bits dropped from the 64-bit output, keeping the 53 bits of a binary64 mantissa |
+| `SIM_XS64_SCALE` | `9007199254740992.0` |  |  | 2^53: the kept 53 bits divided by it give a uniform number in [0, 1) |
+| `SIM_ROUND_HALF` | `0.5` |  |  | Half a step: floor(x / lsb + SIM_ROUND_HALF) rounds x to the nearest step (quantisation) |
 
-#### `sim/sensors.c`
+#### `sim/scenario_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `TWO_PI` | `(2.0 * NZP_PI)` | `6.28319` |  |  |
-
-#### `sim/sensors.h`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `SENS_BTN_EDGES` | `32` |  |  | Pending button edges per lane |
-| `SENS_FAULT_KINDS` | `5` |  |  | Number of raw-sensor fault kinds listed by sensors_fault_text |
+| `SCN_MAX` | `64` |  |  | Scenarios in the library (more files are not loaded), count |
+| `SCN_LINES` | `40` |  |  | Setup lines (env, geo) and timed events of one scenario, each, count |
+| `SCN_CMD` | `128` |  | bytes | Longest command of a scenario line or of a timed command, with its terminating NUL |
+| `SCN_ID_TEXT` | `40` |  | bytes | Longest scenario identifier (file name without .scn), with its terminating NUL |
+| `SCN_NAME_TEXT` | `96` |  | bytes | Longest title, with its terminating NUL |
+| `SCN_CATEGORY_TEXT` | `24` |  | bytes | Longest category (group in the ground station), with its terminating NUL |
+| `SCN_DESC_TEXT` | `480` |  | bytes | Longest description (desc lines joined), with its terminating NUL |
+| `SCN_LINE_TEXT` | `512` |  | bytes | Longest line of a scenario file, with its terminating NUL (a longer line is an error) |
+| `SCN_TOKENS` | `24` |  |  | Most words of a scenario line (more are ignored), count |
+| `SCN_FILE_MAX` | `32768` |  | bytes | Largest scenario file read (the rest is ignored) |
+| `SCN_PATH_TEXT` | `512` |  | bytes | Longest path of a scenario file, with its terminating NUL |
+| `SCN_ERR_TEXT` | `160` |  | bytes | Size of the error text of a scenario that does not parse |
+| `SCN_KEY_TEXT` | `16` |  | bytes | Longest key of a start condition (n, e, height, hdg, speed, vs), with its terminating NUL |
+| `SCN_TIME_TEXT` | `32` |  | bytes | Longest first time of a time window (`at T1..T2`), with its terminating NUL |
+| `SCN_JOIN_EXTRA` | `2u` |  | bytes | Room each word needs when words are joined into a command, besides its own characters: the separating space and the terminating NUL |
+| `SCN_EXT` | `".scn"` |  |  | File name extension of a scenario file |
+| `SCN_ORDER_DEFAULT` | `50` |  |  | Position of a scenario in its category when the file has no order line |
+| `SCN_ORDER_MAX` | `999.0` |  |  | Largest position given by an order line |
+| `SCN_ORDER_WORDS` | `2` |  |  | Words of an order line: order and the position, count |
+| `SCN_AT_COMMAND` | `2` |  |  | Position of the first word of the command in an `at &lt;time> &lt;command>` line |
+| `SCN_AT_WORDS_MIN` | `(SCN_AT_COMMAND + 1)` | `3` |  | Fewest words of an at line: at, the time and a one-word command, count |
+| `SCN_TIME_MAX_S` | `36000.0` |  | s | Latest time of a timed command after the release |
+| `SCN_RANK_OTHER` | `99` |  |  | Sort rank of a category that is not one of the known ones (Normal, Emergencies, Systems, Weather, Training): after them |
+| `SCN_AIR_HEIGHT_M` | `30.0` |  | m | Height of an air start without height= |
+| `SCN_POS_MAX_M` | `2000000.0` |  | m | Largest distance north (n=) or east (e=) of a start from the origin |
+| `SCN_TURN_DEG` | `360.0` |  | deg | Degrees in a full turn (hdg= is wrapped to 0 .. 360) |
+| `SCN_HEIGHT_MIN_M` | `3.0` |  | m | Lowest height of an air start (height=) |
+| `SCN_HEIGHT_MAX_M` | `3000.0` |  | m | Highest height of an air start (height=) |
+| `SCN_SPEED_MAX_MPS` | `75.0` |  | m/s | Highest speed of an air start (speed=) |
+| `SCN_VS_MAX_MPS` | `8.0` |  | m/s | Largest vertical speed of an air start (vs=), up or down |
 
 #### `sim/server.c`
 
@@ -5870,26 +6197,93 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `sock_close` | `closesocket` |  |  | Socket close function of the platform [when _WIN32 is defined] |
 | `SOCK_BAD` | `(-1)` |  |  | Invalid socket value of the platform [otherwise (#else of _WIN32)] |
 | `sock_close` | `close` |  |  | Socket close function of the platform [otherwise (#else of _WIN32)] |
-| `IN_MAX` | `(64u * 1024u)` | `65536` | bytes | Largest buffered input from one client |
-| `MSG_MAX` | `(64u * 1024u)` | `65536` | bytes | Largest WebSocket message accepted |
-| `OUT_DROP` | `(8u * 1024u * 1024u)` | `8388608` | bytes | Output backlog above which a slow client's frames are dropped |
 
-#### `sim/server.h`
+#### `sim/server_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `SERVER_MAX_CLIENTS` | `8` |  |  | Largest number of simultaneous connections |
+| `SERVER_MAX_CLIENTS` | `8` |  |  | Largest number of simultaneous connections (WebSockets and HTTP requests), count |
+| `SRV_LISTEN_BACKLOG` | `(SERVER_MAX_CLIENTS)` | `8` |  | Connections the operating system queues before the server accepts them (listen backlog), count |
+| `SRV_DEFAULT_PORT` | `8080` |  |  | TCP port of the ground station when --port is not given (http://localhost:8080/) |
+| `SRV_IN_MAX` | `(64u * 1024u)` | `65536` | bytes | Receive buffer of each connection: one HTTP request (header and body) or the WebSocket frames not processed yet |
+| `SRV_MSG_MAX` | `(64u * 1024u)` | `65536` | bytes | Longest WebSocket message kept after joining its fragments (the rest is dropped) |
+| `SRV_OUT_INITIAL` | `65536u` |  | bytes | First size of a connection's send buffer; it doubles when a message does not fit |
+| `SRV_OUT_GROWTH` | `2u` |  |  | Factor by which a send buffer grows when a message does not fit |
+| `SRV_OUT_DROP` | `(8u * 1024u * 1024u)` | `8388608` | bytes | Unsent data above which a WebSocket client that does not read is dropped |
+| `SRV_ROOT_TEXT` | `512` |  | bytes | Longest path of the folder served (--root), with its terminating NUL |
+| `SRV_URL_TEXT` | `512` |  | bytes | Longest URL path of a request kept, with its terminating NUL |
+| `SRV_FILE_PATH` | `(SRV_ROOT_TEXT + SRV_URL_TEXT)` | `1024` | bytes | Longest file path served: the root folder followed by the URL path |
+| `SRV_HEADER_TEXT` | `256` |  | bytes | Size of the response header of a file or of an error |
+| `SRV_METHOD_TEXT` | `8` |  | bytes | Longest HTTP method word kept, with its terminating NUL (GET, POST, OPTIONS) |
+| `SRV_REQUEST_FIELDS` | `2` |  |  | Fields read from the request line: the method and the URL, count |
+| `SRV_WS_KEY_TEXT` | `128` |  | bytes | Longest Sec-WebSocket-Key header value kept, with its terminating NUL |
+| `SRV_UPGRADE_TEXT` | `64` |  | bytes | Longest Upgrade header value kept, with its terminating NUL |
+| `SRV_ACCEPT_INPUT` | `256` |  | bytes | Size of the text hashed for Sec-WebSocket-Accept: the client's key followed by SRV_WS_GUID |
+| `SRV_ACCEPT_TEXT` | `64` |  | bytes | Size of the Sec-WebSocket-Accept value: the base64 text of a SHA-1 digest (28 characters) and its terminating NUL |
+| `SRV_RESPONSE_TEXT` | `256` |  | bytes | Size of the 101 Switching Protocols response |
+| `SRV_MS_PER_S` | `1000` |  | ms/s | Milliseconds per second |
+| `SRV_US_PER_MS` | `1000` |  | us/ms | Microseconds per millisecond |
+| `SRV_WINSOCK_MAJOR` | `2` |  |  | Major version of the Windows Sockets interface requested from WSAStartup |
+| `SRV_WINSOCK_MINOR` | `2` |  |  | Minor version of the Windows Sockets interface requested from WSAStartup |
+| `SRV_HTTP_OK` | `200` |  |  | HTTP status OK: the request succeeded |
+| `SRV_HTTP_BAD_REQUEST` | `400` |  |  | HTTP status Bad Request: the request is malformed |
+| `SRV_HTTP_FORBIDDEN` | `403` |  |  | HTTP status Forbidden: a path outside the served folder, or an API request from another site |
+| `SRV_HTTP_NOT_FOUND` | `404` |  |  | HTTP status Not Found: no such file |
+| `SRV_HTTP_NOT_ALLOWED` | `405` |  |  | HTTP status Method Not Allowed: a method other than GET for a file |
+| `SRV_HTTP_TOO_LARGE` | `413` |  |  | HTTP status Content Too Large: a request body over GTILES_BODY_MAX |
+| `SRV_HTTP_HEADER_TOO_LARGE` | `431` |  |  | HTTP status Request Header Fields Too Large: a request header that fills SRV_IN_MAX |
+| `SRV_HTTP_UNAVAILABLE` | `503` |  |  | HTTP status Service Unavailable: the endpoint cannot serve the request now |
+| `SRV_WS_FIN` | `0x80` | `128` |  | FIN bit of header byte 0: last fragment of a message |
+| `SRV_WS_OPCODE_MASK` | `0x0F` | `15` |  | Opcode bits of header byte 0 |
+| `SRV_WS_MASKED` | `0x80` | `128` |  | MASK bit of header byte 1: the payload is masked (every client-to-server frame) |
+| `SRV_WS_LEN_MASK` | `0x7Fu` | `127` |  | Payload length bits of header byte 1 |
+| `SRV_WS_LEN16` | `126u` |  |  | Payload length code for a 16-bit extended length; shorter payloads have their length in the 7 bits |
+| `SRV_WS_LEN64` | `127u` |  |  | Payload length code for a 64-bit extended length |
+| `SRV_WS_LEN16_LIMIT` | `65536u` |  | bytes | Payload lengths below this fit the 16-bit extended length |
+| `SRV_WS_HEAD` | `2u` |  | bytes | Bytes of the basic frame header (header bytes 0 and 1) |
+| `SRV_WS_EXT16_BYTES` | `2u` |  | bytes | Bytes of the 16-bit extended length |
+| `SRV_WS_EXT64_BYTES` | `8u` |  | bytes | Bytes of the 64-bit extended length |
+| `SRV_WS_HEAD16` | `(SRV_WS_HEAD + SRV_WS_EXT16_BYTES)` | `4` | bytes | Bytes of a frame header with a 16-bit extended length (without masking key) |
+| `SRV_WS_HEAD64` | `(SRV_WS_HEAD + SRV_WS_EXT64_BYTES)` | `10` | bytes | Bytes of a frame header with a 64-bit extended length (without masking key): the longest header the server sends |
+| `SRV_WS_MASK_BYTES` | `4u` |  | bytes | Bytes of the masking key of a client frame |
+| `SRV_WS_CLOSE_ECHO` | `2u` |  | bytes | Bytes of a close frame's payload echoed in the reply: the 2-byte status code |
+| `SRV_WS_OP_CONT` | `0x0` | `0` |  | WebSocket opcode: continuation frame |
+| `SRV_WS_OP_TEXT` | `0x1` | `1` |  | WebSocket opcode: text frame |
+| `SRV_WS_OP_BINARY` | `0x2` | `2` |  | WebSocket opcode: binary frame |
+| `SRV_WS_OP_CLOSE` | `0x8` | `8` |  | WebSocket opcode: connection close |
+| `SRV_WS_OP_PING` | `0x9` | `9` |  | WebSocket opcode: ping |
+| `SRV_WS_OP_PONG` | `0xA` | `10` |  | WebSocket opcode: pong |
+| `SRV_WS_GUID` | `"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"` |  |  | GUID appended to the client's key before hashing it for Sec-WebSocket-Accept |
+| `SRV_SHA1_DIGEST` | `20u` |  | bytes | Bytes of a SHA-1 message digest (160 bits) |
+| `SRV_SHA1_WORDS` | `5` |  |  | 32-bit words of the SHA-1 hash value (H0 to H4), count |
+| `SRV_SHA1_H` | `{ 0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0 }` |  |  | Initial hash value H0 to H4 |
+| `SRV_SHA1_K` | `{ 0x5A827999, 0x6ED9EBA1, 0x8F1BBCDC, 0xCA62C1D6 }` |  |  | Round constants, one per stage of SRV_SHA1_STAGE_ROUNDS rounds |
+| `SRV_SHA1_BLOCK` | `64u` |  | bytes | Bytes of a message block (512 bits) |
+| `SRV_SHA1_BLOCK_WORDS` | `16` |  |  | 32-bit words of a message block, count |
+| `SRV_SHA1_LEN_BYTES` | `8u` |  | bytes | Bytes of the message length (in bits) at the end of the padded message |
+| `SRV_SHA1_PAD` | `0x80u` | `128` |  | First padding byte: a 1 bit, then zeros |
+| `SRV_SHA1_WORD_BYTES` | `4u` |  | bytes | Bytes of a word (big-endian) |
+| `SRV_SHA1_WORD_BITS` | `32` |  | bits | Bits of a word |
+| `SRV_SHA1_ROUNDS` | `80` |  |  | Rounds of the compression function, and words of the message schedule, count |
+| `SRV_SHA1_STAGE_ROUNDS` | `20` |  |  | Rounds of each stage (same function and round constant), count |
+| `SRV_SHA1_PARITY_FIRST` | `(SRV_SHA1_STAGE_ROUNDS)` | `20` |  | First round of the first Parity stage (rounds 20 to 39) |
+| `SRV_SHA1_MAJ_FIRST` | `(2 * SRV_SHA1_STAGE_ROUNDS)` | `40` |  | First round of the Maj stage (rounds 40 to 59) |
+| `SRV_SHA1_MAJ_END` | `(3 * SRV_SHA1_STAGE_ROUNDS)` | `60` |  | First round after the Maj stage (the second Parity stage, rounds 60 to 79) |
+| `SRV_SHA1_TAP_A` | `3` |  |  | Message schedule: W(t) uses W(t - 3), words |
+| `SRV_SHA1_TAP_B` | `8` |  |  | Message schedule: W(t) uses W(t - 8), words |
+| `SRV_SHA1_TAP_C` | `14` |  |  | Message schedule: W(t) uses W(t - 14), words |
+| `SRV_SHA1_TAP_D` | `16` |  |  | Message schedule: W(t) uses W(t - 16), words |
+| `SRV_SHA1_ROT_A` | `5` |  | bits | Left rotation of the working variable a in a round |
+| `SRV_SHA1_ROT_B` | `30` |  | bits | Left rotation of the working variable b in a round |
+| `SRV_B64_IN_BYTES` | `3u` |  | bytes | Bytes encoded by each group of characters |
+| `SRV_B64_OUT_CHARS` | `4u` |  |  | Characters of each group, count |
+| `SRV_B64_BITS` | `6` |  | bits | Bits encoded by each character |
+| `SRV_B64_MASK` | `63u` |  |  | Mask of the bits of one character (2^6 - 1) |
 
 #### `sim/sitl_main.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `FRAME_HZ` | `30.0` |  | Hz | Rate of the frame messages (signal values) to the ground station |
-| `STATUS_HZ` | `4.0` |  | Hz | Rate of the status messages to the ground station |
-| `BUS_HZ` | `5.0` |  | Hz | bus monitor messages while the BUS tab watches a lane |
-| `MAX_STEPS_PER_LOOP` | `400u` |  |  | 250 ms of simulated time |
-| `R2D` | `(180.0 / 3.14159265358979323846)` | `57.2958` | deg/rad | Radians to degrees |
-| `WF_TO_KGH` | `220.0` |  | kg/h | Fuel flow at a fuel demand of 1.0 (display scaling of fcs.engN_wf) |
 | `k_sw` | `sim_sw_names` |  |  | Alias of sim_sw_names (engine switch names) |
 | `k_act` | `sim_act_names` |  |  | Alias of sim_act_names (actuator names) |
 | `k_lane_fault` | `sim_lane_fault_names` |  |  | Alias of sim_lane_fault_names (lane fault names) |
@@ -5897,13 +6291,73 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 | `S(name, unit, v)` | `sig(s, name, unit, grp, NULL, 0, (v))` |  |  | Add one signal (name, unit, value) to the schema or to a frame |
 | `SE(name, tab, v)` | `sig(s, name, "", grp, tab, N_OF(tab), (v))` |  |  | Add one enumerated signal (name, name table, value) |
 
+#### `sim/status_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `ST_FRAME_HZ` | `30.0` |  | Hz | Rate of the frame messages (every signal's value) to the ground station |
+| `ST_STATUS_HZ` | `4.0` |  | Hz | Rate of the status messages (modes, lanes, faults, weather, OS view) |
+| `ST_BUS_HZ` | `5.0` |  | Hz | Rate of the bus monitor messages while the BUS tab watches a lane |
+| `ST_MAX_STEPS` | `400u` |  |  | Most simulation steps run in one pass of the main loop, count |
+| `ST_DT_MAX_S` | `0.1` |  | s | Longest real time counted between two passes of the main loop |
+| `ST_S_PER_NS` | `1e-09` |  | s/ns | Seconds per nanosecond (POSIX clock) |
+| `ST_MS_PER_S` | `1000.0` |  | ms/s | Milliseconds per second |
+| `ST_EXIT_USAGE` | `2` |  |  | Exit status of azos_sitl for a wrong command line or an unknown --scenario |
+| `ST_PATH_TEXT` | `260` |  | bytes | Longest folder path azos_sitl creates for the lane NVM, with its terminating NUL |
+| `ST_URL_TEXT` | `64` |  | bytes | Size of the ground station address opened in the browser (http://localhost:&lt;port>/) |
+| `ST_SHELL_TEXT` | `128` |  | bytes | Size of the command that opens the browser on Linux and macOS |
+| `ST_CMD_TOKENS` | `12` |  |  | Words of a ground station command looked at by the main loop's own commands (sim, scn list); the whole line goes on to sim_command (CMD_TOKENS_MAX words), count |
+| `ST_JSON_INITIAL` | `(128u * 1024u)` | `131072` | bytes | First size of the message buffer (it doubles when a message does not fit) |
+| `ST_JSON_GROWTH` | `2u` |  |  | Factor by which the message buffer grows |
+| `ST_JSON_CTRL_END` | `0x20u` | `32` |  | First character code that a JSON string may hold unescaped; codes below are written as \\u00XX |
+| `ST_SIGNAL_NAME_TEXT` | `48` |  | bytes | Longest signal name built in the schema (act.&lt;actuator>.&lt;channel>.&lt;field>), with its terminating NUL |
+| `ST_GROUP_TEXT` | `24` |  | bytes | Size of a signal group name built for each lane ("Raw sensors A") |
+| `ST_LANE_GROUP_TEXT` | `8` |  | bytes | Size of the signal group name of a lane ("Lane A") |
+| `ST_INJECTED_TEXT` | `96` |  | bytes | Size of one line of the status message's list of injected failures |
+| `ST_RIG_TEXT` | `32` |  | bytes | Size of the rigging text of the status message (actuator and position) |
+| `ST_CBIT_JSON` | `32768` |  | bytes | Size of the bus CBIT list of the status message (busmon_cbit_json) |
+| `ST_NOISE_JSON` | `2048` |  | bytes | Size of the sensor noise settings of the status message (sensors_json) |
+| `ST_PI` | `3.14159265358979323846` |  |  | Pi |
+| `ST_DEG_PER_RAD` | `(180.0 / ST_PI)` | `57.2958` | deg/rad | Degrees per radian (angles are sent in degrees) |
+| `ST_TURN_DEG` | `360.0` |  | deg | Degrees in a full turn |
+| `ST_WRAP_OFFSET_DEG` | `(2.0 * ST_TURN_DEG)` | `720.0` | deg | Two full turns added to a heading before it is wrapped to 0 .. 360 deg, so that fmod sees a positive angle for any heading down to -720 deg |
+| `ST_G0` | `9.80665` |  | m/s^2 | Standard acceleration of gravity (load factor nz in g) |
+| `ST_ISA_LAPSE_K_PER_M` | `0.0065` |  | m | Temperature lapse rate of the ISA troposphere (outside air temperature at the aircraft from the temperature at the field), K/m |
+| `ST_KILO` | `1000.0` |  | W to kW) | SI prefix kilo (N to kN |
+| `ST_PCT10_PER_PCT` | `10.0` |  |  | Tenths of a percent per percent (lane CPU load in the telemetry, cpu_pct10) |
+| `ST_WF_TO_KGH` | `220.0` |  | kg/h | Fuel flow shown for a fuel demand (wf) of 1 of the FCS engine telemetry |
+| `ST_MISCOMPARE_THR` | `0.06f` |  |  | Servo command miscompare of a lane above which the status message counts a miscompare |
+| `ST_BYPASS1_BIT` | `1` |  |  | Bit of bypass valve 1 in the signal act.&lt;actuator>.bypass |
+| `ST_BYPASS2_BIT` | `2` |  |  | Bit of bypass valve 2 in the signal act.&lt;actuator>.bypass |
+| `OS_JSON_CAP` | `(128u * 1024u)` | `131072` | bytes | Size of each OS view text buffer (os_config message, os array of the status message) |
+| `OS_JSON_FAULTS` | `12u` |  |  | Records of each lane's RAM fault log given in the status message, count |
+| `OS_JSON_NVM_FAULTS` | `6u` |  |  | Records of each lane's NVM fault log (kept across resets) given in the status message, count |
+| `OS_JSON_HASH_MUL` | `31u` |  |  | Multiplier of the hash of the lanes' boot counts and run states that tells when to resend the OS tables |
+
 #### `sim/terrain_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `TERRAIN_MAGIC` | `"AZOSTER1"` |  |  | File signature, 8 characters, first bytes of every grid file |
 | `TERRAIN_MAGIC_LEN` | `8` |  | bytes | Length of the signature |
-| `TERRAIN_HEADER` | `64` |  |  | Header size, bytes: signature, 6 doubles, 2 uint32 |
+| `TERRAIN_F64_SIZE` | `8` |  | bytes | Size of a double field of the header (IEEE 754 binary64, little-endian) |
+| `TERRAIN_U32_SIZE` | `4` |  | bytes | Size of a uint32 field of the header (little-endian) |
+| `TERRAIN_H_SIZE` | `4u` |  | bytes | Size of one height after the header (IEEE 754 binary32, little-endian) |
+| `TERRAIN_OFS_LAT` | `TERRAIN_MAGIC_LEN` | `8` | bytes | Header offset: Origin latitude (double, deg WGS 84) |
+| `TERRAIN_OFS_LON` | `(TERRAIN_OFS_LAT + TERRAIN_F64_SIZE)` | `16` | bytes | Header offset: Origin longitude (double, deg WGS 84) |
+| `TERRAIN_OFS_ELEV` | `(TERRAIN_OFS_LON + TERRAIN_F64_SIZE)` | `24` | bytes | Header offset: Elevation the heights are relative to (double, m above MSL) |
+| `TERRAIN_OFS_SPACING` | `(TERRAIN_OFS_ELEV + TERRAIN_F64_SIZE)` | `32` | bytes | Header offset: Grid spacing (double, m) |
+| `TERRAIN_OFS_N0` | `(TERRAIN_OFS_SPACING + TERRAIN_F64_SIZE)` | `40` | bytes | Header offset: North of grid point (0, 0) (double, m) |
+| `TERRAIN_OFS_E0` | `(TERRAIN_OFS_N0 + TERRAIN_F64_SIZE)` | `48` | bytes | Header offset: East of grid point (0, 0) (double, m) |
+| `TERRAIN_OFS_NX` | `(TERRAIN_OFS_E0 + TERRAIN_F64_SIZE)` | `56` | bytes | Header offset: Columns, eastward (uint32) |
+| `TERRAIN_OFS_NY` | `(TERRAIN_OFS_NX + TERRAIN_U32_SIZE)` | `60` | bytes | Header offset: Rows, northward (uint32) |
+| `TERRAIN_HEADER` | `(TERRAIN_OFS_NY + TERRAIN_U32_SIZE)` | `64` | bytes | Header size: signature, 6 doubles, 2 uint32; the heights follow |
+| `TERRAIN_FILE_LAT_MAX` | `90.0` |  | deg | Largest latitude magnitude a grid file may give (a larger one is a bad header) |
+| `TERRAIN_FILE_LON_MAX` | `180.0` |  | deg | Largest longitude magnitude a grid file may give (a larger one is a bad header) |
+| `TERRAIN_PATH_LEN` | `200` |  | bytes | Size of the file name kept with a loaded grid, with its terminating zero |
+| `TERRAIN_FIND_PATH_LEN` | `400` |  | bytes | Size of a candidate path (folder, file name, terminating zero) while searching a folder |
+| `TERRAIN_CELL_POINTS` | `2` |  |  | Grid points of one cell along an axis: the last cell of a side of n points starts at point n - TERRAIN_CELL_POINTS, points |
+| `TERRAIN_H_SENTINEL` | `1e30` |  | m | Start of the search for the lowest and highest grid height (beyond any real height) |
 | `TERRAIN_EXT` | `".azt"` |  |  | File name extension of grid files searched in the terrain folder |
 | `TERRAIN_MAX_POINTS` | `4000` |  |  | Largest grid side accepted, points |
 | `TERRAIN_MIN_POINTS` | `2` |  |  | Smallest grid side accepted, points |
@@ -5928,22 +6382,80 @@ Generated from 115 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `PI` | `3.14159265358979323846` |  |  | Pi |
-| `D2R` | `(PI / 180.0)` | `0.0174533` | rad/deg | Degrees to radians |
-| `WDG_TIMEOUT_MS` | `250u` |  | ms | Lane watchdog: time without a service before the lane is reset |
-| `REBOOT_DELAY_MS` | `200u` |  | ms | Delay from a lane reset to its reboot (aligned to a major frame) |
-| `SKID_HEIGHT` | `1.534` |  | m | Height of the reference point when the aircraft rests on its skids (radar altimeter zero) |
-| `ROM_CRC` | `0x5EEDC0DEu` | `1592639710` |  | Program CRC the simulated lanes report to the PBIT program-memory test |
+| `VOTE_MAJORITY(k, n)` | `((2u * (k)) >= (n))` |  |  | rules: allow MAGIC -- majority: 2 k >= n |
 
 #### `sim/world.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `WORLD_EVENTS` | `32` |  |  | Events for the ground station |
-| `WORLD_REPLIES` | `128` |  |  | Maintenance reply lines for the ground station |
-| `WORLD_SCHED` | `64` |  |  | A command waiting for its time (scenario events and the "at" command) |
 | `WORLD_STEP_US` | `AZOS_TICK_US` | `625` | us | Simulation step: one AZOS tick of every lane |
-| `WORLD_STEPS_PER_S` | `(1000000u / WORLD_STEP_US)` | `1600` |  | Simulation steps per second (1600) |
+| `WORLD_STEPS_PER_S` | `(PHYS_US_PER_S / WORLD_STEP_US)` | `1600` |  | Simulation steps per second (1600) |
+
+#### `sim/world_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `WORLD_WDG_TIMEOUT_MS` | `250u` |  | ms | Lane watchdog: time without a service before the lane is reset |
+| `WORLD_REBOOT_DELAY_MS` | `200u` |  | ms | Delay from a lane reset to its reboot (then aligned to a major frame) |
+| `WORLD_ROM_CRC` | `0x5EEDC0DEu` | `1592639710` |  | Program CRC the simulated lanes report to the PBIT program-memory test |
+| `WORLD_RNG_SEED` | `0x1234567u` | `19088743` |  | Seed of the backplane random generator (sensor calibration offsets, fault noise, gusts) |
+| `WORLD_BIAS_SEEDS` | `8` |  |  | Per-lane sensor calibration offsets drawn at start (one per sensor group), count |
+| `WORLD_ENGAGE_EVENT_MS` | `50u` |  | ms | Time after a start during which servo engage and disengage events are not reported |
+| `WORLD_HOLD_MAX_MS` | `8000u` |  | ms | Longest hold of the aircraft after an air or rotor-running start while the lanes engage |
+| `WORLD_NVM_SAVE_MS` | `2000u` |  | ms | Period of the lane NVM saves to files |
+| `WORLD_EVENTS` | `32` |  |  | Events kept in the ring for the ground station, count |
+| `WORLD_EVENT_LEVEL_LEN` | `8` |  | bytes | Size of an event level text ("INFO", "WARN", "ALERT"), with its terminating zero |
+| `WORLD_EVENT_TEXT_LEN` | `120` |  | bytes | Size of an event text, with its terminating zero |
+| `WORLD_REPLIES` | `128` |  |  | Maintenance reply lines kept in the ring for the ground station, count |
+| `WORLD_SCHED` | `64` |  |  | Timed commands waiting at most (scenario events and the "at" command), count |
+| `WORLD_CMD_LEN` | `128` |  | bytes | Size of a timed command, with its terminating zero |
+| `WORLD_SCN_ID_LEN` | `40` |  | bytes | Size of a scenario identifier, with its terminating zero |
+| `WORLD_SCN_NAME_LEN` | `96` |  | bytes | Size of a scenario name, with its terminating zero |
+| `WORLD_DIR_LEN` | `200` |  | bytes | Size of a folder name (lane NVM files, terrain grids), with its terminating zero |
+| `WORLD_PATH_LEN` | `260` |  | bytes | Size of a file path (folder, file name and terminating zero) |
+| `WORLD_GEO_NAME_LEN` | `64` |  | bytes | Size of the geo origin name, with its terminating zero |
+| `WORLD_GUST_PERIOD_DEF` | `8.0` |  | s | Mean time between discrete gusts (when gusts are switched on) |
+| `WORLD_VIS_DEF` | `20000.0` |  | m | Visibility (display and camera) |
+| `WORLD_CLOUD_BASE_DEF` | `1500.0` |  | m | Cloud base above the field (display and camera) |
+| `WORLD_CLOUD_COVER_DEF` | `0.25` |  |  | Cloud cover (display and camera) |
+| `WORLD_HOUR_DEF` | `12.0` |  |  | Local time of day (display and camera), h |
+| `WORLD_MB_RADIUS_DEF` | `400.0` |  | m | Microburst downdraft core radius |
+| `WORLD_MB_SPEED_DEF` | `6.0` |  | m/s | Microburst peak downdraft |
+| `WORLD_ATM_BASE_MIN` | `0.2` |  |  | Lowest base 1 - k h of the pressure-ratio power (about 13 km pressure altitude) |
+| `WORLD_ATM_BASE_MAX` | `1.2` |  |  | Highest base 1 - k h of the pressure-ratio power (far below sea level) |
+| `WORLD_WIND_REF_H` | `10.0` |  | m | Height of the reported mean wind |
+| `WORLD_SHEAR_H_MAX` | `300.0` |  | m | Top of the surface layer: above it the wind no longer grows with height |
+| `WORLD_SHEAR_EXP_MAX` | `0.5` |  |  | Largest exponent of the wind profile (h / 10 m)^n |
+| `WORLD_SHEAR_FACTOR_MAX` | `2.5` |  |  | Largest factor of the 10 m wind given by the profile |
+| `WORLD_GUST_LEN_MIN` | `1.5` |  | s | Shortest gust |
+| `WORLD_GUST_LEN_RANGE` | `2.5` |  | s | Spread of the gust length (uniform, from the shortest) |
+| `WORLD_GUST_PEAK_MIN` | `0.5` |  |  | Smallest gust peak as a fraction of the set amplitude |
+| `WORLD_GUST_PEAK_RANGE` | `0.5` |  |  | Spread of the gust peak as a fraction of the set amplitude (uniform, from the smallest) |
+| `WORLD_GUST_DIR_RANGE` | `60.0` |  | deg | Spread of the gust direction about downwind (uniform, plus or minus half of it) |
+| `WORLD_GUST_VERT_RANGE` | `0.4` |  |  | Spread of the vertical gust as a fraction of the peak (uniform, plus or minus half of it) |
+| `WORLD_GUST_GAP_MIN` | `0.5` |  | s | Shortest gap between gusts, and shortest mean period |
+| `WORLD_MB_RADIUS_MIN` | `50.0` |  | m | Smallest core radius used (no division by zero) |
+| `WORLD_MB_DOWN_H` | `150.0` |  | m | Height above the ground over which the downdraft grows from zero to its peak |
+| `WORLD_MB_OUT_K` | `1.5` |  |  | Peak radial outflow as a multiple of the peak downdraft |
+| `WORLD_MB_OUT_H` | `400.0` |  | m | Height scale of the exponential decay of the outflow |
+| `WORLD_MB_OUT_MIN` | `0.4` |  |  | Outflow factor at the ground (the wall jet is slowed by friction) |
+| `WORLD_MB_OUT_RISE_H` | `50.0` |  | m | Height scale of the outflow factor near the ground, WORLD_MB_OUT_MIN + h / WORLD_MB_OUT_RISE_H, at most 1 (reached 30 m above the ground) |
+| `WORLD_SEL_ALT_DEF` | `30.0` |  | m | Selected altitude at simulator start |
+| `WORLD_SEL_SPD_DEF` | `20.0` |  | m/s | Selected speed at simulator start, and after a start at a speed up to WORLD_SEL_SPD_MIN |
+| `WORLD_SEL_SPD_MIN` | `10.0` |  | m/s | Start speed above which it becomes the selected speed (a slower start is a hover start and selects WORLD_SEL_SPD_DEF) |
+| `WORLD_WP_N_DEF` | `500.0` |  | m | Selected waypoint north of the origin at simulator start |
+| `WORLD_COLL_AIR` | `0.5` |  |  | Cockpit collective after an air start (mid; the flight control system holds the aircraft) |
+| `WORLD_MSG_TOL_VS` | `0.1` |  | m/s | Vertical speed below which a start is reported as a plain hover |
+| `WORLD_MSG_TOL_HDG` | `0.5` |  | deg | Heading below which a start is reported as a plain hover |
+| `WORLD_MSG_TOL_POS` | `0.5` |  | m | Distance from the origin (north and east) below which a start is reported as a plain hover |
+| `WORLD_FAULT_DEFAULTS` | `{ 20.0, 10.0, 20.0, 20.0, 50.0, 0.3, 0.3, 10.0 }` |  |  | Default fault magnitude of each sensor group (SF_\*), in ground-station units: IMU deg/s, AHRS deg, air data m and m/s, radar altimeter m, GNSS m, inceptors and LVDTs in their -1 .. 1 range, NR % |
+| `WORLD_GNSS_VEL_FAULT_H` | `0.1f` |  |  | Horizontal GNSS velocity offset per metre of a position fault (bias, noise and drift), (m/s)/m |
+| `WORLD_GNSS_VEL_FAULT_V` | `0.05f` |  | V | Vertical GNSS velocity offset per metre of a position fault (bias, noise and drift), (m/s)/m |
+| `WORLD_HO_IMU_RATE` | `2.0f` |  | rad/s | Body rates of the IMU hard-over fault (all three axes) |
+| `WORLD_HO_GNSS_N` | `5000.0f` |  | m | North position jump of the GNSS hard-over fault |
+| `WORLD_HO_GNSS_ALT` | `3000.0f` |  | m | Altitude jump of the GNSS hard-over fault |
+| `WORLD_HO_GNSS_VN` | `90.0f` |  | m/s | North velocity of the GNSS hard-over fault |
+| `WORLD_HO_NR` | `130.0f` |  | % | Rotor speed of the NR sensor hard-over fault |
 
 #### Same name, different values
 
@@ -5959,7 +6471,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 66 headers: 103 enumerations with 864 members. A member without a value in the source has the previous value plus one.
+Generated from 73 headers: 116 enumerations with 930 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6803,11 +7315,11 @@ Generated from 66 headers: 103 enumerations with 864 members. A member without a
 | `HAL_ENG_SW_IDLE` | `1` | Start and run at ground idle. |
 | `HAL_ENG_SW_FLY` | `2` | Governed flight. |
 
-**(unnamed `enum`)**: Cockpit pushbuttons, latched until read.
+**(unnamed `enum`)**: Cockpit pushbuttons, latched until read: each the next bit up from the one before.
 
 | Member | Value | Meaning |
 |---|---|---|
-| `HAL_BTN_AP_ALT` | `1 (0x1)` | Altitude hold. |
+| `HAL_BTN_AP_ALT` | `1` | Altitude hold. |
 | `HAL_BTN_AP_HDG` | `2 (0x2)` | Heading select. |
 | `HAL_BTN_AP_SPD` | `4 (0x4)` | Speed select. |
 | `HAL_BTN_AP_NAV` | `8 (0x8)` | Waypoint navigation. |
@@ -6840,11 +7352,11 @@ Generated from 66 headers: 103 enumerations with 864 members. A member without a
 | `HAL_E_PARAM` | `2` | Bad argument. |
 | `HAL_E_HW` | `3` | Hardware failure. |
 
-**(unnamed `enum`)**: IMU status word bits (hal_imu_t.status).
+**(unnamed `enum`)**: IMU status word bits (hal_imu_t.status): each the next bit up from the one before.
 
 | Member | Value | Meaning |
 |---|---|---|
-| `HAL_IMU_ST_GYRO_SAT` | `1 (0x1)` | A gyro is outside its input range. |
+| `HAL_IMU_ST_GYRO_SAT` | `1` | A gyro is outside its input range. |
 | `HAL_IMU_ST_ACC_SAT` | `2 (0x2)` | An accelerometer is outside its input range. |
 | `HAL_IMU_ST_TEMP` | `4 (0x4)` | Sensor temperature outside the operating range. |
 | `HAL_IMU_ST_BIT_FAIL` | `8 (0x8)` | Internal continuous BIT failed. |
@@ -6865,6 +7377,24 @@ Generated from 66 headers: 103 enumerations with 864 members. A member without a
 | `HAL_MCE_ST_STANDBY` | `1` | Healthy, power stage off (engage discrete open or not requested). |
 | `HAL_MCE_ST_ENGAGED` | `2` | Closing the position loop on the actuator. |
 | `HAL_MCE_ST_FAILED` | `3` | A latched fault: power stage isolated until a reset. |
+
+**(unnamed `enum`)**: Bit numbers of the MCE built-in-test word, in the order of the monitor table (docs/design/actuators-mce.md section 4).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_MCE_BITNO_CMD_TIMEOUT` | `0` | HAL_MCE_BIT_CMD_TIMEOUT. |
+| `HAL_MCE_BITNO_CMD_INVALID` | `1` | HAL_MCE_BIT_CMD_INVALID. |
+| `HAL_MCE_BITNO_LVDT` | `2` | HAL_MCE_BIT_LVDT. |
+| `HAL_MCE_BITNO_COIL_OPEN` | `3` | HAL_MCE_BIT_COIL_OPEN. |
+| `HAL_MCE_BITNO_COIL_SHORT` | `4` | HAL_MCE_BIT_COIL_SHORT. |
+| `HAL_MCE_BITNO_PWR_STAGE` | `5` | HAL_MCE_BIT_PWR_STAGE. |
+| `HAL_MCE_BITNO_ISENSE` | `6` | HAL_MCE_BIT_ISENSE. |
+| `HAL_MCE_BITNO_OVERTEMP` | `7` | HAL_MCE_BIT_OVERTEMP. |
+| `HAL_MCE_BITNO_TEMP_WARN` | `8` | HAL_MCE_BIT_TEMP_WARN. |
+| `HAL_MCE_BITNO_UNDERVOLT` | `9` | HAL_MCE_BIT_UNDERVOLT. |
+| `HAL_MCE_BITNO_JAM` | `10` | HAL_MCE_BIT_JAM. |
+| `HAL_MCE_BITNO_SEC_SLIDE` | `11` | HAL_MCE_BIT_SEC_SLIDE. |
+| `HAL_MCE_BITNO_PBIT` | `12` | HAL_MCE_BIT_PBIT. |
 
 **(unnamed `enum`)**: Conditions that drive the inceptor shaker (hal_inceptor_cue_t::shaker_src bits).
 
@@ -7012,6 +7542,15 @@ Generated from 66 headers: 103 enumerations with 864 members. A member without a
 
 #### `sim/actuator.h`
 
+**(unnamed `enum`)**: MCE channels of an actuator, one per lane; ACT_CH is their count.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `ACT_CH_A` | `0` |  |
+| `ACT_CH_B` | `1` |  |
+| `ACT_CH_C` | `2` |  |
+| `ACT_CH` | `3` |  |
+
 **`act_kind_t`**: Actuator technology.
 
 | Member | Value | Meaning |
@@ -7048,7 +7587,44 @@ Generated from 66 headers: 103 enumerations with 864 members. A member without a
 | `CIGI_E_MAGIC` | `6` | The byte-swap magic number is neither 8000h nor 0080h. |
 | `CIGI_E_OVERFLOW` | `7` | The encoder's buffer has no room for the packet. |
 
+#### `sim/drivetrain.h`
+
+**(unnamed `enum`)**: Per-lane calibration errors of the drive-train sensors (sigma units).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `DT_BIAS_FF` | `0` |  |
+| `DT_BIAS_QTY` | `1` |  |
+| `DT_BIAS_N` | `2` |  |
+
 #### `sim/heli.h`
+
+**(unnamed `enum`)**: Indices of the model's 3-vectors and 3x3 matrices: x, y, z of the body axes or north, east, down. AX_N is the number of axes; AX_H the number of horizontal axes (x and y).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `AX_X` | `0` |  |
+| `AX_Y` | `1` |  |
+| `AX_Z` | `2` |  |
+| `AX_N` | `3` |  |
+| `AX_H` | `2` |  |
+
+**(unnamed `enum`)**: Servo indices of the act arrays, in the order of the HAL (HAL_ACT_\*).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HELI_ACT_FWD` | `0` |  |
+| `HELI_ACT_LEFT` | `1` |  |
+| `HELI_ACT_RIGHT` | `2` |  |
+| `HELI_ACT_TAIL` | `3` |  |
+
+**(unnamed `enum`)**: Servo faults of heli_in_t act_fault.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HELI_ACTF_NONE` | `0` |  |
+| `HELI_ACTF_JAM` | `1` |  |
+| `HELI_ACTF_SLOW` | `2` |  |
 
 **`heli_reset_t`**: Reset conditions.
 
@@ -7324,6 +7900,75 @@ Generated from 66 headers: 103 enumerations with 864 members. A member without a
 | `IF_OVERTEMP` | `2` |  |
 | `IF_SELFTEST` | `3` |  |
 | `IF_COUNT` | `4` | Number of members (not a value) |
+
+**`sens_fault_kind_t`**: Raw-sensor fault kinds (the sensor word of the fault command; sensors_fault_text).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `SFK_PITOT` | `0` |  |
+| `SFK_STATIC` | `1` |  |
+| `SFK_TAT` | `2` |  |
+| `SFK_MAG` | `3` |  |
+| `SFK_IMU_HW` | `4` |  |
+| `SENS_FAULT_KINDS` | `5` |  |
+
+**(unnamed `enum`)**: IMU channels: body rates p, q, r, then specific forces ax, ay, az (the accelerometer triad starts at IMU_AX).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IMU_P` | `0` |  |
+| `IMU_Q` | `1` |  |
+| `IMU_R` | `2` |  |
+| `IMU_AX` | `3` |  |
+| `IMU_AY` | `4` |  |
+| `IMU_AZ` | `5` |  |
+| `IMU_CH_N` | `6` |  |
+
+**(unnamed `enum`)**: IMU misalignment unit constants: the two cross-axis terms of each axis of a triad.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IMU_MIS_PER_AXIS` | `AX_N - 1` |  |
+| `IMU_MIS_N` | `AX_N * IMU_MIS_PER_AXIS` |  |
+
+**(unnamed `enum`)**: AHRS heading deviation unit constants: error A + B sin(psi) + C cos(psi).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HDG_DEV_A` | `0` |  |
+| `HDG_DEV_B` | `1` |  |
+| `HDG_DEV_C` | `2` |  |
+| `HDG_DEV_N` | `3` |  |
+
+**(unnamed `enum`)**: Magnetometer soft-iron unit constants (symmetric matrix): the diagonal, then the off-diagonal terms.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `SOFT_XX` | `0` |  |
+| `SOFT_YY` | `1` |  |
+| `SOFT_ZZ` | `2` |  |
+| `SOFT_XY` | `3` |  |
+| `SOFT_XZ` | `4` |  |
+| `SOFT_YZ` | `5` |  |
+| `SOFT_N` | `6` |  |
+
+**(unnamed `enum`)**: GNSS truth at an epoch: position north, east, altitude, then velocity north, east, down (each part indexed with AX_X..AX_Z).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `GN_TRUTH_POS` | `0` |  |
+| `GN_TRUTH_VEL` | `AX_N` |  |
+| `GN_TRUTH_N` | `GN_TRUTH_VEL + AX_N` |  |
+
+**(unnamed `enum`)**: Pilot inceptor channels.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `INC_LON` | `0` |  |
+| `INC_LAT` | `1` |  |
+| `INC_COLL` | `2` |  |
+| `INC_PED` | `3` |  |
+| `INC_N` | `4` |  |
 
 #### `sim/terrain.h`
 
