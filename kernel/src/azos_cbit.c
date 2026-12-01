@@ -790,14 +790,16 @@ void azos_cbit_step(azos_t *os)
  * @brief One row of the CBIT results table.
  *
  * @llr LLR-AZOS-CBT-025 azos_cbit_result shall return AZOS_E_PARAM for a NULL argument, an
- *      uninitialised instance or a test not below AZOS_CBIT_COUNT, and otherwise copy the test's
- *      result.
+ *      uninitialised instance or a test not below AZOS_CBIT_COUNT, recording fault
+ *      AZOS_FLT_CBIT_RESULT_PARAM (detail: the test; LLR-AZOS-FLT-040), and otherwise copy the
+ *      test's result.
  * @trace HLR-AZOS-044
  */
 azos_status_t azos_cbit_result(const azos_t *os, azos_u8 test, azos_cbit_result_t *out)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (out == NULL) || (os->cfg == NULL) || (test >= (azos_u8)AZOS_CBIT_COUNT)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_CBIT_RESULT_PARAM, (azos_s32)test);
         st = AZOS_E_PARAM;
     } else {
         *out = os->cbit.res[test];
@@ -821,14 +823,16 @@ const azos_char *azos_cbit_name(azos_u8 test)
  * @brief Make one check of the next processor test fail (verification of its detection).
  *
  * @llr LLR-AZOS-CBT-027 azos_cbit_cpu_inject shall return AZOS_E_PARAM for a NULL or
- *      uninitialised instance or a check outside 1 to AZOS_CBIT_CPU_CHECKS, and otherwise make
- *      that check fail at the next processor step only.
+ *      uninitialised instance or a check outside 1 to AZOS_CBIT_CPU_CHECKS, recording fault
+ *      AZOS_FLT_CBIT_INJECT_PARAM (detail: the check), and otherwise make that check fail at the
+ *      next processor step only.
  * @trace HLR-AZOS-041
  */
 azos_status_t azos_cbit_cpu_inject(azos_t *os, azos_u8 check)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL) || (check == 0u) || (check > AZOS_CBIT_CPU_CHECKS)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_CBIT_INJECT_PARAM, (azos_s32)check);
         st = AZOS_E_PARAM;
     } else {
         os->cbit.cpu_inject = check;

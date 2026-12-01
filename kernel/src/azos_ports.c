@@ -102,12 +102,14 @@ static azos_u16 slot_len(const azos_u8 *slot)
  * @brief Check a port access and report a violation.
  *
  * @llr LLR-AZOS-PRT-007 A port service shall return AZOS_E_PARAM when the instance is NULL or
- *      uninitialised, the index is invalid, the port is of the other kind, or a buffer
- *      pointer is NULL.
+ *      uninitialised, the index is invalid or a buffer pointer is NULL, recording fault
+ *      AZOS_FLT_PORT_PARAM, or when the port is of the other kind, recording fault
+ *      AZOS_FLT_PORT_KIND (detail of both: port index).
  * @llr LLR-AZOS-PRT-008 A write or send shall be allowed only from the port's source
  *      partition and a read or receive only from its destination partition; otherwise the
  *      service shall report AZOS_ERR_ACCESS (fault AZOS_FLT_PORT_ACCESS, detail: port index)
- *      and return AZOS_E_ACCESS.
+ *      while the instance is RUNNING, record fault AZOS_FLT_PORT_ACCESS in any other state, and
+ *      return AZOS_E_ACCESS.
  * @trace HLR-AZOS-011
  */
 static azos_status_t check_access(azos_t *os, azos_u8 port, azos_port_kind_t kind,
@@ -115,19 +117,23 @@ static azos_status_t check_access(azos_t *os, azos_u8 port, azos_port_kind_t kin
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL) || (buf == NULL) || (port >= os->cfg->n_ports)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PORT_PARAM, (azos_s32)port);
         st = AZOS_E_PARAM;
     } else if (os->cfg->ports[port].kind != kind) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PORT_KIND, (azos_s32)port);
         st = AZOS_E_PARAM;
     } else {
         const azos_port_cfg_t *p = &os->cfg->ports[port];
         azos_u8 owner = writing ? p->src_partition : p->dst_partition;
         if (os->current_partition != owner) {
-            st = AZOS_E_ACCESS;
             if (os->state == AZOS_STATE_RUNNING) {
                 AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_PORT_ACCESS, AZOS_ERR_ACCESS,
                               os->current_partition, os->current_process,
                               (azos_u32)port);
+            } else {
+                (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PORT_ACCESS, (azos_s32)port);
             }
+            st = AZOS_E_ACCESS;
         }
     }
     return st;
@@ -136,28 +142,34 @@ static azos_status_t check_access(azos_t *os, azos_u8 port, azos_port_kind_t kin
 /**
  * @brief Check the output buffers of a read or receive service.
  *
- * @llr LLR-AZOS-PRT-422 The output check of a read or receive service shall pass when the
- *      service buffer check (LLR-AZOS-MEM-008) allows the caller write access to the buffer
- *      (when its size is not zero) and to each length or age output given.
+ * @llr LLR-AZOS-PRT-422 The output check of a read or receive service shall return AZOS_OK when
+ *      the service buffer check (LLR-AZOS-MEM-008) allows the caller write access to the buffer
+ *      (when its size is not zero) and to each length or age output given, checked in this
+ *      order, and otherwise the result of the first check that refuses.
  * @trace HLR-AZOS-037
  */
-static azos_bool outputs_ok(azos_t *os, void *buf, azos_u16 size, azos_u16 *len, azos_u32 *age_us)
+static azos_status_t outputs_check(azos_t *os, void *buf, azos_u16 size, azos_u16 *len,
+                                   azos_u32 *age_us)
 {
-    azos_bool ok = (size == 0u) || azos_mem_buffer_ok(os, buf, size, AZOS_TRUE);
-    if (ok && (len != NULL)) {
-        ok = azos_mem_buffer_ok(os, len, (azos_u32)sizeof(*len), AZOS_TRUE);
+    azos_status_t st = AZOS_OK;
+    if (size != 0u) {
+        st = azos_mem_buffer_check(os, buf, size, AZOS_TRUE);
     }
-    if (ok && (age_us != NULL)) {
-        ok = azos_mem_buffer_ok(os, age_us, (azos_u32)sizeof(*age_us), AZOS_TRUE);
+    if ((st == AZOS_OK) && (len != NULL)) {
+        st = azos_mem_buffer_check(os, len, (azos_u32)sizeof(*len), AZOS_TRUE);
     }
-    return ok;
+    if ((st == AZOS_OK) && (age_us != NULL)) {
+        st = azos_mem_buffer_check(os, age_us, (azos_u32)sizeof(*age_us), AZOS_TRUE);
+    }
+    return st;
 }
 
 /**
  * @brief Write the latest message of a sampling port.
  *
  * @llr LLR-AZOS-PRT-009 azos_sampling_write shall return AZOS_E_SIZE for a length of zero or
- *      above the port's message size.
+ *      above the port's message size, recording fault AZOS_FLT_PORT_WRITE_SIZE (detail: the
+ *      length).
  * @llr LLR-AZOS-PRT-419 azos_sampling_write shall return AZOS_E_ACCESS when the service buffer
  *      check (LLR-AZOS-MEM-008) refuses the caller read access to the message.
  * @llr LLR-AZOS-PRT-010 azos_sampling_write shall replace the held message with the new one,
@@ -169,22 +181,24 @@ azos_status_t azos_sampling_write(azos_t *os, azos_u8 port, const void *msg, azo
     azos_status_t st = check_access(os, port, AZOS_PORT_SAMPLING, msg, AZOS_TRUE);
     if (st == AZOS_OK) {
         if ((len == 0u) || (len > os->cfg->ports[port].msg_size)) {
+            (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PORT_WRITE_SIZE, (azos_s32)len);
             st = AZOS_E_SIZE;
-        } else if (!azos_mem_buffer_ok(os, msg, len, AZOS_FALSE)) {
-            st = AZOS_E_ACCESS;
         } else {
-            azos_u32 key = 0u;
-            if (os->port->crit_enter != NULL) {
-                key = os->port->crit_enter(os->port->ctx);
-            }
-            slot_store(slot_ptr(os, port, 0u), msg, len);
-            os->ports[port].len = len;
-            os->ports[port].stamp_us = (azos_u32)azos_time_us(os);
-            os->ports[port].written = AZOS_TRUE;
-            os->ports[port].writes++;
-            if (os->port->crit_exit != NULL) {
-                os->port->crit_exit(os->port->ctx, key);
-            }
+            st = azos_mem_buffer_check(os, msg, len, AZOS_FALSE);
+        }
+    }
+    if (st == AZOS_OK) {
+        azos_u32 key = 0u;
+        if (os->port->crit_enter != NULL) {
+            key = os->port->crit_enter(os->port->ctx);
+        }
+        slot_store(slot_ptr(os, port, 0u), msg, len);
+        os->ports[port].len = len;
+        os->ports[port].stamp_us = (azos_u32)azos_time_us(os);
+        os->ports[port].written = AZOS_TRUE;
+        os->ports[port].writes++;
+        if (os->port->crit_exit != NULL) {
+            os->port->crit_exit(os->port->ctx, key);
         }
     }
     return st;
@@ -194,10 +208,11 @@ azos_status_t azos_sampling_write(azos_t *os, azos_u8 port, const void *msg, azo
  * @brief Read the latest message of a sampling port.
  *
  * @llr LLR-AZOS-PRT-011 azos_sampling_read shall return AZOS_E_EMPTY when no message has been
- *      written and AZOS_E_SIZE when the buffer is smaller than the held message.
+ *      written and AZOS_E_SIZE when the buffer is smaller than the held message, recording fault
+ *      AZOS_FLT_PORT_READ_SIZE (detail: the message length).
  * @llr LLR-AZOS-PRT-012 azos_sampling_read shall copy the held message and give its length and
- *      age; it shall return AZOS_E_STALE when the age exceeds the port's refresh period and
- *      AZOS_OK otherwise.
+ *      age; it shall return AZOS_E_STALE when the age exceeds the port's refresh period,
+ *      recording fault AZOS_FLT_PORT_STALE (detail: port index), and AZOS_OK otherwise.
  * @llr LLR-AZOS-PRT-420 Before any other check of the message, azos_sampling_read shall return
  *      AZOS_E_ACCESS when the output check (LLR-AZOS-PRT-422) of the buffer, length and age
  *      fails.
@@ -207,14 +222,15 @@ azos_status_t azos_sampling_read(azos_t *os, azos_u8 port, void *buf, azos_u16 s
                                  azos_u16 *len, azos_u32 *age_us)
 {
     azos_status_t st = check_access(os, port, AZOS_PORT_SAMPLING, buf, AZOS_FALSE);
-    if ((st == AZOS_OK) && !outputs_ok(os, buf, size, len, age_us)) {
-        st = AZOS_E_ACCESS;
+    if (st == AZOS_OK) {
+        st = outputs_check(os, buf, size, len, age_us);
     }
     if (st == AZOS_OK) {
         const azos_port_state_t *ps = &os->ports[port];
         if (!ps->written) {
             st = AZOS_E_EMPTY;
         } else if (size < ps->len) {
+            (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PORT_READ_SIZE, (azos_s32)ps->len);
             st = AZOS_E_SIZE;
         } else {
             azos_u32 age = (azos_u32)azos_time_us(os) - ps->stamp_us;
@@ -226,6 +242,7 @@ azos_status_t azos_sampling_read(azos_t *os, azos_u8 port, void *buf, azos_u16 s
                 *age_us = age;
             }
             if (age > os->cfg->ports[port].refresh_us) {
+                (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PORT_STALE, (azos_s32)port);
                 st = AZOS_E_STALE;
             }
         }
@@ -237,7 +254,8 @@ azos_status_t azos_sampling_read(azos_t *os, azos_u8 port, void *buf, azos_u16 s
  * @brief Append a message to a queuing port.
  *
  * @llr LLR-AZOS-PRT-013 azos_queuing_send shall return AZOS_E_SIZE for a length of zero or
- *      above the port's message size.
+ *      above the port's message size, recording fault AZOS_FLT_PORT_SEND_SIZE (detail: the
+ *      length).
  * @llr LLR-AZOS-PRT-014 When the queue holds depth messages, azos_queuing_send shall discard
  *      the new message, count an overflow, report AZOS_ERR_PORT_OVERFLOW (fault
  *      AZOS_FLT_PORT_OVERFLOW, detail: port index) and return AZOS_E_FULL.
@@ -251,18 +269,22 @@ azos_status_t azos_queuing_send(azos_t *os, azos_u8 port, const void *msg, azos_
 {
     azos_status_t st = check_access(os, port, AZOS_PORT_QUEUING, msg, AZOS_TRUE);
     if (st == AZOS_OK) {
+        if ((len == 0u) || (len > os->cfg->ports[port].msg_size)) {
+            (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PORT_SEND_SIZE, (azos_s32)len);
+            st = AZOS_E_SIZE;
+        } else {
+            st = azos_mem_buffer_check(os, msg, len, AZOS_FALSE);
+        }
+    }
+    if (st == AZOS_OK) {
         azos_port_state_t *ps = &os->ports[port];
         const azos_port_cfg_t *p = &os->cfg->ports[port];
-        if ((len == 0u) || (len > p->msg_size)) {
-            st = AZOS_E_SIZE;
-        } else if (!azos_mem_buffer_ok(os, msg, len, AZOS_FALSE)) {
-            st = AZOS_E_ACCESS;
-        } else if (ps->count >= p->depth) {
+        if (ps->count >= p->depth) {
             ps->overflows++;
-            st = AZOS_E_FULL;
             AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_PORT_OVERFLOW, AZOS_ERR_PORT_OVERFLOW,
                           os->current_partition, os->current_process,
                           (azos_u32)port);
+            st = AZOS_E_FULL; /* rules: allow FAULT -- AZOS_HM_RAISE above records it */
         } else {
             azos_u32 key = 0u;
             azos_u32 slot = ((azos_u32)ps->head + (azos_u32)ps->count) % (azos_u32)p->depth;
@@ -285,7 +307,7 @@ azos_status_t azos_queuing_send(azos_t *os, azos_u8 port, const void *msg, azos_
  *
  * @llr LLR-AZOS-PRT-016 azos_queuing_receive shall return AZOS_E_EMPTY when the queue is empty
  *      and AZOS_E_SIZE (leaving the message queued) when the buffer is smaller than the oldest
- *      message.
+ *      message, recording fault AZOS_FLT_PORT_RECEIVE_SIZE (detail: the message length).
  * @llr LLR-AZOS-PRT-017 Otherwise azos_queuing_receive shall copy the oldest message, give its
  *      length and remove it from the queue, inside a critical section.
  * @llr LLR-AZOS-PRT-423 Before any other check of the queue, azos_queuing_receive shall return
@@ -296,8 +318,8 @@ azos_status_t azos_queuing_receive(azos_t *os, azos_u8 port, void *buf, azos_u16
                                    azos_u16 *len)
 {
     azos_status_t st = check_access(os, port, AZOS_PORT_QUEUING, buf, AZOS_FALSE);
-    if ((st == AZOS_OK) && !outputs_ok(os, buf, size, len, NULL)) {
-        st = AZOS_E_ACCESS;
+    if (st == AZOS_OK) {
+        st = outputs_check(os, buf, size, len, NULL);
     }
     if (st == AZOS_OK) {
         azos_port_state_t *ps = &os->ports[port];
@@ -308,6 +330,7 @@ azos_status_t azos_queuing_receive(azos_t *os, azos_u8 port, void *buf, azos_u16
             const azos_u8 *slot = slot_ptr(os, port, ps->head);
             azos_u16 n = slot_len(slot);
             if (size < n) {
+                (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_PORT_RECEIVE_SIZE, (azos_s32)n);
                 st = AZOS_E_SIZE;
             } else {
                 azos_u32 key = 0u;

@@ -521,6 +521,7 @@ struct azos {
     azos_u32 mpu_switches;                                  /**< MPU reprogrammings. */
     azos_cbit_state_t cbit;                                 /**< Continuous built-in tests. */
     azos_fault_log_t flog;                                  /**< Fault log. */
+    azos_t *self;                                           /**< This instance, set by azos_init. */
     azos_u32 guard_tail;                                    /**< AZOS_GUARD_PATTERN. */
 };
 

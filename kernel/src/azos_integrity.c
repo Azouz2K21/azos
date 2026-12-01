@@ -272,7 +272,8 @@ azos_bool azos_config_check(azos_t *os)
  * @brief Identification of the running software and configuration.
  *
  * @llr LLR-AZOS-INT-423 azos_ident shall return AZOS_E_PARAM for a NULL argument or an
- *      uninitialised instance, and otherwise give AZOS_VERSION, the configuration part number
+ *      uninitialised instance, recording fault AZOS_FLT_IDENT_PARAM (LLR-AZOS-FLT-040), and
+ *      otherwise give AZOS_VERSION, the configuration part number
  *      ("" when none is given), the configuration CRC recorded at initialisation and the code
  *      image CRC taken at initialisation (0 when the port gives no code image).
  * @trace HLR-AZOS-050
@@ -281,6 +282,7 @@ azos_status_t azos_ident(const azos_t *os, azos_ident_t *out)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (out == NULL) || (os->cfg == NULL)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_IDENT_PARAM, 0);
         st = AZOS_E_PARAM;
     } else {
         out->kernel_version = AZOS_VERSION;

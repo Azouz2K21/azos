@@ -141,24 +141,29 @@ void azos_context_set(azos_t *os, azos_u8 partition, azos_u8 process)
 /**
  * @brief Check a buffer passed to an AZOS service by the running partition.
  *
- * @llr LLR-AZOS-MEM-008 A service buffer check shall pass when azos_mem_allowed allows the
- *      running partition the access. Otherwise, while the instance is RUNNING, it shall report
- *      AZOS_ERR_MEMORY (fault AZOS_FLT_MEM_BUFFER) attributed to the running partition and
- *      process, with the refusing region index (plus 0x100 for a write) as detail, and it
- *      shall fail.
- * @trace HLR-AZOS-037, HLR-AZOS-038
+ * @llr LLR-AZOS-MEM-008 A service buffer check shall return AZOS_OK when azos_mem_allowed allows
+ *      the running partition the access. Otherwise, while the instance is RUNNING, it shall
+ *      report AZOS_ERR_MEMORY (fault AZOS_FLT_MEM_BUFFER) attributed to the running partition and
+ *      process, and in any other state record fault AZOS_FLT_MEM_BUFFER, with the refusing region
+ *      index (plus 0x100 for a write) as detail, and it shall return AZOS_E_ACCESS.
+ * @trace HLR-AZOS-037, HLR-AZOS-038, HLR-AZOS-055
  */
-azos_bool azos_mem_buffer_ok(azos_t *os, const void *addr, azos_u32 len, azos_bool write)
+azos_status_t azos_mem_buffer_check(azos_t *os, const void *addr, azos_u32 len, azos_bool write)
 {
+    azos_status_t st = AZOS_OK;
     azos_u8 region = AZOS_FLT_NO_REGION;
-    azos_bool ok = azos_mem_allowed(os->cfg->regions, os->cfg->n_regions, os->current_partition,
-                                    addr, len, write, &region);
-    if (!ok && (os->state == AZOS_STATE_RUNNING)) {
-        AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_MEM_BUFFER, AZOS_ERR_MEMORY, os->current_partition,
-                      os->current_process,
-                      (azos_u32)region | (write ? AZOS_FLT_DETAIL_WRITE : 0u));
+    if (!azos_mem_allowed(os->cfg->regions, os->cfg->n_regions, os->current_partition, addr, len,
+                          write, &region)) {
+        azos_u32 detail = (azos_u32)region | (write ? AZOS_FLT_DETAIL_WRITE : 0u);
+        if (os->state == AZOS_STATE_RUNNING) {
+            AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_MEM_BUFFER, AZOS_ERR_MEMORY,
+                          os->current_partition, os->current_process, detail);
+        } else {
+            (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_MEM_BUFFER, azos_u32_to_s32(detail));
+        }
+        st = AZOS_E_ACCESS;
     }
-    return ok;
+    return st;
 }
 
 /**
@@ -167,19 +172,18 @@ azos_bool azos_mem_buffer_ok(azos_t *os, const void *addr, azos_u32 len, azos_bo
  * For drivers and partitions that pass memory to a device or check a pointer they were given.
  *
  * @llr LLR-AZOS-MEM-009 azos_mem_check shall return AZOS_E_PARAM for a NULL or uninitialised
- *      instance, a NULL address or a zero length, AZOS_E_ACCESS when the service buffer check
- *      fails, and AZOS_OK otherwise.
+ *      instance, a NULL address or a zero length, recording fault AZOS_FLT_MEM_CHECK_PARAM
+ *      (detail: the length), and otherwise the result of the service buffer check.
  * @trace HLR-AZOS-038
  */
 azos_status_t azos_mem_check(azos_t *os, const void *addr, azos_u32 len, azos_bool write)
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (os->cfg == NULL) || (addr == NULL) || (len == 0u)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_MEM_CHECK_PARAM, azos_u32_to_s32(len));
         st = AZOS_E_PARAM;
-    } else if (!azos_mem_buffer_ok(os, addr, len, write)) {
-        st = AZOS_E_ACCESS;
     } else {
-        /* allowed */
+        st = azos_mem_buffer_check(os, addr, len, write);
     }
     return st;
 }

@@ -230,8 +230,10 @@ void azos_schedule_apply(azos_t *os)
  *
  * @llr LLR-AZOS-MSC-010 azos_schedule_set shall return AZOS_E_PARAM for a NULL or uninitialised
  *      instance or a schedule not below the number of schedules (one when none is configured),
- *      AZOS_E_ACCESS when called from a partition without schedule-change authority, and
- *      AZOS_E_STATE when the instance is HALTED.
+ *      recording fault AZOS_FLT_SCHED_SET_PARAM, AZOS_E_ACCESS when called from a partition
+ *      without schedule-change authority, recording fault AZOS_FLT_SCHED_SET_ACCESS, and
+ *      AZOS_E_STATE when the instance is HALTED, recording fault AZOS_FLT_SCHED_SET_STATE
+ *      (detail of each: the schedule).
  * @llr LLR-AZOS-MSC-011 Before azos_start, azos_schedule_set shall make the schedule active at
  *      once. While running it shall record the schedule to become active at the next
  *      major-frame boundary; a later request shall replace an earlier one, and a request for
@@ -245,14 +247,16 @@ void azos_schedule_apply(azos_t *os)
 azos_status_t azos_schedule_set(azos_t *os, azos_u8 schedule)
 {
     azos_status_t st = AZOS_OK;
-    if ((os == NULL) || (os->cfg == NULL)) {
-        st = AZOS_E_PARAM;
-    } else if (schedule >= ((os->cfg->n_schedules == 0u) ? 1u : os->cfg->n_schedules)) {
+    if ((os == NULL) || (os->cfg == NULL) ||
+        (schedule >= ((os->cfg->n_schedules == 0u) ? 1u : os->cfg->n_schedules))) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_SCHED_SET_PARAM, (azos_s32)schedule);
         st = AZOS_E_PARAM;
     } else if ((os->current_partition != AZOS_NO_PARTITION) &&
                ((os->cfg->schedule_authority & (azos_u16)(1u << os->current_partition)) == 0u)) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_SCHED_SET_ACCESS, (azos_s32)schedule);
         st = AZOS_E_ACCESS;
     } else if (os->state == AZOS_STATE_HALTED) {
+        (void)AZOS_FAULT(os, (azos_u16)AZOS_FLT_SCHED_SET_STATE, (azos_s32)schedule);
         st = AZOS_E_STATE;
     } else if (os->state == AZOS_STATE_READY) {
         os->sched = schedule;
@@ -267,7 +271,8 @@ azos_status_t azos_schedule_set(azos_t *os, azos_u8 schedule)
  * @brief Module schedule status (ARINC 653 GET_MODULE_SCHEDULE_STATUS).
  *
  * @llr LLR-AZOS-MSC-012 azos_schedule_status shall return AZOS_E_PARAM for a NULL argument or
- *      an uninitialised instance, and otherwise give the active and next schedule, the number
+ *      an uninitialised instance, recording fault AZOS_FLT_SCHED_STATUS (LLR-AZOS-FLT-040), and
+ *      otherwise give the active and next schedule, the number
  *      of schedules (one when none is configured), the number of changes and the major frame
  *      of the last change.
  * @trace HLR-AZOS-032
@@ -276,6 +281,7 @@ azos_status_t azos_schedule_status(const azos_t *os, azos_schedule_status_t *out
 {
     azos_status_t st = AZOS_OK;
     if ((os == NULL) || (out == NULL) || (os->cfg == NULL)) {
+        (void)AZOS_FAULT_RO(os, (azos_u16)AZOS_FLT_SCHED_STATUS, 0);
         st = AZOS_E_PARAM;
     } else {
         out->current = os->sched;
