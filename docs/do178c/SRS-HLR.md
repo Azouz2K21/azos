@@ -1120,8 +1120,8 @@ the valve spool or motor shaft. Design: `docs/design/actuators-mce.md`.
   invalid command, LVDT, open coil, coil short, power stage, current sensor, over-temperature,
   temperature warning, under-voltage, self-test) and each lane finding on a channel (MCE halt, bus
   loss, invalid status, no status, force fight), with the detail actuator x 16 + lane, and for
-  each actuator finding (ram jam, valve slide jam, bypass valve open, no channel) with the actuator
-  as detail (bypass: actuator x 16 + half). A channel failure shall be active in the fault table of
+  each actuator finding (ram jam, valve slide jam, bypass valve of half 1 open, bypass valve of
+  half 2 open, no channel) with the actuator as detail. A channel failure shall be active in the fault table of
   every lane within 100 ms of its MCE reporting it or of its status stopping.
 - **Rationale:** Every failure path ends in a fault that maintenance can read; none is a silent
   flag.

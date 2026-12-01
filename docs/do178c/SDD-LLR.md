@@ -1546,7 +1546,7 @@ For a channel with data, the findings of its lane shall set their own faults: HA
 
 ### LLR-FCS-ACT-032
 
-With a fresh FCS status, each actuator finding shall set its own fault: JAM FLT_ACT_RAM_JAM, SPOOL FLT_ACT_SPOOL_JAM, NOCHAN FLT_ACT_NO_CHANNEL (detail actuator), BYP1 and BYP2 FLT_ACT_BYPASS (detail actuator * 16 + half); then each channel with data shall be checked as in LLR-FCS-ACT-030 and LLR-FCS-ACT-031.
+With a fresh FCS status, each actuator finding shall set its own fault: JAM FLT_ACT_RAM_JAM, SPOOL FLT_ACT_SPOOL_JAM, NOCHAN FLT_ACT_NO_CHANNEL (detail actuator), BYP1 FLT_ACT_BYPASS1 and BYP2 FLT_ACT_BYPASS2 (detail actuator); then each channel with data shall be checked as in LLR-FCS-ACT-030 and LLR-FCS-ACT-031.
 
 - Function: [`fcs_act_cbit`](../../apps/fcs/src/fcs_act_health.c#L63)
 - Parent HLRs: [HLR-FCS-178](SRS-HLR.md#hlr-fcs-178-actuator-monitors), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes)
@@ -1674,7 +1674,7 @@ For each lane in turn for FCS_ACT_IBIT_SLOT_FRAMES, only that lane's MCE channel
 
 - Function: [`ibit_channels`](../../apps/fcs/src/fcs_bit.c#L288)
 - Parent HLRs: [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L550)
+- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560)
 
 ### LLR-FCS-BIT-013
 
@@ -1706,7 +1706,7 @@ After the stroke step, the channel step (ibit_channels) shall run before the eng
 
 - Function: [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L334)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L550)
+- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560)
 
 ### LLR-FCS-BIT-016
 
@@ -1770,7 +1770,7 @@ The process shall publish to P0 the lane whose MCE channels alone are to be enga
 
 - Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L421)
 - Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L550)
+- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560)
 
 ## apps/fcs/src/fcs_control.c
 
@@ -2620,7 +2620,7 @@ fault_name shall name each actuator and MCE fault code (FLT_MCE_*, FLT_ACT_*) di
 
 phase_name shall return the name of each phase and "?" otherwise.
 
-- Function: [`phase_name`](../../apps/fcs/src/fcs_maint.c#L222)
+- Function: [`phase_name`](../../apps/fcs/src/fcs_maint.c#L223)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2628,7 +2628,7 @@ phase_name shall return the name of each phase and "?" otherwise.
 
 bit_name shall return IDLE, RUNNING, PASS or FAIL.
 
-- Function: [`bit_name`](../../apps/fcs/src/fcs_maint.c#L238)
+- Function: [`bit_name`](../../apps/fcs/src/fcs_maint.c#L239)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2636,7 +2636,7 @@ bit_name shall return IDLE, RUNNING, PASS or FAIL.
 
 fcs_maint_reply shall send the text, truncated to HAL_MAINT_MAX - 1 characters, as one message on the maintenance reply queue; a full queue drops it.
 
-- Function: [`fcs_maint_reply`](../../apps/fcs/src/fcs_maint.c#L260)
+- Function: [`fcs_maint_reply`](../../apps/fcs/src/fcs_maint.c#L261)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2644,7 +2644,7 @@ fcs_maint_reply shall send the text, truncated to HAL_MAINT_MAX - 1 characters, 
 
 write_header shall write the marker, version, record count, head, power cycles, next sequence number and a CRC-32 of these to NVM.
 
-- Function: [`write_header`](../../apps/fcs/src/fcs_maint.c#L281)
+- Function: [`write_header`](../../apps/fcs/src/fcs_maint.c#L282)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log)
 - Verified by: *no test yet*
 
@@ -2652,7 +2652,7 @@ write_header shall write the marker, version, record count, head, power cycles, 
 
 fcs_log_init shall read the header; when its marker, version or CRC is wrong or its count or head exceeds LOG_CAP, the log shall be formatted empty with the sequence number 1. It shall then add one to the power-cycle count and write the header.
 
-- Function: [`fcs_log_init`](../../apps/fcs/src/fcs_maint.c#L304)
+- Function: [`fcs_log_init`](../../apps/fcs/src/fcs_maint.c#L305)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log)
 - Verified by: *no test yet*
 
@@ -2660,7 +2660,7 @@ fcs_log_init shall read the header; when its marker, version or CRC is wrong or 
 
 fcs_log_write_pending shall, when a fault is queued, remove the oldest from the queue and write a record with the next sequence number, the time since power-up, the power cycle, the fault code and detail, the flight phase and law, the lane and a CRC-32, at the head slot; advance the head (wrapping at LOG_CAP), count (up to LOG_CAP) and sequence number; write the header; and return true. With none queued it shall return false.
 
-- Function: [`fcs_log_write_pending`](../../apps/fcs/src/fcs_maint.c#L340)
+- Function: [`fcs_log_write_pending`](../../apps/fcs/src/fcs_maint.c#L341)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log)
 - Verified by: *no test yet*
 
@@ -2668,7 +2668,7 @@ fcs_log_write_pending shall, when a fault is queued, remove the oldest from the 
 
 fcs_log_clear shall empty the log (keeping the power-cycle count and sequence number), drop queued records, allow every tracked fault to be logged again, and write the header.
 
-- Function: [`fcs_log_clear`](../../apps/fcs/src/fcs_maint.c#L384)
+- Function: [`fcs_log_clear`](../../apps/fcs/src/fcs_maint.c#L385)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2676,7 +2676,7 @@ fcs_log_clear shall empty the log (keeping the power-cycle count and sequence nu
 
 fcs_log_read shall return false when age is not below the record count; otherwise it shall read the record written age records before the newest and format its sequence number, power cycle, time, fault name, code, detail and phase, or "CORRUPT RECORD" when its CRC does not match, and return true.
 
-- Function: [`fcs_log_read`](../../apps/fcs/src/fcs_maint.c#L406)
+- Function: [`fcs_log_read`](../../apps/fcs/src/fcs_maint.c#L407)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2684,7 +2684,7 @@ fcs_log_read shall return false when age is not below the record count; otherwis
 
 The maintenance interlocks shall be met when the FCS status is fresh, the aircraft is on the ground, the rotor is below FCS_MAINT_NR_MAX and both engines are OFF.
 
-- Function: [`interlocks`](../../apps/fcs/src/fcs_maint.c#L453)
+- Function: [`interlocks`](../../apps/fcs/src/fcs_maint.c#L454)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode)
 - Verified by: *no test yet*
 
@@ -2692,7 +2692,7 @@ The maintenance interlocks shall be met when the FCS status is fresh, the aircra
 
 Maintenance mode shall be entered when the maintenance switch is on, the interlocks are met, the power-up BIT has passed and no IBIT runs.
 
-- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L470)
+- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L471)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2700,7 +2700,7 @@ Maintenance mode shall be entered when the maintenance switch is on, the interlo
 
 Maintenance mode shall be left when the switch is off, the aircraft leaves the ground or the rotor turns; leaving it shall end rigging.
 
-- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L470)
+- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L471)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2708,7 +2708,7 @@ Maintenance mode shall be left when the switch is off, the aircraft leaves the g
 
 One maintenance request per frame shall be taken from the request queue and executed.
 
-- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L470)
+- Function: [`fcs_maint_step`](../../apps/fcs/src/fcs_maint.c#L471)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2716,7 +2716,7 @@ One maintenance request per frame shall be taken from the request queue and exec
 
 next_word shall skip spaces, copy the following non-space characters (at most size - 1) into the word, and return the position after them.
 
-- Function: [`next_word`](../../apps/fcs/src/fcs_maint.c#L503)
+- Function: [`next_word`](../../apps/fcs/src/fcs_maint.c#L504)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2724,7 +2724,7 @@ next_word shall skip spaces, copy the following non-space characters (at most si
 
 parse_num shall accept an optional sign, digits and an optional fraction, return true with the value for such a word, and false otherwise.
 
-- Function: [`parse_num`](../../apps/fcs/src/fcs_maint.c#L527)
+- Function: [`parse_num`](../../apps/fcs/src/fcs_maint.c#L528)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2732,7 +2732,7 @@ parse_num shall accept an optional sign, digits and an optional fraction, return
 
 The status command shall reply with the lane, lane state, health, power-up and initiated BIT status, maintenance mode, flight phase, the active faults (name, code and detail) and END.
 
-- Function: [`cmd_status`](../../apps/fcs/src/fcs_maint.c#L568)
+- Function: [`cmd_status`](../../apps/fcs/src/fcs_maint.c#L569)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2740,7 +2740,7 @@ The status command shall reply with the lane, lane state, health, power-up and i
 
 The faultlog command shall reply with the number of records and power cycles, the newest LOG_LIST records (newest first) and END.
 
-- Function: [`cmd_faultlog`](../../apps/fcs/src/fcs_maint.c#L626)
+- Function: [`cmd_faultlog`](../../apps/fcs/src/fcs_maint.c#L627)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2748,7 +2748,7 @@ The faultlog command shall reply with the number of records and power cycles, th
 
 The params command shall reply with the FCS and AZOS versions, the control-law implementation, the frame structure (tick, minor and major frame in microseconds and hertz, from azos_limits.h), the configuration CRC, the power cycle and the time since power-up, then END.
 
-- Function: [`cmd_params`](../../apps/fcs/src/fcs_maint.c#L654)
+- Function: [`cmd_params`](../../apps/fcs/src/fcs_maint.c#L655)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2756,7 +2756,7 @@ The params command shall reply with the FCS and AZOS versions, the control-law i
 
 "rig off" shall end rigging. "rig <act> <pos>", with act one of fwd, left, right, tail and pos a number limited to -1..1, shall drive that servo to the position (others at 0) and reply with the servo and position; a malformed command shall be rejected.
 
-- Function: [`cmd_rig`](../../apps/fcs/src/fcs_maint.c#L700)
+- Function: [`cmd_rig`](../../apps/fcs/src/fcs_maint.c#L701)
 - Parent HLRs: [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
 - Verified by: *no test yet*
 
@@ -2764,7 +2764,7 @@ The params command shall reply with the FCS and AZOS versions, the control-law i
 
 The commands status, faultlog, params and ibit shall be accepted at any time; clearlog and rig only in maintenance mode, otherwise the reply shall be "REJECTED: not in maintenance mode"; an unknown command shall be answered "UNKNOWN COMMAND".
 
-- Function: [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L749)
+- Function: [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L750)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 
@@ -2772,7 +2772,7 @@ The commands status, faultlog, params and ibit shall be accepted at any time; cl
 
 clearlog shall erase the fault log and reply "FAULT LOG CLEARED".
 
-- Function: [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L749)
+- Function: [`fcs_maint_command`](../../apps/fcs/src/fcs_maint.c#L750)
 - Parent HLRs: [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
 - Verified by: *no test yet*
 

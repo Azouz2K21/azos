@@ -56,7 +56,7 @@ static void channel_faults(fcs_p2_t *p2, uint8_t a, uint8_t k, const fcs_act_cha
  *
  * @llr LLR-FCS-ACT-032 With a fresh FCS status, each actuator finding shall set its own fault:
  *      JAM FLT_ACT_RAM_JAM, SPOOL FLT_ACT_SPOOL_JAM, NOCHAN FLT_ACT_NO_CHANNEL (detail actuator),
- *      BYP1 and BYP2 FLT_ACT_BYPASS (detail actuator * 16 + half); then each channel with data
+ *      BYP1 FLT_ACT_BYPASS1 and BYP2 FLT_ACT_BYPASS2 (detail actuator); then each channel with data
  *      shall be checked as in LLR-FCS-ACT-030 and LLR-FCS-ACT-031.
  * @trace HLR-FCS-178, HLR-FCS-179
  */
@@ -74,8 +74,8 @@ void fcs_act_cbit(fcs_lane_t *l)
         fcs_fault_set(p2, FLT_ACT_RAM_JAM, a, (u.flags & FCS_ACTU_JAM) != 0u);
         fcs_fault_set(p2, FLT_ACT_SPOOL_JAM, a, (u.flags & FCS_ACTU_SPOOL) != 0u);
         fcs_fault_set(p2, FLT_ACT_NO_CHANNEL, a, (u.flags & FCS_ACTU_NOCHAN) != 0u);
-        fcs_fault_set(p2, FLT_ACT_BYPASS, ACT_DETAIL(a, 0u), (u.flags & FCS_ACTU_BYP1) != 0u);
-        fcs_fault_set(p2, FLT_ACT_BYPASS, ACT_DETAIL(a, 1u), (u.flags & FCS_ACTU_BYP2) != 0u);
+        fcs_fault_set(p2, FLT_ACT_BYPASS1, a, (u.flags & FCS_ACTU_BYP1) != 0u);
+        fcs_fault_set(p2, FLT_ACT_BYPASS2, a, (u.flags & FCS_ACTU_BYP2) != 0u);
         for (k = 0u; k < HAL_LANES; k++) {
             fcs_act_chan_t c;
             fcs_act_view_chan(p2->fcs.act, a, k, &c);

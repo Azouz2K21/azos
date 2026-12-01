@@ -174,8 +174,9 @@ void act_sys_step(act_sys_t *s, heli_t *h, const heli_in_t *in, double dt);
 /** Status a lane receives from its channel of an actuator; false when none arrives (unpowered or
     halted MCE, or bus lost), and the lane keeps its last one. */
 bool act_sys_status(const act_sys_t *s, uint8_t lane, uint8_t act, hal_mce_status_t *out);
-/** Force fight of an actuator: largest difference of a channel's force from the mean of the
-    powered channels, percent of one channel's rated force. */
+/** Force fight of an actuator: half the spread of the driving channels' currents (each
+    channel's force is proportional to its current), percent of one channel's rated current;
+    0 with fewer than two channels driving. */
 double act_force_fight_pct(const act_unit_t *u);
 /** Rated current of a channel of the actuator, A. */
 double act_rated_current(const act_unit_t *u);

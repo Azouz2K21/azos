@@ -204,7 +204,8 @@ static const char *fault_name(uint8_t code)
     case FLT_MCE_TEMP_WARN: n = "MCE TEMP HIGH"; break;
     case FLT_ACT_RAM_JAM: n = "ACT RAM JAM"; break;
     case FLT_ACT_SPOOL_JAM: n = "ACT SPOOL JAM"; break;
-    case FLT_ACT_BYPASS: n = "ACT BYPASS OPEN"; break;
+    case FLT_ACT_BYPASS1: n = "ACT BYPASS 1 OPEN"; break;
+    case FLT_ACT_BYPASS2: n = "ACT BYPASS 2 OPEN"; break;
     case FLT_ACT_FORCE_FIGHT: n = "ACT FORCE FIGHT"; break;
     case FLT_ACT_NO_CHANNEL: n = "ACT NO CHANNEL"; break;
     case FLT_ACT_IBIT_CHANNEL: n = "ACT IBIT CHANNEL"; break;

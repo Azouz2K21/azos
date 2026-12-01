@@ -190,10 +190,11 @@ typedef enum {
     FLT_MCE_TEMP_WARN = 114,     /**< Coil or electronics temperature high. */
     FLT_ACT_RAM_JAM = 120,       /**< Ram jammed. detail: actuator */
     FLT_ACT_SPOOL_JAM = 121,     /**< Main control valve primary slide jammed. detail: actuator */
-    FLT_ACT_BYPASS = 122,        /**< Bypass valve open with pressure. detail: actuator * 16 + half */
-    FLT_ACT_FORCE_FIGHT = 123,   /**< Own channel fights the others: disengaged by the FCC. */
-    FLT_ACT_NO_CHANNEL = 124,    /**< No engaged channel while the lanes are engaged. detail: actuator */
-    FLT_ACT_IBIT_CHANNEL = 125   /**< IBIT: an actuator does not follow one lane's channel alone. */
+    FLT_ACT_BYPASS1 = 122,       /**< Bypass valve of ram half 1 open with system 1 pressure. detail: actuator */
+    FLT_ACT_BYPASS2 = 123,       /**< Bypass valve of ram half 2 open with system 2 pressure. detail: actuator */
+    FLT_ACT_FORCE_FIGHT = 124,   /**< Own channel fights the others: disengaged by the FCC. */
+    FLT_ACT_NO_CHANNEL = 125,    /**< No engaged channel while the lanes are engaged. detail: actuator */
+    FLT_ACT_IBIT_CHANNEL = 126   /**< IBIT: an actuator does not follow one lane's channel alone. */
 } fcs_fault_t;
 
 /* Serialised actuator data (fcs_act.c): one 8-byte record per MCE channel, a 4-byte record per

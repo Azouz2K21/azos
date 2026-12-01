@@ -27,6 +27,8 @@
 #define ACT_GAUSS_SCALE 1.7320508075688772
 /** Mean of that sum (ACT_GAUSS_N / 2). Numerical. */
 #define ACT_GAUSS_MEAN 2.0
+/** Fraction to percent. Definition. */
+#define ACT_PERCENT 100.0
 /** Scale of a uniform random number on [-1, 1) to unit variance (sqrt(3)). Numerical. */
 #define ACT_UNI_SCALE 1.7320508075688772
 /** Scale of a 32-bit random integer to [0, 1). Numerical. */

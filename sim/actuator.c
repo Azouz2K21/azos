@@ -166,7 +166,7 @@ double act_force_fight_pct(const act_unit_t *u)
             n++;
         }
     }
-    return (n < 2u) ? 0.0 : 100.0 * 0.5 * (hi - lo) / act_rated_current(u);
+    return (n < 2u) ? 0.0 : ACT_PERCENT * 0.5 * (hi - lo) / act_rated_current(u);
 }
 
 /* ---- Physics ---------------------------------------------------------------------------------- */

@@ -427,8 +427,18 @@ static void s_act_spool_jam_and_bypass(void)
     hover_ready();
     obs_start(&o);
     UT_ASSERT(sim_command(&W, "fault act left bypass1"));
-    observe(&o, 3.0, HAL_ACT_LEFT, ACT_CH, FLT_ACT_BYPASS, detail(HAL_ACT_LEFT, 0), CAS_ACT_LEFT_DEG);
+    observe(&o, 3.0, HAL_ACT_LEFT, ACT_CH, FLT_ACT_BYPASS1, HAL_ACT_LEFT, CAS_ACT_LEFT_DEG);
     print_obs("left bypass valve 1 open", &o);
+    UT_ASSERT(o.t_fault >= 0.0 && o.t_fault <= 0.3);
+    UT_ASSERT(o.t_cas >= 0.0 && o.t_cas <= 0.35);
+    UT_ASSERT(o.max_err < 0.02);
+    UT_ASSERT(o.max_att < 2.0);
+    UT_ASSERT(all_channels_engaged());
+    /* the other half of another servo */
+    obs_start(&o);
+    UT_ASSERT(sim_command(&W, "fault act right bypass2"));
+    observe(&o, 3.0, HAL_ACT_RIGHT, ACT_CH, FLT_ACT_BYPASS2, HAL_ACT_RIGHT, CAS_ACT_RIGHT_DEG);
+    print_obs("right bypass valve 2 open", &o);
     UT_ASSERT(o.t_fault >= 0.0 && o.t_fault <= 0.3);
     UT_ASSERT(o.t_cas >= 0.0 && o.t_cas <= 0.35);
     UT_ASSERT(o.max_err < 0.02);
