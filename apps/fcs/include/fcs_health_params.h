@@ -17,6 +17,7 @@
 #ifndef FCS_HEALTH_PARAMS_H
 #define FCS_HEALTH_PARAMS_H
 
+#include "fcs_types.h"
 #include "azos/azos_types.h"
 
 /* ---- FCS fault record (fcs_fault_log.h) ------------------------------------------------------ */
@@ -47,10 +48,121 @@
  */
 #define FLR_OCC_MAX 255u
 
+/* ---- Continuous BIT monitors (fcs_proc_cbit) ------------------------------------------------- */
+
+/**
+ * Hydraulic pressure below which a driven system is low, and above which servo tracking is
+ * monitored, bar.
+ *
+ * Valid range 0 .. inf bar. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_HYD_LOW_BAR 100.0f
+
+/**
+ * Rotor speed above which the gearbox-driven pumps must give pressure (hydraulic-low monitor
+ * armed), %.
+ *
+ * Below it the pumps turn too slowly for full pressure: a low pressure on the ground at low rotor
+ * speed is no fault. Valid range 0 .. 120 %. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_HYD_DRIVEN_NR 60.0f
+
+/**
+ * Bus voltage below which the FCC power is low, V.
+ *
+ * Valid range 0 .. inf V. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_BUS_LOW_V 24.0f
+
+/**
+ * Rotor speed below which, airborne, the rotor-low fault is set, %.
+ *
+ * Bottom of the governed band; the same 95 % as the ground-run threshold of the phase logic
+ * (MOD_NR_RUN). Valid range 0 .. HLT_NR_HIGH %. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_NR_LOW 95.0f
+
+/**
+ * Rotor speed above which the rotor-high fault is set, %.
+ *
+ * Valid range 100 .. 120 %. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_NR_HIGH 108.0f
+
+/**
+ * Servo tracking error (position against the voted command, fraction of the -1 .. 1 travel) that
+ * counts as a fault.
+ *
+ * Valid range 0 .. 2. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_ACT_TRACK_ERR 0.15f
+
+/**
+ * Persistence of a hydraulic-low condition, 0.2 s in 80 Hz runs of the CBIT process, frames.
+ *
+ * Valid range 1 .. 65535 frames. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_PERSIST_HYD FCS_HALF_FRAMES(200u)
+
+/**
+ * Persistence of a bus-low condition, 0.2 s in 80 Hz runs, frames.
+ *
+ * Valid range 1 .. 65535 frames. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_PERSIST_POWER FCS_HALF_FRAMES(200u)
+
+/**
+ * Persistence of a rotor-low condition, 0.5 s in 80 Hz runs, frames.
+ *
+ * Longer than rotor-high: a short droop in a manoeuvre recovers through the governor. Valid range 1
+ * .. 65535 frames. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_PERSIST_NR_LOW FCS_HALF_FRAMES(500u)
+
+/**
+ * Persistence of a rotor-high condition, 0.2 s in 80 Hz runs, frames.
+ *
+ * Valid range 1 .. 65535 frames. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_PERSIST_NR_HIGH FCS_HALF_FRAMES(200u)
+
+/**
+ * Persistence of a servo tracking error, 0.5 s in 80 Hz runs, frames.
+ *
+ * Valid range 1 .. 65535 frames. Source: design: control-law-design.md 7.2.
+ */
+#define HLT_PERSIST_ACT FCS_HALF_FRAMES(500u)
+
+/**
+ * Weight of the group in the detail of a sensor or input fault: group * HLT_GROUP_DETAIL + lane.
+ *
+ * The lane (0 .. HAL_LANES - 1) takes the low nibble, readable in hexadecimal; every group index
+ * stays below 16, so the detail fits its byte. Valid range 4 .. 64. Source: definition:
+ * faults/fcs.ini FLT_SENSOR, FLT_SENSOR_INVALID, FLT_INPUT.
+ */
+#define HLT_GROUP_DETAIL 16u
+
+/* ---- Background memory test (fcs_slack_health) ----------------------------------------------- */
+
+/**
+ * Words of the background RAM test region (March C- in slack time), words.
+ *
+ * Small enough for one slack run to test the whole region. Valid range 1 .. 4294967295 words.
+ * Source: design: control-law-design.md 2.2.
+ */
+#define HLT_SCRUB_WORDS 16u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((FLR_DETAIL_SCALE) >= 256u) && ((FLR_DETAIL_SCALE) <= 256u), prm_FLR_DETAIL_SCALE);
 AZOS_STATIC_ASSERT(((FLR_OCC_SCALE) >= 8388608u) && ((FLR_OCC_SCALE) <= 8388608u), prm_FLR_OCC_SCALE);
 AZOS_STATIC_ASSERT(((FLR_OCC_MAX) >= 255u) && ((FLR_OCC_MAX) <= 255u), prm_FLR_OCC_MAX);
+AZOS_STATIC_ASSERT(((HLT_PERSIST_HYD) >= 1u) && ((HLT_PERSIST_HYD) <= 65535u), prm_HLT_PERSIST_HYD);
+AZOS_STATIC_ASSERT(((HLT_PERSIST_POWER) >= 1u) && ((HLT_PERSIST_POWER) <= 65535u), prm_HLT_PERSIST_POWER);
+AZOS_STATIC_ASSERT(((HLT_PERSIST_NR_LOW) >= 1u) && ((HLT_PERSIST_NR_LOW) <= 65535u), prm_HLT_PERSIST_NR_LOW);
+AZOS_STATIC_ASSERT(((HLT_PERSIST_NR_HIGH) >= 1u) && ((HLT_PERSIST_NR_HIGH) <= 65535u), prm_HLT_PERSIST_NR_HIGH);
+AZOS_STATIC_ASSERT(((HLT_PERSIST_ACT) >= 1u) && ((HLT_PERSIST_ACT) <= 65535u), prm_HLT_PERSIST_ACT);
+AZOS_STATIC_ASSERT(((HLT_GROUP_DETAIL) >= 4u) && ((HLT_GROUP_DETAIL) <= 64u), prm_HLT_GROUP_DETAIL);
+AZOS_STATIC_ASSERT((HLT_SCRUB_WORDS) >= 1u, prm_HLT_SCRUB_WORDS);
 
 #endif /* FCS_HEALTH_PARAMS_H */

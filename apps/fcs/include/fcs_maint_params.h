@@ -130,9 +130,18 @@
  */
 #define MNT_LINES_PER_FRAME 8u
 
+/**
+ * Actuator index meaning that no actuator is being rigged.
+ *
+ * Outside the actuator indices 0 .. 3 (fwd, left, right, tail). Valid range 0xFF .. 0xFF. Source:
+ * definition: fcs_lane.h fcs_p2_t.rig_act, fcs_types.h msg_tlm_health_t.rig_act.
+ */
+#define MNT_RIG_NONE 0xFFu
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((MNT_STATUS_FAULT_LINES) >= 1u) && ((MNT_STATUS_FAULT_LINES) <= 255u), prm_MNT_STATUS_FAULT_LINES);
 AZOS_STATIC_ASSERT(((MNT_LINES_PER_FRAME) >= 1u) && ((MNT_LINES_PER_FRAME) <= (LNP_MAINT_RSP_DEPTH)), prm_MNT_LINES_PER_FRAME);
+AZOS_STATIC_ASSERT((MNT_RIG_NONE) >= (0xFF), prm_MNT_RIG_NONE);
 
 #endif /* FCS_MAINT_PARAMS_H */

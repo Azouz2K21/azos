@@ -369,6 +369,19 @@ static const prm_row_t k_param_rows[] = {
     { "FLR_DETAIL_SCALE", (double)(FLR_DETAIL_SCALE), 256.0, 256.0, 256.0, 0 },
     { "FLR_OCC_SCALE", (double)(FLR_OCC_SCALE), 8388608.0, 8388608.0, 8388608.0, 0 },
     { "FLR_OCC_MAX", (double)(FLR_OCC_MAX), 255.0, 255.0, 255.0, 0 },
+    { "HLT_HYD_LOW_BAR", (double)(HLT_HYD_LOW_BAR), 100.0, 0.0, 1.0e308, 1 },
+    { "HLT_HYD_DRIVEN_NR", (double)(HLT_HYD_DRIVEN_NR), 60.0, 0.0, 120.0, 1 },
+    { "HLT_BUS_LOW_V", (double)(HLT_BUS_LOW_V), 24.0, 0.0, 1.0e308, 1 },
+    { "HLT_NR_LOW", (double)(HLT_NR_LOW), 95.0, 0.0, 108.0, 1 },
+    { "HLT_NR_HIGH", (double)(HLT_NR_HIGH), 108.0, 100.0, 120.0, 1 },
+    { "HLT_ACT_TRACK_ERR", (double)(HLT_ACT_TRACK_ERR), 0.15000000596046448, 0.0, 2.0, 1 },
+    { "HLT_PERSIST_HYD", (double)(HLT_PERSIST_HYD), 16.0, 1.0, 65535.0, 0 },
+    { "HLT_PERSIST_POWER", (double)(HLT_PERSIST_POWER), 16.0, 1.0, 65535.0, 0 },
+    { "HLT_PERSIST_NR_LOW", (double)(HLT_PERSIST_NR_LOW), 40.0, 1.0, 65535.0, 0 },
+    { "HLT_PERSIST_NR_HIGH", (double)(HLT_PERSIST_NR_HIGH), 16.0, 1.0, 65535.0, 0 },
+    { "HLT_PERSIST_ACT", (double)(HLT_PERSIST_ACT), 40.0, 1.0, 65535.0, 0 },
+    { "HLT_GROUP_DETAIL", (double)(HLT_GROUP_DETAIL), 16.0, 4.0, 64.0, 0 },
+    { "HLT_SCRUB_WORDS", (double)(HLT_SCRUB_WORDS), 16.0, 1.0, 4294967295.0, 0 },
     { "LNP_P0_TICKS", (double)(LNP_P0_TICKS), 31.0, 0.0, 1023.0, 0 },
     { "LNP_P1_TICKS", (double)(LNP_P1_TICKS), 96.0, 0.0, 1023.0, 0 },
     { "LNP_P2_TICKS", (double)(LNP_P2_TICKS), 384.0, 0.0, 1023.0, 0 },
@@ -423,6 +436,7 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_DETAIL_ANY", (double)(FCS_DETAIL_ANY), 255.0, 0.0, 4294967295.0, 0 },
     { "MNT_STATUS_FAULT_LINES", (double)(MNT_STATUS_FAULT_LINES), 44.0, 1.0, 255.0, 0 },
     { "MNT_LINES_PER_FRAME", (double)(MNT_LINES_PER_FRAME), 8.0, 1.0, 48.0, 0 },
+    { "MNT_RIG_NONE", (double)(MNT_RIG_NONE), 255.0, 255.0, 255.0, 0 },
     { "MOD_FWD_ENTER", (double)(MOD_FWD_ENTER), 15.0, 10.0, 1.0e308, 1 },
     { "MOD_FWD_EXIT", (double)(MOD_FWD_EXIT), 10.0, 0.0, 1.0e308, 1 },
     { "MOD_LOW_HEIGHT", (double)(MOD_LOW_HEIGHT), 3.0, 0.0, 1.0e308, 1 },
@@ -2127,6 +2141,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2071u
+#define PRM_ROWS 2085u
 
 #endif /* PARAMS_TABLE_H */

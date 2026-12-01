@@ -14,24 +14,16 @@
 
 #define AZOS_FILE_ID AZOS_FILE_FCS_HEALTH
 
-#define HYD_LOW_BAR 100.0f      /**< Hydraulic pressure below which a driven system is low. */
-#define HYD_DRIVEN_NR 60.0f     /**< Rotor speed at which the gearbox pumps are driven, %. */
-#define BUS_LOW_V 24.0f         /**< Lowest acceptable bus voltage. */
-#define NR_LOW 95.0f            /**< Rotor speed low warning in flight, %. */
-#define NR_HIGH 108.0f          /**< Rotor speed high warning, %. */
-#define ACT_TRACK_ERR 0.15f     /**< Servo tracking error that counts as a fault. */
-
 /** Persistence counter indices (80 Hz). */
 enum {
     PS_HYD1 = 0, PS_HYD2, PS_POWER, PS_NR_LOW, PS_NR_HIGH, PS_ACT0, PS_ACT1, PS_ACT2, PS_ACT3,
     PS_COUNT
 };
 
-/** Persistence limits, half-rate frames of 12.5 ms (0.2 s or 0.5 s). */
+/** Persistence limits, half-rate frames of 12.5 ms (fcs_health_params.h). */
 static const azos_u16 k_persist[PS_COUNT] = {
-    FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(500u),
-    FCS_HALF_FRAMES(200u), FCS_HALF_FRAMES(500u), FCS_HALF_FRAMES(500u), FCS_HALF_FRAMES(500u),
-    FCS_HALF_FRAMES(500u)
+    HLT_PERSIST_HYD, HLT_PERSIST_HYD, HLT_PERSIST_POWER, HLT_PERSIST_NR_LOW, HLT_PERSIST_NR_HIGH,
+    HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT
 };
 
 /**
@@ -59,7 +51,7 @@ void fcs_p2_init(void *arg, azos_start_t start)
 
     (void)memset(p2, 0, sizeof(*p2));
     p2->os = l->os;
-    p2->rig_act = 0xFFu;
+    p2->rig_act = MNT_RIG_NONE;
     if ((start == AZOS_START_WARM) && ((pbit == BIT_PASS) || (pbit == BIT_FAIL))) {
         p2->pbit = pbit;
         p2->reset_count = resets;
@@ -294,7 +286,7 @@ static azos_bool fault_active(const fcs_p2_t *p2, fcs_fault_t code, azos_u8 deta
     azos_u8 i;
     for (i = 0u; i < p2->n_faults; i++) {
         const fcs_fault_entry_t *f = &p2->faults[i];
-        if (f->active && (f->code == (azos_u16)code) && ((detail == 0xFFu) || (f->detail == detail))) {
+        if (f->active && (f->code == (azos_u16)code) && ((detail == FCS_DETAIL_ANY) || (f->detail == detail))) {
             a = true;
         }
     }
@@ -312,7 +304,7 @@ static azos_bool fault_active(const fcs_p2_t *p2, fcs_fault_t code, azos_u8 deta
 static azos_bool persist(fcs_p2_t *p2, azos_u8 idx, azos_bool cond)
 {
     if (cond) {
-        if (p2->persist[idx] < 0xFFFFu) {
+        if (p2->persist[idx] < AZOS_U16_MAX) {
             p2->persist[idx]++;
         }
     } else {
@@ -431,13 +423,13 @@ static void ccdl_faults(fcs_p2_t *p2, const msg_fcs_status_t *s)
  *      and lane while the status reports the lane's group invalid for its persistence time, and
  *      report the conditioning and navigation detections with fcs_cond_cbit.
  * @llr LLR-FCS-HLT-009 With servo positions valid, a lane engaged, hydraulic pressure available
- *      and neither rigging nor IBIT active, a servo tracking error above ACT_TRACK_ERR for 0.5 s
+ *      and neither rigging nor IBIT active, a servo tracking error above HLT_ACT_TRACK_ERR for 0.5 s
  *      shall set the actuator fault of that servo.
- * @llr LLR-FCS-HLT-010 With the rotor above HYD_DRIVEN_NR, a hydraulic system below
- *      HYD_LOW_BAR for 0.2 s shall set its fault; a bus below BUS_LOW_V for 0.2 s shall set the
+ * @llr LLR-FCS-HLT-010 With the rotor above HLT_HYD_DRIVEN_NR, a hydraulic system below
+ *      HLT_HYD_LOW_BAR for 0.2 s shall set its fault; a bus below HLT_BUS_LOW_V for 0.2 s shall set the
  *      power fault.
- * @llr LLR-FCS-HLT-011 Airborne, rotor speed below NR_LOW for 0.5 s shall set the rotor-low
- *      fault; rotor speed above NR_HIGH for 0.2 s shall set the rotor-high fault.
+ * @llr LLR-FCS-HLT-011 Airborne, rotor speed below HLT_NR_LOW for 0.5 s shall set the rotor-low
+ *      fault; rotor speed above HLT_NR_HIGH for 0.2 s shall set the rotor-high fault.
  * @llr LLR-FCS-HLT-012 The sensed law DEGRADED or DIRECT shall set the matching law fault.
  * @llr LLR-FCS-HLT-013 With engine status available, the engine failure, start abort,
  *      over-temperature, over-torque and N1 exceedance indications shall set the matching
@@ -467,18 +459,18 @@ void fcs_proc_cbit(void *arg)
                                      NULL, NULL) == AZOS_OK);
     if (p2->fcs_ok) {
         azos_f32 hyd_max = (s->hyd[0] > s->hyd[1]) ? s->hyd[0] : s->hyd[1];
-        azos_bool driven = (s->nr > HYD_DRIVEN_NR);
+        azos_bool driven = (s->nr > HLT_HYD_DRIVEN_NR);
         for (g = 0u; g < (azos_u8)SG_COUNT; g++) {
             for (j = 0u; j < HAL_LANES; j++) {
                 azos_u8 bit = (azos_u8)(1u << j);
-                FCS_FAULT_IF(p2, FLT_SENSOR, (azos_u8)((g * 16u) + j), (s->sens_failed[g] & bit) != 0u);
-                FCS_FAULT_IF(p2, FLT_SENSOR_INVALID, (azos_u8)((g * 16u) + j),
+                FCS_FAULT_IF(p2, FLT_SENSOR, (azos_u8)((g * HLT_GROUP_DETAIL) + j), (s->sens_failed[g] & bit) != 0u);
+                FCS_FAULT_IF(p2, FLT_SENSOR_INVALID, (azos_u8)((g * HLT_GROUP_DETAIL) + j),
                               (s->sens_invalid[g] & bit) != 0u);
             }
         }
         for (g = 0u; g < (azos_u8)IN_COUNT; g++) {
             for (j = 0u; j < HAL_LANES; j++) {
-                FCS_FAULT_IF(p2, FLT_INPUT, (azos_u8)((g * 16u) + j),
+                FCS_FAULT_IF(p2, FLT_INPUT, (azos_u8)((g * HLT_GROUP_DETAIL) + j),
                               (s->in_failed[g] & (azos_u8)(1u << j)) != 0u);
             }
         }
@@ -493,16 +485,16 @@ void fcs_proc_cbit(void *arg)
         FCS_FAULT_IF(p2, FLT_LANE_MISCOMPARE, l->lane, s->own_miscompare);
         fcs_cond_cbit(p2, s, l->lane);
         for (a = 0u; a < HAL_ACTS; a++) {
-            azos_bool watch = s->lvdt_ok && (s->engaged != 0u) && (hyd_max > HYD_LOW_BAR) &&
+            azos_bool watch = s->lvdt_ok && (s->engaged != 0u) && (hyd_max > HLT_HYD_LOW_BAR) &&
                          !p2->rig_active && !p2->ibit_drive;
-            azos_bool bad = persist(p2, (azos_u8)(PS_ACT0 + a), watch && (fcs_absf(s->act_err[a]) > ACT_TRACK_ERR));
+            azos_bool bad = persist(p2, (azos_u8)(PS_ACT0 + a), watch && (fcs_absf(s->act_err[a]) > HLT_ACT_TRACK_ERR));
             FCS_FAULT_IF(p2, FLT_ACT_TRACK, a, bad);
         }
-        FCS_FAULT_IF(p2, FLT_HYD_LOW, 0u, persist(p2, PS_HYD1, driven && (s->hyd[0] < HYD_LOW_BAR)));
-        FCS_FAULT_IF(p2, FLT_HYD_LOW, 1u, persist(p2, PS_HYD2, driven && (s->hyd[1] < HYD_LOW_BAR)));
-        FCS_FAULT_IF(p2, FLT_POWER_LOW, 0u, persist(p2, PS_POWER, s->bus_volts < BUS_LOW_V));
-        FCS_FAULT_IF(p2, FLT_NR_LOW, 0u, persist(p2, PS_NR_LOW, !s->on_ground && (s->nr < NR_LOW)));
-        FCS_FAULT_IF(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > NR_HIGH));
+        FCS_FAULT_IF(p2, FLT_HYD_LOW, 0u, persist(p2, PS_HYD1, driven && (s->hyd[0] < HLT_HYD_LOW_BAR)));
+        FCS_FAULT_IF(p2, FLT_HYD_LOW, 1u, persist(p2, PS_HYD2, driven && (s->hyd[1] < HLT_HYD_LOW_BAR)));
+        FCS_FAULT_IF(p2, FLT_POWER_LOW, 0u, persist(p2, PS_POWER, s->bus_volts < HLT_BUS_LOW_V));
+        FCS_FAULT_IF(p2, FLT_NR_LOW, 0u, persist(p2, PS_NR_LOW, !s->on_ground && (s->nr < HLT_NR_LOW)));
+        FCS_FAULT_IF(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > HLT_NR_HIGH));
         FCS_FAULT_IF(p2, FLT_LAW_DEGRADED, 0u, s->law == (azos_u8)LAW_DEGRADED);
         FCS_FAULT_IF(p2, FLT_LAW_DIRECT, 0u, s->law == (azos_u8)LAW_DIRECT);
         FCS_FAULT_IF(p2, FLT_CUE_WRITE, l->lane, (s->cue_fault & CUE_FLT_WRITE) != 0u);
@@ -592,8 +584,8 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
                                          (e->state[0] == (azos_u8)ENG_FAILED));
     cond[CAS_ENG2_FAIL] = p2->eng_ok && (e->failed[1] || e->relight[1] ||
                                          (e->state[1] == (azos_u8)ENG_FAILED));
-    cond[CAS_ROTOR_LOW] = fault_active(p2, FLT_NR_LOW, 0xFFu);
-    cond[CAS_ROTOR_HIGH] = fault_active(p2, FLT_NR_HIGH, 0xFFu);
+    cond[CAS_ROTOR_LOW] = fault_active(p2, FLT_NR_LOW, FCS_DETAIL_ANY);
+    cond[CAS_ROTOR_HIGH] = fault_active(p2, FLT_NR_HIGH, FCS_DETAIL_ANY);
     cond[CAS_FCS_DIRECT] = p2->fcs_ok && (s->law_active == (azos_u8)LAW_DIRECT);
     cond[CAS_DUAL_ENG_OUT] = airborne && p2->eng_ok && !fly0 && !fly1;
     cond[CAS_FCS_DEGRADED] = p2->fcs_ok && (s->law_active == (azos_u8)LAW_DEGRADED);
@@ -611,12 +603,12 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_ENG2_OVERTEMP] = fault_active(p2, FLT_ENG_OVERTEMP, 1u);
     cond[CAS_ENG1_OVERTQ] = fault_active(p2, FLT_ENG_OVERTORQUE, 0u);
     cond[CAS_ENG2_OVERTQ] = fault_active(p2, FLT_ENG_OVERTORQUE, 1u);
-    cond[CAS_ACT_FAIL] = fault_active(p2, FLT_ACT_TRACK, 0xFFu);
+    cond[CAS_ACT_FAIL] = fault_active(p2, FLT_ACT_TRACK, FCS_DETAIL_ANY);
     cond[CAS_AHRS_FAIL] = p2->fcs_ok && !s->group_ok[SG_AHRS];
     cond[CAS_IMU_FAIL] = p2->fcs_ok && !s->group_ok[SG_IMU];
     cond[CAS_ENG1_START_ABORT] = p2->eng_ok && e->abort[0];
     cond[CAS_ENG2_START_ABORT] = p2->eng_ok && e->abort[1];
-    cond[CAS_POWER] = fault_active(p2, FLT_POWER_LOW, 0xFFu);
+    cond[CAS_POWER] = fault_active(p2, FLT_POWER_LOW, FCS_DETAIL_ANY);
     cond[CAS_GNSS_FAIL] = p2->fcs_ok && !s->group_ok[SG_GNSS];
     cond[CAS_RADALT_FAIL] = p2->fcs_ok && !s->group_ok[SG_RADALT];
     cond[CAS_AIR_FAIL] = p2->fcs_ok && !s->group_ok[SG_AIR];
@@ -763,16 +755,13 @@ void fcs_proc_faults(void *arg)
     t.ibit = (azos_u8)p2->ibit;
     t.ibit_progress = p2->ibit_progress;
     t.maint_active = p2->maint ? 1u : 0u;
-    t.rig_act = p2->rig_active ? p2->rig_act : 0xFFu;
+    t.rig_act = p2->rig_active ? p2->rig_act : MNT_RIG_NONE;
     t.rig_pos = p2->rig_pos;
     t.health = (azos_u8)p2->health;
     t.faults_logged = p2->log_count;
     t.faults_active = active;
     (void)azos_sampling_write(l->os, PORT_TLM_HEALTH, &t, (azos_u16)sizeof(t));
 }
-
-/** Words of the background RAM test region. */
-#define SCRUB_WORDS 16u
 
 /**
  * @brief Read one word of the background test region.
@@ -815,7 +804,7 @@ azos_bool fcs_slack_health(void *arg)
         azos_mem_access_t m = { scrub_read, scrub_write, NULL };
         azos_s32 r;
         m.ctx = p2->scrub;
-        r = azos_ram_test(&m, SCRUB_WORDS);
+        r = azos_ram_test(&m, HLT_SCRUB_WORDS);
         if (r != -1) {
             azos_hm_report(l->os, AZOS_ERR_HARDWARE, (azos_u32)r);
         }
