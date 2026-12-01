@@ -19,6 +19,8 @@ low-level requirements as Doxygen tags on every function, tests tagged with what
 verify, and a traceability tool that ties them together. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
+How it works, with a glossary of every term and variable, is explained in
+[docs/design/README.md](docs/design/README.md).
 
 > **Demonstration project.** AZOS has not been reviewed by a certification authority, its
 > tools are not qualified, and it must not be used to fly anything real.
