@@ -207,13 +207,15 @@ static void t_arinc825(void)
     UT_EQ(d[0], 0xA1);
     UT_EQ(d[1], 0xB2);
     UT_EQ(can_get_u16(d), 0xA1B2);
-    /* pack and unpack the MCE fast status within one LSB */
+    /* pack and unpack the MCE statuses within one LSB (status 1 positions, status 2 current) */
     bus_can_pack(BC_ACT_STS1, v, 0x10u, d);
     UT_EQ(d[1] & 0xF0u, 0x10);
     bus_can_unpack(BC_ACT_STS1, d, u);
     UT_NEAR(u[0], v[0], bus_can_defs[BC_ACT_STS1].f[0].lsb);
     UT_NEAR(u[1], v[1], bus_can_defs[BC_ACT_STS1].f[1].lsb);
-    UT_NEAR(u[2], v[2], bus_can_defs[BC_ACT_STS1].f[2].lsb);
+    bus_can_pack(BC_ACT_STS2, v, 0u, d);
+    bus_can_unpack(BC_ACT_STS2, d, u);
+    UT_NEAR(u[2], v[2], bus_can_defs[BC_ACT_STS2].f[2].lsb);
     /* unsigned fields saturate at zero */
     v[0] = -5.0f;
     bus_can_pack(BC_ENG_DAT1, v, 0u, d);

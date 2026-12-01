@@ -179,7 +179,7 @@ typedef struct {
     fcs_bit_status_t pbit;             /**< Power-up BIT status. */
     uint8_t pbit_step;                 /**< Current step. */
     uint16_t pbit_timer;               /**< Frames in the step. */
-    uint8_t pbit_fault;                /**< First failing check. */
+    azos_u16 pbit_fault;               /**< First failing check (fcs_fault_t). */
     /* IBIT */
     fcs_bit_status_t ibit;             /**< Initiated BIT status. */
     uint8_t ibit_step;                 /**< Current step. */

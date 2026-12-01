@@ -395,7 +395,10 @@ static void node_receive(world_t *w, uint8_t lane, const can_frame_t *f, uint64_
     }
 }
 
-/** Engage interlock of the MCE bus interfaces and the EIU commands, into the lane's registers. */
+/** Engage interlock of the MCE bus interfaces and the EIU commands, into the lane's registers.
+ *  The lane's ENGAGE output reaches its relay only while every one of its four MCE bus
+ *  interfaces receives fresh servo commands (a lane that loses CAN-A drops its own drive); a
+ *  channel the lane commands to standby (the per-channel engage flag) does not open the loop. */
 static void node_outputs(world_t *w, uint8_t lane)
 {
     hal_sitl_io_t *io = &w->lane[lane].io;
@@ -404,7 +407,7 @@ static void node_outputs(world_t *w, uint8_t lane)
     uint8_t a, e;
     for (a = 0; a < HAL_ACTS; a++) {
         const dev_mce_if_t *m = &c->mce[a];
-        all = all && m->have && m->engage && dev_cmd_fresh(w->us, m->cmd_us);
+        all = all && m->have && dev_cmd_fresh(w->us, m->cmd_us);
         io->act_cmd.pos[a] = m->pos;
     }
     io->act_cmd.engage = all && ((io->hw.dout & BP_DOUT_ENGAGE) != 0u);

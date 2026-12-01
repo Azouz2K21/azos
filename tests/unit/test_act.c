@@ -193,13 +193,13 @@ static void t_act_mce_protocol(void)
         UT_EQ(mce_icd_sts1_decode(d, &sb), (d[BP_E2E_CTR_BYTE] & BP_F_ACT_LVDT_OK) != 0u);
         UT_NEAR(sb.pos, s.pos, BP_SCALE_POS);
         UT_NEAR(sb.cmd, s.cmd, BP_SCALE_POS);
-        UT_NEAR(sb.current, s.current, BP_SCALE_CUR);
         mce_icd_sts2_encode(&s, d);
         mce_icd_sts2_decode(d, &sb);
         UT_EQ(sb.state, s.state);
         UT_EQ(sb.disc, s.disc);
         UT_EQ(sb.xalive, s.xalive);
         UT_EQ(sb.bit, s.bit);
+        UT_NEAR(sb.current, s.current, BP_SCALE_CUR);
     }
     {
         /* a position beyond BP_MCE_CMD_RANGE decodes but is refused */

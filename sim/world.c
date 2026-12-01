@@ -509,6 +509,10 @@ bool world_start(world_t *w, const heli_start_t *s)
         w->hin.mass = keep.mass;
         w->hin.terrain = keep.terrain;
     }
+    for (i = 0; i < HELI_ENGINES; i++) {
+        w->hin.wf[i] = heli_trim_wf(w->heli.eng[i].n1, &w->hin);
+        w->hin.fuel_valve[i] = w->heli.eng[i].lit;
+    }
     drivetrain_start(&w->dt, &w->heli, &w->hin);
     memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
     memset(w->eng_flameout, 0, sizeof(w->eng_flameout));
@@ -533,10 +537,6 @@ bool world_start(world_t *w, const heli_start_t *s)
         w->ck.sel_spd = (s->speed > 10.0) ? s->speed : 20.0;
         w->hold = true;
         w->hold_until_ms = w->ms + 8000u;
-    }
-    for (i = 0; i < HELI_ENGINES; i++) {
-        w->hin.wf[i] = heli_trim_wf(w->heli.eng[i].n1, &w->hin);
-        w->hin.fuel_valve[i] = w->heli.eng[i].lit;
     }
     for (i = 0; i < HELI_ACTS; i++) {
         w->hin.act_cmd[i] = w->heli.act[i];

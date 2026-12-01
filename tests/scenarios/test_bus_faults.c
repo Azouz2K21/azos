@@ -212,7 +212,9 @@ static const bus_case_t k_cases[] = {
     /* CAN-A / ARINC 825: the lane's MCE channels (servo commands, MCE status) */
     { "bus can B ber 0.001", 4.0, BP_FLT_CAN_BUSERR, SELF, NO_CBIT, 0u, NO_GROUP, false },
     { "bus can B drop 0.5", 4.0, BP_FLT_CAN_E2E_LOST, SELF, BP_CB_CAN_E2E, BP_FLT_CB_CAN_E2E, NO_GROUP, false },
-    { "bus can B babble", 4.0, BP_FLT_CAN_ID, SELF, BP_CB_CAN_LOAD, BP_FLT_CB_CAN_LOAD, NO_GROUP, false },
+    /* CAN-A carries about 22 % in the hover: a node winning 75 % of the arbitrations takes it above
+       the 70 % CBIT limit (the default 50 % only doubles it) */
+    { "bus can B babble 0.75", 4.0, BP_FLT_CAN_ID, SELF, BP_CB_CAN_LOAD, BP_FLT_CB_CAN_LOAD, NO_GROUP, false },
     { "bus can B stuck", 4.0, BP_FLT_CAN_E2E_REP, SELF, BP_CB_CAN_E2E, BP_FLT_CB_CAN_E2E, SG_LVDT, false },
     { "bus can B crc", 4.0, BP_FLT_CAN_E2E_CRC, SELF, BP_CB_CAN_E2E, BP_FLT_CB_CAN_E2E, SG_LVDT, false },
     { "bus can B rci", 4.0, BP_FLT_CAN_RCI, SELF, BP_CB_CAN_REFRESH, BP_FLT_CB_CAN_REFRESH, SG_LVDT, false },
@@ -327,16 +329,24 @@ static void reseal(uint8_t *b, uint16_t len)
     b[len - 1u] = (uint8_t)(c >> 24);
 }
 
-/** Lane A's CCDL receiver gets one well-framed HDLC frame from lane B carrying this message,
- *  between two of B's own frames. */
+/** Lane A's CCDL receiver gets a well-framed HDLC frame from lane B carrying this message,
+ *  queued right behind B's own frames of a minor frame (still in lane A's receive FIFO), so that
+ *  it is the latest one when lane A reads the link; repeated at B's next frames (at most 3 times)
+ *  until lane A has rejected it. */
 static void inject_to_a(uint8_t ch, const uint8_t *msg, uint16_t len)
 {
     uint8_t wire[BP_HDLC_WIRE_MAX];
     uint16_t n = hdlc_encode((uint8_t)(BP_HDLC_ADDR_BASE + LANE_B), ch, msg, len, wire, (uint16_t)sizeof(wire));
     uint16_t i;
-    int k;
-    for (k = 0; (k < 100) && (W.lane[LANE_B].io.hw.ccdl_tx.n != 0u); k++) run(1.0 / WORLD_STEPS_PER_S);
-    for (i = 0; i < n; i++) (void)hal_sitl_fifo_push(&W.lane[0].io.hw.ccdl_rx[LANE_B], wire[i]);
+    int k, t;
+    for (t = 0; (t < 3) && (W.lane[0].fcs.p0.ccdl_rej[LANE_B][ch] == 0u); t++) {
+        run(1.0 / WORLD_STEPS_PER_S);
+        for (k = 0; (k < 100) && (W.lane[0].io.hw.ccdl_rx[LANE_B].n == 0u); k++) run(1.0 / WORLD_STEPS_PER_S);
+        for (i = 0; i < n; i++) (void)hal_sitl_fifo_push(&W.lane[0].io.hw.ccdl_rx[LANE_B], wire[i]);
+        for (k = 0; (k < (int)(AZOS_MINOR_US / WORLD_STEP_US)) && (W.lane[0].fcs.p0.ccdl_rej[LANE_B][ch] == 0u); k++) {
+            run(1.0 / WORLD_STEPS_PER_S);
+        }
+    }
 }
 
 /* Messages that pass the link's frame check but not the lanes' message checks: each check has its
@@ -444,7 +454,12 @@ static void b_fault_log_records(void)
         UT_ASSERT(strstr(mon, "\"type\":\"bus\"") != NULL);
         UT_ASSERT(strstr(mon, "A429 parity") != NULL);
         UT_ASSERT(strstr(mon, "pressure altitude") != NULL);
-        UT_ASSERT(strstr(mon, "MCE fast status") != NULL);
+        UT_ASSERT(strstr(mon, "MCE status 1") != NULL);
+        /* both CAN controllers and the status of every label and message */
+        UT_ASSERT(strstr(mon, "\"name\":\"CAN-B\"") != NULL);
+        UT_ASSERT(strstr(mon, "\"msgs\":[[\"ahrs\",\"324\"") != NULL);
+        UT_ASSERT(strstr(mon, "\"engine data 3, ENG 2\",\"rx\"") != NULL);
+        UT_ASSERT(strstr(mon, "\"route segment\",\"rx\"") != NULL);
     }
     UT_ASSERT(sim_command(&W, "bus watch off"));
     UT_EQ(busmon_json(&W, buf, sizeof(buf)), 0);

@@ -352,7 +352,7 @@
 #define BP_MCE_CMD_RANGE 1.05f      /**< An MCE rejects a decoded position command beyond this, normalised. */
 #define BP_MCE_F_POS 0u             /**< MCE field index: position (command, status 1 LVDT). */
 #define BP_MCE_F_CMD 1u             /**< MCE field index: status 1 command echo. */
-#define BP_MCE_F_CUR 2u             /**< MCE field index: status 1 current. */
+#define BP_MCE_F_CUR 2u             /**< MCE field index: status 2 current. */
 #define BP_MCE_F_BIT 0u             /**< MCE field index: status 2 BIT word. */
 #define BP_MCE_F_LINK 1u            /**< MCE field index: status 2 link word. */
 #define BP_F_ENG_STARTER 0x10u      /**< Engine command: starter. */

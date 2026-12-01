@@ -674,56 +674,69 @@ static void s_ap_cruise_sideslip(void)
 }
 
 /**
- * Cross-lane equalisation in flight: lane B's active leg is upset (as by a memory upset) and it
- * takes the leg of lanes A and C after FMS_EQ_MS, with no alert. Held upset, A and C report FMS
- * DISAGREE naming lane B (fault and caution), which clears once the upset ends.
+ * Cross-lane equalisation in flight: lane B's active leg is upset (as by a memory upset) while the
+ * FMS steers, and B takes the leg of lanes A and C back after FMS_EQ_MS, with no alert. Then, with
+ * the FMS no longer steering (pilot override, mission state kept), B's leg is held upset and its
+ * equalisation held off: after FMS_DISAGREE_MS lanes A and C report FMS DISAGREE naming lane B and
+ * B names A and C (fault and caution); everything clears once the upset ends.
  * @verifies HLR-FCS-212 HLR-FCS-213 LLR-FCS-FMS-071 LLR-FCS-CTL-602 LLR-FCS-CAS-603
  */
 static void s_fms_equalisation(void)
 {
     fcs_fms_t *b = &W.lane[1].fcs.p0.fms;
     const uint8_t lane_b = 1u << 1;
+    const uint8_t lanes_ac = (1u << 0) | (1u << 2);
     uint8_t wrong;
     int i, k;
     world_init(&W, "");
-    UT_ASSERT(sim_command(&W, "env elev 9"));
-    UT_ASSERT(sim_command(&W, "start ground_run hdg=90"));
-    commands("route clear;route add -1500 6000 300 50 flyby;route add -5045 12364 300 50 flyby;"
-             "route add -4370 15287 3 30 land;route activate");
+    UT_ASSERT(sim_command(&W, "start air n=0 e=0 height=300 hdg=90 speed=50"));
+    UT_ASSERT(sim_command(&W, "route load 0,4000,300,50,flyby 3000,9000,300,50,flyby 3000,14000,0,30,land"));
     run(2.0);
-    UT_EQ(fms(0)->stat, ROUTE_OK);
     engage();
-    run(40.0);
-    UT_ASSERT(fms(0)->started);
+    run(10.0);
     for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT((ap(i) & AP_FMS) != 0u);
         UT_EQ(fms(i)->to, fms(0)->to);
         UT_EQ(fms(i)->phase, fms(0)->phase);
         UT_EQ(fms(i)->eq_count, 0);
         UT_ASSERT(!fault_seen(i, FLT_FMS_DISAGREE));
     }
-    wrong = (uint8_t)((fms(0)->to == 0u) ? 1u : 0u);
+    /* one upset while the FMS steers: B is equalised within FMS_EQ_MS plus a step */
+    wrong = (uint8_t)(fms(0)->to + 1u);
     b->to = wrong;
     run(0.4);
     UT_EQ(fms(1)->to, fms(0)->to);
     UT_EQ(fms(1)->phase, fms(0)->phase);
     UT_EQ(fms(1)->eq_count, 1);
     UT_EQ(fms(0)->eq_count, 0);
+    UT_EQ(fms(2)->eq_count, 0);
     for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(!fault_seen(i, FLT_FMS_DISAGREE));
-    /* held upset for 1.5 s */
+    UT_ASSERT(all_engaged());
+    /* the pilot takes over: the FMS stops steering and keeps its mission state */
+    UT_ASSERT(sim_command(&W, "in 0 0.4 0.5 0"));
+    run(1.0);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
+    run(0.5);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT((ap(i) & AP_FMS) == 0u);
+    /* B's leg held upset and its equalisation held off for 1.5 s */
     for (k = 0; k < (int)(1.5 * WORLD_STEPS_PER_S); k++) {
         b->to = wrong;
+        b->eq_timer = 0u;
         run(1.0 / WORLD_STEPS_PER_S);
     }
     UT_ASSERT(fault_on(0, FLT_FMS_DISAGREE, lane_b));
     UT_ASSERT(fault_on(2, FLT_FMS_DISAGREE, lane_b));
+    UT_ASSERT(fault_on(1, FLT_FMS_DISAGREE, lanes_ac));
     UT_ASSERT(has_cas(0, CAS_FMS_DISAGREE));
     UT_ASSERT(all_engaged());
     UT_ASSERT(!W.heli.crashed);
+    /* the upset ends: B is equalised and the fault and the caution clear */
     run(1.0);
     for (i = 0; i < (int)HAL_LANES; i++) {
         UT_ASSERT(!fault_on(i, FLT_FMS_DISAGREE, 0xFFu));
         UT_EQ(fms(i)->to, fms(0)->to);
     }
+    UT_EQ(fms(1)->eq_count, 2);
     UT_ASSERT(!has_cas(0, CAS_FMS_DISAGREE));
     UT_ASSERT(all_engaged());
 }

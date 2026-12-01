@@ -268,6 +268,7 @@ Names for the BIT tab (`sim/bit_json.c`):
 
 - `fcs_faults`: code and name of every FCS fault code the flight software names
   (`fcs_fault_name`, the names of the maintenance fault log). Codes without a name are left out.
+  FCS fault codes are 16-bit (codes 300 and above exist); codes below 512 are listed.
 - `bus_tests`: the bus CBIT tests by `id`, as in `bus_cbit`.
 
 ### BIT view: `bit` in `status`
@@ -298,7 +299,7 @@ tracks it after every step; counts are since the simulator started.
   (PASS or FAIL) seen; `fails`: of them FAIL; `t`: time of the last result, `null` for none.
 - `cbit`: releases of the flight software's CBIT process (partition P2) in this boot, and the
   time of the last one.
-- `faults`: every FCS fault (code and detail, as in the maintenance fault log) seen since the
+- `faults`: every FCS fault (16-bit code and detail, as in the maintenance fault log) seen since the
   simulator started. `active`: now; `logged`: queued for the lane's NVM fault log in this boot;
   `n`: activations seen; `t`: the last one. A fault set and cleared within one frame counts once,
   when it is first logged.

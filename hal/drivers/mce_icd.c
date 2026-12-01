@@ -50,9 +50,9 @@ azos_bool mce_icd_cmd_decode(const azos_u8 data[BP_CAN_DATA_MAX], hal_mce_cmd_t 
 /**
  * @brief Payload of an MCE status 1 frame.
  *
- * @llr LLR-HAL-MCE-003 mce_icd_sts1_encode shall pack the LVDT position, the position command
- *      received and the current as fields 0, 1 and 2 of the status 1 entry with flag
- *      BP_F_ACT_LVDT_OK when the LVDT is valid.
+ * @llr LLR-HAL-MCE-003 mce_icd_sts1_encode shall pack the LVDT position and the position command
+ *      received as fields 0 and 1 of the status 1 entry with flag BP_F_ACT_LVDT_OK when the LVDT
+ *      is valid.
  * @trace HLR-HAL-062
  */
 void mce_icd_sts1_encode(const hal_mce_status_t *s, azos_bool lvdt_ok, azos_u8 data[BP_CAN_DATA_MAX])
@@ -60,15 +60,14 @@ void mce_icd_sts1_encode(const hal_mce_status_t *s, azos_bool lvdt_ok, azos_u8 d
     azos_f32 v[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
     v[BP_MCE_F_POS] = s->pos;
     v[BP_MCE_F_CMD] = s->cmd;
-    v[BP_MCE_F_CUR] = s->current;
     bus_can_pack((azos_u8)BC_ACT_STS1, v, lvdt_ok ? (azos_u8)BP_F_ACT_LVDT_OK : 0u, data);
 }
 
 /**
  * @brief Status fields of an MCE status 1 payload.
  *
- * @llr LLR-HAL-MCE-004 mce_icd_sts1_decode shall give the LVDT position, position command and
- *      current of fields 0, 1 and 2 and return whether the LVDT-valid flag is set.
+ * @llr LLR-HAL-MCE-004 mce_icd_sts1_decode shall give the LVDT position and position command of
+ *      fields 0 and 1 and return whether the LVDT-valid flag is set.
  * @trace HLR-HAL-062
  */
 azos_bool mce_icd_sts1_decode(const azos_u8 data[BP_CAN_DATA_MAX], hal_mce_status_t *s)
@@ -77,7 +76,6 @@ azos_bool mce_icd_sts1_decode(const azos_u8 data[BP_CAN_DATA_MAX], hal_mce_statu
     bus_can_unpack((azos_u8)BC_ACT_STS1, data, v);
     s->pos = v[BP_MCE_F_POS];
     s->cmd = v[BP_MCE_F_CMD];
-    s->current = v[BP_MCE_F_CUR];
     return (data[BP_E2E_CTR_BYTE] & BP_F_ACT_LVDT_OK) != 0u;
 }
 
@@ -85,8 +83,10 @@ azos_bool mce_icd_sts1_decode(const azos_u8 data[BP_CAN_DATA_MAX], hal_mce_statu
  * @brief Payload of an MCE status 2 frame.
  *
  * @llr LLR-HAL-MCE-005 mce_icd_sts2_encode shall put the discretes (BP_MCE_DISC_MASK) in the flag
- *      nibble, the BIT word (bits 0-15) in field 0 and the link bits (BP_MCE_XALIVE_MASK) with the
- *      state at BP_MCE_STATE_SHIFT in field 1 of the status 2 entry.
+ *      nibble, the BIT word (bits 0-15) in field 0, the link bits (BP_MCE_XALIVE_MASK) with the
+ *      state at BP_MCE_STATE_SHIFT in field 1 and the current in field 2 of the status 2 entry.
+ *      The current travels in the later status so that the force-fight monitor sees it as late
+ *      in the frame as possible.
  * @trace HLR-HAL-062
  */
 void mce_icd_sts2_encode(const hal_mce_status_t *s, azos_u8 data[BP_CAN_DATA_MAX])
@@ -96,14 +96,15 @@ void mce_icd_sts2_encode(const hal_mce_status_t *s, azos_u8 data[BP_CAN_DATA_MAX
                     (((azos_u32)s->state & BP_MCE_STATE_MASK) << BP_MCE_STATE_SHIFT);
     v[BP_MCE_F_BIT] = (azos_f32)(s->bit & BP_MCE_BIT_MASK);
     v[BP_MCE_F_LINK] = (azos_f32)link;
+    v[BP_MCE_F_CUR] = s->current;
     bus_can_pack((azos_u8)BC_ACT_STS2, v, (azos_u8)((s->disc & BP_MCE_DISC_MASK) << BP_MCE_DISC_SHIFT), data);
 }
 
 /**
  * @brief Status fields of an MCE status 2 payload.
  *
- * @llr LLR-HAL-MCE-006 mce_icd_sts2_decode shall give the discretes, BIT word, link bits and
- *      state written by mce_icd_sts2_encode.
+ * @llr LLR-HAL-MCE-006 mce_icd_sts2_decode shall give the discretes, BIT word, link bits, state
+ *      and current written by mce_icd_sts2_encode.
  * @trace HLR-HAL-062
  */
 void mce_icd_sts2_decode(const azos_u8 data[BP_CAN_DATA_MAX], hal_mce_status_t *s)
@@ -116,4 +117,5 @@ void mce_icd_sts2_decode(const azos_u8 data[BP_CAN_DATA_MAX], hal_mce_status_t *
     s->xalive = (azos_u8)(link & BP_MCE_XALIVE_MASK);
     s->state = (azos_u8)((link >> BP_MCE_STATE_SHIFT) & BP_MCE_STATE_MASK);
     s->disc = (azos_u8)((data[BP_E2E_CTR_BYTE] >> BP_MCE_DISC_SHIFT) & BP_MCE_DISC_MASK);
+    s->current = v[BP_MCE_F_CUR];
 }

@@ -321,8 +321,8 @@ The worst case is reached by the last instance of each message.
 | Message | DOC | Inst. | Direction | DLC | Interval | Worst-case response | Flags (byte 1, bits 4-7) | Fields |
 |---|---|---|---|---|---|---|---|---|
 | Servo command | 0x200 + actuator (0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL) | 4 | FCC → MCE | 4 | 6.25 ms | 1.26 ms | 0x10 engage, 0x20 reset latched faults | position int16, 1/32767 (−1..1) |
-| MCE status 1 | 0x280 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (2.5 ms after each command) | 1.28 ms | 0x10 LVDT valid | LVDT position int16 1/32767; command echo int16 1/32767; current int16 0.001 A |
-| MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 6 | 6.25 ms (3.05 ms after each command) | 1.82 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed) |
+| MCE status 1 | 0x280 + actuator | 4 | MCE → FCC | 6 | 6.25 ms (2.5 ms after each command) | 1.20 ms | 0x10 LVDT valid | LVDT position int16 1/32767; command echo int16 1/32767 |
+| MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (3.05 ms after each command) | 1.84 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed); current int16 0.001 A |
 
 **CAN-B, 500 kbit/s** (1460 frames/s, 43.6 %)
 
@@ -377,16 +377,17 @@ fill or read bytes 1-7; bytes 0-1 (CRC-8 and counter) are the E2E protection of
 | MCE status 1 | `mce_icd_sts1_encode` | `mce_icd_sts1_decode`: false when the LVDT-valid flag is clear | HAL: E2E; the position is valid only with the flag |
 | MCE status 2 | `mce_icd_sts2_encode` | `mce_icd_sts2_decode` | HAL: E2E; `hal_mce_status_t.seq` counts the status 2 frames accepted |
 
-The HAL gives for each actuator (`hal_act_fb_t.mce[]`): state, discretes, BIT word and link
-bits of the latest status 2, position, command echo and current of the latest status 1, the
+The HAL gives for each actuator (`hal_act_fb_t.mce[]`): state, discretes, BIT word, link bits
+and current of the latest status 2, position and command echo of the latest status 1, the
 number of status 2 frames accepted (`seq`) and the larger count of frames rejected in a row
 (`rejects`). The FCS accepts a status when `seq` changes and declares the channel LOST after 3
 frames without one or after 3 rejects in a row (HLR-FCS-171).
 
 Channel model: see `docs/design/actuators-mce.md`. The lane's servo ENGAGE relay coil is fed
-through an interlock loop that closes only while all four of the lane's MCE channels are
-engaged, so a lane that loses CAN-A (bus-off, cut, babbling node) disengages its own servo
-drive; the other two lanes keep flying.
+through an interlock loop that closes only while each of the lane's four MCE bus interfaces
+receives fresh servo commands, so a lane that loses CAN-A (bus-off, cut, babbling node)
+disengages its own servo drive; the other two lanes keep flying. A channel that its lane
+commands to standby (engage flag clear) does not open the loop.
 
 ## 4. Cross-channel data link (CCDL)
 

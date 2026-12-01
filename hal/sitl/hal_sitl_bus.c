@@ -1108,8 +1108,9 @@ static bool cb_due(const hal_sitl_io_t *r, uint8_t id)
  *      fail the SSM test (BP_FLT_CB_A429_SSM) when a receiver had more than 10 failure-warning or
  *      test words; fail the refresh test (BP_FLT_CB_A429_REFRESH) when a received catalogue label
  *      is not fresh after the start-up grace; fail the wrap-around test (BP_FLT_CB_A429_WRAP)
- *      when the last maintenance word sent has not been received back unchanged; window counts
- *      shall restart after each run.
+ *      when the last maintenance word sent has not been received back unchanged, or, after the
+ *      start-up grace, when no maintenance word has been received back within three transmit
+ *      intervals; window counts shall restart after each run.
  * @trace HLR-HAL-036, HLR-HAL-037
  */
 static void cbit_a429(hal_sitl_io_t *r)
@@ -1164,7 +1165,10 @@ static void cbit_a429(hal_sitl_io_t *r)
         }
     }
     if (cb_due(r, BP_CB_A429_WRAP)) {
-        bool bad = (d->maint_word != 0u) && (d->wrap_word != d->maint_word);
+        azos_u32 tmo = bus_a429_timeout_us((azos_u8)BA_MAINT);
+        azos_bool lost = (d->maint_word != 0u) && started(r, tmo) &&
+                         ((d->wrap_word == 0u) || (age(r, d->wrap_us) > tmo));
+        bool bad = lost || ((d->maint_word != 0u) && (d->wrap_word != d->maint_word));
         if (cb_run(r, BP_CB_A429_WRAP, bad ? BP_CB_LEVEL_FAIL : BP_CB_LEVEL_PASS, d->wrap_word)) {
             HAL_SITL_FAULT(d, hw, BP_FLT_CB_A429_WRAP, BP_SEV_FAULT, BP_SRC_CBIT, d->wrap_word);
         }
@@ -1955,14 +1959,14 @@ hal_status_t hal_sitl_engine_read(void *ctx, uint8_t eng, hal_engine_sens_t *out
  * @brief Read the actuator feedback.
  *
  * @llr LLR-HAL-BUS-151 hal_sitl_act_fb_read shall return HAL_E_PARAM for a NULL output; otherwise
- *      give each servo's LVDT position, command echo and current from its MCE status 1
+ *      give each servo's LVDT position and command echo from its MCE status 1
  *      (mce_icd_sts1_decode), the hydraulic pressures from analogue channels 4-5 (300 bar per V)
  *      of the last good frame and the engage relay read-back from the discrete inputs, and return
  *      HAL_OK when status 1 of all four servos is valid with the LVDT-valid flag and HAL_E_INVALID
  *      otherwise.
  * @llr LLR-HAL-BUS-178 hal_sitl_act_fb_read shall give for each actuator the MCE channel status:
- *      state, discretes, BIT word and link bits of the latest status 2 accepted
- *      (mce_icd_sts2_decode), position, command and current of the latest status 1 accepted, the
+ *      state, discretes, BIT word, link bits and current of the latest status 2 accepted
+ *      (mce_icd_sts2_decode), position and command of the latest status 1 accepted, the
  *      number of status 2 payloads accepted as sequence count and the larger of the two messages'
  *      counts of frames rejected in a row.
  * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-027, HLR-HAL-031, HLR-HAL-032, HLR-HAL-041, HLR-HAL-062
