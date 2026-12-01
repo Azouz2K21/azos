@@ -37,6 +37,7 @@
 #include "pad_params.h"
 #include "scenario_params.h"
 #include "server_params.h"
+#include "status_params.h"
 #include "terrain_params.h"
 
 /** One parameter: name, compiled value, database value, range and kind. */
@@ -2261,6 +2262,44 @@ static const prm_row_t k_param_rows[] = {
     { "SRV_B64_OUT_CHARS", (double)(SRV_B64_OUT_CHARS), 4.0, 4.0, 4.0, 0 },
     { "SRV_B64_BITS", (double)(SRV_B64_BITS), 6.0, 6.0, 6.0, 0 },
     { "SRV_B64_MASK", (double)(SRV_B64_MASK), 63.0, 63.0, 63.0, 0 },
+    { "ST_FRAME_HZ", (double)(ST_FRAME_HZ), 30.0, 1.0, 100.0, 2 },
+    { "ST_STATUS_HZ", (double)(ST_STATUS_HZ), 4.0, 0.5, 30.0, 2 },
+    { "ST_BUS_HZ", (double)(ST_BUS_HZ), 5.0, 0.5, 30.0, 2 },
+    { "ST_MAX_STEPS", (double)(ST_MAX_STEPS), 400.0, 1.0, 100000.0, 0 },
+    { "ST_DT_MAX_S", (double)(ST_DT_MAX_S), 0.1, 0.001, 1.0, 2 },
+    { "ST_S_PER_NS", (double)(ST_S_PER_NS), 1e-09, 1e-09, 1e-09, 2 },
+    { "ST_MS_PER_S", (double)(ST_MS_PER_S), 1000.0, 1000.0, 1000.0, 2 },
+    { "ST_EXIT_USAGE", (double)(ST_EXIT_USAGE), 2.0, 2.0, 2.0, 0 },
+    { "ST_PATH_TEXT", (double)(ST_PATH_TEXT), 260.0, 64.0, 4096.0, 0 },
+    { "ST_URL_TEXT", (double)(ST_URL_TEXT), 64.0, 32.0, 256.0, 0 },
+    { "ST_SHELL_TEXT", (double)(ST_SHELL_TEXT), 128.0, 64.0, 1024.0, 0 },
+    { "ST_CMD_TOKENS", (double)(ST_CMD_TOKENS), 12.0, 4.0, 64.0, 0 },
+    { "ST_JSON_INITIAL", (double)(ST_JSON_INITIAL), 131072.0, 1024.0, 16777216.0, 0 },
+    { "ST_JSON_GROWTH", (double)(ST_JSON_GROWTH), 2.0, 2.0, 2.0, 0 },
+    { "ST_JSON_CTRL_END", (double)(ST_JSON_CTRL_END), 32.0, 32.0, 32.0, 0 },
+    { "ST_SIGNAL_NAME_TEXT", (double)(ST_SIGNAL_NAME_TEXT), 48.0, 16.0, 256.0, 0 },
+    { "ST_GROUP_TEXT", (double)(ST_GROUP_TEXT), 24.0, 16.0, 256.0, 0 },
+    { "ST_LANE_GROUP_TEXT", (double)(ST_LANE_GROUP_TEXT), 8.0, 8.0, 256.0, 0 },
+    { "ST_INJECTED_TEXT", (double)(ST_INJECTED_TEXT), 96.0, 32.0, 1024.0, 0 },
+    { "ST_RIG_TEXT", (double)(ST_RIG_TEXT), 32.0, 16.0, 256.0, 0 },
+    { "ST_CBIT_JSON", (double)(ST_CBIT_JSON), 32768.0, 1024.0, 1048576.0, 0 },
+    { "ST_NOISE_JSON", (double)(ST_NOISE_JSON), 2048.0, 256.0, 65536.0, 0 },
+    { "ST_PI", (double)(ST_PI), 3.141592653589793, 3.14159, 3.1416, 2 },
+    { "ST_DEG_PER_RAD", (double)(ST_DEG_PER_RAD), 57.29577951308232, 57.29, 57.3, 2 },
+    { "ST_TURN_DEG", (double)(ST_TURN_DEG), 360.0, 360.0, 360.0, 2 },
+    { "ST_WRAP_OFFSET_DEG", (double)(ST_WRAP_OFFSET_DEG), 720.0, 720.0, 720.0, 2 },
+    { "ST_G0", (double)(ST_G0), 9.80665, 9.80665, 9.80665, 2 },
+    { "ST_ISA_LAPSE_K_PER_M", (double)(ST_ISA_LAPSE_K_PER_M), 0.0065, 0.0065, 0.0065, 2 },
+    { "ST_KILO", (double)(ST_KILO), 1000.0, 1000.0, 1000.0, 2 },
+    { "ST_PCT10_PER_PCT", (double)(ST_PCT10_PER_PCT), 10.0, 10.0, 10.0, 2 },
+    { "ST_WF_TO_KGH", (double)(ST_WF_TO_KGH), 220.0, 0.0, 1.0e308, 2 },
+    { "ST_MISCOMPARE_THR", (double)(ST_MISCOMPARE_THR), 0.05999999865889549, 0.0, 1.0, 1 },
+    { "ST_BYPASS1_BIT", (double)(ST_BYPASS1_BIT), 1.0, 1.0, 1.0, 0 },
+    { "ST_BYPASS2_BIT", (double)(ST_BYPASS2_BIT), 2.0, 2.0, 2.0, 0 },
+    { "OS_JSON_CAP", (double)(OS_JSON_CAP), 131072.0, 4096.0, 16777216.0, 0 },
+    { "OS_JSON_FAULTS", (double)(OS_JSON_FAULTS), 12.0, 1.0, 256.0, 0 },
+    { "OS_JSON_NVM_FAULTS", (double)(OS_JSON_NVM_FAULTS), 6.0, 1.0, 256.0, 0 },
+    { "OS_JSON_HASH_MUL", (double)(OS_JSON_HASH_MUL), 31.0, 3.0, 4294967295.0, 0 },
     { "TERRAIN_MAGIC_LEN", (double)(TERRAIN_MAGIC_LEN), 8.0, -2147483648.0, 2147483647.0, 0 },
     { "TERRAIN_HEADER", (double)(TERRAIN_HEADER), 64.0, -2147483648.0, 2147483647.0, 0 },
     { "TERRAIN_MAX_POINTS", (double)(TERRAIN_MAX_POINTS), 4000.0, -2147483648.0, 2147483647.0, 0 },
@@ -2281,6 +2320,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2227u
+#define PRM_ROWS 2265u
 
 #endif /* PARAMS_TABLE_H */
