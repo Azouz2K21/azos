@@ -19,13 +19,14 @@
 #define FCS_FILTER_PARAMS_H
 
 #include "fcs_types.h"
+#include "azos/azos_types.h"
 
 /* ---- Physical constants ---------------------------------------------------------------------- */
 
 /**
  * pi.
  *
- * Source: definition. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define FCP_PI 3.14159265f
 
@@ -60,14 +61,14 @@
 /**
  * Specific gas constant of dry air, J/(kg K).
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO 2533 (standard atmosphere). Status: imported.
  */
 #define FCP_R_AIR 287.05287f
 
 /**
  * Ratio of specific heats.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO 2533 (standard atmosphere). Status: imported.
  */
 #define FCP_GAMMA 1.4f
 
@@ -81,28 +82,28 @@
 /**
  * Saint-Venant: (gamma - 1) / 2.
  *
- * Source: assumed. Status: assumed.
+ * Saint-Venant compressible-flow relation with FCP_GAMMA. Source: definition. Status: imported.
  */
 #define FCP_ST_A 0.2f
 
 /**
  * Saint-Venant: gamma /.
  *
- * gamma - 1. Source: assumed. Status: assumed.
+ * Saint-Venant compressible-flow relation with FCP_GAMMA. Source: definition. Status: imported.
  */
 #define FCP_ST_E 3.5f
 
 /**
  * 1 / FCP_ST_E = 2/7.
  *
- * Source: assumed. Status: assumed.
+ * Saint-Venant compressible-flow relation with FCP_GAMMA. Source: definition. Status: imported.
  */
 #define FCP_ST_INV_E 0.2857143f
 
 /**
  * 2 /.
  *
- * gamma - 1. Source: assumed. Status: assumed.
+ * Saint-Venant compressible-flow relation with FCP_GAMMA. Source: definition. Status: imported.
  */
 #define FCP_ST_K 5.0f
 
@@ -116,21 +117,24 @@
 /**
  * ISA troposphere exponent R L / g.
  *
- * Source: standard: ISA troposphere exponent R L / g. Status: assumed.
+ * ISA troposphere: lapse rate L 0.0065 K/m, FCP_R_AIR, g 9.80665 m/s^2. Source: standard: ISO 2533
+ * (standard atmosphere). Status: imported.
  */
 #define FCP_ISA_H_N 0.1902632f
 
 /**
  * ISA troposphere density exponent 1 / (g / (L R) - 1).
  *
- * Source: standard: ISA troposphere density exponent 1 /. Status: assumed.
+ * ISA troposphere: lapse rate L 0.0065 K/m, FCP_R_AIR, g 9.80665 m/s^2. Source: standard: ISO 2533
+ * (standard atmosphere). Status: imported.
  */
 #define FCP_ISA_RHO_N 0.2349690f
 
 /**
  * 1 / FCP_ISA_H_N: p / p0 = (1 - h / K)^5.255876.
  *
- * Source: assumed. Status: assumed.
+ * ISA troposphere: lapse rate L 0.0065 K/m, FCP_R_AIR, g 9.80665 m/s^2. Source: standard: ISO 2533
+ * (standard atmosphere). Status: imported.
  */
 #define FCP_ISA_H_INV_N 5.255876f
 
@@ -181,51 +185,62 @@
 /**
  * Main-rotor blades: notch at the 4/rev blade-passage frequency.
  *
- * Source: assumed. Status: assumed.
+ * Main rotor of the simulated aircraft (params/sim_heli.ini HELI_N_BLADES). Source: design:
+ * docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_BLADES 4.0f
 
 /**
  * Rotor frequency at 100 % NR (41.5 rad/s), Hz.
  *
- * Source: assumed. Status: assumed.
+ * 41.5 rad/s / 2 pi: main rotor speed at 100 % of the simulated aircraft (params/sim_pad.ini
+ * PAD_OMEGA0). Source: design: params/sim_pad.ini PAD_OMEGA0. Status: imported.
  */
 #define FCP_ROTOR_HZ_100 6.605f
 
 /**
  * NR of FCP_ROTOR_HZ_100, %.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define FCP_NR_FULL 100.0f
 
 /**
  * Below this NR the notch is bypassed (no rotor vibration to remove), %.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_NOTCH_NR_MIN 50.0f
 
 /**
  * Notch quality factor: -3 dB width f0/3 (8.8 Hz at 26.4 Hz), 2.2 deg lag at 3 Hz.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_NOTCH_Q 3.0f
 
 /**
  * Accelerometer 2nd-order Butterworth low-pass, Hz.
  *
- * navigation only. Source: assumed. Status: assumed.
+ * navigation only. Source: design: docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_ACC_LP_HZ 10.0f
 
 /**
  * Filter sample rate (FCS frame), Hz.
  *
- * Source: assumed. Status: assumed.
+ * The conditioning runs every minor frame (FCS_RATE_HZ). Valid range 1 .. inf Hz. Source:
+ * definition. Status: imported.
  */
-#define FCP_FS_HZ 160.0f
+#define FCP_FS_HZ ((azos_f32)FCS_RATE_HZ)
+
+/**
+ * Constant 2/T of the bilinear (Tustin) transform s = (2/T) (z - 1) / (z + 1) at the filter sample
+ * rate (TOT lead compensation), 1/s.
+ *
+ * T is one frame, 1 / FCP_FS_HZ. Valid range 0 .. inf 1/s. Source: definition. Status: imported.
+ */
+#define FCP_TUSTIN_K (2.0f * FCP_FS_HZ)
 
 /**
  * Highest notch frequency as a fraction of the sample rate.
@@ -237,7 +252,7 @@
 /**
  * Butterworth quality factor 1/sqrt(2).
  *
- * Source: assumed. Status: assumed.
+ * Source: definition. Status: imported.
  */
 #define FCP_BW_Q 0.70710678f
 
@@ -269,7 +284,8 @@
  * Lead-compensation filter time constant, s.
  *
  * high-frequency gain 12; 0.1 s left the TOT topping loop oscillating +/-15 deg C at hot and high,
- * 0.05 s keeps it within +/-5 deg C. Source: assumed. Status: assumed.
+ * 0.05 s keeps it within +/-5 deg C. Source: design: docs/design/noise-models.md section 3. Status:
+ * imported.
  */
 #define FCP_TOT_LEAD_F 0.05f
 
@@ -278,7 +294,8 @@
 /**
  * Inceptor 2nd-order low-pass, Hz.
  *
- * removes tremor and 4/rev feedthrough above it. Source: assumed. Status: assumed.
+ * removes tremor and 4/rev feedthrough above it. Source: design: docs/design/noise-models.md
+ * section 3. Status: imported.
  */
 #define FCP_STICK_LP_HZ 8.0f
 
@@ -314,7 +331,7 @@
 /**
  * Hysteresis above the dead band to leave the centre.
  *
- * 5x tremor. Source: assumed. Status: assumed.
+ * 5x tremor. Source: design: docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_STICK_HYST 0.01f
 
@@ -328,7 +345,7 @@
 /**
  * Hysteresis to leave the detent.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_DETENT_HYST 0.01f
 
@@ -359,7 +376,7 @@
 /**
  * Frames pressed without a break before the button counts as stuck (5 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_BTN_STUCK FCS_FRAMES(5000u)
 
@@ -394,32 +411,44 @@
 #define FCP_IMU_STATUS_BAD (HAL_IMU_ST_GYRO_SAT | HAL_IMU_ST_ACC_SAT | HAL_IMU_ST_BIT_FAIL)
 
 /**
- * IMU values: p, q, r, ax, ay, az.
+ * IMU values: p, q, r, ax, ay, az, count.
  *
- * Source: assumed. Status: assumed.
+ * Matches the CND_* index enumerations of fcs_cond.h (static assertions in fcs_cond.c). Valid range
+ * 6 .. 6 count. Source: definition. Status: imported.
  */
 #define FCP_IMU_N 6u
 
 /**
- * Index of the first acceleration.
+ * Index of the first acceleration, count.
  *
- * Source: assumed. Status: assumed.
+ * Matches the CND_* index enumerations of fcs_cond.h (static assertions in fcs_cond.c). Valid range
+ * 3 .. 3 count. Source: definition. Status: imported.
  */
 #define FCP_IMU_ACC0 3u
 
 /**
- * Magnetometer values: bx, by, bz.
+ * Magnetometer values: bx, by, bz, count.
  *
- * Source: assumed. Status: assumed.
+ * Matches the CND_* index enumerations of fcs_cond.h (static assertions in fcs_cond.c). Valid range
+ * 3 .. 3 count. Source: definition. Status: imported.
  */
 #define FCP_MAG_N 3u
 
 /**
- * Inceptors: lon, lat, coll, ped.
+ * Inceptors: lon, lat, coll, ped, count.
  *
- * Source: assumed. Status: assumed.
+ * Matches the CND_* index enumerations of fcs_cond.h (static assertions in fcs_cond.c). Valid range
+ * 4 .. 4 count. Source: definition. Status: imported.
  */
 #define FCP_INC_N 4u
+
+/**
+ * Past raw samples kept per inceptor for the spike filter (fcs_cond_t::stick_hist), count.
+ *
+ * With the current sample they give the median of three, which removes a one-sample spike
+ * (LLR-FCS-CND-016). Valid range 2 .. 2 count. Source: definition. Status: imported.
+ */
+#define FCP_MEDIAN_HIST 2u
 
 /**
  * Identical raw IMU frames, while the vote changes, that mean a frozen IMU (100 ms), frames.
@@ -498,7 +527,7 @@
 /**
  * Pressure vertical-speed filter time constant, s.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_RATE_TAU 0.5f
 
@@ -519,14 +548,15 @@
 /**
  * Probe heater current below which the heater has failed, A.
  *
- * nominal 4 A pitot, 2 A TAT. Source: assumed. Status: assumed.
+ * nominal 4 A pitot, 2 A TAT. Source: design: docs/design/noise-models.md section 3. Status:
+ * imported.
  */
 #define FCP_HEAT_MIN_A 1.0f
 
 /**
  * Heater-current persistence (2 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_HEAT_PERSIST FCS_FRAMES(2000u)
 
@@ -542,14 +572,14 @@
 /**
  * Allowed field-strength deviation, fraction.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_MAG_F_TOL 0.3f
 
 /**
  * Field-strength persistence (1 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/noise-models.md section 3. Status: imported.
  */
 #define FCP_MAG_RANGE_PERSIST FCS_FRAMES(1000u)
 
@@ -631,5 +661,13 @@
  * Source: assumed. Status: assumed.
  */
 #define FCP_ENG_N1_PERSIST FCS_HALF_FRAMES(500u)
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((FCP_IMU_N) >= 6u) && ((FCP_IMU_N) <= 6u), prm_FCP_IMU_N);
+AZOS_STATIC_ASSERT(((FCP_IMU_ACC0) >= 3u) && ((FCP_IMU_ACC0) <= 3u), prm_FCP_IMU_ACC0);
+AZOS_STATIC_ASSERT(((FCP_MAG_N) >= 3u) && ((FCP_MAG_N) <= 3u), prm_FCP_MAG_N);
+AZOS_STATIC_ASSERT(((FCP_INC_N) >= 4u) && ((FCP_INC_N) <= 4u), prm_FCP_INC_N);
+AZOS_STATIC_ASSERT(((FCP_MEDIAN_HIST) >= 2u) && ((FCP_MEDIAN_HIST) <= 2u), prm_FCP_MEDIAN_HIST);
 
 #endif /* FCS_FILTER_PARAMS_H */

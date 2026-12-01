@@ -11,6 +11,12 @@
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
+/* The index enumerations of fcs_cond.h match the sizes of the parameter database. */
+AZOS_STATIC_ASSERT(((azos_u32)CND_IMU_AZ + 1u) == FCP_IMU_N, cnd_imu_count);
+AZOS_STATIC_ASSERT((azos_u32)CND_IMU_AX == FCP_IMU_ACC0, cnd_imu_acc0);
+AZOS_STATIC_ASSERT(((azos_u32)CND_INC_PED + 1u) == FCP_INC_N, cnd_inc_count);
+AZOS_STATIC_ASSERT(((azos_u32)CND_MAG_Z + 1u) == FCP_MAG_N, cnd_mag_count);
+
 /* ---- Digital filters ------------------------------------------------------------------------ */
 
 /**
@@ -21,14 +27,14 @@
  *      prewarping (unity gain at 0 Hz).
  * @trace HLR-FCS-100
  */
-void fcs_bq_lowpass(fcs_bq_coef_t *c, float fc, float fs)
+void fcs_bq_lowpass(fcs_bq_coef_t *c, azos_f32 fc, azos_f32 fs)
 {
-    float k = tanf(FCP_PI * fc / fs);
-    float norm = 1.0f / (1.0f + (k / FCP_BW_Q) + (k * k));
+    azos_f32 k = tanf(FCP_PI * fc / fs);
+    azos_f32 norm = 1.0f / (1.0f + (k / FCP_BW_Q) + (k * k));
     c->b0 = k * k * norm;
-    c->b1 = 2.0f * c->b0;
+    c->b1 = 2.0f * c->b0; /* rules: allow MAGIC -- bilinear transform */
     c->b2 = c->b0;
-    c->a1 = 2.0f * ((k * k) - 1.0f) * norm;
+    c->a1 = 2.0f * ((k * k) - 1.0f) * norm; /* rules: allow MAGIC -- bilinear transform */
     c->a2 = (1.0f - (k / FCP_BW_Q) + (k * k)) * norm;
 }
 
@@ -40,12 +46,12 @@ void fcs_bq_lowpass(fcs_bq_coef_t *c, float fc, float fs)
  *      (zero gain at f0, unity gain at 0 Hz and at the Nyquist frequency).
  * @trace HLR-FCS-100
  */
-void fcs_bq_notch(fcs_bq_coef_t *c, float f0, float q, float fs)
+void fcs_bq_notch(fcs_bq_coef_t *c, azos_f32 f0, azos_f32 q, azos_f32 fs)
 {
-    float k = tanf(FCP_PI * f0 / fs);
-    float norm = 1.0f / (1.0f + (k / q) + (k * k));
+    azos_f32 k = tanf(FCP_PI * f0 / fs);
+    azos_f32 norm = 1.0f / (1.0f + (k / q) + (k * k));
     c->b0 = (1.0f + (k * k)) * norm;
-    c->b1 = 2.0f * ((k * k) - 1.0f) * norm;
+    c->b1 = 2.0f * ((k * k) - 1.0f) * norm; /* rules: allow MAGIC -- bilinear transform */
     c->b2 = c->b0;
     c->a1 = c->b1;
     c->a2 = (1.0f - (k / q) + (k * k)) * norm;
@@ -61,11 +67,11 @@ void fcs_bq_notch(fcs_bq_coef_t *c, float f0, float q, float fs)
  *      the input and report the failure through its return flag.
  * @trace HLR-FCS-100, HLR-FCS-113
  */
-float fcs_bq_run(fcs_bq_state_t *s, const fcs_bq_coef_t *c, float x, bool *diverged)
+azos_f32 fcs_bq_run(fcs_bq_state_t *s, const fcs_bq_coef_t *c, azos_f32 x, azos_bool *diverged)
 {
-    float y;
+    azos_f32 y;
     if (!s->primed) {
-        float dc = (c->b0 + c->b1 + c->b2) / (1.0f + c->a1 + c->a2);
+        azos_f32 dc = (c->b0 + c->b1 + c->b2) / (1.0f + c->a1 + c->a2);
         s->x1 = x;
         s->x2 = x;
         s->y1 = dc * x;
@@ -95,9 +101,9 @@ float fcs_bq_run(fcs_bq_state_t *s, const fcs_bq_coef_t *c, float x, bool *diver
  *      positive impact pressure qc (Saint-Venant, subsonic) and 0 otherwise.
  * @trace HLR-FCS-104
  */
-float fcs_air_cas(float qc)
+azos_f32 fcs_air_cas(azos_f32 qc)
 {
-    float v = 0.0f;
+    azos_f32 v = 0.0f;
     if (qc > 0.0f) {
         v = FCP_A0 * sqrtf(FCP_ST_K * (powf((qc / FCP_P0) + 1.0f, FCP_ST_INV_E) - 1.0f));
     }
@@ -111,7 +117,7 @@ float fcs_air_cas(float qc)
  *      44330.77 (1 - (ps / p0)^0.190263) m.
  * @trace HLR-FCS-104
  */
-float fcs_air_alt(float ps)
+azos_f32 fcs_air_alt(azos_f32 ps)
 {
     return FCP_ISA_H_K * (1.0f - powf(ps / FCP_P0, FCP_ISA_H_N));
 }
@@ -123,9 +129,9 @@ float fcs_air_alt(float ps)
  *      qc and ps, and 0 otherwise.
  * @trace HLR-FCS-104
  */
-float fcs_air_mach(float qc, float ps)
+azos_f32 fcs_air_mach(azos_f32 qc, azos_f32 ps)
 {
-    float m = 0.0f;
+    azos_f32 m = 0.0f;
     if ((qc > 0.0f) && (ps > 0.0f)) {
         m = sqrtf(FCP_ST_K * (powf((qc / ps) + 1.0f, FCP_ST_INV_E) - 1.0f));
     }
@@ -137,20 +143,20 @@ float fcs_air_mach(float qc, float ps)
 /**
  * @brief Saturating increment of a persistence counter, or reset.
  *
- * @llr LLR-FCS-CND-004 persist_step shall add one to the counter (saturating at UINT16_MAX) when the
+ * @llr LLR-FCS-CND-004 persist_step shall add one to the counter (saturating at AZOS_U16_MAX) when the
  *      condition holds and set it to 0 otherwise, and return whether it has reached the limit.
  * @trace HLR-FCS-106
  */
-static bool persist_step(uint16_t *n, bool cond, uint32_t limit)
+static azos_bool persist_step(azos_u16 *n, azos_bool cond, azos_u32 limit)
 {
     if (cond) {
-        if (*n < UINT16_MAX) {
+        if (*n < AZOS_U16_MAX) {
             (*n)++;
         }
     } else {
         *n = 0u;
     }
-    return (uint32_t)*n >= limit;
+    return (azos_u32)*n >= limit;
 }
 
 /**
@@ -171,42 +177,42 @@ static void imu_monitor(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 {
     fcs_cond_t *c = &p0->cond;
     const hal_imu_t *v = &p0->v.imu;
-    float raw[FCP_IMU_N] = { m->imu.p, m->imu.q, m->imu.r, m->imu.ax, m->imu.ay, m->imu.az };
-    float vot[FCP_IMU_N] = { v->p, v->q, v->r, v->ax, v->ay, v->az };
-    bool same = true;
-    bool moving = false;
-    bool bad = false;
-    uint8_t k;
+    azos_f32 raw[FCP_IMU_N] = { m->imu.p, m->imu.q, m->imu.r, m->imu.ax, m->imu.ay, m->imu.az };
+    azos_f32 vot[FCP_IMU_N] = { v->p, v->q, v->r, v->ax, v->ay, v->az };
+    azos_bool same = true;
+    azos_bool moving = false;
+    azos_bool bad = false;
+    azos_u8 k;
 
-    if ((m->valid & (uint16_t)(1u << SG_IMU)) != 0u) {
-        bool hot;
-        if ((m->imu.status & (uint16_t)FCP_IMU_STATUS_BAD) != 0u) {
+    if ((m->valid & (azos_u16)(1u << SG_IMU)) != 0u) {
+        azos_bool hot;
+        if ((m->imu.status & (azos_u16)FCP_IMU_STATUS_BAD) != 0u) {
             c->faults |= CF_IMU_STATUS;
             bad = true;
         }
-        if (m->imu.self_test == (uint8_t)HAL_IMU_ST_FAIL) {
+        if (m->imu.self_test == (azos_u8)HAL_IMU_ST_FAIL) {
             c->faults |= CF_IMU_SELFTEST;
             bad = true;
         }
         hot = (m->imu.temp < FCP_IMU_TEMP_MIN) || (m->imu.temp > FCP_IMU_TEMP_MAX) ||
-              ((m->imu.status & (uint16_t)HAL_IMU_ST_TEMP) != 0u);
+              ((m->imu.status & (azos_u16)HAL_IMU_ST_TEMP) != 0u);
         if (persist_step(&c->imu_temp_n, hot, FCP_IMU_TEMP_PERSIST)) {
             c->faults |= CF_IMU_TEMP;
             bad = true;
         }
         for (k = 0u; k < FCP_IMU_N; k++) {
-            float eps = (k < FCP_IMU_ACC0) ? FCP_MOVE_RATE : FCP_MOVE_ACC;
+            azos_f32 eps = (k < FCP_IMU_ACC0) ? FCP_MOVE_RATE : FCP_MOVE_ACC;
             same = same && (raw[k] == c->imu_prev[k]);
             moving = moving || (fcs_absf(vot[k] - c->vimu_prev[k]) > eps);
         }
         if (!same) {
             c->imu_same = 0u;
-        } else if (moving && (c->imu_same < UINT16_MAX)) {
+        } else if (moving && (c->imu_same < AZOS_U16_MAX)) {
             c->imu_same++;
         } else {
             /* no evidence either way */
         }
-        if ((uint32_t)c->imu_same >= FCP_IMU_STUCK) {
+        if ((azos_u32)c->imu_same >= FCP_IMU_STUCK) {
             c->imu_stuck = true;
         }
         if (c->imu_stuck) {
@@ -214,7 +220,7 @@ static void imu_monitor(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
             bad = true;
         }
         if (bad) {
-            m->valid = (uint16_t)(m->valid & (uint16_t)~(uint16_t)(1u << SG_IMU));
+            m->valid = (azos_u16)(m->valid & (azos_u16)~(azos_u16)(1u << SG_IMU));
         }
     }
     for (k = 0u; k < FCP_IMU_N; k++) {
@@ -240,18 +246,18 @@ static void imu_monitor(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 static void imu_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 {
     fcs_cond_t *c = &p0->cond;
-    float x[FCP_IMU_N] = { m->imu.p, m->imu.q, m->imu.r, m->imu.ax, m->imu.ay, m->imu.az };
-    bool nr_ok = p0->v.ok[SG_NR];
-    bool notch_on = nr_ok && (p0->v.nr >= FCP_NOTCH_NR_MIN);
-    bool diverged = false;
+    azos_f32 x[FCP_IMU_N] = { m->imu.p, m->imu.q, m->imu.r, m->imu.ax, m->imu.ay, m->imu.az };
+    azos_bool nr_ok = p0->v.ok[SG_NR];
+    azos_bool notch_on = nr_ok && (p0->v.nr >= FCP_NOTCH_NR_MIN);
+    azos_bool diverged = false;
     fcs_bq_coef_t nc;
     fcs_bq_coef_t lc;
-    uint8_t k;
+    azos_u8 k;
 
     if (!nr_ok && (p0->seq > FCP_NR_STARTUP)) {
         c->faults |= CF_NOTCH_SCHED;
     }
-    if ((m->valid & (uint16_t)(1u << SG_IMU)) == 0u) {
+    if ((m->valid & (azos_u16)(1u << SG_IMU)) == 0u) {
         for (k = 0u; k < FCP_IMU_N; k++) {
             c->notch[k].primed = false;
         }
@@ -261,7 +267,7 @@ static void imu_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
         return;
     }
     if (notch_on) {
-        float f0 = FCP_BLADES * FCP_ROTOR_HZ_100 * p0->v.nr / FCP_NR_FULL;
+        azos_f32 f0 = FCP_BLADES * FCP_ROTOR_HZ_100 * p0->v.nr / FCP_NR_FULL;
         f0 = fcs_clamp(f0, 0.0f, FCP_NYQ_MARGIN * FCP_FS_HZ);
         fcs_bq_notch(&nc, f0, FCP_NOTCH_Q, FCP_FS_HZ);
         for (k = 0u; k < FCP_IMU_N; k++) {
@@ -277,14 +283,14 @@ static void imu_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
         x[k] = fcs_bq_run(&c->acc_lp[k - FCP_IMU_ACC0], &lc, x[k], &diverged);
     }
     if (diverged) {
-        c->filter_hold = (uint16_t)FCP_EVENT_HOLD;
+        c->filter_hold = (azos_u16)FCP_EVENT_HOLD;
     }
-    m->imu.p = x[0];
-    m->imu.q = x[1];
-    m->imu.r = x[2];
-    m->imu.ax = x[3];
-    m->imu.ay = x[4];
-    m->imu.az = x[5];
+    m->imu.p = x[CND_IMU_P];
+    m->imu.q = x[CND_IMU_Q];
+    m->imu.r = x[CND_IMU_R];
+    m->imu.ax = x[CND_IMU_AX];
+    m->imu.ay = x[CND_IMU_AY];
+    m->imu.az = x[CND_IMU_AZ];
 }
 
 /**
@@ -307,12 +313,12 @@ static void air_compute(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 {
     fcs_cond_t *c = &p0->cond;
     hal_air_t *a = &m->air;
-    float ps = a->p_static;
-    float qc = a->p_total - a->p_static;
-    bool bad;
+    azos_f32 ps = a->p_static;
+    azos_f32 qc = a->p_total - a->p_static;
+    azos_bool bad;
 
     m->raw_ok = 0u;
-    if ((m->valid & (uint16_t)(1u << SG_AIR)) == 0u) {
+    if ((m->valid & (azos_u16)(1u << SG_AIR)) == 0u) {
         c->air_init = false;
         return;
     }
@@ -322,11 +328,11 @@ static void air_compute(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
         c->faults |= CF_PRESS_RANGE;
     }
     if (bad) {
-        m->valid = (uint16_t)(m->valid & (uint16_t)~(uint16_t)(1u << SG_AIR));
+        m->valid = (azos_u16)(m->valid & (azos_u16)~(azos_u16)(1u << SG_AIR));
         c->air_init = false;
     } else {
-        float alt = fcs_air_alt(ps);
-        float rate;
+        azos_f32 alt = fcs_air_alt(ps);
+        azos_f32 rate;
         if (!c->air_init) {
             c->alt_prev = alt;
             c->rate_f = 0.0f;
@@ -346,7 +352,7 @@ static void air_compute(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
         c->faults |= CF_TAT_HEAT;
     }
     if (fcs_finite(a->tat) && (a->tat >= FCP_TAT_MIN) && (a->tat <= FCP_TAT_MAX)) {
-        m->raw_ok = (uint8_t)(m->raw_ok | RAW_TAT_OK);
+        m->raw_ok = (azos_u8)(m->raw_ok | RAW_TAT_OK);
     } else {
         c->faults |= CF_TAT_RANGE;
     }
@@ -367,16 +373,17 @@ static void air_compute(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 static void mag_monitor(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 {
     fcs_cond_t *c = &p0->cond;
-    float raw[FCP_MAG_N] = { m->mag.bx, m->mag.by, m->mag.bz };
-    float vot[FCP_MAG_N] = { p0->v.mag.bx, p0->v.mag.by, p0->v.mag.bz };
-    bool same = true;
-    bool moving = false;
-    uint8_t k;
+    azos_f32 raw[FCP_MAG_N] = { m->mag.bx, m->mag.by, m->mag.bz };
+    azos_f32 vot[FCP_MAG_N] = { p0->v.mag.bx, p0->v.mag.by, p0->v.mag.bz };
+    azos_bool same = true;
+    azos_bool moving = false;
+    azos_u8 k;
 
-    if ((m->valid & (uint16_t)(1u << SG_MAG)) != 0u) {
-        float f = sqrtf((raw[0] * raw[0]) + (raw[1] * raw[1]) + (raw[2] * raw[2]));
-        bool bad = false;
-        bool off = !fcs_finite(f) || (fcs_absf(f - FCP_MAG_F_NOM) > (FCP_MAG_F_TOL * FCP_MAG_F_NOM));
+    if ((m->valid & (azos_u16)(1u << SG_MAG)) != 0u) {
+        azos_f32 f = sqrtf((raw[CND_MAG_X] * raw[CND_MAG_X]) + (raw[CND_MAG_Y] * raw[CND_MAG_Y]) +
+                           (raw[CND_MAG_Z] * raw[CND_MAG_Z]));
+        azos_bool bad = false;
+        azos_bool off = !fcs_finite(f) || (fcs_absf(f - FCP_MAG_F_NOM) > (FCP_MAG_F_TOL * FCP_MAG_F_NOM));
         if (persist_step(&c->mag_range_n, off, FCP_MAG_RANGE_PERSIST)) {
             c->faults |= CF_MAG_RANGE;
             bad = true;
@@ -387,12 +394,12 @@ static void mag_monitor(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
         }
         if (!same) {
             c->mag_same = 0u;
-        } else if (moving && (c->mag_same < UINT16_MAX)) {
+        } else if (moving && (c->mag_same < AZOS_U16_MAX)) {
             c->mag_same++;
         } else {
             /* no evidence either way */
         }
-        if ((uint32_t)c->mag_same >= FCP_MAG_STUCK) {
+        if ((azos_u32)c->mag_same >= FCP_MAG_STUCK) {
             c->mag_stuck = true;
         }
         if (c->mag_stuck) {
@@ -400,7 +407,7 @@ static void mag_monitor(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
             bad = true;
         }
         if (bad) {
-            m->valid = (uint16_t)(m->valid & (uint16_t)~(uint16_t)(1u << SG_MAG));
+            m->valid = (azos_u16)(m->valid & (azos_u16)~(azos_u16)(1u << SG_MAG));
         }
     }
     for (k = 0u; k < FCP_MAG_N; k++) {
@@ -425,16 +432,16 @@ static void mag_monitor(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 static void stick_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 {
     fcs_cond_t *c = &p0->cond;
-    float x[FCP_INC_N] = { m->inc.lon, m->inc.lat, m->inc.coll, m->inc.ped };
-    bool spike = false;
-    bool diverged = false;
+    azos_f32 x[FCP_INC_N] = { m->inc.lon, m->inc.lat, m->inc.coll, m->inc.ped };
+    azos_bool spike = false;
+    azos_bool diverged = false;
     fcs_bq_coef_t lc;
-    uint8_t k;
+    azos_u8 k;
 
     if (c->spike_hold || (c->spike_n > FCP_SPIKE_MAX)) {
         c->faults |= CF_INCEPT_SPIKE;
     }
-    if ((m->valid & (uint16_t)(1u << SG_INCEPT)) == 0u) {
+    if ((m->valid & (azos_u16)(1u << SG_INCEPT)) == 0u) {
         c->stick_init = false;
         for (k = 0u; k < FCP_INC_N; k++) {
             c->stick_lp[k].primed = false;
@@ -450,9 +457,9 @@ static void stick_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
     }
     fcs_bq_lowpass(&lc, FCP_STICK_LP_HZ, FCP_FS_HZ);
     for (k = 0u; k < FCP_INC_N; k++) {
-        float med = fcs_median3(x[k], c->stick_hist[k][0], c->stick_hist[k][1]);
-        float d_before = c->stick_hist[k][0] - c->stick_hist[k][1];
-        float d_after = c->stick_hist[k][0] - x[k];
+        azos_f32 med = fcs_median3(x[k], c->stick_hist[k][0], c->stick_hist[k][1]);
+        azos_f32 d_before = c->stick_hist[k][0] - c->stick_hist[k][1];
+        azos_f32 d_after = c->stick_hist[k][0] - x[k];
         if ((fcs_absf(d_before) > FCP_SPIKE_THR) && (fcs_absf(d_after) > FCP_SPIKE_THR) &&
             ((d_before > 0.0f) == (d_after > 0.0f))) {
             spike = true;
@@ -461,22 +468,22 @@ static void stick_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
         c->stick_hist[k][0] = x[k];
         x[k] = fcs_bq_run(&c->stick_lp[k], &lc, med, &diverged);
     }
-    if (spike && (c->spike_n < UINT16_MAX)) {
+    if (spike && (c->spike_n < AZOS_U16_MAX)) {
         c->spike_n++;
     }
     c->spike_win++;
-    if ((uint32_t)c->spike_win >= FCP_SPIKE_WINDOW) {
+    if ((azos_u32)c->spike_win >= FCP_SPIKE_WINDOW) {
         c->spike_win = 0u;
         c->spike_hold = (c->spike_n > FCP_SPIKE_MAX);
         c->spike_n = 0u;
     }
     if (diverged) {
-        c->filter_hold = (uint16_t)FCP_EVENT_HOLD;
+        c->filter_hold = (azos_u16)FCP_EVENT_HOLD;
     }
-    m->inc.lon = fcs_clamp(x[0], -1.0f, 1.0f);
-    m->inc.lat = fcs_clamp(x[1], -1.0f, 1.0f);
-    m->inc.coll = fcs_clamp(x[2], 0.0f, 1.0f);
-    m->inc.ped = fcs_clamp(x[3], -1.0f, 1.0f);
+    m->inc.lon = fcs_clamp(x[CND_INC_LON], -1.0f, 1.0f);
+    m->inc.lat = fcs_clamp(x[CND_INC_LAT], -1.0f, 1.0f);
+    m->inc.coll = fcs_clamp(x[CND_INC_COLL], 0.0f, 1.0f);
+    m->inc.ped = fcs_clamp(x[CND_INC_PED], -1.0f, 1.0f);
 }
 
 /**
@@ -491,19 +498,19 @@ static void stick_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 static void tot_lead(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 {
     fcs_cond_t *c = &p0->cond;
-    float k = 2.0f * FCP_FS_HZ;
-    float den = 1.0f + (FCP_TOT_LEAD_F * k);
-    float b0 = (1.0f + (FCP_TOT_TAU * k)) / den;
-    float b1 = (1.0f - (FCP_TOT_TAU * k)) / den;
-    float a1 = (1.0f - (FCP_TOT_LEAD_F * k)) / den;
-    uint8_t e;
+    azos_f32 k = FCP_TUSTIN_K;
+    azos_f32 den = 1.0f + (FCP_TOT_LEAD_F * k);
+    azos_f32 b0 = (1.0f + (FCP_TOT_TAU * k)) / den;
+    azos_f32 b1 = (1.0f - (FCP_TOT_TAU * k)) / den;
+    azos_f32 a1 = (1.0f - (FCP_TOT_LEAD_F * k)) / den;
+    azos_u8 e;
     for (e = 0u; e < HAL_ENGINES; e++) {
-        uint16_t bit = (uint16_t)(1u << (uint8_t)((e == 0u) ? SG_ENG1 : SG_ENG2));
-        float x = m->eng[e].tot;
+        azos_u16 bit = (azos_u16)(1u << (azos_u8)((e == 0u) ? SG_ENG1 : SG_ENG2));
+        azos_f32 x = m->eng[e].tot;
         if (((m->valid & bit) == 0u) || !fcs_finite(x)) {
             c->tot_init[e] = false;
         } else {
-            float y;
+            azos_f32 y;
             if (!c->tot_init[e]) {
                 c->tot_x[e] = x;
                 c->tot_y[e] = x;
@@ -512,7 +519,7 @@ static void tot_lead(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
             y = (b0 * x) + (b1 * c->tot_x[e]) - (a1 * c->tot_y[e]);
             if (!fcs_finite(y)) {
                 c->tot_init[e] = false;
-                c->filter_hold = (uint16_t)FCP_EVENT_HOLD;
+                c->filter_hold = (azos_u16)FCP_EVENT_HOLD;
                 y = x;
             }
             c->tot_x[e] = x;
@@ -558,9 +565,9 @@ void fcs_cond_input(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
  *      outside it.
  * @trace HLR-FCS-101
  */
-static float hyst_deadband(float x, bool *out)
+static azos_f32 hyst_deadband(azos_f32 x, azos_bool *out)
 {
-    float ax = fcs_absf(x);
+    azos_f32 ax = fcs_absf(x);
     if (*out) {
         if (ax < FCP_STICK_DB) {
             *out = false;
@@ -589,11 +596,11 @@ static float hyst_deadband(float x, bool *out)
 void fcs_cond_pilot(fcs_p0_t *p0)
 {
     fcs_cond_t *c = &p0->cond;
-    float d = fcs_absf(p0->v.inc.coll - FCP_LEVER_MID);
-    uint32_t in = p0->v.buttons;
-    uint32_t out = 0u;
-    bool stuck = false;
-    uint8_t b;
+    azos_f32 d = fcs_absf(p0->v.inc.coll - FCP_LEVER_MID);
+    azos_u32 in = p0->v.buttons;
+    azos_u32 out = 0u;
+    azos_bool stuck = false;
+    azos_u8 b;
 
     c->lon = hyst_deadband(p0->v.inc.lon, &c->lon_out);
     c->lat = hyst_deadband(p0->v.inc.lat, &c->lat_out);
@@ -609,11 +616,11 @@ void fcs_cond_pilot(fcs_p0_t *p0)
     }
 
     for (b = 0u; b < FCP_BTNS; b++) {
-        uint32_t bit = (uint32_t)1u << b;
-        bool pressed = (in & bit) != 0u;
+        azos_u32 bit = (azos_u32)1u << b;
+        azos_bool pressed = (in & bit) != 0u;
         if (pressed && (c->btn_lock[b] == 0u)) {
             out |= bit;
-            c->btn_lock[b] = (uint16_t)FCP_BTN_LOCKOUT;
+            c->btn_lock[b] = (azos_u16)FCP_BTN_LOCKOUT;
         } else if (c->btn_lock[b] > 0u) {
             c->btn_lock[b]--;
         } else {
@@ -635,11 +642,11 @@ void fcs_cond_pilot(fcs_p0_t *p0)
  *      persistence in FCP_INVALID_PERSIST.
  * @trace HLR-FCS-103
  */
-bool fcs_cond_invalid(fcs_p0_t *p0, uint8_t g, uint8_t lane, bool invalid)
+azos_bool fcs_cond_invalid(fcs_p0_t *p0, azos_u8 g, azos_u8 lane, azos_bool invalid)
 {
-    static const uint16_t k_persist[SG_COUNT] = FCP_INVALID_PERSIST;
-    bool out = false;
-    if ((g < (uint8_t)SG_COUNT) && (lane < HAL_LANES)) {
+    static const azos_u16 k_persist[SG_COUNT] = FCP_INVALID_PERSIST;
+    azos_bool out = false;
+    if ((g < (azos_u8)SG_COUNT) && (lane < HAL_LANES)) {
         out = persist_step(&p0->cond.invalid_n[g][lane], invalid, k_persist[g]);
     }
     return out;
@@ -659,11 +666,11 @@ bool fcs_cond_invalid(fcs_p0_t *p0, uint8_t g, uint8_t lane, bool invalid)
  *      FLT_TAT_MISCOMPARE with the lane as detail; a fault is active while its detection is.
  * @trace HLR-FCS-112
  */
-void fcs_cond_cbit(fcs_p2_t *p2, const msg_fcs_status_t *s, uint8_t lane)
+void fcs_cond_cbit(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
 {
-    uint32_t cf = s->cond_faults;
-    uint16_t nf = s->nav_faults;
-    uint8_t j;
+    azos_u32 cf = s->cond_faults;
+    azos_u16 nf = s->nav_faults;
+    azos_u8 j;
     fcs_fault_set(p2, FLT_IMU_STATUS, lane, (cf & CF_IMU_STATUS) != 0u);
     fcs_fault_set(p2, FLT_IMU_TEMP, lane, (cf & CF_IMU_TEMP) != 0u);
     fcs_fault_set(p2, FLT_IMU_STUCK, lane, (cf & CF_IMU_STUCK) != 0u);
@@ -685,6 +692,6 @@ void fcs_cond_cbit(fcs_p2_t *p2, const msg_fcs_status_t *s, uint8_t lane)
     fcs_fault_set(p2, FLT_NAV_RESET, 0u, (nf & NF_RESET) != 0u);
     fcs_fault_set(p2, FLT_BTN_STUCK, 0u, (nf & NF_BTN_STUCK) != 0u);
     for (j = 0u; j < HAL_LANES; j++) {
-        fcs_fault_set(p2, FLT_TAT_MISCOMPARE, j, (s->tat_miscompare & (uint8_t)(1u << j)) != 0u);
+        fcs_fault_set(p2, FLT_TAT_MISCOMPARE, j, (s->tat_miscompare & (azos_u8)(1u << j)) != 0u);
     }
 }

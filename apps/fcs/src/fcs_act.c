@@ -19,10 +19,9 @@
  * @llr LLR-FCS-ACT-001 put_u16 shall write the low byte of the value, then the high byte.
  * @trace HLR-FCS-173, HLR-FCS-184
  */
-static void put_u16(uint8_t *b, uint16_t v)
+static void put_u16(azos_u8 *b, azos_u16 v)
 {
-    b[0] = (uint8_t)(v & 0xFFu);
-    b[1] = (uint8_t)(v >> 8u);
+    azos_store_le16(b, v);
 }
 
 /**
@@ -31,9 +30,9 @@ static void put_u16(uint8_t *b, uint16_t v)
  * @llr LLR-FCS-ACT-002 get_u16 shall return the first byte plus 256 times the second byte.
  * @trace HLR-FCS-173, HLR-FCS-184
  */
-static uint16_t get_u16(const uint8_t *b)
+static azos_u16 get_u16(const azos_u8 *b)
 {
-    return (uint16_t)((uint16_t)b[0] | (uint16_t)((uint16_t)b[1] << 8u));
+    return azos_load_le16(b);
 }
 
 /**
@@ -43,11 +42,11 @@ static uint16_t get_u16(const uint8_t *b)
  *      truncated toward zero, as a two's-complement 16-bit integer, little-endian.
  * @trace HLR-FCS-173, HLR-FCS-184
  */
-static void put_i16(uint8_t *b, float v, float scale)
+static void put_i16(azos_u8 *b, azos_f32 v, azos_f32 scale)
 {
-    float x = fcs_clamp(v * scale, FCS_ACT_I16_MIN, FCS_ACT_I16_MAX);
-    int16_t q = fcs_finite(x) ? (int16_t)x : (int16_t)0;
-    put_u16(b, (uint16_t)q);
+    azos_f32 x = fcs_clamp(v * scale, FCS_ACT_I16_MIN, FCS_ACT_I16_MAX);
+    azos_s16 q = fcs_finite(x) ? (azos_s16)x : (azos_s16)0;
+    put_u16(b, (azos_u16)q);
 }
 
 /**
@@ -57,10 +56,10 @@ static void put_i16(uint8_t *b, float v, float scale)
  *      scale.
  * @trace HLR-FCS-173, HLR-FCS-184
  */
-static float get_i16(const uint8_t *b, float scale)
+static azos_f32 get_i16(const azos_u8 *b, azos_f32 scale)
 {
-    int16_t q = (int16_t)get_u16(b);
-    return (float)q / scale;
+    azos_s16 q = (azos_s16)get_u16(b);
+    return (azos_f32)q / scale;
 }
 
 /**
@@ -69,9 +68,9 @@ static float get_i16(const uint8_t *b, float scale)
  * @llr LLR-FCS-ACT-009 inc_sat shall return the counter plus one, not above FCS_ACT_COUNT_MAX.
  * @trace HLR-FCS-171, HLR-FCS-175, HLR-FCS-178
  */
-static uint8_t inc_sat(uint8_t n)
+static azos_u8 inc_sat(azos_u8 n)
 {
-    return (n < FCS_ACT_COUNT_MAX) ? (uint8_t)(n + 1u) : n;
+    return (n < FCS_ACT_COUNT_MAX) ? (azos_u8)(n + 1u) : n;
 }
 
 /**
@@ -81,14 +80,14 @@ static uint8_t inc_sat(uint8_t n)
  *      (2 bytes) and the current in mA (signed, 2 bytes) in 8 bytes.
  * @trace HLR-FCS-173, HLR-FCS-184
  */
-static void put_rec(uint8_t *b, const fcs_act_chan_t *c)
+static void put_rec(azos_u8 *b, const fcs_act_chan_t *c)
 {
-    b[0] = c->state;
-    b[1] = c->flags;
-    b[2] = c->xalive;
-    b[3] = c->disc;
-    put_u16(&b[4], c->bit);
-    put_i16(&b[6], c->current, FCS_ACT_MA_PER_A);
+    b[FCS_ACT_REC_STATE] = c->state;
+    b[FCS_ACT_REC_FLAGS] = c->flags;
+    b[FCS_ACT_REC_XALIVE] = c->xalive;
+    b[FCS_ACT_REC_DISC] = c->disc;
+    put_u16(&b[FCS_ACT_REC_BIT], c->bit);
+    put_i16(&b[FCS_ACT_REC_CURRENT], c->current, FCS_ACT_MA_PER_A);
 }
 
 /**
@@ -97,14 +96,14 @@ static void put_rec(uint8_t *b, const fcs_act_chan_t *c)
  * @llr LLR-FCS-ACT-011 get_rec shall read the fields written by put_rec.
  * @trace HLR-FCS-173, HLR-FCS-184
  */
-static void get_rec(const uint8_t *b, fcs_act_chan_t *c)
+static void get_rec(const azos_u8 *b, fcs_act_chan_t *c)
 {
-    c->state = b[0];
-    c->flags = b[1];
-    c->xalive = b[2];
-    c->disc = b[3];
-    c->bit = get_u16(&b[4]);
-    c->current = get_i16(&b[6], FCS_ACT_MA_PER_A);
+    c->state = b[FCS_ACT_REC_STATE];
+    c->flags = b[FCS_ACT_REC_FLAGS];
+    c->xalive = b[FCS_ACT_REC_XALIVE];
+    c->disc = b[FCS_ACT_REC_DISC];
+    c->bit = get_u16(&b[FCS_ACT_REC_BIT]);
+    c->current = get_i16(&b[FCS_ACT_REC_CURRENT], FCS_ACT_MA_PER_A);
 }
 
 /**
@@ -115,17 +114,17 @@ static void get_rec(const uint8_t *b, fcs_act_chan_t *c)
  *      otherwise FCS_ACTF_HALT when such a record has it clear; otherwise FCS_ACTF_LOST.
  * @trace HLR-FCS-172
  */
-static uint8_t classify_lost(uint8_t lane, uint8_t a, const ccdl_cmd_msg_t rx[HAL_LANES],
-                             const bool fresh[HAL_LANES])
+static azos_u8 classify_lost(azos_u8 lane, azos_u8 a, const ccdl_cmd_msg_t rx[HAL_LANES],
+                             const azos_bool fresh[HAL_LANES])
 {
-    bool alive = false;
-    bool dead = false;
-    uint8_t j;
+    azos_bool alive = false;
+    azos_bool dead = false;
+    azos_u8 j;
     for (j = 0u; j < HAL_LANES; j++) {
         if ((j != lane) && fresh[j]) {
-            const uint8_t *r = &rx[j].act[(uint32_t)a * FCS_ACT_REC_BYTES];
-            if ((r[0] >= FCS_CH_TEST) && (r[0] <= FCS_CH_FAILED)) {
-                if ((r[2] & (uint8_t)(1u << lane)) != 0u) {
+            const azos_u8 *r = &rx[j].act[(azos_u32)a * FCS_ACT_REC_BYTES];
+            if ((r[FCS_ACT_REC_STATE] >= FCS_CH_TEST) && (r[FCS_ACT_REC_STATE] <= FCS_CH_FAILED)) {
+                if ((r[FCS_ACT_REC_XALIVE] & (azos_u8)(1u << lane)) != 0u) {
                     alive = true;
                 } else {
                     dead = true;
@@ -152,17 +151,17 @@ static uint8_t classify_lost(uint8_t lane, uint8_t a, const ccdl_cmd_msg_t rx[HA
  *      kept.
  * @trace HLR-FCS-171, HLR-FCS-172, HLR-HAL-062
  */
-void fcs_act_input(fcs_act_p0_t *A, uint8_t lane, const hal_act_fb_t *fb, const ccdl_cmd_msg_t rx[HAL_LANES],
-                   const bool fresh[HAL_LANES])
+void fcs_act_input(fcs_act_p0_t *A, azos_u8 lane, const hal_act_fb_t *fb, const ccdl_cmd_msg_t rx[HAL_LANES],
+                   const azos_bool fresh[HAL_LANES])
 {
-    uint8_t a;
+    azos_u8 a;
     if (lane >= HAL_LANES) {
         return;
     }
     for (a = 0u; a < HAL_ACTS; a++) {
         const hal_mce_status_t *st = &fb->mce[a];
         fcs_act_chan_t *c = &A->ch[a][lane];
-        uint8_t keep = (uint8_t)(c->flags & (FCS_ACTF_FFIGHT | FCS_ACTF_DISENGAGE));
+        azos_u8 keep = (azos_u8)(c->flags & (FCS_ACTF_FFIGHT | FCS_ACTF_DISENGAGE));
         if (st->seq != A->last_seq[a]) {
             A->last_seq[a] = st->seq;
             A->st[a] = *st;
@@ -174,17 +173,17 @@ void fcs_act_input(fcs_act_p0_t *A, uint8_t lane, const hal_act_fb_t *fb, const 
         A->bad[a] = st->rejects;
         if (A->bad[a] >= FCS_ACT_BAD_FRAMES) {
             c->state = FCS_CH_LOST;
-            c->flags = (uint8_t)(keep | FCS_ACTF_INVALID);
+            c->flags = (azos_u8)(keep | FCS_ACTF_INVALID);
         } else if (!A->have[a] || (A->stale[a] >= FCS_ACT_STALE_FRAMES)) {
             c->state = FCS_CH_LOST;
-            c->flags = (uint8_t)(keep | classify_lost(lane, a, rx, fresh));
+            c->flags = (azos_u8)(keep | classify_lost(lane, a, rx, fresh));
         } else {
             const hal_mce_status_t *s = &A->st[a];
-            c->state = (s->state <= HAL_MCE_ST_FAILED) ? (uint8_t)(s->state + 1u) : FCS_CH_FAILED;
+            c->state = (s->state <= HAL_MCE_ST_FAILED) ? (azos_u8)(s->state + 1u) : FCS_CH_FAILED;
             c->flags = keep;
             c->xalive = s->xalive;
             c->disc = s->disc;
-            c->bit = (uint16_t)(s->bit & 0xFFFFu);
+            c->bit = (azos_u16)(s->bit & AZOS_U16_MAX);
             c->current = fcs_finite(s->current) ? s->current : 0.0f;
         }
     }
@@ -197,12 +196,12 @@ void fcs_act_input(fcs_act_p0_t *A, uint8_t lane, const hal_act_fb_t *fb, const 
  *      each actuator, in actuator order.
  * @trace HLR-FCS-173
  */
-void fcs_act_pack_ccdl(const fcs_act_p0_t *A, uint8_t lane, uint8_t out[FCS_ACT_CCDL_BYTES])
+void fcs_act_pack_ccdl(const fcs_act_p0_t *A, azos_u8 lane, azos_u8 out[FCS_ACT_CCDL_BYTES])
 {
-    uint8_t a;
+    azos_u8 a;
     for (a = 0u; a < HAL_ACTS; a++) {
         if (lane < HAL_LANES) {
-            put_rec(&out[(uint32_t)a * FCS_ACT_REC_BYTES], &A->ch[a][lane]);
+            put_rec(&out[(azos_u32)a * FCS_ACT_REC_BYTES], &A->ch[a][lane]);
         }
     }
 }
@@ -223,39 +222,41 @@ void fcs_act_pack_ccdl(const fcs_act_p0_t *A, uint8_t lane, uint8_t out[FCS_ACT_
  *      shall be commanded off and flagged FCS_ACTF_FFIGHT and FCS_ACTF_DISENGAGE.
  * @trace HLR-FCS-174, HLR-FCS-175
  */
-static void force_fight(fcs_act_p0_t *A, uint8_t lane, uint8_t a, bool rig)
+static void force_fight(fcs_act_p0_t *A, azos_u8 lane, azos_u8 a, azos_bool rig)
 {
     fcs_act_chan_t *own = &A->ch[a][lane];
     fcs_act_unit_t *u = &A->unit[a];
-    bool ema = (a == (uint8_t)HAL_ACT_TAIL);
-    float rated = ema ? FCS_ACT_RATED_EMA_A : FCS_ACT_RATED_DDV_A;
-    float cur[HAL_LANES] = { 0.0f, 0.0f, 0.0f };
-    float lo = 0.0f;
-    float hi = 0.0f;
-    uint8_t n = 0u;
-    uint8_t k;
+    azos_bool ema = (a == (azos_u8)HAL_ACT_TAIL);
+    azos_f32 rated = ema ? FCS_ACT_RATED_EMA_A : FCS_ACT_RATED_DDV_A;
+    azos_f32 cur[HAL_LANES] = { 0.0f, 0.0f, 0.0f };
+    azos_f32 lo = 0.0f;
+    azos_f32 hi = 0.0f;
+    azos_u8 n = 0u;
+    azos_u8 k;
     for (k = 0u; k < HAL_LANES; k++) {
         if (A->ch[a][k].state == FCS_CH_ENGAGED) {
-            float i = A->ch[a][k].current;
+            azos_f32 i = A->ch[a][k].current;
             lo = (n == 0u) ? i : ((i < lo) ? i : lo);
             hi = (n == 0u) ? i : ((i > hi) ? i : hi);
             cur[n] = i;
             n++;
         }
     }
-    u->ff_pct = (n >= 2u) ? fcs_clamp(FCS_ACT_PCT * 0.5f * (hi - lo) / rated, 0.0f, FCS_ACT_PCT_MAX) : 0.0f;
+    u->ff_pct = (n >= FCS_ACT_FF_MIN_CH) ?
+        fcs_clamp(FCS_ACT_PCT * FCS_ACT_FF_SPREAD * (hi - lo) / rated, 0.0f, FCS_ACT_PCT_MAX) : 0.0f;
     if (own->state != FCS_CH_ENGAGED) {
         u->eq = 0.0f;
         A->ff_count[a] = 0u;
-    } else if ((n >= 2u) && !rig) {
-        float med = (n == 3u) ? fcs_median3(cur[0], cur[1], cur[2]) : (0.5f * (cur[0] + cur[1]));
-        float dev = own->current - med;
-        float gain = ema ? FCS_ACT_EQ_GAIN_EMA : FCS_ACT_EQ_GAIN_DDV;
+    } else if ((n >= FCS_ACT_FF_MIN_CH) && !rig) {
+        azos_f32 med = (n == HAL_LANES) ? fcs_median3(cur[0], cur[1], cur[HAL_LANES - 1u]) :
+                       (0.5f * (cur[0] + cur[1])); /* rules: allow MAGIC -- mean of two */
+        azos_f32 dev = own->current - med;
+        azos_f32 gain = ema ? FCS_ACT_EQ_GAIN_EMA : FCS_ACT_EQ_GAIN_DDV;
         u->eq = fcs_clamp(u->eq - (gain * dev * FCS_DT), -FCS_ACT_EQ_LIMIT, FCS_ACT_EQ_LIMIT);
         A->ff_count[a] = (fcs_absf(dev) > (FCS_ACT_FF_LIMIT * rated)) ? inc_sat(A->ff_count[a]) : 0u;
         if (A->ff_count[a] >= FCS_ACT_FF_FRAMES) {
             A->disengage[a] = true;
-            own->flags = (uint8_t)(own->flags | FCS_ACTF_FFIGHT | FCS_ACTF_DISENGAGE);
+            own->flags = (azos_u8)(own->flags | FCS_ACTF_FFIGHT | FCS_ACTF_DISENGAGE);
         }
     } else {
         A->ff_count[a] = 0u;
@@ -274,27 +275,27 @@ static void force_fight(fcs_act_p0_t *A, uint8_t lane, uint8_t a, bool rig)
  *      engaged with no channel engaged for FCS_ACT_UNIT_FRAMES frames.
  * @trace HLR-FCS-178
  */
-static void unit_monitor(fcs_act_p0_t *A, uint8_t a, bool engaged, const float hyd[HAL_HYD])
+static void unit_monitor(fcs_act_p0_t *A, azos_u8 a, azos_bool engaged, const azos_f32 hyd[HAL_HYD])
 {
     fcs_act_unit_t *u = &A->unit[a];
-    bool byp[HAL_HYD] = { false, false };
-    uint8_t flags = 0u;
-    uint8_t n_eng = 0u;
-    uint8_t k;
-    uint8_t h;
+    azos_bool byp[HAL_HYD] = { false, false };
+    azos_u8 flags = 0u;
+    azos_u8 n_eng = 0u;
+    azos_u8 k;
+    azos_u8 h;
     for (k = 0u; k < HAL_LANES; k++) {
         const fcs_act_chan_t *c = &A->ch[a][k];
         if ((c->state >= FCS_CH_TEST) && (c->state <= FCS_CH_FAILED)) {
             if ((c->bit & HAL_MCE_BIT_JAM) != 0u) {
-                flags = (uint8_t)(flags | FCS_ACTU_JAM);
+                flags = (azos_u8)(flags | FCS_ACTU_JAM);
             }
             if ((c->bit & HAL_MCE_BIT_SEC_SLIDE) != 0u) {
-                flags = (uint8_t)(flags | FCS_ACTU_SPOOL);
+                flags = (azos_u8)(flags | FCS_ACTU_SPOOL);
             }
             byp[0] = byp[0] || ((c->disc & HAL_MCE_DISC_BYPASS1) != 0u);
             byp[1] = byp[1] || ((c->disc & HAL_MCE_DISC_BYPASS2) != 0u);
             if (((c->disc & HAL_MCE_DISC_BYPASS1) != 0u) && ((c->disc & HAL_MCE_DISC_BYPASS2) != 0u)) {
-                flags = (uint8_t)(flags | FCS_ACTU_UNPOWERED);
+                flags = (azos_u8)(flags | FCS_ACTU_UNPOWERED);
             }
         }
         if (c->state == FCS_CH_ENGAGED) {
@@ -305,14 +306,14 @@ static void unit_monitor(fcs_act_p0_t *A, uint8_t a, bool engaged, const float h
         A->byp_count[a][h] = (byp[h] && (hyd[h] > FCS_ACT_BYPASS_BAR)) ? inc_sat(A->byp_count[a][h]) : 0u;
     }
     if (A->byp_count[a][0] >= FCS_ACT_UNIT_FRAMES) {
-        flags = (uint8_t)(flags | FCS_ACTU_BYP1);
+        flags = (azos_u8)(flags | FCS_ACTU_BYP1);
     }
     if (A->byp_count[a][1] >= FCS_ACT_UNIT_FRAMES) {
-        flags = (uint8_t)(flags | FCS_ACTU_BYP2);
+        flags = (azos_u8)(flags | FCS_ACTU_BYP2);
     }
     A->nochan_count[a] = (engaged && (n_eng == 0u)) ? inc_sat(A->nochan_count[a]) : 0u;
     if (A->nochan_count[a] >= FCS_ACT_UNIT_FRAMES) {
-        flags = (uint8_t)(flags | FCS_ACTU_NOCHAN);
+        flags = (azos_u8)(flags | FCS_ACTU_NOCHAN);
     }
     u->flags = flags;
 }
@@ -333,20 +334,20 @@ static void unit_monitor(fcs_act_p0_t *A, uint8_t a, bool engaged, const float h
  *      encodes it as the servo command frame and protects it end to end, mce_icd.c).
  * @trace HLR-FCS-170, HLR-FCS-173, HLR-FCS-176, HLR-FCS-177, HLR-FCS-183, HLR-HAL-062
  */
-void fcs_act_output(fcs_act_p0_t *A, uint8_t lane, bool engaged, const msg_health_to_fcs_t *health,
-                    const ccdl_cmd_msg_t rx[HAL_LANES], const bool fresh[HAL_LANES], const float hyd[HAL_HYD],
+void fcs_act_output(fcs_act_p0_t *A, azos_u8 lane, azos_bool engaged, const msg_health_to_fcs_t *health,
+                    const ccdl_cmd_msg_t rx[HAL_LANES], const azos_bool fresh[HAL_LANES], const azos_f32 hyd[HAL_HYD],
                     hal_act_cmd_t *cmd)
 {
-    bool solo_off = (health->act_solo != FCS_ACT_SOLO_NONE) && (health->act_solo != lane);
-    uint8_t a;
-    uint8_t j;
+    azos_bool solo_off = (health->act_solo != FCS_ACT_SOLO_NONE) && (health->act_solo != lane);
+    azos_u8 a;
+    azos_u8 j;
     if (lane >= HAL_LANES) {
         return;
     }
     for (j = 0u; j < HAL_LANES; j++) {
         for (a = 0u; (a < HAL_ACTS) && (j != lane); a++) {
             if (fresh[j]) {
-                get_rec(&rx[j].act[(uint32_t)a * FCS_ACT_REC_BYTES], &A->ch[a][j]);
+                get_rec(&rx[j].act[(azos_u32)a * FCS_ACT_REC_BYTES], &A->ch[a][j]);
             } else {
                 A->ch[a][j].state = FCS_CH_NO_DATA;
                 A->ch[a][j].flags = 0u;
@@ -360,7 +361,7 @@ void fcs_act_output(fcs_act_p0_t *A, uint8_t lane, bool engaged, const msg_healt
         for (a = 0u; a < HAL_ACTS; a++) {
             A->disengage[a] = false;
             A->ff_count[a] = 0u;
-            A->ch[a][lane].flags = (uint8_t)(A->ch[a][lane].flags & (uint8_t)~(FCS_ACTF_FFIGHT | FCS_ACTF_DISENGAGE));
+            A->ch[a][lane].flags = (azos_u8)(A->ch[a][lane].flags & (azos_u8)~(FCS_ACTF_FFIGHT | FCS_ACTF_DISENGAGE));
         }
     }
     for (a = 0u; a < HAL_ACTS; a++) {
@@ -368,7 +369,7 @@ void fcs_act_output(fcs_act_p0_t *A, uint8_t lane, bool engaged, const msg_healt
         hal_mce_cmd_t *m = &cmd->mce[a];
         if ((own->flags & FCS_ACTF_INVALID) != 0u) {
             A->disengage[a] = true;
-            own->flags = (uint8_t)(own->flags | FCS_ACTF_DISENGAGE);
+            own->flags = (azos_u8)(own->flags | FCS_ACTF_DISENGAGE);
         }
         force_fight(A, lane, a, health->rig_active);
         unit_monitor(A, a, engaged, hyd);
@@ -389,19 +390,19 @@ void fcs_act_output(fcs_act_p0_t *A, uint8_t lane, bool engaged, const msg_healt
  *      1e-4 units), the force-fight level (percent, one byte) and the actuator flags.
  * @trace HLR-FCS-184
  */
-void fcs_act_pack_view(const fcs_act_p0_t *A, uint8_t out[FCS_ACT_VIEW_BYTES])
+void fcs_act_pack_view(const fcs_act_p0_t *A, azos_u8 out[FCS_ACT_VIEW_BYTES])
 {
-    uint8_t a;
-    uint8_t k;
+    azos_u8 a;
+    azos_u8 k;
     for (a = 0u; a < HAL_ACTS; a++) {
-        uint8_t *b = &out[(uint32_t)a * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES)];
+        azos_u8 *b = &out[(azos_u32)a * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES)];
         for (k = 0u; k < HAL_LANES; k++) {
-            put_rec(&b[(uint32_t)k * FCS_ACT_REC_BYTES], &A->ch[a][k]);
+            put_rec(&b[(azos_u32)k * FCS_ACT_REC_BYTES], &A->ch[a][k]);
         }
         b += HAL_LANES * FCS_ACT_REC_BYTES;
-        put_i16(b, A->unit[a].eq, FCS_ACT_EQ_SCALE);
-        b[2] = (uint8_t)fcs_clamp(A->unit[a].ff_pct, 0.0f, FCS_ACT_PCT_MAX);
-        b[3] = A->unit[a].flags;
+        put_i16(&b[FCS_ACT_UNIT_EQ], A->unit[a].eq, FCS_ACT_EQ_SCALE);
+        b[FCS_ACT_UNIT_FF] = (azos_u8)fcs_clamp(A->unit[a].ff_pct, 0.0f, FCS_ACT_PCT_MAX);
+        b[FCS_ACT_UNIT_FLAGS] = A->unit[a].flags;
     }
 }
 
@@ -412,11 +413,11 @@ void fcs_act_pack_view(const fcs_act_p0_t *A, uint8_t out[FCS_ACT_VIEW_BYTES])
  *      the actuator and lane, and give NO_DATA for an actuator or lane out of range.
  * @trace HLR-FCS-184
  */
-void fcs_act_view_chan(const uint8_t view[FCS_ACT_VIEW_BYTES], uint8_t act, uint8_t lane, fcs_act_chan_t *out)
+void fcs_act_view_chan(const azos_u8 view[FCS_ACT_VIEW_BYTES], azos_u8 act, azos_u8 lane, fcs_act_chan_t *out)
 {
     if ((act < HAL_ACTS) && (lane < HAL_LANES)) {
-        get_rec(&view[((uint32_t)act * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES)) +
-                      ((uint32_t)lane * FCS_ACT_REC_BYTES)], out);
+        get_rec(&view[((azos_u32)act * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES)) +
+                      ((azos_u32)lane * FCS_ACT_REC_BYTES)], out);
     } else {
         out->state = FCS_CH_NO_DATA;
         out->flags = 0u;
@@ -434,14 +435,14 @@ void fcs_act_view_chan(const uint8_t view[FCS_ACT_VIEW_BYTES], uint8_t act, uint
  *      and flags written by fcs_act_pack_view, and zeros for an actuator out of range.
  * @trace HLR-FCS-184
  */
-void fcs_act_view_unit(const uint8_t view[FCS_ACT_VIEW_BYTES], uint8_t act, fcs_act_unit_t *out)
+void fcs_act_view_unit(const azos_u8 view[FCS_ACT_VIEW_BYTES], azos_u8 act, fcs_act_unit_t *out)
 {
     if (act < HAL_ACTS) {
-        const uint8_t *b = &view[((uint32_t)act * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES)) +
+        const azos_u8 *b = &view[((azos_u32)act * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES)) +
                                  (HAL_LANES * FCS_ACT_REC_BYTES)];
-        out->eq = get_i16(b, FCS_ACT_EQ_SCALE);
-        out->ff_pct = (float)b[2];
-        out->flags = b[3];
+        out->eq = get_i16(&b[FCS_ACT_UNIT_EQ], FCS_ACT_EQ_SCALE);
+        out->ff_pct = (azos_f32)b[FCS_ACT_UNIT_FF];
+        out->flags = b[FCS_ACT_UNIT_FLAGS];
     } else {
         out->eq = 0.0f;
         out->ff_pct = 0.0f;

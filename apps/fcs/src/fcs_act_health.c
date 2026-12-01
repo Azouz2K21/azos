@@ -12,7 +12,7 @@
 #include "fcs_internal.h"
 
 /** Fault detail of a channel. */
-#define ACT_DETAIL(a, k) ((uint8_t)(((a) * FCS_ACT_DETAIL_STRIDE) + (k)))
+#define ACT_DETAIL(a, k) ((azos_u8)(((a) * FCS_ACT_DETAIL_STRIDE) + (k)))
 
 /**
  * @brief Faults of one MCE channel.
@@ -28,11 +28,11 @@
  *      FLT_MCE_NO_STATUS and FFIGHT FLT_ACT_FORCE_FIGHT.
  * @trace HLR-FCS-179, HLR-FCS-182
  */
-static void channel_faults(fcs_p2_t *p2, uint8_t a, uint8_t k, const fcs_act_chan_t *c)
+static void channel_faults(fcs_p2_t *p2, azos_u8 a, azos_u8 k, const fcs_act_chan_t *c)
 {
-    uint8_t d = ACT_DETAIL(a, k);
-    bool valid = (c->state >= FCS_CH_TEST) && (c->state <= FCS_CH_FAILED);
-    uint16_t b = valid ? c->bit : 0u;
+    azos_u8 d = ACT_DETAIL(a, k);
+    azos_bool valid = (c->state >= FCS_CH_TEST) && (c->state <= FCS_CH_FAILED);
+    azos_u16 b = valid ? c->bit : 0u;
     fcs_fault_set(p2, FLT_MCE_CMD_TIMEOUT, d, (b & HAL_MCE_BIT_CMD_TIMEOUT) != 0u);
     fcs_fault_set(p2, FLT_MCE_CMD_INVALID, d, (b & HAL_MCE_BIT_CMD_INVALID) != 0u);
     fcs_fault_set(p2, FLT_MCE_LVDT, d, (b & HAL_MCE_BIT_LVDT) != 0u);
@@ -63,8 +63,8 @@ static void channel_faults(fcs_p2_t *p2, uint8_t a, uint8_t k, const fcs_act_cha
 void fcs_act_cbit(fcs_lane_t *l)
 {
     fcs_p2_t *p2 = &l->p2;
-    uint8_t a;
-    uint8_t k;
+    azos_u8 a;
+    azos_u8 k;
     if (!p2->fcs_ok) {
         return;
     }
@@ -98,25 +98,25 @@ void fcs_act_cbit(fcs_lane_t *l)
  *      only disengaged (lane disengaged, standby) shall not raise it.
  * @trace HLR-FCS-180, HLR-FCS-181
  */
-void fcs_act_cas(const fcs_lane_t *l, bool cond[CAS_COUNT])
+void fcs_act_cas(const fcs_lane_t *l, azos_bool cond[CAS_COUNT])
 {
     const fcs_p2_t *p2 = &l->p2;
-    uint8_t a;
-    uint8_t k;
+    azos_u8 a;
+    azos_u8 k;
     if (!p2->fcs_ok) {
         return;
     }
     for (a = 0u; a < HAL_ACTS; a++) {
         fcs_act_unit_t u;
-        bool fail;
-        bool deg;
+        azos_bool fail;
+        azos_bool deg;
         fcs_act_view_unit(p2->fcs.act, a, &u);
         fail = ((u.flags & (FCS_ACTU_JAM | FCS_ACTU_NOCHAN)) != 0u) ||
                (!p2->fcs.on_ground && ((u.flags & FCS_ACTU_UNPOWERED) != 0u));
         deg = (u.flags & (FCS_ACTU_SPOOL | FCS_ACTU_BYP1 | FCS_ACTU_BYP2)) != 0u;
         for (k = 0u; k < HAL_LANES; k++) {
             fcs_act_chan_t c;
-            bool valid;
+            azos_bool valid;
             fcs_act_view_chan(p2->fcs.act, a, k, &c);
             valid = (c.state >= FCS_CH_TEST) && (c.state <= FCS_CH_FAILED);
             if ((valid && ((c.bit & HAL_MCE_BIT_FAILING) != 0u)) ||
@@ -124,7 +124,7 @@ void fcs_act_cas(const fcs_lane_t *l, bool cond[CAS_COUNT])
                 deg = true;
             }
         }
-        cond[(uint8_t)CAS_ACT_FWD_FAIL + a] = fail;
-        cond[(uint8_t)CAS_ACT_FWD_DEG + a] = deg && !fail;
+        cond[(azos_u8)CAS_ACT_FWD_FAIL + a] = fail;
+        cond[(azos_u8)CAS_ACT_FWD_DEG + a] = deg && !fail;
     }
 }

@@ -5,27 +5,9 @@
 #include <string.h>
 
 #include "fcs_act_params.h"
+#include "fcs_bit_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
-
-/** Frames each power-up BIT step takes (120 ms). */
-#define PBIT_STEP_FRAMES FCS_FRAMES(120u)
-/** Frames to wait for the CCDL partners and the sensors at power-up (3 s). */
-#define PBIT_WAIT_FRAMES FCS_FRAMES(3000u)
-/** NVM address of the power-up BIT test word. */
-#define NVM_TEST_ADDR (HAL_NVM_SIZE - 8u)
-/** Frames each servo position is held in the IBIT stroke test (1.2 s). */
-#define IBIT_STROKE_FRAMES FCS_FRAMES(1200u)
-/** Frames allowed for the IBIT pressure step (3 s). */
-#define IBIT_PRESS_FRAMES FCS_FRAMES(3000u)
-/** Frames the engage relay is commanded open in the IBIT engage step (0.3 s). */
-#define IBIT_OPEN_FRAMES FCS_FRAMES(300u)
-/** Frames from the start of the IBIT engage step to the closed check (1.8 s). */
-#define IBIT_CLOSED_FRAMES FCS_FRAMES(1800u)
-/** Servo position tolerance of the IBIT stroke test. */
-#define IBIT_STROKE_TOL 0.1f
-/** Hydraulic pressure needed by IBIT, bar. */
-#define IBIT_PRESS_BAR 150.0f
 
 /** Power-up BIT steps. */
 enum { PB_CPU = 0, PB_RAM, PB_ROM, PB_CONFIG, PB_NVM, PB_WDG, PB_IO, PB_CCDL, PB_SENSORS, PB_DONE };
@@ -34,7 +16,7 @@ enum { PB_CPU = 0, PB_RAM, PB_ROM, PB_CONFIG, PB_NVM, PB_WDG, PB_IO, PB_CCDL, PB
 enum { IB_PRESSURE = 0, IB_STROKE, IB_CHANNELS, IB_ENGAGE, IB_MEMORY, IB_DONE };
 
 /** IBIT stroke positions. */
-static const float k_stroke[3] = { 0.5f, -0.5f, 0.0f };
+static const azos_f32 k_stroke[FCS_BIT_IBIT_STROKE_N] = FCS_BIT_IBIT_STROKE_POS;
 
 /**
  * @brief Processor known-answer test.
@@ -44,17 +26,20 @@ static const float k_stroke[3] = { 0.5f, -0.5f, 0.0f };
  *      and 1.5 x 2 = 3 and 1 / 4 = 0.25 in single precision.
  * @trace HLR-FCS-060
  */
-static bool cpu_test(void)
+static azos_bool cpu_test(void)
 {
-    static const char k_check[] = "123456789";
-    volatile uint32_t a = 0x5A5A5A5Au;
-    volatile uint32_t m = 12345u;
-    volatile float f = 1.5f;
-    bool ok = (azos_crc32(0u, k_check, 9u) == 0xCBF43926u);
-    ok = ok && ((a ^ 0xFFFFFFFFu) == 0xA5A5A5A5u);
-    ok = ok && ((a >> 4) == 0x05A5A5A5u) && ((a << 4) == 0xA5A5A5A0u);
-    ok = ok && ((m * 6789u) == 83810205u) && ((83810205u / m) == 6789u);
-    ok = ok && ((f * 2.0f) == 3.0f) && ((1.0f / (f + 2.5f)) == 0.25f);
+    static const azos_char k_check[] = "123456789";
+    volatile azos_u32 a = FCS_BIT_KAT_WORD;
+    volatile azos_u32 m = FCS_BIT_KAT_MUL_A;
+    volatile azos_f32 f = FCS_BIT_KAT_F;
+    azos_bool ok = (azos_crc32(0u, k_check, sizeof(k_check) - 1u) == FCS_BIT_KAT_CRC_CHECK);
+    ok = ok && ((a ^ AZOS_U32_MAX) == FCS_BIT_KAT_WORD_INV);
+    ok = ok && ((a >> FCS_BIT_KAT_SHIFT) == FCS_BIT_KAT_WORD_SHR) &&
+         ((a << FCS_BIT_KAT_SHIFT) == FCS_BIT_KAT_WORD_SHL);
+    ok = ok && ((m * FCS_BIT_KAT_MUL_B) == FCS_BIT_KAT_PRODUCT) &&
+         ((FCS_BIT_KAT_PRODUCT / m) == FCS_BIT_KAT_MUL_B);
+    ok = ok && ((f * FCS_BIT_KAT_F_MUL) == FCS_BIT_KAT_F_PRODUCT) &&
+         ((1.0f / (f + FCS_BIT_KAT_F_ADD)) == FCS_BIT_KAT_F_RECIP);
     return ok;
 }
 
@@ -64,9 +49,9 @@ static bool cpu_test(void)
  * @llr LLR-FCS-BIT-002 ram_read shall return the given word of the lane's RAM test region.
  * @trace HLR-FCS-060
  */
-static uint32_t ram_read(void *ctx, uint32_t index)
+static azos_u32 ram_read(void *ctx, azos_u32 index)
 {
-    const uint32_t *w = (const uint32_t *)ctx;
+    const azos_u32 *w = (const azos_u32 *)ctx;
     return w[index];
 }
 
@@ -76,9 +61,9 @@ static uint32_t ram_read(void *ctx, uint32_t index)
  * @llr LLR-FCS-BIT-003 ram_write shall write the given word of the lane's RAM test region.
  * @trace HLR-FCS-060
  */
-static void ram_write(void *ctx, uint32_t index, uint32_t value)
+static void ram_write(void *ctx, azos_u32 index, azos_u32 value)
 {
-    uint32_t *w = (uint32_t *)ctx;
+    azos_u32 *w = (azos_u32 *)ctx;
     w[index] = value;
 }
 
@@ -89,12 +74,12 @@ static void ram_write(void *ctx, uint32_t index, uint32_t value)
  *      test of the P2 test region finds no fault.
  * @trace HLR-FCS-060, HLR-FCS-065
  */
-static bool ram_test(fcs_lane_t *l)
+static azos_bool ram_test(fcs_lane_t *l)
 {
     azos_mem_access_t m = { ram_read, ram_write, NULL };
     m.ctx = l->p2.scrub;
     return (l->hal->ops->bit_ram(l->hal->ctx) == HAL_OK) &&
-           (azos_ram_test(&m, (uint32_t)(sizeof(l->p2.scrub) / sizeof(l->p2.scrub[0]))) == -1);
+           (azos_ram_test(&m, (azos_u32)(sizeof(l->p2.scrub) / sizeof(l->p2.scrub[0]))) == -1);
 }
 
 /**
@@ -104,10 +89,10 @@ static bool ram_test(fcs_lane_t *l)
  *      computed program CRC equals the expected one.
  * @trace HLR-FCS-060, HLR-FCS-065
  */
-static bool rom_test(const fcs_lane_t *l)
+static azos_bool rom_test(const fcs_lane_t *l)
 {
-    uint32_t c = 0u;
-    uint32_t e = 1u;
+    azos_u32 c = 0u;
+    azos_u32 e = 1u;
     return (l->hal->ops->bit_rom(l->hal->ctx, &c, &e) == HAL_OK) && (c == e);
 }
 
@@ -118,16 +103,18 @@ static bool rom_test(const fcs_lane_t *l)
  *      the test word and pass when both read back unchanged.
  * @trace HLR-FCS-060
  */
-static bool nvm_test(const fcs_lane_t *l)
+static azos_bool nvm_test(const fcs_lane_t *l)
 {
-    static const uint32_t k_pat[2] = { 0xA5C30F96u, 0x5A3CF069u };
+    static const azos_u32 k_pat[] = { FCS_BIT_NVM_PATTERN, (azos_u32)~FCS_BIT_NVM_PATTERN };
     const hal_ops_t *h = l->hal->ops;
-    bool ok = true;
-    uint8_t i;
-    for (i = 0u; i < 2u; i++) {
-        uint32_t r = 0u;
-        ok = ok && (h->nvm_write(l->hal->ctx, NVM_TEST_ADDR, &k_pat[i], 4u) == HAL_OK) &&
-             (h->nvm_read(l->hal->ctx, NVM_TEST_ADDR, &r, 4u) == HAL_OK) && (r == k_pat[i]);
+    azos_bool ok = true;
+    azos_u8 i;
+    for (i = 0u; i < (azos_u8)(sizeof(k_pat) / sizeof(k_pat[0])); i++) {
+        azos_u32 r = 0u;
+        ok = ok &&
+             (h->nvm_write(l->hal->ctx, FCS_BIT_NVM_TEST_ADDR, &k_pat[i], (azos_u32)sizeof(r)) == HAL_OK) &&
+             (h->nvm_read(l->hal->ctx, FCS_BIT_NVM_TEST_ADDR, &r, (azos_u32)sizeof(r)) == HAL_OK) &&
+             (r == k_pat[i]);
     }
     return ok;
 }
@@ -149,14 +136,14 @@ static void pbit_fail(fcs_lane_t *l, fcs_fault_t code)
 /**
  * @brief One frame of the power-up BIT.
  *
- * @llr LLR-FCS-BIT-008 The power-up BIT shall run, one step each PBIT_STEP_FRAMES frames, the
- *      processor, RAM, program memory, configuration CRC, NVM, watchdog and I/O wrap-around
+ * @llr LLR-FCS-BIT-008 The power-up BIT shall run, one step each FCS_BIT_PBIT_STEP_FRAMES frames,
+ *      the processor, RAM, program memory, configuration CRC, NVM, watchdog and I/O wrap-around
  *      tests; the first failing test shall end the BIT with FAIL.
- * @llr LLR-FCS-BIT-009 In triplex operation the BIT shall then wait up to PBIT_WAIT_FRAMES for
- *      healthy CCDL links to both other lanes; a timeout shall raise the CCDL fault without
+ * @llr LLR-FCS-BIT-009 In triplex operation the BIT shall then wait up to FCS_BIT_PBIT_WAIT_FRAMES
+ *      for healthy CCDL links to both other lanes; a timeout shall raise the CCDL fault without
  *      failing the BIT.
- * @llr LLR-FCS-BIT-010 The BIT shall then wait up to PBIT_WAIT_FRAMES for this lane's IMU, AHRS,
- *      inceptor, rotor-speed and servo-position data to be valid, and fail on a timeout;
+ * @llr LLR-FCS-BIT-010 The BIT shall then wait up to FCS_BIT_PBIT_WAIT_FRAMES for this lane's IMU,
+ *      AHRS, inceptor, rotor-speed and servo-position data to be valid, and fail on a timeout;
  *      otherwise it shall end with PASS.
  * @trace HLR-FCS-060
  */
@@ -166,8 +153,8 @@ void fcs_bit_pbit_step(fcs_lane_t *l)
     const hal_ops_t *h = l->hal->ops;
     p2->pbit_timer++;
     if (p2->pbit_step < PB_CCDL) {
-        if (p2->pbit_timer >= PBIT_STEP_FRAMES) {
-            bool ok = true;
+        if (p2->pbit_timer >= FCS_BIT_PBIT_STEP_FRAMES) {
+            azos_bool ok = true;
             fcs_fault_t code = FLT_NONE;
             switch (p2->pbit_step) {
             case PB_CPU: ok = cpu_test(); code = FLT_PBIT_CPU; break;
@@ -187,9 +174,9 @@ void fcs_bit_pbit_step(fcs_lane_t *l)
             }
         }
     } else if (p2->pbit_step == PB_CCDL) {
-        bool all = l->simplex ||
-                   (p2->fcs_ok && ((p2->fcs.ccdl_ok & 0x07u) == 0x07u));
-        if (all || (p2->pbit_timer >= PBIT_WAIT_FRAMES)) {
+        azos_bool all = l->simplex ||
+                   (p2->fcs_ok && ((p2->fcs.ccdl_ok & FCS_BIT_CCDL_ALL) == FCS_BIT_CCDL_ALL));
+        if (all || (p2->pbit_timer >= FCS_BIT_PBIT_WAIT_FRAMES)) {
             if (!all) {
                 fcs_fault_set(p2, FLT_PBIT_CCDL, l->lane, true);
                 fcs_fault_set(p2, FLT_PBIT_CCDL, l->lane, false);
@@ -198,16 +185,16 @@ void fcs_bit_pbit_step(fcs_lane_t *l)
             p2->pbit_timer = 0u;
         }
     } else {
-        static const uint8_t k_req[5] = { SG_IMU, SG_AHRS, SG_INCEPT, SG_NR, SG_LVDT };
-        bool ok = p2->fcs_ok;
-        uint8_t i;
-        for (i = 0u; i < 5u; i++) {
-            ok = ok && ((p2->fcs.sens_invalid_now[k_req[i]] & (uint8_t)(1u << l->lane)) == 0u);
+        static const azos_u8 k_req[] = { SG_IMU, SG_AHRS, SG_INCEPT, SG_NR, SG_LVDT };
+        azos_bool ok = p2->fcs_ok;
+        azos_u8 i;
+        for (i = 0u; i < (azos_u8)sizeof(k_req); i++) {
+            ok = ok && ((p2->fcs.sens_invalid_now[k_req[i]] & (azos_u8)(1u << l->lane)) == 0u);
         }
         if (ok) {
             p2->pbit_step = PB_DONE;
             p2->pbit = BIT_PASS;
-        } else if (p2->pbit_timer >= PBIT_WAIT_FRAMES) {
+        } else if (p2->pbit_timer >= FCS_BIT_PBIT_WAIT_FRAMES) {
             pbit_fail(l, FLT_PBIT_SENSORS);
         } else {
             /* waiting */
@@ -226,15 +213,15 @@ void fcs_bit_pbit_step(fcs_lane_t *l)
 void fcs_bit_ibit_start(fcs_lane_t *l)
 {
     fcs_p2_t *p2 = &l->p2;
-    const char *why = NULL;
+    const azos_char *why = NULL;
     if (p2->ibit == BIT_RUNNING) {
         why = "IBIT REJECTED: already running";
     } else if (p2->pbit != BIT_PASS) {
         why = "IBIT REJECTED: PBIT not passed";
     } else if (!p2->fcs_ok || !p2->fcs.on_ground || (p2->fcs.nr >= FCS_MAINT_NR_MAX)) {
         why = "IBIT REJECTED: aircraft not on ground with rotor stopped";
-    } else if (!p2->eng_ok || (p2->eng.state[0] != (uint8_t)ENG_OFF) ||
-               (p2->eng.state[1] != (uint8_t)ENG_OFF)) {
+    } else if (!p2->eng_ok || (p2->eng.state[0] != (azos_u8)ENG_OFF) ||
+               (p2->eng.state[1] != (azos_u8)ENG_OFF)) {
         why = "IBIT REJECTED: engines not off";
     } else {
         p2->ibit = BIT_RUNNING;
@@ -260,13 +247,13 @@ void fcs_bit_ibit_start(fcs_lane_t *l)
  *      reply.
  * @trace HLR-FCS-065
  */
-static void ibit_end(fcs_lane_t *l, bool pass)
+static void ibit_end(fcs_lane_t *l, azos_bool pass)
 {
     fcs_p2_t *p2 = &l->p2;
     p2->ibit = pass ? BIT_PASS : BIT_FAIL;
     p2->ibit_drive = false;
     p2->ibit_disengage = false;
-    p2->ibit_progress = 100u;
+    p2->ibit_progress = FCS_BIT_PROG_DONE;
     if (!pass) {
         fcs_fault_set(p2, FLT_IBIT_FAIL, p2->ibit_step, true);
         fcs_fault_set(p2, FLT_IBIT_FAIL, p2->ibit_step, false);
@@ -289,9 +276,9 @@ static void ibit_channels(fcs_lane_t *l)
 {
     fcs_p2_t *p2 = &l->p2;
     const msg_fcs_status_t *s = &p2->fcs;
-    uint16_t slot = (uint16_t)((p2->ibit_timer - 1u) / FCS_ACT_IBIT_SLOT_FRAMES);
-    uint16_t f = (uint16_t)(((p2->ibit_timer - 1u) % FCS_ACT_IBIT_SLOT_FRAMES) + 1u);
-    uint8_t a;
+    azos_u16 slot = (azos_u16)((p2->ibit_timer - 1u) / FCS_ACT_IBIT_SLOT_FRAMES);
+    azos_u16 f = (azos_u16)(((p2->ibit_timer - 1u) % FCS_ACT_IBIT_SLOT_FRAMES) + 1u);
+    azos_u8 a;
     if (slot >= HAL_LANES) {
         p2->ibit_drive = false;
         p2->ibit_solo = FCS_ACT_SOLO_NONE;
@@ -299,14 +286,14 @@ static void ibit_channels(fcs_lane_t *l)
         p2->ibit_timer = 0u;
         return;
     }
-    p2->ibit_solo = (uint8_t)slot;
-    p2->ibit_progress = (uint8_t)(FCS_ACT_IBIT_PROGRESS + slot);
+    p2->ibit_solo = (azos_u8)slot;
+    p2->ibit_progress = (azos_u8)(FCS_ACT_IBIT_PROGRESS + slot);
     for (a = 0u; a < HAL_ACTS; a++) {
         p2->ibit_cmd[a] = (f <= FCS_ACT_IBIT_CHECK_FRAMES) ? FCS_ACT_IBIT_STROKE : 0.0f;
         if ((f == FCS_ACT_IBIT_CHECK_FRAMES) && (p2->ibit == BIT_RUNNING) &&
             (!s->lvdt_ok || (fcs_absf(s->act_pos[a] - FCS_ACT_IBIT_STROKE) > FCS_ACT_IBIT_TOL))) {
-            fcs_fault_set(p2, FLT_ACT_IBIT_CHANNEL, (uint8_t)((a * FCS_ACT_DETAIL_STRIDE) + slot), true);
-            fcs_fault_set(p2, FLT_ACT_IBIT_CHANNEL, (uint8_t)((a * FCS_ACT_DETAIL_STRIDE) + slot), false);
+            fcs_fault_set(p2, FLT_ACT_IBIT_CHANNEL, (azos_u8)((a * FCS_ACT_DETAIL_STRIDE) + slot), true);
+            fcs_fault_set(p2, FLT_ACT_IBIT_CHANNEL, (azos_u8)((a * FCS_ACT_DETAIL_STRIDE) + slot), false);
             ibit_end(l, false);
         }
     }
@@ -318,15 +305,15 @@ static void ibit_channels(fcs_lane_t *l)
  * @llr LLR-FCS-BIT-013 IBIT shall abort with FAIL if the aircraft leaves the ground or an
  *      engine leaves OFF.
  * @llr LLR-FCS-BIT-014 Pressure step: with the auxiliary pump running, a hydraulic system shall
- *      reach IBIT_PRESS_BAR within IBIT_PRESS_FRAMES (3 s).
+ *      reach FCS_BIT_IBIT_PRESS_BAR within FCS_BIT_IBIT_PRESS_FRAMES (3 s).
  * @llr LLR-FCS-BIT-015 Stroke step: each servo in turn shall be driven to +0.5, -0.5 and 0 for
- *      IBIT_STROKE_FRAMES each, the others held at 0, and at the end of each position its
- *      measured position shall be within IBIT_STROKE_TOL of the command.
+ *      FCS_BIT_IBIT_STROKE_FRAMES each, the others held at 0, and at the end of each position its
+ *      measured position shall be within FCS_BIT_IBIT_STROKE_TOL of the command.
  * @llr LLR-FCS-BIT-601 After the stroke step, the channel step (ibit_channels) shall run before
  *      the engage step.
- * @llr LLR-FCS-BIT-016 Engage step: with the engage relay commanded open for IBIT_OPEN_FRAMES
- *      (0.3 s) the relay read back shall show open, and at IBIT_CLOSED_FRAMES (1.8 s from the
- *      start of the step) it shall show closed.
+ * @llr LLR-FCS-BIT-016 Engage step: with the engage relay commanded open for
+ *      FCS_BIT_IBIT_OPEN_FRAMES (0.3 s) the relay read back shall show open, and at
+ *      FCS_BIT_IBIT_CLOSED_FRAMES (1.8 s from the start of the step) it shall show closed.
  * @llr LLR-FCS-BIT-017 Memory step: the RAM and program memory tests shall pass; IBIT shall then
  *      end with PASS. Progress shall be reported in percent.
  * @trace HLR-FCS-065, HLR-FCS-183
@@ -336,35 +323,36 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
     fcs_p2_t *p2 = &l->p2;
     const msg_fcs_status_t *s = &p2->fcs;
     p2->ibit_timer++;
-    if (!s->on_ground || (p2->eng_ok && ((p2->eng.state[0] != (uint8_t)ENG_OFF) ||
-                                         (p2->eng.state[1] != (uint8_t)ENG_OFF)))) {
+    if (!s->on_ground || (p2->eng_ok && ((p2->eng.state[0] != (azos_u8)ENG_OFF) ||
+                                         (p2->eng.state[1] != (azos_u8)ENG_OFF)))) {
         ibit_end(l, false);
     } else if (p2->ibit_step == IB_PRESSURE) {
-        float hyd = (s->hyd[0] > s->hyd[1]) ? s->hyd[0] : s->hyd[1];
-        p2->ibit_progress = 5u;
-        if (hyd >= IBIT_PRESS_BAR) {
+        azos_f32 hyd = (s->hyd[0] > s->hyd[1]) ? s->hyd[0] : s->hyd[1];
+        p2->ibit_progress = FCS_BIT_PROG_PRESSURE;
+        if (hyd >= FCS_BIT_IBIT_PRESS_BAR) {
             p2->ibit_step = IB_STROKE;
             p2->ibit_timer = 0u;
             p2->ibit_drive = true;
-        } else if (p2->ibit_timer > IBIT_PRESS_FRAMES) {
+        } else if (p2->ibit_timer > FCS_BIT_IBIT_PRESS_FRAMES) {
             ibit_end(l, false);
         } else {
             /* pressurising */
         }
     } else if (p2->ibit_step == IB_STROKE) {
-        uint16_t slot = (uint16_t)((p2->ibit_timer - 1u) / IBIT_STROKE_FRAMES);
-        uint16_t total = (uint16_t)(HAL_ACTS * 3u);
+        azos_u16 slot = (azos_u16)((p2->ibit_timer - 1u) / FCS_BIT_IBIT_STROKE_FRAMES);
+        azos_u16 total = (azos_u16)(HAL_ACTS * FCS_BIT_IBIT_STROKE_N);
         if (slot >= total) {
             p2->ibit_step = IB_CHANNELS;
             p2->ibit_timer = 0u;
         } else {
-            uint8_t act = (uint8_t)(slot / 3u);
-            float cmd = k_stroke[slot % 3u];
+            azos_u8 act = (azos_u8)(slot / FCS_BIT_IBIT_STROKE_N);
+            azos_f32 cmd = k_stroke[slot % FCS_BIT_IBIT_STROKE_N];
             (void)memset(p2->ibit_cmd, 0, sizeof(p2->ibit_cmd));
             p2->ibit_cmd[act] = cmd;
-            p2->ibit_progress = (uint8_t)(10u + ((70u * slot) / total));
-            if ((((p2->ibit_timer) % IBIT_STROKE_FRAMES) == 0u) &&
-                (!s->lvdt_ok || (fcs_absf(s->act_pos[act] - cmd) > IBIT_STROKE_TOL))) {
+            p2->ibit_progress =
+                (azos_u8)(FCS_BIT_PROG_STROKE + ((FCS_BIT_PROG_STROKE_SPAN * slot) / total));
+            if ((((p2->ibit_timer) % FCS_BIT_IBIT_STROKE_FRAMES) == 0u) &&
+                (!s->lvdt_ok || (fcs_absf(s->act_pos[act] - cmd) > FCS_BIT_IBIT_STROKE_TOL))) {
                 ibit_end(l, false);
             }
         }
@@ -372,12 +360,12 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
         ibit_channels(l);
     } else if (p2->ibit_step == IB_ENGAGE) {
         hal_act_fb_t fb;
-        bool rd = (l->hal->ops->act_fb_read(l->hal->ctx, &fb) == HAL_OK);
-        p2->ibit_progress = 85u;
-        p2->ibit_disengage = (p2->ibit_timer <= IBIT_OPEN_FRAMES);
-        if ((p2->ibit_timer == IBIT_OPEN_FRAMES) && (!rd || fb.engaged)) {
+        azos_bool rd = (l->hal->ops->act_fb_read(l->hal->ctx, &fb) == HAL_OK);
+        p2->ibit_progress = FCS_BIT_PROG_ENGAGE;
+        p2->ibit_disengage = (p2->ibit_timer <= FCS_BIT_IBIT_OPEN_FRAMES);
+        if ((p2->ibit_timer == FCS_BIT_IBIT_OPEN_FRAMES) && (!rd || fb.engaged)) {
             ibit_end(l, false);
-        } else if (p2->ibit_timer == IBIT_CLOSED_FRAMES) {
+        } else if (p2->ibit_timer == FCS_BIT_IBIT_CLOSED_FRAMES) {
             if (!rd || !fb.engaged) {
                 ibit_end(l, false);
             } else {
@@ -388,7 +376,7 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
             /* waiting */
         }
     } else {
-        p2->ibit_progress = 95u;
+        p2->ibit_progress = FCS_BIT_PROG_MEMORY;
         if (ram_test(l) && rom_test(l)) {
             p2->ibit_step = IB_DONE;
             ibit_end(l, true);
@@ -424,10 +412,10 @@ void fcs_proc_bit(void *arg)
     fcs_p2_t *p2 = &l->p2;
     msg_health_to_fcs_t h;
     msg_health_to_eng_t e;
-    uint8_t a;
+    azos_u8 a;
 
     p2->uptime_frames++;
-    p2->fcs_ok = (azos_sampling_read(l->os, PORT_FCS_STATUS, &p2->fcs, (uint16_t)sizeof(p2->fcs),
+    p2->fcs_ok = (azos_sampling_read(l->os, PORT_FCS_STATUS, &p2->fcs, (azos_u16)sizeof(p2->fcs),
                                      NULL, NULL) == AZOS_OK);
     if (p2->fcs_ok && (p2->fcs.seq != p2->status_seq)) {
         p2->status_seq = p2->fcs.seq;
@@ -454,7 +442,7 @@ void fcs_proc_bit(void *arg)
     }
 
     (void)memset(&h, 0, sizeof(h));
-    h.pbit = (uint8_t)p2->pbit;
+    h.pbit = (azos_u8)p2->pbit;
     h.maint_active = p2->maint;
     h.rig_active = p2->rig_active || p2->ibit_drive;
     h.act_solo = ((p2->ibit == BIT_RUNNING) && (p2->ibit_step == IB_CHANNELS)) ? p2->ibit_solo : FCS_ACT_SOLO_NONE;
@@ -470,9 +458,9 @@ void fcs_proc_bit(void *arg)
     h.aux_pump = (p2->ibit == BIT_RUNNING) || p2->rig_active;
     h.reset_count = p2->reset_count;
     h.force_disengage = p2->ibit_disengage;
-    (void)azos_sampling_write(l->os, PORT_HEALTH_TO_FCS, &h, (uint16_t)sizeof(h));
+    (void)azos_sampling_write(l->os, PORT_HEALTH_TO_FCS, &h, (azos_u16)sizeof(h));
 
     (void)memset(&e, 0, sizeof(e));
     e.inhibit_start = p2->maint || (p2->ibit == BIT_RUNNING);
-    (void)azos_sampling_write(l->os, PORT_HEALTH_TO_ENG, &e, (uint16_t)sizeof(e));
+    (void)azos_sampling_write(l->os, PORT_HEALTH_TO_ENG, &e, (azos_u16)sizeof(e));
 }
