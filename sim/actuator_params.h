@@ -55,6 +55,13 @@
 #define ACT_GAUSS_SCALE 1.7320508075688772
 
 /**
+ * MCE status frames sent per actuator command period.
+ *
+ * status 1 and status 2. Source: assumed. Status: assumed.
+ */
+#define ACT_STS_FRAMES 2
+
+/**
  * Mean of that sum.
  *
  * ACT_GAUSS_N / 2. Numerical. Source: assumed. Status: assumed.
@@ -104,41 +111,6 @@
 #define ACT_XS_C 5
 
 /* ---- Actuator bus ---------------------------------------------------------------------------- */
-
-/**
- * CRC-32 polynomial of the check words (IEEE 802.3, reflected), as azos_crc32 and hal.h.
- *
- * Source: standard: IEEE 802.3, reflected. Status: assumed.
- */
-#define MCE_CRC32_POLY 0xEDB88320u
-
-/**
- * CRC-32 initial value and final XOR.
- *
- * Source: assumed. Status: assumed.
- */
-#define MCE_CRC32_INIT 0xFFFFFFFFu
-
-/**
- * Entries of the byte-wise CRC table, one per byte value.
- *
- * Definition. Source: assumed. Status: assumed.
- */
-#define MCE_CRC32_TABLE 256u
-
-/**
- * Command flag bits (hal.h): engage, reset.
- *
- * Source: assumed. Status: assumed.
- */
-#define MCE_CMD_FLAG_ENGAGE 0x01u
-
-/**
- * Command flag bits (hal.h): engage, reset.
- *
- * Source: assumed. Status: assumed.
- */
-#define MCE_CMD_FLAG_RESET 0x02u
 
 /* ---- Main-rotor servo actuators: dual tandem ram with a direct-drive valve ------------------- */
 
@@ -682,18 +654,11 @@
 #define MCE_CMD_TIMEOUT 0.025
 
 /**
- * Consecutive invalid commands (check word or range) that latch CMD_INVALID.
+ * Consecutive invalid command frames (end-to-end check or range) that latch CMD_INVALID.
  *
  * Sized. Source: analysis. Status: imported.
  */
 #define MCE_CMD_BAD_LIMIT 4u
-
-/**
- * Largest accepted position command, normalised.
- *
- * Source: assumed. Status: assumed.
- */
-#define MCE_CMD_RANGE 1.05
 
 /**
  * LVDT secondary-sum tolerance, fraction of nominal.

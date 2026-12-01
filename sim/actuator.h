@@ -12,10 +12,12 @@
  *   each driven by one MCE channel through a three-phase inverter (modelled in the rotor d-q
  *   frame, q axis), a gearbox and a ball screw.
  *
- * Each MCE channel receives its lane's command over the actuator bus (hal_mce_cmd_t), checks its
- * freshness and check word, closes the position loop on its own ram LVDT, an inner loop on its own
- * spool LVDT (DDV) or resolver speed (EMA), and the current loop, monitors itself and reports a
- * status (hal_mce_status_t) to its lane. The channels of one actuator force-sum on the spool or
+ * Each MCE channel receives its lane's servo command frames on the lane's actuator bus (CAN-A,
+ * payload of hal/drivers/mce_icd.c, the same encoder and decoder as the flight computer's HAL),
+ * checks their end-to-end protection (alive counter and CRC) and range, closes the position loop
+ * on its own ram LVDT, an inner loop on its own
+ * spool LVDT (DDV) or resolver speed (EMA), and the current loop, monitors itself and sends its
+ * status to its lane in two protected status frames. The channels of one actuator force-sum on the spool or
  * motor shaft, so a disagreeing channel fights the others instead of being averaged.
  *
  * Not airborne software. Units SI unless stated; actuator positions normalised -1..1.
@@ -26,6 +28,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "actuator_params.h"
+#include "bus_params.h"
+#include "e2e.h"
 #include "hal.h"
 #include "heli.h"
 
@@ -82,9 +87,13 @@ typedef struct {
     uint32_t bit;         /**< HAL_MCE_BIT_* word. */
     double halt_t;        /**< Time since the processor halted, s. */
     bool have_cmd;        /**< A command was accepted since the last self-test. */
-    uint8_t last_seq;     /**< Sequence number of the last command seen. */
+    uint8_t rx_data[BP_CAN_DATA_MAX]; /**< CAN controller mailbox: latest servo command frame. */
+    uint8_t rx_dlc;       /**< Its length. */
+    bool rx_new;          /**< The mailbox holds a frame the firmware has not read. */
+    e2e_rx_t e2e_rx;      /**< End-to-end receiver of the servo commands. */
+    e2e_tx_t e2e_tx[ACT_STS_FRAMES]; /**< Alive counters of status frames 1 and 2. */
     double cmd_age;       /**< Time since the last accepted command, s. */
-    uint8_t bad;          /**< Consecutive invalid commands. */
+    uint8_t bad;          /**< Consecutive invalid command frames. */
     bool cmd_engage;      /**< Engage request of the last accepted command. */
     bool cmd_reset;       /**< Reset request of the last accepted command. */
     bool discrete;        /**< Lane engage discrete closed. */
@@ -111,8 +120,8 @@ typedef struct {
     double jam_ref;       /**< Ram position when the jam condition began, normalised. */
     double tm_lvdt, tm_open, tm_short, tm_isense, tm_oc, tm_vout, tm_temp, tm_jam; /**< Persistence timers, s. */
     double iccl_age[ACT_CH]; /**< Time since the heartbeat of each channel on the intra-actuator link, s. */
-    uint16_t seq;         /**< Status counter. */
-    hal_mce_status_t st;  /**< Status as last sent. */
+    uint16_t seq;         /**< Status computations since power-up (0: none yet). */
+    hal_mce_status_t st;  /**< Status of the last cycle (state, discretes, link, BIT, position, command, current). */
 } mce_chan_t;
 
 /** One actuator. */
@@ -148,7 +157,6 @@ typedef struct {
     uint32_t rng;             /**< Random state (sensor noise). */
     act_lvdt_hook_t lvdt_hook; /**< Optional LVDT error model (sensor-noise package), or NULL. */
     void *lvdt_hook_ctx;      /**< Its context. */
-    hal_act_cmd_t cmd[ACT_CH]; /**< Latest actuator-bus command register of each lane. */
     bool discrete[ACT_CH];    /**< Engage discrete of each lane. */
 } act_sys_t;
 
@@ -163,16 +171,27 @@ void act_sys_init(act_sys_t *s, uint32_t seed);
 void act_sys_reset(act_sys_t *s, const double pos[ACT_N]);
 /** Remove every injected actuator and MCE failure. */
 void act_faults_clear(act_sys_t *s);
-/** Latest command register, engage discrete and power of a lane (input of its MCE channels). */
-void act_sys_command(act_sys_t *s, uint8_t lane, const hal_act_cmd_t *cmd, bool discrete, bool powered);
+/** Engage discrete and power of a lane (inputs of its MCE channels; a channel powering up runs
+    its self-test and forgets any command frame and alive counter). */
+void act_sys_power(act_sys_t *s, uint8_t lane, bool discrete, bool powered);
+/** A servo command frame (CAN-A, BC_ACT_CMD) from a lane reaches the CAN controller of its channel
+    of an actuator: kept in the mailbox for the next firmware cycle. False when the channel does
+    not take it (unpowered, halted or bus lost). */
+bool act_sys_bus_cmd(act_sys_t *s, uint8_t lane, uint8_t act, const uint8_t *data, uint8_t dlc);
+/** Status frame def (BC_ACT_STS1 or BC_ACT_STS2) of a lane's channel of an actuator as its MCE
+    puts it on CAN-A: payload of mce_icd.c, protected with the channel's own alive counter. lvdt and
+    lvdt_ok are the ram position report of the lane's LVDT channel (its sensor error model) for
+    status 1. False when the channel sends nothing (unpowered, halted, bus lost, no status yet). */
+bool act_sys_bus_status(act_sys_t *s, uint8_t lane, uint8_t act, uint8_t def, float lvdt, bool lvdt_ok,
+                        uint8_t data[BP_CAN_DATA_MAX]);
 /**
  * One world step: MCE firmware, electronics, valve, ram and motor dynamics, rotor loads. Writes
  * the ram positions to h->act. Hydraulic pressures come from h->hyd; jam and slow faults from
  * in->act_fault.
  */
 void act_sys_step(act_sys_t *s, heli_t *h, const heli_in_t *in, double dt);
-/** Status a lane receives from its channel of an actuator; false when none arrives (unpowered or
-    halted MCE, or bus lost), and the lane keeps its last one. */
+/** Status of a lane's channel of an actuator as last computed (what its status frames carry);
+    false when the channel sends none (unpowered or halted MCE, or bus lost). */
 bool act_sys_status(const act_sys_t *s, uint8_t lane, uint8_t act, hal_mce_status_t *out);
 /** Force fight of an actuator: half the spread of the driving channels' currents (each
     channel's force is proportional to its current), percent of one channel's rated current;
@@ -187,10 +206,6 @@ double act_uniform(act_sys_t *s);
 
 /* MCE firmware (sim/mce.c), an implementation independent of the flight software. */
 
-/** CRC check word of a command, as the MCE computes it (HAL_MCE_CMD_BYTES serialisation). */
-uint32_t mce_cmd_check(uint8_t act, uint8_t lane, const hal_mce_cmd_t *c);
-/** CRC check word of a status, as the MCE computes it (HAL_MCE_STATUS_BYTES serialisation). */
-uint32_t mce_status_check(uint8_t act, uint8_t lane, const hal_mce_status_t *st);
 /** Power-up (or reset) of a channel: self-test, latches cleared. */
 void mce_power_up(mce_chan_t *c);
 /** Firmware cycle of channel k (1.6 kHz): command, sensors, outer loop, monitors, state. */

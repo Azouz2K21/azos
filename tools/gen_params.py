@@ -159,8 +159,9 @@ def validate(files, params, res):
             res.errors.append("%s: dal must be A to E or -" % sec.where(f, "dal"))
         # C text of the value
         if p.type == "string":
-            if not db.STR_RE.match(p.value):
-                res.errors.append("%s: a string value is a C string literal" % sec.where(f, "value"))
+            if not db.is_string_value(p.value):
+                res.errors.append("%s: a string value is a C string literal (or literals and "
+                                  "string parameter names)" % sec.where(f, "value"))
             p.c_value = p.value
             continue
         if p.type == "macro":

@@ -1,5 +1,6 @@
 // WORLD card (WEATHER / SIM tab): the world shown (SATELLITE, GOOGLE 3D, PROCEDURAL), the Google
-// Map Tiles API key, and the origin: pick an airport (ICAO, IATA, name or city), then its
+// Map Tiles API key, the Google tile requests counted against their caps (tile_budget.js), and
+// the origin: pick an airport (ICAO, IATA, name or city), then its
 // reference point, a runway threshold or a helipad. SET ORIGIN sends "geo origin <lat> <lon>
 // <elev> <name>" (the simulator resets on the ground there and loads a terrain grid made for that
 // spot) and, with ALIGN, "start ground hdg=<runway heading>".
@@ -10,6 +11,7 @@ import { h, setText } from '../util.js';
 import * as geo from '../geo.js';
 import * as airports from '../airports.js';
 import * as settings from './world_settings.js';
+import * as budget from './tile_budget.js';
 import { sharedElevation } from './elevation.js';
 import { seaFloor } from './terrarium.js';
 import * as C from './world_config.js';
@@ -26,6 +28,7 @@ const PANEL_CSS = `
 .geo-card .geo-st { font-size: 11px; margin: 2px 0; }
 .geo-card .geo-st.warn { color: var(--amber, #ffb526); }
 .geo-card .geo-st.error { color: var(--red, #ff4040); }
+.geo-card .geo-tiles.error { color: var(--red, #ff4040); }
 `;
 
 const sameOrigin = (a, b) => Math.abs(a.lat - b.lat) < C.ORIGIN_EPS_DEG && Math.abs(a.lon - b.lon) < C.ORIGIN_EPS_DEG &&
@@ -93,6 +96,8 @@ export function worldCard({ store, send, onReset }) {
   const setBtn = h('button', { class: 'btn on', disabled: true }, 'SET ORIGIN');
   const picked = h('span', { class: 'hint' }, '');
   const nowEl = h('div', { class: 'geo-now' }, '');
+  const tilesEl = h('div', { class: 'geo-now geo-tiles' }, '');
+  const tilesNote = h('div', { class: 'geo-st' }, '');
   const stEl = h('div', null);
   let found = [];
   let sel = -1;
@@ -218,12 +223,40 @@ export function worldCard({ store, send, onReset }) {
     setText(keyHint, k.has ? `key ${k.masked} (${k.source})` : `no key (${k.note})`);
   }
 
+  function renderTiles() {
+    const s = budget.state();
+    const of = (n, cap) => (cap === null ? `${n}, no limit` : `${n} / ${cap}`);
+    setText(tilesEl, `month ${of(s.month, s.monthlyCap)} · today ${of(s.day, s.dailyCap)} (UTC)`);
+    tilesEl.title = `Google Map Tiles requests in ${s.utcMonth} and on ${s.utcDay} (UTC), against the caps in local_config.json`;
+    tilesEl.classList.toggle('error', !!s.reached);
+    let note = '';
+    let level = 'info';
+    if (s.source === 'starting') note = 'reading the counter';
+    else if (s.source === 'local') {
+      note = `Counted in this browser only: the simulator's counter is unavailable (${s.why})`;
+      level = 'warn';
+    } else note = 'one counter with the Unreal IG (simulator)';
+    if (s.reached) {
+      note = budget.message() || note;
+      level = 'error';
+    } else if (s.capNote) {
+      note += `; ${s.capNote}`;
+      level = 'warn';
+    }
+    setText(tilesNote, note);
+    tilesNote.className = 'geo-st ' + level;
+  }
+
   function renderStatus(list) {
-    stEl.replaceChildren(...list.map((m) => h('div', { class: 'geo-st ' + m.level }, m.text)));
+    // the budget's message is on the TILES row
+    stEl.replaceChildren(...list.filter((m) => m.source !== 'budget').map((m) => h('div', { class: 'geo-st ' + m.level }, m.text)));
   }
 
   settings.onMode(renderSettings);
   settings.onStatus(renderStatus);
+  budget.onChange(renderTiles);
+  budget.ready().then(renderTiles);
+  renderTiles();
   renderSettings();
   renderNow();
   renderStatus(settings.getStatus());
@@ -233,6 +266,8 @@ export function worldCard({ store, send, onReset }) {
     row('KEY', keyIn, h('button', { class: 'btn sm', onclick: saveKey }, 'SAVE'),
       h('button', { class: 'btn sm', onclick: () => settings.setBrowserKey(''), title: 'Forget the key typed in this browser' }, 'CLEAR')),
     row('', keyHint),
+    row('TILES', tilesEl),
+    row('', tilesNote),
     row('AIRPORT', q),
     results,
     row('SPOT', spotSel),

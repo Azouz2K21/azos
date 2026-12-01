@@ -210,6 +210,12 @@ class LiteralAndEvaluatorTests(unittest.TestCase):
         self.assertEqual(db.emit_literal("-2", "azos_f64"), "(-2.0)")
         self.assertEqual(db.emit_literal("65535", "long"), "65535L")
 
+    def test_string_values_may_concatenate_literals_and_names(self):
+        self.assertTrue(db.is_string_value('"localhost:"'))
+        self.assertTrue(db.is_string_value('"http://" HOST_NAME'))
+        self.assertFalse(db.is_string_value("HOST_NAME"))
+        self.assertFalse(db.is_string_value('"a" + 1'))
+
     def test_evaluator_follows_c(self):
         ev = db.Evaluator()
         ev.define("A", None, "10u")
@@ -313,6 +319,22 @@ class GenFaultsTests(TempRepo):
         rc, out = run(gen_faults.main, ["--check"])
         self.assertEqual(rc, 1)
         self.assertIn("has no text", out)
+
+    def test_code_type_is_generated_and_must_hold_every_code(self):
+        enum = FAULTS.replace("template  = defines\n", "template  = enum\nenum_type = demo_fault_t\n"
+                              "none      = DEMO_FLT_NONE\n")
+        self.write("faults/demo.ini", enum.replace("code_max  = 255\n", "code_max  = 65535\n"
+                                                   "width     = 16\ncode_type = azos_u16\n"))
+        rc, out = run(gen_faults.main, [])
+        self.assertEqual(rc, 0, out)
+        h = self.read("kernel/include/azos/demo_faults.h")
+        self.assertIn('#include "azos/azos_types.h"', h)
+        self.assertIn("typedef azos_u16 demo_fault_code_t;", h)
+        self.write("faults/demo.ini", enum.replace("code_max  = 255\n", "code_max  = 65535\n"
+                                                   "code_type = azos_u8\n"))
+        rc, out = run(gen_faults.main, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("code_max does not fit code_type azos_u8", out)
 
     def test_code_used_in_the_sources_must_be_in_the_catalogue(self):
         self.write("faults/demo.ini", FAULTS)

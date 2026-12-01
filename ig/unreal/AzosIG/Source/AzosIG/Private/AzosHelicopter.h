@@ -1,10 +1,14 @@
-// The ownship: a placeholder procedural helicopter with the final node hierarchy (the glTF model
-// from the graphics work can replace the meshes node by node), placed on the globe by a Cesium
-// globe anchor and animated from the host's Entity, Rate, Articulated Part and Component Control
-// packets (docs/icd/cigi-ig.md). Also owns the aircraft's lights, rotor blur disc, downwash dust,
-// exhaust heat haze and procedural sound.
+// The ownship, placed on the globe by a Cesium globe anchor and animated from the host's Entity,
+// Rate, Articulated Part and Component Control packets (docs/icd/cigi-ig.md). Also owns the
+// aircraft's lights, rotor blur disc, downwash dust, exhaust heat haze and procedural sound.
 //
-// Node names (also the names the glTF model must use):
+// The model is the ground station's H135-class helicopter, read at run time from the binary glTF
+// that tools/export_heli_glb.py writes (assets/models/azos_heli.glb; -AzosModel=<path> picks
+// another file, -AzosModel=none the placeholder). Its named nodes keep their pivots and are driven
+// as docs/design/heli-model.md describes: rotor head, swashplate, pitch links, blades (flap,
+// lead-lag, feathering), servo rods, fenestron, skids, cockpit controls and lamps. The file's frame
+// (metres, y up, x right, z aft, right-handed) becomes the actor's (cm, x forward, y right, z up).
+// When the file is missing or unreadable a procedural placeholder stands in:
 //   Ownship > Fuselage, Glass, CockpitFrame, Mast, RotorDisc,
 //             MR_Hub > MR_Blade1..4 (> MR_Blade<k>_Mesh), Swashplate, Servo_Fwd/Left/Right/Tail,
 //             TR_Hub > TR_Blades, Cyclic, Collective, Pedal_Left, Pedal_Right, Skids,
@@ -17,8 +21,10 @@
 
 #include "AzosHelicopter.generated.h"
 
+class FAzosGltf;
 class UCesiumGlobeAnchorComponent;
 class UProceduralMeshComponent;
+class UTexture2D;
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
 class USpotLightComponent;
@@ -53,6 +59,8 @@ public:
 	FVector GetLonLatMsl() const { return LonLatMsl; }
 	double GetTrueHeadingDeg() const { return HeadingDeg; }
 	double GetRotorNrPct() const { return NrPct; }
+	/** True when the glTF model is shown (false: the placeholder). */
+	bool HasGltfModel() const { return bGltf; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -61,8 +69,23 @@ private:
 	USceneComponent* Node(const TCHAR* Name, USceneComponent* Parent, const FVector& LocationM, const FRotator& Rotation = FRotator::ZeroRotator);
 	UProceduralMeshComponent* MeshNode(const TCHAR* Name, USceneComponent* Parent, const FVector& LocationM = FVector::ZeroVector);
 	void BuildModel();
+	/** The procedural placeholder (no glTF file). */
+	void BuildPlaceholder();
+	/** Parts shared by both models: rotor disc, searchlight, landing light, dust, haze, sound. */
+	void BuildCommon();
+	/** The glTF model (false when the file is missing or lacks the articulated nodes). */
+	bool BuildGltfModel();
+	void BuildGltfMaterials(const FAzosGltf& G);
+	void BuildGltfNodes(const FAzosGltf& G, int32 RootNode);
+	/** Light components at the glTF lamp nodes, with their bulbs. */
+	void BuildGltfLamps();
 	void ApplyParts(const FAzosHostState& S, double Now);
+	void ApplyGltfParts(const FAzosHostState& S, double Now);
 	void ApplyLights(const FAzosHostState& S, double Now);
+	/** A glTF node's component (nullptr when the file has no such node). */
+	USceneComponent* GltfNode(const TCHAR* Name) const;
+	/** A glTF node's rest pose with a rotation (Unreal frame) after it and an offset (cm, parent frame). */
+	void SetJoint(USceneComponent* C, const FQuat& Joint, const FVector& OffsetCm = FVector::ZeroVector) const;
 	void UpdateDust(const FAzosHostState& S, double GroundEllipsoidM, float DeltaSeconds);
 	void UpdateHaze(const FAzosHostState& S);
 
@@ -108,11 +131,59 @@ private:
 	UPROPERTY()
 	USpotLightComponent* LandingLight = nullptr;
 	UPROPERTY()
-	TArray<UPointLightComponent*> NavLights;
-	UPROPERTY()
-	TArray<UPointLightComponent*> Strobes;
-	UPROPERTY()
 	UProceduralMeshComponent* Bulbs = nullptr;
+	UPROPERTY()
+	TArray<UTexture2D*> GltfTextures;
+	UPROPERTY()
+	TArray<UMaterialInstanceDynamic*> GltfMaterials; // per glTF material, then one per bulb
+
+	// glTF model: components by node name, rest poses (Unreal frame), articulated nodes
+	bool bGltf = false;
+	TMap<FString, USceneComponent*> GltfByName;
+	TMap<const USceneComponent*, FTransform> GltfRest;
+	TMap<FString, UMaterialInstanceDynamic*> GltfBulbs; // own material per lamp bulb (also in GltfMaterials)
+	struct FGltfBlade
+	{
+		USceneComponent* Flap = nullptr;
+		USceneComponent* Flexbeam = nullptr;
+		USceneComponent* Lag = nullptr;
+		USceneComponent* Pitch = nullptr;
+		USceneComponent* Blade = nullptr;    // hidden while the blur disc turns
+		USceneComponent* HornTip = nullptr;
+		USceneComponent* PitchLink = nullptr;
+	};
+	TArray<FGltfBlade> GltfBlades;
+	USceneComponent* GltfHub = nullptr;
+	USceneComponent* GltfSwashStationary = nullptr;
+	USceneComponent* GltfSwashRotating = nullptr;
+	TArray<USceneComponent*> GltfServoRods;      // forward, left, right, tail
+	USceneComponent* GltfTailHub = nullptr;
+	TArray<USceneComponent*> GltfTailBlades;
+	TArray<USceneComponent*> GltfSkids;          // left, right
+	TArray<USceneComponent*> GltfCrosstubes;
+	TArray<double> GltfCrosstubeM;               // rest length of each cross tube, m
+	TArray<USceneComponent*> GltfCyclics;
+	TArray<USceneComponent*> GltfCollectives;
+	TArray<USceneComponent*> GltfPedals;         // left seat l, r, right seat l, r
+	USceneComponent* GltfPilot = nullptr;
+	FVector HazeLocal[2] = { FVector(-230.0, -65.0, 135.0), FVector(-230.0, 65.0, 135.0) };
+
+	/** Aircraft lamps: light, kind and bulb (a section of Bulbs, or a glTF bulb material). */
+	enum class ELamp : uint8
+	{
+		Nav,
+		Beacon,
+		Strobe
+	};
+	struct FLamp
+	{
+		UPointLightComponent* Light = nullptr;
+		ELamp Kind = ELamp::Nav;
+		int32 Section = INDEX_NONE;
+		UMaterialInstanceDynamic* Bulb = nullptr;
+	};
+	TArray<FLamp> Lamps;
+	UMaterialInstanceDynamic* LandingLens = nullptr;
 	UPROPERTY()
 	UInstancedStaticMeshComponent* Dust = nullptr;
 	UPROPERTY()

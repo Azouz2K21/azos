@@ -408,6 +408,14 @@ def type_limits(t):
 NUM_RE = re.compile(r"^(?P<neg>-)?(?P<num>0[xX][0-9a-fA-F]+|(?:\d+\.\d*|\.\d+)(?:[eE][-+]?\d+)?|"
                     r"\d+[eE][-+]?\d+|\d+)(?P<suf>[uUlLfF]*)$")
 STR_RE = re.compile(r'^"(?:[^"\\\n]|\\.)*"$')
+# Adjacent string literals and names of other string parameters (C concatenation).
+STRCAT_RE = re.compile(r'^(?:\s*(?:"(?:[^"\\\n]|\\.)*"|[A-Za-z_]\w*))+\s*$')
+
+
+def is_string_value(text):
+    """True for a C string literal or a concatenation of literals and string macro names."""
+    t = text.strip()
+    return bool(STR_RE.match(t) or ('"' in t and STRCAT_RE.match(t)))
 
 
 def split_number(text):

@@ -146,6 +146,18 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_HDG_DISAGREE", (unsigned long)(FLT_HDG_DISAGREE), 219ul, 2, "Magnetic heading disagrees with the AHRS heading" },
     { "fcs", "FLT_NAV_GNSS_REJECT", (unsigned long)(FLT_NAV_GNSS_REJECT), 220ul, 1, "GNSS rejected by the navigation innovation gate" },
     { "fcs", "FLT_NAV_RESET", (unsigned long)(FLT_NAV_RESET), 221ul, 2, "Navigation filter diverged and was reset" },
+    { "fcs", "FLT_OS_DEADLINE", (unsigned long)(FLT_OS_DEADLINE), 230ul, 2, "AZOS frame deadline missed in real time" },
+    { "fcs", "FLT_CCDL_LENGTH", (unsigned long)(FLT_CCDL_LENGTH), 300ul, 2, "CCDL message of the wrong length for its channel" },
+    { "fcs", "FLT_CCDL_CRC", (unsigned long)(FLT_CCDL_CRC), 301ul, 2, "CCDL message CRC-32 wrong" },
+    { "fcs", "FLT_CCDL_VERSION", (unsigned long)(FLT_CCDL_VERSION), 302ul, 2, "CCDL message layout version unknown" },
+    { "fcs", "FLT_CCDL_TYPE", (unsigned long)(FLT_CCDL_TYPE), 303ul, 2, "CCDL message type not that of its channel" },
+    { "fcs", "FLT_CCDL_LANE", (unsigned long)(FLT_CCDL_LANE), 304ul, 2, "CCDL message lane field not the sending lane" },
+    { "fcs", "FLT_FMS_DISAGREE", (unsigned long)(FLT_FMS_DISAGREE), 305ul, 2, "Lanes' FMS state (active route, leg, phase) disagree" },
+    { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_MAG", (unsigned long)(BP_FLT_NULL_MAG), 4ul, 1, "mag_read called with a NULL output" },
+    { "hal_bus", "BP_FLT_NULL_ROUTE", (unsigned long)(BP_FLT_NULL_ROUTE), 5ul, 1, "route_read called with a NULL output" },
     { "hal_bus", "BP_FLT_A429_PARITY", (unsigned long)(BP_FLT_A429_PARITY), 257ul, 1, "Word with even parity" },
     { "hal_bus", "BP_FLT_A429_SDI", (unsigned long)(BP_FLT_A429_SDI), 258ul, 1, "Word with the SDI of another installation" },
     { "hal_bus", "BP_FLT_A429_SSM", (unsigned long)(BP_FLT_A429_SSM), 259ul, 2, "SSM failure warning or test (onset)" },
@@ -169,6 +181,8 @@ static const flt_row_t k_fault_rows[] = {
     { "hal_bus", "BP_FLT_CAN_PASSIVE", (unsigned long)(BP_FLT_CAN_PASSIVE), 524ul, 1, "Controller error passive (onset)" },
     { "hal_bus", "BP_FLT_CAN_E2E_LOST", (unsigned long)(BP_FLT_CAN_E2E_LOST), 525ul, 0, "Alive counter skipped one value: a message was lost, data accepted" },
     { "hal_bus", "BP_FLT_CAN_BUSERR", (unsigned long)(BP_FLT_CAN_BUSERR), 526ul, 1, "Error frames on the bus (bus error interrupt)" },
+    { "hal_bus", "BP_FLT_CAN_ROUTE", (unsigned long)(BP_FLT_CAN_ROUTE), 527ul, 1, "Route segment out of turn or malformed: route assembly restarted" },
+    { "hal_bus", "BP_FLT_CAN_ROUTE_LEN", (unsigned long)(BP_FLT_CAN_ROUTE_LEN), 528ul, 1, "Route header with more than HAL_ROUTE_MAX waypoints: route not assembled" },
     { "hal_bus", "BP_FLT_CCDL_FCS", (unsigned long)(BP_FLT_CCDL_FCS), 769ul, 1, "Frame check sequence wrong" },
     { "hal_bus", "BP_FLT_CCDL_ABORT", (unsigned long)(BP_FLT_CCDL_ABORT), 770ul, 1, "Frame aborted or too long" },
     { "hal_bus", "BP_FLT_CCDL_ADDR", (unsigned long)(BP_FLT_CCDL_ADDR), 771ul, 1, "Frame with the address of another lane" },
@@ -222,6 +236,7 @@ static const flt_row_t k_fault_rows[] = {
     { "kernel", "AZOS_FLT_BUDGET", (unsigned long)(AZOS_FLT_BUDGET), 2ul, 2, "Process exceeded its execution budget. Detail: execution time, us." },
     { "kernel", "AZOS_FLT_SEQUENCE", (unsigned long)(AZOS_FLT_SEQUENCE), 3ul, 3, "Critical process missed releases in a major frame. Detail: releases missed." },
     { "kernel", "AZOS_FLT_STACK", (unsigned long)(AZOS_FLT_STACK), 4ul, 3, "Process used more stack than its budget. Detail: bytes used." },
+    { "kernel", "AZOS_FLT_DEADLINE", (unsigned long)(AZOS_FLT_DEADLINE), 5ul, 2, "Tick's work ended after the frame deadline, real time. Detail: tick age at the end, us." },
     { "kernel", "AZOS_FLT_PORT_ACCESS", (unsigned long)(AZOS_FLT_PORT_ACCESS), 16ul, 3, "Partition used a port it does not own. Detail: port index." },
     { "kernel", "AZOS_FLT_PORT_OVERFLOW", (unsigned long)(AZOS_FLT_PORT_OVERFLOW), 17ul, 1, "Queuing port full; message discarded. Detail: port index." },
     { "kernel", "AZOS_FLT_MEM_BUFFER", (unsigned long)(AZOS_FLT_MEM_BUFFER), 32ul, 3, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write." },
@@ -255,6 +270,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 229u
+#define FAULT_ROWS 244u
 
 #endif /* FAULTS_TABLE_H */

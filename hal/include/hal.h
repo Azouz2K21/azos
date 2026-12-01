@@ -21,6 +21,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "azos/azos_types.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -269,49 +271,35 @@ enum {
 #define HAL_MCE_DISC_ENGAGE_IN 0x04u  /**< The lane's engage discrete is seen closed. */
 #define HAL_MCE_DISC_EMA       0x08u  /**< Electromechanical actuator (no hydraulics, no spool). */
 
-/** Bytes of the canonical serialisation of an MCE command (hal_mce_cmd_t::check). */
-#define HAL_MCE_CMD_BYTES 10u
-/** Bytes of the canonical serialisation of an MCE status (hal_mce_status_t::check). */
-#define HAL_MCE_STATUS_BYTES 48u
-
 /**
- * Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz).
- * check is the CRC-32 (azos_crc32) of the canonical little-endian serialisation: actuator
- * index, lane, seq, flags (bit 0 engage, bit 1 reset), the IEEE-754 bits of pos, two zero
- * bytes (HAL_MCE_CMD_BYTES in all). The MCE accepts a command only with a new seq, a matching
- * check word and |pos| <= 1.05.
+ * Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz) as
+ * the actuator-bus servo command frame (CAN-A, docs/icd/avionics-buses.md, encoded and decoded by
+ * hal/drivers/mce_icd.c on both sides). Freshness and integrity are the frame's end-to-end
+ * protection (alive counter and CRC-8 over the data ID); the MCE accepts a command only when that
+ * check passes and |pos| <= BP_MCE_CMD_RANGE.
  */
 typedef struct {
     float pos;       /**< Ram position demand, normalised -1..1 (force-fight equalisation included). */
     uint8_t engage;  /**< 1: engage this channel (needs the lane's engage discrete closed too). */
     uint8_t reset;   /**< 1: clear the channel's latched faults and repeat its self-test. */
-    uint8_t seq;     /**< Frame counter, +1 every FCC frame (freshness). */
-    uint8_t spare;   /**< Zero. */
-    uint32_t check;  /**< End-to-end check word, see above. */
 } hal_mce_cmd_t;
 
 /**
- * Status of this lane's channel of one actuator's MCE, refreshed by the MCE at 1.6 kHz. check is
- * the CRC-32 of the canonical little-endian serialisation: actuator index, lane, seq (2 bytes),
- * state, disc, xalive, spare, bit (4 bytes), then the IEEE-754 bits of pos, inner, cmd, current,
- * temp_coil, temp_elec, supply, dp[0], dp[1] (HAL_MCE_STATUS_BYTES in all).
+ * Status of this lane's channel of one actuator's MCE, decoded by the HAL from the channel's two
+ * status frames (CAN-A, 160 Hz each, docs/icd/avionics-buses.md, mce_icd.c). seq counts the
+ * status 2 frames accepted (state, BIT, discretes, link); rejects counts the status frames
+ * rejected by the end-to-end check in a row.
  */
 typedef struct {
-    uint16_t seq;        /**< Status counter, +1 every MCE cycle (freshness). */
+    uint16_t seq;        /**< Status 2 frames accepted since start (+1 each; 0: none yet). */
     uint8_t state;       /**< HAL_MCE_ST_*. */
     uint8_t disc;        /**< HAL_MCE_DISC_* discretes. */
     uint8_t xalive;      /**< Bit k: channel k of this actuator is heard on the intra-actuator link. */
-    uint8_t spare;       /**< Zero. */
+    azos_u8 rejects;     /**< Status frames rejected by the end-to-end check in a row (saturating). */
     uint32_t bit;        /**< HAL_MCE_BIT_* built-in-test word. */
-    float pos;           /**< Ram position from this channel's LVDT, normalised -1..1. */
-    float inner;         /**< DDV spool position, -1..1 of rated opening; EMA motor speed, rad/s. */
-    float cmd;           /**< Position command the channel is tracking, -1..1. */
-    float current;       /**< Coil (DDV) or q-axis winding (EMA) current, A (control sensor). */
-    float temp_coil;     /**< Coil or winding temperature, deg C. */
-    float temp_elec;     /**< Electronics (power stage) temperature, deg C. */
-    float supply;        /**< Channel supply voltage, V. */
-    float dp[HAL_HYD];   /**< Load pressure of each ram half, bar (0 for an EMA). */
-    uint32_t check;      /**< End-to-end check word, see above. */
+    float pos;           /**< Ram position from this channel's LVDT, normalised -1..1 (status 1). */
+    float cmd;           /**< Position command the channel received, -1..1 (status 1). */
+    float current;       /**< Coil (DDV) or q-axis winding (EMA) current, A (status 1). */
 } hal_mce_status_t;
 
 /** Actuator and hydraulic feedback. */

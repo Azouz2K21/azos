@@ -25,12 +25,13 @@
 /**
  * Frames without a fresh, intact MCE status before the channel counts as lost.
  *
- * 18.75 ms; the MCE refreshes its status every 625 us. Sized. Source: analysis. Status: imported.
+ * 18.75 ms; the MCE sends its status frames once per FCC frame, docs/icd/avionics-buses.md. Sized.
+ * Source: icd: the MCE sends its status frames once per FCC frame,. Status: imported.
  */
 #define FCS_ACT_STALE_FRAMES 3u
 
 /**
- * Consecutive status words failing their check word before the status counts as invalid.
+ * Consecutive status frames rejected by their end-to-end check before the status counts as invalid.
  *
  * Sized. Source: analysis. Status: imported.
  */
@@ -51,20 +52,6 @@
 #define FCS_ACT_COUNT_MAX 255u
 
 /* ---- Commands -------------------------------------------------------------------------------- */
-
-/**
- * Command flag bits of the check-word serialisation.
- *
- * hal.h hal_mce_cmd_t. MCE interface. Source: assumed. Status: assumed.
- */
-#define FCS_ACT_FLAG_ENGAGE 0x01u
-
-/**
- * Command flag bits of the check-word serialisation.
- *
- * hal.h hal_mce_cmd_t. MCE interface. Source: assumed. Status: assumed.
- */
-#define FCS_ACT_FLAG_RESET 0x02u
 
 /**
  * Frames the reset request is held after an FCC reset.

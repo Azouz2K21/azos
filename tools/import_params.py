@@ -53,6 +53,9 @@ KNOWN = [
     ("apps/fcs/include/fcs_fms_params.h", "params/fcs_fms.ini", None, "airborne", "A"),
     ("apps/fcs/include/fcs_guid_params.h", "params/fcs_guid.ini", None, "airborne", "A"),
     ("apps/fcs/include/fcs_nav_params.h", "params/fcs_nav.ini", None, "airborne", "A"),
+    ("apps/fcs/include/fcs_ccdl_params.h", "params/fcs_ccdl.ini", None, "airborne", "A"),
+    ("apps/fcs/include/fcs_maint_params.h", "params/fcs_maint.ini", None, "airborne", "B"),
+    ("ports/host/azos_port_host_params.h", "params/port_host.ini", None, "airborne", "A"),
 ]
 PARAM_GLOBS = ("kernel", "hal", "apps", "ports", "sim")
 
@@ -447,7 +450,7 @@ def infer(d, airborne, ev):
     v = d.value
     if d.params is not None:
         return "macro", v
-    if db.STR_RE.match(v):
+    if db.is_string_value(v):
         return "string", v
     sp = db.split_number(v)
     if sp is not None:

@@ -86,13 +86,6 @@
 #define DP_PA_TO_HPA 0.01
 
 /**
- * Kelvin at 0 deg C.
- *
- * Source: definition. Status: assumed.
- */
-#define DP_K_TO_C 273.15
-
-/**
  * Standard gravity, m/s^2.
  *
  * Source: assumed. Status: assumed.
@@ -112,6 +105,13 @@
  * Source: definition. Status: assumed.
  */
 #define DP_S_PER_H 3600.0
+
+/**
+ * Bit/s per kbit/s.
+ *
+ * Source: definition. Status: imported.
+ */
+#define DP_BPS_PER_KBPS 1000u
 
 /**
  * Minutes per hour.
@@ -140,13 +140,6 @@
  * Source: definition. Status: assumed.
  */
 #define DP_HOURS_PER_DAY 24.0
-
-/**
- * Watts per kilowatt.
- *
- * Source: definition. Status: assumed.
- */
-#define DP_W_PER_KW 1000.0
 
 /**
  * One half.
@@ -219,41 +212,6 @@
 #define DP_RNG_SEED 0x2468ACEu
 
 /* ---- Atmosphere (placeholder raw air data) --------------------------------------------------- */
-
-/**
- * ISA sea-level pressure, Pa.
- *
- * Source: standard: ISA sea-level pressure, Pa. Status: imported.
- */
-#define DP_ISA_P0_PA 101325.0
-
-/**
- * ISA sea-level temperature, K.
- *
- * Source: standard: ISA sea-level temperature, K. Status: imported.
- */
-#define DP_ISA_T0_K 288.15
-
-/**
- * ISA sea-level density, kg/m^3.
- *
- * Source: standard: ISA sea-level density, kg/m^3. Status: imported.
- */
-#define DP_ISA_RHO0 1.225
-
-/**
- * Specific heat of air at constant pressure, J/(kg K).
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_CP_AIR 1005.0
-
-/**
- * Total air temperature probe recovery factor.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_TAT_RECOVERY 1.0
 
 /* ---- ARINC 429 transmitters ------------------------------------------------------------------ */
 
@@ -330,11 +288,11 @@
 #define DP_CAN_CNT_MAX 255u
 
 /**
- * Bus-off recovery: 128 x 11 recessive bits at 1 Mbit/s, us.
+ * Bus-off recovery: 128 x 11 recessive bit times, bits.
  *
  * Source: assumed. Status: assumed.
  */
-#define DP_CAN_RECOVER_US 1408u
+#define DP_CAN_RECOVER_BITS 1408u
 
 /**
  * Babbling node: data object code of its frames.
@@ -357,168 +315,7 @@
  */
 #define DP_NODE_PHASE_US 125u
 
-/**
- * Motor current at rest, A.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_MCE_I_IDLE_A 0.4
-
-/**
- * Motor current per unit of position error, A.
- *
- * Source: definition. Status: imported.
- */
-#define DP_MCE_I_PER_ERR_A 12.0
-
-/**
- * Motor current limit, A.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_MCE_I_MAX_A 8.0
-
-/**
- * Electronics temperature at rest, deg C.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_MCE_TEMP_C 42.0
-
-/**
- * Temperature rise per amp of motor current, deg C.
- *
- * Source: definition. Status: imported.
- */
-#define DP_MCE_TEMP_PER_A 1.5
-
-/**
- * Force-fight level per unit of drive difference to the other engaged channels, %.
- *
- * Source: definition. Status: imported.
- */
-#define DP_FF_PCT_PER_UNIT 500.0
-
-/**
- * Force-fight level limit, %.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_FF_PCT_MAX 100.0
-
-/**
- * Engine oil temperature at zero torque (running), deg C.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_OIL_TEMP_BASE_C 60.0
-
-/**
- * Engine oil temperature rise per % torque, deg C.
- *
- * Source: definition. Status: imported.
- */
-#define DP_OIL_TEMP_PER_PCT 0.3
-
-/**
- * Engine vibration at zero N1, in/s.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_ENG_VIB_BASE_IPS 0.05
-
-/**
- * Engine vibration per % N1, in/s.
- *
- * Source: definition. Status: imported.
- */
-#define DP_ENG_VIB_PER_PCT 0.002
-
-/**
- * Specific fuel consumption, kg/kWh.
- *
- * Source: definition. Status: imported.
- */
-#define DP_SFC_KG_PER_KWH 0.35
-
-/**
- * Fuel flow of a lit engine at zero power, kg/h.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_FF_IDLE_KG_H 30.0
-
-/**
- * Fuel pressure with the valve open, bar.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_FUEL_P_BAR 3.2
-
-/**
- * Main gearbox oil pressure at 100 % NR, bar.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_MGB_OIL_P_BAR 4.5
-
-/**
- * Main gearbox oil temperature, deg C.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_MGB_OIL_T_C 75.0
-
-/**
- * Tail gearbox oil temperature, deg C.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_TGB_OIL_T_C 65.0
-
-/**
- * Tail gearbox oil pressure at 100 % NR, bar.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_TGB_OIL_P_BAR 1.8
-
-/**
- * Gearbox vibration per % NR, in/s.
- *
- * Source: definition. Status: imported.
- */
-#define DP_GB_VIB_PER_PCT 0.0015
-
-/**
- * Fuel per tank at start, kg.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_FUEL_TANK_KG 300.0
-
-/**
- * Low-fuel switch per tank, kg.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_FUEL_LOW_KG 40.0
-
-/**
- * Fuel temperature, deg C.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_FUEL_TEMP_C 15.0
-
 /* ---- Lane board, SPI and I2C devices --------------------------------------------------------- */
-
-/**
- * IMU temperature, deg C.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_IMU_TEMP_C 35.0
 
 /**
  * Lane board temperature, deg C.
@@ -540,27 +337,6 @@
  * Source: assumed. Status: assumed.
  */
 #define DP_EXC_V 0.9
-
-/**
- * Earth field at the field site, north, nT.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_MAG_N_NT 18000.0
-
-/**
- * Earth field, east, nT.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_MAG_E_NT 300.0
-
-/**
- * Earth field, down, nT.
- *
- * Source: assumed. Status: assumed.
- */
-#define DP_MAG_D_NT 45000.0
 
 /**
  * Magnetometer temperature, deg C.
@@ -742,6 +518,13 @@
  * Source: assumed. Status: assumed.
  */
 #define DP_MON_FAULTS 24u
+
+/**
+ * Characters of a name or information text of the message table.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define DP_MON_TEXT 48u
 
 /**
  * Monitor message buffer, bytes.

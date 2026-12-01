@@ -33,10 +33,17 @@ export class Atmosphere {
     const U = this.uniforms;
     const flat = flattenGlobe ? '1.0' : '0.0';
     material.fog = false;
+    // The haze distance is a centroid varying and is clamped: with MSAA, a pixel only partly
+    // covered by a triangle is shaded at its centre, outside the triangle, and an ordinary varying
+    // is extrapolated there. On the far ground at the horizon (grazing triangles, the curvature
+    // drop) the extrapolated distance came out large and negative, exp(-sigma d) overflowed and the
+    // haze mix gave Inf/NaN, which the MSAA resolve spread over the whole pixel (the NaN samples
+    // at distant tile edges). Centroid sampling stays inside the triangle; the clamps keep any
+    // remaining error finite.
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, U);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uCam;\nuniform float uInv2R;\nvarying float vHazeDist;')
+        .replace('#include <common>', '#include <common>\nuniform vec3 uCam;\nuniform float uInv2R;\ncentroid varying float vHazeDist;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
 {
   vec3 wpos = (modelMatrix * vec4(transformed, 1.0)).xyz;
@@ -46,9 +53,9 @@ export class Atmosphere {
 }`)
         .replace('#include <project_vertex>', '#include <project_vertex>\nvHazeDist = length(mvPosition.xyz);');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uHazeColor;\nuniform float uSigma;\nuniform float uDay;\nvarying float vHazeDist;')
+        .replace('#include <common>', '#include <common>\nuniform vec3 uHazeColor;\nuniform float uSigma;\nuniform float uDay;\ncentroid varying float vHazeDist;')
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
-gl_FragColor.rgb = mix(gl_FragColor.rgb * uDay, uHazeColor, 1.0 - exp(-uSigma * vHazeDist));`);
+gl_FragColor.rgb = mix(gl_FragColor.rgb * uDay, uHazeColor, clamp(1.0 - exp(-uSigma * max(vHazeDist, 0.0)), 0.0, 1.0));`);
     };
     material.customProgramCacheKey = () => 'azos-atmosphere-' + flat;
     material.needsUpdate = true;

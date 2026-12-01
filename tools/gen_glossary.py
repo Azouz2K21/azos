@@ -389,7 +389,7 @@ CURATED_FIELDS = {
     "scn_event_t.t": ("s", "Time after the aircraft release"),
     "scn_event_t.t2": ("s", "Latest time; when larger than t the command runs at a random time in t..t2"),
     "scn_event_t.cmd": ("", "Simulator command"),
-    "scenario_t.env": ("", "Setup commands run before the start (env lines)"),
+    "scenario_t.env": ("", "Setup commands run before the start (env and geo lines)"),
     "scenario_t.ev": ("", "Timed commands after the release"),
     "world_event_t.t": ("s", "Simulation time of the event"),
     "world_event_t.level": ("", "Event level: INFO, WARN or ALERT"),

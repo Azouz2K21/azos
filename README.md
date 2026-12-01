@@ -230,8 +230,12 @@ flight plan's aerodrome elevation, or from the ground elevation learned from the
 from the altitude above sea level (the PFD shows RA dashes there); a learned elevation that
 disagrees with the flight plan's at the departure or the destination is reported.
 `scenarios/mission_kpdx_kttd.scn` is the 17 km flight from Portland International
-to Troutdale ready to engage; from a terminal, `route load` and `route engage` do the same
-(`docs/icd/ground-station-protocol.md`).
+to Troutdale ready to engage. It sets the geo origin to KPDX first (a `geo origin` line), so the
+map, the 3D world, the terrain and the IG open at Portland; the MISSION map moves to a new
+origin and fits a route uploaded from elsewhere. From a terminal, `route load` and
+`route engage` do the same (`docs/icd/ground-station-protocol.md`).
+
+![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
 ### Real world
 
@@ -296,6 +300,31 @@ a grid or removes it by hand. `azos_sitl --terrain <dir>` sets another folder.
    Like any browser-side key, it travels in the tile request URLs and can be seen in the
    browser's network tools. The website restriction is what protects it.
 
+**Google 3D budget.** Google bills the 3D Tiles per request (1,000 free a month, then about $6
+per 1,000). The ground station and the Unreal IG count every request to `tile.googleapis.com` in
+one file, so together they stay under the caps: `%LOCALAPPDATA%\AzosIG\google_tiles_usage.json`
+on Windows, `$XDG_STATE_HOME/azos/` or `~/.local/state/azos/` on Linux. The simulator keeps it
+for the ground station (`/api/google-tiles`). Set the caps in `local_config.json`:
+
+```json
+{"googleMapTilesKey": "AIza...", "googleTilesMonthlyCap": 900, "googleTilesDailyCap": 100}
+```
+
+- `googleTilesMonthlyCap`: requests per UTC month, 900 when absent; 0 turns GOOGLE 3D off.
+- `googleTilesDailyCap`: requests per UTC day, no daily limit when absent; 0 turns GOOGLE 3D off.
+
+The World card's TILES row shows the month and today against the caps, and the 3D view shows
+the same next to Google's attribution. At a cap the ground station stops asking for tiles,
+switches to SATELLITE and says which limit was reached; GOOGLE 3D works again in the next UTC day
+or month. If the simulator's counter does not answer (an older simulator, or the file cannot be
+written), the browser counts in its own storage and the World card says so: that count is not
+shared with the IG. Every request is counted, so the figure is an upper bound on what Google
+bills. Design: [docs/design/google-tiles-budget.md](docs/design/google-tiles-budget.md).
+
+![World card: the TILES row with the month and today against the caps, one counter with the IG](docs/images/google-3d-budget.png)
+
+![The daily cap reached: back to SATELLITE, and the card says which limit stopped the tiles](docs/images/google-3d-cap-reached.png)
+
 **Attribution.** The 3D view shows the credits each provider requires while its data is on
 screen:
 
@@ -331,7 +360,8 @@ freewheel overruns or slips), engine and gearbox oil pressures and temperatures,
 chip lights and rotor and tail shaft vibration, each against the flight software's limits. Here
 engine 2's freewheel slipped: its N2 ran to the 118 % trip, the FADEC cut its fuel and N2 runs
 down below NR, while a tail gearbox chip and a failed transfer pump are lit. The NR dial carries
-the two N2 needles, and FUEL LOW on the CAS shows the endurance in minutes.
+the two N2 needles, and FUEL LOW on the CAS shows the endurance in minutes. A stopped engine
+has no oil pressure, so its OIL P bar is grey rather than red.
 
 ![ENGINES tab: drive train, oil and fuel synoptic](docs/images/drivetrain.png)
 
@@ -359,13 +389,27 @@ hover with under 0.5 % force fight. Design and measured detection times:
 **Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
 lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
 and timeline show every process of the FLIGHT schedule at its tick, with budgets and measured
-times; one budget overrun on the loaded desktop host is logged as a caution.
+times. Execution times are the processor time of the simulator's thread, so other programs on
+the desktop do not cause budget overruns; a lane that ends a tick more than 50 ms late in real
+time logs a missed deadline ([docs/design/os-timing.md](docs/design/os-timing.md)).
 
 ![OS tab: schedule, major-frame timeline, CBIT results and fault log of lane B](docs/images/os.png)
 
+**Built-in tests.** The BIT tab puts every test of a lane in one place: the flight software's
+power-up, initiated and continuous BIT (its monitors grouped by system), the AZOS kernel CBIT
+(RAM, CODE, CONFIG, CPU, TIMER, WDG, STACK, TRAP), each actuator's MCE channel BIT, the sensor
+monitors and the bus driver CBIT. Each test shows its status, its last run, how many times it
+failed and the fault-log entries it raised. Here an open coil on FWD channel B, an invalid IMU
+on lane C and a CAN bus-off on lane A are in, and lane A has been reset by a trap: its PBIT
+failed on the sensor step after the reboot.
+
+![BIT tab: flight software, kernel, MCE, sensor and bus tests of lane A](docs/images/bit.png)
+
 **Avionics buses.** The BUS tab shows the frames on one lane's buses with their decoded values,
-the load and error count of each bus, the CAN controller state, the continuous built-in test
-results of all three lanes and the HAL fault records. It can also inject bus faults. Here lane
+the load and error count of each bus, the state and design load of both CAN controllers, the
+status of every label and CAN message as the lane's HAL sees it (MESSAGES view: fresh, stale,
+SSM, invalid, rejected), the continuous built-in test results of all three lanes and the HAL
+fault records. It can also inject bus faults. Here lane
 B's CAN bus has a bit error rate of 2e-3 and its AHRS line 1e-2. Error frames are shown in red,
 the controller is error passive, and the A429 parity CBIT test has failed on lane B only.
 
@@ -396,8 +440,9 @@ its articulated nodes, pivots and the signals that drive them.
 
 ## High-fidelity graphics (Unreal Engine)
 
-An optional image generator (IG) in Unreal Engine 5.8 draws the helicopter over Google
-Photorealistic 3D Tiles. The simulator drives it over CIGI 3.3 on UDP
+An optional image generator (IG) in Unreal Engine 5.8 draws the helicopter over the real world:
+Cesium World Terrain with aerial imagery and OpenStreetMap buildings (free), or Google
+Photorealistic 3D Tiles (billed per tile). The simulator drives it over CIGI 3.3 on UDP
 (`docs/icd/cigi-ig.md`): position and attitude at 60 Hz with rates for extrapolation, the
 articulated rotor (hub, blade flap, lead-lag and feathering, swashplate, servos), cockpit
 controls, lights, engines, sun, visibility, wind, cloud and rain. The IG answers each frame and
@@ -405,37 +450,56 @@ reports the terrain height under the aircraft; the simulator shows it but never 
 ground contact. The IG has a cockpit view with mouse head look, chase, orbit, tower and free
 views, sky atmosphere, volumetric clouds and fog, rain with wet surfaces, downwash dust, heat
 haze, landing light and searchlight, a rotor disc instead of strobing blades and a procedural
-rotor sound. Without a Google key it shows a flat ground.
+rotor sound. Without a Cesium ion token or a Google key it shows a flat ground.
 
 **What you need** (about 100 GB of disk): Unreal Engine 5.8 from the Epic Games Launcher;
 Visual Studio 2022 or its Build Tools with "Desktop development with C++", MSVC v143, a
 Windows 10/11 SDK and the ".NET Framework 4.8 SDK" component (the editor build needs it); a GPU
 with DirectX 12. `setup.ps1` keeps the project's large folders (Cesium plugin, build output,
-caches, about 12 GB) in `D:\AzosIG\project` and links them into the project; `-WorkDir`
-chooses another place. For the 3D Tiles, a Google Cloud API key with the
-Map Tiles API enabled, in `groundstation/local_config.json` (ignored by git):
+caches, about 12 GB) in `D:\AzosIG\project` and links them into the project, and points the
+engine's shader and derived-data caches (Zen) at `D:\AzosIG\Zen` and `D:\AzosIG\DDC` instead of
+`%LOCALAPPDATA%` (for its own runs and `run_ig.bat`/`build.ps1`); `-WorkDir` chooses another
+place; `-Jobs 2` compiles with two processes at a time on a computer short of memory.
+
+**The world** is chosen by `"igWorld"` in `groundstation/local_config.json` (ignored by git), or
+`-AzosWorld=` on the IG's command line:
+
+| `igWorld` | World | Needs |
+|---|---|---|
+| `"cesium"` (default with a token) | Cesium World Terrain, Bing Maps Aerial imagery (Sentinel-2 if Bing is refused), Cesium OSM Buildings | a free [Cesium ion](https://ion.cesium.com) account (Community plan) and its access token in `"cesiumIonToken"` |
+| `"google"` | Google Photorealistic 3D Tiles | a Google Cloud API key with the Map Tiles API in `"googleMapTilesKey"`; billed per tile (below) |
+| `"flat"` (default without a token) | flat ground at the origin's elevation | nothing |
 
 ```json
-{"googleMapTilesKey": "YOUR-KEY"}
+{"igWorld": "cesium", "cesiumIonToken": "YOUR-ION-TOKEN", "googleMapTilesKey": "YOUR-KEY"}
 ```
 
-or in the environment variable `AZOS_GOOGLE_MAP_TILES_KEY`. The key is sent in a request
-header and never logged.
+The environment variables `AZOS_CESIUM_ION_TOKEN` and `AZOS_GOOGLE_MAP_TILES_KEY` take
+precedence over the file. The token and the key are read when the IG starts and given only to the
+actors it spawns: they are never written into the Unreal project (do not use the editor's
+"Connect to Cesium ion"), never logged and never shown. Cesium itself may write a failing
+request's URL, token included, into the IG's own log in `D:\AzosIG\project\Saved\Logs`. Each
+provider's attribution (Cesium ion, Microsoft Bing, OpenStreetMap contributors, Google) is shown at
+the bottom of the picture.
 
 **Google bills the 3D Tiles per request** (1,000 free a month, then about $6 per 1,000). The IG
-counts every request it makes to `tile.googleapis.com`, per calendar day (UTC), in
-`%LOCALAPPDATA%\AzosIG\google_tiles_usage.json` (shared by every IG on the computer), and shows
-today's count and the cap at the bottom of the picture, above Google's attribution. When the
-count reaches the daily cap it stops the tiles, shows the flat ground with a message, and
-starts again the next UTC day. The cap is `"googleTilesDailyCap"` in the same
-`local_config.json` (a whole number of requests, 2000 when absent, 0 turns Google off):
+counts every request it makes to `tile.googleapis.com` in the same file as the ground station
+(`%LOCALAPPDATA%\AzosIG\google_tiles_usage.json`), under the same caps in `local_config.json`,
+and shows the count at the bottom of the picture, above Google's attribution; at a cap it stops
+the tiles and shows the flat ground with a message. See [Google 3D budget](#real-world) and
+[docs/design/google-tiles-budget.md](docs/design/google-tiles-budget.md). One view along the
+ground with Cesium's default settings takes over 1,000 requests, so the IG loads Google's tiles
+with a low-tile profile (coarser detail, no preloading, nothing beyond 4 km; `Google*` keys in
+`ig/unreal/AzosIG/Config/DefaultGame.ini`), and `-AzosFrozenView` loads tiles only for requested
+pictures. For a test, `-GoogleTilesMonthlyCap=<n>` / `-GoogleTilesDailyCap=<n>` on the IG's
+command line override the caps.
 
-```json
-{"googleMapTilesKey": "YOUR-KEY", "googleTilesDailyCap": 2000}
-```
-
-Every tile, not only the first of a session, is counted, so the figure is an upper bound on
-what Google bills; one flight over a city can use several hundred requests.
+**The helicopter** is the ground station's model, read when the IG starts from
+`assets/models/azos_heli.glb` (`python tools/export_heli_glb.py` writes it; a packaged IG reads
+`AzosIG/Models/azos_heli.glb` next to its executable, `-AzosModel=<file>` another file). A small
+reader in the IG keeps the file's node tree and pivots, so the rotor head, swashplate, pitch links,
+blades, servos, fenestron, skids, cockpit controls and lamps move as `docs/design/heli-model.md`
+describes. Without the file the IG draws a simple placeholder (also `-AzosModel=none`).
 
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
@@ -448,7 +512,8 @@ In the IG: 1 cockpit, 2 chase, 3 orbit, 4 tower, 5 free, 0 back to the simulator
 to look, wheel to zoom, WASD/QE to fly the free camera, M sound, H status text. The ground
 station shows the link on its top bar and an IG card with view buttons on the WEATHER / SIM
 tab; `ig view`, `ig light`, `ig search`, `ig origin`, `ig date` and `hot` control it from the
-simulator's command line. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
+simulator's command line. The IG's origin follows `geo origin`; `ig origin` overrides it until
+the geo origin changes again. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
 the link without the engine.
 
 ## What is inside
@@ -497,7 +562,8 @@ window, stack guards and the trap counter, each with its own fault code. *Identi
 the kernel version, configuration part number and CRCs, and project types (`azos_types.h`).
 The ground station's **OS** tab shows all of it per lane: the schedule of every process with its
 rate, release times, budget and measured times, a timeline of one major frame, partition time,
-the CBIT results table and the fault log (`fault os <lane> trap|cpu` injects a fault).
+the CBIT results table and the fault log (`fault os <lane> trap|cpu` injects a fault;
+`fault os <lane> overrun|stall <us>` a timing fault).
 
 **Hardware abstraction layer** (`hal/include/hal.h`). The flight software reaches hardware only
 through a table of function pointers: sensors, cockpit, servo commands and engage relay, engine
@@ -570,15 +636,24 @@ messages:
 - *ARINC 429*: AHRS, air data (including raw pitot and static pressure, TAT, OAT and probe
   heat), radar altimeter and GNSS, with label, SDI, SSM and parity checks. The FCC also
   transmits a maintenance word, which comes back on a wrap-around receiver.
-- *CAN 2.0B with ARINC 825 identifiers*: one 1 Mbit/s bus per lane. It carries the actuator
-  motor control electronics (MCE, one channel per lane on each actuator), the engine interface
-  units (N1, N2, TOT, torque, oil, vibration, fuel flow and pressure), the drive-train monitor
-  (gearbox oil, chips, vibration) and fuel quantity. Every payload has an end-to-end CRC-8 and
-  an alive counter.
-- *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422.
+- *CAN 2.0B with ARINC 825 identifiers*: two buses per lane. CAN-A (1 Mbit/s) carries only
+  the actuator motor control electronics (MCE, one channel per lane on each actuator), with one
+  message definition and one encoder and decoder shared by the FCC and the MCE firmware. CAN-B
+  (500 kbit/s) carries the engine interface units (N1, N2, TOT, torque, oil, fuel flow and
+  pressure, chips, filters), the drive-train monitor (gearbox oil, chips, vibration, torque),
+  the fuel quantity unit and the mission data loader's flight-management route. Every payload
+  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 43.6 %; a unit
+  test computes the worst case of every bus from the schedule tables and fails above 50 %.
+- *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422. The sensor and command
+  messages inside are serialised byte by byte in a versioned layout with their own CRC-32; each
+  receive check (length, CRC, version, type, lane) has its own fault code. The lanes also share
+  their flight-management state (route, waypoint, phase): a lane that alone differs takes the
+  others' waypoint and phase, and a lasting disagreement raises FMS DISAGREE.
 - *Board buses*: an SPI IMU burst with checksum (temperature, diagnostics, self-test), an SPI
   ADC and magnetometer with CRC-16, I2C TMP117, INA226 and FRAM, plus discretes.
 
+Every sensor, actuator, engine, drive-train, fuel and route value reaches the flight software
+through the bus that carries it; nothing is passed from the simulator to a lane by register.
 The drivers are airborne code: fixed-width types, byte-by-byte encoding and no dynamic memory.
 The simulator models the timing: bit-level CAN arbitration with stuffing and error counters,
 word times, latency and bus load. The SITL HAL decodes the real frames, and receive-side
@@ -594,7 +669,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 175 unit test cases and 80 closed-loop scenarios (scenarios in parallel)
+make test       # 195 unit test cases and 84 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation

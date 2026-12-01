@@ -67,13 +67,35 @@ static double nr(void)
     return heli_nr(&W.heli);
 }
 
+/** Rotor speed of the ROTOR LOW warning in flight, % (fcs_health.c NR_LOW). */
+#define NR_ROTOR_LOW 95.0
+/** Normal rotor-speed band, %: from the low-rotor shaker onset (CUE_NR_ONSET, 97 %) to as far
+    above 100 % (HLR-FCS-201). Inside it no rotor-speed cue or alert is given. */
+#define NR_BAND_LO ((double)CUE_NR_ONSET)
+#define NR_BAND_HI (200.0 - (double)CUE_NR_ONSET)
+/** Time from the lever reaching the detent to rotor speed back in the normal band, s
+    (HLR-FCS-201; see the rationale there). */
+#define NR_SETTLE_S 5.0
+/** Height the aircraft may lose after the lever is back in the detent, m (HLR-FCS-200). */
+#define DETENT_SINK_MAX 5.0
+
+/** Put the lever in the hold detent. */
+static bool lever_detent(void)
+{
+    char cmd[48];
+    (void)snprintf(cmd, sizeof(cmd), "in 0 0 %.3f 0", (double)FCS_LEVER_DETENT_POS);
+    return sim_command(&W, cmd);
+}
+
 /** Lever beyond the soft stop on a hot and high day: the climb stops at the TOT limit, the rotor
-    droops and the shaker warns; at sea level the stop is beyond the lever travel in the hover
-    and the lever climbs as asked. */
-/* @verifies HLR-FCS-190 HLR-FCS-191 HLR-FCS-193 HLR-FCS-194 HLR-FCS-195 HLR-HAL-050 */
+    droops and the shaker warns; back in the detent the aircraft holds its height and the rotor
+    recovers; at sea level the stop is beyond the lever travel in the hover and the lever climbs
+    as asked. */
+/* @verifies HLR-FCS-190 HLR-FCS-191 HLR-FCS-193 HLR-FCS-194 HLR-FCS-195 HLR-HAL-050 HLR-FCS-200 */
 static void s_cue_power_limit_climb(void)
 {
     double stop0, climb_max = -1e9, tot_max = 0.0, stop_max = 0.0;
+    double h_ret, h_min = 1e9, low_last = 0.0, nr_lo = 1e9, nr_hi = 0.0;
     int k;
     world_init(&W, "");
     UT_ASSERT(sim_command(&W, "env temp 35"));
@@ -105,6 +127,32 @@ static void s_cue_power_limit_climb(void)
     UT_ASSERT((cue()->shaker_src & HAL_CUE_SRC_NR_LOW) != 0u); /* rotor droop warned */
     UT_ASSERT(!W.heli.crashed);
 
+    /* Back to the detent. The hover here (density altitude near 5000 m) is at the TOT limit
+       itself, with the rotor at 96.5..97.5 %, so the normal band is out of reach; the check is
+       that the aircraft holds its height and the rotor comes back above ROTOR LOW and stays.
+       Before HLR-FCS-200 the heave integrator ran down to flat pitch: the aircraft sank 74 m
+       and the rotor stayed at 90..95 % for 35 s. */
+    h_ret = heli_height(&W.heli);
+    UT_ASSERT(lever_detent());
+    for (k = 1; k <= 300; k++) {
+        run(0.1);
+        h_min = fmin(h_min, heli_height(&W.heli));
+        if (nr() < NR_ROTOR_LOW) {
+            low_last = 0.1 * k;
+        }
+        if (k > 150) {
+            nr_lo = fmin(nr_lo, nr());
+            nr_hi = fmax(nr_hi, nr());
+        }
+    }
+    printf("    back in the detent at %.0f m: lowest %.1f m, NR below %.0f %% until %.1f s, "
+           "then %.1f..%.1f %%\n", h_ret, h_min, NR_ROTOR_LOW, low_last, nr_lo, nr_hi);
+    UT_ASSERT(h_min > h_ret - DETENT_SINK_MAX);   /* no sink back toward the ground */
+    UT_ASSERT(low_last < 2.0 * NR_SETTLE_S);      /* the rotor recovers ... */
+    UT_ASSERT(nr_lo >= NR_ROTOR_LOW);             /* ... and stays above ROTOR LOW */
+    UT_ASSERT(nr_hi - nr_lo < 1.5);               /* no rotor-speed limit cycle */
+    UT_ASSERT(!W.heli.crashed);
+
     /* sea level, ISA: the same lever climbs as asked, with no soft stop within the travel */
     UT_ASSERT(sim_command(&W, "env reset"));
     UT_ASSERT(sim_command(&W, "start air height=60"));
@@ -116,6 +164,60 @@ static void s_cue_power_limit_climb(void)
     run(8.0);
     UT_ASSERT(-W.heli.vel_ned[2] > lever_climb(0.9) - 1.0);
     UT_ASSERT(cue()->coll_stop > 0.95); /* climbing near the top of the lever: the stop is close */
+}
+
+/** "env preset hot_high" (30 deg C, 2000 m, 3 m/s wind): from a 60 m hover the pilot pulls the
+    lever to the top, through the soft stop, and back to the detent, once briefly and once for
+    longer. Rotor speed is back in the normal band within NR_SETTLE_S and stays in it, the
+    low-rotor shaker stops and the aircraft does not sink. Before HLR-FCS-200 the brief pull cost
+    46 m of height and left the rotor below 97 % for 9.5 s. */
+/* @verifies HLR-FCS-200 HLR-FCS-201 HLR-FCS-191 HLR-FCS-194 */
+static void s_cue_pull_through_stop_nr_settles(void)
+{
+    static const double pulls[] = { 0.5, 3.5 }; /* s at the top of the lever */
+    unsigned p;
+    int k;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env preset hot_high"));
+    UT_ASSERT(sim_command(&W, "start air height=60"));
+    UT_ASSERT(released());
+    run(10.0);
+    for (p = 0; p < 2u; p++) {
+        double stop = 1.0, h_ret, h_min = 1e9, nr_min = 1e9, out_last = 0.0;
+        double lo = 1e9, hi = 0.0;
+        UT_ASSERT(nr() > NR_BAND_LO && nr() < NR_BAND_HI); /* governed before the pull */
+        UT_ASSERT(sim_command(&W, "in 0 0 1 0"));
+        for (k = 0; k < (int)(pulls[p] * 10.0 + 0.5); k++) {
+            run(0.1);
+            nr_min = fmin(nr_min, nr());
+            stop = fmin(stop, cue()->coll_stop);
+        }
+        h_ret = heli_height(&W.heli);
+        UT_ASSERT(lever_detent());
+        for (k = 1; k <= 300; k++) {
+            run(0.1);
+            nr_min = fmin(nr_min, nr());
+            h_min = fmin(h_min, heli_height(&W.heli));
+            if ((nr() < NR_BAND_LO) || (nr() > NR_BAND_HI)) {
+                out_last = 0.1 * k;
+            }
+            if (k > 200) {
+                lo = fmin(lo, nr());
+                hi = fmax(hi, nr());
+            }
+        }
+        printf("    pull %.1f s through the stop at %.2f: NR down to %.1f %%, back in %.0f..%.0f %% "
+               "%.1f s after the detent, last 10 s %.1f..%.1f %%; height %.1f m at the detent, "
+               "lowest %.1f m\n", pulls[p], stop, nr_min, NR_BAND_LO, NR_BAND_HI, out_last, lo, hi,
+               h_ret, h_min);
+        UT_ASSERT(stop < 0.95);                         /* the lever went through the stop */
+        UT_ASSERT(nr_min < NR_BAND_LO);                 /* the pull reached the power limit */
+        UT_ASSERT(out_last <= NR_SETTLE_S);             /* settled in the band in time ... */
+        UT_ASSERT(lo > 99.0 && hi < 101.0);             /* ... and governed at the end */
+        UT_ASSERT(h_min > h_ret - DETENT_SINK_MAX);     /* the detent holds the height */
+        UT_ASSERT((cue()->shaker_src & HAL_CUE_SRC_NR_LOW) == 0u);
+        UT_ASSERT(!W.heli.crashed);
+    }
 }
 
 /** Full cyclic in a cruise turn: the shaker runs at the NORMAL-law bank limit, on the controller
@@ -210,6 +312,8 @@ void suite_cue_scenarios(void)
 {
     static const ut_case_t cases[] = {
         { "tactile cue: soft stop at the TOT limit in a hot and high climb", s_cue_power_limit_climb },
+        { "hot and high: pull through the soft stop and back, rotor speed settles",
+          s_cue_pull_through_stop_nr_settles },
         { "tactile cue: shaker at the bank limit, on the controller", s_cue_bank_shaker },
         { "tactile cue: soft stop moves to the OEI limit", s_cue_oei_soft_stop },
     };

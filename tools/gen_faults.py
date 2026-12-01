@@ -41,8 +41,8 @@ SEVERITIES = [("INFO", "Information only."),
               ("FATAL", "Loss of the module.")]
 SEV_NAMES = [s for s, _ in SEVERITIES]
 CAT_KEYS = {"header", "guard", "template", "prefix", "xmacro", "enum_type", "none", "dal",
-            "space", "import", "brief", "doc", "code_min", "code_max", "width", "reserved",
-            "llr", "trace"}
+            "space", "import", "brief", "doc", "code_min", "code_max", "width", "code_type",
+            "reserved", "llr", "trace"}
 FAULT_KEYS = {"code", "severity", "log_sev", "text", "detail", "source", "detection", "alert",
               "maint", "response", "hlr", "status"}
 REQUIRED = ("code", "severity", "text", "source", "status")
@@ -80,6 +80,17 @@ def load():
         lo = parse_int(head.get("code_min")) if head.get("code_min") else 1
         hi = parse_int(head.get("code_max")) if head.get("code_max") else None
         width = parse_int(head.get("width")) if head.get("width") else None
+        ctype = head.get("code_type")
+        if ctype:
+            if ctype not in db.INT_TYPES or not ctype.startswith("azos_u"):
+                errors.append("%s: code_type is an unsigned project type (azos_u8 .. azos_u32)"
+                              % head.where(f, "code_type"))
+            elif width and db.INT_TYPES[ctype][1] != width:
+                errors.append("%s: code_type %s is not %d bits wide (width)"
+                              % (head.where(f, "code_type"), ctype, width))
+            elif hi is not None and hi >= (1 << db.INT_TYPES[ctype][1]):
+                errors.append("%s: code_max does not fit code_type %s"
+                              % (head.where(f, "code_max"), ctype))
         reserved = reserved_ranges(head.get("reserved"))
         codes = {}
         for s in f.sections:
@@ -352,8 +363,11 @@ def gen_enum(f, faults):
     by = {flt.name: flt for flt in faults}
     out = head_block(f, path, "Fault codes of the flight software.")
     guard = head.get("guard")
-    out += ["#ifndef %s" % guard, "#define %s" % guard, "",
-            "/** Fault codes recorded in the fault log. */", "typedef enum {"]
+    out += ["#ifndef %s" % guard, "#define %s" % guard, ""]
+    ctype = head.get("code_type")
+    if ctype:
+        out += ["#include \"azos/azos_types.h\"", ""]
+    out += ["/** Fault codes recorded in the fault log. */", "typedef enum {"]
     none = head.get("none")
     entries = []
     if none:
@@ -369,6 +383,14 @@ def gen_enum(f, faults):
         comma = "," if k + 1 < len(entries) else ""
         out.extend(member_lines("    %s%s" % (decl, comma), cm, "    "))
     out.append("} %s;" % head.get("enum_type"))
+    if ctype:
+        bits = db.INT_TYPES[ctype][1]
+        name = re.sub(r"_t$", "", head.get("enum_type")) + "_code_t"
+        out += ["", "/**"] + db.c_comment_lines(
+            "A code of %s as it is stored (fault log entries, NVM fault records): %d bits, so "
+            "codes up to %s (code_type in %s)." % (head.get("enum_type"), bits,
+                                                   head.get("code_max"), f.path)) + \
+            [" */", "typedef %s %s;" % (ctype, name)]
     out += xmacro_lines(f, faults, "The codes above as X(name, code, severity, text), for tables "
                         "of names and severities (severity on the AZOS scale of azos_faults.h).",
                         llr_lines(f, "%s and %s shall define every fault of %s with the code "

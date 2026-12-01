@@ -77,7 +77,7 @@ static int fault_state(int lane, fcs_fault_t code, uint8_t detail)
     const fcs_p2_t *p2 = &W.lane[lane].fcs.p2;
     int i;
     for (i = 0; i < p2->n_faults; i++) {
-        if ((p2->faults[i].code == (uint8_t)code) && (p2->faults[i].detail == detail)) {
+        if ((p2->faults[i].code == (uint16_t)code) && (p2->faults[i].detail == detail)) {
             return p2->faults[i].active ? 1 : 0;
         }
     }
@@ -90,7 +90,7 @@ static int act_faults_active(int lane)
     const fcs_p2_t *p2 = &W.lane[lane].fcs.p2;
     int i, n = 0;
     for (i = 0; i < p2->n_faults; i++) {
-        uint8_t c = p2->faults[i].code;
+        uint16_t c = p2->faults[i].code;
         if (p2->faults[i].active && (c >= (uint8_t)FLT_MCE_CMD_TIMEOUT) && (c <= (uint8_t)FLT_ACT_IBIT_CHANNEL)) n++;
     }
     return n;
@@ -191,7 +191,7 @@ static bool all_channels_engaged(void)
 
 /* ---- Nominal --------------------------------------------------------------------------------- */
 
-/* @verifies HLR-FCS-170 HLR-FCS-171 HLR-FCS-173 HLR-FCS-174 HLR-FCS-184 HLR-FCS-185 HLR-HAL-040 HLR-HAL-041 LLR-FCS-INP-601 LLR-FCS-OUT-601 LLR-FCS-OUT-602 LLR-FCS-CTL-601 LLR-HAL-SITL-601 LLR-HAL-SITL-602 */
+/* @verifies HLR-FCS-170 HLR-FCS-171 HLR-FCS-173 HLR-FCS-174 HLR-FCS-184 HLR-FCS-185 HLR-HAL-040 HLR-HAL-041 LLR-FCS-INP-601 LLR-FCS-OUT-601 LLR-FCS-OUT-602 LLR-FCS-CTL-601 HLR-HAL-062 LLR-HAL-BUS-175 LLR-HAL-BUS-178 */
 static void s_act_nominal_force_fight(void)
 {
     double ff_sim = 0.0, ff_fcs = 0.0, eq = 0.0, err = 0.0;

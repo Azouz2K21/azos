@@ -65,6 +65,7 @@ void fcs_fault_set(fcs_p2_t *p2, fcs_fault_t code, uint8_t detail, bool active);
 void fcs_maint_step(fcs_lane_t *l);
 void fcs_maint_command(fcs_lane_t *l, const char *line);
 void fcs_maint_reply(fcs_lane_t *l, const char *text);
+const char *fcs_fault_name(azos_u16 code); /* rules: allow TYPES -- C string */
 void fcs_bit_pbit_step(fcs_lane_t *l);
 void fcs_bit_ibit_start(fcs_lane_t *l);
 void fcs_bit_ibit_step(fcs_lane_t *l);

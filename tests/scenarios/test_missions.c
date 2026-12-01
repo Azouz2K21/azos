@@ -71,7 +71,30 @@ static bool fault_seen(int lane, fcs_fault_t code)
     const fcs_p2_t *p2 = &W.lane[lane].fcs.p2;
     uint8_t i;
     for (i = 0u; i < p2->n_faults; i++) {
-        if (p2->faults[i].code == (uint8_t)code) return true;
+        if (p2->faults[i].code == (uint16_t)code) return true;
+    }
+    return false;
+}
+
+/** A fault with this code (and detail, 0xFF: any) is active in the health partition of the lane. */
+static bool fault_on(int lane, fcs_fault_t code, uint8_t detail)
+{
+    const fcs_p2_t *p2 = &W.lane[lane].fcs.p2;
+    uint8_t i;
+    for (i = 0u; i < p2->n_faults; i++) {
+        const fcs_fault_entry_t *f = &p2->faults[i];
+        if (f->active && (f->code == (uint16_t)code) && ((detail == 0xFFu) || (f->detail == detail))) return true;
+    }
+    return false;
+}
+
+/** The crew alert is shown by the lane. */
+static bool has_cas(int lane, int c)
+{
+    const msg_tlm_health_t *h = &W.lane[lane].tlm.health;
+    int i;
+    for (i = 0; i < h->n_cas && i < (int)FCS_CAS_MAX; i++) {
+        if (h->cas[i] == (uint8_t)c) return true;
     }
     return false;
 }
@@ -397,7 +420,8 @@ static void s_mission_pilot_override(void)
  * Bad uploads are rejected with a reason and a fault, in every lane: a final leg too short, a
  * corrupted CRC, and a CRC corrupted in one lane only (the lanes disagree). The FMS cannot be
  * engaged; a good upload is then accepted.
- * @verifies HLR-FCS-121 HLR-FCS-122 HLR-FCS-131 HLR-FCS-132
+ * @verifies HLR-FCS-121 HLR-FCS-122 HLR-FCS-131 HLR-FCS-132 HLR-HAL-065 LLR-HAL-BUS-171 LLR-HAL-BUS-172
+ *           LLR-HAL-BUS-173 LLR-HAL-BUS-174 LLR-HAL-BUS-184
  */
 static void s_route_rejection(void)
 {
@@ -649,10 +673,79 @@ static void s_ap_cruise_sideslip(void)
     UT_ASSERT(fabs(heading_err_deg(90.0)) < 1.0);
 }
 
+/**
+ * Cross-lane equalisation in flight: lane B's active leg is upset (as by a memory upset) while the
+ * FMS steers, and B takes the leg of lanes A and C back after FMS_EQ_MS, with no alert. Then, with
+ * the FMS no longer steering (pilot override, mission state kept), B's leg is held upset and its
+ * equalisation held off: after FMS_DISAGREE_MS lanes A and C report FMS DISAGREE naming lane B and
+ * B names A and C (fault and caution); everything clears once the upset ends.
+ * @verifies HLR-FCS-212 HLR-FCS-213 LLR-FCS-FMS-071 LLR-FCS-CTL-602 LLR-FCS-CAS-603
+ */
+static void s_fms_equalisation(void)
+{
+    fcs_fms_t *b = &W.lane[1].fcs.p0.fms;
+    const uint8_t lane_b = 1u << 1;
+    const uint8_t lanes_ac = (1u << 0) | (1u << 2);
+    uint8_t wrong;
+    int i, k;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start air n=0 e=0 height=300 hdg=90 speed=50"));
+    UT_ASSERT(sim_command(&W, "route load 0,4000,300,50,flyby 3000,9000,300,50,flyby 3000,14000,0,30,land"));
+    run(2.0);
+    engage();
+    run(10.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT((ap(i) & AP_FMS) != 0u);
+        UT_EQ(fms(i)->to, fms(0)->to);
+        UT_EQ(fms(i)->phase, fms(0)->phase);
+        UT_EQ(fms(i)->eq_count, 0);
+        UT_ASSERT(!fault_seen(i, FLT_FMS_DISAGREE));
+    }
+    /* one upset while the FMS steers: B is equalised within FMS_EQ_MS plus a step */
+    wrong = (uint8_t)(fms(0)->to + 1u);
+    b->to = wrong;
+    run(0.4);
+    UT_EQ(fms(1)->to, fms(0)->to);
+    UT_EQ(fms(1)->phase, fms(0)->phase);
+    UT_EQ(fms(1)->eq_count, 1);
+    UT_EQ(fms(0)->eq_count, 0);
+    UT_EQ(fms(2)->eq_count, 0);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(!fault_seen(i, FLT_FMS_DISAGREE));
+    UT_ASSERT(all_engaged());
+    /* the pilot takes over: the FMS stops steering and keeps its mission state */
+    UT_ASSERT(sim_command(&W, "in 0 0.4 0.5 0"));
+    run(1.0);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
+    run(0.5);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT((ap(i) & AP_FMS) == 0u);
+    /* B's leg held upset and its equalisation held off for 1.5 s */
+    for (k = 0; k < (int)(1.5 * WORLD_STEPS_PER_S); k++) {
+        b->to = wrong;
+        b->eq_timer = 0u;
+        run(1.0 / WORLD_STEPS_PER_S);
+    }
+    UT_ASSERT(fault_on(0, FLT_FMS_DISAGREE, lane_b));
+    UT_ASSERT(fault_on(2, FLT_FMS_DISAGREE, lane_b));
+    UT_ASSERT(fault_on(1, FLT_FMS_DISAGREE, lanes_ac));
+    UT_ASSERT(has_cas(0, CAS_FMS_DISAGREE));
+    UT_ASSERT(all_engaged());
+    UT_ASSERT(!W.heli.crashed);
+    /* the upset ends: B is equalised and the fault and the caution clear */
+    run(1.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT(!fault_on(i, FLT_FMS_DISAGREE, 0xFFu));
+        UT_EQ(fms(i)->to, fms(0)->to);
+    }
+    UT_EQ(fms(1)->eq_count, 2);
+    UT_ASSERT(!has_cas(0, CAS_FMS_DISAGREE));
+    UT_ASSERT(all_engaged());
+}
+
 void suite_missions(void)
 {
     static const ut_case_t cases[] = {
         { "route rejection: short final, CRC, lanes disagree", s_route_rejection },
+        { "FMS equalisation across lanes and the disagreement monitor", s_fms_equalisation },
         { "mission KPDX to KTTD in calm air", s_mission_calm },
         { "mission in wind with fly-over and hover points", s_mission_wind },
         { "mission: unstable approach, go-around and second approach", s_mission_go_around },

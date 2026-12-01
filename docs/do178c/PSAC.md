@@ -127,6 +127,10 @@ held at the points named in the SDP transition criteria.
    safety justification or a higher level for the sending function (see FHA.md section 5).
 3. No target hardware; worst-case execution time not analysed. Budgets are monitored, but the
    lane configuration sets the health-monitor rule for budget overruns to LOG in every
-   partition, because execution time on a desktop host is not deterministic.
+   partition, because execution time on a desktop host is not deterministic. The host port
+   measures execution time as the processor time of the simulator's thread, so time taken by
+   other programs is no longer charged to a process, and watches a 50 ms frame deadline in
+   real time (HLR-AZOS-070 to HLR-AZOS-072, docs/design/os-timing.md). Cache and memory
+   contention from other programs still lengthen the measured times.
 4. Structural coverage, reviews and independence are planned, not achieved (see SAS.md).
 5. Compiler run-time library code is not verified.

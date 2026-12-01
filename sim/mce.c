@@ -3,11 +3,12 @@
  * @brief Firmware of one Motor Control Electronics (MCE) channel (verification environment).
  *
  * Each actuator has three MCE channels, one per flight-computer lane. A channel receives its
- * lane's command over the actuator bus, checks it, closes the ram position loop on its own LVDT,
- * the spool (DDV) or speed (EMA) loop and the current loop, monitors its coil, power stage,
- * sensors and temperatures, latches its faults, and reports a status word to its lane. The check
- * words are computed here with a CRC-32 written independently of the flight software, so a unit
- * test comparing both catches a serialisation mismatch. Not airborne software. Parameters:
+ * lane's servo command frames on the lane's actuator bus (CAN-A), checks their end-to-end
+ * protection and range, closes the ram position loop on its own LVDT, the spool (DDV) or speed
+ * (EMA) loop and the current loop, monitors its coil, power stage, sensors and temperatures,
+ * latches its faults, and reports its status to its lane in two status frames. The frames are
+ * encoded and decoded by hal/drivers/mce_icd.c, the one actuator-bus encoder shared with the
+ * flight computer's HAL (docs/icd/avionics-buses.md). Not airborne software. Parameters:
  * actuator_params.h; design: docs/design/actuators-mce.md.
  */
 #include <math.h>
@@ -15,104 +16,14 @@
 
 #include "actuator.h"
 #include "actuator_params.h"
+#include "bus_icd.h"
+#include "mce_icd.h"
 
 const char *const act_mce_fault_names[MCE_F_COUNT] = {
     "coil_open", "coil_short", "stuck_on", "halt", "bus", "lvdt", "isense", "overtemp"
 };
 
 const char *const act_mce_state_names[4] = { "TEST", "STANDBY", "ENGAGED", "FAILED" };
-
-/* ---- Check words ------------------------------------------------------------------------------ */
-
-/** CRC-32 (IEEE 802.3, reflected), table-driven (the flight software computes it bit by bit). */
-static uint32_t crc32_bytes(const uint8_t *p, unsigned n)
-{
-    static uint32_t table[MCE_CRC32_TABLE];
-    static bool ready = false;
-    uint32_t c = MCE_CRC32_INIT;
-    unsigned i, b;
-    if (!ready) {
-        for (i = 0; i < MCE_CRC32_TABLE; i++) {
-            uint32_t t = (uint32_t)i;
-            for (b = 0; b < 8u; b++) {
-                t = (t & 1u) ? ((t >> 1) ^ MCE_CRC32_POLY) : (t >> 1);
-            }
-            table[i] = t;
-        }
-        ready = true;
-    }
-    for (i = 0; i < n; i++) {
-        c = table[(c ^ p[i]) & 0xFFu] ^ (c >> 8);
-    }
-    return c ^ MCE_CRC32_INIT;
-}
-
-static unsigned put_u8(uint8_t *b, unsigned n, uint8_t v)
-{
-    b[n] = v;
-    return n + 1u;
-}
-
-static unsigned put_u16(uint8_t *b, unsigned n, uint16_t v)
-{
-    b[n] = (uint8_t)(v & 0xFFu);
-    b[n + 1u] = (uint8_t)(v >> 8);
-    return n + 2u;
-}
-
-static unsigned put_u32(uint8_t *b, unsigned n, uint32_t v)
-{
-    unsigned i;
-    for (i = 0; i < 4u; i++) {
-        b[n + i] = (uint8_t)((v >> (8u * i)) & 0xFFu);
-    }
-    return n + 4u;
-}
-
-static unsigned put_f32(uint8_t *b, unsigned n, float f)
-{
-    uint32_t u;
-    memcpy(&u, &f, sizeof(u));
-    return put_u32(b, n, u);
-}
-
-uint32_t mce_cmd_check(uint8_t act, uint8_t lane, const hal_mce_cmd_t *c)
-{
-    uint8_t b[HAL_MCE_CMD_BYTES];
-    unsigned n = 0;
-    uint8_t flags = (uint8_t)((c->engage ? MCE_CMD_FLAG_ENGAGE : 0u) | (c->reset ? MCE_CMD_FLAG_RESET : 0u));
-    n = put_u8(b, n, act);
-    n = put_u8(b, n, lane);
-    n = put_u8(b, n, c->seq);
-    n = put_u8(b, n, flags);
-    n = put_f32(b, n, c->pos);
-    n = put_u16(b, n, 0u);
-    return crc32_bytes(b, n);
-}
-
-uint32_t mce_status_check(uint8_t act, uint8_t lane, const hal_mce_status_t *st)
-{
-    uint8_t b[HAL_MCE_STATUS_BYTES];
-    unsigned n = 0;
-    n = put_u8(b, n, act);
-    n = put_u8(b, n, lane);
-    n = put_u16(b, n, st->seq);
-    n = put_u8(b, n, st->state);
-    n = put_u8(b, n, st->disc);
-    n = put_u8(b, n, st->xalive);
-    n = put_u8(b, n, st->spare);
-    n = put_u32(b, n, st->bit);
-    n = put_f32(b, n, st->pos);
-    n = put_f32(b, n, st->inner);
-    n = put_f32(b, n, st->cmd);
-    n = put_f32(b, n, st->current);
-    n = put_f32(b, n, st->temp_coil);
-    n = put_f32(b, n, st->temp_elec);
-    n = put_f32(b, n, st->supply);
-    n = put_f32(b, n, st->dp[0]);
-    n = put_f32(b, n, st->dp[1]);
-    return crc32_bytes(b, n);
-}
 
 /* ---- Helpers ------------------------------------------------------------------------------------ */
 
@@ -163,25 +74,33 @@ void mce_power_up(mce_chan_t *c)
 
 /* ---- Firmware cycle --------------------------------------------------------------------------- */
 
-/** Actuator-bus input: freshness (new sequence number), check word and range. */
+/** Actuator-bus input: the frame in the mailbox, if new: end-to-end check, payload decode and
+ *  range (mce_icd_cmd_decode). A repeated alive counter is not a new command; a counter jump
+ *  (frames lost) still brings an intact, new command, which is used; a wrong CRC or a payload out
+ *  of range counts as an invalid command. */
 static void command_in(act_sys_t *s, uint8_t a, uint8_t k, double dt)
 {
     act_unit_t *u = &s->u[a];
     mce_chan_t *c = &u->ch[k];
-    const hal_mce_cmd_t *m = &s->cmd[k].mce[a];
+    hal_mce_cmd_t m;
+    e2e_status_t e;
     c->cmd_age += dt;
-    if (u->cf[k].on[MCE_F_BUS] || (m->seq == c->last_seq)) {
+    if (u->cf[k].on[MCE_F_BUS] || !c->rx_new) {
         return;
     }
-    c->last_seq = m->seq;
-    if ((m->check == mce_cmd_check(a, k, m)) && isfinite(m->pos) && (fabs((double)m->pos) <= MCE_CMD_RANGE)) {
-        bool reset_edge = (m->reset != 0u) && !c->cmd_reset;
-        c->cmd_reset = (m->reset != 0u);
+    c->rx_new = false;
+    e = e2e_check(&c->e2e_rx, bus_can_data_id((uint8_t)BC_ACT_CMD, a, k), c->rx_data, c->rx_dlc, BP_E2E_MAX_DELTA);
+    if (e == E2E_REPEATED) {
+        return;
+    }
+    if ((e2e_accept(e) || (e == E2E_WRONG_SEQ)) && (c->rx_dlc == bus_can_defs[BC_ACT_CMD].dlc) && mce_icd_cmd_decode(c->rx_data, &m)) {
+        bool reset_edge = (m.reset != 0u) && !c->cmd_reset;
+        c->cmd_reset = (m.reset != 0u);
         if (reset_edge) {
             mce_power_up(c);
         }
-        c->pos_cmd = (double)m->pos;
-        c->cmd_engage = (m->engage != 0u);
+        c->pos_cmd = (double)m.pos;
+        c->cmd_engage = (m.engage != 0u);
         c->cmd_age = 0.0;
         c->bad = 0u;
         c->have_cmd = true;
@@ -522,20 +441,13 @@ void mce_status(act_sys_t *s, uint8_t a, uint8_t k)
     if (c->seq == 0u) {
         c->seq = 1u; /* 0 means "no status yet" (act_sys_status) */
     }
-    st->seq = c->seq;
+    st->seq = 0u; /* counted by the receiving HAL */
+    st->rejects = 0u;
     st->state = c->state;
     st->disc = disc;
     st->xalive = alive;
-    st->spare = 0u;
     st->bit = c->bit;
     st->pos = (float)c->pos_meas;
-    st->inner = (float)c->inner_meas;
     st->cmd = (float)c->pos_cmd;
     st->current = (float)c->cur_f;
-    st->temp_coil = (float)c->t_coil;
-    st->temp_elec = (float)c->t_elec;
-    st->supply = (float)c->vbus;
-    st->dp[0] = ema ? 0.0f : (float)u->dp[0];
-    st->dp[1] = ema ? 0.0f : (float)u->dp[1];
-    st->check = mce_status_check(a, k, st);
 }

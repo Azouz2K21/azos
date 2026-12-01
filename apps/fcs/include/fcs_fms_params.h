@@ -599,6 +599,30 @@
 #define FMS_PEERS 2u
 
 /**
+ * Other lanes that must agree among themselves before a lane takes their mission state.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define FMS_EQ_MIN_PEERS 2u
+
+/**
+ * Time a lane alone may differ from the agreeing other lanes before it takes their active leg and
+ * phase, ms.
+ *
+ * longer than a sequencing step lag between lanes, 25 ms. Sized. Source: analysis. Status:
+ * imported.
+ */
+#define FMS_EQ_MS 250u
+
+/**
+ * Time another lane may disagree on the active route, leg or phase (after equalisation) before the
+ * disagreement is reported, ms.
+ *
+ * Sized. Source: analysis. Status: imported.
+ */
+#define FMS_DISAGREE_MS 1000u
+
+/**
  * Execution budget of the FMS process, us.
  *
  * Source: analysis: Execution budget of the FMS process, us. Status: imported.

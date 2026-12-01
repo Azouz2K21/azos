@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "fcs_ccdl.h"
 #include "fcs_internal.h"
 
 /**
@@ -19,8 +20,12 @@
  *      the servo commands and integrators of the control law, the guidance states listed by
  *      GEQ_*, this lane's tactile cue (LLR-FCS-CUE-022), and a CRC-32 of the preceding bytes.
  * @llr LLR-FCS-CTL-601 The command message shall carry this lane's MCE channel records
- *      (fcs_act_pack_ccdl) before its CRC-32.
- * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041, HLR-FCS-173, HLR-FCS-195
+ *      (fcs_act_pack_ccdl).
+ * @llr LLR-FCS-CTL-602 The command message shall carry this lane's flight-management state for
+ *      equalisation: the upload number and CRC of the loaded route (0 for none), the active
+ *      waypoint and the mission phase; it shall be serialised with fcs_ccdl_cmd_encode and sent
+ *      on CCDL channel 1.
+ * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041, HLR-FCS-173, HLR-FCS-195, HLR-FCS-210, HLR-FCS-212
  */
 void fcs_proc_claw(void *arg)
 {
@@ -28,6 +33,7 @@ void fcs_proc_claw(void *arg)
     fcs_p0_t *p0 = &l->p0;
     fcs_claw_in_t *in = &p0->claw_in;
     ccdl_cmd_msg_t *m = &p0->own_cmd;
+    azos_u8 wire[FCS_CCDL_CMD_BYTES];
     uint8_t i;
 
     in->law = p0->guid.law;
@@ -89,6 +95,9 @@ void fcs_proc_claw(void *arg)
     m->guid[GEQ_WIND_E] = p0->navf.wind_e;
     fcs_cue_pack(p0, m);
     fcs_act_pack_ccdl(&p0->act, l->lane, m->act);
-    m->crc = azos_crc32(0u, m, offsetof(ccdl_cmd_msg_t, crc));
-    (void)l->hal->ops->ccdl_send(l->hal->ctx, CCDL_CH_COMMANDS, m, (uint16_t)sizeof(*m));
+    m->fms_route_id = p0->fms.loaded ? p0->fms.route.id : 0u;
+    m->fms_route_crc = p0->fms.loaded ? p0->fms.route.crc : 0u;
+    m->fms_leg = p0->fms.to;
+    m->fms_phase = p0->fms.phase;
+    (void)l->hal->ops->ccdl_send(l->hal->ctx, CCDL_CH_COMMANDS, wire, fcs_ccdl_cmd_encode(m, wire));
 }

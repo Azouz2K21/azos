@@ -175,7 +175,8 @@ void drivetrain_start(drivetrain_t *d, const heli_t *h, const heli_in_t *in)
         const heli_engine_t *e = &h->eng[i];
         d->n2[i] = e->lit ? nr : 0.0;
         d->engaged[i] = e->lit || (nr < NR_STOPPED);
-        d->ff_kgh[i] = 0.0;
+        /* a running engine starts at its trimmed fuel flow, so the first EIU frames report it */
+        d->ff_kgh[i] = (e->lit && in->fuel_valve[i]) ? clampd(in->wf[i], 0.0, 1.0) * DT_FF_MAX_KGH : 0.0;
         d->xfer_kgh[i] = 0.0;
         d->fuel_press[i] = DT_BOOST_PRESS_BAR - DT_FILTER_DP_CLEAN;
         d->oil_press[i] = e->lit ? DT_OIL_PRESS_PER_N1 * e->n1 / PCT : 0.0;

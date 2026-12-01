@@ -228,6 +228,34 @@ void ig_host_init(ig_host_t *ig)
     ig->view_dirty = true;
 }
 
+/** Adopt the world's geo origin when it is new ("ig origin" overrides it until the next one). */
+static void follow_geo(ig_host_t *ig, world_t *w)
+{
+    if (ig->geo_followed && (w->geo_lat == ig->geo_lat) && (w->geo_lon == ig->geo_lon) && (w->geo_elev == ig->geo_elev)) {
+        return;
+    }
+    ig->geo_followed = true;
+    ig->geo_lat = w->geo_lat;
+    ig->geo_lon = w->geo_lon;
+    ig->geo_elev = w->geo_elev;
+    if ((fabs(w->geo_lat) >= IG_LAT_LIMIT_DEG) || (fabs(w->geo_lon) > IG_HALF_CIRCLE_DEG) || (w->geo_elev < IG_ELEV_MIN_M) ||
+        (w->geo_elev > IG_ELEV_MAX_M)) {
+        world_event(w, "WARN", "IG link: geo origin %.6f %.6f, %.1f m is outside the IG's range; IG origin kept", w->geo_lat,
+                    w->geo_lon, w->geo_elev);
+        return;
+    }
+    if ((ig->origin.lat == w->geo_lat) && (ig->origin.lon == w->geo_lon) && (ig->origin.elev == w->geo_elev)) {
+        return;
+    }
+    ig_geo_set_origin(&ig->origin, w->geo_lat, w->geo_lon, w->geo_elev);
+    ig->geoid_known = false; /* a geoid given with "ig geoid" was for the old origin */
+    ig->env_dirty = true;
+    if (ig->enabled) {
+        world_event(w, "INFO", "IG link: origin follows the geo origin %s%s%.6f %.6f, %.1f m MSL", w->geo_name,
+                    w->geo_name[0] ? ": " : "", w->geo_lat, w->geo_lon, w->geo_elev);
+    }
+}
+
 const char *ig_host_view_name(ig_view_mode_t v)
 {
     return ((int)v >= 0 && v < IG_VIEW_COUNT) ? k_view_names[v] : "?";
@@ -311,6 +339,7 @@ bool ig_host_connect(ig_host_t *ig, world_t *w, const char *hostport, uint16_t l
     ig->sock = (uintptr_t)s;
     ig->peer_port = (uint16_t)port;
     snprintf(ig->addr_text, sizeof(ig->addr_text), "%s", hostport);
+    follow_geo(ig, w); /* the first frame carries the current geo origin */
     ig->enabled = true;
     ig->connected = false;
     ig->sof_seen = false;
@@ -988,6 +1017,7 @@ static void send_msg(ig_host_t *ig, world_t *w, const uint8_t *buf, size_t len)
 void ig_host_poll(ig_host_t *ig, world_t *w, double now_s, bool paused, double speed)
 {
     uint8_t buf[IG_MSG_MAX_BYTES];
+    follow_geo(ig, w);
     if (!ig->enabled) {
         return;
     }

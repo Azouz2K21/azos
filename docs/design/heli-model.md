@@ -15,6 +15,13 @@ The script serves `groundstation/`, opens `groundstation/tools/export_heli.html`
 (`--chrome PATH` or the `CHROME` variable if it is not in the usual place), checks the file and the
 node names below, and writes it. Regenerate it after any change to the model code or its constants.
 
+The Unreal image generator (`ig/unreal/`) reads this file when it starts, with its own small
+reader (`AzosGltf.cpp`: nodes, meshes, materials with their alpha modes, `KHR_materials_unlit`,
+embedded PNG/JPEG images; no third-party code), and builds one component per node so that every
+pivot below is kept; `AzosHelicopter.cpp` drives the joints from the CIGI articulated parts
+(`docs/icd/cigi-ig.md`) with the rules of this page. Importing the file into the Unreal project
+as assets instead would bake a copy that goes stale whenever the model changes.
+
 ## Units and axes
 
 - Metres, radians in the file (degrees in this text), Y up.

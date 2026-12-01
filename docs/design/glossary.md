@@ -639,7 +639,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fields. Unit and meaning come from the comment of each field.
+Generated from 62 headers: every `typedef struct`, 171 structures with 2092 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -666,12 +666,11 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `seq` | `uint8_t` |  | Command sequence number |
 | `st` | `hal_mce_status_t[HAL_ACTS]` |  | Last accepted status of the own channels |
 | `have` | `bool[HAL_ACTS]` |  | A status was accepted since start |
-| `last_seq` | `uint16_t[HAL_ACTS]` |  | Sequence number of the last status seen |
+| `last_seq` | `uint16_t[HAL_ACTS]` |  | Sequence number of the last status seen (status 2 frames accepted) |
 | `stale` | `uint8_t[HAL_ACTS]` |  | Frames without a fresh, intact status |
-| `bad` | `uint8_t[HAL_ACTS]` |  | Consecutive statuses failing the check word |
+| `bad` | `uint8_t[HAL_ACTS]` |  | Status frames rejected in a row (end-to-end check, from the HAL) |
 | `ch` | `fcs_act_chan_t[HAL_ACTS][HAL_LANES]` |  | Every channel (own: status; others: CCDL) |
 | `unit` | `fcs_act_unit_t[HAL_ACTS]` |  | Every actuator |
 | `disengage` | `bool[HAL_ACTS]` |  | Own channel commanded off (latched) |
@@ -897,7 +896,7 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `active` | `uint16_t` |  | Active faults, bit per fcs_fms_flt_t |
+| `active` | `azos_u32` |  | Active faults, bit per fcs_fms_flt_t |
 | `detail` | `uint8_t[FMS_FLT_COUNT]` |  | Detail of each fault |
 
 **`fcs_fms_tlm_t`**: Flight-management telemetry (part of the P0 telemetry).
@@ -948,6 +947,12 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `peer_crc` | `uint32_t[FMS_PEERS]` |  | Their route CRCs |
 | `peer_stat` | `uint8_t[FMS_PEERS]` |  | Their validation results (fcs_route_stat_t) |
 | `peer_lane` | `uint8_t[FMS_PEERS]` |  | Their lane numbers |
+| `n_eq` | `azos_u8` |  | Other lanes with a fresh command message, operating |
+| `eq_id` | `azos_u32[FMS_PEERS]` |  | Their active (loaded) route upload numbers, 0 for none |
+| `eq_crc` | `azos_u32[FMS_PEERS]` |  | Their active route CRCs |
+| `eq_leg` | `azos_u8[FMS_PEERS]` |  | Their active waypoints |
+| `eq_phase` | `azos_u8[FMS_PEERS]` |  | Their mission phases (fcs_fms_phase_t) |
+| `eq_lane` | `azos_u8[FMS_PEERS]` |  | Their lane numbers |
 | `engaged` | `bool` |  | FMS mode engaged |
 | `on_ground` | `bool` |  | Weight on wheels |
 | `gnd_run` | `bool` |  | Flight phase GROUND_RUN (rotor at flight speed on the ground) |
@@ -1040,6 +1045,10 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `cmd` | `fcs_fms_cmd_t` |  | Commands to the guidance |
 | `tlm` | `fcs_fms_tlm_t` |  | Telemetry |
 | `flt` | `fcs_fms_faults_t` |  | Faults reported to P2 |
+| `eq_timer` | `azos_u16` |  | Consecutive steps this lane alone differs from agreeing lanes |
+| `dis_timer` | `azos_u16` |  | Consecutive steps with another lane disagreeing |
+| `eq_count` | `azos_u16` |  | Equalisations made (state taken from the other lanes) |
+| `dis_lanes` | `azos_u8` |  | Lanes disagreeing in the last step, bit per lane |
 
 **`fcs_fms_turn_t`**: Turn plan of a fly-by waypoint (fcs_fms_turn_plan).
 
@@ -1067,6 +1076,8 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `cmd_fresh` | `bool[HAL_LANES]` |  | Command message fresh and intact |
 | `last_cmd_seq` | `uint32_t[HAL_LANES]` |  | Last sequence seen per lane |
 | `cmd_stale` | `uint8_t[HAL_LANES]` |  | Consecutive stale frames per lane |
+| `ccdl_rej` | `azos_u8[HAL_LANES][CCDL_CHANNELS]` |  | Checks failed by recent messages, bit (1 &lt;&lt; fcs_ccdl_result_t) |
+| `ccdl_rej_hold` | `azos_u8[HAL_LANES][CCDL_CHANNELS]` |  | Frames left to hold them |
 | `ccdl_ok` | `uint8_t` | lane bits | Links currently healthy |
 | `v` | `fcs_voted_t` |  | Voted sensors |
 | `sens_failed` | `uint8_t[SG_COUNT]` | lane bits | Latched sensor failures |
@@ -1168,7 +1179,7 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `code` | `uint8_t` |  | fcs_fault_t |
+| `code` | `fcs_fault_code_t` |  | fcs_fault_t (16 bits: codes above 255 exist) |
 | `detail` | `uint8_t` |  | Fault detail |
 | `active` | `bool` |  | Condition present |
 | `logged` | `bool` |  | Written to the fault log |
@@ -1185,7 +1196,7 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `pbit` | `fcs_bit_status_t` |  | Power-up BIT status |
 | `pbit_step` | `uint8_t` |  | Current step |
 | `pbit_timer` | `uint16_t` |  | Frames in the step |
-| `pbit_fault` | `uint8_t` |  | First failing check |
+| `pbit_fault` | `fcs_fault_code_t` |  | First failing check (fcs_fault_t) |
 | `ibit` | `fcs_bit_status_t` |  | Initiated BIT status |
 | `ibit_step` | `uint8_t` |  | Current step |
 | `ibit_timer` | `uint16_t` |  | Frames in the step |
@@ -1247,9 +1258,29 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `p2` | `fcs_p2_t` |  | Partition P2 |
 | `p3` | `fcs_p3_t` |  | Partition P3 |
 
+#### `apps/fcs/include/fcs_ser.h`
+
+**`fcs_wr_t`**: Writer over a byte buffer.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `b` | `azos_u8 *` |  | Buffer |
+| `cap` | `azos_u16` | bytes | Its size |
+| `n` | `azos_u16` |  | Bytes written |
+| `ovf` | `azos_bool` |  | A write did not fit (nothing written past cap) |
+
+**`fcs_rd_t`**: Reader over a byte buffer.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `b` | `const azos_u8 *` |  | Buffer |
+| `len` | `azos_u16` |  | Bytes available |
+| `n` | `azos_u16` |  | Bytes read |
+| `ovf` | `azos_bool` |  | A read went past len (it returned 0) |
+
 #### `apps/fcs/include/fcs_types.h`
 
-**`ccdl_sensor_msg_t`**: Lane sensor message, broadcast at tick 0 of every minor frame (channel 0).
+**`ccdl_sensor_msg_t`**: Lane sensor message, broadcast at tick 0 of every minor frame (channel 0). In memory only: on the link it is serialised byte by byte by fcs_ccdl.c (docs/icd/avionics-buses.md).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
@@ -1277,12 +1308,10 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `direct_sw` | `uint8_t` |  | Direct-law switch |
 | `raw_ok` | `uint8_t` |  | RAW_\* flags of raw values outside the sensor groups |
 | `route_stat` | `uint8_t` |  | Sender's route validation (fcs_route_stat_t) |
-| `pad` | `uint8_t[1]` |  | Alignment |
 | `route_id` | `uint32_t` |  | Sender's latest route upload number |
 | `route_crc` | `uint32_t` |  | Its CRC |
-| `crc` | `uint32_t` |  | CRC-32 of the bytes before this field |
 
-**`ccdl_cmd_msg_t`**: Lane command message, broadcast after the control law (channel 1).
+**`ccdl_cmd_msg_t`**: Lane command message, broadcast after the control law (channel 1). In memory only: on the link it is serialised byte by byte by fcs_ccdl.c (docs/icd/avionics-buses.md).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
@@ -1300,10 +1329,12 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `cue_src` | `uint8_t` |  | Sender's shaker sources (HAL_CUE_SRC_\*) |
 | `cue_flags` | `uint8_t` |  | Sender's cue flags (CUE_FLAG_\*, fcs_cue.h) |
 | `cue_stop` | `uint8_t` |  | Sender's soft-stop limit (HAL_CUE_STOP_\*) |
-| `cue_pad` | `uint8_t` |  | Alignment |
 | `cue` | `float[CUE_V_COUNT]` |  | Sender's tactile cues before voting (CUE_V_\*) |
 | `act` | `uint8_t[FCS_ACT_CCDL_BYTES]` |  | Sender's MCE channels, serialised (fcs_act_pack_ccdl) |
-| `crc` | `uint32_t` |  | CRC-32 of the bytes before this field |
+| `fms_route_id` | `azos_u32` |  | Sender's active (loaded) route upload number, 0 for none |
+| `fms_route_crc` | `azos_u32` |  | Its CRC |
+| `fms_leg` | `azos_u8` |  | Sender's active waypoint |
+| `fms_phase` | `azos_u8` |  | Sender's mission phase (fcs_fms_phase_t) |
 
 **`fcs_voted_t`**: Sensor values after cross-lane voting.
 
@@ -1511,6 +1542,7 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `cue_fault` | `uint8_t` |  | Tactile cue faults (CUE_FLT_\*, fcs_cue.h) |
 | `act` | `uint8_t[FCS_ACT_VIEW_BYTES]` |  | Actuators and MCE channels, serialised (fcs_act_pack_view) |
 | `fms` | `fcs_fms_faults_t` |  | Flight-management faults |
+| `ccdl_rej` | `azos_u8[HAL_LANES][CCDL_CHANNELS]` |  | CCDL messages rejected recently, bit (1 &lt;&lt; fcs_ccdl_result_t) per check, by sending lane and channel |
 
 **`msg_eng_status_t`**: P1 to P2: engine monitoring.
 
@@ -1791,36 +1823,27 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `boost_press` | `bool[HAL_ENGINES]` |  | Supply-tank boost pump pressure switch: pump delivering |
 | `xfer_press` | `bool[HAL_ENGINES]` |  | Transfer pump pressure switch: pump delivering |
 
-**`hal_mce_cmd_t`**: Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz). check is the CRC-32 (azos_crc32) of the canonical little-endian serialisation: actuator index, lane, seq, flags (bit 0 engage, bit 1 reset), the IEEE-754 bits of pos, two zero bytes (HAL_MCE_CMD_BYTES in all). The MCE accepts a command only with a new seq, a matching check word and \|pos\| &lt;= 1.05.
+**`hal_mce_cmd_t`**: Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz) as the actuator-bus servo command frame (CAN-A, docs/icd/avionics-buses.md, encoded and decoded by hal/drivers/mce_icd.c on both sides). Freshness and integrity are the frame's end-to-end protection (alive counter and CRC-8 over the data ID); the MCE accepts a command only when that check passes and \|pos\| &lt;= BP_MCE_CMD_RANGE.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `pos` | `float` |  | Ram position demand, normalised -1..1 (force-fight equalisation included) |
 | `engage` | `uint8_t` |  | 1: engage this channel (needs the lane's engage discrete closed too) |
 | `reset` | `uint8_t` |  | 1: clear the channel's latched faults and repeat its self-test |
-| `seq` | `uint8_t` |  | Frame counter, +1 every FCC frame (freshness) |
-| `spare` | `uint8_t` |  | Zero |
-| `check` | `uint32_t` |  | End-to-end check word, see above |
 
-**`hal_mce_status_t`**: Status of this lane's channel of one actuator's MCE, refreshed by the MCE at 1.6 kHz. check is the CRC-32 of the canonical little-endian serialisation: actuator index, lane, seq (2 bytes), state, disc, xalive, spare, bit (4 bytes), then the IEEE-754 bits of pos, inner, cmd, current, temp_coil, temp_elec, supply, dp[0], dp[1] (HAL_MCE_STATUS_BYTES in all).
+**`hal_mce_status_t`**: Status of this lane's channel of one actuator's MCE, decoded by the HAL from the channel's two status frames (CAN-A, 160 Hz each, docs/icd/avionics-buses.md, mce_icd.c). seq counts the status 2 frames accepted (state, BIT, discretes, link); rejects counts the status frames rejected by the end-to-end check in a row.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `seq` | `uint16_t` |  | Status counter, +1 every MCE cycle (freshness) |
+| `seq` | `uint16_t` |  | Status 2 frames accepted since start (+1 each; 0: none yet) |
 | `state` | `uint8_t` |  | HAL_MCE_ST_\* |
 | `disc` | `uint8_t` |  | HAL_MCE_DISC_\* discretes |
 | `xalive` | `uint8_t` |  | Bit k: channel k of this actuator is heard on the intra-actuator link |
-| `spare` | `uint8_t` |  | Zero |
+| `rejects` | `azos_u8` |  | Status frames rejected by the end-to-end check in a row (saturating) |
 | `bit` | `uint32_t` |  | HAL_MCE_BIT_\* built-in-test word |
-| `pos` | `float` |  | Ram position from this channel's LVDT, normalised -1..1 |
-| `inner` | `float` | rad/s | DDV spool position, -1..1 of rated opening; EMA motor speed |
-| `cmd` | `float` | -1..1 | Position command the channel is tracking |
-| `current` | `float` |  | Coil (DDV) or q-axis winding (EMA) current, A (control sensor) |
-| `temp_coil` | `float` | deg C | Coil or winding temperature |
-| `temp_elec` | `float` | deg C | Electronics (power stage) temperature |
-| `supply` | `float` | V | Channel supply voltage |
-| `dp` | `float[HAL_HYD]` | bar | Load pressure of each ram half (0 for an EMA) |
-| `check` | `uint32_t` |  | End-to-end check word, see above |
+| `pos` | `float` |  | Ram position from this channel's LVDT, normalised -1..1 (status 1) |
+| `cmd` | `float` | -1..1 | Position command the channel received (status 1) |
+| `current` | `float` |  | Coil (DDV) or q-axis winding (EMA) current, A (status 1) |
 
 **`hal_act_fb_t`**: Actuator and hydraulic feedback.
 
@@ -2045,7 +2068,7 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `exec_clock_us` | `azos_u32 (*)(void *ctx)` |  | Free-running microsecond clock |
+| `exec_clock_us` | `azos_u32 (*)(void *ctx)` | us | Execution-time clock (wraps) |
 | `wdg_kick` | `void (*)(void *ctx)` |  | Service the hardware watchdog |
 | `module_reset` | `void (*)(void *ctx, azos_error_t cause)` |  | Request a module reset |
 | `crit_enter` | `azos_u32 (*)(void *ctx)` |  | Disable interrupts, return key |
@@ -2063,6 +2086,8 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `ref_clock_us` | `azos_u64 (*)(void *ctx)` | us | Reference clock independent of the tick |
 | `wdg_age_us` | `azos_u32 (*)(void *ctx)` |  | Time since the last service |
 | `trap_count` | `azos_u32 (*)(void *ctx)` |  | Unexpected traps taken since power-up |
+| `tick_age_us` | `azos_u32 (*)(void *ctx)` |  | Real time since the present tick was released (the tick timer's count), us; NULL: the frame deadline is not monitored |
+| `deadline_us` | `azos_u32` | us | Frame deadline: largest tick age at the end of a tick's work (0: AZOS_TICK_US) |
 
 **`azos_process_stats_t`**: Run-time statistics of a process.
 
@@ -2151,6 +2176,7 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `error` | `azos_error_t` |  | Error class |
 | `action` | `azos_action_t` |  | Action applied |
 | `detail` | `azos_u32` |  | Error-specific detail |
+| `code` | `azos_u16` |  | Fault code of the detection point (azos_faults.h) |
 
 **`azos_cbit_state_t`**: Progress of the CBIT tests. Private to AZOS.
 
@@ -2270,6 +2296,7 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `util_last_pct10` | `azos_u32` |  | Last minor frame load, 0.1 % |
 | `util_max_pct10` | `azos_u32` |  | Largest minor frame load |
 | `frame_overruns` | `azos_u32` |  | Frame overruns detected |
+| `deadline_misses` | `azos_u32` |  | Frame deadlines missed |
 | `wdg_kicks` | `azos_u32` |  | Watchdog services |
 | `proc` | `azos_process_stats_t[AZOS_MAX_PROCESSES]` |  | Process statistics |
 | `part` | `azos_partition_state_t[AZOS_MAX_PARTITIONS]` |  | Partition states |
@@ -2354,9 +2381,13 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `bit` | `uint32_t` |  | HAL_MCE_BIT_\* word |
 | `halt_t` | `double` | s | Time since the processor halted |
 | `have_cmd` | `bool` |  | A command was accepted since the last self-test |
-| `last_seq` | `uint8_t` |  | Sequence number of the last command seen |
+| `rx_data` | `uint8_t[BP_CAN_DATA_MAX]` |  | CAN controller mailbox: latest servo command frame |
+| `rx_dlc` | `uint8_t` |  | Its length |
+| `rx_new` | `bool` |  | The mailbox holds a frame the firmware has not read |
+| `e2e_rx` | `e2e_rx_t` |  | End-to-end receiver of the servo commands |
+| `e2e_tx` | `e2e_tx_t[ACT_STS_FRAMES]` |  | Alive counters of status frames 1 and 2 |
 | `cmd_age` | `double` | s | Time since the last accepted command |
-| `bad` | `uint8_t` |  | Consecutive invalid commands |
+| `bad` | `uint8_t` |  | Consecutive invalid command frames |
 | `cmd_engage` | `bool` |  | Engage request of the last accepted command |
 | `cmd_reset` | `bool` |  | Reset request of the last accepted command |
 | `discrete` | `bool` |  | Lane engage discrete closed |
@@ -2390,8 +2421,8 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `tm_temp` | `double` | s | Persistence timers |
 | `tm_jam` | `double` | s | Persistence timers |
 | `iccl_age` | `double[ACT_CH]` | s | Time since the heartbeat of each channel on the intra-actuator link |
-| `seq` | `uint16_t` |  | Status counter |
-| `st` | `hal_mce_status_t` |  | Status as last sent |
+| `seq` | `uint16_t` |  | Status computations since power-up (0: none yet) |
+| `st` | `hal_mce_status_t` |  | Status of the last cycle (state, discretes, link, BIT, position, command, current) |
 
 **`act_unit_t`**: One actuator.
 
@@ -2424,8 +2455,58 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `rng` | `uint32_t` |  | Random state (sensor noise) |
 | `lvdt_hook` | `act_lvdt_hook_t` |  | Optional LVDT error model (sensor-noise package), or NULL |
 | `lvdt_hook_ctx` | `void *` |  | Its context |
-| `cmd` | `hal_act_cmd_t[ACT_CH]` |  | Latest actuator-bus command register of each lane |
 | `discrete` | `bool[ACT_CH]` |  | Engage discrete of each lane |
+
+#### `sim/bit_json.h`
+
+**`bit_run_t`**: Results of one kind of BIT (power-up or initiated) of one lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `last` | `uint8_t` |  | Status when last seen (fcs_bit_status_t) |
+| `runs` | `uint32_t` |  | Runs completed (PASS or FAIL) since the simulator started |
+| `fails` | `uint32_t` |  | Runs that ended with FAIL |
+| `t` | `double` | s | Simulator time of the last result (negative: none yet) |
+
+**`bit_fault_t`**: One FCS fault (code and detail) of one lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `code` | `uint16_t` |  | fcs_fault_t (16 bits) |
+| `detail` | `uint8_t` |  | Detail |
+| `active` | `bool` |  | Active when last seen |
+| `logged` | `bool` |  | Queued for the lane's NVM fault log when last seen |
+| `n` | `uint32_t` |  | Activations seen |
+| `t` | `double` | s | Simulator time of the last activation |
+
+**`bit_lane_t`**: One lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `boots` | `uint32_t` |  | Boots of the lane when last seen |
+| `pbit` | `bit_run_t` |  | Power-up BIT |
+| `ibit` | `bit_run_t` |  | Initiated BIT |
+| `cbit_runs` | `uint32_t` |  | Releases of the FCS CBIT process when last seen |
+| `cbit_t` | `double` | s | Simulator time of its last release seen (negative: none) |
+| `f` | `bit_fault_t[BIT_FAULTS_MAX]` |  | Faults seen since the simulator started |
+| `n` | `uint8_t` |  | Entries used |
+
+**`bit_chan_t`**: One MCE channel.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `bit` | `uint32_t` |  | BIT word when last seen (HAL_MCE_BIT_\*) |
+| `seq` | `uint16_t` |  | Status counter when last seen |
+| `fails` | `uint32_t` |  | BIT bits that came on since the simulator started |
+| `t_fail` | `double` | s | Simulator time of the last one (negative: none) |
+| `t_run` | `double` | s | Simulator time of the channel's last status word (negative: none) |
+
+**`bit_track_t`**: What the simulator tracks for the BIT view.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `lane` | `bit_lane_t[HAL_LANES]` |  | Lanes |
+| `mce` | `bit_chan_t[ACT_N][ACT_CH]` |  | MCE channels by actuator and lane |
 
 #### `sim/cigi.h`
 
@@ -2748,6 +2829,32 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `tr_shaft_t` | `double` | s | Time since the tail shaft bearing started to fail |
 | `tr_shaft_failed` | `bool` |  | Tail drive shaft failed |
 
+#### `sim/gtiles.h`
+
+**`gtiles_entry_t`**: One day or month of the usage file.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `key` | `char[GTILES_KEY_MAX]` |  | "YYYY-MM-DD" or "YYYY-MM" |
+| `n` | `double` |  | Requests counted |
+
+**`gtiles_usage_t`**: The usage file in memory, most recent entry first.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `days` | `gtiles_entry_t[GTILES_KEEP_DAYS]` |  | UTC days |
+| `n_days` | `int` |  | Days used |
+| `months` | `gtiles_entry_t[GTILES_KEEP_MONTHS]` |  | UTC months |
+| `n_months` | `int` |  | Months used |
+
+**`gtiles_caps_t`**: Caps from local_config.json.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `monthly` | `int` |  | Requests per UTC month (0: Google 3D disabled) |
+| `daily` | `int` |  | Requests per UTC day, GTILES_NO_CAP for none (0: disabled) |
+| `note` | `char[GTILES_NOTE_MAX]` |  | Why a value was not used (invalid field), or "" |
+
 #### `sim/heli.h`
 
 **`heli_engine_t`**: Engine state of the model.
@@ -2908,6 +3015,10 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `overflows` | `uint32_t` |  | (counters) |
 | `fail_seen` | `uint32_t[IG_FAIL_COUNT]` |  | Occurrences of each failure kind (report throttling) |
 | `origin` | `ig_geo_origin_t` |  | Geodetic origin of north and east |
+| `geo_followed` | `bool` |  | geo_lat/lon/elev hold the world's geo origin last adopted |
+| `geo_lat` | `double` | deg | Latitude of the world geo origin last adopted |
+| `geo_lon` | `double` | deg | Longitude of the world geo origin last adopted |
+| `geo_elev` | `double` | m MSL | Elevation of the world geo origin last adopted |
 | `geoid_known` | `bool` |  | geoid_m holds the geoid separation at the origin |
 | `geoid_m` | `double` | m | Geoid above the ellipsoid at the origin |
 | `view` | `ig_view_mode_t` |  | (settings) |
@@ -3174,8 +3285,8 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `desc` | `char[480]` |  | What happens and what to do |
 | `order` | `int` |  | Position in its category (default 50) |
 | `start` | `heli_start_t` |  | Start condition |
-| `n_env` | `int` |  | env lines (before the start) |
-| `env` | `char[SCN_LINES][SCN_CMD]` |  | Setup commands run before the start (env lines) |
+| `n_env` | `int` |  | env and geo lines (before the start) |
+| `env` | `char[SCN_LINES][SCN_CMD]` |  | Setup commands run before the start (env and geo lines) |
 | `n_ev` | `int` |  | Commands after the release |
 | `ev` | `scn_event_t[SCN_LINES]` |  | Timed commands after the release |
 
@@ -3483,6 +3594,7 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 | `steps` | `uint64_t` |  | Steps since start (backplane ticks) |
 | `us` | `uint64_t` | us | Backplane time |
 | `ms` | `uint64_t` |  | Backplane time, whole ms (us / 1000) |
+| `realtime` | `bool` |  | The backplane runs in real time (azos_sitl): each lane's tick is released at a host time (azos_port_host_t release_us) and its frame deadline is watched. Off in the tests, which run as fast as they can |
 | `lane` | `sim_lane_t[HAL_LANES]` |  | Lanes |
 | `heli` | `heli_t` |  | Aircraft |
 | `hin` | `heli_in_t` |  | Aircraft inputs and faults |
@@ -3540,7 +3652,7 @@ Generated from 53 headers: every `typedef struct`, 161 structures with 2036 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 98 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1783 constants.
+Generated from 111 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1848 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3564,11 +3676,9 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `FCS_ACT_STALE_FRAMES` | `3u` |  |  | Frames without a fresh, intact MCE status before the channel counts as lost |
-| `FCS_ACT_BAD_FRAMES` | `3u` |  |  | Consecutive status words failing their check word before the status counts as invalid |
+| `FCS_ACT_BAD_FRAMES` | `3u` |  |  | Consecutive status frames rejected by their end-to-end check before the status counts as invalid |
 | `FCS_ACT_DETAIL_STRIDE` | `16u` |  |  | Fault detail of a channel: actuator \* FCS_ACT_DETAIL_STRIDE + lane |
 | `FCS_ACT_COUNT_MAX` | `255u` |  |  | Largest value of the saturating frame counters |
-| `FCS_ACT_FLAG_ENGAGE` | `0x01u` | `1` |  | Command flag bits of the check-word serialisation |
-| `FCS_ACT_FLAG_RESET` | `0x02u` | `2` |  | Command flag bits of the check-word serialisation |
 | `FCS_ACT_RESET_FRAMES` | `4u` |  |  | Frames the reset request is held after an FCC reset |
 | `FCS_ACT_SOLO_NONE` | `0xFFu` | `255` |  | Value of msg_health_to_fcs_t::act_solo when no channel test runs |
 | `FCS_ACT_RATED_DDV_A` | `2.0f` |  |  | Rated current of a DDV coil channel, A |
@@ -3591,6 +3701,28 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `FCS_ACT_IBIT_STROKE` | `0.3f` |  |  | IBIT channel test: stroke commanded with one lane's channels alone, normalised |
 | `FCS_ACT_IBIT_TOL` | `0.1f` |  |  | IBIT channel test: position tolerance, normalised |
 | `FCS_ACT_IBIT_PROGRESS` | `80u` |  |  | IBIT progress shown during the channel test, percent, plus the lane in test |
+
+#### `apps/fcs/include/fcs_ccdl_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FCS_CCDL_VERSION` | `1u` |  |  | Layout version in byte 0 of every message |
+| `FCS_CCDL_TYPE_SENSORS` | `0x53u` | `83` |  | Message type in byte 1: lane sensor message (channel 0), ASCII 'S' |
+| `FCS_CCDL_TYPE_COMMANDS` | `0x43u` | `67` |  | Message type in byte 1: lane command message (channel 1), ASCII 'C' |
+| `FCS_CCDL_HDR_BYTES` | `8u` |  | bytes | Header: version, type, lane, lane state (one byte each), sequence number |
+| `FCS_CCDL_CRC_BYTES` | `4u` |  | bytes | Trailer: CRC-32 of every byte before it, little-endian |
+| `FCS_CCDL_OFF_VERSION` | `0u` |  |  | Byte offsets of the header fields |
+| `FCS_CCDL_OFF_TYPE` | `1u` |  |  | Byte offsets of the header fields |
+| `FCS_CCDL_OFF_LANE` | `2u` |  |  | Byte offsets of the header fields |
+| `FCS_CCDL_SENS_PAYLOAD` | `236u` |  |  | Payload of the sensor message: validity (2), IMU (31), AHRS (12), air data (32), radar altimeter (4), GNSS (24), inceptors (16), rotor (4), engines (32), magnetometer (12), servo positions (16), hydraulics (8), bus voltage (4), selections (20), buttons (4), discretes (7), route upload (8) bytes |
+| `FCS_CCDL_SENS_BYTES` | `(FCS_CCDL_HDR_BYTES + FCS_CCDL_SENS_PAYLOAD + FCS_CCDL_CRC_BYTES)` | `248` | bytes | Whole sensor message |
+| `FCS_CCDL_CMD_PAYLOAD` | `147u` |  |  | Payload of the command message: state bytes and modes (6), servo commands (16), integrators (16), guidance states (52), cue bytes (3), cue values (12), MCE channel records (32), FMS state (10) bytes |
+| `FCS_CCDL_CMD_BYTES` | `(FCS_CCDL_HDR_BYTES + FCS_CCDL_CMD_PAYLOAD + FCS_CCDL_CRC_BYTES)` | `159` | bytes | Whole command message |
+| `FCS_CCDL_INTEG_N` | `4u` |  |  | Control-law integrators carried in the command message |
+| `FCS_CCDL_SEL_N` | `5u` |  |  | Cockpit selections carried in the sensor message |
+| `FCS_CCDL_SEQ_HALF` | `0x80000000u` | `2147483648` |  | A counter less than this ahead of the last accepted one (modulo 2^32) is newer |
+| `FCS_CCDL_REJ_HOLD` | `16u` |  |  | Frames a rejected-message indication is held for fault management |
+| `FCS_CCDL_DETAIL_STRIDE` | `16u` |  |  | Fault detail of a rejected message: channel \* stride + sending lane |
 
 #### `apps/fcs/include/fcs_cue_params.h`
 
@@ -3702,7 +3834,7 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `FCS_FAULTS(X)` | `X(FLT_PBIT_CPU, 1u, AZOS_SEV_CAUTION, "PBIT: processor test failed") X(FLT_PBIT_RAM, 2u, AZOS_SEV_CAUTION, "PBIT: RAM test failed") X(FLT_PBIT_ROM, 3u, AZOS_SEV_CAUTION, "PBIT: program CRC wrong") X(FLT_PBIT_NVM, 4u, AZOS_SEV_CAUTION, "PBIT: NVM test failed") X(FLT_PBIT_WDG, 5u, AZOS_SEV_CAUTION, "PBIT: watchdog test failed") X(FLT_PBIT_CONFIG, 6u, AZOS_SEV_CAUTION, "PBIT: AZOS configuration CRC wrong") X(FLT_PBIT_IO, 7u, AZOS_SEV_CAUTION, "PBIT: input/output wrap-around test failed") X(FLT_PBIT_CCDL, 8u, AZOS_SEV_CAUTION, "PBIT: a CCDL partner did not answer within 3 s (recorded, not a failure)") X(FLT_PBIT_SENSORS, 9u, AZOS_SEV_CAUTION, "PBIT: one of this lane's own IMU, AHRS, inceptor, rotor-speed or servo-position sensors " "was not valid within 3 s") X(FLT_SENSOR, 20u, AZOS_SEV_ADVISORY, "Sensor") X(FLT_INPUT, 21u, AZOS_SEV_CAUTION, "Input") X(FLT_CCDL_LINK, 30u, AZOS_SEV_CAUTION, "CCDL link") X(FLT_LANE_VOTED_OUT, 31u, AZOS_SEV_CAUTION, "Lane voted out") X(FLT_LANE_WRAP, 32u, AZOS_SEV_CAUTION, "Output wrap") X(FLT_LANE_MISCOMPARE, 33u, AZOS_SEV_CAUTION, "This lane's command miscompared with the vote") X(FLT_OS_BUDGET, 40u, AZOS_SEV_CAUTION, "OS budget") X(FLT_OS_OVERRUN, 41u, AZOS_SEV_CAUTION, "AZOS frame overrun") X(FLT_OS_SEQUENCE, 42u, AZOS_SEV_CAUTION, "AZOS sequence error (a critical process missed its release)") X(FLT_OS_OTHER, 43u, AZOS_SEV_CAUTION, "Other AZOS health-monitor error (detail: error class)") X(FLT_ACT_TRACK, 50u, AZOS_SEV_CAUTION, "Servo tracking") X(FLT_HYD_LOW, 55u, AZOS_SEV_CAUTION, "Hyd press low") X(FLT_POWER_LOW, 56u, AZOS_SEV_CAUTION, "Bus voltage below 24 V") X(FLT_ENG_FAIL, 60u, AZOS_SEV_WARNING, "Engine fail") X(FLT_ENG_START_ABORT, 61u, AZOS_SEV_CAUTION, "Engine start aborted (detail: engine)") X(FLT_ENG_OVERTEMP, 62u, AZOS_SEV_CAUTION, "TOT above its limit (detail: engine)") X(FLT_ENG_OVERTORQUE, 63u, AZOS_SEV_CAUTION, "Torque above its limit plus 2 % (detail: engine)") X(FLT_ENG_N1_HIGH, 64u, AZOS_SEV_CAUTION, "N1 above its limit (detail: engine)") X(FLT_ENG_FLAMEOUT, 65u, AZOS_SEV_WARNING, "Engine flameout") X(FLT_NR_LOW, 70u, AZOS_SEV_WARNING, "Rotor speed below 95 % in flight") X(FLT_NR_HIGH, 71u, AZOS_SEV_WARNING, "Rotor speed above 108 %") X(FLT_LAW_DEGRADED, 80u, AZOS_SEV_CAUTION, "Control law DEGRADED") X(FLT_LAW_DIRECT, 81u, AZOS_SEV_WARNING, "Control law DIRECT") X(FLT_IBIT_FAIL, 90u, AZOS_SEV_ADVISORY, "IBIT fail") X(FLT_CUE_WRITE, 91u, AZOS_SEV_CAUTION, "Inceptor cue output rejected by the HAL") X(FLT_CUE_ENG_DATA, 92u, AZOS_SEV_CAUTION, "Collective soft stop without valid engine data") X(FLT_CUE_NAV_DATA, 93u, AZOS_SEV_CAUTION, "Envelope shaker without valid attitude") X(FLT_MCE_CMD_TIMEOUT, 100u, AZOS_SEV_CAUTION, "MCE channel lost its commands (latched by the MCE)") X(FLT_MCE_CMD_INVALID, 101u, AZOS_SEV_CAUTION, "MCE channel received invalid commands") X(FLT_MCE_LVDT, 102u, AZOS_SEV_CAUTION, "MCE channel ram LVDT failed") X(FLT_MCE_COIL_OPEN, 103u, AZOS_SEV_CAUTION, "Coil or winding open") X(FLT_MCE_COIL_SHORT, 104u, AZOS_SEV_CAUTION, "Coil or winding shorted") X(FLT_MCE_PWR_STAGE, 105u, AZOS_SEV_CAUTION, "Power stage failed (stuck on, over-current)") X(FLT_MCE_ISENSE, 106u, AZOS_SEV_CAUTION, "Current sensors disagree") X(FLT_MCE_OVERTEMP, 107u, AZOS_SEV_CAUTION, "Coil or electronics over temperature") X(FLT_MCE_UNDERVOLT, 108u, AZOS_SEV_CAUTION, "Channel supply low") X(FLT_MCE_HALT, 109u, AZOS_SEV_CAUTION, "MCE processor halted (silent on the bus and the cross-channel link)") X(FLT_MCE_BUS_LOSS, 110u, AZOS_SEV_CAUTION, "Actuator bus to the MCE channel lost (channel alive on the link)") X(FLT_MCE_STATUS_INVALID, 111u, AZOS_SEV_CAUTION, "MCE status words fail their check word") X(FLT_MCE_NO_STATUS, 112u, AZOS_SEV_CAUTION, "No MCE status, cause unknown (no other lane's view)") X(FLT_MCE_PBIT, 113u, AZOS_SEV_CAUTION, "MCE self-test failed at power-up or reset") X(FLT_MCE_TEMP_WARN, 114u, AZOS_SEV_CAUTION, "Coil or electronics temperature high") X(FLT_ACT_RAM_JAM, 120u, AZOS_SEV_WARNING, "Ram jammed") X(FLT_ACT_SPOOL_JAM, 121u, AZOS_SEV_WARNING, "Main control valve primary slide jammed") X(FLT_ACT_BYPASS1, 122u, AZOS_SEV_CAUTION, "Bypass valve of ram half 1 open with system 1 pressure") X(FLT_ACT_BYPASS2, 123u, AZOS_SEV_CAUTION, "Bypass valve of ram half 2 open with system 2 pressure") X(FLT_ACT_FORCE_FIGHT, 124u, AZOS_SEV_CAUTION, "Own channel fights the others: disengaged by the FCC") X(FLT_ACT_NO_CHANNEL, 125u, AZOS_SEV_WARNING, "No engaged channel while the lanes are engaged") X(FLT_ACT_IBIT_CHANNEL, 126u, AZOS_SEV_CAUTION, "IBIT: an actuator does not follow one lane's channel alone") X(FLT_FMS_ROUTE_CRC, 130u, AZOS_SEV_CAUTION, "Route upload: CRC mismatch") X(FLT_FMS_ROUTE_COUNT, 131u, AZOS_SEV_CAUTION, "Route upload: waypoint count") X(FLT_FMS_ROUTE_VALUE, 132u, AZOS_SEV_CAUTION, "Route upload: value out of range") X(FLT_FMS_ROUTE_TYPE, 133u, AZOS_SEV_CAUTION, "Route upload: unknown waypoint type") X(FLT_FMS_ROUTE_LAND, 134u, AZOS_SEV_CAUTION, "Route upload: landing point missing or not last") X(FLT_FMS_ROUTE_LEG, 135u, AZOS_SEV_CAUTION, "Route upload: leg too short") X(FLT_FMS_ROUTE_FINAL, 136u, AZOS_SEV_CAUTION, "Route upload: final leg too short") X(FLT_FMS_ROUTE_MISMATCH, 137u, AZOS_SEV_CAUTION, "Lanes disagree on the route") X(FLT_FMS_SEQUENCE, 138u, AZOS_SEV_CAUTION, "Leg sequencing error") X(FLT_FMS_UNSTABLE, 139u, AZOS_SEV_CAUTION, "Unstable approach, go-around") X(FLT_FMS_GA_LIMIT, 140u, AZOS_SEV_CAUTION, "Go-around limit reached") X(FLT_FMS_BANK_LIMIT, 141u, AZOS_SEV_CAUTION, "Bank command at its limit") X(FLT_FMS_PATH_LIMIT, 142u, AZOS_SEV_CAUTION, "Vertical path not held") X(FLT_FMS_NAV_LOST, 143u, AZOS_SEV_CAUTION, "Navigation invalid in a mission") X(FLT_FMS_NAV_RANGE, 144u, AZOS_SEV_CAUTION, "Navigation data not finite") X(FLT_FMS_ELEV, 145u, AZOS_SEV_CAUTION, "Radar ground elevation differs from the flight-plan aerodrome elevation") X(FLT_ENG_OIL_PRESS, 150u, AZOS_SEV_WARNING, "Engine oil pressure low while running") X(FLT_ENG_OIL_TEMP, 151u, AZOS_SEV_CAUTION, "Engine oil temperature high") X(FLT_ENG_CHIP, 152u, AZOS_SEV_CAUTION, "Engine chip detector bridged") X(FLT_ENG_N2_HIGH, 153u, AZOS_SEV_WARNING, "N2 above the overspeed alert limit") X(FLT_ENG_OSP_TRIP, 154u, AZOS_SEV_WARNING, "N2 overspeed trip: the engine was shut down") X(FLT_ENG_FREEWHEEL, 155u, AZOS_SEV_CAUTION, "N2 above the rotor speed while running: freewheel slipping") X(FLT_FUEL_PRESS, 156u, AZOS_SEV_CAUTION, "Engine-inlet fuel pressure low while running") X(FLT_FUEL_FILTER, 157u, AZOS_SEV_CAUTION, "Fuel filter impending bypass") X(FLT_FUEL_PUMP, 158u, AZOS_SEV_CAUTION, "Supply-tank boost pump of this side not delivering") X(FLT_FUEL_XFER, 159u, AZOS_SEV_CAUTION, "Transfer pump of this side not delivering with fuel in the main tank") X(FLT_FUEL_LOW_LEVEL, 160u, AZOS_SEV_CAUTION, "Supply-tank low-level switch of this side closed") X(FLT_ENG_MON_INVALID, 161u, AZOS_SEV_CAUTION, "Engine monitoring sensors reported invalid") X(FLT_ENG_MON_RANGE, 162u, AZOS_SEV_CAUTION, "Engine monitoring reading out of range") X(FLT_MGB_OIL_PRESS, 170u, AZOS_SEV_WARNING, "Main gearbox oil pressure low with the rotor driven") X(FLT_MGB_OIL_TEMP, 171u, AZOS_SEV_WARNING, "Main gearbox oil temperature high") X(FLT_MGB_CHIP, 172u, AZOS_SEV_CAUTION, "Main gearbox chip detector bridged") X(FLT_TGB_CHIP, 173u, AZOS_SEV_CAUTION, "Tail gearbox chip detector bridged") X(FLT_TGB_OIL_TEMP, 174u, AZOS_SEV_CAUTION, "Tail gearbox oil temperature high") X(FLT_VIB_MR_1R, 175u, AZOS_SEV_CAUTION, "Main rotor once-per-revolution vibration high") X(FLT_VIB_MR_NR, 176u, AZOS_SEV_CAUTION, "Main rotor blade-passage vibration high") X(FLT_VIB_TR_SHAFT, 177u, AZOS_SEV_CAUTION, "Tail drive shaft vibration high") X(FLT_FUEL_LOW_QTY, 178u, AZOS_SEV_CAUTION, "Fuel on board below the low-fuel quantity") X(FLT_FUEL_LEAK, 179u, AZOS_SEV_CAUTION, "Fuel on board falling faster than the engines burn it") X(FLT_DT_SENS_INVALID, 180u, AZOS_SEV_CAUTION, "Transmission sensors reported invalid") X(FLT_DT_SENS_RANGE, 181u, AZOS_SEV_CAUTION, "Transmission reading out of range") X(FLT_FUEL_SENS_INVALID, 182u, AZOS_SEV_CAUTION, "Fuel system sensors reported invalid") X(FLT_FUEL_SENS_RANGE, 183u, AZOS_SEV_CAUTION, "Fuel quantity reading out of range") X(FLT_SENSOR_INVALID, 200u, AZOS_SEV_ADVISORY, "Sensor invalid indication persisted") X(FLT_IMU_STATUS, 201u, AZOS_SEV_CAUTION, "IMU status word reports a failure or saturation") X(FLT_IMU_TEMP, 202u, AZOS_SEV_CAUTION, "IMU temperature outside its operating range") X(FLT_IMU_STUCK, 203u, AZOS_SEV_CAUTION, "IMU output frozen while the other IMUs change") X(FLT_IMU_SELFTEST, 204u, AZOS_SEV_CAUTION, "IMU self-test failed") X(FLT_PRESS_RANGE, 205u, AZOS_SEV_CAUTION, "Raw static or impact pressure out of range") X(FLT_PITOT_HEAT, 206u, AZOS_SEV_CAUTION, "Pitot heater current low") X(FLT_TAT_HEAT, 207u, AZOS_SEV_CAUTION, "Air temperature probe heater current low") X(FLT_TAT_RANGE, 208u, AZOS_SEV_CAUTION, "Air temperature probe reading out of range") X(FLT_TAT_MISCOMPARE, 209u, AZOS_SEV_CAUTION, "Air temperature probe disagrees with the others") X(FLT_MAG_RANGE, 210u, AZOS_SEV_CAUTION, "Magnetometer field strength out of range") X(FLT_MAG_STUCK, 211u, AZOS_SEV_CAUTION, "Magnetometer output frozen while the others change") X(FLT_COND_FILTER, 212u, AZOS_SEV_CAUTION, "A conditioning filter produced a non-finite output and was reset") X(FLT_NOTCH_SCHED, 213u, AZOS_SEV_CAUTION, "Rotor speed invalid: rotor notch filters not scheduled") X(FLT_INCEPT_SPIKE, 214u, AZOS_SEV_CAUTION, "Inceptor spikes above the allowed rate") X(FLT_BTN_STUCK, 215u, AZOS_SEV_CAUTION, "A push button reported pressed continuously") X(FLT_AIRSPEED_UNREL, 216u, AZOS_SEV_ADVISORY, "Airspeed disagrees with GNSS ground speed and estimated wind") X(FLT_BARO_ALT_UNREL, 217u, AZOS_SEV_ADVISORY, "Pressure altitude disagrees with GNSS altitude") X(FLT_BARO_VS_UNREL, 218u, AZOS_SEV_ADVISORY, "Pressure vertical speed disagrees with GNSS vertical speed") X(FLT_HDG_DISAGREE, 219u, AZOS_SEV_CAUTION, "Magnetic heading disagrees with the AHRS heading") X(FLT_NAV_GNSS_REJECT, 220u, AZOS_SEV_ADVISORY, "GNSS rejected by the navigation innovation gate") X(FLT_NAV_RESET, 221u, AZOS_SEV_CAUTION, "Navigation filter diverged and was reset")` |  |  | The codes above as X(name, code, severity, text), for tables of names and severities (severity on the AZOS scale of azos_faults.h) |
+| `FCS_FAULTS(X)` | `X(FLT_PBIT_CPU, 1u, AZOS_SEV_CAUTION, "PBIT: processor test failed") X(FLT_PBIT_RAM, 2u, AZOS_SEV_CAUTION, "PBIT: RAM test failed") X(FLT_PBIT_ROM, 3u, AZOS_SEV_CAUTION, "PBIT: program CRC wrong") X(FLT_PBIT_NVM, 4u, AZOS_SEV_CAUTION, "PBIT: NVM test failed") X(FLT_PBIT_WDG, 5u, AZOS_SEV_CAUTION, "PBIT: watchdog test failed") X(FLT_PBIT_CONFIG, 6u, AZOS_SEV_CAUTION, "PBIT: AZOS configuration CRC wrong") X(FLT_PBIT_IO, 7u, AZOS_SEV_CAUTION, "PBIT: input/output wrap-around test failed") X(FLT_PBIT_CCDL, 8u, AZOS_SEV_CAUTION, "PBIT: a CCDL partner did not answer within 3 s (recorded, not a failure)") X(FLT_PBIT_SENSORS, 9u, AZOS_SEV_CAUTION, "PBIT: one of this lane's own IMU, AHRS, inceptor, rotor-speed or servo-position sensors " "was not valid within 3 s") X(FLT_SENSOR, 20u, AZOS_SEV_ADVISORY, "Sensor") X(FLT_INPUT, 21u, AZOS_SEV_CAUTION, "Input") X(FLT_CCDL_LINK, 30u, AZOS_SEV_CAUTION, "CCDL link") X(FLT_LANE_VOTED_OUT, 31u, AZOS_SEV_CAUTION, "Lane voted out") X(FLT_LANE_WRAP, 32u, AZOS_SEV_CAUTION, "Output wrap") X(FLT_LANE_MISCOMPARE, 33u, AZOS_SEV_CAUTION, "This lane's command miscompared with the vote") X(FLT_OS_BUDGET, 40u, AZOS_SEV_CAUTION, "OS budget") X(FLT_OS_OVERRUN, 41u, AZOS_SEV_CAUTION, "AZOS frame overrun") X(FLT_OS_SEQUENCE, 42u, AZOS_SEV_CAUTION, "AZOS sequence error (a critical process missed its release)") X(FLT_OS_OTHER, 43u, AZOS_SEV_CAUTION, "Other AZOS health-monitor error (detail: error class)") X(FLT_ACT_TRACK, 50u, AZOS_SEV_CAUTION, "Servo tracking") X(FLT_HYD_LOW, 55u, AZOS_SEV_CAUTION, "Hyd press low") X(FLT_POWER_LOW, 56u, AZOS_SEV_CAUTION, "Bus voltage below 24 V") X(FLT_ENG_FAIL, 60u, AZOS_SEV_WARNING, "Engine fail") X(FLT_ENG_START_ABORT, 61u, AZOS_SEV_CAUTION, "Engine start aborted (detail: engine)") X(FLT_ENG_OVERTEMP, 62u, AZOS_SEV_CAUTION, "TOT above its limit (detail: engine)") X(FLT_ENG_OVERTORQUE, 63u, AZOS_SEV_CAUTION, "Torque above its limit plus 2 % (detail: engine)") X(FLT_ENG_N1_HIGH, 64u, AZOS_SEV_CAUTION, "N1 above its limit (detail: engine)") X(FLT_ENG_FLAMEOUT, 65u, AZOS_SEV_WARNING, "Engine flameout") X(FLT_NR_LOW, 70u, AZOS_SEV_WARNING, "Rotor speed below 95 % in flight") X(FLT_NR_HIGH, 71u, AZOS_SEV_WARNING, "Rotor speed above 108 %") X(FLT_LAW_DEGRADED, 80u, AZOS_SEV_CAUTION, "Control law DEGRADED") X(FLT_LAW_DIRECT, 81u, AZOS_SEV_WARNING, "Control law DIRECT") X(FLT_IBIT_FAIL, 90u, AZOS_SEV_ADVISORY, "IBIT fail") X(FLT_CUE_WRITE, 91u, AZOS_SEV_CAUTION, "Inceptor cue output rejected by the HAL") X(FLT_CUE_ENG_DATA, 92u, AZOS_SEV_CAUTION, "Collective soft stop without valid engine data") X(FLT_CUE_NAV_DATA, 93u, AZOS_SEV_CAUTION, "Envelope shaker without valid attitude") X(FLT_MCE_CMD_TIMEOUT, 100u, AZOS_SEV_CAUTION, "MCE channel lost its commands (latched by the MCE)") X(FLT_MCE_CMD_INVALID, 101u, AZOS_SEV_CAUTION, "MCE channel received invalid commands") X(FLT_MCE_LVDT, 102u, AZOS_SEV_CAUTION, "MCE channel ram LVDT failed") X(FLT_MCE_COIL_OPEN, 103u, AZOS_SEV_CAUTION, "Coil or winding open") X(FLT_MCE_COIL_SHORT, 104u, AZOS_SEV_CAUTION, "Coil or winding shorted") X(FLT_MCE_PWR_STAGE, 105u, AZOS_SEV_CAUTION, "Power stage failed (stuck on, over-current)") X(FLT_MCE_ISENSE, 106u, AZOS_SEV_CAUTION, "Current sensors disagree") X(FLT_MCE_OVERTEMP, 107u, AZOS_SEV_CAUTION, "Coil or electronics over temperature") X(FLT_MCE_UNDERVOLT, 108u, AZOS_SEV_CAUTION, "Channel supply low") X(FLT_MCE_HALT, 109u, AZOS_SEV_CAUTION, "MCE processor halted (silent on the bus and the cross-channel link)") X(FLT_MCE_BUS_LOSS, 110u, AZOS_SEV_CAUTION, "Actuator bus to the MCE channel lost (channel alive on the link)") X(FLT_MCE_STATUS_INVALID, 111u, AZOS_SEV_CAUTION, "MCE status words fail their check word") X(FLT_MCE_NO_STATUS, 112u, AZOS_SEV_CAUTION, "No MCE status, cause unknown (no other lane's view)") X(FLT_MCE_PBIT, 113u, AZOS_SEV_CAUTION, "MCE self-test failed at power-up or reset") X(FLT_MCE_TEMP_WARN, 114u, AZOS_SEV_CAUTION, "Coil or electronics temperature high") X(FLT_ACT_RAM_JAM, 120u, AZOS_SEV_WARNING, "Ram jammed") X(FLT_ACT_SPOOL_JAM, 121u, AZOS_SEV_WARNING, "Main control valve primary slide jammed") X(FLT_ACT_BYPASS1, 122u, AZOS_SEV_CAUTION, "Bypass valve of ram half 1 open with system 1 pressure") X(FLT_ACT_BYPASS2, 123u, AZOS_SEV_CAUTION, "Bypass valve of ram half 2 open with system 2 pressure") X(FLT_ACT_FORCE_FIGHT, 124u, AZOS_SEV_CAUTION, "Own channel fights the others: disengaged by the FCC") X(FLT_ACT_NO_CHANNEL, 125u, AZOS_SEV_WARNING, "No engaged channel while the lanes are engaged") X(FLT_ACT_IBIT_CHANNEL, 126u, AZOS_SEV_CAUTION, "IBIT: an actuator does not follow one lane's channel alone") X(FLT_FMS_ROUTE_CRC, 130u, AZOS_SEV_CAUTION, "Route upload: CRC mismatch") X(FLT_FMS_ROUTE_COUNT, 131u, AZOS_SEV_CAUTION, "Route upload: waypoint count") X(FLT_FMS_ROUTE_VALUE, 132u, AZOS_SEV_CAUTION, "Route upload: value out of range") X(FLT_FMS_ROUTE_TYPE, 133u, AZOS_SEV_CAUTION, "Route upload: unknown waypoint type") X(FLT_FMS_ROUTE_LAND, 134u, AZOS_SEV_CAUTION, "Route upload: landing point missing or not last") X(FLT_FMS_ROUTE_LEG, 135u, AZOS_SEV_CAUTION, "Route upload: leg too short") X(FLT_FMS_ROUTE_FINAL, 136u, AZOS_SEV_CAUTION, "Route upload: final leg too short") X(FLT_FMS_ROUTE_MISMATCH, 137u, AZOS_SEV_CAUTION, "Lanes disagree on the route") X(FLT_FMS_SEQUENCE, 138u, AZOS_SEV_CAUTION, "Leg sequencing error") X(FLT_FMS_UNSTABLE, 139u, AZOS_SEV_CAUTION, "Unstable approach, go-around") X(FLT_FMS_GA_LIMIT, 140u, AZOS_SEV_CAUTION, "Go-around limit reached") X(FLT_FMS_BANK_LIMIT, 141u, AZOS_SEV_CAUTION, "Bank command at its limit") X(FLT_FMS_PATH_LIMIT, 142u, AZOS_SEV_CAUTION, "Vertical path not held") X(FLT_FMS_NAV_LOST, 143u, AZOS_SEV_CAUTION, "Navigation invalid in a mission") X(FLT_FMS_NAV_RANGE, 144u, AZOS_SEV_CAUTION, "Navigation data not finite") X(FLT_FMS_ELEV, 145u, AZOS_SEV_CAUTION, "Radar ground elevation differs from the flight-plan aerodrome elevation") X(FLT_ENG_OIL_PRESS, 150u, AZOS_SEV_WARNING, "Engine oil pressure low while running") X(FLT_ENG_OIL_TEMP, 151u, AZOS_SEV_CAUTION, "Engine oil temperature high") X(FLT_ENG_CHIP, 152u, AZOS_SEV_CAUTION, "Engine chip detector bridged") X(FLT_ENG_N2_HIGH, 153u, AZOS_SEV_WARNING, "N2 above the overspeed alert limit") X(FLT_ENG_OSP_TRIP, 154u, AZOS_SEV_WARNING, "N2 overspeed trip: the engine was shut down") X(FLT_ENG_FREEWHEEL, 155u, AZOS_SEV_CAUTION, "N2 above the rotor speed while running: freewheel slipping") X(FLT_FUEL_PRESS, 156u, AZOS_SEV_CAUTION, "Engine-inlet fuel pressure low while running") X(FLT_FUEL_FILTER, 157u, AZOS_SEV_CAUTION, "Fuel filter impending bypass") X(FLT_FUEL_PUMP, 158u, AZOS_SEV_CAUTION, "Supply-tank boost pump of this side not delivering") X(FLT_FUEL_XFER, 159u, AZOS_SEV_CAUTION, "Transfer pump of this side not delivering with fuel in the main tank") X(FLT_FUEL_LOW_LEVEL, 160u, AZOS_SEV_CAUTION, "Supply-tank low-level switch of this side closed") X(FLT_ENG_MON_INVALID, 161u, AZOS_SEV_CAUTION, "Engine monitoring sensors reported invalid") X(FLT_ENG_MON_RANGE, 162u, AZOS_SEV_CAUTION, "Engine monitoring reading out of range") X(FLT_MGB_OIL_PRESS, 170u, AZOS_SEV_WARNING, "Main gearbox oil pressure low with the rotor driven") X(FLT_MGB_OIL_TEMP, 171u, AZOS_SEV_WARNING, "Main gearbox oil temperature high") X(FLT_MGB_CHIP, 172u, AZOS_SEV_CAUTION, "Main gearbox chip detector bridged") X(FLT_TGB_CHIP, 173u, AZOS_SEV_CAUTION, "Tail gearbox chip detector bridged") X(FLT_TGB_OIL_TEMP, 174u, AZOS_SEV_CAUTION, "Tail gearbox oil temperature high") X(FLT_VIB_MR_1R, 175u, AZOS_SEV_CAUTION, "Main rotor once-per-revolution vibration high") X(FLT_VIB_MR_NR, 176u, AZOS_SEV_CAUTION, "Main rotor blade-passage vibration high") X(FLT_VIB_TR_SHAFT, 177u, AZOS_SEV_CAUTION, "Tail drive shaft vibration high") X(FLT_FUEL_LOW_QTY, 178u, AZOS_SEV_CAUTION, "Fuel on board below the low-fuel quantity") X(FLT_FUEL_LEAK, 179u, AZOS_SEV_CAUTION, "Fuel on board falling faster than the engines burn it") X(FLT_DT_SENS_INVALID, 180u, AZOS_SEV_CAUTION, "Transmission sensors reported invalid") X(FLT_DT_SENS_RANGE, 181u, AZOS_SEV_CAUTION, "Transmission reading out of range") X(FLT_FUEL_SENS_INVALID, 182u, AZOS_SEV_CAUTION, "Fuel system sensors reported invalid") X(FLT_FUEL_SENS_RANGE, 183u, AZOS_SEV_CAUTION, "Fuel quantity reading out of range") X(FLT_SENSOR_INVALID, 200u, AZOS_SEV_ADVISORY, "Sensor invalid indication persisted") X(FLT_IMU_STATUS, 201u, AZOS_SEV_CAUTION, "IMU status word reports a failure or saturation") X(FLT_IMU_TEMP, 202u, AZOS_SEV_CAUTION, "IMU temperature outside its operating range") X(FLT_IMU_STUCK, 203u, AZOS_SEV_CAUTION, "IMU output frozen while the other IMUs change") X(FLT_IMU_SELFTEST, 204u, AZOS_SEV_CAUTION, "IMU self-test failed") X(FLT_PRESS_RANGE, 205u, AZOS_SEV_CAUTION, "Raw static or impact pressure out of range") X(FLT_PITOT_HEAT, 206u, AZOS_SEV_CAUTION, "Pitot heater current low") X(FLT_TAT_HEAT, 207u, AZOS_SEV_CAUTION, "Air temperature probe heater current low") X(FLT_TAT_RANGE, 208u, AZOS_SEV_CAUTION, "Air temperature probe reading out of range") X(FLT_TAT_MISCOMPARE, 209u, AZOS_SEV_CAUTION, "Air temperature probe disagrees with the others") X(FLT_MAG_RANGE, 210u, AZOS_SEV_CAUTION, "Magnetometer field strength out of range") X(FLT_MAG_STUCK, 211u, AZOS_SEV_CAUTION, "Magnetometer output frozen while the others change") X(FLT_COND_FILTER, 212u, AZOS_SEV_CAUTION, "A conditioning filter produced a non-finite output and was reset") X(FLT_NOTCH_SCHED, 213u, AZOS_SEV_CAUTION, "Rotor speed invalid: rotor notch filters not scheduled") X(FLT_INCEPT_SPIKE, 214u, AZOS_SEV_CAUTION, "Inceptor spikes above the allowed rate") X(FLT_BTN_STUCK, 215u, AZOS_SEV_CAUTION, "A push button reported pressed continuously") X(FLT_AIRSPEED_UNREL, 216u, AZOS_SEV_ADVISORY, "Airspeed disagrees with GNSS ground speed and estimated wind") X(FLT_BARO_ALT_UNREL, 217u, AZOS_SEV_ADVISORY, "Pressure altitude disagrees with GNSS altitude") X(FLT_BARO_VS_UNREL, 218u, AZOS_SEV_ADVISORY, "Pressure vertical speed disagrees with GNSS vertical speed") X(FLT_HDG_DISAGREE, 219u, AZOS_SEV_CAUTION, "Magnetic heading disagrees with the AHRS heading") X(FLT_NAV_GNSS_REJECT, 220u, AZOS_SEV_ADVISORY, "GNSS rejected by the navigation innovation gate") X(FLT_NAV_RESET, 221u, AZOS_SEV_CAUTION, "Navigation filter diverged and was reset") X(FLT_OS_DEADLINE, 230u, AZOS_SEV_CAUTION, "AZOS frame deadline missed in real time") X(FLT_CCDL_LENGTH, 300u, AZOS_SEV_CAUTION, "CCDL message of the wrong length for its channel") X(FLT_CCDL_CRC, 301u, AZOS_SEV_CAUTION, "CCDL message CRC-32 wrong") X(FLT_CCDL_VERSION, 302u, AZOS_SEV_CAUTION, "CCDL message layout version unknown") X(FLT_CCDL_TYPE, 303u, AZOS_SEV_CAUTION, "CCDL message type not that of its channel") X(FLT_CCDL_LANE, 304u, AZOS_SEV_CAUTION, "CCDL message lane field not the sending lane") X(FLT_FMS_DISAGREE, 305u, AZOS_SEV_CAUTION, "Lanes' FMS state (active route, leg, phase) disagree")` |  |  | The codes above as X(name, code, severity, text), for tables of names and severities (severity on the AZOS scale of azos_faults.h) |
 
 #### `apps/fcs/include/fcs_filter_params.h`
 
@@ -3874,6 +4006,9 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `FMS_LIM_MS` | `3000u` |  | ms | Bank command at its limit for this long reports a guidance limit |
 | `FMS_LIM_XT` | `50.0f` |  |  | The bank limit is monitored only this close to the path (leg line or turn arc), m: an intercept from far off saturates the bank by design |
 | `FMS_PEERS` | `2u` |  |  | Largest number of other lanes whose route status is compared, count |
+| `FMS_EQ_MIN_PEERS` | `2u` |  |  | Other lanes that must agree among themselves before a lane takes their mission state |
+| `FMS_EQ_MS` | `250u` |  | ms | Time a lane alone may differ from the agreeing other lanes before it takes their active leg and phase |
+| `FMS_DISAGREE_MS` | `1000u` |  | ms | Time another lane may disagree on the active route, leg or phase (after equalisation) before the disagreement is reported |
 | `FMS_BUDGET_US` | `300u` |  | us | Execution budget of the FMS process |
 | `FMS_U32_BYTES` | `4u` |  | bytes | Bytes in a serialised 32-bit field of the route CRC |
 | `NAV_K_GND` | `0.5f` |  | 1/s | Gain of the filter on the ground elevation learned from the radar altimeter |
@@ -3904,6 +4039,23 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `FCS_NVM_AZOS_LOG_ADDR` | `6400u` |  |  | NVM window of the AZOS fault log: after the FCS fault log (bytes 0 to 6207) and before the NVM BIT test word (HAL_NVM_SIZE - 8). The processor port gives AZOS this window only |
 | `FCS_NVM_AZOS_LOG_BYTES` | `(AZOS_FAULT_NVM_HDR_BYTES + (AZOS_FAULT_NVM_DEPTH_MAX * AZOS_FAULT_REC_BYTES))` | `1680` | bytes | Bytes of the AZOS fault log window: a header and AZOS_FAULT_NVM_DEPTH_MAX records |
 | `FCS_FAULTS_MAX` | `48u` |  |  | Largest number of faults tracked at once |
+
+#### `apps/fcs/include/fcs_maint_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `LOG_MAGIC` | `0x4C465A41u` | `1279679041` |  | Fault-log header marker |
+| `LOG_VERSION` | `2u` |  |  | Fault-log format version: 2, byte-wise records with 16-bit fault codes |
+| `LOG_VERSION_V1` | `1u` |  |  | Format version 1 (8-bit fault codes, records as laid out in RAM): at power-up its power-cycle count and sequence number are kept and its records erased |
+| `LOG_HDR_ADDR` | `0u` |  |  | NVM address of the fault-log header |
+| `LOG_HDR_BYTES` | `20u` |  | bytes | Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence number (4) and CRC-32 of these (4) bytes, little-endian |
+| `LOG_REC_ADDR` | `64u` |  |  | NVM address of the first fault record |
+| `LOG_REC_BYTES` | `20u` |  | bytes | Record: sequence number (4), time since power-up in 10 ms (4), power cycle (2), fault code (2), detail, flight phase, law and lane (1 each) and CRC-32 of these (4) bytes, little-endian |
+| `LOG_CAP` | `256u` |  |  | Fault records held |
+| `LOG_LIST` | `20u` |  |  | Records listed by the faultlog command |
+| `LOG_US_PER_CS` | `10000u` |  |  | Time stamp unit of a record: 10 ms per count |
+| `LOG_CS_PER_S` | `100u` |  |  | Time stamp counts per second |
+| `FCS_DETAIL_ANY` | `0xFFu` | `255` |  | Fault detail that matches any detail when asking whether a fault is active |
 
 #### `apps/fcs/include/fcs_nav_params.h`
 
@@ -4182,17 +4334,6 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `ODD` | `((uint16_t)(0xAAAAu & ALL))` | `10` |  | Odd minor frames (80 Hz) |
 | `MAJOR` | `0x0001u` | `1` |  | First minor frame of the major frame only (40 Hz, a major-frame process) |
 
-#### `apps/fcs/src/fcs_maint.c`
-
-| Name | Value | Evaluates to | Unit | Meaning |
-|---|---|---|---|---|
-| `LOG_MAGIC` | `0x4C465A41u` | `1279679041` |  | Fault-log header marker ("AZFL") |
-| `LOG_VERSION` | `1u` |  |  | Fault-log format version |
-| `LOG_HDR_ADDR` | `0u` |  |  | NVM address of the fault-log header |
-| `LOG_REC_ADDR` | `64u` |  |  | NVM address of the first fault record |
-| `LOG_CAP` | `256u` |  |  | Fault records held (oldest overwritten) |
-| `LOG_LIST` | `20u` |  |  | Records listed by the faultlog command |
-
 #### `apps/fcs/src/fcs_modes.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -4257,8 +4398,6 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `HAL_MCE_DISC_BYPASS2` | `0x02u` | `2` |  | Bypass valve of ram half 2 (hydraulic system 2) open |
 | `HAL_MCE_DISC_ENGAGE_IN` | `0x04u` | `4` |  | The lane's engage discrete is seen closed |
 | `HAL_MCE_DISC_EMA` | `0x08u` | `8` |  | Electromechanical actuator (no hydraulics, no spool) |
-| `HAL_MCE_CMD_BYTES` | `10u` |  | bytes | Bytes of the canonical serialisation of an MCE command (hal_mce_cmd_t::check) |
-| `HAL_MCE_STATUS_BYTES` | `48u` |  | bytes | Bytes of the canonical serialisation of an MCE status (hal_mce_status_t::check) |
 
 #### `kernel/include/azos/azos.h`
 
@@ -4330,7 +4469,7 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 |---|---|---|---|---|
 | `AZOS_FAULT_ENUM(name, code, sev, text)` | `name = (code),` |  |  | Expand a catalogue entry into an enumeration constant |
 | `AZOS_FAULT_DEF(name, code, sev, text)` | `{ (code), (azos_u8)(sev), #name, (text) },` |  |  | Expand a catalogue entry into an azos_fault_def_t initialiser |
-| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
+| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_DEADLINE, 0x0005u, AZOS_SEV_CAUTION, "Tick's work ended after the frame deadline, real time. Detail: tick age at the end, us.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
 
 #### `kernel/include/azos/azos_files.h`
 
@@ -4433,6 +4572,7 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `ACT_EPS` | `1.0e-9` |  |  | Smallest divisor used to avoid a division by zero |
 | `ACT_GAUSS_N` | `4` |  |  | Uniform samples summed for a fast approximately normal random number |
 | `ACT_GAUSS_SCALE` | `1.7320508075688772` |  |  | Scale of that sum (sqrt(12 / ACT_GAUSS_N)) for unit variance |
+| `ACT_STS_FRAMES` | `2` |  |  | MCE status frames sent per actuator command period |
 | `ACT_GAUSS_MEAN` | `2.0` |  |  | Mean of that sum |
 | `ACT_PERCENT` | `100.0` |  |  | Fraction to percent |
 | `ACT_UNI_SCALE` | `1.7320508075688772` |  |  | Scale of a uniform random number on [-1, 1) to unit variance |
@@ -4440,11 +4580,6 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `ACT_XS_A` | `13` |  |  | Shifts of the xorshift32 generator |
 | `ACT_XS_B` | `17` |  |  | Shifts of the xorshift32 generator |
 | `ACT_XS_C` | `5` |  |  | Shifts of the xorshift32 generator |
-| `MCE_CRC32_POLY` | `0xEDB88320u` | `3988292384` |  | CRC-32 polynomial of the check words (IEEE 802.3, reflected), as azos_crc32 and hal.h |
-| `MCE_CRC32_INIT` | `0xFFFFFFFFu` | `4294967295` |  | CRC-32 initial value and final XOR |
-| `MCE_CRC32_TABLE` | `256u` |  |  | Entries of the byte-wise CRC table, one per byte value |
-| `MCE_CMD_FLAG_ENGAGE` | `0x01u` | `1` |  | Command flag bits (hal.h): engage, reset |
-| `MCE_CMD_FLAG_RESET` | `0x02u` | `2` |  | Command flag bits (hal.h): engage, reset |
 | `EHSA_STROKE_M` | `0.045` |  | m | Half stroke, m: normalised position 1 = 45 mm from mid stroke |
 | `EHSA_AREA_M2` | `6.0e-4` |  | m^2 | Piston area of each tandem half |
 | `EHSA_VMAX` | `2.0` |  |  | No-load rate at rated spool opening and nominal pressure, normalised 1/s (90 mm/s) |
@@ -4518,8 +4653,7 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `MCE_TEST_I_FRAC` | `0.1` |  | fraction of the current limit | Self-test current |
 | `MCE_CUR_REPORT_TAU` | `0.005` |  | s | Filter of the reported current (removes the dither) |
 | `MCE_CMD_TIMEOUT` | `0.025` |  | s | Command timeout: an engaged channel with no fresh, intact command for this long latches CMD_TIMEOUT |
-| `MCE_CMD_BAD_LIMIT` | `4u` |  |  | Consecutive invalid commands (check word or range) that latch CMD_INVALID |
-| `MCE_CMD_RANGE` | `1.05` |  |  | Largest accepted position command, normalised |
+| `MCE_CMD_BAD_LIMIT` | `4u` |  |  | Consecutive invalid command frames (end-to-end check or range) that latch CMD_INVALID |
 | `MCE_LVDT_SUM_TOL` | `0.15` |  | fraction of nominal | LVDT secondary-sum tolerance |
 | `MCE_LVDT_SUM_MIN` | `0.01` |  | fraction | Smallest LVDT secondary sum used to compute a position (open-winding guard) |
 | `MCE_LVDT_TAU` | `5.0e-4` |  | s | LVDT demodulator filter time constant |
@@ -4568,6 +4702,22 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `ACT_FLT_DDV_ISENSE_BIAS` | `0.5` |  |  | Current sensor bias injected by default, A |
 | `ACT_FLT_EMA_ISENSE_BIAS` | `5.0` |  |  | Current sensor bias injected by default, A |
 | `ACT_FLT_OVERTEMP_RATE` | `20.0` |  |  | Over-temperature failure: heating rate of the power stage injected by default, K/s |
+
+#### `sim/bit_json.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `N_OF(a)` | `(sizeof(a) / sizeof((a)[0]))` |  |  | Number of elements of an array |
+
+#### `sim/bit_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `BIT_FAULTS_MAX` | `96u` |  |  | FCS faults (code and detail) tracked per lane since the simulator started |
+| `BIT_BUS_RECS` | `8u` |  |  | Latest bus CBIT fault records of each lane in the status message |
+| `BIT_FCS_CODES` | `512u` |  |  | FCS fault codes looked up for the name catalogue |
+| `BIT_STATUS_MAX` | `49152u` |  |  | Bytes of the "bit" object of the status message |
+| `BIT_CONFIG_MAX` | `12288u` |  |  | Bytes of the {"type":"bit_config"} message |
 
 #### `sim/cigi_params.h`
 
@@ -4713,6 +4863,15 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `PI` | `3.14159265358979323846` |  |  | Pi |
 | `N_OF(a)` | `((int)(sizeof(a) / sizeof((a)[0])))` |  |  | Number of elements of an array |
 
+#### `sim/commands_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `CMD_FAULT_OS_TOKENS` | `5` |  |  | Tokens of "fault os &lt;lane> overrun &lt;us>" and "fault os &lt;lane> stall &lt;us>" |
+| `CMD_FAULT_OS_WHAT` | `3` |  |  | Index of the injection's name (trap, cpu, overrun, stall) in "fault os &lt;lane> ..." |
+| `CMD_FAULT_OS_VALUE` | `4` |  |  | Index of the value token in "fault os &lt;lane> &lt;what> &lt;value>" |
+| `CMD_FAULT_OS_MAX_US` | `1000000` |  | us | Largest processor time (overrun) or real time (stall) injected, us: 1 s, twenty times the host frame deadline (AZOS_PORT_HOST_DEADLINE_US) and over a thousand times the largest process budget (fcs_lane.c), short enough that the simulator stays responsive |
+
 #### `sim/drivetrain.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -4830,6 +4989,49 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `DT_SN_QTY` | `0.3` |  | kg | Fuel quantity probe noise (1 sigma) |
 | `DT_SB_QTY` | `0.01` |  | fraction of reading | Fuel quantity probe calibration error per lane (1 sigma) |
 | `DT_RNG_SEED` | `0x5EED1234u` | `1592594996` |  | Random-number seed of the model's own sensor noise |
+
+#### `sim/gtiles_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `GTILES_DIR_WINDOWS` | `"AzosIG"` |  |  | Folder of the usage file under %LOCALAPPDATA% (Windows), shared with the Unreal IG |
+| `GTILES_DIR_XDG` | `"azos"` |  |  | Folder of the usage file under $XDG_STATE_HOME, or under $HOME/GTILES_HOME_STATE |
+| `GTILES_HOME_STATE` | `".local/state"` |  |  | State folder under the home folder when $XDG_STATE_HOME is not set |
+| `GTILES_FILE_NAME` | `"google_tiles_usage.json"` |  |  | Name of the usage file |
+| `GTILES_TMP_SUFFIX` | `".tmp"` |  |  | Suffix of the temporary file written before it is renamed over the usage file |
+| `GTILES_FORMAT_VERSION` | `1` |  |  | Format version written in the file |
+| `GTILES_KEEP_DAYS` | `62` |  |  | UTC days kept in the file ("days"), most recent first |
+| `GTILES_KEEP_MONTHS` | `24` |  |  | UTC months kept in the file ("months"), most recent first |
+| `GTILES_FILE_MAX` | `16384u` |  | bytes | Largest usage file read |
+| `GTILES_DAY_CHARS` | `10u` |  |  | Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM" |
+| `GTILES_MONTH_CHARS` | `7u` |  |  | Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM" |
+| `GTILES_KEY_MAX` | `12u` |  |  | Room for a day key and its terminating NUL |
+| `GTILES_PATH_MAX` | `520u` |  |  | Longest path of the usage file and of the settings file |
+| `GTILES_TRIES` | `20` |  |  | Attempts to read or replace the usage file while another program (the IG) holds it |
+| `GTILES_RETRY_MS` | `10u` |  | ms | ... and the wait between two attempts |
+| `GTILES_NS_PER_MS` | `1000000L` |  | ms | Nanoseconds per millisecond |
+| `GTILES_JSON_U_DIGITS` | `4` |  |  | Hexadecimal digits of a JSON \\u escape |
+| `GTILES_JSON_DEPTH` | `16` |  |  | Deepest nesting of JSON values skipped |
+| `GTILES_NOTE_MAX` | `160u` |  |  | Room for a note about the caps |
+| `GTILES_MONTHLY_CAP_DEFAULT` | `900` |  |  | Monthly cap when "googleTilesMonthlyCap" is absent: below Google's 1,000 free requests a month |
+| `GTILES_NO_CAP` | `(-1)` |  |  | No daily cap |
+| `GTILES_CAP_MAX` | `2147483647.0` |  |  | Largest cap accepted |
+| `GTILES_FIELD_MONTHLY` | `"googleTilesMonthlyCap"` |  |  | Field names in local_config.json |
+| `GTILES_FIELD_DAILY` | `"googleTilesDailyCap"` |  |  | Field names in local_config.json |
+| `GTILES_URL` | `"/api/google-tiles"` |  |  | Path of the endpoint: GET reads the counts and caps, POST {"delta": n} adds n requests |
+| `GTILES_BODY_MAX` | `1024u` |  | bytes | Largest request body accepted |
+| `GTILES_DELTA_MAX` | `100000.0` |  |  | Largest delta accepted in one POST |
+| `GTILES_REPLY_MAX` | `640u` |  | bytes | Largest answer |
+| `GTILES_HOST_LOCALHOST` | `"localhost:"` |  |  | Host headers accepted |
+| `GTILES_HOST_LOOPBACK` | `"127.0.0.1:"` |  |  | Host headers accepted |
+| `GTILES_ORIGIN_LOCALHOST` | `"http://" GTILES_HOST_LOCALHOST` |  |  | Origin headers accepted |
+| `GTILES_ORIGIN_LOOPBACK` | `"http://" GTILES_HOST_LOOPBACK` |  |  | Origin headers accepted |
+| `GTILES_HTTP_OK` | `200` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_BAD_REQUEST` | `400` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_FORBIDDEN` | `403` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_NOT_ALLOWED` | `405` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_TOO_LARGE` | `413` |  |  | HTTP status codes of the endpoint |
+| `GTILES_HTTP_UNAVAILABLE` | `503` |  |  | HTTP status codes of the endpoint |
 
 #### `sim/heli.c`
 
@@ -5023,9 +5225,9 @@ Generated from 98 files: every `#define` at file level (include guards and macro
 | `IG_PEDAL_TRAVEL_M` | `0.08` |  | m | Pedal travel at full deflection |
 | `IG_SKID_STIFFNESS_N_PER_M` | `400000.0` |  | m | Four contact points of 100 kN/m |
 | `IG_SKID_TRAVEL_MAX_M` | `0.15` |  | m | (Rotor and drive geometry) |
-| `IG_EYE_X_M` | `1.9` |  | m | Pilot eye ahead of the reference point |
-| `IG_EYE_Y_M` | `0.45` |  | m | Right-hand seat |
-| `IG_EYE_Z_M` | `(-0.45)` |  | m | Above the reference point |
+| `IG_EYE_X_M` | `1.32` |  | m | Pilot eye ahead of the reference point |
+| `IG_EYE_Y_M` | `0.38` |  | m | Right-hand seat |
+| `IG_EYE_Z_M` | `(-0.12)` |  | m | Above the reference point |
 | `IG_FOV_DEFAULT_DEG` | `90.0` |  | deg | Horizontal field of view |
 | `IG_FOV_MIN_DEG` | `20.0` |  | deg | (Views) |
 | `IG_FOV_MAX_DEG` | `150.0` |  | deg | (Views) |
@@ -5655,7 +5857,7 @@ None.
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 53 headers: 96 enumerations with 817 members. A member without a value in the source has the previous value plus one.
+Generated from 62 headers: 97 enumerations with 834 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5669,6 +5871,20 @@ Generated from 53 headers: 96 enumerations with 817 members. A member without a 
 | `FCS_CH_ENGAGED` | `3` | Engaged (HAL_MCE_ST_ENGAGED). |
 | `FCS_CH_FAILED` | `4` | Failed (HAL_MCE_ST_FAILED). |
 | `FCS_CH_LOST` | `5` | The owning lane receives no valid status. |
+
+#### `apps/fcs/include/fcs_ccdl.h`
+
+**`fcs_ccdl_result_t`**: Result of the checks of a received message, in the order they are made.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `FCS_CCDL_OK` | `0` | Accepted. |
+| `FCS_CCDL_E_LENGTH` | `1` | Length is not that of the channel's message. |
+| `FCS_CCDL_E_CRC` | `2` | CRC-32 trailer does not match. |
+| `FCS_CCDL_E_VERSION` | `3` | Layout version unknown. |
+| `FCS_CCDL_E_TYPE` | `4` | Message type is not that of the channel. |
+| `FCS_CCDL_E_LANE` | `5` | Lane field is not the sending lane. |
+| `FCS_CCDL_RESULTS` | `6` |  |
 
 #### `apps/fcs/include/fcs_cue.h`
 
@@ -5875,6 +6091,13 @@ Generated from 53 headers: 96 enumerations with 817 members. A member without a 
 | `FLT_HDG_DISAGREE` | `219` | Magnetic heading disagrees with the AHRS heading. Detail: 0. |
 | `FLT_NAV_GNSS_REJECT` | `220` | GNSS rejected by the navigation innovation gate. Detail: 0. |
 | `FLT_NAV_RESET` | `221` | Navigation filter diverged and was reset. Detail: 0. |
+| `FLT_OS_DEADLINE` | `230` | AZOS frame deadline missed in real time. Detail: error class. |
+| `FLT_CCDL_LENGTH` | `300` | CCDL message of the wrong length for its channel. |
+| `FLT_CCDL_CRC` | `301` | CCDL message CRC-32 wrong. |
+| `FLT_CCDL_VERSION` | `302` | CCDL message layout version unknown. |
+| `FLT_CCDL_TYPE` | `303` | CCDL message type not that of its channel. |
+| `FLT_CCDL_LANE` | `304` | CCDL message lane field not the sending lane. |
+| `FLT_FMS_DISAGREE` | `305` | Lanes' FMS state (active route, leg, phase) disagree. Detail: lane bits. |
 
 #### `apps/fcs/include/fcs_fms.h`
 
@@ -5898,7 +6121,8 @@ Generated from 53 headers: 96 enumerations with 817 members. A member without a 
 | `FMS_FLT_NAV_LOST` | `13` | Navigation data invalid with FMS engaged: FMS dropped. |
 | `FMS_FLT_NAV_RANGE` | `14` | Navigation data not finite: FMS step skipped. |
 | `FMS_FLT_ELEV` | `15` | Ground elevation from the radar altimeter differs from the flight-plan aerodrome elevation. detail: 1 departure, 2 destination. |
-| `FMS_FLT_COUNT` | `16` | Number of members (not a value) |
+| `FMS_FLT_DISAGREE` | `16` | Lanes disagree on the active route, leg or phase. detail: lane bits. |
+| `FMS_FLT_COUNT` | `17` | Number of members (not a value) |
 
 **(unnamed `enum`)**: Gate bits of the unstable-approach fault detail.
 
@@ -6285,7 +6509,8 @@ Generated from 53 headers: 96 enumerations with 817 members. A member without a 
 | `CAS_ACT_LEFT_DEG` | `63` | Caution "ACT LEFT DEGRADED" (from k_cas in fcs_lane.c) |
 | `CAS_ACT_RIGHT_DEG` | `64` | Caution "ACT RIGHT DEGRADED" (from k_cas in fcs_lane.c) |
 | `CAS_ACT_TAIL_DEG` | `65` | Caution "ACT TAIL DEGRADED" (from k_cas in fcs_lane.c) |
-| `CAS_COUNT` | `66` | by HAL_ACT_\* |
+| `CAS_FMS_DISAGREE` | `66` | The lanes' flight-management states disagree (FLT_FMS_DISAGREE). |
+| `CAS_COUNT` | `67` | Number of members (not a value) |
 
 **(unnamed `enum`)**: Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits).
 
@@ -6329,6 +6554,7 @@ Generated from 53 headers: 96 enumerations with 817 members. A member without a 
 |---|---|---|
 | `CCDL_CH_SENSORS` | `0` | Channel 0: sensor message, sent by the input process |
 | `CCDL_CH_COMMANDS` | `1` | Channel 1: command message, sent by the control-law process |
+| `CCDL_CHANNELS` | `2` |  |
 
 **(unnamed `enum`)**: Guidance states carried in the command message for equalisation (ccdl_cmd_msg_t::guid).
 

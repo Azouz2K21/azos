@@ -81,22 +81,21 @@ CATALOGUES = [
      "prefix": "BP_FLT_", "xmacro": "BP_FAULTS", "subsystem": "HAL bus drivers",
      "dirs": ("hal/sitl", "hal/drivers"), "dal": "A",
      "space": "HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_SITL_FAULT): group "
-              "(1-7) in the high byte, index (0-31) in the low byte",
+              "(source BP_SRC_*, 0-7) in the high byte, index (0-31) in the low byte",
      "head": [("brief", "Fault codes of the HAL bus drivers (ARINC 429, MIL-STD-1553B, RS-422 "
                         "and the other buses of bus_params.h)."),
-              ("code_min", "0x0100"), ("code_max", "0x07FF"),
+              ("code_min", "0x0001"), ("code_max", "0x07FF"),
               ("llr", "LLR-HAL-CAT-001"), ("trace", "HLR-AZOS-061")]},
     {"id": "fcs", "db": "faults/fcs.ini", "source": "apps/fcs/include/fcs_types.h",
      "header": "apps/fcs/include/fcs_faults.h", "guard": "FCS_FAULTS_H", "template": "enum",
      "prefix": "FLT_", "xmacro": "FCS_FAULTS", "enum_type": "fcs_fault_t", "none": "FLT_NONE",
      "subsystem": "flight software", "dirs": ("apps/fcs/src", "apps/fcs/lanes"), "dal": "A",
-     "space": "FCS fault log of partition P2 (fcs_fault_set, NVM fault records): 8-bit codes "
-              "1-255",
+     "space": "FCS fault log of partition P2 (fcs_fault_set, NVM fault records): 16-bit codes "
+              "1-65535",
      "head": [("brief", "Fault codes of the flight software (fault log of partition P2)."),
-              ("code_min", "1"), ("code_max", "255"),
-              ("llr", "LLR-FCS-CAT-001"), ("trace", "HLR-AZOS-061"),
-              ("reserved", "230-239, 300-339: held for work in progress on other branches; "
-                           "codes above 255 need a wider fcs_fault_entry_t::code")]},
+              ("code_min", "1"), ("code_max", "65535"), ("width", "16"),
+              ("code_type", "azos_u16"),
+              ("llr", "LLR-FCS-CAT-001"), ("trace", "HLR-AZOS-061")]},
 ]
 
 # Crew alerts of flight-software faults, by fault name (CAS names of fcs_types.h). The importer

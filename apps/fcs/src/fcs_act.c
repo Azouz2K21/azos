@@ -13,17 +13,11 @@
 #include "fcs_act_params.h"
 #include "fcs_util.h"
 
-/** Bit-pattern view of a float for serialisation. */
-typedef union {
-    float f;
-    uint32_t u;
-} f32_bits_t;
-
 /**
  * @brief Write a 16-bit value, little-endian.
  *
  * @llr LLR-FCS-ACT-001 put_u16 shall write the low byte of the value, then the high byte.
- * @trace HLR-FCS-170, HLR-FCS-173, HLR-FCS-184
+ * @trace HLR-FCS-173, HLR-FCS-184
  */
 static void put_u16(uint8_t *b, uint16_t v)
 {
@@ -40,34 +34,6 @@ static void put_u16(uint8_t *b, uint16_t v)
 static uint16_t get_u16(const uint8_t *b)
 {
     return (uint16_t)((uint16_t)b[0] | (uint16_t)((uint16_t)b[1] << 8u));
-}
-
-/**
- * @brief Write a 32-bit value, little-endian.
- *
- * @llr LLR-FCS-ACT-003 put_u32 shall write the four bytes of the value from the least
- *      significant to the most significant.
- * @trace HLR-FCS-170, HLR-FCS-171
- */
-static void put_u32(uint8_t *b, uint32_t v)
-{
-    b[0] = (uint8_t)(v & 0xFFu);
-    b[1] = (uint8_t)((v >> 8u) & 0xFFu);
-    b[2] = (uint8_t)((v >> 16u) & 0xFFu);
-    b[3] = (uint8_t)(v >> 24u);
-}
-
-/**
- * @brief Write the IEEE-754 bits of a float, little-endian.
- *
- * @llr LLR-FCS-ACT-004 put_f32 shall write the 32 bits of the single-precision value as put_u32.
- * @trace HLR-FCS-170, HLR-FCS-171
- */
-static void put_f32(uint8_t *b, float f)
-{
-    f32_bits_t x;
-    x.f = f;
-    put_u32(b, x.u);
 }
 
 /**
@@ -95,66 +61,6 @@ static float get_i16(const uint8_t *b, float scale)
 {
     int16_t q = (int16_t)get_u16(b);
     return (float)q / scale;
-}
-
-/**
- * @brief Check word of an MCE command.
- *
- * @llr LLR-FCS-ACT-007 fcs_act_cmd_check shall return azos_crc32 from 0 over the 10 bytes:
- *      actuator, lane, sequence number, flags (bit 0 engage, bit 1 reset), the IEEE-754 bits of
- *      the position little-endian, and two zero bytes.
- * @trace HLR-FCS-170
- */
-uint32_t fcs_act_cmd_check(uint8_t act, uint8_t lane, const hal_mce_cmd_t *c)
-{
-    uint8_t b[HAL_MCE_CMD_BYTES];
-    uint8_t flags = 0u;
-    if (c->engage != 0u) {
-        flags = (uint8_t)(flags | FCS_ACT_FLAG_ENGAGE);
-    }
-    if (c->reset != 0u) {
-        flags = (uint8_t)(flags | FCS_ACT_FLAG_RESET);
-    }
-    b[0] = act;
-    b[1] = lane;
-    b[2] = c->seq;
-    b[3] = flags;
-    put_f32(&b[4], c->pos);
-    b[8] = 0u;
-    b[9] = 0u;
-    return azos_crc32(0u, b, HAL_MCE_CMD_BYTES);
-}
-
-/**
- * @brief Check word of an MCE status.
- *
- * @llr LLR-FCS-ACT-008 fcs_act_status_check shall return azos_crc32 from 0 over the 48 bytes:
- *      actuator, lane, sequence number (2 bytes), state, discretes, link bits, spare, BIT word
- *      (4 bytes), then the IEEE-754 bits of position, inner loop, command, current, coil and
- *      electronics temperatures, supply and the two load pressures, all little-endian.
- * @trace HLR-FCS-171
- */
-uint32_t fcs_act_status_check(uint8_t act, uint8_t lane, const hal_mce_status_t *st)
-{
-    uint8_t b[HAL_MCE_STATUS_BYTES];
-    b[0] = act;
-    b[1] = lane;
-    put_u16(&b[2], st->seq);
-    b[4] = st->state;
-    b[5] = st->disc;
-    b[6] = st->xalive;
-    b[7] = st->spare;
-    put_u32(&b[8], st->bit);
-    put_f32(&b[12], st->pos);
-    put_f32(&b[16], st->inner);
-    put_f32(&b[20], st->cmd);
-    put_f32(&b[24], st->current);
-    put_f32(&b[28], st->temp_coil);
-    put_f32(&b[32], st->temp_elec);
-    put_f32(&b[36], st->supply);
-    put_f32(&b[40], st->dp[0]);
-    put_f32(&b[44], st->dp[1]);
-    return azos_crc32(0u, b, HAL_MCE_STATUS_BYTES);
 }
 
 /**
@@ -233,16 +139,18 @@ static uint8_t classify_lost(uint8_t lane, uint8_t a, const ccdl_cmd_msg_t rx[HA
 /**
  * @brief Accept the own channels' statuses.
  *
- * @llr LLR-FCS-ACT-013 For each actuator, a status with a sequence number different from the
- *      last one seen and a matching check word (fcs_act_status_check) shall be accepted and
- *      clear the stale and invalid counters; a new status failing the check word shall add one
- *      to both counters; no new status shall add one to the stale counter.
+ * @llr LLR-FCS-ACT-013 For each actuator, a status whose sequence number (status 2 frames the
+ *      HAL accepted after their end-to-end check, hal/drivers/mce_icd.c) differs from the last
+ *      one seen shall be accepted and clear the stale counter; no new status shall add one to the
+ *      stale counter. The invalid counter shall be the HAL's count of status frames rejected in a
+ *      row.
  * @llr LLR-FCS-ACT-014 The own channel shall be LOST with FCS_ACTF_INVALID after
- *      FCS_ACT_BAD_FRAMES consecutive invalid statuses; LOST with the cause from classify_lost
- *      when no status was accepted yet or none for FCS_ACT_STALE_FRAMES frames; otherwise in the
- *      MCE state of the last status (TEST, STANDBY, ENGAGED, FAILED) with its link bits,
- *      discretes, BIT word and current. The force-fight and disengage flags shall be kept.
- * @trace HLR-FCS-171, HLR-FCS-172
+ *      FCS_ACT_BAD_FRAMES consecutive rejected status frames; LOST with the cause from
+ *      classify_lost when no status was accepted yet or none for FCS_ACT_STALE_FRAMES frames;
+ *      otherwise in the MCE state of the last status (TEST, STANDBY, ENGAGED, FAILED) with its
+ *      link bits, discretes, BIT word and current. The force-fight and disengage flags shall be
+ *      kept.
+ * @trace HLR-FCS-171, HLR-FCS-172, HLR-HAL-062
  */
 void fcs_act_input(fcs_act_p0_t *A, uint8_t lane, const hal_act_fb_t *fb, const ccdl_cmd_msg_t rx[HAL_LANES],
                    const bool fresh[HAL_LANES])
@@ -257,18 +165,13 @@ void fcs_act_input(fcs_act_p0_t *A, uint8_t lane, const hal_act_fb_t *fb, const 
         uint8_t keep = (uint8_t)(c->flags & (FCS_ACTF_FFIGHT | FCS_ACTF_DISENGAGE));
         if (st->seq != A->last_seq[a]) {
             A->last_seq[a] = st->seq;
-            if (st->check == fcs_act_status_check(a, lane, st)) {
-                A->st[a] = *st;
-                A->have[a] = true;
-                A->stale[a] = 0u;
-                A->bad[a] = 0u;
-            } else {
-                A->bad[a] = inc_sat(A->bad[a]);
-                A->stale[a] = inc_sat(A->stale[a]);
-            }
+            A->st[a] = *st;
+            A->have[a] = true;
+            A->stale[a] = 0u;
         } else {
             A->stale[a] = inc_sat(A->stale[a]);
         }
+        A->bad[a] = st->rejects;
         if (A->bad[a] >= FCS_ACT_BAD_FRAMES) {
             c->state = FCS_CH_LOST;
             c->flags = (uint8_t)(keep | FCS_ACTF_INVALID);
@@ -426,10 +329,9 @@ static void unit_monitor(fcs_act_p0_t *A, uint8_t a, bool engaged, const float h
  * @llr LLR-FCS-ACT-024 Each own channel command shall carry the position command plus the
  *      equalisation offset (without it while rigging) limited to -1..1; engage when this lane is
  *      engaged, its channel is not commanded off and no IBIT channel test gives the actuators to
- *      another lane; reset while reset requests run and the channel is FAILED; the sequence
- *      number of this frame; and the check word of fcs_act_cmd_check. The sequence number shall
- *      then advance by one.
- * @trace HLR-FCS-170, HLR-FCS-173, HLR-FCS-176, HLR-FCS-177, HLR-FCS-183
+ *      another lane; and reset while reset requests run and the channel is FAILED (the HAL
+ *      encodes it as the servo command frame and protects it end to end, mce_icd.c).
+ * @trace HLR-FCS-170, HLR-FCS-173, HLR-FCS-176, HLR-FCS-177, HLR-FCS-183, HLR-HAL-062
  */
 void fcs_act_output(fcs_act_p0_t *A, uint8_t lane, bool engaged, const msg_health_to_fcs_t *health,
                     const ccdl_cmd_msg_t rx[HAL_LANES], const bool fresh[HAL_LANES], const float hyd[HAL_HYD],
@@ -473,11 +375,7 @@ void fcs_act_output(fcs_act_p0_t *A, uint8_t lane, bool engaged, const msg_healt
         m->pos = fcs_clamp(cmd->pos[a] + (health->rig_active ? 0.0f : A->unit[a].eq), -1.0f, 1.0f);
         m->engage = (engaged && !A->disengage[a] && !solo_off) ? 1u : 0u;
         m->reset = ((A->reset_frames > 0u) && (own->state == FCS_CH_FAILED)) ? 1u : 0u;
-        m->seq = A->seq;
-        m->spare = 0u;
-        m->check = fcs_act_cmd_check(a, lane, m);
     }
-    A->seq = (uint8_t)(A->seq + 1u);
     if (A->reset_frames > 0u) {
         A->reset_frames--;
     }

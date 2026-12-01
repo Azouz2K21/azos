@@ -6,6 +6,7 @@
  * The expected values are standard check values (CRC catalogue, "123456789") or were computed
  * by an independent Python implementation written from the standards, not from this code.
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "a429.h"
@@ -13,6 +14,7 @@
 #include "can.h"
 #include "crc.h"
 #include "e2e.h"
+#include "fcs_ccdl_params.h"
 #include "hdlc.h"
 #include "i2c.h"
 #include "spi.h"
@@ -205,13 +207,15 @@ static void t_arinc825(void)
     UT_EQ(d[0], 0xA1);
     UT_EQ(d[1], 0xB2);
     UT_EQ(can_get_u16(d), 0xA1B2);
-    /* pack and unpack the MCE fast status within one LSB */
+    /* pack and unpack the MCE statuses within one LSB (status 1 positions, status 2 current) */
     bus_can_pack(BC_ACT_STS1, v, 0x10u, d);
     UT_EQ(d[1] & 0xF0u, 0x10);
     bus_can_unpack(BC_ACT_STS1, d, u);
     UT_NEAR(u[0], v[0], bus_can_defs[BC_ACT_STS1].f[0].lsb);
     UT_NEAR(u[1], v[1], bus_can_defs[BC_ACT_STS1].f[1].lsb);
-    UT_NEAR(u[2], v[2], bus_can_defs[BC_ACT_STS1].f[2].lsb);
+    bus_can_pack(BC_ACT_STS2, v, 0u, d);
+    bus_can_unpack(BC_ACT_STS2, d, u);
+    UT_NEAR(u[2], v[2], bus_can_defs[BC_ACT_STS2].f[2].lsb);
     /* unsigned fields saturate at zero */
     v[0] = -5.0f;
     bus_can_pack(BC_ENG_DAT1, v, 0u, d);
@@ -443,6 +447,47 @@ static void t_i2c_devices(void)
     UT_EQ(m[1].len, 64);
 }
 
+/* Worst-case load of every bus from the schedule tables: the ARINC 429 label catalogue, the CAN
+ * message catalogue and the CCDL messages; each must stay within the design limit.
+ * @verifies HLR-HAL-066 LLR-HAL-BUS-012 LLR-HAL-BUS-013 LLR-HAL-BUS-014 LLR-HAL-BUS-015
+ *           LLR-HAL-BUS-016 LLR-HAL-HDLC-006 */
+static void t_bus_load(void)
+{
+    static const uint16_t k_ccdl[] = { FCS_CCDL_SENS_BYTES, FCS_CCDL_CMD_BYTES };
+    static const char *const k_a429[] = { "AHRS", "ADC", "RA", "GNSS", "FCC TX" };
+    uint8_t ch;
+    float pct;
+    /* independent reference values */
+    UT_EQ(hdlc_wire_max(0u), 16);
+    UT_EQ(hdlc_wire_max(BP_HDLC_INFO_MAX), BP_HDLC_WIRE_MAX);
+    UT_EQ(bus_a429_bps(BP_A429_CH_RA), 12500u);
+    UT_EQ(bus_a429_bps(BP_A429_CH_AHRS), 100000u);
+    UT_NEAR(bus_a429_load_pct(BP_A429_CH_AHRS), (2.0 * 100.0 + 50.0) * 36.0 / 1000.0, 1e-3);
+    UT_NEAR(bus_a429_load_pct(BP_A429_CH_RA), 50.0 * 36.0 / 125.0, 1e-3);
+    UT_NEAR(bus_ccdl_load_pct(k_ccdl, 1u, 1000000u), 512.0 * 10.0 / 100000.0, 1e-4);
+    UT_NEAR(bus_ccdl_load_pct(k_ccdl, 0u, 6250u), 0.0, 1e-9);
+    UT_NEAR(bus_ccdl_load_pct(k_ccdl, 2u, 0u), 0.0, 1e-9);
+    UT_EQ(bus_can_bps(BP_CAN_A), 1000000u);
+    UT_EQ(bus_can_bps(BP_CAN_B), 500000u);
+    /* every bus within the limit */
+    for (ch = 0u; ch <= BP_A429_CH_WRAP; ch++) {
+        pct = bus_a429_load_pct(ch);
+        printf("    ARINC 429 %-6s %5.1f %%\n", k_a429[ch], (double)pct);
+        UT_ASSERT(pct > 0.0f);
+        UT_ASSERT(pct <= (float)BP_BUS_LOAD_MAX_PCT);
+    }
+    pct = bus_can_load_pct(BP_CAN_A);
+    printf("    CAN-A            %5.1f %%\n", (double)pct);
+    UT_ASSERT(pct > 0.0f && pct <= (float)BP_BUS_LOAD_MAX_PCT);
+    pct = bus_can_load_pct(BP_CAN_B);
+    printf("    CAN-B            %5.1f %%\n", (double)pct);
+    UT_ASSERT(pct > 0.0f && pct <= (float)BP_BUS_LOAD_MAX_PCT);
+    pct = bus_ccdl_load_pct(k_ccdl, (uint8_t)UT_COUNT(k_ccdl), BP_CCDL_PERIOD_US);
+    printf("    CCDL (per lane)  %5.1f %%\n", (double)pct);
+    UT_NEAR(pct, (512.0 + 334.0) * 10.0 * 160.0 / 100000.0, 1e-3);
+    UT_ASSERT(pct <= (float)BP_BUS_LOAD_MAX_PCT);
+}
+
 void suite_buses(void);
 void suite_buses(void)
 {
@@ -457,6 +502,7 @@ void suite_buses(void)
         { "buses: SPI IMU burst and magnetometer frames", t_spi_imu_mag },
         { "buses: SPI analogue-input frame", t_spi_adc },
         { "buses: I2C power monitor, temperature sensor, FRAM", t_i2c_devices },
+        { "buses: worst-case load of every bus within 50 %", t_bus_load },
     };
     (void)ut_run("Avionics bus drivers", cases, UT_COUNT(cases));
 }

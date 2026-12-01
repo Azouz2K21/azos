@@ -1,20 +1,36 @@
 /**
  * @file dev_can.c
- * @brief CAN bus of a lane (1 Mbit/s, ARINC 825): bit-accurate frame times with stuff bits,
+ * @brief The two CAN buses of a lane (ARINC 825): bit-accurate frame times with stuff bits,
  *        identifier arbitration, bit errors detected by the receivers' stuff, form and CRC checks,
- *        error frames, transmit and receive error counters, bus-off, and the remote nodes: the
- *        lane's channel of each actuator MCE, the engine interface units, the drive-train
- *        monitoring unit and the fuel quantity unit. See buses.h.
+ *        error frames, transmit and receive error counters, bus-off, and the remote nodes.
+ *        CAN-A (1 Mbit/s, actuator bus): the lane's channel of each actuator MCE, whose firmware
+ *        (sim/mce.c) takes the servo command frames and sends its two status frames through the
+ *        shared encoder hal/drivers/mce_icd.c. CAN-B (500 kbit/s, engine and airframe bus): the
+ *        engine interface units, the drive-train monitoring unit, the fuel quantity unit and the
+ *        mission data loader. Message catalogue: bus_icd.c; see buses.h.
  */
 #include <math.h>
 #include <string.h>
 
 #include "buses.h"
+#include "mce_icd.h"
 #include "world.h"
 
 static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, uint64_t ready, bool direct);
 
-/** True while the lane's CAN controller is powered and out of reset. */
+/** Fault entry of a CAN bus (BUS_CAN: CAN-A, BUS_CANB: CAN-B). */
+static uint8_t fault_bus(uint8_t bus)
+{
+    return (bus == BP_CAN_A) ? (uint8_t)BUS_CAN : (uint8_t)BUS_CANB;
+}
+
+/** Duration of n bit times on a CAN bus, us. */
+static uint64_t bit_us(uint8_t bus, uint64_t n)
+{
+    return n * (uint64_t)DP_US_PER_S_U / (uint64_t)bus_can_bps(bus);
+}
+
+/** True while the lane's CAN controllers are powered and out of reset. */
 static bool fcc_on(const world_t *w, uint8_t lane)
 {
     const sim_lane_t *L = &w->lane[lane];
@@ -31,37 +47,37 @@ void dev_can_boot(void *world, uint8_t lane)
 {
     world_t *w = (world_t *)world;
     dev_can_t *c = &w->bus.lane[lane].can;
-    uint8_t def, i;
-    c->dlv_head = 0u;
-    c->dlv_n = 0u;
-    c->recover_us = 0u;
+    uint8_t def, i, b;
+    for (b = 0; b < BP_CAN_BUSES; b++) {
+        c->bus[b].dlv_head = 0u;
+        c->bus[b].dlv_n = 0u;
+        c->bus[b].recover_us = 0u;
+    }
     if (!c->inited) {
         c->inited = true;
-        c->bus_us = w->us;
+        for (b = 0; b < BP_CAN_BUSES; b++) {
+            c->bus[b].bus_us = w->us;
+        }
         for (def = 0; def < (uint8_t)BC_N; def++) {
             const bus_can_def_t *d = &bus_can_defs[def];
             for (i = 0; d->rx != 0u && i < d->count; i++) {
                 c->next_us[d->first + i] = first_tx(w->us, d->period_us, i);
             }
         }
-        for (i = 0; i < HAL_ACTS; i++) {
-            c->mce[i].state = BP_MCE_STANDBY;
-        }
     }
-    /* The controller was enabled by the boot ROM before the application started: it holds the
-     * latest frame of every node message (the nodes transmit continuously). */
-    if (w->bus.lane[lane].f[BUS_CAN].kind != BF_OFF && w->bus.lane[lane].f[BUS_CAN].kind != BF_BUSOFF) {
-        for (def = 0; def < (uint8_t)BC_N; def++) {
-            const bus_can_def_t *d = &bus_can_defs[def];
-            for (i = 0; d->rx != 0u && i < d->count; i++) {
-                node_message(w, lane, def, i, w->us, true);
-            }
+    /* The controllers were enabled by the boot ROM before the application started: each holds the
+     * latest frame of every node message on its bus (the nodes transmit continuously). */
+    for (def = 0; def < (uint8_t)BC_N; def++) {
+        const bus_can_def_t *d = &bus_can_defs[def];
+        uint8_t k = w->bus.lane[lane].f[fault_bus(d->bus)].kind;
+        for (i = 0; d->rx != 0u && k != BF_OFF && k != BF_BUSOFF && i < d->count; i++) {
+            node_message(w, lane, def, i, w->us, true);
         }
     }
 }
 
-/** Queue a frame for the lane's controller (delivered at its next tick at or after t_end). */
-static void to_fcc(dev_can_t *c, const can_frame_t *f, uint64_t t_end)
+/** Queue a frame for the lane's controller on a bus (delivered at its next tick at or after t_end). */
+static void to_fcc(dev_can_bus_t *c, const can_frame_t *f, uint64_t t_end)
 {
     if (c->dlv_n < DP_CAN_DELIVER) {
         uint8_t at = (uint8_t)((c->dlv_head + c->dlv_n) % DP_CAN_DELIVER);
@@ -75,47 +91,53 @@ void dev_can_pre(void *world, uint8_t lane)
 {
     world_t *w = (world_t *)world;
     dev_lane_t *d = &w->bus.lane[lane];
-    dev_can_t *c = &d->can;
-    hal_sitl_can_hw_t *hw = &w->lane[lane].io.hw.can;
-    const bus_fault_t *f = &d->f[BUS_CAN];
-    if (f->kind == BF_BUSOFF && !hw->bus_off) {
-        hw->tec = BP_CAN_ERR_BUSOFF;
-        hw->bus_off = true;
-        hw->tx_n = 0u;
-        c->recover_us = 0u;
-    }
-    if (hw->bus_off && f->kind != BF_BUSOFF) {
-        if (c->recover_us == 0u) {
-            c->recover_us = w->us + DP_CAN_RECOVER_US;
-        } else if (w->us >= c->recover_us) {
-            hw->bus_off = false;
-            hw->tec = 0u;
-            hw->rec = 0u;
+    uint8_t b;
+    for (b = 0; b < BP_CAN_BUSES; b++) {
+        dev_can_bus_t *c = &d->can.bus[b];
+        hal_sitl_can_hw_t *hw = &w->lane[lane].io.hw.can[b];
+        const bus_fault_t *f = &d->f[fault_bus(b)];
+        if (f->kind == BF_BUSOFF && !hw->bus_off) {
+            hw->tec = BP_CAN_ERR_BUSOFF;
+            hw->bus_off = true;
+            hw->tx_n = 0u;
             c->recover_us = 0u;
         }
-    }
-    while (c->dlv_n > 0u && c->dlv[c->dlv_head].t_end <= w->us) {
-        const dev_can_dlv_t *q = &c->dlv[c->dlv_head];
-        if (!hw->bus_off && f->kind != BF_OFF) {
-            (void)hal_sitl_can_rx_push(&w->lane[lane].io.hw, &q->f, (uint32_t)q->t_end);
+        if (hw->bus_off && f->kind != BF_BUSOFF) {
+            if (c->recover_us == 0u) {
+                c->recover_us = w->us + bit_us(b, DP_CAN_RECOVER_BITS);
+            } else if (w->us >= c->recover_us) {
+                hw->bus_off = false;
+                hw->tec = 0u;
+                hw->rec = 0u;
+                c->recover_us = 0u;
+            }
         }
-        c->dlv_head = (uint8_t)((c->dlv_head + 1u) % DP_CAN_DELIVER);
-        c->dlv_n--;
+        while (c->dlv_n > 0u && c->dlv[c->dlv_head].t_end <= w->us) {
+            const dev_can_dlv_t *q = &c->dlv[c->dlv_head];
+            if (!hw->bus_off && f->kind != BF_OFF) {
+                (void)hal_sitl_can_rx_push(&w->lane[lane].io.hw, b, &q->f, (uint32_t)q->t_end);
+            }
+            c->dlv_head = (uint8_t)((c->dlv_head + 1u) % DP_CAN_DELIVER);
+            c->dlv_n--;
+        }
     }
 }
 
 /* ---- Remote nodes ----------------------------------------------------------------------------- */
 
-/** Build, protect and queue one node message instance (direct: straight into the lane's receive FIFO). */
-static void node_send(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, const float *v, uint8_t flags,
-                      uint64_t ready, bool direct)
+/** Apply the bus's injected fault to a protected node frame and queue it (direct: straight into
+ *  the lane's receive FIFO). */
+static void node_send(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, const uint8_t *data, uint64_t ready,
+                      bool direct)
 {
     dev_lane_t *d = &w->bus.lane[lane];
     dev_can_t *c = &d->can;
-    const bus_fault_t *f = &d->f[BUS_CAN];
+    uint8_t bus = bus_can_defs[def].bus;
+    dev_can_bus_t *cb = &c->bus[bus];
+    const bus_fault_t *f = &d->f[fault_bus(bus)];
     uint8_t idx = (uint8_t)(bus_can_defs[def].first + inst);
     uint8_t rci = lane;
-    e2e_tx_t keep = c->tx[idx];
+    uint16_t did = bus_can_data_id(def, inst, lane);
     can_frame_t fr;
     if (f->kind == BF_RCI) {
         rci = (uint8_t)((lane + 1u) % HAL_LANES);
@@ -123,11 +145,15 @@ static void node_send(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, const
     fr.id = bus_can_id(def, inst, rci);
     fr.ext = 1u;
     fr.dlc = bus_can_defs[def].dlc;
-    bus_can_pack(def, v, flags, fr.data);
-    e2e_protect(&c->tx[idx], bus_can_data_id(def, inst, lane), fr.data, fr.dlc);
+    memcpy(fr.data, data, BP_CAN_DATA_MAX);
     if (f->kind == BF_STUCK) {
-        c->tx[idx] = keep;
-    } else if (f->kind == BF_CRC) {
+        /* stuck sender: the alive counter no longer advances */
+        fr.data[BP_E2E_CTR_BYTE] = (uint8_t)((fr.data[BP_E2E_CTR_BYTE] & (uint8_t)~BP_NIBBLE_MASK) | c->last_ctr[idx]);
+        fr.data[BP_E2E_CRC_BYTE] = e2e_crc(did, fr.data, fr.dlc);
+    } else {
+        c->last_ctr[idx] = (uint8_t)(fr.data[BP_E2E_CTR_BYTE] & BP_NIBBLE_MASK);
+    }
+    if (f->kind == BF_CRC) {
         fr.data[BP_E2E_CRC_BYTE] ^= DP_FRAM_FLIP;
     } else if (f->kind == BF_DLC) {
         fr.dlc = (uint8_t)(fr.dlc - 1u);
@@ -136,40 +162,108 @@ static void node_send(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, const
         return; /* lost: the counter still advanced */
     }
     if (direct) {
-        (void)hal_sitl_can_rx_push(&w->lane[lane].io.hw, &fr, (uint32_t)ready);
-    } else if (c->n_pend < DP_CAN_PENDING) {
-        c->pend[c->n_pend].f = fr;
-        c->pend[c->n_pend].ready_us = ready;
-        c->pend[c->n_pend].fcc = false;
-        c->n_pend++;
+        (void)hal_sitl_can_rx_push(&w->lane[lane].io.hw, bus, &fr, (uint32_t)ready);
+    } else if (cb->n_pend < DP_CAN_PENDING) {
+        cb->pend[cb->n_pend].f = fr;
+        cb->pend[cb->n_pend].ready_us = ready;
+        cb->pend[cb->n_pend].fcc = false;
+        cb->n_pend++;
     }
 }
 
-/** Sample and queue a node message instance. */
+/** Little-endian bytes of a 32-bit value. */
+static uint16_t put_u32le(uint8_t *b, uint16_t at, uint32_t v)
+{
+    uint8_t k;
+    for (k = 0; k < BP_U32_BYTES; k++) {
+        b[at + k] = (uint8_t)(v >> (DP_BYTE_BITS * k));
+    }
+    return (uint16_t)(at + BP_U32_BYTES);
+}
+
+/** Little-endian bytes of the IEEE-754 bits of a float. */
+static uint16_t put_f32le(uint8_t *b, uint16_t at, float f)
+{
+    uint32_t u;
+    memcpy(&u, &f, sizeof(u));
+    return put_u32le(b, at, u);
+}
+
+/** Mission data loader: serialise a route in the order of docs/icd/avionics-buses.md (the order
+ *  of the route CRC, then the CRC). Returns the length. */
+static uint16_t route_serialise(const hal_route_t *r, uint8_t *b)
+{
+    uint8_t n = (r->n > HAL_ROUTE_MAX) ? (uint8_t)HAL_ROUTE_MAX : r->n;
+    uint16_t at = 0u;
+    uint8_t i;
+    memset(b, 0, BP_ROUTE_BYTES_MAX);
+    at = put_u32le(b, at, r->id);
+    b[at++] = n;
+    at = put_f32le(b, at, r->elev);
+    for (i = 0; i < n; i++) {
+        at = put_f32le(b, at, r->wpt[i].n);
+        at = put_f32le(b, at, r->wpt[i].e);
+        at = put_f32le(b, at, r->wpt[i].alt);
+        at = put_f32le(b, at, r->wpt[i].spd);
+        b[at++] = r->wpt[i].type;
+    }
+    return put_u32le(b, at, r->crc);
+}
+
+/** Next route segment of the mission data loader: a new cycle takes the loader's present route;
+ *  without one, segment 0 with the valid flag clear. */
+static void route_message(world_t *w, uint8_t lane, uint8_t *data)
+{
+    const hal_sitl_io_t *io = &w->lane[lane].io;
+    dev_can_t *c = &w->bus.lane[lane].can;
+    uint16_t at;
+    uint8_t k;
+    if (c->route_seg == 0u) {
+        c->route_valid = io->route_ok;
+        c->route_len = c->route_valid ? route_serialise(&io->route, c->route_buf) : 0u;
+        c->route_nseg = (uint8_t)((c->route_len + BP_ROUTE_SEG_LEN - 1u) / BP_ROUTE_SEG_LEN);
+    }
+    memset(data, 0, BP_CAN_DATA_MAX);
+    data[BP_E2E_CTR_BYTE] = c->route_valid ? BP_F_VALID : 0u;
+    data[BP_ROUTE_SEG_BYTE] = c->route_seg;
+    at = (uint16_t)((uint16_t)c->route_seg * BP_ROUTE_SEG_LEN);
+    for (k = 0; k < BP_ROUTE_SEG_LEN && (at + k) < c->route_len; k++) {
+        data[BP_ROUTE_DATA_BYTE + k] = c->route_buf[at + k];
+    }
+    c->route_seg = (c->route_valid && (uint8_t)(c->route_seg + 1u) < c->route_nseg) ? (uint8_t)(c->route_seg + 1u) : 0u;
+}
+
+/** Fuel switch word of the fuel quantity unit. */
+static uint16_t fuel_switches(const hal_fuel_t *f)
+{
+    uint16_t sw = 0u;
+    uint8_t e;
+    for (e = 0; e < HAL_ENGINES; e++) {
+        sw = (uint16_t)(sw | (f->low_level[e] ? (BP_FUEL_LOW_BIT << e) : 0u));
+        sw = (uint16_t)(sw | (f->boost_press[e] ? (BP_FUEL_BOOST_BIT << e) : 0u));
+        sw = (uint16_t)(sw | (f->xfer_press[e] ? (BP_FUEL_XFER_BIT << e) : 0u));
+    }
+    return sw;
+}
+
+/** Sample, build, protect and queue a node message instance. */
 static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, uint64_t ready, bool direct)
 {
     const hal_sitl_io_t *io = &w->lane[lane].io;
-    const dev_lane_t *d = &w->bus.lane[lane];
-    const dev_raw_t *x = &d->raw;
-    const dev_mce_t *m = &d->can.mce[inst % HAL_ACTS];
+    dev_can_t *c = &w->bus.lane[lane].can;
     float v[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+    uint8_t data[BP_CAN_DATA_MAX];
     uint8_t flags = 0u;
     uint8_t e = (uint8_t)(inst % HAL_ENGINES);
+    uint8_t idx = (uint8_t)(bus_can_defs[def].first + inst);
     switch (def) {
     case BC_ACT_STS1:
-        v[0] = io->act_fb.pos[inst];
-        v[1] = io->act_fb.wrap[inst];
-        v[2] = (float)x->act_force[inst];
-        flags = (uint8_t)((m->state == BP_MCE_ACTIVE) ? BP_F_ACT_ACTIVE : 0u);
-        flags = (uint8_t)(flags | (io->act_fb_ok ? BP_F_ACT_LVDT_OK : 0u));
-        flags = (uint8_t)(flags | ((m->bit != 0u) ? BP_F_ACT_FAULT : 0u));
-        break;
     case BC_ACT_STS2:
-        v[0] = (float)x->act_current[inst];
-        v[1] = (float)x->act_temp[inst];
-        v[2] = (float)m->bit;
-        flags = (uint8_t)(m->state << BP_MCE_STATE_SHIFT);
-        break;
+        /* the MCE firmware encodes and protects its own status */
+        if (act_sys_bus_status(&w->acts, lane, inst, def, io->act_fb.pos[inst], io->act_fb_ok, data)) {
+            node_send(w, lane, def, inst, data, ready, direct);
+        }
+        return;
     case BC_ENG_DAT1:
         v[0] = io->eng[e].n1;
         v[1] = io->eng[e].tot;
@@ -178,49 +272,64 @@ static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, ui
         break;
     case BC_ENG_DAT2:
         v[0] = io->eng[e].oil_press;
-        v[1] = (float)x->eng_oil_temp[e];
-        v[2] = (float)x->eng_vib[e];
-        flags = (uint8_t)((io->eng_ok[e] ? BP_F_VALID : 0u) | (x->eng_chip[e] ? BP_F_CHIP1 : 0u));
+        v[1] = io->eng_mon[e].oil_temp;
+        flags = (uint8_t)((io->eng_ok[e] ? BP_F_VALID : 0u) | (io->eng_mon_ok[e] ? BP_F_ENG_MON_VALID : 0u) |
+                          (io->eng_mon[e].chip ? BP_F_ENG_CHIP : 0u) |
+                          (io->eng_mon[e].filter_bypass ? BP_F_ENG_FILTER : 0u));
         break;
     case BC_ENG_DAT3:
-        v[0] = (float)x->eng_n2[e];
-        v[1] = (float)x->eng_ff[e];
-        v[2] = (float)x->eng_fuel_p[e];
-        flags = io->eng_ok[e] ? BP_F_VALID : 0u;
+        v[0] = io->eng_mon[e].n2;
+        v[1] = io->eng_mon[e].fuel_flow;
+        v[2] = io->eng_mon[e].fuel_press;
+        flags = io->eng_mon_ok[e] ? BP_F_VALID : 0u;
         break;
     case BC_DRV1:
-        v[0] = (float)x->mgb_oil_p;
-        v[1] = (float)x->mgb_oil_t;
-        v[2] = (float)x->tgb_oil_t;
-        flags = (uint8_t)(BP_F_VALID | x->chips);
+        v[0] = io->drivetrain.mgb_oil_press;
+        v[1] = io->drivetrain.mgb_oil_temp;
+        v[2] = io->drivetrain.tgb_oil_temp;
+        flags = (uint8_t)((io->drivetrain_ok ? BP_F_VALID : 0u) | (io->drivetrain.mgb_chip ? BP_F_MGB_CHIP : 0u) |
+                          (io->drivetrain.tgb_chip ? BP_F_TGB_CHIP : 0u));
         break;
     case BC_DRV2:
-        v[0] = (float)x->mgb_vib;
-        v[1] = (float)x->tgb_vib;
-        v[2] = (float)x->tgb_oil_p;
-        flags = BP_F_VALID;
+        v[0] = io->drivetrain.vib_1r;
+        v[1] = io->drivetrain.vib_nr;
+        v[2] = io->drivetrain.vib_tr_shaft;
+        flags = io->drivetrain_ok ? BP_F_VALID : 0u;
         break;
-    case BC_FUEL:
+    case BC_DRV3:
+        v[0] = io->drivetrain.mgb_torque;
+        flags = io->drivetrain_ok ? BP_F_VALID : 0u;
+        break;
+    case BC_FUEL1:
+        v[0] = io->fuel.qty[HAL_TANK_MAIN];
+        v[1] = io->fuel.qty[HAL_TANK_SUPPLY1];
+        v[2] = io->fuel.qty[HAL_TANK_SUPPLY2];
+        flags = io->fuel_ok ? BP_F_VALID : 0u;
+        break;
+    case BC_FUEL2:
+        v[0] = (float)fuel_switches(&io->fuel);
+        flags = io->fuel_ok ? BP_F_VALID : 0u;
+        break;
+    case BC_ROUTE:
     default:
-        v[0] = (float)w->bus.fuel_kg[0];
-        v[1] = (float)w->bus.fuel_kg[1];
-        v[2] = (float)x->fuel_temp;
-        flags = BP_F_VALID;
-        flags = (uint8_t)(flags | ((w->bus.fuel_kg[0] < DP_FUEL_LOW_KG) ? BP_F_CHIP1 : 0u));
-        flags = (uint8_t)(flags | ((w->bus.fuel_kg[1] < DP_FUEL_LOW_KG) ? BP_F_CHIP2 : 0u));
-        break;
+        route_message(w, lane, data);
+        e2e_protect(&c->tx[idx], bus_can_data_id(def, inst, lane), data, bus_can_defs[def].dlc);
+        node_send(w, lane, def, inst, data, ready, direct);
+        return;
     }
-    node_send(w, lane, def, inst, v, flags, ready, direct);
+    bus_can_pack(def, v, flags, data);
+    e2e_protect(&c->tx[idx], bus_can_data_id(def, inst, lane), data, bus_can_defs[def].dlc);
+    node_send(w, lane, def, inst, data, ready, direct);
 }
 
-/** Schedule the node messages due before the end of the window. */
-static void node_schedule(world_t *w, uint8_t lane, uint64_t end)
+/** Schedule the node messages of a bus due before the end of the window. */
+static void node_schedule(world_t *w, uint8_t lane, uint8_t bus, uint64_t end)
 {
     dev_can_t *c = &w->bus.lane[lane].can;
     uint8_t def, i;
     for (def = 0; def < (uint8_t)BC_N; def++) {
         const bus_can_def_t *d = &bus_can_defs[def];
-        for (i = 0; d->rx != 0u && i < d->count; i++) {
+        for (i = 0; d->rx != 0u && d->bus == bus && i < d->count; i++) {
             uint64_t *next = &c->next_us[d->first + i];
             while (*next < end) {
                 node_message(w, lane, def, i, *next, false);
@@ -230,32 +339,53 @@ static void node_schedule(world_t *w, uint8_t lane, uint64_t end)
     }
 }
 
+/** A servo command frame reaches the lane's channel of an actuator MCE. A lane with the
+ *  "hardover" fault computes a wrong but well-formed command for the first actuator. The bus
+ *  interface keeps the intact commands for the engage interlock; the frame goes to the MCE's
+ *  controller, and a channel that takes it sends its status frames at fixed delays after it. */
+static void mce_receive(world_t *w, uint8_t lane, uint8_t inst, const can_frame_t *f, uint64_t t_end)
+{
+    dev_can_t *c = &w->bus.lane[lane].can;
+    dev_mce_if_t *m = &c->mce[inst];
+    uint16_t did = bus_can_data_id((uint8_t)BC_ACT_CMD, inst, lane);
+    uint8_t data[BP_CAN_DATA_MAX];
+    hal_mce_cmd_t cmd;
+    memcpy(data, f->data, BP_CAN_DATA_MAX);
+    if (w->lane[lane].lane_fault == LF_HARDOVER && inst == 0u && e2e_crc(did, data, f->dlc) == data[BP_E2E_CRC_BYTE]) {
+        uint8_t ctr = (uint8_t)(data[BP_E2E_CTR_BYTE] & BP_NIBBLE_MASK);
+        (void)mce_icd_cmd_decode(data, &cmd);
+        cmd.pos = 1.0f;
+        mce_icd_cmd_encode(&cmd, data);
+        data[BP_E2E_CTR_BYTE] = (uint8_t)(data[BP_E2E_CTR_BYTE] | ctr);
+        data[BP_E2E_CRC_BYTE] = e2e_crc(did, data, f->dlc);
+    }
+    if (e2e_accept(e2e_check(&m->rx, did, data, f->dlc, BP_E2E_MAX_DELTA)) && mce_icd_cmd_decode(data, &cmd)) {
+        m->pos = cmd.pos;
+        m->engage = cmd.engage != 0u;
+        m->cmd_us = t_end;
+        m->have = true;
+    }
+    if (act_sys_bus_cmd(&w->acts, lane, inst, data, f->dlc)) {
+        c->next_us[BR_ACT_STS1 + inst] = t_end + BP_ACT_STS1_DELAY_US;
+        c->next_us[BR_ACT_STS2 + inst] = t_end + BP_ACT_STS2_DELAY_US;
+    }
+}
+
 /** A command frame from the lane reaches its MCE or EIU. */
 static void node_receive(world_t *w, uint8_t lane, const can_frame_t *f, uint64_t t_end)
 {
     dev_can_t *c = &w->bus.lane[lane].can;
     uint8_t def = 0u, inst = 0u;
     float v[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
-    bool ok;
     if (!bus_can_lookup(f->id, &def, &inst) || bus_can_defs[def].rx != 0u ||
         (uint8_t)(f->id & BP_A825_RCI_MASK) != lane || f->dlc != bus_can_defs[def].dlc) {
         return;
     }
     if (def == BC_ACT_CMD) {
-        dev_mce_t *m = &c->mce[inst];
-        ok = e2e_accept(e2e_check(&m->rx, bus_can_data_id(def, inst, lane), f->data, f->dlc, BP_E2E_MAX_DELTA));
-        m->bit = (uint16_t)(ok ? (m->bit & (uint16_t)~BP_MCE_BIT_E2E) : (m->bit | BP_MCE_BIT_E2E));
-        if (ok) {
-            bus_can_unpack(def, f->data, v);
-            m->pos = v[0];
-            m->engage = (f->data[BP_E2E_CTR_BYTE] & BP_F_ACT_ENGAGE) != 0u;
-            m->cmd_us = t_end;
-            m->have = true;
-        }
+        mce_receive(w, lane, inst, f, t_end);
     } else if (def == BC_ENG_CMD) {
         dev_eiu_t *e = &c->eiu[inst];
-        ok = e2e_accept(e2e_check(&e->rx, bus_can_data_id(def, inst, lane), f->data, f->dlc, BP_E2E_MAX_DELTA));
-        if (ok) {
+        if (e2e_accept(e2e_check(&e->rx, bus_can_data_id(def, inst, lane), f->data, f->dlc, BP_E2E_MAX_DELTA))) {
             bus_can_unpack(def, f->data, v);
             e->wf = v[0];
             e->flags = (uint8_t)(f->data[BP_E2E_CTR_BYTE] & BP_E2E_FLAGS_MASK);
@@ -265,7 +395,10 @@ static void node_receive(world_t *w, uint8_t lane, const can_frame_t *f, uint64_
     }
 }
 
-/** MCE and EIU channel states, and the commands they apply into the lane's registers. */
+/** Engage interlock of the MCE bus interfaces and the EIU commands, into the lane's registers.
+ *  The lane's ENGAGE output reaches its relay only while every one of its four MCE bus
+ *  interfaces receives fresh servo commands (a lane that loses CAN-A drops its own drive); a
+ *  channel the lane commands to standby (the per-channel engage flag) does not open the loop. */
 static void node_outputs(world_t *w, uint8_t lane)
 {
     hal_sitl_io_t *io = &w->lane[lane].io;
@@ -273,15 +406,8 @@ static void node_outputs(world_t *w, uint8_t lane)
     bool all = true;
     uint8_t a, e;
     for (a = 0; a < HAL_ACTS; a++) {
-        dev_mce_t *m = &c->mce[a];
-        bool fresh = m->have && dev_cmd_fresh(w->us, m->cmd_us);
-        m->bit = (uint16_t)(fresh ? (m->bit & (uint16_t)~BP_MCE_BIT_CMD_TMO) : (m->bit | BP_MCE_BIT_CMD_TMO));
-        m->bit = (uint16_t)(io->act_fb_ok ? (m->bit & (uint16_t)~BP_MCE_BIT_LVDT) : (m->bit | BP_MCE_BIT_LVDT));
-        if (!m->have) {
-            m->bit = (uint16_t)(m->bit & (uint16_t)~BP_MCE_BIT_CMD_TMO);
-        }
-        m->state = (fresh && m->engage) ? BP_MCE_ACTIVE : BP_MCE_STANDBY;
-        all = all && (m->state == BP_MCE_ACTIVE);
+        const dev_mce_if_t *m = &c->mce[a];
+        all = all && m->have && dev_cmd_fresh(w->us, m->cmd_us);
         io->act_cmd.pos[a] = m->pos;
     }
     io->act_cmd.engage = all && ((io->hw.dout & BP_DOUT_ENGAGE) != 0u);
@@ -297,12 +423,12 @@ static void node_outputs(world_t *w, uint8_t lane)
 /* ---- Bus ------------------------------------------------------------------------------------ */
 
 /** Babbling node: a highest-priority frame with an identifier outside the catalogue. */
-static void babble_frame(world_t *w, uint8_t lane, can_frame_t *f)
+static void babble_frame(world_t *w, uint8_t lane, uint8_t bus, can_frame_t *f)
 {
     a825_id_t a;
     uint8_t k;
     a.lcc = BP_A825_LCC_EEC;
-    a.fid = BP_FID_MCE;
+    a.fid = (bus == BP_CAN_A) ? BP_FID_MCE : BP_FID_EIU;
     a.lcl = BP_CAN_LCL;
     a.pvt = 0u;
     a.doc = DP_CAN_BABBLE_DOC;
@@ -351,25 +477,26 @@ static void cnt_up(uint16_t *c, uint16_t by, uint16_t max)
     *c = (uint16_t)((*c + by > max) ? max : *c + by);
 }
 
-void dev_can_step(void *world, uint8_t lane)
+/** One world step of one CAN bus of a lane. */
+static void bus_step(world_t *w, uint8_t lane, uint8_t b)
 {
-    world_t *w = (world_t *)world;
     dev_lane_t *d = &w->bus.lane[lane];
-    dev_can_t *c = &d->can;
-    hal_sitl_can_hw_t *hw = &w->lane[lane].io.hw.can;
-    const bus_fault_t *f = &d->f[BUS_CAN];
+    dev_can_bus_t *c = &d->can.bus[b];
+    hal_sitl_can_hw_t *hw = &w->lane[lane].io.hw.can[b];
+    uint8_t fb = fault_bus(b);
+    const bus_fault_t *f = &d->f[fb];
     uint64_t now = w->us;
     uint64_t end = now + WORLD_STEP_US;
     uint64_t t = (c->bus_us > now) ? c->bus_us : now;
     bool on = fcc_on(w, lane);
     bool attached = on && f->kind != BF_OFF;
-    node_schedule(w, lane, end);
+    node_schedule(w, lane, b, end);
     if (!on) {
         hw->tx_n = 0u;
     }
     /* A controller cut off the bus gets no acknowledgement: error passive, frames kept. */
     if (on && f->kind == BF_OFF && hw->tx_n > 0u && !hw->bus_off && hw->tec < BP_CAN_ERR_PASSIVE) {
-        uint32_t tries = WORLD_STEP_US / can_frame_bits(&hw->tx[0]);
+        uint32_t tries = (uint32_t)(WORLD_STEP_US / bit_us(b, can_frame_bits(&hw->tx[0])));
         cnt_up(&hw->tec, (uint16_t)(tries * DP_CAN_TEC_ERR), BP_CAN_ERR_PASSIVE);
     }
     while (t < end) {
@@ -412,7 +539,7 @@ void dev_can_step(void *world, uint8_t lane)
             continue;
         }
         if (babble) {
-            babble_frame(w, lane, &fr);
+            babble_frame(w, lane, b, &fr);
         } else {
             fr = from_fcc ? hw->tx[best] : c->pend[best].f;
         }
@@ -420,7 +547,7 @@ void dev_can_step(void *world, uint8_t lane)
         eb = (f->kind == BF_BER) ? channel(w, f->value, &fr) : 0u;
         if (eb != 0u) {
             /* Error frame: the frame stays queued and is sent again. */
-            t += (uint64_t)eb + DP_CAN_ERRFRAME_BITS;
+            t += bit_us(b, (uint64_t)eb + DP_CAN_ERRFRAME_BITS);
             if (from_fcc || attached) {
                 hw->bus_errors++;
             }
@@ -433,13 +560,13 @@ void dev_can_step(void *world, uint8_t lane)
             } else if (attached) {
                 cnt_up(&hw->rec, DP_CAN_REC_ERR, DP_CAN_CNT_MAX);
             }
-            dev_stat(d, BUS_CAN, eb + DP_CAN_ERRFRAME_BITS, true);
-            busmon_add(&w->bus, t, lane, BUS_CAN, fr.id, fr.data, fr.dlc, true);
+            dev_stat(d, fb, eb + DP_CAN_ERRFRAME_BITS, true);
+            busmon_add(&w->bus, t, lane, fb, fr.id, fr.data, fr.dlc, true);
             continue;
         }
-        t += bits;
-        dev_stat(d, BUS_CAN, bits, false);
-        busmon_add(&w->bus, t, lane, BUS_CAN, fr.id, fr.data, fr.dlc, false);
+        t += bit_us(b, bits);
+        dev_stat(d, fb, bits, false);
+        busmon_add(&w->bus, t, lane, fb, fr.id, fr.data, fr.dlc, false);
         if (from_fcc) {
             uint8_t k2;
             for (k2 = (uint8_t)best; k2 + 1u < hw->tx_n; k2++) {
@@ -465,5 +592,14 @@ void dev_can_step(void *world, uint8_t lane)
         }
     }
     c->bus_us = (t > now) ? t : now;
+}
+
+void dev_can_step(void *world, uint8_t lane)
+{
+    world_t *w = (world_t *)world;
+    uint8_t b;
+    for (b = 0; b < BP_CAN_BUSES; b++) {
+        bus_step(w, lane, b);
+    }
     node_outputs(w, lane);
 }

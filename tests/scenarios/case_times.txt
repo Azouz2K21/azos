@@ -20,6 +20,7 @@
 23.3	raw faults detected: magnetometer and heading
 20.1	rotor governing: run-up without overtorque, hover band
 18.6	take-off and hover hold
+18.5	hot and high: pull through the soft stop and back, rotor speed settles
 18.0	start anywhere: trimmed at any height, heading, speed, climb
 17.2	actuators: nominal force fight in hover and cruise manoeuvres
 15.7	HOVER from cruise: decelerate and hold position
@@ -32,9 +33,9 @@
 10.5	drive train: no false alerts on the ground, in the hover and in cruise
 10.2	hover position and height hold in wind
 9.6	actuators: main valve slide jam and bypass valve open
+9.4	tactile cue: soft stop at the TOT limit in a hot and high climb
 8.6	translational-rate command and stop
 8.4	actuators: ram jam of a swashplate servo and of the tail EMA
-8.3	tactile cue: soft stop at the TOT limit in a hot and high climb
 8.3	IBIT passes, and fails with a jammed actuator
 7.8	tail rotor drive failure: lower the collective, the fin holds
 7.4	gusts and wind shear
@@ -64,6 +65,7 @@
 3.5	engine oil: pressure loss and seizure, over-temperature
 3.5	fuel starvation: FUEL PRESS, flame-out, OEI
 3.5	flight idle: a rotor driven by the air does not fake an engine failure
+3.5	OS timing faults: processor overrun, real-time stall, processor check
 3.3	health partition fault cannot move servos or disengage lanes in flight
 3.1	actuators: hydraulic system losses
 3.1	rotor and tail shaft vibration

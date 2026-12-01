@@ -157,6 +157,7 @@ typedef enum {
     CAS_FUEL2_FILTER, CAS_FUEL1_PUMP, CAS_FUEL2_PUMP, CAS_XFER_PUMP, CAS_FUEL_LEAK, CAS_VIBRATION,
     CAS_ACT_FWD_FAIL, CAS_ACT_LEFT_FAIL, CAS_ACT_RIGHT_FAIL, CAS_ACT_TAIL_FAIL, /* by HAL_ACT_* */
     CAS_ACT_FWD_DEG, CAS_ACT_LEFT_DEG, CAS_ACT_RIGHT_DEG, CAS_ACT_TAIL_DEG,     /* by HAL_ACT_* */
+    CAS_FMS_DISAGREE,  /**< The lanes' flight-management states disagree (FLT_FMS_DISAGREE). */
     CAS_COUNT
 } fcs_cas_t;
 
@@ -189,9 +190,10 @@ enum { RAW_TAT_OK = 1u << 0 };
 /* ---- Cross-channel data link messages -------------------------------------------------- */
 
 /** CCDL channels. */
-enum { CCDL_CH_SENSORS = 0, CCDL_CH_COMMANDS = 1 };
+enum { CCDL_CH_SENSORS = 0, CCDL_CH_COMMANDS = 1, CCDL_CHANNELS = CCDL_CH_COMMANDS + 1 };
 
-/** Lane sensor message, broadcast at tick 0 of every minor frame (channel 0). */
+/** Lane sensor message, broadcast at tick 0 of every minor frame (channel 0). In memory only:
+    on the link it is serialised byte by byte by fcs_ccdl.c (docs/icd/avionics-buses.md). */
 typedef struct {
     uint32_t seq;                       /**< Sender's minor-frame counter. */
     uint8_t lane;                       /**< Sender. */
@@ -217,10 +219,8 @@ typedef struct {
     uint8_t direct_sw;                  /**< Direct-law switch. */
     uint8_t raw_ok;                     /**< RAW_* flags of raw values outside the sensor groups. */
     uint8_t route_stat;                 /**< Sender's route validation (fcs_route_stat_t). */
-    uint8_t pad[1];                     /**< Alignment. */
     uint32_t route_id;                  /**< Sender's latest route upload number. */
     uint32_t route_crc;                 /**< Its CRC. */
-    uint32_t crc;                       /**< CRC-32 of the bytes before this field. */
 } ccdl_sensor_msg_t;
 
 /** Guidance states carried in the command message for equalisation (ccdl_cmd_msg_t::guid). */
@@ -249,7 +249,8 @@ enum {
     CUE_V_COUNT
 };
 
-/** Lane command message, broadcast after the control law (channel 1). */
+/** Lane command message, broadcast after the control law (channel 1). In memory only: on the
+    link it is serialised byte by byte by fcs_ccdl.c (docs/icd/avionics-buses.md). */
 typedef struct {
     uint32_t seq;                /**< Sender's minor-frame counter. */
     uint8_t lane;                /**< Sender. */
@@ -265,10 +266,12 @@ typedef struct {
     uint8_t cue_src;             /**< Sender's shaker sources (HAL_CUE_SRC_*). */ /* rules: allow TYPES -- until azos_types.h */
     uint8_t cue_flags;           /**< Sender's cue flags (CUE_FLAG_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
     uint8_t cue_stop;            /**< Sender's soft-stop limit (HAL_CUE_STOP_*). */ /* rules: allow TYPES -- until azos_types.h */
-    uint8_t cue_pad;             /**< Alignment. */ /* rules: allow TYPES -- until azos_types.h */
     float cue[CUE_V_COUNT];      /**< Sender's tactile cues before voting (CUE_V_*). */ /* rules: allow TYPES -- until azos_types.h */
     uint8_t act[FCS_ACT_CCDL_BYTES]; /**< Sender's MCE channels, serialised (fcs_act_pack_ccdl). */
-    uint32_t crc;                /**< CRC-32 of the bytes before this field. */
+    azos_u32 fms_route_id;       /**< Sender's active (loaded) route upload number, 0 for none. */
+    azos_u32 fms_route_crc;      /**< Its CRC. */
+    azos_u8 fms_leg;             /**< Sender's active waypoint. */
+    azos_u8 fms_phase;           /**< Sender's mission phase (fcs_fms_phase_t). */
 } ccdl_cmd_msg_t;
 
 /* ---- Voted data inside partition P0 ------------------------------------------------------- */
@@ -469,6 +472,7 @@ typedef struct {
     uint8_t cue_fault;                /**< Tactile cue faults (CUE_FLT_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
     uint8_t act[FCS_ACT_VIEW_BYTES];  /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
     fcs_fms_faults_t fms;             /**< Flight-management faults. */
+    azos_u8 ccdl_rej[HAL_LANES][CCDL_CHANNELS]; /**< CCDL messages rejected recently, bit (1 << fcs_ccdl_result_t) per check, by sending lane and channel. */
 } msg_fcs_status_t;
 
 /** P1 to P2: engine monitoring. */

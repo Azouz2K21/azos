@@ -42,12 +42,12 @@ typedef struct {
  */
 static void fms_fault(fcs_fms_t *f, fcs_fms_flt_t code, uint8_t detail, bool active)
 {
-    uint16_t bit = (uint16_t)(1u << (uint32_t)code);
+    azos_u32 bit = (azos_u32)1u << (azos_u32)code;
     if (active) {
-        f->flt.active = (uint16_t)(f->flt.active | bit);
+        f->flt.active = f->flt.active | bit;
         f->flt.detail[code] = detail;
     } else {
-        f->flt.active = (uint16_t)(f->flt.active & (uint16_t)~bit);
+        f->flt.active = f->flt.active & ~bit;
     }
 }
 
@@ -1346,6 +1346,123 @@ static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
 }
 
 /**
+ * @brief Whether another lane's flight-management state is this lane's.
+ *
+ * @llr LLR-FCS-FMS-064 same_state shall return true when the other lane's active route upload
+ *      number and CRC equal this lane's (0 without a loaded route) and, with a route loaded, its
+ *      active waypoint and mission phase equal this lane's.
+ * @trace HLR-FCS-212, HLR-FCS-213
+ */
+static azos_bool same_state(const fcs_fms_t *f, const fcs_fms_in_t *in, azos_u8 j)
+{
+    azos_u32 id = f->loaded ? f->route.id : 0u;
+    azos_u32 crc = f->loaded ? f->route.crc : 0u;
+    azos_bool same = (in->eq_id[j] == id) && (in->eq_crc[j] == crc);
+    if (same && f->loaded) {
+        same = (in->eq_leg[j] == f->to) && (in->eq_phase[j] == f->phase);
+    }
+    return same;
+}
+
+/**
+ * @brief Whether the other lanes all report the state of the first one.
+ *
+ * @llr LLR-FCS-FMS-065 peers_agree shall return true when at least FMS_EQ_MIN_PEERS other lanes
+ *      are compared and each reports the active route, waypoint and phase of the first one.
+ * @trace HLR-FCS-212
+ */
+static azos_bool peers_agree(const fcs_fms_in_t *in, azos_u8 n)
+{
+    azos_bool agree = n >= FMS_EQ_MIN_PEERS;
+    azos_u8 j;
+    for (j = 1u; (j < n) && agree; j++) {
+        agree = (in->eq_id[j] == in->eq_id[0]) && (in->eq_crc[j] == in->eq_crc[0]) &&
+                (in->eq_leg[j] == in->eq_leg[0]) && (in->eq_phase[j] == in->eq_phase[0]);
+    }
+    return agree;
+}
+
+/**
+ * @brief Take the active leg and mission phase of the other lanes.
+ *
+ * @llr LLR-FCS-FMS-066 adopt shall make the other lanes' active waypoint (limited to the last
+ *      waypoint of the loaded route) and mission phase this lane's, start the leg at the
+ *      waypoint before it (keeping the start of a leg to waypoint 0), end any turn, dwell or
+ *      re-entry fix in progress, mark the mission started unless the phase is PREFLIGHT or
+ *      LANDED, and count one equalisation.
+ * @trace HLR-FCS-212
+ */
+static void adopt(fcs_fms_t *f, azos_u8 leg, azos_u8 phase)
+{
+    azos_u8 to = (leg < f->route.n) ? leg : (azos_u8)(f->route.n - 1u);
+    if (to > 0u) {
+        f->from_n = f->route.wpt[to - 1u].n;
+        f->from_e = f->route.wpt[to - 1u].e;
+    }
+    f->to = to;
+    if (phase < (azos_u8)FMS_PHASE_COUNT) {
+        f->phase = phase;
+    }
+    f->started = (f->phase != (uint8_t)FMS_PREFLIGHT) && (f->phase != (uint8_t)FMS_LANDED);
+    f->turn = false;
+    f->dwell = false;
+    f->fix = false;
+    f->timer = 0u;
+    if (f->eq_count < AZOS_U16_MAX) {
+        f->eq_count++;
+    }
+}
+
+/**
+ * @brief Cross-lane equalisation and monitoring of the flight-management state.
+ *
+ * @llr LLR-FCS-FMS-067 equalise shall compare this lane's state, before the step, with that of
+ *      every other operating lane whose command message is fresh (same_state); the disagreeing
+ *      lanes shall be recorded, bit per lane.
+ * @llr LLR-FCS-FMS-068 When this lane has a route loaded, disagrees with every compared lane,
+ *      and those lanes agree among themselves (peers_agree) on this lane's route, for
+ *      FMS_EQ_MS, this lane shall take their active waypoint and phase (adopt) and then agree.
+ * @llr LLR-FCS-FMS-069 A disagreement left for FMS_DISAGREE_MS shall report FMS_FLT_DISAGREE
+ *      with the disagreeing lanes; the fault shall clear in the first step without disagreement.
+ * @trace HLR-FCS-212, HLR-FCS-213
+ */
+static void equalise(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    azos_u8 n = (in->n_eq < FMS_PEERS) ? in->n_eq : (azos_u8)FMS_PEERS;
+    azos_u8 dis = 0u;
+    azos_u8 n_dis = 0u;
+    azos_u8 j;
+    for (j = 0u; j < n; j++) {
+        if (!same_state(f, in, j)) {
+            dis = (azos_u8)(dis | (azos_u8)(1u << ((in->eq_lane[j] < HAL_LANES) ? in->eq_lane[j] : 0u)));
+            n_dis++;
+        }
+    }
+    if (f->loaded && (n_dis == n) && peers_agree(in, n) && (in->eq_id[0] == f->route.id) &&
+        (in->eq_crc[0] == f->route.crc)) {
+        if (f->eq_timer < AZOS_U16_MAX) {
+            f->eq_timer++;
+        }
+        if (f->eq_timer >= FMS_STEPS(FMS_EQ_MS)) {
+            adopt(f, in->eq_leg[0], in->eq_phase[0]);
+            f->eq_timer = 0u;
+            dis = 0u;
+        }
+    } else {
+        f->eq_timer = 0u;
+    }
+    if (dis == 0u) {
+        f->dis_timer = 0u;
+    } else if (f->dis_timer < AZOS_U16_MAX) {
+        f->dis_timer++;
+    } else {
+        /* saturated */
+    }
+    f->dis_lanes = dis;
+    fms_fault(f, FMS_FLT_DISAGREE, dis, f->dis_timer >= FMS_STEPS(FMS_DISAGREE_MS));
+}
+
+/**
  * @brief One flight-management step (40 Hz).
  *
  * @llr LLR-FCS-FMS-047 Each step shall process the route upload; with a navigation input that is
@@ -1365,7 +1482,8 @@ static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
  *      engaged.
  * @llr LLR-FCS-FMS-063 Each step shall run the elevation monitor with finite navigation data
  *      and end by giving the navigation the flight-plan aerodrome elevation and its validity.
- * @trace HLR-FCS-120, HLR-FCS-123, HLR-FCS-131, HLR-FCS-132, HLR-FCS-134
+ * @llr LLR-FCS-FMS-070 Each step shall begin with the cross-lane equalisation (equalise).
+ * @trace HLR-FCS-120, HLR-FCS-123, HLR-FCS-131, HLR-FCS-132, HLR-FCS-134, HLR-FCS-212
  */
 void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
 {
@@ -1378,6 +1496,7 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
     (void)memset(&g, 0, sizeof(g));
     f->cmd.lat = false;
     f->cmd.vert = false;
+    equalise(f, in);
     upload(f, in);
     fms_fault(f, FMS_FLT_NAV_RANGE, 0u, !finite);
     if (!finite) {
@@ -1416,8 +1535,8 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
             f->gate_timer = 0u;
             f->lim_timer = 0u;
             f->phi_prev = 0.0f;
-            f->flt.active = (uint16_t)(f->flt.active & (uint16_t)~((1u << FMS_FLT_UNSTABLE) |
-                                                                   (1u << FMS_FLT_GA_LIMIT)));
+            f->flt.active = f->flt.active & ~(((azos_u32)1u << FMS_FLT_UNSTABLE) |
+                                              ((azos_u32)1u << FMS_FLT_GA_LIMIT));
             f->phase = (uint8_t)(in->on_ground ? FMS_TAKEOFF : FMS_CLIMB);
         }
         if (f->loaded) {
@@ -1457,7 +1576,10 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
  * @llr LLR-FCS-FMS-054 It shall then apply the step's outputs: engage and drop the autopilot
  *      modes it gives, start the AP DISCONNECT annunciation when asked, and engage position hold
  *      at the point it gives.
- * @trace HLR-FCS-120, HLR-FCS-121, HLR-FCS-122, HLR-FCS-123, HLR-FCS-133
+ * @llr LLR-FCS-FMS-071 The FMS process shall take, for equalisation, the active route upload
+ *      number and CRC, active waypoint and mission phase of every other operating lane whose
+ *      command message is fresh.
+ * @trace HLR-FCS-120, HLR-FCS-121, HLR-FCS-122, HLR-FCS-123, HLR-FCS-133, HLR-FCS-212
  */
 void fcs_proc_fms(void *arg)
 {
@@ -1481,6 +1603,15 @@ void fcs_proc_fms(void *arg)
             in.peer_stat[in.n_peer] = p0->rx_sens[j].route_stat;
             in.peer_lane[in.n_peer] = j;
             in.n_peer++;
+        }
+        if (!l->simplex && (j != l->lane) && p0->cmd_fresh[j] &&
+            (p0->rx_cmd[j].state == (uint8_t)LS_OPERATE) && (in.n_eq < FMS_PEERS)) {
+            in.eq_id[in.n_eq] = p0->rx_cmd[j].fms_route_id;
+            in.eq_crc[in.n_eq] = p0->rx_cmd[j].fms_route_crc;
+            in.eq_leg[in.n_eq] = p0->rx_cmd[j].fms_leg;
+            in.eq_phase[in.n_eq] = p0->rx_cmd[j].fms_phase;
+            in.eq_lane[in.n_eq] = j;
+            in.n_eq++;
         }
     }
     in.engaged = (p0->ap & AP_FMS) != 0u;

@@ -13,6 +13,7 @@ public class AzosIG : ModuleRules
 			"CoreUObject",
 			"Engine",
 			"InputCore",
+			"ImageCore",
 			"Sockets",
 			"Networking",
 			"Json",

@@ -274,9 +274,14 @@ typedef struct {
 /**
  * Processor port: the only hardware AZOS uses. The services after ctx are optional (NULL when
  * the processor has no such hardware or the port does not model it).
+ *
+ * Two clocks: exec_clock_us measures execution time (budgets, statistics, slack, loads); on a
+ * processor that runs only AZOS any free-running microsecond clock is that, but on a time-shared
+ * host it must be the processor time of the running thread. tick_age_us measures real time for
+ * the frame deadline.
  */
 typedef struct {
-    azos_u32 (*exec_clock_us)(void *ctx);                   /**< Free-running microsecond clock. */
+    azos_u32 (*exec_clock_us)(void *ctx);                   /**< Execution-time clock, us (wraps). */
     void (*wdg_kick)(void *ctx);                            /**< Service the hardware watchdog. */
     void (*module_reset)(void *ctx, azos_error_t cause);    /**< Request a module reset. */
     azos_u32 (*crit_enter)(void *ctx);                      /**< Disable interrupts, return key. */
@@ -300,6 +305,11 @@ typedef struct {
     azos_u64 (*ref_clock_us)(void *ctx);    /**< Reference clock independent of the tick, us. */
     azos_u32 (*wdg_age_us)(void *ctx);      /**< Time since the last service. */
     azos_u32 (*trap_count)(void *ctx);      /**< Unexpected traps taken since power-up. */
+    /** Real time since the present tick was released (the tick timer's count), us; NULL: the
+        frame deadline is not monitored. */
+    azos_u32 (*tick_age_us)(void *ctx);
+    /** Frame deadline: largest tick age at the end of a tick's work, us (0: AZOS_TICK_US). */
+    azos_u32 deadline_us;
 } azos_port_t;
 
 /** Run-time statistics of a process. */
@@ -381,6 +391,7 @@ typedef struct {
     azos_error_t error;     /**< Error class. */
     azos_action_t action;   /**< Action applied. */
     azos_u32 detail;        /**< Error-specific detail. */
+    azos_u16 code;          /**< Fault code of the detection point (azos_faults.h). */
 } azos_log_entry_t;
 
 /** Progress of the CBIT tests. Private to AZOS. */
@@ -493,6 +504,7 @@ struct azos {
     azos_u32 util_last_pct10;                               /**< Last minor frame load, 0.1 %. */
     azos_u32 util_max_pct10;                                /**< Largest minor frame load. */
     azos_u32 frame_overruns;                                /**< Frame overruns detected. */
+    azos_u32 deadline_misses;                               /**< Frame deadlines missed. */
     azos_u32 wdg_kicks;                                     /**< Watchdog services. */
     azos_process_stats_t proc[AZOS_MAX_PROCESSES];          /**< Process statistics. */
     azos_partition_state_t part[AZOS_MAX_PARTITIONS];       /**< Partition states. */

@@ -796,23 +796,23 @@
 /**
  * Pilot eye ahead of the reference point.
  *
- * Source: definition. Status: assumed.
+ * ground station AIRCRAFT.EYE. Source: definition. Status: assumed.
  */
-#define IG_EYE_X_M 1.9
+#define IG_EYE_X_M 1.32
 
 /**
  * Right-hand seat.
  *
  * Source: assumed. Status: assumed.
  */
-#define IG_EYE_Y_M 0.45
+#define IG_EYE_Y_M 0.38
 
 /**
  * Above the reference point.
  *
  * body z is down. Source: assumed. Status: assumed.
  */
-#define IG_EYE_Z_M (-0.45)
+#define IG_EYE_Z_M (-0.12)
 
 /**
  * Horizontal field of view, deg.

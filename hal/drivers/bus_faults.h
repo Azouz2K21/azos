@@ -4,14 +4,21 @@
  * @brief Fault codes of the HAL bus drivers (ARINC 429, MIL-STD-1553B, RS-422 and the other buses
  *        of bus_params.h).
  *
- * Code space: HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_SITL_FAULT): group (1-7) in
- * the high byte, index (0-31) in the low byte. Every code, its severity, text, detection, crew
- * alert and maintenance message is defined in faults/hal_bus.ini; change it there and run python
- * tools/gen_faults.py (docs/design/fault-catalogue.md).
+ * Code space: HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_SITL_FAULT): group (source
+ * BP_SRC_*, 0-7) in the high byte, index (0-31) in the low byte. Every code, its severity, text,
+ * detection, crew alert and maintenance message is defined in faults/hal_bus.ini; change it there
+ * and run python tools/gen_faults.py (docs/design/fault-catalogue.md).
  */
 #ifndef BUS_FAULTS_H
 #define BUS_FAULTS_H
 
+/** engine_mon_read called with a NULL output. Detail: engine. */
+#define BP_FLT_NULL_ENG_MON 0x0001u
+/** drivetrain_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_DRIVETRAIN 0x0002u
+#define BP_FLT_NULL_FUEL 0x0003u        /**< fuel_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_MAG 0x0004u         /**< mag_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_ROUTE 0x0005u       /**< route_read called with a NULL output. Detail: 0. */
 #define BP_FLT_A429_PARITY 0x0101u      /**< Word with even parity. Detail: channel << 8 | label. */
 /** Word with the SDI of another installation. Detail: channel << 8 | label. */
 #define BP_FLT_A429_SDI 0x0102u
@@ -41,19 +48,30 @@
 #define BP_FLT_CAN_DLC 0x0206u
 /** Message not refreshed within its timeout (onset). Detail: message index. */
 #define BP_FLT_CAN_TIMEOUT 0x0207u
-/** Controller bus-off (onset). Detail: transmit error count. */
+/** Controller bus-off (onset). Detail: bus << 16 | transmit error count. */
 #define BP_FLT_CAN_BUSOFF 0x0208u
-#define BP_FLT_CAN_OVERRUN 0x0209u      /**< Receive FIFO overrun. Detail: frames lost. */
+/** Receive FIFO overrun. Detail: bus << 16 | frames lost. */
+#define BP_FLT_CAN_OVERRUN 0x0209u
 /** Transmit queue full: a command was not sent. Detail: message index. */
 #define BP_FLT_CAN_TXFULL 0x020Au
 /** Node reports its data invalid (onset). Detail: message index. */
 #define BP_FLT_CAN_STATUS 0x020Bu
-/** Controller error passive (onset). Detail: TEC << 8 | REC. */
+/** Controller error passive (onset). Detail: bus << 16 | TEC << 8 | REC. */
 #define BP_FLT_CAN_PASSIVE 0x020Cu
 /** Alive counter skipped one value: a message was lost, data accepted. Detail: message index. */
 #define BP_FLT_CAN_E2E_LOST 0x020Du
-/** Error frames on the bus (bus error interrupt). Detail: error frames since the last report. */
+/**
+ * Error frames on the bus (bus error interrupt). Detail: bus << 16 | error frames since the last
+ * report.
+ */
 #define BP_FLT_CAN_BUSERR 0x020Eu
+/**
+ * Route segment out of turn or malformed: route assembly restarted. Detail: segment << 8 | expected
+ * segment.
+ */
+#define BP_FLT_CAN_ROUTE 0x020Fu
+/** Route header with more than HAL_ROUTE_MAX waypoints: route not assembled. Detail: count. */
+#define BP_FLT_CAN_ROUTE_LEN 0x0210u
 #define BP_FLT_CCDL_FCS 0x0301u         /**< Frame check sequence wrong. Detail: sending lane. */
 #define BP_FLT_CCDL_ABORT 0x0302u       /**< Frame aborted or too long. Detail: sending lane. */
 /** Frame with the address of another lane. Detail: sending lane << 8 | address. */
@@ -100,12 +118,14 @@
 #define BP_FLT_CB_A429_REFRESH 0x0703u
 /** CBIT: ARINC 429 wrap-around word missing or different. Detail: word received. */
 #define BP_FLT_CB_A429_WRAP 0x0704u
-#define BP_FLT_CB_CAN_PASSIVE 0x0705u   /**< CBIT: CAN error passive. Detail: TEC << 8 | REC. */
-#define BP_FLT_CB_CAN_BUSOFF 0x0706u    /**< CBIT: CAN bus-off. Detail: TEC. */
-#define BP_FLT_CB_CAN_E2E 0x0707u       /**< CBIT: CAN E2E error rate. Detail: errors. */
+/** CBIT: CAN error passive. Detail: bus << 16 | TEC << 8 | REC. */
+#define BP_FLT_CB_CAN_PASSIVE 0x0705u
+#define BP_FLT_CB_CAN_BUSOFF 0x0706u    /**< CBIT: CAN bus-off. Detail: bus << 16 | TEC. */
+/** CBIT: CAN E2E error rate. Detail: bus << 16 | errors. */
+#define BP_FLT_CB_CAN_E2E 0x0707u
 #define BP_FLT_CB_CAN_REFRESH 0x0708u   /**< CBIT: CAN message refresh. Detail: message index. */
-#define BP_FLT_CB_CAN_LOAD 0x0709u      /**< CBIT: CAN bus load. Detail: load %. */
-/** CBIT: CAN self-reception missing or different. Detail: frames echoed. */
+#define BP_FLT_CB_CAN_LOAD 0x0709u      /**< CBIT: CAN bus load. Detail: bus << 16 | load %. */
+/** CBIT: CAN self-reception missing or different. Detail: bus << 16 | frames echoed. */
 #define BP_FLT_CB_CAN_WRAP 0x070Au
 /** CBIT: CCDL frame error rate. Detail: partner << 16 | errors. */
 #define BP_FLT_CB_CCDL 0x070Bu
@@ -137,6 +157,13 @@
  * @trace HLR-AZOS-061
  */
 #define BP_FAULTS(X)                                                                               \
+    X(BP_FLT_NULL_ENG_MON, 0x0001u, AZOS_SEV_ADVISORY,                                             \
+      "engine_mon_read called with a NULL output")                                                 \
+    X(BP_FLT_NULL_DRIVETRAIN, 0x0002u, AZOS_SEV_ADVISORY,                                          \
+      "drivetrain_read called with a NULL output")                                                 \
+    X(BP_FLT_NULL_FUEL, 0x0003u, AZOS_SEV_ADVISORY, "fuel_read called with a NULL output")         \
+    X(BP_FLT_NULL_MAG, 0x0004u, AZOS_SEV_ADVISORY, "mag_read called with a NULL output")           \
+    X(BP_FLT_NULL_ROUTE, 0x0005u, AZOS_SEV_ADVISORY, "route_read called with a NULL output")       \
     X(BP_FLT_A429_PARITY, 0x0101u, AZOS_SEV_ADVISORY, "Word with even parity")                     \
     X(BP_FLT_A429_SDI, 0x0102u, AZOS_SEV_ADVISORY, "Word with the SDI of another installation")    \
     X(BP_FLT_A429_SSM, 0x0103u, AZOS_SEV_CAUTION, "SSM failure warning or test (onset)")           \
@@ -167,6 +194,10 @@
       "Alive counter skipped one value: a message was lost, data accepted")                        \
     X(BP_FLT_CAN_BUSERR, 0x020Eu, AZOS_SEV_ADVISORY,                                               \
       "Error frames on the bus (bus error interrupt)")                                             \
+    X(BP_FLT_CAN_ROUTE, 0x020Fu, AZOS_SEV_ADVISORY,                                                \
+      "Route segment out of turn or malformed: route assembly restarted")                          \
+    X(BP_FLT_CAN_ROUTE_LEN, 0x0210u, AZOS_SEV_ADVISORY,                                            \
+      "Route header with more than HAL_ROUTE_MAX waypoints: route not assembled")                  \
     X(BP_FLT_CCDL_FCS, 0x0301u, AZOS_SEV_ADVISORY, "Frame check sequence wrong")                   \
     X(BP_FLT_CCDL_ABORT, 0x0302u, AZOS_SEV_ADVISORY, "Frame aborted or too long")                  \
     X(BP_FLT_CCDL_ADDR, 0x0303u, AZOS_SEV_ADVISORY, "Frame with the address of another lane")      \

@@ -51,7 +51,9 @@ Start of Frame arrived within the last 1.0 s.
   from the origin's elevation. Mapping to latitude and longitude: azimuthal-equidistant
   projection about the origin on a sphere of the Gaussian radius of curvature there, exactly as
   `groundstation/js/geo.js` (`toGeo`). Default origin: 52.0 N, 5.0 E, 0 m (geo.js
-  `DEFAULT_ORIGIN`); set with `ig origin`.
+  `DEFAULT_ORIGIN`). The IG's origin follows the simulator's geo-reference: every `geo origin`
+  (from the ground station, a scenario's `geo` line or the command line) that changes the place
+  moves it there too. `ig origin` sets another one, kept until the geo origin changes again.
 - **Altitude**: metres above mean sea level = origin elevation + simulator altitude.
 - **Heading**: true heading = simulator heading + grid convergence, where the grid convergence
   is the true bearing of the simulator's north axis at the aircraft (zero at the origin, about
@@ -189,9 +191,10 @@ Atmosphere Control.
 
 View 0, group 0. View Definition: near 0.05 m, far 300 km, left = -FOV/2, right = +FOV/2 (FOV
 90 deg by default, `ig fov` 20..150); top and bottom are left to the IG (from its window's
-aspect ratio). View Control: Entity 0, eye at x 1.9 m, y 0.45 m, z -0.45 m (right-hand seat)
-and zero angles; the IG uses it in cockpit view, adds the user's head look, and places the
-other views itself from the View Mode component.
+aspect ratio). View Control: Entity 0, eye at x 1.32 m, y 0.38 m, z -0.12 m (right-hand seat,
+the ground station's `AIRCRAFT.EYE`, so the eye sits in the glTF model's cabin) and zero
+angles; the IG uses it in cockpit view, adds the user's head look, and places the other views
+itself from the View Mode component.
 
 ### HAT/HOT Request (24, 32 bytes), 10 Hz
 
@@ -238,7 +241,7 @@ ig view cockpit|chase|orbit|tower|free
 ig fov <deg>
 ig light nav|strobe|landing|search on|off|auto
 ig search <pan deg> <tilt deg>
-ig origin <lat> <lon> <elev m MSL>
+ig origin <lat> <lon> <elev m MSL>     override, until the geo origin changes again
 ig geoid <m>|auto
 ig tower <north m> <east m> <height m above the origin>
 ig date <yyyy-mm-dd>|today

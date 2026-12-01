@@ -7,6 +7,8 @@
  * (receive FIFO, transmit queue, error counters, bus-off, self-reception of the last frame
  * sent), the CCDL UART FIFOs, SPI and I2C controllers (synchronous transfer functions), discrete
  * inputs and outputs, the rotor speed capture register and a free-running microsecond timer.
+ * A lane has two CAN controllers: CAN-A on the actuator bus (MCE channels) and CAN-B on the
+ * engine and airframe bus (EIU, DMU, FQU, MDL).
  * The HAL decodes the wire data into the hal.h structures, checks it (parity, SDI, SSM, CRC,
  * E2E counter, timeouts, plausibility), reports every detected failure with its own fault code
  * (::hal_sitl_bus_fault) and runs the continuous built-in test (CBIT) of the buses and the board.
@@ -80,7 +82,7 @@ typedef struct {
     uint32_t a429_tx[BP_A429_TX_FIFO];               /**< ARINC 429 transmit FIFO. */
     uint8_t a429_tx_head;                            /**< Oldest word to send. */
     uint8_t a429_tx_n;                               /**< Words to send. */
-    hal_sitl_can_hw_t can;                           /**< CAN controller. */
+    hal_sitl_can_hw_t can[BP_CAN_BUSES];             /**< CAN controllers: [BP_CAN_A] actuator bus, [BP_CAN_B] engine and airframe bus. */
     hal_sitl_fifo_t ccdl_tx;                         /**< CCDL UART transmit FIFO. */
     hal_sitl_fifo_t ccdl_rx[HAL_LANES];              /**< CCDL UART receive FIFOs, by sending lane. */
     uint8_t din;                                     /**< Discrete inputs (BP_DIN_*). */
@@ -108,6 +110,8 @@ typedef struct {
     bool tmo;                      /**< Timeout reported (cleared by a new payload). */
     bool invalid;                  /**< Node reports data invalid (reported once). */
     e2e_rx_t e2e;                  /**< End-to-end receiver state. */
+    azos_u16 count;                /**< Payloads accepted since start (wraps). */
+    azos_u8 rejects;               /**< Frames rejected in a row (end-to-end check or length; saturating). */
 } hal_sitl_canmsg_t;
 
 /** Result of one CBIT test. */
@@ -138,8 +142,8 @@ typedef struct {
     uint32_t a429_words[BP_A429_RX_CH];  /**< Words received. */
     uint32_t a429_parity[BP_A429_RX_CH]; /**< Parity errors. */
     uint32_t a429_ssm[BP_A429_RX_CH];    /**< Failure-warning or test SSM words. */
-    uint32_t can_e2e;                    /**< E2E errors. */
-    uint32_t can_bits;                   /**< Bit times of the frames received. */
+    azos_u32 can_e2e[BP_CAN_BUSES];      /**< E2E errors, by bus. */
+    azos_u32 can_bits[BP_CAN_BUSES];     /**< Bit times of the frames received, by bus. */
     uint32_t ccdl[HAL_LANES];            /**< CCDL frame errors, by sending lane. */
     uint32_t imu;                        /**< IMU transfer and checksum failures. */
     uint32_t ain;                        /**< Analogue-input failures. */
@@ -147,43 +151,27 @@ typedef struct {
     uint32_t i2c;                        /**< I2C failures. */
 } hal_sitl_win_t;
 
-/** Decoded signals not yet in hal.h (the lead connects them after merging). */
+/** HAL driver state of one CAN controller. */
 typedef struct {
-    float p_total_pa;              /**< Pitot total pressure, Pa. */
-    float p_static_pa;             /**< Static pressure, Pa. */
-    float tat_c;                   /**< Total air temperature, deg C. */
-    float sat_c;                   /**< Static (outside) air temperature, deg C. */
-    uint8_t probe_dis;             /**< Probe heat discretes (BP_DIS_*). */
-    bool air_raw_ok;               /**< Raw air data valid. */
-    float mag_nt[BP_ADIS_AXES];    /**< Magnetic field, body axes, nT. */
-    float mag_temp_c;              /**< Magnetometer temperature, deg C. */
-    bool mag_ok;                   /**< Magnetometer valid. */
-    float imu_temp_c;              /**< IMU temperature, deg C. */
-    uint16_t imu_diag;             /**< IMU DIAG_STAT. */
-    float act_force[HAL_ACTS];     /**< MCE force-fight level, %. */
-    float act_current[HAL_ACTS];   /**< MCE motor current, A. */
-    float act_temp[HAL_ACTS];      /**< MCE temperature, deg C. */
-    uint16_t act_bit[HAL_ACTS];    /**< MCE BIT word. */
-    uint8_t act_state[HAL_ACTS];   /**< MCE channel state (BP_MCE_*). */
-    float eng_oil_temp[HAL_ENGINES]; /**< Engine oil temperature, deg C. */
-    float eng_vib[HAL_ENGINES];    /**< Engine vibration, in/s. */
-    bool eng_chip[HAL_ENGINES];    /**< Engine chip detector. */
-    float eng_n2[HAL_ENGINES];     /**< Power turbine speed, %. */
-    float eng_ff[HAL_ENGINES];     /**< Fuel flow, kg/h. */
-    float eng_fuel_p[HAL_ENGINES]; /**< Fuel pressure, bar. */
-    float mgb_oil_p;               /**< Main gearbox oil pressure, bar. */
-    float mgb_oil_t;               /**< Main gearbox oil temperature, deg C. */
-    float tgb_oil_t;               /**< Tail gearbox oil temperature, deg C. */
-    float tgb_oil_p;               /**< Tail gearbox oil pressure, bar. */
-    float mgb_vib;                 /**< Main gearbox vibration, in/s. */
-    float tgb_vib;                 /**< Tail gearbox vibration, in/s. */
-    uint8_t chips;                 /**< Gearbox chip detectors (BP_F_CHIP1 MGB, 2 TGB, 3 IGB). */
-    float fuel_kg[HAL_ENGINES];    /**< Fuel quantity per tank, kg. */
-    float fuel_temp;               /**< Fuel temperature, deg C. */
-    uint8_t fuel_low;              /**< Low-level flags (BP_F_CHIP1 tank 1, BP_F_CHIP2 tank 2). */
-    float board_temp_c;            /**< Lane board temperature, deg C. */
-    float lane_current_a;          /**< Lane supply current, A. */
-} hal_sitl_ext_t;
+    azos_u32 ovr;                  /**< Receive overruns already reported. */
+    azos_u32 berr;                 /**< Bus errors already reported. */
+    azos_u32 queued_seen;          /**< Frames queued at the last self-reception check. */
+    can_frame_t last;              /**< Last frame queued. */
+    azos_u32 queued;               /**< Frames queued since start. */
+    azos_u32 echo_seen;            /**< Echo count at the last self-reception check. */
+    azos_u32 tx_bits_seen;         /**< Sent bit times at the last load check. */
+    azos_bool busoff;              /**< Bus-off reported. */
+    azos_bool passive;             /**< Error passive reported. */
+} hal_sitl_candrv_t;
+
+/** Reassembly of the flight-management route from its CAN-B segments. */
+typedef struct {
+    azos_u8 buf[BP_ROUTE_BYTES_MAX]; /**< Serialised route being assembled. */
+    azos_u8 next;                  /**< Segment expected next (0: waiting for the first). */
+    azos_u16 len;                  /**< Serialised length announced by the header (0: not yet known). */
+    hal_route_t route;             /**< Last route assembled completely. */
+    azos_bool have;                /**< A route was assembled and the loader still reports one. */
+} hal_sitl_route_rx_t;
 
 /** HAL bus driver state of one lane. */
 typedef struct {
@@ -191,19 +179,12 @@ typedef struct {
     uint32_t init_us;                          /**< Timer value at initialisation (start-up grace). */
     uint32_t svc_us;                           /**< Timer value of the last service. */
     uint32_t a429_ovr[BP_A429_RX_CH];          /**< Receiver overruns already reported. */
-    uint32_t can_ovr;                          /**< CAN overruns already reported. */
-    uint32_t can_berr;                         /**< CAN bus errors already reported. */
     uint32_t ccdl_ovr[HAL_LANES];              /**< CCDL overruns already reported. */
-    uint32_t can_queued_seen;                  /**< Frames queued at the last wrap-around check. */
     hal_sitl_label_t a429[BA_N];               /**< Labels. */
     hal_sitl_canmsg_t can[BR_N];               /**< Received CAN messages. */
     e2e_tx_t can_tx[BT_N];                     /**< Sent CAN messages. */
-    can_frame_t can_last;                      /**< Last frame queued. */
-    uint32_t can_queued;                       /**< Frames queued since start. */
-    uint32_t can_echo_seen;                    /**< Echo count at the last wrap-around check. */
-    uint32_t can_tx_bits_seen;                 /**< Sent bit times at the last load check. */
-    bool can_busoff;                           /**< Bus-off reported. */
-    bool can_passive;                          /**< Error passive reported. */
+    hal_sitl_candrv_t cand[BP_CAN_BUSES];      /**< CAN controller driver state, by bus. */
+    hal_sitl_route_rx_t route;                 /**< Route reassembly. */
     hdlc_rx_t ccdl[HAL_LANES];                 /**< CCDL deframers, by sending lane. */
     hal_gnss_t gnss;                           /**< Last coherent GNSS fix. */
     uint32_t gnss_us;                          /**< Arrival of its latitude word, us. */
@@ -219,6 +200,10 @@ typedef struct {
     bool exc_bad;                              /**< Excitation fault reported. */
     uint32_t mag_us;                           /**< Time of the last magnetometer read, us. */
     bool mag_bad;                              /**< Magnetometer status fault reported. */
+    azos_f32 mag_nt[BP_ADIS_AXES];             /**< Field of the last good magnetometer frame, nT. */
+    azos_f32 mag_temp_c;                       /**< Its temperature, deg C. */
+    azos_u32 mag_ok_us;                        /**< Time of the last good frame, us. */
+    azos_bool mag_have;                        /**< A good frame was read since start. */
     uint8_t eng_sw[HAL_ENGINES];               /**< Last valid engine switch positions. */
     bool nr_bad;                               /**< Rotor speed signal fault reported. */
     float vbus;                                /**< Last good bus voltage, V. */
@@ -228,6 +213,7 @@ typedef struct {
     uint32_t maint_word;                       /**< Last maintenance word sent. */
     uint32_t maint_us;                         /**< When it was sent, us. */
     uint8_t maint_seq;                         /**< Its sequence counter. */
+    azos_u8 maint_page;                        /**< Page of CBIT results it carried (BP_MAINT_PAGES in turn). */
     uint32_t wrap_word;                        /**< Last word received back from the transmitter. */
     uint32_t wrap_us;                          /**< When it was received, us. */
     hal_sitl_cbit_t cbit[BP_CB_N];             /**< CBIT results. */
@@ -237,12 +223,14 @@ typedef struct {
     uint32_t log_count;                        /**< Records written since start. */
     uint16_t flt_count[BP_FLT_SLOTS];          /**< Detections per code (saturating). */
     uint32_t flt_last_us[BP_FLT_SLOTS];        /**< Time of the last record per code, us. */
-    hal_sitl_ext_t ext;                        /**< Decoded signals not yet in hal.h. */
 } hal_sitl_drv_t;
 
 /** Report a detected failure, recording the detection site. */
 #define HAL_SITL_FAULT(d, hw, code, sev, src, detail) \
     hal_sitl_bus_fault((d), (hw)->time_us, (code), (sev), (src), __FILE__, __func__, (uint16_t)__LINE__, (detail))
+
+/** The same report under the name tools/check_rules.py recognises as a fault report. */
+#define HAL_FAULT_SITL(d, hw, code, sev, src, detail) HAL_SITL_FAULT((d), (hw), (code), (sev), (src), (detail))
 
 void hal_sitl_bus_fault(hal_sitl_drv_t *d, uint32_t t_us, uint16_t code, uint8_t sev, uint8_t src,
                         const char *file, const char *func, uint16_t line, uint32_t detail);
@@ -253,7 +241,7 @@ uint32_t hal_sitl_cbit_period(uint8_t id);
 /* Hardware FIFO access (used by the HAL and by the simulator playing the hardware). */
 bool hal_sitl_a429_rx_push(hal_sitl_hw_t *hw, uint8_t ch, uint32_t word, uint32_t t_us);
 bool hal_sitl_a429_tx_pop(hal_sitl_hw_t *hw, uint32_t *word);
-bool hal_sitl_can_rx_push(hal_sitl_hw_t *hw, const can_frame_t *f, uint32_t t_us);
+bool hal_sitl_can_rx_push(hal_sitl_hw_t *hw, azos_u8 bus, const can_frame_t *f, uint32_t t_us);
 bool hal_sitl_fifo_push(hal_sitl_fifo_t *q, uint8_t b);
 bool hal_sitl_fifo_pop(hal_sitl_fifo_t *q, uint8_t *b);
 

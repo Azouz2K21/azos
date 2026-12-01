@@ -39,7 +39,7 @@ text search over the airborne sources (no qualified tool).
 | 2 | No recursion, direct or indirect | yes for direct calls; calls through function pointers (HAL operations, control-law operations, process entry points) not analysed | script (call graph of direct calls) |
 | 3 | No `goto`, `setjmp`, `longjmp`, `continue` | yes | script |
 | 4 | No `<stdio.h>`, `<stdlib.h>`, variadic functions, `union`, `#pragma` | yes | script |
-| 5 | One `return` per function, at the end | yes, except `azos_port_host_clock_us`, which has one `return` per platform branch of `#if` | script |
+| 5 | One `return` per function, at the end | yes | script |
 | 6 | Every `if` / `else` / loop body in braces | yes | script |
 | 7 | Every `switch` has a `default` | yes (11 of 11) | script |
 | 8 | An `if ... else if` chain ends with `else` (an empty `else` carries a comment) | yes, with one deviation (D1) | script |

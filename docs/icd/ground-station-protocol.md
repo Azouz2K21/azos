@@ -62,6 +62,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
         "dens_alt":400,"sigma":0.962,"microburst":{"n":2739,"e":593,"radius":400,"speed":8}},
  "geo":{"lat":47.4479420,"lon":-122.3102760,"elev":119.10,"name":"KSEA RWY 16L","terrain":true},
  "os":[{"id":"A","state":"RUNNING", ...see "OS view"...}],
+ "bit":{"t":12.3,"lanes":[...],"mce":[...], ...see "BIT view"...},
  "pad":{"backend":"sdl","enabled":true,"connected":true,"active":true,
         "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":""}}
 ```
@@ -108,6 +109,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
   the ground is flat at the origin's elevation). Default: `52.0`, `5.0`, `0`, `AZOS pad`.
 
 - `os`: the AZOS operating system of each lane; see "OS view" below.
+- `bit`: the built-in tests of each lane beyond `os` and `bus_cbit` (flight software PBIT, IBIT
+  and CBIT, FCS faults, MCE BIT); see "BIT view" below.
 - `bus_cbit`: the continuous built-in test results of each lane
   (`docs/icd/avionics-buses.md` section 9). Each test has `id` (0-16), `name`, `period_ms`,
   `last_s` (simulation time of the last run), `runs`, `fails` (runs that failed), `level`
@@ -127,8 +130,12 @@ The order of `signals` is the order of the values in every `frame` message. A si
 
 ```json
 {"type":"bus","t":12.3,"lane":"B",
- "buses":[{"name":"can","kind":"CAN","load":0.4512,"fps":3485.0,"frames":41820,"errors":0,"fault":""}],
- "can":{"tec":0,"rec":0,"bus_off":false,"tx_queue":0},
+ "buses":[{"name":"can","kind":"CAN","load":0.2215,"fps":1920.0,"frames":23040,"errors":0,"fault":""}],
+ "can":[{"name":"CAN-A","kbps":1000,"tec":0,"rec":0,"bus_off":false,"tx_queue":0,"load_design":26.9},
+        {"name":"CAN-B","kbps":500,"tec":0,"rec":0,"bus_off":false,"tx_queue":0,"load_design":43.6}],
+ "msgs":[["adc","242","total pressure","rx",4,-1,"OK",""],
+         ["canb","0A4A0E81","engine data 3, ENG 1","rx",2,1968,"OK",""],
+         ["canb","09720F81","route segment","rx",1,5904,"OK","route 3: 3 waypoints"]],
  "ids":[{"count":1968,"rate":160.0,"f":[12.2969,"can","08DA0801","FC 16 BA E2",4,"servo command 0: position -0.54 ...",0]}],
  "log":[[12.2969,"can","08DA0801","FC 16 BA E2",4,"servo command 0: position -0.54 ...",0]],
  "hal_faults":[{"code":"0x0201","name":"CAN E2E CRC","count":3}],
@@ -137,12 +144,21 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "cbit":{"lane":"B","tests":[...]}}
 ```
 
-- `buses`: one entry per bus of the lane (`ahrs`, `adc`, `ra`, `gnss`, `wrap`, `can`, `ccdl`,
-  `imu`, `ain`, `mag`, `i2c`, `board`, `din`). `load` is the fraction of the bus time used in
+- `buses`: one entry per bus of the lane (`ahrs`, `adc`, `ra`, `gnss`, `wrap`, `can` (CAN-A, the
+  actuator bus), `canb` (CAN-B, the engine and airframe bus), `ccdl`, `imu`, `ain`, `mag`, `i2c`,
+  `board`, `din`). `load` is the fraction of the bus time used in
   the last second. `fps` is frames per second. `frames` and `errors` count since start-up.
   `fault` is the injected fault, or empty.
-- `can`: the lane's CAN controller: transmit and receive error counters, bus-off, frames
-  waiting to be sent.
+- `can`: the lane's two CAN controllers (CAN-A, CAN-B): bit rate, transmit and receive error
+  counters, bus-off, frames waiting to be sent, and the bus's worst-case design load in percent
+  (`docs/icd/avionics-buses.md`, "Bus load").
+- `msgs`: every catalogue label and CAN message instance of the lane as its HAL sees it,
+  `[bus, id, name, direction, age ms, accepted count, status, info]`. `age` is -1 before the
+  first one; `count` is -1 where the HAL does not count (ARINC 429, sent messages). `status`:
+  `OK`, `NONE` (never received), `STALE` (older than its timeout), `SSM` (failure warning or
+  test), `NCD`, `INVALID` (the node's valid flag is clear), `REJECT` (frames rejected by the
+  end-to-end check in a row) or `TX` (sent by the lane). `info`: the maintenance word's page and
+  failure bits, the route assembled (or "no route loaded"), or the reject count.
 - A frame is `[t, bus, id, hex, length, decoded, error]`. `id` is the octal label (ARINC 429),
   8 hex digits (CAN), `<lane> ch<n>` (CCDL), `<addr>:<reg>` (I2C) or `CS<n>` (SPI). `error`
   is 1 for a frame received with an error (parity, error frame, bad FCS).
@@ -212,6 +228,7 @@ The static AZOS tables of every lane, read from its configuration (`sim/os_json.
 
 ```json
 "os":[{"id":"A","state":"RUNNING","time_us":21250000,"major":850,"load":12,"load_max":31,
+  "frame_overruns":0,"deadline_misses":0,
   "sched":{"cur":0,"next":0,"switches":0,"last_major":0},
   "parts":[{"mode":"NORMAL","cpu":11,"cpu_max":24,"restarts":0}],
   "procs":[{"rel":3400,"over":0,"missed":0,"last":12,"max":60,"min":0,"avg":9,"stack":256,
@@ -229,7 +246,10 @@ The static AZOS tables of every lane, read from its configuration (`sim/os_json.
 ```
 
 - `state`: `RUNNING`, `HALTED`, or `BOOT` / `OFF` (no other field then). `load`, `cpu`: share of
-  the last major frame in 0.1 %; `load_max`, `cpu_max`: largest share.
+  the last major frame in 0.1 %; `load_max`, `cpu_max`: largest share. `frame_overruns`: ticks
+  that came while the previous tick's work was running; `deadline_misses`: ticks whose work
+  ended more than the frame deadline (50 ms) after the backplane released them, in real time
+  (HLR-AZOS-070, [os-timing.md](../design/os-timing.md)).
 - `procs[]` follow `os_config.processes`; times in us, stack in bytes; `on`: released.
 - `cbit[]` follow `os_config.cbit`: verdict `NOT_RUN`, `PASS`, `FAIL`, `UNAVAILABLE`; `period`
   in ticks; `cycles` full-coverage cycles and `cycle_us` the time of the last one; `coverage` in
@@ -238,6 +258,65 @@ The static AZOS tables of every lane, read from its configuration (`sim/os_json.
   in non-volatile memory (at most 6; they survive a lane reset and carry only the CRC-16 of the
   function name). `src` = lane << 12 | partition << 8 | process (partition 15: the module,
   process 255: none). Severities: `INFO`, `ADVISORY`, `CAUTION`, `WARNING`, `FATAL`.
+
+### BIT view: `bit_config` (sent on connect)
+
+Names for the BIT tab (`sim/bit_json.c`):
+
+```json
+{"type":"bit_config","fcs_faults":[[1,"PBIT CPU"],[2,"PBIT RAM"],[20,"SENSOR"],[100,"MCE CMD TIMEOUT"]],
+ "pbit_steps":["CPU","RAM","ROM","CONFIG","NVM","WDG","IO","CCDL","SENSORS","DONE"],
+ "ibit_steps":["PRESSURE","STROKE","CHANNELS","ENGAGE","MEMORY","DONE"],
+ "bus_tests":["A429 parity rate","A429 SSM rate","..."]}
+```
+
+- `fcs_faults`: code and name of every FCS fault code the flight software names
+  (`fcs_fault_name`, the names of the maintenance fault log). Codes without a name are left out.
+  FCS fault codes are 16-bit (codes 300 and above exist); codes below 512 are listed.
+- `bus_tests`: the bus CBIT tests by `id`, as in `bus_cbit`.
+
+### BIT view: `bit` in `status`
+
+What the BIT tab needs beyond `os` (kernel CBIT and fault log) and `bus_cbit`. The simulator
+tracks it after every step; counts are since the simulator started.
+
+```json
+"bit":{"t":312.540,"hw_us":312540000,
+ "lanes":[{"id":"A","run":true,"boots":1,
+   "pbit":{"v":"PASS","step":"DONE","fault":0,"runs":1,"fails":0,"t":0.843},
+   "ibit":{"v":"IDLE","step":"PRESSURE","progress":0,"runs":0,"fails":0,"t":null},
+   "cbit":{"runs":24800,"t":312.533},
+   "faults":[{"code":200,"detail":34,"active":true,"logged":true,"n":1,"t":267.629}],
+   "bus":[{"test":4,"code":"0x0706","name":"CBIT CAN bus-off","t_us":311700000,"detail":256}],
+   "kernel":[{"test":7,"code":71,"ram":0,"nvm":1,"t_us":181250000,"detail":1}]}],
+ "mce":[{"act":"fwd","ch":[{"state":"ENGAGED","powered":true,"bits":0,"fails":0,"t_fail":null,"t_run":312.500}]}]}
+```
+
+- `t`: simulation time of the message (s), the clock of every other `t` here; `hw_us`: the
+  lanes' hardware timer (us, 32 bits, wraps), the clock of `bus_cbit[].tests[].last_s` and
+  `bus[].t_us`.
+- `lanes[].run`: the lane is powered and running (otherwise `pbit.v` and `ibit.v` are `---`).
+  `boots`: boots since the simulator started.
+- `pbit`, `ibit`: the flight software's power-up and initiated BIT. `v`: `IDLE`, `RUNNING`,
+  `PASS`, `FAIL`; `step`: the step running or reached (`bit_config`); `fault` (PBIT): the FCS
+  fault code of the first failing check, 0 for none; `progress` (IBIT): %; `runs`: results
+  (PASS or FAIL) seen; `fails`: of them FAIL; `t`: time of the last result, `null` for none.
+- `cbit`: releases of the flight software's CBIT process (partition P2) in this boot, and the
+  time of the last one.
+- `faults`: every FCS fault (16-bit code and detail, as in the maintenance fault log) seen since the
+  simulator started. `active`: now; `logged`: queued for the lane's NVM fault log in this boot;
+  `n`: activations seen; `t`: the last one. A fault set and cleared within one frame counts once,
+  when it is first logged.
+- `bus`: the newest records of the lane's bus driver fault log that come from a CBIT test (at
+  most 8, newest first): `test` (the `bus_cbit` test `id`), `code`, `name`, `t_us`, `detail`.
+- `kernel`: for each AZOS CBIT test (`test` as in `os_config.cbit`) whose fault (`code`,
+  `AZOS_FLT_CBIT_RAM` + `test`) has records in the lane's fault logs: how many in the RAM log
+  (`ram`) and in the NVM log (`nvm`, kept across lane resets), and the newest one's `t_us` (lane
+  time of the boot that wrote it) and `detail`. `os.flog` gives only the newest records of each log.
+- `mce[]`: each actuator's MCE channels, in lane order. `state`: `TEST`, `STANDBY`, `ENGAGED`,
+  `FAILED`, or `OFF` when unpowered; `bits`: the `HAL_MCE_BIT_*` word; `fails`: BIT bits that
+  came on; `t_fail`: the last one; `t_run`: the channel's last status word (its BIT runs
+  continuously).
 
 ### `pad` (30 Hz)
 
@@ -328,6 +407,7 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
 | `fault lane <A\|B\|C> <none\|halt\|hardover\|babble>` | Lane processor fault |
 | `fault os <A\|B\|C> <trap\|cpu> [check]` | AZOS fault: an unexpected trap, or processor known-answer check `check` (1-16, default 1) forced to fail. Both are found by CBIT and end in a module reset; the record stays in the lane's NVM fault log. |
+| `fault os <A\|B\|C> <overrun\|stall> <us>` | AZOS timing fault in the lane's next IMU read (input process), 1 to 1000000 us. `overrun`: keeps the processor busy for `us` of processor time, a budget overrun (`AZOS_FLT_BUDGET`, FCS `OS BUDGET`) when above the 300 us budget. `stall`: waits `us` of real time without the processor; no budget overrun, but a missed frame deadline (`AZOS_FLT_DEADLINE`, FCS `OS DEADLINE`) when above 50 ms. See [os-timing.md](../design/os-timing.md). |
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow\|spool\|bypass1\|bypass2>` | Actuator fault. `jam`: the ram seizes where it is; `slow`: ram rate limited to 0.15 of full stroke per second; `spool`: the primary valve slide jams (main-rotor servos only; the secondary slide takes over); `bypass1`, `bypass2`: that half's bypass valve sticks open (main-rotor servos only). `none` removes them all |
@@ -364,7 +444,7 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `scn run <id>` / `scn stop` / `scn list` | Run a scenario from `scenarios/`; cancel its timed commands; resend the list |
 | `sim reset <ground\|hover\|cruise>` | Restart in a given condition |
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
-| `geo origin <lat_deg> <lon_deg> <elev_m> [name ...]` | Move the origin of the flat world to a point on the Earth (see [Real world](#real-world-geo-reference)). The simulator resets on the ground at the origin, sets the field elevation (`env elev`) to `elev_m`, and loads a terrain grid made for this origin from its terrain folder, if there is one. Refused outside lat -89..89, lon -180..180, elev -500..9000 m |
+| `geo origin <lat_deg> <lon_deg> <elev_m> [name ...]` | Move the origin of the flat world to a point on the Earth (see [Real world](#real-world-geo-reference)). The simulator resets on the ground at the origin, sets the field elevation (`env elev`) to `elev_m`, and loads a terrain grid made for this origin from its terrain folder, if there is one. The IG's origin follows (`docs/icd/cigi-ig.md`). In a scenario file a `geo origin` line is applied before the start, in order with the `env` lines. Refused outside lat -89..89, lon -180..180, elev -500..9000 m |
 | `ig connect <host:port> [local port]` / `ig off` / `ig status` / `ig view\|fov\|light\|search\|origin\|geoid\|tower\|date ...` / `hot [<n> <e>]` | Image generator link (Unreal Engine IG over CIGI 3.3) and the IG's terrain height; see `docs/icd/cigi-ig.md` |
 | `geo terrain <file>` / `geo terrain off` | Load a terrain grid file made for the present origin (refused when it was made for another origin), or go back to flat ground. On the ground, the aircraft is reset onto the new ground |
 | `maint <A\|B\|C> <command>` | Maintenance port command: `status`, `faultlog`, `clearlog`, `ibit`, `rig <fwd\|left\|right\|tail> <-1..1>`, `rig off`, `params` |
@@ -407,7 +487,42 @@ and units, and the `status.geo` field names are stable.
   grid and back.
 
 The ground station also serves `local_config.json` (optional, gitignored, never committed):
-`{"googleMapTilesKey": "<key>"}`. When the file is absent the simulator answers `{}`.
+`{"googleMapTilesKey": "<key>"}`, with the caps of the next section. When the file is absent the
+simulator answers `{}`.
+
+## Google 3D Tiles budget
+
+Google bills the Photorealistic 3D Tiles per request (1,000 free a month, then about $6 per
+1,000). The ground station and the Unreal IG keep one count, so together they stay under the
+caps. Design and the IG's side: [docs/design/google-tiles-budget.md](../design/google-tiles-budget.md).
+
+- Count file: `%LOCALAPPDATA%\AzosIG\google_tiles_usage.json` on Windows;
+  `$XDG_STATE_HOME/azos/google_tiles_usage.json`, or `~/.local/state/azos/google_tiles_usage.json`,
+  elsewhere. `azos_sitl --tile-usage <file>` uses another file (tests); the simulator prints the
+  path at start-up. Format `{"version":1,"days":{"2026-12-01":41},"months":{"2026-12":312}}`:
+  UTC days and months, the newest 62 days and 24 months kept. Written to a temporary file and
+  renamed, retried while another program holds the file; a file that cannot be read as this
+  format is never overwritten.
+- Caps, in `local_config.json`: `googleTilesMonthlyCap` (requests per UTC month, 900 when absent,
+  0 turns Google 3D off) and `googleTilesDailyCap` (requests per UTC day, no daily limit when
+  absent, 0 turns Google 3D off). Whichever is reached first stops the tiles.
+- `GET /api/google-tiles` answers `200` and
+  `{"utcDay":"2026-12-01","utcMonth":"2026-12","day":41,"month":312,"dailyCap":null,"monthlyCap":900,"capNote":"","stored":true,"error":""}`.
+  `dailyCap` is `null` without a daily limit; `capNote` says why a cap in the file was ignored;
+  on an error `stored` is false and `error` says why.
+- `POST /api/google-tiles` with the body `{"delta":n}` (a whole number, 0 to 100000) adds `n` to
+  today and this month and answers the new totals as GET does. `400` for another body, `413`
+  for a body over 1 KiB, `503` when the file cannot be read or written, `405` for other methods.
+- Both answer `403` unless the request comes from this computer: a `Host` header, when there is
+  one, must start with `localhost:` or `127.0.0.1:`, and an `Origin` header with
+  `http://localhost:` or `http://127.0.0.1:`.
+- The ground station counts every request it makes to `tile.googleapis.com`. Before each one it
+  checks the last totals plus what it has not posted yet against both caps; it posts its count
+  at most every 2 s, and with `navigator.sendBeacon` when the page is hidden. At a cap it stops the
+  requests, switches to SATELLITE and names the limit in the World card and the 3D view. When the
+  endpoint does not answer it counts in the browser's local storage
+  (`azos.world.googleTilesUsage`, same caps), says so in the World card, and posts that count when
+  the endpoint answers again.
 
 ## Signals
 

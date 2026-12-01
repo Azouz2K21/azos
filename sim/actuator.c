@@ -13,6 +13,8 @@
 
 #include "actuator.h"
 #include "actuator_params.h"
+#include "bus_icd.h"
+#include "mce_icd.h"
 
 static double clampd(double x, double lo, double hi)
 {
@@ -120,24 +122,62 @@ void act_sys_reset(act_sys_t *s, const double pos[ACT_N])
     }
 }
 
-void act_sys_command(act_sys_t *s, uint8_t lane, const hal_act_cmd_t *cmd, bool discrete, bool powered)
+void act_sys_power(act_sys_t *s, uint8_t lane, bool discrete, bool powered)
 {
     uint8_t a;
     if (lane >= ACT_CH) {
         return;
     }
-    s->cmd[lane] = *cmd;
     s->discrete[lane] = discrete;
     for (a = 0; a < ACT_N; a++) {
         mce_chan_t *c = &s->u[a].ch[lane];
         if (powered && !c->powered) {
             c->powered = true;
             mce_power_up(c);
-            c->last_seq = cmd->mce[a].seq; /* a stale register is not a new command */
+            c->rx_new = false; /* a frame left in the mailbox is not a new command */
+            memset(&c->e2e_rx, 0, sizeof(c->e2e_rx));
+            memset(c->e2e_tx, 0, sizeof(c->e2e_tx));
         } else if (!powered) {
             c->powered = false;
         }
     }
+}
+
+bool act_sys_bus_cmd(act_sys_t *s, uint8_t lane, uint8_t act, const uint8_t *data, uint8_t dlc)
+{
+    mce_chan_t *c;
+    if ((lane >= ACT_CH) || (act >= ACT_N) || (dlc > BP_CAN_DATA_MAX)) {
+        return false;
+    }
+    c = &s->u[act].ch[lane];
+    if (!c->powered || s->u[act].cf[lane].on[MCE_F_HALT] || s->u[act].cf[lane].on[MCE_F_BUS]) {
+        return false;
+    }
+    memcpy(c->rx_data, data, BP_CAN_DATA_MAX);
+    c->rx_dlc = dlc;
+    c->rx_new = true;
+    return true;
+}
+
+bool act_sys_bus_status(act_sys_t *s, uint8_t lane, uint8_t act, uint8_t def, float lvdt, bool lvdt_ok,
+                        uint8_t data[BP_CAN_DATA_MAX])
+{
+    hal_mce_status_t st;
+    mce_chan_t *c;
+    if (!act_sys_status(s, lane, act, &st)) {
+        return false;
+    }
+    c = &s->u[act].ch[lane];
+    if (def == (uint8_t)BC_ACT_STS1) {
+        st.pos = lvdt;
+        mce_icd_sts1_encode(&st, lvdt_ok, data);
+        e2e_protect(&c->e2e_tx[0], bus_can_data_id(def, act, lane), data, bus_can_defs[def].dlc);
+    } else {
+        mce_icd_sts2_encode(&st, data);
+        e2e_protect(&c->e2e_tx[1], bus_can_data_id((uint8_t)BC_ACT_STS2, act, lane), data,
+                    bus_can_defs[BC_ACT_STS2].dlc);
+    }
+    return true;
 }
 
 bool act_sys_status(const act_sys_t *s, uint8_t lane, uint8_t act, hal_mce_status_t *out)

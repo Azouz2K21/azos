@@ -908,6 +908,20 @@
  */
 #define BP_HDLC_WIRE_MAX 528u
 
+/**
+ * Flags per frame.
+ *
+ * opening and closing. Source: assumed. Status: assumed.
+ */
+#define BP_HDLC_FLAGS 2u
+
+/**
+ * Wire bytes per frame byte at worst.
+ *
+ * every byte escaped. Source: assumed. Status: assumed.
+ */
+#define BP_HDLC_STUFF_MAX 2u
+
 /* ---- Bus rates ------------------------------------------------------------------------------- */
 
 /**
@@ -925,11 +939,18 @@
 #define BP_A429_LS_BPS 12500u
 
 /**
- * Lane CAN bus, bit/s.
+ * Lane actuator bus CAN-A (MCE channels only), bit/s.
  *
  * Source: assumed. Status: assumed.
  */
-#define BP_CAN_BPS 1000000u
+#define BP_CAN_A_BPS 1000000u
+
+/**
+ * Lane engine and airframe bus CAN-B (EIU, DMU, FQU, MDL), bit/s.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define BP_CAN_B_BPS 500000u
 
 /**
  * CCDL RS-422 link, bit/s.
@@ -986,6 +1007,20 @@
  * Source: assumed. Status: assumed.
  */
 #define BP_I2C_FRAME_BITS 2u
+
+/**
+ * Each lane sends its sensor and command messages once per minor frame, us.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define BP_CCDL_PERIOD_US 6250u
+
+/**
+ * Design limit of the worst-case load of every bus and link, %.
+ *
+ * Source: design: Design limit of the worst-case load of every bus and link, %. Status: imported.
+ */
+#define BP_BUS_LOAD_MAX_PCT 50u
 
 /* ---- ARINC 429 receivers and transmitter of a lane ------------------------------------------- */
 
@@ -1194,7 +1229,7 @@
 #define BP_L_PT 0242u
 
 /**
- * Static pressure, corrected, BNR, hPa.
+ * Static pressure, uncorrected, BNR, hPa.
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
  */
@@ -1208,32 +1243,34 @@
 #define BP_L_TAT 0211u
 
 /**
- * Static (outside) air temperature, BNR, deg C.
+ * Pitot probe heater current, BNR, A.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
+ * Source: definition. Status: imported.
  */
-#define BP_L_SAT 0213u
+#define BP_L_PITOT_HEAT 0263u
 
 /**
- * Air data discrete word: probe heating.
+ * Air temperature probe heater current, BNR, A.
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
  */
-#define BP_L_ADC_DIS 0270u
+#define BP_L_TAT_HEAT 0264u
 
 /**
  * Pressure significant bits.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
+ * sign in bit 29, data bits 9-28. Source: standard: ARINC 429 receivers and transmitter of a lane.
+ * Status: imported.
  */
-#define BP_PRESS_SIG 16u
+#define BP_PRESS_SIG 20u
 
 /**
  * Pressure resolution, hPa.
  *
- * range 2048. Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
+ * range 2048 hPa; 0.195 Pa. Source: standard: ARINC 429 receivers and transmitter of a lane.
+ * Status: imported.
  */
-#define BP_PRESS_RES 0.03125f
+#define BP_PRESS_RES 0.001953125f
 
 /**
  * Air temperature significant bits.
@@ -1250,6 +1287,20 @@
 #define BP_TEMP_RES 0.25f
 
 /**
+ * Heater current significant bits.
+ *
+ * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
+ */
+#define BP_HEAT_SIG 12u
+
+/**
+ * Heater current resolution, A.
+ *
+ * range 32 A. Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
+ */
+#define BP_HEAT_RES 0.0078125f
+
+/**
  * Pressure interval, us (50 Hz).
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
@@ -1257,39 +1308,18 @@
 #define BP_PRESS_PERIOD_US 20000u
 
 /**
- * Temperature and discrete word interval, us (5 Hz).
+ * Air temperature interval, us (10 Hz).
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
  */
-#define BP_TEMP_PERIOD_US 200000u
+#define BP_TEMP_PERIOD_US 100000u
 
 /**
- * Discrete word bit (ARINC bit 11): pitot heater on.
- *
- * Source: standard: ARINC bit 11. Status: imported.
- */
-#define BP_DIS_PITOT_HEAT 0x01u
-
-/**
- * Discrete word bit (ARINC bit 12): pitot heater failed.
- *
- * Source: standard: ARINC bit 12. Status: imported.
- */
-#define BP_DIS_PITOT_FAIL 0x02u
-
-/**
- * Discrete word bit (ARINC bit 13): TAT probe heater failed.
- *
- * Source: standard: ARINC bit 13. Status: imported.
- */
-#define BP_DIS_TAT_FAIL 0x04u
-
-/**
- * Discrete word data bits used, bits.
+ * Heater current interval, us (5 Hz).
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
  */
-#define BP_DIS_BITS 3u
+#define BP_HEAT_PERIOD_US 200000u
 
 /**
  * Pascal per hectopascal.
@@ -1524,39 +1554,78 @@
 #define BP_COS_LAT0 0.615661475f
 
 /**
- * FCC maintenance word: CBIT summary, discrete.
+ * FCC maintenance word: CBIT result page, discrete.
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
  */
 #define BP_L_MAINT 0350u
 
 /**
- * Maintenance word interval, us (10 Hz).
+ * Maintenance word interval, us.
+ *
+ * 20 Hz: each page at 10 Hz. Source: standard: ARINC 429 receivers and transmitter of a lane.
+ * Status: imported.
+ */
+#define BP_MAINT_PERIOD_US 50000u
+
+/**
+ * Sequence counter in data bits 0-1, mask.
+ *
+ * +1 every word. Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
+ */
+#define BP_MAINT_SEQ_MASK 3u
+
+/**
+ * Page number in data bit 2, bit.
+ *
+ * 0: tests 0-15, 1: tests 16-31. Source: standard: ARINC 429 receivers and transmitter of a lane.
+ * Status: imported.
+ */
+#define BP_MAINT_PAGE_SHIFT 2u
+
+/**
+ * Page number field, mask.
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
  */
-#define BP_MAINT_PERIOD_US 100000u
+#define BP_MAINT_PAGE_MASK 1u
 
 /**
- * Sequence counter in data bits 0-2, mask.
+ * Pages sent in turn.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
+ * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
  */
-#define BP_MAINT_SEQ_MASK 7u
+#define BP_MAINT_PAGES 2u
 
 /**
- * CBIT failure bits from data bit 3, bit.
+ * CBIT failure bits of the page from data bit 3, bit.
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
  */
 #define BP_MAINT_FAIL_SHIFT 3u
 
 /**
- * CBIT failure bits carried (16), mask.
+ * CBIT failure bits per page (16), mask.
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
  */
 #define BP_MAINT_FAIL_MASK 0xFFFFu
+
+/**
+ * CBIT tests per page.
+ *
+ * page p carries tests 16 p .. 16 p + 15. Source: standard: ARINC 429 receivers and transmitter of
+ * a lane. Status: assumed.
+ */
+#define BP_MAINT_PAGE_TESTS 16u
+
+/**
+ * Data bits of the maintenance word, bits.
+ *
+ * sequence, page, 16 results. Source: standard: ARINC 429 receivers and transmitter of a lane.
+ * Status: imported.
+ */
+#define BP_MAINT_DATA_BITS 19u
 
 /**
  * Timeout in transmit intervals.
@@ -1566,12 +1635,47 @@
  */
 #define BP_TMO_PERIODS 3u
 
+/* ---- CAN message catalogue ------------------------------------------------------------------- */
+
+/*
+ * Each lane has two CAN buses, both ARINC 825 one-to-many identifiers (LCC = NOC, LCL = 1, PVT = 0,
+ * RCI = lane), data big-endian, E2E bytes 0-1: CAN-A (BP_CAN_A, 1 Mbit/s): the actuator bus, the
+ * lane channel of each actuator MCE only; CAN-B (BP_CAN_B, 500 kbit/s): the engine and airframe
+ * bus, the engine interface units (EIU), drive-train monitoring unit (DMU), fuel quantity unit
+ * (FQU) and mission data loader (MDL). Worst-case load of each bus from this table:
+ * bus_can_load_pct() (limit BP_BUS_LOAD_MAX_PCT).
+ */
+
+/**
+ * CAN buses per lane.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * assumed.
+ */
+#define BP_CAN_BUSES 2u
+
+/**
+ * Bus index of CAN-A, the actuator bus.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_CAN_A 0u
+
+/**
+ * Bus index of CAN-B, the engine and airframe bus.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_CAN_B 1u
+
 /* ---- CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825 one-to-many identifiers, LCC = NOC, LCL = 1, PVT = 0, RCI = lane, data big-endian, E2E bytes 0-1) ---- */
 
 /**
  * Function code of the flight control computer.
  *
- * ATA 27. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * ATA 27. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: imported.
  */
 #define BP_FID_FCC 27u
@@ -1579,15 +1683,23 @@
 /**
  * Function code of the fuel quantity unit.
  *
- * ATA 28. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * ATA 28. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: imported.
  */
 #define BP_FID_FQU 28u
 
 /**
+ * Function code of the mission data loader.
+ *
+ * ATA 46. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
+ * Status: imported.
+ */
+#define BP_FID_MDL 46u
+
+/**
  * Function code of the drive-train monitoring unit.
  *
- * ATA 63. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * ATA 63. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: imported.
  */
 #define BP_FID_DMU 63u
@@ -1595,7 +1707,7 @@
 /**
  * Function code of the actuator motor control electronics.
  *
- * ATA 67. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * ATA 67. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: imported.
  */
 #define BP_FID_MCE 67u
@@ -1603,7 +1715,7 @@
 /**
  * Function code of the engine interface units.
  *
- * ATA 73. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * ATA 73. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: imported.
  */
 #define BP_FID_EIU 73u
@@ -1611,135 +1723,175 @@
 /**
  * Local bit set: lane buses are never gatewayed.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_CAN_LCL 1u
 
 /**
- * FCC -> MCE: servo position command, + actuator.
+ * CAN-A, FCC -> MCE: servo command (position, engage, reset), + actuator.
  *
- * 0 FWD .. 3 TAIL. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC
+ * 0 FWD .. 3 TAIL. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC
  * 825. Status: imported.
  */
 #define BP_DOC_ACT_CMD 0x200u
 
 /**
- * MCE -> FCC: fast status (LVDT, drive echo, force fight), + actuator.
+ * CAN-A, MCE -> FCC: status 1 (LVDT position, command echo, current), + actuator.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_DOC_ACT_STS1 0x280u
 
 /**
- * MCE -> FCC: slow status (state, current, temperature, BIT), + actuator.
+ * CAN-A, MCE -> FCC: status 2 (discretes, BIT word, state and link), + actuator.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_DOC_ACT_STS2 0x2A0u
 
 /**
- * FCC -> EIU: engine command, + engine (0, 1).
+ * CAN-B, FCC -> EIU: engine command, + engine (0, 1).
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_DOC_ENG_CMD 0x300u
 
 /**
- * EIU -> FCC: N1, TOT, torque, + engine.
+ * CAN-B, EIU -> FCC: N1, TOT, torque, + engine.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_DOC_ENG_DAT1 0x380u
 
 /**
- * EIU -> FCC: oil pressure and temperature, vibration, + engine.
+ * CAN-B, EIU -> FCC: oil pressure and temperature, chip, filter bypass, + engine.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_DOC_ENG_DAT2 0x390u
 
 /**
- * EIU -> FCC: N2, fuel flow, fuel pressure, + engine.
+ * CAN-B, EIU -> FCC: N2, fuel flow, fuel pressure, + engine.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_DOC_ENG_DAT3 0x3A0u
 
 /**
- * DMU -> FCC: gearbox oil pressure and temperatures, chips.
+ * CAN-B, DMU -> FCC: gearbox oil pressure and temperatures, chips.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_DOC_DRV1 0x3C0u
 
 /**
- * DMU -> FCC: gearbox vibration, TGB oil pressure.
+ * CAN-B, DMU -> FCC: rotor 1/rev, n/rev and tail shaft vibration.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_DOC_DRV2 0x3C1u
 
 /**
- * FQU -> FCC: fuel quantity per tank, fuel temperature.
+ * CAN-B, DMU -> FCC: main gearbox input torque.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
-#define BP_DOC_FUEL 0x3D0u
+#define BP_DOC_DRV3 0x3C2u
+
+/**
+ * CAN-B, FQU -> FCC: fuel quantity of the three tanks.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * assumed.
+ */
+#define BP_DOC_FUEL1 0x3D0u
+
+/**
+ * CAN-B, FQU -> FCC: low-level, boost and transfer pump switches.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * assumed.
+ */
+#define BP_DOC_FUEL2 0x3D1u
+
+/**
+ * CAN-B, MDL -> FCC: flight-management route, one segment per frame.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * assumed.
+ */
+#define BP_DOC_ROUTE 0x3E0u
 
 /**
  * Commands: CRC, counter/flags, one 16-bit field.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_DLC_CMD 4u
 
 /**
+ * Data: CRC, counter/flags, two 16-bit fields.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_DLC_SHORT 6u
+
+/**
  * Data: CRC, counter/flags, three 16-bit fields.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
- * imported.
+ * or a route segment. Source: standard: CAN message catalogue Each lane has two CAN buses, both
+ * ARINC 825. Status: imported.
  */
 #define BP_DLC_FULL 8u
 
 /**
  * Commands: once per minor frame, us (160 Hz).
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_CMD_PERIOD_US 6250u
 
 /**
- * MCE fast status, us (400 Hz).
+ * MCE statuses 1 and 2: once per minor frame, us (160 Hz).
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_ACT_STS1_PERIOD_US 2500u
+#define BP_ACT_STS_PERIOD_US 6250u
 
 /**
- * MCE slow status, us (50 Hz).
+ * MCE status 1 is sent this long after each command is received, us.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_ACT_STS2_PERIOD_US 20000u
+#define BP_ACT_STS1_DELAY_US 2500u
+
+/**
+ * MCE status 2 is sent this long after each command is received, us.
+ *
+ * both arrive before the next input tick of the lane, 3.75 ms after its output tick. Source:
+ * standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status: imported.
+ */
+#define BP_ACT_STS2_DELAY_US 3050u
 
 /**
  * Engine data 1, us (200 Hz).
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_ENG_DAT1_PERIOD_US 5000u
@@ -1747,87 +1899,103 @@
 /**
  * Engine data 2, us (50 Hz).
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_ENG_DAT2_PERIOD_US 20000u
 
 /**
- * Engine data 3, us (100 Hz).
+ * Engine data 3, us.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
- * imported.
+ * 200 Hz: N2 feeds the overspeed protection. Source: standard: CAN message catalogue Each lane has
+ * two CAN buses, both ARINC 825. Status: imported.
  */
-#define BP_ENG_DAT3_PERIOD_US 10000u
+#define BP_ENG_DAT3_PERIOD_US 5000u
 
 /**
- * Drive-train data, us (10 Hz).
+ * Drive-train data 1 to 3, us (10 Hz).
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_DRV_PERIOD_US 100000u
 
 /**
- * Fuel quantity, us (5 Hz).
+ * Fuel data 1 and 2, us (5 Hz).
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_FUEL_PERIOD_US 200000u
 
 /**
- * A node drops a lane's command channel after 3 minor frames, us.
+ * Route segment, us.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * 200 Hz: a 16-waypoint route every 0.29 s. Source: standard: CAN message catalogue Each lane has
+ * two CAN buses, both ARINC 825. Status: imported.
+ */
+#define BP_ROUTE_PERIOD_US 5000u
+
+/**
+ * A node drops a lane command channel after 3 minor frames, us.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_CMD_TMO_US 18750u
 
 /**
- * Servo command: lane requests engagement.
+ * Servo command: lane requests engagement of this channel.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_F_ACT_ENGAGE 0x10u
 
 /**
- * Servo command: reset latched MCE faults.
+ * Servo command: reset latched MCE faults and repeat the self-test.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_F_ACT_RESET 0x20u
 
 /**
- * MCE fast status: channel active.
+ * MCE status 1: LVDT position valid.
  *
- * commands valid. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC
- * 825. Status: imported.
- */
-#define BP_F_ACT_ACTIVE 0x10u
-
-/**
- * MCE fast status: LVDT valid.
- *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_F_ACT_LVDT_OK 0x20u
+#define BP_F_ACT_LVDT_OK 0x10u
 
 /**
- * MCE fast status: a BIT bit is set.
+ * MCE status 2: discretes HAL_MCE_DISC_* in the flag nibble, bit.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_F_ACT_FAULT 0x40u
+#define BP_MCE_DISC_SHIFT 4u
+
+/**
+ * MCE status 2: discrete bits, mask.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_MCE_DISC_MASK 0x0Fu
+
+/**
+ * MCE status 2 link word: channels heard on the intra-actuator link, bits 0-2.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_MCE_XALIVE_MASK 0x07u
 
 /**
  * Engine command: starter.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_F_ENG_STARTER 0x10u
@@ -1835,7 +2003,7 @@
 /**
  * Engine command: igniters.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_F_ENG_IGN 0x20u
@@ -1843,143 +2011,247 @@
 /**
  * Engine command: fuel shut-off valve open.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_F_ENG_VALVE 0x40u
 
 /**
- * Sensor data messages: data valid.
+ * Sensor data messages: data valid; route segment: a route is loaded.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_F_VALID 0x10u
 
 /**
- * Engine data 2: engine chip; DRV1: MGB chip; FUEL: tank 1 low.
+ * Engine data 2: engine chip detector bridged.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
-#define BP_F_CHIP1 0x20u
+#define BP_F_ENG_CHIP 0x20u
 
 /**
- * DRV1: TGB chip; FUEL: tank 2 low.
+ * Engine data 2: fuel filter impending bypass.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
-#define BP_F_CHIP2 0x40u
+#define BP_F_ENG_FILTER 0x40u
 
 /**
- * DRV1: IGB chip.
+ * Engine data 2: monitoring data (oil temperature, chip, filter) valid.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
-#define BP_F_CHIP3 0x80u
+#define BP_F_ENG_MON_VALID 0x80u
 
 /**
- * MCE slow status: channel state in the high nibble of byte 1, bit.
+ * Drive-train data 1: main gearbox chip detector bridged.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * assumed.
+ */
+#define BP_F_MGB_CHIP 0x20u
+
+/**
+ * Drive-train data 1: tail gearbox chip detector bridged.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * assumed.
+ */
+#define BP_F_TGB_CHIP 0x40u
+
+/**
+ * Fuel data 2 switch word: supply tank 1 low level.
+ *
+ * tank 2: << 1. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC
+ * 825. Status: imported.
+ */
+#define BP_FUEL_LOW_BIT 0x0001u
+
+/**
+ * Fuel data 2 switch word: boost pump 1 pressure.
+ *
+ * pump 2: << 1. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC
+ * 825. Status: imported.
+ */
+#define BP_FUEL_BOOST_BIT 0x0004u
+
+/**
+ * Fuel data 2 switch word: transfer pump 1 pressure.
+ *
+ * pump 2: << 1. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC
+ * 825. Status: imported.
+ */
+#define BP_FUEL_XFER_BIT 0x0010u
+
+/**
+ * Byte holding the segment index.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_MCE_STATE_SHIFT 4u
+#define BP_ROUTE_SEG_BYTE 2u
 
 /**
- * MCE channel state: off.
+ * First route byte of a segment.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_MCE_OFF 0u
+#define BP_ROUTE_DATA_BYTE 3u
 
 /**
- * MCE channel state: standby.
+ * Route bytes per segment.
  *
- * powered, no valid command. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1
- * Mbit/s, ARINC 825. Status: imported.
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * assumed.
  */
-#define BP_MCE_STANDBY 2u
+#define BP_ROUTE_SEG_LEN 5u
 
 /**
- * MCE channel state: active.
+ * Serialised route header: id, n, elev, bytes.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_MCE_ACTIVE 3u
+#define BP_ROUTE_HDR_BYTES 9u
 
 /**
- * MCE channel state: failed.
+ * Serialised waypoint: n, e, alt, spd, type, bytes.
  *
- * latched. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_ROUTE_WPT_BYTES 17u
+
+/**
+ * Serialised CRC, bytes.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_ROUTE_CRC_BYTES 4u
+
+/**
+ * Longest serialised route.
+ *
+ * HAL_ROUTE_MAX waypoints. Source: standard: CAN message catalogue Each lane has two CAN buses,
+ * both ARINC 825. Status: assumed.
+ */
+#define BP_ROUTE_BYTES_MAX 285u
+
+/**
+ * Segments of the longest route.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * assumed.
+ */
+#define BP_ROUTE_SEGS_MAX 57u
+
+/**
+ * Offset of the waypoint count in the serialised route.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_ROUTE_N_BYTE 4u
+
+/**
+ * Offset of the elevation.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_ROUTE_ELEV_BYTE 5u
+
+/**
+ * Bytes of a 32-bit value, bytes.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_U32_BYTES 4u
+
+/**
+ * MCE status 2 link word: channel state HAL_MCE_ST_* in bits 8-9, bit.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_MCE_STATE_SHIFT 8u
+
+/**
+ * MCE status 2 link word: state field, mask.
+ *
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * imported.
+ */
+#define BP_MCE_STATE_MASK 3u
+
+/**
+ * MCE status 2: HAL_MCE_BIT_* bits carried, mask.
+ *
+ * bits 0-15. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: imported.
  */
-#define BP_MCE_FAILED 4u
+#define BP_MCE_BIT_MASK 0xFFFFu
 
 /**
- * MCE BIT word: LVDT failure.
+ * An MCE rejects a decoded position command beyond this, normalised.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
- * imported.
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
+ * assumed.
  */
-#define BP_MCE_BIT_LVDT 0x0001u
+#define BP_MCE_CMD_RANGE 1.05f
 
 /**
- * MCE BIT word: motor driver failure.
+ * MCE field index: position.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
- * imported.
+ * command, status 1 LVDT. Source: standard: CAN message catalogue Each lane has two CAN buses, both
+ * ARINC 825. Status: imported.
  */
-#define BP_MCE_BIT_DRIVER 0x0002u
+#define BP_MCE_F_POS 0u
 
 /**
- * MCE BIT word: over-temperature.
+ * MCE field index: status 1 command echo.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_MCE_BIT_OVERTEMP 0x0004u
+#define BP_MCE_F_CMD 1u
 
 /**
- * MCE BIT word: over-current.
+ * MCE field index: status 2 current.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_MCE_BIT_OVERCUR 0x0008u
+#define BP_MCE_F_CUR 2u
 
 /**
- * MCE BIT word: command timeout.
+ * MCE field index: status 2 BIT word.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_MCE_BIT_CMD_TMO 0x0010u
+#define BP_MCE_F_BIT 0u
 
 /**
- * MCE BIT word: command E2E check failed.
+ * MCE field index: status 2 link word.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
-#define BP_MCE_BIT_E2E 0x0020u
-
-/**
- * MCE BIT word: force-fight limit exceeded.
- *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
- * imported.
- */
-#define BP_MCE_BIT_FORCE 0x0040u
+#define BP_MCE_F_LINK 1u
 
 /**
  * Largest number of 16-bit fields in a message, count.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_CAN_FIELDS_MAX 3u
@@ -1987,47 +2259,71 @@
 /**
  * Bytes per field, bytes.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_CAN_FIELD_BYTES 2u
 
 /**
- * Servo position and drive echo LSB.
+ * Fields of a command.
  *
- * int16, 1 / 32767. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC
+ * BP_DLC_CMD. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
+ * Status: imported.
+ */
+#define BP_NF_CMD 1u
+
+/**
+ * Fields of a short data message.
+ *
+ * BP_DLC_SHORT. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC
+ * 825. Status: assumed.
+ */
+#define BP_NF_SHORT 2u
+
+/**
+ * Fields of a full data message.
+ *
+ * BP_DLC_FULL. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
+ * Status: assumed.
+ */
+#define BP_NF_FULL 3u
+
+/**
+ * Fields of a route segment.
+ *
+ * bytes, not fields. Source: standard: CAN message catalogue Each lane has two CAN buses, both
+ * ARINC 825. Status: assumed.
+ */
+#define BP_NF_SEGMENT 0u
+
+/**
+ * Servo position and command echo LSB.
+ *
+ * int16, 1 / 32767. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC
  * 825. Status: assumed.
  */
 #define BP_SCALE_POS 3.05185095e-5f
 
 /**
- * Force-fight level LSB, % of the stall force.
+ * MCE coil or winding current LSB, A.
  *
- * int16. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
- * imported.
+ * int16. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
+ * Status: imported.
  */
-#define BP_SCALE_FORCE 0.01f
-
-/**
- * Motor current LSB, A.
- *
- * int16. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
- * imported.
- */
-#define BP_SCALE_CUR 0.01f
+#define BP_SCALE_CUR 0.001f
 
 /**
  * Temperature LSB, deg C.
  *
- * int16. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
- * imported.
+ * int16. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
+ * Status: imported.
  */
 #define BP_SCALE_TEMP 0.1f
 
 /**
- * BIT word: unsigned bits.
+ * Bit word: unsigned bits.
  *
- * uint16. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * uint16. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: assumed.
  */
 #define BP_SCALE_BITW 1.0f
@@ -2035,15 +2331,15 @@
 /**
  * Fuel flow demand LSB, fraction of maximum.
  *
- * uint16, 1 / 65535. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC
- * 825. Status: imported.
+ * uint16, 1 / 65535. Source: standard: CAN message catalogue Each lane has two CAN buses, both
+ * ARINC 825. Status: imported.
  */
 #define BP_SCALE_WF 1.52590219e-5f
 
 /**
  * N1, N2, torque LSB, %.
  *
- * uint16 / int16. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC
+ * uint16 / int16. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC
  * 825. Status: imported.
  */
 #define BP_SCALE_PCT 0.01f
@@ -2051,7 +2347,7 @@
 /**
  * Oil and fuel pressure LSB, bar.
  *
- * uint16. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * uint16. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: imported.
  */
 #define BP_SCALE_PRESS 0.01f
@@ -2059,7 +2355,7 @@
 /**
  * Vibration LSB, in/s peak.
  *
- * uint16. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * uint16. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: imported.
  */
 #define BP_SCALE_VIB 0.001f
@@ -2067,7 +2363,7 @@
 /**
  * Fuel flow LSB, kg/h.
  *
- * uint16. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * uint16. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: imported.
  */
 #define BP_SCALE_FF 0.1f
@@ -2075,7 +2371,7 @@
 /**
  * Fuel quantity LSB, kg.
  *
- * uint16. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825.
+ * uint16. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
  * Status: imported.
  */
 #define BP_SCALE_QTY 0.1f
@@ -2083,7 +2379,7 @@
 /**
  * Largest int16 code.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_I16_MAX 32767.0f
@@ -2091,7 +2387,7 @@
 /**
  * Smallest int16 code.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_I16_MIN (-32768.0f)
@@ -2099,7 +2395,7 @@
 /**
  * Largest uint16 code.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_U16_MAX 65535.0f
@@ -2107,7 +2403,7 @@
 /**
  * 2^16, for sign extension.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_U16_RANGE 65536
@@ -2115,23 +2411,23 @@
 /**
  * Sign bit of a 16-bit field.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_I16_SIGN 0x8000u
 
 /**
- * Messages received by a lane: 4 + 4 MCE, 3 x 2 EIU, 2 DMU, 1 FQU.
+ * Messages received by a lane: 4 + 4 MCE, 3 x 2 EIU, 3 DMU, 2 FQU, 1 MDL.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
-#define BP_CAN_RX_N 17u
+#define BP_CAN_RX_N 20u
 
 /**
  * Messages sent by a lane: 4 servo and 2 engine commands.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_CAN_TX_N 6u
@@ -2139,15 +2435,15 @@
 /**
  * Message definitions.
  *
- * each with its instances. Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s,
- * ARINC 825. Status: assumed.
+ * each with its instances. Source: standard: CAN message catalogue Each lane has two CAN buses,
+ * both ARINC 825. Status: assumed.
  */
-#define BP_CAN_DEFS 10u
+#define BP_CAN_DEFS 13u
 
 /**
  * CAN controller receive FIFO, frames.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_CAN_RX_FIFO 64u
@@ -2155,7 +2451,7 @@
 /**
  * CAN controller transmit queue, frames.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
  */
 #define BP_CAN_TX_QUEUE 16u
@@ -2163,7 +2459,7 @@
 /**
  * Error count at which a node is error passive.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_CAN_ERR_PASSIVE 128u
@@ -2171,7 +2467,7 @@
 /**
  * Transmit error count at which a node goes bus-off.
  *
- * Source: standard: CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825. Status:
+ * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * assumed.
  */
 #define BP_CAN_ERR_BUSOFF 256u
@@ -2375,6 +2671,48 @@
  * Source: assumed. Status: assumed.
  */
 #define BP_ADIS_DIAG_MASK 0x00EEu
+
+/**
+ * DIAG_STAT (this unit's status bits 8-13): a gyro outside its input range.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define BP_ADIS_DIAG_GYRO_SAT 0x0100u
+
+/**
+ * DIAG_STAT: an accelerometer outside its input range.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define BP_ADIS_DIAG_ACCL_SAT 0x0200u
+
+/**
+ * DIAG_STAT: sensor temperature outside the operating range.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define BP_ADIS_DIAG_TEMP 0x0400u
+
+/**
+ * DIAG_STAT: internal continuous BIT failed.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define BP_ADIS_DIAG_CBIT 0x0800u
+
+/**
+ * DIAG_STAT: power-on self-test completed.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define BP_ADIS_DIAG_ST_DONE 0x1000u
+
+/**
+ * DIAG_STAT: power-on self-test failed.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define BP_ADIS_DIAG_ST_FAIL 0x2000u
 
 /**
  * Output data interval, us.
@@ -2662,6 +3000,13 @@
  * Source: assumed. Status: assumed.
  */
 #define BP_MAG_PERIOD_US 10000u
+
+/**
+ * mag_read: field valid while its last good frame is at most this old, us.
+ *
+ * 3 reads. Source: assumed. Status: assumed.
+ */
+#define BP_MAG_FRESH_US 30000u
 
 /* ---- I2C devices on the lane board ----------------------------------------------------------- */
 
@@ -3167,7 +3512,7 @@
 #define BP_CB_E2E_MAX 5u
 
 /**
- * CAN bus load above this fails, %.
+ * Measured load of a CAN bus above this fails, %.
  *
  * Source: assumed. Status: assumed.
  */
@@ -3313,6 +3658,20 @@
  */
 #define BP_DETAIL_SSM_SHIFT 12u
 
+/**
+ * Fault and CBIT detail: value in bits 0-15, mask.
+ *
+ * with the bus index above. Source: assumed. Status: assumed.
+ */
+#define BP_DETAIL_LOW_MASK 0xFFFFu
+
+/**
+ * Fault and CBIT detail: CAN bus index (BP_CAN_A, BP_CAN_B) in bits 16-23, bit.
+ *
+ * Source: assumed. Status: assumed.
+ */
+#define BP_DETAIL_BUS_SHIFT 16u
+
 /* ---- HAL bus fault codes: one per detection site --------------------------------------------- */
 
 /*
@@ -3340,6 +3699,13 @@
  * stale, failed or unavailable. Source: assumed. Status: assumed.
  */
 #define BP_SEV_FAULT 2u
+
+/**
+ * Source: HAL interface.
+ *
+ * call with a NULL output. Source: assumed. Status: assumed.
+ */
+#define BP_SRC_HAL 0u
 
 /**
  * Source: ARINC 429 receiver or transmitter.

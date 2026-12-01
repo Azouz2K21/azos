@@ -3,13 +3,15 @@
  * @file fcs_faults.h
  * @brief Fault codes of the flight software (fault log of partition P2).
  *
- * Code space: FCS fault log of partition P2 (fcs_fault_set, NVM fault records): 8-bit codes 1-255.
- * Every code, its severity, text, detection, crew alert and maintenance message is defined in
- * faults/fcs.ini; change it there and run python tools/gen_faults.py
+ * Code space: FCS fault log of partition P2 (fcs_fault_set, NVM fault records): 16-bit codes
+ * 1-65535. Every code, its severity, text, detection, crew alert and maintenance message is defined
+ * in faults/fcs.ini; change it there and run python tools/gen_faults.py
  * (docs/design/fault-catalogue.md).
  */
 #ifndef FCS_FAULTS_H
 #define FCS_FAULTS_H
+
+#include "azos/azos_types.h"
 
 /** Fault codes recorded in the fault log. */
 typedef enum {
@@ -173,8 +175,24 @@ typedef enum {
     FLT_HDG_DISAGREE = 219,
     /** GNSS rejected by the navigation innovation gate. Detail: 0. */
     FLT_NAV_GNSS_REJECT = 220,
-    FLT_NAV_RESET = 221           /**< Navigation filter diverged and was reset. Detail: 0. */
+    FLT_NAV_RESET = 221,          /**< Navigation filter diverged and was reset. Detail: 0. */
+    /** AZOS frame deadline missed in real time. Detail: error class. */
+    FLT_OS_DEADLINE = 230,
+    /* Cross-channel data link messages (fcs_ccdl.c); detail: channel * 16 + sending lane */
+    FLT_CCDL_LENGTH = 300,        /**< CCDL message of the wrong length for its channel. */
+    FLT_CCDL_CRC = 301,           /**< CCDL message CRC-32 wrong. */
+    FLT_CCDL_VERSION = 302,       /**< CCDL message layout version unknown. */
+    FLT_CCDL_TYPE = 303,          /**< CCDL message type not that of its channel. */
+    FLT_CCDL_LANE = 304,          /**< CCDL message lane field not the sending lane. */
+    /** Lanes' FMS state (active route, leg, phase) disagree. Detail: lane bits. */
+    FLT_FMS_DISAGREE = 305
 } fcs_fault_t;
+
+/**
+ * A code of fcs_fault_t as it is stored (fault log entries, NVM fault records): 16 bits, so codes
+ * up to 65535 (code_type in faults/fcs.ini).
+ */
+typedef azos_u16 fcs_fault_code_t;
 
 /**
  * The codes above as X(name, code, severity, text), for tables of names and severities (severity on
@@ -341,6 +359,15 @@ typedef enum {
       "Magnetic heading disagrees with the AHRS heading")                                          \
     X(FLT_NAV_GNSS_REJECT, 220u, AZOS_SEV_ADVISORY,                                                \
       "GNSS rejected by the navigation innovation gate")                                           \
-    X(FLT_NAV_RESET, 221u, AZOS_SEV_CAUTION, "Navigation filter diverged and was reset")
+    X(FLT_NAV_RESET, 221u, AZOS_SEV_CAUTION, "Navigation filter diverged and was reset")           \
+    X(FLT_OS_DEADLINE, 230u, AZOS_SEV_CAUTION, "AZOS frame deadline missed in real time")          \
+    X(FLT_CCDL_LENGTH, 300u, AZOS_SEV_CAUTION,                                                     \
+      "CCDL message of the wrong length for its channel")                                          \
+    X(FLT_CCDL_CRC, 301u, AZOS_SEV_CAUTION, "CCDL message CRC-32 wrong")                           \
+    X(FLT_CCDL_VERSION, 302u, AZOS_SEV_CAUTION, "CCDL message layout version unknown")             \
+    X(FLT_CCDL_TYPE, 303u, AZOS_SEV_CAUTION, "CCDL message type not that of its channel")          \
+    X(FLT_CCDL_LANE, 304u, AZOS_SEV_CAUTION, "CCDL message lane field not the sending lane")       \
+    X(FLT_FMS_DISAGREE, 305u, AZOS_SEV_CAUTION,                                                    \
+      "Lanes' FMS state (active route, leg, phase) disagree")
 
 #endif /* FCS_FAULTS_H */

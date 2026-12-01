@@ -31,6 +31,7 @@ WET_UP_START = 0.6          # surfaces whose normal is above this z get wet
 WET_UP_RAMP = 2.5
 
 GRID = 220                   # node spacing in the material graph (editor only)
+WHITE_TEXTURE = "/Engine/EngineResources/WhiteSquareTexture"  # BaseTexture when a material has none
 
 
 def enum_value(enum_type, *names):
@@ -231,7 +232,59 @@ def build_wet_ground(m):
     g.out(g.mul(rgb, keep), unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
 
+def model_surface(g, wet=True):
+    """The glTF helicopter's metallic-roughness surface (AAzosHelicopter sets the parameters from
+    each glTF material): base colour = Color x BaseTexture x vertex colour; Glow > 0 makes it
+    self-lit (KHR_materials_unlit, light bulbs, displays: emissive = colour x Glow, no diffuse).
+    Returns the opacity (texture alpha x Color alpha)."""
+    color = g.vector("Color", (1.0, 1.0, 1.0))
+    tex = g.node(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name="BaseTexture",
+                 texture=unreal.load_asset(WHITE_TEXTURE), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    vertex = g.node(unreal.MaterialExpressionVertexColor)
+    rgb = g.mul(g.mul(color, tex), vertex)
+    glow = g.scalar("Glow", 0.0)
+    lit = g.one(unreal.MaterialExpressionOneMinus, g.one(unreal.MaterialExpressionSaturate, glow))
+    base = g.mul(rgb, lit)
+    rough = g.scalar("Roughness", 0.5)
+    if wet:
+        wetness = g.scalar("Wetness", 0.0)
+        base = g.mul(base, g.one(unreal.MaterialExpressionOneMinus, g.mul(wetness, g.const(WET_DARKEN))))
+        rough = g.lerp(rough, g.const(WET_ROUGHNESS), wetness)
+    g.out(base, unreal.MaterialProperty.MP_BASE_COLOR)
+    g.out(rough, unreal.MaterialProperty.MP_ROUGHNESS)
+    g.out(g.scalar("Metallic", 0.0), unreal.MaterialProperty.MP_METALLIC)
+    g.out(g.mul(rgb, glow), unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    return g.mul(tex, color, a_out="A", b_out="A")
+
+
+def build_model(m):
+    model_surface(Graph(m))
+
+
+def build_model_two_sided(m):
+    set_props(m, two_sided=True)
+    model_surface(Graph(m))
+
+
+def build_model_masked(m):
+    set_props(m, blend_mode=unreal.BlendMode.BLEND_MASKED, opacity_mask_clip_value=0.5)
+    g = Graph(m)
+    g.out(model_surface(g), unreal.MaterialProperty.MP_OPACITY_MASK)
+
+
+def build_model_glass(m):
+    translucent(m)
+    m.set_editor_property("translucency_lighting_mode", enum_value(
+        unreal.TranslucencyLightingMode, "TLM_SURFACE_PER_PIXEL_LIGHTING", "TLM_SURFACE"))
+    g = Graph(m)
+    g.out(model_surface(g, wet=False), unreal.MaterialProperty.MP_OPACITY)
+
+
 MATERIALS = [
+    ("M_AzosModel", build_model),
+    ("M_AzosModelTwoSided", build_model_two_sided),
+    ("M_AzosModelMasked", build_model_masked),
+    ("M_AzosModelGlass", build_model_glass),
     ("M_AzosPaint", build_paint),
     ("M_AzosGlass", build_glass),
     ("M_AzosEmissive", build_emissive),

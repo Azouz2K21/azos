@@ -20,7 +20,7 @@
 |---|---|---|
 | Kernel interface | `kernel/include/azos/azos.h`, `azos_limits.h`, `azos_types.h` (project types), `azos_faults.h` (fault catalogue), `azos_files.h` (file table) | 5 |
 | Kernel implementation | `kernel/src/azos_core.c`, `azos_hm.c`, `azos_integrity.c`, `azos_partition.c`, `azos_ports.c`, `azos_schedule.c`, `azos_memory.c`, `azos_faults.c`, `azos_cbit.c`, `azos_internal.h` | 10 |
-| Host processor port | `ports/host/azos_port_host.c`, `azos_port_host.h`, `azos_port_types.h` | 3 |
+| Host processor port | `ports/host/azos_port_host.c`, `azos_port_host.h`, `azos_port_host_params.h` (host clock constants and frame deadline), `azos_port_types.h` | 4 |
 | HAL interface | `hal/include/hal.h` | 1 |
 | SITL HAL | `hal/sitl/hal_sitl.c`, `hal_sitl.h`, `hal_sitl_bus.c`, `hal_sitl_bus.h` | 4 |
 | Avionics bus drivers | `hal/drivers/a429.c`, `a429.h`, `bus_icd.c`, `bus_icd.h`, `bus_params.h`, `can.c`, `can.h`, `crc.c`, `crc.h`, `e2e.c`, `e2e.h`, `hdlc.c`, `hdlc.h`, `i2c.c`, `i2c.h`, `spi.c`, `spi.h` | 17 |
@@ -39,9 +39,9 @@ are listed so that a reviewer knows not to change them by hand.
 
 | Item | Path |
 |---|---|
-| Parameter database | `params/*.ini`: `kernel.ini`, `kernel_faults.ini`, `hal_bus.ini`, `fcs_act.ini`, `fcs_cue.ini`, `fcs_drivetrain.ini`, `fcs_envelope.ini`, `fcs_filter.ini`, `fcs_fms.ini`, `fcs_guid.ini`, `fcs_nav.ini` (airborne) and `sim_*.ini` (simulator) |
+| Parameter database | `params/*.ini`: `kernel.ini`, `kernel_faults.ini`, `hal_bus.ini`, `fcs_act.ini`, `fcs_cue.ini`, `fcs_drivetrain.ini`, `fcs_envelope.ini`, `fcs_filter.ini`, `fcs_fms.ini`, `fcs_guid.ini`, `fcs_nav.ini`, `fcs_ccdl.ini`, `fcs_maint.ini`, `port_host.ini` (airborne) and `sim_*.ini` (simulator) |
 | Fault catalogue database | `faults/kernel.ini`, `faults/hal_bus.ini`, `faults/fcs.ini` |
-| Generated from the parameter database | `kernel/include/azos/azos_limits.h`, `azos_fault_params.h`, `hal/drivers/bus_params.h`, `apps/fcs/include/fcs_*_params.h`, `sim/*_params.h`, `sim/devices/dev_params.h`, `tests/unit/params_table.h`, the tables of `docs/design/parameters.md` |
+| Generated from the parameter database | `kernel/include/azos/azos_limits.h`, `azos_fault_params.h`, `ports/host/azos_port_host_params.h`, `hal/drivers/bus_params.h`, `apps/fcs/include/fcs_*_params.h`, `sim/*_params.h`, `sim/devices/dev_params.h`, `tests/unit/params_table.h`, the tables of `docs/design/parameters.md` |
 | Generated from the fault catalogue database | `kernel/include/azos/azos_faults.h`, `hal/drivers/bus_faults.h`, `apps/fcs/include/fcs_faults.h`, `groundstation/js/fault_catalogue.js`, `tests/unit/faults_table.h`, the tables of `docs/design/fault-catalogue.md` |
 
 ### 2.2 Build and verification items
@@ -52,7 +52,7 @@ are listed so that a reviewer knows not to change them by hand.
 | Data item tools | `tools/azos_db.py` (shared), `tools/gen_params.py`, `tools/gen_faults.py` (generators and checks), `tools/import_params.py`, `tools/import_faults.py` (importers of hand-written headers), `tests/tools/test_data_tools.py` (their tests) |
 | Continuous integration | `.github/workflows/ci.yml` |
 | Unit test framework | `tests/ut.c`, `tests/ut.h` |
-| Unit tests | `tests/unit/main.c`, `tests/unit/test_act.c`, `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c`, `tests/unit/test_buses.c`, `tests/unit/test_cigi.c`, `tests/unit/test_cue.c`, `tests/unit/test_drivetrain.c`, `tests/unit/test_fcs.c`, `tests/unit/test_fms.c`, `tests/unit/test_noise.c`, `tests/unit/test_pad.c`, `tests/unit/test_params.c`, `tests/unit/test_terrain.c`; generated tables `tests/unit/params_table.h`, `tests/unit/faults_table.h` |
+| Unit tests | `tests/unit/main.c`, `tests/unit/test_act.c`, `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c`, `tests/unit/test_bit.c`, `tests/unit/test_buses.c`, `tests/unit/test_cigi.c`, `tests/unit/test_cue.c`, `tests/unit/test_drivetrain.c`, `tests/unit/test_fcs.c`, `tests/unit/test_fms.c`, `tests/unit/test_gtiles.c`, `tests/unit/test_noise.c`, `tests/unit/test_pad.c`, `tests/unit/test_params.c`, `tests/unit/test_terrain.c`; generated tables `tests/unit/params_table.h`, `tests/unit/faults_table.h` |
 | Trace tool | `tools/trace.py` |
 | Doxygen configuration | `Doxyfile` |
 | Repository settings | `.gitignore`, `.gitattributes` (line endings), `LICENSE`, `README.md` |
@@ -68,10 +68,10 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 
 | Item | Contents |
 |---|---|
-| `sim/` | helicopter model (`heli.c`), simulation backplane with the three lanes, fault injection and NVM (`world.c`), WebSocket server (`server.c`), OS view messages (`os_json.c`), real-time simulator `azos_sitl` (`sitl_main.c`) |
+| `sim/` | helicopter model (`heli.c`), simulation backplane with the three lanes, fault injection and NVM (`world.c`), text commands (`commands.c`, constants in `commands_params.h`), WebSocket server (`server.c`), OS view messages (`os_json.c`), BIT view messages (`bit_json.c`), Google 3D Tiles request counter shared with the IG (`gtiles.c`), real-time simulator `azos_sitl` (`sitl_main.c`) |
 | `tests/scenarios/` | closed-loop scenario tests, run by `make test`; `case_times.txt` holds run-time estimates that order the parallel run |
 | `tools/run_scenarios.py` | runs the scenario cases in parallel, one process per case (`make scenarios`) |
-| `groundstation/` | browser ground station (test equipment; `js/os.js` is the OS tab, `js/buses.js` the BUS tab); `groundstation/vendor/` holds three.js under its MIT licence |
+| `groundstation/` | browser ground station (test equipment; `js/os.js` is the OS tab, `js/bit.js` the BIT tab, `js/buses.js` the BUS tab); `groundstation/vendor/` holds three.js under its MIT licence |
 | `sim/devices/` | avionics bus device models, fault injection and bus monitor (`buses.c`, `dev_a429.c`, `dev_can.c`, `dev_ccdl.c`, `dev_spi.c`, `dev_i2c.c`, `busmon.c`, `bus_types.h`, `dev_params.h`) |
 | `docs/icd/ground-station-protocol.md` | protocol between `azos_sitl` and the ground station |
 | `docs/icd/avionics-buses.md` | interface control document of the avionics buses (every message between a lane and its sensors, actuators, engines, board devices and the other lanes) |

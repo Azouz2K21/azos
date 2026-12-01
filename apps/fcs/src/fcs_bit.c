@@ -142,7 +142,7 @@ static bool nvm_test(const fcs_lane_t *l)
 static void pbit_fail(fcs_lane_t *l, fcs_fault_t code)
 {
     l->p2.pbit = BIT_FAIL;
-    l->p2.pbit_fault = (uint8_t)code;
+    l->p2.pbit_fault = (azos_u16)code;
     fcs_fault_set(&l->p2, code, l->lane, true);
 }
 

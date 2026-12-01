@@ -2,9 +2,12 @@
  * @file bus_icd.h
  * @brief Message catalogue of the avionics buses (docs/icd/avionics-buses.md) as tables shared by
  *        the HAL and the simulator's device models: every ARINC 429 label a lane receives or
- *        sends, and every CAN message on a lane's CAN bus, with format, scaling and rate.
+ *        sends, and every CAN message on the lane's two CAN buses (CAN-A actuator bus, CAN-B
+ *        engine and airframe bus), with format, scaling, rate and bus. The worst-case load of each
+ *        bus is computed from the same tables: bus_a429_load_pct (each ARINC 429 receiver),
+ *        bus_can_load_pct (CAN-A, CAN-B) and bus_ccdl_load_pct (each lane's CCDL transmitter).
  *
- * Requirements: HLR-HAL-020, HLR-HAL-022, HLR-HAL-024.
+ * Requirements: HLR-HAL-020, HLR-HAL-022, HLR-HAL-024, HLR-HAL-060, HLR-HAL-066.
  */
 #ifndef HAL_BUS_ICD_H
 #define HAL_BUS_ICD_H
@@ -12,7 +15,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "azos/azos_types.h"
 #include "bus_params.h"
+#include "hal.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -21,7 +26,7 @@ extern "C" {
 /** ARINC 429 catalogue entries. */
 enum {
     BA_PITCH = 0, BA_ROLL, BA_THDG,                                    /* AHRS */
-    BA_PALT, BA_CAS, BA_ALTR, BA_PT, BA_PS, BA_TAT, BA_SAT, BA_ADCDIS, /* air data */
+    BA_PALT, BA_CAS, BA_ALTR, BA_PT, BA_PS, BA_TAT, BA_PHEAT, BA_THEAT, /* air data */
     BA_RALT,                                                           /* radar altimeter */
     BA_GLAT, BA_GLATF, BA_GLON, BA_GLONF, BA_GALT, BA_GVNS, BA_GVEW, BA_GVZ, BA_UTC, /* GNSS */
     BA_MAINT,                                                          /* FCC output, wrap-around */
@@ -44,18 +49,25 @@ typedef struct {
 
 /** CAN catalogue entries (each with BP-defined instances). */
 enum {
-    BC_ACT_CMD = 0, BC_ACT_STS1, BC_ACT_STS2, BC_ENG_CMD, BC_ENG_DAT1, BC_ENG_DAT2, BC_ENG_DAT3,
-    BC_DRV1, BC_DRV2, BC_FUEL, BC_N
+    BC_ACT_CMD = 0, BC_ACT_STS1, BC_ACT_STS2,                          /* CAN-A */
+    BC_ENG_CMD, BC_ENG_DAT1, BC_ENG_DAT2, BC_ENG_DAT3, BC_DRV1, BC_DRV2, BC_DRV3, BC_FUEL1, BC_FUEL2,
+    BC_ROUTE,                                                          /* CAN-B */
+    BC_N
 };
 
 /** Received CAN message indices (catalogue order, instances consecutive). */
 enum {
-    BR_ACT_STS1 = 0, BR_ACT_STS2 = 4, BR_ENG_DAT1 = 8, BR_ENG_DAT2 = 10, BR_ENG_DAT3 = 12,
-    BR_DRV1 = 14, BR_DRV2 = 15, BR_FUEL = 16, BR_N = 17
+    BR_ACT_STS1 = 0,
+    BR_ACT_STS2 = BR_ACT_STS1 + HAL_ACTS,
+    BR_ENG_DAT1 = BR_ACT_STS2 + HAL_ACTS,
+    BR_ENG_DAT2 = BR_ENG_DAT1 + HAL_ENGINES,
+    BR_ENG_DAT3 = BR_ENG_DAT2 + HAL_ENGINES,
+    BR_DRV1 = BR_ENG_DAT3 + HAL_ENGINES,
+    BR_DRV2, BR_DRV3, BR_FUEL1, BR_FUEL2, BR_ROUTE, BR_N
 };
 
 /** Sent CAN message indices. */
-enum { BT_ACT_CMD = 0, BT_ENG_CMD = 4, BT_N = 6 };
+enum { BT_ACT_CMD = 0, BT_ENG_CMD = BT_ACT_CMD + HAL_ACTS, BT_N = BT_ENG_CMD + HAL_ENGINES };
 
 /** One 16-bit field of a CAN message. */
 typedef struct {
@@ -77,6 +89,7 @@ typedef struct {
     uint8_t nf;          /**< 16-bit fields at bytes 2-3, 4-5, 6-7. */
     bus_can_field_t f[BP_CAN_FIELDS_MAX]; /**< Fields. */
     const char *name;    /**< Name. */
+    azos_u8 bus;         /**< Bus: BP_CAN_A or BP_CAN_B. */
 } bus_can_def_t;
 
 extern const bus_a429_def_t bus_a429_defs[BA_N];
@@ -92,6 +105,11 @@ bool bus_can_lookup(uint32_t id, uint8_t *def, uint8_t *inst);
 uint32_t bus_can_timeout_us(uint8_t def);
 void bus_can_pack(uint8_t def, const float *v, uint8_t flags, uint8_t *data);
 void bus_can_unpack(uint8_t def, const uint8_t *data, float *v);
+azos_u32 bus_can_bps(azos_u8 bus);
+azos_f32 bus_can_load_pct(azos_u8 bus);
+azos_u32 bus_a429_bps(azos_u8 ch);
+azos_f32 bus_a429_load_pct(azos_u8 ch);
+azos_f32 bus_ccdl_load_pct(const azos_u16 *len, azos_u8 n, azos_u32 period_us);
 
 #ifdef __cplusplus
 }
