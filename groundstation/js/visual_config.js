@@ -23,7 +23,9 @@ export const AIRCRAFT = {
   SKID_FRONT_X: 1.4, // m, contact points ahead of the CG
   SKID_REAR_X: -1.6, // m, behind the CG
   SKID_HALF_TRACK: 1.1, // m, either side
-  EYE: [1.32, 0.12, 0.38], // m, pilot's eye in the right seat (X, Y, Z)
+  // pilot's design eye in the right seat (X, Y, Z), m: 0.76 m above the seat pan, 0.8 m from the
+  // displays, 16 deg down over the glareshield; sim/ig_params.h IG_EYE_* copies it (tools/check_rules.py)
+  EYE: [1.42, 0.18, 0.38],
   COLL_MAX_DEG: 18, // deg, collective blade pitch range (fallback when sim.coll_deg is missing)
   TR_PITCH0_DEG: 7, // deg, tail rotor pitch at centred pedals (fallback)
 };
@@ -54,6 +56,10 @@ export const AIRFRAME = {
   STATION_BIAS: 1.25, // >1: stations denser toward the nose
   LINING_INSET: 0.03, // m, cabin lining inside the skin
   GLASS_OFFSET: 0.004, // m, glass outside the skin
+  GLASS_THICKNESS: 0.008, // m, inner face of the glass this far inside the outer one
+  EDGE_STEPS: 8, // samples per rounded corner of a window or door edge strip (skin to lining)
+  EDGE_TRIM: [0.005, 0.014], // m, trim moulding on the lining along an edge: overlap into the opening, width
+  EDGE_TRIM_LIFT: 0.002, // m, trim this far inside the lining
   // engine and transmission cowling keyframes, same columns as CABIN
   COWL: [
     [0.97, 0.745, 0.73, 0.7, 0.06, 2, 4],
@@ -315,61 +321,169 @@ export const CABIN = {
   // [radius, length, position, pitch rad], limbs are mirrored left / right
   PILOT: {
     EYE_BACK: 0.05, HEAD_R: 0.135, HEAD_POS: [0, 0.11, 0.02],
-    TORSO: [0.17, 0.36, [0, -0.25, 0.08], -0.12],
+    TORSO: [0.17, 0.4, [0, -0.29, 0.04], -0.12],
     LIMBS: [
-      [0.075, 0.38, [0.1, -0.6, -0.18], Math.PI / 2 - 0.1], // thighs
-      [0.06, 0.4, [0.1, -0.78, -0.48], 0.35], // shins
-      [0.055, 0.42, [0.21, -0.3, -0.1], 0.7], // arms
+      [0.075, 0.38, [0.1, -0.66, -0.2], Math.PI / 2 - 0.1], // thighs
+      [0.06, 0.4, [0.1, -0.86, -0.53], 0.5], // shins
+      [0.055, 0.42, [0.21, -0.34, -0.13], 0.7], // arms
     ],
   },
 };
 
-// Cockpit. Panel parts are in the panel's own frame (x right, y up along the tilted panel, z toward
-// the crew); everything else in body axes (X, Y; seats and controls at Z = +-AIRCRAFT.EYE[2]).
+// Cockpit (cockpit.js): an H135-class layout without branding. Body axes (X forward, Y up, Z right,
+// m) unless a part says otherwise; seats and controls repeat at Z = -+AIRCRAFT.EYE[2] (left =
+// copilot, right = pilot). Panel parts are in the panel's own frame: x right, y up along the tilted
+// face, z toward the crew, origin at the panel centre. Console and overhead layouts are fractions
+// of their printed face (fx 0 left .. 1 right, fy 0 top .. 1 bottom), so the printed legends and the
+// 3D knobs and switches use the same numbers.
 export const COCKPIT = {
-  PANEL: { X: 2.16, Y: -0.28, TILT_DEG: -14, SIZE: [1.38, 0.36, 0.05] }, // m; top leans back toward the crew
-  HOOD: { SIZE: [1.42, 0.035, 0.28], Y: 0.195, Z: 0.1, TILT_RAD: 0.08 }, // glareshield, m
-  HOOD_LIP: { SIZE: [1.42, 0.05, 0.02], Y: 0.17, Z: 0.235 }, // m
-  SCREEN: { W: 0.25, H: 0.19, X: 0.4, Y: -0.005, Z: 0.0405, BEZEL: 0.03, BEZEL_DEPTH: 0.02 }, // m; at -X, 0, +X
-  SCREEN_PX: [512, 384], // px, nav and engine display canvases
-  PFD_PX: [640, 480], // px
+  CURVE_SEGMENTS: 5, // per rounded corner of an extruded part
+  BEVEL_SEGMENTS: 2,
+  STUD_SEGMENTS: 10, // around a knob, switch or circuit breaker
   TEX_ANISOTROPY: 4,
   DRAW_INSIDE_MS: 66, // ms, display redraw period with the camera inside
   DRAW_OUTSIDE_MS: 1000, // ms, with the camera outside
-  LAMP_SIZE: [0.06, 0.03, 0.012], // m
-  LAMP_POS: [[0.32, 0.205, 0.24], [0.4, 0.205, 0.24]], // master warning, caution (panel frame, m)
-  LAMP_BLINK_MS: [700, 420], // ms, master warning flash period and on time
-  KEYS: { Y: -0.15, Z: 0.027, SIZE: [1.1, 0.04], COUNT: 16, PX: [512, 64] }, // row of soft keys, m / px
+  LINING_CLEAR: 0.02, // m kept free between a part and the cabin lining
+  FONT: '"Segoe UI", Arial, sans-serif', // printed legends
   COLORS: {
-    panel: 0x24272b, black: 0x0d0e10, metal: 0x2b2e32, grip: 0x141517, boot: 0x101113, seat: 0x2a2f36,
-    seatFrame: 0x3a3e43, console: 0x1d2024, button: 0xa02020,
+    panel: 0x2a2d31, glare: 0x111214, bezel: 0x17191c, key: 0x3c4046, knob: 0x1c1e21, console: 0x272a2e,
+    overhead: 0x2a2d31, switchBase: 0x16181a, switchBat: 0xc4c9ce, cb: 0x121314, cbCollar: 0xd8dcdf,
+    metal: 0x2b2e32, grip: 0x141517, boot: 0x101113, button: 0xa02020, hat: 0x5a5e63, guard: 0xb02a1e,
+    seat: 0x2b2f34, seatShell: 0x3b3e43, rail: 0x6e757b, harness: 0x3a3d40, buckle: 0x80868c, pedal: 0x4b5056,
     mwOn: 0xff2a1a, mwOff: 0x3a0806, mcOn: 0xffb020, mcOff: 0x3a2804,
-    keyFace: '#1c1f23', key: '#3a3f45', keyLed: '#3ee45e', keyLegend: '#8fa0ad',
-    pedestal: '#1b1e22', pedestalWindow: '#0b0c0e', radio: '#3ee45e', legend: '#ffb526',
+    // printed faces (CSS colours)
+    face: '#26292d', faceLine: '#3a3e43', label: '#dfe3e7', labelDim: '#8d969e', lcd: '#070a07', lcdText: '#3ee45e',
+    lcdAmber: '#ffb526', cduText: '#3ee45e', cduCyan: '#3ad7f5', cduWhite: '#e8ecef', keyWell: '#151719',
+    lampFace: '#ffffff', lampText: '#151515',
   },
+  // surface grain of the panel, consoles and seats: seeded value noise, one tile across each part;
+  // SHADE = brightness range of the colour map, SLOPE = height-to-normal gain, NORMAL_SCALE in the material
+  GRAIN: { PX: 256, CELLS: 8, OCTAVES: 4, SEED: 1351, SHADE: [0.84, 1.0], SLOPE: 3, NORMAL_SCALE: 0.45 },
+  ROUGHNESS: { panel: 0.78, glare: 0.95, bezel: 0.5, key: 0.6, knob: 0.45, face: 0.72, seat: 0.95, shell: 0.55, harness: 0.85 },
+  // instrument panel: TILT_DEG = top leaning forward; TOP / WING_BOTTOM / STACK_BOTTOM = edges (panel y,
+  // m); the centre stack (STACK_HALF_W either side) runs down to the console; DEPTH behind the face
+  PANEL: {
+    X: 2.1, Y: -0.22, TILT_DEG: 18, TOP: 0.205, WING_BOTTOM: -0.15, STACK_HALF_W: 0.145, STACK_BOTTOM: -0.35,
+    DEPTH: 0.07, BEVEL: 0.008, SIDE_STEPS: 8,
+  },
+  // glareshield above the panel: from OVERHANG aft of the panel top forward to FRONT_X; brow roll of
+  // radius BROW_R along its aft edge, which curves forward by BROW_CURVE at the sides (m)
+  GLARESHIELD: { OVERHANG: 0.075, FRONT_X: 2.4, THICK: 0.018, BEVEL: 0.006, BROW_R: 0.018, BROW_CURVE: 0.06, STEPS: 12 },
+  // screens: centre in the panel frame, active area w x h (m), bezel type (BEZELS); the canvas size is
+  // DISPLAYS.PX; the standby shows the PFD page
+  SCREENS: {
+    ND: { x: -0.36, y: 0, w: 0.2, h: 0.15, bezel: 'MFD' },
+    ENG: { x: 0, y: 0, w: 0.2, h: 0.15, bezel: 'MFD' },
+    PFD: { x: 0.36, y: 0, w: 0.2, h: 0.15, bezel: 'MFD' },
+    CAS: { x: 0, y: -0.205, w: 0.13, h: 0.0975, bezel: 'SMALL' },
+    STBY: { x: 0.18, y: -0.022, w: 0.066, h: 0.0495, bezel: 'STBY' },
+  },
+  // bezels: margins (m) around the screen, soft KEYS below it and KNOBS at the bottom corners; KEY size
+  // [w, h, d] spread over KEY_SPAN of the screen width, KEY_DROP below the screen; knob radius, height, inset
+  BEZELS: {
+    MFD: { SIDE: 0.022, TOP: 0.018, BOTTOM: 0.036, KEYS: 5, KNOBS: 2 },
+    SMALL: { SIDE: 0.015, TOP: 0.014, BOTTOM: 0.03, KEYS: 4, KNOBS: 1 },
+    STBY: { SIDE: 0.01, TOP: 0.01, BOTTOM: 0.024, KEYS: 0, KNOBS: 1 },
+    DEPTH: 0.016, R: 0.008, BEVEL: 0.003, SCREEN_GAP: 0.0012,
+    KEY: [0.022, 0.01, 0.006], KEY_SPAN: 0.66, KEY_DROP: 0.018, KNOB_R: 0.0085, KNOB_H: 0.012, KNOB_IN: 0.012,
+  },
+  // master warning / caution lamps above the pilot's PFD (panel frame): housing [w, h, d], lens [w, h] (m)
+  LAMPS: { X: 0.36, Y: 0.152, HOUSING: [0.13, 0.034, 0.016], LENS: [0.056, 0.024], GAP: 0.004, PX: [256, 112] },
+  LAMP_BLINK_MS: [700, 420], // ms, master warning flash period and on time
+  // small knobs on the panel wings below the side displays (panel frame x, y)
+  WING_KNOBS: { Y: -0.128, X: [-0.46, -0.36, -0.26, 0.26, 0.46], R: 0.007, H: 0.01 },
+  // engine control strip on the centre stack: printed face [w, h] at y; two rotary switches (OFF /
+  // IDLE / FLT) and two guarded toggles at panel x (m)
+  ENG_STRIP: {
+    Y: -0.318, SIZE: [0.27, 0.06], PX: [512, 114], ROTARY_X: [-0.075, 0.075], ROTARY_R: 0.013, ROTARY_H: 0.014,
+    POINTER: [0.004, 0.022, 0.006], TOGGLE_X: [-0.014, 0.014], GUARD: [0.014, 0.022, 0.012],
+  },
+  // centre console: side profile (X, Y) from the stack down to the floor, HALF_W either side; the
+  // printed face (FACE_W wide) runs from FACE[0] (front, top) to FACE[1] (aft, low)
+  CONSOLE: {
+    FACE: [[1.985, -0.555], [1.72, -0.7]], FRONT_X: 2.06, HALF_W: 0.09, BEVEL: 0.006, FACE_W: 0.164, PX: [384, 704],
+    // radio control panel: two frequency windows [w, h] and two dual knobs
+    RADIO: { FY: [0, 0.25], WINDOWS_FX: [0.08, 0.52], WINDOW: [0.4, 0.36], KNOBS_FX: [0.14, 0.86], KNOB_FY: 0.75 },
+    SPAN_FX: [0.12, 0.88], // key grids and knob rows spread between these face fractions
+    // FMS control and display unit: screen [w, h] SCREEN_FY below the section top, line select keys
+    // LSK_FX either side of it, key grid
+    CDU: {
+      FY: [0.25, 0.77], SCREEN: [0.62, 0.36], SCREEN_FY: 0.05, LSK_FX: 0.07, LSK_ROWS: 4, KEY_COLS: 6, KEY_ROWS: 4, GRID_FY: [0.52, 0.96],
+      KEY: [0.017, 0.012, 0.005], LSK: [0.013, 0.01, 0.005],
+      LINES: [' ACTIVE FPL     1/2', 'KSEA          H1', ' DTK 160   DIS 2.4', 'WPT1         ----', '<DIRECT     PERF>'],
+    },
+    // audio panel: receiver volume knobs and transmitter selector keys
+    AUDIO: { FY: [0.77, 1], KNOBS: 5, KNOB_FY: 0.4, KEYS: 4, KEY_FY: 0.78 },
+    KNOB: { R: 0.009, H: 0.012, R_OUTER: 0.013, H_OUTER: 0.006 },
+  },
+  // overhead console under the roof: bottom face from BOTTOM[0] (front) to BOTTOM[1] (aft), top
+  // following the roof lining, front face raked forward by FRONT_RAKE; HALF_W either side; the printed
+  // face is PX (portrait, aft end at the top, so it reads right to a pilot looking up)
+  OVERHEAD: {
+    BOTTOM: [[1.42, 0.6], [0.7, 0.625]], HALF_W: 0.14, BEVEL: 0.006, FRONT_RAKE: 0.04, ROOF_STEPS: 10, PX: [336, 896],
+    // switch rows near the front (fy), five toggles each at SWITCH_FX, their title and legends
+    SWITCH_ROWS: [
+      { FY: 0.66, TITLE: 'ELECTRICAL', LABELS: ['BAT', 'GEN 1', 'GEN 2', 'EPU', 'BUS TIE'] },
+      { FY: 0.78, TITLE: 'FUEL / ANTI-ICE', LABELS: ['FUEL 1', 'FUEL 2', 'XFEED', 'PITOT', 'HTR'] },
+      { FY: 0.9, TITLE: 'EXTERNAL LIGHTS', LABELS: ['NAV', 'ACOL', 'STROBE', 'LDG', 'CABIN'] },
+    ],
+    SWITCH_FX: [0.14, 0.32, 0.5, 0.68, 0.86],
+    SWITCH: { BASE_R: 0.0065, BASE_H: 0.004, BAT_R: 0.0028, BAT_LENGTH: 0.018, BAT_TILT_RAD: 0.35 },
+    // circuit-breaker rows (fy) in the aft part, CB_PER_ROW between CB_FX, with group legends
+    CB_ROWS: [0.08, 0.16, 0.24, 0.32, 0.4, 0.48], CB_PER_ROW: 8, CB_FX: [0.1, 0.9],
+    CB: { R: 0.0045, H: 0.007, COLLAR_R: 0.0062, COLLAR_H: 0.002 },
+    CB_LABELS: ['ENG', 'FCS', 'AVIONICS', 'ELEC', 'LIGHTS', 'MISC'],
+  },
+  // seats: SRP = seat reference point (where back and pan meet), seat frame there (x right, y up, z
+  // aft); PAN and BACK cushions (width, depth or height, thickness, corner radius), BOLSTER strips on
+  // their sides, HEAD rest on two posts, SHELL behind, BASE down to the floor, RAILS on the floor
+  SEAT: {
+    SRP: { X: 1.3, Y: -0.58 },
+    PAN: { W: 0.44, D: 0.44, T: 0.075, R: 0.05, TILT_RAD: 0.1 },
+    BACK: { W: 0.44, H: 0.6, T: 0.075, R: 0.05, RECLINE_RAD: 0.22 },
+    BOLSTER: { W: 0.05, T: 0.035, BACK_H: 0.46, PAN_D: 0.36 },
+    HEAD: { W: 0.26, H: 0.16, T: 0.08, R: 0.04, GAP: 0.05, POST_R: 0.008, POST_X: 0.07 },
+    SHELL: { MARGIN: 0.01, T: 0.022 },
+    BASE: { W_FRAC: 0.8, D_FRAC: 0.8 },
+    RAILS: { X: 0.15, SIZE: [0.03, 0.02, 0.62] },
+  },
+  // five-point harness: strap width, samples along each strap, lift above the cushions; buckle disc
+  // (radius, thickness) on the pan at BUCKLE_Z (seat frame); shoulder straps at -+SHOULDER_X, lap belts
+  // from -+LAP_X
+  HARNESS: { W: 0.045, SAMPLES: 24, LIFT: 0.007, BUCKLE_R: 0.03, BUCKLE_T: 0.012, BUCKLE_Z: -0.3, SHOULDER_X: 0.075, LAP_X: 0.21 },
   // cyclic: pivot at the floor; stick deflects MAX_DEG either way at full input
   CYCLIC: {
-    X: 1.66, Y: -0.88, LENGTH: 0.5, R: [0.014, 0.018], RAKE_RAD: 0.12, MAX_DEG: 11, BOOT_R: 0.06,
-    GRIP: { R: 0.022, LENGTH: 0.1, POS: [0, 0.54, 0.03], RAKE_RAD: 0.2 },
-    BUTTON: { R: 0.008, H: 0.01, POS: [0, 0.62, 0.04] },
+    X: 1.8, Y: -0.88, LENGTH: 0.5, R: [0.014, 0.018], RAKE_RAD: 0.14, MAX_DEG: 11, BOOT_R: 0.06,
+    GRIP: { R: 0.022, LENGTH: 0.1, POS: [0, 0.54, 0.035], RAKE_RAD: 0.22 },
+    BUTTON: { R: 0.008, H: 0.01, POS: [0, 0.625, 0.045] }, // red push button on top
+    HAT: { R: 0.006, H: 0.012, POS: [0.013, 0.615, 0.03] }, // trim hat
+    TRIGGER: { SIZE: [0.012, 0.03, 0.01], POS: [0, 0.55, 0.0] },
   },
-  // collective: pivot behind, lever forward at the pilot's left (INBOARD from the seat centre line)
+  // collective: pivot behind, lever forward at the pilot's left (INBOARD from the seat centre line);
+  // HEAD switch box with SWITCHES [x, z from the head's forward end] on top, GRIP sleeve between AT[0]
+  // and AT[1] from the pivot (m)
   COLLECTIVE: {
-    X: 1.0, Y: -0.74, INBOARD: -0.29, LENGTH: 0.6, R: 0.016, BASE_DEG: 6, RANGE_DEG: 17,
-    HEAD: [0.06, 0.06, 0.12], TWIST: { R: 0.024, LENGTH: 0.06, AT: [0.42, 0.5] }, // m from the pivot
+    X: 1.1, Y: -0.68, INBOARD: -0.255, LENGTH: 0.6, R: 0.016, BASE_DEG: 6, RANGE_DEG: 17,
+    HEAD: [0.055, 0.07, 0.11], SWITCHES: [[-0.015, 0.03], [0.015, 0.03], [0, 0.06], [0, 0.085]], SWITCH: { R: 0.006, H: 0.012 },
+    GRIP: { R: 0.021, AT: [0.4, 0.53] },
   },
   // pedals swing about a lateral hinge PIVOT_DROP below the pad; TRAVEL = pad travel at full pedal (m)
-  PEDALS: { X: 2.36, Y: -0.8, SPREAD: 0.12, TRAVEL: 0.06, RAKE_RAD: -0.35, SIZE: [0.09, 0.14, 0.02], PIVOT_DROP: 0.17, ARM_R: 0.012 },
-  SEAT: {
-    PAN: { X: 1.22, Y: -0.64, SIZE: [0.46, 0.09, 0.46] }, BACK: { X: 0.97, Y: -0.28, SIZE: [0.46, 0.66, 0.09] },
-    HEAD: { X: 0.9, Y: 0.13, SIZE: [0.26, 0.18, 0.09] }, LEG: { X: 1.2, Y: -0.79, SIZE: [0.4, 0.22, 0.38] }, RAKE_RAD: 0.2,
-  },
-  PEDESTAL: { X: 1.85, Y: -0.68, SIZE: [0.26, 0.44, 0.7], RAKE_RAD: -0.25, PX: [256, 512], ROWS: 7, FONT_PX: 20 },
-  PEDESTAL_TEXT: ['122.800  135.225', '121.500  118.700', 'ENG 1  ENG 2', 'FUEL  PUMP', 'GEN 1  GEN 2', 'NAV  STROBE', 'XPDR 7000'],
-  OVERHEAD: { X: 1.15, Y: 0.67, SIZE: [0.34, 0.07, 0.6] }, // m
-  COMPASS: { X: 1.78, Y: 0.52, SIZE: [0.07, 0.06, 0.06] }, // m, on the windscreen centre post
-  // navigation display layout (fractions of the canvas, px)
-  ND: { CY_FRAC: 0.6, R_FRAC: 0.42, TICK_PX: [14, 7], LABEL_IN_PX: 30, FONT_PX: 18, MIN_TRACK_SPEED: 2 }, // MIN_TRACK_SPEED m/s
+  PEDALS: { X: 2.24, Y: -0.78, SPREAD: 0.12, TRAVEL: 0.06, RAKE_RAD: -0.35, SIZE: [0.09, 0.14, 0.02], PIVOT_DROP: 0.17, ARM_R: 0.012 },
+  COMPASS: { X: 1.78, DROP: 0.07, SIZE: [0.07, 0.06, 0.06], ROD_R: 0.006 }, // m, hangs DROP below the roof centre line
+};
+
+// Live displays (displays.js): canvas size per page (px), shared by the cockpit screens and
+// display.html; MIN / MAX_PX = accepted w and h on the display page
+export const DISPLAYS = {
+  PX: { pfd: [640, 480], nd: [512, 384], eng: [512, 384], cas: [512, 384] },
+  MIN_PX: 64,
+  MAX_PX: 4096,
+  REDRAW_MS: 500, // ms, redraw at least this often even without new data
+  // navigation display layout (fractions of the canvas, px); MIN_TRACK_SPEED m/s
+  ND: { CY_FRAC: 0.6, R_FRAC: 0.42, TICK_PX: [14, 7], LABEL_IN_PX: 30, FONT_PX: 18, MIN_TRACK_SPEED: 2 },
+  // crew alerting display: font and line height (fractions of the height), margin (px), flash period
+  // of new messages (ms), header lamp boxes [w, h] (px)
+  CAS: { FONT_FRAC: 0.06, LINE_FRAC: 0.082, MARGIN_PX: 14, FLASH_MS: 800, LAMP_PX: [118, 26] },
 };
 
 export const MATERIALS = {
@@ -388,6 +502,7 @@ export const MATERIALS = {
   INTERIOR: 0x2c2f33,
   SEAT: 0x23272c,
   GRILLE: 0x101214,
+  SEAL: 0x16191c, // window seals and door edges
   DISC: 0x24272a,
 };
 
@@ -409,7 +524,7 @@ export const CAMERA = {
   DRAG_SWITCH_PX: 4, // px dragged in CHASE / TOWER that switch to the orbit camera
   // cockpit head look: yaw +-YAW_RANGE, pitch range (deg); DRAG deg/px; zoom FOV range (deg);
   // HEAD_RATE smoothing (1/s); BASE_PITCH = resting look-down (deg)
-  COCKPIT: { YAW_RANGE: 150, PITCH_RANGE: [-70, 60], DRAG: 0.2, FOV_RANGE: [30, 95], HEAD_RATE: 10, BASE_PITCH: -7 },
+  COCKPIT: { YAW_RANGE: 150, PITCH_RANGE: [-70, 60], DRAG: 0.2, FOV_RANGE: [30, 95], HEAD_RATE: 10, BASE_PITCH: -10 },
   // tower: observer on the control-tower balcony: tower axis N / E of the origin (m), eye H above the
   // ground (m), BALCONY_R from the axis on the side facing the aircraft (m); re-placed for a fly-by when the
   // aircraft is beyond MAX_DIST (m): AHEAD along its track, SIDE off it, at most FLYBY_MAX_H above the ground;

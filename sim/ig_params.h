@@ -794,25 +794,29 @@
 /* ---- Views ----------------------------------------------------------------------------------- */
 
 /**
- * Pilot eye ahead of the reference point.
+ * Pilot's design eye (right-hand seat) ahead of the reference point, m.
  *
- * ground station AIRCRAFT.EYE. Source: definition. Status: assumed.
+ * the ground station's AIRCRAFT.EYE[0], so the IG's cockpit view matches the glTF model's cockpit;
+ * tools/check_rules.py --check compares them. Source: design: docs/design/heli-model.md (Eye point
+ * and glass). Status: assumed.
  */
-#define IG_EYE_X_M 1.32
+#define IG_EYE_X_M 1.42
 
 /**
- * Right-hand seat.
+ * Pilot's eye right of the centre line (right-hand seat), m.
  *
- * Source: assumed. Status: assumed.
+ * AIRCRAFT.EYE[2]. Source: design: docs/design/heli-model.md (Eye point and glass). Status:
+ * assumed.
  */
 #define IG_EYE_Y_M 0.38
 
 /**
- * Above the reference point.
+ * Pilot's eye above the reference point (body z is down), m.
  *
- * body z is down. Source: assumed. Status: assumed.
+ * -AIRCRAFT.EYE[1]: 0.76 m above the seat pan. Source: design: docs/design/heli-model.md (Eye point
+ * and glass). Status: assumed.
  */
-#define IG_EYE_Z_M (-0.12)
+#define IG_EYE_Z_M (-0.18)
 
 /**
  * Horizontal field of view, deg.

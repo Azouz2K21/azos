@@ -456,6 +456,38 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `pad set <key> <value>` | Feedback settings, saved in `controller.cfg`: `intensity <0..1>`, `native <0\|1>`, `coll <stick\|r2>`, `pedal_feel <0..8>`, `calm <r,g,b>`, `select <name>`, `fx.<seat\|rotor\|drive\|etl\|vrs\|stall\|turb\|engine\|ground\|failures\|soft_stop\|detent\|shaker> <0\|1>`, `out.<triggers\|lightbar\|player_leds\|mute_led> <0\|1>` |
 | `pad save` | Save the settings now |
 
+## Display page (external renderers)
+
+One live cockpit display, full window, for a renderer that shows web pages on a surface (the
+Unreal image generator's web-browser widget on the panel screens of the glTF model):
+
+```
+http://<simulator host:port>/display.html?d=<pfd|nd|eng|cas>[&w=<px>&h=<px>][&ws=<host:port>]
+```
+
+| Parameter | Meaning |
+|---|---|
+| `d` | `pfd` primary flight display, `nd` navigation display, `eng` engine and rotor page, `cas` crew alerting (master warning and caution, warning / caution / advisory messages) |
+| `w`, `h` | picture size in pixels, whole numbers 64 to 4096; default 640 x 480 for `pfd`, 512 x 384 for the others (`DISPLAYS.PX` in `groundstation/js/visual_config.js`) |
+| `ws` | simulator WebSocket, as on the main page; default the page's own host (`ws://<host>/ws`) |
+
+- The picture is drawn at exactly `w` x `h` and scaled to fill the window with its aspect ratio
+  kept (black bars if the window's differs); a widget of `w` x `h` pixels shows it 1:1.
+- Opaque black background, no other element, no scroll bars. Page title `AZOS PFD` (`ND`, `ENG`,
+  `CAS`).
+- The drawing code is the one of the main page's displays and of the 3D cockpit's screens
+  (`groundstation/js/displays.js`), so all three show the same picture. It redraws when data
+  arrives and at least every 500 ms; new CAS messages flash with a 0.8 s period.
+- It reads `schema`, `frame` and `status` like the main page and sends nothing. Each page is one
+  WebSocket client; the simulator takes 8 connections in all (`SERVER_MAX_CLIENTS`), so the main
+  page and the four displays fit.
+- While the link is down it shows an amber `NO LINK <url>` box over the last picture and
+  reconnects every 2 s. A bad parameter shows a red message naming it instead of a display; a
+  script error is shown on the page too.
+- glTF screens (docs/design/heli-model.md, Cockpit): `SCREEN_PFD` and `SCREEN_STBY` show `d=pfd`,
+  `SCREEN_ND` `d=nd`, `SCREEN_ENG` `d=eng`, `SCREEN_CAS` `d=cas`; their texture coordinate (0, 0)
+  is the top-left of the page.
+
 ## Real world (geo-reference)
 
 The simulator flies a flat world in metres; the geo-reference says where it sits on the Earth.
