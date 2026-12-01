@@ -18,6 +18,7 @@
 #include "busmon.h"
 #include "commands.h"
 #include "fcs_internal.h"
+#include "gtiles.h"
 #include "ig_host.h"
 #include "mission.h"
 #include "os_json.h"
@@ -988,7 +989,7 @@ static void usage(void)
 {
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
            "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--ig HOST:PORT] [--open] [--no-pad]\n"
-           "                 [--pad-list] [--pad-probe]\n"
+           "                 [--pad-list] [--pad-probe] [--tile-usage FILE]\n"
            "  --scenarios  folder of scenario files (default scenarios)\n"
            "  --scenario   start in that scenario\n"
            "  --terrain    folder of terrain grids for geo origin (default terrain_cache)\n"
@@ -996,7 +997,9 @@ static void usage(void)
            "  --open       open the ground station in the default browser once the server is listening\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
            "  --pad-list   list the game controllers and exit\n"
-           "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n");
+           "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n"
+           "  --tile-usage Google 3D Tiles usage file to use instead of the one shared with the Unreal IG\n"
+           "               (docs/design/google-tiles-budget.md); for tests\n");
 }
 
 /** Create a directory and its parents; false when it cannot be created. */
@@ -1090,6 +1093,8 @@ int main(int argc, char **argv)
             pad_probe = 1;
         } else if (strcmp(argv[i], "--ig") == 0 && i + 1 < argc) {
             ig_addr = argv[++i];
+        } else if (strcmp(argv[i], "--tile-usage") == 0 && i + 1 < argc) {
+            gtiles_set_path(argv[++i]);
         } else {
             usage();
             return 2;
@@ -1130,6 +1135,7 @@ int main(int argc, char **argv)
     }
     printf("AZOS SITL running. Open http://localhost:%d/ in a browser. Ctrl+C to stop.\n", port);
     printf("  lanes: A = %s\n         B = %s\n         C = %s\n", fcs_claw_a.name, fcs_claw_b.name, fcs_claw_c.name);
+    printf("  Google 3D Tiles usage file: %s\n", (gtiles_path()[0] != '\0') ? gtiles_path() : "none (no folder known)");
     fflush(stdout);
     if (open) {
         open_browser(port);

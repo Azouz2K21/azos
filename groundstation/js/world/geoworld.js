@@ -3,6 +3,8 @@
 //   SATELLITE   Esri World Imagery on AWS Terrain Tiles elevation (satellite.js). No key needed.
 //   GOOGLE 3D   Google Photorealistic 3D Tiles with the user's Map Tiles API key (google3d.js);
 //               satellite terrain is shown until the 3D tiles arrive, and stays when they fail.
+//               Every Google request is counted and capped (tile_budget.js): at a cap GOOGLE 3D
+//               stops and SATELLITE is selected.
 //   PROCEDURAL  the generic fields-and-helipad scenery (procedural.js).
 //
 // Same interface as ProceduralWorld, so scene3d.js creates it the same way:
@@ -19,6 +21,7 @@ import { Atmosphere } from './atmosphere.js';
 import { sharedElevation } from './elevation.js';
 import { seaFloor } from './terrarium.js';
 import * as settings from './world_settings.js';
+import * as budget from './tile_budget.js';
 import * as C from './world_config.js';
 
 const OVERLAY_CSS = `
@@ -44,11 +47,14 @@ function makeOverlay(host) {
   el.className = 'geo-overlay';
   const msgs = document.createElement('div');
   msgs.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:3px';
+  const tiles = document.createElement('div'); // Google tile requests and caps, by the attribution
+  tiles.className = 'geo-attrib geo-tiles';
+  tiles.style.display = 'none';
   const attrib = document.createElement('div');
   attrib.className = 'geo-attrib';
-  el.append(msgs, attrib);
+  el.append(msgs, tiles, attrib);
   if (host) host.append(el);
-  return { el, msgs, attrib };
+  return { el, msgs, tiles, attrib };
 }
 
 export class GeoWorld {
@@ -75,7 +81,9 @@ export class GeoWorld {
     this.disposed = false;
     this.ui = makeOverlay(renderer.domElement.parentElement);
     this.attribHtml = '';
+    this.tilesText = '';
     this.msgKey = '';
+    budget.install(); // before any Google request
 
     store.on('status', (s) => this._simStatus(s));
     this.offMode = settings.onMode(() => this._apply());
@@ -139,6 +147,9 @@ export class GeoWorld {
       settings.report('google', 'error', msg);
       return;
     }
+    // a request cap reached: refused, with the message, and SATELLITE is selected
+    const allowed = await budget.allowGoogle();
+    if (!allowed || token !== this.applyToken || this.disposed) return;
     settings.report('google', 'info', 'Google 3D tiles: connecting');
     this.google = new Google3D({
       scene: this.group, renderer: this.renderer, camera: this.camera, atmosphere: this.atmo, key,
@@ -220,7 +231,13 @@ export class GeoWorld {
       this.ui.attrib.innerHTML = html;
       this.ui.attrib.style.display = html ? '' : 'none';
     }
-    const list = settings.getStatus().filter((m) => this.mode !== 'procedural' || m.source === 'settings');
+    const tiles = this.mode === 'google' ? budget.summary() : '';
+    if (tiles !== this.tilesText) {
+      this.tilesText = tiles;
+      this.ui.tiles.textContent = tiles;
+      this.ui.tiles.style.display = tiles ? '' : 'none';
+    }
+    const list = settings.getStatus().filter((m) => this.mode !== 'procedural' || m.source === 'settings' || m.source === 'budget');
     const key = list.map((m) => m.level + m.text).join('|');
     if (key !== this.msgKey) {
       this.msgKey = key;
