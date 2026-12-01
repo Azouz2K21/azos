@@ -2,7 +2,8 @@
  * @file hal_sitl.c
  * @brief Software-in-the-loop implementation of the HAL operations. The sensor, actuator, engine,
  *        CCDL, NVM and I/O operations are the bus drivers of hal_sitl_bus.c; this file keeps the
- *        lane identity, telemetry, maintenance port and processor BIT.
+ *        lane identity, telemetry, maintenance port, processor BIT and the engine monitoring,
+ *        transmission and fuel sensors, which are still read directly from their registers.
  */
 #include <string.h>
 
@@ -100,14 +101,58 @@ static hal_status_t s_bit_rom(void *ctx, uint32_t *computed, uint32_t *expected)
 /** @llr LLR-HAL-SITL-026 bit_wdg shall fail when watchdog failure is injected. @trace HLR-HAL-003 */
 static hal_status_t s_bit_wdg(void *ctx) { return io(ctx)->fail_wdg ? HAL_E_HW : HAL_OK; }
 
-/** Operations of the SITL HAL. */
+/**
+ * @brief Status of a direct register read (devices not yet reached through a bus driver).
+ *
+ * @llr LLR-HAL-SITL-002 A direct device read shall return HAL_E_PARAM for a NULL output, and
+ *      otherwise copy the register and return HAL_OK when the device is valid and HAL_E_INVALID
+ *      otherwise.
+ * @trace HLR-HAL-002, HLR-HAL-003
+ */
+static hal_status_t copy_in(void *out, const void *reg, uint32_t size, bool ok)
+{
+    hal_status_t st = HAL_E_PARAM;
+    if (out != NULL) {
+        (void)memcpy(out, reg, size);
+        st = ok ? HAL_OK : HAL_E_INVALID;
+    }
+    return st;
+}
+
+/**
+ * @llr LLR-HAL-SITL-030 engine_mon_read shall return HAL_E_PARAM for an engine index not below
+ *      HAL_ENGINES and otherwise follow LLR-HAL-SITL-002 for that engine's monitoring sensors.
+ * @trace HLR-HAL-002
+ */
+static hal_status_t s_engine_mon(void *ctx, uint8_t eng, hal_engine_mon_t *out)
+{
+    hal_status_t st = HAL_E_PARAM;
+    if (eng < HAL_ENGINES) {
+        st = copy_in(out, &io(ctx)->eng_mon[eng], (uint32_t)sizeof(*out), io(ctx)->eng_mon_ok[eng]);
+    }
+    return st;
+}
+
+/** @llr LLR-HAL-SITL-031 drivetrain_read shall follow LLR-HAL-SITL-002 for the transmission sensors. @trace HLR-HAL-002 */
+static hal_status_t s_drivetrain(void *ctx, hal_drivetrain_t *out)
+{
+    return copy_in(out, &io(ctx)->drivetrain, (uint32_t)sizeof(*out), io(ctx)->drivetrain_ok);
+}
+
+/** @llr LLR-HAL-SITL-032 fuel_read shall follow LLR-HAL-SITL-002 for the fuel system sensors. @trace HLR-HAL-002 */
+static hal_status_t s_fuel(void *ctx, hal_fuel_t *out)
+{
+    return copy_in(out, &io(ctx)->fuel, (uint32_t)sizeof(*out), io(ctx)->fuel_ok);
+}
+
+/** Operations of the SITL HAL, in the order of hal_ops_t. */
 static const hal_ops_t k_ops = {
     s_lane_id, hal_sitl_imu_read, hal_sitl_ahrs_read, hal_sitl_air_read, hal_sitl_radalt_read,
     hal_sitl_gnss_read, hal_sitl_inceptors_read, hal_sitl_rotor_read, hal_sitl_engine_read,
     hal_sitl_act_fb_read, hal_sitl_power_read, hal_sitl_cockpit_read, hal_sitl_act_write,
     hal_sitl_engine_write, hal_sitl_ccdl_send, hal_sitl_ccdl_recv, s_bus_send, s_maint_recv,
     s_maint_send, hal_sitl_nvm_read, hal_sitl_nvm_write, s_bit_ram, s_bit_rom, s_bit_wdg,
-    hal_sitl_bit_io, hal_sitl_annunc_write
+    hal_sitl_bit_io, hal_sitl_annunc_write, s_engine_mon, s_drivetrain, s_fuel
 };
 
 /**

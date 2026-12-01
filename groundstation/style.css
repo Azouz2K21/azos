@@ -527,6 +527,9 @@ kbd { font: 11px var(--mono); border: 1px solid var(--line2); border-radius: 2px
 .eng-diagram .eng-node.on rect { stroke: var(--eng-col); }
 .eng-diagram .eng-node.on text { fill: #0b0f14; font-weight: 700; }
 
+/* Drive train and fuel synoptic (ENGINES tab, drivetrain.js) */
+canvas.dt-canvas { display: block; width: 100%; height: 236px; background: #000; border: 1px solid var(--line); margin-bottom: 4px; }
+
 /* ---------- BUS tab (js/buses.js) ---------- */
 .bus-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 2fr) minmax(0, 1.35fr); }
 .bus-col { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }

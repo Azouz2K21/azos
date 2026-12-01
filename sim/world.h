@@ -14,6 +14,7 @@
 #include "azos/azos.h"
 #include "azos_port_host.h"
 #include "bus_types.h"
+#include "drivetrain.h"
 #include "fcs_lane.h"
 #include "hal_sitl.h"
 #include "heli.h"
@@ -149,6 +150,7 @@ typedef struct {
     double wind_from, wind_speed, turb; /**< Environment: mean wind at 10 m and turbulence. */
     world_env_t env;               /**< Weather and atmosphere. */
     bool tr_drive_fail;            /**< Fault: tail rotor drive. */
+    drivetrain_t dt;               /**< Drive train, engine oil and fuel system (drivetrain.h). */
     world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
     uint32_t n_sched;              /**< Timed commands waiting. */
     bool scn_active;               /**< A scenario is running. */
@@ -166,8 +168,19 @@ typedef struct {
     uint8_t fcs_src;               /**< Lane used for FCS telemetry. */
     uint64_t epoch_ms;             /**< Start of frame 0 of the lanes (frame alignment). */
     uint32_t resets;               /**< Simulator resets (schema resend). */
+    /* Geo-reference ("geo origin"): where the flat world sits on the Earth. North and east are
+       the azimuthal-equidistant projection about the origin (groundstation/js/geo.js); heights
+       are above the origin's elevation. */
+    double geo_lat, geo_lon;       /**< Origin, deg WGS84. */
+    double geo_elev;               /**< Origin elevation, m above MSL; "env reset" restores the field elevation to it. */
+    char geo_name[64];             /**< Origin name ("" when none was given). */
+    terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
+    char terrain_dir[200];         /**< Folder searched for a grid after "geo origin" ("" for none). */
+    bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
     sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
 } world_t;
+
+
 
 void world_init(world_t *w, const char *nvm_dir);
 void world_reset(world_t *w, heli_reset_t mode);
@@ -196,5 +209,9 @@ void world_save_nvm(world_t *w);
 uint8_t world_fcs_lane(const world_t *w);
 const char *world_sensor_name(uint8_t s);
 const char *world_mode_name(uint8_t m);
+/** Ground height above the origin's elevation at (north, east), m: the terrain, or 0 without one. */
+double world_ground(const world_t *w, double n, double e);
+/** Height of the skids above the ground below the aircraft (truth), m. */
+double world_agl(const world_t *w);
 
 #endif /* WORLD_H */

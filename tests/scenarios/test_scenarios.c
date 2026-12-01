@@ -813,10 +813,28 @@ static bool engine_fault_scenario(const scenario_t *sc)
     return false;
 }
 
+/** Whether a scenario injects a drive-train, engine oil or fuel failure (or a random one). */
+static bool drivetrain_fault_scenario(const scenario_t *sc)
+{
+    static const char *const k_cmds[] = { "fault fuel", "fault oil", "fault chip", "fault freewheel", "fault vib",
+                                          "fault random" };
+    int k;
+    unsigned c;
+    for (k = 0; k < sc->n_ev; k++) {
+        for (c = 0; c < UT_COUNT(k_cmds); c++) {
+            if (strstr(sc->ev[k].cmd, k_cmds[c]) != NULL) return true;
+        }
+    }
+    return false;
+}
+
+const char *drivetrain_alert(const world_t *w); /* test_drivetrain_scn.c */
+
 /**
  * Every scenario starts, flies 12 s without a crash, and, unless it injects an engine failure,
- * without any engine relighting or failing.
- * @verifies HLR-FCS-049
+ * without any engine relighting or failing; unless it injects a drive-train, engine oil or fuel
+ * failure, without any such alert.
+ * @verifies HLR-FCS-049 HLR-FCS-164
  */
 static void s_scenario_library(void)
 {
@@ -834,12 +852,16 @@ static void s_scenario_library(void)
         {
             int rl0 = tlm(0)->eng.relights[0] + tlm(0)->eng.relights[1];
             bool bad = false;
+            const char *dt_alert = NULL;
             uint64_t k, steps = (uint64_t)(12.0 * WORLD_STEPS_PER_S + 0.5);
             for (k = 0; k < steps; k += 160u) {
                 fly(160.0 / WORLD_STEPS_PER_S, &wt);
                 bad = bad || (tlm(0)->eng.state[0] == ENG_RELIGHT) || (tlm(0)->eng.state[1] == ENG_RELIGHT) ||
                       (tlm(0)->eng.state[0] == ENG_FAILED) || (tlm(0)->eng.state[1] == ENG_FAILED);
+                if (dt_alert == NULL) dt_alert = drivetrain_alert(&W);
             }
+            if (dt_alert != NULL && !drivetrain_fault_scenario(sc)) printf("    scenario %s: %s\n", sc->id, dt_alert);
+            UT_ASSERT(dt_alert == NULL || drivetrain_fault_scenario(sc));
             bad = bad || (tlm(0)->eng.relights[0] + tlm(0)->eng.relights[1] != rl0);
             if (bad && !engine_fault_scenario(sc)) printf("    scenario %s: an engine relit or failed\n", sc->id);
             UT_ASSERT(!bad || engine_fault_scenario(sc));
@@ -928,6 +950,10 @@ static void s_timed_and_random_failures(void)
     faults += W.eng_blowout[0] > 0 ? 1 : 0;
     faults += (W.hyd_fail[0] ? 1 : 0) + (W.hyd_fail[1] ? 1 : 0) + (W.tr_drive_fail ? 1 : 0);
     for (i = 0; i < HELI_ACTS; i++) faults += (W.act_fault[i] != 0u) ? 1 : 0;
+    {
+        char dt[DT_INJ_MAX][DT_INJ_TEXT];
+        faults += drivetrain_injected(&W.dt, dt, DT_INJ_MAX);
+    }
     /* engine 1 flame-out picked at random again, or exactly one other failure */
     UT_ASSERT(faults <= 1);
     UT_ASSERT(sim_command(&W, "at 30 btn hover"));
@@ -935,6 +961,10 @@ static void s_timed_and_random_failures(void)
     UT_EQ(W.n_sched, 0);
     UT_ASSERT(sim_command(&W, "fault clear"));
     UT_ASSERT(!W.eng_flameout[0]);
+    {
+        char dt[DT_INJ_MAX][DT_INJ_TEXT];
+        UT_EQ(drivetrain_injected(&W.dt, dt, DT_INJ_MAX), 0);
+    }
 }
 
 /** Hot and high: less dense air, so more power for the same hover, and less power available. */
@@ -1110,6 +1140,157 @@ static void s_tail_rotor_drive_failure(void)
     UT_ASSERT(!W.tr_drive_fail);
 }
 
+/* ---- Real-world terrain --------------------------------------------------------------------------- */
+
+#define TERRAIN_TMP "scn_terrain_tmp.azt"
+
+/** Hill for the terrain case: 80 m above the origin's elevation at the origin, rising 7 % to
+    the east and 3 % to the north (a 4.3 deg slope). */
+static double hill(double n, double e)
+{
+    return 80.0 + 0.07 * e + 0.03 * n;
+}
+
+static void put_le(FILE *f, uint64_t u, int bytes)
+{
+    int i;
+    for (i = 0; i < bytes; i++) fputc((int)((u >> (8 * i)) & 0xFFu), f);
+}
+
+static void put_dbl(FILE *f, double v)
+{
+    uint64_t u;
+    memcpy(&u, &v, sizeof(u));
+    put_le(f, u, 8);
+}
+
+/** Write the hill as a terrain grid file (the format of tools/build_terrain.py) for an origin. */
+static bool write_hill(const char *path, double lat, double lon, double elev)
+{
+    enum { N = 81 };
+    const double sp = 25.0, c0 = -1000.0;
+    FILE *f = fopen(path, "wb");
+    int r, c;
+    if (f == NULL) return false;
+    fwrite("AZOSTER1", 1, 8, f);
+    put_dbl(f, lat);
+    put_dbl(f, lon);
+    put_dbl(f, elev);
+    put_dbl(f, sp);
+    put_dbl(f, c0);
+    put_dbl(f, c0);
+    put_le(f, N, 4);
+    put_le(f, N, 4);
+    for (r = 0; r < N; r++) {
+        for (c = 0; c < N; c++) {
+            float v = (float)hill(c0 + r * sp, c0 + c * sp);
+            uint32_t u;
+            memcpy(&u, &v, sizeof(u));
+            put_le(f, u, 4);
+        }
+    }
+    fclose(f);
+    return true;
+}
+
+/**
+ * Real-world terrain: "geo origin" finds the grid made for the origin and puts the aircraft on
+ * the sloping ground, where it stays without creeping; the radar altimeter measures the height
+ * above the terrain in a hover over the hill; a descent lands on the slope without a crash, and
+ * "geo terrain off" gives the flat ground back.
+ */
+static void s_terrain_landing(void)
+{
+    watch_t wt;
+    double n0, e0, g, t;
+    char cmd[160];
+    world_init(&W, "");
+    snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", ".");
+    UT_ASSERT(write_hill(TERRAIN_TMP, 46.5, 7.5, 1200.0));
+    /* an origin with no grid: flat */
+    UT_ASSERT(sim_command(&W, "geo origin 46.6 7.5 1200 Nowhere"));
+    UT_ASSERT(!W.terrain.loaded);
+    UT_NEAR(W.env.elev, 1200.0, 1e-9);
+    /* the origin the grid was made for, 2 m lower than the grid's own datum */
+    UT_ASSERT(sim_command(&W, "geo origin 46.5 7.5 1198 Test hill"));
+    UT_ASSERT(W.terrain.loaded);
+    UT_ASSERT(strcmp(W.geo_name, "Test hill") == 0);
+    UT_NEAR(W.geo_lat, 46.5, 1e-12);
+    UT_NEAR(world_ground(&W, 0.0, 0.0), hill(0.0, 0.0) + 2.0, 1e-3);
+    UT_NEAR(world_ground(&W, 300.0, -200.0), hill(300.0, -200.0) + 2.0, 1e-3);
+    /* on the skids at the origin, along the slope, engines off: it stays where it is */
+    run(3.0);
+    n0 = W.heli.pos[0];
+    e0 = W.heli.pos[1];
+    run(5.0);
+    printf("    on the hill: alt %.2f m (ground %.2f), pitch %.2f roll %.2f deg, moved %.3f m\n", alt(),
+           world_ground(&W, 0.0, 0.0), W.heli.theta * R2D, W.heli.phi * R2D,
+           hypot(W.heli.pos[0] - n0, W.heli.pos[1] - e0));
+    UT_ASSERT(!W.heli.crashed);
+    UT_ASSERT(W.heli.wow);
+    UT_NEAR(world_agl(&W), 0.0, 0.15);
+    UT_NEAR(W.heli.theta * R2D, atan(0.03) * R2D, 0.5); /* heading north: nose up the 3 % */
+    UT_NEAR(W.heli.phi * R2D, -atan(0.07) * R2D, 0.5);  /* ground rising to the right */
+    UT_ASSERT(hypot(W.heli.pos[0] - n0, W.heli.pos[1] - e0) < 0.02);
+    /* hover 30 m over the hill: radar altimeter and AGL over the terrain */
+    UT_ASSERT(sim_command(&W, "start air n=200 e=300 height=30 hdg=60"));
+    g = world_ground(&W, 200.0, 300.0);
+    UT_NEAR(alt() - g, 30.0, 1e-6);
+    UT_ASSERT(released());
+    watch_reset(&wt);
+    fly(15.0, &wt);
+    printf("    hover over the hill: ground %.1f m, height above it %.1f m, FCS AGL %.1f m\n", g,
+           alt() - world_ground(&W, W.heli.pos[0], W.heli.pos[1]), tlm(0)->fcs.nav.agl);
+    UT_ASSERT(!wt.crashed);
+    UT_NEAR(world_agl(&W), 30.0 - 1.534, 3.0);
+    UT_NEAR(tlm(0)->fcs.nav.agl, world_agl(&W), 1.0);
+    UT_ASSERT(tlm(0)->fcs.nav.agl_ok);
+    /* descend and land on the slope */
+    W.ck.coll = 0.3;
+    watch_reset(&wt);
+    for (t = 0.0; t < 60.0 && !W.heli.wow; t += 0.1) fly(0.1, &wt);
+    W.ck.coll = 0.0;
+    fly(8.0, &wt);
+    n0 = W.heli.pos[0];
+    e0 = W.heli.pos[1];
+    fly(5.0, &wt);
+    printf("    landed after %.0f s at N %.0f E %.0f: AGL %.2f m, pitch %.1f roll %.1f deg, moved %.3f m\n", t, n0, e0,
+           world_agl(&W), W.heli.theta * R2D, W.heli.phi * R2D, hypot(W.heli.pos[0] - n0, W.heli.pos[1] - e0));
+    UT_ASSERT(!wt.crashed);
+    UT_ASSERT(W.heli.wow);
+    UT_ASSERT(t < 60.0);
+    UT_NEAR(world_agl(&W), 0.0, 0.2);
+    UT_ASSERT(alt() > 100.0); /* on the hill, well above the origin's elevation */
+    UT_ASSERT(hypot(W.heli.pos[0] - n0, W.heli.pos[1] - e0) < 0.1);
+    UT_ASSERT(fabs(W.heli.phi) < 8.0 * D2R && fabs(W.heli.theta) < 8.0 * D2R);
+    /* beyond the grid (1 km each way): reported, ground held at the edge height */
+    UT_ASSERT(!W.off_grid);
+    UT_ASSERT(sim_command(&W, "start air n=1500 e=0 height=50"));
+    run(0.1);
+    UT_ASSERT(W.off_grid);
+    UT_ASSERT(strstr(W.ev[(W.ev_head + WORLD_EVENTS - 1u) % WORLD_EVENTS].text, "left the terrain grid") != NULL ||
+              strstr(W.ev[(W.ev_head + WORLD_EVENTS - 2u) % WORLD_EVENTS].text, "left the terrain grid") != NULL);
+    UT_NEAR(world_ground(&W, 1500.0, 0.0), hill(1000.0, 0.0) + 2.0, 1e-3);
+    UT_ASSERT(sim_command(&W, "start ground"));
+    run(0.1);
+    UT_ASSERT(!W.off_grid);
+    /* a grid made for another origin is refused; off gives the flat ground back */
+    UT_ASSERT(write_hill(TERRAIN_TMP, 10.0, 10.0, 0.0));
+    snprintf(cmd, sizeof(cmd), "geo terrain %s", TERRAIN_TMP);
+    UT_ASSERT(!sim_command(&W, cmd));
+    UT_ASSERT(W.terrain.loaded);
+    UT_ASSERT(sim_command(&W, "geo terrain off"));
+    UT_ASSERT(!W.terrain.loaded);
+    UT_NEAR(world_ground(&W, 200.0, 300.0), 0.0, 0.0);
+    UT_ASSERT(W.heli.wow); /* on the ground: put back on the flat ground at the origin */
+    UT_NEAR(alt(), 1.6 - 2700.0 * 9.80665 / 400000.0, 0.01);
+    UT_ASSERT(!sim_command(&W, "geo origin 95 7 0"));
+    UT_ASSERT(!sim_command(&W, "geo"));
+    remove(TERRAIN_TMP);
+    world_init(&W, "");
+}
+
+void suite_drivetrain_scenarios(void); /* test_drivetrain_scn.c */
 void suite_bus_faults(void); /* test_bus_faults.c */
 
 int main(void)
@@ -1149,10 +1330,12 @@ int main(void)
         { "tail rotor drive failure: lower the collective, the fin holds", s_tail_rotor_drive_failure },
         { "engine blow-out in a low hover: OEI kept through the relight", s_blowout_low_hover },
         { "flight idle: a rotor driven by the air does not fake an engine failure", s_flight_idle_floor },
+        { "real-world terrain: on a slope, radar altimeter over a hill, landing on it", s_terrain_landing },
     };
     int failures;
     (void)ut_run("Closed-loop scenarios", cases, UT_COUNT(cases));
     suite_bus_faults();
+    suite_drivetrain_scenarios();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

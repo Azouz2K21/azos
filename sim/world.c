@@ -33,6 +33,16 @@ const char *world_mode_name(uint8_t m)
     return (m < FM_COUNT) ? k_mode_names[m] : "?";
 }
 
+double world_ground(const world_t *w, double n, double e)
+{
+    return w->terrain.loaded ? terrain_height(&w->terrain, n, e) : 0.0;
+}
+
+double world_agl(const world_t *w)
+{
+    return heli_height(&w->heli) - world_ground(w, w->heli.pos[0], w->heli.pos[1]) - SKID_HEIGHT;
+}
+
 static double rnd01(uint32_t *s)
 {
     uint32_t x = *s;
@@ -69,6 +79,7 @@ void world_env_defaults(world_t *w)
 {
     world_env_t *e = &w->env;
     memset(e, 0, sizeof(*e));
+    e->elev = w->geo_elev; /* the field is at the origin */
     e->gust_period = 8.0;
     e->oat = 15.0;
     e->vis = 20000.0;
@@ -179,16 +190,21 @@ static void env_step(world_t *w)
     world_env_t *e = &w->env;
     heli_in_t *in = &w->hin;
     double h = heli_height(&w->heli);
+    double agl = h; /* height above the ground below (wind near the ground) */
     double dt = (double)WORLD_STEP_US * 1.0e-6;
     double now = world_time(w);
     double prof = 1.0;
+    in->terrain = w->terrain.loaded ? &w->terrain : NULL;
+    if (in->terrain != NULL) {
+        agl -= terrain_height(&w->terrain, w->heli.pos[0], w->heli.pos[1]);
+    }
     atmosphere(e, h, &e->sigma, &e->delta, &e->theta);
     in->sigma = e->sigma;
     in->delta = e->delta;
     in->theta = e->theta;
     if (e->shear > 0.0) {
         /* power law from 10 m up to the top of the surface layer, constant above */
-        double hp = clampd(h, 1.0, 300.0);
+        double hp = clampd(agl, 1.0, 300.0);
         prof = pow(hp / 10.0, clampd(e->shear, 0.0, 0.5));
         prof = clampd(prof, 0.0, 2.5);
     }
@@ -221,7 +237,7 @@ static void env_step(world_t *w)
         }
     }
     if (e->mb_on) {
-        microburst(e, w->heli.pos, h, in->wind_extra);
+        microburst(e, w->heli.pos, agl, in->wind_extra);
     }
     in->tr_drive_fail = w->tr_drive_fail;
 }
@@ -307,6 +323,8 @@ static void lane_boot(world_t *w, uint8_t i)
     L->io.rom_crc = ROM_CRC;
     memset(&L->frozen, 0, sizeof(L->frozen));
     azos_port_host_init(&L->host, &L->port);
+    azos_port_host_attach_nvm(&L->host, &L->port, &L->io.nvm[FCS_NVM_AZOS_LOG_ADDR],
+                              FCS_NVM_AZOS_LOG_BYTES, &L->io.nvm_dirty);
     hal_sitl_bind(&L->hal, &L->io);
     lane_sensors(w, i);
     buses_lane_boot(w, i);
@@ -391,6 +409,11 @@ void world_init(world_t *w, const char *nvm_dir)
     uint8_t i, k;
     memset(w, 0, sizeof(*w));
     snprintf(w->nvm_dir, sizeof(w->nvm_dir), "%s", (nvm_dir != NULL) ? nvm_dir : "");
+    w->geo_lat = GEO_DEFAULT_LAT;
+    w->geo_lon = GEO_DEFAULT_LON;
+    snprintf(w->geo_name, sizeof(w->geo_name), "%s", GEO_DEFAULT_NAME);
+    snprintf(w->terrain_dir, sizeof(w->terrain_dir), "%s", TERRAIN_DEFAULT_DIR);
+    terrain_init(&w->terrain);
     w->rng = 0x1234567u;
     buses_init(&w->bus, w);
     for (i = 0; i < HAL_LANES; i++) {
@@ -404,6 +427,7 @@ void world_init(world_t *w, const char *nvm_dir)
     w->ck.sel_spd = 20.0;
     w->ck.wp_n = 500.0;
     w->ck.wp_e = 0.0;
+    drivetrain_init(&w->dt);
     world_env_defaults(w);
     world_reset(w, HELI_RESET_GROUND);
 }
@@ -431,11 +455,16 @@ bool world_start(world_t *w, const heli_start_t *s)
     w->heli.pos[2] = -(air ? s->height : 0.0);
     w->heli.pos[0] = s->n;
     w->heli.pos[1] = s->e;
+    if (w->terrain.loaded) {
+        w->heli.pos[2] -= terrain_height(&w->terrain, s->n, s->e);
+    }
     env_step(w); /* atmosphere and mean wind at the start point (no gust yet) */
     w->hin.wind_extra[0] = w->hin.wind_extra[1] = w->hin.wind_extra[2] = 0.0;
     if (w->env.mb_on) {
         microburst(&w->env, w->heli.pos, air ? s->height : 0.0, w->hin.wind_extra);
     }
+    drivetrain_set_load(&w->dt, w->dt.load_kg, true);
+    w->hin.mass = drivetrain_mass(&w->dt);
     ok = heli_start(&w->heli, s, &w->hin);
     {
         heli_in_t keep = w->hin;
@@ -447,7 +476,10 @@ bool world_start(world_t *w, const heli_start_t *s)
         w->hin.wind_speed = keep.wind_speed;
         w->hin.turbulence = keep.turbulence;
         memcpy(w->hin.wind_extra, keep.wind_extra, sizeof(keep.wind_extra));
+        w->hin.mass = keep.mass;
+        w->hin.terrain = keep.terrain;
     }
+    drivetrain_start(&w->dt, &w->heli, &w->hin);
     memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
     memset(w->eng_flameout, 0, sizeof(w->eng_flameout));
     memset(w->eng_hotstart, 0, sizeof(w->eng_hotstart));
@@ -636,7 +668,7 @@ static void lane_sensors(world_t *w, uint8_t i)
     io->air.baro_rate = (float)(-h->vel_ned[2] + 0.1 * gauss(rng));
     io->air_ok = true;
     {
-        double hr = (alt - SKID_HEIGHT) / ((cf * ct > 0.3) ? cf * ct : 0.3);
+        double hr = (alt - world_ground(w, h->pos[0], h->pos[1]) - SKID_HEIGHT) / ((cf * ct > 0.3) ? cf * ct : 0.3);
         io->radalt.height = (float)((hr > 0.0 ? hr : 0.0) + 0.02 * gauss(rng));
         io->radalt_ok = (hr < 750.0) && (fabs(h->phi) < 0.7) && (fabs(h->theta) < 0.7);
     }
@@ -665,9 +697,13 @@ static void lane_sensors(world_t *w, uint8_t i)
         io->eng[g].n1 = (float)(h->eng[g].n1 + 0.05 * gauss(rng));
         io->eng[g].tot = (float)(h->eng[g].tot + 1.0 * gauss(rng));
         io->eng[g].torque = (float)(h->eng[g].torque + 0.2 * gauss(rng));
-        io->eng[g].oil_press = (float)h->eng[g].oil;
+        io->eng[g].oil_press = (float)w->dt.oil_press[g];
         io->eng_ok[g] = true;
+        io->eng_mon_ok[g] = true;
     }
+    drivetrain_sensors(&w->dt, i, h, io->eng_mon, &io->drivetrain, &io->fuel);
+    io->drivetrain_ok = true;
+    io->fuel_ok = true;
     for (a = 0; a < HAL_ACTS; a++) {
         io->act_fb.pos[a] = (float)(h->act[a] + 0.001 * gauss(rng));
         io->act_fb.wrap[a] = (float)L->drive[a];
@@ -969,6 +1005,16 @@ void world_step(world_t *w)
     }
     memcpy(w->hin.act_fault, w->act_fault, sizeof(w->hin.act_fault));
     env_step(w);
+    drivetrain_step(&w->dt, &w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
+    drivetrain_apply(&w->dt, &w->hin);
+    if (w->terrain.loaded) {
+        bool out = !terrain_inside(&w->terrain, w->heli.pos[0], w->heli.pos[1]);
+        if (out != w->off_grid) {
+            w->off_grid = out;
+            world_event(w, out ? "WARN" : "INFO", "%s", out ? "Aircraft left the terrain grid: ground height held at the grid edge"
+                                                            : "Aircraft back over the terrain grid");
+        }
+    }
 
     if (w->hold) {
         uint8_t n_on = 0, n_eng = 0;

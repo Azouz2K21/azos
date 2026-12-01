@@ -43,6 +43,13 @@ typedef struct {
     bool imu_ok, ahrs_ok, air_ok, radalt_ok, gnss_ok, inc_ok, rotor_ok; /**< Device valid. */
     bool eng_ok[HAL_ENGINES];              /**< Engine data valid. */
     bool act_fb_ok;                        /**< Actuator feedback valid. */
+    /* Engine monitoring, transmission and fuel sensors: read directly by the HAL (no bus model
+     * yet; mapping them onto the CAN engine and airframe buses is a follow-up). */
+    hal_engine_mon_t eng_mon[HAL_ENGINES]; /**< Engine monitoring sensors. */
+    hal_drivetrain_t drivetrain;           /**< Transmission sensors. */
+    hal_fuel_t fuel;                       /**< Fuel system sensors. */
+    bool eng_mon_ok[HAL_ENGINES];          /**< Engine monitoring data valid. */
+    bool drivetrain_ok, fuel_ok;           /**< Transmission and fuel data valid. */
     hal_sitl_mailbox_t ccdl_rx[HAL_LANES][HAL_CCDL_CHANNELS]; /**< Decoded by the HAL from the CCDL, by sender and channel. */
     char maint_in[HAL_MAINT_MAX];          /**< Maintenance line waiting for the lane. */
     uint16_t maint_in_len;                 /**< Its length, 0 when none. */

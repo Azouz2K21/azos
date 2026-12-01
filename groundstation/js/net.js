@@ -109,6 +109,10 @@ export class Net extends Emitter {
         S.scenarios = m;
         S.emit('scenarios', m);
         break;
+      case 'os_config':
+        S.osConfig = m;
+        S.emit('os_config', m);
+        break;
       default:
         break;
     }
