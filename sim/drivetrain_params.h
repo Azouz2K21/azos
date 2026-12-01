@@ -17,31 +17,36 @@
 #ifndef SIM_DRIVETRAIN_PARAMS_H
 #define SIM_DRIVETRAIN_PARAMS_H
 
+#include "phys_params.h"
+#include "heli_params.h"
+#include "azos/azos_types.h"
+
 /* ---- Physical constants ---------------------------------------------------------------------- */
 
 /**
- * ISA sea-level temperature, K.
+ * ISA sea-level temperature (PHYS_T0_K), K.
  *
- * Source: ISO 2533 (ICAO standard atmosphere). Source: standard: ICAO standard atmosphere. Status:
- * imported.
+ * ISO 2533 (ICAO standard atmosphere). Valid range PHYS_T0_K .. PHYS_T0_K K. Source: standard: ICAO
+ * standard atmosphere. Status: imported.
  */
-#define DT_ISA_T0_K 288.15
+#define DT_ISA_T0_K PHYS_T0_K
 
 /**
- * Celsius to kelvin offset, K.
+ * Celsius to kelvin offset (PHYS_C_TO_K), K.
  *
- * Source: SI definition. Source: definition. Status: imported.
+ * SI definition. Valid range PHYS_C_TO_K .. PHYS_C_TO_K K. Source: definition. Status: imported.
  */
-#define DT_C_TO_K 273.15
+#define DT_C_TO_K PHYS_C_TO_K
 
 /* ---- Aircraft mass --------------------------------------------------------------------------- */
 
 /**
  * Mass with the default fuel load, kg.
  *
- * Source: MASS in sim/heli.c (the trimmed reference). Source: assumed. Status: assumed.
+ * the reference mass of the flight model (HELI_MASS), at which it is trimmed. Valid range HELI_MASS
+ * .. HELI_MASS kg. Source: analysis: equal to HELI_MASS by construction. Status: imported.
  */
-#define DT_MASS_REF_KG 2700.0
+#define DT_MASS_REF_KG HELI_MASS
 
 /**
  * Default fuel load (full tanks), kg.
@@ -214,9 +219,11 @@
 /**
  * Rotor speed at 100 %, rad/s.
  *
- * Source: OMEGA0 in sim/heli.c (N2 is referred to the rotor). Source: assumed. Status: assumed.
+ * the nominal rotor speed of the flight model (HELI_OMEGA0); N2 is referred to the rotor. Valid
+ * range HELI_OMEGA0 .. HELI_OMEGA0 rad/s. Source: analysis: equal to HELI_OMEGA0 by construction.
+ * Status: imported.
  */
-#define DT_OMEGA0 41.5
+#define DT_OMEGA0 HELI_OMEGA0
 
 /**
  * Power-turbine inertia referred to rotor speed, kg m^2.
@@ -548,11 +555,12 @@
 #define DT_TGB_CHIP_FAIL_S 1200.0
 
 /**
- * Engine maximum continuous power used to scale torque, W.
+ * Engine maximum continuous power used to scale torque (HELI_P_MCP), W.
  *
- * Source: P_MCP in sim/heli.c. Source: assumed. Status: assumed.
+ * the engine model of sim/heli.c scales its torque with the same power. Valid range HELI_P_MCP ..
+ * HELI_P_MCP W. Source: analysis: equal to HELI_P_MCP by construction. Status: imported.
  */
-#define DT_P_MCP_W 450000.0
+#define DT_P_MCP_W HELI_P_MCP
 
 /* ---- Vibration (HUMS-style, cabin vertical and tail shaft, in/s) ----------------------------- */
 
@@ -729,5 +737,58 @@
  * Status: imported.
  */
 #define DT_RNG_SEED 0x5EED1234u
+
+/* ---- Model thresholds, sizes and sensor calibration ------------------------------------------ */
+
+/**
+ * Rotor speed above which the gearboxes turn under load (chip distress grows), %.
+ *
+ * Valid range 10.0 .. 100.0 %. Source: design: model choice. Status: imported.
+ */
+#define DT_NR_TURNING 50.0
+
+/**
+ * Rotor speed below which the gearboxes are stopped (they cool to the outside air; an engine that
+ * is not lit counts as engaged), %.
+ *
+ * Valid range 0.0 .. 50.0 %. Source: design: model choice. Status: imported.
+ */
+#define DT_NR_STOPPED 10.0
+
+/**
+ * Lowest power-turbine speed used in its acceleration, fraction of DT_OMEGA0 (no division by a
+ * stopped turbine).
+ *
+ * Valid range 0.01 .. 0.5. Source: design: numerical guard. Status: imported.
+ */
+#define DT_PT_OMEGA_MIN_FRAC 0.05
+
+/**
+ * Supply tanks, one per engine (HAL_TANK_SUPPLY1, HAL_TANK_SUPPLY2); fuel loaded goes to them first
+ * in equal shares, count.
+ *
+ * Valid range 2 .. 2 count. Source: icd: fuel system of hal.h (HAL_TANK_*). Status: imported.
+ */
+#define DT_SUPPLY_TANKS 2
+
+/**
+ * Longest text of an injected failure (drivetrain_injected), with its terminating zero, bytes.
+ *
+ * Valid range 16 .. 256 bytes. Source: design. Status: imported.
+ */
+#define DT_INJ_TEXT 40
+
+/**
+ * Most injected failures listed at once, count.
+ *
+ * Valid range 8 .. 256 count. Source: design. Status: imported.
+ */
+#define DT_INJ_MAX 32
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((DT_SUPPLY_TANKS) >= 2) && ((DT_SUPPLY_TANKS) <= 2), prm_DT_SUPPLY_TANKS);
+AZOS_STATIC_ASSERT(((DT_INJ_TEXT) >= 16) && ((DT_INJ_TEXT) <= 256), prm_DT_INJ_TEXT);
+AZOS_STATIC_ASSERT(((DT_INJ_MAX) >= 8) && ((DT_INJ_MAX) <= 256), prm_DT_INJ_MAX);
 
 #endif /* SIM_DRIVETRAIN_PARAMS_H */

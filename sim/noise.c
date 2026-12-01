@@ -10,23 +10,22 @@
 
 #include <math.h>
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
+#include "noise_params.h"
+#include "phys_params.h"
 
 uint64_t nz_mix(uint64_t a, uint64_t b)
 {
-    uint64_t z = a + 0x9E3779B97F4A7C15ull * (b + 1u);
-    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
-    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
-    return z ^ (z >> 31);
+    uint64_t z = a + SIM_SM64_GAMMA * (b + 1u);
+    z = (z ^ (z >> SIM_SM64_SHIFT1)) * SIM_SM64_MUL1;
+    z = (z ^ (z >> SIM_SM64_SHIFT2)) * SIM_SM64_MUL2;
+    return z ^ (z >> SIM_SM64_SHIFT3);
 }
 
 void nz_seed(nz_rng_t *r, uint64_t seed)
 {
-    r->s = nz_mix(seed, 0x5EED5EEDu);
+    r->s = nz_mix(seed, SIM_STREAM_TAG);
     if (r->s == 0u) {
-        r->s = 0x2545F4914F6CDD1Dull;
+        r->s = SIM_XS64_STATE0;
     }
     r->have_spare = false;
     r->spare = 0.0;
@@ -35,11 +34,11 @@ void nz_seed(nz_rng_t *r, uint64_t seed)
 double nz_uniform(nz_rng_t *r)
 {
     uint64_t x = r->s;
-    x ^= x >> 12;
-    x ^= x << 25;
-    x ^= x >> 27;
+    x ^= x >> SIM_XS64_A;
+    x ^= x << SIM_XS64_B;
+    x ^= x >> SIM_XS64_C;
     r->s = x;
-    return (double)((x * 0x2545F4914F6CDD1Dull) >> 11) * (1.0 / 9007199254740992.0);
+    return (double)((x * SIM_XS64_MUL) >> SIM_XS64_DROP) * (1.0 / SIM_XS64_SCALE);
 }
 
 double nz_gauss(nz_rng_t *r)
@@ -50,11 +49,11 @@ double nz_gauss(nz_rng_t *r)
         return r->spare;
     }
     do {
-        u = 2.0 * nz_uniform(r) - 1.0;
-        v = 2.0 * nz_uniform(r) - 1.0;
+        u = NZP_UNIFORM_SPAN * nz_uniform(r) - NZP_UNIFORM_SHIFT;
+        v = NZP_UNIFORM_SPAN * nz_uniform(r) - NZP_UNIFORM_SHIFT;
         s = u * u + v * v;
     } while (s >= 1.0 || s == 0.0);
-    s = sqrt(-2.0 * log(s) / s);
+    s = sqrt(-SIM_BOX_MULLER_K * log(s) / s);
     r->spare = v * s;
     r->have_spare = true;
     return u * s;
@@ -88,7 +87,7 @@ double nz_rw(double x, double k, double dt, nz_rng_t *r)
 
 double nz_quant(double x, double lsb)
 {
-    return (lsb > 0.0) ? lsb * floor(x / lsb + 0.5) : x;
+    return (lsb > 0.0) ? lsb * floor(x / lsb + SIM_ROUND_HALF) : x;
 }
 
 double nz_clip(double x, double lo, double hi)
@@ -103,19 +102,19 @@ double nz_lag(double y, double x, double tau, double dt)
 
 double nz_johnson_vrms(double r_ohm, double t_k, double bw_hz)
 {
-    double p = 4.0 * NZ_K_BOLTZMANN * t_k * r_ohm * bw_hz;
+    double p = 4.0 * PHYS_K_BOLTZMANN * t_k * r_ohm * bw_hz; /* rules: allow MAGIC -- Johnson-Nyquist v^2 = 4 k T R B */
     return (p > 0.0) ? sqrt(p) : 0.0;
 }
 
 void nz_biquad_lowpass(nz_biquad_t *f, double fc_hz, double fs_hz)
 {
-    double k = tan(M_PI * fc_hz / fs_hz);
-    double q = 1.0 / sqrt(2.0);
+    double k = tan(PHYS_PI * fc_hz / fs_hz);
+    double q = 1.0 / sqrt(2.0); /* rules: allow MAGIC -- Butterworth Q = 1 / sqrt(2) */
     double norm = 1.0 / (1.0 + k / q + k * k);
     f->b0 = k * k * norm;
-    f->b1 = 2.0 * f->b0;
+    f->b1 = 2.0 * f->b0; /* rules: allow MAGIC -- bilinear low-pass numerator k^2 (1, 2, 1) */
     f->b2 = f->b0;
-    f->a1 = 2.0 * (k * k - 1.0) * norm;
+    f->a1 = 2.0 * (k * k - 1.0) * norm; /* rules: allow MAGIC -- bilinear low-pass a1 = 2 (k^2 - 1) */
     f->a2 = (1.0 - k / q + k * k) * norm;
     f->x1 = f->x2 = f->y1 = f->y2 = 0.0;
     f->primed = false;

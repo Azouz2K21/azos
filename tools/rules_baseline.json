@@ -11,22 +11,7 @@
   "apps/fcs/src/fcs_cond.c": 12,
   "apps/fcs/src/fcs_control.c": 1,
   "apps/fcs/src/fcs_drivetrain.c": 1,
-  "apps/fcs/src/fcs_engine.c": 78,
-  "sim/actuator.c": 12,
-  "sim/actuator.h": 3,
-  "sim/drivetrain.c": 20,
-  "sim/drivetrain.h": 3,
-  "sim/heli.c": 507,
-  "sim/heli.h": 15,
-  "sim/mce.c": 6,
-  "sim/noise.c": 23,
-  "sim/noise.h": 1,
-  "sim/sensors.c": 121,
-  "sim/sensors.h": 33,
-  "sim/terrain.c": 28,
-  "sim/terrain.h": 1,
-  "sim/world.c": 130,
-  "sim/world.h": 19
+  "apps/fcs/src/fcs_engine.c": 78
  },
  "TYPES": {
   "apps/fcs/include/fcs_act.h": 33,

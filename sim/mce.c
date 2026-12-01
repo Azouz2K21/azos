@@ -23,7 +23,7 @@ const char *const act_mce_fault_names[MCE_F_COUNT] = {
     "coil_open", "coil_short", "stuck_on", "halt", "bus", "lvdt", "isense", "overtemp"
 };
 
-const char *const act_mce_state_names[4] = { "TEST", "STANDBY", "ENGAGED", "FAILED" };
+const char *const act_mce_state_names[HAL_MCE_ST_FAILED + 1] = { "TEST", "STANDBY", "ENGAGED", "FAILED" };
 
 /* ---- Helpers ------------------------------------------------------------------------------------ */
 
@@ -124,8 +124,8 @@ static void lvdt_in(act_sys_t *s, uint8_t a, uint8_t k, double dt)
     if (s->lvdt_hook != NULL) {
         x = s->lvdt_hook(s->lvdt_hook_ctx, (int)a, (int)k, x);
     }
-    ta = 0.5 * (1.0 + x);
-    tb = 0.5 * (1.0 - x);
+    ta = ACT_LVDT_K * (1.0 + x);
+    tb = ACT_LVDT_K * (1.0 - x);
     if (u->cf[k].on[MCE_F_LVDT]) {
         tb = 0.0;
     }
@@ -314,7 +314,7 @@ void mce_cycle(act_sys_t *s, uint8_t a, uint8_t k, double dt)
         double err = c->pos_cmd - c->pos_meas;
         if (ema) {
             double vn = clampd(MCE_EMA_POS_KP * err, -EMA_VMAX, EMA_VMAX);
-            c->inner_dem = vn * EMA_STROKE_M * 2.0 * ACT_PI * EMA_GEAR / EMA_LEAD_M;
+            c->inner_dem = vn * EMA_STROKE_M * PHYS_TWO_PI * EMA_GEAR / EMA_LEAD_M;
         } else {
             c->inner_dem = clampd(MCE_DDV_POS_KP * err, -MCE_DDV_SPOOL_DEM_MAX, MCE_DDV_SPOOL_DEM_MAX);
         }
@@ -397,9 +397,9 @@ void mce_inner(act_sys_t *s, uint8_t a, uint8_t k, double dt)
         } else {
             idem = MCE_DDV_SPOOL_KP * (c->inner_dem - meas) - MCE_DDV_SPOOL_KD * c->vel_f;
         }
-        idem = clampd(idem + ((c->dither_t < 0.5 * MCE_DITHER_PERIOD) ? d : -d), -imax, imax);
+        idem = clampd(idem + ((c->dither_t < MCE_DITHER_DUTY * MCE_DITHER_PERIOD) ? d : -d), -imax, imax);
     } else if (c->state == HAL_MCE_ST_TEST) {
-        idem = ((c->test_t < 0.5 * MCE_SELFTEST_TIME) ? 1.0 : -1.0) * MCE_TEST_I_FRAC * imax;
+        idem = ((c->test_t < MCE_SELFTEST_SPLIT * MCE_SELFTEST_TIME) ? 1.0 : -1.0) * MCE_TEST_I_FRAC * imax;
     }
     c->i_dem = idem;
     if (!c->isolated) {

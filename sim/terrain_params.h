@@ -11,28 +11,164 @@
 #ifndef SIM_TERRAIN_PARAMS_H
 #define SIM_TERRAIN_PARAMS_H
 
+#include "azos/azos_types.h"
+
 /* ---- Grid file (tools/build_terrain.py writes it; format in terrain.h) ----------------------- */
 
 /**
  * File signature, 8 characters, first bytes of every grid file.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: terrain grid file format (sim/terrain.h, tools/build_terrain.py). Status: imported.
  */
 #define TERRAIN_MAGIC "AZOSTER1"
 
 /**
  * Length of the signature, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 8 .. 8 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
  */
 #define TERRAIN_MAGIC_LEN 8
 
 /**
- * Header size, bytes: signature, 6 doubles, 2 uint32.
+ * Size of a double field of the header (IEEE 754 binary64, little-endian), bytes.
  *
- * Source: assumed. Status: assumed.
+ * Valid range 8 .. 8 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
  */
-#define TERRAIN_HEADER 64
+#define TERRAIN_F64_SIZE 8
+
+/**
+ * Size of a uint32 field of the header (little-endian), bytes.
+ *
+ * Valid range 4 .. 4 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_U32_SIZE 4
+
+/**
+ * Size of one height after the header (IEEE 754 binary32, little-endian), bytes.
+ *
+ * Valid range 4 .. 4 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_H_SIZE 4u
+
+/**
+ * Header offset: Origin latitude (double, deg WGS 84), bytes.
+ *
+ * Valid range 8 .. 8 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_OFS_LAT TERRAIN_MAGIC_LEN
+
+/**
+ * Header offset: Origin longitude (double, deg WGS 84), bytes.
+ *
+ * Valid range 16 .. 16 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_OFS_LON (TERRAIN_OFS_LAT + TERRAIN_F64_SIZE)
+
+/**
+ * Header offset: Elevation the heights are relative to (double, m above MSL), bytes.
+ *
+ * Valid range 24 .. 24 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_OFS_ELEV (TERRAIN_OFS_LON + TERRAIN_F64_SIZE)
+
+/**
+ * Header offset: Grid spacing (double, m), bytes.
+ *
+ * Valid range 32 .. 32 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_OFS_SPACING (TERRAIN_OFS_ELEV + TERRAIN_F64_SIZE)
+
+/**
+ * Header offset: North of grid point (0, 0) (double, m), bytes.
+ *
+ * Valid range 40 .. 40 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_OFS_N0 (TERRAIN_OFS_SPACING + TERRAIN_F64_SIZE)
+
+/**
+ * Header offset: East of grid point (0, 0) (double, m), bytes.
+ *
+ * Valid range 48 .. 48 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_OFS_E0 (TERRAIN_OFS_N0 + TERRAIN_F64_SIZE)
+
+/**
+ * Header offset: Columns, eastward (uint32), bytes.
+ *
+ * Valid range 56 .. 56 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_OFS_NX (TERRAIN_OFS_E0 + TERRAIN_F64_SIZE)
+
+/**
+ * Header offset: Rows, northward (uint32), bytes.
+ *
+ * Valid range 60 .. 60 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_OFS_NY (TERRAIN_OFS_NX + TERRAIN_U32_SIZE)
+
+/**
+ * Header size: signature, 6 doubles, 2 uint32; the heights follow, bytes.
+ *
+ * Valid range 64 .. 64 bytes. Source: icd: terrain grid file format (sim/terrain.h,
+ * tools/build_terrain.py). Status: imported.
+ */
+#define TERRAIN_HEADER (TERRAIN_OFS_NY + TERRAIN_U32_SIZE)
+
+/**
+ * Largest latitude magnitude a grid file may give (a larger one is a bad header), deg.
+ *
+ * Valid range 90.0 .. 90.0 deg. Source: definition: WGS 84 latitude range. Status: imported.
+ */
+#define TERRAIN_FILE_LAT_MAX 90.0
+
+/**
+ * Largest longitude magnitude a grid file may give (a larger one is a bad header), deg.
+ *
+ * Valid range 180.0 .. 180.0 deg. Source: definition: WGS 84 longitude range. Status: imported.
+ */
+#define TERRAIN_FILE_LON_MAX 180.0
+
+/**
+ * Size of the file name kept with a loaded grid, with its terminating zero, bytes.
+ *
+ * Valid range 64 .. 4096 bytes. Source: design. Status: imported.
+ */
+#define TERRAIN_PATH_LEN 200
+
+/**
+ * Size of a candidate path (folder, file name, terminating zero) while searching a folder, bytes.
+ *
+ * Valid range 260 .. 4096 bytes. Source: design. Status: imported.
+ */
+#define TERRAIN_FIND_PATH_LEN 400
+
+/**
+ * Grid points of one cell along an axis: the last cell of a side of n points starts at point n -
+ * TERRAIN_CELL_POINTS, points.
+ *
+ * Valid range 2 .. 2 points. Source: definition: bilinear interpolation between the two
+ * neighbouring points of each axis. Status: imported.
+ */
+#define TERRAIN_CELL_POINTS 2
+
+/**
+ * Start of the search for the lowest and highest grid height (beyond any real height), m.
+ *
+ * Valid range 1e30 .. 1e30 m. Source: design: numerical guard. Status: imported.
+ */
+#define TERRAIN_H_SENTINEL 1e30
 
 /**
  * File name extension of grid files searched in the terrain folder.
@@ -177,5 +313,24 @@
  * Source: assumed. Status: assumed.
  */
 #define TERRAIN_ROTOR_CHECK_POINTS 8
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((TERRAIN_MAGIC_LEN) >= 8) && ((TERRAIN_MAGIC_LEN) <= 8), prm_TERRAIN_MAGIC_LEN);
+AZOS_STATIC_ASSERT(((TERRAIN_F64_SIZE) >= 8) && ((TERRAIN_F64_SIZE) <= 8), prm_TERRAIN_F64_SIZE);
+AZOS_STATIC_ASSERT(((TERRAIN_U32_SIZE) >= 4) && ((TERRAIN_U32_SIZE) <= 4), prm_TERRAIN_U32_SIZE);
+AZOS_STATIC_ASSERT(((TERRAIN_H_SIZE) >= 4u) && ((TERRAIN_H_SIZE) <= 4u), prm_TERRAIN_H_SIZE);
+AZOS_STATIC_ASSERT(((TERRAIN_OFS_LAT) >= 8) && ((TERRAIN_OFS_LAT) <= 8), prm_TERRAIN_OFS_LAT);
+AZOS_STATIC_ASSERT(((TERRAIN_OFS_LON) >= 16) && ((TERRAIN_OFS_LON) <= 16), prm_TERRAIN_OFS_LON);
+AZOS_STATIC_ASSERT(((TERRAIN_OFS_ELEV) >= 24) && ((TERRAIN_OFS_ELEV) <= 24), prm_TERRAIN_OFS_ELEV);
+AZOS_STATIC_ASSERT(((TERRAIN_OFS_SPACING) >= 32) && ((TERRAIN_OFS_SPACING) <= 32), prm_TERRAIN_OFS_SPACING);
+AZOS_STATIC_ASSERT(((TERRAIN_OFS_N0) >= 40) && ((TERRAIN_OFS_N0) <= 40), prm_TERRAIN_OFS_N0);
+AZOS_STATIC_ASSERT(((TERRAIN_OFS_E0) >= 48) && ((TERRAIN_OFS_E0) <= 48), prm_TERRAIN_OFS_E0);
+AZOS_STATIC_ASSERT(((TERRAIN_OFS_NX) >= 56) && ((TERRAIN_OFS_NX) <= 56), prm_TERRAIN_OFS_NX);
+AZOS_STATIC_ASSERT(((TERRAIN_OFS_NY) >= 60) && ((TERRAIN_OFS_NY) <= 60), prm_TERRAIN_OFS_NY);
+AZOS_STATIC_ASSERT(((TERRAIN_HEADER) >= 64) && ((TERRAIN_HEADER) <= 64), prm_TERRAIN_HEADER);
+AZOS_STATIC_ASSERT(((TERRAIN_PATH_LEN) >= 64) && ((TERRAIN_PATH_LEN) <= 4096), prm_TERRAIN_PATH_LEN);
+AZOS_STATIC_ASSERT(((TERRAIN_FIND_PATH_LEN) >= 260) && ((TERRAIN_FIND_PATH_LEN) <= 4096), prm_TERRAIN_FIND_PATH_LEN);
+AZOS_STATIC_ASSERT(((TERRAIN_CELL_POINTS) >= 2) && ((TERRAIN_CELL_POINTS) <= 2), prm_TERRAIN_CELL_POINTS);
 
 #endif /* SIM_TERRAIN_PARAMS_H */
