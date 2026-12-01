@@ -9,49 +9,64 @@
  */
 #include <string.h>
 
+#include "fcs_claw_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
-#define HV_ERR_MAX 4.0f /**< Largest vertical-speed error used by the heave loop, m/s. */
+/* Gains, limits and mixing of the common control-law specification: fcs_claw_params.h
+ * (params/fcs_claw.ini, docs/design/control-law-design.md section 3.8). */
+
+/** Loop axes of the state vector, in the order of the integrators INT_PITCH .. INT_YAW. */
+enum { LOOP_PITCH, LOOP_ROLL, LOOP_YAW, LOOP_AXES };
+/** Entries of the heave gain vector. */
+enum { HG_KH, HG_KIH, HG_RAMP, HG_FLAT, HG_SLEW, HG_COUNT };
+/** Entries of the rotor-speed gain vector. */
+enum { NG_KNR, NG_KINR, NG_COUNT };
 
 /** Gain set of one law: proportional, integral and damping gains per axis (pitch, roll, yaw). */
 typedef struct {
-    azos_f32 kp[3]; /**< Proportional gains. */
-    azos_f32 ki[3]; /**< Integral gains. */
-    azos_f32 kd[3]; /**< Rate damping gains. */
-    azos_f32 lim[3]; /**< Integrator limits. */
+    azos_f32 kp[LOOP_AXES]; /**< Proportional gains. */
+    azos_f32 ki[LOOP_AXES]; /**< Integral gains. */
+    azos_f32 kd[LOOP_AXES]; /**< Rate damping gains. */
+    azos_f32 lim[LOOP_AXES]; /**< Integrator limits. */
 } gainset_t;
 
 /** NORMAL law: attitude loops for pitch and roll, rate loop for yaw. */
 static const gainset_t k_normal = {
-    { 3.3f, 2.41f, 1.0f }, { 1.0f, 0.7f, 1.5f }, { 1.43f, 0.535f, 0.0f }, { 0.5f, 0.5f, 0.8f }
+    { CLAW_KTH, CLAW_KPH, CLAW_KR }, { CLAW_KITH, CLAW_KIPH, CLAW_KIR }, { CLAW_KQ, CLAW_KP, 0.0f },
+    { CLAW_INT_ATT, CLAW_INT_ATT, CLAW_INT_YAW }
 };
 /** DEGRADED law: rate loops. */
 static const gainset_t k_degraded = {
-    { 0.8f, 0.4f, 1.0f }, { 1.0f, 0.8f, 1.5f }, { 0.0f, 0.0f, 0.0f }, { 0.5f, 0.5f, 0.8f }
+    { CLAW_KQR, CLAW_KPR, CLAW_KR }, { CLAW_KIQR, CLAW_KIPR, CLAW_KIR }, { 0.0f, 0.0f, 0.0f },
+    { CLAW_INT_ATT, CLAW_INT_ATT, CLAW_INT_YAW }
 };
 
 /** Heave gains: proportional, integral, take-off ramp, ground collective, ground slew. */
-static const azos_f32 k_heave[5] = { 0.06f, 0.04f, 0.25f, 0.05f, 0.3f };
+static const azos_f32 k_heave[HG_COUNT] = {
+    CLAW_KH, CLAW_KIH, CLAW_GROUND_RAMP, CLAW_FLAT_PITCH, CLAW_GROUND_SLEW
+};
 /** Rotor-speed governing gains: proportional, integral. */
-static const azos_f32 k_nr[2] = { 0.02f, 0.01f };
+static const azos_f32 k_nr[NG_COUNT] = { CLAW_KNR, CLAW_KINR };
 /** Direct law: stick gain, then damping per axis (pitch, roll, yaw). */
-static const azos_f32 k_direct[4] = { 0.6f, 0.5f, 0.3f, 0.5f };
+static const azos_f32 k_direct[1u + LOOP_AXES] = { CLAW_KDIR, CLAW_KQD, CLAW_KPD, CLAW_KRD };
 /** Pedal feedforward gain from collective. */
-static const azos_f32 k_ped_ff = 0.6f;
+static const azos_f32 k_ped_ff = CLAW_KPED_FF;
 /** Ground stick gain for pitch and roll. */
-static const azos_f32 k_ground = 0.3f;
+static const azos_f32 k_ground = CLAW_GROUND_STICK;
 /** Transition offset decay per frame (1 s time constant). */
 static const azos_f32 k_fade = 1.0f - FCS_DT;
 /** Sign of each axis output relative to its loop (pitch output is nose-down positive). */
-static const azos_f32 k_sign[3] = { -1.0f, 1.0f, 1.0f };
+static const azos_f32 k_sign[LOOP_AXES] = { -1.0f, 1.0f, 1.0f };
+/** Servo travel per unit collective axis: z0 = MIX_Z u_coll - CLAW_MIX_COLL. */
+#define MIX_Z (CLAW_COLL_SCALE * CLAW_MIX_COLL)
 
 /** Lane C state. */
 typedef struct {
-    azos_f32 x[4];          /**< Integrators: pitch, roll, yaw, heave. */
-    azos_f32 e_prev[4];     /**< Errors of the last frame. */
-    azos_f32 off[4];        /**< Transition offsets (collective, lon, lat, pedal). */
-    azos_f32 y_prev[4];     /**< Axis outputs of the last frame before offsets. */
+    azos_f32 x[CLAW_INTEGRATORS];      /**< Integrators: pitch, roll, yaw, heave. */
+    azos_f32 e_prev[CLAW_INTEGRATORS]; /**< Errors of the last frame. */
+    azos_f32 off[CLAW_AXES];           /**< Transition offsets (collective, lon, lat, pedal). */
+    azos_f32 y_prev[CLAW_AXES];        /**< Axis outputs of the last frame before offsets. */
     azos_s32 law_prev;        /**< Law of the last frame (-1 before the first). */
     azos_s32 ground_prev;     /**< Weight on wheels in the last frame. */
 } claw_c_t;
@@ -67,7 +82,7 @@ static void claw_c_init(void *state)
 {
     claw_c_t *s = (claw_c_t *)state;
     (void)memset(s, 0, sizeof(*s));
-    s->x[INT_HEAVE] = k_heave[3];
+    s->x[INT_HEAVE] = k_heave[HG_FLAT];
     s->law_prev = -1;
 }
 
@@ -77,11 +92,11 @@ static void claw_c_init(void *state)
  * @llr LLR-FCS-CLC-002 claw_c_equalize shall set the state vector to the given integrators.
  * @trace HLR-FCS-017
  */
-static void claw_c_equalize(void *state, const azos_f32 integ[4])
+static void claw_c_equalize(void *state, const azos_f32 integ[CLAW_INTEGRATORS])
 {
     claw_c_t *s = (claw_c_t *)state;
     azos_u8 k;
-    for (k = 0u; k < 4u; k++) {
+    for (k = 0u; k < CLAW_INTEGRATORS; k++) {
         s->x[k] = integ[k];
     }
 }
@@ -95,7 +110,7 @@ static void claw_c_equalize(void *state, const azos_f32 integ[4])
  */
 static azos_f32 tustin(azos_f32 x, azos_f32 ki, azos_f32 e, azos_f32 *e_prev, azos_f32 lim)
 {
-    azos_f32 y = x + ((ki * FCS_DT) * 0.5f * (e + *e_prev));
+    azos_f32 y = x + ((ki * FCS_DT) * CLC_TUSTIN * (e + *e_prev));
     *e_prev = e;
     return fcs_clamp(y, -lim, lim);
 }
@@ -113,7 +128,7 @@ static azos_f32 heave_c(claw_c_t *s, const fcs_claw_in_t *in)
     azos_f32 e;
     azos_f32 *x = &s->x[INT_HEAVE];
     if (in->heave_mode == HV_GROUND) {
-        *x = fcs_rate_limit(k_heave[3], *x, k_heave[4] * FCS_DT);
+        *x = fcs_rate_limit(k_heave[HG_FLAT], *x, k_heave[HG_SLEW] * FCS_DT);
         s->e_prev[INT_HEAVE] = 0.0f;
         y = *x;
     } else if (in->heave_mode == HV_DIRECT) {
@@ -121,17 +136,17 @@ static azos_f32 heave_c(claw_c_t *s, const fcs_claw_in_t *in)
         s->e_prev[INT_HEAVE] = 0.0f;
         y = in->lever;
     } else if (in->heave_mode == HV_NR_GOV) {
-        e = in->nr - 100.0f;
-        *x = fcs_clamp(tustin(*x, k_nr[1], e, &s->e_prev[INT_HEAVE], 1.0f), 0.0f, 1.0f);
-        y = *x + (k_nr[0] * e) + in->coll_bias;
+        e = in->nr - CLAW_NR_REF;
+        *x = fcs_clamp(tustin(*x, k_nr[NG_KINR], e, &s->e_prev[INT_HEAVE], 1.0f), 0.0f, 1.0f);
+        y = *x + (k_nr[NG_KNR] * e) + in->coll_bias;
     } else {
-        e = fcs_clamp(in->hdot_cmd - in->hdot, -HV_ERR_MAX, HV_ERR_MAX);
-        *x = tustin(*x, k_heave[1], e, &s->e_prev[INT_HEAVE], 2.0f);
+        e = fcs_clamp(in->hdot_cmd - in->hdot, -CLAW_HV_ERR_MAX, CLAW_HV_ERR_MAX);
+        *x = tustin(*x, k_heave[HG_KIH], e, &s->e_prev[INT_HEAVE], CLC_HEAVE_STEP_LIM);
         if (in->on_ground && (in->hdot_cmd > 0.0f)) {
-            *x += k_heave[2] * FCS_DT;
+            *x += k_heave[HG_RAMP] * FCS_DT;
         }
         *x = fcs_clamp(*x, 0.0f, 1.0f);
-        y = *x + (k_heave[0] * e);
+        y = *x + (k_heave[HG_KH] * e);
     }
     if (y > in->coll_max) {
         /* back-calculation: only the excess over the limit comes off the integrator */
@@ -153,27 +168,27 @@ static azos_f32 heave_c(claw_c_t *s, const fcs_claw_in_t *in)
 static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
     claw_c_t *s = (claw_c_t *)state;
-    azos_f32 y[4];
-    azos_f32 e[3];
-    azos_f32 w[3];
-    azos_f32 stick[3];
+    azos_f32 y[CLAW_AXES];
+    azos_f32 e[LOOP_AXES];
+    azos_f32 w[LOOP_AXES];
+    azos_f32 stick[LOOP_AXES];
     azos_f32 ff;
     azos_u8 k;
     azos_s32 ground = in->on_ground ? 1 : 0;
 
     y[AXIS_COLL] = heave_c(s, in);
-    ff = -k_ped_ff * (y[AXIS_COLL] - 0.5f);
-    w[0] = in->q;
-    w[1] = in->p;
-    w[2] = in->r;
-    stick[0] = in->stick_lon;
-    stick[1] = in->stick_lat;
-    stick[2] = in->pedal;
+    ff = -k_ped_ff * (y[AXIS_COLL] - CLAW_COLL_MID);
+    w[LOOP_PITCH] = in->q;
+    w[LOOP_ROLL] = in->p;
+    w[LOOP_YAW] = in->r;
+    stick[LOOP_PITCH] = in->stick_lon;
+    stick[LOOP_ROLL] = in->stick_lat;
+    stick[LOOP_YAW] = in->pedal;
 
     if ((in->law == LAW_DIRECT) || ((ground != 0) && (in->law == LAW_NORMAL))) {
         azos_bool direct = (in->law == LAW_DIRECT);
-        for (k = 0u; k < 3u; k++) {
-            azos_f32 gain = (direct || (k == 2u)) ? k_direct[0] : k_ground;
+        for (k = 0u; k < LOOP_AXES; k++) {
+            azos_f32 gain = (direct || (k == LOOP_YAW)) ? k_direct[0] : k_ground;
             s->x[k] = 0.0f;
             s->e_prev[k] = 0.0f;
             y[k + 1u] = gain * stick[k];
@@ -186,14 +201,14 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     } else {
         const gainset_t *g = (in->law == LAW_DEGRADED) ? &k_degraded : &k_normal;
         if (in->law == LAW_DEGRADED) {
-            e[0] = in->q_cmd - in->q;
-            e[1] = in->p_cmd - in->p;
+            e[LOOP_PITCH] = in->q_cmd - in->q;
+            e[LOOP_ROLL] = in->p_cmd - in->p;
         } else {
-            e[0] = in->theta_cmd - in->theta;
-            e[1] = in->phi_cmd - in->phi;
+            e[LOOP_PITCH] = in->theta_cmd - in->theta;
+            e[LOOP_ROLL] = in->phi_cmd - in->phi;
         }
-        e[2] = in->r_cmd - in->r;
-        for (k = 0u; k < 3u; k++) {
+        e[LOOP_YAW] = in->r_cmd - in->r;
+        for (k = 0u; k < LOOP_AXES; k++) {
             s->x[k] = tustin(s->x[k], g->ki[k], e[k], &s->e_prev[k], g->lim[k]);
             y[k + 1u] = k_sign[k] * ((g->kp[k] * e[k]) + s->x[k] - (g->kd[k] * w[k]));
         }
@@ -201,11 +216,11 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     }
 
     if ((s->law_prev >= 0) && (((azos_s32)in->law != s->law_prev) || (ground != s->ground_prev))) {
-        for (k = 0u; k < 4u; k++) {
+        for (k = 0u; k < CLAW_AXES; k++) {
             s->off[k] = (s->y_prev[k] + s->off[k]) - y[k];
         }
     }
-    for (k = 0u; k < 4u; k++) {
+    for (k = 0u; k < CLAW_AXES; k++) {
         s->off[k] = k_fade * s->off[k];
         s->y_prev[k] = y[k];
         y[k] = y[k] + s->off[k];
@@ -218,23 +233,25 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     out->axis[AXIS_LAT] = fcs_clamp(y[AXIS_LAT], -1.0f, 1.0f);
     out->axis[AXIS_PED] = fcs_clamp(y[AXIS_PED], -1.0f, 1.0f);
     {
-        static const azos_f32 mix[HAL_ACTS][4] = {
-            { 1.2f, -0.4f, 0.0f, 0.0f },  /* forward servo */
-            { 1.2f, 0.0f, 0.4f, 0.0f },   /* left servo */
-            { 1.2f, 0.0f, -0.4f, 0.0f },  /* right servo */
-            { 0.0f, 0.0f, 0.0f, 1.0f }    /* tail servo */
+        static const azos_f32 mix[HAL_ACTS][CLAW_AXES] = {
+            { MIX_Z, -CLAW_MIX_CYC, 0.0f, 0.0f }, /* forward servo */
+            { MIX_Z, 0.0f, CLAW_MIX_CYC, 0.0f },  /* left servo */
+            { MIX_Z, 0.0f, -CLAW_MIX_CYC, 0.0f }, /* right servo */
+            { 0.0f, 0.0f, 0.0f, 1.0f }            /* tail servo */
         };
-        static const azos_f32 bias[HAL_ACTS] = { -0.6f, -0.6f, -0.6f, 0.0f };
+        static const azos_f32 bias[HAL_ACTS] = {
+            -CLAW_MIX_COLL, -CLAW_MIX_COLL, -CLAW_MIX_COLL, 0.0f
+        };
         azos_u8 a;
         for (a = 0u; a < HAL_ACTS; a++) {
             azos_f32 v = bias[a];
-            for (k = 0u; k < 4u; k++) {
+            for (k = 0u; k < CLAW_AXES; k++) {
                 v += mix[a][k] * out->axis[k];
             }
             out->servo[a] = in->rig_active ? fcs_clamp(in->rig[a], -1.0f, 1.0f) : fcs_clamp(v, -1.0f, 1.0f);
         }
     }
-    for (k = 0u; k < 4u; k++) {
+    for (k = 0u; k < CLAW_INTEGRATORS; k++) {
         out->integ[k] = s->x[k];
     }
 }

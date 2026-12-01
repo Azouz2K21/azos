@@ -11,6 +11,7 @@
 
 #include "fcs_act_params.h"
 #include "fcs_ccdl_params.h"
+#include "fcs_claw_params.h"
 #include "fcs_cue_params.h"
 #include "fcs_drivetrain_params.h"
 #include "fcs_envelope_params.h"
@@ -96,6 +97,51 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_CCDL_SEQ_HALF", (double)(FCS_CCDL_SEQ_HALF), 2147483648.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_REJ_HOLD", (double)(FCS_CCDL_REJ_HOLD), 16.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_DETAIL_STRIDE", (double)(FCS_CCDL_DETAIL_STRIDE), 16.0, 0.0, 4294967295.0, 0 },
+    { "CLAW_AXES", (double)(CLAW_AXES), 4.0, 4.0, 4.0, 0 },
+    { "CLAW_INTEGRATORS", (double)(CLAW_INTEGRATORS), 4.0, 4.0, 4.0, 0 },
+    { "CLAW_KTH", (double)(CLAW_KTH), 3.299999952316284, 0.0, 100.0, 1 },
+    { "CLAW_KITH", (double)(CLAW_KITH), 1.0, 0.0, 100.0, 1 },
+    { "CLAW_KQ", (double)(CLAW_KQ), 1.4299999475479126, 0.0, 100.0, 1 },
+    { "CLAW_KPH", (double)(CLAW_KPH), 2.4100000858306885, 0.0, 100.0, 1 },
+    { "CLAW_KIPH", (double)(CLAW_KIPH), 0.699999988079071, 0.0, 100.0, 1 },
+    { "CLAW_KP", (double)(CLAW_KP), 0.5350000262260437, 0.0, 100.0, 1 },
+    { "CLAW_KR", (double)(CLAW_KR), 1.0, 0.0, 100.0, 1 },
+    { "CLAW_KIR", (double)(CLAW_KIR), 1.5, 0.0, 100.0, 1 },
+    { "CLAW_KPED_FF", (double)(CLAW_KPED_FF), 0.6000000238418579, 0.0, 2.0, 1 },
+    { "CLAW_COLL_MID", (double)(CLAW_COLL_MID), 0.5, 0.0, 1.0, 1 },
+    { "CLAW_INT_ATT", (double)(CLAW_INT_ATT), 0.5, 0.0, 1.0, 1 },
+    { "CLAW_INT_YAW", (double)(CLAW_INT_YAW), 0.800000011920929, 0.0, 1.0, 1 },
+    { "CLAW_KH", (double)(CLAW_KH), 0.05999999865889549, 0.0, 10.0, 1 },
+    { "CLAW_KIH", (double)(CLAW_KIH), 0.03999999910593033, 0.0, 10.0, 1 },
+    { "CLAW_HV_ERR_MAX", (double)(CLAW_HV_ERR_MAX), 4.0, 0.0, 20.0, 1 },
+    { "CLAW_GROUND_RAMP", (double)(CLAW_GROUND_RAMP), 0.25, 0.0, 10.0, 1 },
+    { "CLAW_FLAT_PITCH", (double)(CLAW_FLAT_PITCH), 0.05000000074505806, 0.0, 1.0, 1 },
+    { "CLAW_GROUND_SLEW", (double)(CLAW_GROUND_SLEW), 0.30000001192092896, 0.0, 10.0, 1 },
+    { "CLAW_NR_REF", (double)(CLAW_NR_REF), 100.0, 90.0, 110.0, 1 },
+    { "CLAW_KNR", (double)(CLAW_KNR), 0.019999999552965164, 0.0, 1.0, 1 },
+    { "CLAW_KINR", (double)(CLAW_KINR), 0.009999999776482582, 0.0, 1.0, 1 },
+    { "CLAW_KQR", (double)(CLAW_KQR), 0.800000011920929, 0.0, 100.0, 1 },
+    { "CLAW_KIQR", (double)(CLAW_KIQR), 1.0, 0.0, 100.0, 1 },
+    { "CLAW_KPR", (double)(CLAW_KPR), 0.4000000059604645, 0.0, 100.0, 1 },
+    { "CLAW_KIPR", (double)(CLAW_KIPR), 0.800000011920929, 0.0, 100.0, 1 },
+    { "CLAW_KDIR", (double)(CLAW_KDIR), 0.6000000238418579, 0.0, 1.0, 1 },
+    { "CLAW_KQD", (double)(CLAW_KQD), 0.5, 0.0, 10.0, 1 },
+    { "CLAW_KPD", (double)(CLAW_KPD), 0.30000001192092896, 0.0, 10.0, 1 },
+    { "CLAW_KRD", (double)(CLAW_KRD), 0.5, 0.0, 10.0, 1 },
+    { "CLAW_GROUND_STICK", (double)(CLAW_GROUND_STICK), 0.30000001192092896, 0.0, 1.0, 1 },
+    { "CLAW_COLL_SCALE", (double)(CLAW_COLL_SCALE), 2.0, 2.0, 2.0, 1 },
+    { "CLAW_MIX_COLL", (double)(CLAW_MIX_COLL), 0.6000000238418579, 0.0, 1.0, 1 },
+    { "CLAW_MIX_CYC", (double)(CLAW_MIX_CYC), 0.4000000059604645, 0.0, 1.0, 1 },
+    { "CLB_ONE", (double)(CLB_ONE), 65536.0, 65536.0, 65536.0, 0 },
+    { "CLB_HALF_LSB", (double)(CLB_HALF_LSB), 32768.0, 32768.0, 32768.0, 0 },
+    { "CLB_SCALE", (double)(CLB_SCALE), 65536.0, 65536.0, 65536.0, 1 },
+    { "CLB_SCALE_D", (double)(CLB_SCALE_D), 65536.0, 65536.0, 65536.0, 2 },
+    { "CLB_ROUND", (double)(CLB_ROUND), 0.5, 0.5, 0.5, 1 },
+    { "CLB_ROUND_D", (double)(CLB_ROUND_D), 0.5, 0.5, 0.5, 2 },
+    { "CLB_SAT", (double)(CLB_SAT), 2147483520.0, 2147483520.0, 2147483520.0, 1 },
+    { "CLB_DT", (double)(CLB_DT), 0.0062499999999999995, 0.001, 0.02, 2 },
+    { "CLC_TUSTIN", (double)(CLC_TUSTIN), 0.5, 0.5, 0.5, 1 },
+    { "CLC_HEAVE_STEP_LIM", (double)(CLC_HEAVE_STEP_LIM), 2.0, 1.0, 10.0, 1 },
     { "CUE_TQF_PER_TOT", (double)(CUE_TQF_PER_TOT), 0.009499999694526196, -1.0e308, 1.0e308, 1 },
     { "CUE_TQF_PER_N1", (double)(CUE_TQF_PER_N1), 0.05000000074505806, -1.0e308, 1.0e308, 1 },
     { "CUE_W_PER_TQ", (double)(CUE_W_PER_TQ), 4500.0, -1.0e308, 1.0e308, 1 },
@@ -2155,6 +2201,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2099u
+#define PRM_ROWS 2144u
 
 #endif /* PARAMS_TABLE_H */
