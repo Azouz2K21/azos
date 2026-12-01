@@ -193,7 +193,7 @@ static void claw_b_equalize(void *state, const float integ[4])
  *
  * @llr LLR-FCS-CLB-008 Lane B's heave axis shall implement the heave behaviour of
  *      LLR-FCS-CLA-003 and LLR-FCS-CLA-004 in Q16.16 arithmetic.
- * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-047
+ * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-047, HLR-FCS-200, HLR-FCS-201
  */
 static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
 {
@@ -222,8 +222,9 @@ static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
         *ih = q_lim(*ih, 0, Q_ONE);
         coll = q_add(*ih, q_mul(B_KH, e));
     }
-    if (*ih > cmax) {
-        *ih = cmax;
+    if (coll > cmax) {
+        /* back-calculation: only the excess over the limit comes off the integrator */
+        *ih = q_lim(q_add(*ih, -q_add(coll, -cmax)), 0, Q_ONE);
     }
     return q_lim(coll, 0, cmax);
 }

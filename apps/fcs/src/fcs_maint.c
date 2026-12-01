@@ -114,7 +114,7 @@ static void put_x(line_t *ln, uint32_t v)
  *      FLT_ACT_*) distinctly.
  * @llr LLR-FCS-MNT-602 fcs_fault_name shall name each CCDL message fault (FLT_CCDL_*) and the FMS
  *      lane disagreement (FLT_FMS_DISAGREE) distinctly.
- * @trace HLR-FCS-062, HLR-FCS-179, HLR-FCS-211, HLR-FCS-213
+ * @trace HLR-FCS-062, HLR-FCS-179, HLR-FCS-202, HLR-FCS-211, HLR-FCS-213
  */
 const char *fcs_fault_name(azos_u16 code)
 {
@@ -200,6 +200,7 @@ const char *fcs_fault_name(azos_u16 code)
     case FLT_HDG_DISAGREE: n = "HEADING DISAGREE"; break;
     case FLT_NAV_GNSS_REJECT: n = "NAV GNSS REJECTED"; break;
     case FLT_NAV_RESET: n = "NAV FILTER RESET"; break;
+    case FLT_OS_DEADLINE: n = "OS DEADLINE"; break;
     case FLT_FMS_ROUTE_CRC: n = "FMS ROUTE CRC"; break;
     case FLT_FMS_ROUTE_COUNT: n = "FMS ROUTE COUNT"; break;
     case FLT_FMS_ROUTE_VALUE: n = "FMS ROUTE VALUE"; break;

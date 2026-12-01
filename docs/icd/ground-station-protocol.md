@@ -228,6 +228,7 @@ The static AZOS tables of every lane, read from its configuration (`sim/os_json.
 
 ```json
 "os":[{"id":"A","state":"RUNNING","time_us":21250000,"major":850,"load":12,"load_max":31,
+  "frame_overruns":0,"deadline_misses":0,
   "sched":{"cur":0,"next":0,"switches":0,"last_major":0},
   "parts":[{"mode":"NORMAL","cpu":11,"cpu_max":24,"restarts":0}],
   "procs":[{"rel":3400,"over":0,"missed":0,"last":12,"max":60,"min":0,"avg":9,"stack":256,
@@ -245,7 +246,10 @@ The static AZOS tables of every lane, read from its configuration (`sim/os_json.
 ```
 
 - `state`: `RUNNING`, `HALTED`, or `BOOT` / `OFF` (no other field then). `load`, `cpu`: share of
-  the last major frame in 0.1 %; `load_max`, `cpu_max`: largest share.
+  the last major frame in 0.1 %; `load_max`, `cpu_max`: largest share. `frame_overruns`: ticks
+  that came while the previous tick's work was running; `deadline_misses`: ticks whose work
+  ended more than the frame deadline (50 ms) after the backplane released them, in real time
+  (HLR-AZOS-070, [os-timing.md](../design/os-timing.md)).
 - `procs[]` follow `os_config.processes`; times in us, stack in bytes; `on`: released.
 - `cbit[]` follow `os_config.cbit`: verdict `NOT_RUN`, `PASS`, `FAIL`, `UNAVAILABLE`; `period`
   in ticks; `cycles` full-coverage cycles and `cycle_us` the time of the last one; `coverage` in
@@ -403,6 +407,7 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
 | `fault lane <A\|B\|C> <none\|halt\|hardover\|babble>` | Lane processor fault |
 | `fault os <A\|B\|C> <trap\|cpu> [check]` | AZOS fault: an unexpected trap, or processor known-answer check `check` (1-16, default 1) forced to fail. Both are found by CBIT and end in a module reset; the record stays in the lane's NVM fault log. |
+| `fault os <A\|B\|C> <overrun\|stall> <us>` | AZOS timing fault in the lane's next IMU read (input process), 1 to 1000000 us. `overrun`: keeps the processor busy for `us` of processor time, a budget overrun (`AZOS_FLT_BUDGET`, FCS `OS BUDGET`) when above the 300 us budget. `stall`: waits `us` of real time without the processor; no budget overrun, but a missed frame deadline (`AZOS_FLT_DEADLINE`, FCS `OS DEADLINE`) when above 50 ms. See [os-timing.md](../design/os-timing.md). |
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow\|spool\|bypass1\|bypass2>` | Actuator fault. `jam`: the ram seizes where it is; `slow`: ram rate limited to 0.15 of full stroke per second; `spool`: the primary valve slide jams (main-rotor servos only; the secondary slide takes over); `bypass1`, `bypass2`: that half's bypass valve sticks open (main-rotor servos only). `none` removes them all |

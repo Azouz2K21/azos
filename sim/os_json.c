@@ -193,6 +193,8 @@ static void status_lane(obuf_t *b, const sim_lane_t *L, int i)
     ob_add(b, ",\"state\":\"%s\",\"time_us\":%llu,\"major\":%u,\"load\":%u,\"load_max\":%u",
            PICK(k_state, azos_state(os)), (unsigned long long)azos_time_us(os), (unsigned)azos_major_count(os),
            (unsigned)azos_utilisation_pct10(os, false), (unsigned)azos_utilisation_pct10(os, true));
+    ob_add(b, ",\"frame_overruns\":%u,\"deadline_misses\":%u", (unsigned)os->frame_overruns,
+           (unsigned)os->deadline_misses);
     ob_add(b, ",\"sched\":{\"cur\":%u,\"next\":%u,\"switches\":%u,\"last_major\":%u}", (unsigned)ss.current,
            (unsigned)ss.next, (unsigned)ss.switches, (unsigned)ss.last_switch_major);
     ob_add(b, ",\"parts\":[");

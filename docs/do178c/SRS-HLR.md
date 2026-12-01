@@ -499,6 +499,59 @@ rotor (one servo).
 - **Allocation:** kernel
 - **DAL:** A
 
+### HLR-AZOS-070 Execution clock and frame deadline
+
+- **Requirement:** AZOS shall read every process and slack execution time from the port's
+  execution clock and, when the port gives the age of the present tick in real time, shall check
+  at the end of every tick's work that the age is not above the port's frame deadline (the tick
+  period when the port gives none), and otherwise report a frame-overrun error to the health
+  monitor with the fault code AZOS_FLT_DEADLINE and the age as detail.
+- **Rationale:** A budget is a share of the processor, so it is measured on the clock the port
+  says counts the processor's work; a missed frame is a fault whatever used the time. On a
+  target the tick interrupt finds a late tick (HLR-AZOS-007); where the tick is not an interrupt
+  (the host port) the deadline is checked on the real-time age instead, and the fault code
+  tells the two detection points apart.
+- **Allocation:** kernel
+- **DAL:** A
+
+### HLR-AZOS-071 Host execution clock: processor time
+
+- **Requirement:** The host port's execution clock shall be the processor time used by the
+  calling thread, in microseconds: on Windows the thread's cycle count divided by the cycle rate
+  measured against the performance counter when the port is initialised, on POSIX the thread's
+  CPU-time clock. The processor time may be read at most once per 100 us of real time, with
+  shorter stretches counted in real time.
+- **Rationale:** On a desktop computer other programs take the processor from the simulator.
+  Measured in real time, that time was charged to whichever process had been running and showed
+  as budget overruns that the flight software did not cause. The thread's processor time
+  charges a process with its own work only (docs/design/os-timing.md). Reading it is a system
+  call; read at every use it made the scenario tests 36 % slower. A stretch shorter than 100 us
+  cannot hide a preemption that makes a release exceed a budget (250 us or more).
+- **Allocation:** `ports/host`
+- **DAL:** A
+
+### HLR-AZOS-072 Host frame deadline
+
+- **Requirement:** When the simulator's backplane runs in real time, the host port shall give
+  as tick age the real time since the backplane released the lane's present tick, and as frame
+  deadline two major frames (50 ms); when it does not, the tick age shall be 0.
+- **Rationale:** The real-time loop of the simulator catches up at most two major frames of
+  simulated time and drops the rest, so a lane later than that has lost time it does not get
+  back. The tests run the backplane as fast as the computer allows, where real time has no
+  meaning for the flight software.
+- **Allocation:** `ports/host`, `sim`
+- **DAL:** A
+
+### HLR-AZOS-073 Timing fault injection
+
+- **Requirement:** On a command the simulator shall make a chosen lane's next IMU read (in the
+  input process) either keep the processor busy for a given time (an overrun) or wait for a
+  given real time without using the processor (a stall), from 1 us to 1 s.
+- **Rationale:** Shows on the running simulator that the budget monitor sees processor time
+  only and the deadline monitor real time, and that both detect a real fault.
+- **Allocation:** `hal/sitl`, `sim`
+- **DAL:** A
+
 ## 3 Hardware abstraction layer
 
 ### HLR-HAL-001 Platform independence
@@ -1294,6 +1347,42 @@ rotor (one servo).
 - **Allocation:** P0 (`apps/fcs/lanes`)
 - **DAL:** A
 
+### HLR-FCS-200 Heave integrator at the collective limit
+
+- **Requirement:** When the collective limit cuts the heave command, the control law shall take
+  off the heave integrator only the amount by which the command exceeds the limit, so that a
+  limit that follows the present collective brings the collective down at the limit's own rate,
+  and the collective returns to the heave command when the limit is released.
+- **Rationale:** The torque and rotor-droop limits of HLR-FCS-040 are set from the present
+  collective. Clamping the integrator to such a limit also took the proportional term off the
+  collective every frame: with the lever back in the detent after a pull through the soft stop,
+  the rotor still drooped and the aircraft still climbing, the collective ran down to flat pitch
+  in a few frames. At 30 deg C and 2000 m the aircraft sank 46 m; at 35 deg C and 2500 m it
+  sank 74 m and the rotor stayed at 90..95 % for 35 s while the height hold climbed back at the
+  TOT limit (control-law design, section 5.8).
+- **Allocation:** P0 (control-law implementation of each lane)
+- **DAL:** A
+
+### HLR-FCS-201 Rotor speed after a pull through the soft stop
+
+- **Requirement:** After the lever is pulled through the collective soft stop and back to the
+  hold detent, the aircraft shall descend no more than 5 m below the height at which the lever
+  reached the detent, and rotor speed shall be within 97..103 % no later than 5 s after the
+  lever reached the detent and stay within it where the power available allows a hover at
+  100 % rotor speed, and otherwise be above 95 % no later than 10 s after and stay above it.
+- **Rationale:** 97 % is the onset of the low-rotor shaker (HLR-FCS-194) and 95 % the ROTOR LOW
+  warning, so in the band the pilot gets no rotor-speed cue. 5 s: the rotor holds
+  0.5 x 2000 kg m^2 x (41.5 rad/s)^2 = 1.72 MJ at 100 %; from 90 % (shaker at full level) to 97 %
+  it needs 0.23 MJ. At 30 deg C and 2000 m the hover takes 67 % torque on each engine and the
+  TOT limit allows 80..86 %, so the engines have 120..170 kW to spare and deliver that energy in
+  1.3..1.9 s. The governor's integral time (0.75 s, HLR-FCS-053) and the height-hold capture
+  add to that; the worst measured case is 3.0 s. 5 m
+  covers the vertical-speed transient after the detent (0.7 m measured at 30 deg C and 2000 m,
+  3.3 m at 35 deg C and 2500 m, where the hover itself is at the TOT limit with the rotor at
+  96.5..97.5 %).
+- **Allocation:** P0 (heave law and protections), P1 (rotor-speed governor)
+- **DAL:** A
+
 ## 9 FCS: engine control
 
 ### HLR-FCS-050 Engine control
@@ -1565,6 +1654,17 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
   during POWER_UP and PBIT, alerts for other lanes in single-lane (simplex) operation, DUAL ENG
   OUT on the ground, and FCC FAULT LOGGED in flight and in maintenance mode.
 - **Rationale:** Nuisance alerts reduce the crew's trust in real ones.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-202 Missed frame deadline
+
+- **Requirement:** P2 shall record an AZOS frame-overrun event with the fault code
+  AZOS_FLT_DEADLINE as the fault FLT_OS_DEADLINE, with the error class as detail, and any other
+  frame-overrun event as FLT_OS_OVERRUN.
+- **Rationale:** Each detection point has its own fault code: maintenance can tell a lane that
+  finished its work late in real time (HLR-AZOS-070) from a tick that interrupted unfinished
+  work (HLR-AZOS-007).
 - **Allocation:** P2
 - **DAL:** B
 

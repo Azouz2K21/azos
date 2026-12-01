@@ -3,8 +3,11 @@
  * @brief AZOS processor port for a desktop host (Windows or POSIX), used by the simulator.
  *
  * The tick is driven by the caller (the simulator's backplane), so no timer interrupt is
- * involved. The execution clock is the host's monotonic high-resolution clock. The watchdog
- * and module reset are recorded so the backplane can model the lane's hardware.
+ * involved. The execution clock is the processor time of the calling thread, so the time the
+ * host gives to other programs is not charged to a process's budget; the frame deadline is
+ * watched in real time from the moment the backplane releases each tick (release_us), when
+ * the backplane runs in real time. The watchdog and module reset are recorded so the
+ * backplane can model the lane's hardware.
  *
  * The port also models the optional hardware of a flight processor:
  * - a memory protection unit (MPU): the region rights loaded at each partition switch are
@@ -44,7 +47,7 @@ typedef struct {
     azos_u64 now_tick;           /**< Backplane tick, set by the backplane. */
     azos_bool reset_requested;        /**< Module reset requested by AZOS. */
     azos_error_t reset_cause;    /**< Error that caused the reset. */
-    azos_u32 (*clock_override)(void *ctx); /**< Test clock, or NULL for the host clock. */
+    azos_u32 (*clock_override)(void *ctx); /**< Test clock, or NULL for the processor time. */
     void *clock_ctx;             /**< Argument of the test clock. */
     azos_u8 mpu_partition;       /**< Partition the MPU is set for. */
     const azos_region_cfg_t *mpu_regions; /**< Region table loaded at the last switch. */
@@ -59,10 +62,21 @@ typedef struct {
     azos_bool *nvm_dirty;        /**< Set when the window is written, may be NULL. */
     azos_u32 nvm_writes;         /**< NVM writes. */
     azos_u32 traps;              /**< Unexpected traps (fault injection). */
+    /** Host time at which the backplane released the present tick, us (azos_port_host_wall_us);
+        0 when the backplane does not run in real time (no frame deadline). */
+    azos_u64 release_us;
+    azos_u64 exec_us;            /**< Execution time kept by the execution clock, us. */
+    azos_u64 exec_wall_us;       /**< Host monotonic time of its last reading, us. */
+    azos_u64 exec_cpu_wall_us;   /**< Host monotonic time of its last processor-time reading. */
+    azos_u32 exec_cpu_us;        /**< Processor time at that reading, us (wraps). */
 } azos_port_host_t;
 
 void azos_port_host_init(azos_port_host_t *h, azos_port_t *port);
 azos_u32 azos_port_host_clock_us(void);
+azos_u64 azos_port_host_wall_us(void);
+azos_u32 azos_port_host_cpu_us(void);
+void azos_port_host_burn(azos_u32 cpu_us);
+void azos_port_host_wait(azos_u32 wall_us);
 azos_bool azos_port_host_mpu_allows(const azos_port_host_t *h, const void *addr, azos_u32 len,
                                     azos_bool write);
 void azos_port_host_attach_nvm(azos_port_host_t *h, azos_port_t *port, azos_u8 *mem,

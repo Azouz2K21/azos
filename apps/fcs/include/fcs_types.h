@@ -258,6 +258,7 @@ typedef enum {
     FLT_HDG_DISAGREE = 219,   /**< Magnetic heading disagrees with the AHRS heading; detail: 0 */
     FLT_NAV_GNSS_REJECT = 220, /**< GNSS rejected by the navigation innovation gate; detail: 0 */
     FLT_NAV_RESET = 221,      /**< Navigation filter diverged and was reset; detail: 0 */
+    FLT_OS_DEADLINE = 230,    /**< AZOS frame deadline missed in real time; detail: error class */ /* rules: allow MAGIC -- first code of the 230..239 block */
     /* Cross-channel data link messages (fcs_ccdl.c); detail: channel * 16 + sending lane */
     FLT_CCDL_LENGTH = 300,    /**< CCDL message of the wrong length for its channel */ /* rules: allow MAGIC -- fault code */
     FLT_CCDL_CRC = 301,       /**< CCDL message CRC-32 wrong */ /* rules: allow MAGIC -- fault code */
