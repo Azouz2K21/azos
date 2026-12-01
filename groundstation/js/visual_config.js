@@ -524,9 +524,14 @@ export const CAMERA = {
   DRAG_SWITCH_PX: 4, // px dragged in CHASE / TOWER that switch to the orbit camera
   // cockpit head look: yaw +-YAW_RANGE and PITCH_RANGE from the aircraft's nose (deg); DRAG deg/px;
   // zoom FOV range (deg); HEAD_RATE smoothing (1/s). Resting look (double click): BASE_YAW to the
-  // left, toward the panel centre (the pilot sits on the right), BASE_PITCH down (deg), so that the
-  // five displays and the windscreen are in view from 1280 x 720 to 1920 x 1080 with FOV.COCKPIT
-  COCKPIT: { YAW_RANGE: 150, PITCH_RANGE: [-80, 50], DRAG: 0.2, FOV_RANGE: [30, 95], HEAD_RATE: 10, BASE_YAW: 15, BASE_PITCH: -24 },
+  // left (deg), BASE_PITCH down, FOV.COCKPIT: straight ahead from the right seat with the horizon in
+  // the upper third of the view, the PFD and the engine display whole, from 1280 x 720 to
+  // 1920 x 1080. GLANCE (P key, D-pad left): the panel framing with all five displays, eased in and
+  // out over TIME_S (s); a P press held HOLD_S (s) or longer ends it on release
+  COCKPIT: {
+    YAW_RANGE: 150, PITCH_RANGE: [-80, 50], DRAG: 0.2, FOV_RANGE: [30, 95], HEAD_RATE: 10, BASE_YAW: 0, BASE_PITCH: -12,
+    GLANCE: { YAW: 15, PITCH: -24, FOV: 64, TIME_S: 0.6, HOLD_S: 0.35 },
+  },
   // tower: observer on the control-tower balcony: tower axis N / E of the origin (m), eye H above the
   // ground (m), BALCONY_R from the axis on the side facing the aircraft (m); re-placed for a fly-by when the
   // aircraft is beyond MAX_DIST (m): AHEAD along its track, SIDE off it, at most FLYBY_MAX_H above the ground;

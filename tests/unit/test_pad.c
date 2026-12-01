@@ -115,12 +115,16 @@ static void t_pad_map_buttons(void)
     press(&r, PAD_BTN_R1);
     press(&r, PAD_BTN_OPTIONS);
     press(&r, PAD_BTN_UP);
+    press(&r, PAD_BTN_LEFT);
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
+    UT_EQ(o.act[PAD_ACT_GLANCE], true);
     UT_EQ(o.act[PAD_ACT_AP_OFF], true);
     UT_EQ(o.act[PAD_ACT_ACK], true);
     UT_EQ(o.act[PAD_ACT_CAMERA], true);
     UT_EQ(o.act[PAD_ACT_PAUSE], true);
     UT_EQ(o.act[PAD_ACT_ENG_UP], true);
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
+    UT_EQ(o.act[PAD_ACT_GLANCE], false); /* held: once (each press toggles the glance) */
     /* D-pad down: engines down only after a 1 s hold, once, and only on the ground */
     r = raw_rest();
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);

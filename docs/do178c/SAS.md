@@ -17,7 +17,7 @@ analysis or credit, and the software has never run on target hardware.
 
 See [SCI.md](SCI.md): AZOS kernel `1.1.0`, AZOS-FCS `1.1.0`, release baseline `v1.1.0`
 (annotated tag on `main`; kernel `1.0.0`). Previous baseline: `v1.0.0`. This summary describes
-`develop` on 2026-12-01, after pull requests #20 to #55 ([SCI.md](SCI.md) section 2.7), which is
+`develop` on 2026-12-01, after pull requests #20 to #57 ([SCI.md](SCI.md) section 2.7), which is
 not yet a baseline: kernel 1.1.0 (module schedules, memory regions and an MPU hook, stack and
 partition-time monitoring, identification, project types, a central fault log with an NVM copy
 and continuous BIT, HLR-AZOS-030 to 061, 070 to 073), and in the flight software input
@@ -32,9 +32,9 @@ monitoring, and every signal over its avionics bus.
 | Airborne functions | 646 (220), each with at least one LLR |
 | High-level requirements | 238 (86): 199 DAL A, 36 DAL B, 3 DAL D |
 | Low-level requirements | 988 (358): kernel 222, port 30, HAL 181, flight software 555 |
-| Test code (lines) | 19414 (1853) |
+| Test code (lines) | 19418 (1853) |
 | Test cases | 204 unit test cases (37), 84 closed-loop scenario test cases (24); 221 of the 288 name the requirements they verify, the other 67 check the simulator and test equipment |
-| Verification environment (lines) | simulator 31719 (3472) (`sim/`), ground station 19588 without its third-party libraries |
+| Verification environment (lines) | simulator 31872 (3472) (`sim/`), ground station 19733 without its third-party libraries |
 | Parameters and fault codes | parameter database `params/` and fault catalogue database `faults/` (HLR-AZOS-060, 061; counts and review status in [parameters.md](../design/parameters.md) section 5 and [fault-catalogue.md](../design/fault-catalogue.md) section 4); the values are compiled in, so there is no parameter data item |
 | Execution time, memory use, timing margins on target | not measured (no target) |
 
@@ -45,7 +45,7 @@ monitoring, and every signal over its avionics bus.
 | Planning | A-1 | Plans and standards drafted; not reviewed; no authority involvement | PSAC, SDP, SVP, SCMP, SQAP, standards |
 | Requirements | A-2 (HLR) | 238 HLRs written. **Deviation:** written after the code, by reading the LLRs, so they describe what the code does rather than a system specification. Not reviewed (A-3 not done) | SRS-HLR.md |
 | Design | A-2 (LLR, architecture) | 988 LLRs, one or more per function, all traced. Not reviewed (A-4 not done). Derived requirements not identified | `@llr` blocks, SDD-LLR.md |
-| Coding and integration | A-2 | Code builds with the airborne warning set and `-Werror` on Ubuntu (gcc 13.3) and Windows (gcc 11.2). Code standard rules TYPES, MAGIC and FAULT checked by `tools/check_rules.py` in CI with 0 findings and 46 waived lines; the other rules by script (A-5 partly) | SVCP.md section 4, SCS.md |
+| Coding and integration | A-2 | Code builds with the airborne warning set and `-Werror` on Ubuntu (gcc 13.3) and Windows (gcc 11.2). Code standard rules TYPES, MAGIC and FAULT checked by `tools/check_rules.py` in CI with 0 findings and 45 waived lines; the other rules by script (A-5 partly) | SVCP.md section 4, SCS.md |
 | Testing | A-6, A-7 | 204 unit and 84 closed-loop scenario test cases pass. 740 of 988 LLRs (74.9 %) and 235 of 238 HLRs (directly or through an LLR) are named by a test; by level, 196 of 199 DAL A HLRs and every DAL B and D HLR. The scenarios run against an unqualified simulator. No target testing | SVCP.md section 4, trace-matrix.md |
 | Structural coverage | A-7 | Measured with gcov on Ubuntu (WSL), unit and scenario tests together: statements 97.4 %, branches 86.7 % (45 airborne source files); release 1.1.0: statements 91.0 %, branches 77.1 %. MC/DC not measured; gaps not analysed; no credit | SVCP.md section 4 |
 | Verification independence | A-3 to A-7 | **Not achieved** (single developer) | |
