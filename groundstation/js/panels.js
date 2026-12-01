@@ -1,18 +1,23 @@
-// Tabbed control panels along the bottom: scenarios, engines, autopilot, FCS lanes, fault
-// injection, weather/simulation, maintenance, AZOS operating system (os.js), signal monitor, values
-// table, events log and help.
+// Tabbed control panels along the bottom: scenarios, engines, autopilot, FCS lanes, actuators
+// (actuators.js), fault injection, weather/simulation, maintenance, AZOS operating system (os.js),
+// avionics buses (buses.js), game controller (controller.js), signal monitor, values table, events
+// log and help.
 // Every command string follows docs/icd/ground-station-protocol.md.
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
+import { ActuatorsPanel } from './actuators.js';
+import { BusPanel } from './buses.js';
+import { ControllerPanel } from './controller.js';
+import { DrivetrainDisplay } from './drivetrain.js';
 import { MissionPanel } from './mission.js';
 import { OsView } from './os.js';
 import { worldCard } from './world/world_panel.js';
 
 const TABS = [
-  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['mis', 'MISSION'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
-  ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['os', 'OS'], ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'],
-  ['help', 'HELP'],
+  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['mis', 'MISSION'], ['fcs', 'FCS'], ['act', 'ACTUATORS'],
+  ['fault', 'FAULTS'], ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['os', 'OS'], ['bus', 'BUS'], ['pad', 'CONTROLLER'],
+  ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'], ['help', 'HELP'],
 ];
 
 const SCN_CAT_HINT = {
@@ -28,6 +33,15 @@ const WX_PRESETS = [
   ['hot_high', 'HOT & HIGH'], ['fog', 'FOG'], ['night', 'NIGHT'], ['cold', 'COLD'],
 ];
 
+// Drive-train, engine oil and fuel failures: system -> unit -> modes ("fault <system> <unit> <mode>").
+const DT_FAULTS = {
+  fuel: { 1: ['starve', 'pump', 'xfer', 'filter', 'none'], 2: ['starve', 'pump', 'xfer', 'filter', 'none'], main: ['leak', 'none'] },
+  oil: { 1: ['leak', 'hot', 'none'], 2: ['leak', 'hot', 'none'], mgb: ['loss', 'none'] },
+  chip: { eng1: ['on', 'none'], eng2: ['on', 'none'], mgb: ['on', 'none'], tgb: ['on', 'none'] },
+  freewheel: { 1: ['slip', 'none'], 2: ['slip', 'none'] },
+  vib: { mr: ['on', 'none'], tr: ['on', 'none'] },
+};
+
 // [label, commands, what happens]
 const QUICK_FAILS = [
   ['ENG 1 OUT', ['fault eng 1 flameout'], 'Engine 1 flames out and will not relight'],
@@ -38,6 +52,12 @@ const QUICK_FAILS = [
   ['HYD 2', ['fault hyd 2 fail'], 'Hydraulic system 2 fails: servos at reduced rate'],
   ['TAIL ROTOR DRIVE', ['fault tr drive'], 'Tail rotor drive fails: no anti-torque. Lower the collective.'],
   ['LANE B HARDOVER', ['fault lane B hardover'], 'Flight computer lane B drives its servos hard over'],
+  ['ENG 1 STARVE', ['fault fuel 1 starve'], 'Engine 1 feed line blocked: FUEL 1 PRESS, flame-out 3 s later'],
+  ['BOOST PUMP 2', ['fault fuel 2 pump'], 'Supply-tank boost pump 2 fails: suction feed only (flame-out at altitude)'],
+  ['FUEL LEAK', ['fault fuel main leak 600'], 'Main tank leaks 600 kg/h: FUEL LEAK within a minute'],
+  ['MGB OIL LOSS', ['fault oil mgb loss'], 'Main gearbox oil pressure lost: land as soon as possible'],
+  ['MGB CHIP', ['fault chip mgb on'], 'Metal on the main gearbox chip detector'],
+  ['FREEWHEEL 1', ['fault freewheel 1 slip'], 'Engine 1 freewheel slips: N2 overspeed, the FADEC shuts it down'],
   ['RANDOM', ['fault random'], 'One failure picked at random'],
 ];
 
@@ -67,6 +87,16 @@ const SENSOR_HINT = {
 const SENSOR_MODES = ['none', 'freeze', 'bias', 'noise', 'hardover', 'invalid', 'drift'];
 const VALUE_MODES = new Set(['bias', 'noise', 'hardover', 'drift']);
 const LANES = ['A', 'B', 'C'];
+// raw flight-sensor faults (sim/sensors.c): kind -> modes
+const RAW_FAULTS = {
+  pitot: ['blocked', 'blocked_sealed', 'heater', 'water', 'none'],
+  static: ['blocked', 'none'],
+  tat: ['heater', 'open', 'stuck', 'none'],
+  mag: ['bias', 'stuck', 'invalid', 'none'],
+  imu_hw: ['status', 'overtemp', 'selftest', 'none'],
+};
+// sensor-noise groups of the "noise <group> <scale>" command
+const NOISE_GROUPS = ['all', 'imu', 'ahrs', 'air', 'radalt', 'gnss', 'incept', 'lvdt', 'nr', 'eng', 'hyd', 'btn', 'vib', 'mag', 'tat'];
 
 // Engine control state machine (P1), drawn as a diagram with the active state lit.
 const ENG_NODES = {
@@ -197,10 +227,13 @@ export class Panels {
     this._autopilot(this.panes.ap);
     this.mission = new MissionPanel(this.panes.mis, store, net, input);
     this._fcs(this.panes.fcs);
+    this.acts = new ActuatorsPanel(this.panes.act, store, (c) => this.send(c));
     this._faults(this.panes.fault);
     this._env(this.panes.env);
     this._maint(this.panes.maint);
     this.os = new OsView(this.panes.os, store);
+    this.bus = new BusPanel(this.panes.bus, store, net);
+    this.pad = new ControllerPanel(this.panes.pad, store, net, input);
     this.monitor = new SignalMonitor(this.panes.sig, store);
     this.values = new ValuesTable(this.panes.val, store);
     this._events(this.panes.ev);
@@ -337,10 +370,14 @@ export class Panels {
     this.monitor.visible = id === 'sig';
     this.values.visible = id === 'val';
     this.voting.visible = id === 'fcs';
+    this.bus.setVisible(id === 'bus');
+    this.dtDisp.visible = id === 'eng';
     this.mission.visible = id === 'mis';
     if (id === 'mis') this.mission.needDraw = true;
     if (id === 'os') this.os.show();
     else this.os.visible = false;
+    this.pad.visible = id === 'pad';
+    this.acts.visible = id === 'act';
     if (id === 'sig') this.monitor.needDraw = true;
     if (id === 'val') this.values.last = 0;
     storageSet('azos.gs.tab', id);
@@ -350,13 +387,16 @@ export class Panels {
     this.monitor.draw(now);
     this.values.tick(now);
     this.voting.draw(now);
+    this.bus.tick(now);
+    this.dtDisp.draw(now);
+    this.acts.tick(now);
     this.mission.tick(now);
   }
 
   // ------------------------------------------------------------------ engines
 
   _engines(p) {
-    const grid = h('div', { class: 'cards', style: 'grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 0.9fr) minmax(0, 1.2fr)' });
+    const grid = h('div', { class: 'cards', style: 'grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2.2fr) minmax(0, 0.9fr)' });
     p.append(grid);
     this.ui.eng = [1, 2].map((n) => {
       const sw = seg(['OFF', 'IDLE', 'FLY'], (v) => this.send(`sw eng${n} ${v}`), 'big');
@@ -385,16 +425,30 @@ export class Panels {
       tr: field(kv, 'TAIL ROTOR kN'),
       hyd: field(kv, 'HYD 1 / 2 bar'),
     };
-    grid.append(card('Rotor', kv));
-    grid.append(card('Start procedure',
-      h('ol', { class: 'hint', style: 'margin:0;padding-left:18px;line-height:1.6' },
+    // drive train, engine oil and fuel, as the flight computer reads them
+    const dtCanvas = h('canvas', { class: 'dt-canvas' });
+    this.dtDisp = new DrivetrainDisplay(dtCanvas, this.store);
+    const load = h('input', { type: 'number', value: 560, min: 0, max: 560, step: 10, style: 'width:64px' });
+    const setLoad = () => {
+      const v = Number(load.value);
+      if (load.value !== '' && isNum(v)) this.send(`env fuel ${clamp(v, 0, 560).toFixed(0)}`);
+    };
+    load.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') setLoad();
+    });
+    grid.append(card('Drive train and fuel (FCS)', dtCanvas,
+      h('div', { class: 'row' }, h('label', null, 'FUEL ON BOARD'), load, h('span', { class: 'hint' }, 'kg'),
+        btn('SET', setLoad, 'sm', 'Put this much fuel on board now; also used at the next start (env fuel)'),
+        h('span', { class: 'hint' }, 'Full: 560 kg (main 500, supply tanks 2 × 30). Red marks: FCS limits.'))));
+    grid.append(card('Rotor', kv,
+      h('ol', { class: 'hint', style: 'margin:8px 0 0;padding-left:18px;line-height:1.5' },
         h('li', null, 'Engine 1 switch to ', h('b', null, 'IDLE'), '; the FADEC runs CRANK, LIGHTOFF, ACCEL, then IDLE.'),
         h('li', null, 'Engine 2 the same.'),
         h('li', null, 'Both switches to ', h('b', null, 'FLY'), '.'),
         h('li', null, 'Wait for NR in the green arc (97–103 %).'),
         h('li', null, 'Raise the collective above 0.5 (R) to lift off.'),
         h('li', null, 'Shut down: collective down, switches IDLE, then OFF.')),
-      h('p', { class: 'hint' }, 'A hot, hung or unlit start aborts and dry-motors the engine for 10 s (MOTOR), then waits in ABORT for the switch to OFF. A flame-out in flight starts an automatic RELIGHT; without a relight in 10 s the engine is FAILED.')));
+      h('p', { class: 'hint', style: 'line-height:1.35' }, 'A hot, hung or unlit start aborts and dry-motors the engine for 10 s (MOTOR), then waits in ABORT for the switch to OFF. A flame-out in flight starts an automatic RELIGHT; without a relight in 10 s the engine is FAILED.')));
   }
 
   // ------------------------------------------------------------------ autopilot
@@ -522,7 +576,7 @@ export class Panels {
   // ------------------------------------------------------------------ faults
 
   _faults(p) {
-    const grid = h('div', { class: 'cards', style: 'grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.45fr) repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr)' });
+    const grid = h('div', { class: 'cards', style: 'grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.25fr) repeat(5, minmax(0, 1fr)) minmax(0, 1.1fr)' });
     p.append(grid);
 
     // one-click failures, now or later
@@ -586,9 +640,45 @@ export class Panels {
     const hyN = select(['1', '2'], '1');
     const hyM = select(['none', 'fail'], 'fail');
     injectCard('Hydraulic', [['SYSTEM', hyN], ['FAULT', hyM]], () => `fault hyd ${hyN.value} ${hyM.value}`);
+    const rwK = select(Object.keys(RAW_FAULTS), 'pitot');
+    const rwL = select(LANES, 'B');
+    const rwM = select(RAW_FAULTS.pitot, 'blocked');
+    rwK.addEventListener('change', () => {
+      rwM.replaceChildren(...RAW_FAULTS[rwK.value].map((m) => h('option', { value: m }, m)));
+      rwM.value = RAW_FAULTS[rwK.value][0];
+    });
+    injectCard('Raw flight sensor', [['SENSOR', rwK], ['LANE', rwL], ['FAULT', rwM]], () => `fault ${rwK.value} ${rwL.value} ${rwM.value}`);
     const acA = select(['fwd', 'left', 'right', 'tail'], 'fwd');
     const acM = select(['none', 'jam', 'slow'], 'slow');
     injectCard('Actuator', [['ACTUATOR', acA], ['FAULT', acM]], () => `fault act ${acA.value} ${acM.value}`);
+
+    // drive train, engine oil and fuel: the units and modes depend on the system
+    const dtSys = select(Object.keys(DT_FAULTS), 'fuel');
+    const dtUnit = h('select');
+    const dtMode = h('select');
+    const dtVal = h('input', { type: 'number', value: 150, min: 0, max: 2000, step: 50, style: 'width:64px' });
+    const fill = (sel, opts) => {
+      const keep = sel.value;
+      sel.textContent = '';
+      for (const o of opts) sel.append(h('option', { value: o }, o));
+      if (opts.includes(keep)) sel.value = keep;
+    };
+    const dtSync = () => {
+      const units = DT_FAULTS[dtSys.value];
+      fill(dtUnit, Object.keys(units));
+      fill(dtMode, units[dtUnit.value]);
+      dtVal.disabled = dtMode.value !== 'leak';
+    };
+    dtSync();
+    dtSys.addEventListener('change', dtSync);
+    dtUnit.addEventListener('change', dtSync);
+    dtMode.addEventListener('change', dtSync);
+    // (the card's own change listeners run after dtSync, so the preview follows the new options)
+    injectCard('Drive train, oil, fuel', [['SYSTEM', dtSys], ['UNIT', dtUnit], ['FAULT', dtMode], ['kg/h', dtVal]], () => {
+      const v = Number(dtVal.value);
+      const tail = dtMode.value === 'leak' && dtVal.value !== '' && isNum(v) ? ` ${clamp(v, 0, 2000).toFixed(0)}` : '';
+      return `fault ${dtSys.value} ${dtUnit.value} ${dtMode.value}${tail}`;
+    });
 
     this.ui.inj = h('ul', { class: 'inj-list' });
     grid.append(card('Active injections',
@@ -683,6 +773,25 @@ export class Panels {
         btn('REMOVE', () => this.send('env microburst off'), 'sm')),
       h('div', { class: 'row' }, h('span', { class: 'fk' }, 'NOW'), this.ui.mbNow),
       h('p', { class: 'hint' }, 'A downburst from a storm cell: headwind, then a strong downdraft, then tailwind.')));
+
+    // sensor noise (sim/sensors.c): level, per-group scale, seed
+    this.ui.noiseLvl = seg([['off', 'OFF'], ['nominal', 'NOMINAL'], ['high', 'HIGH']], (v) => this.send(`noise ${v}`));
+    const nzG = select(NOISE_GROUPS, 'all');
+    const nzS = num(1, 0, 10, 0.1, 56);
+    const nzSeed = num(1, 0, 4294967295, 1, 96);
+    const kvN = h('div', { class: 'kv two' });
+    this.ui.noise = {
+      seed: field(kvN, 'SEED'), scale: field(kvN, 'SCALED'), bay: field(kvN, 'BAY °C A/B/C'),
+      imu: field(kvN, 'IMU °C A/B/C'), vib: field(kvN, '4/REV VIB'), ice: field(kvN, 'PITOT ICE A/B/C'),
+    };
+    grid.append(card('Sensor noise',
+      h('div', { class: 'row' }, h('label', null, 'LEVEL'), this.ui.noiseLvl),
+      h('div', { class: 'row' }, h('label', null, 'SCALE'), nzG, nzS,
+        btn('SET', () => this.send(`noise ${nzG.value} ${fmt(clamp(Number(nzS.value) || 0, 0, 10), 2)}`), 'sm')),
+      h('div', { class: 'row' }, h('label', null, 'SEED'), nzSeed,
+        btn('SET', () => this.send(`noise seed ${Math.max(0, Math.floor(Number(nzSeed.value) || 0))}`), 'sm')),
+      kvN,
+      h('p', { class: 'hint' }, 'Datasheet error models on every signal into the flight computers (docs/design/noise-models.md). OFF gives ideal sensors. Level and scale apply at once; a new seed from the next reset.')));
 
     this.ui.pause = seg([['pause', 'PAUSE'], ['resume', 'RESUME']], (v) => this.send(`sim ${v}`));
     this.ui.speed = seg(['0.25', '0.5', '1', '2', '4'], (v) => this.send(`sim speed ${v}`));
@@ -862,8 +971,8 @@ export class Panels {
       ['C', 'Collective to 0.5 (hold detent)'],
       ['Space', 'Autopilot off (btn ap_off)'],
       ['M', 'Press MASTER WARNING and MASTER CAUTION: acknowledge the alerts (btn mw_ack, mc_ack)'],
-      ['V', 'Cycle camera: chase, cockpit, orbit'],
-      ['Mouse', 'Drag in the 3D view to orbit, wheel to zoom'],
+      ['V', 'Cycle camera: chase, cockpit, orbit, tower'],
+      ['Mouse', 'Drag in the 3D view to orbit (in the cockpit: look around, double-click = ahead), wheel to zoom'],
     ];
     const pad = [
       ['Left stick', 'Cyclic (up = forward)'],
@@ -1097,6 +1206,20 @@ export class Panels {
     this.ui.pause.set(s.paused ? 'pause' : 'resume');
     const spd = Number(s.speed);
     this.ui.speed.set(isNum(spd) ? String(spd) : '');
+    const nz = s.noise;
+    if (nz && this.ui.noise) {
+      const N = this.ui.noise;
+      const three = (a, d) => (Array.isArray(a) ? a.map((x) => fmt(Number(x), d)).join(' / ') : '---');
+      this.ui.noiseLvl.set(nz.level);
+      setText(N.seed, String(nz.seed));
+      const sc = Object.entries(nz.scale || {}).filter(([, v]) => Number(v) !== 1).map(([k, v]) => `${k} ${fmt(Number(v), 2)}`);
+      setText(N.scale, sc.length ? sc.join(', ') : 'none');
+      setText(N.bay, three(nz.bay_c, 1));
+      setText(N.imu, three(nz.imu_c, 1));
+      setText(N.vib, `${fmt(Number(nz.vib_g), 3)} g`);
+      setText(N.ice, three(nz.ice, 2));
+      setClass(N.ice, 'fv ' + ((nz.ice || []).some((x) => Number(x) > 0.05) ? 'c-amber' : ''));
+    }
     const I = this.ui.simInfo;
     setText(I.t, fmtTime(Number(s.t)));
     setText(I.run, s.paused ? 'PAUSED' : 'RUNNING');

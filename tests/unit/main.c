@@ -7,8 +7,14 @@
 void suite_azos(void);
 void suite_azos_os(void);
 void suite_fcs(void);
+void suite_buses(void);
+void suite_drivetrain(void);
 void suite_fms(void);
 void suite_terrain(void);
+void suite_cue(void);
+void suite_pad(void);
+void suite_act(void);
+void suite_noise(void);
 
 int main(void)
 {
@@ -16,8 +22,14 @@ int main(void)
     suite_azos();
     suite_azos_os();
     suite_fcs();
+    suite_buses();
+    suite_drivetrain();
     suite_fms();
     suite_terrain();
+    suite_cue();
+    suite_pad();
+    suite_act();
+    suite_noise();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

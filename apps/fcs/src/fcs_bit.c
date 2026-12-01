@@ -4,6 +4,7 @@
  */
 #include <string.h>
 
+#include "fcs_act_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
@@ -30,7 +31,7 @@
 enum { PB_CPU = 0, PB_RAM, PB_ROM, PB_CONFIG, PB_NVM, PB_WDG, PB_IO, PB_CCDL, PB_SENSORS, PB_DONE };
 
 /** Initiated BIT steps. */
-enum { IB_PRESSURE = 0, IB_STROKE, IB_ENGAGE, IB_MEMORY, IB_DONE };
+enum { IB_PRESSURE = 0, IB_STROKE, IB_CHANNELS, IB_ENGAGE, IB_MEMORY, IB_DONE };
 
 /** IBIT stroke positions. */
 static const float k_stroke[3] = { 0.5f, -0.5f, 0.0f };
@@ -201,7 +202,7 @@ void fcs_bit_pbit_step(fcs_lane_t *l)
         bool ok = p2->fcs_ok;
         uint8_t i;
         for (i = 0u; i < 5u; i++) {
-            ok = ok && ((p2->fcs.sens_invalid[k_req[i]] & (uint8_t)(1u << l->lane)) == 0u);
+            ok = ok && ((p2->fcs.sens_invalid_now[k_req[i]] & (uint8_t)(1u << l->lane)) == 0u);
         }
         if (ok) {
             p2->pbit_step = PB_DONE;
@@ -274,6 +275,44 @@ static void ibit_end(fcs_lane_t *l, bool pass)
 }
 
 /**
+ * @brief IBIT channel step: each lane's MCE channels drive every actuator alone.
+ *
+ * @llr LLR-FCS-BIT-602 For each lane in turn for FCS_ACT_IBIT_SLOT_FRAMES, only that lane's MCE
+ *      channels shall be engaged (ibit_solo) and every actuator commanded to FCS_ACT_IBIT_STROKE
+ *      for FCS_ACT_IBIT_CHECK_FRAMES, then to 0; at FCS_ACT_IBIT_CHECK_FRAMES an actuator more
+ *      than FCS_ACT_IBIT_TOL from the command shall log FLT_ACT_IBIT_CHANNEL (actuator * 16 +
+ *      lane) and end IBIT with FAIL. After the three lanes the servos shall be released and the
+ *      engage step started.
+ * @trace HLR-FCS-183
+ */
+static void ibit_channels(fcs_lane_t *l)
+{
+    fcs_p2_t *p2 = &l->p2;
+    const msg_fcs_status_t *s = &p2->fcs;
+    uint16_t slot = (uint16_t)((p2->ibit_timer - 1u) / FCS_ACT_IBIT_SLOT_FRAMES);
+    uint16_t f = (uint16_t)(((p2->ibit_timer - 1u) % FCS_ACT_IBIT_SLOT_FRAMES) + 1u);
+    uint8_t a;
+    if (slot >= HAL_LANES) {
+        p2->ibit_drive = false;
+        p2->ibit_solo = FCS_ACT_SOLO_NONE;
+        p2->ibit_step = IB_ENGAGE;
+        p2->ibit_timer = 0u;
+        return;
+    }
+    p2->ibit_solo = (uint8_t)slot;
+    p2->ibit_progress = (uint8_t)(FCS_ACT_IBIT_PROGRESS + slot);
+    for (a = 0u; a < HAL_ACTS; a++) {
+        p2->ibit_cmd[a] = (f <= FCS_ACT_IBIT_CHECK_FRAMES) ? FCS_ACT_IBIT_STROKE : 0.0f;
+        if ((f == FCS_ACT_IBIT_CHECK_FRAMES) && (p2->ibit == BIT_RUNNING) &&
+            (!s->lvdt_ok || (fcs_absf(s->act_pos[a] - FCS_ACT_IBIT_STROKE) > FCS_ACT_IBIT_TOL))) {
+            fcs_fault_set(p2, FLT_ACT_IBIT_CHANNEL, (uint8_t)((a * FCS_ACT_DETAIL_STRIDE) + slot), true);
+            fcs_fault_set(p2, FLT_ACT_IBIT_CHANNEL, (uint8_t)((a * FCS_ACT_DETAIL_STRIDE) + slot), false);
+            ibit_end(l, false);
+        }
+    }
+}
+
+/**
  * @brief One frame of the initiated BIT.
  *
  * @llr LLR-FCS-BIT-013 IBIT shall abort with FAIL if the aircraft leaves the ground or an
@@ -283,12 +322,14 @@ static void ibit_end(fcs_lane_t *l, bool pass)
  * @llr LLR-FCS-BIT-015 Stroke step: each servo in turn shall be driven to +0.5, -0.5 and 0 for
  *      IBIT_STROKE_FRAMES each, the others held at 0, and at the end of each position its
  *      measured position shall be within IBIT_STROKE_TOL of the command.
+ * @llr LLR-FCS-BIT-601 After the stroke step, the channel step (ibit_channels) shall run before
+ *      the engage step.
  * @llr LLR-FCS-BIT-016 Engage step: with the engage relay commanded open for IBIT_OPEN_FRAMES
  *      (0.3 s) the relay read back shall show open, and at IBIT_CLOSED_FRAMES (1.8 s from the
  *      start of the step) it shall show closed.
  * @llr LLR-FCS-BIT-017 Memory step: the RAM and program memory tests shall pass; IBIT shall then
  *      end with PASS. Progress shall be reported in percent.
- * @trace HLR-FCS-065
+ * @trace HLR-FCS-065, HLR-FCS-183
  */
 void fcs_bit_ibit_step(fcs_lane_t *l)
 {
@@ -314,8 +355,7 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
         uint16_t slot = (uint16_t)((p2->ibit_timer - 1u) / IBIT_STROKE_FRAMES);
         uint16_t total = (uint16_t)(HAL_ACTS * 3u);
         if (slot >= total) {
-            p2->ibit_drive = false;
-            p2->ibit_step = IB_ENGAGE;
+            p2->ibit_step = IB_CHANNELS;
             p2->ibit_timer = 0u;
         } else {
             uint8_t act = (uint8_t)(slot / 3u);
@@ -328,6 +368,8 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
                 ibit_end(l, false);
             }
         }
+    } else if (p2->ibit_step == IB_CHANNELS) {
+        ibit_channels(l);
     } else if (p2->ibit_step == IB_ENGAGE) {
         hal_act_fb_t fb;
         bool rd = (l->hal->ops->act_fb_read(l->hal->ctx, &fb) == HAL_OK);
@@ -372,7 +414,9 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
  *      mode, the servo drive of rigging or IBIT, the auxiliary pump (IBIT or rigging), the reset
  *      count and the IBIT engage-relay test; and to P1 the engine start inhibit (maintenance
  *      mode or IBIT running).
- * @trace HLR-FCS-018, HLR-FCS-060, HLR-FCS-065, HLR-FCS-074, HLR-FCS-080, HLR-FCS-081
+ * @llr LLR-FCS-BIT-603 The process shall publish to P0 the lane whose MCE channels alone are
+ *      to be engaged in the IBIT channel test, FCS_ACT_SOLO_NONE otherwise.
+ * @trace HLR-FCS-018, HLR-FCS-060, HLR-FCS-065, HLR-FCS-074, HLR-FCS-080, HLR-FCS-081, HLR-FCS-183
  */
 void fcs_proc_bit(void *arg)
 {
@@ -413,6 +457,7 @@ void fcs_proc_bit(void *arg)
     h.pbit = (uint8_t)p2->pbit;
     h.maint_active = p2->maint;
     h.rig_active = p2->rig_active || p2->ibit_drive;
+    h.act_solo = ((p2->ibit == BIT_RUNNING) && (p2->ibit_step == IB_CHANNELS)) ? p2->ibit_solo : FCS_ACT_SOLO_NONE;
     for (a = 0u; a < HAL_ACTS; a++) {
         if (p2->ibit_drive) {
             h.rig[a] = p2->ibit_cmd[a];

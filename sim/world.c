@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "fcs_internal.h"
+#include "buses.h"
 #include "mission.h"
 #include "world.h"
 
@@ -309,6 +310,24 @@ static uint64_t aligned(const world_t *w, uint32_t delay)
 
 static void lane_sensors(world_t *w, uint8_t i);
 
+/** The processor port's NVM write service (azos_port_host), wrapped by lane_azos_nvm_write. */
+static azos_bool (*s_port_nvm_write)(void *ctx, azos_u32 offset, const void *data, azos_u32 len);
+
+/**
+ * NVM write service of the AZOS fault log. The kernel writes its window of the lane's FRAM model
+ * through the processor port, not through the HAL FRAM driver; tell the driver which pages
+ * changed so that its NVM CRC CBIT learns them again instead of reporting a corrupted page.
+ */
+static azos_bool lane_azos_nvm_write(void *ctx, azos_u32 offset, const void *data, azos_u32 len)
+{
+    sim_lane_t *L = (sim_lane_t *)(void *)((char *)ctx - offsetof(sim_lane_t, host));
+    azos_bool ok = s_port_nvm_write(ctx, offset, data, len);
+    if (ok) {
+        hal_sitl_nvm_written(&L->io, FCS_NVM_AZOS_LOG_ADDR + offset, len);
+    }
+    return ok;
+}
+
 /** Power-on reset of a lane: clear its registers (keeping NVM), start AZOS and the FCS. */
 static void lane_boot(world_t *w, uint8_t i)
 {
@@ -325,8 +344,13 @@ static void lane_boot(world_t *w, uint8_t i)
     azos_port_host_init(&L->host, &L->port);
     azos_port_host_attach_nvm(&L->host, &L->port, &L->io.nvm[FCS_NVM_AZOS_LOG_ADDR],
                               FCS_NVM_AZOS_LOG_BYTES, &L->io.nvm_dirty);
+    if (L->port.nvm_write != NULL) {
+        s_port_nvm_write = L->port.nvm_write;
+        L->port.nvm_write = lane_azos_nvm_write;
+    }
     hal_sitl_bind(&L->hal, &L->io);
     lane_sensors(w, i);
+    buses_lane_boot(w, i);
     if (fcs_lane_init(&L->fcs, &L->os, &L->port, &L->hal, false) != AZOS_OK ||
         azos_start(&L->os) != AZOS_OK) {
         world_event(w, "ALERT", "Lane %c failed to start AZOS", 'A' + i);
@@ -367,6 +391,7 @@ void world_lane_power(world_t *w, uint8_t i, bool on)
         return;
     }
     L->powered = on;
+    sensors_power(w, i, on);
     if (on) {
         L->run = LP_WAIT_BOOT;
         L->boot_at_ms = aligned(w, 1u);
@@ -381,6 +406,9 @@ void world_lane_power(world_t *w, uint8_t i, bool on)
 void world_button(world_t *w, uint32_t b)
 {
     uint8_t i;
+    if (sensors_button(w, b)) {
+        return; /* make and bounce edges latched by sensors_cockpit */
+    }
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].io.cockpit.buttons |= b;
     }
@@ -414,6 +442,7 @@ void world_init(world_t *w, const char *nvm_dir)
     snprintf(w->terrain_dir, sizeof(w->terrain_dir), "%s", TERRAIN_DEFAULT_DIR);
     terrain_init(&w->terrain);
     w->rng = 0x1234567u;
+    buses_init(&w->bus, w);
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].powered = true;
         for (k = 0; k < 8; k++) {
@@ -425,7 +454,10 @@ void world_init(world_t *w, const char *nvm_dir)
     w->ck.sel_spd = 20.0;
     w->ck.wp_n = 500.0;
     w->ck.wp_e = 0.0;
+    act_sys_init(&w->acts, w->rng);
+    drivetrain_init(&w->dt);
     world_env_defaults(w);
+    sensors_init(w);
     world_reset(w, HELI_RESET_GROUND);
 }
 
@@ -460,6 +492,8 @@ bool world_start(world_t *w, const heli_start_t *s)
     if (w->env.mb_on) {
         microburst(&w->env, w->heli.pos, air ? s->height : 0.0, w->hin.wind_extra);
     }
+    drivetrain_set_load(&w->dt, w->dt.load_kg, true);
+    w->hin.mass = drivetrain_mass(&w->dt);
     ok = heli_start(&w->heli, s, &w->hin);
     {
         heli_in_t keep = w->hin;
@@ -471,8 +505,10 @@ bool world_start(world_t *w, const heli_start_t *s)
         w->hin.wind_speed = keep.wind_speed;
         w->hin.turbulence = keep.turbulence;
         memcpy(w->hin.wind_extra, keep.wind_extra, sizeof(keep.wind_extra));
+        w->hin.mass = keep.mass;
         w->hin.terrain = keep.terrain;
     }
+    drivetrain_start(&w->dt, &w->heli, &w->hin);
     memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
     memset(w->eng_flameout, 0, sizeof(w->eng_flameout));
     memset(w->eng_hotstart, 0, sizeof(w->eng_hotstart));
@@ -504,10 +540,14 @@ bool world_start(world_t *w, const heli_start_t *s)
     for (i = 0; i < HELI_ACTS; i++) {
         w->hin.act_cmd[i] = w->heli.act[i];
     }
+    w->hin.act_external = true;
+    act_sys_reset(&w->acts, w->heli.act);
     w->epoch_ms = w->ms;
     w->gnss_hold_t = -1.0;
     w->crash_reported = false;
     w->resets++;
+    sensors_flight(w, air || s->rotor);
+    buses_restart(&w->bus);
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         L->lane_fault = LF_NONE;
@@ -555,7 +595,7 @@ static void offset_group(hal_sitl_io_t *io, uint8_t g, double d)
     switch (g) {
     case SF_IMU: io->imu.p += df; io->imu.q += df; io->imu.r += df; break;
     case SF_AHRS: io->ahrs.phi += df; io->ahrs.theta += df; break;
-    case SF_AIR: io->air.ias += df; io->air.baro_alt += df; io->air.baro_rate += 0.1f * df; break;
+    case SF_AIR: sensors_air_offset(&io->air, d); break;
     case SF_RADALT: io->radalt.height += df; break;
     case SF_GNSS:
         io->gnss.pos_n += df; io->gnss.pos_e += df; io->gnss.alt += df;
@@ -606,7 +646,7 @@ static void hardover_group(hal_sitl_io_t *io, uint8_t g)
     switch (g) {
     case SF_IMU: io->imu.p = io->imu.q = io->imu.r = 2.0f; break;
     case SF_AHRS: io->ahrs.phi = 1.0f; io->ahrs.theta = 1.0f; break;
-    case SF_AIR: io->air.ias = 120.0f; io->air.baro_alt += 2000.0f; io->air.baro_rate = 30.0f; break;
+    case SF_AIR: sensors_air_hardover(&io->air); break;
     case SF_RADALT: io->radalt.height = 0.0f; break;
     case SF_GNSS: io->gnss.pos_n += 5000.0f; io->gnss.alt += 3000.0f; io->gnss.vel_n = 90.0f; break;
     case SF_INCEPT: io->inc.lon = 1.0f; io->inc.lat = 1.0f; break;
@@ -625,82 +665,29 @@ static void lane_sensors(world_t *w, uint8_t i)
     sim_lane_t *L = &w->lane[i];
     hal_sitl_io_t *io = &L->io;
     const heli_t *h = &w->heli;
-    const double *bs = L->bias_seed;
     uint32_t *rng = &w->rng;
     double t = (double)(w->ms - w->epoch_ms) / 1000.0;
-    double alt = heli_height(h);
-    double cf = cos(h->phi), ct = cos(h->theta);
-    double uair;
     uint8_t g, a;
     uint32_t buttons = io->cockpit.buttons;
 
-    {
-        double sp = sin(h->psi), cp = cos(h->psi), st = sin(h->theta);
-        double wx = ct * cp * h->wind[0] + ct * sp * h->wind[1] - st * h->wind[2];
-        uair = h->vel[0] - wx;
-    }
-
-    io->imu.p = (float)(h->p + 0.001 * bs[0] + 0.001 * gauss(rng));
-    io->imu.q = (float)(h->q + 0.001 * bs[1] + 0.001 * gauss(rng));
-    io->imu.r = (float)(h->r + 0.001 * bs[2] + 0.001 * gauss(rng));
-    io->imu.ax = (float)(h->acc[0] + 0.03 * gauss(rng));
-    io->imu.ay = (float)(h->acc[1] + 0.03 * gauss(rng));
-    io->imu.az = (float)(h->acc[2] + 0.03 * gauss(rng));
-    io->imu_ok = true;
-    io->ahrs.phi = (float)(h->phi + 0.002 * bs[3] + 0.001 * gauss(rng));
-    io->ahrs.theta = (float)(h->theta + 0.002 * bs[4] + 0.001 * gauss(rng));
-    io->ahrs.psi = (float)fmod(h->psi + 0.002 * bs[5] + 2.0 * PI, 2.0 * PI);
-    io->ahrs_ok = true;
-    uair *= sqrt(w->env.sigma); /* indicated (equivalent) airspeed */
-    io->air.ias = (float)((uair > 0.0 ? uair : 0.0) + ((uair < 15.0) ? 1.0 * gauss(rng) : 0.1 * gauss(rng)));
-    if (io->air.ias < 0.0f) {
-        io->air.ias = 0.0f;
-    }
-    io->air.baro_alt = (float)(w->env.elev + alt + 0.5 * bs[6] + 0.1 * gauss(rng));
-    io->air.baro_rate = (float)(-h->vel_ned[2] + 0.1 * gauss(rng));
-    io->air_ok = true;
-    {
-        double hr = (alt - world_ground(w, h->pos[0], h->pos[1]) - SKID_HEIGHT) / ((cf * ct > 0.3) ? cf * ct : 0.3);
-        io->radalt.height = (float)((hr > 0.0 ? hr : 0.0) + 0.02 * gauss(rng));
-        io->radalt_ok = (hr < 750.0) && (fabs(h->phi) < 0.7) && (fabs(h->theta) < 0.7);
-    }
-    if (t - w->gnss_hold_t >= 0.1 || w->gnss_hold_t < 0.0) {
-        w->gnss_hold_t = t;
-        w->gnss_truth.pos_n = (float)h->pos[0];
-        w->gnss_truth.pos_e = (float)h->pos[1];
-        w->gnss_truth.alt = (float)(w->env.elev + alt);
-        w->gnss_truth.vel_n = (float)h->vel_ned[0];
-        w->gnss_truth.vel_e = (float)h->vel_ned[1];
-        w->gnss_truth.vel_d = (float)h->vel_ned[2];
-    }
-    io->gnss = w->gnss_truth;
-    io->gnss.pos_n += (float)(0.2 * bs[7]);
-    io->gnss.pos_e += (float)(0.2 * bs[0]);
-    io->gnss.alt += (float)(0.2 * bs[1]);
-    io->gnss_ok = true;
-    io->inc.lon = (float)clampd(w->ck.lon + 0.001 * gauss(rng), -1.0, 1.0);
-    io->inc.lat = (float)clampd(w->ck.lat + 0.001 * gauss(rng), -1.0, 1.0);
-    io->inc.coll = (float)clampd(w->ck.coll + 0.001 * gauss(rng), 0.0, 1.0);
-    io->inc.ped = (float)clampd(w->ck.ped + 0.001 * gauss(rng), -1.0, 1.0);
-    io->inc_ok = true;
-    io->rotor.nr = (float)(heli_nr(h) + 0.03 * gauss(rng));
-    io->rotor_ok = true;
+    sensors_lane(w, i); /* sensor values with their error models (sim/sensors.c) */
     for (g = 0; g < HAL_ENGINES; g++) {
-        io->eng[g].n1 = (float)(h->eng[g].n1 + 0.05 * gauss(rng));
-        io->eng[g].tot = (float)(h->eng[g].tot + 1.0 * gauss(rng));
-        io->eng[g].torque = (float)(h->eng[g].torque + 0.2 * gauss(rng));
-        io->eng[g].oil_press = (float)h->eng[g].oil;
-        io->eng_ok[g] = true;
+        io->eng_mon_ok[g] = true;
     }
+    drivetrain_sensors(&w->dt, i, h, io->eng_mon, &io->drivetrain, &io->fuel);
+    io->drivetrain_ok = true;
+    io->fuel_ok = true;
     for (a = 0; a < HAL_ACTS; a++) {
-        io->act_fb.pos[a] = (float)(h->act[a] + 0.001 * gauss(rng));
         io->act_fb.wrap[a] = (float)L->drive[a];
     }
-    io->act_fb.hyd[0] = (float)h->hyd[0];
-    io->act_fb.hyd[1] = (float)h->hyd[1];
     io->act_fb.engaged = L->relay;
+    for (a = 0; a < HAL_ACTS; a++) {
+        hal_mce_status_t st;
+        if (act_sys_status(&w->acts, i, a, &st)) {
+            io->act_fb.mce[a] = st; /* else the last status received stays in the register */
+        }
+    }
     io->act_fb_ok = true;
-    io->power.bus_volts = (float)(28.0 + 0.05 * gauss(rng));
     io->cockpit.wow = h->wow;
     io->cockpit.eng_switch[0] = w->ck.eng_sw[0];
     io->cockpit.eng_switch[1] = w->ck.eng_sw[1];
@@ -712,6 +699,7 @@ static void lane_sensors(world_t *w, uint8_t i)
     io->cockpit.sel_spd = (float)w->ck.sel_spd;
     io->cockpit.wp_n = (float)w->ck.wp_n;
     io->cockpit.wp_e = (float)w->ck.wp_e;
+    sensors_cockpit(w, i);
     io->route_ok = w->mis.uploaded;
     if (w->mis.uploaded) {
         io->route = w->mis.up;
@@ -756,36 +744,6 @@ static bool lane_running(const sim_lane_t *L)
     return L->run == LP_RUNNING;
 }
 
-/** Deliver new CCDL messages from each running lane to the others. */
-static void ccdl_deliver(world_t *w)
-{
-    uint8_t i, j, ch;
-    for (i = 0; i < HAL_LANES; i++) {
-        sim_lane_t *L = &w->lane[i];
-        if (!lane_running(L)) {
-            continue;
-        }
-        for (ch = 0; ch < HAL_CCDL_CHANNELS; ch++) {
-            hal_sitl_mailbox_t *tx = &L->io.ccdl_tx[ch];
-            if (tx->count != L->ccdl_sent[ch]) {
-                L->ccdl_sent[ch] = tx->count;
-                for (j = 0; j < HAL_LANES; j++) {
-                    if (j != i) {
-                        hal_sitl_mailbox_t *rx = &w->lane[j].io.ccdl_rx[i][ch];
-                        memcpy(rx->data, tx->data, tx->len);
-                        rx->len = tx->len;
-                        rx->count++;
-                        if (L->lane_fault == LF_BABBLE && rx->len > 12u) {
-                            rx->data[10] ^= 0x5A;
-                            rx->data[(w->ms * 7u) % rx->len] ^= 0xA5;
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** The vote-out ballot carried by a lane's latest command message, or 0. */
 static uint8_t ballot(const sim_lane_t *L)
 {
@@ -816,12 +774,18 @@ static void relays_and_servos(world_t *w)
             L->relay = was; /* a halted lane keeps its last drive until the watchdog bites */
         }
         if (lane_running(L)) {
-            for (a = 0; a < HELI_ACTS; a++) {
-                L->drive[a] = L->io.act_cmd.pos[a];
-            }
+            hal_act_cmd_t c = L->io.act_cmd;
             if (L->lane_fault == LF_HARDOVER) {
-                L->drive[0] = 1.0;
+                /* a wrong but well-formed command on the actuator bus */
+                c.mce[0].pos = 1.0f;
+                c.mce[0].check = mce_cmd_check(0u, i, &c.mce[0]);
             }
+            for (a = 0; a < HELI_ACTS; a++) {
+                L->drive[a] = c.mce[a].pos;
+            }
+            act_sys_command(&w->acts, i, &c, L->relay, L->powered);
+        } else {
+            act_sys_command(&w->acts, i, &w->acts.cmd[i], L->relay, L->powered);
         }
         if (L->relay) {
             for (a = 0; a < HELI_ACTS; a++) {
@@ -873,7 +837,7 @@ static void engine_commands(world_t *w)
     const hal_engine_cmd_t *c[HAL_LANES];
     uint8_t pumps = 0;
     for (i = 0; i < HAL_LANES; i++) {
-        if (lane_running(&w->lane[i]) && w->lane[i].tlm_ok) {
+        if (lane_running(&w->lane[i]) && w->lane[i].tlm_ok && buses_eiu_channel_ok(w, i)) {
             c[n++] = &w->lane[i].io.eng_cmd;
             pumps += w->lane[i].io.act_cmd.aux_pump ? 1u : 0u;
         }
@@ -977,6 +941,7 @@ void world_step(world_t *w)
     w->us += WORLD_STEP_US;
     w->ms = w->us / 1000u;
 
+    sensors_common(w); /* before a lane boots: its first sensor samples prime the sensor lags */
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         if (L->powered && L->run == LP_WAIT_BOOT && w->ms >= L->boot_at_ms) {
@@ -993,6 +958,7 @@ void world_step(world_t *w)
                 continue;
             }
             lane_sensors(w, i);
+            buses_lane_pre(w, i);
             L->host.now_tick = (uint32_t)w->steps;
             azos_tick(&L->os);
             if (L->host.wdg_kicks != L->kicks_seen) {
@@ -1009,7 +975,7 @@ void world_step(world_t *w)
         }
     }
 
-    ccdl_deliver(w);
+    buses_step(w);
     relays_and_servos(w);
     collect(w);
     engine_commands(w);
@@ -1027,6 +993,9 @@ void world_step(world_t *w)
     }
     memcpy(w->hin.act_fault, w->act_fault, sizeof(w->hin.act_fault));
     env_step(w);
+    act_sys_step(&w->acts, &w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
+    drivetrain_step(&w->dt, &w->heli, &w->hin, (double)WORLD_STEP_US * 1.0e-6);
+    drivetrain_apply(&w->dt, &w->hin);
     if (w->terrain.loaded) {
         bool out = !terrain_inside(&w->terrain, w->heli.pos[0], w->heli.pos[1]);
         if (out != w->off_grid) {

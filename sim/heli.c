@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "heli.h"
+#include "heli_params.h"
 
 #define PI 3.14159265358979323846
 #define D2R (PI / 180.0)
@@ -85,6 +86,7 @@ typedef struct {
     double T, Ttr;             /**< Thrusts. */
     double P_rotor, P_tr, P_acc; /**< Powers. */
     double beta_f_ss, beta_r_ss; /**< Steady disc tilts. */
+    double beta0;              /**< Coning angle. */
     double vi_target;          /**< Quasi-steady induced velocity. */
     double ground_N;           /**< Skid normal force. */
     bool hard_contact;         /**< Stinger or nose touches. */
@@ -99,6 +101,12 @@ typedef struct {
 static double clampd(double v, double lo, double hi)
 {
     return (v < lo) ? lo : ((v > hi) ? hi : v);
+}
+
+/** Aircraft mass of the inputs (fuel burned), kg. */
+static double mass_of(const heli_in_t *in)
+{
+    return ((in != NULL) && (in->mass > 0.0)) ? in->mass : MASS;
 }
 
 /** Uniform random in [0, 1). */
@@ -458,6 +466,22 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         a->beta_r_ss = clampd(A1 - muy * blow - (16.0 / LOCK) * h->p / om, -0.25, 0.25);
     }
 
+    /* Coning (output only): each blade's flap equilibrium of lift, centrifugal and hub-spring
+       moments, beta0 = Lock / (8 nu^2) (theta0 (1 + mu^2) - 4/3 lambda). The flap frequency ratio
+       nu^2 = 1 + K_beta / (I_b Omega^2) uses the per-blade share of the hub stiffness,
+       K_beta = 2 K_HUB / N_BLADES, and the blade inertia given by the Lock number. Faded out at
+       low rotor speed, where it is not defined. */
+    {
+        double chord = SIGMA * PI * R_MR / HELI_N_BLADES;
+        double ib = RHO * A_LIFT * chord * pow(R_MR, 4.0) / LOCK; /* rules: allow MAGIC -- Lock number definition, I_b = rho a c R^4 / Lock */
+        double nu2 = 1.0 + (2.0 * K_HUB / HELI_N_BLADES) / (ib * OMEGA0 * OMEGA0); /* rules: allow MAGIC -- K_beta = 2 K_HUB / N (formula above) */
+        double fade = clampd(nrr / HELI_CONING_NR_FADE, 0.0, 1.0);
+        a->beta0 = clampd(LOCK / (8.0 * nu2) * (theta0 * (1.0 + mu2) - 4.0 / 3.0 * lam), /* rules: allow MAGIC -- coning equation (formula above) */
+                          HELI_CONING_MIN_RAD,
+                          HELI_CONING_MAX_RAD) *
+                   fade * fade;
+    }
+
     /* Rotor force and moments */
     {
         double n[3], rh[3] = { 0.0, 0.0, HUB_Z }, m[3];
@@ -510,7 +534,9 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         double qe = 0.0;
         double om_e = (h->omega > 0.35 * OMEGA0) ? h->omega : 0.35 * OMEGA0;
         for (i = 0; i < HELI_ENGINES; i++) {
-            qe += h->eng[i].power / om_e;
+            if (!in->drive_lost[i]) {
+                qe += h->eng[i].power / om_e;
+            }
         }
         a->Q_eng = qe;
         a->M[2] += qe - (a->P_tr + a->P_acc) / om;
@@ -536,9 +562,9 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     }
 
     /* Gravity */
-    a->F[0] += MASS * G * c[0][2];
-    a->F[1] += MASS * G * c[1][2];
-    a->F[2] += MASS * G * c[2][2];
+    a->F[0] += mass_of(in) * G * c[0][2];
+    a->F[1] += mass_of(in) * G * c[1][2];
+    a->F[2] += mass_of(in) * G * c[2][2];
 
     /* Skids */
     if (ground && in->terrain != NULL) {
@@ -627,9 +653,9 @@ static void trim_residual(heli_t *h, const heli_in_t *in, const double x[6], con
         double qe_now = a.Q_eng;
         a.M[2] += qe - qe_now;
     }
-    res[0] = a.F[0] / MASS;
-    res[1] = a.F[1] / MASS;
-    res[2] = a.F[2] / MASS;
+    res[0] = a.F[0] / mass_of(in);
+    res[1] = a.F[1] / mass_of(in);
+    res[2] = a.F[2] / mass_of(in);
     res[3] = 10.0 * a.M[0] / IXX;
     res[4] = 10.0 * a.M[1] / IYY;
     res[5] = 10.0 * a.M[2] / IZZ;
@@ -768,11 +794,12 @@ void heli_update_outputs(heli_t *h, const heli_in_t *in)
     h->lon_deg = a.lon * LON_MAX_DEG;
     h->lat_deg = a.lat * LAT_MAX_DEG;
     h->tr_deg = a.tr_deg;
+    h->coning = a.beta0;
     h->ground_force = a.ground_N;
     h->wow = a.ground_N > 1000.0;
     for (i = 0; i < 3; i++) {
-        double gb = MASS * G * c[i][2];
-        h->acc[i] = (a.F[i] - gb) / MASS;
+        double gb = mass_of(in) * G * c[i][2];
+        h->acc[i] = (a.F[i] - gb) / mass_of(in);
     }
     to_body(c, h->wind, vb);
     h->tas = sqrt((h->vel[0] - vb[0]) * (h->vel[0] - vb[0]) + (h->vel[1] - vb[1]) * (h->vel[1] - vb[1]) +
@@ -815,7 +842,7 @@ bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env)
     h->pos[1] = s->e;
     mean_wind(&in, h->wind);
     if (!(s->height > 0.0)) {
-        h->pos[2] = -(SKID_Z - MASS * G / (4.0 * SKID_K));
+        h->pos[2] = -(SKID_Z - mass_of(&in) * G / (4.0 * SKID_K));
         if (in.terrain != NULL) {
             /* on terrain: attitude along the slope, skids at their static sink below the ground */
             double c[3][3], hn, he, sum = 0.0;
@@ -828,7 +855,7 @@ bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env)
                 to_ned(c, k_skid[i], pn);
                 sum += pn[2] + terrain_height(in.terrain, s->n + pn[0], s->e + pn[1]);
             }
-            h->pos[2] = MASS * G / (4.0 * SKID_K) - 0.25 * sum;
+            h->pos[2] = mass_of(&in) * G / (4.0 * SKID_K) - 0.25 * sum;
         }
         encode_swash(0.05, 0.0, 0.0, 0.3, h->act);
         if (s->rotor) {
@@ -906,7 +933,7 @@ static void engines_step(heli_t *h, const heli_in_t *in, double dt)
         e->power = e->lit ? eng_power_amb(e->n1, in) : 0.0;
         {
             double om_e = (h->omega > 0.35 * OMEGA0) ? h->omega : 0.35 * OMEGA0;
-            e->torque = 100.0 * (e->power / om_e) / (P_MCP / OMEGA0);
+            e->torque = in->drive_lost[i] ? 0.0 : 100.0 * (e->power / om_e) / (P_MCP / OMEGA0);
         }
         e->oil = 4.5 * e->n1 / 100.0;
     }
@@ -930,6 +957,9 @@ static void actuators_step(heli_t *h, const heli_in_t *in, double dt)
             tgt[i] = 0.0;
         }
         h->hyd[i] += (tgt[i] - h->hyd[i]) * dt / 0.3;
+    }
+    if (in->act_external) {
+        return; /* rams moved by sim/actuator.c */
     }
     factor = ((h->hyd[0] > 100.0) ? 0.5 : 0.0) + ((h->hyd[1] > 100.0) ? 0.5 : 0.0);
     if (factor > 0.0 && factor < 1.0) {
@@ -1027,9 +1057,9 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
         double u = h->vel[0], v = h->vel[1], w = h->vel[2];
         double p = h->p, q = h->q, r = h->r;
         double sf, cf, tt, ct;
-        h->vel[0] += (a.F[0] / MASS - q * w + r * v) * dt;
-        h->vel[1] += (a.F[1] / MASS - r * u + p * w) * dt;
-        h->vel[2] += (a.F[2] / MASS - p * v + q * u) * dt;
+        h->vel[0] += (a.F[0] / mass_of(in) - q * w + r * v) * dt;
+        h->vel[1] += (a.F[1] / mass_of(in) - r * u + p * w) * dt;
+        h->vel[2] += (a.F[2] / mass_of(in) - p * v + q * u) * dt;
         h->p += ((a.M[0] - (IZZ - IYY) * q * r) / IXX) * dt;
         h->q += ((a.M[1] - (IXX - IZZ) * p * r) / IYY) * dt;
         h->r += ((a.M[2] - (IYY - IXX) * p * q) / IZZ) * dt;
@@ -1066,11 +1096,12 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
     h->lon_deg = a.lon * LON_MAX_DEG;
     h->lat_deg = a.lat * LAT_MAX_DEG;
     h->tr_deg = a.tr_deg;
+    h->coning = a.beta0;
     h->ground_force = a.ground_N;
     h->wow = a.ground_N > 1000.0;
     dcm(h, c);
     for (i = 0; i < 3; i++) {
-        h->acc[i] = (a.F[i] - MASS * G * c[i][2]) / MASS;
+        h->acc[i] = (a.F[i] - mass_of(in) * G * c[i][2]) / mass_of(in);
     }
     {
         double vb[3];

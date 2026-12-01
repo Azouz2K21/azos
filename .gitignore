@@ -30,3 +30,6 @@ __pycache__/
 # settings (a Google Map Tiles API key must never be committed)
 /terrain_cache/
 /groundstation/local_config.json
+
+# Third-party downloads (tools/get_sdl3.sh)
+/third_party/

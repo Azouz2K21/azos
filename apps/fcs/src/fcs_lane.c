@@ -309,7 +309,23 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
     { "IBIT IN PROGRESS", CAS_ADVISORY }, { "ENG 1 STARTING", CAS_ADVISORY },
     { "ENG 2 STARTING", CAS_ADVISORY },   { "AP DISCONNECT", CAS_ADVISORY },
     { "FCC FAULT LOGGED", CAS_ADVISORY }, { "ENG 1 RELIGHT", CAS_ADVISORY },
-    { "ENG 2 RELIGHT", CAS_ADVISORY }
+    { "ENG 2 RELIGHT", CAS_ADVISORY },
+    { "ENG 1 OIL PRESS", CAS_WARNING },   { "ENG 2 OIL PRESS", CAS_WARNING },
+    { "MGB OIL PRESS", CAS_WARNING },     { "MGB OIL TEMP", CAS_WARNING },
+    { "ENG 1 OVERSPEED", CAS_WARNING },   { "ENG 2 OVERSPEED", CAS_WARNING },
+    { "ENG 1 OIL TEMP", CAS_CAUTION },    { "ENG 2 OIL TEMP", CAS_CAUTION },
+    { "ENG 1 CHIP", CAS_CAUTION },        { "ENG 2 CHIP", CAS_CAUTION },
+    { "MGB CHIP", CAS_CAUTION },          { "TGB CHIP", CAS_CAUTION },
+    { "TGB OIL TEMP", CAS_CAUTION },      { "FUEL LOW", CAS_CAUTION },
+    { "FUEL 1 PRESS", CAS_CAUTION },      { "FUEL 2 PRESS", CAS_CAUTION },
+    { "FUEL 1 FILTER", CAS_CAUTION },     { "FUEL 2 FILTER", CAS_CAUTION },
+    { "FUEL 1 PUMP", CAS_CAUTION },       { "FUEL 2 PUMP", CAS_CAUTION },
+    { "XFER PUMP", CAS_CAUTION },         { "FUEL LEAK", CAS_CAUTION },
+    { "VIBRATION", CAS_CAUTION },
+    { "ACT FWD FAIL", CAS_WARNING },      { "ACT LEFT FAIL", CAS_WARNING },
+    { "ACT RIGHT FAIL", CAS_WARNING },    { "ACT TAIL FAIL", CAS_WARNING },
+    { "ACT FWD DEGRADED", CAS_CAUTION },  { "ACT LEFT DEGRADED", CAS_CAUTION },
+    { "ACT RIGHT DEGRADED", CAS_CAUTION }, { "ACT TAIL DEGRADED", CAS_CAUTION }
 };
 
 /**
@@ -317,7 +333,9 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
  *
  * @llr LLR-FCS-CAS-001 fcs_cas_table shall return the table of CAS_COUNT message texts and
  *      levels indexed by fcs_cas_t.
- * @trace HLR-FCS-072
+ * @llr LLR-FCS-CAS-602 The table shall hold ACT FWD, LEFT, RIGHT and TAIL FAIL as warnings and
+ *      ACT FWD, LEFT, RIGHT and TAIL DEGRADED as cautions, in actuator order.
+ * @trace HLR-FCS-072, HLR-FCS-180, HLR-FCS-181
  */
 const fcs_cas_def_t *fcs_cas_table(void)
 {

@@ -470,6 +470,15 @@ static double ra_field(void)
     return (ok && SL->tlm.fcs.nav.ra_ok) ? (double)SL->tlm.fcs.nav.ra : NAN;
 }
 
+/**
+ * Radar altimeter accuracy allowed against the true height: 1 m plus 2 % of the height, the
+ * radar model's scale, offset and noise at about 3 sigma (sim/noise_params.h NZP_RA_*).
+ */
+static double ra_tol(void)
+{
+    return 1.0 + (0.02 * world_agl(&W));
+}
+
 /** The navigation of every lane gives this height source; lane 0's estimate within tol of truth. */
 static void check_agl(uint8_t src, double tol)
 {
@@ -479,6 +488,9 @@ static void check_agl(uint8_t src, double tol)
         UT_EQ(n->agl_src, src);
         UT_EQ(n->agl_ok, src != (uint8_t)AGL_NONE);
         UT_EQ(n->ra_ok, src == (uint8_t)AGL_RADAR);
+        if (src == (uint8_t)AGL_RADAR) {
+            UT_NEAR(n->agl, W.lane[i].fcs.p0.v.radalt.height, 1e-4); /* the voted radar height */
+        }
     }
     if (src != (uint8_t)AGL_NONE) {
         UT_NEAR(W.lane[0].fcs.p0.nav.agl, world_agl(&W), tol);
@@ -487,7 +499,7 @@ static void check_agl(uint8_t src, double tol)
     }
     /* the radar height field shows a number only with the radar in range */
     if (src == (uint8_t)AGL_RADAR) {
-        UT_NEAR(ra_field(), world_agl(&W), 1.0);
+        UT_NEAR(ra_field(), world_agl(&W), ra_tol());
     } else {
         UT_ASSERT(isnan(ra_field()));
     }
@@ -510,7 +522,7 @@ static void s_agl_elevated_field(void)
     UT_NEAR(W.env.elev, 132.0, 1e-9);
     UT_ASSERT(sim_command(&W, "start air height=300 speed=0"));
     run(3.0);
-    check_agl((uint8_t)AGL_RADAR, 1.0);
+    check_agl((uint8_t)AGL_RADAR, ra_tol());
     UT_ASSERT(W.lane[0].fcs.p0.nav.gnd_ok);
     UT_NEAR(W.lane[0].fcs.p0.nav.gnd_elev, 132.0, 1.5);
     UT_ASSERT(sim_command(&W, "sel alt 700"));
@@ -545,16 +557,16 @@ static void s_agl_elevated_field(void)
     for (i = 0; i < 120 && world_agl(&W) > 360.0; i++) run(1.0);
     UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
     run(2.0);
-    check_agl((uint8_t)AGL_RADAR, 1.0);
+    check_agl((uint8_t)AGL_RADAR, ra_tol());
 
-    /* the radar sees the departure 50 m above the plan's elevation: monitor trips */
+    /* the radar sees the departure 50 m above the plan's elevation: monitor trips. The field is
+       at 182 m from the start: on the ground the radar-aided navigation holds its ground
+       elevation (LLR-FCS-NAV-116), so a step of the field under a parked aircraft is not seen. */
     world_init(&W, "");
     UT_ASSERT(sim_command(&W, TEST_GEO_KSEA));
-    UT_ASSERT(sim_command(&W, "start ground_run"));
-    UT_ASSERT(sim_command(&W, "route load 0,3000,300,40,flyby 0,6000,0,30,land"));
-    run(3.0);
-    UT_ASSERT(fms(0)->elev_ok);
+    UT_ASSERT(sim_command(&W, "route load 0,3000,300,40,flyby 0,6000,0,30,land")); /* plan: 132 m */
     UT_ASSERT(sim_command(&W, "env elev 182"));
+    UT_ASSERT(sim_command(&W, "start ground_run"));
     run(8.0);
     for (i = 0; i < (int)HAL_LANES; i++) {
         UT_ASSERT(!fms(i)->elev_ok);

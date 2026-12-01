@@ -514,7 +514,8 @@ rotor (one servo).
 ### HLR-HAL-002 Device inputs with validity
 
 - **Requirement:** Each HAL input service (IMU, AHRS, air data, radar altimeter, GNSS, inceptors,
-  rotor speed, engines, actuator feedback, power, cockpit) shall return the latest data of its
+  rotor speed, engines, actuator feedback, power, cockpit, engine monitoring, transmission and
+  fuel system, magnetometer, flight-management route) shall return the latest data of its
   device and a status that tells whether the device reports them valid.
 - **Rationale:** The application never uses data a device has declared invalid.
 - **Allocation:** `hal/sitl`
@@ -572,6 +573,269 @@ rotor (one servo).
 - **Rationale:** The crew is alerted through a path that does not pass through the displays.
 - **Allocation:** `hal/sitl`
 - **DAL:** B
+
+### HLR-HAL-020 ARINC 429 sensor interfaces
+
+- **Requirement:** The HAL shall receive the AHRS, the air data computer, the radar altimeter and
+  the GNSS receiver on four ARINC 429 receivers (100 kbit/s, the radar altimeter 12.5 kbit/s),
+  decode every label of the catalogue in `docs/icd/avionics-buses.md` bit-exactly from its 32-bit
+  word (label bit-reversed in bits 1-8, SDI in bits 9-10, BNR, BCD or discrete data, SSM in bits
+  30-31, odd parity in bit 32), and transmit the lane's maintenance word (label 350) on its
+  ARINC 429 output.
+- **Rationale:** The sensors are separate line-replaceable units with standard digital outputs;
+  the decoding must match the transmitters' word layouts exactly.
+- **Allocation:** `hal/drivers` (a429, bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-021 ARINC 429 receive validation
+
+- **Requirement:** The HAL shall accept an ARINC 429 word only with odd parity, a label in the
+  receiver's catalogue, its own installation's SDI and BCD digits not above 9; it shall declare
+  a label's data invalid while its SSM is failure warning, no computed data or functional test,
+  or when the label has not been refreshed within three transmit intervals; each rejected word,
+  SSM onset and timeout onset shall be reported with its own fault code.
+- **Rationale:** Corrupt, misrouted, failed or stale sensor data must not reach the voters, and
+  the maintenance crew must see which check found it.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-022 CAN and ARINC 825 interface
+
+- **Requirement:** The HAL shall exchange the actuator, engine, drive-train and fuel messages on
+  the lane's own CAN 2.0B bus at 1 Mbit/s using 29-bit ARINC 825 identifiers (LCC, FID, LCL, PVT,
+  DOC and RCI = lane) and big-endian 16-bit fields, and shall reject a frame whose identifier is
+  not in the catalogue, whose RCI is another lane's or whose length is not the catalogue length.
+- **Rationale:** One bus per lane keeps a failed lane or bus from affecting the other lanes'
+  actuator channels; standard identifiers give deterministic arbitration priorities.
+- **Allocation:** `hal/drivers` (can, bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-023 CAN end-to-end protection
+
+- **Requirement:** Every CAN message shall carry in byte 0 a CRC-8/SAE-J1850 over its 16-bit data
+  ID (DOC | RCI << 14) and bytes 1 onwards, and in the low nibble of byte 1 an alive counter
+  0..14; the receiver shall reject a wrong CRC, a repeated counter and a counter jump of more
+  than two, accept one lost message, and report each case with its own fault code.
+- **Rationale:** The CAN CRC does not protect against a masquerading, stuck or repeating node or
+  corruption inside a controller.
+- **Allocation:** `hal/drivers` (e2e, crc), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-024 CAN node data validity
+
+- **Requirement:** The HAL shall declare the data of an MCE, engine, drive-train or fuel message
+  invalid when no payload of it was accepted within three transmit intervals or the node's valid
+  flag is clear, and report the onset of each condition.
+- **Rationale:** Stale or self-declared invalid node data must be excluded like an invalid sensor.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-025 CCDL framing
+
+- **Requirement:** The HAL shall send each CCDL message on the lane's RS-422 link (10 Mbit/s, 8N1)
+  as an HDLC-like frame (flag 0x7E, escape 0x7D with XOR 0x20, address 0xA0 + lane, control 0x03,
+  channel, message, CRC-32 least significant byte first) and deliver only frames with a correct
+  CRC, the sending lane's address, the control and channel fields and a valid length, reporting
+  CRC errors, aborts, short frames, address and format errors and overruns each with its own
+  code.
+- **Rationale:** The cross-lane link must not pass a corrupt or misdirected message to the voters.
+- **Allocation:** `hal/drivers` (hdlc, crc), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-026 SPI inertial and magnetic sensors
+
+- **Requirement:** The HAL shall read the IMU with a 22-byte burst (16-bit big-endian words and a
+  16-bit sum checksum) and the magnetometer with a 15-byte frame protected by a CRC-16/CCITT every
+  10 ms, and shall declare the data invalid and report when the transfer fails, the check fails,
+  the IMU diagnostic flags are set or the IMU sample counter stops.
+- **Rationale:** The inertial data drive the inner loops; a corrupt or frozen sample must not be
+  used.
+- **Allocation:** `hal/drivers` (spi), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-027 SPI analogue inputs
+
+- **Requirement:** The HAL shall read the inceptor demodulators, the hydraulic pressure
+  transducers and the RVDT excitation monitor from a 30-byte ADC frame (eight 24-bit channels,
+  CRC-16/CCITT) once per timer value, and declare the inceptors invalid and report when the frame
+  fails its CRC or status or the excitation is out of range.
+- **Rationale:** A failed converter or excitation must not be read as a pilot input.
+- **Allocation:** `hal/drivers` (spi), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-028 I2C board devices
+
+- **Requirement:** The HAL shall read the board temperature sensor (TMP117), the power monitor
+  (INA226: rail voltage and lane current) and the FRAM over I2C at 400 kHz, retry a transaction
+  that is not acknowledged twice, check the device identities, and report every retry, failed
+  transaction, out-of-range reading and pair of disagreeing voltage readings.
+- **Rationale:** Board health and the non-volatile memory depend on this bus.
+- **Allocation:** `hal/drivers` (i2c), `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-029 Non-volatile memory in FRAM
+
+- **Requirement:** The HAL shall keep the lane's non-volatile memory in the FRAM, accessed in
+  transactions of at most 64 bytes, and shall know the CRC-32 of every 1 KiB page from start-up
+  and after each write.
+- **Rationale:** The fault log and configuration survive power cycles; their corruption must be
+  detectable.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-030 Command outputs on the buses
+
+- **Requirement:** The HAL shall send every servo and engine command as an end-to-end protected
+  CAN message each time it is called (once per minor frame) and set the engage-relay and pump
+  discrete outputs; a command that cannot be queued shall be reported.
+- **Rationale:** The actuators and engines detect a lost or frozen command stream from the
+  counter and their command timeout.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-031 Discrete inputs and outputs
+
+- **Requirement:** The HAL shall read the cockpit switches, weight-on-wheels, the engage-relay
+  read-back and the two contacts of each engine switch from the discrete inputs, measure rotor
+  speed from the period of the phonic-wheel pickup, drive the relays and annunciators through
+  the discrete outputs, and report an engine switch with both contacts closed and a rotor pickup
+  without signal.
+- **Rationale:** Discrete signals have no message checks; plausibility checks replace them.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-032 Actuator motor control electronics
+
+- **Requirement:** For each of the four actuators the lane shall exchange with its own MCE
+  channel a servo command (position, engage flag) every minor frame, a fast status (LVDT
+  position, drive echo, force-fight level) at 400 Hz and a slow status (motor current,
+  temperature, channel state, BIT word) at 50 Hz, and shall give the servo positions as valid
+  feedback only while the fast status of all four channels is valid.
+- **Rationale:** Each actuator has one channel per lane so that a lane, its bus or its channel
+  can fail without affecting the others; the force-fight level shows disagreement between
+  channels.
+- **Allocation:** `hal/drivers` (bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-033 GNSS position words
+
+- **Requirement:** The HAL shall assemble latitude and longitude from a coarse word (20 bits and
+  sign) and a fine word (11 bits) of one output burst into a 32-bit angle with a least
+  significant bit of 180 / 2^31 degrees, and shall not use a fix whose words come from different
+  bursts, reporting it.
+- **Rationale:** A position assembled from words of two fixes can be wrong by the distance moved
+  between them.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-034 Check sequences
+
+- **Requirement:** The CRC-8/SAE-J1850, CRC-15/CAN, CRC-16/CCITT-FALSE and CRC-32/ISO-HDLC
+  functions shall give the check values of the CRC catalogue for the nine ASCII bytes
+  "123456789" (0x4B, 0x059E, 0x29B1 and 0xCBF43926).
+- **Rationale:** Every message check depends on the same, standard, algorithms as the devices.
+- **Allocation:** `hal/drivers` (crc)
+- **DAL:** A
+
+### HLR-HAL-035 Bus fault reporting
+
+- **Requirement:** The HAL shall report every detected bus or device failure with its own fault
+  code, a severity, a source, the detecting file, function and line, the time and a detail word;
+  it shall count every detection per code and keep the last 64 records, recording a repeated
+  code at most every 100 ms.
+- **Rationale:** No failure is detected silently; maintenance can tell which check found it.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-036 Continuous built-in test of the buses
+
+- **Requirement:** The HAL shall run continuous built-in tests at fixed periods (10 ms, 100 ms or
+  1 s) with persistence: ARINC 429 parity and SSM rates and label refresh, CAN controller error
+  state (error passive, bus-off), E2E error rate, message refresh and bus load (70 %), CCDL frame
+  error rate, IMU, ADC and magnetometer SPI checks and I2C failures; it shall keep for each test
+  its runs, fails, last run, level and detail, and a failing test shall report its own code.
+- **Rationale:** Degrading buses are found before they cause a loss of data.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-037 Wrap-around tests
+
+- **Requirement:** The HAL shall check that its ARINC 429 maintenance word comes back unchanged on
+  the wrap-around receiver within three transmit intervals, and that the CAN frames it sends are
+  received back by its controller, and shall report a failure of either.
+- **Rationale:** The lane's own transmitters are tested in operation.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-038 Board monitoring
+
+- **Requirement:** The HAL shall warn above 85 deg C and fail above 105 deg C board temperature,
+  warn outside 24-30.5 V and fail outside 22-32 V rail voltage, warn above 2.5 A and fail above
+  3 A lane current, and fail when an NVM page read back does not match its CRC.
+- **Rationale:** Overheating, a failing supply or corrupt memory is reported before it causes a
+  lane failure.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-039 Raw sensor and drive-train data
+
+- **Requirement:** The HAL shall decode for other functions the pitot total and static pressures,
+  total and static air temperatures and probe heat discretes (ARINC 429), the magnetometer field
+  and temperature (SPI), the IMU temperature and diagnostics, the MCE status, engine N2, fuel
+  flow, fuel pressure, oil pressure and temperature, vibration and chip detectors, gearbox oil
+  pressures and temperatures, vibration and chip detectors and the fuel quantity per tank (CAN)
+  into the lane's decoded-signal block.
+- **Rationale:** Air data, heading and engine and drive-train monitoring functions use these
+  signals.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-040 Actuator bus commands
+
+- **Requirement:** The HAL shall pass to the lane's Motor Control Electronics (MCE) channel of each
+  actuator, with the lane's servo commands, one actuator-bus command per actuator
+  (`hal_mce_cmd_t`: position command, engage and reset requests, sequence number and check word)
+  unchanged.
+- **Rationale:** Each lane drives one channel of every actuator over its own actuator bus; the
+  command is protected end to end by the check word, so the HAL only carries it.
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-041 Actuator bus statuses
+
+- **Requirement:** The HAL shall deliver to the lane, with the actuator feedback, the last status
+  received from the lane's MCE channel of each actuator (`hal_mce_status_t`: sequence number,
+  channel state, discretes, intra-actuator link bits, BIT word, ram position, inner-loop
+  measurement, position command, current, coil and electronics temperatures, supply voltage,
+  ram load pressures and check word) unchanged.
+- **Rationale:** The lane judges freshness and integrity itself from the sequence number and the
+  check word (HLR-FCS-171).
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-050 Inceptor cue output
+
+- **Requirement:** The HAL shall provide an inceptor cue output that drives the feel hardware of
+  the active inceptors of the lane with a collective soft-stop lever position (0..1, 1 meaning
+  no stop), a collective detent lever position (0..1, negative meaning no detent), a cyclic and
+  pedal shaker level (0..1), the shaker sources, the limit giving the soft stop, a
+  one-engine-inoperative flag and a validity flag; a platform without active inceptors shall
+  leave the output out of its operations.
+- **Rationale:** Tactile cues from the flight computers reach the pilot's hands through the
+  same HAL boundary as the other outputs, so that the flight software does not depend on the
+  inceptor hardware.
+- **Allocation:** `hal/include`, `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-051 Inceptor cue range check and reporting
+
+- **Requirement:** The HAL shall reject an inceptor cue whose soft stop or shaker level is
+  outside 0..1 or whose detent is above 1, keep the last accepted cue, count the rejection
+  and return HAL_E_PARAM, and it shall count every accepted cue.
+- **Rationale:** Out-of-range cues would drive the feel actuators past their travel; the
+  counters let the platform and the tests see both outcomes.
+- **Allocation:** `hal/sitl`
+- **DAL:** A
 
 ## 4 FCS: lane architecture
 
@@ -720,7 +984,8 @@ rotor (one servo).
 ### HLR-FCS-021 Velocity and position
 
 - **Requirement:** Each lane shall provide position, north-east velocity, velocity in the heading
-  frame and ground speed from the voted GNSS, valid only while the GNSS is valid.
+  frame and ground speed from a complementary filter of the inertial accelerations corrected
+  toward the voted GNSS (HLR-FCS-114), valid while the GNSS has been used within the last 5 s.
 - **Rationale:** Translational rate command, position hold and navigation need velocity and
   position.
 - **Allocation:** P0
@@ -730,7 +995,8 @@ rotor (one servo).
 
 - **Requirement:** Each lane shall estimate altitude and vertical speed with a complementary
   filter that integrates the vertical acceleration and is corrected toward the GNSS altitude
-  and vertical speed, or toward the barometric values without GNSS.
+  and vertical speed (below 50 m radar height, toward a ground elevation estimate plus the radar
+  height), or toward the barometric values corrected for their bias without GNSS.
 - **Rationale:** The vertical axis needs a smooth, low-lag vertical speed.
 - **Allocation:** P0
 - **DAL:** A
@@ -738,8 +1004,9 @@ rotor (one servo).
 ### HLR-FCS-023 Height above ground, airspeed and load factor
 
 - **Requirement:** Each lane shall provide height above ground (the radar altimeter when valid and
-  in range, otherwise as HLR-FCS-134), airspeed (indicated airspeed, or ground speed without air
-  data) and load factor.
+  in range, otherwise as HLR-FCS-134), airspeed (calibrated airspeed from the raw pressures;
+  while it is declared unreliable, the airspeed predicted from the velocity and wind; without
+  either, ground speed) and load factor.
 - **Rationale:** Landing, autorotation, flight phases and protections depend on these values.
 - **Allocation:** P0
 - **DAL:** A
@@ -1151,14 +1418,30 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | AHRS FAIL, IMU FAIL | Caution | the voted group is invalid |
 | ENG 1 START ABORT, ENG 2 START ABORT | Caution | engine status reports the start aborted |
 | FCC POWER | Caution | power-low fault active |
+| ENG 1 OIL PRESS, ENG 2 OIL PRESS | Warning | engine status available and the engine oil pressure detection confirmed (HLR-FCS-151) |
+| MGB OIL PRESS | Warning | engine status available and the main gearbox oil pressure detection confirmed (HLR-FCS-153) |
+| MGB OIL TEMP | Warning | engine status available and the main gearbox oil temperature detection confirmed (HLR-FCS-153) |
+| ENG 1 OVERSPEED, ENG 2 OVERSPEED | Warning | engine status available and the N2 high detection confirmed or the overspeed trip latched (HLR-FCS-155) |
+| ENG 1 OIL TEMP, ENG 2 OIL TEMP | Caution | engine status available and the engine oil temperature detection confirmed (HLR-FCS-151) |
+| ENG 1 CHIP, ENG 2 CHIP, MGB CHIP, TGB CHIP | Caution | engine status available and the chip detection of that engine or gearbox confirmed (HLR-FCS-152) |
+| TGB OIL TEMP | Caution | engine status available and the tail gearbox oil temperature detection confirmed (HLR-FCS-153) |
+| FUEL LOW | Caution | engine status available and the fuel state reports FUEL LOW (HLR-FCS-160, HLR-FCS-165) |
+| FUEL 1 PRESS, FUEL 2 PRESS | Caution | engine status available and the fuel pressure detection of that engine confirmed (HLR-FCS-157) |
+| FUEL 1 FILTER, FUEL 2 FILTER | Caution | engine status available and the filter detection of that engine confirmed (HLR-FCS-158) |
+| FUEL 1 PUMP, FUEL 2 PUMP | Caution | engine status available and the boost pump detection of that side confirmed (HLR-FCS-159) |
+| XFER PUMP | Caution | engine status available and the transfer pump detection of either side confirmed (HLR-FCS-159) |
+| FUEL LEAK | Caution | engine status available and the leak detection confirmed (HLR-FCS-165) |
+| VIBRATION | Caution | engine status available and any vibration detection confirmed (HLR-FCS-161) |
 | GNSS FAIL, RADALT FAIL, AIR DATA FAIL | Advisory | the voted group is invalid |
-| SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid, or a lane's cross-lane input is latched failed |
+| SENSOR DEGRADED | Advisory | a group is valid but one of its lane sensors is failed or invalid, or a lane's cross-lane input is latched failed, or a drive-train, engine monitoring or fuel sensor detection is confirmed (HLR-FCS-162) |
 | MAINT MODE | Advisory | maintenance mode active |
 | IBIT IN PROGRESS | Advisory | initiated BIT running |
 | ENG 1 STARTING, ENG 2 STARTING | Advisory | the engine is in CRANK, LIGHTOFF or ACCEL |
 | ENG 1 RELIGHT, ENG 2 RELIGHT | Advisory | engine status reports an automatic relight in progress |
 | AP DISCONNECT | Advisory | P0 reports autopilot modes dropped in the last 2 s |
 | FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
+| ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | Warning | see HLR-FCS-181 |
+| ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | Caution | see HLR-FCS-180 |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
@@ -1239,8 +1522,680 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 - **Allocation:** P3 (P0, P1 and P2 publish their parts)
 - **DAL:** D
 
+## 13 FCS: drive train, engine oil and fuel
 
-## 13 FCS: flight management (automatic missions)
+The limits, persistence times and constants of this section are those of
+`apps/fcs/include/fcs_drivetrain_params.h`, each with its unit and source. A detection is
+"confirmed" when its condition has held for its persistence time; each detection has its own
+fault code (`FLT_ENG_OIL_PRESS` = 150 to `FLT_FUEL_SENS_RANGE` = 183 in `fcs_types.h`).
+
+### HLR-FCS-150 Drive-train and fuel sensors
+
+- **Requirement:** P1 shall read through the HAL, each lane its own sensors, every minor frame the
+  engine monitoring sensors (N2, fuel flow, engine-inlet fuel pressure, oil temperature, chip
+  detector and fuel filter impending-bypass switch of each engine) and every other minor frame
+  the transmission sensors (main gearbox oil pressure and temperature, tail gearbox oil
+  temperature, main gearbox torque, main rotor 1/rev and blade-passage vibration, tail drive
+  shaft vibration, main and tail gearbox chip detectors) and the fuel system sensors (quantity
+  of the main and both supply tanks, supply-tank low-level switches, boost and transfer pump
+  pressure switches), and shall use an analogue reading only when its read is valid and the
+  reading lies within its range.
+- **Rationale:** The monitors of this section work on the lane's own sensors, so that every lane
+  computes the same alerts without loading the cross-channel link; a failed or out-of-range
+  sensor must not raise or hide an alert.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-151 Engine oil monitoring
+
+- **Requirement:** P1 shall detect, per engine, an oil pressure below 1.2 bar for 2 s while the
+  engine runs (IDLE, FLY or OEI) with N1 at or above 60 %, and an oil temperature above
+  115 deg C for 2 s; P2 shall raise ENG n OIL PRESS (warning) and ENG n OIL TEMP (caution).
+- **Rationale:** An engine run without oil pressure seizes within about a minute: the crew must
+  shut it down or land at once. High oil temperature precedes bearing distress.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-152 Chip detectors
+
+- **Requirement:** P1 shall detect an engine, main gearbox or tail gearbox chip detector that
+  stays bridged for 1 s; P2 shall raise ENG n CHIP, MGB CHIP or TGB CHIP (caution).
+- **Rationale:** Metal particles on a chip detector are the first sign of bearing or gear
+  distress: the crew lands as soon as practicable before the part fails.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-153 Transmission oil monitoring
+
+- **Requirement:** P1 shall detect a main gearbox oil pressure below 1.5 bar for 2 s with the
+  rotor speed above 70 %, a main gearbox oil temperature above 110 deg C for 2 s and a tail
+  gearbox oil temperature above 110 deg C for 2 s; P2 shall raise MGB OIL PRESS (warning), MGB
+  OIL TEMP (warning) and TGB OIL TEMP (caution).
+- **Rationale:** A main gearbox without oil runs for a limited time before it fails and the
+  drive to both rotors is lost: the crew must land immediately.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-154 Freewheel monitoring
+
+- **Requirement:** P1 shall detect, per running engine, an N2 more than 5 % above the rotor speed
+  for 0.5 s (freewheel slipping) and report it as a fault.
+- **Rationale:** A slipping freewheel unloads the power turbine, which overspeeds while the
+  rotor loses that engine's power; the fault tells the maintainer why the overspeed happened.
+- **Allocation:** P1 (P2 records the fault)
+- **DAL:** A
+
+### HLR-FCS-155 N2 overspeed protection
+
+- **Requirement:** P1 shall shut an engine down (FAILED, fuel valve closed) when its N2 exceeds
+  118 % for 10 ms while its fuel valve may be open, except in flight when the other engine does
+  not deliver power, shall detect an N2 above 110 % for 0.2 s, and P2 shall raise ENG n
+  OVERSPEED (warning) on either.
+- **Rationale:** An unloaded power turbine reaches burst speed in a fraction of a second; a
+  shutdown in two frames prevents an uncontained failure. The last engine delivering power in
+  flight is not shut down by this protection.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-156 N2 topping
+
+- **Requirement:** In FLY and OEI, P1 shall reduce an engine's fuel while its N2 is above 108 %,
+  in the same way as the other topping loops (HLR-FCS-054).
+- **Rationale:** Limits a power-turbine overspeed that the rotor speed governor does not see
+  before the overspeed protection shuts the engine down.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-157 Fuel pressure monitoring
+
+- **Requirement:** P1 shall detect, per running engine, an engine-inlet fuel pressure below
+  0.5 bar for 1 s; P2 shall raise FUEL n PRESS (caution).
+- **Rationale:** Low fuel pressure precedes a flame-out by fuel starvation or vapour lock.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-158 Fuel filter monitoring
+
+- **Requirement:** P1 shall detect, per engine, a fuel filter impending-bypass switch closed for
+  2 s; P2 shall raise FUEL n FILTER (caution).
+- **Rationale:** A clogging filter (contaminated fuel) will soon bypass unfiltered fuel to the
+  engine; the crew lands as soon as practicable.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-159 Fuel pump monitoring
+
+- **Requirement:** P1 shall detect, per side, a supply-tank boost pump pressure switch open for
+  2 s, and a transfer pump pressure switch open for 2 s while the main tank holds more than
+  15 kg; P2 shall raise FUEL n PUMP and XFER PUMP (caution).
+- **Rationale:** Without its boost pump an engine feeds by suction only and may flame out at
+  altitude; without transfer the supply tank empties while fuel remains in the main tank.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-160 Supply tank low level
+
+- **Requirement:** P1 shall detect a supply-tank low-level switch closed for 10 s and report FUEL
+  LOW.
+- **Rationale:** The supply tanks hold the last minutes of fuel for each engine; the switches are
+  independent of the quantity probes.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-161 Vibration monitoring
+
+- **Requirement:** P1 shall detect a main rotor 1/rev vibration above 0.5 in/s, a blade-passage
+  vibration above 1.0 in/s or a tail drive shaft vibration above 0.75 in/s, each for 5 s; P2
+  shall raise VIBRATION (caution).
+- **Rationale:** Rising drive-train vibration shows a rotor out of track, a damaged blade or a
+  failing shaft bearing before it fails (health and usage monitoring).
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-162 Monitoring sensor failures
+
+- **Requirement:** P1 shall detect, for each engine's monitoring sensors, for the transmission
+  sensors and for the fuel system sensors, a read reported invalid for 2 s and a reading out of
+  range for 2 s, each as its own detection; P2 shall raise SENSOR DEGRADED.
+- **Rationale:** A failed monitoring sensor removes an alert; the crew and the maintainer are
+  told.
+- **Allocation:** P1 (P2 raises the alert)
+- **DAL:** A
+
+### HLR-FCS-163 Fuel quantity and endurance
+
+- **Requirement:** P1 shall compute the fuel on board (sum of the tank quantities, filtered with a
+  5 s time constant), the burn (sum of the engine fuel flows, filtered with a 10 s time
+  constant) and the endurance ((fuel on board - 3 kg unusable) / burn, 0 to 999 min, computed
+  only with valid data and a burn of at least 20 kg/h), with their validity.
+- **Rationale:** The crew and the flight management plan the landing on the fuel remaining at the
+  present burn.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-164 Drive-train crew alerts
+
+- **Requirement:** P2 shall raise the drive-train, engine oil and fuel alerts of Table 1 from the
+  detections and the fuel state that P1 reports.
+- **Rationale:** Every confirmed detection reaches the crew with the level its urgency needs.
+- **Allocation:** P2 (P1 reports the detections)
+- **DAL:** B
+
+### HLR-FCS-165 Low fuel quantity and fuel leak
+
+- **Requirement:** P1 shall detect a fuel on board below 50 kg for 10 s and report FUEL LOW, and
+  shall detect a fuel leak when, over three consecutive 15 s windows, the fuel on board falls by
+  more than the fuel the engines burned plus 60 kg/h; P2 shall raise FUEL LOW and FUEL LEAK
+  (caution).
+- **Rationale:** About ten minutes of fuel remain at FUEL LOW; a leak empties the tanks faster
+  than the endurance shows.
+- **Allocation:** P1 (P2 raises the alerts)
+- **DAL:** A
+
+### HLR-FCS-166 Drive-train fault reporting
+
+- **Requirement:** P2 shall report each confirmed drive-train, engine oil and fuel detection as an
+  active fault with its own fault code (with the engine as detail for the per-engine
+  detections), and as inactive when the detection clears.
+- **Rationale:** Every failure path is recorded with its own code for the fault log and
+  maintenance; no detection is a silent flag.
+- **Allocation:** P2 (P1 confirms the detections)
+- **DAL:** B
+
+### HLR-FCS-167 Drive-train telemetry
+
+- **Requirement:** P1 shall publish to P3 for the telemetry the N2, fuel flow, fuel pressure, oil
+  pressure and oil temperature of each engine, the transmission readings, the tank quantities,
+  the chip, filter, pump and low-level discretes, the detections and the fuel state.
+- **Rationale:** The displays and the ground station show the drive train and fuel system.
+- **Allocation:** P1 (P3 sends the telemetry)
+- **DAL:** D
+
+### HLR-FCS-168 Fuel state to the flight management
+
+- **Requirement:** P1 shall publish the fuel state (HLR-FCS-163) and FUEL LOW to P0 every minor
+  frame.
+- **Rationale:** The flight management function uses the endurance to check the route and the
+  diversion fuel.
+- **Allocation:** P1 (P0 receives it)
+- **DAL:** A
+
+## 14 FCS: tactile cueing of the active inceptors
+
+### HLR-FCS-190 Tactile cueing
+
+- **Requirement:** Each lane shall compute, every minor frame, a collective soft stop, a
+  collective detent and a cyclic and pedal shaker level for the active inceptors, and shall
+  drive them through the HAL inceptor cue output (HLR-HAL-050).
+- **Rationale:** Tactile cues let the pilot fly to the power and envelope limits with the eyes
+  outside, instead of watching the torque and attitude indications.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-191 Collective soft stop at the power limit
+
+- **Requirement:** Airborne with an engine delivering power, the soft stop shall be at the
+  collective lever position at which the smallest of the torque, TOT and N1 margins of the
+  delivering engines is used up, estimated from the excess shaft power through the climb-rate
+  sensitivity of the rotor (momentum theory, from hover to forward flight) in the
+  vertical-speed modes and through the collective sensitivity in the direct heave mode, and it
+  shall report which limit gives the stop.
+- **Rationale:** A soft stop at the first engine limit lets the pilot pull to the available
+  power without exceeding it; the margins are those P1 applies.
+- **Allocation:** P0 (P1 publishes the margins)
+- **DAL:** A
+
+### HLR-FCS-192 Soft stop at the one-engine-inoperative limits
+
+- **Requirement:** With one engine inoperative, the soft stop shall be computed from the margins
+  to the one-engine-inoperative limits applied by P1 and the cue shall carry the
+  one-engine-inoperative flag.
+- **Rationale:** After an engine failure the stop moves to the higher contingency limits of
+  the remaining engine, and the pilot feels that it has moved.
+- **Allocation:** P0 (P1 publishes the margins and the OEI state)
+- **DAL:** A
+
+### HLR-FCS-193 Collective detent
+
+- **Requirement:** The detent shall be at the zero vertical-speed lever position in the NORMAL
+  law vertical-speed modes, at the trim collective learned in steady level flight in the direct
+  heave mode, and absent otherwise.
+- **Rationale:** A detent at hover power or trim gives the pilot a tactile reference to return
+  to.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-194 Envelope shaker
+
+- **Requirement:** Airborne, the shaker level shall rise from 0 to 1 as the aircraft approaches
+  and passes the bank and pitch limits of the active law, the never-exceed speed, the low rotor
+  speed limit or the vortex-ring state boundary (descent rate at low speed away from the
+  ground), and the shaker shall report its sources.
+- **Rationale:** A stick shaker warns of the envelope limits through the hands.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-195 Cross-lane vote of the cues
+
+- **Requirement:** Each lane shall send its cue to the other lanes in its command message and
+  drive the HAL with the value vote of the cue values, the bit-by-bit majority of the sources
+  and flags, over the lanes taking part in the servo vote, and with its own cue when none takes
+  part.
+- **Rationale:** All lanes drive the same cue, and a failed lane cannot command a wrong cue.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-196 Cue inhibition and invalid data
+
+- **Requirement:** The cue shall be invalid and at rest (no stop, no detent, no shaker) with the
+  rotor stopped or in a test phase; the soft stop shall be absent on the ground, in
+  autorotation, with no engine delivering power or without valid data from a delivering engine;
+  the shaker shall be 0 on the ground and each shaker condition shall be used only with valid
+  data.
+- **Rationale:** A cue computed from invalid data or in a phase where it means nothing would
+  mislead the pilot.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-197 Cue fault reporting
+
+- **Requirement:** A cue output rejected by the HAL, a soft stop lost for invalid engine data and
+  a shaker computed without valid attitude or air data shall each set a distinct fault of the
+  lane (FLT_CUE_WRITE, FLT_CUE_ENG_DATA, FLT_CUE_NAV_DATA) in fault management.
+- **Rationale:** Loss of a cue is recorded for maintenance; it does not need a crew alert because
+  the indications on the displays remain.
+- **Allocation:** P0 (P2 sets the faults)
+- **DAL:** A
+
+## 15 FCS: actuators and motor control electronics
+
+Each of the four actuators (three swashplate electro-hydraulic servo actuators and the tail
+electromechanical actuator) has one Motor Control Electronics (MCE) channel per lane. A lane
+commands only its own channel of each actuator; the channels of one actuator sum their forces on
+the valve spool or motor shaft. Design: `docs/design/actuators-mce.md`.
+
+### HLR-FCS-170 Actuator bus commands
+
+- **Requirement:** Each lane shall send every minor frame (160 Hz) to its MCE channel of each
+  actuator a command holding the position command (the servo command plus the lane's
+  equalisation offset, limited to -1..1), the engage and reset requests, a sequence number that
+  advances by one each frame, and a CRC-32 check word over its byte serialisation that includes
+  the actuator and lane addresses.
+- **Rationale:** An MCE accepts only fresh, intact commands addressed to it, so a stale, corrupted
+  or misrouted command cannot move an actuator.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-171 Actuator status acceptance
+
+- **Requirement:** Each lane shall accept a status from its MCE channel of an actuator only when
+  its sequence number is new and its check word matches, and shall declare the channel LOST when
+  no status has been accepted for 3 frames (18.75 ms) or when 3 consecutive new statuses fail the
+  check word (cause: invalid status).
+- **Rationale:** Decisions on a channel are taken only on fresh, intact data from it.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-172 Cause of a lost channel
+
+- **Requirement:** For a LOST own channel, a lane shall name the cause from the other lanes'
+  channels of the same actuator: MCE bus loss while any of them still hears the channel on the
+  intra-actuator link, MCE halt when those reporting all hear it silent, and unknown when no
+  other lane's data are available.
+- **Rationale:** Maintenance replaces the MCE after a halt and checks the bus after a bus loss.
+- **Allocation:** P0
+- **DAL:** B
+
+### HLR-FCS-173 Channel data exchange
+
+- **Requirement:** Each lane shall send in its CCDL command message, for its MCE channel of each
+  actuator, the channel state, the lane's findings on it, the intra-actuator link bits, the
+  discretes, the BIT word and the current, so that each lane holds the data of all twelve
+  channels.
+- **Rationale:** Equalisation, force-fight monitoring and the actuator monitors need the other
+  channels of each actuator.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-174 Force-fight equalisation
+
+- **Requirement:** While its own and at least one other channel of an actuator are engaged and no
+  rigging or IBIT drives the servos, each lane shall integrate an equalisation offset on its
+  position command that drives its channel's current toward the median of the engaged channels'
+  currents (gain 0.03 per A per s for a swashplate servo, 0.0028 for the tail actuator), limited to
+  0.01 of the stroke; the offset shall be 0 while its own channel is not engaged.
+- **Rationale:** Sensor and rigging tolerances otherwise make the channels fight through the summed
+  force and heat the coils; the limit keeps a faulty channel from dragging the actuator.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-175 Force-fight monitor
+
+- **Requirement:** A lane shall command its channel of an actuator off, latched until an FCC
+  reset, when the channel's current differs from the median of the engaged channels' currents by
+  more than 50 % of the rated current for 500 ms.
+- **Rationale:** A channel fighting the others beyond what equalisation corrects (for example from
+  a position sensor error its own MCE cannot see) is removed before it degrades the actuator.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-176 Channel engagement and reconfiguration
+
+- **Requirement:** A lane shall request engagement of its MCE channel of an actuator only while
+  the lane is engaged, the channel is not commanded off (HLR-FCS-175 or an invalid status) and no
+  IBIT channel test gives the actuators to another lane. The failure or loss of an MCE channel
+  shall not disengage the lane, which goes on commanding its other channels; the actuator goes on
+  with its remaining channels.
+- **Rationale:** Actuator redundancy is managed per channel; a lane with good computing and
+  sensors stays engaged.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-177 Channel reset
+
+- **Requirement:** On an FCC reset, each lane shall clear the force-fight and invalid-status
+  commands of its channels and, for 4 frames, request a reset of its channels that are FAILED.
+- **Rationale:** A channel whose failure has cleared self-tests and re-engages only when the crew
+  asks for it.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-178 Actuator monitors
+
+- **Requirement:** Each lane shall find an actuator jammed when a channel reports a ram jam, its
+  main valve slide jammed when a channel reports the secondary slide moved, a bypass valve open
+  when a channel reports it open while that hydraulic system is above 100 bar for 200 ms, without
+  a channel when none is engaged while the lane is engaged for 200 ms, and unpowered when a channel
+  reports both bypass valves open.
+- **Rationale:** Failures of the actuator itself, not of one channel, call for crew action.
+- **Allocation:** P0
+- **DAL:** B
+
+### HLR-FCS-179 Actuator fault codes
+
+- **Requirement:** P2 shall set a distinct fault code for each MCE BIT finding (command time-out,
+  invalid command, LVDT, open coil, coil short, power stage, current sensor, over-temperature,
+  temperature warning, under-voltage, self-test) and each lane finding on a channel (MCE halt, bus
+  loss, invalid status, no status, force fight), with the detail actuator x 16 + lane, and for
+  each actuator finding (ram jam, valve slide jam, bypass valve of half 1 open, bypass valve of
+  half 2 open, no channel) with the actuator as detail. A channel failure shall be active in the fault table of
+  every lane within 100 ms of its MCE reporting it or of its status stopping.
+- **Rationale:** Every failure path ends in a fault that maintenance can read; none is a silent
+  flag.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-180 Actuator degraded alert
+
+- **Requirement:** P2 shall show ACT FWD, ACT LEFT, ACT RIGHT or ACT TAIL DEGRADED (caution) while
+  the actuator is not failed (HLR-FCS-181) and one of its channels reports a failing BIT finding,
+  is halted, has lost its bus, reports invalid statuses, has stopped reporting or has been
+  commanded off for force fight, or the actuator has a jammed valve slide or a bypass valve open
+  with pressure.
+- **Rationale:** The actuator still works but has lost redundancy.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-181 Actuator failed alert
+
+- **Requirement:** P2 shall show ACT FWD, ACT LEFT, ACT RIGHT or ACT TAIL FAIL (warning) while the
+  actuator is jammed, has no engaged channel while the lane is engaged, or, in flight, has both
+  bypass valves open.
+- **Rationale:** The actuator no longer follows its command.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-182 MCE self-test at power-up
+
+- **Requirement:** P2 shall report an MCE channel that failed its power-up self-test with the
+  self-test fault code and the code of the finding, without failing the lane's power-up BIT.
+- **Rationale:** The lane engages and the actuator runs on its remaining channels; actuator
+  redundancy is managed per channel (HLR-FCS-176).
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-183 IBIT channel test
+
+- **Requirement:** After its stroke test, IBIT shall give the actuators to each lane's MCE channels
+  alone for 1.5 s in turn, command every actuator to 0.3 of the stroke and fail, logging the
+  actuator and lane, when an actuator is more than 0.1 from the command after 1.2 s.
+- **Rationale:** Finds a channel that cannot drive its actuator alone, a latent failure the other
+  two hide in normal operation.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-184 Actuator data in status and telemetry
+
+- **Requirement:** P0 shall publish to P2 and in its telemetry the state, findings, link bits,
+  discretes, BIT word and current of all twelve channels and the equalisation offset, force-fight
+  level and findings of the four actuators.
+- **Rationale:** Fault management, crew alerting and the ground station work from the same data.
+- **Allocation:** P0
+- **DAL:** B
+
+### HLR-FCS-185 Wrap-around of the actuator-bus command
+
+- **Requirement:** The output wrap-around monitor shall compare the servo drive read back with the
+  position command sent on the actuator bus, equalisation offset included.
+- **Rationale:** The equalisation offset (up to 1 % of the stroke) is part of the command and must
+  not count as a wrap-around error.
+- **Allocation:** P0
+- **DAL:** A
+
+## 16 FCS: input conditioning, raw sensors and navigation monitors
+
+The requirements of this section make the software tolerate realistic sensor noise and errors
+(white noise, bias, scale factor, quantisation, rotor vibration, latency, dropouts, contact
+bounce) without nuisance failures, while it still detects real faults. Every detection has its
+own fault code (HLR-FCS-112). The numbers are in `apps/fcs/include/fcs_filter_params.h` and
+`apps/fcs/include/fcs_nav_params.h`; the sensor error models the software was tuned against are
+described in `docs/design/noise-models.md`.
+
+### HLR-FCS-100 Sensor input conditioning
+
+- **Requirement:** Each lane shall filter its own sensor readings before it sends them on the
+  CCDL: body rates and accelerations through a notch at the main-rotor blade-passage frequency
+  (4 per revolution) scheduled with the voted rotor speed, accelerations also through a 10 Hz
+  low-pass, and the turbine outlet temperature through a lead-lag that cancels the
+  thermocouple lag.
+- **Rationale:** Rotor vibration and sensor noise must not reach the voting monitors, the
+  control laws or the engine limiters; a lagging TOT makes the topping loop overshoot.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-101 Pilot inceptor conditioning
+
+- **Requirement:** Each lane shall remove one-sample spikes from its inceptor readings and
+  low-pass filter them, and shall shape the voted cyclic and pedal through a dead band with
+  hysteresis and the collective detent with hysteresis, so that inceptor noise alone neither
+  commands the aircraft nor takes it out of an automatic mode.
+- **Rationale:** Potentiometer noise, interference and hand tremor at the edge of a dead band
+  would otherwise toggle pilot override and hold modes.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-102 Cockpit button debounce
+
+- **Requirement:** Each lane shall act on a voted cockpit pushbutton press at most once per
+  350 ms lockout and shall report a button pressed without a break for 5 s as stuck.
+- **Rationale:** Contact bounce must not toggle a mode twice; a stuck button is found before it
+  is needed.
+- **Allocation:** P0, P2 (report)
+- **DAL:** A
+
+### HLR-FCS-103 Sensor invalid persistence
+
+- **Requirement:** Each lane shall report a sensor group of a lane as invalid to health
+  monitoring only after that lane's reading has been invalid for the persistence time of the
+  group (100 ms to 5 s), with its own fault code, separate from a sensor failed by the vote.
+- **Rationale:** GNSS dropouts and single bad frames are normal and must not raise failures; a
+  lasting loss is still reported.
+- **Allocation:** P0, P2 (report)
+- **DAL:** A
+
+### HLR-FCS-104 Air data from raw pressures
+
+- **Requirement:** Each lane shall compute the calibrated airspeed (compressible flow), the ISA
+  pressure altitude and the pressure vertical speed from its own static and total pressures,
+  and the Mach number and true airspeed from them and the air temperature; a pressure that is
+  not finite or out of range shall make the lane's air data invalid at once and be reported
+  after 100 ms.
+- **Rationale:** The air-data sensors are raw transducers; the conversion and its range checks
+  are the flight software's.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-105 Air temperature and density altitude
+
+- **Requirement:** Each lane shall derive the static air temperature from the total air
+  temperature probe, vote it over the lanes with a valid probe, report a probe out of range or
+  differing from the vote by more than 5 deg C for 10 s, report a pitot or probe heater
+  current below 1 A for 2 s, and provide outside air temperature, true airspeed and density
+  altitude.
+- **Rationale:** True airspeed, density altitude and the wind estimate need the temperature; a
+  failed heater leads to icing of the probe.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-106 IMU health monitoring
+
+- **Requirement:** Each lane shall report and invalidate its own IMU when the IMU status word
+  shows a saturation or a BIT failure, when its self-test fails, or when its temperature has
+  been outside -40 to 85 deg C for 1 s.
+- **Rationale:** The IMU's own monitoring finds failures the cross-lane vote finds late or not
+  at all (a common temperature drift, a saturated axis).
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-107 IMU frozen-data detection
+
+- **Requirement:** Each lane shall latch its own IMU as frozen, report it and invalidate it when
+  its raw sample has stayed identical for 100 ms while the voted IMU moved.
+- **Rationale:** A frozen IMU output is plausible to range checks and, while the aircraft is
+  steady, to the vote.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-108 Magnetometer monitoring
+
+- **Requirement:** Each lane shall report and invalidate its own magnetometer when the field
+  strength differs from the expected strength by more than 30 % for 1 s, or when its raw
+  sample has stayed identical for 1 s while the voted field changed.
+- **Rationale:** A disconnected, saturated or frozen magnetometer must not reach the heading
+  monitor.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-109 Vote tolerances for sensor errors
+
+- **Requirement:** Each lane shall widen the radar-altimeter miscompare threshold in proportion
+  to the voted height and shall not count airspeed and pressure vertical-speed miscompares
+  below 15 m/s voted airspeed.
+- **Rationale:** The radar-altimeter error grows with height and rotor downwash corrupts the
+  pitot-static system at low speed; fixed thresholds would fail healthy sensors.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-110 Wind estimate
+
+- **Requirement:** Each lane shall estimate the horizontal wind as the GNSS-aided velocity minus
+  the true airspeed along the heading, filtered with a 60 s time constant, only while the
+  airspeed is above 15 m/s, valid and consistent with the estimate.
+- **Rationale:** The wind is needed to predict the airspeed for the airspeed monitor and for the
+  crew; a failing airspeed sensor must not corrupt it.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-111 Magnetic heading
+
+- **Requirement:** Each lane shall compute a true heading from the voted magnetometer, tilt
+  compensated with the voted roll and pitch and corrected for the magnetic declination, while
+  bank and pitch are below 40 deg.
+- **Rationale:** An independent heading source to monitor the AHRS heading.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-112 Detection reporting
+
+- **Requirement:** Health monitoring shall report each conditioning and navigation detection of
+  HLR-FCS-100 to HLR-FCS-119 with its own fault code, active while the detection is.
+- **Rationale:** Maintenance must be able to tell the detections apart; no detection is a silent
+  flag.
+- **Allocation:** P2 (P0 publishes the detections)
+- **DAL:** B
+
+### HLR-FCS-113 Filter integrity
+
+- **Requirement:** Each lane shall reset a conditioning filter whose output is not finite, pass
+  the unfiltered value for that frame and report it, and shall bypass the rotor notch and
+  report it when the voted rotor speed is invalid after the first second of operation.
+- **Rationale:** A filter must not hold a corrupted state, and a notch at a wrong frequency
+  adds phase lag without removing the vibration.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-114 Navigation filters
+
+- **Requirement:** Each lane shall estimate velocity, position and altitude with complementary
+  filters of the inertial accelerations corrected toward the voted GNSS, with the GNSS latency
+  compensated, and shall coast on the inertial solution for up to 5 s without GNSS.
+- **Rationale:** GNSS noise and its 10 Hz update must not reach the hold modes; short GNSS
+  outages must not drop them.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-115 Airspeed reliability
+
+- **Requirement:** Each lane shall declare the airspeed unreliable when it has differed from the
+  airspeed predicted from the GNSS-aided velocity and the wind estimate by more than 10 m/s for
+  3 s, report it, and clear the declaration after 10 s of agreement.
+- **Rationale:** A blocked pitot or static port gives a plausible but wrong airspeed in all
+  lanes at once, which the vote cannot find.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-116 Barometric altitude and vertical-speed reliability
+
+- **Requirement:** Each lane shall declare the pressure altitude unreliable when, corrected for
+  its bias, it has differed from the GNSS altitude by more than 60 m for 5 s, and the pressure
+  vertical speed unreliable when it has differed from the GNSS vertical speed by more than
+  3 m/s plus 20 % for 5 s; each shall be reported and cleared after 10 s of agreement.
+- **Rationale:** A blocked static port freezes the pressure altitude and vertical speed in all
+  lanes at once.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-117 Heading cross-check
+
+- **Requirement:** Each lane shall report a heading disagreement when the magnetic heading has
+  differed from the AHRS heading by more than 10 deg for 5 s, cleared after 10 s of
+  agreement.
+- **Rationale:** A slow AHRS heading drift common to all lanes is not found by the vote.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-118 GNSS gating and navigation reset
+
+- **Requirement:** Each lane shall reject GNSS samples outside a position and velocity gate,
+  report rejection lasting 1 s, reset the navigation filter to the GNSS after 2 s of rejection
+  or when its estimate is not finite, report the reset, and shift the position and altitude
+  hold references by the step the reset makes in the estimate.
+- **Rationale:** A GNSS jump must not move the aircraft, a diverged filter must recover, and a
+  reset must not be flown as a step command.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-119 Engine sensor conditioning and exceedance persistence
+
+- **Requirement:** Each lane shall compensate the TOT thermocouple lag (HLR-FCS-100) and shall
+  report an engine exceedance (TOT, torque, N1) only after it has persisted (1 s for TOT,
+  0.5 s for torque and N1).
+- **Rationale:** Sensor noise around a limit must not raise exceedance alerts, while a real
+  exceedance is still reported.
+- **Allocation:** P0 (TOT compensation), P1 (exceedances)
+- **DAL:** A
+
+## 17 FCS: flight management (automatic missions)
 
 ### HLR-FCS-120 Flight-management mode and mission phases
 

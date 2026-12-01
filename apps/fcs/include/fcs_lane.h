@@ -10,6 +10,9 @@
 #define FCS_LANE_H
 
 #include "azos/azos.h"
+#include "fcs_act.h"
+#include "fcs_cond.h"
+#include "fcs_cue.h"
 #include "fcs_types.h"
 #include "hal.h"
 
@@ -65,6 +68,8 @@ typedef struct {
     fcs_nav_t nav;                               /**< Navigation solution. */
     float hdot_f, alt_f, ground_elev;            /**< Navigation filter states. */
     bool nav_init;                               /**< Navigation filters initialised. */
+    fcs_cond_t cond;                             /**< Input conditioning (fcs_cond.c). */
+    fcs_navf_t navf;                             /**< Navigation filters and air-data monitors. */
     bool gnd_learned;                            /**< ground_elev learned from the radar altimeter. */
     float ay_f;                                  /**< Filtered lateral specific force (turn coordination), m/s^2. */
     float phi_trim;                              /**< Bank trim learned by forward-flight heading hold, rad. */
@@ -114,6 +119,8 @@ typedef struct {
     msg_eng_to_fcs_t eng;                        /**< Latest engine data. */
     fcs_fms_t fms;                               /**< Flight management. */
     msg_health_to_fcs_t health;                  /**< Latest health commands. */
+    fcs_cue_state_t cue;                         /**< Tactile cues of the active inceptors. */
+    fcs_act_p0_t act;                            /**< Actuator management (fcs_act.c). */
 } fcs_p0_t;
 
 /** Per-engine control data of P1. */
@@ -131,6 +138,7 @@ typedef struct {
     uint8_t abort_reason;    /**< fcs_abort_t of the last start. */
     uint8_t relights;        /**< Automatic relight attempts. */
     bool failed_latched;     /**< Failure detected and not yet cleared. */
+    uint16_t exc_n[3];       /**< Exceedance persistence: TOT, torque, N1 (monitor frames). */
 } fcs_engine_t;
 
 /** Partition P1 (engine control) data. */
@@ -144,6 +152,7 @@ typedef struct {
     float nr_dot;                 /**< Filtered rotor speed rate, %/s. */
     bool nr_init;                 /**< nr_prev holds a sample. */
     msg_eng_status_t status;      /**< Monitoring result. */
+    fcs_dt_t dt;                  /**< Drive-train, engine-oil and fuel monitoring. */
 } fcs_p1_t;
 
 /** Largest number of faults tracked at once. */
@@ -177,6 +186,7 @@ typedef struct {
     float ibit_cmd[HAL_ACTS];          /**< Servo commands of the stroke test. */
     bool ibit_drive;                   /**< IBIT drives the servos. */
     bool ibit_disengage;               /**< IBIT engage-relay test. */
+    uint8_t ibit_solo;                 /**< IBIT channel test: lane whose MCE channels drive alone. */
     /* Maintenance */
     bool maint;                        /**< Maintenance mode active. */
     bool rig_active;                   /**< Rigging active. */
