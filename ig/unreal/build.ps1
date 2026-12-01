@@ -29,7 +29,14 @@ if (-not (Test-Path $Uat)) {
     exit 1
 }
 New-Item -ItemType Directory -Force $Out | Out-Null
-& $Uat BuildCookRun "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$Configuration" -build -cook -stage -pak -iostore -prereqs -archive "-archivedirectory=$Out" -utf8output
+# Engine caches on the work drive (see setup.ps1)
+$WorkDir = Split-Path -Parent $Out
+$DdcDir = Join-Path $WorkDir "DDC"
+$ZenDir = Join-Path $WorkDir "Zen"
+New-Item -ItemType Directory -Force $DdcDir, $ZenDir | Out-Null
+Set-Item -Path "Env:UE-LocalDataCachePath" -Value $DdcDir
+Set-Item -Path "Env:UE-ZenDataPath" -Value $ZenDir
+& $Uat BuildCookRun "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$Configuration" -build -cook -stage -pak -iostore -prereqs -archive "-archivedirectory=$Out" -utf8output "-ubtargs=-DisableAdaptiveUnity"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Packaging failed (exit $LASTEXITCODE): see the log above." -ForegroundColor Red
     exit $LASTEXITCODE

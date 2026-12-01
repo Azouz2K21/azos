@@ -10,6 +10,7 @@ the reasoning behind the numbers.
 | [glossary.md](glossary.md) | Every term and abbreviation (helicopter, flight control, redundancy, engine, RTOS, DO-178C, simulator), and a data dictionary generated from the code: every ground-station signal, status field, structure field, constant and enumeration |
 | [control-law-design.md](control-law-design.md) | The triplex architecture (partitions, schedule, CCDL, voting, monitoring, engagement), the three control laws and their gains, response types and mode logic, guidance, engine control (FADEC), health and crew alerting, and the simulator model |
 | [heli-model.md](heli-model.md) | The ground station's 3D helicopter model and its glTF export (`assets/models/azos_heli.glb`): axes, units, every articulated node with its pivot, sign and driving signal |
+| [google-tiles-budget.md](google-tiles-budget.md) | The monthly and daily caps on Google Photorealistic 3D Tiles requests, the usage file shared by the Unreal IG and the browser, and how clients write it |
 
 **Where to start.** Read section 1 of [control-law-design.md](control-law-design.md) for the
 picture, keep the [glossary](glossary.md) open beside it, and follow the `file:function`

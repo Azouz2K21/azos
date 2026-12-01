@@ -15,6 +15,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/CommandLine.h"
@@ -39,7 +40,13 @@ namespace
 	const TCHAR* const SettingsSection = TEXT("AzosIG");
 	const TCHAR* const KeyEnvironmentVariable = TEXT("AZOS_GOOGLE_MAP_TILES_KEY");
 	const TCHAR* const KeyField = TEXT("googleMapTilesKey");
-	const TCHAR* const CapField = TEXT("googleTilesDailyCap");
+	const TCHAR* const MonthlyCapField = TEXT("googleTilesMonthlyCap");
+	const TCHAR* const DailyCapField = TEXT("googleTilesDailyCap");
+	// Overrides of the caps (tests): command line first, then environment, then local_config.json
+	const TCHAR* const MonthlyCapOption = TEXT("GoogleTilesMonthlyCap=");
+	const TCHAR* const DailyCapOption = TEXT("GoogleTilesDailyCap=");
+	const TCHAR* const MonthlyCapEnvironmentVariable = TEXT("AZOS_GOOGLE_TILES_MONTHLY_CAP");
+	const TCHAR* const DailyCapEnvironmentVariable = TEXT("AZOS_GOOGLE_TILES_DAILY_CAP");
 	const TCHAR* const KeyHeader = TEXT("X-Goog-Api-Key");
 	const TCHAR* const DefaultTilesetUrl = TEXT("https://tile.googleapis.com/v1/3dtiles/root.json");
 	constexpr int32 KeyMinChars = 20;
@@ -59,6 +66,9 @@ namespace
 	constexpr float DefaultFovDeg = 70.0f;
 	constexpr double FreeFastFactor = 6.0;
 	constexpr double FirstShotS = 20.0;           // let the tiles stream before the first picture
+	constexpr double ShotPollS = 0.25;            // -AzosShotEvery=0: look for a request this often
+	const TCHAR* const ShotRequestFile = TEXT("request.txt");
+	constexpr double StatsEveryS = 10.0;          // frame-rate line in the log
 	constexpr double ShotSwitchS = 1.0;           // next view this long after a picture is requested
 	constexpr double ShotMinEveryS = 2.0;
 
@@ -123,36 +133,77 @@ TArray<FString> AAzosIGDirector::ConfigFiles() const
 	return Files;
 }
 
-int32 AAzosIGDirector::ReadDailyCap() const
+namespace
 {
+	/** A cap: a whole number >= 0. */
+	bool ParseCap(double Value, int32& Out)
+	{
+		if (Value < 0.0 || Value > static_cast<double>(TNumericLimits<int32>::Max()) || Value != FMath::FloorToDouble(Value))
+		{
+			return false;
+		}
+		Out = static_cast<int32>(Value);
+		return true;
+	}
+
+	bool ParseCapText(const FString& Text, int32& Out)
+	{
+		const FString Trimmed = Text.TrimStartAndEnd();
+		return !Trimmed.IsEmpty() && Trimmed.IsNumeric() && ParseCap(FCString::Atod(*Trimmed), Out);
+	}
+}
+
+int32 AAzosIGDirector::ReadCap(const TCHAR* Field, const TCHAR* Option, const TCHAR* EnvironmentVariable, int32 Default, FString& Source) const
+{
+	int32 Cap = Default;
+	FString Text;
+	if (FParse::Value(FCommandLine::Get(), Option, Text))
+	{
+		if (ParseCapText(Text, Cap))
+		{
+			Source = TEXT("command line");
+			return Cap;
+		}
+		UE_LOG(LogAzosIG, Warning, TEXT("-%s%s: must be a whole number >= 0 (ignored)"), Option, *Text);
+	}
+	Text = FPlatformMisc::GetEnvironmentVariable(EnvironmentVariable);
+	if (!Text.IsEmpty())
+	{
+		if (ParseCapText(Text, Cap))
+		{
+			Source = EnvironmentVariable;
+			return Cap;
+		}
+		UE_LOG(LogAzosIG, Warning, TEXT("%s=%s: must be a whole number >= 0 (ignored)"), EnvironmentVariable, *Text);
+	}
+	Source = TEXT("default");
 	for (const FString& File : ConfigFiles())
 	{
-		FString Text;
-		if (!FFileHelper::LoadFileToString(Text, *File))
+		FString Json;
+		if (!FFileHelper::LoadFileToString(Json, *File))
 		{
 			continue;
 		}
-		TSharedPtr<FJsonObject> Json;
-		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
-		if (!FJsonSerializer::Deserialize(Reader, Json) || !Json.IsValid())
+		TSharedPtr<FJsonObject> Object;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+		if (!FJsonSerializer::Deserialize(Reader, Object) || !Object.IsValid())
 		{
 			continue;
 		}
-		if (!Json->HasField(CapField))
+		if (!Object->HasField(Field))
 		{
-			return FAzosTileBudget::DefaultDailyCap;
+			return Default;
 		}
-		double Cap = 0.0;
-		if (!Json->TryGetNumberField(CapField, Cap) || Cap < 0.0 || Cap > static_cast<double>(TNumericLimits<int32>::Max()) ||
-			Cap != FMath::FloorToDouble(Cap))
+		double Value = 0.0;
+		if (!Object->TryGetNumberField(Field, Value) || !ParseCap(Value, Cap))
 		{
-			UE_LOG(LogAzosIG, Warning, TEXT("%s: \"%s\" must be a whole number >= 0; using %d"), *FPaths::GetCleanFilename(File), CapField,
-				FAzosTileBudget::DefaultDailyCap);
-			return FAzosTileBudget::DefaultDailyCap;
+			UE_LOG(LogAzosIG, Warning, TEXT("%s: \"%s\" must be a whole number >= 0; using the default"), *FPaths::GetCleanFilename(File), Field);
+			return Default;
 		}
-		return static_cast<int32>(Cap);
+		Source = FPaths::GetCleanFilename(File);
+		return Cap;
 	}
-	return FAzosTileBudget::DefaultDailyCap;
+	return Default;
 }
 
 bool AAzosIGDirector::ReadGoogleKey(FString& Key)
@@ -220,12 +271,18 @@ void AAzosIGDirector::BeginPlay()
 	UE_LOG(LogAzosIG, Display, TEXT("Google Map Tiles key: %s"), bHaveKey ? *FString::Printf(TEXT("from %s"), *KeySource) : TEXT("none (flat ground)"));
 	if (bHaveKey)
 	{
-		Budget.Start(ReadDailyCap());
+		FString MonthlySource;
+		FString DailySource;
+		const int32 MonthlyCap =
+			ReadCap(MonthlyCapField, MonthlyCapOption, MonthlyCapEnvironmentVariable, FAzosTileBudget::DefaultMonthlyCap, MonthlySource);
+		const int32 DailyCap = ReadCap(DailyCapField, DailyCapOption, DailyCapEnvironmentVariable, FAzosTileBudget::NoLimit, DailySource);
+		UE_LOG(LogAzosIG, Display, TEXT("Google 3D Tiles caps: month %d (%s), day %s (%s)"), MonthlyCap, *MonthlySource,
+			DailyCap < 0 ? TEXT("none") : *FString::FromInt(DailyCap), *DailySource);
+		Budget.Start(MonthlyCap, DailyCap);
 		if (Budget.IsExhausted())
 		{
 			bGoogleCapped = true;
-			UE_LOG(LogAzosIG, Warning, TEXT("Google 3D Tiles off: %lld of %d requests used today (UTC); flat ground until the next UTC day"),
-				Budget.GetToday(), Budget.GetCap());
+			UE_LOG(LogAzosIG, Warning, TEXT("Google 3D Tiles off: %s; flat ground"), *DescribeLimit());
 		}
 	}
 	SetupWorld((bHaveKey && !bGoogleCapped) ? Key : FString());
@@ -317,8 +374,7 @@ void AAzosIGDirector::EnableFlatGround()
 void AAzosIGDirector::StopGoogleTiles()
 {
 	bGoogleCapped = true;
-	UE_LOG(LogAzosIG, Warning, TEXT("Google 3D Tiles daily cap reached (%lld of %d requests today, UTC): tiles stopped, flat ground until the next UTC day"),
-		Budget.GetToday(), Budget.GetCap());
+	UE_LOG(LogAzosIG, Warning, TEXT("Google 3D Tiles stopped: %s; flat ground"), *DescribeLimit());
 	OnCesium3DTilesetLoadFailure.RemoveAll(this);
 	if (Tileset != nullptr)
 	{
@@ -348,7 +404,7 @@ void AAzosIGDirector::UpdateTileBudget(double Now)
 		FString Key;
 		if (ReadGoogleKey(Key))
 		{
-			UE_LOG(LogAzosIG, Display, TEXT("Google 3D Tiles back on (new UTC day)"));
+			UE_LOG(LogAzosIG, Display, TEXT("Google 3D Tiles back on (new UTC day or month)"));
 			bGoogleCapped = false;
 			bDatumKnown = false;
 			bTilesFailed = false;
@@ -360,22 +416,38 @@ void AAzosIGDirector::UpdateTileBudget(double Now)
 	}
 }
 
+FString AAzosIGDirector::DescribeLimit() const
+{
+	switch (Budget.GetLimit())
+	{
+	case FAzosTileBudget::ELimit::MonthlyDisabled:
+		return TEXT("DISABLED (googleTilesMonthlyCap 0)");
+	case FAzosTileBudget::ELimit::DailyDisabled:
+		return TEXT("DISABLED (googleTilesDailyCap 0)");
+	case FAzosTileBudget::ELimit::Monthly:
+		return FString::Printf(TEXT("MONTHLY CAP REACHED (%lld / %d tiles this month, UTC; until the 1st of next month)"), Budget.GetMonth(),
+			Budget.GetMonthlyCap());
+	case FAzosTileBudget::ELimit::Daily:
+		return FString::Printf(TEXT("DAILY CAP REACHED (%lld / %d tiles today, UTC; until 00:00 UTC)"), Budget.GetToday(), Budget.GetDailyCap());
+	default:
+		return FString();
+	}
+}
+
 FString AAzosIGDirector::GetTileBudgetLine() const
 {
 	if (!bHaveKey)
 	{
 		return FString();
 	}
-	if (Budget.GetCap() <= 0)
-	{
-		return TEXT("Google 3D Tiles disabled (googleTilesDailyCap 0 in groundstation/local_config.json): flat ground");
-	}
+	const FString Daily = Budget.GetDailyCap() < 0 ? FString(TEXT("no cap")) : FString::Printf(TEXT("cap %d"), Budget.GetDailyCap());
+	const FString Totals = FString::Printf(TEXT("Google 3D Tiles (UTC): today %lld (%s), month %lld (cap %d)"), Budget.GetToday(), *Daily,
+		Budget.GetMonth(), Budget.GetMonthlyCap());
 	if (bGoogleCapped)
 	{
-		return FString::Printf(TEXT("GOOGLE 3D TILES DAILY CAP REACHED: %lld / %d requests today (UTC). Flat ground until 00:00 UTC; raise googleTilesDailyCap in groundstation/local_config.json to continue."),
-			Budget.GetToday(), Budget.GetCap());
+		return FString::Printf(TEXT("GOOGLE 3D TILES %s: flat ground. %s. Caps: groundstation/local_config.json"), *DescribeLimit(), *Totals);
 	}
-	return FString::Printf(TEXT("Google 3D Tiles requests today (UTC): %lld / %d"), Budget.GetToday(), Budget.GetCap());
+	return Totals;
 }
 
 double AAzosIGDirector::Geoid() const
@@ -550,6 +622,21 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 	if (DeltaSeconds > 0.0f)
 	{
 		FrameRate = FrameRate <= 0.0 ? 1.0 / DeltaSeconds : FMath::Lerp(FrameRate, 1.0 / DeltaSeconds, FrameRateSmoothing);
+		++StatsFrames;
+		StatsWorstS = FMath::Max(StatsWorstS, static_cast<double>(DeltaSeconds));
+	}
+	if (StatsStart <= 0.0)
+	{
+		StatsStart = Now;
+	}
+	else if (Now - StatsStart >= StatsEveryS)
+	{
+		UE_LOG(LogAzosIG, Display, TEXT("Stats: %.1f fps over %.0f s, slowest frame %.1f ms, host %.1f Hz, view %s, Google tiles today %lld month %lld"),
+			StatsFrames / (Now - StatsStart), Now - StatsStart, StatsWorstS * 1000.0, Link.GetHostRate(), ViewName(View), Budget.GetToday(),
+			Budget.GetMonth());
+		StatsStart = Now;
+		StatsFrames = 0;
+		StatsWorstS = 0.0;
 	}
 
 	UpdateTileBudget(Now);
@@ -673,6 +760,33 @@ void AAzosIGDirector::UpdateScreenshots(double Now)
 {
 	if (ShotDir.IsEmpty())
 	{
+		return;
+	}
+	if (ShotEveryS <= 0.0)
+	{
+		// On request: a test driver writes <ShotDir>/request.txt holding a picture name; the view
+		// stays the host's (or the keyboard's).
+		if (Now < NextShot)
+		{
+			return;
+		}
+		NextShot = Now + ShotPollS;
+		const FString Request = FPaths::Combine(ShotDir, ShotRequestFile);
+		FString Name;
+		if (!FPaths::FileExists(Request) || !FFileHelper::LoadFileToString(Name, *Request))
+		{
+			return;
+		}
+		IFileManager::Get().Delete(*Request, false, true, true);
+		Name = FPaths::MakeValidFileName(Name.TrimStartAndEnd(), TEXT('_'));
+		if (Name.IsEmpty())
+		{
+			Name = FString::Printf(TEXT("ig_%02d"), ShotCount);
+		}
+		const FString File = FPaths::Combine(ShotDir, Name + TEXT(".png"));
+		FScreenshotRequest::RequestScreenshot(File, true, false);
+		UE_LOG(LogAzosIG, Display, TEXT("Screenshot %s"), *File);
+		++ShotCount;
 		return;
 	}
 	if (ShotSwitchAt > 0.0 && Now >= ShotSwitchAt)
@@ -834,7 +948,7 @@ void AAzosIGDirector::GetStatusLines(TArray<FString>& Out) const
 	}
 	const FString World = Tileset != nullptr
 		? FString::Printf(TEXT("Google Photorealistic 3D Tiles (key from %s)%s"), *KeySource, bTilesFailed ? TEXT(" - LOAD FAILED, see the log") : TEXT(""))
-		: (bGoogleCapped ? FString(TEXT("flat ground (Google 3D Tiles off: daily cap)"))
+		: (bGoogleCapped ? FString(TEXT("flat ground (Google 3D Tiles off: cap)"))
 						 : FString(TEXT("flat ground (no Google Map Tiles key: see README)")));
 	const FString Datum = Host.bGeoidKnown ? FString::Printf(TEXT("geoid %.1f m (host)"), Host.GeoidM)
 		: (Tileset == nullptr ? FString(TEXT("MSL = ellipsoid")) : (bDatumKnown ? FString::Printf(TEXT("geoid %.1f m (fitted at the origin)"), DatumM) : FString(TEXT("fitting the datum ..."))));

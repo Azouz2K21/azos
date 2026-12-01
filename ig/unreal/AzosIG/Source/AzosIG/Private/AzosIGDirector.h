@@ -4,8 +4,9 @@
 //
 // The Google Map Tiles key is read at run time (environment variable AZOS_GOOGLE_MAP_TILES_KEY,
 // -AzosConfig=<file> or groundstation/local_config.json {"googleMapTilesKey": "..."}); it is sent
-// in a request header and never logged or shown. Google requests are counted per UTC day and
-// capped (FAzosTileBudget, "googleTilesDailyCap"): at the cap the IG falls back to the flat ground.
+// in a request header and never logged or shown. Google requests are counted per UTC day and month
+// in a file shared with the other clients and capped (FAzosTileBudget, "googleTilesMonthlyCap",
+// "googleTilesDailyCap"): at a cap the IG falls back to the flat ground.
 #pragma once
 
 #include "AzosCigiLink.h"
@@ -62,14 +63,16 @@ private:
 	void LoadSettings();
 	TArray<FString> ConfigFiles() const;
 	bool ReadGoogleKey(FString& Key);
-	/** "googleTilesDailyCap" from local_config.json, or FAzosTileBudget::DefaultDailyCap. */
-	int32 ReadDailyCap() const;
+	/** A cap: -<Option><n>, then the environment variable, then <Field> in local_config.json, else Default. */
+	int32 ReadCap(const TCHAR* Field, const TCHAR* Option, const TCHAR* EnvironmentVariable, int32 Default, FString& Source) const;
+	/** Why Google is off (monthly/daily cap reached or disabled), for the screen and the log. */
+	FString DescribeLimit() const;
 	void SetupWorld(const FString& Key);
 	void CreateTileset(const FString& Key);
 	void EnableFlatGround();
 	/** Stop the Google tiles (cap reached) and show the flat ground instead. */
 	void StopGoogleTiles();
-	/** Cap enforcement every frame; Google comes back on a new UTC day. */
+	/** Cap enforcement every frame; Google comes back on a new UTC day or month. */
 	void UpdateTileBudget(double Now);
 	void ApplyOrigin();
 	void UpdateDatum(double Now);
@@ -80,7 +83,8 @@ private:
 	void OnTilesetLoadFailure(const FCesium3DTilesetLoadFailureDetails& Details);
 	void HandleInput(float Dt);
 	void UpdateCamera(float Dt);
-	/** Verification: -AzosShotDir=<dir> [-AzosShotEvery=<s>] saves a picture of each view in turn. */
+	/** Verification: -AzosShotDir=<dir> [-AzosShotEvery=<s>] saves a picture of each view in turn;
+	 *  -AzosShotEvery=0 saves one when <dir>/request.txt appears (its text names the picture). */
 	void UpdateScreenshots(double Now);
 	/** Height of mean sea level above the ellipsoid at the origin, m. */
 	double Geoid() const;
@@ -143,6 +147,9 @@ private:
 	// frames
 	uint32 IgFrame = 0;
 	double FrameRate = 0.0;
+	double StatsStart = 0.0;
+	int32 StatsFrames = 0;
+	double StatsWorstS = 0.0;
 
 	// views
 	AzosIG::EView View = AzosIG::EView::Chase;

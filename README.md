@@ -411,8 +411,9 @@ rotor sound. Without a Google key it shows a flat ground.
 Visual Studio 2022 or its Build Tools with "Desktop development with C++", MSVC v143, a
 Windows 10/11 SDK and the ".NET Framework 4.8 SDK" component (the editor build needs it); a GPU
 with DirectX 12. `setup.ps1` keeps the project's large folders (Cesium plugin, build output,
-caches, about 12 GB) in `D:\AzosIG\project` and links them into the project; `-WorkDir`
-chooses another place. For the 3D Tiles, a Google Cloud API key with the
+caches, about 12 GB) in `D:\AzosIG\project` and links them into the project, and points the
+engine's shader and derived-data caches (Zen) at `D:\AzosIG\Zen` and `D:\AzosIG\DDC` instead of
+`%LOCALAPPDATA%` (for its own runs and `run_ig.bat`/`build.ps1`); `-WorkDir` chooses another place. For the 3D Tiles, a Google Cloud API key with the
 Map Tiles API enabled, in `groundstation/local_config.json` (ignored by git):
 
 ```json
@@ -423,19 +424,23 @@ or in the environment variable `AZOS_GOOGLE_MAP_TILES_KEY`. The key is sent in a
 header and never logged.
 
 **Google bills the 3D Tiles per request** (1,000 free a month, then about $6 per 1,000). The IG
-counts every request it makes to `tile.googleapis.com`, per calendar day (UTC), in
-`%LOCALAPPDATA%\AzosIG\google_tiles_usage.json` (shared by every IG on the computer), and shows
-today's count and the cap at the bottom of the picture, above Google's attribution. When the
-count reaches the daily cap it stops the tiles, shows the flat ground with a message, and
-starts again the next UTC day. The cap is `"googleTilesDailyCap"` in the same
-`local_config.json` (a whole number of requests, 2000 when absent, 0 turns Google off):
+and the browser ground station count every request to `tile.googleapis.com` per UTC day and
+month in one file, `%LOCALAPPDATA%\AzosIG\google_tiles_usage.json`, and the IG shows today's and
+this month's totals and both caps at the bottom of the picture, above Google's attribution.
+When a cap is reached the tiles stop, the flat ground appears with a message naming the limit,
+and Google comes back the next UTC day or month. The caps go in the same `local_config.json`:
+`"googleTilesMonthlyCap"` (900 when absent, under the free 1,000; 0 turns Google off) and
+`"googleTilesDailyCap"` (no daily limit when absent; 0 turns Google off):
 
 ```json
-{"googleMapTilesKey": "YOUR-KEY", "googleTilesDailyCap": 2000}
+{"googleMapTilesKey": "YOUR-KEY", "googleTilesMonthlyCap": 900, "googleTilesDailyCap": 300}
 ```
 
-Every tile, not only the first of a session, is counted, so the figure is an upper bound on
-what Google bills; one flight over a city can use several hundred requests.
+For a test, `-GoogleTilesMonthlyCap=<n>` / `-GoogleTilesDailyCap=<n>` on the IG's command line
+(or `AZOS_GOOGLE_TILES_MONTHLY_CAP` / `AZOS_GOOGLE_TILES_DAILY_CAP`) override them. Every tile,
+not only the first of a session, is counted, so the figure is an upper bound on what Google
+bills; one flight over a city can use several hundred requests. Design:
+[docs/design/google-tiles-budget.md](docs/design/google-tiles-budget.md).
 
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
