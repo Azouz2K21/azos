@@ -20,6 +20,8 @@
 #include <stdint.h>
 
 #include "azos/azos_limits.h"
+#include "fcs_dt_types.h"
+#include "fcs_fms.h"
 #include "hal.h"
 
 /** FCS software part number and version. */
@@ -73,7 +75,8 @@ typedef enum { HV_GROUND = 0, HV_ALT_HOLD, HV_VSPEED, HV_NR_GOV, HV_DIRECT, HV_C
 /** Autopilot modes (bits). */
 enum {
     AP_ALT = 1u << 0, AP_HDG = 1u << 1, AP_SPD = 1u << 2, AP_NAV = 1u << 3, AP_HOVER = 1u << 4,
-    AP_AUTO_TO = 1u << 5, AP_AUTO_LAND = 1u << 6
+    AP_AUTO_TO = 1u << 5, AP_AUTO_LAND = 1u << 6,
+    AP_FMS = AP_AUTO_LAND << 1u /**< Flight management: automatic mission along the loaded route. */
 };
 
 /** Automatic hover phase, for the flight-mode annunciator. */
@@ -124,6 +127,7 @@ typedef enum { BIT_IDLE = 0, BIT_RUNNING, BIT_PASS, BIT_FAIL } fcs_bit_status_t;
 /** Sensor groups voted across lanes. */
 typedef enum {
     SG_IMU = 0, SG_AHRS, SG_AIR, SG_RADALT, SG_GNSS, SG_INCEPT, SG_NR, SG_ENG1, SG_ENG2, SG_LVDT,
+    SG_MAG,
     SG_COUNT
 } fcs_sensor_group_t;
 
@@ -144,7 +148,15 @@ typedef enum {
     CAS_AHRS_FAIL, CAS_IMU_FAIL, CAS_ENG1_START_ABORT, CAS_ENG2_START_ABORT, CAS_POWER,
     CAS_GNSS_FAIL, CAS_RADALT_FAIL, CAS_AIR_FAIL, CAS_SENSOR_DEGRADED, CAS_MAINT_MODE, CAS_IBIT,
     CAS_ENG1_START, CAS_ENG2_START, CAS_AP_DISC, CAS_FCC_FAULT_LOGGED, CAS_ENG1_RELIGHT,
-    CAS_ENG2_RELIGHT, CAS_COUNT
+    CAS_ENG2_RELIGHT,
+    /* Drive train, engine oil and fuel (fcs_drivetrain.c) */
+    CAS_ENG1_OIL_PRESS, CAS_ENG2_OIL_PRESS, CAS_MGB_OIL_PRESS, CAS_MGB_OIL_TEMP, CAS_ENG1_OVSPD,
+    CAS_ENG2_OVSPD, CAS_ENG1_OIL_TEMP, CAS_ENG2_OIL_TEMP, CAS_ENG1_CHIP, CAS_ENG2_CHIP, CAS_MGB_CHIP,
+    CAS_TGB_CHIP, CAS_TGB_OIL_TEMP, CAS_FUEL_LOW, CAS_FUEL1_PRESS, CAS_FUEL2_PRESS, CAS_FUEL1_FILTER,
+    CAS_FUEL2_FILTER, CAS_FUEL1_PUMP, CAS_FUEL2_PUMP, CAS_XFER_PUMP, CAS_FUEL_LEAK, CAS_VIBRATION,
+    CAS_ACT_FWD_FAIL, CAS_ACT_LEFT_FAIL, CAS_ACT_RIGHT_FAIL, CAS_ACT_TAIL_FAIL, /* by HAL_ACT_* */
+    CAS_ACT_FWD_DEG, CAS_ACT_LEFT_DEG, CAS_ACT_RIGHT_DEG, CAS_ACT_TAIL_DEG,     /* by HAL_ACT_* */
+    CAS_COUNT
 } fcs_cas_t;
 
 /** Fault codes recorded in the fault log. */
@@ -168,8 +180,110 @@ typedef enum {
     FLT_ENG_FLAMEOUT = 65,    /**< detail: engine */
     FLT_NR_LOW = 70, FLT_NR_HIGH = 71,
     FLT_LAW_DEGRADED = 80, FLT_LAW_DIRECT = 81,
-    FLT_IBIT_FAIL = 90        /**< detail: step */
+    FLT_IBIT_FAIL = 90,       /**< detail: step */
+    FLT_CUE_WRITE,            /**< (91) Inceptor cue output rejected by the HAL; detail: lane */
+    FLT_CUE_ENG_DATA,         /**< (92) Collective soft stop without valid engine data; detail: lane */
+    FLT_CUE_NAV_DATA,         /**< (93) Envelope shaker without valid attitude; detail: lane */
+    /* Actuators and their MCE channels (fcs_act.c, fcs_act_health.c); channel detail: actuator * 16 + lane */
+    FLT_MCE_CMD_TIMEOUT = 100,   /**< MCE channel lost its commands (latched by the MCE). */
+    FLT_MCE_CMD_INVALID = 101,   /**< MCE channel received invalid commands. */
+    FLT_MCE_LVDT = 102,          /**< MCE channel ram LVDT failed. */
+    FLT_MCE_COIL_OPEN = 103,     /**< Coil or winding open. */
+    FLT_MCE_COIL_SHORT = 104,    /**< Coil or winding shorted. */
+    FLT_MCE_PWR_STAGE = 105,     /**< Power stage failed (stuck on, over-current). */
+    FLT_MCE_ISENSE = 106,        /**< Current sensors disagree. */
+    FLT_MCE_OVERTEMP = 107,      /**< Coil or electronics over temperature. */
+    FLT_MCE_UNDERVOLT = 108,     /**< Channel supply low. */
+    FLT_MCE_HALT = 109,          /**< MCE processor halted (silent on the bus and the cross-channel link). */
+    FLT_MCE_BUS_LOSS = 110,      /**< Actuator bus to the MCE channel lost (channel alive on the link). */
+    FLT_MCE_STATUS_INVALID = 111, /**< MCE status words fail their check word. */
+    FLT_MCE_NO_STATUS = 112,     /**< No MCE status, cause unknown (no other lane's view). */
+    FLT_MCE_PBIT = 113,          /**< MCE self-test failed at power-up or reset. */
+    FLT_MCE_TEMP_WARN = 114,     /**< Coil or electronics temperature high. */
+    FLT_ACT_RAM_JAM = 120,       /**< Ram jammed. detail: actuator */
+    FLT_ACT_SPOOL_JAM = 121,     /**< Main control valve primary slide jammed. detail: actuator */
+    FLT_ACT_BYPASS1 = 122,       /**< Bypass valve of ram half 1 open with system 1 pressure. detail: actuator */
+    FLT_ACT_BYPASS2 = 123,       /**< Bypass valve of ram half 2 open with system 2 pressure. detail: actuator */
+    FLT_ACT_FORCE_FIGHT = 124,   /**< Own channel fights the others: disengaged by the FCC. */
+    FLT_ACT_NO_CHANNEL = 125,    /**< No engaged channel while the lanes are engaged. detail: actuator */
+    FLT_ACT_IBIT_CHANNEL = 126,  /**< IBIT: an actuator does not follow one lane's channel alone. */
+    /* Flight management, one code per detection point (fcs_fms_flt_t, same order), 130 to 149. */
+    FLT_FMS_ROUTE_CRC = 130,  /**< Route upload: CRC mismatch. */ /* rules: allow MAGIC -- first FMS fault code */
+    FLT_FMS_ROUTE_COUNT, /**< Route upload: waypoint count. detail: count */
+    FLT_FMS_ROUTE_VALUE, /**< Route upload: value out of range. detail: waypoint */
+    FLT_FMS_ROUTE_TYPE, /**< Route upload: unknown waypoint type. detail: waypoint */
+    FLT_FMS_ROUTE_LAND, /**< Route upload: landing point missing or not last. detail: waypoint */
+    FLT_FMS_ROUTE_LEG,  /**< Route upload: leg too short. detail: waypoint */
+    FLT_FMS_ROUTE_FINAL, /**< Route upload: final leg too short. detail: waypoint */
+    FLT_FMS_ROUTE_MISMATCH, /**< Lanes disagree on the route. detail: lane bits */
+    FLT_FMS_SEQUENCE,   /**< Leg sequencing error. detail: waypoint */
+    FLT_FMS_UNSTABLE,   /**< Unstable approach, go-around. detail: gate bits */
+    FLT_FMS_GA_LIMIT,   /**< Go-around limit reached. detail: go-arounds */
+    FLT_FMS_BANK_LIMIT, /**< Bank command at its limit. detail: waypoint */
+    FLT_FMS_PATH_LIMIT, /**< Vertical path not held. detail: waypoint */
+    FLT_FMS_NAV_LOST,   /**< Navigation invalid in a mission. */
+    FLT_FMS_NAV_RANGE,  /**< Navigation data not finite. */
+    FLT_FMS_ELEV,       /**< Radar ground elevation differs from the flight-plan aerodrome elevation. detail: 1 departure, 2 destination */
+    /* Drive train, engine oil and fuel (fcs_drivetrain.c), one code per detection; detail:
+       engine (or the supply tank and transfer pump of its side) for 150 to 162, 0 otherwise. */
+    FLT_ENG_OIL_PRESS = 150, FLT_ENG_OIL_TEMP = 151, FLT_ENG_CHIP = 152, FLT_ENG_N2_HIGH = 153,
+    FLT_ENG_OSP_TRIP = 154, FLT_ENG_FREEWHEEL = 155, FLT_FUEL_PRESS = 156, FLT_FUEL_FILTER = 157,
+    FLT_FUEL_PUMP = 158, FLT_FUEL_XFER = 159, FLT_FUEL_LOW_LEVEL = 160, FLT_ENG_MON_INVALID = 161,
+    FLT_ENG_MON_RANGE = 162,
+    FLT_MGB_OIL_PRESS = 170, FLT_MGB_OIL_TEMP = 171, FLT_MGB_CHIP = 172, FLT_TGB_CHIP = 173,
+    FLT_TGB_OIL_TEMP = 174, FLT_VIB_MR_1R = 175, FLT_VIB_MR_NR = 176, FLT_VIB_TR_SHAFT = 177,
+    FLT_FUEL_LOW_QTY = 178, FLT_FUEL_LEAK = 179, FLT_DT_SENS_INVALID = 180, FLT_DT_SENS_RANGE = 181,
+    FLT_FUEL_SENS_INVALID = 182, FLT_FUEL_SENS_RANGE = 183,
+    /* Input conditioning, raw sensors and navigation monitors (HLR-FCS-100..119). */
+    FLT_SENSOR_INVALID = 200, /**< Sensor invalid indication persisted; detail: group * 16 + lane */
+    FLT_IMU_STATUS = 201,     /**< IMU status word reports a failure or saturation; detail: lane */
+    FLT_IMU_TEMP = 202,       /**< IMU temperature outside its operating range; detail: lane */
+    FLT_IMU_STUCK = 203,      /**< IMU output frozen while the other IMUs change; detail: lane */
+    FLT_IMU_SELFTEST = 204,   /**< IMU self-test failed; detail: lane */
+    FLT_PRESS_RANGE = 205,    /**< Raw static or impact pressure out of range; detail: lane */
+    FLT_PITOT_HEAT = 206,     /**< Pitot heater current low; detail: lane */
+    FLT_TAT_HEAT = 207,       /**< Air temperature probe heater current low; detail: lane */
+    FLT_TAT_RANGE = 208,      /**< Air temperature probe reading out of range; detail: lane */
+    FLT_TAT_MISCOMPARE = 209, /**< Air temperature probe disagrees with the others; detail: lane */
+    FLT_MAG_RANGE = 210,      /**< Magnetometer field strength out of range; detail: lane */
+    FLT_MAG_STUCK = 211,      /**< Magnetometer output frozen while the others change; detail: lane */
+    FLT_COND_FILTER = 212,    /**< A conditioning filter produced a non-finite output and was reset; detail: lane */
+    FLT_NOTCH_SCHED = 213,    /**< Rotor speed invalid: rotor notch filters not scheduled; detail: lane */
+    FLT_INCEPT_SPIKE = 214,   /**< Inceptor spikes above the allowed rate; detail: lane */
+    FLT_BTN_STUCK = 215,      /**< A push button reported pressed continuously; detail: 0 */
+    FLT_AIRSPEED_UNREL = 216, /**< Airspeed disagrees with GNSS ground speed and estimated wind; detail: 0 */
+    FLT_BARO_ALT_UNREL = 217, /**< Pressure altitude disagrees with GNSS altitude; detail: 0 */
+    FLT_BARO_VS_UNREL = 218,  /**< Pressure vertical speed disagrees with GNSS vertical speed; detail: 0 */
+    FLT_HDG_DISAGREE = 219,   /**< Magnetic heading disagrees with the AHRS heading; detail: 0 */
+    FLT_NAV_GNSS_REJECT = 220, /**< GNSS rejected by the navigation innovation gate; detail: 0 */
+    FLT_NAV_RESET = 221       /**< Navigation filter diverged and was reset; detail: 0 */
 } fcs_fault_t;
+
+/** Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits). */
+enum {
+    CF_IMU_STATUS = 1u << 0, CF_IMU_TEMP = 1u << 1, CF_IMU_STUCK = 1u << 2, CF_IMU_SELFTEST = 1u << 3,
+    CF_PRESS_RANGE = 1u << 4, CF_PITOT_HEAT = 1u << 5, CF_TAT_HEAT = 1u << 6, CF_TAT_RANGE = 1u << 7,
+    CF_MAG_RANGE = 1u << 8, CF_MAG_STUCK = 1u << 9, CF_FILTER = 1u << 10, CF_NOTCH_SCHED = 1u << 11,
+    CF_INCEPT_SPIKE = 1u << 12
+};
+
+/** Navigation and cross-lane detections (msg_fcs_status_t::nav_faults bits). */
+enum {
+    NF_AIRSPEED = 1u << 0, NF_BARO_ALT = 1u << 1, NF_BARO_VS = 1u << 2, NF_HDG = 1u << 3,
+    NF_GNSS_REJECT = 1u << 4, NF_RESET = 1u << 5, NF_BTN_STUCK = 1u << 6
+};
+
+/** Raw-sensor flags of a lane sensor message (ccdl_sensor_msg_t::raw_ok). */
+enum { RAW_TAT_OK = 1u << 0 };
+
+/* Serialised actuator data (fcs_act.c): one 8-byte record per MCE channel, a 4-byte record per
+   actuator. Byte layouts in docs/design/actuators-mce.md. */
+#define FCS_ACT_REC_BYTES 8u
+#define FCS_ACT_UNIT_BYTES 4u
+/** CCDL: this lane's channel of each actuator. */
+#define FCS_ACT_CCDL_BYTES (HAL_ACTS * FCS_ACT_REC_BYTES)
+/** Status and telemetry: every channel and actuator as this lane sees them. */
+#define FCS_ACT_VIEW_BYTES (HAL_ACTS * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES))
 
 /* ---- Cross-channel data link messages -------------------------------------------------- */
 
@@ -190,6 +304,7 @@ typedef struct {
     hal_inceptors_t inc;                /**< Inceptors. */
     hal_rotor_t rotor;                  /**< Rotor speed. */
     hal_engine_sens_t eng[HAL_ENGINES]; /**< Engines. */
+    hal_mag_t mag;                      /**< Magnetometer. */
     float act_pos[HAL_ACTS];            /**< Servo LVDTs. */
     float hyd[HAL_HYD];                 /**< Hydraulic pressure. */
     float bus_volts;                    /**< Power bus. */
@@ -199,7 +314,11 @@ typedef struct {
     uint8_t eng_sw[HAL_ENGINES];        /**< Engine switches. */
     uint8_t maint_sw;                   /**< Maintenance switch. */
     uint8_t direct_sw;                  /**< Direct-law switch. */
-    uint8_t pad[3];                     /**< Alignment. */
+    uint8_t raw_ok;                     /**< RAW_* flags of raw values outside the sensor groups. */
+    uint8_t route_stat;                 /**< Sender's route validation (fcs_route_stat_t). */
+    uint8_t pad[1];                     /**< Alignment. */
+    uint32_t route_id;                  /**< Sender's latest route upload number. */
+    uint32_t route_crc;                 /**< Its CRC. */
     uint32_t crc;                       /**< CRC-32 of the bytes before this field. */
 } ccdl_sensor_msg_t;
 
@@ -214,7 +333,19 @@ enum {
     GEQ_ALT_REF,    /**< Altitude reference. */
     GEQ_PSI_REF,    /**< Heading reference (an angle). */
     GEQ_SPD_REF,    /**< Forward speed reference. */
+    GEQ_RA_GROUND,  /**< Navigation: ground elevation under the aircraft, m (slow state). */
+    GEQ_BARO_BIAS,  /**< Navigation: barometric bias, m (slow state). */
+    GEQ_WIND_N,     /**< Navigation: wind toward north, m/s (slow state). */
+    GEQ_WIND_E,     /**< Navigation: wind toward east, m/s (slow state). */
     GEQ_COUNT
+};
+
+/** Tactile cue values carried in the command message for the vote (ccdl_cmd_msg_t::cue). */
+enum {
+    CUE_V_STOP = 0, /**< Collective soft-stop lever position. */
+    CUE_V_DETENT,   /**< Collective detent lever position (negative: none). */
+    CUE_V_SHAKER,   /**< Shaker level. */
+    CUE_V_COUNT
 };
 
 /** Lane command message, broadcast after the control law (channel 1). */
@@ -230,6 +361,12 @@ typedef struct {
     float servo[HAL_ACTS];       /**< Sender's own servo commands before voting. */
     float integ[4];              /**< Sender's control-law integrators. */
     float guid[GEQ_COUNT];       /**< Sender's guidance states (GEQ_*). */
+    uint8_t cue_src;             /**< Sender's shaker sources (HAL_CUE_SRC_*). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t cue_flags;           /**< Sender's cue flags (CUE_FLAG_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t cue_stop;            /**< Sender's soft-stop limit (HAL_CUE_STOP_*). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t cue_pad;             /**< Alignment. */ /* rules: allow TYPES -- until azos_types.h */
+    float cue[CUE_V_COUNT];      /**< Sender's tactile cues before voting (CUE_V_*). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t act[FCS_ACT_CCDL_BYTES]; /**< Sender's MCE channels, serialised (fcs_act_pack_ccdl). */
     uint32_t crc;                /**< CRC-32 of the bytes before this field. */
 } ccdl_cmd_msg_t;
 
@@ -245,6 +382,7 @@ typedef struct {
     hal_inceptors_t inc;                 /**< Inceptors. */
     float nr;                            /**< Rotor speed, %. */
     hal_engine_sens_t eng[HAL_ENGINES];  /**< Engines. */
+    hal_mag_t mag;                       /**< Magnetometer, nT. */
     float act_pos[HAL_ACTS];             /**< Servo positions. */
     float hyd[HAL_HYD];                  /**< Hydraulics, bar. */
     float bus_volts;                     /**< Lowest valid power bus, V. */
@@ -258,6 +396,15 @@ typedef struct {
     bool direct_sw;                      /**< Direct-law switch (majority). */
 } fcs_voted_t;
 
+/** Source of the height above ground. */
+typedef enum {
+    AGL_NONE = 0, /**< No estimate: radar out of range, no flight plan, nothing learned. */
+    AGL_RADAR,    /**< Radar altimeter. */
+    AGL_PLAN,     /**< Altitude minus the flight-plan aerodrome elevation. */
+    AGL_HELD,     /**< Altitude minus the last ground elevation learned from the radar. */
+    AGL_SRC_COUNT
+} fcs_agl_src_t;
+
 /** Navigation solution. */
 typedef struct {
     float phi, theta, psi;   /**< Attitude, rad. */
@@ -268,14 +415,29 @@ typedef struct {
     float pos_n, pos_e;      /**< Position, m. */
     float alt;               /**< Altitude, m. */
     float hdot;              /**< Vertical speed, m/s up. */
-    float agl;               /**< Height above ground, m. */
+    float agl;               /**< Height above ground, m (0 when agl_ok is false). */
+    float ra;                /**< Radar height, m (0 when ra_ok is false). */
+    float gnd_elev;          /**< Ground elevation learned from the radar altimeter, m MSL. */
+    uint8_t agl_src;         /**< Source of the height above ground (fcs_agl_src_t). */
     float ias;               /**< Airspeed, m/s. */
     float nz;                /**< Normal load factor, g. */
+    float ay;                /**< Lateral specific force, body y (right), m/s^2. */
+    float tas;               /**< True airspeed from the air data, m/s. */
+    float oat;               /**< Outside (static) air temperature, deg C. */
+    float dens_alt;          /**< Density altitude, m. */
+    float wind_n, wind_e;    /**< Estimated wind (air mass velocity), m/s. */
+    float mag_hdg;           /**< True heading from the magnetometers (tilt-compensated), rad. */
+    bool tas_ok;             /**< True airspeed, temperature and density altitude valid. */
+    bool mag_ok;             /**< Magnetic heading valid. */
+    bool ias_unrel;          /**< Airspeed declared unreliable (synthetic airspeed in ias). */
+    bool baro_unrel;         /**< Pressure altitude declared unreliable. */
     bool att_ok;             /**< Attitude and rates valid. */
     bool rate_ok;            /**< Rates valid. */
     bool vel_ok;             /**< Velocity and position valid. */
     bool alt_ok;             /**< Altitude and vertical speed valid. */
     bool agl_ok;             /**< Height valid. */
+    bool ra_ok;              /**< Radar height valid and within the radar's range. */
+    bool gnd_ok;             /**< Ground elevation learned since power-up. */
 } fcs_nav_t;
 
 /** Outer-loop commands to the control law. */
@@ -363,6 +525,9 @@ typedef struct {
     float tq_margin;             /**< Smallest torque margin to the active limit, %. */
     bool any_running;            /**< At least one engine starting, relighting or running. */
     bool any_starting;           /**< At least one engine in CRANK, LIGHTOFF or ACCEL. */
+    fcs_fuel_state_t fuel;       /**< Fuel on board, burn and endurance (flight management). */
+    float tot_margin;            /**< Smallest TOT margin to the active limit, deg C (0: none delivers). */ /* rules: allow TYPES -- until azos_types.h */
+    float n1_margin;             /**< Smallest N1 margin to the active limit, % (0: none delivers). */ /* rules: allow TYPES -- until azos_types.h */
 } msg_eng_to_fcs_t;
 
 /** P0 to P2: monitor results for fault management. */
@@ -375,7 +540,8 @@ typedef struct {
     uint16_t ap;                      /**< Autopilot modes. */
     bool ap_disc;                     /**< Autopilot disconnect annunciation. */
     uint8_t sens_failed[SG_COUNT];    /**< Bit l: lane l's sensor in this group failed (latched). */
-    uint8_t sens_invalid[SG_COUNT];   /**< Bit l: lane l reports this group invalid now. */
+    uint8_t sens_invalid[SG_COUNT];   /**< Bit l: lane l has reported this group invalid for its persistence time. */
+    uint8_t sens_invalid_now[SG_COUNT]; /**< Bit l: lane l reports this group invalid now. */
     uint8_t in_failed[IN_COUNT];      /**< Bit l: lane l's input (fcs_input_t) failed (latched). */
     bool group_ok[SG_COUNT];          /**< Group has a valid voted value. */
     uint8_t ccdl_ok;                  /**< Bit l: messages from lane l fresh and intact. */
@@ -396,6 +562,12 @@ typedef struct {
     bool inc_ok;                      /**< Inceptors valid. */
     float act_pos[HAL_ACTS];          /**< Voted servo positions. */
     bool lvdt_ok;                     /**< Servo positions valid. */
+    uint32_t cond_faults;             /**< This lane's conditioning detections (CF_*). */
+    uint16_t nav_faults;              /**< Navigation and cross-lane detections (NF_*). */
+    uint8_t tat_miscompare;           /**< Bit l: lane l's air temperature probe disagrees. */
+    uint8_t cue_fault;                /**< Tactile cue faults (CUE_FLT_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t act[FCS_ACT_VIEW_BYTES];  /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
+    fcs_fms_faults_t fms;             /**< Flight-management faults. */
 } msg_fcs_status_t;
 
 /** P1 to P2: engine monitoring. */
@@ -411,6 +583,7 @@ typedef struct {
     bool oei;                         /**< One engine inoperative. */
     float nr;                         /**< Rotor speed, %. */
     bool in_flight;                   /**< Airborne. */
+    fcs_dt_status_t dt;               /**< Drive-train, oil and fuel detections and fuel state. */
 } msg_eng_status_t;
 
 /** P2 to P0: built-in-test and maintenance commands. */
@@ -422,6 +595,7 @@ typedef struct {
     bool aux_pump;                 /**< Run the electric hydraulic pump. */
     uint32_t reset_count;          /**< Increments on each accepted FCC reset. */
     bool force_disengage;          /**< IBIT engage test: open the relay. */
+    uint8_t act_solo;              /**< IBIT channel test: only this lane's MCE channels engaged (0xFF: all). */
 } msg_health_to_fcs_t;
 
 /** P2 to P1: maintenance interlocks. */
@@ -448,6 +622,8 @@ typedef struct {
     float miscompare[HAL_LANES];       /**< Largest difference from the vote per lane. */
     float sel[5];                      /**< Autopilot selections. */
     uint8_t sens_failed[SG_COUNT];     /**< Failed sensors per group, lane bits. */
+    uint8_t act[FCS_ACT_VIEW_BYTES];   /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
+    fcs_fms_tlm_t fms;                 /**< Flight management. */
 } msg_tlm_fcs_t;
 
 /** Telemetry from P1. */
@@ -459,6 +635,7 @@ typedef struct {
     float nr;                          /**< Rotor speed. */
     uint8_t abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
     uint8_t relights[HAL_ENGINES];     /**< Automatic relight attempts since power-up. */
+    fcs_dt_tlm_t dt;                   /**< Drive train, engine oil and fuel. */
 } msg_tlm_eng_t;
 
 /** Largest number of crew-alerting messages shown at once. */

@@ -48,21 +48,30 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "impl":"float, parallel PID","cpu_pct":11.2,"max_exec_us":140,
            "overruns":0,"miscompares":0,"faults":0}],
  "engines":[{"id":1,"switch":"FLY","state":"FLY","abort":"NONE","relights":0},{"id":2,"switch":"FLY","state":"FLY","abort":"NONE","relights":0}],
+ "fuel":{"valid":true,"qty_kg":412.6,"burn_kgh":238.4,"endurance_min":103.8,"low":false},
  "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true},{"level":"CAUTION","text":"FCC LANE B","new":false}],
  "annunc":{"master_warning":true,"master_caution":false,"aural":"ENG 1 FAIL"},
  "maint":{"active":false,"ibit":"IDLE","ibit_progress":0,"rig":""},
- "injected":["ahrs B bias 10"],
+ "injected":["ahrs B bias 10","fuel 2 pump","chip mgb on","bus can B ber 0.001"],
+ "bus_cbit":[{"lane":"A","tests":[{"id":0,"name":"A429 parity rate","period_ms":1000,"last_s":12.000,
+              "runs":12,"fails":0,"level":0,"detail":0}]}],
  "scenario":{"active":true,"id":"eng1_fail_cruise","name":"Engine 1 failure in cruise",
              "t":3.7,"pending":1,"next":11.3},
  "env":{"wind_from":230,"wind_speed":16,"turb":0.6,"shear":0.16,"gust_amp":10,"gust_period":5,
         "oat":15,"elev":0,"vis":3000,"cloud_base":400,"cloud_cover":0.95,"rain":0.8,"hour":17,
-        "dens_alt":400,"sigma":0.962,"microburst":{"n":2739,"e":593,"radius":400,"speed":8}}}
+        "dens_alt":400,"sigma":0.962,"microburst":{"n":2739,"e":593,"radius":400,"speed":8}},
+ "geo":{"lat":47.4479420,"lon":-122.3102760,"elev":119.10,"name":"KSEA RWY 16L","terrain":true},
+ "os":[{"id":"A","state":"RUNNING", ...see "OS view"...}],
+ "pad":{"backend":"sdl","enabled":true,"connected":true,"active":true,
+        "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":""}}
 ```
 
 - `modes.hover`: phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing
   down at 1.5 m/s^2) or `HOLD` (holding the position); `null` otherwise.
 - `lanes[].state`: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`.
 - `lanes[].health`: `OK`, `DEGRADED`, `FAILED`.
+- `injected`: the failures in place, written as the command that injected them without
+  `fault`, for example `act left bypass1`, `mce fwd A coil_open`, `mce tail C isense 5`.
 - `cas[].level`: `WARNING` (red), `CAUTION` (amber), `ADVISORY` (cyan). Sorted most severe first.
 - `cas[].new`: the warning or caution has not been acknowledged yet (it flashes).
 - `annunc`: the cockpit annunciators as the lanes drive them through the HAL (not the P3 display
@@ -72,6 +81,16 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`.
 - `engines[].abort`: reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`,
   `HUNG`, `TIMEOUT`. `engines[].relights`: automatic relight attempts since power-up.
+- `fuel`: the fuel state the flight computer computes (source lane, HLR-FCS-163/168): `qty_kg`
+  (filtered total of the three tank gauges), `burn_kgh` (filtered total of the two fuel-flow
+  meters), `endurance_min` (usable fuel over the burn; `null` while the burn is below 20 kg/h or
+  the quantity is invalid), `low` (the FUEL LOW caution condition: under 50 kg for 10 s, or a
+  supply-tank low-level switch for 10 s). `valid` is false while a tank gauge is invalid or out of range.
+- `injected`: one string per injected failure, in the words of its `fault` command without
+  `fault` (sensor faults, `lane B halt`, `eng 1 flameout`, `fuel 2 pump`, `fuel main leak 150`,
+  `oil mgb loss`, `chip eng1 on`, `freewheel 1 slip`, `vib tr on`, ...); bus faults as
+  `bus <bus> <lane> <fault> [value]`. Sending `fault <first word> <second word> none` (for a
+  bus fault `bus <bus> <lane> none`) removes it.
 - `scenario`: the scenario started with `scn run` (`active` false and `id` empty otherwise).
   `t`: seconds since the aircraft was released to the flight control system (`null` while
   the lanes engage). `pending`: timed commands still to run, from the scenario or from `at`.
@@ -83,6 +102,185 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `cloud_cover` and `rain` (0..1), `hour` the local time. `dens_alt` (m) and `sigma` (density
   ratio) are at the aircraft. `microburst` is its centre (north and east, m), core radius (m)
   and peak downdraft (m/s), or `null`.
+- `geo`: the geo-reference, set with `geo origin` (see [Real world](#real-world-geo-reference)).
+  `lat`, `lon`: origin, degrees WGS84, 7 decimals. `elev`: origin elevation, metres above mean
+  sea level. `name`: free text (may be empty). `terrain`: a terrain grid is loaded (otherwise
+  the ground is flat at the origin's elevation). Default: `52.0`, `5.0`, `0`, `AZOS pad`.
+
+- `os`: the AZOS operating system of each lane; see "OS view" below.
+- `bus_cbit`: the continuous built-in test results of each lane
+  (`docs/icd/avionics-buses.md` section 9). Each test has `id` (0-16), `name`, `period_ms`,
+  `last_s` (simulation time of the last run), `runs`, `fails` (runs that failed), `level`
+  (0 pass, 1 warning, 2 fail) and `detail` (the measured value or channel of the last
+  non-passing run).
+- `pad`: the game controller the simulator reads itself (see `pad` below). `backend`: `sdl`
+  (built with SDL3) or `none`. `enabled`: native input allowed (not `--no-pad`) and switched on
+  (`pad on`). `connected`: a controller is open. `active`: it has control of the cockpit
+  inceptors (it takes control when a stick moves; an `in` command from the ground station takes
+  it back). While `enabled` and `connected` are true the ground station does not read the
+  gamepad itself, and sends `in` only while the keyboard flies. `kind`: `PS5`, `PS4`, `XBOX`, ...;
+  `conn`: `usb` or `bluetooth`; `count`: controllers found; `error`: why there is none.
+- `ig`: the image generator link over CIGI 3.3 (`enabled`, `connected`, `addr`, `fps`, `hot`,
+  `origin`, ...); fields in `docs/icd/cigi-ig.md`, "Simulator commands and status".
+
+### `bus` (5 Hz, only while a client watches a lane with `bus watch`)
+
+```json
+{"type":"bus","t":12.3,"lane":"B",
+ "buses":[{"name":"can","kind":"CAN","load":0.4512,"fps":3485.0,"frames":41820,"errors":0,"fault":""}],
+ "can":{"tec":0,"rec":0,"bus_off":false,"tx_queue":0},
+ "ids":[{"count":1968,"rate":160.0,"f":[12.2969,"can","08DA0801","FC 16 BA E2",4,"servo command 0: position -0.54 ...",0]}],
+ "log":[[12.2969,"can","08DA0801","FC 16 BA E2",4,"servo command 0: position -0.54 ...",0]],
+ "hal_faults":[{"code":"0x0201","name":"CAN E2E CRC","count":3}],
+ "hal_log":[{"t":12.1,"code":"0x0201","name":"CAN E2E CRC","sev":1,"src":2,"file":"hal_sitl_bus.c",
+             "func":"can_drain","line":812,"detail":4}],
+ "cbit":{"lane":"B","tests":[...]}}
+```
+
+- `buses`: one entry per bus of the lane (`ahrs`, `adc`, `ra`, `gnss`, `wrap`, `can`, `ccdl`,
+  `imu`, `ain`, `mag`, `i2c`, `board`, `din`). `load` is the fraction of the bus time used in
+  the last second. `fps` is frames per second. `frames` and `errors` count since start-up.
+  `fault` is the injected fault, or empty.
+- `can`: the lane's CAN controller: transmit and receive error counters, bus-off, frames
+  waiting to be sent.
+- A frame is `[t, bus, id, hex, length, decoded, error]`. `id` is the octal label (ARINC 429),
+  8 hex digits (CAN), `<lane> ch<n>` (CCDL), `<addr>:<reg>` (I2C) or `CS<n>` (SPI). `error`
+  is 1 for a frame received with an error (parity, error frame, bad FCS).
+- `ids`: the latest good frame of each identifier on this lane, with its count and rate.
+- `log`: at most 250 frames of this lane recorded since the last message.
+- `hal_faults`: the lane's HAL bus fault counters (non-zero only).
+- `hal_log`: the newest 24 HAL fault records (time, code, severity, source, file, function,
+  line, detail).
+- `cbit`: the lane's CBIT results, as in `status.bus_cbit`.
+
+`mission` (flight management, from the first engaged lane):
+
+```json
+"mission":{"phase":"CRUISE","route":"OK","reason":"route loaded in every lane","route_id":3,
+           "leg":1,"n":3,"engaged":true,"avail":true,"oei":false,"turn":false,"gates":false,
+           "unstable":false,"hold":false,"fix":false,"go_arounds":0,"dtg":10272,"eta":270,
+           "xte":-0.4,"alt_tgt":309.4,"alt_dev":0.2,"spd_tgt":50.0,"wpt_dist":4120,"crs":101.3,
+           "tod":4980,"draft":3,
+           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2",
+                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby"}]}}
+```
+
+- `phase`: `PREFLIGHT`, `TAKEOFF`, `CLIMB`, `CRUISE`, `DESCENT`, `APPROACH`, `LANDING`, `LANDED`,
+  `GO_AROUND` (`---` without telemetry).
+- `route`: `NONE`, `OK` (loaded in every lane), `PENDING` (waiting for the other lanes to agree),
+  or a rejection: `CRC`, `COUNT`, `VALUE`, `TYPE`, `LAND` (the landing point must be the last
+  waypoint, and only the last), `LEG` (two waypoints closer than 50 m), `FINAL` (final leg
+  shorter than 500 m), `MISMATCH` (the lanes hold different routes). `reason` says it in words,
+  with the waypoint (from 1).
+- `leg`: index of the active waypoint (0 = first); `n`: waypoints in the loaded route.
+- Flags: `engaged` (FMS mode on), `avail` (it can be engaged), `oei` (one engine inoperative:
+  speed limited to 35 m/s), `turn` (flying a fly-by turn), `gates` (stabilised-approach gates
+  monitored), `unstable` (a gate exceeded), `hold` (hovering at a hover point or after the
+  go-around limit), `fix` (going around to the re-entry fix).
+- `dtg` distance to go to the landing point (m), `eta` time to go (s), `xte` cross-track error
+  (m, positive right of the leg), `alt_tgt` altitude target (m above mean sea level), `alt_dev`
+  altitude minus target (m), `spd_tgt` ground speed target (m/s), `wpt_dist` distance to the
+  active waypoint (m), `crs` course of the leg (deg true), `tod` distance to the top of descent
+  (m, 0 once descending).
+- `draft`: waypoints entered with `route add` and not uploaded yet. `uploaded`: the last route
+  sent to the lanes (upload number, origin elevation, CRC, waypoints) or `null`.
+
+### OS view: `os_config` (sent on connect and when a lane boots, halts or is switched off)
+
+The static AZOS tables of every lane, read from its configuration (`sim/os_json.c`):
+
+```json
+{"type":"os_config","tick_us":625,"ticks_per_minor":10,"minors_per_major":4,"major_us":25000,
+ "cbit":["RAM","CODE","CONFIG","CPU","TIMER","WDG","STACK","TRAP"],
+ "lanes":[{"id":"A","valid":true,"version":"1.1.0","ident":"AZOS-FCS-CFG AZOS-FCS 1.1.0",
+   "config_crc":"C80DCC5C","image_crc":"D4C4E83D","module_id":0,"cbit_mask":255,
+   "partitions":[{"name":"FCS","dal":"A","window":31}],
+   "processes":[{"name":"input","part":0,"minor_mask":15,"tick":0,"major_period":1,"major_phase":0,
+                 "budget_us":300,"critical":true,"stack_bytes":8192}],
+   "slack":[{"name":"health_slack","part":2}],
+   "schedules":[{"name":"FLIGHT","processes":65535,"slack":1,"warm_start":0,"windows":null}],
+   "regions":[{"name":"p0","owner":0,"readers":0,"bytes":5120}]}]}
+```
+
+- `valid` is false while the lane is off or booting (no other field then).
+- `window`, `minor_mask`, `processes`, `slack`, `warm_start`, `readers` are bit masks as in
+  `azos.h`. A schedule's `windows` (one tick mask per partition) is `null` when it uses the
+  partitions' own windows. A process is released at tick `tick` of every minor frame `m` with bit
+  `m` set in `minor_mask`, in major frames where `major_count % major_period == major_phase`.
+
+### OS view: `os` in `status`
+
+```json
+"os":[{"id":"A","state":"RUNNING","time_us":21250000,"major":850,"load":12,"load_max":31,
+  "sched":{"cur":0,"next":0,"switches":0,"last_major":0},
+  "parts":[{"mode":"NORMAL","cpu":11,"cpu_max":24,"restarts":0}],
+  "procs":[{"rel":3400,"over":0,"missed":0,"last":12,"max":60,"min":0,"avg":9,"stack":256,
+            "stack_max":256,"on":true}],
+  "cbit":[{"v":"PASS","period":1,"last_us":21249375,"runs":8304,"fails":0,"cycles":18,
+           "cycle_us":898125,"coverage":27960,"detail":0}],
+  "flog":{"records":1,"held":1,"overflows":0,"repeats":2,"active":1,"worst":"CAUTION",
+          "nvm_depth":64,"nvm_records":1,"nvm_held":1,"nvm_pending":0,"nvm_errors":0,"nvm_lost":0,
+          "latest":[{"t_us":39007000,"code":2,"name":"AZOS_FLT_BUDGET","sev":"CAUTION","src":4353,
+                     "file":"kernel/src/azos_core.c","func":"release_processes","func_crc":58872,
+                     "line":413,"detail":499}],
+          "nvm_latest":[...same fields, "func" is ""...],
+          "active_list":[{"code":2,"name":"AZOS_FLT_BUDGET","src":4353,"sev":"CAUTION","n":3,
+                          "first_us":39007000,"last_us":44360000}]}}]
+```
+
+- `state`: `RUNNING`, `HALTED`, or `BOOT` / `OFF` (no other field then). `load`, `cpu`: share of
+  the last major frame in 0.1 %; `load_max`, `cpu_max`: largest share.
+- `procs[]` follow `os_config.processes`; times in us, stack in bytes; `on`: released.
+- `cbit[]` follow `os_config.cbit`: verdict `NOT_RUN`, `PASS`, `FAIL`, `UNAVAILABLE`; `period`
+  in ticks; `cycles` full-coverage cycles and `cycle_us` the time of the last one; `coverage` in
+  bytes (RAM, CODE, CONFIG) or checks; `detail` of the last failure.
+- `flog.latest`: the newest RAM fault records (at most 12), `nvm_latest` the newest records kept
+  in non-volatile memory (at most 6; they survive a lane reset and carry only the CRC-16 of the
+  function name). `src` = lane << 12 | partition << 8 | process (partition 15: the module,
+  process 255: none). Severities: `INFO`, `ADVISORY`, `CAUTION`, `WARNING`, `FATAL`.
+
+### `pad` (30 Hz)
+
+The game controller and the feedback the simulator computes for it (`sim/pad_*.c`,
+`docs/controller.md`). Sent whether or not a native controller is open, so the ground station
+can play the rumble through the browser.
+
+```json
+{"type":"pad","backend":"sdl","enabled":true,"connected":true,"active":true,
+ "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":"",
+ "caps":{"rumble":true,"rgb":true,"player":true,"trig_rumble":false,"ds5":true},
+ "in":{"lon":0.000,"lat":0.120,"coll":0.540,"ped":0.000},
+ "raw":{"ax":[0.000,0.000,0.136,0.000,0.000,0.000],"btn":0},
+ "rumble":{"lo":0.081,"hi":0.212},
+ "fx":{"seat":0.0,"rotor":0.05,"drive":0.03,"etl":0.0,"vrs":0.0,"stall":0.0,"turb":0.0,"engine":0.0,
+       "ground":0.0,"failures":0.0,"soft_stop":0.0,"detent":0.0,"shaker":0.62},
+ "trig":["vibrate 4","vibrate 4"],"trig_rumble":[0.27,0.27],
+ "led":{"rgb":[0,48,64],"player":14,"mute":false},
+ "cue":{"valid":true,"stop":0.712,"detent":0.500,"shaker":0.386,"src":1,"stop_src":2,"oei":false,"push":0.0},
+ "pattern":null,"cam":3,
+ "list":[{"name":"DualSense Wireless Controller","kind":"PS5","open":true}],
+ "settings":{"intensity":0.70,"native":true,"coll":"stick","pedal_feel":2,"calm":[0,48,64],"select":"",
+             "fx":{"seat":true,"rotor":true,"...":true},"out":{"triggers":true,"lightbar":true,"player_leds":true,"mute_led":true}}}
+```
+
+- The fields of `status.pad`, then `caps`: what the open controller can do (`ds5`: adaptive
+  triggers and mute LED).
+- `in`: inceptors from the controller mapping (what it writes to the cockpit while `active`);
+  `raw`: axes (left X, left Y, right X, right Y down positive, L2, R2 0..1) and buttons (bit i:
+  W3C standard-mapping button i).
+- `rumble`: low-frequency (heavy) and high-frequency (light) motor levels 0..1 after the
+  intensity; `fx`: each effect before the intensity. `trig`: left and right trigger effects
+  (`off`, `resist <1..8>`, `resist zones`, `vibrate <1..8>`); `trig_rumble`: trigger motors of
+  controllers that have them. `led`: lightbar colour, player LEDs (bits 0..4; lanes A, B, C on
+  bits 1, 2, 3), mute LED.
+- `cue`: the tactile cue the lanes drive through the HAL (median of the lanes): soft stop and
+  detent positions on the lever (0..1; stop 1 none, detent negative none), shaker level,
+  shaker sources `src` (bits: 1 bank, 2 pitch, 4 speed, 8 low rotor speed, 16 vortex ring),
+  soft-stop limit `stop_src` (0 none, 1 torque, 2 TOT, 3 N1), `oei` (one-engine-inoperative
+  limits), `push` (how far the cockpit lever is beyond the soft stop, 0..1).
+- `pattern`: the failure or event pattern playing, or `null`. `cam`: counts R1 presses on the
+  native controller (the ground station changes the camera when it changes).
+- `list`: the controllers found; `settings`: as kept in `controller.cfg` in the NVM folder.
 
 ### `scenarios` (sent on connect and in reply to `scn list`)
 
@@ -114,34 +312,102 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | Command | Meaning |
 | --- | --- |
 | `in <lon> <lat> <coll> <ped>` | Pilot inceptors. `lon`, `lat`, `ped` in [-1, 1], `coll` in [0, 1]. Stick forward, stick right and right pedal are positive. Sent at 50 Hz while the page has focus. |
-| `btn <name>` | Momentary button: `ap_alt`, `ap_hdg`, `ap_spd`, `ap_nav`, `hover`, `auto_to`, `auto_land`, `ap_off`, `fcc_reset`, `ibit`, `mw_ack` (MASTER WARNING lamp), `mc_ack` (MASTER CAUTION lamp) |
+| `btn <name>` | Momentary button: `ap_alt`, `ap_hdg`, `ap_spd`, `ap_nav`, `hover`, `auto_to`, `auto_land`, `ap_off`, `fcc_reset`, `ibit`, `mw_ack` (MASTER WARNING lamp), `mc_ack` (MASTER CAUTION lamp), `fms` (flight management: engage with a route loaded, the collective in its detent; press again to disengage) |
 | `sw eng1 <OFF\|IDLE\|FLY>` | Engine 1 control switch (same for `eng2`) |
 | `sw maint <ON\|OFF>` | Ground maintenance switch |
 | `sw law <AUTO\|DIRECT>` | Pilot selection of direct law |
 | `sw lane <A\|B\|C> <ON\|OFF>` | Lane power |
 | `sel hdg <deg>` / `sel alt <m>` / `sel spd <m/s>` | Autopilot references |
 | `sel wp <north_m> <east_m>` | Navigation waypoint |
+| `route clear` | Empty the route being entered (the draft) |
+| `route add <north_m> <east_m> <alt_m> <speed_mps> [flyby\|flyover\|hover\|land]` | Append a waypoint to the draft: north and east of the origin, altitude above the origin elevation, ground speed on the leg to it, type (fly-by when omitted). At most 16; the last must be the landing point (`land`) |
+| `route activate` (or `route upload`) | Upload the draft to the three lanes, with a new upload number, the field elevation (`env elev`) as origin elevation and a CRC-32 |
+| `route load <n,e,alt,spd[,type]> ...` | Clear, add every waypoint and upload, in one line |
+| `route engage` | Press the FMS button (same as `btn fms`) |
+| `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
 | `fault lane <A\|B\|C> <none\|halt\|hardover\|babble>` | Lane processor fault |
+| `fault os <A\|B\|C> <trap\|cpu> [check]` | AZOS fault: an unexpected trap, or processor known-answer check `check` (1-16, default 1) forced to fail. Both are found by CBIT and end in a module reset; the record stays in the lane's NVM fault log. |
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
-| `fault act <fwd\|left\|right\|tail> <none\|jam\|slow>` | Actuator fault |
+| `fault act <fwd\|left\|right\|tail> <none\|jam\|slow\|spool\|bypass1\|bypass2>` | Actuator fault. `jam`: the ram seizes where it is; `slow`: ram rate limited to 0.15 of full stroke per second; `spool`: the primary valve slide jams (main-rotor servos only; the secondary slide takes over); `bypass1`, `bypass2`: that half's bypass valve sticks open (main-rotor servos only). `none` removes them all |
+| `fault mce <fwd\|left\|right\|tail> <A\|B\|C> <failure\|none> [value]` | Failure of one Motor Control Electronics channel (lane A, B or C drives channel A, B or C). `failure`: `coil_open` (coil or winding set open), `coil_short` (short across the coil terminals), `stuck_on` (power stage stuck on at full supply), `halt` (MCE processor stops), `bus` (MCE loses its actuator bus), `lvdt` (one secondary winding of the channel's ram LVDT opens), `isense` (bias on the control current sensor; `value` in A, default 0.5 A on the main-rotor servos and 5 A on the tail), `overtemp` (cooling lost; `value` is the heating rate in K/s, default 20). `none` removes the channel's failures; a halted MCE then restarts. A channel that has failed stays failed until `btn fcc_reset`. See docs/design/actuators-mce.md |
 | `fault tr <drive\|none>` | Tail rotor drive failure: the tail rotor stops giving thrust |
-| `fault random` | One failure picked at random (engine, hydraulics, tail rotor drive, lane, sensor, actuator) |
-| `fault clear` | Remove every injected fault |
+| `fault fuel <1\|2> <pump\|xfer\|filter\|starve\|none>` | Fuel system of engine 1 or 2. `pump`: the supply-tank boost pump fails (suction feed only: FUEL n PRESS and FUEL n PUMP; flame-out above about 3000 m pressure altitude). `xfer`: the transfer pump from the main tank fails (XFER PUMP; the supply tank drains and its low-level switch closes after about 5 min in cruise). `filter`: the filter clogs (FUEL n FILTER when the impending-bypass switch closes after 30 s, bypass at 40 s). `starve`: the feed line is blocked (FUEL n PRESS, flame-out 3 s later). `none` removes all four and clears the clog |
+| `fault fuel main leak [kg_per_h]` / `fault fuel main none` | Main tank leak, 150 kg/h by default, 2000 at most (FUEL LEAK after three 15 s windows of unexplained loss) |
+| `fault oil <1\|2> <leak\|hot\|none>` | Engine oil. `leak`: 2 l/min drains; the pressure starts to fall after about 1.5 min (ENG n OIL PRESS) and a loaded engine seizes 60 s after the pressure is lost. `hot`: the oil cooler fails (ENG n OIL TEMP). `none` refills the oil and frees a seized engine |
+| `fault oil mgb <loss\|none>` | Main gearbox oil pump fails: MGB OIL PRESS at once, MGB OIL TEMP after about 4 min, the gearbox fails after about 9 min at cruise power |
+| `fault chip <eng1\|eng2\|mgb\|tgb> <on\|none>` | Metal on a chip detector (ENG n CHIP, MGB CHIP, TGB CHIP); left on, the distress grows into a bearing failure |
+| `fault freewheel <1\|2> <slip\|none>` | The freewheel unit of engine 1 or 2 slips: the power turbine runs away (ENG n OVERSPEED, the FADEC cuts the fuel at 118 % N2) |
+| `fault vib <mr\|tr> <on\|none>` | Main rotor (1/rev) or tail rotor drive shaft vibration grows (VIBRATION, after about 110 s for the tail shaft); a tail shaft left on fails after about 7 min |
+| `fault pitot <lane> <none\|blocked\|blocked_sealed\|heater\|water>` | Raw pitot probe of lane A, B or C (`docs/design/noise-models.md`). `blocked`: ram inlet blocked, drain open (the line bleeds to static); `blocked_sealed`: drain blocked too (pressure trapped); `heater`: heater current drops to 0 (icing possible); `water`: 2 s lag and 50 Pa disturbances. Codes 200 to 221 report the detections (FLT_PRESS_RANGE, FLT_PITOT_HEAT, FLT_AIRSPEED_UNREL...) |
+| `fault static <lane> <none\|blocked>` | Static port of that lane blocked (pressure frozen) |
+| `fault tat <lane> <none\|heater\|open\|stuck>` | Total air temperature probe: heater current lost, open circuit (reads 500 deg C) or reading frozen |
+| `fault mag <lane> <none\|stuck\|bias\|invalid>` | Magnetometer: output frozen, 5000 nT bias or invalid |
+| `fault imu_hw <lane> <none\|status\|overtemp\|selftest>` | IMU hardware: status word BIT fail, over-temperature (ramps 0.5 deg C/s past 85 deg C) or failed self-test |
+| `noise <off\|nominal\|high>` / `noise <group>\|all <0..10>` / `noise seed <n>` | Sensor error level, per-group scale (`imu ahrs air radalt gnss incept lvdt nr eng hyd btn vib mag tat`) and the seed used at the next start |
+| `fault random` | One failure picked at random (engine, hydraulics, tail rotor drive, lane, sensor, actuator, fuel, oil, chip, vibration) |
+| `fault clear` | Remove every injected fault, including the actuator and MCE failures and the bus faults |
+| `bus <bus> <lane> <fault> [value]` | Avionics bus fault (`docs/icd/avionics-buses.md` section 10). `bus`: `ahrs`, `adc`, `ra`, `gnss`, `wrap` (ARINC 429); `can`; `ccdl`; `imu`, `ain`, `mag` (SPI); `i2c`; `board`; `din`. `fault`: `ber [rate]` (1e-3), `drop [fraction]` (0.5), `babble [p]` (0.5), `stuck`, `label`, `ssm`, `sdi`, `off`, `busoff`, `crc`, `rci`, `dlc`, `echo`, `nack [fraction]` (1), `temp [deg_C]` (110), `volt [V]` (20), `current [A]` (3.5), `fram [page]` (7), `switch <1\|2>`. Each bus accepts only its own faults. `none` restores the bus. |
+| `bus clear` | Remove every bus fault |
+| `bus watch <A\|B\|C>` / `bus watch off` | Start or stop the `bus` monitor stream for one lane |
 | `env wind <from_deg> <speed_mps> <turbulence_0_to_1>` | Wind at 10 m |
 | `env shear <exponent>` | Wind shear: speed x (height / 10 m)^exponent, from 10 m to 300 m (0.14 open ground, 0.25 towns) |
 | `env gust <amplitude_mps> [period_s]` | Discrete gusts |
 | `env temp <deg_C>` / `env elev <m>` | Temperature and elevation of the field (density altitude) |
 | `env vis <m>` / `env cloud <base_m> <cover_0_to_1>` / `env rain <0_to_1>` / `env time <hour>` | Visibility, cloud, rain, time of day (shown in the 3D view) |
 | `env microburst <north_m> <east_m> [radius_m] [downdraft_mps]` | Microburst at a point; `env microburst ahead <distance_m> [radius_m] [downdraft_mps]` places it ahead of the aircraft; `env microburst off` |
-| `env preset <calm\|breezy\|gusty\|storm\|hot_high\|fog\|night\|cold>` / `env reset` | Weather presets; ISA sea level, calm, clear and noon |
+| `env preset <calm\|breezy\|gusty\|storm\|hot_high\|fog\|night\|cold>` / `env reset` | Weather presets; ISA sea level, calm, clear and noon (`env reset` also puts full tanks back for the next start) |
+| `env fuel <kg>` | Fuel on board, 0 to 560 kg (main tank 500, two supply tanks 30 each; the supply tanks take half each, up to 30 kg, the rest goes in the main tank). Applies now and at every later start or reset until changed. The aircraft mass follows the fuel |
 | `at <s> <command>` / `at <s1>..<s2> <command>` / `at clear` | Run a command after a delay, or at a random time in a window (the event log does not show which command) |
 | `start <air\|ground_run\|ground> [n=] [e=] [height=] [hdg=] [speed=] [vs=]` | Start anywhere, trimmed in the present weather. `speed` is airspeed along the heading above 10 m/s, ground speed up to 10 m/s; `vs` is up positive |
 | `scn run <id>` / `scn stop` / `scn list` | Run a scenario from `scenarios/`; cancel its timed commands; resend the list |
 | `sim reset <ground\|hover\|cruise>` | Restart in a given condition |
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
+| `geo origin <lat_deg> <lon_deg> <elev_m> [name ...]` | Move the origin of the flat world to a point on the Earth (see [Real world](#real-world-geo-reference)). The simulator resets on the ground at the origin, sets the field elevation (`env elev`) to `elev_m`, and loads a terrain grid made for this origin from its terrain folder, if there is one. Refused outside lat -89..89, lon -180..180, elev -500..9000 m |
+| `ig connect <host:port> [local port]` / `ig off` / `ig status` / `ig view\|fov\|light\|search\|origin\|geoid\|tower\|date ...` / `hot [<n> <e>]` | Image generator link (Unreal Engine IG over CIGI 3.3) and the IG's terrain height; see `docs/icd/cigi-ig.md` |
+| `geo terrain <file>` / `geo terrain off` | Load a terrain grid file made for the present origin (refused when it was made for another origin), or go back to flat ground. On the ground, the aircraft is reset onto the new ground |
 | `maint <A\|B\|C> <command>` | Maintenance port command: `status`, `faultlog`, `clearlog`, `ibit`, `rig <fwd\|left\|right\|tail> <-1..1>`, `rig off`, `params` |
+| `pad list` | List the game controllers in the event log |
+| `pad select <n>` | Use controller `n` of the list (remembered by name) |
+| `pad on` / `pad off` | The simulator reads the controller natively (needs an SDL3 build) / leaves it to the ground station |
+| `pad test` | 1.5 s demonstration: rumble pattern, trigger resistance, caution then warning colour (through the browser when there is no native controller) |
+| `pad pulse` | One mild rumble pulse (300 ms at 25 %) |
+| `pad set <key> <value>` | Feedback settings, saved in `controller.cfg`: `intensity <0..1>`, `native <0\|1>`, `coll <stick\|r2>`, `pedal_feel <0..8>`, `calm <r,g,b>`, `select <name>`, `fx.<seat\|rotor\|drive\|etl\|vrs\|stall\|turb\|engine\|ground\|failures\|soft_stop\|detent\|shaker> <0\|1>`, `out.<triggers\|lightbar\|player_leds\|mute_led> <0\|1>` |
+| `pad save` | Save the settings now |
+
+## Real world (geo-reference)
+
+The simulator flies a flat world in metres; the geo-reference says where it sits on the Earth.
+These conventions are shared by the ground station (`groundstation/js/geo.js`), the terrain
+tool (`tools/build_terrain.py`) and any image generator. The command name, its argument order
+and units, and the `status.geo` field names are stable.
+
+- Origin: `lat`, `lon` in degrees WGS84; `elev` in metres above mean sea level (EGM96 geoid).
+- Horizontal: simulator north and east (`sim.pos_n`, `sim.pos_e`, m) are the azimuthal
+  equidistant projection about the origin on a sphere of the WGS84 Gaussian radius of curvature
+  at the origin's latitude, R = sqrt(M N). Distance and bearing from the origin are kept.
+  Inverse: bearing = atan2(e, n), angle = sqrt(n^2 + e^2) / R, then the great-circle destination
+  from the origin.
+- Vertical: `sim.alt` is height above the origin's elevation; height above mean sea level =
+  `elev` + `sim.alt`; height above the WGS84 ellipsoid = that + the EGM96 geoid height N.
+- Terrain: heights in a grid are above the origin's elevation, on the same north/east frame;
+  water below mean sea level is held at 0 m above MSL (unless the origin is below sea level).
+  `sim.agl` is the skids' height above that ground (truth).
+- Terrain grid file (`terrain_cache/<lat>_<lon>.azt`, made by `tools/build_terrain.py`),
+  little endian: 8 bytes `AZOSTER1`; 6 float64: origin lat, lon (deg), elevation the heights are
+  relative to (m above MSL), spacing (m), north and east of point (0, 0) (m); 2 uint32: columns
+  (east) `nx`, rows (north) `ny`; then `ny` x `nx` float32 heights, row 0 south. The simulator
+  takes a grid whose origin is within 1e-4 deg of its own; the heights are moved to the elevation
+  given in `geo origin`. Outside the grid the edge height is held (an event says so).
+- `azos_sitl --terrain <dir>` sets the folder searched after `geo origin` (default
+  `terrain_cache`).
+- Every outcome is in the event log: grid loaded (size, height range), no grid for the origin,
+  folder missing, corrupt files skipped, grid refused (wrong origin, bad file), aircraft off the
+  grid and back.
+
+The ground station also serves `local_config.json` (optional, gitignored, never committed):
+`{"googleMapTilesKey": "<key>"}`. When the file is absent the simulator answers `{}`.
 
 ## Signals
 
@@ -151,23 +417,61 @@ Aircraft truth, group `Aircraft (truth)`:
 
 `sim.pos_n` m, `sim.pos_e` m, `sim.alt` m, `sim.vn` `sim.ve` `sim.vd` m/s, `sim.u` `sim.v` `sim.w`
 m/s, `sim.tas` m/s, `sim.gs` m/s, `sim.phi` `sim.theta` `sim.psi` deg, `sim.p` `sim.q` `sim.r`
-deg/s, `sim.nz` g, `sim.wow` (0/1), `sim.wind_n` `sim.wind_e` m/s.
+deg/s, `sim.nz` g, `sim.wow` (0/1), `sim.wind_n` `sim.wind_e` m/s, `sim.agl` m (skids above the
+ground: the terrain grid, or flat ground at the origin's elevation).
 
 Rotor and engines (truth), group `Rotor and engines (truth)`:
 
 `sim.nr` %, `sim.thrust_kn` kN, `sim.power_kw` kW, `sim.tr_thrust_kn` kN,
-`sim.eng1_n1` %, `sim.eng1_tot` degC, `sim.eng1_tq` %, `sim.eng1_running` (0/1), and the same
-for `eng2`.
+`sim.flap_fwd_deg` `sim.flap_right_deg` deg (main rotor tip-path-plane tilt forward and right
+relative to the shaft), `sim.coning_deg` deg, `sim.inflow` m/s (induced velocity through the
+disc), `sim.eng1_n1` %, `sim.eng1_tot` degC, `sim.eng1_tq` %, `sim.eng1_running` (0/1),
+`sim.eng1_starter` (0/1, starter motor engaged), and the same for `eng2`.
+
+Drive train and fuel (truth), group `Drive train and fuel (truth)`:
+
+`sim.eng1_n2` % (power turbine, referred to the rotor), `sim.eng1_ff` kg/h, `sim.eng1_fuel_press`
+bar, `sim.eng1_oil_press` bar, `sim.eng1_oil_temp` degC, `sim.eng1_oil_qty` l, and the same for
+`eng2`; `sim.fuel_main` `sim.fuel_supply1` `sim.fuel_supply2` `sim.fuel_total` `sim.fuel_used`
+kg, `sim.mass` kg, `sim.mgb_oil_press` bar, `sim.mgb_oil_temp` `sim.tgb_oil_temp` degC,
+`sim.mgb_tq` % (main gearbox torque, 100 % = twice the 450 kW engine MCP at 100 % NR), `sim.vib_1r` `sim.vib_nr`
+`sim.vib_tr` in/s (main rotor once and N per rev, tail drive shaft).
 
 Actuators and blade pitch (truth), group `Actuators (truth)`:
 
 `sim.act_fwd`, `sim.act_left`, `sim.act_right`, `sim.act_tail` (servo position, -1 to 1),
 `sim.coll_deg`, `sim.lon_deg`, `sim.lat_deg`, `sim.tr_deg` deg, `sim.hyd1`, `sim.hyd2` bar.
 
+Actuators and Motor Control Electronics, group `Actuators (MCE)` (written below for `fwd`;
+also `left`, `right` and `tail`):
+
+- Actuator: `act.fwd.cmd` (voted servo command, -1 to 1), `act.fwd.pos` (ram position, -1 to
+  1), `act.fwd.rate` 1/s, `act.fwd.load_kn` kN (aerodynamic load on the ram), `act.fwd.ff` %
+  (force fight: half the spread of the driving channels' currents, percent of one
+  channel's rated current, simulation truth), `act.fwd.inner` (main-rotor servos: valve slide
+  position as a fraction of its stroke; tail: motor speed in rad/s), `act.fwd.dp1`
+  `act.fwd.dp2` bar (load pressure across each ram half; main-rotor servos only),
+  `act.fwd.bypass` (bit 0 and bit 1: bypass valve of half 1 and half 2 open; main-rotor servos
+  only), and from the flight software `act.fwd.eq` (equalisation added to this lane's
+  command), `act.fwd.fcs_ff` % (force fight as the lane sees it) and `act.fwd.flags`
+  (actuator findings: 1 ram jammed, 2 valve slide jammed, 4 bypass 1, 8 bypass 2, 16 no
+  channel left, 32 no hydraulic power).
+- Channel, written for channel `A` (also `B` and `C`): `act.fwd.A.state` (enum `TEST`,
+  `STANDBY`, `ENGAGED`, `FAILED`, `OFF`, `HALTED`; simulation truth), `act.fwd.A.cmd` (the
+  position command the MCE is following), `act.fwd.A.cur` A (coil current: the MCE's filtered
+  reading while its power stage drives, otherwise the true coil current),
+  `act.fwd.A.tcoil` `act.fwd.A.telec` degC (coil and electronics temperatures),
+  `act.fwd.A.bits` (the MCE's findings, HAL_MCE_BIT_* in hal/include/hal.h: 1 command
+  timeout, 2 command invalid, 4 LVDT, 8 coil open, 16 coil short, 32 power stage, 64 current
+  sensor, 128 over-temperature, 256 temperature high, 512 undervoltage, 1024 ram jam, 2048
+  secondary slide, 4096 self-test), and from the flight software `act.fwd.A.fcs` (enum `NO
+  DATA`, `TEST`, `STANDBY`, `ENGAGED`, `FAILED`, `LOST`) and `act.fwd.A.fflags` (1 status
+  lost, 2 MCE halted, 4 bus loss, 8 status invalid, 16 force fight, 32 command withheld).
+
 Flight control computer, group `FCS` (from the first engaged lane):
 
 `fcs.phase` (enum), `fcs.law` (enum), `fcs.hover` (enum `NONE`, `DECEL`, `HOLD`), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
-deg/s, `fcs.ias` m/s, `fcs.gs` m/s, `fcs.alt` m, `fcs.agl` m, `fcs.hdot` m/s, `fcs.vx` `fcs.vy`
+deg/s, `fcs.ias` m/s, `fcs.gs` m/s, `fcs.alt` m, `fcs.agl` m (height above ground: radar, flight-plan aerodrome elevation or held ground elevation; absent when unknown), `fcs.ra` m (radar height, absent above the radar's 400 m range), `fcs.agl_src` (enum `NONE`, `RADAR`, `PLAN`, `HELD`), `fcs.gnd_elev` m (ground elevation learned from the radar), `fcs.hdot` m/s, `fcs.vx` `fcs.vy`
 m/s (forward and right ground speed in the heading frame), `fcs.nr` %,
 `fcs.pilot_lon` `fcs.pilot_lat` `fcs.pilot_coll` `fcs.pilot_ped`,
 `fcs.cmd_theta` `fcs.cmd_phi` `fcs.cmd_psi` deg, `fcs.cmd_hdot` m/s, `fcs.cmd_vx` `fcs.cmd_vy`
@@ -177,9 +481,28 @@ m/s, `fcs.cmd_alt` m, `fcs.out_coll` `fcs.out_lon` `fcs.out_lat` `fcs.out_ped`,
 (enum), `fcs.eng2_wf`, `fcs.eng2_abort` (enum), `fcs.eng2_relights`,
 `fcs.cas_warn` `fcs.cas_caut` `fcs.cas_adv` (counts).
 
+Drive train and fuel as the flight computer reads them, group `Drive train and fuel (FCS)` (from
+the P1 engine telemetry of the first engaged lane; NaN without a lane):
+
+`fcs.eng1_n2` %, `fcs.eng1_ff` kg/h, `fcs.eng1_fuel_press` bar, `fcs.eng1_oil_press` bar,
+`fcs.eng1_oil_temp` degC, and the same for `eng2`; `fcs.mgb_oil_press` bar, `fcs.mgb_oil_temp`
+`fcs.tgb_oil_temp` degC, `fcs.mgb_tq` %, `fcs.vib_1r` `fcs.vib_nr` `fcs.vib_tr` in/s,
+`fcs.fuel_main` `fcs.fuel_supply1` `fcs.fuel_supply2` kg (tank gauges), `fcs.fuel_qty` kg and
+`fcs.fuel_burn` kg/h (filtered), `fcs.fuel_endurance` min (NaN when not computed, as
+`status.fuel`), `fcs.fuel_low` (0/1). Discretes (0/1): `fcs.chip_eng1` `fcs.chip_eng2`
+`fcs.chip_mgb` `fcs.chip_tgb` (chip detector bridged), `fcs.fuel1_bypass` `fcs.fuel2_bypass`
+(filter impending bypass), `fcs.fuel1_boost` `fcs.fuel2_boost` (boost pump pressure present),
+`fcs.fuel1_xfer` `fcs.fuel2_xfer` (transfer pump delivering), `fcs.fuel1_low` `fcs.fuel2_low`
+(supply-tank low-level switch).
+
 Lanes, groups `Lane A`, `Lane B`, `Lane C` (shown for A):
 
 `laneA.engaged` (0/1), `laneA.health` (enum OK/DEGRADED/FAILED), `laneA.servo_fwd`
 `laneA.servo_left` `laneA.servo_right` `laneA.servo_tail` (the lane's own command before
 voting), `laneA.miscompare` (largest difference from the voted command), `laneA.cpu` % of the
 minor frame, `laneA.claw_us` (control-law task time, microseconds), `laneA.overruns`.
+
+Flight management, group `FMS` (from the first engaged lane):
+
+`fms.phase` (enum), `fms.leg`, `fms.engaged` (0/1), `fms.dtg` m, `fms.eta` s, `fms.xte` m,
+`fms.alt_tgt` m, `fms.alt_dev` m, `fms.spd_tgt` m/s, `fms.wpt_dist` m, `fms.go_arounds`.

@@ -50,10 +50,16 @@ void fcs_p0_init(void *arg, azos_start_t start)
  * @llr LLR-FCS-INP-002 The input process shall read every sensor, the cockpit discretes and
  *      the actuator feedback through the HAL and set the valid bit of each group whose read
  *      returned HAL_OK (an engine group needs its engine read, the LVDT group the feedback).
+ * @llr LLR-FCS-INP-101 The input process shall read the magnetometer when the HAL provides it
+ *      (group SG_MAG), and condition the message with fcs_cond_input before completing it.
  * @llr LLR-FCS-INP-003 The input process shall complete the sensor message with the counter,
  *      lane, lane state and a CRC-32 of the preceding bytes, send it on CCDL channel 0 and
  *      keep it as this lane's fresh message.
- * @trace HLR-FCS-010
+ * @llr LLR-FCS-INP-201 The sensor message shall carry this lane's latest route upload number,
+ *      route CRC and route validation result from the flight management.
+ * @llr LLR-FCS-INP-601 The input process shall pass the actuator feedback (with the MCE
+ *      statuses), the received CCDL command messages and their freshness to fcs_act_input.
+ * @trace HLR-FCS-010, HLR-FCS-100, HLR-FCS-122, HLR-FCS-171, HLR-FCS-172
  */
 void fcs_proc_input(void *arg)
 {
@@ -79,6 +85,9 @@ void fcs_proc_input(void *arg)
     if (h->rotor_read(c, &m->rotor) == HAL_OK) { valid |= (uint16_t)(1u << SG_NR); }
     if (h->engine_read(c, 0u, &m->eng[0]) == HAL_OK) { valid |= (uint16_t)(1u << SG_ENG1); }
     if (h->engine_read(c, 1u, &m->eng[1]) == HAL_OK) { valid |= (uint16_t)(1u << SG_ENG2); }
+    if ((h->mag_read != NULL) && (h->mag_read(c, &m->mag) == HAL_OK)) {
+        valid |= (uint16_t)(1u << SG_MAG);
+    }
     (void)memset(&fb, 0, sizeof(fb));
     if (h->act_fb_read(c, &fb) == HAL_OK) { valid |= (uint16_t)(1u << SG_LVDT); }
     for (i = 0u; i < HAL_ACTS; i++) {
@@ -86,6 +95,7 @@ void fcs_proc_input(void *arg)
     }
     m->hyd[0] = fb.hyd[0];
     m->hyd[1] = fb.hyd[1];
+    fcs_act_input(&p0->act, l->lane, &fb, p0->rx_cmd, p0->cmd_fresh);
     (void)memset(&pw, 0, sizeof(pw));
     (void)h->power_read(c, &pw);
     m->bus_volts = pw.bus_volts;
@@ -102,7 +112,11 @@ void fcs_proc_input(void *arg)
     m->sel[2] = ck.sel_spd;
     m->sel[3] = ck.wp_n;
     m->sel[4] = ck.wp_e;
+    m->route_id = p0->fms.own_id;
+    m->route_crc = p0->fms.own_crc;
+    m->route_stat = p0->fms.own_stat;
     m->valid = valid;
+    fcs_cond_input(p0, m);
     m->seq = p0->seq;
     m->lane = l->lane;
     m->state = (uint8_t)p0->state;
@@ -160,7 +174,9 @@ static bool ccdl_receive(const fcs_lane_t *l, uint8_t from, uint8_t ch, void *bu
  * @llr LLR-FCS-VOT-013 The vote process shall receive each other lane's sensor message on CCDL
  *      channel 0 (none in simplex mode) and mark it fresh when accepted.
  * @llr LLR-FCS-VOT-014 The vote process shall then vote the sensors.
- * @trace HLR-FCS-010, HLR-FCS-011
+ * @llr LLR-FCS-VOT-103 After the vote, the vote process shall shape the voted pilot inputs and
+ *      debounce the voted buttons with fcs_cond_pilot.
+ * @trace HLR-FCS-010, HLR-FCS-011, HLR-FCS-101, HLR-FCS-102
  */
 void fcs_proc_vote(void *arg)
 {
@@ -177,6 +193,7 @@ void fcs_proc_vote(void *arg)
         }
     }
     fcs_vote_sensors(p0);
+    fcs_cond_pilot(p0);
 }
 
 /**
@@ -454,9 +471,18 @@ static void check_wrap(fcs_lane_t *l)
  * @brief Publish P0 data to the other partitions.
  *
  * @llr LLR-FCS-OUT-005 The output process shall write the engine-control input, the FCS status
- *      for fault management (including the latched sensor and input failures) and the P0
- *      telemetry to their sampling ports every frame.
- * @trace HLR-FCS-001, HLR-FCS-090
+ *      for fault management (including the latched sensor and input failures and the tactile
+ *      cue faults) and the P0 telemetry to their sampling ports every frame.
+ * @llr LLR-FCS-OUT-101 The FCS status shall report a lane's group invalid now when its fresh
+ *      message has the valid bit clear, and invalid (for fault reporting) once that has persisted
+ *      for the group's time (fcs_cond_invalid); it shall carry this lane's conditioning
+ *      detections, the navigation detections and the air temperature probe miscompares.
+ * @llr LLR-FCS-OUT-601 The FCS status and the P0 telemetry shall carry the actuator view of
+ *      fcs_act_pack_view.
+ * @llr LLR-FCS-OUT-201 The FCS status shall carry the flight-management faults and the P0
+ *      telemetry the flight-management telemetry.
+ * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
+ *        HLR-FCS-184, HLR-FCS-197
  */
 static void publish(fcs_lane_t *l)
 {
@@ -494,7 +520,11 @@ static void publish(fcs_lane_t *l)
         s.sens_failed[i] = p0->sens_failed[i];
         s.group_ok[i] = p0->v.ok[i];
         for (j = 0u; j < HAL_LANES; j++) {
-            if (p0->sens_fresh[j] && ((p0->rx_sens[j].valid & (uint16_t)(1u << i)) == 0u)) {
+            bool invalid = p0->sens_fresh[j] && ((p0->rx_sens[j].valid & (uint16_t)(1u << i)) == 0u);
+            if (invalid) {
+                s.sens_invalid_now[i] = (uint8_t)(s.sens_invalid_now[i] | (1u << j));
+            }
+            if (fcs_cond_invalid(p0, i, j, invalid)) {
                 s.sens_invalid[i] = (uint8_t)(s.sens_invalid[i] | (1u << j));
             }
         }
@@ -512,6 +542,7 @@ static void publish(fcs_lane_t *l)
         s.act_pos[i] = p0->v.act_pos[i];
     }
     s.lvdt_ok = p0->v.ok[SG_LVDT];
+    s.cue_fault = p0->cue.fault;
     s.hyd[0] = p0->v.hyd[0];
     s.hyd[1] = p0->v.hyd[1];
     s.bus_volts = p0->v.bus_volts;
@@ -523,6 +554,11 @@ static void publish(fcs_lane_t *l)
     s.buttons = p0->v.buttons;
     s.inc = p0->v.inc;
     s.inc_ok = p0->v.ok[SG_INCEPT];
+    s.cond_faults = p0->cond.faults;
+    s.nav_faults = p0->navf.faults;
+    s.tat_miscompare = p0->navf.tat_bad;
+    fcs_act_pack_view(&p0->act, s.act);
+    s.fms = p0->fms.flt;
     (void)azos_sampling_write(l->os, PORT_FCS_STATUS, &s, (uint16_t)sizeof(s));
 
     (void)memset(&t, 0, sizeof(t));
@@ -565,6 +601,8 @@ static void publish(fcs_lane_t *l)
     for (i = 0u; i < (uint8_t)SG_COUNT; i++) {
         t.sens_failed[i] = p0->sens_failed[i];
     }
+    fcs_act_pack_view(&p0->act, t.act);
+    t.fms = p0->fms.tlm;
     (void)azos_sampling_write(l->os, PORT_TLM_FCS, &t, (uint16_t)sizeof(t));
 }
 
@@ -597,7 +635,11 @@ static void track_servos(fcs_p0_t *p0)
  *      take part in the output vote, each guidance state of the command message (GEQ_*) shall
  *      be set to the value vote of those lanes' states, the heading reference voted as an angle,
  *      so that a restarted lane computes the same command before it re-engages.
- * @trace HLR-FCS-016, HLR-FCS-018
+ * @llr LLR-FCS-OUT-102 In the same way, each slow navigation state (GEQ_RA_GROUND, GEQ_BARO_BIAS,
+ *      GEQ_WIND_N, GEQ_WIND_E) shall be set to the value vote of those lanes' states once this
+ *      lane has started that estimate itself (its ground elevation, barometric bias or wind
+ *      estimate held), so that a restarted lane does not wait for its 30 to 60 s time constants.
+ * @trace HLR-FCS-016, HLR-FCS-018, HLR-FCS-114
  */
 static void equalize_guidance(fcs_lane_t *l, const bool use[HAL_LANES])
 {
@@ -624,6 +666,16 @@ static void equalize_guidance(fcs_lane_t *l, const bool use[HAL_LANES])
         p0->alt_ref = g[GEQ_ALT_REF];
         p0->psi_ref = g[GEQ_PSI_REF];
         p0->spd_ref = g[GEQ_SPD_REF];
+        if (p0->navf.ra_init) {
+            p0->navf.ra_ground = g[GEQ_RA_GROUND];
+        }
+        if (p0->navf.baro_init) {
+            p0->navf.baro_bias = g[GEQ_BARO_BIAS];
+        }
+        if (p0->navf.wind_init) {
+            p0->navf.wind_n = g[GEQ_WIND_N];
+            p0->navf.wind_e = g[GEQ_WIND_E];
+        }
     }
 }
 
@@ -634,10 +686,14 @@ static void equalize_guidance(fcs_lane_t *l, const bool use[HAL_LANES])
  *      vote the commands, monitor the lanes, decide the engagement and then write the HAL
  *      servo command: the voted command when engaged (the rigging command when rigging is
  *      active), with the engage relay closed only when engaged, and the auxiliary pump as
- *      requested by P2.
+ *      requested by P2, and then drive the tactile cues (LLR-FCS-CUE-024).
  * @llr LLR-FCS-OUT-007 After an accepted vote, this lane's control law shall be equalised to
  *      the value vote of the integrators of the lanes that took part.
- * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-018, HLR-FCS-082
+ * @llr LLR-FCS-OUT-602 Before the servo command is written, the actuator-bus commands shall be
+ *      built by fcs_act_output (engagement, P2 commands, CCDL messages, hydraulic pressures),
+ *      and the command the wrap-around monitor reads back shall be each actuator's actuator-bus
+ *      position command.
+ * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-018, HLR-FCS-082, HLR-FCS-170, HLR-FCS-185, HLR-FCS-195
  */
 void fcs_proc_output(void *arg)
 {
@@ -665,7 +721,12 @@ void fcs_proc_output(void *arg)
     }
     cmd.engage = p0->engaged;
     cmd.aux_pump = p0->health.aux_pump;
+    fcs_act_output(&p0->act, l->lane, p0->engaged, &p0->health, p0->rx_cmd, p0->cmd_fresh, p0->v.hyd, &cmd);
+    for (a = 0u; a < HAL_ACTS; a++) {
+        p0->last_cmd[a] = cmd.mce[a].pos; /* the wrap-around reads back the actuator-bus command */
+    }
     (void)l->hal->ops->act_write(l->hal->ctx, &cmd);
+    fcs_cue_output(l, use);
 
     {
         float integ[4];

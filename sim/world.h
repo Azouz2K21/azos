@@ -13,9 +13,13 @@
 
 #include "azos/azos.h"
 #include "azos_port_host.h"
+#include "bus_types.h"
+#include "drivetrain.h"
 #include "fcs_lane.h"
 #include "hal_sitl.h"
 #include "heli.h"
+#include "actuator.h"
+#include "sensors.h"
 
 /** Sensor groups that can be faulted. */
 enum { SF_IMU = 0, SF_AHRS, SF_AIR, SF_RADALT, SF_GNSS, SF_INCEPT, SF_LVDT, SF_NR, SF_COUNT };
@@ -122,13 +126,22 @@ typedef struct {
     char cmd[128];       /**< Simulator command. */
 } world_sched_t;
 
+/** Mission data loader: the flight-management route sent to the lanes (sim/mission.c). */
+typedef struct {
+    hal_route_t draft;   /**< Route being entered (route add). */
+    hal_route_t up;      /**< Route uploaded to the lanes. */
+    bool uploaded;       /**< A route has been uploaded. */
+    uint32_t next_id;    /**< Last upload number used. */
+    uint8_t corrupt;     /**< Lane bits whose copy carries a corrupted CRC (fault injection). */
+} world_mission_t;
+
 /** Simulation step: one AZOS tick of every lane, us. */
 #define WORLD_STEP_US AZOS_TICK_US
 /** Simulation steps per second (1600). */
 #define WORLD_STEPS_PER_S (1000000u / WORLD_STEP_US)
 
 /** Whole simulation. */
-typedef struct {
+typedef struct world_s {
     uint64_t steps;                /**< Steps since start (backplane ticks). */
     uint64_t us;                   /**< Backplane time, us. */
     uint64_t ms;                   /**< Backplane time, whole ms (us / 1000). */
@@ -145,9 +158,11 @@ typedef struct {
     int eng_blowout[2];                    /**< Transient flame-out: steps left with no combustion. */
     hal_annunc_t annunc;                   /**< Cockpit annunciators as lit by the lanes. */
     uint8_t act_fault[HELI_ACTS];  /**< Actuator faults. */
+    act_sys_t acts;                /**< Actuators and their MCE channels (sim/actuator.c). */
     double wind_from, wind_speed, turb; /**< Environment: mean wind at 10 m and turbulence. */
     world_env_t env;               /**< Weather and atmosphere. */
     bool tr_drive_fail;            /**< Fault: tail rotor drive. */
+    drivetrain_t dt;               /**< Drive train, engine oil and fuel system (drivetrain.h). */
     world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
     uint32_t n_sched;              /**< Timed commands waiting. */
     bool scn_active;               /**< A scenario is running. */
@@ -165,7 +180,21 @@ typedef struct {
     uint8_t fcs_src;               /**< Lane used for FCS telemetry. */
     uint64_t epoch_ms;             /**< Start of frame 0 of the lanes (frame alignment). */
     uint32_t resets;               /**< Simulator resets (schema resend). */
+    world_mission_t mis;           /**< Mission data loader. */
+    /* Geo-reference ("geo origin"): where the flat world sits on the Earth. North and east are
+       the azimuthal-equidistant projection about the origin (groundstation/js/geo.js); heights
+       are above the origin's elevation. */
+    double geo_lat, geo_lon;       /**< Origin, deg WGS84. */
+    double geo_elev;               /**< Origin elevation, m above MSL; "env reset" restores the field elevation to it. */
+    char geo_name[64];             /**< Origin name ("" when none was given). */
+    terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
+    char terrain_dir[200];         /**< Folder searched for a grid after "geo origin" ("" for none). */
+    bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
+    sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
+    sens_world_t sens;             /**< Sensor error models and their settings (sim/sensors.h). */
 } world_t;
+
+
 
 void world_init(world_t *w, const char *nvm_dir);
 void world_reset(world_t *w, heli_reset_t mode);
@@ -194,5 +223,9 @@ void world_save_nvm(world_t *w);
 uint8_t world_fcs_lane(const world_t *w);
 const char *world_sensor_name(uint8_t s);
 const char *world_mode_name(uint8_t m);
+/** Ground height above the origin's elevation at (north, east), m: the terrain, or 0 without one. */
+double world_ground(const world_t *w, double n, double e);
+/** Height of the skids above the ground below the aircraft (truth), m. */
+double world_agl(const world_t *w);
 
 #endif /* WORLD_H */

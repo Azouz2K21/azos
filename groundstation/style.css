@@ -97,7 +97,9 @@ html, body {
   pointer-events: none;
   white-space: pre;
 }
-#cam-btn { position: absolute; right: 8px; top: 8px; }
+#view-tools { position: absolute; right: 8px; top: 8px; display: flex; gap: 6px; align-items: center; }
+#snd-vol { width: 72px; padding: 0; accent-color: var(--cyan); }
+#gfx-q { font-size: 10px; padding: 1px 4px; }
 #input-ind {
   position: absolute; left: 8px; bottom: 8px;
   width: 250px; height: 116px;
@@ -526,3 +528,57 @@ kbd { font: 11px var(--mono); border: 1px solid var(--line2); border-radius: 2px
 .eng-diagram .eng-node text { font: 10px var(--mono); fill: var(--dim); }
 .eng-diagram .eng-node.on rect { stroke: var(--eng-col); }
 .eng-diagram .eng-node.on text { fill: #0b0f14; font-weight: 700; }
+
+/* Drive train and fuel synoptic (ENGINES tab, drivetrain.js) */
+canvas.dt-canvas { display: block; width: 100%; height: 236px; background: #000; border: 1px solid var(--line); margin-bottom: 4px; }
+
+/* ---------- BUS tab (js/buses.js) ---------- */
+.bus-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 2fr) minmax(0, 1.35fr); }
+.bus-col { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.bus-col > h3 .hint { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.bus-scroll { flex: 1 1 auto; min-height: 40px; overflow: auto; border: 1px solid var(--line); background: #050a0e; }
+.bus-scroll.cbit { flex: 1.3 1 0; }
+.bus-scroll.faults { flex: 1 1 0; margin-top: 2px; }
+.bus-table { width: 100%; border-collapse: collapse; font: 11px var(--mono); color: var(--text); }
+.bus-table th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--panel2); color: var(--dim);
+  font: 600 9px var(--sans); letter-spacing: .08em; text-align: left;
+  padding: 2px 5px; border-bottom: 1px solid var(--line2); white-space: nowrap;
+}
+.bus-table td { padding: 1px 5px; border-bottom: 1px solid #0d151c; white-space: nowrap; }
+.bus-table td.num { text-align: right; position: relative; }
+.bus-table td.dec { white-space: normal; color: var(--white); min-width: 220px; }
+.bus-table td.raw { color: var(--cyan); }
+.bus-table td.lanes .badge { margin-right: 2px; padding: 0 4px; }
+.bus-table tr.err td { color: var(--red); background: #1c0707; }
+.bus-table tr.lvl1 td:first-child { color: var(--amber); }
+.bus-table tr.lvl2 td:first-child { color: var(--red); }
+.bus-table td .bar { position: absolute; left: 0; top: 2px; bottom: 2px; background: #10303a; z-index: -1; }
+.bus-table td.num:has(.bar) { z-index: 0; }
+.bus-table .badge { font-size: 9px; padding: 0 4px; }
+.bus-table.recs { margin-top: 4px; }
+.bus-table .c-amber, .bus-can.c-amber { color: var(--amber); }
+.bus-table .c-red, .bus-can.c-red { color: var(--red); }
+.bus-can { font-size: 11px; color: var(--green); margin: 4px 0 2px; }
+.bus-filter { flex: 1; min-width: 120px; font: 11px var(--mono); }
+.bus-val { width: 62px; font: 11px var(--mono); }
+.bus-inject { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 2px; }
+.bus-inject .code { margin: 2px 0; }
+/* ---- MISSION tab ---- */
+.mis-grid { grid-template-columns: minmax(300px, 1.05fr) minmax(0, 2.2fr) minmax(200px, 0.8fr); }
+.mis-grid > .card { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.mis-mapcard { padding: 4px; }
+.mis-mapcard > h3 { font-size: 10px; }
+.mis-map { position: relative; flex: 1; min-height: 150px; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.mis-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.mis-attrib { position: absolute; right: 0; bottom: 0; padding: 1px 5px; font-size: 10px; color: #333; background: rgba(255, 255, 255, 0.75); }
+.mis-attrib a { color: #0645ad; }
+.mis-mapbtns { position: absolute; top: 4px; right: 4px; display: flex; gap: 3px; }
+.mis-ap { width: 64px; text-transform: uppercase; }
+.mis-apname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mis-wlist { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 4px; }
+.mis-wchip { display: inline-flex; align-items: center; gap: 3px; font: 11px var(--mono); color: var(--magenta); border: 1px solid var(--line2); border-radius: 3px; padding: 0 0 0 4px; }
+.mis-wchip .btn { border: 0; padding: 0 5px; }
+.mis-preview { white-space: pre-wrap; }
+.mis-reason { margin-top: 6px; }

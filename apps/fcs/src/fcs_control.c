@@ -17,8 +17,10 @@
  * @llr LLR-FCS-CTL-002 The process shall broadcast on CCDL channel 1 a command message with
  *      the counter, lane, state, engagement, vote-out ballot, phase, law, autopilot modes,
  *      the servo commands and integrators of the control law, the guidance states listed by
- *      GEQ_*, and a CRC-32 of the preceding bytes.
- * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041
+ *      GEQ_*, this lane's tactile cue (LLR-FCS-CUE-022), and a CRC-32 of the preceding bytes.
+ * @llr LLR-FCS-CTL-601 The command message shall carry this lane's MCE channel records
+ *      (fcs_act_pack_ccdl) before its CRC-32.
+ * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041, HLR-FCS-173, HLR-FCS-195
  */
 void fcs_proc_claw(void *arg)
 {
@@ -81,6 +83,12 @@ void fcs_proc_claw(void *arg)
     m->guid[GEQ_ALT_REF] = p0->alt_ref;
     m->guid[GEQ_PSI_REF] = p0->psi_ref;
     m->guid[GEQ_SPD_REF] = p0->spd_ref;
+    m->guid[GEQ_RA_GROUND] = p0->navf.ra_ground;
+    m->guid[GEQ_BARO_BIAS] = p0->navf.baro_bias;
+    m->guid[GEQ_WIND_N] = p0->navf.wind_n;
+    m->guid[GEQ_WIND_E] = p0->navf.wind_e;
+    fcs_cue_pack(p0, m);
+    fcs_act_pack_ccdl(&p0->act, l->lane, m->act);
     m->crc = azos_crc32(0u, m, offsetof(ccdl_cmd_msg_t, crc));
     (void)l->hal->ops->ccdl_send(l->hal->ctx, CCDL_CH_COMMANDS, m, (uint16_t)sizeof(*m));
 }

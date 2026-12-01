@@ -16,7 +16,10 @@ static const azos_hm_rule_t k_module_hm[AZOS_ERR_COUNT] = {
     { AZOS_ACT_LOG, 0u },          /* APPLICATION */
     { AZOS_ACT_LOG, 0u },          /* NUMERIC */
     { AZOS_ACT_RESET_MODULE, 0u }, /* HARDWARE */
-    { AZOS_ACT_RESET_MODULE, 0u }  /* CONFIG_CRC */
+    { AZOS_ACT_RESET_MODULE, 0u }, /* CONFIG_CRC */
+    { AZOS_ACT_LOG, 0u },          /* MEMORY */
+    { AZOS_ACT_LOG, 0u },          /* STACK */
+    { AZOS_ACT_RESET_MODULE, 0u }  /* IMAGE */
 };
 
 /** Rules for the flight-critical partitions P0 and P1: fail-stop on integrity errors. */
@@ -29,7 +32,10 @@ static const azos_hm_rule_t k_critical_hm[AZOS_ERR_COUNT] = {
     { AZOS_ACT_LOG, 0u },          /* APPLICATION */
     { AZOS_ACT_LOG, 0u },          /* NUMERIC */
     { AZOS_ACT_RESET_MODULE, 0u }, /* HARDWARE */
-    { AZOS_ACT_RESET_MODULE, 0u }  /* CONFIG_CRC */
+    { AZOS_ACT_RESET_MODULE, 0u }, /* CONFIG_CRC */
+    { AZOS_ACT_RESET_MODULE, 0u }, /* MEMORY */
+    { AZOS_ACT_LOG, 0u },          /* STACK: host stack use depends on the compiler options */
+    { AZOS_ACT_RESET_MODULE, 0u }  /* IMAGE */
 };
 
 /** Rules for P2 and P3: restart the partition. */
@@ -42,8 +48,27 @@ static const azos_hm_rule_t k_support_hm[AZOS_ERR_COUNT] = {
     { AZOS_ACT_RESTART_PARTITION, 3u },  /* APPLICATION */
     { AZOS_ACT_LOG, 0u },                /* NUMERIC */
     { AZOS_ACT_RESET_MODULE, 0u },       /* HARDWARE */
-    { AZOS_ACT_RESET_MODULE, 0u }        /* CONFIG_CRC */
+    { AZOS_ACT_RESET_MODULE, 0u },       /* CONFIG_CRC */
+    { AZOS_ACT_RESTART_PARTITION, 0u },  /* MEMORY */
+    { AZOS_ACT_LOG, 0u },                /* STACK */
+    { AZOS_ACT_RESET_MODULE, 0u }        /* IMAGE */
 };
+
+/** Every schedule-table entry of the lane. */
+#define ALL_PROCS ((uint64_t)((AZOS_PROC_BIT(PROC_COUNT)) - 1u))
+
+/**
+ * Module schedules. FLIGHT is active from power-up; P2 selects MAINT while maintenance mode is
+ * active. MAINT releases the same processes for now: it is where ground-only functions are to
+ * be added without changing the flight schedule.
+ */
+static const azos_schedule_cfg_t k_schedules[SCHED_COUNT] = {
+    { "FLIGHT", ALL_PROCS, 0x0001u, NULL, 0u },
+    { "MAINT", ALL_PROCS, 0x0001u, NULL, 0u }
+};
+
+/** Stack budget of every process, bytes (host stack, measured by the host port). */
+#define PROC_STACK_BYTES 8192u
 
 /** Every minor frame (160 Hz). */
 #define ALL ((uint16_t)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
@@ -60,7 +85,8 @@ static const azos_hm_rule_t k_support_hm[AZOS_ERR_COUNT] = {
  * @llr LLR-FCS-LAN-001 set_proc shall fill a process entry with the given name, partition,
  *      entry point, lane argument, minor mask, tick, budget and criticality, released every
  *      major frame.
- * @trace HLR-FCS-001
+ * @llr LLR-FCS-LAN-401 set_proc shall give every process a stack budget of PROC_STACK_BYTES.
+ * @trace HLR-FCS-001, HLR-AZOS-040
  */
 static void set_proc(fcs_lane_t *l, uint8_t idx, const char *name, uint8_t part,
                      azos_process_fn fn, uint16_t mask, uint8_t tick, uint32_t budget, bool critical)
@@ -76,6 +102,24 @@ static void set_proc(fcs_lane_t *l, uint8_t idx, const char *name, uint8_t part,
     p->major_phase = 0u;
     p->budget_us = budget;
     p->critical = critical;
+    p->stack_bytes = PROC_STACK_BYTES;
+}
+
+/**
+ * @brief Fill one memory region entry: the data of one partition.
+ *
+ * @llr LLR-FCS-LAN-402 set_region shall fill a region entry with the given name, base, size and
+ *      owning partition, readable by no other partition.
+ * @trace HLR-FCS-001, HLR-AZOS-035
+ */
+static void set_region(fcs_lane_t *l, uint8_t part, const char *name, void *base, uint32_t size)
+{
+    azos_region_cfg_t *r = &l->regions[part];
+    r->name = name;
+    r->base = base;
+    r->size = size;
+    r->owner = part;
+    r->readers = 0u;
 }
 
 /**
@@ -135,13 +179,21 @@ const fcs_claw_ops_t *fcs_claw_for_lane(uint8_t lane)
  *      frames; fault management (tick 7) and maintenance I/O (tick 9) in odd minor frames; BIT
  *      and maintenance (tick 8) every minor frame; and the OS health check (tick 7) once per
  *      major frame, in its first minor frame. The P0 and P1 control processes shall be critical.
+ * @llr LLR-FCS-LAN-201 fcs_lane_init shall schedule the flight-management process in P0 at
+ *      tick 0 after the input process, once per major frame in its first minor frame (40 Hz),
+ *      with a budget of 300 us; it shall be critical.
  *      The execution budgets of the processes sharing a tick shall add up to no more than
  *      AZOS_TICK_US (625 us).
  * @llr LLR-FCS-LAN-008 fcs_lane_init shall configure the inter-partition sampling and queuing
  *      ports listed in fcs_lane.h and the slack process of P2.
+ * @llr LLR-FCS-LAN-403 fcs_lane_init shall identify the configuration as AZOS_CONFIG_FORMAT
+ *      with part number "AZOS-FCS-CFG" and the FCS version; configure the module schedules
+ *      FLIGHT (initial) and MAINT, which may be changed by P2 only; give each partition its
+ *      data (p0 to p3) as a memory region it alone may access; select every CBIT test; give the
+ *      lane number as the module identity of fault records; and let P2 clear and erase faults.
  * @llr LLR-FCS-LAN-009 fcs_lane_init shall return the result of azos_init with this
  *      configuration.
- * @trace HLR-FCS-001, HLR-FCS-002
+ * @trace HLR-FCS-001, HLR-FCS-002, HLR-FCS-120, HLR-AZOS-030, HLR-AZOS-035, HLR-AZOS-044, HLR-AZOS-050
  */
 azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, const hal_t *hal,
                             bool simplex)
@@ -164,6 +216,7 @@ azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, 
         l->parts[PART_IO] = (azos_partition_cfg_t){ "IO", 'D', 0x0200u, fcs_p3_init, l, k_support_hm };
 
         set_proc(l, PROC_INPUT, "input", PART_FCS, fcs_proc_input, ALL, 0u, 300u, true);
+        set_proc(l, PROC_FMS, "fms", PART_FCS, fcs_proc_fms, MAJOR, 0u, FMS_BUDGET_US, true);
         set_proc(l, PROC_VOTE, "vote", PART_FCS, fcs_proc_vote, ALL, 1u, 300u, true);
         set_proc(l, PROC_NAV, "nav", PART_FCS, fcs_proc_nav, ALL, 1u, 250u, true);
         set_proc(l, PROC_MODES, "modes", PART_FCS, fcs_proc_modes, ALL, 2u, 250u, true);
@@ -216,6 +269,22 @@ azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, 
         l->cfg.hm_callback = NULL;
         l->cfg.hm_arg = NULL;
 
+        set_region(l, PART_FCS, "p0", &l->p0, (uint32_t)sizeof(l->p0));
+        set_region(l, PART_ENGINE, "p1", &l->p1, (uint32_t)sizeof(l->p1));
+        set_region(l, PART_HEALTH, "p2", &l->p2, (uint32_t)sizeof(l->p2));
+        set_region(l, PART_IO, "p3", &l->p3, (uint32_t)sizeof(l->p3));
+        l->cfg.format = AZOS_CONFIG_FORMAT;
+        l->cfg.ident = "AZOS-FCS-CFG " FCS_VERSION;
+        l->cfg.schedules = k_schedules;
+        l->cfg.n_schedules = SCHED_COUNT;
+        l->cfg.initial_schedule = SCHED_FLIGHT;
+        l->cfg.schedule_authority = (uint16_t)(1u << PART_HEALTH);
+        l->cfg.regions = l->regions;
+        l->cfg.n_regions = PART_COUNT;
+        l->cfg.cbit = AZOS_CBIT_MASK_ALL;
+        l->cfg.module_id = l->lane;
+        l->cfg.fault_authority = (uint16_t)(1u << PART_HEALTH);
+
         st = azos_init(os, &l->cfg, port);
     }
     return st;
@@ -240,7 +309,23 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
     { "IBIT IN PROGRESS", CAS_ADVISORY }, { "ENG 1 STARTING", CAS_ADVISORY },
     { "ENG 2 STARTING", CAS_ADVISORY },   { "AP DISCONNECT", CAS_ADVISORY },
     { "FCC FAULT LOGGED", CAS_ADVISORY }, { "ENG 1 RELIGHT", CAS_ADVISORY },
-    { "ENG 2 RELIGHT", CAS_ADVISORY }
+    { "ENG 2 RELIGHT", CAS_ADVISORY },
+    { "ENG 1 OIL PRESS", CAS_WARNING },   { "ENG 2 OIL PRESS", CAS_WARNING },
+    { "MGB OIL PRESS", CAS_WARNING },     { "MGB OIL TEMP", CAS_WARNING },
+    { "ENG 1 OVERSPEED", CAS_WARNING },   { "ENG 2 OVERSPEED", CAS_WARNING },
+    { "ENG 1 OIL TEMP", CAS_CAUTION },    { "ENG 2 OIL TEMP", CAS_CAUTION },
+    { "ENG 1 CHIP", CAS_CAUTION },        { "ENG 2 CHIP", CAS_CAUTION },
+    { "MGB CHIP", CAS_CAUTION },          { "TGB CHIP", CAS_CAUTION },
+    { "TGB OIL TEMP", CAS_CAUTION },      { "FUEL LOW", CAS_CAUTION },
+    { "FUEL 1 PRESS", CAS_CAUTION },      { "FUEL 2 PRESS", CAS_CAUTION },
+    { "FUEL 1 FILTER", CAS_CAUTION },     { "FUEL 2 FILTER", CAS_CAUTION },
+    { "FUEL 1 PUMP", CAS_CAUTION },       { "FUEL 2 PUMP", CAS_CAUTION },
+    { "XFER PUMP", CAS_CAUTION },         { "FUEL LEAK", CAS_CAUTION },
+    { "VIBRATION", CAS_CAUTION },
+    { "ACT FWD FAIL", CAS_WARNING },      { "ACT LEFT FAIL", CAS_WARNING },
+    { "ACT RIGHT FAIL", CAS_WARNING },    { "ACT TAIL FAIL", CAS_WARNING },
+    { "ACT FWD DEGRADED", CAS_CAUTION },  { "ACT LEFT DEGRADED", CAS_CAUTION },
+    { "ACT RIGHT DEGRADED", CAS_CAUTION }, { "ACT TAIL DEGRADED", CAS_CAUTION }
 };
 
 /**
@@ -248,7 +333,9 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
  *
  * @llr LLR-FCS-CAS-001 fcs_cas_table shall return the table of CAS_COUNT message texts and
  *      levels indexed by fcs_cas_t.
- * @trace HLR-FCS-072
+ * @llr LLR-FCS-CAS-602 The table shall hold ACT FWD, LEFT, RIGHT and TAIL FAIL as warnings and
+ *      ACT FWD, LEFT, RIGHT and TAIL DEGRADED as cautions, in actuator order.
+ * @trace HLR-FCS-072, HLR-FCS-180, HLR-FCS-181
  */
 const fcs_cas_def_t *fcs_cas_table(void)
 {

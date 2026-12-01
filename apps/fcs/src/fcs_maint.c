@@ -146,7 +146,9 @@ static void put_x(line_t *ln, uint32_t v)
  *
  * @llr LLR-FCS-MNT-005 fault_name shall return the name of each fault code and "FAULT" for an
  *      unknown code.
- * @trace HLR-FCS-062
+ * @llr LLR-FCS-MNT-601 fault_name shall name each actuator and MCE fault code (FLT_MCE_*,
+ *      FLT_ACT_*) distinctly.
+ * @trace HLR-FCS-062, HLR-FCS-179
  */
 static const char *fault_name(uint8_t code)
 {
@@ -185,6 +187,69 @@ static const char *fault_name(uint8_t code)
     case FLT_LAW_DEGRADED: n = "LAW DEGRADED"; break;
     case FLT_LAW_DIRECT: n = "LAW DIRECT"; break;
     case FLT_IBIT_FAIL: n = "IBIT FAIL"; break;
+    case FLT_CUE_WRITE: n = "INCEPTOR CUE OUTPUT"; break;
+    case FLT_CUE_ENG_DATA: n = "CUE ENGINE DATA"; break;
+    case FLT_CUE_NAV_DATA: n = "CUE NAV DATA"; break;
+    case FLT_MCE_CMD_TIMEOUT: n = "MCE CMD TIMEOUT"; break;
+    case FLT_MCE_CMD_INVALID: n = "MCE CMD INVALID"; break;
+    case FLT_MCE_LVDT: n = "MCE LVDT"; break;
+    case FLT_MCE_COIL_OPEN: n = "MCE COIL OPEN"; break;
+    case FLT_MCE_COIL_SHORT: n = "MCE COIL SHORT"; break;
+    case FLT_MCE_PWR_STAGE: n = "MCE POWER STAGE"; break;
+    case FLT_MCE_ISENSE: n = "MCE CURRENT SENSOR"; break;
+    case FLT_MCE_OVERTEMP: n = "MCE OVERTEMP"; break;
+    case FLT_MCE_UNDERVOLT: n = "MCE UNDERVOLT"; break;
+    case FLT_MCE_HALT: n = "MCE HALT"; break;
+    case FLT_MCE_BUS_LOSS: n = "MCE BUS LOSS"; break;
+    case FLT_MCE_STATUS_INVALID: n = "MCE STATUS INVALID"; break;
+    case FLT_MCE_NO_STATUS: n = "MCE NO STATUS"; break;
+    case FLT_MCE_PBIT: n = "MCE SELF-TEST"; break;
+    case FLT_MCE_TEMP_WARN: n = "MCE TEMP HIGH"; break;
+    case FLT_ACT_RAM_JAM: n = "ACT RAM JAM"; break;
+    case FLT_ACT_SPOOL_JAM: n = "ACT SPOOL JAM"; break;
+    case FLT_ACT_BYPASS1: n = "ACT BYPASS 1 OPEN"; break;
+    case FLT_ACT_BYPASS2: n = "ACT BYPASS 2 OPEN"; break;
+    case FLT_ACT_FORCE_FIGHT: n = "ACT FORCE FIGHT"; break;
+    case FLT_ACT_NO_CHANNEL: n = "ACT NO CHANNEL"; break;
+    case FLT_ACT_IBIT_CHANNEL: n = "ACT IBIT CHANNEL"; break;
+    case FLT_SENSOR_INVALID: n = "SENSOR INVALID"; break;
+    case FLT_IMU_STATUS: n = "IMU STATUS"; break;
+    case FLT_IMU_TEMP: n = "IMU TEMP"; break;
+    case FLT_IMU_STUCK: n = "IMU FROZEN"; break;
+    case FLT_IMU_SELFTEST: n = "IMU SELF-TEST"; break;
+    case FLT_PRESS_RANGE: n = "PITOT-STATIC RANGE"; break;
+    case FLT_PITOT_HEAT: n = "PITOT HEAT"; break;
+    case FLT_TAT_HEAT: n = "TAT PROBE HEAT"; break;
+    case FLT_TAT_RANGE: n = "TAT PROBE RANGE"; break;
+    case FLT_TAT_MISCOMPARE: n = "TAT PROBE MISCOMPARE"; break;
+    case FLT_MAG_RANGE: n = "MAG FIELD RANGE"; break;
+    case FLT_MAG_STUCK: n = "MAG FROZEN"; break;
+    case FLT_COND_FILTER: n = "INPUT FILTER RESET"; break;
+    case FLT_NOTCH_SCHED: n = "ROTOR NOTCH UNSCHEDULED"; break;
+    case FLT_INCEPT_SPIKE: n = "INCEPTOR SPIKES"; break;
+    case FLT_BTN_STUCK: n = "BUTTON STUCK"; break;
+    case FLT_AIRSPEED_UNREL: n = "AIRSPEED UNRELIABLE"; break;
+    case FLT_BARO_ALT_UNREL: n = "BARO ALT UNRELIABLE"; break;
+    case FLT_BARO_VS_UNREL: n = "BARO VS UNRELIABLE"; break;
+    case FLT_HDG_DISAGREE: n = "HEADING DISAGREE"; break;
+    case FLT_NAV_GNSS_REJECT: n = "NAV GNSS REJECTED"; break;
+    case FLT_NAV_RESET: n = "NAV FILTER RESET"; break;
+    case FLT_FMS_ROUTE_CRC: n = "FMS ROUTE CRC"; break;
+    case FLT_FMS_ROUTE_COUNT: n = "FMS ROUTE COUNT"; break;
+    case FLT_FMS_ROUTE_VALUE: n = "FMS ROUTE VALUE"; break;
+    case FLT_FMS_ROUTE_TYPE: n = "FMS ROUTE TYPE"; break;
+    case FLT_FMS_ROUTE_LAND: n = "FMS ROUTE LANDING"; break;
+    case FLT_FMS_ROUTE_LEG: n = "FMS ROUTE LEG"; break;
+    case FLT_FMS_ROUTE_FINAL: n = "FMS ROUTE FINAL"; break;
+    case FLT_FMS_ROUTE_MISMATCH: n = "FMS ROUTE MISMATCH"; break;
+    case FLT_FMS_SEQUENCE: n = "FMS SEQUENCING"; break;
+    case FLT_FMS_UNSTABLE: n = "FMS UNSTABLE APPROACH"; break;
+    case FLT_FMS_GA_LIMIT: n = "FMS GO-AROUND LIMIT"; break;
+    case FLT_FMS_BANK_LIMIT: n = "FMS BANK LIMIT"; break;
+    case FLT_FMS_PATH_LIMIT: n = "FMS PATH LIMIT"; break;
+    case FLT_FMS_NAV_LOST: n = "FMS NAV INVALID"; break;
+    case FLT_FMS_NAV_RANGE: n = "FMS NAV RANGE"; break;
+    case FLT_FMS_ELEV: n = "FMS FIELD ELEVATION"; break;
     default: break;
     }
     return n;
@@ -442,7 +507,9 @@ static bool interlocks(const fcs_p2_t *p2)
  *      leaves the ground or the rotor turns; leaving it shall end rigging.
  * @llr LLR-FCS-MNT-012 One maintenance request per frame shall be taken from the request queue
  *      and executed.
- * @trace HLR-FCS-080, HLR-FCS-082
+ * @llr LLR-FCS-MNT-401 Every frame, the maintenance logic shall request the AZOS module
+ *      schedule MAINT while maintenance mode is active and FLIGHT otherwise.
+ * @trace HLR-FCS-080, HLR-FCS-082, HLR-AZOS-031
  */
 void fcs_maint_step(fcs_lane_t *l)
 {
@@ -464,6 +531,7 @@ void fcs_maint_step(fcs_lane_t *l)
     } else {
         /* stays in maintenance */
     }
+    (void)azos_schedule_set(l->os, p2->maint ? (uint8_t)SCHED_MAINT : (uint8_t)SCHED_FLIGHT);
     if (azos_queuing_receive(l->os, PORT_MAINT_REQ, &m, (uint16_t)sizeof(m), &len) == AZOS_OK) {
         m.text[sizeof(m.text) - 1u] = '\0';
         fcs_maint_command(l, m.text);

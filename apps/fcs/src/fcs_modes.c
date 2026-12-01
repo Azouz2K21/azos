@@ -7,10 +7,6 @@
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
-/** Stick dead band (fraction of travel). */
-#define STICK_DB 0.05f
-/** Half-width of the collective hold detent around 0.5. */
-#define DETENT 0.05f
 /** Forward-flight mode entry and exit ground speeds, m/s. */
 #define FWD_ENTER 15.0f
 #define FWD_EXIT 10.0f
@@ -50,8 +46,9 @@ static bool ground_phase(fcs_phase_t ph)
  * @llr LLR-FCS-MOD-005 Airborne the phase shall be AUTOROTATION while no engine delivers power;
  *      TAKEOFF after leaving a ground phase until the height exceeds 3 m; otherwise
  *      FORWARD_FLIGHT in forward-flight mode, LANDING below 3 m while descending faster than
- *      0.2 m/s, and HOVER otherwise.
- * @trace HLR-FCS-031
+ *      0.2 m/s, and HOVER otherwise. Only a valid height above ground shall count as below
+ *      3 m.
+ * @trace HLR-FCS-031, HLR-FCS-134
  */
 static fcs_phase_t next_phase(const fcs_p0_t *p0)
 {
@@ -74,11 +71,11 @@ static fcs_phase_t next_phase(const fcs_p0_t *p0)
         }
     } else if (p0->eng.all_out) {
         ph = PH_AUTOROTATION;
-    } else if (ground_phase(ph) || ((ph == PH_TAKEOFF) && (n->agl < LOW_HEIGHT))) {
+    } else if (ground_phase(ph) || ((ph == PH_TAKEOFF) && n->agl_ok && (n->agl < LOW_HEIGHT))) {
         ph = PH_TAKEOFF;
     } else if (p0->fwd_mode) {
         ph = PH_FORWARD_FLIGHT;
-    } else if ((n->agl < LOW_HEIGHT) && (n->hdot < -0.2f)) {
+    } else if (n->agl_ok && (n->agl < LOW_HEIGHT) && (n->hdot < -0.2f)) {
         ph = PH_LANDING;
     } else {
         ph = PH_HOVER;
@@ -139,10 +136,17 @@ static void ap_drop(fcs_p0_t *p0, uint16_t modes)
  * @llr LLR-FCS-MOD-011 Moving the collective lever out of the detent shall disengage ALT, AUTO
  *      T/O and AUTO LAND; moving the cyclic out of its dead band longitudinally shall disengage
  *      SPD, NAV, HOVER, AUTO T/O and AUTO LAND; laterally or with the pedals, HDG, NAV and
- *      HOVER.
+ *      HOVER (detent and dead bands with the hysteresis of LLR-FCS-CND-020).
  * @llr LLR-FCS-MOD-012 All autopilot modes shall disengage when the law is not NORMAL, and
  *      AUTO LAND shall end at touchdown.
- * @trace HLR-FCS-037, HLR-FCS-038
+ * @llr LLR-FCS-MOD-201 The FMS button shall drop the FMS mode when it is engaged; otherwise,
+ *      when the flight management reports the mode available and the law is NORMAL with valid
+ *      velocity and attitude, it shall engage FMS with AUTO T/O and HOVER on the ground and FMS
+ *      alone in flight (every other mode dropped), with position hold released. The ALT, HDG,
+ *      SPD, NAV, HOVER and AUTO LAND buttons shall drop the FMS mode.
+ * @llr LLR-FCS-MOD-202 The pilot overrides of LLR-FCS-MOD-011 (collective out of the detent,
+ *      cyclic out of its dead band in either axis, pedals) shall also disengage the FMS mode.
+ * @trace HLR-FCS-037, HLR-FCS-038, HLR-FCS-101, HLR-FCS-123
  */
 static void autopilot(fcs_p0_t *p0)
 {
@@ -150,10 +154,6 @@ static void autopilot(fcs_p0_t *p0)
     uint32_t b = p0->v.buttons;
     bool airborne = !p0->v.wow;
     bool lat_ok = (p0->guid.law == LAW_NORMAL) && n->vel_ok && n->att_ok;
-    float lever = p0->v.inc.coll;
-    float lon = p0->v.inc.lon;
-    float lat = p0->v.inc.lat;
-    float ped = p0->v.inc.ped;
 
     if ((b & HAL_BTN_AP_OFF) != 0u) {
         p0->ap = 0u;
@@ -181,15 +181,29 @@ static void autopilot(fcs_p0_t *p0)
     if (((b & HAL_BTN_AUTO_LAND) != 0u) && lat_ok && airborne && (n->gs < 5.0f)) {
         p0->ap = (uint16_t)((p0->ap | AP_AUTO_LAND | AP_HOVER) & (uint16_t)~(AP_ALT | AP_NAV | AP_SPD));
     }
+    if ((b & (HAL_BTN_AP_ALT | HAL_BTN_AP_HDG | HAL_BTN_AP_SPD | HAL_BTN_AP_NAV | HAL_BTN_HOVER |
+              HAL_BTN_AUTO_LAND)) != 0u) {
+        p0->ap = (uint16_t)(p0->ap & (uint16_t)~AP_FMS);
+    }
+    if ((b & HAL_BTN_FMS) != 0u) {
+        if ((p0->ap & AP_FMS) != 0u) {
+            p0->ap = (uint16_t)(p0->ap & (uint16_t)~AP_FMS);
+        } else if (p0->fms.avail && lat_ok) {
+            p0->ap = airborne ? (uint16_t)AP_FMS : (uint16_t)(AP_FMS | AP_AUTO_TO | AP_HOVER);
+            p0->pos_hold = false;
+        } else {
+            /* not available */
+        }
+    }
 
-    if (fcs_absf(lever - 0.5f) > DETENT) {
-        ap_drop(p0, (uint16_t)(AP_ALT | AP_AUTO_TO | AP_AUTO_LAND));
+    if (p0->cond.coll_out) {
+        ap_drop(p0, (uint16_t)(AP_ALT | AP_AUTO_TO | AP_AUTO_LAND | AP_FMS));
     }
-    if (fcs_absf(lon) > STICK_DB) {
-        ap_drop(p0, (uint16_t)(AP_SPD | AP_NAV | AP_HOVER | AP_AUTO_TO | AP_AUTO_LAND));
+    if (p0->cond.lon_out) {
+        ap_drop(p0, (uint16_t)(AP_SPD | AP_NAV | AP_HOVER | AP_AUTO_TO | AP_AUTO_LAND | AP_FMS));
     }
-    if ((fcs_absf(lat) > STICK_DB) || (fcs_absf(ped) > STICK_DB)) {
-        ap_drop(p0, (uint16_t)(AP_HDG | AP_NAV | AP_HOVER));
+    if (p0->cond.lat_out || p0->cond.ped_out) {
+        ap_drop(p0, (uint16_t)(AP_HDG | AP_NAV | AP_HOVER | AP_FMS));
     }
     if (p0->guid.law != LAW_NORMAL) {
         ap_drop(p0, 0xFFFFu);

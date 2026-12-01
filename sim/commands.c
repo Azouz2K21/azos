@@ -7,7 +7,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "actuator_params.h"
+#include "buses.h"
 #include "commands.h"
+#include "drivetrain_params.h"
+#include "mission.h"
 
 #define PI 3.14159265358979323846
 #define N_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
@@ -18,13 +22,16 @@ const char *const sim_lane_fault_names[4] = { "none", "halt", "hardover", "babbl
 const char *const sim_env_presets[] = { "calm", "breezy", "gusty", "storm", "hot_high", "fog", "night", "cold", NULL };
 
 static const char *const k_buttons[] = { "ap_alt", "ap_hdg", "ap_spd", "ap_nav", "hover", "auto_to",
-                                         "auto_land", "ap_off", "fcc_reset", "ibit", "mw_ack", "mc_ack" };
+                                         "auto_land", "ap_off", "fcc_reset", "ibit", "mw_ack", "mc_ack",
+                                         "fms" };
 
 /** Failures picked by "fault random": the emergencies a crew trains for. */
 static const char *const k_random_faults[] = {
     "fault eng 1 flameout", "fault eng 2 flameout", "fault eng 1 blowout", "fault hyd 1 fail",
     "fault hyd 2 fail",     "fault tr drive",       "fault lane B hardover", "fault ahrs A drift",
     "fault air C freeze",   "fault gnss B bias",    "fault act tail slow",  "fault radalt A invalid",
+    "fault fuel 1 starve",  "fault fuel 2 pump",    "fault oil mgb loss",   "fault chip mgb on",
+    "fault oil 2 leak",     "fault vib tr on",
 };
 
 static double clampd(double v, double lo, double hi)
@@ -64,6 +71,103 @@ double sim_density_altitude(double sigma)
 
 /* ---- Faults ----------------------------------------------------------------------------------- */
 
+/**
+ * Drive-train, oil and fuel failures (drivetrain.h):
+ * `fault fuel 1|2 pump|xfer|filter|starve|none`, `fault fuel main leak [kg/h]|none`,
+ * `fault oil 1|2 leak|hot|none`, `fault oil mgb loss|none`, `fault chip eng1|eng2|mgb|tgb on|none`,
+ * `fault freewheel 1|2 slip|none`, `fault vib mr|tr on|none`.
+ * Returns -1 when the command is not one of these, 0 when it is malformed, 1 when done.
+ */
+static int cmd_fault_drivetrain(world_t *w, char **tok, int n)
+{
+    dt_faults_t *f = &w->dt.f;
+    const char *sys = tok[1], *unit = tok[2], *mode = tok[3];
+    bool none = strcmp(mode, "none") == 0;
+    int e = (unit[0] >= '1' && unit[0] <= '2' && unit[1] == '\0') ? unit[0] - '1' : -1;
+    double v = DT_LEAK_DEFAULT_KGH;
+    if (strcmp(sys, "fuel") == 0) {
+        if (strcmp(unit, "main") == 0) {
+            if (!none && (strcmp(mode, "leak") != 0 || n > 5 || (n == 5 && !num(tok[4], &v)))) return 0;
+            if (none && n != 4) return 0;
+            f->leak_kgh = none ? 0.0 : clampd(v, 0.0, DT_LEAK_MAX_KGH);
+        } else {
+            if (e < 0 || n != 4) return 0;
+            if (none) {
+                f->boost_fail[e] = f->xfer_fail[e] = f->filter_clog[e] = f->starve[e] = false;
+                w->dt.clog[e] = 0.0;
+            } else if (strcmp(mode, "pump") == 0) f->boost_fail[e] = true;
+            else if (strcmp(mode, "xfer") == 0) f->xfer_fail[e] = true;
+            else if (strcmp(mode, "filter") == 0) f->filter_clog[e] = true;
+            else if (strcmp(mode, "starve") == 0) f->starve[e] = true;
+            else return 0;
+        }
+    } else if (strcmp(sys, "oil") == 0) {
+        if (n != 4) return 0;
+        if (strcmp(unit, "mgb") == 0) {
+            if (!none && strcmp(mode, "loss") != 0) return 0;
+            f->mgb_oil_loss = !none;
+            if (none) {
+                w->dt.mgb_pump_failed = false;
+                w->dt.mgb_failed = false;
+            }
+        } else {
+            if (e < 0) return 0;
+            if (none) {
+                f->oil_leak[e] = f->oil_hot[e] = false;
+                w->dt.oil_qty[e] = DT_OIL_QTY_FULL_L;
+                w->dt.dry_t[e] = 0.0;
+                w->dt.seized[e] = false;
+            } else if (strcmp(mode, "leak") == 0) f->oil_leak[e] = true;
+            else if (strcmp(mode, "hot") == 0) f->oil_hot[e] = true;
+            else return 0;
+        }
+    } else if (strcmp(sys, "chip") == 0) {
+        bool on = strcmp(mode, "on") == 0;
+        if (n != 4 || (!on && !none)) return 0;
+        if (strcmp(unit, "eng1") == 0 || strcmp(unit, "eng2") == 0) {
+            int k = unit[3] - '1';
+            f->chip_eng[k] = on;
+            if (none) {
+                w->dt.eng_distress[k] = 0.0;
+                w->dt.bearing_failed[k] = false;
+            }
+        } else if (strcmp(unit, "mgb") == 0) {
+            f->chip_mgb = on;
+            if (none) w->dt.mgb_distress = 0.0;
+        } else if (strcmp(unit, "tgb") == 0) {
+            f->chip_tgb = on;
+            if (none) {
+                w->dt.tgb_distress = 0.0;
+                w->dt.tgb_failed = false;
+            }
+        } else {
+            return 0;
+        }
+    } else if (strcmp(sys, "freewheel") == 0) {
+        if (e < 0 || n != 4 || (!none && strcmp(mode, "slip") != 0)) return 0;
+        f->freewheel[e] = !none;
+    } else if (strcmp(sys, "vib") == 0) {
+        bool on = strcmp(mode, "on") == 0;
+        if (n != 4 || (!on && !none)) return 0;
+        if (strcmp(unit, "mr") == 0) {
+            f->vib_mr = on;
+        } else if (strcmp(unit, "tr") == 0) {
+            f->vib_tr = on;
+            if (none) {
+                w->dt.tr_shaft_t = 0.0;
+                w->dt.tr_shaft_failed = false;
+            }
+        } else {
+            return 0;
+        }
+    } else {
+        return -1;
+    }
+    world_event(w, none ? "INFO" : "WARN", "Injected: %s %s %s%s%s", sys, unit, mode, (n == 5) ? " " : "",
+                (n == 5) ? tok[4] : "");
+    return 1;
+}
+
 static bool cmd_fault(world_t *w, char **tok, int n)
 {
     double v = 0.0;
@@ -78,7 +182,11 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         memset(w->eng_hungstart, 0, sizeof(w->eng_hungstart));
         memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
         memset(w->act_fault, 0, sizeof(w->act_fault));
+        act_faults_clear(&w->acts);
         w->tr_drive_fail = false;
+        buses_fault_clear(&w->bus);
+        drivetrain_clear_faults(&w->dt);
+        sensors_fault_clear(w);
         world_event(w, "INFO", "All injected faults removed");
         return true;
     }
@@ -96,7 +204,31 @@ static bool cmd_fault(world_t *w, char **tok, int n)
                     w->tr_drive_fail ? "drive failure" : "drive restored");
         return true;
     }
+    {
+        bool ok = false;
+        if (n >= 2 && sensors_fault(w, tok, n, &ok)) return ok; /* raw-sensor faults (sim/sensors.c) */
+    }
     if (n < 4) return false;
+    {
+        int r = cmd_fault_drivetrain(w, tok, n);
+        if (r >= 0) return r > 0;
+    }
+    if (strcmp(tok[1], "os") == 0) {
+        /* AZOS faults for the CBIT and fault-log views: an unexpected trap, or one processor
+           known-answer check forced to fail (both end in a module reset and a reboot). */
+        int l = lane_of(tok[2]);
+        sim_lane_t *L = (l >= 0) ? &w->lane[l] : NULL;
+        if (L == NULL || n > 5) return false;
+        if (strcmp(tok[3], "trap") == 0 && n == 4) {
+            azos_port_host_trap(&L->host);
+        } else if (strcmp(tok[3], "cpu") == 0) {
+            if (azos_cbit_cpu_inject(&L->os, (azos_u8)((n == 5) ? atoi(tok[4]) : 1)) != AZOS_OK) return false;
+        } else {
+            return false;
+        }
+        world_event(w, "WARN", "Injected: lane %c AZOS %s", 'A' + l, tok[3]);
+        return true;
+    }
     if (strcmp(tok[1], "lane") == 0) {
         int l = lane_of(tok[2]);
         int m = find(sim_lane_fault_names, 4, tok[3]);
@@ -134,12 +266,60 @@ static bool cmd_fault(world_t *w, char **tok, int n)
     }
     if (strcmp(tok[1], "act") == 0) {
         int a = find(sim_act_names, HELI_ACTS, tok[2]);
+        act_unit_t *u;
         if (a < 0 || n != 4) return false;
-        if (strcmp(tok[3], "none") == 0) w->act_fault[a] = 0;
-        else if (strcmp(tok[3], "jam") == 0) w->act_fault[a] = 1;
-        else if (strcmp(tok[3], "slow") == 0) w->act_fault[a] = 2;
-        else return false;
+        u = &w->acts.u[a];
+        if (strcmp(tok[3], "none") == 0) {
+            w->act_fault[a] = 0;
+            u->f_spool_jam = false;
+            u->spool_jammed = false;
+            u->xsec = 0.0;
+            u->f_bypass[0] = u->f_bypass[1] = false;
+        } else if (strcmp(tok[3], "jam") == 0) {
+            w->act_fault[a] = 1;
+        } else if (strcmp(tok[3], "slow") == 0) {
+            w->act_fault[a] = 2;
+        } else if (u->kind == ACT_KIND_EHSA && strcmp(tok[3], "spool") == 0) {
+            u->f_spool_jam = true;
+        } else if (u->kind == ACT_KIND_EHSA && strcmp(tok[3], "bypass1") == 0) {
+            u->f_bypass[0] = true;
+        } else if (u->kind == ACT_KIND_EHSA && strcmp(tok[3], "bypass2") == 0) {
+            u->f_bypass[1] = true;
+        } else {
+            return false;
+        }
         world_event(w, strcmp(tok[3], "none") ? "WARN" : "INFO", "Injected: actuator %s %s", tok[2], tok[3]);
+        return true;
+    }
+    if (strcmp(tok[1], "mce") == 0) {
+        /* fault mce <act> <lane> <failure|none> [value] */
+        int a = find(sim_act_names, HELI_ACTS, tok[2]);
+        int l = (n >= 4) ? lane_of(tok[3]) : -1;
+        int f = (n >= 5) ? find(act_mce_fault_names, MCE_F_COUNT, tok[4]) : -1;
+        act_unit_t *u;
+        mce_fault_t *cf;
+        if (a < 0 || l < 0 || n < 5 || n > 6) return false;
+        if (n == 6 && !num(tok[5], &v)) return false;
+        u = &w->acts.u[a];
+        cf = &u->cf[l];
+        if (strcmp(tok[4], "none") == 0) {
+            bool was_halted = cf->on[MCE_F_HALT];
+            memset(cf, 0, sizeof(*cf));
+            if (was_halted && u->ch[l].powered) {
+                mce_power_up(&u->ch[l]); /* the processor restarts */
+            }
+        } else if (f < 0 || (n == 6 && f != MCE_F_ISENSE && f != MCE_F_OVERTEMP)) {
+            return false;
+        } else {
+            cf->on[f] = true;
+            if (f == MCE_F_ISENSE) {
+                cf->isense_bias = (n == 6) ? v : (u->kind == ACT_KIND_EMA ? ACT_FLT_EMA_ISENSE_BIAS : ACT_FLT_DDV_ISENSE_BIAS);
+            } else if (f == MCE_F_OVERTEMP) {
+                cf->overtemp_rate = (n == 6) ? v : ACT_FLT_OVERTEMP_RATE;
+            }
+        }
+        world_event(w, strcmp(tok[4], "none") ? "WARN" : "INFO", "Injected: MCE %s channel %c %s%s%s", tok[2],
+                    'A' + l, tok[4], n == 6 ? " " : "", n == 6 ? tok[5] : "");
         return true;
     }
     for (k = 0; k < SF_COUNT; k++) {
@@ -296,7 +476,105 @@ static bool cmd_env(world_t *w, char **tok, int n)
     }
     if (strcmp(tok[1], "reset") == 0 && n == 2) {
         env_reset(w);
+        drivetrain_set_load(&w->dt, DT_FUEL_DEFAULT_KG, false); /* full tanks at the next start */
         world_event(w, "INFO", "Weather reset: ISA, calm, clear");
+        return true;
+    }
+    if (strcmp(tok[1], "fuel") == 0 && n == 3 && num(tok[2], &a)) {
+        drivetrain_set_load(&w->dt, a, true);
+        world_event(w, "INFO", "Fuel on board %.0f kg (also at the next start)", w->dt.load_kg);
+        return true;
+    }
+    return false;
+}
+
+/* ---- Geo-reference and terrain ---------------------------------------------------------------- */
+
+/** Load a terrain grid made for the present origin; false (and a WARN event) when it cannot. */
+static bool terrain_from_file(world_t *w, const char *path)
+{
+    char err[256];
+    terrain_t t;
+    terrain_init(&t);
+    if (!terrain_load(&t, path, w->geo_elev, err, sizeof(err))) {
+        world_event(w, "WARN", "Terrain not loaded: %s", err);
+        return false;
+    }
+    if (fabs(t.lat - w->geo_lat) > TERRAIN_ORIGIN_TOL_DEG || fabs(t.lon - w->geo_lon) > TERRAIN_ORIGIN_TOL_DEG) {
+        world_event(w, "WARN", "Terrain not loaded: %s was made for %.5f %.5f, the origin is %.5f %.5f", path, t.lat,
+                    t.lon, w->geo_lat, w->geo_lon);
+        terrain_free(&t);
+        return false;
+    }
+    terrain_free(&w->terrain);
+    w->terrain = t; /* takes the grid */
+    w->off_grid = false;
+    world_event(w, "INFO", "Terrain: %d x %d points at %.0f m (%.1f x %.1f km), %.0f to %.0f m above the origin",
+                t.nx, t.ny, t.spacing, (t.nx - 1) * t.spacing / 1000.0, (t.ny - 1) * t.spacing / 1000.0, t.h_min,
+                t.h_max);
+    return true;
+}
+
+static bool cmd_geo(world_t *w, char **tok, int n)
+{
+    double lat, lon, elev;
+    if (n >= 5 && strcmp(tok[1], "origin") == 0 && num(tok[2], &lat) && num(tok[3], &lon) && num(tok[4], &elev)) {
+        char name[sizeof(w->geo_name)] = "";
+        char path[400];
+        int i, skipped = 0;
+        terrain_find_t found;
+        if (fabs(lat) > GEO_MAX_LAT_DEG || fabs(lon) > GEO_MAX_LON_DEG || elev < GEO_MIN_ELEV_M || elev > GEO_MAX_ELEV_M) {
+            world_event(w, "WARN", "Origin refused: %s %s %s is outside lat +-%.0f, lon +-%.0f, elevation %.0f..%.0f m",
+                        tok[2], tok[3], tok[4], GEO_MAX_LAT_DEG, GEO_MAX_LON_DEG, GEO_MIN_ELEV_M, GEO_MAX_ELEV_M);
+            return false;
+        }
+        for (i = 5; i < n; i++) {
+            if (strlen(name) + strlen(tok[i]) + 2u > sizeof(name)) break;
+            if (i > 5) strcat(name, " ");
+            strcat(name, tok[i]);
+        }
+        w->geo_lat = lat;
+        w->geo_lon = lon;
+        w->geo_elev = elev;
+        snprintf(w->geo_name, sizeof(w->geo_name), "%s", name);
+        w->env.elev = clampd(elev, GEO_ENV_ELEV_MIN_M, GEO_ENV_ELEV_MAX_M);
+        if (w->env.elev != elev) {
+            world_event(w, "WARN", "Field elevation for the atmosphere limited to %.0f m", w->env.elev);
+        }
+        terrain_free(&w->terrain);
+        w->off_grid = false;
+        sim_scenario_clear(w);
+        world_event(w, "INFO", "Origin %s%s%.5f %.5f, elevation %.0f m", name, name[0] ? ": " : "", lat, lon, elev);
+        found = terrain_find(w->terrain_dir, lat, lon, path, sizeof(path), &skipped);
+        if (skipped > 0) {
+            world_event(w, "WARN", "Terrain folder %s: %d grid file(s) unreadable or corrupt, skipped", w->terrain_dir,
+                        skipped);
+        }
+        if (found == TERRAIN_FOUND) {
+            (void)terrain_from_file(w, path);
+        } else if (found == TERRAIN_NO_FOLDER) {
+            world_event(w, "INFO", "Terrain folder %s not found: flat ground (tools/build_terrain.py makes grids)",
+                        w->terrain_dir[0] ? w->terrain_dir : "(none set)");
+        } else {
+            world_event(w, "INFO", "No terrain grid for this origin in %s: flat ground (tools/build_terrain.py makes one)",
+                        w->terrain_dir);
+        }
+        world_reset(w, HELI_RESET_GROUND);
+        return true;
+    }
+    if (n == 3 && strcmp(tok[1], "terrain") == 0) {
+        bool on_ground = w->heli.wow || w->heli.crashed;
+        if (strcmp(tok[2], "off") == 0) {
+            terrain_free(&w->terrain);
+            w->off_grid = false;
+            world_event(w, "INFO", "Terrain off: flat ground");
+        } else if (!terrain_from_file(w, tok[2])) {
+            return false;
+        }
+        if (on_ground) {
+            sim_scenario_clear(w);
+            world_reset(w, HELI_RESET_GROUND); /* back on the skids, on the new ground */
+        }
         return true;
     }
     return false;
@@ -354,6 +632,7 @@ bool sim_scenario_run(world_t *w, const scenario_t *s)
     int i;
     sim_scenario_clear(w);
     env_reset(w);
+    drivetrain_set_load(&w->dt, DT_FUEL_DEFAULT_KG, false); /* full tanks unless "env fuel" */
     (void)sim_command(w, "fault clear");
     for (i = 0; i < s->n_env; i++) {
         if (!sim_command(w, s->env[i])) {
@@ -467,8 +746,34 @@ bool sim_command(world_t *w, const char *text)
     if (strcmp(tok[0], "fault") == 0) {
         return cmd_fault(w, tok, n);
     }
+    if (strcmp(tok[0], "route") == 0) {
+        return sim_mission_command(w, tok, n);
+    }
     if (strcmp(tok[0], "env") == 0) {
         return cmd_env(w, tok, n);
+    }
+    if (strcmp(tok[0], "noise") == 0) {
+        if (n == 2 && strcmp(tok[1], "seed") != 0) {
+            if (!sensors_set_level(w, tok[1])) return false;
+            world_event(w, "INFO", "Sensor noise %s", tok[1]);
+            return true;
+        }
+        if (n == 3 && strcmp(tok[1], "seed") == 0 && num(tok[2], &a) && a >= 0.0 && a <= 4294967295.0) {
+            sensors_set_seed(w, (uint32_t)a);
+            world_event(w, "INFO", "Sensor noise seed %u (takes effect at the next start)", (unsigned)a);
+            return true;
+        }
+        if (n == 3 && num(tok[2], &a) && sensors_set_scale(w, tok[1], a)) {
+            world_event(w, "INFO", "Sensor noise %s x%g", tok[1], a);
+            return true;
+        }
+        return false;
+    }
+    if (strcmp(tok[0], "bus") == 0) {
+        return buses_command(w, tok, n);
+    }
+    if (strcmp(tok[0], "geo") == 0 && n >= 2) {
+        return cmd_geo(w, tok, n);
     }
     if (strcmp(tok[0], "at") == 0) {
         return cmd_at(w, tok, n);

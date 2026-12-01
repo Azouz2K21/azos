@@ -8,7 +8,7 @@
 
 | Item | Value |
 |---|---|
-| Software | AZOS kernel `1.0.0` (`AZOS_VERSION`, unchanged since release 1.0.0), flight control software `AZOS-FCS 1.1.0` (`FCS_VERSION`) |
+| Software | AZOS kernel `1.1.0` (`AZOS_VERSION`; `1.0.0` in release 1.1.0), configuration format 2 (`AZOS_CONFIG_FORMAT`), flight control software `AZOS-FCS 1.1.0` (`FCS_VERSION`) |
 | Baseline | release 1.1.0: annotated tag `v1.1.0` on `main`, the merge of `release/1.1.0` (from `develop`). Previous baseline: tag `v1.0.0`. |
 | Full file list with content hashes | `git ls-files -s` at the baseline commit |
 
@@ -18,11 +18,12 @@
 
 | Item | Path | Files |
 |---|---|---|
-| Kernel interface | `kernel/include/azos/azos.h`, `azos_limits.h` | 2 |
-| Kernel implementation | `kernel/src/azos_core.c`, `azos_hm.c`, `azos_integrity.c`, `azos_partition.c`, `azos_ports.c`, `azos_internal.h` | 6 |
-| Host processor port | `ports/host/azos_port_host.c`, `azos_port_host.h` | 2 |
+| Kernel interface | `kernel/include/azos/azos.h`, `azos_limits.h`, `azos_types.h` (project types), `azos_faults.h` (fault catalogue), `azos_files.h` (file table) | 5 |
+| Kernel implementation | `kernel/src/azos_core.c`, `azos_hm.c`, `azos_integrity.c`, `azos_partition.c`, `azos_ports.c`, `azos_schedule.c`, `azos_memory.c`, `azos_faults.c`, `azos_cbit.c`, `azos_internal.h` | 10 |
+| Host processor port | `ports/host/azos_port_host.c`, `azos_port_host.h`, `azos_port_types.h` | 3 |
 | HAL interface | `hal/include/hal.h` | 1 |
-| SITL HAL | `hal/sitl/hal_sitl.c`, `hal_sitl.h` | 2 |
+| SITL HAL | `hal/sitl/hal_sitl.c`, `hal_sitl.h`, `hal_sitl_bus.c`, `hal_sitl_bus.h` | 4 |
+| Avionics bus drivers | `hal/drivers/a429.c`, `a429.h`, `bus_icd.c`, `bus_icd.h`, `bus_params.h`, `can.c`, `can.h`, `crc.c`, `crc.h`, `e2e.c`, `e2e.h`, `hdlc.c`, `hdlc.h`, `i2c.c`, `i2c.h`, `spi.c`, `spi.h` | 17 |
 | Flight software headers | `apps/fcs/include/fcs_internal.h`, `fcs_lane.h`, `fcs_types.h`, `fcs_util.h` | 4 |
 | Flight software | `apps/fcs/src/fcs_bit.c`, `fcs_control.c`, `fcs_engine.c`, `fcs_guidance.c`, `fcs_health.c`, `fcs_io.c`, `fcs_lane.c`, `fcs_maint.c`, `fcs_modes.c`, `fcs_nav.c`, `fcs_p0_io.c`, `fcs_util.c`, `fcs_vote.c` | 13 |
 | Control-law implementations | `apps/fcs/lanes/claw_a.c`, `claw_b.c`, `claw_c.c` | 3 |
@@ -38,7 +39,7 @@ reported by the maintenance `params` command.
 | Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `sitl`, `coverage`, `trace`, `clean`) |
 | Continuous integration | `.github/workflows/ci.yml` |
 | Unit test framework | `tests/ut.c`, `tests/ut.h` |
-| Unit tests | `tests/unit/main.c`, `tests/unit/test_azos.c`, `tests/unit/test_fcs.c` |
+| Unit tests | `tests/unit/main.c`, `tests/unit/test_act.c`, `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c`, `tests/unit/test_buses.c`, `tests/unit/test_cigi.c`, `tests/unit/test_cue.c`, `tests/unit/test_drivetrain.c`, `tests/unit/test_fcs.c`, `tests/unit/test_fms.c`, `tests/unit/test_noise.c`, `tests/unit/test_pad.c`, `tests/unit/test_terrain.c` |
 | Trace tool | `tools/trace.py` |
 | Doxygen configuration | `Doxyfile` |
 | Repository settings | `.gitignore`, `.gitattributes` (line endings), `LICENSE`, `README.md` |
@@ -54,10 +55,12 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 
 | Item | Contents |
 |---|---|
-| `sim/` | helicopter model (`heli.c`), simulation backplane with the three lanes, fault injection and NVM (`world.c`), WebSocket server (`server.c`), real-time simulator `azos_sitl` (`sitl_main.c`) |
+| `sim/` | helicopter model (`heli.c`), simulation backplane with the three lanes, fault injection and NVM (`world.c`), WebSocket server (`server.c`), OS view messages (`os_json.c`), real-time simulator `azos_sitl` (`sitl_main.c`) |
 | `tests/scenarios/` | closed-loop scenario tests, run by `make test` |
-| `groundstation/` | browser ground station (test equipment); `groundstation/vendor/` holds three.js under its MIT licence |
+| `groundstation/` | browser ground station (test equipment; `js/os.js` is the OS tab, `js/buses.js` the BUS tab); `groundstation/vendor/` holds three.js under its MIT licence |
+| `sim/devices/` | avionics bus device models, fault injection and bus monitor (`buses.c`, `dev_a429.c`, `dev_can.c`, `dev_ccdl.c`, `dev_spi.c`, `dev_i2c.c`, `busmon.c`, `bus_types.h`, `dev_params.h`) |
 | `docs/icd/ground-station-protocol.md` | protocol between `azos_sitl` and the ground station |
+| `docs/icd/avionics-buses.md` | interface control document of the avionics buses (every message between a lane and its sensors, actuators, engines, board devices and the other lanes) |
 | `tools/mock_gs_server.py` | stand-in for `azos_sitl` when testing the ground station |
 | `run.bat`, `run.sh` | build and start the simulator |
 
@@ -78,6 +81,21 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 | #15 | Rotor speed governor: bumpless FLY entry, run-up reference ramp, rate damping | HLR-FCS-053 changed |
 | #16 | Build: `sim/sitl_main.c` rebuilt when a header changes | none (build procedure) |
 | #17 | README pictures | none |
+
+### 2.7 Changes on `feature/os-features` (kernel 1.1.0, not yet in a baseline)
+
+| Change | Requirements |
+|---|---|
+| Module schedules (ARINC 653 Part 2): up to four schedules with their own process, slack and window selection, changed at a major-frame boundary by an authorised partition | HLR-AZOS-030 to 032 new |
+| Memory regions per partition, buffer checks in every port service, memory fault entry, MPU hook | HLR-AZOS-035 to 038 new |
+| Stack monitoring per release; partition processor time; process minimum, maximum and average times | HLR-AZOS-040, 046 new |
+| Identification (kernel version, configuration part number and format, configuration and image CRCs) | HLR-AZOS-050 new |
+| Project types and byte-order helpers | HLR-AZOS-053, 054 new |
+| Central fault log: 8-field records with CRC-16, active-fault table, overflow, NVM copy, fault catalogue and file table; health-monitor errors routed through it | HLR-AZOS-055 to 059 new |
+| Continuous BIT in slack time: RAM (March C-), code and configuration CRC-32, processor known answers, timer cross-check, watchdog window, stacks and guard words, traps | HLR-AZOS-041 to 045, 047, 048 new |
+| Host port models of the new processor services | HLR-AZOS-052 new |
+| Lane configuration: CBIT on, module identity, fault authority for P2, kernel fault log in NVM at offset 6400 | LLR-FCS-LAN-403 changed |
+| OS tab in the ground station, `os_config` message and `os` status block, `fault os` command | none (test equipment) |
 
 ## 3 Executable object code
 

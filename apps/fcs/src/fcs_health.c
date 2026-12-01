@@ -5,6 +5,7 @@
  */
 #include <string.h>
 
+#include "fcs_drivetrain.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
@@ -181,13 +182,46 @@ static void os_events(fcs_lane_t *l)
 }
 
 /**
+ * @brief Record the flight-management faults reported by P0.
+ *
+ * @llr LLR-FCS-HLT-201 fms_faults shall set or clear each flight-management fault (FLT_FMS_*)
+ *      from the matching bit of the FMS fault word in the FCS status, with its detail.
+ * @trace HLR-FCS-132, HLR-FCS-061
+ */
+static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
+{
+    const uint8_t *d = m->detail;
+    uint16_t a = m->active;
+    fcs_fault_set(p2, FLT_FMS_ROUTE_CRC, d[FMS_FLT_ROUTE_CRC], (a & (1u << FMS_FLT_ROUTE_CRC)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_COUNT, d[FMS_FLT_ROUTE_COUNT], (a & (1u << FMS_FLT_ROUTE_COUNT)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_VALUE, d[FMS_FLT_ROUTE_VALUE], (a & (1u << FMS_FLT_ROUTE_VALUE)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_TYPE, d[FMS_FLT_ROUTE_TYPE], (a & (1u << FMS_FLT_ROUTE_TYPE)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_LAND, d[FMS_FLT_ROUTE_LAND], (a & (1u << FMS_FLT_ROUTE_LAND)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_LEG, d[FMS_FLT_ROUTE_LEG], (a & (1u << FMS_FLT_ROUTE_LEG)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_FINAL, d[FMS_FLT_ROUTE_FINAL], (a & (1u << FMS_FLT_ROUTE_FINAL)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ROUTE_MISMATCH, d[FMS_FLT_ROUTE_MISMATCH],
+                  (a & (1u << FMS_FLT_ROUTE_MISMATCH)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_SEQUENCE, d[FMS_FLT_SEQUENCE], (a & (1u << FMS_FLT_SEQUENCE)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_UNSTABLE, d[FMS_FLT_UNSTABLE], (a & (1u << FMS_FLT_UNSTABLE)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_GA_LIMIT, d[FMS_FLT_GA_LIMIT], (a & (1u << FMS_FLT_GA_LIMIT)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_BANK_LIMIT, d[FMS_FLT_BANK_LIMIT], (a & (1u << FMS_FLT_BANK_LIMIT)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_PATH_LIMIT, d[FMS_FLT_PATH_LIMIT], (a & (1u << FMS_FLT_PATH_LIMIT)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_NAV_LOST, d[FMS_FLT_NAV_LOST], (a & (1u << FMS_FLT_NAV_LOST)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_NAV_RANGE, d[FMS_FLT_NAV_RANGE], (a & (1u << FMS_FLT_NAV_RANGE)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ELEV, d[FMS_FLT_ELEV], (a & (1u << FMS_FLT_ELEV)) != 0u);
+}
+
+/**
  * @brief Continuous BIT process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-HLT-008 CBIT shall read the engine status port and, with FCS status available,
- *      set the sensor faults (latched miscompare or reported invalid, per group and lane), the
+ *      set the sensor faults (latched miscompare, per group and lane), the
  *      input faults (latched input miscompare, per input and lane), the
  *      CCDL link faults (triplex only), the voted-out lane faults, and this lane's wrap-around
  *      and miscompare faults.
+ * @llr LLR-FCS-HLT-101 With FCS status available, CBIT shall set FLT_SENSOR_INVALID per group
+ *      and lane while the status reports the lane's group invalid for its persistence time, and
+ *      report the conditioning and navigation detections with fcs_cond_cbit.
  * @llr LLR-FCS-HLT-009 With servo positions valid, a lane engaged, hydraulic pressure available
  *      and neither rigging nor IBIT active, a servo tracking error above ACT_TRACK_ERR for 0.5 s
  *      shall set the actuator fault of that servo.
@@ -200,7 +234,14 @@ static void os_events(fcs_lane_t *l)
  * @llr LLR-FCS-HLT-013 With engine status available, the engine failure, start abort,
  *      over-temperature, over-torque and N1 exceedance indications shall set the matching
  *      engine faults.
- * @trace HLR-FCS-061, HLR-FCS-063
+ * @llr LLR-FCS-HLT-021 With FCS status available, the tactile cue fault bits CUE_FLT_WRITE,
+ *      CUE_FLT_ENG and CUE_FLT_NAV shall set the faults FLT_CUE_WRITE, FLT_CUE_ENG_DATA and
+ *      FLT_CUE_NAV_DATA of this lane.
+ * @llr LLR-FCS-HLT-502 With engine status available, CBIT shall report the drive-train, engine
+ *      oil and fuel detections as faults (LLR-FCS-HLT-501).
+ * @llr LLR-FCS-HLT-601 With FCS status available, CBIT shall set the actuator and MCE channel
+ *      faults of fcs_act_cbit.
+ * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -219,8 +260,9 @@ void fcs_proc_cbit(void *arg)
         for (g = 0u; g < (uint8_t)SG_COUNT; g++) {
             for (j = 0u; j < HAL_LANES; j++) {
                 uint8_t bit = (uint8_t)(1u << j);
-                bool bad = ((s->sens_failed[g] & bit) != 0u) || ((s->sens_invalid[g] & bit) != 0u);
-                fcs_fault_set(p2, FLT_SENSOR, (uint8_t)((g * 16u) + j), bad);
+                fcs_fault_set(p2, FLT_SENSOR, (uint8_t)((g * 16u) + j), (s->sens_failed[g] & bit) != 0u);
+                fcs_fault_set(p2, FLT_SENSOR_INVALID, (uint8_t)((g * 16u) + j),
+                              (s->sens_invalid[g] & bit) != 0u);
             }
         }
         for (g = 0u; g < (uint8_t)IN_COUNT; g++) {
@@ -238,6 +280,7 @@ void fcs_proc_cbit(void *arg)
         }
         fcs_fault_set(p2, FLT_LANE_WRAP, l->lane, s->own_wrap_fault);
         fcs_fault_set(p2, FLT_LANE_MISCOMPARE, l->lane, s->own_miscompare);
+        fcs_cond_cbit(p2, s, l->lane);
         for (a = 0u; a < HAL_ACTS; a++) {
             bool watch = s->lvdt_ok && (s->engaged != 0u) && (hyd_max > HYD_LOW_BAR) &&
                          !p2->rig_active && !p2->ibit_drive;
@@ -251,6 +294,11 @@ void fcs_proc_cbit(void *arg)
         fcs_fault_set(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > NR_HIGH));
         fcs_fault_set(p2, FLT_LAW_DEGRADED, 0u, s->law == (uint8_t)LAW_DEGRADED);
         fcs_fault_set(p2, FLT_LAW_DIRECT, 0u, s->law == (uint8_t)LAW_DIRECT);
+        fcs_fault_set(p2, FLT_CUE_WRITE, l->lane, (s->cue_fault & CUE_FLT_WRITE) != 0u);
+        fcs_fault_set(p2, FLT_CUE_ENG_DATA, l->lane, (s->cue_fault & CUE_FLT_ENG) != 0u);
+        fcs_fault_set(p2, FLT_CUE_NAV_DATA, l->lane, (s->cue_fault & CUE_FLT_NAV) != 0u);
+        fcs_act_cbit(l);
+        fms_faults(p2, &s->fms);
     }
     if (p2->eng_ok) {
         for (j = 0u; j < HAL_ENGINES; j++) {
@@ -261,6 +309,7 @@ void fcs_proc_cbit(void *arg)
             fcs_fault_set(p2, FLT_ENG_N1_HIGH, j, p2->eng.n1_high[j]);
             fcs_fault_set(p2, FLT_ENG_FLAMEOUT, j, p2->eng.relight[j]);
         }
+        fcs_dt_report_faults(p2, &p2->eng.dt);
     }
 }
 
@@ -310,7 +359,10 @@ static bool eng_starting(uint8_t st)
  *      FCS status, the engine status and the active faults, with the conditions given in the
  *      CAS table of the SRS (HLR-FCS-072), and listed warnings first, then cautions, then
  *      advisories.
- * @trace HLR-FCS-072, HLR-FCS-073
+ * @llr LLR-FCS-CAS-601 The actuator alerts shall be set by fcs_act_cas.
+ * @llr LLR-FCS-CAS-503 The drive-train, engine oil and fuel alerts shall be evaluated last
+ *      (LLR-FCS-CAS-501, 502) from the engine status.
+ * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT])
 {
@@ -377,6 +429,8 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
     cond[CAS_AP_DISC] = p2->fcs_ok && s->ap_disc;
     cond[CAS_FCC_FAULT_LOGGED] = p2->fcs_ok && s->on_ground && !p2->maint && (p2->log_count > 0u) &&
                                  (p2->n_faults > 0u);
+    fcs_act_cas(l, cond);
+    fcs_dt_cas(&e->dt, p2->eng_ok, cond);
 }
 
 /**

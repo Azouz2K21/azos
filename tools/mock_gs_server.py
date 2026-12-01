@@ -102,6 +102,7 @@ def build_schema():
         add(g, "sim.eng%d_tot" % e, "degC")
         add(g, "sim.eng%d_tq" % e, "%")
         add(g, "sim.eng%d_running" % e)
+        add(g, "sim.eng%d_starter" % e)
     g = "Actuators (truth)"
     add(g, "sim.act_fwd sim.act_left sim.act_right sim.act_tail")
     add(g, "sim.coll_deg sim.lon_deg sim.lat_deg sim.tr_deg", "deg")
@@ -731,6 +732,7 @@ class MockSim:
             d["sim.eng%d_tot" % e.idx] = e.tot
             d["sim.eng%d_tq" % e.idx] = e.tq
             d["sim.eng%d_running" % e.idx] = 1.0 if e.state in ("IDLE", "FLY", "OEI") or (e.state == "ACCEL" and e.n1 > 40) else 0.0
+            d["sim.eng%d_starter" % e.idx] = 1.0 if e.state in ("CRANK", "LIGHTOFF", "MOTOR") else 0.0
             d["fcs.eng%d_state" % e.idx] = ENG_STATES.index(e.state)
             d["fcs.eng%d_wf" % e.idx] = (e.n1 * 1.6 + e.tq * 0.9) if e.n1 > 5 else 0.0
         voted = self.servos()

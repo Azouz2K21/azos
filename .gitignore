@@ -26,5 +26,10 @@
 Thumbs.db
 __pycache__/
 
-# Local secrets (Google Map Tiles key for the Unreal IG): never commit
+# Real world: terrain grids fetched by tools/build_terrain.py, and the ground station's local
+# settings (a Google Map Tiles API key must never be committed)
+/terrain_cache/
 /groundstation/local_config.json
+
+# Third-party downloads (tools/get_sdl3.sh)
+/third_party/

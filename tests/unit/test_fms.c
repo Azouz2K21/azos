@@ -1,0 +1,690 @@
+/**
+ * @file test_fms.c
+ * @brief Unit tests of the flight-management system (apps/fcs/src/fcs_fms.c): route CRC and
+ *        validation, cross-lane agreement, leg geometry, L1 guidance, turn planning, the
+ *        approach profiles, leg sequencing, the stabilised-approach gates, OEI and navigation
+ *        monitoring.
+ */
+#include <math.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "fcs_internal.h"
+#include "ut.h"
+
+void suite_fms(void);
+
+/* ---- Helpers --------------------------------------------------------------------------------- */
+
+static hal_route_t g_r;
+static fcs_fms_t g_f;
+static fcs_fms_in_t g_in;
+static fcs_fms_out_t g_out;
+
+/** Start a route: upload number, origin elevation. */
+static void r_begin(uint32_t id, float elev)
+{
+    memset(&g_r, 0, sizeof(g_r));
+    g_r.id = id;
+    g_r.elev = elev;
+}
+
+static void r_add(float n, float e, float alt, float spd, uint8_t type)
+{
+    hal_wpt_t *w = &g_r.wpt[g_r.n];
+    w->n = n;
+    w->e = e;
+    w->alt = alt;
+    w->spd = spd;
+    w->type = type;
+    g_r.n++;
+}
+
+static void r_seal(void)
+{
+    g_r.crc = fcs_fms_route_crc(&g_r);
+}
+
+/** A clean FMS and input: route g_r readable, no peers, airborne at the origin, 300 m, still. */
+static void fms_reset(void)
+{
+    memset(&g_f, 0, sizeof(g_f));
+    memset(&g_in, 0, sizeof(g_in));
+    g_in.route = &g_r;
+    g_in.route_rd = true;
+    g_in.nav_ok = true;
+    g_in.agl_ok = true;
+    g_in.alt = 300.0f;
+    g_in.agl = 300.0f;
+}
+
+static void put(float n, float e, float vn, float ve)
+{
+    g_in.pos_n = n;
+    g_in.pos_e = e;
+    g_in.vn = vn;
+    g_in.ve = ve;
+    g_in.fwd = hypotf(vn, ve) > 15.0f;
+}
+
+static void steps(int n)
+{
+    int i;
+    for (i = 0; i < n; i++) fcs_fms_step(&g_f, &g_in, &g_out);
+}
+
+/* Reference CRC-32 (IEEE 802.3, reflected) over a byte buffer. */
+static uint32_t ref_crc(const uint8_t *b, size_t n)
+{
+    uint32_t c = 0xFFFFFFFFu;
+    size_t i;
+    int k;
+    for (i = 0; i < n; i++) {
+        c ^= b[i];
+        for (k = 0; k < 8; k++) c = (c & 1u) ? ((c >> 1) ^ 0xEDB88320u) : (c >> 1);
+    }
+    return c ^ 0xFFFFFFFFu;
+}
+
+static size_t put_u32(uint8_t *b, size_t k, uint32_t v)
+{
+    b[k] = (uint8_t)v;
+    b[k + 1] = (uint8_t)(v >> 8);
+    b[k + 2] = (uint8_t)(v >> 16);
+    b[k + 3] = (uint8_t)(v >> 24);
+    return k + 4;
+}
+
+static size_t put_f32(uint8_t *b, size_t k, float f)
+{
+    uint32_t v;
+    memcpy(&v, &f, sizeof(v));
+    return put_u32(b, k, v);
+}
+
+/* ---- Route CRC and validation ------------------------------------------------------------------ */
+
+/* @verifies LLR-FCS-FMS-003 LLR-FCS-FMS-055 LLR-FCS-FMS-056 LLR-FCS-FMS-057 HLR-FCS-121 */
+static void t_fms_crc(void)
+{
+    uint8_t buf[512];
+    size_t k = 0;
+    uint8_t i;
+    uint32_t c0;
+    UT_EQ(ref_crc((const uint8_t *)"123456789", 9), 0xCBF43926u);
+    r_begin(0x01020304u, 12.5f);
+    r_add(100.0f, 2000.0f, 300.0f, 40.0f, HAL_WPT_FLYBY);
+    r_add(-1500.0f, 6000.0f, 300.0f, 50.0f, HAL_WPT_HOVER);
+    r_add(-4370.0f, 15287.0f, 3.0f, 30.0f, HAL_WPT_LAND);
+    k = put_u32(buf, k, g_r.id);
+    buf[k++] = g_r.n;
+    k = put_f32(buf, k, g_r.elev);
+    for (i = 0; i < g_r.n; i++) {
+        k = put_f32(buf, k, g_r.wpt[i].n);
+        k = put_f32(buf, k, g_r.wpt[i].e);
+        k = put_f32(buf, k, g_r.wpt[i].alt);
+        k = put_f32(buf, k, g_r.wpt[i].spd);
+        buf[k++] = g_r.wpt[i].type;
+    }
+    c0 = fcs_fms_route_crc(&g_r);
+    UT_EQ(c0, ref_crc(buf, k));
+    /* padding and unused waypoints do not count; every used field does */
+    g_r.pad[1] = 0x55u;
+    g_r.wpt[0].pad[2] = 0xAAu;
+    g_r.wpt[5].n = 123.0f;
+    UT_EQ(fcs_fms_route_crc(&g_r), c0);
+    g_r.wpt[2].type = HAL_WPT_HOVER;
+    UT_ASSERT(fcs_fms_route_crc(&g_r) != c0);
+    g_r.wpt[2].type = HAL_WPT_LAND;
+    g_r.wpt[1].spd = 50.5f;
+    UT_ASSERT(fcs_fms_route_crc(&g_r) != c0);
+    g_r.wpt[1].spd = 50.0f;
+    g_r.id++;
+    UT_ASSERT(fcs_fms_route_crc(&g_r) != c0);
+}
+
+/* @verifies LLR-FCS-FMS-004 HLR-FCS-121 */
+static void t_fms_check(void)
+{
+    uint8_t bad = 99u;
+    r_begin(7u, 10.0f);
+    r_add(0.0f, 2000.0f, 300.0f, 40.0f, HAL_WPT_FLYOVER);
+    r_add(2000.0f, 2000.0f, 300.0f, 40.0f, HAL_WPT_HOVER);
+    r_add(2000.0f, 6000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_OK);
+    UT_EQ(bad, 0);
+
+    g_r.crc ^= 1u;
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_CRC);
+    g_r.n = 0u;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_COUNT);
+    g_r.n = (uint8_t)(HAL_ROUTE_MAX + 1u);
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_COUNT);
+    UT_EQ(bad, HAL_ROUTE_MAX + 1u);
+    g_r.n = 3u;
+
+    g_r.wpt[1].e = NAN;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
+    UT_EQ(bad, 1);
+    g_r.wpt[1].e = 2000.0f;
+    g_r.wpt[2].spd = 2.0f;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
+    UT_EQ(bad, 2);
+    g_r.wpt[2].spd = 30.0f;
+    g_r.wpt[0].n = 250000.0f;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
+    UT_EQ(bad, 0);
+    g_r.wpt[0].n = 0.0f;
+    g_r.wpt[1].alt = 7000.0f;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
+    g_r.wpt[1].alt = 300.0f;
+
+    g_r.wpt[1].type = 4u;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_TYPE);
+    UT_EQ(bad, 1);
+    g_r.wpt[1].type = HAL_WPT_LAND;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_LAND);
+    UT_EQ(bad, 1);
+    g_r.wpt[1].type = HAL_WPT_HOVER;
+    g_r.wpt[2].type = HAL_WPT_FLYBY;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_LAND);
+    UT_EQ(bad, 2);
+    g_r.wpt[2].type = HAL_WPT_LAND;
+
+    g_r.wpt[1].n = 20.0f;
+    g_r.wpt[1].e = 2020.0f;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_LEG);
+    UT_EQ(bad, 1);
+    g_r.wpt[1].n = 2000.0f;
+    g_r.wpt[1].e = 5600.0f;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_FINAL);
+    UT_EQ(bad, 2);
+}
+
+/* @verifies LLR-FCS-FMS-005 HLR-FCS-121 */
+static void t_fms_load(void)
+{
+    r_begin(3u, 9.0f);
+    r_add(0.0f, 3000.0f, 300.0f, 50.0f, HAL_WPT_FLYBY);
+    r_add(4000.0f, 3000.0f, 300.0f, 50.0f, HAL_WPT_FLYBY);
+    r_add(4000.0f, 6000.0f, 3.0f, 30.0f, HAL_WPT_LAND);
+    r_seal();
+    memset(&g_f, 0, sizeof(g_f));
+    g_f.to = 2u;
+    g_f.ga = 2u;
+    fcs_fms_load(&g_f, &g_r);
+    UT_ASSERT(g_f.loaded);
+    UT_EQ(g_f.to, 0);
+    UT_EQ(g_f.ga, 0);
+    UT_EQ(g_f.phase, FMS_PREFLIGHT);
+    UT_NEAR(g_f.alt_msl[0], 309.0f, 1e-4);
+    UT_NEAR(g_f.alt_msl[2], 12.0f, 1e-4);
+    UT_NEAR(g_f.len[1], 4000.0f, 1e-3);
+    UT_NEAR(g_f.len[2], 3000.0f, 1e-3);
+    UT_NEAR(g_f.rem[0], 7000.0f, 1e-2);
+    UT_NEAR(g_f.rem[1], 3000.0f, 1e-2);
+    UT_NEAR(g_f.rem[2], 0.0f, 0.0);
+    UT_NEAR(g_f.ma_alt, 12.0f + FMS_MA_HGT, 1e-4);
+}
+
+/* ---- Guidance maths ---------------------------------------------------------------------------- */
+
+/* @verifies LLR-FCS-FMS-006 LLR-FCS-FMS-007 LLR-FCS-FMS-008 HLR-FCS-125 */
+static void t_fms_geometry(void)
+{
+    float along;
+    float cross;
+    float rn;
+    float re;
+    /* leg from (100, 0) due east */
+    fcs_fms_leg_pos(100.0f, 0.0f, 0.0f, 1.0f, 130.0f, 500.0f, &along, &cross);
+    UT_NEAR(along, 500.0f, 1e-3);
+    UT_NEAR(cross, -30.0f, 1e-3); /* north of an eastbound leg is left */
+    fcs_fms_leg_pos(100.0f, 0.0f, 0.0f, 1.0f, 70.0f, 200.0f, &along, &cross);
+    UT_NEAR(cross, 30.0f, 1e-3);
+    /* on the line: L1 straight ahead */
+    fcs_fms_ref_line(0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 400.0f, 200.0f, &rn, &re);
+    UT_NEAR(rn, 0.0f, 1e-3);
+    UT_NEAR(re, 600.0f, 1e-3);
+    /* 120 m off with L1 = 200: the circle of radius L1 cuts the line 160 m ahead */
+    fcs_fms_ref_line(0.0f, 0.0f, 0.0f, 1.0f, 120.0f, 400.0f, 200.0f, &rn, &re);
+    UT_NEAR(rn, 0.0f, 1e-3);
+    UT_NEAR(re, 560.0f, 1e-2);
+    /* 1000 m off: 45 deg intercept, the point as far ahead as the aircraft is off */
+    fcs_fms_ref_line(0.0f, 0.0f, 0.0f, 1.0f, -1000.0f, 400.0f, 200.0f, &rn, &re);
+    UT_NEAR(re, 1400.0f, 1e-2);
+    /* arc: centre at the origin, radius 500, aircraft due north, turning right (clockwise) */
+    fcs_fms_ref_arc(0.0f, 0.0f, 500.0f, 1.0f, 500.0f, 0.0f, 250.0f, &rn, &re);
+    UT_NEAR(rn, 500.0f * cosf(0.5f), 1e-2);
+    UT_NEAR(re, 500.0f * sinf(0.5f), 1e-2);
+    fcs_fms_ref_arc(0.0f, 0.0f, 500.0f, -1.0f, 500.0f, 0.0f, 250.0f, &rn, &re);
+    UT_NEAR(re, -500.0f * sinf(0.5f), 1e-2);
+    /* L1 longer than the arc allows: at most a quarter turn ahead */
+    fcs_fms_ref_arc(0.0f, 0.0f, 100.0f, 1.0f, 100.0f, 0.0f, 1000.0f, &rn, &re);
+    UT_NEAR(rn, 0.0f, 1e-2);
+    UT_NEAR(re, 100.0f, 1e-2);
+}
+
+/* @verifies LLR-FCS-FMS-009 HLR-FCS-125 */
+static void t_fms_l1(void)
+{
+    /* heading north at 40 m/s, reference point 200 m ahead and 100 m right */
+    float a = fcs_fms_l1_accel(40.0f, 0.0f, 200.0f, 100.0f);
+    float d = hypotf(200.0f, 100.0f);
+    UT_NEAR(a, 2.0f * 1600.0f * (100.0f / d) / d, 1e-3);
+    UT_NEAR(fcs_fms_l1_accel(40.0f, 0.0f, 200.0f, -100.0f), -a, 1e-3);
+    UT_NEAR(fcs_fms_l1_accel(40.0f, 0.0f, 300.0f, 0.0f), 0.0f, 1e-6);
+    /* behind: full turn toward it */
+    UT_NEAR(fcs_fms_l1_accel(40.0f, 0.0f, -300.0f, 10.0f), 2.0f * 1600.0f / hypotf(300.0f, 10.0f), 1e-3);
+    UT_NEAR(fcs_fms_l1_accel(40.0f, 0.0f, -300.0f, -10.0f), -2.0f * 1600.0f / hypotf(300.0f, 10.0f), 1e-3);
+    UT_ASSERT(fcs_fms_l1_accel(40.0f, 0.0f, -300.0f, 0.0f) > 0.0f);
+    /* no speed or no line of sight: nothing */
+    UT_NEAR(fcs_fms_l1_accel(0.0f, 0.0f, 100.0f, 100.0f), 0.0f, 0.0);
+    UT_NEAR(fcs_fms_l1_accel(40.0f, 0.0f, 0.0f, 0.0f), 0.0f, 0.0);
+}
+
+/* @verifies LLR-FCS-FMS-010 HLR-FCS-124 */
+static void t_fms_turn_plan(void)
+{
+    fcs_fms_turn_t t;
+    float r0 = 900.0f / (FCS_G * tanf(FMS_PHI_TURN));
+    /* east then north: 90 deg left */
+    UT_ASSERT(fcs_fms_turn_plan(0.0f, 1.0f, 1.0f, 0.0f, 30.0f, 5000.0f, 5000.0f, &t));
+    UT_NEAR(t.radius, r0, 0.1);
+    UT_NEAR(t.lead, r0, 0.1);
+    UT_NEAR(t.dir, -1.0f, 0.0);
+    /* east then south-east: 45 deg right */
+    UT_ASSERT(fcs_fms_turn_plan(0.0f, 1.0f, -0.70710678f, 0.70710678f, 30.0f, 5000.0f, 5000.0f, &t));
+    UT_NEAR(t.dir, 1.0f, 0.0);
+    UT_NEAR(t.lead, r0 * tanf(0.3926991f), 0.1);
+    /* short legs: lead at most half the shorter leg, radius with it */
+    UT_ASSERT(fcs_fms_turn_plan(0.0f, 1.0f, 1.0f, 0.0f, 30.0f, 5000.0f, 200.0f, &t));
+    UT_NEAR(t.lead, 100.0f, 1e-3);
+    UT_NEAR(t.radius, 100.0f, 1e-2);
+    /* slow: planned at FMS_TURN_V_MIN */
+    UT_ASSERT(fcs_fms_turn_plan(0.0f, 1.0f, 1.0f, 0.0f, 2.0f, 5000.0f, 5000.0f, &t));
+    UT_NEAR(t.radius, (FMS_TURN_V_MIN * FMS_TURN_V_MIN) / (FCS_G * tanf(FMS_PHI_TURN)), 0.01);
+    /* straight on, or a reversal beyond 120 deg: no fly-by turn */
+    UT_ASSERT(!fcs_fms_turn_plan(0.0f, 1.0f, 0.0f, 1.0f, 30.0f, 5000.0f, 5000.0f, &t));
+    UT_ASSERT(!fcs_fms_turn_plan(0.0f, 1.0f, -0.866f, -0.5f, 30.0f, 5000.0f, 5000.0f, &t));
+    UT_NEAR(t.lead, 0.0f, 0.0);
+}
+
+/* @verifies LLR-FCS-FMS-011 LLR-FCS-FMS-012 LLR-FCS-FMS-013 HLR-FCS-127 HLR-FCS-128 */
+static void t_fms_profiles(void)
+{
+    UT_NEAR(fcs_fms_app_height(0.0f), FMS_HOVER_HGT, 1e-5);
+    UT_NEAR(fcs_fms_app_height(-50.0f), FMS_HOVER_HGT, 1e-5);
+    UT_NEAR(fcs_fms_app_height(1000.0f), FMS_HOVER_HGT + 1000.0f * FMS_TAN_APP, 1e-3);
+    UT_NEAR(fcs_fms_app_height(3000.0f), FMS_HOVER_HGT + 2000.0f * FMS_TAN_APP + 1000.0f * FMS_TAN_DESC, 1e-3);
+    /* the glide path is 7 deg, inside the 6..9 deg helicopter approach band */
+    UT_NEAR(atanf(FMS_TAN_APP) * 57.29578f, 7.0f, 0.01);
+    UT_NEAR(fcs_fms_stop_speed(0.0f), 0.0f, 0.0);
+    UT_NEAR(fcs_fms_stop_speed(2.0f), 0.7f, 1e-5);           /* position-capture gain near the point */
+    UT_NEAR(fcs_fms_stop_speed(500.0f), sqrtf(400.0f), 1e-3); /* 0.4 m/s^2 deceleration */
+    UT_NEAR(fcs_fms_app_speed(1000.0f), 25.0f, 1e-4);
+    UT_NEAR(fcs_fms_app_speed(200.0f), sqrtf(160.0f), 1e-3);
+    UT_NEAR(fcs_fms_app_speed(FMS_D_FAF), FMS_V_APP, 1e-4);
+    UT_NEAR(fcs_fms_app_speed(FMS_D_FAF + 1000.0f), sqrtf(625.0f + 600.0f), 1e-3);
+}
+
+/* ---- Upload and agreement ---------------------------------------------------------------------- */
+
+static void final_route(uint32_t id)
+{
+    r_begin(id, 0.0f);
+    r_add(0.0f, 1000.0f, 100.0f, 30.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 3000.0f, 0.0f, 25.0f, HAL_WPT_LAND);
+    r_seal();
+}
+
+/* @verifies LLR-FCS-FMS-042 LLR-FCS-FMS-043 LLR-FCS-FMS-044 LLR-FCS-FMS-048 HLR-FCS-121 HLR-FCS-122 HLR-FCS-132 */
+static void t_fms_agreement(void)
+{
+    final_route(5u);
+    fms_reset();
+    g_in.n_peer = 2u;
+    g_in.peer_lane[0] = 1u;
+    g_in.peer_lane[1] = 2u;
+    g_in.peer_id[0] = 5u;
+    g_in.peer_crc[0] = g_r.crc;
+    g_in.peer_stat[0] = ROUTE_OK;
+    g_in.peer_id[1] = 4u; /* lane C still has the previous upload */
+    g_in.peer_crc[1] = 0x1234u;
+    g_in.peer_stat[1] = ROUTE_OK;
+    steps(1);
+    UT_EQ(g_f.stat, ROUTE_PENDING);
+    UT_EQ(g_f.own_stat, ROUTE_OK);
+    UT_EQ(g_f.own_id, 5u);
+    UT_ASSERT(!g_f.loaded && !g_f.avail);
+    steps((int)FMS_STEPS(FMS_AGREE_MS));
+    UT_EQ(g_f.stat, ROUTE_E_MISMATCH);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_ROUTE_MISMATCH)) != 0u);
+    UT_EQ(g_f.flt.detail[FMS_FLT_ROUTE_MISMATCH], 1u << 2);
+    /* lane C catches up: loaded, fault cleared */
+    g_in.peer_id[1] = 5u;
+    g_in.peer_crc[1] = g_r.crc;
+    steps(1);
+    UT_EQ(g_f.stat, ROUTE_OK);
+    UT_ASSERT(g_f.loaded && g_f.avail);
+    UT_EQ(g_f.flt.active & (1u << FMS_FLT_ROUTE_MISMATCH), 0);
+    UT_EQ(g_f.tlm.route_stat, ROUTE_OK);
+    UT_EQ(g_f.tlm.n_wpt, 2);
+    /* a corrupted upload is rejected with its own fault and the loaded route is kept */
+    final_route(6u);
+    g_r.crc ^= 0x10u;
+    steps(1);
+    UT_EQ(g_f.stat, ROUTE_E_CRC);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_ROUTE_CRC)) != 0u);
+    UT_EQ(g_f.route.id, 5u);
+    /* a short final */
+    r_begin(7u, 0.0f);
+    r_add(0.0f, 1000.0f, 100.0f, 30.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 1200.0f, 0.0f, 25.0f, HAL_WPT_LAND);
+    r_seal();
+    steps(1);
+    UT_EQ(g_f.stat, ROUTE_E_FINAL);
+    UT_EQ(g_f.tlm.bad, 1);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_ROUTE_FINAL)) != 0u);
+    UT_EQ(g_f.flt.active & (1u << FMS_FLT_ROUTE_CRC), 0);
+    /* on the ground the mode is available only with the rotor running */
+    final_route(8u);
+    g_in.n_peer = 0u;
+    g_in.on_ground = true;
+    steps(1);
+    UT_ASSERT(g_f.loaded && !g_f.avail);
+    g_in.gnd_run = true;
+    steps(1);
+    UT_ASSERT(g_f.avail);
+}
+
+/* ---- Mission logic ----------------------------------------------------------------------------- */
+
+/* @verifies LLR-FCS-FMS-019 LLR-FCS-FMS-020 LLR-FCS-FMS-022 LLR-FCS-FMS-023 LLR-FCS-FMS-050 HLR-FCS-124 */
+static void t_fms_sequence_flyby(void)
+{
+    fcs_fms_turn_t t;
+    r_begin(1u, 0.0f);
+    r_add(0.0f, 2000.0f, 300.0f, 30.0f, HAL_WPT_FLYBY);
+    r_add(2000.0f, 2000.0f, 300.0f, 30.0f, HAL_WPT_FLYBY);
+    r_add(2000.0f, 6000.0f, 0.0f, 25.0f, HAL_WPT_LAND);
+    r_seal();
+    UT_ASSERT(fcs_fms_turn_plan(0.0f, 1.0f, 1.0f, 0.0f, 30.0f, 2000.0f, 2000.0f, &t));
+    fms_reset();
+    put(0.0f, 0.0f, 0.0f, 30.0f);
+    steps(1);
+    g_in.engaged = true;
+    steps(1);
+    UT_ASSERT(g_f.started);
+    UT_EQ(g_f.phase, FMS_CRUISE);
+    UT_EQ(g_f.to, 0);
+    put(0.0f, 2000.0f - t.lead - 20.0f, 0.0f, 30.0f);
+    steps(1);
+    UT_EQ(g_f.to, 0);
+    UT_ASSERT(!g_f.turn);
+    UT_ASSERT(g_f.pl_ok); /* the turn ahead is planned */
+    put(0.0f, 2000.0f - t.lead + 5.0f, 0.0f, 30.0f);
+    steps(1);
+    UT_EQ(g_f.to, 1);
+    UT_ASSERT(g_f.turn);
+    UT_NEAR(g_f.t_r, t.radius, 1.0);
+    UT_NEAR(g_f.tc_n, t.radius, 1.0); /* left turn from east to north: centre north of the leg */
+    UT_NEAR(g_f.tc_e, 2000.0f - t.lead, 1.0);
+    UT_ASSERT(g_f.cmd.phi_cmd <= 0.0f || fabsf(g_f.cmd.phi_cmd) < 0.2f);
+    /* past the end of the turn on the new leg: back to the leg line */
+    put(t.lead + 5.0f, 2000.0f, 30.0f, 0.0f);
+    steps(1);
+    UT_ASSERT(!g_f.turn);
+    UT_EQ(g_f.to, 1);
+    /* the leg to the landing point: no fly-by turn at a stop; overshoot past the end sequences
+       nothing but is reported */
+    put(2000.0f + t.lead + 5.0f, 2000.0f, 30.0f, 0.0f);
+    steps(1);
+    UT_EQ(g_f.to, 2);
+}
+
+/* @verifies LLR-FCS-FMS-021 LLR-FCS-FMS-023 LLR-FCS-FMS-039 HLR-FCS-124 */
+static void t_fms_sequence_flyover_hover(void)
+{
+    int n;
+    r_begin(2u, 0.0f);
+    r_add(0.0f, 2000.0f, 300.0f, 30.0f, HAL_WPT_FLYOVER);
+    r_add(2000.0f, 2000.0f, 300.0f, 30.0f, HAL_WPT_HOVER);
+    r_add(2000.0f, 6000.0f, 0.0f, 25.0f, HAL_WPT_LAND);
+    r_seal();
+    fms_reset();
+    put(0.0f, 0.0f, 0.0f, 30.0f);
+    steps(1);
+    g_in.engaged = true;
+    steps(1);
+    put(0.0f, 1995.0f, 0.0f, 30.0f);
+    steps(1);
+    UT_EQ(g_f.to, 0); /* a fly-over point is not anticipated */
+    put(0.0f, 2001.0f, 0.0f, 30.0f);
+    steps(1);
+    UT_EQ(g_f.to, 1);
+    /* arriving over the hover point slowly: capture, hover with position hold, then go on */
+    put(1999.0f, 2000.0f, 0.5f, 0.0f);
+    steps(1);
+    UT_ASSERT(g_f.dwell);
+    UT_ASSERT(g_out.hold);
+    UT_NEAR(g_out.hold_n, 2000.0f, 1e-3);
+    UT_ASSERT((g_out.ap_set & AP_HOVER) != 0u);
+    UT_ASSERT(!g_f.cmd.lat); /* position hold, no lateral command */
+    for (n = 0; n < (int)FMS_STEPS(FMS_DWELL_MS) - 5 && g_f.to == 1u; n++) steps(1);
+    UT_EQ(g_f.to, 1);
+    steps(10);
+    UT_EQ(g_f.to, 2);
+    UT_ASSERT(!g_f.dwell);
+    UT_ASSERT((g_out.ap_clr & AP_HOVER) != 0u);
+}
+
+/* @verifies LLR-FCS-FMS-024 LLR-FCS-FMS-025 LLR-FCS-FMS-026 LLR-FCS-FMS-033 HLR-FCS-129 HLR-FCS-132 */
+static void t_fms_gates(void)
+{
+    int n;
+    float h_path;
+    final_route(9u);
+    fms_reset();
+    put(0.0f, 500.0f, 0.0f, 30.0f);
+    g_in.alt = 100.0f;
+    steps(1);
+    g_in.engaged = true;
+    steps(1);
+    put(0.0f, 1001.0f, 0.0f, 30.0f);
+    steps(1);
+    UT_EQ(g_f.to, 1);
+    /* 600 m to go: on the glide path, at the target speed */
+    h_path = fcs_fms_app_height(600.0f);
+    put(0.0f, 2400.0f, 0.0f, fcs_fms_app_speed(600.0f));
+    g_in.alt = h_path;
+    g_in.agl = h_path;
+    steps(2);
+    UT_EQ(g_f.phase, FMS_APPROACH);
+    UT_ASSERT((g_f.tlm.flags & FMS_F_GATES) != 0u);
+    UT_EQ(g_f.gate_bits, 0);
+    /* 40 m low: the glide-path gate; a go-around after FMS_GATE_MS */
+    g_in.alt = h_path - 40.0f;
+    g_in.agl = g_in.alt;
+    for (n = 0; n < (int)FMS_STEPS(FMS_GATE_MS) - 2 && g_f.phase == FMS_APPROACH; n++) steps(1);
+    UT_EQ(g_f.phase, FMS_APPROACH);
+    UT_ASSERT((g_f.gate_bits & FMS_GATE_PATH) != 0u);
+    steps(4);
+    UT_EQ(g_f.phase, FMS_GO_AROUND);
+    UT_EQ(g_f.ga, 1);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_UNSTABLE)) != 0u);
+    UT_ASSERT((g_f.flt.detail[FMS_FLT_UNSTABLE] & FMS_GATE_PATH) != 0u);
+    /* the climb-out goes to the missed-approach altitude */
+    steps(1);
+    UT_NEAR(g_f.cmd.alt_tgt, FMS_MA_HGT, 1e-3);
+    UT_ASSERT(g_f.cmd.hdot_cmd > 0.0f);
+    /* 20 m right of the final track at the right height and speed: cross-track is not a gate yet */
+    UT_ASSERT(FMS_GATE_XT > 20.0f);
+}
+
+/* @verifies LLR-FCS-FMS-027 LLR-FCS-FMS-032 HLR-FCS-130 */
+static void t_fms_oei(void)
+{
+    r_begin(10u, 0.0f);
+    r_add(0.0f, 8000.0f, 300.0f, 60.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 16000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    r_seal();
+    fms_reset();
+    put(0.0f, 0.0f, 0.0f, 60.0f);
+    g_in.alt = 200.0f;
+    steps(1);
+    g_in.engaged = true;
+    steps(2);
+    UT_NEAR(g_f.cmd.spd_cmd, 60.0f, 1e-4);
+    UT_NEAR(g_f.cmd.hdot_cmd, FMS_CLIMB_MAX, 1e-4);
+    g_in.oei = true;
+    steps(1);
+    UT_NEAR(g_f.cmd.spd_cmd, FMS_V_OEI, 1e-4);
+    UT_NEAR(g_f.cmd.hdot_cmd, FMS_CLIMB_OEI, 1e-4);
+    UT_ASSERT((g_f.tlm.flags & FMS_F_OEI) != 0u);
+    UT_EQ(g_out.ap_clr & AP_FMS, 0); /* the mission continues */
+}
+
+/* @verifies LLR-FCS-FMS-047 LLR-FCS-FMS-049 LLR-FCS-FMS-051 HLR-FCS-123 HLR-FCS-132 */
+static void t_fms_nav_monitor(void)
+{
+    final_route(11u);
+    fms_reset();
+    put(0.0f, 0.0f, 0.0f, 30.0f);
+    g_in.alt = 100.0f;
+    steps(1);
+    g_in.engaged = true;
+    steps(1);
+    UT_ASSERT(g_f.started);
+    UT_EQ(g_out.ap_clr & AP_FMS, 0);
+    /* navigation invalid: report it and drop the mode with the disconnect annunciation */
+    g_in.nav_ok = false;
+    steps(1);
+    UT_ASSERT((g_out.ap_clr & AP_FMS) != 0u);
+    UT_ASSERT(g_out.disc);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_NAV_LOST)) != 0u);
+    UT_ASSERT(!g_f.avail);
+    /* not finite: report it and give no command */
+    g_in.nav_ok = true;
+    g_in.pos_e = NAN;
+    steps(1);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_NAV_RANGE)) != 0u);
+    UT_ASSERT((g_out.ap_clr & AP_FMS) != 0u);
+    UT_ASSERT(!g_f.cmd.lat && !g_f.cmd.vert);
+    /* valid again: the mission resumes on the same leg when engaged again */
+    put(0.0f, 300.0f, 0.0f, 30.0f);
+    steps(1);
+    UT_ASSERT(g_f.avail);
+    UT_EQ(g_f.flt.active & (1u << FMS_FLT_NAV_RANGE), 0);
+    UT_ASSERT(g_f.started);
+    UT_EQ(g_f.to, 0);
+    /* touchdown ends the mission and drops the FMS and HOVER modes */
+    g_in.on_ground = true;
+    steps(1);
+    UT_EQ(g_f.phase, FMS_LANDED);
+    UT_ASSERT(!g_f.started);
+    UT_EQ(g_out.ap_clr, AP_FMS | AP_HOVER);
+}
+
+/* ---- Height above ground: flight-plan aerodrome elevation ------------------------------------- */
+
+/* @verifies LLR-FCS-FMS-005 LLR-FCS-FMS-061 LLR-FCS-FMS-062 LLR-FCS-FMS-063 HLR-FCS-134 */
+static void t_fms_field_elev(void)
+{
+    float e = -1.0f;
+    uint32_t bit = 1u << FMS_FLT_ELEV;
+    int n_trip = (int)FMS_STEPS(FMS_ELEV_MS);
+    fms_reset();
+    UT_ASSERT(!fcs_fms_field_elev(&g_f, &e)); /* no route */
+    UT_NEAR(e, 0.0f, 0.0);
+    r_begin(21u, 132.0f);
+    r_add(0.0f, 3000.0f, 300.0f, 40.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 6000.0f, 20.0f, 30.0f, HAL_WPT_LAND); /* destination 20 m above the departure */
+    r_seal();
+    put(0.0f, 0.0f, 0.0f, 0.0f);
+    g_in.on_ground = true;
+    g_in.ra_ok = true;
+    g_in.gnd_ok = true;
+    g_in.gnd_elev = 140.0f; /* within FMS_ELEV_TOL */
+    steps(2);
+    UT_ASSERT(g_f.loaded);
+    UT_ASSERT(g_f.elev_ok);
+    UT_NEAR(g_f.elev, 132.0f, 1e-4); /* departure before the descent */
+    g_f.phase = (uint8_t)FMS_DESCENT;
+    UT_ASSERT(fcs_fms_field_elev(&g_f, &e));
+    UT_NEAR(e, 152.0f, 1e-4); /* destination from the descent on */
+    g_f.phase = (uint8_t)FMS_GO_AROUND;
+    UT_ASSERT(fcs_fms_field_elev(&g_f, &e));
+    UT_NEAR(e, 152.0f, 1e-4);
+    g_f.phase = (uint8_t)FMS_PREFLIGHT;
+
+    /* the radar sees the departure 50 m higher: trips after FMS_ELEV_MS, detail 1 */
+    g_in.gnd_elev = 182.0f;
+    steps(n_trip);
+    UT_ASSERT(g_f.elev_ok);
+    UT_EQ(g_f.flt.active & bit, 0);
+    steps(2);
+    UT_ASSERT(!g_f.elev_ok && g_f.elev_bad);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    UT_EQ(g_f.flt.detail[FMS_FLT_ELEV], 1);
+    /* a new route clears it */
+    fcs_fms_load(&g_f, &g_r);
+    UT_ASSERT(!g_f.elev_bad && g_f.elev_timer == 0u);
+    UT_EQ(g_f.flt.active & bit, 0);
+    UT_ASSERT(fcs_fms_field_elev(&g_f, &e));
+
+    /* away from both aerodromes, or without the radar: no comparison */
+    g_in.on_ground = false;
+    put(0.0f, 1500.0f, 0.0f, 0.0f);
+    steps(n_trip + 5);
+    UT_ASSERT(g_f.elev_ok);
+    put(0.0f, 0.0f, 0.0f, 0.0f);
+    g_in.ra_ok = false;
+    steps(n_trip + 5);
+    UT_ASSERT(g_f.elev_ok);
+    UT_EQ(g_f.elev_timer, 0);
+
+    /* near the landing point: compared with the destination (152 m), detail 2 */
+    g_in.ra_ok = true;
+    put(100.0f, 6300.0f, 0.0f, 0.0f);
+    g_in.gnd_elev = 160.0f;
+    steps(n_trip + 5);
+    UT_ASSERT(g_f.elev_ok);
+    g_in.gnd_elev = 100.0f;
+    steps(n_trip + 2);
+    UT_ASSERT(!g_f.elev_ok);
+    UT_EQ(g_f.flt.detail[FMS_FLT_ELEV], 2);
+}
+
+void suite_fms(void)
+{
+    static const ut_case_t cases[] = {
+        { "route CRC over the serialised fields", t_fms_crc },
+        { "route validation reasons", t_fms_check },
+        { "route load: lengths, distances, altitudes", t_fms_load },
+        { "leg position and L1 reference points", t_fms_geometry },
+        { "L1 lateral acceleration", t_fms_l1 },
+        { "fly-by turn planning", t_fms_turn_plan },
+        { "approach height and speed profiles", t_fms_profiles },
+        { "route agreement between lanes", t_fms_agreement },
+        { "sequencing: fly-by turn anticipation", t_fms_sequence_flyby },
+        { "sequencing: fly-over and hover points", t_fms_sequence_flyover_hover },
+        { "stabilised-approach gates and go-around", t_fms_gates },
+        { "one engine inoperative: speed and climb limits", t_fms_oei },
+        { "navigation monitoring and touchdown", t_fms_nav_monitor },
+        { "aerodrome elevation for the height above ground, and its monitor", t_fms_field_elev },
+    };
+    (void)ut_run("Flight management", cases, UT_COUNT(cases));
+}

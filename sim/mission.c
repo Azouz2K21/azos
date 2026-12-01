@@ -1,0 +1,227 @@
+/**
+ * @file mission.c
+ * @brief Mission data loader of the simulator (see mission.h).
+ */
+#include "mission.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "commands.h"
+
+const char *const sim_fms_phase_names[FMS_PHASE_COUNT] = {
+    "PREFLIGHT", "TAKEOFF", "CLIMB", "CRUISE", "DESCENT", "APPROACH", "LANDING", "LANDED", "GO_AROUND"
+};
+
+const char *const sim_route_stat_names[ROUTE_STAT_COUNT] = {
+    "NONE", "OK", "PENDING", "CRC", "COUNT", "VALUE", "TYPE", "LAND", "LEG", "FINAL", "MISMATCH"
+};
+
+const char *const sim_wpt_type_names[HAL_WPT_COUNT] = { "flyby", "flyover", "hover", "land" };
+
+/** Fields of a waypoint in `route add` and `route load`. */
+enum { WF_N, WF_E, WF_ALT, WF_SPD, WF_TYPE, WF_COUNT };
+
+/** Human-readable reason for each route status. */
+static const char *const k_reason[ROUTE_STAT_COUNT] = {
+    "no route uploaded",
+    "route loaded in every lane",
+    "waiting for the other lanes to agree",
+    "rejected: CRC mismatch (corrupted upload)",
+    "rejected: no waypoint or too many waypoints",
+    "rejected: value not finite or out of range",
+    "rejected: unknown waypoint type",
+    "rejected: the landing point must be the last waypoint, and only the last",
+    "rejected: two waypoints closer than the shortest leg",
+    "rejected: final approach leg too short",
+    "rejected: the lanes hold different routes",
+};
+
+static bool parse_num(const char *s, double *v)
+{
+    char *end = NULL;
+    double x = strtod(s, &end);
+    if (end == s || *end != '\0' || !isfinite(x)) return false;
+    *v = x;
+    return true;
+}
+
+static int parse_type(const char *s)
+{
+    int i;
+    for (i = 0; i < (int)HAL_WPT_COUNT; i++) {
+        if (strcmp(s, sim_wpt_type_names[i]) == 0) return i;
+    }
+    return -1;
+}
+
+/** Append one waypoint (fields n, e, alt, spd and optionally type) to the draft; false when full,
+ *  the field count is wrong or a value does not parse. */
+static bool add_wpt(world_t *w, char *const *f, int nf)
+{
+    hal_route_t *r = &w->mis.draft;
+    double n, e, alt, spd;
+    int type = HAL_WPT_FLYBY;
+    hal_wpt_t *p;
+    if (r->n >= HAL_ROUTE_MAX || (nf != WF_TYPE && nf != WF_COUNT)) return false;
+    if (!parse_num(f[WF_N], &n) || !parse_num(f[WF_E], &e) || !parse_num(f[WF_ALT], &alt) ||
+        !parse_num(f[WF_SPD], &spd)) {
+        return false;
+    }
+    if (nf == WF_COUNT) {
+        type = parse_type(f[WF_TYPE]);
+        if (type < 0) return false;
+    }
+    p = &r->wpt[r->n];
+    memset(p, 0, sizeof(*p));
+    p->n = (float)n;
+    p->e = (float)e;
+    p->alt = (float)alt;
+    p->spd = (float)spd;
+    p->type = (uint8_t)type;
+    r->n++;
+    return true;
+}
+
+/** Upload the draft to the lanes, with a new upload number and CRC. */
+static void upload(world_t *w, uint8_t corrupt)
+{
+    world_mission_t *m = &w->mis;
+    uint8_t k;
+    m->next_id++;
+    if (m->next_id == 0u) m->next_id = 1u;
+    memset(&m->up, 0, sizeof(m->up));
+    m->up.id = m->next_id;
+    m->up.n = m->draft.n;
+    m->up.elev = (float)w->env.elev;
+    for (k = 0; k < m->draft.n && k < HAL_ROUTE_MAX; k++) {
+        m->up.wpt[k] = m->draft.wpt[k];
+        memset(m->up.wpt[k].pad, 0, sizeof(m->up.wpt[k].pad));
+    }
+    m->up.crc = fcs_fms_route_crc(&m->up);
+    m->uploaded = true;
+    m->corrupt = corrupt;
+    world_event(w, corrupt ? "WARN" : "INFO", "Route %u uploaded: %u waypoints, origin elevation %.0f m%s",
+                (unsigned)m->up.id, (unsigned)m->up.n, w->env.elev, corrupt ? " (CRC corrupted)" : "");
+}
+
+bool sim_mission_command(world_t *w, char **tok, int n)
+{
+    world_mission_t *m = &w->mis;
+    const int arg = SIM_MISSION_ARG;
+    if (n < arg) return false;
+    if (strcmp(tok[1], "clear") == 0 && n == arg) {
+        memset(&m->draft, 0, sizeof(m->draft));
+        return true;
+    }
+    if (strcmp(tok[1], "add") == 0) {
+        return add_wpt(w, &tok[arg], n - arg);
+    }
+    if ((strcmp(tok[1], "activate") == 0 || strcmp(tok[1], "upload") == 0) && n == arg) {
+        upload(w, 0u);
+        return true;
+    }
+    if (strcmp(tok[1], "engage") == 0 && n == arg) {
+        world_button(w, HAL_BTN_FMS);
+        return true;
+    }
+    if (strcmp(tok[1], "corrupt") == 0 && (n == arg || n == arg + 1)) {
+        uint8_t bits = (uint8_t)((1u << HAL_LANES) - 1u);
+        if (n == arg + 1) {
+            const char *lane = tok[arg];
+            if (strlen(lane) != 1u || lane[0] < 'A' || lane[0] >= (char)('A' + HAL_LANES)) return false;
+            bits = (uint8_t)(1u << (lane[0] - 'A'));
+        }
+        upload(w, bits);
+        return true;
+    }
+    if (strcmp(tok[1], "load") == 0 && n > arg) {
+        hal_route_t keep = m->draft;
+        int i;
+        memset(&m->draft, 0, sizeof(m->draft));
+        for (i = arg; i < n; i++) {
+            char buf[SIM_MISSION_WPT_TEXT];
+            char *f[WF_COUNT + 1];
+            int k = 0;
+            char *s;
+            snprintf(buf, sizeof(buf), "%s", tok[i]);
+            s = buf;
+            f[k++] = s;
+            for (; *s != '\0' && k <= WF_COUNT; s++) {
+                if (*s == ',') {
+                    *s = '\0';
+                    f[k++] = s + 1;
+                }
+            }
+            if (!add_wpt(w, f, k)) {
+                m->draft = keep;
+                return false;
+            }
+        }
+        upload(w, 0u);
+        return true;
+    }
+    return false;
+}
+
+size_t sim_mission_json(const world_t *w, char *out, size_t size)
+{
+    uint8_t src = world_fcs_lane(w);
+    const sim_lane_t *SL = &w->lane[src];
+    bool ok = SL->tlm_ok && SL->run == LP_RUNNING;
+    const fcs_fms_tlm_t *t = &SL->tlm.fcs.fms;
+    const world_mission_t *m = &w->mis;
+    size_t k = 0;
+    uint8_t i;
+    uint8_t st = ok ? t->route_stat : 0u;
+    char reason[SIM_MISSION_REASON_MAX];
+
+#define PUT(...)                                                                         \
+    do {                                                                                 \
+        int r_ = snprintf(out + k, (k < size) ? size - k : 0u, __VA_ARGS__);             \
+        if (r_ > 0) k += (size_t)r_;                                                     \
+    } while (0)
+
+    if (size == 0u) return 0u;
+    out[0] = '\0';
+    if (st >= ROUTE_STAT_COUNT) st = 0u;
+    if (st >= ROUTE_E_VALUE && st <= ROUTE_E_FINAL && st != ROUTE_E_MISMATCH) {
+        snprintf(reason, sizeof(reason), "%s (waypoint %u)", k_reason[st], (unsigned)t->bad + 1u);
+    } else {
+        snprintf(reason, sizeof(reason), "%s", k_reason[st]);
+    }
+    PUT("{\"phase\":\"%s\",\"route\":\"%s\",\"reason\":\"%s\",\"route_id\":%u,\"leg\":%u,\"n\":%u,",
+        ok && t->phase < FMS_PHASE_COUNT ? sim_fms_phase_names[t->phase] : "---", sim_route_stat_names[st], reason,
+        ok ? (unsigned)t->route_id : 0u, ok ? (unsigned)t->leg : 0u, ok ? (unsigned)t->n_wpt : 0u);
+    PUT("\"engaged\":%s,\"avail\":%s,\"oei\":%s,\"turn\":%s,\"gates\":%s,\"unstable\":%s,\"hold\":%s,\"fix\":%s,",
+        (ok && (t->flags & FMS_F_ENGAGED)) ? "true" : "false", (ok && (t->flags & FMS_F_AVAIL)) ? "true" : "false",
+        (ok && (t->flags & FMS_F_OEI)) ? "true" : "false", (ok && (t->flags & FMS_F_TURN)) ? "true" : "false",
+        (ok && (t->flags & FMS_F_GATES)) ? "true" : "false", (ok && (t->flags & FMS_F_UNSTABLE)) ? "true" : "false",
+        (ok && (t->flags & FMS_F_HOLD)) ? "true" : "false", (ok && (t->flags & FMS_F_FIX)) ? "true" : "false");
+    PUT("\"go_arounds\":%u,\"dtg\":%.0f,\"eta\":%.0f,\"xte\":%.1f,\"alt_tgt\":%.1f,\"alt_dev\":%.1f,"
+        "\"spd_tgt\":%.1f,\"wpt_dist\":%.0f,\"crs\":%.1f,\"tod\":%.0f,",
+        ok ? (unsigned)t->go_arounds : 0u, ok ? t->dtg : 0.0, ok ? t->eta : 0.0, ok ? t->xte : 0.0,
+        ok ? t->alt_tgt : 0.0, ok ? t->path_dev : 0.0, ok ? t->spd_tgt : 0.0, ok ? t->wpt_dist : 0.0,
+        ok ? fmod((double)t->crs * SIM_MISSION_R2D + SIM_MISSION_DEG_TURN, SIM_MISSION_DEG_TURN) : 0.0, ok ? t->tod : 0.0);
+    PUT("\"draft\":%u,\"uploaded\":", (unsigned)m->draft.n);
+    if (m->uploaded) {
+        PUT("{\"id\":%u,\"elev\":%.1f,\"crc\":\"%08x\",\"wpts\":[", (unsigned)m->up.id, m->up.elev, (unsigned)m->up.crc);
+        for (i = 0; i < m->up.n && i < HAL_ROUTE_MAX; i++) {
+            const hal_wpt_t *p = &m->up.wpt[i];
+            PUT("%s{\"n\":%.1f,\"e\":%.1f,\"alt\":%.1f,\"spd\":%.1f,\"type\":\"%s\"}", i ? "," : "", p->n, p->e, p->alt,
+                p->spd, p->type < HAL_WPT_COUNT ? sim_wpt_type_names[p->type] : "?");
+        }
+        PUT("]}");
+    } else {
+        PUT("null");
+    }
+    PUT("}");
+#undef PUT
+    if (k >= size) {
+        k = size - 1u;
+        out[k] = '\0';
+    }
+    return k;
+}

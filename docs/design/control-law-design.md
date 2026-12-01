@@ -1,0 +1,1654 @@
+# Control-law design
+
+This document explains how AZOS flies its helicopter. It covers the redundant computer
+architecture, the control laws, the mode logic, the guidance loops, the engine control (FADEC),
+health monitoring and crew alerting, and the simulator model that all of it is tested against.
+
+It is written for engineers who are new to the project. You do not need to know helicopters or
+flight control: every special word is explained when it first appears, and the
+[glossary](glossary.md) explains all of them again, with every variable and constant of the
+code.
+
+**How to read the references.** `apps/fcs/lanes/claw_a.c:claw_a_step` means the function (or
+table) `claw_a_step` in that file, relative to the repository root. Requirement numbers such
+as HLR-FCS-041 are in [docs/do178c/SRS-HLR.md](../do178c/SRS-HLR.md). Low-level requirements
+(LLR-...) are in the source comments and collected in
+[docs/do178c/SDD-LLR.md](../do178c/SDD-LLR.md).
+
+**Code and analysis.** Every statement about what the software does was checked against the
+code on `develop` (commit 573c173). Paragraphs and tables marked **Analysis** are different:
+they are calculations made for this document from the simulator model (linearised hover
+derivatives, closed-loop poles, trim tables). They are not in the code and are not
+requirements. They explain why the gains give a sensible response.
+
+**Numbers.** Gains, limits and thresholds belong to the AZOS simulation model, not to a real
+helicopter (SRS-HLR.md, section 1).
+
+## Contents
+
+1. [The system on one page](#1-the-system-on-one-page)
+2. [Architecture](#2-architecture)
+3. [Control laws](#3-control-laws)
+4. [Response types and mode logic](#4-response-types-and-mode-logic)
+5. [Guidance](#5-guidance)
+6. [Engine control (FADEC)](#6-engine-control-fadec)
+7. [Health, BIT, fault management and crew alerting](#7-health-bit-fault-management-and-crew-alerting)
+8. [Simulator model](#8-simulator-model)
+9. [Verification](#9-verification)
+10. [Known inconsistencies](#10-known-inconsistencies)
+11. [To be added after merge](#11-to-be-added-after-merge)
+
+## 1 The system on one page
+
+AZOS is a *fly-by-wire* flight control system: the pilot's controls are read by computers, and
+the computers drive the hydraulic servos that move the rotor blades. There is no mechanical
+link. To survive a failure, there are three identical computers, called *lanes* A, B and C.
+
+```mermaid
+flowchart LR
+    PILOT["Pilot: cyclic, collective lever, pedals, buttons"]
+    SA["Sensors of lane A"]
+    SB["Sensors of lane B"]
+    SC["Sensors of lane C"]
+    LA["Lane A computer"]
+    LB["Lane B computer"]
+    LC["Lane C computer"]
+    RA["Engage relay A"]
+    RB["Engage relay B"]
+    RC["Engage relay C"]
+    SV["Four servos: forward, left, right, tail"]
+    EI["Engine interface: median fuel demand"]
+    HELI["Helicopter: rotor, engines, airframe"]
+    PILOT --> SA
+    PILOT --> SB
+    PILOT --> SC
+    SA --> LA
+    SB --> LB
+    SC --> LC
+    LA ---|CCDL| LB
+    LB ---|CCDL| LC
+    LA ---|CCDL| LC
+    LA --> RA
+    LB --> RB
+    LC --> RC
+    RA --> SV
+    RB --> SV
+    RC --> SV
+    LA --> EI
+    LB --> EI
+    LC --> EI
+    SV --> HELI
+    EI --> HELI
+    HELI --> SA
+    HELI --> SB
+    HELI --> SC
+```
+
+In words:
+
+- Each lane has **its own sensors** (gyros, attitude, air data, radar altimeter, GNSS, its own
+  pick-off of the pilot's controls, rotor speed, engine data, servo positions).
+- The lanes exchange their sensor values and their commands over the *CCDL* (cross-channel data
+  link). Each lane then uses the **vote** of the three values, so all lanes work from the same
+  numbers and one bad sensor is outvoted.
+- Each lane computes the **whole** control law. The three lanes use three different
+  implementations of the same equations (floating point, fixed point, state space), so a single
+  software error cannot fail all three. This is called *dissimilarity*.
+- Each lane closes its own **engage relay** to connect its servo drive. The servos follow the
+  mean of the drives of the closed relays (`sim/world.c:relays_and_servos`).
+- The engines get the **median** fuel demand of the running lanes and the majority of their
+  on/off commands (`sim/world.c:engine_commands`).
+- A lane that disagrees with the others is **voted out**: it opens its own relay, and when both
+  other lanes vote against it, hardware opens it too (the *2-out-of-3 hardware disconnect*).
+
+Each lane runs the AZOS real-time kernel with four *partitions* (protected software
+containers). The next section describes them.
+
+## 2 Architecture
+
+### 2.1 Partitions
+
+A partition has its own memory, its own time windows in the schedule and its own error
+handling, so a fault in one partition cannot corrupt another. AZOS follows the ideas of the
+ARINC 653 avionics standard.
+
+| Partition | DAL | Time window (ticks of each minor frame) | What it does | Error rules |
+|---|---|---|---|---|
+| P0 FCS | A | 0 to 4 (mask `0x001F`) | sensor exchange and voting, navigation, modes, guidance, control law, output voting and monitoring | `k_critical_hm` |
+| P1 ENGINE | A | 5 and 6 (`0x0060`) | the FADEC of both engines | `k_critical_hm` |
+| P2 HEALTH | B | 7 and 8 (`0x0180`) | built-in test, fault management, crew alerting, maintenance, fault log | `k_support_hm` |
+| P3 IO | D | 9 (`0x0200`) | telemetry to the ground station, maintenance command lines | `k_support_hm` |
+
+Source: `apps/fcs/src/fcs_lane.c:fcs_lane_init`. The *DAL* (design assurance level, A is the
+most critical) of each partition comes from the failure analysis in
+[docs/do178c/FHA.md](../do178c/FHA.md).
+
+The separation matters. P2 is only DAL B, so the DAL A partition P0 does not trust it with
+anything that could move a servo in flight: P0 ignores P2's rigging and test servo drive unless
+its **own** voted data show weight on wheels and the rotor below 5 %
+(`apps/fcs/src/fcs_p0_io.c:read_ports`, LLR-FCS-OUT-010, added by commit 4ce8ea6).
+
+### 2.2 Time base and schedule
+
+| Unit | Length | Rate | Constant |
+|---|---|---|---|
+| Tick | 625 µs | 1600 Hz | `AZOS_TICK_US` |
+| Minor frame | 10 ticks = 6.25 ms | 160 Hz | `AZOS_MINOR_US`, `FCS_DT` |
+| Major frame | 4 minor frames = 25 ms | 40 Hz | `AZOS_MINORS_PER_MAJOR` |
+
+Commit 2793ef8 moved the time base from a 1 ms tick, 10 ms minor frame and 100 ms major frame to
+these values. Every timer in the flight software is written as a time (`FCS_FRAMES(ms)`), so each
+kept its duration.
+
+The schedule is a fixed table (`apps/fcs/src/fcs_lane.c:fcs_lane_init`, calls of `set_proc`):
+
+| Process | Partition | Function | Runs in | Rate | Tick | Budget (µs) | Critical |
+|---|---|---|---|---|---|---|---|
+| input | P0 | `fcs_p0_io.c:fcs_proc_input` | every minor frame | 160 Hz | 0 | 300 | yes |
+| vote | P0 | `fcs_p0_io.c:fcs_proc_vote` | every | 160 Hz | 1 | 300 | yes |
+| nav | P0 | `fcs_nav.c:fcs_proc_nav` | every | 160 Hz | 1 | 250 | yes |
+| modes | P0 | `fcs_modes.c:fcs_proc_modes` | every | 160 Hz | 2 | 250 | yes |
+| guidance | P0 | `fcs_guidance.c:fcs_proc_guidance` | every | 160 Hz | 2 | 300 | yes |
+| claw | P0 | `fcs_control.c:fcs_proc_claw` | every | 160 Hz | 3 | 500 | yes |
+| output | P0 | `fcs_p0_io.c:fcs_proc_output` | every | 160 Hz | 4 | 500 | yes |
+| engine | P1 | `fcs_engine.c:fcs_proc_engine` | every | 160 Hz | 5 | 500 | yes |
+| eng_mon | P1 | `fcs_engine.c:fcs_proc_eng_monitor` | even | 80 Hz | 6 | 400 | no |
+| cbit | P2 | `fcs_health.c:fcs_proc_cbit` | even | 80 Hz | 7 | 350 | no |
+| faults | P2 | `fcs_health.c:fcs_proc_faults` | odd | 80 Hz | 7 | 350 | no |
+| bit_maint | P2 | `fcs_bit.c:fcs_proc_bit` | every | 160 Hz | 8 | 500 | no |
+| telemetry | P3 | `fcs_io.c:fcs_proc_telemetry` | even | 80 Hz | 9 | 500 | no |
+| maint_io | P3 | `fcs_io.c:fcs_proc_maint_io` | odd | 80 Hz | 9 | 500 | no |
+| os_health | P2 | `fcs_health.c:fcs_proc_os_health` | first of the major frame | 40 Hz | 7 | 250 | no |
+
+The order inside one minor frame is the order of the data flow: read the sensors (tick 0),
+vote and estimate (tick 1), choose the modes and compute the commands (tick 2), run the control
+law (tick 3), vote the outputs and drive the servos (tick 4). A sensor sample therefore reaches
+the servos in the same minor frame, about 2.5 ms after it was read.
+
+A *critical* process must run every time it is due. At the end of each major frame the kernel
+counts the runs of every critical process; a shortfall is a *sequence error*, and the watchdog is
+serviced only when there was none (`kernel/src/azos_core.c:end_major`). In the simulator a lane
+whose watchdog is not serviced for 250 ms is reset (`sim/world.c:world_step`).
+
+A *slack* process, `health_slack` (`apps/fcs/src/fcs_health.c:fcs_slack_health`), uses spare
+time: it alternates a March C- RAM test over 16 words with a check of the kernel
+configuration CRC.
+
+### 2.3 Health-monitor rules
+
+When the kernel detects an error it applies the rule of the partition for that error class
+(`apps/fcs/src/fcs_lane.c`, tables `k_critical_hm`, `k_support_hm`, `k_module_hm`). A rule has an
+action and a threshold: below the threshold the error is only logged, from the threshold on the
+action is taken (`kernel/src/azos_hm.c:azos_hm_raise`).
+
+| Error class | P0, P1 (`k_critical_hm`) | P2, P3 (`k_support_hm`) | Not attributed (`k_module_hm`) |
+|---|---|---|---|
+| BUDGET (a process ran too long) | log (host timing is not deterministic) | log | log |
+| FRAME_OVERRUN | log | log | log |
+| ACCESS (port or memory outside the partition) | reset the module | restart the partition | log |
+| PORT_OVERFLOW | log | log | log |
+| SEQUENCE (a critical process missed a run) | reset the module from the 2nd | log | reset the module from the 2nd |
+| APPLICATION | log | restart the partition from the 3rd | log |
+| NUMERIC | log | log | log |
+| HARDWARE (for example the RAM test) | reset the module | reset the module | reset the module |
+| CONFIG_CRC | reset the module | reset the module | reset the module |
+
+"Reset the module" reboots the whole lane. The flight-critical partitions fail-stop on an
+integrity error: a lane that has lost its integrity stops and is outvoted rather than going on
+with corrupt data. P2 and P3 are restarted, because losing them for a moment does not affect
+flight.
+
+### 2.4 Data flow and ports
+
+Partitions talk only through kernel *ports*. A *sampling port* holds the latest message; a read
+returns it with its age, and reports it stale when it is older than the port's refresh period
+(`kernel/src/azos_ports.c:azos_sampling_read`). A *queuing port* is a first-in first-out queue.
+
+```mermaid
+flowchart LR
+    subgraph P0["P0 FCS, DAL A"]
+        IN["input"] --> VO["vote"] --> NA["nav"] --> MO["modes"] --> GU["guidance"] --> CL["claw"] --> OU["output"]
+    end
+    subgraph P1["P1 ENGINE, DAL A"]
+        EN["engine"]
+        EM["eng_mon"]
+    end
+    subgraph P2["P2 HEALTH, DAL B"]
+        CB["cbit"]
+        FA["faults"]
+        BI["bit_maint"]
+    end
+    subgraph P3["P3 IO, DAL D"]
+        TL["telemetry"]
+        MI["maint_io"]
+    end
+    OU -->|fcs_to_eng| EN
+    EN -->|eng_to_fcs| OU
+    OU -->|fcs_status| BI
+    EM -->|eng_status| CB
+    BI -->|health_to_fcs| OU
+    BI -->|health_to_eng| EN
+    OU -->|tlm_fcs| TL
+    EN -->|tlm_eng| TL
+    FA -->|tlm_health| TL
+    MI -->|maint_req| BI
+    BI -->|maint_rsp| MI
+```
+
+| Port | Kind | From, to | Refresh or depth | Main contents |
+|---|---|---|---|---|
+| `fcs_to_eng` | sampling | P0 to P1 | 30 ms | voted engine sensors, engine switches, rotor speed, collective axis command, weight on wheels, phase (`fcs_p0_io.c:publish`) |
+| `eng_to_fcs` | sampling | P1 to P0 | 30 ms | engine states, smallest torque margin, any running, any starting, all out, OEI (`fcs_engine.c:fcs_proc_engine`) |
+| `fcs_status` | sampling | P0 to P2 | 50 ms | phase, laws, autopilot, sensor and input failures, CCDL links, engaged and voted-out lanes, servo errors, hydraulics, bus, buttons |
+| `eng_status` | sampling | P1 to P2 | 50 ms | engine states and exceedances, aborts, relights, failures (`fcs_engine.c:fcs_proc_eng_monitor`) |
+| `health_to_fcs` | sampling | P2 to P0 | 50 ms | PBIT status, maintenance and rigging, rig drive, auxiliary pump, reset count, IBIT relay test |
+| `health_to_eng` | sampling | P2 to P1 | 50 ms | engine start inhibit |
+| `tlm_fcs`, `tlm_eng` | sampling | P0, P1 to P3 | 50 ms | telemetry for the ground station |
+| `tlm_health` | sampling | P2 to P3 | 100 ms | CAS list, master lamps, BIT, health |
+| `maint_req` | queuing | P3 to P2 | 4 messages | maintenance command lines |
+| `maint_rsp` | queuing | P2 to P3 | 48 messages | maintenance reply lines |
+
+The CCDL is not a kernel port: it goes through the hardware abstraction layer (`hal_ops_t`
+functions `ccdl_send` and `ccdl_recv`).
+
+### 2.5 The cross-channel data link (CCDL)
+
+Each lane sends two messages every minor frame, on two channels:
+
+```mermaid
+sequenceDiagram
+    participant A as Lane A
+    participant B as Lane B
+    participant C as Lane C
+    Note over A,C: tick 0, input
+    A->>B: sensor message, channel 0
+    A->>C: sensor message, channel 0
+    Note over A,C: tick 1, vote, each lane votes the three sensor messages
+    Note over A,C: tick 3, claw
+    A->>B: command message, channel 1
+    A->>C: command message, channel 1
+    Note over A,C: tick 4, output, each lane votes the three commands
+```
+
+(Lanes B and C send the same messages; the diagram shows lane A only.)
+
+- The **sensor message** (`ccdl_sensor_msg_t`, sent by `fcs_p0_io.c:fcs_proc_input`) holds every
+  sensor reading, the cockpit discretes and buttons, a valid bit per sensor group, the lane's
+  state, a message counter and a CRC-32.
+- The **command message** (`ccdl_cmd_msg_t`, sent by `fcs_control.c:fcs_proc_claw`) holds the
+  four servo commands, the four control-law integrators, nine guidance states (`GEQ_*`), the
+  lane's engaged flag, phase, law, autopilot modes, its vote-out *ballot* and a CRC-32.
+
+A received message is accepted (`fcs_p0_io.c:ccdl_receive`, LLR-FCS-CCD-001) only when:
+
+1. its length is right,
+2. its CRC-32 matches,
+3. its lane field is the sending lane, and
+4. its counter is newer than the last accepted one (less than 2³¹ ahead). This rejects a
+   *replayed* (old, resent) message (commit d287579). After 5 rejected frames in a row any new
+   counter is accepted, so a lane that rebooted and restarted its counter is taken back.
+
+Each rejected frame adds one to the link's stale count; an accepted frame resets it. A link is
+**down** when the sensor or command stale count reaches `CCDL_STALE_LIMIT` (5 frames, 30 ms)
+(`fcs_p0_io.c:monitor_lanes`).
+
+### 2.6 Sensor voting
+
+Every lane votes every sensor group with the same rule (`apps/fcs/src/fcs_vote.c:vote_group`):
+
+- A lane's group is **used** when its message is fresh, its valid bit is set, it has not been
+  declared failed, and every value is a finite number.
+- The voted value is the **median** of three used values, the **mean** of two, or the single
+  value (`fcs_vote.c:fcs_vote_value`). The median is also called *mid-value select*: one wrong
+  value, however wrong, cannot get through. Angles (heading) are voted on the circle.
+- **Monitoring** needs three values: a lane whose value differs from the vote by more than the
+  threshold for `SENSOR_PERSIST` (16 frames, 100 ms) in a row is declared failed. The failure
+  is *latched*: it stays until an FCC reset.
+- A group is valid (`v.ok[g]`) while at least one lane provides it.
+
+| Group | Values | Miscompare thresholds |
+|---|---|---|
+| IMU | p, q, r (rad/s); ax, ay, az (m/s²) | 0.06 rad/s; 2.0 m/s² |
+| AHRS | φ, θ, ψ (rad) | 0.06, 0.06, 0.10 rad |
+| Air data | IAS (m/s), baro altitude (m), baro rate (m/s) | 4, 20, 2.5 |
+| Radar altimeter | height (m) | 4 |
+| GNSS | north, east, altitude (m); velocities (m/s) | 20 m; 1.5 m/s |
+| Inceptors | lon, lat, coll, ped | 0.08 |
+| Rotor speed | NR (%) | 3 |
+| Engine 1, engine 2 | N1 (%), TOT (°C), torque (%), oil pressure (bar) | 4, 40, 6, 1.5 |
+| Servo positions (LVDT) | four positions | 0.08 |
+
+Source: `fcs_vote.c`, table `k_groups`.
+
+Other inputs are voted one by one (`fcs_vote.c:vote_value_input`, `vote_discrete_input`):
+hydraulic pressures (threshold 20 bar), bus voltage (2 V), the selected heading (0.035 rad),
+altitude (5 m), speed (1 m/s) and waypoint (5 m) use the median; weight on wheels and the
+switches use the majority (more than half of the used lanes); each button bit uses its own
+majority; the engine switches use the median rounded. Discretes must disagree for
+`DISCRETE_PERSIST` (1 s) before a lane's input is latched as failed.
+
+### 2.7 Output voting, lane monitoring and engagement
+
+Every frame, in tick 4, each lane runs `fcs_p0_io.c:fcs_proc_output`:
+
+```mermaid
+flowchart TB
+    A["read_ports: engine and health messages, P0's own maintenance interlock"] --> B["check_wrap: read back the servo drive"]
+    B --> C["vote_outputs: median of the commands of the engaged, not voted-out lanes"]
+    C --> D["monitor_lanes: CCDL links, miscompares, ballots, vote out"]
+    D --> E["decide_engage: lane state and engage relay"]
+    E --> F["act_write: drive the servos and the relay"]
+    F --> G["equalise: integrators and guidance states"]
+    G --> H["publish: ports to P1, P2 and P3"]
+```
+
+**Output vote** (`fcs_p0_io.c:vote_outputs`). A lane's command is *used* when it is fresh, the lane
+says it is engaged, and it has not been voted out. Each servo command is the median (or mean, or
+single value) of the used commands. With no used command the lane uses its own.
+
+**Monitoring** (`fcs_p0_io.c:monitor_lanes`). For each lane j:
+
+- the *miscompare* is the largest difference, over the four servos, between lane j's command and
+  the vote;
+- the miscompare counter counts up while lane j is used, at least two lanes are used, the
+  miscompare is above `OUTPUT_THRESHOLD` (0.06), and neither this lane nor lane j is in a phase
+  with the rotor stopped (POWER_UP, PBIT, GROUND_OFF, MAINTENANCE, PBIT_FAIL); otherwise it
+  resets;
+- this lane puts lane j in its **ballot** when the counter reaches `OUTPUT_PERSIST` (8 frames,
+  50 ms) or the CCDL link to lane j is down.
+
+A lane is **voted out** when at least two ballots from fresh messages name it. The vote-out is
+latched until an FCC reset.
+
+**Wrap-around** (`fcs_p0_io.c:check_wrap`). While engaged, a lane reads back the drive it put on
+each servo. A difference above 0.05 for 5 frames (30 ms) is a wrap fault: the lane's own output
+hardware is not doing what it was told.
+
+**Engagement** (`fcs_p0_io.c:decide_engage`). The lane state follows this diagram:
+
+```mermaid
+stateDiagram-v2
+    [*] --> PBIT
+    PBIT --> OPERATE: PBIT passed
+    PBIT --> FAILED: PBIT failed
+    OPERATE --> FAILED: own fault
+    FAILED --> OPERATE: FCC reset and PBIT passed
+```
+
+An *own fault* is: this lane's own miscompare counter reached 8, or this lane is voted out, or it
+has a wrap fault. Then the lane is engaged (its relay closed) when **all** of these hold:
+
+- the state is OPERATE and PBIT passed;
+- there is no own fault and P2 does not force a disengagement (IBIT relay test);
+- the lane was already engaged, **or** its command has agreed with the vote for
+  `REENGAGE_FRAMES` (160 frames, 1 s), **or** no other lane is engaged.
+
+The last rule makes the first lane to finish PBIT engage at once, and makes a lane coming back
+after a reset wait until it agrees with the others.
+
+An **FCC reset** (cockpit button) is counted by P2 and seen by P0 as a new reset count. It
+clears the own faults, the ballots, the vote-outs, the counters and the agreement count, and
+returns a FAILED lane to OPERATE if PBIT passed.
+
+In the simulator, hardware does the rest (`sim/world.c:relays_and_servos`): a lane's relay is
+closed only when the lane is running, asks to engage, is not named in the ballots of **both**
+other lanes, and its watchdog is alive. A halted lane keeps its relay until its watchdog bites
+(250 ms). Lane states OFF, BOOT and HALTED in `fcs_lane_state_t` are not set by the flight
+software; OFF is reported for a lane whose messages are not fresh (`fcs_p0_io.c:publish`).
+
+### 2.8 Equalisation and tracking
+
+Each lane integrates its own errors. Small differences (sensor noise before the vote, rounding
+in fixed point) would make the three integrators drift apart until the monitors voted out a
+healthy lane. To prevent this, every frame, after the servos are driven
+(`fcs_p0_io.c:fcs_proc_output`):
+
+- **Integrator equalisation.** With at least two used lanes, each lane sets its four control-law
+  integrators to the vote of the integrators in the used lanes' command messages
+  (`claw->equalize`, HLR-FCS-017).
+- **Guidance equalisation.** A lane that is **not** engaged also takes the vote of the nine
+  guidance states (velocity-loop integrators and commands, position, altitude, heading and
+  speed references) (`fcs_p0_io.c:equalize_guidance`). Without this, a restarted lane's command
+  differed from the vote by about 0.09 and could never re-engage (commit 2df2e4d).
+- **Tracking.** With no used lane at all, the servo positions valid and the aircraft airborne,
+  each lane sets its integrators so that its output equals the present servo positions: the
+  inverse of the mixing (`fcs_p0_io.c:track_servos`). The first lane to engage then takes over
+  without a jump (*bumpless*).
+
+## 3 Control laws
+
+### 3.1 Interface, axes and signs
+
+The control law of each lane is a table of three functions, `fcs_claw_ops_t` (`init`, `step`,
+`equalize`), so the rest of the software does not know which implementation it runs. Lane A
+uses `fcs_claw_a`, lane B `fcs_claw_b`, lane C `fcs_claw_c`
+(`apps/fcs/src/fcs_lane.c:fcs_claw_for_lane`).
+
+Inputs (`fcs_claw_in_t`, filled by `fcs_control.c:fcs_proc_claw`): the active law and heave mode,
+weight on wheels, attitude θ φ and body rates p q r, vertical speed ḣ, rotor speed NR, the
+commands from guidance (θ_cmd, φ_cmd, p_cmd, q_cmd, r_cmd, ḣ_cmd), the raw pilot inputs, the
+collective limit, the collective bias, and the rigging commands.
+
+Outputs (`fcs_claw_out_t`): four **axis** commands, four **servo** commands and the four
+integrators.
+
+| Axis | Range | Positive means | Moves |
+|---|---|---|---|
+| Collective (`AXIS_COLL`) | 0..1 | more blade pitch, more thrust | all main-rotor blades together, 0 to 18° |
+| Longitudinal (`AXIS_LON`) | −1..1 | **nose down**, the same sense as forward stick | longitudinal cyclic B1, ±10° |
+| Lateral (`AXIS_LAT`) | −1..1 | roll right | lateral cyclic A1, ±7° |
+| Pedal (`AXIS_PED`) | −1..1 | nose right | tail-rotor pitch, 7° − 18°·pedal |
+
+Because the longitudinal axis is nose-down positive while the pitch attitude θ is nose-up
+positive, the pitch equations below carry a minus sign.
+
+### 3.2 NORMAL law
+
+NORMAL law is the full law, used when attitude and body rates are valid (HLR-FCS-041). In flight
+it gives:
+
+**Pitch and roll: attitude command with rate damping and integral action.**
+`apps/fcs/lanes/claw_a.c:claw_a_step`, LLR-FCS-CLA-005:
+
+$$e_\theta = \theta_{cmd} - \theta, \qquad I_p \mathrel{+}= K_{I\theta}\, e_\theta\, \Delta t, \quad |I_p| \le 0.5$$
+
+$$u_{lon} = -\left(K_\theta\, e_\theta + I_p - K_q\, q\right)$$
+
+$$e_\phi = \phi_{cmd} - \phi, \qquad I_r \mathrel{+}= K_{I\phi}\, e_\phi\, \Delta t, \quad |I_r| \le 0.5$$
+
+$$u_{lat} = K_\phi\, e_\phi + I_r - K_p\, p$$
+
+The proportional term pushes toward the commanded attitude, the rate term opposes the measured
+rate (it damps the motion), and the integrator removes the steady error: it finds the cyclic
+needed to *trim* (hold the attitude against the steady aerodynamic moments).
+
+**Yaw: rate command with collective feedforward** (LLR-FCS-CLA-007):
+
+$$e_r = r_{cmd} - r, \qquad I_y \mathrel{+}= K_{Ir}\, e_r\, \Delta t, \quad |I_y| \le 0.8$$
+
+$$u_{ped} = -K_{ff}\,(u_{coll} - 0.5) + K_r\, e_r + I_y$$
+
+More collective means more rotor torque, which turns the fuselage the other way; the tail rotor
+must push harder. The *feedforward* term $-K_{ff}(u_{coll}-0.5)$ adds that pedal at once,
+instead of waiting for a yaw error.
+
+**Heave (collective): the commanded heave mode** (`claw_a.c:heave_a`, LLR-FCS-CLA-003). The
+guidance chooses the mode (section 5.6):
+
+| Heave mode | Collective output | Integrator |
+|---|---|---|
+| `HV_VSPEED`, `HV_ALT_HOLD` | $u_{coll} = I_h + K_h\, e_h$, with $e_h = \text{clamp}(\dot h_{cmd} - \dot h, \pm 4\ \text{m/s})$ | $I_h \mathrel{+}= K_{Ih}\, e_h\, \Delta t$, plus 0.25/s on the ground while a climb is commanded; clamped 0..1 |
+| `HV_NR_GOV` (autorotation) | $u_{coll} = I_h + K_{NR}\,(NR - 100) + \text{bias}$ | $I_h \mathrel{+}= K_{INR}\,(NR - 100)\,\Delta t$, clamped 0..1 |
+| `HV_GROUND` | $u_{coll} = I_h$ | moves toward flat pitch 0.05 at 0.3/s |
+| `HV_DIRECT` | $u_{coll} = $ lever | set to the lever |
+
+In every mode the heave integrator is also kept at or below the collective limit, and the output
+is clamped to 0..collective limit (LLR-FCS-CLA-004). This is the *anti-windup* of the heave axis:
+while the protections hold the collective down, the integrator cannot grow behind the limit.
+
+In autorotation the logic is reversed from normal flight: if NR is above 100 %, the rotor has
+energy to spare, so the collective goes **up** to use it; if NR falls, the collective goes down to
+let the air drive the rotor faster.
+
+### 3.3 DEGRADED law
+
+DEGRADED law is used when the attitude is lost but the body rates are valid (HLR-FCS-042,
+LLR-FCS-CLA-006). Pitch and roll become *rate command*: the guidance sets
+q_cmd = −20°/s × lon and p_cmd = 40°/s × lat (`fcs_guidance.c:fcs_proc_guidance`).
+
+$$u_{lon} = -\left(K_{qr}\,(q_{cmd} - q) + I_p\right), \qquad I_p \mathrel{+}= K_{Iqr}\,(q_{cmd}-q)\,\Delta t$$
+
+$$u_{lat} = K_{pr}\,(p_{cmd} - p) + I_r, \qquad I_r \mathrel{+}= K_{Ipr}\,(p_{cmd}-p)\,\Delta t$$
+
+The integrator of a rate error is an attitude error, so a centred stick holds the attitude that
+was reached. Yaw is the same as in NORMAL law, with r_cmd = 30°/s × pedal. The heave mode is
+`HV_DIRECT`: the lever sets the collective. DEGRADED law applies on the ground too; only NORMAL
+law has a separate ground branch.
+
+### 3.4 DIRECT law
+
+DIRECT law is the last resort, used when the body rates are lost or when the pilot selects it
+with the direct-law switch (HLR-FCS-043, LLR-FCS-CLA-009). The servos follow the controls, with
+rate damping while the rates are still valid, and no integrators:
+
+$$u_{lon} = K_{dir}\,\text{lon} + K_{qd}\,q, \qquad u_{lat} = K_{dir}\,\text{lat} - K_{pd}\,p$$
+
+$$u_{ped} = K_{dir}\,\text{ped} - K_{ff}\,(u_{coll} - 0.5) - K_{rd}\,r, \qquad u_{coll} = \text{lever}$$
+
+(The $K_{qd}$, $K_{pd}$, $K_{rd}$ terms are dropped when the rates are invalid.) The three
+integrators are held at zero.
+
+### 3.5 On the ground
+
+On the ground in NORMAL law (HLR-FCS-044, LLR-FCS-CLA-008) the attitude integrators are held at
+zero, the cyclic has 0.3 of its flight authority ($u_{lon} = 0.3\,\text{lon}$,
+$u_{lat} = 0.3\,\text{lat}$), and the pedals drive the tail rotor directly
+($u_{ped} = -K_{ff}\,(u_{coll} - 0.5) + K_{dir}\,\text{ped}$). The collective is in `HV_GROUND` (flat pitch)
+unless a climb is commanded. A helicopter on its skids cannot respond to an attitude command, so
+an integrator would wind up and the aircraft could tip over (*dynamic rollover*) when it lifts.
+
+### 3.6 Law-change fader
+
+A change of law or of weight on wheels must not cause a jump (HLR-FCS-046, LLR-FCS-CLA-010). At
+the change, each axis keeps the difference between its last output and its new output as an
+offset, and the offset decays by `A_FADE` = 1 − Δt per frame:
+
+$$o \leftarrow (y_{prev} + o) - y_{new}\ \text{(at a change)}, \qquad o \leftarrow (1 - \Delta t)\, o\ \text{(every frame)}, \qquad u = y + o$$
+
+$(1-\Delta t)^{1/\Delta t} \approx e^{-1}$, so the offset fades with a 1 s time constant.
+
+### 3.7 Limits and mixing
+
+After the fader, the axis commands are clamped (collective 0..1, the others −1..1) and mixed into
+the four servos (HLR-FCS-045, LLR-FCS-CLA-011):
+
+$$z_0 = 0.6\,(2\,u_{coll} - 1)$$
+
+$$s_{fwd} = z_0 - 0.4\,u_{lon}, \qquad s_{left} = z_0 + 0.4\,u_{lat}, \qquad s_{right} = z_0 - 0.4\,u_{lat}, \qquad s_{tail} = u_{ped}$$
+
+each clamped to −1..1. Moving all three swashplate servos together changes the collective;
+moving the forward servo alone tilts the plate fore and aft; moving left against right tilts it
+sideways. The simulator decodes the same geometry (`sim/heli.c:heli_decode_swash`). While
+rigging is active (maintenance on the ground), the servo outputs are the rigging commands
+instead.
+
+**Anti-windup summary.** Every integrator is clamped: ±0.5 in pitch and roll, ±0.8 in yaw, 0..1
+and the collective limit in heave. The guidance velocity integrators are clamped to ±2.5 m/s²
+(section 5.2) and the governor integrator to ±0.5 with back-calculation (section 6.5).
+
+### 3.8 Gains
+
+Lane A's gains are `#define`s in `apps/fcs/lanes/claw_a.c`; lane B holds the same values in
+Q16.16 (`B_*`), lane C in its gain-set tables (`k_normal`, `k_degraded`, `k_heave`, `k_nr`,
+`k_direct`). The code comment says only "common control-law specification"; the values have not
+changed since the first commit of the flight software (e950912), except the fader constant
+(rewritten as 1 − Δt when the frame rate changed, 2793ef8) and the heave error limit (added in
+2df2e4d).
+
+| Gain | Value | Unit | Meaning | Reasoning |
+|---|---|---|---|---|
+| `A_KTH` | 3.3 | per rad | pitch attitude | full longitudinal axis at 0.30 rad (17°) of pitch error |
+| `A_KITH` | 1.0 | per rad s | pitch integral | trims out a steady error in about 3 s (Analysis below) |
+| `A_KQ` | 1.43 | per rad/s | pitch rate damping | makes the pitch response critically damped (Analysis) |
+| `A_KPH` | 2.41 | per rad | roll attitude | full lateral axis at 0.41 rad (24°) |
+| `A_KIPH` | 0.7 | per rad s | roll integral | |
+| `A_KP` | 0.535 | per rad/s | roll rate damping | the roll axis is lighter and more damped than pitch |
+| `A_KR` | 1.0 | per rad/s | yaw rate | |
+| `A_KIR` | 1.5 | per rad | yaw integral | holds the heading against the torque changes |
+| `A_KPED_FF` | 0.6 | per unit collective | pedal feedforward | zero at collective 0.5, close to the hover collective 0.52 (Analysis) |
+| `A_KH` | 0.06 | per m/s | vertical speed | |
+| `A_KIH` | 0.04 | per m | vertical-speed integral | |
+| `HV_ERR_MAX` | 4 | m/s | heave error limit | stops a large error from slamming the collective (2df2e4d) |
+| `A_GROUND_RAMP` | 0.25 | per s | take-off collective ramp | flat pitch to hover collective in about 2 s |
+| `A_FLAT_PITCH` | 0.05 | | ground collective | |
+| `A_KNR` | 0.02 | per % | autorotation NR gain | 5 % of NR error moves the collective by 0.1 |
+| `A_KINR` | 0.01 | per % s | autorotation NR integral | |
+| `A_KQR`, `A_KIQR` | 0.8, 1.0 | | DEGRADED pitch rate | |
+| `A_KPR`, `A_KIPR` | 0.4, 0.8 | | DEGRADED roll rate | |
+| `A_KDIR` | 0.6 | | DIRECT stick gain | 0.6 of full authority at full stick |
+| `A_KQD`, `A_KPD`, `A_KRD` | 0.5, 0.3, 0.5 | per rad/s | DIRECT damping | adds damping without integrators (Analysis) |
+| `A_INT_ATT`, `A_INT_YAW` | 0.5, 0.8 | | integrator limits | half (pitch, roll) or most (yaw) of the authority for trim |
+| `A_FADE` | 1 − Δt | | fader | 1 s time constant |
+
+**Analysis: hover dynamics of the model.** Small open-loop steps of each control from a 300 m
+hover trim (a probe program linked with `sim/heli.c`, not part of the repository) give these
+approximate derivatives:
+
+| Axis | Control power | Damping |
+|---|---|---|
+| Pitch | q̇ ≈ −4.5 rad/s² per unit lon (nose down) | M_q ≈ −1.24 /s |
+| Roll | ṗ ≈ 12.2 rad/s² per unit lat | L_p ≈ −4.8 /s |
+| Yaw | ṙ ≈ 5 rad/s² per unit pedal | N_r ≈ −0.72 /s |
+| Heave | ≈ 22 m/s² per unit collective (after the inflow lag) | Z_w ≈ −0.4 /s |
+
+As a check, the pitch control power follows from the model: the moment per radian of disc tilt
+is about 1.5 m × T + K_HUB ≈ 1.5 × 26 400 + 140 000 ≈ 180 000 N m/rad; 10° of cyclic per unit
+gives 31 000 N m, divided by I_yy = 7000 kg m² is 4.5 rad/s².
+
+**Analysis: closed-loop poles.** With these derivatives, and the attitude, flapping and servo lags
+(time constants of 25 to 50 ms) neglected:
+
+| Loop | Characteristic equation | Poles (rad/s) |
+|---|---|---|
+| Pitch, P + rate | $s^2 + (1.24 + 4.5 K_q)s + 4.5 K_\theta$ | −3.84 ± 0.35j (ωn 3.84, ζ 0.99) |
+| Pitch, with integral | add $4.5 K_{I\theta}$ | −4.75, −2.56, −0.37 |
+| Roll, P + rate | $s^2 + (4.8 + 12.2 K_p)s + 12.2 K_\phi$ | −7.3, −4.0 |
+| Roll, with integral | | −7.6, −3.4, −0.33 |
+| Yaw rate, P | $s + 0.72 + 5 K_r$ | −5.7 |
+| Yaw rate, with integral | | −3.7, −2.0 |
+| Heave, PI | $s^2 + (0.4 + 22 K_h)s + 22 K_{Ih}$ | ωn 0.94, ζ 0.92 |
+| DEGRADED pitch | | −3.6, −1.26 |
+| DEGRADED roll | | −8.5, −1.14 |
+| DIRECT damping | | pitch −3.5, roll −8.5, yaw −3.2 (open loop −1.24, −4.8, −0.72) |
+
+So the attitude loops are well damped with no overshoot, about 3 to 7 times faster than the
+velocity loop that drives them (section 5.2), and the slow integrator poles (0.3 to 0.4 rad/s)
+only take out the trim. DIRECT damping makes the pitch and yaw axes three to four times more
+damped than the bare aircraft.
+
+**Analysis: pedal feedforward.** In the trimmed hover the collective is 0.52 and the pedal
+−0.010; the feedforward gives −0.6 × 0.02 = −0.012. At 30 m/s the collective is 0.37 and the trim
+pedal 0.15, of which the feedforward gives 0.08; the yaw integrator and the vertical fin supply
+the rest (trim table in section 8.11).
+
+### 3.9 Three dissimilar implementations
+
+| | Lane A | Lane B | Lane C |
+|---|---|---|---|
+| File | `apps/fcs/lanes/claw_a.c` | `apps/fcs/lanes/claw_b.c` | `apps/fcs/lanes/claw_c.c` |
+| Name string | "A: float, parallel PI, forward Euler" | "B: Q16.16 fixed point" | "C: state space, trapezoidal integration" |
+| Arithmetic | single-precision float | 32-bit integers, 16 fractional bits, saturating | single-precision float |
+| Structure | one hand-written equation per axis | the same, in integer operations | loops over the three axes with gain-set tables and a sign vector `k_sign = {−1, 1, 1}` |
+| Integration | forward Euler: $I \mathrel{+}= K_I e\,\Delta t$ | forward Euler with $K_I\Delta t$ pre-scaled into one constant | trapezoidal (Tustin): $x \mathrel{+}= K_I\,\Delta t\,(e + e_{prev})/2$ |
+| Mixing | explicit equations | explicit equations in Q16.16 | a 4 × 4 matrix and a bias vector |
+| Step function | `claw_a.c:claw_a_step` | `claw_b.c:claw_b_step` | `claw_c.c:claw_c_step` |
+
+**Lane B arithmetic.** `claw_b.c:q_from` converts with rounding and saturation; `q_add` saturates;
+`q_mul` forms the 64-bit product and rounds it to nearest (adds 2¹⁵, then a floor division by
+2¹⁶); `q_lim` clamps. Constants are built at compile time by the `Q()` macro, with the frame
+period folded into the integral gains (`B_KITH_DT` = 1.0 × 0.00625 rounded to 410/65536). Lane
+B's integration quantises small errors to zero: with `B_KIH_DT` = 16, a vertical-speed error below
+0.031 m/s adds nothing; with `B_KINR_DT` = 4, an NR error below 0.125 % adds nothing. This does not
+accumulate, because equalisation sets lane B's integrators to the vote every frame.
+
+**Lane C details.** In the heave and NR integrators, the Tustin step is first clamped to ±2 (heave)
+or ±1 (NR) and then to 0..1. The stored previous error is reset in the ground and direct
+branches, so the first step after a branch change is not trapezoidal on stale data.
+
+**Equivalence.** HLR-FCS-047 requires the three implementations, given the same inputs, to agree
+within the output monitor threshold (0.06) in every law. The unit tests run the three lanes
+back to back on shaped inputs and require agreement within 0.02 (`tests/unit/test_fcs.c`:
+`t_claw_normal_agree`, `t_claw_degraded_agree`, `t_claw_direct`, `t_claw_ground`,
+`t_claw_equalize`, `t_claw_limits_and_mixing`, `t_claw_rigging`, `t_claw_transition_fade`).
+
+## 4 Response types and mode logic
+
+The *response type* is what a pilot input commands: a velocity, an attitude, a rate or a servo
+position. It depends on the law, on whether the aircraft is on the ground, and on its speed.
+`apps/fcs/src/fcs_modes.c:fcs_proc_modes` chooses the law, the forward-flight mode, the autopilot
+modes and the flight phase; `apps/fcs/src/fcs_guidance.c:fcs_proc_guidance` then sets the axis
+modes and the commands.
+
+### 4.1 Law selection and reversion
+
+`fcs_modes.c:select_law` (HLR-FCS-032):
+
+- The **sensed** law is DIRECT when the body rates are invalid (IMU group lost), otherwise
+  DEGRADED when the attitude is invalid (IMU or AHRS group lost), otherwise NORMAL
+  (`fcs_nav.c:fcs_proc_nav` sets `rate_ok` and `att_ok`).
+- The **latched** law only gets worse: it takes the sensed law when that is worse. An FCC reset
+  sets it to the sensed law, so it is the only way back up.
+- The **active** law is DIRECT while the pilot's direct-law switch is on, otherwise the latched
+  law. The switch is not latched: switching it off returns to the latched law.
+
+```mermaid
+stateDiagram-v2
+    [*] --> NORMAL
+    NORMAL --> DEGRADED: attitude invalid
+    NORMAL --> DIRECT: body rates invalid
+    DEGRADED --> DIRECT: body rates invalid
+    DEGRADED --> NORMAL: FCC reset with attitude valid
+    DIRECT --> DEGRADED: FCC reset with rates valid and attitude invalid
+    DIRECT --> NORMAL: FCC reset with rates and attitude valid
+```
+
+Latching stops the law from toggling on an intermittent sensor fault. Any law other than NORMAL
+drops every autopilot mode.
+
+### 4.2 Response types
+
+| Situation | Pitch and roll mode | What the cyclic commands | Yaw mode | Heave mode |
+|---|---|---|---|---|
+| NORMAL, on the ground | `AX_GROUND` | 0.3 of the flight authority, straight to the servos | `YAW_GROUND`: pedals straight to the tail rotor | `HV_GROUND`, or `HV_VSPEED` when the lever is above the detent or AUTO T/O runs |
+| NORMAL, airborne, low speed, GNSS valid | `AX_TRC` | *translational rate command* (TRC): ground velocity, 18 m/s forward and 8 m/s sideways at full stick; centred stick holds position | `YAW_RATE` (30°/s at full pedal) or `YAW_HDG_HOLD` | `HV_VSPEED` or `HV_ALT_HOLD` |
+| NORMAL, airborne, low speed, GNSS invalid | `AX_ACAH` | *attitude command, attitude hold* (ACAH): 15° of pitch and 20° of bank at full stick | as above | as above |
+| NORMAL, forward flight | pitch `AX_SPEED`, roll `AX_ATTITUDE` | longitudinal: changes a speed reference (2.5 m/s² at full stick); lateral: bank angle, 35° at full stick | `YAW_COORD`: turn coordination plus 10°/s at full pedal | as above |
+| DEGRADED | `AX_RATE` | pitch rate 20°/s, roll rate 40°/s at full stick | `YAW_RATE` | `HV_DIRECT` |
+| DIRECT | `AX_DIRECT` | servo position (0.6 at full stick) plus damping | `YAW_DIRECT` | `HV_DIRECT` |
+| Maintenance phase | `AX_MAINT` | (ground law; rigging may drive the servos) | `YAW_GROUND` | `HV_GROUND` |
+
+Two overrides apply on top of the table: with no altitude reference (neither GNSS nor air data)
+the heave mode is `HV_DIRECT` (the lever sets the collective), and in autorotation, in any law
+except DIRECT, it is `HV_NR_GOV` (section 5.7). The enumeration `AX_FLARE` exists but is never set
+(section 10).
+
+### 4.3 Forward-flight mode
+
+The FCS changes from low-speed to forward-flight behaviour on the ground speed along the
+heading, `vx` (`fcs_modes.c:fcs_proc_modes`, HLR-FCS-034). The gap between 15 and 10 m/s is
+*hysteresis*: it stops the mode from toggling near one speed.
+
+```mermaid
+stateDiagram-v2
+    [*] --> LowSpeed
+    LowSpeed --> Forward: airborne, GNSS valid, vx above 15 m/s
+    Forward --> LowSpeed: vx below 10 m/s
+    Forward --> LowSpeed: on the ground or GNSS invalid
+```
+
+On every change the heading hold and the position hold are released. On entry, the speed
+reference starts at the present `vx` (`fcs_guidance.c:forward`). On exit, the velocity commands
+start at the present velocity and the cyclic is **ignored until it is centred**
+(`stick_recentre`, `fcs_guidance.c:low_speed`): a pilot who was holding the stick forward to
+increase the speed reference would otherwise suddenly command 18 m/s of TRC.
+
+### 4.4 Flight phases
+
+The phase labels what the aircraft is doing; modes, monitors and alerts use it (HLR-FCS-031). It
+is recomputed every frame by `fcs_modes.c:next_phase`:
+
+```mermaid
+flowchart TB
+    S{"PBIT failed?"} -->|yes| PF["PBIT_FAIL"]
+    S -->|no| P{"PBIT passed?"}
+    P -->|no| PB["PBIT"]
+    P -->|yes| M{"maintenance mode?"}
+    M -->|yes| MA["MAINTENANCE"]
+    M -->|no| W{"weight on wheels?"}
+    W -->|yes| ST{"an engine starting?"}
+    ST -->|yes| ES["ENGINE_START"]
+    ST -->|no| RU{"an engine running?"}
+    RU -->|yes| NR{"NR at least 95 %?"}
+    NR -->|yes| GR["GROUND_RUN"]
+    NR -->|no| GI["GROUND_IDLE"]
+    RU -->|no| RT{"NR above 10 %?"}
+    RT -->|yes| SD["SHUTDOWN"]
+    RT -->|no| GO["GROUND_OFF"]
+    W -->|no| AO{"no engine delivering power?"}
+    AO -->|yes| AR["AUTOROTATION"]
+    AO -->|no| TO{"was on the ground, or TAKEOFF below 3 m?"}
+    TO -->|yes| TK["TAKEOFF"]
+    TO -->|no| FW{"forward-flight mode?"}
+    FW -->|yes| FF["FORWARD_FLIGHT"]
+    FW -->|no| LD{"below 3 m and descending faster than 0.2 m/s?"}
+    LD -->|yes| LA["LANDING"]
+    LD -->|no| HO["HOVER"]
+```
+
+A lane starts in POWER_UP (`fcs_p0_io.c:fcs_p0_init`) and is in PBIT from the next frame. A
+normal flight goes through the phases like this:
+
+```mermaid
+stateDiagram-v2
+    [*] --> POWER_UP
+    POWER_UP --> PBIT
+    PBIT --> GROUND_OFF: PBIT passed
+    GROUND_OFF --> ENGINE_START: switch to IDLE
+    ENGINE_START --> GROUND_IDLE: engines at idle
+    GROUND_IDLE --> GROUND_RUN: switches to FLY, NR 95 %
+    GROUND_RUN --> TAKEOFF: lift-off
+    TAKEOFF --> HOVER: above 3 m
+    HOVER --> FORWARD_FLIGHT: vx above 15 m/s
+    FORWARD_FLIGHT --> HOVER: vx below 10 m/s
+    HOVER --> LANDING: below 3 m, descending
+    LANDING --> GROUND_RUN: touchdown
+    GROUND_RUN --> SHUTDOWN: switches to OFF
+    SHUTDOWN --> GROUND_OFF: NR below 10 %
+```
+
+### 4.5 Autopilot modes
+
+Autopilot modes are bits in `p0->ap` (`AP_*`), set by cockpit buttons in
+`fcs_modes.c:autopilot` (HLR-FCS-037). A button press is seen for one frame (the HAL latches it
+until read). Several modes need *lateral availability*: NORMAL law, velocity valid and attitude
+valid.
+
+| Mode | Button action | Needs | What it does | Dropped by |
+|---|---|---|---|---|
+| ALT | toggles | altitude valid | climbs or descends to the selected altitude at up to 3 m/s, then holds it | lever out of the detent |
+| HDG | toggles, clears NAV | lateral availability, airborne | turns to and holds the selected heading | lateral stick or pedal |
+| SPD | toggles, clears NAV | lateral availability, airborne | in forward flight, moves the speed reference to the selected speed at 1.5 m/s² | longitudinal stick |
+| NAV | toggles, clears HDG, SPD, HOVER | lateral availability, airborne | flies to the selected waypoint and changes to HOVER there | any stick or pedal |
+| HOVER | sets (does not toggle), clears NAV and SPD | lateral availability, airborne | brings the aircraft to a hover from any speed and holds position | any stick or pedal |
+| AUTO T/O | sets AUTO T/O and HOVER, clears the rest | lateral availability, phase GROUND_RUN | climbs at 1.5 m/s to 10 m, then holds altitude and position | lever out of the detent, longitudinal stick |
+| AUTO LAND | adds AUTO LAND and HOVER, clears ALT, NAV, SPD | lateral availability, airborne, ground speed below 5 m/s | descends at 1 m/s, 0.5 m/s below 5 m, until touchdown | lever out of the detent, longitudinal stick |
+| AP OFF | clears every mode | | | |
+
+Every mode is also dropped when the law is not NORMAL. When modes are dropped by a pilot input or
+a reversion (`fcs_modes.c:ap_drop`), the advisory AP DISCONNECT is shown for 2 s. Modes that end
+normally (AUTO T/O reaching 10 m, NAV reaching its waypoint, AUTO LAND at touchdown) do not raise
+it. The lever "detent" is 0.45..0.55: **the lever must stay there**, or ALT, AUTO T/O and AUTO
+LAND drop at once.
+
+**Automatic hover** (HLR-FCS-048, commit 4ed210e). HOVER pressed at any speed stops the aircraft:
+
+```mermaid
+stateDiagram-v2
+    [*] --> NONE
+    NONE --> DECEL: HOVER pressed, airborne
+    DECEL --> HOLD: position hold engaged, ground speed below 1 m/s
+    DECEL --> NONE: stick, pedal, AP OFF or reversion
+    HOLD --> NONE: stick, pedal, AP OFF or reversion
+    HOLD --> NONE: on the ground
+```
+
+In forward flight HOVER winds the speed reference down to zero at 1.5 m/s² and feeds that
+deceleration forward to the velocity loop (section 5.4). Below 10 m/s the low-speed law takes
+over and slows the velocity command along the ground track at the same rate (section 5.3). Below
+1 m/s it captures the present position. Before the deceleration was fed forward, the change to
+the low-speed law gave a 14.6° pitch step; with it the deceleration is a steady attitude of about
+8° nose up. The phase (DECEL, HOLD) is reported for the flight-mode annunciator (FMA).
+
+**Automatic take-off and landing** (HLR-FCS-038):
+
+```mermaid
+stateDiagram-v2
+    [*] --> GroundRun
+    GroundRun --> Climb: AUTO T/O pressed, lever in detent
+    Climb --> HoverHold: 10 m above ground
+    HoverHold --> Descent: AUTO LAND pressed
+    Descent --> OnGround: touchdown, all modes cleared
+```
+
+On the ground the climb command adds the take-off ramp to the collective (0.25 per second) until
+the skids lift. At 10 m AUTO T/O clears itself, altitude hold captures the present altitude and
+HOVER holds position.
+
+## 5 Guidance
+
+Guidance (`apps/fcs/src/fcs_guidance.c:fcs_proc_guidance`) is the *outer loop*: it turns pilot
+inputs and autopilot modes into the commands the control law follows (attitude, rates, vertical
+speed). It runs every minor frame, just before the control law.
+
+### 5.1 Inceptor shaping
+
+- The cyclic and pedals pass through a dead band of 0.05, rescaled so that full deflection is
+  still 1: $y = \text{sign}(x)\,(|x| - 0.05)/0.95$ (`apps/fcs/src/fcs_util.c:fcs_deadband`).
+- The collective lever gives a vertical-speed command (`fcs_guidance.c:lever_to_hdot`,
+  HLR-FCS-030): zero in the detent 0.45..0.55, rising linearly to +7.5 m/s at full up and to
+  −5 m/s at full down.
+
+### 5.2 Velocity loop
+
+`fcs_guidance.c:velocity_loop` turns a target ground velocity into pitch and bank commands. It
+is used by TRC, position hold, NAV and HOVER at low speed, and for the speed axis in forward
+flight.
+
+A *command model* first smooths the target into a commanded velocity with a 1 s time constant and
+at most 2 m/s² (so a step of the stick gives a smooth, predictable acceleration):
+
+$$a_c = \text{clamp}\!\left(\frac{v_{tgt} - v_{cmd}}{\tau},\ \pm 2\ \text{m/s}^2\right), \qquad v_{cmd} \mathrel{+}= a_c\,\Delta t, \qquad \tau = 1\ \text{s}$$
+
+Then a PI loop on the velocity error, with the commanded acceleration fed forward:
+
+$$e = v_{cmd} - v, \qquad I \mathrel{+}= K_{IV}\, e\, \Delta t, \quad |I| \le 2.5\ \text{m/s}^2$$
+
+$$\theta_{cmd} = -\frac{K_V\, e_x + I_x + a_{cx}}{g}, \qquad \phi_{cmd} = \frac{K_V\, e_y + I_y + a_{cy}}{g}$$
+
+with $K_V$ = 0.5 /s and $K_{IV}$ = 0.08 /s². Tilting the rotor by an angle θ gives a horizontal
+acceleration of about g·θ, so dividing the wanted acceleration by g gives the attitude. Nose down
+accelerates forward, hence the minus sign. θ_cmd and φ_cmd are clamped to 20° at low speed (25°
+and 35° in forward flight).
+
+**Analysis.** With a fast attitude loop the velocity loop is $s^2 + K_V s + K_{IV}$ = $s^2 + 0.5s +
+0.08$: ωn 0.28 rad/s, ζ 0.88, about seven times slower than the pitch attitude loop, which is
+what lets the two loops be designed separately.
+
+### 5.3 Low speed: TRC, position hold and waypoints
+
+`fcs_guidance.c:low_speed` (HLR-FCS-033):
+
+- **Without GNSS velocity**: ACAH. θ_cmd = −15° × lon, φ_cmd = 20° × lat. The velocity commands
+  follow the measured velocity, ready for when GNSS returns.
+- **With GNSS velocity**, the velocity target is the stick times 18 m/s (forward) and 8 m/s
+  (sideways), in heading axes. With the stick centred:
+  - **NAV**: fly toward the waypoint at 0.3 × distance (m/s), at most the selected speed; within
+    3 m, change NAV to HOVER with the position held at the waypoint.
+  - **Position hold** (once engaged): target velocity = 0.35 /s × position error, at most 5 m/s.
+  - Position hold **engages** at the present position when the ground speed is below 0.5 m/s,
+    or below 1 m/s with HOVER.
+  - **HOVER** while still faster: the target is the present command scaled down by
+    $k = 1 - 1.5\,\tau/|v_{cmd}|$, so the command model decelerates along the track at
+    1.5 m/s².
+  - Otherwise the target is zero (the aircraft slows down at up to 2 m/s²).
+- Any stick input releases position hold.
+
+### 5.4 Forward flight: speed and bank
+
+`fcs_guidance.c:forward` (HLR-FCS-034):
+
+- The **speed reference** starts at the present `vx`. Then: HOVER winds it to zero at 1.5 m/s²;
+  SPD moves it to the selected speed at 1.5 m/s²; NAV moves it to
+  $\min(\sqrt{1.6\,\max(d - 40, 0)},\ v_{sel})$ at 1.5 m/s², which is the speed from which a
+  0.8 m/s² deceleration stops 40 m before the waypoint; otherwise the longitudinal stick changes it
+  at 2.5 m/s² per unit stick. It is limited to 0..75 m/s.
+- The velocity loop runs on the forward axis only, with the commanded velocity held at the speed
+  reference. With HOVER the target is the reference minus 1.5 m/s, so the loop sees a commanded
+  deceleration of 1.5 m/s² and feeds it forward. The loop's bank output is discarded and the
+  lateral integrator decays by 1 % per frame.
+- **Bank**: with lateral stick, φ_cmd = 35° × lat and heading hold is released. With the stick
+  centred, heading hold engages (capturing the present heading) once the bank is below 5°, and
+  then φ_cmd = 2 × heading error + bank trim, at most 20°. The bank trim integrates
+  0.08 /s × heading error while the error is within 5° (at most ±5°): straight flight without
+  sideslip needs a small bank against the tail rotor's side force (about 2.3° left at 50 m/s),
+  which a proportional loop could only hold with a steady heading error. HDG and NAV set the
+  held heading (the selected heading, or the bearing to the waypoint).
+
+### 5.5 Yaw: heading hold and turn coordination
+
+`fcs_guidance.c:yaw` (HLR-FCS-035, HLR-FCS-135):
+
+- **Forward flight**: $r_{cmd} = (g \sin\phi \cos\theta + a_y) / \max(v_x, 10) + k_\beta \beta_g +
+  10°/\text{s} \times \text{ped}$. The first term is the turn rate of the flight path, from the bank
+  and the lateral specific force $a_y$ (IMU, filtered at 1 /s), so the pilot turns with the
+  cyclic alone. It is zero in any straight flight, also at the small bank that balances the
+  tail rotor's side force; the former $g \tan\phi / V$ made wings-level the only straight
+  flight, and the aircraft balanced the tail rotor with 15° of sideslip instead (ten minutes of
+  ALT/HDG/SPD cruise). The second term turns the nose toward the ground track:
+  $\beta_g$ = track − heading from the GNSS velocity, $k_\beta$ = 0.2 /s, at most ±3°/s, above
+  10 m/s ground speed. There is no sideslip sensor, so in a crosswind the nose follows the
+  track and the sideslip equals the drift angle (about 11° in a 10 m/s crosswind at 50 m/s).
+  Constants in `fcs_guid_params.h`.
+- **Low speed**: pedal gives 30°/s at full deflection and releases heading hold. With the pedals
+  centred, heading hold engages (capturing the present heading) once the yaw rate is below 3°/s,
+  then $r_{cmd}$ = 1.5 /s × heading error, at most 20°/s. HDG sets the held heading, and NAV does
+  too while the waypoint is more than 10 m away.
+
+**Analysis.** In forward flight the heading loop is $\dot\psi = g\phi/V$ with $\phi = 2\,\Delta\psi$:
+a first-order loop with its pole at 2g/V, 0.49 rad/s at 40 m/s. At low speed the pole is at
+1.5 rad/s.
+
+### 5.6 Heave: vertical speed and height
+
+`fcs_guidance.c:heave` (HLR-FCS-036) chooses the heave mode and the vertical-speed command:
+
+| Condition | Mode | Command ḣ_cmd |
+|---|---|---|
+| no altitude reference | `HV_DIRECT` | (lever sets the collective) |
+| on the ground, AUTO T/O | `HV_VSPEED` | +1.5 m/s |
+| on the ground, lever above the detent | `HV_VSPEED` | lever schedule |
+| on the ground, otherwise | `HV_GROUND` | 0 |
+| airborne, AUTO T/O | `HV_VSPEED` | +1.5 m/s until 10 m above ground |
+| airborne, AUTO LAND | `HV_VSPEED` | −1 m/s above 5 m, −0.5 m/s below |
+| airborne, ALT | `HV_ALT_HOLD` | 0.6 /s × (selected altitude − altitude), at most ±3 m/s |
+| airborne, lever in the detent | `HV_VSPEED` until the vertical speed is below 0.5 m/s, then `HV_ALT_HOLD` | 0 at first, then 0.6 /s × (held altitude − altitude), at most ±2 m/s |
+| airborne, lever out of the detent | `HV_VSPEED` | lever schedule |
+
+Then, with a valid height above ground, the descent rate is limited to $0.5 + 0.2 \times$ AGL
+(m/s), between 0.5 and 5 m/s: near the ground the FCS will not descend fast. Finally ḣ_cmd is
+clamped to −5..+7.5 m/s.
+
+The altitude and vertical speed come from a *complementary filter* (`fcs_nav.c:fcs_proc_nav`):
+the vertical acceleration from the IMU is integrated, and pulled toward the GNSS (or, without
+GNSS, barometric) reference:
+
+$$\dot{\hat h}_v = a_{up} + 1.2\,(\dot h_{ref} - \hat h_v), \qquad \dot{\hat h} = \hat h_v + 0.8\,(h_{ref} - \hat h)$$
+
+The height above ground is the radar altimeter below 400 m (which also updates the known ground
+elevation), otherwise altitude minus that ground elevation.
+
+**Analysis.** With the heave PI of section 3.2, altitude hold gives
+$s^3 + 1.72 s^2 + 1.67 s + 0.53 = 0$: a pair at ωn 1.03 rad/s, ζ 0.59, and a real pole at
+−0.5 rad/s.
+
+### 5.7 Autorotation
+
+When no engine delivers power in flight, the phase is AUTOROTATION. Then, in any law except DIRECT
+(`fcs_guidance.c:fcs_proc_guidance`, HLR-FCS-039):
+
+- the heave mode is `HV_NR_GOV`: the collective governs rotor speed to 100 % (section 3.2);
+- the lever adds a bias of 1.2 × (lever − 0.55) above the detent, so the pilot can still pull
+  collective;
+- below 5 m above ground a further +0.35 is added: the *cushion*, which spends rotor energy to
+  stop the descent just before touchdown;
+- below 25 m, faster than 8 m/s and in NORMAL law, the pitch command is held between 12° and 25°
+  nose up: the *flare*, which slows the aircraft and puts energy back into the rotor;
+- the rotor-droop collective limit is not applied (section 5.8).
+
+### 5.8 Envelope protections
+
+HLR-FCS-040 asks for fixed limits on attitude, rate, acceleration and speed, a descent-rate limit
+near the ground, and a collective limit.
+
+| Quantity | Limit | Where |
+|---|---|---|
+| Pitch command | 20° at low speed, 25° in forward flight | `velocity_loop` clamps |
+| Bank command | 20° at low speed, 35° in forward flight, 20° in heading hold | `velocity_loop`, `forward` |
+| Yaw-rate command | 30°/s at low speed, 20°/s in heading hold | `yaw` |
+| Commanded acceleration | 2 m/s² (command model), 1.5 m/s² (SPD, NAV, HOVER) | `velocity_loop`, `forward` |
+| Speed | 18 m/s forward and 8 m/s sideways (TRC), 5 m/s (position hold), 75 m/s (speed reference) | `low_speed`, `forward` |
+| Vertical speed | +7.5 / −5 m/s; descent at most 0.5 + 0.2 × AGL | `heave` |
+| Collective | torque margin and rotor droop (below) | `fcs_guidance.c:protections` |
+
+**Collective limit.** `protections` computes the present collective $c$ from the voted servo
+commands (the inverse of the mixing) and then:
+
+- if the torque margin $m$ (in %) is below 15: $c_{max} = c + 0.0005\,m$, otherwise $c_{max} = 1$;
+- if airborne, not in autorotation and NR below 95 %:
+  $c_{max} \leftarrow \min\big(c_{max},\ c - 0.0002\,(95 - NR)\big)$;
+
+and clamps the result to 0.05..1. Because $c$ is the present collective, this works per frame:
+with a positive margin the collective may rise by at most 0.0005 × margin per frame (0.08 per
+second per % of margin); with a negative margin (overtorque) it must come down; with a drooping
+rotor it must come down by 0.0002 per % per frame. The torque margin is the smallest margin of the
+engines delivering power, from P1. The droop gain was reduced to 0.0002 after closed-loop testing
+showed the earlier, harder limit overstressed the aircraft after an engine failure (commit
+2df2e4d).
+
+## 6 Engine control (FADEC)
+
+Partition P1 of each lane is the *FADEC* (full authority digital engine control) of both engines
+(`apps/fcs/src/fcs_engine.c`, HLR-FCS-050 to 059). Every minor frame `fcs_proc_engine`:
+
+1. reads `fcs_to_eng` (voted N1, TOT, torque, engine switches, rotor speed, collective, weight on
+   wheels) and the start inhibit from P2;
+2. filters the rate of change of rotor speed with a 0.05 s time constant;
+3. for each engine runs the state machine (`transitions`) and the fuel law (`control`);
+4. writes the commands (fuel demand 0..1, fuel valve, ignition, starter) through the HAL;
+5. publishes the engine states and margins to P0 and telemetry to P3.
+
+If `fcs_to_eng` is stale, the engines keep their last fuel demand, with ignition and starter off.
+
+### 6.1 Engine state machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> OFF
+    OFF --> CRANK: switch IDLE or FLY, start not inhibited
+    OFF --> IDLE: found running, switch IDLE
+    OFF --> FLY: found running, switch FLY
+    CRANK --> LIGHTOFF: N1 reaches 12 %
+    CRANK --> ABORT: switch OFF, or 15 s
+    LIGHTOFF --> ACCEL: lit, TOT above 300 deg C
+    LIGHTOFF --> MOTOR: no light-off in 10 s, or TOT above 850 deg C
+    LIGHTOFF --> ABORT: switch OFF
+    ACCEL --> IDLE: N1 reaches 66 %
+    ACCEL --> MOTOR: hot, hung or 45 s timeout
+    ACCEL --> ABORT: switch OFF
+    IDLE --> FLY: switch FLY
+    FLY --> IDLE: switch IDLE
+    OEI --> IDLE: switch IDLE
+    FLY --> OEI: airborne, other engine out or split
+    OEI --> FLY: on the ground, or other engine sharing again
+    IDLE --> SHUTDOWN: switch OFF
+    FLY --> SHUTDOWN: switch OFF
+    OEI --> SHUTDOWN: switch OFF
+    IDLE --> RELIGHT: N1 below 55 % for 0.3 s, airborne
+    FLY --> RELIGHT: N1 below 55 % for 0.3 s, airborne
+    OEI --> RELIGHT: N1 below 55 % for 0.3 s, airborne
+    IDLE --> FAILED: N1 below 55 % for 0.3 s, on the ground
+    FLY --> FAILED: N1 below 55 % for 0.3 s, on the ground
+    RELIGHT --> IDLE: N1 reaches 66 %, switch IDLE
+    RELIGHT --> FLY: N1 reaches 66 %, switch FLY
+    RELIGHT --> FAILED: 10 s, or N1 below 15 %
+    RELIGHT --> SHUTDOWN: switch OFF
+    SHUTDOWN --> OFF: N1 below 8 %
+    SHUTDOWN --> IDLE: switch on, N1 at least 66 %
+    MOTOR --> ABORT: after 10 s
+    MOTOR --> OFF: switch OFF
+    ABORT --> OFF: switch OFF
+    FAILED --> OFF: switch OFF
+```
+
+Source: `fcs_engine.c:transitions`, `start_transitions`, `running_transitions`. FLY and OEI are the
+states that *deliver* power (`fcs_engine.c:delivering`); CRANK, LIGHTOFF and ACCEL are *starting*
+(`fcs_engine.c:starting`). A failure on the ground (from IDLE, FLY or OEI) and a failed relight are
+latched (`failed_latched`) until the switch goes to OFF.
+
+| State | Starter | Ignition | Fuel valve | Fuel demand |
+|---|---|---|---|---|
+| OFF, SHUTDOWN, FAILED, ABORT | off | off | closed | 0 |
+| CRANK, MOTOR | on | off | closed | 0 |
+| LIGHTOFF | on | on | open | 0.12, rising 0.02/s |
+| ACCEL | on below N1 50 % | on | open | rising 0.02/s; above N1 60 %, integral control toward 70 % |
+| IDLE | off | off | open | PI on N1 to 70 % |
+| FLY, OEI | off | off | open | rotor-speed governor with limits (6.3, 6.4) |
+| RELIGHT | off | on | open | 0.3, rising 0.1/s to at most 0.6 |
+
+Source: `fcs_engine.c:control` (HLR-FCS-052). In IDLE, FLY and OEI the fuel demand is finally rate
+limited (+0.5/s, −0.8/s) and kept at or above 0.18, which protects against a *flame-out* (the
+flame going out from too little fuel).
+
+### 6.2 Start and start aborts
+
+When the switch leaves OFF, the start is automatic (HLR-FCS-051): crank with the starter, add
+ignition and fuel at N1 12 %, accelerate after *light-off* (TOT rises above 300 °C), and change to
+IDLE at N1 66 %.
+
+| Abort reason | Condition | Next state |
+|---|---|---|
+| SWITCH | switch back to OFF during the start | ABORT |
+| CRANK | N1 below 12 % after 15 s of cranking | ABORT |
+| NO_LIGHT | no light-off within 10 s of fuel on | MOTOR |
+| HOT | TOT above 850 °C in LIGHTOFF or ACCEL (*hot start*) | MOTOR |
+| HUNG | in ACCEL, N1 rose less than 1 % in a 10 s window (*hung start*) | MOTOR |
+| TIMEOUT | the whole start took more than 45 s | MOTOR |
+
+After an abort with fuel injected, MOTOR turns the engine for 10 s with the starter and no fuel
+(*dry motoring*) to blow out unburnt fuel, then waits in ABORT for the switch to go to OFF. P2
+inhibits starts in maintenance mode and during IBIT (`health_to_eng`).
+
+### 6.3 Rotor-speed governor
+
+In FLY and OEI the FADEC holds main rotor speed NR at 100 % by setting the fuel
+(`fcs_engine.c:control`, HLR-FCS-053):
+
+$$w_{ff} = 0.47 + 0.36\,c \qquad (c = \text{collective axis command})$$
+
+$$e = NR_{ref} - NR, \qquad NR_{ref} \text{ rising at 5 per cent per second to 100}$$
+
+$$d = K_D\,(\dot{NR}_{ref} - \dot{NR}_f), \qquad I \mathrel{+}= K_I\, e\, \Delta t,\ |I| \le 0.5$$
+
+$$w_{gov} = w_{ff} + K_P\, e + d + I + w_{share}$$
+
+then rate limited (+0.5/s, −0.8/s), with $K_P$ = 0.03 per %, $K_I$ = 0.04 per % s and $K_D$ = 0.02
+per %/s.
+
+- **Feedforward.** More collective needs more power, so fuel is added as soon as the collective
+  moves, before NR drops.
+- **Bumpless entry.** When the governor takes over (entering FLY or OEI from a state that does
+  not deliver power), the reference starts at the present NR and the integrator is set so that the
+  fuel continues from its present value.
+- **Run-up ramp.** The reference rises at 5 %/s, so a rotor run-up from idle is paced instead of
+  saturating the fuel.
+- **Rate damping.** The term $d$ damps the slow oscillation of the PI loop against the engine and
+  rotor lags.
+
+Commit db4cc1a added the last three and measured the improvement with a governor test driver:
+
+| Case | Before | After |
+|---|---|---|
+| Run-up from IDLE, peak torque | 115 % | 35 % |
+| One engine OFF to FLY, peak torque | 138 % | 69 % |
+| Hover, NR band | 99.1..100.6 % | 99.86..100.25 % |
+| Cruise, NR band | 99.8..100.1 % | 99.95..100.06 % |
+
+**Analysis.** The feedforward is close to the fuel the model needs: in the 30 m hover trim each
+engine needs a fuel demand of 0.69 at collective 0.52, and the feedforward gives 0.66; at 30 m/s it
+needs 0.605 at collective 0.37, and the feedforward gives 0.603. The governor's PI therefore only
+corrects small errors.
+
+### 6.4 Topping loops and flight idle
+
+After the governor, four limiters bound the fuel (`fcs_engine.c:control`, HLR-FCS-054 and 049).
+Each computes a bound from the last fuel demand $w$ and the distance to its limit:
+
+$$w_{idle} = w + 0.008\,(65 - N1), \qquad w_{N1} = w + 0.008\,(N1_{lim} - N1)$$
+
+$$w_{TOT} = w + 0.0004\,(TOT_{lim} - TOT), \qquad w_{tq} = w + 0.004\,(tq_{lim} - tq)$$
+
+$$w_{new} = \min\big(\max(w_{gov}, w_{idle}),\ w_{N1},\ w_{TOT},\ w_{tq}\big)$$
+
+Because each bound is the last fuel plus a term proportional to the error, a limiter that is in
+control acts as an **integral** controller on its variable: per second (160 frames) 1.28 per % of
+N1, 0.064 per °C of TOT and 0.64 per % of torque. Far from a limit the bound is far above the
+governor's fuel and has no effect, so the limiters do not disturb normal governing. The
+flight-idle floor is applied first, so the topping limits win over it.
+
+| Limit | Both engines (AEO) | One engine inoperative (OEI) |
+|---|---|---|
+| N1 | 102 % | 105 % |
+| TOT | 850 °C | 900 °C |
+| Torque | 100 % | 130 % |
+
+Source: `fcs_engine.c`, tables `k_lim_aeo` and `k_lim_oei`.
+
+**Anti-windup by back-calculation.** After limiting, the governor integrator is reduced by what
+the limiters removed: $I \mathrel{-}= (w_{gov} - w_{new})$. While a limit holds the fuel, the
+integrator follows the fuel actually delivered, so there is no surge when the limit is left
+(commit 1113eab: the topping loops act on the rate-limited governor fuel and the integrator
+follows only what they change, so NR holds near the TOT limit on a hot day).
+
+**Flight idle** (HLR-FCS-049, commit 1113eab). When the air drives the rotor (a flare, a quick
+deceleration, a strong gust) NR rises above 100 % and the governor cuts fuel. Without a floor a
+lit engine fell below the 55 % failure threshold, and with both engines this was a false dual
+engine failure: relights, warnings, and the phase changing to autorotation. The storm scenario
+found it. Now the engines stay at 65 % N1 or above and the rotor overspeeds above them instead
+(a *needle split*).
+
+### 6.5 One engine inoperative (OEI)
+
+`fcs_engine.c:running_transitions` (HLR-FCS-056):
+
+- **FLY to OEI**, airborne, when the other engine is not delivering power, **or** when it is
+  losing power: this engine's torque above 25 %, the other's below half of it, **and** the other's
+  N1 at least 5 % lower (a *split*).
+- **OEI to FLY** on the ground, or when the other engine delivers power again and carries at least
+  80 % of this engine's torque.
+
+The split arms the OEI limits within about half a second of a flame-out, long before the failed
+engine's N1 falls to 55 %. Requiring both torque and N1 to split stops a single failed torque
+sensor from raising the limits. Keeping OEI until the relit engine carries 80 % avoids losing the
+contingency power while it is still accelerating, which near the ground would mean a hard landing.
+
+### 6.6 Torque sharing
+
+With both engines delivering power and the other engine's N1 at least 75 %
+(`fcs_engine.c:control`, HLR-FCS-058):
+
+$$\Delta = tq_{other} - tq_{own}, \qquad w_{share} = \text{clamp}(0.002\,\Delta,\ 0,\ 0.05), \qquad I \mathrel{+}= 0.004\,\text{clamp}(\Delta, 0, 20)\,\Delta t$$
+
+Only the **lower** engine gets more fuel. An earlier version also took fuel from the higher
+engine; when one engine was failing, sharing pulled fuel from the good engine, the rotor drooped
+and the droop protection cut the collective hard enough to overstress the aircraft (commit
+2df2e4d). The integral term matches the torques after a relight, when the relit engine's governor
+starts from zero.
+
+### 6.7 Failure detection and relight
+
+An engine in IDLE, FLY or OEI whose N1 stays below 55 % for 0.3 s has failed (HLR-FCS-055):
+
+- **airborne**: RELIGHT (the relight fuel schedule starts again and the relight count goes up);
+- **on the ground**: FAILED, latched.
+
+RELIGHT (HLR-FCS-059) uses ignition and a rising fuel schedule without the starter. At N1 66 % the
+engine returns to the state of its switch (FLY or IDLE). After 10 s, or if N1 falls below 15 %, it
+is FAILED (latched). Switching to OFF shuts it down. While one engine relights, the other is in OEI.
+
+**Resuming control** (HLR-FCS-057). A lane that restarts in flight finds the engines running.
+From OFF, with the switch at IDLE or FLY, valid engine data and N1 at least 66 %, P1 takes over in
+the state of the switch without cutting fuel: FLY with the feedforward fuel, or IDLE with 0.3.
+
+### 6.8 Outputs and monitoring
+
+`fcs_engine.c:fcs_proc_engine` publishes to P0: each engine's state, the **torque margin** (the
+smallest of torque limit minus torque over the engines delivering power, 100 when none), *any
+running* (IDLE, delivering, starting or relighting), *any starting*, *all out* (no engine
+delivering) and *OEI*. P0 uses the margin for the collective limit, *all out* for the
+AUTOROTATION phase, and the others for the ground phases.
+
+`fcs_engine.c:fcs_proc_eng_monitor` (80 Hz) reports to P2, for a running engine: over-temperature
+(TOT above its limit), over-torque (torque above its limit + 2 %) and N1 high; and for any engine:
+abort (ABORT or MOTOR), relight in progress, and the latched failure.
+
+## 7 Health, BIT, fault management and crew alerting
+
+Partition P2 (DAL B) watches the lane and the aircraft and tells the crew. *BIT* means built-in
+test.
+
+### 7.1 Power-up BIT (PBIT)
+
+`apps/fcs/src/fcs_bit.c:fcs_bit_pbit_step` runs at power-up:
+
+1. CPU, RAM, program memory (ROM CRC), kernel configuration CRC, NVM, watchdog and I/O tests, one
+   every 120 ms. A failure ends PBIT with FAIL and logs the step.
+2. Wait up to 3 s for the CCDL links to the other two lanes. If they do not come up, the fault
+   is logged but PBIT goes on (the lane can fly alone).
+3. Wait up to 3 s for this lane's own IMU, AHRS, inceptor, rotor-speed and servo-position sensors
+   to be valid; then PASS, otherwise FAIL.
+
+A lane whose PBIT failed stays in phase PBIT_FAIL and never engages. A warm restart of P2 keeps the
+PBIT result (`fcs_health.c:fcs_p2_init`).
+
+### 7.2 Continuous BIT (CBIT)
+
+`apps/fcs/src/fcs_health.c:fcs_proc_cbit` (80 Hz) turns status into *faults*:
+
+| Fault | Condition | Persistence |
+|---|---|---|
+| Sensor, per group and lane | latched miscompare, or the lane reports the group invalid | (voting: 100 ms) |
+| Input, per input and lane | latched input miscompare | (voting: 100 ms or 1 s) |
+| CCDL link | link to another lane down | (30 ms) |
+| Lane voted out | any lane voted out | |
+| Own wrap-around, own miscompare | from P0 | |
+| Actuator tracking, per servo | servo position differs from the vote by more than 0.15, while positions are valid, a lane is engaged, hydraulics above 100 bar, and no rigging or IBIT | 0.5 s |
+| Hydraulic system low | rotor above 60 % and pressure below 100 bar | 0.2 s |
+| Bus power low | bus below 24 V | 0.2 s |
+| Rotor low | airborne and NR below 95 % | 0.5 s |
+| Rotor high | NR above 108 % | 0.2 s |
+| Law DEGRADED, law DIRECT | latched law | |
+| Engine failure, start abort, over-temperature, over-torque, N1 high, flame-out | from P1 | |
+
+The OS-health process (`fcs_health.c:fcs_proc_os_health`, 40 Hz) also records the kernel's
+health-monitor events (budget overruns, frame overruns, sequence errors) as fault events.
+
+### 7.3 Initiated BIT (IBIT)
+
+The IBIT button starts a test of the servo system (`fcs_bit.c:fcs_bit_ibit_start`,
+`fcs_bit_ibit_step`, HLR-FCS-065). It is accepted only on the ground with the rotor below 5 %, both
+engines OFF, PBIT passed and no IBIT already running. Steps:
+
+1. **Pressure**: with the auxiliary pump running, a hydraulic system must reach 150 bar within
+   3 s.
+2. **Stroke**: each servo in turn is driven to +0.5, −0.5 and 0, for 1.2 s each, and must reach
+   each position within 0.1. (It was 0.6 s, shorter than the travel time from the parked position,
+   so a healthy aircraft failed; commit 2df2e4d.)
+3. **Engage relay**: commanded open for 0.3 s, read back open; read back closed at 1.8 s.
+4. **Memory**: RAM and program memory tests.
+
+IBIT aborts with FAIL if the aircraft leaves the ground or an engine leaves OFF.
+
+### 7.4 Fault log and health summary
+
+`fcs_health.c:fcs_fault_set` keeps a table of faults, each with an active flag. The first time a
+fault becomes active it is queued once for the log; `fcs_maint.c:fcs_log_write_pending` writes at
+most one record per frame to non-volatile memory (256 records, oldest overwritten, header and
+records protected by CRC-32). The log survives a power cycle.
+
+The lane's health (`fcs_health.c:fcs_proc_faults`) is FAILED when PBIT failed or the lane's state
+is FAILED, DEGRADED when any fault is active, and OK otherwise.
+
+### 7.5 Crew alerting (CAS)
+
+The *crew alerting system* lists messages in three levels: **warnings** (red, act now),
+**cautions** (amber, act soon) and **advisories** (cyan, information). The table is
+`apps/fcs/src/fcs_lane.c:k_cas`; the conditions are in `fcs_health.c:evaluate_cas` (HLR-FCS-072).
+
+| Message | Level | Shown when |
+|---|---|---|
+| ENG 1 FAIL, ENG 2 FAIL | warning | the engine failed (latched), is relighting, or is FAILED |
+| ROTOR LOW | warning | rotor-low fault active |
+| ROTOR HIGH | warning | rotor-high fault active |
+| FCS DIRECT | warning | active law is DIRECT |
+| DUAL ENG OUT | warning | airborne and no engine in FLY or OEI |
+| FCS DEGRADED | caution | active law is DEGRADED |
+| FCC LANE A, B, C | caution | after PBIT, the lane is not engaged, voted out, or its CCDL link is down |
+| HYD 1 PRESS, HYD 2 PRESS | caution | hydraulic-low fault of that system |
+| OEI | caution | an engine is in OEI |
+| ENG 1 TOT HIGH, ENG 2 TOT HIGH | caution | over-temperature fault |
+| ENG 1 OVERTORQUE, ENG 2 OVERTORQUE | caution | over-torque fault |
+| ACTUATOR | caution | any actuator tracking fault |
+| AHRS FAIL, IMU FAIL | caution | no valid AHRS (IMU) in any lane |
+| ENG 1 START ABORT, ENG 2 START ABORT | caution | engine in ABORT or MOTOR |
+| FCC POWER | caution | bus power fault |
+| GNSS FAIL, RADALT FAIL, AIR DATA FAIL | advisory | no valid GNSS (radar altimeter, air data) in any lane |
+| SENSOR DEGRADED | advisory | a valid group has a failed or invalid lane, or any input has a failed lane |
+| MAINT MODE | advisory | maintenance mode |
+| IBIT IN PROGRESS | advisory | IBIT running |
+| ENG 1 STARTING, ENG 2 STARTING | advisory | engine in CRANK, LIGHTOFF or ACCEL |
+| AP DISCONNECT | advisory | for 2 s after modes were dropped |
+| FCC FAULT LOGGED | advisory | on the ground, not in maintenance, with logged faults and a fault in the table |
+| ENG 1 RELIGHT, ENG 2 RELIGHT | advisory | engine relighting |
+
+That is 35 messages: 6 warnings, 17 cautions and 12 advisories. The list sent to the display is
+sorted warnings first, then cautions, then advisories, at most 16 at a time (`FCS_CAS_MAX`).
+
+### 7.6 Master warning, master caution and aural alert
+
+`fcs_health.c:cas_alerting` (commit ed5cd9f) gives each warning and caution an
+*acknowledged* flag:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Off
+    Off --> Unacknowledged: condition true, warning or caution
+    Off --> Acknowledged: condition true, advisory
+    Unacknowledged --> Acknowledged: MASTER WARNING or MASTER CAUTION lamp pressed
+    Unacknowledged --> Off: condition false
+    Acknowledged --> Off: condition false
+```
+
+- The MASTER WARNING lamp is lit while any warning is unacknowledged, the MASTER CAUTION lamp while
+  any caution is. Pressing a lamp acknowledges all the alerts of its level.
+- The *aural alert* is the first unacknowledged warning in table order (sent as its number + 1, 0
+  for none).
+- P2 writes the lamps and the aural alert straight to the hardware every fault-management frame
+  (80 Hz), not through P3,
+  so they do not depend on the DAL D partition. In the simulator a lamp is lit if any running lane
+  lights it (`sim/world.c:annunciators`).
+
+### 7.7 Maintenance and rigging
+
+Maintenance mode (`fcs_maint.c:fcs_maint_step`) needs the maintenance switch, PBIT passed, no IBIT,
+and the interlocks of `fcs_maint.c:interlocks`: on the ground, rotor below 5 %, both engines OFF.
+In maintenance mode, *rigging* (`rig <servo> <position>`) drives one servo to a position for
+adjustment, and the fault log can be cleared. As described in section 2.1, P0 applies P2's servo
+drive only if its own voted data agree that the aircraft is on the ground with the rotor stopped.
+
+## 8 Simulator model
+
+The simulator (`sim/`) runs the three lanes' real flight software against a helicopter model:
+*software in the loop* (SITL). It is a test tool, not flight software. This section gives the
+equations so that you can tell a control problem from a model artefact.
+
+### 8.1 Integration
+
+`sim/world.c:world_step` advances everything by one AZOS tick, 625 µs (1600 steps per second): it
+runs one tick of each lane, delivers the CCDL messages, applies the relays and the engine
+interface, updates the weather (`sim/world.c:env_step`), and then steps the model
+(`sim/heli.c:heli_step`). After a start or reset the aircraft is held in place until every
+powered lane has engaged (or a time-out). The rigid body is integrated with a
+semi-implicit Euler step (velocities first, then attitude and position with the new rates):
+
+$$\dot u = F_x/m - qw + rv, \qquad \dot v = F_y/m - ru + pw, \qquad \dot w = F_z/m - pv + qu$$
+
+$$I_{xx}\dot p = L - (I_{zz} - I_{yy})qr, \quad I_{yy}\dot q = M - (I_{xx} - I_{zz})pr, \quad I_{zz}\dot r = N - (I_{yy} - I_{xx})pq$$
+
+with Euler-angle kinematics for φ, θ, ψ. Mass 2700 kg; I_xx 1800, I_yy 7000, I_zz 6000 kg m².
+
+### 8.2 Atmosphere
+
+`sim/world.c:atmosphere` (ISA with a field temperature and elevation):
+
+$$\delta = (1 - 2.25577\times10^{-5}\,(h_{field} + h))^{5.25588}, \qquad \theta = \frac{T_{field} + 273.15 - 0.0065\,h}{288.15}, \qquad \sigma = \delta/\theta$$
+
+δ, θ and σ are the pressure, temperature and density ratios to ISA sea level; the base of the
+power is clamped to 0.2..1.2. The *density altitude* shown to the user is
+$44\,330.8\,(1 - \sigma^{0.234969})$ m (`sim/commands.c:sim_density_altitude`).
+
+### 8.3 Wind, turbulence, gusts, shear and microburst
+
+- **Mean wind and shear** (`sim/world.c:env_step`): the 10 m wind times $(h/10)^{n}$, with $h$
+  clamped to 1..300 m, the exponent $n$ to 0..0.5 and the factor to at most 2.5.
+- **Turbulence** (`sim/heli.c:heli_step`): a first-order Gauss-Markov process per axis with
+  σ = 2.5 m/s × intensity (half that vertically) and time constants 3 s (horizontal) and 1.5 s
+  (vertical).
+- **Gusts** (`env_step`): 1-cosine gusts, $g(t) = \tfrac12(1 - \cos(2\pi t/T))$, lasting 1.5 to
+  4 s, with a peak of 50 to 100 % of the set amplitude, blowing downwind ±30°, with a vertical part
+  of up to ±20 % of the peak. The gaps between gusts are random (exponential, with the set mean
+  period, at least 0.5 s).
+- **Microburst** (`sim/world.c:microburst`): with $x = r/R$ (R at least 50 m), a downdraft
+  $V e^{-x^2}\,\text{clamp}(h/150, 0, 1)$ and a radial outflow
+  $1.5\,V\,x\,e^{(1-x^2)/2}\,e^{-h/400}\,\text{clamp}(0.4 + h/50, 0.4, 1)$. Flying through it gives
+  a head wind, then a downdraft, then a tail wind.
+
+The weather presets (`sim/commands.c:env_preset`):
+
+| Preset | Settings |
+|---|---|
+| breezy | wind 270° 8 m/s, turbulence 0.15, shear 0.14 |
+| gusty | wind 250° 12 m/s, turbulence 0.35, shear 0.14, gusts 8 m/s every 6 s, cloud 0.6 at 900 m |
+| storm | wind 230° 16 m/s, turbulence 0.6, shear 0.16, gusts 10 m/s every 5 s, visibility 3000 m, cloud base 400 m cover 0.95, rain 0.8, 17:00 |
+| hot_high | 30 °C, field elevation 2000 m, wind 200° 3 m/s |
+| fog | visibility 400 m, cloud 120 m cover 1, 8 °C, wind 090° 2 m/s, 08:00 |
+| night | 22:30, 10 °C, cloud 0.1 |
+| cold | −25 °C, wind 340° 6 m/s, cloud 0.3 |
+
+### 8.4 Main rotor
+
+`sim/heli.c:evaluate`. The swashplate servos are decoded into collective θ₀ (0 to 18°),
+longitudinal cyclic B₁ (±10°) and lateral cyclic A₁ (±7°). Air velocities are taken at the hub,
+1.5 m above the reference point.
+
+**Thrust** (blade-element theory), with tip speed ΩR, advance ratios $\mu_x = u_h/\Omega R$,
+$\mu_y = v_h/\Omega R$, climb speed $V_c$ and induced velocity $v_i$:
+
+$$\lambda = \frac{v_i + V_c}{\Omega R}, \qquad C_T = \frac{\sigma a}{2}\left[\theta_0\left(\frac13 + \frac{\mu^2}{2}\right) - \frac{\lambda}{2}\right], \qquad T = C_T\,\rho A (\Omega R)^2$$
+
+with solidity σ = 0.075, lift slope a = 5.7 /rad, $C_T$ clamped to −0.004..0.02.
+
+**Induced velocity (inflow).** The target is found by Newton iteration of Glauert's momentum
+theory, $v = v_h^2 / \sqrt{V_{hor}^2 + (V_c + v)^2}$ with $v_h = \sqrt{T/(2\rho A)}$. In a descent it
+is blended with Johnson's empirical fit for the *vortex ring state* (`sim/heli.c:axial_fit`),
+weighted by $\text{clamp}(1 - V_{hor}/v_h, 0, 1)$. In *ground effect* (hub below 4R) it is reduced by
+$k = (R/4h)^2 / (1 + (V_{hor}/v)^2)$, at most 50 %. The actual $v_i$ follows the target with a 0.1 s
+lag (*dynamic inflow*).
+
+**Flapping.** The disc tilts relative to the shaft, forward ($\beta_f$) and right ($\beta_r$):
+
+$$\beta_{f,ss} = B_1 - \mu_x\,\frac{\tfrac83\theta_0 - 2\lambda}{1 - \mu^2/2} + \frac{16}{\gamma}\,\frac{q}{\Omega}, \qquad \beta_{r,ss} = A_1 - \mu_y\,\frac{\tfrac83\theta_0 - 2\lambda}{1 - \mu^2/2} - \frac{16}{\gamma}\,\frac{p}{\Omega}$$
+
+clamped to ±0.25 rad, followed with a lag $\tau_f = 16/(\gamma\Omega)$ (0.048 s at 100 % NR), with Lock
+number γ = 8. The middle term is the *blow-back* of the disc in forward flight; the last term makes
+the disc lag behind a pitching or rolling shaft, which is the rotor's natural damping.
+
+**Forces and moments.** The thrust acts along the disc normal
+$(\sin\beta_f,\ \sin\beta_r,\ -\cos\beta_f\cos\beta_r)$ at the hub; the hub stiffness adds a moment
+$K_{hub}\,(NR/100)^2$ per radian of tilt ($K_{hub}$ = 140 000 N m/rad) in roll and pitch.
+
+**Power.** Induced $\kappa T v_i$ (κ = 1.15), profile
+$\tfrac{\sigma C_{D0}}{8}\rho A(\Omega R)^3(1 + 4.65\mu^2)$, and the work of the rotor force on the
+air ($\mathbf F \cdot \mathbf v_h$).
+
+### 8.5 Tail rotor
+
+A ducted fan 6 m behind and 1 m above the reference point:
+
+$$T_{tr} = \sigma_{atm}\left[250\,(NR/100)^2\,\theta_{tr} - 120\,v_{ty}\,(NR/100)\right], \qquad \theta_{tr} = 7° - 18° \times \text{pedal}$$
+
+where $v_{ty}$ is the sideways air speed at the tail. Its power is
+$1.2\,|T|\sqrt{|T|/(2\rho A_{tr})} + 8000\,(NR/100)^3$ W. A *tail rotor drive failure* sets its
+thrust and power to zero.
+
+### 8.6 Fuselage and tail surfaces
+
+Fuselage drag $-\tfrac12\rho S\,v|v|$ per body axis (1.4 m² forward, 8 m² sideways, 10 m² vertical).
+The horizontal stabiliser (1.5 m², 5.5 m arm) and the fin (1.2 m², 6 m arm) give lift
+$\tfrac12\rho V^2 S\,a\,\alpha$ (a = 3.5 /rad, α clamped to ±0.4 rad), faded in between 5 and 15 m/s.
+They give pitch and yaw stability in forward flight.
+
+### 8.7 Rotor speed
+
+$$I_R\,\dot\Omega = Q_{eng} - \frac{P_{rotor} + P_{tr} + P_{acc}}{\Omega} - (20 + 2\Omega)$$
+
+with $I_R$ = 2000 kg m², accessory power 15 kW at 100 % NR, and a friction torque. The engine
+torque goes through a *freewheel*: engines can drive the rotor but never brake it. Its reaction
+yaws the fuselage, which the tail rotor balances.
+
+### 8.8 Engines
+
+`sim/heli.c:engines_step` models each engine on *corrected* parameters, so that the same map works
+at any altitude and temperature:
+
+$$w_c = \frac{w_f}{\delta\sqrt\theta}, \qquad N1_{ss} = \sqrt\theta\,(33 + 81\,w_c)$$
+
+N1 follows $N1_{ss}$ with a lag of 0.5 s (rising) or 0.7 s (falling) while lit. The starter adds
+15 % (or holds at least 25 % unlit).
+
+$$P = \delta\sqrt\theta \times 500\ \text{kW} \times \left(\frac{N1/\sqrt\theta - 62}{38}\right)^{1.8}$$
+
+$$TOT_{ss} = (300 + 600\,w_c\sqrt{100/N1_c}\,) \text{ (corrected, °C)}, \text{ lag } 1.2\ \text{s}$$
+
+Torque is $100\,(P/\Omega_e)/(P_{MCP}/\Omega_0)$ %, with $P_{MCP}$ = 450 kW. The engine lights with
+fuel, ignition and N1 above 10 %, and flames out below a fuel demand of 0.03. Hot and hung starts
+and flame-outs can be injected. A hot or high day (small δ√θ) gives less power at the same N1 and a
+higher TOT, which is why the TOT limit matters in the `hot_high` preset.
+
+### 8.9 Hydraulics and servos
+
+`sim/heli.c:actuators_step`: each gearbox pump gives $207 \times \text{clamp}((NR - 30)/30, 0, 1)$
+bar, with a 0.3 s lag; the auxiliary pump, when P2 commands it (IBIT, rigging), holds system 1 at
+at least 180 bar. Each servo
+follows its command with a 25 ms time constant and a rate limit of 2 per second with both
+systems, 1.2 with one, and 0 with none. A servo fault can jam a servo or slow it to 0.15 per
+second.
+
+### 8.10 Ground contact and crash detection
+
+Four skid points are springs and dampers (100 kN/m, 8 kN s/m) with friction
+$\min(20\,000\,v_t,\ 0.6\,N)$. Weight on wheels is a skid force above 1000 N. Two hard points (tail
+and nose) detect a strike. `sim/heli.c:heli_step` declares a crash for:
+
+| Crash | Condition |
+|---|---|
+| Hard landing | touchdown faster than 3.5 m/s down |
+| Touchdown too fast | touchdown above 15 m/s ground speed |
+| Touchdown attitude | touchdown with more than 20° of bank or pitch |
+| Dynamic rollover | more than 18° of bank on the ground |
+| Fuselage or tail strike | a hard point below the ground |
+| Main rotor strike | rotor tip within 0.3 m of the ground with NR above 10 % |
+| Ground impact | reference point 0.5 m below the ground |
+| Structural overspeed | true airspeed above 95 m/s |
+| Overstress | airborne load factor above 3.5 g or below −1 g |
+| Rotor overspeed | NR above 125 % |
+
+### 8.11 Trim
+
+`sim/heli.c:trim` solves for the collective, cyclic, pedal, pitch and bank that zero all six
+accelerations (Newton iteration with a numerical Jacobian, `solve6`), and `heli_start` uses it
+to start in a trimmed hover or cruise. `heli_reset` offers ground, hover (30 m) and cruise (300 m,
+40 m/s).
+
+**Analysis: trim table** (ISA sea level, no wind; computed with `heli_start`):
+
+| Condition | Collective | Lon | Pedal | Pitch | Bank | Power | Torque per engine |
+|---|---|---|---|---|---|---|---|
+| Hover, 30 m | 0.52 | 0.00 | −0.01 | 0.0° | −3.3° | 535 kW | 59 % |
+| Hover, 2 m (ground effect) | 0.49 | 0.00 | 0.03 | 0.0° | −3.0° | 479 kW | 53 % |
+| 10 m/s | 0.48 | 0.08 | 0.04 | −0.2° | −2.9° | 466 kW | 52 % |
+| 20 m/s | 0.41 | 0.15 | 0.12 | −0.7° | −2.2° | 359 kW | 40 % |
+| 30 m/s | 0.37 | 0.23 | 0.15 | −1.5° | −2.0° | 316 kW | 35 % |
+| 40 m/s | 0.36 | 0.32 | 0.14 | −2.6° | −2.0° | 325 kW | 36 % |
+| 50 m/s | 0.37 | 0.45 | 0.10 | −3.7° | −2.3° | 377 kW | 42 % |
+| 60 m/s | 0.39 | 0.61 | 0.02 | −4.9° | −2.9° | 474 kW | 53 % |
+| 70 m/s | 0.42 | 0.81 | −0.10 | −6.0° | −3.8° | 624 kW | 69 % |
+
+The power falls from hover to a minimum near 30 to 40 m/s (*translational lift*), then rises with
+drag. The small left bank in the hover balances the tail rotor's sideways thrust. The hover
+collective, 0.52, is close to 0.5: the pedal feedforward is zero there, and in DEGRADED or DIRECT
+law, where the lever sets the collective directly, a lever at mid-travel is close to the hover.
+
+### 8.12 The backplane
+
+`sim/world.c` connects the lanes to the model like an aircraft's wiring:
+
+- **Sensors** (`world.c:lane_sensors`): each lane reads the model's true values plus a fixed
+  per-lane bias and white noise (for example 0.001 rad/s on the gyros, 0.03 m/s² on the
+  accelerometers, 0.03 % on NR), and any injected sensor fault (freeze, bias, noise, hardover,
+  invalid, drift).
+- **CCDL** (`world.c:ccdl_deliver`): copies each new message to the other lanes after every tick;
+  the babble fault corrupts it.
+- **Relays and servos** (`world.c:relays_and_servos`): section 2.7. The servo command is the mean
+  of the drives of the closed relays; the hardover lane fault drives the forward servo to full
+  travel.
+- **Engine interface** (`world.c:engine_commands`): the median fuel demand of the running lanes
+  (the mean of two, or the single one), and each on/off command by at least half of them.
+- **Lamps** (`world.c:annunciators`): a lamp is lit if any running lane lights it.
+
+## 9 Verification
+
+The control laws and logic are verified by unit tests and closed-loop scenario tests (see
+[docs/do178c/SVCP.md](../do178c/SVCP.md); the trace from requirement to test is in
+[docs/do178c/trace-matrix.md](../do178c/trace-matrix.md)).
+
+| Area | Tests |
+|---|---|
+| Control-law equivalence and behaviour | `tests/unit/test_fcs.c`: `t_claw_normal_agree`, `t_claw_degraded_agree`, `t_claw_direct`, `t_claw_ground`, `t_claw_equalize`, `t_claw_limits_and_mixing`, `t_claw_rigging`, `t_claw_transition_fade` |
+| Voting and CCDL | `t_vote_value`, `t_vote_angle`, `t_vote_majority`, `t_ccdl_receive_checks`, `t_vote_inputs_monitored` |
+| Start-up and engines | `tests/scenarios/test_scenarios.c`: `s_power_up`, `s_engine_start`, `s_rotor_governing`, `s_engine_hung_start`, `s_flight_idle_floor`, `s_hot_and_high` |
+| Flying | `s_takeoff_and_hover`, `s_hover_hold_in_wind`, `s_translational_rate`, `s_cruise_speed_and_heading`, `s_auto_hover_from_cruise`, `s_start_anywhere`, `s_gusts_and_shear`, `s_microburst` |
+| Redundancy | `s_lane_hardover`, `s_lane_halt`, `s_lane_power_cycle_and_reset`, `s_single_sensor_bias`, `s_attitude_loss_reversion`, `s_ccdl_babble` |
+| Engine failures | `s_one_engine_inoperative`, `s_engine_relight`, `s_autorotation_entry`, `s_blowout_low_hover`, `s_tail_rotor_drive_failure`, `s_timed_and_random_failures` |
+| Health and alerting | `s_master_warning_caution`, `s_ibit`, `s_fault_log_survives_power_cycle` |
+| Maintenance and partitioning | `s_maintenance_and_rigging`, `s_maintenance_interlocks`, `s_health_partition_cannot_drive_servos_in_flight` |
+| Scenario library | `s_scenario_library` (every scenario in `scenarios/` is flown) |
+
+## 10 Known inconsistencies
+
+Found while checking this document against the code. None changes the behaviour described above;
+they are listed so they can be fixed.
+
+| Where | What | Code does |
+|---|---|---|
+| `apps/fcs/src/fcs_engine.c`, LLR-FCS-ENG-031 | says a hung start is N1 rising less than 1 % "in any 5 s of ACCEL" | `HUNG_FRAMES` is 10 s, as HLR-FCS-051 says |
+| `apps/fcs/include/fcs_types.h`, `AX_FLARE` | an axis mode for the flare is defined | never set: the flare keeps the pitch mode and clamps θ_cmd (section 5.7) |
+| `sim/sitl_main.c`, status field `armed` | the ground-station protocol has an `armed` list of modes | always sent as `[]` |
+| `docs/icd/ground-station-protocol.md`, example | shows the lane `impl` as "float, parallel PID" | lane A's name is "A: float, parallel PI, forward Euler" |
+| `apps/fcs/lanes/claw_a.c`, gain comment | refers to "docs/do178c/SDD-LLR.md, section Control law" | SDD-LLR.md has no such section; it lists LLRs by source file (the gains are in LLR-FCS-CLA-003 to 011) |
+| `fcs_lane_state_t` | LS_BOOT and LS_HALTED | not set by the flight software (the simulator uses LS_BOOT internally) |
+
+## 11 To be added after merge
+
+Other engineers are adding features in parallel. When their work is merged, this document needs
+the sections below. Until then they are placeholders.
+
+- **To be added after merge: sensor noise models and input filters.** Section 8.12 describes the
+  present sensor model (fixed bias and white noise). The new noise models and any filters in the
+  flight software will be described in [noise-models.md](noise-models.md); this document should
+  then link the filter delays into the loop analysis of sections 3.8 and 5.
+- **To be added after merge: avionics buses.** The HAL today exchanges whole structures. The bus
+  models (ARINC 429, CAN and others) will be described in
+  [../icd/avionics-buses.md](../icd/avionics-buses.md); section 2 should then show where the buses
+  sit between the sensors and P0, and any added latency.
+- **To be added after merge: flight management and missions.** Section 4.5 covers the present
+  autopilot modes, with NAV flying to a single waypoint. Routes, missions and any new modes
+  should be added to sections 4.5 and 5.
+- **To be added after merge: new RTOS features.** Section 2 describes the kernel as it is
+  (schedule, ports, health monitor, slack). New kernel services should be added to sections 2.2
+  to 2.4.
+- **To be added after merge: real-world imagery and terrain.** The model's ground is flat at the
+  field elevation (sections 5.6 and 8.10). Terrain elevation would change the radar altimeter, the
+  ground contact and the height-above-ground logic.
+- **To be added after merge: graphics and audio.** The ground station's display and the aural
+  alerts (section 7.6) belong to the ground station; changes there do not affect the flight
+  software, but the aural alert numbering should be checked.
