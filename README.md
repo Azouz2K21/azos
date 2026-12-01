@@ -370,7 +370,7 @@ ground station (`groundstation/`) over the WebSocket protocol in
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 52 unit test cases and 39 closed-loop scenarios
+make test       # 86 unit test cases and 41 closed-loop scenarios
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)

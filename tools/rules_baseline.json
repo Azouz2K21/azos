@@ -14,7 +14,7 @@
  },
  "MAGIC": {
   "apps/fcs/include/fcs_lane.h": 11,
-  "apps/fcs/include/fcs_types.h": 58,
+  "apps/fcs/include/fcs_types.h": 57,
   "apps/fcs/lanes/claw_a.c": 40,
   "apps/fcs/lanes/claw_b.c": 52,
   "apps/fcs/lanes/claw_c.c": 76,
@@ -62,9 +62,11 @@
   "sim/world.h": 19
  },
  "TYPES": {
+  "apps/fcs/include/fcs_fms.h": 156,
+  "apps/fcs/include/fcs_fms_params.h": 2,
   "apps/fcs/include/fcs_internal.h": 18,
-  "apps/fcs/include/fcs_lane.h": 108,
-  "apps/fcs/include/fcs_types.h": 197,
+  "apps/fcs/include/fcs_lane.h": 109,
+  "apps/fcs/include/fcs_types.h": 205,
   "apps/fcs/include/fcs_util.h": 23,
   "apps/fcs/lanes/claw_a.c": 14,
   "apps/fcs/lanes/claw_b.c": 21,
@@ -72,18 +74,19 @@
   "apps/fcs/src/fcs_bit.c": 53,
   "apps/fcs/src/fcs_control.c": 5,
   "apps/fcs/src/fcs_engine.c": 44,
-  "apps/fcs/src/fcs_guidance.c": 63,
-  "apps/fcs/src/fcs_health.c": 109,
+  "apps/fcs/src/fcs_fms.c": 338,
+  "apps/fcs/src/fcs_guidance.c": 66,
+  "apps/fcs/src/fcs_health.c": 111,
   "apps/fcs/src/fcs_io.c": 17,
   "apps/fcs/src/fcs_lane.c": 32,
   "apps/fcs/src/fcs_maint.c": 129,
-  "apps/fcs/src/fcs_modes.c": 31,
-  "apps/fcs/src/fcs_nav.c": 14,
+  "apps/fcs/src/fcs_modes.c": 37,
+  "apps/fcs/src/fcs_nav.c": 19,
   "apps/fcs/src/fcs_p0_io.c": 108,
   "apps/fcs/src/fcs_util.c": 28,
   "apps/fcs/src/fcs_vote.c": 87,
-  "hal/include/hal.h": 60,
-  "hal/sitl/hal_sitl.c": 34,
-  "hal/sitl/hal_sitl.h": 18
+  "hal/include/hal.h": 70,
+  "hal/sitl/hal_sitl.c": 35,
+  "hal/sitl/hal_sitl.h": 19
  }
 }

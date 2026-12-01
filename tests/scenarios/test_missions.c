@@ -456,13 +456,18 @@ static void s_route_rejection(void)
     UT_ASSERT(strstr(json, "\"type\":\"land\"") != NULL);
 }
 
-/** Height of the skids above the reference point of heli_height (SKID_HEIGHT in sim/world.c), m. */
-#define TEST_SKID_HEIGHT 1.534
+/** Seattle-Tacoma (KSEA): aerodrome reference point and elevation (132 m). */
+#define TEST_GEO_KSEA "geo origin 47.46380 -122.30800 132 KSEA"
 
-/** Height of the skids above the (flat) ground, as the radar altimeter measures it level, m. */
-static double true_agl(void)
+/**
+ * The PFD's radar height field as the simulator sends it (signal fcs.ra in sim/sitl_main.c, from
+ * the P0 telemetry of the lane shown): the radar height, or NaN (shown as RA ---) unless ra_ok.
+ */
+static double ra_field(void)
 {
-    return heli_height(&W.heli) - TEST_SKID_HEIGHT;
+    const sim_lane_t *SL = &W.lane[world_fcs_lane(&W)];
+    bool ok = SL->tlm_ok && SL->run == LP_RUNNING;
+    return (ok && SL->tlm.fcs.nav.ra_ok) ? (double)SL->tlm.fcs.nav.ra : NAN;
 }
 
 /** The navigation of every lane gives this height source; lane 0's estimate within tol of truth. */
@@ -474,49 +479,55 @@ static void check_agl(uint8_t src, double tol)
         UT_EQ(n->agl_src, src);
         UT_EQ(n->agl_ok, src != (uint8_t)AGL_NONE);
         UT_EQ(n->ra_ok, src == (uint8_t)AGL_RADAR);
-        /* the PFD's radar height field comes from the telemetry: blank unless ra_ok */
-        UT_EQ(W.lane[i].tlm.fcs.nav.ra_ok, src == (uint8_t)AGL_RADAR);
     }
     if (src != (uint8_t)AGL_NONE) {
-        UT_NEAR(W.lane[0].fcs.p0.nav.agl, true_agl(), tol);
+        UT_NEAR(W.lane[0].fcs.p0.nav.agl, world_agl(&W), tol);
     } else {
         UT_NEAR(W.lane[0].fcs.p0.nav.agl, 0.0, 1e-6);
+    }
+    /* the radar height field shows a number only with the radar in range */
+    if (src == (uint8_t)AGL_RADAR) {
+        UT_NEAR(ra_field(), world_agl(&W), 1.0);
+    } else {
+        UT_ASSERT(isnan(ra_field()));
     }
 }
 
 /**
- * Height above ground at an elevated field (132 m, as at Seattle-Tacoma). Learned from the radar
- * altimeter at 380 m and held after a climb above the radar's 400 m range (no longer the height
- * above sea level), with the radar height field blank; started at 500 m with nothing learned it
- * is invalid (and does not make the phase LANDING) until a flight plan gives the aerodrome
- * elevation; a radar ground elevation 50 m off the plan's at the departure trips the monitor.
+ * Height above ground at an elevated field: Seattle-Tacoma (`geo origin`, 132 m). Learned from
+ * the radar altimeter at 300 m and held after a climb above the radar's 400 m range (no longer
+ * the height above sea level), with the radar height field blank; started at 500 m with nothing
+ * learned it is invalid (and does not make the phase LANDING) until a flight plan gives the
+ * aerodrome elevation, and the radar takes over again below 400 m; a radar ground elevation 50 m
+ * off the plan's at the departure trips the monitor.
  * @verifies HLR-FCS-134
  */
 static void s_agl_elevated_field(void)
 {
     int i;
     world_init(&W, "");
-    UT_ASSERT(sim_command(&W, "env elev 132"));
-    UT_ASSERT(sim_command(&W, "start air height=380 speed=0"));
+    UT_ASSERT(sim_command(&W, TEST_GEO_KSEA));
+    UT_NEAR(W.env.elev, 132.0, 1e-9);
+    UT_ASSERT(sim_command(&W, "start air height=300 speed=0"));
     run(3.0);
     check_agl((uint8_t)AGL_RADAR, 1.0);
     UT_ASSERT(W.lane[0].fcs.p0.nav.gnd_ok);
     UT_NEAR(W.lane[0].fcs.p0.nav.gnd_elev, 132.0, 1.5);
-    UT_ASSERT(sim_command(&W, "sel alt 650"));
+    UT_ASSERT(sim_command(&W, "sel alt 700"));
     UT_ASSERT(sim_command(&W, "btn ap_alt"));
     run(1.0);
-    for (i = 0; i < 240 && heli_height(&W.heli) < 500.0; i++) run(1.0);
+    for (i = 0; i < 240 && world_agl(&W) < 520.0; i++) run(1.0);
     run(5.0);
-    printf("    learned ground %.1f m at %.0f m, estimate %.1f m above ground (truth %.1f m, altitude %.1f m)\n",
-           W.lane[0].fcs.p0.nav.gnd_elev, heli_height(&W.heli), W.lane[0].fcs.p0.nav.agl, true_agl(),
-           W.lane[0].fcs.p0.nav.alt);
-    UT_ASSERT(heli_height(&W.heli) > 450.0);
+    printf("    KSEA: learned ground %.1f m; at %.0f m above ground the estimate is %.1f m (altitude %.1f m), "
+           "RA field %s\n", W.lane[0].fcs.p0.nav.gnd_elev, world_agl(&W), W.lane[0].fcs.p0.nav.agl,
+           W.lane[0].fcs.p0.nav.alt, isnan(ra_field()) ? "---" : "a number");
+    UT_ASSERT(world_agl(&W) > 480.0);
     check_agl((uint8_t)AGL_HELD, 3.0);
     UT_ASSERT(W.lane[0].fcs.p0.nav.agl < W.lane[0].fcs.p0.nav.alt - 100.0);
 
     /* started above the radar's range: nothing learned, no estimate */
     world_init(&W, "");
-    UT_ASSERT(sim_command(&W, "env elev 132"));
+    UT_ASSERT(sim_command(&W, TEST_GEO_KSEA));
     UT_ASSERT(sim_command(&W, "start air height=500 speed=0"));
     run(3.0);
     check_agl((uint8_t)AGL_NONE, 0.0);
@@ -529,10 +540,16 @@ static void s_agl_elevated_field(void)
     UT_ASSERT(sim_command(&W, "route load 0,3000,500,40,flyby 0,6000,0,30,land"));
     run(3.0);
     check_agl((uint8_t)AGL_PLAN, 3.0);
+    /* down into the radar's range: the radar again */
+    UT_ASSERT(sim_command(&W, "in 0 0 0.3 0"));
+    for (i = 0; i < 120 && world_agl(&W) > 360.0; i++) run(1.0);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
+    run(2.0);
+    check_agl((uint8_t)AGL_RADAR, 1.0);
 
     /* the radar sees the departure 50 m above the plan's elevation: monitor trips */
     world_init(&W, "");
-    UT_ASSERT(sim_command(&W, "env elev 132"));
+    UT_ASSERT(sim_command(&W, TEST_GEO_KSEA));
     UT_ASSERT(sim_command(&W, "start ground_run"));
     UT_ASSERT(sim_command(&W, "route load 0,3000,300,40,flyby 0,6000,0,30,land"));
     run(3.0);
@@ -542,7 +559,7 @@ static void s_agl_elevated_field(void)
     for (i = 0; i < (int)HAL_LANES; i++) {
         UT_ASSERT(!fms(i)->elev_ok);
         UT_ASSERT(fault_seen(i, FLT_FMS_ELEV));
-        UT_EQ(fms(i)->flt.detail[FMS_FLT_ELEV], 1);
+        UT_EQ(fms(i)->flt.detail[FMS_FLT_ELEV], FMS_ELEV_AT_DEP);
     }
     UT_ASSERT(sim_command(&W, "route activate")); /* uploaded again with the new elevation */
     run(3.0);
@@ -558,7 +575,7 @@ void suite_missions(void)
         { "mission: unstable approach, go-around and second approach", s_mission_go_around },
         { "mission: engine failure in cruise", s_mission_oei },
         { "mission: pilot override and re-engagement", s_mission_pilot_override },
-        { "height above ground at an elevated field, above the radar range", s_agl_elevated_field },
+        { "height above ground at Seattle-Tacoma (132 m), above the radar range", s_agl_elevated_field },
     };
     (void)ut_run("Missions", cases, UT_COUNT(cases));
 }
