@@ -32,8 +32,9 @@
 /**
  * Ticks in one minor frame.
  *
- * 6.25 ms, 160 Hz, at the default tick. At most 16. Valid range 0 .. 16. Source: definition.
- * Status: assumed. Build option: may be set with -DAZOS_TICKS_PER_MINOR=<value>.
+ * 6.25 ms, 160 Hz, at the default tick. At most 16. Valid range 0 .. 16. Source: design:
+ * docs/design/control-law-design.md section 2.2 (time base), 10 ticks per minor frame. Status:
+ * imported. Build option: may be set with -DAZOS_TICKS_PER_MINOR=<value>.
  */
 #ifndef AZOS_TICKS_PER_MINOR
 #define AZOS_TICKS_PER_MINOR 10u
@@ -42,8 +43,9 @@
 /**
  * Minor frames in one major frame.
  *
- * 25 ms, 40 Hz, at the defaults. At most 16. Valid range 0 .. 16. Source: definition. Status:
- * assumed. Build option: may be set with -DAZOS_MINORS_PER_MAJOR=<value>.
+ * 25 ms, 40 Hz, at the defaults. At most 16. Valid range 0 .. 16. Source: design:
+ * docs/design/control-law-design.md section 2.2 (time base), 4 minor frames per major frame.
+ * Status: imported. Build option: may be set with -DAZOS_MINORS_PER_MAJOR=<value>.
  */
 #ifndef AZOS_MINORS_PER_MAJOR
 #define AZOS_MINORS_PER_MAJOR 4u
@@ -325,35 +327,39 @@
 /**
  * Bytes of one RAM test word, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: bytes of a 32-bit word. Status: imported.
  */
 #define AZOS_CBIT_WORD_BYTES 4u
 
 /**
  * Number of known-answer checks of the CBIT processor test, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: the known-answer checks of azos_cbit.c (KAT_* enumeration, checked by a static
+ * assertion). Status: imported.
  */
 #define AZOS_CBIT_CPU_CHECKS 16u
 
 /**
  * Reflected CRC-32 polynomial.
  *
- * IEEE 802.3. Source: standard: IEEE 802.3. Status: assumed.
+ * IEEE 802.3. Source: standard: IEEE 802.3 CRC-32, reflected polynomial (CRC catalogue
+ * CRC-32/ISO-HDLC). Status: imported.
  */
 #define AZOS_CRC32_POLY 0xEDB88320u
 
 /**
  * Word patterns of the March C- test.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: March C- memory test (A. J. van de Goor), all-zero data background. Status:
+ * imported.
  */
 #define AZOS_MARCH_ZERO 0x00000000u
 
 /**
  * Word patterns of the March C- test.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: March C- memory test (A. J. van de Goor), all-one data background. Status:
+ * imported.
  */
 #define AZOS_MARCH_ONE 0xFFFFFFFFu
 
@@ -367,35 +373,38 @@
 /**
  * Configuration tables covered by the configuration CRC before the per-partition ones.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: the fixed configuration tables of azos_integrity.c (CFG_TABLE_* enumeration,
+ * checked by a static assertion). Status: imported.
  */
 #define AZOS_CFG_FIXED_TABLES 8u
 
 /**
  * Microseconds in one minor frame, us.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/control-law-design.md section 2.2 (time base), minor frame 6.25 ms.
+ * Status: imported.
  */
 #define AZOS_MINOR_US (AZOS_TICK_US * AZOS_TICKS_PER_MINOR)
 
 /**
  * Microseconds in one major frame, us.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: docs/design/control-law-design.md section 2.2 (time base), major frame 25 ms.
+ * Status: imported.
  */
 #define AZOS_MAJOR_US (AZOS_MINOR_US * AZOS_MINORS_PER_MAJOR)
 
 /**
  * Bits of a minor-frame mask that name existing minor frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: one bit per minor frame of the major frame. Status: imported.
  */
 #define AZOS_MINOR_MASK_ALL ((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
 
 /**
  * Bits of a window mask that name existing ticks.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: one bit per tick of the minor frame. Status: imported.
  */
 #define AZOS_TICK_MASK_ALL ((azos_u16)((1u << AZOS_TICKS_PER_MINOR) - 1u))
 

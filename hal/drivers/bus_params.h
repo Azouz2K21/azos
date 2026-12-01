@@ -35,35 +35,35 @@
 /**
  * Mask of the low byte, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: the eight bits of a byte. Status: imported.
  */
 #define BP_BYTE_MASK 0xFFu
 
 /**
  * Most significant bit of a byte, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: bit 7, the most significant bit of a byte. Status: imported.
  */
 #define BP_BYTE_MSB 0x80u
 
 /**
  * Offset of the second byte of a multi-byte field.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: offset of the second byte of a field. Status: imported.
  */
 #define BP_BYTE1 1u
 
 /**
  * Offset of the third byte of a multi-byte field.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: offset of the third byte of a field. Status: imported.
  */
 #define BP_BYTE2 2u
 
 /**
  * Mask of the low nibble, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: the four bits of a nibble. Status: imported.
  */
 #define BP_NIBBLE_MASK 0x0Fu
 
@@ -91,28 +91,28 @@
 /**
  * Microseconds per millisecond.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: SI prefixes micro and milli. Status: imported.
  */
 #define BP_US_PER_MS 1000u
 
 /**
  * Microseconds per second.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: SI prefix micro. Status: imported.
  */
 #define BP_US_PER_SEC 1000000u
 
 /**
  * Percent per unit.
  *
- * integer. Source: definition. Status: assumed.
+ * integer. Source: definition: per cent. Status: imported.
  */
 #define BP_PCT_U 100u
 
 /**
  * Saturation of 8-bit counters.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: largest value of an 8-bit unsigned counter. Status: imported.
  */
 #define BP_COUNT_MAX 255u
 
@@ -126,21 +126,21 @@
 /**
  * Metres per foot.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: international foot (1959), exactly 0.3048 m. Status: imported.
  */
 #define BP_FT_TO_M 0.3048f
 
 /**
  * Metres per second per knot.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: knot: one international nautical mile (1852 m) per hour. Status: imported.
  */
 #define BP_KT_TO_MPS 0.514444444f
 
 /**
  * Metres per second per foot per minute.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 0.3048 m per 60 s. Status: imported.
  */
 #define BP_FPM_TO_MPS 0.00508f
 
@@ -154,28 +154,29 @@
 /**
  * Radians per degree.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: pi / 180. Status: imported.
  */
 #define BP_DEG_TO_RAD 0.0174532925f
 
 /**
  * Standard gravity, m/s^2 per g.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: standard acceleration of gravity, 3rd CGPM (1901), ISO 80000-3. Status:
+ * imported.
  */
 #define BP_G_MPS2 9.80665f
 
 /**
  * One half.
  *
- * rounding. Source: definition. Status: assumed.
+ * rounding. Source: definition: one half (rounding to nearest). Status: imported.
  */
 #define BP_HALF 0.5f
 
 /**
  * Tenths per unit.
  *
- * fault details. Source: definition. Status: assumed.
+ * fault details. Source: definition: tenths per unit. Status: imported.
  */
 #define BP_TENTHS 10.0f
 
@@ -184,7 +185,8 @@
 /**
  * CRC-8/SAE-J1850 polynomial x^8+x^4+x^3+x^2+1.
  *
- * Source: standard: CRC-8/SAE-J1850 polynomial x^8+x^4+x^3+x^2+1. Status: assumed.
+ * Source: standard: CRC catalogue CRC-8/SAE-J1850 (poly 0x1D, init 0xFF, xorout 0xFF); icd:
+ * docs/icd/avionics-buses.md section 3, payload and end-to-end protection. Status: imported.
  */
 #define BP_CRC8_POLY 0x1Du
 
@@ -198,49 +200,55 @@
 /**
  * CRC-8/SAE-J1850 final XOR.
  *
- * Source: standard: CRC-8/SAE-J1850 final XOR. Status: assumed.
+ * Source: standard: CRC catalogue CRC-8/SAE-J1850 (xorout 0xFF); icd: docs/icd/avionics-buses.md
+ * section 3, payload and end-to-end protection. Status: imported.
  */
 #define BP_CRC8_XOROUT 0xFFu
 
 /**
  * CRC-15/CAN polynomial x^15+x^14+x^10+x^8+x^7+x^4+x^3+1.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: Bosch CAN Specification 2.0 part B and ISO 11898-1, CRC field (generator
+ * x^15+x^14+x^10+x^8+x^7+x^4+x^3+1). Status: imported.
  */
 #define BP_CRC15_POLY 0x4599u
 
 /**
  * CRC-15 register mask, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: Bosch CAN Specification 2.0 part B and ISO 11898-1, 15-bit CRC sequence.
+ * Status: imported.
  */
 #define BP_CRC15_MASK 0x7FFFu
 
 /**
  * CRC-15 register top bit position.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: Bosch CAN Specification 2.0 part B and ISO 11898-1, 15-bit CRC register (top
+ * bit 14). Status: imported.
  */
 #define BP_CRC15_TOP 14u
 
 /**
  * CRC-16/CCITT polynomial x^16+x^12+x^5+1.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CRC catalogue CRC-16/IBM-3740 (CRC-16/CCITT-FALSE: poly 0x1021, init 0xFFFF,
+ * check 0x29B1); icd: docs/icd/avionics-buses.md section 5. Status: imported.
  */
 #define BP_CRC16_POLY 0x1021u
 
 /**
  * CRC-16/CCITT-FALSE initial register.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: CRC catalogue CRC-16/IBM-3740 (CRC-16/CCITT-FALSE: init 0xFFFF); icd:
+ * docs/icd/avionics-buses.md section 5. Status: imported.
  */
 #define BP_CRC16_INIT 0xFFFFu
 
 /**
  * CRC-16 register top bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: bit 15, the top bit of a 16-bit CRC register. Status: imported.
  */
 #define BP_CRC16_TOP 0x8000u
 
@@ -341,7 +349,8 @@
 /**
  * Largest valid BCD digit.
  *
- * Source: standard: ARINC 429 word format (integer bit = ARINC bit - 1). Status: assumed.
+ * Source: definition: binary-coded decimal digit 0-9; icd: docs/icd/avionics-buses.md section 2,
+ * receive validation. Status: imported.
  */
 #define BP_A429_BCD_MAX_DIGIT 9u
 
@@ -627,8 +636,8 @@
 /**
  * SRR and IDE of an extended frame.
  *
- * both recessive. Source: standard: CAN 2.0B frame format and ARINC 825 identifier. Status:
- * assumed.
+ * both recessive. Source: standard: Bosch CAN Specification 2.0 part B, extended frame (SRR and IDE
+ * recessive). Status: imported.
  */
 #define BP_CAN_SRR_IDE 3u
 
@@ -750,70 +759,80 @@
 /**
  * Payload byte holding the CRC-8.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, payload and end-to-end protection (byte 0
+ * CRC-8). Status: imported.
  */
 #define BP_E2E_CRC_BYTE 0u
 
 /**
  * Payload byte holding the counter (low nibble) and flags.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, payload and end-to-end protection (byte 1
+ * counter and flags). Status: imported.
  */
 #define BP_E2E_CTR_BYTE 1u
 
 /**
  * First data byte.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, payload and end-to-end protection (fields from
+ * byte 2). Status: imported.
  */
 #define BP_E2E_DATA_BYTE 2u
 
 /**
  * Shortest protected payload, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, payload and end-to-end protection (bytes 0-1
+ * always present). Status: imported.
  */
 #define BP_E2E_MIN_LEN 2u
 
 /**
  * Data ID bytes covered by the CRC, bytes.
  *
- * low byte first. Source: assumed. Status: assumed.
+ * low byte first. Source: icd: docs/icd/avionics-buses.md section 3, payload and end-to-end
+ * protection (16-bit data ID, low byte first). Status: imported.
  */
 #define BP_E2E_ID_BYTES 2u
 
 /**
  * Counter range 0..14.
  *
- * 15 never sent. Source: assumed. Status: assumed.
+ * 15 never sent. Source: icd: docs/icd/avionics-buses.md section 3, payload and end-to-end
+ * protection (counter 0..14). Status: imported.
  */
 #define BP_E2E_COUNTER_MAX 14u
 
 /**
  * Counter modulus.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, payload and end-to-end protection (counter
+ * 0..14, 15 never sent). Status: imported.
  */
 #define BP_E2E_COUNTER_MOD 15u
 
 /**
  * Message flags in the high nibble of byte 1, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, payload and end-to-end protection (flags in
+ * bits 4-7). Status: imported.
  */
 #define BP_E2E_FLAGS_MASK 0xF0u
 
 /**
  * Largest accepted counter jump.
  *
- * one message lost. Source: assumed. Status: assumed.
+ * one message lost. Source: icd: docs/icd/avionics-buses.md section 3, payload and end-to-end
+ * protection (jump of more than 2 rejected). Status: imported.
  */
 #define BP_E2E_MAX_DELTA 2u
 
 /**
  * Data ID = DOC | RCI << 14, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, payload and end-to-end protection (data ID DOC
+ * | RCI << 14). Status: imported.
  */
 #define BP_E2E_ID_RCI_SHIFT 14u
 
@@ -822,105 +841,117 @@
 /**
  * Frame delimiter.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: RFC 1662 section 4.2 and ISO/IEC 13239 (flag sequence); icd:
+ * docs/icd/avionics-buses.md section 4, HDLC frame. Status: imported.
  */
 #define BP_HDLC_FLAG 0x7Eu
 
 /**
  * Control escape.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: RFC 1662 section 4.2 (control escape); icd: docs/icd/avionics-buses.md section
+ * 4, HDLC frame. Status: imported.
  */
 #define BP_HDLC_ESC 0x7Du
 
 /**
  * An escaped byte is XORed with this value.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: RFC 1662 section 4.2 (escaped octet XOR 0x20); icd: docs/icd/avionics-buses.md
+ * section 4, HDLC frame. Status: imported.
  */
 #define BP_HDLC_XOR 0x20u
 
 /**
  * Control field: unnumbered information frame.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO/IEC 13239 unnumbered information command, P/F 0; icd:
+ * docs/icd/avionics-buses.md section 4, HDLC frame. Status: imported.
  */
 #define BP_HDLC_CTRL_UI 0x03u
 
 /**
  * Address field: 0xA0 + sending lane.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 4, HDLC frame (address 0xA0 + sending lane).
+ * Status: imported.
  */
 #define BP_HDLC_ADDR_BASE 0xA0u
 
 /**
  * Address, control and channel bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 4, HDLC frame (address, control, channel).
+ * Status: imported.
  */
 #define BP_HDLC_HDR 3u
 
 /**
  * Index of the address byte.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 4, HDLC frame (field order). Status: imported.
  */
 #define BP_HDLC_IDX_ADDR 0u
 
 /**
  * Index of the control byte.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 4, HDLC frame (field order). Status: imported.
  */
 #define BP_HDLC_IDX_CTRL 1u
 
 /**
  * Index of the channel byte.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 4, HDLC frame (field order). Status: imported.
  */
 #define BP_HDLC_IDX_CH 2u
 
 /**
  * Frame check sequence: CRC-32, least significant byte first.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 4, HDLC frame (FCS: CRC-32, least significant
+ * byte first). Status: imported.
  */
 #define BP_HDLC_FCS 4u
 
 /**
  * Largest message (HAL_CCDL_MAX), bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 4, HDLC frame (information 1-256 bytes). Status:
+ * imported.
  */
 #define BP_HDLC_INFO_MAX 256u
 
 /**
  * Unstuffed frame: header, message and FCS, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 4, HDLC frame (3 header, 256 information and 4
+ * FCS bytes). Status: imported.
  */
 #define BP_HDLC_RAW_MAX 263u
 
 /**
  * Stuffed frame with two flags, bytes.
  *
- * every byte escaped. Source: assumed. Status: assumed.
+ * every byte escaped. Source: icd: docs/icd/avionics-buses.md section 4, HDLC frame (263 bytes,
+ * each stuffed to 2, and 2 flags). Status: imported.
  */
 #define BP_HDLC_WIRE_MAX 528u
 
 /**
  * Flags per frame.
  *
- * opening and closing. Source: assumed. Status: assumed.
+ * opening and closing. Source: icd: docs/icd/avionics-buses.md section 4, HDLC frame (opening and
+ * closing flag). Status: imported.
  */
 #define BP_HDLC_FLAGS 2u
 
 /**
  * Wire bytes per frame byte at worst.
  *
- * every byte escaped. Source: assumed. Status: assumed.
+ * every byte escaped. Source: standard: RFC 1662 section 4.2 (an escaped octet is sent as two).
+ * Status: imported.
  */
 #define BP_HDLC_STUFF_MAX 2u
 
@@ -943,21 +974,21 @@
 /**
  * Lane actuator bus CAN-A (MCE channels only), bit/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 1 and 3 (CAN-A 1 Mbit/s). Status: imported.
  */
 #define BP_CAN_A_BPS 1000000u
 
 /**
  * Lane engine and airframe bus CAN-B (EIU, DMU, FQU, MDL), bit/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 1 and 3 (CAN-B 500 kbit/s). Status: imported.
  */
 #define BP_CAN_B_BPS 500000u
 
 /**
  * CCDL RS-422 link, bit/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 1 and 4 (RS-422 10 Mbit/s). Status: imported.
  */
 #define BP_CCDL_BPS 10000000u
 
@@ -971,28 +1002,29 @@
 /**
  * IMU SPI clock in burst mode, Hz.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (IMU SPI 2 MHz). Status: imported.
  */
 #define BP_SPI_IMU_HZ 2000000u
 
 /**
  * Analogue-input ADC SPI clock, Hz.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (ADC SPI 8 MHz). Status: imported.
  */
 #define BP_SPI_AIN_HZ 8000000u
 
 /**
  * Magnetometer SPI clock, Hz.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (magnetometer SPI 1 MHz). Status: imported.
  */
 #define BP_SPI_MAG_HZ 1000000u
 
 /**
  * Board I2C clock (fast mode), Hz.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: NXP UM10204 I2C-bus specification, fast mode; icd: docs/icd/avionics-buses.md
+ * section 6. Status: imported.
  */
 #define BP_I2C_HZ 400000u
 
@@ -1006,14 +1038,16 @@
 /**
  * I2C: START and STOP conditions, bits.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: NXP UM10204 I2C-bus specification (START and STOP conditions). Status:
+ * imported.
  */
 #define BP_I2C_FRAME_BITS 2u
 
 /**
  * Each lane sends its sensor and command messages once per minor frame, us.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2 and 4 (one message per channel each 160 Hz
+ * minor frame). Status: imported.
  */
 #define BP_CCDL_PERIOD_US 6250u
 
@@ -1057,7 +1091,7 @@
 /**
  * Receiver 4: wrap-around of the lane's own transmitter.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 1 (wrap-around receiver 4). Status: imported.
  */
 #define BP_A429_CH_WRAP 4u
 
@@ -1085,21 +1119,24 @@
 /**
  * SDI of lane A's LRU (installation 1); lane B 2, lane C 3.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2, word format (SDI: lane A 1, B 2, C 3). Status:
+ * imported.
  */
 #define BP_A429_SDI_BASE 1u
 
 /**
  * Pitch angle, BNR, deg, + nose up.
  *
- * Source: definition. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2, label catalogue (ARINC 429 label 324, pitch
+ * angle). Status: imported.
  */
 #define BP_L_PITCH 0324u
 
 /**
  * Roll angle, BNR, deg, + right wing down.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2, label catalogue (ARINC 429 label 325, roll
+ * angle). Status: imported.
  */
 #define BP_L_ROLL 0325u
 
@@ -1170,7 +1207,8 @@
 /**
  * Altitude rate, BNR, ft/min, + up.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2, label catalogue (ARINC 429 label 212, altitude
+ * rate). Status: imported.
  */
 #define BP_L_ALT_RATE 0212u
 
@@ -1326,7 +1364,7 @@
 /**
  * Pascal per hectopascal.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: SI prefix hecto. Status: imported.
  */
 #define BP_HPA_TO_PA 100.0f
 
@@ -1383,7 +1421,8 @@
 /**
  * GNSS longitude fine.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2, label catalogue (label 121, GNSS longitude
+ * fine). Status: imported.
  */
 #define BP_L_GLON_F 0121u
 
@@ -1397,28 +1436,32 @@
 /**
  * GNSS north-south velocity, BNR, kt, + north.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2, label catalogue (label 166, GNSS N-S
+ * velocity). Status: imported.
  */
 #define BP_L_GVNS 0166u
 
 /**
  * GNSS east-west velocity, BNR, kt, + east.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2, label catalogue (label 174, GNSS E-W
+ * velocity). Status: imported.
  */
 #define BP_L_GVEW 0174u
 
 /**
  * GNSS vertical velocity, BNR, ft/min, + up.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2, label catalogue (label 165, GNSS vertical
+ * velocity). Status: imported.
  */
 #define BP_L_GVZ 0165u
 
 /**
  * UTC hours, minutes, tenths of minutes, BCD.
  *
- * 5 digits. Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * 5 digits. Source: icd: docs/icd/avionics-buses.md section 2, label catalogue (label 125, UTC,
+ * BCD). Status: imported.
  */
 #define BP_L_UTC 0125u
 
@@ -1495,7 +1538,8 @@
 /**
  * UTC BCD digits: h h m m tenth.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2, label catalogue (label 125: hh mm.m, 5 BCD
+ * digits). Status: imported.
  */
 #define BP_UTC_DIGITS 5u
 
@@ -1551,7 +1595,8 @@
 /**
  * cos(52 deg): metres east per metre of longitude arc.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: definition: cos(52 deg); icd: docs/icd/avionics-buses.md section 2, GNSS local frame
+ * about 52 N, 5 E. Status: imported.
  */
 #define BP_COS_LAT0 0.615661475f
 
@@ -1595,7 +1640,8 @@
 /**
  * Pages sent in turn.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 2, maintenance word label 350 (two pages in
+ * turn). Status: imported.
  */
 #define BP_MAINT_PAGES 2u
 
@@ -1616,8 +1662,8 @@
 /**
  * CBIT tests per page.
  *
- * page p carries tests 16 p .. 16 p + 15. Source: standard: ARINC 429 receivers and transmitter of
- * a lane. Status: assumed.
+ * page p carries tests 16 p .. 16 p + 15. Source: icd: docs/icd/avionics-buses.md section 2,
+ * maintenance word label 350 (page 0 tests 0-15, page 1 tests 16-31). Status: imported.
  */
 #define BP_MAINT_PAGE_TESTS 16u
 
@@ -1632,8 +1678,8 @@
 /**
  * Timeout in transmit intervals.
  *
- * two words may be lost. Source: standard: ARINC 429 receivers and transmitter of a lane. Status:
- * assumed.
+ * two words may be lost. Source: icd: docs/icd/avionics-buses.md section 2, receive validation
+ * (refreshed within 3 transmit intervals). Status: imported.
  */
 #define BP_TMO_PERIODS 3u
 
@@ -1651,8 +1697,8 @@
 /**
  * CAN buses per lane.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3 (CAN-A and CAN-B of each lane). Status:
+ * imported.
  */
 #define BP_CAN_BUSES 2u
 
@@ -1765,72 +1811,72 @@
 /**
  * CAN-B, EIU -> FCC: N1, TOT, torque, + engine.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (engine data 1). Status:
+ * imported.
  */
 #define BP_DOC_ENG_DAT1 0x380u
 
 /**
  * CAN-B, EIU -> FCC: oil pressure and temperature, chip, filter bypass, + engine.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (engine data 2). Status:
+ * imported.
  */
 #define BP_DOC_ENG_DAT2 0x390u
 
 /**
  * CAN-B, EIU -> FCC: N2, fuel flow, fuel pressure, + engine.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (engine data 3). Status:
+ * imported.
  */
 #define BP_DOC_ENG_DAT3 0x3A0u
 
 /**
  * CAN-B, DMU -> FCC: gearbox oil pressure and temperatures, chips.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (drive train 1). Status:
+ * imported.
  */
 #define BP_DOC_DRV1 0x3C0u
 
 /**
  * CAN-B, DMU -> FCC: rotor 1/rev, n/rev and tail shaft vibration.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (drive train 2). Status:
+ * imported.
  */
 #define BP_DOC_DRV2 0x3C1u
 
 /**
  * CAN-B, DMU -> FCC: main gearbox input torque.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (drive train 3). Status:
+ * imported.
  */
 #define BP_DOC_DRV3 0x3C2u
 
 /**
  * CAN-B, FQU -> FCC: fuel quantity of the three tanks.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (fuel quantity). Status:
+ * imported.
  */
 #define BP_DOC_FUEL1 0x3D0u
 
 /**
  * CAN-B, FQU -> FCC: low-level, boost and transfer pump switches.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (fuel switches). Status:
+ * imported.
  */
 #define BP_DOC_FUEL2 0x3D1u
 
 /**
  * CAN-B, MDL -> FCC: flight-management route, one segment per frame.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (route segment). Status:
+ * imported.
  */
 #define BP_DOC_ROUTE 0x3E0u
 
@@ -2021,48 +2067,48 @@
 /**
  * Sensor data messages: data valid; route segment: a route is loaded.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (flags, byte 1 bits 4-7).
+ * Status: imported.
  */
 #define BP_F_VALID 0x10u
 
 /**
  * Engine data 2: engine chip detector bridged.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (engine data 2 flags).
+ * Status: imported.
  */
 #define BP_F_ENG_CHIP 0x20u
 
 /**
  * Engine data 2: fuel filter impending bypass.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (engine data 2 flags).
+ * Status: imported.
  */
 #define BP_F_ENG_FILTER 0x40u
 
 /**
  * Engine data 2: monitoring data (oil temperature, chip, filter) valid.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (engine data 2 flags).
+ * Status: imported.
  */
 #define BP_F_ENG_MON_VALID 0x80u
 
 /**
  * Drive-train data 1: main gearbox chip detector bridged.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (drive train 1 flags).
+ * Status: imported.
  */
 #define BP_F_MGB_CHIP 0x20u
 
 /**
  * Drive-train data 1: tail gearbox chip detector bridged.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (drive train 1 flags).
+ * Status: imported.
  */
 #define BP_F_TGB_CHIP 0x40u
 
@@ -2109,8 +2155,8 @@
 /**
  * Route bytes per segment.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, route segments (five route bytes per segment).
+ * Status: imported.
  */
 #define BP_ROUTE_SEG_LEN 5u
 
@@ -2141,16 +2187,16 @@
 /**
  * Longest serialised route.
  *
- * HAL_ROUTE_MAX waypoints. Source: standard: CAN message catalogue Each lane has two CAN buses,
- * both ARINC 825. Status: assumed.
+ * HAL_ROUTE_MAX waypoints. Source: icd: docs/icd/avionics-buses.md section 3, route segments
+ * (16-waypoint route, 285 bytes). Status: imported.
  */
 #define BP_ROUTE_BYTES_MAX 285u
 
 /**
  * Segments of the longest route.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, route segments (16-waypoint route, 57
+ * segments). Status: imported.
  */
 #define BP_ROUTE_SEGS_MAX 57u
 
@@ -2205,8 +2251,8 @@
 /**
  * An MCE rejects a decoded position command beyond this, normalised.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, MCE protocol (position beyond +-1.05
+ * rejected). Status: imported.
  */
 #define BP_MCE_CMD_RANGE 1.05f
 
@@ -2277,32 +2323,32 @@
 /**
  * Fields of a short data message.
  *
- * BP_DLC_SHORT. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC
- * 825. Status: assumed.
+ * BP_DLC_SHORT. Source: icd: docs/icd/avionics-buses.md section 3, payload (fields in bytes 2-5 of
+ * a 6-byte message). Status: imported.
  */
 #define BP_NF_SHORT 2u
 
 /**
  * Fields of a full data message.
  *
- * BP_DLC_FULL. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
- * Status: assumed.
+ * BP_DLC_FULL. Source: icd: docs/icd/avionics-buses.md section 3, payload (fields 0, 1, 2 in bytes
+ * 2-7). Status: imported.
  */
 #define BP_NF_FULL 3u
 
 /**
  * Fields of a route segment.
  *
- * bytes, not fields. Source: standard: CAN message catalogue Each lane has two CAN buses, both
- * ARINC 825. Status: assumed.
+ * bytes, not fields. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (route
+ * segment: bytes, no 16-bit fields). Status: imported.
  */
 #define BP_NF_SEGMENT 0u
 
 /**
  * Servo position and command echo LSB.
  *
- * int16, 1 / 32767. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC
- * 825. Status: assumed.
+ * int16, 1 / 32767. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (position
+ * int16, 1/32767). Status: imported.
  */
 #define BP_SCALE_POS 3.05185095e-5f
 
@@ -2325,8 +2371,8 @@
 /**
  * Bit word: unsigned bits.
  *
- * uint16. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
- * Status: assumed.
+ * uint16. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (BIT word uint16,
+ * one bit per flag). Status: imported.
  */
 #define BP_SCALE_BITW 1.0f
 
@@ -2381,32 +2427,28 @@
 /**
  * Largest int16 code.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: definition: largest 16-bit two's-complement code. Status: imported.
  */
 #define BP_I16_MAX 32767.0f
 
 /**
  * Smallest int16 code.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: definition: smallest 16-bit two's-complement code. Status: imported.
  */
 #define BP_I16_MIN (-32768.0f)
 
 /**
  * Largest uint16 code.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: definition: largest 16-bit unsigned code. Status: imported.
  */
 #define BP_U16_MAX 65535.0f
 
 /**
  * 2^16, for sign extension.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: definition: 2^16. Status: imported.
  */
 #define BP_U16_RANGE 65536
 
@@ -2421,24 +2463,24 @@
 /**
  * Messages received by a lane: 4 + 4 MCE, 3 x 2 EIU, 3 DMU, 2 FQU, 1 MDL.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (each lane receives 20
+ * messages). Status: imported.
  */
 #define BP_CAN_RX_N 20u
 
 /**
  * Messages sent by a lane: 4 servo and 2 engine commands.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (each lane sends 6
+ * messages). Status: imported.
  */
 #define BP_CAN_TX_N 6u
 
 /**
  * Message definitions.
  *
- * each with its instances. Source: standard: CAN message catalogue Each lane has two CAN buses,
- * both ARINC 825. Status: assumed.
+ * each with its instances. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (3
+ * CAN-A and 10 CAN-B messages). Status: imported.
  */
 #define BP_CAN_DEFS 13u
 
@@ -2461,16 +2503,16 @@
 /**
  * Error count at which a node is error passive.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: standard: ISO 11898-1 fault confinement (error passive at 128); icd:
+ * docs/icd/avionics-buses.md section 3, frame length and bus timing. Status: imported.
  */
 #define BP_CAN_ERR_PASSIVE 128u
 
 /**
  * Transmit error count at which a node goes bus-off.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * assumed.
+ * Source: standard: ISO 11898-1 fault confinement (bus-off at a transmit error count of 256); icd:
+ * docs/icd/avionics-buses.md section 3, frame length and bus timing. Status: imported.
  */
 #define BP_CAN_ERR_BUSOFF 256u
 
@@ -2488,21 +2530,21 @@
 /**
  * Chip select of the IMU.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (chip select 0). Status: imported.
  */
 #define BP_SPI_CS_IMU 0u
 
 /**
  * Chip select of the analogue-input ADC.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (chip select 1). Status: imported.
  */
 #define BP_SPI_CS_AIN 1u
 
 /**
  * Chip select of the magnetometer.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (chip select 2). Status: imported.
  */
 #define BP_SPI_CS_MAG 2u
 
@@ -2516,364 +2558,386 @@
 /**
  * Burst read command word.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (burst command 0x6800). Status: imported.
  */
 #define BP_ADIS_CMD_BURST 0x6800u
 
 /**
  * Write GLOB_CMD low byte = 0x04: start the sensor self test.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (self-test: GLOB_CMD 0xE804,
+ * 0xE900). Status: imported.
  */
 #define BP_ADIS_CMD_STEST_LO 0xE804u
 
 /**
  * Write GLOB_CMD high byte = 0x00.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (self-test: GLOB_CMD 0xE804,
+ * 0xE900). Status: imported.
  */
 #define BP_ADIS_CMD_STEST_HI 0xE900u
 
 /**
  * Words after the command: DIAG_STAT, 3 gyro, 3 accel, TEMP, DATA_CNTR, CHECKSUM.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (DIAG_STAT, 3 gyro, 3 accel, TEMP_OUT,
+ * DATA_CNTR, CHECKSUM). Status: imported.
  */
 #define BP_ADIS_WORDS 10u
 
 /**
  * Bytes clocked per burst: command word and 10 words.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (22-byte burst). Status: imported.
  */
 #define BP_ADIS_LEN 22u
 
 /**
  * Byte offset of DIAG_STAT in the received bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (DIAG_STAT follows the 2-byte command word).
+ * Status: imported.
  */
 #define BP_ADIS_DATA 2u
 
 /**
  * Bytes covered by the checksum, bytes.
  *
- * DIAG_STAT .. DATA_CNTR. Source: assumed. Status: assumed.
+ * DIAG_STAT .. DATA_CNTR. Source: icd: docs/icd/avionics-buses.md section 5 (16-bit sum of the 18
+ * bytes DIAG_STAT..DATA_CNTR). Status: imported.
  */
 #define BP_ADIS_SUM_BYTES 18u
 
 /**
  * Word index: DIAG_STAT.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (burst word order). Status: imported.
  */
 #define BP_ADIS_W_DIAG 0u
 
 /**
  * Word index: X_GYRO.
  *
- * Y, Z follow. Source: assumed. Status: assumed.
+ * Y, Z follow. Source: icd: docs/icd/avionics-buses.md section 5 (burst word order). Status:
+ * imported.
  */
 #define BP_ADIS_W_GYRO 1u
 
 /**
  * Word index: X_ACCL.
  *
- * Y, Z follow. Source: assumed. Status: assumed.
+ * Y, Z follow. Source: icd: docs/icd/avionics-buses.md section 5 (burst word order). Status:
+ * imported.
  */
 #define BP_ADIS_W_ACCL 4u
 
 /**
  * Word index: TEMP_OUT.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (burst word order). Status: imported.
  */
 #define BP_ADIS_W_TEMP 7u
 
 /**
  * Word index: DATA_CNTR.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (burst word order). Status: imported.
  */
 #define BP_ADIS_W_CNTR 8u
 
 /**
  * Word index: CHECKSUM.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (burst word order). Status: imported.
  */
 #define BP_ADIS_W_SUM 9u
 
 /**
  * Axes per sensor.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (X/Y/Z gyro and accelerometer). Status:
+ * imported.
  */
 #define BP_ADIS_AXES 3u
 
 /**
  * Gyro LSB, deg/s.
  *
- * range +-819 deg/s. Source: assumed. Status: assumed.
+ * range +-819 deg/s. Source: icd: docs/icd/avionics-buses.md section 5, IMU details (gyro LSB 0.025
+ * deg/s). Status: imported.
  */
 #define BP_ADIS_GYRO_LSB_DPS 0.025f
 
 /**
  * Accelerometer LSB, g.
  *
- * range +-8 g. Source: assumed. Status: assumed.
+ * range +-8 g. Source: icd: docs/icd/avionics-buses.md section 5, IMU details (accelerometer LSB
+ * 0.25 mg). Status: imported.
  */
 #define BP_ADIS_ACCL_LSB_G 0.00025f
 
 /**
  * Temperature LSB, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (temperature LSB 0.1 deg C).
+ * Status: imported.
  */
 #define BP_ADIS_TEMP_LSB_C 0.1f
 
 /**
  * DIAG_STAT: data path overrun.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x02 overrun). Status:
+ * imported.
  */
 #define BP_ADIS_DIAG_OVERRUN 0x0002u
 
 /**
  * DIAG_STAT: SPI communication error.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x08 SPI error).
+ * Status: imported.
  */
 #define BP_ADIS_DIAG_SPI 0x0008u
 
 /**
  * DIAG_STAT: sensor failure.
  *
- * also the self-test result. Source: assumed. Status: assumed.
+ * also the self-test result. Source: icd: docs/icd/avionics-buses.md section 5, IMU details
+ * (DIAG_STAT 0x20 sensor failure). Status: imported.
  */
 #define BP_ADIS_DIAG_SENSOR 0x0020u
 
 /**
  * DIAG_STAT: memory failure.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x40 memory). Status:
+ * imported.
  */
 #define BP_ADIS_DIAG_MEMORY 0x0040u
 
 /**
  * DIAG_STAT: clock error.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x80 clock). Status:
+ * imported.
  */
 #define BP_ADIS_DIAG_CLOCK 0x0080u
 
 /**
  * DIAG_STAT bits that invalidate the data, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (data invalid for mask 0x00EE).
+ * Status: imported.
  */
 #define BP_ADIS_DIAG_MASK 0x00EEu
 
 /**
  * DIAG_STAT (this unit's status bits 8-13): a gyro outside its input range.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (status bit 8). Status: imported.
  */
 #define BP_ADIS_DIAG_GYRO_SAT 0x0100u
 
 /**
  * DIAG_STAT: an accelerometer outside its input range.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (status bit 9). Status: imported.
  */
 #define BP_ADIS_DIAG_ACCL_SAT 0x0200u
 
 /**
  * DIAG_STAT: sensor temperature outside the operating range.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (status bit 10). Status: imported.
  */
 #define BP_ADIS_DIAG_TEMP 0x0400u
 
 /**
  * DIAG_STAT: internal continuous BIT failed.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (status bit 11). Status: imported.
  */
 #define BP_ADIS_DIAG_CBIT 0x0800u
 
 /**
  * DIAG_STAT: power-on self-test completed.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (self-test done, bit 12). Status:
+ * imported.
  */
 #define BP_ADIS_DIAG_ST_DONE 0x1000u
 
 /**
  * DIAG_STAT: power-on self-test failed.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (self-test failed, bit 13).
+ * Status: imported.
  */
 #define BP_ADIS_DIAG_ST_FAIL 0x2000u
 
 /**
  * Output data interval, us.
  *
- * 2000 samples/s. Source: assumed. Status: assumed.
+ * 2000 samples/s. Source: icd: docs/icd/avionics-buses.md section 5 (device output 2 kHz). Status:
+ * imported.
  */
 #define BP_ADIS_SAMPLE_US 500u
 
 /**
  * Data invalid when DATA_CNTR has not changed for this long, us.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (stopped sample counter: invalid
+ * after 5 ms). Status: imported.
  */
 #define BP_IMU_STALE_US 5000u
 
 /**
  * NULL command: read the conversion data.
  *
- * Source: assumed. Status: assumed.
+ * Source: datasheet: TI ADS131M08, NULL command 0000h. Status: imported.
  */
 #define BP_ADS_CMD_NULL 0x0000u
 
 /**
  * Channels.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (CH0..CH7). Status: imported.
  */
 #define BP_ADS_CH 8u
 
 /**
  * Bytes per word.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (24-bit words). Status: imported.
  */
 #define BP_ADS_WORD 3u
 
 /**
  * Bytes per frame: 10 words.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (30-byte frame). Status: imported.
  */
 #define BP_ADS_LEN 30u
 
 /**
  * Bytes covered by the CRC: STATUS and channel words, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (CRC over 27 bytes). Status: imported.
  */
 #define BP_ADS_CRC_BYTES 27u
 
 /**
  * Byte offset of the CRC word.
  *
- * CRC in its top 16 bits. Source: assumed. Status: assumed.
+ * CRC in its top 16 bits. Source: icd: docs/icd/avionics-buses.md section 5 (CRC in word 9, bytes
+ * 27-29). Status: imported.
  */
 #define BP_ADS_CRC_AT 27u
 
 /**
  * STATUS: data-ready bits of the eight channels.
  *
- * Source: assumed. Status: assumed.
+ * Source: datasheet: TI ADS131M08, STATUS register DRDY7..DRDY0 (bits 7-0). Status: imported.
  */
 #define BP_ADS_DRDY 0x00FFu
 
 /**
  * STATUS: the device saw a corrupt command.
  *
- * Source: assumed. Status: assumed.
+ * Source: datasheet: TI ADS131M08, STATUS register CRC_ERR (bit 12). Status: imported.
  */
 #define BP_ADS_CRC_ERR 0x1000u
 
 /**
  * Full-scale input, V.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (full scale 1.2 V). Status: imported.
  */
 #define BP_ADS_FS_V 1.2f
 
 /**
  * Code at full scale (2^23).
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: 2^23, full scale of a 24-bit two's-complement code. Status: imported.
  */
 #define BP_ADS_FS_CODE 8388608.0f
 
 /**
  * 24-bit sign bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: sign bit of a 24-bit two's-complement code. Status: imported.
  */
 #define BP_ADS_SIGN 0x00800000u
 
 /**
  * 2^24, for sign extension.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: 2^24. Status: imported.
  */
 #define BP_ADS_RANGE 0x01000000
 
 /**
  * Largest 24-bit code.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: largest 24-bit two's-complement code. Status: imported.
  */
 #define BP_ADS_CODE_MAX 8388607.0f
 
 /**
  * Smallest 24-bit code.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: smallest 24-bit two's-complement code. Status: imported.
  */
 #define BP_ADS_CODE_MIN (-8388608.0f)
 
 /**
  * Channel: cyclic longitudinal RVDT demodulator, V = position.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (inceptors on CH0-3). Status: imported.
  */
 #define BP_AIN_LON 0u
 
 /**
  * Channel: cyclic lateral RVDT demodulator.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (inceptors on CH0-3). Status: imported.
  */
 #define BP_AIN_LAT 1u
 
 /**
  * Channel: collective RVDT demodulator, V = lever 0..1.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (inceptors on CH0-3). Status: imported.
  */
 #define BP_AIN_COLL 2u
 
 /**
  * Channel: pedal RVDT demodulator.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (inceptors on CH0-3). Status: imported.
  */
 #define BP_AIN_PED 3u
 
 /**
  * Channel: hydraulic system 1 pressure transducer.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (hydraulics on CH4-5). Status: imported.
  */
 #define BP_AIN_HYD1 4u
 
 /**
  * Channel: hydraulic system 2 pressure transducer.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (hydraulics on CH4-5). Status: imported.
  */
 #define BP_AIN_HYD2 5u
 
 /**
  * Channel: RVDT excitation monitor.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (RVDT excitation on CH6). Status: imported.
  */
 #define BP_AIN_EXC 6u
 
@@ -2894,84 +2958,89 @@
 /**
  * Excitation monitor, lowest valid, V.
  *
- * nominal 0.9 V. Source: assumed. Status: assumed.
+ * nominal 0.9 V. Source: icd: docs/icd/avionics-buses.md section 5 (RVDT excitation valid 0.8-1.0
+ * V). Status: imported.
  */
 #define BP_AIN_EXC_MIN_V 0.8f
 
 /**
  * Excitation monitor, highest valid, V.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (RVDT excitation valid 0.8-1.0 V). Status:
+ * imported.
  */
 #define BP_AIN_EXC_MAX_V 1.0f
 
 /**
  * Millivolts per volt.
  *
- * and milliamps per amp. Source: definition. Status: assumed.
+ * and milliamps per amp. Source: definition: SI prefix milli. Status: imported.
  */
 #define BP_MV_PER_V 1000.0f
 
 /**
  * Burst read command byte.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (magnetometer command 0xA4). Status: imported.
  */
 #define BP_MAG_CMD_READ 0xA4u
 
 /**
  * Bytes per frame: command, status, 3 x 3, 2, CRC 2.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (15-byte magnetometer frame). Status: imported.
  */
 #define BP_MAG_LEN 15u
 
 /**
  * Byte offset of STATUS.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (magnetometer frame order). Status: imported.
  */
 #define BP_MAG_STATUS 1u
 
 /**
  * Byte offset of X.
  *
- * Y and Z follow, 3 bytes each. Source: assumed. Status: assumed.
+ * Y and Z follow, 3 bytes each. Source: icd: docs/icd/avionics-buses.md section 5 (magnetometer
+ * frame order). Status: imported.
  */
 #define BP_MAG_X 2u
 
 /**
  * Byte offset of TEMP.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (magnetometer frame order). Status: imported.
  */
 #define BP_MAG_TEMP 11u
 
 /**
  * Byte offset of the CRC.
  *
- * over STATUS .. TEMP. Source: assumed. Status: assumed.
+ * over STATUS .. TEMP. Source: icd: docs/icd/avionics-buses.md section 5 (magnetometer frame
+ * order). Status: imported.
  */
 #define BP_MAG_CRC 13u
 
 /**
  * Bytes covered by the CRC, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (CRC over STATUS..TEMP, 12 bytes). Status:
+ * imported.
  */
 #define BP_MAG_CRC_BYTES 12u
 
 /**
  * Field LSB, nT.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (X/Y/Z int24 nT). Status: imported.
  */
 #define BP_MAG_LSB_NT 1.0f
 
 /**
  * Temperature LSB, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (TEMP int16 0.01 deg C). Status: imported.
  */
 #define BP_MAG_TEMP_LSB_C 0.01f
 
@@ -2999,14 +3068,15 @@
 /**
  * Magnetometer read interval, us (100 Hz).
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 5 (read interval 10 ms). Status: imported.
  */
 #define BP_MAG_PERIOD_US 10000u
 
 /**
  * mag_read: field valid while its last good frame is at most this old, us.
  *
- * 3 reads. Source: assumed. Status: assumed.
+ * 3 reads. Source: icd: docs/icd/avionics-buses.md section 5 (valid while the last good frame is at
+ * most 30 ms old). Status: imported.
  */
 #define BP_MAG_FRESH_US 30000u
 
@@ -3015,154 +3085,168 @@
 /**
  * Message flag: read.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: NXP UM10204 I2C-bus specification (R/W bit 1: read). Status: imported.
  */
 #define BP_I2C_RD 1u
 
 /**
  * Power monitor address.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6. Status: imported.
  */
 #define BP_I2C_ADDR_INA226 0x40u
 
 /**
  * Temperature sensor address.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6. Status: imported.
  */
 #define BP_I2C_ADDR_TMP117 0x48u
 
 /**
  * FRAM (8 KiB, FM24CL64-like) address.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6. Status: imported.
  */
 #define BP_I2C_ADDR_FRAM 0x50u
 
 /**
  * Current register.
  *
- * calibrated. Source: assumed. Status: assumed.
+ * calibrated. Source: icd: docs/icd/avionics-buses.md section 6; datasheet: TI INA226 register map.
+ * Status: imported.
  */
 #define BP_INA226_CURRENT 0x04u
 
 /**
  * Bus voltage register.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6; datasheet: TI INA226 register map. Status:
+ * imported.
  */
 #define BP_INA226_VBUS 0x02u
 
 /**
  * Manufacturer ID register.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6; datasheet: TI INA226 register map. Status:
+ * imported.
  */
 #define BP_INA226_MFG 0xFEu
 
 /**
  * Manufacturer ID ("TI").
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6; datasheet: TI INA226 manufacturer ID. Status:
+ * imported.
  */
 #define BP_INA226_MFG_ID 0x5449u
 
 /**
  * Bus voltage LSB, V.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6; datasheet: TI INA226 bus voltage LSB 1.25 mV.
+ * Status: imported.
  */
 #define BP_INA226_VBUS_LSB 0.00125f
 
 /**
  * Current LSB with the board calibration, A.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6 (current int16 x 0.1 mA with the board
+ * calibration). Status: imported.
  */
 #define BP_INA226_CUR_LSB 0.0001f
 
 /**
  * Temperature register.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6; datasheet: TI TMP117 register map. Status:
+ * imported.
  */
 #define BP_TMP117_TEMP 0x00u
 
 /**
  * Device ID register.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6; datasheet: TI TMP117 register map. Status:
+ * imported.
  */
 #define BP_TMP117_ID 0x0Fu
 
 /**
  * Device ID.
  *
- * low 12 bits. Source: assumed. Status: assumed.
+ * low 12 bits. Source: icd: docs/icd/avionics-buses.md section 6; datasheet: TI TMP117 device ID.
+ * Status: imported.
  */
 #define BP_TMP117_DEV_ID 0x0117u
 
 /**
  * Device ID mask, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6 (device ID in the low 12 bits). Status:
+ * imported.
  */
 #define BP_TMP117_ID_MASK 0x0FFFu
 
 /**
  * Temperature LSB, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6; datasheet: TI TMP117 temperature LSB 7.8125 m
+ * deg C. Status: imported.
  */
 #define BP_TMP117_LSB_C 0.0078125f
 
 /**
  * FRAM size, bytes.
  *
- * HAL_NVM_SIZE. Source: assumed. Status: assumed.
+ * HAL_NVM_SIZE. Source: icd: docs/icd/avionics-buses.md section 6 (FRAM 8 KiB). Status: imported.
  */
 #define BP_FRAM_SIZE 8192u
 
 /**
  * Bytes per FRAM transaction.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6 (64-byte chunks). Status: imported.
  */
 #define BP_FRAM_CHUNK 64u
 
 /**
  * FRAM memory address bytes, bytes.
  *
- * big-endian. Source: assumed. Status: assumed.
+ * big-endian. Source: icd: docs/icd/avionics-buses.md section 6 (2-byte address). Status: imported.
  */
 #define BP_FRAM_ADDR_BYTES 2u
 
 /**
  * NVM page checked by one CBIT run, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6 (CBIT checks one 1 KiB page per second).
+ * Status: imported.
  */
 #define BP_FRAM_PAGE 1024u
 
 /**
  * NVM pages.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6 (8 KiB in 1 KiB pages). Status: imported.
  */
 #define BP_FRAM_PAGES 8u
 
 /**
  * Retries of a transaction that was not acknowledged.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6 (a transaction not acknowledged is retried
+ * twice). Status: imported.
  */
 #define BP_I2C_RETRIES 2u
 
 /**
  * Bytes per device register, bytes.
  *
- * big-endian. Source: assumed. Status: assumed.
+ * big-endian. Source: icd: docs/icd/avionics-buses.md section 6 (16-bit registers). Status:
+ * imported.
  */
 #define BP_REG_BYTES 2u
 
@@ -3183,7 +3267,8 @@
 /**
  * Two consecutive bus voltage reads must agree within this, V.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 6 (two reads must agree within 0.25 V). Status:
+ * imported.
  */
 #define BP_VBUS_AGREE_V 0.25f
 
@@ -3206,112 +3291,115 @@
 /**
  * Input: weight on wheels.
  *
- * closed on the ground. Source: assumed. Status: assumed.
+ * closed on the ground. Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DIN_WOW 0x01u
 
 /**
  * Input: engine 1 switch IDLE contact.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DIN_ENG1_IDLE 0x02u
 
 /**
  * Input: engine 1 switch FLY contact.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DIN_ENG1_FLY 0x04u
 
 /**
  * Input: engine 2 switch IDLE contact.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DIN_ENG2_IDLE 0x08u
 
 /**
  * Input: engine 2 switch FLY contact.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DIN_ENG2_FLY 0x10u
 
 /**
  * Input: ground maintenance switch.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DIN_MAINT 0x20u
 
 /**
  * Input: direct-law switch.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DIN_DIRECT 0x40u
 
 /**
  * Input: servo engage relay auxiliary contact.
  *
- * read back. Source: assumed. Status: assumed.
+ * read back. Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DIN_RELAY 0x80u
 
 /**
  * Output: servo engage relay coil.
  *
- * through the MCE interlock loop. Source: assumed. Status: assumed.
+ * through the MCE interlock loop. Source: icd: docs/icd/avionics-buses.md section 7. Status:
+ * imported.
  */
 #define BP_DOUT_ENGAGE 0x01u
 
 /**
  * Output: electric hydraulic pump.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DOUT_AUX_PUMP 0x02u
 
 /**
  * Output: MASTER WARNING lamp.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DOUT_MW 0x04u
 
 /**
  * Output: MASTER CAUTION lamp.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
  */
 #define BP_DOUT_MC 0x08u
 
 /**
  * Rotor speed capture timer clock, Hz.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7 (10 MHz capture timer). Status: imported.
  */
 #define BP_NR_TIMER_HZ 10000000.0f
 
 /**
  * Phonic wheel tooth frequency at 100 % NR, Hz.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 7 (1 kHz at 100 % NR). Status: imported.
  */
 #define BP_NR_TOOTH_HZ 1000.0f
 
 /**
  * Capture register: no signal.
  *
- * open circuit. Source: assumed. Status: assumed.
+ * open circuit. Source: icd: docs/icd/avionics-buses.md section 7 (0 means no signal). Status:
+ * imported.
  */
 #define BP_NR_NO_SIGNAL 0u
 
 /**
  * Capture register: period too long.
  *
- * rotor stopped. Source: assumed. Status: assumed.
+ * rotor stopped. Source: icd: docs/icd/avionics-buses.md section 7 (0xFFFFFF means stopped).
+ * Status: imported.
  */
 #define BP_NR_OVERFLOW 0x00FFFFFFu
 
@@ -3320,7 +3408,7 @@
 /**
  * ARINC 429 parity error rate per receiver.
  *
- * Source: standard: ARINC 429 parity error rate per receiver. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 0). Status: imported.
  */
 #define BP_CB_A429_PARITY 0u
 
@@ -3341,140 +3429,142 @@
 /**
  * ARINC 429 transmitter wrap-around.
  *
- * Source: standard: ARINC 429 transmitter wrap-around. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 3). Status: imported.
  */
 #define BP_CB_A429_WRAP 3u
 
 /**
  * CAN controller error state.
  *
- * active, passive, bus-off. Source: assumed. Status: assumed.
+ * active, passive, bus-off. Source: icd: docs/icd/avionics-buses.md section 9 (test 4). Status:
+ * imported.
  */
 #define BP_CB_CAN_STATE 4u
 
 /**
  * CAN end-to-end error rate.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 5). Status: imported.
  */
 #define BP_CB_CAN_E2E 5u
 
 /**
  * CAN message refresh.
  *
- * timeout of any catalogue message. Source: assumed. Status: assumed.
+ * timeout of any catalogue message. Source: icd: docs/icd/avionics-buses.md section 9 (test 6).
+ * Status: imported.
  */
 #define BP_CB_CAN_REFRESH 6u
 
 /**
  * CAN bus load.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 7). Status: imported.
  */
 #define BP_CB_CAN_LOAD 7u
 
 /**
  * CAN transmit self-reception wrap-around.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 8). Status: imported.
  */
 #define BP_CB_CAN_WRAP 8u
 
 /**
  * CCDL HDLC frame check and framing error rate.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 9). Status: imported.
  */
 #define BP_CB_CCDL 9u
 
 /**
  * IMU SPI checksum failures.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 10). Status: imported.
  */
 #define BP_CB_SPI_IMU 10u
 
 /**
  * Analogue-input SPI CRC failures.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 11). Status: imported.
  */
 #define BP_CB_SPI_AIN 11u
 
 /**
  * Magnetometer SPI CRC failures.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 12). Status: imported.
  */
 #define BP_CB_SPI_MAG 12u
 
 /**
  * I2C acknowledge failures and timeouts.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 13). Status: imported.
  */
 #define BP_CB_I2C 13u
 
 /**
  * Board temperature.
  *
- * TMP117. Source: assumed. Status: assumed.
+ * TMP117. Source: icd: docs/icd/avionics-buses.md section 9 (test 14). Status: imported.
  */
 #define BP_CB_BRD_TEMP 14u
 
 /**
  * Power rail voltage and current.
  *
- * INA226. Source: assumed. Status: assumed.
+ * INA226. Source: icd: docs/icd/avionics-buses.md section 9 (test 15). Status: imported.
  */
 #define BP_CB_BRD_POWER 15u
 
 /**
  * FRAM page read-back CRC.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (test 16). Status: imported.
  */
 #define BP_CB_NVM_CRC 16u
 
 /**
  * Number of CBIT tests, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (17 tests). Status: imported.
  */
 #define BP_CB_N 17u
 
 /**
  * Fast test period, us (100 Hz).
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (period 10 ms). Status: imported.
  */
 #define BP_CB_FAST_US 10000u
 
 /**
  * Medium test period, us (10 Hz).
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (period 100 ms). Status: imported.
  */
 #define BP_CB_MED_US 100000u
 
 /**
  * Slow test period (statistics window), us (1 Hz).
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (period 1 s). Status: imported.
  */
 #define BP_CB_SLOW_US 1000000u
 
 /**
  * Persistence: one failing run.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (persistence 1). Status: imported.
  */
 #define BP_CB_PERSIST_1 1u
 
 /**
  * Persistence: two consecutive failing runs.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (persistence 2). Status: imported.
  */
 #define BP_CB_PERSIST_2 2u
 
@@ -3488,126 +3578,136 @@
 /**
  * ARINC 429 parity errors above this per million words fail (1 %).
  *
- * Source: standard: ARINC 429 parity errors above this per million words fail. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (parity errors above 1 % of words). Status:
+ * imported.
  */
 #define BP_CB_PARITY_PPM 10000u
 
 /**
  * ... and at least this many errors in the window.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (and at least 3 errors). Status: imported.
  */
 #define BP_CB_PARITY_MIN 3u
 
 /**
  * Failure-warning or test SSM words per window that fail.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (10 failure or test words). Status: imported.
  */
 #define BP_CB_SSM_MAX 10u
 
 /**
  * CAN E2E errors per window that fail.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (5 E2E errors on a bus). Status: imported.
  */
 #define BP_CB_E2E_MAX 5u
 
 /**
  * Measured load of a CAN bus above this fails, %.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (load above 70 %). Status: imported.
  */
 #define BP_CB_LOAD_PCT 70u
 
 /**
  * CCDL frame errors per partner per window that fail.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (5 frame errors from a partner). Status:
+ * imported.
  */
 #define BP_CB_CCDL_MAX 5u
 
 /**
  * SPI check failures per window that fail.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (3 checksum, CRC or transfer failures). Status:
+ * imported.
  */
 #define BP_CB_SPI_MAX 3u
 
 /**
  * I2C failures per window that fail.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (3 failed transactions). Status: imported.
  */
 #define BP_CB_I2C_MAX 3u
 
 /**
  * Board temperature warning limit, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (warning above 85 deg C). Status: imported.
  */
 #define BP_CB_TEMP_WARN_C 85.0f
 
 /**
  * Board temperature failure limit, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (failure above 105 deg C). Status: imported.
  */
 #define BP_CB_TEMP_FAIL_C 105.0f
 
 /**
  * Power rail low warning, V.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (voltage warning outside 24-30.5 V). Status:
+ * imported.
  */
 #define BP_CB_VOLT_WARN_LO 24.0f
 
 /**
  * Power rail high warning, V.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (voltage warning outside 24-30.5 V). Status:
+ * imported.
  */
 #define BP_CB_VOLT_WARN_HI 30.5f
 
 /**
  * Power rail low failure, V.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (voltage failure outside 22-32 V). Status:
+ * imported.
  */
 #define BP_CB_VOLT_FAIL_LO 22.0f
 
 /**
  * Power rail high failure, V.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (voltage failure outside 22-32 V). Status:
+ * imported.
  */
 #define BP_CB_VOLT_FAIL_HI 32.0f
 
 /**
  * Lane current warning, A.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (current warning above 2.5 A). Status:
+ * imported.
  */
 #define BP_CB_CUR_WARN_A 2.5f
 
 /**
  * Lane current failure, A.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (current failure above 3.0 A). Status:
+ * imported.
  */
 #define BP_CB_CUR_FAIL_A 3.0f
 
 /**
  * A wrap-around word must return within this many periods.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 9 (label 350 back within 3 intervals). Status:
+ * imported.
  */
 #define BP_CB_WRAP_PERIODS 3u
 
 /**
  * Parts per million.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: parts per million. Status: imported.
  */
 #define BP_PPM 1000000u
 
@@ -3684,84 +3784,87 @@
 /**
  * Severity: information.
  *
- * recovered. Source: assumed. Status: assumed.
+ * recovered. Source: icd: docs/icd/avionics-buses.md section 8 (severity 0 info). Status: imported.
  */
 #define BP_SEV_INFO 0u
 
 /**
  * Severity: one message lost or rejected; data still valid.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 8 (severity 1 warning). Status: imported.
  */
 #define BP_SEV_WARNING 1u
 
 /**
  * Severity: data invalid.
  *
- * stale, failed or unavailable. Source: assumed. Status: assumed.
+ * stale, failed or unavailable. Source: icd: docs/icd/avionics-buses.md section 8 (severity 2
+ * fault). Status: imported.
  */
 #define BP_SEV_FAULT 2u
 
 /**
  * Source: HAL interface.
  *
- * call with a NULL output. Source: assumed. Status: assumed.
+ * call with a NULL output. Source: icd: docs/icd/avionics-buses.md section 8 (code group 0x00xx).
+ * Status: imported.
  */
 #define BP_SRC_HAL 0u
 
 /**
  * Source: ARINC 429 receiver or transmitter.
  *
- * Source: standard: Source: ARINC 429 receiver or transmitter. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 8 (code group 0x01xx). Status: imported.
  */
 #define BP_SRC_A429 1u
 
 /**
  * Source: CAN controller.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 8 (code group 0x02xx). Status: imported.
  */
 #define BP_SRC_CAN 2u
 
 /**
  * Source: CCDL UART.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 8 (code group 0x03xx). Status: imported.
  */
 #define BP_SRC_CCDL 3u
 
 /**
  * Source: SPI devices.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 8 (code group 0x04xx). Status: imported.
  */
 #define BP_SRC_SPI 4u
 
 /**
  * Source: I2C devices.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 8 (code group 0x05xx). Status: imported.
  */
 #define BP_SRC_I2C 5u
 
 /**
  * Source: discretes and frequency input.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 8 (code group 0x06xx). Status: imported.
  */
 #define BP_SRC_DIO 6u
 
 /**
  * Source: continuous built-in test.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 8 (code group 0x07xx). Status: imported.
  */
 #define BP_SRC_CBIT 7u
 
 /**
  * Fault code: group in the high byte, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: docs/icd/avionics-buses.md section 8 (the group in the high byte of the code).
+ * Status: imported.
  */
 #define BP_FLT_GROUP_SHIFT 8u
 
@@ -3796,14 +3899,16 @@
 /**
  * Fault records kept.
  *
- * oldest overwritten. Source: assumed. Status: assumed.
+ * oldest overwritten. Source: icd: docs/icd/avionics-buses.md section 8 (the last 64 records are
+ * kept). Status: imported.
  */
 #define BP_FLT_LOG 64u
 
 /**
  * A repeat of the same code is logged at most this often, us.
  *
- * always counted. Source: assumed. Status: assumed.
+ * always counted. Source: icd: docs/icd/avionics-buses.md section 8 (a code is recorded at most
+ * every 100 ms). Status: imported.
  */
 #define BP_FLT_REPEAT_US 100000u
 

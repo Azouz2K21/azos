@@ -635,6 +635,7 @@ fault-log format).
 
   | Code range | Group |
   |---|---|
+  | 0x00xx | HAL interface: arguments of the HAL operations, processor BIT, maintenance port, tactile cue |
   | 0x01xx | A429 |
   | 0x02xx | CAN (both buses; the detail carries the bus where it matters) |
   | 0x03xx | CCDL |
@@ -643,7 +644,8 @@ fault-log format).
   | 0x06xx | Discretes |
   | 0x07xx | CBIT |
 
-  The full list, with the detail word of each code, is in `bus_params.h` (`BP_FLT_*`).
+  The full list, with the detail word of each code, is the catalogue `faults/hal_bus.ini`,
+  generated into `bus_faults.h` (`BP_FLT_*`) and `docs/design/fault-catalogue.md`.
 - **FCS faults.** The CCDL message checks and the FMS disagreement monitor report FCS faults
   300 to 305 (§4) in the FCS fault table and log.
 - **Where to see them.** The ground station's BUS tab shows the counters and the records.

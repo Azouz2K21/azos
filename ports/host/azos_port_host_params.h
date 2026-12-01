@@ -20,21 +20,21 @@
 /**
  * Microseconds per second.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: SI prefix micro. Status: imported.
  */
 #define AZOS_PORT_HOST_US_PER_S 1000000u
 
 /**
  * Microseconds per millisecond.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: SI prefixes micro and milli. Status: imported.
  */
 #define AZOS_PORT_HOST_US_PER_MS 1000u
 
 /**
  * Nanoseconds per microsecond.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: SI prefixes nano and micro. Status: imported.
  */
 #define AZOS_PORT_HOST_NS_PER_US 1000u
 
