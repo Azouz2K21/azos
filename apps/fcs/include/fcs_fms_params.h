@@ -197,6 +197,25 @@
 /** The bank limit is monitored only this close to the path (leg line or turn arc), m: an
  *  intercept from far off saturates the bank by design. */
 #define FMS_LIM_XT 50.0f
+
+/* ---- Height above ground: aerodrome elevation monitor ---------------------------------- */
+
+/** Distance from the departure (route origin) or the landing point within which the ground
+ *  under the aircraft is taken to be that aerodrome, m. */
+#define FMS_ELEV_NEAR 500.0f
+/** Largest difference between the radar-learned ground elevation and the aerodrome elevation, m. */
+#define FMS_ELEV_TOL 30.0f
+/** Time the difference must persist to trip the monitor, ms. */
+#define FMS_ELEV_MS 2000u
+
+/* ---- Forward-flight heading: nose toward the ground track ------------------------------ */
+
+/** Ground speed above which the nose is turned toward the ground track, m/s. */
+#define FMS_TRK_V_MIN 10.0f
+/** Track-minus-heading error to yaw rate, 1/s. */
+#define FMS_K_TRK 0.2f
+/** Largest yaw rate added to turn the nose toward the track, rad/s. */
+#define FMS_R_TRK (3.0f * 0.0174532925f)
 /** Altitude off the vertical path in descent or approach that reports a guidance limit, m. */
 #define FMS_PATH_DEV_MAX 60.0f
 /** Overshoot past a hover or landing point that reports a sequencing error, m. */

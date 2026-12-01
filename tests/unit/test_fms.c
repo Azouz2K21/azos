@@ -598,6 +598,76 @@ static void t_fms_nav_monitor(void)
     UT_EQ(g_out.ap_clr, AP_FMS | AP_HOVER);
 }
 
+/* ---- Height above ground: flight-plan aerodrome elevation ------------------------------------- */
+
+/* @verifies LLR-FCS-FMS-005 LLR-FCS-FMS-061 LLR-FCS-FMS-062 LLR-FCS-FMS-063 HLR-FCS-134 */
+static void t_fms_field_elev(void)
+{
+    float e = -1.0f;
+    uint32_t bit = 1u << FMS_FLT_ELEV;
+    int n_trip = (int)FMS_STEPS(FMS_ELEV_MS);
+    fms_reset();
+    UT_ASSERT(!fcs_fms_field_elev(&g_f, &e)); /* no route */
+    UT_NEAR(e, 0.0f, 0.0);
+    r_begin(21u, 132.0f);
+    r_add(0.0f, 3000.0f, 300.0f, 40.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 6000.0f, 20.0f, 30.0f, HAL_WPT_LAND); /* destination 20 m above the departure */
+    r_seal();
+    put(0.0f, 0.0f, 0.0f, 0.0f);
+    g_in.on_ground = true;
+    g_in.ra_ok = true;
+    g_in.gnd_ok = true;
+    g_in.gnd_elev = 140.0f; /* within FMS_ELEV_TOL */
+    steps(2);
+    UT_ASSERT(g_f.loaded);
+    UT_ASSERT(g_f.elev_ok);
+    UT_NEAR(g_f.elev, 132.0f, 1e-4); /* departure before the descent */
+    g_f.phase = (uint8_t)FMS_DESCENT;
+    UT_ASSERT(fcs_fms_field_elev(&g_f, &e));
+    UT_NEAR(e, 152.0f, 1e-4); /* destination from the descent on */
+    g_f.phase = (uint8_t)FMS_GO_AROUND;
+    UT_ASSERT(fcs_fms_field_elev(&g_f, &e));
+    UT_NEAR(e, 152.0f, 1e-4);
+    g_f.phase = (uint8_t)FMS_PREFLIGHT;
+
+    /* the radar sees the departure 50 m higher: trips after FMS_ELEV_MS, detail 1 */
+    g_in.gnd_elev = 182.0f;
+    steps(n_trip);
+    UT_ASSERT(g_f.elev_ok);
+    UT_EQ(g_f.flt.active & bit, 0);
+    steps(2);
+    UT_ASSERT(!g_f.elev_ok && g_f.elev_bad);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    UT_EQ(g_f.flt.detail[FMS_FLT_ELEV], 1);
+    /* a new route clears it */
+    fcs_fms_load(&g_f, &g_r);
+    UT_ASSERT(!g_f.elev_bad && g_f.elev_timer == 0u);
+    UT_EQ(g_f.flt.active & bit, 0);
+    UT_ASSERT(fcs_fms_field_elev(&g_f, &e));
+
+    /* away from both aerodromes, or without the radar: no comparison */
+    g_in.on_ground = false;
+    put(0.0f, 1500.0f, 0.0f, 0.0f);
+    steps(n_trip + 5);
+    UT_ASSERT(g_f.elev_ok);
+    put(0.0f, 0.0f, 0.0f, 0.0f);
+    g_in.ra_ok = false;
+    steps(n_trip + 5);
+    UT_ASSERT(g_f.elev_ok);
+    UT_EQ(g_f.elev_timer, 0);
+
+    /* near the landing point: compared with the destination (152 m), detail 2 */
+    g_in.ra_ok = true;
+    put(100.0f, 6300.0f, 0.0f, 0.0f);
+    g_in.gnd_elev = 160.0f;
+    steps(n_trip + 5);
+    UT_ASSERT(g_f.elev_ok);
+    g_in.gnd_elev = 100.0f;
+    steps(n_trip + 2);
+    UT_ASSERT(!g_f.elev_ok);
+    UT_EQ(g_f.flt.detail[FMS_FLT_ELEV], 2);
+}
+
 void suite_fms(void)
 {
     static const ut_case_t cases[] = {
@@ -614,6 +684,7 @@ void suite_fms(void)
         { "stabilised-approach gates and go-around", t_fms_gates },
         { "one engine inoperative: speed and climb limits", t_fms_oei },
         { "navigation monitoring and touchdown", t_fms_nav_monitor },
+        { "aerodrome elevation for the height above ground, and its monitor", t_fms_field_elev },
     };
     (void)ut_run("Flight management", cases, UT_COUNT(cases));
 }

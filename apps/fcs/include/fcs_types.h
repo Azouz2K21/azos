@@ -186,7 +186,8 @@ typedef enum {
     FLT_FMS_BANK_LIMIT = 111, /**< Bank command at its limit. detail: waypoint */
     FLT_FMS_PATH_LIMIT = 112, /**< Vertical path not held. detail: waypoint */
     FLT_FMS_NAV_LOST = 113,   /**< Navigation invalid in a mission. */
-    FLT_FMS_NAV_RANGE = 114   /**< Navigation data not finite. */
+    FLT_FMS_NAV_RANGE = 114,  /**< Navigation data not finite. */
+    FLT_FMS_ELEV = 115        /**< Radar ground elevation differs from the flight-plan aerodrome elevation. detail: 1 departure, 2 destination */
 } fcs_fault_t;
 
 /* ---- Cross-channel data link messages -------------------------------------------------- */
@@ -279,6 +280,15 @@ typedef struct {
     bool direct_sw;                      /**< Direct-law switch (majority). */
 } fcs_voted_t;
 
+/** Source of the height above ground. */
+typedef enum {
+    AGL_NONE = 0, /**< No estimate: radar out of range, no flight plan, nothing learned. */
+    AGL_RADAR,    /**< Radar altimeter. */
+    AGL_PLAN,     /**< Altitude minus the flight-plan aerodrome elevation. */
+    AGL_HELD,     /**< Altitude minus the last ground elevation learned from the radar. */
+    AGL_SRC_COUNT
+} fcs_agl_src_t;
+
 /** Navigation solution. */
 typedef struct {
     float phi, theta, psi;   /**< Attitude, rad. */
@@ -289,7 +299,10 @@ typedef struct {
     float pos_n, pos_e;      /**< Position, m. */
     float alt;               /**< Altitude, m. */
     float hdot;              /**< Vertical speed, m/s up. */
-    float agl;               /**< Height above ground, m. */
+    float agl;               /**< Height above ground, m (0 when agl_ok is false). */
+    float ra;                /**< Radar height, m (0 when ra_ok is false). */
+    float gnd_elev;          /**< Ground elevation learned from the radar altimeter, m MSL. */
+    uint8_t agl_src;         /**< Source of the height above ground (fcs_agl_src_t). */
     float ias;               /**< Airspeed, m/s. */
     float nz;                /**< Normal load factor, g. */
     bool att_ok;             /**< Attitude and rates valid. */
@@ -297,6 +310,8 @@ typedef struct {
     bool vel_ok;             /**< Velocity and position valid. */
     bool alt_ok;             /**< Altitude and vertical speed valid. */
     bool agl_ok;             /**< Height valid. */
+    bool ra_ok;              /**< Radar height valid and within the radar's range. */
+    bool gnd_ok;             /**< Ground elevation learned since power-up. */
 } fcs_nav_t;
 
 /** Outer-loop commands to the control law. */

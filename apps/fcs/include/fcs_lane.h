@@ -53,6 +53,7 @@ typedef struct {
     fcs_nav_t nav;                               /**< Navigation solution. */
     float hdot_f, alt_f, ground_elev;            /**< Navigation filter states. */
     bool nav_init;                               /**< Navigation filters initialised. */
+    bool gnd_learned;                            /**< ground_elev learned from the radar altimeter. */
     /* Modes */
     fcs_phase_t phase;                           /**< Flight phase. */
     fcs_law_t law;                               /**< Control law. */

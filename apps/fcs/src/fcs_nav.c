@@ -11,8 +11,10 @@
 #define K_HDOT 1.2f
 /** Complementary-filter gain on the altitude reference, 1/s. */
 #define K_ALT 0.8f
-/** Largest radar-altimeter height used, m. */
+/** Largest radar-altimeter height used (the radar's range), m. */
 #define RADALT_MAX 400.0f
+/** Gain of the filter on the ground elevation learned from the radar altimeter, 1/s. */
+#define K_GND 0.5f
 
 /**
  * @brief Vertical acceleration (up) from body specific force and attitude.
@@ -43,12 +45,20 @@ static float accel_up(const hal_imu_t *imu, float phi, float theta)
  *      that integrates the vertical acceleration and corrects toward the GNSS (or, without
  *      GNSS, the barometric) altitude and vertical speed with gains K_ALT and K_HDOT; the
  *      filter shall be reset to the reference values on its first valid frame.
- * @llr LLR-FCS-NAV-005 Height above ground shall be the radar-altimeter height when valid and
- *      below RADALT_MAX, and otherwise the altitude minus the last ground elevation estimate
- *      (altitude minus radar height while it was valid).
+ * @llr LLR-FCS-NAV-005 The radar height shall be marked valid (ra_ok) only when the radar
+ *      altimeter is valid and reads below RADALT_MAX; otherwise it shall be 0 and invalid.
+ *      While it is valid, height above ground shall be the radar height (source RADAR).
+ * @llr LLR-FCS-NAV-201 While the radar height and the altitude are valid, the ground elevation
+ *      shall be learned from altitude minus radar height: set to it on the first such frame
+ *      since power-up, then filtered with gain K_GND; it shall be held when they are not.
+ * @llr LLR-FCS-NAV-202 Without a valid radar height and with a valid altitude, height above
+ *      ground shall be the altitude minus the flight-plan aerodrome elevation when the flight
+ *      management gives a valid one (source PLAN), else minus the learned ground elevation
+ *      when one was learned (source HELD); otherwise it shall be 0 and invalid (source NONE),
+ *      never the altitude alone.
  * @llr LLR-FCS-NAV-006 Airspeed shall be the voted indicated airspeed when air data are valid
  *      and the ground speed otherwise; the load factor shall be -az / g.
- * @trace HLR-FCS-020, HLR-FCS-021, HLR-FCS-022, HLR-FCS-023
+ * @trace HLR-FCS-020, HLR-FCS-021, HLR-FCS-022, HLR-FCS-023, HLR-FCS-134
  */
 void fcs_proc_nav(void *arg)
 {
@@ -107,15 +117,35 @@ void fcs_proc_nav(void *arg)
         n->hdot = p0->hdot_f;
     }
 
-    if (v->ok[SG_RADALT] && (v->radalt.height < RADALT_MAX)) {
-        n->agl = v->radalt.height;
-        n->agl_ok = true;
-        if (ref_ok) {
-            p0->ground_elev = n->alt - v->radalt.height;
+    n->ra_ok = v->ok[SG_RADALT] && (v->radalt.height < RADALT_MAX);
+    n->ra = n->ra_ok ? v->radalt.height : 0.0f;
+    if (n->ra_ok && ref_ok) {
+        float sample = n->alt - v->radalt.height;
+        if (!p0->gnd_learned) {
+            p0->ground_elev = sample;
+            p0->gnd_learned = true;
+        } else {
+            p0->ground_elev += K_GND * (sample - p0->ground_elev) * FCS_DT;
         }
-    } else {
+    }
+    n->gnd_ok = p0->gnd_learned;
+    n->gnd_elev = p0->ground_elev;
+    if (n->ra_ok) {
+        n->agl = n->ra;
+        n->agl_ok = true;
+        n->agl_src = (uint8_t)AGL_RADAR;
+    } else if (ref_ok && p0->fms.elev_ok) {
+        n->agl = n->alt - p0->fms.elev;
+        n->agl_ok = true;
+        n->agl_src = (uint8_t)AGL_PLAN;
+    } else if (ref_ok && p0->gnd_learned) {
         n->agl = n->alt - p0->ground_elev;
-        n->agl_ok = ref_ok;
+        n->agl_ok = true;
+        n->agl_src = (uint8_t)AGL_HELD;
+    } else {
+        n->agl = 0.0f;
+        n->agl_ok = false;
+        n->agl_src = (uint8_t)AGL_NONE;
     }
 
     n->ias = v->ok[SG_AIR] ? v->air.ias : n->gs;

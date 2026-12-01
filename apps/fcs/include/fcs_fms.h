@@ -10,7 +10,7 @@
  * speed, velocity, heading and vertical speed), above the dissimilar control laws, from the
  * voted navigation solution, so that every lane computes the same commands.
  *
- * Requirements: HLR-FCS-120 to HLR-FCS-133 in docs/do178c/SRS-HLR.md.
+ * Requirements: HLR-FCS-120 to HLR-FCS-134 in docs/do178c/SRS-HLR.md.
  */
 #ifndef FCS_FMS_H
 #define FCS_FMS_H
@@ -39,6 +39,8 @@ typedef enum {
     FMS_FLT_PATH_LIMIT,     /**< Guidance limit: vertical path not held. detail: active waypoint. */
     FMS_FLT_NAV_LOST,       /**< Navigation data invalid with FMS engaged: FMS dropped. */
     FMS_FLT_NAV_RANGE,      /**< Navigation data not finite: FMS step skipped. */
+    FMS_FLT_ELEV,           /**< Ground elevation from the radar altimeter differs from the
+                                 flight-plan aerodrome elevation. detail: 1 departure, 2 destination. */
     FMS_FLT_COUNT
 } fcs_fms_flt_t;
 
@@ -54,7 +56,6 @@ enum {
 typedef struct {
     uint16_t active;                 /**< Active faults, bit per fcs_fms_flt_t. */
     uint8_t detail[FMS_FLT_COUNT];   /**< Detail of each fault. */
-    uint8_t pad;                     /**< Alignment. */
 } fcs_fms_faults_t;
 
 /** Mission phases. */
@@ -155,6 +156,9 @@ typedef struct {
     bool fwd;            /**< Guidance in forward-flight mode. */
     bool oei;            /**< One engine inoperative. */
     bool agl_ok;         /**< Height above ground valid. */
+    bool ra_ok;          /**< Radar height valid and within the radar's range. */
+    bool gnd_ok;         /**< Ground elevation learned from the radar altimeter. */
+    float gnd_elev;      /**< That ground elevation (filtered), m above mean sea level. */
     float pos_n, pos_e;  /**< Position, m. */
     float alt;           /**< Altitude above mean sea level, m. */
     float agl;           /**< Height above ground, m. */
@@ -201,6 +205,10 @@ typedef struct {
     float fin_un, fin_ue;        /**< Final approach track when the go-around began. */
     bool ga_hold;                /**< Last go-around flown: hover at the missed-approach level. */
     bool oei_land;               /**< Landing hover stable with one engine out: FMS descent. */
+    bool elev_ok;                /**< elev valid (route loaded, elevation monitor not tripped). */
+    bool elev_bad;               /**< Elevation monitor tripped for the loaded route. */
+    uint16_t elev_timer;         /**< Consecutive steps with the elevations disagreeing. */
+    float elev;                  /**< Aerodrome elevation for the height estimate, m MSL. */
     bool turn;                   /**< Flying a fly-by turn. */
     float tc_n, tc_e;            /**< Turn centre, m. */
     float t_r;                   /**< Turn radius, m. */
@@ -249,6 +257,7 @@ bool fcs_fms_turn_plan(float u1n, float u1e, float u2n, float u2e, float v, floa
 float fcs_fms_app_height(float d);
 float fcs_fms_app_speed(float d);
 float fcs_fms_stop_speed(float d);
+bool fcs_fms_field_elev(const fcs_fms_t *f, float *elev);
 void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out);
 
 #endif /* FCS_FMS_H */

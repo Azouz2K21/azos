@@ -37,6 +37,8 @@ typedef struct {
     double dwell_dist;     /**< Largest distance from the point during it, m. */
     double max_gs_oei;     /**< Largest ground speed 30 s after an engine failure, m/s. */
     double ga_t;           /**< Time of the first go-around (-1 if none), s. */
+    const char *on_gates;  /**< Command run once when the approach gates are first armed. */
+    bool gates_seen;       /**< The gates have been armed. */
 } mis_t;
 
 static void run(double s)
@@ -85,6 +87,19 @@ static void engage(void)
     UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
     run(1.0);
     UT_ASSERT(sim_command(&W, "route engage"));
+}
+
+/** Run simulator commands separated by ';'. */
+static void commands(const char *list)
+{
+    char buf[256];
+    char *p, *next;
+    (void)snprintf(buf, sizeof(buf), "%s", list);
+    for (p = buf; p != NULL; p = next) {
+        next = strchr(p, ';');
+        if (next != NULL) *next++ = '\0';
+        UT_ASSERT(sim_command(&W, p));
+    }
 }
 
 static void mis_reset(mis_t *m)
@@ -153,9 +168,13 @@ static void fly(mis_t *m, double tmax, double fail_t, const char *on_ga)
             dwell_far = 0.0;
         }
         if (fail_t >= 0.0 && m->t > fail_t + 30.0 && gs() > m->max_gs_oei) m->max_gs_oei = gs();
+        if (f->gates && !m->gates_seen) {
+            m->gates_seen = true;
+            if (m->on_gates != NULL) commands(m->on_gates);
+        }
         if (f->phase == FMS_GO_AROUND && m->ga_t < 0.0) {
             m->ga_t = m->t;
-            if (on_ga != NULL) UT_ASSERT(sim_command(&W, on_ga));
+            if (on_ga != NULL) commands(on_ga);
         }
         if (!W.heli.wow) was_air = true;
         if (was_air && W.heli.wow && !m->touched) {
@@ -274,9 +293,11 @@ static void s_mission_wind(void)
 }
 
 /**
- * A microburst on short final pushes the aircraft off the glide path below the gate height:
- * the FMS reports the unstable approach, goes around (climb to the missed-approach altitude,
- * back to a fix 3 km out on the final track) and lands from the second approach.
+ * A 60 m jump of the satellite position and altitude in all three lanes as the approach gates
+ * arm puts the aircraft off the final track and the glide path below the gate height: the FMS
+ * reports the unstable approach, goes around (climb to the missed-approach altitude, back to
+ * a fix 3 km out on the final track) and lands from the second approach once the error has
+ * gone.
  * @verifies HLR-FCS-129 HLR-FCS-132
  */
 static void s_mission_go_around(void)
@@ -286,11 +307,11 @@ static void s_mission_go_around(void)
     world_init(&W, "");
     UT_ASSERT(sim_command(&W, "start air n=0 e=1500 height=250 hdg=90 speed=40"));
     UT_ASSERT(sim_command(&W, "route load 0,2500,250,40,flyby 0,7000,0,30,land"));
-    UT_ASSERT(sim_command(&W, "env microburst 0 6200 400 15"));
     run(2.0);
     engage();
     mis_reset(&m);
-    fly(&m, 900.0, -1.0, "env microburst off");
+    m.on_gates = "fault gnss A bias 60;fault gnss B bias 60;fault gnss C bias 60";
+    fly(&m, 900.0, -1.0, "fault clear");
     print_order(&m);
     printf("    go-around at %.0f s (gates %02x), %u go-around(s), touchdown %.2f m at %.2f m/s after %.0f s\n",
            m.ga_t, fms(0)->flt.detail[FMS_FLT_UNSTABLE], (unsigned)fms(0)->ga, m.td_dist, m.td_vs, m.t);
@@ -435,6 +456,99 @@ static void s_route_rejection(void)
     UT_ASSERT(strstr(json, "\"type\":\"land\"") != NULL);
 }
 
+/** Height of the skids above the reference point of heli_height (SKID_HEIGHT in sim/world.c), m. */
+#define TEST_SKID_HEIGHT 1.534
+
+/** Height of the skids above the (flat) ground, as the radar altimeter measures it level, m. */
+static double true_agl(void)
+{
+    return heli_height(&W.heli) - TEST_SKID_HEIGHT;
+}
+
+/** The navigation of every lane gives this height source; lane 0's estimate within tol of truth. */
+static void check_agl(uint8_t src, double tol)
+{
+    int i;
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        const fcs_nav_t *n = &W.lane[i].fcs.p0.nav;
+        UT_EQ(n->agl_src, src);
+        UT_EQ(n->agl_ok, src != (uint8_t)AGL_NONE);
+        UT_EQ(n->ra_ok, src == (uint8_t)AGL_RADAR);
+        /* the PFD's radar height field comes from the telemetry: blank unless ra_ok */
+        UT_EQ(W.lane[i].tlm.fcs.nav.ra_ok, src == (uint8_t)AGL_RADAR);
+    }
+    if (src != (uint8_t)AGL_NONE) {
+        UT_NEAR(W.lane[0].fcs.p0.nav.agl, true_agl(), tol);
+    } else {
+        UT_NEAR(W.lane[0].fcs.p0.nav.agl, 0.0, 1e-6);
+    }
+}
+
+/**
+ * Height above ground at an elevated field (132 m, as at Seattle-Tacoma). Learned from the radar
+ * altimeter at 380 m and held after a climb above the radar's 400 m range (no longer the height
+ * above sea level), with the radar height field blank; started at 500 m with nothing learned it
+ * is invalid (and does not make the phase LANDING) until a flight plan gives the aerodrome
+ * elevation; a radar ground elevation 50 m off the plan's at the departure trips the monitor.
+ * @verifies HLR-FCS-134
+ */
+static void s_agl_elevated_field(void)
+{
+    int i;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env elev 132"));
+    UT_ASSERT(sim_command(&W, "start air height=380 speed=0"));
+    run(3.0);
+    check_agl((uint8_t)AGL_RADAR, 1.0);
+    UT_ASSERT(W.lane[0].fcs.p0.nav.gnd_ok);
+    UT_NEAR(W.lane[0].fcs.p0.nav.gnd_elev, 132.0, 1.5);
+    UT_ASSERT(sim_command(&W, "sel alt 650"));
+    UT_ASSERT(sim_command(&W, "btn ap_alt"));
+    run(1.0);
+    for (i = 0; i < 240 && heli_height(&W.heli) < 500.0; i++) run(1.0);
+    run(5.0);
+    printf("    learned ground %.1f m at %.0f m, estimate %.1f m above ground (truth %.1f m, altitude %.1f m)\n",
+           W.lane[0].fcs.p0.nav.gnd_elev, heli_height(&W.heli), W.lane[0].fcs.p0.nav.agl, true_agl(),
+           W.lane[0].fcs.p0.nav.alt);
+    UT_ASSERT(heli_height(&W.heli) > 450.0);
+    check_agl((uint8_t)AGL_HELD, 3.0);
+    UT_ASSERT(W.lane[0].fcs.p0.nav.agl < W.lane[0].fcs.p0.nav.alt - 100.0);
+
+    /* started above the radar's range: nothing learned, no estimate */
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env elev 132"));
+    UT_ASSERT(sim_command(&W, "start air height=500 speed=0"));
+    run(3.0);
+    check_agl((uint8_t)AGL_NONE, 0.0);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.3 0"));
+    run(4.0);
+    UT_ASSERT(W.heli.vel_ned[2] > 0.5);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(W.lane[i].fcs.p0.phase != PH_LANDING);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
+    /* a flight plan gives the departure elevation */
+    UT_ASSERT(sim_command(&W, "route load 0,3000,500,40,flyby 0,6000,0,30,land"));
+    run(3.0);
+    check_agl((uint8_t)AGL_PLAN, 3.0);
+
+    /* the radar sees the departure 50 m above the plan's elevation: monitor trips */
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env elev 132"));
+    UT_ASSERT(sim_command(&W, "start ground_run"));
+    UT_ASSERT(sim_command(&W, "route load 0,3000,300,40,flyby 0,6000,0,30,land"));
+    run(3.0);
+    UT_ASSERT(fms(0)->elev_ok);
+    UT_ASSERT(sim_command(&W, "env elev 182"));
+    run(8.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT(!fms(i)->elev_ok);
+        UT_ASSERT(fault_seen(i, FLT_FMS_ELEV));
+        UT_EQ(fms(i)->flt.detail[FMS_FLT_ELEV], 1);
+    }
+    UT_ASSERT(sim_command(&W, "route activate")); /* uploaded again with the new elevation */
+    run(3.0);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(fms(i)->elev_ok && fms(i)->elev_timer == 0u);
+}
+
 void suite_missions(void)
 {
     static const ut_case_t cases[] = {
@@ -444,6 +558,7 @@ void suite_missions(void)
         { "mission: unstable approach, go-around and second approach", s_mission_go_around },
         { "mission: engine failure in cruise", s_mission_oei },
         { "mission: pilot override and re-engagement", s_mission_pilot_override },
+        { "height above ground at an elevated field, above the radar range", s_agl_elevated_field },
     };
     (void)ut_run("Missions", cases, UT_COUNT(cases));
 }

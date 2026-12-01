@@ -333,6 +333,9 @@ static void forward(fcs_p0_t *p0, float lon, float lat)
  *      R_HDG_LIM; HDG and NAV (beyond 10 m) shall set the heading reference.
  * @llr LLR-FCS-GUI-205 At low speed with the FMS commands in use, heading hold shall hold the
  *      FMS heading command.
+ * @llr LLR-FCS-GUI-207 In forward flight with the FMS commands in use and the ground speed above
+ *      FMS_TRK_V_MIN, FMS_K_TRK times the ground track minus the heading, limited to
+ *      +/-FMS_R_TRK, shall be added to the yaw-rate command.
  * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125
  */
 static void yaw(fcs_p0_t *p0, float ped)
@@ -342,6 +345,10 @@ static void yaw(fcs_p0_t *p0, float ped)
     if (p0->fwd_mode) {
         float v = (n->vx > 10.0f) ? n->vx : 10.0f;
         g->r_cmd = ((FCS_G * tanf(n->phi)) / v) + (ped * R_PEDAL_FWD);
+        if (fms_lat(p0) && (n->gs > FMS_TRK_V_MIN)) {
+            float trk_err = fcs_wrap_pi(atan2f(n->ve, n->vn) - n->psi);
+            g->r_cmd += fcs_clamp(FMS_K_TRK * trk_err, -FMS_R_TRK, FMS_R_TRK);
+        }
         g->yaw_mode = YAW_COORD;
     } else {
         float brg = 0.0f;
@@ -379,9 +386,10 @@ static void yaw(fcs_p0_t *p0, float ped)
  *
  * @llr LLR-FCS-GUI-012 On the ground the heave mode shall be GROUND unless the lever is above
  *      the detent or AUTO T/O is engaged, which command a climb (lever schedule or 1.5 m/s).
- * @llr LLR-FCS-GUI-013 In flight: AUTO T/O shall climb at 1.5 m/s and, at AUTO_TO_HEIGHT,
- *      change to altitude hold at the present altitude; AUTO LAND shall descend at 1 m/s
- *      above 5 m and 0.5 m/s below; ALT shall capture the selected altitude at K_ALT limited
+ * @llr LLR-FCS-GUI-013 In flight: AUTO T/O shall climb at 1.5 m/s and, at AUTO_TO_HEIGHT
+ *      (or without a valid height above ground), change to altitude hold at the present
+ *      altitude; AUTO LAND shall descend at 1 m/s above 5 m and 0.5 m/s below 5 m or without
+ *      a valid height above ground; ALT shall capture the selected altitude at K_ALT limited
  *      to ALT_RATE_LIM; with the lever in the detent, altitude hold shall engage once the
  *      vertical speed is below 0.5 m/s and hold with K_ALT; otherwise the lever schedule
  *      applies.
@@ -391,7 +399,7 @@ static void yaw(fcs_p0_t *p0, float ped)
  * @llr LLR-FCS-GUI-206 In flight with the FMS vertical command in use (and neither AUTO T/O nor
  *      AUTO LAND engaged), the vertical-speed command shall be the FMS command and the altitude
  *      reference the FMS altitude target, with altitude hold released.
- * @trace HLR-FCS-036, HLR-FCS-038, HLR-FCS-040, HLR-FCS-126
+ * @trace HLR-FCS-036, HLR-FCS-038, HLR-FCS-040, HLR-FCS-126, HLR-FCS-134
  */
 static void heave(fcs_p0_t *p0)
 {
@@ -420,13 +428,13 @@ static void heave(fcs_p0_t *p0)
         if ((p0->ap & AP_AUTO_TO) != 0u) {
             g->hdot_cmd = 1.5f;
             g->heave_mode = HV_VSPEED;
-            if (n->agl >= AUTO_TO_HEIGHT) {
+            if (!n->agl_ok || (n->agl >= AUTO_TO_HEIGHT)) {
                 p0->ap = (uint16_t)(p0->ap & (uint16_t)~AP_AUTO_TO);
                 p0->alt_hold = true;
                 p0->alt_ref = n->alt;
             }
         } else if ((p0->ap & AP_AUTO_LAND) != 0u) {
-            g->hdot_cmd = (n->agl > 5.0f) ? -1.0f : -0.5f;
+            g->hdot_cmd = (n->agl_ok && (n->agl > 5.0f)) ? -1.0f : -0.5f;
             g->heave_mode = HV_VSPEED;
             p0->alt_hold = false;
         } else if (fms_vert(p0)) {

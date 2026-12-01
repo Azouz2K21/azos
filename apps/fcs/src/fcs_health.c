@@ -207,6 +207,7 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
     fcs_fault_set(p2, FLT_FMS_PATH_LIMIT, d[FMS_FLT_PATH_LIMIT], (a & (1u << FMS_FLT_PATH_LIMIT)) != 0u);
     fcs_fault_set(p2, FLT_FMS_NAV_LOST, d[FMS_FLT_NAV_LOST], (a & (1u << FMS_FLT_NAV_LOST)) != 0u);
     fcs_fault_set(p2, FLT_FMS_NAV_RANGE, d[FMS_FLT_NAV_RANGE], (a & (1u << FMS_FLT_NAV_RANGE)) != 0u);
+    fcs_fault_set(p2, FLT_FMS_ELEV, d[FMS_FLT_ELEV], (a & (1u << FMS_FLT_ELEV)) != 0u);
 }
 
 /**

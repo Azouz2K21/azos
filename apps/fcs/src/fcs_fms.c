@@ -206,8 +206,9 @@ fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, uint8_t *bad)
  *      mean sea level (altitude plus origin elevation), the leg lengths, the route distance from
  *      each waypoint to the last and the missed-approach altitude (landing point plus FMS_MA_HGT),
  *      mark the route loaded, make waypoint 0 active and clear the turn, hover, go-around and gate
- *      states; the phase shall become PREFLIGHT unless a mission is under way.
- * @trace HLR-FCS-121, HLR-FCS-124
+ *      states and the elevation monitor; the phase shall become PREFLIGHT unless a mission is
+ *      under way.
+ * @trace HLR-FCS-121, HLR-FCS-124, HLR-FCS-134
  */
 void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r)
 {
@@ -239,8 +240,71 @@ void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r)
     f->timer = 0u;
     f->stable = 0u;
     f->gate_timer = 0u;
+    f->elev_bad = false;
+    f->elev_timer = 0u;
+    fms_fault(f, FMS_FLT_ELEV, 0u, false);
     if (!f->started) {
         f->phase = (uint8_t)FMS_PREFLIGHT;
+    }
+}
+
+/**
+ * @brief Aerodrome elevation of the flight plan for the height above ground.
+ *
+ * @llr LLR-FCS-FMS-061 fcs_fms_field_elev shall return false without a loaded route; otherwise
+ *      it shall give the origin elevation (the departure) before the DESCENT phase and the
+ *      landing point's altitude above mean sea level (the destination) from DESCENT on, and
+ *      return true unless the elevation monitor has tripped for the loaded route.
+ * @trace HLR-FCS-134
+ */
+bool fcs_fms_field_elev(const fcs_fms_t *f, float *elev)
+{
+    bool ok = f->loaded && (f->route.n > 0u);
+    *elev = 0.0f;
+    if (ok) {
+        uint8_t last = (uint8_t)(f->route.n - 1u);
+        *elev = (f->phase >= (uint8_t)FMS_DESCENT) ? f->alt_msl[last] : f->route.elev;
+    }
+    return ok && !f->elev_bad;
+}
+
+/**
+ * @brief Compare the ground elevation learned from the radar with the flight plan's.
+ *
+ * @llr LLR-FCS-FMS-062 With a route loaded and the radar height valid, within FMS_ELEV_NEAR of
+ *      the departure (the route origin) or else of the landing point, a ground elevation learned
+ *      from the radar differing from that aerodrome's elevation by more than FMS_ELEV_TOL for
+ *      FMS_ELEV_MS shall trip the monitor for the loaded route and report FMS_FLT_ELEV with
+ *      detail 1 (departure) or 2 (destination); otherwise the persistence count shall restart.
+ * @trace HLR-FCS-134
+ */
+static void elev_monitor(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    uint8_t which = 0u;
+    float ref = 0.0f;
+    if (f->loaded && (f->route.n > 0u) && in->ra_ok && in->gnd_ok) {
+        uint8_t last = (uint8_t)(f->route.n - 1u);
+        if (hyp(in->pos_n, in->pos_e) < FMS_ELEV_NEAR) {
+            which = 1u;
+            ref = f->route.elev;
+        } else if (hyp(in->pos_n - f->route.wpt[last].n, in->pos_e - f->route.wpt[last].e) < FMS_ELEV_NEAR) {
+            which = 2u;
+            ref = f->alt_msl[last];
+        } else {
+            /* away from both aerodromes */
+        }
+    }
+    if ((which != 0u) && (fcs_absf(in->gnd_elev - ref) > FMS_ELEV_TOL)) {
+        if (f->elev_timer < FMS_STEPS(FMS_ELEV_MS)) {
+            f->elev_timer++;
+        } else if (!f->elev_bad) {
+            f->elev_bad = true;
+            fms_fault(f, FMS_FLT_ELEV, which, true);
+        } else {
+            /* already tripped */
+        }
+    } else {
+        f->elev_timer = 0u;
     }
 }
 
@@ -1295,7 +1359,9 @@ static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
  * @llr LLR-FCS-FMS-052 Before the mission the leg to waypoint 0 shall start at the present
  *      position. The commands shall be valid only from an airborne mission step with the FMS
  *      engaged.
- * @trace HLR-FCS-120, HLR-FCS-123, HLR-FCS-131, HLR-FCS-132
+ * @llr LLR-FCS-FMS-063 Each step shall run the elevation monitor with finite navigation data
+ *      and end by giving the navigation the flight-plan aerodrome elevation and its validity.
+ * @trace HLR-FCS-120, HLR-FCS-123, HLR-FCS-131, HLR-FCS-132, HLR-FCS-134
  */
 void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
 {
@@ -1371,8 +1437,10 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
             /* not engaged: state kept */
         }
         f->was_engaged = engaged;
+        elev_monitor(f, in);
         telemetry(f, in, &g, engaged);
     }
+    f->elev_ok = fcs_fms_field_elev(f, &f->elev);
 }
 
 /**
@@ -1420,6 +1488,9 @@ void fcs_proc_fms(void *arg)
     in.fwd = p0->fwd_mode;
     in.oei = p0->eng.oei;
     in.agl_ok = n->agl_ok;
+    in.ra_ok = n->ra_ok;
+    in.gnd_ok = n->gnd_ok;
+    in.gnd_elev = n->gnd_elev;
     in.pos_n = n->pos_n;
     in.pos_e = n->pos_e;
     in.alt = n->alt;

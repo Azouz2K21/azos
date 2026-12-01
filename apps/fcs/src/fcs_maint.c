@@ -200,6 +200,7 @@ static const char *fault_name(uint8_t code)
     case FLT_FMS_PATH_LIMIT: n = "FMS PATH LIMIT"; break;
     case FLT_FMS_NAV_LOST: n = "FMS NAV INVALID"; break;
     case FLT_FMS_NAV_RANGE: n = "FMS NAV RANGE"; break;
+    case FLT_FMS_ELEV: n = "FMS FIELD ELEVATION"; break;
     default: break;
     }
     return n;

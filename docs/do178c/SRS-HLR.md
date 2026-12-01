@@ -484,8 +484,8 @@ rotor (one servo).
 ### HLR-FCS-023 Height above ground, airspeed and load factor
 
 - **Requirement:** Each lane shall provide height above ground (the radar altimeter when valid and
-  in range, otherwise altitude minus the last ground elevation), airspeed (indicated airspeed,
-  or ground speed without air data) and load factor.
+  in range, otherwise as HLR-FCS-134), airspeed (indicated airspeed, or ground speed without air
+  data) and load factor.
 - **Rationale:** Landing, autorotation, flight phases and protections depend on these values.
 - **Allocation:** P0
 - **DAL:** A
@@ -1056,8 +1056,9 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 
 - **Requirement:** In forward flight the FMS shall command bank by the L1 law (Park, Deyst and
   How) toward a reference point on the path made of the leg, the fly-by turn arc and the next
-  leg, intercepting at 45 deg from far off the path, limited to 30 deg and 10 deg/s; at low
-  speed it shall command the ground velocity along the leg and back toward it.
+  leg, intercepting at 45 deg from far off the path, limited to 30 deg and 10 deg/s, and turn
+  the nose toward the ground track; at low speed it shall command the ground velocity along the
+  leg and back toward it.
 - **Rationale:** L1 guidance follows straight legs and arcs with a single gain scheduled on
   speed and degrades gracefully in wind.
 - **Allocation:** P0
@@ -1148,5 +1149,24 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
   commands.
 - **Rationale:** The mid-value vote of the servo commands assumes the lanes fly the same
   mission; dissimilar control laws stay below the FMS, which feeds them identical references.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-134 Height above ground at elevated fields and above the radar's range
+
+- **Requirement:** Each lane shall learn the ground elevation (altitude minus radar height,
+  filtered) while the radar altimeter is valid within its range and use the radar height as the
+  height above ground. Above the radar's range it shall use the altitude minus the flight-plan
+  aerodrome elevation (the departure before the descent, the destination from the descent on)
+  when a route is loaded, otherwise minus the last learned ground elevation, and otherwise mark
+  the height invalid; it shall never use the altitude above mean sea level alone. Flight phases,
+  automatic take-off and landing and the FMS shall use the height only while it is valid. Near
+  the departure or the landing point, a learned ground elevation more than 30 m from the flight
+  plan's for 2 s shall be reported as a fault and the flight plan's no longer used. The radar
+  height shall be displayed only while it is valid within its range (dashes above it).
+- **Rationale:** At an elevated field (Seattle-Tacoma, 132 m) the fallback to the barometric
+  altitude showed the height above sea level as the radar height and fed it to height-based
+  logic. A ground elevation learned or planned keeps the estimate meaningful above the radar's
+  range; the comparison catches a wrong field elevation in the flight plan.
 - **Allocation:** P0
 - **DAL:** A

@@ -50,8 +50,9 @@ static bool ground_phase(fcs_phase_t ph)
  * @llr LLR-FCS-MOD-005 Airborne the phase shall be AUTOROTATION while no engine delivers power;
  *      TAKEOFF after leaving a ground phase until the height exceeds 3 m; otherwise
  *      FORWARD_FLIGHT in forward-flight mode, LANDING below 3 m while descending faster than
- *      0.2 m/s, and HOVER otherwise.
- * @trace HLR-FCS-031
+ *      0.2 m/s, and HOVER otherwise. Only a valid height above ground shall count as below
+ *      3 m.
+ * @trace HLR-FCS-031, HLR-FCS-134
  */
 static fcs_phase_t next_phase(const fcs_p0_t *p0)
 {
@@ -74,11 +75,11 @@ static fcs_phase_t next_phase(const fcs_p0_t *p0)
         }
     } else if (p0->eng.all_out) {
         ph = PH_AUTOROTATION;
-    } else if (ground_phase(ph) || ((ph == PH_TAKEOFF) && (n->agl < LOW_HEIGHT))) {
+    } else if (ground_phase(ph) || ((ph == PH_TAKEOFF) && n->agl_ok && (n->agl < LOW_HEIGHT))) {
         ph = PH_TAKEOFF;
     } else if (p0->fwd_mode) {
         ph = PH_FORWARD_FLIGHT;
-    } else if ((n->agl < LOW_HEIGHT) && (n->hdot < -0.2f)) {
+    } else if (n->agl_ok && (n->agl < LOW_HEIGHT) && (n->hdot < -0.2f)) {
         ph = PH_LANDING;
     } else {
         ph = PH_HOVER;
