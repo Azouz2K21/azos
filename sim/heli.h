@@ -83,6 +83,7 @@ typedef struct {
     double thrust, tr_thrust;    /**< Rotor thrusts, N. */
     double power_req;            /**< Rotor shaft power, W. */
     double coll_deg, lon_deg, lat_deg, tr_deg; /**< Blade pitch, deg. */
+    double coning;               /**< Main rotor coning angle, rad. */
     double ground_force;         /**< Skid normal force, N. */
     bool wow;                    /**< Skids loaded. */
     bool crashed;                /**< Crash detected (model frozen). */

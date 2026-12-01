@@ -929,8 +929,8 @@ export class Panels {
       ['C', 'Collective to 0.5 (hold detent)'],
       ['Space', 'Autopilot off (btn ap_off)'],
       ['M', 'Press MASTER WARNING and MASTER CAUTION: acknowledge the alerts (btn mw_ack, mc_ack)'],
-      ['V', 'Cycle camera: chase, cockpit, orbit'],
-      ['Mouse', 'Drag in the 3D view to orbit, wheel to zoom'],
+      ['V', 'Cycle camera: chase, cockpit, orbit, tower'],
+      ['Mouse', 'Drag in the 3D view to orbit (in the cockpit: look around, double-click = ahead), wheel to zoom'],
     ];
     const pad = [
       ['Left stick', 'Cyclic (up = forward)'],

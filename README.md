@@ -58,7 +58,7 @@ The script builds `build/azos_sitl`, starts it, and opens the ground station at
 | Shift | Fine stick (35 %) |
 | Space | Autopilot off |
 | M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
-| V | Camera: chase, cockpit, orbit (mouse drag orbits, wheel zooms) |
+| V | Camera: chase, cockpit, orbit, tower (mouse drag orbits, or looks around in the cockpit; wheel zooms) |
 
 The page must have focus for the inputs to be sent.
 
@@ -325,6 +325,29 @@ the controller is error passive, and the A429 parity CBIT test has failed on lan
 
 ![BUS tab: bus faults injected on lane B](docs/images/buses.png)
 
+**3D view and sound.** The aircraft is a light twin of the H135 class, and every moving part
+follows the simulator's truth signals: the servo rods tilt and raise the swashplate, the pitch
+links twist each blade (collective and cyclic), the blades flap and cone, the fenestron blades
+change pitch with the pedals, the skids flex on landing, and in the cockpit the cyclic,
+collective and pedals move with the pilot's inputs. Four cameras (**V**): chase, cockpit (drag
+to look around, double-click to look ahead), orbit, and a tower observer on the ground. The
+toolbar at the top right of the view sets the graphics quality (LOW, MEDIUM, HIGH; MEDIUM is
+the default and is meant for a laptop's integrated GPU) and the sound. The sound is synthesized
+in the browser from the same signals: rotor and blade slap, both turbines (starter, light-off,
+spool), fenestron, gearbox, wind and rain, muffled in the cockpit and Doppler-shifted outside,
+with the aural alerts of the CAS. It starts at the first click on the page, because browsers
+allow sound only after one.
+
+`python tools/export_heli_glb.py` writes the same model as binary glTF
+(`assets/models/azos_heli.glb`) for other image generators; `docs/design/heli-model.md` lists
+its articulated nodes, pivots and the signals that drive them.
+
+![Orbit camera, hovering at 28 m over Seattle-Tacoma, HIGH quality](docs/images/view-hover.png)
+
+![Cockpit camera at 300 m over Seattle, 77 kt](docs/images/view-cockpit.png)
+
+![Close-up on the ground: rotor head, cabin and skids](docs/images/view-rotor-head.png)
+
 ## What is inside
 
 ```
@@ -501,6 +524,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `apps/fcs/` | Flight control software; `lanes/` holds the three control-law implementations |
 | `sim/` | Helicopter model, simulation backplane, bus device models (`sim/devices/`), WebSocket server, `azos_sitl` |
 | `groundstation/` | Browser ground station |
+| `assets/models/` | The helicopter as glTF (`tools/export_heli_glb.py`) |
 | `scenarios/` | Scenario files for the SCENARIOS tab and `--scenario` |
 | `tests/` | Unit tests and closed-loop scenario tests |
 | `docs/` | Interface control document, design notes (`docs/design/`) and DO-178C life-cycle data |

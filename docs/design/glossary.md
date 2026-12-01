@@ -386,7 +386,7 @@ software sees and does.
 
 <!-- BEGIN GENERATED: signals (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from `signals()` in `sim/sitl_main.c`: 176 signals (141 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
+Generated from `signals()` in `sim/sitl_main.c`: 182 signals (146 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
 
 #### Aircraft (truth)
 
@@ -395,7 +395,7 @@ Generated from `signals()` in `sim/sitl_main.c`: 176 signals (141 rows; `{A,B,C}
 | `sim.pos_n` | m | Aircraft position north of the start origin | `h->pos[0]` |
 | `sim.pos_e` | m | Aircraft position east of the start origin | `h->pos[1]` |
 | `sim.alt` | m | Height of the aircraft reference point above the ground (field) | `heli_height(h)` |
-| `sim.agl` | m | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `world_agl(&W)` |
+| `sim.agl` | m | Skid height above the simulator's ground (flat, or the terrain grid), truth | `world_agl(&W)` |
 | `sim.vn` | m/s | Ground velocity, north component | `h->vel_ned[0]` |
 | `sim.ve` | m/s | Ground velocity, east component | `h->vel_ned[1]` |
 | `sim.vd` | m/s | Ground velocity, down component (positive = descending) | `h->vel_ned[2]` |
@@ -426,10 +426,15 @@ Generated from `signals()` in `sim/sitl_main.c`: 176 signals (141 rows; `{A,B,C}
 | `sim.thrust_kn` | kN | Main rotor thrust | `h->thrust / 1000.0` |
 | `sim.power_kw` | kW | Shaft power required by the main rotor, tail rotor and accessories | `h->power_req / 1000.0` |
 | `sim.tr_thrust_kn` | kN | Tail rotor thrust (positive pushes the tail right) | `h->tr_thrust / 1000.0` |
+| `sim.flap_fwd_deg` | deg | Main rotor tip-path plane tilt forward, relative to the shaft (3D view) | `h->beta_f * R2D` |
+| `sim.flap_right_deg` | deg | Main rotor tip-path plane tilt to the right, relative to the shaft (3D view) | `h->beta_r * R2D` |
+| `sim.coning_deg` | deg | Main rotor blade coning angle (3D view) | `h->coning * R2D` |
+| `sim.inflow` | m/s | Induced velocity through the main rotor disc (3D view downwash) | `h->vi` |
 | `sim.eng{1,2}_n1` | % | Engine gas-generator speed N1 (model truth) | `h->eng[k].n1` |
 | `sim.eng{1,2}_tot` | degC | Engine turbine outlet temperature (model truth) | `h->eng[k].tot` |
 | `sim.eng{1,2}_tq` | % | Engine torque, percent of maximum continuous (model truth) | `h->eng[k].torque` |
 | `sim.eng{1,2}_running` |  | Engine combustion lit (0/1) | `h->eng[k].lit ? 1.0 : 0.0` |
+| `sim.eng{1,2}_starter` |  | Engine starter motor engaged (0/1) | `W.hin.starter[k] ? 1.0 : 0.0` |
 
 #### Drive train and fuel (truth)
 
@@ -580,7 +585,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 33 headers: every `typedef struct`, 121 structures with 1369 fields. Unit and meaning come from the comment of each field.
+Generated from 34 headers: every `typedef struct`, 121 structures with 1370 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2154,6 +2159,7 @@ Generated from 33 headers: every `typedef struct`, 121 structures with 1369 fiel
 | `lon_deg` | `double` | deg | Blade pitch |
 | `lat_deg` | `double` | deg | Blade pitch |
 | `tr_deg` | `double` | deg | Blade pitch |
+| `coning` | `double` | rad | Main rotor coning angle |
 | `ground_force` | `double` | N | Skid normal force |
 | `wow` | `bool` |  | Skids loaded |
 | `crashed` | `bool` |  | Crash detected (model frozen) |
@@ -2600,7 +2606,7 @@ Generated from 33 headers: every `typedef struct`, 121 structures with 1369 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 70 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1012 constants.
+Generated from 71 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1016 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3581,6 +3587,15 @@ Generated from 70 files: every `#define` at file level (include guards and macro
 | `HELI_ACTS` | `4` |  |  | Servo actuators in the model (forward, left, right, tail) |
 | `HELI_ENGINES` | `2` |  |  | Engines in the model |
 
+#### `sim/heli_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `HELI_N_BLADES` | `4` |  |  | Main rotor blades (with solidity 0.075 and radius 5.1 m: chord 0.30 m) |
+| `HELI_CONING_MIN_RAD` | `(-0.05)` |  | rad | Lower limit of the coning output |
+| `HELI_CONING_MAX_RAD` | `0.15` |  | rad | Upper limit of the coning output |
+| `HELI_CONING_NR_FADE` | `0.3` |  |  | Rotor speed / 100 % below which the coning output fades to zero (quadratically) |
+
 #### `sim/os_json.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -3873,7 +3888,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 33 headers: 69 enumerations with 597 members. A member without a value in the source has the previous value plus one.
+Generated from 34 headers: 69 enumerations with 597 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 

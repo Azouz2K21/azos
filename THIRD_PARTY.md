@@ -42,3 +42,21 @@ Used as a reference only, no code taken:
 |---|---|---|---|---|
 | DualSense trigger effect notes (Nielk1, `TriggerEffectGenerator`) | - | MIT | https://gist.github.com/Nielk1 | byte layout of the trigger effect modes "feedback" (0x21) and "vibration" (0x26), written anew in `sim/pad_haptics.c` with the constants in `sim/pad_params.h` |
 <!-- END controller-feedback -->
+
+<!-- BEGIN graphics-audio: 3D view, sound, glTF export -->
+## 3D view, sound and glTF export
+
+Stored in the repository:
+
+| Name | Version | Licence | URL | Use |
+|---|---|---|---|---|
+| three.js core (`groundstation/vendor/three.module.min.js`) | r170 | MIT (`groundstation/vendor/three.LICENSE`) | https://github.com/mrdoob/three.js | WebGL rendering of the ground station's 3D view |
+| three.js addon Sky (`groundstation/vendor/three-addons/objects/Sky.js`) | r170 | MIT (`groundstation/vendor/three-addons/LICENSE`) | https://github.com/mrdoob/three.js/tree/r170/examples/jsm/objects | physically based (Preetham) sky |
+| three.js addons EffectComposer, Pass, RenderPass, ShaderPass, MaskPass, OutputPass, UnrealBloomPass (`groundstation/vendor/three-addons/postprocessing/`) | r170 | MIT (same) | https://github.com/mrdoob/three.js/tree/r170/examples/jsm/postprocessing | HIGH quality: bloom |
+| three.js addon shaders Copy, Output, LuminosityHighPass (`groundstation/vendor/three-addons/shaders/`) | r170 | MIT (same) | https://github.com/mrdoob/three.js/tree/r170/examples/jsm/shaders | used by the post-processing passes |
+| three.js addon GLTFExporter (`groundstation/vendor/three-addons/exporters/GLTFExporter.js`) | r170 | MIT (same) | https://github.com/mrdoob/three.js/tree/r170/examples/jsm/exporters | writes the helicopter model as glTF (`tools/export_heli_glb.py`) |
+
+The add-on files in `groundstation/vendor/three-addons/` are unmodified except their `'three'`
+import, rewritten to the vendored `three.module.min.js` with a relative path (no import map or
+bundler is used). The sound is synthesized in the browser; no recordings are used.
+<!-- END graphics-audio -->
