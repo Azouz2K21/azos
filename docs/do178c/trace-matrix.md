@@ -192,26 +192,26 @@ the LLR.
 | [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test) | IBIT channel test | B | 17 | 7 | 1 |
 | [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry) | Actuator data in status and telemetry | B | 13 | 10 | 3 |
 | [HLR-FCS-185](SRS-HLR.md#hlr-fcs-185-wrap-around-of-the-actuator-bus-command) | Wrap-around of the actuator-bus command | A | 3 | 1 | 1 |
-| [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning) | Sensor input conditioning | A | 16 | 11 | 5 |
-| [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning) | Pilot inceptor conditioning | A | 15 | 7 | 4 |
+| [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning) | Sensor input conditioning | A | 16 | 11 | 9 |
+| [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning) | Pilot inceptor conditioning | A | 15 | 7 | 8 |
 | [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce) | Cockpit button debounce | A | 13 | 4 | 1 |
-| [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence) | Sensor invalid persistence | A | 15 | 4 | 4 |
+| [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence) | Sensor invalid persistence | A | 15 | 4 | 8 |
 | [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures) | Air data from raw pressures | A | 10 | 10 | 3 |
 | [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude) | Air temperature and density altitude | A | 6 | 6 | 2 |
 | [HLR-FCS-106](SRS-HLR.md#hlr-fcs-106-imu-health-monitoring) | IMU health monitoring | A | 3 | 3 | 2 |
 | [HLR-FCS-107](SRS-HLR.md#hlr-fcs-107-imu-frozen-data-detection) | IMU frozen-data detection | A | 2 | 2 | 1 |
 | [HLR-FCS-108](SRS-HLR.md#hlr-fcs-108-magnetometer-monitoring) | Magnetometer monitoring | A | 2 | 2 | 2 |
-| [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors) | Vote tolerances for sensor errors | A | 2 | 2 | 2 |
-| [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate) | Wind estimate | A | 2 | 2 | 2 |
+| [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors) | Vote tolerances for sensor errors | A | 2 | 2 | 6 |
+| [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate) | Wind estimate | A | 2 | 2 | 3 |
 | [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading) | Magnetic heading | A | 2 | 2 | 1 |
 | [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting) | Detection reporting | B | 15 | 4 | 5 |
 | [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity) | Filter integrity | A | 9 | 9 | 2 |
-| [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters) | Navigation filters | A | 20 | 7 | 2 |
+| [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters) | Navigation filters | A | 20 | 7 | 6 |
 | [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability) | Airspeed reliability | A | 3 | 3 | 1 |
 | [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability) | Barometric altitude and vertical-speed reliability | A | 7 | 5 | 1 |
 | [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check) | Heading cross-check | A | 3 | 3 | 1 |
-| [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset) | GNSS gating and navigation reset | A | 10 | 6 | 1 |
-| [HLR-FCS-119](SRS-HLR.md#hlr-fcs-119-engine-sensor-conditioning-and-exceedance-persistence) | Engine sensor conditioning and exceedance persistence | A | 2 | 1 | 2 |
+| [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset) | GNSS gating and navigation reset | A | 10 | 6 | 3 |
+| [HLR-FCS-119](SRS-HLR.md#hlr-fcs-119-engine-sensor-conditioning-and-exceedance-persistence) | Engine sensor conditioning and exceedance persistence | A | 2 | 1 | 4 |
 | [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases) | Flight-management mode and mission phases | A | 23 | 8 | 1 |
 | [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity) | Route upload, validation and integrity | A | 12 | 9 | 5 |
 | [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes) | Route agreement between lanes | A | 11 | 4 | 2 |
@@ -1662,8 +1662,8 @@ Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scena
 | [LLR-FCS-VOT-011](SDD-LLR.md#llr-fcs-vot-011) | [`vote_value_input`](../../apps/fcs/src/fcs_vote.c#L386) (fcs_vote.c) | [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L436) |
 | [LLR-FCS-VOT-015](SDD-LLR.md#llr-fcs-vot-015) | [`input_use`](../../apps/fcs/src/fcs_vote.c#L364) (fcs_vote.c) | [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L436) |
 | [LLR-FCS-VOT-016](SDD-LLR.md#llr-fcs-vot-016) | [`input_monitor`](../../apps/fcs/src/fcs_vote.c#L335) (fcs_vote.c) | [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L436) |
-| [LLR-FCS-VOT-101](SDD-LLR.md#llr-fcs-vot-101) | [`value_compared`](../../apps/fcs/src/fcs_vote.c#L231) (fcs_vote.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
-| [LLR-FCS-VOT-102](SDD-LLR.md#llr-fcs-vot-102) | [`value_compared`](../../apps/fcs/src/fcs_vote.c#L231) (fcs_vote.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-VOT-101](SDD-LLR.md#llr-fcs-vot-101) | [`value_compared`](../../apps/fcs/src/fcs_vote.c#L231) (fcs_vote.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
+| [LLR-FCS-VOT-102](SDD-LLR.md#llr-fcs-vot-102) | [`value_compared`](../../apps/fcs/src/fcs_vote.c#L231) (fcs_vote.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 
 ### HLR-FCS-013 Discrete signal voting
 
@@ -1806,11 +1806,11 @@ Tests naming this HLR: [`s_hover_hold_in_wind`](../../tests/scenarios/test_scena
 | [LLR-FCS-NAV-004](SDD-LLR.md#llr-fcs-nav-004) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-107](SDD-LLR.md#llr-fcs-nav-107) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-107](SDD-LLR.md#llr-fcs-nav-107) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 | [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-116](SDD-LLR.md#llr-fcs-nav-116) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-116](SDD-LLR.md#llr-fcs-nav-116) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 | [LLR-FCS-NAV-118](SDD-LLR.md#llr-fcs-nav-118) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-119](SDD-LLR.md#llr-fcs-nav-119) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-119](SDD-LLR.md#llr-fcs-nav-119) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 | [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
 
@@ -3356,7 +3356,7 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 
 ### HLR-FCS-100 Sensor input conditioning
 
-Tests naming this HLR: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317), [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327), [`t_fcs_filters`](../../tests/unit/test_noise.c#L195), [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336), [`t_fcs_tot_lead`](../../tests/unit/test_noise.c#L474)
+Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345), [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L354), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370), [`t_fcs_filters`](../../tests/unit/test_noise.c#L195), [`t_fcs_rotor_notch`](../../tests/unit/test_noise.c#L336), [`t_fcs_tot_lead`](../../tests/unit/test_noise.c#L474)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3379,7 +3379,7 @@ Tests naming this HLR: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c
 
 ### HLR-FCS-101 Pilot inceptor conditioning
 
-Tests naming this HLR: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317), [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327), [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451), [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497)
+Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345), [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L354), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370), [`t_fcs_inceptor_spikes`](../../tests/unit/test_noise.c#L451), [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L497)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3421,7 +3421,7 @@ Tests naming this HLR: [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L49
 
 ### HLR-FCS-103 Sensor invalid persistence
 
-Tests naming this HLR: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317), [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327), [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402), [`t_fcs_invalid_persistence`](../../tests/unit/test_noise.c#L553)
+Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345), [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L354), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370), [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442), [`t_fcs_invalid_persistence`](../../tests/unit/test_noise.c#L553)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3443,7 +3443,7 @@ Tests naming this HLR: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c
 
 ### HLR-FCS-104 Air data from raw pressures
 
-Tests naming this HLR: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415), [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246), [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382)
+Tests naming this HLR: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455), [`t_fcs_air_formulas`](../../tests/unit/test_noise.c#L246), [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3456,11 +3456,11 @@ Tests naming this HLR: [`n_detect_pitot_static`](../../tests/scenarios/test_nois
 | [LLR-FCS-CND-013](SDD-LLR.md#llr-fcs-cnd-013) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
 | [LLR-FCS-CND-018](SDD-LLR.md#llr-fcs-cnd-018) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L535) (fcs_cond.c) | [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290) |
 | [LLR-FCS-CND-025](SDD-LLR.md#llr-fcs-cnd-025) | [`fcs_cond_input`](../../apps/fcs/src/fcs_cond.c#L535) (fcs_cond.c) | [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c#L219) |
-| [LLR-FCS-NAV-109](SDD-LLR.md#llr-fcs-nav-109) | [`air_data`](../../apps/fcs/src/fcs_nav.c#L423) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415) |
+| [LLR-FCS-NAV-109](SDD-LLR.md#llr-fcs-nav-109) | [`air_data`](../../apps/fcs/src/fcs_nav.c#L423) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455) |
 
 ### HLR-FCS-105 Air temperature and density altitude
 
-Tests naming this HLR: [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L389), [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382)
+Tests naming this HLR: [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L429), [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3468,12 +3468,12 @@ Tests naming this HLR: [`n_detect_heaters_and_probe`](../../tests/scenarios/test
 | [LLR-FCS-CND-011](SDD-LLR.md#llr-fcs-cnd-011) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
 | [LLR-FCS-CND-012](SDD-LLR.md#llr-fcs-cnd-012) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
 | [LLR-FCS-CND-013](SDD-LLR.md#llr-fcs-cnd-013) | [`air_compute`](../../apps/fcs/src/fcs_cond.c#L306) (fcs_cond.c) | [`t_fcs_air_compute`](../../tests/unit/test_noise.c#L382) |
-| [LLR-FCS-NAV-108](SDD-LLR.md#llr-fcs-nav-108) | [`tat_vote`](../../apps/fcs/src/fcs_nav.c#L381) (fcs_nav.c) | [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L389) |
-| [LLR-FCS-NAV-109](SDD-LLR.md#llr-fcs-nav-109) | [`air_data`](../../apps/fcs/src/fcs_nav.c#L423) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415) |
+| [LLR-FCS-NAV-108](SDD-LLR.md#llr-fcs-nav-108) | [`tat_vote`](../../apps/fcs/src/fcs_nav.c#L381) (fcs_nav.c) | [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L429) |
+| [LLR-FCS-NAV-109](SDD-LLR.md#llr-fcs-nav-109) | [`air_data`](../../apps/fcs/src/fcs_nav.c#L423) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455) |
 
 ### HLR-FCS-106 IMU health monitoring
 
-Tests naming this HLR: [`n_detect_imu`](../../tests/scenarios/test_noise_scn.c#L378), [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290)
+Tests naming this HLR: [`n_detect_imu`](../../tests/scenarios/test_noise_scn.c#L418), [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3492,7 +3492,7 @@ Tests naming this HLR: [`t_fcs_imu_monitors`](../../tests/unit/test_noise.c#L290
 
 ### HLR-FCS-108 Magnetometer monitoring
 
-Tests naming this HLR: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402), [`t_fcs_mag_monitors`](../../tests/unit/test_noise.c#L428)
+Tests naming this HLR: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442), [`t_fcs_mag_monitors`](../../tests/unit/test_noise.c#L428)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3501,34 +3501,34 @@ Tests naming this HLR: [`n_detect_magnetometer`](../../tests/scenarios/test_nois
 
 ### HLR-FCS-109 Vote tolerances for sensor errors
 
-Tests naming this HLR: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317), [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327)
+Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345), [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L354), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-VOT-101](SDD-LLR.md#llr-fcs-vot-101) | [`value_compared`](../../apps/fcs/src/fcs_vote.c#L231) (fcs_vote.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
-| [LLR-FCS-VOT-102](SDD-LLR.md#llr-fcs-vot-102) | [`value_compared`](../../apps/fcs/src/fcs_vote.c#L231) (fcs_vote.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-VOT-101](SDD-LLR.md#llr-fcs-vot-101) | [`value_compared`](../../apps/fcs/src/fcs_vote.c#L231) (fcs_vote.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
+| [LLR-FCS-VOT-102](SDD-LLR.md#llr-fcs-vot-102) | [`value_compared`](../../apps/fcs/src/fcs_vote.c#L231) (fcs_vote.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 
 ### HLR-FCS-110 Wind estimate
 
-Tests naming this HLR: [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327), [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415)
+Tests naming this HLR: [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370), [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-NAV-110](SDD-LLR.md#llr-fcs-nav-110) | [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467) (fcs_nav.c) | [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327) |
-| [LLR-FCS-NAV-111](SDD-LLR.md#llr-fcs-nav-111) | [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415) |
+| [LLR-FCS-NAV-110](SDD-LLR.md#llr-fcs-nav-110) | [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467) (fcs_nav.c) | [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370) |
+| [LLR-FCS-NAV-111](SDD-LLR.md#llr-fcs-nav-111) | [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455) |
 
 ### HLR-FCS-111 Magnetic heading
 
-Tests naming this HLR: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402)
+Tests naming this HLR: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-NAV-113](SDD-LLR.md#llr-fcs-nav-113) | [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L555) (fcs_nav.c) | [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402) |
-| [LLR-FCS-NAV-114](SDD-LLR.md#llr-fcs-nav-114) | [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L555) (fcs_nav.c) | [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402) |
+| [LLR-FCS-NAV-113](SDD-LLR.md#llr-fcs-nav-113) | [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L555) (fcs_nav.c) | [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442) |
+| [LLR-FCS-NAV-114](SDD-LLR.md#llr-fcs-nav-114) | [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L555) (fcs_nav.c) | [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442) |
 
 ### HLR-FCS-112 Detection reporting
 
-Tests naming this HLR: [`n_detect_imu`](../../tests/scenarios/test_noise_scn.c#L378), [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L389), [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402), [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415), [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L568)
+Tests naming this HLR: [`n_detect_imu`](../../tests/scenarios/test_noise_scn.c#L418), [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L429), [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442), [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455), [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L568)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3566,7 +3566,7 @@ Tests naming this HLR: [`t_fcs_filter_divergence`](../../tests/unit/test_noise.c
 
 ### HLR-FCS-114 Navigation filters
 
-Tests naming this HLR: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317), [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327)
+Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345), [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L354), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3575,17 +3575,17 @@ Tests naming this HLR: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c
 | [LLR-FCS-NAV-004](SDD-LLR.md#llr-fcs-nav-004) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-101](SDD-LLR.md#llr-fcs-nav-101) | [`accel_ne`](../../apps/fcs/src/fcs_nav.c#L38) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-101](SDD-LLR.md#llr-fcs-nav-101) | [`accel_ne`](../../apps/fcs/src/fcs_nav.c#L38) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 | [LLR-FCS-NAV-103](SDD-LLR.md#llr-fcs-nav-103) | [`horiz_reset`](../../apps/fcs/src/fcs_nav.c#L95) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-104](SDD-LLR.md#llr-fcs-nav-104) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
-| [LLR-FCS-NAV-105](SDD-LLR.md#llr-fcs-nav-105) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327) |
-| [LLR-FCS-NAV-106](SDD-LLR.md#llr-fcs-nav-106) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
-| [LLR-FCS-NAV-107](SDD-LLR.md#llr-fcs-nav-107) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-104](SDD-LLR.md#llr-fcs-nav-104) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
+| [LLR-FCS-NAV-105](SDD-LLR.md#llr-fcs-nav-105) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L354), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370) |
+| [LLR-FCS-NAV-106](SDD-LLR.md#llr-fcs-nav-106) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
+| [LLR-FCS-NAV-107](SDD-LLR.md#llr-fcs-nav-107) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 | [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-116](SDD-LLR.md#llr-fcs-nav-116) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-116](SDD-LLR.md#llr-fcs-nav-116) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 | [LLR-FCS-NAV-117](SDD-LLR.md#llr-fcs-nav-117) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-118](SDD-LLR.md#llr-fcs-nav-118) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-119](SDD-LLR.md#llr-fcs-nav-119) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-119](SDD-LLR.md#llr-fcs-nav-119) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 | [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
 | [LLR-FCS-OUT-009](SDD-LLR.md#llr-fcs-out-009) | [`equalize_guidance`](../../apps/fcs/src/fcs_p0_io.c#L644) (fcs_p0_io.c) | *none* |
@@ -3593,58 +3593,58 @@ Tests naming this HLR: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c
 
 ### HLR-FCS-115 Airspeed reliability
 
-Tests naming this HLR: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415)
+Tests naming this HLR: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-NAV-102](SDD-LLR.md#llr-fcs-nav-102) | [`declare`](../../apps/fcs/src/fcs_nav.c#L61) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415) |
-| [LLR-FCS-NAV-110](SDD-LLR.md#llr-fcs-nav-110) | [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467) (fcs_nav.c) | [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327) |
-| [LLR-FCS-NAV-111](SDD-LLR.md#llr-fcs-nav-111) | [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415) |
+| [LLR-FCS-NAV-102](SDD-LLR.md#llr-fcs-nav-102) | [`declare`](../../apps/fcs/src/fcs_nav.c#L61) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455) |
+| [LLR-FCS-NAV-110](SDD-LLR.md#llr-fcs-nav-110) | [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467) (fcs_nav.c) | [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370) |
+| [LLR-FCS-NAV-111](SDD-LLR.md#llr-fcs-nav-111) | [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455) |
 
 ### HLR-FCS-116 Barometric altitude and vertical-speed reliability
 
-Tests naming this HLR: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415)
+Tests naming this HLR: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-NAV-004](SDD-LLR.md#llr-fcs-nav-004) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-102](SDD-LLR.md#llr-fcs-nav-102) | [`declare`](../../apps/fcs/src/fcs_nav.c#L61) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415) |
-| [LLR-FCS-NAV-107](SDD-LLR.md#llr-fcs-nav-107) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
-| [LLR-FCS-NAV-112](SDD-LLR.md#llr-fcs-nav-112) | [`baro_monitor`](../../apps/fcs/src/fcs_nav.c#L521) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415) |
-| [LLR-FCS-NAV-116](SDD-LLR.md#llr-fcs-nav-116) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-102](SDD-LLR.md#llr-fcs-nav-102) | [`declare`](../../apps/fcs/src/fcs_nav.c#L61) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455) |
+| [LLR-FCS-NAV-107](SDD-LLR.md#llr-fcs-nav-107) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
+| [LLR-FCS-NAV-112](SDD-LLR.md#llr-fcs-nav-112) | [`baro_monitor`](../../apps/fcs/src/fcs_nav.c#L521) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455) |
+| [LLR-FCS-NAV-116](SDD-LLR.md#llr-fcs-nav-116) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 | [LLR-FCS-NAV-118](SDD-LLR.md#llr-fcs-nav-118) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-119](SDD-LLR.md#llr-fcs-nav-119) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-119](SDD-LLR.md#llr-fcs-nav-119) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 
 ### HLR-FCS-117 Heading cross-check
 
-Tests naming this HLR: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402)
+Tests naming this HLR: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-NAV-102](SDD-LLR.md#llr-fcs-nav-102) | [`declare`](../../apps/fcs/src/fcs_nav.c#L61) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L415) |
-| [LLR-FCS-NAV-113](SDD-LLR.md#llr-fcs-nav-113) | [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L555) (fcs_nav.c) | [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402) |
-| [LLR-FCS-NAV-114](SDD-LLR.md#llr-fcs-nav-114) | [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L555) (fcs_nav.c) | [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L402) |
+| [LLR-FCS-NAV-102](SDD-LLR.md#llr-fcs-nav-102) | [`declare`](../../apps/fcs/src/fcs_nav.c#L61) (fcs_nav.c) | [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L455) |
+| [LLR-FCS-NAV-113](SDD-LLR.md#llr-fcs-nav-113) | [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L555) (fcs_nav.c) | [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442) |
+| [LLR-FCS-NAV-114](SDD-LLR.md#llr-fcs-nav-114) | [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L555) (fcs_nav.c) | [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L442) |
 
 ### HLR-FCS-118 GNSS gating and navigation reset
 
-Tests naming this HLR: [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327)
+Tests naming this HLR: [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L354), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-NAV-004](SDD-LLR.md#llr-fcs-nav-004) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-103](SDD-LLR.md#llr-fcs-nav-103) | [`horiz_reset`](../../apps/fcs/src/fcs_nav.c#L95) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-104](SDD-LLR.md#llr-fcs-nav-104) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
-| [LLR-FCS-NAV-105](SDD-LLR.md#llr-fcs-nav-105) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_high`](../../tests/scenarios/test_noise_scn.c#L327) |
-| [LLR-FCS-NAV-106](SDD-LLR.md#llr-fcs-nav-106) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
-| [LLR-FCS-NAV-107](SDD-LLR.md#llr-fcs-nav-107) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
-| [LLR-FCS-NAV-116](SDD-LLR.md#llr-fcs-nav-116) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-104](SDD-LLR.md#llr-fcs-nav-104) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
+| [LLR-FCS-NAV-105](SDD-LLR.md#llr-fcs-nav-105) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L354), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L362), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L370) |
+| [LLR-FCS-NAV-106](SDD-LLR.md#llr-fcs-nav-106) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
+| [LLR-FCS-NAV-107](SDD-LLR.md#llr-fcs-nav-107) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
+| [LLR-FCS-NAV-116](SDD-LLR.md#llr-fcs-nav-116) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 | [LLR-FCS-NAV-117](SDD-LLR.md#llr-fcs-nav-117) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-118](SDD-LLR.md#llr-fcs-nav-118) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-119](SDD-LLR.md#llr-fcs-nav-119) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317) |
+| [LLR-FCS-NAV-119](SDD-LLR.md#llr-fcs-nav-119) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345) |
 
 ### HLR-FCS-119 Engine sensor conditioning and exceedance persistence
 
-Tests naming this HLR: [`n_long_nominal`](../../tests/scenarios/test_noise_scn.c#L317), [`t_fcs_tot_lead`](../../tests/unit/test_noise.c#L474)
+Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L327), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L336), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L345), [`t_fcs_tot_lead`](../../tests/unit/test_noise.c#L474)
 
 | LLR | Function | Verified by |
 |---|---|---|

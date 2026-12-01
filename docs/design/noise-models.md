@@ -336,8 +336,9 @@ The other cases cover:
 
 ### Long flights without false alarms (`tests/scenarios/test_noise_scn.c`)
 
-Each flight lasts about 10 minutes and is flown at `nominal` and at `high`. The test samples
-every 0.1 s and fails on any of these:
+Each flight lasts about 10 minutes and is flown at `nominal` and at `high`; each flight at each
+level is a test case of its own (six cases), so that a parallel run (`tools/run_scenarios.py`)
+spreads them over processes. The test samples every 0.1 s and fails on any of these:
 
 - a lane not engaged;
 - a lane not in OPERATE;

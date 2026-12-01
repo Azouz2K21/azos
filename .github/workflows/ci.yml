@@ -30,7 +30,8 @@ jobs:
           python tests/tools/test_data_tools.py
       - name: Build
         run: make -j8 all
-      - name: Unit and scenario tests
+      # make test runs the scenario cases in parallel (tools/run_scenarios.py, CPUs - 1 processes)
+      - name: Unit and scenario tests (scenarios in parallel)
         run: make test
       - name: Requirements trace check
         run: python tools/trace.py --check
@@ -63,7 +64,7 @@ jobs:
             python3 tools/gen_params.py --check
             python3 tests/tools/test_data_tools.py
             make -j8 all
-            make test
+            make test   # scenario cases in parallel: tools/run_scenarios.py
             python3 tools/trace.py --check
             python3 tools/check_rules.py --check
             python3 tools/gen_glossary.py --check

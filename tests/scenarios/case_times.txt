@@ -1,0 +1,80 @@
+114.2	long flight at high noise: cruise
+112.5	long flight at high noise: hover
+111.6	long flight at nominal noise: cruise
+110.6	long flight at nominal noise: hover
+108.0	autopilot cruise: sideslip and heading over 10 minutes
+105.5	long flight at nominal noise: approach, hover and landing
+104.0	long flight at high noise: approach, hover and landing
+95.5	mission KPDX to KTTD in calm air
+80.9	scenario library: every scenario starts and runs
+80.4	mission in wind with fly-over and hover points
+79.3	mission: unstable approach, go-around and second approach
+71.3	mission: engine failure in cruise
+60.4	buses: every injected bus fault detected by the lane's software
+39.4	height above ground at Seattle-Tacoma (132 m), above the radar range
+37.9	raw faults detected: IMU
+33.2	actuators: each MCE channel failure detected and isolated in flight
+26.2	raw faults detected: heaters and air temperature probe
+24.7	raw faults detected: pitot-static
+23.8	mission: pilot override and re-engagement
+23.3	raw faults detected: magnetometer and heading
+20.1	rotor governing: run-up without overtorque, hover band
+18.6	take-off and hover hold
+18.0	start anywhere: trimmed at any height, heading, speed, climb
+17.2	actuators: nominal force fight in hover and cruise manoeuvres
+15.7	HOVER from cruise: decelerate and hold position
+14.8	real-world terrain: on a slope, radar altimeter over a hill, landing on it
+12.2	cruise speed hold, turn and heading hold
+11.6	actuators: IBIT channel test
+11.6	hung start: abort, dry motoring
+11.5	fuel leak detection
+11.5	engine start to governed rotor speed
+10.5	drive train: no false alerts on the ground, in the hover and in cruise
+10.2	hover position and height hold in wind
+9.6	actuators: main valve slide jam and bypass valve open
+8.6	translational-rate command and stop
+8.4	actuators: ram jam of a swashplate servo and of the tail EMA
+8.3	tactile cue: soft stop at the TOT limit in a hot and high climb
+8.3	IBIT passes, and fails with a jammed actuator
+7.8	tail rotor drive failure: lower the collective, the fin holds
+7.4	gusts and wind shear
+7.1	hot and high: density altitude, power and TOT
+6.7	engine blow-out in a low hover: OEI kept through the relight
+6.2	tactile cue: shaker at the bank limit, on the controller
+6.2	one engine inoperative in cruise
+5.1	microburst: downdraft and outflow
+5.0	actuators: MCE over-temperature warning then failure
+4.8	actuators: failed channel latched until an FCC reset
+4.8	engine blow-out in a hover: automatic relight
+4.8	tactile cue: soft stop moves to the OEI limit
+4.8	CCDL babble: link rejected
+4.6	actuators: second and third channel failures
+4.4	lane hardover: 2oo3 disconnect, flight continues
+4.4	lane power cycle and FCC reset re-engage
+4.3	maintenance mode, rigging and start inhibit
+4.3	single AHRS bias excluded by the vote
+4.1	buses: nominal frames decoded, no false alarm, loads in budget
+4.0	MGB oil pressure loss: warning, heating, failure
+3.9	dual engine failure: autorotation entry
+3.9	master warning, master caution and aural alert
+3.8	lane halt: watchdog disengages it
+3.7	low fuel: FUEL LOW and endurance
+3.7	boost and transfer pumps, filter clogging
+3.5	route rejection: short final, CRC, lanes disagree
+3.5	engine oil: pressure loss and seizure, over-temperature
+3.5	fuel starvation: FUEL PRESS, flame-out, OEI
+3.5	flight idle: a rotor driven by the air does not fake an engine failure
+3.3	health partition fault cannot move servos or disengage lanes in flight
+3.1	actuators: hydraulic system losses
+3.1	rotor and tail shaft vibration
+3.0	fault log survives a power cycle
+3.0	loss of attitude: reversion to DEGRADED law
+2.9	freewheel slip: N2 overspeed trip, OEI
+2.6	buses: CAN bus-off disengages the lane, recovery after the fault
+2.5	timed commands and random failures
+2.1	buses: fault records, CBIT table and bus monitor
+2.0	actuators: force fight from an LVDT offset disengages the channel
+1.6	chip lights: engine, MGB, TGB
+1.4	maintenance interlocks in flight
+1.2	actuators: open coil at power-up found by the MCE self-test
+0.5	power-up: PBIT passes and all lanes engage

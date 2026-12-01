@@ -594,7 +594,8 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 175 unit test cases and 76 closed-loop scenarios
+make test       # 175 unit test cases and 80 closed-loop scenarios (scenarios in parallel)
+make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
@@ -612,6 +613,12 @@ catalogue database (`faults/*.ini`). The `*_params.h`, `azos_limits.h`, `azos_fa
 
 The scenario tests fly with nominal sensor noise. Set `AZOS_NOISE=off` or `AZOS_NOISE=high` to
 use another level.
+
+`make scenarios` (and `make test`) runs the scenario cases in parallel with
+`tools/run_scenarios.py`: one process per case, longest first, CPUs - 1 at a time
+(`SCEN_JOBS=N` to change). It prints the full output of each failed case and fails if any case
+fails. The scenario binary takes `--list`, `--case NAME` and `--shard I/N` (every N-th case from
+the I-th) to run part of the suite by hand.
 
 `python3 tools/trace.py --sdd --matrix` regenerates the design description
 (`docs/do178c/SDD-LLR.md`) and the trace matrix from the source.

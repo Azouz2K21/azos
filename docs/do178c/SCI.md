@@ -48,11 +48,11 @@ are listed so that a reviewer knows not to change them by hand.
 
 | Item | Path |
 |---|---|
-| Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `sitl`, `coverage`, `trace`, `rules`, `glossary`, `params`, `params-check`, `clean`) |
+| Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `scenarios-serial`, `sitl`, `coverage`, `trace`, `rules`, `glossary`, `params`, `params-check`, `clean`) |
 | Data item tools | `tools/azos_db.py` (shared), `tools/gen_params.py`, `tools/gen_faults.py` (generators and checks), `tools/import_params.py`, `tools/import_faults.py` (importers of hand-written headers), `tests/tools/test_data_tools.py` (their tests) |
 | Continuous integration | `.github/workflows/ci.yml` |
 | Unit test framework | `tests/ut.c`, `tests/ut.h` |
-| Unit tests | `tests/unit/main.c`, `tests/unit/test_act.c`, `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c`, `tests/unit/test_buses.c`, `tests/unit/test_cigi.c`, `tests/unit/test_cue.c`, `tests/unit/test_drivetrain.c`, `tests/unit/test_fcs.c`, `tests/unit/test_fms.c`, `tests/unit/test_noise.c`, `tests/unit/test_pad.c`, `tests/unit/test_terrain.c` |
+| Unit tests | `tests/unit/main.c`, `tests/unit/test_act.c`, `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c`, `tests/unit/test_buses.c`, `tests/unit/test_cigi.c`, `tests/unit/test_cue.c`, `tests/unit/test_drivetrain.c`, `tests/unit/test_fcs.c`, `tests/unit/test_fms.c`, `tests/unit/test_noise.c`, `tests/unit/test_pad.c`, `tests/unit/test_params.c`, `tests/unit/test_terrain.c`; generated tables `tests/unit/params_table.h`, `tests/unit/faults_table.h` |
 | Trace tool | `tools/trace.py` |
 | Doxygen configuration | `Doxyfile` |
 | Repository settings | `.gitignore`, `.gitattributes` (line endings), `LICENSE`, `README.md` |
@@ -69,7 +69,8 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 | Item | Contents |
 |---|---|
 | `sim/` | helicopter model (`heli.c`), simulation backplane with the three lanes, fault injection and NVM (`world.c`), WebSocket server (`server.c`), OS view messages (`os_json.c`), real-time simulator `azos_sitl` (`sitl_main.c`) |
-| `tests/scenarios/` | closed-loop scenario tests, run by `make test` |
+| `tests/scenarios/` | closed-loop scenario tests, run by `make test`; `case_times.txt` holds run-time estimates that order the parallel run |
+| `tools/run_scenarios.py` | runs the scenario cases in parallel, one process per case (`make scenarios`) |
 | `groundstation/` | browser ground station (test equipment; `js/os.js` is the OS tab, `js/buses.js` the BUS tab); `groundstation/vendor/` holds three.js under its MIT licence |
 | `sim/devices/` | avionics bus device models, fault injection and bus monitor (`buses.c`, `dev_a429.c`, `dev_can.c`, `dev_ccdl.c`, `dev_spi.c`, `dev_i2c.c`, `busmon.c`, `bus_types.h`, `dev_params.h`) |
 | `docs/icd/ground-station-protocol.md` | protocol between `azos_sitl` and the ground station |

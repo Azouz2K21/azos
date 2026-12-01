@@ -54,7 +54,8 @@ Unit tests use the small framework in `tests/ut.h` and `tests/ut.c`. Each case p
 `FAIL` with the failing check, and the test executable exits with the number of failed cases,
 so a failure stops `make test` and CI.
 
-Scenario tests run the three lanes in one process against the simulator, inject failures
+Scenario tests run the three lanes in one process against the simulator (one process per case
+when `make test` runs them in parallel with `tools/run_scenarios.py`), inject failures
 (sensor, lane, CCDL, engine, hydraulic) and check the closed-loop response against the HLRs
 (for example: a single lane failure causes no transient beyond a stated limit; an engine
 failure in the hover leads to OEI and the ENG FAIL warning).

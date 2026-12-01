@@ -2,7 +2,10 @@
 # cmd, PowerShell or Git Bash).
 #
 #   make            build the simulator and the unit tests
-#   make test       run unit tests and closed-loop scenarios
+#   make test       run unit tests and closed-loop scenarios (scenarios in parallel)
+#   make scenarios  closed-loop scenarios in parallel, one case per process (tools/run_scenarios.py;
+#                   SCEN_JOBS=N sets the number of processes, default CPUs - 1)
+#   make scenarios-serial   the same cases one after the other in one process
 #   make sitl       build the simulator only
 #   make coverage   build with gcov instrumentation and run the tests (needs gcovr for the report)
 #   make trace      check requirement traceability (needs Python 3)
@@ -36,6 +39,14 @@ else
   EXE     :=
   SYSLIBS := -lm
 endif
+
+# Python 3 for the tools: "python" on Windows (python3 may be the store stub), python3 elsewhere.
+ifeq ($(OS),Windows_NT)
+  PYTHON ?= python
+else
+  PYTHON ?= python3
+endif
+SCEN_JOBS ?=
 
 ifdef CMD_SHELL
   winpath = $(subst /,\,$(1))
@@ -97,7 +108,7 @@ else
 endif
 SIM_OBJ_SITL := $(filter-out $(BUILD)/obj/sim/pad_native.o,$(SIM_OBJ)) $(PAD_SITL)
 
-.PHONY: all sitl test unit scenarios coverage trace rules glossary params params-check nosdl clean
+.PHONY: all sitl test unit scenarios scenarios-serial coverage trace rules glossary params params-check nosdl clean
 
 all: $(UNIT) $(if $(HAVE_SITL),$(SITL) $(SDL_DLL)) $(if $(HAVE_SCEN),$(SCEN))
 
@@ -138,34 +149,38 @@ unit: $(UNIT)
 	$(UNIT)
 
 scenarios: $(SCEN)
+	$(PYTHON) tools/run_scenarios.py --exe $(SCEN) $(if $(SCEN_JOBS),-j $(SCEN_JOBS))
+
+scenarios-serial: $(SCEN)
 	$(SCEN)
 
 test: unit $(if $(HAVE_SCEN),scenarios)
 
+# The scenarios run in one process here: parallel processes would write the same .gcda files.
 coverage:
 	$(MAKE) clean
-	$(MAKE) BUILD=$(BUILD) OPT="-O0 -g" COV="--coverage" test
+	$(MAKE) BUILD=$(BUILD) OPT="-O0 -g" COV="--coverage" unit $(if $(HAVE_SCEN),scenarios-serial)
 
 trace:
-	python3 tools/trace.py --check
+	$(PYTHON) tools/trace.py --check
 
 rules:
-	python3 tools/check_rules.py --check
+	$(PYTHON) tools/check_rules.py --check
 
 glossary:
-	python3 tools/gen_glossary.py
+	$(PYTHON) tools/gen_glossary.py
 
 # Headers, tables and documents generated from the parameter database (params/*.ini) and the
 # fault catalogue database (faults/*.ini); 'make params-check' is the CI check (in step, in
 # range, no duplicates) and also runs the tests of the tools.
 params:
-	python3 tools/gen_faults.py
-	python3 tools/gen_params.py
+	$(PYTHON) tools/gen_faults.py
+	$(PYTHON) tools/gen_params.py
 
 params-check:
-	python3 tools/gen_faults.py --check
-	python3 tools/gen_params.py --check
-	python3 tests/tools/test_data_tools.py
+	$(PYTHON) tools/gen_faults.py --check
+	$(PYTHON) tools/gen_params.py --check
+	$(PYTHON) tests/tools/test_data_tools.py
 
 # The simulator and the unit tests with SDL3 switched off, as CI and the WSL build see them.
 nosdl:

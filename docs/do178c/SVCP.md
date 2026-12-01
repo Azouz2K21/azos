@@ -55,6 +55,12 @@ Each case prints `ok` or `FAIL`; a failing check prints the file, line, expressi
 values. The run ends with `N cases, M failed` and the executable exits with the number of
 failed cases (at most 100), which makes `make` fail. Pass: `0 failed` and exit status 0.
 
+The scenario cases run in parallel (`tools/run_scenarios.py`, called by `make scenarios`): each
+case runs alone in its own process (`scenario_tests --case NAME`), longest first, so a case
+cannot depend on another. The runner prints one `ok`/`FAIL` line per case with its run time,
+then the whole output of each failed case, and ends with `N cases, M failed`; its exit status
+is 1 when any case fails. `make scenarios-serial` runs all cases in one process, as before.
+
 ### 2.3 Trace check
 
 ```sh
@@ -70,7 +76,7 @@ LLRs without a test and LLRs without "shall" are listed as warnings for review.
 ### 2.4 Structural coverage
 
 ```sh
-make coverage                # clean, rebuild with -O0 --coverage, run the tests
+make coverage                # clean, rebuild with -O0 --coverage, run the tests (scenarios serial)
 mkdir -p coverage
 gcovr -r . --filter 'kernel/' --filter 'ports/' --filter 'hal/' --filter 'apps/' \
       --html-details coverage/index.html build/obj
