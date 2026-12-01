@@ -21,6 +21,7 @@
 #include "commands.h"
 #include "commands_params.h"
 #include "fcs_internal.h"
+#include "geo_start.h"
 #include "fcs_vote_params.h"
 #include "gtiles.h"
 #include "ig_host.h"
@@ -51,6 +52,7 @@ static uint32_t g_ev_read = 0, g_rep_read = 0;
 static uint32_t g_miscompares[HAL_LANES];
 static bool g_mis_prev[HAL_LANES];
 static uint32_t g_resets_seen;
+static char g_geo_file[CMD_LINE_MAX]; /* the start location kept for the next start (sim/geo_start.h) */
 
 static const char *const k_phase[] = { "POWER_UP", "PBIT", "GROUND_OFF", "MAINTENANCE", "ENGINE_START",
                                        "GROUND_IDLE", "GROUND_RUN", "TAKEOFF", "HOVER", "FORWARD_FLIGHT",
@@ -993,6 +995,8 @@ static void command(int client, const char *text)
     }
     if (!ok) {
         world_event(&W, "WARN", "Rejected command: %s", line);
+    } else if (geo_start_is_origin(line) && g_geo_file[0] != '\0' && !geo_start_save(&W, g_geo_file)) {
+        world_event(&W, "WARN", "Cannot write %s: the origin is not kept for the next start", g_geo_file);
     }
 }
 
@@ -1025,6 +1029,9 @@ static void usage(void)
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
            "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--ig HOST:PORT] [--open] [--no-pad]\n"
            "                 [--pad-list] [--pad-probe] [--tile-usage FILE]\n"
+           "  --nvm        folder of the lanes' NVM images (default build/nvm); the last geo origin set\n"
+           "               from the ground station is kept next to it in geo_origin.cfg and is the\n"
+           "               start location (KSEA when none is kept)\n"
            "  --scenarios  folder of scenario files (default scenarios)\n"
            "  --scenario   start in that scenario\n"
            "  --terrain    folder of terrain grids for geo origin (default terrain_cache)\n"
@@ -1150,6 +1157,12 @@ int main(int argc, char **argv)
     W.realtime = true; /* the lanes' frame deadline is watched (AZOS_PORT_HOST_DEADLINE_US) */
     bit_track_init(&g_bit);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
+    (void)geo_start_path(nvm, g_geo_file, sizeof(g_geo_file));
+    if (geo_start_apply(&W, g_geo_file)) {
+        printf("Start location: %s (kept in %s)\n", W.geo_name, g_geo_file);
+    } else {
+        printf("Start location: %s (no origin kept%s%s)\n", W.geo_name, g_geo_file[0] ? " in " : "", g_geo_file);
+    }
     ig_host_init(&g_ig);
     if (ig_addr != NULL) {
         (void)ig_host_connect(&g_ig, &W, ig_addr, 0u);

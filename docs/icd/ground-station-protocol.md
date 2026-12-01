@@ -106,7 +106,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
 - `geo`: the geo-reference, set with `geo origin` (see [Real world](#real-world-geo-reference)).
   `lat`, `lon`: origin, degrees WGS84, 7 decimals. `elev`: origin elevation, metres above mean
   sea level. `name`: free text (may be empty). `terrain`: a terrain grid is loaded (otherwise
-  the ground is flat at the origin's elevation). Default: `52.0`, `5.0`, `0`, `AZOS pad`.
+  the ground is flat at the origin's elevation). At start: the last origin set with `geo origin`
+  from the ground station, kept in `geo_origin.cfg` next to the NVM folder (`--nvm`), else
+  `47.46380`, `-122.30800`, `132`, `KSEA`; a `--scenario` with its own origin replaces it. The
+  simulation library's own default (tests, `world_init`) is `52.0`, `5.0`, `0`, `AZOS pad`.
 
 - `os`: the AZOS operating system of each lane; see "OS view" below.
 - `bit`: the built-in tests of each lane beyond `os` and `bus_cbit` (flight software PBIT, IBIT

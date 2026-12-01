@@ -247,7 +247,11 @@ heliports (OurAirports) by ICAO or IATA code, name or city. Choose the spot: the
 reference point, a runway threshold or a helipad. With **ALIGN WITH RUNWAY** ticked the aircraft
 faces down the runway. **SET ORIGIN** moves the simulator's flat world there
 (`geo origin <lat> <lon> <elev_m> <name>`, see `docs/icd/ground-station-protocol.md`). The
-simulator resets on the ground at that spot, and the 3D view loads the place.
+simulator resets on the ground at that spot, and the 3D view loads the place. The simulator keeps
+the last origin you set in `geo_origin.cfg`, next to its NVM folder (`build/geo_origin.cfg` by
+default), and starts there next time; the first start, or one with no such file, is at
+Seattle-Tacoma (KSEA, 47.46380, -122.30800, 132 m). Scenario origins are not kept; delete the
+file to go back to KSEA.
 
 **Three worlds**, chosen on the same card and remembered by the browser:
 

@@ -243,6 +243,45 @@
 #define GEO_DEFAULT_NAME "AZOS pad"
 
 /**
+ * Latitude of the simulator's start location when no origin was saved (sim/geo_start.c):
+ * Seattle-Tacoma (KSEA), deg.
+ *
+ * The pad of GEO_DEFAULT_LAT/LON is open country; a real airport is a better first start. Valid
+ * range -90.0 .. 90.0 deg. Source: design: KSEA, runway 16L area. Status: assumed.
+ */
+#define GEO_START_LAT 47.46380
+
+/**
+ * Longitude of the start location when no origin was saved, deg.
+ *
+ * Valid range -180.0 .. 180.0 deg. Source: design: KSEA, runway 16L area. Status: assumed.
+ */
+#define GEO_START_LON (-122.30800)
+
+/**
+ * Field elevation of the start location when no origin was saved, m.
+ *
+ * Valid range GEO_MIN_ELEV_M .. GEO_MAX_ELEV_M m. Source: design: KSEA field elevation, 433 ft.
+ * Status: assumed.
+ */
+#define GEO_START_ELEV_M 132.0
+
+/**
+ * Name of the start location when no origin was saved.
+ *
+ * Source: design. Status: assumed.
+ */
+#define GEO_START_NAME "KSEA"
+
+/**
+ * File, next to the NVM folder, that keeps the last geo origin the user set, as a "geo origin"
+ * command line; read at the next start.
+ *
+ * Source: design. Status: assumed.
+ */
+#define GEO_SAVE_FILE "geo_origin.cfg"
+
+/**
  * Largest origin latitude accepted, deg.
  *
  * the flat frame degenerates at the poles. Source: assumed. Status: assumed.

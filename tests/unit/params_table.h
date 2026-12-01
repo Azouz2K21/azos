@@ -3031,6 +3031,9 @@ static const prm_row_t k_param_rows[] = {
     { "TERRAIN_ORIGIN_TOL_DEG", (double)(TERRAIN_ORIGIN_TOL_DEG), 0.0001, -1.0e308, 1.0e308, 2 },
     { "GEO_DEFAULT_LAT", (double)(GEO_DEFAULT_LAT), 52.0, -1.0e308, 1.0e308, 2 },
     { "GEO_DEFAULT_LON", (double)(GEO_DEFAULT_LON), 5.0, -1.0e308, 1.0e308, 2 },
+    { "GEO_START_LAT", (double)(GEO_START_LAT), 47.4638, -90.0, 90.0, 2 },
+    { "GEO_START_LON", (double)(GEO_START_LON), -122.308, -180.0, 180.0, 2 },
+    { "GEO_START_ELEV_M", (double)(GEO_START_ELEV_M), 132.0, -500.0, 9000.0, 2 },
     { "GEO_MAX_LAT_DEG", (double)(GEO_MAX_LAT_DEG), 89.0, -1.0e308, 1.0e308, 2 },
     { "GEO_MAX_LON_DEG", (double)(GEO_MAX_LON_DEG), 180.0, -1.0e308, 1.0e308, 2 },
     { "GEO_MIN_ELEV_M", (double)(GEO_MIN_ELEV_M), -500.0, -1.0e308, 1.0e308, 2 },
@@ -3102,6 +3105,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3034u
+#define PRM_ROWS 3037u
 
 #endif /* PARAMS_TABLE_H */

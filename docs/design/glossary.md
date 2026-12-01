@@ -639,7 +639,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 79 headers: every `typedef struct`, 171 structures with 2101 fields. Unit and meaning come from the comment of each field.
+Generated from 80 headers: every `typedef struct`, 171 structures with 2101 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3661,7 +3661,7 @@ Generated from 79 headers: every `typedef struct`, 171 structures with 2101 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 128 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2610 constants.
+Generated from 130 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2615 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6554,6 +6554,11 @@ Generated from 128 files: every `#define` at file level (include guards and macr
 | `GEO_DEFAULT_LAT` | `52.0` |  | deg: the simulator's own pad | Default origin latitude |
 | `GEO_DEFAULT_LON` | `5.0` |  | deg | Default origin longitude |
 | `GEO_DEFAULT_NAME` | `"AZOS pad"` |  |  | Default origin name |
+| `GEO_START_LAT` | `47.46380` |  | deg | Latitude of the simulator's start location when no origin was saved (sim/geo_start.c): Seattle-Tacoma (KSEA) |
+| `GEO_START_LON` | `(-122.30800)` |  | deg | Longitude of the start location when no origin was saved |
+| `GEO_START_ELEV_M` | `132.0` |  | m | Field elevation of the start location when no origin was saved |
+| `GEO_START_NAME` | `"KSEA"` |  |  | Name of the start location when no origin was saved |
+| `GEO_SAVE_FILE` | `"geo_origin.cfg"` |  |  | File, next to the NVM folder, that keeps the last geo origin the user set, as a "geo origin" command line; read at the next start |
 | `GEO_MAX_LAT_DEG` | `89.0` |  | deg | Largest origin latitude accepted |
 | `GEO_MAX_LON_DEG` | `180.0` |  | deg | Largest origin longitude magnitude accepted |
 | `GEO_MIN_ELEV_M` | `(-500.0)` |  | m above MSL | Lowest origin elevation accepted |
@@ -6657,7 +6662,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 79 headers: 116 enumerations with 930 members. A member without a value in the source has the previous value plus one.
+Generated from 80 headers: 116 enumerations with 930 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
