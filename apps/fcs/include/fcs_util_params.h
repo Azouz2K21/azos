@@ -32,4 +32,12 @@
  */
 #define UTL_FINITE_MAX 3.0e38f
 
+/**
+ * Weight of each of two values in their mean (the vote of two lanes, the collective servo position
+ * from the left and right servos).
+ *
+ * Valid range 0.5 .. 0.5. Source: definition.
+ */
+#define UTL_HALF 0.5f
+
 #endif /* FCS_UTIL_PARAMS_H */

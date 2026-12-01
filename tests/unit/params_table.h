@@ -24,6 +24,7 @@
 #include "fcs_modes_params.h"
 #include "fcs_nav_params.h"
 #include "fcs_util_params.h"
+#include "fcs_vote_params.h"
 #include "bus_params.h"
 #include "azos/azos_limits.h"
 #include "azos/azos_fault_params.h"
@@ -543,6 +544,48 @@ static const prm_row_t k_param_rows[] = {
     { "FNP_MAG_ATT_MAX", (double)(FNP_MAG_ATT_MAX), 0.699999988079071, -1.0e308, 1.0e308, 1 },
     { "UTL_TWO_PI", (double)(UTL_TWO_PI), 6.2831854820251465, 6.28, 6.29, 1 },
     { "UTL_FINITE_MAX", (double)(UTL_FINITE_MAX), 3.0000000054977558e+38, 1e+38, 3.4e+38, 1 },
+    { "UTL_HALF", (double)(UTL_HALF), 0.5, 0.5, 0.5, 1 },
+    { "VOT_MEDIAN_VALUES", (double)(VOT_MEDIAN_VALUES), 3.0, 3.0, 3.0, 0 },
+    { "VOT_MEAN_VALUES", (double)(VOT_MEAN_VALUES), 2.0, 2.0, 2.0, 0 },
+    { "VOT_MONITOR_VALUES", (double)(VOT_MONITOR_VALUES), 3.0, 3.0, 3.0, 0 },
+    { "VOT_GROUP_MAX", (double)(VOT_GROUP_MAX), 6.0, 1.0, 255.0, 0 },
+    { "VOT_ENG_SW_ROUND", (double)(VOT_ENG_SW_ROUND), 0.25, 0.0, 0.5, 1 },
+    { "VOT_BUTTON_BITS", (double)(VOT_BUTTON_BITS), 16.0, 13.0, 32.0, 0 },
+    { "VOT_BUTTON_MASK", (double)(VOT_BUTTON_MASK), 65535.0, 0.0, 4294967295.0, 0 },
+    { "VOT_SENSOR_PERSIST", (double)(VOT_SENSOR_PERSIST), 16.0, 1.0, 255.0, 0 },
+    { "VOT_DISCRETE_PERSIST", (double)(VOT_DISCRETE_PERSIST), 160.0, 1.0, 255.0, 0 },
+    { "VOT_THR_RATE", (double)(VOT_THR_RATE), 0.05999999865889549, 0.0, 1.0e308, 1 },
+    { "VOT_THR_ACCEL", (double)(VOT_THR_ACCEL), 2.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_ATT", (double)(VOT_THR_ATT), 0.05999999865889549, 0.0, 1.0e308, 1 },
+    { "VOT_THR_HDG", (double)(VOT_THR_HDG), 0.10000000149011612, 0.0, 1.0e308, 1 },
+    { "VOT_THR_IAS", (double)(VOT_THR_IAS), 4.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_BARO_ALT", (double)(VOT_THR_BARO_ALT), 20.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_BARO_RATE", (double)(VOT_THR_BARO_RATE), 2.5, 0.0, 1.0e308, 1 },
+    { "VOT_THR_RADALT", (double)(VOT_THR_RADALT), 4.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_GNSS_POS", (double)(VOT_THR_GNSS_POS), 20.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_GNSS_VEL", (double)(VOT_THR_GNSS_VEL), 1.5, 0.0, 1.0e308, 1 },
+    { "VOT_THR_INCEPT", (double)(VOT_THR_INCEPT), 0.07999999821186066, 0.0, 2.0, 1 },
+    { "VOT_THR_NR", (double)(VOT_THR_NR), 3.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_N1", (double)(VOT_THR_N1), 4.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_TOT", (double)(VOT_THR_TOT), 40.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_TORQUE", (double)(VOT_THR_TORQUE), 6.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_OIL", (double)(VOT_THR_OIL), 1.5, 0.0, 1.0e308, 1 },
+    { "VOT_THR_LVDT", (double)(VOT_THR_LVDT), 0.07999999821186066, 0.0, 2.0, 1 },
+    { "VOT_THR_HYD", (double)(VOT_THR_HYD), 20.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_BUS", (double)(VOT_THR_BUS), 2.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_SEL_HDG", (double)(VOT_THR_SEL_HDG), 0.03500000014901161, 0.0, 1.0e308, 1 },
+    { "VOT_THR_SEL_ALT", (double)(VOT_THR_SEL_ALT), 5.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_SEL_SPD", (double)(VOT_THR_SEL_SPD), 1.0, 0.0, 1.0e308, 1 },
+    { "VOT_THR_SEL_WP", (double)(VOT_THR_SEL_WP), 5.0, 0.0, 1.0e308, 1 },
+    { "VOT_CCDL_STALE_LIMIT", (double)(VOT_CCDL_STALE_LIMIT), 5.0, 1.0, 65535.0, 0 },
+    { "VOT_OUTPUT_THRESHOLD", (double)(VOT_OUTPUT_THRESHOLD), 0.05999999865889549, 0.0, 2.0, 1 },
+    { "VOT_OUTPUT_PERSIST", (double)(VOT_OUTPUT_PERSIST), 8.0, 1.0, 255.0, 0 },
+    { "VOT_COMPARE_MIN", (double)(VOT_COMPARE_MIN), 2.0, 2.0, 3.0, 0 },
+    { "VOT_BALLOTS_OUT", (double)(VOT_BALLOTS_OUT), 2.0, 2.0, 2.0, 0 },
+    { "VOT_WRAP_THRESHOLD", (double)(VOT_WRAP_THRESHOLD), 0.05000000074505806, 0.0, 2.0, 1 },
+    { "VOT_WRAP_PERSIST", (double)(VOT_WRAP_PERSIST), 5.0, 1.0, 255.0, 0 },
+    { "VOT_REENGAGE_FRAMES", (double)(VOT_REENGAGE_FRAMES), 160.0, 1.0, 65535.0, 0 },
+    { "VOT_EQUALIZE_MIN", (double)(VOT_EQUALIZE_MIN), 2.0, 2.0, 3.0, 0 },
     { "BP_BITS_PER_BYTE", (double)(BP_BITS_PER_BYTE), 8.0, 0.0, 4294967295.0, 0 },
     { "BP_BYTE_MASK", (double)(BP_BYTE_MASK), 255.0, 0.0, 4294967295.0, 0 },
     { "BP_BYTE_MSB", (double)(BP_BYTE_MSB), 128.0, 0.0, 4294967295.0, 0 },
@@ -2201,6 +2244,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2144u
+#define PRM_ROWS 2186u
 
 #endif /* PARAMS_TABLE_H */

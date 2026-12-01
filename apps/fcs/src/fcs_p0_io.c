@@ -6,21 +6,11 @@
 #include <string.h>
 
 #include "fcs_ccdl.h"
+#include "fcs_claw_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
-
-/** Consecutive stale frames before a CCDL link is declared down (30 ms, 5 frames). */
-#define CCDL_STALE_LIMIT FCS_FRAMES(30u)
-/** Servo command difference from the vote that counts as a miscompare. */
-#define OUTPUT_THRESHOLD 0.06f
-/** Consecutive miscompare frames before a lane is voted out (50 ms, 8 frames). */
-#define OUTPUT_PERSIST FCS_FRAMES(50u)
-/** Output wrap-around difference that counts as a fault. */
-#define WRAP_THRESHOLD 0.05f
-/** Consecutive wrap-around fault frames before the lane disengages (30 ms, 5 frames). */
-#define WRAP_PERSIST FCS_FRAMES(30u)
-/** Frames of agreement needed to re-engage after a reset. */
-#define REENGAGE_FRAMES FCS_FRAMES(1000u)
+#include "fcs_util_params.h"
+#include "fcs_vote_params.h"
 
 /**
  * @brief Initialise partition P0.
@@ -134,11 +124,11 @@ void fcs_proc_input(void *arg)
     m->maint_sw = ck.maint_switch ? 1u : 0u;
     m->direct_sw = ck.direct_law ? 1u : 0u;
     m->buttons = ck.buttons;
-    m->sel[0] = ck.sel_hdg;
-    m->sel[1] = ck.sel_alt;
-    m->sel[2] = ck.sel_spd;
-    m->sel[3] = ck.wp_n;
-    m->sel[4] = ck.wp_e;
+    m->sel[VOT_SEL(IN_SEL_HDG)] = ck.sel_hdg;
+    m->sel[VOT_SEL(IN_SEL_ALT)] = ck.sel_alt;
+    m->sel[VOT_SEL(IN_SEL_SPD)] = ck.sel_spd;
+    m->sel[VOT_SEL(IN_SEL_WPN)] = ck.wp_n;
+    m->sel[VOT_SEL(IN_SEL_WPE)] = ck.wp_e;
     m->route_id = p0->fms.own_id;
     m->route_crc = p0->fms.own_crc;
     m->route_stat = p0->fms.own_stat;
@@ -155,14 +145,13 @@ void fcs_proc_input(void *arg)
 /**
  * @brief Receive another lane's message on a CCDL channel and check it.
  *
- * @llr LLR-FCS-CCD-001 A CCDL message shall be accepted as fresh only when the HAL returns it,
- *      it passes the checks of the channel's decoder (fcs_ccdl_sens_decode or
- *      fcs_ccdl_cmd_decode: length, CRC-32, layout version, type and sending lane), and its
- *      counter differs from the last accepted one and is later than it (less than
- *      FCS_CCDL_SEQ_HALF ahead, modulo 2^32). Once the link's stale count has reached
- *      CCDL_STALE_LIMIT, any counter that differs from the last accepted one shall be accepted, so
- *      that a restarted lane is taken back. Only an accepted message shall replace the lane's
- *      stored message.
+ * @llr LLR-FCS-CCD-001 A CCDL message shall be accepted as fresh only when the HAL returns it, it
+ *      passes the checks of the channel's decoder (fcs_ccdl_sens_decode or fcs_ccdl_cmd_decode:
+ *      length, CRC-32, layout version, type and sending lane), and its counter differs from the
+ *      last accepted one and is later than it (less than FCS_CCDL_SEQ_HALF ahead, modulo 2^32).
+ *      Once the link's stale count has reached VOT_CCDL_STALE_LIMIT, any counter that differs from
+ *      the last accepted one shall be accepted, so that a restarted lane is taken back. Only an
+ *      accepted message shall replace the lane's stored message.
  * @llr LLR-FCS-CCD-002 Each rejected frame shall add one to the link's stale count (saturating)
  *      and each accepted frame shall reset it.
  * @llr LLR-FCS-CCD-004 A message failing a decoder check shall set the bit (1 << result) of that
@@ -191,7 +180,7 @@ static azos_bool ccdl_receive(fcs_lane_t *l, azos_u8 from, azos_u8 ch)
         seq = sens ? sm.seq : cm.seq;
         if (res == FCS_CCDL_OK) {
             azos_u32 ahead = seq - *last;
-            if ((ahead != 0u) && ((ahead < FCS_CCDL_SEQ_HALF) || (*stale >= CCDL_STALE_LIMIT))) {
+            if ((ahead != 0u) && ((ahead < FCS_CCDL_SEQ_HALF) || (*stale >= VOT_CCDL_STALE_LIMIT))) {
                 ok = AZOS_TRUE;
                 *last = seq;
                 if (sens) {
@@ -341,12 +330,12 @@ static azos_bool rotor_stopped_phase(fcs_phase_t ph)
  * @brief Cross-lane monitoring of the commands and CCDL links.
  *
  * @llr LLR-FCS-MON-001 A CCDL link shall be healthy while both its stale counts are below
- *      CCDL_STALE_LIMIT (30 ms, 5 frames); this lane's own link is always healthy.
+ *      VOT_CCDL_STALE_LIMIT (30 ms, 5 frames); this lane's own link is always healthy.
  * @llr LLR-FCS-MON-002 When at least two commands took part in the vote, a lane whose command
- *      differs from the vote by more than OUTPUT_THRESHOLD (0.06) on any servo for
- *      OUTPUT_PERSIST (50 ms, 8) consecutive frames shall be voted failed by this lane; so shall a
- *      lane whose link is unhealthy. Command miscompares shall not be counted while this lane
- *      or the compared lane is in a rotor-stopped phase (rigging and IBIT).
+ *      differs from the vote by more than VOT_OUTPUT_THRESHOLD (0.06) on any servo for
+ *      VOT_OUTPUT_PERSIST (50 ms, 8) consecutive frames shall be voted failed by this lane; so
+ *      shall a lane whose link is unhealthy. Command miscompares shall not be counted while this
+ *      lane or the compared lane is in a rotor-stopped phase (rigging and IBIT).
  * @llr LLR-FCS-MON-003 A lane shall be voted out when the two other lanes (this lane's own
  *      ballot included, other ballots from fresh messages) vote it failed; a voted-out lane
  *      stays out until an FCC reset.
@@ -367,8 +356,8 @@ static void monitor_lanes(fcs_lane_t *l, const azos_bool use[HAL_LANES])
     }
     p0->ccdl_ok = 0u;
     for (j = 0u; j < HAL_LANES; j++) {
-        azos_bool link = (j == l->lane) ||
-                    ((p0->sens_stale[j] < CCDL_STALE_LIMIT) && (p0->cmd_stale[j] < CCDL_STALE_LIMIT));
+        azos_bool link = (j == l->lane) || ((p0->sens_stale[j] < VOT_CCDL_STALE_LIMIT) &&
+                                            (p0->cmd_stale[j] < VOT_CCDL_STALE_LIMIT));
         azos_f32 worst = 0.0f;
         if (l->simplex && (j != l->lane)) {
             link = false;
@@ -383,16 +372,16 @@ static void monitor_lanes(fcs_lane_t *l, const azos_bool use[HAL_LANES])
             }
         }
         p0->miscompare[j] = p0->cmd_fresh[j] ? worst : 0.0f;
-        if (use[j] && (n_use >= 2u) && (worst > OUTPUT_THRESHOLD) &&
+        if (use[j] && (n_use >= VOT_COMPARE_MIN) && (worst > VOT_OUTPUT_THRESHOLD) &&
             !rotor_stopped_phase(p0->phase) && !rotor_stopped_phase((fcs_phase_t)p0->rx_cmd[j].phase)) {
-            if (p0->lane_miscount[j] < 255u) {
+            if (p0->lane_miscount[j] < AZOS_U8_MAX) {
                 p0->lane_miscount[j]++;
             }
         } else {
             p0->lane_miscount[j] = 0u;
         }
         if ((j != l->lane) && (!l->simplex) &&
-            ((p0->lane_miscount[j] >= OUTPUT_PERSIST) || !link)) {
+            ((p0->lane_miscount[j] >= VOT_OUTPUT_PERSIST) || !link)) {
             p0->vote_out = (azos_u8)(p0->vote_out | (1u << j));
         }
     }
@@ -406,7 +395,7 @@ static void monitor_lanes(fcs_lane_t *l, const azos_bool use[HAL_LANES])
                 votes++;
             }
         }
-        if (votes >= 2u) {
+        if (votes >= VOT_BALLOTS_OUT) {
             p0->voted_out = (azos_u8)(p0->voted_out | (1u << j));
         }
     }
@@ -423,8 +412,8 @@ static void monitor_lanes(fcs_lane_t *l, const azos_bool use[HAL_LANES])
  *      output wrap-around fault is set.
  * @llr LLR-FCS-ENG-003 The lane shall be engaged only when its state is OPERATE, the power-up
  *      BIT passed, no self-detected fault is latched, the IBIT engage test is not active and,
- *      after a reset or start, its command has agreed with the vote (within OUTPUT_THRESHOLD)
- *      for REENGAGE_FRAMES (1 s, 160) frames or no other lane is engaged.
+ *      after a reset or start, its command has agreed with the vote (within VOT_OUTPUT_THRESHOLD)
+ *      for VOT_REENGAGE_FRAMES (1 s, 160) frames or no other lane is engaged.
  * @llr LLR-FCS-ENG-004 A latched self-detected fault shall set the lane state to FAILED; an
  *      FCC reset with the power-up BIT passed shall set it back to OPERATE. A lane in PBIT shall
  *      change to OPERATE when the power-up BIT passes and to FAILED when it fails.
@@ -449,7 +438,7 @@ static void decide_engage(fcs_lane_t *l)
             p0->state = LS_OPERATE;
         }
     }
-    if ((p0->lane_miscount[l->lane] >= OUTPUT_PERSIST) || ((p0->voted_out & me) != 0u) ||
+    if ((p0->lane_miscount[l->lane] >= VOT_OUTPUT_PERSIST) || ((p0->voted_out & me) != 0u) ||
         p0->wrap_fault) {
         p0->own_fault = true;
     }
@@ -464,8 +453,8 @@ static void decide_engage(fcs_lane_t *l)
         /* no change */
     }
 
-    if (p0->miscompare[l->lane] <= OUTPUT_THRESHOLD) {
-        if (p0->agree_count < 0xFFFFu) {
+    if (p0->miscompare[l->lane] <= VOT_OUTPUT_THRESHOLD) {
+        if (p0->agree_count < AZOS_U16_MAX) {
             p0->agree_count++;
         }
     } else {
@@ -473,16 +462,16 @@ static void decide_engage(fcs_lane_t *l)
     }
     p0->engaged = (p0->state == LS_OPERATE) && (p0->health.pbit == (azos_u8)BIT_PASS) &&
                   !p0->own_fault && !p0->health.force_disengage &&
-                  ((p0->engaged || (p0->agree_count >= REENGAGE_FRAMES)) || !others_engaged);
+                  ((p0->engaged || (p0->agree_count >= VOT_REENGAGE_FRAMES)) || !others_engaged);
 }
 
 /**
  * @brief Check this lane's output stage by reading back its drive.
  *
- * @llr LLR-FCS-WRP-001 While engaged, the lane shall compare each servo drive read back
- *      through the HAL with the command it sent in the previous frame; a difference above
- *      WRAP_THRESHOLD (0.05) for WRAP_PERSIST (30 ms, 5) consecutive frames on any servo shall
- *      set the wrap-around fault.
+ * @llr LLR-FCS-WRP-001 While engaged, the lane shall compare each servo drive read back through the
+ *      HAL with the command it sent in the previous frame; a difference above VOT_WRAP_THRESHOLD
+ *      (0.05) for VOT_WRAP_PERSIST (30 ms, 5) consecutive frames on any servo shall set the
+ *      wrap-around fault.
  * @trace HLR-FCS-016
  */
 static void check_wrap(fcs_lane_t *l)
@@ -492,11 +481,11 @@ static void check_wrap(fcs_lane_t *l)
     azos_u8 a;
     if (p0->engaged && (l->hal->ops->act_fb_read(l->hal->ctx, &fb) == HAL_OK)) {
         for (a = 0u; a < HAL_ACTS; a++) {
-            if (fcs_absf(fb.wrap[a] - p0->last_cmd[a]) > WRAP_THRESHOLD) {
-                if (p0->wrap_count[a] < 255u) {
+            if (fcs_absf(fb.wrap[a] - p0->last_cmd[a]) > VOT_WRAP_THRESHOLD) {
+                if (p0->wrap_count[a] < AZOS_U8_MAX) {
                     p0->wrap_count[a]++;
                 }
-                if (p0->wrap_count[a] >= WRAP_PERSIST) {
+                if (p0->wrap_count[a] >= VOT_WRAP_PERSIST) {
                     p0->wrap_fault = true;
                 }
             } else {
@@ -577,7 +566,7 @@ static void publish(fcs_lane_t *l)
         s.lane_states[j] = p0->cmd_fresh[j] ? p0->rx_cmd[j].state : (azos_u8)LS_OFF;
     }
     s.own_wrap_fault = p0->wrap_fault;
-    s.own_miscompare = (p0->lane_miscount[l->lane] >= OUTPUT_PERSIST);
+    s.own_miscompare = (p0->lane_miscount[l->lane] >= VOT_OUTPUT_PERSIST);
     for (i = 0u; i < HAL_ACTS; i++) {
         s.act_err[i] = p0->v.act_pos[i] - p0->servo_voted[i];
         s.act_pos[i] = p0->v.act_pos[i];
@@ -625,7 +614,7 @@ static void publish(fcs_lane_t *l)
     t.vx_cmd = p0->guid.vx_cmd;
     t.vy_cmd = p0->guid.vy_cmd;
     t.alt_ref = p0->guid.alt_ref;
-    for (i = 0u; i < 4u; i++) {
+    for (i = 0u; i < CLAW_AXES; i++) {
         t.axis[i] = p0->claw_out.axis[i];
     }
     for (i = 0u; i < HAL_ACTS; i++) {
@@ -637,7 +626,7 @@ static void publish(fcs_lane_t *l)
     for (j = 0u; j < HAL_LANES; j++) {
         t.miscompare[j] = p0->miscompare[j];
     }
-    for (i = 0u; i < 5u; i++) {
+    for (i = 0u; i < FCS_CCDL_SEL_N; i++) {
         t.sel[i] = p0->v.sel[i];
     }
     for (i = 0u; i < (azos_u8)SG_COUNT; i++) {
@@ -660,12 +649,15 @@ static void publish(fcs_lane_t *l)
 static void track_servos(fcs_p0_t *p0)
 {
     const azos_f32 *s = p0->v.act_pos;
-    azos_f32 z0 = 0.5f * (s[HAL_ACT_LEFT] + s[HAL_ACT_RIGHT]);
-    azos_f32 coll = fcs_clamp(((z0 / 0.6f) + 1.0f) * 0.5f, 0.0f, 1.0f);
-    azos_f32 integ[4];
-    integ[INT_PITCH] = -fcs_clamp((z0 - s[HAL_ACT_FWD]) / 0.4f, -1.0f, 1.0f);
-    integ[INT_ROLL] = fcs_clamp((s[HAL_ACT_LEFT] - s[HAL_ACT_RIGHT]) / 0.8f, -1.0f, 1.0f);
-    integ[INT_YAW] = fcs_clamp(s[HAL_ACT_TAIL] + (0.6f * (coll - 0.5f)), -1.0f, 1.0f);
+    azos_f32 z0 = UTL_HALF * (s[HAL_ACT_LEFT] + s[HAL_ACT_RIGHT]);
+    azos_f32 coll = fcs_clamp(((z0 / CLAW_MIX_COLL) + 1.0f) / CLAW_COLL_SCALE, 0.0f, 1.0f);
+    azos_f32 integ[CLAW_INTEGRATORS];
+    integ[INT_PITCH] = -fcs_clamp((z0 - s[HAL_ACT_FWD]) / CLAW_MIX_CYC, -1.0f, 1.0f);
+    /* left minus right is the lateral axis times the cyclic travel of both servos */
+    integ[INT_ROLL] =
+        fcs_clamp((s[HAL_ACT_LEFT] - s[HAL_ACT_RIGHT]) / (CLAW_MIX_CYC + CLAW_MIX_CYC), -1.0f, 1.0f);
+    integ[INT_YAW] =
+        fcs_clamp(s[HAL_ACT_TAIL] + (CLAW_KPED_FF * (coll - CLAW_COLL_MID)), -1.0f, 1.0f);
     integ[INT_HEAVE] = coll;
     p0->claw->equalize(p0->claw_state, integ);
 }
@@ -698,7 +690,7 @@ static void equalize_guidance(fcs_lane_t *l, const azos_bool use[HAL_LANES])
         }
         g[k] = fcs_vote_value(col, use, (k == (azos_u8)GEQ_PSI_REF), &n);
     }
-    if (n >= 2u) {
+    if (n >= VOT_EQUALIZE_MIN) {
         p0->vx_int = g[GEQ_VX_INT];
         p0->vy_int = g[GEQ_VY_INT];
         p0->guid.vx_cmd = g[GEQ_VX_CMD];
@@ -771,17 +763,17 @@ void fcs_proc_output(void *arg)
     fcs_cue_output(l, use);
 
     {
-        azos_f32 integ[4];
+        azos_f32 integ[CLAW_INTEGRATORS];
         azos_u8 k;
         azos_u8 n = 0u;
-        for (k = 0u; k < 4u; k++) {
+        for (k = 0u; k < CLAW_INTEGRATORS; k++) {
             azos_f32 col[HAL_LANES];
             for (j = 0u; j < HAL_LANES; j++) {
                 col[j] = p0->rx_cmd[j].integ[k];
             }
             integ[k] = fcs_vote_value(col, use, false, &n);
         }
-        if (n >= 2u) {
+        if (n >= VOT_EQUALIZE_MIN) {
             p0->claw->equalize(p0->claw_state, integ);
             if (!p0->engaged) {
                 equalize_guidance(l, use);
