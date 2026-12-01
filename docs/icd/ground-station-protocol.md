@@ -286,7 +286,8 @@ tracks it after every step; counts are since the simulator started.
    "pbit":{"v":"PASS","step":"DONE","fault":0,"runs":1,"fails":0,"t":0.843},
    "ibit":{"v":"IDLE","step":"PRESSURE","progress":0,"runs":0,"fails":0,"t":null},
    "cbit":{"runs":24800,"t":312.533},
-   "faults":[{"code":200,"detail":34,"active":true,"logged":true,"n":1,"t":267.629}],
+   "faults":[{"code":200,"detail":34,"active":true,"logged":true,"n":1,"t":267.629,
+     "occ":1,"last_frame":53420,"last_s":267.100}],
    "bus":[{"test":4,"code":"0x0706","name":"CBIT CAN bus-off","t_us":311700000,"detail":256}],
    "kernel":[{"test":7,"code":71,"ram":0,"nvm":1,"t_us":181250000,"detail":1}]}],
  "mce":[{"act":"fwd","ch":[{"state":"ENGAGED","powered":true,"bits":0,"fails":0,"t_fail":null,"t_run":312.500}]}]}
@@ -306,7 +307,12 @@ tracks it after every step; counts are since the simulator started.
 - `faults`: every FCS fault (16-bit code and detail, as in the maintenance fault log) seen since the
   simulator started. `active`: now; `logged`: queued for the lane's NVM fault log in this boot;
   `n`: activations seen; `t`: the last one. A fault set and cleared within one frame counts once,
-  when it is first logged.
+  when it is first logged. `occ`, `last_frame`, `last_s`: the flight software's own count and
+  time while the fault is in its P2 fault table (`fcs_fault_entry_t`: detections since P2
+  started, each re-detection after a clear counted; the P2 frame of the last one, and that frame
+  in seconds of P2 uptime), the `COUNT` and `LAST T+` of `maint <lane> status`; `null` when the
+  lane is not running or the fault is not in the table. The BIT tab shows `occ` and `last_s`
+  when known, else `n`.
 - `bus`: the newest records of the lane's bus driver fault log that come from a CBIT test (at
   most 8, newest first): `test` (the `bus_cbit` test `id`), `code`, `name`, `t_us`, `detail`.
 - `kernel`: for each AZOS CBIT test (`test` as in `os_config.cbit`) whose fault (`code`,
