@@ -99,7 +99,9 @@ typedef struct {
     /* settings */
     ig_geo_origin_t origin;             /**< Geodetic origin of north and east. */
     bool geo_followed;                  /**< geo_lat/lon/elev hold the world's geo origin last adopted. */
-    double geo_lat, geo_lon, geo_elev;  /**< World geo origin last adopted, deg, deg, m MSL. */
+    double geo_lat;                     /**< Latitude of the world geo origin last adopted, deg. */
+    double geo_lon;                     /**< Longitude of the world geo origin last adopted, deg. */
+    double geo_elev;                    /**< Elevation of the world geo origin last adopted, m MSL. */
     bool geoid_known;                   /**< geoid_m holds the geoid separation at the origin. */
     double geoid_m;                     /**< Geoid above the ellipsoid at the origin, m. */
     ig_view_mode_t view;

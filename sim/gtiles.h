@@ -40,10 +40,10 @@ typedef struct {
 
 /** The usage file in memory, most recent entry first. */
 typedef struct {
-    gtiles_entry_t days[GTILES_KEEP_DAYS];
-    int n_days;
-    gtiles_entry_t months[GTILES_KEEP_MONTHS];
-    int n_months;
+    gtiles_entry_t days[GTILES_KEEP_DAYS];     /**< UTC days. */
+    int n_days;                                /**< Days used. */
+    gtiles_entry_t months[GTILES_KEEP_MONTHS]; /**< UTC months. */
+    int n_months;                              /**< Months used. */
 } gtiles_usage_t;
 
 /** Caps from local_config.json. */

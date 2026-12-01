@@ -11,6 +11,5 @@
 #define BIT_FCS_CODES 256u        /**< FCS fault codes (8 bits) looked up for the name catalogue. */
 #define BIT_STATUS_MAX 49152u     /**< Bytes of the "bit" object of the status message. */
 #define BIT_CONFIG_MAX 12288u     /**< Bytes of the {"type":"bit_config"} message. */
-#define BIT_WORD_BITS 32u         /**< Bits of an MCE BIT word. */
 
 #endif /* SIM_BIT_PARAMS_H */
