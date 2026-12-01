@@ -1364,9 +1364,9 @@ static const prm_row_t k_param_rows[] = {
     { "DP_MON_TEXT", (double)(DP_MON_TEXT), 48.0, 0.0, 4294967295.0, 0 },
     { "DP_JSON_CAP", (double)(DP_JSON_CAP), 262144.0, 0.0, 4294967295.0, 0 },
     { "DP_HASH_MUL", (double)(DP_HASH_MUL), 2654435761.0, 0.0, 4294967295.0, 0 },
-    { "DT_ISA_T0_K", (double)(DT_ISA_T0_K), 288.15, -1.0e308, 1.0e308, 2 },
-    { "DT_C_TO_K", (double)(DT_C_TO_K), 273.15, -1.0e308, 1.0e308, 2 },
-    { "DT_MASS_REF_KG", (double)(DT_MASS_REF_KG), 2700.0, -1.0e308, 1.0e308, 2 },
+    { "DT_ISA_T0_K", (double)(DT_ISA_T0_K), 288.15, 288.15, 288.15, 2 },
+    { "DT_C_TO_K", (double)(DT_C_TO_K), 273.15, 273.15, 273.15, 2 },
+    { "DT_MASS_REF_KG", (double)(DT_MASS_REF_KG), 2700.0, 2700.0, 2700.0, 2 },
     { "DT_FUEL_DEFAULT_KG", (double)(DT_FUEL_DEFAULT_KG), 560.0, -1.0e308, 1.0e308, 2 },
     { "DT_ZFM_KG", (double)(DT_ZFM_KG), 2140.0, -1.0e308, 1.0e308, 2 },
     { "DT_MAIN_CAP_KG", (double)(DT_MAIN_CAP_KG), 500.0, -1.0e308, 1.0e308, 2 },
@@ -1388,7 +1388,7 @@ static const prm_row_t k_param_rows[] = {
     { "DT_FUEL_PRESS_TAU_S", (double)(DT_FUEL_PRESS_TAU_S), 0.3, -1.0e308, 1.0e308, 2 },
     { "DT_STARVE_DELAY_S", (double)(DT_STARVE_DELAY_S), 3.0, -1.0e308, 1.0e308, 2 },
     { "DT_NR_MAX_FRAC", (double)(DT_NR_MAX_FRAC), 1.2, -1.0e308, 1.0e308, 2 },
-    { "DT_OMEGA0", (double)(DT_OMEGA0), 41.5, -1.0e308, 1.0e308, 2 },
+    { "DT_OMEGA0", (double)(DT_OMEGA0), 41.5, 41.5, 41.5, 2 },
     { "DT_PT_INERTIA", (double)(DT_PT_INERTIA), 25.0, -1.0e308, 1.0e308, 2 },
     { "DT_PT_DRAG_W", (double)(DT_PT_DRAG_W), 6000.0, -1.0e308, 1.0e308, 2 },
     { "DT_N2_MAX", (double)(DT_N2_MAX), 160.0, -1.0e308, 1.0e308, 2 },
@@ -1432,7 +1432,7 @@ static const prm_row_t k_param_rows[] = {
     { "DT_TGB_T_TAU_S", (double)(DT_TGB_T_TAU_S), 300.0, -1.0e308, 1.0e308, 2 },
     { "DT_TGB_T_DISTRESS", (double)(DT_TGB_T_DISTRESS), 90.0, -1.0e308, 1.0e308, 2 },
     { "DT_TGB_CHIP_FAIL_S", (double)(DT_TGB_CHIP_FAIL_S), 1200.0, -1.0e308, 1.0e308, 2 },
-    { "DT_P_MCP_W", (double)(DT_P_MCP_W), 450000.0, -1.0e308, 1.0e308, 2 },
+    { "DT_P_MCP_W", (double)(DT_P_MCP_W), 450000.0, 450000.0, 450000.0, 2 },
     { "DT_VIB_1R_BASE", (double)(DT_VIB_1R_BASE), 0.08, -1.0e308, 1.0e308, 2 },
     { "DT_VIB_1R_SPEED", (double)(DT_VIB_1R_SPEED), 0.05, -1.0e308, 1.0e308, 2 },
     { "DT_VIB_1R_FAULT", (double)(DT_VIB_1R_FAULT), 0.6, -1.0e308, 1.0e308, 2 },
@@ -1457,6 +1457,12 @@ static const prm_row_t k_param_rows[] = {
     { "DT_SN_QTY", (double)(DT_SN_QTY), 0.3, -1.0e308, 1.0e308, 2 },
     { "DT_SB_QTY", (double)(DT_SB_QTY), 0.01, -1.0e308, 1.0e308, 2 },
     { "DT_RNG_SEED", (double)(DT_RNG_SEED), 1592594996.0, 0.0, 4294967295.0, 0 },
+    { "DT_NR_TURNING", (double)(DT_NR_TURNING), 50.0, 10.0, 100.0, 2 },
+    { "DT_NR_STOPPED", (double)(DT_NR_STOPPED), 10.0, 0.0, 50.0, 2 },
+    { "DT_PT_OMEGA_MIN_FRAC", (double)(DT_PT_OMEGA_MIN_FRAC), 0.05, 0.01, 0.5, 2 },
+    { "DT_SUPPLY_TANKS", (double)(DT_SUPPLY_TANKS), 2.0, 2.0, 2.0, 0 },
+    { "DT_INJ_TEXT", (double)(DT_INJ_TEXT), 40.0, 16.0, 256.0, 0 },
+    { "DT_INJ_MAX", (double)(DT_INJ_MAX), 32.0, 8.0, 256.0, 0 },
     { "GTILES_FORMAT_VERSION", (double)(GTILES_FORMAT_VERSION), 1.0, -2147483648.0, 2147483647.0, 0 },
     { "GTILES_KEEP_DAYS", (double)(GTILES_KEEP_DAYS), 62.0, -2147483648.0, 2147483647.0, 0 },
     { "GTILES_KEEP_MONTHS", (double)(GTILES_KEEP_MONTHS), 24.0, -2147483648.0, 2147483647.0, 0 },
@@ -2362,6 +2368,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2308u
+#define PRM_ROWS 2314u
 
 #endif /* PARAMS_TABLE_H */
