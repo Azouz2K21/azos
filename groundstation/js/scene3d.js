@@ -39,6 +39,27 @@ const TOWER = 3;
 const UP = new THREE.Vector3(0, 1, 0);
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 
+// Post-processing: replaces non-finite samples (NaN, Inf) with black before the bloom. A single
+// one (the satellite ground gives a few at distant tile edges with MSAA) is invisible in the
+// picture but the bloom blur spreads it over most of the screen.
+const FINITE_SHADER = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: [
+    'varying vec2 vUv;',
+    'void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  ].join('\n'),
+  fragmentShader: [
+    'uniform sampler2D tDiffuse;',
+    'varying vec2 vUv;',
+    'void main() {',
+    '  vec4 c = texture2D(tDiffuse, vUv);',
+    // exponent bits all ones = NaN or Inf (isnan() is optimised away by some shader compilers)
+    '  bvec4 bad = equal(floatBitsToUint(c) & 0x7f800000u, uvec4(0x7f800000u));',
+    '  gl_FragColor = any(bad) ? vec4(0.0, 0.0, 0.0, 1.0) : c;',
+    '}',
+  ].join('\n'),
+};
+
 function lerpAngle(a, b, f) {
   const d = ((((b - a) % 360) + 540) % 360) - 180;
   return a + d * f;
@@ -326,7 +347,7 @@ export class Scene3D {
     this.postLoading = true;
     try {
       const base = '../vendor/three-addons/postprocessing/';
-      const [EC, RP, OP, BL] = await Promise.all(['EffectComposer.js', 'RenderPass.js', 'OutputPass.js', 'UnrealBloomPass.js']
+      const [EC, RP, SP, OP, BL] = await Promise.all(['EffectComposer.js', 'RenderPass.js', 'ShaderPass.js', 'OutputPass.js', 'UnrealBloomPass.js']
         .map((f) => import(base + f)));
       if (!this.q.post || this.composer) return;
       const r = this.renderer;
@@ -340,6 +361,7 @@ export class Scene3D {
       // (no screen-space ambient occlusion: three.js GTAO reads a perspective depth buffer, and this
       // renderer has a logarithmic one, which darkens the whole frame)
       const B = POST.BLOOM;
+      if (this.q.bloom) comp.addPass(new SP.ShaderPass(FINITE_SHADER));
       if (this.q.bloom) comp.addPass(new BL.UnrealBloomPass(new THREE.Vector2(w, h), B.STRENGTH, B.RADIUS, B.THRESHOLD / this.renderer.toneMappingExposure));
       comp.addPass(new OP.OutputPass());
       this.composer = comp;
