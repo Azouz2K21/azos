@@ -29,6 +29,8 @@ jobs:
         run: make test
       - name: Requirements trace check
         run: python tools/trace.py --check
+      - name: Coding rules (types, constants, fault reporting)
+        run: python tools/check_rules.py --check
 
   linux:
     name: build and test (Ubuntu on WSL, gcc 13)
@@ -53,4 +55,5 @@ jobs:
             make -j8 all
             make test
             python3 tools/trace.py --check
+            python3 tools/check_rules.py --check
           "
