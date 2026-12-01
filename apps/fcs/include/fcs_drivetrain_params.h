@@ -109,10 +109,11 @@
 #define FCS_DRV_N2_TOP 108.0f
 
 /**
- * Gain of the N2 topping loop, fuel demand per % of N2 above FCS_DRV_N2_TOP.
+ * Gain of the N2 topping loop, fuel demand per % of N2 above FCS_DRV_N2_TOP, 1/%.
  *
- * Design choice (twice the 0.004 per % gain of the N1 topping loop of fcs_engine.c). Source:
- * design: Design choice. Status: assumed.
+ * The fuel gain per % of the N1 topping loop of fcs_engine.c (FCS_ENG_K_LIM x
+ * FCS_ENG_LIM_N1_SCALE). Valid range 0 .. 1 1/%. Source: design: docs/design/control-law-design.md
+ * section 6.4. Status: imported.
  */
 #define FCS_DRV_K_N2_TOP 0.008f
 
@@ -325,24 +326,24 @@
 #define FCS_DRV_LEAK_KGH 60.0f
 
 /**
- * Seconds per hour.
+ * Seconds per hour, s/h.
  *
- * unit conversion. Source: definition. Status: assumed.
+ * Unit conversion. Valid range 3600 .. 3600 s/h. Source: definition. Status: imported.
  */
 #define FCS_DRV_S_PER_H 3600.0f
 
 /**
- * Seconds per minute.
+ * Seconds per minute, s/min.
  *
- * unit conversion. Source: definition. Status: assumed.
+ * Unit conversion. Valid range 60 .. 60 s/min. Source: definition. Status: imported.
  */
 #define FCS_DRV_S_PER_MIN 60.0f
 
 /**
  * Largest fuel demand: the N2 topping loop gives this when it does not limit, 0..1.
  *
- * Source: the fuel demand range of hal_engine_cmd_t. Source: analysis: Largest fuel demand: the N2
- * topping loop gives this when it does. Status: assumed.
+ * Full fuel demand: the range of hal_engine_cmd_t::wf is 0..1. Valid range 1 .. 1. Source: icd:
+ * hal_engine_cmd_t::wf (hal.h). Status: imported.
  */
 #define FCS_DRV_WF_MAX 1.0f
 
@@ -350,7 +351,8 @@
  * Persistence of a detection already confirmed elsewhere (the overspeed trip, latched at full rate;
  * the leak, confirmed over several windows), ms.
  *
- * Source: assumed. Status: assumed.
+ * No further persistence: the detection is confirmed where it is made. Source: definition. Status:
+ * imported.
  */
 #define FCS_DRV_LATCHED_MS 0u
 
