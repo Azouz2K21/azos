@@ -32,6 +32,7 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_PBIT_IO", (unsigned long)(FLT_PBIT_IO), 7ul, 2, "PBIT: input/output wrap-around test failed" },
     { "fcs", "FLT_PBIT_CCDL", (unsigned long)(FLT_PBIT_CCDL), 8ul, 2, "PBIT: a CCDL partner did not answer within 3 s (recorded, not a failure)" },
     { "fcs", "FLT_PBIT_SENSORS", (unsigned long)(FLT_PBIT_SENSORS), 9ul, 2, "PBIT: one of this lane's own IMU, AHRS, inceptor, rotor-speed or servo-position sensors was not valid within 3 s" },
+    { "fcs", "FLT_FAULT_CLEARED", (unsigned long)(FLT_FAULT_CLEARED), 10ul, 0, "A fault written to the fault log since power-up is no longer detected" },
     { "fcs", "FLT_SENSOR", (unsigned long)(FLT_SENSOR), 20ul, 1, "Sensor" },
     { "fcs", "FLT_INPUT", (unsigned long)(FLT_INPUT), 21ul, 2, "Input" },
     { "fcs", "FLT_CCDL_LINK", (unsigned long)(FLT_CCDL_LINK), 30ul, 2, "CCDL link" },
@@ -270,6 +271,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 244u
+#define FAULT_ROWS 245u
 
 #endif /* FAULTS_TABLE_H */
