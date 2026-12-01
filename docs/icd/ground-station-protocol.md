@@ -70,6 +70,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
   down at 1.5 m/s^2) or `HOLD` (holding the position); `null` otherwise.
 - `lanes[].state`: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`.
 - `lanes[].health`: `OK`, `DEGRADED`, `FAILED`.
+- `injected`: the failures in place, written as the command that injected them without
+  `fault`, for example `act left bypass1`, `mce fwd A coil_open`, `mce tail C isense 5`.
 - `cas[].level`: `WARNING` (red), `CAUTION` (amber), `ADVISORY` (cyan). Sorted most severe first.
 - `cas[].new`: the warning or caution has not been acknowledged yet (it flashes).
 - `annunc`: the cockpit annunciators as the lanes drive them through the HAL (not the P3 display
@@ -288,7 +290,8 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `fault os <A\|B\|C> <trap\|cpu> [check]` | AZOS fault: an unexpected trap, or processor known-answer check `check` (1-16, default 1) forced to fail. Both are found by CBIT and end in a module reset; the record stays in the lane's NVM fault log. |
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
-| `fault act <fwd\|left\|right\|tail> <none\|jam\|slow>` | Actuator fault |
+| `fault act <fwd\|left\|right\|tail> <none\|jam\|slow\|spool\|bypass1\|bypass2>` | Actuator fault. `jam`: the ram seizes where it is; `slow`: ram rate limited to 0.15 of full stroke per second; `spool`: the primary valve slide jams (main-rotor servos only; the secondary slide takes over); `bypass1`, `bypass2`: that half's bypass valve sticks open (main-rotor servos only). `none` removes them all |
+| `fault mce <fwd\|left\|right\|tail> <A\|B\|C> <failure\|none> [value]` | Failure of one Motor Control Electronics channel (lane A, B or C drives channel A, B or C). `failure`: `coil_open` (coil or winding set open), `coil_short` (short across the coil terminals), `stuck_on` (power stage stuck on at full supply), `halt` (MCE processor stops), `bus` (MCE loses its actuator bus), `lvdt` (one secondary winding of the channel's ram LVDT opens), `isense` (bias on the control current sensor; `value` in A, default 0.5 A on the main-rotor servos and 5 A on the tail), `overtemp` (cooling lost; `value` is the heating rate in K/s, default 20). `none` removes the channel's failures; a halted MCE then restarts. A channel that has failed stays failed until `btn fcc_reset`. See docs/design/actuators-mce.md |
 | `fault tr <drive\|none>` | Tail rotor drive failure: the tail rotor stops giving thrust |
 | `fault fuel <1\|2> <pump\|xfer\|filter\|starve\|none>` | Fuel system of engine 1 or 2. `pump`: the supply-tank boost pump fails (suction feed only: FUEL n PRESS and FUEL n PUMP; flame-out above about 3000 m pressure altitude). `xfer`: the transfer pump from the main tank fails (XFER PUMP; the supply tank drains and its low-level switch closes after about 5 min in cruise). `filter`: the filter clogs (FUEL n FILTER when the impending-bypass switch closes after 30 s, bypass at 40 s). `starve`: the feed line is blocked (FUEL n PRESS, flame-out 3 s later). `none` removes all four and clears the clog |
 | `fault fuel main leak [kg_per_h]` / `fault fuel main none` | Main tank leak, 150 kg/h by default, 2000 at most (FUEL LEAK after three 15 s windows of unexplained loss) |
@@ -298,7 +301,7 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `fault freewheel <1\|2> <slip\|none>` | The freewheel unit of engine 1 or 2 slips: the power turbine runs away (ENG n OVERSPEED, the FADEC cuts the fuel at 118 % N2) |
 | `fault vib <mr\|tr> <on\|none>` | Main rotor (1/rev) or tail rotor drive shaft vibration grows (VIBRATION, after about 110 s for the tail shaft); a tail shaft left on fails after about 7 min |
 | `fault random` | One failure picked at random (engine, hydraulics, tail rotor drive, lane, sensor, actuator, fuel, oil, chip, vibration) |
-| `fault clear` | Remove every injected fault, bus faults included |
+| `fault clear` | Remove every injected fault, including the actuator and MCE failures and the bus faults |
 | `bus <bus> <lane> <fault> [value]` | Avionics bus fault (`docs/icd/avionics-buses.md` section 10). `bus`: `ahrs`, `adc`, `ra`, `gnss`, `wrap` (ARINC 429); `can`; `ccdl`; `imu`, `ain`, `mag` (SPI); `i2c`; `board`; `din`. `fault`: `ber [rate]` (1e-3), `drop [fraction]` (0.5), `babble [p]` (0.5), `stuck`, `label`, `ssm`, `sdi`, `off`, `busoff`, `crc`, `rci`, `dlc`, `echo`, `nack [fraction]` (1), `temp [deg_C]` (110), `volt [V]` (20), `current [A]` (3.5), `fram [page]` (7), `switch <1\|2>`. Each bus accepts only its own faults. `none` restores the bus. |
 | `bus clear` | Remove every bus fault |
 | `bus watch <A\|B\|C>` / `bus watch off` | Start or stop the `bus` monitor stream for one lane |
@@ -389,6 +392,32 @@ Actuators and blade pitch (truth), group `Actuators (truth)`:
 
 `sim.act_fwd`, `sim.act_left`, `sim.act_right`, `sim.act_tail` (servo position, -1 to 1),
 `sim.coll_deg`, `sim.lon_deg`, `sim.lat_deg`, `sim.tr_deg` deg, `sim.hyd1`, `sim.hyd2` bar.
+
+Actuators and Motor Control Electronics, group `Actuators (MCE)` (written below for `fwd`;
+also `left`, `right` and `tail`):
+
+- Actuator: `act.fwd.cmd` (voted servo command, -1 to 1), `act.fwd.pos` (ram position, -1 to
+  1), `act.fwd.rate` 1/s, `act.fwd.load_kn` kN (aerodynamic load on the ram), `act.fwd.ff` %
+  (force fight: half the spread of the driving channels' currents, percent of one
+  channel's rated current, simulation truth), `act.fwd.inner` (main-rotor servos: valve slide
+  position as a fraction of its stroke; tail: motor speed in rad/s), `act.fwd.dp1`
+  `act.fwd.dp2` bar (load pressure across each ram half; main-rotor servos only),
+  `act.fwd.bypass` (bit 0 and bit 1: bypass valve of half 1 and half 2 open; main-rotor servos
+  only), and from the flight software `act.fwd.eq` (equalisation added to this lane's
+  command), `act.fwd.fcs_ff` % (force fight as the lane sees it) and `act.fwd.flags`
+  (actuator findings: 1 ram jammed, 2 valve slide jammed, 4 bypass 1, 8 bypass 2, 16 no
+  channel left, 32 no hydraulic power).
+- Channel, written for channel `A` (also `B` and `C`): `act.fwd.A.state` (enum `TEST`,
+  `STANDBY`, `ENGAGED`, `FAILED`, `OFF`, `HALTED`; simulation truth), `act.fwd.A.cmd` (the
+  position command the MCE is following), `act.fwd.A.cur` A (coil current: the MCE's filtered
+  reading while its power stage drives, otherwise the true coil current),
+  `act.fwd.A.tcoil` `act.fwd.A.telec` degC (coil and electronics temperatures),
+  `act.fwd.A.bits` (the MCE's findings, HAL_MCE_BIT_* in hal/include/hal.h: 1 command
+  timeout, 2 command invalid, 4 LVDT, 8 coil open, 16 coil short, 32 power stage, 64 current
+  sensor, 128 over-temperature, 256 temperature high, 512 undervoltage, 1024 ram jam, 2048
+  secondary slide, 4096 self-test), and from the flight software `act.fwd.A.fcs` (enum `NO
+  DATA`, `TEST`, `STANDBY`, `ENGAGED`, `FAILED`, `LOST`) and `act.fwd.A.fflags` (1 status
+  lost, 2 MCE halted, 4 bus loss, 8 status invalid, 16 force fight, 32 command withheld).
 
 Flight control computer, group `FCS` (from the first engaged lane):
 

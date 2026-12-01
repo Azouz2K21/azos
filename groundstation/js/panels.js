@@ -1,10 +1,12 @@
-// Tabbed control panels along the bottom: scenarios, engines, autopilot, FCS lanes, fault
-// injection, weather/simulation, maintenance, AZOS operating system (os.js), avionics buses
-// (buses.js), game controller (controller.js), signal monitor, values table, events log and help.
+// Tabbed control panels along the bottom: scenarios, engines, autopilot, FCS lanes, actuators
+// (actuators.js), fault injection, weather/simulation, maintenance, AZOS operating system (os.js),
+// avionics buses (buses.js), game controller (controller.js), signal monitor, values table, events
+// log and help.
 // Every command string follows docs/icd/ground-station-protocol.md.
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
+import { ActuatorsPanel } from './actuators.js';
 import { BusPanel } from './buses.js';
 import { ControllerPanel } from './controller.js';
 import { DrivetrainDisplay } from './drivetrain.js';
@@ -12,7 +14,7 @@ import { OsView } from './os.js';
 import { worldCard } from './world/world_panel.js';
 
 const TABS = [
-  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
+  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['act', 'ACTUATORS'], ['fault', 'FAULTS'],
   ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['os', 'OS'], ['bus', 'BUS'], ['pad', 'CONTROLLER'],
   ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'], ['help', 'HELP'],
 ];
@@ -213,6 +215,7 @@ export class Panels {
     this._engines(this.panes.eng);
     this._autopilot(this.panes.ap);
     this._fcs(this.panes.fcs);
+    this.acts = new ActuatorsPanel(this.panes.act, store, (c) => this.send(c));
     this._faults(this.panes.fault);
     this._env(this.panes.env);
     this._maint(this.panes.maint);
@@ -360,6 +363,7 @@ export class Panels {
     if (id === 'os') this.os.show();
     else this.os.visible = false;
     this.pad.visible = id === 'pad';
+    this.acts.visible = id === 'act';
     if (id === 'sig') this.monitor.needDraw = true;
     if (id === 'val') this.values.last = 0;
     storageSet('azos.gs.tab', id);
@@ -371,6 +375,7 @@ export class Panels {
     this.voting.draw(now);
     this.bus.tick(now);
     this.dtDisp.draw(now);
+    this.acts.tick(now);
   }
 
   // ------------------------------------------------------------------ engines

@@ -150,7 +150,8 @@ that the triggers and LEDs need. The mapping, the feedback model and the setting
 
 Then break it: on the FAULTS tab inject a sensor fault in one lane, halt a lane, blow out or
 flame out an engine, give it a hot or hung start, fail a hydraulic system, starve an engine of
-fuel, fail a fuel pump, drain the main gearbox oil or put metal on a chip detector, and watch the
+fuel, fail a fuel pump, drain the main gearbox oil or put metal on a chip detector; on the
+ACTUATORS tab, fail one actuator's motor electronics channel or jam a servo; and watch the
 voting, the crew alerts, the lane panels on the FCS tab and the signal charts. New warnings and
 cautions light MASTER WARNING or MASTER CAUTION and sound an aural alert until you press the
 lamp (or **M**). The MAINT tab is the maintenance terminal (`status`,
@@ -299,6 +300,16 @@ relay; lanes A and C keep flying. The chart compares each lane's servo command w
 
 ![FCS tab: lane B failed and disengaged](docs/images/lanes.png)
 
+**Actuators.** Each servo actuator has three Motor Control Electronics (MCE) channels, one per
+lane. Each channel closes its own position and current loops and monitors itself. Here four
+failures are in at once: an open coil on FWD channel A, a stuck-open bypass valve on LEFT, a
+current-sensor bias on RIGHT channel C and a halted MCE on TAIL channel B. Each one is found and
+alerted (ACT ... DEGRADED). The failed channels are isolated, and the remaining channels hold the
+hover with under 0.5 % force fight. Design and measured detection times:
+[docs/design/actuators-mce.md](docs/design/actuators-mce.md).
+
+![ACTUATORS tab: four actuator failures, each isolated](docs/images/actuators.png)
+
 **Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
 lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
 and timeline show every process of the FLIGHT schedule at its tick, with budgets and measured
@@ -401,6 +412,12 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
   topping in the FADEC.
 - *Redundancy*: output voting, lane monitoring and 2-out-of-3 disconnect, integrator and
   guidance equalisation, re-engagement after an FCC reset.
+- *Actuators*: each lane commands its own MCE channel of each actuator over a checked actuator
+  bus, and accepts its status. The lanes share the channel records over the CCDL. Each lane
+  equalises its channel's current towards the median against force fight, and disengages a
+  channel that keeps fighting. Each channel and actuator failure has its own fault code; the
+  crew alerts are ACT ... DEGRADED and ACT ... FAIL; the actuators are checked in PBIT, IBIT
+  (one lane's channels at a time) and CBIT.
 - *Health*: PBIT, continuous BIT, initiated BIT (pressure, servo stroke, relay, memory), a
   RAM test in slack time, fault log in NVM, and crew alerts (warnings, cautions, advisories)
   with MASTER WARNING, MASTER CAUTION and aural alerts driven through the HAL, independently of
@@ -411,7 +428,11 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
 lanes on their own AZOS instances, the CCDL, relays, watchdogs, NVM files, wind and turbulence,
 the engine power turbines and freewheels, oil systems, main and tail gearboxes, the fuel
 system (main and supply tanks, transfer and boost pumps, filters, leaks) with the aircraft mass
-following the fuel burnt, and fault injection, stepped together once per AZOS tick (1.6 kHz). `azos_sitl` runs it in real
+following the fuel burnt, and fault injection, stepped together once per AZOS tick (1.6 kHz). It
+also models the actuators: three electro-hydraulic swashplate servos (dual tandem rams,
+jam-tolerant valve, three-coil direct-drive valve motor) and an electromechanical tail actuator.
+Each has three MCE channels running their own firmware: loops, monitors, self-test and watchdog.
+`azos_sitl` runs it in real
 time and serves the
 ground station (`groundstation/`) over the WebSocket protocol in
 `docs/icd/ground-station-protocol.md`.
@@ -447,7 +468,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 119 unit test cases and 51 closed-loop scenarios
+make test       # 128 unit test cases and 62 closed-loop scenarios
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
@@ -482,7 +503,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `groundstation/` | Browser ground station |
 | `scenarios/` | Scenario files for the SCENARIOS tab and `--scenario` |
 | `tests/` | Unit tests and closed-loop scenario tests |
-| `docs/` | Interface control document and DO-178C life-cycle data |
+| `docs/` | Interface control document, design notes (`docs/design/`) and DO-178C life-cycle data |
 | `tools/` | Traceability tool, mock ground-station server |
 
 ## Licence

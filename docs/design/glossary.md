@@ -580,7 +580,47 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fields. Unit and meaning come from the comment of each field.
+Generated from 33 headers: every `typedef struct`, 121 structures with 1369 fields. Unit and meaning come from the comment of each field.
+
+#### `apps/fcs/include/fcs_act.h`
+
+**`fcs_act_chan_t`**: One MCE channel as a lane sees it.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `state` | `uint8_t` |  | FCS_CH_\* |
+| `flags` | `uint8_t` |  | FCS_ACTF_\* |
+| `xalive` | `uint8_t` |  | Cross-channel link bits reported by the channel |
+| `disc` | `uint8_t` |  | HAL_MCE_DISC_\* reported by the channel |
+| `bit` | `uint16_t` |  | HAL_MCE_BIT_\* (low 16 bits) reported by the channel |
+| `current` | `float` |  | Channel current, A |
+
+**`fcs_act_unit_t`**: One actuator as a lane sees it.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `eq` | `float` |  | This lane's equalisation offset, normalised |
+| `ff_pct` | `float` | % rated | Force fight: half the spread of the engaged channels' currents |
+| `flags` | `uint8_t` |  | FCS_ACTU_\* |
+
+**`fcs_act_p0_t`**: Actuator management data of P0.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `seq` | `uint8_t` |  | Command sequence number |
+| `st` | `hal_mce_status_t[HAL_ACTS]` |  | Last accepted status of the own channels |
+| `have` | `bool[HAL_ACTS]` |  | A status was accepted since start |
+| `last_seq` | `uint16_t[HAL_ACTS]` |  | Sequence number of the last status seen |
+| `stale` | `uint8_t[HAL_ACTS]` |  | Frames without a fresh, intact status |
+| `bad` | `uint8_t[HAL_ACTS]` |  | Consecutive statuses failing the check word |
+| `ch` | `fcs_act_chan_t[HAL_ACTS][HAL_LANES]` |  | Every channel (own: status; others: CCDL) |
+| `unit` | `fcs_act_unit_t[HAL_ACTS]` |  | Every actuator |
+| `disengage` | `bool[HAL_ACTS]` |  | Own channel commanded off (latched) |
+| `ff_count` | `uint8_t[HAL_ACTS]` |  | Force-fight persistence |
+| `byp_count` | `uint8_t[HAL_ACTS][HAL_HYD]` |  | Uncommanded-bypass persistence |
+| `nochan_count` | `uint8_t[HAL_ACTS]` |  | No-channel persistence |
+| `reset_seen` | `uint32_t` |  | FCC reset count handled |
+| `reset_frames` | `uint8_t` |  | Frames left with the reset request |
 
 #### `apps/fcs/include/fcs_cue.h`
 
@@ -746,6 +786,7 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | `eng` | `msg_eng_to_fcs_t` |  | Latest engine data |
 | `health` | `msg_health_to_fcs_t` |  | Latest health commands |
 | `cue` | `fcs_cue_state_t` |  | Tactile cues of the active inceptors |
+| `act` | `fcs_act_p0_t` |  | Actuator management (fcs_act.c) |
 
 **`fcs_engine_t`**: Per-engine control data of P1.
 
@@ -809,6 +850,7 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | `ibit_cmd` | `float[HAL_ACTS]` |  | Servo commands of the stroke test |
 | `ibit_drive` | `bool` |  | IBIT drives the servos |
 | `ibit_disengage` | `bool` |  | IBIT engage-relay test |
+| `ibit_solo` | `uint8_t` |  | IBIT channel test: lane whose MCE channels drive alone |
 | `maint` | `bool` |  | Maintenance mode active |
 | `rig_active` | `bool` |  | Rigging active |
 | `rig_act` | `uint8_t` |  | Actuator rigged, or 0xFF |
@@ -912,6 +954,7 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | `cue_stop` | `uint8_t` |  | Sender's soft-stop limit (HAL_CUE_STOP_\*) |
 | `cue_pad` | `uint8_t` |  | Alignment |
 | `cue` | `float[CUE_V_COUNT]` |  | Sender's tactile cues before voting (CUE_V_\*) |
+| `act` | `uint8_t[FCS_ACT_CCDL_BYTES]` |  | Sender's MCE channels, serialised (fcs_act_pack_ccdl) |
 | `crc` | `uint32_t` |  | CRC-32 of the bytes before this field |
 
 **`fcs_voted_t`**: Sensor values after cross-lane voting.
@@ -1097,6 +1140,7 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | `act_pos` | `float[HAL_ACTS]` |  | Voted servo positions |
 | `lvdt_ok` | `bool` |  | Servo positions valid |
 | `cue_fault` | `uint8_t` |  | Tactile cue faults (CUE_FLT_\*, fcs_cue.h) |
+| `act` | `uint8_t[FCS_ACT_VIEW_BYTES]` |  | Actuators and MCE channels, serialised (fcs_act_pack_view) |
 
 **`msg_eng_status_t`**: P1 to P2: engine monitoring.
 
@@ -1126,6 +1170,7 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | `aux_pump` | `bool` |  | Run the electric hydraulic pump |
 | `reset_count` | `uint32_t` |  | Increments on each accepted FCC reset |
 | `force_disengage` | `bool` |  | IBIT engage test: open the relay |
+| `act_solo` | `uint8_t` |  | IBIT channel test: only this lane's MCE channels engaged (0xFF: all) |
 
 **`msg_health_to_eng_t`**: P2 to P1: maintenance interlocks.
 
@@ -1165,6 +1210,7 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | `miscompare` | `float[HAL_LANES]` |  | Largest difference from the vote per lane |
 | `sel` | `float[5]` |  | Autopilot selections |
 | `sens_failed` | `uint8_t[SG_COUNT]` | lane bits | Failed sensors per group |
+| `act` | `uint8_t[FCS_ACT_VIEW_BYTES]` |  | Actuators and MCE channels, serialised (fcs_act_pack_view) |
 
 **`msg_tlm_eng_t`**: Telemetry from P1.
 
@@ -1336,6 +1382,37 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | `boost_press` | `bool[HAL_ENGINES]` |  | Supply-tank boost pump pressure switch: pump delivering |
 | `xfer_press` | `bool[HAL_ENGINES]` |  | Transfer pump pressure switch: pump delivering |
 
+**`hal_mce_cmd_t`**: Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz). check is the CRC-32 (azos_crc32) of the canonical little-endian serialisation: actuator index, lane, seq, flags (bit 0 engage, bit 1 reset), the IEEE-754 bits of pos, two zero bytes (HAL_MCE_CMD_BYTES in all). The MCE accepts a command only with a new seq, a matching check word and \|pos\| &lt;= 1.05.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `pos` | `float` |  | Ram position demand, normalised -1..1 (force-fight equalisation included) |
+| `engage` | `uint8_t` |  | 1: engage this channel (needs the lane's engage discrete closed too) |
+| `reset` | `uint8_t` |  | 1: clear the channel's latched faults and repeat its self-test |
+| `seq` | `uint8_t` |  | Frame counter, +1 every FCC frame (freshness) |
+| `spare` | `uint8_t` |  | Zero |
+| `check` | `uint32_t` |  | End-to-end check word, see above |
+
+**`hal_mce_status_t`**: Status of this lane's channel of one actuator's MCE, refreshed by the MCE at 1.6 kHz. check is the CRC-32 of the canonical little-endian serialisation: actuator index, lane, seq (2 bytes), state, disc, xalive, spare, bit (4 bytes), then the IEEE-754 bits of pos, inner, cmd, current, temp_coil, temp_elec, supply, dp[0], dp[1] (HAL_MCE_STATUS_BYTES in all).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `seq` | `uint16_t` |  | Status counter, +1 every MCE cycle (freshness) |
+| `state` | `uint8_t` |  | HAL_MCE_ST_\* |
+| `disc` | `uint8_t` |  | HAL_MCE_DISC_\* discretes |
+| `xalive` | `uint8_t` |  | Bit k: channel k of this actuator is heard on the intra-actuator link |
+| `spare` | `uint8_t` |  | Zero |
+| `bit` | `uint32_t` |  | HAL_MCE_BIT_\* built-in-test word |
+| `pos` | `float` |  | Ram position from this channel's LVDT, normalised -1..1 |
+| `inner` | `float` | rad/s | DDV spool position, -1..1 of rated opening; EMA motor speed |
+| `cmd` | `float` | -1..1 | Position command the channel is tracking |
+| `current` | `float` |  | Coil (DDV) or q-axis winding (EMA) current, A (control sensor) |
+| `temp_coil` | `float` | deg C | Coil or winding temperature |
+| `temp_elec` | `float` | deg C | Electronics (power stage) temperature |
+| `supply` | `float` | V | Channel supply voltage |
+| `dp` | `float[HAL_HYD]` | bar | Load pressure of each ram half (0 for an EMA) |
+| `check` | `uint32_t` |  | End-to-end check word, see above |
+
 **`hal_act_fb_t`**: Actuator and hydraulic feedback.
 
 | Field | Type | Unit | Meaning |
@@ -1344,6 +1421,7 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | `wrap` | `float[HAL_ACTS]` | -1..1 | This lane's servo drive read back |
 | `hyd` | `float[HAL_HYD]` | bar | Hydraulic pressure |
 | `engaged` | `bool` |  | This lane's servo engage relay closed (read back) |
+| `mce` | `hal_mce_status_t[HAL_ACTS]` |  | Latest status of this lane's MCE channel of each actuator |
 
 **`hal_power_t`**: Electrical power monitor.
 
@@ -1371,8 +1449,9 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `pos` | `float[HAL_ACTS]` | -1..1 | Commanded servo position |
-| `engage` | `bool` |  | Close this lane's servo engage relay |
+| `engage` | `bool` |  | Close this lane's servo engage relay (engage discrete to its MCE channels) |
 | `aux_pump` | `bool` |  | Run the electric hydraulic pump (ground only) |
+| `mce` | `hal_mce_cmd_t[HAL_ACTS]` |  | Actuator-bus command to this lane's MCE channel of each actuator |
 
 **`hal_engine_cmd_t`**: Engine commands of this lane.
 
@@ -1826,6 +1905,117 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | `id` | `azos_u16` |  | File ID |
 | `path` | `const azos_char *` |  | Path from the repository root |
 
+#### `sim/actuator.h`
+
+**`mce_fault_t`**: Injected failures of one MCE channel.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `on` | `bool[MCE_F_COUNT]` |  | Failure present, by mce_fault_id_t |
+| `isense_bias` | `double` |  | Current sensor bias, A |
+| `overtemp_rate` | `double` |  | Electronics heating rate, K/s |
+
+**`mce_chan_t`**: One MCE channel: its electronics, coil and firmware.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `powered` | `bool` |  | Channel supply on (the lane's power) |
+| `i` | `double` |  | Coil branch current, A |
+| `i_b` | `double` |  | Power-stage output current, A |
+| `v_b` | `double` | V | Power-stage output voltage |
+| `i_peak` | `double` |  | Largest \|i_b\| in the present cycle, A |
+| `vbus` | `double` | V | Supply voltage |
+| `t_coil` | `double` | deg C | Coil temperature |
+| `t_elec` | `double` | deg C | Electronics temperature |
+| `isolated` | `bool` |  | Power stage isolated (supply switch open, bridge off) |
+| `k_driven` | `bool` |  | This step: bridge driving the coil |
+| `k_vfac` | `double` |  | This step: Thevenin voltage factor and resistance, total loop resistance, R-L decay per substep |
+| `k_rth` | `double` |  | This step: Thevenin voltage factor and resistance, total loop resistance, R-L decay per substep |
+| `k_rt` | `double` |  | This step: Thevenin voltage factor and resistance, total loop resistance, R-L decay per substep |
+| `k_decay` | `double` |  | This step: Thevenin voltage factor and resistance, total loop resistance, R-L decay per substep |
+| `k_grt` | `double` |  | This step: 1 / k_rt and 1 / switch resistance, S |
+| `k_grds` | `double` |  | This step: 1 / k_rt and 1 / switch resistance, S |
+| `lvdt_a` | `double` |  | Ram LVDT secondary A after demodulation (normalised, sum 1) |
+| `lvdt_b` | `double` |  | Ram LVDT secondary B after demodulation |
+| `lvdt_cal` | `double` |  | Calibration offset of this channel's ram LVDT, normalised |
+| `inner_cal` | `double` |  | Calibration offset of this channel's spool LVDT, rated openings |
+| `state` | `uint8_t` |  | HAL_MCE_ST_\* |
+| `bit` | `uint32_t` |  | HAL_MCE_BIT_\* word |
+| `halt_t` | `double` | s | Time since the processor halted |
+| `have_cmd` | `bool` |  | A command was accepted since the last self-test |
+| `last_seq` | `uint8_t` |  | Sequence number of the last command seen |
+| `cmd_age` | `double` | s | Time since the last accepted command |
+| `bad` | `uint8_t` |  | Consecutive invalid commands |
+| `cmd_engage` | `bool` |  | Engage request of the last accepted command |
+| `cmd_reset` | `bool` |  | Reset request of the last accepted command |
+| `discrete` | `bool` |  | Lane engage discrete closed |
+| `pos_cmd` | `double` |  | Position command tracked, normalised |
+| `pos_meas` | `double` |  | Ram LVDT reading, normalised |
+| `inner_dem` | `double` |  | Spool demand (rated openings) or speed demand (rad/s) |
+| `inner_meas` | `double` |  | Last spool reading (rated openings) or speed (rad/s) |
+| `vel_f` | `double` |  | Filtered spool velocity, rated openings/s |
+| `i_dem` | `double` |  | Current demand, A (dither included) |
+| `i_ctl` | `double` |  | Control current sensor reading, A |
+| `i_mon` | `double` |  | Monitor current sensor reading, A |
+| `cur_f` | `double` |  | Reported current: control sensor filtered over a dither period, A |
+| `integ` | `double` | V | Current-loop integrator |
+| `v_cmd` | `double` | V | Bridge voltage demand |
+| `test_t` | `double` | s | Time into the self-test |
+| `test_imax` | `double` |  | Largest current seen in the self-test pulse, A |
+| `dither_t` | `double` | s | Dither phase time |
+| `iabs_f` | `double` |  | Filtered \|current\|, A |
+| `idem_f` | `double` |  | Filtered \|current demand\|, A |
+| `isense_f` | `double` |  | Filtered control - monitor current, A |
+| `r_num` | `double` |  | Resistance estimator: filtered (v - back-EMF) i |
+| `r_den` | `double` |  | Resistance estimator: filtered i^2 |
+| `on_t` | `double` | s | Time since the power stage was enabled |
+| `jam_ref` | `double` |  | Ram position when the jam condition began, normalised |
+| `tm_lvdt` | `double` | s | Persistence timers |
+| `tm_open` | `double` | s | Persistence timers |
+| `tm_short` | `double` | s | Persistence timers |
+| `tm_isense` | `double` | s | Persistence timers |
+| `tm_oc` | `double` | s | Persistence timers |
+| `tm_vout` | `double` | s | Persistence timers |
+| `tm_temp` | `double` | s | Persistence timers |
+| `tm_jam` | `double` | s | Persistence timers |
+| `iccl_age` | `double[ACT_CH]` | s | Time since the heartbeat of each channel on the intra-actuator link |
+| `seq` | `uint16_t` |  | Status counter |
+| `st` | `hal_mce_status_t` |  | Status as last sent |
+
+**`act_unit_t`**: One actuator.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `kind` | `act_kind_t` |  | Technology |
+| `x` | `double` |  | Ram (rod) position, normalised |
+| `xdot` | `double` |  | Ram speed, normalised 1/s |
+| `load` | `double` | N | External load along the rod (positive pushes towards extension) |
+| `azimuth` | `double` | rad | Position of the servo round the swashplate (vibratory load phase) |
+| `xs` | `double` | m | Primary slide position (metering opening) |
+| `vs` | `double` | m/s | Primary slide speed |
+| `xsec` | `double` | m | Secondary slide displacement |
+| `xj` | `double` | m | Primary slide opening relative to the secondary when it jammed |
+| `spool_jammed` | `bool` |  | The primary slide is jammed in the secondary |
+| `bypass` | `bool[HAL_HYD]` |  | Bypass valve of each half open |
+| `dp` | `double[HAL_HYD]` | bar | Load pressure of each half |
+| `w` | `double` | rad/s | Motor speed |
+| `ch` | `mce_chan_t[ACT_CH]` |  | MCE channels |
+| `f_spool_jam` | `bool` |  | Injected: primary spool jam (EHSA) |
+| `f_bypass` | `bool[HAL_HYD]` |  | Injected: bypass valve stuck open (EHSA) |
+| `cf` | `mce_fault_t[ACT_CH]` |  | Injected channel failures |
+
+**`act_sys_t`**: All actuators.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `u` | `act_unit_t[ACT_N]` |  | Actuators |
+| `psi_rotor` | `double` | rad | Main-rotor azimuth (vibratory loads) |
+| `rng` | `uint32_t` |  | Random state (sensor noise) |
+| `lvdt_hook` | `act_lvdt_hook_t` |  | Optional LVDT error model (sensor-noise package), or NULL |
+| `lvdt_hook_ctx` | `void *` |  | Its context |
+| `cmd` | `hal_act_cmd_t[ACT_CH]` |  | Latest actuator-bus command register of each lane |
+| `discrete` | `bool[ACT_CH]` |  | Engage discrete of each lane |
+
 #### `sim/drivetrain.h`
 
 **`dt_faults_t`**: Injected failures.
@@ -1907,6 +2097,7 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 |---|---|---|---|
 | `act_cmd` | `double[HELI_ACTS]` |  | Servo command (-1..1) when driven |
 | `act_driven` | `bool` |  | At least one lane drives the servos |
+| `act_external` | `bool` |  | Servo positions are set by the actuator model (sim/actuator.c): only the hydraulic supply is modelled here |
 | `wf` | `double[HELI_ENGINES]` |  | Fuel demand 0..1 |
 | `fuel_valve` | `bool[HELI_ENGINES]` |  | Engine fuel shut-off valve open |
 | `ignition` | `bool[HELI_ENGINES]` |  | Engine igniters on |
@@ -2368,6 +2559,7 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 | `eng_blowout` | `int[2]` |  | Transient flame-out: steps left with no combustion |
 | `annunc` | `hal_annunc_t` |  | Cockpit annunciators as lit by the lanes |
 | `act_fault` | `uint8_t[HELI_ACTS]` |  | Actuator faults |
+| `acts` | `act_sys_t` |  | Actuators and their MCE channels (sim/actuator.c) |
 | `wind_from` | `double` |  | Environment: mean wind at 10 m and turbulence |
 | `wind_speed` | `double` |  | Environment: mean wind at 10 m and turbulence |
 | `turb` | `double` |  | Environment: mean wind at 10 m and turbulence |
@@ -2408,7 +2600,57 @@ Generated from 29 headers: every `typedef struct`, 112 structures with 1226 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 62 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 805 constants.
+Generated from 70 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1012 constants.
+
+#### `apps/fcs/include/fcs_act.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FCS_ACTF_LOST` | `0x01u` | `1` |  | No status; cause unknown |
+| `FCS_ACTF_HALT` | `0x02u` | `2` |  | No status and silent on the cross-channel link: halted |
+| `FCS_ACTF_BUS` | `0x04u` | `4` |  | No status but alive on the cross-channel link: bus lost |
+| `FCS_ACTF_INVALID` | `0x08u` | `8` |  | Status words fail their check word |
+| `FCS_ACTF_FFIGHT` | `0x10u` | `16` |  | Fights the other channels |
+| `FCS_ACTF_DISENGAGE` | `0x20u` | `32` |  | Commanded off by its lane (latched until an FCC reset) |
+| `FCS_ACTU_JAM` | `0x01u` | `1` |  | Ram jammed |
+| `FCS_ACTU_SPOOL` | `0x02u` | `2` |  | Main control valve primary slide jammed (secondary slide moved) |
+| `FCS_ACTU_BYP1` | `0x04u` | `4` |  | Bypass of half 1 open with system 1 pressurised |
+| `FCS_ACTU_BYP2` | `0x08u` | `8` |  | Bypass of half 2 open with system 2 pressurised |
+| `FCS_ACTU_NOCHAN` | `0x10u` | `16` |  | No channel engaged while this lane is engaged |
+| `FCS_ACTU_UNPOWERED` | `0x20u` | `32` |  | Both halves bypassed: no hydraulic power |
+
+#### `apps/fcs/include/fcs_act_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `FCS_ACT_STALE_FRAMES` | `3u` |  |  | Frames without a fresh, intact MCE status before the channel counts as lost (18.75 ms; the MCE refreshes its status every 625 us). Sized |
+| `FCS_ACT_BAD_FRAMES` | `3u` |  |  | Consecutive status words failing their check word before the status counts as invalid. Sized |
+| `FCS_ACT_DETAIL_STRIDE` | `16u` |  |  | Fault detail of a channel: actuator \* FCS_ACT_DETAIL_STRIDE + lane (as the other FCS faults) |
+| `FCS_ACT_COUNT_MAX` | `255u` |  |  | Largest value of the saturating frame counters |
+| `FCS_ACT_FLAG_ENGAGE` | `0x01u` | `1` |  | Command flag bits of the check-word serialisation (hal.h hal_mce_cmd_t). MCE interface |
+| `FCS_ACT_FLAG_RESET` | `0x02u` | `2` |  | Command flag bits of the check-word serialisation (hal.h hal_mce_cmd_t). MCE interface |
+| `FCS_ACT_RESET_FRAMES` | `4u` |  |  | Frames the reset request is held after an FCC reset (one rising edge at the MCE). Sized |
+| `FCS_ACT_SOLO_NONE` | `0xFFu` | `255` |  | Value of msg_health_to_fcs_t::act_solo when no channel test runs |
+| `FCS_ACT_RATED_DDV_A` | `2.0f` |  |  | Rated current of a DDV coil channel, A. MCE (DDV_IMAX) |
+| `FCS_ACT_RATED_EMA_A` | `12.0f` |  |  | Rated current of an EMA winding-set channel, A. MCE (EMA_IMAX) |
+| `FCS_ACT_EQ_GAIN_DDV` | `0.03f` |  |  | Equalisation gain, normalised command per A of current above the median per s (DDV). Sized: the channel current changes by 33 A per unit of command (MCE loop gains), so the equalisation time constant is 1 s |
+| `FCS_ACT_EQ_GAIN_EMA` | `0.0028f` |  |  | Equalisation gain (EMA): 362 A per unit of command, 1 s time constant. Sized |
+| `FCS_ACT_EQ_LIMIT` | `0.01f` |  |  | Largest equalisation offset, normalised (0.45 mm on a main servo: ten times the LVDT calibration spread). Sized |
+| `FCS_ACT_FF_LIMIT` | `0.5f` |  |  | Force-fight limit: own channel current minus the median, fraction of the rated current. Sized (a healthy channel stays below 0.1; a channel overpowered by the others reaches 1) |
+| `FCS_ACT_FF_FRAMES` | `FCS_FRAMES(500u)` | `80` | frames (160 Hz) | Force-fight persistence before the own channel is disengaged (500 ms). Sized |
+| `FCS_ACT_PCT` | `100.0f` |  |  | Percent per unit |
+| `FCS_ACT_PCT_MAX` | `255.0f` |  | percent | Largest force-fight level reported |
+| `FCS_ACT_BYPASS_BAR` | `100.0f` |  | bar | System pressure above which an open bypass valve is uncommanded, bar (the valve closes above 60 bar). Sized |
+| `FCS_ACT_UNIT_FRAMES` | `FCS_FRAMES(200u)` | `32` | frames (160 Hz) | Persistence of the bypass and no-channel monitors (200 ms). Sized |
+| `FCS_ACT_MA_PER_A` | `1000.0f` |  |  | Current scale of the records, mA per A |
+| `FCS_ACT_EQ_SCALE` | `10000.0f` |  |  | Equalisation scale of the records, 1e-4 per unit |
+| `FCS_ACT_I16_MAX` | `32767.0f` |  |  | Limits of a signed 16-bit record field |
+| `FCS_ACT_I16_MIN` | `(-32767.0f)` |  |  | Limits of a signed 16-bit record field |
+| `FCS_ACT_IBIT_SLOT_FRAMES` | `FCS_FRAMES(1500u)` | `240` | frames (160 Hz) | IBIT channel test: time each lane's channels drive alone (1.5 s). Sized: the 0.3 stroke takes 0.3 s with one coil, the rest is settling |
+| `FCS_ACT_IBIT_CHECK_FRAMES` | `FCS_FRAMES(1200u)` | `192` | frames (160 Hz) | IBIT channel test: frames at the start of a slot before the position is checked (1.2 s) |
+| `FCS_ACT_IBIT_STROKE` | `0.3f` |  |  | IBIT channel test: stroke commanded with one lane's channels alone, normalised. Sized |
+| `FCS_ACT_IBIT_TOL` | `0.1f` |  |  | IBIT channel test: position tolerance, normalised. Same as the IBIT stroke test |
+| `FCS_ACT_IBIT_PROGRESS` | `80u` |  |  | IBIT progress shown during the channel test, percent, plus the lane in test. Display only: between the stroke step (up to 80 %) and the engage step (85 %) |
 
 #### `apps/fcs/include/fcs_cue_params.h`
 
@@ -2539,6 +2781,10 @@ Generated from 62 files: every `#define` at file level (include guards and macro
 | `FCS_PI` | `3.14159265f` |  |  | Pi |
 | `FCS_D2R` | `(FCS_PI / 180.0f)` | `0.0174533` |  | Degrees to radians |
 | `FCS_R2D` | `(180.0f / FCS_PI)` | `57.2958` |  | Radians to degrees |
+| `FCS_ACT_REC_BYTES` | `8u` |  | bytes | (Serialised actuator data (fcs_act.c): one 8-byte record per MCE channel, a 4-byte record per actuator) |
+| `FCS_ACT_UNIT_BYTES` | `4u` |  | bytes | (Serialised actuator data (fcs_act.c): one 8-byte record per MCE channel, a 4-byte record per actuator) |
+| `FCS_ACT_CCDL_BYTES` | `(HAL_ACTS * FCS_ACT_REC_BYTES)` | `32` | bytes | CCDL: this lane's channel of each actuator |
+| `FCS_ACT_VIEW_BYTES` | `(HAL_ACTS * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES))` | `112` | bytes | Status and telemetry: every channel and actuator as this lane sees them |
 | `FCS_CLAW_STATE_BYTES` | `256u` |  | bytes | Size of a control-law state (largest implementation) |
 | `FCS_CAS_MAX` | `16u` |  |  | Largest number of crew-alerting messages shown at once |
 | `FCS_BUS_MAGIC` | `0x415A4F53u` | `1096437587` |  | Marker of a telemetry frame |
@@ -2621,6 +2867,12 @@ Generated from 62 files: every `#define` at file level (include guards and macro
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `HV_ERR_MAX` | `4.0f` |  | m/s | Largest vertical-speed error used by the heave loop |
+
+#### `apps/fcs/src/fcs_act_health.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `ACT_DETAIL(a, k)` | `((uint8_t)(((a) * FCS_ACT_DETAIL_STRIDE) + (k)))` |  |  | Fault detail of a channel |
 
 #### `apps/fcs/src/fcs_bit.c`
 
@@ -2816,6 +3068,26 @@ Generated from 62 files: every `#define` at file level (include guards and macro
 | `HAL_BUS_MAX` | `1024u` |  |  | Largest data-bus (telemetry) message, in bytes |
 | `HAL_MAINT_MAX` | `96u` |  |  | Largest maintenance-port message, in bytes |
 | `HAL_FUEL_TANKS` | `3u` |  |  | Number of fuel tanks: the main tank and one supply tank per engine (HAL_TANK_\*) |
+| `HAL_MCE_BIT_CMD_TIMEOUT` | `0x00000001u` | `1` |  | Engaged with no fresh, intact command for 25 ms |
+| `HAL_MCE_BIT_CMD_INVALID` | `0x00000002u` | `2` |  | Consecutive commands failing the check word or range |
+| `HAL_MCE_BIT_LVDT` | `0x00000004u` | `4` |  | Ram LVDT sum (demodulation) check failed |
+| `HAL_MCE_BIT_COIL_OPEN` | `0x00000008u` | `8` |  | Coil or winding open: the current does not follow its demand |
+| `HAL_MCE_BIT_COIL_SHORT` | `0x00000010u` | `16` |  | Coil or winding short: resistance estimate too low |
+| `HAL_MCE_BIT_PWR_STAGE` | `0x00000020u` | `32` |  | Power stage output disagrees with demand, or over-current |
+| `HAL_MCE_BIT_ISENSE` | `0x00000040u` | `64` |  | Control and monitor current sensors disagree |
+| `HAL_MCE_BIT_OVERTEMP` | `0x00000080u` | `128` |  | Coil or electronics above its limit: shut down |
+| `HAL_MCE_BIT_TEMP_WARN` | `0x00000100u` | `256` |  | Coil or electronics temperature high (warning) |
+| `HAL_MCE_BIT_UNDERVOLT` | `0x00000200u` | `512` |  | Supply below its minimum: power stage inhibited |
+| `HAL_MCE_BIT_JAM` | `0x00000400u` | `1024` |  | Ram does not move with every engaged channel saturated the same way |
+| `HAL_MCE_BIT_SEC_SLIDE` | `0x00000800u` | `2048` |  | Secondary slide displaced: primary spool jammed (DDV) |
+| `HAL_MCE_BIT_PBIT` | `0x00001000u` | `4096` |  | The self-test failed (with the failing monitor's bit) |
+| `HAL_MCE_BIT_FAILING` | `(HAL_MCE_BIT_CMD_TIMEOUT \| HAL_MCE_BIT_CMD_INVALID \| HAL_MCE_BIT_LVDT \| HAL_MCE_BIT_COIL_OPEN \| HAL_MCE_BIT_COIL_SHORT \| HAL_MCE_BIT_PWR_STAGE \| HAL_MCE_BIT_ISENSE \| HAL_MCE_BIT_OVERTEMP \| HAL_MCE_BIT_PBIT)` | `4351` |  | Bits that put the channel in HAL_MCE_ST_FAILED (the others are reported only) |
+| `HAL_MCE_DISC_BYPASS1` | `0x01u` | `1` |  | Bypass valve of ram half 1 (hydraulic system 1) open |
+| `HAL_MCE_DISC_BYPASS2` | `0x02u` | `2` |  | Bypass valve of ram half 2 (hydraulic system 2) open |
+| `HAL_MCE_DISC_ENGAGE_IN` | `0x04u` | `4` |  | The lane's engage discrete is seen closed |
+| `HAL_MCE_DISC_EMA` | `0x08u` | `8` |  | Electromechanical actuator (no hydraulics, no spool) |
+| `HAL_MCE_CMD_BYTES` | `10u` |  | bytes | Bytes of the canonical serialisation of an MCE command (hal_mce_cmd_t::check) |
+| `HAL_MCE_STATUS_BYTES` | `48u` |  | bytes | Bytes of the canonical serialisation of an MCE status (hal_mce_status_t::check) |
 
 #### `kernel/include/azos/azos.h`
 
@@ -2968,6 +3240,158 @@ Generated from 62 files: every `#define` at file level (include guards and macro
 | `AZOS_BIG_ENDIAN` | `AZOS_PORT_BIG` |  |  | Byte orders, and the processor's (from the port) |
 | `AZOS_ENDIAN` | `AZOS_PORT_ENDIAN` |  |  | Byte orders, and the processor's (from the port) |
 | `AZOS_STATIC_ASSERT(cond, name)` | `typedef azos_char azos_static_assert_##name[(cond) ? 1 : -1]` |  |  | Compile-time check (C99 has no static_assert): an array type of negative size when the constant condition is false stops the build |
+
+#### `sim/actuator.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `ACT_N` | `4` |  |  | Actuators |
+| `ACT_CH` | `3` |  |  | MCE channels per actuator (one per lane) |
+
+#### `sim/actuator_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `ACT_SUBSTEPS` | `8` |  |  | Substeps of the electrical, spool and motor dynamics per 625 us world step (12.8 kHz, so the 800 Hz current loop has 16 samples per period). Sized; cost measured in the design note |
+| `ACT_PI` | `3.14159265358979323846` |  |  | pi |
+| `ACT_EPS` | `1.0e-9` |  |  | Smallest divisor used to avoid a division by zero. Numerical |
+| `ACT_GAUSS_N` | `4` |  |  | Uniform samples summed for a fast approximately normal random number. Numerical |
+| `ACT_GAUSS_SCALE` | `1.7320508075688772` |  |  | Scale of that sum (sqrt(12 / ACT_GAUSS_N)) for unit variance. Numerical |
+| `ACT_GAUSS_MEAN` | `2.0` |  |  | Mean of that sum (ACT_GAUSS_N / 2). Numerical |
+| `ACT_PERCENT` | `100.0` |  |  | Fraction to percent. Definition |
+| `ACT_UNI_SCALE` | `1.7320508075688772` |  |  | Scale of a uniform random number on [-1, 1) to unit variance (sqrt(3)). Numerical |
+| `ACT_U32_SCALE` | `2.3283064365386963e-10` |  |  | Scale of a 32-bit random integer to [0, 1). Numerical |
+| `ACT_XS_A` | `13` |  |  | Shifts of the xorshift32 generator (Marsaglia 2003) |
+| `ACT_XS_B` | `17` |  |  | Shifts of the xorshift32 generator (Marsaglia 2003) |
+| `ACT_XS_C` | `5` |  |  | Shifts of the xorshift32 generator (Marsaglia 2003) |
+| `MCE_CRC32_POLY` | `0xEDB88320u` | `3988292384` |  | CRC-32 polynomial of the check words (IEEE 802.3, reflected), as azos_crc32 and hal.h |
+| `MCE_CRC32_INIT` | `0xFFFFFFFFu` | `4294967295` |  | CRC-32 initial value and final XOR |
+| `MCE_CRC32_TABLE` | `256u` |  |  | Entries of the byte-wise CRC table, one per byte value. Definition |
+| `MCE_CMD_FLAG_ENGAGE` | `0x01u` | `1` |  | Command flag bits (hal.h): engage, reset |
+| `MCE_CMD_FLAG_RESET` | `0x02u` | `2` |  | Command flag bits (hal.h): engage, reset |
+| `EHSA_STROKE_M` | `0.045` |  | m | Half stroke, m: normalised position 1 = 45 mm from mid stroke. Typical swashplate servo |
+| `EHSA_AREA_M2` | `6.0e-4` |  |  | Piston area of each tandem half, m^2 (12.4 kN per half at 207 bar). Sized: one half alone carries about 3x the hover servo load |
+| `EHSA_VMAX` | `2.0` |  |  | No-load rate at rated spool opening and nominal pressure, normalised 1/s (90 mm/s). Same as the rate limit of the original lag model (heli.c ACT_RATE) |
+| `EHSA_P_NOM_BAR` | `207.0` |  | bar | Nominal supply pressure, bar (3000 psi). Same as heli.c HYD_NOMINAL |
+| `EHSA_BYPASS_OPEN_BAR` | `60.0` |  | bar. Typical | Supply pressure below which the spring-loaded bypass valve of a half opens |
+| `EHSA_BYPASS_DAMP` | `4.0e5` |  | N s/m. Typical | Damping of a ram with both halves bypassed (back-driven through the bypass orifices) |
+| `EHSA_SLOW_RATE` | `0.15` |  |  | Rate of the "slow" fault (filter clogged, binding), normalised 1/s. Same as the original model |
+| `ACT_PA_PER_BAR` | `1.0e5` |  | bar | Pascals per bar |
+| `DDV_STROKE_M` | `0.5e-3` |  | m. Typical DDV | Rated spool opening |
+| `DDV_STOP` | `1.15` |  |  | Spool mechanical stop, multiple of the rated opening. Typical |
+| `DDV_MASS` | `0.06` |  | kg. Typical | Moving mass (spool and armature) |
+| `DDV_SPRING` | `4.0e4` |  | N/m | Centring spring rate (spring returns the spool to null with no current: fail-safe) |
+| `DDV_FLOWFORCE` | `6.0e3` |  | N/m. Typical | Steady flow-force gradient at nominal pressure (Bernoulli force) |
+| `DDV_DAMP` | `30.0` |  | N s/m. Typical | Viscous damping of the spool |
+| `DDV_KF` | `12.0` |  |  | Force constant of one coil, N/A (equal to the back-EMF constant, V s/m). Sized: two coils at the current limit overpower one coil driven at full supply voltage (power stage stuck on) |
+| `DDV_R20` | `8.0` |  |  | Coil resistance at 20 deg C, ohm. Typical |
+| `DDV_L` | `6.0e-3` |  |  | Coil inductance, H (time constant 0.75 ms). Typical |
+| `DDV_IMAX` | `2.0` |  |  | MCE current limit per coil, A. Sized: three coils give 3.1 x the force of rated opening |
+| `DDV_SEC_PRELOAD` | `15.0` |  | N. Typical | Breakout preload of the jam-tolerant secondary slide (B777-type dual-slide MCV) |
+| `DDV_SEC_SPRING` | `4.0e4` |  | N/m. Typical | Spring rate of the secondary slide cartridge |
+| `DDV_SEC_SWITCH_M` | `0.05e-3` |  | m | Secondary-slide displacement switch threshold, m (10 % of rated opening). Typical |
+| `EMA_STROKE_M` | `0.030` |  | m | Half stroke, m: normalised position 1 = 30 mm. Typical tail-rotor pitch actuator |
+| `EMA_LEAD_M` | `0.005` |  | m per revolution. Typical | Ball-screw lead |
+| `EMA_GEAR` | `4.0` |  |  | Gearbox reduction, motor turns per screw turn. Sized for 60 mm/s at 300 rad/s |
+| `EMA_EFF` | `0.85` |  |  | Mechanical efficiency of gearbox and screw. Typical |
+| `EMA_KT` | `0.05` |  |  | Torque constant of one winding set, N m/A (equal to the back-EMF constant, V s/rad). Typical for a 28 V servo motor (15 V back-EMF at 300 rad/s) |
+| `EMA_R20` | `0.6` |  |  | Winding-set resistance at 20 deg C (q-axis equivalent), ohm. Typical |
+| `EMA_L` | `1.2e-3` |  |  | Winding-set inductance (q-axis), H (time constant 2 ms). Typical |
+| `EMA_J` | `3.0e-5` |  | kg m^2. Typical | Rotor and reflected load inertia |
+| `EMA_COULOMB` | `0.01` |  | N m. Typical | Coulomb friction at the motor |
+| `EMA_VISC` | `2.0e-5` |  | N m s/rad. Typical | Viscous friction at the motor |
+| `EMA_FRIC_V` | `2.0` |  | rad/s | Speed below which Coulomb friction is ramped (numerical) |
+| `EMA_IMAX` | `12.0` |  |  | MCE current limit per winding set, A. Sized: one set alone carries twice the largest tail load |
+| `EMA_SLOW_RATE` | `0.15` |  |  | Rate of the "slow" fault (binding screw), normalised 1/s. Same as the original model |
+| `EMA_VMAX` | `2.0` |  |  | Largest speed demand of the EMA position loop, normalised 1/s (60 mm/s, 300 rad/s at the motor). Same as the rate limit of the original lag model |
+| `LOAD_MR_BASE_N` | `600.0` |  | N (compression). Typical | Main-rotor servo load at 100 % rotor speed with no thrust |
+| `LOAD_MR_PER_KN` | `120.0` |  |  | Main-rotor servo load per kN of rotor thrust, N (hover 26.5 kN: 3.8 kN per servo). Typical |
+| `LOAD_MR_STIFF_N` | `1500.0` |  | N per normalised unit | Main-rotor servo load gradient with servo position (propeller moment) |
+| `LOAD_MR_VIB_FRAC` | `0.10` |  |  | 4/rev vibratory servo load, fraction of the steady load. Typical four-blade rotor |
+| `LOAD_MR_BLADES` | `4.0` |  |  | Blades of the main rotor (vibratory harmonic in the fixed frame) |
+| `ACT_N_PER_KN` | `1000.0` |  |  | Newtons per kN |
+| `LOAD_TR_STIFF_N` | `800.0` |  | N per normalised unit | Tail-rotor actuator load gradient (propeller moment towards flat pitch) |
+| `LOAD_TR_FLAT_POS` | `0.389` |  |  | Tail-rotor actuator position of flat pitch (heli.c: pitch 7 - 18 x deg = 0) |
+| `LOAD_AZ_LEFT_RAD` | `1.5707963267948966` |  | rad | Position of the LEFT and RIGHT servos round the swashplate from FWD |
+| `LOAD_AZ_RIGHT_RAD` | `(-1.5707963267948966)` |  | rad | Position of the LEFT and RIGHT servos round the swashplate from FWD |
+| `LOAD_OMEGA0` | `41.5` |  |  | Nominal rotor speed, rad/s (heli.c OMEGA0), for the speed-squared scaling of rotor loads |
+| `MCE_VBUS` | `28.0` |  | V | Nominal channel supply (lane power bus) |
+| `MCE_CLAMP_OHM` | `30.0` |  |  | Resistance of the freewheel clamp seen by a coil when its power stage is isolated, ohm. Typical (the coil current decays in about 0.2 ms) |
+| `MCE_RDS_OHM` | `0.05` |  |  | On-resistance of the power stage (two switches in series), ohm. Typical MOSFET bridge |
+| `MCE_IDLE_W` | `1.5` |  | W. Typical | Fixed losses of the channel electronics |
+| `MCE_T_AMB` | `40.0` |  | deg C. Typical | Ambient temperature in the actuator bay |
+| `DDV_COIL_CTH` | `25.0` |  |  | Coil thermal capacity, J/K (DDV coil). Typical |
+| `DDV_COIL_RTH` | `3.0` |  |  | Coil thermal resistance to ambient, K/W (DDV coil). Typical |
+| `EMA_COIL_CTH` | `150.0` |  |  | Winding-set thermal capacity, J/K (EMA). Typical |
+| `EMA_COIL_RTH` | `0.8` |  |  | Winding-set thermal resistance to ambient, K/W (EMA). Typical |
+| `MCE_ELEC_CTH` | `60.0` |  |  | Electronics (power stage) thermal capacity, J/K. Typical |
+| `MCE_ELEC_RTH` | `1.2` |  |  | Electronics thermal resistance to ambient, K/W. Typical |
+| `ACT_ALPHA_CU` | `0.00393` |  |  | Temperature coefficient of copper resistance, 1/K. Physics |
+| `ACT_T_REF` | `20.0` |  | deg C | Reference temperature of the coil resistances |
+| `MCE_CUR_WC` | `5027.0` |  |  | Current-loop crossover, rad/s (800 Hz): the PI zero cancels the coil pole. Sized |
+| `MCE_DDV_POS_KP` | `33.0` |  |  | DDV ram loop: spool demand (rated openings) per unit position error. Sized: with three coils the spool settles at 61 % of its demand (spring), which gives the 40 rad/s actuator bandwidth of the original lag model (heli.c ACT_TAU 25 ms); 34 rad/s with two coils, 22 with one |
+| `MCE_DDV_SPOOL_DEM_MAX` | `1.6` |  |  | Largest spool demand, rated openings (the spool reaches about its rated opening). Sized |
+| `MCE_DDV_SPOOL_KP` | `1.0` |  |  | DDV spool loop proportional gain, A per rated opening of spool error. Sized: with three coils the loop stiffness is 1.6 x the centring and flow-force springs (223 Hz), and two coils at the current limit still overpower a coil stuck at full supply voltage |
+| `MCE_DDV_SPOOL_KD` | `1.0e-3` |  |  | DDV spool loop velocity gain, A per rated opening per s (damping ratio 0.6 with three coils) |
+| `MCE_DDV_SPOOL_VTAU` | `2.0e-4` |  | s. Sized | DDV spool velocity filter time constant |
+| `MCE_EMA_POS_KP` | `40.0` |  | 1/s (40 rad/s bandwidth). Sized | EMA position loop: speed demand per unit position error |
+| `MCE_EMA_SPEED_KP` | `0.06` |  |  | EMA speed loop proportional gain, A per rad/s (300 rad/s crossover with three sets). Sized |
+| `MCE_DDV_DITHER_A` | `0.05` |  |  | Dither current added to the demand (coil continuity and resistance monitors), A, DDV. Typical |
+| `MCE_EMA_DITHER_A` | `0.3` |  |  | Dither current, A, EMA. Typical |
+| `MCE_DITHER_PERIOD` | `0.005` |  | s (200 Hz square wave). Typical | Dither period |
+| `MCE_TEST_I_FRAC` | `0.1` |  |  | Self-test current, fraction of the current limit (bipolar pulse). Typical |
+| `MCE_CUR_REPORT_TAU` | `0.005` |  | s (one dither period). Sized | Filter of the reported current (removes the dither) |
+| `MCE_CMD_TIMEOUT` | `0.025` |  |  | Command timeout: an engaged channel with no fresh, intact command for this long latches CMD_TIMEOUT, s (4 FCC frames). It holds its last command meanwhile. Sized |
+| `MCE_CMD_BAD_LIMIT` | `4u` |  |  | Consecutive invalid commands (check word or range) that latch CMD_INVALID. Sized |
+| `MCE_CMD_RANGE` | `1.05` |  |  | Largest accepted position command, normalised |
+| `MCE_LVDT_SUM_TOL` | `0.15` |  | fraction of nominal. Typical | LVDT secondary-sum tolerance |
+| `MCE_LVDT_SUM_MIN` | `0.01` |  | fraction | Smallest LVDT secondary sum used to compute a position (open-winding guard) |
+| `MCE_LVDT_TAU` | `5.0e-4` |  | s. Typical | LVDT demodulator filter time constant (5 kHz excitation) |
+| `MCE_LVDT_PERSIST` | `0.002` |  | s. Sized | LVDT sum monitor persistence |
+| `MCE_DDV_OPEN_IMIN` | `0.012` |  |  | Open coil: smallest filtered \|current demand\| for the test, A (DDV). Sized (the dither keeps the demand near 0.025 A in a steady hover; sensor noise gives a filtered \|current\| of 0.002 A) |
+| `MCE_EMA_OPEN_IMIN` | `0.1` |  |  | Same, A (EMA). Sized (dither 0.3 A; noise gives 0.017 A) |
+| `MCE_OPEN_IFRAC` | `0.3` |  | ratio near 1). Sized | Open coil: filtered \|current\| below this fraction of the filtered \|demand\| (a healthy coil follows its demand |
+| `MCE_ITRACK_TAU` | `0.002` |  | s. Sized | Current monitor filter time constant |
+| `MCE_COIL_PERSIST` | `0.010` |  | s. Sized | Open-coil and short-coil monitor persistence |
+| `MCE_RSHORT_FRAC` | `0.4` |  |  | Resistance estimate below this fraction of the expected resistance means a short. Typical |
+| `MCE_REST_TAU` | `0.01` |  | s (two dither periods). Sized | Resistance estimator filter time constant |
+| `MCE_REST_SETTLE` | `0.03` |  | s | Time after the power stage is enabled before the short monitor is armed (estimator settled) |
+| `MCE_DDV_REST_I2` | `4.0e-4` |  |  | Smallest filtered current squared for a resistance estimate, A^2 (DDV) |
+| `MCE_EMA_REST_I2` | `1.0e-2` |  |  | Smallest filtered current squared for a resistance estimate, A^2 (EMA) |
+| `MCE_DDV_ISENSE_TOL` | `0.15` |  |  | Control/monitor current sensor disagreement, A (DDV). Typical (2 % of 2 A plus margin) |
+| `MCE_EMA_ISENSE_TOL` | `1.5` |  |  | Control/monitor current sensor disagreement, A (EMA) |
+| `MCE_ISENSE_PERSIST` | `0.010` |  | s. Sized | Current sensor monitor persistence |
+| `MCE_DDV_INOISE` | `0.002` |  |  | Current sensor noise, A rms (DDV): 0.1 % of the 2 A range. Typical |
+| `MCE_EMA_INOISE` | `0.02` |  |  | Current sensor noise, A rms (EMA): 0.17 % of the 12 A range. Typical |
+| `MCE_OVERCURRENT` | `1.25` |  |  | Over-current trip, multiple of the current limit (peak in a cycle). Typical |
+| `MCE_OVERCURRENT_PERSIST` | `0.0005` |  | s. Typical | Over-current persistence (desaturation protection) |
+| `MCE_VOUT_TOL` | `0.3` |  | fraction of the supply | Power-stage output monitor: measured minus demanded voltage |
+| `MCE_VOUT_PERSIST` | `0.002` |  | s. Sized | Power-stage output monitor persistence |
+| `MCE_TCOIL_WARN` | `160.0` |  |  | Coil temperature warning, deg C (class H insulation 180 deg C). Typical |
+| `MCE_TCOIL_LIMIT` | `180.0` |  | deg C. Typical | Coil temperature limit |
+| `MCE_TELEC_WARN` | `110.0` |  | deg C. Typical | Electronics temperature warning |
+| `MCE_TELEC_LIMIT` | `125.0` |  | deg C. Typical | Electronics temperature limit |
+| `MCE_TEMP_PERSIST` | `0.05` |  | s. Sized | Over-temperature persistence |
+| `MCE_UNDERVOLT` | `18.0` |  | V. Typical | Supply under-voltage limit (MIL-STD-704 abnormal) |
+| `MCE_WDG_TIMEOUT` | `0.010` |  | s. Typical | MCE hardware watchdog: a halted processor has its power stage isolated after this |
+| `MCE_ICCL_TIMEOUT` | `0.005` |  | s. Sized | Intra-actuator cross-channel link heartbeat timeout |
+| `MCE_JAM_ERR` | `0.02` |  |  | Jam monitor: position error, normalised. Sized (three times the largest steady error from LVDT calibration and equalisation; a moving ram resets the monitor) |
+| `MCE_JAM_MOVE` | `0.005` |  |  | Jam monitor: largest ram movement over the persistence time for a jam, normalised. Sized (an open spool moves a free ram 0.2 in that time; LVDT noise is 3e-4) |
+| `MCE_JAM_CMD_AGREE` | `0.02` |  |  | Jam monitor: largest difference between the commands of the engaged channels, normalised (a channel overpowered by the others is not jammed). Sized |
+| `MCE_JAM_PERSIST` | `0.10` |  | s. Sized | Jam monitor persistence |
+| `MCE_SELFTEST_TIME` | `0.10` |  | s. Typical | Duration of the power-up and reset self-test |
+| `MCE_TEST_I_MIN` | `0.5` |  |  | Self-test coil pulse: the measured current must reach this fraction of the test current |
+| `MCE_LVDT_NOISE` | `3.0e-4` |  |  | LVDT noise, normalised rms. Typical (0.015 mm on 45 mm) |
+| `MCE_LVDT_CAL_SD` | `1.5e-3` |  |  | Standard deviation of each channel's LVDT calibration offset, normalised. Typical (0.07 mm) |
+| `MCE_SPOOL_CAL_SD` | `0.01` |  |  | Standard deviation of each channel's spool LVDT calibration offset, rated openings. Typical |
+| `MCE_SPOOL_NOISE` | `5.0e-4` |  |  | Spool LVDT noise, rated openings rms (0.25 um). Typical |
+| `MCE_SPEED_NOISE` | `0.5` |  | rad/s rms (EMA). Typical | Resolver speed noise |
+| `MCE_VBUS_NOISE` | `0.05` |  | V rms. Typical | Supply voltage noise |
+| `ACT_FLT_DDV_SHORT_OHM` | `0.5` |  |  | Coil short: resistance of the short across the coil terminals, ohm (DDV coil 8 ohm) |
+| `ACT_FLT_EMA_SHORT_OHM` | `0.05` |  |  | Winding short: resistance of the short across the winding-set terminals, ohm (EMA 0.6 ohm) |
+| `ACT_FLT_DDV_ISENSE_BIAS` | `0.5` |  |  | Current sensor bias injected by default, A (DDV) |
+| `ACT_FLT_EMA_ISENSE_BIAS` | `5.0` |  |  | Current sensor bias injected by default, A (EMA) |
+| `ACT_FLT_OVERTEMP_RATE` | `20.0` |  |  | Over-temperature failure: heating rate of the power stage injected by default, K/s |
 
 #### `sim/commands.c`
 
@@ -3449,7 +3873,20 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 29 headers: 65 enumerations with 546 members. A member without a value in the source has the previous value plus one.
+Generated from 33 headers: 69 enumerations with 597 members. A member without a value in the source has the previous value plus one.
+
+#### `apps/fcs/include/fcs_act.h`
+
+**(unnamed `enum`)**: FCS view of an MCE channel (fcs_act_chan_t::state).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `FCS_CH_NO_DATA` | `0` | No information (the owning lane is silent). |
+| `FCS_CH_TEST` | `1` | Self-test (HAL_MCE_ST_TEST). |
+| `FCS_CH_STANDBY` | `2` | Standby (HAL_MCE_ST_STANDBY). |
+| `FCS_CH_ENGAGED` | `3` | Engaged (HAL_MCE_ST_ENGAGED). |
+| `FCS_CH_FAILED` | `4` | Failed (HAL_MCE_ST_FAILED). |
+| `FCS_CH_LOST` | `5` | The owning lane receives no valid status. |
 
 #### `apps/fcs/include/fcs_cue.h`
 
@@ -3839,7 +4276,15 @@ Generated from 29 headers: 65 enumerations with 546 members. A member without a 
 | `CAS_XFER_PUMP` | `55` | Caution "XFER PUMP" (from k_cas in fcs_lane.c) |
 | `CAS_FUEL_LEAK` | `56` | Caution "FUEL LEAK" (from k_cas in fcs_lane.c) |
 | `CAS_VIBRATION` | `57` | Caution "VIBRATION" (from k_cas in fcs_lane.c) |
-| `CAS_COUNT` | `58` | Number of members (not a value) |
+| `CAS_ACT_FWD_FAIL` | `58` | Warning "ACT FWD FAIL" (from k_cas in fcs_lane.c) |
+| `CAS_ACT_LEFT_FAIL` | `59` | Warning "ACT LEFT FAIL" (from k_cas in fcs_lane.c) |
+| `CAS_ACT_RIGHT_FAIL` | `60` | Warning "ACT RIGHT FAIL" (from k_cas in fcs_lane.c) |
+| `CAS_ACT_TAIL_FAIL` | `61` | Warning "ACT TAIL FAIL" (from k_cas in fcs_lane.c) |
+| `CAS_ACT_FWD_DEG` | `62` | by HAL_ACT_\* |
+| `CAS_ACT_LEFT_DEG` | `63` | Caution "ACT LEFT DEGRADED" (from k_cas in fcs_lane.c) |
+| `CAS_ACT_RIGHT_DEG` | `64` | Caution "ACT RIGHT DEGRADED" (from k_cas in fcs_lane.c) |
+| `CAS_ACT_TAIL_DEG` | `65` | Caution "ACT TAIL DEGRADED" (from k_cas in fcs_lane.c) |
+| `CAS_COUNT` | `66` | by HAL_ACT_\* |
 
 **`fcs_fault_t`**: Fault codes recorded in the fault log.
 
@@ -3882,6 +4327,28 @@ Generated from 29 headers: 65 enumerations with 546 members. A member without a 
 | `FLT_CUE_WRITE` | `91` | (91) Inceptor cue output rejected by the HAL; detail: lane |
 | `FLT_CUE_ENG_DATA` | `92` | (92) Collective soft stop without valid engine data; detail: lane |
 | `FLT_CUE_NAV_DATA` | `93` | (93) Envelope shaker without valid attitude; detail: lane |
+| `FLT_MCE_CMD_TIMEOUT` | `100` | MCE channel lost its commands (latched by the MCE). |
+| `FLT_MCE_CMD_INVALID` | `101` | MCE channel received invalid commands. |
+| `FLT_MCE_LVDT` | `102` | MCE channel ram LVDT failed. |
+| `FLT_MCE_COIL_OPEN` | `103` | Coil or winding open. |
+| `FLT_MCE_COIL_SHORT` | `104` | Coil or winding shorted. |
+| `FLT_MCE_PWR_STAGE` | `105` | Power stage failed (stuck on, over-current). |
+| `FLT_MCE_ISENSE` | `106` | Current sensors disagree. |
+| `FLT_MCE_OVERTEMP` | `107` | Coil or electronics over temperature. |
+| `FLT_MCE_UNDERVOLT` | `108` | Channel supply low. |
+| `FLT_MCE_HALT` | `109` | MCE processor halted (silent on the bus and the cross-channel link). |
+| `FLT_MCE_BUS_LOSS` | `110` | Actuator bus to the MCE channel lost (channel alive on the link). |
+| `FLT_MCE_STATUS_INVALID` | `111` | MCE status words fail their check word. |
+| `FLT_MCE_NO_STATUS` | `112` | No MCE status, cause unknown (no other lane's view). |
+| `FLT_MCE_PBIT` | `113` | MCE self-test failed at power-up or reset. |
+| `FLT_MCE_TEMP_WARN` | `114` | Coil or electronics temperature high. |
+| `FLT_ACT_RAM_JAM` | `120` | Ram jammed. detail: actuator |
+| `FLT_ACT_SPOOL_JAM` | `121` | Main control valve primary slide jammed. detail: actuator |
+| `FLT_ACT_BYPASS1` | `122` | Bypass valve of ram half 1 open with system 1 pressure. detail: actuator |
+| `FLT_ACT_BYPASS2` | `123` | Bypass valve of ram half 2 open with system 2 pressure. detail: actuator |
+| `FLT_ACT_FORCE_FIGHT` | `124` | Own channel fights the others: disengaged by the FCC. |
+| `FLT_ACT_NO_CHANNEL` | `125` | No engaged channel while the lanes are engaged. detail: actuator |
+| `FLT_ACT_IBIT_CHANNEL` | `126` | IBIT: an actuator does not follow one lane's channel alone. |
 | `FLT_ENG_OIL_PRESS` | `150` | Drive train, engine oil and fuel (fcs_drivetrain.c), one code per detection; detail: engine (or the supply tank and transfer pump of its side) for 150 to 162, 0 otherwise. |
 | `FLT_ENG_OIL_TEMP` | `151` |  |
 | `FLT_ENG_CHIP` | `152` |  |
@@ -4011,6 +4478,15 @@ Generated from 29 headers: 65 enumerations with 546 members. A member without a 
 | `HAL_E_INVALID` | `1` | Device reports invalid data or is not present. |
 | `HAL_E_PARAM` | `2` | Bad argument. |
 | `HAL_E_HW` | `3` | Hardware failure. |
+
+**(unnamed `enum`)**: MCE channel states (hal_mce_status_t::state).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_MCE_ST_TEST` | `0` | Power-up or reset self-test running; power stage off. |
+| `HAL_MCE_ST_STANDBY` | `1` | Healthy, power stage off (engage discrete open or not requested). |
+| `HAL_MCE_ST_ENGAGED` | `2` | Closing the position loop on the actuator. |
+| `HAL_MCE_ST_FAILED` | `3` | A latched fault: power stage isolated until a reset. |
 
 **(unnamed `enum`)**: Conditions that drive the inceptor shaker (hal_inceptor_cue_t::shaker_src bits).
 
@@ -4155,6 +4631,29 @@ Generated from 29 headers: 65 enumerations with 546 members. A member without a 
 
 | Member | Value | Meaning |
 |---|---|---|
+
+#### `sim/actuator.h`
+
+**`act_kind_t`**: Actuator technology.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `ACT_KIND_EHSA` | `0` |  |
+| `ACT_KIND_EMA` | `1` |  |
+
+**`mce_fault_id_t`**: Injectable failures of one MCE channel (the "fault mce" command).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `MCE_F_COIL_OPEN` | `0` | Coil (DDV) or winding set (EMA) open circuit. |
+| `MCE_F_COIL_SHORT` | `1` | Short across the coil or winding terminals. |
+| `MCE_F_STUCK_ON` | `2` | Power stage stuck on at full supply voltage (runaway drive). |
+| `MCE_F_HALT` | `3` | MCE processor halted. |
+| `MCE_F_BUS` | `4` | MCE lost its actuator bus (no commands in, no status out). |
+| `MCE_F_LVDT` | `5` | One secondary winding of the ram LVDT open. |
+| `MCE_F_ISENSE` | `6` | Bias on the control current sensor. |
+| `MCE_F_OVERTEMP` | `7` | Power-stage cooling lost: electronics heat up. |
+| `MCE_F_COUNT` | `8` | Number of members (not a value) |
 
 #### `sim/heli.h`
 

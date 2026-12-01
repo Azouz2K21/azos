@@ -10,6 +10,7 @@
 #define FCS_LANE_H
 
 #include "azos/azos.h"
+#include "fcs_act.h"
 #include "fcs_cue.h"
 #include "fcs_types.h"
 #include "hal.h"
@@ -112,6 +113,7 @@ typedef struct {
     msg_eng_to_fcs_t eng;                        /**< Latest engine data. */
     msg_health_to_fcs_t health;                  /**< Latest health commands. */
     fcs_cue_state_t cue;                         /**< Tactile cues of the active inceptors. */
+    fcs_act_p0_t act;                            /**< Actuator management (fcs_act.c). */
 } fcs_p0_t;
 
 /** Per-engine control data of P1. */
@@ -176,6 +178,7 @@ typedef struct {
     float ibit_cmd[HAL_ACTS];          /**< Servo commands of the stroke test. */
     bool ibit_drive;                   /**< IBIT drives the servos. */
     bool ibit_disengage;               /**< IBIT engage-relay test. */
+    uint8_t ibit_solo;                 /**< IBIT channel test: lane whose MCE channels drive alone. */
     /* Maintenance */
     bool maint;                        /**< Maintenance mode active. */
     bool rig_active;                   /**< Rigging active. */

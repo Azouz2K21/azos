@@ -1769,7 +1769,10 @@ hal_status_t hal_sitl_engine_read(void *ctx, uint8_t eng, hal_engine_sens_t *out
  *      pressures from analogue channels 4-5 (300 bar per V) of the last good frame and the engage
  *      relay read-back from the discrete inputs, and return HAL_OK when the fast status of all
  *      four servos is valid with the LVDT-valid flag and HAL_E_INVALID otherwise.
- * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-027, HLR-HAL-031, HLR-HAL-032
+ * @llr LLR-HAL-SITL-601 The actuator feedback shall include, unchanged, the last status received
+ *      from this lane's MCE channel of each actuator (its register; the MCE status protocol of
+ *      HAL_MCE_STATUS_BYTES is not carried by the CAN fast and slow status frames).
+ * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-027, HLR-HAL-031, HLR-HAL-032, HLR-HAL-041
  */
 hal_status_t hal_sitl_act_fb_read(void *ctx, hal_act_fb_t *out)
 {
@@ -1791,6 +1794,7 @@ hal_status_t hal_sitl_act_fb_read(void *ctx, hal_act_fb_t *out)
         out->hyd[0] = d->ain_v[BP_AIN_HYD1] * BP_AIN_BAR_PER_V;
         out->hyd[1] = d->ain_v[BP_AIN_HYD2] * BP_AIN_BAR_PER_V;
         out->engaged = (r->hw.din & BP_DIN_RELAY) != 0u;
+        (void)memcpy(out->mce, r->act_fb.mce, sizeof(out->mce));
         st = ok ? HAL_OK : HAL_E_INVALID;
     }
     return st;
@@ -1891,7 +1895,10 @@ hal_status_t hal_sitl_cockpit_read(void *ctx, hal_cockpit_t *out)
  * @llr LLR-HAL-BUS-154 hal_sitl_act_write shall return HAL_E_PARAM for a NULL command; otherwise
  *      send one servo command per actuator (LLR-HAL-BUS-129) with its position and the engage flag,
  *      set the engage-relay and pump discrete outputs and return HAL_OK.
- * @trace HLR-HAL-005, HLR-HAL-030, HLR-HAL-032
+ * @llr LLR-HAL-SITL-602 The servo command register shall include, unchanged, the actuator-bus
+ *      command to this lane's MCE channel of each actuator (the MCE command protocol of
+ *      HAL_MCE_CMD_BYTES, not carried by the CAN servo command frame).
+ * @trace HLR-HAL-005, HLR-HAL-030, HLR-HAL-032, HLR-HAL-040
  */
 hal_status_t hal_sitl_act_write(void *ctx, const hal_act_cmd_t *cmd)
 {
@@ -1914,6 +1921,7 @@ hal_status_t hal_sitl_act_write(void *ctx, const hal_act_cmd_t *cmd)
             dout = (uint8_t)(dout | BP_DOUT_AUX_PUMP);
         }
         r->hw.dout = dout;
+        (void)memcpy(r->act_cmd.mce, cmd->mce, sizeof(r->act_cmd.mce));
         st = HAL_OK;
     }
     return st;

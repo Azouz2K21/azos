@@ -151,6 +151,8 @@ typedef enum {
     CAS_ENG2_OVSPD, CAS_ENG1_OIL_TEMP, CAS_ENG2_OIL_TEMP, CAS_ENG1_CHIP, CAS_ENG2_CHIP, CAS_MGB_CHIP,
     CAS_TGB_CHIP, CAS_TGB_OIL_TEMP, CAS_FUEL_LOW, CAS_FUEL1_PRESS, CAS_FUEL2_PRESS, CAS_FUEL1_FILTER,
     CAS_FUEL2_FILTER, CAS_FUEL1_PUMP, CAS_FUEL2_PUMP, CAS_XFER_PUMP, CAS_FUEL_LEAK, CAS_VIBRATION,
+    CAS_ACT_FWD_FAIL, CAS_ACT_LEFT_FAIL, CAS_ACT_RIGHT_FAIL, CAS_ACT_TAIL_FAIL, /* by HAL_ACT_* */
+    CAS_ACT_FWD_DEG, CAS_ACT_LEFT_DEG, CAS_ACT_RIGHT_DEG, CAS_ACT_TAIL_DEG,     /* by HAL_ACT_* */
     CAS_COUNT
 } fcs_cas_t;
 
@@ -179,6 +181,29 @@ typedef enum {
     FLT_CUE_WRITE,            /**< (91) Inceptor cue output rejected by the HAL; detail: lane */
     FLT_CUE_ENG_DATA,         /**< (92) Collective soft stop without valid engine data; detail: lane */
     FLT_CUE_NAV_DATA,         /**< (93) Envelope shaker without valid attitude; detail: lane */
+    /* Actuators and their MCE channels (fcs_act.c, fcs_act_health.c); channel detail: actuator * 16 + lane */
+    FLT_MCE_CMD_TIMEOUT = 100,   /**< MCE channel lost its commands (latched by the MCE). */
+    FLT_MCE_CMD_INVALID = 101,   /**< MCE channel received invalid commands. */
+    FLT_MCE_LVDT = 102,          /**< MCE channel ram LVDT failed. */
+    FLT_MCE_COIL_OPEN = 103,     /**< Coil or winding open. */
+    FLT_MCE_COIL_SHORT = 104,    /**< Coil or winding shorted. */
+    FLT_MCE_PWR_STAGE = 105,     /**< Power stage failed (stuck on, over-current). */
+    FLT_MCE_ISENSE = 106,        /**< Current sensors disagree. */
+    FLT_MCE_OVERTEMP = 107,      /**< Coil or electronics over temperature. */
+    FLT_MCE_UNDERVOLT = 108,     /**< Channel supply low. */
+    FLT_MCE_HALT = 109,          /**< MCE processor halted (silent on the bus and the cross-channel link). */
+    FLT_MCE_BUS_LOSS = 110,      /**< Actuator bus to the MCE channel lost (channel alive on the link). */
+    FLT_MCE_STATUS_INVALID = 111, /**< MCE status words fail their check word. */
+    FLT_MCE_NO_STATUS = 112,     /**< No MCE status, cause unknown (no other lane's view). */
+    FLT_MCE_PBIT = 113,          /**< MCE self-test failed at power-up or reset. */
+    FLT_MCE_TEMP_WARN = 114,     /**< Coil or electronics temperature high. */
+    FLT_ACT_RAM_JAM = 120,       /**< Ram jammed. detail: actuator */
+    FLT_ACT_SPOOL_JAM = 121,     /**< Main control valve primary slide jammed. detail: actuator */
+    FLT_ACT_BYPASS1 = 122,       /**< Bypass valve of ram half 1 open with system 1 pressure. detail: actuator */
+    FLT_ACT_BYPASS2 = 123,       /**< Bypass valve of ram half 2 open with system 2 pressure. detail: actuator */
+    FLT_ACT_FORCE_FIGHT = 124,   /**< Own channel fights the others: disengaged by the FCC. */
+    FLT_ACT_NO_CHANNEL = 125,    /**< No engaged channel while the lanes are engaged. detail: actuator */
+    FLT_ACT_IBIT_CHANNEL = 126,  /**< IBIT: an actuator does not follow one lane's channel alone. */
     /* Drive train, engine oil and fuel (fcs_drivetrain.c), one code per detection; detail:
        engine (or the supply tank and transfer pump of its side) for 150 to 162, 0 otherwise. */
     FLT_ENG_OIL_PRESS = 150, FLT_ENG_OIL_TEMP = 151, FLT_ENG_CHIP = 152, FLT_ENG_N2_HIGH = 153,
@@ -190,6 +215,15 @@ typedef enum {
     FLT_FUEL_LOW_QTY = 178, FLT_FUEL_LEAK = 179, FLT_DT_SENS_INVALID = 180, FLT_DT_SENS_RANGE = 181,
     FLT_FUEL_SENS_INVALID = 182, FLT_FUEL_SENS_RANGE = 183
 } fcs_fault_t;
+
+/* Serialised actuator data (fcs_act.c): one 8-byte record per MCE channel, a 4-byte record per
+   actuator. Byte layouts in docs/design/actuators-mce.md. */
+#define FCS_ACT_REC_BYTES 8u
+#define FCS_ACT_UNIT_BYTES 4u
+/** CCDL: this lane's channel of each actuator. */
+#define FCS_ACT_CCDL_BYTES (HAL_ACTS * FCS_ACT_REC_BYTES)
+/** Status and telemetry: every channel and actuator as this lane sees them. */
+#define FCS_ACT_VIEW_BYTES (HAL_ACTS * ((HAL_LANES * FCS_ACT_REC_BYTES) + FCS_ACT_UNIT_BYTES))
 
 /* ---- Cross-channel data link messages -------------------------------------------------- */
 
@@ -263,6 +297,7 @@ typedef struct {
     uint8_t cue_stop;            /**< Sender's soft-stop limit (HAL_CUE_STOP_*). */ /* rules: allow TYPES -- until azos_types.h */
     uint8_t cue_pad;             /**< Alignment. */ /* rules: allow TYPES -- until azos_types.h */
     float cue[CUE_V_COUNT];      /**< Sender's tactile cues before voting (CUE_V_*). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t act[FCS_ACT_CCDL_BYTES]; /**< Sender's MCE channels, serialised (fcs_act_pack_ccdl). */
     uint32_t crc;                /**< CRC-32 of the bytes before this field. */
 } ccdl_cmd_msg_t;
 
@@ -433,6 +468,7 @@ typedef struct {
     float act_pos[HAL_ACTS];          /**< Voted servo positions. */
     bool lvdt_ok;                     /**< Servo positions valid. */
     uint8_t cue_fault;                /**< Tactile cue faults (CUE_FLT_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t act[FCS_ACT_VIEW_BYTES];  /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
 } msg_fcs_status_t;
 
 /** P1 to P2: engine monitoring. */
@@ -460,6 +496,7 @@ typedef struct {
     bool aux_pump;                 /**< Run the electric hydraulic pump. */
     uint32_t reset_count;          /**< Increments on each accepted FCC reset. */
     bool force_disengage;          /**< IBIT engage test: open the relay. */
+    uint8_t act_solo;              /**< IBIT channel test: only this lane's MCE channels engaged (0xFF: all). */
 } msg_health_to_fcs_t;
 
 /** P2 to P1: maintenance interlocks. */
@@ -486,6 +523,7 @@ typedef struct {
     float miscompare[HAL_LANES];       /**< Largest difference from the vote per lane. */
     float sel[5];                      /**< Autopilot selections. */
     uint8_t sens_failed[SG_COUNT];     /**< Failed sensors per group, lane bits. */
+    uint8_t act[FCS_ACT_VIEW_BYTES];   /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
 } msg_tlm_fcs_t;
 
 /** Telemetry from P1. */

@@ -206,7 +206,9 @@ static void os_events(fcs_lane_t *l)
  *      FLT_CUE_NAV_DATA of this lane.
  * @llr LLR-FCS-HLT-502 With engine status available, CBIT shall report the drive-train, engine
  *      oil and fuel detections as faults (LLR-FCS-HLT-501).
- * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-166, HLR-FCS-197
+ * @llr LLR-FCS-HLT-601 With FCS status available, CBIT shall set the actuator and MCE channel
+ *      faults of fcs_act_cbit.
+ * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -260,6 +262,7 @@ void fcs_proc_cbit(void *arg)
         fcs_fault_set(p2, FLT_CUE_WRITE, l->lane, (s->cue_fault & CUE_FLT_WRITE) != 0u);
         fcs_fault_set(p2, FLT_CUE_ENG_DATA, l->lane, (s->cue_fault & CUE_FLT_ENG) != 0u);
         fcs_fault_set(p2, FLT_CUE_NAV_DATA, l->lane, (s->cue_fault & CUE_FLT_NAV) != 0u);
+        fcs_act_cbit(l);
     }
     if (p2->eng_ok) {
         for (j = 0u; j < HAL_ENGINES; j++) {
@@ -320,9 +323,10 @@ static bool eng_starting(uint8_t st)
  *      FCS status, the engine status and the active faults, with the conditions given in the
  *      CAS table of the SRS (HLR-FCS-072), and listed warnings first, then cautions, then
  *      advisories.
+ * @llr LLR-FCS-CAS-601 The actuator alerts shall be set by fcs_act_cas.
  * @llr LLR-FCS-CAS-503 The drive-train, engine oil and fuel alerts shall be evaluated last
  *      (LLR-FCS-CAS-501, 502) from the engine status.
- * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164
+ * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT])
 {
@@ -389,6 +393,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT]
     cond[CAS_AP_DISC] = p2->fcs_ok && s->ap_disc;
     cond[CAS_FCC_FAULT_LOGGED] = p2->fcs_ok && s->on_ground && !p2->maint && (p2->log_count > 0u) &&
                                  (p2->n_faults > 0u);
+    fcs_act_cas(l, cond);
     fcs_dt_cas(&e->dt, p2->eng_ok, cond);
 }
 

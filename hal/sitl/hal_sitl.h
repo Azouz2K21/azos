@@ -56,7 +56,8 @@ typedef struct {
     bool fail_ram, fail_rom, fail_wdg, fail_io; /**< BIT failure injection. */
     uint32_t rom_crc;                      /**< Program CRC stored at build time. */
     /* Outputs. act_cmd and eng_cmd are written by the simulator's actuator (MCE) and engine
-     * interface models from the CAN commands they receive, not by the HAL. */
+     * interface models from the CAN commands they receive, not by the HAL; only act_cmd.mce (the
+     * MCE command protocol, not carried by the CAN servo command frame) is written by the HAL. */
     hal_act_cmd_t act_cmd;                 /**< Servo commands as received by the MCEs (engage: interlock). */
     hal_engine_cmd_t eng_cmd;              /**< Engine commands as received by the EIUs. */
     hal_annunc_t annunc;                   /**< Crew annunciator outputs. */
