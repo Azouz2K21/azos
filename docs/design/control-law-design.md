@@ -421,7 +421,8 @@ healthy lane. To prevent this, every frame, after the servos are driven
 
 The control law of each lane is a table of three functions, `fcs_claw_ops_t` (`init`, `step`,
 `equalize`), so the rest of the software does not know which implementation it runs. Lane A
-uses `fcs_claw_a`, lane B `fcs_claw_b`, lane C `fcs_claw_c`.
+uses `fcs_claw_a`, lane B `fcs_claw_b`, lane C `fcs_claw_c`
+(`apps/fcs/src/fcs_lane.c:fcs_claw_for_lane`).
 
 Inputs (`fcs_claw_in_t`, filled by `fcs_control.c:fcs_proc_claw`): the active law and heave mode,
 weight on wheels, attitude θ φ and body rates p q r, vertical speed ḣ, rotor speed NR, the
