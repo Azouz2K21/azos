@@ -658,7 +658,116 @@ The discrete state of the simulation, sent four times a second (`docs/icd/ground
 
 <!-- BEGIN GENERATED: status (tools/gen_glossary.py; edits here are overwritten) -->
 
-The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON (Expecting property name enclosed in double quotes: line 25 column 37 (char 1856)).
+Generated from the `status` example and its notes in `docs/icd/ground-station-protocol.md`: 106 fields. `[]` marks a field of every element of an array.
+
+| Field | Type | Example | Meaning |
+|---|---|---|---|
+| `type` | string | `"status"` | Message type, always "status" |
+| `t` | number | `12.3` | Simulation time, s |
+| `paused` | boolean | `false` | Simulation paused |
+| `speed` | number | `1.0` | Simulation speed factor (0.25 to 4) |
+| `crashed` | boolean | `false` | The crash detector of the model has fired; the model is frozen |
+| `crash_reason` | string | `""` | Why the model crashed (empty otherwise) |
+| `phase` | string | `"HOVER"` | Flight phase of the lane used for telemetry |
+| `law` | string | `"NORMAL"` | Control law in use |
+| `modes.pitch` | string | `"TRC"` | Pitch axis mode (fcs_axis_mode_t) |
+| `modes.roll` | string | `"TRC"` | Roll axis mode (fcs_axis_mode_t) |
+| `modes.yaw` | string | `"HDG HOLD"` | Yaw axis mode (fcs_yaw_mode_t) |
+| `modes.heave` | string | `"ALT HOLD"` | Heave (collective) axis mode (fcs_heave_mode_t) |
+| `modes.ap` | array of string | `["ALT", "HDG", "HOVER"]` | Engaged autopilot modes |
+| `modes.armed` | array | `[]` | Always empty. Every AZOS autopilot mode engages when its button is pressed; none waits armed for a capture condition. The field is kept so that displays written for armed modes keep working. |
+| `modes.hover` | string | `"HOLD"` | Phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing down at 1.5 m/s^2) or `HOLD` (holding the position); `null` otherwise. |
+| `sel.hdg` | number | `90.0` | Selected heading, deg |
+| `sel.alt` | number | `30.0` | Selected altitude, m |
+| `sel.spd` | number | `20.0` | Selected speed, m/s |
+| `sel.wp_n` | number | `500.0` | Waypoint north, m |
+| `sel.wp_e` | number | `0.0` | Waypoint east, m |
+| `lanes[].id` | string | `"A"` | Lane letter |
+| `lanes[].engaged` | boolean | `true` | Servo engage relay closed |
+| `lanes[].state` | string | `"OPERATE"` | Lane state: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`. `PBIT`, `OPERATE` and `FAILED` are the state the lane's software reports; `OFF` (lane powered off), `BOOT` (powered, software not running yet or no telemetry) and `HALTED` (stopped by its kernel) are the simulator's view of the processor ([control-law-design.md](../design/control-law-design.md) section 2.7). |
+| `lanes[].health` | string | `"OK"` | Lane health from P2: `OK`, `DEGRADED`, `FAILED`. |
+| `lanes[].pbit` | string | `"PASS"` | Power-up BIT status |
+| `lanes[].impl` | string | `"float, parallel PI, forward Euler"` | The name of the lane's control-law implementation without its lane tag ("A: "). |
+| `lanes[].cpu_pct` | number | `11.2` | Processor load of the last minor frame, % |
+| `lanes[].max_exec_us` | number | `140` | Largest control-law execution time, us |
+| `lanes[].overruns` | number | `0` | Execution-budget overruns |
+| `lanes[].miscompares` | number | `0` | Times the lane's command miscompared with the vote (counted by the simulator) |
+| `lanes[].faults` | number | `0` | Faults active in the lane's P2 |
+| `lanes[].boots` | number | `1` | The number of times the lane has started since the simulator started. |
+| `engines[].id` | number | `1` | Engine number |
+| `engines[].switch` | string | `"FLY"` | Engine control switch: OFF, IDLE, FLY |
+| `engines[].state` | string | `"FLY"` | Engine control state of the FADEC: `OFF`, `CRANK`, `LIGHTOFF`, `ACCEL`, `IDLE`, `FLY`, `OEI`, `RELIGHT`, `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`. |
+| `engines[].abort` | string | `"NONE"` | Reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`, `HUNG`, `TIMEOUT`. |
+| `engines[].relights` | number | `0` | Automatic relight attempts since power-up. |
+| `fuel.valid` | boolean | `true` | `valid` is false while a tank gauge is invalid or out of range. |
+| `fuel.qty_kg` | number | `412.6` | The fuel state the flight computer computes (source lane, HLR-FCS-163/168): `qty_kg` (filtered total of the three tank gauges), `burn_kgh` (filtered total of the two fuel-flow meters), `endurance_min` (usable fuel over the burn; `null` while the burn is below 20 kg/h or the quantity is invalid), `low` (the FUEL LOW caution condition: under 50 kg for 10 s, or a supply-tank low-level switch for 10 s). |
+| `fuel.burn_kgh` | number | `238.4` | The fuel state the flight computer computes (source lane, HLR-FCS-163/168): `qty_kg` (filtered total of the three tank gauges), `burn_kgh` (filtered total of the two fuel-flow meters), `endurance_min` (usable fuel over the burn; `null` while the burn is below 20 kg/h or the quantity is invalid), `low` (the FUEL LOW caution condition: under 50 kg for 10 s, or a supply-tank low-level switch for 10 s). |
+| `fuel.endurance_min` | number | `103.8` | The fuel state the flight computer computes (source lane, HLR-FCS-163/168): `qty_kg` (filtered total of the three tank gauges), `burn_kgh` (filtered total of the two fuel-flow meters), `endurance_min` (usable fuel over the burn; `null` while the burn is below 20 kg/h or the quantity is invalid), `low` (the FUEL LOW caution condition: under 50 kg for 10 s, or a supply-tank low-level switch for 10 s). |
+| `fuel.low` | boolean | `false` | The fuel state the flight computer computes (source lane, HLR-FCS-163/168): `qty_kg` (filtered total of the three tank gauges), `burn_kgh` (filtered total of the two fuel-flow meters), `endurance_min` (usable fuel over the burn; `null` while the burn is below 20 kg/h or the quantity is invalid), `low` (the FUEL LOW caution condition: under 50 kg for 10 s, or a supply-tank low-level switch for 10 s). |
+| `cas[].level` | string | `"WARNING"` | Alert level: `WARNING` (red), `CAUTION` (amber), `ADVISORY` (cyan). Sorted most severe first. |
+| `cas[].text` | string | `"ENG 1 FAIL"` | Message text |
+| `cas[].new` | boolean | `true` | The warning or caution has not been acknowledged yet (it flashes). |
+| `annunc.master_warning` | boolean | `true` | MASTER WARNING lamp |
+| `annunc.master_caution` | boolean | `false` | MASTER CAUTION lamp |
+| `annunc.aural` | string | `"ENG 1 FAIL"` | Text of the alert the aural generator sounds, or null |
+| `maint.active` | boolean | `false` | Maintenance mode active |
+| `maint.ibit` | string | `"IDLE"` | Initiated BIT status |
+| `maint.ibit_progress` | number | `0` | Initiated BIT progress, % |
+| `maint.rig` | string | `""` | Servo being rigged, empty when none |
+| `injected` | array of string | `["ahrs B bias 10", "fuel 2 pump", "ch...` | One string per injected failure, in the words of its `fault` command without `fault` (sensor faults, `lane B halt`, `eng 1 flameout`, `fuel 2 pump`, `fuel main leak 150`, `oil mgb loss`, `chip eng1 on`, `freewheel 1 slip`, `vib tr on`, ...); bus faults as `bus &lt;bus> &lt;lane> &lt;fault> [value]`. Sending `fault &lt;first word> &lt;second word> none` (for a bus fault `bus &lt;bus> &lt;lane> none`) removes it. |
+| `bus_cbit[].lane` | string | `"A"` |  |
+| `bus_cbit[].tests[].id` | number | `0` |  |
+| `bus_cbit[].tests[].name` | string | `"A429 parity rate"` |  |
+| `bus_cbit[].tests[].period_ms` | number | `1000` |  |
+| `bus_cbit[].tests[].last_s` | number | `12.0` |  |
+| `bus_cbit[].tests[].runs` | number | `12` |  |
+| `bus_cbit[].tests[].fails` | number | `0` |  |
+| `bus_cbit[].tests[].level` | number | `0` |  |
+| `bus_cbit[].tests[].detail` | number | `0` |  |
+| `scenario.active` | boolean | `true` | A scenario is running |
+| `scenario.id` | string | `"eng1_fail_cruise"` | Scenario identifier (file name without .scn) |
+| `scenario.name` | string | `"Engine 1 failure in cruise"` | Scenario name |
+| `scenario.t` | number | `3.7` | Seconds since the aircraft was released to the flight control system (`null` while the lanes engage). |
+| `scenario.pending` | number | `1` | Timed commands still to run, from the scenario or from `at`. |
+| `scenario.next` | number | `11.3` | Seconds until the next one, or `null`. |
+| `env.wind_from` | number | `230` | Direction the mean wind blows from, deg |
+| `env.wind_speed` | number | `16` | Mean wind speed at 10 m above the ground, m/s |
+| `env.turb` | number | `0.6` | Turbulence intensity, 0..1 |
+| `env.shear` | number | `0.16` | Wind shear exponent: the wind at height h is the 10 m wind times (h / 10 m)^shear (to 300 m) |
+| `env.gust_amp` | number | `10` | Largest peak of the discrete gusts, m/s (0 = no gusts) |
+| `env.gust_period` | number | `5` | Mean time between gusts, s |
+| `env.oat` | number | `15` | Outside air temperature at the field, deg C |
+| `env.elev` | number | `0` | Field elevation, m |
+| `env.vis` | number | `3000` | Visibility, m (display and camera only) |
+| `env.cloud_base` | number | `400` | Cloud base above the field, m (display and camera only) |
+| `env.cloud_cover` | number | `0.95` | Cloud cover, 0..1 (display and camera only) |
+| `env.rain` | number | `0.8` | Rain, 0..1 (display and camera only) |
+| `env.hour` | number | `17` | Local time of day, h (display and camera only) |
+| `env.dens_alt` | number | `400` | Density altitude at the aircraft, m |
+| `env.sigma` | number | `0.962` | Air density at the aircraft divided by the ISA sea-level density |
+| `env.microburst.n` | number | `2739` | Microburst centre north, m |
+| `env.microburst.e` | number | `593` | Microburst centre east, m |
+| `env.microburst.radius` | number | `400` | Microburst core radius, m |
+| `env.microburst.speed` | number | `8` | Microburst peak downdraft, m/s |
+| `geo.lat` | number | `47.447942` | `lat`, `lon`: origin, degrees WGS84, 7 decimals. |
+| `geo.lon` | number | `-122.310276` | `lat`, `lon`: origin, degrees WGS84, 7 decimals. |
+| `geo.elev` | number | `119.1` | Origin elevation, metres above mean sea level. |
+| `geo.name` | string | `"KSEA RWY 16L"` | Free text (may be empty). |
+| `geo.terrain` | boolean | `true` | A terrain grid is loaded (otherwise the ground is flat at the origin's elevation). At start: the last origin set with `geo origin` from the ground station, kept in `geo_origin.cfg` next to the NVM folder (`--nvm`), else `47.46380`, `-122.30800`, `132`, `KSEA`; a `--scenario` with its own origin replaces it. The simulation library's own default (tests, `world_init`) is `52.0`, `5.0`, `0`, `AZOS pad`. |
+| `os[].id` | string | `"A"` |  |
+| `os[].state` | string | `"RUNNING"` |  |
+| `bit.t` | number | `12.3` |  |
+| `bit.lanes` | array | `[]` |  |
+| `bit.mce` | array | `[]` |  |
+| `pad.backend` | string | `"sdl"` | One of `sdl` (built with SDL3) or `none`. |
+| `pad.enabled` | boolean | `true` | Native input allowed (not `--no-pad`) and switched on (`pad on`). |
+| `pad.connected` | boolean | `true` | A controller is open. |
+| `pad.active` | boolean | `true` | It has control of the cockpit inceptors (it takes control when a stick moves; an `in` command from the ground station takes it back). While `enabled` and `connected` are true the ground station does not read the gamepad itself, and sends `in` only while the keyboard flies. |
+| `pad.name` | string | `"DualSense Wireless Controller"` |  |
+| `pad.kind` | string | `"PS5"` | One of `PS5`, `PS4`, `XBOX`, ...; `conn`: `usb` or `bluetooth`; `count`: controllers found; `error`: why there is none. |
+| `pad.conn` | string | `"usb"` |  |
+| `pad.count` | number | `1` |  |
+| `pad.error` | string | `""` |  |
 
 <!-- END GENERATED: status -->
 

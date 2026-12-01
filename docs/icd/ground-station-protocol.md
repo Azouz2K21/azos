@@ -61,8 +61,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
         "oat":15,"elev":0,"vis":3000,"cloud_base":400,"cloud_cover":0.95,"rain":0.8,"hour":17,
         "dens_alt":400,"sigma":0.962,"microburst":{"n":2739,"e":593,"radius":400,"speed":8}},
  "geo":{"lat":47.4479420,"lon":-122.3102760,"elev":119.10,"name":"KSEA RWY 16L","terrain":true},
- "os":[{"id":"A","state":"RUNNING", ...see "OS view"...}],
- "bit":{"t":12.3,"lanes":[...],"mce":[...], ...see "BIT view"...},
+ "os":[{"id":"A","state":"RUNNING"}],
+ "bit":{"t":12.3,"lanes":[],"mce":[]},
  "pad":{"backend":"sdl","enabled":true,"connected":true,"active":true,
         "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":""}}
 ```
@@ -120,9 +120,9 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `47.46380`, `-122.30800`, `132`, `KSEA`; a `--scenario` with its own origin replaces it. The
   simulation library's own default (tests, `world_init`) is `52.0`, `5.0`, `0`, `AZOS pad`.
 
-- `os`: the AZOS operating system of each lane; see "OS view" below.
+- `os`: the AZOS operating system of each lane (shortened in the example); see "OS view" below.
 - `bit`: the built-in tests of each lane beyond `os` and `bus_cbit` (flight software PBIT, IBIT
-  and CBIT, FCS faults, MCE BIT); see "BIT view" below.
+  and CBIT, FCS faults, MCE BIT; shortened in the example); see "BIT view" below.
 - `bus_cbit`: the continuous built-in test results of each lane
   (`docs/icd/avionics-buses.md` section 9). Each test has `id` (0-16), `name`, `period_ms`,
   `last_s` (simulation time of the last run), `runs`, `fails` (runs that failed), `level`
