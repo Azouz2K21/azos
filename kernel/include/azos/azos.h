@@ -182,7 +182,7 @@ typedef struct {
 typedef struct {
     const azos_char *name;               /**< Name for logs and telemetry. */
     azos_char dal;                       /**< Design assurance level, 'A' to 'E'. */
-    azos_u16 window_mask;           /**< Bit t set: tick t of every minor frame is this partition's. */
+    azos_u16 window_mask;           /**< Bit t: tick t of every minor frame is this partition's. */
     azos_partition_init_fn init;    /**< Initialisation hook, may be NULL. */
     void *arg;                      /**< Argument of the hook. */
     const azos_hm_rule_t *hm;       /**< AZOS_ERR_COUNT rules, or NULL for the module rules. */
@@ -199,7 +199,7 @@ typedef struct {
     azos_u8 major_period;    /**< Released every major_period major frames (1 = every one). */
     azos_u8 major_phase;     /**< Major frame, modulo the period, in which it is released. */
     azos_u32 budget_us;      /**< Execution-time budget per release. */
-    azos_bool critical;           /**< Must complete every release for the watchdog to be serviced. */
+    azos_bool critical;      /**< Must complete every release for the watchdog to be serviced. */
     azos_u32 stack_bytes;    /**< Stack budget per release in bytes; 0: measured, not checked. */
 } azos_process_cfg_t;
 

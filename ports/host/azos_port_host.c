@@ -53,7 +53,8 @@ azos_u32 azos_port_host_clock_us(void)
 static azos_u32 host_exec_clock(void *ctx)
 {
     azos_port_host_t *h = (azos_port_host_t *)ctx;
-    return (h->clock_override != NULL) ? h->clock_override(h->clock_ctx) : azos_port_host_clock_us();
+    return (h->clock_override != NULL) ? h->clock_override(h->clock_ctx)
+                                       : azos_port_host_clock_us();
 }
 
 /**

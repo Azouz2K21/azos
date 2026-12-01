@@ -461,8 +461,10 @@ static void region_config_checked(void)
     fixture(); o_regions[1].base = (void *)(UINTPTR_MAX - 3u);
     UT_EQ(azos_init(&o_os, &o_cfg, &o_port), AZOS_E_CONFIG);
     fixture(); o_regions[1].owner = 2; UT_EQ(azos_init(&o_os, &o_cfg, &o_port), AZOS_E_CONFIG);
-    fixture(); o_regions[1].readers = 0x0004u; UT_EQ(azos_init(&o_os, &o_cfg, &o_port), AZOS_E_CONFIG);
-    fixture(); o_regions[1].base = &o_ram0[8]; UT_EQ(azos_init(&o_os, &o_cfg, &o_port), AZOS_E_CONFIG);
+    fixture(); o_regions[1].readers = 0x0004u;
+    UT_EQ(azos_init(&o_os, &o_cfg, &o_port), AZOS_E_CONFIG);
+    fixture(); o_regions[1].base = &o_ram0[8];
+    UT_EQ(azos_init(&o_os, &o_cfg, &o_port), AZOS_E_CONFIG);
     fixture(); o_regions[2].base = &o_os; UT_EQ(azos_init(&o_os, &o_cfg, &o_port), AZOS_E_CONFIG);
     fixture(); o_regions[2].base = &o_port; o_regions[2].size = 4;
     UT_EQ(azos_init(&o_os, &o_cfg, &o_port), AZOS_E_CONFIG);
