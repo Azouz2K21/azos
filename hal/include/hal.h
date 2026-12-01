@@ -181,6 +181,37 @@ typedef struct {
     uint8_t aural;        /**< Aural alert to sound: crew-alert message number + 1, 0 for none. */
 } hal_annunc_t;
 
+/** Conditions that drive the inceptor shaker (hal_inceptor_cue_t::shaker_src bits). */
+enum {
+    HAL_CUE_SRC_BANK = 1u << 0,                    /**< Bank angle at the envelope limit. */
+    HAL_CUE_SRC_PITCH = 1u << 1,                   /**< Pitch attitude at the envelope limit. */
+    HAL_CUE_SRC_SPEED = HAL_CUE_SRC_PITCH << 1u,   /**< Airspeed at the never-exceed speed. */
+    HAL_CUE_SRC_NR_LOW = HAL_CUE_SRC_SPEED << 1u,  /**< Rotor speed low. */
+    HAL_CUE_SRC_VRS = HAL_CUE_SRC_NR_LOW << 1u     /**< Vortex-ring state risk. */
+};
+
+/** Engine limit that places the collective soft stop (hal_inceptor_cue_t::stop_src). */
+enum {
+    HAL_CUE_STOP_NONE = 0, /**< No soft stop (no engine delivers power, or on the ground). */
+    HAL_CUE_STOP_TORQUE,   /**< Torque limit. */
+    HAL_CUE_STOP_TOT,      /**< Turbine outlet temperature limit. */
+    HAL_CUE_STOP_N1        /**< Gas-generator speed limit. */
+};
+
+/**
+ * Tactile cues for active (force-feel) inceptors. Lever positions use the collective lever
+ * scale 0..1 of hal_inceptors_t.
+ */
+typedef struct {
+    float coll_stop;    /**< Lever position of the power-limit soft stop, 0..1 (1: no stop). */ /* rules: allow TYPES -- until azos_types.h */
+    float coll_detent;  /**< Lever position of the detent, 0..1; negative: no detent. */ /* rules: allow TYPES -- until azos_types.h */
+    float shaker;       /**< Cyclic and pedal shaker level, 0..1. */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t shaker_src; /**< HAL_CUE_SRC_* bits of the conditions driving the shaker. */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t stop_src;   /**< HAL_CUE_STOP_* limit that places the soft stop. */ /* rules: allow TYPES -- until azos_types.h */
+    bool oei;           /**< The soft stop is at the one-engine-inoperative limits. */ /* rules: allow TYPES -- until azos_types.h */
+    bool valid;         /**< Cues computed from valid data; false: inceptor feel at rest. */ /* rules: allow TYPES -- until azos_types.h */
+} hal_inceptor_cue_t;
+
 /** Operations a platform provides. Each returns HAL_OK when the data are valid. */
 typedef struct {
     uint8_t (*lane_id)(void *ctx);                                         /**< Lane strapping, 0..2. */
@@ -211,6 +242,8 @@ typedef struct {
     hal_status_t (*bit_io)(void *ctx);                                     /**< Analog and discrete wrap-around test. */
     /** Drive the crew annunciators (master lamps and aural alert generator). */
     hal_status_t (*annunc_write)(void *ctx, const hal_annunc_t *a);
+    /** Drive the active-inceptor tactile cues (collective soft stop and detent, shaker). */
+    hal_status_t (*inceptor_cue_write)(void *ctx, const hal_inceptor_cue_t *cue);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */

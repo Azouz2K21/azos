@@ -304,12 +304,59 @@ static hal_status_t s_annunc_write(void *ctx, const hal_annunc_t *a)
     return HAL_OK;
 }
 
+/**
+ * @brief Record a rejected cue write in the device's error counter.
+ *
+ * @llr LLR-HAL-SITL-031 hal_fault_cue_reject shall add one to the cue-reject counter of the
+ *      register block, which the inceptor-feel hardware reports to its maintenance log.
+ * @trace HLR-HAL-051
+ */
+static void hal_fault_cue_reject(hal_sitl_io_t *r)
+{
+    r->cue_rejects++;
+}
+
+/**
+ * @brief Whether a lever position or level lies within 0..1.
+ *
+ * @llr LLR-HAL-SITL-032 in_unit shall return true when the value is a number within 0 to 1
+ *      inclusive (a NaN is outside).
+ * @trace HLR-HAL-051
+ */
+static bool in_unit(float v) /* rules: allow TYPES -- until azos_types.h */
+{
+    return (v >= 0.0f) && (v <= 1.0f);
+}
+
+/**
+ * @llr LLR-HAL-SITL-030 inceptor_cue_write shall copy the cue to its register and count the
+ *      write when the cue is not NULL, the soft-stop position and the shaker level are within
+ *      0..1 and the detent position is within 0..1 or negative (no detent); otherwise it shall
+ *      record the rejection (LLR-HAL-SITL-031), leave the register unchanged and return
+ *      HAL_E_PARAM.
+ * @trace HLR-HAL-050, HLR-HAL-051
+ */
+static hal_status_t s_inceptor_cue_write(void *ctx, const hal_inceptor_cue_t *cue)
+{
+    hal_sitl_io_t *r = io(ctx);
+    hal_status_t st = HAL_OK;
+    if ((cue != NULL) && in_unit(cue->coll_stop) && in_unit(cue->shaker) &&
+        (in_unit(cue->coll_detent) || (cue->coll_detent < 0.0f))) {
+        r->cue = *cue;
+        r->cue_writes++;
+    } else {
+        hal_fault_cue_reject(r);
+        st = HAL_E_PARAM;
+    }
+    return st;
+}
+
 /** Operations of the SITL HAL. */
 static const hal_ops_t k_ops = {
     s_lane_id, s_imu, s_ahrs, s_air, s_radalt, s_gnss, s_inc, s_rotor, s_engine, s_act_fb,
     s_power, s_cockpit, s_act_write, s_engine_write, s_ccdl_send, s_ccdl_recv, s_bus_send,
     s_maint_recv, s_maint_send, s_nvm_read, s_nvm_write, s_bit_ram, s_bit_rom, s_bit_wdg, s_bit_io,
-    s_annunc_write
+    s_annunc_write, s_inceptor_cue_write
 };
 
 /**

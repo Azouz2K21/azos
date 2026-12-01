@@ -504,10 +504,13 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
  *      constant NR_DOT_TAU (0 until two samples have been seen).
  * @llr LLR-FCS-ENG-027 It shall publish to P0 the engine states, whether no engine delivers
  *      power, whether one engine is inoperative, the smallest torque margin to the active
- *      limit (100 when none delivers power), whether any engine starts, relights or runs, and
+ *      limit (100 when none delivers power), the smallest TOT and N1 margins to the active
+ *      limits of the engines delivering power (0 when none does), whether any engine starts,
+ *      relights or runs, and
  *      whether any engine is in a start phase; and publish telemetry with the states, switches,
  *      fuel, engine data, abort reasons and relight attempts.
- * @trace HLR-FCS-050, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-083, HLR-FCS-090
+ * @trace HLR-FCS-050, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-083, HLR-FCS-090,
+ *        HLR-FCS-191
  */
 void fcs_proc_engine(void *arg)
 {
@@ -517,8 +520,9 @@ void fcs_proc_engine(void *arg)
     msg_eng_to_fcs_t o;
     msg_tlm_eng_t t;
     uint8_t i;
+    bool first = true; /* rules: allow TYPES -- until azos_types.h */
 
-    p1->in_ok = (azos_sampling_read(l->os, PORT_FCS_TO_ENG, &p1->in, (uint16_t)sizeof(p1->in),
+    p1->in_ok =(azos_sampling_read(l->os, PORT_FCS_TO_ENG, &p1->in, (uint16_t)sizeof(p1->in),
                                     NULL, NULL) == AZOS_OK);
     if (azos_sampling_read(l->os, PORT_HEALTH_TO_ENG, &p1->health, (uint16_t)sizeof(p1->health),
                            NULL, NULL) != AZOS_OK) {
@@ -553,9 +557,18 @@ void fcs_proc_engine(void *arg)
         if (delivering(e->state)) {
             const float *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
             float m = lim[2] - p1->in.eng[i].torque;
+            float m_tot = lim[1] - p1->in.eng[i].tot; /* rules: allow TYPES -- until azos_types.h */
+            float m_n1 = lim[0] - p1->in.eng[i].n1; /* rules: allow TYPES -- until azos_types.h */
             if (m < o.tq_margin) {
                 o.tq_margin = m;
             }
+            if (first || (m_tot < o.tot_margin)) {
+                o.tot_margin = m_tot;
+            }
+            if (first || (m_n1 < o.n1_margin)) {
+                o.n1_margin = m_n1;
+            }
+            first = false;
         }
         if ((e->state == ENG_IDLE) || delivering(e->state) || starting(e->state) ||
             (e->state == ENG_RELIGHT)) {

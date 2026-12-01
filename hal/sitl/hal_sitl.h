@@ -50,6 +50,9 @@ typedef struct {
     hal_act_cmd_t act_cmd;                 /**< Servo commands. */
     hal_engine_cmd_t eng_cmd;              /**< Engine commands. */
     hal_annunc_t annunc;                   /**< Crew annunciator outputs. */
+    hal_inceptor_cue_t cue;                /**< Active-inceptor tactile cues (last accepted write). */
+    uint32_t cue_writes;                   /**< Cue writes accepted. */ /* rules: allow TYPES -- until azos_types.h */
+    uint32_t cue_rejects;                  /**< Cue writes rejected by the range check. */ /* rules: allow TYPES -- until azos_types.h */
     hal_sitl_mailbox_t ccdl_tx[HAL_CCDL_CHANNELS]; /**< Sent, by channel. */
     uint8_t bus[HAL_BUS_MAX];              /**< Last data-bus message. */
     uint16_t bus_len;                      /**< Its length. */

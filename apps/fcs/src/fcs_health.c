@@ -200,7 +200,10 @@ static void os_events(fcs_lane_t *l)
  * @llr LLR-FCS-HLT-013 With engine status available, the engine failure, start abort,
  *      over-temperature, over-torque and N1 exceedance indications shall set the matching
  *      engine faults.
- * @trace HLR-FCS-061, HLR-FCS-063
+ * @llr LLR-FCS-HLT-021 With FCS status available, the tactile cue fault bits CUE_FLT_WRITE,
+ *      CUE_FLT_ENG and CUE_FLT_NAV shall set the faults FLT_CUE_WRITE, FLT_CUE_ENG_DATA and
+ *      FLT_CUE_NAV_DATA of this lane.
+ * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-197
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -251,6 +254,9 @@ void fcs_proc_cbit(void *arg)
         fcs_fault_set(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > NR_HIGH));
         fcs_fault_set(p2, FLT_LAW_DEGRADED, 0u, s->law == (uint8_t)LAW_DEGRADED);
         fcs_fault_set(p2, FLT_LAW_DIRECT, 0u, s->law == (uint8_t)LAW_DIRECT);
+        fcs_fault_set(p2, FLT_CUE_WRITE, l->lane, (s->cue_fault & CUE_FLT_WRITE) != 0u);
+        fcs_fault_set(p2, FLT_CUE_ENG_DATA, l->lane, (s->cue_fault & CUE_FLT_ENG) != 0u);
+        fcs_fault_set(p2, FLT_CUE_NAV_DATA, l->lane, (s->cue_fault & CUE_FLT_NAV) != 0u);
     }
     if (p2->eng_ok) {
         for (j = 0u; j < HAL_ENGINES; j++) {
