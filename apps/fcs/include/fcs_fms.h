@@ -48,8 +48,8 @@ typedef enum {
 enum {
     FMS_GATE_PATH = 1u << 0, /**< Off the glide path. */
     FMS_GATE_FAST = 1u << 1, /**< Too fast. */
-    FMS_GATE_SLOW = 1u << 2, /**< Too slow. */
-    FMS_GATE_TRACK = 1u << 3 /**< Off the final track. */
+    FMS_GATE_SLOW = FMS_GATE_FAST << 1u, /**< Too slow. */
+    FMS_GATE_TRACK = FMS_GATE_SLOW << 1u /**< Off the final track. */
 };
 
 /** FMS faults reported to P2 (bit f of active: fault f active, with detail[f]). */
@@ -57,6 +57,12 @@ typedef struct {
     uint16_t active;                 /**< Active faults, bit per fcs_fms_flt_t. */
     uint8_t detail[FMS_FLT_COUNT];   /**< Detail of each fault. */
 } fcs_fms_faults_t;
+
+/** Aerodrome of an elevation-monitor trip (detail of FMS_FLT_ELEV). */
+enum {
+    FMS_ELEV_AT_DEP = 1, /**< The departure (route origin). */
+    FMS_ELEV_AT_DEST     /**< The destination (landing point). */
+};
 
 /** Mission phases. */
 typedef enum {
@@ -92,12 +98,12 @@ typedef enum {
 enum {
     FMS_F_ENGAGED = 1u << 0,  /**< FMS mode engaged. */
     FMS_F_AVAIL = 1u << 1,    /**< FMS mode can be engaged now. */
-    FMS_F_OEI = 1u << 2,      /**< One engine inoperative: OEI speed and climb limits. */
-    FMS_F_TURN = 1u << 3,     /**< Flying a fly-by turn. */
-    FMS_F_GATES = 1u << 4,    /**< Stabilised-approach gates monitored. */
-    FMS_F_UNSTABLE = 1u << 5, /**< Approach outside a gate now. */
-    FMS_F_HOLD = 1u << 6,     /**< Hovering over a hover point, or after the last go-around. */
-    FMS_F_FIX = 1u << 7       /**< Flying to the go-around re-entry fix. */
+    FMS_F_OEI = FMS_F_AVAIL << 1u,         /**< One engine inoperative: OEI speed and climb limits. */
+    FMS_F_TURN = FMS_F_OEI << 1u,          /**< Flying a fly-by turn. */
+    FMS_F_GATES = FMS_F_TURN << 1u,        /**< Stabilised-approach gates monitored. */
+    FMS_F_UNSTABLE = FMS_F_GATES << 1u,    /**< Approach outside a gate now. */
+    FMS_F_HOLD = FMS_F_UNSTABLE << 1u,     /**< Hovering over a hover point, or after the last go-around. */
+    FMS_F_FIX = FMS_F_HOLD << 1u           /**< Flying to the go-around re-entry fix. */
 };
 
 /** Flight-management telemetry (part of the P0 telemetry). */
@@ -134,9 +140,6 @@ typedef struct {
     float hdot_cmd;      /**< Vertical-speed command, m/s up. */
     float alt_tgt;       /**< Altitude target, m (shown as the altitude reference). */
 } fcs_fms_cmd_t;
-
-/** Largest number of other lanes whose route status is compared. */
-#define FMS_PEERS 2u
 
 /** Inputs of one flight-management step. */
 typedef struct {

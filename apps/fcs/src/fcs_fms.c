@@ -89,9 +89,13 @@ static uint32_t crc_byte(uint32_t crc, uint8_t b)
 static uint32_t crc_u32(uint32_t crc, uint32_t w)
 {
     uint32_t c = crc_byte(crc, (uint8_t)(w & FMS_BYTE_MASK));
-    c = crc_byte(c, (uint8_t)((w >> 8u) & FMS_BYTE_MASK));
-    c = crc_byte(c, (uint8_t)((w >> 16u) & FMS_BYTE_MASK));
-    return crc_byte(c, (uint8_t)((w >> 24u) & FMS_BYTE_MASK));
+    uint32_t x = w;
+    uint8_t i;
+    for (i = 0u; i < FMS_U32_BYTES; i++) {
+        c = crc_byte(c, (uint8_t)(x & FMS_BYTE_MASK));
+        x >>= FMS_CRC_BITS;
+    }
+    return c;
 }
 
 /**
@@ -224,8 +228,8 @@ void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r)
     for (k = 1u; k < n; k++) {
         f->len[k] = hyp(r->wpt[k].n - r->wpt[k - 1u].n, r->wpt[k].e - r->wpt[k - 1u].e);
     }
-    for (k = n; k > 1u; k--) {
-        f->rem[k - 2u] = f->rem[k - 1u] + f->len[k - 1u];
+    for (k = (n > 0u) ? (uint8_t)(n - 1u) : 0u; k > 0u; k--) {
+        f->rem[k - 1u] = f->rem[k] + f->len[k];
     }
     f->ma_alt = (n > 0u) ? (f->alt_msl[n - 1u] + FMS_MA_HGT) : 0.0f;
     f->loaded = (n > 0u);
@@ -285,10 +289,10 @@ static void elev_monitor(fcs_fms_t *f, const fcs_fms_in_t *in)
     if (f->loaded && (f->route.n > 0u) && in->ra_ok && in->gnd_ok) {
         uint8_t last = (uint8_t)(f->route.n - 1u);
         if (hyp(in->pos_n, in->pos_e) < FMS_ELEV_NEAR) {
-            which = 1u;
+            which = (uint8_t)FMS_ELEV_AT_DEP;
             ref = f->route.elev;
         } else if (hyp(in->pos_n - f->route.wpt[last].n, in->pos_e - f->route.wpt[last].e) < FMS_ELEV_NEAR) {
-            which = 2u;
+            which = (uint8_t)FMS_ELEV_AT_DEST;
             ref = f->alt_msl[last];
         } else {
             /* away from both aerodromes */
@@ -412,7 +416,7 @@ bool fcs_fms_turn_plan(float u1n, float u1e, float u2n, float u2e, float v, floa
     t->dir = (dchi < 0.0f) ? -1.0f : 1.0f;
     if (ok) {
         float vv = (v > FMS_TURN_V_MIN) ? v : FMS_TURN_V_MIN;
-        float tn = tanf(0.5f * ac);
+        float tn = tanf(0.5f * ac); /* rules: allow MAGIC -- tangent of the half turn angle */
         float lim = FMS_TURN_LEAD_FRAC * ((len1 < len2) ? len1 : len2);
         t->radius = (vv * vv) / (FCS_G * tanf(FMS_PHI_TURN));
         t->lead = t->radius * tn;
@@ -450,7 +454,7 @@ float fcs_fms_app_height(float d)
 float fcs_fms_stop_speed(float d)
 {
     float dd = (d > 0.0f) ? d : 0.0f;
-    float v1 = sqrtf(2.0f * FMS_A_FIN * dd);
+    float v1 = sqrtf(2.0f * FMS_A_FIN * dd); /* rules: allow MAGIC -- v^2 = 2 a d */
     float v2 = FMS_K_STOP * dd;
     return (v1 < v2) ? v1 : v2;
 }
@@ -470,7 +474,7 @@ float fcs_fms_app_speed(float d)
         v = fcs_fms_stop_speed(d);
         v = (v < FMS_V_APP) ? v : FMS_V_APP;
     } else {
-        v = sqrtf((FMS_V_APP * FMS_V_APP) + (2.0f * FMS_A_SLOW * (d - FMS_D_FAF)));
+        v = sqrtf((FMS_V_APP * FMS_V_APP) + (2.0f * FMS_A_SLOW * (d - FMS_D_FAF))); /* rules: allow MAGIC -- v^2 = v0^2 + 2 a d */
     }
     return v;
 }

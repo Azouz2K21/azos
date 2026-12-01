@@ -73,18 +73,19 @@ enum {
     HAL_BTN_IBIT = 1u << 9,      /**< Start initiated built-in test. */
     HAL_BTN_MW_ACK = 1u << 10,   /**< MASTER WARNING lamp pressed: acknowledge warnings. */
     HAL_BTN_MC_ACK = 1u << 11,   /**< MASTER CAUTION lamp pressed: acknowledge cautions. */
-    HAL_BTN_FMS = 1u << 12       /**< Flight management: engage or disengage the FMS mode. */
+    HAL_BTN_FMS = HAL_BTN_MC_ACK << 1u       /**< Flight management: engage or disengage the FMS mode. */
 };
 
 /** Largest number of waypoints in a flight-management route. */
-#define HAL_ROUTE_MAX 16u
+#define HAL_ROUTE_MAX 16u /* rules: allow MAGIC -- size of the route register, fixed by the HAL interface */
 
 /** Flight-management waypoint types. */
 enum {
-    HAL_WPT_FLYBY = 0,   /**< Turn onto the next leg before the waypoint (turn anticipation). */
-    HAL_WPT_FLYOVER = 1, /**< Overfly the waypoint, then turn onto the next leg. */
-    HAL_WPT_HOVER = 2,   /**< Stop and hover over the waypoint, then go on. */
-    HAL_WPT_LAND = 3     /**< Landing point: approach, hover above it and land (last waypoint). */
+    HAL_WPT_FLYBY = 0, /**< Turn onto the next leg before the waypoint (turn anticipation). */
+    HAL_WPT_FLYOVER,   /**< Overfly the waypoint, then turn onto the next leg. */
+    HAL_WPT_HOVER,     /**< Stop and hover over the waypoint, then go on. */
+    HAL_WPT_LAND,      /**< Landing point: approach, hover above it and land (last waypoint). */
+    HAL_WPT_COUNT      /**< Number of waypoint types. */
 };
 
 /** One flight-management waypoint (local north-east frame of the GNSS). */
@@ -93,14 +94,14 @@ typedef struct {
     float alt;        /**< Altitude above the route's origin elevation, m. */
     float spd;        /**< Ground speed on the leg to this waypoint, m/s. */
     uint8_t type;     /**< HAL_WPT_*. */
-    uint8_t pad[3];   /**< Alignment (zero). */
+    uint8_t pad[3];   /**< Alignment (zero). */ /* rules: allow MAGIC -- pads the waypoint to 20 bytes */
 } hal_wpt_t;
 
 /** A flight-management route as uploaded by the mission data loader. */
 typedef struct {
     uint32_t id;                    /**< Upload number; changes with every upload, 0 = none. */
     uint8_t n;                      /**< Waypoints used. */
-    uint8_t pad[3];                 /**< Alignment (zero). */
+    uint8_t pad[3];                 /**< Alignment (zero). */ /* rules: allow MAGIC -- pads n to 4 bytes */
     float elev;                     /**< Origin elevation above mean sea level, m. */
     hal_wpt_t wpt[HAL_ROUTE_MAX];   /**< Waypoints in flying order. */
     uint32_t crc;                   /**< CRC-32 of the serialised fields (fcs_fms_route_crc). */

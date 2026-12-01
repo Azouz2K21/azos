@@ -21,24 +21,12 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "mission_params.h"
 #include "world.h"
-
-/* ---- Simulator mission constants (one block) ------------------------------------------------ */
-
-/** Size of the mission JSON object written by sim_mission_json, bytes. */
-#define SIM_MISSION_JSON_MAX 4096u
-/** Bit flipped in a lane's route CRC by `route corrupt`. */
-#define SIM_MISSION_CRC_FLIP 1u
-/** Longest waypoint text of `route load` (n,e,alt,spd,type), bytes. */
-#define SIM_MISSION_WPT_TEXT 128
-/** Most fields in a waypoint of `route load`. */
-#define SIM_MISSION_WPT_FIELDS 5
-/** Degrees per radian. */
-#define SIM_MISSION_R2D (180.0 / 3.14159265358979)
 
 extern const char *const sim_fms_phase_names[FMS_PHASE_COUNT]; /**< Mission phase names. */
 extern const char *const sim_route_stat_names[ROUTE_STAT_COUNT]; /**< Route status names. */
-extern const char *const sim_wpt_type_names[4];                 /**< flyby, flyover, hover, land. */
+extern const char *const sim_wpt_type_names[HAL_WPT_COUNT];     /**< flyby, flyover, hover, land. */
 
 /** Execute a `route` command (tok[0] is "route"); false when it is not understood. */
 bool sim_mission_command(world_t *w, char **tok, int n);

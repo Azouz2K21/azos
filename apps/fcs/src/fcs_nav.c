@@ -13,8 +13,6 @@
 #define K_ALT 0.8f
 /** Largest radar-altimeter height used (the radar's range), m. */
 #define RADALT_MAX 400.0f
-/** Gain of the filter on the ground elevation learned from the radar altimeter, 1/s. */
-#define K_GND 0.5f
 
 /**
  * @brief Vertical acceleration (up) from body specific force and attitude.
@@ -50,7 +48,7 @@ static float accel_up(const hal_imu_t *imu, float phi, float theta)
  *      While it is valid, height above ground shall be the radar height (source RADAR).
  * @llr LLR-FCS-NAV-201 While the radar height and the altitude are valid, the ground elevation
  *      shall be learned from altitude minus radar height: set to it on the first such frame
- *      since power-up, then filtered with gain K_GND; it shall be held when they are not.
+ *      since power-up, then filtered with gain NAV_K_GND; it shall be held when they are not.
  * @llr LLR-FCS-NAV-202 Without a valid radar height and with a valid altitude, height above
  *      ground shall be the altitude minus the flight-plan aerodrome elevation when the flight
  *      management gives a valid one (source PLAN), else minus the learned ground elevation
@@ -125,7 +123,7 @@ void fcs_proc_nav(void *arg)
             p0->ground_elev = sample;
             p0->gnd_learned = true;
         } else {
-            p0->ground_elev += K_GND * (sample - p0->ground_elev) * FCS_DT;
+            p0->ground_elev += NAV_K_GND * (sample - p0->ground_elev) * FCS_DT;
         }
     }
     n->gnd_ok = p0->gnd_learned;

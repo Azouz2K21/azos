@@ -167,7 +167,7 @@ azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, 
         l->parts[PART_IO] = (azos_partition_cfg_t){ "IO", 'D', 0x0200u, fcs_p3_init, l, k_support_hm };
 
         set_proc(l, PROC_INPUT, "input", PART_FCS, fcs_proc_input, ALL, 0u, 300u, true);
-        set_proc(l, PROC_FMS, "fms", PART_FCS, fcs_proc_fms, MAJOR, 0u, 300u, true);
+        set_proc(l, PROC_FMS, "fms", PART_FCS, fcs_proc_fms, MAJOR, 0u, FMS_BUDGET_US, true);
         set_proc(l, PROC_VOTE, "vote", PART_FCS, fcs_proc_vote, ALL, 1u, 300u, true);
         set_proc(l, PROC_NAV, "nav", PART_FCS, fcs_proc_nav, ALL, 1u, 250u, true);
         set_proc(l, PROC_MODES, "modes", PART_FCS, fcs_proc_modes, ALL, 2u, 250u, true);

@@ -198,6 +198,20 @@
  *  intercept from far off saturates the bank by design. */
 #define FMS_LIM_XT 50.0f
 
+/* ---- Process --------------------------------------------------------------------------- */
+
+/** Largest number of other lanes whose route status is compared. */
+#define FMS_PEERS 2u
+/** Execution budget of the FMS process, us. */
+#define FMS_BUDGET_US 300u
+/** Bytes in a serialised 32-bit field of the route CRC. */
+#define FMS_U32_BYTES 4u
+
+/* ---- Navigation: ground elevation learned from the radar altimeter --------------------- */
+
+/** Gain of the filter on the ground elevation learned from the radar altimeter, 1/s. */
+#define NAV_K_GND 0.5f
+
 /* ---- Height above ground: aerodrome elevation monitor ---------------------------------- */
 
 /** Distance from the departure (route origin) or the landing point within which the ground

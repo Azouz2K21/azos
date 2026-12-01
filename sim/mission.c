@@ -19,7 +19,10 @@ const char *const sim_route_stat_names[ROUTE_STAT_COUNT] = {
     "NONE", "OK", "PENDING", "CRC", "COUNT", "VALUE", "TYPE", "LAND", "LEG", "FINAL", "MISMATCH"
 };
 
-const char *const sim_wpt_type_names[4] = { "flyby", "flyover", "hover", "land" };
+const char *const sim_wpt_type_names[HAL_WPT_COUNT] = { "flyby", "flyover", "hover", "land" };
+
+/** Fields of a waypoint in `route add` and `route load`. */
+enum { WF_N, WF_E, WF_ALT, WF_SPD, WF_TYPE, WF_COUNT };
 
 /** Human-readable reason for each route status. */
 static const char *const k_reason[ROUTE_STAT_COUNT] = {
@@ -48,23 +51,27 @@ static bool parse_num(const char *s, double *v)
 static int parse_type(const char *s)
 {
     int i;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < (int)HAL_WPT_COUNT; i++) {
         if (strcmp(s, sim_wpt_type_names[i]) == 0) return i;
     }
     return -1;
 }
 
-/** Append one waypoint to the draft; false when full or a value does not parse. */
-static bool add_wpt(world_t *w, const char *sn, const char *se, const char *salt, const char *sspd, const char *stype)
+/** Append one waypoint (fields n, e, alt, spd and optionally type) to the draft; false when full,
+ *  the field count is wrong or a value does not parse. */
+static bool add_wpt(world_t *w, char *const *f, int nf)
 {
     hal_route_t *r = &w->mis.draft;
     double n, e, alt, spd;
     int type = HAL_WPT_FLYBY;
     hal_wpt_t *p;
-    if (r->n >= HAL_ROUTE_MAX) return false;
-    if (!parse_num(sn, &n) || !parse_num(se, &e) || !parse_num(salt, &alt) || !parse_num(sspd, &spd)) return false;
-    if (stype != NULL) {
-        type = parse_type(stype);
+    if (r->n >= HAL_ROUTE_MAX || (nf != WF_TYPE && nf != WF_COUNT)) return false;
+    if (!parse_num(f[WF_N], &n) || !parse_num(f[WF_E], &e) || !parse_num(f[WF_ALT], &alt) ||
+        !parse_num(f[WF_SPD], &spd)) {
+        return false;
+    }
+    if (nf == WF_COUNT) {
+        type = parse_type(f[WF_TYPE]);
         if (type < 0) return false;
     }
     p = &r->wpt[r->n];
@@ -103,51 +110,52 @@ static void upload(world_t *w, uint8_t corrupt)
 bool sim_mission_command(world_t *w, char **tok, int n)
 {
     world_mission_t *m = &w->mis;
-    if (n < 2) return false;
-    if (strcmp(tok[1], "clear") == 0 && n == 2) {
+    const int arg = SIM_MISSION_ARG;
+    if (n < arg) return false;
+    if (strcmp(tok[1], "clear") == 0 && n == arg) {
         memset(&m->draft, 0, sizeof(m->draft));
         return true;
     }
-    if (strcmp(tok[1], "add") == 0 && (n == 6 || n == 7)) {
-        return add_wpt(w, tok[2], tok[3], tok[4], tok[5], (n == 7) ? tok[6] : NULL);
+    if (strcmp(tok[1], "add") == 0) {
+        return add_wpt(w, &tok[arg], n - arg);
     }
-    if ((strcmp(tok[1], "activate") == 0 || strcmp(tok[1], "upload") == 0) && n == 2) {
+    if ((strcmp(tok[1], "activate") == 0 || strcmp(tok[1], "upload") == 0) && n == arg) {
         upload(w, 0u);
         return true;
     }
-    if (strcmp(tok[1], "engage") == 0 && n == 2) {
+    if (strcmp(tok[1], "engage") == 0 && n == arg) {
         world_button(w, HAL_BTN_FMS);
         return true;
     }
-    if (strcmp(tok[1], "corrupt") == 0 && (n == 2 || n == 3)) {
+    if (strcmp(tok[1], "corrupt") == 0 && (n == arg || n == arg + 1)) {
         uint8_t bits = (uint8_t)((1u << HAL_LANES) - 1u);
-        if (n == 3) {
-            if (strlen(tok[2]) != 1u || tok[2][0] < 'A' || tok[2][0] >= (char)('A' + HAL_LANES)) return false;
-            bits = (uint8_t)(1u << (tok[2][0] - 'A'));
+        if (n == arg + 1) {
+            const char *lane = tok[arg];
+            if (strlen(lane) != 1u || lane[0] < 'A' || lane[0] >= (char)('A' + HAL_LANES)) return false;
+            bits = (uint8_t)(1u << (lane[0] - 'A'));
         }
         upload(w, bits);
         return true;
     }
-    if (strcmp(tok[1], "load") == 0 && n >= 3) {
+    if (strcmp(tok[1], "load") == 0 && n > arg) {
         hal_route_t keep = m->draft;
         int i;
         memset(&m->draft, 0, sizeof(m->draft));
-        for (i = 2; i < n; i++) {
+        for (i = arg; i < n; i++) {
             char buf[SIM_MISSION_WPT_TEXT];
-            char *f[SIM_MISSION_WPT_FIELDS + 1];
+            char *f[WF_COUNT + 1];
             int k = 0;
             char *s;
             snprintf(buf, sizeof(buf), "%s", tok[i]);
             s = buf;
             f[k++] = s;
-            for (; *s != '\0' && k <= SIM_MISSION_WPT_FIELDS; s++) {
+            for (; *s != '\0' && k <= WF_COUNT; s++) {
                 if (*s == ',') {
                     *s = '\0';
                     f[k++] = s + 1;
                 }
             }
-            if ((k != SIM_MISSION_WPT_FIELDS - 1 && k != SIM_MISSION_WPT_FIELDS) ||
-                !add_wpt(w, f[0], f[1], f[2], f[3], (k == SIM_MISSION_WPT_FIELDS) ? f[4] : NULL)) {
+            if (!add_wpt(w, f, k)) {
                 m->draft = keep;
                 return false;
             }
@@ -168,7 +176,7 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
     size_t k = 0;
     uint8_t i;
     uint8_t st = ok ? t->route_stat : 0u;
-    char reason[160];
+    char reason[SIM_MISSION_REASON_MAX];
 
 #define PUT(...)                                                                         \
     do {                                                                                 \
@@ -196,14 +204,14 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
         "\"spd_tgt\":%.1f,\"wpt_dist\":%.0f,\"crs\":%.1f,\"tod\":%.0f,",
         ok ? (unsigned)t->go_arounds : 0u, ok ? t->dtg : 0.0, ok ? t->eta : 0.0, ok ? t->xte : 0.0,
         ok ? t->alt_tgt : 0.0, ok ? t->path_dev : 0.0, ok ? t->spd_tgt : 0.0, ok ? t->wpt_dist : 0.0,
-        ok ? fmod((double)t->crs * SIM_MISSION_R2D + 360.0, 360.0) : 0.0, ok ? t->tod : 0.0);
+        ok ? fmod((double)t->crs * SIM_MISSION_R2D + SIM_MISSION_DEG_TURN, SIM_MISSION_DEG_TURN) : 0.0, ok ? t->tod : 0.0);
     PUT("\"draft\":%u,\"uploaded\":", (unsigned)m->draft.n);
     if (m->uploaded) {
         PUT("{\"id\":%u,\"elev\":%.1f,\"crc\":\"%08x\",\"wpts\":[", (unsigned)m->up.id, m->up.elev, (unsigned)m->up.crc);
         for (i = 0; i < m->up.n && i < HAL_ROUTE_MAX; i++) {
             const hal_wpt_t *p = &m->up.wpt[i];
             PUT("%s{\"n\":%.1f,\"e\":%.1f,\"alt\":%.1f,\"spd\":%.1f,\"type\":\"%s\"}", i ? "," : "", p->n, p->e, p->alt,
-                p->spd, p->type < 4u ? sim_wpt_type_names[p->type] : "?");
+                p->spd, p->type < HAL_WPT_COUNT ? sim_wpt_type_names[p->type] : "?");
         }
         PUT("]}");
     } else {
