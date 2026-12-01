@@ -45,8 +45,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
           "ap":["ALT","HDG","HOVER"],"armed":[],"hover":"HOLD"},
  "sel":{"hdg":90.0,"alt":30.0,"spd":20.0,"wp_n":500.0,"wp_e":0.0},
  "lanes":[{"id":"A","engaged":true,"state":"OPERATE","health":"OK","pbit":"PASS",
-           "impl":"float, parallel PID","cpu_pct":11.2,"max_exec_us":140,
-           "overruns":0,"miscompares":0,"faults":0}],
+           "impl":"float, parallel PI, forward Euler","cpu_pct":11.2,"max_exec_us":140,
+           "overruns":0,"miscompares":0,"faults":0,"boots":1}],
  "engines":[{"id":1,"switch":"FLY","state":"FLY","abort":"NONE","relights":0},{"id":2,"switch":"FLY","state":"FLY","abort":"NONE","relights":0}],
  "fuel":{"valid":true,"qty_kg":412.6,"burn_kgh":238.4,"endurance_min":103.8,"low":false},
  "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true},{"level":"CAUTION","text":"FCC LANE B","new":false}],
@@ -69,7 +69,16 @@ The order of `signals` is the order of the values in every `frame` message. A si
 
 - `modes.hover`: phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing
   down at 1.5 m/s^2) or `HOLD` (holding the position); `null` otherwise.
-- `lanes[].state`: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`.
+- `modes.armed`: always empty. Every AZOS autopilot mode engages when its button is pressed; none
+  waits armed for a capture condition. The field is kept so that displays written for armed modes
+  keep working.
+- `lanes[].state`: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`. `PBIT`, `OPERATE` and
+  `FAILED` are the state the lane's software reports; `OFF` (lane powered off), `BOOT` (powered,
+  software not running yet or no telemetry) and `HALTED` (stopped by its kernel) are the
+  simulator's view of the processor ([control-law-design.md](../design/control-law-design.md)
+  section 2.7).
+- `lanes[].impl`: the name of the lane's control-law implementation without its lane tag ("A: ").
+- `lanes[].boots`: the number of times the lane has started since the simulator started.
 - `lanes[].health`: `OK`, `DEGRADED`, `FAILED`.
 - `injected`: the failures in place, written as the command that injected them without
   `fault`, for example `act left bypass1`, `mce fwd A coil_open`, `mce tail C isense 5`.
