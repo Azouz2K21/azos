@@ -23,6 +23,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "UnrealClient.h"
 
 #include <limits>
 
@@ -51,6 +52,9 @@ namespace
 	constexpr double TowerSpanM = 25.0;           // the tower view keeps about 25 m in the picture
 	constexpr float DefaultFovDeg = 70.0f;
 	constexpr double FreeFastFactor = 6.0;
+	constexpr double FirstShotS = 20.0;           // let the tiles stream before the first picture
+	constexpr double ShotSwitchS = 1.0;           // next view this long after a picture is requested
+	constexpr double ShotMinEveryS = 2.0;
 
 	FVector LookRotation(const FVector& From, const FVector& To, const FVector& Up, FRotator& Out)
 	{
@@ -96,6 +100,9 @@ void AAzosIGDirector::LoadSettings()
 	{
 		bAudio = false;
 	}
+	FParse::Value(FCommandLine::Get(), TEXT("AzosShotDir="), ShotDir);
+	FParse::Value(FCommandLine::Get(), TEXT("AzosShotEvery="), ShotEveryS);
+	NextShot = FPlatformTime::Seconds() + FirstShotS;
 }
 
 bool AAzosIGDirector::ReadGoogleKey(FString& Key)
@@ -429,6 +436,7 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 		FlatGround->SetWorldLocationAndRotation(At, Georeference->ComputeEastSouthUpToUnrealTransformation(At).Rotator());
 	}
 	HandleInput(DeltaSeconds);
+	UpdateScreenshots(Now);
 	UpdateCamera(DeltaSeconds);
 
 	// One IG frame: Start of Frame and the HOT answers that are ready
@@ -516,6 +524,32 @@ void AAzosIGDirector::HandleInput(float Dt)
 		Move += FVector::UpVector * ((PC->IsInputKeyDown(EKeys::E) ? 1.0 : 0.0) - (PC->IsInputKeyDown(EKeys::Q) ? 1.0 : 0.0));
 		FreeLocation += Move * Speed;
 	}
+}
+
+void AAzosIGDirector::UpdateScreenshots(double Now)
+{
+	if (ShotDir.IsEmpty())
+	{
+		return;
+	}
+	if (ShotSwitchAt > 0.0 && Now >= ShotSwitchAt)
+	{
+		ShotSwitchAt = 0.0;
+		View = static_cast<EView>(ShotCount % static_cast<int32>(EView::Count));
+		bLocalView = true;
+		bFreeInit = false;
+	}
+	if (Now < NextShot)
+	{
+		return;
+	}
+	// A request is served when the next frame is drawn: the view changes a second later.
+	const FString File = FPaths::Combine(ShotDir, FString::Printf(TEXT("ig_%02d_%s.png"), ShotCount, ViewName(View)));
+	FScreenshotRequest::RequestScreenshot(File, true, false);
+	UE_LOG(LogAzosIG, Display, TEXT("Screenshot %s"), *File);
+	++ShotCount;
+	ShotSwitchAt = Now + ShotSwitchS;
+	NextShot = Now + FMath::Max(ShotEveryS, ShotMinEveryS);
 }
 
 void AAzosIGDirector::UpdateCamera(float Dt)

@@ -65,6 +65,8 @@ private:
 	void OnTilesetLoadFailure(const FCesium3DTilesetLoadFailureDetails& Details);
 	void HandleInput(float Dt);
 	void UpdateCamera(float Dt);
+	/** Verification: -AzosShotDir=<dir> [-AzosShotEvery=<s>] saves a picture of each view in turn. */
+	void UpdateScreenshots(double Now);
 	/** Height of mean sea level above the ellipsoid at the origin, m. */
 	double Geoid() const;
 
@@ -112,6 +114,13 @@ private:
 	double AppliedLon = 1000.0;
 	double AppliedElev = 0.0;
 	double AppliedGeoid = 0.0;
+
+	// screenshots for verification
+	FString ShotDir;
+	double ShotEveryS = 10.0;
+	double NextShot = 0.0;
+	double ShotSwitchAt = 0.0;
+	int32 ShotCount = 0;
 
 	// frames
 	uint32 IgFrame = 0;
