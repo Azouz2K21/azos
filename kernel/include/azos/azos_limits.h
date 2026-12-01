@@ -64,6 +64,26 @@
 #define AZOS_SLACK_LIMIT_US 440u
 #endif
 
+/** Largest number of module schedules in a configuration (ARINC 653 Part 2). */
+#ifndef AZOS_MAX_SCHEDULES
+#define AZOS_MAX_SCHEDULES 4u
+#endif
+
+/** Largest number of memory regions in a configuration. */
+#ifndef AZOS_MAX_REGIONS
+#define AZOS_MAX_REGIONS 16u
+#endif
+
+/** Bytes covered by one step of a background CRC check (configuration or code image). */
+#ifndef AZOS_BG_CRC_BYTES
+#define AZOS_BG_CRC_BYTES 128u
+#endif
+
+/** 32-bit words covered by one step of the background RAM test. */
+#ifndef AZOS_BG_RAM_WORDS
+#define AZOS_BG_RAM_WORDS 16u
+#endif
+
 /** Microseconds in one minor frame. */
 #define AZOS_MINOR_US (AZOS_TICK_US * AZOS_TICKS_PER_MINOR)
 
@@ -75,6 +95,15 @@
 #endif
 #if AZOS_SLACK_LIMIT_US >= AZOS_TICK_US
 #error "AZOS_SLACK_LIMIT_US must leave part of the tick to the time-triggered processes"
+#endif
+#if (AZOS_MAX_PROCESSES > 64u) || (AZOS_MAX_SLACK > 16u) || (AZOS_MAX_PARTITIONS > 16u)
+#error "schedule process masks are 64 bits wide, slack and partition masks 16 bits"
+#endif
+#if (AZOS_MAX_SCHEDULES == 0u) || (AZOS_MAX_SCHEDULES > 255u) || (AZOS_MAX_REGIONS > 255u)
+#error "schedule and region indices are 8 bits wide"
+#endif
+#if (AZOS_BG_CRC_BYTES == 0u) || (AZOS_BG_RAM_WORDS == 0u) || (AZOS_BG_RAM_WORDS > 64u)
+#error "background check steps must cover 1 to 64 RAM words and at least one CRC byte"
 #endif
 
 #endif /* AZOS_LIMITS_H */

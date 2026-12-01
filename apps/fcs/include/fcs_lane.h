@@ -23,6 +23,9 @@ enum {
     PROC_OS_HEALTH, PROC_COUNT
 };
 
+/** Module schedule indices. */
+enum { SCHED_FLIGHT = 0, SCHED_MAINT = 1, SCHED_COUNT = 2 };
+
 /** Port indices. */
 enum {
     PORT_FCS_TO_ENG = 0, PORT_ENG_TO_FCS, PORT_FCS_STATUS, PORT_ENG_STATUS, PORT_HEALTH_TO_FCS,
@@ -209,6 +212,7 @@ typedef struct {
     azos_process_cfg_t procs[PROC_COUNT];         /**< Schedule table. */
     azos_slack_cfg_t slack[2];                    /**< Slack processes. */
     azos_port_cfg_t ports[PORT_COUNT];            /**< Port table. */
+    azos_region_cfg_t regions[PART_COUNT];        /**< Memory regions: partition data. */
     azos_config_t cfg;                            /**< AZOS configuration. */
     fcs_p0_t p0;                                  /**< Partition P0. */
     fcs_p1_t p1;                                  /**< Partition P1. */

@@ -14,6 +14,13 @@
  * - Partitions exchange data through sampling and queuing ports.
  * - A health monitor applies a configured recovery action to every detected error.
  * - The hardware watchdog is serviced only when every critical process ran as scheduled.
+ * - Several module schedules may be configured; the active one is changed at a major-frame
+ *   boundary (ARINC 653 Part 2).
+ * - Memory regions are owned by partitions. The port's memory protection unit is programmed
+ *   at every partition switch, and buffers passed to AZOS services are checked against the
+ *   caller's rights (space partitioning in memory).
+ * - Stack use, processor time per partition and background integrity checks (configuration
+ *   tables, code image, RAM) are monitored.
  *
  * All state is held in a caller-provided ::azos_t instance; there is no dynamic memory.
  * Requirements: docs/do178c/SRS-HLR.md (HLR-AZOS-*) and the low-level requirements in the
@@ -33,10 +40,21 @@ extern "C" {
 #endif
 
 /** AZOS version string. */
-#define AZOS_VERSION "1.0.0"
+#define AZOS_VERSION "1.1.0"
+
+/** Configuration format accepted by this kernel (azos_config_t.format). */
+#define AZOS_CONFIG_FORMAT 2u
 
 /** Partition identifier used when no partition is running. */
 #define AZOS_NO_PARTITION 0xFFu
+
+/** Bit of schedule-table entry i in a schedule's process set. */
+#define AZOS_PROC_BIT(i) ((uint64_t)1u << (i))
+
+/** Background integrity checks (azos_config_t.bg_checks). */
+#define AZOS_BG_CONFIG 0x01u /**< CRC-32 of the configuration tables. */
+#define AZOS_BG_IMAGE 0x02u  /**< CRC-32 of the code image given by the port. */
+#define AZOS_BG_RAM 0x04u    /**< Transparent March C- test of the memory regions. */
 
 /** Return status of AZOS services. */
 typedef enum {
@@ -84,6 +102,9 @@ typedef enum {
     AZOS_ERR_NUMERIC,        /**< Numeric error reported by the application. */
     AZOS_ERR_HARDWARE,       /**< Hardware error reported by the port or HAL. */
     AZOS_ERR_CONFIG_CRC,     /**< Configuration tables changed after start. */
+    AZOS_ERR_MEMORY,         /**< Partition accessed memory outside its rights. */
+    AZOS_ERR_STACK,          /**< Process used more stack than its budget. */
+    AZOS_ERR_IMAGE,          /**< Code image changed after its first background check. */
     AZOS_ERR_COUNT           /**< Number of error classes. */
 } azos_error_t;
 
@@ -147,6 +168,7 @@ typedef struct {
     uint8_t major_phase;     /**< Major frame, modulo the period, in which it is released. */
     uint32_t budget_us;      /**< Execution-time budget per release. */
     bool critical;           /**< Must complete every release for the watchdog to be serviced. */
+    uint32_t stack_bytes;    /**< Stack budget per release in bytes; 0: measured, not checked. */
 } azos_process_cfg_t;
 
 /** Static configuration of a slack (background) process. */
@@ -168,6 +190,27 @@ typedef struct {
     uint32_t refresh_us;     /**< Sampling: age after which a message is stale. */
 } azos_port_cfg_t;
 
+/**
+ * Static configuration of a module schedule (ARINC 653 Part 2). A schedule selects the
+ * schedule-table entries and slack processes that run and the tick windows of the partitions.
+ */
+typedef struct {
+    const char *name;          /**< Name for logs and telemetry. */
+    uint64_t processes;        /**< Bit i (AZOS_PROC_BIT): schedule-table entry i is released. */
+    uint16_t slack;            /**< Bit s: slack process s runs. */
+    const uint16_t *windows;   /**< n_partitions window masks, or NULL for the partition table's. */
+    uint16_t warm_start;       /**< Bit p: partition p is warm-started when this schedule starts. */
+} azos_schedule_cfg_t;
+
+/** Static configuration of a memory region owned by a partition. */
+typedef struct {
+    const char *name;   /**< Name for logs. */
+    void *base;         /**< First byte. */
+    uint32_t size;      /**< Length in bytes. */
+    uint8_t owner;      /**< Partition with read and write access. */
+    uint16_t readers;   /**< Bit p: partition p may also read the region. */
+} azos_region_cfg_t;
+
 /** Complete static configuration of an AZOS instance. */
 typedef struct {
     const azos_partition_cfg_t *partitions; /**< Partition table. */
@@ -181,9 +224,21 @@ typedef struct {
     const azos_hm_rule_t *module_hm;        /**< AZOS_ERR_COUNT rules for the module. */
     azos_hm_callback_fn hm_callback;        /**< Application notification, may be NULL. */
     void *hm_arg;                           /**< Argument of the notification. */
+    uint16_t format;                        /**< Must equal AZOS_CONFIG_FORMAT. */
+    const char *ident;                      /**< Configuration part number, may be NULL. */
+    const azos_schedule_cfg_t *schedules;   /**< Module schedules, or NULL for one implicit schedule. */
+    uint8_t n_schedules;                    /**< Entries in the schedule list. */
+    uint8_t initial_schedule;               /**< Schedule active at start. */
+    uint16_t schedule_authority;            /**< Bit p: partition p may change the module schedule. */
+    const azos_region_cfg_t *regions;       /**< Memory region table, may be NULL. */
+    uint8_t n_regions;                      /**< Entries in the region table. */
+    uint8_t bg_checks;                      /**< AZOS_BG_* checks run in slack time. */
 } azos_config_t;
 
-/** Processor port: the only hardware AZOS uses. */
+/**
+ * Processor port: the only hardware AZOS uses. The services after ctx are optional (NULL when
+ * the processor has no such hardware or the port does not model it).
+ */
 typedef struct {
     uint32_t (*exec_clock_us)(void *ctx);                   /**< Free-running microsecond clock. */
     void (*wdg_kick)(void *ctx);                            /**< Service the hardware watchdog. */
@@ -191,6 +246,15 @@ typedef struct {
     uint32_t (*crit_enter)(void *ctx);                      /**< Disable interrupts, return key. */
     void (*crit_exit)(void *ctx, uint32_t key);             /**< Restore interrupts. */
     void *ctx;                                              /**< Port context. */
+    /** Program the memory protection unit for a partition (AZOS_NO_PARTITION: supervisor). */
+    void (*mpu_switch)(void *ctx, uint8_t partition, const azos_region_cfg_t *regions,
+                       uint8_t n_regions);
+    void (*stack_paint)(void *ctx);                         /**< Prepare a stack measurement. */
+    uint32_t (*stack_used)(void *ctx);                      /**< Stack bytes used since the paint. */
+    /** Give the code image to check: first byte and length. False when unknown. */
+    bool (*image)(void *ctx, const void **base, uint32_t *len);
+    uint32_t (*ram_read)(void *ctx, const void *addr);          /**< RAM test read of one word. */
+    void (*ram_write)(void *ctx, void *addr, uint32_t value);   /**< RAM test write of one word. */
 } azos_port_t;
 
 /** Run-time statistics of a process. */
@@ -203,6 +267,10 @@ typedef struct {
     uint16_t expected;       /**< Releases due in the current major frame. */
     uint32_t missed;         /**< Major frames in which a release was missed. */
     bool enabled;            /**< Released by the schedule. */
+    uint32_t min_us;         /**< Smallest execution time (0 before the first release). */
+    uint64_t total_us;       /**< Sum of execution times; average = total_us / releases. */
+    uint32_t stack_last;     /**< Stack bytes used by the last release (0: not measured). */
+    uint32_t stack_max;      /**< Largest stack use of a release (high-water mark). */
 } azos_process_stats_t;
 
 /** Run-time state of a partition. */
@@ -211,7 +279,41 @@ typedef struct {
     uint8_t err_count[AZOS_ERR_COUNT];     /**< Errors since the last start, saturating. */
     uint32_t restarts;                     /**< Warm starts. */
     bool restart_pending;                  /**< Warm start at the end of the tick. */
+    uint32_t busy_us;                      /**< Processor time used in this major frame. */
+    uint32_t cpu_pct10;                    /**< Share of the last major frame, 0.1 %. */
+    uint32_t cpu_max_pct10;                /**< Largest share of a major frame, 0.1 %. */
 } azos_partition_state_t;
+
+/** Module schedule status (ARINC 653 GET_MODULE_SCHEDULE_STATUS). */
+typedef struct {
+    uint8_t current;            /**< Active schedule. */
+    uint8_t next;               /**< Schedule from the next major frame on (current if none). */
+    uint8_t count;              /**< Schedules configured (an implicit schedule counts as one). */
+    uint32_t switches;          /**< Schedule changes since start. */
+    uint32_t last_switch_major; /**< Major frame in which the last change took effect. */
+} azos_schedule_status_t;
+
+/** Background integrity check results. */
+typedef struct {
+    uint32_t config_passes;  /**< Completed passes over the configuration tables. */
+    bool config_ok;          /**< No pass found a CRC different from the one at initialisation. */
+    uint32_t image_passes;   /**< Completed passes over the code image. */
+    uint32_t image_crc;      /**< CRC-32 of the code image found by the first pass. */
+    uint32_t image_bytes;    /**< Length of the code image. */
+    bool image_ok;           /**< No pass found a CRC different from the first pass. */
+    uint32_t ram_passes;     /**< Completed passes over the memory regions. */
+    uint32_t ram_errors;     /**< RAM test blocks that failed. */
+    uint32_t ram_bytes;      /**< Bytes covered by one RAM pass. */
+    bool ram_ok;             /**< No RAM test block failed. */
+} azos_integrity_status_t;
+
+/** Identification of the running software and configuration. */
+typedef struct {
+    const char *kernel_version;  /**< AZOS_VERSION. */
+    const char *config_ident;    /**< Configuration part number, or "" when none is given. */
+    uint32_t config_crc;         /**< CRC-32 of the configuration tables at initialisation. */
+    uint32_t image_crc;          /**< CRC-32 of the code image (0 until the first pass ends). */
+} azos_ident_t;
 
 /** Run-time state of a port. */
 typedef struct {
@@ -236,6 +338,19 @@ typedef struct {
     azos_action_t action;   /**< Action applied. */
     uint32_t detail;        /**< Error-specific detail. */
 } azos_log_entry_t;
+
+/** Progress of the background integrity checks. Private to AZOS. */
+typedef struct {
+    uint8_t phase;               /**< Check to step next. */
+    uint32_t cfg_table;          /**< Configuration table being checked. */
+    uint32_t cfg_offset;         /**< Byte offset in that table. */
+    uint32_t cfg_crc;            /**< Running CRC of the configuration pass. */
+    uint32_t img_offset;         /**< Byte offset in the code image. */
+    uint32_t img_crc;            /**< Running CRC of the image pass. */
+    uint8_t ram_region;          /**< Region being tested. */
+    uint32_t ram_offset;         /**< Byte offset in that region. */
+    azos_integrity_status_t st;  /**< Results. */
+} azos_integrity_state_t;
 
 /** AZOS instance. Allocate statically; contents are private to AZOS. */
 struct azos {
@@ -264,6 +379,13 @@ struct azos {
     uint8_t module_err_count[AZOS_ERR_COUNT];               /**< Module-level error counts. */
     azos_log_entry_t log[AZOS_LOG_DEPTH];                   /**< Event log. */
     uint32_t log_total;                                     /**< Entries ever written. */
+    uint8_t sched;                                          /**< Active module schedule. */
+    uint8_t sched_next;                                     /**< Schedule from the next major frame. */
+    uint32_t sched_switches;                                /**< Schedule changes since start. */
+    uint32_t sched_switch_major;                            /**< Major frame of the last change. */
+    uint8_t mpu_partition;                                  /**< Partition the MPU is set for. */
+    uint32_t mpu_switches;                                  /**< MPU reprogrammings. */
+    azos_integrity_state_t integ;                           /**< Background integrity checks. */
 };
 
 /** Memory accessor used by the RAM test, so tests can model faulty memory. */
@@ -298,6 +420,20 @@ azos_part_mode_t azos_partition_mode(const azos_t *os, uint8_t partition);
 azos_status_t azos_partition_restart(azos_t *os, uint8_t partition);
 azos_status_t azos_partition_stop(azos_t *os, uint8_t partition);
 uint32_t azos_utilisation_pct10(const azos_t *os, bool maximum);
+uint32_t azos_partition_cpu_pct10(const azos_t *os, uint8_t partition, bool maximum);
+
+/* ---- Module schedules -------------------------------------------------------------------- */
+
+azos_status_t azos_schedule_set(azos_t *os, uint8_t schedule);
+azos_status_t azos_schedule_status(const azos_t *os, azos_schedule_status_t *out);
+const char *azos_schedule_name(const azos_t *os, uint8_t schedule);
+
+/* ---- Memory regions ---------------------------------------------------------------------- */
+
+bool azos_mem_allowed(const azos_region_cfg_t *regions, uint8_t n_regions, uint8_t partition,
+                      const void *addr, uint32_t len, bool write, uint8_t *region);
+azos_status_t azos_mem_check(azos_t *os, const void *addr, uint32_t len, bool write);
+void azos_mem_fault(azos_t *os, const void *addr, bool write);
 
 /* ---- Ports ----------------------------------------------------------------------------- */
 
@@ -320,6 +456,8 @@ azos_status_t azos_log_read(const azos_t *os, uint32_t age, azos_log_entry_t *ou
 uint32_t azos_crc32(uint32_t crc, const void *data, size_t len);
 int32_t azos_ram_test(const azos_mem_access_t *mem, uint32_t words);
 bool azos_config_check(azos_t *os);
+azos_status_t azos_integrity_status(const azos_t *os, azos_integrity_status_t *out);
+azos_status_t azos_ident(const azos_t *os, azos_ident_t *out);
 
 #ifdef __cplusplus
 }

@@ -134,13 +134,35 @@ static azos_status_t check_access(azos_t *os, uint8_t port, azos_port_kind_t kin
 }
 
 /**
+ * @brief Check the output buffers of a read or receive service.
+ *
+ * @llr LLR-AZOS-PRT-422 The output check of a read or receive service shall pass when the
+ *      service buffer check (LLR-AZOS-MEM-008) allows the caller write access to the buffer
+ *      (when its size is not zero) and to each length or age output given.
+ * @trace HLR-AZOS-037
+ */
+static bool outputs_ok(azos_t *os, void *buf, uint16_t size, uint16_t *len, uint32_t *age_us)
+{
+    bool ok = (size == 0u) || azos_mem_buffer_ok(os, buf, size, true);
+    if (ok && (len != NULL)) {
+        ok = azos_mem_buffer_ok(os, len, (uint32_t)sizeof(*len), true);
+    }
+    if (ok && (age_us != NULL)) {
+        ok = azos_mem_buffer_ok(os, age_us, (uint32_t)sizeof(*age_us), true);
+    }
+    return ok;
+}
+
+/**
  * @brief Write the latest message of a sampling port.
  *
  * @llr LLR-AZOS-PRT-009 azos_sampling_write shall return AZOS_E_SIZE for a length of zero or
  *      above the port's message size.
+ * @llr LLR-AZOS-PRT-419 azos_sampling_write shall return AZOS_E_ACCESS when the service buffer
+ *      check (LLR-AZOS-MEM-008) refuses the caller read access to the message.
  * @llr LLR-AZOS-PRT-010 azos_sampling_write shall replace the held message with the new one,
  *      inside a critical section, and record the current time and that a message is held.
- * @trace HLR-AZOS-009, HLR-AZOS-011
+ * @trace HLR-AZOS-009, HLR-AZOS-011, HLR-AZOS-037
  */
 azos_status_t azos_sampling_write(azos_t *os, uint8_t port, const void *msg, uint16_t len)
 {
@@ -148,6 +170,8 @@ azos_status_t azos_sampling_write(azos_t *os, uint8_t port, const void *msg, uin
     if (st == AZOS_OK) {
         if ((len == 0u) || (len > os->cfg->ports[port].msg_size)) {
             st = AZOS_E_SIZE;
+        } else if (!azos_mem_buffer_ok(os, msg, len, false)) {
+            st = AZOS_E_ACCESS;
         } else {
             uint32_t key = 0u;
             if (os->port->crit_enter != NULL) {
@@ -174,12 +198,18 @@ azos_status_t azos_sampling_write(azos_t *os, uint8_t port, const void *msg, uin
  * @llr LLR-AZOS-PRT-012 azos_sampling_read shall copy the held message and give its length and
  *      age; it shall return AZOS_E_STALE when the age exceeds the port's refresh period and
  *      AZOS_OK otherwise.
- * @trace HLR-AZOS-009, HLR-AZOS-011
+ * @llr LLR-AZOS-PRT-420 Before any other check of the message, azos_sampling_read shall return
+ *      AZOS_E_ACCESS when the output check (LLR-AZOS-PRT-422) of the buffer, length and age
+ *      fails.
+ * @trace HLR-AZOS-009, HLR-AZOS-011, HLR-AZOS-037
  */
 azos_status_t azos_sampling_read(azos_t *os, uint8_t port, void *buf, uint16_t size,
                                  uint16_t *len, uint32_t *age_us)
 {
     azos_status_t st = check_access(os, port, AZOS_PORT_SAMPLING, buf, false);
+    if ((st == AZOS_OK) && !outputs_ok(os, buf, size, len, age_us)) {
+        st = AZOS_E_ACCESS;
+    }
     if (st == AZOS_OK) {
         const azos_port_state_t *ps = &os->ports[port];
         if (!ps->written) {
@@ -213,7 +243,9 @@ azos_status_t azos_sampling_read(azos_t *os, uint8_t port, void *buf, uint16_t s
  *      and return AZOS_E_FULL.
  * @llr LLR-AZOS-PRT-015 Otherwise azos_queuing_send shall store the message after the newest
  *      one, inside a critical section.
- * @trace HLR-AZOS-010, HLR-AZOS-011
+ * @llr LLR-AZOS-PRT-421 After the size check, azos_queuing_send shall return AZOS_E_ACCESS when
+ *      the service buffer check refuses the caller read access to the message.
+ * @trace HLR-AZOS-010, HLR-AZOS-011, HLR-AZOS-037
  */
 azos_status_t azos_queuing_send(azos_t *os, uint8_t port, const void *msg, uint16_t len)
 {
@@ -223,6 +255,8 @@ azos_status_t azos_queuing_send(azos_t *os, uint8_t port, const void *msg, uint1
         const azos_port_cfg_t *p = &os->cfg->ports[port];
         if ((len == 0u) || (len > p->msg_size)) {
             st = AZOS_E_SIZE;
+        } else if (!azos_mem_buffer_ok(os, msg, len, false)) {
+            st = AZOS_E_ACCESS;
         } else if (ps->count >= p->depth) {
             ps->overflows++;
             st = AZOS_E_FULL;
@@ -253,12 +287,17 @@ azos_status_t azos_queuing_send(azos_t *os, uint8_t port, const void *msg, uint1
  *      message.
  * @llr LLR-AZOS-PRT-017 Otherwise azos_queuing_receive shall copy the oldest message, give its
  *      length and remove it from the queue, inside a critical section.
- * @trace HLR-AZOS-010, HLR-AZOS-011
+ * @llr LLR-AZOS-PRT-423 Before any other check of the queue, azos_queuing_receive shall return
+ *      AZOS_E_ACCESS when the output check (LLR-AZOS-PRT-422) of the buffer and length fails.
+ * @trace HLR-AZOS-010, HLR-AZOS-011, HLR-AZOS-037
  */
 azos_status_t azos_queuing_receive(azos_t *os, uint8_t port, void *buf, uint16_t size,
                                    uint16_t *len)
 {
     azos_status_t st = check_access(os, port, AZOS_PORT_QUEUING, buf, false);
+    if ((st == AZOS_OK) && !outputs_ok(os, buf, size, len, NULL)) {
+        st = AZOS_E_ACCESS;
+    }
     if (st == AZOS_OK) {
         azos_port_state_t *ps = &os->ports[port];
         const azos_port_cfg_t *p = &os->cfg->ports[port];

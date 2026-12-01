@@ -27,7 +27,8 @@ static uint32_t t_clock(void *ctx) { (void)ctx; return g_now; }
 static void t_kick(void *ctx) { (void)ctx; g_kicks++; }
 static void t_reset(void *ctx, azos_error_t c) { (void)ctx; g_resets++; g_reset_cause = c; }
 
-static const azos_port_t g_port = { t_clock, t_kick, t_reset, NULL, NULL, NULL };
+static const azos_port_t g_port = { t_clock, t_kick, t_reset, NULL, NULL, NULL,
+                                    NULL, NULL, NULL, NULL, NULL, NULL };
 
 /* ---- Test application ------------------------------------------------------------------- */
 
@@ -61,13 +62,14 @@ static void part_init(void *arg, azos_start_t s)
 static const azos_hm_rule_t g_module_hm[AZOS_ERR_COUNT] = {
     { AZOS_ACT_LOG, 0 }, { AZOS_ACT_LOG, 0 }, { AZOS_ACT_LOG, 0 }, { AZOS_ACT_LOG, 0 },
     { AZOS_ACT_LOG, 0 }, { AZOS_ACT_LOG, 0 }, { AZOS_ACT_LOG, 0 }, { AZOS_ACT_RESET_MODULE, 0 },
-    { AZOS_ACT_RESET_MODULE, 0 },
+    { AZOS_ACT_RESET_MODULE, 0 }, { AZOS_ACT_LOG, 0 }, { AZOS_ACT_LOG, 0 }, { AZOS_ACT_RESET_MODULE, 0 },
 };
 
 static const azos_hm_rule_t g_p1_hm[AZOS_ERR_COUNT] = {
     { AZOS_ACT_RESTART_PARTITION, 3 }, { AZOS_ACT_LOG, 0 }, { AZOS_ACT_STOP_PARTITION, 0 },
     { AZOS_ACT_LOG, 0 }, { AZOS_ACT_LOG, 0 }, { AZOS_ACT_RESTART_PARTITION, 0 },
     { AZOS_ACT_IGNORE, 0 }, { AZOS_ACT_RESET_MODULE, 0 }, { AZOS_ACT_LOG, 0 },
+    { AZOS_ACT_STOP_PARTITION, 0 }, { AZOS_ACT_RESTART_PARTITION, 0 }, { AZOS_ACT_LOG, 0 },
 };
 
 static azos_partition_cfg_t g_parts[2];
@@ -105,10 +107,10 @@ static void fixture(void)
 
     /* a: every minor frame, tick 0. b: even minor frames, tick 1. c: minor 3, every 2nd
        major frame with phase 1, tick 5. d: every minor frame, tick 6, partition 1. */
-    g_procs[0] = (azos_process_cfg_t){ "a", 0, proc_a, NULL, ALL_MINORS, 0, 1, 0, 300, true };
-    g_procs[1] = (azos_process_cfg_t){ "b", 0, proc_b, NULL, EVEN_MINORS, 1, 1, 0, 300, false };
-    g_procs[2] = (azos_process_cfg_t){ "c", 1, proc_c, NULL, 0x0008u, 5, 2, 1, 300, false };
-    g_procs[3] = (azos_process_cfg_t){ "d", 1, proc_d, NULL, ALL_MINORS, 6, 1, 0, 300, false };
+    g_procs[0] = (azos_process_cfg_t){ "a", 0, proc_a, NULL, ALL_MINORS, 0, 1, 0, 300, true, 0 };
+    g_procs[1] = (azos_process_cfg_t){ "b", 0, proc_b, NULL, EVEN_MINORS, 1, 1, 0, 300, false, 0 };
+    g_procs[2] = (azos_process_cfg_t){ "c", 1, proc_c, NULL, 0x0008u, 5, 2, 1, 300, false, 0 };
+    g_procs[3] = (azos_process_cfg_t){ "d", 1, proc_d, NULL, ALL_MINORS, 6, 1, 0, 300, false, 0 };
 
     g_ports[0] = (azos_port_cfg_t){ "s01", AZOS_PORT_SAMPLING, 0, 1, 8, 0, 5000 };
     g_ports[1] = (azos_port_cfg_t){ "q10", AZOS_PORT_QUEUING, 1, 0, 4, 3, 0 };
@@ -123,6 +125,7 @@ static void fixture(void)
     g_cfg.ports = g_ports; g_cfg.n_ports = 3;
     g_cfg.module_hm = g_module_hm;
     g_cfg.hm_callback = hm_cb;
+    g_cfg.format = AZOS_CONFIG_FORMAT;
 }
 
 static void start(void)

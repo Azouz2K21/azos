@@ -53,11 +53,9 @@ static bool partitions_valid(const azos_config_t *cfg)
  *      AZOS_MAX_PROCESSES, and any process with an invalid partition, no entry point, an
  *      empty or out-of-range minor mask, a tick outside the minor frame, a major period of
  *      zero, a phase not below the period, or a budget of zero or above one tick.
- * @llr LLR-AZOS-CFG-006 The configuration check shall reject a process whose release tick is
- *      not inside its partition's tick window.
- * @llr LLR-AZOS-CFG-007 The configuration check shall reject a schedule in which the budgets
- *      of the processes released at the same tick of the same minor frame add up to more
- *      than one tick.
+ * @llr LLR-AZOS-CFG-412 When no module schedule is configured, the configuration check shall
+ *      apply LLR-AZOS-CFG-006 and LLR-AZOS-CFG-007 to the implicit schedule of every process
+ *      with the partition table's windows.
  * @trace HLR-AZOS-001, HLR-AZOS-003, HLR-AZOS-005
  */
 static bool processes_valid(const azos_config_t *cfg)
@@ -65,8 +63,6 @@ static bool processes_valid(const azos_config_t *cfg)
     bool ok = (cfg->n_processes <= AZOS_MAX_PROCESSES) &&
               ((cfg->n_processes == 0u) || (cfg->processes != NULL));
     uint8_t i;
-    uint8_t m;
-    uint8_t t;
 
     for (i = 0u; ok && (i < cfg->n_processes); i++) {
         const azos_process_cfg_t *p = &cfg->processes[i];
@@ -79,26 +75,12 @@ static bool processes_valid(const azos_config_t *cfg)
             ok = false;
         } else if ((p->budget_us == 0u) || (p->budget_us > AZOS_TICK_US)) {
             ok = false;
-        } else if ((cfg->partitions[p->partition].window_mask & (uint16_t)(1u << p->tick)) == 0u) {
-            ok = false;
         } else {
             /* valid entry */
         }
     }
-
-    for (m = 0u; ok && (m < AZOS_MINORS_PER_MAJOR); m++) {
-        for (t = 0u; ok && (t < AZOS_TICKS_PER_MINOR); t++) {
-            uint32_t sum = 0u;
-            for (i = 0u; i < cfg->n_processes; i++) {
-                const azos_process_cfg_t *p = &cfg->processes[i];
-                if ((p->tick == t) && ((p->minor_mask & (uint16_t)(1u << m)) != 0u)) {
-                    sum += p->budget_us;
-                }
-            }
-            if (sum > AZOS_TICK_US) {
-                ok = false;
-            }
-        }
+    if (ok && (cfg->n_schedules == 0u)) {
+        ok = azos_schedule_fits(cfg, ~(uint64_t)0u, NULL);
     }
     return ok;
 }
@@ -153,6 +135,19 @@ static bool tables_valid(const azos_config_t *cfg)
 }
 
 /**
+ * @brief Check the identification of the configuration.
+ *
+ * @llr LLR-AZOS-CFG-413 The configuration check shall reject a configuration whose format is
+ *      not AZOS_CONFIG_FORMAT or whose background check set names an undefined check.
+ * @trace HLR-AZOS-001, HLR-AZOS-050
+ */
+static bool ident_valid(const azos_config_t *cfg)
+{
+    return (cfg->format == AZOS_CONFIG_FORMAT) &&
+           ((cfg->bg_checks & (uint8_t)~(AZOS_BG_CONFIG | AZOS_BG_IMAGE | AZOS_BG_RAM)) == 0u);
+}
+
+/**
  * @brief Validate a configuration and initialise an AZOS instance.
  *
  * @llr LLR-AZOS-CFG-001 azos_init shall return AZOS_E_PARAM when the instance, configuration
@@ -162,7 +157,10 @@ static bool tables_valid(const azos_config_t *cfg)
  * @llr LLR-AZOS-CFG-011 On success azos_init shall clear the instance, lay out the port
  *      buffers, enable every process, set every partition to IDLE, record the CRC-32 of the
  *      configuration tables and set the state to READY.
- * @trace HLR-AZOS-001, HLR-AZOS-016, HLR-AZOS-018
+ * @llr LLR-AZOS-CFG-414 On success azos_init shall make the initial schedule active with no
+ *      change pending, mark the MPU as set for no partition, and mark every background check
+ *      as passed so far.
+ * @trace HLR-AZOS-001, HLR-AZOS-016, HLR-AZOS-018, HLR-AZOS-030, HLR-AZOS-043
  *
  * @param[out] os   Instance to initialise.
  * @param[in]  cfg  Static configuration; must stay valid while the instance is used.
@@ -180,13 +178,21 @@ azos_status_t azos_init(azos_t *os, const azos_config_t *cfg, const azos_port_t 
     } else {
         (void)memset(os, 0, sizeof(*os));
         os->state = AZOS_STATE_UNINIT;
-        if (!partitions_valid(cfg) || !processes_valid(cfg) || !tables_valid(cfg)) {
+        if (!ident_valid(cfg) || !partitions_valid(cfg) || !processes_valid(cfg) ||
+            !tables_valid(cfg) || !azos_schedules_valid(cfg) ||
+            !azos_regions_valid(cfg, os, port)) {
             st = AZOS_E_CONFIG;
         } else {
             os->cfg = cfg;
             os->port = port;
             os->current_partition = AZOS_NO_PARTITION;
             os->current_process = AZOS_NO_PROCESS;
+            os->sched = cfg->initial_schedule;
+            os->sched_next = cfg->initial_schedule;
+            os->mpu_partition = AZOS_NO_PARTITION;
+            os->integ.st.config_ok = true;
+            os->integ.st.image_ok = true;
+            os->integ.st.ram_ok = true;
             for (i = 0u; i < cfg->n_processes; i++) {
                 os->proc[i].enabled = true;
             }
@@ -235,8 +241,9 @@ static bool major_due(const azos_process_cfg_t *p, uint32_t major)
  *
  * @llr LLR-AZOS-WDG-001 At the start of each major frame AZOS shall set, for every process,
  *      the number of releases expected in that major frame (the number of minor frames in
- *      its mask when the process is due, else zero) and clear its completed count.
- * @trace HLR-AZOS-014
+ *      its mask when the process is due and in the active schedule, else zero) and clear its
+ *      completed count.
+ * @trace HLR-AZOS-014, HLR-AZOS-031
  */
 static void begin_major(azos_t *os)
 {
@@ -244,7 +251,9 @@ static void begin_major(azos_t *os)
     for (i = 0u; i < os->cfg->n_processes; i++) {
         const azos_process_cfg_t *p = &os->cfg->processes[i];
         os->proc[i].done_in_major = 0u;
-        os->proc[i].expected = major_due(p, os->major) ? bit_count(p->minor_mask) : 0u;
+        os->proc[i].expected = (major_due(p, os->major) && azos_schedule_has_process(os, i))
+                                   ? bit_count(p->minor_mask)
+                                   : 0u;
     }
 }
 
@@ -255,7 +264,10 @@ static void begin_major(azos_t *os)
  *      AZOS_E_STATE unless the instance is READY.
  * @llr LLR-AZOS-SCH-002 azos_start shall cold-start every partition in table order, then
  *      prepare major frame 0 and set the state to RUNNING at tick 0 of minor frame 0.
- * @trace HLR-AZOS-002, HLR-AZOS-008
+ * @llr LLR-AZOS-MEM-011 Before the partitions are started, azos_start shall call the port's
+ *      MPU service (when present) for AZOS_NO_PARTITION, so that no partition's regions are
+ *      enabled until a partition is entered.
+ * @trace HLR-AZOS-002, HLR-AZOS-008, HLR-AZOS-036
  */
 azos_status_t azos_start(azos_t *os)
 {
@@ -267,6 +279,11 @@ azos_status_t azos_start(azos_t *os)
     } else if (os->state != AZOS_STATE_READY) {
         st = AZOS_E_STATE;
     } else {
+        if (os->port->mpu_switch != NULL) {
+            os->port->mpu_switch(os->port->ctx, AZOS_NO_PARTITION, os->cfg->regions,
+                                 os->cfg->n_regions);
+        }
+        os->mpu_partition = AZOS_NO_PARTITION;
         for (i = 0u; i < os->cfg->n_partitions; i++) {
             azos_partition_start(os, i, AZOS_START_COLD);
         }
@@ -302,19 +319,48 @@ void azos_tick_isr(azos_t *os)
 }
 
 /**
+ * @brief Record the stack use of a release and check it against the process's budget.
+ *
+ * @llr LLR-AZOS-STK-002 The stack check shall record the bytes used as the process's last stack
+ *      use and keep the largest value as its stack high-water mark.
+ * @llr LLR-AZOS-STK-003 When the process has a stack budget and the release used more bytes
+ *      than the budget, the stack check shall report AZOS_ERR_STACK attributed to the process
+ *      and its partition, with the bytes used as detail.
+ * @trace HLR-AZOS-040
+ */
+static void check_stack(azos_t *os, uint8_t process, uint32_t used)
+{
+    const azos_process_cfg_t *p = &os->cfg->processes[process];
+    azos_process_stats_t *s = &os->proc[process];
+    s->stack_last = used;
+    if (used > s->stack_max) {
+        s->stack_max = used;
+    }
+    if ((p->stack_bytes != 0u) && (used > p->stack_bytes)) {
+        azos_hm_raise(os, AZOS_ERR_STACK, p->partition, process, used);
+    }
+}
+
+/**
  * @brief Release the time-triggered processes due at the current tick.
  *
  * @llr LLR-AZOS-SCH-003 For the current tick AZOS shall release, in schedule-table order,
- *      every enabled process whose tick equals the current tick, whose minor mask includes
- *      the current minor frame, which is due in the current major frame, and whose partition
- *      is NORMAL.
- * @llr LLR-AZOS-SCH-005 While a process runs, AZOS shall record its partition and index as
- *      the current partition and process, and clear them when it returns.
+ *      every enabled process of the active schedule whose tick equals the current tick, whose
+ *      minor mask includes the current minor frame, which is due in the current major frame,
+ *      and whose partition is NORMAL.
+ * @llr LLR-AZOS-SCH-005 While a process runs, AZOS shall set its partition and index as the
+ *      partition context (LLR-AZOS-MEM-007), and clear the context when it returns.
  * @llr LLR-AZOS-STA-001 After each release AZOS shall add one to the release and
- *      completed-in-major counts and record the last and largest execution time.
+ *      completed-in-major counts, record the last, largest and smallest execution time, add
+ *      the execution time to the process's total and to its partition's busy time.
  * @llr LLR-AZOS-SCH-006 When a release takes longer than its budget AZOS shall count an
  *      overrun and report AZOS_ERR_BUDGET with the execution time as detail.
- * @trace HLR-AZOS-003, HLR-AZOS-004, HLR-AZOS-005, HLR-AZOS-006, HLR-AZOS-017
+ * @llr LLR-AZOS-STK-001 When the port provides both stack services, AZOS shall paint the stack
+ *      through the port after entering the process's partition context and before reading
+ *      the start time, read the stack bytes used after reading the end time, and pass them to
+ *      the stack check of LLR-AZOS-STK-002.
+ * @trace HLR-AZOS-003, HLR-AZOS-004, HLR-AZOS-005, HLR-AZOS-006, HLR-AZOS-017, HLR-AZOS-030,
+ *        HLR-AZOS-040, HLR-AZOS-046
  */
 static void release_processes(azos_t *os)
 {
@@ -324,25 +370,40 @@ static void release_processes(azos_t *os)
     for (i = 0u; (i < cfg->n_processes) && (os->state == AZOS_STATE_RUNNING); i++) {
         const azos_process_cfg_t *p = &cfg->processes[i];
         if ((p->tick == os->tick) && ((p->minor_mask & (uint16_t)(1u << os->minor)) != 0u) &&
-            major_due(p, os->major) && os->proc[i].enabled &&
+            major_due(p, os->major) && os->proc[i].enabled && azos_schedule_has_process(os, i) &&
             (os->part[p->partition].mode == AZOS_PART_NORMAL)) {
+            azos_process_stats_t *s = &os->proc[i];
+            bool measure = (os->port->stack_paint != NULL) && (os->port->stack_used != NULL);
+            uint32_t stack = 0u;
             uint32_t t0;
             uint32_t dt;
-            os->current_partition = p->partition;
-            os->current_process = i;
+            azos_context_set(os, p->partition, i);
+            if (measure) {
+                os->port->stack_paint(os->port->ctx);
+            }
             t0 = os->port->exec_clock_us(os->port->ctx);
             p->entry(p->arg);
             dt = os->port->exec_clock_us(os->port->ctx) - t0;
-            os->current_partition = AZOS_NO_PARTITION;
-            os->current_process = AZOS_NO_PROCESS;
-            os->proc[i].releases++;
-            os->proc[i].done_in_major++;
-            os->proc[i].last_us = dt;
-            if (dt > os->proc[i].max_us) {
-                os->proc[i].max_us = dt;
+            if (measure) {
+                stack = os->port->stack_used(os->port->ctx);
+            }
+            azos_context_set(os, AZOS_NO_PARTITION, AZOS_NO_PROCESS);
+            s->releases++;
+            s->done_in_major++;
+            s->last_us = dt;
+            if (dt > s->max_us) {
+                s->max_us = dt;
+            }
+            if ((s->releases == 1u) || (dt < s->min_us)) {
+                s->min_us = dt;
+            }
+            s->total_us += dt;
+            os->part[p->partition].busy_us += dt;
+            if (measure) {
+                check_stack(os, i, stack);
             }
             if (dt > p->budget_us) {
-                os->proc[i].overruns++;
+                s->overruns++;
                 azos_hm_raise(os, AZOS_ERR_BUDGET, p->partition, i, dt);
             }
         }
@@ -352,33 +413,46 @@ static void release_processes(azos_t *os)
 /**
  * @brief Run slack processes in the remaining time of the tick.
  *
- * @llr LLR-AZOS-SLK-001 After the time-triggered releases of a tick, AZOS shall call the step
- *      function of slack processes whose partition is NORMAL, round robin starting after the
- *      last one called, each at most once per tick.
+ * @llr LLR-AZOS-SLK-001 After the time-triggered releases of a tick, AZOS shall call, in the
+ *      partition context of their partition, the step function of the slack processes of the
+ *      active schedule whose partition is NORMAL, round robin starting after the last one
+ *      called, each at most once per tick, and add each step's execution time to its
+ *      partition's busy time.
  * @llr LLR-AZOS-SLK-002 AZOS shall call no further slack step in a tick once the time since
  *      the start of the tick's work reaches AZOS_SLACK_LIMIT_US.
- * @trace HLR-AZOS-015
+ * @llr LLR-AZOS-SLK-403 After the slack processes, when the configuration enables background
+ *      checks and the time since the start of the tick's work is below AZOS_SLACK_LIMIT_US,
+ *      AZOS shall run one background integrity step.
+ * @trace HLR-AZOS-015, HLR-AZOS-030, HLR-AZOS-043, HLR-AZOS-046
  */
 static void run_slack(azos_t *os, uint32_t tick_start)
 {
     const azos_config_t *cfg = os->cfg;
+    bool time_left = true;
     uint8_t n;
 
-    for (n = 0u; (n < cfg->n_slack) && (os->state == AZOS_STATE_RUNNING); n++) {
+    for (n = 0u; (n < cfg->n_slack) && time_left && (os->state == AZOS_STATE_RUNNING); n++) {
         uint8_t idx = (uint8_t)((os->slack_next + n) % cfg->n_slack);
         const azos_slack_cfg_t *s = &cfg->slack[idx];
-        uint32_t used = os->port->exec_clock_us(os->port->ctx) - tick_start;
-        if (used >= AZOS_SLACK_LIMIT_US) {
-            break;
-        }
-        if (os->part[s->partition].mode == AZOS_PART_NORMAL) {
-            os->current_partition = s->partition;
+        uint32_t t0 = os->port->exec_clock_us(os->port->ctx);
+        if ((t0 - tick_start) >= AZOS_SLACK_LIMIT_US) {
+            time_left = false;
+        } else if ((os->part[s->partition].mode == AZOS_PART_NORMAL) &&
+                   azos_schedule_has_slack(os, idx)) {
+            azos_context_set(os, s->partition, AZOS_NO_PROCESS);
             (void)s->step(s->arg);
-            os->current_partition = AZOS_NO_PARTITION;
+            azos_context_set(os, AZOS_NO_PARTITION, AZOS_NO_PROCESS);
+            os->part[s->partition].busy_us += os->port->exec_clock_us(os->port->ctx) - t0;
+        } else {
+            /* partition not running or slack process not in this schedule */
         }
     }
     if (cfg->n_slack > 0u) {
         os->slack_next = (uint8_t)((os->slack_next + 1u) % cfg->n_slack);
+    }
+    if ((cfg->bg_checks != 0u) && (os->state == AZOS_STATE_RUNNING) &&
+        ((os->port->exec_clock_us(os->port->ctx) - tick_start) < AZOS_SLACK_LIMIT_US)) {
+        azos_integrity_step(os);
     }
 }
 
@@ -413,16 +487,39 @@ static void end_major(azos_t *os)
 }
 
 /**
+ * @brief Account the processor time of each partition over the major frame that ends.
+ *
+ * @llr LLR-AZOS-STA-406 At the end of each major frame AZOS shall record, for every partition,
+ *      its busy time in that frame as a share of the major frame in tenths of a percent, keep
+ *      the largest such share, and clear the busy time.
+ * @trace HLR-AZOS-046
+ */
+static void account_major(azos_t *os)
+{
+    uint8_t p;
+    for (p = 0u; p < os->cfg->n_partitions; p++) {
+        azos_partition_state_t *ps = &os->part[p];
+        uint32_t share = (uint32_t)(((uint64_t)ps->busy_us * 1000u) / AZOS_MAJOR_US);
+        ps->cpu_pct10 = share;
+        if (share > ps->cpu_max_pct10) {
+            ps->cpu_max_pct10 = share;
+        }
+        ps->busy_us = 0u;
+    }
+}
+
+/**
  * @brief Advance the time base by one tick.
  *
  * @llr LLR-AZOS-TIM-004 AZOS shall advance the tick index after each tick's work, wrap it to
  *      zero after AZOS_TICKS_PER_MINOR ticks and then advance the minor frame index.
  * @llr LLR-AZOS-TIM-005 AZOS shall wrap the minor frame index to zero after
- *      AZOS_MINORS_PER_MAJOR minor frames, close the major frame, add one to the major frame
- *      count and prepare the next major frame.
+ *      AZOS_MINORS_PER_MAJOR minor frames, close the major frame, account the partitions'
+ *      processor time, add one to the major frame count, apply a pending schedule change and
+ *      prepare the next major frame.
  * @llr LLR-AZOS-STA-002 At the end of each minor frame AZOS shall record that frame's busy
  *      time as a load in tenths of a percent and keep the largest such load.
- * @trace HLR-AZOS-002, HLR-AZOS-017
+ * @trace HLR-AZOS-002, HLR-AZOS-017, HLR-AZOS-031, HLR-AZOS-046
  */
 static void advance_time(azos_t *os)
 {
@@ -440,7 +537,9 @@ static void advance_time(azos_t *os)
         if (os->minor >= AZOS_MINORS_PER_MAJOR) {
             os->minor = 0u;
             end_major(os);
+            account_major(os);
             os->major++;
+            azos_schedule_apply(os);
             begin_major(os);
         }
     }
@@ -617,6 +716,23 @@ uint32_t azos_utilisation_pct10(const azos_t *os, bool maximum)
     uint32_t v = 0u;
     if (os != NULL) {
         v = maximum ? os->util_max_pct10 : os->util_last_pct10;
+    }
+    return v;
+}
+
+/**
+ * @brief Processor share of a partition.
+ *
+ * @llr LLR-AZOS-STA-407 azos_partition_cpu_pct10 shall return the partition's largest or last
+ *      major-frame share in tenths of a percent, or zero for a NULL or uninitialised instance
+ *      or an invalid index.
+ * @trace HLR-AZOS-046
+ */
+uint32_t azos_partition_cpu_pct10(const azos_t *os, uint8_t partition, bool maximum)
+{
+    uint32_t v = 0u;
+    if ((os != NULL) && (os->cfg != NULL) && (partition < os->cfg->n_partitions)) {
+        v = maximum ? os->part[partition].cpu_max_pct10 : os->part[partition].cpu_pct10;
     }
     return v;
 }

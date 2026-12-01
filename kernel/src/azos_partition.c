@@ -11,23 +11,24 @@
  * @brief Start one partition.
  *
  * @llr LLR-AZOS-PAR-001 Starting a partition shall set its mode to COLD_START or WARM_START
- *      according to the start kind, call its initialisation hook (when present) with the
- *      partition recorded as current, clear its error counts and its restart request, and
- *      then set its mode to NORMAL.
+ *      according to the start kind, call its initialisation hook (when present) in the
+ *      partition's context (LLR-AZOS-MEM-007) and then restore the previous context, clear its
+ *      error counts and its restart request, and then set its mode to NORMAL.
  * @llr LLR-AZOS-PAR-002 A warm start shall add one to the partition's restart count.
- * @trace HLR-AZOS-008
+ * @trace HLR-AZOS-008, HLR-AZOS-036
  */
 void azos_partition_start(azos_t *os, uint8_t partition, azos_start_t start)
 {
     const azos_partition_cfg_t *p = &os->cfg->partitions[partition];
     azos_partition_state_t *ps = &os->part[partition];
     uint8_t saved = os->current_partition;
+    uint8_t saved_process = os->current_process;
 
     ps->mode = (start == AZOS_START_COLD) ? AZOS_PART_COLD_START : AZOS_PART_WARM_START;
     if (p->init != NULL) {
-        os->current_partition = partition;
+        azos_context_set(os, partition, AZOS_NO_PROCESS);
         p->init(p->arg, start);
-        os->current_partition = saved;
+        azos_context_set(os, saved, saved_process);
     }
     (void)memset(ps->err_count, 0, sizeof(ps->err_count));
     ps->restart_pending = false;
