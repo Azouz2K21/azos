@@ -47,16 +47,27 @@ differences).
 
 | Host | Source | Resolution | Notes |
 |---|---|---|---|
-| Windows | `QueryThreadCycleTime` | one cycle of the time-stamp counter | Cycles, not time. The rate is measured once, at port initialisation: 5 spins of 2 ms against the performance counter, the largest rate kept (`host_cycles_per_ms`, LLR-PORT-HOST-702). A spin that the scheduler interrupts gives a lower rate, so the largest is the right one. Measured here: 3 798 670 cycles per ms (3.8 GHz). |
+| Windows | `QueryThreadCycleTime` | one cycle of the time-stamp counter | Cycles of the time-stamp counter (TSC) while the thread runs, divided by the TSC's rate. The rate is measured once, at port initialisation: the TSC cycles between two readings of the TSC and the performance counter 10 ms apart (`AZOS_PORT_HOST_CAL_US`), each TSC reading taken between two performance-counter readings at most 1 µs apart (`host_tsc_reading`, `host_cycles_per_ms`, LLR-PORT-HOST-709, -702). The TSC runs in real time whether the thread runs or not, so a preemption during the measurement does not bias it; the rate is known to within 0.02 %. Measured here: 3 800 000 cycles per ms (3.8 GHz). |
 | Linux, other POSIX | `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` | 1 ns | Kernel accounting, no conversion. |
 
 `GetThreadTimes` was not used: it advances only at the scheduler's clock interrupt (15.6 ms by
 default), coarser than any budget. Microsoft documents that the cycle count should not be
 converted to time; the conversion here relies on an invariant time-stamp counter, which every
-x86-64 processor since about 2008 has. The unit test `host port: processor time and real time`
-checks the conversion on every run: 2 ms spins on the real-time clock must show at least 90 % of
-it as processor time, and a 20 ms busy loop must not show more processor time than real time
-(+1 %).
+x86-64 processor since about 2008 has (the port does not build for other Windows processors). The
+unit test `host port: processor time and real time` checks the conversion on every run: 2 ms
+spins on the real-time clock must show at least 90 % of it as processor time, and a 20 ms busy
+loop must not show more processor time than real time (+0.1 %).
+
+**The rate was measured wrongly before.** Before December 2026 the rate was the thread's own
+cycles while it spun on the performance counter for 2 ms, the largest of five spins. On a loaded
+host the scheduler takes part of every spin (a preemption, or another thread for a few tens of
+microseconds), so even the largest of five was low: in 20 processes started under 8 busy
+programs the kept rate was 77 % to 99.9 % of the TSC's, and 18 of them were more than 1 % low. A
+low rate makes the processor time run faster than real time. `azos_port_host_burn(3000)` then
+stopped after less than 3 ms of real work, and the execution clock, which never counts more
+than the real time of a stretch, measured that real time: 2830 µs for a 3 ms burn, 2587 µs in
+the scenario `OS timing faults`, 2560 µs with a 77 % rate. The same error made every release
+look up to 30 % longer than it was, in the direction of false budget overruns.
 
 What processor time still counts: the thread's own work, its system calls and page faults, and
 the slowdown when another program shares the core (SMT), the caches or the memory bus. These
@@ -67,17 +78,39 @@ against 0.024 µs for the performance counter (10^6 reads each). The kernel read
 clock about nine times per tick (each release twice, slack, CBIT and NVM steps, the tick's
 start and end), and with every reading a processor-time reading the scenario suite took 146 s
 instead of 107 s. So the port's execution clock (`host_exec_time`, LLR-PORT-HOST-708) reads the
-processor time only when 100 µs of real time (`AZOS_PORT_HOST_CPU_READ_US`) have passed since the
-last reading, and counts shorter stretches in real time:
+processor time at the start of every release, and otherwise only when 100 µs of real time
+(`AZOS_PORT_HOST_CPU_READ_US`) have passed since the last reading; it counts shorter stretches in
+real time:
 
 - A stretch counted in real time is shorter than 100 µs, so a preemption hidden in it adds less
   than 100 µs to a release, below the smallest budget (250 µs). A scheduler preemption lasts
   milliseconds and always ends up in a stretch counted in processor time.
 - A stretch counted in processor time gets the processor time used since the last reading less
   the real time already counted since then (never below 0 or above the stretch's real time).
-  It is short by the time the thread did not run in that earlier part, less than 100 µs.
-- In the tests one lane's tick takes 20 to 50 µs, so the processor time is read about once per
-  lane and tick instead of nine times. A 3 ms busy loop measures 2998 to 3040 µs.
+  It is short by the time the thread did not run in those earlier stretches, less than 100 µs.
+- That shortfall must not land in a release, where it would hide part of an overrun, so the
+  start of every release reads the processor time. The port knows a release starts because the
+  kernel paints the stack just before it reads the start time (LLR-AZOS-STK-001); the stack
+  paint marks it (LLR-PORT-HOST-710). The shortfall of the stretches before the release is then
+  taken off the kernel's own time between releases.
+- In the tests one lane's tick takes 20 to 50 µs, so the processor time is read about 1.25
+  times per lane and tick, almost all of them at release starts (1.2 releases per tick), instead
+  of 8.4 times (counted over the scenario `take-off and hover hold`, 360 000 lane ticks: 3 024 000
+  readings of the execution clock, 445 713 processor-time reads; 146 291 before the release-start
+  reads). The suite's run time did not change measurably.
+
+**Error bound.** A release is measured in one of two ways:
+
+| Release | Measured | Error against its processor time |
+|---|---|---|
+| Lasts `AZOS_PORT_HOST_CPU_READ_US` (100 µs) of real time or more | Processor time from its start (read) to its end (read), limited to the real time between them | Short or long by less than 1 µs (whole-microsecond readings) plus the rate error over the release: Windows 0.02 % (`AZOS_PORT_HOST_CAL_US`), POSIX the slew of `CLOCK_MONOTONIC` (at most 0.05 % under the kernel's NTP frequency limit) |
+| Shorter | Its real time | Never short (less 1 µs); long by the preemptions inside it, and then still below 100 µs |
+
+So a release of up to 10 ms of processor time is never measured more than 6 µs short, and
+`AZOS_PORT_HOST_EXEC_ERR_US` (10 µs) is the bound the tests use: an injected 3 ms burn must
+measure at least 2990 µs, in the unit tests and in the scenario `OS timing faults`. Before this
+bound the tests allowed 100 µs (2900 µs), the shortfall the clock had when a release did not
+start with a processor-time reading. Measured under load in section 6.
 
 ## 4 The frame deadline on the host
 
@@ -179,6 +212,40 @@ Unit tests (`tests/unit/test_azos_os.c`, printed on every run), Windows and WSL 
 wait costs 15 to 17 µs of processor time; a 20 ms busy loop shows 20 001 to 20 003 µs of
 processor time; a process that waits 20 ms is charged 8 to 13 µs.
 
+**An injected 3 ms burn under load** (December 2026, the change of section 3: rate of the
+time-stamp counter, processor time read at each release start). The unit tests' host-port
+cases and the scenario `OS timing faults` ran 50 times each, the build before the change and
+the build after it alternately, while 8 busy loops (and the other work of the PC: test suites,
+the simulator) loaded the 16 logical processors:
+
+| Windows, gcc 11, 50 runs each | Before | After |
+|---|---|---|
+| Unit `host port: execution clock`, 3 ms busy: lowest / 5 % / median | 2523 / 2965 / 3000 µs | 3000 / 3000 / 3001 µs |
+| Unit `host port: budget ...`, budget fault detail: lowest / 5 % / median | 2034 / 2915 / 3000 µs | 3001 / 3001 / 3002 µs |
+| Scenario `OS timing faults`, lane A `input` (3 ms plus its own work): lowest / median | 2567 / 3030 µs | 3022 / 3031 µs |
+| Runs with a failed case | 13: in 4 the clock (a 3 ms burn measured below 2900 µs in the two unit cases and the scenario, and once a 20 ms burn with more processor time than real time); in 10 a 20 ms wait that the loaded host made miss the 50 ms deadline (see below) | 0 |
+
+| WSL 2, gcc 13, 50 runs each (8 busy loops in WSL) | Before | After |
+|---|---|---|
+| Unit `host port: execution clock`, 3 ms busy: lowest / 5 % / median | 2972 / 2999 / 3000 µs | 3001 / 3001 / 3002 µs |
+| Unit `host port: budget ...`, budget fault detail: lowest / 5 % / median | 2999 / 2999 / 3000 µs | 3001 / 3002 / 3003 µs |
+| Scenario `OS timing faults`, lane A `input`: lowest / median; counted more than 3.5 ms | 3022 / 3027 µs; 6 runs, up to 13 566 µs | 3025 / 3028 µs; 6 runs, up to 14 163 µs |
+| Runs with a failed case | 0 | 1: lane C's `input`, not injected, counted 10 903 µs |
+
+In WSL the thread's processor time is precise, so the old Windows rate error never applied
+there; it was the transfer of up to 100 µs into the release (section 3) that put the lowest
+before-value at 2972 µs. What remains in WSL is counting too much, not too little: the time the
+host takes the virtual processor away counts as the thread's processor time (section 7). It hit
+6 of 50 injected 3 ms releases on lane A with each build (7 to 11 ms added) and, once in 100
+releases of 20 µs, lane C's `input` at the injection, which the scenario checks to be below
+2990 µs (the build before checked below 2900 µs, which that release fails as well). The port
+cannot see that time; the Windows build is the reference.
+
+The 20 ms wait in real time of `host port: budget ...` missed the 50 ms deadline whenever the
+host held the test's thread for more than 30 ms after its sleep. That is a correct detection
+(the kernel compares real time), so the test now allows a missed deadline only in a tick that
+really ended more than 50 ms after its release, measured by the test itself.
+
 ## 7 Limits
 
 - No worst-case execution time analysis: the budgets are measured, not proven
@@ -186,9 +253,13 @@ processor time; a process that waits 20 ms is charged 8 to 13 µs.
 - A desktop can hold the simulator's thread for more than 50 ms (a heavily loaded machine, a
   laptop changing power state). That is logged as a missed deadline, correctly: the simulation
   lost real time.
-- Processor time on Windows depends on the measured cycle rate. A wrong rate scales every
-  execution time; the unit test above catches a rate more than 10 % too high (times too short)
-  or 1 % too low (times too long).
+- Processor time on Windows depends on the measured rate of the time-stamp counter. A wrong
+  rate scales every execution time; the unit test above catches a rate more than 10 % too high
+  (times too short) or 0.1 % too low (times too long, processor time faster than real time).
+- The release start is known from the stack paint (section 3). A port without the stack
+  services, or a kernel that read a release's start time before painting, would leave the
+  shortfall of up to 100 µs in the release; the unit test `host port: execution clock` checks the
+  mark.
 - In a virtual machine the thread's processor time includes the time the host takes the virtual
   processor away, unless the guest is told that time (steal time). WSL 2 is not told (the steal
   column of `/proc/stat` stays 0). With the scenario suite running beside it on the same 16
