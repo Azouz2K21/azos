@@ -183,8 +183,8 @@ action is taken (`kernel/src/azos_hm.c:azos_hm_raise`).
 
 | Error class | P0, P1 (`k_critical_hm`) | P2, P3 (`k_support_hm`) | Not attributed (`k_module_hm`) |
 |---|---|---|---|
-| BUDGET (a process ran too long) | log (host timing is not deterministic) | log | log |
-| FRAME_OVERRUN | log | log | log |
+| BUDGET (a process ran too long) | log (host timing is not deterministic; measured in processor time, [os-timing.md](os-timing.md)) | log | log |
+| FRAME_OVERRUN (a tick came before the last one's work ended; on the host, a tick's work ended over 50 ms late in real time) | log | log | log |
 | ACCESS (port or memory outside the partition) | reset the module | restart the partition | log |
 | PORT_OVERFLOW | log | log | log |
 | SEQUENCE (a critical process missed a run) | reset the module from the 2nd | log | reset the module from the 2nd |
@@ -482,9 +482,12 @@ guidance chooses the mode (section 5.6):
 | `HV_GROUND` | $u_{coll} = I_h$ | moves toward flat pitch 0.05 at 0.3/s |
 | `HV_DIRECT` | $u_{coll} = $ lever | set to the lever |
 
-In every mode the heave integrator is also kept at or below the collective limit, and the output
-is clamped to 0..collective limit (LLR-FCS-CLA-004). This is the *anti-windup* of the heave axis:
-while the protections hold the collective down, the integrator cannot grow behind the limit.
+The output is clamped to 0..collective limit, and when the output before that clamp exceeds the
+limit the excess is taken off the integrator, which stays within 0..1 (LLR-FCS-CLA-004,
+HLR-FCS-200). This is the *anti-windup* of the heave axis, by back-calculation: while the
+protections hold the collective down, the integrator settles where integrator plus proportional
+term equals the limit, so it cannot grow behind the limit, and the proportional term is never
+lost. Section 5.8 explains why the integrator must not simply be clamped to the limit.
 
 In autorotation the logic is reversed from normal flight: if NR is above 100 %, the rotor has
 energy to spare, so the collective goes **up** to use it; if NR falls, the collective goes down to
@@ -553,8 +556,9 @@ rigging is active (maintenance on the ground), the servo outputs are the rigging
 instead.
 
 **Anti-windup summary.** Every integrator is clamped: ±0.5 in pitch and roll, ±0.8 in yaw, 0..1
-and the collective limit in heave. The guidance velocity integrators are clamped to ±2.5 m/s²
-(section 5.2) and the governor integrator to ±0.5 with back-calculation (section 6.5).
+in heave, where it also gives back what the collective limit cuts (back-calculation, section
+3.2). The guidance velocity integrators are clamped to ±2.5 m/s² (section 5.2) and the governor
+integrator to ±0.5 with back-calculation (section 6.4).
 
 ### 3.8 Gains
 
@@ -1024,6 +1028,47 @@ rotor it must come down by 0.0002 per % per frame. The torque margin is the smal
 engines delivering power, from P1. The droop gain was reduced to 0.0002 after closed-loop testing
 showed the earlier, harder limit overstressed the aircraft after an engine failure (commit
 2df2e4d).
+
+**The limit and the heave integrator (HLR-FCS-200, HLR-FCS-201).** Because $c_{max}$ is set from
+the present collective, the heave law must not clamp its integrator to it. Until this was fixed
+the lanes did: $I_h \leftarrow \min(I_h, c_{max})$. Then, with the rotor drooped, the collective
+in frame $k$ is $c_k = I_h + K_h e_h$ and the limit for frame $k+1$ is
+$c_k - 0.0002\,(95 - NR)$, so the clamp sets $I_h$ to $I_h + K_h e_h - 0.0002\,(95 - NR)$. While
+the aircraft climbs faster than commanded ($e_h < 0$) every frame takes the whole proportional
+term off the integrator once more. This is exactly the state when the pilot pulls through the
+soft stop on a hot day and lets the lever back into the detent: the pull has drooped the rotor
+below 95 % at the TOT limit and the aircraft is climbing at 2 to 6 m/s against a command of 0,
+so $K_h e_h$ is −0.12 to −0.24 (the error is limited to 4 m/s) and the collective went from
+17° to flat pitch within a few frames.
+
+What followed looked like an engine-governing fault, but the FADEC was doing its job:
+
+1. With the collective at flat pitch the aircraft sank: 46 m from a 60 m hover at 30 °C and
+   2000 m (`env preset hot_high`), and 74 m (to 4 m above the ground) at 35 °C and 2500 m.
+2. The height hold had captured the height at the top of the pull and climbed back to it at up
+   to 2 m/s, which at these conditions needs the TOT-limited power.
+3. The rotor drooped below 95 % again; the limit then pulled the collective down, NR recovered
+   above 95 % and the limit disappeared, so the proportional term put the collective back up by
+   about 1°. NR cycled between 90 and 95 % with a period of about 3.5 s, for more than 30 s at
+   35 °C and 2500 m, until the aircraft was back at the held height.
+
+With back-calculation ($I_h \mathrel{-}= u_{coll} - c_{max}$ when $u_{coll} > c_{max}$) only the
+limit's own 0.0002 per % per frame comes off, and the collective returns to the heave law as soon
+as NR is back above 95 %. Measured in the scenario tests (`tests/scenarios/test_cue_scenarios.c`):
+
+| Case | Before | After |
+|---|---|---|
+| 30 °C, 2000 m, lever at the top 0.5 s: height lost after the detent | 46.6 m | 0.7 m |
+| same: NR back within 97..103 % after the detent | 10.0 s | 3.0 s |
+| 30 °C, 2000 m, lever at the top 3.5 s: height lost / NR back in band | 29 m / 8.3 s | none / 0.2 s |
+| 35 °C, 2500 m, lever at 0.9 for 8 s: height lost after the detent | 74 m | 3.3 m |
+| same: NR below 95 % after the detent | the whole 30 s (92.7..95.1 %) | until 6.2 s, then 96.5..97.5 % |
+
+At 35 °C and 2500 m the steady hover itself is at the TOT limit with the rotor at 96.5..97.5 %,
+so the normal band of HLR-FCS-201 is out of reach there and the requirement asks only for the
+rotor to come back above ROTOR LOW. The FADEC's TOT topping loop holds the measured TOT a few
+degrees below 850 °C on the noisy sensed value; the soft stop already accounts for TOT and N1
+margins (`fcs_cue.c`), while this collective limit uses the torque margin and the rotor droop.
 
 ## 6 Engine control (FADEC)
 
@@ -1603,7 +1648,8 @@ The control laws and logic are verified by unit tests and closed-loop scenario t
 
 | Area | Tests |
 |---|---|
-| Control-law equivalence and behaviour | `tests/unit/test_fcs.c`: `t_claw_normal_agree`, `t_claw_degraded_agree`, `t_claw_direct`, `t_claw_ground`, `t_claw_equalize`, `t_claw_limits_and_mixing`, `t_claw_rigging`, `t_claw_transition_fade` |
+| Control-law equivalence and behaviour | `tests/unit/test_fcs.c`: `t_claw_normal_agree`, `t_claw_degraded_agree`, `t_claw_direct`, `t_claw_ground`, `t_claw_equalize`, `t_claw_limits_and_mixing`, `t_claw_heave_limit_backcalc`, `t_claw_rigging`, `t_claw_transition_fade` |
+| Pull through the soft stop and back (HLR-FCS-200, 201) | `tests/scenarios/test_cue_scenarios.c`: `s_cue_power_limit_climb`, `s_cue_pull_through_stop_nr_settles` |
 | Voting and CCDL | `t_vote_value`, `t_vote_angle`, `t_vote_majority`, `t_ccdl_receive_checks`, `t_vote_inputs_monitored` |
 | Start-up and engines | `tests/scenarios/test_scenarios.c`: `s_power_up`, `s_engine_start`, `s_rotor_governing`, `s_engine_hung_start`, `s_flight_idle_floor`, `s_hot_and_high` |
 | Flying | `s_takeoff_and_hover`, `s_hover_hold_in_wind`, `s_translational_rate`, `s_cruise_speed_and_heading`, `s_auto_hover_from_cruise`, `s_start_anywhere`, `s_gusts_and_shear`, `s_microburst` |

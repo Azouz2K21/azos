@@ -37,12 +37,12 @@ azos_bool azos_hm_rules_valid(const azos_hm_rule_t *rules, azos_bool module_leve
  * @brief Write one entry to the circular event log.
  *
  * @llr LLR-AZOS-LOG-001 Each log entry shall hold the major frame count, minor frame, tick,
- *      partition, process, error, action and detail, and shall overwrite the oldest entry
- *      once AZOS_LOG_DEPTH entries are held.
- * @trace HLR-AZOS-013
+ *      partition, process, error, action, detail and the fault code of the detection point,
+ *      and shall overwrite the oldest entry once AZOS_LOG_DEPTH entries are held.
+ * @trace HLR-AZOS-013, HLR-AZOS-070
  */
-static void log_write(azos_t *os, azos_error_t error, azos_u8 partition, azos_u8 process,
-                      azos_action_t action, azos_u32 detail)
+static void log_write(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partition,
+                      azos_u8 process, azos_action_t action, azos_u32 detail)
 {
     azos_log_entry_t *e = &os->log[os->log_total % AZOS_LOG_DEPTH];
     e->major = os->major;
@@ -53,6 +53,7 @@ static void log_write(azos_t *os, azos_error_t error, azos_u8 partition, azos_u8
     e->error = error;
     e->action = action;
     e->detail = detail;
+    e->code = code;
     os->log_total++;
 }
 
@@ -109,7 +110,7 @@ void azos_hm_raise(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partit
 
     (void)azos_fault_at(os, code, partition, process, azos_u32_to_s32(detail), site);
     if (action != AZOS_ACT_IGNORE) {
-        log_write(os, error, partition, process, action, detail);
+        log_write(os, code, error, partition, process, action, detail);
     }
 
     switch (action) {

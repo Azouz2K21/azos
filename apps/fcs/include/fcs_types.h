@@ -256,7 +256,8 @@ typedef enum {
     FLT_BARO_VS_UNREL = 218,  /**< Pressure vertical speed disagrees with GNSS vertical speed; detail: 0 */
     FLT_HDG_DISAGREE = 219,   /**< Magnetic heading disagrees with the AHRS heading; detail: 0 */
     FLT_NAV_GNSS_REJECT = 220, /**< GNSS rejected by the navigation innovation gate; detail: 0 */
-    FLT_NAV_RESET = 221       /**< Navigation filter diverged and was reset; detail: 0 */
+    FLT_NAV_RESET = 221,      /**< Navigation filter diverged and was reset; detail: 0 */
+    FLT_OS_DEADLINE = 230     /**< AZOS frame deadline missed in real time; detail: error class */ /* rules: allow MAGIC -- first code of the 230..239 block */
 } fcs_fault_t;
 
 /** Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits). */

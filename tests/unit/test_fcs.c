@@ -308,12 +308,58 @@ static void t_claw_limits_and_mixing(void)
             k_claws[i]->step(g_state[i], &in, &out);
         }
         UT_NEAR(out.axis[AXIS_COLL], 0.7, 1e-4);        /* held at the limit */
-        UT_ASSERT(out.integ[INT_HEAVE] <= 0.7001f);     /* integrator clipped too */
+        /* back-calculation: the integrator stops where integrator + 0.06 x 3 m/s is the limit */
+        UT_NEAR(out.integ[INT_HEAVE], 0.7 - 0.06 * 3.0, 0.002);
         /* z0 = 0.6 (2 x 0.7 - 1) = 0.24 on every main-rotor servo with level cyclic */
         UT_NEAR(out.servo[HAL_ACT_LEFT] + out.servo[HAL_ACT_RIGHT], 2.0 * 0.24, 0.01);
         UT_NEAR(out.servo[HAL_ACT_LEFT] - out.servo[HAL_ACT_RIGHT], 0.8 * out.axis[AXIS_LAT], 1e-4);
         UT_NEAR(out.servo[HAL_ACT_FWD], 0.24 - 0.4 * out.axis[AXIS_LON], 0.01);
         UT_NEAR(out.servo[HAL_ACT_TAIL], out.axis[AXIS_PED], 1e-4);
+    }
+}
+
+/**
+ * The rotor-droop collective limit follows the present collective (fcs_guidance.c protections):
+ * each frame it allows the last collective less 0.0002 per % of droop. Here the rotor is at 90 %
+ * and the aircraft climbs 2.5 m/s faster than commanded (proportional term -0.15), as when the
+ * lever comes back to the detent after a pull through the soft stop. Only the limit's own rate
+ * may come off the collective; before HLR-FCS-200 the integrator was clamped to the limit and
+ * lost the proportional term every frame, so the collective reached flat pitch in a few frames.
+ */
+/* @verifies LLR-FCS-CLA-004 LLR-FCS-CLB-008 LLR-FCS-CLC-004 HLR-FCS-200 */
+static void t_claw_heave_limit_backcalc(void)
+{
+    const float integ[4] = { 0.0f, 0.0f, 0.0f, 0.6f };
+    const float droop = 0.0002f * (95.0f - 90.0f); /* limit below the last collective, per frame */
+    const unsigned frames = FCS_FRAMES(200u);
+    fcs_claw_in_t in;
+    fcs_claw_out_t out;
+    float last;
+    unsigned i, k;
+    for (i = 0; i < 3u; i++) {
+        k_claws[i]->init(g_state[i]);
+        k_claws[i]->equalize(g_state[i], integ);
+        last = 0.6f - 0.15f;
+        for (k = 0; k < frames; k++) {
+            base_input(&in);
+            in.hdot_cmd = 0.0f;
+            in.hdot = 2.5f;
+            in.nr = 90.0f;
+            in.coll_max = last - droop;
+            k_claws[i]->step(g_state[i], &in, &out);
+            UT_ASSERT(out.axis[AXIS_COLL] <= in.coll_max + 1e-4f); /* the limit holds */
+            last = out.axis[AXIS_COLL];
+        }
+        /* the collective came down at the limit's rate, not to flat pitch ... */
+        UT_NEAR(out.axis[AXIS_COLL], 0.45 - (double)droop * (double)frames, 0.003);
+        /* ... and the integrator kept the proportional term above it */
+        UT_NEAR(out.integ[INT_HEAVE] - out.axis[AXIS_COLL], 0.15, 0.003);
+        /* limit released: the collective is the integrator plus the proportional term again */
+        base_input(&in);
+        in.hdot_cmd = 0.0f;
+        in.hdot = 2.5f;
+        k_claws[i]->step(g_state[i], &in, &out);
+        UT_NEAR(out.axis[AXIS_COLL], last, 0.003);
     }
 }
 
@@ -512,6 +558,7 @@ void suite_fcs(void)
         { "control laws on the ground", t_claw_ground },
         { "control laws: equalisation", t_claw_equalize },
         { "control laws: collective limit and mixing", t_claw_limits_and_mixing },
+        { "control laws: heave integrator at a moving collective limit", t_claw_heave_limit_backcalc },
         { "control laws: rigging override", t_claw_rigging },
         { "control laws: transition offset", t_claw_transition_fade },
         { "CCDL: integrity, sender and counter checks", t_ccdl_receive_checks },

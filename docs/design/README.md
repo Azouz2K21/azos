@@ -9,6 +9,7 @@ the reasoning behind the numbers.
 |---|---|
 | [glossary.md](glossary.md) | Every term and abbreviation (helicopter, flight control, redundancy, engine, RTOS, DO-178C, simulator), and a data dictionary generated from the code: every ground-station signal, status field, structure field, constant and enumeration |
 | [control-law-design.md](control-law-design.md) | The triplex architecture (partitions, schedule, CCDL, voting, monitoring, engagement), the three control laws and their gains, response types and mode logic, guidance, engine control (FADEC), health and crew alerting, and the simulator model |
+| [os-timing.md](os-timing.md) | Execution time and frame deadline on the host: the two clocks (the thread's processor time for budgets, real time for the 50 ms frame deadline), how each is read on Windows and POSIX, the fault codes, the `fault os` timing injections and measured numbers |
 | [heli-model.md](heli-model.md) | The ground station's 3D helicopter model and its glTF export (`assets/models/azos_heli.glb`): axes, units, every articulated node with its pivot, sign and driving signal |
 
 **Where to start.** Read section 1 of [control-law-design.md](control-law-design.md) for the

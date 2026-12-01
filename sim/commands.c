@@ -10,6 +10,7 @@
 #include "actuator_params.h"
 #include "buses.h"
 #include "commands.h"
+#include "commands_params.h"
 #include "drivetrain_params.h"
 #include "mission.h"
 
@@ -215,7 +216,10 @@ static bool cmd_fault(world_t *w, char **tok, int n)
     }
     if (strcmp(tok[1], "os") == 0) {
         /* AZOS faults for the CBIT and fault-log views: an unexpected trap, or one processor
-           known-answer check forced to fail (both end in a module reset and a reboot). */
+           known-answer check forced to fail (both end in a module reset and a reboot); and the
+           processor's time: "overrun <us>" keeps the processor busy in the next IMU read of the
+           lane (a budget overrun), "stall <us>" blocks it there without using the processor
+           (a missed frame deadline when the backplane runs in real time). */
         int l = lane_of(tok[2]);
         sim_lane_t *L = (l >= 0) ? &w->lane[l] : NULL;
         if (L == NULL || n > 5) return false;
@@ -223,6 +227,15 @@ static bool cmd_fault(world_t *w, char **tok, int n)
             azos_port_host_trap(&L->host);
         } else if (strcmp(tok[3], "cpu") == 0) {
             if (azos_cbit_cpu_inject(&L->os, (azos_u8)((n == 5) ? atoi(tok[4]) : 1)) != AZOS_OK) return false;
+        } else if (strcmp(tok[CMD_FAULT_OS_WHAT], "overrun") == 0 ||
+                   strcmp(tok[CMD_FAULT_OS_WHAT], "stall") == 0) {
+            int us = (n == CMD_FAULT_OS_TOKENS) ? atoi(tok[CMD_FAULT_OS_VALUE]) : 0;
+            if (us <= 0 || us > CMD_FAULT_OS_MAX_US) return false;
+            if (strcmp(tok[CMD_FAULT_OS_WHAT], "overrun") == 0) {
+                L->io.inject_cpu_us = (uint32_t)us;
+            } else {
+                L->io.inject_wait_us = (uint32_t)us;
+            }
         } else {
             return false;
         }

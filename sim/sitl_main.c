@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "actuator_params.h"
+#include "azos_port_host_params.h"
 #include "bit_json.h"
 #include "buses.h"
 #include "busmon.h"
@@ -1128,6 +1129,7 @@ int main(int argc, char **argv)
     }
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
+    W.realtime = true; /* the lanes' frame deadline is watched (AZOS_PORT_HOST_DEADLINE_US) */
     bit_track_init(&g_bit);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
     ig_host_init(&g_ig);
@@ -1182,8 +1184,12 @@ int main(int argc, char **argv)
             memset(g_miscompares, 0, sizeof(g_miscompares));
             send_schema(-1);
         }
-        /* cannot keep up: slow down instead of spiralling */
-        if (budget > 0.05 * WORLD_STEPS_PER_S) budget = 0.05 * WORLD_STEPS_PER_S;
+        /* cannot keep up: slow down instead of spiralling. The window is the lanes' frame
+           deadline on the host (azos_port_host_params.h): a tick whose work takes longer in
+           real time makes the lanes lose real time and is reported as a missed deadline. */
+        if (budget > (double)AZOS_PORT_HOST_DEADLINE_US / (double)WORLD_STEP_US) {
+            budget = (double)AZOS_PORT_HOST_DEADLINE_US / (double)WORLD_STEP_US;
+        }
         update_counters();
         {
             static char pm[PAD_MSG_LEN];

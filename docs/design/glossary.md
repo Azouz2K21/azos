@@ -633,7 +633,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 54 headers: every `typedef struct`, 169 structures with 2073 fields. Unit and meaning come from the comment of each field.
+Generated from 55 headers: every `typedef struct`, 169 structures with 2078 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2039,7 +2039,7 @@ Generated from 54 headers: every `typedef struct`, 169 structures with 2073 fiel
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `exec_clock_us` | `azos_u32 (*)(void *ctx)` |  | Free-running microsecond clock |
+| `exec_clock_us` | `azos_u32 (*)(void *ctx)` | us | Execution-time clock (wraps) |
 | `wdg_kick` | `void (*)(void *ctx)` |  | Service the hardware watchdog |
 | `module_reset` | `void (*)(void *ctx, azos_error_t cause)` |  | Request a module reset |
 | `crit_enter` | `azos_u32 (*)(void *ctx)` |  | Disable interrupts, return key |
@@ -2057,6 +2057,8 @@ Generated from 54 headers: every `typedef struct`, 169 structures with 2073 fiel
 | `ref_clock_us` | `azos_u64 (*)(void *ctx)` | us | Reference clock independent of the tick |
 | `wdg_age_us` | `azos_u32 (*)(void *ctx)` |  | Time since the last service |
 | `trap_count` | `azos_u32 (*)(void *ctx)` |  | Unexpected traps taken since power-up |
+| `tick_age_us` | `azos_u32 (*)(void *ctx)` |  | Real time since the present tick was released (the tick timer's count), us; NULL: the frame deadline is not monitored |
+| `deadline_us` | `azos_u32` | us | Frame deadline: largest tick age at the end of a tick's work (0: AZOS_TICK_US) |
 
 **`azos_process_stats_t`**: Run-time statistics of a process.
 
@@ -2145,6 +2147,7 @@ Generated from 54 headers: every `typedef struct`, 169 structures with 2073 fiel
 | `error` | `azos_error_t` |  | Error class |
 | `action` | `azos_action_t` |  | Action applied |
 | `detail` | `azos_u32` |  | Error-specific detail |
+| `code` | `azos_u16` |  | Fault code of the detection point (azos_faults.h) |
 
 **`azos_cbit_state_t`**: Progress of the CBIT tests. Private to AZOS.
 
@@ -2264,6 +2267,7 @@ Generated from 54 headers: every `typedef struct`, 169 structures with 2073 fiel
 | `util_last_pct10` | `azos_u32` |  | Last minor frame load, 0.1 % |
 | `util_max_pct10` | `azos_u32` |  | Largest minor frame load |
 | `frame_overruns` | `azos_u32` |  | Frame overruns detected |
+| `deadline_misses` | `azos_u32` |  | Frame deadlines missed |
 | `wdg_kicks` | `azos_u32` |  | Watchdog services |
 | `proc` | `azos_process_stats_t[AZOS_MAX_PROCESSES]` |  | Process statistics |
 | `part` | `azos_partition_state_t[AZOS_MAX_PARTITIONS]` |  | Partition states |
@@ -3558,6 +3562,7 @@ Generated from 54 headers: every `typedef struct`, 169 structures with 2073 fiel
 | `steps` | `uint64_t` |  | Steps since start (backplane ticks) |
 | `us` | `uint64_t` | us | Backplane time |
 | `ms` | `uint64_t` |  | Backplane time, whole ms (us / 1000) |
+| `realtime` | `bool` |  | The backplane runs in real time (azos_sitl): each lane's tick is released at a host time (azos_port_host_t release_us) and its frame deadline is watched. Off in the tests, which run as fast as they can |
 | `lane` | `sim_lane_t[HAL_LANES]` |  | Lanes |
 | `heli` | `heli_t` |  | Aircraft |
 | `hin` | `heli_in_t` |  | Aircraft inputs and faults |
@@ -3615,7 +3620,7 @@ Generated from 54 headers: every `typedef struct`, 169 structures with 2073 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 101 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1826 constants.
+Generated from 102 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1830 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4359,7 +4364,7 @@ Generated from 101 files: every `#define` at file level (include guards and macr
 | `AZOS_FAULT_APP_LAST` | `0x7FFFu` | `32767` |  | Last code of the flight software catalogue |
 | `AZOS_FAULT_ENUM(name, code, sev, text)` | `name = (code),` |  |  | Expand a catalogue entry into an enumeration constant |
 | `AZOS_FAULT_DEF(name, code, sev, text)` | `{ (code), (azos_u8)(sev), #name, (text) },` |  |  | Expand a catalogue entry into an azos_fault_def_t initialiser |
-| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
+| `AZOS_KERNEL_FAULTS(X)` | `X(AZOS_FLT_FRAME_OVERRUN, 0x0001u, AZOS_SEV_CAUTION, "Tick arrived before the previous tick's work finished. Detail: ticks pending.") X(AZOS_FLT_BUDGET, 0x0002u, AZOS_SEV_CAUTION, "Process exceeded its execution budget. Detail: execution time, us.") X(AZOS_FLT_SEQUENCE, 0x0003u, AZOS_SEV_WARNING, "Critical process missed releases in a major frame. Detail: releases missed.") X(AZOS_FLT_STACK, 0x0004u, AZOS_SEV_WARNING, "Process used more stack than its budget. Detail: bytes used.") X(AZOS_FLT_DEADLINE, 0x0005u, AZOS_SEV_CAUTION, "Tick's work ended after the frame deadline, real time. Detail: tick age at the end, us.") X(AZOS_FLT_PORT_ACCESS, 0x0010u, AZOS_SEV_WARNING, "Partition used a port it does not own. Detail: port index.") X(AZOS_FLT_PORT_OVERFLOW, 0x0011u, AZOS_SEV_ADVISORY, "Queuing port full; message discarded. Detail: port index.") X(AZOS_FLT_MEM_BUFFER, 0x0020u, AZOS_SEV_WARNING, "Service buffer outside the caller's memory rights. Detail: region, +0x100 for a write.") X(AZOS_FLT_MEM_FAULT, 0x0021u, AZOS_SEV_WARNING, "Memory protection fault signalled by the port. Detail: region, +0x100 for a write.") X(AZOS_FLT_CONFIG_CHECK, 0x0030u, AZOS_SEV_FATAL, "Configuration tables changed (on-demand check). Detail: CRC found.") X(AZOS_FLT_CBIT_RAM, 0x0040u, AZOS_SEV_FATAL, "CBIT RAM March test failed. Detail: area index x 2^24 + byte offset of the word.") X(AZOS_FLT_CBIT_CODE, 0x0041u, AZOS_SEV_FATAL, "CBIT code image CRC differs from the boot reference. Detail: CRC found.") X(AZOS_FLT_CBIT_CONFIG, 0x0042u, AZOS_SEV_FATAL, "CBIT configuration CRC differs from the one at initialisation. Detail: CRC found.") X(AZOS_FLT_CBIT_CPU, 0x0043u, AZOS_SEV_FATAL, "CBIT processor known-answer test failed. Detail: number of the first failing check.") X(AZOS_FLT_CBIT_TIMER, 0x0044u, AZOS_SEV_WARNING, "CBIT tick time drifted from the port's reference clock. Detail: drift, us.") X(AZOS_FLT_CBIT_WDG, 0x0045u, AZOS_SEV_WARNING, "CBIT watchdog serviced outside its window, or not seen by the watchdog. Detail: us.") X(AZOS_FLT_CBIT_STACK, 0x0046u, AZOS_SEV_WARNING, "CBIT stack high-water mark above budget (detail: process) or guard word lost (0x100+).") X(AZOS_FLT_CBIT_TRAP, 0x0047u, AZOS_SEV_WARNING, "CBIT unexpected processor traps counted by the port. Detail: new traps.") X(AZOS_FLT_LOG_OVERFLOW, 0x0060u, AZOS_SEV_ADVISORY, "Fault log full; oldest record overwritten. Detail: records overwritten so far.") X(AZOS_FLT_ACTIVE_FULL, 0x0061u, AZOS_SEV_ADVISORY, "Active-fault table full; fault logged without de-duplication. Detail: its code.") X(AZOS_FLT_CODE_UNKNOWN, 0x0062u, AZOS_SEV_CAUTION, "Fault code in no catalogue. Detail: the code.") X(AZOS_FLT_NVM_WRITE, 0x0063u, AZOS_SEV_CAUTION, "Fault record could not be written to non-volatile memory. Detail: NVM offset.") X(AZOS_FLT_NVM_LOST, 0x0064u, AZOS_SEV_ADVISORY, "Fault records overwritten before reaching non-volatile memory. Detail: records lost.") X(AZOS_FLT_REPORTED_BUDGET, 0x0080u, AZOS_SEV_CAUTION, "Budget error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_FRAME, 0x0081u, AZOS_SEV_CAUTION, "Frame overrun reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_ACCESS, 0x0082u, AZOS_SEV_WARNING, "Access error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_OVERFLOW, 0x0083u, AZOS_SEV_ADVISORY, "Port overflow reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_SEQUENCE, 0x0084u, AZOS_SEV_WARNING, "Sequence error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_APPLICATION, 0x0085u, AZOS_SEV_CAUTION, "Application error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_NUMERIC, 0x0086u, AZOS_SEV_CAUTION, "Numeric error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_HARDWARE, 0x0087u, AZOS_SEV_FATAL, "Hardware error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_CONFIG, 0x0088u, AZOS_SEV_FATAL, "Configuration error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_MEMORY, 0x0089u, AZOS_SEV_WARNING, "Memory error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_STACK, 0x008Au, AZOS_SEV_WARNING, "Stack error reported through azos_hm_report. Detail: as reported.") X(AZOS_FLT_REPORTED_IMAGE, 0x008Bu, AZOS_SEV_FATAL, "Code image error reported through azos_hm_report. Detail: as reported.")` |  |  | Kernel catalogue: X(name, code, severity, meaning) |
 | `AZOS_FAULT_UNKNOWN_SEV` | `AZOS_SEV_WARNING` |  |  | Severity given to a fault whose code is in no catalogue |
 | `AZOS_FLT_REPORTED_FIRST` | `0x0080u` | `128` |  | Code of an error reported through azos_hm_report: this plus the error class |
 | `AZOS_FLT_DETAIL_WRITE` | `0x100u` | `256` |  | Detail flag of a memory fault: the refused access was a write |
@@ -4792,6 +4797,15 @@ Generated from 101 files: every `#define` at file level (include guards and macr
 |---|---|---|---|---|
 | `PI` | `3.14159265358979323846` |  |  | Pi |
 | `N_OF(a)` | `((int)(sizeof(a) / sizeof((a)[0])))` |  |  | Number of elements of an array |
+
+#### `sim/commands_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `CMD_FAULT_OS_TOKENS` | `5` |  |  | Tokens of "fault os &lt;lane> overrun &lt;us>" and "fault os &lt;lane> stall &lt;us>" |
+| `CMD_FAULT_OS_WHAT` | `3` |  |  | Index of the injection's name (trap, cpu, overrun, stall) in "fault os &lt;lane> ..." |
+| `CMD_FAULT_OS_VALUE` | `4` |  |  | Index of the value token in "fault os &lt;lane> &lt;what> &lt;value>" |
+| `CMD_FAULT_OS_MAX_US` | `1000000` |  | us | Largest processor time (overrun) or real time (stall) injected, us: 1 s, twenty times the host frame deadline (AZOS_PORT_HOST_DEADLINE_US) and over a thousand times the largest process budget (fcs_lane.c), short enough that the simulator stays responsive |
 
 #### `sim/drivetrain.c`
 
@@ -5778,7 +5792,7 @@ None.
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 54 headers: 96 enumerations with 817 members. A member without a value in the source has the previous value plus one.
+Generated from 55 headers: 96 enumerations with 818 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6407,6 +6421,7 @@ Generated from 54 headers: 96 enumerations with 817 members. A member without a 
 | `FLT_HDG_DISAGREE` | `219` | Magnetic heading disagrees with the AHRS heading; detail: 0 |
 | `FLT_NAV_GNSS_REJECT` | `220` | GNSS rejected by the navigation innovation gate; detail: 0 |
 | `FLT_NAV_RESET` | `221` | Navigation filter diverged and was reset; detail: 0 |
+| `FLT_OS_DEADLINE` | `230` | AZOS frame deadline missed in real time; detail: error class |
 
 **(unnamed `enum`)**: Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits).
 

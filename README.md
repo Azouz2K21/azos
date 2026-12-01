@@ -389,7 +389,9 @@ hover with under 0.5 % force fight. Design and measured detection times:
 **Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
 lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
 and timeline show every process of the FLIGHT schedule at its tick, with budgets and measured
-times; one budget overrun on the loaded desktop host is logged as a caution.
+times. Execution times are the processor time of the simulator's thread, so other programs on
+the desktop do not cause budget overruns; a lane that ends a tick more than 50 ms late in real
+time logs a missed deadline ([docs/design/os-timing.md](docs/design/os-timing.md)).
 
 ![OS tab: schedule, major-frame timeline, CBIT results and fault log of lane B](docs/images/os.png)
 
@@ -531,7 +533,8 @@ window, stack guards and the trap counter, each with its own fault code. *Identi
 the kernel version, configuration part number and CRCs, and project types (`azos_types.h`).
 The ground station's **OS** tab shows all of it per lane: the schedule of every process with its
 rate, release times, budget and measured times, a timeline of one major frame, partition time,
-the CBIT results table and the fault log (`fault os <lane> trap|cpu` injects a fault).
+the CBIT results table and the fault log (`fault os <lane> trap|cpu` injects a fault;
+`fault os <lane> overrun|stall <us>` a timing fault).
 
 **Hardware abstraction layer** (`hal/include/hal.h`). The flight software reaches hardware only
 through a table of function pointers: sensors, cockpit, servo commands and engage relay, engine
