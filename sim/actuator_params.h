@@ -235,12 +235,13 @@
 #define MCE_LVDT_TAU 5.0e-4
 /** LVDT sum monitor persistence, s. Sized. */
 #define MCE_LVDT_PERSIST 0.002
-/** Filtered current tracking error above which, with the current far below its demand, a coil
-    counts as open, A (DDV). Sized (dither 0.05 A, normal tracking error 0.008 A). */
-#define MCE_DDV_ITRACK_A 0.03
-/** Same, A (EMA). Sized (dither 0.3 A, normal tracking error 0.05 A). */
-#define MCE_EMA_ITRACK_A 0.15
-/** Open coil: filtered |current| below this fraction of the filtered |demand|. Sized. */
+/** Open coil: smallest filtered |current demand| for the test, A (DDV). Sized (the dither keeps
+    the demand near 0.025 A in a steady hover; sensor noise gives a filtered |current| of 0.002 A). */
+#define MCE_DDV_OPEN_IMIN 0.012
+/** Same, A (EMA). Sized (dither 0.3 A; noise gives 0.017 A). */
+#define MCE_EMA_OPEN_IMIN 0.1
+/** Open coil: filtered |current| below this fraction of the filtered |demand| (a healthy coil
+    follows its demand, ratio near 1). Sized. */
 #define MCE_OPEN_IFRAC 0.3
 /** Current monitor filter time constant, s. Sized. */
 #define MCE_ITRACK_TAU 0.002
@@ -262,10 +263,10 @@
 #define MCE_EMA_ISENSE_TOL 1.5
 /** Current sensor monitor persistence, s. Sized. */
 #define MCE_ISENSE_PERSIST 0.010
-/** Current sensor noise, A rms (DDV). Typical. */
-#define MCE_DDV_INOISE 0.004
-/** Current sensor noise, A rms (EMA). Typical. */
-#define MCE_EMA_INOISE 0.05
+/** Current sensor noise, A rms (DDV): 0.1 % of the 2 A range. Typical. */
+#define MCE_DDV_INOISE 0.002
+/** Current sensor noise, A rms (EMA): 0.17 % of the 12 A range. Typical. */
+#define MCE_EMA_INOISE 0.02
 /** Over-current trip, multiple of the current limit (peak in a cycle). Typical. */
 #define MCE_OVERCURRENT 1.25
 /** Over-current persistence, s. Typical (desaturation protection). */
@@ -290,8 +291,9 @@
 #define MCE_WDG_TIMEOUT 0.010
 /** Intra-actuator cross-channel link heartbeat timeout, s. Sized. */
 #define MCE_ICCL_TIMEOUT 0.005
-/** Jam monitor: position error, normalised. Sized. */
-#define MCE_JAM_ERR 0.05
+/** Jam monitor: position error, normalised. Sized (three times the largest steady error from
+    LVDT calibration and equalisation; a moving ram resets the monitor). */
+#define MCE_JAM_ERR 0.02
 /** Jam monitor: largest ram movement over the persistence time for a jam, normalised. Sized
     (an open spool moves a free ram 0.2 in that time; LVDT noise is 3e-4). */
 #define MCE_JAM_MOVE 0.005
@@ -322,8 +324,10 @@
 
 /* ---- Injected failures --------------------------------------------------------------------- */
 
-/** Coil short: resistance of the short across the coil terminals, ohm. */
-#define ACT_FLT_SHORT_OHM 0.5
+/** Coil short: resistance of the short across the coil terminals, ohm (DDV coil 8 ohm). */
+#define ACT_FLT_DDV_SHORT_OHM 0.5
+/** Winding short: resistance of the short across the winding-set terminals, ohm (EMA 0.6 ohm). */
+#define ACT_FLT_EMA_SHORT_OHM 0.05
 /** Current sensor bias injected by default, A (DDV). */
 #define ACT_FLT_DDV_ISENSE_BIAS 0.5
 /** Current sensor bias injected by default, A (EMA). */

@@ -201,13 +201,14 @@ static void coil_prepare(act_unit_t *u, uint8_t k, double ds)
     double l = ema ? EMA_L : DDV_L;
     double rc = r20 * (1.0 + ACT_ALPHA_CU * (c->t_coil - ACT_T_REF));
     bool sh = f->on[MCE_F_COIL_SHORT];
+    double rs = ema ? ACT_FLT_EMA_SHORT_OHM : ACT_FLT_DDV_SHORT_OHM;
     c->k_driven = c->powered && !c->isolated;
     if (c->k_driven) {
-        c->k_vfac = sh ? (ACT_FLT_SHORT_OHM / (ACT_FLT_SHORT_OHM + MCE_RDS_OHM)) : 1.0;
-        c->k_rth = sh ? (MCE_RDS_OHM * ACT_FLT_SHORT_OHM / (MCE_RDS_OHM + ACT_FLT_SHORT_OHM)) : MCE_RDS_OHM;
+        c->k_vfac = sh ? (rs / (rs + MCE_RDS_OHM)) : 1.0;
+        c->k_rth = sh ? (MCE_RDS_OHM * rs / (MCE_RDS_OHM + rs)) : MCE_RDS_OHM;
     } else {
         c->k_vfac = 0.0;
-        c->k_rth = sh ? (ACT_FLT_SHORT_OHM * MCE_CLAMP_OHM / (ACT_FLT_SHORT_OHM + MCE_CLAMP_OHM)) : MCE_CLAMP_OHM;
+        c->k_rth = sh ? (rs * MCE_CLAMP_OHM / (rs + MCE_CLAMP_OHM)) : MCE_CLAMP_OHM;
     }
     c->k_rt = rc + c->k_rth;
     c->k_grt = 1.0 / c->k_rt;

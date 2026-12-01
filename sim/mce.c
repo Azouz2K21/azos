@@ -154,7 +154,7 @@ void mce_power_up(mce_chan_t *c)
     c->v_cmd = 0.0;
     c->i_dem = 0.0;
     c->inner_dem = 0.0;
-    c->itrack_f = c->iabs_f = c->idem_f = c->isense_f = 0.0;
+    c->iabs_f = c->idem_f = c->isense_f = 0.0;
     c->r_num = c->r_den = 0.0;
     c->tm_lvdt = c->tm_open = c->tm_short = c->tm_isense = 0.0;
     c->tm_oc = c->tm_vout = c->tm_temp = c->tm_jam = 0.0;
@@ -241,8 +241,9 @@ static void electrical_monitors(act_unit_t *u, mce_chan_t *c, double dt)
         return;
     }
     {
-        double itrack = ema ? MCE_EMA_ITRACK_A : MCE_DDV_ITRACK_A;
-        bool open = (c->itrack_f > itrack) && (c->iabs_f < MCE_OPEN_IFRAC * c->idem_f);
+        /* the current cannot follow its demand */
+        double imin = ema ? MCE_EMA_OPEN_IMIN : MCE_DDV_OPEN_IMIN;
+        bool open = (c->idem_f > imin) && (c->iabs_f < MCE_OPEN_IFRAC * c->idem_f);
         if (persist(&c->tm_open, open, dt, MCE_COIL_PERSIST)) {
             c->bit |= HAL_MCE_BIT_COIL_OPEN;
         }
@@ -281,15 +282,20 @@ static void other_monitors(act_unit_t *u, uint8_t k, double dt)
         c->bit |= HAL_MCE_BIT_SEC_SLIDE;
     }
     if ((c->state == HAL_MCE_ST_ENGAGED) && !(u->bypass[0] && u->bypass[1])) {
-        /* jam: large error, ram not moving although powered, and every engaged channel commanding the same */
+        /* jam: large error, ram not moving although powered, and every engaged channel on the
+           intra-actuator link commanding the same and seeing the same error (so one channel's
+           faulty LVDT is not a jam) */
         double err = c->pos_cmd - c->pos_meas;
         bool agree = true;
         uint8_t j;
         for (j = 0; j < ACT_CH; j++) {
             const mce_chan_t *o = &u->ch[j];
-            if ((j != k) && (c->iccl_age[j] < MCE_ICCL_TIMEOUT) && (o->state == HAL_MCE_ST_ENGAGED) &&
-                (fabs(o->pos_cmd - c->pos_cmd) > MCE_JAM_CMD_AGREE)) {
-                agree = false;
+            if ((j != k) && (c->iccl_age[j] < MCE_ICCL_TIMEOUT) && (o->state == HAL_MCE_ST_ENGAGED)) {
+                double oerr = o->pos_cmd - o->pos_meas;
+                if ((fabs(o->pos_cmd - c->pos_cmd) > MCE_JAM_CMD_AGREE) || (fabs(oerr) <= MCE_JAM_ERR) ||
+                    (oerr * err < 0.0)) {
+                    agree = false;
+                }
             }
         }
         if ((fabs(err) > MCE_JAM_ERR) && agree) {
@@ -449,11 +455,10 @@ void mce_inner(act_sys_t *s, uint8_t a, uint8_t k, double dt)
         c->cur_f += (c->i_ctl - c->cur_f) * kc->cur;
         c->isense_f += ((c->i_ctl - c->i_mon) - c->isense_f) * al;
         if (c->isolated) {
-            c->itrack_f = c->iabs_f = c->idem_f = 0.0;
+            c->iabs_f = c->idem_f = 0.0;
             c->r_num = c->r_den = 0.0;
             c->on_t = 0.0;
         } else {
-            c->itrack_f += (fabs(c->i_dem - c->i_ctl) - c->itrack_f) * al;
             c->iabs_f += (fabs(c->i_ctl) - c->iabs_f) * al;
             c->idem_f += (fabs(c->i_dem) - c->idem_f) * al;
             c->r_num += ((c->v_b - e) * c->i_mon - c->r_num) * ar;

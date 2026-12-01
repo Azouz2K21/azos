@@ -102,7 +102,6 @@ typedef struct {
     double test_t;        /**< Time into the self-test, s. */
     double test_imax;     /**< Largest current seen in the self-test pulse, A. */
     double dither_t;      /**< Dither phase time, s. */
-    double itrack_f;      /**< Filtered |current demand - current|, A. */
     double iabs_f;        /**< Filtered |current|, A. */
     double idem_f;        /**< Filtered |current demand|, A. */
     double isense_f;      /**< Filtered control - monitor current, A. */
