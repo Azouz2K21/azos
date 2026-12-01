@@ -2682,3 +2682,19 @@ described in `docs/design/noise-models.md`.
   would be misread with the new layout.
 - **Allocation:** P2 (fcs_maint, fcs_health)
 - **DAL:** B
+
+### HLR-FCS-215 FCS fault record
+
+- **Requirement:** Every fault detection of the flight software shall be reported through one
+  service that keeps the fault (code, detail) in the P2 fault table and writes a record of the
+  AZOS fault log (HLR-AZOS-055) with the AZOS time, the code of the FCS catalogue placed in the
+  AZOS application range, the catalogue severity, the source (lane, partition, process), the
+  file, function and line of the detection point and the detail. A record shall be written when
+  a fault is detected for the first time since power-up or since the fault log was cleared, and
+  one FLT_FAULT_CLEARED record when that fault is then no longer detected; a fault that stays
+  detected, or comes back, shall not be written again until the fault log is cleared.
+- **Rationale:** Maintenance must know when, where and by which partition and process each
+  fault of the flight software was detected, in the same log and format as the kernel's, without
+  a fault that persists or chatters filling the log.
+- **Allocation:** P2 (fcs_health, fcs_lane, fcs_maint)
+- **DAL:** B
