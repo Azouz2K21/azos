@@ -366,11 +366,16 @@ static void api_google_tiles(client_t *c, const char *method, const char *req, c
 {
     char out[GTILES_REPLY_MAX];
     char config[GTILES_PATH_MAX];
+    int n;
     if (!loopback_request(req)) {
         http_json(c, GTILES_HTTP_FORBIDDEN, "{\"error\":\"only the ground station served by this simulator may use this\"}");
         return;
     }
-    snprintf(config, sizeof(config), "%s%s", g_root, GS_LOCAL_CONFIG_URL);
+    n = snprintf(config, sizeof(config), "%s%s", g_root, GS_LOCAL_CONFIG_URL);
+    if ((n < 0) || ((size_t)n >= sizeof(config))) {
+        http_json(c, GTILES_HTTP_UNAVAILABLE, "{\"error\":\"the ground station folder path is too long\"}");
+        return;
+    }
     http_json(c, gtiles_http(method, body, config, time(NULL), out, sizeof(out)), out);
 }
 
