@@ -8,7 +8,7 @@ export const SEVERITIES = Object.freeze(['INFO', 'ADVISORY', 'CAUTION', 'WARNING
 /** Catalogues by id: code space and the faults by code. */
 export const FAULT_CATALOGUES = Object.freeze({
   fcs: Object.freeze({
-    space: 'FCS fault log of partition P2 (fcs_fault_set, NVM fault records): 16-bit codes 1-65535',
+    space: 'FCS fault table and NVM fault log of partition P2 (fcs_fault_log.h): 16-bit codes 1-24575, written to the AZOS fault log as 0x2000 + code (application range)',
     codes: Object.freeze({
       1: { name: 'FLT_PBIT_CPU', sev: 'CAUTION', text: 'PBIT: processor test failed', detail: '', alert: '', maint: 'PBIT CPU' },
       2: { name: 'FLT_PBIT_RAM', sev: 'CAUTION', text: 'PBIT: RAM test failed', detail: '', alert: '', maint: 'PBIT RAM' },
@@ -19,6 +19,7 @@ export const FAULT_CATALOGUES = Object.freeze({
       7: { name: 'FLT_PBIT_IO', sev: 'CAUTION', text: 'PBIT: input/output wrap-around test failed', detail: '', alert: '', maint: 'PBIT IO WRAP' },
       8: { name: 'FLT_PBIT_CCDL', sev: 'CAUTION', text: 'PBIT: a CCDL partner did not answer within 3 s (recorded, not a failure)', detail: '', alert: '', maint: 'PBIT CCDL' },
       9: { name: 'FLT_PBIT_SENSORS', sev: 'CAUTION', text: 'PBIT: one of this lane\'s own IMU, AHRS, inceptor, rotor-speed or servo-position sensors was not valid within 3 s', detail: '', alert: '', maint: 'PBIT SENSORS' },
+      10: { name: 'FLT_FAULT_CLEARED', sev: 'INFO', text: 'A fault written to the fault log since power-up is no longer detected', detail: 'code of the fault * 256 + its detail', alert: '', maint: 'FAULT CLEARED' },
       20: { name: 'FLT_SENSOR', sev: 'ADVISORY', text: 'Sensor', detail: 'group * 16 + lane', alert: 'SENSOR DEGRADED', maint: 'SENSOR' },
       21: { name: 'FLT_INPUT', sev: 'CAUTION', text: 'Input', detail: 'input * 16 + lane', alert: '', maint: 'INPUT' },
       30: { name: 'FLT_CCDL_LINK', sev: 'CAUTION', text: 'CCDL link', detail: 'lane', alert: '', maint: 'CCDL LINK' },

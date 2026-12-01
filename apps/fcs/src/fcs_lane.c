@@ -4,6 +4,7 @@
  */
 #include <string.h>
 
+#include "fcs_fault_log.h"
 #include "fcs_internal.h"
 
 /** Health-monitor rules for errors not attributed to a partition. */
@@ -191,9 +192,12 @@ const fcs_claw_ops_t *fcs_claw_for_lane(uint8_t lane)
  *      FLIGHT (initial) and MAINT, which may be changed by P2 only; give each partition its
  *      data (p0 to p3) as a memory region it alone may access; select every CBIT test; give the
  *      lane number as the module identity of fault records; and let P2 clear and erase faults.
+ * @llr LLR-FCS-LAN-701 fcs_lane_init shall give AZOS the FCS fault catalogue
+ *      (fcs_fault_catalogue) as the application catalogue of the lane's configuration.
  * @llr LLR-FCS-LAN-009 fcs_lane_init shall return the result of azos_init with this
  *      configuration.
- * @trace HLR-FCS-001, HLR-FCS-002, HLR-FCS-120, HLR-AZOS-030, HLR-AZOS-035, HLR-AZOS-044, HLR-AZOS-050
+ * @trace HLR-FCS-001, HLR-FCS-002, HLR-FCS-120, HLR-FCS-215, HLR-AZOS-030, HLR-AZOS-035, HLR-AZOS-044,
+ *        HLR-AZOS-050
  */
 azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, const hal_t *hal,
                             bool simplex)
@@ -284,6 +288,7 @@ azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, 
         l->cfg.cbit = AZOS_CBIT_MASK_ALL;
         l->cfg.module_id = l->lane;
         l->cfg.fault_authority = (uint16_t)(1u << PART_HEALTH);
+        l->cfg.faults = fcs_fault_catalogue(&l->cfg.n_faults);
 
         st = azos_init(os, &l->cfg, port);
     }
