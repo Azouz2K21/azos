@@ -16,6 +16,7 @@ void suite_pad(void);
 void suite_act(void);
 void suite_noise(void);
 void suite_cigi(void);
+void suite_params(void);
 
 int main(void)
 {
@@ -32,6 +33,7 @@ int main(void)
     suite_act();
     suite_noise();
     suite_cigi();
+    suite_params();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }
