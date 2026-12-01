@@ -94,6 +94,9 @@ void busmon_add(sim_buses_t *b, uint64_t t_us, uint8_t lane, uint8_t bus, uint32
     }
     m->head = (m->head + 1u) % DP_MON_LOG;
     m->count++;
+    if (err) {
+        return; /* error frames are logged; the latest-frame table and rates hold good frames only */
+    }
     h = ((id * DP_HASH_MUL) ^ ((uint32_t)lane * BUS_N + bus)) % DP_MON_IDS;
     for (k = 0; k < DP_MON_IDS; k++) {
         busmon_id_t *e = &m->ids[(h + k) % DP_MON_IDS];

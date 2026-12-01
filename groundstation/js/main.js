@@ -125,4 +125,4 @@ requestAnimationFrame(loop);
 net.connect();
 
 // handle for debugging from the browser console
-window.gs = { store, net, scene, pfd, fma, engines, cas, input, panels };
+window.gs = { store, net, scene, pfd, fma, engines, cas, input, panels, buses: panels.bus };
