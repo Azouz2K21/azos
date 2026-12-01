@@ -461,8 +461,8 @@ Header `apps/fcs/include/fcs_fms_params.h`; domain airborne, DAL A; 91 parameter
 
 | Name | Value | Evaluates to | Type | Unit | Range | Source | Status | Meaning |
 |---|---|---|---|---|---|---|---|---|
-| `FMS_DT` | `((float)AZOS_MAJOR_US * 1.0e-6f)` | 0.025 | azos_f32 | s | any | assumed | assumed | FMS period |
-| `FMS_STEPS` | `((((uint32_t)(ms) * 1000u) + (AZOS_MAJOR_US / 2u)) / AZOS...` |  | macro | - |  | assumed | assumed | Number of FMS steps in ms milliseconds |
+| `FMS_DT` | `((azos_f32)AZOS_MAJOR_US * 1.0e-6f)` | 0.025 | azos_f32 | s | any | assumed | assumed | FMS period |
+| `FMS_STEPS` | `((((azos_u32)(ms) * 1000u) + (AZOS_MAJOR_US / 2u)) / AZOS...` |  | macro | - |  | assumed | assumed | Number of FMS steps in ms milliseconds |
 | `FMS_POS_MAX` | `200000.0f` |  | azos_f32 | m | any | assumed | assumed | Largest north or east distance of a waypoint from the origin |
 | `FMS_ALT_MIN` | `(-500.0f)` | -500.0 | azos_f32 | m | any | assumed | assumed | Lowest waypoint or origin altitude above mean sea level |
 | `FMS_ALT_MAX` | `6000.0f` |  | azos_f32 | m | any | assumed | assumed | Highest waypoint or origin altitude above mean sea level |

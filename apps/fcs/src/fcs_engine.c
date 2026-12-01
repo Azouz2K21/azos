@@ -59,8 +59,8 @@
 #define SHARE_DIFF_MAX 20.0f    /**< Torque difference used by the integral, at most, %. */
 
 /** Limits: N1 %, TOT deg C, torque %; all engines operating, then one engine inoperative. */
-static const float k_lim_aeo[3] = { 102.0f, 850.0f, 100.0f };
-static const float k_lim_oei[3] = { 105.0f, 900.0f, 130.0f };
+static const azos_f32 k_lim_aeo[3] = { 102.0f, 850.0f, 100.0f };
+static const azos_f32 k_lim_oei[3] = { 105.0f, 900.0f, 130.0f };
 
 /**
  * @brief Initialise partition P1.
@@ -82,7 +82,7 @@ void fcs_p1_init(void *arg, azos_start_t start)
  * @llr LLR-FCS-ENG-011 FLY and OEI shall be the power-delivering states.
  * @trace HLR-FCS-053
  */
-static bool delivering(fcs_eng_state_t s)
+static azos_bool delivering(fcs_eng_state_t s)
 {
     return (s == ENG_FLY) || (s == ENG_OEI);
 }
@@ -93,7 +93,7 @@ static bool delivering(fcs_eng_state_t s)
  * @llr LLR-FCS-ENG-029 CRANK, LIGHTOFF and ACCEL shall be the start phases.
  * @trace HLR-FCS-050, HLR-FCS-051
  */
-static bool starting(fcs_eng_state_t s)
+static azos_bool starting(fcs_eng_state_t s)
 {
     return (s == ENG_CRANK) || (s == ENG_LIGHTOFF) || (s == ENG_ACCEL);
 }
@@ -122,7 +122,7 @@ static void set_state(fcs_engine_t *e, fcs_eng_state_t s)
  */
 static void abort_start(fcs_engine_t *e, fcs_abort_t reason, fcs_eng_state_t next)
 {
-    e->abort_reason = (uint8_t)reason;
+    e->abort_reason = (azos_u8)reason;
     set_state(e, next);
 }
 
@@ -139,7 +139,7 @@ static void abort_start(fcs_engine_t *e, fcs_abort_t reason, fcs_eng_state_t nex
  *      than 45 s (TIMEOUT).
  * @trace HLR-FCS-051
  */
-static void start_transitions(fcs_engine_t *e, uint8_t sw, float n1, float tot)
+static void start_transitions(fcs_engine_t *e, azos_u8 sw, azos_f32 n1, azos_f32 tot)
 {
     if (e->start_timer < 0xFFFFu) {
         e->start_timer++;
@@ -200,13 +200,13 @@ static void start_transitions(fcs_engine_t *e, uint8_t sw, float n1, float tot)
  *      that the OEI limits stay while a relit engine accelerates.
  * @trace HLR-FCS-050, HLR-FCS-055, HLR-FCS-056, HLR-FCS-059
  */
-static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, uint8_t i, uint8_t sw, float n1)
+static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, azos_u8 i, azos_u8 sw, azos_f32 n1)
 {
     const fcs_engine_t *other = &p1->e[1u - i];
     const hal_engine_sens_t *own_s = &p1->in.eng[i];
     const hal_engine_sens_t *oth_s = &p1->in.eng[1u - i];
-    bool shared = delivering(other->state) && (oth_s->torque >= (OEI_EXIT_SHARE * own_s->torque));
-    bool split = (own_s->torque > OEI_SPLIT_TQ) && (oth_s->torque < (OEI_SPLIT_SHARE * own_s->torque)) &&
+    azos_bool shared = delivering(other->state) && (oth_s->torque >= (OEI_EXIT_SHARE * own_s->torque));
+    azos_bool split = (own_s->torque > OEI_SPLIT_TQ) && (oth_s->torque < (OEI_SPLIT_SHARE * own_s->torque)) &&
                  (oth_s->n1 < (own_s->n1 - OEI_SPLIT_N1));
     if (sw == HAL_ENG_SW_OFF) {
         set_state(e, ENG_SHUTDOWN);
@@ -264,12 +264,12 @@ static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, uint8_t i, 
  *      is set to OFF, clearing the latched failure.
  * @trace HLR-FCS-050, HLR-FCS-051, HLR-FCS-055, HLR-FCS-056, HLR-FCS-057, HLR-FCS-059
  */
-static void transitions(fcs_p1_t *p1, uint8_t i)
+static void transitions(fcs_p1_t *p1, azos_u8 i)
 {
     fcs_engine_t *e = &p1->e[i];
-    uint8_t sw = p1->in.eng_sw[i];
-    float n1 = p1->in.eng[i].n1;
-    float tot = p1->in.eng[i].tot;
+    azos_u8 sw = p1->in.eng_sw[i];
+    azos_f32 n1 = p1->in.eng[i].n1;
+    azos_f32 tot = p1->in.eng[i].tot;
 
     if (e->timer < 0xFFFFu) {
         e->timer++;
@@ -285,7 +285,7 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
         } else if ((sw != HAL_ENG_SW_OFF) && !p1->health.inhibit_start) {
             set_state(e, ENG_CRANK);
             e->lit = false;
-            e->abort_reason = (uint8_t)ABORT_NONE;
+            e->abort_reason = (azos_u8)ABORT_NONE;
             e->start_timer = 0u;
             e->wf = 0.0f;
         } else {
@@ -382,11 +382,11 @@ static void transitions(fcs_p1_t *p1, uint8_t i)
  * @trace HLR-FCS-049, HLR-FCS-050, HLR-FCS-052, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-057,
  *        HLR-FCS-058, HLR-FCS-059, HLR-FCS-156
  */
-static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
+static void control(fcs_p1_t *p1, azos_u8 i, hal_engine_cmd_t *cmd)
 {
     fcs_engine_t *e = &p1->e[i];
     const hal_engine_sens_t *s = &p1->in.eng[i];
-    float wf = e->wf;
+    azos_f32 wf = e->wf;
 
     cmd->starter[i] = false;
     cmd->ignition[i] = false;
@@ -429,14 +429,14 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
         break;
     case ENG_FLY:
     case ENG_OEI: {
-        const float *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
-        float ff = WF_FF0 + (WF_FF1 * p1->in.coll);
-        float ref_prev;
-        float damp;
-        float err;
-        float wf_lim;
-        float top;
-        float share = 0.0f;
+        const azos_f32 *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
+        azos_f32 ff = WF_FF0 + (WF_FF1 * p1->in.coll);
+        azos_f32 ref_prev;
+        azos_f32 damp;
+        azos_f32 err;
+        azos_f32 wf_lim;
+        azos_f32 top;
+        azos_f32 share = 0.0f;
         cmd->fuel_valve[i] = true;
         if (!e->gov_on) {
             e->gov_on = true;
@@ -450,7 +450,7 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
         e->gov_int = fcs_clamp(e->gov_int + (K_GOV_I * err * FCS_DT), -0.5f, 0.5f);
         if (delivering(p1->e[0].state) && delivering(p1->e[1].state) &&
             (p1->in.eng[1u - i].n1 >= SHARE_N1_MIN)) {
-            float diff = p1->in.eng[1u - i].torque - s->torque;
+            azos_f32 diff = p1->in.eng[1u - i].torque - s->torque;
             share = fcs_clamp(K_SHARE * diff, 0.0f, SHARE_MAX);
             e->gov_int = fcs_clamp(e->gov_int + (K_SHARE_I * fcs_clamp(diff, 0.0f, SHARE_DIFF_MAX) * FCS_DT),
                                    -0.5f, 0.5f);
@@ -509,13 +509,13 @@ static void control(fcs_p1_t *p1, uint8_t i, hal_engine_cmd_t *cmd)
  *      failure latched and the fuel demand cleared.
  * @trace HLR-FCS-155
  */
-static void overspeed(fcs_p1_t *p1, uint8_t i)
+static void overspeed(fcs_p1_t *p1, azos_u8 i)
 {
     fcs_engine_t *e = &p1->e[i];
     fcs_eng_state_t st = e->state;
-    bool fuelled = (st == ENG_LIGHTOFF) || (st == ENG_ACCEL) || (st == ENG_RELIGHT) || (st == ENG_IDLE) ||
+    azos_bool fuelled = (st == ENG_LIGHTOFF) || (st == ENG_ACCEL) || (st == ENG_RELIGHT) || (st == ENG_IDLE) ||
                    delivering(st);
-    bool last = !p1->in.on_ground && !delivering(p1->e[1u - i].state);
+    azos_bool last = !p1->in.on_ground && !delivering(p1->e[1u - i].state);
     if (fcs_dt_overspeed(&p1->dt, i, fuelled && !last, st == ENG_OFF)) {
         set_state(e, ENG_FAILED);
         e->failed_latched = true;
@@ -554,19 +554,19 @@ void fcs_proc_engine(void *arg)
     hal_engine_cmd_t cmd;
     msg_eng_to_fcs_t o;
     msg_tlm_eng_t t;
-    float oil_press[HAL_ENGINES];
-    uint8_t i;
-    bool first = true; /* rules: allow TYPES -- until azos_types.h */
+    azos_f32 oil_press[HAL_ENGINES];
+    azos_u8 i;
+    azos_bool first = true;
 
-    p1->in_ok =(azos_sampling_read(l->os, PORT_FCS_TO_ENG, &p1->in, (uint16_t)sizeof(p1->in),
+    p1->in_ok =(azos_sampling_read(l->os, PORT_FCS_TO_ENG, &p1->in, (azos_u16)sizeof(p1->in),
                                     NULL, NULL) == AZOS_OK);
-    if (azos_sampling_read(l->os, PORT_HEALTH_TO_ENG, &p1->health, (uint16_t)sizeof(p1->health),
+    if (azos_sampling_read(l->os, PORT_HEALTH_TO_ENG, &p1->health, (azos_u16)sizeof(p1->health),
                            NULL, NULL) != AZOS_OK) {
         p1->health.inhibit_start = false;
     }
 
     if (p1->in_ok) {
-        float d = p1->nr_init ? ((p1->in.nr - p1->nr_prev) / FCS_DT) : 0.0f;
+        azos_f32 d = p1->nr_init ? ((p1->in.nr - p1->nr_prev) / FCS_DT) : 0.0f;
         p1->nr_dot += (d - p1->nr_dot) * (FCS_DT / NR_DOT_TAU);
         p1->nr_prev = p1->in.nr;
         p1->nr_init = true;
@@ -591,12 +591,12 @@ void fcs_proc_engine(void *arg)
     o.tq_margin = 100.0f;
     for (i = 0u; i < HAL_ENGINES; i++) {
         const fcs_engine_t *e = &p1->e[i];
-        o.state[i] = (uint8_t)e->state;
+        o.state[i] = (azos_u8)e->state;
         if (delivering(e->state)) {
-            const float *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
-            float m = lim[2] - p1->in.eng[i].torque;
-            float m_tot = lim[1] - p1->in.eng[i].tot; /* rules: allow TYPES -- until azos_types.h */
-            float m_n1 = lim[0] - p1->in.eng[i].n1; /* rules: allow TYPES -- until azos_types.h */
+            const azos_f32 *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
+            azos_f32 m = lim[2] - p1->in.eng[i].torque;
+            azos_f32 m_tot = lim[1] - p1->in.eng[i].tot;
+            azos_f32 m_n1 = lim[0] - p1->in.eng[i].n1;
             if (m < o.tq_margin) {
                 o.tq_margin = m;
             }
@@ -619,11 +619,11 @@ void fcs_proc_engine(void *arg)
     o.all_out = !delivering(p1->e[0].state) && !delivering(p1->e[1].state);
     o.oei = (p1->e[0].state == ENG_OEI) || (p1->e[1].state == ENG_OEI);
     o.fuel = p1->dt.st.fuel;
-    (void)azos_sampling_write(l->os, PORT_ENG_TO_FCS, &o, (uint16_t)sizeof(o));
+    (void)azos_sampling_write(l->os, PORT_ENG_TO_FCS, &o, (azos_u16)sizeof(o));
 
     (void)memset(&t, 0, sizeof(t));
     for (i = 0u; i < HAL_ENGINES; i++) {
-        t.state[i] = (uint8_t)p1->e[i].state;
+        t.state[i] = (azos_u8)p1->e[i].state;
         t.sw[i] = p1->in.eng_sw[i];
         t.wf[i] = p1->e[i].wf;
         t.n1[i] = p1->in.eng[i].n1;
@@ -635,7 +635,7 @@ void fcs_proc_engine(void *arg)
     }
     t.nr = p1->in.nr;
     fcs_dt_telemetry(&p1->dt, oil_press, &t.dt);
-    (void)azos_sampling_write(l->os, PORT_TLM_ENG, &t, (uint16_t)sizeof(t));
+    (void)azos_sampling_write(l->os, PORT_TLM_ENG, &t, (azos_u16)sizeof(t));
 }
 
 /**
@@ -647,16 +647,16 @@ void fcs_proc_engine(void *arg)
  *      reset the count.
  * @trace HLR-FCS-061, HLR-FCS-119
  */
-static bool exceeded(uint16_t *n, bool cond, uint32_t limit)
+static azos_bool exceeded(azos_u16 *n, azos_bool cond, azos_u32 limit)
 {
     if (!cond) {
         *n = 0u;
-    } else if (*n < UINT16_MAX) {
+    } else if (*n < AZOS_U16_MAX) {
         (*n)++;
     } else {
         /* saturated */
     }
-    return (uint32_t)*n >= limit;
+    return (azos_u32)*n >= limit;
 }
 
 /**
@@ -680,14 +680,14 @@ void fcs_proc_eng_monitor(void *arg)
     fcs_p1_t *p1 = &l->p1;
     msg_eng_status_t *s = &p1->status;
     fcs_dt_ctx_t c;
-    uint8_t i;
+    azos_u8 i;
 
     (void)memset(s, 0, sizeof(*s));
     for (i = 0u; i < HAL_ENGINES; i++) {
         fcs_engine_t *e = &p1->e[i];
-        const float *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
-        bool running = (e->state == ENG_IDLE) || delivering(e->state);
-        s->state[i] = (uint8_t)e->state;
+        const azos_f32 *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
+        azos_bool running = (e->state == ENG_IDLE) || delivering(e->state);
+        s->state[i] = (azos_u8)e->state;
         s->overtemp[i] = exceeded(&e->exc_n[0], running && (p1->in.eng[i].tot > lim[1]),
                                   FCP_ENG_TOT_PERSIST);
         s->overtorque[i] = exceeded(&e->exc_n[1], running && (p1->in.eng[i].torque > (lim[2] + 2.0f)),
@@ -715,5 +715,5 @@ void fcs_proc_eng_monitor(void *arg)
     c.nr_ok = p1->in_ok && p1->in.nr_ok;
     fcs_dt_evaluate(&p1->dt, &c);
     s->dt = p1->dt.st;
-    (void)azos_sampling_write(l->os, PORT_ENG_STATUS, s, (uint16_t)sizeof(*s));
+    (void)azos_sampling_write(l->os, PORT_ENG_STATUS, s, (azos_u16)sizeof(*s));
 }

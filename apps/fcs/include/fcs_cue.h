@@ -11,9 +11,7 @@
 #ifndef FCS_CUE_H
 #define FCS_CUE_H
 
-#include <stdbool.h>
-#include <stdint.h>
-
+#include "azos/azos_types.h"
 #include "hal.h"
 
 /** Flags of a lane's cue in its command message (ccdl_cmd_msg_t::cue_flags). */
@@ -33,11 +31,11 @@ enum {
 typedef struct {
     hal_inceptor_cue_t own;   /**< This lane's cue this frame (before the vote). */
     hal_inceptor_cue_t voted; /**< Cue after the cross-lane vote, as written to the HAL. */
-    float stop_f;             /**< Filtered soft-stop lever position, 0..1. */ /* rules: allow TYPES -- until azos_types.h */
-    float trim_coll;          /**< Trim collective remembered in steady flight, 0..1. */ /* rules: allow TYPES -- until azos_types.h */
-    bool stop_init;           /**< stop_f holds a value. */ /* rules: allow TYPES -- until azos_types.h */
-    bool trim_ok;             /**< trim_coll holds a value. */ /* rules: allow TYPES -- until azos_types.h */
-    uint8_t fault;            /**< CUE_FLT_* bits of this frame. */ /* rules: allow TYPES -- until azos_types.h */
+    azos_f32 stop_f;          /**< Filtered soft-stop lever position, 0..1. */
+    azos_f32 trim_coll;       /**< Trim collective remembered in steady flight, 0..1. */
+    azos_bool stop_init;      /**< stop_f holds a value. */
+    azos_bool trim_ok;        /**< trim_coll holds a value. */
+    azos_u8 fault;            /**< CUE_FLT_* bits of this frame. */
 } fcs_cue_state_t;
 
 #endif /* FCS_CUE_H */

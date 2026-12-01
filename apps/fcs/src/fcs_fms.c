@@ -21,16 +21,16 @@
 
 /** Leg geometry of one step. */
 typedef struct {
-    float bn, be;      /**< End of the leg (active waypoint or re-entry fix), m. */
-    float un, ue;      /**< Unit vector along the leg. */
-    float len;         /**< Leg length, m. */
-    float along;       /**< Along-track distance from the leg start, m. */
-    float cross;       /**< Cross-track distance, m, right of the leg positive. */
-    float togo;        /**< Along-track distance left on the leg (negative past its end), m. */
-    float d_wpt;       /**< Straight distance to the leg end, m. */
-    float d_land;      /**< Distance along the route to the landing point, m. */
-    float gs;          /**< Ground speed, m/s. */
-    float gs_along;    /**< Ground speed along the leg, m/s. */
+    azos_f32 bn, be;   /**< End of the leg (active waypoint or re-entry fix), m. */
+    azos_f32 un, ue;   /**< Unit vector along the leg. */
+    azos_f32 len;      /**< Leg length, m. */
+    azos_f32 along;    /**< Along-track distance from the leg start, m. */
+    azos_f32 cross;    /**< Cross-track distance, m, right of the leg positive. */
+    azos_f32 togo;     /**< Along-track distance left on the leg (negative past its end), m. */
+    azos_f32 d_wpt;    /**< Straight distance to the leg end, m. */
+    azos_f32 d_land;   /**< Distance along the route to the landing point, m. */
+    azos_f32 gs;       /**< Ground speed, m/s. */
+    azos_f32 gs_along; /**< Ground speed along the leg, m/s. */
 } fms_geo_t;
 
 /**
@@ -40,7 +40,7 @@ typedef struct {
  *      its detail when the fault is active, and clear the bit when it is not.
  * @trace HLR-FCS-132
  */
-static void fms_fault(fcs_fms_t *f, fcs_fms_flt_t code, uint8_t detail, bool active)
+static void fms_fault(fcs_fms_t *f, fcs_fms_flt_t code, azos_u8 detail, azos_bool active)
 {
     azos_u32 bit = (azos_u32)1u << (azos_u32)code;
     if (active) {
@@ -57,7 +57,7 @@ static void fms_fault(fcs_fms_t *f, fcs_fms_flt_t code, uint8_t detail, bool act
  * @llr LLR-FCS-FMS-002 hyp shall return sqrt(n^2 + e^2).
  * @trace HLR-FCS-125
  */
-static float hyp(float n, float e)
+static azos_f32 hyp(azos_f32 n, azos_f32 e)
 {
     return sqrtf((n * n) + (e * e));
 }
@@ -69,10 +69,10 @@ static float hyp(float n, float e)
  *      polynomial FMS_CRC_POLY, one bit at a time.
  * @trace HLR-FCS-121
  */
-static uint32_t crc_byte(uint32_t crc, uint8_t b)
+static azos_u32 crc_byte(azos_u32 crc, azos_u8 b)
 {
-    uint8_t i;
-    uint32_t c = crc ^ (uint32_t)b;
+    azos_u8 i;
+    azos_u32 c = crc ^ (azos_u32)b;
     for (i = 0u; i < FMS_CRC_BITS; i++) {
         c = ((c & 1u) != 0u) ? ((c >> 1u) ^ FMS_CRC_POLY) : (c >> 1u);
     }
@@ -86,13 +86,13 @@ static uint32_t crc_byte(uint32_t crc, uint8_t b)
  *      significant byte first.
  * @trace HLR-FCS-121
  */
-static uint32_t crc_u32(uint32_t crc, uint32_t w)
+static azos_u32 crc_u32(azos_u32 crc, azos_u32 w)
 {
-    uint32_t c = crc;
-    uint32_t x = w;
-    uint8_t i;
+    azos_u32 c = crc;
+    azos_u32 x = w;
+    azos_u8 i;
     for (i = 0u; i < FMS_U32_BYTES; i++) {
-        c = crc_byte(c, (uint8_t)(x & FMS_BYTE_MASK));
+        c = crc_byte(c, (azos_u8)(x & FMS_BYTE_MASK));
         x >>= FMS_CRC_BITS;
     }
     return c;
@@ -105,11 +105,11 @@ static uint32_t crc_u32(uint32_t crc, uint32_t w)
  *      the CRC as a 32-bit word.
  * @trace HLR-FCS-121
  */
-static uint32_t crc_f32(uint32_t crc, float x)
+static azos_u32 crc_f32(azos_u32 crc, azos_f32 x)
 {
     union {
-        float f;
-        uint32_t u;
+        azos_f32 f;
+        azos_u32 u;
     } v;
     v.f = x;
     return crc_u32(crc, v.u);
@@ -125,11 +125,11 @@ static uint32_t crc_f32(uint32_t crc, float x)
  *      floats as their IEEE-754 bit patterns. Padding and unused waypoints shall not count.
  * @trace HLR-FCS-121
  */
-uint32_t fcs_fms_route_crc(const hal_route_t *r)
+azos_u32 fcs_fms_route_crc(const hal_route_t *r)
 {
-    uint8_t k;
-    uint8_t n = (r->n > HAL_ROUTE_MAX) ? (uint8_t)HAL_ROUTE_MAX : r->n;
-    uint32_t c = FMS_CRC_INIT;
+    azos_u8 k;
+    azos_u8 n = (r->n > HAL_ROUTE_MAX) ? (azos_u8)HAL_ROUTE_MAX : r->n;
+    azos_u32 c = FMS_CRC_INIT;
     c = crc_u32(c, r->id);
     c = crc_byte(c, r->n);
     c = crc_f32(c, r->elev);
@@ -159,10 +159,10 @@ uint32_t fcs_fms_route_crc(const hal_route_t *r)
  *      waypoint for the per-waypoint results and 0 otherwise.
  * @trace HLR-FCS-121
  */
-fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, uint8_t *bad)
+fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, azos_u8 *bad)
 {
     fcs_route_stat_t st = ROUTE_OK;
-    uint8_t k;
+    azos_u8 k;
     *bad = 0u;
     if (fcs_fms_route_crc(r) != r->crc) {
         st = ROUTE_E_CRC;
@@ -174,9 +174,9 @@ fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, uint8_t *bad)
     } else {
         for (k = 0u; (k < r->n) && (st == ROUTE_OK); k++) {
             const hal_wpt_t *w = &r->wpt[k];
-            bool last = ((uint32_t)k + 1u) == (uint32_t)r->n;
-            float a = w->alt + r->elev;
-            float leg = 0.0f;
+            azos_bool last = ((azos_u32)k + 1u) == (azos_u32)r->n;
+            azos_f32 a = w->alt + r->elev;
+            azos_f32 leg = 0.0f;
             if (k > 0u) {
                 leg = hyp(w->n - r->wpt[k - 1u].n, w->e - r->wpt[k - 1u].e);
             }
@@ -184,9 +184,9 @@ fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, uint8_t *bad)
                 (fcs_absf(w->n) > FMS_POS_MAX) || (fcs_absf(w->e) > FMS_POS_MAX) || (a < FMS_ALT_MIN) ||
                 (a > FMS_ALT_MAX) || (w->spd < FMS_SPD_MIN) || (w->spd > FMS_SPD_MAX)) {
                 st = ROUTE_E_VALUE;
-            } else if (w->type > (uint8_t)HAL_WPT_LAND) {
+            } else if (w->type > (azos_u8)HAL_WPT_LAND) {
                 st = ROUTE_E_TYPE;
-            } else if ((w->type == (uint8_t)HAL_WPT_LAND) != last) {
+            } else if ((w->type == (azos_u8)HAL_WPT_LAND) != last) {
                 st = ROUTE_E_LAND;
             } else if ((k > 0u) && (leg < FMS_LEG_MIN)) {
                 st = ROUTE_E_LEG;
@@ -216,8 +216,8 @@ fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, uint8_t *bad)
  */
 void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r)
 {
-    uint8_t k;
-    uint8_t n = (r->n > HAL_ROUTE_MAX) ? (uint8_t)HAL_ROUTE_MAX : r->n;
+    azos_u8 k;
+    azos_u8 n = (r->n > HAL_ROUTE_MAX) ? (azos_u8)HAL_ROUTE_MAX : r->n;
     f->route = *r;
     f->route.n = n;
     for (k = 0u; k < HAL_ROUTE_MAX; k++) {
@@ -228,7 +228,7 @@ void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r)
     for (k = 1u; k < n; k++) {
         f->len[k] = hyp(r->wpt[k].n - r->wpt[k - 1u].n, r->wpt[k].e - r->wpt[k - 1u].e);
     }
-    for (k = (n > 0u) ? (uint8_t)(n - 1u) : 0u; k > 0u; k--) {
+    for (k = (n > 0u) ? (azos_u8)(n - 1u) : 0u; k > 0u; k--) {
         f->rem[k - 1u] = f->rem[k] + f->len[k];
     }
     f->ma_alt = (n > 0u) ? (f->alt_msl[n - 1u] + FMS_MA_HGT) : 0.0f;
@@ -248,7 +248,7 @@ void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r)
     f->elev_timer = 0u;
     fms_fault(f, FMS_FLT_ELEV, 0u, false);
     if (!f->started) {
-        f->phase = (uint8_t)FMS_PREFLIGHT;
+        f->phase = (azos_u8)FMS_PREFLIGHT;
     }
 }
 
@@ -261,13 +261,13 @@ void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r)
  *      return true unless the elevation monitor has tripped for the loaded route.
  * @trace HLR-FCS-134
  */
-bool fcs_fms_field_elev(const fcs_fms_t *f, float *elev)
+azos_bool fcs_fms_field_elev(const fcs_fms_t *f, azos_f32 *elev)
 {
-    bool ok = f->loaded && (f->route.n > 0u);
+    azos_bool ok = f->loaded && (f->route.n > 0u);
     *elev = 0.0f;
     if (ok) {
-        uint8_t last = (uint8_t)(f->route.n - 1u);
-        *elev = (f->phase >= (uint8_t)FMS_DESCENT) ? f->alt_msl[last] : f->route.elev;
+        azos_u8 last = (azos_u8)(f->route.n - 1u);
+        *elev = (f->phase >= (azos_u8)FMS_DESCENT) ? f->alt_msl[last] : f->route.elev;
     }
     return ok && !f->elev_bad;
 }
@@ -284,15 +284,15 @@ bool fcs_fms_field_elev(const fcs_fms_t *f, float *elev)
  */
 static void elev_monitor(fcs_fms_t *f, const fcs_fms_in_t *in)
 {
-    uint8_t which = 0u;
-    float ref = 0.0f;
+    azos_u8 which = 0u;
+    azos_f32 ref = 0.0f;
     if (f->loaded && (f->route.n > 0u) && in->ra_ok && in->gnd_ok) {
-        uint8_t last = (uint8_t)(f->route.n - 1u);
+        azos_u8 last = (azos_u8)(f->route.n - 1u);
         if (hyp(in->pos_n, in->pos_e) < FMS_ELEV_NEAR) {
-            which = (uint8_t)FMS_ELEV_AT_DEP;
+            which = (azos_u8)FMS_ELEV_AT_DEP;
             ref = f->route.elev;
         } else if (hyp(in->pos_n - f->route.wpt[last].n, in->pos_e - f->route.wpt[last].e) < FMS_ELEV_NEAR) {
-            which = (uint8_t)FMS_ELEV_AT_DEST;
+            which = (azos_u8)FMS_ELEV_AT_DEST;
             ref = f->alt_msl[last];
         } else {
             /* away from both aerodromes */
@@ -319,11 +319,11 @@ static void elev_monitor(fcs_fms_t *f, const fcs_fms_in_t *in)
  *      cross-track distance (P - A) . (-u_e, u_n), positive right of the leg.
  * @trace HLR-FCS-125
  */
-void fcs_fms_leg_pos(float an, float ae, float un, float ue, float pn, float pe, float *along,
-                     float *cross)
+void fcs_fms_leg_pos(azos_f32 an, azos_f32 ae, azos_f32 un, azos_f32 ue, azos_f32 pn, azos_f32 pe, azos_f32 *along,
+                     azos_f32 *cross)
 {
-    float dn = pn - an;
-    float de = pe - ae;
+    azos_f32 dn = pn - an;
+    azos_f32 de = pe - ae;
     *along = (dn * un) + (de * ue);
     *cross = (-dn * ue) + (de * un);
 }
@@ -336,13 +336,13 @@ void fcs_fms_leg_pos(float an, float ae, float un, float ue, float pn, float pe,
  *      FMS_ICPT_FRAC x L1 and by |x| beyond (a 45-deg intercept).
  * @trace HLR-FCS-125
  */
-void fcs_fms_ref_line(float an, float ae, float un, float ue, float pn, float pe, float l1,
-                      float *rn, float *re)
+void fcs_fms_ref_line(azos_f32 an, azos_f32 ae, azos_f32 un, azos_f32 ue, azos_f32 pn, azos_f32 pe, azos_f32 l1,
+                      azos_f32 *rn, azos_f32 *re)
 {
-    float along;
-    float cross;
-    float ahead;
-    float ax;
+    azos_f32 along;
+    azos_f32 cross;
+    azos_f32 ahead;
+    azos_f32 ax;
     fcs_fms_leg_pos(an, ae, un, ue, pn, pe, &along, &cross);
     ax = fcs_absf(cross);
     ahead = (ax < (FMS_ICPT_FRAC * l1)) ? sqrtf((l1 * l1) - (cross * cross)) : ax;
@@ -358,11 +358,11 @@ void fcs_fms_ref_line(float an, float ae, float un, float ue, float pn, float pe
  *      bearing from the centre.
  * @trace HLR-FCS-124, HLR-FCS-125
  */
-void fcs_fms_ref_arc(float cn, float ce, float r, float dir, float pn, float pe, float l1,
-                     float *rn, float *re)
+void fcs_fms_ref_arc(azos_f32 cn, azos_f32 ce, azos_f32 r, azos_f32 dir, azos_f32 pn, azos_f32 pe, azos_f32 l1,
+                     azos_f32 *rn, azos_f32 *re)
 {
-    float th = atan2f(pe - ce, pn - cn);
-    float dth = (r > FMS_EPS_D) ? fcs_clamp(l1 / r, 0.0f, FMS_ARC_AHEAD_MAX) : FMS_ARC_AHEAD_MAX;
+    azos_f32 th = atan2f(pe - ce, pn - cn);
+    azos_f32 dth = (r > FMS_EPS_D) ? fcs_clamp(l1 / r, 0.0f, FMS_ARC_AHEAD_MAX) : FMS_ARC_AHEAD_MAX;
     th += dir * dth;
     *rn = cn + (r * cosf(th));
     *re = ce + (r * sinf(th));
@@ -378,15 +378,15 @@ void fcs_fms_ref_arc(float cn, float ce, float r, float dir, float pn, float pe,
  *      FMS_EPS_D the command shall be 0.
  * @trace HLR-FCS-125
  */
-float fcs_fms_l1_accel(float vn, float ve, float los_n, float los_e)
+azos_f32 fcs_fms_l1_accel(azos_f32 vn, azos_f32 ve, azos_f32 los_n, azos_f32 los_e)
 {
-    float v = hyp(vn, ve);
-    float d = hyp(los_n, los_e);
-    float a = 0.0f;
+    azos_f32 v = hyp(vn, ve);
+    azos_f32 d = hyp(los_n, los_e);
+    azos_f32 a = 0.0f;
     if ((v > FMS_EPS_D) && (d > FMS_EPS_D)) {
-        float cr = (vn * los_e) - (ve * los_n);
-        float dot = (vn * los_n) + (ve * los_e);
-        float s = cr / (v * d);
+        azos_f32 cr = (vn * los_e) - (ve * los_n);
+        azos_f32 dot = (vn * los_n) + (ve * los_e);
+        azos_f32 s = cr / (v * d);
         if (dot < 0.0f) {
             s = (cr < 0.0f) ? -1.0f : 1.0f;
         }
@@ -405,19 +405,19 @@ float fcs_fms_l1_accel(float vn, float ve, float los_n, float los_e)
  *      leg it shall shorten the lead to that and the radius with it, and return true.
  * @trace HLR-FCS-124
  */
-bool fcs_fms_turn_plan(float u1n, float u1e, float u2n, float u2e, float v, float len1, float len2,
-                       fcs_fms_turn_t *t)
+azos_bool fcs_fms_turn_plan(azos_f32 u1n, azos_f32 u1e, azos_f32 u2n, azos_f32 u2e, azos_f32 v, azos_f32 len1, azos_f32 len2,
+                            fcs_fms_turn_t *t)
 {
-    float dchi = atan2f((u1n * u2e) - (u1e * u2n), (u1n * u2n) + (u1e * u2e));
-    float ac = fcs_absf(dchi);
-    bool ok = (ac >= FMS_TURN_MIN) && (ac <= FMS_TURN_MAX);
+    azos_f32 dchi = atan2f((u1n * u2e) - (u1e * u2n), (u1n * u2n) + (u1e * u2e));
+    azos_f32 ac = fcs_absf(dchi);
+    azos_bool ok = (ac >= FMS_TURN_MIN) && (ac <= FMS_TURN_MAX);
     t->lead = 0.0f;
     t->radius = 0.0f;
     t->dir = (dchi < 0.0f) ? -1.0f : 1.0f;
     if (ok) {
-        float vv = (v > FMS_TURN_V_MIN) ? v : FMS_TURN_V_MIN;
-        float tn = tanf(0.5f * ac); /* rules: allow MAGIC -- tangent of the half turn angle */
-        float lim = FMS_TURN_LEAD_FRAC * ((len1 < len2) ? len1 : len2);
+        azos_f32 vv = (v > FMS_TURN_V_MIN) ? v : FMS_TURN_V_MIN;
+        azos_f32 tn = tanf(0.5f * ac); /* rules: allow MAGIC -- tangent of the half turn angle */
+        azos_f32 lim = FMS_TURN_LEAD_FRAC * ((len1 < len2) ? len1 : len2);
         t->radius = (vv * vv) / (FCS_G * tanf(FMS_PHI_TURN));
         t->lead = t->radius * tn;
         if (t->lead > lim) {
@@ -436,11 +436,11 @@ bool fcs_fms_turn_plan(float u1n, float u1e, float u2n, float u2e, float v, floa
  *      max(d - FMS_D_FAF, 0) FMS_TAN_DESC.
  * @trace HLR-FCS-128
  */
-float fcs_fms_app_height(float d)
+azos_f32 fcs_fms_app_height(azos_f32 d)
 {
-    float dd = (d > 0.0f) ? d : 0.0f;
-    float fin = (dd < FMS_D_FAF) ? dd : FMS_D_FAF;
-    float out = (dd > FMS_D_FAF) ? (dd - FMS_D_FAF) : 0.0f;
+    azos_f32 dd = (d > 0.0f) ? d : 0.0f;
+    azos_f32 fin = (dd < FMS_D_FAF) ? dd : FMS_D_FAF;
+    azos_f32 out = (dd > FMS_D_FAF) ? (dd - FMS_D_FAF) : 0.0f;
     return FMS_HOVER_HGT + (fin * FMS_TAN_APP) + (out * FMS_TAN_DESC);
 }
 
@@ -451,11 +451,11 @@ float fcs_fms_app_height(float d)
  *      a distance d (0 when negative).
  * @trace HLR-FCS-127, HLR-FCS-128
  */
-float fcs_fms_stop_speed(float d)
+azos_f32 fcs_fms_stop_speed(azos_f32 d)
 {
-    float dd = (d > 0.0f) ? d : 0.0f;
-    float v1 = sqrtf(2.0f * FMS_A_FIN * dd); /* rules: allow MAGIC -- v^2 = 2 a d */
-    float v2 = FMS_K_STOP * dd;
+    azos_f32 dd = (d > 0.0f) ? d : 0.0f;
+    azos_f32 v1 = sqrtf(2.0f * FMS_A_FIN * dd); /* rules: allow MAGIC -- v^2 = 2 a d */
+    azos_f32 v2 = FMS_K_STOP * dd;
     return (v1 < v2) ? v1 : v2;
 }
 
@@ -467,9 +467,9 @@ float fcs_fms_stop_speed(float d)
  *      sqrt(FMS_V_APP^2 + 2 FMS_A_SLOW (d - FMS_D_FAF)) beyond.
  * @trace HLR-FCS-127, HLR-FCS-128
  */
-float fcs_fms_app_speed(float d)
+azos_f32 fcs_fms_app_speed(azos_f32 d)
 {
-    float v;
+    azos_f32 v;
     if (d < FMS_D_FAF) {
         v = fcs_fms_stop_speed(d);
         v = (v < FMS_V_APP) ? v : FMS_V_APP;
@@ -486,10 +486,10 @@ float fcs_fms_app_speed(float d)
  *      given height (0 at or below FMS_HOVER_HGT).
  * @trace HLR-FCS-126, HLR-FCS-131
  */
-static float app_dist(float h)
+static azos_f32 app_dist(azos_f32 h)
 {
-    float hh = h - FMS_HOVER_HGT;
-    float d = 0.0f;
+    azos_f32 hh = h - FMS_HOVER_HGT;
+    azos_f32 d = 0.0f;
     if (hh > (FMS_D_FAF * FMS_TAN_APP)) {
         d = FMS_D_FAF + ((hh - (FMS_D_FAF * FMS_TAN_APP)) / FMS_TAN_DESC);
     } else if (hh > 0.0f) {
@@ -506,10 +506,10 @@ static float app_dist(float h)
  * @llr LLR-FCS-FMS-015 is_stop shall return true for hover points and landing points.
  * @trace HLR-FCS-124
  */
-static bool is_stop(const fcs_fms_t *f, uint8_t k)
+static azos_bool is_stop(const fcs_fms_t *f, azos_u8 k)
 {
-    uint8_t t = f->route.wpt[k].type;
-    return (t == (uint8_t)HAL_WPT_HOVER) || (t == (uint8_t)HAL_WPT_LAND);
+    azos_u8 t = f->route.wpt[k].type;
+    return (t == (azos_u8)HAL_WPT_HOVER) || (t == (azos_u8)HAL_WPT_LAND);
 }
 
 /**
@@ -521,10 +521,10 @@ static bool is_stop(const fcs_fms_t *f, uint8_t k)
  *      own altitude otherwise.
  * @trace HLR-FCS-126, HLR-FCS-129
  */
-static float leg_level(const fcs_fms_t *f, uint8_t k)
+static azos_f32 leg_level(const fcs_fms_t *f, azos_u8 k)
 {
-    float l = f->alt_msl[k];
-    if (f->route.wpt[k].type == (uint8_t)HAL_WPT_LAND) {
+    azos_f32 l = f->alt_msl[k];
+    if (f->route.wpt[k].type == (azos_u8)HAL_WPT_LAND) {
         if (f->reentry || (k == 0u)) {
             l = f->ma_alt;
         } else {
@@ -544,16 +544,16 @@ static float leg_level(const fcs_fms_t *f, uint8_t k)
  *      ahead by the given look-ahead (not below 0).
  * @trace HLR-FCS-126, HLR-FCS-128
  */
-static float path_alt(const fcs_fms_t *f, const fms_geo_t *g, float level, float ahead)
+static azos_f32 path_alt(const fcs_fms_t *f, const fms_geo_t *g, azos_f32 level, azos_f32 ahead)
 {
-    float h = level;
-    uint8_t j;
-    float togo = (g->togo > 0.0f) ? g->togo : 0.0f;
+    azos_f32 h = level;
+    azos_u8 j;
+    azos_f32 togo = (g->togo > 0.0f) ? g->togo : 0.0f;
     for (j = f->to; j < f->route.n; j++) {
-        bool land = f->route.wpt[j].type == (uint8_t)HAL_WPT_LAND;
+        azos_bool land = f->route.wpt[j].type == (azos_u8)HAL_WPT_LAND;
         if ((j != f->to) || land) {
-            float d = (togo + (f->rem[f->to] - f->rem[j])) - ahead;
-            float c;
+            azos_f32 d = (togo + (f->rem[f->to] - f->rem[j])) - ahead;
+            azos_f32 c;
             d = (d > 0.0f) ? d : 0.0f;
             c = land ? (f->alt_msl[j] + fcs_fms_app_height(d)) : (f->alt_msl[j] + (d * FMS_TAN_DESC));
             h = (c < h) ? c : h;
@@ -570,18 +570,18 @@ static float path_alt(const fcs_fms_t *f, const fms_geo_t *g, float level, float
  *      below the level or there is none).
  * @trace HLR-FCS-126, HLR-FCS-131
  */
-static float tod_dist(const fcs_fms_t *f, const fms_geo_t *g, float level)
+static azos_f32 tod_dist(const fcs_fms_t *f, const fms_geo_t *g, azos_f32 level)
 {
-    float best = 0.0f;
-    bool any = false;
-    uint8_t j;
-    float togo = (g->togo > 0.0f) ? g->togo : 0.0f;
+    azos_f32 best = 0.0f;
+    azos_bool any = false;
+    azos_u8 j;
+    azos_f32 togo = (g->togo > 0.0f) ? g->togo : 0.0f;
     for (j = f->to; j < f->route.n; j++) {
-        bool land = f->route.wpt[j].type == (uint8_t)HAL_WPT_LAND;
+        azos_bool land = f->route.wpt[j].type == (azos_u8)HAL_WPT_LAND;
         if (((j != f->to) || land) && (f->alt_msl[j] < level)) {
-            float d = togo + (f->rem[f->to] - f->rem[j]);
-            float back = land ? app_dist(level - f->alt_msl[j]) : ((level - f->alt_msl[j]) / FMS_TAN_DESC);
-            float t = d - back;
+            azos_f32 d = togo + (f->rem[f->to] - f->rem[j]);
+            azos_f32 back = land ? app_dist(level - f->alt_msl[j]) : ((level - f->alt_msl[j]) / FMS_TAN_DESC);
+            azos_f32 t = d - back;
             if (!any || (t < best)) {
                 best = t;
                 any = true;
@@ -605,8 +605,8 @@ static float tod_dist(const fcs_fms_t *f, const fms_geo_t *g, float level)
 static void geometry(const fcs_fms_t *f, const fcs_fms_in_t *in, fms_geo_t *g)
 {
     const hal_wpt_t *w = &f->route.wpt[f->to];
-    float dn;
-    float de;
+    azos_f32 dn;
+    azos_f32 de;
     g->bn = f->fix ? f->fix_n : w->n;
     g->be = f->fix ? f->fix_e : w->e;
     dn = g->bn - f->from_n;
@@ -617,7 +617,7 @@ static void geometry(const fcs_fms_t *f, const fcs_fms_in_t *in, fms_geo_t *g)
         de = g->be - in->pos_e;
     }
     {
-        float l = hyp(dn, de);
+        azos_f32 l = hyp(dn, de);
         g->un = (l > FMS_EPS_D) ? (dn / l) : 1.0f;
         g->ue = (l > FMS_EPS_D) ? (de / l) : 0.0f;
     }
@@ -644,7 +644,7 @@ static void sequence(fcs_fms_t *f)
 {
     f->from_n = f->route.wpt[f->to].n;
     f->from_e = f->route.wpt[f->to].e;
-    f->to = (uint8_t)(f->to + 1u);
+    f->to = (azos_u8)(f->to + 1u);
 }
 
 /**
@@ -669,8 +669,8 @@ static void sequencing(fcs_fms_t *f, const fms_geo_t *g)
     if (f->turn && (g->along >= f->t_exit)) {
         f->turn = false;
     }
-    if (((uint32_t)f->to + 1u) < (uint32_t)f->route.n) {
-        if (w->type == (uint8_t)HAL_WPT_HOVER) {
+    if (((azos_u32)f->to + 1u) < (azos_u32)f->route.n) {
+        if (w->type == (azos_u8)HAL_WPT_HOVER) {
             if (!f->dwell && (g->d_wpt < FMS_CAPTURE_D) && (g->gs < FMS_CAPTURE_GS)) {
                 f->dwell = true;
                 f->timer = 0u;
@@ -685,15 +685,15 @@ static void sequencing(fcs_fms_t *f, const fms_geo_t *g)
             }
         } else {
             const hal_wpt_t *nx = &f->route.wpt[f->to + 1u];
-            float n2 = nx->n - w->n;
-            float e2 = nx->e - w->e;
-            float l2 = hyp(n2, e2);
+            azos_f32 n2 = nx->n - w->n;
+            azos_f32 e2 = nx->e - w->e;
+            azos_f32 l2 = hyp(n2, e2);
             fcs_fms_turn_t t = { 0.0f, 0.0f, 0.0f };
-            bool plan = (w->type == (uint8_t)HAL_WPT_FLYBY) && (l2 > FMS_EPS_D) &&
+            azos_bool plan = (w->type == (azos_u8)HAL_WPT_FLYBY) && (l2 > FMS_EPS_D) &&
                         fcs_fms_turn_plan(g->un, g->ue, n2 / l2, e2 / l2, g->gs, g->len, l2, &t);
             if (plan) {
-                float t1n = w->n - (g->un * t.lead);
-                float t1e = w->e - (g->ue * t.lead);
+                azos_f32 t1n = w->n - (g->un * t.lead);
+                azos_f32 t1e = w->e - (g->ue * t.lead);
                 f->pl_ok = true;
                 f->pl_cn = t1n + (t.dir * t.radius * -g->ue);
                 f->pl_ce = t1e + (t.dir * t.radius * g->un);
@@ -729,8 +729,8 @@ static void sequencing(fcs_fms_t *f, const fms_geo_t *g)
  */
 static void go_around(fcs_fms_t *f, const fms_geo_t *g)
 {
-    f->ga = (uint8_t)(f->ga + 1u);
-    f->phase = (uint8_t)FMS_GO_AROUND;
+    f->ga = (azos_u8)(f->ga + 1u);
+    f->phase = (azos_u8)FMS_GO_AROUND;
     f->fin_un = g->un;
     f->fin_ue = g->ue;
     f->fix = false;
@@ -752,30 +752,30 @@ static void go_around(fcs_fms_t *f, const fms_geo_t *g)
  *      with the gates exceeded and start a go-around.
  * @trace HLR-FCS-129
  */
-static void gates(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, float h_ref, float spd)
+static void gates(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_f32 h_ref, azos_f32 spd)
 {
-    float a_land = f->alt_msl[f->route.n - 1u];
-    f->gates = (f->phase == (uint8_t)FMS_APPROACH) && ((h_ref - a_land) < FMS_GATE_HGT) &&
+    azos_f32 a_land = f->alt_msl[f->route.n - 1u];
+    f->gates = (f->phase == (azos_u8)FMS_APPROACH) && ((h_ref - a_land) < FMS_GATE_HGT) &&
                (g->d_land > FMS_GATE_D_MIN);
     f->gate_bits = 0u;
     if (f->gates) {
-        float band = FMS_GATE_H_K * (in->alt - a_land);
-        uint8_t b = 0u;
+        azos_f32 band = FMS_GATE_H_K * (in->alt - a_land);
+        azos_u8 b = 0u;
         band = (band > FMS_GATE_H_MIN) ? band : FMS_GATE_H_MIN;
         if (fcs_absf(in->alt - h_ref) > band) {
-            b = (uint8_t)(b | FMS_GATE_PATH);
+            b = (azos_u8)(b | FMS_GATE_PATH);
         }
         if ((g->gs_along - spd) > FMS_GATE_V_FAST) {
-            b = (uint8_t)(b | FMS_GATE_FAST);
+            b = (azos_u8)(b | FMS_GATE_FAST);
         }
         if ((spd - g->gs_along) > FMS_GATE_V_SLOW) {
-            b = (uint8_t)(b | FMS_GATE_SLOW);
+            b = (azos_u8)(b | FMS_GATE_SLOW);
         }
         if (fcs_absf(g->cross) > FMS_GATE_XT) {
-            b = (uint8_t)(b | FMS_GATE_TRACK);
+            b = (azos_u8)(b | FMS_GATE_TRACK);
         }
         f->gate_bits = b;
-        f->gate_timer = (uint16_t)((b != 0u) ? ((uint32_t)f->gate_timer + 1u) : 0u);
+        f->gate_timer = (azos_u16)((b != 0u) ? ((azos_u32)f->gate_timer + 1u) : 0u);
         if (f->gate_timer >= FMS_STEPS(FMS_GATE_MS)) {
             fms_fault(f, FMS_FLT_UNSTABLE, b, true);
             go_around(f, g);
@@ -795,19 +795,19 @@ static void gates(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, floa
  *      exceed FMS_V_OEI.
  * @trace HLR-FCS-127, HLR-FCS-128, HLR-FCS-130
  */
-static float speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
+static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
 {
-    float spd;
-    if (f->phase == (uint8_t)FMS_GO_AROUND) {
+    azos_f32 spd;
+    if (f->phase == (azos_u8)FMS_GO_AROUND) {
         spd = f->fix ? FMS_FIX_SPD : FMS_MA_SPD;
     } else if (f->dwell) {
         spd = 0.0f;
     } else {
-        float app = fcs_fms_app_speed(g->d_land);
+        azos_f32 app = fcs_fms_app_speed(g->d_land);
         spd = f->route.wpt[f->to].spd;
         spd = (app < spd) ? app : spd;
-        if (f->route.wpt[f->to].type == (uint8_t)HAL_WPT_HOVER) {
-            float st = fcs_fms_stop_speed(g->togo);
+        if (f->route.wpt[f->to].type == (azos_u8)HAL_WPT_HOVER) {
+            azos_f32 st = fcs_fms_stop_speed(g->togo);
             spd = (st < spd) ? st : spd;
         }
     }
@@ -827,19 +827,19 @@ static float speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_
  *      used.
  * @trace HLR-FCS-124, HLR-FCS-125
  */
-static void path_ref(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, float l1, float *rn,
-                     float *re)
+static void path_ref(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_f32 l1, azos_f32 *rn,
+                     azos_f32 *re)
 {
     if (f->turn) {
-        float th = atan2f(in->pos_e - f->tc_e, in->pos_n - f->tc_n);
-        float t2n = f->from_n + (g->un * f->t_exit);
-        float t2e = f->from_e + (g->ue * f->t_exit);
-        float left = f->t_dir * fcs_wrap_pi(atan2f(t2e - f->tc_e, t2n - f->tc_n) - th);
-        float ahead = (f->t_r > FMS_EPS_D) ? fcs_clamp(l1 / f->t_r, 0.0f, FMS_ARC_AHEAD_MAX) : FMS_ARC_AHEAD_MAX;
+        azos_f32 th = atan2f(in->pos_e - f->tc_e, in->pos_n - f->tc_n);
+        azos_f32 t2n = f->from_n + (g->un * f->t_exit);
+        azos_f32 t2e = f->from_e + (g->ue * f->t_exit);
+        azos_f32 left = f->t_dir * fcs_wrap_pi(atan2f(t2e - f->tc_e, t2n - f->tc_n) - th);
+        azos_f32 ahead = (f->t_r > FMS_EPS_D) ? fcs_clamp(l1 / f->t_r, 0.0f, FMS_ARC_AHEAD_MAX) : FMS_ARC_AHEAD_MAX;
         if (left < 0.0f) {
             fcs_fms_ref_line(f->from_n, f->from_e, g->un, g->ue, in->pos_n, in->pos_e, l1, rn, re);
         } else if (ahead > left) {
-            float ex = (ahead - left) * f->t_r;
+            azos_f32 ex = (ahead - left) * f->t_r;
             *rn = t2n + (g->un * ex);
             *re = t2e + (g->ue * ex);
         } else {
@@ -848,11 +848,11 @@ static void path_ref(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t
     } else {
         fcs_fms_ref_line(f->from_n, f->from_e, g->un, g->ue, in->pos_n, in->pos_e, l1, rn, re);
         if (f->pl_ok && (f->pl_r > FMS_EPS_D)) {
-            float s = ((*rn - f->from_n) * g->un) + ((*re - f->from_e) * g->ue);
+            azos_f32 s = ((*rn - f->from_n) * g->un) + ((*re - f->from_e) * g->ue);
             if (s > f->pl_s1) {
-                float t1n = f->from_n + (g->un * f->pl_s1);
-                float t1e = f->from_e + (g->ue * f->pl_s1);
-                float th = atan2f(t1e - f->pl_ce, t1n - f->pl_cn) +
+                azos_f32 t1n = f->from_n + (g->un * f->pl_s1);
+                azos_f32 t1e = f->from_e + (g->ue * f->pl_s1);
+                azos_f32 th = atan2f(t1e - f->pl_ce, t1n - f->pl_cn) +
                            (f->pl_dir * fcs_clamp((s - f->pl_s1) / f->pl_r, 0.0f, FMS_ARC_AHEAD_MAX));
                 *rn = f->pl_cn + (f->pl_r * cosf(th));
                 *re = f->pl_ce + (f->pl_r * sinf(th));
@@ -876,23 +876,23 @@ static void path_ref(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t
  *      (the leg line, or the turn arc while turning) shall report the bank guidance limit.
  * @trace HLR-FCS-125, HLR-FCS-132
  */
-static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, float spd)
+static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_f32 spd)
 {
     fcs_fms_cmd_t *c = &f->cmd;
-    float l1 = FMS_L1_PER_V * g->gs;
+    azos_f32 l1 = FMS_L1_PER_V * g->gs;
     l1 = (l1 > FMS_L1_MIN) ? l1 : FMS_L1_MIN;
     if (in->fwd) {
-        float rn;
-        float re;
-        float phi;
-        float dev;
+        azos_f32 rn;
+        azos_f32 re;
+        azos_f32 phi;
+        azos_f32 dev;
         path_ref(f, in, g, l1, &rn, &re);
         phi = atanf(fcs_fms_l1_accel(in->vn, in->ve, rn - in->pos_n, re - in->pos_e) / FCS_G);
         if ((((rn - in->pos_n) * in->vn) + ((re - in->pos_e) * in->ve)) < 0.0f) {
             phi = (phi < 0.0f) ? -FMS_PHI_TURN : FMS_PHI_TURN;
         }
         dev = f->turn ? fcs_absf(hyp(in->pos_n - f->tc_n, in->pos_e - f->tc_e) - f->t_r) : fcs_absf(g->cross);
-        f->lim_timer = (uint16_t)(((fcs_absf(phi) >= FMS_PHI_MAX) && (dev < FMS_LIM_XT)) ? ((uint32_t)f->lim_timer + 1u)
+        f->lim_timer = (azos_u16)(((fcs_absf(phi) >= FMS_PHI_MAX) && (dev < FMS_LIM_XT)) ? ((azos_u32)f->lim_timer + 1u)
                                                                                        : 0u);
         phi = fcs_clamp(phi, -FMS_PHI_MAX, FMS_PHI_MAX);
         phi = fcs_rate_limit(phi, f->phi_prev, FMS_PHI_RATE * FMS_DT);
@@ -900,11 +900,11 @@ static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, fl
         c->phi_cmd = phi;
         c->spd_cmd = spd;
     } else {
-        float s = spd;
-        float vxt = fcs_clamp(-FMS_K_XT * g->cross, -FMS_VXT_MAX, FMS_VXT_MAX);
-        bool stop = !f->fix && (f->phase != (uint8_t)FMS_GO_AROUND) && is_stop(f, f->to);
+        azos_f32 s = spd;
+        azos_f32 vxt = fcs_clamp(-FMS_K_XT * g->cross, -FMS_VXT_MAX, FMS_VXT_MAX);
+        azos_bool stop = !f->fix && (f->phase != (azos_u8)FMS_GO_AROUND) && is_stop(f, f->to);
         if (stop) {
-            float st = fcs_fms_stop_speed(fcs_absf(g->togo));
+            azos_f32 st = fcs_fms_stop_speed(fcs_absf(g->togo));
             s = (g->togo >= 0.0f) ? ((st < spd) ? st : spd) : -st;
         }
         f->phi_prev = 0.0f;
@@ -933,17 +933,17 @@ static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, fl
  *      -FMS_LAND_VS_OEI at FMS_LAND_VS_RAMP.
  * @trace HLR-FCS-126, HLR-FCS-128, HLR-FCS-129, HLR-FCS-130
  */
-static float vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, float level)
+static azos_f32 vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_f32 level)
 {
     fcs_fms_cmd_t *c = &f->cmd;
-    float floor_alt = in->agl_ok ? ((in->alt - in->agl) + FMS_FLOOR_HGT) : FMS_ALT_MIN;
-    float h;
-    float h2;
-    float climb;
-    if (f->phase == (uint8_t)FMS_GO_AROUND) {
+    azos_f32 floor_alt = in->agl_ok ? ((in->alt - in->agl) + FMS_FLOOR_HGT) : FMS_ALT_MIN;
+    azos_f32 h;
+    azos_f32 h2;
+    azos_f32 climb;
+    if (f->phase == (azos_u8)FMS_GO_AROUND) {
         h = f->ma_alt;
         h2 = h;
-    } else if (f->phase == (uint8_t)FMS_LANDING) {
+    } else if (f->phase == (azos_u8)FMS_LANDING) {
         h = f->alt_msl[f->route.n - 1u] + FMS_HOVER_HGT;
         h2 = h;
         if (f->oei_land) {
@@ -954,7 +954,7 @@ static float vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
             return h;
         }
     } else {
-        float ahead = ((g->gs_along > 0.0f) ? g->gs_along : 0.0f) * FMS_T_LOOK;
+        azos_f32 ahead = ((g->gs_along > 0.0f) ? g->gs_along : 0.0f) * FMS_T_LOOK;
         h = path_alt(f, g, level, 0.0f);
         h2 = path_alt(f, g, level, ahead);
     }
@@ -983,19 +983,19 @@ static float vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
  *      CRUISE otherwise.
  * @trace HLR-FCS-120, HLR-FCS-126
  */
-static void en_route_phase(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, float h_ref,
-                           float level)
+static void en_route_phase(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_f32 h_ref,
+                           azos_f32 level)
 {
-    bool last = ((uint32_t)f->to + 1u) == (uint32_t)f->route.n;
+    azos_bool last = ((azos_u32)f->to + 1u) == (azos_u32)f->route.n;
     if (last && (g->d_land <= FMS_D_FAF)) {
-        f->phase = (uint8_t)FMS_APPROACH;
+        f->phase = (azos_u8)FMS_APPROACH;
     } else if ((h_ref < (level - FMS_DESC_MARGIN)) || (in->alt > (h_ref + FMS_CRZ_LEAVE))) {
-        f->phase = (uint8_t)FMS_DESCENT;
+        f->phase = (azos_u8)FMS_DESCENT;
     } else if ((in->alt < (h_ref - FMS_CRZ_LEAVE)) ||
-               ((f->phase == (uint8_t)FMS_CLIMB) && (in->alt < (h_ref - FMS_CRZ_CAPTURE)))) {
-        f->phase = (uint8_t)FMS_CLIMB;
+               ((f->phase == (azos_u8)FMS_CLIMB) && (in->alt < (h_ref - FMS_CRZ_CAPTURE)))) {
+        f->phase = (azos_u8)FMS_CLIMB;
     } else {
-        f->phase = (uint8_t)FMS_CRUISE;
+        f->phase = (azos_u8)FMS_CRUISE;
     }
 }
 
@@ -1028,7 +1028,7 @@ static void missed_approach(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_
         f->from_e = f->fix_e;
         f->fix = false;
         f->reentry = true;
-        f->phase = (uint8_t)FMS_CRUISE;
+        f->phase = (azos_u8)FMS_CRUISE;
         fms_fault(f, FMS_FLT_UNSTABLE, 0u, false);
     } else {
         /* climbing out or flying to the fix */
@@ -1048,23 +1048,23 @@ static void missed_approach(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_
  */
 static void landing(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, fcs_fms_out_t *out)
 {
-    float h_hover = f->cmd.alt_tgt;
-    bool stable = (fcs_absf(in->alt - h_hover) < FMS_LAND_DH) && (g->d_wpt < FMS_CAPTURE_D) &&
+    azos_f32 h_hover = f->cmd.alt_tgt;
+    azos_bool stable = (fcs_absf(in->alt - h_hover) < FMS_LAND_DH) && (g->d_wpt < FMS_CAPTURE_D) &&
                   (g->gs < FMS_LAND_GS);
-    f->stable = (uint16_t)(stable ? ((uint32_t)f->stable + 1u) : 0u);
-    if (f->timer < UINT16_MAX) {
+    f->stable = (azos_u16)(stable ? ((azos_u32)f->stable + 1u) : 0u);
+    if (f->timer < AZOS_U16_MAX) {
         f->timer++;
     }
     out->hold = true;
     out->hold_n = g->bn;
     out->hold_e = g->be;
-    out->ap_set = (uint16_t)(out->ap_set | AP_HOVER);
+    out->ap_set = (azos_u16)(out->ap_set | AP_HOVER);
     if ((f->stable >= FMS_STEPS(FMS_LAND_STABLE_MS)) ||
         ((f->timer >= FMS_STEPS(FMS_LAND_WAIT_MS)) && (g->d_wpt < FMS_LAND_WAIT_D))) {
         if (in->oei || f->oei_land) {
             f->oei_land = true;
         } else {
-            out->ap_set = (uint16_t)(out->ap_set | AP_AUTO_LAND);
+            out->ap_set = (azos_u16)(out->ap_set | AP_AUTO_LAND);
         }
     }
 }
@@ -1089,74 +1089,74 @@ static void landing(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, fc
  */
 static void mission(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out, fms_geo_t *g)
 {
-    float level;
-    float spd;
-    float h_ref;
-    bool hold;
-    bool overshoot;
+    azos_f32 level;
+    azos_f32 spd;
+    azos_f32 h_ref;
+    azos_bool hold;
+    azos_bool overshoot;
 
     if (f->to >= f->route.n) {
         fms_fault(f, FMS_FLT_SEQUENCE, f->to, true);
-        f->to = (uint8_t)(f->route.n - 1u);
+        f->to = (azos_u8)(f->route.n - 1u);
         geometry(f, in, g);
     }
-    if (f->phase == (uint8_t)FMS_TAKEOFF) {
+    if (f->phase == (azos_u8)FMS_TAKEOFF) {
         if (!in->auto_to) {
-            f->phase = (uint8_t)FMS_CLIMB;
+            f->phase = (azos_u8)FMS_CLIMB;
         }
     }
     f->pl_ok = false;
-    if (f->phase != (uint8_t)FMS_TAKEOFF) {
-        if (f->phase == (uint8_t)FMS_GO_AROUND) {
+    if (f->phase != (azos_u8)FMS_TAKEOFF) {
+        if (f->phase == (azos_u8)FMS_GO_AROUND) {
             missed_approach(f, in, g);
-        } else if (f->phase != (uint8_t)FMS_LANDING) {
+        } else if (f->phase != (azos_u8)FMS_LANDING) {
             sequencing(f, g);
         } else {
             /* landing hover */
         }
         geometry(f, in, g);
-        level = (f->reentry && (((uint32_t)f->to + 1u) == (uint32_t)f->route.n)) ? f->ma_alt
+        level = (f->reentry && (((azos_u32)f->to + 1u) == (azos_u32)f->route.n)) ? f->ma_alt
                                                                                 : leg_level(f, f->to);
         spd = speed_target(f, in, g);
         h_ref = vertical(f, in, g, level);
-        if ((f->phase != (uint8_t)FMS_GO_AROUND) && (f->phase != (uint8_t)FMS_LANDING)) {
+        if ((f->phase != (azos_u8)FMS_GO_AROUND) && (f->phase != (azos_u8)FMS_LANDING)) {
             en_route_phase(f, in, g, h_ref, level);
             gates(f, in, g, h_ref, spd);
-            if ((f->phase == (uint8_t)FMS_APPROACH) && (g->d_wpt < FMS_CAPTURE_D) &&
+            if ((f->phase == (azos_u8)FMS_APPROACH) && (g->d_wpt < FMS_CAPTURE_D) &&
                 (g->gs < FMS_CAPTURE_GS)) {
-                f->phase = (uint8_t)FMS_LANDING;
+                f->phase = (azos_u8)FMS_LANDING;
                 f->timer = 0u;
                 f->stable = 0u;
                 f->oei_land = false;
                 h_ref = vertical(f, in, g, level);
             }
         }
-        if (f->phase == (uint8_t)FMS_GO_AROUND) {
+        if (f->phase == (azos_u8)FMS_GO_AROUND) {
             spd = speed_target(f, in, g);
             h_ref = vertical(f, in, g, level);
         }
-        hold = f->dwell || f->ga_hold || (f->phase == (uint8_t)FMS_LANDING);
-        if (f->phase == (uint8_t)FMS_LANDING) {
+        hold = f->dwell || f->ga_hold || (f->phase == (azos_u8)FMS_LANDING);
+        if (f->phase == (azos_u8)FMS_LANDING) {
             landing(f, in, g, out);
         } else if (f->dwell) {
             out->hold = true;
             out->hold_n = g->bn;
             out->hold_e = g->be;
-            out->ap_set = (uint16_t)(out->ap_set | AP_HOVER);
+            out->ap_set = (azos_u16)(out->ap_set | AP_HOVER);
         } else if (f->ga_hold) {
-            out->ap_set = (uint16_t)(out->ap_set | AP_HOVER);
+            out->ap_set = (azos_u16)(out->ap_set | AP_HOVER);
         } else {
-            out->ap_clr = (uint16_t)(out->ap_clr | AP_HOVER);
+            out->ap_clr = (azos_u16)(out->ap_clr | AP_HOVER);
         }
         if (!hold) {
             lateral(f, in, g, spd);
         }
         f->tlm.spd_tgt = spd;
-        overshoot = (f->phase != (uint8_t)FMS_GO_AROUND) && is_stop(f, f->to) &&
+        overshoot = (f->phase != (azos_u8)FMS_GO_AROUND) && is_stop(f, f->to) &&
                     (g->togo < -FMS_SEQ_OVERSHOOT);
         fms_fault(f, FMS_FLT_SEQUENCE, f->to, overshoot);
         fms_fault(f, FMS_FLT_PATH_LIMIT, f->to,
-                  ((f->phase == (uint8_t)FMS_DESCENT) || (f->phase == (uint8_t)FMS_APPROACH)) &&
+                  ((f->phase == (azos_u8)FMS_DESCENT) || (f->phase == (azos_u8)FMS_APPROACH)) &&
                       (fcs_absf(in->alt - h_ref) > FMS_PATH_DEV_MAX));
     }
 }
@@ -1178,19 +1178,19 @@ static void mission(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out, fm
  */
 static void upload(fcs_fms_t *f, const fcs_fms_in_t *in)
 {
-    uint8_t mism = 0u;
-    uint8_t j;
+    azos_u8 mism = 0u;
+    azos_u8 j;
     const hal_route_t *r = in->route;
     fcs_route_stat_t own;
 
     if (in->route_rd && (r != NULL) && (r->id != 0u) && ((r->id != f->own_id) || (r->crc != f->own_crc))) {
-        uint8_t bad = 0u;
+        azos_u8 bad = 0u;
         f->own_id = r->id;
         f->own_crc = r->crc;
-        f->own_stat = (uint8_t)fcs_fms_route_check(r, &bad);
+        f->own_stat = (azos_u8)fcs_fms_route_check(r, &bad);
         f->bad = bad;
         f->pend = 0u;
-        if (f->own_stat == (uint8_t)ROUTE_OK) {
+        if (f->own_stat == (azos_u8)ROUTE_OK) {
             f->cand = *r;
         }
     }
@@ -1204,31 +1204,31 @@ static void upload(fcs_fms_t *f, const fcs_fms_in_t *in)
     fms_fault(f, FMS_FLT_ROUTE_FINAL, f->bad, own == ROUTE_E_FINAL);
 
     if (f->own_id == 0u) {
-        f->stat = (uint8_t)ROUTE_NONE;
+        f->stat = (azos_u8)ROUTE_NONE;
     } else if (own != ROUTE_OK) {
-        f->stat = (uint8_t)own;
+        f->stat = (azos_u8)own;
     } else if (f->loaded && (f->route.id == f->own_id) && (f->route.crc == f->own_crc)) {
-        f->stat = (uint8_t)ROUTE_OK;
+        f->stat = (azos_u8)ROUTE_OK;
     } else {
         for (j = 0u; (j < in->n_peer) && (j < FMS_PEERS); j++) {
             if ((in->peer_id[j] != f->own_id) || (in->peer_crc[j] != f->own_crc) ||
-                (in->peer_stat[j] != (uint8_t)ROUTE_OK)) {
-                mism = (uint8_t)(mism | (1u << ((in->peer_lane[j] < HAL_LANES) ? in->peer_lane[j] : 0u)));
+                (in->peer_stat[j] != (azos_u8)ROUTE_OK)) {
+                mism = (azos_u8)(mism | (1u << ((in->peer_lane[j] < HAL_LANES) ? in->peer_lane[j] : 0u)));
             }
         }
         if (mism == 0u) {
             fcs_fms_load(f, &f->cand);
             f->from_n = in->pos_n;
             f->from_e = in->pos_e;
-            f->stat = (uint8_t)ROUTE_OK;
+            f->stat = (azos_u8)ROUTE_OK;
         } else {
-            if (f->pend < UINT16_MAX) {
+            if (f->pend < AZOS_U16_MAX) {
                 f->pend++;
             }
-            f->stat = (uint8_t)((f->pend >= FMS_STEPS(FMS_AGREE_MS)) ? ROUTE_E_MISMATCH : ROUTE_PENDING);
+            f->stat = (azos_u8)((f->pend >= FMS_STEPS(FMS_AGREE_MS)) ? ROUTE_E_MISMATCH : ROUTE_PENDING);
         }
     }
-    fms_fault(f, FMS_FLT_ROUTE_MISMATCH, mism, f->stat == (uint8_t)ROUTE_E_MISMATCH);
+    fms_fault(f, FMS_FLT_ROUTE_MISMATCH, mism, f->stat == (azos_u8)ROUTE_E_MISMATCH);
 }
 
 /**
@@ -1241,12 +1241,12 @@ static void upload(fcs_fms_t *f, const fcs_fms_in_t *in)
  *      FMS_ETA_LAND.
  * @trace HLR-FCS-131
  */
-static float eta(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
+static azos_f32 eta(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
 {
-    float v = f->route.wpt[f->to].spd;
-    float t;
-    uint8_t k;
-    float togo = f->fix ? g->d_wpt : ((g->togo > 0.0f) ? g->togo : 0.0f);
+    azos_f32 v = f->route.wpt[f->to].spd;
+    azos_f32 t;
+    azos_u8 k;
+    azos_f32 togo = f->fix ? g->d_wpt : ((g->togo > 0.0f) ? g->togo : 0.0f);
     if (f->started && (g->gs > (FMS_ETA_FRAC * v))) {
         v = g->gs;
     }
@@ -1255,8 +1255,8 @@ static float eta(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
     if (f->fix) {
         t += FMS_FIX_DIST / FMS_V_APP;
     }
-    for (k = (uint8_t)(f->to + 1u); k < f->route.n; k++) {
-        float s = f->route.wpt[k].spd;
+    for (k = (azos_u8)(f->to + 1u); k < f->route.n; k++) {
+        azos_f32 s = f->route.wpt[k].spd;
         if (in->oei && (s > FMS_V_OEI)) {
             s = FMS_V_OEI;
         }
@@ -1276,45 +1276,45 @@ static float eta(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
  *      active waypoint, the desired track and the distance to the top of descent.
  * @trace HLR-FCS-131
  */
-static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, bool engaged)
+static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_bool engaged)
 {
     fcs_fms_tlm_t *t = &f->tlm;
-    uint8_t fl = 0u;
+    azos_u8 fl = 0u;
     t->phase = f->phase;
     t->route_stat = f->stat;
     t->leg = f->to;
-    t->n_wpt = (uint8_t)(f->loaded ? f->route.n : 0u);
+    t->n_wpt = (azos_u8)(f->loaded ? f->route.n : 0u);
     t->go_arounds = f->ga;
     t->bad = f->bad;
     t->route_id = f->loaded ? f->route.id : 0u;
     if (engaged) {
-        fl = (uint8_t)(fl | FMS_F_ENGAGED);
+        fl = (azos_u8)(fl | FMS_F_ENGAGED);
     }
     if (f->avail) {
-        fl = (uint8_t)(fl | FMS_F_AVAIL);
+        fl = (azos_u8)(fl | FMS_F_AVAIL);
     }
     if (in->oei) {
-        fl = (uint8_t)(fl | FMS_F_OEI);
+        fl = (azos_u8)(fl | FMS_F_OEI);
     }
     if (f->turn) {
-        fl = (uint8_t)(fl | FMS_F_TURN);
+        fl = (azos_u8)(fl | FMS_F_TURN);
     }
     if (f->gates) {
-        fl = (uint8_t)(fl | FMS_F_GATES);
+        fl = (azos_u8)(fl | FMS_F_GATES);
     }
     if (f->gate_bits != 0u) {
-        fl = (uint8_t)(fl | FMS_F_UNSTABLE);
+        fl = (azos_u8)(fl | FMS_F_UNSTABLE);
     }
     if (f->dwell || f->ga_hold) {
-        fl = (uint8_t)(fl | FMS_F_HOLD);
+        fl = (azos_u8)(fl | FMS_F_HOLD);
     }
     if (f->fix) {
-        fl = (uint8_t)(fl | FMS_F_FIX);
+        fl = (azos_u8)(fl | FMS_F_FIX);
     }
     t->flags = fl;
     if (f->loaded) {
-        float level = leg_level(f, f->to);
-        float h = path_alt(f, g, level, 0.0f);
+        azos_f32 level = leg_level(f, f->to);
+        azos_f32 h = path_alt(f, g, level, 0.0f);
         t->dtg = f->fix ? (g->d_wpt + FMS_FIX_DIST) : g->d_land;
         t->eta = eta(f, in, g);
         if (f->turn) {
@@ -1403,7 +1403,7 @@ static void adopt(fcs_fms_t *f, azos_u8 leg, azos_u8 phase)
     if (phase < (azos_u8)FMS_PHASE_COUNT) {
         f->phase = phase;
     }
-    f->started = (f->phase != (uint8_t)FMS_PREFLIGHT) && (f->phase != (uint8_t)FMS_LANDED);
+    f->started = (f->phase != (azos_u8)FMS_PREFLIGHT) && (f->phase != (azos_u8)FMS_LANDED);
     f->turn = false;
     f->dwell = false;
     f->fix = false;
@@ -1488,9 +1488,9 @@ static void equalise(fcs_fms_t *f, const fcs_fms_in_t *in)
 void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
 {
     fms_geo_t g;
-    bool finite = fcs_finite(in->pos_n) && fcs_finite(in->pos_e) && fcs_finite(in->alt) &&
+    azos_bool finite = fcs_finite(in->pos_n) && fcs_finite(in->pos_e) && fcs_finite(in->alt) &&
                   fcs_finite(in->agl) && fcs_finite(in->vn) && fcs_finite(in->ve);
-    bool engaged;
+    azos_bool engaged;
 
     (void)memset(out, 0, sizeof(*out));
     (void)memset(&g, 0, sizeof(g));
@@ -1501,21 +1501,21 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
     fms_fault(f, FMS_FLT_NAV_RANGE, 0u, !finite);
     if (!finite) {
         if (in->engaged) {
-            out->ap_clr = (uint16_t)AP_FMS;
+            out->ap_clr = (azos_u16)AP_FMS;
             out->disc = true;
         }
         f->avail = false;
         f->was_engaged = false;
     } else {
         f->avail = f->loaded && in->nav_ok &&
-                   (!in->on_ground || (in->gnd_run && !f->started && (f->phase == (uint8_t)FMS_PREFLIGHT)));
+                   (!in->on_ground || (in->gnd_run && !f->started && (f->phase == (azos_u8)FMS_PREFLIGHT)));
         fms_fault(f, FMS_FLT_NAV_LOST, 0u, (in->engaged || f->started) && !in->nav_ok);
         engaged = in->engaged && in->nav_ok && f->loaded;
         if (in->engaged && !engaged) {
-            out->ap_clr = (uint16_t)AP_FMS;
+            out->ap_clr = (azos_u16)AP_FMS;
             out->disc = true;
         }
-        if (!f->started && f->loaded && (f->phase == (uint8_t)FMS_PREFLIGHT)) {
+        if (!f->started && f->loaded && (f->phase == (azos_u8)FMS_PREFLIGHT)) {
             f->to = 0u;
             f->from_n = in->pos_n;
             f->from_e = in->pos_e;
@@ -1537,22 +1537,22 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
             f->phi_prev = 0.0f;
             f->flt.active = f->flt.active & ~(((azos_u32)1u << FMS_FLT_UNSTABLE) |
                                               ((azos_u32)1u << FMS_FLT_GA_LIMIT));
-            f->phase = (uint8_t)(in->on_ground ? FMS_TAKEOFF : FMS_CLIMB);
+            f->phase = (azos_u8)(in->on_ground ? FMS_TAKEOFF : FMS_CLIMB);
         }
         if (f->loaded) {
             geometry(f, in, &g);
         }
         if (f->started && in->on_ground) {
-            if (f->phase == (uint8_t)FMS_TAKEOFF) {
+            if (f->phase == (azos_u8)FMS_TAKEOFF) {
                 if (!engaged) {
                     f->started = false;
-                    f->phase = (uint8_t)FMS_PREFLIGHT;
+                    f->phase = (azos_u8)FMS_PREFLIGHT;
                 }
             } else {
                 f->started = false;
-                f->phase = (uint8_t)FMS_LANDED;
+                f->phase = (azos_u8)FMS_LANDED;
                 f->oei_land = false;
-                out->ap_clr = (uint16_t)(AP_FMS | AP_HOVER);
+                out->ap_clr = (azos_u16)(AP_FMS | AP_HOVER);
             }
         } else if (f->started && engaged) {
             mission(f, in, out, &g);
@@ -1589,7 +1589,7 @@ void fcs_proc_fms(void *arg)
     hal_route_t r;
     fcs_fms_in_t in;
     fcs_fms_out_t out;
-    uint8_t j;
+    azos_u8 j;
 
     (void)memset(&in, 0, sizeof(in));
     (void)memset(&r, 0, sizeof(r));
@@ -1597,7 +1597,7 @@ void fcs_proc_fms(void *arg)
     in.route = &r;
     for (j = 0u; j < HAL_LANES; j++) {
         if (!l->simplex && (j != l->lane) && p0->sens_fresh[j] &&
-            (p0->rx_sens[j].state == (uint8_t)LS_OPERATE) && (in.n_peer < FMS_PEERS)) {
+            (p0->rx_sens[j].state == (azos_u8)LS_OPERATE) && (in.n_peer < FMS_PEERS)) {
             in.peer_id[in.n_peer] = p0->rx_sens[j].route_id;
             in.peer_crc[in.n_peer] = p0->rx_sens[j].route_crc;
             in.peer_stat[in.n_peer] = p0->rx_sens[j].route_stat;
@@ -1605,7 +1605,7 @@ void fcs_proc_fms(void *arg)
             in.n_peer++;
         }
         if (!l->simplex && (j != l->lane) && p0->cmd_fresh[j] &&
-            (p0->rx_cmd[j].state == (uint8_t)LS_OPERATE) && (in.n_eq < FMS_PEERS)) {
+            (p0->rx_cmd[j].state == (azos_u8)LS_OPERATE) && (in.n_eq < FMS_PEERS)) {
             in.eq_id[in.n_eq] = p0->rx_cmd[j].fms_route_id;
             in.eq_crc[in.n_eq] = p0->rx_cmd[j].fms_route_crc;
             in.eq_leg[in.n_eq] = p0->rx_cmd[j].fms_leg;
@@ -1635,7 +1635,7 @@ void fcs_proc_fms(void *arg)
 
     fcs_fms_step(&p0->fms, &in, &out);
 
-    p0->ap = (uint16_t)((p0->ap | out.ap_set) & (uint16_t)~out.ap_clr);
+    p0->ap = (azos_u16)((p0->ap | out.ap_set) & (azos_u16)~out.ap_clr);
     if (out.disc) {
         p0->ap_disc_timer = FCS_FRAMES(FMS_DISC_MS);
     }

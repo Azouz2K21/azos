@@ -14,7 +14,7 @@
 #include "fcs_util.h"
 
 /** Persistence of the per-engine detections, half-rate frames (index DTE_*). */
-static const uint16_t k_eng_persist[DTE_COUNT] = {
+static const azos_u16 k_eng_persist[DTE_COUNT] = {
     FCS_HALF_FRAMES(FCS_DRV_ENG_OIL_P_MS),   /* DTE_OIL_PRESS */
     FCS_HALF_FRAMES(FCS_DRV_TEMP_MS),        /* DTE_OIL_TEMP */
     FCS_HALF_FRAMES(FCS_DRV_CHIP_MS),        /* DTE_CHIP */
@@ -31,7 +31,7 @@ static const uint16_t k_eng_persist[DTE_COUNT] = {
 };
 
 /** Persistence of the aircraft detections, half-rate frames (index DTS_*). */
-static const uint16_t k_sys_persist[DTS_COUNT] = {
+static const azos_u16 k_sys_persist[DTS_COUNT] = {
     FCS_HALF_FRAMES(FCS_DRV_TEMP_MS),        /* DTS_MGB_OIL_PRESS */
     FCS_HALF_FRAMES(FCS_DRV_TEMP_MS),        /* DTS_MGB_OIL_TEMP */
     FCS_HALF_FRAMES(FCS_DRV_CHIP_MS),        /* DTS_MGB_CHIP */
@@ -68,9 +68,9 @@ static const fcs_fault_t k_sys_fault[DTS_COUNT] = {
  * @llr LLR-FCS-DRV-001 bit shall return the 16-bit mask with only bit k set.
  * @trace HLR-FCS-166
  */
-static uint16_t bit(uint8_t k)
+static azos_u16 bit(azos_u8 k)
 {
-    return (uint16_t)(1u << k);
+    return (azos_u16)(1u << k);
 }
 
 /**
@@ -80,7 +80,7 @@ static uint16_t bit(uint8_t k)
  *      hi, and false otherwise, a value that is not a number included.
  * @trace HLR-FCS-150
  */
-static bool in_range(float v, float lo, float hi)
+static azos_bool in_range(azos_f32 v, azos_f32 lo, azos_f32 hi)
 {
     return (v >= lo) && (v <= hi);
 }
@@ -89,14 +89,14 @@ static bool in_range(float v, float lo, float hi)
  * @brief Persistence filter of one detection.
  *
  * @llr LLR-FCS-DRV-003 persist shall count consecutive calls with the condition true
- *      (saturating at UINT16_MAX), reset the count when it is false, and return true when the
+ *      (saturating at AZOS_U16_MAX), reset the count when it is false, and return true when the
  *      condition is true and the count has reached the limit.
  * @trace HLR-FCS-166
  */
-static bool persist(uint16_t *cnt, bool cond, uint16_t limit)
+static azos_bool persist(azos_u16 *cnt, azos_bool cond, azos_u16 limit)
 {
     if (cond) {
-        if (*cnt < UINT16_MAX) {
+        if (*cnt < AZOS_U16_MAX) {
             (*cnt)++;
         }
     } else {
@@ -115,10 +115,10 @@ static bool persist(uint16_t *cnt, bool cond, uint16_t limit)
  */
 void fcs_dt_read_engines(fcs_dt_t *d, const hal_t *hal)
 {
-    uint8_t i;
+    azos_u8 i;
     for (i = 0u; i < HAL_ENGINES; i++) {
         hal_engine_mon_t m;
-        bool ok = (hal->ops->engine_mon_read != NULL) &&
+        azos_bool ok = (hal->ops->engine_mon_read != NULL) &&
                   (hal->ops->engine_mon_read(hal->ctx, i, &m) == HAL_OK);
         d->mon_ok[i] = ok;
         if (ok) {
@@ -134,7 +134,7 @@ void fcs_dt_read_engines(fcs_dt_t *d, const hal_t *hal)
  *      its N2 lies within FCS_DRV_N2_MIN..FCS_DRV_N2_MAX.
  * @trace HLR-FCS-150, HLR-FCS-155
  */
-static bool n2_usable(const fcs_dt_t *d, uint8_t eng)
+static azos_bool n2_usable(const fcs_dt_t *d, azos_u8 eng)
 {
     return d->mon_ok[eng] && in_range(d->mon[eng].n2, FCS_DRV_N2_MIN, FCS_DRV_N2_MAX);
 }
@@ -148,15 +148,15 @@ static bool n2_usable(const fcs_dt_t *d, uint8_t eng)
  *      is latched; it shall return false otherwise.
  * @trace HLR-FCS-155
  */
-bool fcs_dt_overspeed(fcs_dt_t *d, uint8_t eng, bool armed, bool clear)
+azos_bool fcs_dt_overspeed(fcs_dt_t *d, azos_u8 eng, azos_bool armed, azos_bool clear)
 {
-    bool trip = false;
+    azos_bool trip = false;
     if (eng < HAL_ENGINES) {
-        bool over = armed && n2_usable(d, eng) && (d->mon[eng].n2 > FCS_DRV_N2_TRIP);
+        azos_bool over = armed && n2_usable(d, eng) && (d->mon[eng].n2 > FCS_DRV_N2_TRIP);
         if (clear) {
             d->osp_trip[eng] = false;
         }
-        if (persist(&d->osp_cnt[eng], over, (uint16_t)FCS_FRAMES(FCS_DRV_N2_TRIP_MS)) && !d->osp_trip[eng]) {
+        if (persist(&d->osp_cnt[eng], over, (azos_u16)FCS_FRAMES(FCS_DRV_N2_TRIP_MS)) && !d->osp_trip[eng]) {
             d->osp_trip[eng] = true;
             trip = true;
         }
@@ -172,9 +172,9 @@ bool fcs_dt_overspeed(fcs_dt_t *d, uint8_t eng, bool armed, bool clear)
  *      (no limit) otherwise.
  * @trace HLR-FCS-156
  */
-float fcs_dt_n2_topping(const fcs_dt_t *d, uint8_t eng, float wf_now)
+azos_f32 fcs_dt_n2_topping(const fcs_dt_t *d, azos_u8 eng, azos_f32 wf_now)
 {
-    float lim = FCS_DRV_WF_MAX;
+    azos_f32 lim = FCS_DRV_WF_MAX;
     if ((eng < HAL_ENGINES) && n2_usable(d, eng) && (d->mon[eng].n2 > FCS_DRV_N2_TOP)) {
         lim = wf_now + (FCS_DRV_K_N2_TOP * (FCS_DRV_N2_TOP - d->mon[eng].n2));
     }
@@ -210,10 +210,10 @@ void fcs_dt_read_aircraft(fcs_dt_t *d, const hal_t *hal)
  *      FCS_DRV_QTY_MIN_KG..FCS_DRV_QTY_MAX_KG.
  * @trace HLR-FCS-150, HLR-FCS-163
  */
-static bool qty_in_range(const hal_fuel_t *f)
+static azos_bool qty_in_range(const hal_fuel_t *f)
 {
-    bool ok = true;
-    uint8_t k;
+    azos_bool ok = true;
+    azos_u8 k;
     for (k = 0u; k < HAL_FUEL_TANKS; k++) {
         ok = ok && in_range(f->qty[k], FCS_DRV_QTY_MIN_KG, FCS_DRV_QTY_MAX_KG);
     }
@@ -229,7 +229,7 @@ static bool qty_in_range(const hal_fuel_t *f)
  *      FCS_DRV_VIB_MIN..MAX.
  * @trace HLR-FCS-150
  */
-static bool dt_in_range(const hal_drivetrain_t *t)
+static azos_bool dt_in_range(const hal_drivetrain_t *t)
 {
     return in_range(t->mgb_oil_press, FCS_DRV_PRESS_MIN, FCS_DRV_PRESS_MAX) &&
            in_range(t->mgb_oil_temp, FCS_DRV_TEMP_MIN, FCS_DRV_TEMP_MAX) &&
@@ -247,7 +247,7 @@ static bool dt_in_range(const hal_drivetrain_t *t)
  *      its fuel flow lies within FCS_DRV_FF_MIN..FCS_DRV_FF_MAX.
  * @trace HLR-FCS-163
  */
-static bool ff_usable(const fcs_dt_t *d, uint8_t eng)
+static azos_bool ff_usable(const fcs_dt_t *d, azos_u8 eng)
 {
     return d->mon_ok[eng] && in_range(d->mon[eng].fuel_flow, FCS_DRV_FF_MIN, FCS_DRV_FF_MAX);
 }
@@ -272,14 +272,14 @@ static bool ff_usable(const fcs_dt_t *d, uint8_t eng)
  *      Without valid data the count and the window shall restart.
  * @trace HLR-FCS-163, HLR-FCS-165
  */
-static void fuel_state(fcs_dt_t *d, bool qty_ok)
+static void fuel_state(fcs_dt_t *d, azos_bool qty_ok)
 {
     fcs_fuel_state_t *s = &d->st.fuel;
-    bool ff_ok = ff_usable(d, 0u) && ff_usable(d, 1u);
-    float ff = ff_ok ? (d->mon[0].fuel_flow + d->mon[1].fuel_flow) : 0.0f;
+    azos_bool ff_ok = ff_usable(d, 0u) && ff_usable(d, 1u);
+    azos_f32 ff = ff_ok ? (d->mon[0].fuel_flow + d->mon[1].fuel_flow) : 0.0f;
     if (qty_ok) {
-        float q = 0.0f;
-        uint8_t k;
+        azos_f32 q = 0.0f;
+        azos_u8 k;
         for (k = 0u; k < HAL_FUEL_TANKS; k++) {
             q += d->fuel.qty[k];
         }
@@ -303,9 +303,9 @@ static void fuel_state(fcs_dt_t *d, bool qty_ok)
         d->leak_burn += ff * (FCS_DT_HALF / FCS_DRV_S_PER_H);
         d->leak_t += FCS_DT_HALF;
         if (d->leak_t >= FCS_DRV_LEAK_WINDOW_S) {
-            float excess = (d->leak_q0 - d->qty_f) - d->leak_burn;
+            azos_f32 excess = (d->leak_q0 - d->qty_f) - d->leak_burn;
             if ((excess * (FCS_DRV_S_PER_H / d->leak_t)) > FCS_DRV_LEAK_KGH) {
-                if (d->leak_n < UINT8_MAX) {
+                if (d->leak_n < AZOS_U8_MAX) {
                     d->leak_n++;
                 }
             } else {
@@ -356,19 +356,19 @@ static void fuel_state(fcs_dt_t *d, bool qty_ok)
  * @trace HLR-FCS-150, HLR-FCS-151, HLR-FCS-152, HLR-FCS-154, HLR-FCS-155, HLR-FCS-157,
  *        HLR-FCS-158, HLR-FCS-159, HLR-FCS-160, HLR-FCS-162
  */
-static uint16_t eng_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, uint8_t i)
+static azos_u16 eng_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, azos_u8 i)
 {
     const hal_engine_mon_t *m = &d->mon[i];
     const hal_fuel_t *f = &d->fuel;
-    bool range_ok = in_range(m->n2, FCS_DRV_N2_MIN, FCS_DRV_N2_MAX) &&
+    azos_bool range_ok = in_range(m->n2, FCS_DRV_N2_MIN, FCS_DRV_N2_MAX) &&
                     in_range(m->fuel_flow, FCS_DRV_FF_MIN, FCS_DRV_FF_MAX) &&
                     in_range(m->fuel_press, FCS_DRV_PRESS_MIN, FCS_DRV_PRESS_MAX) &&
                     in_range(m->oil_temp, FCS_DRV_TEMP_MIN, FCS_DRV_TEMP_MAX);
-    bool use = d->mon_ok[i] && range_ok;
-    bool run = c->running[i];
-    bool cond[DTE_COUNT];
-    uint16_t det = 0u;
-    uint8_t k;
+    azos_bool use = d->mon_ok[i] && range_ok;
+    azos_bool run = c->running[i];
+    azos_bool cond[DTE_COUNT];
+    azos_u16 det = 0u;
+    azos_u8 k;
 
     cond[DTE_OIL_PRESS] = run && c->eng_ok[i] && (c->n1[i] >= FCS_DRV_N1_MON) &&
                           (c->oil_press[i] < FCS_DRV_ENG_OIL_P_MIN);
@@ -385,9 +385,9 @@ static uint16_t eng_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, uint8_t i)
     cond[DTE_LOW_LEVEL] = d->fuel_ok && f->low_level[i];
     cond[DTE_SENS_INVALID] = !d->mon_ok[i];
     cond[DTE_SENS_RANGE] = d->mon_ok[i] && !range_ok;
-    for (k = 0u; k < (uint8_t)DTE_COUNT; k++) {
+    for (k = 0u; k < (azos_u8)DTE_COUNT; k++) {
         if (persist(&d->eng_cnt[i][k], cond[k], k_eng_persist[k])) {
-            det = (uint16_t)(det | bit(k));
+            det = (azos_u16)(det | bit(k));
         }
     }
     return det;
@@ -412,14 +412,14 @@ static uint16_t eng_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, uint8_t i)
  *      and set its bit DTS_* in the result.
  * @trace HLR-FCS-150, HLR-FCS-152, HLR-FCS-153, HLR-FCS-161, HLR-FCS-162, HLR-FCS-165
  */
-static uint16_t sys_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, bool qty_ok)
+static azos_u16 sys_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, azos_bool qty_ok)
 {
     const hal_drivetrain_t *t = &d->dt;
-    bool range_ok = dt_in_range(t);
-    bool use = d->dt_ok && range_ok;
-    bool cond[DTS_COUNT];
-    uint16_t det = 0u;
-    uint8_t k;
+    azos_bool range_ok = dt_in_range(t);
+    azos_bool use = d->dt_ok && range_ok;
+    azos_bool cond[DTS_COUNT];
+    azos_u16 det = 0u;
+    azos_u8 k;
 
     cond[DTS_MGB_OIL_PRESS] = use && c->nr_ok && (c->nr > FCS_DRV_NR_DRIVEN) &&
                               (t->mgb_oil_press < FCS_DRV_MGB_OIL_P_MIN);
@@ -436,9 +436,9 @@ static uint16_t sys_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, bool qty_ok)
     cond[DTS_DT_SENS_RANGE] = d->dt_ok && !range_ok;
     cond[DTS_FUEL_SENS_INVALID] = !d->fuel_ok;
     cond[DTS_FUEL_SENS_RANGE] = d->fuel_ok && !qty_ok;
-    for (k = 0u; k < (uint8_t)DTS_COUNT; k++) {
+    for (k = 0u; k < (azos_u8)DTS_COUNT; k++) {
         if (persist(&d->sys_cnt[k], cond[k], k_sys_persist[k])) {
-            det = (uint16_t)(det | bit(k));
+            det = (azos_u16)(det | bit(k));
         }
     }
     return det;
@@ -454,16 +454,16 @@ static uint16_t sys_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, bool qty_ok)
  */
 void fcs_dt_evaluate(fcs_dt_t *d, const fcs_dt_ctx_t *c)
 {
-    bool qty_ok = d->fuel_ok && qty_in_range(&d->fuel);
-    uint8_t i;
+    azos_bool qty_ok = d->fuel_ok && qty_in_range(&d->fuel);
+    azos_u8 i;
     fuel_state(d, qty_ok);
     d->st.sys = sys_monitors(d, c, qty_ok);
     for (i = 0u; i < HAL_ENGINES; i++) {
         d->st.eng[i] = eng_monitors(d, c, i);
     }
-    d->st.fuel.low = ((d->st.sys & bit((uint8_t)DTS_FUEL_LOW)) != 0u) ||
-                     ((d->st.eng[0] & bit((uint8_t)DTE_LOW_LEVEL)) != 0u) ||
-                     ((d->st.eng[1] & bit((uint8_t)DTE_LOW_LEVEL)) != 0u);
+    d->st.fuel.low = ((d->st.sys & bit((azos_u8)DTS_FUEL_LOW)) != 0u) ||
+                     ((d->st.eng[0] & bit((azos_u8)DTE_LOW_LEVEL)) != 0u) ||
+                     ((d->st.eng[1] & bit((azos_u8)DTE_LOW_LEVEL)) != 0u);
 }
 
 /**
@@ -474,15 +474,15 @@ void fcs_dt_evaluate(fcs_dt_t *d, const fcs_dt_ctx_t *c)
  *      pump and low-level discretes, the detections and the fuel state.
  * @trace HLR-FCS-167
  */
-void fcs_dt_telemetry(const fcs_dt_t *d, const float oil_press[HAL_ENGINES], fcs_dt_tlm_t *t)
+void fcs_dt_telemetry(const fcs_dt_t *d, const azos_f32 oil_press[HAL_ENGINES], fcs_dt_tlm_t *t)
 {
-    static const uint16_t k_chip[HAL_ENGINES] = { DTD_CHIP_ENG1, DTD_CHIP_ENG2 };
-    static const uint16_t k_bypass[HAL_ENGINES] = { DTD_BYPASS1, DTD_BYPASS2 };
-    static const uint16_t k_boost[HAL_ENGINES] = { DTD_BOOST1, DTD_BOOST2 };
-    static const uint16_t k_xfer[HAL_ENGINES] = { DTD_XFER1, DTD_XFER2 };
-    static const uint16_t k_low[HAL_ENGINES] = { DTD_LOW1, DTD_LOW2 };
-    uint16_t disc = 0u;
-    uint8_t i;
+    static const azos_u16 k_chip[HAL_ENGINES] = { DTD_CHIP_ENG1, DTD_CHIP_ENG2 };
+    static const azos_u16 k_bypass[HAL_ENGINES] = { DTD_BYPASS1, DTD_BYPASS2 };
+    static const azos_u16 k_boost[HAL_ENGINES] = { DTD_BOOST1, DTD_BOOST2 };
+    static const azos_u16 k_xfer[HAL_ENGINES] = { DTD_XFER1, DTD_XFER2 };
+    static const azos_u16 k_low[HAL_ENGINES] = { DTD_LOW1, DTD_LOW2 };
+    azos_u16 disc = 0u;
+    azos_u8 i;
     (void)memset(t, 0, sizeof(*t));
     for (i = 0u; i < HAL_ENGINES; i++) {
         const hal_engine_mon_t *m = &d->mon[i];
@@ -491,12 +491,12 @@ void fcs_dt_telemetry(const fcs_dt_t *d, const float oil_press[HAL_ENGINES], fcs
         t->fuel_press[i] = m->fuel_press;
         t->oil_temp[i] = m->oil_temp;
         t->oil_press[i] = oil_press[i];
-        disc = (uint16_t)(disc | (m->chip ? k_chip[i] : 0u) | (m->filter_bypass ? k_bypass[i] : 0u) |
+        disc = (azos_u16)(disc | (m->chip ? k_chip[i] : 0u) | (m->filter_bypass ? k_bypass[i] : 0u) |
                           (d->fuel.boost_press[i] ? k_boost[i] : 0u) | (d->fuel.xfer_press[i] ? k_xfer[i] : 0u) |
                           (d->fuel.low_level[i] ? k_low[i] : 0u));
     }
-    disc = (uint16_t)(disc | (d->dt.mgb_chip ? (uint16_t)DTD_CHIP_MGB : 0u) |
-                      (d->dt.tgb_chip ? (uint16_t)DTD_CHIP_TGB : 0u));
+    disc = (azos_u16)(disc | (d->dt.mgb_chip ? (azos_u16)DTD_CHIP_MGB : 0u) |
+                      (d->dt.tgb_chip ? (azos_u16)DTD_CHIP_TGB : 0u));
     t->mgb_press = d->dt.mgb_oil_press;
     t->mgb_temp = d->dt.mgb_oil_temp;
     t->tgb_temp = d->dt.tgb_oil_temp;
@@ -522,14 +522,14 @@ void fcs_dt_telemetry(const fcs_dt_t *d, const float oil_press[HAL_ENGINES], fcs
  */
 void fcs_dt_report_faults(fcs_p2_t *p2, const fcs_dt_status_t *s)
 {
-    uint8_t i;
-    uint8_t k;
+    azos_u8 i;
+    azos_u8 k;
     for (i = 0u; i < HAL_ENGINES; i++) {
-        for (k = 0u; k < (uint8_t)DTE_COUNT; k++) {
+        for (k = 0u; k < (azos_u8)DTE_COUNT; k++) {
             fcs_fault_set(p2, k_eng_fault[k], i, (s->eng[i] & bit(k)) != 0u);
         }
     }
-    for (k = 0u; k < (uint8_t)DTS_COUNT; k++) {
+    for (k = 0u; k < (azos_u8)DTS_COUNT; k++) {
         fcs_fault_set(p2, k_sys_fault[k], 0u, (s->sys & bit(k)) != 0u);
     }
 }
@@ -549,7 +549,7 @@ void fcs_dt_report_faults(fcs_p2_t *p2, const fcs_dt_status_t *s)
  *        HLR-FCS-158, HLR-FCS-159, HLR-FCS-160, HLR-FCS-161, HLR-FCS-162, HLR-FCS-164,
  *        HLR-FCS-165
  */
-void fcs_dt_cas(const fcs_dt_status_t *s, bool ok, bool cond[CAS_COUNT])
+void fcs_dt_cas(const fcs_dt_status_t *s, azos_bool ok, azos_bool cond[CAS_COUNT])
 {
     static const fcs_cas_t k_oil_p[HAL_ENGINES] = { CAS_ENG1_OIL_PRESS, CAS_ENG2_OIL_PRESS };
     static const fcs_cas_t k_oil_t[HAL_ENGINES] = { CAS_ENG1_OIL_TEMP, CAS_ENG2_OIL_TEMP };
@@ -558,35 +558,35 @@ void fcs_dt_cas(const fcs_dt_status_t *s, bool ok, bool cond[CAS_COUNT])
     static const fcs_cas_t k_fuel_p[HAL_ENGINES] = { CAS_FUEL1_PRESS, CAS_FUEL2_PRESS };
     static const fcs_cas_t k_filter[HAL_ENGINES] = { CAS_FUEL1_FILTER, CAS_FUEL2_FILTER };
     static const fcs_cas_t k_pump[HAL_ENGINES] = { CAS_FUEL1_PUMP, CAS_FUEL2_PUMP };
-    uint8_t i;
+    azos_u8 i;
     if (ok) {
         for (i = 0u; i < HAL_ENGINES; i++) {
-            uint16_t e = s->eng[i];
-            cond[k_oil_p[i]] = (e & bit((uint8_t)DTE_OIL_PRESS)) != 0u;
-            cond[k_oil_t[i]] = (e & bit((uint8_t)DTE_OIL_TEMP)) != 0u;
-            cond[k_chip[i]] = (e & bit((uint8_t)DTE_CHIP)) != 0u;
-            cond[k_ovspd[i]] = (e & (uint16_t)(bit((uint8_t)DTE_N2_HIGH) | bit((uint8_t)DTE_OSP_TRIP))) != 0u;
-            cond[k_fuel_p[i]] = (e & bit((uint8_t)DTE_FUEL_PRESS)) != 0u;
-            cond[k_filter[i]] = (e & bit((uint8_t)DTE_FUEL_FILTER)) != 0u;
-            cond[k_pump[i]] = (e & bit((uint8_t)DTE_FUEL_PUMP)) != 0u;
-            if ((e & bit((uint8_t)DTE_XFER_PUMP)) != 0u) {
+            azos_u16 e = s->eng[i];
+            cond[k_oil_p[i]] = (e & bit((azos_u8)DTE_OIL_PRESS)) != 0u;
+            cond[k_oil_t[i]] = (e & bit((azos_u8)DTE_OIL_TEMP)) != 0u;
+            cond[k_chip[i]] = (e & bit((azos_u8)DTE_CHIP)) != 0u;
+            cond[k_ovspd[i]] = (e & (azos_u16)(bit((azos_u8)DTE_N2_HIGH) | bit((azos_u8)DTE_OSP_TRIP))) != 0u;
+            cond[k_fuel_p[i]] = (e & bit((azos_u8)DTE_FUEL_PRESS)) != 0u;
+            cond[k_filter[i]] = (e & bit((azos_u8)DTE_FUEL_FILTER)) != 0u;
+            cond[k_pump[i]] = (e & bit((azos_u8)DTE_FUEL_PUMP)) != 0u;
+            if ((e & bit((azos_u8)DTE_XFER_PUMP)) != 0u) {
                 cond[CAS_XFER_PUMP] = true;
             }
-            if ((e & (uint16_t)(bit((uint8_t)DTE_SENS_INVALID) | bit((uint8_t)DTE_SENS_RANGE))) != 0u) {
+            if ((e & (azos_u16)(bit((azos_u8)DTE_SENS_INVALID) | bit((azos_u8)DTE_SENS_RANGE))) != 0u) {
                 cond[CAS_SENSOR_DEGRADED] = true;
             }
         }
-        cond[CAS_MGB_OIL_PRESS] = (s->sys & bit((uint8_t)DTS_MGB_OIL_PRESS)) != 0u;
-        cond[CAS_MGB_OIL_TEMP] = (s->sys & bit((uint8_t)DTS_MGB_OIL_TEMP)) != 0u;
-        cond[CAS_MGB_CHIP] = (s->sys & bit((uint8_t)DTS_MGB_CHIP)) != 0u;
-        cond[CAS_TGB_CHIP] = (s->sys & bit((uint8_t)DTS_TGB_CHIP)) != 0u;
-        cond[CAS_TGB_OIL_TEMP] = (s->sys & bit((uint8_t)DTS_TGB_OIL_TEMP)) != 0u;
-        cond[CAS_FUEL_LEAK] = (s->sys & bit((uint8_t)DTS_FUEL_LEAK)) != 0u;
-        cond[CAS_VIBRATION] = (s->sys & (uint16_t)(bit((uint8_t)DTS_VIB_1R) | bit((uint8_t)DTS_VIB_NR) |
-                                                   bit((uint8_t)DTS_VIB_TR))) != 0u;
+        cond[CAS_MGB_OIL_PRESS] = (s->sys & bit((azos_u8)DTS_MGB_OIL_PRESS)) != 0u;
+        cond[CAS_MGB_OIL_TEMP] = (s->sys & bit((azos_u8)DTS_MGB_OIL_TEMP)) != 0u;
+        cond[CAS_MGB_CHIP] = (s->sys & bit((azos_u8)DTS_MGB_CHIP)) != 0u;
+        cond[CAS_TGB_CHIP] = (s->sys & bit((azos_u8)DTS_TGB_CHIP)) != 0u;
+        cond[CAS_TGB_OIL_TEMP] = (s->sys & bit((azos_u8)DTS_TGB_OIL_TEMP)) != 0u;
+        cond[CAS_FUEL_LEAK] = (s->sys & bit((azos_u8)DTS_FUEL_LEAK)) != 0u;
+        cond[CAS_VIBRATION] = (s->sys & (azos_u16)(bit((azos_u8)DTS_VIB_1R) | bit((azos_u8)DTS_VIB_NR) |
+                                                   bit((azos_u8)DTS_VIB_TR))) != 0u;
         cond[CAS_FUEL_LOW] = s->fuel.low;
-        if ((s->sys & (uint16_t)(bit((uint8_t)DTS_DT_SENS_INVALID) | bit((uint8_t)DTS_DT_SENS_RANGE) |
-                                 bit((uint8_t)DTS_FUEL_SENS_INVALID) | bit((uint8_t)DTS_FUEL_SENS_RANGE))) != 0u) {
+        if ((s->sys & (azos_u16)(bit((azos_u8)DTS_DT_SENS_INVALID) | bit((azos_u8)DTS_DT_SENS_RANGE) |
+                                 bit((azos_u8)DTS_FUEL_SENS_INVALID) | bit((azos_u8)DTS_FUEL_SENS_RANGE))) != 0u) {
             cond[CAS_SENSOR_DEGRADED] = true;
         }
     }
