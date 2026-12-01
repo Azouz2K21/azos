@@ -10,7 +10,8 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, isNum, D2R, fmt, wrap360, KT_PER_MPS } from './util.js';
-import { ProceduralWorld, rng } from './world/procedural.js';
+import { rng } from './world/procedural.js';
+import { GeoWorld } from './world/geoworld.js';
 
 const CAM_MODES = ['CHASE', 'COCKPIT', 'ORBIT'];
 const TRAIL_MAX = 600; // points
@@ -59,7 +60,8 @@ export class Scene3D {
 
     const host = root.querySelector('#gl-host');
     try {
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      // logarithmic depth: real-world terrain is drawn out to 160 km with a near plane of 0.1 m
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
     } catch (err) {
       this._fail('3D view unavailable: WebGL could not be started.\n' + ((err && err.message) || err) +
         '\n\nTelemetry, PFD and all panels keep working.');
@@ -77,7 +79,7 @@ export class Scene3D {
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 6000);
     this.camera.position.set(0, 8, 30);
     this._buildSkyAndLights();
-    this.world = new ProceduralWorld({ scene: this.scene, renderer: r, camera: this.camera, store });
+    this.world = new GeoWorld({ scene: this.scene, renderer: r, camera: this.camera, store }); // satellite, Google 3D or procedural
     this._buildHeli();
     this._buildTrail();
     this._buildWeather();
@@ -375,7 +377,7 @@ export class Scene3D {
         cam.position.lerp(want, 1 - Math.exp(-dt * 3.0));
         this.lookAt.lerp(target, 1 - Math.exp(-dt * 12));
       }
-      cam.position.y = Math.max(cam.position.y, 0.8);
+      cam.position.y = Math.max(cam.position.y, this._groundAt(cam.position) + 0.8);
       cam.lookAt(this.lookAt);
     } else if (this.mode === 1) {
       const q = this.heli.quaternion;
@@ -388,7 +390,7 @@ export class Scene3D {
         target.x + o.dist * Math.cos(o.el) * Math.sin(o.az),
         target.y + o.dist * Math.sin(o.el),
         target.z + o.dist * Math.cos(o.el) * Math.cos(o.az));
-      cam.position.y = Math.max(cam.position.y, 0.5);
+      cam.position.y = Math.max(cam.position.y, this._groundAt(cam.position) + 0.5);
       cam.lookAt(target);
       this.camInit = true;
     }
@@ -586,11 +588,14 @@ export class Scene3D {
     let y = 0;
     let z = 0;
     let psi = 0;
+    let gnd = 0; // ground height under the aircraft (real-world terrain), m
     if (p) {
       const wow = S.get('sim.wow');
+      gnd = this.world ? this.world.heightAt(p.n, p.e) : 0;
       // sim.alt's reference point is not defined by the ICD: learn it while on the ground so the
       // skids sit on the ground whatever the simulator uses (skids, CG, ...).
-      if (wow >= 0.5 && p.alt > -1 && p.alt < 3) this.groundRef += (p.alt - this.groundRef) * Math.min(1, dt * 3);
+      const above = p.alt - gnd;
+      if (wow >= 0.5 && above > -1 && above < 3) this.groundRef += (above - this.groundRef) * Math.min(1, dt * 3);
       x = p.e;
       y = p.alt - this.groundRef;
       z = -p.n;
@@ -617,13 +622,13 @@ export class Scene3D {
       -clamp(isNum(lat) ? lat * 0.6 : 0, -8, 8) * D2R);
 
     // shadow and drop line
-    const hgt = Math.max(0, y);
-    this.shadow.position.set(x, 0.05, z);
+    const hgt = Math.max(0, y - gnd);
+    this.shadow.position.set(x, gnd + 0.05, z);
     this.shadow.rotation.y = -psi * D2R;
     const sc = 1 + hgt * 0.01;
     this.shadow.scale.set(1.6 * sc, 4.2 * sc, 1);
     this.shadow.material.opacity = clamp(0.42 - hgt * 0.003, 0.08, 0.42);
-    this.dropLine.position.set(x, 0, z);
+    this.dropLine.position.set(x, gnd, z);
     this.dropLine.scale.set(1, Math.max(0.01, hgt), 1);
     this.dropLine.visible = hgt > 1.5;
 
@@ -631,6 +636,11 @@ export class Scene3D {
     if (this.world) this.world.update(this.camera, dt);
     this._rainStep(Math.min(dt, 0.1));
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Ground height under a scene position (three.x = east, three.z = -north), m. */
+  _groundAt(v) {
+    return this.world ? this.world.heightAt(-v.z, v.x) : 0;
   }
 
   _hud(p) {

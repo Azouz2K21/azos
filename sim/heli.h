@@ -16,6 +16,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "terrain.h"
+
 #define HELI_ACTS 4
 #define HELI_ENGINES 2
 
@@ -51,6 +53,10 @@ typedef struct {
     double delta;                /**< Static pressure / ISA sea level (0 = 1). */
     double theta;                /**< Temperature / ISA sea level (0 = 1). */
     bool tr_drive_fail;          /**< Fault: tail rotor drive shaft failed (no tail rotor thrust). */
+    double mass;                 /**< Aircraft mass, kg (0 = the reference 2700 kg); fuel burn. */
+    bool drive_lost[HELI_ENGINES]; /**< Engine power not reaching the rotor (freewheel slipping,
+                                        main gearbox failed); its torque reads zero. */
+    const terrain_t *terrain;    /**< Ground heights about the origin; NULL: flat ground at height 0. */
 } heli_in_t;
 
 /** Model state and outputs. */
@@ -68,6 +74,8 @@ typedef struct {
     heli_engine_t eng[HELI_ENGINES]; /**< Engines. */
     double gust[3];              /**< Turbulence, m/s NED. */
     uint32_t rng;                /**< Random state. */
+    double skid_anchor[4][3];    /**< On terrain: where each skid sticks (static friction), NED m. */
+    bool skid_stuck[4];          /**< On terrain: skid_anchor is valid (skid in contact). */
     /* Outputs */
     double wind[3];              /**< Total wind NED, m/s. */
     double acc[3];               /**< Specific force, body, m/s^2. */

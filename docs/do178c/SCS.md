@@ -41,17 +41,28 @@ text search over the airborne sources (no qualified tool).
 | 4 | No `<stdio.h>`, `<stdlib.h>`, variadic functions, `union`, `#pragma` | yes | script |
 | 5 | One `return` per function, at the end | yes, except `azos_port_host_clock_us`, which has one `return` per platform branch of `#if` | script |
 | 6 | Every `if` / `else` / loop body in braces | yes | script |
-| 7 | Every `switch` has a `default` | yes (8 of 8) | script |
+| 7 | Every `switch` has a `default` | yes (11 of 11) | script |
 | 8 | An `if ... else if` chain ends with `else` (an empty `else` carries a comment) | yes, with one deviation (D1) | script |
-| 9 | Integer types from `<stdint.h>`; `bool` from `<stdbool.h>`; unsigned constants with `u` | yes, with one deviation (D2) | script, review |
+| 9 | Kernel and ports: only the project types of `azos_types.h` (`azos_u8` to `azos_f64`, `azos_bool`, `azos_char`, `azos_size`), mapped by the port's `azos_port_types.h` and checked by static assertions (HLR-AZOS-054). HAL and flight software: integer types from `<stdint.h>`, `bool` from `<stdbool.h>`. Unsigned constants with `u` | yes, with one deviation (D2) | compiler (static assertions), script, review |
 | 10 | Ignored function results are cast to `(void)` | yes for the library and HAL calls sampled | review (sample) |
 | 11 | No floating-point equality tests | deviation (D3) | script |
-| 12 | Function-like macros only for constants evaluated at compile time | yes (D4) | script |
+| 12 | Function-like macros only for constants evaluated at compile time | yes, with deviations D4 and D7 | script |
 | 13 | `volatile` only for data shared with the tick interrupt and to stop the compiler folding BIT computations | yes (`azos.h`, `fcs_bit.c`) | script |
 | 14 | Object-like macros for named constants; conditional compilation only for include guards, `extern "C"` guards, build-time limits (`azos_limits.h`) and the host port's platform selection | yes | script |
 | 15 | File-local functions and data are `static`; external functions are declared in a header | yes (enforced by `-Wmissing-prototypes`) | compiler |
-| 16 | Every function has a Doxygen block with `@llr` and `@trace` (SDS-standards.md) | yes (213 functions found, all with LLRs) | `tools/trace.py`, script |
+| 16 | Every function has a Doxygen block with `@llr` and `@trace` (SDS-standards.md) | yes (317 functions found, all with LLRs) | `tools/trace.py`, script |
 | 17 | Partition code touches only its own partition data (`p0` to `p3`) | not checked mechanically | review |
+| 18 | TYPES: no built-in C type (`int`, `unsigned`, `char`, `float`, `double`, `bool`, `size_t`, `uint8_t`, ...) outside the central types header `azos_types.h` and each port's type mapping, so that a new processor changes one file (MISRA C:2012 Dir 4.6). Supersedes rule 9 once the types header exists | no: 1561 findings in the baseline | `tools/check_rules.py` (ratchet) |
+| 19 | MAGIC: no numeric constant other than `0` and `1` in code; every other value is a named parameter in a parameter header or table (`*_params.h`, `*_params.c`, `azos_limits.h`), with its unit and source. Catalogues (`*_faults.h`, `*_files.h`) and data-only lookup tables (`*_tables.c`) are definition places too. Also applied to the simulator | no: 1925 findings in the baseline (1160 in `sim/`) | `tools/check_rules.py` (ratchet) |
+| 20 | FAULT: every failure path reports a fault before it returns or records an error status (`AZOS_E_*` except `AZOS_E_EMPTY`, `HAL_E_*`): a call to the health monitor, the fault log or `fcs_fault_set` in the same block. Each detection point has its own fault code | no: 39 findings in the baseline | `tools/check_rules.py` (ratchet) |
+
+Rules 18 to 20 are checked by `tools/check_rules.py` in CI (`make rules`). The existing code does
+not meet them yet, so the check is a ratchet: `tools/rules_baseline.json` holds the number of
+findings per rule and file, and the check fails when a count grows or a new file has findings.
+When a change removes findings, `python tools/check_rules.py --update-baseline` records the lower
+counts. A single line can be waived with a comment naming the rule and the reason, for example
+`/* rules: allow MAGIC -- byte 2 of the ARINC 429 word, ICD table 4 */`; waivers are reviewed.
+`--list RULE [path]` prints every finding with its line.
 
 ## 4 Known deviations
 
@@ -59,10 +70,11 @@ text search over the airborne sources (no qualified tool).
 |---|---|---|---|
 | D1 | `apps/fcs/src/fcs_engine.c`, `transitions()`, state `ENG_OFF` | `if ... else if` without a final `else` | to be fixed (problem report) |
 | D2 | `apps/fcs/lanes/claw_c.c` | plain `int` for `law_prev`, `ground_prev` and a local | to be replaced by fixed-width types |
-| D3 | `apps/fcs/src/fcs_guidance.c` (`low_speed`, `forward`, `yaw`); `apps/fcs/src/fcs_bit.c` (`cpu_test`) | `==` / `!=` with a `float` | guidance compares with the exact `0.0f` returned by `fcs_deadband` for a centred inceptor; the processor test checks exact results that are exactly representable. Accepted, to be confirmed by review |
+| D3 | `apps/fcs/src/fcs_guidance.c` (`low_speed`, `forward`, `yaw`); `apps/fcs/src/fcs_bit.c` (`cpu_test`); `kernel/src/azos_cbit.c` (`cpu_check`) | `==` / `!=` with a `float` or `double` | guidance compares with the exact `0.0f` returned by `fcs_deadband` for a centred inceptor; the processor tests check exact results that are exactly representable (including denormals, infinity and the NaN test `x != x`). Accepted, to be confirmed by review |
 | D4 | `apps/fcs/lanes/claw_b.c` | macro `Q(x)` converts a constant to Q16.16 using `double` arithmetic | evaluated by the compiler for constant arguments only; no `double` at run time |
 | D5 | `ports/host`, `hal/sitl`, `apps/fcs` | casts from `void *` to an object pointer (process, hook, port and HAL context arguments) | needed by the generic `void *ctx` and `void *arg` interfaces; to be reviewed case by case |
 | D6 | airborne code | C library functions `memset`, `memcpy`, `strcmp`, `strlen`, `sinf`, `cosf`, `tanf`, `sqrtf`, `atan2f`, `fmodf` | library code is not verified (PSAC.md section 4) |
+| D7 | `kernel/include/azos/azos.h`, `azos_faults.h`, `azos_files.h`, `azos_types.h`, `kernel/src/azos_internal.h` | function-like macros that are not compile-time constants: `AZOS_SITE`, `AZOS_FAULT`, `AZOS_HM_REPORT`, `AZOS_HM_RAISE` (they capture `__LINE__`, `__func__` and the file ID at the place of the call, which a function cannot), `AZOS_PROC_BIT`, the X-macro catalogues `AZOS_KERNEL_FAULTS` and `AZOS_FILE_TABLE` with their expanders, and `AZOS_STATIC_ASSERT` | each argument is used once and parenthesised; the catalogues keep each code, name and file in one place (HLR-AZOS-059). Accepted, to be confirmed by review |
 
 ## 5 Style
 

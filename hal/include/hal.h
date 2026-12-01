@@ -43,6 +43,8 @@ extern "C" {
 #define HAL_BUS_MAX 1024u
 /** Largest maintenance-port message, in bytes. */
 #define HAL_MAINT_MAX 96u
+/** Number of fuel tanks: the main tank and one supply tank per engine (HAL_TANK_*). */
+#define HAL_FUEL_TANKS 3u
 
 /** Actuator indices. */
 enum {
@@ -50,6 +52,13 @@ enum {
     HAL_ACT_LEFT = 1,  /**< Swashplate left servo. */
     HAL_ACT_RIGHT = 2, /**< Swashplate right servo. */
     HAL_ACT_TAIL = 3   /**< Tail-rotor pitch servo. */
+};
+
+/** Fuel tank indices of hal_fuel_t::qty. Supply tank 1 feeds engine 1, supply tank 2 engine 2. */
+enum {
+    HAL_TANK_MAIN = 0,    /**< Main tank: transfer pumps feed the supply tanks from it. */
+    HAL_TANK_SUPPLY1 = 1, /**< Supply tank of engine 1. */
+    HAL_TANK_SUPPLY2 = 2  /**< Supply tank of engine 2. */
 };
 
 /** Engine control switch positions. */
@@ -132,6 +141,40 @@ typedef struct {
     float torque;    /**< Output torque, percent of maximum continuous. */
     float oil_press; /**< Oil pressure, bar. */
 } hal_engine_sens_t;
+
+/**
+ * Engine monitoring sensors (power turbine, fuel feed and oil), one set per engine. Read by
+ * each lane for monitoring only; not exchanged on the cross-channel data link.
+ */
+typedef struct {
+    float n2;            /**< Power-turbine speed, percent of nominal (100 % drives the rotor at 100 %). */
+    float fuel_flow;     /**< Fuel mass flow to the engine (flowmeter), kg/h. */
+    float fuel_press;    /**< Fuel pressure at the engine inlet, downstream of the filter, bar gauge. */
+    float oil_temp;      /**< Engine oil temperature, deg C. */
+    bool chip;           /**< Engine magnetic chip detector bridged by debris. */
+    bool filter_bypass;  /**< Fuel filter impending-bypass switch (differential pressure high). */
+} hal_engine_mon_t;
+
+/** Transmission sensors: gearbox oil systems, chip detectors, torque and vibration. */
+typedef struct {
+    float mgb_oil_press;  /**< Main gearbox oil pressure, bar gauge. */
+    float mgb_oil_temp;   /**< Main gearbox oil temperature, deg C. */
+    float tgb_oil_temp;   /**< Tail gearbox oil temperature, deg C. */
+    float mgb_torque;     /**< Main gearbox input torque, percent of the twin-engine limit. */
+    float vib_1r;         /**< Main rotor once-per-revolution vibration (cabin vertical), in/s. */
+    float vib_nr;         /**< Main rotor blade-passage (4 per revolution) vibration, in/s. */
+    float vib_tr_shaft;   /**< Tail drive shaft hanger-bearing vibration, in/s. */
+    bool mgb_chip;        /**< Main gearbox chip detector bridged. */
+    bool tgb_chip;        /**< Tail gearbox chip detector bridged. */
+} hal_drivetrain_t;
+
+/** Fuel system sensors. */
+typedef struct {
+    float qty[HAL_FUEL_TANKS];      /**< Fuel mass per tank (HAL_TANK_*), capacitance probes, kg. */
+    bool low_level[HAL_ENGINES];    /**< Supply-tank low-level switch: fuel below the switch. */
+    bool boost_press[HAL_ENGINES];  /**< Supply-tank boost pump pressure switch: pump delivering. */
+    bool xfer_press[HAL_ENGINES];   /**< Transfer pump pressure switch: pump delivering. */
+} hal_fuel_t;
 
 /* ---- Actuator bus: one Motor Control Electronics (MCE) channel per lane in each actuator ---- */
 
@@ -264,6 +307,37 @@ typedef struct {
     uint8_t aural;        /**< Aural alert to sound: crew-alert message number + 1, 0 for none. */
 } hal_annunc_t;
 
+/** Conditions that drive the inceptor shaker (hal_inceptor_cue_t::shaker_src bits). */
+enum {
+    HAL_CUE_SRC_BANK = 1u << 0,                    /**< Bank angle at the envelope limit. */
+    HAL_CUE_SRC_PITCH = 1u << 1,                   /**< Pitch attitude at the envelope limit. */
+    HAL_CUE_SRC_SPEED = HAL_CUE_SRC_PITCH << 1u,   /**< Airspeed at the never-exceed speed. */
+    HAL_CUE_SRC_NR_LOW = HAL_CUE_SRC_SPEED << 1u,  /**< Rotor speed low. */
+    HAL_CUE_SRC_VRS = HAL_CUE_SRC_NR_LOW << 1u     /**< Vortex-ring state risk. */
+};
+
+/** Engine limit that places the collective soft stop (hal_inceptor_cue_t::stop_src). */
+enum {
+    HAL_CUE_STOP_NONE = 0, /**< No soft stop (no engine delivers power, or on the ground). */
+    HAL_CUE_STOP_TORQUE,   /**< Torque limit. */
+    HAL_CUE_STOP_TOT,      /**< Turbine outlet temperature limit. */
+    HAL_CUE_STOP_N1        /**< Gas-generator speed limit. */
+};
+
+/**
+ * Tactile cues for active (force-feel) inceptors. Lever positions use the collective lever
+ * scale 0..1 of hal_inceptors_t.
+ */
+typedef struct {
+    float coll_stop;    /**< Lever position of the power-limit soft stop, 0..1 (1: no stop). */ /* rules: allow TYPES -- until azos_types.h */
+    float coll_detent;  /**< Lever position of the detent, 0..1; negative: no detent. */ /* rules: allow TYPES -- until azos_types.h */
+    float shaker;       /**< Cyclic and pedal shaker level, 0..1. */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t shaker_src; /**< HAL_CUE_SRC_* bits of the conditions driving the shaker. */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t stop_src;   /**< HAL_CUE_STOP_* limit that places the soft stop. */ /* rules: allow TYPES -- until azos_types.h */
+    bool oei;           /**< The soft stop is at the one-engine-inoperative limits. */ /* rules: allow TYPES -- until azos_types.h */
+    bool valid;         /**< Cues computed from valid data; false: inceptor feel at rest. */ /* rules: allow TYPES -- until azos_types.h */
+} hal_inceptor_cue_t;
+
 /** Operations a platform provides. Each returns HAL_OK when the data are valid. */
 typedef struct {
     uint8_t (*lane_id)(void *ctx);                                         /**< Lane strapping, 0..2. */
@@ -294,6 +368,14 @@ typedef struct {
     hal_status_t (*bit_io)(void *ctx);                                     /**< Analog and discrete wrap-around test. */
     /** Drive the crew annunciators (master lamps and aural alert generator). */
     hal_status_t (*annunc_write)(void *ctx, const hal_annunc_t *a);
+    /** Read an engine's monitoring sensors (N2, fuel flow and pressure, oil temperature, chip). */
+    hal_status_t (*engine_mon_read)(void *ctx, uint8_t eng, hal_engine_mon_t *out);
+    /** Read the transmission sensors. */
+    hal_status_t (*drivetrain_read)(void *ctx, hal_drivetrain_t *out);
+    /** Read the fuel system sensors. */
+    hal_status_t (*fuel_read)(void *ctx, hal_fuel_t *out);
+    /** Drive the active-inceptor tactile cues (collective soft stop and detent, shaker). */
+    hal_status_t (*inceptor_cue_write)(void *ctx, const hal_inceptor_cue_t *cue);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */

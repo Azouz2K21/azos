@@ -457,11 +457,11 @@ static void check_wrap(fcs_lane_t *l)
  * @brief Publish P0 data to the other partitions.
  *
  * @llr LLR-FCS-OUT-005 The output process shall write the engine-control input, the FCS status
- *      for fault management (including the latched sensor and input failures) and the P0
- *      telemetry to their sampling ports every frame.
+ *      for fault management (including the latched sensor and input failures and the tactile
+ *      cue faults) and the P0 telemetry to their sampling ports every frame.
  * @llr LLR-FCS-OUT-601 The FCS status and the P0 telemetry shall carry the actuator view of
  *      fcs_act_pack_view.
- * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-184
+ * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-184, HLR-FCS-197
  */
 static void publish(fcs_lane_t *l)
 {
@@ -517,6 +517,7 @@ static void publish(fcs_lane_t *l)
         s.act_pos[i] = p0->v.act_pos[i];
     }
     s.lvdt_ok = p0->v.ok[SG_LVDT];
+    s.cue_fault = p0->cue.fault;
     s.hyd[0] = p0->v.hyd[0];
     s.hyd[1] = p0->v.hyd[1];
     s.bus_volts = p0->v.bus_volts;
@@ -641,14 +642,14 @@ static void equalize_guidance(fcs_lane_t *l, const bool use[HAL_LANES])
  *      vote the commands, monitor the lanes, decide the engagement and then write the HAL
  *      servo command: the voted command when engaged (the rigging command when rigging is
  *      active), with the engage relay closed only when engaged, and the auxiliary pump as
- *      requested by P2.
+ *      requested by P2, and then drive the tactile cues (LLR-FCS-CUE-024).
  * @llr LLR-FCS-OUT-007 After an accepted vote, this lane's control law shall be equalised to
  *      the value vote of the integrators of the lanes that took part.
  * @llr LLR-FCS-OUT-602 Before the servo command is written, the actuator-bus commands shall be
  *      built by fcs_act_output (engagement, P2 commands, CCDL messages, hydraulic pressures),
  *      and the command the wrap-around monitor reads back shall be each actuator's actuator-bus
  *      position command.
- * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-018, HLR-FCS-082, HLR-FCS-170, HLR-FCS-185
+ * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-018, HLR-FCS-082, HLR-FCS-170, HLR-FCS-185, HLR-FCS-195
  */
 void fcs_proc_output(void *arg)
 {
@@ -681,6 +682,7 @@ void fcs_proc_output(void *arg)
         p0->last_cmd[a] = cmd.mce[a].pos; /* the wrap-around reads back the actuator-bus command */
     }
     (void)l->hal->ops->act_write(l->hal->ctx, &cmd);
+    fcs_cue_output(l, use);
 
     {
         float integ[4];

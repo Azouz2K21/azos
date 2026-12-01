@@ -187,6 +187,9 @@ static const char *fault_name(uint8_t code)
     case FLT_LAW_DEGRADED: n = "LAW DEGRADED"; break;
     case FLT_LAW_DIRECT: n = "LAW DIRECT"; break;
     case FLT_IBIT_FAIL: n = "IBIT FAIL"; break;
+    case FLT_CUE_WRITE: n = "INCEPTOR CUE OUTPUT"; break;
+    case FLT_CUE_ENG_DATA: n = "CUE ENGINE DATA"; break;
+    case FLT_CUE_NAV_DATA: n = "CUE NAV DATA"; break;
     case FLT_MCE_CMD_TIMEOUT: n = "MCE CMD TIMEOUT"; break;
     case FLT_MCE_CMD_INVALID: n = "MCE CMD INVALID"; break;
     case FLT_MCE_LVDT: n = "MCE LVDT"; break;
@@ -466,7 +469,9 @@ static bool interlocks(const fcs_p2_t *p2)
  *      leaves the ground or the rotor turns; leaving it shall end rigging.
  * @llr LLR-FCS-MNT-012 One maintenance request per frame shall be taken from the request queue
  *      and executed.
- * @trace HLR-FCS-080, HLR-FCS-082
+ * @llr LLR-FCS-MNT-401 Every frame, the maintenance logic shall request the AZOS module
+ *      schedule MAINT while maintenance mode is active and FLIGHT otherwise.
+ * @trace HLR-FCS-080, HLR-FCS-082, HLR-AZOS-031
  */
 void fcs_maint_step(fcs_lane_t *l)
 {
@@ -488,6 +493,7 @@ void fcs_maint_step(fcs_lane_t *l)
     } else {
         /* stays in maintenance */
     }
+    (void)azos_schedule_set(l->os, p2->maint ? (uint8_t)SCHED_MAINT : (uint8_t)SCHED_FLIGHT);
     if (azos_queuing_receive(l->os, PORT_MAINT_REQ, &m, (uint16_t)sizeof(m), &len) == AZOS_OK) {
         m.text[sizeof(m.text) - 1u] = '\0';
         fcs_maint_command(l, m.text);

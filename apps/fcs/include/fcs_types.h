@@ -20,6 +20,7 @@
 #include <stdint.h>
 
 #include "azos/azos_limits.h"
+#include "fcs_dt_types.h"
 #include "hal.h"
 
 /** FCS software part number and version. */
@@ -145,6 +146,11 @@ typedef enum {
     CAS_GNSS_FAIL, CAS_RADALT_FAIL, CAS_AIR_FAIL, CAS_SENSOR_DEGRADED, CAS_MAINT_MODE, CAS_IBIT,
     CAS_ENG1_START, CAS_ENG2_START, CAS_AP_DISC, CAS_FCC_FAULT_LOGGED, CAS_ENG1_RELIGHT,
     CAS_ENG2_RELIGHT,
+    /* Drive train, engine oil and fuel (fcs_drivetrain.c) */
+    CAS_ENG1_OIL_PRESS, CAS_ENG2_OIL_PRESS, CAS_MGB_OIL_PRESS, CAS_MGB_OIL_TEMP, CAS_ENG1_OVSPD,
+    CAS_ENG2_OVSPD, CAS_ENG1_OIL_TEMP, CAS_ENG2_OIL_TEMP, CAS_ENG1_CHIP, CAS_ENG2_CHIP, CAS_MGB_CHIP,
+    CAS_TGB_CHIP, CAS_TGB_OIL_TEMP, CAS_FUEL_LOW, CAS_FUEL1_PRESS, CAS_FUEL2_PRESS, CAS_FUEL1_FILTER,
+    CAS_FUEL2_FILTER, CAS_FUEL1_PUMP, CAS_FUEL2_PUMP, CAS_XFER_PUMP, CAS_FUEL_LEAK, CAS_VIBRATION,
     CAS_ACT_FWD_FAIL, CAS_ACT_LEFT_FAIL, CAS_ACT_RIGHT_FAIL, CAS_ACT_TAIL_FAIL, /* by HAL_ACT_* */
     CAS_ACT_FWD_DEG, CAS_ACT_LEFT_DEG, CAS_ACT_RIGHT_DEG, CAS_ACT_TAIL_DEG,     /* by HAL_ACT_* */
     CAS_COUNT
@@ -172,6 +178,9 @@ typedef enum {
     FLT_NR_LOW = 70, FLT_NR_HIGH = 71,
     FLT_LAW_DEGRADED = 80, FLT_LAW_DIRECT = 81,
     FLT_IBIT_FAIL = 90,       /**< detail: step */
+    FLT_CUE_WRITE,            /**< (91) Inceptor cue output rejected by the HAL; detail: lane */
+    FLT_CUE_ENG_DATA,         /**< (92) Collective soft stop without valid engine data; detail: lane */
+    FLT_CUE_NAV_DATA,         /**< (93) Envelope shaker without valid attitude; detail: lane */
     /* Actuators and their MCE channels (fcs_act.c, fcs_act_health.c); channel detail: actuator * 16 + lane */
     FLT_MCE_CMD_TIMEOUT = 100,   /**< MCE channel lost its commands (latched by the MCE). */
     FLT_MCE_CMD_INVALID = 101,   /**< MCE channel received invalid commands. */
@@ -194,7 +203,17 @@ typedef enum {
     FLT_ACT_BYPASS2 = 123,       /**< Bypass valve of ram half 2 open with system 2 pressure. detail: actuator */
     FLT_ACT_FORCE_FIGHT = 124,   /**< Own channel fights the others: disengaged by the FCC. */
     FLT_ACT_NO_CHANNEL = 125,    /**< No engaged channel while the lanes are engaged. detail: actuator */
-    FLT_ACT_IBIT_CHANNEL = 126   /**< IBIT: an actuator does not follow one lane's channel alone. */
+    FLT_ACT_IBIT_CHANNEL = 126,  /**< IBIT: an actuator does not follow one lane's channel alone. */
+    /* Drive train, engine oil and fuel (fcs_drivetrain.c), one code per detection; detail:
+       engine (or the supply tank and transfer pump of its side) for 150 to 162, 0 otherwise. */
+    FLT_ENG_OIL_PRESS = 150, FLT_ENG_OIL_TEMP = 151, FLT_ENG_CHIP = 152, FLT_ENG_N2_HIGH = 153,
+    FLT_ENG_OSP_TRIP = 154, FLT_ENG_FREEWHEEL = 155, FLT_FUEL_PRESS = 156, FLT_FUEL_FILTER = 157,
+    FLT_FUEL_PUMP = 158, FLT_FUEL_XFER = 159, FLT_FUEL_LOW_LEVEL = 160, FLT_ENG_MON_INVALID = 161,
+    FLT_ENG_MON_RANGE = 162,
+    FLT_MGB_OIL_PRESS = 170, FLT_MGB_OIL_TEMP = 171, FLT_MGB_CHIP = 172, FLT_TGB_CHIP = 173,
+    FLT_TGB_OIL_TEMP = 174, FLT_VIB_MR_1R = 175, FLT_VIB_MR_NR = 176, FLT_VIB_TR_SHAFT = 177,
+    FLT_FUEL_LOW_QTY = 178, FLT_FUEL_LEAK = 179, FLT_DT_SENS_INVALID = 180, FLT_DT_SENS_RANGE = 181,
+    FLT_FUEL_SENS_INVALID = 182, FLT_FUEL_SENS_RANGE = 183
 } fcs_fault_t;
 
 /* Serialised actuator data (fcs_act.c): one 8-byte record per MCE channel, a 4-byte record per
@@ -252,6 +271,14 @@ enum {
     GEQ_COUNT
 };
 
+/** Tactile cue values carried in the command message for the vote (ccdl_cmd_msg_t::cue). */
+enum {
+    CUE_V_STOP = 0, /**< Collective soft-stop lever position. */
+    CUE_V_DETENT,   /**< Collective detent lever position (negative: none). */
+    CUE_V_SHAKER,   /**< Shaker level. */
+    CUE_V_COUNT
+};
+
 /** Lane command message, broadcast after the control law (channel 1). */
 typedef struct {
     uint32_t seq;                /**< Sender's minor-frame counter. */
@@ -265,6 +292,11 @@ typedef struct {
     float servo[HAL_ACTS];       /**< Sender's own servo commands before voting. */
     float integ[4];              /**< Sender's control-law integrators. */
     float guid[GEQ_COUNT];       /**< Sender's guidance states (GEQ_*). */
+    uint8_t cue_src;             /**< Sender's shaker sources (HAL_CUE_SRC_*). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t cue_flags;           /**< Sender's cue flags (CUE_FLAG_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t cue_stop;            /**< Sender's soft-stop limit (HAL_CUE_STOP_*). */ /* rules: allow TYPES -- until azos_types.h */
+    uint8_t cue_pad;             /**< Alignment. */ /* rules: allow TYPES -- until azos_types.h */
+    float cue[CUE_V_COUNT];      /**< Sender's tactile cues before voting (CUE_V_*). */ /* rules: allow TYPES -- until azos_types.h */
     uint8_t act[FCS_ACT_CCDL_BYTES]; /**< Sender's MCE channels, serialised (fcs_act_pack_ccdl). */
     uint32_t crc;                /**< CRC-32 of the bytes before this field. */
 } ccdl_cmd_msg_t;
@@ -399,6 +431,9 @@ typedef struct {
     float tq_margin;             /**< Smallest torque margin to the active limit, %. */
     bool any_running;            /**< At least one engine starting, relighting or running. */
     bool any_starting;           /**< At least one engine in CRANK, LIGHTOFF or ACCEL. */
+    fcs_fuel_state_t fuel;       /**< Fuel on board, burn and endurance (flight management). */
+    float tot_margin;            /**< Smallest TOT margin to the active limit, deg C (0: none delivers). */ /* rules: allow TYPES -- until azos_types.h */
+    float n1_margin;             /**< Smallest N1 margin to the active limit, % (0: none delivers). */ /* rules: allow TYPES -- until azos_types.h */
 } msg_eng_to_fcs_t;
 
 /** P0 to P2: monitor results for fault management. */
@@ -432,6 +467,7 @@ typedef struct {
     bool inc_ok;                      /**< Inceptors valid. */
     float act_pos[HAL_ACTS];          /**< Voted servo positions. */
     bool lvdt_ok;                     /**< Servo positions valid. */
+    uint8_t cue_fault;                /**< Tactile cue faults (CUE_FLT_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
     uint8_t act[FCS_ACT_VIEW_BYTES];  /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
 } msg_fcs_status_t;
 
@@ -448,6 +484,7 @@ typedef struct {
     bool oei;                         /**< One engine inoperative. */
     float nr;                         /**< Rotor speed, %. */
     bool in_flight;                   /**< Airborne. */
+    fcs_dt_status_t dt;               /**< Drive-train, oil and fuel detections and fuel state. */
 } msg_eng_status_t;
 
 /** P2 to P0: built-in-test and maintenance commands. */
@@ -498,6 +535,7 @@ typedef struct {
     float nr;                          /**< Rotor speed. */
     uint8_t abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
     uint8_t relights[HAL_ENGINES];     /**< Automatic relight attempts since power-up. */
+    fcs_dt_tlm_t dt;                   /**< Drive train, engine oil and fuel. */
 } msg_tlm_eng_t;
 
 /** Largest number of crew-alerting messages shown at once. */
