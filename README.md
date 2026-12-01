@@ -83,6 +83,55 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 With the controller a whole flight needs no keyboard: D-pad up twice (IDLE, then FLY once the
 engines reach IDLE), right stick up to lift off, △ to hold the height, ✕ to stop and hover.
 
+### Controller feedback
+
+On Windows the simulator can read the controller itself, without a window and in the
+background (so it keeps flying while an image generator has the focus), and make you feel the
+aircraft through it. It needs SDL3 (zlib licence), which is not in the repository:
+
+```
+sh tools/get_sdl3.sh     # pinned SDL3 release, SHA-256 checked, into third_party/SDL3
+make                     # finds it, links it and copies SDL3.dll next to azos_sitl.exe
+```
+
+Without it everything builds and runs as before and the browser reads the controller (with
+rumble through the browser). `sh tools/make_release.sh` packs a Windows zip with `SDL3.dll`.
+
+What you feel, computed from the aircraft and the flight computers:
+
+- **Rumble**: jolts and bumps, the rotor (1/rev beat and 4/rev buzz, growing with speed and
+  load), the drive train, translational-lift shudder, vortex-ring and retreating-blade-stall
+  buffet, turbulence and gusts, the engine start and rotor run-up, touchdowns and hard landings,
+  and a distinct pattern for an engine flame-out, a tail rotor drive failure, a hydraulic
+  failure and a servo jam.
+- **Tactile cues** of the flight control lanes, voted like the other outputs: a soft stop on the
+  collective at the power limit (torque, TOT or N1; it moves down to the one-engine-inoperative
+  limit after an engine failure), a detent at hover power, and a shaker at the bank, pitch and
+  speed limits, at low rotor speed and in the vortex-ring region.
+- **DualSense adaptive triggers**: the pedal triggers resist, stiffen while the collective is
+  pushed into the soft stop and vibrate with the shaker (or, with `pad set coll r2`, R2 is the
+  collective lever with the detent and the soft stop in its travel).
+- **Lights**: the lightbar flashes red with MASTER WARNING and is amber with MASTER CAUTION, the
+  player LEDs show the engaged lanes A, B, C, the mute LED lights when the autopilot is off.
+
+The **CONTROLLER** tab shows the controller in use, its live inputs, both motors and every effect
+with its switch, the cues on a lever, the trigger effects and the LEDs, and sets the intensity,
+the lever mode and the pedal feel (saved by the simulator in `controller.cfg` in its NVM
+folder). **TEST** plays a short pattern with trigger resistance and the alert colours.
+
+| Simulator option or command | Does |
+|---|---|
+| `--no-pad` | Leave the controller alone (automated tests) |
+| `--pad-list` / `--pad-probe` | List the controllers / and send one mild 300 ms pulse, then exit |
+| `pad list`, `pad select <n>` | Controllers found; use another one |
+| `pad off` / `pad on` | Let the browser read the controller / the simulator |
+| `pad test` | 1.5 s demonstration of the feedback |
+| `pad set <key> <value>` | Settings, for example `pad set intensity 0.5`, `pad set fx.rotor 0` |
+
+A DualSense works by USB or Bluetooth; over Bluetooth SDL switches it to the enhanced reports
+that the triggers and LEDs need. The mapping, the feedback model and the settings are in
+[docs/controller.md](docs/controller.md).
+
 ### First flight
 
 1. ENGINES tab: put both engine switches to **IDLE**, wait for IDLE, then **FLY**.
@@ -240,6 +289,7 @@ make test       # 37 unit test cases and 24 closed-loop scenarios
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
+make nosdl      # simulator and unit tests built without SDL3 (in build/nosdl), unit tests run
 ```
 
 `python3 tools/trace.py --sdd --matrix` regenerates the design description

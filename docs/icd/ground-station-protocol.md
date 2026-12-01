@@ -56,7 +56,9 @@ The order of `signals` is the order of the values in every `frame` message. A si
              "t":3.7,"pending":1,"next":11.3},
  "env":{"wind_from":230,"wind_speed":16,"turb":0.6,"shear":0.16,"gust_amp":10,"gust_period":5,
         "oat":15,"elev":0,"vis":3000,"cloud_base":400,"cloud_cover":0.95,"rain":0.8,"hour":17,
-        "dens_alt":400,"sigma":0.962,"microburst":{"n":2739,"e":593,"radius":400,"speed":8}}}
+        "dens_alt":400,"sigma":0.962,"microburst":{"n":2739,"e":593,"radius":400,"speed":8}},
+ "pad":{"backend":"sdl","enabled":true,"connected":true,"active":true,
+        "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":""}}
 ```
 
 - `modes.hover`: phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing
@@ -83,6 +85,56 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `cloud_cover` and `rain` (0..1), `hour` the local time. `dens_alt` (m) and `sigma` (density
   ratio) are at the aircraft. `microburst` is its centre (north and east, m), core radius (m)
   and peak downdraft (m/s), or `null`.
+- `pad`: the game controller the simulator reads itself (see `pad` below). `backend`: `sdl`
+  (built with SDL3) or `none`. `enabled`: native input allowed (not `--no-pad`) and switched on
+  (`pad on`). `connected`: a controller is open. `active`: it has control of the cockpit
+  inceptors (it takes control when a stick moves; an `in` command from the ground station takes
+  it back). While `enabled` and `connected` are true the ground station does not read the
+  gamepad itself, and sends `in` only while the keyboard flies. `kind`: `PS5`, `PS4`, `XBOX`, ...;
+  `conn`: `usb` or `bluetooth`; `count`: controllers found; `error`: why there is none.
+
+### `pad` (30 Hz)
+
+The game controller and the feedback the simulator computes for it (`sim/pad_*.c`,
+`docs/controller.md`). Sent whether or not a native controller is open, so the ground station
+can play the rumble through the browser.
+
+```json
+{"type":"pad","backend":"sdl","enabled":true,"connected":true,"active":true,
+ "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":"",
+ "caps":{"rumble":true,"rgb":true,"player":true,"trig_rumble":false,"ds5":true},
+ "in":{"lon":0.000,"lat":0.120,"coll":0.540,"ped":0.000},
+ "raw":{"ax":[0.000,0.000,0.136,0.000,0.000,0.000],"btn":0},
+ "rumble":{"lo":0.081,"hi":0.212},
+ "fx":{"seat":0.0,"rotor":0.05,"drive":0.03,"etl":0.0,"vrs":0.0,"stall":0.0,"turb":0.0,"engine":0.0,
+       "ground":0.0,"failures":0.0,"soft_stop":0.0,"detent":0.0,"shaker":0.62},
+ "trig":["vibrate 4","vibrate 4"],"trig_rumble":[0.27,0.27],
+ "led":{"rgb":[0,48,64],"player":14,"mute":false},
+ "cue":{"valid":true,"stop":0.712,"detent":0.500,"shaker":0.386,"src":1,"stop_src":2,"oei":false,"push":0.0},
+ "pattern":null,"cam":3,
+ "list":[{"name":"DualSense Wireless Controller","kind":"PS5","open":true}],
+ "settings":{"intensity":0.70,"native":true,"coll":"stick","pedal_feel":2,"calm":[0,48,64],"select":"",
+             "fx":{"seat":true,"rotor":true,"...":true},"out":{"triggers":true,"lightbar":true,"player_leds":true,"mute_led":true}}}
+```
+
+- The fields of `status.pad`, then `caps`: what the open controller can do (`ds5`: adaptive
+  triggers and mute LED).
+- `in`: inceptors from the controller mapping (what it writes to the cockpit while `active`);
+  `raw`: axes (left X, left Y, right X, right Y down positive, L2, R2 0..1) and buttons (bit i:
+  W3C standard-mapping button i).
+- `rumble`: low-frequency (heavy) and high-frequency (light) motor levels 0..1 after the
+  intensity; `fx`: each effect before the intensity. `trig`: left and right trigger effects
+  (`off`, `resist <1..8>`, `resist zones`, `vibrate <1..8>`); `trig_rumble`: trigger motors of
+  controllers that have them. `led`: lightbar colour, player LEDs (bits 0..4; lanes A, B, C on
+  bits 1, 2, 3), mute LED.
+- `cue`: the tactile cue the lanes drive through the HAL (median of the lanes): soft stop and
+  detent positions on the lever (0..1; stop 1 none, detent negative none), shaker level,
+  shaker sources `src` (bits: 1 bank, 2 pitch, 4 speed, 8 low rotor speed, 16 vortex ring),
+  soft-stop limit `stop_src` (0 none, 1 torque, 2 TOT, 3 N1), `oei` (one-engine-inoperative
+  limits), `push` (how far the cockpit lever is beyond the soft stop, 0..1).
+- `pattern`: the failure or event pattern playing, or `null`. `cam`: counts R1 presses on the
+  native controller (the ground station changes the camera when it changes).
+- `list`: the controllers found; `settings`: as kept in `controller.cfg` in the NVM folder.
 
 ### `scenarios` (sent on connect and in reply to `scn list`)
 
@@ -142,6 +194,13 @@ by order. `start` is `air`, `ground_run` (rotor turning) or `ground` (engines of
 | `sim reset <ground\|hover\|cruise>` | Restart in a given condition |
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
 | `maint <A\|B\|C> <command>` | Maintenance port command: `status`, `faultlog`, `clearlog`, `ibit`, `rig <fwd\|left\|right\|tail> <-1..1>`, `rig off`, `params` |
+| `pad list` | List the game controllers in the event log |
+| `pad select <n>` | Use controller `n` of the list (remembered by name) |
+| `pad on` / `pad off` | The simulator reads the controller natively (needs an SDL3 build) / leaves it to the ground station |
+| `pad test` | 1.5 s demonstration: rumble pattern, trigger resistance, caution then warning colour (through the browser when there is no native controller) |
+| `pad pulse` | One mild rumble pulse (300 ms at 25 %) |
+| `pad set <key> <value>` | Feedback settings, saved in `controller.cfg`: `intensity <0..1>`, `native <0\|1>`, `coll <stick\|r2>`, `pedal_feel <0..8>`, `calm <r,g,b>`, `select <name>`, `fx.<seat\|rotor\|drive\|etl\|vrs\|stall\|turb\|engine\|ground\|failures\|soft_stop\|detent\|shaker> <0\|1>`, `out.<triggers\|lightbar\|player_leds\|mute_led> <0\|1>` |
+| `pad save` | Save the settings now |
 
 ## Signals
 
