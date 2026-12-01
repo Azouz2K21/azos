@@ -78,4 +78,45 @@
  */
 #define AZOS_PORT_HOST_CPU_READ_US 100u
 
+/* ---- Stack measurement ----------------------------------------------------------------------- */
+
+/**
+ * Bytes of host stack painted below the release point for the stack measurement, bytes.
+ *
+ * 16 KiB: an overrun of the budget is measured rather than cut off at the edge of the painted area.
+ * Valid range 256 .. 1048576 bytes. Source: design: twice the process stack budget of the flight
+ * software (PROC_STACK_BYTES, 8 KiB, fcs_lane.c). Status: imported.
+ */
+#define AZOS_PORT_HOST_STACK_WINDOW 16384u
+
+/**
+ * Bytes left unpainted directly below the painting function's frame, bytes.
+ *
+ * Keeps the painter from overwriting its own frame and return address. Valid range 0 .. 4096 bytes.
+ * Source: design: frame of the painting and scanning functions themselves. Status: imported.
+ */
+#define AZOS_PORT_HOST_STACK_MARGIN 256u
+
+/**
+ * Pattern written to unused stack.
+ *
+ * Mixed bytes, each with both nibbles non-zero. Source: design: a word unlikely as data (neither a
+ * small integer, a pointer, nor a float near 0 or 1). Status: imported.
+ */
+#define AZOS_PORT_HOST_STACK_PATTERN 0xA5C35A3Cu
+
+/**
+ * Bytes of one stack word painted and scanned, bytes.
+ *
+ * Valid range 4 .. 4 bytes. Source: definition: size of the pattern word (azos_u32). Status:
+ * imported.
+ */
+#define AZOS_PORT_HOST_STACK_WORD 4u
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((AZOS_PORT_HOST_STACK_WINDOW) >= 256u) && ((AZOS_PORT_HOST_STACK_WINDOW) <= 1048576u), prm_AZOS_PORT_HOST_STACK_WINDOW);
+AZOS_STATIC_ASSERT((AZOS_PORT_HOST_STACK_MARGIN) <= 4096u, prm_AZOS_PORT_HOST_STACK_MARGIN);
+AZOS_STATIC_ASSERT(((AZOS_PORT_HOST_STACK_WORD) >= 4u) && ((AZOS_PORT_HOST_STACK_WORD) <= 4u), prm_AZOS_PORT_HOST_STACK_WORD);
+
 #endif /* AZOS_PORT_HOST_PARAMS_H */

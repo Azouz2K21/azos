@@ -543,7 +543,7 @@ static azos_bool may_clear(const azos_t *os)
 {
     azos_u8 p = os->current_partition;
     return (p == AZOS_NO_PARTITION) ||
-           ((p < 16u) && ((((azos_u32)os->cfg->fault_authority >> p) & 1u) != 0u));
+           ((p < AZOS_U16_BITS) && ((((azos_u32)os->cfg->fault_authority >> p) & 1u) != 0u));
 }
 
 /**
@@ -754,7 +754,7 @@ azos_status_t azos_fault_flush(azos_t *os)
         azos_bool ok = AZOS_TRUE;
         azos_u32 n;
         for (n = 0u;
-             ok && (os->flog.nvm_next < os->flog.total) && (n < (AZOS_FAULT_LOG_DEPTH + 2u));
+             ok && (os->flog.nvm_next < os->flog.total) && (n < AZOS_FAULT_FLUSH_MAX);
              n++) {
             ok = nvm_put(os);
         }

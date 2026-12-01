@@ -399,11 +399,49 @@
  */
 #define AZOS_TICK_MASK_ALL ((azos_u16)((1u << AZOS_TICKS_PER_MINOR) - 1u))
 
+/**
+ * Configuration format accepted by this kernel (azos_config_t.format).
+ *
+ * azos_init refuses a configuration written for another layout (LLR-AZOS-CFG-002). Valid range 1 ..
+ * 65535. Source: definition: layout version of azos_config_t (azos.h), checked by azos_init
+ * (LLR-AZOS-CFG-413); version 2 is the layout with module schedules and memory regions. Status:
+ * imported.
+ */
+#define AZOS_CONFIG_FORMAT 2u
+
+/**
+ * A whole processor in tenths of a percent: the scale of the loads and partition shares, 0.1 %.
+ *
+ * Valid range 1000 .. 1000 0.1 %. Source: definition: 100 % = 1000 tenths of a percent. Status:
+ * imported.
+ */
+#define AZOS_PCT10_FULL 1000u
+
+/**
+ * azos_ram_test result for a NULL accessor, a missing read or write function or zero words.
+ *
+ * Valid range -2 .. -2. Source: definition: LLR-AZOS-INT-004; word indices are 0 or more and -1
+ * means every word passed. Status: imported.
+ */
+#define AZOS_RAM_TEST_INVALID (-2)
+
+/**
+ * Most NVM record writes one azos_fault_flush tries, count.
+ *
+ * Bounds the flush loop: every record the RAM log holds, plus the AZOS_FLT_NVM_LOST and
+ * AZOS_FLT_LOG_OVERFLOW records the flush itself can add while it runs. Source: design:
+ * LLR-AZOS-FLT-036. Status: imported.
+ */
+#define AZOS_FAULT_FLUSH_MAX (AZOS_FAULT_LOG_DEPTH + 2u)
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT((AZOS_TICKS_PER_MINOR) <= 16u, prm_AZOS_TICKS_PER_MINOR);
 AZOS_STATIC_ASSERT((AZOS_MINORS_PER_MAJOR) <= 16u, prm_AZOS_MINORS_PER_MAJOR);
 AZOS_STATIC_ASSERT((AZOS_CBIT_RAM_WORDS) <= 64u, prm_AZOS_CBIT_RAM_WORDS);
+AZOS_STATIC_ASSERT(((AZOS_CONFIG_FORMAT) >= 1u) && ((AZOS_CONFIG_FORMAT) <= 65535u), prm_AZOS_CONFIG_FORMAT);
+AZOS_STATIC_ASSERT(((AZOS_PCT10_FULL) >= 1000u) && ((AZOS_PCT10_FULL) <= 1000u), prm_AZOS_PCT10_FULL);
+AZOS_STATIC_ASSERT(((AZOS_RAM_TEST_INVALID) >= (-2)) && ((AZOS_RAM_TEST_INVALID) <= (-2)), prm_AZOS_RAM_TEST_INVALID);
 
 /* ---- Consistency checks ---------------------------------------------------------------------- */
 

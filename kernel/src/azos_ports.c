@@ -82,8 +82,7 @@ static azos_u8 *slot_ptr(azos_t *os, azos_u8 port, azos_u32 slot)
  */
 static void slot_store(azos_u8 *slot, const void *msg, azos_u16 len)
 {
-    slot[0] = (azos_u8)(len & 0xFFu);
-    slot[1] = (azos_u8)(len >> 8u);
+    azos_store_le16(slot, len);
     (void)memcpy(&slot[AZOS_PORT_SLOT_HEADER], msg, len);
 }
 
@@ -96,7 +95,7 @@ static void slot_store(azos_u8 *slot, const void *msg, azos_u16 len)
  */
 static azos_u16 slot_len(const azos_u8 *slot)
 {
-    return (azos_u16)((azos_u16)slot[0] | (azos_u16)((azos_u16)slot[1] << 8u));
+    return azos_load_le16(slot);
 }
 
 /**

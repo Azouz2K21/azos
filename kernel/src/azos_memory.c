@@ -100,7 +100,7 @@ azos_bool azos_mem_allowed(const azos_region_cfg_t *regions, azos_u8 n_regions, 
         for (i = 0u; ok && (i < n_regions); i++) {
             const azos_region_cfg_t *r = &regions[i];
             if (ranges_overlap(a, len, (azos_uptr)r->base, r->size) && (r->owner != partition)) {
-                azos_bool reader = (partition < 16u) &&
+                azos_bool reader = (partition < AZOS_U16_BITS) &&
                                    ((r->readers & (azos_u16)(1u << partition)) != 0u);
                 if (write || !reader) {
                     ok = AZOS_FALSE;

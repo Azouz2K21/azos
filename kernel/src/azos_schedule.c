@@ -46,7 +46,7 @@ static azos_u16 low_bits16(azos_u8 n)
  */
 static azos_u64 low_bits64(azos_u8 n)
 {
-    return (n >= 64u) ? ~(azos_u64)0u : (proc_bit(n) - 1u);
+    return (n >= AZOS_U64_BITS) ? ~(azos_u64)0u : (proc_bit(n) - 1u);
 }
 
 /**

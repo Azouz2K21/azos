@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "azos/azos.h"
+#include "azos/azos_cbit_params.h"
 #include "azos_internal.h"
 
 #define AZOS_FILE_ID AZOS_FILE_KERNEL_CBIT
@@ -186,8 +187,9 @@ static void ram_step(azos_t *os)
             port->crit_exit(port->ctx, key);
         }
         if (fail >= 0) {
-            azos_u32 detail = ((azos_u32)area << 24u) |
-                              ((offset + ((azos_u32)fail * AZOS_CBIT_WORD_BYTES)) & 0x00FFFFFFu);
+            azos_u32 detail = ((azos_u32)area << AZOS_CBIT_RAM_AREA_SHIFT) |
+                              ((offset + ((azos_u32)fail * AZOS_CBIT_WORD_BYTES)) &
+                               AZOS_CBIT_RAM_OFFSET_MASK);
             cbit_fail(os, (azos_u8)AZOS_CBIT_RAM, azos_u32_to_s32(detail));
             AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_CBIT_RAM, AZOS_ERR_HARDWARE, AZOS_NO_PARTITION,
                           AZOS_NO_PROCESS, detail);
@@ -311,22 +313,46 @@ static void config_step(azos_t *os)
 static azos_bool register_check(void)
 {
     volatile azos_u32 r = 0u;
-    volatile azos_u32 a = 0xAAAAAAAAu;
-    volatile azos_u32 b = 0x55555555u;
-    azos_u32 w = 0x01020304u;
-    azos_u8 bytes[4];
+    volatile azos_u32 a = AZOS_KAT_CHECKER_A;
+    volatile azos_u32 b = AZOS_KAT_CHECKER_B;
+    azos_u32 w = AZOS_KAT_ORDER_WORD;
+    azos_u8 bytes[sizeof(azos_u32)];
     azos_bool ok = AZOS_TRUE;
     azos_u32 i;
-    for (i = 0u; i < 32u; i++) {
+    for (i = 0u; i < AZOS_U32_BITS; i++) {
         r = (azos_u32)1u << i;
         ok = ok && (r == ((azos_u32)1u << i)) && ((r & (r - 1u)) == 0u);
     }
-    ok = ok && (a == 0xAAAAAAAAu) && (b == 0x55555555u) && ((a ^ b) == 0xFFFFFFFFu) &&
-         ((a & b) == 0u);
+    ok = ok && (a == AZOS_KAT_CHECKER_A) && (b == AZOS_KAT_CHECKER_B) &&
+         ((a ^ b) == AZOS_U32_MAX) && ((a & b) == 0u);
     (void)memcpy(bytes, &w, sizeof(bytes));
-    ok = ok && (bytes[0] == ((AZOS_ENDIAN == AZOS_LITTLE_ENDIAN) ? 0x04u : 0x01u));
+    ok = ok && (bytes[0] == ((AZOS_ENDIAN == AZOS_LITTLE_ENDIAN) ? AZOS_KAT_ORDER_LSB
+                                                                 : AZOS_KAT_ORDER_MSB));
     return ok;
 }
+
+/** Numbers of the known-answer checks of the processor test (detail of AZOS_FLT_CBIT_CPU). */
+enum {
+    KAT_ADD = 1,   /**< 32-bit addition with carry. */
+    KAT_SUB,       /**< 32-bit subtraction with borrow. */
+    KAT_LOGIC,     /**< AND, OR, XOR, NOT. */
+    KAT_SHIFT,     /**< Shifts. */
+    KAT_ROTATE,    /**< Rotation. */
+    KAT_MUL_WIDE,  /**< 32 x 32 to 64-bit multiplication. */
+    KAT_MUL,       /**< 32-bit multiplication. */
+    KAT_DIV,       /**< Unsigned division and remainder. */
+    KAT_SDIV,      /**< Signed division and remainder. */
+    KAT_ADD64,     /**< 64-bit addition and shifts. */
+    KAT_DIV64,     /**< 64-bit multiplication, division and remainder. */
+    KAT_F32,       /**< binary32 arithmetic. */
+    KAT_F64,       /**< binary64 arithmetic and conversion to an integer. */
+    KAT_DENORMAL,  /**< Gradual underflow. */
+    KAT_NAN_INF,   /**< NaN and infinity. */
+    KAT_REGISTERS, /**< Register check. */
+    KAT_END_       /**< One past the last check. */
+};
+
+AZOS_STATIC_ASSERT((azos_u32)(KAT_END_ - 1) == AZOS_CBIT_CPU_CHECKS, kat_checks);
 
 /**
  * @brief One known-answer check of the processor test.
@@ -344,82 +370,91 @@ static azos_bool register_check(void)
  */
 static azos_bool cpu_check(azos_u8 k)
 {
-    volatile azos_u32 x = 0x12345678u;
-    volatile azos_u32 y = 0x9ABCDEF0u;
+    volatile azos_u32 x = AZOS_KAT_X;
+    volatile azos_u32 y = AZOS_KAT_Y;
     volatile azos_u32 one = 1u;
-    volatile azos_u32 ones = 0xFFFFFFFFu;
-    volatile azos_s32 sn = -7;
-    volatile azos_s32 sd = 2;
-    volatile azos_u64 qa = 0x0123456789ABCDEFu;
-    volatile azos_u64 qb = 0xFEDCBA9876543211u;
-    volatile azos_f32 fa = 1.5f;
-    volatile azos_f32 fb = 2.25f;
+    volatile azos_u32 ones = AZOS_U32_MAX;
+    volatile azos_s32 sn = AZOS_KAT_SN;
+    volatile azos_s32 sd = AZOS_KAT_SD;
+    volatile azos_u64 qa = AZOS_KAT_QA;
+    volatile azos_u64 qb = AZOS_KAT_QB;
+    volatile azos_f32 fa = AZOS_KAT_FA;
+    volatile azos_f32 fb = AZOS_KAT_FB;
     volatile azos_f32 fz = 0.0f;
     volatile azos_f32 fbig = AZOS_F32_MAX;
     volatile azos_f32 fmin = AZOS_F32_MIN;
-    volatile azos_f64 da = 10.0;
-    volatile azos_f64 db = 4.0;
+    volatile azos_f64 da = AZOS_KAT_DA;
+    volatile azos_f64 db = AZOS_KAT_DB;
     volatile azos_f64 dmin = AZOS_F64_MIN;
     azos_bool ok = AZOS_FALSE;
     switch (k) {
-    case 1u:
-        ok = ((azos_u32)(ones + one) == 0u) && ((azos_u32)(x + y) == 0xACF13568u);
+    case KAT_ADD:
+        ok = ((azos_u32)(ones + one) == 0u) && ((azos_u32)(x + y) == AZOS_KAT_X_PLUS_Y);
         break;
-    case 2u:
-        ok = ((azos_u32)(0u - one) == 0xFFFFFFFFu) && ((azos_u32)(y - x) == 0x88888878u);
+    case KAT_SUB:
+        ok = ((azos_u32)(0u - one) == AZOS_U32_MAX) && ((azos_u32)(y - x) == AZOS_KAT_Y_MINUS_X);
         break;
-    case 3u:
-        ok = ((x & y) == 0x12345670u) && ((x | y) == 0x9ABCDEF8u) && ((x ^ y) == 0x88888888u) &&
-             ((azos_u32)~x == 0xEDCBA987u);
+    case KAT_LOGIC:
+        ok = ((x & y) == AZOS_KAT_X_AND_Y) && ((x | y) == AZOS_KAT_X_OR_Y) &&
+             ((x ^ y) == AZOS_KAT_X_XOR_Y) && ((azos_u32)~x == AZOS_KAT_NOT_X);
         break;
-    case 4u:
-        ok = ((azos_u32)(one << 31u) == 0x80000000u) && (((azos_u32)(one << 31u) >> 31u) == 1u) &&
-             ((azos_u32)(x << 4u) == 0x23456780u) && ((x >> 8u) == 0x00123456u);
+    case KAT_SHIFT:
+        ok = ((azos_u32)(one << (AZOS_U32_BITS - 1u)) == AZOS_KAT_U32_MSB) &&
+             (((azos_u32)(one << (AZOS_U32_BITS - 1u)) >> (AZOS_U32_BITS - 1u)) == 1u) &&
+             ((azos_u32)(x << AZOS_KAT_SHIFT_NIBBLE) == AZOS_KAT_X_SHL) &&
+             ((x >> AZOS_KAT_SHIFT_BYTE) == AZOS_KAT_X_SHR);
         break;
-    case 5u:
-        ok = ((azos_u32)((azos_u32)(x << 13u) | (x >> 19u)) == 0x8ACF0246u);
+    case KAT_ROTATE:
+        ok = ((azos_u32)((azos_u32)(x << AZOS_KAT_ROTATE) |
+                         (x >> (AZOS_U32_BITS - AZOS_KAT_ROTATE))) == AZOS_KAT_X_ROTL);
         break;
-    case 6u:
-        ok = (((azos_u64)ones * (azos_u64)ones) == 0xFFFFFFFE00000001u);
+    case KAT_MUL_WIDE:
+        ok = (((azos_u64)ones * (azos_u64)ones) == AZOS_KAT_ONES_SQUARED);
         break;
-    case 7u:
-        ok = ((azos_u32)(x * y) == 0x242D2080u);
+    case KAT_MUL:
+        ok = ((azos_u32)(x * y) == AZOS_KAT_X_TIMES_Y);
         break;
-    case 8u:
-        ok = ((ones / 3u) == 0x55555555u) && ((ones % 7u) == 3u);
+    case KAT_DIV:
+        ok = ((ones / AZOS_KAT_DIV3) == AZOS_KAT_ONES_DIV3) &&
+             ((ones % AZOS_KAT_MOD7) == AZOS_KAT_ONES_MOD7);
         break;
-    case 9u:
-        ok = ((sn / sd) == -3) && ((sn % sd) == -1) && (((-sn) / sd) == 3) &&
-             ((sn / (-sd)) == 3);
+    case KAT_SDIV:
+        ok = ((sn / sd) == AZOS_KAT_SN_DIV_SD) && ((sn % sd) == AZOS_KAT_SN_MOD_SD) &&
+             (((-sn) / sd) == -AZOS_KAT_SN_DIV_SD) && ((sn / (-sd)) == -AZOS_KAT_SN_DIV_SD);
         break;
-    case 10u:
-        ok = ((azos_u64)(qa + qb) == 0u) && ((qa >> 36u) == 0x123456u) &&
-             ((azos_u64)(qa << 20u) == 0x56789ABCDEF00000u);
+    case KAT_ADD64:
+        ok = ((azos_u64)(qa + qb) == 0u) && ((qa >> AZOS_KAT_SHIFT_WIDE) == AZOS_KAT_QA_SHR) &&
+             ((azos_u64)(qa << AZOS_KAT_SHIFT_MID) == AZOS_KAT_QA_SHL);
         break;
-    case 11u:
-        ok = (((azos_u64)AZOS_U64_MAX / (azos_u64)ones) == 0x100000001u) &&
-             (((azos_u64)(qa * 3u) / 3u) == qa) && ((qa % 0x100000000u) == 0x89ABCDEFu);
+    case KAT_DIV64:
+        ok = (((azos_u64)AZOS_U64_MAX / (azos_u64)ones) == AZOS_KAT_U64_DIV_ONES) &&
+             (((azos_u64)(qa * AZOS_KAT_DIV3) / AZOS_KAT_DIV3) == qa) &&
+             ((qa % AZOS_KAT_POW2_32) == AZOS_KAT_QA_LOW);
         break;
-    case 12u:
-        ok = ((fa * fb) == 3.375f) && ((fa + fb) == 3.75f) && ((fb - fa) == 0.75f) &&
-             ((fb / fa) == 1.5f);
+    case KAT_F32:
+        ok = ((fa * fb) == AZOS_KAT_FA_TIMES_FB) && ((fa + fb) == AZOS_KAT_FA_PLUS_FB) &&
+             ((fb - fa) == AZOS_KAT_FB_MINUS_FA) && ((fb / fa) == AZOS_KAT_FB_DIV_FA);
         break;
-    case 13u:
-        ok = ((da / db) == 2.5) && ((da * db) == 40.0) && ((da - db) == 6.0) &&
-             ((azos_s32)(da * 1.25) == 12);
+    case KAT_F64:
+        ok = ((da / db) == AZOS_KAT_DA_DIV_DB) && ((da * db) == AZOS_KAT_DA_TIMES_DB) &&
+             ((da - db) == AZOS_KAT_DA_MINUS_DB) &&
+             ((azos_s32)(da * AZOS_KAT_TRUNC_SCALE) == AZOS_KAT_TRUNC_RESULT);
         break;
-    case 14u:
-        ok = ((fmin * 0.5f) > 0.0f) && ((fmin * 0.5f) < fmin) && (((fmin * 0.5f) * 2.0f) == fmin) &&
-             ((dmin * 0.5) > 0.0) && (((dmin * 0.5) * 2.0) == dmin);
+    case KAT_DENORMAL:
+        ok = ((fmin * AZOS_KAT_DENORMAL_SCALE) > 0.0f) &&
+             ((fmin * AZOS_KAT_DENORMAL_SCALE) < fmin) &&
+             (((fmin * AZOS_KAT_DENORMAL_SCALE) * AZOS_KAT_DENORMAL_UNSCALE) == fmin) &&
+             ((dmin * AZOS_KAT_DENORMAL_SCALE64) > 0.0) &&
+             (((dmin * AZOS_KAT_DENORMAL_SCALE64) * AZOS_KAT_DENORMAL_UNSCALE64) == dmin);
         break;
-    case 15u: {
+    case KAT_NAN_INF: {
         azos_f32 nan = fz / fz;
-        azos_f32 inf = fbig * 2.0f;
+        azos_f32 inf = fbig * AZOS_KAT_OVERFLOW_SCALE;
         ok = (nan != nan) && !(nan < 1.0f) && !(nan > 1.0f) && (inf > fbig) &&
              ((inf - inf) != (inf - inf));
         break;
     }
-    case 16u:
+    case KAT_REGISTERS:
         ok = register_check();
         break;
     default:
@@ -532,7 +567,7 @@ static void wdg_step(azos_t *os)
     azos_u64 age = azos_time_us(os) - c->wdg_last_us;
     azos_u32 bad = 0u;
     azos_bool fail = AZOS_FALSE;
-    if ((c->wdg_services >= 2u) &&
+    if ((c->wdg_services >= AZOS_CBIT_WDG_MIN_SERVICES) &&
         ((c->wdg_interval_us < AZOS_CBIT_WDG_MIN_US) ||
          (c->wdg_interval_us > AZOS_CBIT_WDG_MAX_US))) {
         fail = AZOS_TRUE;
@@ -682,7 +717,7 @@ void azos_cbit_init(azos_t *os)
     c->res[AZOS_CBIT_CODE].coverage = c->code_bytes;
     c->res[AZOS_CBIT_CONFIG].coverage = cfg_bytes;
     c->res[AZOS_CBIT_CPU].coverage = AZOS_CBIT_CPU_CHECKS;
-    c->res[AZOS_CBIT_STACK].coverage = (azos_u32)os->cfg->n_processes + 2u;
+    c->res[AZOS_CBIT_STACK].coverage = (azos_u32)os->cfg->n_processes + AZOS_CBIT_STACK_GUARDS;
 }
 
 /**

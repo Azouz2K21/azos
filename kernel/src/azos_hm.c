@@ -95,7 +95,7 @@ void azos_hm_raise(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partit
             rules = cfg->partitions[partition].hm;
         }
     }
-    if (*count < 255u) {
+    if (*count < AZOS_U8_MAX) {
         *count = (azos_u8)(*count + 1u);
     }
 

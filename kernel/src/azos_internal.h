@@ -8,7 +8,7 @@
 #include "azos/azos.h"
 
 /** Process index used when no process is running. */
-#define AZOS_NO_PROCESS 0xFFu
+#define AZOS_NO_PROCESS AZOS_U8_MAX
 
 void azos_hm_raise(azos_t *os, azos_u16 code, azos_error_t error, azos_u8 partition,
                    azos_u8 process, azos_u32 detail, const azos_site_t *site);
@@ -51,8 +51,8 @@ azos_bool azos_faults_valid(const azos_config_t *cfg);
 void azos_fault_init(azos_t *os);
 void azos_fault_nvm_step(azos_t *os);
 
-/** Number of entries of the CRC-32 byte table. */
-#define AZOS_CRC32_TABLE_SIZE 256u
+/** Number of entries of the CRC-32 byte table: one per byte value. */
+#define AZOS_CRC32_TABLE_SIZE (AZOS_U8_MAX + 1u)
 
 /** CRC-32 of each byte value (reflected polynomial AZOS_CRC32_POLY); in azos_tables.c. */
 extern const azos_u32 azos_crc32_table[AZOS_CRC32_TABLE_SIZE];

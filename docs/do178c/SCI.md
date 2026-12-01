@@ -39,9 +39,9 @@ are listed so that a reviewer knows not to change them by hand.
 
 | Item | Path |
 |---|---|
-| Parameter database | `params/*.ini`: `kernel.ini`, `kernel_faults.ini`, `hal_bus.ini`, `fcs_act.ini`, `fcs_cue.ini`, `fcs_drivetrain.ini`, `fcs_envelope.ini`, `fcs_filter.ini`, `fcs_fms.ini`, `fcs_guid.ini`, `fcs_nav.ini`, `fcs_ccdl.ini`, `fcs_maint.ini`, `port_host.ini` (airborne) and `sim_*.ini` (simulator) |
+| Parameter database | `params/*.ini`: `kernel.ini`, `kernel_cbit.ini`, `kernel_faults.ini`, `hal_bus.ini`, `fcs_act.ini`, `fcs_cue.ini`, `fcs_drivetrain.ini`, `fcs_envelope.ini`, `fcs_filter.ini`, `fcs_fms.ini`, `fcs_guid.ini`, `fcs_nav.ini`, `fcs_ccdl.ini`, `fcs_maint.ini`, `port_host.ini` (airborne) and `sim_*.ini` (simulator) |
 | Fault catalogue database | `faults/kernel.ini`, `faults/hal_bus.ini`, `faults/fcs.ini` |
-| Generated from the parameter database | `kernel/include/azos/azos_limits.h`, `azos_fault_params.h`, `ports/host/azos_port_host_params.h`, `hal/drivers/bus_params.h`, `apps/fcs/include/fcs_*_params.h`, `sim/*_params.h`, `sim/devices/dev_params.h`, `tests/unit/params_table.h`, the tables of `docs/design/parameters.md` |
+| Generated from the parameter database | `kernel/include/azos/azos_limits.h`, `azos_cbit_params.h`, `azos_fault_params.h`, `ports/host/azos_port_host_params.h`, `hal/drivers/bus_params.h`, `apps/fcs/include/fcs_*_params.h`, `sim/*_params.h`, `sim/devices/dev_params.h`, `tests/unit/params_table.h`, the tables of `docs/design/parameters.md` |
 | Generated from the fault catalogue database | `kernel/include/azos/azos_faults.h`, `hal/drivers/bus_faults.h`, `apps/fcs/include/fcs_faults.h`, `groundstation/js/fault_catalogue.js`, `tests/unit/faults_table.h`, the tables of `docs/design/fault-catalogue.md` |
 
 ### 2.2 Build and verification items

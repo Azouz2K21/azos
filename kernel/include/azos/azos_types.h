@@ -70,6 +70,12 @@ typedef azos_port_uptr azos_uptr; /**< Unsigned integer holding an object addres
 #define AZOS_S64_MAX 9223372036854775807
 #define AZOS_S64_MIN (-9223372036854775807 - 1)
 
+/** Bits of each unsigned integer type (shift counts, bit masks, byte assembly). */
+#define AZOS_U8_BITS 8u
+#define AZOS_U16_BITS 16u
+#define AZOS_U32_BITS 32u
+#define AZOS_U64_BITS 64u
+
 /**
  * Floating-point limits: largest finite value, smallest normal value and the difference between
  * 1 and the next value.
@@ -126,6 +132,10 @@ AZOS_STATIC_ASSERT((azos_s64)(-1) < (azos_s64)0, s64_signed);
 AZOS_STATIC_ASSERT((azos_u32)AZOS_U32_MAX == (azos_u32)(-1), u32_max);
 AZOS_STATIC_ASSERT((azos_u64)AZOS_U64_MAX == (azos_u64)(-1), u64_max);
 AZOS_STATIC_ASSERT((azos_bool)2 == AZOS_TRUE, bool_normalises);
+AZOS_STATIC_ASSERT(((azos_u8)AZOS_U8_MAX >> (AZOS_U8_BITS - 1u)) == 1u, u8_bits);
+AZOS_STATIC_ASSERT(((azos_u16)AZOS_U16_MAX >> (AZOS_U16_BITS - 1u)) == 1u, u16_bits);
+AZOS_STATIC_ASSERT(((azos_u32)AZOS_U32_MAX >> (AZOS_U32_BITS - 1u)) == 1u, u32_bits);
+AZOS_STATIC_ASSERT(((azos_u64)AZOS_U64_MAX >> (AZOS_U64_BITS - 1u)) == 1u, u64_bits);
 
 /* ---- Conversion helper -------------------------------------------------------------------- */
 

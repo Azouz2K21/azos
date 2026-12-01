@@ -514,7 +514,7 @@ static void account_major(azos_t *os)
     azos_u8 p;
     for (p = 0u; p < os->cfg->n_partitions; p++) {
         azos_partition_state_t *ps = &os->part[p];
-        azos_u32 share = (azos_u32)(((azos_u64)ps->busy_us * 1000u) / AZOS_MAJOR_US);
+        azos_u32 share = (azos_u32)(((azos_u64)ps->busy_us * AZOS_PCT10_FULL) / AZOS_MAJOR_US);
         ps->cpu_pct10 = share;
         if (share > ps->cpu_max_pct10) {
             ps->cpu_max_pct10 = share;
@@ -541,7 +541,7 @@ static void advance_time(azos_t *os)
     os->ticks++;
     os->tick = (azos_u8)(os->tick + 1u);
     if (os->tick >= AZOS_TICKS_PER_MINOR) {
-        azos_u32 load = (azos_u32)(((azos_u64)os->minor_busy_us * 1000u) / AZOS_MINOR_US);
+        azos_u32 load = (azos_u32)(((azos_u64)os->minor_busy_us * AZOS_PCT10_FULL) / AZOS_MINOR_US);
         os->util_last_pct10 = load;
         if (load > os->util_max_pct10) {
             os->util_max_pct10 = load;
