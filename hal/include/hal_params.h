@@ -116,6 +116,16 @@
  */
 #define HAL_ROUTE_MAX 16u
 
+/* ---- Structure layout ------------------------------------------------------------------------ */
+
+/**
+ * Padding after a single byte that ends a 32-bit word (hal_wpt_t, hal_route_t), bytes.
+ *
+ * Keeps the structures free of implicit padding, so each byte is defined (zero). Valid range 3 .. 3
+ * bytes. Source: definition: a 4-byte word less the one byte it pads. Status: imported.
+ */
+#define HAL_WORD_PAD_BYTES 3u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((HAL_LANES) >= 3u) && ((HAL_LANES) <= 3u), prm_HAL_LANES);
@@ -129,5 +139,6 @@ AZOS_STATIC_ASSERT(((HAL_CCDL_CHANNELS) >= 2u) && ((HAL_CCDL_CHANNELS) <= 2u), p
 AZOS_STATIC_ASSERT(((HAL_BUS_MAX) >= 1u) && ((HAL_BUS_MAX) <= 65535u), prm_HAL_BUS_MAX);
 AZOS_STATIC_ASSERT(((HAL_MAINT_MAX) >= 2u) && ((HAL_MAINT_MAX) <= 255u), prm_HAL_MAINT_MAX);
 AZOS_STATIC_ASSERT(((HAL_ROUTE_MAX) >= 2u) && ((HAL_ROUTE_MAX) <= 255u), prm_HAL_ROUTE_MAX);
+AZOS_STATIC_ASSERT(((HAL_WORD_PAD_BYTES) >= 3u) && ((HAL_WORD_PAD_BYTES) <= 3u), prm_HAL_WORD_PAD_BYTES);
 
 #endif /* HAL_PARAMS_H */

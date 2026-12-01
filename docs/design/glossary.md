@@ -1694,7 +1694,7 @@ Generated from 65 headers: every `typedef struct`, 171 structures with 2095 fiel
 | `alt` | `azos_f32` | m | Altitude above the route's origin elevation |
 | `spd` | `azos_f32` | m/s | Ground speed on the leg to this waypoint |
 | `type` | `azos_u8` |  | HAL_WPT_\* |
-| `pad` | `azos_u8[3]` |  | Alignment (zero) |
+| `pad` | `azos_u8[HAL_WORD_PAD_BYTES]` |  | Alignment (zero): the waypoint is 20 bytes |
 
 **`hal_route_t`**: A flight-management route as uploaded by the mission data loader.
 
@@ -1702,7 +1702,7 @@ Generated from 65 headers: every `typedef struct`, 171 structures with 2095 fiel
 |---|---|---|---|
 | `id` | `azos_u32` |  | Upload number; changes with every upload, 0 = none |
 | `n` | `azos_u8` |  | Waypoints used |
-| `pad` | `azos_u8[3]` |  | Alignment (zero) |
+| `pad` | `azos_u8[HAL_WORD_PAD_BYTES]` |  | Alignment (zero) |
 | `elev` | `azos_f32` | m | Origin elevation above mean sea level |
 | `wpt` | `hal_wpt_t[HAL_ROUTE_MAX]` |  | Waypoints in flying order |
 | `crc` | `azos_u32` |  | CRC-32 of the serialised fields (fcs_fms_route_crc) |
@@ -3655,7 +3655,7 @@ Generated from 65 headers: every `typedef struct`, 171 structures with 2095 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 114 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1925 constants.
+Generated from 114 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 1926 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4420,6 +4420,7 @@ Generated from 114 files: every `#define` at file level (include guards and macr
 | `HAL_BUS_MAX` | `1024u` |  | bytes | Largest data-bus (telemetry) message |
 | `HAL_MAINT_MAX` | `96u` |  | bytes | Largest maintenance-port message (text line, terminating NUL included) |
 | `HAL_ROUTE_MAX` | `16u` |  |  | Largest number of waypoints in a flight-management route, count |
+| `HAL_WORD_PAD_BYTES` | `3u` |  | bytes | Padding after a single byte that ends a 32-bit word (hal_wpt_t, hal_route_t) |
 
 #### `kernel/include/azos/azos.h`
 

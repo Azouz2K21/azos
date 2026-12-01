@@ -423,6 +423,7 @@ static const prm_row_t k_param_rows[] = {
     { "HAL_BUS_MAX", (double)(HAL_BUS_MAX), 1024.0, 1.0, 65535.0, 0 },
     { "HAL_MAINT_MAX", (double)(HAL_MAINT_MAX), 96.0, 2.0, 255.0, 0 },
     { "HAL_ROUTE_MAX", (double)(HAL_ROUTE_MAX), 16.0, 2.0, 255.0, 0 },
+    { "HAL_WORD_PAD_BYTES", (double)(HAL_WORD_PAD_BYTES), 3.0, 3.0, 3.0, 0 },
     { "BP_BITS_PER_BYTE", (double)(BP_BITS_PER_BYTE), 8.0, 0.0, 4294967295.0, 0 },
     { "BP_BYTE_MASK", (double)(BP_BYTE_MASK), 255.0, 0.0, 4294967295.0, 0 },
     { "BP_BYTE_MSB", (double)(BP_BYTE_MSB), 128.0, 0.0, 4294967295.0, 0 },
@@ -2170,6 +2171,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2116u
+#define PRM_ROWS 2117u
 
 #endif /* PARAMS_TABLE_H */

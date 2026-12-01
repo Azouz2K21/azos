@@ -86,14 +86,14 @@ typedef struct {
     azos_f32 alt;     /**< Altitude above the route's origin elevation, m. */
     azos_f32 spd;     /**< Ground speed on the leg to this waypoint, m/s. */
     azos_u8 type;     /**< HAL_WPT_*. */
-    azos_u8 pad[3];   /**< Alignment (zero). */ /* rules: allow MAGIC -- pads the waypoint to 20 bytes */
+    azos_u8 pad[HAL_WORD_PAD_BYTES]; /**< Alignment (zero): the waypoint is 20 bytes. */
 } hal_wpt_t;
 
 /** A flight-management route as uploaded by the mission data loader. */
 typedef struct {
     azos_u32 id;                    /**< Upload number; changes with every upload, 0 = none. */
     azos_u8 n;                      /**< Waypoints used. */
-    azos_u8 pad[3];                 /**< Alignment (zero). */ /* rules: allow MAGIC -- pads n to 4 bytes */
+    azos_u8 pad[HAL_WORD_PAD_BYTES]; /**< Alignment (zero). */
     azos_f32 elev;                  /**< Origin elevation above mean sea level, m. */
     hal_wpt_t wpt[HAL_ROUTE_MAX];   /**< Waypoints in flying order. */
     azos_u32 crc;                   /**< CRC-32 of the serialised fields (fcs_fms_route_crc). */
