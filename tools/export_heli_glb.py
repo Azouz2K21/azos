@@ -34,6 +34,8 @@ DEFAULT_OUT = os.path.join(ROOT, "assets", "models", "azos_heli.glb")
 GLB_MAGIC = 0x46546C67  # 'glTF'
 GLB_VERSION = 2
 CHUNK_JSON = 0x4E4F534A  # 'JSON'
+CHUNK_BIN = 0x004E4942  # 'BIN'
+GLB_ALIGN = 4  # bytes, chunk and buffer view alignment
 
 # articulated nodes that must be in the file (docs/design/heli-model.md); {i} = main rotor blade,
 # {k} = fenestron blade, both counted from the file itself
@@ -49,9 +51,14 @@ REQUIRED = [
     "door_front_left", "door_front_right", "door_slide_left", "door_slide_right",
     "ck_cyclic_left", "ck_cyclic_right", "ck_collective_left", "ck_collective_right",
     "ck_pedal_left_l", "ck_pedal_left_r", "ck_pedal_right_l", "ck_pedal_right_r",
+    "ck_panel", "ck_lamp_master_warning", "ck_lamp_master_caution", "ck_seat_left", "ck_seat_right", "pilot",
     "light_nav_left", "light_nav_right", "light_nav_tail", "light_beacon_top", "light_beacon_bottom",
     "light_strobe_left", "light_strobe_right", "light_landing",
 ]
+
+# live display surfaces (docs/design/heli-model.md, "Cockpit"): node and material of the same name,
+# texture coordinates spanning 0..1 with (0, 0) at the top-left of the picture
+SCREENS = ["SCREEN_PFD", "SCREEN_ND", "SCREEN_ENG", "SCREEN_CAS", "SCREEN_STBY"]
 
 CHROME_CANDIDATES = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -180,6 +187,38 @@ def check_glb(data):
     return json.loads(data[20:20 + clen].decode("utf-8"))
 
 
+def canonical_images(data):
+    """The same file for the same model: GLTFExporter adds each image to the buffer when its PNG
+    encoding finishes, so their order varies from run to run. Put them in image order."""
+    gltf = check_glb(data)
+    clen = struct.unpack("<I", data[12:16])[0]
+    off = 20 + clen
+    blen, btype = struct.unpack("<II", data[off:off + 8])
+    if btype != CHUNK_BIN:
+        raise ValueError("second GLB chunk is not BIN")
+    binc = data[off + 8:off + 8 + blen]
+    views = gltf.get("bufferViews", [])
+    blobs = [binc[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]] for v in views]
+    images = [im for im in gltf.get("images", []) if "bufferView" in im]
+    order = list(blobs)
+    for slot, im in zip(sorted(im["bufferView"] for im in images), images):
+        order[slot] = blobs[im["bufferView"]]
+        im["bufferView"] = slot
+    out = bytearray()
+    for v, blob in zip(views, order):
+        out += b"\0" * (-len(out) % GLB_ALIGN)
+        v["byteOffset"] = len(out)
+        v["byteLength"] = len(blob)
+        out += blob
+    out += b"\0" * (-len(out) % GLB_ALIGN)
+    gltf["buffers"][0]["byteLength"] = len(out)
+    js = json.dumps(gltf, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    js += b" " * (-len(js) % GLB_ALIGN)
+    total = 12 + 8 + len(js) + 8 + len(out)
+    return (struct.pack("<III", GLB_MAGIC, GLB_VERSION, total) + struct.pack("<II", len(js), CHUNK_JSON) + js
+            + struct.pack("<II", len(out), CHUNK_BIN) + bytes(out))
+
+
 def check_names(gltf):
     names = {n.get("name") for n in gltf.get("nodes", []) if n.get("name")}
     blades = sum(1 for n in names if n.startswith("mr_blade") and n.endswith("_pitch"))
@@ -194,6 +233,29 @@ def check_names(gltf):
             want = [r]
         missing += [w for w in want if w not in names]
     return names, blades, fans, missing
+
+
+def check_screens(gltf):
+    """Problems with the screen nodes: material name and texture coordinate range."""
+    nodes = {n.get("name"): n for n in gltf.get("nodes", []) if n.get("name")}
+    problems = []
+    for name in SCREENS:
+        node = nodes.get(name)
+        if node is None or "mesh" not in node:
+            problems.append("%s: no mesh node" % name)
+            continue
+        for prim in gltf["meshes"][node["mesh"]]["primitives"]:
+            mat = gltf["materials"][prim["material"]].get("name") if "material" in prim else None
+            if mat != name:
+                problems.append("%s: material is %r" % (name, mat))
+            acc = prim.get("attributes", {}).get("TEXCOORD_0")
+            if acc is None:
+                problems.append("%s: no texture coordinates" % name)
+                continue
+            a = gltf["accessors"][acc]
+            if a.get("min") != [0, 0] or a.get("max") != [1, 1]:
+                problems.append("%s: texture coordinates span %s..%s, not 0..1" % (name, a.get("min"), a.get("max")))
+    return problems
 
 
 def main():
@@ -247,10 +309,14 @@ def main():
         server.shutdown()
         shutil.rmtree(profile, ignore_errors=True)
 
+    data = canonical_images(data)
     gltf = check_glb(data)
     names, blades, fans, missing = check_names(gltf)
     if missing:
         sys.exit("export_heli_glb: nodes missing from the file: %s" % ", ".join(missing))
+    bad = check_screens(gltf)
+    if bad:
+        sys.exit("export_heli_glb: screen surfaces: %s" % "; ".join(bad))
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "wb") as f:
         f.write(data)

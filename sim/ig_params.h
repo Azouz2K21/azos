@@ -139,9 +139,9 @@
 #define IG_SKID_TRAVEL_MAX_M 0.15
 
 /* ---- Views ---------------------------------------------------------------------------------- */
-#define IG_EYE_X_M 1.32                /**< Pilot eye ahead of the reference point (ground station AIRCRAFT.EYE). */
-#define IG_EYE_Y_M 0.38                /**< Right-hand seat. */
-#define IG_EYE_Z_M (-0.12)             /**< Above the reference point (body z is down). */
+#define IG_EYE_X_M 1.42                /**< Pilot's design eye (right-hand seat) ahead of the reference point: ground station AIRCRAFT.EYE[0] (tools/check_rules.py --check compares them). */
+#define IG_EYE_Y_M 0.38                /**< Eye right of the centre line: AIRCRAFT.EYE[2]. */
+#define IG_EYE_Z_M (-0.18)             /**< Eye above the reference point (body z is down): -AIRCRAFT.EYE[1]. */
 #define IG_FOV_DEFAULT_DEG 90.0        /**< Horizontal field of view. */
 #define IG_FOV_MIN_DEG 20.0
 #define IG_FOV_MAX_DEG 150.0

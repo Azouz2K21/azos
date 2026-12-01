@@ -430,11 +430,14 @@ allow sound only after one.
 
 `python tools/export_heli_glb.py` writes the same model as binary glTF
 (`assets/models/azos_heli.glb`) for other image generators; `docs/design/heli-model.md` lists
-its articulated nodes, pivots and the signals that drive them.
+its articulated nodes, pivots, cockpit and display surfaces and the signals that drive them.
+`display.html?d=pfd` (or `nd`, `eng`, `cas`) on the simulator's port shows one live display full
+window, for a renderer that puts web pages on those surfaces
+(`docs/icd/ground-station-protocol.md`).
 
 ![Orbit camera, hovering at 28 m over Seattle-Tacoma, HIGH quality](docs/images/view-hover.png)
 
-![Cockpit camera at 300 m over Seattle, 77 kt](docs/images/view-cockpit.png)
+![Cockpit camera at 300 m over Seattle, 77 kt: pilot's eye in the right seat, live displays](docs/images/view-cockpit.png)
 
 ![Close-up on the ground: rotor head, cabin and skids](docs/images/view-rotor-head.png)
 

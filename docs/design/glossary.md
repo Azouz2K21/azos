@@ -5208,9 +5208,9 @@ Generated from 108 files: every `#define` at file level (include guards and macr
 | `IG_PEDAL_TRAVEL_M` | `0.08` |  | m | Pedal travel at full deflection |
 | `IG_SKID_STIFFNESS_N_PER_M` | `400000.0` |  | m | Four contact points of 100 kN/m (heli.c SKID_K) |
 | `IG_SKID_TRAVEL_MAX_M` | `0.15` |  | m | (Skid gear) |
-| `IG_EYE_X_M` | `1.32` |  | m | Pilot eye ahead of the reference point (ground station AIRCRAFT.EYE) |
-| `IG_EYE_Y_M` | `0.38` |  | m | Right-hand seat |
-| `IG_EYE_Z_M` | `(-0.12)` |  | m | Above the reference point (body z is down) |
+| `IG_EYE_X_M` | `1.42` |  | m | Pilot's design eye (right-hand seat) ahead of the reference point: ground station AIRCRAFT.EYE[0] (tools/check_rules.py --check compares them) |
+| `IG_EYE_Y_M` | `0.38` |  | m | Eye right of the centre line: AIRCRAFT.EYE[2] |
+| `IG_EYE_Z_M` | `(-0.18)` |  | m | Eye above the reference point (body z is down): -AIRCRAFT.EYE[1] |
 | `IG_FOV_DEFAULT_DEG` | `90.0` |  | deg | Horizontal field of view |
 | `IG_FOV_MIN_DEG` | `20.0` |  | deg | (---- Views ----------------------------------------------------------------------------------) |
 | `IG_FOV_MAX_DEG` | `150.0` |  | deg | (---- Views ----------------------------------------------------------------------------------) |
