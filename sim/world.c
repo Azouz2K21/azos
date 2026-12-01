@@ -309,6 +309,24 @@ static uint64_t aligned(const world_t *w, uint32_t delay)
 
 static void lane_sensors(world_t *w, uint8_t i);
 
+/** The processor port's NVM write service (azos_port_host), wrapped by lane_azos_nvm_write. */
+static azos_bool (*s_port_nvm_write)(void *ctx, azos_u32 offset, const void *data, azos_u32 len);
+
+/**
+ * NVM write service of the AZOS fault log. The kernel writes its window of the lane's FRAM model
+ * through the processor port, not through the HAL FRAM driver; tell the driver which pages
+ * changed so that its NVM CRC CBIT learns them again instead of reporting a corrupted page.
+ */
+static azos_bool lane_azos_nvm_write(void *ctx, azos_u32 offset, const void *data, azos_u32 len)
+{
+    sim_lane_t *L = (sim_lane_t *)(void *)((char *)ctx - offsetof(sim_lane_t, host));
+    azos_bool ok = s_port_nvm_write(ctx, offset, data, len);
+    if (ok) {
+        hal_sitl_nvm_written(&L->io, FCS_NVM_AZOS_LOG_ADDR + offset, len);
+    }
+    return ok;
+}
+
 /** Power-on reset of a lane: clear its registers (keeping NVM), start AZOS and the FCS. */
 static void lane_boot(world_t *w, uint8_t i)
 {
@@ -325,6 +343,10 @@ static void lane_boot(world_t *w, uint8_t i)
     azos_port_host_init(&L->host, &L->port);
     azos_port_host_attach_nvm(&L->host, &L->port, &L->io.nvm[FCS_NVM_AZOS_LOG_ADDR],
                               FCS_NVM_AZOS_LOG_BYTES, &L->io.nvm_dirty);
+    if (L->port.nvm_write != NULL) {
+        s_port_nvm_write = L->port.nvm_write;
+        L->port.nvm_write = lane_azos_nvm_write;
+    }
     hal_sitl_bind(&L->hal, &L->io);
     lane_sensors(w, i);
     buses_lane_boot(w, i);

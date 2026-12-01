@@ -120,8 +120,8 @@
   "hal/drivers/spi.h": 34,
   "hal/include/hal.h": 80,
   "hal/sitl/hal_sitl.c": 16,
-  "hal/sitl/hal_sitl.h": 31,
-  "hal/sitl/hal_sitl_bus.c": 426,
+  "hal/sitl/hal_sitl.h": 33,
+  "hal/sitl/hal_sitl_bus.c": 432,
   "hal/sitl/hal_sitl_bus.h": 171
  }
 }

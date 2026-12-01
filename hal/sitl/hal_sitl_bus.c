@@ -2062,6 +2062,27 @@ static hal_status_t fram_access(hal_sitl_io_t *r, uint32_t addr, uint8_t *rd, co
 }
 
 /**
+ * @brief Note a write to the FRAM that did not pass through this driver.
+ *
+ * @llr LLR-HAL-BUS-163 hal_sitl_nvm_written shall forget the learned CRC of every NVM page that
+ *      the bytes addr to addr + len - 1 touch (none for len 0 or addr outside the FRAM; the
+ *      range clipped to the FRAM), so that the next check of such a page learns its CRC again
+ *      (LLR-HAL-BUS-139) instead of reporting it corrupted.
+ * @trace HLR-HAL-029, HLR-HAL-038
+ */
+void hal_sitl_nvm_written(hal_sitl_io_t *r, uint32_t addr, uint32_t len)
+{
+    hal_sitl_drv_t *d = &r->drv;
+    if ((len > 0u) && (addr < BP_FRAM_SIZE)) {
+        uint32_t last = ((len - 1u) < (BP_FRAM_SIZE - 1u - addr)) ? (addr + len - 1u) : (BP_FRAM_SIZE - 1u);
+        uint32_t p;
+        for (p = addr / BP_FRAM_PAGE; p <= (last / BP_FRAM_PAGE); p++) {
+            d->page_known = (uint8_t)(d->page_known & (uint8_t)~(1u << p));
+        }
+    }
+}
+
+/**
  * @brief Read NVM.
  *
  * @llr LLR-HAL-BUS-159 hal_sitl_nvm_read shall read the bytes from the FRAM (LLR-HAL-BUS-158).

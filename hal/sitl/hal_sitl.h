@@ -97,5 +97,8 @@ hal_status_t hal_sitl_nvm_write(void *ctx, uint32_t addr, const void *buf, uint3
 hal_status_t hal_sitl_bit_io(void *ctx);
 hal_status_t hal_sitl_annunc_write(void *ctx, const hal_annunc_t *a);
 void hal_sitl_bus_service(hal_sitl_io_t *r);
+/* The FRAM bytes addr..addr+len-1 were written outside the HAL (the processor port's AZOS
+ * fault-log window): the NVM CBIT learns those pages again. */
+void hal_sitl_nvm_written(hal_sitl_io_t *r, uint32_t addr, uint32_t len);
 
 #endif /* HAL_SITL_H */

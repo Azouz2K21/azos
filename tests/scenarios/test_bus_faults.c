@@ -112,16 +112,23 @@ static void dump(int lane)
     printf("\n");
 }
 
-/* @verifies HLR-HAL-020 HLR-HAL-022 HLR-HAL-024 HLR-HAL-025 HLR-HAL-026 HLR-HAL-027 HLR-HAL-028 HLR-HAL-030 HLR-HAL-031 HLR-HAL-032 HLR-HAL-033 HLR-HAL-036 HLR-HAL-039 LLR-HAL-BUS-105 LLR-HAL-BUS-108 LLR-HAL-BUS-119 LLR-HAL-BUS-122 LLR-HAL-BUS-123 LLR-HAL-BUS-124 LLR-HAL-BUS-126 LLR-HAL-BUS-129 LLR-HAL-BUS-131 LLR-HAL-BUS-142 LLR-HAL-BUS-143 LLR-HAL-BUS-144 LLR-HAL-BUS-145 LLR-HAL-BUS-146 LLR-HAL-BUS-147 LLR-HAL-BUS-150 LLR-HAL-BUS-151 LLR-HAL-BUS-154 LLR-HAL-BUS-155 LLR-HAL-BUS-106 LLR-HAL-BUS-107 LLR-HAL-BUS-109 LLR-HAL-BUS-110 LLR-HAL-BUS-111 LLR-HAL-BUS-112 LLR-HAL-BUS-113 LLR-HAL-BUS-115 LLR-HAL-BUS-117 LLR-HAL-BUS-135 LLR-HAL-BUS-149 LLR-HAL-BUS-156 LLR-HAL-BUS-157 LLR-HAL-BUS-161 */
+/* @verifies HLR-HAL-020 HLR-HAL-022 HLR-HAL-024 HLR-HAL-025 HLR-HAL-026 HLR-HAL-027 HLR-HAL-028 HLR-HAL-030 HLR-HAL-031 HLR-HAL-032 HLR-HAL-033 HLR-HAL-036 HLR-HAL-039 LLR-HAL-BUS-105 LLR-HAL-BUS-108 LLR-HAL-BUS-119 LLR-HAL-BUS-122 LLR-HAL-BUS-123 LLR-HAL-BUS-124 LLR-HAL-BUS-126 LLR-HAL-BUS-129 LLR-HAL-BUS-131 LLR-HAL-BUS-142 LLR-HAL-BUS-143 LLR-HAL-BUS-144 LLR-HAL-BUS-145 LLR-HAL-BUS-146 LLR-HAL-BUS-147 LLR-HAL-BUS-150 LLR-HAL-BUS-151 LLR-HAL-BUS-154 LLR-HAL-BUS-155 LLR-HAL-BUS-106 LLR-HAL-BUS-107 LLR-HAL-BUS-109 LLR-HAL-BUS-110 LLR-HAL-BUS-111 LLR-HAL-BUS-112 LLR-HAL-BUS-113 LLR-HAL-BUS-115 LLR-HAL-BUS-117 LLR-HAL-BUS-135 LLR-HAL-BUS-149 LLR-HAL-BUS-156 LLR-HAL-BUS-157 LLR-HAL-BUS-161 LLR-HAL-BUS-163 */
 static void b_nominal(void)
 {
     int i;
     unsigned g, t;
+    azos_fault_status_t fs;
+    const azos_site_t site = { 0u, (azos_u16)__LINE__, "b_nominal" };
     boot_hover();
+    /* an AZOS fault on lane B (a budget overrun, as on a loaded host): the kernel keeps it in its
+     * NVM window through the processor port, which is no FRAM corruption for the NVM CBIT */
+    UT_ASSERT(azos_fault_raise(&W.lane[1].os, AZOS_FLT_BUDGET, 0, &site));
     /* the MCE channels see a fresh command every frame: no relay chatter */
     UT_EQ(relay_changes(2.0), 0);
     UT_ASSERT(fly(8.0) < 10.0);
     UT_EQ(relays(), 3);
+    UT_EQ(azos_fault_status(&W.lane[1].os, &fs), AZOS_OK);
+    UT_ASSERT(fs.nvm_records > 0u);
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &W.lane[i];
         const ccdl_sensor_msg_t *s = &L->fcs.p0.own_sens;
