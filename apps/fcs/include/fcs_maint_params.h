@@ -122,8 +122,17 @@
  */
 #define MNT_STATUS_FAULT_LINES (LNP_MAINT_RSP_DEPTH - 4u)
 
+/**
+ * Reply lines that the maintenance I/O process (P3) passes to the maintenance port per run, count.
+ *
+ * At 80 Hz a full reply queue (LNP_MAINT_RSP_DEPTH lines) drains in six runs, 75 ms. Valid range 1
+ * .. LNP_MAINT_RSP_DEPTH count. Source: design: fcs_io.c fcs_proc_maint_io.
+ */
+#define MNT_LINES_PER_FRAME 8u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((MNT_STATUS_FAULT_LINES) >= 1u) && ((MNT_STATUS_FAULT_LINES) <= 255u), prm_MNT_STATUS_FAULT_LINES);
+AZOS_STATIC_ASSERT(((MNT_LINES_PER_FRAME) >= 1u) && ((MNT_LINES_PER_FRAME) <= (LNP_MAINT_RSP_DEPTH)), prm_MNT_LINES_PER_FRAME);
 
 #endif /* FCS_MAINT_PARAMS_H */

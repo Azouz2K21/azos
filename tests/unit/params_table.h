@@ -20,7 +20,9 @@
 #include "fcs_health_params.h"
 #include "fcs_lane_params.h"
 #include "fcs_maint_params.h"
+#include "fcs_modes_params.h"
 #include "fcs_nav_params.h"
+#include "fcs_util_params.h"
 #include "bus_params.h"
 #include "azos/azos_limits.h"
 #include "azos/azos_fault_params.h"
@@ -420,6 +422,15 @@ static const prm_row_t k_param_rows[] = {
     { "LOG_CS_PER_S", (double)(LOG_CS_PER_S), 100.0, 0.0, 4294967295.0, 0 },
     { "FCS_DETAIL_ANY", (double)(FCS_DETAIL_ANY), 255.0, 0.0, 4294967295.0, 0 },
     { "MNT_STATUS_FAULT_LINES", (double)(MNT_STATUS_FAULT_LINES), 44.0, 1.0, 255.0, 0 },
+    { "MNT_LINES_PER_FRAME", (double)(MNT_LINES_PER_FRAME), 8.0, 1.0, 48.0, 0 },
+    { "MOD_FWD_ENTER", (double)(MOD_FWD_ENTER), 15.0, 10.0, 1.0e308, 1 },
+    { "MOD_FWD_EXIT", (double)(MOD_FWD_EXIT), 10.0, 0.0, 1.0e308, 1 },
+    { "MOD_LOW_HEIGHT", (double)(MOD_LOW_HEIGHT), 3.0, 0.0, 1.0e308, 1 },
+    { "MOD_LAND_SINK", (double)(MOD_LAND_SINK), -0.20000000298023224, -1.0e308, 0.0, 1 },
+    { "MOD_NR_RUN", (double)(MOD_NR_RUN), 95.0, 0.0, 120.0, 1 },
+    { "MOD_NR_STOPPED", (double)(MOD_NR_STOPPED), 10.0, 0.0, 120.0, 1 },
+    { "MOD_AP_DISC_FRAMES", (double)(MOD_AP_DISC_FRAMES), 320.0, 1.0, 65535.0, 0 },
+    { "MOD_AUTOLAND_GS_MAX", (double)(MOD_AUTOLAND_GS_MAX), 5.0, 0.0, 1.0e308, 1 },
     { "FNP_DELAY", (double)(FNP_DELAY), 16.0, 0.0, 4294967295.0, 0 },
     { "FNP_KV", (double)(FNP_KV), 0.800000011920929, -1.0e308, 1.0e308, 1 },
     { "FNP_KPV", (double)(FNP_KPV), 0.10000000149011612, -1.0e308, 1.0e308, 1 },
@@ -456,6 +467,8 @@ static const prm_row_t k_param_rows[] = {
     { "FNP_HDG_DIFF", (double)(FNP_HDG_DIFF), 0.1745329052209854, -1.0e308, 1.0e308, 1 },
     { "FNP_HDG_PERSIST", (double)(FNP_HDG_PERSIST), 800.0, 0.0, 4294967295.0, 0 },
     { "FNP_MAG_ATT_MAX", (double)(FNP_MAG_ATT_MAX), 0.699999988079071, -1.0e308, 1.0e308, 1 },
+    { "UTL_TWO_PI", (double)(UTL_TWO_PI), 6.2831854820251465, 6.28, 6.29, 1 },
+    { "UTL_FINITE_MAX", (double)(UTL_FINITE_MAX), 3.0000000054977558e+38, 1e+38, 3.4e+38, 1 },
     { "BP_BITS_PER_BYTE", (double)(BP_BITS_PER_BYTE), 8.0, 0.0, 4294967295.0, 0 },
     { "BP_BYTE_MASK", (double)(BP_BYTE_MASK), 255.0, 0.0, 4294967295.0, 0 },
     { "BP_BYTE_MSB", (double)(BP_BYTE_MSB), 128.0, 0.0, 4294967295.0, 0 },
@@ -2114,6 +2127,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 2060u
+#define PRM_ROWS 2071u
 
 #endif /* PARAMS_TABLE_H */

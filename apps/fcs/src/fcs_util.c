@@ -6,6 +6,7 @@
 
 #include "fcs_types.h"
 #include "fcs_util.h"
+#include "fcs_util_params.h"
 
 /**
  * @brief Limit a value to a range.
@@ -35,9 +36,9 @@ azos_f32 fcs_clamp(azos_f32 x, azos_f32 lo, azos_f32 hi)
  */
 azos_f32 fcs_wrap_pi(azos_f32 a)
 {
-    azos_f32 y = fmodf(a + FCS_PI, 2.0f * FCS_PI);
+    azos_f32 y = fmodf(a + FCS_PI, UTL_TWO_PI);
     if (y < 0.0f) {
-        y += 2.0f * FCS_PI;
+        y += UTL_TWO_PI;
     }
     return y - FCS_PI;
 }
@@ -50,11 +51,11 @@ azos_f32 fcs_wrap_pi(azos_f32 a)
  */
 azos_f32 fcs_wrap_2pi(azos_f32 a)
 {
-    azos_f32 y = fmodf(a, 2.0f * FCS_PI);
+    azos_f32 y = fmodf(a, UTL_TWO_PI);
     if (y < 0.0f) {
-        y += 2.0f * FCS_PI;
+        y += UTL_TWO_PI;
     }
-    if (y >= (2.0f * FCS_PI)) {
+    if (y >= UTL_TWO_PI) {
         y = 0.0f;
     }
     return y;
@@ -142,5 +143,5 @@ azos_f32 fcs_median3(azos_f32 a, azos_f32 b, azos_f32 c)
  */
 azos_bool fcs_finite(azos_f32 x)
 {
-    return (x == x) && (x < 3.0e38f) && (x > -3.0e38f);
+    return (x == x) && (x < UTL_FINITE_MAX) && (x > -UTL_FINITE_MAX);
 }

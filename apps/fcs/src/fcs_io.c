@@ -5,9 +5,7 @@
 #include <string.h>
 
 #include "fcs_internal.h"
-
-/** Maintenance replies forwarded per frame. */
-#define MAINT_LINES_PER_FRAME 8u
+#include "fcs_maint_params.h"
 
 /**
  * @brief Initialise partition P3.
@@ -51,8 +49,8 @@ void fcs_proc_telemetry(void *arg)
     b->cpu_pct10 = (azos_u16)azos_utilisation_pct10(l->os, false);
     b->cpu_max_pct10 = (azos_u16)azos_utilisation_pct10(l->os, true);
     if (azos_process_stats(l->os, PROC_CLAW, &st) == AZOS_OK) {
-        b->claw_us = (azos_u16)((st.last_us > 0xFFFFu) ? 0xFFFFu : st.last_us);
-        b->claw_max_us = (azos_u16)((st.max_us > 0xFFFFu) ? 0xFFFFu : st.max_us);
+        b->claw_us = (azos_u16)((st.last_us > AZOS_U16_MAX) ? AZOS_U16_MAX : st.last_us);
+        b->claw_max_us = (azos_u16)((st.max_us > AZOS_U16_MAX) ? AZOS_U16_MAX : st.max_us);
     }
     for (i = 0u; i < PROC_COUNT; i++) {
         if (azos_process_stats(l->os, i, &st) == AZOS_OK) {
@@ -69,7 +67,7 @@ void fcs_proc_telemetry(void *arg)
  *
  * @llr LLR-FCS-IO-004 The maintenance I/O process shall read one line from the maintenance
  *      port and, when one was received, pass it (terminated) to P2 on the request queue.
- * @llr LLR-FCS-IO-005 It shall then send up to MAINT_LINES_PER_FRAME reply lines from the
+ * @llr LLR-FCS-IO-005 It shall then send up to MNT_LINES_PER_FRAME reply lines from the
  *      reply queue on the maintenance port.
  * @trace HLR-FCS-082
  */
@@ -86,7 +84,7 @@ void fcs_proc_maint_io(void *arg)
         m.text[(n < sizeof(m.text)) ? n : (sizeof(m.text) - 1u)] = '\0';
         (void)azos_queuing_send(l->os, PORT_MAINT_REQ, &m, (azos_u16)sizeof(m));
     }
-    for (k = 0u; k < MAINT_LINES_PER_FRAME; k++) {
+    for (k = 0u; k < MNT_LINES_PER_FRAME; k++) {
         azos_u16 len = 0u;
         if (azos_queuing_receive(l->os, PORT_MAINT_RSP, &m, (azos_u16)sizeof(m), &len) == AZOS_OK) {
             m.text[sizeof(m.text) - 1u] = '\0';

@@ -5,19 +5,8 @@
 #include <math.h>
 
 #include "fcs_internal.h"
+#include "fcs_modes_params.h"
 #include "fcs_util.h"
-
-/** Forward-flight mode entry and exit ground speeds, m/s. */
-#define FWD_ENTER 15.0f
-#define FWD_EXIT 10.0f
-/** Height that ends take-off and starts landing, m. */
-#define LOW_HEIGHT 3.0f
-/** Rotor speed for ground run, %. */
-#define NR_RUN 95.0f
-/** Rotor speed below which the rotor counts as stopped, %. */
-#define NR_STOPPED 10.0f
-/** Frames shown for an autopilot disconnect. */
-#define AP_DISC_FRAMES FCS_FRAMES(2000u)
 
 /**
  * @brief Whether a phase is a ground phase.
@@ -65,17 +54,17 @@ static fcs_phase_t next_phase(const fcs_p0_t *p0)
         if (p0->eng.any_starting) {
             ph = PH_ENGINE_START;
         } else if (p0->eng.any_running) {
-            ph = (p0->v.nr >= NR_RUN) ? PH_GROUND_RUN : PH_GROUND_IDLE;
+            ph = (p0->v.nr >= MOD_NR_RUN) ? PH_GROUND_RUN : PH_GROUND_IDLE;
         } else {
-            ph = (p0->v.nr > NR_STOPPED) ? PH_SHUTDOWN : PH_GROUND_OFF;
+            ph = (p0->v.nr > MOD_NR_STOPPED) ? PH_SHUTDOWN : PH_GROUND_OFF;
         }
     } else if (p0->eng.all_out) {
         ph = PH_AUTOROTATION;
-    } else if (ground_phase(ph) || ((ph == PH_TAKEOFF) && n->agl_ok && (n->agl < LOW_HEIGHT))) {
+    } else if (ground_phase(ph) || ((ph == PH_TAKEOFF) && n->agl_ok && (n->agl < MOD_LOW_HEIGHT))) {
         ph = PH_TAKEOFF;
     } else if (p0->fwd_mode) {
         ph = PH_FORWARD_FLIGHT;
-    } else if (n->agl_ok && (n->agl < LOW_HEIGHT) && (n->hdot < -0.2f)) {
+    } else if (n->agl_ok && (n->agl < MOD_LOW_HEIGHT) && (n->hdot < MOD_LAND_SINK)) {
         ph = PH_LANDING;
     } else {
         ph = PH_HOVER;
@@ -119,7 +108,7 @@ static void ap_drop(fcs_p0_t *p0, azos_u16 modes)
 {
     if ((p0->ap & modes) != 0u) {
         p0->ap = (azos_u16)(p0->ap & (azos_u16)~modes);
-        p0->ap_disc_timer = AP_DISC_FRAMES;
+        p0->ap_disc_timer = MOD_AP_DISC_FRAMES;
     }
 }
 
@@ -178,7 +167,7 @@ static void autopilot(fcs_p0_t *p0)
         p0->ap = (azos_u16)(AP_AUTO_TO | AP_HOVER);
         p0->pos_hold = false;
     }
-    if (((b & HAL_BTN_AUTO_LAND) != 0u) && lat_ok && airborne && (n->gs < 5.0f)) {
+    if (((b & HAL_BTN_AUTO_LAND) != 0u) && lat_ok && airborne && (n->gs < MOD_AUTOLAND_GS_MAX)) {
         p0->ap = (azos_u16)((p0->ap | AP_AUTO_LAND | AP_HOVER) & (azos_u16)~(AP_ALT | AP_NAV | AP_SPD));
     }
     if ((b & (HAL_BTN_AP_ALT | HAL_BTN_AP_HDG | HAL_BTN_AP_SPD | HAL_BTN_AP_NAV | HAL_BTN_HOVER |
@@ -206,7 +195,7 @@ static void autopilot(fcs_p0_t *p0)
         ap_drop(p0, (azos_u16)(AP_HDG | AP_NAV | AP_HOVER | AP_FMS));
     }
     if (p0->guid.law != LAW_NORMAL) {
-        ap_drop(p0, 0xFFFFu);
+        ap_drop(p0, AZOS_U16_MAX); /* every mode */
     }
     if (((p0->ap & AP_AUTO_LAND) != 0u) && p0->v.wow) {
         p0->ap = 0u;
@@ -236,9 +225,9 @@ void fcs_proc_modes(void *arg)
     select_law(p0, reset);
     if (p0->v.wow || !p0->nav.vel_ok) {
         p0->fwd_mode = false;
-    } else if (!p0->fwd_mode && (p0->nav.vx > FWD_ENTER)) {
+    } else if (!p0->fwd_mode && (p0->nav.vx > MOD_FWD_ENTER)) {
         p0->fwd_mode = true;
-    } else if (p0->fwd_mode && (p0->nav.vx < FWD_EXIT)) {
+    } else if (p0->fwd_mode && (p0->nav.vx < MOD_FWD_EXIT)) {
         p0->fwd_mode = false;
     } else {
         /* unchanged */
