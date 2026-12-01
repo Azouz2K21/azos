@@ -255,6 +255,27 @@ USceneComponent* AAzosHelicopter::GltfNode(const TCHAR* Name) const
 	return C != nullptr ? *C : nullptr;
 }
 
+TArray<TPair<FString, UMeshComponent*>> AAzosHelicopter::GetScreens() const
+{
+	// docs/design/heli-model.md, Cockpit > Screens: the node and the display page it shows
+	const TPair<const TCHAR*, const TCHAR*> Nodes[] = {
+		{ TEXT("SCREEN_PFD"), TEXT("pfd") },
+		{ TEXT("SCREEN_STBY"), TEXT("pfd") },
+		{ TEXT("SCREEN_ND"), TEXT("nd") },
+		{ TEXT("SCREEN_ENG"), TEXT("eng") },
+		{ TEXT("SCREEN_CAS"), TEXT("cas") },
+	};
+	TArray<TPair<FString, UMeshComponent*>> Out;
+	for (const TPair<const TCHAR*, const TCHAR*>& N : Nodes)
+	{
+		if (UMeshComponent* M = Cast<UMeshComponent>(GltfNode(N.Key)))
+		{
+			Out.Emplace(N.Value, M);
+		}
+	}
+	return Out;
+}
+
 bool AAzosHelicopter::BuildGltfModel()
 {
 	const FString Path = ModelPath();

@@ -91,6 +91,9 @@ namespace
 	constexpr double HostSilentS = 1.0;
 	constexpr float FrameRateSmoothing = 0.05f;
 	constexpr float MouseLookDegPerCount = 0.15f;
+	// The cockpit view rests nose down: the displays are 31 deg below a level look from the design eye
+	// (docs/design/heli-model.md, Eye point and glass; the ground station's CAMERA.COCKPIT.BASE_PITCH)
+	constexpr float CockpitRestPitchDeg = -10.0f;
 	constexpr float OrbitDegPerCount = 0.3f;
 	constexpr double OrbitAutoDegS = 6.0;
 	constexpr double OrbitIdleS = 3.0;
@@ -105,6 +108,10 @@ namespace
 	constexpr double ShotSettleMinS = 2.5;        // a requested picture waits at least this long (new tiles queue)
 	constexpr double ShotSettleMaxS = 120.0;      // and at most this long for the tiles to load
 	constexpr double StatsEveryS = 10.0;          // frame-rate line in the log
+	constexpr double DisplayHostTimeoutS = 2.0;   // no host frames this long: the cockpit displays go dark
+	constexpr double DisplayNearM = 8.0;          // camera nearer the ownship than this: displays redrawn
+	constexpr int32 MinDisplayPixels = 64;
+	constexpr int32 MaxDisplayPixels = 4096;
 	constexpr double ShotSwitchS = 1.0;           // next view this long after a picture is requested
 	constexpr double ShotMinEveryS = 2.0;
 
@@ -154,6 +161,13 @@ void AAzosIGDirector::LoadSettings()
 		GConfig->GetBool(SettingsSection, TEXT("FrozenView"), bFrozenView, GGameIni);
 		GConfig->GetBool(SettingsSection, TEXT("GoogleKeyInUrl"), bKeyInUrl, GGameIni);
 		GConfig->GetBool(SettingsSection, TEXT("ProceduralAudio"), bAudio, GGameIni);
+		GConfig->GetBool(SettingsSection, TEXT("Displays"), DisplaySettings.bEnabled, GGameIni);
+		GConfig->GetString(SettingsSection, TEXT("DisplayUrl"), DisplaySettings.UrlPattern, GGameIni);
+		GConfig->GetInt(SettingsSection, TEXT("DisplayPort"), DisplaySettings.Port, GGameIni);
+		GConfig->GetInt(SettingsSection, TEXT("DisplayWidth"), DisplaySettings.Width, GGameIni);
+		GConfig->GetInt(SettingsSection, TEXT("DisplayHeight"), DisplaySettings.Height, GGameIni);
+		GConfig->GetInt(SettingsSection, TEXT("DisplayRateHz"), DisplaySettings.RateHz, GGameIni);
+		GConfig->GetFloat(SettingsSection, TEXT("DisplayBrightness"), DisplaySettings.Brightness, GGameIni);
 	}
 	// Command line overrides (tests and captures)
 	const TCHAR* Line = FCommandLine::Get();
@@ -189,6 +203,17 @@ void AAzosIGDirector::LoadSettings()
 	{
 		bAudio = false;
 	}
+	FParse::Bool(Line, TEXT("AzosDisplays="), DisplaySettings.bEnabled);
+	FParse::Value(Line, TEXT("AzosDisplayUrl="), DisplaySettings.UrlPattern, false);
+	FParse::Value(Line, TEXT("AzosDisplayPort="), DisplaySettings.Port);
+	FParse::Value(Line, TEXT("AzosDisplayRateHz="), DisplaySettings.RateHz);
+	FParse::Value(Line, TEXT("AzosDisplayBrightness="), DisplaySettings.Brightness);
+	if (DisplaySettings.Width > 0 && DisplaySettings.Height > 0)
+	{
+		DisplaySettings.Width = FMath::Clamp(DisplaySettings.Width, MinDisplayPixels, MaxDisplayPixels);
+		DisplaySettings.Height = FMath::Clamp(DisplaySettings.Height, MinDisplayPixels, MaxDisplayPixels);
+	}
+	DisplaySettings.UrlPattern.TrimStartAndEndInline();
 	FParse::Value(FCommandLine::Get(), TEXT("AzosShotDir="), ShotDir);
 	FParse::Value(FCommandLine::Get(), TEXT("AzosShotEvery="), ShotEveryS);
 	NextShot = FPlatformTime::Seconds() + FirstShotS;
@@ -459,6 +484,10 @@ void AAzosIGDirector::BeginPlay()
 
 void AAzosIGDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (Displays != nullptr)
+	{
+		Displays->Shutdown();
+	}
 	Link.Close();
 	OnCesium3DTilesetLoadFailure.RemoveAll(this);
 	OnCesiumRasterOverlayLoadFailure.RemoveAll(this);
@@ -491,8 +520,27 @@ void AAzosIGDirector::SetupWorld(EWorldKind Kind, const FString& Secret)
 	if (Ownship != nullptr)
 	{
 		Ownship->SetSoundEnabled(bAudio);
+		CreateDisplays();
 	}
 	ApplyOrigin();
+}
+
+void AAzosIGDirector::CreateDisplays()
+{
+	const TArray<TPair<FString, UMeshComponent*>> Screens = Ownship->GetScreens();
+	if (!DisplaySettings.bEnabled || Screens.IsEmpty())
+	{
+		UE_LOG(LogAzosIG, Display, TEXT("Cockpit displays: %s"), DisplaySettings.bEnabled ? TEXT("the model has no screens") : TEXT("off"));
+		return;
+	}
+	Displays = NewObject<UAzosCockpitDisplays>(this);
+	Displays->Configure(DisplaySettings);
+	for (const TPair<FString, UMeshComponent*>& S : Screens)
+	{
+		Displays->AddScreen(S.Key, S.Value);
+	}
+	UE_LOG(LogAzosIG, Display, TEXT("Cockpit displays: %d screens, %d pages from %s on the simulator's port %d at %d Hz"), Displays->NumScreens(),
+		Displays->NumPages(), *DisplaySettings.UrlPattern, DisplaySettings.Port, DisplaySettings.RateHz);
 }
 
 void AAzosIGDirector::CreateTileset(const FString& Key)
@@ -989,10 +1037,10 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 	else if (Now - StatsStart >= StatsEveryS)
 	{
 		UE_LOG(LogAzosIG, Display,
-			TEXT("Stats: %.1f fps over %.0f s, slowest frame %.1f ms, host %.1f Hz, view %s, tiles %.0f %% loaded%s, HTTP requests this run %lld (Google %lld), Google tiles today %lld month %lld"),
+			TEXT("Stats: %.1f fps over %.0f s, slowest frame %.1f ms, host %.1f Hz, view %s, tiles %.0f %% loaded%s, HTTP requests this run %lld (Google %lld), Google tiles today %lld month %lld%s"),
 			StatsFrames / (Now - StatsStart), Now - StatsStart, StatsWorstS * 1000.0, Link.GetHostRate(), ViewName(View), TilesLoadedPct(),
 			bTilesFrozen ? TEXT(" (frozen)") : TEXT(""), FAzosTileBudget::GetRunRequests(), FAzosTileBudget::GetRunGoogleRequests(), Budget.GetToday(),
-			Budget.GetMonth());
+			Budget.GetMonth(), Displays != nullptr ? *FString::Printf(TEXT(", cockpit displays %d of %d live"), Displays->NumLive(), Displays->NumPages()) : TEXT(""));
 		for (UAzosTileExcluder* X : Excluders)
 		{
 			if (IsValid(X))
@@ -1038,6 +1086,12 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 	HandleInput(DeltaSeconds);
 	UpdateScreenshots(Now);
 	UpdateCamera(DeltaSeconds);
+	if (Displays != nullptr && Ownship != nullptr)
+	{
+		const bool bHostUp = Link.HasHost() && Now - Link.GetLastMessageTime() < DisplayHostTimeoutS;
+		const bool bNear = View == EView::Cockpit || FVector::Dist(LastCameraLocation, Ownship->GetActorLocation()) < DisplayNearM * CmPerM;
+		Displays->Update(Now, Link.GetHostIp(), bHostUp, bNear);
+	}
 	for (UAzosTileExcluder* X : Excluders)
 	{
 		if (IsValid(X))
@@ -1253,7 +1307,7 @@ void AAzosIGDirector::UpdateCamera(float Dt)
 		HeadPitch = FMath::Clamp(HeadPitch + MouseY * MouseLookDegPerCount, -80.0f, 60.0f);
 		CockpitZoom = FMath::Clamp(CockpitZoom * FMath::Pow(0.9f, Wheel), 0.2f, 1.5f);
 		Location = Own.TransformPosition(Ownship->GetEyeLocal());
-		Rotation = (Own.GetRotation() * FRotator(HeadPitch, HeadYaw, 0.0f).Quaternion()).Rotator();
+		Rotation = (Own.GetRotation() * FRotator(CockpitRestPitchDeg + HeadPitch, HeadYaw, 0.0f).Quaternion()).Rotator();
 		const float HostFov = Host.bHaveViewDef ? (Host.ViewDef.Right - Host.ViewDef.Left) : 90.0f;
 		Fov = FMath::Clamp(HostFov * CockpitZoom, 5.0f, 170.0f);
 		break;

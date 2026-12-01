@@ -70,6 +70,11 @@ FString FAzosCigiLink::GetHostText() const
 	return HostAddr.IsValid() ? HostAddr->ToString(true) : FString(TEXT("-"));
 }
 
+FString FAzosCigiLink::GetHostIp() const
+{
+	return HostAddr.IsValid() ? HostAddr->ToString(false) : FString();
+}
+
 void FAzosCigiLink::Report(EFail Kind, const FString& Text)
 {
 	const uint32 N = ++FailCount[static_cast<int32>(Kind)];

@@ -29,9 +29,13 @@ HAZE_WAVES = 40.0           # ripples across the quad
 HAZE_SPEED = 2.0            # ripples per second
 WET_UP_START = 0.6          # surfaces whose normal is above this z get wet
 WET_UP_RAMP = 2.5
+SCREEN_BASE = (0.004, 0.004, 0.005)  # a dark display behind its cover glass
+SCREEN_ROUGHNESS = 0.08             # the glass reflects the sky and the cabin a little
+SCREEN_SPECULAR = 0.5
 
 GRID = 220                   # node spacing in the material graph (editor only)
 WHITE_TEXTURE = "/Engine/EngineResources/WhiteSquareTexture"  # BaseTexture when a material has none
+BLACK_TEXTURE = "/Engine/EngineResources/Black"                # Display before the first picture
 
 
 def enum_value(enum_type, *names):
@@ -280,11 +284,24 @@ def build_model_glass(m):
     g.out(model_surface(g, wet=False), unreal.MaterialProperty.MP_OPACITY)
 
 
+def build_screen(m):
+    """A live cockpit display (AzosCockpitDisplays): emissive = Display x Brightness (cd/m2, the
+    C++ sets 0 for a dark screen) under a glossy, nearly black cover glass."""
+    g = Graph(m)
+    picture = g.node(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name="Display",
+                     texture=unreal.load_asset(BLACK_TEXTURE), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    g.out(g.color(SCREEN_BASE), unreal.MaterialProperty.MP_BASE_COLOR)
+    g.out(g.const(SCREEN_ROUGHNESS), unreal.MaterialProperty.MP_ROUGHNESS)
+    g.out(g.const(SCREEN_SPECULAR), unreal.MaterialProperty.MP_SPECULAR)
+    g.out(g.mul(picture, g.scalar("Brightness", 0.0)), unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+
 MATERIALS = [
     ("M_AzosModel", build_model),
     ("M_AzosModelTwoSided", build_model_two_sided),
     ("M_AzosModelMasked", build_model_masked),
     ("M_AzosModelGlass", build_model_glass),
+    ("M_AzosScreen", build_screen),
     ("M_AzosPaint", build_paint),
     ("M_AzosGlass", build_glass),
     ("M_AzosEmissive", build_emissive),

@@ -32,6 +32,8 @@ public:
 	int32 GetPort() const { return BoundPort; }
 	bool HasHost() const { return HostAddr.IsValid(); }
 	FString GetHostText() const;
+	/** The host's address without the port, empty when unknown. */
+	FString GetHostIp() const;
 	/** Host messages in the last second. */
 	double GetHostRate() const { return HostRate; }
 	uint32 GetErrorCount() const { return ErrorCount; }
