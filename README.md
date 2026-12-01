@@ -253,7 +253,8 @@ simulator resets on the ground at that spot, and the 3D view loads the place. Th
 the last origin you set in `geo_origin.cfg`, next to its NVM folder (`build/geo_origin.cfg` by
 default), and starts there next time; the first start, or one with no such file, is at
 Seattle-Tacoma (KSEA, 47.46380, -122.30800, 132 m). Scenario origins are not kept; delete the
-file to go back to KSEA.
+file to go back to KSEA. Until the simulator's first status arrives, the ground station shows the
+last origin it saw in this browser, or nothing: no imagery is fetched for a place it does not know.
 
 **Three worlds**, chosen on the same card and remembered by the browser:
 
