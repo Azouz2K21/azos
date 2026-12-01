@@ -107,6 +107,11 @@ html, body {
   border: 1px solid var(--line2);
   border-radius: 4px;
 }
+/* cockpit camera: the instrument panel fills the lower part of the view; the inceptors go to the top
+   right, under the view tools, and the world's info notes are hidden (warnings and the data
+   attribution stay) */
+#view3d.cam-cockpit #input-ind { left: auto; right: 8px; bottom: auto; top: 38px; }
+#view3d.cam-cockpit .geo-overlay .geo-msg.info { display: none; }
 #crash-banner {
   position: absolute; left: 50%; top: 48px; transform: translateX(-50%);
   background: rgba(110, 0, 0, .92);
