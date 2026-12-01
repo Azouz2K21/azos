@@ -13,6 +13,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "buses.h"
+#include "busmon.h"
 #include "commands.h"
 #include "fcs_internal.h"
 #include "os_json.h"
@@ -31,6 +33,7 @@
 
 #define FRAME_HZ 30.0
 #define STATUS_HZ 4.0
+#define BUS_HZ 5.0 /* bus monitor messages while the BUS tab watches a lane */
 #define MAX_STEPS_PER_LOOP 400u /* 250 ms of simulated time */
 #define R2D (180.0 / 3.14159265358979323846)
 #define WF_TO_KGH 220.0
@@ -483,6 +486,9 @@ static void injected(jbuf_t *b)
         snprintf(t, sizeof(t), "tr drive");
         ADD();
     }
+    for (i = 0; buses_fault_text(&W.bus, (uint32_t)i, t, sizeof(t)); i++) {
+        ADD();
+    }
     {
         char dt[DT_INJ_MAX][DT_INJ_TEXT];
         int nd = drivetrain_injected(&W.dt, dt, DT_INJ_MAX);
@@ -621,6 +627,11 @@ static void send_status(void)
         jb_add(b, ",\"geo\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f,\"name\":", W.geo_lat, W.geo_lon, W.geo_elev);
         jb_str(b, W.geo_name);
         jb_add(b, ",\"terrain\":%s}", W.terrain.loaded ? "true" : "false");
+    }
+    {
+        static char cbit[32768];
+        size_t n = busmon_cbit_json(&W, cbit, sizeof(cbit));
+        jb_add(b, ",\"bus_cbit\":%s", (n > 0u) ? cbit : "[]");
     }
     jb_add(b, ",\"injected\":[");
     injected(b);
@@ -894,7 +905,7 @@ int main(int argc, char **argv)
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
     server_cb_t cb = { on_open, on_text, NULL };
-    double last, next_frame, next_status, budget = 0.0;
+    double last, next_frame, next_status, next_bus, budget = 0.0;
 
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) port = atoi(argv[++i]);
@@ -952,6 +963,7 @@ int main(int argc, char **argv)
     last = now_s();
     next_frame = last;
     next_status = last;
+    next_bus = last;
     while (!g_quit) {
         double t = now_s();
         double dt = t - last;
@@ -979,6 +991,13 @@ int main(int argc, char **argv)
             if (server_clients() > 0) send_frame();
             next_frame += 1.0 / FRAME_HZ;
             if (next_frame < t) next_frame = t + 1.0 / FRAME_HZ;
+        }
+        if (t >= next_bus) {
+            static char mon[DP_JSON_CAP];
+            size_t n = (server_clients() > 0) ? busmon_json(&W, mon, sizeof(mon)) : 0u;
+            if (n > 0u) server_send(-1, mon, n);
+            next_bus += 1.0 / BUS_HZ;
+            if (next_bus < t) next_bus = t + 1.0 / BUS_HZ;
         }
         if (t >= next_status) {
             if (os_json_changed(&W) && server_clients() > 0) send_os_config(-1);

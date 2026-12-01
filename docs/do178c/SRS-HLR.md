@@ -574,6 +574,222 @@ rotor (one servo).
 - **Allocation:** `hal/sitl`
 - **DAL:** B
 
+### HLR-HAL-020 ARINC 429 sensor interfaces
+
+- **Requirement:** The HAL shall receive the AHRS, the air data computer, the radar altimeter and
+  the GNSS receiver on four ARINC 429 receivers (100 kbit/s, the radar altimeter 12.5 kbit/s),
+  decode every label of the catalogue in `docs/icd/avionics-buses.md` bit-exactly from its 32-bit
+  word (label bit-reversed in bits 1-8, SDI in bits 9-10, BNR, BCD or discrete data, SSM in bits
+  30-31, odd parity in bit 32), and transmit the lane's maintenance word (label 350) on its
+  ARINC 429 output.
+- **Rationale:** The sensors are separate line-replaceable units with standard digital outputs;
+  the decoding must match the transmitters' word layouts exactly.
+- **Allocation:** `hal/drivers` (a429, bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-021 ARINC 429 receive validation
+
+- **Requirement:** The HAL shall accept an ARINC 429 word only with odd parity, a label in the
+  receiver's catalogue, its own installation's SDI and BCD digits not above 9; it shall declare
+  a label's data invalid while its SSM is failure warning, no computed data or functional test,
+  or when the label has not been refreshed within three transmit intervals; each rejected word,
+  SSM onset and timeout onset shall be reported with its own fault code.
+- **Rationale:** Corrupt, misrouted, failed or stale sensor data must not reach the voters, and
+  the maintenance crew must see which check found it.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-022 CAN and ARINC 825 interface
+
+- **Requirement:** The HAL shall exchange the actuator, engine, drive-train and fuel messages on
+  the lane's own CAN 2.0B bus at 1 Mbit/s using 29-bit ARINC 825 identifiers (LCC, FID, LCL, PVT,
+  DOC and RCI = lane) and big-endian 16-bit fields, and shall reject a frame whose identifier is
+  not in the catalogue, whose RCI is another lane's or whose length is not the catalogue length.
+- **Rationale:** One bus per lane keeps a failed lane or bus from affecting the other lanes'
+  actuator channels; standard identifiers give deterministic arbitration priorities.
+- **Allocation:** `hal/drivers` (can, bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-023 CAN end-to-end protection
+
+- **Requirement:** Every CAN message shall carry in byte 0 a CRC-8/SAE-J1850 over its 16-bit data
+  ID (DOC | RCI << 14) and bytes 1 onwards, and in the low nibble of byte 1 an alive counter
+  0..14; the receiver shall reject a wrong CRC, a repeated counter and a counter jump of more
+  than two, accept one lost message, and report each case with its own fault code.
+- **Rationale:** The CAN CRC does not protect against a masquerading, stuck or repeating node or
+  corruption inside a controller.
+- **Allocation:** `hal/drivers` (e2e, crc), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-024 CAN node data validity
+
+- **Requirement:** The HAL shall declare the data of an MCE, engine, drive-train or fuel message
+  invalid when no payload of it was accepted within three transmit intervals or the node's valid
+  flag is clear, and report the onset of each condition.
+- **Rationale:** Stale or self-declared invalid node data must be excluded like an invalid sensor.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-025 CCDL framing
+
+- **Requirement:** The HAL shall send each CCDL message on the lane's RS-422 link (10 Mbit/s, 8N1)
+  as an HDLC-like frame (flag 0x7E, escape 0x7D with XOR 0x20, address 0xA0 + lane, control 0x03,
+  channel, message, CRC-32 least significant byte first) and deliver only frames with a correct
+  CRC, the sending lane's address, the control and channel fields and a valid length, reporting
+  CRC errors, aborts, short frames, address and format errors and overruns each with its own
+  code.
+- **Rationale:** The cross-lane link must not pass a corrupt or misdirected message to the voters.
+- **Allocation:** `hal/drivers` (hdlc, crc), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-026 SPI inertial and magnetic sensors
+
+- **Requirement:** The HAL shall read the IMU with a 22-byte burst (16-bit big-endian words and a
+  16-bit sum checksum) and the magnetometer with a 15-byte frame protected by a CRC-16/CCITT every
+  10 ms, and shall declare the data invalid and report when the transfer fails, the check fails,
+  the IMU diagnostic flags are set or the IMU sample counter stops.
+- **Rationale:** The inertial data drive the inner loops; a corrupt or frozen sample must not be
+  used.
+- **Allocation:** `hal/drivers` (spi), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-027 SPI analogue inputs
+
+- **Requirement:** The HAL shall read the inceptor demodulators, the hydraulic pressure
+  transducers and the RVDT excitation monitor from a 30-byte ADC frame (eight 24-bit channels,
+  CRC-16/CCITT) once per timer value, and declare the inceptors invalid and report when the frame
+  fails its CRC or status or the excitation is out of range.
+- **Rationale:** A failed converter or excitation must not be read as a pilot input.
+- **Allocation:** `hal/drivers` (spi), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-028 I2C board devices
+
+- **Requirement:** The HAL shall read the board temperature sensor (TMP117), the power monitor
+  (INA226: rail voltage and lane current) and the FRAM over I2C at 400 kHz, retry a transaction
+  that is not acknowledged twice, check the device identities, and report every retry, failed
+  transaction, out-of-range reading and pair of disagreeing voltage readings.
+- **Rationale:** Board health and the non-volatile memory depend on this bus.
+- **Allocation:** `hal/drivers` (i2c), `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-029 Non-volatile memory in FRAM
+
+- **Requirement:** The HAL shall keep the lane's non-volatile memory in the FRAM, accessed in
+  transactions of at most 64 bytes, and shall know the CRC-32 of every 1 KiB page from start-up
+  and after each write.
+- **Rationale:** The fault log and configuration survive power cycles; their corruption must be
+  detectable.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-030 Command outputs on the buses
+
+- **Requirement:** The HAL shall send every servo and engine command as an end-to-end protected
+  CAN message each time it is called (once per minor frame) and set the engage-relay and pump
+  discrete outputs; a command that cannot be queued shall be reported.
+- **Rationale:** The actuators and engines detect a lost or frozen command stream from the
+  counter and their command timeout.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-031 Discrete inputs and outputs
+
+- **Requirement:** The HAL shall read the cockpit switches, weight-on-wheels, the engage-relay
+  read-back and the two contacts of each engine switch from the discrete inputs, measure rotor
+  speed from the period of the phonic-wheel pickup, drive the relays and annunciators through
+  the discrete outputs, and report an engine switch with both contacts closed and a rotor pickup
+  without signal.
+- **Rationale:** Discrete signals have no message checks; plausibility checks replace them.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-032 Actuator motor control electronics
+
+- **Requirement:** For each of the four actuators the lane shall exchange with its own MCE
+  channel a servo command (position, engage flag) every minor frame, a fast status (LVDT
+  position, drive echo, force-fight level) at 400 Hz and a slow status (motor current,
+  temperature, channel state, BIT word) at 50 Hz, and shall give the servo positions as valid
+  feedback only while the fast status of all four channels is valid.
+- **Rationale:** Each actuator has one channel per lane so that a lane, its bus or its channel
+  can fail without affecting the others; the force-fight level shows disagreement between
+  channels.
+- **Allocation:** `hal/drivers` (bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-033 GNSS position words
+
+- **Requirement:** The HAL shall assemble latitude and longitude from a coarse word (20 bits and
+  sign) and a fine word (11 bits) of one output burst into a 32-bit angle with a least
+  significant bit of 180 / 2^31 degrees, and shall not use a fix whose words come from different
+  bursts, reporting it.
+- **Rationale:** A position assembled from words of two fixes can be wrong by the distance moved
+  between them.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
+### HLR-HAL-034 Check sequences
+
+- **Requirement:** The CRC-8/SAE-J1850, CRC-15/CAN, CRC-16/CCITT-FALSE and CRC-32/ISO-HDLC
+  functions shall give the check values of the CRC catalogue for the nine ASCII bytes
+  "123456789" (0x4B, 0x059E, 0x29B1 and 0xCBF43926).
+- **Rationale:** Every message check depends on the same, standard, algorithms as the devices.
+- **Allocation:** `hal/drivers` (crc)
+- **DAL:** A
+
+### HLR-HAL-035 Bus fault reporting
+
+- **Requirement:** The HAL shall report every detected bus or device failure with its own fault
+  code, a severity, a source, the detecting file, function and line, the time and a detail word;
+  it shall count every detection per code and keep the last 64 records, recording a repeated
+  code at most every 100 ms.
+- **Rationale:** No failure is detected silently; maintenance can tell which check found it.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-036 Continuous built-in test of the buses
+
+- **Requirement:** The HAL shall run continuous built-in tests at fixed periods (10 ms, 100 ms or
+  1 s) with persistence: ARINC 429 parity and SSM rates and label refresh, CAN controller error
+  state (error passive, bus-off), E2E error rate, message refresh and bus load (70 %), CCDL frame
+  error rate, IMU, ADC and magnetometer SPI checks and I2C failures; it shall keep for each test
+  its runs, fails, last run, level and detail, and a failing test shall report its own code.
+- **Rationale:** Degrading buses are found before they cause a loss of data.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-037 Wrap-around tests
+
+- **Requirement:** The HAL shall check that its ARINC 429 maintenance word comes back unchanged on
+  the wrap-around receiver within three transmit intervals, and that the CAN frames it sends are
+  received back by its controller, and shall report a failure of either.
+- **Rationale:** The lane's own transmitters are tested in operation.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-038 Board monitoring
+
+- **Requirement:** The HAL shall warn above 85 deg C and fail above 105 deg C board temperature,
+  warn outside 24-30.5 V and fail outside 22-32 V rail voltage, warn above 2.5 A and fail above
+  3 A lane current, and fail when an NVM page read back does not match its CRC.
+- **Rationale:** Overheating, a failing supply or corrupt memory is reported before it causes a
+  lane failure.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-039 Raw sensor and drive-train data
+
+- **Requirement:** The HAL shall decode for other functions the pitot total and static pressures,
+  total and static air temperatures and probe heat discretes (ARINC 429), the magnetometer field
+  and temperature (SPI), the IMU temperature and diagnostics, the MCE status, engine N2, fuel
+  flow, fuel pressure, oil pressure and temperature, vibration and chip detectors, gearbox oil
+  pressures and temperatures, vibration and chip detectors and the fuel quantity per tank (CAN)
+  into the lane's decoded-signal block.
+- **Rationale:** Air data, heading and engine and drive-train monitoring functions use these
+  signals.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
 ## 4 FCS: lane architecture
 
 ### HLR-FCS-001 Partitioned lane software

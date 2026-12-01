@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 29 | 539 | 316 |
+| 38 | 660 | 452 |
 
 ## Contents
 
@@ -25,7 +25,16 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [kernel/src/azos_ports.c](#kernelsrcazos_portsc) (23)
 - [kernel/src/azos_schedule.c](#kernelsrcazos_schedulec) (16)
 - [ports/host/azos_port_host.c](#portshostazos_port_hostc) (19)
-- [hal/sitl/hal_sitl.c](#halsitlhal_sitlc) (32)
+- [hal/drivers/a429.c](#haldriversa429c) (15)
+- [hal/drivers/bus_icd.c](#haldriversbus_icdc) (11)
+- [hal/drivers/can.c](#haldriverscanc) (11)
+- [hal/drivers/crc.c](#haldriverscrcc) (8)
+- [hal/drivers/e2e.c](#haldriverse2ec) (4)
+- [hal/drivers/hdlc.c](#haldrivershdlcc) (5)
+- [hal/drivers/i2c.c](#haldriversi2cc) (8)
+- [hal/drivers/spi.c](#haldriversspic) (14)
+- [hal/sitl/hal_sitl.c](#halsitlhal_sitlc) (13)
+- [hal/sitl/hal_sitl_bus.c](#halsitlhal_sitl_busc) (64)
 - [apps/fcs/lanes/claw_a.c](#appsfcslanesclaw_ac) (11)
 - [apps/fcs/lanes/claw_b.c](#appsfcslanesclaw_bc) (10)
 - [apps/fcs/lanes/claw_c.c](#appsfcslanesclaw_cc) (6)
@@ -1952,6 +1961,646 @@ azos_port_host_init shall also fill in the MPU, stack paint, stack use, code ima
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
 - Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1401)
 
+## hal/drivers/a429.c
+
+Source: [hal/drivers/a429.c](../../hal/drivers/a429.c)
+
+### LLR-HAL-A429-001
+
+ones_odd shall return 1 when the word has an odd number of ones and 0 otherwise.
+
+- Function: [`ones_odd`](../../hal/drivers/a429.c#L18)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-002
+
+a429_reverse8 shall return the byte with bit i moved to bit 7 - i.
+
+- Function: [`a429_reverse8`](../../hal/drivers/a429.c#L34)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-003
+
+a429_word shall place the label bit-reversed in bits 0-7, the low two bits of the SDI in bits 8-9, OR in the data bits 8-28 given, place the low two bits of the SSM in bits 29-30 and set bit 31 so that the word has odd parity.
+
+- Function: [`a429_word`](../../hal/drivers/a429.c#L54)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-004
+
+a429_label shall return bits 0-7 of the word bit-reversed (the label as written in octal).
+
+- Function: [`a429_label`](../../hal/drivers/a429.c#L73)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-005
+
+a429_sdi shall return bits 8-9 of the word.
+
+- Function: [`a429_sdi`](../../hal/drivers/a429.c#L84)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-006
+
+a429_ssm shall return bits 29-30 of the word.
+
+- Function: [`a429_ssm`](../../hal/drivers/a429.c#L95)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-007
+
+a429_parity_ok shall return true when the 32 bits of the word hold an odd number of ones.
+
+- Function: [`a429_parity_ok`](../../hal/drivers/a429.c#L107)
+- Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-008
+
+a429_bnr_quantize shall return value / resolution rounded to the nearest integer (halves away from zero), limited to -2^sig .. 2^sig - 1; it shall return 0 for a value that is not a number, a resolution not above zero or sig above 20.
+
+- Function: [`a429_bnr_quantize`](../../hal/drivers/a429.c#L120)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-009
+
+a429_bnr_bits shall return the low sig + 1 bits of the code shifted so that its sign is in bit 28 (ARINC bit 29), or 0 for sig above 20.
+
+- Function: [`a429_bnr_bits`](../../hal/drivers/a429.c#L146)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-010
+
+a429_bnr_code shall return the sig + 1 bits ending at bit 28 as a two's-complement integer, or 0 for sig above 20.
+
+- Function: [`a429_bnr_code`](../../hal/drivers/a429.c#L163)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-011
+
+a429_bnr_value shall return the BNR code of the word times the resolution.
+
+- Function: [`a429_bnr_value`](../../hal/drivers/a429.c#L185)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-A429-012
+
+a429_field shall return the width bits starting at integer bit lsb, or 0 when the field does not lie within the 32 bits or is wider than 31 bits.
+
+- Function: [`a429_field`](../../hal/drivers/a429.c#L197)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
+
+### LLR-HAL-A429-013
+
+bcd_shift shall return 26 for digit 0 and 26 - 4 i for digit i.
+
+- Function: [`bcd_shift`](../../hal/drivers/a429.c#L212)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
+
+### LLR-HAL-A429-014
+
+a429_bcd_bits shall place digit 0 (the most significant, low 3 bits) in bits 26-28 and digits 1 to 4 (low 4 bits each) in bits 22-25, 18-21, 14-17 and 10-13, for the first n digits (at most 5), the remaining positions zero.
+
+- Function: [`a429_bcd_bits`](../../hal/drivers/a429.c#L225)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
+
+### LLR-HAL-A429-015
+
+a429_bcd_digits shall extract the first n digits (at most 5) from the positions of LLR-HAL-A429-014 and return false when a digit is above 9 or n is above 5.
+
+- Function: [`a429_bcd_digits`](../../hal/drivers/a429.c#L245)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
+- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
+
+## hal/drivers/bus_icd.c
+
+Source: [hal/drivers/bus_icd.c](../../hal/drivers/bus_icd.c)
+
+### LLR-HAL-BUS-001
+
+bus_a429_find shall return the index of the catalogue entry with the receiver and label given, or BA_N when there is none.
+
+- Function: [`bus_a429_find`](../../hal/drivers/bus_icd.c#L78)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-BUS-002
+
+bus_a429_timeout_us shall return three transmit intervals of the label, or 0 for an index not below BA_N.
+
+- Function: [`bus_a429_timeout_us`](../../hal/drivers/bus_icd.c#L97)
+- Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
+- Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L73)
+
+### LLR-HAL-BUS-003
+
+bus_a429_bnr_word shall return the word of LLR-HAL-A429-003 for the label of the entry, with the value quantized to the entry's resolution and significant bits (LLR-HAL-A429-008), the SDI given when the entry carries an SDI and the SSM given; 0 for an index not below BA_N.
+
+- Function: [`bus_a429_bnr_word`](../../hal/drivers/bus_icd.c#L111)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-BUS-004
+
+bus_a429_bnr shall return the BNR value of the word with the entry's significant bits and resolution, or 0 for an index not below BA_N.
+
+- Function: [`bus_a429_bnr`](../../hal/drivers/bus_icd.c#L129)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L41)
+
+### LLR-HAL-BUS-005
+
+bus_can_id shall return the identifier of LLR-HAL-CAN-001 with LCC normal operation, the sender's FID, LCL 1, PVT 0, DOC = the entry's DOC + instance and RCI = the lane; 0 for an entry not below BC_N.
+
+- Function: [`bus_can_id`](../../hal/drivers/bus_icd.c#L146)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+### LLR-HAL-BUS-006
+
+bus_can_data_id shall return (DOC + instance) | lane << 14; 0 for an entry not below BC_N.
+
+- Function: [`bus_can_data_id`](../../hal/drivers/bus_icd.c#L169)
+- Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+### LLR-HAL-BUS-007
+
+bus_can_lookup shall find the entry whose sender FID equals the identifier's FID and whose DOC range (DOC .. DOC + instances - 1) holds the identifier's DOC, give the entry and instance and return true; it shall return false for an extended identifier with another LCC or none found.
+
+- Function: [`bus_can_lookup`](../../hal/drivers/bus_icd.c#L188)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+### LLR-HAL-BUS-008
+
+bus_can_timeout_us shall return three transmit intervals of the entry, or 0 for an entry not below BC_N.
+
+- Function: [`bus_can_timeout_us`](../../hal/drivers/bus_icd.c#L212)
+- Parent HLRs: [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+### LLR-HAL-BUS-009
+
+field_code shall return value / lsb rounded to the nearest integer and limited to -32768..32767 (signed) or 0..65535 (unsigned), as 16 bits.
+
+- Function: [`field_code`](../../hal/drivers/bus_icd.c#L224)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+### LLR-HAL-BUS-010
+
+bus_can_pack shall clear the data bytes of the entry's length, set the high nibble of byte 1 to the flags and store each field code (LLR-HAL-BUS-009) big-endian at bytes 2 + 2 k; the CRC and counter are left for e2e_protect.
+
+- Function: [`bus_can_pack`](../../hal/drivers/bus_icd.c#L252)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+### LLR-HAL-BUS-011
+
+bus_can_unpack shall give each field of the entry as its big-endian code (two's complement when signed) times its lsb.
+
+- Function: [`bus_can_unpack`](../../hal/drivers/bus_icd.c#L274)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+## hal/drivers/can.c
+
+Source: [hal/drivers/can.c](../../hal/drivers/can.c)
+
+### LLR-HAL-CAN-001
+
+a825_id shall return LCC in bits 26-28, FID in bits 19-25, LCL in bit 17, PVT in bit 16, DOC in bits 2-15 and RCI in bits 0-1 (each field masked to its width, bit 18 zero), or 0 for a NULL pointer.
+
+- Function: [`a825_id`](../../hal/drivers/can.c#L21)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+### LLR-HAL-CAN-002
+
+a825_fields shall give the fields of LLR-HAL-CAN-001 from the identifier.
+
+- Function: [`a825_fields`](../../hal/drivers/can.c#L39)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+### LLR-HAL-CAN-003
+
+put_bits shall append the low n bits of v, most significant first, to the bit array at its count and advance the count.
+
+- Function: [`put_bits`](../../hal/drivers/can.c#L58)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L117)
+
+### LLR-HAL-CAN-004
+
+get_bits shall return the n bits from index at as an unsigned value, the first bit most significant.
+
+- Function: [`get_bits`](../../hal/drivers/can.c#L74)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L117)
+
+### LLR-HAL-CAN-005
+
+raw_bits shall give SOF (0); for an extended frame identifier bits 28-18, SRR (1), IDE (1), identifier bits 17-0, RTR (0), r1 (0), r0 (0); for a standard frame identifier bits 10-0, RTR (0), IDE (0), r0 (0); then the 4-bit DLC, min(DLC, 8) data bytes most significant bit first, and the CRC-15/CAN of all these bits; it shall return the count.
+
+- Function: [`raw_bits`](../../hal/drivers/can.c#L93)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L117)
+
+### LLR-HAL-CAN-006
+
+can_encode_bits shall write the bits of LLR-HAL-CAN-005, inserting after every five consecutive equal bits (stuff bits included in the count) a bit of the opposite value, followed by the CRC delimiter (1), the ACK slot (0), the ACK delimiter (1) and seven end-of-frame bits (1); it shall return the number of bits, or 0 when a pointer is NULL or the stream would exceed max.
+
+- Function: [`can_encode_bits`](../../hal/drivers/can.c#L125)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L117)
+
+### LLR-HAL-CAN-007
+
+can_frame_bits shall return the number of bits of the stream of LLR-HAL-CAN-006 plus the three intermission bits, or 0 for a NULL pointer.
+
+- Function: [`can_frame_bits`](../../hal/drivers/can.c#L172)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L117)
+
+### LLR-HAL-CAN-008
+
+can_frame_bits_max shall return g + 8 s + floor((g + 8 s - 1) / 4) + 13, where s = min(dlc, 8) and g = 54 for an extended frame and 34 for a standard frame (stuffable bits, the largest number of stuff bits, tail and intermission).
+
+- Function: [`can_frame_bits_max`](../../hal/drivers/can.c#L187)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L117)
+
+### LLR-HAL-CAN-009
+
+can_decode_bits shall remove the stuff bits of the stream and report CAN_RX_STUFF at a sixth equal bit; it shall read the frame fields of LLR-HAL-CAN-005 (no data for a remote frame, at most 8 data bytes), report CAN_RX_FORM when SOF is recessive, the stream ends early or the CRC delimiter, ACK delimiter or an end-of-frame bit is dominant, report CAN_RX_CRC when the CRC sequence differs from the CRC-15 of the received bits, and otherwise give the frame and return CAN_RX_OK; err_bit (when not NULL) shall be the stream index at which the error was found.
+
+- Function: [`can_decode_bits`](../../hal/drivers/can.c#L207)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_can_stuffing`](../../tests/unit/test_buses.c#L117)
+
+### LLR-HAL-CAN-010
+
+can_get_u16 shall return byte 0 times 256 plus byte 1.
+
+- Function: [`can_get_u16`](../../hal/drivers/can.c#L317)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+### LLR-HAL-CAN-011
+
+can_put_u16 shall store the high byte of v in byte 0 and the low byte in byte 1.
+
+- Function: [`can_put_u16`](../../hal/drivers/can.c#L329)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L169)
+
+## hal/drivers/crc.c
+
+Source: [hal/drivers/crc.c](../../hal/drivers/crc.c)
+
+### LLR-HAL-CRC-001
+
+hal_crc8_j1850_update shall shift each byte, most significant bit first, through the 8-bit register given, with polynomial 0x1D, and return the register without any final XOR; a NULL pointer shall leave the register unchanged.
+
+- Function: [`hal_crc8_j1850_update`](../../hal/drivers/crc.c#L24)
+- Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L23)
+
+### LLR-HAL-CRC-002
+
+hal_crc8_j1850 shall return the CRC-8/SAE-J1850 (initial value 0xFF, final XOR 0xFF) of the bytes, so that the CRC of "123456789" is 0x4B.
+
+- Function: [`hal_crc8_j1850`](../../hal/drivers/crc.c#L47)
+- Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L23)
+
+### LLR-HAL-CRC-003
+
+crc15_bit shall shift the register left by one within 15 bits and XOR the polynomial 0x4599 when the input bit differs from the bit shifted out.
+
+- Function: [`crc15_bit`](../../hal/drivers/crc.c#L59)
+- Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L23)
+
+### LLR-HAL-CRC-004
+
+hal_crc15_can_bits shall shift the bits given (one per byte, any non-zero byte a one) through a 15-bit register starting at zero, as the CAN protocol computes its CRC sequence, and return the register.
+
+- Function: [`hal_crc15_can_bits`](../../hal/drivers/crc.c#L77)
+- Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L23)
+
+### LLR-HAL-CRC-005
+
+hal_crc15_can shall return the CRC-15/CAN of the bits of the bytes taken most significant bit first, so that the CRC of "123456789" is 0x059E.
+
+- Function: [`hal_crc15_can`](../../hal/drivers/crc.c#L96)
+- Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L23)
+
+### LLR-HAL-CRC-006
+
+hal_crc16_ccitt shall return the CRC-16/CCITT-FALSE (polynomial 0x1021, initial value 0xFFFF, not reflected, no final XOR) of the bytes, so that the CRC of "123456789" is 0x29B1; a NULL pointer shall give 0xFFFF.
+
+- Function: [`hal_crc16_ccitt`](../../hal/drivers/crc.c#L119)
+- Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L23)
+
+### LLR-HAL-CRC-007
+
+hal_crc32_update shall continue the CRC-32 (ISO-HDLC: reflected polynomial 0xEDB88320, initial value and final XOR 0xFFFFFFFF) given over the bytes, four bits at a time from a table, so that hal_crc32_update(0, "123456789", 9) is 0xCBF43926 and two calls over consecutive parts equal one call over the whole; a NULL pointer shall return the CRC given.
+
+- Function: [`hal_crc32_update`](../../hal/drivers/crc.c#L145)
+- Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L23)
+
+### LLR-HAL-CRC-008
+
+hal_crc32 shall return hal_crc32_update(0, data, len).
+
+- Function: [`hal_crc32`](../../hal/drivers/crc.c#L167)
+- Parent HLRs: [HLR-HAL-034](SRS-HLR.md#hlr-hal-034-check-sequences), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
+- Verified by: [`t_crc_check_values`](../../tests/unit/test_buses.c#L23)
+
+## hal/drivers/e2e.c
+
+Source: [hal/drivers/e2e.c](../../hal/drivers/e2e.c)
+
+### LLR-HAL-E2E-001
+
+e2e_crc shall return the CRC-8/SAE-J1850 of the data ID low byte, the data ID high byte and payload bytes 1 to len - 1 (byte 0 holds the CRC), or 0 when len is below 2 or the pointer is NULL.
+
+- Function: [`e2e_crc`](../../hal/drivers/e2e.c#L19)
+- Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
+- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L222)
+
+### LLR-HAL-E2E-002
+
+e2e_protect shall write the sender's counter into the low nibble of byte 1 (keeping the high nibble), then the CRC of LLR-HAL-E2E-001 into byte 0, and advance the counter by one, from 14 back to 0; it shall do nothing when len is below 2 or a pointer is NULL.
+
+- Function: [`e2e_protect`](../../hal/drivers/e2e.c#L43)
+- Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
+- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L222)
+
+### LLR-HAL-E2E-003
+
+e2e_check shall return E2E_WRONG_CRC when the CRC differs from that of LLR-HAL-E2E-001 or the counter is above 14 (state unchanged); otherwise, with d the counter minus the last counter modulo 15: E2E_INITIAL for the first intact message, then E2E_REPEATED for d = 0, E2E_OK for d = 1, E2E_OK_SOME_LOST for 1 < d <= max_delta and E2E_WRONG_SEQ for a larger d; every intact message shall become the last counter.
+
+- Function: [`e2e_check`](../../hal/drivers/e2e.c#L65)
+- Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
+- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L222)
+
+### LLR-HAL-E2E-004
+
+e2e_accept shall return true for E2E_OK, E2E_OK_SOME_LOST and E2E_INITIAL only.
+
+- Function: [`e2e_accept`](../../hal/drivers/e2e.c#L99)
+- Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
+- Verified by: [`t_e2e`](../../tests/unit/test_buses.c#L222)
+
+## hal/drivers/hdlc.c
+
+Source: [hal/drivers/hdlc.c](../../hal/drivers/hdlc.c)
+
+### LLR-HAL-HDLC-001
+
+put_stuffed shall append 0x7D and the byte XOR 0x20 for 0x7E and 0x7D, and the byte itself otherwise, and return false (appending nothing) when the output would exceed max.
+
+- Function: [`put_stuffed`](../../hal/drivers/hdlc.c#L18)
+- Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
+- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L277)
+
+### LLR-HAL-HDLC-002
+
+hdlc_encode shall write a flag, then stuffed per LLR-HAL-HDLC-001 the address, the control byte 0x03, the channel, the message and the four bytes of the CRC-32 of address .. message (least significant byte first), then a flag, and return the number of bytes; it shall return 0 for a NULL output, a NULL message with a non-zero length, a message longer than 256 bytes or an output longer than max.
+
+- Function: [`hdlc_encode`](../../hal/drivers/hdlc.c#L48)
+- Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
+- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L277)
+
+### LLR-HAL-HDLC-003
+
+hdlc_rx_reset shall clear the receiver so that bytes are ignored until a flag is received.
+
+- Function: [`hdlc_rx_reset`](../../hal/drivers/hdlc.c#L88)
+- Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
+- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L277)
+
+### LLR-HAL-HDLC-004
+
+frame_end shall return HDLC_ABORT when an escape preceded the flag, HDLC_TOO_LONG when the frame overflowed, HDLC_SHORT when it holds fewer than 7 bytes, HDLC_FCS_ERR when its last four bytes (least significant first) differ from the CRC-32 of the bytes before them, and otherwise set the frame length to the bytes before the FCS and return HDLC_FRAME.
+
+- Function: [`frame_end`](../../hal/drivers/hdlc.c#L109)
+- Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
+- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L277)
+
+### LLR-HAL-HDLC-005
+
+hdlc_rx_byte shall, for a flag, end the frame in progress (when it holds any byte or an escape) with the result of LLR-HAL-HDLC-004 and start a new frame; for an escape, remember it; for any other byte inside a frame, store it (XOR 0x20 after an escape) or mark the frame too long when 263 bytes are stored; bytes before the first flag shall be ignored. It shall return HDLC_NONE unless a frame ended.
+
+- Function: [`hdlc_rx_byte`](../../hal/drivers/hdlc.c#L145)
+- Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
+- Verified by: [`t_hdlc`](../../tests/unit/test_buses.c#L277)
+
+## hal/drivers/i2c.c
+
+Source: [hal/drivers/i2c.c](../../hal/drivers/i2c.c)
+
+### LLR-HAL-I2C-001
+
+i2c_reg_read_msgs shall set message 0 to a one-byte write of the register pointer (stored in ptr[0]) and message 1 to a two-byte read into data, both to the address.
+
+- Function: [`i2c_reg_read_msgs`](../../hal/drivers/i2c.c#L17)
+- Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
+
+### LLR-HAL-I2C-002
+
+i2c_fram_msgs shall store the memory address big-endian in hdr and set message 0 to a write of the two address bytes and message 1 to a read (rd) or write of the len data bytes, both to the FRAM address.
+
+- Function: [`i2c_fram_msgs`](../../hal/drivers/i2c.c#L37)
+- Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
+
+### LLR-HAL-I2C-003
+
+ina226_volts shall return the raw bus voltage register times 1.25 mV.
+
+- Function: [`ina226_volts`](../../hal/drivers/i2c.c#L57)
+- Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
+
+### LLR-HAL-I2C-004
+
+ina226_amps shall return the current register as a 16-bit two's-complement value times 0.1 mA.
+
+- Function: [`ina226_amps`](../../hal/drivers/i2c.c#L69)
+- Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
+
+### LLR-HAL-I2C-005
+
+ina226_raw_volts shall return the voltage / 1.25 mV rounded and limited to 0..32767.
+
+- Function: [`ina226_raw_volts`](../../hal/drivers/i2c.c#L81)
+- Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
+
+### LLR-HAL-I2C-006
+
+ina226_raw_amps shall return the current / 0.1 mA rounded and limited to the 16-bit two's-complement range.
+
+- Function: [`ina226_raw_amps`](../../hal/drivers/i2c.c#L100)
+- Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
+
+### LLR-HAL-I2C-007
+
+tmp117_celsius shall return the register as a 16-bit two's-complement value times 7.8125 m deg C.
+
+- Function: [`tmp117_celsius`](../../hal/drivers/i2c.c#L119)
+- Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
+
+### LLR-HAL-I2C-008
+
+tmp117_raw shall return the temperature / 7.8125 m deg C rounded and limited to the 16-bit two's-complement range.
+
+- Function: [`tmp117_raw`](../../hal/drivers/i2c.c#L131)
+- Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
+- Verified by: [`t_i2c_devices`](../../tests/unit/test_buses.c#L415)
+
+## hal/drivers/spi.c
+
+Source: [hal/drivers/spi.c](../../hal/drivers/spi.c)
+
+### LLR-HAL-SPI-001
+
+spi_get_u16 shall return byte 0 times 256 plus byte 1.
+
+- Function: [`spi_get_u16`](../../hal/drivers/spi.c#L17)
+- Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
+
+### LLR-HAL-SPI-002
+
+spi_put_u16 shall store the high byte in byte 0 and the low byte in byte 1.
+
+- Function: [`spi_put_u16`](../../hal/drivers/spi.c#L28)
+- Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
+
+### LLR-HAL-SPI-003
+
+spi_get_i24 shall return the three bytes, most significant first, as a 24-bit two's-complement integer.
+
+- Function: [`spi_get_i24`](../../hal/drivers/spi.c#L41)
+- Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L384)
+
+### LLR-HAL-SPI-004
+
+spi_put_i24 shall store the low 24 bits of the value, most significant byte first.
+
+- Function: [`spi_put_i24`](../../hal/drivers/spi.c#L58)
+- Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L384)
+
+### LLR-HAL-SPI-005
+
+adis_checksum shall return the 16-bit sum of the 18 bytes given.
+
+- Function: [`adis_checksum`](../../hal/drivers/spi.c#L72)
+- Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
+
+### LLR-HAL-SPI-006
+
+adis_burst_request shall fill 22 bytes with the burst command 0x68 0x00 followed by zeros.
+
+- Function: [`adis_burst_request`](../../hal/drivers/spi.c#L89)
+- Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
+
+### LLR-HAL-SPI-007
+
+adis_burst_encode shall fill 22 bytes: two zero bytes, the nine data words big-endian in the order of spi.h and their checksum.
+
+- Function: [`adis_burst_encode`](../../hal/drivers/spi.c#L105)
+- Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
+
+### LLR-HAL-SPI-008
+
+adis_burst_decode shall read the words of spi.h from the 22 bytes received and return true when the checksum word equals the sum of the 18 data bytes.
+
+- Function: [`adis_burst_decode`](../../hal/drivers/spi.c#L131)
+- Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
+
+### LLR-HAL-SPI-009
+
+ads_frame_encode shall fill 30 bytes: STATUS in the top 16 bits of word 0, the eight channel codes as 24-bit words and the CRC-16/CCITT-FALSE of bytes 0-26 in the top 16 bits of word 9.
+
+- Function: [`ads_frame_encode`](../../hal/drivers/spi.c#L153)
+- Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L384)
+
+### LLR-HAL-SPI-010
+
+ads_frame_decode shall read STATUS and the eight channel codes and return true when the CRC word equals the CRC-16/CCITT-FALSE of bytes 0-26.
+
+- Function: [`ads_frame_decode`](../../hal/drivers/spi.c#L172)
+- Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L384)
+
+### LLR-HAL-SPI-011
+
+ads_volts shall return code x 1.2 V / 2^23.
+
+- Function: [`ads_volts`](../../hal/drivers/spi.c#L188)
+- Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L384)
+
+### LLR-HAL-SPI-012
+
+ads_code shall return volts x 2^23 / 1.2 V rounded to the nearest integer and limited to the 24-bit range.
+
+- Function: [`ads_code`](../../hal/drivers/spi.c#L200)
+- Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs)
+- Verified by: [`t_spi_adc`](../../tests/unit/test_buses.c#L384)
+
+### LLR-HAL-SPI-013
+
+mag_frame_encode shall fill 15 bytes: a zero byte, STATUS, X, Y, Z as 24-bit words, TEMP as a 16-bit word and the CRC-16/CCITT-FALSE of STATUS .. TEMP.
+
+- Function: [`mag_frame_encode`](../../hal/drivers/spi.c#L219)
+- Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
+
+### LLR-HAL-SPI-014
+
+mag_frame_decode shall read STATUS, X, Y, Z and TEMP and return true when the CRC equals the CRC-16/CCITT-FALSE of STATUS .. TEMP.
+
+- Function: [`mag_frame_decode`](../../hal/drivers/spi.c#L238)
+- Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
+- Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L329)
+
 ## hal/sitl/hal_sitl.c
 
 Source: [hal/sitl/hal_sitl.c](../../hal/sitl/hal_sitl.c)
@@ -1960,151 +2609,23 @@ Source: [hal/sitl/hal_sitl.c](../../hal/sitl/hal_sitl.c)
 
 io shall convert the HAL context to the lane's register block.
 
-- Function: [`io`](../../hal/sitl/hal_sitl.c#L15)
+- Function: [`io`](../../hal/sitl/hal_sitl.c#L18)
 - Parent HLRs: [HLR-HAL-001](SRS-HLR.md#hlr-hal-001-platform-independence)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-002
-
-A device read shall return HAL_E_PARAM for a NULL output, and otherwise copy the register and return HAL_OK when the device is valid and HAL_E_INVALID otherwise.
-
-- Function: [`copy_in`](../../hal/sitl/hal_sitl.c#L27)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
 - Verified by: *no test yet*
 
 ### LLR-HAL-SITL-003
 
 lane_id shall return the strapped lane identity.
 
-- Function: [`s_lane_id`](../../hal/sitl/hal_sitl.c#L38)
+- Function: [`s_lane_id`](../../hal/sitl/hal_sitl.c#L24)
 - Parent HLRs: [HLR-HAL-001](SRS-HLR.md#hlr-hal-001-platform-independence)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-004
-
-imu_read shall follow LLR-HAL-SITL-002 for the IMU.
-
-- Function: [`s_imu`](../../hal/sitl/hal_sitl.c#L41)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-005
-
-ahrs_read shall follow LLR-HAL-SITL-002 for the AHRS.
-
-- Function: [`s_ahrs`](../../hal/sitl/hal_sitl.c#L47)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-006
-
-air_read shall follow LLR-HAL-SITL-002 for air data.
-
-- Function: [`s_air`](../../hal/sitl/hal_sitl.c#L53)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-007
-
-radalt_read shall follow LLR-HAL-SITL-002 for the radar altimeter.
-
-- Function: [`s_radalt`](../../hal/sitl/hal_sitl.c#L59)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-008
-
-gnss_read shall follow LLR-HAL-SITL-002 for the GNSS.
-
-- Function: [`s_gnss`](../../hal/sitl/hal_sitl.c#L65)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-009
-
-inceptors_read shall follow LLR-HAL-SITL-002 for the inceptors.
-
-- Function: [`s_inc`](../../hal/sitl/hal_sitl.c#L71)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-010
-
-rotor_read shall follow LLR-HAL-SITL-002 for rotor speed.
-
-- Function: [`s_rotor`](../../hal/sitl/hal_sitl.c#L77)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-011
-
-engine_read shall return HAL_E_PARAM for an engine index not below HAL_ENGINES and otherwise follow LLR-HAL-SITL-002 for that engine.
-
-- Function: [`s_engine`](../../hal/sitl/hal_sitl.c#L87)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-012
-
-act_fb_read shall follow LLR-HAL-SITL-002 for actuator feedback.
-
-- Function: [`s_act_fb`](../../hal/sitl/hal_sitl.c#L97)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-013
-
-power_read shall copy the power register and return HAL_OK.
-
-- Function: [`s_power`](../../hal/sitl/hal_sitl.c#L103)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-014
-
-cockpit_read shall copy the cockpit register, clear the latched buttons and return HAL_OK.
-
-- Function: [`s_cockpit`](../../hal/sitl/hal_sitl.c#L113)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-004](SRS-HLR.md#hlr-hal-004-latched-cockpit-pushbuttons)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-015
-
-act_write shall copy the servo command to its register.
-
-- Function: [`s_act_write`](../../hal/sitl/hal_sitl.c#L121)
-- Parent HLRs: [HLR-HAL-005](SRS-HLR.md#hlr-hal-005-actuator-and-engine-outputs)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-016
-
-engine_write shall copy the engine command to its register.
-
-- Function: [`s_engine_write`](../../hal/sitl/hal_sitl.c#L132)
-- Parent HLRs: [HLR-HAL-005](SRS-HLR.md#hlr-hal-005-actuator-and-engine-outputs)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-017
-
-ccdl_send shall return HAL_E_PARAM for a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above HAL_CCDL_MAX, and otherwise copy the message to the channel's transmit mailbox and count it.
-
-- Function: [`s_ccdl_send`](../../hal/sitl/hal_sitl.c#L148)
-- Parent HLRs: [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-018
-
-ccdl_recv shall return HAL_E_PARAM for NULL pointers or a lane or channel out of range, HAL_E_INVALID when the mailbox is empty or larger than the buffer, and otherwise copy the latest message, give its length and return HAL_OK.
-
-- Function: [`s_ccdl_recv`](../../hal/sitl/hal_sitl.c#L167)
-- Parent HLRs: [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link)
 - Verified by: *no test yet*
 
 ### LLR-HAL-SITL-019
 
 bus_send shall return HAL_E_PARAM for a NULL message or a length above HAL_BUS_MAX, and otherwise copy it to the bus register and count it.
 
-- Function: [`s_bus_send`](../../hal/sitl/hal_sitl.c#L189)
+- Function: [`s_bus_send`](../../hal/sitl/hal_sitl.c#L31)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory)
 - Verified by: *no test yet*
 
@@ -2112,7 +2633,7 @@ bus_send shall return HAL_E_PARAM for a NULL message or a length above HAL_BUS_M
 
 maint_recv shall copy the waiting maintenance line (at most size bytes), mark it taken and return its length, or return 0 when none waits.
 
-- Function: [`s_maint_recv`](../../hal/sitl/hal_sitl.c#L206)
+- Function: [`s_maint_recv`](../../hal/sitl/hal_sitl.c#L48)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory)
 - Verified by: *no test yet*
 
@@ -2120,23 +2641,7 @@ maint_recv shall copy the waiting maintenance line (at most size bytes), mark it
 
 maint_send shall append the message (truncated to HAL_MAINT_MAX - 1 characters, terminated) to the reply lines, or return HAL_E_HW when they are full.
 
-- Function: [`s_maint_send`](../../hal/sitl/hal_sitl.c#L223)
-- Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-022
-
-nvm_read and nvm_write shall return HAL_E_PARAM for a NULL buffer or a range outside HAL_NVM_SIZE, and otherwise copy the bytes (a write marks the NVM changed).
-
-- Function: [`s_nvm_read`](../../hal/sitl/hal_sitl.c#L245)
-- Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-023
-
-nvm_write shall behave as specified in LLR-HAL-SITL-022.
-
-- Function: [`s_nvm_write`](../../hal/sitl/hal_sitl.c#L261)
+- Function: [`s_maint_send`](../../hal/sitl/hal_sitl.c#L65)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory)
 - Verified by: *no test yet*
 
@@ -2144,7 +2649,7 @@ nvm_write shall behave as specified in LLR-HAL-SITL-022.
 
 bit_ram shall fail when RAM failure is injected.
 
-- Function: [`s_bit_ram`](../../hal/sitl/hal_sitl.c#L273)
+- Function: [`s_bit_ram`](../../hal/sitl/hal_sitl.c#L83)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
 - Verified by: *no test yet*
 
@@ -2152,7 +2657,7 @@ bit_ram shall fail when RAM failure is injected.
 
 bit_rom shall give the stored program CRC as expected value and, as computed value, the same CRC (or its complement when ROM failure is injected).
 
-- Function: [`s_bit_rom`](../../hal/sitl/hal_sitl.c#L280)
+- Function: [`s_bit_rom`](../../hal/sitl/hal_sitl.c#L90)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
 - Verified by: *no test yet*
 
@@ -2160,31 +2665,23 @@ bit_rom shall give the stored program CRC as expected value and, as computed val
 
 bit_wdg shall fail when watchdog failure is injected.
 
-- Function: [`s_bit_wdg`](../../hal/sitl/hal_sitl.c#L292)
+- Function: [`s_bit_wdg`](../../hal/sitl/hal_sitl.c#L102)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
 - Verified by: *no test yet*
 
-### LLR-HAL-SITL-027
+### LLR-HAL-SITL-002
 
-bit_io shall fail when I/O failure is injected.
+A direct device read shall return HAL_E_PARAM for a NULL output, and otherwise copy the register and return HAL_OK when the device is valid and HAL_E_INVALID otherwise.
 
-- Function: [`s_bit_io`](../../hal/sitl/hal_sitl.c#L295)
-- Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
-- Verified by: *no test yet*
-
-### LLR-HAL-SITL-029
-
-annunc_write shall copy the annunciator outputs to their register.
-
-- Function: [`s_annunc_write`](../../hal/sitl/hal_sitl.c#L301)
-- Parent HLRs: [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
+- Function: [`copy_in`](../../hal/sitl/hal_sitl.c#L112)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
 - Verified by: *no test yet*
 
 ### LLR-HAL-SITL-030
 
 engine_mon_read shall return HAL_E_PARAM for an engine index not below HAL_ENGINES and otherwise follow LLR-HAL-SITL-002 for that engine's monitoring sensors.
 
-- Function: [`s_engine_mon`](../../hal/sitl/hal_sitl.c#L312)
+- Function: [`s_engine_mon`](../../hal/sitl/hal_sitl.c#L127)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -2192,7 +2689,7 @@ engine_mon_read shall return HAL_E_PARAM for an engine index not below HAL_ENGIN
 
 drivetrain_read shall follow LLR-HAL-SITL-002 for the transmission sensors.
 
-- Function: [`s_drivetrain`](../../hal/sitl/hal_sitl.c#L322)
+- Function: [`s_drivetrain`](../../hal/sitl/hal_sitl.c#L137)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -2200,7 +2697,7 @@ drivetrain_read shall follow LLR-HAL-SITL-002 for the transmission sensors.
 
 fuel_read shall follow LLR-HAL-SITL-002 for the fuel system sensors.
 
-- Function: [`s_fuel`](../../hal/sitl/hal_sitl.c#L328)
+- Function: [`s_fuel`](../../hal/sitl/hal_sitl.c#L143)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -2208,8 +2705,524 @@ fuel_read shall follow LLR-HAL-SITL-002 for the fuel system sensors.
 
 hal_sitl_bind shall set the HAL operations to the SITL operations and the context to the register block.
 
-- Function: [`hal_sitl_bind`](../../hal/sitl/hal_sitl.c#L348)
+- Function: [`hal_sitl_bind`](../../hal/sitl/hal_sitl.c#L165)
 - Parent HLRs: [HLR-HAL-001](SRS-HLR.md#hlr-hal-001-platform-independence)
+- Verified by: *no test yet*
+
+## hal/sitl/hal_sitl_bus.c
+
+Source: [hal/sitl/hal_sitl_bus.c](../../hal/sitl/hal_sitl_bus.c)
+
+### LLR-HAL-BUS-100
+
+flt_slot shall return group (bits 8-10) x 32 + index (bits 0-4) of the code.
+
+- Function: [`flt_slot`](../../hal/sitl/hal_sitl_bus.c#L53)
+- Parent HLRs: [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L312)
+
+### LLR-HAL-BUS-101
+
+hal_sitl_bus_fault shall count the detection against its code (saturating) and, for the first detection of the code or when at least 100 ms have passed since the code was last recorded, write a record of time, code, severity, source, file, function, line and detail into the fault ring, overwriting the oldest record.
+
+- Function: [`hal_sitl_bus_fault`](../../hal/sitl/hal_sitl_bus.c#L68)
+- Parent HLRs: [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238), [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L312)
+
+### LLR-HAL-BUS-102
+
+hal_sitl_fault_count shall return the detection count of the code.
+
+- Function: [`hal_sitl_fault_count`](../../hal/sitl/hal_sitl_bus.c#L97)
+- Parent HLRs: [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-103
+
+hal_sitl_cbit_name shall return the name of the test, or "" for an identity not below BP_CB_N.
+
+- Function: [`hal_sitl_cbit_name`](../../hal/sitl/hal_sitl_bus.c#L109)
+- Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses)
+- Verified by: [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L312)
+
+### LLR-HAL-BUS-104
+
+hal_sitl_cbit_period shall return the period of the test in us, or 0 for an identity not below BP_CB_N.
+
+- Function: [`hal_sitl_cbit_period`](../../hal/sitl/hal_sitl_bus.c#L121)
+- Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses)
+- Verified by: [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L312)
+
+### LLR-HAL-BUS-105
+
+hal_sitl_a429_rx_push shall append the word and its time to the receiver's FIFO, or count an overrun and return false when the receiver does not exist or the FIFO holds 32 words.
+
+- Function: [`hal_sitl_a429_rx_push`](../../hal/sitl/hal_sitl_bus.c#L136)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-106
+
+a429_rx_pop shall remove and give the oldest word of the receiver's FIFO, or return false when it is empty.
+
+- Function: [`a429_rx_pop`](../../hal/sitl/hal_sitl_bus.c#L161)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-107
+
+hal_sitl_a429_tx_pop shall remove and give the oldest word of the transmit FIFO, or return false when it is empty.
+
+- Function: [`hal_sitl_a429_tx_pop`](../../hal/sitl/hal_sitl_bus.c#L180)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-108
+
+hal_sitl_can_rx_push shall append the frame and its time to the CAN receive FIFO, or count an overrun and return false when it holds 64 frames.
+
+- Function: [`hal_sitl_can_rx_push`](../../hal/sitl/hal_sitl_bus.c#L198)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-109
+
+hal_sitl_fifo_push shall append the byte, or count an overrun and return false when the FIFO holds 1024 bytes.
+
+- Function: [`hal_sitl_fifo_push`](../../hal/sitl/hal_sitl_bus.c#L220)
+- Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-110
+
+hal_sitl_fifo_pop shall remove and give the oldest byte, or return false when the FIFO is empty.
+
+- Function: [`hal_sitl_fifo_pop`](../../hal/sitl/hal_sitl_bus.c#L239)
+- Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-111
+
+regs shall convert the HAL context to the lane's register block.
+
+- Function: [`regs`](../../hal/sitl/hal_sitl_bus.c#L258)
+- Parent HLRs: [HLR-HAL-001](SRS-HLR.md#hlr-hal-001-platform-independence)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-112
+
+age shall return the timer register minus the time stamp, modulo 2^32.
+
+- Function: [`age`](../../hal/sitl/hal_sitl_bus.c#L269)
+- Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-113
+
+started shall return true when more than the timeout has passed since the drivers were initialised.
+
+- Function: [`started`](../../hal/sitl/hal_sitl_bus.c#L281)
+- Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-114
+
+i2c_xfer shall perform the transaction up to 1 + BP_I2C_RETRIES times until it is acknowledged; each failed attempt shall count an I2C failure in the CBIT window and report BP_FLT_I2C_RETRY, and a transaction never acknowledged (or no I2C controller) shall report BP_FLT_I2C_NACK and return false.
+
+- Function: [`i2c_xfer`](../../hal/sitl/hal_sitl_bus.c#L295)
+- Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-115
+
+i2c_reg shall read the register of the device with the messages of LLR-HAL-I2C-001 through i2c_xfer and give its big-endian value.
+
+- Function: [`i2c_reg`](../../hal/sitl/hal_sitl_bus.c#L321)
+- Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-116
+
+ssm_bad shall return true for SSM failure warning or functional test of BNR and fine words, failure warning or functional test of discrete words, and functional test of BCD words.
+
+- Function: [`ssm_bad`](../../hal/sitl/hal_sitl_bus.c#L344)
+- Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-117
+
+ssm_ok shall return true for SSM normal operation of BNR and fine words, normal of discrete words, and plus or minus of BCD words.
+
+- Function: [`ssm_ok`](../../hal/sitl/hal_sitl_bus.c#L364)
+- Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-118
+
+a429_word_in shall count the word in the CBIT window and discard it, reporting its own fault code, when its parity is even (BP_FLT_A429_PARITY, also counted as a parity error), its label is not in the receiver's catalogue (BP_FLT_A429_LABEL), it carries an SDI other than this lane's installation (BP_FLT_A429_SDI) or a BCD digit above 9 (BP_FLT_A429_BCD); a failure-warning or test SSM shall be counted and reported once (BP_FLT_A429_SSM) until a word with another SSM arrives; otherwise the word and its time shall become the label's latest word.
+
+- Function: [`a429_word_in`](../../hal/sitl/hal_sitl_bus.c#L389)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-119
+
+a429_drain shall pass every word waiting in each receiver FIFO, oldest first, to a429_word_in, and report BP_FLT_A429_OVERRUN when the receiver's overrun count has grown.
+
+- Function: [`a429_drain`](../../hal/sitl/hal_sitl_bus.c#L446)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-120
+
+label_fresh shall return true when a word of the label arrived within three transmit intervals; otherwise, after the start-up grace, it shall report BP_FLT_A429_TIMEOUT once until a new word arrives, and return false.
+
+- Function: [`label_fresh`](../../hal/sitl/hal_sitl_bus.c#L471)
+- Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-121
+
+label_valid shall return true when the label is fresh (LLR-HAL-BUS-120) and the SSM of its latest word marks valid data (LLR-HAL-BUS-117).
+
+- Function: [`label_valid`](../../hal/sitl/hal_sitl_bus.c#L492)
+- Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-122
+
+label_value shall return the BNR value of the label's latest word.
+
+- Function: [`label_value`](../../hal/sitl/hal_sitl_bus.c#L504)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-123
+
+pos_code shall return the coarse word's 21-bit BNR code shifted left by 11 with the fine word's 11-bit field (bits 18-28) in the low bits.
+
+- Function: [`pos_code`](../../hal/sitl/hal_sitl_bus.c#L516)
+- Parent HLRs: [HLR-HAL-033](SRS-HLR.md#hlr-hal-033-gnss-position-words)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-124
+
+can_ext shall store the field values and flags of MCE status, engine data 2 and 3, drive-train and fuel messages in the decoded-signal block.
+
+- Function: [`can_ext`](../../hal/sitl/hal_sitl_bus.c#L532)
+- Parent HLRs: [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-032](SRS-HLR.md#hlr-hal-032-actuator-motor-control-electronics), [HLR-HAL-039](SRS-HLR.md#hlr-hal-039-raw-sensor-and-drive-train-data)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-125
+
+can_frame_in shall add the frame's bit time to the CBIT window and discard the frame, reporting its own fault code, when it is not an extended frame of the receive catalogue (BP_FLT_CAN_ID), carries the RCI of another lane (BP_FLT_CAN_RCI) or the wrong length (BP_FLT_CAN_DLC); it shall check the payload with e2e_check (data ID of LLR-HAL-BUS-006, at most one message lost) and report BP_FLT_CAN_E2E_CRC, _REP or _SEQ (each also counted in the CBIT window) for a wrong CRC, a repeated counter or a counter jump, and BP_FLT_CAN_E2E_LOST when one message was lost; an accepted payload and its time shall become the message's latest payload.
+
+- Function: [`can_frame_in`](../../hal/sitl/hal_sitl_bus.c#L593)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface), [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-126
+
+can_drain shall pass every frame waiting in the CAN receive FIFO, oldest first, to can_frame_in; it shall report BP_FLT_CAN_OVERRUN when the overrun count has grown, BP_FLT_CAN_BUSERR when the bus error count has grown, BP_FLT_CAN_BUSOFF once when the controller enters bus-off and BP_FLT_CAN_PASSIVE once when an error counter reaches 128 without bus-off (each re-armed when the condition ends).
+
+- Function: [`can_drain`](../../hal/sitl/hal_sitl_bus.c#L649)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L290)
+
+### LLR-HAL-BUS-127
+
+can_fresh shall return true when a payload of the message was accepted within three transmit intervals; otherwise, after the start-up grace, it shall report BP_FLT_CAN_TIMEOUT once until a payload is accepted, and return false.
+
+- Function: [`can_fresh`](../../hal/sitl/hal_sitl_bus.c#L689)
+- Parent HLRs: [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L290)
+
+### LLR-HAL-BUS-128
+
+can_valid shall return true when the message is fresh (LLR-HAL-BUS-127) and its flags include the validity flag given; a fresh message without the flag shall report BP_FLT_CAN_STATUS once until the flag returns.
+
+- Function: [`can_valid`](../../hal/sitl/hal_sitl_bus.c#L711)
+- Parent HLRs: [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-129
+
+can_send shall build the payload of the message instance (LLR-HAL-BUS-010) with the values and flags given, protect it with e2e_protect and add the frame with the identifier of LLR-HAL-BUS-005 to the transmit queue; while the controller is bus-off the frame shall not be queued, and with a full queue it shall report BP_FLT_CAN_TXFULL.
+
+- Function: [`can_send`](../../hal/sitl/hal_sitl_bus.c#L740)
+- Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface), [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection), [HLR-HAL-030](SRS-HLR.md#hlr-hal-030-command-outputs-on-the-buses), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L290)
+
+### LLR-HAL-BUS-130
+
+ccdl_event shall, for a good frame, report BP_FLT_CCDL_ADDR when its address is not 0xA0 + the sending lane and BP_FLT_CCDL_FORMAT when its control byte is not 0x03, its channel not below HAL_CCDL_CHANNELS or its message longer than HAL_CCDL_MAX, and otherwise copy the message into the mailbox of the lane and channel and count it; a wrong FCS, an abort or an over-long frame and a short frame shall each be counted in the CBIT window and report BP_FLT_CCDL_FCS, BP_FLT_CCDL_ABORT or BP_FLT_CCDL_SHORT.
+
+- Function: [`ccdl_event`](../../hal/sitl/hal_sitl_bus.c#L776)
+- Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-131
+
+ccdl_drain shall pass every byte waiting from each other lane through that lane's deframer (LLR-HAL-HDLC-005) and handle each frame end with ccdl_event, and report BP_FLT_CCDL_RXOVR when a FIFO's overrun count has grown.
+
+- Function: [`ccdl_drain`](../../hal/sitl/hal_sitl_bus.c#L818)
+- Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-132
+
+ain_sample shall, once per timer value, read a 30-byte frame from the ADC (chip select 1, NULL command) and, when the transfer succeeds, the CRC matches and STATUS shows all eight channels ready and no command error, store the channel voltages; a failed transfer, a wrong CRC and a bad STATUS shall each be counted in the CBIT window and report BP_FLT_AIN_XFER, BP_FLT_AIN_CRC or BP_FLT_AIN_STATUS. It shall return whether the frame of this timer value was good.
+
+- Function: [`ain_sample`](../../hal/sitl/hal_sitl_bus.c#L850)
+- Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-133
+
+mag_poll shall, every 10 ms, read a 15-byte frame from the magnetometer (chip select 2, command 0xA4) and store the field (nT) and temperature when the CRC matches and STATUS shows no overflow or self-test failure; a failed transfer or wrong CRC shall be counted in the CBIT window and report BP_FLT_MAG_XFER or BP_FLT_MAG_CRC, and a bad STATUS shall report BP_FLT_MAG_STATUS once until it clears.
+
+- Function: [`mag_poll`](../../hal/sitl/hal_sitl_bus.c#L893)
+- Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting), [HLR-HAL-039](SRS-HLR.md#hlr-hal-039-raw-sensor-and-drive-train-data)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-134
+
+cb_run shall count the run; a result above pass shall count a fail, keep the detail and count a consecutive failing run, and when the consecutive failing runs reach the test's persistence and the result is above the declared level, declare the result and return true (the caller then reports the test's fault); a pass shall count a consecutive passing run and clear the declared level when they reach the persistence.
+
+- Function: [`cb_run`](../../hal/sitl/hal_sitl_bus.c#L941)
+- Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses), [HLR-HAL-037](SRS-HLR.md#hlr-hal-037-wrap-around-tests)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-135
+
+cb_due shall return true when at least the test's period has passed since its last run.
+
+- Function: [`cb_due`](../../hal/sitl/hal_sitl_bus.c#L977)
+- Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-136
+
+cbit_a429 shall, when due: fail the parity test (BP_FLT_CB_A429_PARITY) when a receiver had at least 3 parity errors and more than 1 % of its words in the window; fail the SSM test (BP_FLT_CB_A429_SSM) when a receiver had more than 10 failure-warning or test words; fail the refresh test (BP_FLT_CB_A429_REFRESH) when a received catalogue label is not fresh after the start-up grace; fail the wrap-around test (BP_FLT_CB_A429_WRAP) when the last maintenance word sent has not been received back unchanged; window counts shall restart after each run.
+
+- Function: [`cbit_a429`](../../hal/sitl/hal_sitl_bus.c#L994)
+- Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses), [HLR-HAL-037](SRS-HLR.md#hlr-hal-037-wrap-around-tests)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-137
+
+cbit_can shall, when due: fail the error-state test with BP_FLT_CB_CAN_BUSOFF at bus-off and warn with BP_FLT_CB_CAN_PASSIVE when an error counter is at least 128; fail the E2E test (BP_FLT_CB_CAN_E2E) after more than 5 E2E errors in the window; fail the refresh test (BP_FLT_CB_CAN_REFRESH) when a received message is not fresh after the start-up grace; fail the load test (BP_FLT_CB_CAN_LOAD) when the bit times received and sent in the window exceed 70 % of the window; fail the self-reception test (BP_FLT_CB_CAN_WRAP) when frames were queued since the last run but none was sent, or the echo of the last frame sent is not a correctly protected command of this lane.
+
+- Function: [`cbit_can`](../../hal/sitl/hal_sitl_bus.c#L1066)
+- Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses), [HLR-HAL-037](SRS-HLR.md#hlr-hal-037-wrap-around-tests)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L290)
+
+### LLR-HAL-BUS-138
+
+cbit_links shall, when due, fail the CCDL test (BP_FLT_CB_CCDL) after more than 5 frame errors from one lane in the window, the IMU, ADC and magnetometer tests (BP_FLT_CB_IMU, BP_FLT_CB_AIN, BP_FLT_CB_MAG) after more than 3 failures each and the I2C test (BP_FLT_CB_I2C) after more than 3 failed attempts; window counts shall restart after each run.
+
+- Function: [`cbit_links`](../../hal/sitl/hal_sitl_bus.c#L1160)
+- Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses), [HLR-HAL-037](SRS-HLR.md#hlr-hal-037-wrap-around-tests)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-139
+
+nvm_page_check shall read the page through the FRAM in 64-byte transactions and compute its CRC-32; it shall return false when a read fails or the page's CRC is known and differs, and otherwise learn the CRC and return true.
+
+- Function: [`nvm_page_check`](../../hal/sitl/hal_sitl_bus.c#L1218)
+- Parent HLRs: [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram), [HLR-HAL-038](SRS-HLR.md#hlr-hal-038-board-monitoring)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-140
+
+cbit_board shall, when due: read the board temperature and fail the temperature test with BP_FLT_CB_TEMP_FAIL when it cannot be read, is implausible (also reporting BP_FLT_I2C_TEMP) or exceeds 105 deg C, and warn with BP_FLT_CB_TEMP_WARN above 85 deg C; read the bus voltage and lane current and fail the power test with BP_FLT_CB_VOLT_FAIL when the voltage cannot be read or is outside 22-32 V, with BP_FLT_CB_CUR_FAIL above 3 A, and warn with BP_FLT_CB_VOLT_WARN outside 24-30.5 V or BP_FLT_CB_CUR_WARN above 2.5 A; check the next NVM page (LLR-HAL-BUS-139) and fail the NVM test with BP_FLT_CB_NVM when the check fails.
+
+- Function: [`cbit_board`](../../hal/sitl/hal_sitl_bus.c#L1257)
+- Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses), [HLR-HAL-038](SRS-HLR.md#hlr-hal-038-board-monitoring)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-141
+
+maint_send shall, every 100 ms, queue label 350 with this lane's SDI, SSM normal, a 3-bit sequence count in data bits 0-2 and the declared CBIT results (bit i for test i) in data bits 3-18, and keep it as the word expected back by the wrap-around test; a full transmit FIFO shall report BP_FLT_A429_TXFULL.
+
+- Function: [`maint_send`](../../hal/sitl/hal_sitl_bus.c#L1342)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-037](SRS-HLR.md#hlr-hal-037-wrap-around-tests)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-142
+
+hal_sitl_bus_service shall, on its first call after a power-on reset, reset the CCDL deframers, start the CBIT periods and the start-up grace and learn the CRC of every NVM page (LLR-HAL-BUS-139); then, once per timer value, drain the ARINC 429, CAN and CCDL receivers, read the magnetometer when due, run the due CBIT tests and send the maintenance word when due.
+
+- Function: [`hal_sitl_bus_service`](../../hal/sitl/hal_sitl_bus.c#L1379)
+- Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing), [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-143
+
+hal_sitl_imu_read shall return HAL_E_PARAM for a NULL output; otherwise read a 22-byte burst (chip select 0, LLR-HAL-SPI-006) and return HAL_E_HW after a failed transfer (BP_FLT_IMU_XFER) and HAL_E_INVALID for a wrong checksum (BP_FLT_IMU_SUM), each counted in the CBIT window; it shall give the rates (0.025 deg/s per count, in rad/s) and specific forces (0.25 mg per count, in m/s^2) and return HAL_E_INVALID when DIAG_STAT has a failure bit (BP_FLT_IMU_DIAG once) or the sample counter has not changed for 5 ms (BP_FLT_IMU_STALE once), and HAL_OK otherwise.
+
+- Function: [`hal_sitl_imu_read`](../../hal/sitl/hal_sitl_bus.c#L1433)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-144
+
+hal_sitl_ahrs_read shall return HAL_E_PARAM for a NULL output; otherwise give roll (label 325), pitch (324) and true heading (314, from -180..180 to 0..360 deg) in rad and return HAL_OK when all three labels are valid (LLR-HAL-BUS-121) and HAL_E_INVALID otherwise.
+
+- Function: [`hal_sitl_ahrs_read`](../../hal/sitl/hal_sitl_bus.c#L1504)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-145
+
+hal_sitl_air_read shall return HAL_E_PARAM for a NULL output; otherwise give computed airspeed (206) in m/s, pressure altitude (203) in m and altitude rate (212) in m/s and return HAL_OK when the three labels are valid and HAL_E_INVALID otherwise; it shall also decode total and static pressure (242, 246) in Pa, total and static air temperature (211, 213) and the probe-heat discretes (270) into the decoded-signal block.
+
+- Function: [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1537)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-039](SRS-HLR.md#hlr-hal-039-raw-sensor-and-drive-train-data)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-146
+
+hal_sitl_radalt_read shall return HAL_E_PARAM for a NULL output; otherwise give the radio height (164) in m and return HAL_OK when the label is valid (no computed data when out of track) and HAL_E_INVALID otherwise.
+
+- Function: [`hal_sitl_radalt_read`](../../hal/sitl/hal_sitl_bus.c#L1578)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-147
+
+hal_sitl_gnss_read shall return HAL_E_PARAM for a NULL output; otherwise, when the eight position, altitude and velocity labels are valid and arrived within 5 ms of the latitude word (one fix), build a new fix from a latitude word not used before: north and east from the 32-bit position codes (LLR-HAL-BUS-123) by an equirectangular projection about the navigation origin (52 N, 5 E, Earth radius 6371008.8 m), altitude (076) in m and velocities (166, 174, 165 up) in m/s with down positive; labels that are valid but not from one fix more than 5 ms after the newest arrived shall report BP_FLT_GNSS_TEAR. It shall give the latest fix and return HAL_OK while it is newer than three fix intervals, and HAL_E_INVALID otherwise.
+
+- Function: [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L1606)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-033](SRS-HLR.md#hlr-hal-033-gnss-position-words)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-148
+
+hal_sitl_inceptors_read shall return HAL_E_PARAM for a NULL output; otherwise take the analogue-input frame of this tick (LLR-HAL-BUS-132) and give the cyclic, collective and pedal positions from channels 0-3 (1 V per unit) of the last good frame; it shall return HAL_OK when the frame is good and the RVDT excitation monitor (channel 6) is within 0.8-1.0 V, report BP_FLT_AIN_EXC once while the excitation is out of range, and return HAL_E_INVALID otherwise.
+
+- Function: [`hal_sitl_inceptors_read`](../../hal/sitl/hal_sitl_bus.c#L1668)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-149
+
+hal_sitl_rotor_read shall return HAL_E_PARAM for a NULL output; otherwise give NR = 100 % x (10 MHz / 1 kHz) / capture, or 0 when the capture register shows the overflow value (rotor stopped), and return HAL_OK; a capture of 0 (no signal) shall report BP_FLT_NR_SIGNAL once until a signal returns and return HAL_E_INVALID.
+
+- Function: [`hal_sitl_rotor_read`](../../hal/sitl/hal_sitl_bus.c#L1708)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-150
+
+hal_sitl_engine_read shall return HAL_E_PARAM for a NULL output or an engine not below HAL_ENGINES; otherwise give N1, TOT and torque from engine data 1 and oil pressure from engine data 2 of that engine, and return HAL_OK when both messages are valid (LLR-HAL-BUS-128 with the data-valid flag) and HAL_E_INVALID otherwise.
+
+- Function: [`hal_sitl_engine_read`](../../hal/sitl/hal_sitl_bus.c#L1741)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-151
+
+hal_sitl_act_fb_read shall return HAL_E_PARAM for a NULL output; otherwise give each servo's LVDT position and drive echo from its MCE fast status, the hydraulic pressures from analogue channels 4-5 (300 bar per V) of the last good frame and the engage relay read-back from the discrete inputs, and return HAL_OK when the fast status of all four servos is valid with the LVDT-valid flag and HAL_E_INVALID otherwise.
+
+- Function: [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L1774)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs), [HLR-HAL-032](SRS-HLR.md#hlr-hal-032-actuator-motor-control-electronics)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L290)
+
+### LLR-HAL-BUS-152
+
+hal_sitl_power_read shall return HAL_E_PARAM for a NULL output; otherwise read the power monitor's bus voltage register twice; when a read fails it shall return HAL_E_HW, when a reading exceeds 36 V it shall report BP_FLT_I2C_RANGE and when the two readings differ by more than 0.25 V it shall report BP_FLT_I2C_AGREE and return HAL_E_INVALID, in each case giving the last good voltage; otherwise it shall give and keep the second reading and return HAL_OK.
+
+- Function: [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L1810)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-153
+
+hal_sitl_cockpit_read shall return HAL_E_PARAM for a NULL output; otherwise give weight on wheels, maintenance and direct-law switches from the discrete inputs and each engine switch as FLY (FLY contact), IDLE (IDLE contact) or OFF (neither); both contacts closed shall keep the last valid position and report BP_FLT_DIN_SWITCH. The buttons and selections shall be copied from the control panel register and the latched buttons cleared; it shall return HAL_OK.
+
+- Function: [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L1853)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-004](SRS-HLR.md#hlr-hal-004-latched-cockpit-pushbuttons), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L238)
+
+### LLR-HAL-BUS-154
+
+hal_sitl_act_write shall return HAL_E_PARAM for a NULL command; otherwise send one servo command per actuator (LLR-HAL-BUS-129) with its position and the engage flag, set the engage-relay and pump discrete outputs and return HAL_OK.
+
+- Function: [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L1896)
+- Parent HLRs: [HLR-HAL-005](SRS-HLR.md#hlr-hal-005-actuator-and-engine-outputs), [HLR-HAL-030](SRS-HLR.md#hlr-hal-030-command-outputs-on-the-buses), [HLR-HAL-032](SRS-HLR.md#hlr-hal-032-actuator-motor-control-electronics)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-155
+
+hal_sitl_engine_write shall return HAL_E_PARAM for a NULL command; otherwise send one engine command per engine (LLR-HAL-BUS-129) with the fuel demand and the starter, igniter and fuel-valve flags, and return HAL_OK.
+
+- Function: [`hal_sitl_engine_write`](../../hal/sitl/hal_sitl_bus.c#L1930)
+- Parent HLRs: [HLR-HAL-005](SRS-HLR.md#hlr-hal-005-actuator-and-engine-outputs), [HLR-HAL-030](SRS-HLR.md#hlr-hal-030-command-outputs-on-the-buses)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-156
+
+hal_sitl_ccdl_send shall return HAL_E_PARAM for a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above HAL_CCDL_MAX; otherwise keep the message in the channel's transmit mailbox (read by the vote-out hardware), frame it (LLR-HAL-HDLC-002, address 0xA0 + lane) into the UART transmit FIFO and return HAL_OK, or report BP_FLT_CCDL_TXFULL and return HAL_E_HW when the FIFO has no room for the whole frame.
+
+- Function: [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L1961)
+- Parent HLRs: [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-157
+
+hal_sitl_ccdl_recv shall return HAL_E_PARAM for NULL pointers or a lane or channel out of range; otherwise service the receivers and return HAL_E_INVALID when the lane's channel mailbox is empty or larger than the buffer, and otherwise copy the latest message, give its length and return HAL_OK.
+
+- Function: [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L1997)
+- Parent HLRs: [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-158
+
+fram_access shall return HAL_E_PARAM for a NULL buffer or a range outside the 8 KiB FRAM (reporting BP_FLT_NVM_RANGE for the range); otherwise transfer the bytes in transactions of at most 64 bytes (LLR-HAL-I2C-002, writes copied through a local buffer) and return HAL_E_HW when a transaction fails and HAL_OK otherwise; after a write it shall read back every page it touched and learn its CRC (LLR-HAL-BUS-139).
+
+- Function: [`fram_access`](../../hal/sitl/hal_sitl_bus.c#L2025)
+- Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: *no test yet*
+
+### LLR-HAL-BUS-163
+
+hal_sitl_nvm_written shall forget the learned CRC of every NVM page that the bytes addr to addr + len - 1 touch (none for len 0 or addr outside the FRAM; the range clipped to the FRAM), so that the next check of such a page learns its CRC again (LLR-HAL-BUS-139) instead of reporting it corrupted.
+
+- Function: [`hal_sitl_nvm_written`](../../hal/sitl/hal_sitl_bus.c#L2073)
+- Parent HLRs: [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram), [HLR-HAL-038](SRS-HLR.md#hlr-hal-038-board-monitoring)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-159
+
+hal_sitl_nvm_read shall read the bytes from the FRAM (LLR-HAL-BUS-158).
+
+- Function: [`hal_sitl_nvm_read`](../../hal/sitl/hal_sitl_bus.c#L2091)
+- Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram)
+- Verified by: *no test yet*
+
+### LLR-HAL-BUS-160
+
+hal_sitl_nvm_write shall write the bytes to the FRAM (LLR-HAL-BUS-158).
+
+- Function: [`hal_sitl_nvm_write`](../../hal/sitl/hal_sitl_bus.c#L2102)
+- Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram)
+- Verified by: *no test yet*
+
+### LLR-HAL-BUS-161
+
+hal_sitl_bit_io shall return HAL_E_HW when I/O failure is injected, the power monitor's manufacturer ID is not 0x5449 or the temperature sensor's device ID is not 0x117 (each wrong ID reporting BP_FLT_I2C_ID), or the analogue-input frame is not good, and HAL_OK otherwise.
+
+- Function: [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2116)
+- Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services), [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L115)
+
+### LLR-HAL-BUS-162
+
+hal_sitl_annunc_write shall return HAL_E_PARAM for a NULL argument; otherwise copy the annunciator outputs to their register, set the MASTER WARNING and MASTER CAUTION discrete outputs and return HAL_OK.
+
+- Function: [`hal_sitl_annunc_write`](../../hal/sitl/hal_sitl_bus.c#L2145)
+- Parent HLRs: [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs)
 - Verified by: *no test yet*
 
 ## apps/fcs/lanes/claw_a.c

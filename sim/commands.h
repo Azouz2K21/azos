@@ -10,11 +10,15 @@
  *    `fault os <lane> trap|cpu [check]` (AZOS trap or failed processor check),
  *    `fault eng 1|2 none|flameout|blowout|hotstart|hungstart`, `fault hyd 1|2 none|fail`,
  *    `fault act fwd|left|right|tail none|jam|slow`, `fault tr drive|none`, `fault random`,
- *    `fault clear`. Drive train, oil and fuel (drivetrain.h):
+ *    `fault clear` (also removes bus faults). Drive train, oil and fuel (drivetrain.h):
  *    `fault fuel 1|2 pump|xfer|filter|starve|none`, `fault fuel main leak [kg/h]|none`,
  *    `fault oil 1|2 leak|hot|none`, `fault oil mgb loss|none`,
  *    `fault chip eng1|eng2|mgb|tgb on|none`, `fault freewheel 1|2 slip|none`,
  *    `fault vib mr|tr on|none`.
+ *  - Buses: `bus <bus> <lane> <fault> [value]` with bus ahrs|adc|ra|gnss|wrap|can|ccdl|imu|ain|
+ *    mag|i2c|board|din and fault none|ber|drop|babble|stuck|label|ssm|sdi|off|busoff|crc|rci|dlc|
+ *    echo|nack|temp|volt|current|fram|switch (see docs/icd/ground-station-protocol.md),
+ *    `bus clear`, `bus watch <lane>|off` (bus monitor stream).
  *  - Weather: `env wind <from deg> <m/s> <turbulence 0..1>`, `env shear <exponent>` (power law
  *    from 10 m to 300 m),
  *    `env gust <peak m/s> <mean interval s>`, `env temp <deg C>`, `env elev <m>`,

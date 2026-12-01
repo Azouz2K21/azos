@@ -22,7 +22,8 @@
 | Kernel implementation | `kernel/src/azos_core.c`, `azos_hm.c`, `azos_integrity.c`, `azos_partition.c`, `azos_ports.c`, `azos_schedule.c`, `azos_memory.c`, `azos_faults.c`, `azos_cbit.c`, `azos_internal.h` | 10 |
 | Host processor port | `ports/host/azos_port_host.c`, `azos_port_host.h`, `azos_port_types.h` | 3 |
 | HAL interface | `hal/include/hal.h` | 1 |
-| SITL HAL | `hal/sitl/hal_sitl.c`, `hal_sitl.h` | 2 |
+| SITL HAL | `hal/sitl/hal_sitl.c`, `hal_sitl.h`, `hal_sitl_bus.c`, `hal_sitl_bus.h` | 4 |
+| Avionics bus drivers | `hal/drivers/a429.c`, `a429.h`, `bus_icd.c`, `bus_icd.h`, `bus_params.h`, `can.c`, `can.h`, `crc.c`, `crc.h`, `e2e.c`, `e2e.h`, `hdlc.c`, `hdlc.h`, `i2c.c`, `i2c.h`, `spi.c`, `spi.h` | 17 |
 | Flight software headers | `apps/fcs/include/fcs_internal.h`, `fcs_lane.h`, `fcs_types.h`, `fcs_util.h` | 4 |
 | Flight software | `apps/fcs/src/fcs_bit.c`, `fcs_control.c`, `fcs_engine.c`, `fcs_guidance.c`, `fcs_health.c`, `fcs_io.c`, `fcs_lane.c`, `fcs_maint.c`, `fcs_modes.c`, `fcs_nav.c`, `fcs_p0_io.c`, `fcs_util.c`, `fcs_vote.c` | 13 |
 | Control-law implementations | `apps/fcs/lanes/claw_a.c`, `claw_b.c`, `claw_c.c` | 3 |
@@ -38,7 +39,7 @@ reported by the maintenance `params` command.
 | Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `sitl`, `coverage`, `trace`, `clean`) |
 | Continuous integration | `.github/workflows/ci.yml` |
 | Unit test framework | `tests/ut.c`, `tests/ut.h` |
-| Unit tests | `tests/unit/main.c`, `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c`, `tests/unit/test_fcs.c` |
+| Unit tests | `tests/unit/main.c`, `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c`, `tests/unit/test_buses.c`, `tests/unit/test_drivetrain.c`, `tests/unit/test_fcs.c`, `tests/unit/test_terrain.c` |
 | Trace tool | `tools/trace.py` |
 | Doxygen configuration | `Doxyfile` |
 | Repository settings | `.gitignore`, `.gitattributes` (line endings), `LICENSE`, `README.md` |
@@ -56,8 +57,10 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 |---|---|
 | `sim/` | helicopter model (`heli.c`), simulation backplane with the three lanes, fault injection and NVM (`world.c`), WebSocket server (`server.c`), OS view messages (`os_json.c`), real-time simulator `azos_sitl` (`sitl_main.c`) |
 | `tests/scenarios/` | closed-loop scenario tests, run by `make test` |
-| `groundstation/` | browser ground station (test equipment; `js/os.js` is the OS tab); `groundstation/vendor/` holds three.js under its MIT licence |
+| `groundstation/` | browser ground station (test equipment; `js/os.js` is the OS tab, `js/buses.js` the BUS tab); `groundstation/vendor/` holds three.js under its MIT licence |
+| `sim/devices/` | avionics bus device models, fault injection and bus monitor (`buses.c`, `dev_a429.c`, `dev_can.c`, `dev_ccdl.c`, `dev_spi.c`, `dev_i2c.c`, `busmon.c`, `bus_types.h`, `dev_params.h`) |
 | `docs/icd/ground-station-protocol.md` | protocol between `azos_sitl` and the ground station |
+| `docs/icd/avionics-buses.md` | interface control document of the avionics buses (every message between a lane and its sensors, actuators, engines, board devices and the other lanes) |
 | `tools/mock_gs_server.py` | stand-in for `azos_sitl` when testing the ground station |
 | `run.bat`, `run.sh` | build and start the simulator |
 

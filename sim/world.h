@@ -13,6 +13,7 @@
 
 #include "azos/azos.h"
 #include "azos_port_host.h"
+#include "bus_types.h"
 #include "drivetrain.h"
 #include "fcs_lane.h"
 #include "hal_sitl.h"
@@ -176,6 +177,7 @@ typedef struct {
     terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
     char terrain_dir[200];         /**< Folder searched for a grid after "geo origin" ("" for none). */
     bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
+    sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
 } world_t;
 
 

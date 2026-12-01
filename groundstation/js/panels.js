@@ -1,17 +1,19 @@
 // Tabbed control panels along the bottom: scenarios, engines, autopilot, FCS lanes, fault
-// injection, weather/simulation, maintenance, AZOS operating system (os.js), signal monitor, values
-// table, events log and help.
+// injection, weather/simulation, maintenance, AZOS operating system (os.js), avionics buses
+// (buses.js), signal monitor, values table, events log and help.
 // Every command string follows docs/icd/ground-station-protocol.md.
 
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
+import { BusPanel } from './buses.js';
 import { DrivetrainDisplay } from './drivetrain.js';
 import { OsView } from './os.js';
 import { worldCard } from './world/world_panel.js';
 
 const TABS = [
   ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['fcs', 'FCS'], ['fault', 'FAULTS'],
-  ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['os', 'OS'], ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'],
+  ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['os', 'OS'], ['bus', 'BUS'], ['sig', 'SIGNALS'], ['val', 'VALUES'],
+  ['ev', 'EVENTS'],
   ['help', 'HELP'],
 ];
 
@@ -215,6 +217,7 @@ export class Panels {
     this._env(this.panes.env);
     this._maint(this.panes.maint);
     this.os = new OsView(this.panes.os, store);
+    this.bus = new BusPanel(this.panes.bus, store, net);
     this.monitor = new SignalMonitor(this.panes.sig, store);
     this.values = new ValuesTable(this.panes.val, store);
     this._events(this.panes.ev);
@@ -351,6 +354,7 @@ export class Panels {
     this.monitor.visible = id === 'sig';
     this.values.visible = id === 'val';
     this.voting.visible = id === 'fcs';
+    this.bus.setVisible(id === 'bus');
     this.dtDisp.visible = id === 'eng';
     if (id === 'os') this.os.show();
     else this.os.visible = false;
@@ -363,6 +367,7 @@ export class Panels {
     this.monitor.draw(now);
     this.values.tick(now);
     this.voting.draw(now);
+    this.bus.tick(now);
     this.dtDisp.draw(now);
   }
 

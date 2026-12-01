@@ -572,7 +572,7 @@ The discrete state of the simulation, sent four times a second (`docs/icd/ground
 
 <!-- BEGIN GENERATED: status (tools/gen_glossary.py; edits here are overwritten) -->
 
-The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON (Expecting property name enclosed in double quotes: line 23 column 37 (char 1648)).
+The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON (Expecting property name enclosed in double quotes: line 25 column 37 (char 1832)).
 
 <!-- END GENERATED: status -->
 
@@ -580,7 +580,7 @@ The `status` example in `docs/icd/ground-station-protocol.md` is not valid JSON 
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 23 headers: every `typedef struct`, 95 structures with 1085 fields. Unit and meaning come from the comment of each field.
+Generated from 23 headers: every `typedef struct`, 95 structures with 1086 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_dt_types.h`
 
@@ -2167,6 +2167,7 @@ Generated from 23 headers: every `typedef struct`, 95 structures with 1085 field
 | `terrain` | `terrain_t` |  | Terrain about the origin; flat ground at height 0 when not loaded |
 | `terrain_dir` | `char[200]` |  | Folder searched for a grid after "geo origin" ("" for none) |
 | `off_grid` | `bool` |  | The aircraft is outside the terrain grid (reported once) |
+| `bus` | `sim_buses_t` |  | Avionics buses and their devices (sim/devices) |
 
 <!-- END GENERATED: structs -->
 
@@ -2174,7 +2175,7 @@ Generated from 23 headers: every `typedef struct`, 95 structures with 1085 field
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 49 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 615 constants.
+Generated from 49 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 616 constants.
 
 #### `apps/fcs/include/fcs_drivetrain_params.h`
 
@@ -2923,6 +2924,7 @@ Generated from 49 files: every `#define` at file level (include guards and macro
 |---|---|---|---|---|
 | `FRAME_HZ` | `30.0` |  | Hz | Rate of the frame messages (signal values) to the ground station |
 | `STATUS_HZ` | `4.0` |  | Hz | Rate of the status messages to the ground station |
+| `BUS_HZ` | `5.0` |  | Hz | bus monitor messages while the BUS tab watches a lane |
 | `MAX_STEPS_PER_LOOP` | `400u` |  |  | 250 ms of simulated time |
 | `R2D` | `(180.0 / 3.14159265358979323846)` | `57.2958` | deg/rad | Radians to degrees |
 | `WF_TO_KGH` | `220.0` |  | kg/h | Fuel flow at a fuel demand of 1.0 (display scaling of fcs.engN_wf) |
