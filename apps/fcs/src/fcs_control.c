@@ -34,7 +34,7 @@ void fcs_proc_claw(void *arg)
     fcs_claw_in_t *in = &p0->claw_in;
     ccdl_cmd_msg_t *m = &p0->own_cmd;
     azos_u8 wire[FCS_CCDL_CMD_BYTES];
-    uint8_t i;
+    azos_u8 i;
 
     in->law = p0->guid.law;
     in->heave_mode = p0->guid.heave_mode;
@@ -68,16 +68,16 @@ void fcs_proc_claw(void *arg)
     (void)memset(m, 0, sizeof(*m));
     m->seq = p0->seq;
     m->lane = l->lane;
-    m->state = (uint8_t)p0->state;
+    m->state = (azos_u8)p0->state;
     m->engaged = p0->engaged ? 1u : 0u;
     m->vote_out = p0->vote_out;
-    m->phase = (uint8_t)p0->phase;
-    m->law = (uint8_t)p0->guid.law;
+    m->phase = (azos_u8)p0->phase;
+    m->law = (azos_u8)p0->guid.law;
     m->ap = p0->ap;
     for (i = 0u; i < HAL_ACTS; i++) {
         m->servo[i] = p0->claw_out.servo[i];
     }
-    for (i = 0u; i < 4u; i++) {
+    for (i = 0u; i < INT_COUNT; i++) {
         m->integ[i] = p0->claw_out.integ[i];
     }
     m->guid[GEQ_VX_INT] = p0->vx_int;

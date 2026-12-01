@@ -16,10 +16,9 @@
 #ifndef FCS_TYPES_H
 #define FCS_TYPES_H
 
-#include <stdbool.h>
-#include <stdint.h>
-
 #include "azos/azos_limits.h"
+#include "azos/azos_types.h"
+#include "fcs_core_params.h"
 #include "fcs_dt_types.h"
 #include "fcs_faults.h"
 #include "fcs_fms.h"
@@ -28,26 +27,8 @@
 /** FCS software part number and version. */
 #define FCS_VERSION "AZOS-FCS 1.1.0"
 
-/** Rate of the full-rate processes, which run every minor frame, Hz (160). */
-#define FCS_RATE_HZ (1000000u / AZOS_MINOR_US)
-/** Period of the full-rate processes, s (6.25 ms). */
-#define FCS_DT ((float)AZOS_MINOR_US * 1.0e-6f)
-/** Period of the half-rate processes, which run in alternate minor frames, s (12.5 ms). */
-#define FCS_DT_HALF (2.0f * FCS_DT)
-/** Full-rate frames in a time given in milliseconds, to the nearest frame. */
-#define FCS_FRAMES(ms) ((((uint32_t)(ms) * 1000u) + (AZOS_MINOR_US / 2u)) / AZOS_MINOR_US)
-/** Half-rate frames in a time given in milliseconds, to the nearest frame. */
-#define FCS_HALF_FRAMES(ms) ((((uint32_t)(ms) * 1000u) + AZOS_MINOR_US) / (2u * AZOS_MINOR_US))
-/** Rotor speed below which maintenance mode and rigging are allowed, %. */
-#define FCS_MAINT_NR_MAX 5.0f
-/** Gravity, m/s^2. */
-#define FCS_G 9.80665f
-/** Pi. */
-#define FCS_PI 3.14159265f
-/** Degrees to radians. */
-#define FCS_D2R (FCS_PI / 180.0f)
-/** Radians to degrees. */
-#define FCS_R2D (180.0f / FCS_PI)
+/* Frame timing (FCS_RATE_HZ, FCS_DT, FCS_FRAMES(), ...), physical constants and the sizes below
+   are parameters: params/fcs_core.ini, generated into fcs_core_params.h. */
 
 /* ---- Enumerations ---------------------------------------------------------------------- */
 
@@ -73,10 +54,10 @@ typedef enum { YAW_GROUND = 0, YAW_HDG_HOLD, YAW_RATE, YAW_COORD, YAW_DIRECT, YA
 /** Heave (collective) axis modes. */
 typedef enum { HV_GROUND = 0, HV_ALT_HOLD, HV_VSPEED, HV_NR_GOV, HV_DIRECT, HV_COUNT } fcs_heave_mode_t;
 
-/** Autopilot modes (bits). */
+/** Autopilot modes (bits, in order). */
 enum {
-    AP_ALT = 1u << 0, AP_HDG = 1u << 1, AP_SPD = 1u << 2, AP_NAV = 1u << 3, AP_HOVER = 1u << 4,
-    AP_AUTO_TO = 1u << 5, AP_AUTO_LAND = 1u << 6,
+    AP_ALT = 1u, AP_HDG = AP_ALT << 1u, AP_SPD = AP_HDG << 1u, AP_NAV = AP_SPD << 1u,
+    AP_HOVER = AP_NAV << 1u, AP_AUTO_TO = AP_HOVER << 1u, AP_AUTO_LAND = AP_AUTO_TO << 1u,
     AP_FMS = AP_AUTO_LAND << 1u /**< Flight management: automatic mission along the loaded route. */
 };
 
@@ -161,27 +142,29 @@ typedef enum {
     CAS_COUNT
 } fcs_cas_t;
 
-/** Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits). */
+/** Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits, in order). */
 enum {
-    CF_IMU_STATUS = 1u << 0, CF_IMU_TEMP = 1u << 1, CF_IMU_STUCK = 1u << 2, CF_IMU_SELFTEST = 1u << 3,
-    CF_PRESS_RANGE = 1u << 4, CF_PITOT_HEAT = 1u << 5, CF_TAT_HEAT = 1u << 6, CF_TAT_RANGE = 1u << 7,
-    CF_MAG_RANGE = 1u << 8, CF_MAG_STUCK = 1u << 9, CF_FILTER = 1u << 10, CF_NOTCH_SCHED = 1u << 11,
-    CF_INCEPT_SPIKE = 1u << 12
+    CF_IMU_STATUS = 1u, CF_IMU_TEMP = CF_IMU_STATUS << 1u, CF_IMU_STUCK = CF_IMU_TEMP << 1u,
+    CF_IMU_SELFTEST = CF_IMU_STUCK << 1u, CF_PRESS_RANGE = CF_IMU_SELFTEST << 1u,
+    CF_PITOT_HEAT = CF_PRESS_RANGE << 1u, CF_TAT_HEAT = CF_PITOT_HEAT << 1u,
+    CF_TAT_RANGE = CF_TAT_HEAT << 1u, CF_MAG_RANGE = CF_TAT_RANGE << 1u,
+    CF_MAG_STUCK = CF_MAG_RANGE << 1u, CF_FILTER = CF_MAG_STUCK << 1u,
+    CF_NOTCH_SCHED = CF_FILTER << 1u, CF_INCEPT_SPIKE = CF_NOTCH_SCHED << 1u
 };
 
-/** Navigation and cross-lane detections (msg_fcs_status_t::nav_faults bits). */
+/** Navigation and cross-lane detections (msg_fcs_status_t::nav_faults bits, in order). */
 enum {
-    NF_AIRSPEED = 1u << 0, NF_BARO_ALT = 1u << 1, NF_BARO_VS = 1u << 2, NF_HDG = 1u << 3,
-    NF_GNSS_REJECT = 1u << 4, NF_RESET = 1u << 5, NF_BTN_STUCK = 1u << 6
+    NF_AIRSPEED = 1u, NF_BARO_ALT = NF_AIRSPEED << 1u, NF_BARO_VS = NF_BARO_ALT << 1u,
+    NF_HDG = NF_BARO_VS << 1u, NF_GNSS_REJECT = NF_HDG << 1u, NF_RESET = NF_GNSS_REJECT << 1u,
+    NF_BTN_STUCK = NF_RESET << 1u
 };
 
 /** Raw-sensor flags of a lane sensor message (ccdl_sensor_msg_t::raw_ok). */
 enum { RAW_TAT_OK = 1u << 0 };
 
-/* Serialised actuator data (fcs_act.c): one 8-byte record per MCE channel, a 4-byte record per
-   actuator. Byte layouts in docs/design/actuators-mce.md. */
-#define FCS_ACT_REC_BYTES 8u
-#define FCS_ACT_UNIT_BYTES 4u
+/* Serialised actuator data (fcs_act.c): one record of FCS_ACT_REC_BYTES per MCE channel, one of
+   FCS_ACT_UNIT_BYTES per actuator (fcs_core_params.h). Byte layouts in
+   docs/design/actuators-mce.md. */
 /** CCDL: this lane's channel of each actuator. */
 #define FCS_ACT_CCDL_BYTES (HAL_ACTS * FCS_ACT_REC_BYTES)
 /** Status and telemetry: every channel and actuator as this lane sees them. */
@@ -192,13 +175,28 @@ enum { RAW_TAT_OK = 1u << 0 };
 /** CCDL channels. */
 enum { CCDL_CH_SENSORS = 0, CCDL_CH_COMMANDS = 1, CCDL_CHANNELS = CCDL_CH_COMMANDS + 1 };
 
+/** Axis indices of fcs_claw_out_t::axis. */
+enum { AXIS_COLL = 0, AXIS_LON, AXIS_LAT, AXIS_PED, AXIS_COUNT };
+/** Integrator indices of fcs_claw_out_t::integ and ccdl_cmd_msg_t::integ. */
+enum { INT_PITCH = 0, INT_ROLL, INT_YAW, INT_HEAVE, INT_COUNT };
+
+/** Autopilot selections (ccdl_sensor_msg_t::sel, fcs_voted_t::sel, msg_tlm_fcs_t::sel). */
+enum {
+    SEL_HDG = 0, /**< Selected heading, rad. */
+    SEL_ALT,     /**< Selected altitude, m. */
+    SEL_SPD,     /**< Selected speed, m/s. */
+    SEL_WP_N,    /**< Waypoint north, m. */
+    SEL_WP_E,    /**< Waypoint east, m. */
+    SEL_COUNT
+};
+
 /** Lane sensor message, broadcast at tick 0 of every minor frame (channel 0). In memory only:
     on the link it is serialised byte by byte by fcs_ccdl.c (docs/icd/avionics-buses.md). */
 typedef struct {
-    uint32_t seq;                       /**< Sender's minor-frame counter. */
-    uint8_t lane;                       /**< Sender. */
-    uint8_t state;                      /**< Sender's fcs_lane_state_t. */
-    uint16_t valid;                     /**< Bit g set: group g read valid. */
+    azos_u32 seq;                       /**< Sender's minor-frame counter. */
+    azos_u8 lane;                       /**< Sender. */
+    azos_u8 state;                      /**< Sender's fcs_lane_state_t. */
+    azos_u16 valid;                     /**< Bit g set: group g read valid. */
     hal_imu_t imu;                      /**< IMU. */
     hal_ahrs_t ahrs;                    /**< AHRS. */
     hal_air_t air;                      /**< Air data. */
@@ -208,19 +206,19 @@ typedef struct {
     hal_rotor_t rotor;                  /**< Rotor speed. */
     hal_engine_sens_t eng[HAL_ENGINES]; /**< Engines. */
     hal_mag_t mag;                      /**< Magnetometer. */
-    float act_pos[HAL_ACTS];            /**< Servo LVDTs. */
-    float hyd[HAL_HYD];                 /**< Hydraulic pressure. */
-    float bus_volts;                    /**< Power bus. */
-    float sel[5];                       /**< Selected heading, altitude, speed, waypoint n, e. */
-    uint32_t buttons;                   /**< Buttons pressed this frame. */
-    uint8_t wow;                        /**< Weight on wheels. */
-    uint8_t eng_sw[HAL_ENGINES];        /**< Engine switches. */
-    uint8_t maint_sw;                   /**< Maintenance switch. */
-    uint8_t direct_sw;                  /**< Direct-law switch. */
-    uint8_t raw_ok;                     /**< RAW_* flags of raw values outside the sensor groups. */
-    uint8_t route_stat;                 /**< Sender's route validation (fcs_route_stat_t). */
-    uint32_t route_id;                  /**< Sender's latest route upload number. */
-    uint32_t route_crc;                 /**< Its CRC. */
+    azos_f32 act_pos[HAL_ACTS];         /**< Servo LVDTs. */
+    azos_f32 hyd[HAL_HYD];              /**< Hydraulic pressure. */
+    azos_f32 bus_volts;                 /**< Power bus. */
+    azos_f32 sel[SEL_COUNT];            /**< Selected heading, altitude, speed, waypoint n, e. */
+    azos_u32 buttons;                   /**< Buttons pressed this frame. */
+    azos_u8 wow;                        /**< Weight on wheels. */
+    azos_u8 eng_sw[HAL_ENGINES];        /**< Engine switches. */
+    azos_u8 maint_sw;                   /**< Maintenance switch. */
+    azos_u8 direct_sw;                  /**< Direct-law switch. */
+    azos_u8 raw_ok;                     /**< RAW_* flags of raw values outside the sensor groups. */
+    azos_u8 route_stat;                 /**< Sender's route validation (fcs_route_stat_t). */
+    azos_u32 route_id;                  /**< Sender's latest route upload number. */
+    azos_u32 route_crc;                 /**< Its CRC. */
 } ccdl_sensor_msg_t;
 
 /** Guidance states carried in the command message for equalisation (ccdl_cmd_msg_t::guid). */
@@ -252,22 +250,22 @@ enum {
 /** Lane command message, broadcast after the control law (channel 1). In memory only: on the
     link it is serialised byte by byte by fcs_ccdl.c (docs/icd/avionics-buses.md). */
 typedef struct {
-    uint32_t seq;                /**< Sender's minor-frame counter. */
-    uint8_t lane;                /**< Sender. */
-    uint8_t state;               /**< Sender's fcs_lane_state_t. */
-    uint8_t engaged;             /**< Sender's servo outputs engaged. */
-    uint8_t vote_out;            /**< Bit l set: sender votes lane l failed. */
-    uint8_t phase;               /**< Sender's flight phase. */
-    uint8_t law;                 /**< Sender's control law. */
-    uint16_t ap;                 /**< Sender's autopilot modes. */
-    float servo[HAL_ACTS];       /**< Sender's own servo commands before voting. */
-    float integ[4];              /**< Sender's control-law integrators. */
-    float guid[GEQ_COUNT];       /**< Sender's guidance states (GEQ_*). */
-    uint8_t cue_src;             /**< Sender's shaker sources (HAL_CUE_SRC_*). */ /* rules: allow TYPES -- until azos_types.h */
-    uint8_t cue_flags;           /**< Sender's cue flags (CUE_FLAG_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
-    uint8_t cue_stop;            /**< Sender's soft-stop limit (HAL_CUE_STOP_*). */ /* rules: allow TYPES -- until azos_types.h */
-    float cue[CUE_V_COUNT];      /**< Sender's tactile cues before voting (CUE_V_*). */ /* rules: allow TYPES -- until azos_types.h */
-    uint8_t act[FCS_ACT_CCDL_BYTES]; /**< Sender's MCE channels, serialised (fcs_act_pack_ccdl). */
+    azos_u32 seq;                /**< Sender's minor-frame counter. */
+    azos_u8 lane;                /**< Sender. */
+    azos_u8 state;               /**< Sender's fcs_lane_state_t. */
+    azos_u8 engaged;             /**< Sender's servo outputs engaged. */
+    azos_u8 vote_out;            /**< Bit l set: sender votes lane l failed. */
+    azos_u8 phase;               /**< Sender's flight phase. */
+    azos_u8 law;                 /**< Sender's control law. */
+    azos_u16 ap;                 /**< Sender's autopilot modes. */
+    azos_f32 servo[HAL_ACTS];    /**< Sender's own servo commands before voting. */
+    azos_f32 integ[INT_COUNT];   /**< Sender's control-law integrators (INT_*). */
+    azos_f32 guid[GEQ_COUNT];    /**< Sender's guidance states (GEQ_*). */
+    azos_u8 cue_src;             /**< Sender's shaker sources (HAL_CUE_SRC_*). */
+    azos_u8 cue_flags;           /**< Sender's cue flags (CUE_FLAG_*, fcs_cue.h). */
+    azos_u8 cue_stop;            /**< Sender's soft-stop limit (HAL_CUE_STOP_*). */
+    azos_f32 cue[CUE_V_COUNT];   /**< Sender's tactile cues before voting (CUE_V_*). */
+    azos_u8 act[FCS_ACT_CCDL_BYTES]; /**< Sender's MCE channels, serialised (fcs_act_pack_ccdl). */
     azos_u32 fms_route_id;       /**< Sender's active (loaded) route upload number, 0 for none. */
     azos_u32 fms_route_crc;      /**< Its CRC. */
     azos_u8 fms_leg;             /**< Sender's active waypoint. */
@@ -284,20 +282,20 @@ typedef struct {
     hal_radalt_t radalt;                 /**< Radar altimeter. */
     hal_gnss_t gnss;                     /**< GNSS. */
     hal_inceptors_t inc;                 /**< Inceptors. */
-    float nr;                            /**< Rotor speed, %. */
+    azos_f32 nr;                         /**< Rotor speed, %. */
     hal_engine_sens_t eng[HAL_ENGINES];  /**< Engines. */
     hal_mag_t mag;                       /**< Magnetometer, nT. */
-    float act_pos[HAL_ACTS];             /**< Servo positions. */
-    float hyd[HAL_HYD];                  /**< Hydraulics, bar. */
-    float bus_volts;                     /**< Lowest valid power bus, V. */
-    float sel[5];                        /**< Autopilot selections. */
-    uint32_t buttons;                    /**< Buttons pressed (majority). */
-    bool ok[SG_COUNT];                   /**< At least one valid source. */
-    uint8_t n_src[SG_COUNT];             /**< Number of sources used. */
-    bool wow;                            /**< Weight on wheels (majority). */
-    uint8_t eng_sw[HAL_ENGINES];         /**< Engine switches (majority). */
-    bool maint_sw;                       /**< Maintenance switch (majority). */
-    bool direct_sw;                      /**< Direct-law switch (majority). */
+    azos_f32 act_pos[HAL_ACTS];          /**< Servo positions. */
+    azos_f32 hyd[HAL_HYD];               /**< Hydraulics, bar. */
+    azos_f32 bus_volts;                  /**< Lowest valid power bus, V. */
+    azos_f32 sel[SEL_COUNT];             /**< Autopilot selections (SEL_*). */
+    azos_u32 buttons;                    /**< Buttons pressed (majority). */
+    azos_bool ok[SG_COUNT];              /**< At least one valid source. */
+    azos_u8 n_src[SG_COUNT];             /**< Number of sources used. */
+    azos_bool wow;                       /**< Weight on wheels (majority). */
+    azos_u8 eng_sw[HAL_ENGINES];         /**< Engine switches (majority). */
+    azos_bool maint_sw;                  /**< Maintenance switch (majority). */
+    azos_bool direct_sw;                 /**< Direct-law switch (majority). */
 } fcs_voted_t;
 
 /** Source of the height above ground. */
@@ -311,37 +309,37 @@ typedef enum {
 
 /** Navigation solution. */
 typedef struct {
-    float phi, theta, psi;   /**< Attitude, rad. */
-    float p, q, r;           /**< Body rates, rad/s. */
-    float vn, ve, vd;        /**< Ground velocity, m/s. */
-    float vx, vy;            /**< Ground velocity in the heading frame (forward, right), m/s. */
-    float gs;                /**< Ground speed, m/s. */
-    float pos_n, pos_e;      /**< Position, m. */
-    float alt;               /**< Altitude, m. */
-    float hdot;              /**< Vertical speed, m/s up. */
-    float agl;               /**< Height above ground, m (0 when agl_ok is false). */
-    float ra;                /**< Radar height, m (0 when ra_ok is false). */
-    float gnd_elev;          /**< Ground elevation learned from the radar altimeter, m MSL. */
-    uint8_t agl_src;         /**< Source of the height above ground (fcs_agl_src_t). */
-    float ias;               /**< Airspeed, m/s. */
-    float nz;                /**< Normal load factor, g. */
-    float ay;                /**< Lateral specific force, body y (right), m/s^2. */
-    float tas;               /**< True airspeed from the air data, m/s. */
-    float oat;               /**< Outside (static) air temperature, deg C. */
-    float dens_alt;          /**< Density altitude, m. */
-    float wind_n, wind_e;    /**< Estimated wind (air mass velocity), m/s. */
-    float mag_hdg;           /**< True heading from the magnetometers (tilt-compensated), rad. */
-    bool tas_ok;             /**< True airspeed, temperature and density altitude valid. */
-    bool mag_ok;             /**< Magnetic heading valid. */
-    bool ias_unrel;          /**< Airspeed declared unreliable (synthetic airspeed in ias). */
-    bool baro_unrel;         /**< Pressure altitude declared unreliable. */
-    bool att_ok;             /**< Attitude and rates valid. */
-    bool rate_ok;            /**< Rates valid. */
-    bool vel_ok;             /**< Velocity and position valid. */
-    bool alt_ok;             /**< Altitude and vertical speed valid. */
-    bool agl_ok;             /**< Height valid. */
-    bool ra_ok;              /**< Radar height valid and within the radar's range. */
-    bool gnd_ok;             /**< Ground elevation learned since power-up. */
+    azos_f32 phi, theta, psi; /**< Attitude, rad. */
+    azos_f32 p, q, r;        /**< Body rates, rad/s. */
+    azos_f32 vn, ve, vd;     /**< Ground velocity, m/s. */
+    azos_f32 vx, vy;         /**< Ground velocity in the heading frame (forward, right), m/s. */
+    azos_f32 gs;             /**< Ground speed, m/s. */
+    azos_f32 pos_n, pos_e;   /**< Position, m. */
+    azos_f32 alt;            /**< Altitude, m. */
+    azos_f32 hdot;           /**< Vertical speed, m/s up. */
+    azos_f32 agl;            /**< Height above ground, m (0 when agl_ok is false). */
+    azos_f32 ra;             /**< Radar height, m (0 when ra_ok is false). */
+    azos_f32 gnd_elev;       /**< Ground elevation learned from the radar altimeter, m MSL. */
+    azos_u8 agl_src;         /**< Source of the height above ground (fcs_agl_src_t). */
+    azos_f32 ias;            /**< Airspeed, m/s. */
+    azos_f32 nz;             /**< Normal load factor, g. */
+    azos_f32 ay;             /**< Lateral specific force, body y (right), m/s^2. */
+    azos_f32 tas;            /**< True airspeed from the air data, m/s. */
+    azos_f32 oat;            /**< Outside (static) air temperature, deg C. */
+    azos_f32 dens_alt;       /**< Density altitude, m. */
+    azos_f32 wind_n, wind_e; /**< Estimated wind (air mass velocity), m/s. */
+    azos_f32 mag_hdg;        /**< True heading from the magnetometers (tilt-compensated), rad. */
+    azos_bool tas_ok;        /**< True airspeed, temperature and density altitude valid. */
+    azos_bool mag_ok;        /**< Magnetic heading valid. */
+    azos_bool ias_unrel;     /**< Airspeed declared unreliable (synthetic airspeed in ias). */
+    azos_bool baro_unrel;    /**< Pressure altitude declared unreliable. */
+    azos_bool att_ok;        /**< Attitude and rates valid. */
+    azos_bool rate_ok;       /**< Rates valid. */
+    azos_bool vel_ok;        /**< Velocity and position valid. */
+    azos_bool alt_ok;        /**< Altitude and vertical speed valid. */
+    azos_bool agl_ok;        /**< Height valid. */
+    azos_bool ra_ok;         /**< Radar height valid and within the radar's range. */
+    azos_bool gnd_ok;        /**< Ground elevation learned since power-up. */
 } fcs_nav_t;
 
 /** Outer-loop commands to the control law. */
@@ -351,60 +349,52 @@ typedef struct {
     fcs_axis_mode_t roll_mode;      /**< Roll mode. */
     fcs_yaw_mode_t yaw_mode;        /**< Yaw mode. */
     fcs_heave_mode_t heave_mode;    /**< Heave mode. */
-    float theta_cmd, phi_cmd;       /**< Attitude commands, rad. */
-    float p_cmd, q_cmd;             /**< Rate commands (degraded law), rad/s. */
-    float r_cmd;                    /**< Yaw-rate command, rad/s. */
-    float hdot_cmd;                 /**< Vertical-speed command, m/s up. */
-    float coll_max;                 /**< Collective limit from protections, 0..1. */
-    float coll_bias;                /**< Pilot cushion collective in autorotation, 0..1. */
-    float vx_cmd, vy_cmd;           /**< Velocity commands, m/s. */
-    float psi_ref;                  /**< Heading reference, rad. */
-    float alt_ref;                  /**< Altitude reference, m. */
+    azos_f32 theta_cmd, phi_cmd;    /**< Attitude commands, rad. */
+    azos_f32 p_cmd, q_cmd;          /**< Rate commands (degraded law), rad/s. */
+    azos_f32 r_cmd;                 /**< Yaw-rate command, rad/s. */
+    azos_f32 hdot_cmd;              /**< Vertical-speed command, m/s up. */
+    azos_f32 coll_max;              /**< Collective limit from protections, 0..1. */
+    azos_f32 coll_bias;             /**< Pilot cushion collective in autorotation, 0..1. */
+    azos_f32 vx_cmd, vy_cmd;        /**< Velocity commands, m/s. */
+    azos_f32 psi_ref;               /**< Heading reference, rad. */
+    azos_f32 alt_ref;               /**< Altitude reference, m. */
 } fcs_guid_t;
 
 /** Input of the dissimilar control-law implementations. */
 typedef struct {
     fcs_law_t law;                  /**< Active law. */
     fcs_heave_mode_t heave_mode;    /**< Heave mode. */
-    bool on_ground;                 /**< Weight on wheels. */
-    bool rates_ok;                  /**< Body rates valid (direct-law damping). */
-    bool rig_active;                /**< Maintenance rigging drives the servos. */
-    float theta, phi;               /**< Measured attitude, rad. */
-    float p, q, r;                  /**< Measured rates, rad/s. */
-    float hdot;                     /**< Measured vertical speed, m/s up. */
-    float nr;                       /**< Rotor speed, %. */
-    float theta_cmd, phi_cmd;       /**< Attitude commands, rad. */
-    float p_cmd, q_cmd, r_cmd;      /**< Rate commands, rad/s. */
-    float hdot_cmd;                 /**< Vertical-speed command, m/s. */
-    float stick_lon, stick_lat;     /**< Pilot cyclic, -1..1. */
-    float pedal;                    /**< Pilot pedals, -1..1. */
-    float lever;                    /**< Pilot collective lever, 0..1. */
-    float coll_max;                 /**< Collective limit, 0..1. */
-    float coll_bias;                /**< Collective added in NR governing, 0..1. */
-    float rig[HAL_ACTS];            /**< Rigging servo commands. */
+    azos_bool on_ground;            /**< Weight on wheels. */
+    azos_bool rates_ok;             /**< Body rates valid (direct-law damping). */
+    azos_bool rig_active;           /**< Maintenance rigging drives the servos. */
+    azos_f32 theta, phi;            /**< Measured attitude, rad. */
+    azos_f32 p, q, r;               /**< Measured rates, rad/s. */
+    azos_f32 hdot;                  /**< Measured vertical speed, m/s up. */
+    azos_f32 nr;                    /**< Rotor speed, %. */
+    azos_f32 theta_cmd, phi_cmd;    /**< Attitude commands, rad. */
+    azos_f32 p_cmd, q_cmd, r_cmd;   /**< Rate commands, rad/s. */
+    azos_f32 hdot_cmd;              /**< Vertical-speed command, m/s. */
+    azos_f32 stick_lon, stick_lat;  /**< Pilot cyclic, -1..1. */
+    azos_f32 pedal;                 /**< Pilot pedals, -1..1. */
+    azos_f32 lever;                 /**< Pilot collective lever, 0..1. */
+    azos_f32 coll_max;              /**< Collective limit, 0..1. */
+    azos_f32 coll_bias;             /**< Collective added in NR governing, 0..1. */
+    azos_f32 rig[HAL_ACTS];         /**< Rigging servo commands. */
 } fcs_claw_in_t;
 
 /** Output of a control-law implementation. */
 typedef struct {
-    float axis[4];          /**< Collective 0..1, longitudinal, lateral, pedal -1..1. */
-    float servo[HAL_ACTS];  /**< Mixed servo commands, -1..1. */
-    float integ[4];         /**< Integrators: pitch, roll, yaw, heave. */
+    azos_f32 axis[AXIS_COUNT];  /**< Collective 0..1, longitudinal, lateral, pedal -1..1. */
+    azos_f32 servo[HAL_ACTS];   /**< Mixed servo commands, -1..1. */
+    azos_f32 integ[INT_COUNT];  /**< Integrators: pitch, roll, yaw, heave. */
 } fcs_claw_out_t;
-
-/** Axis indices of fcs_claw_out_t::axis and integ. */
-enum { AXIS_COLL = 0, AXIS_LON = 1, AXIS_LAT = 2, AXIS_PED = 3 };
-/** Integrator indices. */
-enum { INT_PITCH = 0, INT_ROLL = 1, INT_YAW = 2, INT_HEAVE = 3 };
-
-/** Size of a control-law state, bytes (largest implementation). */
-#define FCS_CLAW_STATE_BYTES 256u
 
 /** A control-law implementation. */
 typedef struct {
-    const char *name;                                                       /**< Description. */
+    const azos_char *name;                                                  /**< Description. */
     void (*init)(void *state);                                              /**< Reset all states. */
     void (*step)(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out); /**< One step. */
-    void (*equalize)(void *state, const float integ[4]);                    /**< Set integrators. */
+    void (*equalize)(void *state, const azos_f32 integ[INT_COUNT]);         /**< Set integrators. */
 } fcs_claw_ops_t;
 
 /* ---- Inter-partition port messages ------------------------------------------------------- */
@@ -412,187 +402,183 @@ typedef struct {
 /** P0 to P1: data for engine control. */
 typedef struct {
     hal_engine_sens_t eng[HAL_ENGINES]; /**< Voted engine sensors. */
-    bool eng_ok[HAL_ENGINES];           /**< Engine sensors valid. */
-    uint8_t eng_sw[HAL_ENGINES];        /**< Engine switches. */
-    float nr;                           /**< Rotor speed, %. */
-    bool nr_ok;                         /**< Rotor speed valid. */
-    float coll;                         /**< Collective output, 0..1 (anticipation). */
-    bool on_ground;                     /**< Weight on wheels. */
-    uint8_t phase;                      /**< Flight phase. */
+    azos_bool eng_ok[HAL_ENGINES];      /**< Engine sensors valid. */
+    azos_u8 eng_sw[HAL_ENGINES];        /**< Engine switches. */
+    azos_f32 nr;                        /**< Rotor speed, %. */
+    azos_bool nr_ok;                    /**< Rotor speed valid. */
+    azos_f32 coll;                      /**< Collective output, 0..1 (anticipation). */
+    azos_bool on_ground;                /**< Weight on wheels. */
+    azos_u8 phase;                      /**< Flight phase. */
 } msg_fcs_to_eng_t;
 
 /** P1 to P0: engine state for the flight phase and protections. */
 typedef struct {
-    uint8_t state[HAL_ENGINES];  /**< fcs_eng_state_t per engine. */
-    bool all_out;                /**< No engine is delivering power. */
-    bool oei;                    /**< One engine inoperative in flight. */
-    float tq_margin;             /**< Smallest torque margin to the active limit, %. */
-    bool any_running;            /**< At least one engine starting, relighting or running. */
-    bool any_starting;           /**< At least one engine in CRANK, LIGHTOFF or ACCEL. */
+    azos_u8 state[HAL_ENGINES];  /**< fcs_eng_state_t per engine. */
+    azos_bool all_out;           /**< No engine is delivering power. */
+    azos_bool oei;               /**< One engine inoperative in flight. */
+    azos_f32 tq_margin;          /**< Smallest torque margin to the active limit, %. */
+    azos_bool any_running;       /**< At least one engine starting, relighting or running. */
+    azos_bool any_starting;      /**< At least one engine in CRANK, LIGHTOFF or ACCEL. */
     fcs_fuel_state_t fuel;       /**< Fuel on board, burn and endurance (flight management). */
-    float tot_margin;            /**< Smallest TOT margin to the active limit, deg C (0: none delivers). */ /* rules: allow TYPES -- until azos_types.h */
-    float n1_margin;             /**< Smallest N1 margin to the active limit, % (0: none delivers). */ /* rules: allow TYPES -- until azos_types.h */
+    azos_f32 tot_margin;         /**< Smallest TOT margin to the active limit, deg C (0: none delivers). */
+    azos_f32 n1_margin;          /**< Smallest N1 margin to the active limit, % (0: none delivers). */
 } msg_eng_to_fcs_t;
 
 /** P0 to P2: monitor results for fault management. */
 typedef struct {
-    uint32_t seq;                     /**< Minor-frame counter. */
-    uint8_t lane;                     /**< This lane. */
-    uint8_t phase;                    /**< Flight phase. */
-    uint8_t law;                      /**< Control law from the sensor state (latched). */
-    uint8_t law_active;               /**< Control law in use (pilot direct-law selection included). */
-    uint16_t ap;                      /**< Autopilot modes. */
-    bool ap_disc;                     /**< Autopilot disconnect annunciation. */
-    uint8_t sens_failed[SG_COUNT];    /**< Bit l: lane l's sensor in this group failed (latched). */
-    uint8_t sens_invalid[SG_COUNT];   /**< Bit l: lane l has reported this group invalid for its persistence time. */
-    uint8_t sens_invalid_now[SG_COUNT]; /**< Bit l: lane l reports this group invalid now. */
-    uint8_t in_failed[IN_COUNT];      /**< Bit l: lane l's input (fcs_input_t) failed (latched). */
-    bool group_ok[SG_COUNT];          /**< Group has a valid voted value. */
-    uint8_t ccdl_ok;                  /**< Bit l: messages from lane l fresh and intact. */
-    uint8_t engaged;                  /**< Bit l: lane l engaged. */
-    uint8_t voted_out;                /**< Bit l: lane l voted out. */
-    uint8_t lane_states[HAL_LANES];   /**< Lane states as reported. */
-    bool own_wrap_fault;              /**< This lane's output stage failed its wrap-around. */
-    bool own_miscompare;              /**< This lane's command differed from the vote. */
-    float act_err[HAL_ACTS];          /**< Servo position minus voted command. */
-    float hyd[HAL_HYD];               /**< Hydraulics, bar. */
-    float bus_volts;                  /**< Power, V. */
-    float nr;                         /**< Rotor speed, %. */
-    bool on_ground;                   /**< Weight on wheels. */
-    bool maint_sw;                    /**< Maintenance switch. */
-    uint8_t eng_sw[HAL_ENGINES];      /**< Engine switches. */
-    uint32_t buttons;                 /**< Buttons pressed. */
+    azos_u32 seq;                     /**< Minor-frame counter. */
+    azos_u8 lane;                     /**< This lane. */
+    azos_u8 phase;                    /**< Flight phase. */
+    azos_u8 law;                      /**< Control law from the sensor state (latched). */
+    azos_u8 law_active;               /**< Control law in use (pilot direct-law selection included). */
+    azos_u16 ap;                      /**< Autopilot modes. */
+    azos_bool ap_disc;                /**< Autopilot disconnect annunciation. */
+    azos_u8 sens_failed[SG_COUNT];    /**< Bit l: lane l's sensor in this group failed (latched). */
+    azos_u8 sens_invalid[SG_COUNT];   /**< Bit l: lane l has reported this group invalid for its persistence time. */
+    azos_u8 sens_invalid_now[SG_COUNT]; /**< Bit l: lane l reports this group invalid now. */
+    azos_u8 in_failed[IN_COUNT];      /**< Bit l: lane l's input (fcs_input_t) failed (latched). */
+    azos_bool group_ok[SG_COUNT];     /**< Group has a valid voted value. */
+    azos_u8 ccdl_ok;                  /**< Bit l: messages from lane l fresh and intact. */
+    azos_u8 engaged;                  /**< Bit l: lane l engaged. */
+    azos_u8 voted_out;                /**< Bit l: lane l voted out. */
+    azos_u8 lane_states[HAL_LANES];   /**< Lane states as reported. */
+    azos_bool own_wrap_fault;         /**< This lane's output stage failed its wrap-around. */
+    azos_bool own_miscompare;         /**< This lane's command differed from the vote. */
+    azos_f32 act_err[HAL_ACTS];       /**< Servo position minus voted command. */
+    azos_f32 hyd[HAL_HYD];            /**< Hydraulics, bar. */
+    azos_f32 bus_volts;               /**< Power, V. */
+    azos_f32 nr;                      /**< Rotor speed, %. */
+    azos_bool on_ground;              /**< Weight on wheels. */
+    azos_bool maint_sw;               /**< Maintenance switch. */
+    azos_u8 eng_sw[HAL_ENGINES];      /**< Engine switches. */
+    azos_u32 buttons;                 /**< Buttons pressed. */
     hal_inceptors_t inc;              /**< Voted inceptors. */
-    bool inc_ok;                      /**< Inceptors valid. */
-    float act_pos[HAL_ACTS];          /**< Voted servo positions. */
-    bool lvdt_ok;                     /**< Servo positions valid. */
-    uint32_t cond_faults;             /**< This lane's conditioning detections (CF_*). */
-    uint16_t nav_faults;              /**< Navigation and cross-lane detections (NF_*). */
-    uint8_t tat_miscompare;           /**< Bit l: lane l's air temperature probe disagrees. */
-    uint8_t cue_fault;                /**< Tactile cue faults (CUE_FLT_*, fcs_cue.h). */ /* rules: allow TYPES -- until azos_types.h */
-    uint8_t act[FCS_ACT_VIEW_BYTES];  /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
+    azos_bool inc_ok;                 /**< Inceptors valid. */
+    azos_f32 act_pos[HAL_ACTS];       /**< Voted servo positions. */
+    azos_bool lvdt_ok;                /**< Servo positions valid. */
+    azos_u32 cond_faults;             /**< This lane's conditioning detections (CF_*). */
+    azos_u16 nav_faults;              /**< Navigation and cross-lane detections (NF_*). */
+    azos_u8 tat_miscompare;           /**< Bit l: lane l's air temperature probe disagrees. */
+    azos_u8 cue_fault;                /**< Tactile cue faults (CUE_FLT_*, fcs_cue.h). */
+    azos_u8 act[FCS_ACT_VIEW_BYTES];  /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
     fcs_fms_faults_t fms;             /**< Flight-management faults. */
     azos_u8 ccdl_rej[HAL_LANES][CCDL_CHANNELS]; /**< CCDL messages rejected recently, bit (1 << fcs_ccdl_result_t) per check, by sending lane and channel. */
 } msg_fcs_status_t;
 
 /** P1 to P2: engine monitoring. */
 typedef struct {
-    uint8_t state[HAL_ENGINES];       /**< fcs_eng_state_t. */
-    bool overtemp[HAL_ENGINES];       /**< TOT above limit. */
-    bool overtorque[HAL_ENGINES];     /**< Torque above limit. */
-    bool n1_high[HAL_ENGINES];        /**< N1 above limit. */
-    bool abort[HAL_ENGINES];          /**< Start aborted (MOTOR or ABORT). */
-    uint8_t abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
-    bool relight[HAL_ENGINES];        /**< Automatic relight in progress. */
-    bool failed[HAL_ENGINES];         /**< Engine failure detected. */
-    bool oei;                         /**< One engine inoperative. */
-    float nr;                         /**< Rotor speed, %. */
-    bool in_flight;                   /**< Airborne. */
+    azos_u8 state[HAL_ENGINES];       /**< fcs_eng_state_t. */
+    azos_bool overtemp[HAL_ENGINES];  /**< TOT above limit. */
+    azos_bool overtorque[HAL_ENGINES]; /**< Torque above limit. */
+    azos_bool n1_high[HAL_ENGINES];   /**< N1 above limit. */
+    azos_bool abort[HAL_ENGINES];     /**< Start aborted (MOTOR or ABORT). */
+    azos_u8 abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
+    azos_bool relight[HAL_ENGINES];   /**< Automatic relight in progress. */
+    azos_bool failed[HAL_ENGINES];    /**< Engine failure detected. */
+    azos_bool oei;                    /**< One engine inoperative. */
+    azos_f32 nr;                      /**< Rotor speed, %. */
+    azos_bool in_flight;              /**< Airborne. */
     fcs_dt_status_t dt;               /**< Drive-train, oil and fuel detections and fuel state. */
 } msg_eng_status_t;
 
 /** P2 to P0: built-in-test and maintenance commands. */
 typedef struct {
-    uint8_t pbit;                  /**< fcs_bit_status_t of power-up BIT. */
-    bool maint_active;             /**< Maintenance mode active. */
-    bool rig_active;               /**< Rigging or IBIT drives the servos. */
-    float rig[HAL_ACTS];           /**< Servo commands for rigging or IBIT. */
-    bool aux_pump;                 /**< Run the electric hydraulic pump. */
-    uint32_t reset_count;          /**< Increments on each accepted FCC reset. */
-    bool force_disengage;          /**< IBIT engage test: open the relay. */
-    uint8_t act_solo;              /**< IBIT channel test: only this lane's MCE channels engaged (0xFF: all). */
+    azos_u8 pbit;                  /**< fcs_bit_status_t of power-up BIT. */
+    azos_bool maint_active;        /**< Maintenance mode active. */
+    azos_bool rig_active;          /**< Rigging or IBIT drives the servos. */
+    azos_f32 rig[HAL_ACTS];        /**< Servo commands for rigging or IBIT. */
+    azos_bool aux_pump;            /**< Run the electric hydraulic pump. */
+    azos_u32 reset_count;          /**< Increments on each accepted FCC reset. */
+    azos_bool force_disengage;     /**< IBIT engage test: open the relay. */
+    azos_u8 act_solo;              /**< IBIT channel test: only this lane's MCE channels engaged (0xFF: all). */
 } msg_health_to_fcs_t;
 
 /** P2 to P1: maintenance interlocks. */
 typedef struct {
-    bool inhibit_start;            /**< Maintenance mode: engine start inhibited. */
+    azos_bool inhibit_start;       /**< Maintenance mode: engine start inhibited. */
 } msg_health_to_eng_t;
 
 /** Telemetry from P0. */
 typedef struct {
-    uint8_t phase, law, pitch_mode, roll_mode, yaw_mode, heave_mode;  /**< Modes. */
-    uint16_t ap;                       /**< Autopilot modes. */
-    uint8_t lane_state;                /**< This lane's state. */
-    uint8_t engaged;                   /**< Engaged lanes, bits. */
-    uint8_t voted_out;                 /**< Voted-out lanes, bits. */
-    uint8_t ccdl_ok;                   /**< Fresh CCDL links, bits. */
-    uint8_t hover_phase;               /**< Automatic hover phase (fcs_hover_phase_t). */
-    uint8_t pad;                       /**< Alignment. */
+    azos_u8 phase, law, pitch_mode, roll_mode, yaw_mode, heave_mode;  /**< Modes. */
+    azos_u16 ap;                       /**< Autopilot modes. */
+    azos_u8 lane_state;                /**< This lane's state. */
+    azos_u8 engaged;                   /**< Engaged lanes, bits. */
+    azos_u8 voted_out;                 /**< Voted-out lanes, bits. */
+    azos_u8 ccdl_ok;                   /**< Fresh CCDL links, bits. */
+    azos_u8 hover_phase;               /**< Automatic hover phase (fcs_hover_phase_t). */
+    azos_u8 pad;                       /**< Alignment. */
     fcs_nav_t nav;                     /**< Navigation solution. */
     hal_inceptors_t pilot;             /**< Voted inceptors. */
-    float theta_cmd, phi_cmd, psi_ref, hdot_cmd, vx_cmd, vy_cmd, alt_ref; /**< Commands. */
-    float axis[4];                     /**< Control-law axis outputs. */
-    float servo_voted[HAL_ACTS];       /**< Voted servo commands. */
-    float servo_lane[HAL_LANES][HAL_ACTS]; /**< Each lane's command before voting. */
-    float miscompare[HAL_LANES];       /**< Largest difference from the vote per lane. */
-    float sel[5];                      /**< Autopilot selections. */
-    uint8_t sens_failed[SG_COUNT];     /**< Failed sensors per group, lane bits. */
-    uint8_t act[FCS_ACT_VIEW_BYTES];   /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
+    azos_f32 theta_cmd, phi_cmd, psi_ref, hdot_cmd, vx_cmd, vy_cmd, alt_ref; /**< Commands. */
+    azos_f32 axis[AXIS_COUNT];         /**< Control-law axis outputs. */
+    azos_f32 servo_voted[HAL_ACTS];    /**< Voted servo commands. */
+    azos_f32 servo_lane[HAL_LANES][HAL_ACTS]; /**< Each lane's command before voting. */
+    azos_f32 miscompare[HAL_LANES];    /**< Largest difference from the vote per lane. */
+    azos_f32 sel[SEL_COUNT];           /**< Autopilot selections. */
+    azos_u8 sens_failed[SG_COUNT];     /**< Failed sensors per group, lane bits. */
+    azos_u8 act[FCS_ACT_VIEW_BYTES];   /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
     fcs_fms_tlm_t fms;                 /**< Flight management. */
 } msg_tlm_fcs_t;
 
 /** Telemetry from P1. */
 typedef struct {
-    uint8_t state[HAL_ENGINES];        /**< Engine states. */
-    uint8_t sw[HAL_ENGINES];           /**< Switch positions. */
-    float wf[HAL_ENGINES];             /**< Fuel demand. */
-    float n1[HAL_ENGINES], tot[HAL_ENGINES], tq[HAL_ENGINES]; /**< Voted engine data. */
-    float nr;                          /**< Rotor speed. */
-    uint8_t abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
-    uint8_t relights[HAL_ENGINES];     /**< Automatic relight attempts since power-up. */
+    azos_u8 state[HAL_ENGINES];        /**< Engine states. */
+    azos_u8 sw[HAL_ENGINES];           /**< Switch positions. */
+    azos_f32 wf[HAL_ENGINES];          /**< Fuel demand. */
+    azos_f32 n1[HAL_ENGINES], tot[HAL_ENGINES], tq[HAL_ENGINES]; /**< Voted engine data. */
+    azos_f32 nr;                       /**< Rotor speed. */
+    azos_u8 abort_reason[HAL_ENGINES]; /**< fcs_abort_t of the last start. */
+    azos_u8 relights[HAL_ENGINES];     /**< Automatic relight attempts since power-up. */
     fcs_dt_tlm_t dt;                   /**< Drive train, engine oil and fuel. */
 } msg_tlm_eng_t;
 
-/** Largest number of crew-alerting messages shown at once. */
-#define FCS_CAS_MAX 16u
+/* Largest number of crew-alerting messages shown at once: FCS_CAS_MAX (fcs_core_params.h). */
 
 /** Telemetry from P2. */
 typedef struct {
-    uint8_t n_cas;                  /**< Active messages. */
-    uint8_t cas[FCS_CAS_MAX];       /**< Active messages, most severe first. */
-    uint8_t pbit;                   /**< Power-up BIT status. */
-    uint8_t ibit;                   /**< Initiated BIT status. */
-    uint8_t ibit_progress;          /**< Initiated BIT progress, %. */
-    uint8_t maint_active;           /**< Maintenance mode. */
-    uint8_t rig_act;                /**< Actuator being rigged, or 0xFF. */
-    uint8_t health;                 /**< fcs_health_t of this lane. */
-    uint16_t faults_logged;         /**< Fault-log entries. */
-    uint16_t faults_active;         /**< Faults currently active. */
-    float rig_pos;                  /**< Rigging command. */
-    uint16_t cas_unack;             /**< Bit i: cas[i] not yet acknowledged. */
-    uint8_t master_warning;         /**< MASTER WARNING lamp on. */
-    uint8_t master_caution;         /**< MASTER CAUTION lamp on. */
-    uint8_t aural;                  /**< Aural alert: message number + 1, 0 for none. */
+    azos_u8 n_cas;                  /**< Active messages. */
+    azos_u8 cas[FCS_CAS_MAX];       /**< Active messages, most severe first. */
+    azos_u8 pbit;                   /**< Power-up BIT status. */
+    azos_u8 ibit;                   /**< Initiated BIT status. */
+    azos_u8 ibit_progress;          /**< Initiated BIT progress, %. */
+    azos_u8 maint_active;           /**< Maintenance mode. */
+    azos_u8 rig_act;                /**< Actuator being rigged, or 0xFF. */
+    azos_u8 health;                 /**< fcs_health_t of this lane. */
+    azos_u16 faults_logged;         /**< Fault-log entries. */
+    azos_u16 faults_active;         /**< Faults currently active. */
+    azos_f32 rig_pos;               /**< Rigging command. */
+    azos_u16 cas_unack;             /**< Bit i: cas[i] not yet acknowledged. */
+    azos_u8 master_warning;         /**< MASTER WARNING lamp on. */
+    azos_u8 master_caution;         /**< MASTER CAUTION lamp on. */
+    azos_u8 aural;                  /**< Aural alert: message number + 1, 0 for none. */
 } msg_tlm_health_t;
 
 /** Telemetry frame sent on the display data bus by P3. */
 typedef struct {
-    uint32_t magic;               /**< FCS_BUS_MAGIC. */
-    uint32_t seq;                 /**< Frame counter. */
-    uint8_t lane;                 /**< Sending lane. */
-    uint8_t pad[3];               /**< Alignment. */
+    azos_u32 magic;               /**< FCS_BUS_MAGIC (fcs_core_params.h). */
+    azos_u32 seq;                 /**< Frame counter. */
+    azos_u8 lane;                 /**< Sending lane. */
+    azos_u8 pad[FCS_BUS_PAD_BYTES]; /**< Alignment. */
     msg_tlm_fcs_t fcs;            /**< From P0. */
     msg_tlm_eng_t eng;            /**< From P1. */
     msg_tlm_health_t health;      /**< From P2. */
-    uint16_t cpu_pct10;           /**< Last minor-frame load, 0.1 %. */
-    uint16_t cpu_max_pct10;       /**< Largest minor-frame load, 0.1 %. */
-    uint16_t claw_us;             /**< Control-law process execution time, us. */
-    uint16_t claw_max_us;         /**< Largest control-law execution time, us. */
-    uint32_t overruns;            /**< Budget overruns, all processes. */
-    uint32_t os_events;           /**< AZOS event-log entries. */
+    azos_u16 cpu_pct10;           /**< Last minor-frame load, 0.1 %. */
+    azos_u16 cpu_max_pct10;       /**< Largest minor-frame load, 0.1 %. */
+    azos_u16 claw_us;             /**< Control-law process execution time, us. */
+    azos_u16 claw_max_us;         /**< Largest control-law execution time, us. */
+    azos_u32 overruns;            /**< Budget overruns, all processes. */
+    azos_u32 os_events;           /**< AZOS event-log entries. */
 } fcs_bus_msg_t;
-
-/** Marker of a telemetry frame. */
-#define FCS_BUS_MAGIC 0x415A4F53u
 
 /** Maintenance request or reply line. */
 typedef struct {
-    char text[HAL_MAINT_MAX]; /**< NUL-terminated text. */
+    azos_char text[HAL_MAINT_MAX]; /**< NUL-terminated text. */
 } msg_maint_line_t;
 
 /** Crew-alerting message definition. */
 typedef struct {
-    const char *text;       /**< Message text. */
+    const azos_char *text;  /**< Message text. */
     fcs_cas_level_t level;  /**< Level. */
 } fcs_cas_def_t;
 

@@ -103,12 +103,20 @@ function faultCell(r) {
   return h('td', { class: 'l', title: `${f.name}: ${f.text}${f.detail ? '. Detail: ' + f.detail : ''}` }, f.maint || f.name);
 }
 
-/** Detail cell: the code and detail of the fault that cleared for FLT_FAULT_CLEARED. */
+// Detail of FLT_FAULT_CLEARED: occurrences * FLR_OCC_SCALE + code * FLR_DETAIL_SCALE + detail
+// (params/fcs_health.ini).
+const FLR_DETAIL_SCALE = 256;
+const FLR_OCC_SCALE = 8388608;
+
+/** Detail cell: for FLT_FAULT_CLEARED the fault that cleared, its detail and its occurrences. */
 function detailCell(r) {
   const f = fcsEntry(r.code);
   if (f && f.name === 'FLT_FAULT_CLEARED') {
-    const code = Math.floor(r.detail / 256);
-    return h('td', { title: `cleared: code ${code}, detail ${r.detail % 256}` }, `${faultName('fcs', code)} /${r.detail % 256}`);
+    const occ = Math.floor(r.detail / FLR_OCC_SCALE);
+    const code = Math.floor((r.detail % FLR_OCC_SCALE) / FLR_DETAIL_SCALE);
+    const det = r.detail % FLR_DETAIL_SCALE;
+    return h('td', { title: `cleared: code ${code}, detail ${det}, ${occ} occurrence(s) since P2 started` },
+      `${faultName('fcs', code)} /${det} x${occ}`);
   }
   return td(String(r.detail));
 }

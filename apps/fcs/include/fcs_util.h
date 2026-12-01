@@ -5,16 +5,15 @@
 #ifndef FCS_UTIL_H
 #define FCS_UTIL_H
 
-#include <stdbool.h>
-#include <stdint.h>
+#include "azos/azos_types.h"
 
-float fcs_clamp(float x, float lo, float hi);
-float fcs_wrap_pi(float a);
-float fcs_wrap_2pi(float a);
-float fcs_deadband(float x, float band);
-float fcs_rate_limit(float target, float prev, float max_step);
-float fcs_absf(float x);
-float fcs_median3(float a, float b, float c);
-bool fcs_finite(float x);
+azos_f32 fcs_clamp(azos_f32 x, azos_f32 lo, azos_f32 hi);
+azos_f32 fcs_wrap_pi(azos_f32 a);
+azos_f32 fcs_wrap_2pi(azos_f32 a);
+azos_f32 fcs_deadband(azos_f32 x, azos_f32 band);
+azos_f32 fcs_rate_limit(azos_f32 target, azos_f32 prev, azos_f32 max_step);
+azos_f32 fcs_absf(azos_f32 x);
+azos_f32 fcs_median3(azos_f32 a, azos_f32 b, azos_f32 c);
+azos_bool fcs_finite(azos_f32 x);
 
 #endif /* FCS_UTIL_H */

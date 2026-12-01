@@ -19,7 +19,7 @@ export const FAULT_CATALOGUES = Object.freeze({
       7: { name: 'FLT_PBIT_IO', sev: 'CAUTION', text: 'PBIT: input/output wrap-around test failed', detail: '', alert: '', maint: 'PBIT IO WRAP' },
       8: { name: 'FLT_PBIT_CCDL', sev: 'CAUTION', text: 'PBIT: a CCDL partner did not answer within 3 s (recorded, not a failure)', detail: '', alert: '', maint: 'PBIT CCDL' },
       9: { name: 'FLT_PBIT_SENSORS', sev: 'CAUTION', text: 'PBIT: one of this lane\'s own IMU, AHRS, inceptor, rotor-speed or servo-position sensors was not valid within 3 s', detail: '', alert: '', maint: 'PBIT SENSORS' },
-      10: { name: 'FLT_FAULT_CLEARED', sev: 'INFO', text: 'A fault written to the fault log since power-up is no longer detected', detail: 'code of the fault * 256 + its detail', alert: '', maint: 'FAULT CLEARED' },
+      10: { name: 'FLT_FAULT_CLEARED', sev: 'INFO', text: 'A fault written to the fault log since power-up is no longer detected', detail: 'occurrences of the fault since P2 started (saturated at 255) * 8388608 + its code * 256 + its detail (FLR_OCC_SCALE, FLR_DETAIL_SCALE)', alert: '', maint: 'FAULT CLEARED' },
       20: { name: 'FLT_SENSOR', sev: 'ADVISORY', text: 'Sensor', detail: 'group * 16 + lane', alert: 'SENSOR DEGRADED', maint: 'SENSOR' },
       21: { name: 'FLT_INPUT', sev: 'CAUTION', text: 'Input', detail: 'input * 16 + lane', alert: '', maint: 'INPUT' },
       30: { name: 'FLT_CCDL_LINK', sev: 'CAUTION', text: 'CCDL link', detail: 'lane', alert: '', maint: 'CCDL LINK' },

@@ -6,6 +6,7 @@
 
 #include "fcs_types.h"
 #include "fcs_util.h"
+#include "fcs_util_params.h"
 
 /**
  * @brief Limit a value to a range.
@@ -14,9 +15,9 @@
  *      a NaN input shall return lo.
  * @trace HLR-FCS-040
  */
-float fcs_clamp(float x, float lo, float hi)
+azos_f32 fcs_clamp(azos_f32 x, azos_f32 lo, azos_f32 hi)
 {
-    float y = x;
+    azos_f32 y = x;
     if (!(x >= lo)) {
         y = lo;
     } else if (x > hi) {
@@ -33,11 +34,11 @@ float fcs_clamp(float x, float lo, float hi)
  * @llr LLR-FCS-UTL-002 fcs_wrap_pi shall return the angle equal to a modulo 2 pi in [-pi, pi).
  * @trace HLR-FCS-020
  */
-float fcs_wrap_pi(float a)
+azos_f32 fcs_wrap_pi(azos_f32 a)
 {
-    float y = fmodf(a + FCS_PI, 2.0f * FCS_PI);
+    azos_f32 y = fmodf(a + FCS_PI, UTL_TWO_PI);
     if (y < 0.0f) {
-        y += 2.0f * FCS_PI;
+        y += UTL_TWO_PI;
     }
     return y - FCS_PI;
 }
@@ -48,13 +49,13 @@ float fcs_wrap_pi(float a)
  * @llr LLR-FCS-UTL-003 fcs_wrap_2pi shall return the angle equal to a modulo 2 pi in [0, 2 pi).
  * @trace HLR-FCS-020
  */
-float fcs_wrap_2pi(float a)
+azos_f32 fcs_wrap_2pi(azos_f32 a)
 {
-    float y = fmodf(a, 2.0f * FCS_PI);
+    azos_f32 y = fmodf(a, UTL_TWO_PI);
     if (y < 0.0f) {
-        y += 2.0f * FCS_PI;
+        y += UTL_TWO_PI;
     }
-    if (y >= (2.0f * FCS_PI)) {
+    if (y >= UTL_TWO_PI) {
         y = 0.0f;
     }
     return y;
@@ -67,9 +68,9 @@ float fcs_wrap_2pi(float a)
  *      sign(x) (|x| - band) / (1 - band).
  * @trace HLR-FCS-030
  */
-float fcs_deadband(float x, float band)
+azos_f32 fcs_deadband(azos_f32 x, azos_f32 band)
 {
-    float y = 0.0f;
+    azos_f32 y = 0.0f;
     if (x > band) {
         y = (x - band) / (1.0f - band);
     } else if (x < -band) {
@@ -87,7 +88,7 @@ float fcs_deadband(float x, float band)
  *      prev, and prev plus or minus max_step toward the target otherwise.
  * @trace HLR-FCS-040
  */
-float fcs_rate_limit(float target, float prev, float max_step)
+azos_f32 fcs_rate_limit(azos_f32 target, azos_f32 prev, azos_f32 max_step)
 {
     return prev + fcs_clamp(target - prev, -max_step, max_step);
 }
@@ -98,7 +99,7 @@ float fcs_rate_limit(float target, float prev, float max_step)
  * @llr LLR-FCS-UTL-007 fcs_absf shall return |x|.
  * @trace HLR-FCS-010
  */
-float fcs_absf(float x)
+azos_f32 fcs_absf(azos_f32 x)
 {
     return (x < 0.0f) ? -x : x;
 }
@@ -110,9 +111,9 @@ float fcs_absf(float x)
  *      nor the strict smallest of its three arguments.
  * @trace HLR-FCS-010
  */
-float fcs_median3(float a, float b, float c)
+azos_f32 fcs_median3(azos_f32 a, azos_f32 b, azos_f32 c)
 {
-    float m;
+    azos_f32 m;
     if (a > b) {
         if (b > c) {
             m = b;
@@ -140,7 +141,7 @@ float fcs_median3(float a, float b, float c)
  *      otherwise.
  * @trace HLR-FCS-010
  */
-bool fcs_finite(float x)
+azos_bool fcs_finite(azos_f32 x)
 {
-    return (x == x) && (x < 3.0e38f) && (x > -3.0e38f);
+    return (x == x) && (x < UTL_FINITE_MAX) && (x > -UTL_FINITE_MAX);
 }

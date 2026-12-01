@@ -5,10 +5,12 @@
  *        frame), one-shot events, the full fault table, the legacy wrapper fcs_fault_set and the
  *        records of a real detection point in the closed loop of the simulator.
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "fcs_fault_log.h"
 #include "fcs_internal.h"
+#include "fcs_maint_params.h"
 #include "ut.h"
 #include "world.h"
 
@@ -152,7 +154,9 @@ static void t_record_policy(void)
     azos_fault_record_t r;
     azos_u32 before;
     unsigned k;
-    const azos_s32 cleared = ((azos_s32)FLT_POWER_LOW * 256) + 3;
+    /* occurrences * FLR_OCC_SCALE + code * FLR_DETAIL_SCALE + detail */
+    const azos_s32 cleared = (azos_s32)((1u * 8388608u) + ((azos_u32)FLT_POWER_LOW * 256u) + 3u);
+    const azos_s32 cleared_12 = (azos_s32)((12u * 8388608u) + ((azos_u32)FLT_POWER_LOW * 256u) + 3u);
 
     boot();
     os = &W.lane[0].os;
@@ -167,7 +171,8 @@ static void t_record_policy(void)
     UT_EQ(r.file, AZOS_FILE_TEST_FCS_FAULTS);
     UT_ASSERT(strcmp(r.function, "t_record_policy") == 0);
     UT_ASSERT(r.line > 0u);
-    /* no longer detected: one FLT_FAULT_CLEARED record, code * 256 + detail */
+    UT_EQ(entry(p2, FLT_POWER_LOW, 3u)->occurrences, 1u);
+    /* no longer detected: one FLT_FAULT_CLEARED record, 1 occurrence, code and detail */
     for (k = 0u; k < 50u; k++) {
         FCS_FAULT_CLEAR(p2, FLT_POWER_LOW, 3u);
     }
@@ -177,19 +182,22 @@ static void t_record_policy(void)
     UT_EQ(r.severity, AZOS_SEV_INFO);
     UT_EQ(r.detail, cleared);
     UT_ASSERT(!entry(p2, FLT_POWER_LOW, 3u)->active);
-    /* intermittent: the table follows it, the log does not grow */
+    /* intermittent: the table follows it and counts it, the log does not grow */
     for (k = 0u; k < 20u; k++) {
         FCS_FAULT_IF(p2, FLT_POWER_LOW, 3u, (k % 2u) == 0u);
         UT_EQ(entry(p2, FLT_POWER_LOW, 3u)->active, (k % 2u) == 0u);
     }
     UT_EQ(azos_fault_count(os), before + 2u);
+    UT_EQ(entry(p2, FLT_POWER_LOW, 3u)->occurrences, 11u);
     /* maintenance clears the fault log: the next detection and clear are written again */
     fcs_log_clear(&W.lane[0].fcs);
     FCS_FAULT(p2, FLT_POWER_LOW, 3u);
     UT_EQ(azos_fault_count(os), before + 3u);
     FCS_FAULT_CLEAR(p2, FLT_POWER_LOW, 3u);
     UT_EQ(azos_fault_count(os), before + 4u);
-    UT_EQ(records_of(os, FCS_FAULT_KCODE(FLT_FAULT_CLEARED), cleared, NULL), 2u);
+    /* this clear record carries the occurrences since P2 started */
+    UT_EQ(records_of(os, FCS_FAULT_KCODE(FLT_FAULT_CLEARED), cleared, NULL), 1u);
+    UT_EQ(records_of(os, FCS_FAULT_KCODE(FLT_FAULT_CLEARED), cleared_12, NULL), 1u);
     UT_EQ(fcs_codes_active(os), 0u);
 }
 
@@ -214,6 +222,7 @@ static void t_record_event_full_legacy(void)
     FCS_FAULT_EVENT(p2, FLT_OS_BUDGET, 7u);
     FCS_FAULT_CLEAR(p2, FLT_OS_BUDGET, 7u);
     UT_EQ(azos_fault_count(os), before + 1u);
+    UT_EQ(entry(p2, FLT_OS_BUDGET, 7u)->occurrences, 2u);
     /* the wrapper of the files not yet converted: its own site */
     fcs_fault_set(p2, FLT_LAW_DIRECT, 0u, true);
     UT_EQ(azos_fault_count(os), before + 2u);
@@ -245,6 +254,90 @@ static void t_record_event_full_legacy(void)
     UT_ASSERT(entry(p2, FLT_HYD_LOW, 0u)->active);
 }
 
+/** True when a maintenance reply of lane A since mark contains the text. */
+static azos_bool reply_has(azos_u32 mark, const char *text)
+{
+    azos_bool found = AZOS_FALSE;
+    azos_u32 i = mark;
+    if ((W.rep_count - i) > WORLD_REPLIES) {
+        i = W.rep_count - WORLD_REPLIES;
+    }
+    for (; i != W.rep_count; i++) {
+        if ((W.rep[i % WORLD_REPLIES].lane == 0u) && (strstr(W.rep[i % WORLD_REPLIES].text, text) != NULL)) {
+            found = AZOS_TRUE;
+        }
+    }
+    return found;
+}
+
+/* An intermittent fault: 50 detections leave one detection and one clear record, but the fault
+ * table counts all 50 with the time of the last, and the maintenance status reports them; the
+ * occurrences of the clear record saturate at FLR_OCC_MAX; a full table names the faults not
+ * listed.
+ * @verifies HLR-FCS-215 HLR-FCS-082 LLR-FCS-HLT-707 LLR-FCS-HLT-711 LLR-FCS-MNT-015
+ *           LLR-FCS-MNT-701 */
+static void t_record_intermittent(void)
+{
+    azos_t *os;
+    fcs_p2_t *p2;
+    const fcs_fault_entry_t *f;
+    azos_fault_record_t r;
+    azos_u32 last = 0u;
+    azos_u32 mark;
+    unsigned k;
+    char text[64];
+    const azos_s32 cleared_1 = (azos_s32)((1u * FLR_OCC_SCALE) + ((azos_u32)FLT_HYD_LOW * FLR_DETAIL_SCALE) + 2u);
+    const azos_s32 cleared_max = (azos_s32)((FLR_OCC_MAX * FLR_OCC_SCALE) + ((azos_u32)FLT_HYD_LOW * FLR_DETAIL_SCALE) + 2u);
+
+    boot();
+    os = &W.lane[0].os;
+    p2 = &W.lane[0].fcs.p2;
+    for (k = 0u; k < 50u; k++) {
+        FCS_FAULT(p2, FLT_HYD_LOW, 2u);
+        last = p2->uptime_frames;
+        run(0.05);
+        FCS_FAULT_CLEAR(p2, FLT_HYD_LOW, 2u);
+        run(0.05);
+    }
+    f = entry(p2, FLT_HYD_LOW, 2u);
+    UT_ASSERT(f != NULL);
+    UT_EQ(f->occurrences, 50u);
+    UT_EQ(f->last_frame, last);
+    UT_ASSERT(last > 0u);
+    UT_EQ(records_of(os, FCS_FAULT_KCODE(FLT_HYD_LOW), 2, NULL), 1u);
+    UT_EQ(records_of(os, FCS_FAULT_KCODE(FLT_FAULT_CLEARED), cleared_1, NULL), 1u);
+
+    /* the maintenance status lists it with its count and the time of the last detection */
+    mark = W.rep_count;
+    world_maint(&W, 0u, "status");
+    run(0.5);
+    (void)snprintf(text, sizeof(text), "INACTIVE HYD PRESS LOW (%u/2) COUNT 50 LAST T+%us",
+                   (unsigned)FLT_HYD_LOW, (unsigned)(last / FCS_RATE_HZ));
+    UT_ASSERT(reply_has(mark, text));
+    UT_ASSERT(reply_has(mark, "END"));
+
+    /* a count above FLR_OCC_MAX saturates in the clear record (written again after a log clear) */
+    p2->faults[f - p2->faults].occurrences = 300u;
+    fcs_log_clear(&W.lane[0].fcs);
+    FCS_FAULT(p2, FLT_HYD_LOW, 2u);
+    FCS_FAULT_CLEAR(p2, FLT_HYD_LOW, 2u);
+    UT_EQ(azos_fault_read(os, 0u, &r), AZOS_OK);
+    UT_EQ(r.detail, cleared_max);
+    UT_EQ(f->occurrences, 301u);
+
+    /* more tracked faults than the reply holds: the rest are counted */
+    while (p2->n_faults < FCS_FAULTS_MAX) {
+        FCS_FAULT_EVENT(p2, FLT_INPUT, (azos_u8)(100u + p2->n_faults));
+    }
+    mark = W.rep_count;
+    world_maint(&W, 0u, "status");
+    run(0.5);
+    (void)snprintf(text, sizeof(text), "FAULTS NOT LISTED %u",
+                   (unsigned)(FCS_FAULTS_MAX - MNT_STATUS_FAULT_LINES));
+    UT_ASSERT(reply_has(mark, text));
+    UT_ASSERT(reply_has(mark, "END"));
+}
+
 /* A real detection point in the closed loop: lane C loses power, lanes A and B record the CCDL
  * link fault from their CBIT process, with lane, partition and process, file, function and
  * line; once, and its clear once when lane C is back.
@@ -253,7 +346,7 @@ static void t_record_closed_loop(void)
 {
     azos_fault_record_t r;
     const azos_t *os;
-    const azos_s32 cleared = ((azos_s32)FLT_CCDL_LINK * 256) + 2;
+    const azos_s32 cleared = (azos_s32)((1u * FLR_OCC_SCALE) + ((azos_u32)FLT_CCDL_LINK * FLR_DETAIL_SCALE) + 2u);
     boot();
     run(4.0);
     world_lane_power(&W, 2u, false);
@@ -288,6 +381,7 @@ void suite_fcs_faults(void)
         { "FCS fault record: catalogue and fields", t_record_fields },
         { "FCS fault record: logging policy", t_record_policy },
         { "FCS fault record: events, full table, legacy wrapper", t_record_event_full_legacy },
+        { "FCS fault record: intermittent fault counted and reported", t_record_intermittent },
         { "FCS fault record: CBIT detection in the closed loop", t_record_closed_loop },
     };
     (void)ut_run("FCS fault record", cases, UT_COUNT(cases));

@@ -6,6 +6,7 @@
 
 #include "fcs_fault_log.h"
 #include "fcs_internal.h"
+#include "fcs_lane_params.h"
 
 /** Health-monitor rules for errors not attributed to a partition. */
 static const azos_hm_rule_t k_module_hm[AZOS_ERR_COUNT] = {
@@ -13,7 +14,7 @@ static const azos_hm_rule_t k_module_hm[AZOS_ERR_COUNT] = {
     { AZOS_ACT_LOG, 0u },          /* FRAME_OVERRUN */
     { AZOS_ACT_LOG, 0u },          /* ACCESS */
     { AZOS_ACT_LOG, 0u },          /* PORT_OVERFLOW */
-    { AZOS_ACT_RESET_MODULE, 2u }, /* SEQUENCE */
+    { AZOS_ACT_RESET_MODULE, LNP_HM_SEQUENCE_RESET }, /* SEQUENCE */
     { AZOS_ACT_LOG, 0u },          /* APPLICATION */
     { AZOS_ACT_LOG, 0u },          /* NUMERIC */
     { AZOS_ACT_RESET_MODULE, 0u }, /* HARDWARE */
@@ -29,7 +30,7 @@ static const azos_hm_rule_t k_critical_hm[AZOS_ERR_COUNT] = {
     { AZOS_ACT_LOG, 0u },          /* FRAME_OVERRUN */
     { AZOS_ACT_RESET_MODULE, 0u }, /* ACCESS */
     { AZOS_ACT_LOG, 0u },          /* PORT_OVERFLOW */
-    { AZOS_ACT_RESET_MODULE, 2u }, /* SEQUENCE */
+    { AZOS_ACT_RESET_MODULE, LNP_HM_SEQUENCE_RESET }, /* SEQUENCE */
     { AZOS_ACT_LOG, 0u },          /* APPLICATION */
     { AZOS_ACT_LOG, 0u },          /* NUMERIC */
     { AZOS_ACT_RESET_MODULE, 0u }, /* HARDWARE */
@@ -46,7 +47,7 @@ static const azos_hm_rule_t k_support_hm[AZOS_ERR_COUNT] = {
     { AZOS_ACT_RESTART_PARTITION, 0u },  /* ACCESS */
     { AZOS_ACT_LOG, 0u },                /* PORT_OVERFLOW */
     { AZOS_ACT_LOG, 0u },                /* SEQUENCE */
-    { AZOS_ACT_RESTART_PARTITION, 3u },  /* APPLICATION */
+    { AZOS_ACT_RESTART_PARTITION, LNP_HM_APPLICATION_RESTART }, /* APPLICATION */
     { AZOS_ACT_LOG, 0u },                /* NUMERIC */
     { AZOS_ACT_RESET_MODULE, 0u },       /* HARDWARE */
     { AZOS_ACT_RESET_MODULE, 0u },       /* CONFIG_CRC */
@@ -56,7 +57,7 @@ static const azos_hm_rule_t k_support_hm[AZOS_ERR_COUNT] = {
 };
 
 /** Every schedule-table entry of the lane. */
-#define ALL_PROCS ((uint64_t)((AZOS_PROC_BIT(PROC_COUNT)) - 1u))
+#define ALL_PROCS ((azos_u64)((AZOS_PROC_BIT(PROC_COUNT)) - 1u))
 
 /**
  * Module schedules. FLIGHT is active from power-up; P2 selects MAINT while maintenance mode is
@@ -68,15 +69,12 @@ static const azos_schedule_cfg_t k_schedules[SCHED_COUNT] = {
     { "MAINT", ALL_PROCS, 0x0001u, NULL, 0u }
 };
 
-/** Stack budget of every process, bytes (host stack, measured by the host port). */
-#define PROC_STACK_BYTES 8192u
-
 /** Every minor frame (160 Hz). */
-#define ALL ((uint16_t)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
+#define ALL ((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
 /** Even minor frames (80 Hz). */
-#define EVEN ((uint16_t)(0x5555u & ALL))
+#define EVEN ((azos_u16)(LNP_MASK_EVEN & ALL))
 /** Odd minor frames (80 Hz). */
-#define ODD ((uint16_t)(0xAAAAu & ALL))
+#define ODD ((azos_u16)(LNP_MASK_ODD & ALL))
 /** First minor frame of the major frame only (40 Hz, a major-frame process). */
 #define MAJOR 0x0001u
 
@@ -86,11 +84,11 @@ static const azos_schedule_cfg_t k_schedules[SCHED_COUNT] = {
  * @llr LLR-FCS-LAN-001 set_proc shall fill a process entry with the given name, partition,
  *      entry point, lane argument, minor mask, tick, budget and criticality, released every
  *      major frame.
- * @llr LLR-FCS-LAN-401 set_proc shall give every process a stack budget of PROC_STACK_BYTES.
+ * @llr LLR-FCS-LAN-401 set_proc shall give every process a stack budget of LNP_PROC_STACK_BYTES.
  * @trace HLR-FCS-001, HLR-AZOS-040
  */
-static void set_proc(fcs_lane_t *l, uint8_t idx, const char *name, uint8_t part,
-                     azos_process_fn fn, uint16_t mask, uint8_t tick, uint32_t budget, bool critical)
+static void set_proc(fcs_lane_t *l, azos_u8 idx, const azos_char *name, azos_u8 part,
+                     azos_process_fn fn, azos_u16 mask, azos_u8 tick, azos_u32 budget, azos_bool critical)
 {
     azos_process_cfg_t *p = &l->procs[idx];
     p->name = name;
@@ -103,7 +101,7 @@ static void set_proc(fcs_lane_t *l, uint8_t idx, const char *name, uint8_t part,
     p->major_phase = 0u;
     p->budget_us = budget;
     p->critical = critical;
-    p->stack_bytes = PROC_STACK_BYTES;
+    p->stack_bytes = LNP_PROC_STACK_BYTES;
 }
 
 /**
@@ -113,7 +111,7 @@ static void set_proc(fcs_lane_t *l, uint8_t idx, const char *name, uint8_t part,
  *      owning partition, readable by no other partition.
  * @trace HLR-FCS-001, HLR-AZOS-035
  */
-static void set_region(fcs_lane_t *l, uint8_t part, const char *name, void *base, uint32_t size)
+static void set_region(fcs_lane_t *l, azos_u8 part, const azos_char *name, void *base, azos_u32 size)
 {
     azos_region_cfg_t *r = &l->regions[part];
     r->name = name;
@@ -130,15 +128,15 @@ static void set_region(fcs_lane_t *l, uint8_t part, const char *name, void *base
  *      destination, message size, depth and refresh period.
  * @trace HLR-FCS-001
  */
-static void set_port(fcs_lane_t *l, uint8_t idx, const char *name, azos_port_kind_t kind,
-                     uint8_t src, uint8_t dst, uint32_t size, uint16_t depth, uint32_t refresh)
+static void set_port(fcs_lane_t *l, azos_u8 idx, const azos_char *name, azos_port_kind_t kind,
+                     azos_u8 src, azos_u8 dst, azos_u32 size, azos_u16 depth, azos_u32 refresh)
 {
     azos_port_cfg_t *p = &l->ports[idx];
     p->name = name;
     p->kind = kind;
     p->src_partition = src;
     p->dst_partition = dst;
-    p->msg_size = (uint16_t)size;
+    p->msg_size = (azos_u16)size;
     p->depth = depth;
     p->refresh_us = refresh;
 }
@@ -150,7 +148,7 @@ static void set_port(fcs_lane_t *l, uint8_t idx, const char *name, azos_port_kin
  *      implementation B for lane 1 and implementation C for any other lane.
  * @trace HLR-FCS-002
  */
-const fcs_claw_ops_t *fcs_claw_for_lane(uint8_t lane)
+const fcs_claw_ops_t *fcs_claw_for_lane(azos_u8 lane)
 {
     const fcs_claw_ops_t *ops = &fcs_claw_c;
     if (lane == 0u) {
@@ -200,64 +198,66 @@ const fcs_claw_ops_t *fcs_claw_for_lane(uint8_t lane)
  *        HLR-AZOS-050
  */
 azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, const hal_t *hal,
-                            bool simplex)
+                            azos_bool simplex)
 {
     azos_status_t st;
     if ((l == NULL) || (os == NULL) || (port == NULL) || (hal == NULL) || (hal->ops == NULL)) {
-        st = AZOS_E_PARAM;
+        /* no AZOS instance is initialised yet, so there is no fault log to write: the start-up
+         * code that called this halts the lane on the status (sim/world.c lane_boot) */
+        st = AZOS_E_PARAM; /* rules: allow FAULT -- no fault log exists before azos_init */
     } else {
-        uint8_t id;
+        azos_u8 id;
         (void)memset(l, 0, sizeof(*l));
         l->hal = hal;
         l->os = os;
         l->simplex = simplex;
         id = hal->ops->lane_id(hal->ctx);
-        l->lane = (id < HAL_LANES) ? id : (uint8_t)(HAL_LANES - 1u);
+        l->lane = (id < HAL_LANES) ? id : (azos_u8)(HAL_LANES - 1u);
 
-        l->parts[PART_FCS] = (azos_partition_cfg_t){ "FCS", 'A', 0x001Fu, fcs_p0_init, l, k_critical_hm };
-        l->parts[PART_ENGINE] = (azos_partition_cfg_t){ "ENGINE", 'A', 0x0060u, fcs_p1_init, l, k_critical_hm };
-        l->parts[PART_HEALTH] = (azos_partition_cfg_t){ "HEALTH", 'B', 0x0180u, fcs_p2_init, l, k_support_hm };
-        l->parts[PART_IO] = (azos_partition_cfg_t){ "IO", 'D', 0x0200u, fcs_p3_init, l, k_support_hm };
+        l->parts[PART_FCS] = (azos_partition_cfg_t){ "FCS", 'A', LNP_P0_TICKS, fcs_p0_init, l, k_critical_hm };
+        l->parts[PART_ENGINE] = (azos_partition_cfg_t){ "ENGINE", 'A', LNP_P1_TICKS, fcs_p1_init, l, k_critical_hm };
+        l->parts[PART_HEALTH] = (azos_partition_cfg_t){ "HEALTH", 'B', LNP_P2_TICKS, fcs_p2_init, l, k_support_hm };
+        l->parts[PART_IO] = (azos_partition_cfg_t){ "IO", 'D', LNP_P3_TICKS, fcs_p3_init, l, k_support_hm };
 
-        set_proc(l, PROC_INPUT, "input", PART_FCS, fcs_proc_input, ALL, 0u, 300u, true);
-        set_proc(l, PROC_FMS, "fms", PART_FCS, fcs_proc_fms, MAJOR, 0u, FMS_BUDGET_US, true);
-        set_proc(l, PROC_VOTE, "vote", PART_FCS, fcs_proc_vote, ALL, 1u, 300u, true);
-        set_proc(l, PROC_NAV, "nav", PART_FCS, fcs_proc_nav, ALL, 1u, 250u, true);
-        set_proc(l, PROC_MODES, "modes", PART_FCS, fcs_proc_modes, ALL, 2u, 250u, true);
-        set_proc(l, PROC_GUIDANCE, "guidance", PART_FCS, fcs_proc_guidance, ALL, 2u, 300u, true);
-        set_proc(l, PROC_CLAW, "claw", PART_FCS, fcs_proc_claw, ALL, 3u, 500u, true);
-        set_proc(l, PROC_OUTPUT, "output", PART_FCS, fcs_proc_output, ALL, 4u, 500u, true);
-        set_proc(l, PROC_ENGINE, "engine", PART_ENGINE, fcs_proc_engine, ALL, 5u, 500u, true);
-        set_proc(l, PROC_ENG_MON, "eng_mon", PART_ENGINE, fcs_proc_eng_monitor, EVEN, 6u, 400u, false);
-        set_proc(l, PROC_CBIT, "cbit", PART_HEALTH, fcs_proc_cbit, EVEN, 7u, 350u, false);
-        set_proc(l, PROC_FAULTS, "faults", PART_HEALTH, fcs_proc_faults, ODD, 7u, 350u, false);
-        set_proc(l, PROC_BIT, "bit_maint", PART_HEALTH, fcs_proc_bit, ALL, 8u, 500u, false);
-        set_proc(l, PROC_TELEMETRY, "telemetry", PART_IO, fcs_proc_telemetry, EVEN, 9u, 500u, false);
-        set_proc(l, PROC_MAINT_IO, "maint_io", PART_IO, fcs_proc_maint_io, ODD, 9u, 500u, false);
-        set_proc(l, PROC_OS_HEALTH, "os_health", PART_HEALTH, fcs_proc_os_health, MAJOR, 7u, 250u, false);
+        set_proc(l, PROC_INPUT, "input", PART_FCS, fcs_proc_input, ALL, LNP_TICK_INPUT, LNP_BUDGET_INPUT_US, true);
+        set_proc(l, PROC_FMS, "fms", PART_FCS, fcs_proc_fms, MAJOR, LNP_TICK_INPUT, FMS_BUDGET_US, true);
+        set_proc(l, PROC_VOTE, "vote", PART_FCS, fcs_proc_vote, ALL, LNP_TICK_VOTE, LNP_BUDGET_VOTE_US, true);
+        set_proc(l, PROC_NAV, "nav", PART_FCS, fcs_proc_nav, ALL, LNP_TICK_NAV, LNP_BUDGET_NAV_US, true);
+        set_proc(l, PROC_MODES, "modes", PART_FCS, fcs_proc_modes, ALL, LNP_TICK_MODES, LNP_BUDGET_MODES_US, true);
+        set_proc(l, PROC_GUIDANCE, "guidance", PART_FCS, fcs_proc_guidance, ALL, LNP_TICK_GUIDANCE, LNP_BUDGET_GUIDANCE_US, true);
+        set_proc(l, PROC_CLAW, "claw", PART_FCS, fcs_proc_claw, ALL, LNP_TICK_CLAW, LNP_BUDGET_CLAW_US, true);
+        set_proc(l, PROC_OUTPUT, "output", PART_FCS, fcs_proc_output, ALL, LNP_TICK_OUTPUT, LNP_BUDGET_OUTPUT_US, true);
+        set_proc(l, PROC_ENGINE, "engine", PART_ENGINE, fcs_proc_engine, ALL, LNP_TICK_ENGINE, LNP_BUDGET_ENGINE_US, true);
+        set_proc(l, PROC_ENG_MON, "eng_mon", PART_ENGINE, fcs_proc_eng_monitor, EVEN, LNP_TICK_ENG_MON, LNP_BUDGET_ENG_MON_US, false);
+        set_proc(l, PROC_CBIT, "cbit", PART_HEALTH, fcs_proc_cbit, EVEN, LNP_TICK_HEALTH, LNP_BUDGET_CBIT_US, false);
+        set_proc(l, PROC_FAULTS, "faults", PART_HEALTH, fcs_proc_faults, ODD, LNP_TICK_HEALTH, LNP_BUDGET_FAULTS_US, false);
+        set_proc(l, PROC_BIT, "bit_maint", PART_HEALTH, fcs_proc_bit, ALL, LNP_TICK_BIT, LNP_BUDGET_BIT_US, false);
+        set_proc(l, PROC_TELEMETRY, "telemetry", PART_IO, fcs_proc_telemetry, EVEN, LNP_TICK_IO, LNP_BUDGET_IO_US, false);
+        set_proc(l, PROC_MAINT_IO, "maint_io", PART_IO, fcs_proc_maint_io, ODD, LNP_TICK_IO, LNP_BUDGET_IO_US, false);
+        set_proc(l, PROC_OS_HEALTH, "os_health", PART_HEALTH, fcs_proc_os_health, MAJOR, LNP_TICK_HEALTH, LNP_BUDGET_OS_HEALTH_US, false);
 
         set_port(l, PORT_FCS_TO_ENG, "fcs_to_eng", AZOS_PORT_SAMPLING, PART_FCS, PART_ENGINE,
-                 sizeof(msg_fcs_to_eng_t), 0u, 30000u);
+                 sizeof(msg_fcs_to_eng_t), 0u, LNP_REFRESH_CTRL_US);
         set_port(l, PORT_ENG_TO_FCS, "eng_to_fcs", AZOS_PORT_SAMPLING, PART_ENGINE, PART_FCS,
-                 sizeof(msg_eng_to_fcs_t), 0u, 30000u);
+                 sizeof(msg_eng_to_fcs_t), 0u, LNP_REFRESH_CTRL_US);
         set_port(l, PORT_FCS_STATUS, "fcs_status", AZOS_PORT_SAMPLING, PART_FCS, PART_HEALTH,
-                 sizeof(msg_fcs_status_t), 0u, 50000u);
+                 sizeof(msg_fcs_status_t), 0u, LNP_REFRESH_STATUS_US);
         set_port(l, PORT_ENG_STATUS, "eng_status", AZOS_PORT_SAMPLING, PART_ENGINE, PART_HEALTH,
-                 sizeof(msg_eng_status_t), 0u, 50000u);
+                 sizeof(msg_eng_status_t), 0u, LNP_REFRESH_STATUS_US);
         set_port(l, PORT_HEALTH_TO_FCS, "health_to_fcs", AZOS_PORT_SAMPLING, PART_HEALTH, PART_FCS,
-                 sizeof(msg_health_to_fcs_t), 0u, 50000u);
+                 sizeof(msg_health_to_fcs_t), 0u, LNP_REFRESH_STATUS_US);
         set_port(l, PORT_HEALTH_TO_ENG, "health_to_eng", AZOS_PORT_SAMPLING, PART_HEALTH, PART_ENGINE,
-                 sizeof(msg_health_to_eng_t), 0u, 50000u);
+                 sizeof(msg_health_to_eng_t), 0u, LNP_REFRESH_STATUS_US);
         set_port(l, PORT_TLM_FCS, "tlm_fcs", AZOS_PORT_SAMPLING, PART_FCS, PART_IO,
-                 sizeof(msg_tlm_fcs_t), 0u, 50000u);
+                 sizeof(msg_tlm_fcs_t), 0u, LNP_REFRESH_STATUS_US);
         set_port(l, PORT_TLM_ENG, "tlm_eng", AZOS_PORT_SAMPLING, PART_ENGINE, PART_IO,
-                 sizeof(msg_tlm_eng_t), 0u, 50000u);
+                 sizeof(msg_tlm_eng_t), 0u, LNP_REFRESH_STATUS_US);
         set_port(l, PORT_TLM_HEALTH, "tlm_health", AZOS_PORT_SAMPLING, PART_HEALTH, PART_IO,
-                 sizeof(msg_tlm_health_t), 0u, 100000u);
+                 sizeof(msg_tlm_health_t), 0u, LNP_REFRESH_TLM_HEALTH_US);
         set_port(l, PORT_MAINT_REQ, "maint_req", AZOS_PORT_QUEUING, PART_IO, PART_HEALTH,
-                 sizeof(msg_maint_line_t), 4u, 0u);
+                 sizeof(msg_maint_line_t), LNP_MAINT_REQ_DEPTH, 0u);
         set_port(l, PORT_MAINT_RSP, "maint_rsp", AZOS_PORT_QUEUING, PART_HEALTH, PART_IO,
-                 sizeof(msg_maint_line_t), 48u, 0u);
+                 sizeof(msg_maint_line_t), LNP_MAINT_RSP_DEPTH, 0u);
 
         l->slack[0] = (azos_slack_cfg_t){ "health_slack", PART_HEALTH, fcs_slack_health, l };
 
@@ -273,21 +273,21 @@ azos_status_t fcs_lane_init(fcs_lane_t *l, azos_t *os, const azos_port_t *port, 
         l->cfg.hm_callback = NULL;
         l->cfg.hm_arg = NULL;
 
-        set_region(l, PART_FCS, "p0", &l->p0, (uint32_t)sizeof(l->p0));
-        set_region(l, PART_ENGINE, "p1", &l->p1, (uint32_t)sizeof(l->p1));
-        set_region(l, PART_HEALTH, "p2", &l->p2, (uint32_t)sizeof(l->p2));
-        set_region(l, PART_IO, "p3", &l->p3, (uint32_t)sizeof(l->p3));
+        set_region(l, PART_FCS, "p0", &l->p0, (azos_u32)sizeof(l->p0));
+        set_region(l, PART_ENGINE, "p1", &l->p1, (azos_u32)sizeof(l->p1));
+        set_region(l, PART_HEALTH, "p2", &l->p2, (azos_u32)sizeof(l->p2));
+        set_region(l, PART_IO, "p3", &l->p3, (azos_u32)sizeof(l->p3));
         l->cfg.format = AZOS_CONFIG_FORMAT;
         l->cfg.ident = "AZOS-FCS-CFG " FCS_VERSION;
         l->cfg.schedules = k_schedules;
         l->cfg.n_schedules = SCHED_COUNT;
         l->cfg.initial_schedule = SCHED_FLIGHT;
-        l->cfg.schedule_authority = (uint16_t)(1u << PART_HEALTH);
+        l->cfg.schedule_authority = (azos_u16)(1u << PART_HEALTH);
         l->cfg.regions = l->regions;
         l->cfg.n_regions = PART_COUNT;
         l->cfg.cbit = AZOS_CBIT_MASK_ALL;
         l->cfg.module_id = l->lane;
-        l->cfg.fault_authority = (uint16_t)(1u << PART_HEALTH);
+        l->cfg.fault_authority = (azos_u16)(1u << PART_HEALTH);
         l->cfg.faults = fcs_fault_catalogue(&l->cfg.n_faults);
 
         st = azos_init(os, &l->cfg, port);

@@ -24,9 +24,12 @@
  *   power-up or since maintenance cleared the fault log; the same event queues the record of the
  *   NVM fault log (HLR-FCS-062);
  * - when that fault is no longer detected, one FLT_FAULT_CLEARED record is written whose detail
- *   is the fault's code * 256 + its detail;
+ *   is occurrences * FLR_OCC_SCALE + the fault's code * FLR_DETAIL_SCALE + its detail, with the
+ *   occurrences since P2 started (saturated at FLR_OCC_MAX);
  * - later detections and clears of the same fault (an intermittent fault) write nothing more
- *   until the fault log is cleared; the P2 fault table still follows them;
+ *   until the fault log is cleared; the P2 fault table still follows them and counts every
+ *   detection (fcs_fault_entry_t.occurrences, with the frame of the last one), which the
+ *   maintenance status reports, so intermittency stays visible;
  * - FCS_FAULT_EVENT reports a one-shot event (an AZOS health-monitor event, a BIT step): its
  *   detection record only, no clear record;
  * - a fault that does not fit in the full P2 fault table is still written, and AZOS's own
@@ -45,6 +48,7 @@
 #ifndef FCS_FAULT_LOG_H
 #define FCS_FAULT_LOG_H
 
+#include "fcs_health_params.h"
 #include "fcs_lane.h"
 
 /** Code of an FCS catalogue entry in the AZOS fault log (application range of azos_faults.h). */
