@@ -146,7 +146,9 @@ static void put_x(line_t *ln, uint32_t v)
  *
  * @llr LLR-FCS-MNT-005 fault_name shall return the name of each fault code and "FAULT" for an
  *      unknown code.
- * @trace HLR-FCS-062
+ * @llr LLR-FCS-MNT-601 fault_name shall name each actuator and MCE fault code (FLT_MCE_*,
+ *      FLT_ACT_*) distinctly.
+ * @trace HLR-FCS-062, HLR-FCS-179
  */
 static const char *fault_name(uint8_t code)
 {

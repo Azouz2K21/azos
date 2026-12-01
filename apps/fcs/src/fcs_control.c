@@ -18,7 +18,9 @@
  *      the counter, lane, state, engagement, vote-out ballot, phase, law, autopilot modes,
  *      the servo commands and integrators of the control law, the guidance states listed by
  *      GEQ_*, and a CRC-32 of the preceding bytes.
- * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041
+ * @llr LLR-FCS-CTL-601 The command message shall carry this lane's MCE channel records
+ *      (fcs_act_pack_ccdl) before its CRC-32.
+ * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041, HLR-FCS-173
  */
 void fcs_proc_claw(void *arg)
 {

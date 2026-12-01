@@ -252,7 +252,9 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
  *
  * @llr LLR-FCS-CAS-001 fcs_cas_table shall return the table of CAS_COUNT message texts and
  *      levels indexed by fcs_cas_t.
- * @trace HLR-FCS-072
+ * @llr LLR-FCS-CAS-602 The table shall hold ACT FWD, LEFT, RIGHT and TAIL FAIL as warnings and
+ *      ACT FWD, LEFT, RIGHT and TAIL DEGRADED as cautions, in actuator order.
+ * @trace HLR-FCS-072, HLR-FCS-180, HLR-FCS-181
  */
 const fcs_cas_def_t *fcs_cas_table(void)
 {

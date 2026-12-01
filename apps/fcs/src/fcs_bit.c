@@ -414,7 +414,9 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
  *      mode, the servo drive of rigging or IBIT, the auxiliary pump (IBIT or rigging), the reset
  *      count and the IBIT engage-relay test; and to P1 the engine start inhibit (maintenance
  *      mode or IBIT running).
- * @trace HLR-FCS-018, HLR-FCS-060, HLR-FCS-065, HLR-FCS-074, HLR-FCS-080, HLR-FCS-081
+ * @llr LLR-FCS-BIT-603 The process shall publish to P0 the lane whose MCE channels alone are
+ *      to be engaged in the IBIT channel test, FCS_ACT_SOLO_NONE otherwise.
+ * @trace HLR-FCS-018, HLR-FCS-060, HLR-FCS-065, HLR-FCS-074, HLR-FCS-080, HLR-FCS-081, HLR-FCS-183
  */
 void fcs_proc_bit(void *arg)
 {

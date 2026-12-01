@@ -191,7 +191,7 @@ static bool all_channels_engaged(void)
 
 /* ---- Nominal --------------------------------------------------------------------------------- */
 
-/* @verifies HLR-FCS-170 HLR-FCS-171 HLR-FCS-173 HLR-FCS-174 HLR-FCS-184 */
+/* @verifies HLR-FCS-170 HLR-FCS-171 HLR-FCS-173 HLR-FCS-174 HLR-FCS-184 HLR-FCS-185 HLR-HAL-040 HLR-HAL-041 LLR-FCS-INP-601 LLR-FCS-OUT-601 LLR-FCS-OUT-602 LLR-FCS-CTL-601 LLR-HAL-SITL-601 LLR-HAL-SITL-602 */
 static void s_act_nominal_force_fight(void)
 {
     double ff_sim = 0.0, ff_fcs = 0.0, eq = 0.0, err = 0.0;
@@ -270,7 +270,7 @@ static const chan_case_t k_chan_cases[] = {
     { "fault mce tail C stuck_on", HAL_ACT_TAIL, 2, FLT_MCE_PWR_STAGE, FCS_CH_FAILED, 0, 0.05 },
 };
 
-/* @verifies HLR-FCS-171 HLR-FCS-172 HLR-FCS-176 HLR-FCS-178 HLR-FCS-179 HLR-FCS-180 HLR-FCS-184 */
+/* @verifies HLR-FCS-171 HLR-FCS-172 HLR-FCS-176 HLR-FCS-178 HLR-FCS-179 HLR-FCS-180 HLR-FCS-184 LLR-FCS-ACT-030 LLR-FCS-ACT-031 LLR-FCS-ACT-032 LLR-FCS-ACT-034 LLR-FCS-HLT-601 LLR-FCS-CAS-601 LLR-FCS-CAS-602 */
 static void s_act_channel_failures(void)
 {
     unsigned i;
@@ -308,7 +308,7 @@ static void s_act_channel_failures(void)
     }
 }
 
-/* @verifies HLR-FCS-177 HLR-FCS-179 HLR-FCS-180 */
+/* @verifies HLR-FCS-177 HLR-FCS-179 HLR-FCS-180 LLR-FCS-MNT-601 */
 static void s_act_channel_reset(void)
 {
     obs_t o;
@@ -333,9 +333,20 @@ static void s_act_channel_reset(void)
     UT_ASSERT(!any_act_cas(0));
     UT_EQ(engaged_lanes(), 3);
     UT_ASSERT(all_channels_engaged());
+    /* the fault log names it */
+    {
+        uint32_t i, seen = W.rep_count;
+        bool named = false;
+        world_maint(&W, 0, "faultlog");
+        run(0.5);
+        for (i = seen; i != W.rep_count; i++) {
+            named = named || (strstr(W.rep[i % WORLD_REPLIES].text, "MCE COIL OPEN") != NULL);
+        }
+        UT_ASSERT(named);
+    }
 }
 
-/* @verifies HLR-FCS-176 HLR-FCS-178 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 */
+/* @verifies HLR-FCS-176 HLR-FCS-178 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 LLR-FCS-ACT-033 */
 static void s_act_second_and_third_channel(void)
 {
     obs_t o;
@@ -536,7 +547,7 @@ static void s_act_pbit_open_coil(void)
     UT_ASSERT(has_cas(0, CAS_ACT_LEFT_DEG));
 }
 
-/* @verifies HLR-FCS-183 */
+/* @verifies HLR-FCS-183 LLR-FCS-BIT-601 LLR-FCS-BIT-602 LLR-FCS-BIT-603 */
 static void s_act_ibit_channels(void)
 {
     int k;

@@ -200,7 +200,9 @@ static void os_events(fcs_lane_t *l)
  * @llr LLR-FCS-HLT-013 With engine status available, the engine failure, start abort,
  *      over-temperature, over-torque and N1 exceedance indications shall set the matching
  *      engine faults.
- * @trace HLR-FCS-061, HLR-FCS-063
+ * @llr LLR-FCS-HLT-601 With FCS status available, CBIT shall set the actuator and MCE channel
+ *      faults of fcs_act_cbit.
+ * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-179
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -311,7 +313,8 @@ static bool eng_starting(uint8_t st)
  *      FCS status, the engine status and the active faults, with the conditions given in the
  *      CAS table of the SRS (HLR-FCS-072), and listed warnings first, then cautions, then
  *      advisories.
- * @trace HLR-FCS-072, HLR-FCS-073
+ * @llr LLR-FCS-CAS-601 The actuator alerts shall be set by fcs_act_cas.
+ * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-180, HLR-FCS-181
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, bool cond[CAS_COUNT])
 {

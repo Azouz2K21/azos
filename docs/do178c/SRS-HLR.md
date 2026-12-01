@@ -319,6 +319,29 @@ rotor (one servo).
 - **Allocation:** `hal/sitl`
 - **DAL:** B
 
+### HLR-HAL-040 Actuator bus commands
+
+- **Requirement:** The HAL shall pass to the lane's Motor Control Electronics (MCE) channel of each
+  actuator, with the lane's servo commands, one actuator-bus command per actuator
+  (`hal_mce_cmd_t`: position command, engage and reset requests, sequence number and check word)
+  unchanged.
+- **Rationale:** Each lane drives one channel of every actuator over its own actuator bus; the
+  command is protected end to end by the check word, so the HAL only carries it.
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
+### HLR-HAL-041 Actuator bus statuses
+
+- **Requirement:** The HAL shall deliver to the lane, with the actuator feedback, the last status
+  received from the lane's MCE channel of each actuator (`hal_mce_status_t`: sequence number,
+  channel state, discretes, intra-actuator link bits, BIT word, ram position, inner-loop
+  measurement, position command, current, coil and electronics temperatures, supply voltage,
+  ram load pressures and check word) unchanged.
+- **Rationale:** The lane judges freshness and integrity itself from the sequence number and the
+  check word (HLR-FCS-171).
+- **Allocation:** `hal/sitl`
+- **DAL:** A
+
 ## 4 FCS: lane architecture
 
 ### HLR-FCS-001 Partitioned lane software
@@ -905,6 +928,8 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | ENG 1 RELIGHT, ENG 2 RELIGHT | Advisory | engine status reports an automatic relight in progress |
 | AP DISCONNECT | Advisory | P0 reports autopilot modes dropped in the last 2 s |
 | FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
+| ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | Warning | see HLR-FCS-181 |
+| ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | Caution | see HLR-FCS-180 |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
@@ -984,3 +1009,178 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
   margins.
 - **Allocation:** P3 (P0, P1 and P2 publish their parts)
 - **DAL:** D
+
+## 13 FCS: actuators and motor control electronics
+
+Each of the four actuators (three swashplate electro-hydraulic servo actuators and the tail
+electromechanical actuator) has one Motor Control Electronics (MCE) channel per lane. A lane
+commands only its own channel of each actuator; the channels of one actuator sum their forces on
+the valve spool or motor shaft. Design: `docs/design/actuators-mce.md`.
+
+### HLR-FCS-170 Actuator bus commands
+
+- **Requirement:** Each lane shall send every minor frame (160 Hz) to its MCE channel of each
+  actuator a command holding the position command (the servo command plus the lane's
+  equalisation offset, limited to -1..1), the engage and reset requests, a sequence number that
+  advances by one each frame, and a CRC-32 check word over its byte serialisation that includes
+  the actuator and lane addresses.
+- **Rationale:** An MCE accepts only fresh, intact commands addressed to it, so a stale, corrupted
+  or misrouted command cannot move an actuator.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-171 Actuator status acceptance
+
+- **Requirement:** Each lane shall accept a status from its MCE channel of an actuator only when
+  its sequence number is new and its check word matches, and shall declare the channel LOST when
+  no status has been accepted for 3 frames (18.75 ms) or when 3 consecutive new statuses fail the
+  check word (cause: invalid status).
+- **Rationale:** Decisions on a channel are taken only on fresh, intact data from it.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-172 Cause of a lost channel
+
+- **Requirement:** For a LOST own channel, a lane shall name the cause from the other lanes'
+  channels of the same actuator: MCE bus loss while any of them still hears the channel on the
+  intra-actuator link, MCE halt when those reporting all hear it silent, and unknown when no
+  other lane's data are available.
+- **Rationale:** Maintenance replaces the MCE after a halt and checks the bus after a bus loss.
+- **Allocation:** P0
+- **DAL:** B
+
+### HLR-FCS-173 Channel data exchange
+
+- **Requirement:** Each lane shall send in its CCDL command message, for its MCE channel of each
+  actuator, the channel state, the lane's findings on it, the intra-actuator link bits, the
+  discretes, the BIT word and the current, so that each lane holds the data of all twelve
+  channels.
+- **Rationale:** Equalisation, force-fight monitoring and the actuator monitors need the other
+  channels of each actuator.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-174 Force-fight equalisation
+
+- **Requirement:** While its own and at least one other channel of an actuator are engaged and no
+  rigging or IBIT drives the servos, each lane shall integrate an equalisation offset on its
+  position command that drives its channel's current toward the median of the engaged channels'
+  currents (gain 0.03 per A per s for a swashplate servo, 0.0028 for the tail actuator), limited to
+  0.01 of the stroke; the offset shall be 0 while its own channel is not engaged.
+- **Rationale:** Sensor and rigging tolerances otherwise make the channels fight through the summed
+  force and heat the coils; the limit keeps a faulty channel from dragging the actuator.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-175 Force-fight monitor
+
+- **Requirement:** A lane shall command its channel of an actuator off, latched until an FCC
+  reset, when the channel's current differs from the median of the engaged channels' currents by
+  more than 50 % of the rated current for 500 ms.
+- **Rationale:** A channel fighting the others beyond what equalisation corrects (for example from
+  a position sensor error its own MCE cannot see) is removed before it degrades the actuator.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-176 Channel engagement and reconfiguration
+
+- **Requirement:** A lane shall request engagement of its MCE channel of an actuator only while
+  the lane is engaged, the channel is not commanded off (HLR-FCS-175 or an invalid status) and no
+  IBIT channel test gives the actuators to another lane. The failure or loss of an MCE channel
+  shall not disengage the lane, which goes on commanding its other channels; the actuator goes on
+  with its remaining channels.
+- **Rationale:** Actuator redundancy is managed per channel; a lane with good computing and
+  sensors stays engaged.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-177 Channel reset
+
+- **Requirement:** On an FCC reset, each lane shall clear the force-fight and invalid-status
+  commands of its channels and, for 4 frames, request a reset of its channels that are FAILED.
+- **Rationale:** A channel whose failure has cleared self-tests and re-engages only when the crew
+  asks for it.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-178 Actuator monitors
+
+- **Requirement:** Each lane shall find an actuator jammed when a channel reports a ram jam, its
+  main valve slide jammed when a channel reports the secondary slide moved, a bypass valve open
+  when a channel reports it open while that hydraulic system is above 100 bar for 200 ms, without
+  a channel when none is engaged while the lane is engaged for 200 ms, and unpowered when a channel
+  reports both bypass valves open.
+- **Rationale:** Failures of the actuator itself, not of one channel, call for crew action.
+- **Allocation:** P0
+- **DAL:** B
+
+### HLR-FCS-179 Actuator fault codes
+
+- **Requirement:** P2 shall set a distinct fault code for each MCE BIT finding (command time-out,
+  invalid command, LVDT, open coil, coil short, power stage, current sensor, over-temperature,
+  temperature warning, under-voltage, self-test) and each lane finding on a channel (MCE halt, bus
+  loss, invalid status, no status, force fight), with the detail actuator x 16 + lane, and for
+  each actuator finding (ram jam, valve slide jam, bypass valve open, no channel) with the actuator
+  as detail (bypass: actuator x 16 + half). A channel failure shall be active in the fault table of
+  every lane within 100 ms of its MCE reporting it or of its status stopping.
+- **Rationale:** Every failure path ends in a fault that maintenance can read; none is a silent
+  flag.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-180 Actuator degraded alert
+
+- **Requirement:** P2 shall show ACT FWD, ACT LEFT, ACT RIGHT or ACT TAIL DEGRADED (caution) while
+  the actuator is not failed (HLR-FCS-181) and one of its channels reports a failing BIT finding,
+  is halted, has lost its bus, reports invalid statuses, has stopped reporting or has been
+  commanded off for force fight, or the actuator has a jammed valve slide or a bypass valve open
+  with pressure.
+- **Rationale:** The actuator still works but has lost redundancy.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-181 Actuator failed alert
+
+- **Requirement:** P2 shall show ACT FWD, ACT LEFT, ACT RIGHT or ACT TAIL FAIL (warning) while the
+  actuator is jammed, has no engaged channel while the lane is engaged, or, in flight, has both
+  bypass valves open.
+- **Rationale:** The actuator no longer follows its command.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-182 MCE self-test at power-up
+
+- **Requirement:** P2 shall report an MCE channel that failed its power-up self-test with the
+  self-test fault code and the code of the finding, without failing the lane's power-up BIT.
+- **Rationale:** The lane engages and the actuator runs on its remaining channels; actuator
+  redundancy is managed per channel (HLR-FCS-176).
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-183 IBIT channel test
+
+- **Requirement:** After its stroke test, IBIT shall give the actuators to each lane's MCE channels
+  alone for 1.5 s in turn, command every actuator to 0.3 of the stroke and fail, logging the
+  actuator and lane, when an actuator is more than 0.1 from the command after 1.2 s.
+- **Rationale:** Finds a channel that cannot drive its actuator alone, a latent failure the other
+  two hide in normal operation.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-184 Actuator data in status and telemetry
+
+- **Requirement:** P0 shall publish to P2 and in its telemetry the state, findings, link bits,
+  discretes, BIT word and current of all twelve channels and the equalisation offset, force-fight
+  level and findings of the four actuators.
+- **Rationale:** Fault management, crew alerting and the ground station work from the same data.
+- **Allocation:** P0
+- **DAL:** B
+
+### HLR-FCS-185 Wrap-around of the actuator-bus command
+
+- **Requirement:** The output wrap-around monitor shall compare the servo drive read back with the
+  position command sent on the actuator bus, equalisation offset included.
+- **Rationale:** The equalisation offset (up to 1 % of the stroke) is part of the command and must
+  not count as a wrap-around error.
+- **Allocation:** P0
+- **DAL:** A

@@ -53,7 +53,9 @@ void fcs_p0_init(void *arg, azos_start_t start)
  * @llr LLR-FCS-INP-003 The input process shall complete the sensor message with the counter,
  *      lane, lane state and a CRC-32 of the preceding bytes, send it on CCDL channel 0 and
  *      keep it as this lane's fresh message.
- * @trace HLR-FCS-010
+ * @llr LLR-FCS-INP-601 The input process shall pass the actuator feedback (with the MCE
+ *      statuses), the received CCDL command messages and their freshness to fcs_act_input.
+ * @trace HLR-FCS-010, HLR-FCS-171, HLR-FCS-172
  */
 void fcs_proc_input(void *arg)
 {
@@ -457,7 +459,9 @@ static void check_wrap(fcs_lane_t *l)
  * @llr LLR-FCS-OUT-005 The output process shall write the engine-control input, the FCS status
  *      for fault management (including the latched sensor and input failures) and the P0
  *      telemetry to their sampling ports every frame.
- * @trace HLR-FCS-001, HLR-FCS-090
+ * @llr LLR-FCS-OUT-601 The FCS status and the P0 telemetry shall carry the actuator view of
+ *      fcs_act_pack_view.
+ * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-184
  */
 static void publish(fcs_lane_t *l)
 {
@@ -640,7 +644,11 @@ static void equalize_guidance(fcs_lane_t *l, const bool use[HAL_LANES])
  *      requested by P2.
  * @llr LLR-FCS-OUT-007 After an accepted vote, this lane's control law shall be equalised to
  *      the value vote of the integrators of the lanes that took part.
- * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-018, HLR-FCS-082
+ * @llr LLR-FCS-OUT-602 Before the servo command is written, the actuator-bus commands shall be
+ *      built by fcs_act_output (engagement, P2 commands, CCDL messages, hydraulic pressures),
+ *      and the command the wrap-around monitor reads back shall be each actuator's actuator-bus
+ *      position command.
+ * @trace HLR-FCS-014, HLR-FCS-016, HLR-FCS-017, HLR-FCS-018, HLR-FCS-082, HLR-FCS-170, HLR-FCS-185
  */
 void fcs_proc_output(void *arg)
 {

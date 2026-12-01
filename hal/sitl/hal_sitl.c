@@ -93,7 +93,12 @@ static hal_status_t s_engine(void *ctx, uint8_t eng, hal_engine_sens_t *out)
     return st;
 }
 
-/** @llr LLR-HAL-SITL-012 act_fb_read shall follow LLR-HAL-SITL-002 for actuator feedback. @trace HLR-HAL-002 */
+/**
+ * @llr LLR-HAL-SITL-012 act_fb_read shall follow LLR-HAL-SITL-002 for actuator feedback.
+ * @llr LLR-HAL-SITL-601 The actuator feedback shall include, unchanged, the last status received
+ *      from this lane's MCE channel of each actuator.
+ * @trace HLR-HAL-002, HLR-HAL-041
+ */
 static hal_status_t s_act_fb(void *ctx, hal_act_fb_t *out)
 {
     return copy_in(out, &io(ctx)->act_fb, (uint32_t)sizeof(*out), io(ctx)->act_fb_ok);
@@ -117,7 +122,12 @@ static hal_status_t s_cockpit(void *ctx, hal_cockpit_t *out)
     return st;
 }
 
-/** @llr LLR-HAL-SITL-015 act_write shall copy the servo command to its register. @trace HLR-HAL-005 */
+/**
+ * @llr LLR-HAL-SITL-015 act_write shall copy the servo command to its register.
+ * @llr LLR-HAL-SITL-602 The servo command register shall include, unchanged, the actuator-bus
+ *      command to this lane's MCE channel of each actuator.
+ * @trace HLR-HAL-005, HLR-HAL-040
+ */
 static hal_status_t s_act_write(void *ctx, const hal_act_cmd_t *cmd)
 {
     hal_status_t st = HAL_E_PARAM;
