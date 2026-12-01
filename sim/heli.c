@@ -25,7 +25,6 @@
 #define IZZ 6000.0
 /* Main rotor */
 #define R_MR 5.1
-#define N_BLADES 4
 #define A_MR (PI * R_MR * R_MR)
 #define SIGMA 0.075
 #define A_LIFT 5.7
@@ -372,11 +371,12 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
        K_beta = 2 K_HUB / N_BLADES, and the blade inertia given by the Lock number. Faded out at
        low rotor speed, where it is not defined. */
     {
-        double chord = SIGMA * PI * R_MR / N_BLADES;
+        double chord = SIGMA * PI * R_MR / HELI_N_BLADES;
         double ib = RHO * A_LIFT * chord * pow(R_MR, 4.0) / LOCK;
-        double nu2 = 1.0 + (2.0 * K_HUB / N_BLADES) / (ib * OMEGA0 * OMEGA0);
-        double fade = clampd(nrr / 0.3, 0.0, 1.0);
-        a->beta0 = clampd(LOCK / (8.0 * nu2) * (theta0 * (1.0 + mu2) - 4.0 / 3.0 * lam), -0.05, 0.15) *
+        double nu2 = 1.0 + (2.0 * K_HUB / HELI_N_BLADES) / (ib * OMEGA0 * OMEGA0);
+        double fade = clampd(nrr / HELI_CONING_NR_FADE, 0.0, 1.0);
+        a->beta0 = clampd(LOCK / (8.0 * nu2) * (theta0 * (1.0 + mu2) - 4.0 / 3.0 * lam), HELI_CONING_MIN_RAD,
+                          HELI_CONING_MAX_RAD) *
                    fade * fade;
     }
 
