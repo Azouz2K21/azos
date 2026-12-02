@@ -29,7 +29,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-/** Words of the commands: "ui open <page>", "app set <key> <value>", "app quit", "ig start ...". */
+/** Words of the commands: "ui open <page>", "ui help on|off|toggle", "ui advice on|off",
+    "app set <key> <value>", "app quit", "ig start ...". */
 enum { TOK_VERB = 0, TOK_SUB = 1 };
 
 /* ---- Small helpers ----------------------------------------------------------------------------- */
@@ -151,6 +152,7 @@ void app_settings_default(app_settings_t *s)
     s->telemetry_monitor = 0;
     s->sound = true;
     s->world = APP_WORLD_CESIUM; /* free; Google 3D is billed per tile and only chosen by the user */
+    s->advice = true;            /* the advice card of the newest alert is shown until it is turned off */
 }
 
 /** Text after "key": in a JSON object (spaces skipped), or NULL. */
@@ -188,6 +190,9 @@ void app_settings_parse(const char *text, app_settings_t *s)
     p = json_value(text, "sound");
     if (p != NULL && strncmp(p, "true", strlen("true")) == 0) s->sound = true;
     if (p != NULL && strncmp(p, "false", strlen("false")) == 0) s->sound = false;
+    p = json_value(text, "advice");
+    if (p != NULL && strncmp(p, "true", strlen("true")) == 0) s->advice = true;
+    if (p != NULL && strncmp(p, "false", strlen("false")) == 0) s->advice = false;
     p = json_value(text, "scenery");
     if (p != NULL && *p == '"') {
         char name[APP_TITLE_MAX];
@@ -203,8 +208,10 @@ void app_settings_parse(const char *text, app_settings_t *s)
 
 size_t app_settings_format(const app_settings_t *s, char *buf, size_t size)
 {
-    int n = snprintf(buf, size, "{\"unreal_monitor\":%d,\"telemetry_monitor\":%d,\"sound\":%s,\"scenery\":\"%s\"}",
-                     s->unreal_monitor, s->telemetry_monitor, s->sound ? "true" : "false", app_world_name(s->world));
+    int n = snprintf(buf, size, "{\"unreal_monitor\":%d,\"telemetry_monitor\":%d,\"sound\":%s,\"scenery\":\"%s\","
+                     "\"advice\":%s}",
+                     s->unreal_monitor, s->telemetry_monitor, s->sound ? "true" : "false", app_world_name(s->world),
+                     s->advice ? "true" : "false");
     return (n > 0 && (size_t)n < size) ? (size_t)n : 0u;
 }
 
@@ -901,6 +908,27 @@ static bool app_set(app_host_t *a, world_t *w, const char *key, const char *val)
     return true;
 }
 
+/** "ui help on|off|toggle" and "ui advice on|off": what every window shows of the pilot guidance. */
+static bool ui_show(app_host_t *a, world_t *w, const char *what, const char *arg)
+{
+    bool on = strcmp(arg, "on") == 0;
+    if (strcmp(what, "help") == 0) {
+        if (strcmp(arg, "toggle") == 0) a->help = !a->help;
+        else if (on || strcmp(arg, "off") == 0) a->help = on;
+        else return false;
+        return true;
+    }
+    if (strcmp(what, "advice") == 0 && (on || strcmp(arg, "off") == 0)) {
+        a->set.advice = on;
+        say(a, w, "INFO", "Alert advice card %s", on ? "on" : "off (the alerts still show; \"ui advice on\" brings it back)");
+        if (!settings_save(a)) {
+            say(a, w, "WARN", "Cannot write %s: the setting is kept until the simulator stops", a->settings_path);
+        }
+        return true;
+    }
+    return false;
+}
+
 bool app_host_command(app_host_t *a, world_t *w, ig_host_t *ig, const char *line, double now_s)
 {
     char buf[CMD_LINE_MAX];
@@ -911,7 +939,8 @@ bool app_host_command(app_host_t *a, world_t *w, ig_host_t *ig, const char *line
     if (n < CMD_WORDS_NOARG) return false;
     if (strcmp(tok[TOK_VERB], "ui") == 0) {
         int p;
-        if (n != CMD_WORDS_1ARG || strcmp(tok[TOK_SUB], "open") != 0) return false;
+        if (n != CMD_WORDS_1ARG) return false;
+        if (strcmp(tok[TOK_SUB], "open") != 0) return ui_show(a, w, tok[TOK_SUB], tok[CMD_ARG1]);
         p = app_page_find(tok[CMD_ARG1]);
         return (p >= 0) && app_host_open(a, w, (app_page_t)p, now_s);
     }
@@ -1016,8 +1045,10 @@ size_t app_host_status_json(const app_host_t *a, char *buf, size_t size)
             m->h, m->primary ? "true" : "false");
     }
     ADD("],\"unreal_monitor\":%d,\"windows_monitor\":%d", app_unreal_monitor(a) + 1, app_windows_monitor(a) + 1);
-    ADD(",\"settings\":{\"unreal_monitor\":%d,\"telemetry_monitor\":%d,\"sound\":%s,\"scenery\":\"%s\"}",
-        a->set.unreal_monitor, a->set.telemetry_monitor, a->set.sound ? "true" : "false", app_world_name(a->set.world));
+    ADD(",\"settings\":{\"unreal_monitor\":%d,\"telemetry_monitor\":%d,\"sound\":%s,\"scenery\":\"%s\",\"advice\":%s}",
+        a->set.unreal_monitor, a->set.telemetry_monitor, a->set.sound ? "true" : "false", app_world_name(a->set.world),
+        a->set.advice ? "true" : "false");
+    ADD(",\"ui\":{\"help\":%s,\"advice\":%s}", a->help ? "true" : "false", a->set.advice ? "true" : "false");
     ADD(",\"ig_proc\":{\"running\":%s,\"pid\":%lu,\"monitor\":%d,\"world\":\"%s\",\"cigi_port\":%d,\"editor\":%s}",
         a->ig.running ? "true" : "false", a->ig.pid, a->ig.monitor, a->ig.running ? app_world_name(a->ig.world) : "",
         a->ig.cigi_port, a->ig.editor ? "true" : "false");

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests of the parameter and fault catalogue tools (tools/azos_db.py, gen_params.py,
 gen_faults.py, gen_func_names.py, import_params.py, import_faults.py, and the generated-file
-exemption of check_rules.py), of the AZOS app starter's helpers (tools/app/azos_app.pyw) and
+exemption of check_rules.py), of the alert advice tool (gen_advice.py), of the AZOS app starter's
+helpers (tools/app/azos_app.pyw) and
 its constants against the parameter database and the Start-menu install script, and of the
 route geometry of the terrain tool (tools/build_terrain.py --route, no download).
 
@@ -32,6 +33,7 @@ sys.path.insert(0, TOOLS)
 import azos_db as db  # noqa: E402
 import build_terrain  # noqa: E402
 import check_rules  # noqa: E402
+import gen_advice  # noqa: E402
 import gen_faults  # noqa: E402
 import gen_func_names  # noqa: E402
 import gen_params  # noqa: E402
@@ -359,6 +361,264 @@ class GenFaultsTests(TempRepo):
         rc, out = run(gen_faults.main, ["--check"])
         self.assertEqual(rc, 1)
         self.assertIn("HLR-AZOS-999", out)
+
+
+ADVICE_CAS = """static const fcs_cas_def_t k_cas[CAS_COUNT] = {
+    { "ENG 1 FAIL", CAS_WARNING },        { "HYD 1 PRESS", CAS_CAUTION },
+    { "AUTO T/O", CAS_ADVISORY }
+};
+"""
+
+ADVICE_SIM = """static void signals(sigctx_t *s)
+{
+    S("sim.hyd1", "bar", h->hyd[0]);
+    snprintf(nm, sizeof(nm), "sim.eng%d_n1", k + 1);
+    S(RN("p_static"), "Pa", R->air_out.p_static);
+}
+"""
+
+ADVICE_FAULTS = """[catalogue]
+header    = apps/fcs/include/fcs_faults.h
+guard     = FCS_FAULTS_H
+template  = defines
+prefix    = FLT_
+xmacro    = FCS_FAULTS
+
+[FLT_HYD_LOW]
+code      = 55
+severity  = CAUTION
+text      = Hyd press low
+source    = flight software
+maint     = HYD PRESS LOW
+status    = assumed
+
+[FLT_MCE_COIL_OPEN]
+code      = 103
+severity  = CAUTION
+text      = Coil open
+source    = flight software
+maint     = MCE COIL OPEN
+status    = assumed
+
+[FLT_MCE_HALT]
+code      = 109
+severity  = CAUTION
+text      = MCE halted
+source    = flight software
+maint     = MCE HALT
+status    = assumed
+"""
+
+ADVICE_PARAMS = """[file]
+header    = apps/fcs/include/fcs_health_params.h
+guard     = FCS_HEALTH_PARAMS_H
+domain    = airborne
+dal       = A
+brief     = Health parameters.
+llr       = LLR-DEMO-PRM-002
+trace     = HLR-AZOS-060
+
+[HLT_HYD_LOW_BAR]
+type      = azos_f32
+value     = 100.0
+unit      = bar
+min       = 50.0
+max       = 150.0
+desc      = Hydraulic pressure below which a system is low
+source    = design
+status    = assumed
+"""
+
+ADVICE = """# test advice
+[file]
+table     = sim/advice_table.c
+doc       = docs/design/alert-advice.md
+cas       = apps/fcs/src/fcs_lane.c
+signals   = sim/sitl_main.c
+brief     = Advice of the crew alerts.
+
+[SRC_BOOK]
+short     = The handbook
+title     = A handbook of emergencies
+ref       = a library
+used      = The procedures
+
+[group: Warnings]
+
+[ENG_1_FAIL]
+message   = ENG 1 FAIL
+why       = Engine 1 gives no power.
+do        = Keep flying on engine 2.
+    Land as soon as practicable.
+source    = SRC_BOOK: chapter 11
+cause     = eng 1 flameout: Engine 1 flamed out
+    fuel 1 *
+values    = N1 1 | sim.eng1_n1 | %
+
+[HYD_1_PRESS]
+message   = HYD 1 PRESS
+why       = Hydraulic system 1 is low.
+do        = Fly smoothly.
+source    = SRC_BOOK: chapter 11, hydraulics
+fault     = FLT_HYD_LOW:0 FLT_MCE_*:16-18
+values    = HYD 1 | sim.hyd1 | bar | min HLT_HYD_LOW_BAR
+
+[AUTO_T_O]
+message   = AUTO T/O
+why       = The take-off is automatic.
+do        = Watch it.
+source    = SRC_BOOK: chapter 2
+"""
+
+
+class GenAdviceTests(TempRepo):
+
+    def setUp(self):
+        TempRepo.setUp(self)
+        self.write("apps/fcs/src/fcs_lane.c", ADVICE_CAS)
+        self.write("sim/sitl_main.c", ADVICE_SIM)
+        self.write("faults/fcs.ini", ADVICE_FAULTS)
+        self.write("params/fcs_health.ini", ADVICE_PARAMS)
+
+    def gen(self, text, argv=()):
+        self.write("advice/cas.ini", text)
+        return run(gen_advice.main, list(argv))
+
+    def test_generates_the_table_in_cas_order_and_the_document(self):
+        # the entries in another order than the CAS table: the table follows the CAS table
+        head, body = ADVICE.split("[group: Warnings]")
+        parts = body.split("\n[")
+        text = head + "[group: Warnings]" + parts[0] + "\n[" + "\n[".join(reversed(parts[1:]))
+        rc, out = self.gen(text)
+        self.assertEqual(rc, 0, out)
+        c = self.read("sim/advice_table.c")
+        self.assertIn("GENERATED from advice/ by tools/gen_advice.py - do not edit", c)
+        self.assertIn('#include "fcs_health_params.h"', c)
+        self.assertLess(c.index('{ "ENG 1 FAIL", /* 0, warning */'), c.index('{ "HYD 1 PRESS", /* 1, caution */'))
+        self.assertLess(c.index('{ "HYD 1 PRESS", /* 1, caution */'), c.index('{ "AUTO T/O", /* 2, advisory */'))
+        self.assertIn('{ "eng 1 flameout", "Engine 1 flamed out" },', c)
+        self.assertIn('{ "fuel 1 *", "" },', c)
+        self.assertIn('{ "Keep flying on engine 2.", "Land as soon as practicable." }, 2u,', c)
+        self.assertIn('"The handbook: chapter 11, hydraulics",', c)
+        # a fault with one detail, and a name pattern expanded over a range of details
+        self.assertIn("{ (uint16_t)FLT_HYD_LOW, 0, 0 },", c)
+        self.assertIn("{ (uint16_t)FLT_MCE_COIL_OPEN, 16, 18 },", c)
+        self.assertIn("{ (uint16_t)FLT_MCE_HALT, 16, 18 },", c)
+        # a limit is the parameter, never a number
+        self.assertIn('{ "HYD 1", "sim.hyd1", "bar", ADVICE_LIMIT_MIN, (double)(HLT_HYD_LOW_BAR) },', c)
+        self.assertIn('{ "N1 1", "sim.eng1_n1", "%", ADVICE_LIMIT_NONE, 0.0 },', c)
+        self.assertIn("#define ADVICE_ENTRIES 3u", self.read("sim/advice_table.h"))
+        doc = self.read("docs/design/alert-advice.md")
+        self.assertIn("| `SRC_BOOK` | The handbook |", doc)
+        self.assertIn("| `HYD 1 PRESS` | caution | Hydraulic system 1 is low. | 1. Fly smoothly. |", doc)
+        rc, out = run(gen_advice.main, ["--check"])
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(check_rules.GENERATED.search(c[:600]))
+
+    def test_check_fails_when_the_table_is_out_of_date(self):
+        rc, out = self.gen(ADVICE)
+        self.assertEqual(rc, 0, out)
+        rc, out = self.gen(ADVICE.replace("Fly smoothly.", "Fly gently."), ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("out of date: sim/advice_table.c", out)
+
+    def test_a_message_without_an_entry_says_what_to_add_and_where(self):
+        self.write("apps/fcs/src/fcs_lane.c", ADVICE_CAS.replace('{ "AUTO T/O", CAS_ADVISORY }',
+                   '{ "AUTO T/O", CAS_ADVISORY },\n    { "TAIL ROTOR", CAS_WARNING }'))
+        rc, out = self.gen(ADVICE, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn('the crew alert "TAIL ROTOR" (CAS_WARNING) has no advice entry', out)
+        self.assertIn("Add to advice/cas.ini", out)
+        self.assertIn("        [TAIL_ROTOR]\n        message   = TAIL ROTOR\n        why       = ", out)
+        self.assertIn("python tools/gen_advice.py", out)
+
+    def test_an_entry_without_a_message_is_an_error(self):
+        rc, out = self.gen(ADVICE.replace("message   = HYD 1 PRESS", "message   = HYD 1 PRES"), ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn('is for the message "HYD 1 PRES", which is not in the CAS table', out)
+        self.assertIn('the crew alert "HYD 1 PRESS" (CAS_CAUTION) has no advice entry', out)
+        self.assertIn("is named [HYD_1_PRES], not [HYD_1_PRESS]", out)
+        # the same message twice
+        twice = ADVICE + ("\n[AUTO_T_O_AGAIN]\nmessage   = AUTO T/O\nwhy       = Twice.\ndo        = Nothing.\n"
+                          "source    = SRC_BOOK: 1\n")
+        rc, out = self.gen(twice, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn('the message "AUTO T/O" already has the entry at advice/cas.ini:', out)
+
+    def test_wording_rules(self):
+        rc, out = self.gen(ADVICE.replace("why       = Hydraulic system 1 is low.",
+                                          "why       = " + "Low " * 40), ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("at most 110", out)
+        self.assertIn("one sentence ending with a full stop", out)
+        four = ADVICE.replace("do        = Fly smoothly.", "do        = One.\n    Two.\n    Three.\n    Four.")
+        rc, out = self.gen(four, ["--check"])
+        self.assertIn("has 4 steps, at most 3", out)
+        rc, out = self.gen(ADVICE.replace("do        = Fly smoothly.", "do        = fly smoothly"), ["--check"])
+        self.assertIn("starts with a capital and ends with a full stop", out)
+        rc, out = self.gen(ADVICE.replace("do        = Fly smoothly.\n", ""), ["--check"])
+        self.assertIn("[HYD_1_PRESS] has no do", out)
+
+    def test_names_must_exist(self):
+        for old, new, msg in (
+                ("source    = SRC_BOOK: chapter 2", "source    = SRC_FILM: scene 2", "source SRC_FILM of [AUTO_T_O] is not a"),
+                ("source    = SRC_BOOK: chapter 2", "source    = see the book", "each line is 'SRC_ID: where in it'"),
+                ("FLT_HYD_LOW:0", "FLT_HYD_HIGH:0", "fault FLT_HYD_HIGH of [HYD_1_PRESS] is not in faults/fcs.ini"),
+                ("FLT_HYD_LOW:0", "FLT_HYD_LOW:9-3", "details of 'FLT_HYD_LOW:9-3' are first-last"),
+                ("sim.hyd1 | bar", "sim.hyd9 | bar", "sim.hyd9 is not a signal of the simulator's schema"),
+                ("min HLT_HYD_LOW_BAR", "min HLT_NOT_THERE", "HLT_NOT_THERE is not a parameter of params/*.ini"),
+                ("min HLT_HYD_LOW_BAR", "100", "a limit is 'min PARAMETER' or 'max PARAMETER'"),
+                ("cause     = eng 1 flameout: Engine 1 flamed out", "cause     = engine one: Engine 1 flamed out",
+                 '"engine" is not the first word of an injected failure'),
+                ("    fuel 1 *", "    fuel 1 *: It stopped.", "no full stop"),
+                ("why       = The take-off is automatic.", "why       = The take-off is automatic.\nurgency   = high",
+                 "unknown key 'urgency' in [AUTO_T_O]")):
+            self.assertIn(old, ADVICE)
+            rc, out = self.gen(ADVICE.replace(old, new), ["--check"])
+            self.assertEqual(rc, 1, new)
+            self.assertIn(msg, out)
+        # a signal whose name is built with a format, and one of a per-lane group
+        ok = ADVICE.replace("N1 1 | sim.eng1_n1 | %", "N1 2 | sim.eng2_n1 | %\n    PS | rawB.p_static | Pa")
+        rc, out = self.gen(ok)
+        self.assertEqual(rc, 0, out)
+        # a source nobody uses
+        rc, out = self.gen(ADVICE + "\n[SRC_SPARE]\nshort = Spare\ntitle = Spare\nref = x\nused = nothing\n", ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("source [SRC_SPARE] is used by no entry", out)
+
+    def test_follows_names_another_message(self):
+        """An alert that is the consequence of another names it; the table gets its number."""
+        for line in ("message   = HYD 1 PRESS\n", "message   = AUTO T/O\n"):
+            self.assertIn(line, ADVICE)
+        ok = ADVICE.replace("message   = HYD 1 PRESS\n", "message   = HYD 1 PRESS\nfollows   = ENG 1 FAIL\n")
+        rc, out = self.gen(ok)
+        self.assertEqual(rc, 0, out)
+        c = self.read("sim/advice_table.c")
+        self.assertIn("static const uint8_t k_follows_1[] = { /* HYD 1 PRESS */\n    0u, /* ENG 1 FAIL */\n};", c)
+        self.assertIn("k_follows_1, 1u },", c)
+        self.assertIn("NULL, 0u },", c)  # the others follow nothing
+        self.assertIn("| `HYD 1 PRESS` (follows `ENG 1 FAIL`) | caution |", self.read("docs/design/alert-advice.md"))
+        for new, msg in (("follows   = ENG 9 FAIL", '"ENG 9 FAIL" is not another message of the CAS table'),
+                         ("follows   = HYD 1 PRESS", '"HYD 1 PRESS" is not another message of the CAS table')):
+            rc, out = self.gen(ok.replace("follows   = ENG 1 FAIL", new), ["--check"])
+            self.assertEqual(rc, 1, new)
+            self.assertIn(msg, out)
+        # no chains: a card that waits for one that waits
+        chain = ok.replace("message   = AUTO T/O\n", "message   = AUTO T/O\nfollows   = HYD 1 PRESS\n")
+        rc, out = self.gen(chain, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn('"HYD 1 PRESS" follows an alert itself', out)
+
+    def test_section_name_of_a_message(self):
+        self.assertEqual(gen_advice.slug("ENG 1 FAIL"), "ENG_1_FAIL")
+        self.assertEqual(gen_advice.slug("AUTO T/O"), "AUTO_T_O")
+
+    def test_the_real_database(self):
+        """The repository's own database passes its check (generated files in step)."""
+        db.ROOT = self.old_root
+        rc, out = run(gen_advice.main, ["--check"])
+        self.assertEqual(rc, 0, out)
+        self.assertIn("OK (every crew alert has its advice", out)
 
 
 class ImportTests(TempRepo):

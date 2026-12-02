@@ -427,3 +427,8 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
     }
     return k;
 }
+
+const char *sim_fms_why_text(uint8_t why)
+{
+    return (why < (uint8_t)FMS_WHY_COUNT) ? k_why_text[why] : "";
+}

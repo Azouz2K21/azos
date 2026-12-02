@@ -125,3 +125,20 @@ input:focus, select:focus { outline: 1px solid var(--cyan); }
   .l-buttons { grid-template-columns: minmax(0, 1fr); }
   .l-row { grid-template-columns: 90px minmax(0, 1fr); }
 }
+
+/* HOW TO FLY: the first flight in five steps, and where the rest is (js/guide.js) */
+.howto-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: var(--text); }
+.howto-steps li::marker { color: var(--cyan); font-weight: 700; }
+.howto-steps b { color: var(--white); }
+.howto-where { margin: 4px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 12.5px; }
+.howto-where dt { color: var(--cyan); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 11px; padding-top: 1px; }
+.howto-where dd { margin: 0; color: var(--text); }
+.l-panel .hint.lead { color: var(--text); font-size: 13px; }
+
+/* a crash: the reason, what was hit and how to fly again */
+.l-crash { background: #2a0808; border: 2px solid var(--red); border-radius: 5px; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 6px; }
+.l-crash[hidden] { display: none; }
+.l-crash .t { font: 800 22px var(--mono); letter-spacing: .14em; color: var(--red); }
+.l-crash .r { font: 600 14px var(--sans); color: var(--white); }
+.l-crash .l-line { margin-top: 4px; }
+.l-crash .btn small { display: block; font: 400 11px var(--sans); letter-spacing: 0; color: var(--dim); }
