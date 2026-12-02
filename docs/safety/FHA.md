@@ -105,7 +105,7 @@ Assumptions (also those of the software FHA):
 
 ## 5 Tail rotor drive failure: the response merged with pull request #82
 
-Since pull request #82 (merge commit {{M82}}, 2026-12-02) the flight software detects a tail
+Since pull request #82 (merge commit 6546fbf, 2026-12-02) the flight software detects a tail
 rotor drive failure, alerts the crew and responds by itself (HLR-FCS-230 to 239; design note
 [tail-rotor-failure.md](../design/tail-rotor-failure.md)). The rows below were checked against
 the code and the tests in develop.
