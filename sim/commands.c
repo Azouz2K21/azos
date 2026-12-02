@@ -13,6 +13,10 @@
 #include "commands_params.h"
 #include "drivetrain_params.h"
 #include "mission.h"
+#include "mission_params.h"
+#include "pad_params.h"
+#include "pad_sim.h"
+#include "phys_params.h"
 
 #define N_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
@@ -833,6 +837,89 @@ void sim_tick(world_t *w)
     }
 }
 
+/* ---- Autopilot without the panel -------------------------------------------------------------- */
+
+/**
+ * Press a cockpit button with the collective lever in its hold detent: with the game controller
+ * flying, its lever goes to the detent first and the button follows once the flight computers'
+ * lever filter has settled (as "route engage" does); otherwise the button is pressed at once.
+ */
+static bool press_from_detent(world_t *w, const char *button)
+{
+    char cmd[CMD_LINE_MAX];
+    snprintf(cmd, sizeof(cmd), "btn %s", button);
+    if (pad_sim_active() && fabs(w->ck.coll - PAD_LEVER_DETENT) > SIM_MISSION_DETENT_TOL) {
+        pad_sim_lever(w, PAD_LEVER_DETENT);
+        return world_schedule(w, world_time(w) + SIM_MISSION_ENGAGE_DELAY_S, true, cmd);
+    }
+    return sim_command(w, cmd);
+}
+
+/** Set a selection to the present value and engage its mode when it is not ("ap hold"). */
+static bool ap_hold(world_t *w, const msg_tlm_fcs_t *f, const char *what)
+{
+    char cmd[CMD_LINE_MAX];
+    uint16_t bit;
+    const char *button;
+    if (strcmp(what, "alt") == 0) {
+        snprintf(cmd, sizeof(cmd), "sel alt %.1f", (double)f->nav.alt);
+        bit = (uint16_t)AP_ALT;
+        button = "ap_alt";
+    } else if (strcmp(what, "hdg") == 0) {
+        snprintf(cmd, sizeof(cmd), "sel hdg %.1f", (double)f->nav.psi / PHYS_D2R);
+        bit = (uint16_t)AP_HDG;
+        button = "ap_hdg";
+    } else if (strcmp(what, "spd") == 0) {
+        snprintf(cmd, sizeof(cmd), "sel spd %.1f", (f->nav.vx > 0.0f) ? (double)f->nav.vx : 0.0);
+        bit = (uint16_t)AP_SPD;
+        button = "ap_spd";
+    } else {
+        return false;
+    }
+    if (!sim_command(w, cmd)) return false;
+    return ((f->ap & bit) != 0u) ? true : press_from_detent(w, button);
+}
+
+/**
+ * Autopilot without the panel (the controller's D-pad right, the image generator's menu):
+ * `ap hold alt|hdg|spd` holds the present altitude, heading or speed (the selection is set to
+ * the present value and the mode engaged); `ap next` engages the next mode of the list ALT, HDG,
+ * SPD (while the forward-flight law flies), HOVER, AUTO LAND, then autopilot off; on the ground it
+ * is AUTO T/O.
+ * The flight computers decide whether a mode engages: a refusal comes back as a state note
+ * (sim/advice.h).
+ */
+static bool cmd_ap(world_t *w, char **tok, int n)
+{
+    const sim_lane_t *SL = &w->lane[world_fcs_lane(w)];
+    const msg_tlm_fcs_t *f = &SL->tlm.fcs;
+    uint16_t ap;
+    bool next = (n == CMD_WORDS_NOARG) && strcmp(tok[1], "next") == 0;
+    bool hold = (n == CMD_WORDS_1ARG) && strcmp(tok[1], "hold") == 0;
+    if (!next && !hold) return false;
+    if (!SL->tlm_ok || SL->run != LP_RUNNING) {
+        world_event(w, "REFUSED", "AUTOPILOT not available: the flight computers are not ready");
+        return true;
+    }
+    ap = f->ap;
+    if (hold) return ap_hold(w, f, tok[CMD_ARG1]);
+    if ((ap & (uint16_t)AP_FMS) != 0u) {
+        world_event(w, "REFUSED", "AUTOPILOT step not used: the MISSION is flying (autopilot off takes over)");
+        return true;
+    }
+    if (w->heli.wow) return press_from_detent(w, "auto_to");
+    if ((ap & (uint16_t)AP_AUTO_TO) != 0u) {
+        world_event(w, "REFUSED", "AUTOPILOT step not used: AUTO T/O is climbing, wait for the hover");
+        return true;
+    }
+    if ((ap & (uint16_t)AP_AUTO_LAND) != 0u) return sim_command(w, "btn ap_off");
+    if ((ap & (uint16_t)AP_ALT) == 0u) return ap_hold(w, f, "alt");
+    if ((ap & (uint16_t)AP_HDG) == 0u) return ap_hold(w, f, "hdg");
+    if ((ap & (uint16_t)(AP_SPD | AP_HOVER)) == 0u && f->phase == (uint8_t)PH_FORWARD_FLIGHT) return ap_hold(w, f, "spd");
+    if ((ap & (uint16_t)AP_HOVER) == 0u) return sim_command(w, "btn hover");
+    return press_from_detent(w, "auto_land");
+}
+
 /* ---- Interpreter ------------------------------------------------------------------------------ */
 
 bool sim_command(world_t *w, const char *text)
@@ -859,6 +946,9 @@ bool sim_command(world_t *w, const char *text)
         if (i < 0) return false;
         world_button(w, 1u << i);
         return true;
+    }
+    if (strcmp(tok[0], "ap") == 0 && n >= CMD_WORDS_NOARG) {
+        return cmd_ap(w, tok, n);
     }
     if (strcmp(tok[0], "sw") == 0 && n >= CMD_WORDS_1ARG) {
         const char *pos = tok[CMD_ARG1];

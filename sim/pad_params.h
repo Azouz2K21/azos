@@ -54,7 +54,7 @@
 #define PAD_TAKEOVER 0.25
 
 /**
- * D-pad right hold time before the guarded BACKUP FCS switch closes, s.
+ * Create [View] hold time before the guarded BACKUP FCS switch closes, s.
  *
  * the hold stands for the guard of the switch; input.js BACKUP_HOLD_MS. Valid range 0.5 .. 10.0 s.
  * Source: icd: input.js BACKUP_HOLD_MS.

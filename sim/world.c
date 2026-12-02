@@ -504,6 +504,7 @@ double world_common_cmd(const world_t *w, uint8_t act)
 void world_button(world_t *w, uint32_t b)
 {
     uint8_t i;
+    w->btn_seen |= b;
     if ((b & HAL_BTN_MW_ACK) != 0u && bcu_host_engaged(w)) {
         w->bcu.acked = true; /* the warning unit takes the acknowledgement of BACKUP FCS */
     }

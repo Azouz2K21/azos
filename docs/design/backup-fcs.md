@@ -141,7 +141,7 @@ The price of the trim: the lever's travel is shifted by the collective trim (wit
   only protection against three lanes that agree on a wrong command: nothing on board can tell
   that from a right one. The switch has two poles: one to the unit, one to every MCE channel
   (section 5). In the simulator: the **BACKUP FCS** button under its **GUARD** box on the FCS
-  tab, the **B** key held 2 s, or D-pad right held 2 s on the controller (the hold stands for
+  tab, the **B** key held 2 s, or Create [View] held 2 s on the controller (the hold stands for
   the guard); `bcu sw on`.
 - **Latched (HLR-BCU-009).** Once engaged the unit stays engaged whatever the lanes do. Going
   back needs the aircraft on the ground (the unit's own weight-on-wheels discrete), the switch

@@ -483,7 +483,15 @@ export const DISPLAYS = {
   ND: { CY_FRAC: 0.6, R_FRAC: 0.42, TICK_PX: [14, 7], LABEL_IN_PX: 30, FONT_PX: 18, MIN_TRACK_SPEED: 2 },
   // crew alerting display: font and line height (fractions of the height), margin (px), flash period
   // of new messages (ms), header lamp boxes [w, h] (px)
-  CAS: { FONT_FRAC: 0.06, LINE_FRAC: 0.082, MARGIN_PX: 14, FLASH_MS: 800, LAMP_PX: [118, 26] },
+  CAS: {
+    FONT_FRAC: 0.06, LINE_FRAC: 0.082, MARGIN_PX: 14, FLASH_MS: 800, LAMP_PX: [118, 26],
+    // advice of the newest alert under the list: share of the height, font and line height
+    // (fractions of the height), most lines of the why
+    ADVICE_FRAC: 0.5, ADVICE_FONT_FRAC: 0.0415, ADVICE_LINE_FRAC: 0.051, ADVICE_WHY_LINES: 3,
+  },
+  // flight-mode annunciator on the PFD (cockpit displays): height (fraction of the display height,
+  // within MIN..MAX px) of the strip between the speed and altitude tape labels
+  FMA: { H_FRAC: 0.056, MIN_PX: 16, MAX_PX: 30 },
 };
 
 export const MATERIALS = {

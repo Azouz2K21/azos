@@ -3,7 +3,8 @@
  * @brief The AZOS desktop app's side in the simulator: pages opened in app windows (`ui open`),
  *        the Unreal image generator started and stopped by the app (`ig start`, `ig stop`), the
  *        app settings (`app set`), `app quit`, the monitors, the instance file the Start-menu
- *        starter reads, and the app endpoint. Test equipment, not airborne software.
+ *        starter reads, the app endpoint, and what every window shows of the pilot guidance
+ *        (`ui help`, `ui advice`). Test equipment, not airborne software.
  *
  * Interface: docs/icd/ground-station-protocol.md, section "AZOS app". The starter and the
  * Start-menu entry are in tools/app/.
@@ -16,8 +17,12 @@
  *   its game mode) with -AzosMonitor, -AzosWorld and -CigiPort, and without a console window;
  *   the app host keeps its process handle and stops only that process (never a program found by
  *   its name).
- * - Settings (Unreal and telemetry monitors, Unreal sound, scenery) are kept in APP_SETTINGS_FILE
- *   in the ground station folder, next to local_config.json.
+ * - Settings (Unreal and telemetry monitors, Unreal sound, scenery, alert advice on the flying
+ *   view) are kept in APP_SETTINGS_FILE in the ground station folder, next to local_config.json.
+ * - `ui help on|off|toggle` shows or hides the controls and help card in every window (the
+ *   overlay of the flying view, the ground station, the telemetry window); it is not kept.
+ *   `ui advice on|off` shows or hides the advice card of the newest alert there; it is kept in the
+ *   settings. Both are in the status ("app": "ui"), so every window follows.
  * - Monitor n is the n-th of the monitors sorted by their Windows device number (\\.\DISPLAYn),
  *   1-based; 0 in a setting means "choose": Unreal on the primary monitor, the other windows on the
  *   first monitor that is not Unreal's.
@@ -60,6 +65,7 @@ typedef struct {
     int telemetry_monitor;              /**< 1..n, 0 = choose (another than Unreal's). */
     bool sound;                         /**< Unreal's sound on (off: -nosound). */
     app_world_t world;                  /**< Scenery of the IG: cesium (default) or google (opt-in). */
+    bool advice;                        /**< The advice card of the newest alert is shown (`ui advice`). */
 } app_settings_t;
 
 /** Starts a program; returns true and its process handle and ID, or false. Replaced in tests. */
@@ -106,6 +112,7 @@ typedef struct {
     app_launch_fn launch;               /**< Process launcher (the real one by default). */
     void *launch_ctx;
     bool no_windows;                    /**< Tests: never look for or move real windows. */
+    bool help;                          /**< The controls and help card is shown (`ui help`). */
 } app_host_t;
 
 /** Set up: paths from the ground station folder and the NVM folder, settings read, monitors
@@ -127,7 +134,8 @@ bool app_host_other_instance(const app_host_t *a, unsigned long *pid, unsigned *
 /** The simulator stops: stop the IG the app host started, remove the instance file. */
 void app_host_shutdown(app_host_t *a, world_t *w, ig_host_t *ig);
 
-/** Whether a command line is the app host's: `ui ...`, `app ...`, `ig start ...`, `ig stop`. */
+/** Whether a command line is the app host's: `ui ...` (open, help, advice), `app ...`,
+    `ig start ...`, `ig stop`. */
 bool app_host_is_command(const char *line);
 
 /** Run an app host command; false when it is not understood. Outcomes are in the event log and

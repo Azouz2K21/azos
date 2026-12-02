@@ -116,8 +116,10 @@ static void t_pad_map_buttons(void)
     press(&r, PAD_BTN_OPTIONS);
     press(&r, PAD_BTN_UP);
     press(&r, PAD_BTN_LEFT);
+    press(&r, PAD_BTN_RIGHT);
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
     UT_EQ(o.act[PAD_ACT_GLANCE], true);
+    UT_EQ(o.act[PAD_ACT_AP_NEXT], true); /* D-pad right: the next autopilot mode */
     UT_EQ(o.act[PAD_ACT_AP_OFF], true);
     UT_EQ(o.act[PAD_ACT_ACK], true);
     UT_EQ(o.act[PAD_ACT_CAMERA], false); /* R1 acts when released (a tap) */
@@ -125,6 +127,7 @@ static void t_pad_map_buttons(void)
     UT_EQ(o.act[PAD_ACT_ENG_UP], true);
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
     UT_EQ(o.act[PAD_ACT_GLANCE], false); /* held: once (each press toggles the glance) */
+    UT_EQ(o.act[PAD_ACT_AP_NEXT], false);
     r = raw_rest();
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
     UT_EQ(o.act[PAD_ACT_CAMERA], true); /* R1 released without looking: next camera */
@@ -149,10 +152,10 @@ static void t_pad_map_buttons(void)
         downs += o.act[PAD_ACT_ENG_DOWN] ? 1 : 0;
     }
     UT_EQ(downs, 0);
-    /* D-pad right: the guarded BACKUP FCS switch only after a 2 s hold, once, in the air or on the ground */
+    /* Create [View]: the guarded BACKUP FCS switch only after a 2 s hold, once, in the air or on the ground */
     r = raw_rest();
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.0, &o);
-    press(&r, PAD_BTN_RIGHT);
+    press(&r, PAD_BTN_SHARE);
     downs = 0;
     for (i = 0; i < 300; i++) {
         pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.0, &o);
@@ -164,7 +167,7 @@ static void t_pad_map_buttons(void)
     UT_EQ(downs, 1);
     r = raw_rest();
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.0, &o);
-    press(&r, PAD_BTN_RIGHT);
+    press(&r, PAD_BTN_SHARE);
     for (i = 0; i < 150; i++) {
         pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.0, &o);
         downs += o.act[PAD_ACT_BACKUP] ? 1 : 0;
@@ -708,6 +711,7 @@ static void t_pad_mapping_matches_input_js(void)
     UT_NEAR(js_const(src, "TAKEOVER"), PAD_TAKEOVER, 1e-12);
     UT_NEAR(js_const(src, "ENG_DOWN_HOLD_MS") / 1000.0, PAD_ENG_DOWN_HOLD_S, 1e-12);
     UT_NEAR(js_const(src, "BACKUP_HOLD_MS") / 1000.0, PAD_BACKUP_HOLD_S, 1e-12);
+    UT_ASSERT(strstr(src, "CREATE: 8") != NULL && PAD_BTN_SHARE == 8); /* the BACKUP FCS hold button */
     UT_ASSERT(strstr(src, "CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13") != NULL);
     UT_EQ(PAD_BTN_OPTIONS, 9);
     UT_EQ(PAD_BTN_UP, 12);
