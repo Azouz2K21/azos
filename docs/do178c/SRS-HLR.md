@@ -2757,14 +2757,16 @@ described in `docs/design/noise-models.md`.
   points) as it flies a route, with these additions: no descent toward later points before the
   end of a climb over obstacles; a steep approach's vertical descent no faster than 1.5 m/s. When
   a new route is loaded in flight the path flown shall be kept until the new path is ready. A
-  change of the one-engine-inoperative state en route shall start a new plan from the present
-  position, the path flown being kept until it is ready. When the mission starts more than 10 m
+  change of the one-engine-inoperative state en route, or a new obstacle list for the loaded
+  route during a mission, shall start a new plan from the present position to the active
+  waypoint, the path flown being kept until it is ready. When the mission starts more than 10 m
   from where its path was planned, or the FMS is engaged again after a hold of its own was ended,
   the FMS shall plan again from the present position and hover until the path is ready. The FMS
   telemetry shall give the path state (OFF, PLANNING, READY, FAILED, HOLD), the active path
   point and the path itself, page by page.
 - **Rationale:** A descent started before the obstacle flown over is passed would cut its
-  clearance. A vertical descent at no airspeed above about 3 m/s risks the vortex-ring state.
+  clearance. At no airspeed the vortex-ring risk grows from a sink rate of about 4 m/s (a third
+  of the hover induced velocity).
   With one engine out the climb rate falls to 1 m/s: a climb over an obstacle planned with both
   engines may no longer be made. A first leg from far off the planned start may cut a margin.
 - **Allocation:** P0

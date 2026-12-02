@@ -324,8 +324,8 @@ typedef struct {
     azos_bool steep;             /**< The active leg is the vertical descent of a steep approach. */
     fcs_plan_pt_t pt[PLN_PATH_MAX]; /**< Path flown: route waypoints and avoidance points. */
     azos_u32 path_crc;           /**< Its CRC (the route CRC when it is the route itself). */
-    azos_f32 hold_n, hold_e;     /**< Hover point of the hold, m. */
-    azos_f32 hold_alt;           /**< Its altitude, m MSL. */
+    azos_f32 hold_n, hold_e;     /**< Where the FMS's own hold started, m. */
+    azos_f32 hold_alt;           /**< Altitude then, held, m MSL. */
     azos_u8 prox;                /**< Obstacle closer than PLN_PROX_D, plus 1 (0: none). */
     azos_f32 prox_lvl;           /**< Proximity shaker level (0 to 1). */
     azos_u16 page_timer;         /**< Steps the telemetry page has been shown. */

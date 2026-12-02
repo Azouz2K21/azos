@@ -61,9 +61,10 @@ static azos_f32 quant(azos_f32 x, azos_f32 step)
  * @brief Check this lane's latest obstacle list.
  *
  * @llr LLR-FCS-FMP-003 An obstacle list read through the HAL with a non-zero upload number and a
- *      number or CRC different from the last list seen shall be checked with obst_icd_check (CRC,
- *      count, shape, position, size, heading, height) and, when valid, kept as the candidate; a
- *      refused list shall leave the candidate and the map unchanged.
+ *      number or CRC different from the last list seen shall be checked: its count, then its CRC
+ *      (obst_icd_crc of its fields), then its shapes, positions, sizes, headings and heights
+ *      (obst_icd_check); a valid list shall be kept as the candidate, and a refused list shall
+ *      leave the candidate and the map unchanged.
  * @llr LLR-FCS-FMP-004 While the latest list is refused, a CRC failure shall report
  *      FMS_FLT_OBST_CRC and any other failure FMS_FLT_OBST_VALUE with the obstacle at fault.
  * @trace HLR-FCS-140, HLR-FCS-141
@@ -76,6 +77,10 @@ static void obst_read(fcs_fms_t *f, const fcs_fms_in_t *in)
         f->ob_id = o->id;
         f->ob_crc = o->crc;
         f->ob_stat = (azos_u8)obst_icd_check(o, &bad);
+        if ((f->ob_stat != (azos_u8)OBST_ICD_E_COUNT) && (obst_icd_crc(o) != o->crc)) {
+            f->ob_stat = (azos_u8)OBST_ICD_E_CRC;
+            bad = 0u;
+        }
         f->ob_bad = bad;
         if (f->ob_stat == (azos_u8)OBST_ICD_OK) {
             f->ob_cand = *o;
@@ -193,9 +198,9 @@ static void path_load(fcs_fms_t *f, const fcs_fms_in_t *in)
 /**
  * @brief Hold a hover where the aircraft is.
  *
- * @llr LLR-FCS-FMP-009 enter_hold shall, when no hold is kept, take the present position and
- *      altitude as the hover point, and keep the more severe of the present hold and the given
- *      one (planning, then no path, then proximity).
+ * @llr LLR-FCS-FMP-009 enter_hold shall, when no hold is kept, record the present position and
+ *      altitude as where the hold starts, and keep the more severe of the present hold and the
+ *      given one (planning, then no path, then proximity).
  * @trace HLR-FCS-146, HLR-FCS-147, HLR-FCS-148
  */
 static void enter_hold(fcs_fms_t *f, const fcs_fms_in_t *in, azos_u8 why)
@@ -216,8 +221,11 @@ static void enter_hold(fcs_fms_t *f, const fcs_fms_in_t *in, azos_u8 why)
  * @llr LLR-FCS-FMP-010 When this lane's latest list is valid and carries the loaded route's
  *      upload number, and the map does not hold it, the list shall be put in the map
  *      (map_build) once every other fresh, operating lane reports the same upload number and
- *      CRC with a valid check; then an empty map shall make the route the path (route_path) and
- *      any other start a plan from waypoint 0 (plan_begin).
+ *      CRC with a valid check. When the map replaces another list of the same route during a
+ *      mission with a path, a plan shall start from the present position to the waypoint the
+ *      active point leads to (plan_begin), the path flown being kept until it is done;
+ *      otherwise an empty map shall make the route the path (route_path) and any other start a
+ *      plan from waypoint 0.
  * @llr LLR-FCS-FMP-011 Lanes disagreeing for FMS_AGREE_MS shall report FMS_FLT_OBST_MISMATCH
  *      with the disagreeing lanes.
  * @llr LLR-FCS-FMP-012 Without the agreed list of the loaded route for PLN_OBST_WAIT_MS since it
@@ -233,6 +241,7 @@ static void obst_agree(fcs_fms_t *f, const fcs_fms_in_t *in)
     azos_bool have = f->map_ok && (f->map_id == f->route.id);
     azos_bool own = (f->ob_id == f->route.id) && (f->ob_stat == (azos_u8)OBST_ICD_OK);
     azos_bool missing;
+    azos_bool resume = false;
     if (own && (!have || (f->map_crc != f->ob_crc))) {
         for (j = 0u; j < n; j++) {
             if ((in->eq_ob_id[j] != f->ob_id) || (in->eq_ob_crc[j] != f->ob_crc) ||
@@ -241,10 +250,13 @@ static void obst_agree(fcs_fms_t *f, const fcs_fms_in_t *in)
             }
         }
         if (mism == 0u) {
+            resume = have && f->started && (f->np > 0u);
             map_build(f);
             f->ob_pend = 0u;
             have = true;
-            if (f->map.n == 0u) {
+            if (resume) {
+                plan_begin(f, in, f->pt[f->to].wpt);
+            } else if (f->map.n == 0u) {
                 route_path(f, in);
             } else {
                 plan_begin(f, in, 0u);
@@ -405,19 +417,16 @@ void fcs_fms_path_engage(fcs_fms_t *f, const fcs_fms_in_t *in, azos_bool first)
  * @brief The FMS's own hover hold.
  *
  * @llr LLR-FCS-FMP-021 With a hold kept, airborne and out of TAKEOFF, fcs_fms_path_hold shall
- *      engage HOVER with position hold at the hover point, give no lateral command, command the
- *      vertical speed FMS_K_H times the error to the hold altitude (from -FMS_DESC_MAX to
- *      FMS_CLIMB_HOVER, none under AUTO LAND), a speed target of 0, and return true; otherwise it
- *      shall return false.
+ *      engage HOVER (the guidance decelerates and holds the position where the aircraft stops),
+ *      give no lateral command, command the vertical speed FMS_K_H times the error to the hold
+ *      altitude (from -FMS_DESC_MAX to FMS_CLIMB_HOVER, none under AUTO LAND), a speed target of
+ *      0, and return true; otherwise it shall return false.
  * @trace HLR-FCS-147, HLR-FCS-148
  */
 azos_bool fcs_fms_path_hold(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
 {
     azos_bool h = (f->ph_hold != (azos_u8)FMS_PH_NONE) && !in->on_ground && (f->phase != (azos_u8)FMS_TAKEOFF);
     if (h) {
-        out->hold = true;
-        out->hold_n = f->hold_n;
-        out->hold_e = f->hold_e;
         out->ap_set = (azos_u16)(out->ap_set | AP_HOVER);
         f->cmd.lat = false;
         f->cmd.hdot_cmd = fcs_clamp(FMS_K_H * (f->hold_alt - in->alt), -FMS_DESC_MAX, FMS_CLIMB_HOVER);

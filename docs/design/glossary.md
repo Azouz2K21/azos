@@ -1199,9 +1199,9 @@ Generated from 84 headers: every `typedef struct`, 181 structures with 2277 fiel
 | `steep` | `azos_bool` |  | The active leg is the vertical descent of a steep approach |
 | `pt` | `fcs_plan_pt_t[PLN_PATH_MAX]` |  | Path flown: route waypoints and avoidance points |
 | `path_crc` | `azos_u32` |  | Its CRC (the route CRC when it is the route itself) |
-| `hold_n` | `azos_f32` | m | Hover point of the hold |
-| `hold_e` | `azos_f32` | m | Hover point of the hold |
-| `hold_alt` | `azos_f32` | m MSL | Its altitude |
+| `hold_n` | `azos_f32` | m | Where the FMS's own hold started |
+| `hold_e` | `azos_f32` | m | Where the FMS's own hold started |
+| `hold_alt` | `azos_f32` | m MSL | Altitude then, held |
 | `prox` | `azos_u8` |  | Obstacle closer than PLN_PROX_D, plus 1 (0: none) |
 | `prox_lvl` | `azos_f32` |  | Proximity shaker level (0 to 1) |
 | `page_timer` | `azos_u16` |  | Steps the telemetry page has been shown |

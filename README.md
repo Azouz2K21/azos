@@ -241,6 +241,44 @@ origin and fits a route uploaded from elsewhere. From a terminal, `route load` a
 
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
+#### How the helicopter avoids obstacles
+
+The obstacles placed on the MISSION map go up with the route. The flight computers do the rest
+on board, the three lanes on their own and in agreement:
+
+- **A safety margin of 25 m** is kept round every obstacle: the rotor radius (5.1 m), the
+  satellite position error (5 m), the path-tracking error in wind (10 m) and 5 m spare. Over an
+  obstacle the aircraft stays at least 15 m above its top.
+- **Round, over or through.** Each leg of the route is checked. When an obstacle is in the way,
+  the flight computers plan the shortest way: **round** it, **over** it when climbing is shorter
+  (never above 300 m over the route's origin; a taller obstacle is always flown round), or
+  **through a channel** between two obstacles when the gap is wider than twice the margin (50 m).
+  Near obstacles the speed falls to 20 m/s. The route's waypoints stay in the path; the planner
+  only adds points. The MISSION map shows the planned path.
+- **Never under.** A bridge, an overhang or a tunnel roof counts as solid down to the ground: the
+  aircraft goes round or over it, never under it.
+- **The landing point** needs a clear column 25 m round it down to the ground. The final approach
+  is flown along the last leg if it is clear, else into the wind, else from another direction.
+  When no straight approach is clear (a courtyard), the aircraft hovers above the point, higher
+  than the obstacles round it, and descends vertically at 1.5 m/s at most.
+- **No path.** If the destination or a waypoint is inside a margin, or there is no way round or
+  over, the FMS cannot be engaged and the caution **FMS NO PATH** says why (in the fault log). In
+  flight, a new route or a new plan without a path makes the FMS stop and hover where it is; the
+  pilot takes over. A go-around that would hit an obstacle becomes a hover too.
+- **OBSTACLE.** If the aircraft comes closer than 15 m to an obstacle (beside it, below its top
+  plus 10 m), whoever is flying, the caution **OBSTACLE** comes on and the stick shaker runs,
+  stronger as the aircraft gets closer. With the FMS flying, it stops and hovers.
+- **Limits.** Only the obstacles uploaded are known: nothing is sensed in flight. At most 32
+  obstacles and 48 path points. On each leg the planner uses two altitudes: the leg's own and one
+  climb over the obstacles; a path needing more is flown round or refused. Planning takes a
+  fraction of a second; until it is done the FMS cannot be engaged, or keeps flying its last
+  path. When the FMS stops in a hover it decelerates like the hover mode: about 300 m from
+  30 m/s.
+
+The design, the numbers and their reasons are in
+[docs/design/obstacle-avoidance.md](docs/design/obstacle-avoidance.md); the requirements are
+HLR-FCS-140 to HLR-FCS-149.
+
 ### Real world
 
 The simulator can fly from any airport on Earth, over real terrain, with real imagery in the 3D
