@@ -82,7 +82,8 @@ typedef struct {
     uint32_t mask;
 } args_t;
 
-/** Parse key=value words; false on an unknown or repeated key or a value that is not a number. */
+/** Parse key=value words; false on an unknown or repeated key or a value that is not a number.
+    (TE-OBS-L01) */
 static bool parse_args(char **tok, int n, args_t *a)
 {
     int i, k;
@@ -107,12 +108,13 @@ static bool parse_args(char **tok, int n, args_t *a)
     return true;
 }
 
-/** Some of the keys are set. */
+/** Some of the keys are set. (TE-OBS-L02) */
 static bool any(const args_t *a, uint32_t keys)
 {
     return (a->mask & keys) != 0u;
 }
 
+/** wrap360 shall return the angle in degrees wrapped into [0, 360). (TE-OBS-L03) */
 static double wrap360(double deg)
 {
     double h = fmod(fmod(deg, PHYS_DEG_REV) + PHYS_DEG_REV, PHYS_DEG_REV);
@@ -121,11 +123,18 @@ static double wrap360(double deg)
 
 /* ---- Place: latitude and longitude, the simulator frame and the ground ------------------------ */
 
+/**
+ * origin_of shall return the projection origin: the simulator's geo origin and its elevation. (TE-OBS-L04)
+ */
 static void origin_of(const world_t *w, ig_geo_origin_t *g)
 {
     ig_geo_set_origin(g, w->geo_lat, w->geo_lon, w->geo_elev);
 }
 
+/**
+ * to_geo shall convert north and east of the origin to latitude and longitude on the simulator's
+ * azimuthal-equidistant projection. (TE-OBS-L05)
+ */
 static void to_geo(const world_t *w, double n, double e, double *lat, double *lon)
 {
     ig_geo_origin_t g;
@@ -137,6 +146,7 @@ static void to_geo(const world_t *w, double n, double e, double *lat, double *lo
  * Latitude and longitude to the simulator frame: the inverse of ig_geo_to_geo, with the
  * haversine for the angle (ig_geo_to_local's arc cosine loses 0.2 mm at 20 m, too coarse for
  * the collision checks).
+ * TE-OBS-L06
  */
 static void to_local(const world_t *w, double lat, double lon, double *n, double *e)
 {
@@ -161,6 +171,7 @@ static const double k_corner[][AX_H] = { { 1.0, 1.0 }, { 1.0, -1.0 }, { -1.0, 1.
 /**
  * Lowest ground under a footprint (its centre and corners), m above mean sea level: an obstacle
  * standing on the ground reaches down to it, so it does not float over a slope.
+ * TE-OBS-L07
  */
 static double ground_msl(const world_t *w, double n, double e, double hl, double hw, double hdg)
 {
@@ -174,7 +185,7 @@ static double ground_msl(const world_t *w, double n, double e, double hl, double
     return w->geo_elev + g;
 }
 
-/** Local values of one obstacle for the present origin and terrain. */
+/** Local values of one obstacle for the present origin and terrain. (TE-OBS-L08) */
 static void localise_one(const world_t *w, sim_obst_t *o)
 {
     to_local(w, o->lat, o->lon, &o->n, &o->e);
@@ -185,7 +196,7 @@ static void localise_one(const world_t *w, sim_obst_t *o)
     o->s = sin(o->hdg * PHYS_D2R);
 }
 
-/** Work the local values out again when the origin has moved (all: also for a new terrain). */
+/** Work the local values out again when the origin has moved (all: also for a new terrain). (TE-OBS-L09) */
 static void localise(world_t *w, bool all)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -202,7 +213,7 @@ static void localise(world_t *w, bool all)
     }
 }
 
-/** A point of the simulator frame from keys kn, ke (north, east) or klat, klon. */
+/** A point of the simulator frame from keys kn, ke (north, east) or klat, klon. (TE-OBS-L10) */
 static bool point(const world_t *w, const args_t *a, int kn, int ke, int klat, int klon, double p[AX_H])
 {
     if (a->set[kn] && a->set[ke] && !a->set[klat] && !a->set[klon]) {
@@ -217,6 +228,7 @@ static bool point(const world_t *w, const args_t *a, int kn, int ke, int klat, i
     return (fabs(p[AX_X]) <= OBS_POS_MAX_M) && (fabs(p[AX_Y]) <= OBS_POS_MAX_M);
 }
 
+/** size_ok shall accept a half size from OBS_HALF_MIN_M to OBS_HALF_MAX_M. (TE-OBS-L11) */
 static bool size_ok(double half)
 {
     return (half >= OBS_HALF_MIN_M) && (half <= OBS_HALF_MAX_M);
@@ -226,6 +238,7 @@ static bool size_ok(double half)
  * Bottom and top, m above mean sea level, from the height keys over ground at gmsl. Without
  * them a new obstacle stands on the ground with the default height def and a moved one keeps
  * its own; base= keeps the height, bottom_msl= keeps the height unless top_msl= is given.
+ * TE-OBS-L12
  */
 static bool heights(const args_t *a, double gmsl, double def, bool create, double *bot, double *top)
 {
@@ -250,7 +263,7 @@ static bool heights(const args_t *a, double gmsl, double def, bool create, doubl
 
 /* ---- The set ---------------------------------------------------------------------------------- */
 
-/** A new obstacle at the end of the list; NULL when the list is full. */
+/** A new obstacle at the end of the list; NULL when the list is full. (TE-OBS-L13) */
 static sim_obst_t *append(sim_obstacles_t *ob, uint8_t shape, uint8_t group)
 {
     sim_obst_t *o;
@@ -265,13 +278,14 @@ static sim_obst_t *append(sim_obstacles_t *ob, uint8_t shape, uint8_t group)
     return o;
 }
 
+/** remove_at shall remove the obstacle at an index, keeping the order of the others. (TE-OBS-L14) */
 static void remove_at(sim_obstacles_t *ob, uint8_t i)
 {
     memmove(&ob->o[i], &ob->o[i + 1u], (size_t)(ob->n - i - 1u) * sizeof(ob->o[0]));
     ob->n--;
 }
 
-/** Remove the walls and roof of a group (not group 0). */
+/** Remove the walls and roof of a group (not group 0). (TE-OBS-L15) */
 static void remove_group(sim_obstacles_t *ob, uint8_t g)
 {
     uint8_t i = 0u;
@@ -284,6 +298,7 @@ static void remove_group(sim_obstacles_t *ob, uint8_t g)
     }
 }
 
+/** members shall count the obstacles of a group. (TE-OBS-L16) */
 static uint8_t members(const sim_obstacles_t *ob, uint8_t g)
 {
     uint8_t i, k = 0u;
@@ -291,7 +306,7 @@ static uint8_t members(const sim_obstacles_t *ob, uint8_t g)
     return k;
 }
 
-/** Smallest group number not in use (0 when none is free). */
+/** Smallest group number not in use (0 when none is free). (TE-OBS-L17) */
 static uint8_t free_group(const sim_obstacles_t *ob)
 {
     uint32_t g;
@@ -304,6 +319,7 @@ static uint8_t free_group(const sim_obstacles_t *ob)
     return 0u;
 }
 
+/** find_channel shall return the index of a group's channel, or -1. (TE-OBS-L18) */
 static int find_channel(const sim_obstacles_t *ob, uint8_t g)
 {
     int i;
@@ -316,14 +332,14 @@ static int find_channel(const sim_obstacles_t *ob, uint8_t g)
 /** Sides of a channel's centreline: a wall on each. */
 static const double k_side[] = { -1.0, 1.0 };
 
-/** Obstacles a channel is made of: its walls and its roof. */
+/** Obstacles a channel is made of: its walls and its roof. (TE-OBS-L19) */
 static uint8_t channel_parts(const sim_channel_t *ch)
 {
     return (uint8_t)(OBS_N_OF(k_side) + (ch->roof ? 1u : 0u));
 }
 
 /** Make the walls and roof of a channel again (new numbers, at the end of the list); there must
-    be room for them. */
+    be room for them. (TE-OBS-L20) */
 static void build_channel(world_t *w, const sim_channel_t *ch)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -369,6 +385,7 @@ static void build_channel(world_t *w, const sim_channel_t *ch)
 /**
  * Apply key=value arguments to an obstacle (a new one when create: its shape set, the rest
  * zero); false, and the obstacle unchanged, when they are incomplete or out of range.
+ * TE-OBS-L21
  */
 static bool obst_apply(const world_t *w, const args_t *a, sim_obst_t *o, bool create)
 {
@@ -423,7 +440,7 @@ static bool obst_apply(const world_t *w, const args_t *a, sim_obst_t *o, bool cr
 }
 
 /** Apply key=value arguments to a channel (a new one when create); false, and the channel
-    unchanged, when they are incomplete or out of range. */
+    unchanged, when they are incomplete or out of range. (TE-OBS-L22) */
 static bool channel_apply(const world_t *w, const args_t *a, sim_channel_t *ch, bool create)
 {
     sim_channel_t t = *ch;
@@ -483,7 +500,7 @@ static bool channel_apply(const world_t *w, const args_t *a, sim_channel_t *ch, 
     return true;
 }
 
-/** Shape number of a word of `obs add` (block or box, cyl or cylinder, wall); -1 otherwise. */
+/** Shape number of a word of `obs add` (block or box, cyl or cylinder, wall); -1 otherwise. (TE-OBS-L23) */
 static int shape_of(const char *s)
 {
     if (strcmp(s, "block") == 0 || strcmp(s, "box") == 0) return OBS_SHAPE_BLOCK;
@@ -492,7 +509,7 @@ static int shape_of(const char *s)
     return -1;
 }
 
-/** `obs add <shape> key=value...` (also each line of a saved set); quiet: no event. */
+/** `obs add <shape> key=value...` (also each line of a saved set); quiet: no event. (TE-OBS-L24) */
 static bool add(world_t *w, const char *shape, char **tok, int n, bool quiet)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -543,7 +560,7 @@ static bool add(world_t *w, const char *shape, char **tok, int n, bool quiet)
 }
 
 /** Obstacle index (*oi) or channel index (*ci) of `<id>` or `g<group>`; a wall or roof of a
-    channel gives its channel. */
+    channel gives its channel. (TE-OBS-L25) */
 static bool target(const sim_obstacles_t *ob, const char *s, int *oi, int *ci)
 {
     char *end = NULL;
@@ -572,7 +589,7 @@ static bool target(const sim_obstacles_t *ob, const char *s, int *oi, int *ci)
 
 /* ---- Saved sets ------------------------------------------------------------------------------- */
 
-/** A set name: letters, digits, '-' and '_' only (no path). */
+/** A set name: letters, digits, '-' and '_' only (no path). (TE-OBS-L26) */
 static bool name_ok(const char *s)
 {
     size_t i, n = strlen(s);
@@ -583,12 +600,13 @@ static bool name_ok(const char *s)
     return true;
 }
 
+/** cmp_names shall order two set names as strcmp does. (TE-OBS-L27) */
 static int cmp_names(const void *a, const void *b)
 {
     return strcmp((const char *)a, (const char *)b);
 }
 
-/** List the saved sets of the folder. */
+/** List the saved sets of the folder. (TE-OBS-L28) */
 static void scan_sets(sim_obstacles_t *ob)
 {
     DIR *d = opendir(ob->dir);
@@ -611,7 +629,7 @@ static void scan_sets(sim_obstacles_t *ob)
 }
 
 /** The `obs add` arguments of an obstacle (i >= 0) or of a channel (ci >= 0), in latitude,
-    longitude and heights above mean sea level. */
+    longitude and heights above mean sea level. (TE-OBS-L29) */
 static void def_line(const world_t *w, int i, int ci, char *buf, size_t size)
 {
     const sim_obstacles_t *ob = &w->obs;
@@ -639,6 +657,7 @@ static void def_line(const world_t *w, int i, int ci, char *buf, size_t size)
     }
 }
 
+/** make_dir shall create the obstacle folder when it does not exist. (TE-OBS-L30) */
 static void make_dir(const char *dir)
 {
 #ifdef _WIN32
@@ -648,6 +667,11 @@ static void make_dir(const char *dir)
 #endif
 }
 
+/**
+ * save_set shall write a set file (a comment header, one line per obstacle not in a channel and per channel),
+ * list the sets again and report it in an event, and return false on a bad name or a failed write.
+ * (TE-OBS-L31)
+ */
 static bool save_set(world_t *w, const char *name)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -681,6 +705,10 @@ static bool save_set(world_t *w, const char *name)
     return ok;
 }
 
+/**
+ * load_set shall empty the set and add every line of a set file, # starting a comment, report the obstacles
+ * added and the lines refused, and return false when the file cannot be read or the name is bad. (TE-OBS-L32)
+ */
 static bool load_set(world_t *w, const char *name)
 {
     static char text[OBS_FILE_MAX];
@@ -722,12 +750,17 @@ static bool load_set(world_t *w, const char *name)
 
 /* ---- Commands --------------------------------------------------------------------------------- */
 
+/** sim_obstacles_set_dir shall set the obstacle folder and list its sets. (TE-OBS-L33) */
 void sim_obstacles_set_dir(sim_obstacles_t *o, const char *dir)
 {
     snprintf(o->dir, sizeof(o->dir), "%s", (dir != NULL) ? dir : OBS_DIR_DEFAULT);
     scan_sets(o);
 }
 
+/**
+ * sim_obstacles_init shall start with an empty set, the planner told, the default folder and no closest
+ * obstacle. (TE-OBS-L34)
+ */
 void sim_obstacles_init(sim_obstacles_t *o, const char *dir)
 {
     memset(o, 0, sizeof(*o));
@@ -737,6 +770,7 @@ void sim_obstacles_init(sim_obstacles_t *o, const char *dir)
     sim_obstacles_set_dir(o, dir);
 }
 
+/** list shall report every obstacle and channel in an event. (TE-OBS-L35) */
 static void list(world_t *w)
 {
     const sim_obstacles_t *ob = &w->obs;
@@ -757,6 +791,10 @@ static void list(world_t *w)
     }
 }
 
+/**
+ * sim_obstacles_command shall run the obs commands add, move, del, clear, list, sets, save, load and know,
+ * and return false for a refused or unknown one. (TE-OBS-L36)
+ */
 bool sim_obstacles_command(world_t *w, char **tok, int n)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -835,6 +873,11 @@ bool sim_obstacles_command(world_t *w, char **tok, int n)
 
 /* ---- Upload ----------------------------------------------------------------------------------- */
 
+/**
+ * sim_obstacles_upload shall fill the obstacle list of a route upload with the route's number, every obstacle
+ * (none when the planner is not told) with its heights above the route origin's elevation, leave out with a
+ * warning those the uplink cannot carry, record their order (up_ids) and compute the CRC-32. (TE-OBS-L37)
+ */
 void sim_obstacles_upload(world_t *w, hal_obstacles_t *out, uint32_t id, double elev)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -900,12 +943,13 @@ static const part_t k_parts[] = {
     { "main rotor", true, { 0.0, 0.0, HELI_HUB_Z }, { 1.0, 0.0, 0.0 }, { 0.0, 1.0, 0.0 }, HELI_R_MR },
 };
 
+/** norm3 shall return the length of a 3-vector. (TE-OBS-L38) */
 static double norm3(const double v[AX_N])
 {
     return sqrt(v[AX_X] * v[AX_X] + v[AX_Y] * v[AX_Y] + v[AX_Z] * v[AX_Z]);
 }
 
-/** Largest distance of any point of the helicopter from its reference point, m. */
+/** Largest distance of any point of the helicopter from its reference point, m. (TE-OBS-L39) */
 static double reach(void)
 {
     double r = 0.0;
@@ -918,7 +962,7 @@ static double reach(void)
     return r;
 }
 
-/** Distance from a point (north, east, up) to an obstacle, m (0 inside). */
+/** Distance from a point (north, east, up) to an obstacle, m (0 inside). (TE-OBS-L40) */
 static double prism_dist(const sim_obst_t *o, const double p[AX_N])
 {
     double dn = p[AX_X] - o->n, de = p[AX_Y] - o->e, dh, dz;
@@ -943,7 +987,7 @@ typedef struct {
 
 typedef double (*search_fn_t)(const search_t *s, double t);
 
-/** Smallest value of a convex function on lo .. hi (golden-section search, ends included). */
+/** Smallest value of a convex function on lo .. hi (golden-section search, ends included). (TE-OBS-L41) */
 static double golden(search_fn_t f, const search_t *s, double lo, double hi)
 {
     double a = lo, b = hi;
@@ -968,6 +1012,10 @@ static double golden(search_fn_t f, const search_t *s, double lo, double hi)
     return fmin(fmin(f1, f2), fmin(f(s, lo), f(s, hi)));
 }
 
+/**
+ * on_segment shall return the distance to the obstacle of the point at a fraction of a capsule's axis.
+ * (TE-OBS-L42)
+ */
 static double on_segment(const search_t *s, double t)
 {
     double q[AX_N];
@@ -976,6 +1024,10 @@ static double on_segment(const search_t *s, double t)
     return prism_dist(s->o, q);
 }
 
+/**
+ * on_chord shall return the distance to the obstacle of the point at a fraction along a chord of a disc.
+ * (TE-OBS-L43)
+ */
 static double on_chord(const search_t *s, double t)
 {
     double q[AX_N];
@@ -984,7 +1036,7 @@ static double on_chord(const search_t *s, double t)
     return prism_dist(s->o, q);
 }
 
-/** Closest approach of the chord of a disc at offset a. */
+/** Closest approach of the chord of a disc at offset a. (TE-OBS-L44) */
 static double chord_min(const search_t *s, double a)
 {
     search_t c = *s;
@@ -993,7 +1045,7 @@ static double chord_min(const search_t *s, double a)
     return golden(on_chord, &c, -half, half);
 }
 
-/** Body axes to north, east and up. */
+/** Body axes to north, east and up. (TE-OBS-L45) */
 static void body_to_neu(const heli_t *h, double m[AX_N][AX_N])
 {
     double cf = cos(h->phi), sf = sin(h->phi), ct = cos(h->theta), st = sin(h->theta);
@@ -1009,7 +1061,7 @@ static void body_to_neu(const heli_t *h, double m[AX_N][AX_N])
     m[AX_Z][AX_Z] = -cf * ct;
 }
 
-/** A body vector (or point, from the reference point) in north, east, up. */
+/** A body vector (or point, from the reference point) in north, east, up. (TE-OBS-L46) */
 static void neu(const heli_t *h, const double m[AX_N][AX_N], const double b[AX_N], bool pt, double out[AX_N])
 {
     int i;
@@ -1021,6 +1073,11 @@ static void neu(const heli_t *h, const double m[AX_N][AX_N], const double b[AX_N
     }
 }
 
+/**
+ * sim_obstacles_clearance shall return the smallest clearance of the helicopter's parts to an obstacle (0 or
+ * less in contact) and name that part, skipping the parts that cannot come closer than the best so far.
+ * (TE-OBS-L47)
+ */
 double sim_obstacles_clearance(const world_t *w, const sim_obst_t *o, const char **part)
 {
     const heli_t *h = &w->heli;
@@ -1060,7 +1117,7 @@ double sim_obstacles_clearance(const world_t *w, const sim_obst_t *o, const char
     return best;
 }
 
-/** The aircraft touched an obstacle: COLLISION event, crash. */
+/** The aircraft touched an obstacle: COLLISION event, crash. (TE-OBS-L48) */
 static void collision(world_t *w, const sim_obst_t *o, const char *part)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -1078,7 +1135,7 @@ static void collision(world_t *w, const sim_obst_t *o, const char *part)
     heli_crash(&w->heli, why);
 }
 
-/** One collision check: clearance to every obstacle near enough to be the closest. */
+/** One collision check: clearance to every obstacle near enough to be the closest. (TE-OBS-L49) */
 static void check(world_t *w)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -1121,6 +1178,7 @@ static void check(world_t *w)
 
 /* ---- Scenario checks -------------------------------------------------------------------------- */
 
+/** result shall set a check's result and its text. (TE-OBS-L50) */
 static void result(obs_check_t *c, uint8_t res, const char *fmt, ...)
 {
     va_list ap;
@@ -1130,7 +1188,7 @@ static void result(obs_check_t *c, uint8_t res, const char *fmt, ...)
     va_end(ap);
 }
 
-/** Destination: the landing point that ends the uploaded route. */
+/** Destination: the landing point that ends the uploaded route. (TE-OBS-L51) */
 static bool destination(const world_t *w, double *n, double *e)
 {
     const hal_route_t *r = &w->mis.up;
@@ -1142,6 +1200,11 @@ static bool destination(const world_t *w, double *n, double *e)
     return true;
 }
 
+/**
+ * update_checks shall note when the aircraft has been airborne above OBS_AIRBORNE_M, and when it has landed
+ * after that (on the ground, slower than OBS_STOPPED_MPS) pass no_collision and pass or fail landed <r> by
+ * its distance from the destination. (TE-OBS-L52)
+ */
 static void update_checks(world_t *w)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -1175,6 +1238,10 @@ static void update_checks(world_t *w)
     }
 }
 
+/**
+ * sim_obstacles_check_parse shall read no_collision [pending] or landed <m> [pending] (0 < m <=
+ * OBS_LANDED_R_MAX_M), and return false otherwise. (TE-OBS-L53)
+ */
 bool sim_obstacles_check_parse(char **tok, int n, obs_check_t *c)
 {
     double r = 0.0;
@@ -1198,6 +1265,10 @@ bool sim_obstacles_check_parse(char **tok, int n, obs_check_t *c)
     return true;
 }
 
+/**
+ * sim_obstacles_set_checks shall set the running scenario's checks (at most OBS_CHECKS_MAX), each waiting.
+ * (TE-OBS-L54)
+ */
 void sim_obstacles_set_checks(world_t *w, const obs_check_t *c, uint8_t n)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -1211,6 +1282,10 @@ void sim_obstacles_set_checks(world_t *w, const obs_check_t *c, uint8_t n)
 
 /* ---- Every step ------------------------------------------------------------------------------- */
 
+/**
+ * sim_obstacles_restart shall clear the collision, the crash, the closest obstacle and the airborne flag at a
+ * start, set every check waiting and check at the next step. (TE-OBS-L55)
+ */
 void sim_obstacles_restart(world_t *w)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -1227,6 +1302,10 @@ void sim_obstacles_restart(world_t *w)
     for (k = 0u; k < ob->n_checks; k++) result(&ob->checks[k], OBS_RES_WAIT, "waiting");
 }
 
+/**
+ * sim_obstacles_step shall run the collision check when its period has passed and update the checks, every
+ * simulation step. (TE-OBS-L56)
+ */
 void sim_obstacles_step(world_t *w)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -1238,6 +1317,10 @@ void sim_obstacles_step(world_t *w)
     update_checks(w);
 }
 
+/**
+ * sim_obstacles_crashed shall record a crash and fail every check still waiting, with the crash's reason.
+ * (TE-OBS-L57)
+ */
 void sim_obstacles_crashed(world_t *w)
 {
     sim_obstacles_t *ob = &w->obs;
@@ -1263,6 +1346,7 @@ typedef struct {
     bool full;
 } jout_t;
 
+/** jo shall append formatted text to the JSON buffer and note an overflow. (TE-OBS-L58) */
 static void jo(jout_t *j, const char *fmt, ...)
 {
     va_list ap;
@@ -1278,7 +1362,7 @@ static void jo(jout_t *j, const char *fmt, ...)
     j->n += (size_t)k;
 }
 
-/** A JSON string (quotes and backslashes escaped, control characters dropped). */
+/** A JSON string (quotes and backslashes escaped, control characters dropped). (TE-OBS-L59) */
 static void jo_str(jout_t *j, const char *s)
 {
     jo(j, "\"");
@@ -1294,6 +1378,7 @@ static void jo_str(jout_t *j, const char *s)
     jo(j, "\"");
 }
 
+/** jo_num shall append a number, or null when it is not finite. (TE-OBS-L60) */
 static void jo_num(jout_t *j, double v)
 {
     if (isfinite(v)) {
@@ -1303,6 +1388,10 @@ static void jo_num(jout_t *j, double v)
     }
 }
 
+/**
+ * sim_obstacles_json shall write the obstacles object of the status (ground-station protocol), and a short
+ * object with the overflow when it does not fit. (TE-OBS-L61)
+ */
 size_t sim_obstacles_json(world_t *w, char *out, size_t size)
 {
     sim_obstacles_t *ob = &w->obs;

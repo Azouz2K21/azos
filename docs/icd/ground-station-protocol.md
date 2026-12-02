@@ -135,6 +135,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
   it back). While `enabled` and `connected` are true the ground station does not read the
   gamepad itself, and sends `in` only while the keyboard flies. `kind`: `PS5`, `PS4`, `XBOX`, ...;
   `conn`: `usb` or `bluetooth`; `count`: controllers found; `error`: why there is none.
+- `obstacles`: the obstacles of the simulated world, the collision and the scenario checks; see
+  [Obstacles](#obstacles).
 - `ig`: the image generator link over CIGI 3.3 (`enabled`, `connected`, `addr`, `fps`, `hot`,
   `origin`, ...); fields in `docs/icd/cigi-ig.md`, "Simulator commands and status".
 
@@ -447,8 +449,8 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `sel hdg <deg>` / `sel alt <m>` / `sel spd <m/s>` | Autopilot references |
 | `sel wp <north_m> <east_m>` | Navigation waypoint |
 | `route clear` | Empty the route being entered (the draft) |
-| `route add <north_m> <east_m> <alt_m> <speed_mps> [flyby\|flyover\|hover\|land]` | Append a waypoint to the draft: north and east of the origin, altitude above the origin elevation, ground speed on the leg to it, type (fly-by when omitted). At most 16; the last must be the landing point (`land`) |
-| `route activate` (or `route upload`) | Upload the draft to the three lanes, with a new upload number, the field elevation (`env elev`) as origin elevation and a CRC-32 |
+| `route add <north_m> <east_m> <alt_m> <speed_mps> [flyby\|flyover\|hover\|land]` | Append a waypoint to the draft: north and east of the origin, altitude above the origin elevation, ground speed on the leg to it, type (fly-by when omitted). At most 16; the last must be the landing point (`land`). `alt` may be `gnd`: the ground under the point (terrain, or the origin's elevation), for a landing point picked on the map |
+| `route activate` (or `route upload`) | Upload the draft to the three lanes, with a new upload number, the field elevation (`env elev`) as origin elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
 | `route load <n,e,alt,spd[,type]> ...` | Clear, add every waypoint and upload, in one line |
 | `route engage` | Press the FMS button (same as `btn fms`) |
 | `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
@@ -489,6 +491,7 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `env fuel <kg>` | Fuel on board, 0 to 560 kg (main tank 500, two supply tanks 30 each; the supply tanks take half each, up to 30 kg, the rest goes in the main tank). Applies now and at every later start or reset until changed. The aircraft mass follows the fuel |
 | `at <s> <command>` / `at <s1>..<s2> <command>` / `at clear` | Run a command after a delay, or at a random time in a window (the event log does not show which command) |
 | `start <air\|ground_run\|ground> [n=] [e=] [height=] [hdg=] [speed=] [vs=]` | Start anywhere, trimmed in the present weather. `speed` is airspeed along the heading above 10 m/s, ground speed up to 10 m/s; `vs` is up positive |
+| `obs ...` | Obstacles of the simulated world: add, move, delete, clear, list, save, load, tell the planner or not; see [Obstacles](#obstacles) |
 | `scn run <id>` / `scn stop` / `scn list` | Run a scenario from `scenarios/`; cancel its timed commands; resend the list |
 | `sim reset <ground\|hover\|cruise>` | Restart in a given condition |
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
@@ -605,11 +608,88 @@ caps. Design and the IG's side: [docs/design/google-tiles-budget.md](../design/g
   (`azos.world.googleTilesUsage`, same caps), says so in the World card, and posts that count when
   the endpoint answers again.
 
+## Obstacles
+
+The simulated world holds up to 32 obstacles (`HAL_OBST_MAX`): blocks, vertical cylinders, walls,
+and channels (two walls a gap apart, with an optional roof), each counted part by part. They are
+kept by latitude, longitude and heights above mean sea level, and stay in place when the origin
+moves. Every route upload sends them to the lanes with the route (heights above the route
+origin's elevation; [avionics-buses.md](avionics-buses.md), obstacle list), where the
+flight management's planner flies round, over or through them
+([obstacle-avoidance.md](../design/obstacle-avoidance.md)). The helicopter is checked against
+them: a contact is a crash. Design and requirements: [obstacles.md](../design/obstacles.md).
+
+### Commands
+
+Positions are `n= e=` (m north and east of the origin) or `lat= lon=` (deg); heights are
+`height=` (bottom to top, m; default 60, a channel 100) and `base=` (bottom above the lowest
+ground under it, m; default 0), or `bottom_msl= top_msl=` (m above mean sea level). Lengths in m,
+headings in deg true. A refused command changes nothing and is logged (`Rejected command`).
+
+| Command | Effect |
+|---|---|
+| `obs add block n= e= len= wid= [hdg=] [height=] [base=]` (or `box`) | A box: length along the heading, width across it |
+| `obs add cyl n= e= r= [height=] [base=]` (or `cylinder`) | A vertical cylinder |
+| `obs add wall n1= e1= n2= e2= [thick=] [height=] [base=]` | A wall from point 1 to point 2, `thick` 3 m by default |
+| `obs add channel n1= e1= n2= e2= [gap=] [thick=] [roof=0\|1] [height=] [base=]` | Two walls either side of the centreline from point 1 to point 2, `gap` between them (90 m), `thick` each (5 m); `roof=1` adds a roof 3 m thick over both (a tunnel). The walls and the roof share a group number `g` |
+| `obs move <id>\|g<k> key=value ...` | Change an obstacle or a channel: the keys of its shape, `dn= de=` to shift it; a wall also takes `n= e= len= hdg=` (about its middle), a channel `n= e=` (its middle). A channel's wall or roof number moves the whole channel |
+| `obs del <id>\|g<k>` / `obs clear` | Delete one (a channel's part deletes the channel) / every obstacle |
+| `obs list` | One event per obstacle and channel |
+| `obs know on\|off` | Whether the lanes are told: `off` sends an empty obstacle list with the next upload (the route is flown as drawn). Default `on` |
+| `obs save <name>` / `obs load <name>` / `obs sets` | Save the set as `<name>.obs` in the obstacle folder (`obstacles/`, or `--obstacles DIR`) / replace the set with a saved one / list the saved sets. Names: letters, digits, `-`, `_` |
+
+In a scenario file, `obs` lines run before the start on an emptied set, and
+`check no_collision [pending]` and `check landed <m> [pending]` set the checks reported below.
+
+### `obstacles` in `status`
+
+```json
+"obstacles":{"rev":12,"up_rev":12,"know":true,"max":32,"margin":25.0,
+  "list":[{"id":1,"shape":"block","g":0,"n":610.00,"e":750.00,"lat":45.5941780,"lon":-122.5883722,
+           "hl":90.00,"hw":100.00,"hdg":90.00,"bot":0.00,"top":140.00,"gnd":0.00},
+          {"id":5,"shape":"wall","g":1,"n":47.50,"e":2450.00,"lat":45.5891264,"lon":-122.5665000,
+           "hl":450.00,"hw":2.50,"hdg":90.00,"bot":0.00,"top":150.00,"gnd":0.00}],
+  "ch":[{"g":1,"roof":false,"n1":0.00,"e1":2000.00,"n2":0.00,"e2":2900.00,"gap":90.00,"thick":5.00,
+         "bot":0.00,"top":150.00,"gnd":0.00}],
+  "up_ids":[1,5,6],"sets":["demo_course"],"dir":"obstacles",
+  "closest":412.3,"closest_id":1,"collided":false,"crashed":false,"hit_id":0,"hit":"",
+  "dest":{"n":0.00,"e":3600.00},
+  "checks":[{"kind":"no_collision","r":0.0,"pending":false,"res":"WAIT","text":""},
+            {"kind":"landed","r":30.0,"pending":true,"res":"WAIT","text":""}]}
+```
+
+- `rev`: changes to the set; `up_rev`: the `rev` sent with the last upload (they differ when the
+  obstacles changed after it). `know`: the lanes are told. `max`: obstacles the set holds.
+  `margin`: the planner's lateral margin the ground station draws when the lanes do not report
+  theirs (`mission.fms.plan_cfg.margin_m`).
+- `list[]`: every obstacle. `shape`: `block`, `cyl`, `wall`, `roof` (a channel's). `g`: the
+  channel group, 0 for none. `n`, `e`: centre (m from the origin); `lat`, `lon`: the same, deg.
+  `hl`, `hw`: half length (along `hdg`) and half width, m; a cylinder's radius is `hl`. `hdg`:
+  deg true. `bot`, `top`: bottom and top, m above the origin elevation; `gnd`: the lowest ground
+  under it, same reference (height above the ground = `top - gnd`).
+- `ch[]`: every channel: the ends of its centreline, `gap`, wall `thick`ness, `roof`, heights.
+- `up_ids`: the obstacle numbers in the order of the last upload; the lanes' `mission.fms.prox`
+  (index + 1 in that list) names the obstacle the aircraft is too close to.
+- `sets`: saved sets in `dir`.
+- `closest`: clearance of the closest part of the helicopter to the closest obstacle, m (`null`
+  without obstacles; 0 in contact); `closest_id` that obstacle.
+- `collided`: the aircraft hit an obstacle since the start; `crashed`: it crashed (an obstacle or
+  anything else); `hit_id`, `hit`: which part hit which obstacle.
+- `dest`: the destination of the checks, the last landing waypoint uploaded, or `null`.
+- `checks[]`: the running scenario's checks. `kind`: `no_collision` or `landed` (within `r` m of
+  `dest`). `res`: `WAIT`, `PASS`, `FAIL`. `pending`: the behaviour it checks is not built yet (it
+  does not have to pass). `text`: why it passed or failed.
+
+The crash banner is titled COLLISION when `collided` is true.
+
 ## Signals
 
 Units: SI, angles in degrees, rates in deg/s, engine values in percent or deg C.
 
 Aircraft truth, group `Aircraft (truth)`:
+
+Obstacles (truth), group `Obstacles (truth)`: `obs.closest` m (clearance of the closest obstacle,
+as in `status.obstacles.closest`), `obs.closest_id`, `obs.collision` (0/1).
 
 `sim.pos_n` m, `sim.pos_e` m, `sim.alt` m, `sim.vn` `sim.ve` `sim.vd` m/s, `sim.u` `sim.v` `sim.w`
 m/s, `sim.tas` m/s, `sim.gs` m/s, `sim.phi` `sim.theta` `sim.psi` deg, `sim.p` `sim.q` `sim.r`

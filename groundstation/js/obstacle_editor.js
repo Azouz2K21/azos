@@ -27,9 +27,10 @@ export const OBSED = Object.freeze({
   HANDLE_R_PX: 6,
   PICK_PX: 6, // click tolerance round an obstacle, px
   DRAG_PX: 4,
-  FILL: 'rgba(196, 190, 178, 0.58)',
-  FILL_ROOF: 'rgba(150, 146, 138, 0.42)',
-  EDGE: '#efe9dd',
+  FILL: 'rgba(238, 232, 218, 0.9)', // light concrete, opaque enough to read on the map
+  FILL_ROOF: 'rgba(170, 165, 155, 0.6)',
+  EDGE: '#15191d',
+  MIN_PX: 1.5, // a thin wall is drawn at least 2 x MIN_PX wide
   SEL: '#3ad7f5',
   LABEL: '#ffd27a',
   MARGIN: 'rgba(255, 90, 74, 0.85)',
@@ -628,7 +629,9 @@ export class ObstacleEditor {
         const [x, y] = this._screen(oo.n, oo.e);
         ctx.arc(x, y, Math.max(1.5, (oo.hl + grow) / mpp), 0, 2 * Math.PI);
       } else {
-        ObstacleEditor.corners(oo, grow).forEach((c, i) => {
+        const m = OBSED.MIN_PX * mpp; // thin walls stay visible zoomed out
+        const box = grow > 0 ? oo : { ...oo, hl: Math.max(oo.hl, m), hw: Math.max(oo.hw, m) };
+        ObstacleEditor.corners(box, grow).forEach((c, i) => {
           const [x, y] = this._screen(c.n, c.e);
           if (i) ctx.lineTo(x, y);
           else ctx.moveTo(x, y);

@@ -980,6 +980,10 @@ static void crash(heli_t *h, const char *why)
     }
 }
 
+/**
+ * heli_crash shall crash the model as a ground impact does (frozen, crashed, the reason kept), for a crash
+ * found outside the model such as an obstacle hit. (TE-OBS-L62)
+ */
 void heli_crash(heli_t *h, const char *why)
 {
     crash(h, why);
