@@ -183,4 +183,61 @@ namespace AzosScene
 	 * (8 at least). Returns false after the last ring (the one of MaxM).
 	 */
 	bool SearchPlace(int Index, double StepM, double MaxM, double& NorthM, double& EastM);
+
+	// Obstacles (docs/icd/cigi-ig.md "Obstacles"): one entity each, the shape and sizes in an entity
+	// component of it; the set's revision, the proximity alert and the obstacle hit in a System
+	// component; the mission destination as one more entity
+	constexpr int MaxObstacles = 32;                 // HAL_OBST_MAX
+	constexpr uint16_t ObstacleEntityBase = 1000;    // obstacle slot k is entity 1000 + k
+	constexpr uint16_t DestinationEntity = 1100;
+	constexpr uint16_t ObstacleTypeBase = 200;       // Entity Type = 200 + shape
+	constexpr uint16_t DestinationType = 210;
+	constexpr uint16_t CompObstacleShape = 20;       // Entity class, Instance ID = the obstacle's entity
+	constexpr uint16_t CompObstacleSet = 9;          // System class
+	constexpr uint8_t EntityActive = 1;
+	constexpr uint8_t EntityDestroyed = 2;
+	enum class EObstacleShape : uint8_t
+	{
+		Block,
+		Cylinder,
+		Wall,
+		Roof,
+		Count
+	};
+	constexpr uint32_t ObstacleGrounded = 1u;   // shape Data 4 bit 0: it stands on the ground
+	constexpr uint32_t ObstacleHidden = 2u;     // bit 1: not told to the flight computers
+	constexpr uint32_t SetDestination = 1u;     // set Data 5 bit 0: the destination is marked
+	struct FObstacleShape
+	{
+		EObstacleShape Shape = EObstacleShape::Block;
+		float HalfLengthM = 0.0f; // along the heading (a cylinder: its radius)
+		float HalfWidthM = 0.0f;  // across it (a cylinder: its radius)
+		float HeightM = 0.0f;     // from the bottom (the entity's altitude) to the top
+		bool bGrounded = false;
+		bool bHidden = false;
+		uint16_t Number = 0;      // the number the user sees
+		uint16_t Group = 0;       // its channel (0: none)
+		bool bValid = false;      // sizes finite and positive, shape known
+	};
+	FObstacleShape DecodeObstacleShape(const AzosCigi::FComponent& C);
+	struct FObstacleSet
+	{
+		uint32_t Revision = 0;
+		uint32_t Count = 0;
+		uint16_t Proximity = 0; // the obstacle of the flight computers' proximity alert (0: none)
+		uint16_t Hit = 0;       // the obstacle hit (0: none)
+		bool bDestination = false;
+	};
+	FObstacleSet DecodeObstacleSet(const AzosCigi::FComponent& C);
+	/** The obstacle slot of an entity (0 .. MaxObstacles - 1), or -1. */
+	int ObstacleSlot(uint16_t EntityId);
+
+	/**
+	 * Geometry in an obstacle's own frame, metres: x along its heading, y across, z up from its
+	 * bottom. Inside: the point is in the obstacle grown by Margin. SegmentEntry: the fraction
+	 * (0..1) of the segment A..B where it first enters the grown obstacle, or -1 when it does not;
+	 * 0 when A is inside.
+	 */
+	bool InsideObstacle(const FObstacleShape& S, const double P[3], double Margin);
+	double SegmentEntry(const FObstacleShape& S, const double A[3], const double B[3], double Margin);
 }

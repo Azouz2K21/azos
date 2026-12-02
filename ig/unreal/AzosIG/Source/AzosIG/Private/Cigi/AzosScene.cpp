@@ -225,4 +225,116 @@ namespace AzosScene
 		}
 		return false;
 	}
+
+	FObstacleShape DecodeObstacleShape(const AzosCigi::FComponent& C)
+	{
+		FObstacleShape S;
+		S.HalfLengthM = AzosCigi::FloatFromWord(C.Data[0]);
+		S.HalfWidthM = AzosCigi::FloatFromWord(C.Data[1]);
+		S.HeightM = AzosCigi::FloatFromWord(C.Data[2]);
+		S.bGrounded = (C.Data[3] & ObstacleGrounded) != 0u;
+		S.bHidden = (C.Data[3] & ObstacleHidden) != 0u;
+		S.Number = static_cast<uint16_t>(C.Data[4] & 0xFFFFu);
+		S.Group = static_cast<uint16_t>(C.Data[4] >> 16);
+		S.Shape = C.State < static_cast<uint8_t>(EObstacleShape::Count) ? static_cast<EObstacleShape>(C.State) : EObstacleShape::Block;
+		S.bValid = C.State < static_cast<uint8_t>(EObstacleShape::Count) && std::isfinite(S.HalfLengthM) && std::isfinite(S.HalfWidthM) &&
+			std::isfinite(S.HeightM) && S.HalfLengthM > 0.0f && S.HalfWidthM > 0.0f && S.HeightM > 0.0f;
+		return S;
+	}
+
+	FObstacleSet DecodeObstacleSet(const AzosCigi::FComponent& C)
+	{
+		FObstacleSet S;
+		S.Revision = C.Data[0];
+		S.Count = C.Data[1];
+		S.Proximity = static_cast<uint16_t>(C.Data[2] & 0xFFFFu);
+		S.Hit = static_cast<uint16_t>(C.Data[3] & 0xFFFFu);
+		S.bDestination = (C.Data[4] & SetDestination) != 0u;
+		return S;
+	}
+
+	int ObstacleSlot(uint16_t EntityId)
+	{
+		return (EntityId >= ObstacleEntityBase && EntityId < ObstacleEntityBase + MaxObstacles) ? static_cast<int>(EntityId - ObstacleEntityBase) : -1;
+	}
+
+	namespace
+	{
+		bool IsRound(const FObstacleShape& S) { return S.Shape == EObstacleShape::Cylinder; }
+	}
+
+	bool InsideObstacle(const FObstacleShape& S, const double P[3], double Margin)
+	{
+		if (P[2] < -Margin || P[2] > S.HeightM + Margin)
+		{
+			return false;
+		}
+		if (IsRound(S))
+		{
+			const double R = S.HalfLengthM + Margin;
+			return P[0] * P[0] + P[1] * P[1] <= R * R;
+		}
+		return std::fabs(P[0]) <= S.HalfLengthM + Margin && std::fabs(P[1]) <= S.HalfWidthM + Margin;
+	}
+
+	double SegmentEntry(const FObstacleShape& S, const double A[3], const double B[3], double Margin)
+	{
+		if (InsideObstacle(S, A, Margin))
+		{
+			return 0.0;
+		}
+		const double D[3] = { B[0] - A[0], B[1] - A[1], B[2] - A[2] };
+		double T0 = 0.0;
+		double T1 = 1.0;
+		// the slab of the height, then the box's two slabs or the cylinder's circle
+		auto Slab = [&](double Origin, double Dir, double Lo, double Hi) -> bool
+		{
+			if (std::fabs(Dir) < 1.0e-12)
+			{
+				return Origin >= Lo && Origin <= Hi;
+			}
+			double Ta = (Lo - Origin) / Dir;
+			double Tb = (Hi - Origin) / Dir;
+			if (Ta > Tb)
+			{
+				const double T = Ta;
+				Ta = Tb;
+				Tb = T;
+			}
+			T0 = Ta > T0 ? Ta : T0;
+			T1 = Tb < T1 ? Tb : T1;
+			return T0 <= T1;
+		};
+		if (!Slab(A[2], D[2], -Margin, S.HeightM + Margin))
+		{
+			return -1.0;
+		}
+		if (IsRound(S))
+		{
+			const double R = S.HalfLengthM + Margin;
+			const double Qa = D[0] * D[0] + D[1] * D[1];
+			const double Qb = 2.0 * (A[0] * D[0] + A[1] * D[1]);
+			const double Qc = A[0] * A[0] + A[1] * A[1] - R * R;
+			if (Qa < 1.0e-12)
+			{
+				return Qc <= 0.0 ? T0 : -1.0;
+			}
+			const double Disc = Qb * Qb - 4.0 * Qa * Qc;
+			if (Disc < 0.0)
+			{
+				return -1.0;
+			}
+			const double Sq = std::sqrt(Disc);
+			const double Ta = (-Qb - Sq) / (2.0 * Qa);
+			const double Tb = (-Qb + Sq) / (2.0 * Qa);
+			T0 = Ta > T0 ? Ta : T0;
+			T1 = Tb < T1 ? Tb : T1;
+			return T0 <= T1 ? T0 : -1.0;
+		}
+		if (!Slab(A[0], D[0], -S.HalfLengthM - Margin, S.HalfLengthM + Margin) || !Slab(A[1], D[1], -S.HalfWidthM - Margin, S.HalfWidthM + Margin))
+		{
+			return -1.0;
+		}
+		return T0;
+	}
 }

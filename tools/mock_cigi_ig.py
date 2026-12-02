@@ -60,6 +60,14 @@ LAYOUT = {
 MAT_TERRAIN, MAT_BUILDING = 1, 2          # Material Mask bits and Material Codes
 STATE_SOLID = 32                          # IG state flags, bit 5: contacts reported, start spots checked
 STATE_NO_SCENERY = 64                     # bit 6: the scenery has not loaded where the aircraft is
+STATE_DEST_DRAWN = 16                     # bit 4: the destination marker is drawn
+STATE_OBST_SHIFT = 16                     # bits 16-23: obstacles drawn
+OBST_ENTITY_BASE = 1000                   # obstacle slot k is entity 1000 + k (docs/icd/cigi-ig.md, Obstacles)
+OBST_SLOTS = 32
+DEST_ENTITY = 1100
+COMP_OBST_SHAPE = 20                      # Entity class; Instance ID = the obstacle's entity
+COMP_SYS_OBST = 9                         # System class: the obstacle set
+OBST_SHAPES = ['block', 'cyl', 'wall', 'roof']
 EVENT_STATE, EVENT_SPOT = 1, 2
 SPOT_CHECKING, SPOT_CLEAR, SPOT_MOVE, SPOT_NONE, SPOT_NOT_CHECKED = range(5)
 REQ_FLY_HERE, REQ_FLY_START = 7, 8
@@ -317,6 +325,9 @@ class MockIG:
         self.spot_seen = 0        # checks asked by the simulator
         self.request = (0, 0)     # (serial, code) of the IG state event
         self.state_flags = 0      # more IG state flags (STATE_NO_SCENERY)
+        self.obst = {}            # entity ID: its last Entity Control (obstacles, destination marker)
+        self.obst_shape = {}      # entity ID: its last Obstacle shape component
+        self.obst_set = None      # the last Obstacle set component
         self.contact_t = None     # when the first report of the present contact went out
 
     def poll(self, timeout=0.0):
@@ -344,7 +355,13 @@ class MockIG:
         hots = []
         for name, f in pk:
             if name == 'entity' and f['id'] != 0:
-                continue  # (entities other than the ownship are not the mock's business)
+                if OBST_ENTITY_BASE <= f['id'] < OBST_ENTITY_BASE + OBST_SLOTS or f['id'] == DEST_ENTITY:
+                    if f['state'] == 2:   # Destroyed
+                        self.obst.pop(f['id'], None)
+                        self.obst_shape.pop(f['id'], None)
+                    else:
+                        self.obst[f['id']] = f
+                continue  # (other entities are not the mock's business)
             self.last[name] = f
             if name == 'ig_ctrl':
                 igc = f
@@ -361,8 +378,12 @@ class MockIG:
                     self.part_rates[f['part']] = f
                 else:
                     own_rate = f
+            elif name == 'component' and f['class'] == 0 and f['id'] == COMP_OBST_SHAPE:
+                self.obst_shape[f['instance']] = f
             elif name == 'component':
                 self.components[(f['class'], f['id'])] = f
+                if (f['class'], f['id']) == (13, COMP_SYS_OBST):
+                    self.obst_set = f
                 if (f['class'], f['id']) == (13, 2):
                     self.sim_state = f
                 elif (f['class'], f['id']) == (13, 7):
@@ -410,11 +431,26 @@ class MockIG:
                 break
         return (parts[0][0] if parts else 0), text
 
+    def obstacles_drawn(self):
+        """{obstacle number: (shape, lat, lon, alt, yaw, half length, half width, height)} of the slots the
+        set component counts (a slot beyond the count is no longer used, destroyed or not)."""
+        n = self.obst_set['data'][1] if self.obst_set else 0
+        out = {}
+        for k in range(min(n, OBST_SLOTS)):
+            e, c = self.obst.get(OBST_ENTITY_BASE + k), self.obst_shape.get(OBST_ENTITY_BASE + k)
+            if e and c:
+                out[c['data'][4] & 0xFFFF] = (OBST_SHAPES[c['state']] if c['state'] < 4 else '?', e['lat'], e['lon'], e['alt'],
+                                              e['yaw'], word_float(c['data'][0]), word_float(c['data'][1]),
+                                              word_float(c['data'][2]))
+        return out
+
     def _solid_packets(self):
         """What an IG with solid scenery adds to its message: its state, the start check answer and
         a contact of the hull."""
         view = self.components.get((1, 1), {}).get('state', 1)  # the host's view, shown
-        out = event_packet(EVENT_STATE, STATE_SOLID | self.state_flags | (view << 8), float_word(0.0),
+        drawn = self.obstacles_drawn()
+        out = event_packet(EVENT_STATE, STATE_SOLID | self.state_flags | (view << 8) | (min(len(drawn), 255) << STATE_OBST_SHIFT) |
+                           (STATE_DEST_DRAWN if DEST_ENTITY in self.obst else 0), float_word(0.0),
                            self.request[0] | (self.request[1] << 16))
         st = self.sim_state
         if st is not None:
@@ -780,6 +816,7 @@ class Check:
 
         self.solid_checks(origin)
         self.aids_checks()
+        self.obstacle_checks()
 
         # failure reports
         e0 = len(ws.events)
@@ -1084,6 +1121,106 @@ def _aids_checks(self):
 
 
 Check.aids_checks = _aids_checks
+
+
+def _obstacle_checks(self):
+    """Obstacles and the destination marker reach the IG and stay in step with the simulator's set."""
+    ig, ws = self.ig, self.ws
+
+    def sim_obst():
+        return {o['id']: o for o in (ws.status or {}).get('obstacles', {}).get('list', [])}
+
+    def expect(o):
+        """Where the IG should have an obstacle: north and east of the IG's origin (which can differ
+        from the simulator's geo origin: 'ig origin'), as sim/ig_geo.c puts them (a sphere of the
+        Gaussian radius at the origin, distances and bearings kept)."""
+        org = (ws.status or {}).get('ig', {}).get('origin', {})
+        p1, l1 = math.radians(org.get('lat', 0.0)), math.radians(org.get('lon', 0.0))
+        a, e2 = 6378137.0, 6.69437999014e-3
+        w = 1.0 - e2 * math.sin(p1) ** 2
+        r = math.sqrt(a * (1.0 - e2) / w ** 1.5 * a / math.sqrt(w))
+        d = math.hypot(o['n'], o['e'])
+        if d < 1e-3:
+            return math.degrees(p1), math.degrees(l1)
+        brg, ang = math.atan2(o['e'], o['n']), d / r
+        p2 = math.asin(math.sin(p1) * math.cos(ang) + math.cos(p1) * math.sin(ang) * math.cos(brg))
+        l2 = l1 + math.atan2(math.sin(brg) * math.sin(ang) * math.cos(p1), math.cos(ang) - math.sin(p1) * math.sin(p2))
+        return math.degrees(p2), (math.degrees(l2) + 540.0) % 360.0 - 180.0
+
+    def same():
+        drawn, sim = ig.obstacles_drawn(), sim_obst()
+        if sorted(drawn) != sorted(sim):
+            return False
+        for i, o in sim.items():
+            d, (la, lo) = drawn[i], expect(o)
+            if abs(d[1] - la) > 2e-6 or abs(d[2] - lo) > 2e-6:
+                return False
+        return True
+
+    # the IG reports what it draws in its state (sent by an IG with solid scenery; no contacts or
+    # start checks meanwhile)
+    self.cmd('ig collide off', 0.05)
+    self.cmd('ig spot off', 0.05)
+    ig.solid = True
+
+    self.cmd('obs clear', 0.3)
+    ok0 = self.wait(lambda: ig.obst_set is not None and ig.obst_set['data'][1] == 0 and not ig.obstacles_drawn(), 2.0)
+    self.ok('obstacles: an empty set, nothing drawn', ok0, 'set %s' % (ig.obst_set and ig.obst_set['data'][:2]))
+    self.cmd('obs add block n=150 e=40 len=30 wid=12 hdg=20 height=35', 0.1)
+    self.cmd('obs add cyl n=-120 e=-60 r=9 height=50', 0.1)
+    added = self.wait(lambda: len(ig.obstacles_drawn()) == 2 and same(), 2.0)
+    d = ig.obstacles_drawn()
+    shapes = sorted((v[0], round(v[5], 2), round(v[6], 2), round(v[7], 1)) for v in d.values())
+    self.ok('obstacles: added ones reach the IG (an entity and a shape each, where the simulator has them)',
+            added and shapes == [('block', 15.0, 6.0, 35.0), ('cyl', 9.0, 9.0, 50.0)], 'IG %s' % shapes)
+    first = min(sim_obst()) if sim_obst() else 0
+    before = d.get(first)
+    self.cmd('obs move %d dn=25 len=50' % first, 0.1)
+    moved = self.wait(lambda: same() and ig.obstacles_drawn().get(first) is not None and
+                      abs(ig.obstacles_drawn()[first][5] - 25.0) < 0.01 and ig.obstacles_drawn()[first][1] > before[1], 2.0)
+    self.ok('obstacles: moved and resized in step', moved, 'before %s, after %s' % (before and before[:2], ig.obstacles_drawn().get(first)))
+    self.cmd('obs del %d' % first, 0.1)
+    gone = self.wait(lambda: same() and len(ig.obstacles_drawn()) == 1 and first not in ig.obstacles_drawn(), 2.0)
+    self.ok('obstacles: a deleted one is gone from the IG', gone, 'IG %s' % sorted(ig.obstacles_drawn()))
+    self.cmd('obs load demo_course', 0.5)
+    n_sim = len(sim_obst())
+    loaded = self.wait(lambda: n_sim > 2 and same(), 3.0)
+    self.ok('obstacles: a loaded file (demo_course.obs) reaches the IG whole', loaded,
+            'simulator %d, IG %d' % (n_sim, len(ig.obstacles_drawn())))
+    drawn_seen = self.wait(lambda: ((ws.status or {}).get('ig', {}).get('drawn', {}) or {}).get('obstacles') == n_sim, 2.0)
+    self.ok('obstacles: what the IG draws reaches the status (ig.drawn.obstacles)', drawn_seen,
+            'status %s' % (ws.status or {}).get('ig', {}).get('drawn'))
+    # a late IG: it forgets everything; the simulator sends the whole set again within a second
+    ig.obst.clear()
+    ig.obst_shape.clear()
+    t0 = time.time()
+    self.cmd('ig connect %s:%d' % ig.sock.getsockname(), 0.05)
+    late = self.wait(lambda: same() and len(ig.obstacles_drawn()) == n_sim, 3.0)
+    self.ok('obstacles: an IG that connects late has the whole set within a second', late and time.time() - t0 < 1.5,
+            '%d of %d after %.2f s' % (len(ig.obstacles_drawn()), n_sim, time.time() - t0))
+    # the destination marker: the last waypoint of the uploaded route when it is a landing
+    self.cmd('route load 300,0,60,15 900,-400,60,15,land', 0.5)
+    dest = self.wait(lambda: DEST_ENTITY in ig.obst and ig.obst_set is not None and (ig.obst_set['data'][4] & 1) != 0, 3.0)
+    d = ig.obst.get(DEST_ENTITY)
+    sd = (ws.status or {}).get('obstacles', {}).get('dest')
+    self.ok("destination: a marker entity on the IG's terrain (clamped) where the route lands", dest and d['clamp'] == 1 and sd is not None
+            and self.wait(lambda: ((ws.status or {}).get('ig', {}).get('drawn', {}) or {}).get('dest') is True, 2.0),
+            'entity %s, simulator %s' % (d and (round(d['lat'], 6), round(d['lon'], 6), d['clamp']), sd))
+    self.cmd('route load 300,0,60,15 900,-400,60,15,hover', 0.5)
+    nodest = self.wait(lambda: DEST_ENTITY not in ig.obst and (ig.obst_set['data'][4] & 1) == 0, 3.0)
+    self.ok('destination: gone when the route no longer lands', nodest, 'entity %s' % ig.obst.get(DEST_ENTITY))
+    self.cmd('route clear', 0.1)
+    self.cmd('obs clear', 0.1)
+    cleared = self.wait(lambda: not ig.obstacles_drawn() and not any(OBST_ENTITY_BASE <= i < OBST_ENTITY_BASE + OBST_SLOTS for i in ig.obst), 3.0)
+    self.ok('obstacles: cleared: every entity destroyed', cleared, 'left %s' % sorted(ig.obst))
+    self.cmd('ig collide on', 0.05)
+    self.cmd('ig spot on', 0.05)
+    ig.solid = False
+    self.cmd('sim reset hover', 0.3)
+    self.cmd('sim resume', 0.3)
+
+
+Check.obstacle_checks = _obstacle_checks
 
 
 def serve(ig):

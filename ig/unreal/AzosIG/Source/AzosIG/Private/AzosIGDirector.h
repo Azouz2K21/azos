@@ -141,6 +141,9 @@ private:
 	/** A camera position kept clear of the terrain and the buildings: the line from Pivot to Want
 	 *  (if Pivot is given) and a least height above the ground under it. */
 	FVector GuardCamera(const FVector* Pivot, const FVector& Want, const FVector& Up) const;
+	/** The camera kept out of the obstacles: the line from the pivot (the aircraft) stops where it
+	 *  would enter one; without a pivot, a camera inside one goes over its top. */
+	FVector KeepOutOfObstacles(const FVector* Pivot, const FVector& Want) const;
 	/** The ownship drawn on the ground, never into it (residual height errors while the simulator's
 	 *  ground follows the IG's). */
 	void GuardOwnship();
@@ -221,6 +224,8 @@ private:
 	double FlatGroundMslM() const;
 	/** The crash: sound, jolt, crash screen; closed when the simulator leaves the crash. */
 	void UpdateCrash(double Now);
+	/** The simulator's obstacles and the destination marker, as the host state has them. */
+	void UpdateObstacles(double Now);
 	void PlayImpact();
 	void ApplyJolt(double Now, FVector& Location, FRotator& Rotation) const;
 	void ShowNote(const FString& Text, double Now, double Seconds);
@@ -269,6 +274,14 @@ private:
 	UStaticMeshComponent* FlatGround = nullptr;
 	UPROPERTY()
 	ACesiumGeoreference* Georeference = nullptr;
+	// the simulator's obstacles (index = slot) and the destination marker (AzosObstacles.h)
+	UPROPERTY()
+	TArray<class AAzosObstacle*> Obstacles;
+	UPROPERTY()
+	class AAzosObstacle* DestMarker = nullptr;
+	int32 ObstaclesDrawn = 0;
+	bool bDestDrawn = false;
+	double DestNextGroundCheck = 0.0;
 	/** The ground: Google 3D Tiles or Cesium World Terrain (heights, datum, HOT). */
 	UPROPERTY()
 	ACesium3DTileset* Tileset = nullptr;

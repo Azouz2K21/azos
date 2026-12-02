@@ -1,5 +1,6 @@
 // The image generator's main loop. See AzosIGDirector.h and docs/icd/cigi-ig.md.
 #include "AzosIGDirector.h"
+#include "AzosObstacles.h"
 
 #include "AzosAssets.h"
 #include "AzosAuralPlayer.h"
@@ -103,6 +104,10 @@ namespace
 	constexpr double DatumRetryS = 5.0;
 	constexpr double FlatGroundSizeM = 40000.0;   // flat ground without tiles: 40 km square under the ownship
 	constexpr double EnginePlaneSizeM = 1.0;      // /Engine/BasicShapes/Plane is 1 m square
+	constexpr double ObstacleSetTimeoutS = 2.0;   // the obstacle set component missing this long: no obstacles
+	constexpr double ObstacleGroundEveryS = 5.0;  // the terrain under a grounded obstacle traced again (finer tiles)
+	constexpr double ObstacleGroundRetryS = 0.5;  // and while it has not loaded
+	constexpr double ObstacleMaxBelowM = 300.0;   // never drawn further down than this below its bottom
 	constexpr double HostSilentS = 1.0;
 	// the pilot guidance's overlay page (docs/icd/ground-station-protocol.md "Overlay page")
 	const TCHAR* const GuidePageName = TEXT("overlay");
@@ -1383,6 +1388,7 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 	UpdateStartCheck(Now);
 	UpdateFallbackGround(Now);
 	UpdateCrash(Now);
+	UpdateObstacles(Now);
 	if (FlatGround->IsVisible() && Georeference != nullptr && Ownship != nullptr)
 	{
 		// under the ownship, at the origin's elevation (or the simulator's ground where the terrain is
@@ -1675,7 +1681,8 @@ AzosCigi::FEvent AAzosIGDirector::IgState() const
 	AzosCigi::FEvent E {};
 	E.Id = EventState;
 	E.Data[0] = (Menu.IsOpen() ? StateMenuOpen : 0u) | (bAudio ? StateSoundOn : 0u) | StateMenuAvailable |
-		(IsSolid() ? StateSolid : 0u) | (bFallbackGround ? StateNoScenery : 0u) | (static_cast<uint32>(View) << StateViewShift);
+		(IsSolid() ? StateSolid : 0u) | (bFallbackGround ? StateNoScenery : 0u) | (static_cast<uint32>(View) << StateViewShift) |
+		(bDestDrawn ? StateDestDrawn : 0u) | (static_cast<uint32>(FMath::Clamp(ObstaclesDrawn, 0, 255)) << StateObstShift);
 	E.Data[1] = WordFromFloat(Volume);
 	E.Data[2] = static_cast<uint32>(RequestSerial) | (static_cast<uint32>(RequestCode) << 16);
 	return E;
@@ -1970,8 +1977,43 @@ void AAzosIGDirector::GuardOwnship()
 	}
 }
 
-FVector AAzosIGDirector::GuardCamera(const FVector* Pivot, const FVector& Want, const FVector& Up) const
+FVector AAzosIGDirector::KeepOutOfObstacles(const FVector* Pivot, const FVector& Want) const
 {
+	FVector At = Want;
+	for (const AAzosObstacle* O : Obstacles)
+	{
+		if (!IsValid(O) || O->IsHidden())
+		{
+			continue;
+		}
+		double B[3];
+		O->ToLocal(At, B);
+		if (Pivot != nullptr)
+		{
+			double A[3];
+			O->ToLocal(*Pivot, A);
+			if (AzosScene::InsideObstacle(O->Drawn(), A, 0.0))
+			{
+				continue; // the aircraft is in it (it hit it): the view stays as it is
+			}
+			const double T = AzosScene::SegmentEntry(O->Drawn(), A, B, CameraRadiusM);
+			if (T >= 0.0 && T < 1.0)
+			{
+				At = *Pivot + (At - *Pivot) * T; // where the camera's sphere would touch it
+			}
+		}
+		else if (AzosScene::InsideObstacle(O->Drawn(), B, CameraRadiusM))
+		{
+			B[2] = O->Drawn().HeightM + CameraRadiusM + CameraClearM; // over its top
+			At = O->FromLocal(B);
+		}
+	}
+	return At;
+}
+
+FVector AAzosIGDirector::GuardCamera(const FVector* Pivot, const FVector& WantIn, const FVector& Up) const
+{
+	const FVector Want = KeepOutOfObstacles(Pivot, WantIn);
 	if (Tileset == nullptr || WorldKind != EWorldKind::Cesium)
 	{
 		return Want;
@@ -2344,4 +2386,112 @@ void AAzosIGDirector::GetStatusLines(TArray<FString>& Out) const
 		ContactsReported, CheckSerialSeen, bChecking ? TEXT("checking") : (Spot.Result == AzosScene::ESpotResult::Clear ? TEXT("clear")
 			: (Spot.Result == AzosScene::ESpotResult::Move ? TEXT("moved") : (Spot.Result == AzosScene::ESpotResult::Checking ? TEXT("-") : TEXT("not clear"))))));
 	Out.Add(TEXT("1 cockpit  2 chase  3 orbit  4 tower  5 free  0 host's view | mouse look | wheel zoom | WASD QE fly (Shift fast) | P glance at the panel | C centre | M acknowledge | H hide | Esc menu"));
+}
+
+void AAzosIGDirector::UpdateObstacles(double Now)
+{
+	// the set component comes at 10 Hz: without it (an older simulator, or none) nothing is drawn
+	const bool bLive = Host.bHaveObstSet && Now - Host.ObstSetTime < ObstacleSetTimeoutS && Georeference != nullptr && GetWorld() != nullptr;
+	const int32 Count = bLive ? FMath::Min(static_cast<int32>(Host.ObstSet.Count), AzosScene::MaxObstacles) : 0;
+	if (Obstacles.Num() != AzosScene::MaxObstacles)
+	{
+		Obstacles.SetNum(AzosScene::MaxObstacles);
+	}
+	auto Spawn = [this]() -> AAzosObstacle*
+	{
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		return GetWorld()->SpawnActor<AAzosObstacle>(AAzosObstacle::StaticClass(), FTransform::Identity, P);
+	};
+	ObstaclesDrawn = 0;
+	for (int32 K = 0; K < AzosScene::MaxObstacles; K++)
+	{
+		const FAzosHostState::FObstacleSlot& Slot = Host.Obstacles[K];
+		AAzosObstacle*& A = Obstacles[K];
+		if (K >= Count || !Slot.bActive || !Slot.bHaveShape || !Slot.Shape.bValid)
+		{
+			if (IsValid(A) && !A->IsHidden())
+			{
+				A->SetActorHiddenInGame(true);
+			}
+			continue;
+		}
+		if (!IsValid(A))
+		{
+			A = Spawn();
+			if (A == nullptr)
+			{
+				continue;
+			}
+		}
+		const AzosScene::FObstacleShape& Sh = Slot.Shape;
+		const double BottomEll = Slot.Entity.Alt + Geoid();
+		const bool bChanged = A->IsHidden() || A->Lat != Slot.Entity.Lat || A->Lon != Slot.Entity.Lon ||
+			FMath::Abs(A->BottomEllM - BottomEll) > 0.01 || A->YawDeg != Slot.Entity.Yaw || A->Shape.Shape != Sh.Shape ||
+			A->Shape.HalfLengthM != Sh.HalfLengthM || A->Shape.HalfWidthM != Sh.HalfWidthM || A->Shape.HeightM != Sh.HeightM ||
+			A->Shape.bGrounded != Sh.bGrounded;
+		double Below = bChanged ? 0.0 : A->BelowM;
+		if (bChanged)
+		{
+			A->bGroundFound = false;
+			A->NextGroundCheck = Now;
+		}
+		if (Sh.bGrounded && Now >= A->NextGroundCheck)
+		{
+			// down to the IG's terrain under it, traced again now and then as the tiles get finer
+			double GroundEll = 0.0;
+			if (TraceGround(Slot.Entity.Lat, Slot.Entity.Lon, GroundEll))
+			{
+				Below = FMath::Clamp(BottomEll - GroundEll, 0.0, ObstacleMaxBelowM);
+				A->bGroundFound = true;
+				A->NextGroundCheck = Now + ObstacleGroundEveryS;
+			}
+			else
+			{
+				A->NextGroundCheck = Now + ObstacleGroundRetryS;
+			}
+		}
+		if (bChanged || FMath::Abs(Below - A->BelowM) > 0.05)
+		{
+			A->Set(Slot.Entity.Lat, Slot.Entity.Lon, BottomEll, Slot.Entity.Yaw, Sh, Below);
+			A->SetActorHiddenInGame(false);
+			UE_LOG(LogAzosIG, Verbose, TEXT("Obstacle %u (slot %d): shape %d, %.1f x %.1f m, %.1f m high, %.1f m drawn below its bottom"),
+				static_cast<uint32>(Sh.Number), K, static_cast<int32>(Sh.Shape), 2.0 * Sh.HalfLengthM, 2.0 * Sh.HalfWidthM, Sh.HeightM, Below);
+		}
+		// red while the flight computers' proximity alert names it, or when it was hit
+		A->SetAlert(Sh.Number != 0 && (Host.ObstSet.Proximity == Sh.Number || Host.ObstSet.Hit == Sh.Number));
+		ObstaclesDrawn++;
+	}
+	// the mission destination: a marker on the IG's terrain
+	const bool bDest = bLive && Host.ObstSet.bDestination && Host.bHaveDest;
+	if (!bDest)
+	{
+		if (IsValid(DestMarker) && !DestMarker->IsHidden())
+		{
+			DestMarker->SetActorHiddenInGame(true);
+		}
+		bDestDrawn = false;
+		return;
+	}
+	if (!IsValid(DestMarker))
+	{
+		DestMarker = Spawn();
+		if (DestMarker == nullptr)
+		{
+			return;
+		}
+	}
+	const bool bMoved = DestMarker->IsHidden() || DestMarker->Lat != Host.Dest.Lat || DestMarker->Lon != Host.Dest.Lon;
+	if (bMoved || Now >= DestNextGroundCheck)
+	{
+		double GroundEll = Host.Dest.Alt + Geoid(); // the simulator's ground, until the IG's is traced
+		const bool bTraced = TraceGround(Host.Dest.Lat, Host.Dest.Lon, GroundEll);
+		DestNextGroundCheck = Now + (bTraced ? ObstacleGroundEveryS : ObstacleGroundRetryS);
+		if (bMoved || FMath::Abs(GroundEll - DestMarker->BottomEllM) > 0.05)
+		{
+			DestMarker->SetMarker(Host.Dest.Lat, Host.Dest.Lon, GroundEll);
+			DestMarker->SetActorHiddenInGame(false);
+		}
+	}
+	bDestDrawn = true;
 }

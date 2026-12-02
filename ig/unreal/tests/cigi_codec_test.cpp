@@ -490,6 +490,64 @@ static void PilotAids()
 	CHECK(R.Next(P) == EStatus::End);
 }
 
+static void Obstacles()
+{
+	using namespace AzosScene;
+	const std::vector<uint8_t> M = Cat({ PART(g_ig_ctrl), PART(g_comp_obst_shape), PART(g_comp_obst_set) });
+	FReader R;
+	FPacket P;
+	CHECK(R.Begin(M.data(), M.size(), IdIgCtrl) == EStatus::Ok);
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdIgCtrl);
+
+	// a block of obstacle entity 1000: 20 x 10 m, 25 m high, on the ground, obstacle 1
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 0 && P.Component.Id == CompObstacleShape);
+	CHECK(ObstacleSlot(P.Component.Instance) == 0 && ObstacleSlot(999) == -1 && ObstacleSlot(1031) == 31 && ObstacleSlot(1032) == -1);
+	const FObstacleShape S = DecodeObstacleShape(P.Component);
+	CHECK(S.bValid && S.Shape == EObstacleShape::Block && S.bGrounded && !S.bHidden && S.Number == 1 && S.Group == 0);
+	NEAR(S.HalfLengthM, 10.0, 0.0);
+	NEAR(S.HalfWidthM, 5.0, 0.0);
+	NEAR(S.HeightM, 25.0, 0.0);
+	// the set: revision 7, 2 obstacles, the proximity alert on obstacle 2, none hit, a destination
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 13 && P.Component.Id == CompObstacleSet);
+	const FObstacleSet T = DecodeObstacleSet(P.Component);
+	CHECK(T.Revision == 7u && T.Count == 2u && T.Proximity == 2 && T.Hit == 0 && T.bDestination);
+	CHECK(R.Next(P) == EStatus::End);
+	// shapes and sizes that are no obstacle: not drawn
+	AzosCigi::FComponent C = {};
+	C.State = 4;
+	C.Data[0] = C.Data[1] = C.Data[2] = 0x3F800000u; // 1 m
+	CHECK(!DecodeObstacleShape(C).bValid);
+	C.State = 1;
+	CHECK(DecodeObstacleShape(C).bValid && DecodeObstacleShape(C).Shape == EObstacleShape::Cylinder);
+	C.Data[2] = 0x7FC00000u; // NaN
+	CHECK(!DecodeObstacleShape(C).bValid);
+
+	// geometry: a box 20 x 10 x 25 m and a cylinder of 8 m radius, 40 m high
+	const double In[3] = { 9.0, -4.0, 24.0 }, Out[3] = { 11.0, 0.0, 10.0 }, Over[3] = { 0.0, 0.0, 26.0 };
+	CHECK(InsideObstacle(S, In, 0.0) && !InsideObstacle(S, Out, 0.0) && InsideObstacle(S, Out, 1.5) && !InsideObstacle(S, Over, 0.5));
+	FObstacleShape Cyl = S;
+	Cyl.Shape = EObstacleShape::Cylinder;
+	Cyl.HalfLengthM = Cyl.HalfWidthM = 8.0f;
+	Cyl.HeightM = 40.0f;
+	const double Corner[3] = { 7.0, 7.0, 5.0 }; // in the box of the circle, not in the circle
+	CHECK(!InsideObstacle(Cyl, Corner, 0.0) && InsideObstacle(Cyl, Corner, 2.0));
+	// a camera 40 m behind the pivot, through the box: enters at x = 10 (+0.5 m margin)
+	const double A[3] = { -30.0, 0.0, 10.0 }, B[3] = { 30.0, 0.0, 10.0 };
+	NEAR(SegmentEntry(S, A, B, 0.5), (-10.5 - -30.0) / 60.0, 1e-12);
+	NEAR(SegmentEntry(S, B, A, 0.5), (30.0 - 10.5) / 60.0, 1e-12);
+	const double High[3] = { -30.0, 0.0, 30.0 }, High2[3] = { 30.0, 0.0, 30.0 };
+	CHECK(SegmentEntry(S, High, High2, 0.5) < 0.0); // over the top
+	NEAR(SegmentEntry(S, In, B, 0.5), 0.0, 0.0);      // starts inside
+	// the cylinder: from 20 m out along x, enters at 8 + 0.5 m
+	const double Ca[3] = { 20.0, 0.0, 10.0 }, Cb[3] = { -20.0, 0.0, 10.0 };
+	NEAR(SegmentEntry(Cyl, Ca, Cb, 0.5), (20.0 - 8.5) / 40.0, 1e-12);
+	const double Cc[3] = { 20.0, 9.0, 10.0 }, Cd[3] = { -20.0, 9.0, 10.0 };
+	CHECK(SegmentEntry(Cyl, Cc, Cd, 0.5) < 0.0); // passes beside it
+	// a vertical segment down onto the roof
+	const double Va[3] = { 0.0, 0.0, 60.0 }, Vb[3] = { 0.0, 0.0, 0.0 };
+	NEAR(SegmentEntry(S, Va, Vb, 0.0), (60.0 - 25.0) / 60.0, 1e-12);
+}
+
 int main()
 {
 	DecodeHostMessage();
@@ -499,6 +557,7 @@ int main()
 	Malformed();
 	SolidScenery();
 	PilotAids();
+	Obstacles();
 	std::printf("IG CIGI codec: %d checks, %d failed\n", GChecks, GFailures);
 	return GFailures == 0 ? 0 : 1;
 }

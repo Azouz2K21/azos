@@ -678,11 +678,13 @@ static void set_state(void)
 typedef struct {
     int n_parts, n_comp, n_rates, n_hot, n_weather;
     cigi_ig_ctrl_t igc;
-    cigi_entity_ctrl_t ent;
+    cigi_entity_ctrl_t ent;          /* the ownship */
+    cigi_entity_ctrl_t other[40];    /* the other entities: obstacles, the destination marker */
+    int n_other;
     cigi_rate_ctrl_t rate_own;
     cigi_artpart_ctrl_t part[32];
     cigi_rate_ctrl_t rate_part[4];
-    cigi_component_ctrl_t comp[16];
+    cigi_component_ctrl_t comp[64];
     cigi_hot_req_t hot[16];
     cigi_celestial_ctrl_t cel;
     bool has_cel, has_view_def, has_view_ctrl;
@@ -703,7 +705,11 @@ static void decode_frame(const uint8_t *buf, size_t len, frame_t *f)
             f->igc = p.u.ig_ctrl;
             break;
         case CIGI_ID_ENTITY_CTRL:
-            f->ent = p.u.entity;
+            if (p.u.entity.entity_id == IG_OWNSHIP_ID) {
+                f->ent = p.u.entity;
+            } else if (f->n_other < 40) {
+                f->other[f->n_other++] = p.u.entity;
+            }
             break;
         case CIGI_ID_RATE_CTRL:
             if (p.u.rate.apply_to_part) {
@@ -717,7 +723,7 @@ static void decode_frame(const uint8_t *buf, size_t len, frame_t *f)
             f->n_parts++;
             break;
         case CIGI_ID_COMPONENT_CTRL:
-            if (f->n_comp < 16) f->comp[f->n_comp] = p.u.component;
+            if (f->n_comp < 64) f->comp[f->n_comp] = p.u.component;
             f->n_comp++;
             break;
         case CIGI_ID_HOT_REQ:
@@ -749,7 +755,7 @@ static void decode_frame(const uint8_t *buf, size_t len, frame_t *f)
 static const cigi_component_ctrl_t *find_comp(const frame_t *f, unsigned cls, unsigned id)
 {
     int i;
-    for (i = 0; i < f->n_comp && i < 16; i++) {
+    for (i = 0; i < f->n_comp && i < 64; i++) {
         if (f->comp[i].component_class == cls && f->comp[i].component_id == id) return &f->comp[i];
     }
     return NULL;
@@ -2409,6 +2415,162 @@ static const char *next_cmd(ig_host_t *ig)
 
 /** Pilot aids: the engine switch positions and the engaged autopilot modes go to the IG; the menu's
     engine, autopilot, help and advice requests become the simulator's own commands. */
+/** The entity of frame f with this ID, or NULL. */
+static const cigi_entity_ctrl_t *find_entity(const frame_t *f, uint32_t id)
+{
+    int i;
+    for (i = 0; i < f->n_other; i++) {
+        if (f->other[i].entity_id == id) return &f->other[i];
+    }
+    return NULL;
+}
+
+/** The obstacle shape component of an obstacle entity in frame f, or NULL. */
+static const cigi_component_ctrl_t *find_shape(const frame_t *f, uint32_t entity)
+{
+    int i;
+    for (i = 0; i < f->n_comp && i < 64; i++) {
+        if (f->comp[i].component_class == CIGI_CLASS_ENTITY && f->comp[i].component_id == IG_COMP_OBST_SHAPE &&
+            f->comp[i].instance_id == entity) {
+            return &f->comp[i];
+        }
+    }
+    return NULL;
+}
+
+/** What the IG has of the obstacles after some frames: entity and shape per slot (id 0: none). */
+typedef struct {
+    cigi_entity_ctrl_t ent[IG_OBST_SLOTS];
+    cigi_component_ctrl_t shape[IG_OBST_SLOTS];
+    cigi_component_ctrl_t set;
+    uint32_t frames_to_all;   /* frames until every used slot had been sent since the start */
+} ig_obst_view_t;
+
+static void run_frames(ig_host_t *ig, frame_t *f, double *t, uint32_t frames, ig_obst_view_t *v)
+{
+    uint8_t buf[IG_MSG_MAX_BYTES];
+    uint32_t i, k;
+    for (i = 0; i < frames; i++) {
+        size_t n = ig_host_build_frame(ig, &W, *t, buf, sizeof(buf));
+        *t += 1.0 / 60.0;
+        UT_ASSERT(!ig->frame_overflow);
+        UT_ASSERT(n <= IG_MSG_MAX_BYTES);
+        decode_frame(buf, n, f);
+        for (k = 0; k < IG_OBST_SLOTS; k++) {
+            uint32_t id = (k < (uint32_t)HAL_OBST_MAX) ? IG_OBST_ENTITY_BASE + k : IG_DEST_ENTITY_ID;
+            const cigi_entity_ctrl_t *e = find_entity(f, id);
+            const cigi_component_ctrl_t *c = find_shape(f, id);
+            if (e != NULL) v->ent[k] = *e;
+            if (c != NULL) v->shape[k] = *c;
+        }
+        if (find_comp(f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_OBST) != NULL) v->set = *find_comp(f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_OBST);
+    }
+}
+
+/** Obstacles and the destination marker to the IG (docs/icd/cigi-ig.md, "Obstacles"). */
+static void t_obstacles(void)
+{
+    static ig_host_t ig;
+    static frame_t f;
+    static ig_obst_view_t v;
+    double t = 0.0, lat, lon;
+    uint32_t k;
+    const sim_obst_t *o;
+
+    world_init(&W, "");
+    ig_host_init(&ig);
+    ig.enabled = true;
+    UT_ASSERT(ig_host_command(&ig, &W, "ig origin 47.4638 -122.308 37.5"));
+    UT_ASSERT(sim_command(&W, "obs clear"));
+    UT_ASSERT(sim_command(&W, "obs add block n=100 e=50 len=20 wid=10 hdg=30 height=25"));
+    UT_ASSERT(sim_command(&W, "obs add cyl n=-200 e=0 r=8 height=40 base=12"));
+    UT_EQ(W.obs.n, 2u);
+    memset(&v, 0, sizeof(v));
+    /* a new set: every slot at once, as the frames have room (within 6 frames, one of them with the
+       set component), never an overflow */
+    run_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    o = &W.obs.o[0];
+    UT_EQ(v.ent[0].entity_id, IG_OBST_ENTITY_BASE);
+    UT_EQ(v.ent[0].state, CIGI_ENTITY_ACTIVE);
+    UT_EQ(v.ent[0].entity_type, IG_OBST_TYPE_BASE + (uint32_t)OBS_SHAPE_BLOCK);
+    UT_ASSERT(!v.ent[0].collision);
+    ig_geo_to_geo(&ig.origin, o->n, o->e, &lat, &lon);
+    UT_NEAR(v.ent[0].lat, lat, 1e-9);
+    UT_NEAR(v.ent[0].lon, lon, 1e-9);
+    UT_NEAR(v.ent[0].alt, ig.origin.elev + o->bottom, 1e-6);
+    UT_NEAR(v.ent[0].yaw, 30.0 + ig_geo_grid_convergence(&ig.origin, o->n, o->e), 1e-3);
+    /* its shape: the golden bytes (a block 20 x 10 m, 25 m high, on the ground, obstacle 1) */
+    UT_EQ(o->id, 1u);
+    UT_ASSERT(same_component(&v.shape[0], g_comp_obst_shape, sizeof(g_comp_obst_shape)));
+    /* the cylinder, raised 12 m: not on the ground */
+    UT_EQ(v.ent[1].entity_type, IG_OBST_TYPE_BASE + (uint32_t)OBS_SHAPE_CYL);
+    UT_EQ(v.shape[1].component_state, (uint32_t)OBS_SHAPE_CYL);
+    UT_EQ(v.shape[1].data[IG_WORD_D] & IG_OBST_FLAG_GROUNDED, 0u);
+    UT_NEAR(cigi_float_from_word(v.shape[1].data[IG_WORD_A]), 8.0, 1e-6);
+    UT_NEAR(cigi_float_from_word(v.shape[1].data[IG_WORD_C]), 40.0, 1e-4);
+    for (k = 2; k < IG_OBST_SLOTS; k++) {
+        UT_EQ(v.ent[k].entity_id, 0u); /* never used: never sent */
+    }
+    /* the set component: 10 Hz in the scene phase, revision and count */
+    UT_EQ(v.set.component_state, 1u);
+    UT_EQ(v.set.data[IG_WORD_A], W.obs.rev);
+    UT_EQ(v.set.data[IG_WORD_B], 2u);
+    UT_EQ(v.set.data[IG_WORD_E], 0u);
+    /* moved: sent again at once */
+    UT_ASSERT(sim_command(&W, "obs move 1 dn=30"));
+    memset(&v, 0, sizeof(v));
+    run_frames(&ig, &f, &t, 3u, &v);
+    ig_geo_to_geo(&ig.origin, W.obs.o[0].n, W.obs.o[0].e, &lat, &lon);
+    UT_NEAR(v.ent[0].lat, lat, 1e-9);
+    /* deleted: the set shrinks, the slot no longer used is destroyed IG_OBST_GONE_SENDS times */
+    UT_ASSERT(sim_command(&W, "obs del 1"));
+    UT_EQ(W.obs.n, 1u);
+    memset(&v, 0, sizeof(v));
+    run_frames(&ig, &f, &t, 3u, &v);
+    UT_EQ(v.ent[0].entity_type, IG_OBST_TYPE_BASE + (uint32_t)OBS_SHAPE_CYL);
+    UT_EQ(v.ent[1].state, CIGI_ENTITY_DESTROYED);
+    UT_EQ(ig.obst_gone[1], IG_OBST_GONE_SENDS - 1u);
+    for (k = 0; k < 3u * IG_OBST_SLOTS; k++) {
+        run_frames(&ig, &f, &t, 1u, &v);
+    }
+    UT_EQ(ig.obst_gone[1], 0u);
+    memset(&v, 0, sizeof(v));
+    run_frames(&ig, &f, &t, 2u * IG_OBST_SLOTS, &v);
+    UT_EQ(v.ent[1].entity_id, 0u); /* left alone */
+    UT_EQ(v.ent[0].state, CIGI_ENTITY_ACTIVE); /* the steady pass repeats the rest */
+    /* the destination: the last waypoint of the uploaded route, a landing, on the IG's terrain */
+    W.mis.uploaded = true;
+    W.mis.loc.n = 2u;
+    W.mis.loc.wpt[1].n = 1500.0;
+    W.mis.loc.wpt[1].e = -700.0;
+    W.mis.loc.wpt[1].type = (uint8_t)HAL_WPT_LAND;
+    memset(&v, 0, sizeof(v));
+    run_frames(&ig, &f, &t, 6u, &v);
+    k = HAL_OBST_MAX;
+    UT_EQ(v.ent[k].entity_id, IG_DEST_ENTITY_ID);
+    UT_EQ(v.ent[k].entity_type, IG_DEST_TYPE);
+    UT_EQ(v.ent[k].clamp, CIGI_CLAMP_NON_CONFORMAL);
+    ig_geo_to_geo(&ig.origin, 1500.0, -700.0, &lat, &lon);
+    UT_NEAR(v.ent[k].lat, lat, 1e-9);
+    UT_NEAR(v.ent[k].lon, lon, 1e-9);
+    UT_EQ(v.set.data[IG_WORD_E], IG_SET_FLAG_DEST);
+    W.mis.uploaded = false;
+    memset(&v, 0, sizeof(v));
+    run_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_EQ(v.ent[k].state, CIGI_ENTITY_DESTROYED);
+    UT_EQ(v.set.data[IG_WORD_E], 0u);
+    /* the proximity alert: the planner's obstacle index + 1 names an obstacle of the uploaded list */
+    for (k = 0; k < HAL_LANES; k++) {
+        W.lane[k].tlm_ok = true;
+        W.lane[k].run = LP_RUNNING;
+        W.lane[k].tlm.fcs.fms.prox = 1u;
+    }
+    W.obs.n_up = 1u;
+    W.obs.up_id[0] = W.obs.o[0].id;
+    run_frames(&ig, &f, &t, 6u, &v);
+    UT_EQ(v.set.data[IG_WORD_C], (uint32_t)W.obs.o[0].id);
+}
+
 static void t_pilot_aids(void)
 {
     static ig_host_t ig;
@@ -2597,6 +2759,7 @@ void suite_cigi(void)
         { "start check: paused until the IG has checked the spot, moved when blocked", t_start_check },
         { "crash screen: the reason to the IG, its choices back", t_crash_screen },
         { "pilot aids: engine switches and autopilot modes to the IG, the menu's requests back", t_pilot_aids },
+        { "obstacles: an entity and a shape per obstacle, kept in step; the destination marker; the proximity alert", t_obstacles },
     };
     (void)ut_run("Image generator link (CIGI 3.3)", cases, UT_COUNT(cases));
 }
