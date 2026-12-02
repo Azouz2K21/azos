@@ -8,10 +8,11 @@ layouts here match the encoders and decoders in `hal/drivers/` and `apps/fcs/src
 (`sim/devices/`, `sim/mce.c`) use the same catalogue and the same encoders, so the SITL HAL
 decodes real frames.
 
-Requirements: HLR-HAL-020 to HLR-HAL-039, HLR-HAL-060 to HLR-HAL-069 and HLR-FCS-210 to
-HLR-FCS-214 in `docs/do178c/SRS-HLR.md`. Tests: `tests/unit/test_buses.c` (protocol vectors and
+Requirements: HLR-HAL-020 to HLR-HAL-039, HLR-HAL-060 to HLR-HAL-069, HLR-HAL-100 and HLR-HAL-101
+and HLR-FCS-210 to HLR-FCS-214 in `docs/do178c/SRS-HLR.md`. Tests: `tests/unit/test_buses.c` (protocol vectors and
 the bus-load analysis), `tests/unit/test_act.c` (MCE protocol), `tests/unit/test_obstacles.c`
-(obstacle list), `tests/unit/test_fcs.c` (CCDL layout and checks, fault log) and
+(obstacle list), `tests/unit/test_fcs.c` (CCDL layout and checks, fault log),
+`tests/unit/test_vision.c` (vision report layout and checks) and
 `tests/scenarios/test_bus_faults.c` (fault injection in the loop).
 
 ## 1. Architecture
@@ -885,7 +886,79 @@ backup mode, and bit 11, backup available (the unit is heard, reports no fault a
 claim the actuator from a lane that drives it). `hal_mce_status_t.disc` carries them as
 `HAL_MCE_DISC_BACKUP` and `HAL_MCE_DISC_BK_LINK`.
 
-## 12. Open items
+## 12. Vision computer link (HLR-HAL-100, HLR-HAL-101)
+
+The vision computer (`apps/vision`, its own processor module, DAL C) sends the sensed-obstacle
+report to each lane on a point-to-point RS-422 line of its own: 1 Mbit/s, 8N1, one transmitter
+per lane, nothing sent back. Each report is one HDLC frame as on the CCDL (section 4): address
+`0xB0` (`HAL_VIS_LINK_ADDR`), control `0x03`, channel `0` (`HAL_VIS_LINK_CH`), the report as the
+information field, CRC-32 FCS. The report is sent every major frame (40 Hz), whether or not a
+new picture has been worked, so a silent line means a failed unit or line.
+
+### Report, layout version 1
+
+Serialised byte by byte by `vis_icd_encode` and read back by `vis_icd_decode`
+(`hal/drivers/vis_icd.c`): integers little-endian, floats as their IEEE-754 single bit pattern,
+little-endian. 17 bytes of header, 28 bytes per obstacle (0 to 8), 4 bytes of CRC: 21 to 245
+bytes (`HAL_VIS_RPT_MAX_BYTES`).
+
+| Offset | Bytes | Field | Content |
+|---|---|---|---|
+| 0 | 1 | version | `HAL_VIS_RPT_VERSION` (1) |
+| 1 | 4 | count | Message counter: +1 every report (wraps) |
+| 5 | 4 | seq | Frame counter of the picture pair the obstacle list comes from (0: none yet) |
+| 9 | 4 | t_ms | Exposure of that pair on the vision computer's clock, ms (wraps) |
+| 13 | 2 | age_ms | Time from the exposure to this report, ms (65535: unknown or longer) |
+| 15 | 1 | status | Bits below |
+| 16 | 1 | n | Obstacles that follow, 0 to 8 |
+| 17 + 28 i | 1 | id | Identity, kept while the obstacle is tracked (1 to 255) |
+| +1 | 1 | conf | Confidence, percent (0 to 100): mean evidence of its map cells |
+| +2 | 1 | flags | bit 0 OPEN: its top was not seen (it is at least the value given); bit 1 NEW: first report |
+| +3 | 1 | age | Pictures in a row it has kept its identity (saturates at 255) |
+| +4 | 4 | lat | Centre latitude, WGS-84, signed code of 180 / 2^31 deg (as `hal_geo_t`) |
+| +8 | 4 | lon | Centre longitude, the same |
+| +12 | 4 | half_len | Half length along the heading, m (above 0, at most 1500) |
+| +16 | 4 | half_wid | Half width across it, m (the same) |
+| +20 | 4 | hdg_deg | Heading of the length axis from true north, deg, 0 to below 180 |
+| +24 | 4 | top | Top above mean sea level, m (-1000 to 10000) |
+| 17 + 28 n | 4 | crc | CRC-32 (as the FCS) over every byte before it |
+
+Status bits (set: healthy): bit 0 CAM_L, bit 1 CAM_R (pictures coming, not frozen, with
+contrast, held over 2 bad or 3 good pictures), bit 2 ALIGN (the rows of the pair agree with the
+calibration), bit 3 NAV (attitude, position and height known; the two sources agree), bit 4 PACE
+(the list is from a picture at most 400 ms old and the sensing partition is alive), bit 5 VALID
+(bits 0 to 4 all set: the list may be used), bit 6 MORE (more obstacles were found than are sent;
+the nearest are sent). Obstacles are reported only after 3 pictures with the same identity and
+when their near side is within 400 m (`VIS_RPT_RANGE_MAX_M`).
+
+Verified vector (one obstacle): count 7, seq 42, t_ms 123456, age_ms 150, status 0x3F; id 3,
+conf 80, flags NEW, age 5, lat 543826234, lon -1463095705, 12.5 x 4.0 m half, heading 90 deg,
+top 95.5 m:
+
+```
+01 07 00 00 00 2A 00 00 00 40 E2 01 00 96 00 3F
+01 03 50 02 05 3A 21 6A 20 67 EE CA A8 00 00 48
+41 00 00 80 40 00 00 B4 42 00 00 BF 42 58 24 50
+CC
+```
+
+### Receive checks (HLR-HAL-101)
+
+`vis_icd_decode` refuses a report, clears the output and says why (`vis_icd_result_t`) when:
+it is shorter than a header or not the length its count gives (`E_LENGTH`); the count is above 8
+(`E_COUNT`); the CRC does not match (`E_CRC`); the version is not 1 (`E_VERSION`); or an obstacle
+(its index is given) has identity 0 or the identity of an earlier one (`E_ID`), a latitude beyond
+the poles (`E_POS`), a half size not finite, not above 0 or above 1500 m (`E_SIZE`), a heading not
+in 0 to below 180 (`E_HDG`), a top outside -1000 to 10000 m (`E_TOP`), or a confidence above 100 or
+an unknown flag (`E_CONF`). The lanes' own checks of an accepted report (fresh, counter advancing,
+plausible place, seen long enough, agreement between lanes) are theirs (PR 3).
+
+### Load
+
+At 40 Hz the longest report is 245 bytes plus 8 bytes of frame and at most a few stuffed bytes:
+about 10.4 kB/s, 10 % of the line.
+
+## 13. Open items
 
 - **I2C during fault-log bursts.** Each NVM write is followed by a read-back of the 1 KiB
   pages it touched. One fault-log record (record and header pages) costs about 20 kbit; a burst
