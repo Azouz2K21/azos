@@ -392,6 +392,24 @@ export const FAULT_CATALOGUES = Object.freeze({
       0x015A: { name: 'AZOS_FLT_CBIT_INJECT_PARAM', sev: 'ADVISORY', text: 'azos_cbit_cpu_inject called for a processor check that does not exist. Detail: check number.', detail: '', alert: '', maint: '' },
     }),
   }),
+  vision: Object.freeze({
+    space: 'Fault log of the vision computer\'s AZOS instance (its own unit, not a lane): codes 1-31, written to the AZOS fault log as 0x2000 + code (application range); one bit each in the application\'s record of the faults detected and not yet gone (vis_app.h)',
+    codes: Object.freeze({
+      1: { name: 'VIS_FLT_CALIB', sev: 'CAUTION', text: 'Camera calibration not read or not accepted', detail: '0: the left camera\'s calibration memory failed its check; 1: the right one\'s; 2: the calibrations were read but do not give a rectification (vis_rect_init)', alert: 'none: the report never has the alignment bit, so the lanes take the vision computer as failed (VISION FAIL)', maint: 'VIS CALIBRATION' },
+      2: { name: 'VIS_FLT_CAM_LOST', sev: 'CAUTION', text: 'Camera sends no picture', detail: 'Camera: 0 left, 1 right', alert: 'none: the report\'s camera bit is clear (VISION FAIL in the lanes)', maint: 'VIS CAMERA LOST' },
+      3: { name: 'VIS_FLT_CAM_FROZEN', sev: 'CAUTION', text: 'Camera picture frozen', detail: 'Camera: 0 left, 1 right', alert: 'none: the report\'s camera bit is clear (VISION FAIL in the lanes)', maint: 'VIS CAMERA FROZEN' },
+      4: { name: 'VIS_FLT_CAM_FLAT', sev: 'CAUTION', text: 'Camera picture without contrast', detail: 'Camera: 0 left, 1 right', alert: 'none: the report\'s camera bit is clear (VISION FAIL in the lanes)', maint: 'VIS CAMERA NO CONTRAST' },
+      5: { name: 'VIS_FLT_CAM_PAIR', sev: 'CAUTION', text: 'Pictures of the two cameras are not of one exposure', detail: 'Frame counter of the right picture less that of the left one', alert: '', maint: 'VIS CAMERA PAIR' },
+      6: { name: 'VIS_FLT_ALIGN', sev: 'CAUTION', text: 'Camera pair out of alignment', detail: 'Patches matched best in another row * 256 + patches tested', alert: 'none: the report\'s alignment bit is clear (VISION FAIL in the lanes)', maint: 'VIS CAMERA ALIGNMENT' },
+      7: { name: 'VIS_FLT_NAV_SOURCE', sev: 'ADVISORY', text: 'Navigation source without attitude, position or height', detail: 'Source: 0 installation 1, 1 installation 2', alert: '', maint: 'VIS NAV SOURCE' },
+      8: { name: 'VIS_FLT_NAV_DISAGREE', sev: 'CAUTION', text: 'Navigation sources disagree', detail: 'vis_nav_why_t: 2 roll or pitch, 3 heading, 4 position, 5 height', alert: 'none: the report\'s navigation bit is clear (VISION FAIL in the lanes)', maint: 'VIS NAV DISAGREE' },
+      9: { name: 'VIS_FLT_NAV_LOST', sev: 'CAUTION', text: 'No navigation for a picture\'s exposure', detail: 'vis_nav_why_t: 1 no source usable, 2 to 5 the sources disagree, 6 no reading brackets the exposure', alert: 'none: the report\'s navigation bit is clear (VISION FAIL in the lanes)', maint: 'VIS NAV LOST' },
+      10: { name: 'VIS_FLT_PORT', sev: 'CAUTION', text: 'Partition port service failed', detail: 'azos_status_t of the service', alert: '', maint: 'VIS PORT' },
+      11: { name: 'VIS_FLT_PACE', sev: 'CAUTION', text: 'Obstacle list not recent', detail: 'Age of the obstacle list, ms (saturated at 65535; 65535 also when there is none)', alert: 'none: the report\'s pace bit is clear (VISION FAIL in the lanes)', maint: 'VIS PACE' },
+      12: { name: 'VIS_FLT_LINK', sev: 'CAUTION', text: 'Link to a lane did not take the report', detail: 'Lane: 0 A, 1 B, 2 C', alert: 'none: the lane sees no new report (VISION FAIL in that lane)', maint: 'VIS LINK' },
+      13: { name: 'VIS_FLT_ENCODE', sev: 'CAUTION', text: 'Report could not be serialised', detail: 'Obstacle count of the report', alert: 'none: the lanes see no new report (VISION FAIL)', maint: 'VIS REPORT ENCODE' },
+    }),
+  }),
 });
 
 /** The entry of a code in a catalogue ('kernel', 'hal_bus', 'fcs'), or null. */

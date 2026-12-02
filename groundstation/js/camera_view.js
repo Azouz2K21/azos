@@ -3,6 +3,11 @@
 // comes as binary WebSocket messages to the clients that sent `cam watch on`
 // (docs/icd/ground-station-protocol.md, "Camera"); the camera's state comes in status.camera.
 //
+// The vision computer's detections (status.vision, sim/vision_unit.c) are drawn over the picture:
+// each sensed obstacle's box as the simulator projects it into the left camera's newest picture,
+// with its identity and range, and listed under it. Its state says whether its reports are valid
+// and, when not, why (docs/design/vision.md).
+//
 // CameraView is the picture with its read-outs and switches. CameraWindow puts it in a floating
 // window over the ground station (the CAMERA button of the top bar); camera.html shows it alone.
 
@@ -22,6 +27,30 @@ export const CAMVIEW = Object.freeze({
 });
 
 const FAULT_TEXT = { fail: 'FAILED', freeze: 'FROZEN', blind: 'BLINDED', shift: 'OUT OF ALIGNMENT' };
+
+/** Why a vision report is not valid: its missing status bits, in the order they are checked. */
+const VIS_WHY = [['cam_l', 'LEFT CAMERA'], ['cam_r', 'RIGHT CAMERA'], ['align', 'ALIGNMENT'], ['nav', 'NAVIGATION'], ['pace', 'PACE']];
+
+/** A colour of style.css for the overlay canvas, with a fallback. */
+function cssColour(name, fallback) {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** The vision computer's state for the read-out: [text, class]. */
+export function visionState(v) {
+  if (!v) return ['NO UNIT', ''];
+  if (!v.on) return ['OFF', ''];
+  if (!v.running) return ['STARTING', 'c-amber'];
+  if (!v.report) return ['NO REPORT', 'c-amber'];
+  if (v.valid) return ['VALID', 'c-green'];
+  const why = VIS_WHY.filter(([k]) => v[k] === false).map(([, t]) => t);
+  return [`NOT VALID${why.length ? ': ' + why.join(', ') : ''}`, 'c-amber'];
+}
 
 /** Parse a picture message; null when it is not one. */
 export function parseFrame(buf) {
@@ -59,6 +88,7 @@ export class CameraView {
     this.times = []; // arrival times of the last pictures, ms
     this.lastAt = 0;
     this.cam = null; // status.camera
+    this.vis = null; // status.vision
     this.image = null;
     const u = (this.ui = {});
     u.canvas = h('canvas', { class: 'camv-pic', width: 480, height: 270 });
@@ -82,6 +112,13 @@ export class CameraView {
     };
     u.fl = sel('left');
     u.fr = sel('right');
+    u.vstate = h('span', { class: 'camv-state' }, '---');
+    u.vcpu = h('span', { class: 'fv' }, '---');
+    u.von = h('button', { class: 'btn sm', onclick: () => this.net.send('vision on'), title: 'Power the vision computer (and the cameras)' }, 'ON');
+    u.voff = h('button', { class: 'btn sm', onclick: () => this.net.send('vision off'), title: "Remove the vision computer's power" }, 'OFF');
+    u.list = h('tbody');
+    u.table = h('table', { class: 'camv-list' },
+      h('thead', null, h('tr', null, ...['ID', 'RANGE', 'BRG', 'SIZE', 'TOP', 'CONF', 'AGE'].map((t) => h('th', null, t)))), u.list);
     u.spec = h('div', { class: 'hint camv-spec' }, '');
     host.append(
       h('div', { class: 'camv' },
@@ -98,7 +135,13 @@ export class CameraView {
           h('span', { class: 'fk' }, 'CAMERAS'), h('span', { class: 'seg' }, u.on, u.off),
           h('span', { class: 'fk' }, 'FAIL LEFT'), u.fl,
           h('span', { class: 'fk' }, 'RIGHT'), u.fr),
+        h('div', { class: 'camv-bar' },
+          h('span', { class: 'fk', title: 'The vision computer: obstacles found with the stereo pair, reported to the flight computers' }, 'VISION'), u.vstate,
+          h('span', { class: 'seg' }, u.von, u.voff),
+          h('span', { class: 'fk', title: 'Processor time of the vision computer for one picture pair, and how the last pair ended' }, 'CPU'), u.vcpu),
+        u.table,
         u.spec));
+    this.octx = u.over.getContext('2d');
     this.ctx = u.canvas.getContext('2d');
     net.on('binary', (buf) => this._binary(buf));
     net.on('state', (s) => {
@@ -148,10 +191,66 @@ export class CameraView {
       out[j + 3] = 255;
     }
     this.ctx.putImageData(this.image, 0, 0);
+    this._overlay();
+  }
+
+  /** The sensed obstacles' boxes over the picture: solid when the report is valid, dashed when not. */
+  _overlay() {
+    const c = this.ui.over;
+    const g = this.octx;
+    const f = this.frame;
+    const v = this.vis;
+    if (!g) return;
+    g.clearRect(0, 0, c.width, c.height);
+    if (!f || !v || !v.report || !Array.isArray(v.obst)) return;
+    const k = c.width / f.w;
+    const col = v.valid ? cssColour('--cyan', '#4dd2ff') : cssColour('--dim', '#8a96a3');
+    g.lineWidth = 2;
+    g.font = '600 18px monospace';
+    g.textBaseline = 'bottom';
+    g.setLineDash(v.valid ? [] : [8, 6]);
+    for (const o of v.obst) {
+      if (!Array.isArray(o.box)) continue;
+      const x0 = Math.max(-4, o.box[0] * k);
+      const y0 = Math.max(-4, o.box[1] * k);
+      const x1 = Math.min(c.width + 4, o.box[2] * k);
+      const y1 = Math.min(c.height + 4, o.box[3] * k);
+      if (x1 <= 0 || y1 <= 0 || x0 >= c.width || y0 >= c.height) continue;
+      g.strokeStyle = o.new ? cssColour('--amber', '#ffb000') : col;
+      g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      const label = `#${o.id} ${fmt(o.range, 0)} m${o.open ? ' TOP?' : ''}`;
+      const ty = y0 > 22 ? y0 - 2 : Math.min(y1 + 20, c.height - 2);
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.fillRect(Math.max(0, x0), ty - 19, g.measureText(label).width + 6, 19);
+      g.fillStyle = g.strokeStyle;
+      g.fillText(label, Math.max(0, x0) + 3, ty);
+    }
+  }
+
+  /** The vision read-outs and the list of sensed obstacles. */
+  _vision() {
+    const u = this.ui;
+    const v = this.vis;
+    const [text, cls] = visionState(v);
+    setText(u.vstate, text);
+    setClass(u.vstate, 'camv-state ' + cls);
+    setClass(u.von, 'btn sm' + (v && v.on ? ' on' : ''));
+    setClass(u.voff, 'btn sm' + (v && v.on === false ? ' on-amber' : ''));
+    setText(u.vcpu, v && v.running ? `${fmt(v.cpu_ms, 1)} ms  ${(v.outcome || '').toUpperCase()}` : '---');
+    const rows = v && v.report && Array.isArray(v.obst) ? v.obst : [];
+    u.list.replaceChildren(...(rows.length
+      ? rows.map((o) => h('tr', { class: o.new ? 'c-amber' : '' },
+        h('td', null, `#${o.id}`), h('td', null, `${fmt(o.range, 0)} m`), h('td', null, `${fmt(o.brg, 0)}°`),
+        h('td', null, `${fmt(o.len, 0)} × ${fmt(o.wid, 0)} m`), h('td', null, o.open ? 'OPEN' : `${fmt(o.top, 0)} m`),
+        h('td', null, `${o.conf} %`), h('td', null, String(o.age))))
+      : [h('tr', null, h('td', { colspan: 7, class: 'hint' }, v && v.on ? 'No obstacle sensed.' : 'Vision computer off.'))]));
+    this._overlay();
   }
 
   _status(s) {
     this.cam = (s && s.camera) || null;
+    this.vis = (s && s.vision) || null;
+    this._vision();
     const c = this.cam;
     const u = this.ui;
     if (c && Array.isArray(c.fault)) {

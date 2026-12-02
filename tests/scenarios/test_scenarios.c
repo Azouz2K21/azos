@@ -36,6 +36,7 @@ void suite_long_flights(void); /* test_long_flights.c */
 void suite_radalt_scenarios(void); /* test_radalt_scn.c */
 void suite_obstacle_missions(void); /* test_obstacle_missions.c */
 void suite_obstacle_flights(void);  /* test_obstacle_flights.c */
+void suite_vision_flights(void);    /* test_vision_flights.c */
 
 static void replies_mark(void);
 void suite_noise_scenarios(void);
@@ -1604,6 +1605,7 @@ int main(int argc, char **argv)
     suite_long_flights();
     suite_obstacle_missions();
     suite_obstacle_flights();
+    suite_vision_flights();
     suite_safety_scenarios();
     suite_radalt_scenarios();
     failures = ut_total_failures();

@@ -106,6 +106,8 @@ the LLR.
 | [HLR-HAL-080](SRS-HLR.md#hlr-hal-080-electrical-power-system-data) | Electrical power system data | B | 4 | 4 | 5 |
 | [HLR-HAL-081](SRS-HLR.md#hlr-hal-081-lane-supply-voltage) | Lane supply voltage | A | 2 | 2 | 2 |
 | [HLR-HAL-082](SRS-HLR.md#hlr-hal-082-backup-state-of-the-motor-control-electronics) | Backup state of the motor control electronics | A | 2 | 2 | 2 |
+| [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation) | Sensed-obstacle report serialisation | B | 13 | 12 | 2 |
+| [HLR-HAL-101](SRS-HLR.md#hlr-hal-101-sensed-obstacle-report-checks) | Sensed-obstacle report checks | B | 3 | 3 | 2 |
 | [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software) | Partitioned lane software | A | 25 | 9 | 2 |
 | [HLR-FCS-002](SRS-HLR.md#hlr-fcs-002-triplex-lanes-with-dissimilar-control-laws) | Triplex lanes with dissimilar control laws | A | 11 | 1 | 1 |
 | [HLR-FCS-003](SRS-HLR.md#hlr-fcs-003-lane-state) | Lane state | A | 7 | 2 | 2 |
@@ -315,6 +317,25 @@ the LLR.
 | [HLR-BCU-010](SRS-HLR.md#hlr-bcu-010-trim-and-engagement-without-a-step) | Trim and engagement without a step | A | 3 | 3 | 7 |
 | [HLR-BCU-011](SRS-HLR.md#hlr-bcu-011-fault-records) | Fault records | A | 7 | 7 | 1 |
 | [HLR-BCU-012](SRS-HLR.md#hlr-bcu-012-annunciation) | Annunciation | A | 2 | 2 | 3 |
+| [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration) | Vision computer configuration | C | 10 | 0 | 2 |
+| [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases) | Picture work in bounded releases | C | 5 | 2 | 1 |
+| [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure) | Navigation at the exposure | C | 7 | 3 | 1 |
+| [HLR-VIS-004](SRS-HLR.md#hlr-vis-004-choice-of-the-navigation-source) | Choice of the navigation source | C | 3 | 2 | 2 |
+| [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer) | Fault records of the vision computer | C | 9 | 1 | 3 |
+| [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification) | Rectification | C | 11 | 10 | 1 |
+| [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks) | Picture checks | C | 8 | 5 | 2 |
+| [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check) | Alignment check | C | 6 | 5 | 2 |
+| [HLR-VIS-013](SRS-HLR.md#hlr-vis-013-persistence-of-the-camera-checks) | Persistence of the camera checks | C | 2 | 1 | 2 |
+| [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching) | Stereo matching | C | 17 | 17 | 2 |
+| [HLR-VIS-021](SRS-HLR.md#hlr-vis-021-ground-removal) | Ground removal | C | 2 | 2 | 2 |
+| [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings) | Sightings | C | 6 | 6 | 2 |
+| [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map) | Obstacle map | C | 13 | 13 | 4 |
+| [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity) | Obstacles and their identity | C | 7 | 7 | 5 |
+| [HLR-VIS-032](SRS-HLR.md#hlr-vis-032-stable-obstacles-only) | Stable obstacles only | C | 3 | 2 | 3 |
+| [HLR-VIS-040](SRS-HLR.md#hlr-vis-040-sensed-obstacle-report) | Sensed-obstacle report | C | 3 | 2 | 2 |
+| [HLR-VIS-041](SRS-HLR.md#hlr-vis-041-report-status) | Report status | C | 2 | 1 | 3 |
+| [HLR-VIS-042](SRS-HLR.md#hlr-vis-042-report-sending) | Report sending | C | 1 | 0 | 1 |
+| [HLR-VIS-043](SRS-HLR.md#hlr-vis-043-pace-check) | Pace check | C | 2 | 1 | 2 |
 
 ## Detail
 
@@ -335,18 +356,18 @@ Tests naming this HLR: [`init_checks_arguments`](../../tests/unit/test_azos.c#L1
 | [LLR-AZOS-CFG-009](SDD-LLR.md#llr-azos-cfg-009) | [`tables_valid`](../../kernel/src/azos_core.c#L101) (azos_core.c) | [`config_rejects_bad_tables`](../../tests/unit/test_azos.c#L206) |
 | [LLR-AZOS-CFG-010](SDD-LLR.md#llr-azos-cfg-010) | [`tables_valid`](../../kernel/src/azos_core.c#L101) (azos_core.c) | [`config_rejects_bad_tables`](../../tests/unit/test_azos.c#L206) |
 | [LLR-AZOS-CFG-011](SDD-LLR.md#llr-azos-cfg-011) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
-| [LLR-AZOS-CFG-412](SDD-LLR.md#llr-azos-cfg-412) | [`processes_valid`](../../kernel/src/azos_core.c#L60) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-CFG-413](SDD-LLR.md#llr-azos-cfg-413) | [`ident_valid`](../../kernel/src/azos_core.c#L146) (azos_core.c) | [`identification`](../../tests/unit/test_azos_os.c#L641) |
-| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
+| [LLR-AZOS-CFG-412](SDD-LLR.md#llr-azos-cfg-412) | [`processes_valid`](../../kernel/src/azos_core.c#L60) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-CFG-413](SDD-LLR.md#llr-azos-cfg-413) | [`ident_valid`](../../kernel/src/azos_core.c#L146) (azos_core.c) | [`identification`](../../tests/unit/test_azos_os.c#L642) |
+| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
 | [LLR-AZOS-CFG-415](SDD-LLR.md#llr-azos-cfg-415) | [`config_check`](../../kernel/src/azos_core.c#L171) (azos_core.c) | *none* |
 | [LLR-AZOS-CFG-416](SDD-LLR.md#llr-azos-cfg-416) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | *none* |
-| [LLR-AZOS-FLT-003](SDD-LLR.md#llr-azos-flt-003) | [`azos_faults_valid`](../../kernel/src/azos_faults.c#L75) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891) |
+| [LLR-AZOS-FLT-003](SDD-LLR.md#llr-azos-flt-003) | [`azos_faults_valid`](../../kernel/src/azos_faults.c#L75) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892) |
 | [LLR-AZOS-HM-001](SDD-LLR.md#llr-azos-hm-001) | [`azos_hm_rules_valid`](../../kernel/src/azos_hm.c#L17) (azos_hm.c) | [`config_rejects_bad_tables`](../../tests/unit/test_azos.c#L206) |
-| [LLR-AZOS-MEM-002](SDD-LLR.md#llr-azos-mem-002) | [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39) (azos_memory.c) | [`region_config_checked`](../../tests/unit/test_azos_os.c#L456) |
-| [LLR-AZOS-MEM-003](SDD-LLR.md#llr-azos-mem-003) | [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39) (azos_memory.c) | [`region_config_checked`](../../tests/unit/test_azos_os.c#L456) |
-| [LLR-AZOS-MSC-004](SDD-LLR.md#llr-azos-msc-004) | [`windows_valid`](../../kernel/src/azos_schedule.c#L114) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-005](SDD-LLR.md#llr-azos-msc-005) | [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-006](SDD-LLR.md#llr-azos-msc-006) | [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
+| [LLR-AZOS-MEM-002](SDD-LLR.md#llr-azos-mem-002) | [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39) (azos_memory.c) | [`region_config_checked`](../../tests/unit/test_azos_os.c#L457) |
+| [LLR-AZOS-MEM-003](SDD-LLR.md#llr-azos-mem-003) | [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39) (azos_memory.c) | [`region_config_checked`](../../tests/unit/test_azos_os.c#L457) |
+| [LLR-AZOS-MSC-004](SDD-LLR.md#llr-azos-msc-004) | [`windows_valid`](../../kernel/src/azos_schedule.c#L114) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-005](SDD-LLR.md#llr-azos-msc-005) | [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-006](SDD-LLR.md#llr-azos-msc-006) | [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
 
 ### HLR-AZOS-002 Time base
 
@@ -354,7 +375,7 @@ Tests naming this HLR: [`time_queries_and_current_partition`](../../tests/unit/t
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-MEM-011](SDD-LLR.md#llr-azos-mem-011) | [`azos_start`](../../kernel/src/azos_core.c#L336) (azos_core.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511) |
+| [LLR-AZOS-MEM-011](SDD-LLR.md#llr-azos-mem-011) | [`azos_start`](../../kernel/src/azos_core.c#L336) (azos_core.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512) |
 | [LLR-AZOS-SCH-001](SDD-LLR.md#llr-azos-sch-001) | [`azos_start`](../../kernel/src/azos_core.c#L336) (azos_core.c) | [`start_cold_starts_partitions`](../../tests/unit/test_azos.c#L237) |
 | [LLR-AZOS-SCH-002](SDD-LLR.md#llr-azos-sch-002) | [`azos_start`](../../kernel/src/azos_core.c#L336) (azos_core.c) | [`start_cold_starts_partitions`](../../tests/unit/test_azos.c#L237) |
 | [LLR-AZOS-SCH-009](SDD-LLR.md#llr-azos-sch-009) | [`azos_tick`](../../kernel/src/azos_core.c#L701) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
@@ -371,38 +392,38 @@ Tests naming this HLR: [`time_queries_and_current_partition`](../../tests/unit/t
 
 ### HLR-AZOS-003 Time-triggered process release
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255), [`process_enable_rules`](../../tests/unit/test_azos.c#L511)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255), [`process_enable_rules`](../../tests/unit/test_azos.c#L511)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-AZOS-CFG-005](SDD-LLR.md#llr-azos-cfg-005) | [`processes_valid`](../../kernel/src/azos_core.c#L60) (azos_core.c) | [`config_rejects_bad_schedule`](../../tests/unit/test_azos.c#L172) |
 | [LLR-AZOS-CFG-006](SDD-LLR.md#llr-azos-cfg-006) | [`azos_schedule_fits`](../../kernel/src/azos_schedule.c#L74) (azos_schedule.c) | [`config_rejects_bad_schedule`](../../tests/unit/test_azos.c#L172) |
 | [LLR-AZOS-CFG-007](SDD-LLR.md#llr-azos-cfg-007) | [`azos_schedule_fits`](../../kernel/src/azos_schedule.c#L74) (azos_schedule.c) | [`config_rejects_bad_schedule`](../../tests/unit/test_azos.c#L172) |
-| [LLR-AZOS-CFG-412](SDD-LLR.md#llr-azos-cfg-412) | [`processes_valid`](../../kernel/src/azos_core.c#L60) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-007](SDD-LLR.md#llr-azos-msc-007) | [`azos_schedule_has_process`](../../kernel/src/azos_schedule.c#L183) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391) |
+| [LLR-AZOS-CFG-412](SDD-LLR.md#llr-azos-cfg-412) | [`processes_valid`](../../kernel/src/azos_core.c#L60) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-007](SDD-LLR.md#llr-azos-msc-007) | [`azos_schedule_has_process`](../../kernel/src/azos_schedule.c#L183) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392) |
 | [LLR-AZOS-SCH-003](SDD-LLR.md#llr-azos-sch-003) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-005](SDD-LLR.md#llr-azos-sch-005) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
-| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 | [LLR-AZOS-SCH-007](SDD-LLR.md#llr-azos-sch-007) | [`azos_dispatch`](../../kernel/src/azos_core.c#L664) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-008](SDD-LLR.md#llr-azos-sch-008) | [`azos_dispatch`](../../kernel/src/azos_core.c#L664) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255), [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334) |
 | [LLR-AZOS-SCH-009](SDD-LLR.md#llr-azos-sch-009) | [`azos_tick`](../../kernel/src/azos_core.c#L701) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-011](SDD-LLR.md#llr-azos-sch-011) | [`azos_process_enable`](../../kernel/src/azos_core.c#L795) (azos_core.c) | [`process_enable_rules`](../../tests/unit/test_azos.c#L511) |
 | [LLR-AZOS-SCH-012](SDD-LLR.md#llr-azos-sch-012) | [`azos_process_enable`](../../kernel/src/azos_core.c#L795) (azos_core.c) | [`process_enable_rules`](../../tests/unit/test_azos.c#L511) |
-| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
-| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
+| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
+| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
 
 ### HLR-AZOS-004 Multi-rate scheduling
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`multirate_major_period`](../../tests/unit/test_azos.c#L273)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`multirate_major_period`](../../tests/unit/test_azos.c#L273)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-AZOS-SCH-003](SDD-LLR.md#llr-azos-sch-003) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-004](SDD-LLR.md#llr-azos-sch-004) | [`major_due`](../../kernel/src/azos_core.c#L297) (azos_core.c) | [`multirate_major_period`](../../tests/unit/test_azos.c#L273) |
 | [LLR-AZOS-SCH-005](SDD-LLR.md#llr-azos-sch-005) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
-| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
-| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
-| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
+| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
+| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
 
 ### HLR-AZOS-005 Time partitioning
 
@@ -415,15 +436,15 @@ Tests naming this HLR: [`config_rejects_bad_schedule`](../../tests/unit/test_azo
 | [LLR-AZOS-CFG-005](SDD-LLR.md#llr-azos-cfg-005) | [`processes_valid`](../../kernel/src/azos_core.c#L60) (azos_core.c) | [`config_rejects_bad_schedule`](../../tests/unit/test_azos.c#L172) |
 | [LLR-AZOS-CFG-006](SDD-LLR.md#llr-azos-cfg-006) | [`azos_schedule_fits`](../../kernel/src/azos_schedule.c#L74) (azos_schedule.c) | [`config_rejects_bad_schedule`](../../tests/unit/test_azos.c#L172) |
 | [LLR-AZOS-CFG-007](SDD-LLR.md#llr-azos-cfg-007) | [`azos_schedule_fits`](../../kernel/src/azos_schedule.c#L74) (azos_schedule.c) | [`config_rejects_bad_schedule`](../../tests/unit/test_azos.c#L172) |
-| [LLR-AZOS-CFG-412](SDD-LLR.md#llr-azos-cfg-412) | [`processes_valid`](../../kernel/src/azos_core.c#L60) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-003](SDD-LLR.md#llr-azos-msc-003) | [`window_of`](../../kernel/src/azos_schedule.c#L59) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-004](SDD-LLR.md#llr-azos-msc-004) | [`windows_valid`](../../kernel/src/azos_schedule.c#L114) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
+| [LLR-AZOS-CFG-412](SDD-LLR.md#llr-azos-cfg-412) | [`processes_valid`](../../kernel/src/azos_core.c#L60) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-003](SDD-LLR.md#llr-azos-msc-003) | [`window_of`](../../kernel/src/azos_schedule.c#L59) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-004](SDD-LLR.md#llr-azos-msc-004) | [`windows_valid`](../../kernel/src/azos_schedule.c#L114) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
 | [LLR-AZOS-SCH-003](SDD-LLR.md#llr-azos-sch-003) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-005](SDD-LLR.md#llr-azos-sch-005) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
-| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 | [LLR-AZOS-SCH-013](SDD-LLR.md#llr-azos-sch-013) | [`azos_current_partition`](../../kernel/src/azos_core.c#L817) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
-| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
-| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
+| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
+| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
 
 ### HLR-AZOS-006 Execution budget monitoring
 
@@ -433,9 +454,9 @@ Tests naming this HLR: [`budget_overrun_escalates_to_restart`](../../tests/unit/
 |---|---|---|
 | [LLR-AZOS-SCH-003](SDD-LLR.md#llr-azos-sch-003) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-005](SDD-LLR.md#llr-azos-sch-005) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
-| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
-| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
-| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
+| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
+| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
 
 ### HLR-AZOS-007 Frame overrun detection
 
@@ -455,7 +476,7 @@ Tests naming this HLR: [`start_cold_starts_partitions`](../../tests/unit/test_az
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-MEM-011](SDD-LLR.md#llr-azos-mem-011) | [`azos_start`](../../kernel/src/azos_core.c#L336) (azos_core.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511) |
+| [LLR-AZOS-MEM-011](SDD-LLR.md#llr-azos-mem-011) | [`azos_start`](../../kernel/src/azos_core.c#L336) (azos_core.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512) |
 | [LLR-AZOS-PAR-001](SDD-LLR.md#llr-azos-par-001) | [`azos_partition_start`](../../kernel/src/azos_partition.c#L22) (azos_partition.c) | [`start_cold_starts_partitions`](../../tests/unit/test_azos.c#L237) |
 | [LLR-AZOS-PAR-002](SDD-LLR.md#llr-azos-par-002) | [`azos_partition_start`](../../kernel/src/azos_partition.c#L22) (azos_partition.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291) |
 | [LLR-AZOS-PAR-003](SDD-LLR.md#llr-azos-par-003) | [`azos_partition_apply_restarts`](../../kernel/src/azos_partition.c#L50) (azos_partition.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`restart_requested_inside_tick_is_deferred`](../../tests/unit/test_azos.c#L401) |
@@ -487,8 +508,8 @@ Tests naming this HLR: [`sampling_port_freshness`](../../tests/unit/test_azos.c#
 | [LLR-AZOS-PRT-010](SDD-LLR.md#llr-azos-prt-010) | [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179) (azos_ports.c) | [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412) |
 | [LLR-AZOS-PRT-011](SDD-LLR.md#llr-azos-prt-011) | [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221) (azos_ports.c) | [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412), [`port_access_is_partitioned`](../../tests/unit/test_azos.c#L435) |
 | [LLR-AZOS-PRT-012](SDD-LLR.md#llr-azos-prt-012) | [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221) (azos_ports.c) | [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412) |
-| [LLR-AZOS-PRT-419](SDD-LLR.md#llr-azos-prt-419) | [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
-| [LLR-AZOS-PRT-420](SDD-LLR.md#llr-azos-prt-420) | [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
+| [LLR-AZOS-PRT-419](SDD-LLR.md#llr-azos-prt-419) | [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
+| [LLR-AZOS-PRT-420](SDD-LLR.md#llr-azos-prt-420) | [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
 
 ### HLR-AZOS-010 Queuing ports
 
@@ -511,8 +532,8 @@ Tests naming this HLR: [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459)
 | [LLR-AZOS-PRT-016](SDD-LLR.md#llr-azos-prt-016) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459) |
 | [LLR-AZOS-PRT-017](SDD-LLR.md#llr-azos-prt-017) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459) |
 | [LLR-AZOS-PRT-018](SDD-LLR.md#llr-azos-prt-018) | [`azos_queuing_count`](../../kernel/src/azos_ports.c#L362) (azos_ports.c) | [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459) |
-| [LLR-AZOS-PRT-421](SDD-LLR.md#llr-azos-prt-421) | [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
-| [LLR-AZOS-PRT-423](SDD-LLR.md#llr-azos-prt-423) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
+| [LLR-AZOS-PRT-421](SDD-LLR.md#llr-azos-prt-421) | [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
+| [LLR-AZOS-PRT-423](SDD-LLR.md#llr-azos-prt-423) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
 
 ### HLR-AZOS-011 Port and partition access control
 
@@ -532,10 +553,10 @@ Tests naming this HLR: [`port_access_is_partitioned`](../../tests/unit/test_azos
 | [LLR-AZOS-PRT-015](SDD-LLR.md#llr-azos-prt-015) | [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268) (azos_ports.c) | [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459) |
 | [LLR-AZOS-PRT-016](SDD-LLR.md#llr-azos-prt-016) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459) |
 | [LLR-AZOS-PRT-017](SDD-LLR.md#llr-azos-prt-017) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459) |
-| [LLR-AZOS-PRT-419](SDD-LLR.md#llr-azos-prt-419) | [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
-| [LLR-AZOS-PRT-420](SDD-LLR.md#llr-azos-prt-420) | [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
-| [LLR-AZOS-PRT-421](SDD-LLR.md#llr-azos-prt-421) | [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
-| [LLR-AZOS-PRT-423](SDD-LLR.md#llr-azos-prt-423) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
+| [LLR-AZOS-PRT-419](SDD-LLR.md#llr-azos-prt-419) | [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
+| [LLR-AZOS-PRT-420](SDD-LLR.md#llr-azos-prt-420) | [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
+| [LLR-AZOS-PRT-421](SDD-LLR.md#llr-azos-prt-421) | [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
+| [LLR-AZOS-PRT-423](SDD-LLR.md#llr-azos-prt-423) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
 | [LLR-AZOS-SCH-013](SDD-LLR.md#llr-azos-sch-013) | [`azos_current_partition`](../../kernel/src/azos_core.c#L817) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
 
 ### HLR-AZOS-012 Health monitor
@@ -554,10 +575,10 @@ Tests naming this HLR: [`budget_overrun_escalates_to_restart`](../../tests/unit/
 | [LLR-AZOS-HM-005](SDD-LLR.md#llr-azos-hm-005) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
 | [LLR-AZOS-HM-006](SDD-LLR.md#llr-azos-hm-006) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`hardware_error_resets_module`](../../tests/unit/test_azos.c#L582) |
 | [LLR-AZOS-HM-007](SDD-LLR.md#llr-azos-hm-007) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
-| [LLR-AZOS-HM-008](SDD-LLR.md#llr-azos-hm-008) | [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944) |
-| [LLR-AZOS-HM-009](SDD-LLR.md#llr-azos-hm-009) | [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944) |
-| [LLR-AZOS-HM-410](SDD-LLR.md#llr-azos-hm-410) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278) |
-| [LLR-AZOS-HM-411](SDD-LLR.md#llr-azos-hm-411) | [`azos_hm_report`](../../kernel/src/azos_hm.c#L168) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944) |
+| [LLR-AZOS-HM-008](SDD-LLR.md#llr-azos-hm-008) | [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945) |
+| [LLR-AZOS-HM-009](SDD-LLR.md#llr-azos-hm-009) | [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945) |
+| [LLR-AZOS-HM-410](SDD-LLR.md#llr-azos-hm-410) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279) |
+| [LLR-AZOS-HM-411](SDD-LLR.md#llr-azos-hm-411) | [`azos_hm_report`](../../kernel/src/azos_hm.c#L168) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945) |
 | [LLR-AZOS-PAR-003](SDD-LLR.md#llr-azos-par-003) | [`azos_partition_apply_restarts`](../../kernel/src/azos_partition.c#L50) (azos_partition.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`restart_requested_inside_tick_is_deferred`](../../tests/unit/test_azos.c#L401) |
 | [LLR-FCS-IO-002](SDD-LLR.md#llr-fcs-io-002) | [`fcs_proc_telemetry`](../../apps/fcs/src/fcs_io.c#L34) (fcs_io.c) | *none* |
 | [LLR-FCS-IO-003](SDD-LLR.md#llr-fcs-io-003) | [`fcs_proc_telemetry`](../../apps/fcs/src/fcs_io.c#L34) (fcs_io.c) | *none* |
@@ -574,16 +595,16 @@ Tests naming this HLR: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L3
 | [LLR-AZOS-HM-005](SDD-LLR.md#llr-azos-hm-005) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
 | [LLR-AZOS-HM-006](SDD-LLR.md#llr-azos-hm-006) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`hardware_error_resets_module`](../../tests/unit/test_azos.c#L582) |
 | [LLR-AZOS-HM-007](SDD-LLR.md#llr-azos-hm-007) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
-| [LLR-AZOS-HM-410](SDD-LLR.md#llr-azos-hm-410) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278) |
+| [LLR-AZOS-HM-410](SDD-LLR.md#llr-azos-hm-410) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279) |
 | [LLR-AZOS-LOG-001](SDD-LLR.md#llr-azos-log-001) | [`log_write`](../../kernel/src/azos_hm.c#L44) (azos_hm.c) | [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
 | [LLR-AZOS-LOG-002](SDD-LLR.md#llr-azos-log-002) | [`azos_log_count`](../../kernel/src/azos_hm.c#L180) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
 | [LLR-AZOS-LOG-003](SDD-LLR.md#llr-azos-log-003) | [`azos_log_read`](../../kernel/src/azos_hm.c#L194) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
-| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881) |
+| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882) |
 | [LLR-FCS-HLT-020](SDD-LLR.md#llr-fcs-hlt-020) | [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
 
 ### HLR-AZOS-014 Watchdog and release-sequence monitoring
 
-Tests naming this HLR: [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L459), [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493)
+Tests naming this HLR: [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L460), [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -592,7 +613,7 @@ Tests naming this HLR: [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L4
 | [LLR-AZOS-SCH-012](SDD-LLR.md#llr-azos-sch-012) | [`azos_process_enable`](../../kernel/src/azos_core.c#L795) (azos_core.c) | [`process_enable_rules`](../../tests/unit/test_azos.c#L511) |
 | [LLR-AZOS-WDG-001](SDD-LLR.md#llr-azos-wdg-001) | [`begin_major`](../../kernel/src/azos_core.c#L311) (azos_core.c) | [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493) |
 | [LLR-AZOS-WDG-002](SDD-LLR.md#llr-azos-wdg-002) | [`end_major`](../../kernel/src/azos_core.c#L546) (azos_core.c) | [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493) |
-| [LLR-AZOS-WDG-003](SDD-LLR.md#llr-azos-wdg-003) | [`end_major`](../../kernel/src/azos_core.c#L546) (azos_core.c) | [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493), [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335) |
+| [LLR-AZOS-WDG-003](SDD-LLR.md#llr-azos-wdg-003) | [`end_major`](../../kernel/src/azos_core.c#L546) (azos_core.c) | [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493), [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336) |
 
 ### HLR-AZOS-015 Slack processing
 
@@ -603,13 +624,13 @@ Tests naming this HLR: [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c
 | [LLR-AZOS-CFG-008](SDD-LLR.md#llr-azos-cfg-008) | [`tables_valid`](../../kernel/src/azos_core.c#L101) (azos_core.c) | [`config_rejects_bad_tables`](../../tests/unit/test_azos.c#L206) |
 | [LLR-AZOS-CFG-009](SDD-LLR.md#llr-azos-cfg-009) | [`tables_valid`](../../kernel/src/azos_core.c#L101) (azos_core.c) | [`config_rejects_bad_tables`](../../tests/unit/test_azos.c#L206) |
 | [LLR-AZOS-CFG-010](SDD-LLR.md#llr-azos-cfg-010) | [`tables_valid`](../../kernel/src/azos_core.c#L101) (azos_core.c) | [`config_rejects_bad_tables`](../../tests/unit/test_azos.c#L206) |
-| [LLR-AZOS-MSC-008](SDD-LLR.md#llr-azos-msc-008) | [`azos_schedule_has_slack`](../../kernel/src/azos_schedule.c#L196) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391) |
+| [LLR-AZOS-MSC-008](SDD-LLR.md#llr-azos-msc-008) | [`azos_schedule_has_slack`](../../kernel/src/azos_schedule.c#L196) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392) |
 | [LLR-AZOS-SCH-007](SDD-LLR.md#llr-azos-sch-007) | [`azos_dispatch`](../../kernel/src/azos_core.c#L664) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-008](SDD-LLR.md#llr-azos-sch-008) | [`azos_dispatch`](../../kernel/src/azos_core.c#L664) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255), [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334) |
 | [LLR-AZOS-SLK-001](SDD-LLR.md#llr-azos-slk-001) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524) |
 | [LLR-AZOS-SLK-002](SDD-LLR.md#llr-azos-slk-002) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524) |
-| [LLR-AZOS-SLK-403](SDD-LLR.md#llr-azos-slk-403) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-SLK-404](SDD-LLR.md#llr-azos-slk-404) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
+| [LLR-AZOS-SLK-403](SDD-LLR.md#llr-azos-slk-403) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-SLK-404](SDD-LLR.md#llr-azos-slk-404) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
 
 ### HLR-AZOS-016 Integrity checks
 
@@ -620,7 +641,7 @@ Tests naming this HLR: [`crc32_known_answer`](../../tests/unit/test_azos.c#L595)
 | [LLR-AZOS-CFG-001](SDD-LLR.md#llr-azos-cfg-001) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-002](SDD-LLR.md#llr-azos-cfg-002) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-011](SDD-LLR.md#llr-azos-cfg-011) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
-| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
+| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
 | [LLR-AZOS-CFG-416](SDD-LLR.md#llr-azos-cfg-416) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | *none* |
 | [LLR-AZOS-INT-001](SDD-LLR.md#llr-azos-int-001) | [`azos_crc32`](../../kernel/src/azos_integrity.c#L23) (azos_integrity.c) | [`crc32_known_answer`](../../tests/unit/test_azos.c#L595) |
 | [LLR-AZOS-INT-002](SDD-LLR.md#llr-azos-int-002) | [`azos_crc32`](../../kernel/src/azos_integrity.c#L23) (azos_integrity.c) | [`crc32_known_answer`](../../tests/unit/test_azos.c#L595) |
@@ -628,27 +649,27 @@ Tests naming this HLR: [`crc32_known_answer`](../../tests/unit/test_azos.c#L595)
 | [LLR-AZOS-INT-004](SDD-LLR.md#llr-azos-int-004) | [`azos_ram_test`](../../kernel/src/azos_integrity.c#L89) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L616) |
 | [LLR-AZOS-INT-005](SDD-LLR.md#llr-azos-int-005) | [`azos_ram_test`](../../kernel/src/azos_integrity.c#L89) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L616) |
 | [LLR-AZOS-INT-006](SDD-LLR.md#llr-azos-int-006) | [`azos_ram_test`](../../kernel/src/azos_integrity.c#L89) (azos_integrity.c) | [`ram_test_finds_stuck_bits`](../../tests/unit/test_azos.c#L616) |
-| [LLR-AZOS-INT-007](SDD-LLR.md#llr-azos-int-007) | [`azos_config_table`](../../kernel/src/azos_integrity.c#L163) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236) |
+| [LLR-AZOS-INT-007](SDD-LLR.md#llr-azos-int-007) | [`azos_config_table`](../../kernel/src/azos_integrity.c#L163) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237) |
 | [LLR-AZOS-INT-008](SDD-LLR.md#llr-azos-int-008) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L257) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632) |
 | [LLR-AZOS-INT-009](SDD-LLR.md#llr-azos-int-009) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L257) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632) |
-| [LLR-AZOS-INT-415](SDD-LLR.md#llr-azos-int-415) | [`azos_config_crc`](../../kernel/src/azos_integrity.c#L234) (azos_integrity.c) | [`identification`](../../tests/unit/test_azos_os.c#L641) |
+| [LLR-AZOS-INT-415](SDD-LLR.md#llr-azos-int-415) | [`azos_config_crc`](../../kernel/src/azos_integrity.c#L234) (azos_integrity.c) | [`identification`](../../tests/unit/test_azos_os.c#L642) |
 | [LLR-FCS-HLT-019](SDD-LLR.md#llr-fcs-hlt-019) | [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L922) (fcs_health.c) | *none* |
 
 ### HLR-AZOS-017 Execution statistics
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-AZOS-SCH-003](SDD-LLR.md#llr-azos-sch-003) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-005](SDD-LLR.md#llr-azos-sch-005) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
-| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
-| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
+| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
 | [LLR-AZOS-STA-002](SDD-LLR.md#llr-azos-sta-002) | [`advance_time`](../../kernel/src/azos_core.c#L603) (azos_core.c) | [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543) |
 | [LLR-AZOS-STA-003](SDD-LLR.md#llr-azos-sta-003) | [`azos_state`](../../kernel/src/azos_core.c#L713) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
-| [LLR-AZOS-STA-004](SDD-LLR.md#llr-azos-sta-004) | [`azos_process_stats`](../../kernel/src/azos_core.c#L772) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
+| [LLR-AZOS-STA-004](SDD-LLR.md#llr-azos-sta-004) | [`azos_process_stats`](../../kernel/src/azos_core.c#L772) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
 | [LLR-AZOS-STA-005](SDD-LLR.md#llr-azos-sta-005) | [`azos_utilisation_pct10`](../../kernel/src/azos_core.c#L829) (azos_core.c) | [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543) |
-| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
+| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
 | [LLR-AZOS-TIM-004](SDD-LLR.md#llr-azos-tim-004) | [`advance_time`](../../kernel/src/azos_core.c#L603) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-TIM-005](SDD-LLR.md#llr-azos-tim-005) | [`advance_time`](../../kernel/src/azos_core.c#L603) (azos_core.c) | [`multirate_major_period`](../../tests/unit/test_azos.c#L273) |
 
@@ -659,28 +680,28 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 | [LLR-AZOS-CFG-001](SDD-LLR.md#llr-azos-cfg-001) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-002](SDD-LLR.md#llr-azos-cfg-002) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-011](SDD-LLR.md#llr-azos-cfg-011) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
-| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
+| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
 | [LLR-AZOS-CFG-416](SDD-LLR.md#llr-azos-cfg-416) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | *none* |
 | [LLR-AZOS-PRT-002](SDD-LLR.md#llr-azos-prt-002) | [`azos_ports_pool_size`](../../kernel/src/azos_ports.c#L32) (azos_ports.c) | [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412) |
 | [LLR-AZOS-PRT-003](SDD-LLR.md#llr-azos-prt-003) | [`azos_ports_layout`](../../kernel/src/azos_ports.c#L51) (azos_ports.c) | [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412) |
 
 ### HLR-AZOS-020 Processor port
 
-Tests naming this HLR: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+Tests naming this HLR: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-PORT-HOST-001](SDD-LLR.md#llr-port-host-001) | [`azos_port_host_clock_us`](../../ports/host/azos_port_host.c#L59) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-002](SDD-LLR.md#llr-port-host-002) | [`host_exec_clock`](../../ports/host/azos_port_host.c#L221) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
-| [LLR-PORT-HOST-003](SDD-LLR.md#llr-port-host-003) | [`host_wdg_kick`](../../ports/host/azos_port_host.c#L299) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-004](SDD-LLR.md#llr-port-host-004) | [`host_module_reset`](../../ports/host/azos_port_host.c#L313) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-PORT-HOST-001](SDD-LLR.md#llr-port-host-001) | [`azos_port_host_clock_us`](../../ports/host/azos_port_host.c#L71) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-002](SDD-LLR.md#llr-port-host-002) | [`host_exec_clock`](../../ports/host/azos_port_host.c#L233) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-003](SDD-LLR.md#llr-port-host-003) | [`host_wdg_kick`](../../ports/host/azos_port_host.c#L311) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-004](SDD-LLR.md#llr-port-host-004) | [`host_module_reset`](../../ports/host/azos_port_host.c#L325) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
 ### HLR-AZOS-030 Module schedules
 
-Tests naming this HLR: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+Tests naming this HLR: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -689,26 +710,26 @@ Tests naming this HLR: [`schedule_config_checked`](../../tests/unit/test_azos_os
 | [LLR-AZOS-CFG-006](SDD-LLR.md#llr-azos-cfg-006) | [`azos_schedule_fits`](../../kernel/src/azos_schedule.c#L74) (azos_schedule.c) | [`config_rejects_bad_schedule`](../../tests/unit/test_azos.c#L172) |
 | [LLR-AZOS-CFG-007](SDD-LLR.md#llr-azos-cfg-007) | [`azos_schedule_fits`](../../kernel/src/azos_schedule.c#L74) (azos_schedule.c) | [`config_rejects_bad_schedule`](../../tests/unit/test_azos.c#L172) |
 | [LLR-AZOS-CFG-011](SDD-LLR.md#llr-azos-cfg-011) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
-| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
+| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
 | [LLR-AZOS-CFG-416](SDD-LLR.md#llr-azos-cfg-416) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | *none* |
-| [LLR-AZOS-MSC-001](SDD-LLR.md#llr-azos-msc-001) | [`low_bits16`](../../kernel/src/azos_schedule.c#L35) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-002](SDD-LLR.md#llr-azos-msc-002) | [`low_bits64`](../../kernel/src/azos_schedule.c#L47) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-003](SDD-LLR.md#llr-azos-msc-003) | [`window_of`](../../kernel/src/azos_schedule.c#L59) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-004](SDD-LLR.md#llr-azos-msc-004) | [`windows_valid`](../../kernel/src/azos_schedule.c#L114) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-005](SDD-LLR.md#llr-azos-msc-005) | [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-006](SDD-LLR.md#llr-azos-msc-006) | [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
-| [LLR-AZOS-MSC-007](SDD-LLR.md#llr-azos-msc-007) | [`azos_schedule_has_process`](../../kernel/src/azos_schedule.c#L183) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391) |
-| [LLR-AZOS-MSC-008](SDD-LLR.md#llr-azos-msc-008) | [`azos_schedule_has_slack`](../../kernel/src/azos_schedule.c#L196) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391) |
-| [LLR-AZOS-MSC-014](SDD-LLR.md#llr-azos-msc-014) | [`proc_bit`](../../kernel/src/azos_schedule.c#L24) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
+| [LLR-AZOS-MSC-001](SDD-LLR.md#llr-azos-msc-001) | [`low_bits16`](../../kernel/src/azos_schedule.c#L35) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-002](SDD-LLR.md#llr-azos-msc-002) | [`low_bits64`](../../kernel/src/azos_schedule.c#L47) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-003](SDD-LLR.md#llr-azos-msc-003) | [`window_of`](../../kernel/src/azos_schedule.c#L59) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-004](SDD-LLR.md#llr-azos-msc-004) | [`windows_valid`](../../kernel/src/azos_schedule.c#L114) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-005](SDD-LLR.md#llr-azos-msc-005) | [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-006](SDD-LLR.md#llr-azos-msc-006) | [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
+| [LLR-AZOS-MSC-007](SDD-LLR.md#llr-azos-msc-007) | [`azos_schedule_has_process`](../../kernel/src/azos_schedule.c#L183) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392) |
+| [LLR-AZOS-MSC-008](SDD-LLR.md#llr-azos-msc-008) | [`azos_schedule_has_slack`](../../kernel/src/azos_schedule.c#L196) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392) |
+| [LLR-AZOS-MSC-014](SDD-LLR.md#llr-azos-msc-014) | [`proc_bit`](../../kernel/src/azos_schedule.c#L24) (azos_schedule.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
 | [LLR-AZOS-SCH-003](SDD-LLR.md#llr-azos-sch-003) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-005](SDD-LLR.md#llr-azos-sch-005) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
-| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 | [LLR-AZOS-SLK-001](SDD-LLR.md#llr-azos-slk-001) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524) |
 | [LLR-AZOS-SLK-002](SDD-LLR.md#llr-azos-slk-002) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524) |
-| [LLR-AZOS-SLK-403](SDD-LLR.md#llr-azos-slk-403) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-SLK-404](SDD-LLR.md#llr-azos-slk-404) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
-| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
-| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
+| [LLR-AZOS-SLK-403](SDD-LLR.md#llr-azos-slk-403) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-SLK-404](SDD-LLR.md#llr-azos-slk-404) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
+| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
+| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
 | [LLR-FCS-LAN-004](SDD-LLR.md#llr-fcs-lan-004) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-005](SDD-LLR.md#llr-fcs-lan-005) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-006](SDD-LLR.md#llr-fcs-lan-006) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
@@ -721,13 +742,13 @@ Tests naming this HLR: [`schedule_config_checked`](../../tests/unit/test_azos_os
 
 ### HLR-AZOS-031 Module schedule change
 
-Tests naming this HLR: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+Tests naming this HLR: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-MSC-009](SDD-LLR.md#llr-azos-msc-009) | [`azos_schedule_apply`](../../kernel/src/azos_schedule.c#L212) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391) |
-| [LLR-AZOS-MSC-010](SDD-LLR.md#llr-azos-msc-010) | [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L247) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391) |
-| [LLR-AZOS-MSC-011](SDD-LLR.md#llr-azos-msc-011) | [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L247) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391) |
+| [LLR-AZOS-MSC-009](SDD-LLR.md#llr-azos-msc-009) | [`azos_schedule_apply`](../../kernel/src/azos_schedule.c#L212) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392) |
+| [LLR-AZOS-MSC-010](SDD-LLR.md#llr-azos-msc-010) | [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L247) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392) |
+| [LLR-AZOS-MSC-011](SDD-LLR.md#llr-azos-msc-011) | [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L247) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392) |
 | [LLR-AZOS-STA-002](SDD-LLR.md#llr-azos-sta-002) | [`advance_time`](../../kernel/src/azos_core.c#L603) (azos_core.c) | [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543) |
 | [LLR-AZOS-TIM-004](SDD-LLR.md#llr-azos-tim-004) | [`advance_time`](../../kernel/src/azos_core.c#L603) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-TIM-005](SDD-LLR.md#llr-azos-tim-005) | [`advance_time`](../../kernel/src/azos_core.c#L603) (azos_core.c) | [`multirate_major_period`](../../tests/unit/test_azos.c#L273) |
@@ -739,25 +760,25 @@ Tests naming this HLR: [`schedule_change_at_major_frame`](../../tests/unit/test_
 
 ### HLR-AZOS-032 Module schedule status
 
-Tests naming this HLR: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+Tests naming this HLR: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-MSC-012](SDD-LLR.md#llr-azos-msc-012) | [`azos_schedule_status`](../../kernel/src/azos_schedule.c#L280) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391) |
-| [LLR-AZOS-MSC-013](SDD-LLR.md#llr-azos-msc-013) | [`azos_schedule_name`](../../kernel/src/azos_schedule.c#L304) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391) |
+| [LLR-AZOS-MSC-012](SDD-LLR.md#llr-azos-msc-012) | [`azos_schedule_status`](../../kernel/src/azos_schedule.c#L280) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392) |
+| [LLR-AZOS-MSC-013](SDD-LLR.md#llr-azos-msc-013) | [`azos_schedule_name`](../../kernel/src/azos_schedule.c#L304) (azos_schedule.c) | [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392) |
 
 ### HLR-AZOS-035 Memory regions
 
-Tests naming this HLR: [`region_config_checked`](../../tests/unit/test_azos_os.c#L456), [`region_access_rules`](../../tests/unit/test_azos_os.c#L478)
+Tests naming this HLR: [`region_config_checked`](../../tests/unit/test_azos_os.c#L457), [`region_access_rules`](../../tests/unit/test_azos_os.c#L479)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-MEM-001](SDD-LLR.md#llr-azos-mem-001) | [`ranges_overlap`](../../kernel/src/azos_memory.c#L23) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L478) |
-| [LLR-AZOS-MEM-002](SDD-LLR.md#llr-azos-mem-002) | [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39) (azos_memory.c) | [`region_config_checked`](../../tests/unit/test_azos_os.c#L456) |
-| [LLR-AZOS-MEM-003](SDD-LLR.md#llr-azos-mem-003) | [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39) (azos_memory.c) | [`region_config_checked`](../../tests/unit/test_azos_os.c#L456) |
-| [LLR-AZOS-MEM-004](SDD-LLR.md#llr-azos-mem-004) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L478) |
-| [LLR-AZOS-MEM-005](SDD-LLR.md#llr-azos-mem-005) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L478) |
-| [LLR-AZOS-MEM-006](SDD-LLR.md#llr-azos-mem-006) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L478) |
+| [LLR-AZOS-MEM-001](SDD-LLR.md#llr-azos-mem-001) | [`ranges_overlap`](../../kernel/src/azos_memory.c#L23) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L479) |
+| [LLR-AZOS-MEM-002](SDD-LLR.md#llr-azos-mem-002) | [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39) (azos_memory.c) | [`region_config_checked`](../../tests/unit/test_azos_os.c#L457) |
+| [LLR-AZOS-MEM-003](SDD-LLR.md#llr-azos-mem-003) | [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39) (azos_memory.c) | [`region_config_checked`](../../tests/unit/test_azos_os.c#L457) |
+| [LLR-AZOS-MEM-004](SDD-LLR.md#llr-azos-mem-004) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L479) |
+| [LLR-AZOS-MEM-005](SDD-LLR.md#llr-azos-mem-005) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L479) |
+| [LLR-AZOS-MEM-006](SDD-LLR.md#llr-azos-mem-006) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L479) |
 | [LLR-FCS-LAN-004](SDD-LLR.md#llr-fcs-lan-004) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-005](SDD-LLR.md#llr-fcs-lan-005) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-006](SDD-LLR.md#llr-fcs-lan-006) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
@@ -771,12 +792,12 @@ Tests naming this HLR: [`region_config_checked`](../../tests/unit/test_azos_os.c
 
 ### HLR-AZOS-036 Memory protection unit hook
 
-Tests naming this HLR: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+Tests naming this HLR: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-MEM-007](SDD-LLR.md#llr-azos-mem-007) | [`azos_context_set`](../../kernel/src/azos_memory.c#L128) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511) |
-| [LLR-AZOS-MEM-011](SDD-LLR.md#llr-azos-mem-011) | [`azos_start`](../../kernel/src/azos_core.c#L336) (azos_core.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511) |
+| [LLR-AZOS-MEM-007](SDD-LLR.md#llr-azos-mem-007) | [`azos_context_set`](../../kernel/src/azos_memory.c#L128) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512) |
+| [LLR-AZOS-MEM-011](SDD-LLR.md#llr-azos-mem-011) | [`azos_start`](../../kernel/src/azos_core.c#L336) (azos_core.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512) |
 | [LLR-AZOS-PAR-001](SDD-LLR.md#llr-azos-par-001) | [`azos_partition_start`](../../kernel/src/azos_partition.c#L22) (azos_partition.c) | [`start_cold_starts_partitions`](../../tests/unit/test_azos.c#L237) |
 | [LLR-AZOS-PAR-002](SDD-LLR.md#llr-azos-par-002) | [`azos_partition_start`](../../kernel/src/azos_partition.c#L22) (azos_partition.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291) |
 | [LLR-AZOS-SCH-001](SDD-LLR.md#llr-azos-sch-001) | [`azos_start`](../../kernel/src/azos_core.c#L336) (azos_core.c) | [`start_cold_starts_partitions`](../../tests/unit/test_azos.c#L237) |
@@ -784,14 +805,14 @@ Tests naming this HLR: [`mpu_follows_partition_and_faults_are_reported`](../../t
 
 ### HLR-AZOS-037 Service buffer checks
 
-Tests naming this HLR: [`region_access_rules`](../../tests/unit/test_azos_os.c#L478), [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+Tests naming this HLR: [`region_access_rules`](../../tests/unit/test_azos_os.c#L479), [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-MEM-004](SDD-LLR.md#llr-azos-mem-004) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L478) |
-| [LLR-AZOS-MEM-005](SDD-LLR.md#llr-azos-mem-005) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L478) |
-| [LLR-AZOS-MEM-006](SDD-LLR.md#llr-azos-mem-006) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L478) |
-| [LLR-AZOS-MEM-008](SDD-LLR.md#llr-azos-mem-008) | [`azos_mem_buffer_check`](../../kernel/src/azos_memory.c#L151) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511) |
+| [LLR-AZOS-MEM-004](SDD-LLR.md#llr-azos-mem-004) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L479) |
+| [LLR-AZOS-MEM-005](SDD-LLR.md#llr-azos-mem-005) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L479) |
+| [LLR-AZOS-MEM-006](SDD-LLR.md#llr-azos-mem-006) | [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91) (azos_memory.c) | [`region_access_rules`](../../tests/unit/test_azos_os.c#L479) |
+| [LLR-AZOS-MEM-008](SDD-LLR.md#llr-azos-mem-008) | [`azos_mem_buffer_check`](../../kernel/src/azos_memory.c#L151) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512) |
 | [LLR-AZOS-PRT-009](SDD-LLR.md#llr-azos-prt-009) | [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179) (azos_ports.c) | [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412) |
 | [LLR-AZOS-PRT-010](SDD-LLR.md#llr-azos-prt-010) | [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179) (azos_ports.c) | [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412) |
 | [LLR-AZOS-PRT-011](SDD-LLR.md#llr-azos-prt-011) | [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221) (azos_ports.c) | [`sampling_port_freshness`](../../tests/unit/test_azos.c#L412), [`port_access_is_partitioned`](../../tests/unit/test_azos.c#L435) |
@@ -801,103 +822,103 @@ Tests naming this HLR: [`region_access_rules`](../../tests/unit/test_azos_os.c#L
 | [LLR-AZOS-PRT-015](SDD-LLR.md#llr-azos-prt-015) | [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268) (azos_ports.c) | [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459) |
 | [LLR-AZOS-PRT-016](SDD-LLR.md#llr-azos-prt-016) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459) |
 | [LLR-AZOS-PRT-017](SDD-LLR.md#llr-azos-prt-017) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`queuing_port_fifo`](../../tests/unit/test_azos.c#L459) |
-| [LLR-AZOS-PRT-419](SDD-LLR.md#llr-azos-prt-419) | [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
-| [LLR-AZOS-PRT-420](SDD-LLR.md#llr-azos-prt-420) | [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
-| [LLR-AZOS-PRT-421](SDD-LLR.md#llr-azos-prt-421) | [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
-| [LLR-AZOS-PRT-422](SDD-LLR.md#llr-azos-prt-422) | [`outputs_check`](../../kernel/src/azos_ports.c#L151) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
-| [LLR-AZOS-PRT-423](SDD-LLR.md#llr-azos-prt-423) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564) |
+| [LLR-AZOS-PRT-419](SDD-LLR.md#llr-azos-prt-419) | [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
+| [LLR-AZOS-PRT-420](SDD-LLR.md#llr-azos-prt-420) | [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
+| [LLR-AZOS-PRT-421](SDD-LLR.md#llr-azos-prt-421) | [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
+| [LLR-AZOS-PRT-422](SDD-LLR.md#llr-azos-prt-422) | [`outputs_check`](../../kernel/src/azos_ports.c#L151) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
+| [LLR-AZOS-PRT-423](SDD-LLR.md#llr-azos-prt-423) | [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317) (azos_ports.c) | [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565) |
 
 ### HLR-AZOS-038 Memory fault reporting
 
-Tests naming this HLR: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+Tests naming this HLR: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-MEM-008](SDD-LLR.md#llr-azos-mem-008) | [`azos_mem_buffer_check`](../../kernel/src/azos_memory.c#L151) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511) |
-| [LLR-AZOS-MEM-009](SDD-LLR.md#llr-azos-mem-009) | [`azos_mem_check`](../../kernel/src/azos_memory.c#L179) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511) |
-| [LLR-AZOS-MEM-010](SDD-LLR.md#llr-azos-mem-010) | [`azos_mem_fault`](../../kernel/src/azos_memory.c#L200) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511) |
+| [LLR-AZOS-MEM-008](SDD-LLR.md#llr-azos-mem-008) | [`azos_mem_buffer_check`](../../kernel/src/azos_memory.c#L151) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512) |
+| [LLR-AZOS-MEM-009](SDD-LLR.md#llr-azos-mem-009) | [`azos_mem_check`](../../kernel/src/azos_memory.c#L179) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512) |
+| [LLR-AZOS-MEM-010](SDD-LLR.md#llr-azos-mem-010) | [`azos_mem_fault`](../../kernel/src/azos_memory.c#L200) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512) |
 
 ### HLR-AZOS-040 Stack monitoring
 
-Tests naming this HLR: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
+Tests naming this HLR: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-AZOS-SCH-003](SDD-LLR.md#llr-azos-sch-003) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-005](SDD-LLR.md#llr-azos-sch-005) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
-| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
-| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
-| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
-| [LLR-AZOS-STK-002](SDD-LLR.md#llr-azos-stk-002) | [`check_stack`](../../kernel/src/azos_core.c#L397) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
-| [LLR-AZOS-STK-003](SDD-LLR.md#llr-azos-stk-003) | [`check_stack`](../../kernel/src/azos_core.c#L397) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
+| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
+| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
+| [LLR-AZOS-STK-002](SDD-LLR.md#llr-azos-stk-002) | [`check_stack`](../../kernel/src/azos_core.c#L397) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
+| [LLR-AZOS-STK-003](SDD-LLR.md#llr-azos-stk-003) | [`check_stack`](../../kernel/src/azos_core.c#L397) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
 | [LLR-FCS-LAN-001](SDD-LLR.md#llr-fcs-lan-001) | [`set_proc`](../../apps/fcs/src/fcs_lane.c#L90) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-401](SDD-LLR.md#llr-fcs-lan-401) | [`set_proc`](../../apps/fcs/src/fcs_lane.c#L90) (fcs_lane.c) | *none* |
 
 ### HLR-AZOS-041 CBIT: processor known-answer tests
 
-Tests naming this HLR: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+Tests naming this HLR: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-CBT-012](SDD-LLR.md#llr-azos-cbt-012) | [`register_check`](../../kernel/src/azos_cbit.c#L313) (azos_cbit.c) | [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278) |
-| [LLR-AZOS-CBT-013](SDD-LLR.md#llr-azos-cbt-013) | [`cpu_check`](../../kernel/src/azos_cbit.c#L371) (azos_cbit.c) | [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278) |
-| [LLR-AZOS-CBT-014](SDD-LLR.md#llr-azos-cbt-014) | [`cpu_step`](../../kernel/src/azos_cbit.c#L477) (azos_cbit.c) | [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278) |
-| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-027](SDD-LLR.md#llr-azos-cbt-027) | [`azos_cbit_cpu_inject`](../../kernel/src/azos_cbit.c#L831) (azos_cbit.c) | [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278) |
+| [LLR-AZOS-CBT-012](SDD-LLR.md#llr-azos-cbt-012) | [`register_check`](../../kernel/src/azos_cbit.c#L313) (azos_cbit.c) | [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279) |
+| [LLR-AZOS-CBT-013](SDD-LLR.md#llr-azos-cbt-013) | [`cpu_check`](../../kernel/src/azos_cbit.c#L371) (azos_cbit.c) | [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279) |
+| [LLR-AZOS-CBT-014](SDD-LLR.md#llr-azos-cbt-014) | [`cpu_step`](../../kernel/src/azos_cbit.c#L477) (azos_cbit.c) | [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279) |
+| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-027](SDD-LLR.md#llr-azos-cbt-027) | [`azos_cbit_cpu_inject`](../../kernel/src/azos_cbit.c#L831) (azos_cbit.c) | [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279) |
 
 ### HLR-AZOS-042 CBIT: timer cross-check
 
-Tests naming this HLR: [`cbit_timer_finds_a_stalled_clock`](../../tests/unit/test_azos_os.c#L1309)
+Tests naming this HLR: [`cbit_timer_finds_a_stalled_clock`](../../tests/unit/test_azos_os.c#L1310)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-CBT-015](SDD-LLR.md#llr-azos-cbt-015) | [`timer_step`](../../kernel/src/azos_cbit.c#L508) (azos_cbit.c) | [`cbit_timer_finds_a_stalled_clock`](../../tests/unit/test_azos_os.c#L1309) |
-| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
+| [LLR-AZOS-CBT-015](SDD-LLR.md#llr-azos-cbt-015) | [`timer_step`](../../kernel/src/azos_cbit.c#L508) (azos_cbit.c) | [`cbit_timer_finds_a_stalled_clock`](../../tests/unit/test_azos_os.c#L1310) |
+| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
 
 ### HLR-AZOS-043 CBIT: RAM, code and configuration
 
-Tests naming this HLR: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
+Tests naming this HLR: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-CBT-001](SDD-LLR.md#llr-azos-cbt-001) | [`block_read`](../../kernel/src/azos_cbit.c#L42) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193) |
-| [LLR-AZOS-CBT-002](SDD-LLR.md#llr-azos-cbt-002) | [`block_write`](../../kernel/src/azos_cbit.c#L62) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193) |
-| [LLR-AZOS-CBT-003](SDD-LLR.md#llr-azos-cbt-003) | [`azos_ram_area`](../../kernel/src/azos_cbit.c#L81) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193) |
-| [LLR-AZOS-CBT-006](SDD-LLR.md#llr-azos-cbt-006) | [`ram_step`](../../kernel/src/azos_cbit.c#L157) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193) |
-| [LLR-AZOS-CBT-007](SDD-LLR.md#llr-azos-cbt-007) | [`ram_step`](../../kernel/src/azos_cbit.c#L157) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193) |
-| [LLR-AZOS-CBT-008](SDD-LLR.md#llr-azos-cbt-008) | [`ram_step`](../../kernel/src/azos_cbit.c#L157) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193) |
-| [LLR-AZOS-CBT-009](SDD-LLR.md#llr-azos-cbt-009) | [`code_step`](../../kernel/src/azos_cbit.c#L222) (azos_cbit.c) | [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236) |
-| [LLR-AZOS-CBT-010](SDD-LLR.md#llr-azos-cbt-010) | [`code_step`](../../kernel/src/azos_cbit.c#L222) (azos_cbit.c) | [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236) |
-| [LLR-AZOS-CBT-011](SDD-LLR.md#llr-azos-cbt-011) | [`config_step`](../../kernel/src/azos_cbit.c#L265) (azos_cbit.c) | [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236) |
-| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
+| [LLR-AZOS-CBT-001](SDD-LLR.md#llr-azos-cbt-001) | [`block_read`](../../kernel/src/azos_cbit.c#L42) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194) |
+| [LLR-AZOS-CBT-002](SDD-LLR.md#llr-azos-cbt-002) | [`block_write`](../../kernel/src/azos_cbit.c#L62) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194) |
+| [LLR-AZOS-CBT-003](SDD-LLR.md#llr-azos-cbt-003) | [`azos_ram_area`](../../kernel/src/azos_cbit.c#L81) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194) |
+| [LLR-AZOS-CBT-006](SDD-LLR.md#llr-azos-cbt-006) | [`ram_step`](../../kernel/src/azos_cbit.c#L157) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194) |
+| [LLR-AZOS-CBT-007](SDD-LLR.md#llr-azos-cbt-007) | [`ram_step`](../../kernel/src/azos_cbit.c#L157) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194) |
+| [LLR-AZOS-CBT-008](SDD-LLR.md#llr-azos-cbt-008) | [`ram_step`](../../kernel/src/azos_cbit.c#L157) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194) |
+| [LLR-AZOS-CBT-009](SDD-LLR.md#llr-azos-cbt-009) | [`code_step`](../../kernel/src/azos_cbit.c#L222) (azos_cbit.c) | [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237) |
+| [LLR-AZOS-CBT-010](SDD-LLR.md#llr-azos-cbt-010) | [`code_step`](../../kernel/src/azos_cbit.c#L222) (azos_cbit.c) | [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237) |
+| [LLR-AZOS-CBT-011](SDD-LLR.md#llr-azos-cbt-011) | [`config_step`](../../kernel/src/azos_cbit.c#L265) (azos_cbit.c) | [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237) |
+| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
 | [LLR-AZOS-CFG-001](SDD-LLR.md#llr-azos-cfg-001) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-002](SDD-LLR.md#llr-azos-cfg-002) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-011](SDD-LLR.md#llr-azos-cfg-011) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
-| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
+| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
 | [LLR-AZOS-CFG-416](SDD-LLR.md#llr-azos-cfg-416) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | *none* |
-| [LLR-AZOS-INT-007](SDD-LLR.md#llr-azos-int-007) | [`azos_config_table`](../../kernel/src/azos_integrity.c#L163) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236) |
+| [LLR-AZOS-INT-007](SDD-LLR.md#llr-azos-int-007) | [`azos_config_table`](../../kernel/src/azos_integrity.c#L163) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237) |
 
 ### HLR-AZOS-044 CBIT: scheduling and results table
 
-Tests naming this HLR: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+Tests naming this HLR: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-CBT-004](SDD-LLR.md#llr-azos-cbt-004) | [`cbit_fail`](../../kernel/src/azos_cbit.c#L112) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193) |
-| [LLR-AZOS-CBT-005](SDD-LLR.md#llr-azos-cbt-005) | [`cbit_cycle`](../../kernel/src/azos_cbit.c#L129) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193) |
-| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-023](SDD-LLR.md#llr-azos-cbt-023) | [`due`](../../kernel/src/azos_cbit.c#L730) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-024](SDD-LLR.md#llr-azos-cbt-024) | [`azos_cbit_step`](../../kernel/src/azos_cbit.c#L745) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-025](SDD-LLR.md#llr-azos-cbt-025) | [`azos_cbit_result`](../../kernel/src/azos_cbit.c#L798) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-026](SDD-LLR.md#llr-azos-cbt-026) | [`azos_cbit_name`](../../kernel/src/azos_cbit.c#L817) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
+| [LLR-AZOS-CBT-004](SDD-LLR.md#llr-azos-cbt-004) | [`cbit_fail`](../../kernel/src/azos_cbit.c#L112) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194) |
+| [LLR-AZOS-CBT-005](SDD-LLR.md#llr-azos-cbt-005) | [`cbit_cycle`](../../kernel/src/azos_cbit.c#L129) (azos_cbit.c) | [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194) |
+| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-023](SDD-LLR.md#llr-azos-cbt-023) | [`due`](../../kernel/src/azos_cbit.c#L730) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-024](SDD-LLR.md#llr-azos-cbt-024) | [`azos_cbit_step`](../../kernel/src/azos_cbit.c#L745) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-025](SDD-LLR.md#llr-azos-cbt-025) | [`azos_cbit_result`](../../kernel/src/azos_cbit.c#L798) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-026](SDD-LLR.md#llr-azos-cbt-026) | [`azos_cbit_name`](../../kernel/src/azos_cbit.c#L817) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
 | [LLR-AZOS-SLK-001](SDD-LLR.md#llr-azos-slk-001) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524) |
 | [LLR-AZOS-SLK-002](SDD-LLR.md#llr-azos-slk-002) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524) |
-| [LLR-AZOS-SLK-403](SDD-LLR.md#llr-azos-slk-403) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-SLK-404](SDD-LLR.md#llr-azos-slk-404) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
+| [LLR-AZOS-SLK-403](SDD-LLR.md#llr-azos-slk-403) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-SLK-404](SDD-LLR.md#llr-azos-slk-404) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
 | [LLR-FCS-LAN-004](SDD-LLR.md#llr-fcs-lan-004) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-005](SDD-LLR.md#llr-fcs-lan-005) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-006](SDD-LLR.md#llr-fcs-lan-006) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
@@ -910,65 +931,65 @@ Tests naming this HLR: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os
 
 ### HLR-AZOS-045 CBIT: watchdog
 
-Tests naming this HLR: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335)
+Tests naming this HLR: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-CBT-016](SDD-LLR.md#llr-azos-cbt-016) | [`azos_cbit_wdg_serviced`](../../kernel/src/azos_cbit.c#L540) (azos_cbit.c) | [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335) |
-| [LLR-AZOS-CBT-017](SDD-LLR.md#llr-azos-cbt-017) | [`wdg_step`](../../kernel/src/azos_cbit.c#L564) (azos_cbit.c) | [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335) |
+| [LLR-AZOS-CBT-016](SDD-LLR.md#llr-azos-cbt-016) | [`azos_cbit_wdg_serviced`](../../kernel/src/azos_cbit.c#L540) (azos_cbit.c) | [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336) |
+| [LLR-AZOS-CBT-017](SDD-LLR.md#llr-azos-cbt-017) | [`wdg_step`](../../kernel/src/azos_cbit.c#L564) (azos_cbit.c) | [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336) |
 | [LLR-AZOS-WDG-002](SDD-LLR.md#llr-azos-wdg-002) | [`end_major`](../../kernel/src/azos_core.c#L546) (azos_core.c) | [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493) |
-| [LLR-AZOS-WDG-003](SDD-LLR.md#llr-azos-wdg-003) | [`end_major`](../../kernel/src/azos_core.c#L546) (azos_core.c) | [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493), [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335) |
+| [LLR-AZOS-WDG-003](SDD-LLR.md#llr-azos-wdg-003) | [`end_major`](../../kernel/src/azos_core.c#L546) (azos_core.c) | [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493), [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336) |
 
 ### HLR-AZOS-046 Partition processor time
 
-Tests naming this HLR: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616)
+Tests naming this HLR: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-AZOS-SCH-003](SDD-LLR.md#llr-azos-sch-003) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-005](SDD-LLR.md#llr-azos-sch-005) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
-| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 | [LLR-AZOS-SLK-001](SDD-LLR.md#llr-azos-slk-001) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524) |
 | [LLR-AZOS-SLK-002](SDD-LLR.md#llr-azos-slk-002) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524) |
-| [LLR-AZOS-SLK-403](SDD-LLR.md#llr-azos-slk-403) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-SLK-404](SDD-LLR.md#llr-azos-slk-404) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
-| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
+| [LLR-AZOS-SLK-403](SDD-LLR.md#llr-azos-slk-403) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-SLK-404](SDD-LLR.md#llr-azos-slk-404) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
+| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
 | [LLR-AZOS-STA-002](SDD-LLR.md#llr-azos-sta-002) | [`advance_time`](../../kernel/src/azos_core.c#L603) (azos_core.c) | [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543) |
-| [LLR-AZOS-STA-406](SDD-LLR.md#llr-azos-sta-406) | [`account_major`](../../kernel/src/azos_core.c#L576) (azos_core.c) | [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
-| [LLR-AZOS-STA-407](SDD-LLR.md#llr-azos-sta-407) | [`azos_partition_cpu_pct10`](../../kernel/src/azos_core.c#L846) (azos_core.c) | [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
-| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
+| [LLR-AZOS-STA-406](SDD-LLR.md#llr-azos-sta-406) | [`account_major`](../../kernel/src/azos_core.c#L576) (azos_core.c) | [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
+| [LLR-AZOS-STA-407](SDD-LLR.md#llr-azos-sta-407) | [`azos_partition_cpu_pct10`](../../kernel/src/azos_core.c#L846) (azos_core.c) | [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
+| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
 | [LLR-AZOS-TIM-004](SDD-LLR.md#llr-azos-tim-004) | [`advance_time`](../../kernel/src/azos_core.c#L603) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-TIM-005](SDD-LLR.md#llr-azos-tim-005) | [`advance_time`](../../kernel/src/azos_core.c#L603) (azos_core.c) | [`multirate_major_period`](../../tests/unit/test_azos.c#L273) |
 
 ### HLR-AZOS-047 CBIT: stacks and guard words
 
-Tests naming this HLR: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1375)
+Tests naming this HLR: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1376)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-CBT-018](SDD-LLR.md#llr-azos-cbt-018) | [`stack_step`](../../kernel/src/azos_cbit.c#L608) (azos_cbit.c) | [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1375) |
-| [LLR-AZOS-CBT-019](SDD-LLR.md#llr-azos-cbt-019) | [`stack_step`](../../kernel/src/azos_cbit.c#L608) (azos_cbit.c) | [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1375) |
-| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
+| [LLR-AZOS-CBT-018](SDD-LLR.md#llr-azos-cbt-018) | [`stack_step`](../../kernel/src/azos_cbit.c#L608) (azos_cbit.c) | [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1376) |
+| [LLR-AZOS-CBT-019](SDD-LLR.md#llr-azos-cbt-019) | [`stack_step`](../../kernel/src/azos_cbit.c#L608) (azos_cbit.c) | [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1376) |
+| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
 
 ### HLR-AZOS-048 CBIT: traps
 
-Tests naming this HLR: [`cbit_trap_counter`](../../tests/unit/test_azos_os.c#L1408)
+Tests naming this HLR: [`cbit_trap_counter`](../../tests/unit/test_azos_os.c#L1409)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-CBT-020](SDD-LLR.md#llr-azos-cbt-020) | [`trap_step`](../../kernel/src/azos_cbit.c#L642) (azos_cbit.c) | [`cbit_trap_counter`](../../tests/unit/test_azos_os.c#L1408) |
-| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
+| [LLR-AZOS-CBT-020](SDD-LLR.md#llr-azos-cbt-020) | [`trap_step`](../../kernel/src/azos_cbit.c#L642) (azos_cbit.c) | [`cbit_trap_counter`](../../tests/unit/test_azos_os.c#L1409) |
+| [LLR-AZOS-CBT-021](SDD-LLR.md#llr-azos-cbt-021) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-CBT-022](SDD-LLR.md#llr-azos-cbt-022) | [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673) (azos_cbit.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
 
 ### HLR-AZOS-050 Identification
 
-Tests naming this HLR: [`identification`](../../tests/unit/test_azos_os.c#L641)
+Tests naming this HLR: [`identification`](../../tests/unit/test_azos_os.c#L642)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-CFG-413](SDD-LLR.md#llr-azos-cfg-413) | [`ident_valid`](../../kernel/src/azos_core.c#L146) (azos_core.c) | [`identification`](../../tests/unit/test_azos_os.c#L641) |
-| [LLR-AZOS-INT-423](SDD-LLR.md#llr-azos-int-423) | [`azos_ident`](../../kernel/src/azos_integrity.c#L281) (azos_integrity.c) | [`identification`](../../tests/unit/test_azos_os.c#L641) |
+| [LLR-AZOS-CFG-413](SDD-LLR.md#llr-azos-cfg-413) | [`ident_valid`](../../kernel/src/azos_core.c#L146) (azos_core.c) | [`identification`](../../tests/unit/test_azos_os.c#L642) |
+| [LLR-AZOS-INT-423](SDD-LLR.md#llr-azos-int-423) | [`azos_ident`](../../kernel/src/azos_integrity.c#L281) (azos_integrity.c) | [`identification`](../../tests/unit/test_azos_os.c#L642) |
 | [LLR-FCS-LAN-004](SDD-LLR.md#llr-fcs-lan-004) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-005](SDD-LLR.md#llr-fcs-lan-005) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-006](SDD-LLR.md#llr-fcs-lan-006) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
@@ -981,165 +1002,165 @@ Tests naming this HLR: [`identification`](../../tests/unit/test_azos_os.c#L641)
 
 ### HLR-AZOS-052 Host port services
 
-Tests naming this HLR: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+Tests naming this HLR: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-406](SDD-LLR.md#llr-port-host-406) | [`host_mpu_switch`](../../ports/host/azos_port_host.c#L327) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-407](SDD-LLR.md#llr-port-host-407) | [`azos_port_host_mpu_allows`](../../ports/host/azos_port_host.c#L345) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-408](SDD-LLR.md#llr-port-host-408) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L370) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756) |
-| [LLR-PORT-HOST-409](SDD-LLR.md#llr-port-host-409) | [`host_stack_used`](../../ports/host/azos_port_host.c#L401) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756) |
-| [LLR-PORT-HOST-410](SDD-LLR.md#llr-port-host-410) | [`host_find_image`](../../ports/host/azos_port_host.c#L424) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-411](SDD-LLR.md#llr-port-host-411) | [`host_image`](../../ports/host/azos_port_host.c#L469) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-413](SDD-LLR.md#llr-port-host-413) | [`host_nvm_read`](../../ports/host/azos_port_host.c#L485) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756) |
-| [LLR-PORT-HOST-414](SDD-LLR.md#llr-port-host-414) | [`host_nvm_write`](../../ports/host/azos_port_host.c#L503) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756) |
-| [LLR-PORT-HOST-415](SDD-LLR.md#llr-port-host-415) | [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L526) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756) |
-| [LLR-PORT-HOST-416](SDD-LLR.md#llr-port-host-416) | [`host_ref_clock`](../../ports/host/azos_port_host.c#L546) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756) |
-| [LLR-PORT-HOST-417](SDD-LLR.md#llr-port-host-417) | [`host_wdg_age`](../../ports/host/azos_port_host.c#L559) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756) |
-| [LLR-PORT-HOST-418](SDD-LLR.md#llr-port-host-418) | [`host_trap_count`](../../ports/host/azos_port_host.c#L576) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756) |
-| [LLR-PORT-HOST-419](SDD-LLR.md#llr-port-host-419) | [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L588) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756) |
-| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
-| [LLR-PORT-HOST-710](SDD-LLR.md#llr-port-host-710) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L370) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-406](SDD-LLR.md#llr-port-host-406) | [`host_mpu_switch`](../../ports/host/azos_port_host.c#L339) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-407](SDD-LLR.md#llr-port-host-407) | [`azos_port_host_mpu_allows`](../../ports/host/azos_port_host.c#L357) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-408](SDD-LLR.md#llr-port-host-408) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L382) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-409](SDD-LLR.md#llr-port-host-409) | [`host_stack_used`](../../ports/host/azos_port_host.c#L413) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-410](SDD-LLR.md#llr-port-host-410) | [`host_find_image`](../../ports/host/azos_port_host.c#L436) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-411](SDD-LLR.md#llr-port-host-411) | [`host_image`](../../ports/host/azos_port_host.c#L481) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-413](SDD-LLR.md#llr-port-host-413) | [`host_nvm_read`](../../ports/host/azos_port_host.c#L497) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-414](SDD-LLR.md#llr-port-host-414) | [`host_nvm_write`](../../ports/host/azos_port_host.c#L515) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-415](SDD-LLR.md#llr-port-host-415) | [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L538) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-416](SDD-LLR.md#llr-port-host-416) | [`host_ref_clock`](../../ports/host/azos_port_host.c#L558) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-417](SDD-LLR.md#llr-port-host-417) | [`host_wdg_age`](../../ports/host/azos_port_host.c#L571) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-418](SDD-LLR.md#llr-port-host-418) | [`host_trap_count`](../../ports/host/azos_port_host.c#L588) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-419](SDD-LLR.md#llr-port-host-419) | [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L600) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-710](SDD-LLR.md#llr-port-host-710) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L382) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
 ### HLR-AZOS-053 Byte-order helpers
 
-Tests naming this HLR: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+Tests naming this HLR: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-TYP-001](SDD-LLR.md#llr-azos-typ-001) | [`azos_load_le16`](../../kernel/include/azos/azos_types.h#L171) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-002](SDD-LLR.md#llr-azos-typ-002) | [`azos_load_be16`](../../kernel/include/azos/azos_types.h#L184) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-003](SDD-LLR.md#llr-azos-typ-003) | [`azos_load_le32`](../../kernel/include/azos/azos_types.h#L195) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-004](SDD-LLR.md#llr-azos-typ-004) | [`azos_load_be32`](../../kernel/include/azos/azos_types.h#L207) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-005](SDD-LLR.md#llr-azos-typ-005) | [`azos_load_le64`](../../kernel/include/azos/azos_types.h#L219) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-006](SDD-LLR.md#llr-azos-typ-006) | [`azos_load_be64`](../../kernel/include/azos/azos_types.h#L230) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-007](SDD-LLR.md#llr-azos-typ-007) | [`azos_store_le16`](../../kernel/include/azos/azos_types.h#L243) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-008](SDD-LLR.md#llr-azos-typ-008) | [`azos_store_be16`](../../kernel/include/azos/azos_types.h#L257) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-009](SDD-LLR.md#llr-azos-typ-009) | [`azos_store_le32`](../../kernel/include/azos/azos_types.h#L269) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-010](SDD-LLR.md#llr-azos-typ-010) | [`azos_store_be32`](../../kernel/include/azos/azos_types.h#L283) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-011](SDD-LLR.md#llr-azos-typ-011) | [`azos_store_le64`](../../kernel/include/azos/azos_types.h#L297) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
-| [LLR-AZOS-TYP-012](SDD-LLR.md#llr-azos-typ-012) | [`azos_store_be64`](../../kernel/include/azos/azos_types.h#L309) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316) |
+| [LLR-AZOS-TYP-001](SDD-LLR.md#llr-azos-typ-001) | [`azos_load_le16`](../../kernel/include/azos/azos_types.h#L171) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-002](SDD-LLR.md#llr-azos-typ-002) | [`azos_load_be16`](../../kernel/include/azos/azos_types.h#L184) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-003](SDD-LLR.md#llr-azos-typ-003) | [`azos_load_le32`](../../kernel/include/azos/azos_types.h#L195) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-004](SDD-LLR.md#llr-azos-typ-004) | [`azos_load_be32`](../../kernel/include/azos/azos_types.h#L207) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-005](SDD-LLR.md#llr-azos-typ-005) | [`azos_load_le64`](../../kernel/include/azos/azos_types.h#L219) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-006](SDD-LLR.md#llr-azos-typ-006) | [`azos_load_be64`](../../kernel/include/azos/azos_types.h#L230) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-007](SDD-LLR.md#llr-azos-typ-007) | [`azos_store_le16`](../../kernel/include/azos/azos_types.h#L243) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-008](SDD-LLR.md#llr-azos-typ-008) | [`azos_store_be16`](../../kernel/include/azos/azos_types.h#L257) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-009](SDD-LLR.md#llr-azos-typ-009) | [`azos_store_le32`](../../kernel/include/azos/azos_types.h#L269) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-010](SDD-LLR.md#llr-azos-typ-010) | [`azos_store_be32`](../../kernel/include/azos/azos_types.h#L283) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-011](SDD-LLR.md#llr-azos-typ-011) | [`azos_store_le64`](../../kernel/include/azos/azos_types.h#L297) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
+| [LLR-AZOS-TYP-012](SDD-LLR.md#llr-azos-typ-012) | [`azos_store_be64`](../../kernel/include/azos/azos_types.h#L309) (azos_types.h) | [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317) |
 
 ### HLR-AZOS-054 Project types
 
-Tests naming this HLR: [`types_have_their_sizes`](../../tests/unit/test_azos_os.c#L294)
+Tests naming this HLR: [`types_have_their_sizes`](../../tests/unit/test_azos_os.c#L295)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-TYP-013](SDD-LLR.md#llr-azos-typ-013) | [`azos_u32_to_s32`](../../kernel/include/azos/azos_types.h#L150) (azos_types.h) | [`types_have_their_sizes`](../../tests/unit/test_azos_os.c#L294) |
+| [LLR-AZOS-TYP-013](SDD-LLR.md#llr-azos-typ-013) | [`azos_u32_to_s32`](../../kernel/include/azos/azos_types.h#L150) (azos_types.h) | [`types_have_their_sizes`](../../tests/unit/test_azos_os.c#L295) |
 
 ### HLR-AZOS-055 Fault record
 
-Tests naming this HLR: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677), [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739), [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372)
+Tests naming this HLR: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678), [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L740), [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-FLT-004](SDD-LLR.md#llr-azos-flt-004) | [`azos_fault_name_crc`](../../kernel/src/azos_faults.c#L105) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-005](SDD-LLR.md#llr-azos-flt-005) | [`azos_fault_encode`](../../kernel/src/azos_faults.c#L125) (azos_faults.c) | [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739) |
-| [LLR-AZOS-FLT-007](SDD-LLR.md#llr-azos-flt-007) | [`record_crc`](../../kernel/src/azos_faults.c#L167) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-008](SDD-LLR.md#llr-azos-flt-008) | [`azos_fault_source`](../../kernel/src/azos_faults.c#L183) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-009](SDD-LLR.md#llr-azos-flt-009) | [`make_record`](../../kernel/src/azos_faults.c#L202) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-018](SDD-LLR.md#llr-azos-flt-018) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-019](SDD-LLR.md#llr-azos-flt-019) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-020](SDD-LLR.md#llr-azos-flt-020) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891) |
-| [LLR-AZOS-FLT-021](SDD-LLR.md#llr-azos-flt-021) | [`azos_fault_raise`](../../kernel/src/azos_faults.c#L422) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-023](SDD-LLR.md#llr-azos-flt-023) | [`azos_fault_read`](../../kernel/src/azos_faults.c#L475) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-040](SDD-LLR.md#llr-azos-flt-040) | [`azos_fault_raise_ro`](../../kernel/src/azos_faults.c#L442) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-INT-424](SDD-LLR.md#llr-azos-int-424) | [`azos_crc16`](../../kernel/src/azos_integrity.c#L47) (azos_integrity.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-MEM-008](SDD-LLR.md#llr-azos-mem-008) | [`azos_mem_buffer_check`](../../kernel/src/azos_memory.c#L151) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511) |
+| [LLR-AZOS-FLT-004](SDD-LLR.md#llr-azos-flt-004) | [`azos_fault_name_crc`](../../kernel/src/azos_faults.c#L105) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-005](SDD-LLR.md#llr-azos-flt-005) | [`azos_fault_encode`](../../kernel/src/azos_faults.c#L125) (azos_faults.c) | [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L740) |
+| [LLR-AZOS-FLT-007](SDD-LLR.md#llr-azos-flt-007) | [`record_crc`](../../kernel/src/azos_faults.c#L167) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-008](SDD-LLR.md#llr-azos-flt-008) | [`azos_fault_source`](../../kernel/src/azos_faults.c#L183) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-009](SDD-LLR.md#llr-azos-flt-009) | [`make_record`](../../kernel/src/azos_faults.c#L202) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-018](SDD-LLR.md#llr-azos-flt-018) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-019](SDD-LLR.md#llr-azos-flt-019) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-020](SDD-LLR.md#llr-azos-flt-020) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892) |
+| [LLR-AZOS-FLT-021](SDD-LLR.md#llr-azos-flt-021) | [`azos_fault_raise`](../../kernel/src/azos_faults.c#L422) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-023](SDD-LLR.md#llr-azos-flt-023) | [`azos_fault_read`](../../kernel/src/azos_faults.c#L475) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-040](SDD-LLR.md#llr-azos-flt-040) | [`azos_fault_raise_ro`](../../kernel/src/azos_faults.c#L442) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-INT-424](SDD-LLR.md#llr-azos-int-424) | [`azos_crc16`](../../kernel/src/azos_integrity.c#L47) (azos_integrity.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-MEM-008](SDD-LLR.md#llr-azos-mem-008) | [`azos_mem_buffer_check`](../../kernel/src/azos_memory.c#L151) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512) |
 | [LLR-FCS-HLT-705](SDD-LLR.md#llr-fcs-hlt-705) | [`kernel_record`](../../apps/fcs/src/fcs_health.c#L155) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
 
 ### HLR-AZOS-056 Active faults
 
-Tests naming this HLR: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770), [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856)
+Tests naming this HLR: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771), [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L857)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-FLT-013](SDD-LLR.md#llr-azos-flt-013) | [`find_entry`](../../kernel/src/azos_faults.c#L281) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-014](SDD-LLR.md#llr-azos-flt-014) | [`new_entry`](../../kernel/src/azos_faults.c#L302) (azos_faults.c) | [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856) |
-| [LLR-AZOS-FLT-015](SDD-LLR.md#llr-azos-flt-015) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-016](SDD-LLR.md#llr-azos-flt-016) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-017](SDD-LLR.md#llr-azos-flt-017) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856) |
-| [LLR-AZOS-FLT-018](SDD-LLR.md#llr-azos-flt-018) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-019](SDD-LLR.md#llr-azos-flt-019) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-020](SDD-LLR.md#llr-azos-flt-020) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891) |
-| [LLR-AZOS-FLT-024](SDD-LLR.md#llr-azos-flt-024) | [`azos_fault_status`](../../kernel/src/azos_faults.c#L508) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-025](SDD-LLR.md#llr-azos-flt-025) | [`azos_fault_active_read`](../../kernel/src/azos_faults.c#L549) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-026](SDD-LLR.md#llr-azos-flt-026) | [`may_clear`](../../kernel/src/azos_faults.c#L570) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-027](SDD-LLR.md#llr-azos-flt-027) | [`azos_fault_clear`](../../kernel/src/azos_faults.c#L590) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-028](SDD-LLR.md#llr-azos-flt-028) | [`azos_fault_clear`](../../kernel/src/azos_faults.c#L590) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-029](SDD-LLR.md#llr-azos-flt-029) | [`azos_fault_clear_all`](../../kernel/src/azos_faults.c#L626) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-037](SDD-LLR.md#llr-azos-flt-037) | [`azos_fault_erase`](../../kernel/src/azos_faults.c#L817) (azos_faults.c) | [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065) |
+| [LLR-AZOS-FLT-013](SDD-LLR.md#llr-azos-flt-013) | [`find_entry`](../../kernel/src/azos_faults.c#L281) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-014](SDD-LLR.md#llr-azos-flt-014) | [`new_entry`](../../kernel/src/azos_faults.c#L302) (azos_faults.c) | [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L857) |
+| [LLR-AZOS-FLT-015](SDD-LLR.md#llr-azos-flt-015) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-016](SDD-LLR.md#llr-azos-flt-016) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-017](SDD-LLR.md#llr-azos-flt-017) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L857) |
+| [LLR-AZOS-FLT-018](SDD-LLR.md#llr-azos-flt-018) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-019](SDD-LLR.md#llr-azos-flt-019) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-020](SDD-LLR.md#llr-azos-flt-020) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892) |
+| [LLR-AZOS-FLT-024](SDD-LLR.md#llr-azos-flt-024) | [`azos_fault_status`](../../kernel/src/azos_faults.c#L508) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-025](SDD-LLR.md#llr-azos-flt-025) | [`azos_fault_active_read`](../../kernel/src/azos_faults.c#L549) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-026](SDD-LLR.md#llr-azos-flt-026) | [`may_clear`](../../kernel/src/azos_faults.c#L570) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-027](SDD-LLR.md#llr-azos-flt-027) | [`azos_fault_clear`](../../kernel/src/azos_faults.c#L590) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-028](SDD-LLR.md#llr-azos-flt-028) | [`azos_fault_clear`](../../kernel/src/azos_faults.c#L590) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-029](SDD-LLR.md#llr-azos-flt-029) | [`azos_fault_clear_all`](../../kernel/src/azos_faults.c#L626) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-037](SDD-LLR.md#llr-azos-flt-037) | [`azos_fault_erase`](../../kernel/src/azos_faults.c#L817) (azos_faults.c) | [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066) |
 
 ### HLR-AZOS-057 Fault log overflow
 
-Tests naming this HLR: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L826), [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856)
+Tests naming this HLR: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L827), [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L857)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-FLT-011](SDD-LLR.md#llr-azos-flt-011) | [`ring_put`](../../kernel/src/azos_faults.c#L239) (azos_faults.c) | [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L826) |
-| [LLR-AZOS-FLT-012](SDD-LLR.md#llr-azos-flt-012) | [`append`](../../kernel/src/azos_faults.c#L258) (azos_faults.c) | [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L826) |
-| [LLR-AZOS-FLT-015](SDD-LLR.md#llr-azos-flt-015) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-016](SDD-LLR.md#llr-azos-flt-016) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-017](SDD-LLR.md#llr-azos-flt-017) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856) |
-| [LLR-AZOS-FLT-024](SDD-LLR.md#llr-azos-flt-024) | [`azos_fault_status`](../../kernel/src/azos_faults.c#L508) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
+| [LLR-AZOS-FLT-011](SDD-LLR.md#llr-azos-flt-011) | [`ring_put`](../../kernel/src/azos_faults.c#L239) (azos_faults.c) | [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L827) |
+| [LLR-AZOS-FLT-012](SDD-LLR.md#llr-azos-flt-012) | [`append`](../../kernel/src/azos_faults.c#L258) (azos_faults.c) | [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L827) |
+| [LLR-AZOS-FLT-015](SDD-LLR.md#llr-azos-flt-015) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-016](SDD-LLR.md#llr-azos-flt-016) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-017](SDD-LLR.md#llr-azos-flt-017) | [`note`](../../kernel/src/azos_faults.c#L338) (azos_faults.c) | [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L857) |
+| [LLR-AZOS-FLT-024](SDD-LLR.md#llr-azos-flt-024) | [`azos_fault_status`](../../kernel/src/azos_faults.c#L508) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
 
 ### HLR-AZOS-058 Fault log persistence
 
-Tests naming this HLR: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739), [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980), [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
+Tests naming this HLR: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L740), [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981), [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-AZOS-CFG-001](SDD-LLR.md#llr-azos-cfg-001) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-002](SDD-LLR.md#llr-azos-cfg-002) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
 | [LLR-AZOS-CFG-011](SDD-LLR.md#llr-azos-cfg-011) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`init_checks_arguments`](../../tests/unit/test_azos.c#L156) |
-| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349) |
+| [LLR-AZOS-CFG-414](SDD-LLR.md#llr-azos-cfg-414) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350) |
 | [LLR-AZOS-CFG-416](SDD-LLR.md#llr-azos-cfg-416) | [`azos_init`](../../kernel/src/azos_core.c#L222) (azos_core.c) | *none* |
-| [LLR-AZOS-FLT-005](SDD-LLR.md#llr-azos-flt-005) | [`azos_fault_encode`](../../kernel/src/azos_faults.c#L125) (azos_faults.c) | [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739) |
-| [LLR-AZOS-FLT-006](SDD-LLR.md#llr-azos-flt-006) | [`decode`](../../kernel/src/azos_faults.c#L146) (azos_faults.c) | [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739) |
-| [LLR-AZOS-FLT-022](SDD-LLR.md#llr-azos-flt-022) | [`azos_fault_count`](../../kernel/src/azos_faults.c#L459) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-023](SDD-LLR.md#llr-azos-flt-023) | [`azos_fault_read`](../../kernel/src/azos_faults.c#L475) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-024](SDD-LLR.md#llr-azos-flt-024) | [`azos_fault_status`](../../kernel/src/azos_faults.c#L508) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770) |
-| [LLR-AZOS-FLT-030](SDD-LLR.md#llr-azos-flt-030) | [`nvm_header_write`](../../kernel/src/azos_faults.c#L654) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
-| [LLR-AZOS-FLT-031](SDD-LLR.md#llr-azos-flt-031) | [`azos_fault_init`](../../kernel/src/azos_faults.c#L678) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
-| [LLR-AZOS-FLT-032](SDD-LLR.md#llr-azos-flt-032) | [`azos_fault_init`](../../kernel/src/azos_faults.c#L678) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
-| [LLR-AZOS-FLT-033](SDD-LLR.md#llr-azos-flt-033) | [`nvm_put`](../../kernel/src/azos_faults.c#L720) (azos_faults.c) | [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065) |
-| [LLR-AZOS-FLT-034](SDD-LLR.md#llr-azos-flt-034) | [`nvm_put`](../../kernel/src/azos_faults.c#L720) (azos_faults.c) | [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065) |
-| [LLR-AZOS-FLT-035](SDD-LLR.md#llr-azos-flt-035) | [`azos_fault_nvm_step`](../../kernel/src/azos_faults.c#L764) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
-| [LLR-AZOS-FLT-036](SDD-LLR.md#llr-azos-flt-036) | [`azos_fault_flush`](../../kernel/src/azos_faults.c#L782) (azos_faults.c) | [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065) |
-| [LLR-AZOS-FLT-037](SDD-LLR.md#llr-azos-flt-037) | [`azos_fault_erase`](../../kernel/src/azos_faults.c#L817) (azos_faults.c) | [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065) |
-| [LLR-AZOS-FLT-038](SDD-LLR.md#llr-azos-flt-038) | [`azos_fault_nvm_count`](../../kernel/src/azos_faults.c#L859) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
-| [LLR-AZOS-FLT-039](SDD-LLR.md#llr-azos-flt-039) | [`azos_fault_nvm_read`](../../kernel/src/azos_faults.c#L881) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
+| [LLR-AZOS-FLT-005](SDD-LLR.md#llr-azos-flt-005) | [`azos_fault_encode`](../../kernel/src/azos_faults.c#L125) (azos_faults.c) | [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L740) |
+| [LLR-AZOS-FLT-006](SDD-LLR.md#llr-azos-flt-006) | [`decode`](../../kernel/src/azos_faults.c#L146) (azos_faults.c) | [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L740) |
+| [LLR-AZOS-FLT-022](SDD-LLR.md#llr-azos-flt-022) | [`azos_fault_count`](../../kernel/src/azos_faults.c#L459) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-023](SDD-LLR.md#llr-azos-flt-023) | [`azos_fault_read`](../../kernel/src/azos_faults.c#L475) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-024](SDD-LLR.md#llr-azos-flt-024) | [`azos_fault_status`](../../kernel/src/azos_faults.c#L508) (azos_faults.c) | [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771) |
+| [LLR-AZOS-FLT-030](SDD-LLR.md#llr-azos-flt-030) | [`nvm_header_write`](../../kernel/src/azos_faults.c#L654) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
+| [LLR-AZOS-FLT-031](SDD-LLR.md#llr-azos-flt-031) | [`azos_fault_init`](../../kernel/src/azos_faults.c#L678) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
+| [LLR-AZOS-FLT-032](SDD-LLR.md#llr-azos-flt-032) | [`azos_fault_init`](../../kernel/src/azos_faults.c#L678) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
+| [LLR-AZOS-FLT-033](SDD-LLR.md#llr-azos-flt-033) | [`nvm_put`](../../kernel/src/azos_faults.c#L720) (azos_faults.c) | [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066) |
+| [LLR-AZOS-FLT-034](SDD-LLR.md#llr-azos-flt-034) | [`nvm_put`](../../kernel/src/azos_faults.c#L720) (azos_faults.c) | [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066) |
+| [LLR-AZOS-FLT-035](SDD-LLR.md#llr-azos-flt-035) | [`azos_fault_nvm_step`](../../kernel/src/azos_faults.c#L764) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
+| [LLR-AZOS-FLT-036](SDD-LLR.md#llr-azos-flt-036) | [`azos_fault_flush`](../../kernel/src/azos_faults.c#L782) (azos_faults.c) | [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066) |
+| [LLR-AZOS-FLT-037](SDD-LLR.md#llr-azos-flt-037) | [`azos_fault_erase`](../../kernel/src/azos_faults.c#L817) (azos_faults.c) | [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066) |
+| [LLR-AZOS-FLT-038](SDD-LLR.md#llr-azos-flt-038) | [`azos_fault_nvm_count`](../../kernel/src/azos_faults.c#L859) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
+| [LLR-AZOS-FLT-039](SDD-LLR.md#llr-azos-flt-039) | [`azos_fault_nvm_read`](../../kernel/src/azos_faults.c#L881) (azos_faults.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
 | [LLR-AZOS-SLK-001](SDD-LLR.md#llr-azos-slk-001) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524) |
 | [LLR-AZOS-SLK-002](SDD-LLR.md#llr-azos-slk-002) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`slack_runs_in_spare_time`](../../tests/unit/test_azos.c#L524) |
-| [LLR-AZOS-SLK-403](SDD-LLR.md#llr-azos-slk-403) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124) |
-| [LLR-AZOS-SLK-404](SDD-LLR.md#llr-azos-slk-404) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980) |
+| [LLR-AZOS-SLK-403](SDD-LLR.md#llr-azos-slk-403) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125) |
+| [LLR-AZOS-SLK-404](SDD-LLR.md#llr-azos-slk-404) | [`run_slack`](../../kernel/src/azos_core.c#L500) (azos_core.c) | [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981) |
 
 ### HLR-AZOS-059 Fault catalogue and file table
 
-Tests naming this HLR: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944)
+Tests naming this HLR: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-AZOS-FLT-001](SDD-LLR.md#llr-azos-flt-001) | [`azos_file_name`](../../kernel/src/azos_faults.c#L25) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-002](SDD-LLR.md#llr-azos-flt-002) | [`azos_fault_def`](../../kernel/src/azos_faults.c#L45) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891) |
-| [LLR-AZOS-FLT-003](SDD-LLR.md#llr-azos-flt-003) | [`azos_faults_valid`](../../kernel/src/azos_faults.c#L75) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891) |
-| [LLR-AZOS-FLT-010](SDD-LLR.md#llr-azos-flt-010) | [`severity_of`](../../kernel/src/azos_faults.c#L225) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-018](SDD-LLR.md#llr-azos-flt-018) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-019](SDD-LLR.md#llr-azos-flt-019) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677) |
-| [LLR-AZOS-FLT-020](SDD-LLR.md#llr-azos-flt-020) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891) |
+| [LLR-AZOS-FLT-001](SDD-LLR.md#llr-azos-flt-001) | [`azos_file_name`](../../kernel/src/azos_faults.c#L25) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-002](SDD-LLR.md#llr-azos-flt-002) | [`azos_fault_def`](../../kernel/src/azos_faults.c#L45) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892) |
+| [LLR-AZOS-FLT-003](SDD-LLR.md#llr-azos-flt-003) | [`azos_faults_valid`](../../kernel/src/azos_faults.c#L75) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892) |
+| [LLR-AZOS-FLT-010](SDD-LLR.md#llr-azos-flt-010) | [`severity_of`](../../kernel/src/azos_faults.c#L225) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-018](SDD-LLR.md#llr-azos-flt-018) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-019](SDD-LLR.md#llr-azos-flt-019) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
+| [LLR-AZOS-FLT-020](SDD-LLR.md#llr-azos-flt-020) | [`azos_fault_at`](../../kernel/src/azos_faults.c#L396) (azos_faults.c) | [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892) |
 | [LLR-AZOS-HM-002](SDD-LLR.md#llr-azos-hm-002) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291) |
 | [LLR-AZOS-HM-003](SDD-LLR.md#llr-azos-hm-003) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291) |
 | [LLR-AZOS-HM-004](SDD-LLR.md#llr-azos-hm-004) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291) |
 | [LLR-AZOS-HM-005](SDD-LLR.md#llr-azos-hm-005) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
 | [LLR-AZOS-HM-006](SDD-LLR.md#llr-azos-hm-006) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`hardware_error_resets_module`](../../tests/unit/test_azos.c#L582) |
 | [LLR-AZOS-HM-007](SDD-LLR.md#llr-azos-hm-007) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
-| [LLR-AZOS-HM-008](SDD-LLR.md#llr-azos-hm-008) | [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944) |
-| [LLR-AZOS-HM-009](SDD-LLR.md#llr-azos-hm-009) | [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944) |
-| [LLR-AZOS-HM-410](SDD-LLR.md#llr-azos-hm-410) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278) |
-| [LLR-AZOS-HM-411](SDD-LLR.md#llr-azos-hm-411) | [`azos_hm_report`](../../kernel/src/azos_hm.c#L168) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944) |
+| [LLR-AZOS-HM-008](SDD-LLR.md#llr-azos-hm-008) | [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945) |
+| [LLR-AZOS-HM-009](SDD-LLR.md#llr-azos-hm-009) | [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945) |
+| [LLR-AZOS-HM-410](SDD-LLR.md#llr-azos-hm-410) | [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279) |
+| [LLR-AZOS-HM-411](SDD-LLR.md#llr-azos-hm-411) | [`azos_hm_report`](../../kernel/src/azos_hm.c#L168) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945) |
 | [LLR-AZOS-INT-008](SDD-LLR.md#llr-azos-int-008) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L257) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632) |
 | [LLR-AZOS-INT-009](SDD-LLR.md#llr-azos-int-009) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L257) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632) |
 | [LLR-FCS-HLT-702](SDD-LLR.md#llr-fcs-hlt-702) | [`fcs_fault_catalogue`](../../apps/fcs/src/fcs_health.c#L100) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
@@ -1194,58 +1215,58 @@ Tests naming this HLR: [`t_fault_catalogues`](../../tests/unit/test_params.c#L20
 
 ### HLR-AZOS-070 Execution clock and frame deadline
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881), [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882), [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-AZOS-LOG-001](SDD-LLR.md#llr-azos-log-001) | [`log_write`](../../kernel/src/azos_hm.c#L44) (azos_hm.c) | [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
 | [LLR-AZOS-SCH-003](SDD-LLR.md#llr-azos-sch-003) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-005](SDD-LLR.md#llr-azos-sch-005) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`time_queries_and_current_partition`](../../tests/unit/test_azos.c#L645) |
-| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-AZOS-SCH-006](SDD-LLR.md#llr-azos-sch-006) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 | [LLR-AZOS-SCH-007](SDD-LLR.md#llr-azos-sch-007) | [`azos_dispatch`](../../kernel/src/azos_core.c#L664) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255) |
 | [LLR-AZOS-SCH-008](SDD-LLR.md#llr-azos-sch-008) | [`azos_dispatch`](../../kernel/src/azos_core.c#L664) (azos_core.c) | [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255), [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334) |
-| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616) |
-| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586) |
-| [LLR-AZOS-TIM-701](SDD-LLR.md#llr-azos-tim-701) | [`check_deadline`](../../kernel/src/azos_core.c#L640) (azos_core.c) | [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-AZOS-STA-001](SDD-LLR.md#llr-azos-sta-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617) |
+| [LLR-AZOS-STK-001](SDD-LLR.md#llr-azos-stk-001) | [`release_processes`](../../kernel/src/azos_core.c#L433) (azos_core.c) | [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587) |
+| [LLR-AZOS-TIM-701](SDD-LLR.md#llr-azos-tim-701) | [`check_deadline`](../../kernel/src/azos_core.c#L640) (azos_core.c) | [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
 ### HLR-AZOS-071 Host execution clock: processor time
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-PORT-HOST-002](SDD-LLR.md#llr-port-host-002) | [`host_exec_clock`](../../ports/host/azos_port_host.c#L221) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
-| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-408](SDD-LLR.md#llr-port-host-408) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L370) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756) |
-| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-702](SDD-LLR.md#llr-port-host-702) | [`host_cycles_per_ms`](../../ports/host/azos_port_host.c#L112) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491) |
-| [LLR-PORT-HOST-703](SDD-LLR.md#llr-port-host-703) | [`azos_port_host_cpu_us`](../../ports/host/azos_port_host.c#L142) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491) |
-| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
-| [LLR-PORT-HOST-708](SDD-LLR.md#llr-port-host-708) | [`host_exec_time`](../../ports/host/azos_port_host.c#L187) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540) |
-| [LLR-PORT-HOST-709](SDD-LLR.md#llr-port-host-709) | [`host_tsc_reading`](../../ports/host/azos_port_host.c#L80) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491) |
-| [LLR-PORT-HOST-710](SDD-LLR.md#llr-port-host-710) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L370) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-PORT-HOST-002](SDD-LLR.md#llr-port-host-002) | [`host_exec_clock`](../../ports/host/azos_port_host.c#L233) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-408](SDD-LLR.md#llr-port-host-408) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L382) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-702](SDD-LLR.md#llr-port-host-702) | [`host_cycles_per_ms`](../../ports/host/azos_port_host.c#L124) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493) |
+| [LLR-PORT-HOST-703](SDD-LLR.md#llr-port-host-703) | [`azos_port_host_cpu_us`](../../ports/host/azos_port_host.c#L154) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493) |
+| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-708](SDD-LLR.md#llr-port-host-708) | [`host_exec_time`](../../ports/host/azos_port_host.c#L199) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568) |
+| [LLR-PORT-HOST-709](SDD-LLR.md#llr-port-host-709) | [`host_tsc_reading`](../../ports/host/azos_port_host.c#L92) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493) |
+| [LLR-PORT-HOST-710](SDD-LLR.md#llr-port-host-710) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L382) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
 ### HLR-AZOS-072 Host frame deadline
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881), [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882), [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430) |
-| [LLR-PORT-HOST-701](SDD-LLR.md#llr-port-host-701) | [`azos_port_host_wall_us`](../../ports/host/azos_port_host.c#L30) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491) |
-| [LLR-PORT-HOST-704](SDD-LLR.md#llr-port-host-704) | [`host_tick_age`](../../ports/host/azos_port_host.c#L235) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
-| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-701](SDD-LLR.md#llr-port-host-701) | [`azos_port_host_wall_us`](../../ports/host/azos_port_host.c#L38) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493) |
+| [LLR-PORT-HOST-704](SDD-LLR.md#llr-port-host-704) | [`host_tick_age`](../../ports/host/azos_port_host.c#L247) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
 ### HLR-AZOS-073 Timing fault injection
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-SITL-701](SDD-LLR.md#llr-hal-sitl-701) | [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1742) (hal_sitl_bus.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881) |
-| [LLR-PORT-HOST-705](SDD-LLR.md#llr-port-host-705) | [`azos_port_host_burn`](../../ports/host/azos_port_host.c#L255) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
-| [LLR-PORT-HOST-706](SDD-LLR.md#llr-port-host-706) | [`azos_port_host_wait`](../../ports/host/azos_port_host.c#L274) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686) |
+| [LLR-HAL-SITL-701](SDD-LLR.md#llr-hal-sitl-701) | [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1742) (hal_sitl_bus.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882) |
+| [LLR-PORT-HOST-705](SDD-LLR.md#llr-port-host-705) | [`azos_port_host_burn`](../../ports/host/azos_port_host.c#L267) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-706](SDD-LLR.md#llr-port-host-706) | [`azos_port_host_wait`](../../ports/host/azos_port_host.c#L286) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
 ### HLR-HAL-001 Platform independence
 
@@ -1295,7 +1316,7 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 
 ### HLR-HAL-004 Latched cockpit pushbuttons
 
-Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L644)
+Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L645)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1303,7 +1324,7 @@ Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_s
 
 ### HLR-HAL-005 Actuator and engine outputs
 
-Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L441)
+Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L442)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1312,7 +1333,7 @@ Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.
 
 ### HLR-HAL-006 Cross-channel data link
 
-Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L531)
+Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L532)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1321,7 +1342,7 @@ Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#
 
 ### HLR-HAL-007 Data bus, maintenance port and non-volatile memory
 
-Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L768)
+Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L769)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1334,7 +1355,7 @@ Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenario
 
 ### HLR-HAL-008 Crew annunciator outputs
 
-Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L644)
+Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L645)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1900,9 +1921,39 @@ Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_sce
 | [LLR-HAL-MCE-005](SDD-LLR.md#llr-hal-mce-005) | [`mce_icd_sts2_encode`](../../hal/drivers/mce_icd.c#L94) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151), [`t_mce_backup`](../../tests/unit/test_act.c#L808) |
 | [LLR-HAL-MCE-006](SDD-LLR.md#llr-hal-mce-006) | [`mce_icd_sts2_decode`](../../hal/drivers/mce_icd.c#L119) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151), [`t_mce_backup`](../../tests/unit/test_act.c#L808) |
 
+### HLR-HAL-100 Sensed-obstacle report serialisation
+
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-HAL-VIS-001](SDD-LLR.md#llr-hal-vis-001) | [`put_le`](../../hal/drivers/vis_icd.c#L19) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-002](SDD-LLR.md#llr-hal-vis-002) | [`put_f32`](../../hal/drivers/vis_icd.c#L35) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-003](SDD-LLR.md#llr-hal-vis-003) | [`get_le`](../../hal/drivers/vis_icd.c#L48) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-004](SDD-LLR.md#llr-hal-vis-004) | [`get_f32`](../../hal/drivers/vis_icd.c#L65) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-005](SDD-LLR.md#llr-hal-vis-005) | [`as_s32`](../../hal/drivers/vis_icd.c#L80) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-006](SDD-LLR.md#llr-hal-vis-006) | [`encode_hdr`](../../hal/drivers/vis_icd.c#L99) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-007](SDD-LLR.md#llr-hal-vis-007) | [`encode_rec`](../../hal/drivers/vis_icd.c#L121) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-008](SDD-LLR.md#llr-hal-vis-008) | [`decode_rec`](../../hal/drivers/vis_icd.c#L147) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-009](SDD-LLR.md#llr-hal-vis-009) | [`vis_icd_len`](../../hal/drivers/vis_icd.c#L178) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-010](SDD-LLR.md#llr-hal-vis-010) | [`vis_icd_encode`](../../hal/drivers/vis_icd.c#L192) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-011](SDD-LLR.md#llr-hal-vis-011) | [`vis_icd_crc`](../../hal/drivers/vis_icd.c#L217) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-014](SDD-LLR.md#llr-hal-vis-014) | [`vis_icd_decode`](../../hal/drivers/vis_icd.c#L323) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203), [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
+| [LLR-PRM-HAL-VIS-001](SDD-LLR.md#llr-prm-hal-vis-001) | [`HAL_VISION_PARAMS_H`](../../hal/include/hal_vision_params.h#L18) (hal_vision_params.h) | *none* |
+
+### HLR-HAL-101 Sensed-obstacle report checks
+
+Tests naming this HLR: [`s_links`](../../tests/scenarios/test_vision_flights.c#L175), [`t_icd_checks`](../../tests/unit/test_vision.c#L262)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-HAL-VIS-012](SDD-LLR.md#llr-hal-vis-012) | [`check_rec`](../../hal/drivers/vis_icd.c#L247) (vis_icd.c) | [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
+| [LLR-HAL-VIS-013](SDD-LLR.md#llr-hal-vis-013) | [`vis_icd_check`](../../hal/drivers/vis_icd.c#L281) (vis_icd.c) | [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
+| [LLR-HAL-VIS-014](SDD-LLR.md#llr-hal-vis-014) | [`vis_icd_decode`](../../hal/drivers/vis_icd.c#L323) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203), [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
+
 ### HLR-FCS-001 Partitioned lane software
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L729)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L730)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1934,7 +1985,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-002 Triplex lanes with dissimilar control laws
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1952,7 +2003,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-003 Lane state
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L476)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L477)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1966,7 +2017,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-010 Sensor acquisition and exchange
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L498), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L531), [`t_util_median`](../../tests/unit/test_fcs.c#L50), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L768)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L499), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L532), [`t_util_median`](../../tests/unit/test_fcs.c#L50), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L768)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1991,7 +2042,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-011 Sensor value voting
 
-Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L498), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_vote_angle`](../../tests/unit/test_fcs.c#L82)
+Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L499), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_vote_angle`](../../tests/unit/test_fcs.c#L82)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2015,7 +2066,7 @@ Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scena
 
 ### HLR-FCS-012 Sensor failure detection and isolation
 
-Tests naming this HLR: [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L225), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L498), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L515), [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L807)
+Tests naming this HLR: [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L225), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L499), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L516), [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L807)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2045,7 +2096,7 @@ Tests naming this HLR: [`t_vote_majority`](../../tests/unit/test_fcs.c#L96), [`t
 
 ### HLR-FCS-014 Output command voting
 
-Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L441), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L459)
+Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L442), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L460)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2064,7 +2115,7 @@ Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.
 
 ### HLR-FCS-015 Cross-lane monitoring
 
-Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L441), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L459), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L476), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L531)
+Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L442), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L460), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L477), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L532)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2080,7 +2131,7 @@ Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.
 
 ### HLR-FCS-016 Lane self-monitoring and output engagement
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L441)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L442)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2099,7 +2150,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-017 Lane equalisation
 
-Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L476), [`t_claw_equalize`](../../tests/unit/test_fcs.c#L277)
+Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L477), [`t_claw_equalize`](../../tests/unit/test_fcs.c#L277)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2122,7 +2173,7 @@ Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/te
 
 ### HLR-FCS-018 FCC reset and re-engagement
 
-Tests naming this HLR: [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenarios.c#L488), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L476)
+Tests naming this HLR: [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenarios.c#L488), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L477)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2147,7 +2198,7 @@ Tests naming this HLR: [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenar
 
 ### HLR-FCS-020 Attitude and angular rates
 
-Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L515), [`t_util_wrap`](../../tests/unit/test_fcs.c#L39)
+Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L516), [`t_util_wrap`](../../tests/unit/test_fcs.c#L39)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2164,7 +2215,7 @@ Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_
 
 ### HLR-FCS-021 Velocity and position
 
-Tests naming this HLR: [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L345)
+Tests naming this HLR: [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L346)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2213,7 +2264,7 @@ Tests naming this HLR: [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_sc
 
 ### HLR-FCS-030 Pilot inceptor shaping
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L365)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L366)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2222,7 +2273,7 @@ Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenar
 
 ### HLR-FCS-031 Flight phase
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L380), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L626)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L381), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L627)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2237,7 +2288,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-032 Control law selection and reversion
 
-Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L515)
+Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L516)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2256,7 +2307,7 @@ Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_
 
 ### HLR-FCS-033 Low-speed velocity command and position hold
 
-Tests naming this HLR: [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L345), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L365)
+Tests naming this HLR: [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L346), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L366)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2279,7 +2330,7 @@ Tests naming this HLR: [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn
 
 ### HLR-FCS-034 Forward-flight mode
 
-Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L380), [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L70)
+Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L381), [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L70)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2304,7 +2355,7 @@ Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn
 
 ### HLR-FCS-035 Heading hold and turn coordination
 
-Tests naming this HLR: [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L380), [`t_turn_coordination_speed`](../../tests/unit/test_safety.c#L236)
+Tests naming this HLR: [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L381), [`t_turn_coordination_speed`](../../tests/unit/test_safety.c#L236)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2321,7 +2372,7 @@ Tests naming this HLR: [`s_cruise_speed_and_heading`](../../tests/scenarios/test
 
 ### HLR-FCS-036 Vertical axis control
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L345), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L380)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L346), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L381)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2341,7 +2392,7 @@ Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenar
 
 ### HLR-FCS-037 Autopilot modes
 
-Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L403), [`t_nav_holds_track`](../../tests/unit/test_safety.c#L584)
+Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L404), [`t_nav_holds_track`](../../tests/unit/test_safety.c#L584)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2375,7 +2426,7 @@ Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_s
 
 ### HLR-FCS-048 Automatic hover
 
-Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L403)
+Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L404)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2402,7 +2453,7 @@ Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn
 
 ### HLR-FCS-038 Automatic take-off and landing
 
-Tests naming this HLR: [`s_auto_takeoff_landing`](../../tests/scenarios/test_scenarios.c#L299)
+Tests naming this HLR: [`s_auto_takeoff_landing`](../../tests/scenarios/test_scenarios.c#L300)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2422,7 +2473,7 @@ Tests naming this HLR: [`s_auto_takeoff_landing`](../../tests/scenarios/test_sce
 
 ### HLR-FCS-039 Autorotation assistance
 
-Tests naming this HLR: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L918), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L626)
+Tests naming this HLR: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L918), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L627)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2473,7 +2524,7 @@ Tests naming this HLR: [`t_util_limits`](../../tests/unit/test_fcs.c#L21), [`t_c
 
 ### HLR-FCS-041 NORMAL law
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L211)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L211)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2505,7 +2556,7 @@ Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenar
 
 ### HLR-FCS-042 DEGRADED law
 
-Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L515), [`t_claw_degraded_agree`](../../tests/unit/test_fcs.c#L228)
+Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L516), [`t_claw_degraded_agree`](../../tests/unit/test_fcs.c#L228)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2563,7 +2614,7 @@ Tests naming this HLR: [`t_claw_direct`](../../tests/unit/test_fcs.c#L238)
 
 ### HLR-FCS-044 On-ground control
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`t_claw_ground`](../../tests/unit/test_fcs.c#L260)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`t_claw_ground`](../../tests/unit/test_fcs.c#L260)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2621,7 +2672,7 @@ Tests naming this HLR: [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#
 
 ### HLR-FCS-046 Law-change transients
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L390)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L390)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2693,7 +2744,7 @@ Tests naming this HLR: [`s_cue_pull_through_stop_nr_settles`](../../tests/scenar
 
 ### HLR-FCS-050 Engine control
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L601)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L602)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2725,7 +2776,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-051 Engine start and start abort
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L601)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L602)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2740,7 +2791,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-052 Fuel scheduling
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L601)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L602)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2756,7 +2807,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-053 Rotor speed governing
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L246)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L247)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2779,7 +2830,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-054 Engine limits
 
-Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L246), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L550)
+Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L247), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L551)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2803,7 +2854,7 @@ Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenario
 
 ### HLR-FCS-055 Engine failure detection
 
-Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L550), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L574), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L626)
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L551), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L575), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L627)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2819,7 +2870,7 @@ Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetra
 
 ### HLR-FCS-056 One engine inoperative
 
-Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L550), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L574), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1324)
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L551), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L575), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1325)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2868,7 +2919,7 @@ Tests naming this HLR: [`s_lane_restart_resumes_engines`](../../tests/scenarios/
 
 ### HLR-FCS-058 Torque sharing
 
-Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L550)
+Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L551)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2884,7 +2935,7 @@ Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_s
 
 ### HLR-FCS-059 Automatic relight
 
-Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L574), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1324)
+Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L575), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1325)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2909,7 +2960,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 
 ### HLR-FCS-049 Flight idle
 
-Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1061), [`s_flight_idle_floor`](../../tests/scenarios/test_scenarios.c#L1139)
+Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1062), [`s_flight_idle_floor`](../../tests/scenarios/test_scenarios.c#L1140)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2925,7 +2976,7 @@ Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenari
 
 ### HLR-FCS-060 Power-up BIT
 
-Tests naming this HLR: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120), [`s_pbit_ccdl_timeout`](../../tests/scenarios/test_bit_scenarios.c#L153), [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186)
+Tests naming this HLR: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120), [`s_pbit_ccdl_timeout`](../../tests/scenarios/test_bit_scenarios.c#L153), [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2951,7 +3002,7 @@ Tests naming this HLR: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-061 Fault detection and tracking
 
-Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L574), [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L768), [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881)
+Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L575), [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L769), [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2964,7 +3015,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 | [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168) |
 | [LLR-FCS-HLT-005](SDD-LLR.md#llr-fcs-hlt-005) | [`fault_active`](../../apps/fcs/src/fcs_health.c#L307) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-006](SDD-LLR.md#llr-fcs-hlt-006) | [`persist`](../../apps/fcs/src/fcs_health.c#L328) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881) |
+| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L530) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L530) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L530) (fcs_health.c) | *none* |
@@ -2994,7 +3045,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 
 ### HLR-FCS-062 Fault log
 
-Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L768), [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224)
+Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L769), [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3049,7 +3100,7 @@ Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenario
 
 ### HLR-FCS-065 Initiated BIT
 
-Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232), [`s_ibit`](../../tests/scenarios/test_scenarios.c#L751)
+Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232), [`s_ibit`](../../tests/scenarios/test_scenarios.c#L752)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3072,7 +3123,7 @@ Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-072 Crew alerting
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L441), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L459), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L498), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L515), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L531), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L550), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L574), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L601), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L626), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L644), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L302)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L442), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L460), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L499), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L516), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L532), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L551), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L575), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L602), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L627), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L645), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L302)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3100,7 +3151,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
-Tests naming this HLR: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios.c#L293), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L301), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L644)
+Tests naming this HLR: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios.c#L293), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L301), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L645)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3134,18 +3185,18 @@ Tests naming this HLR: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios
 
 ### HLR-FCS-202 Missed frame deadline
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881) |
+| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882) |
 | [LLR-FCS-MNT-005](SDD-LLR.md#llr-fcs-mnt-005) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_maint_names`](../../tests/unit/test_params.c#L224) |
 | [LLR-FCS-MNT-601](SDD-LLR.md#llr-fcs-mnt-601) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311) |
 | [LLR-FCS-MNT-602](SDD-LLR.md#llr-fcs-mnt-602) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
 
 ### HLR-FCS-080 Maintenance mode
 
-Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L691), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L717)
+Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L692), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L718)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3168,7 +3219,7 @@ Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-081 Servo rigging
 
-Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L691), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L729), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L369)
+Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L692), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L730), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L369)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3187,7 +3238,7 @@ Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-082 Maintenance terminal
 
-Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L691), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L717), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305)
+Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L692), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L718), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3223,7 +3274,7 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 ### HLR-FCS-083 Engine start inhibit
 
-Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L691)
+Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L692)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3485,7 +3536,7 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 
 ### HLR-FCS-164 Drive-train crew alerts
 
-Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L206), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`d_chip_lights`](../../tests/scenarios/test_drivetrain_scn.c#L258), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`d_low_fuel`](../../tests/scenarios/test_drivetrain_scn.c#L332), [`d_fuel_leak`](../../tests/scenarios/test_drivetrain_scn.c#L356), [`d_vibration`](../../tests/scenarios/test_drivetrain_scn.c#L370), [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1061), [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L494)
+Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L206), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`d_chip_lights`](../../tests/scenarios/test_drivetrain_scn.c#L258), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`d_low_fuel`](../../tests/scenarios/test_drivetrain_scn.c#L332), [`d_fuel_leak`](../../tests/scenarios/test_drivetrain_scn.c#L356), [`d_vibration`](../../tests/scenarios/test_drivetrain_scn.c#L370), [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1062), [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L494)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6309,3 +6360,253 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 |---|---|---|
 | [LLR-BCU-OUT-001](SDD-LLR.md#llr-bcu-out-001) | [`outputs`](../../apps/backup/bcu.c#L534) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
 | [LLR-BCU-OUT-002](SDD-LLR.md#llr-bcu-out-002) | [`outputs`](../../apps/backup/bcu.c#L534) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644) |
+
+### HLR-VIS-001 Vision computer configuration
+
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`s_calibration_and_power`](../../tests/scenarios/test_vision_flights.c#L202)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-PRM-VIS-001](SDD-LLR.md#llr-prm-vis-001) | [`VIS_PARAMS_H`](../../apps/vision/include/vis_params.h#L18) (vis_params.h) | *none* |
+| [LLR-VIS-APP-016](SDD-LLR.md#llr-vis-app-016) | [`proc_input`](../../apps/vision/src/vis_app.c#L589) (vis_app.c) | *none* |
+| [LLR-VIS-APP-017](SDD-LLR.md#llr-vis-app-017) | [`proc_step`](../../apps/vision/src/vis_app.c#L608) (vis_app.c) | *none* |
+| [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |
+| [LLR-VIS-APP-020](SDD-LLR.md#llr-vis-app-020) | [`sense_init`](../../apps/vision/src/vis_app.c#L716) (vis_app.c) | *none* |
+| [LLR-VIS-APP-021](SDD-LLR.md#llr-vis-app-021) | [`report_init`](../../apps/vision/src/vis_app.c#L746) (vis_app.c) | *none* |
+| [LLR-VIS-APP-022](SDD-LLR.md#llr-vis-app-022) | [`set_proc`](../../apps/vision/src/vis_app.c#L761) (vis_app.c) | *none* |
+| [LLR-VIS-APP-023](SDD-LLR.md#llr-vis-app-023) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+| [LLR-VIS-APP-024](SDD-LLR.md#llr-vis-app-024) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+| [LLR-VIS-APP-025](SDD-LLR.md#llr-vis-app-025) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+
+### HLR-VIS-002 Picture work in bounded releases
+
+Tests naming this HLR: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-013](SDD-LLR.md#llr-vis-app-013) | [`start_pair`](../../apps/vision/src/vis_app.c#L492) (vis_app.c) | *none* |
+| [LLR-VIS-APP-014](SDD-LLR.md#llr-vis-app-014) | [`cams_read`](../../apps/vision/src/vis_app.c#L525) (vis_app.c) | *none* |
+| [LLR-VIS-APP-017](SDD-LLR.md#llr-vis-app-017) | [`proc_step`](../../apps/vision/src/vis_app.c#L608) (vis_app.c) | *none* |
+| [LLR-VIS-PIP-002](SDD-LLR.md#llr-vis-pip-002) | [`vis_pipe_start`](../../apps/vision/src/vis_pipe.c#L55) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
+
+### HLR-VIS-003 Navigation at the exposure
+
+Tests naming this HLR: [`t_nav_at`](../../tests/unit/test_vision.c#L997)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-005](SDD-LLR.md#llr-vis-app-005) | [`wrap_pi`](../../apps/vision/src/vis_app.c#L168) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L955) |
+| [LLR-VIS-APP-007](SDD-LLR.md#llr-vis-app-007) | [`nav_mix`](../../apps/vision/src/vis_app.c#L254) (vis_app.c) | [`t_nav_at`](../../tests/unit/test_vision.c#L997) |
+| [LLR-VIS-APP-008](SDD-LLR.md#llr-vis-app-008) | [`vis_nav_at`](../../apps/vision/src/vis_app.c#L290) (vis_app.c) | [`t_nav_at`](../../tests/unit/test_vision.c#L997) |
+| [LLR-VIS-APP-009](SDD-LLR.md#llr-vis-app-009) | [`nav_carry`](../../apps/vision/src/vis_app.c#L329) (vis_app.c) | *none* |
+| [LLR-VIS-APP-010](SDD-LLR.md#llr-vis-app-010) | [`nav_read_all`](../../apps/vision/src/vis_app.c#L359) (vis_app.c) | *none* |
+| [LLR-VIS-APP-013](SDD-LLR.md#llr-vis-app-013) | [`start_pair`](../../apps/vision/src/vis_app.c#L492) (vis_app.c) | *none* |
+| [LLR-VIS-APP-016](SDD-LLR.md#llr-vis-app-016) | [`proc_input`](../../apps/vision/src/vis_app.c#L589) (vis_app.c) | *none* |
+
+### HLR-VIS-004 Choice of the navigation source
+
+Tests naming this HLR: [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_nav_choose`](../../tests/unit/test_vision.c#L955)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-005](SDD-LLR.md#llr-vis-app-005) | [`wrap_pi`](../../apps/vision/src/vis_app.c#L168) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L955) |
+| [LLR-VIS-APP-006](SDD-LLR.md#llr-vis-app-006) | [`vis_nav_choose`](../../apps/vision/src/vis_app.c#L197) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L955) |
+| [LLR-VIS-APP-010](SDD-LLR.md#llr-vis-app-010) | [`nav_read_all`](../../apps/vision/src/vis_app.c#L359) (vis_app.c) | *none* |
+
+### HLR-VIS-005 Fault records of the vision computer
+
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`s_calibration_and_power`](../../tests/scenarios/test_vision_flights.c#L202), [`t_catalogue`](../../tests/unit/test_vision.c#L1146)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-001](SDD-LLR.md#llr-vis-app-001) | [`vis_fault_catalogue`](../../apps/vision/src/vis_app.c#L83) (vis_app.c) | [`t_catalogue`](../../tests/unit/test_vision.c#L1146) |
+| [LLR-VIS-APP-002](SDD-LLR.md#llr-vis-app-002) | [`release`](../../apps/vision/src/vis_app.c#L98) (vis_app.c) | *none* |
+| [LLR-VIS-APP-003](SDD-LLR.md#llr-vis-app-003) | [`fault_edge`](../../apps/vision/src/vis_app.c#L119) (vis_app.c) | *none* |
+| [LLR-VIS-APP-015](SDD-LLR.md#llr-vis-app-015) | [`publish`](../../apps/vision/src/vis_app.c#L558) (vis_app.c) | *none* |
+| [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |
+| [LLR-VIS-APP-023](SDD-LLR.md#llr-vis-app-023) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+| [LLR-VIS-APP-024](SDD-LLR.md#llr-vis-app-024) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+| [LLR-VIS-APP-025](SDD-LLR.md#llr-vis-app-025) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+| [LLR-VIS-CAT-001](SDD-LLR.md#llr-vis-cat-001) | [`VIS_FAULTS`](../../apps/vision/include/vis_faults.h#L87) (vis_faults.h) | *none* |
+
+### HLR-VIS-010 Rectification
+
+Tests naming this HLR: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-020](SDD-LLR.md#llr-vis-app-020) | [`sense_init`](../../apps/vision/src/vis_app.c#L716) (vis_app.c) | *none* |
+| [LLR-VIS-PIP-001](SDD-LLR.md#llr-vis-pip-001) | [`vis_pipe_init`](../../apps/vision/src/vis_pipe.c#L25) (vis_pipe.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-001](SDD-LLR.md#llr-vis-rct-001) | [`mat_mul`](../../apps/vision/src/vis_rect.c#L18) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-002](SDD-LLR.md#llr-vis-rct-002) | [`rot_vector`](../../apps/vision/src/vis_rect.c#L40) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-003](SDD-LLR.md#llr-vis-rct-003) | [`nominal`](../../apps/vision/src/vis_rect.c#L78) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-004](SDD-LLR.md#llr-vis-rct-004) | [`vis_lens_project`](../../apps/vision/src/vis_rect.c#L102) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-005](SDD-LLR.md#llr-vis-rct-005) | [`lut_build`](../../apps/vision/src/vis_rect.c#L128) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-006](SDD-LLR.md#llr-vis-rct-006) | [`line_ok`](../../apps/vision/src/vis_rect.c#L165) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-007](SDD-LLR.md#llr-vis-rct-007) | [`valid_rect`](../../apps/vision/src/vis_rect.c#L186) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-008](SDD-LLR.md#llr-vis-rct-008) | [`vis_rect_build`](../../apps/vision/src/vis_rect.c#L232) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-009](SDD-LLR.md#llr-vis-rct-009) | [`vis_rect_rows`](../../apps/vision/src/vis_rect.c#L300) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+
+### HLR-VIS-011 Picture checks
+
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
+| [LLR-VIS-APP-014](SDD-LLR.md#llr-vis-app-014) | [`cams_read`](../../apps/vision/src/vis_app.c#L525) (vis_app.c) | *none* |
+| [LLR-VIS-APP-016](SDD-LLR.md#llr-vis-app-016) | [`proc_input`](../../apps/vision/src/vis_app.c#L589) (vis_app.c) | *none* |
+| [LLR-VIS-MON-001](SDD-LLR.md#llr-vis-mon-001) | [`vis_pic_clear`](../../apps/vision/src/vis_mon.c#L15) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+| [LLR-VIS-MON-002](SDD-LLR.md#llr-vis-mon-002) | [`vis_pic_rows`](../../apps/vision/src/vis_mon.c#L32) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+| [LLR-VIS-MON-003](SDD-LLR.md#llr-vis-mon-003) | [`vis_pic_check`](../../apps/vision/src/vis_mon.c#L56) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
+| [LLR-VIS-PIP-012](SDD-LLR.md#llr-vis-pip-012) | [`pics_ok`](../../apps/vision/src/vis_pipe.c#L324) (vis_pipe.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+
+### HLR-VIS-012 Alignment check
+
+Tests naming this HLR: [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_alignment`](../../tests/unit/test_vision.c#L906)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
+| [LLR-VIS-MON-004](SDD-LLR.md#llr-vis-mon-004) | [`vis_align_clear`](../../apps/vision/src/vis_mon.c#L81) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-MON-005](SDD-LLR.md#llr-vis-mon-005) | [`patch_sad`](../../apps/vision/src/vis_mon.c#L99) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-MON-006](SDD-LLR.md#llr-vis-mon-006) | [`vis_align_patch`](../../apps/vision/src/vis_mon.c#L129) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-MON-007](SDD-LLR.md#llr-vis-mon-007) | [`vis_align_bad`](../../apps/vision/src/vis_mon.c#L176) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
+
+### HLR-VIS-013 Persistence of the camera checks
+
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`t_check_persistence`](../../tests/unit/test_vision.c#L1033)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-004](SDD-LLR.md#llr-vis-app-004) | [`vis_check_update`](../../apps/vision/src/vis_app.c#L148) (vis_app.c) | [`t_check_persistence`](../../tests/unit/test_vision.c#L1033) |
+| [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
+
+### HLR-VIS-020 Stereo matching
+
+Tests naming this HLR: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-PIP-004](SDD-LLR.md#llr-vis-pip-004) | [`level_pic`](../../apps/vision/src/vis_pipe.c#L85) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-005](SDD-LLR.md#llr-vis-pip-005) | [`level_begin`](../../apps/vision/src/vis_pipe.c#L108) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-006](SDD-LLR.md#llr-vis-pip-006) | [`merge_row`](../../apps/vision/src/vis_pipe.c#L126) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-007](SDD-LLR.md#llr-vis-pip-007) | [`pyramid`](../../apps/vision/src/vis_pipe.c#L156) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-008](SDD-LLR.md#llr-vis-pip-008) | [`match_rows`](../../apps/vision/src/vis_pipe.c#L195) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-RCT-010](SDD-LLR.md#llr-vis-rct-010) | [`vis_pre_rows`](../../apps/vision/src/vis_rect.c#L334) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-RCT-011](SDD-LLR.md#llr-vis-rct-011) | [`vis_half_rows`](../../apps/vision/src/vis_rect.c#L415) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-RCT-014](SDD-LLR.md#llr-vis-rct-014) | [`vis_hz_rows`](../../apps/vision/src/vis_rect.c#L370) (vis_rect.c) | [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-001](SDD-LLR.md#llr-vis-stm-001) | [`vis_match_begin`](../../apps/vision/src/vis_stereo.c#L21) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-002](SDD-LLR.md#llr-vis-stm-002) | [`col_row`](../../apps/vision/src/vis_stereo.c#L64) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-003](SDD-LLR.md#llr-vis-stm-003) | [`slide`](../../apps/vision/src/vis_stereo.c#L134) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-004](SDD-LLR.md#llr-vis-stm-004) | [`winners`](../../apps/vision/src/vis_stereo.c#L158) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-005](SDD-LLR.md#llr-vis-stm-005) | [`decide`](../../apps/vision/src/vis_stereo.c#L241) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-006](SDD-LLR.md#llr-vis-stm-006) | [`vis_match_row`](../../apps/vision/src/vis_stereo.c#L294) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-007](SDD-LLR.md#llr-vis-stm-007) | [`col_step`](../../apps/vision/src/vis_stereo.c#L97) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-008](SDD-LLR.md#llr-vis-stm-008) | [`second_cost`](../../apps/vision/src/vis_stereo.c#L186) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-009](SDD-LLR.md#llr-vis-stm-009) | [`right_best`](../../apps/vision/src/vis_stereo.c#L207) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+
+### HLR-VIS-021 Ground removal
+
+Tests naming this HLR: [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-GND-001](SDD-LLR.md#llr-vis-gnd-001) | [`vis_view_set`](../../apps/vision/src/vis_ground.c#L27) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-005](SDD-LLR.md#llr-vis-gnd-005) | [`vis_cells_row`](../../apps/vision/src/vis_ground.c#L195) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+
+### HLR-VIS-022 Sightings
+
+Tests naming this HLR: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_floating`](../../tests/unit/test_vision.c#L769)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-GND-002](SDD-LLR.md#llr-vis-gnd-002) | [`vis_cells_clear`](../../apps/vision/src/vis_ground.c#L78) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+| [LLR-VIS-GND-003](SDD-LLR.md#llr-vis-gnd-003) | [`bin_of`](../../apps/vision/src/vis_ground.c#L114) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-004](SDD-LLR.md#llr-vis-gnd-004) | [`cell_add`](../../apps/vision/src/vis_ground.c#L155) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-005](SDD-LLR.md#llr-vis-gnd-005) | [`vis_cells_row`](../../apps/vision/src/vis_ground.c#L195) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+| [LLR-VIS-GND-006](SDD-LLR.md#llr-vis-gnd-006) | [`vis_cells_hits`](../../apps/vision/src/vis_ground.c#L277) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-007](SDD-LLR.md#llr-vis-gnd-007) | [`bin_start`](../../apps/vision/src/vis_ground.c#L137) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+
+### HLR-VIS-030 Obstacle map
+
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-GEO-001](SDD-LLR.md#llr-vis-geo-001) | [`code_wrap`](../../apps/vision/src/vis_geo.c#L17) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-GEO-002](SDD-LLR.md#llr-vis-geo-002) | [`vis_geo_diff`](../../apps/vision/src/vis_geo.c#L35) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-GEO-003](SDD-LLR.md#llr-vis-geo-003) | [`vis_geo_scale`](../../apps/vision/src/vis_geo.c#L48) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-GEO-004](SDD-LLR.md#llr-vis-geo-004) | [`vis_geo_code`](../../apps/vision/src/vis_geo.c#L65) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-MAP-001](SDD-LLR.md#llr-vis-map-001) | [`cell_at`](../../apps/vision/src/vis_map.c#L21) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-002](SDD-LLR.md#llr-vis-map-002) | [`line_empty`](../../apps/vision/src/vis_map.c#L36) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-003](SDD-LLR.md#llr-vis-map-003) | [`vis_map_reset`](../../apps/vision/src/vis_map.c#L63) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-004](SDD-LLR.md#llr-vis-map-004) | [`vis_map_place`](../../apps/vision/src/vis_map.c#L94) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
+| [LLR-VIS-MAP-005](SDD-LLR.md#llr-vis-map-005) | [`vis_map_sight`](../../apps/vision/src/vis_map.c#L173) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-006](SDD-LLR.md#llr-vis-map-006) | [`vis_map_fade_rows`](../../apps/vision/src/vis_map.c#L258) (vis_map.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-MAP-015](SDD-LLR.md#llr-vis-map-015) | [`fade_of`](../../apps/vision/src/vis_map.c#L222) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-PIP-009](SDD-LLR.md#llr-vis-pip-009) | [`sight_cols`](../../apps/vision/src/vis_pipe.c#L239) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+| [LLR-VIS-PIP-010](SDD-LLR.md#llr-vis-pip-010) | [`map_rows`](../../apps/vision/src/vis_pipe.c#L293) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+
+### HLR-VIS-031 Obstacles and their identity
+
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-MAP-007](SDD-LLR.md#llr-vis-map-007) | [`root`](../../apps/vision/src/vis_map.c#L296) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-008](SDD-LLR.md#llr-vis-map-008) | [`vis_map_label_rows`](../../apps/vision/src/vis_map.c#L320) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-009](SDD-LLR.md#llr-vis-map-009) | [`vis_map_group_rows`](../../apps/vision/src/vis_map.c#L385) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-012](SDD-LLR.md#llr-vis-map-012) | [`box`](../../apps/vision/src/vis_map.c#L447) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-013](SDD-LLR.md#llr-vis-map-013) | [`identify`](../../apps/vision/src/vis_map.c#L509) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827) |
+| [LLR-VIS-MAP-014](SDD-LLR.md#llr-vis-map-014) | [`vis_map_objects`](../../apps/vision/src/vis_map.c#L576) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827) |
+| [LLR-VIS-PIP-010](SDD-LLR.md#llr-vis-pip-010) | [`map_rows`](../../apps/vision/src/vis_pipe.c#L293) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+
+### HLR-VIS-032 Stable obstacles only
+
+Tests naming this HLR: [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-011](SDD-LLR.md#llr-vis-app-011) | [`vis_obst_take`](../../apps/vision/src/vis_app.c#L396) (vis_app.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+| [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
+| [LLR-VIS-MAP-013](SDD-LLR.md#llr-vis-map-013) | [`identify`](../../apps/vision/src/vis_map.c#L509) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827) |
+
+### HLR-VIS-040 Sensed-obstacle report
+
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-011](SDD-LLR.md#llr-vis-app-011) | [`vis_obst_take`](../../apps/vision/src/vis_app.c#L396) (vis_app.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+| [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |
+
+### HLR-VIS-041 Report status
+
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-015](SDD-LLR.md#llr-vis-app-015) | [`publish`](../../apps/vision/src/vis_app.c#L558) (vis_app.c) | *none* |
+| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+
+### HLR-VIS-042 Report sending
+
+Tests naming this HLR: [`s_links`](../../tests/scenarios/test_vision_flights.c#L175)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |
+
+### HLR-VIS-043 Pace check
+
+Tests naming this HLR: [`s_calibration_and_power`](../../tests/scenarios/test_vision_flights.c#L202), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+| [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |

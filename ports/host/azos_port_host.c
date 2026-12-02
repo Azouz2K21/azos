@@ -22,8 +22,16 @@ extern const azos_char etext[];
 /**
  * @brief Host monotonic clock in microseconds: real time.
  *
+ * The port measures durations with it (execution-time stretches, tick ages, waits) against the
+ * processor time, which the host counts in the raw time-stamp counter. On Linux it is therefore
+ * CLOCK_MONOTONIC_RAW: CLOCK_MONOTONIC is slewed by the time synchronisation, by up to 10 %
+ * through the kernel's tick adjustment (WSL 2 under load: 1.5 % slow, so that processor time ran
+ * faster than it; docs/design/os-timing.md section 6). The performance counter of Windows is not
+ * slewed.
+ *
  * @llr LLR-PORT-HOST-701 azos_port_host_wall_us shall return the host's monotonic
- *      high-resolution time in microseconds (Windows: the performance counter; POSIX:
+ *      high-resolution time in microseconds, not slewed by time synchronisation (Windows: the
+ *      performance counter; POSIX: CLOCK_MONOTONIC_RAW where the host defines it, else
  *      CLOCK_MONOTONIC).
  * @trace HLR-AZOS-072
  */
@@ -42,7 +50,11 @@ azos_u64 azos_port_host_wall_us(void)
                     (((now.QuadPart % freq.QuadPart) * per_s) / freq.QuadPart));
 #else
     struct timespec ts;
+#if defined(CLOCK_MONOTONIC_RAW)
+    (void)clock_gettime(CLOCK_MONOTONIC_RAW, &ts);
+#else
     (void)clock_gettime(CLOCK_MONOTONIC, &ts);
+#endif
     us = ((azos_u64)ts.tv_sec * AZOS_PORT_HOST_US_PER_S) +
          ((azos_u64)ts.tv_nsec / AZOS_PORT_HOST_NS_PER_US);
 #endif

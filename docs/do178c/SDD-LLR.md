@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 91 | 1276 | 1064 |
+| 103 | 1381 | 1149 |
 
 ## Contents
 
@@ -42,7 +42,9 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [hal/drivers/mce_icd.c](#haldriversmce_icdc) (6)
 - [hal/drivers/obst_icd.c](#haldriversobst_icdc) (13)
 - [hal/drivers/spi.c](#haldriversspic) (14)
+- [hal/drivers/vis_icd.c](#haldriversvis_icdc) (14)
 - [hal/include/hal_params.h](#halincludehal_paramsh) (1)
+- [hal/include/hal_vision_params.h](#halincludehal_vision_paramsh) (1)
 - [hal/sitl/hal_sitl.c](#halsitlhal_sitlc) (12)
 - [hal/sitl/hal_sitl_bus.c](#halsitlhal_sitl_busc) (85)
 - [apps/backup/bcu.c](#appsbackupbcuc) (28)
@@ -105,6 +107,16 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_tail.c](#appsfcssrcfcs_tailc) (11)
 - [apps/fcs/src/fcs_util.c](#appsfcssrcfcs_utilc) (8)
 - [apps/fcs/src/fcs_vote.c](#appsfcssrcfcs_votec) (19)
+- [apps/vision/include/vis_faults.h](#appsvisionincludevis_faultsh) (1)
+- [apps/vision/include/vis_params.h](#appsvisionincludevis_paramsh) (1)
+- [apps/vision/src/vis_app.c](#appsvisionsrcvis_appc) (25)
+- [apps/vision/src/vis_geo.c](#appsvisionsrcvis_geoc) (4)
+- [apps/vision/src/vis_ground.c](#appsvisionsrcvis_groundc) (7)
+- [apps/vision/src/vis_map.c](#appsvisionsrcvis_mapc) (13)
+- [apps/vision/src/vis_mon.c](#appsvisionsrcvis_monc) (7)
+- [apps/vision/src/vis_pipe.c](#appsvisionsrcvis_pipec) (11)
+- [apps/vision/src/vis_rect.c](#appsvisionsrcvis_rectc) (12)
+- [apps/vision/src/vis_stereo.c](#appsvisionsrcvis_stereoc) (9)
 
 ## kernel/include/azos/azos_cbit_params.h
 
@@ -164,7 +176,7 @@ azos_u32_to_s32 shall return its argument when it is at most AZOS_S32_MAX and ot
 
 - Function: [`azos_u32_to_s32`](../../kernel/include/azos/azos_types.h#L150)
 - Parent HLRs: [HLR-AZOS-054](SRS-HLR.md#hlr-azos-054-project-types)
-- Verified by: [`types_have_their_sizes`](../../tests/unit/test_azos_os.c#L294)
+- Verified by: [`types_have_their_sizes`](../../tests/unit/test_azos_os.c#L295)
 
 ### LLR-AZOS-TYP-001
 
@@ -172,7 +184,7 @@ azos_load_le16, azos_load_le32 and azos_load_le64 shall assemble the value from 
 
 - Function: [`azos_load_le16`](../../kernel/include/azos/azos_types.h#L171)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-002
 
@@ -180,7 +192,7 @@ azos_load_be16, azos_load_be32 and azos_load_be64 shall assemble the value from 
 
 - Function: [`azos_load_be16`](../../kernel/include/azos/azos_types.h#L184)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-003
 
@@ -188,7 +200,7 @@ azos_load_le32 shall follow LLR-AZOS-TYP-001 for four bytes.
 
 - Function: [`azos_load_le32`](../../kernel/include/azos/azos_types.h#L195)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-004
 
@@ -196,7 +208,7 @@ azos_load_be32 shall follow LLR-AZOS-TYP-002 for four bytes.
 
 - Function: [`azos_load_be32`](../../kernel/include/azos/azos_types.h#L207)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-005
 
@@ -204,7 +216,7 @@ azos_load_le64 shall follow LLR-AZOS-TYP-001 for eight bytes.
 
 - Function: [`azos_load_le64`](../../kernel/include/azos/azos_types.h#L219)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-006
 
@@ -212,7 +224,7 @@ azos_load_be64 shall follow LLR-AZOS-TYP-002 for eight bytes.
 
 - Function: [`azos_load_be64`](../../kernel/include/azos/azos_types.h#L230)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-007
 
@@ -220,7 +232,7 @@ azos_store_le16, azos_store_le32 and azos_store_le64 shall write the value to 2,
 
 - Function: [`azos_store_le16`](../../kernel/include/azos/azos_types.h#L243)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-008
 
@@ -228,7 +240,7 @@ azos_store_be16, azos_store_be32 and azos_store_be64 shall write the value to 2,
 
 - Function: [`azos_store_be16`](../../kernel/include/azos/azos_types.h#L257)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-009
 
@@ -236,7 +248,7 @@ azos_store_le32 shall follow LLR-AZOS-TYP-007 for four bytes.
 
 - Function: [`azos_store_le32`](../../kernel/include/azos/azos_types.h#L269)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-010
 
@@ -244,7 +256,7 @@ azos_store_be32 shall follow LLR-AZOS-TYP-008 for four bytes.
 
 - Function: [`azos_store_be32`](../../kernel/include/azos/azos_types.h#L283)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-011
 
@@ -252,7 +264,7 @@ azos_store_le64 shall follow LLR-AZOS-TYP-007 for eight bytes.
 
 - Function: [`azos_store_le64`](../../kernel/include/azos/azos_types.h#L297)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-012
 
@@ -260,7 +272,7 @@ azos_store_be64 shall follow LLR-AZOS-TYP-008 for eight bytes.
 
 - Function: [`azos_store_be64`](../../kernel/include/azos/azos_types.h#L309)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ## kernel/src/azos_cbit.c
 
@@ -272,7 +284,7 @@ A RAM test read shall use the port's RAM read service when present and otherwise
 
 - Function: [`block_read`](../../kernel/src/azos_cbit.c#L42)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-002
 
@@ -280,7 +292,7 @@ A RAM test write shall use the port's RAM write service when present and otherwi
 
 - Function: [`block_write`](../../kernel/src/azos_cbit.c#L62)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-003
 
@@ -288,7 +300,7 @@ RAM area 0 shall be the AZOS instance and area k (1 to the region count) the mem
 
 - Function: [`azos_ram_area`](../../kernel/src/azos_cbit.c#L81)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-004
 
@@ -296,7 +308,7 @@ A CBIT failure shall add one to the test's failure count, record the detail, set
 
 - Function: [`cbit_fail`](../../kernel/src/azos_cbit.c#L112)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-005
 
@@ -304,7 +316,7 @@ At the end of a full-coverage cycle the test shall count a cycle, record the AZO
 
 - Function: [`cbit_cycle`](../../kernel/src/azos_cbit.c#L129)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-006
 
@@ -312,7 +324,7 @@ A RAM step shall, inside a critical section, save up to AZOS_CBIT_RAM_WORDS word
 
 - Function: [`ram_step`](../../kernel/src/azos_cbit.c#L157)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-007
 
@@ -320,7 +332,7 @@ A failing block shall be a CBIT failure and be reported as AZOS_ERR_HARDWARE at 
 
 - Function: [`ram_step`](../../kernel/src/azos_cbit.c#L157)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-008
 
@@ -328,7 +340,7 @@ RAM steps shall take the areas in order and close a cycle after the last word of
 
 - Function: [`ram_step`](../../kernel/src/azos_cbit.c#L157)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-009
 
@@ -336,7 +348,7 @@ A code step shall add up to AZOS_CBIT_CRC_BYTES bytes of the code image given by
 
 - Function: [`code_step`](../../kernel/src/azos_cbit.c#L222)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
+- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237)
 
 ### LLR-AZOS-CBT-010
 
@@ -344,7 +356,7 @@ A CRC different from the reference, or a port that no longer gives an image of t
 
 - Function: [`code_step`](../../kernel/src/azos_cbit.c#L222)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
+- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237)
 
 ### LLR-AZOS-CBT-011
 
@@ -352,7 +364,7 @@ A configuration step shall add up to AZOS_CBIT_CRC_BYTES bytes of the tables of 
 
 - Function: [`config_step`](../../kernel/src/azos_cbit.c#L265)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
+- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237)
 
 ### LLR-AZOS-CBT-012
 
@@ -360,7 +372,7 @@ The register check shall pass only when a one shifted through each of the 32 bit
 
 - Function: [`register_check`](../../kernel/src/azos_cbit.c#L313)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 ### LLR-AZOS-CBT-013
 
@@ -368,7 +380,7 @@ The processor test shall run AZOS_CBIT_CPU_CHECKS known-answer checks on volatil
 
 - Function: [`cpu_check`](../../kernel/src/azos_cbit.c#L371)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 ### LLR-AZOS-CBT-014
 
@@ -376,7 +388,7 @@ A processor step shall run checks 1 to AZOS_CBIT_CPU_CHECKS of LLR-AZOS-CBT-013,
 
 - Function: [`cpu_step`](../../kernel/src/azos_cbit.c#L477)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 ### LLR-AZOS-CBT-015
 
@@ -384,7 +396,7 @@ A timer step shall read the port's reference clock and the AZOS time. The first 
 
 - Function: [`timer_step`](../../kernel/src/azos_cbit.c#L508)
 - Parent HLRs: [HLR-AZOS-042](SRS-HLR.md#hlr-azos-042-cbit-timer-cross-check)
-- Verified by: [`cbit_timer_finds_a_stalled_clock`](../../tests/unit/test_azos_os.c#L1309)
+- Verified by: [`cbit_timer_finds_a_stalled_clock`](../../tests/unit/test_azos_os.c#L1310)
 
 ### LLR-AZOS-CBT-016
 
@@ -392,7 +404,7 @@ At each watchdog service AZOS shall record the AZOS time and, from the second se
 
 - Function: [`azos_cbit_wdg_serviced`](../../kernel/src/azos_cbit.c#L540)
 - Parent HLRs: [HLR-AZOS-045](SRS-HLR.md#hlr-azos-045-cbit-watchdog)
-- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335)
+- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336)
 
 ### LLR-AZOS-CBT-017
 
@@ -400,7 +412,7 @@ A watchdog step shall fail when, after at least two services, the last interval 
 
 - Function: [`wdg_step`](../../kernel/src/azos_cbit.c#L564)
 - Parent HLRs: [HLR-AZOS-045](SRS-HLR.md#hlr-azos-045-cbit-watchdog)
-- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335)
+- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336)
 
 ### LLR-AZOS-CBT-018
 
@@ -408,7 +420,7 @@ A stack step shall fail for each process with a stack budget whose stack high-wa
 
 - Function: [`stack_step`](../../kernel/src/azos_cbit.c#L608)
 - Parent HLRs: [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words)
-- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1375)
+- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1376)
 
 ### LLR-AZOS-CBT-019
 
@@ -416,7 +428,7 @@ It shall also fail when a guard word at the start or end of the AZOS instance di
 
 - Function: [`stack_step`](../../kernel/src/azos_cbit.c#L608)
 - Parent HLRs: [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words)
-- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1375)
+- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1376)
 
 ### LLR-AZOS-CBT-020
 
@@ -424,7 +436,7 @@ A trap step shall read the port's trap count. The first step shall only keep it.
 
 - Function: [`trap_step`](../../kernel/src/azos_cbit.c#L642)
 - Parent HLRs: [HLR-AZOS-048](SRS-HLR.md#hlr-azos-048-cbit-traps)
-- Verified by: [`cbit_trap_counter`](../../tests/unit/test_azos_os.c#L1408)
+- Verified by: [`cbit_trap_counter`](../../tests/unit/test_azos_os.c#L1409)
 
 ### LLR-AZOS-CBT-021
 
@@ -432,7 +444,7 @@ At initialisation every test shall get its period (AZOS_CBIT_PERIOD_*), the verd
 
 - Function: [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests), [HLR-AZOS-042](SRS-HLR.md#hlr-azos-042-cbit-timer-cross-check), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words), [HLR-AZOS-048](SRS-HLR.md#hlr-azos-048-cbit-traps)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-022
 
@@ -440,7 +452,7 @@ At initialisation the CRC-32 of the whole code image given by the port shall be 
 
 - Function: [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests), [HLR-AZOS-042](SRS-HLR.md#hlr-azos-042-cbit-timer-cross-check), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words), [HLR-AZOS-048](SRS-HLR.md#hlr-azos-048-cbit-traps)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-023
 
@@ -448,7 +460,7 @@ A test shall be due when it has not run yet or when at least its period of ticks
 
 - Function: [`due`](../../kernel/src/azos_cbit.c#L730)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-024
 
@@ -456,7 +468,7 @@ Each CBIT step shall consider the tests in turn, starting after the test stepped
 
 - Function: [`azos_cbit_step`](../../kernel/src/azos_cbit.c#L745)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-025
 
@@ -464,7 +476,7 @@ azos_cbit_result shall return AZOS_E_PARAM for a NULL argument, an uninitialised
 
 - Function: [`azos_cbit_result`](../../kernel/src/azos_cbit.c#L798)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-026
 
@@ -472,7 +484,7 @@ azos_cbit_name shall return the test's name, or "?" for a test not below AZOS_CB
 
 - Function: [`azos_cbit_name`](../../kernel/src/azos_cbit.c#L817)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-027
 
@@ -480,7 +492,7 @@ azos_cbit_cpu_inject shall return AZOS_E_PARAM for a NULL or uninitialised insta
 
 - Function: [`azos_cbit_cpu_inject`](../../kernel/src/azos_cbit.c#L831)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 ## kernel/src/azos_core.c
 
@@ -516,7 +528,7 @@ When no module schedule is configured, the configuration check shall apply LLR-A
 
 - Function: [`processes_valid`](../../kernel/src/azos_core.c#L60)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-CFG-008
 
@@ -548,7 +560,7 @@ The configuration check shall reject a configuration whose format is not AZOS_CO
 
 - Function: [`ident_valid`](../../kernel/src/azos_core.c#L146)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-050](SRS-HLR.md#hlr-azos-050-identification)
-- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L641)
+- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L642)
 
 ### LLR-AZOS-CFG-415
 
@@ -596,7 +608,7 @@ On success azos_init shall make the initial schedule active with no change pendi
 
 - Function: [`azos_init`](../../kernel/src/azos_core.c#L222)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-018](SRS-HLR.md#hlr-azos-018-static-resource-allocation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-SCH-010
 
@@ -644,7 +656,7 @@ Before the partitions are started, azos_start shall call the port's MPU service 
 
 - Function: [`azos_start`](../../kernel/src/azos_core.c#L336)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-008](SRS-HLR.md#hlr-azos-008-partition-start-restart-and-stop), [HLR-AZOS-036](SRS-HLR.md#hlr-azos-036-memory-protection-unit-hook)
-- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 ### LLR-AZOS-TIM-001
 
@@ -676,7 +688,7 @@ The stack check shall record the bytes used as the process's last stack use and 
 
 - Function: [`check_stack`](../../kernel/src/azos_core.c#L397)
 - Parent HLRs: [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring)
-- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
+- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587)
 
 ### LLR-AZOS-STK-003
 
@@ -684,7 +696,7 @@ When the process has a stack budget and the release used more bytes than the bud
 
 - Function: [`check_stack`](../../kernel/src/azos_core.c#L397)
 - Parent HLRs: [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring)
-- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
+- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587)
 
 ### LLR-AZOS-SCH-003
 
@@ -708,7 +720,7 @@ After each release AZOS shall add one to the release and completed-in-major coun
 
 - Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616)
+- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617)
 
 ### LLR-AZOS-SCH-006
 
@@ -716,7 +728,7 @@ When a release takes longer than its budget AZOS shall count an overrun and repo
 
 - Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-AZOS-STK-001
 
@@ -724,7 +736,7 @@ When the port provides both stack services, AZOS shall have the port paint the p
 
 - Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
+- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587)
 
 ### LLR-AZOS-SLK-001
 
@@ -748,7 +760,7 @@ After the slack processes, when the configuration selects CBIT tests and the tim
 
 - Function: [`run_slack`](../../kernel/src/azos_core.c#L500)
 - Parent HLRs: [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-SLK-404
 
@@ -756,7 +768,7 @@ Then, when the time since the start of the tick's work is still below AZOS_SLACK
 
 - Function: [`run_slack`](../../kernel/src/azos_core.c#L500)
 - Parent HLRs: [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-WDG-002
 
@@ -772,7 +784,7 @@ AZOS shall service the watchdog through the port at the end of a major frame onl
 
 - Function: [`end_major`](../../kernel/src/azos_core.c#L546)
 - Parent HLRs: [HLR-AZOS-014](SRS-HLR.md#hlr-azos-014-watchdog-and-release-sequence-monitoring), [HLR-AZOS-045](SRS-HLR.md#hlr-azos-045-cbit-watchdog)
-- Verified by: [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493), [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335)
+- Verified by: [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493), [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336)
 
 ### LLR-AZOS-STA-406
 
@@ -780,7 +792,7 @@ At the end of each major frame AZOS shall record, for every partition, its busy 
 
 - Function: [`account_major`](../../kernel/src/azos_core.c#L576)
 - Parent HLRs: [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time)
-- Verified by: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616)
+- Verified by: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617)
 
 ### LLR-AZOS-TIM-004
 
@@ -812,7 +824,7 @@ When the port gives the tick age, at the end of each tick's work AZOS shall read
 
 - Function: [`check_deadline`](../../kernel/src/azos_core.c#L640)
 - Parent HLRs: [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-AZOS-SCH-007
 
@@ -884,7 +896,7 @@ azos_process_stats shall return AZOS_E_PARAM for a NULL argument or an index not
 
 - Function: [`azos_process_stats`](../../kernel/src/azos_core.c#L772)
 - Parent HLRs: [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics)
-- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
+- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587)
 
 ### LLR-AZOS-SCH-011
 
@@ -924,7 +936,7 @@ azos_partition_cpu_pct10 shall return the partition's largest or last major-fram
 
 - Function: [`azos_partition_cpu_pct10`](../../kernel/src/azos_core.c#L846)
 - Parent HLRs: [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time)
-- Verified by: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616)
+- Verified by: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617)
 
 ## kernel/src/azos_faults.c
 
@@ -936,7 +948,7 @@ azos_file_name shall return the path that the file table of azos_files.h gives f
 
 - Function: [`azos_file_name`](../../kernel/src/azos_faults.c#L25)
 - Parent HLRs: [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-002
 
@@ -944,7 +956,7 @@ azos_fault_def shall return the kernel catalogue entry of the code, or else the 
 
 - Function: [`azos_fault_def`](../../kernel/src/azos_faults.c#L45)
 - Parent HLRs: [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891)
+- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892)
 
 ### LLR-AZOS-FLT-003
 
@@ -952,7 +964,7 @@ The configuration check shall reject a module identity above AZOS_MAX_MODULE_ID,
 
 - Function: [`azos_faults_valid`](../../kernel/src/azos_faults.c#L75)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891)
+- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892)
 
 ### LLR-AZOS-FLT-004
 
@@ -960,7 +972,7 @@ The name CRC (azos_fault_name_crc) shall be the CRC-16 of LLR-AZOS-INT-424 over 
 
 - Function: [`azos_fault_name_crc`](../../kernel/src/azos_faults.c#L105)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-005
 
@@ -968,7 +980,7 @@ azos_fault_encode shall write the record's time, code, severity, a zero byte, so
 
 - Function: [`azos_fault_encode`](../../kernel/src/azos_faults.c#L125)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739)
+- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L740)
 
 ### LLR-AZOS-FLT-006
 
@@ -976,7 +988,7 @@ Decoding shall be the inverse of LLR-AZOS-FLT-005 and give a NULL function name.
 
 - Function: [`decode`](../../kernel/src/azos_faults.c#L146)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739)
+- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L740)
 
 ### LLR-AZOS-FLT-007
 
@@ -984,7 +996,7 @@ The record CRC shall be the CRC-16 of the first AZOS_FAULT_REC_CRC_BYTES bytes o
 
 - Function: [`record_crc`](../../kernel/src/azos_faults.c#L167)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-008
 
@@ -992,7 +1004,7 @@ azos_fault_source shall return the module identity (bits 15-12, zero for a NULL 
 
 - Function: [`azos_fault_source`](../../kernel/src/azos_faults.c#L183)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-009
 
@@ -1000,7 +1012,7 @@ A new record shall hold the AZOS time (azos_time_us), the code, the severity, th
 
 - Function: [`make_record`](../../kernel/src/azos_faults.c#L202)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-010
 
@@ -1008,7 +1020,7 @@ The severity of a code shall be its catalogue severity, or AZOS_FAULT_UNKNOWN_SE
 
 - Function: [`severity_of`](../../kernel/src/azos_faults.c#L225)
 - Parent HLRs: [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-011
 
@@ -1016,7 +1028,7 @@ Storing a record shall write it after the newest record of the ring of AZOS_FAUL
 
 - Function: [`ring_put`](../../kernel/src/azos_faults.c#L239)
 - Parent HLRs: [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L826)
+- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L827)
 
 ### LLR-AZOS-FLT-012
 
@@ -1024,7 +1036,7 @@ When appending a record overwrites the oldest one and the log overflow fault is 
 
 - Function: [`append`](../../kernel/src/azos_faults.c#L258)
 - Parent HLRs: [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L826)
+- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L827)
 
 ### LLR-AZOS-FLT-013
 
@@ -1032,7 +1044,7 @@ The active-fault lookup shall return the entry holding the code and source, or N
 
 - Function: [`find_entry`](../../kernel/src/azos_faults.c#L281)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-014
 
@@ -1040,7 +1052,7 @@ A new active-fault entry shall be the first free entry; when none is free, the c
 
 - Function: [`new_entry`](../../kernel/src/azos_faults.c#L302)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856)
+- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L857)
 
 ### LLR-AZOS-FLT-015
 
@@ -1048,7 +1060,7 @@ When the code and source are active, a detection shall add one to the occurrence
 
 - Function: [`note`](../../kernel/src/azos_faults.c#L338)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-016
 
@@ -1056,7 +1068,7 @@ Otherwise the detection shall make the entry active (taking a new entry of LLR-A
 
 - Function: [`note`](../../kernel/src/azos_faults.c#L338)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-017
 
@@ -1064,7 +1076,7 @@ When no entry can be taken, the detection shall still be appended and, unless th
 
 - Function: [`note`](../../kernel/src/azos_faults.c#L338)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856)
+- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L857)
 
 ### LLR-AZOS-FLT-018
 
@@ -1072,7 +1084,7 @@ azos_fault_at shall do nothing and return false for a NULL instance or site or a
 
 - Function: [`azos_fault_at`](../../kernel/src/azos_faults.c#L396)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-019
 
@@ -1080,7 +1092,7 @@ Otherwise it shall note the detection (LLR-AZOS-FLT-015 to LLR-AZOS-FLT-017) wit
 
 - Function: [`azos_fault_at`](../../kernel/src/azos_faults.c#L396)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-020
 
@@ -1088,7 +1100,7 @@ For a code that no catalogue has (code 0 included), it shall also note an AZOS_F
 
 - Function: [`azos_fault_at`](../../kernel/src/azos_faults.c#L396)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891)
+- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892)
 
 ### LLR-AZOS-FLT-021
 
@@ -1096,7 +1108,7 @@ azos_fault_raise shall return false for a NULL instance, and otherwise apply azo
 
 - Function: [`azos_fault_raise`](../../kernel/src/azos_faults.c#L422)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-040
 
@@ -1104,7 +1116,7 @@ azos_fault_raise_ro shall return false for a NULL instance or one whose own poin
 
 - Function: [`azos_fault_raise_ro`](../../kernel/src/azos_faults.c#L442)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-022
 
@@ -1112,7 +1124,7 @@ azos_fault_count shall return the number of records ever written, or zero for NU
 
 - Function: [`azos_fault_count`](../../kernel/src/azos_faults.c#L459)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-023
 
@@ -1120,7 +1132,7 @@ azos_fault_read shall return AZOS_E_PARAM for a NULL argument, recording fault A
 
 - Function: [`azos_fault_read`](../../kernel/src/azos_faults.c#L475)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-024
 
@@ -1128,7 +1140,7 @@ azos_fault_status shall return AZOS_E_PARAM for a NULL argument, and otherwise g
 
 - Function: [`azos_fault_status`](../../kernel/src/azos_faults.c#L508)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-025
 
@@ -1136,7 +1148,7 @@ azos_fault_active_read shall return AZOS_E_PARAM for a NULL argument or an index
 
 - Function: [`azos_fault_active_read`](../../kernel/src/azos_faults.c#L549)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-026
 
@@ -1144,7 +1156,7 @@ Clearing and erasing faults shall be allowed outside any partition and to the pa
 
 - Function: [`may_clear`](../../kernel/src/azos_faults.c#L570)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-027
 
@@ -1152,7 +1164,7 @@ azos_fault_clear shall return AZOS_E_PARAM for a NULL or uninitialised instance 
 
 - Function: [`azos_fault_clear`](../../kernel/src/azos_faults.c#L590)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-028
 
@@ -1160,7 +1172,7 @@ For AZOS_FLT_LOG_OVERFLOW or AZOS_FLT_ACTIVE_FULL (any source) it shall make tha
 
 - Function: [`azos_fault_clear`](../../kernel/src/azos_faults.c#L590)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-029
 
@@ -1168,7 +1180,7 @@ azos_fault_clear_all shall return the errors of LLR-AZOS-FLT-027, with fault AZO
 
 - Function: [`azos_fault_clear_all`](../../kernel/src/azos_faults.c#L626)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-030
 
@@ -1176,7 +1188,7 @@ The NVM header shall hold, little-endian, AZOS_FAULT_NVM_MAGIC, AZOS_FAULT_NVM_F
 
 - Function: [`nvm_header_write`](../../kernel/src/azos_faults.c#L654)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-FLT-031
 
@@ -1184,7 +1196,7 @@ At initialisation the NVM depth shall be zero when the port lacks an NVM read or
 
 - Function: [`azos_fault_init`](../../kernel/src/azos_faults.c#L678)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-FLT-032
 
@@ -1192,7 +1204,7 @@ When the NVM header can be read and has the magic number, format, depth and a ma
 
 - Function: [`azos_fault_init`](../../kernel/src/azos_faults.c#L678)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-FLT-033
 
@@ -1200,7 +1212,7 @@ When more records are pending than the RAM log holds, the fault log shall count 
 
 - Function: [`nvm_put`](../../kernel/src/azos_faults.c#L720)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066)
 
 ### LLR-AZOS-FLT-034
 
@@ -1208,7 +1220,7 @@ It shall then write the oldest pending record, encoded with its stored CRC (LLR-
 
 - Function: [`nvm_put`](../../kernel/src/azos_faults.c#L720)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066)
 
 ### LLR-AZOS-FLT-035
 
@@ -1216,7 +1228,7 @@ Each NVM step shall write at most one pending record (LLR-AZOS-FLT-033, LLR-AZOS
 
 - Function: [`azos_fault_nvm_step`](../../kernel/src/azos_faults.c#L764)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-FLT-036
 
@@ -1224,7 +1236,7 @@ azos_fault_flush shall return AZOS_E_PARAM for a NULL or uninitialised instance 
 
 - Function: [`azos_fault_flush`](../../kernel/src/azos_faults.c#L782)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066)
 
 ### LLR-AZOS-FLT-037
 
@@ -1232,7 +1244,7 @@ azos_fault_erase shall return the errors of LLR-AZOS-FLT-027, with fault AZOS_FL
 
 - Function: [`azos_fault_erase`](../../kernel/src/azos_faults.c#L817)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066)
 
 ### LLR-AZOS-FLT-038
 
@@ -1240,7 +1252,7 @@ azos_fault_nvm_count shall return the smaller of the records ever written to NVM
 
 - Function: [`azos_fault_nvm_count`](../../kernel/src/azos_faults.c#L859)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-FLT-039
 
@@ -1248,7 +1260,7 @@ azos_fault_nvm_read shall return AZOS_E_PARAM for a NULL argument (fault AZOS_FL
 
 - Function: [`azos_fault_nvm_read`](../../kernel/src/azos_faults.c#L881)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ## kernel/src/azos_hm.c
 
@@ -1324,7 +1336,7 @@ Before applying the action the health monitor shall record the fault in the faul
 
 - Function: [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 ### LLR-AZOS-HM-008
 
@@ -1332,7 +1344,7 @@ azos_hm_report_at shall ignore a NULL instance or site, an instance that is not 
 
 - Function: [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944)
+- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945)
 
 ### LLR-AZOS-HM-009
 
@@ -1340,7 +1352,7 @@ Otherwise azos_hm_report_at shall raise the error attributed to the current part
 
 - Function: [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944)
+- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945)
 
 ### LLR-AZOS-HM-411
 
@@ -1348,7 +1360,7 @@ azos_hm_report shall apply azos_hm_report_at with the site of its own call; call
 
 - Function: [`azos_hm_report`](../../kernel/src/azos_hm.c#L168)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944)
+- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945)
 
 ### LLR-AZOS-LOG-002
 
@@ -1392,7 +1404,7 @@ azos_crc16 shall compute the CRC-16/CCITT-FALSE (polynomial 0x1021, most signifi
 
 - Function: [`azos_crc16`](../../kernel/src/azos_integrity.c#L47)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-INT-003
 
@@ -1432,7 +1444,7 @@ The configuration CRC shall cover, in this order, the configuration record; the 
 
 - Function: [`azos_config_table`](../../kernel/src/azos_integrity.c#L163)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L632), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
+- Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L632), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237)
 
 ### LLR-AZOS-INT-415
 
@@ -1440,7 +1452,7 @@ The configuration CRC shall be the CRC-32 of the tables of LLR-AZOS-INT-007 take
 
 - Function: [`azos_config_crc`](../../kernel/src/azos_integrity.c#L234)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
-- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L641)
+- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L642)
 
 ### LLR-AZOS-INT-008
 
@@ -1464,7 +1476,7 @@ azos_ident shall return AZOS_E_PARAM for a NULL argument or an uninitialised ins
 
 - Function: [`azos_ident`](../../kernel/src/azos_integrity.c#L281)
 - Parent HLRs: [HLR-AZOS-050](SRS-HLR.md#hlr-azos-050-identification)
-- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L641)
+- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L642)
 
 ## kernel/src/azos_memory.c
 
@@ -1476,7 +1488,7 @@ Two address ranges shall overlap when each starts before the other ends.
 
 - Function: [`ranges_overlap`](../../kernel/src/azos_memory.c#L23)
 - Parent HLRs: [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions)
-- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L478)
+- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L479)
 
 ### LLR-AZOS-MEM-002
 
@@ -1484,7 +1496,7 @@ The configuration check shall reject more than AZOS_MAX_REGIONS regions, a missi
 
 - Function: [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions)
-- Verified by: [`region_config_checked`](../../tests/unit/test_azos_os.c#L456)
+- Verified by: [`region_config_checked`](../../tests/unit/test_azos_os.c#L457)
 
 ### LLR-AZOS-MEM-003
 
@@ -1492,7 +1504,7 @@ The configuration check shall reject regions that overlap each other, the AZOS i
 
 - Function: [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions)
-- Verified by: [`region_config_checked`](../../tests/unit/test_azos_os.c#L456)
+- Verified by: [`region_config_checked`](../../tests/unit/test_azos_os.c#L457)
 
 ### LLR-AZOS-MEM-004
 
@@ -1500,7 +1512,7 @@ azos_mem_allowed shall refuse a NULL address, a zero length and a block that wra
 
 - Function: [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91)
 - Parent HLRs: [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L478)
+- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L479)
 
 ### LLR-AZOS-MEM-005
 
@@ -1508,7 +1520,7 @@ Otherwise azos_mem_allowed shall allow every access by AZOS_NO_PARTITION (superv
 
 - Function: [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91)
 - Parent HLRs: [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L478)
+- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L479)
 
 ### LLR-AZOS-MEM-006
 
@@ -1516,7 +1528,7 @@ When it refuses an access azos_mem_allowed shall give, when asked, the index of 
 
 - Function: [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91)
 - Parent HLRs: [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L478)
+- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L479)
 
 ### LLR-AZOS-MEM-007
 
@@ -1524,7 +1536,7 @@ Setting the partition context shall record the running partition and process. Wh
 
 - Function: [`azos_context_set`](../../kernel/src/azos_memory.c#L128)
 - Parent HLRs: [HLR-AZOS-036](SRS-HLR.md#hlr-azos-036-memory-protection-unit-hook)
-- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 ### LLR-AZOS-MEM-008
 
@@ -1532,7 +1544,7 @@ A service buffer check shall return AZOS_OK when azos_mem_allowed allows the run
 
 - Function: [`azos_mem_buffer_check`](../../kernel/src/azos_memory.c#L151)
 - Parent HLRs: [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks), [HLR-AZOS-038](SRS-HLR.md#hlr-azos-038-memory-fault-reporting), [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 ### LLR-AZOS-MEM-009
 
@@ -1540,7 +1552,7 @@ azos_mem_check shall return AZOS_E_PARAM for a NULL or uninitialised instance, a
 
 - Function: [`azos_mem_check`](../../kernel/src/azos_memory.c#L179)
 - Parent HLRs: [HLR-AZOS-038](SRS-HLR.md#hlr-azos-038-memory-fault-reporting)
-- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 ### LLR-AZOS-MEM-010
 
@@ -1548,7 +1560,7 @@ azos_mem_fault shall ignore a NULL instance or one that is not RUNNING; otherwis
 
 - Function: [`azos_mem_fault`](../../kernel/src/azos_memory.c#L200)
 - Parent HLRs: [HLR-AZOS-038](SRS-HLR.md#hlr-azos-038-memory-fault-reporting)
-- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 ## kernel/src/azos_partition.c
 
@@ -1692,7 +1704,7 @@ The output check of a read or receive service shall return AZOS_OK when the serv
 
 - Function: [`outputs_check`](../../kernel/src/azos_ports.c#L151)
 - Parent HLRs: [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 ### LLR-AZOS-PRT-009
 
@@ -1708,7 +1720,7 @@ azos_sampling_write shall return AZOS_E_ACCESS when the service buffer check (LL
 
 - Function: [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 ### LLR-AZOS-PRT-010
 
@@ -1740,7 +1752,7 @@ Before any other check of the message, azos_sampling_read shall return AZOS_E_AC
 
 - Function: [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 ### LLR-AZOS-PRT-013
 
@@ -1772,7 +1784,7 @@ After the size check, azos_queuing_send shall return AZOS_E_ACCESS when the serv
 
 - Function: [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 ### LLR-AZOS-PRT-016
 
@@ -1796,7 +1808,7 @@ Before any other check of the queue, azos_queuing_receive shall return AZOS_E_AC
 
 - Function: [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 ### LLR-AZOS-PRT-018
 
@@ -1816,7 +1828,7 @@ proc_bit shall return a 64-bit mask with only bit i set.
 
 - Function: [`proc_bit`](../../kernel/src/azos_schedule.c#L24)
 - Parent HLRs: [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-001
 
@@ -1824,7 +1836,7 @@ low_bits16 shall return a 16-bit mask with the n lowest bits set.
 
 - Function: [`low_bits16`](../../kernel/src/azos_schedule.c#L35)
 - Parent HLRs: [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-002
 
@@ -1832,7 +1844,7 @@ low_bits64 shall return a 64-bit mask with the n lowest bits set, all bits for n
 
 - Function: [`low_bits64`](../../kernel/src/azos_schedule.c#L47)
 - Parent HLRs: [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-003
 
@@ -1840,7 +1852,7 @@ The window of a partition shall be the entry of the schedule's window table when
 
 - Function: [`window_of`](../../kernel/src/azos_schedule.c#L59)
 - Parent HLRs: [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-CFG-006
 
@@ -1864,7 +1876,7 @@ The configuration check shall reject a schedule window table with a window namin
 
 - Function: [`windows_valid`](../../kernel/src/azos_schedule.c#L114)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-005
 
@@ -1872,7 +1884,7 @@ The configuration check shall reject more than AZOS_MAX_SCHEDULES schedules, a m
 
 - Function: [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-006
 
@@ -1880,7 +1892,7 @@ The configuration check shall reject a schedule that names a process, slack proc
 
 - Function: [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-007
 
@@ -1888,7 +1900,7 @@ A process shall be in the active schedule when no schedule is configured, or whe
 
 - Function: [`azos_schedule_has_process`](../../kernel/src/azos_schedule.c#L183)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-008
 
@@ -1896,7 +1908,7 @@ A slack process shall be in the active schedule when no schedule is configured, 
 
 - Function: [`azos_schedule_has_slack`](../../kernel/src/azos_schedule.c#L196)
 - Parent HLRs: [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-009
 
@@ -1904,7 +1916,7 @@ At each major-frame boundary with a schedule change pending, AZOS shall make the
 
 - Function: [`azos_schedule_apply`](../../kernel/src/azos_schedule.c#L212)
 - Parent HLRs: [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-010
 
@@ -1912,7 +1924,7 @@ azos_schedule_set shall return AZOS_E_PARAM for a NULL or uninitialised instance
 
 - Function: [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L247)
 - Parent HLRs: [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-011
 
@@ -1920,7 +1932,7 @@ Before azos_start, azos_schedule_set shall make the schedule active at once. Whi
 
 - Function: [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L247)
 - Parent HLRs: [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-012
 
@@ -1928,7 +1940,7 @@ azos_schedule_status shall return AZOS_E_PARAM for a NULL argument or an uniniti
 
 - Function: [`azos_schedule_status`](../../kernel/src/azos_schedule.c#L280)
 - Parent HLRs: [HLR-AZOS-032](SRS-HLR.md#hlr-azos-032-module-schedule-status)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-013
 
@@ -1936,7 +1948,7 @@ azos_schedule_name shall return the configured name of the schedule, "default" f
 
 - Function: [`azos_schedule_name`](../../kernel/src/azos_schedule.c#L304)
 - Parent HLRs: [HLR-AZOS-032](SRS-HLR.md#hlr-azos-032-module-schedule-status)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ## ports/host/azos_port_host.c
 
@@ -1944,235 +1956,235 @@ Source: [ports/host/azos_port_host.c](../../ports/host/azos_port_host.c)
 
 ### LLR-PORT-HOST-701
 
-azos_port_host_wall_us shall return the host's monotonic high-resolution time in microseconds (Windows: the performance counter; POSIX: CLOCK_MONOTONIC).
+azos_port_host_wall_us shall return the host's monotonic high-resolution time in microseconds, not slewed by time synchronisation (Windows: the performance counter; POSIX: CLOCK_MONOTONIC_RAW where the host defines it, else CLOCK_MONOTONIC).
 
-- Function: [`azos_port_host_wall_us`](../../ports/host/azos_port_host.c#L30)
+- Function: [`azos_port_host_wall_us`](../../ports/host/azos_port_host.c#L38)
 - Parent HLRs: [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493)
 
 ### LLR-PORT-HOST-001
 
 The host clock shall return the host's monotonic high-resolution time in microseconds, truncated to 32 bits.
 
-- Function: [`azos_port_host_clock_us`](../../ports/host/azos_port_host.c#L59)
+- Function: [`azos_port_host_clock_us`](../../ports/host/azos_port_host.c#L71)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-709
 
 On Windows, host_tsc_reading shall read the time-stamp counter between two readings of the host monotonic time, repeat until those are at most 1 us apart, and give the counter and the first of the two times.
 
-- Function: [`host_tsc_reading`](../../ports/host/azos_port_host.c#L80)
+- Function: [`host_tsc_reading`](../../ports/host/azos_port_host.c#L92)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493)
 
 ### LLR-PORT-HOST-702
 
 On Windows, at its first use, the rate of the time-stamp counter shall be measured as the cycles counted between two readings of LLR-PORT-HOST-709 at least AZOS_PORT_HOST_CAL_US of host monotonic time apart, divided by that time (at least one cycle per millisecond).
 
-- Function: [`host_cycles_per_ms`](../../ports/host/azos_port_host.c#L112)
+- Function: [`host_cycles_per_ms`](../../ports/host/azos_port_host.c#L124)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493)
 
 ### LLR-PORT-HOST-703
 
 azos_port_host_cpu_us shall return the processor time used by the calling thread in microseconds, truncated to 32 bits: on Windows the thread cycle count (QueryThreadCycleTime) divided by the rate of LLR-PORT-HOST-702, on POSIX hosts CLOCK_THREAD_CPUTIME_ID.
 
-- Function: [`azos_port_host_cpu_us`](../../ports/host/azos_port_host.c#L142)
+- Function: [`azos_port_host_cpu_us`](../../ports/host/azos_port_host.c#L154)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493)
 
 ### LLR-PORT-HOST-708
 
 host_exec_time shall keep the execution time of the port in microseconds. At its first use it shall read the thread's processor time and add nothing. Afterwards, while no release start is marked (LLR-PORT-HOST-710) and less than AZOS_PORT_HOST_CPU_READ_US of host monotonic time has passed since the last processor-time reading, it shall add the monotonic time since its previous use; otherwise it shall read the processor time again and add the processor time used since the last reading less the monotonic time already added since then, limited to 0 and to the monotonic time since its previous use. Every use shall clear the mark.
 
-- Function: [`host_exec_time`](../../ports/host/azos_port_host.c#L187)
+- Function: [`host_exec_time`](../../ports/host/azos_port_host.c#L199)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540)
+- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568)
 
 ### LLR-PORT-HOST-002
 
 The execution clock shall use the test clock when one is installed and the execution time of LLR-PORT-HOST-708 otherwise.
 
-- Function: [`host_exec_clock`](../../ports/host/azos_port_host.c#L221)
+- Function: [`host_exec_clock`](../../ports/host/azos_port_host.c#L233)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-PORT-HOST-704
 
 The tick age service shall return 0 while no release time is set (the backplane does not run in real time), and otherwise the host monotonic time elapsed since the release time (0 when that is in the future), limited to AZOS_U32_MAX.
 
-- Function: [`host_tick_age`](../../ports/host/azos_port_host.c#L235)
+- Function: [`host_tick_age`](../../ports/host/azos_port_host.c#L247)
 - Parent HLRs: [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-PORT-HOST-705
 
 azos_port_host_burn shall return once the processor time of the calling thread has advanced by at least the given number of microseconds.
 
-- Function: [`azos_port_host_burn`](../../ports/host/azos_port_host.c#L255)
+- Function: [`azos_port_host_burn`](../../ports/host/azos_port_host.c#L267)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-PORT-HOST-706
 
 azos_port_host_wait shall sleep for the remaining time (on Windows rounded up to whole milliseconds), again until the host monotonic time has advanced by at least the given number of microseconds.
 
-- Function: [`azos_port_host_wait`](../../ports/host/azos_port_host.c#L274)
+- Function: [`azos_port_host_wait`](../../ports/host/azos_port_host.c#L286)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-PORT-HOST-003
 
 The watchdog service shall count the service and record the backplane tick at which it happened.
 
-- Function: [`host_wdg_kick`](../../ports/host/azos_port_host.c#L299)
+- Function: [`host_wdg_kick`](../../ports/host/azos_port_host.c#L311)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-004
 
 The module reset service shall record the request and its cause for the backplane.
 
-- Function: [`host_module_reset`](../../ports/host/azos_port_host.c#L313)
+- Function: [`host_module_reset`](../../ports/host/azos_port_host.c#L325)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-406
 
 The MPU service shall record the partition and the region table it is given, as an MPU loaded with that partition's rights, and count the programming.
 
-- Function: [`host_mpu_switch`](../../ports/host/azos_port_host.c#L327)
+- Function: [`host_mpu_switch`](../../ports/host/azos_port_host.c#L339)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-407
 
 azos_port_host_mpu_allows shall return false for a NULL port and otherwise the decision of azos_mem_allowed for the partition and region table last loaded into the MPU.
 
-- Function: [`azos_port_host_mpu_allows`](../../ports/host/azos_port_host.c#L345)
+- Function: [`azos_port_host_mpu_allows`](../../ports/host/azos_port_host.c#L357)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-408
 
 The stack paint service shall fill the requested number of bytes (AZOS_PORT_HOST_STACK_WINDOW when 0 or more is requested), rounded down to whole words, of the host stack ending AZOS_PORT_HOST_STACK_MARGIN bytes below its own frame with AZOS_PORT_HOST_STACK_PATTERN, writing from the highest word down, and record the top and size of the painted area.
 
-- Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L370)
+- Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L382)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-710
 
 The stack paint service shall also mark a release start for the execution clock (LLR-PORT-HOST-708): the kernel paints the stack just before it reads the start time of a release (LLR-AZOS-STK-001).
 
-- Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L370)
+- Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L382)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-PORT-HOST-409
 
 The stack use service shall return 0 when no area is painted, and otherwise the distance from the top of the painted area to the lowest word that no longer holds the pattern, plus AZOS_PORT_HOST_STACK_MARGIN (the result is at least the margin and at most the window plus the margin).
 
-- Function: [`host_stack_used`](../../ports/host/azos_port_host.c#L401)
+- Function: [`host_stack_used`](../../ports/host/azos_port_host.c#L413)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-410
 
 On Windows the code image shall be the ".text" section of the running executable found from its PE headers; on Linux the bytes from the start of the executable to the end of its code; on other hosts none.
 
-- Function: [`host_find_image`](../../ports/host/azos_port_host.c#L424)
+- Function: [`host_find_image`](../../ports/host/azos_port_host.c#L436)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-411
 
 The code image service shall give the code section found at initialisation and return false when none was found.
 
-- Function: [`host_image`](../../ports/host/azos_port_host.c#L469)
+- Function: [`host_image`](../../ports/host/azos_port_host.c#L481)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-413
 
 The NVM read service shall copy the bytes from the attached NVM window and return false when no window is attached, the buffer is NULL or the bytes are not all inside the window.
 
-- Function: [`host_nvm_read`](../../ports/host/azos_port_host.c#L485)
+- Function: [`host_nvm_read`](../../ports/host/azos_port_host.c#L497)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-414
 
 The NVM write service shall check its arguments as the read service does, copy the bytes into the window, count the write and mark the NVM as written.
 
-- Function: [`host_nvm_write`](../../ports/host/azos_port_host.c#L503)
+- Function: [`host_nvm_write`](../../ports/host/azos_port_host.c#L515)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-415
 
 azos_port_host_attach_nvm shall do nothing for a NULL port, and otherwise record the window and the written flag and fill in the port table's NVM services and size (no services and size 0 for a NULL window).
 
-- Function: [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L526)
+- Function: [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L538)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-416
 
 The reference clock shall be the backplane tick times AZOS_PORT_HOST_TICK_US.
 
-- Function: [`host_ref_clock`](../../ports/host/azos_port_host.c#L546)
+- Function: [`host_ref_clock`](../../ports/host/azos_port_host.c#L558)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-417
 
 The watchdog view shall be 0 before the first service and otherwise the backplane ticks since the last service times AZOS_PORT_HOST_TICK_US, saturated to 32 bits.
 
-- Function: [`host_wdg_age`](../../ports/host/azos_port_host.c#L559)
+- Function: [`host_wdg_age`](../../ports/host/azos_port_host.c#L571)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-418
 
 The trap count service shall return the traps counted by azos_port_host_trap.
 
-- Function: [`host_trap_count`](../../ports/host/azos_port_host.c#L576)
+- Function: [`host_trap_count`](../../ports/host/azos_port_host.c#L588)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-419
 
 azos_port_host_trap shall add one to the trap count of a non-NULL port.
 
-- Function: [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L588)
+- Function: [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L600)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-005
 
 azos_port_host_init shall clear the port state and fill the AZOS port table with the host execution clock, watchdog and reset services and no critical section services (the host port is single-threaded).
 
-- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611)
+- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time), [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-412
 
 azos_port_host_init shall also fill in the MPU, stack paint, stack use, code image, reference clock, watchdog view and trap count services, leave the RAM access and NVM services empty (direct RAM access; no NVM until azos_port_host_attach_nvm), mark the MPU as loaded for no partition and find the code image.
 
-- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611)
+- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time), [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-707
 
 azos_port_host_init shall also fill in the tick age service of LLR-PORT-HOST-704 with a frame deadline of AZOS_PORT_HOST_DEADLINE_US and, on Windows, measure the rate of the time-stamp counter (LLR-PORT-HOST-702) so that the first release is not charged for it.
 
-- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611)
+- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time), [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ## ports/host/azos_port_host_params.h
 
@@ -3058,6 +3070,122 @@ mag_frame_decode shall read STATUS, X, Y, Z and TEMP and return true when the CR
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
 - Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L335)
 
+## hal/drivers/vis_icd.c
+
+Source: [hal/drivers/vis_icd.c](../../hal/drivers/vis_icd.c)
+
+### LLR-HAL-VIS-001
+
+put_le shall write the n low bytes of the value at the offset, least significant first, and return the offset after them.
+
+- Function: [`put_le`](../../hal/drivers/vis_icd.c#L19)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-002
+
+put_f32 shall write the IEEE-754 bit pattern of the float with put_le (four bytes) and return the offset after it.
+
+- Function: [`put_f32`](../../hal/drivers/vis_icd.c#L35)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-003
+
+get_le shall return the n bytes at the offset, least significant first.
+
+- Function: [`get_le`](../../hal/drivers/vis_icd.c#L48)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-004
+
+get_f32 shall return the float whose IEEE-754 bit pattern is the four bytes at the offset (get_le).
+
+- Function: [`get_f32`](../../hal/drivers/vis_icd.c#L65)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-005
+
+as_s32 shall return the signed 32-bit value whose two's-complement pattern is the given unsigned value.
+
+- Function: [`as_s32`](../../hal/drivers/vis_icd.c#L80)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-006
+
+encode_hdr shall write the version byte, the message counter, the picture counter and the exposure time (four bytes each), the age (two bytes), the status byte and the obstacle count byte, HAL_VIS_RPT_HDR_BYTES in all.
+
+- Function: [`encode_hdr`](../../hal/drivers/vis_icd.c#L99)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-007
+
+encode_rec shall write the identity, confidence, flags and age bytes, the latitude and longitude codes (four bytes each), then the half length, half width, heading and top (put_f32), HAL_VIS_RPT_REC_BYTES in all.
+
+- Function: [`encode_rec`](../../hal/drivers/vis_icd.c#L121)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-008
+
+decode_rec shall give the fields of the obstacle serialised at the bytes given (LLR-HAL-VIS-007).
+
+- Function: [`decode_rec`](../../hal/drivers/vis_icd.c#L147)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-009
+
+vis_icd_len shall return HAL_VIS_RPT_HDR_BYTES + n x HAL_VIS_RPT_REC_BYTES + HAL_VIS_RPT_CRC_BYTES.
+
+- Function: [`vis_icd_len`](../../hal/drivers/vis_icd.c#L178)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-010
+
+vis_icd_encode shall return 0 and write nothing for a NULL report or buffer, a count above HAL_VIS_OBST_MAX or a buffer shorter than vis_icd_len(count); otherwise it shall write the header (LLR-HAL-VIS-006), each used obstacle in order (LLR-HAL-VIS-007) and the report's CRC field as given (four bytes), and return the length.
+
+- Function: [`vis_icd_encode`](../../hal/drivers/vis_icd.c#L192)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-011
+
+vis_icd_crc shall return the CRC-32 (hal_crc32_update from 0) of the serialised header (LLR-HAL-VIS-006) and of each used obstacle, at most HAL_VIS_OBST_MAX (LLR-HAL-VIS-007), in order: the CRC of every serialised byte before the CRC field; 0 for a NULL report. Pad bytes and unused entries shall not count.
+
+- Function: [`vis_icd_crc`](../../hal/drivers/vis_icd.c#L217)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-012
+
+check_rec shall return, checking in this order: VIS_ICD_E_ID for an identity 0; VIS_ICD_E_POS for a latitude code beyond +-HAL_VIS_LAT_MAX (the poles); VIS_ICD_E_SIZE for a half length or half width not above 0 or above HAL_VIS_SIZE_MAX; VIS_ICD_E_HDG for a heading not in 0 to below HAL_VIS_HDG_MAX; VIS_ICD_E_TOP for a top below HAL_VIS_TOP_MIN or above HAL_VIS_TOP_MAX; VIS_ICD_E_CONF for a confidence above HAL_VIS_CONF_MAX or a flag bit other than HAL_VIS_OF_OPEN and HAL_VIS_OF_NEW; and VIS_ICD_OK otherwise. A value that is not finite shall fail its check.
+
+- Function: [`check_rec`](../../hal/drivers/vis_icd.c#L247)
+- Parent HLRs: [HLR-HAL-101](SRS-HLR.md#hlr-hal-101-sensed-obstacle-report-checks)
+- Verified by: [`t_icd_checks`](../../tests/unit/test_vision.c#L262)
+
+### LLR-HAL-VIS-013
+
+vis_icd_check shall return, checking in this order: VIS_ICD_E_VERSION for a version other than HAL_VIS_RPT_VERSION (bad = 0); VIS_ICD_E_COUNT for a count above HAL_VIS_OBST_MAX (bad = the count); then for each used obstacle in order the result of check_rec (bad = its index), and VIS_ICD_E_ID when its identity is that of an obstacle before it; VIS_ICD_OK otherwise (bad = 0). A NULL report shall give VIS_ICD_E_COUNT; bad may be NULL. The CRC is not checked here.
+
+- Function: [`vis_icd_check`](../../hal/drivers/vis_icd.c#L281)
+- Parent HLRs: [HLR-HAL-101](SRS-HLR.md#hlr-hal-101-sensed-obstacle-report-checks)
+- Verified by: [`t_icd_checks`](../../tests/unit/test_vision.c#L262)
+
+### LLR-HAL-VIS-014
+
+vis_icd_decode shall clear the output and return: VIS_ICD_E_LENGTH for a NULL buffer or output or fewer bytes than the header; VIS_ICD_E_COUNT for a count byte above HAL_VIS_OBST_MAX (bad = the count); VIS_ICD_E_LENGTH for a length other than vis_icd_len(count); otherwise it shall decode the header, each obstacle (LLR-HAL-VIS-008) and the CRC field, and return VIS_ICD_E_CRC when hal_crc32 of the bytes before the CRC field differs from it, else the result of vis_icd_check (LLR-HAL-VIS-013) with its bad index. bad may be NULL.
+
+- Function: [`vis_icd_decode`](../../hal/drivers/vis_icd.c#L323)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation), [HLR-HAL-101](SRS-HLR.md#hlr-hal-101-sensed-obstacle-report-checks)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203), [`t_icd_checks`](../../tests/unit/test_vision.c#L262)
+
 ## hal/include/hal_params.h
 
 Source: [hal/include/hal_params.h](../../hal/include/hal_params.h)
@@ -3068,6 +3196,18 @@ hal_params.h shall define each parameter of params/hal.ini with the value and ty
 
 - Function: [`HAL_PARAMS_H`](../../hal/include/hal_params.h#L19)
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: *no test yet*
+
+## hal/include/hal_vision_params.h
+
+Source: [hal/include/hal_vision_params.h](../../hal/include/hal_vision_params.h)
+
+### LLR-PRM-HAL-VIS-001
+
+hal_vision_params.h shall define each parameter of params/hal_vision.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`HAL_VISION_PARAMS_H`](../../hal/include/hal_vision_params.h#L18)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
 - Verified by: *no test yet*
 
 ## hal/sitl/hal_sitl.c
@@ -3596,7 +3736,7 @@ An IMU read shall first keep the processor busy for the injected processor time 
 
 - Function: [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1742)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881)
+- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882)
 
 ### LLR-HAL-BUS-143
 
@@ -8048,7 +8188,7 @@ os_events shall read the AZOS event-log entries written since its last check (at
 
 - Function: [`os_events`](../../apps/fcs/src/fcs_health.c#L350)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log), [HLR-FCS-202](SRS-HLR.md#hlr-fcs-202-missed-frame-deadline)
-- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881)
+- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882)
 
 ### LLR-FCS-HLT-201
 
@@ -10677,3 +10817,763 @@ The supply voltage shall not be voted or compared across lanes (each lane is fed
 - Function: [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L562)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting), [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring)
 - Verified by: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270)
+
+## apps/vision/include/vis_faults.h
+
+Source: [apps/vision/include/vis_faults.h](../../apps/vision/include/vis_faults.h)
+
+### LLR-VIS-CAT-001
+
+vis_fault_t and VIS_FAULTS shall define every fault of faults/vision.ini with the code written there, and VIS_FAULTS shall list them in its order with their severity and text. VIS_FAULTS_MAINT shall list the same faults in the same order with their maintenance message.
+
+- Function: [`VIS_FAULTS`](../../apps/vision/include/vis_faults.h#L87)
+- Parent HLRs: [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+## apps/vision/include/vis_params.h
+
+Source: [apps/vision/include/vis_params.h](../../apps/vision/include/vis_params.h)
+
+### LLR-PRM-VIS-001
+
+vis_params.h shall define each parameter of params/vision.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`VIS_PARAMS_H`](../../apps/vision/include/vis_params.h#L18)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration)
+- Verified by: *no test yet*
+
+## apps/vision/src/vis_app.c
+
+Source: [apps/vision/src/vis_app.c](../../apps/vision/src/vis_app.c)
+
+### LLR-VIS-APP-001
+
+vis_fault_catalogue shall return a table with one entry per fault of VIS_FAULTS, in its order, whose code is VIS_FAULT_KCODE of the vision code and whose severity, name and meaning are those of the catalogue, and give the number of entries.
+
+- Function: [`vis_fault_catalogue`](../../apps/vision/src/vis_app.c#L83)
+- Parent HLRs: [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: [`t_catalogue`](../../tests/unit/test_vision.c#L1146)
+
+### LLR-VIS-APP-002
+
+release shall clear (azos_fault_clear) every active entry of the AZOS active-fault table that holds the code.
+
+- Function: [`release`](../../apps/vision/src/vis_app.c#L98)
+- Parent HLRs: [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-003
+
+fault_edge shall, when the fault is detected and its bit (1 shifted left by the code) is clear in the state word, set the bit, release the code (LLR-VIS-APP-002), record VIS_FAULT_KCODE of the code with the detail at the site (azos_fault_raise) and release it again, so that AZOS's de-duplication never hides the record; and when it is not detected, clear the bit.
+
+- Function: [`fault_edge`](../../apps/vision/src/vis_app.c#L119)
+- Parent HLRs: [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-004
+
+vis_check_update shall, for a good result, set the count of bad results to 0, count the good one (not above VIS_CHK_GOOD_N) and make the check good when the count reaches VIS_CHK_GOOD_N; for a bad result, set the count of good results to 0, count the bad one (not above VIS_CHK_BAD_N) and make the check bad when the count reaches VIS_CHK_BAD_N.
+
+- Function: [`vis_check_update`](../../apps/vision/src/vis_app.c#L148)
+- Parent HLRs: [HLR-VIS-013](SRS-HLR.md#hlr-vis-013-persistence-of-the-camera-checks)
+- Verified by: [`t_check_persistence`](../../tests/unit/test_vision.c#L1033)
+
+### LLR-VIS-APP-005
+
+wrap_pi shall return the angle less 2 pi when it is above pi, plus 2 pi when it is below -pi, and the angle otherwise (one turn at most is taken off or added).
+
+- Function: [`wrap_pi`](../../apps/vision/src/vis_app.c#L168)
+- Parent HLRs: [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure), [HLR-VIS-004](SRS-HLR.md#hlr-vis-004-choice-of-the-navigation-source)
+- Verified by: [`t_nav_choose`](../../tests/unit/test_vision.c#L955)
+
+### LLR-VIS-APP-006
+
+vis_nav_choose shall take a source as usable when its validity has HAL_VIS_NAV_ATT, HAL_VIS_NAV_POS and HAL_VIS_NAV_HGT. When both are usable it shall return, checking in this order, VIS_NAV_ATT when their roll or pitch differ by more than VIS_NAV_ATT_TOL_RAD, VIS_NAV_HDG when their headings differ (the shorter way round) by more than VIS_NAV_HDG_TOL_RAD, VIS_NAV_POS when their positions (position code differences times vis_geo_scale at source 1) are more than VIS_NAV_POS_TOL_M apart, VIS_NAV_HGT when their heights differ by more than the larger of VIS_NAV_HGT_TOL_M and VIS_NAV_HGT_TOL_REL times the larger height, and otherwise VIS_NAV_GOOD with source 1. When one is usable it shall return VIS_NAV_GOOD with that one, and VIS_NAV_NONE when neither is. With a source the fix shall be its roll, pitch, heading, position, altitude and height, valid; without one, not valid.
+
+- Function: [`vis_nav_choose`](../../apps/vision/src/vis_app.c#L197)
+- Parent HLRs: [HLR-VIS-004](SRS-HLR.md#hlr-vis-004-choice-of-the-navigation-source)
+- Verified by: [`t_nav_choose`](../../tests/unit/test_vision.c#L955)
+
+### LLR-VIS-APP-007
+
+nav_mix shall give the source's values the fraction f of the way from the reading a to the reading b: roll, pitch, altitude, the velocities and the height linearly; the heading along the shorter way round, brought to 0 to below 2 pi; the position as a's position codes plus f times the code differences (vis_geo_diff, vis_geo_code); with the validity bits that both readings have.
+
+- Function: [`nav_mix`](../../apps/vision/src/vis_app.c#L254)
+- Parent HLRs: [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure)
+- Verified by: [`t_nav_at`](../../tests/unit/test_vision.c#L997)
+
+### LLR-VIS-APP-008
+
+vis_nav_at shall search the n readings of the history (the newest just before the entry at, going back, the ring of VIS_NAV_RING entries) for the newest whose time is not after t. When it is the newest of all it shall give that reading when t is at most VIS_NAV_GAP_US after it and return true, and otherwise return false. When a newer reading follows it, it shall give each source mixed (nav_mix) the fraction of the time from that reading to t over the time between the two (0 when they have the same time), with the time t, and return true. It shall return false when no reading is that old or the history is empty.
+
+- Function: [`vis_nav_at`](../../apps/vision/src/vis_app.c#L290)
+- Parent HLRs: [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure)
+- Verified by: [`t_nav_at`](../../tests/unit/test_vision.c#L997)
+
+### LLR-VIS-APP-009
+
+nav_carry shall, for a source with HAL_VIS_NAV_POS, take its position as new when none was kept or it differs from the one kept, keeping it with the time now; and otherwise move the position by the source's north and east velocities and the altitude by its down velocity over the time since the kept one came, at most VIS_NAV_CARRY_MAX_US (codes from metres with vis_geo_scale). For a source without it, it shall forget the position kept.
+
+- Function: [`nav_carry`](../../apps/vision/src/vis_app.c#L329)
+- Parent HLRs: [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-010
+
+nav_read_all shall write the next entry of the history with the time now and each source as the HAL gives it (no validity bit when the HAL refuses), its position carried forward (nav_carry); advance the history; record VIS_FLT_NAV_SOURCE for a source without attitude, position or height; choose on the new entry (vis_nav_choose), keep whether the navigation is usable and why, and record VIS_FLT_NAV_DISAGREE (detail: why) while the sources disagree.
+
+- Function: [`nav_read_all`](../../apps/vision/src/vis_app.c#L359)
+- Parent HLRs: [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure), [HLR-VIS-004](SRS-HLR.md#hlr-vis-004-choice-of-the-navigation-source)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-011
+
+vis_obst_take shall go through the map's obstacles in their order (nearest first) and give each one whose age is at least VIS_RPT_AGE_MIN and whose range is at most VIS_RPT_RANGE_MAX_M, up to HAL_VIS_OBST_MAX of them: its identity, confidence and age; HAL_VIS_OF_OPEN when its top was not seen and HAL_VIS_OF_NEW when its age is VIS_RPT_AGE_MIN (its first report); its position, half length and half width; its direction in degrees (times VIS_DEG_PER_RAD, less HAL_VIS_HDG_MAX when not below it, 0 when below 0); and its top limited to HAL_VIS_TOP_MIN to HAL_VIS_TOP_MAX. It shall set more when the map had more obstacles than it holds or more may be reported than HAL_VIS_OBST_MAX, and return the number given.
+
+- Function: [`vis_obst_take`](../../apps/vision/src/vis_app.c#L396)
+- Parent HLRs: [HLR-VIS-032](SRS-HLR.md#hlr-vis-032-stable-obstacles-only), [HLR-VIS-040](SRS-HLR.md#hlr-vis-040-sensed-obstacle-report)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+### LLR-VIS-APP-012
+
+picture_done shall end the picture in work and, by the pipeline's outcome: update each camera's check with whether its picture had no check bit (vis_check_update) and record VIS_FLT_CAM_FROZEN and VIS_FLT_CAM_FLAT (detail: the camera) while the check is bad and the picture has that bit; when the alignment was checked (an outcome other than VIS_OUT_CAMERA), update the alignment check with whether the outcome is not VIS_OUT_ALIGN and record VIS_FLT_ALIGN (detail: offset patches times VIS_ALIGN_DETAIL_SCALE plus tested patches) while it is bad and the outcome is VIS_OUT_ALIGN; record VIS_FLT_NAV_LOST (detail: why the fix was missing) for VIS_OUT_NOFIX, and take it as gone for VIS_OUT_MAPPED; and for VIS_OUT_MAPPED take the obstacles (vis_obst_take) with the picture's frame counter and exposure into the message and count the picture. It shall keep the outcome and the releases used in the message.
+
+- Function: [`picture_done`](../../apps/vision/src/vis_app.c#L448)
+- Parent HLRs: [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks), [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check), [HLR-VIS-013](SRS-HLR.md#hlr-vis-013-persistence-of-the-camera-checks), [HLR-VIS-032](SRS-HLR.md#hlr-vis-032-stable-obstacles-only)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-013
+
+start_pair shall find the navigation at the left picture's exposure (vis_nav_at) and the fix from it (vis_nav_choose), keeping why there is none (VIS_NAV_OLD when the history has no reading round the exposure); count as dropped the pairs between the last pair taken and this one; keep the frame counter and exposure of the pair; and start the pipeline on the two pictures with that fix.
+
+- Function: [`start_pair`](../../apps/vision/src/vis_app.c#L492)
+- Parent HLRs: [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases), [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-014
+
+cams_read shall read both cameras' newest pictures (a refusal or no pixels: none) and note the time now for a camera whose frame counter changed; record VIS_FLT_CAM_LOST (detail: the camera) while a camera's last new picture (or the start of the partition) is more than VIS_CAM_TIMEOUT_US old; when both cameras gave a picture newer than the last pair taken, record VIS_FLT_CAM_PAIR (detail: right less left frame counter) while their frame counters differ; and start the pipeline on them (start_pair) when they are the same, the calibrations were accepted and no picture is in work.
+
+- Function: [`cams_read`](../../apps/vision/src/vis_app.c#L525)
+- Parent HLRs: [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases), [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-015
+
+publish shall set in the message the bit of each camera whose check is good, that gave a picture and whose last new picture is at most VIS_CAM_TIMEOUT_US old; the alignment bit when the calibrations were accepted and the alignment check is good; the navigation bit when the navigation is usable; count the message and write it to the port VIS_PORT_SENSE, recording VIS_FLT_PORT (detail: the status) while the write fails.
+
+- Function: [`publish`](../../apps/vision/src/vis_app.c#L558)
+- Parent HLRs: [HLR-VIS-041](SRS-HLR.md#hlr-vis-041-report-status), [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-016
+
+proc_input shall read the navigation (nav_read_all); when a picture was in work and the pipeline is idle, finish it (picture_done); look for new pictures (cams_read); and publish the state (publish), all with the AZOS time now.
+
+- Function: [`proc_input`](../../apps/vision/src/vis_app.c#L589)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure), [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-017
+
+proc_step shall do one release of the pipeline's work (vis_pipe_step).
+
+- Function: [`proc_step`](../../apps/vision/src/vis_app.c#L608)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-018
+
+vis_report_build shall clear the report and set: the layout version HAL_VIS_RPT_VERSION; the message counter; the message's frame counter, its exposure in ms (the AZOS time divided by VIS_US_PER_MS, modulo 2^32) and the time from it to now in ms, not above AZOS_U16_MAX (AZOS_U16_MAX when there is no frame counter or the exposure is after now); the message's camera, alignment and navigation bits when it is fresh (none otherwise); HAL_VIS_ST_PACE when it is fresh, has a frame counter and the time from the exposure is at most VIS_PACE_MAX_US; HAL_VIS_ST_VALID when those five bits are all set; HAL_VIS_ST_MORE when the message says so; the message's obstacles (at most HAL_VIS_OBST_MAX); and the CRC (vis_icd_crc).
+
+- Function: [`vis_report_build`](../../apps/vision/src/vis_app.c#L628)
+- Parent HLRs: [HLR-VIS-040](SRS-HLR.md#hlr-vis-040-sensed-obstacle-report), [HLR-VIS-041](SRS-HLR.md#hlr-vis-041-report-status), [HLR-VIS-043](SRS-HLR.md#hlr-vis-043-pace-check)
+- Verified by: [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+### LLR-VIS-APP-019
+
+proc_report shall read the port VIS_PORT_SENSE, taking the message as fresh only when the read succeeds with the message's length, keeping a stale message as it is and an absent one as zeros, and recording VIS_FLT_PORT (detail: the status) while the read fails otherwise; build the report with the next message counter (vis_report_build); record VIS_FLT_PACE (detail: the report's age) while the report lacks HAL_VIS_ST_PACE and either the message is stale or it had a frame counter; serialise the report (vis_icd_encode), recording VIS_FLT_ENCODE (detail: the count) while that gives nothing; and send it to every lane (link_send), counting the reports each link took and recording VIS_FLT_LINK (detail: the lane) while a link refuses.
+
+- Function: [`proc_report`](../../apps/vision/src/vis_app.c#L676)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-040](SRS-HLR.md#hlr-vis-040-sensed-obstacle-report), [HLR-VIS-042](SRS-HLR.md#hlr-vis-042-report-sending), [HLR-VIS-043](SRS-HLR.md#hlr-vis-043-pace-check), [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-020
+
+sense_init shall clear the partition's data; read both calibrations, recording VIS_FLT_CALIB (detail: the camera) for one the HAL refuses; when both were read, initialise the pipeline with them and take them as accepted when it accepts them, recording VIS_FLT_CALIB (detail: VIS_CALIB_REJECTED) otherwise; and take the time now as the time of each camera's last picture (so that a camera is lost only VIS_CAM_TIMEOUT_US after the start).
+
+- Function: [`sense_init`](../../apps/vision/src/vis_app.c#L716)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-021
+
+report_init shall clear the partition's data (the message counter starts again from 0).
+
+- Function: [`report_init`](../../apps/vision/src/vis_app.c#L746)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-022
+
+set_proc shall fill a process entry with the given name, partition, entry point, minor mask, tick, budget and criticality, the application as argument, released every major frame, with a stack budget of VIS_STACK_BYTES.
+
+- Function: [`set_proc`](../../apps/vision/src/vis_app.c#L761)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-023
+
+vis_app_init shall return AZOS_E_PARAM for a NULL argument or HAL operations table.
+
+- Function: [`vis_app_init`](../../apps/vision/src/vis_app.c#L804)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-024
+
+vis_app_init shall clear the application, keep the HAL and the AZOS instance, and configure: partition SENSE (DAL C, ticks VIS_P0_TICKS, start sense_init) and REPORT (DAL C, ticks VIS_P1_TICKS, start report_init), both with the rules k_part_hm; the input process (SENSE, tick VIS_TICK_INPUT, every minor frame, budget VIS_BUDGET_INPUT_US, critical); VIS_STEPS step processes (SENSE, ticks VIS_TICK_STEP_FIRST and up, every minor frame, budget VIS_BUDGET_STEP_US); the report process (REPORT, tick VIS_TICK_REPORT, first minor frame, budget VIS_BUDGET_REPORT_US, critical); the sampling port VIS_PORT_SENSE from SENSE to REPORT of the message's size, refresh VIS_REFRESH_SENSE_US; each partition's data as a region only it may access; the module rules k_module_hm; format AZOS_CONFIG_FORMAT, part number "AZOS-VIS-CFG"; every CBIT test; module identity VIS_MODULE_ID; the vision fault catalogue; and fault authority for both partitions (fault_edge releases the codes it records).
+
+- Function: [`vis_app_init`](../../apps/vision/src/vis_app.c#L804)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-025
+
+vis_app_init shall return the result of azos_init with this configuration.
+
+- Function: [`vis_app_init`](../../apps/vision/src/vis_app.c#L804)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+## apps/vision/src/vis_geo.c
+
+Source: [apps/vision/src/vis_geo.c](../../apps/vision/src/vis_geo.c)
+
+### LLR-VIS-GEO-001
+
+code_wrap shall return the signed 32-bit value whose two's-complement pattern is the given unsigned value.
+
+- Function: [`code_wrap`](../../apps/vision/src/vis_geo.c#L17)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_geo`](../../tests/unit/test_vision.c#L323)
+
+### LLR-VIS-GEO-002
+
+vis_geo_diff shall return a - b modulo 2^32 as a signed value, so that the difference of two longitudes is the shorter way round.
+
+- Function: [`vis_geo_diff`](../../apps/vision/src/vis_geo.c#L35)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_geo`](../../tests/unit/test_vision.c#L323)
+
+### LLR-VIS-GEO-003
+
+vis_geo_scale shall give the metres of one latitude code, VIS_GEO_CODE_RAD times VIS_GEO_B / (1 - VIS_GEO_E2 sin^2 lat), and of one longitude code, that times the cosine of the latitude, the cosine not below VIS_GEO_COS_MIN (so that neither is 0).
+
+- Function: [`vis_geo_scale`](../../apps/vision/src/vis_geo.c#L48)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_geo`](../../tests/unit/test_vision.c#L323)
+
+### LLR-VIS-GEO-004
+
+vis_geo_code shall return the base code plus the number of codes rounded to the nearest integer (limited to +-VIS_GEO_CODE_LIMIT), modulo 2^32.
+
+- Function: [`vis_geo_code`](../../apps/vision/src/vis_geo.c#L65)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_geo`](../../tests/unit/test_vision.c#L323)
+
+## apps/vision/src/vis_ground.c
+
+Source: [apps/vision/src/vis_ground.c](../../apps/vision/src/vis_ground.c)
+
+### LLR-VIS-GND-001
+
+vis_view_set shall, from the roll phi, the pitch theta and the height of the aircraft reference point above the ground: set fwd, right and down to the rows of (level from body) times (body from rectified camera), the level from body rotation being that of roll and pitch only; set cam_fwd and cam_right to the left optical centre in level axes and cam_h to the height less its level down component; set fb to VIS_F_PX times the baseline and ax[x] to (x - VIS_CX) / VIS_F_PX.
+
+- Function: [`vis_view_set`](../../apps/vision/src/vis_ground.c#L27)
+- Parent HLRs: [HLR-VIS-021](SRS-HLR.md#hlr-vis-021-ground-removal)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-GND-002
+
+vis_cells_clear shall set every count, sum and histogram bin to 0, every seen and high mark to false, every border slope to -VIS_BIG, every top slope to the largest and every bottom slope to the smallest slope code, and every first row to VIS_ROW_NONE.
+
+- Function: [`vis_cells_clear`](../../apps/vision/src/vis_ground.c#L78)
+- Parent HLRs: [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769)
+
+### LLR-VIS-GND-003
+
+bin_of shall return the bin of the level disparity d16 (1/VIS_SUB px): in the last stretch whose start is not above it, the stretch's first bin plus the disparity above the start shifted right by the stretch's shift, limited to the last bin; and shall give that stretch and the disparity at which the bin starts.
+
+- Function: [`bin_of`](../../apps/vision/src/vis_ground.c#L114)
+- Parent HLRs: [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-GND-007
+
+bin_start shall return the smallest level disparity (1/VIS_SUB px) of the bin b: the start of the last stretch whose first bin is not above b, plus the bins above that first bin shifted left by the stretch's shift.
+
+- Function: [`bin_start`](../../apps/vision/src/vis_ground.c#L137)
+- Parent HLRs: [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-GND-004
+
+cell_add shall add the pixel to the cell of its level column and of the bin of its level disparity: the count (not above VIS_CELL_COUNT_MAX), the disparity above the start of the bin, the top and bottom slopes with its slope in 1/VIS_SLOPE_ONE limited to the range of the code, and the first row with its picture row.
+
+- Function: [`cell_add`](../../apps/vision/src/vis_ground.c#L155)
+- Parent HLRs: [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-GND-005
+
+vis_cells_row shall, for every pixel of the row y with a disparity d above 0 whose ray has a level forward part above VIS_CF_MIN: count it valid; mark its level column (VIS_UC + VIS_F_PX right / forward of the ray, rounded, limited to the table) seen; when the ground under the ray has a disparity dg = fb down / cam_h of at least VIS_RES_DG_MIN, count d - dg in the histogram (bins of VIS_RES_LSB_PX from -VIS_RES_SPAN_PX); work out its height above the ground h = cam_h (1 - dg / d) and the tolerance VIS_GND_BASE_M + VIS_GND_SLOPE times its forward distance + cam_h VIS_GND_DERR_PX / d; count it ground when |h| is within the tolerance and below when h is under it; and above the tolerance, mark its level column high when the pixel is more than VIS_UP_MAX_M above the camera, and add it to the table (cell_add, with the level disparity d / forward part and the slope down part / forward part) when it is not more than VIS_UP_MAX_M above the camera, at least VIS_Z_MIN_M ahead and its level disparity is at least VIS_D_MIN16, else count it out. Before that, for every pixel of the row on the picture's border (all of the last row, the first and last pixel of the others) whose ray has a level forward part above VIS_CF_MIN, matched or not, it shall keep the slope down part / forward part as its level column's border slope when larger.
+
+- Function: [`vis_cells_row`](../../apps/vision/src/vis_ground.c#L195)
+- Parent HLRs: [HLR-VIS-021](SRS-HLR.md#hlr-vis-021-ground-removal), [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769)
+
+### LLR-VIS-GND-006
+
+vis_cells_hits shall go through the bins of the level column u from the nearest to the bin of VIS_D_MIN16 and give one sighting for each run of bins whose count together with the bins next to them is at least VIS_CELL_MIN, up to max of them (nearest first), and return their number. A sighting's forward distance shall be fb over the mean level disparity of the run's pixels, its place to the right (u - VIS_UC) forward / VIS_F_PX, both moved by the left optical centre's place to the aircraft reference point; its sigma forward^2 / fb times the disparity error of the stretch of that disparity; its top and bottom the camera's height less that forward distance times the smallest and the largest slope of the run; its count the run's pixels; and open when the run's first row is one of the first VIS_OPEN_ROWS of the picture or the level column is marked high.
+
+- Function: [`vis_cells_hits`](../../apps/vision/src/vis_ground.c#L277)
+- Parent HLRs: [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+## apps/vision/src/vis_map.c
+
+Source: [apps/vision/src/vis_map.c](../../apps/vision/src/vis_map.c)
+
+### LLR-VIS-MAP-001
+
+cell_at shall return the index of the cell whose cell numbers are the window's first row plus r and first column plus c, each taken modulo VIS_MAP_N.
+
+- Function: [`cell_at`](../../apps/vision/src/vis_map.c#L21)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-002
+
+line_empty shall set the evidence, flags, top and label of every cell of the ring's row k (column false) or column k (column true), k taken modulo VIS_MAP_N, to 0, and keep the count of cells with evidence of every row it touches.
+
+- Function: [`line_empty`](../../apps/vision/src/vis_map.c#L36)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-003
+
+vis_map_reset shall mark the map not placed, ask for all its rows to be emptied (by the next calls of vis_map_place), forget the obstacles and identities, and set the VIS_BOX_ANGLES box directions: unit vectors every pi / VIS_BOX_ANGLES from north.
+
+- Function: [`vis_map_reset`](../../apps/vision/src/vis_map.c#L63)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-004
+
+vis_map_place shall, while rows are still to be emptied, empty the next VIS_MAP_CLEAR_ROWS of them and return false until none is left. It shall then, when the map is not placed, set the anchor to the position and centre the window on it. It shall work out the aircraft's metres from the anchor (position codes times vis_geo_scale at the anchor); when they exceed the map's length north or east, move the anchor by that length and the cell numbers by VIS_MAP_N so that every cell keeps its place; set the window's first row and column to the aircraft's cell less half the map; when the window moved by more than VIS_MAP_JUMP cells, reset the map and return false; otherwise empty the rows and columns that entered the window and return true.
+
+- Function: [`vis_map_place`](../../apps/vision/src/vis_map.c#L94)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692)
+
+### LLR-VIS-MAP-005
+
+vis_map_sight shall mark the cells of the window on the line through the place (n, e) along the unit vector (un, ue), from sigma before to sigma after it (sigma not above VIS_BAND_MAX_M) in steps of VIS_BAND_STEP_M. A cell not yet seen in this picture shall be flagged seen, gain VIS_EV_HIT of evidence (not above VIS_EV_MAX) and join the count of its row when it had none. Its top (in VIS_ALT_LSB_M, limited to the code) shall become the sighting's top when the cell had no evidence, or when the sighting's top is not known (open) and is higher; with a known top it shall move a VIS_TOP_PULL-th of the way to it; and the cell's open flag shall be that of the sighting.
+
+- Function: [`vis_map_sight`](../../apps/vision/src/vis_map.c#L173)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-015
+
+fade_of shall return 0 for a cell whose centre is not at least VIS_Z_MIN_M ahead of the aircraft along the heading, or whose level column (VIS_UC + VIS_F_PX right / ahead, rounded) is outside the table or had no matched pixel. Otherwise, with d = VIS_FADE_K times the sigma of that column's nearest sighting plus VIS_FADE_MARGIN_M: VIS_EV_CLEAR when the cell is more than d nearer than that sighting (the camera saw through it); VIS_EV_SLOW when it is more than d farther (it is hidden); 0 in between; and when the column has no sighting, VIS_EV_FADE up to VIS_FREE_RANGE_M ahead and VIS_EV_SLOW beyond.
+
+- Function: [`fade_of`](../../apps/vision/src/vis_map.c#L222)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-006
+
+vis_map_fade_rows shall, for every cell with evidence in the window rows r0 to r0 + n - 1: clear its seen flag when it was seen in this picture; otherwise take from its evidence what fade_of gives for the cell centre's place ahead and right of the aircraft along the heading (not below 0, an emptied cell losing its flags, top and label and leaving its row's count).
+
+- Function: [`vis_map_fade_rows`](../../apps/vision/src/vis_map.c#L258)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-MAP-007
+
+root shall follow the joins from the label l to the label that is joined to itself and return it.
+
+- Function: [`root`](../../apps/vision/src/vis_map.c#L296)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-008
+
+vis_map_label_rows shall, starting a new extraction at row 0 (no labels, more false), go through the cells of the window rows r0 to r0 + n - 1 that hold a cell with evidence, in order. A cell is confirmed when its evidence is at least VIS_EV_CONF, or at least VIS_EV_KEEP when it had a label at the last extraction. A cell not confirmed shall get the label 0. A confirmed cell shall get the group of the labelled cells within two cells of it in the rows and columns already gone through, joining those groups under the smallest label when they differ, or a new label when there is none; when no label is left it shall get 0 and more shall be set.
+
+- Function: [`vis_map_label_rows`](../../apps/vision/src/vis_map.c#L320)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-009
+
+vis_map_group_rows shall, at row 0, replace every label's join by its group and clear the sums and extents of every label; then, for every labelled cell of the window rows r0 to r0 + n - 1, replace its label by its group and add to the group: one cell, its evidence, its top when higher, its open flag, and for each box direction the cell's place (row + 1/2, column + 1/2) along and across that direction when it widens the group's extent.
+
+- Function: [`vis_map_group_rows`](../../apps/vision/src/vis_map.c#L385)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-012
+
+box shall give the obstacle of a group. Among the box directions it shall take the one whose extents, each widened by a cell's reach (|cos| + |sin| of the direction), have the smallest area, the longer side being the length. The obstacle shall have: the centre of those extents turned back to north and east and to metres from the anchor, and as a WGS-84 position; half the widened extents in metres; the direction of the length axis as an angle from north in 0 to below pi; the top in metres; the mean evidence as a percentage of VIS_EV_MAX; the open flag; the number of cells (not above VIS_CELLS_MAX); and the range: the distance from the aircraft to the centre less the half length, not below 0.
+
+- Function: [`box`](../../apps/vision/src/vis_map.c#L447)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-013
+
+identify shall give every obstacle, those of the most cells first (the nearer first among equals), the identity of the nearest obstacle of the picture before that no other obstacle has taken and whose centre is within the larger of the two half lengths plus VIS_ID_GATE_M of its own, with that obstacle's age plus 1 (not above VIS_AGE_MAX); and otherwise the next identity after the one given last (1 to VIS_ID_MAX, then 1 again) that no obstacle of this or of the last picture has, with the new flag and the age 1.
+
+- Function: [`identify`](../../apps/vision/src/vis_map.c#L509)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity), [HLR-VIS-032](SRS-HLR.md#hlr-vis-032-stable-obstacles-only)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827)
+
+### LLR-VIS-MAP-014
+
+vis_map_objects shall keep the obstacles of the picture before, then make the box of every group with cells and keep the VIS_OBJ_MAX nearest (smallest range), in order of range, setting more when a group is left out, and give them their identities.
+
+- Function: [`vis_map_objects`](../../apps/vision/src/vis_map.c#L576)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827)
+
+## apps/vision/src/vis_mon.c
+
+Source: [apps/vision/src/vis_mon.c](../../apps/vision/src/vis_mon.c)
+
+### LLR-VIS-MON-001
+
+vis_pic_clear shall set the sum, the sum of squares, the count and the signature to 0.
+
+- Function: [`vis_pic_clear`](../../apps/vision/src/vis_mon.c#L15)
+- Parent HLRs: [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
+
+### LLR-VIS-MON-002
+
+vis_pic_rows shall, for every VIS_SAMPLE_STEP-th pixel of the rows y to y + n - 1 of a camera's picture (those inside it), counted from the first pixel of row y, add the pixel to the sum and its square to the sum of squares, count it, and set the signature to the signature times VIS_SIG_MUL plus the pixel, modulo 2^32.
+
+- Function: [`vis_pic_rows`](../../apps/vision/src/vis_mon.c#L32)
+- Parent HLRs: [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
+
+### LLR-VIS-MON-003
+
+vis_pic_check shall return VIS_CAM_FROZEN when there is a previous picture of the camera and its signature equals that one's, and VIS_CAM_FLAT when no pixel was sampled or the spread of the sampled grey levels (the square root of the mean square less the square of the mean) is below VIS_FLAT_DN; both bits when both apply, 0 when neither does.
+
+- Function: [`vis_pic_check`](../../apps/vision/src/vis_mon.c#L56)
+- Parent HLRs: [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
+
+### LLR-VIS-MON-004
+
+vis_align_clear shall set the counts of tested and offset patches and the row offset of every patch to 0.
+
+- Function: [`vis_align_clear`](../../apps/vision/src/vis_mon.c#L81)
+- Parent HLRs: [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check)
+- Verified by: [`t_alignment`](../../tests/unit/test_vision.c#L906)
+
+### LLR-VIS-MON-005
+
+patch_sad shall return the sum over the (2 VIS_AL_R + 1)^2 pixels of the left picture round (xl, yl) of the absolute difference to the pixel of the right picture at the same offset round (xr, yr).
+
+- Function: [`patch_sad`](../../apps/vision/src/vis_mon.c#L99)
+- Parent HLRs: [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check)
+- Verified by: [`t_alignment`](../../tests/unit/test_vision.c#L906)
+
+### LLR-VIS-MON-006
+
+vis_align_patch shall, for the patch k (below VIS_AL_PATCHES) centred at column VIS_AL_X0 + (k modulo VIS_AL_NX) VIS_AL_XSTEP and row VIS_AL_Y0 + (k / VIS_AL_NX) VIS_AL_YSTEP of the left picture, sum the absolute differences of the pixels next to each other down the columns inside the patch (the texture that fixes a row offset). When the sum is at least VIS_AL_TEX_MIN it shall count the patch tested, find the smallest patch_sad over the right picture's patches shifted left by 0 to VIS_AL_DX columns and up or down by up to VIS_AL_DY rows (the first found on a tie, rows from the top) and the smallest at the same row, keep the row offset of the best, and count the patch offset when that offset is more than VIS_AL_TOL rows and VIS_AL_GAIN_DEN times the best is below VIS_AL_GAIN_NUM times the smallest at the same row.
+
+- Function: [`vis_align_patch`](../../apps/vision/src/vis_mon.c#L129)
+- Parent HLRs: [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check)
+- Verified by: [`t_alignment`](../../tests/unit/test_vision.c#L906)
+
+### LLR-VIS-MON-007
+
+vis_align_bad shall return true when at least VIS_AL_MIN_TESTED patches were tested and more than half of them are offset.
+
+- Function: [`vis_align_bad`](../../apps/vision/src/vis_mon.c#L176)
+- Parent HLRs: [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check)
+- Verified by: [`t_alignment`](../../tests/unit/test_vision.c#L906)
+
+## apps/vision/src/vis_pipe.c
+
+Source: [apps/vision/src/vis_pipe.c](../../apps/vision/src/vis_pipe.c)
+
+### LLR-VIS-PIP-001
+
+vis_pipe_init shall build the rectification data from the two calibrations, reset the map, leave no picture in work, forget the previous pictures and the checks and outcome of the last one, and return whether the calibrations were accepted.
+
+- Function: [`vis_pipe_init`](../../apps/vision/src/vis_pipe.c#L25)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-PIP-002
+
+vis_pipe_start shall take the two pictures and the aircraft's fix at their exposure, clear the measures, checks and counts of the picture and set the stage to the first (rectify) at row 0. It shall do nothing when the rectification data is not valid.
+
+- Function: [`vis_pipe_start`](../../apps/vision/src/vis_pipe.c#L55)
+- Parent HLRs: [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-PIP-004
+
+level_pic shall return the prefiltered picture of the camera at the size lv: full, half or quarter; for the camera number HAL_VIS_EYES, the left camera's edge-direction picture at that size.
+
+- Function: [`level_pic`](../../apps/vision/src/vis_pipe.c#L85)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-PIP-005
+
+level_begin shall start the matcher on the pictures of the size lv (VIS_W and VIS_H shifted right by lv) with the complete rectangle of the rectification brought to that size (its first column and row rounded up, its last ones down) and the number of disparities of that size.
+
+- Function: [`level_begin`](../../apps/vision/src/vis_pipe.c#L108)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-PIP-006
+
+merge_row shall, for every pixel of the matched row y of the size lv with a disparity that, brought to the full size (times 2^lv), is at least the smallest taken at that size, write that full-size disparity to the 2^lv x 2^lv pixels of the disparity picture it covers that have none yet (a coarser size is matched first and is kept).
+
+- Function: [`merge_row`](../../apps/vision/src/vis_pipe.c#L126)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-PIP-007
+
+pyramid shall do the step at of: clear the disparity picture; make both half-size pictures; prefilter them (and make the left one's edge-direction picture); make both quarter-size pictures; prefilter them (likewise); and return true when that was the last step.
+
+- Function: [`pyramid`](../../apps/vision/src/vis_pipe.c#L156)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-PIP-008
+
+match_rows shall match the next rows of the present size, as many as one release does at that size, and merge each into the disparity picture. When the size has no row left it shall keep the matcher's counts of that size and start the next finer size, or return true after the full size.
+
+- Function: [`match_rows`](../../apps/vision/src/vis_pipe.c#L195)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-PIP-009
+
+sight_cols shall, for the level columns u0 to u0 + n - 1 of the table, take the sightings of the column, nearest first. It shall refuse (and count) a sighting with no nearer sighting kept in the column as floating when its bottom is more than VIS_FLOAT_BASE_M plus VIS_FLOAT_REL times its forward distance above the higher of the ground and the height at its forward distance of the picture's lower border in that direction (cam_h less the forward distance times the largest border slope of the column and of the columns next to it; not refused when none has one): an obstacle reaches down to the ground or out of the picture. It shall note the forward distance and the sigma of the nearest kept one (0 when there is none), and add each kept one to the map at the aircraft's place plus the sighting's place turned from level axes to north and east by the heading, along the line from the aircraft to it, with its sigma, its top above mean sea level (the aircraft's altitude less its height plus the sighting's top above the ground) and its open mark; and count them.
+
+- Function: [`sight_cols`](../../apps/vision/src/vis_pipe.c#L239)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769)
+
+### LLR-VIS-PIP-010
+
+map_rows shall do VIS_Q_MAP window rows of the present map stage from the row at: fade (with the heading, the seen marks and the nearest sightings of the picture with their sigmas), label, group or extent; after the last rows of the group stage it shall work out the axes, and after the last rows of the extent stage take the obstacles out; and return true when the stage's last rows were done.
+
+- Function: [`map_rows`](../../apps/vision/src/vis_pipe.c#L293)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map), [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-PIP-012
+
+pics_ok shall set each camera's check bits (vis_pic_check against that camera's previous signature, when a pair was measured before), keep the signatures as the previous ones, and return true when neither picture has a bit set.
+
+- Function: [`pics_ok`](../../apps/vision/src/vis_pipe.c#L324)
+- Parent HLRs: [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
+
+### LLR-VIS-PIP-011
+
+vis_pipe_step shall return true when no picture is in work. Otherwise it shall count the release and do the work of the present stage: rectify VIS_Q_RECT rows of both pictures and measure the same rows of the pictures as they came; prefilter VIS_Q_PRE rows of both and make the same rows of the left one's edge-direction picture; check VIS_Q_ALIGN patches of the alignment; one step of the smaller pictures; the rows of one release of matching; set the view from the fix and empty the table at row 0, then place VIS_Q_PRE rows of the disparity picture; move the map's window; VIS_Q_SIGHT level columns of sightings; or the rows of one release of a map stage. It shall go to the next stage when the present one is finished. It shall end the picture, leaving the map as it was, with the outcome VIS_OUT_CAMERA when after the last rectified rows a picture fails its check (pics_ok), VIS_OUT_ALIGN when after the last patch the pair is out of alignment (vis_align_bad), VIS_OUT_NOFIX after matching when the fix is not valid, and VIS_OUT_PLACE when the map's window could not be placed; and with VIS_OUT_MAPPED when the last map stage is finished. When the picture ends it shall keep the number of releases used, leave no picture in work and return true.
+
+- Function: [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356)
+- Parent HLRs: [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases), [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks), [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692)
+
+## apps/vision/src/vis_rect.c
+
+Source: [apps/vision/src/vis_rect.c](../../apps/vision/src/vis_rect.c)
+
+### LLR-VIS-RCT-001
+
+mat_mul shall set out to a b, or to the transpose of a times b when asked.
+
+- Function: [`mat_mul`](../../apps/vision/src/vis_rect.c#L18)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-002
+
+rot_vector shall set out to the rotation by the angle |v| about v: cos I + (1 - cos) k k^T + sin [k]x with k = v / |v|, and to the identity when |v| is not above VIS_ROT_EPS.
+
+- Function: [`rot_vector`](../../apps/vision/src/vis_rect.c#L40)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-003
+
+nominal shall set the columns of out to the nominal camera axes in body axes for an optical axis tilt below the body x axis: x = (0, 1, 0), y = (-sin tilt, 0, cos tilt), z = (cos tilt, 0, sin tilt).
+
+- Function: [`nominal`](../../apps/vision/src/vis_rect.c#L78)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-004
+
+vis_lens_project shall give the picture place of the point p in the camera's as-built axes by the model of hal_vis_calib_t (pinhole with two radial and two tangential distortion terms), and shall return false, leaving the place alone, when the point is not in front of the camera.
+
+- Function: [`vis_lens_project`](../../apps/vision/src/vis_rect.c#L102)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-005
+
+lut_build shall, for every rectified pixel (x, y), turn the ray ((x - VIS_CX) / VIS_F_PX, (y - VIS_CY) / VIS_F_PX, 1) into the camera's axes, project it (vis_lens_project) and store the index of the pixel at the whole part of that place with the two fractions in 1/VIS_LUT_ONE, or VIS_LUT_NONE when the place has no four pixels round it in the picture.
+
+- Function: [`lut_build`](../../apps/vision/src/vis_rect.c#L128)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-006
+
+line_ok shall return true when no pixel of the row y from xa to xb (vertical false) or of the column xa from y to xb (vertical true) is VIS_LUT_NONE in either camera's table.
+
+- Function: [`line_ok`](../../apps/vision/src/vis_rect.c#L165)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-007
+
+valid_rect shall start from the whole picture and move each side inward by one pixel while that side holds a pixel without a source in either camera, until no side moves or VIS_W + VIS_H rounds are done.
+
+- Function: [`valid_rect`](../../apps/vision/src/vis_rect.c#L186)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-008
+
+vis_rect_build shall refuse (return false, ok false) calibrations whose picture size is not VIS_W x VIS_H, whose focal lengths are not above 0 or whose optical centres are closer than VIS_BASE_MIN. Otherwise it shall take the rectified x axis from the left to the right optical centre, the z axis as the left camera's nominal optical axis made square to x, y = z cross x; set eye[] to the rotation from these axes to each camera's as-built axes (nominal axes turned by its rotation vector); build both tables and the complete rectangle; and accept when that rectangle is at least VIS_RECT_MIN wide and high.
+
+- Function: [`vis_rect_build`](../../apps/vision/src/vis_rect.c#L232)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-009
+
+vis_rect_rows shall write the rows y to y + n - 1 (those inside the picture) of the rectified picture of camera eye: each pixel the mean of the four source pixels of its table entry weighted by the two fractions, rounded to the nearest, or VIS_GREY when the entry is VIS_LUT_NONE.
+
+- Function: [`vis_rect_rows`](../../apps/vision/src/vis_rect.c#L300)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-RCT-010
+
+vis_pre_rows shall write the rows y to y + n - 1 (those inside the picture of w x h pixels) of the prefiltered picture: for each pixel not in the first or last column the horizontal Sobel gradient (the column to the right minus the column to the left, each summed over the row above, twice the row and the row below; the first and last rows repeat themselves) limited to +-VIS_PRE_CAP, plus VIS_PRE_CAP; the first and last columns VIS_PRE_CAP.
+
+- Function: [`vis_pre_rows`](../../apps/vision/src/vis_rect.c#L334)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-RCT-014
+
+vis_hz_rows shall write the rows y to y + n - 1 (those inside the picture of w x h pixels) of the edge-direction picture: for each pixel not on the picture's border the absolute vertical Sobel gradient (the row below minus the row above, each summed over the column to the left, twice the column and the column to the right) less VIS_HZ_K times the absolute horizontal Sobel gradient, limited to +-VIS_PRE_CAP, plus VIS_PRE_CAP; the border pixels VIS_PRE_CAP.
+
+- Function: [`vis_hz_rows`](../../apps/vision/src/vis_rect.c#L370)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
+
+### LLR-VIS-RCT-011
+
+vis_half_rows shall write the rows y to y + n - 1 (those inside it) of the picture of w / 2 x h / 2 pixels made from a picture of w x h pixels: each pixel the mean, rounded to the nearest, of the four pixels that it covers.
+
+- Function: [`vis_half_rows`](../../apps/vision/src/vis_rect.c#L415)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+## apps/vision/src/vis_stereo.c
+
+Source: [apps/vision/src/vis_stereo.c](../../apps/vision/src/vis_stereo.c)
+
+### LLR-VIS-STM-001
+
+vis_match_begin shall take the picture size, the rectangle inside which both pictures are complete and the number of disparities (limited to VIS_ND_MAX, the width to VIS_W), clear the running sums and the counts and set the next row to the first whose window is inside the rectangle.
+
+- Function: [`vis_match_begin`](../../apps/vision/src/vis_stereo.c#L21)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-STM-002
+
+col_row shall, for every disparity d searched and every column x from x0 + d to x1, add to the column sum the absolute difference of the left pixel (x, y) and the right pixel (x - d, y); to the texture sum of every column x0 to x1 the absolute difference of the left pixel and VIS_PRE_CAP; and to its edge-direction sum the pixel (x, y) of the edge-direction picture less VIS_PRE_CAP.
+
+- Function: [`col_row`](../../apps/vision/src/vis_stereo.c#L64)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
+
+### LLR-VIS-STM-007
+
+col_step shall, for every disparity d searched and every column x from x0 + d to x1, add to the column sum the absolute difference of the left pixel (x, y_in) and the right pixel (x - d, y_in) and take from it that of the row y_out; and likewise for the texture sum of every column x0 to x1 with the absolute difference of the left pixel and VIS_PRE_CAP, and for its edge-direction sum with the edge-direction pixel less VIS_PRE_CAP.
+
+- Function: [`col_step`](../../apps/vision/src/vis_stereo.c#L97)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
+
+### LLR-VIS-STM-003
+
+slide shall write to out[x], for every x from first to last, the sum of in[x - VIS_WIN_R] to in[x + VIS_WIN_R], and nothing when first is above last.
+
+- Function: [`slide`](../../apps/vision/src/vis_stereo.c#L134)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-STM-004
+
+winners shall find, for every left pixel x of the row, the disparity of the smallest window cost (the smallest disparity on a tie) and that cost. A pixel with no cost keeps VIS_COST_INF.
+
+- Function: [`winners`](../../apps/vision/src/vis_stereo.c#L158)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-STM-008
+
+second_cost shall return the smallest window cost of the left pixel x over the disparities more than one away from d that the pixel has a cost for, or VIS_COST_INF when there is none.
+
+- Function: [`second_cost`](../../apps/vision/src/vis_stereo.c#L186)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-STM-009
+
+right_best shall return the disparity of the smallest window cost of the right pixel xr over the left pixels xr + k (k from 0, the smallest k on a tie) that have a cost at the disparity k.
+
+- Function: [`right_best`](../../apps/vision/src/vis_stereo.c#L207)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-STM-005
+
+decide shall return VIS_DISP_NONE and count the first reason that applies: the texture sum of the window below VIS_TEX_MIN (flat); the edge-direction sum of the window above VIS_HZ_MAX (edge); VIS_SNR_DEN times the texture sum below VIS_SNR_NUM times the best cost (noisy); the search range cut by the left side of the rectangle (fewer than nd disparities have a window inside it), or the best disparity the last of the range (limit); VIS_UNIQ_DEN times the second cost (second_cost) not above VIS_UNIQ_NUM times the best cost (twofold); the right pixel's own best disparity (right_best) more than VIS_LR_MAX from it (onesided). Otherwise it shall count the pixel valid and return the disparity in 1/VIS_SUB px: the best disparity, moved, when the costs c0 and c2 at the disparities one below and one above it both exist and the larger of them is above the best cost c1, to where two lines of equal and opposite slope through the three costs meet: by (c0 - c2) / (2 (max(c0, c2) - c1)) px, at most half a pixel.
+
+- Function: [`decide`](../../apps/vision/src/vis_stereo.c#L241)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
+
+### LLR-VIS-STM-006
+
+vis_match_row shall return false when the window of the next row is not inside the rectangle. Otherwise it shall bring the column sums to the rows of that window (all of them for the first row; after that the row entering and the row leaving), sum them along the row for the texture, the edge direction (z: the left camera's edge-direction picture) and for every disparity, find the winners, write the disparity of every pixel of the row to out (VIS_DISP_NONE outside the columns whose window is inside the rectangle), count the pixels tried, step to the next row and return true.
+
+- Function: [`vis_match_row`](../../apps/vision/src/vis_stereo.c#L294)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)

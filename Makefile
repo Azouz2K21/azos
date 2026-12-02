@@ -69,31 +69,36 @@ WARN_AIR := -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wdouble-promotion \
 # Simulation environment and tests (verification tools, not airborne).
 WARN_SIM := -Wall -Wextra -Wno-unused-parameter -Werror
 INC      := -Ikernel/include -Ikernel/src -Ihal/include -Ihal/sitl -Iports/host -Iapps/fcs/include \
-            -Iapps/backup -Iapps/demo -Isim -Itests -Ihal/drivers -Isim/devices
+            -Iapps/vision/include -Iapps/backup -Iapps/demo -Isim -Itests -Ihal/drivers -Isim/devices
 
 KERNEL_SRC := $(wildcard kernel/src/*.c)
 PORT_SRC   := ports/host/azos_port_host.c
 HAL_SRC    := $(wildcard hal/sitl/*.c) $(wildcard hal/drivers/*.c)
 FCS_SRC    := $(wildcard apps/fcs/src/*.c) $(wildcard apps/fcs/lanes/*.c)
+VIS_SRC    := $(wildcard apps/vision/src/*.c)
 # Backup control unit: its own software, no source shared with apps/fcs, the kernel or the HAL.
 BCU_SRC    := $(wildcard apps/backup/*.c)
 DEMO_SRC   := $(wildcard apps/demo/*.c)
 SIM_LIB    := $(filter-out sim/sitl_main.c,$(wildcard sim/*.c)) $(wildcard sim/devices/*.c)
 UNIT_SRC   := tests/ut.c $(wildcard tests/unit/*.c)
 SCEN_SRC   := tests/ut.c $(wildcard tests/scenarios/*.c)
+EVAL_SRC   := $(wildcard tests/eval/*.c)
 
-AIR_SRC := $(KERNEL_SRC) $(PORT_SRC) $(HAL_SRC) $(FCS_SRC) $(BCU_SRC) $(DEMO_SRC)
+AIR_SRC := $(KERNEL_SRC) $(PORT_SRC) $(HAL_SRC) $(FCS_SRC) $(VIS_SRC) $(BCU_SRC) $(DEMO_SRC)
 AIR_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(AIR_SRC))
 SIM_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(SIM_LIB))
 UNIT_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(UNIT_SRC))
 SCEN_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(SCEN_SRC))
+EVAL_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(EVAL_SRC))
 
 SITL     := $(BUILD)/azos_sitl$(EXE)
 UNIT     := $(BUILD)/unit_tests$(EXE)
 SCEN     := $(BUILD)/scenario_tests$(EXE)
+VEVAL    := $(BUILD)/vis_eval$(EXE)
 
 HAVE_SITL := $(wildcard sim/sitl_main.c)
 HAVE_SCEN := $(wildcard tests/scenarios/*.c)
+HAVE_EVAL := $(EVAL_SRC)
 
 # SDL3 for the native game controller (simulator only; see the top of this file).
 SDL     ?= 1
@@ -114,9 +119,9 @@ else
 endif
 SIM_OBJ_SITL := $(filter-out $(BUILD)/obj/sim/pad_native.o,$(SIM_OBJ)) $(PAD_SITL)
 
-.PHONY: all sitl test unit scenarios scenarios-serial scenarios-long coverage trace rules glossary params params-check nosdl clean
+.PHONY: all sitl test unit scenarios scenarios-serial scenarios-long vision-eval coverage trace rules glossary params params-check nosdl clean
 
-all: $(UNIT) $(if $(HAVE_SITL),$(SITL) $(SDL_DLL)) $(if $(HAVE_SCEN),$(SCEN))
+all: $(UNIT) $(if $(HAVE_SITL),$(SITL) $(SDL_DLL)) $(if $(HAVE_SCEN),$(SCEN)) $(if $(HAVE_EVAL),$(VEVAL))
 
 sitl: $(SITL) $(SDL_DLL)
 
@@ -151,6 +156,10 @@ $(UNIT): $(AIR_OBJ) $(SIM_OBJ) $(UNIT_OBJ)
 $(SCEN): $(AIR_OBJ) $(SIM_OBJ) $(SCEN_OBJ)
 	$(CC) $(OPT) $(COV) -o $@ $^ $(SYSLIBS) -lm
 
+# Evaluation of the vision computer on rendered pictures (docs/design/vision.md section 9).
+$(VEVAL): $(AIR_OBJ) $(SIM_OBJ) $(EVAL_OBJ)
+	$(CC) $(OPT) $(COV) -o $@ $^ $(SYSLIBS) -lm
+
 unit: $(UNIT)
 	$(UNIT)
 
@@ -164,6 +173,9 @@ scenarios-serial: $(SCEN)
 scenarios-long: export AZOS_LONG = 1
 scenarios-long: $(SCEN)
 	$(PYTHON) tools/run_scenarios.py --exe $(SCEN) --timeout 7200 long:
+
+vision-eval: $(VEVAL)
+	$(VEVAL)
 
 test: unit $(if $(HAVE_SCEN),scenarios)
 
@@ -208,4 +220,4 @@ clean:
 	$(call RMDIR,$(BUILD))
 
 -include $(AIR_OBJ:.o=.d) $(SIM_OBJ:.o=.d) $(BUILD)/obj/sim/sitl_main.d $(BUILD)/obj/sim/pad_native_sdl.d \
-         $(UNIT_OBJ:.o=.d) $(SCEN_OBJ:.o=.d)
+         $(UNIT_OBJ:.o=.d) $(SCEN_OBJ:.o=.d) $(EVAL_OBJ:.o=.d)
