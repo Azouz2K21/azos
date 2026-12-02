@@ -190,6 +190,8 @@ typedef struct world_s {
     uint8_t fcs_src;               /**< Lane used for FCS telemetry. */
     uint64_t epoch_ms;             /**< Start of frame 0 of the lanes (frame alignment). */
     uint32_t resets;               /**< Simulator resets (schema resend). */
+    uint32_t btn_seen;             /**< Cockpit buttons pressed (HAL_BTN_*) since the pilot guidance last
+                                        looked (sim/sitl_main.c, sim/advice.h). */
     world_mission_t mis;           /**< Mission data loader. */
     /* Geo-reference ("geo origin"): where the flat world sits on the Earth. North and east are
        the azimuthal-equidistant projection about the origin (groundstation/js/geo.js); heights

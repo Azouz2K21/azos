@@ -13,9 +13,10 @@
 #include <string.h>
 
 #include "aural.h"
+#include "fcs_types.h"
 
-/** CAS level numbers of the flight computers (fcs_cas_level_t). */
-enum { LEVEL_WARNING = 0, LEVEL_CAUTION = 1 };
+/** The level of a caution as the flight computers number it (fcs_cas_level_t). */
+#define LEVEL_CAUTION ((uint8_t)CAS_CAUTION)
 
 static bool said(const aural_t *a, uint8_t msg)
 {

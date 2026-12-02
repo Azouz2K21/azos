@@ -49,13 +49,13 @@ static void t_cautions_once(void)
     int n = 0;
     aural_init(&a);
     c[0].msg = 10; /* HYD 1 PRESS */
-    c[0].level = 1;
+    c[0].level = (uint8_t)CAS_CAUTION;
     c[0].unack = true;
     c[1].msg = 23; /* GNSS FAIL: advisory */
-    c[1].level = 2;
+    c[1].level = (uint8_t)CAS_ADVISORY;
     c[1].unack = true;
     c[2].msg = 12; /* OEI */
-    c[2].level = 1;
+    c[2].level = (uint8_t)CAS_CAUTION;
     c[2].unack = true;
     UT_ASSERT(aural_step(&a, 0.0, false, 1u, c, 3)); /* the warning first */
     UT_EQ(a.kind, AURAL_WARNING);
@@ -152,6 +152,20 @@ static void t_virtual_controller(void)
     UT_NEAR(W.ck.coll, 0.5, 0.0);
     t = poll_for(t, 0.5);
     UT_NEAR(W.ck.coll, 0.5, 1e-9);
+    /* D-pad right ("ap next") with the lever elsewhere: the lever goes to the detent and the mode
+       button waits for the flight computers' lever filter (a timed command), as ENGAGE does */
+    W.lane[0].tlm_ok = true;
+    W.lane[0].relay = true;
+    W.lane[0].run = LP_RUNNING;
+    pad_sim_lever(&W, 0.8);
+    t = poll_for(t, 0.1);
+    W.btn_seen = 0u;
+    UT_EQ(W.n_sched, 0u);
+    UT_ASSERT(pad_sim_command(&W, "pad press right"));
+    t = poll_for(t, 0.1);
+    UT_NEAR(W.ck.coll, 0.5, 1e-9);
+    UT_EQ(W.n_sched, 1u);
+    UT_EQ(W.btn_seen, 0u);
     UT_ASSERT(pad_sim_command(&W, "pad virtual off"));
     UT_ASSERT(!pad_sim_active());
     pad_sim_shutdown(&W);

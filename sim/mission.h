@@ -36,4 +36,7 @@ bool sim_mission_command(world_t *w, char **tok, int n);
 /** Write the "mission" JSON object for the status message; returns the length. */
 size_t sim_mission_json(const world_t *w, char *out, size_t size);
 
+/** Why the FMS mode is not engaged, in words ("" for none or an unknown value). */
+const char *sim_fms_why_text(uint8_t why);
+
 #endif /* SIM_MISSION_H */
