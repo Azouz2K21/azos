@@ -178,6 +178,7 @@ export const FUNC_NAMES = {
     0x6E89: 'fcs_fms_route_crc',
     0x708D: 'fcs_fms_field_elev',
     0x7344: 'geometry',
+    0x76BE: 'fcs_fms_path_geometry',
     0x777E: 'crc_u32',
     0x7A0B: 'peers_agree',
     0x7BFF: 'crc_byte',
