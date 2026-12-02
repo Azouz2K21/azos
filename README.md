@@ -283,7 +283,9 @@ Before UPLOAD the page checks the terrain 1 km either side of every cruise leg (
 the 3D view's elevation) and warns when a leg is less than 150 m above it, naming the highest
 terrain and the nearest airport; SAFE CRUISE raises the cruise height to clear it. When ENGAGE
 does nothing the page says why next to it (e.g. the collective out of its hold detent) and what
-to press with the input in use.
+to press with the input in use. The flight computers take waypoints within 200 km north and east
+of the departure (`FMS_POS_MAX`): the page says so before UPLOAD, and a longer flight (KLAX to
+KSFO, 542 km) is flown in stages.
 
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
@@ -433,12 +435,21 @@ time):
 python tools/build_terrain.py --airport KSEA --spot 16L     # a runway threshold (or a helipad: --spot H1)
 python tools/build_terrain.py --airport EGLL                # the airport reference point
 python tools/build_terrain.py --lat 46.55 --lon 7.98        # anywhere
+python tools/build_terrain.py --route=KLAX/KSFO             # a mission: patches along the route
 ```
 
-Grids go to `terrain_cache/` (gitignored). `geo origin` loads the matching grid by itself, and
-the World card shows `sim terrain` or `sim flat`. Skid contact on slopes, the radar altimeter,
-`sim.agl` and the wind near the ground then follow the terrain. `geo terrain <file>|off` loads
-a grid or removes it by hand. `azos_sitl --terrain <dir>` sets another folder.
+Grids go to `terrain_cache/` (gitignored). `geo origin` (START AT) loads every grid made for the
+origin by itself, and the World card shows `sim terrain` or `sim flat`. Skid contact on slopes,
+crash detection, the radar altimeter, `sim.agl` and the wind near the ground then follow the
+terrain. A mission between airports needs the ground along the whole route: `--route` adds 20 km
+patches at 60 m covering 5 km either side of every leg (airport codes or `lat,lon` points
+separated by `/`, the first the origin), some 25 MB for KLAX to KSFO (542 km); after UPLOAD the
+MISSION tab says how much of the route the grids miss and gives the command. Off every grid the
+simulator holds the nearest grid's edge height (with the Unreal IG connected, its ground). It
+never downloads anything itself: what it flies over is what is in the folder, so runs repeat.
+`geo terrain <file>|off` loads a grid or removes it by hand. `azos_sitl --terrain <dir>` sets
+another folder; with `--out <dir>` the tool writes there, e.g. both on a big drive
+(`D:/AzosIG/terrain_cache`).
 
 **A Google Map Tiles API key** (only for GOOGLE 3D):
 

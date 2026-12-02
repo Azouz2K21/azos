@@ -2,12 +2,19 @@
  * @file test_terrain.c
  * @brief Unit tests of the simulator's terrain grid (sim/terrain.c): flat ground without a grid,
  *        bilinear heights and slopes, clamping outside the grid, the file format and the search
- *        for a grid made for an origin; the start location kept next to the NVM folder
+ *        for a grid made for an origin, several grids for one origin (patches along a route, and
+ *        their limits); the start location kept next to the NVM folder
  *        (sim/geo_start.c). The simulator is test equipment: no requirement IDs.
  */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 #include "commands.h"
 #include "geo_start.h"
@@ -17,6 +24,7 @@
 #include "world.h"
 
 #define TMP_GRID "ut_terrain_tmp.azt"
+#define TMP_DIR "ut_terrain_dir"
 #define TMP_GEO "ut_geo_origin_tmp.cfg"
 
 static world_t W;
@@ -37,6 +45,34 @@ static void put_u32(FILE *f, uint32_t u)
     int i;
     for (i = 0; i < 4; i++) b[i] = (unsigned char)(u >> (8 * i));
     fwrite(b, 1, 4, f);
+}
+
+static void make_dir(const char *p)
+{
+#ifdef _WIN32
+    (void)_mkdir(p);
+#else
+    (void)mkdir(p, 0755);
+#endif
+}
+
+static void remove_dir(const char *p)
+{
+#ifdef _WIN32
+    (void)_rmdir(p);
+#else
+    (void)rmdir(p);
+#endif
+}
+
+/** An event with this text among the last ones. */
+static int event_has(const world_t *w, const char *text)
+{
+    uint32_t i;
+    for (i = 0u; i < WORLD_EVENTS; i++) {
+        if (strstr(w->ev[i].text, text) != NULL) return 1;
+    }
+    return 0;
 }
 
 /** Write a grid file as tools/build_terrain.py does. */
@@ -230,6 +266,143 @@ static void t_file_and_search(void)
     remove(TMP_GRID);
 }
 
+/** Further grids for one origin: the first grid holding a point gives its height, else the nearest
+    grid's edge; inside any of them counts as inside; the height range covers them all; the limits
+    on the number of grids hold; free releases them all. */
+static void t_patches(void)
+{
+    /* the first grid: 3 x 3 points 10 m apart round the origin, all at 5 m */
+    static const float a[9] = { 5.0f, 5.0f, 5.0f, 5.0f, 5.0f, 5.0f, 5.0f, 5.0f, 5.0f };
+    /* a patch east of it, 100 m to 120 m east: a slope of 1 m per metre east, 100 m at its west edge */
+    static const float b[6] = { 100.0f, 110.0f, 120.0f, 100.0f, 110.0f, 120.0f };
+    /* a patch overlapping the first grid: never seen there */
+    static const float c[4] = { 900.0f, 900.0f, 900.0f, 900.0f };
+    terrain_t t;
+    double dn, de;
+    int k;
+    terrain_init(&t);
+    UT_ASSERT(terrain_add_set(&t, 3, 3, 10.0, -10.0, -10.0, a)); /* no grid yet: the first */
+    UT_EQ(t.n_patch, 0);
+    UT_ASSERT(terrain_add_set(&t, 3, 2, 10.0, -5.0, 100.0, b));
+    UT_ASSERT(terrain_add_set(&t, 2, 2, 10.0, 0.0, 0.0, c));
+    UT_EQ(t.n_patch, 2);
+    UT_EQ((int)t.points, 9 + 6 + 4);
+    UT_NEAR(t.h_min, 5.0, 1e-9);
+    UT_NEAR(t.h_max, 900.0, 1e-9);
+    /* in the first grid: its height, also where the third overlaps it */
+    UT_NEAR(terrain_height(&t, 0.0, 0.0), 5.0, 1e-9);
+    UT_NEAR(terrain_height(&t, 5.0, 5.0), 5.0, 1e-9);
+    /* in the east patch: its heights and slope */
+    UT_NEAR(terrain_sample(&t, 0.0, 115.0, &dn, &de), 115.0, 1e-9);
+    UT_NEAR(de, 1.0, 1e-9);
+    UT_NEAR(dn, 0.0, 1e-9);
+    UT_ASSERT(terrain_inside(&t, 0.0, 115.0));
+    UT_ASSERT(terrain_inside(&t, 8.0, 8.0));
+    /* between them: off every grid, the nearest one's edge (60 m east: the first grid's 50 m off,
+       the patch 40 m off) */
+    UT_ASSERT(!terrain_inside(&t, 0.0, 60.0));
+    UT_NEAR(terrain_height(&t, 0.0, 60.0), 100.0, 1e-9);
+    UT_NEAR(terrain_height(&t, 0.0, 40.0), 5.0, 1e-9);
+    UT_NEAR(terrain_height(&t, 0.0, 500.0), 120.0, 1e-9); /* far east: the patch's east edge */
+    UT_NEAR(terrain_height(&t, 0.0, -500.0), 5.0, 1e-9);
+    /* the image generator's correction applies to every grid */
+    t.corr = 2.0;
+    UT_NEAR(terrain_height(&t, 0.0, 115.0), 117.0, 1e-9);
+    UT_NEAR(terrain_height_raw(&t, 0.0, 115.0), 115.0, 1e-9);
+    /* a bad patch is refused, the others kept */
+    UT_ASSERT(!terrain_add_set(&t, 1, 2, 10.0, 0.0, 0.0, b));
+    UT_EQ(t.n_patch, 2);
+    /* at most TERRAIN_MAX_GRIDS grids */
+    for (k = t.n_patch + 1; k < TERRAIN_MAX_GRIDS; k++) {
+        UT_ASSERT(terrain_add_set(&t, 2, 2, 10.0, 1000.0 * k, 0.0, c));
+    }
+    UT_EQ(t.n_patch + 1, TERRAIN_MAX_GRIDS);
+    UT_ASSERT(!terrain_add_set(&t, 2, 2, 10.0, -1000.0, 0.0, c));
+    UT_EQ(t.n_patch + 1, TERRAIN_MAX_GRIDS);
+    UT_NEAR(terrain_height(&t, 0.0, 115.0), 117.0, 1e-9);
+    terrain_free(&t);
+    UT_ASSERT(!t.loaded);
+    UT_EQ(t.n_patch, 0);
+    UT_ASSERT(t.patch == NULL);
+    UT_NEAR(t.corr, 2.0, 0.0); /* kept, as with one grid */
+}
+
+/** All the grid files of an origin load, in file name order, whatever the folder lists first; one
+    for another origin is left out; a corrupt one is counted; the heights follow the origin
+    elevation in use; "geo origin" loads them and reports them. */
+static void t_patch_files(void)
+{
+    static const float g[4] = { 10.0f, 10.0f, 10.0f, 10.0f };
+    static const float p[4] = { 300.0f, 300.0f, 300.0f, 300.0f };
+    static const float q[4] = { 700.0f, 700.0f, 700.0f, 700.0f };
+    terrain_t t;
+    terrain_dir_report_t rep;
+    FILE *f;
+    make_dir(TMP_DIR);
+    write_grid(TMP_DIR "/10.00000_20.00000_n+001_e+000.azt", 10.0, 20.0, 100.0, 100.0, 1000.0, -50.0, 2, 2, p);
+    write_grid(TMP_DIR "/10.00000_20.00000.azt", 10.0, 20.0, 100.0, 100.0, -50.0, -50.0, 2, 2, g);
+    write_grid(TMP_DIR "/10.00000_20.00000_n+002_e+000.azt", 10.0, 20.0, 50.0, 100.0, 2000.0, -50.0, 2, 2, q);
+    write_grid(TMP_DIR "/11.00000_20.00000.azt", 11.0, 20.0, 0.0, 100.0, -50.0, -50.0, 2, 2, q);
+    f = fopen(TMP_DIR "/broken.azt", "wb");
+    if (f != NULL) {
+        fputs("AZOS", f);
+        fclose(f);
+    }
+    terrain_init(&t);
+    UT_EQ(terrain_load_dir(&t, TMP_DIR, 10.00001, 20.0, 110.0, &rep), TERRAIN_FOUND);
+    UT_EQ(rep.found, 3);
+    UT_EQ(rep.loaded, 3);
+    UT_EQ(rep.refused, 0);
+    UT_EQ(rep.skipped, 1);
+    UT_EQ(t.n_patch, 2);
+    UT_ASSERT(strstr(t.path, "10.00000_20.00000.azt") != NULL); /* the origin's grid is the first */
+    UT_NEAR(terrain_height(&t, 0.0, 0.0), 10.0 - 10.0, 1e-6);       /* made at 100 m, origin at 110 m */
+    UT_NEAR(terrain_height(&t, 1020.0, 0.0), 300.0 - 10.0, 1e-6);
+    UT_NEAR(terrain_height(&t, 2020.0, 0.0), 700.0 - 60.0, 1e-6);    /* made at 50 m */
+    UT_EQ(terrain_load_dir(&t, TMP_DIR, 12.0, 20.0, 0.0, &rep), TERRAIN_NONE);
+    UT_ASSERT(!t.loaded);
+    UT_EQ(terrain_load_dir(&t, "no_such_folder", 10.0, 20.0, 0.0, NULL), TERRAIN_NO_FOLDER);
+    /* through the command */
+    world_init(&W, "");
+    snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", TMP_DIR);
+    UT_ASSERT(sim_command(&W, "geo origin 10.0 20.0 100 TEST"));
+    UT_ASSERT(W.terrain.loaded);
+    UT_EQ(W.terrain.n_patch, 2);
+    UT_NEAR(world_ground(&W, 2020.0, 0.0), 650.0, 1e-6);
+    UT_ASSERT(event_has(&W, "2 further grid(s)"));
+    terrain_free(&W.terrain);
+    remove(TMP_DIR "/10.00000_20.00000_n+001_e+000.azt");
+    remove(TMP_DIR "/10.00000_20.00000.azt");
+    remove(TMP_DIR "/10.00000_20.00000_n+002_e+000.azt");
+    remove(TMP_DIR "/11.00000_20.00000.azt");
+    remove(TMP_DIR "/broken.azt");
+    remove_dir(TMP_DIR);
+}
+
+/** An uploaded route is checked against the grids: the part off them is reported (status and an
+    event), none when the grids cover it, all of it without grids. */
+static void t_route_coverage(void)
+{
+    static const float a[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    world_init(&W, "");
+    W.terrain_dir[0] = '\0';
+    /* no grid: the whole 10 km off them */
+    UT_ASSERT(sim_command(&W, "route load 0,4000,100,30,flyby 0,10000,gnd,20,land"));
+    UT_NEAR(W.mis.terrain_km, 10.0, 1e-6);
+    UT_NEAR(W.mis.terrain_off_km, 10.0, 1e-6);
+    UT_ASSERT(event_has(&W, "10 of 10 km off the simulator's terrain grids"));
+    /* a grid over the first 4 km (north and east -1..4 km) and a patch from 6 km to 10 km east */
+    UT_ASSERT(terrain_set(&W.terrain, 2, 2, 5000.0, -1000.0, -1000.0, a));
+    UT_ASSERT(terrain_add_set(&W.terrain, 2, 2, 4000.0, -1000.0, 6000.0, a));
+    UT_ASSERT(sim_command(&W, "route upload"));
+    UT_NEAR(W.mis.terrain_off_km, 2.0, 1e-6); /* 4 km to 6 km east */
+    /* a patch over the gap: nothing off */
+    UT_ASSERT(terrain_add_set(&W.terrain, 2, 2, 2000.0, -1000.0, 4000.0, a));
+    UT_ASSERT(sim_command(&W, "route upload"));
+    UT_NEAR(W.mis.terrain_off_km, 0.0, 0.0);
+    terrain_free(&W.terrain);
+}
+
 /** A fresh world with no terrain folder (flat ground whatever the origin). */
 static void fresh_world(void)
 {
@@ -319,6 +492,9 @@ void suite_terrain(void)
         { "bilinear heights, slopes and edges", t_bilinear_lookup },
         { "image generator ground correction", t_ig_correction },
         { "grid file, origin elevation and search", t_file_and_search },
+        { "several grids for one origin", t_patches },
+        { "the grid files of an origin, in name order", t_patch_files },
+        { "an uploaded route against the grids", t_route_coverage },
         { "start location: kept origin, else KSEA", t_geo_start },
     };
     (void)ut_run("Simulator terrain", cases, UT_COUNT(cases));

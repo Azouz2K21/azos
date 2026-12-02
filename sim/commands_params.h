@@ -499,6 +499,13 @@
 #define CMD_M_PER_KM 1000.0
 
 /**
+ * Heights per million, for the terrain event, points/M.
+ *
+ * Valid range 1000000 .. 1000000 points/M. Source: definition. Status: assumed.
+ */
+#define CMD_POINTS_PER_M 1000000.0
+
+/**
  * Height scale of the density altitude: sea-level temperature over the lapse rate, T0 / L = 288.15
  * K / 0.0065 K/m, m.
  *

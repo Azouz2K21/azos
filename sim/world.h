@@ -136,6 +136,8 @@ typedef struct {
                                   when the flight computers are not told of the obstacles). */
     uint8_t obst_corrupt;    /**< Lane bits whose copy of the obstacle list carries a corrupted CRC
                                   (fault injection). */
+    double terrain_km;       /**< Length of the uploaded route from the aircraft, km. */
+    double terrain_off_km;   /**< Of it, off the simulator's terrain grids (sim/terrain.h), km. */
 } world_mission_t;
 
 /** Simulation step: one AZOS tick of every lane, us. */

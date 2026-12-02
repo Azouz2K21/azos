@@ -185,6 +185,23 @@
 #define TERRAIN_MAX_POINTS 4000
 
 /**
+ * Most grids loaded for one origin: the origin's grid and the patches along routes, grids.
+ *
+ * A 540 km route makes some 60 patches of 20 km (tools/build_terrain.py --route); 256 leaves room
+ * for several routes from one origin. Valid range 1 .. 4096 grids. Source: design. Status: assumed.
+ */
+#define TERRAIN_MAX_GRIDS 256
+
+/**
+ * Most heights held in all the grids of an origin together, points.
+ *
+ * 32 M floats = 128 MB: the 40 km grid at 30 m (1.8 M points) and some 280 route patches of 20 km
+ * at 60 m (111 k points each). Grids beyond it are not loaded (reported). Valid range 16 ..
+ * 200000000 points. Source: design. Status: assumed.
+ */
+#define TERRAIN_MAX_TOTAL_POINTS 32000000
+
+/**
  * Smallest grid side accepted, points.
  *
  * bilinear needs 2. Source: assumed. Status: assumed.
@@ -371,5 +388,7 @@ AZOS_STATIC_ASSERT(((TERRAIN_HEADER) >= 64) && ((TERRAIN_HEADER) <= 64), prm_TER
 AZOS_STATIC_ASSERT(((TERRAIN_PATH_LEN) >= 64) && ((TERRAIN_PATH_LEN) <= 4096), prm_TERRAIN_PATH_LEN);
 AZOS_STATIC_ASSERT(((TERRAIN_FIND_PATH_LEN) >= 260) && ((TERRAIN_FIND_PATH_LEN) <= 4096), prm_TERRAIN_FIND_PATH_LEN);
 AZOS_STATIC_ASSERT(((TERRAIN_CELL_POINTS) >= 2) && ((TERRAIN_CELL_POINTS) <= 2), prm_TERRAIN_CELL_POINTS);
+AZOS_STATIC_ASSERT(((TERRAIN_MAX_GRIDS) >= 1) && ((TERRAIN_MAX_GRIDS) <= 4096), prm_TERRAIN_MAX_GRIDS);
+AZOS_STATIC_ASSERT(((TERRAIN_MAX_TOTAL_POINTS) >= 16) && ((TERRAIN_MAX_TOTAL_POINTS) <= 200000000), prm_TERRAIN_MAX_TOTAL_POINTS);
 
 #endif /* SIM_TERRAIN_PARAMS_H */

@@ -12,11 +12,29 @@ The origin's elevation is the terrain height at the origin unless --elev is give
 station sends the same value with `geo origin`, so the aircraft sits on the ground at the origin.
 Downloaded tiles are kept in terrain_cache/tiles/ (gitignored) and reused.
 
+A route flown from the origin (--route) also gets patches along it, in the origin's frame:
+
+    terrain_cache/<lat>_<lon>_n<i>_e<j>.azt   20 km squares on a lattice centred on the origin
+
+covering 5 km either side of every leg at 60 m, beyond the origin's grid (built too when
+missing). Patches already there are reused, so a second route from the same origin only adds
+what is new. The simulator loads every grid made for the origin on `geo origin` (START AT), so its
+ground (skids, crash detection, radar altimeter, FMS) is the real terrain along the whole flight;
+off them it holds the nearest grid's edge height, and without any grid it is flat. About 0.5 MB
+per patch, some 25 MB for a 540 km route, plus the elevation tiles; --out puts the grids and the
+tiles elsewhere (e.g. D:/AzosIG/terrain_cache, then start the simulator with --terrain there).
+
 Usage (from the repository root; Python 3 standard library only):
 
     python tools/build_terrain.py --airport KSEA                 airport reference point
     python tools/build_terrain.py --airport EGLL --spot 27L      a runway threshold or helipad
     python tools/build_terrain.py --lat 46.5 --lon 7.6 [--elev 1200] [--size-km 40] [--spacing 30]
+    python tools/build_terrain.py --route=KLAX/KSFO              origin KLAX, patches to KSFO
+    python tools/build_terrain.py --route=KPDX/45.55,-122.10/KTTD   through a point (lat,lon)
+
+--route takes airport codes and lat,lon points separated by "/" (the first is the origin: an
+airport's reference point, as the ground station's START AT); --corridor-km, --patch-km and
+--route-spacing change the corridor, the patch size and their spacing.
 
 Elevation data: Mapzen Terrain Tiles on AWS (open data). Attribution: see THIRD_PARTY.md
 (SRTM, GMTED2010, ETOPO1, NED, and others; https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
@@ -63,6 +81,77 @@ def to_geo(n, e, lat0, lon0, R):
     l2 = math.radians(lon0) + math.atan2(math.sin(brg) * math.sin(ang) * math.cos(p1),
                                          math.cos(ang) - math.sin(p1) * math.sin(p2))
     return math.degrees(p2), (math.degrees(l2) + 540.0) % 360.0 - 180.0
+
+
+def to_local(lat, lon, lat0, lon0, R):
+    """Latitude and longitude (deg) to simulator north/east (m) about the origin: as geo.js toLocal."""
+    p1 = math.radians(lat0)
+    p2 = math.radians(lat)
+    dl = math.radians(lon - lon0)
+    c = math.sin(p1) * math.sin(p2) + math.cos(p1) * math.cos(p2) * math.cos(dl)
+    ang = math.acos(max(-1.0, min(1.0, c)))
+    if ang < 1e-12:
+        return 0.0, 0.0
+    brg = math.atan2(math.sin(dl) * math.cos(p2), math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl))
+    d = ang * R
+    return d * math.cos(brg), d * math.sin(brg)
+
+
+def great_circle(a, b, step_m, R):
+    """Points (lat, lon) from a to b along the great circle, at most step_m apart, both ends included."""
+    p1, l1 = math.radians(a[0]), math.radians(a[1])
+    p2, l2 = math.radians(b[0]), math.radians(b[1])
+    v1 = (math.cos(p1) * math.cos(l1), math.cos(p1) * math.sin(l1), math.sin(p1))
+    v2 = (math.cos(p2) * math.cos(l2), math.cos(p2) * math.sin(l2), math.sin(p2))
+    dot = max(-1.0, min(1.0, sum(x * y for x, y in zip(v1, v2))))
+    ang = math.acos(dot)
+    n = max(1, int(math.ceil(ang * R / step_m)))
+    out = []
+    for k in range(n + 1):
+        t = k / float(n)
+        if ang < 1e-12:
+            v = v1
+        else:
+            s1 = math.sin((1 - t) * ang) / math.sin(ang)
+            s2 = math.sin(t * ang) / math.sin(ang)
+            v = tuple(s1 * x + s2 * y for x, y in zip(v1, v2))
+        out.append((math.degrees(math.atan2(v[2], math.hypot(v[0], v[1]))), math.degrees(math.atan2(v[1], v[0]))))
+    return out
+
+
+def route_cells(track, corridor_m, patch_m, skip_box=None):
+    """Lattice cells (i, j) of side patch_m, centred on the origin (cell (i, j) spans north
+    (i - 1/2) to (i + 1/2) patch_m and east likewise), that come within corridor_m of a track point
+    (north, east); cells wholly inside skip_box (n0, e0, n1, e1) left out. Sorted."""
+    cells = set()
+    for n, e in track:
+        for i in range(int(math.floor((n - corridor_m) / patch_m + 0.5)), int(math.floor((n + corridor_m) / patch_m + 0.5)) + 1):
+            for j in range(int(math.floor((e - corridor_m) / patch_m + 0.5)), int(math.floor((e + corridor_m) / patch_m + 0.5)) + 1):
+                n0, n1 = (i - 0.5) * patch_m, (i + 0.5) * patch_m
+                e0, e1 = (j - 0.5) * patch_m, (j + 0.5) * patch_m
+                dn = max(n0 - n, 0.0, n - n1)
+                de = max(e0 - e, 0.0, e - e1)
+                if dn * dn + de * de > corridor_m * corridor_m:
+                    continue
+                if skip_box and n0 >= skip_box[0] and e0 >= skip_box[1] and n1 <= skip_box[2] and e1 <= skip_box[3]:
+                    continue
+                cells.add((i, j))
+    return sorted(cells)
+
+
+def parse_route(spec):
+    """'KLAX/45.5,-122.1/KSFO' (or separated by ';' or spaces) -> ['KLAX', (45.5, -122.1), 'KSFO']."""
+    out = []
+    for part in spec.replace(";", "/").replace(" ", "/").split("/"):
+        part = part.strip()
+        if not part:
+            continue
+        if "," in part:
+            la, lo = part.split(",", 1)
+            out.append((float(la), float(lo)))
+        else:
+            out.append(part)
+    return out
 
 
 def merc_px(lat, lon, z):
@@ -227,6 +316,135 @@ def airport_spot(ident, spot):
     raise SystemExit("no airport %s in %s" % (ident, AIRPORTS))
 
 
+def zoom_for(spacing, lat):
+    """Finest tile zoom needed for a grid spacing at a latitude (8..15)."""
+    z = 8
+    while z < 15 and 156543.03392 * math.cos(math.radians(lat)) / (1 << z) > spacing * 0.9:
+        z += 1
+    return z
+
+
+def write_grid(path, lat, lon, elev, spacing, n0, e0, heights):
+    ny, nx = len(heights), len(heights[0])
+    tmp = path + ".part"
+    with open(tmp, "wb") as f:
+        f.write(MAGIC)
+        f.write(struct.pack("<6d2I", lat, lon, elev, spacing, n0, e0, nx, ny))
+        for row in heights:
+            f.write(struct.pack("<%df" % nx, *row))
+    os.replace(tmp, path)  # never a half-written grid under the real name
+
+
+def read_header(path):
+    """(lat, lon, elev, spacing, n0, e0, nx, ny) of a grid file, or None."""
+    try:
+        with open(path, "rb") as f:
+            hdr = f.read(64)
+    except OSError:
+        return None
+    if len(hdr) != 64 or hdr[:8] != MAGIC:
+        return None
+    return struct.unpack("<6d2I", hdr[8:])
+
+
+def sample_grid(tiles, lat, lon, R, elev, floor, spacing, n0, e0, nx, ny, label):
+    """Heights above elev on a grid in the origin's frame (row 0 south)."""
+    heights = []
+    t0 = time.time()
+    for r in range(ny):
+        north = n0 + r * spacing
+        row = []
+        for c in range(nx):
+            la, lo = to_geo(north, e0 + c * spacing, lat, lon, R)
+            row.append(max(tiles.height(la, lo), floor) - elev)
+        heights.append(row)
+        if r % 100 == 0 or r == ny - 1:
+            sys.stdout.write("\r  %s: row %d of %d, %d tiles downloaded" % (label, r + 1, ny, tiles.fetched))
+            sys.stdout.flush()
+    sys.stdout.write("  %.0f s\n" % (time.time() - t0))
+    return heights
+
+
+def resolve(point):
+    """An airport code or a (lat, lon) pair -> (lat, lon, label)."""
+    if isinstance(point, tuple):
+        return point[0], point[1], "%.5f %.5f" % point
+    return airport_spot(point, None)
+
+
+def build_route(args, ap):
+    points = [resolve(p) for p in parse_route(args.route)]
+    if len(points) < 2:
+        ap.error("--route needs a departure and at least one more point, e.g. --route=KLAX/KSFO")
+    lat, lon, label = points[0]
+    if any(abs(p[0]) > 84.0 for p in points):
+        ap.error("latitude beyond 84 deg: no tiles there")
+    R = gaussian_radius(lat)
+    spacing = max(5.0, min(500.0, args.route_spacing))
+    patch_m = max(1.0, args.patch_km) * 1000.0
+    patch_m = round(patch_m / spacing) * spacing  # whole cells, so neighbours share their edge points
+    npts = int(round(patch_m / spacing)) + 1
+    if npts > 4000:
+        ap.error("a patch of %.0f km at %.0f m has more than 4000 points a side" % (patch_m / 1000.0, spacing))
+    corridor_m = max(0.0, args.corridor_km) * 1000.0
+    os.makedirs(args.out, exist_ok=True)
+
+    # the origin's own grid first (finer, checked first by the simulator), when it is missing
+    origin_path = os.path.join(args.out, "%.5f_%.5f.azt" % (lat, lon))
+    tiles_o = Tiles(args.zoom or zoom_for(args.spacing, lat), args.out)
+    raw_origin = tiles_o.height(lat, lon)
+    floor = sea_floor(raw_origin)
+    elev = max(raw_origin, floor) if args.elev is None else args.elev
+    hdr = read_header(origin_path)
+    if hdr is None:
+        sp = max(5.0, min(500.0, args.spacing))
+        n = max(2, min(4000, int(round(args.size_km * 1000.0 / sp)) + 1))
+        half = (n - 1) * sp / 2.0
+        print("origin %s: %.6f %.6f, elevation used %.1f m; its grid %d x %d at %.0f m" % (label, lat, lon, elev, n, n, sp))
+        write_grid(origin_path, lat, lon, elev, sp, -half, -half,
+                   sample_grid(tiles_o, lat, lon, R, elev, floor, sp, -half, -half, n, n, "origin grid"))
+        hdr = read_header(origin_path)
+    else:
+        print("origin %s: %.6f %.6f; its grid is there (%s)" % (label, lat, lon, origin_path))
+    o_sp, o_n0, o_e0, o_nx, o_ny = hdr[3], hdr[4], hdr[5], hdr[6], hdr[7]
+    skip_box = (o_n0, o_e0, o_n0 + (o_ny - 1) * o_sp, o_e0 + (o_nx - 1) * o_sp)
+
+    # the track in the origin's frame, a point every 500 m along each great-circle leg
+    track = []
+    length = 0.0
+    for a, b in zip(points[:-1], points[1:]):
+        leg = [to_local(la, lo, lat, lon, R) for la, lo in great_circle(a[:2], b[:2], 500.0, R)]
+        length += sum(math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(leg[:-1], leg[1:]))
+        track += leg
+    cells = route_cells(track, corridor_m, patch_m, skip_box)
+    print("route %s: %.0f km, %d patches of %.0f km at %.0f m (%d x %d points), %.0f km either side"
+          % (" - ".join(p[2] for p in points), length / 1000.0, len(cells), patch_m / 1000.0, spacing, npts, npts,
+             corridor_m / 1000.0))
+    tiles = Tiles(args.zoom or zoom_for(spacing, lat), args.out)
+    made = kept = 0
+    lo_h, hi_h = float("inf"), float("-inf")
+    for i, j in cells:
+        n0, e0 = (i - 0.5) * patch_m, (j - 0.5) * patch_m
+        path = os.path.join(args.out, "%.5f_%.5f_n%+04d_e%+04d.azt" % (lat, lon, i, j))
+        h = read_header(path)
+        if h is not None and not args.force and abs(h[3] - spacing) < 1e-6 and h[6] == npts and h[7] == npts \
+                and abs(h[4] - n0) < 1e-3 and abs(h[5] - e0) < 1e-3:
+            kept += 1
+            continue
+        heights = sample_grid(tiles, lat, lon, R, elev, floor, spacing, n0, e0, npts, npts, "patch n%+d e%+d" % (i, j))
+        write_grid(path, lat, lon, elev, spacing, n0, e0, heights)
+        lo_h = min(lo_h, min(min(r) for r in heights))
+        hi_h = max(hi_h, max(max(r) for r in heights))
+        made += 1
+    size = sum(os.path.getsize(os.path.join(args.out, "%.5f_%.5f_n%+04d_e%+04d.azt" % (lat, lon, i, j))) for i, j in cells)
+    print("patches: %d made, %d already there, %.1f MB in all%s; %d elevation tiles downloaded"
+          % (made, kept, size / 1e6, (", new ones %.0f to %.0f m about the origin" % (lo_h, hi_h)) if made else "",
+             tiles.fetched + tiles_o.fetched))
+    print("in the ground station START AT %s (or: geo origin %.6f %.6f <elevation>): the simulator loads them all"
+          % (label, lat, lon))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--airport", help="ICAO or IATA code: origin at its reference point")
@@ -238,26 +456,31 @@ def main():
     ap.add_argument("--spacing", type=float, default=30.0, help="grid spacing, m (default 30)")
     ap.add_argument("--zoom", type=int, help="tile zoom 8..15 (default: finest needed for the spacing)")
     ap.add_argument("--out", default=CACHE, help="output folder (default %(default)s)")
+    ap.add_argument("--route", help="patches along a route from the origin: points separated by '/', each an "
+                    "airport code or lat,lon, e.g. --route=KLAX/KSFO")
+    ap.add_argument("--corridor-km", type=float, default=5.0, help="--route: terrain either side of the legs, km (default 5)")
+    ap.add_argument("--patch-km", type=float, default=20.0, help="--route: patch side, km (default 20)")
+    ap.add_argument("--route-spacing", type=float, default=60.0, help="--route: patch spacing, m (default 60)")
+    ap.add_argument("--force", action="store_true", help="--route: make the patches again even when they are there")
     args = ap.parse_args()
+    if args.zoom:
+        args.zoom = max(8, min(15, args.zoom))
+    if args.route:
+        return build_route(args, ap)
 
     if args.airport:
         lat, lon, label = airport_spot(args.airport, args.spot)
     elif args.lat is not None and args.lon is not None:
         lat, lon, label = args.lat, args.lon, "%.5f %.5f" % (args.lat, args.lon)
     else:
-        ap.error("give --airport or --lat and --lon")
+        ap.error("give --airport, --lat and --lon, or --route")
     if abs(lat) > 84.0:
         ap.error("latitude beyond 84 deg: no tiles there")
     spacing = max(5.0, min(500.0, args.spacing))
     n = int(round(args.size_km * 1000.0 / spacing)) + 1
     n = max(2, min(4000, n))
     half = (n - 1) * spacing / 2.0
-    if args.zoom:
-        z = max(8, min(15, args.zoom))
-    else:
-        z = 8
-        while z < 15 and 156543.03392 * math.cos(math.radians(lat)) / (1 << z) > spacing * 0.9:
-            z += 1
+    z = args.zoom or zoom_for(spacing, lat)
     tiles = Tiles(z, args.out)
     R = gaussian_radius(lat)
     raw_origin = tiles.height(lat, lon)
@@ -266,26 +489,10 @@ def main():
     elev = origin_h if args.elev is None else args.elev
     print("origin %s: %.6f %.6f, terrain %.1f m, elevation used %.1f m" % (label, lat, lon, origin_h, elev))
     print("grid %d x %d points at %.0f m (%.1f km), elevation tiles at zoom %d" % (n, n, spacing, 2 * half / 1000.0, z))
-    heights = []
-    t0 = time.time()
-    for r in range(n):
-        north = -half + r * spacing
-        row = []
-        for c in range(n):
-            la, lo = to_geo(north, -half + c * spacing, lat, lon, R)
-            row.append(max(tiles.height(la, lo), floor) - elev)
-        heights.append(row)
-        if r % 100 == 0 or r == n - 1:
-            sys.stdout.write("\r  row %d of %d, %d tiles downloaded" % (r + 1, n, tiles.fetched))
-            sys.stdout.flush()
-    print("\n  %.0f s" % (time.time() - t0))
+    heights = sample_grid(tiles, lat, lon, R, elev, floor, spacing, -half, -half, n, n, "grid")
     os.makedirs(args.out, exist_ok=True)
     path = os.path.join(args.out, "%.5f_%.5f.azt" % (lat, lon))
-    with open(path, "wb") as f:
-        f.write(MAGIC)
-        f.write(struct.pack("<6d2I", lat, lon, elev, spacing, -half, -half, n, n))
-        for row in heights:
-            f.write(struct.pack("<%df" % n, *row))
+    write_grid(path, lat, lon, elev, spacing, -half, -half, heights)
     lo_h = min(min(r) for r in heights)
     hi_h = max(max(r) for r in heights)
     print("wrote %s: %.1f MB, heights %.0f to %.0f m about the origin" % (path, os.path.getsize(path) / 1e6, lo_h, hi_h))

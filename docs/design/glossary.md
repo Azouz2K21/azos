@@ -756,7 +756,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 93 headers: every `typedef struct`, 199 structures with 2467 fields. Unit and meaning come from the comment of each field.
+Generated from 93 headers: every `typedef struct`, 201 structures with 2484 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4065,6 +4065,28 @@ Generated from 93 headers: every `typedef struct`, 199 structures with 2467 fiel
 
 #### `sim/terrain.h`
 
+**`terrain_patch_t`**: A further grid for the same origin (a patch along a route).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `offset` | `double` |  | Added to its stored heights (file elev - origin elevation in use) |
+| `spacing` | `double` | m | Grid spacing |
+| `n0` | `double` | m | Position of grid point (0, 0) |
+| `e0` | `double` | m | Position of grid point (0, 0) |
+| `nx` | `int` |  | Columns (east) and rows (north) |
+| `ny` | `int` |  | Columns (east) and rows (north) |
+| `h` | `float *` |  | Heights, row-major, row 0 south (owned, malloc) |
+
+**`terrain_dir_report_t`**: What terrain_load_dir found and loaded.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `found` | `int` |  | Grid files made for the origin |
+| `loaded` | `int` |  | Of them loaded |
+| `refused` | `int` |  | Of them not loaded: unreadable, or over the limits |
+| `skipped` | `int` |  | Files in the folder that are no grids (corrupt or unreadable) |
+| `err` | `char[TERRAIN_FIND_PATH_LEN]` |  | The first refusal ("" without) |
+
 **`terrain_t`**: A terrain grid, or flat ground when not loaded.
 
 | Field | Type | Unit | Meaning |
@@ -4085,6 +4107,9 @@ Generated from 93 headers: every `typedef struct`, 199 structures with 2467 fiel
 | `path` | `char[TERRAIN_PATH_LEN]` |  | File it came from ("" when made in memory) |
 | `corr` | `double` | m; 0 without an image generator | Added to every height: the image generator's ground minus this grid's under the aircraft (sim/ig_host.c, slewed in world_step) |
 | `corr_on` | `bool` |  | corr is in use: the ground is the terrain path even without a grid |
+| `patch` | `terrain_patch_t *` |  | Further grids for the origin, checked after this one (owned, malloc) |
+| `n_patch` | `int` |  | Their number |
+| `points` | `size_t` |  | Heights held in all the grids |
 
 #### `sim/wmm.h`
 
@@ -4224,6 +4249,8 @@ Generated from 93 headers: every `typedef struct`, 199 structures with 2467 fiel
 | `corrupt` | `uint8_t` |  | Lane bits whose copy carries a corrupted CRC (fault injection) |
 | `obst_up` | `hal_obstacles_t` |  | Obstacle list uploaded with the route (same upload number; empty when the flight computers are not told of the obstacles) |
 | `obst_corrupt` | `uint8_t` |  | Lane bits whose copy of the obstacle list carries a corrupted CRC (fault injection) |
+| `terrain_km` | `double` |  | Length of the uploaded route from the aircraft, km |
+| `terrain_off_km` | `double` |  | Of it, off the simulator's terrain grids (sim/terrain.h), km |
 
 **`world_t`**: Whole simulation.
 
@@ -4298,7 +4325,7 @@ Generated from 93 headers: every `typedef struct`, 199 structures with 2467 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 152 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2808 constants.
+Generated from 152 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2814 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6047,6 +6074,7 @@ Generated from 152 files: every `#define` at file level (include guards and macr
 | `CMD_PCT` | `100.0` |  | % | Percent in one |
 | `CMD_MS_PER_S` | `1000.0` |  | ms/s | Milliseconds per second |
 | `CMD_M_PER_KM` | `1000.0` |  | m/km | Metres per kilometre |
+| `CMD_POINTS_PER_M` | `1000000.0` |  | m | Heights per million, for the terrain event, points/M |
 | `CMD_DA_SCALE_M` | `44330.8` |  | m | Height scale of the density altitude: sea-level temperature over the lapse rate, T0 / L = 288.15 K / 0.0065 K/m |
 | `CMD_DA_EXPONENT` | `0.234969` |  |  | Exponent of the density ratio in the density altitude: 1 / (g / (R L) - 1) = 1 / 4.25588 |
 | `CMD_DA_SIGMA_MIN` | `0.05` |  |  | Smallest density ratio used for the density altitude |
@@ -6646,6 +6674,9 @@ Generated from 152 files: every `#define` at file level (include guards and macr
 | `SIM_MISSION_DEG_TURN` | `360.0` |  | deg | Degrees in a full turn |
 | `SIM_MISSION_ARG` | `2` |  |  | Position of the first argument in a `route` command |
 | `SIM_MISSION_ENGAGE_DELAY_S` | `0.5` |  | s | "route engage" with the game controller: from putting its lever in the detent to the FMS button |
+| `SIM_MISSION_TERRAIN_STEP_M` | `500.0` |  | m | An uploaded route is checked against the simulator's terrain grids every this many metres |
+| `SIM_MISSION_TERRAIN_MID` | `0.5` |  |  | Fraction along each checked piece of a route where the terrain grids are looked up (its middle) |
+| `SIM_MISSION_M_PER_KM` | `1000.0` |  | m/km | Metres per kilometre |
 | `SIM_MISSION_DETENT_TOL` | `0.01` |  |  | "route engage" leaves the game controller's lever alone when it is this close to the detent |
 
 #### `sim/noise_params.h`
@@ -7393,6 +7424,8 @@ Generated from 152 files: every `#define` at file level (include guards and macr
 | `TERRAIN_H_SENTINEL` | `1e30` |  | m | Start of the search for the lowest and highest grid height (beyond any real height) |
 | `TERRAIN_EXT` | `".azt"` |  |  | File name extension of grid files searched in the terrain folder |
 | `TERRAIN_MAX_POINTS` | `4000` |  |  | Largest grid side accepted, points |
+| `TERRAIN_MAX_GRIDS` | `256` |  |  | Most grids loaded for one origin: the origin's grid and the patches along routes, grids |
+| `TERRAIN_MAX_TOTAL_POINTS` | `32000000` |  |  | Most heights held in all the grids of an origin together, points |
 | `TERRAIN_MIN_POINTS` | `2` |  |  | Smallest grid side accepted, points |
 | `TERRAIN_MIN_SPACING_M` | `1.0` |  | m | Finest grid spacing accepted |
 | `TERRAIN_MAX_SPACING_M` | `10000.0` |  | m | Coarsest grid spacing accepted |
