@@ -16,11 +16,16 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-02: 303 high-level and
-1272 low-level requirements, 503 test cases, 362 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-02: 335 high-level and
+1425 low-level requirements, 549 test cases, 408 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
+A system safety assessment of the flight control system as built (functional hazard assessment,
+fault trees for loss of and erroneous flight control, FMEA, common cause analysis, and every
+failure condition against the test that shows it, with the gaps) is in
+[docs/safety/README.md](docs/safety/README.md); like everything here it is a demonstration, not
+reviewed by an authority.
 How it works, with a glossary of every term and variable, is explained in
 [docs/design/README.md](docs/design/README.md).
 
@@ -1231,7 +1236,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 358 unit test cases and 145 closed-loop scenarios (scenarios in parallel)
+make test       # 389 unit test cases and 160 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only
@@ -1304,7 +1309,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `faults/` | Fault catalogue database: every fault code with severity, meaning, detection, crew alert and maintenance message |
 | `advice/` | Alert advice database: for every crew alert, why it is on, what to do and the source of the procedure (the table the simulator serves is generated from it) |
 | `tests/` | Unit tests, closed-loop scenario tests and the tests of the tools (`tests/tools/`) |
-| `docs/` | Interface control document, design notes (`docs/design/`) and DO-178C life-cycle data |
+| `docs/` | Interface control document, design notes (`docs/design/`), DO-178C life-cycle data and the system safety assessment (`docs/safety/`) |
 | `tools/` | Traceability tool, coding-rule checker, scenario runner, glossary, parameter, fault catalogue and alert advice generators and importers, airport and terrain builders, mock ground-station server and IG |
 
 ## Licence

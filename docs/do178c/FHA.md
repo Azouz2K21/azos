@@ -6,6 +6,11 @@
 
 ## 1 Purpose and assumptions
 
+This is the FHA of the software: it gives each partition its level. The assessment of the system
+as built (three lanes, electrical power, backup control unit), with fault trees, an FMEA, a
+common cause analysis and the tests that show each failure condition, is in
+[../safety/README.md](../safety/README.md).
+
 The FHA identifies the functions of the flight control system, how they can fail, how severe
 each failure condition is, and from that the software level (DAL) of each part of the
 software. It belongs to the system safety process (in the style of ARP4761), not to DO-178C,
@@ -147,7 +152,7 @@ condition. The current design has data flows that need either a safety argument 
    it stands open: rotor speed governing must not be lost with the flight control lanes.
 7. **Erroneous command common to the three lanes (FC2):** the lanes cannot detect it and the
    backup control unit does not judge the lanes; only the pilot's guarded switch removes it. The
-   system safety assessment (`docs/safety/README.md`) treats this as its main finding
+   system safety assessment ([../safety/README.md](../safety/README.md)) treats this as its main finding
    and the options note there proposes a command/monitor pair in each lane.
 8. **Motor control electronics:** the arbitration between the lanes and the backup control unit
    (FC21) is in the MCE firmware, which is common to all channels and is simulator code here.

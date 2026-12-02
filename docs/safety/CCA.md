@@ -1,0 +1,107 @@
+# Common cause analysis
+
+| Document | Revision | Status |
+|---|---|---|
+| AZOS-SA-CCA | Draft A | Demonstration project. Illustrative only: not reviewed by safety specialists or a certification authority. There is no aircraft installation: the zonal part states assumptions, not findings. |
+
+The fault trees ([FTA.md](FTA.md)) treat the three lanes, the backup control unit, the buses and
+the actuator channels as independent. This analysis asks what they have in common, in the three
+parts usual for ARP4761: common mode analysis, zonal safety analysis, particular risks.
+
+## 1 Common mode analysis
+
+For each pair of things that the trees put under an AND, what is the same in both, and what
+stands against it.
+
+### 1.1 The three primary lanes
+
+| What is common | How much | What a common error does | What stands against it | Left over |
+|---|---|---|---|---|
+| Requirements (one SRS) | All 290 high-level requirements of the lanes (HLR-AZOS, HLR-FCS, HLR-HAL) | The three lanes do the same wrong thing, correctly | Reviews; the backup unit has its own 12 requirements, written for a different, simpler function | A wrong requirement that also holds for the backup (the swashplate geometry, the sign of a control) |
+| Source code other than the control laws | 29 947 of 30 925 lines (96.8 %): kernel, port, HAL drivers, voting, modes, mission, engine control, health | Halt, exception, deadline overrun in all three (CM-SW-L); or the same wrong command (CM-SW-E) | Level A development; **the backup control unit**: automatic for CM-SW-L, by the pilot for CM-SW-E | **CM-SW-E depends on the pilot** (gap G1) |
+| Control laws | 978 lines, three implementations (float, Q16.16, state space) | A coding error in one law makes that lane disagree and be outvoted | Dissimilarity, cross-lane monitor | An error in what the three laws are asked to do |
+| Compiler, processor type | The same for the three | Wrong code generated three times | Not addressed in this project (host build) | Open; option D of the options note |
+| Parameter and fault databases (`params/`, `faults/`) | One set of generated headers | A wrong gain or threshold in the three | Range checks at build time, tests against the model | A wrong value inside its range |
+| Data loaded in flight (route, obstacles) | The same upload to the three | The same wrong route | CRC, validation and cross-lane agreement of the upload; the pilot can take over | A valid but wrong route |
+| Sensors by type | One AHRS, air data, GNSS and radar altimeter type; one unit per lane | The same wrong value three times passes the vote | Raw-data monitors, law reversion, the pilot's inceptors keep authority, DIRECT LAW switch, the backup uses none of these sensors | Slow common drift within the monitors (FMEA S10, gap G6) |
+| Mode logic and crew inputs | Voted buttons and switches | - | Majority of three | - |
+
+### 1.2 Primary lanes and the backup control unit
+
+The backup unit exists to break the common modes of 1.1. What it still shares with the lanes:
+
+| What is common | What stands against it | Left over |
+|---|---|---|
+| Source code | **None shared.** `apps/backup` includes only its own headers and the type names of `azos_types.h`; a unit test reads its source for any other include. No kernel, no HAL, no floating point | The type-name header (15 typedefs) and the port's basic types it includes |
+| Sensors | Its own gyros and inceptor sensors, on its own interface; it uses no attitude, air data, GNSS or radar height | The inceptors themselves (the grips and their mechanics) are one set |
+| Data from the lanes | None. From the MCE: "a lane drives me" and the ram position | A wrong ram position from all three channels of an actuator shifts the trim (it does not engage or disengage anything) |
+| Path to the actuators | Its own link to every MCE channel | **The MCE channel itself**: processor, firmware, power stage (1.3) |
+| Electrical power | Essential bus | **Shared with lane C.** One bus failure takes lane C and the backup; lanes A and B remain. A bus of its own, or a second feed from the battery bus through a diode, would remove this |
+| Arithmetic and tools | Integer only, against float and Q16.16 | The same compiler and host in this project |
+| Engagement logic | In the unit (when) and in the MCE (whether to follow) | Both use "is a lane driving": a channel that wrongly reports "driven" on every actuator blocks the automatic engagement; the guarded switch does not depend on it |
+| The people and the review | - | The same author and no independent review in this project |
+
+### 1.3 Motor control electronics
+
+Twelve channels (three per actuator) run one firmware; here it is part of the simulator
+(`sim/mce.c`). It is common to the three lanes **and** to the backup path, and it holds the
+arbitration between them. A common error there is a single point for both top events (CM-MCE).
+Nothing in the architecture stands against it. A real design would use channels of two designs,
+or give the backup a direct mode that does not pass through the channel's processor. **Gap G4.**
+
+### 1.4 Electrical power
+
+| What is common | What a common failure does | What stands against it | Shown by |
+|---|---|---|---|
+| The battery bus ties DC BUS 1 and DC BUS 2 | A short on one bus pulls the others down until the tie opens (29 ms; 59 ms for the battery bus) | Selective protection; every lane and the backup hold up for 200 ms | elec: DC BUS 1 / DC BUS 2 / essential bus / battery bus short |
+| Each generator on its own engine | A double engine failure takes both generators | The battery (28.5 min), while the aircraft autorotates | elec: battery only; dual engine failure: autorotation entry |
+| Essential bus | Lane C, backup unit, PFD and CAS display | Lanes A and B on other buses; the other displays | elec: essential bus short |
+| Ground returns, the electrical power monitor | A wrong electrical indication in the three lanes | Each lane measures its own supply itself; the monitor's data are used for alerts only | elec unit cases |
+| Hold-up capacitors of one design | Shorter hold-up than specified in all lanes: a bus fault clearing in 29 to 59 ms would restart the lanes on the affected buses | Margin: 200 ms against 59 ms. The value is assumed, not from a unit | - (gap G7) |
+| The supply dip while a bus fault is cleared reaches every bus | Every MCE power stage is off for 29 to 59 ms, on all three lanes' channels at once | The lanes and the MCE logic ride through. The backup unit must not read the dip as "no lane drives": found by test (it engaged), corrected in the channel's status flag | elec: battery bus short; backup: power interrupts |
+| Engine control in the same lanes | The loss of the three lanes is also the loss of the engine control | Assumed reversion governors of the fuel metering units and a hard-wired fuel shut-off (simulator) | backup: three lanes halt (rotor 96 to 107 %); gap G3 |
+
+No single electrical failure in the model removes more than one lane; the unit case "elec feed
+table" checks every single failure and every pair (36 pairs: none removes all three lanes; three
+leave one).
+
+## 2 Zonal safety analysis: assumptions
+
+There is no airframe, so no zone can be inspected. The independence claimed in the trees holds
+only if an installation keeps these rules; each is an **assumption to be made a requirement**:
+
+| ID | Assumption |
+|---|---|
+| Z1 | The three lanes are in separate boxes or separated compartments; no single connector or harness carries the signals of two lanes. |
+| Z2 | The backup control unit is not in the bay of the lanes, and its harness to the MCE (the backup link) runs apart from the lanes' CAN-A harnesses. |
+| Z3 | The backup unit's gyros and inceptor sensors are separate parts with their own wiring, not second outputs of the lanes' sensors. |
+| Z4 | DC BUS 1, DC BUS 2 and the essential bus are in separate distribution boxes; the feeders of the three lanes do not share a bundle. |
+| Z5 | The two poles of the guarded BACKUP FCS switch are wired by different routes to the unit and to the MCE. |
+| Z6 | The three MCE channels of an actuator are on separate boards with separate supplies (lane A, B, C buses), as the feed table says. |
+| Z7 | Hydraulic systems 1 and 2 do not share a line, a reservoir or a zone where one burst reaches both. |
+| Z8 | The battery and its contactor are outside the zones of both generators' feeders. |
+| Z9 | No fluid line runs above the avionics bays. |
+
+## 3 Particular risks: assumptions
+
+| Risk | What it could take together | Assumption or state |
+|---|---|---|
+| Lightning, HIRF | Lanes, backup unit, MCE | Qualification of each unit (DO-160 sections 20 and 22) and shielding; not addressed here. The lanes' restart in flight (1.2 to 2.0 s) and the backup's (armed after 1 s) are what the software offers after an upset that resets everything; all together that is SFC-26 |
+| Engine or rotor burst, bird strike | Harness routes | Z1, Z2, Z4 |
+| Fire in the avionics bay | Lanes | Z2: the backup elsewhere |
+| Loss of cooling | Lanes together | Not modelled |
+| Software loading error | The same wrong load in the three lanes | Program memory test at power-up (PBIT); the backup has its own part number |
+| Maintenance error | The same wrong rigging or the same connector swapped in the three lanes | Rigging and IBIT on the ground; the IBIT channel test; not analysed further |
+| Icing of the air data probes | Air data of the three lanes | Heater monitors; fall-back of the forward-flight law to ground speed (shown by test) |
+| GNSS interference | GNSS of the three lanes | Navigation coasts; unstable-approach monitor; the pilot |
+
+## 4 Findings
+
+| ID | Finding | Where it goes |
+|---|---|---|
+| G1 | A wrong command common to the three lanes is removed only by the pilot | Options note: command/monitor pairs |
+| G4 | The MCE firmware is common to all channels and to both paths | Follow-up: backup direct mode outside the channel's processor |
+| G6 | A wrong value common to one sensor type passes the vote | Follow-up: analytic monitors across sensor types |
+| G7 | The hold-up time is an assumed value | To be taken from a real power supply |
+| G8 | The backup unit shares the essential bus with lane C | Follow-up: a second feed for the unit |
+| G9 | Same compiler and host for the lanes and the backup | Target hardware; option D |
