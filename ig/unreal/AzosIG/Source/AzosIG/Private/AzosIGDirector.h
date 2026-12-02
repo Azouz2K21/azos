@@ -20,6 +20,15 @@
 // takes its ground contact from them, touches the ground that is seen (docs/icd/cigi-ig.md). The
 // cameras keep clear of the terrain and of the buildings; the ownship is never drawn into the ground.
 //
+// Solid scenery (AzosIGDirectorSolid.cpp, docs/icd/cigi-ig.md "Solid scenery"): the hull segments the
+// simulator defines are traced against the buildings and the terrain every frame and a contact is
+// reported to it (it ends the flight); extra Cesium cameras at the ownship keep the scenery round it
+// loaded and solid whatever the view looks at. After every start the picture is covered ("Loading
+// scenery") until the tiles there are loaded and the spot is checked: clear of buildings within the
+// rotor disc and its margin, no roof overhead, even ground; a blocked spot is answered with the
+// nearest clear one. Where no terrain is loaded a flat ground is drawn at the simulator's height. A
+// crash is shown: an impact sound, a jolt, and the crash screen (a page of the menu).
+//
 // The menu (Esc, the controller's OPTIONS) pauses the simulation; the IG state goes to the host in
 // every IG message (Event Notification). -AzosMonitor=<n> (or Monitor=<n>) puts the window
 // borderless full screen on monitor n: 1 the primary, then the others from left to right.
@@ -48,6 +57,7 @@ struct FCesiumRasterOverlayLoadFailureDetails;
 class UCesiumIonRasterOverlay;
 class UAzosTileExcluder;
 class UAzosAuralPlayer;
+class UAudioComponent;
 class UCanvas;
 class APlayerController;
 
@@ -69,6 +79,8 @@ public:
 	bool IsTileBudgetWarning() const { return bGoogleCapped; }
 	/** The menu over the picture (when open). */
 	void DrawMenu(UCanvas* Canvas);
+	/** Under the status text and the menu: the "Loading scenery" cover, the crash flash, short notes. */
+	void DrawOverlay(UCanvas* Canvas);
 
 protected:
 	virtual void BeginPlay() override;
@@ -177,6 +189,41 @@ private:
 	/** Height of mean sea level above the ellipsoid at the origin, m. */
 	double Geoid() const;
 
+	// ---- solid scenery, start check, crash (AzosIGDirectorSolid.cpp) -------------------------------
+	/** A simulator's frames are arriving. */
+	bool HostLive(double Now) const;
+	/** The IG can report contacts and check start spots: a Cesium world with its physics meshes. */
+	bool IsSolid() const;
+	/** Cesium cameras at the ownship, so that the tiles round it are loaded and solid in every view. */
+	void UpdateCollisionCameras();
+	void RemoveCollisionCameras();
+	/** Trace the hull segments against the scenery; a contact seen in two frames is reported. */
+	void UpdateContacts(double Now);
+	/** One segment (world positions): the material touched (AzosScene::Material*, 0: nothing) and
+	 *  the distance from A, m. */
+	uint32 SegmentHit(const FVector& A, const FVector& B, uint32 Mask, float& OutDistanceM) const;
+	/** The start check the simulator asks for, and the cover over the picture meanwhile. */
+	void UpdateStartCheck(double Now);
+	/**
+	 * Whether a start spot is clear. SkidsMslM: the bottom of the skids (a start in the air), or
+	 * NaN for a start on the ground. bKnown is false when the scenery there is not loaded.
+	 */
+	bool SpotClear(double Lat, double Lon, double SkidsMslM, AzosScene::ESpotWhy& Why, bool& bKnown) const;
+	/** The nearest clear spot round a blocked one: metres north and east of it. */
+	bool FindClearSpot(double Lat, double Lon, double SkidsMslM, double& NorthM, double& EastM) const;
+	AzosCigi::FEvent SpotEvent() const;
+	/** Where no terrain is loaded under the ownship: a flat ground at the simulator's height. */
+	void UpdateFallbackGround(double Now);
+	/** Height of the flat ground, m above mean sea level. */
+	double FlatGroundMslM() const;
+	/** The crash: sound, jolt, crash screen; closed when the simulator leaves the crash. */
+	void UpdateCrash(double Now);
+	void PlayImpact();
+	void ApplyJolt(double Now, FVector& Location, FRotator& Rotation) const;
+	void ShowNote(const FString& Text, double Now, double Seconds);
+	/** The mouse and input mode of an open menu (or of none). */
+	void MenuInputMode(bool bOpen);
+
 	FAzosCigiLink Link;
 	FAzosHostState Host;
 	FAzosTileBudget Budget;
@@ -195,6 +242,8 @@ private:
 	bool bAudio = true;
 	float Volume = 0.8f;
 	bool bBuildingCollision = true; // cameras keep clear of the OSM buildings (physics meshes)
+	bool bSceneryCollision = true;  // hull contacts with the scenery are reported, start spots checked
+	int32 CollisionViewPixels = 384; // size of the Cesium cameras at the ownship (0: none)
 	int32 Monitor = 0;              // -AzosMonitor=<n>, 0 = leave the window as it is
 	int32 MonitorStep = 0;
 	FAzosDisplaySettings DisplaySettings;
@@ -238,6 +287,51 @@ private:
 	AAzosCameraPawn* CameraPawn = nullptr;
 	UPROPERTY()
 	UAzosAuralPlayer* Aural = nullptr;
+
+	// solid scenery
+	TArray<int32> CollisionCameras;   // Cesium camera manager identifiers
+	bool bHavePrevPose = false;       // the ownship's pose of the last frame (contacts in between)
+	FTransform PrevPose;
+	AzosScene::FContactFilter ContactFilter;
+	bool bContact = false;            // a contact to report in this frame's message
+	AzosCigi::FCollSegNotif Contact {};
+	int64 ContactsReported = 0;
+	int64 ContactFrames = 0;          // frames with any hull segment touching (before the filter)
+	// start check and cover
+	uint32 CheckSerialSeen = 0;
+	bool bChecking = false;           // a check asked by the simulator is being worked on
+	double CheckSince = 0.0;
+	double CheckLoadedSince = -1.0;   // the tiles have been loaded since then
+	AzosScene::FSpotAnswer Spot {};   // the answer sent in every message
+	bool bCover = false;              // "Loading scenery" over the picture
+	double CoverSince = 0.0;
+	double CoverUntil = 0.0;          // it stays a moment after its reason has gone
+	bool bFirstLoad = true;           // the first host frames: covered until the tiles are there
+	double FirstLoadSince = -1.0;
+	double FirstLoadS = 0.0;          // time of it, counted in frames (a frame that hangs counts as one short one)
+	double LastCheckTick = 0.0;
+	FString Note;                     // a short note at the bottom of the picture
+	double NoteUntil = 0.0;
+	bool bMovedNoteDue = false;
+	AzosScene::ESpotWhy MovedWhy = AzosScene::ESpotWhy::None; // why the last start was moved
+	// fallback ground
+	bool bFallbackGround = false;
+	double NoGroundSince = -1.0;      // no terrain under the ownship since then
+	double GroundBackSince = -1.0;
+	// crash
+	bool bCrashed = false;
+	bool bCrashScreen = false;
+	double CrashAt = -2.0;            // time of the crash; -1 while flying, -2 without a simulator
+	UPROPERTY()
+	TArray<UAudioComponent*> ImpactSounds;
+	// requests wait their turn: the simulator sees each for a few messages
+	TArray<AzosIG::ERequest> RequestQueue;
+	int32 RequestHold = 0;
+	// statistics for the log
+	double StatsMinClearM = TNumericLimits<double>::Max(); // lowest skids above the drawn terrain
+	int32 StatsNoGround = 0;          // frames without terrain under the ownship
+	int32 StatsUnderRoof = 0;         // frames with a building's roof straight above the ownship (inside one, or under a canopy)
+	double StatsMinDrawnM = TNumericLimits<double>::Max(); // lowest skids above the drawn terrain as the ownship was drawn
 
 	// menu, requests and aural alerts
 	FAzosMenu Menu;
@@ -287,6 +381,7 @@ private:
 	double ShotSwitchAt = 0.0;
 	int32 ShotCount = 0;
 	FString PendingShot;          // requested picture waiting for the tiles to load
+	double TestHoleUntil = 0.0;   // a test's request "hole <seconds>": no terrain is found until then, as where tiles failed to load
 	double PendingShotSince = 0.0;
 	int64 PendingShotRequests = 0;   // request counts when it was asked for
 	int64 PendingShotGoogle = 0;

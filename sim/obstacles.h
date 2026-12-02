@@ -144,6 +144,9 @@ bool sim_obstacles_command(struct world_s *w, char **tok, int n);
 void sim_obstacles_restart(struct world_s *w);
 /** Every simulation step: collision checks, closest obstacle, scenario checks. */
 void sim_obstacles_step(struct world_s *w);
+/** The aircraft touched scenery outside the set (a building or the terrain the image generator
+    draws, sim/ig_host.c): COLLISION alert and crash, as an obstacle hit; part and what name them. */
+void sim_obstacles_scenery_hit(struct world_s *w, const char *part, const char *what);
 /** The aircraft has crashed (called once per crash): the scenario checks fail. */
 void sim_obstacles_crashed(struct world_s *w);
 /** The obstacle list for a route upload: upload number id, heights above elev (m above MSL);

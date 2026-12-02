@@ -654,18 +654,21 @@ pilot did took effect) or `REFUSED` (it did not, with the reason); see
 | `env preset <calm\|breezy\|gusty\|storm\|hot_high\|fog\|night\|cold>` / `env reset` | Weather presets; ISA sea level, calm, clear and noon (`env reset` also puts full tanks back for the next start) |
 | `env fuel <kg>` | Fuel on board, 0 to 560 kg (main tank 500, two supply tanks 30 each; the supply tanks take half each, up to 30 kg, the rest goes in the main tank). Applies now and at every later start or reset until changed. The aircraft mass follows the fuel |
 | `at <s> <command>` / `at <s1>..<s2> <command>` / `at clear` | Run a command after a delay, or at a random time in a window (the event log does not show which command) |
-| `start <air\|ground_run\|ground> [n=] [e=] [height=] [hdg=] [speed=] [vs=]` | Start anywhere, trimmed in the present weather. `speed` is airspeed along the heading above 10 m/s, ground speed up to 10 m/s; `vs` is up positive |
+| `start <air\|ground_run\|ground> [n=] [e=] [height=] [hdg=] [speed=] [vs=]` | Start anywhere, trimmed in the present weather. `speed` is airspeed along the heading above 10 m/s, ground speed up to 10 m/s; `vs` is up positive. Without `n=` and `e=` the place is the origin, or the airport's [start spot](#start-spot) when the origin is an airport's reference point (then also its heading, unless `hdg=` is given) |
 | `obs ...` | Obstacles of the simulated world: add, move, delete, clear, list, save, load, tell the planner or not, hide one from the lanes; see [Obstacles](#obstacles) |
 | `cam on\|off` / `cam fault ...` / `cam noise <0..10>` / `cam watch on\|off` | The forward cameras: switch them, inject a failure, scale the noise, receive the live picture; see [Camera](#camera) |
 | `scn run <id>` / `scn stop` / `scn list` | Run a scenario from `scenarios/`; cancel its timed commands; resend the list |
-| `sim reset <ground\|hover\|cruise>` | Restart in a given condition |
+| `sim reset <ground\|hover\|cruise>` | Restart in a given condition, at the origin or on the airport's [start spot](#start-spot) |
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
 | `geo origin <lat_deg> <lon_deg> <elev_m> [name ...]` | Move the origin of the flat world to a point on the Earth (see [Real world](#real-world-geo-reference)). The simulator resets on the ground at the origin, sets the field elevation (`env elev`) to `elev_m`, and loads a terrain grid made for this origin from its terrain folder, if there is one. The IG's origin follows (`docs/icd/cigi-ig.md`). In a scenario file a `geo origin` line is applied before the start, in order with the `env` lines. Refused outside lat -89..89, lon -180..180, elev -500..9000 m |
 | `ig connect <host:port> [local port]` / `ig off` / `ig status` / `ig view\|fov\|light\|search\|origin\|geoid\|tower\|date ...` / `hot [<n> <e>]` | Image generator link (Unreal Engine IG over CIGI 3.3) and the IG's terrain height; see `docs/icd/cigi-ig.md` |
 | `ig view next` | The next of cockpit, chase, orbit, tower after the view the IG shows (the controller's R1) |
 | `ig menu` | Open or close the IG's menu (the controller's OPTIONS when the IG has one: `status.ig.menu.avail`); the simulation pauses while it is open |
+| `ig menu <up\|down\|select\|back\|left\|right\|toggle>` | One press of a key of the IG's menu or crash screen, as the controller's buttons give them |
 | `ig glance` | The IG's cockpit view: glance at the panel, or back (the ground station's P key sends it while the IG shows the cockpit) |
 | `ig ground on\|off` | Ground contact on the terrain the IG draws (default) or on the simulator's own terrain |
+| `ig collide on\|off` | A contact of the helicopter with a building or the terrain the IG draws ends the flight as a collision (default), or is ignored; see `docs/icd/cigi-ig.md`, "Solid scenery" |
+| `ig spot on\|off` | After every start the simulation waits until the IG has loaded the scenery and checked the start spot, and moves a start that is in or against a building to the nearest clear spot (default), or starts at once; see `docs/icd/cigi-ig.md`, "Start check" |
 | `geo terrain <file>` / `geo terrain off` | Load a terrain grid file made for the present origin (refused when it was made for another origin), or go back to flat ground. On the ground, the aircraft is reset onto the new ground |
 | `maint <A\|B\|C> <command>` | Maintenance port command: `status`, `faultlog`, `clearlog`, `ibit`, `rig <fwd\|left\|right\|tail> <-1..1>`, `rig off`, `params` |
 | `pad list` | List the game controllers in the event log |
@@ -714,6 +717,26 @@ http://<simulator host:port>/display.html?d=<pfd|nd|eng|cas>[&w=<px>&h=<px>][&ws
 - glTF screens (docs/design/heli-model.md, Cockpit): `SCREEN_PFD` and `SCREEN_STBY` show `d=pfd`,
   `SCREEN_ND` `d=nd`, `SCREEN_ENG` `d=eng`, `SCREEN_CAS` `d=cas`; their texture coordinate (0, 0)
   is the top-left of the page.
+
+## Start spot
+
+The reference point of an airport is no place to stand: at a large airport it is in the middle of
+the terminal area (KLAX: among the terminal buildings). The simulator therefore keeps a table of
+start spots, `groundstation/data/airport_spots.txt` (`tools/gen_airport_spots.py` writes it from
+`airports.json.gz`; 13,597 airports): for each airport a helipad that has coordinates, else the low
+end of its longest runway, with the runway's heading.
+
+When the geo origin is within 30 m (`GEO_SPOT_ARP_M`) of the reference point of an airport in the
+table, every start that names no place is on that spot, heading along the runway: the simulator's
+own start with the kept location, the start after a `geo origin` command, `sim reset
+ground|hover|cruise`, `start ...` without `n=` and `e=` (a `hdg=` given is kept), and the IG's "fly
+again from the start location". The event log says where the spot is (`Start spot KLAX RWY 7L:
+1512 m south-west of the airport reference point, heading 083`). The **origin stays** where it was
+set: routes, obstacles, terrain grids and the MISSION page measure from it. An origin that is not
+an airport's reference point (a runway end chosen in the launcher, a map point), an airport
+without a spot in the table, and scenario files (they start where they say) are as before. With
+the Unreal IG a start is checked on the scenery as well, and moved when it is not clear
+(`docs/icd/cigi-ig.md`, "Start check").
 
 ## Overlay page (external renderers)
 

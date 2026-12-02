@@ -37,10 +37,12 @@ namespace AzosCigi
 	constexpr uint8_t IdWeather = 12, SizeWeather = 56;
 	constexpr uint8_t IdViewCtrl = 16, SizeViewCtrl = 32;
 	constexpr uint8_t IdViewDef = 21, SizeViewDef = 32;
+	constexpr uint8_t IdCollSegDef = 22, SizeCollSegDef = 40;
 	constexpr uint8_t IdHotReq = 24, SizeHotReq = 32;
 	constexpr uint8_t IdSof = 101, SizeSof = 24;
 	constexpr uint8_t IdHotResp = 102, SizeHotResp = 16;
 	constexpr uint8_t IdHotXResp = 103, SizeHotXResp = 40;
+	constexpr uint8_t IdCollSegNotif = 113, SizeCollSegNotif = 16;
 	constexpr uint8_t IdEvent = 116, SizeEvent = 16;
 	constexpr size_t EventWords = 3;
 
@@ -168,6 +170,27 @@ namespace AzosCigi
 		float NormalAz, NormalEl;
 	};
 
+	/** Collision Detection Segment Definition (host to IG): a line on an entity, in its body axes
+	 *  (x forward, y right, z down, m), that the IG tests against its scenery. */
+	struct FCollSegDef
+	{
+		uint16_t Entity;
+		uint8_t Segment;
+		bool Enable;
+		float X1, Y1, Z1, X2, Y2, Z2;
+		uint32_t MaterialMask;
+	};
+	/** Collision Detection Segment Notification (IG to host): a segment touches something. */
+	struct FCollSegNotif
+	{
+		uint16_t Entity;
+		uint8_t Segment;
+		bool EntityHit;      // Collision Type: false = non-entity (the scenery)
+		uint16_t Contacted;  // Contacted Entity ID (when EntityHit)
+		uint32_t Material;   // Material Code of the surface touched
+		float Distance;      // Intersection Distance from the segment's start, m
+	};
+
 	/** Event Notification (IG to host): the AZOS IG state, event 1 (docs/icd/cigi-ig.md). */
 	struct FEvent
 	{
@@ -193,6 +216,8 @@ namespace AzosCigi
 			FViewCtrl ViewCtrl;
 			FViewDef ViewDef;
 			FHotReq HotReq;
+			FCollSegDef CollSegDef;
+			FCollSegNotif CollSegNotif;
 			FSof Sof;
 			FHotResp HotResp;
 			FHotXResp HotXResp;
@@ -233,6 +258,7 @@ namespace AzosCigi
 		EStatus PutHotResp(const FHotResp& P);
 		EStatus PutHotXResp(const FHotXResp& P);
 		EStatus PutEvent(const FEvent& P);
+		EStatus PutCollSegNotif(const FCollSegNotif& P);
 		size_t Length() const { return Len; }
 		bool Overflowed() const { return bOverflow; }
 

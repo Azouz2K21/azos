@@ -886,8 +886,8 @@ Photorealistic 3D Tiles (billed per tile). The simulator drives it over CIGI 3.3
 (`docs/icd/cigi-ig.md`): position and attitude at 60 Hz with rates for extrapolation, the
 articulated rotor (hub, blade flap, lead-lag and feathering, swashplate, servos), cockpit
 controls, lights, engines, sun, visibility, wind, cloud and rain. The IG answers each frame and
-reports the terrain height under the aircraft; the simulator shows it but never uses it for
-ground contact. The IG has a cockpit view with mouse head look, chase, orbit, tower and free
+reports the terrain height under the aircraft, which is the simulator's ground: what is seen is
+what is hit, and nothing that is drawn can be flown through (below). The IG has a cockpit view with mouse head look, chase, orbit, tower and free
 views, sky atmosphere, volumetric clouds and fog, rain with wet surfaces, downwash dust, heat
 haze, landing light and searchlight, a rotor disc instead of strobing blades and a procedural
 rotor sound. Without a Cesium ion token or a Google key it shows a flat ground.
@@ -989,6 +989,36 @@ tab; `ig view`, `ig light`, `ig search`, `ig origin`, `ig date` and `hot` contro
 simulator's command line. The IG's origin follows `geo origin`; `ig origin` overrides it until
 the geo origin changes again. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
 the link without the engine.
+
+**Nothing you can see can be flown through** (`docs/icd/cigi-ig.md`, "Solid scenery"). The
+buildings of the Cesium world are solid: when any part of the helicopter (fuselage, tail boom,
+fin, skids, main or tail rotor) touches one, the flight ends as a collision, with the same
+COLLISION banner and resets as an obstacle hit (`Collision: main rotor with a building`). A roof
+is no landing place. The main rotor against a slope the IG draws is a collision too, and an
+aircraft that gets under the drawn terrain in the air ends as `Ground impact`; the IG never draws
+the helicopter under its terrain, not even for the frames this takes against a cliff. Where the
+scenery has not loaded (a network fault leaves a hole), the IG draws a flat ground at the
+simulator's height and says so for as long as it lasts. The simulator decides; the IG only reports
+(`ig collide off` turns it off). `ig/unreal/tests/solid_trials.py` tries to break all of this with
+the real IG and prints what happened.
+
+**The start is always in the clear.** Starting at an airport never puts the aircraft on the
+airport's reference point (at KLAX that is among the terminals): it stands on a helipad, or on the
+low end of the longest runway, facing along it. After every start, reset or change of location the
+IG shows "Loading scenery" until the terrain and the buildings there are loaded and it has checked
+the spot (no roof overhead, nothing within the rotor disc and 3 m, even ground); a start in or
+against a building is moved to the nearest clear spot, with a note that says how far. The
+simulation waits meanwhile: a second or two at a place seen before, up to 25 s at a new one
+(`ig spot off` turns the check off).
+
+**A crash is unmistakable.** An impact sound, a jolt and a flash, then the crash screen over the
+frozen view: CRASHED or COLLISION, the simulator's reason in words, and four choices for the
+controller, the keyboard or the mouse: Fly again from here, Fly again from the start location,
+Change location, Menu. A reset from the ground station closes it as well.
+
+![The IG's crash screen after a collision with a building](docs/images/ig-crash-screen.png)
+
+![Scenery that failed to load: flat ground at the simulator's height, and a note while it lasts](docs/images/ig-scenery-not-loaded.png)
 
 ![The IG's menu over the chase view: the simulation paused](docs/images/ig-menu.png)
 

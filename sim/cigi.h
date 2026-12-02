@@ -194,6 +194,27 @@ typedef struct {
     float normal_az, normal_el; /**< deg. */
 } cigi_hot_xresp_t;
 
+/** Collision Detection Segment Definition (host to IG): a line on an entity the IG tests against
+    its scenery. Body axes of the entity: x forward, y right, z down, m. */
+typedef struct {
+    uint16_t entity_id;
+    uint8_t segment_id;
+    bool enable;              /**< Segment Enable. */
+    float x1, y1, z1;         /**< Start of the segment, m. */
+    float x2, y2, z2;         /**< End of the segment, m. */
+    uint32_t material_mask;   /**< Materials the segment is tested against (bit mask). */
+} cigi_coll_seg_def_t;
+
+/** Collision Detection Segment Notification (IG to host): a segment touches something. */
+typedef struct {
+    uint16_t entity_id;
+    uint8_t segment_id;
+    bool entity_hit;          /**< Collision Type: false = non-entity (the scenery), true = an entity. */
+    uint16_t contacted_id;    /**< Contacted Entity ID (when entity_hit). */
+    uint32_t material;        /**< Material Code of the surface touched. */
+    float distance;           /**< Intersection Distance from the segment's start, m. */
+} cigi_coll_seg_notif_t;
+
 /** Event Notification (IG to host): an event of the IG with three data words. */
 typedef struct {
     uint16_t event_id;
@@ -217,6 +238,8 @@ typedef struct {
         cigi_view_ctrl_t view_ctrl;
         cigi_view_def_t view_def;
         cigi_hot_req_t hot_req;
+        cigi_coll_seg_def_t coll_def;
+        cigi_coll_seg_notif_t coll_notif;
         cigi_sof_t sof;
         cigi_hot_resp_t hot_resp;
         cigi_hot_xresp_t hot_xresp;
@@ -262,6 +285,8 @@ cigi_status_t cigi_put_sof(cigi_writer_t *w, const cigi_sof_t *p);
 cigi_status_t cigi_put_hot_resp(cigi_writer_t *w, const cigi_hot_resp_t *p);
 cigi_status_t cigi_put_hot_xresp(cigi_writer_t *w, const cigi_hot_xresp_t *p);
 cigi_status_t cigi_put_event(cigi_writer_t *w, const cigi_event_t *p);
+cigi_status_t cigi_put_coll_seg_def(cigi_writer_t *w, const cigi_coll_seg_def_t *p);
+cigi_status_t cigi_put_coll_seg_notif(cigi_writer_t *w, const cigi_coll_seg_notif_t *p);
 
 /** Component data word holding an IEEE-754 single. */
 uint32_t cigi_word_from_float(float v);

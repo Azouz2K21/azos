@@ -54,6 +54,21 @@ def packets(o):
     v['hot_xresp'] = struct.pack(o + 'BBHB3xddIffI', 103, 40, 5, 1 | (2 << 4), 12.5, -1.5, 7, 90.0, 80.0, 0)
     # Event Notification: event 1, three data words (AZOS IG state: flags, volume 0.5, request)
     v['event'] = struct.pack(o + 'BBHIII', 116, 16, 1, 0x00000307, 0x3F000000, 0x00050002)
+    # Collision Detection Segment Definition: entity 0, segment 7, enabled; a diameter of the main
+    # rotor disc in body axes (z down); Material Mask terrain | building
+    v['coll_seg_def'] = struct.pack(o + 'BBHBBH6fII', 22, 40, 0, 7, 1, 0, 5.125, 0.0, -1.5, -5.125, 0.25, -1.5, 3, 0)
+    # Collision Detection Segment Notification: entity 0, segment 7, Collision Type 0 (non-entity),
+    # Material Code 2 (a building), 3.25 m from the segment's start
+    v['coll_seg_notif'] = struct.pack(o + 'BBHBBHIf', 113, 16, 0, 7, 0, 0, 2, 3.25)
+    # Event Notification, event 2: the IG's start check answer (serial 5, result 2 = a clear spot is
+    # at the offsets, reason 1 = in or under a building), 12.5 m north and 40 m west
+    v['event_spot'] = struct.pack(o + 'BBHIff', 116, 16, 2, 5 | (2 << 16) | (1 << 24), 12.5, -40.0)
+    # Component Control, Simulation state (System 13, component 2): crashed, speed 1, start check 5,
+    # flags on the ground | check wanted | ground given, the simulator's ground 37.5 m MSL, moved 0 m
+    v['comp_sim_state'] = struct.pack(o + 'BBHHBBfIIffI', 4, 32, 2, 0, 13, 2, 1.0, 5, 1 | 2 | 8, 37.5, 0.0, 0)
+    # Component Control, Crash text (System 13, component 7), part 0, State 1 (something was hit):
+    # 24 characters, 4 a word, the first in the high byte
+    v['comp_crash_text'] = struct.pack(o + 'BBHHBB6I', 4, 32, 7, 0, 13, 1, *struct.unpack('>6I', b'Collision: main rotor wi'))
     return v
 
 
