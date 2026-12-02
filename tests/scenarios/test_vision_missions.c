@@ -65,6 +65,10 @@ typedef struct {
     bool prox;           /**< The FMS held its proximity hover (only the crew ends it). */
     uint8_t off_ids[32]; /**< Identities of the boxes lane A kept over no obstacle, a bit each. */
     unsigned off_n;      /**< How many identities: false obstacles kept in the whole flight. */
+    unsigned close_n;    /**< Identities lane A found much nearer than expected (HLR-FCS-310). */
+    uint8_t close_ids[32]; /**< Which, a bit each. */
+    bool ghost_close;    /**< The injected false obstacle was one. */
+    bool tgt_close;      /**< A box kept over the target came from one. */
 } vrun_t;
 
 static void run(double s)
@@ -245,6 +249,19 @@ static void watch(vrun_t *r, double *set_bad_s)
     if (has_cas(0, CAS_VISION_FAIL) && r->fail_t < 0.0) r->fail_t = r->t;
     if (has_cas(0, CAS_FMS_NO_PATH)) r->no_path = true;
     if (f->ph_hold == (uint8_t)FMS_PH_PROX) r->prox = true;
+    for (i = 0; i < (int)FVS_TRK_MAX; i++) {
+        const fcs_vis_trk_t *k = &vis(0)->trk[i];
+        if (k->id == 0u || k->close == 0u) continue;
+        if ((r->close_ids[k->id / 8u] & (uint8_t)(1u << (k->id % 8u))) == 0u) {
+            r->close_ids[k->id / 8u] = (uint8_t)(r->close_ids[k->id / 8u] | (1u << (k->id % 8u)));
+            r->close_n++;
+        }
+        if (k->id == (uint8_t)SVU_GHOST_ID) r->ghost_close = true;
+        if (r->target && k->box != 0u && k->box <= vis(0)->set.n &&
+            box_on(&vis(0)->set.box[k->box - 1u], r->tgt_n, r->tgt_e, r->tgt_half)) {
+            r->tgt_close = true;
+        }
+    }
     for (i = 0; i < (int)HAL_LANES; i++) {
         if (fault_seen(i, FLT_VIS_VOTE)) r->vote_fault = true;
         ready = ready && fms(i)->pstate == PATH_READY;
@@ -352,8 +369,9 @@ static void report(const char *name, const vrun_t *r)
     if (r->target) {
         printf("    target kept at %.0f m from its near side (%.1f s)\n", r->tgt_at, r->tgt_t);
     }
-    printf("    false obstacles kept: %u in the flight, at most %u at once; FMS proximity hover: %s\n", r->off_n,
-           (unsigned)r->other_max, r->prox ? "yes" : "no");
+    printf("    false obstacles kept: %u in the flight, at most %u at once; FMS proximity hover: %s; first sightings much "
+           "nearer than expected: %u\n",
+           r->off_n, (unsigned)r->other_max, r->prox ? "yes" : "no", r->close_n);
 }
 
 /** The checks every mission that should reach its landing point passes. */
@@ -647,10 +665,12 @@ static void s_rain_descent(void)
     r.ghost = true;
     fly(&r, 500.0, act, (int)UT_COUNT(act));
     report("rain on the descent, a weak false obstacle close ahead", &r);
-    printf("    false obstacle in %u reports; least distance from its footprint %.1f m; kept over it: %s\n",
-           (unsigned)W.vis.ghost_sent, r.ghost_d, r.ghost_kept ? "yes" : "no");
+    printf("    false obstacle in %u reports; much nearer than expected: %s; least distance from its footprint %.1f m; "
+           "kept over it: %s\n",
+           (unsigned)W.vis.ghost_sent, r.ghost_close ? "yes" : "no", r.ghost_d, r.ghost_kept ? "yes" : "no");
     UT_ASSERT(r.t_act[0] > 0.0);
     UT_ASSERT(W.vis.ghost_sent > 0u);
+    UT_ASSERT(r.ghost_close);
     UT_ASSERT(!r.ghost_kept);
     UT_ASSERT(!r.prox);
     check_reached(&r, 0.0);
@@ -673,12 +693,18 @@ static void s_close_real(void)
     setup("clear", NULL, ROUTE_EAST);
     engage();
     vrun_reset(&r);
+    r.target = true;
+    r.tgt_n = 0.0;
+    r.tgt_e = 3850.0;
+    r.tgt_half = 15.0;
     fly(&r, 500.0, act, (int)UT_COUNT(act));
     report("an obstacle appearing close ahead on the descent", &r);
     t_add = r.t_act[0];
-    printf("    appeared at %.1f s: kept after %.1f s, plan after %.1f s, OBSTACLE AHEAD after %.1f s\n", t_add,
-           r.kept_t - t_add, r.avoid_t - t_add, r.ahead_t - t_add);
+    printf("    appeared at %.1f s: kept after %.1f s (from a first sighting much nearer than expected: %s), plan after "
+           "%.1f s, OBSTACLE AHEAD after %.1f s\n",
+           t_add, r.kept_t - t_add, r.tgt_close ? "yes" : "no", r.avoid_t - t_add, r.ahead_t - t_add);
     UT_ASSERT(t_add > 0.0);
+    UT_ASSERT(r.tgt_close);
     UT_ASSERT(r.kept_t >= t_add && r.kept_t - t_add <= 2.0);
     UT_ASSERT(r.avoid_t >= t_add);
     UT_ASSERT(r.ahead_t >= t_add);
