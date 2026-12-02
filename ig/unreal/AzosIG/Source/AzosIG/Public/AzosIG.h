@@ -83,6 +83,8 @@ namespace AzosIG
 	constexpr uint32 StateViewShift = 8u;
 	constexpr uint32 StateSolid = 32u; // the IG reports contacts of the hull with its scenery and checks start spots
 	constexpr uint32 StateNoScenery = 64u; // the scenery did not load where the aircraft is: flat ground at the simulator's height
+	constexpr uint32 StateDestDrawn = 16u; // the destination marker is drawn
+	constexpr uint32 StateObstShift = 16u; // bits 16-23: the obstacles drawn
 	enum class ERequest : uint8
 	{
 		None,

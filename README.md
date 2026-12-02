@@ -517,7 +517,23 @@ to the end and require both checks. Scenario files set up their own obstacles wi
 
 Nothing new is needed to run it. The saved sets are in the repository's `obstacles/` folder
 (`run.bat` and `run.sh` start the simulator there); `azos_sitl --obstacles <dir>` uses another.
-The Unreal IG does not draw obstacles yet ([cigi-ig.md](docs/icd/cigi-ig.md#obstacles-planned)).
+The Unreal IG draws them too, in concrete on its own terrain, red while the proximity alert
+names one, with the mission destination as a small yellow marker ([cigi-ig.md](docs/icd/cigi-ig.md#obstacles)).
+
+![demo_course.obs in the IG, chase view: the tower and the block of the course among the white OSM buildings of KPDX, the helicopter hovering west of them](docs/images/ig-obstacles-chase.png)
+
+![The same from the cockpit](docs/images/ig-obstacles-cockpit.png)
+
+![The channel of demo_course.obs: two walls 150 m high and 90 m apart, the helicopter at its entrance](docs/images/ig-obstacles-channel.png)
+
+![Hovering 7 m from the tower: the proximity alert turns it red, and the overlay gives the OBSTACLE caution's advice](docs/images/ig-obstacles-proximity.png)
+
+![The mission destination, the route's landing point: a yellow disc on the ground with a pole](docs/images/ig-obstacles-destination.png)
+
+The pictures: `geo origin 45.588699 -122.598000 9.4 KPDX`, `obs load demo_course`, `route load
+0,400,60,25,flyby 0,3200,gnd,25,land` (the landing point is the yellow marker), then
+`start air n=0 e=150 height=60 hdg=90` (the course), `n=0 e=1700` (the channel), `n=-30 e=598`
+(beside the tower), `n=-25 e=3200 height=20 hdg=0` (the destination), each with `btn hover`.
 
 #### How the helicopter avoids obstacles
 

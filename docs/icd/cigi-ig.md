@@ -104,6 +104,11 @@ Start of Frame arrived within the last 1.0 s.
 | Latitude, Longitude | deg, double |
 | Altitude | m above mean sea level, double |
 
+### Entity Control (2, 48 bytes) and Component Control: obstacles and the destination, in turn
+
+One Entity Control per obstacle of the simulator's set (entities 1000 to 1031, slot k = 1000 + k)
+and one for the mission destination (entity 1100); see [Obstacles](#obstacles).
+
 ### Rate Control (8, 32 bytes), every frame
 
 1. **Ownship** (Entity 0, Apply to Articulated Part 0, Coordinate System 0 = world/NED):
@@ -199,6 +204,8 @@ first (the bit pattern split in two).
 | 13 System | 0 | 4 Aural alert | 0 none, 1 warning, 2 caution | 1: alert serial (a new one is a new alert to play), 2: CAS message number, 3: 1 while a warning is unacknowledged, 4: 1 when the IG is the player (unsigned integers) |
 | 13 System | 0 | 5 Menu input | 1 | presses of the controller, counted since the start (unsigned integers): 1 menu (OPTIONS [Menu], and `ig menu`), 2 up, 3 down, 4 select (cross [A]), 5 back (circle [B]), 6: left (low 16 bits) and right (high 16 bits) |
 | 13 System | 0 | 6 Aural text | 1 | the alert's CAS text, 4 ASCII characters a word, the first in the high byte, ending at a zero (at most 24) |
+| 0 Entity | obstacle entity 1000 + k | 20 Obstacle shape (with its entity) | shape: 0 block, 1 cylinder, 2 wall, 3 a channel's roof | 1: half length m (a cylinder's radius), 2: half width m, 3: height m from the entity's altitude to the top (floats); 4: flags: bit 0 it stands on the ground, bit 1 hidden from the flight computers; 5: the obstacle's number (bits 0-15) and its channel group (bits 16-31) |
+| 13 System | 0 | 9 Obstacle set (`f % 6 == 3`) | 1 | 1: the set's revision (`status.obstacles.rev`), 2: obstacles in the set (slots 0 .. n-1 are used, the rest not), 3: the obstacle of the flight computers' proximity alert (its number, 0: none), 4: the obstacle hit (0: none), 5: flags: bit 0 the destination is marked (unsigned integers) |
 | 13 System | 0 | 8 Pilot aids (`f % 6 == 5`) | 1 | 1: the engaged autopilot modes, the flight computers' bits: 0 ALT, 1 HDG, 2 SPD, 3 NAV, 4 HOVER, 5 AUTO T/O, 6 AUTO LAND, 7 FMS; 2: flags: bit 0 the simulator takes the menu's requests 9-21, bit 1 word 1 is the flight computers' (their telemetry is there), bit 2 the pilot guidance is there (advice and the help card), bit 3 its advice is on, bit 4 the help card is shown, bit 5 the MASTER WARNING lamp is lit (the IG flashes it, 0.7 s period), bit 6 the MASTER CAUTION lamp is lit (unsigned integers) |
 | 1 View | 0 | 1 View mode | 0 cockpit, 1 chase, 2 orbit, 3 tower, 4 free | 1-2: tower eye latitude (double), 3-4: longitude (double), 5: tower eye height m MSL (float), 6: view serial (unsigned integer: each view command of the host, the same view again included, has a new one) |
 | 1 View | 0 | 3 Look | 1 while the controller looks round (R1 held + right stick) | 1: x right, 2: y up (-1..1), 3: rate deg/s at full deflection (floats) |
@@ -310,7 +317,7 @@ Event ID 1. Three data words (unsigned integers unless noted):
 
 | Word | Content |
 |---|---|
-| 1 | bit 0 menu open (also its crash screen), bit 1 sound on, bit 2 the IG has a menu, bit 5 the IG has solid scenery (it reports contacts of the hull and checks start spots), bit 6 its scenery has not loaded where the aircraft is (it draws flat ground at the simulator's height there and shows a note; `status.ig.no_scenery`), bits 8-11 the view it shows (0 cockpit .. 4 free) |
+| 1 | bit 0 menu open (also its crash screen), bit 1 sound on, bit 2 the IG has a menu, bit 5 the IG has solid scenery (it reports contacts of the hull and checks start spots), bit 6 its scenery has not loaded where the aircraft is (it draws flat ground at the simulator's height there and shows a note; `status.ig.no_scenery`), bit 4 it draws the destination marker, bits 8-11 the view it shows (0 cockpit .. 4 free), bits 16-23 the obstacles it draws (`status.ig.drawn`) |
 | 2 | sound volume 0..1 (float) |
 | 3 | request: serial (low 16 bits; a new serial is a new request) and code (bits 16-23): 1 open the telemetry window, 2 open the ground station, 3 open the mission page, 4 open the launcher (`ui open telemetry\|groundstation\|mission\|launcher`), 5 acknowledge MASTER WARNING and MASTER CAUTION (`btn mw_ack`, `btn mc_ack`), 6 the IG quits from its menu, 7 fly again from here (`start ground_run n=.. e=.. hdg=..` where the aircraft is), 8 fly again from the start location (`start ground_run hdg=..` at the origin, with the heading of the last ground start there); the pilot aids (below): 9 engines one step up, 10 one step down, 11 HOVER, 12 ALT, 13 HDG, 14 SPD, 15 AUTO T/O, 16 AUTO LAND, 17 autopilot off, 18 the mission (FMS) engaged or disengaged, 19 the help card shown or hidden, 20 advice on, 21 advice off |
 
@@ -358,9 +365,12 @@ What is seen is what is hit. The Unreal IG answers HOT with a line trace against
 draws (Cesium World Terrain with its physics meshes; the OSM buildings and the ownship are left
 out); where a tile has no physics mesh yet, with the most detailed tile height (later, with its
 request's frame, and dropped if the host has used that frame number again meanwhile). The IG
-answers only once its datum is known (below), and after the ownship jumps more than 1 km (a start
-elsewhere) only once the tiles there are loaded (at least 1 s, at most 25 s): a coarse tile can be
-hundreds of metres off in the mountains. The host keeps the point of each ownship request (16, by
+answers only once its datum is known (below), and for the first place it is asked about (an IG
+that comes to an aircraft already flying) and after the ownship jumps more than 1 km (a start
+elsewhere) only once the tiles there are loaded (at least 1 s, at most 25 s of the IG's frames, a
+frame counting at most 0.1 s: an IG that has just started stalls for a minute): a coarse tile can be
+hundreds of metres off near mountains (an IG that came to an aircraft hovering at 66 m MSL at KPDX
+answered 527 m from its first tiles). Hull contacts are not reported meanwhile either. The host keeps the point of each ownship request (16, by
 the frame's 4 low bits) and the start it belongs to, and, with an answer for the frame that asked,
 takes
 
@@ -579,10 +589,13 @@ The status message to the ground station carries an `ig` object:
       "origin":{"lat":52.3105000,"lon":4.7683000,"elev":-3.00},
       "ground":{"source":"ig","corr":-18.40,"target":-18.40,"answers":312},
       "menu":{"avail":true,"open":false},"sound":true,"volume":0.80,"ig_view":"chase","no_scenery":false,
+      "drawn":{"obstacles":5,"dest":true},
       "solid":{"ig":true,"collide":true,"armed":true,"segments":33,"contacts":0,"crashes":0,
                "spot":{"check":true,"pending":false,"result":"clear","moved":0.0}}}
 ```
 
+`drawn`: what the IG draws of the simulator's obstacles and destination (IG state, see
+[Obstacles](#obstacles)); 0 and false for an IG that does not draw them.
 `no_scenery`: the IG's scenery has not loaded where the aircraft is (IG state bit 6): it draws
 flat ground at the simulator's height there; the overlay page without `ig=1` then shows a note.
 `solid.ig`: the IG has solid scenery; `armed`: the hull has been clear since the start, a contact
@@ -649,25 +662,46 @@ then every 600th time (per kind, counted afresh at each connect):
   the search for a clear spot), also tested against the golden bytes with a stand-alone C++ build
   (`ig/unreal/tests`).
 
-## Obstacles (planned)
+## Obstacles
 
-The simulator's obstacles ([obstacles.md](../design/obstacles.md)) are drawn by the ground
-station's 3D view only; the Unreal IG does not draw them yet. What it needs:
+The simulator's obstacles ([obstacles.md](../design/obstacles.md)) are drawn by the IG as well as
+by the ground station's 3D view.
 
-- **Geometry.** For each obstacle: a number, its shape (box or vertical cylinder; walls and a
-  channel's parts are boxes), centre latitude and longitude, half length, half width (a
-  cylinder's radius), heading, and bottom and top above mean sea level; up to 32. One CIGI 3.3
-  Entity Control packet per obstacle (entity numbers from a reserved block, for example 1000
-  up), its type naming the shape, and a user-defined component control (or a CIGI 4 Symbol
-  Surface) carrying the sizes, since CIGI 3.3 has no packet for a box's dimensions. The set is
-  sent when it changes (`status.obstacles.rev`), not every frame; a deleted obstacle's entity is
-  destroyed.
-- **Look.** Light concrete with visible edges, like the ground station's 3D view, lit by the
-  scene; optionally the planner's danger margin as a translucent shell.
-- **Collision cue.** On `COLLISION` the simulator freezes the aircraft; the IG could show the hit
-  (a flash or a red tint) through a component control of the ownship entity.
-- **Highlight.** The obstacle the planner says the aircraft is too close to
-  (`mission.fms.prox`) tinted red.
+**Entities.** Obstacle k of the set (0 to 31, the order of `status.obstacles.list`) is entity
+1000 + k: Entity Control, State 1 Active, no collision detection, no clamping, Entity Type 200 +
+its shape (200 block, 201 cylinder, 202 wall, 203 a channel's roof; a channel's walls are walls),
+Latitude and Longitude of its centre, Altitude of its bottom (m above mean sea level, in the IG
+origin's frame as the ownship: `ig origin` moves both), Yaw its heading (true, deg; the long side
+of a block or wall). With it, an entity component Obstacle shape (class 0, component 20, Instance
+ID = the entity) gives the sizes, whether it stands on the ground (its bottom less than 5 m above
+the simulator's ground there) and its number. The destination is entity 1100, Entity Type 210,
+Ground/Ocean Clamp 1 (non-conformal: on the IG's terrain), at the last waypoint of the uploaded
+route when that is a landing, as the obstacle scenarios have it (`status.obstacles.dest`).
 
-Until then a scenario with obstacles is flown in the IG without them; the ground station shows
-them.
+**Kept in step.** The simulator sends one slot in every frame (the 32 obstacle slots and the
+destination: all within 0.55 s), and every slot at once, as the frames have room, when the set's
+revision changes (add, move, resize, delete, load, clear), when the destination moves, and when an
+IG connects: an IG that starts late has everything within a second. A slot no longer used is
+sent as Destroyed three times, then left alone. The System component Obstacle set (13/9, 10 Hz)
+says how many slots are used; the IG draws only those, so a lost Destroyed or a simulator that
+restarted leaves nothing behind, and an older simulator (no set component for 2 s) has no
+obstacles drawn.
+
+**Look.** Grey concrete boxes and cylinders (darker than the white OSM buildings), lit by the scene, with a red light on top
+(obstruction light; seen at dusk and at night). An obstacle on the ground is drawn down to the
+IG's own terrain under its centre (traced as the tiles load, again every 5 s), its top where the
+simulator has it. The obstacle of the flight computers' proximity alert (`mission.fms.prox`, the
+obstacle list uploaded with the route), and the one hit, turn red. The destination is a small
+yellow disc on the ground (3 m radius) with a 6 m pole. The obstacles have no collision in the IG: the simulator
+decides about obstacle collisions (its own geometry), and the IG's traces of terrain and buildings
+never see them.
+
+**Cameras.** The chase and orbit cameras stop where the line from the aircraft to them would enter
+an obstacle (with the camera's 0.5 m margin), as they do at a building; the tower and the free
+camera go over the top of one they would be inside. The cockpit view is the aircraft's.
+
+**Back to the host.** The IG state (Event 1, word 1) says how many obstacles the IG draws (bits
+16-23) and whether it draws the destination (bit 4): `status.ig.drawn` = `{"obstacles":n,"dest":
+true}`.
+
+Not drawn: the planner's danger margin (the ground station's 3D view shows it) and the planned route.

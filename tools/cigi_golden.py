@@ -77,6 +77,13 @@ def packets(o):
     # Component Control, Engine 1 (Entity 0, component 5), running: N1 98.5 %, TOT 640 degC, torque
     # 55 %, the engine control switch FLY (2) + 1, the engine control state FLY (5) + 1
     v['comp_engine'] = struct.pack(o + 'BBHHBBfffIII', 4, 32, 5, 0, 0, 1, 98.5, 640.0, 55.0, 2 + 1, 5 + 1, 0)
+    # Component Control, Obstacle shape (Entity class 0, component 20, Instance ID = the obstacle's
+    # entity 1000), State 0 (a block): half length 10 m, half width 5 m, height 25 m, flags: on the
+    # ground, obstacle number 1 in channel group 0
+    v['comp_obst_shape'] = struct.pack(o + 'BBHHBBfffIII', 4, 32, 20, 1000, 0, 0, 10.0, 5.0, 25.0, 1, 1, 0)
+    # Component Control, Obstacle set (System 13, component 9), State 1: revision 7, 2 obstacles,
+    # the proximity alert on obstacle 2, none hit, a destination is marked
+    v['comp_obst_set'] = struct.pack(o + 'BBHHBB6I', 4, 32, 9, 0, 13, 1, 7, 2, 2, 0, 1, 0)
     return v
 
 

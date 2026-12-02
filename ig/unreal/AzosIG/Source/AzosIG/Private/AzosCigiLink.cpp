@@ -201,6 +201,21 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 			S.EntityTime = Now;
 			S.bHaveEntity = true;
 		}
+		else if (AzosScene::ObstacleSlot(P.Entity.Id) >= 0)
+		{
+			FAzosHostState::FObstacleSlot& O = S.Obstacles[AzosScene::ObstacleSlot(P.Entity.Id)];
+			O.bActive = P.Entity.State == AzosScene::EntityActive;
+			O.Entity = P.Entity;
+			if (!O.bActive)
+			{
+				O.bHaveShape = false;
+			}
+		}
+		else if (P.Entity.Id == AzosScene::DestinationEntity)
+		{
+			S.bHaveDest = P.Entity.State == AzosScene::EntityActive;
+			S.Dest = P.Entity;
+		}
 		break;
 	case AzosCigi::IdRate:
 		if (P.Rate.Entity != OwnshipId)
@@ -279,6 +294,18 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 		else if (C.Class == ClassSystem && C.Id == CompSysCrashText)
 		{
 			(void)S.Crash.Take(C);
+		}
+		else if (C.Class == ClassEntity && C.Id == AzosScene::CompObstacleShape && AzosScene::ObstacleSlot(C.Instance) >= 0)
+		{
+			FAzosHostState::FObstacleSlot& O = S.Obstacles[AzosScene::ObstacleSlot(C.Instance)];
+			O.Shape = AzosScene::DecodeObstacleShape(C);
+			O.bHaveShape = true;
+		}
+		else if (C.Class == ClassSystem && C.Id == AzosScene::CompObstacleSet)
+		{
+			S.ObstSet = AzosScene::DecodeObstacleSet(C);
+			S.bHaveObstSet = true;
+			S.ObstSetTime = Now;
 		}
 		else if (C.Class == ClassSystem && C.Id == AzosScene::CompPilotAids)
 		{
