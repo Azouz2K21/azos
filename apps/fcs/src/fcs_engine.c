@@ -95,7 +95,7 @@ static void abort_start(fcs_engine_t *e, fcs_abort_t reason, fcs_eng_state_t nex
  *      reaches 66 %, with the idle governor integrator set to the present fuel.
  * @llr LLR-FCS-ENG-031 A start shall abort: to ABORT when the switch returns to OFF (SWITCH) or
  *      when CRANK lasts more than 15 s (CRANK); to MOTOR when LIGHTOFF lasts more than 10 s without
- *      light-off (NO_LIGHT), when TOT exceeds 850 deg C in LIGHTOFF or ACCEL (HOT), when N1 rises
+ *      light-off (NO_LIGHT), when TOT exceeds 819 deg C in LIGHTOFF or ACCEL (HOT), when N1 rises
  *      by less than 1 % in a 10 s window of ACCEL (HUNG), or when the start has lasted more than
  *      45 s (TIMEOUT).
  * @trace HLR-FCS-051
@@ -332,8 +332,10 @@ static void transitions(fcs_p1_t *p1, azos_u8 i)
  * @llr LLR-FCS-ENG-022 FLY and OEI: the governor fuel, after the rate limits of LLR-FCS-ENG-023,
  *      shall be raised to at least the present fuel plus FCS_ENG_K_LIM x FCS_ENG_LIM_N1_SCALE x
  *      (FCS_ENG_N1_FLT_IDLE - N1) (the flight-idle loop), and then limited by topping loops on N1,
- *      TOT and torque (AEO limits 102 %, 850 deg C, 100 %; OEI limits 105 %, 900 deg C, 130 %),
- *      each giving the present fuel plus FCS_ENG_K_LIM x margin (scaled), the smallest applying,
+ *      TOT and torque (AEO limits FCS_ENG_AEO_N1_MAX, _TOT_MAX, _TQ_MAX: 100 %, 897 deg C, 78 %;
+ *      OEI limits FCS_ENG_OEI_*: 105 %, 1024 deg C, 128 %), each giving the present fuel plus
+ *      FCS_ENG_K_LIM x margin x FCS_ENG_LIM_N1_SCALE, FCS_ENG_LIM_TOT_SCALE or
+ *      FCS_ENG_LIM_TQ_SCALE, the smallest applying,
  *      and by the N2 topping loop (LLR-FCS-ENG-503); the governor integrator shall follow the fuel
  *      that these loops add or remove.
  * @llr LLR-FCS-ENG-023 While running, fuel shall change by at most FCS_ENG_WF_ACC per second up and
@@ -441,7 +443,7 @@ static void control(fcs_p1_t *p1, azos_u8 i, hal_engine_cmd_t *cmd)
         if (wf_lim < wf) {
             wf = wf_lim;
         }
-        wf_lim = e->wf + (FCS_ENG_K_LIM * (lim[LIM_TQ] - s->torque));
+        wf_lim = e->wf + (FCS_ENG_K_LIM * (lim[LIM_TQ] - s->torque) * FCS_ENG_LIM_TQ_SCALE);
         if (wf_lim < wf) {
             wf = wf_lim;
         }

@@ -23,7 +23,8 @@ Three project rules are checked in the C sources:
 with the one the ground station's 3D view and glTF model use (AIRCRAFT.EYE in
 groundstation/js/visual_config.js), and the cockpit view's resting look and glance at the panel
 (IG_VIEW_*, IG_FOV_DEFAULT_DEG, IG_GLANCE_*) with CAMERA.COCKPIT and CAMERA.FOV.COCKPIT there, so
-the two cockpit views stay the same.
+the two cockpit views stay the same, and the Fenestron gear ratio (IG_TR_GEAR_RATIO) with
+AIRCRAFT.TR_RATIO there, TrGearRatio of the Unreal IG and TR_GEAR of tools/mock_cigi_ig.py.
 
 A finding can be waived on its own line with a comment naming the rule and the reason:
     x = buf[2];  /* rules: allow MAGIC -- byte 2 of the ARINC 429 word, ICD table 4 */
@@ -280,7 +281,40 @@ def check_eye():
               % (", ".join("%s %s" % (k, ig[k].group(1)) for k in "XYZ"), [X, Y, Z], want["X"], want["Y"], want["Z"]))
         return 1
     print("check_rules: EYE OK (IG_EYE_* = AIRCRAFT.EYE)")
-    return check_view(js, h)
+    return check_view(js, h) | check_gear(js, h)
+
+
+IG_HEADER = os.path.join(ROOT, "ig", "unreal", "AzosIG", "Source", "AzosIG", "Public", "AzosIG.h")
+MOCK_IG = os.path.join(ROOT, "tools", "mock_cigi_ig.py")
+
+
+def check_gear(js, h):
+    """The Fenestron gear ratio has one value, IG_TR_GEAR_RATIO (params/sim_ig.ini): the ground
+    station's AIRCRAFT.TR_RATIO, the Unreal IG's TrGearRatio and the mock IG's TR_GEAR equal it."""
+    num = r"([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)"
+    m = re.search(r"#define\s+IG_TR_GEAR_RATIO\s+\(?\s*%s\s*\)?" % num, h)
+    if not m:
+        print("check_rules: GEAR: IG_TR_GEAR_RATIO not found in sim/ig_params.h")
+        return 1
+    want = float(m.group(1))
+    others = []
+    for path, pat, what in ((None, r"\bTR_RATIO:\s*" + num, "groundstation/js/visual_config.js TR_RATIO"),
+                            (IG_HEADER, r"\bTrGearRatio\s*=\s*" + num, "AzosIG.h TrGearRatio"),
+                            (MOCK_IG, r"^TR_GEAR\s*=\s*" + num, "tools/mock_cigi_ig.py TR_GEAR")):
+        if path is None:
+            text = js
+        else:
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+        g = re.search(pat, text, re.M)
+        others.append((what, float(g.group(1)) if g else None))
+    bad = [(w, v) for w, v in others if v is None or abs(v - want) > 1e-9]
+    if bad:
+        for w, v in bad:
+            print("check_rules: GEAR: %s is %s, IG_TR_GEAR_RATIO is %g" % (w, "missing" if v is None else "%g" % v, want))
+        return 1
+    print("check_rules: GEAR OK (TR_RATIO, TrGearRatio, TR_GEAR = IG_TR_GEAR_RATIO %g)" % want)
+    return 0
 
 
 VIEW_TOL = 0.01      # deg, s

@@ -78,7 +78,7 @@ namespace AzosIG
 	constexpr double RotorRadiusM = 5.1;
 	constexpr double HubHeightM = 1.5;
 	constexpr double SkidHeightM = -1.6;
-	constexpr double TrGearRatio = 8.95;
+	constexpr double TrGearRatio = 9.07; // = IG_TR_GEAR_RATIO (params/sim_ig.ini), kept equal by tools/check_rules.py
 	constexpr double RotorNominalRadS = 41.5;
 	constexpr double CmPerM = 100.0;
 }

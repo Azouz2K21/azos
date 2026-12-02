@@ -408,7 +408,7 @@ TAIL_STROKE = 0.030
 FWD_ARM, AFT_ARM, SIDE_ARM = 0.25, 0.125, 0.2165
 CYCLIC_DEG, COLL_DEG, PEDAL_M = 12.0, 20.0, 0.08
 OMEGA0 = 41.5
-TR_GEAR = 8.95
+TR_GEAR = 9.07  # = IG_TR_GEAR_RATIO (params/sim_ig.ini), kept equal by tools/check_rules.py
 PART = {'hub': 1, 'blade1': 2, 'swash': 6, 'servo_fwd': 7, 'tr_hub': 11, 'tr_blades': 12, 'cyclic': 13,
         'collective': 14, 'pedals': 15, 'skids': 16, 'search': 17}
 
@@ -588,7 +588,7 @@ class Check:
         want = v['sim.nr'] / 100.0 * OMEGA0 * 180.0 / math.pi
         self.ok('rotor hub yaw rate = Nr x 41.5 rad/s', abs(hr - want) < 0.01 * want, '%.1f deg/s, sim Nr %.2f %%' % (hr, v['sim.nr']))
         tr = ig.part_rates.get(PART['tr_hub'], {}).get('yaw', 0.0)
-        self.ok('fenestron yaw rate = hub rate x 8.95', abs(tr - hr * TR_GEAR) < 0.01 * tr + 1e-6, '%.0f deg/s' % tr)
+        self.ok('fenestron yaw rate = hub rate x %g' % TR_GEAR, abs(tr - hr * TR_GEAR) < 0.01 * tr + 1e-6, '%.0f deg/s' % tr)
 
         # extrapolation: position change over 1 s = mean rate x timestamp difference
         self.cmd('sim reset cruise', 0.5)

@@ -97,6 +97,8 @@ typedef struct {
     azos_u16 ias_n, alt_n, vs_n, hdg_n;    /**< Disagreement persistence counters. */
     azos_u16 ias_ok_n, alt_ok_n, vs_ok_n, hdg_ok_n; /**< Agreement persistence counters. */
     azos_bool ias_unrel, alt_unrel, vs_unrel, hdg_dis; /**< Declarations. */
+    azos_f32 mag_var;               /**< Magnetic variation of the last valid GNSS fix, rad east. */
+    azos_bool mag_var_ok;           /**< A magnetic variation has been received. */
     azos_u16 tat_n[HAL_LANES];      /**< Air temperature probe miscompare persistence. */
     azos_u8 tat_bad;                /**< Lanes whose air temperature probe is excluded. */
     azos_f32 tat;                   /**< Voted air temperature probe reading, deg C. */

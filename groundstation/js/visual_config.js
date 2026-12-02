@@ -18,7 +18,7 @@ export const AIRCRAFT = {
   TR_Y: 1.0, // m, -Z_TR
   TR_RADIUS: 0.5, // m, duct radius (1.0 m fan)
   TR_BLADES: 10, // fenestron blades
-  TR_RATIO: 9.07, // fenestron speed / main rotor speed
+  TR_RATIO: 9.07, // fenestron speed / main rotor speed: = IG_TR_GEAR_RATIO (params/sim_ig.ini, check_rules.py)
   SKID_Y: -1.6, // m, skid contact points below the CG, -SKID_Z
   SKID_FRONT_X: 1.4, // m, contact points ahead of the CG
   SKID_REAR_X: -1.6, // m, behind the CG

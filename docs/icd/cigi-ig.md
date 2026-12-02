@@ -104,7 +104,7 @@ Start of Frame arrived within the last 1.0 s.
    angle rates (deg/s).
 2. **Main rotor hub** (Part 1, Apply to Articulated Part 1): Yaw Rate = rotor speed (deg/s,
    positive in the direction of rotation). 2378 deg/s at 100 %.
-3. **Fenestron** (Part 11): Yaw Rate = 8.95 x rotor speed.
+3. **Fenestron** (Part 11): Yaw Rate = 9.07 x rotor speed (`IG_TR_GEAR_RATIO`).
 
 The IG turns the rotors with these rates and resets the azimuth from the part's Yaw at each
 host frame, so the rotor shows its true speed without depending on the 60 Hz sampling.
@@ -137,7 +137,7 @@ Blade angles at azimuth psi_k = hub azimuth + k x 90 deg:
 - flap = coning + s x (beta_f x cos(psi_k) - beta_r x sin(psi_k)), with beta_f/beta_r the
   model's disc tilt forward/right, coning = 2.5 deg x thrust/weight - 1.5 deg x (1 - s) (droop
   of a stopped rotor), s = (Nr/100 %)^2 limited to 1 (a stopped rotor rests on its droop stops);
-- lead-lag = -1.2 deg x power/450 kW.
+- lead-lag = -1.2 deg x power/432 kW (`HELI_P_MCP`).
 
 Swashplate: the plane through the three servo attachment points (forward servo 0.25 m ahead of
 the mast, left and right servos 0.125 m behind it and 0.2165 m to each side).

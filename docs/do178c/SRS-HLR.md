@@ -1341,7 +1341,7 @@ rotor (one servo).
 
 - **Requirement:** The FCS shall keep its commands within fixed attitude, rate, acceleration and
   speed limits, limit the descent rate by height above ground, and limit the collective when
-  the engine torque margin is below 15 % or, outside autorotation, the rotor speed is below 95 %.
+  the engine torque margin is below 15 % or, outside autorotation, the rotor speed is below 98 %.
 - **Rationale:** The pilot or an upper mode cannot command the aircraft outside its envelope,
   overtorque the engines or droop the rotor.
 - **Allocation:** P0
@@ -1421,7 +1421,8 @@ rotor (one servo).
   the rotor still drooped and the aircraft still climbing, the collective ran down to flat pitch
   in a few frames. At 30 deg C and 2000 m the aircraft sank 46 m; at 35 deg C and 2500 m it
   sank 74 m and the rotor stayed at 90..95 % for 35 s while the height hold climbed back at the
-  TOT limit (control-law design, section 5.8).
+  power limit (control-law design, section 5.8; figures with the limits before the
+  type-certificate data of assumed-data.md section 5).
 - **Allocation:** P0 (control-law implementation of each lane)
 - **DAL:** A
 
@@ -1430,18 +1431,18 @@ rotor (one servo).
 - **Requirement:** After the lever is pulled through the collective soft stop and back to the
   hold detent, the aircraft shall descend no more than 5 m below the height at which the lever
   reached the detent, and rotor speed shall be within 97..103 % no later than 5 s after the
-  lever reached the detent and stay within it where the power available allows a hover at
-  100 % rotor speed, and otherwise be above 95 % no later than 10 s after and stay above it.
-- **Rationale:** 97 % is the onset of the low-rotor shaker (HLR-FCS-194) and 95 % the ROTOR LOW
-  warning, so in the band the pilot gets no rotor-speed cue. 5 s: the rotor holds
-  0.5 x 2000 kg m^2 x (41.5 rad/s)^2 = 1.72 MJ at 100 %; from 90 % (shaker at full level) to 97 %
-  it needs 0.23 MJ. At 30 deg C and 2000 m the hover takes 67 % torque on each engine and the
-  TOT limit allows 80..86 %, so the engines have 120..170 kW to spare and deliver that energy in
-  1.3..1.9 s. The governor's integral time (0.75 s, HLR-FCS-053) and the height-hold capture
-  add to that; the worst measured case is 3.0 s. 5 m
-  covers the vertical-speed transient after the detent (0.7 m measured at 30 deg C and 2000 m,
-  3.3 m at 35 deg C and 2500 m, where the hover itself is at the TOT limit with the rotor at
-  96.5..97.5 %).
+  lever reached the detent and stay within it, where the power available allows a hover at
+  100 % rotor speed. Where it does not, the rotor-droop limit of HLR-FCS-040 gives height away
+  to hold the rotor speed.
+- **Rationale:** 97 % is the onset of the low-rotor shaker (HLR-FCS-194) and the ROTOR LOW
+  warning (the power-on minimum of the type certificate), so in the band the pilot gets no
+  rotor-speed cue. 5 s: the rotor holds 0.5 x 2000 kg m^2 x (41.5 rad/s)^2 = 1.72 MJ at 100 %;
+  from 90 % (shaker at full level) to 97 % it needs 0.23 MJ. At 30 deg C and 2000 m the hover
+  takes 73 % torque on each engine against the 78 % take-off limit, and the rotor-droop limit
+  at 98 % stops the collective before the rotor reaches 97 %: the rotor stays in the band
+  (with the limit at 95 % it took 5.9 s). 5 m covers the vertical-speed transient after the
+  detent. Above the hover ceiling (35 deg C or more at 2500 m and 2700 kg, N1-limited) no
+  rotor-speed band can be held with height: the requirement leaves that case to HLR-FCS-040.
 - **Allocation:** P0 (heave law and protections), P1 (rotor-speed governor)
 - **DAL:** A
 
@@ -1465,7 +1466,7 @@ rotor (one servo).
   with the starter, add ignition and fuel at N1 12 %, accelerate it after light-off, and change
   to IDLE at N1 66 %. It shall abort the start when the switch returns to OFF, when the starter
   does not reach N1 12 % in 15 s, when no light-off is seen within 10 s of fuel on (no
-  light-off), when TOT exceeds 850 deg C (hot start), when N1 rises by less than 1 % in 10 s
+  light-off), when TOT exceeds 819 deg C (hot start), when N1 rises by less than 1 % in 10 s
   before idle (hung start), or when the start lasts more than 45 s; after an abort with fuel
   injected it shall motor the engine with the starter and no fuel for 10 s before waiting in
   ABORT for the switch to OFF.
@@ -1499,12 +1500,14 @@ rotor (one servo).
 ### HLR-FCS-054 Engine limits
 
 - **Requirement:** P1 shall limit fuel so that N1, TOT and torque stay within their limits (both
-  engines operating: 102 %, 850 deg C, 100 %; one engine inoperative: 105 %, 900 deg C, 130 %),
+  engines operating: 100 %, 897 deg C, 78 %; one engine inoperative: 105 %, 1024 deg C, 128 %),
   without the limiting reducing the rotor speed governing while a limit is not approached, and
   shall report the smallest torque margin and any exceedance.
 - **Rationale:** Engine limits are protected automatically, and P0 uses the margin for the
-  collective limit. On a hot or high day TOT runs close to its limit in normal flight: the
-  governor must still hold the rotor speed there.
+  collective limit. The limits are the installed take-off (AEO) and 30 s OEI limits of the EC135
+  T2+ type certificate (UK.TC.R.00064 Issue 03, III.5.3.1; torque 100 % = 432 kW); time-limited
+  ratings are not implemented (assumed-data.md section 4). On a hot or high day the engines run
+  close to a limit in normal flight: the governor must still hold the rotor speed there.
 - **Allocation:** P1
 - **DAL:** A
 
@@ -1813,7 +1816,7 @@ fault code (`FLT_ENG_OIL_PRESS` = 150 to `FLT_FUEL_SENS_RANGE` = 183 in `fcs_typ
 
 ### HLR-FCS-151 Engine oil monitoring
 
-- **Requirement:** P1 shall detect, per engine, an oil pressure below 1.2 bar for 2 s while the
+- **Requirement:** P1 shall detect, per engine, an oil pressure below 1.3 bar for 2 s while the
   engine runs (IDLE, FLY or OEI) with N1 at or above 60 %, and an oil temperature above
   115 deg C for 2 s; P2 shall raise ENG n OIL PRESS (warning) and ENG n OIL TEMP (caution).
 - **Rationale:** An engine run without oil pressure seizes within about a minute: the crew must
@@ -2374,8 +2377,9 @@ described in `docs/design/noise-models.md`.
 ### HLR-FCS-111 Magnetic heading
 
 - **Requirement:** Each lane shall compute a true heading from the voted magnetometer, tilt
-  compensated with the voted roll and pitch and corrected for the magnetic declination, while
-  bank and pitch are below 40 deg.
+  compensated with the voted roll and pitch and corrected by the magnetic variation of the last
+  valid voted GNSS fix (ARINC 429 label 147), while bank and pitch are below 40 deg; without a
+  variation received there shall be no magnetic heading.
 - **Rationale:** An independent heading source to monitor the AHRS heading.
 - **Allocation:** P0
 - **DAL:** A

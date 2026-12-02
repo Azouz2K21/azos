@@ -12,6 +12,9 @@
 #include <dirent.h>
 
 #include "commands.h"
+#include "fcs_engine_params.h"
+#include "fcs_envelope_params.h"
+#include "fcs_guid_params.h"
 #include "fcs_internal.h"
 #include "scenario.h"
 #include "ut.h"
@@ -23,6 +26,7 @@
 static world_t W;
 
 void suite_act_scenarios(void); /* test_act_scenarios.c */
+void suite_bit_scenarios(void); /* test_bit_scenarios.c */
 static uint32_t g_rep_seen;
 
 void suite_missions(void); /* test_missions.c */
@@ -283,6 +287,53 @@ static void s_takeoff_and_hover(void)
     UT_EQ(engaged_count(), 3);
     UT_EQ(tlm(0)->fcs.phase, PH_HOVER);
     UT_EQ(tlm(0)->fcs.law, LAW_NORMAL);
+}
+
+/* AUTO T/O from the ground with the rotor running and the lever in its detent: climb at 1.5 m/s
+ * to AUTO_TO_HEIGHT (10 m, radar height) and hold it; AUTO LAND: descend at 1 m/s above 5 m and
+ * 0.5 m/s below, to touchdown. Rates are those reached once the vertical-speed loop has settled.
+ * @verifies HLR-FCS-038 */
+static void s_auto_takeoff_landing(void)
+{
+    const fcs_nav_t *nav = &W.lane[0].fcs.p0.nav;
+    double up_max = 0.0, hi = 0.0, lo = 0.0;
+    int n_hi = 0, n_lo = 0, k;
+    boot(HELI_RESET_GROUND);
+    start_engines();
+    W.ck.coll = FCS_LEVER_DETENT_POS;
+    run(1.0);
+    world_button(&W, HAL_BTN_AUTO_TO);
+    for (k = 0; k < 300; k++) {
+        run(0.1);
+        if (nav->agl > 4.0 && nav->agl < 9.5 && (W.lane[0].fcs.p0.ap & AP_AUTO_TO) != 0u) {
+            up_max = fmax(up_max, -W.heli.vel_ned[2]);
+        }
+    }
+    printf("    AUTO T/O: climb rate %.2f m/s, radar height %.1f m after 30 s\n", up_max, (double)nav->agl);
+    UT_NEAR(up_max, GUI_AUTO_TO_RATE, 0.2);
+    UT_NEAR(nav->agl, GUI_AUTO_TO_HEIGHT, 1.5);
+    UT_ASSERT(fabs(W.heli.vel_ned[2]) < 0.3);
+    UT_EQ(W.lane[0].fcs.p0.ap & AP_AUTO_TO, 0u);
+    world_button(&W, HAL_BTN_AUTO_LAND);
+    for (k = 0; k < 600 && !W.heli.wow; k++) {
+        run(0.1);
+        if (nav->agl > 6.0 && nav->agl < 8.0) {
+            hi += W.heli.vel_ned[2];
+            n_hi++;
+        } else if (nav->agl > 1.0 && nav->agl < 3.5) {
+            lo += W.heli.vel_ned[2];
+            n_lo++;
+        }
+    }
+    hi /= (n_hi > 0) ? n_hi : 1;
+    lo /= (n_lo > 0) ? n_lo : 1;
+    printf("    AUTO LAND: descent %.2f m/s above 5 m, %.2f m/s below\n", hi, lo);
+    UT_ASSERT(n_hi > 0 && n_lo > 0);
+    UT_NEAR(hi, GUI_AUTOLAND_SINK, 0.2);
+    UT_NEAR(lo, GUI_AUTOLAND_SINK_LOW, 0.15);
+    run(3.0);
+    UT_ASSERT(W.heli.wow);
+    UT_ASSERT(!W.heli.crashed);
 }
 
 /* ---- Handling ------------------------------------------------------------------------------------ */
@@ -1155,7 +1206,7 @@ static void s_timed_and_random_failures(void)
 /** Hot and high: less dense air, so more power for the same hover, and less power available. */
 static void s_hot_and_high(void)
 {
-    double p_sl, tot_sl, p_hh, tot_hh, da;
+    double p_sl, tot_sl, p_hh, tot_hh, da, h0;
     init_world();
     UT_ASSERT(sim_command(&W, "start air height=30"));
     UT_ASSERT(released());
@@ -1174,20 +1225,25 @@ static void s_hot_and_high(void)
            p_sl / 1000.0, p_hh / 1000.0, da, tot_sl, tot_hh);
     UT_ASSERT(da > 2800.0 && da < 3100.0);
     UT_ASSERT(p_hh > 1.04 * p_sl);
-    UT_ASSERT(tot_hh > tot_sl + 50.0 && tot_hh < 850.0);
+    UT_ASSERT(tot_hh > tot_sl + 50.0 && tot_hh < FCS_ENG_AEO_TOT_MAX);
     UT_ASSERT(fabs(alt() - 30.0) < 3.0);
     UT_ASSERT(!W.heli.crashed);
-    UT_ASSERT(heli_nr(&W.heli) > 98.5 && heli_nr(&W.heli) < 101.5); /* still governed close to the TOT limit */
+    UT_ASSERT(heli_nr(&W.heli) > 98.5 && heli_nr(&W.heli) < 101.5); /* still governed close to the N1 limit */
     /* altitudes are now above sea level */
     UT_NEAR(tlm(0)->fcs.nav.alt, 2030.0, 5.0);
-    /* 2500 m on a 40 deg C day: the TOT limit leaves too little power to hover out of ground effect */
+    /* 2500 m on a 40 deg C day: the N1 limit (take-off rating, type certificate) leaves too little
+       power to hover out of ground effect; the engines reach it below the TOT limit */
     UT_ASSERT(sim_command(&W, "env elev 2500"));
     UT_ASSERT(sim_command(&W, "env temp 40"));
     UT_ASSERT(sim_command(&W, "start air height=60"));
     UT_ASSERT(released());
+    run(2.0);
+    h0 = alt();
     run(4.0);
-    UT_ASSERT(W.heli.vel_ned[2] > 1.0);                           /* sinking */
-    UT_ASSERT(W.heli.eng[0].tot > 835.0 && W.heli.eng[0].n1 < 102.0); /* TOT, not N1, limits */
+    printf("    40 deg C at 2500 m: %.1f m lost in 4 s, N1 %.1f %%, TOT %.0f deg C\n", h0 - alt(),
+           W.heli.eng[0].n1, W.heli.eng[0].tot);
+    UT_ASSERT(h0 - alt() > 2.0); /* sinking (the rotor-speed protection gives height away) */
+    UT_ASSERT(W.heli.eng[0].n1 > FCS_ENG_AEO_N1_MAX - 0.5 && W.heli.eng[0].tot < FCS_ENG_AEO_TOT_MAX);
     UT_ASSERT(sim_command(&W, "env reset"));
     UT_NEAR(W.env.oat, 15.0, 1e-9);
 }
@@ -1486,6 +1542,7 @@ int main(int argc, char **argv)
         { "engine start to governed rotor speed", s_engine_start },
         { "rotor governing: run-up without overtorque, hover band", s_rotor_governing },
         { "take-off and hover hold", s_takeoff_and_hover },
+        { "automatic take-off and landing: climb and descent rates", s_auto_takeoff_landing },
         { "hover position and height hold in wind", s_hover_hold_in_wind },
         { "translational-rate command and stop", s_translational_rate },
         { "cruise speed hold, turn and heading hold", s_cruise_speed_and_heading },
@@ -1528,6 +1585,7 @@ int main(int argc, char **argv)
     suite_drivetrain_scenarios();
     suite_cue_scenarios();
     suite_act_scenarios();
+    suite_bit_scenarios();
     suite_noise_scenarios(); /* test_noise_scn.c */
     suite_missions();
     suite_obstacle_missions();

@@ -34,10 +34,11 @@
 /**
  * Lowest engine oil pressure while running, bar.
  *
- * Class figure (minimum oil pressure of the order of 1 to 1.5 bar; the engine gives 2.9 bar at
- * flight idle). Source: design. Status: imported.
+ * Arrius 2B2 minimum oil pressure in flight, 130 kPa with N1 at or above 60 %; the model engine
+ * gives 2.9 bar at flight idle. Source: datasheet: EASA TCDS E.029 Arrius 2 series, Issue 09 (15
+ * March 2019), page 9, IV.3.2.
  */
-#define FCS_DRV_ENG_OIL_P_MIN 1.2f
+#define FCS_DRV_ENG_OIL_P_MIN 1.3f
 
 /**
  * Persistence of the engine oil pressure monitor, ms.

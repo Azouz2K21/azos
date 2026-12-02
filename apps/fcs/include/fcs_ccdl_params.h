@@ -27,7 +27,7 @@
  *
  * A receiver rejects any other version. ICD. Source: icd. Status: imported.
  */
-#define FCS_CCDL_VERSION 2u
+#define FCS_CCDL_VERSION 3u
 
 /**
  * Message type in byte 1: lane sensor message (channel 0), ASCII 'S'.
@@ -80,14 +80,14 @@
 
 /**
  * Payload of the sensor message: validity (2), IMU (31), AHRS (12), air data (32), radar altimeter
- * (4), GNSS (24), inceptors (16), rotor (4), engines (32), magnetometer (12), servo positions (16),
+ * (4), GNSS (28), inceptors (16), rotor (4), engines (32), magnetometer (12), servo positions (16),
  * hydraulics (8), bus voltage (4), selections (20), buttons (4), discretes (7), route upload (8)
  * bytes, bytes.
  *
  * Sum of the fields of ccdl_sensor_msg_t as serialised by fcs_ccdl.c. Source: icd:
  * ccdl_sensor_msg_t (fcs_types.h), serialised by fcs_ccdl.c. Status: imported.
  */
-#define FCS_CCDL_SENS_PAYLOAD 236u
+#define FCS_CCDL_SENS_PAYLOAD 240u
 
 /**
  * Whole sensor message, bytes.

@@ -569,6 +569,7 @@ static bool cmd_geo(world_t *w, char **tok, int n)
         w->geo_lon = lon;
         w->geo_elev = elev;
         snprintf(w->geo_name, sizeof(w->geo_name), "%s", name);
+        world_mag_update(w);
         w->env.elev = clampd(elev, GEO_ENV_ELEV_MIN_M, GEO_ENV_ELEV_MAX_M);
         if (w->env.elev != elev) {
             world_event(w, "WARN", "Field elevation for the atmosphere limited to %.0f m", w->env.elev);

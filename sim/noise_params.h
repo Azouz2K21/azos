@@ -1548,30 +1548,6 @@
 /* ---- Magnetometer and Earth field ------------------------------------------------------------ */
 
 /**
- * Declination, rad (east positive), WMM2025 at the origin.
- *
- * WMM2025 near 52 N 5 E, the start location before pull request #55; the default origin is now KSEA
- * (see assumed-data.md). Source: assumed. Status: assumed.
- */
-#define NZP_MAG_DECL (2.6 * NZP_D2R)
-
-/**
- * Inclination, rad (down positive), WMM2025 at the origin.
- *
- * WMM2025 near 52 N 5 E, the start location before pull request #55; the default origin is now KSEA
- * (see assumed-data.md). Source: assumed. Status: assumed.
- */
-#define NZP_MAG_INCL (67.6 * NZP_D2R)
-
-/**
- * Total intensity, nT, WMM2025 at the origin.
- *
- * WMM2025 near 52 N 5 E, the start location before pull request #55; the default origin is now KSEA
- * (see assumed-data.md). Source: assumed. Status: assumed.
- */
-#define NZP_MAG_F 49500.0
-
-/**
  * Residual hard iron after compensation, 1 sigma per axis, nT.
  *
  * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:

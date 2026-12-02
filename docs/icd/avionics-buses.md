@@ -30,7 +30,7 @@ flowchart LR
   AHRS["AHRS-1"] -- "A429 HS 100 kbit/s<br/>324 325 314" --> HAL
   ADC["Air data computer-1<br/>+ air data module"] -- "A429 HS<br/>203 206 212 242 246 211 263 264" --> HAL
   RA["Radar altimeter-1"] -- "A429 LS 12.5 kbit/s<br/>164" --> HAL
-  GNSS["GNSS-1"] -- "A429 HS<br/>110 111 120 121 076 166 174 165 125" --> HAL
+  GNSS["GNSS-1"] -- "A429 HS<br/>110 111 120 121 076 166 174 165 147 125" --> HAL
   HAL -- "A429 HS 350, two pages<br/>(maintenance word)" --> MR["Maintenance recorder"]
   HAL -. "wrap-around receiver 4" .-> HAL
   subgraph CANA["CAN-A 1 Mbit/s, ARINC 825, E2E: actuator bus"]
@@ -68,7 +68,7 @@ pass-through of raw sensor, MCE, engine-monitoring, drive-train, fuel and route 
 | Computed air data | A429 ADC | 203 206 212 | `air_read` |
 | Raw air data: total and static pressure, TAT, probe heater currents | A429 ADC | 242 246 211 263 264 | `air_read` (`p_total`, `p_static`, `tat`, `pitot_heat_a`, `tat_heat_a`) |
 | Radio height | A429 RA | 164 | `radalt_read` |
-| GNSS fix | A429 GNSS | 110 111 120 121 076 166 174 165 | `gnss_read` |
+| GNSS fix and magnetic variation | A429 GNSS | 110 111 120 121 076 166 174 165 147 | `gnss_read` (`mag_var`) |
 | Rates, accelerations, IMU temperature, status bits, self-test | SPI CS0 | ADIS burst | `imu_read` (`temp`, `status`, `self_test`) |
 | Inceptors, hydraulics | SPI CS1 | ADS frame | `inceptors_read`, `act_fb_read` (`hyd`) |
 | Magnetic field | SPI CS2 | MAG frame | `mag_read` |
@@ -96,16 +96,16 @@ stays at 70 % (`BP_CB_LOAD_PCT`).
 | A429 AHRS | ARINC 429 HS | 100 kbit/s | receiver 0 | 9.0 % | 9.0 % |
 | A429 ADC | ARINC 429 HS | 100 kbit/s | receiver 1 | 9.7 % | 9.7 % |
 | A429 RA | ARINC 429 LS | 12.5 kbit/s | receiver 2 | 14.4 % | 14.4 % |
-| A429 GNSS | ARINC 429 HS | 100 kbit/s | receiver 3 | 2.9 % | 2.9 % |
+| A429 GNSS | ARINC 429 HS | 100 kbit/s | receiver 3 | 3.3 % | 3.3-3.6 % (10 or 11 fixes in a 1 s window) |
 | A429 FCC out | ARINC 429 HS | 100 kbit/s | transmitter, looped to receiver 4 | 0.7 % | 0.7 % |
-| CAN-A | CAN 2.0B, 29-bit IDs | 1 Mbit/s | actuator bus | 26.9 % | about 22 % |
+| CAN-A | CAN 2.0B, 29-bit IDs | 1 Mbit/s | actuator bus | 26.9 % | about 24 % |
 | CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 46.8 % | about 41 % |
-| CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 14.0 % | about 6 % |
+| CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 14.1 % | about 7 % |
 | SPI | 4-wire, CS0 IMU, CS1 ADC, CS2 MAG | 2 / 8 / 1 MHz | lane board | 3.1 % (bus time) | n/a |
 | I2C | 2-wire, fast mode | 400 kHz | lane board | 2.8 % periodic (see note) | n/a |
 
 An ARINC 429 word occupies 36 bit times: 32 bits plus a 4-bit gap. The CCDL figure is the two
-messages of each minor frame, 248 and 172 bytes, as frames of 512 and 360 bytes with every
+messages of each minor frame, 252 and 172 bytes, as frames of 520 and 360 bytes with every
 byte escaped. SPI: 88 us (IMU) and 30 us (ADC) every 6.25 ms and 120 us (MAG) every 10 ms.
 I2C, periodic: power rail (three register reads) every 100 ms, board temperature every 1 s and
 one 1 KiB NVM page check (16 chunks of 64 bytes) every 1 s, about 11.4 kbit/s. Note: an NVM
@@ -192,6 +192,7 @@ to the value being in the FCC receive buffer. The data age when the FCS reads it
 | 166 | GNSS | N-S velocity, + north | BNR | 15 | 0.125 kt | ±4096 kt | yes | 100 ms | `hal_gnss_t.vel_n` | 10 ms |
 | 174 | GNSS | E-W velocity, + east | BNR | 15 | 0.125 kt | ±4096 kt | yes | 100 ms | `hal_gnss_t.vel_e` | 10 ms |
 | 165 | GNSS | Vertical velocity, + up | BNR | 15 | 1 ft/min | ±32768 ft/min | yes | 100 ms | `hal_gnss_t.vel_d` | 10 ms |
+| 147 | GNSS | Magnetic variation, + east (WMM2025 at the position) | BNR | 15 | 0.005493 deg | ±180 deg | yes | 100 ms | `hal_gnss_t.mag_var` (rad) | 10 ms |
 | 125 | GNSS | UTC hh mm.m | BCD | 5 digits | 0.1 min | 0-23:59.9 | yes | 1 s | monitor only | 10 ms |
 | 350 | FCC out | Maintenance word, paged (below) | DIS | 19 | n/a | n/a | yes | 50 ms (each page 100 ms) | maintenance recorder; wrap-around to receiver 4 | 1 ms |
 
@@ -487,7 +488,7 @@ Rejected frames:
 
 The CRC-32 check value is `0xCBF43926`.
 
-### Application messages, layout version 2 (HLR-FCS-210)
+### Application messages, layout version 3 (HLR-FCS-210)
 
 Serialised byte by byte by `fcs_ccdl_sens_encode` and `fcs_ccdl_cmd_encode`
 (`apps/fcs/src/fcs_ccdl.c`, serialiser `fcs_ser.c`): integers little-endian, floats as their
@@ -496,14 +497,14 @@ constants are in `apps/fcs/include/fcs_ccdl_params.h`.
 
 | Offset | Bytes | Header field (both messages) |
 |---|---|---|
-| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 2 |
+| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 3 |
 | 1 | 1 | Type: `'S'` (0x53) sensors, `'C'` (0x43) commands |
 | 2 | 1 | Sending lane (0 A, 1 B, 2 C) |
 | 3 | 1 | Sender's lane state |
 | 4 | 4 | Sequence number, u32, +1 every message |
 | n − 4 | 4 | CRC-32 (`azos_crc32`, from 0) of bytes 0 .. n − 5 |
 
-**Channel 0, sensor message** (`ccdl_sensor_msg_t`, 248 bytes, every minor frame):
+**Channel 0, sensor message** (`ccdl_sensor_msg_t`, 252 bytes, every minor frame):
 
 | Offset | Bytes | Fields |
 |---|---|---|
@@ -513,18 +514,18 @@ constants are in `apps/fcs/include/fcs_ccdl_params.h`.
 | 41 | 12 | AHRS phi, theta, psi (rad) |
 | 53 | 32 | air: ias, baro_alt, baro_rate, p_total, p_static, tat, pitot_heat_a, tat_heat_a |
 | 85 | 4 | radio height (m) |
-| 89 | 24 | GNSS pos_n, pos_e, alt, vel_n, vel_e, vel_d |
-| 113 | 16 | inceptors lon, lat, coll, ped |
-| 129 | 4 | rotor speed (%) |
-| 133 | 32 | engines 1, 2: N1, TOT, torque, oil pressure |
-| 165 | 12 | magnetic field bx, by, bz (nT) |
-| 177 | 24 | actuator positions (4), hydraulic pressures (2) |
-| 201 | 4 | bus voltage |
-| 205 | 20 | selections (5) |
-| 225 | 4 | buttons (u32) |
-| 229 | 7 | WOW, engine switches 1, 2, MAINT, DIRECT, raw-data valid, route validation result (u8 each) |
-| 236 | 8 | route upload number, route CRC (u32) |
-| 244 | 4 | CRC-32 |
+| 89 | 28 | GNSS pos_n, pos_e, alt, vel_n, vel_e, vel_d, magnetic variation (rad) |
+| 117 | 16 | inceptors lon, lat, coll, ped |
+| 133 | 4 | rotor speed (%) |
+| 137 | 32 | engines 1, 2: N1, TOT, torque, oil pressure |
+| 169 | 12 | magnetic field bx, by, bz (nT) |
+| 181 | 24 | actuator positions (4), hydraulic pressures (2) |
+| 205 | 4 | bus voltage |
+| 209 | 20 | selections (5) |
+| 229 | 4 | buttons (u32) |
+| 233 | 7 | WOW, engine switches 1, 2, MAINT, DIRECT, raw-data valid, route validation result (u8 each) |
+| 240 | 8 | route upload number, route CRC (u32) |
+| 248 | 4 | CRC-32 |
 
 **Channel 1, command message** (`ccdl_cmd_msg_t`, 172 bytes, every minor frame):
 
@@ -547,7 +548,7 @@ constants are in `apps/fcs/include/fcs_ccdl_params.h`.
 
 | Channel | Message | Information | Wire bytes, no escapes / every byte escaped | Interval | Age |
 |---|---|---|---|---|---|
-| 0 | sensors | 248 bytes | 257 / 512 | 6.25 ms (every minor frame) | ≤ 1.25 ms (two ticks) |
+| 0 | sensors | 252 bytes | 261 / 520 | 6.25 ms (every minor frame) | ≤ 1.25 ms (two ticks) |
 | 1 | commands | 172 bytes | 181 / 360 | 6.25 ms | ≤ 1.25 ms |
 
 ### Receive checks (HLR-FCS-211)

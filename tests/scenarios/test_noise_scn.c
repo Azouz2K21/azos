@@ -423,7 +423,10 @@ static void n_detect_imu(void)
     static const char *const st[] = { "fault imu_hw A status", NULL };
     static const char *const se[] = { "fault imu_hw B selftest", NULL };
     static const char *const ot[] = { "fault imu_hw C overtemp", NULL };
+    /* 900 deg/s is beyond the 16-bit gyro word (+/-819 deg/s): the burst reports saturation */
+    static const char *const ws[] = { "fault imu A bias 900", NULL };
     ns_detect_case("IMU status word (BIT fail)", "cruise", st, 0, FLT_IMU_STATUS, 0u, 1.0, true);
+    ns_detect_case("IMU rate beyond the SPI word range", "cruise", ws, 0, FLT_IMU_STATUS, 0u, 1.0, true);
     ns_detect_case("IMU self-test failed", "cruise", se, 1, FLT_IMU_SELFTEST, 1u, 1.0, true);
     ns_detect_case("IMU over-temperature (0.5 C/s)", "cruise", ot, 2, FLT_IMU_TEMP, 2u, 150.0, true);
 }

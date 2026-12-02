@@ -12,6 +12,8 @@
 #ifndef SIM_IG_PARAMS_H
 #define SIM_IG_PARAMS_H
 
+#include "heli_params.h"
+
 /* ---- Units and mathematics ------------------------------------------------------------------- */
 
 /**
@@ -696,11 +698,15 @@
 #define IG_OMEGA_NOMINAL_RAD_S 41.5
 
 /**
- * Fenestron to main rotor speed.
+ * Fenestron to main rotor speed: the one value of the simulator, the ground station
+ * (visual_config.js TR_RATIO), the Unreal IG (AzosIG.h TrGearRatio) and the mock IG
+ * (tools/mock_cigi_ig.py TR_GEAR); tools/check_rules.py --check keeps them equal.
  *
- * about 3,530 / 395 rpm. Source: analysis: about 3,530 / 395 rpm. Status: assumed.
+ * About 3 584 rpm of the Fenestron over 395 rpm of the main rotor in the EC135 class. Neither speed
+ * is in the type-certificate data sheet, so the value stays assumed; it was 8.95 here and 9.07 in
+ * the ground station. Source: assumed. Status: assumed.
  */
-#define IG_TR_GEAR_RATIO 8.95
+#define IG_TR_GEAR_RATIO 9.07
 
 /**
  * Rotor component "turning" above this rotor speed, %.
@@ -749,11 +755,11 @@
 #define IG_LAG_AT_MCP_DEG 1.2
 
 /**
- * Maximum continuous power.
+ * Maximum continuous power of one engine, the scale of the blade lead-lag animation, W.
  *
- * heli.c P_MCP. Source: assumed. Status: assumed.
+ * Valid range HELI_P_MCP .. HELI_P_MCP W. Source: analysis: equal to HELI_P_MCP by construction.
  */
-#define IG_MCP_W 450000.0
+#define IG_MCP_W HELI_P_MCP
 
 /**
  * Mass of the model, kg.

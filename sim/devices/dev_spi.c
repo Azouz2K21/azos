@@ -24,6 +24,16 @@ static int16_t q16(double v, double lsb)
     return (int16_t)c;
 }
 
+/** q16, and whether the value was beyond the word's range (the word then saturates). */
+static int16_t q16_sat(double v, double lsb, bool *sat)
+{
+    double c = floor(v / lsb + DP_HALF);
+    if ((c > (double)BP_I16_MAX) || (c < (double)BP_I16_MIN)) {
+        *sat = true;
+    }
+    return q16(v, lsb);
+}
+
 /** DIAG_STAT bits 8-13 of the IMU's status word and self-test result. */
 static uint16_t imu_diag(const hal_imu_t *m)
 {
@@ -41,20 +51,24 @@ static uint16_t imu_diag(const hal_imu_t *m)
     return d;
 }
 
-/** IMU burst from the lane's IMU values. */
+/** IMU burst from the lane's IMU values. The sensing element's range (sim_noise.ini) exceeds what
+ *  the 16-bit words carry for the accelerometer (+/-10 g against +/-8.19 g): a value beyond a
+ *  word's range sets the gyro or accelerometer saturation bit, as the sensor's own range does. */
 static void imu_burst(world_t *w, dev_lane_t *d, uint8_t *rx)
 {
     const hal_sitl_io_t *io = &w->lane[d->lane].io;
     adis_burst_t b;
     double g = (double)BP_ADIS_GYRO_LSB_DPS / DP_R2D;
     double a = (double)BP_ADIS_ACCL_LSB_G * DP_G;
-    b.diag = (uint16_t)((io->imu_ok ? 0u : BP_ADIS_DIAG_SENSOR) | imu_diag(&io->imu));
-    b.gyro[DP_ADIS_X] = q16((double)io->imu.p, g);
-    b.gyro[DP_ADIS_Y] = q16((double)io->imu.q, g);
-    b.gyro[DP_ADIS_Z] = q16((double)io->imu.r, g);
-    b.accl[DP_ADIS_X] = q16((double)io->imu.ax, a);
-    b.accl[DP_ADIS_Y] = q16((double)io->imu.ay, a);
-    b.accl[DP_ADIS_Z] = q16((double)io->imu.az, a);
+    bool gsat = false, asat = false;
+    b.gyro[DP_ADIS_X] = q16_sat((double)io->imu.p, g, &gsat);
+    b.gyro[DP_ADIS_Y] = q16_sat((double)io->imu.q, g, &gsat);
+    b.gyro[DP_ADIS_Z] = q16_sat((double)io->imu.r, g, &gsat);
+    b.accl[DP_ADIS_X] = q16_sat((double)io->imu.ax, a, &asat);
+    b.accl[DP_ADIS_Y] = q16_sat((double)io->imu.ay, a, &asat);
+    b.accl[DP_ADIS_Z] = q16_sat((double)io->imu.az, a, &asat);
+    b.diag = (uint16_t)((io->imu_ok ? 0u : BP_ADIS_DIAG_SENSOR) | imu_diag(&io->imu) |
+                        (gsat ? BP_ADIS_DIAG_GYRO_SAT : 0u) | (asat ? BP_ADIS_DIAG_ACCL_SAT : 0u));
     b.temp = q16((double)io->imu.temp, (double)BP_ADIS_TEMP_LSB_C);
     b.cntr = (uint16_t)(w->us / BP_ADIS_SAMPLE_US);
     adis_burst_encode(&b, rx);

@@ -67,6 +67,12 @@ error terms are listed in the order the model applies them.
 
 ### IMU: Safran Sensonor STIM300 (datasheet TS1524), 1.6 kHz
 
+The error model is that of the STIM300 sensing element; the lane board reads it through an
+ADIS1647x-style SPI burst ([avionics-buses.md](../icd/avionics-buses.md) section 5), whose 16-bit
+words carry ±819 deg/s and ±8.19 g. A value beyond a word sets the burst's saturation bit, as the
+sensor's own ±400 deg/s and ±10 g ranges do, so the usable accelerometer range is ±8.19 g
+([assumed-data.md](assumed-data.md) section 5, h).
+
 - **Gyro:**
   - ARW 0.15 deg/sqrt(h) (datasheet);
   - bias instability 0.3 deg/h (datasheet), a Gauss-Markov process with τ 300 s;
@@ -144,7 +150,12 @@ The FCC no longer receives airspeed and altitude. It receives the raw **static p
 
 ### Magnetometer (Honeywell HMR2300 class), 50 Hz
 
-- **Earth field:** from WMM2025 (public domain) at the simulator origin (52.0 N, 5.0 E, epoch 2026.9): 49 500 nT, inclination 67.6° and declination 2.6° E.
+- **Earth field:** the World Magnetic Model WMM2025 (NOAA/NCEI and BGS, public domain;
+  `sim/wmm.c`, coefficients in `params/sim_wmm.ini`) at the geo origin and the present date,
+  computed when the origin is set (`world_mag_update`): in late 2026 about 52 500 nT,
+  inclination 68.6° and declination 14.8° E at KSEA, and 49 500 nT, 67.2° and 2.8° E at
+  52 N 5 E. The GNSS receiver sends the declination as the magnetic variation (ARINC 429
+  label 147).
 - **Residual errors after compensation:**
   - hard iron 100 nT per axis;
   - soft iron 1 % per matrix term;
@@ -275,7 +286,7 @@ lane that restarts takes the voted values, so it re-engages without a miscompare
 | Airspeed | Measured minus (GNSS velocity − wind) along the heading differs by more than 10 m/s for 3 s (checked above 20 m/s; the wind is frozen while the difference exceeds 5 m/s) | `FLT_AIRSPEED_UNREL` (216) |
 | Pressure altitude | Pressure altitude − bias − GNSS altitude exceeds 60 m for 5 s | `FLT_BARO_ALT_UNREL` (217) |
 | Pressure vertical speed | Differs from the GNSS vertical speed by more than 3 m/s + 20 % of it for 5 s | `FLT_BARO_VS_UNREL` (218) |
-| Heading | Magnetic heading (tilt-compensated, 2.6° E declination) differs from the AHRS heading by more than 10° for 5 s (checked below 40° of bank and pitch) | `FLT_HDG_DISAGREE` (219) |
+| Heading | Magnetic heading (tilt-compensated, plus the GNSS magnetic variation) differs from the AHRS heading by more than 10° for 5 s (checked below 40° of bank and pitch) | `FLT_HDG_DISAGREE` (219) |
 
 Each declaration clears after 10 s of agreement.
 

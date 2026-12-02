@@ -62,10 +62,13 @@
 /**
  * TOT limit during a start: above it the start aborts (HOT), deg C.
  *
- * The AEO TOT limit. Valid range 0 .. 1000 deg C. Source: design: docs/design/control-law-design.md
- * section 6.2. Status: imported.
+ * The Arrius 2B2 starting limit without time limit; the 910 deg C allowed for 5 s covers the
+ * overshoot while the fuel is cut and the engine is motored. A normal start of the model peaks at
+ * 697 deg C at 15 deg C and 776 deg C at 40 deg C. Valid range 0 .. 1000 deg C. Source: datasheet:
+ * EASA TCDS E.029 Arrius 2 series, Issue 09 (15 March 2019), page 9, IV.2.1 (Arrius 2B2 starting:
+ * 819 deg C unlimited, 910 deg C for 5 s).
  */
-#define FCS_ENG_TOT_START_MAX 850.0f
+#define FCS_ENG_TOT_START_MAX 819.0f
 
 /**
  * Smallest N1 rise in a hung-start window (FCS_ENG_HUNG_FRAMES) of ACCEL, %.
@@ -333,52 +336,74 @@
 #define FCS_ENG_LIM_TOT_SCALE 0.1f
 
 /**
- * N1 limit, all engines operating, %.
+ * Scale of a torque error for the torque topping loop, 1/%.
  *
- * Valid range 0 .. 120 %. Source: design: docs/design/control-law-design.md section 6.4. Status:
- * imported.
+ * With FCS_ENG_K_LIM: 0.001 fuel per % of torque per frame. The torque loop acts in every strong
+ * climb since the all-engines limit is the type certificate's 78 % per engine (assumed-data.md). At
+ * 1 (0.004) it cut the fuel at the full deceleration rate on a 7 % overshoot and the torque fell to
+ * 31 %, a limit cycle with the rotor-droop protection (4 m/s climb at sea level after a hot and
+ * high flight, tactile cue scenario); at 0.25 the torque settles at the limit; at 0.1 the hot and
+ * high recovery overran. Valid range 0 .. 100 1/%. Source: design:
+ * docs/design/control-law-design.md section 6.4.
  */
-#define FCS_ENG_AEO_N1_MAX 102.0f
+#define FCS_ENG_LIM_TQ_SCALE 0.25f
 
 /**
- * TOT limit, all engines operating, deg C.
+ * N1 limit, all engines operating (take-off rating), %.
  *
- * Valid range 0 .. 1000 deg C. Source: design: docs/design/control-law-design.md section 6.4.
- * Status: imported.
+ * AEO take-off (5 min) gas generator limit 54 117 rpm (100 %); the time limit is the crew's. Valid
+ * range 0 .. 120 %. Source: datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026,
+ * validation of EASA.R.009), section 15 EC135 T2+, page 118, III.5.3.1 (AEO-TOP).
  */
-#define FCS_ENG_AEO_TOT_MAX 850.0f
+#define FCS_ENG_AEO_N1_MAX 100.0f
 
 /**
- * Torque limit, all engines operating, %.
+ * TOT limit, all engines operating (take-off rating), deg C.
  *
- * Valid range 0 .. 200 %. Source: design: docs/design/control-law-design.md section 6.4. Status:
- * imported.
+ * AEO take-off (5 min) TOT limit, the Arrius 2B2 take-off limit of E.029 IV.2.1. Valid range 0 ..
+ * 1000 deg C. Source: datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of
+ * EASA.R.009), section 15 EC135 T2+, page 118, III.5.3.1 (AEO-TOP).
  */
-#define FCS_ENG_AEO_TQ_MAX 100.0f
+#define FCS_ENG_AEO_TOT_MAX 897.0f
 
 /**
- * N1 limit, one engine inoperative, %.
+ * Torque limit of each engine, all engines operating (transmission take-off limit), %.
  *
- * Valid range 0 .. 120 %. Source: design: docs/design/control-law-design.md section 6.4. Status:
- * imported.
+ * AEO take-off (5 min) transmission torque limit 2 x 78 %: the main gearbox, not the engine, limits
+ * the power with both engines. The model's torque scale (HELI_P_MCP, 432 kW at 100 % NR) agrees
+ * with the data sheet's within 1 % (557 kW = 128 %, 544 kW = 125 %: 435 kW per 100 %). Valid range
+ * 0 .. 200 %. Source: datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of
+ * EASA.R.009), section 15 EC135 T2+, page 118, III.5.3.1 (AEO-TOP).
+ */
+#define FCS_ENG_AEO_TQ_MAX 78.0f
+
+/**
+ * N1 limit, one engine inoperative (30-second rating), %.
+ *
+ * 30 s OEI gas generator limit 56 823 rpm (105 %); the FADEC does not time the OEI ratings, the
+ * crew does (2 min: 103.5 %, continuous: 101.3 %). Valid range 0 .. 120 %. Source: datasheet: UK
+ * CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009), section 15 EC135
+ * T2+, page 118, III.5.3.1 (30 sec OEI-TOP).
  */
 #define FCS_ENG_OEI_N1_MAX 105.0f
 
 /**
- * TOT limit, one engine inoperative, deg C.
+ * TOT limit, one engine inoperative (30-second rating), deg C.
  *
- * Valid range 0 .. 1000 deg C. Source: design: docs/design/control-law-design.md section 6.4.
- * Status: imported.
+ * 30 s OEI TOT limit (2 min: 994 deg C, continuous: 942 deg C, timed by the crew). Valid range 0 ..
+ * 1200 deg C. Source: datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of
+ * EASA.R.009), section 15 EC135 T2+, page 118, III.5.3.1 (30 sec OEI-TOP).
  */
-#define FCS_ENG_OEI_TOT_MAX 900.0f
+#define FCS_ENG_OEI_TOT_MAX 1024.0f
 
 /**
- * Torque limit, one engine inoperative, %.
+ * Torque limit, one engine inoperative (30-second rating), %.
  *
- * Valid range 0 .. 200 %. Source: design: docs/design/control-law-design.md section 6.4. Status:
- * imported.
+ * 30 s OEI torque limit 1 x 128 % (2 min: 125 %, continuous: 89.5 %, timed by the crew). Valid
+ * range 0 .. 200 %. Source: datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026,
+ * validation of EASA.R.009), section 15 EC135 T2+, page 118, III.5.3.1 (30 sec OEI-TOP).
  */
-#define FCS_ENG_OEI_TQ_MAX 130.0f
+#define FCS_ENG_OEI_TQ_MAX 128.0f
 
 /**
  * Torque margin published to P0 when no engine delivers power, %.

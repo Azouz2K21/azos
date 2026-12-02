@@ -455,8 +455,10 @@ static void ccdl_faults(fcs_p2_t *p2, const msg_fcs_status_t *s)
  * @llr LLR-FCS-HLT-010 With the rotor above HLT_HYD_DRIVEN_NR, a hydraulic system below
  *      HLT_HYD_LOW_BAR for 0.2 s shall set its fault; a bus below HLT_BUS_LOW_V for 0.2 s shall set the
  *      power fault.
- * @llr LLR-FCS-HLT-011 Airborne, rotor speed below HLT_NR_LOW for 0.5 s shall set the rotor-low
- *      fault; rotor speed above HLT_NR_HIGH for 0.2 s shall set the rotor-high fault.
+ * @llr LLR-FCS-HLT-011 Airborne, rotor speed for 0.5 s below HLT_NR_LOW while an engine delivers
+ *      power (FLY or OEI) or the engine status is not available, or below HLT_NR_LOW_OFF while no
+ *      engine delivers power, shall set the rotor-low fault; rotor speed above HLT_NR_HIGH for
+ *      0.2 s shall set the rotor-high fault.
  * @llr LLR-FCS-HLT-012 The sensed law DEGRADED or DIRECT shall set the matching law fault.
  * @llr LLR-FCS-HLT-013 With engine status available, the engine failure, start abort,
  *      over-temperature, over-torque and N1 exceedance indications shall set the matching
@@ -487,6 +489,10 @@ void fcs_proc_cbit(void *arg)
     if (p2->fcs_ok) {
         azos_f32 hyd_max = (s->hyd[0] > s->hyd[1]) ? s->hyd[0] : s->hyd[1];
         azos_bool driven = (s->nr > HLT_HYD_DRIVEN_NR);
+        azos_bool power_off = p2->eng_ok &&
+                              (p2->eng.state[0] != (azos_u8)ENG_FLY) && (p2->eng.state[0] != (azos_u8)ENG_OEI) &&
+                              (p2->eng.state[1] != (azos_u8)ENG_FLY) && (p2->eng.state[1] != (azos_u8)ENG_OEI);
+        azos_f32 nr_low = power_off ? HLT_NR_LOW_OFF : HLT_NR_LOW;
         for (g = 0u; g < (azos_u8)SG_COUNT; g++) {
             for (j = 0u; j < HAL_LANES; j++) {
                 azos_u8 bit = (azos_u8)(1u << j);
@@ -520,7 +526,7 @@ void fcs_proc_cbit(void *arg)
         FCS_FAULT_IF(p2, FLT_HYD_LOW, 0u, persist(p2, PS_HYD1, driven && (s->hyd[0] < HLT_HYD_LOW_BAR)));
         FCS_FAULT_IF(p2, FLT_HYD_LOW, 1u, persist(p2, PS_HYD2, driven && (s->hyd[1] < HLT_HYD_LOW_BAR)));
         FCS_FAULT_IF(p2, FLT_POWER_LOW, 0u, persist(p2, PS_POWER, s->bus_volts < HLT_BUS_LOW_V));
-        FCS_FAULT_IF(p2, FLT_NR_LOW, 0u, persist(p2, PS_NR_LOW, !s->on_ground && (s->nr < HLT_NR_LOW)));
+        FCS_FAULT_IF(p2, FLT_NR_LOW, 0u, persist(p2, PS_NR_LOW, !s->on_ground && (s->nr < nr_low)));
         FCS_FAULT_IF(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > HLT_NR_HIGH));
         FCS_FAULT_IF(p2, FLT_LAW_DEGRADED, 0u, s->law == (azos_u8)LAW_DEGRADED);
         FCS_FAULT_IF(p2, FLT_LAW_DIRECT, 0u, s->law == (azos_u8)LAW_DIRECT);
