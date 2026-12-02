@@ -586,6 +586,29 @@ class GenAdviceTests(TempRepo):
         self.assertEqual(rc, 1)
         self.assertIn("source [SRC_SPARE] is used by no entry", out)
 
+    def test_follows_names_another_message(self):
+        """An alert that is the consequence of another names it; the table gets its number."""
+        for line in ("message   = HYD 1 PRESS\n", "message   = AUTO T/O\n"):
+            self.assertIn(line, ADVICE)
+        ok = ADVICE.replace("message   = HYD 1 PRESS\n", "message   = HYD 1 PRESS\nfollows   = ENG 1 FAIL\n")
+        rc, out = self.gen(ok)
+        self.assertEqual(rc, 0, out)
+        c = self.read("sim/advice_table.c")
+        self.assertIn("static const uint8_t k_follows_1[] = { /* HYD 1 PRESS */\n    0u, /* ENG 1 FAIL */\n};", c)
+        self.assertIn("k_follows_1, 1u },", c)
+        self.assertIn("NULL, 0u },", c)  # the others follow nothing
+        self.assertIn("| `HYD 1 PRESS` (follows `ENG 1 FAIL`) | caution |", self.read("docs/design/alert-advice.md"))
+        for new, msg in (("follows   = ENG 9 FAIL", '"ENG 9 FAIL" is not another message of the CAS table'),
+                         ("follows   = HYD 1 PRESS", '"HYD 1 PRESS" is not another message of the CAS table')):
+            rc, out = self.gen(ok.replace("follows   = ENG 1 FAIL", new), ["--check"])
+            self.assertEqual(rc, 1, new)
+            self.assertIn(msg, out)
+        # no chains: a card that waits for one that waits
+        chain = ok.replace("message   = AUTO T/O\n", "message   = AUTO T/O\nfollows   = HYD 1 PRESS\n")
+        rc, out = self.gen(chain, ["--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn('"HYD 1 PRESS" follows an alert itself', out)
+
     def test_section_name_of_a_message(self):
         self.assertEqual(gen_advice.slug("ENG 1 FAIL"), "ENG_1_FAIL")
         self.assertEqual(gen_advice.slug("AUTO T/O"), "AUTO_T_O")

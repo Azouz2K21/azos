@@ -301,7 +301,7 @@ void mce_cycle(act_sys_t *s, uint8_t a, uint8_t k, double dt)
         return;
     }
     c->halt_t = 0.0;
-    c->vbus = MCE_VBUS + MCE_VBUS_NOISE * act_gauss(s);
+    c->vbus = fmax(s->supply[k] + MCE_VBUS_NOISE * act_gauss(s), 0.0);
 
     command_in(s, a, k, dt);
     c->discrete = s->discrete[k];

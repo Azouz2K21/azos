@@ -1,0 +1,9 @@
+name Both DC buses lost: one lane on the battery
+category Electrical
+order 60
+desc Cruise at 300 m and 40 m/s. DC BUS 1 shorts after 10 s and DC BUS 2 after 20 s: the worst
+desc combination of two electrical failures. Both generators and lanes A and B are lost; lane C
+desc flies on alone from the essential bus on the battery, with about 90 min of endurance. Land.
+start air height=300 speed=40 hdg=90
+at 10 fault elec bus 1 short
+at 20 fault elec bus 2 short

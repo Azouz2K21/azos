@@ -7,6 +7,7 @@
 import { h, fmt, fmtAuto, fmtTime, isNum, clamp, KT_PER_MPS, storageGet, storageSet, setText, setClass } from './util.js';
 import { SignalMonitor, ValuesTable, VotingChart } from './charts.js';
 import { ActuatorsPanel } from './actuators.js';
+import { ElecPanel } from './elec.js';
 import { BitView } from './bit.js';
 import { BusPanel } from './buses.js';
 import { ControllerPanel } from './controller.js';
@@ -27,7 +28,7 @@ function maintLine(text) {
 }
 
 const TABS = [
-  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['mis', 'MISSION'], ['fcs', 'FCS'], ['act', 'ACTUATORS'],
+  ['scn', 'SCENARIOS'], ['eng', 'ENGINES'], ['ap', 'AUTOPILOT'], ['mis', 'MISSION'], ['fcs', 'FCS'], ['act', 'ACTUATORS'], ['elec', 'ELEC'],
   ['fault', 'FAULTS'], ['env', 'WEATHER / SIM'], ['maint', 'MAINT'], ['bit', 'BIT'], ['os', 'OS'], ['bus', 'BUS'], ['pad', 'CONTROLLER'],
   ['sig', 'SIGNALS'], ['val', 'VALUES'], ['ev', 'EVENTS'], ['help', 'HELP'],
 ];
@@ -36,6 +37,7 @@ const SCN_CAT_HINT = {
   Normal: 'Start anywhere: on the pad, in a hover, in cruise or on an approach.',
   Emergencies: 'Engine, tail rotor and hydraulic failures at set times.',
   Systems: 'Flight computer and sensor failures: watch the voting on the FCS tab.',
+  Electrical: 'Generator, bus and battery failures and power interrupts: watch the ELEC tab.',
   Weather: 'Wind, gusts, microburst, hot and high, fog and night.',
   Training: 'Failures at random times: find them and deal with them.',
 };
@@ -55,6 +57,10 @@ const DT_FAULTS = {
 };
 
 // [label, commands, what happens]
+// Electrical failures ("fault elec <failure>"); an interrupt takes its length in ms.
+const ELEC_FAULTS = ['gen 1 fail', 'gen 2 fail', 'gen both fail', 'bus 1 short', 'bus 2 short', 'bus ess short', 'bus batt short',
+  'batt fail', 'tie 1 open', 'tie 2 open', 'interrupt 1', 'interrupt 2', 'interrupt ess', 'interrupt batt', 'none'];
+
 const QUICK_FAILS = [
   ['ENG 1 OUT', ['fault eng 1 flameout'], 'Engine 1 flames out and will not relight'],
   ['ENG 2 OUT', ['fault eng 2 flameout'], 'Engine 2 flames out and will not relight'],
@@ -70,6 +76,9 @@ const QUICK_FAILS = [
   ['MGB OIL LOSS', ['fault oil mgb loss'], 'Main gearbox oil pressure lost: land as soon as possible'],
   ['MGB CHIP', ['fault chip mgb on'], 'Metal on the main gearbox chip detector'],
   ['FREEWHEEL 1', ['fault freewheel 1 slip'], 'Engine 1 freewheel slips: N2 overspeed, the FADEC shuts it down'],
+  ['GENERATOR 1', ['fault elec gen 1 fail'], 'Generator 1 fails: generator 2 carries both buses'],
+  ['BATTERY ONLY', ['fault elec battonly'], 'Both generators fail: the battery alone, about 30 min'],
+  ['DC BUS 1 SHORT', ['fault elec bus 1 short'], 'DC BUS 1 shorts to ground: lane A is lost, the others ride through'],
   ['RANDOM', ['fault random'], 'One failure picked at random'],
 ];
 
@@ -240,6 +249,7 @@ export class Panels {
     this.mission = new MissionPanel(this.panes.mis, store, net, input);
     this._fcs(this.panes.fcs);
     this.acts = new ActuatorsPanel(this.panes.act, store, (c) => this.send(c));
+    this.elec = new ElecPanel(this.panes.elec, store, (c) => this.send(c));
     this._faults(this.panes.fault);
     this._env(this.panes.env);
     this._maint(this.panes.maint);
@@ -393,6 +403,7 @@ export class Panels {
     else this.bitView.visible = false;
     this.pad.visible = id === 'pad';
     this.acts.visible = id === 'act';
+    this.elec.visible = id === 'elec';
     if (id === 'sig') this.monitor.needDraw = true;
     if (id === 'val') this.values.last = 0;
     storageSet('azos.gs.tab', id);
@@ -405,6 +416,7 @@ export class Panels {
     this.bus.tick(now);
     this.dtDisp.draw(now);
     this.acts.tick(now);
+    this.elec.tick(now);
     this.mission.tick(now);
   }
 
@@ -591,7 +603,7 @@ export class Panels {
   // ------------------------------------------------------------------ faults
 
   _faults(p) {
-    const grid = h('div', { class: 'cards', style: 'grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.25fr) repeat(5, minmax(0, 1fr)) minmax(0, 1.1fr)' });
+    const grid = h('div', { class: 'cards', style: 'grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.25fr) repeat(6, minmax(0, 1fr)) minmax(0, 1.1fr)' });
     p.append(grid);
 
     // one-click failures, now or later
@@ -655,6 +667,13 @@ export class Panels {
     const hyN = select(['1', '2'], '1');
     const hyM = select(['none', 'fail'], 'fail');
     injectCard('Hydraulic', [['SYSTEM', hyN], ['FAULT', hyM]], () => `fault hyd ${hyN.value} ${hyM.value}`);
+    const elF = select(ELEC_FAULTS, 'gen 1 fail');
+    const elMs = h('input', { type: 'number', min: 1, max: 60000, step: 10, value: 100 });
+    injectCard('Electrical', [['FAILURE', elF], ['INTERRUPT ms', elMs]], () => {
+      const cut = elF.value.startsWith('interrupt');
+      elMs.disabled = !cut;
+      return `fault elec ${elF.value}${cut ? ' ' + Math.round(Number(elMs.value) || 100) : ''}`;
+    });
     const rwK = select(Object.keys(RAW_FAULTS), 'pitot');
     const rwL = select(LANES, 'B');
     const rwM = select(RAW_FAULTS.pitot, 'blocked');

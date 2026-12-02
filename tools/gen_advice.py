@@ -46,14 +46,14 @@ VALUES_MAX = 4
 
 FILE_KEYS = {"table", "doc", "cas", "signals", "brief"}
 SRC_KEYS = {"short", "title", "ref", "used"}
-ENTRY_KEYS = {"message", "why", "do", "source", "cause", "fault", "values"}
+ENTRY_KEYS = {"message", "why", "do", "source", "cause", "fault", "values", "follows"}
 ENTRY_REQUIRED = ("message", "why", "do", "source")
 SRC_PREFIX = "SRC_"
 LEVELS = ("WARNING", "CAUTION", "ADVISORY")
 # first word of the text of an injected failure (status "injected": sim/sitl_main.c injected_list)
 INJECT_WORDS = ("eng", "hyd", "act", "mce", "tr", "lane", "bus", "fuel", "oil", "chip", "freewheel",
                 "vib", "imu", "ahrs", "air", "radalt", "gnss", "incept", "lvdt", "nr", "pitot",
-                "static", "tat", "mag", "imu_hw")
+                "static", "tat", "mag", "imu_hw", "elec")
 LIMIT_KINDS = {"min": "ADVICE_LIMIT_MIN", "max": "ADVICE_LIMIT_MAX"}
 
 
@@ -130,6 +130,7 @@ class Entry(object):
         self.causes = []      # [(pattern, why or "")]
         self.faults = []      # [(FLT name, lo, hi)]; lo -1: any detail
         self.values = []      # [(label, signal, unit, kind or "", parameter or "")]
+        self.follows = []     # [message]: alerts this one is a consequence of
 
 
 def lines_of(sec, key):
@@ -147,7 +148,8 @@ def template(text, level):
             "            <third step (three at most)>\n"
             "        source    = SRC_AZOS: <the requirement or parameter that makes the action right here>\n"
             "            SRC_HFH: <section of the handbook the procedure comes from, if any>\n"
-            "    optional: cause (injected failures), fault (FLT_ codes), values (live values); then run\n"
+            "    optional: cause (injected failures), fault (FLT_ codes), values (live values),\n"
+            "    follows (the alert this one is a consequence of); then run\n"
             "    python %s and commit advice/, sim/advice_table.[ch] and docs/design/alert-advice.md\n"
             "    (%s)." % (ADVICE_DIR, level.lower(), slug(text), text, GEN_ADVICE, DOC_HOW))
 
@@ -297,6 +299,7 @@ def check_entry(e, src_ids, faults, params, signals, errors):
                 errors.append("%s: values of [%s]: %s is not a parameter of %s/*.ini"
                               % (s.where(f, "values"), s.name, par, db.PARAMS_DIR))
         e.values.append((label, sig, unit, kind, par))
+    e.follows = lines_of(s, "follows")
 
 
 def check(head, sources, entries, errors):
@@ -336,6 +339,16 @@ def check(head, sources, entries, errors):
             continue
         e.level = level
         ordered.append(e)
+    for e in ordered:
+        for text in e.follows:
+            other = by_msg.get(text)
+            if text == e.message or other is None or text not in texts:
+                errors.append("%s: follows of [%s]: \"%s\" is not another message of the CAS table "
+                              "(one message per line, letter for letter)"
+                              % (e.sec.where(e.file, "follows"), e.name, text))
+            elif other.follows:
+                errors.append("%s: follows of [%s]: \"%s\" follows an alert itself (no chains: name "
+                              "the first alert)" % (e.sec.where(e.file, "follows"), e.name, text))
     used = {sid for e in ordered for sid, _ in e.sources}
     for f, s in sources:
         if s.name not in used:
@@ -403,6 +416,12 @@ def gen_table(head, sources, entries):
                     c_string(label), c_string(sig), c_string(unit),
                     LIMIT_KINDS.get(kind, "ADVICE_LIMIT_NONE"), "(double)(%s)" % par if par else "0.0"))
             out.append("};")
+        if e.follows:
+            number = {x.message: i for i, x in enumerate(entries)}
+            out.append("static const uint8_t k_follows_%d[] = { /* %s */" % (k, e.message))
+            for text in e.follows:
+                out.append("    %du, /* %s */" % (number[text], text))
+            out.append("};")
     out += ["", "const advice_entry_t advice_table[ADVICE_ENTRIES] = {"]
     for k, e in enumerate(entries):
         steps = ", ".join(c_string(s) for s in e.steps)
@@ -410,10 +429,11 @@ def gen_table(head, sources, entries):
         out.append("      %s," % c_string(e.why))
         out.append("      { %s }, %du," % (steps, len(e.steps)))
         out.append("      %s," % c_string(source_text(e, sources)))
-        out.append("      %s, %du, %s, %du, %s, %du }," % (
+        out.append("      %s, %du, %s, %du, %s, %du, %s, %du }," % (
             "k_cause_%d" % k if e.causes else "NULL", len(e.causes),
             "k_fault_%d" % k if e.faults else "NULL", len(e.faults),
-            "k_value_%d" % k if e.values else "NULL", len(e.values)))
+            "k_value_%d" % k if e.values else "NULL", len(e.values),
+            "k_follows_%d" % k if e.follows else "NULL", len(e.follows)))
     out += ["};", ""]
     return "\n".join(out)
 
@@ -427,8 +447,9 @@ def gen_doc(sources, entries, text):
             for _, s in sources]
     body = db.md_table(["ID", "Shown as", "Document", "Where", "Used for", "Entries"], rows)
     n = {lv: sum(1 for e in entries if e.level == lv) for lv in LEVELS}
-    body += ["", "%d entries: %s." % (len(entries), ", ".join("%d %s" % (n[lv], lv.lower() + "s"
-                                                                          if n[lv] != 1 else lv.lower())
+    plural = {"WARNING": "warnings", "CAUTION": "cautions", "ADVISORY": "advisories"}
+    body += ["", "%d entries: %s." % (len(entries), ", ".join("%d %s" % (n[lv], plural[lv] if n[lv] != 1
+                                                                          else lv.lower())
                                                                 for lv in LEVELS))]
     text = db.replace_generated(text, "advice-sources", GEN_ADVICE, body)
     rows = []
@@ -441,7 +462,10 @@ def gen_doc(sources, entries, text):
         vals = "; ".join("%s (%s%s)" % (sig, unit, ", %s %s" % (kind, par) if par else "")
                          for _, sig, unit, kind, par in e.values)
         src = "; ".join("%s: %s" % (sid, d) for sid, d in e.sources)
-        rows.append([db.md_code(e.message), e.level.lower(), db.md_cell(e.why), db.md_cell(do),
+        msg = db.md_code(e.message)
+        if e.follows:
+            msg += " (follows %s)" % ", ".join(db.md_code(t) for t in e.follows)
+        rows.append([msg, e.level.lower(), db.md_cell(e.why), db.md_cell(do),
                      db.md_cell(src), cause or "-", db.md_cell(", ".join(fl)) or "-",
                      db.md_cell(vals) or "-"])
     table = db.md_table(["Message", "Level", "Why", "Do", "Source", "Injected failures that name the cause",

@@ -296,7 +296,23 @@ int advice_current(const advice_t *a)
     return a->current;
 }
 
-/** Which alert to read now: the newest unacknowledged warning, else the newest unacknowledged caution. */
+/** True while an alert this one is a consequence of (its "follows") is on and not acknowledged:
+    the card stays with that one. */
+static bool waits(const advice_in_t *in, uint8_t msg)
+{
+    const advice_entry_t *e = &advice_table[msg];
+    uint8_t k;
+    int i;
+    for (k = 0; k < e->n_follows; k++) {
+        for (i = 0; i < in->n_cas; i++) {
+            if (in->cas[i].msg == e->follows[k] && in->cas[i].unack) return true;
+        }
+    }
+    return false;
+}
+
+/** Which alert to read now: the newest unacknowledged warning, else the newest unacknowledged
+    caution. An alert that follows another waits while that one is unacknowledged. */
 static void choose(advice_t *a, const advice_in_t *in)
 {
     bool on[ADVICE_MSG_MAX];
@@ -313,6 +329,7 @@ static void choose(advice_t *a, const advice_in_t *in)
         if (a->born[c->msg] == 0u) a->born[c->msg] = ++a->count;
         if (!c->unack || c->level < (uint8_t)CAS_CAUTION) continue;
         a->unack++;
+        if (waits(in, c->msg)) continue;
         if (c->level > best_level || (c->level == best_level && a->born[c->msg] > best)) {
             best_level = c->level;
             best = a->born[c->msg];

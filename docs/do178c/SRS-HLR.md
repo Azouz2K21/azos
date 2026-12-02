@@ -1051,6 +1051,31 @@ rotor (one servo).
 - **Allocation:** `hal/drivers` (obst_icd)
 - **DAL:** B
 
+### HLR-HAL-080 Electrical power system data
+
+- **Requirement:** The HAL shall give each lane the aircraft's electrical power system as its
+  monitor sends it on CAN-B every 200 ms, one value per message at the lowest priority of the
+  bus: the voltages of DC BUS 1, DC BUS 2, the essential bus and the battery bus, the generator
+  1, generator 2 and battery currents (battery positive when discharging), the battery state of
+  charge and a status word (each generator on line, battery connected, each bus tie closed, each
+  shed bus connected, external power connected, a contactor held open by its protection). The
+  data shall be valid only while the nine messages are fresh and carry their data-valid flag.
+- **Rationale:** The crew alerts of the electrical system and the battery endurance are computed
+  by the flight computers; the data reach them like every other signal, through a checked bus
+  message (HLR-HAL-023, HLR-HAL-024).
+- **Allocation:** `hal/sitl` (hal_sitl_bus), `hal/drivers` (bus_icd)
+- **DAL:** B
+
+### HLR-HAL-081 Lane supply voltage
+
+- **Requirement:** The power read of the HAL shall give the voltage at the input of the lane's
+  own power supply (the bus that feeds the lane), sampled at each call, so that a lane running on
+  its hold-up energy sees the loss of its supply in the frame in which it happens.
+- **Rationale:** Ride-through and orderly shutdown (HLR-FCS-271, HLR-FCS-272) need the input
+  voltage, not the regulated voltage behind the hold-up reservoir.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
 ## 4 FCS: lane architecture
 
 ### HLR-FCS-001 Partitioned lane software
@@ -1672,7 +1697,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | ACTUATOR | Caution | a servo tracking fault active |
 | AHRS FAIL, IMU FAIL | Caution | the voted group is invalid |
 | ENG 1 START ABORT, ENG 2 START ABORT | Caution | engine status reports the start aborted |
-| FCC POWER | Caution | power-low fault active |
+| FCC POWER | Caution | a lane supply fault active (HLR-FCS-277) |
 | ENG 1 OIL PRESS, ENG 2 OIL PRESS | Warning | engine status available and the engine oil pressure detection confirmed (HLR-FCS-151) |
 | MGB OIL PRESS | Warning | engine status available and the main gearbox oil pressure detection confirmed (HLR-FCS-153) |
 | MGB OIL TEMP | Warning | engine status available and the main gearbox oil temperature detection confirmed (HLR-FCS-153) |
@@ -3110,3 +3135,133 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
   minima, ICAO Annex 2, 5.1.2; 14 CFR 91.177).
 - **Allocation:** P0 (fcs_fms), P2 (fault)
 - **DAL:** A
+
+## 21 FCS: electrical power and lane power supply
+
+Design, feed table and measured behaviour: [electrical-power.md](../design/electrical-power.md).
+
+### HLR-FCS-270 Lane supply monitoring
+
+- **Requirement:** Each lane shall measure the voltage at the input of its own power supply every
+  frame and send it to the other lanes in its sensor message. The supply voltages shall not be
+  voted or compared across lanes. A lane whose supply voltage stays below HLT_BUS_LOW_V (22 V)
+  for HLT_PERSIST_POWER (0.2 s) shall raise FLT_POWER_LOW with the lane as detail, in every lane
+  that receives the value, and the caution FCC POWER.
+- **Rationale:** The lanes are fed from different buses (DC BUS 1, DC BUS 2, essential bus), so
+  their supply voltages differ by design and a cross-lane comparison would fail a healthy lane
+  when one bus is on the battery.
+- **Allocation:** P0 (input, status), P2 (monitor, alert)
+- **DAL:** A
+
+### HLR-FCS-271 Ride-through of supply interrupts
+
+- **Requirement:** A lane whose supply voltage falls below PWR_INT_V (16 V) shall keep every
+  function and stay engaged while the interrupt is shorter than PWR_SHUTDOWN_MS (150 ms), and
+  shall record each interrupt it rode through once, as FLT_PWR_INTERRUPT with its length.
+- **Rationale:** The clearing of a fault on another bus pulls every bus down for up to 70 ms
+  (electrical-power.md section 4); the power supply of a lane holds it up for PWR_HOLDUP_MS
+  (200 ms), and no lane may be lost to such a transient.
+- **Allocation:** P0 (fcs_power), P2 (record)
+- **DAL:** A
+
+### HLR-FCS-272 Orderly shutdown on loss of supply
+
+- **Requirement:** A lane whose supply has been below PWR_INT_V for PWR_SHUTDOWN_MS (150 ms)
+  shall open its servo engage relay, report the lane state OFF in its CCDL messages for as long
+  as it runs, and raise FLT_PWR_SHUTDOWN, whose record shall be written to the NVM fault log
+  before the hold-up time PWR_HOLDUP_MS (200 ms) ends.
+- **Rationale:** The lane leaves the vote in a defined way before its processor stops, the other
+  lanes learn that it left for lack of power and not for a fault, and the cause is in its fault
+  log after the restart.
+- **Allocation:** P0 (fcs_power, engagement), P2 (record)
+- **DAL:** A
+
+### HLR-FCS-273 Lane away for loss of supply
+
+- **Requirement:** A lane that reported the state OFF shall be marked away by the other lanes:
+  they shall not vote it failed for its silent CCDL link, and shall raise FLT_PWR_LANE_AWAY
+  (detail: the lane) and the caution FCC POWER until it has rejoined. After PWR_REJOIN_MAX (3)
+  rejoins of a lane, a further power-down of that lane shall not be accepted as an announcement
+  (FLT_PWR_REJOIN_LIMIT): it shall then be voted failed like any lane whose link fails.
+- **Rationale:** A vote-out is latched until the crew presses FCC RESET (HLR-FCS-015); a lane
+  that only lost its power has no fault and should come back by itself when the power does, but a
+  supply that keeps dropping is a failure.
+- **Allocation:** P0 (fcs_power, lane monitoring), P2 (faults, alert)
+- **DAL:** A
+
+### HLR-FCS-274 Restart in flight and re-engagement
+
+- **Requirement:** A lane that starts again in flight after a loss of its supply, or whose supply
+  comes back before its hold-up time ends, shall pass its power-up BIT, take the engaged lanes'
+  integrators and guidance states over the CCDL (HLR-FCS-017) and re-engage by itself only when
+  its command has agreed with the voted command within VOT_OUTPUT_THRESHOLD (0.06) for
+  VOT_REENGAGE_FRAMES (1 s). The re-engagement shall change no voted servo command by more than
+  0.01 of half stroke from one frame to the next and shall change pitch and roll by less than
+  0.5 deg.
+- **Rationale:** The third lane is recovered without crew action after a power interrupt, and
+  only once it computes the same command as the lanes that kept flying, so its return is not felt.
+- **Allocation:** P0 (engagement, equalisation), P2 (record FLT_PWR_REJOIN)
+- **DAL:** A
+
+### HLR-FCS-275 Electrical power system monitoring
+
+- **Requirement:** P2 shall read the electrical power system data (HLR-HAL-080) in every
+  continuous BIT run (80 Hz) and raise, each from its own monitor: FLT_ELEC_DATA when the data
+  have been missing or invalid for 1 s; FLT_ELEC_GEN_OFF (detail: generator) when a generator
+  has been off line for 1 s while its engine is in IDLE, FLY or OEI; FLT_ELEC_BUS_OFF (detail:
+  bus) when DC BUS 1, DC BUS 2 or the essential bus has been below ELC_BUS_OFF_V (16 V) for
+  0.5 s; FLT_ELEC_BATT_ONLY when for 1 s no generator and no external power is on line and the
+  battery discharges (above ELC_BAT_DISCH_A, 2 A), in flight or with an engine running;
+  FLT_ELEC_BATT_LOW when, on battery only, the endurance (HLR-FCS-276) has been below
+  ELC_ENDURANCE_LOW_MIN (5 min) for 1 s; FLT_ELEC_BATT_OFF when the battery has not been connected
+  for 1 s; FLT_ELEC_BATT_DISCH when the battery has discharged for 10 s with a generator or
+  external power on line; FLT_ELEC_TIE_OPEN (detail: tie) when a bus tie has been open for 1 s.
+  While the data are invalid the other detections shall hold.
+- **Rationale:** Every electrical failure that removes a source of the flight computers, or
+  leaves them on the battery, is detected and recorded with its own code.
+- **Allocation:** P2 (fcs_elec)
+- **DAL:** B
+
+### HLR-FCS-276 Battery endurance
+
+- **Requirement:** While the battery is the only source, P2 shall compute the battery endurance
+  in minutes as the charge above ELC_SOC_RESERVE (10 %) of ELC_BAT_CAP_AH (40 Ah) divided by the
+  battery current, limited to 0 .. ELC_ENDURANCE_MAX_MIN, and report it in the telemetry;
+  otherwise it shall report ELC_ENDURANCE_NONE.
+- **Rationale:** On battery only the flight computers stop when the battery is empty: the crew
+  must know how long they have to land.
+- **Allocation:** P2 (fcs_elec)
+- **DAL:** B
+
+### HLR-FCS-277 Electrical crew alerts
+
+- **Requirement:** P2 shall raise the crew alerts of Table 1b from the detections of HLR-FCS-275
+  and HLR-FCS-270 to HLR-FCS-273.
+- **Rationale:** The crew is told which source or bus is lost and, on battery only, that the
+  flight must end within the endurance.
+- **Allocation:** P2 (fcs_elec, fcs_health)
+- **DAL:** B
+
+Table 1b: electrical crew alerts.
+
+| Message | Level | Condition |
+|---|---|---|
+| BATT ONLY | Warning | FLT_ELEC_BATT_ONLY active: no generator on line, the battery discharging, in flight or with an engine running |
+| BATT LOW | Warning | FLT_ELEC_BATT_LOW active: on battery only with less than 5 min of endurance |
+| GEN 1 DISCON, GEN 2 DISCON | Caution | FLT_ELEC_GEN_OFF of that generator active |
+| DC BUS 1 OFF, DC BUS 2 OFF, ESS BUS OFF | Caution | FLT_ELEC_BUS_OFF of that bus active |
+| BATT DISCON | Caution | FLT_ELEC_BATT_OFF active |
+| BATT DISCH | Caution | FLT_ELEC_BATT_DISCH active |
+| FCC POWER | Caution | FLT_POWER_LOW, FLT_PWR_SHUTDOWN or FLT_PWR_LANE_AWAY active |
+| BUS TIE OPEN | Advisory | FLT_ELEC_TIE_OPEN active |
+
+### HLR-FCS-278 Electrical telemetry
+
+- **Requirement:** The telemetry shall carry the electrical power system data last read, their
+  validity, the battery endurance, one bit per confirmed electrical detection, the supply voltage
+  of each lane, the lane's supply state, the number of supply interrupts it rode through and the
+  lanes away for loss of supply.
+- **Rationale:** The ELEC page of the ground station and the scenario tests show what the flight
+  computers know of the electrical system, not the simulator's truth.
+- **Allocation:** P0 (lane supply), P2 (electrical system), P3
+- **DAL:** D

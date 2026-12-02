@@ -286,6 +286,65 @@ static void t_current_is_newest_unacknowledged(void)
 }
 
 /* One alert's advice as JSON: why, do, source, cause, fault and the live values with their limit. */
+/* A consequence does not take the card from the alert it follows: after a double engine failure
+   the battery is the only source, and the pilot still reads the autorotation. */
+static void t_consequence_waits(void)
+{
+    advice_t a;
+    advice_in_t in = in_hover();
+    advice_cas_t cas[3];
+    unsigned i, k;
+    advice_init(&a);
+    UT_ASSERT(advice_table[CAS_BATT_ONLY].n_follows >= 1u);
+    UT_EQ(advice_table[CAS_BATT_ONLY].follows[0], CAS_DUAL_ENG_OUT);
+    /* no chains, and never itself: a card would wait for ever */
+    for (i = 0; i < ADVICE_ENTRIES; i++) {
+        for (k = 0; k < advice_table[i].n_follows; k++) {
+            uint8_t f = advice_table[i].follows[k];
+            UT_ASSERT(f < ADVICE_ENTRIES && f != i);
+            UT_EQ(advice_table[f].n_follows, 0);
+        }
+    }
+
+    cas[0].msg = (uint8_t)CAS_DUAL_ENG_OUT;
+    cas[0].level = (uint8_t)CAS_WARNING;
+    cas[0].unack = true;
+    in.cas = cas;
+    in.n_cas = 1;
+    advice_step(&a, &in, 1.0, NULL);
+    UT_EQ(advice_current(&a), CAS_DUAL_ENG_OUT);
+
+    /* the generators stop with the engines: BATT ONLY is newer, the card stays */
+    cas[1].msg = (uint8_t)CAS_BATT_ONLY;
+    cas[1].level = (uint8_t)CAS_WARNING;
+    cas[1].unack = true;
+    in.n_cas = 2;
+    advice_step(&a, &in, 3.0, NULL);
+    UT_EQ(advice_current(&a), CAS_DUAL_ENG_OUT);
+    UT_EQ(a.unack, 2); /* it still counts as not acknowledged */
+
+    /* a caution does not get the card while a warning waits */
+    cas[2].msg = (uint8_t)CAS_HYD1;
+    cas[2].level = (uint8_t)CAS_CAUTION;
+    cas[2].unack = true;
+    in.n_cas = 3;
+    advice_step(&a, &in, 4.0, NULL);
+    UT_EQ(advice_current(&a), CAS_DUAL_ENG_OUT);
+    in.n_cas = 2;
+
+    /* once the first one is acknowledged the consequence is read */
+    cas[0].unack = false;
+    advice_step(&a, &in, 5.0, NULL);
+    UT_EQ(advice_current(&a), CAS_BATT_ONLY);
+
+    /* and alone (both generators failed, the engines run) it is read at once */
+    advice_reset(&a);
+    cas[0] = cas[1];
+    in.n_cas = 1;
+    advice_step(&a, &in, 6.0, NULL);
+    UT_EQ(advice_current(&a), CAS_BATT_ONLY);
+}
+
 static void t_item_json(void)
 {
     static const char *const inj[] = { "hyd 1 fail" };
@@ -754,6 +813,7 @@ void suite_advice(void)
     static const ut_case_t cases[] = {
         { "advice table: one entry per CAS message", t_table_matches_cas },
         { "advice table: every entry fits its buffers", t_every_entry_fits },
+        { "current advice: a consequence waits for the alert it follows", t_consequence_waits },
         { "cause pattern matching", t_match },
         { "why names the injected failure or the fault record", t_why_names_the_cause },
         { "current advice: newest unacknowledged warning, else caution", t_current_is_newest_unacknowledged },

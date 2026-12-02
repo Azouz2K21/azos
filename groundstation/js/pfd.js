@@ -2,7 +2,7 @@
 // Attitude spans the whole display behind translucent tapes: speed (kt, m/s label) on the left,
 // altitude (m) with radar height and VSI (m/s) on the right, heading tape along the bottom.
 
-import { CanvasBox, clamp, isNum, D2R, KT_PER_MPS, wrap360, wrap180, fmt, MONO, COL, h, setText, setClass } from './util.js';
+import { CanvasBox, clamp, isNum, D2R, KT_PER_MPS, wrap360, wrap180, fmt, MONO, COL, h, setText, setClass, displayOff } from './util.js';
 import { DISPLAYS } from './visual_config.js';
 
 const SKY_TOP = '#0b3f8c';
@@ -49,6 +49,7 @@ export class PFD {
     const H = b.h;
     const S = this.s;
     const g = (n) => S.get(n);
+    if (displayOff(ctx, W, H, S, 'pfd', 'PFD')) return; // the essential bus is off
     const phi = g('fcs.phi');
     const th = g('fcs.theta');
     const psi = g('fcs.psi');

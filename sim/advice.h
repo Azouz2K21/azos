@@ -9,7 +9,8 @@
  *   simulator knows it: an injected failure that matches a cause pattern of the entry, else an
  *   active fault record the entry names.
  * - Current advice: the newest unacknowledged warning, else the newest unacknowledged caution
- *   (advice_step, advice_current).
+ *   (advice_step, advice_current). An alert that is the consequence of another (its "follows")
+ *   waits while that one is unacknowledged.
  * - State notes: short lines when something the pilot did takes effect or fails to ("ENGINES:
  *   FLY", "ROTOR AT FLIGHT SPEED: READY TO LIFT OFF", "AUTOPILOT: HOVER", "HOVER not available: on
  *   the ground"). advice_step gives them;
@@ -71,6 +72,8 @@ typedef struct {
     uint8_t n_fault;
     const advice_value_t *value;          /**< Live values. */
     uint8_t n_value;
+    const uint8_t *follows;               /**< Messages this alert is a consequence of (fcs_cas_t). */
+    uint8_t n_follows;
 } advice_entry_t;
 
 /** The advice of every message, indexed by its number in the CAS table (fcs_cas_t). */
