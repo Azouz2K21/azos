@@ -117,6 +117,15 @@
 #define HAL_ROUTE_MAX 16u
 
 /**
+ * Minimum safe altitude of a waypoint's leg when the loader declares none (hal_wpt_t::msa_cm), cm.
+ *
+ * The most negative code: no altitude a route can hold, so it cannot be mistaken for one. Valid
+ * range -2147483648 .. -2147483648 cm. Source: icd: docs/icd/avionics-buses.md section 3, route
+ * segments.
+ */
+#define HAL_ROUTE_MSA_NONE AZOS_S32_MIN
+
+/**
  * Largest number of obstacles in an obstacle list from the mission data loader, count.
  *
  * Enough for a mission area with several blocks, walls and channels (a channel with a roof takes
@@ -158,6 +167,7 @@ AZOS_STATIC_ASSERT(((HAL_CCDL_CHANNELS) >= 2u) && ((HAL_CCDL_CHANNELS) <= 2u), p
 AZOS_STATIC_ASSERT(((HAL_BUS_MAX) >= 1u) && ((HAL_BUS_MAX) <= 65535u), prm_HAL_BUS_MAX);
 AZOS_STATIC_ASSERT(((HAL_MAINT_MAX) >= 2u) && ((HAL_MAINT_MAX) <= 255u), prm_HAL_MAINT_MAX);
 AZOS_STATIC_ASSERT(((HAL_ROUTE_MAX) >= 2u) && ((HAL_ROUTE_MAX) <= 255u), prm_HAL_ROUTE_MAX);
+AZOS_STATIC_ASSERT((HAL_ROUTE_MSA_NONE) <= (-2147483648), prm_HAL_ROUTE_MSA_NONE);
 AZOS_STATIC_ASSERT(((HAL_OBST_MAX) >= 1u) && ((HAL_OBST_MAX) <= 255u), prm_HAL_OBST_MAX);
 AZOS_STATIC_ASSERT(((HAL_WORD_PAD_BYTES) >= 3u) && ((HAL_WORD_PAD_BYTES) <= 3u), prm_HAL_WORD_PAD_BYTES);
 AZOS_STATIC_ASSERT(((HAL_OBST_PAD_BYTES) >= 2u) && ((HAL_OBST_PAD_BYTES) <= 2u), prm_HAL_OBST_PAD_BYTES);

@@ -135,14 +135,15 @@ azos_bool fcs_tail_band_speed(const fcs_p0_t *p0, azos_f32 *spd)
  *      in the fresh command messages of the other lanes number at least two, or when this lane
  *      detects it and no other lane's command message is fresh, or when the fresh command
  *      messages of two other lanes carry the latch. An FCC reset shall clear the latch, the idle
- *      command and the landing request when no lane detects the failure.
+ *      command and the landing request when no lane detects the failure and this lane has no
+ *      speed evidence.
  * @llr LLR-FCS-TRF-006 With the failure latched in flight, the idle command shall be latched
  *      when the forward-flight mode is off or the airspeed is below TRF_V_IDLE, or when the
  *      autorotative landing is requested; the request shall be set by the AUTO LAND button, by a
  *      valid height above ground below TRF_AGL_FLOOR, and with the flight-management mode engaged
- *      in its APPROACH or LANDING phase when the distance to the landing point is within
- *      TRF_GATE_K times the ground speed times the height above ground over TRF_GATE_SINK, plus
- *      TRF_GATE_D0. The idle command shall also be latched when the fresh command messages of two
+ *      in its APPROACH or LANDING phase (not flying to a fix) when its distance to go to the
+ *      landing point is within TRF_GATE_K times the ground speed times the height above ground
+ *      over TRF_GATE_SINK, plus TRF_GATE_D0. The idle command shall also be latched when the fresh command messages of two
  *      other lanes carry it (a lane that restarts joins the others).
  * @llr LLR-FCS-TRF-007 With the failure latched in flight, HOVER, AUTO T/O and AUTO LAND shall be
  *      disengaged (AP DISCONNECT annunciated when one was engaged) and TLB_NO_HOVER reported;
@@ -183,7 +184,7 @@ void fcs_tail_step(fcs_lane_t *l)
     }
     if ((n_det >= TRF_VOTE_MIN) || ((n_det > 0u) && (n_others == 0u)) || (n_fail >= TRF_VOTE_MIN)) {
         t->fail = true;
-    } else if (((p0->v.buttons & HAL_BTN_FCC_RESET) != 0u) && (n_det == 0u)) {
+    } else if (((p0->v.buttons & HAL_BTN_FCC_RESET) != 0u) && (n_det == 0u) && ((flags & TLB_EV_SPD) == 0u)) {
         t->fail = false;
         t->idle = false;
         t->land_req = false;
@@ -198,11 +199,8 @@ void fcs_tail_step(fcs_lane_t *l)
         }
         if (((p0->ap & AP_FMS) != 0u) &&
             ((p0->fms.phase == (azos_u8)FMS_APPROACH) || (p0->fms.phase == (azos_u8)FMS_LANDING)) &&
-            n->agl_ok && n->vel_ok && (p0->fms.route.n > 0u)) {
-            const hal_wpt_t *w = &p0->fms.route.wpt[p0->fms.route.n - 1u];
-            azos_f32 dn = w->n - n->pos_n;
-            azos_f32 de = w->e - n->pos_e;
-            azos_f32 d = sqrtf((dn * dn) + (de * de));
+            n->agl_ok && n->vel_ok && ((p0->fms.tlm.flags & FMS_F_FIX) == 0u)) {
+            azos_f32 d = p0->fms.tlm.dtg; /* along the route to the landing point */
             if (d < (((TRF_GATE_K * n->gs * n->agl) / TRF_GATE_SINK) + TRF_GATE_D0)) {
                 t->land_req = true;
             }

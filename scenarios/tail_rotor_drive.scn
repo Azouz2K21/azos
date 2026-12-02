@@ -8,9 +8,6 @@ desc 12 deg of sideslip; HOVER and AUTO LAND as a hover landing are not availabl
 desc then press AUTO LAND: engines to idle and an automatic autorotative landing straight ahead
 desc (about 1.8 m/s down at 10 m/s over the ground). Land into the wind.
 start air height=300 speed=50 hdg=90
-sel hdg 90
-sel spd 50
-sel alt 300
 btn ap_alt
 btn ap_hdg
 btn ap_spd

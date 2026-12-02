@@ -369,7 +369,7 @@ the table `k_groups` and `fcs_vote.c:value_compared`. Why these thresholds hold 
 sensor-error level is in [noise-models.md](noise-models.md) section 3.
 
 Other inputs are voted one by one (`fcs_vote.c:vote_value_input`, `vote_discrete_input`):
-hydraulic pressures (threshold 20 bar), bus voltage (2 V), the selected heading (0.035 rad),
+hydraulic pressures (threshold 20 bar), the selected heading (0.035 rad),
 altitude (5 m), speed (1 m/s) and waypoint (5 m) use the median; weight on wheels and the
 switches use the majority (more than half of the used lanes); each button bit uses its own
 majority; the engine switches use the median rounded. Discretes must disagree for
@@ -1199,17 +1199,38 @@ $s^3 + 1.72 s^2 + 1.67 s + 0.53 = 0$: a pair at ωn 1.03 rad/s, ζ 0.59, and a r
 
 ### 5.7 Autorotation
 
-When no engine delivers power in flight, the phase is AUTOROTATION. Then, in any law except DIRECT
-(`fcs_guidance.c:fcs_proc_guidance`, HLR-FCS-039):
+When no engine delivers power in flight, the phase is AUTOROTATION: after a failure of both
+engines, or when the flight computers have commanded the engines to idle after a tail rotor
+drive failure (section 6.4). The heave mode is then `HV_NR_GOV` in any law except DIRECT: the
+collective governs rotor speed to 100 % (section 3.2), the lever adds 1.2 × (lever − 0.55) above
+the detent, so the pilot can still pull collective, and the rotor-droop collective limit is not
+applied (section 5.8). In this mode the control laws add no pedal for the collective.
 
-- the heave mode is `HV_NR_GOV`: the collective governs rotor speed to 100 % (section 3.2);
-- the lever adds a bias of 1.2 × (lever − 0.55) above the detent, so the pilot can still pull
-  collective;
-- below 5 m above ground a further +0.35 is added: the *cushion*, which spends rotor energy to
-  stop the descent just before touchdown;
-- below 25 m, faster than 8 m/s and in NORMAL law, the pitch command is held between 12° and 25°
-  nose up: the *flare*, which slows the aircraft and puts energy back into the rotor;
-- the rotor-droop collective limit is not applied (section 5.8).
+**NORMAL law: the automatic autorotative landing** (`fcs_guidance.c:autorotation`, HLR-FCS-039,
+HLR-FCS-238). With the cyclic centred the flight computers fly the landing in four stages:
+
+| Stage | From | What is flown |
+|---|---|---|
+| GLIDE | entry | 30 m/s of airspeed (the present airspeed when slower and below 120 m); the collective governs rotor speed; the track is held |
+| FLARE | height below 2.2 s of the present rate of descent (at most 45 m), ground speed above 8 m/s | tilt back at 10 deg/s to 20° against the ground velocity; the collective follows a profile of rate of descent against height that ends 4.5 m above the ground |
+| LEVEL | ground speed below 8 m/s, or height below 3.5 m | 5° nose up; the profile is taken down to the ground at 1.5 m/s at most, 0.8 m/s at the ground |
+| Slide | on the skids faster than 2 m/s | attitude held level by the closed attitude loops, for 8 s at most |
+
+The *cushion* is the collective law of the last two stages: the profile is the rate of descent
+√(v² + 2 a h) at the height h above its floor, with a = 3 m/s² in forward flight and 1.5 m/s²
+from the hover, followed by a proportional-integral law on the rate of descent (0.25 and 0.15
+per m/s). It starts when the rate of descent comes within 1 m/s of the profile, and from a hover
+below 6 m at once. The pitch command never exceeds what keeps the tail, 7 m behind, 0.6 m clear
+of the ground at the height reached 0.4 s later. The numbers and the scans behind them are in
+[tail-rotor-failure.md](tail-rotor-failure.md) section 6; the constants are `GUI_AR_*` in
+`params/fcs_guid.ini`.
+
+Measured (`s_autorotative_landing`, both engines failed at 30 m/s and 200 m, and at 45 m/s and
+150 m): touchdown at 1.8 and 1.9 m/s of descent and 9 m/s over the ground, within 5° of level,
+NR 69 %.
+
+**DEGRADED law** keeps the earlier, simpler law: below 5 m above ground a further +0.35 of
+collective is added, and the pilot flies the flare.
 
 ### 5.8 Envelope protections
 
@@ -1333,16 +1354,23 @@ a route uploaded from the mission data loader. It runs once per major frame (40 
 for the next 25 ms; guidance follows them only while the FMS mode is engaged (section 4.5). Its
 parameters are `FMS_*` of `params/fcs_fms.ini`.
 
-**Route upload.** A route has up to 16 waypoints (`HAL_ROUTE_MAX`), each a position north and
-east of the origin, an altitude above the origin's elevation, a speed and a type: *fly-by*
+**Route upload.** A route has up to 16 waypoints (`HAL_ROUTE_MAX`), each a WGS-84 position
+(latitude and longitude as position codes), an altitude above mean sea level, the minimum safe
+altitude of the leg to it (or none), a speed and a type: *fly-by*
 (turn before the waypoint), *fly-over*, *hover* (stop, hover 10 s, go on) or *landing point*
-(the last waypoint). It arrives over the engine and airframe bus in route segments
+(the last waypoint); and a reference point with its elevation (the departure). It arrives over
+the engine and airframe bus in route segments
 ([avionics-buses.md](../icd/avionics-buses.md) section 3) with an upload number and a CRC-32
 over its serialised fields (`fcs_fms_route_crc`). Each lane checks it (`fcs_fms_route_check`):
-the CRC, the waypoint count, every value finite and in range (positions within 200 km of the
-origin, altitudes with the origin elevation −500 to 6000 m, speeds 5 to 75 m/s), the waypoint types, the landing point last, legs of at
-least 50 m and a final leg of at least 500 m. Each failed check is its own fault
-(`FLT_FMS_ROUTE_CRC` 130 to `FLT_FMS_ROUTE_FINAL` 136). A valid route is loaded only when every
+the CRC, the waypoint count, every value in range (latitudes within 89°, waypoints within
+4000 km of the reference point and legs no longer, altitudes −500 to 6000 m, speeds 5 to
+75 m/s), the waypoint types, the landing point last, legs of at
+least 50 m, a final leg of at least 500 m, and no leg flown or entered below the minimum safe
+altitude it declares. Each failed check is its own fault
+(`FLT_FMS_ROUTE_CRC` 130 to `FLT_FMS_ROUTE_FINAL` 136, `FLT_FMS_ROUTE_TERRAIN` 260). The lanes
+keep the route as positions and fly each leg as the great circle to its end, in a frame centred
+there ([long-range-navigation.md](long-range-navigation.md)): no distance from the departure
+limits a route. A valid route is loaded only when every
 other fresh, operating lane reports the same upload number and CRC as valid (the sensor message
 carries them, section 2.5); after 1 s of disagreement the status is MISMATCH
 (`FLT_FMS_ROUTE_MISMATCH`, 137).
@@ -1588,6 +1616,14 @@ engine failure: relights, warnings, and the phase changing to autorotation. The 
 found it. Now the engines stay at 65 % N1 or above and the rotor overspeeds above them instead
 (a *needle split*).
 
+**Idle command of the flight computers** (HLR-FCS-239). After a tail rotor drive failure P0 can
+ask P1 for the engines at idle (`msg_fcs_to_eng_t.idle_req`): P1 then treats an engine switch at
+FLY as a switch at IDLE, and in flight governs N1 to the flight idle speed of 65 % instead of
+the ground idle of 70 %. At 70 % each engine still delivers 29 kW to the rotor; at 65 % it
+delivers 5 kW, less than the accessories take, so no torque is left to turn the fuselage. P1
+also tells P0 whether the tail gearbox speed is monitored and whether it is low
+(`msg_eng_to_fcs_t.tr_spd_ok`, `.tr_spd_low`, `fcs_drivetrain.c`, HLR-FCS-230).
+
 ### 6.5 One engine inoperative (OEI)
 
 `fcs_engine.c:running_transitions` (HLR-FCS-056):
@@ -1700,7 +1736,7 @@ its other channels (HLR-FCS-182).
 | Own wrap-around, own miscompare | from P0 | |
 | Actuator tracking, per servo | servo position differs from the vote by more than 0.15, while positions are valid, a lane is engaged, hydraulics above 100 bar, and no rigging or IBIT | 0.5 s |
 | Hydraulic system low | rotor above 60 % and pressure below 100 bar | 0.2 s |
-| Bus power low | bus below 24 V | 0.2 s |
+| Lane supply low | a lane's own supply below 22 V (each lane has its own bus: [electrical-power.md](electrical-power.md)) | 0.2 s |
 | Rotor low | airborne and NR below 97 % with an engine delivering power, below 85 % with none (type certificate III.9) | 0.5 s |
 | Rotor high | NR above 106 % | 0.2 s |
 | Law DEGRADED, law DIRECT | latched law | |
@@ -1805,7 +1841,7 @@ The *crew alerting system* lists messages in three levels: **warnings** (red, ac
 | ACTUATOR | caution | any actuator tracking fault |
 | AHRS FAIL, IMU FAIL | caution | no valid AHRS (IMU) in any lane |
 | ENG 1 START ABORT, ENG 2 START ABORT | caution | engine in ABORT or MOTOR |
-| FCC POWER | caution | bus power fault |
+| FCC POWER | caution | a lane's supply low, a lane shut down for loss of supply, or a lane away after announcing its power-down ([electrical-power.md](electrical-power.md)) |
 | GNSS FAIL, RADALT FAIL, AIR DATA FAIL | advisory | no valid GNSS (radar altimeter, air data) in any lane |
 | SENSOR DEGRADED | advisory | a valid group has a failed or invalid lane, or any input has a failed lane |
 | MAINT MODE | advisory | maintenance mode |
@@ -1833,12 +1869,18 @@ The *crew alerting system* lists messages in three levels: **warnings** (red, ac
 | OBSTACLE | caution | closer to an obstacle than 15 m ([obstacle-avoidance.md](obstacle-avoidance.md)) |
 | FMS NO PATH | caution | no path round the obstacles for the loaded route |
 | FCS GND SPEED | advisory | airborne without usable air data: the forward-flight mode is selected on ground speed less the last wind (section 4.3) |
+| TAIL ROTOR | warning | tail rotor drive failure latched, or tail gearbox speed confirmed below the rotor speed ([tail-rotor-failure.md](tail-rotor-failure.md)) |
+| AUTOROT LAND | caution | the flight computers command the engines to idle after a tail rotor drive failure: automatic autorotative landing |
+| HOVER UNAVAIL | advisory | airborne with the tail rotor drive failure latched: HOVER, AUTO T/O and AUTO LAND as a hover landing are refused |
 
 SENSOR DEGRADED is also raised by a drive-train, engine-monitoring or fuel sensor detection. The
 drive-train alerts need the engine status to be available (`fcs_drivetrain.c:fcs_dt_cas`); the
 actuator alerts are set by `fcs_act_health.c:fcs_act_cas`. Requirement: HLR-FCS-072, Table 1.
 
-That is 70 messages: 16 warnings, 41 cautions and 13 advisories. The list sent to the display is
+That is 73 messages here and the ten of the electrical power system
+([electrical-power.md](electrical-power.md)), 83 in the table: 19 warnings, 49 cautions and 15
+advisories. DUAL ENG OUT is not shown for engines at idle by the command of the flight computers
+(AUTOROT LAND is). The list sent to the display is
 sorted warnings first, then cautions, then advisories, at most 16 at a time (`FCS_CAS_MAX`).
 
 ### 7.6 Master warning, master caution and aural alert
@@ -1975,8 +2017,11 @@ A ducted fan 6 m behind and 1 m above the reference point:
 $$T_{tr} = \sigma_{atm}\left[250\,(NR/100)^2\,\theta_{tr} - 120\,v_{ty}\,(NR/100)\right], \qquad \theta_{tr} = 7° - 18° \times \text{pedal}$$
 
 where $v_{ty}$ is the sideways air speed at the tail. Its power is
-$1.2\,|T|\sqrt{|T|/(2\rho A_{tr})} + 8000\,(NR/100)^3$ W. A *tail rotor drive failure* sets its
-thrust and power to zero.
+$1.2\,|T|\sqrt{|T|/(2\rho A_{tr})} + 8000\,(NR/100)^3$ W. A *tail rotor drive failure*
+(`fault tr drive`) breaks the shaft: the fan runs down with a time constant of 0.4 s
+(`HELI_TR_RUNDOWN_S`), its thrust and power go with the square and the cube of its speed, and
+the tail gearbox output speed sensor (in % of its speed at 100 % NR) shows it. What the flight
+computers do then is in [tail-rotor-failure.md](tail-rotor-failure.md).
 
 ### 8.6 Fuselage and tail surfaces
 
@@ -2117,6 +2162,7 @@ The control laws and logic are verified by unit tests and closed-loop scenario t
 | Flying | `s_takeoff_and_hover`, `s_hover_hold_in_wind`, `s_translational_rate`, `s_cruise_speed_and_heading`, `s_auto_hover_from_cruise`, `s_start_anywhere`, `s_gusts_and_shear`, `s_microburst` |
 | Redundancy | `s_lane_hardover`, `s_lane_halt`, `s_lane_power_cycle_and_reset`, `s_single_sensor_bias`, `s_attitude_loss_reversion`, `s_ccdl_babble` |
 | Engine failures | `s_one_engine_inoperative`, `s_engine_relight`, `s_autorotation_entry`, `s_blowout_low_hover`, `s_tail_rotor_drive_failure`, `s_timed_and_random_failures` |
+| Tail rotor drive failure and autorotative landing (HLR-FCS-230 to 239) | `tests/scenarios/test_safety_scn.c`: `s_tr_cruise`, `s_tr_hover`, `s_tr_climb_out`, `s_tr_mission`, `s_tr_no_nuisance`, `s_autorotative_landing`; `tests/unit/test_safety.c`: `t_tail_evidence`, `t_tail_vote_and_response`, `t_claw_yaw_off`; pass criteria in [tail-rotor-failure.md](tail-rotor-failure.md) section 8 |
 | Health and alerting | `s_master_warning_caution`, `s_ibit`, `s_fault_log_survives_power_cycle` |
 | Maintenance and partitioning | `s_maintenance_and_rigging`, `s_maintenance_interlocks`, `s_health_partition_cannot_drive_servos_in_flight` |
 | Scenario library | `s_scenario_library` (every scenario in `scenarios/` is flown) |
@@ -2182,6 +2228,14 @@ P0 (tick 0, section 2.2): `input` reads what the HAL drivers have received, and 
 message's latency budget ("age", 2 to 10 ms for the ARINC 429 labels, 2 to 5 ms on CAN). The
 sensor message then crosses the CCDL in the same minor frame. The HAL's own bus monitors, fault
 codes and CBIT are in sections 8 and 9 of the ICD.
+
+**Tail rotor drive failure** ([tail-rotor-failure.md](tail-rotor-failure.md)). Detection from
+the tail gearbox speed and the yaw response, voted across the lanes; the yaw loop of the three
+control laws switched off (integrator zero, tail servo command at mid-travel, faded as a law
+change, section 3.6); flight on the fin between 52 and 65 m/s with the track held and the
+collective limited by the sideslip (sections 5.5 and 5.8); the engines to idle (section 6.4) and
+the automatic autorotative landing (section 5.7); the alerts TAIL ROTOR, AUTOROT LAND and HOVER
+UNAVAIL (section 7.5).
 
 **Flight management and missions.** Section 5.9 and the FMS row of section 4.5. The route upload
 and the cross-lane FMS messages are in [avionics-buses.md](../icd/avionics-buses.md) sections 3

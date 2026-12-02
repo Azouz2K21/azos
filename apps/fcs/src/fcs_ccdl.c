@@ -5,7 +5,8 @@
  *
  * Every message is: version, type, sending lane, lane state (one byte each), sequence number
  * (4 bytes), the payload of its type, then the CRC-32 of all the bytes before it. Every multi-byte
- * field is little-endian; values are IEEE-754 single precision. A receiver checks, in this order,
+ * field is little-endian; values are IEEE-754 single precision, positions are pairs of signed
+ * 32-bit position codes (hal_geo_t). A receiver checks, in this order,
  * the length, the CRC, the version, the type and the lane, and reports the first failure.
  */
 #include "fcs_ccdl.h"
@@ -69,13 +70,15 @@ static fcs_ccdl_result_t check_frame(const azos_u8 *b, azos_u16 len, azos_u16 si
  *      then the validity word; the IMU rates, specific forces and temperature, status word and
  *      self-test result; AHRS roll, pitch and heading; air data (airspeed, pressure altitude and
  *      rate, total and static pressures, air temperature, pitot and probe heater currents); radar
- *      height; GNSS position, velocity and magnetic variation; the four inceptors; rotor speed; each engine's N1, TOT,
+ *      height; GNSS latitude and longitude (position codes, signed 32-bit), altitude, velocity and
+ *      magnetic variation; the four inceptors; rotor speed; each engine's N1, TOT,
  *      torque and oil pressure; the magnetic field; the servo positions; the hydraulic pressures;
- *      the bus voltage; the five cockpit selections; the buttons; weight on wheels, the engine
+ *      the bus voltage; the three cockpit selections (heading, altitude, speed) and the selected
+ *      waypoint (latitude and longitude codes); the buttons; weight on wheels, the engine
  *      switches, maintenance and direct-law switches, raw flags and route status (one byte each);
  *      the route upload number and CRC; then the CRC-32. It shall return the length written,
  *      FCS_CCDL_SENS_BYTES.
- * @trace HLR-FCS-210
+ * @trace HLR-FCS-210, HLR-FCS-253
  */
 azos_u16 fcs_ccdl_sens_encode(const ccdl_sensor_msg_t *m, azos_u8 out[FCS_CCDL_SENS_BYTES])
 {
@@ -105,8 +108,8 @@ azos_u16 fcs_ccdl_sens_encode(const ccdl_sensor_msg_t *m, azos_u8 out[FCS_CCDL_S
     fcs_wr_f32(&w, m->air.pitot_heat_a);
     fcs_wr_f32(&w, m->air.tat_heat_a);
     fcs_wr_f32(&w, m->radalt.height);
-    fcs_wr_f32(&w, m->gnss.pos_n);
-    fcs_wr_f32(&w, m->gnss.pos_e);
+    fcs_wr_s32(&w, m->gnss.pos.lat);
+    fcs_wr_s32(&w, m->gnss.pos.lon);
     fcs_wr_f32(&w, m->gnss.alt);
     fcs_wr_f32(&w, m->gnss.vel_n);
     fcs_wr_f32(&w, m->gnss.vel_e);
@@ -130,6 +133,8 @@ azos_u16 fcs_ccdl_sens_encode(const ccdl_sensor_msg_t *m, azos_u8 out[FCS_CCDL_S
     fcs_wr_f32s(&w, m->hyd, (azos_u16)HAL_HYD);
     fcs_wr_f32(&w, m->bus_volts);
     fcs_wr_f32s(&w, m->sel, (azos_u16)FCS_CCDL_SEL_N);
+    fcs_wr_s32(&w, m->wp.lat);
+    fcs_wr_s32(&w, m->wp.lon);
     fcs_wr_u32(&w, m->buttons);
     fcs_wr_u8(&w, m->wow);
     for (i = 0u; i < (azos_u16)HAL_ENGINES; i++) {
@@ -188,8 +193,8 @@ fcs_ccdl_result_t fcs_ccdl_sens_decode(const azos_u8 *b, azos_u16 len, azos_u8 f
         m->air.pitot_heat_a = fcs_rd_f32(&r);
         m->air.tat_heat_a = fcs_rd_f32(&r);
         m->radalt.height = fcs_rd_f32(&r);
-        m->gnss.pos_n = fcs_rd_f32(&r);
-        m->gnss.pos_e = fcs_rd_f32(&r);
+        m->gnss.pos.lat = fcs_rd_s32(&r);
+        m->gnss.pos.lon = fcs_rd_s32(&r);
         m->gnss.alt = fcs_rd_f32(&r);
         m->gnss.vel_n = fcs_rd_f32(&r);
         m->gnss.vel_e = fcs_rd_f32(&r);
@@ -213,6 +218,8 @@ fcs_ccdl_result_t fcs_ccdl_sens_decode(const azos_u8 *b, azos_u16 len, azos_u8 f
         fcs_rd_f32s(&r, m->hyd, (azos_u16)HAL_HYD);
         m->bus_volts = fcs_rd_f32(&r);
         fcs_rd_f32s(&r, m->sel, (azos_u16)FCS_CCDL_SEL_N);
+        m->wp.lat = fcs_rd_s32(&r);
+        m->wp.lon = fcs_rd_s32(&r);
         m->buttons = fcs_rd_u32(&r);
         m->wow = fcs_rd_u8(&r);
         for (i = 0u; i < (azos_u16)HAL_ENGINES; i++) {
@@ -234,13 +241,14 @@ fcs_ccdl_result_t fcs_ccdl_sens_decode(const azos_u8 *b, azos_u16 len, azos_u8 f
  * @llr LLR-FCS-CCD-014 fcs_ccdl_cmd_encode shall write the header (type FCS_CCDL_TYPE_COMMANDS),
  *      then engaged, vote-out ballot, flight phase and law (one byte each), the autopilot modes
  *      (2 bytes), the servo commands, the control-law integrators, the guidance states (GEQ_*),
+ *      the position-hold reference (latitude and longitude codes, signed 32-bit),
  *      the cue sources, flags and soft-stop limit (one byte each), the cue values, the MCE
  *      channel records (FCS_ACT_CCDL_BYTES), the active route upload number and CRC (4 bytes
  *      each), the active path point and the mission phase (one byte each), the latest obstacle
  *      list upload number and CRC (4 bytes each) and its check (one byte), the path CRC (4
  *      bytes), the tail rotor drive flags (one byte), then the CRC-32. It shall return the
  *      length written, FCS_CCDL_CMD_BYTES.
- * @trace HLR-FCS-210, HLR-FCS-212, HLR-FCS-141, HLR-FCS-231
+ * @trace HLR-FCS-210, HLR-FCS-212, HLR-FCS-141, HLR-FCS-253, HLR-FCS-231
  */
 azos_u16 fcs_ccdl_cmd_encode(const ccdl_cmd_msg_t *m, azos_u8 out[FCS_CCDL_CMD_BYTES])
 {
@@ -256,6 +264,8 @@ azos_u16 fcs_ccdl_cmd_encode(const ccdl_cmd_msg_t *m, azos_u8 out[FCS_CCDL_CMD_B
     fcs_wr_f32s(&w, m->servo, (azos_u16)HAL_ACTS);
     fcs_wr_f32s(&w, m->integ, (azos_u16)FCS_CCDL_INTEG_N);
     fcs_wr_f32s(&w, m->guid, (azos_u16)GEQ_COUNT);
+    fcs_wr_s32(&w, m->pos_ref.lat);
+    fcs_wr_s32(&w, m->pos_ref.lon);
     fcs_wr_u8(&w, m->cue_src);
     fcs_wr_u8(&w, m->cue_flags);
     fcs_wr_u8(&w, m->cue_stop);
@@ -305,6 +315,8 @@ fcs_ccdl_result_t fcs_ccdl_cmd_decode(const azos_u8 *b, azos_u16 len, azos_u8 fr
         fcs_rd_f32s(&r, m->servo, (azos_u16)HAL_ACTS);
         fcs_rd_f32s(&r, m->integ, (azos_u16)FCS_CCDL_INTEG_N);
         fcs_rd_f32s(&r, m->guid, (azos_u16)GEQ_COUNT);
+        m->pos_ref.lat = fcs_rd_s32(&r);
+        m->pos_ref.lon = fcs_rd_s32(&r);
         m->cue_src = fcs_rd_u8(&r);
         m->cue_flags = fcs_rd_u8(&r);
         m->cue_stop = fcs_rd_u8(&r);

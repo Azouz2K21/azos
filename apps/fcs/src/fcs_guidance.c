@@ -6,6 +6,7 @@
 
 #include "fcs_claw_params.h"
 #include "fcs_envelope_params.h"
+#include "fcs_geo.h"
 #include "fcs_guid_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
@@ -94,14 +95,16 @@ static void velocity_loop(fcs_p0_t *p0, azos_f32 vx_tgt, azos_f32 vy_tgt, azos_f
 /**
  * @brief Distance and bearing to the waypoint.
  *
- * @llr LLR-FCS-GUI-004 waypoint shall give the horizontal distance and the bearing in [0, 2 pi)
- *      from the present position to the selected waypoint.
- * @trace HLR-FCS-037
+ * @llr LLR-FCS-GUI-004 waypoint shall give the horizontal distance and the true bearing in
+ *      [0, 2 pi) from the present position to the selected waypoint (fcs_geo_delta: along the
+ *      great circle, whatever the distance).
+ * @trace HLR-FCS-037, HLR-FCS-250
  */
 static azos_f32 waypoint(const fcs_p0_t *p0, azos_f32 *bearing)
 {
-    azos_f32 dn = p0->v.sel[SEL_WP_N] - p0->nav.pos_n;
-    azos_f32 de = p0->v.sel[SEL_WP_E] - p0->nav.pos_e;
+    azos_f32 dn;
+    azos_f32 de;
+    fcs_geo_delta(p0->nav.pos, p0->v.wp, &dn, &de);
     *bearing = fcs_wrap_2pi(atan2f(de, dn));
     return sqrtf((dn * dn) + (de * de));
 }
@@ -173,13 +176,17 @@ static azos_f32 tail_extension(fcs_p0_t *p0)
  * @llr LLR-FCS-GUI-007 Without valid velocity, the cyclic shall command pitch (GUI_ACAH_PITCH_DEG
  *      full aft, nose up) and bank (GUI_ACAH_BANK_DEG full) directly (attitude command, attitude
  *      hold).
- * @llr LLR-FCS-GUI-255 With the cyclic centred during the automatic autorotative landing, the
- *      forward velocity target shall be the glide airspeed of LLR-FCS-GUI-251 plus the filtered
+ * @llr LLR-FCS-GUI-235 With the cyclic centred during the automatic autorotative landing, the
+ *      forward velocity target shall be the glide airspeed of LLR-FCS-GUI-231 plus the filtered
  *      tail-wind component and the lateral target 0, with position hold released.
+ * @llr LLR-FCS-GUI-250 The position-hold reference shall be a WGS-84 position: the navigation
+ *      position when the hold engages, the selected waypoint when NAV captures it; the position
+ *      error shall be the north and east distance from the estimated position to it
+ *      (fcs_nav_delta).
  * @llr LLR-FCS-GUI-203 With the cyclic centred and the FMS commands in use, the velocity target
  *      shall be the FMS ground-velocity command in the heading frame, with position hold
  *      released.
- * @trace HLR-FCS-033, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-242, HLR-FCS-238
+ * @trace HLR-FCS-033, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-242, HLR-FCS-250, HLR-FCS-238
  */
 static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat, azos_f32 ext)
 {
@@ -219,28 +226,27 @@ static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat, azos_f32 ext)
                 azos_f32 brg;
                 azos_f32 dist = waypoint(p0, &brg);
                 azos_f32 spd = fcs_clamp(GUI_K_NAV * dist, 0.0f, p0->v.sel[SEL_SPD]);
-                azos_f32 dn = p0->v.sel[SEL_WP_N] - n->pos_n;
-                azos_f32 de = p0->v.sel[SEL_WP_E] - n->pos_e;
                 if (dist > GUI_NAV_DIST_MIN) {
-                    to_heading((dn / dist) * spd, (de / dist) * spd, n->psi, &vx_tgt, &vy_tgt);
+                    to_heading(cosf(brg) * spd, sinf(brg) * spd, n->psi, &vx_tgt, &vy_tgt);
                 }
                 if (dist < GUI_WP_CAPTURE) {
                     p0->ap = (azos_u16)((p0->ap & (azos_u16)~AP_NAV) | AP_HOVER);
                     p0->pos_hold = true;
-                    p0->pos_ref_n = p0->v.sel[SEL_WP_N];
-                    p0->pos_ref_e = p0->v.sel[SEL_WP_E];
+                    p0->pos_ref = p0->v.wp;
                 }
             } else if (p0->pos_hold) {
                 azos_f32 ex;
                 azos_f32 ey;
-                to_heading(p0->pos_ref_n - n->pos_n, p0->pos_ref_e - n->pos_e, n->psi, &ex, &ey);
+                azos_f32 dn;
+                azos_f32 de;
+                fcs_nav_delta(p0, p0->pos_ref, &dn, &de);
+                to_heading(dn, de, n->psi, &ex, &ey);
                 vx_tgt = fcs_clamp(GUI_KPOS * ex, -GUI_POS_VMAX, GUI_POS_VMAX);
                 vy_tgt = fcs_clamp(GUI_KPOS * ey, -GUI_POS_VMAX, GUI_POS_VMAX);
             } else if ((n->gs < GUI_PHOLD_GS) ||
                        (((p0->ap & AP_HOVER) != 0u) && (n->gs < GUI_PHOLD_GS_HOVER))) {
                 p0->pos_hold = true;
-                p0->pos_ref_n = n->pos_n;
-                p0->pos_ref_e = n->pos_e;
+                p0->pos_ref = n->pos;
             } else if ((p0->ap & AP_HOVER) != 0u) {
                 azos_f32 vc = sqrtf((g->vx_cmd * g->vx_cmd) + (g->vy_cmd * g->vy_cmd));
                 azos_f32 k = (vc > (GUI_AH_DECEL * GUI_VEL_TAU))
@@ -281,15 +287,19 @@ static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat, azos_f32 ext)
  * @llr LLR-FCS-GUI-208 While forward-flight heading hold is engaged and the heading error is
  *      within GUI_PSI_I_BAND, the bank trim shall integrate GUI_K_PSI_I x heading error, limited
  *      to +/-GUI_PHI_TRIM_MAX; it shall be kept otherwise.
- * @llr LLR-FCS-GUI-250 During the automatic autorotative landing (LLR-FCS-GUI-251) with the
+ * @llr LLR-FCS-GUI-230 During the automatic autorotative landing (LLR-FCS-GUI-231) with the
  *      longitudinal cyclic centred, the speed reference shall move toward the glide airspeed
  *      plus the filtered tail-wind component (LLR-FCS-GUI-240) at GUI_SPD_ACC_AP, before any
  *      autopilot or flight-management speed; the longitudinal cyclic shall change it as in
  *      LLR-FCS-GUI-008.
- * @llr LLR-FCS-GUI-254 With the tail rotor drive failure latched and no autorotative landing,
+ * @llr LLR-FCS-GUI-234 With the tail rotor drive failure latched and no autorotative landing,
  *      the speed reference shall move at GUI_SPD_ACC_AP into the airspeed band of
- *      LLR-FCS-TRF-010, and heading hold shall command its bank from the track reference of
- *      LLR-FCS-TRF-008 minus the ground track in place of the heading error.
+ *      LLR-FCS-TRF-010. While the track hold of LLR-FCS-TRF-008 is on, heading hold shall command
+ *      its bank from a track minus the ground track in place of the heading error: the selected
+ *      heading with HDG engaged, the bearing with NAV engaged, else the track reference, which
+ *      shall be the ground track of the moment heading hold is captured again after the lateral
+ *      cyclic was moved. With the failure latched and no track hold, the heading error shall be
+ *      taken as zero and the heading reference shall follow the heading.
  * @llr LLR-FCS-GUI-204 With the FMS commands in use, the speed reference shall move toward the
  *      FMS speed target at GUI_SPD_ACC_AP and the bank command shall be the FMS bank command, with
  *      heading hold released and the heading reference at the present heading.
@@ -375,12 +385,29 @@ static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
         if (!p0->hdg_hold && ((fcs_absf(n->phi) < GUI_HDG_CAPTURE_BANK) || p0->tail.trk_hold)) {
             p0->hdg_hold = true;
             p0->psi_ref = n->psi;
+            if (p0->tail.trk_hold) {
+                p0->tail.trk_ref = fcs_wrap_2pi(atan2f(n->ve, n->vn)); /* the track of the release */
+            }
         }
         if (p0->hdg_hold) {
             azos_f32 e = fcs_wrap_pi(p0->psi_ref - n->psi);
             if (p0->tail.trk_hold) {
-                /* tail rotor drive failed: the nose is where the fin puts it; hold the ground track */
-                e = fcs_wrap_pi(p0->tail.trk_ref - atan2f(n->ve, n->vn));
+                /* tail rotor drive failed: the nose is where the fin puts it; hold the ground
+                   track: the selected heading or the bearing as a track, else the track held */
+                azos_f32 trk = p0->tail.trk_ref;
+                if ((p0->ap & (AP_HDG | AP_NAV)) != 0u) {
+                    trk = p0->psi_ref;
+                    if ((p0->ap & AP_NAV) != 0u) {
+                        trk = brg;
+                    }
+                }
+                e = fcs_wrap_pi(trk - atan2f(n->ve, n->vn));
+            } else if (p0->tail.fail) {
+                /* too slow for a track: wings level; a heading cannot be held without the tail rotor */
+                e = 0.0f;
+                p0->psi_ref = n->psi;
+            } else {
+                /* heading hold */
             }
             if (fcs_absf(e) < GUI_PSI_I_BAND) {
                 p0->phi_trim = fcs_clamp(p0->phi_trim + (GUI_K_PSI_I * e * FCS_DT), -GUI_PHI_TRIM_MAX,
@@ -487,7 +514,7 @@ static void yaw(fcs_p0_t *p0, azos_f32 ped)
  *      GUI_DESC_MIN + GUI_DESC_PER_AGL x height (limited to GUI_DESC_MIN..DESC_MAX); all commands
  *      shall be limited to -DESC_MAX..CLIMB_MAX. Without a valid altitude the heave mode shall be
  *      DIRECT.
- * @llr LLR-FCS-GUI-257 In flight with the tail rotor drive failure latched and no idle command,
+ * @llr LLR-FCS-GUI-237 In flight with the tail rotor drive failure latched and no idle command,
  *      below a valid height above ground of TRF_GATE_AGL a descent command shall be replaced by
  *      0.
  * @llr LLR-FCS-GUI-206 In flight with the FMS vertical command in use (and neither AUTO T/O nor
@@ -578,7 +605,7 @@ static void heave(fcs_p0_t *p0)
 /**
  * @brief Collective, flare and landing attitude of the automatic autorotative landing.
  *
- * @llr LLR-FCS-GUI-251 In AUTOROTATION in NORMAL law the stage shall be GLIDE at first, with the
+ * @llr LLR-FCS-GUI-231 In AUTOROTATION in NORMAL law the stage shall be GLIDE at first, with the
  *      glide airspeed GUI_AR_V_GLIDE when the height above ground is not valid or above
  *      GUI_AR_ACCEL_AGL or the airspeed is above it, else the present airspeed (not below 0).
  *      GLIDE shall become FLARE in forward flight when the height above ground is valid and below
@@ -587,7 +614,7 @@ static void heave(fcs_p0_t *p0)
  *      GUI_AR_FLARE_VX or the height below GUI_AR_LEVEL_AGL; GLIDE shall become LEVEL below
  *      GUI_AR_LEVEL_AGL. The cushion floor shall be GUI_AR_FLOOR from the start of FLARE and
  *      return to 0 at GUI_AR_FLOOR_RATE outside FLARE.
- * @llr LLR-FCS-GUI-252 With the cyclic centred, the tilt command shall move at GUI_AR_THETA_RATE
+ * @llr LLR-FCS-GUI-232 With the cyclic centred, the tilt command shall move at GUI_AR_THETA_RATE
  *      toward GUI_AR_FLARE_THETA in FLARE and toward GUI_AR_LAND_THETA in LEVEL in forward
  *      flight, starting from the pitch command of the speed loop. With valid velocity above
  *      GUI_AR_TRK_GS_MIN of ground speed the tilt shall be applied against the ground velocity:
@@ -597,18 +624,19 @@ static void heave(fcs_p0_t *p0)
  *      limited to +-GUI_AR_LAND_THETA. The pitch command shall not exceed the tail clearance:
  *      (height above ground - GUI_AR_TAIL_MARGIN - rate of descent x GUI_AR_TAIL_LEAD) /
  *      GUI_AR_TAIL_ARM, between 0 and GUI_AR_TAIL_SIN_MAX.
- * @llr LLR-FCS-GUI-253 The heave mode shall be NR_GOV. The collective bias shall be
+ * @llr LLR-FCS-GUI-233 The heave mode shall be NR_GOV. The collective bias shall be
  *      GUI_AR_LEVER_GAIN x the lever above the detent, plus the excess of the landing collective
  *      (0 to 1) over the governor's collective (voted heave integrator plus CLAW_KNR x rotor
  *      speed error). The landing collective shall be the governor's collective plus
- *      GUI_AR_KNR_FAST x the rotor speed error, or the cushion collective (LLR-FCS-GUI-259) when
+ *      GUI_AR_KNR_FAST x the rotor speed error, or the cushion collective (LLR-FCS-GUI-239) when
  *      that is larger.
- * @llr LLR-FCS-GUI-259 With a valid height above ground, the cushion profile shall be the rate of
+ * @llr LLR-FCS-GUI-239 With a valid height above ground, the cushion profile shall be the rate of
  *      descent sqrt(v^2 + 2 a h): h the height above the cushion floor (not below 0), v
  *      GUI_AR_V_FLOOR in FLARE and GUI_AR_TD_SINK otherwise, a GUI_AR_DECEL after a flare or in
  *      forward flight and GUI_AR_DECEL_HOV otherwise; in LEVEL after a flare the profile shall be
- *      at most GUI_AR_V_FINAL. The cushion shall begin when the rate of descent is within
- *      GUI_AR_CUSH_MARGIN of the profile, or in the low-speed law below GUI_AR_HOLD_AGL,
+ *      at most GUI_AR_V_FINAL. The cushion shall begin, below GUI_AR_FLARE_AGL, when the rate of
+ *      descent is within GUI_AR_CUSH_MARGIN of the profile, or in the low-speed law below
+ *      GUI_AR_HOLD_AGL,
  *      remembering the present collective (LLR-FCS-GUI-020). From then on the cushion collective
  *      shall be that collective plus GUI_AR_KP x the rate of descent above the profile (not below
  *      -GUI_AR_E_NEG) plus the integral of GUI_AR_KI x the same (0 to GUI_AR_INT_MAX).
@@ -696,7 +724,7 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
         if (a->flared && (a->stage == (azos_u8)ARL_LEVEL) && (ref > GUI_AR_V_FINAL)) {
             ref = GUI_AR_V_FINAL;
         }
-        if (!a->cushion &&
+        if (!a->cushion && (n->agl < GUI_AR_FLARE_AGL) &&
             ((sink > (ref - GUI_AR_CUSH_MARGIN)) || (!p0->fwd_mode && (n->agl < GUI_AR_HOLD_AGL)))) {
             a->cushion = true;
             a->c0 = c_now;
@@ -723,7 +751,7 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
  *      otherwise; outside autorotation and below GUI_NR_DROOP rotor speed it shall be lowered
  *      further to the present collective minus GUI_K_NR_COLL per percent below GUI_NR_DROOP. It
  *      shall stay within GUI_COLL_MAX_MIN to 1.
- * @llr LLR-FCS-GUI-256 With the tail rotor drive failure latched in flight without the idle
+ * @llr LLR-FCS-GUI-236 With the tail rotor drive failure latched in flight without the idle
  *      command, the collective limit shall be at most the present collective plus TRF_COLL_UP,
  *      and, with a valid sideslip estimate beyond +-TRF_BETA_LIM, the present collective minus
  *      TRF_K_BETA_COLL per radian of the excess.
@@ -776,10 +804,10 @@ static void protections(fcs_p0_t *p0)
  *      full), with the heave mode DIRECT; in DIRECT law all modes shall be DIRECT; in maintenance
  *      the pitch and roll modes shall be MAINT and the heave mode GROUND.
  * @llr LLR-FCS-GUI-019 In AUTOROTATION in flight in NORMAL law, guidance shall fly the automatic
- *      autorotative landing (LLR-FCS-GUI-251 to 253). In AUTOROTATION in DEGRADED law the heave
+ *      autorotative landing (LLR-FCS-GUI-231 to 233). In AUTOROTATION in DEGRADED law the heave
  *      mode shall be NR_GOV with a collective bias of GUI_AR_LEVER_GAIN x the lever above the
  *      detent plus GUI_AR_CUSHION below GUI_AR_CUSHION_AGL.
- * @llr LLR-FCS-GUI-258 On the ground in NORMAL law directly after an automatic autorotative
+ * @llr LLR-FCS-GUI-238 On the ground in NORMAL law directly after an automatic autorotative
  *      landing, while the ground speed is valid and above GUI_AR_SLIDE_GS and for at most
  *      GUI_AR_SLIDE_FRAMES, the slide state shall be set (attitude commands 0, LLR-FCS-GUI-017);
  *      it shall be cleared otherwise.

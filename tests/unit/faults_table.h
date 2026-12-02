@@ -47,7 +47,7 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_OS_OTHER", (unsigned long)(FLT_OS_OTHER), 43ul, 2, "Other AZOS health-monitor error (detail: error class)", "OS ERROR" },
     { "fcs", "FLT_ACT_TRACK", (unsigned long)(FLT_ACT_TRACK), 50ul, 2, "Servo tracking", "SERVO TRACKING" },
     { "fcs", "FLT_HYD_LOW", (unsigned long)(FLT_HYD_LOW), 55ul, 2, "Hyd press low", "HYD PRESS LOW" },
-    { "fcs", "FLT_POWER_LOW", (unsigned long)(FLT_POWER_LOW), 56ul, 2, "Bus voltage below 24 V", "POWER LOW" },
+    { "fcs", "FLT_POWER_LOW", (unsigned long)(FLT_POWER_LOW), 56ul, 2, "Lane supply voltage below 22 V", "POWER LOW" },
     { "fcs", "FLT_ENG_FAIL", (unsigned long)(FLT_ENG_FAIL), 60ul, 3, "Engine fail", "ENGINE FAIL" },
     { "fcs", "FLT_ENG_START_ABORT", (unsigned long)(FLT_ENG_START_ABORT), 61ul, 2, "Engine start aborted (detail: engine)", "START ABORT" },
     { "fcs", "FLT_ENG_OVERTEMP", (unsigned long)(FLT_ENG_OVERTEMP), 62ul, 2, "TOT above its limit (detail: engine)", "ENGINE TOT" },
@@ -170,6 +170,20 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_TR_AUTOROT", (unsigned long)(FLT_TR_AUTOROT), 243ul, 2, "Engines commanded to idle by the flight computers: automatic autorotative landing", "TR AUTOROTATION" },
     { "fcs", "FLT_TR_NO_HOVER", (unsigned long)(FLT_TR_NO_HOVER), 244ul, 1, "Hover modes not available: tail rotor drive failed in flight", "TR NO HOVER" },
     { "fcs", "FLT_TR_SPD_UNCONFIRMED", (unsigned long)(FLT_TR_SPD_UNCONFIRMED), 245ul, 1, "Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected", "TR SPEED UNCONFIRMED" },
+    { "fcs", "FLT_FMS_ROUTE_TERRAIN", (unsigned long)(FLT_FMS_ROUTE_TERRAIN), 260ul, 2, "Route upload: a leg below its minimum safe altitude", "FMS ROUTE TERRAIN" },
+    { "fcs", "FLT_ELEC_DATA", (unsigned long)(FLT_ELEC_DATA), 340ul, 2, "Electrical power monitor data missing or invalid for 1 s", "ELEC DATA" },
+    { "fcs", "FLT_ELEC_GEN_OFF", (unsigned long)(FLT_ELEC_GEN_OFF), 341ul, 2, "Generator off line with its engine running for 1 s", "ELEC GEN OFF" },
+    { "fcs", "FLT_ELEC_BUS_OFF", (unsigned long)(FLT_ELEC_BUS_OFF), 342ul, 2, "Bus voltage below 16 V for 0.5 s", "ELEC BUS OFF" },
+    { "fcs", "FLT_ELEC_BATT_ONLY", (unsigned long)(FLT_ELEC_BATT_ONLY), 343ul, 3, "No generator on line and the battery discharging, in flight or with an engine running, for 1 s", "ELEC BATT ONLY" },
+    { "fcs", "FLT_ELEC_BATT_LOW", (unsigned long)(FLT_ELEC_BATT_LOW), 344ul, 3, "On battery only with less than 5 min of endurance for 1 s", "ELEC BATT LOW" },
+    { "fcs", "FLT_ELEC_BATT_OFF", (unsigned long)(FLT_ELEC_BATT_OFF), 345ul, 2, "Battery not connected to the battery bus for 1 s", "ELEC BATT OFF" },
+    { "fcs", "FLT_ELEC_BATT_DISCH", (unsigned long)(FLT_ELEC_BATT_DISCH), 346ul, 2, "Battery discharging with a generator or external power on line for 10 s", "ELEC BATT DISCH" },
+    { "fcs", "FLT_ELEC_TIE_OPEN", (unsigned long)(FLT_ELEC_TIE_OPEN), 347ul, 1, "Bus tie open for 1 s", "ELEC TIE OPEN" },
+    { "fcs", "FLT_PWR_INTERRUPT", (unsigned long)(FLT_PWR_INTERRUPT), 350ul, 2, "Lane supply interrupted and back within the hold-up time: ridden through", "PWR INTERRUPT" },
+    { "fcs", "FLT_PWR_SHUTDOWN", (unsigned long)(FLT_PWR_SHUTDOWN), 351ul, 2, "Lane supply lost for 150 ms: the lane disengaged and announced its power-down", "PWR SHUTDOWN" },
+    { "fcs", "FLT_PWR_LANE_AWAY", (unsigned long)(FLT_PWR_LANE_AWAY), 352ul, 2, "Another lane announced its power-down and has not rejoined", "PWR LANE AWAY" },
+    { "fcs", "FLT_PWR_REJOIN", (unsigned long)(FLT_PWR_REJOIN), 353ul, 2, "A lane re-engaged by itself after a power loss", "PWR REJOIN" },
+    { "fcs", "FLT_PWR_REJOIN_LIMIT", (unsigned long)(FLT_PWR_REJOIN_LIMIT), 354ul, 2, "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure", "PWR REJOIN LIMIT" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
@@ -201,6 +215,7 @@ static const flt_row_t k_fault_rows[] = {
     { "hal_bus", "BP_FLT_NULL_ANNUNC", (unsigned long)(BP_FLT_NULL_ANNUNC), 29ul, 1, "annunc_write called with a NULL argument", "annunciators NULL" },
     { "hal_bus", "BP_FLT_BIT_IO", (unsigned long)(BP_FLT_BIT_IO), 30ul, 2, "I/O wrap-around test failed", "I/O test" },
     { "hal_bus", "BP_FLT_NULL_OBST", (unsigned long)(BP_FLT_NULL_OBST), 31ul, 1, "obstacles_read called with a NULL output", "obstacles NULL" },
+    { "hal_bus", "BP_FLT_NULL_ELEC", (unsigned long)(BP_FLT_NULL_ELEC), 32ul, 1, "elec_read called with a NULL output", "elec NULL" },
     { "hal_bus", "BP_FLT_A429_PARITY", (unsigned long)(BP_FLT_A429_PARITY), 257ul, 1, "Word with even parity", "A429 parity" },
     { "hal_bus", "BP_FLT_A429_SDI", (unsigned long)(BP_FLT_A429_SDI), 258ul, 1, "Word with the SDI of another installation", "A429 SDI" },
     { "hal_bus", "BP_FLT_A429_SSM", (unsigned long)(BP_FLT_A429_SSM), 259ul, 2, "SSM failure warning or test (onset)", "A429 SSM fail" },
@@ -361,6 +376,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 333u
+#define FAULT_ROWS 348u
 
 #endif /* FAULTS_TABLE_H */

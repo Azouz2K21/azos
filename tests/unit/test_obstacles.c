@@ -155,8 +155,8 @@ static void t_obst_checks(void)
         float v;
         obst_icd_result_t r;
     } k_cases[] = {
-        { f_n, 200000.0f, OBST_ICD_OK },       { f_n, 200001.0f, OBST_ICD_E_POS },
-        { f_e, -200001.0f, OBST_ICD_E_POS },   { f_e, NAN, OBST_ICD_E_POS },
+        { f_n, 4000000.0f, OBST_ICD_OK },      { f_n, 4000001.0f, OBST_ICD_E_POS },
+        { f_e, -4000001.0f, OBST_ICD_E_POS },  { f_e, NAN, OBST_ICD_E_POS },
         { f_n, INFINITY, OBST_ICD_E_POS },     { f_len, 0.0f, OBST_ICD_E_SIZE },
         { f_len, 5000.0f, OBST_ICD_OK },       { f_len, 5001.0f, OBST_ICD_E_SIZE },
         { f_wid, -1.0f, OBST_ICD_E_SIZE },     { f_wid, NAN, OBST_ICD_E_SIZE },

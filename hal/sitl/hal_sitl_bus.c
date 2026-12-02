@@ -561,26 +561,43 @@ static azos_u32 route_u32(const azos_u8 *b, azos_u16 at)
 }
 
 /**
- * @brief Float of the serialised route.
+ * @brief Signed 32-bit value of the serialised route.
  *
- * @llr LLR-HAL-BUS-172 route_f32 shall return the float whose IEEE-754 bits are route_u32 at the
+ * @llr LLR-HAL-BUS-172 route_s32 shall return the two's-complement value of route_u32 at the
  *      offset.
  * @trace HLR-HAL-065
  */
-static azos_f32 route_f32(const azos_u8 *b, azos_u16 at)
+static azos_s32 route_s32(const azos_u8 *b, azos_u16 at)
 {
     azos_u32 u = route_u32(b, at);
-    azos_f32 f;
-    (void)memcpy(&f, &u, sizeof(f));
-    return f;
+    azos_s32 s;
+    if (u <= (azos_u32)AZOS_S32_MAX) {
+        s = (azos_s32)u;
+    } else {
+        s = -(azos_s32)(~u) - 1;
+    }
+    return s;
+}
+
+/**
+ * @brief 16-bit value of the serialised route.
+ *
+ * @llr LLR-HAL-BUS-250 route_u16 shall return the two bytes at the offset, least significant
+ *      first.
+ * @trace HLR-HAL-065
+ */
+static azos_u16 route_u16(const azos_u8 *b, azos_u16 at)
+{
+    return (azos_u16)((azos_u16)b[at] | (azos_u16)((azos_u16)b[at + 1u] << BP_BITS_PER_BYTE));
 }
 
 /**
  * @brief Route of a complete serialised route.
  *
- * @llr LLR-HAL-BUS-173 route_decode shall give the route identity, waypoint count, elevation,
- *      each waypoint (north, east, altitude, speed, type) and the CRC in the order of the route
- *      serialisation (bus_params.h), with the pad bytes and unused waypoints zero.
+ * @llr LLR-HAL-BUS-173 route_decode shall give the route identity, waypoint count, reference
+ *      point (latitude, longitude, elevation), each waypoint (latitude, longitude, altitude,
+ *      minimum safe altitude, speed, type) and the CRC in the order of the route serialisation
+ *      (bus_params.h), with the pad bytes and unused waypoints zero.
  * @trace HLR-HAL-065
  */
 static void route_decode(hal_sitl_route_rx_t *q)
@@ -591,17 +608,21 @@ static void route_decode(hal_sitl_route_rx_t *q)
     (void)memset(rt, 0, sizeof(*rt));
     rt->id = route_u32(q->buf, 0u);
     rt->n = q->buf[BP_ROUTE_N_BYTE];
-    rt->elev = route_f32(q->buf, BP_ROUTE_ELEV_BYTE);
+    rt->ref.lat = route_s32(q->buf, BP_ROUTE_REF_BYTE);
+    rt->ref.lon = route_s32(q->buf, (azos_u16)(BP_ROUTE_REF_BYTE + BP_U32_BYTES));
+    rt->ref_elev_cm = route_s32(q->buf, BP_ROUTE_ELEV_BYTE);
     for (i = 0u; (i < rt->n) && (i < HAL_ROUTE_MAX); i++) {
         hal_wpt_t *w = &rt->wpt[i];
-        w->n = route_f32(q->buf, at);
+        w->pos.lat = route_s32(q->buf, at);
         at = (azos_u16)(at + BP_U32_BYTES);
-        w->e = route_f32(q->buf, at);
+        w->pos.lon = route_s32(q->buf, at);
         at = (azos_u16)(at + BP_U32_BYTES);
-        w->alt = route_f32(q->buf, at);
+        w->alt_cm = route_s32(q->buf, at);
         at = (azos_u16)(at + BP_U32_BYTES);
-        w->spd = route_f32(q->buf, at);
+        w->msa_cm = route_s32(q->buf, at);
         at = (azos_u16)(at + BP_U32_BYTES);
+        w->spd_cms = route_u16(q->buf, at);
+        at = (azos_u16)(at + BP_U16_BYTES);
         w->type = q->buf[at];
         at++;
     }
@@ -1923,9 +1944,9 @@ hal_status_t hal_sitl_radalt_read(void *ctx, hal_radalt_t *out)
  * @llr LLR-HAL-BUS-147 hal_sitl_gnss_read shall report BP_FLT_NULL_GNSS and return HAL_E_PARAM for
  *      a NULL output; otherwise, when the nine position, altitude, velocity and variation labels are valid
  *      and arrived within 5 ms of the latitude word (one fix), build a new fix from a latitude word
- *      not used before: north and east from the 32-bit position codes (LLR-HAL-BUS-123) by an
- *      equirectangular projection about the navigation origin (52 N, 5 E, Earth radius 6371008.8
- *      m), altitude (076) in m, velocities (166, 174, 165 up) in m/s with down positive and the
+ *      not used before: the latitude and longitude as their 32-bit position codes
+ *      (LLR-HAL-BUS-123, WGS-84, pi / 2^31 rad a code), altitude (076) in m, velocities (166, 174,
+ *      165 up) in m/s along true north, east and down, and the
  *      magnetic variation (147) in rad, east positive; labels
  *      that are valid but not from one fix more than 5 ms after the newest arrived shall report
  *      BP_FLT_GNSS_TEAR. It shall give the latest fix and return HAL_OK while it is newer than
@@ -1963,12 +1984,8 @@ hal_status_t hal_sitl_gnss_read(void *ctx, hal_gnss_t *out)
             }
         }
         if (valid && coherent && (!d->gnss_have || (t0 != d->gnss_us))) {
-            azos_s32 lat = pos_code(d->a429[BA_GLAT].word, d->a429[BA_GLATF].word);
-            azos_s32 lon = pos_code(d->a429[BA_GLON].word, d->a429[BA_GLONF].word);
-            azos_f32 dn = (azos_f32)((azos_s64)lat - (azos_s64)BP_NAV_LAT0_CODE);
-            azos_f32 de = (azos_f32)((azos_s64)lon - (azos_s64)BP_NAV_LON0_CODE);
-            d->gnss.pos_n = dn * BP_POS_LSB_RAD * BP_EARTH_R_M;
-            d->gnss.pos_e = de * BP_POS_LSB_RAD * BP_EARTH_R_M * BP_COS_LAT0;
+            d->gnss.pos.lat = pos_code(d->a429[BA_GLAT].word, d->a429[BA_GLATF].word);
+            d->gnss.pos.lon = pos_code(d->a429[BA_GLON].word, d->a429[BA_GLONF].word);
             d->gnss.alt = label_value(r, (azos_u8)BA_GALT) * BP_FT_TO_M;
             d->gnss.vel_n = label_value(r, (azos_u8)BA_GVNS) * BP_KT_TO_MPS;
             d->gnss.vel_e = label_value(r, (azos_u8)BA_GVEW) * BP_KT_TO_MPS;
@@ -2165,7 +2182,11 @@ hal_status_t hal_sitl_act_fb_read(void *ctx, hal_act_fb_t *out)
  *      exceeds 36 V it shall report BP_FLT_I2C_RANGE and when the two readings differ by more than
  *      0.25 V it shall report BP_FLT_I2C_AGREE and return HAL_E_INVALID, in each case giving the
  *      last good voltage; otherwise it shall give and keep the second reading and return HAL_OK.
- * @trace HLR-HAL-002, HLR-HAL-028, HLR-HAL-035
+ * @llr LLR-HAL-ELEC-002 The voltage hal_sitl_power_read gives shall be the one the power monitor
+ *      measures at the input of the lane's power supply at the time of the call (no filter and no
+ *      stored value while the read succeeds), so that a loss of the lane's supply is seen at the
+ *      next call.
+ * @trace HLR-HAL-002, HLR-HAL-028, HLR-HAL-035, HLR-HAL-081
  */
 hal_status_t hal_sitl_power_read(void *ctx, hal_power_t *out)
 {
@@ -2533,6 +2554,60 @@ hal_status_t hal_sitl_obstacles_read(void *ctx, hal_obstacles_t *out)
         hal_sitl_bus_service(r);
         ok = can_fresh(r, (azos_u8)BC_OBST, 0u) && r->drv.obst.have;
         *out = r->drv.obst.list;
+        st = ok ? HAL_OK : HAL_E_INVALID;
+    }
+    return st;
+}
+
+/**
+ * @brief Value of one instance of a one-field CAN message, and whether it is valid.
+ *
+ * @llr LLR-HAL-ELEC-003 elec_value shall give the field of the message instance (0 until one is
+ *      received) and return true when the message is valid with the data-valid flag
+ *      (LLR-HAL-BUS-128).
+ * @trace HLR-HAL-024, HLR-HAL-080
+ */
+static azos_bool elec_value(hal_sitl_io_t *r, azos_u8 def, azos_u8 inst, azos_f32 *out)
+{
+    azos_f32 v[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+    azos_bool ok = can_valid(r, def, inst, BP_F_VALID);
+    bus_can_unpack(def, r->drv.can[bus_can_defs[def].first + inst].data, v);
+    *out = v[0];
+    return ok;
+}
+
+/**
+ * @brief Read the aircraft's electrical power system.
+ *
+ * @llr LLR-HAL-ELEC-001 hal_sitl_elec_read shall report BP_FLT_NULL_ELEC and return HAL_E_PARAM
+ *      for a NULL output; otherwise give the DC BUS 1, DC BUS 2, essential bus and battery bus
+ *      voltages from the four electrical voltage messages, the generator 1, generator 2 and
+ *      battery currents from the three electrical current messages, the battery state of charge
+ *      and the status word from their messages, and return HAL_OK when the nine messages are
+ *      valid (LLR-HAL-ELEC-003) and HAL_E_INVALID otherwise.
+ * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-060, HLR-HAL-080
+ */
+hal_status_t hal_sitl_elec_read(void *ctx, hal_elec_t *out)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_status_t st;
+    if (out == NULL) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_ELEC, BP_SEV_WARNING, BP_SRC_HAL, 0u);
+        st = HAL_E_PARAM;
+    } else {
+        azos_f32 word = 0.0f;
+        azos_bool ok = AZOS_TRUE;
+        hal_sitl_bus_service(r);
+        ok = elec_value(r, (azos_u8)BC_ELEC_V, (azos_u8)BP_ELEC_V_BUS1, &out->bus_volts[HAL_ELEC_BUS1]) && ok;
+        ok = elec_value(r, (azos_u8)BC_ELEC_V, (azos_u8)BP_ELEC_V_BUS2, &out->bus_volts[HAL_ELEC_BUS2]) && ok;
+        ok = elec_value(r, (azos_u8)BC_ELEC_V, (azos_u8)BP_ELEC_V_ESS, &out->bus_volts[HAL_ELEC_ESS]) && ok;
+        ok = elec_value(r, (azos_u8)BC_ELEC_V, (azos_u8)BP_ELEC_V_BATT, &out->bat_volts) && ok;
+        ok = elec_value(r, (azos_u8)BC_ELEC_A, (azos_u8)BP_ELEC_A_GEN1, &out->gen_amps[0]) && ok;
+        ok = elec_value(r, (azos_u8)BC_ELEC_A, (azos_u8)BP_ELEC_A_GEN2, &out->gen_amps[1]) && ok;
+        ok = elec_value(r, (azos_u8)BC_ELEC_A, (azos_u8)BP_ELEC_A_BAT, &out->bat_amps) && ok;
+        ok = elec_value(r, (azos_u8)BC_ELEC_SOC, 0u, &out->bat_soc) && ok;
+        ok = elec_value(r, (azos_u8)BC_ELEC_ST, 0u, &word) && ok;
+        out->status = (azos_u16)word;
         st = ok ? HAL_OK : HAL_E_INVALID;
     }
     return st;

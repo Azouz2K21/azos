@@ -137,7 +137,8 @@ static void ap_drop(fcs_p0_t *p0, azos_u16 modes)
  *      cyclic out of its dead band in either axis, pedals) shall also disengage the FMS mode.
  * @llr LLR-FCS-MOD-243 With the tail rotor drive failure latched in flight, the HOVER and AUTO
  *      LAND buttons shall not engage their modes (AUTO LAND then requests the autorotative
- *      landing, LLR-FCS-TRF-006).
+ *      landing, LLR-FCS-TRF-006); with the failure latched on the ground, the AUTO T/O button
+ *      shall not engage its mode.
  * @llr LLR-FCS-MOD-203 The modes process shall report why the FMS mode is not engaged after the
  *      crew tried: an FMS button refused gives the first missing condition (no route available,
  *      law not NORMAL, no valid velocity or attitude); the FMS mode dropped by the law or a pilot
@@ -174,7 +175,7 @@ static void autopilot(fcs_p0_t *p0)
         p0->ap = (azos_u16)((p0->ap | AP_HOVER) & (azos_u16)~(AP_NAV | AP_SPD));
         p0->pos_hold = false;
     }
-    if (((b & HAL_BTN_AUTO_TO) != 0u) && lat_ok && (p0->phase == PH_GROUND_RUN)) {
+    if (((b & HAL_BTN_AUTO_TO) != 0u) && lat_ok && (p0->phase == PH_GROUND_RUN) && !p0->tail.fail) {
         p0->ap = (azos_u16)(AP_AUTO_TO | AP_HOVER);
         p0->pos_hold = false;
     }

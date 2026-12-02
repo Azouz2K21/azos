@@ -186,8 +186,8 @@
 /**
  * Share of the present ground speed that the glide keeps on average.
  *
- * From 45 m/s at the start to the 30 m/s of the glide. Valid range 0.1 .. 2. Source: design:
- * tail-rotor-failure.md. Status: assumed.
+ * From the 52 m/s of the speed band at the gate to the 30 m/s of the glide. Valid range 0.1 .. 2.
+ * Source: design: tail-rotor-failure.md. Status: assumed.
  */
 #define TRF_GATE_K 0.75f
 

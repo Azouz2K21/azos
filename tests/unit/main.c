@@ -13,6 +13,7 @@ void suite_obstacles(void);
 void suite_sim_obstacles(void);
 void suite_drivetrain(void);
 void suite_fms(void);
+void suite_geo(void);
 void suite_plan(void);
 void suite_fms_path(void);
 void suite_terrain(void);
@@ -27,6 +28,7 @@ void suite_bit(void);
 void suite_aural(void);
 void suite_app(void);
 void suite_safety(void);
+void suite_elec(void);
 
 int main(void)
 {
@@ -38,6 +40,7 @@ int main(void)
     suite_buses();
     suite_obstacles();
     suite_drivetrain();
+    suite_geo();
     suite_fms();
     suite_plan();
     suite_fms_path();
@@ -54,6 +57,7 @@ int main(void)
     suite_aural();
     suite_app();
     suite_safety();
+    suite_elec();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

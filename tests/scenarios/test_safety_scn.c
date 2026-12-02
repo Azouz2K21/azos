@@ -637,9 +637,9 @@ static void print_td(const char *what, const trf_t *r)
 /* @verifies HLR-FCS-230 HLR-FCS-231 HLR-FCS-232 HLR-FCS-233 HLR-FCS-234 HLR-FCS-235 HLR-FCS-237
  *           HLR-FCS-238 HLR-FCS-239 LLR-FCS-TRF-005 LLR-FCS-TRF-006 LLR-FCS-TRF-007 LLR-FCS-TRF-008
  *           LLR-FCS-TRF-009 LLR-FCS-TRF-010 LLR-FCS-CAS-242 LLR-FCS-MOD-242 LLR-FCS-MOD-243
- *           LLR-FCS-GUI-254 LLR-FCS-GUI-256 LLR-FCS-CTL-240 LLR-FCS-OUT-241 LLR-FCS-ENG-240
- *           LLR-FCS-ENG-241 LLR-FCS-ENG-242 LLR-FCS-GUI-250 LLR-FCS-GUI-251 LLR-FCS-GUI-252
- *           LLR-FCS-GUI-253 LLR-FCS-TRF-011 */
+ *           LLR-FCS-GUI-234 LLR-FCS-GUI-236 LLR-FCS-CTL-240 LLR-FCS-OUT-241 LLR-FCS-ENG-240
+ *           LLR-FCS-ENG-241 LLR-FCS-ENG-242 LLR-FCS-GUI-230 LLR-FCS-GUI-231 LLR-FCS-GUI-232
+ *           LLR-FCS-GUI-233 LLR-FCS-TRF-011 */
 static void s_tr_cruise(void)
 {
     trf_t r;
@@ -697,6 +697,14 @@ static void s_tr_cruise(void)
     UT_ASSERT(heli_height(&W.heli) > h0 - 60.0);
     UT_ASSERT(!W.heli.crashed);
     UT_EQ(tlm0_engine_state(0), ENG_FLY);
+    /* the selected heading is flown as a track: the nose stays to the right of it */
+    UT_ASSERT(sim_command(&W, "sel hdg 120"));
+    fly_trf(40.0, false, t_fail, &r);
+    printf("    HDG 120 selected: track %.1f deg, heading %.1f deg\n",
+           atan2(W.heli.vel_ned[1], W.heli.vel_ned[0]) * R2D, W.heli.psi * R2D);
+    UT_NEAR(atan2(W.heli.vel_ned[1], W.heli.vel_ned[0]) * R2D, 120.0, 3.0);
+    UT_ASSERT(W.heli.psi * R2D > 126.0 && W.heli.psi * R2D < 140.0);
+    UT_ASSERT(heli_height(&W.heli) > h0 - 60.0);
     /* AUTO LAND: engines to idle, autorotative landing straight ahead */
     UT_ASSERT(sim_command(&W, "btn auto_land"));
     fly_trf(2.0, false, t_fail, &r);
@@ -714,13 +722,20 @@ static void s_tr_cruise(void)
     UT_ASSERT(r.td_r < 30.0);
     UT_ASSERT(r.td_att < 8.0);
     UT_ASSERT(r.max_r < 45.0 && r.max_att < 30.0);
+    /* on the ground with the latch: no automatic take-off; the engines stay at idle */
+    fly_trf(8.0, false, t_fail, &r);
+    UT_ASSERT(W.heli.wow && p0(0)->tail.fail);
+    UT_ASSERT(sim_command(&W, "btn auto_to"));
+    fly_trf(1.0, false, t_fail, &r);
+    UT_EQ(p0(0)->ap & (AP_AUTO_TO | AP_HOVER), 0);
+    UT_EQ(tlm0_engine_state(0), ENG_IDLE);
     /* the faults of the detection and of the response are in the log */
     UT_ASSERT(fault_logged(FLT_TR_DRIVE_FAIL) && fault_logged(FLT_TR_SPEED_LOW));
     UT_ASSERT(fault_logged(FLT_TR_NO_HOVER) && fault_logged(FLT_TR_AUTOROT));
     UT_ASSERT(!fault_logged(FLT_TR_SPD_UNCONFIRMED));
 }
 
-/* @verifies HLR-FCS-230 HLR-FCS-231 HLR-FCS-236 HLR-FCS-238 HLR-FCS-239 LLR-FCS-GUI-255 */
+/* @verifies HLR-FCS-230 HLR-FCS-231 HLR-FCS-236 HLR-FCS-238 HLR-FCS-239 LLR-FCS-GUI-235 */
 static void s_tr_hover(void)
 {
     trf_t r;
@@ -748,8 +763,8 @@ static void s_tr_hover(void)
     UT_ASSERT(r.max_att < 10.0);
     UT_EQ(tlm0_engine_state(0), ENG_IDLE);
 
-    /* 30 m: inside the height band from which no engine-off landing is soft (8 m: 2.8 m/s,
-       15 m: 3.5 m/s, 30 m: 8 m/s in this model, whatever the collective does). The torque is
+    /* 30 m: inside the height band from which no engine-off landing is soft (8 m: 2.7 m/s,
+       12 m: 3.2 m/s, 15 m: 3.9 m/s, 30 m: 8 m/s in this model; tail-rotor-failure.md section 6). The torque is
        taken away all the same, or the aircraft would turn 120 deg/s faster every second (530 kW of hover power at 41.5 rad/s on 6000 kg m2); the
        touchdown is level and below the 9.1 m/s of the emergency landing condition
        (CS 27.562), above the 3.5 m/s the model calls a hard landing. */
@@ -803,7 +818,7 @@ static void s_tr_climb_out(void)
     UT_ASSERT(r.max_att < 30.0);
 }
 
-/* @verifies HLR-FCS-237 HLR-FCS-234 HLR-FCS-238 LLR-FCS-GUI-257 */
+/* @verifies HLR-FCS-237 HLR-FCS-234 HLR-FCS-238 LLR-FCS-GUI-237 */
 static void s_tr_mission(void)
 {
     trf_t r;
@@ -900,7 +915,7 @@ static void s_tr_no_nuisance(void)
     }
 }
 
-/* @verifies HLR-FCS-238 HLR-FCS-039 LLR-FCS-GUI-019 LLR-FCS-GUI-258 LLR-FCS-GUI-259 LLR-FCS-CTL-241
+/* @verifies HLR-FCS-238 HLR-FCS-039 LLR-FCS-GUI-019 LLR-FCS-GUI-238 LLR-FCS-GUI-239 LLR-FCS-CTL-241
  *           LLR-FCS-CLA-242 */
 static void s_autorotative_landing(void)
 {

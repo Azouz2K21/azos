@@ -89,6 +89,18 @@ void fcs_wr_u32(fcs_wr_t *w, azos_u32 v)
 }
 
 /**
+ * @brief Write a signed 32-bit value, little-endian two's complement.
+ *
+ * @llr LLR-FCS-SER-250 fcs_wr_s32 shall write the two's-complement pattern of the value as
+ *      fcs_wr_u32.
+ * @trace HLR-FCS-210, HLR-FCS-250
+ */
+void fcs_wr_s32(fcs_wr_t *w, azos_s32 v)
+{
+    fcs_wr_u32(w, (azos_u32)v);
+}
+
+/**
  * @brief Write the IEEE-754 bits of a single-precision value, little-endian.
  *
  * @llr LLR-FCS-SER-004 fcs_wr_f32 shall write the IEEE-754 bits of the value as fcs_wr_u32.
@@ -208,6 +220,25 @@ azos_u32 fcs_rd_u32(fcs_rd_t *r)
         r->n = (azos_u16)(r->n + sizeof(azos_u32));
     }
     return v;
+}
+
+/**
+ * @brief Read a signed 32-bit value, little-endian two's complement.
+ *
+ * @llr LLR-FCS-SER-251 fcs_rd_s32 shall return the signed value whose two's-complement pattern
+ *      is fcs_rd_u32.
+ * @trace HLR-FCS-210, HLR-FCS-250
+ */
+azos_s32 fcs_rd_s32(fcs_rd_t *r)
+{
+    azos_u32 u = fcs_rd_u32(r);
+    azos_s32 s;
+    if (u <= (azos_u32)AZOS_S32_MAX) {
+        s = (azos_s32)u;
+    } else {
+        s = -(azos_s32)(~u) - 1;
+    }
+    return s;
 }
 
 /**

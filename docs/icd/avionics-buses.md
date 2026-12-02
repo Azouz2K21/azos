@@ -75,8 +75,9 @@ pass-through of raw sensor, MCE, engine-monitoring, drive-train, fuel and route 
 | Servo commands, MCE status | CAN-A | servo command, MCE status 1 and 2 | `act_write`, `act_fb_read` (`mce[]`) |
 | Engine commands, N1, TOT, torque, oil pressure | CAN-B | engine command, engine data 1 and 2 | `engine_write`, `engine_read` |
 | Engine monitoring: N2, fuel flow and pressure, oil temperature, chip, filter bypass | CAN-B | engine data 2 and 3 | `engine_mon_read` |
-| Drive train: gearbox oil, chips, vibration, torque | CAN-B | drive train 1 to 3 | `drivetrain_read` |
+| Drive train: gearbox oil, chips, vibration, torque, tail gearbox output speed | CAN-B | drive train 1 to 3 | `drivetrain_read` |
 | Fuel quantity and switches | CAN-B | fuel quantity, fuel switches | `fuel_read` |
+| Electrical power system: bus voltages, generator and battery currents, battery charge, status | CAN-B | electrical voltage (4), electrical current (3), battery charge, electrical status | `elec_read` |
 | Flight-management route | CAN-B | route segment | `route_read` |
 | Obstacle list | CAN-B | obstacle segment | `obstacles_read` |
 | Board temperature, rail, current, NVM | I2C | TMP117, INA226, FRAM | CBIT, `nvm_read`/`nvm_write` |
@@ -99,13 +100,13 @@ stays at 70 % (`BP_CB_LOAD_PCT`).
 | A429 GNSS | ARINC 429 HS | 100 kbit/s | receiver 3 | 3.3 % | 3.3-3.6 % (10 or 11 fixes in a 1 s window) |
 | A429 FCC out | ARINC 429 HS | 100 kbit/s | transmitter, looped to receiver 4 | 0.7 % | 0.7 % |
 | CAN-A | CAN 2.0B, 29-bit IDs | 1 Mbit/s | actuator bus | 26.9 % | about 24 % |
-| CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 46.8 % | about 41 % |
+| CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 48.0 % | about 42 % |
 | CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 14.1 % | about 7 % |
 | SPI | 4-wire, CS0 IMU, CS1 ADC, CS2 MAG | 2 / 8 / 1 MHz | lane board | 3.1 % (bus time) | n/a |
 | I2C | 2-wire, fast mode | 400 kHz | lane board | 2.8 % periodic (see note) | n/a |
 
 An ARINC 429 word occupies 36 bit times: 32 bits plus a 4-bit gap. The CCDL figure is the two
-messages of each minor frame, 252 and 172 bytes, as frames of 520 and 360 bytes with every
+messages of each minor frame, 252 and 173 bytes, as frames of 520 and 362 bytes with every
 byte escaped. SPI: 88 us (IMU) and 30 us (ADC) every 6.25 ms and 120 us (MAG) every 10 ms.
 I2C, periodic: power rail (three register reads) every 100 ms, board temperature every 1 s and
 one 1 KiB NVM page check (16 chunks of 64 bytes) every 1 s, about 11.4 kbit/s. Note: an NVM
@@ -184,13 +185,13 @@ to the value being in the FCC receive buffer. The data age when the FCS reads it
 | 263 | ADC | Pitot probe heater current | BNR | 12 | 0.0078 A | 32 A | yes | 200 ms | `hal_air_t.pitot_heat_a` | 2 ms |
 | 264 | ADC | Air temperature probe heater current | BNR | 12 | 0.0078 A | 32 A | yes | 200 ms | `hal_air_t.tat_heat_a` | 2 ms |
 | 164 | RA | Radio height | BNR | 16 | 0.125 ft | 8192 ft | yes | 20 ms | `hal_radalt_t.height` | 5 ms |
-| 110 | GNSS | Latitude, coarse: top 21 bits of the 32-bit position code | BNR | 20 | 2^11 codes | ±180 deg | no | 100 ms | `hal_gnss_t.pos_n` | 10 ms |
-| 120 | GNSS | Latitude, fine: next 11 bits, at bits 18-28 | FINE | 11 | 1 code (pi/2^31 rad) | n/a | yes | 100 ms | `hal_gnss_t.pos_n` | 10 ms |
-| 111 | GNSS | Longitude, coarse | BNR | 20 | 2^11 codes | ±180 deg | no | 100 ms | `hal_gnss_t.pos_e` | 10 ms |
-| 121 | GNSS | Longitude, fine | FINE | 11 | 1 code | n/a | yes | 100 ms | `hal_gnss_t.pos_e` | 10 ms |
+| 110 | GNSS | Latitude, coarse: top 21 bits of the 32-bit position code | BNR | 20 | 2^11 codes | ±180 deg | no | 100 ms | `hal_gnss_t.pos.lat` | 10 ms |
+| 120 | GNSS | Latitude, fine: next 11 bits, at bits 18-28 | FINE | 11 | 1 code (pi/2^31 rad) | n/a | yes | 100 ms | `hal_gnss_t.pos.lat` | 10 ms |
+| 111 | GNSS | Longitude, coarse | BNR | 20 | 2^11 codes | ±180 deg | no | 100 ms | `hal_gnss_t.pos.lon` | 10 ms |
+| 121 | GNSS | Longitude, fine | FINE | 11 | 1 code | n/a | yes | 100 ms | `hal_gnss_t.pos.lon` | 10 ms |
 | 076 | GNSS | Altitude (MSL) | BNR | 20 | 0.125 ft | ±131072 ft | no | 100 ms | `hal_gnss_t.alt` | 10 ms |
-| 166 | GNSS | N-S velocity, + north | BNR | 15 | 0.125 kt | ±4096 kt | yes | 100 ms | `hal_gnss_t.vel_n` | 10 ms |
-| 174 | GNSS | E-W velocity, + east | BNR | 15 | 0.125 kt | ±4096 kt | yes | 100 ms | `hal_gnss_t.vel_e` | 10 ms |
+| 166 | GNSS | N-S velocity, + true north | BNR | 15 | 0.125 kt | ±4096 kt | yes | 100 ms | `hal_gnss_t.vel_n` | 10 ms |
+| 174 | GNSS | E-W velocity, + true east | BNR | 15 | 0.125 kt | ±4096 kt | yes | 100 ms | `hal_gnss_t.vel_e` | 10 ms |
 | 165 | GNSS | Vertical velocity, + up | BNR | 15 | 1 ft/min | ±32768 ft/min | yes | 100 ms | `hal_gnss_t.vel_d` | 10 ms |
 | 147 | GNSS | Magnetic variation, + east (WMM2025 at the position) | BNR | 15 | 0.005493 deg | ±180 deg | yes | 100 ms | `hal_gnss_t.mag_var` (rad) | 10 ms |
 | 125 | GNSS | UTC hh mm.m | BCD | 5 digits | 0.1 min | 0-23:59.9 | yes | 1 s | monitor only | 10 ms |
@@ -215,13 +216,17 @@ station decodes both pages in its BUS tab.
 
 GNSS position:
 
-- **Position code.** The position is a 32-bit two's-complement code with an LSB of
-  pi / 2^31 rad. The coarse word carries code >> 11 (20 bits and a sign). The fine word carries
-  code & 0x7FF.
+- **Position code.** The latitude and the longitude (WGS-84) are each a 32-bit two's-complement
+  code with an LSB of pi / 2^31 rad (9.3 mm of latitude), north and east positive; 180 deg east
+  and west are the same code, so longitude differences wrap by themselves. The coarse word
+  carries code >> 11 (20 bits and a sign). The fine word carries code & 0x7FF.
 - **Fix acceptance.** A fix is used only when all eight position, altitude and velocity labels
   are valid and arrived within 5 ms of the latitude word (`BP_GNSS_BURST_US`). A torn fix is
   rejected (`0x0109`).
-- **Local frame.** North and east are produced by an equirectangular projection about 52 N, 5 E.
+- **No local frame.** `gnss_read` gives the two codes as they are (`hal_gnss_t.pos`, a
+  `hal_geo_t`). The flight software keeps positions as codes and computes metres from their
+  differences only (HLR-FCS-250, [long-range-navigation.md](../design/long-range-navigation.md)).
+  The velocities are along true north and east at the position.
 
 Verified vector: code 0x25555555 → coarse 0x04AAAA, fine 0x555.
 
@@ -329,21 +334,31 @@ The worst case is reached by the last instance of each message.
 | MCE status 1 | 0x280 + actuator | 4 | MCE → FCC | 6 | 6.25 ms (2.5 ms after each command) | 1.20 ms | 0x10 LVDT valid | LVDT position int16 1/32767; command echo int16 1/32767 |
 | MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (3.05 ms after each command) | 1.84 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed); current int16 0.001 A |
 
-**CAN-B, 500 kbit/s** (1560 frames/s, 46.8 %)
+**CAN-B, 500 kbit/s** (1605 frames/s, 48.0 %)
 
 | Message | DOC | Inst. | Direction | DLC | Interval | Worst-case response | Flags (byte 1, bits 4-7) | Fields | HAL destination |
 |---|---|---|---|---|---|---|---|---|---|
 | Engine command | 0x300 + engine | 2 | FCC → EIU | 4 | 6.25 ms | 1.43 ms | 0x10 starter, 0x20 igniters, 0x40 fuel shut-off valve open | fuel demand uint16, 1/65535 of maximum | EIU fuel metering |
-| Engine data 1 | 0x380 + engine | 2 | EIU → FCC | 8 | 5 ms | 3.52 ms | 0x10 valid | N1 uint16 0.01 %; TOT int16 0.1 deg C; torque int16 0.01 % | `hal_engine_sens_t` |
-| Engine data 2 | 0x390 + engine | 2 | EIU → FCC | 6 | 20 ms | 4.08 ms | 0x10 valid, 0x20 chip, 0x40 filter impending bypass, 0x80 monitoring valid | oil pressure uint16 0.01 bar; oil temperature int16 0.1 deg C | `hal_engine_sens_t.oil_press`; `hal_engine_mon_t.oil_temp`, `.chip`, `.filter_bypass` |
-| Engine data 3 | 0x3A0 + engine | 2 | EIU → FCC | 8 | 5 ms | 4.72 ms | 0x10 valid | N2 uint16 0.01 %; fuel flow uint16 0.1 kg/h; fuel pressure uint16 0.01 bar | `hal_engine_mon_t.n2`, `.fuel_flow`, `.fuel_press` |
+| Engine data 1 | 0x380 + engine | 2 | EIU → FCC | 8 | 5 ms | 3.56 ms | 0x10 valid | N1 uint16 0.01 %; TOT int16 0.1 deg C; torque int16 0.01 % | `hal_engine_sens_t` |
+| Engine data 2 | 0x390 + engine | 2 | EIU → FCC | 6 | 20 ms | 4.12 ms | 0x10 valid, 0x20 chip, 0x40 filter impending bypass, 0x80 monitoring valid | oil pressure uint16 0.01 bar; oil temperature int16 0.1 deg C | `hal_engine_sens_t.oil_press`; `hal_engine_mon_t.oil_temp`, `.chip`, `.filter_bypass` |
+| Engine data 3 | 0x3A0 + engine | 2 | EIU → FCC | 8 | 5 ms | 4.76 ms | 0x10 valid | N2 uint16 0.01 %; fuel flow uint16 0.1 kg/h; fuel pressure uint16 0.01 bar | `hal_engine_mon_t.n2`, `.fuel_flow`, `.fuel_press` |
 | Drive train 1 | 0x3C0 | 1 | DMU → FCC | 8 | 100 ms | 2.32 ms | 0x10 valid, 0x20 MGB chip, 0x40 TGB chip | MGB oil pressure uint16 0.01 bar; MGB oil temperature int16 0.1 deg C; TGB oil temperature int16 0.1 deg C | `hal_drivetrain_t` |
 | Drive train 2 | 0x3C1 | 1 | DMU → FCC | 8 | 100 ms | 2.64 ms | 0x10 valid | main rotor 1/rev, n/rev and tail shaft vibration, uint16 0.001 in/s | `hal_drivetrain_t.vib_*` |
-| Drive train 3 | 0x3C2 | 1 | DMU → FCC | 4 | 100 ms | 2.88 ms | 0x10 valid | MGB torque int16 0.01 % | `hal_drivetrain_t.mgb_torque` |
+| Drive train 3 | 0x3C2 | 1 | DMU → FCC | 6 | 100 ms | 2.92 ms | 0x10 valid | MGB torque int16 0.01 %; tail gearbox output speed uint16 0.01 % (of its speed at 100 % NR) | `hal_drivetrain_t.mgb_torque`, `.tr_speed` |
 | Fuel quantity | 0x3D0 | 1 | FQU → FCC | 8 | 200 ms | 1.12 ms | 0x10 valid | main, supply 1, supply 2 tanks uint16 0.1 kg | `hal_fuel_t.qty` |
 | Fuel switches | 0x3D1 | 1 | FQU → FCC | 4 | 200 ms | 1.36 ms | 0x10 valid | switch word: bits 0-1 low level 1, 2; bits 2-3 boost pressure 1, 2; bits 4-5 transfer pressure 1, 2 | `hal_fuel_t.low_level`, `.boost_press`, `.xfer_press` |
 | Route segment | 0x3E0 | 1 | MDL → FCC | 8 | 5 ms | 1.68 ms | 0x10 a route is loaded | byte 2 segment index, bytes 3-7 five route bytes | `hal_route_t` (`route_read`) |
 | Obstacle segment | 0x3E1 | 1 | MDL → FCC | 8 | 10 ms | 2.00 ms | 0x10 an obstacle list is loaded | byte 2 segment index, bytes 3-7 five obstacle list bytes | `hal_obstacles_t` (`obstacles_read`) |
+| Electrical voltage | 0x3F0 + bus (0 DC BUS 1, 1 DC BUS 2, 2 ESS BUS, 3 BATT BUS) | 4 | EPM → FCC | 4 | 200 ms | 7.80 ms | 0x10 valid | voltage uint16 0.01 V | `hal_elec_t.bus_volts`, `.bat_volts` (`elec_read`) |
+| Electrical current | 0x3F8 + source (0 GEN 1, 1 GEN 2, 2 battery) | 3 | EPM → FCC | 4 | 200 ms | 8.52 ms | 0x10 valid | current int16 0.1 A (battery: positive when discharging) | `hal_elec_t.gen_amps`, `.bat_amps` |
+| Battery charge | 0x3FC | 1 | EPM → FCC | 4 | 200 ms | 8.76 ms | 0x10 valid | state of charge uint16 0.01 % | `hal_elec_t.bat_soc` |
+| Electrical status | 0x3FD | 1 | EPM → FCC | 4 | 200 ms | 9.00 ms | 0x10 valid | status word (`HAL_ELEC_ST_*`): bit 0 generator 1 on line, 1 generator 2 on line, 2 battery connected, 3 bus tie 1 closed, 4 bus tie 2 closed, 5 shed bus 1 connected, 6 shed bus 2 connected, 7 external power, 8 a contactor held open by its protection | `hal_elec_t.status` |
+
+The electrical power monitor (EPM) has the function code 124, above every other node of CAN-B,
+so its nine short frames have the lowest priority of the bus: the worst-case responses of the
+other messages are unchanged (they already count one longest frame of blocking). A function code
+of 24 (ATA 24) would put the electrical data above the engine commands and take them outside
+their 2 ms budget.
 
 Latency budgets:
 
@@ -351,18 +366,46 @@ Latency budgets:
 |---|---|
 | Commands, from FCC write to node acceptance | 2 ms |
 | MCE statuses | 2.5 ms |
+| Electrical data (EPM) | 20 ms |
 | All other messages | 5 ms |
 
 Every worst-case response above is inside its budget. Each lane sends 6 messages (4 on CAN-A,
-2 on CAN-B) and receives 21 (8 on CAN-A, 13 on CAN-B).
+2 on CAN-B) and receives 30 (8 on CAN-A, 22 on CAN-B).
 
 ### Route segments (HLR-HAL-065)
 
-The route is serialised in the order of its CRC (`fcs_fms_route_crc`): upload number (4),
-waypoint count (1), origin elevation (4), then per waypoint north, east, altitude, speed (4 each)
-and type (1), then the CRC (4); integers little-endian, floats as their IEEE-754 bits. Segment
-k carries bytes 5k to 5k + 4 (zero after the end). The loader sends segments 0 to the last in
-turn and again, so a 16-waypoint route (285 bytes, 57 segments) is repeated every 0.29 s.
+The route is geodetic: scaled integers, little-endian, signed values in two's complement, in
+the order of its CRC (`fcs_fms_route_crc`):
+
+| Offset | Bytes | Field | Type | Unit, range |
+|---|---|---|---|---|
+| 0 | 4 | Upload number (`id`) | u32 | 1 and up; changes with every upload |
+| 4 | 1 | Waypoint count (`n`) | u8 | 1 to `HAL_ROUTE_MAX` (16) |
+| 5 | 4 | Reference point latitude (`ref.lat`) | s32 | position code (pi / 2^31 rad), within ±89 deg |
+| 9 | 4 | Reference point longitude (`ref.lon`) | s32 | position code |
+| 13 | 4 | Reference elevation (`ref_elev_cm`) | s32 | cm above mean sea level, −500 m to 6000 m |
+| 17 + 19 i | 19 | Waypoint i, i = 0 to n − 1 (table below) | | |
+| 17 + 19 n | 4 | CRC-32 (reflected 0xEDB88320, init and xorout 0xFFFFFFFF) of bytes 0 to 16 + 19 n | u32 | |
+
+| Offset in the waypoint | Bytes | Field | Type | Unit, range |
+|---|---|---|---|---|
+| 0 | 4 | Latitude (`pos.lat`) | s32 | position code, within ±89 deg |
+| 4 | 4 | Longitude (`pos.lon`) | s32 | position code |
+| 8 | 4 | Altitude (`alt_cm`) | s32 | cm above mean sea level, −500 m to 6000 m |
+| 12 | 4 | Minimum safe altitude of the leg to this waypoint (`msa_cm`) | s32 | cm above mean sea level, −500 m to 6000 m; 0x80000000 (`HAL_ROUTE_MSA_NONE`): none declared |
+| 16 | 2 | Ground speed on the leg to this waypoint (`spd_cms`) | u16 | cm/s, 5 to 75 m/s |
+| 18 | 1 | Type (`type`) | u8 | 0 fly-by, 1 fly-over, 2 hover, 3 landing point (last) |
+
+The reference point is the departure: the centre of the frame of the route's obstacle list
+(below) and, with its elevation, the datum of the obstacle heights and the departure aerodrome
+elevation. A waypoint may be up to 4000 km from it and a leg up to 4000 km long (`FMS_POS_MAX`).
+Pad bytes and unused waypoints are not sent and do not count in the CRC. Segment k carries
+bytes 5k to 5k + 4 (zero after the end). The loader sends segments 0 to the last in turn and
+again, so a 16-waypoint route (325 bytes, 65 segments) is repeated every 0.33 s.
+
+Check vector (`tests/unit/test_fms.c`, built independently of the encoder): the waypoint count
+is at byte 4, the top byte of a reference longitude of 122.6 deg W (byte 12) is 0xA8, and a
+waypoint without a minimum has 0x80 in byte 15 of its 19.
 
 The HAL stores each expected segment; segment 0 gives the length from the waypoint count (a
 count above `HAL_ROUTE_MAX` is reported, `0x0210`, and restarts). A segment out of turn restarts
@@ -375,8 +418,11 @@ the route CRC itself (HLR-FCS-121).
 The mission data loader sends with every route the obstacle list of the mission area, under the
 route's upload number: an empty list when there are no obstacles, or when the ground station is
 set not to tell the flight computers about them. Each obstacle is a vertical prism: a box (a wall
-is a thin box) or a vertical cylinder, from its bottom to its top above the route's origin
-elevation, in the local north-east frame of the route waypoints. A bottom above 0 leaves a gap
+is a thin box) or a vertical cylinder, from its bottom to its top above the route's reference
+elevation, in the frame of the route's reference point: metres north and east of it on the
+azimuthal-equidistant projection about it (the simulator's flat world when the reference point
+is its origin; [long-range-navigation.md](../design/long-range-navigation.md) section 4). A
+bottom above 0 leaves a gap
 under it (a bridge, an overhang, the roof of a tunnel). The group byte ties the walls and roof of
 a channel together for the ground-station editor; the flight software does not use it.
 
@@ -394,13 +440,13 @@ significant byte first, floats as their IEEE-754 bits:
 | Offset in the obstacle | Bytes | Field | Type | Unit, range |
 |---|---|---|---|---|
 | 0 | 1 | Kind (`kind`): 0 box, 1 vertical cylinder | u8 | `HAL_OBST_*` |
-| 1 | 4 | Centre north (`n`) | f32 | m, ±200000 |
-| 5 | 4 | Centre east (`e`) | f32 | m, ±200000 |
+| 1 | 4 | Centre north (`n`) | f32 | m, ±4000000 |
+| 5 | 4 | Centre east (`e`) | f32 | m, ±4000000 |
 | 9 | 4 | Half length along the heading (`half_len`); cylinder: radius | f32 | m, above 0 to 5000 |
 | 13 | 4 | Half width across the heading (`half_wid`); cylinder: equal to the radius | f32 | m, above 0 to 5000 |
 | 17 | 4 | Heading of the length axis (`hdg_deg`) | f32 | deg true, 0 to below 360 |
-| 21 | 4 | Bottom above the origin elevation (`bottom`) | f32 | m, −1000 and up |
-| 25 | 4 | Top above the origin elevation (`top`) | f32 | m, above the bottom, up to 10000 |
+| 21 | 4 | Bottom above the reference elevation (`bottom`) | f32 | m, −1000 and up |
+| 25 | 4 | Top above the reference elevation (`top`) | f32 | m, above the bottom, up to 10000 |
 | 29 | 1 | Editor group (`group`), 0 none | u8 | 0 to 255 |
 
 Pad bytes of `hal_obst_t` and unused entries are not sent and do not count in the CRC. The
@@ -488,16 +534,20 @@ Rejected frames:
 
 The CRC-32 check value is `0xCBF43926`.
 
-### Application messages, layout version 3 (HLR-FCS-210)
+### Application messages, layout version 5 (HLR-FCS-210, HLR-FCS-253, HLR-FCS-231)
 
 Serialised byte by byte by `fcs_ccdl_sens_encode` and `fcs_ccdl_cmd_encode`
 (`apps/fcs/src/fcs_ccdl.c`, serialiser `fcs_ser.c`): integers little-endian, floats as their
-IEEE-754 bits little-endian, no padding; the layout does not depend on the C structures. The
-constants are in `apps/fcs/include/fcs_ccdl_params.h`.
+IEEE-754 bits little-endian, positions as two signed 32-bit position codes (latitude, then
+longitude, two's complement), no padding; the layout does not depend on the C structures. The
+constants are in `apps/fcs/include/fcs_ccdl_params.h`. Version 4 replaced the three positions
+that version 3 carried as single-precision metres (GNSS, selected waypoint, position-hold
+reference) by position codes; the sizes did not change. Version 5 added the tail rotor drive
+flags at the end of the command message, which grew from 172 to 173 bytes.
 
 | Offset | Bytes | Header field (both messages) |
 |---|---|---|
-| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 3 |
+| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 4 |
 | 1 | 1 | Type: `'S'` (0x53) sensors, `'C'` (0x43) commands |
 | 2 | 1 | Sending lane (0 A, 1 B, 2 C) |
 | 3 | 1 | Sender's lane state |
@@ -514,20 +564,22 @@ constants are in `apps/fcs/include/fcs_ccdl_params.h`.
 | 41 | 12 | AHRS phi, theta, psi (rad) |
 | 53 | 32 | air: ias, baro_alt, baro_rate, p_total, p_static, tat, pitot_heat_a, tat_heat_a |
 | 85 | 4 | radio height (m) |
-| 89 | 28 | GNSS pos_n, pos_e, alt, vel_n, vel_e, vel_d, magnetic variation (rad) |
+| 89 | 8 | GNSS latitude and longitude (position codes, s32) |
+| 97 | 20 | GNSS alt, vel_n, vel_e, vel_d, magnetic variation (rad) |
 | 117 | 16 | inceptors lon, lat, coll, ped |
 | 133 | 4 | rotor speed (%) |
 | 137 | 32 | engines 1, 2: N1, TOT, torque, oil pressure |
 | 169 | 12 | magnetic field bx, by, bz (nT) |
 | 181 | 24 | actuator positions (4), hydraulic pressures (2) |
 | 205 | 4 | bus voltage |
-| 209 | 20 | selections (5) |
+| 209 | 12 | selections (3): heading, altitude, speed |
+| 221 | 8 | selected waypoint: latitude and longitude (position codes, s32) |
 | 229 | 4 | buttons (u32) |
 | 233 | 7 | WOW, engine switches 1, 2, MAINT, DIRECT, raw-data valid, route validation result (u8 each) |
 | 240 | 8 | route upload number, route CRC (u32) |
 | 248 | 4 | CRC-32 |
 
-**Channel 1, command message** (`ccdl_cmd_msg_t`, 172 bytes, every minor frame):
+**Channel 1, command message** (`ccdl_cmd_msg_t`, 173 bytes, every minor frame):
 
 | Offset | Bytes | Fields |
 |---|---|---|
@@ -535,7 +587,8 @@ constants are in `apps/fcs/include/fcs_ccdl_params.h`.
 | 12 | 2 | autopilot modes (u16) |
 | 14 | 16 | servo commands before voting (4) |
 | 30 | 16 | integrator states (4) |
-| 46 | 52 | guidance states (13) |
+| 46 | 44 | guidance states (11) |
+| 90 | 8 | position-hold reference: latitude and longitude (position codes, s32) |
 | 98 | 3 | cue source, cue flags, cue stop (u8 each) |
 | 101 | 12 | cue values (3) |
 | 113 | 32 | actuator channel requests (32 × u8) |
@@ -544,12 +597,13 @@ constants are in `apps/fcs/include/fcs_ccdl_params.h`.
 | 155 | 8 | FMS latest obstacle list: upload number and CRC (u32; 0 for none) |
 | 163 | 1 | its check (`obst_icd_result_t`, 0 valid) |
 | 164 | 4 | FMS path CRC (u32; 0 without a path; the route CRC when the route is flown as uploaded) |
-| 168 | 4 | CRC-32 |
+| 168 | 1 | tail rotor drive flags of the sender (u8, `TLB_*`): bit 0 tail gearbox speed low, 1 yaw not answering, 2 this lane detects the failure, 3 failure latched, 4 engines commanded to idle, 5 hover modes not available, 6 speed evidence alone |
+| 169 | 4 | CRC-32 |
 
 | Channel | Message | Information | Wire bytes, no escapes / every byte escaped | Interval | Age |
 |---|---|---|---|---|---|
 | 0 | sensors | 252 bytes | 261 / 520 | 6.25 ms (every minor frame) | ≤ 1.25 ms (two ticks) |
-| 1 | commands | 172 bytes | 181 / 360 | 6.25 ms | ≤ 1.25 ms |
+| 1 | commands | 173 bytes | 182 / 362 | 6.25 ms | ≤ 1.25 ms |
 
 ### Receive checks (HLR-FCS-211)
 
@@ -560,7 +614,7 @@ failure; a rejected message changes nothing in the receiver:
 |---|---|---|---|
 | Length equals the message length | `FCS_CCDL_E_LENGTH` | `FLT_CCDL_LENGTH` | 300 |
 | CRC-32 trailer matches | `FCS_CCDL_E_CRC` | `FLT_CCDL_CRC` | 301 |
-| Layout version is 2 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
+| Layout version is 5 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
 | Type matches the channel | `FCS_CCDL_E_TYPE` | `FLT_CCDL_TYPE` | 303 |
 | Sending-lane field is the link's lane | `FCS_CCDL_E_LANE` | `FLT_CCDL_LANE` | 304 |
 

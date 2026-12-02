@@ -49,7 +49,7 @@ typedef struct {
 enum {
     BC_ACT_CMD = 0, BC_ACT_STS1, BC_ACT_STS2,                          /* CAN-A */
     BC_ENG_CMD, BC_ENG_DAT1, BC_ENG_DAT2, BC_ENG_DAT3, BC_DRV1, BC_DRV2, BC_DRV3, BC_FUEL1, BC_FUEL2,
-    BC_ROUTE, BC_OBST,                                                 /* CAN-B */
+    BC_ELEC_V, BC_ELEC_A, BC_ELEC_SOC, BC_ELEC_ST, BC_ROUTE, BC_OBST,  /* CAN-B */
     BC_N
 };
 
@@ -61,7 +61,11 @@ enum {
     BR_ENG_DAT2 = BR_ENG_DAT1 + HAL_ENGINES,
     BR_ENG_DAT3 = BR_ENG_DAT2 + HAL_ENGINES,
     BR_DRV1 = BR_ENG_DAT3 + HAL_ENGINES,
-    BR_DRV2, BR_DRV3, BR_FUEL1, BR_FUEL2, BR_ROUTE, BR_OBST, BR_N
+    BR_DRV2, BR_DRV3, BR_FUEL1, BR_FUEL2,
+    BR_ELEC_V,
+    BR_ELEC_A = BR_ELEC_V + BP_ELEC_V_COUNT,
+    BR_ELEC_SOC = BR_ELEC_A + BP_ELEC_A_COUNT,
+    BR_ELEC_ST, BR_ROUTE, BR_OBST, BR_N
 };
 
 /** Sent CAN message indices. */

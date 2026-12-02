@@ -11,7 +11,7 @@
 
 import { PFD } from './pfd.js';
 import { EngineDisplay, casItems } from './engines.js';
-import { CanvasBox, isNum, D2R, KT_PER_MPS, wrap360, MONO, COL } from './util.js';
+import { CanvasBox, isNum, D2R, KT_PER_MPS, wrap360, MONO, COL, displayOff } from './util.js';
 import { DISPLAYS } from './visual_config.js';
 
 export const DISPLAY_KINDS = Object.keys(DISPLAYS.PX);
@@ -45,6 +45,7 @@ export class NavDisplay {
     const g = (n) => S.get(n);
     const font = (px, bold = false) => `${bold ? 'bold ' : ''}${px}px ${MONO}`;
     const F = N.FONT_PX;
+    if (displayOff(ctx, W, H, S, 'nd', 'ND')) return; // DC BUS 2 is off
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
     const psi = isNum(g('fcs.psi')) ? g('fcs.psi') : g('sim.psi');
@@ -209,6 +210,7 @@ export class CasDisplay {
     const M = D.MARGIN_PX;
     const F = Math.round(H * D.FONT_FRAC);
     const L = H * D.LINE_FRAC;
+    if (displayOff(ctx, W, H, this.s, 'cas', 'CAS DISPLAY')) return; // the essential bus is off
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
     // header: title, counts, master warning and caution

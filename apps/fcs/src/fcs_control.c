@@ -27,7 +27,7 @@
  *      obstacle list and the CRC of the path flown (0 for none); it shall be serialised with
  *      fcs_ccdl_cmd_encode and sent on CCDL channel 1.
  * @llr LLR-FCS-CTL-241 While the aircraft slides on its skids after an automatic autorotative
- *      landing (LLR-FCS-GUI-258), the control-law input shall not report the aircraft on the
+ *      landing (LLR-FCS-GUI-238), the control-law input shall not report the aircraft on the
  *      ground, so that the attitude loops hold it level.
  * @llr LLR-FCS-CTL-240 The control-law input shall carry the tail rotor drive failure (yaw loop
  *      off), and the command message this lane's tail rotor drive flags (TLB_*).
@@ -92,8 +92,7 @@ void fcs_proc_claw(void *arg)
     m->guid[GEQ_VY_INT] = p0->vy_int;
     m->guid[GEQ_VX_CMD] = p0->guid.vx_cmd;
     m->guid[GEQ_VY_CMD] = p0->guid.vy_cmd;
-    m->guid[GEQ_POS_N] = p0->pos_ref_n;
-    m->guid[GEQ_POS_E] = p0->pos_ref_e;
+    m->pos_ref = p0->pos_ref;
     m->guid[GEQ_ALT_REF] = p0->alt_ref;
     m->guid[GEQ_PSI_REF] = p0->psi_ref;
     m->guid[GEQ_SPD_REF] = p0->spd_ref;

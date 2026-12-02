@@ -67,6 +67,9 @@ void act_sys_init(act_sys_t *s, uint32_t seed)
     uint8_t a, k;
     memset(s, 0, sizeof(*s));
     s->rng = seed | 1u;
+    for (k = 0; k < ACT_CH; k++) {
+        s->supply[k] = MCE_VBUS;
+    }
     for (a = 0; a < ACT_N; a++) {
         act_unit_t *u = &s->u[a];
         u->kind = (a == HAL_ACT_TAIL) ? ACT_KIND_EMA : ACT_KIND_EHSA;
@@ -140,6 +143,13 @@ void act_sys_power(act_sys_t *s, uint8_t lane, bool discrete, bool powered)
         } else if (!powered) {
             c->powered = false;
         }
+    }
+}
+
+void act_sys_supply(act_sys_t *s, uint8_t lane, double volts)
+{
+    if (lane < ACT_CH) {
+        s->supply[lane] = volts;
     }
 }
 

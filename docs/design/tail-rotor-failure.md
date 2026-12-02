@@ -34,7 +34,7 @@ What the failure does to the model, measured before any response existed:
 |---|---|
 | Hover | Hover power is 530 kW at 41.5 rad/s: 12.8 kN m on a yaw inertia of 6000 kg m², 120 deg/s faster every second. Nothing in the model damps yaw in the hover without the tail rotor. |
 | Cruise at 50 m/s, altitude hold on | The nose swings 28° right, the bank reaches 20°, and the altitude hold and the weathercock motion feed each other: engine torque cycles between 10 and 78 %. |
-| Both engines failed (the old autorotation law: rotor-speed governor, a fixed +0.35 of collective below 5 m, a fixed flare) | Crash in every case tried: 17.8 m/s from a 30 m hover, overstress from cruise. |
+| Engines to idle with the old autorotation law (rotor-speed governor, a fixed +0.35 of collective below 5 m, a fixed flare) | Crash in every case tried: 17.8 m/s from a 30 m hover, overstress from cruise. |
 
 The fin is what remains. The model fades it in between 5 and 15 m/s of airspeed and stalls it
 at 0.4 rad (23°). The sideslip at which it balances the torque of level flight:
@@ -48,7 +48,7 @@ Below about 38 m/s the fin cannot hold the torque of level flight at any sidesli
 ## 2 The published procedure
 
 **Source.** FAA *Helicopter Flying Handbook*, FAA-H-8083-21B, chapter 11 "Helicopter Emergencies
-and Hazards", section "Antitorque System Failure" (page 11-16 in the handbook's index). The FAA
+and Hazards", section "Antitorque System Failure" (page 11-16 according to a copy of the handbook's index). The FAA
 server refused the automated download of the chapter (HTTP 403) when this note was written, so
 the passage was read in the CFI Notebook page "Helicopter Emergencies & Hazards"
 (cfinotebook.net), section "System Malfunctions: Antitorque System Failure", which follows the
@@ -131,7 +131,8 @@ byte of the CCDL command message ([avionics-buses.md](../icd/avionics-buses.md) 
 failure is latched in a lane when two lanes detect it, when the lane detects it with no other
 lane on the link, or when two other lanes report the latch, so a lane that restarts joins the
 others. The same holds for the idle command. An FCC reset clears the latch only while no lane
-detects the failure.
+detects the failure and the lane's tail gearbox speed is not confirmed low: with the rotor
+turning behind a broken shaft, the reset does nothing.
 
 **Detection time**, from the failure to the latch in all three lanes (scenario tests):
 
@@ -145,8 +146,9 @@ the yaw evidence comes later in cruise, where the fin slows the swing.
 **No nuisance trips** (`s_tr_no_nuisance`): no lane shows a detection or a latch in the storm
 preset (hover and 50 m/s cruise) with full pedal steps to both sides, after an engine failure
 followed by a blow-out of the other engine, or with a slow tail servo and pedal steps in the
-hover. The other 110 scenario cases of the suite run with the monitor active and none of them
-raises TAIL ROTOR.
+hover. The rest of the suite (129 cases in all) passes with the monitor active. A false
+detection would have shown in it: in the hover it puts the engines to idle, and the scenario
+library and the long flights with sensor noise fail on an engine that leaves FLY.
 
 ## 4 Alerting
 
@@ -169,7 +171,9 @@ aircraft flies on under power (HLR-FCS-233 to 235):
   nothing to wind up and nothing to fight. This holds in every law and on the ground.
 - **Track instead of heading.** The heading hold holds the ground track of the moment of the
   latch: the fin has put the nose 12° to the right, and a heading hold would bank against it.
-  HDG and NAV steer the track.
+  With HDG engaged the selected heading is flown as a track, with NAV the bearing to the
+  waypoint; after a turn by hand the track of the moment the stick is released is held. Below
+  10 m/s over the ground there is no track to hold and the wings are kept level.
 - **Speed band.** The speed reference is kept between 52 and 65 m/s of airspeed (`TRF_V_LO`,
   `TRF_V_HI`). At 52 m/s the fin needs 13° of sideslip, 10° short of its stall; the first value
   tried, 45 m/s, needed more than the 14° limit below and the aircraft descended continuously in
@@ -190,7 +194,8 @@ aircraft flies on under power (HLR-FCS-233 to 235):
 
 Cruise at 50 m/s with ALT, HDG and SPD (`s_tr_cruise`): yaw rate at most 16 deg/s, bank and
 pitch at most 8°; from 20 s on the sideslip stays below 12.7° at 51 m/s, the track is within
-0.1° of the track before the failure and the height within 1 m.
+0.3° of the track before the failure and the height within 1 m. HDG 120 selected then gives a
+track of 120° with the nose on 132°.
 
 ## 6 The automatic autorotative landing
 
@@ -203,7 +208,8 @@ switch at FLY as a switch at IDLE; the crew's switches stay where they are. In f
 governs the engines at the flight idle speed of 65 % N1, not the ground idle of 70 %: at ground
 idle each engine still delivers 29 kW, and those 58 kW turned the aircraft through the flare.
 At 65 % the engines deliver 5 kW each, less than the accessories take. An FCC reset on the
-ground, with no lane detecting the failure, gives the engines back.
+ground, once the rotor has run down (the tail gearbox speed is then no longer monitored), gives
+the engines back.
 
 **Stages.**
 
@@ -212,7 +218,7 @@ ground, with no lane detecting the failure, gives the engines back.
 | GLIDE | entry | 30 m/s of airspeed (`GUI_AR_V_GLIDE`); the present airspeed when slower and below 120 m, where there is no height to buy speed with. The collective governs rotor speed. Track held. |
 | FLARE | height below 2.2 s of the present rate of descent (at most 45 m), ground speed above 8 m/s | Tilt back at 10 deg/s to 20° against the ground velocity. The collective holds a profile that ends at 4.5 m (`GUI_AR_FLOOR`), so the flare is flown level at that height. |
 | LEVEL | ground speed below 8 m/s, or below 3.5 m | 5° nose up, then the collective lets the aircraft down at 1.5 m/s at most (`GUI_AR_V_FINAL`) to 0.8 m/s at the ground. |
-| Slide | on the skids, above 2 m/s | The attitude loops stay closed and hold the aircraft level, for 8 s at most. Without this the skid friction pitched it 11° nose down in the run-on. |
+| Slide | on the skids, above 2 m/s | The attitude loops stay closed and hold the aircraft level, for 8 s at most. Without this the ground law, which has no attitude hold, let the fuselage or the tail strike the ground during the run-on at 10 m/s in the cruise and the mission case. |
 
 - The steady glide of the model sinks at 11 m/s between 25 and 30 m/s of airspeed (12.4 m/s at
   20 m/s; above 40 m/s the rotor speed does not settle).
@@ -226,35 +232,59 @@ ground, with no lane detecting the failure, gives the engines back.
   1.5 m/s² from the hover, by a proportional-integral law on the rate of descent. It starts
   when the rate of descent comes within 1 m/s of the profile.
 - In autorotation the control laws add no pedal for the collective (the feedforward that
-  balances engine torque in powered flight): it turned the aircraft 10° at the touchdown of a
-  landing with both engines failed.
+  balances engine torque in powered flight). With a working tail rotor and both engines failed,
+  the pedal it added with the collective of the cushion put the aircraft 11° out of level at the
+  touchdown; without it, 4°.
 - The pilot can fly it instead: the automatic flare is flown only with the cyclic centred, and
   the lever above the detent adds collective.
 
 **From the hover** there is no flare. Below 6 m (`GUI_AR_HOLD_AGL`) the cushion starts at once
-and lets the aircraft down on the profile.
+and lets the aircraft down on the profile. Higher up the result depends on the height, and this
+is the weak part of the response. Touchdown after a drive failure in the hover, by height
+(probe runs with the final law; the simulator calls more than 3.5 m/s a hard landing):
 
-| Hover height | 3 m | 8 m | 15 m | 30 m |
-|---|---|---|---|---|
-| Touchdown | 1.6 m/s | 2.8 m/s | 3.5 m/s | 8.0 m/s |
+| Hover height | 3 m | 5 m | 8 m | 10 m | 12 m | 15 m | 20 m | 30 m | 50 m |
+|---|---|---|---|---|---|---|---|---|---|
+| Rate of descent at touchdown | 1.6 m/s | 1.8 m/s | 2.7 m/s | 3.0 m/s | 3.2 m/s | 3.9 m/s | 5.3 m/s | 8.0 m/s | 12.6 m/s |
 
-**The 30 m hover** is inside the avoid area of the height-velocity diagram of this model: too
-high for the rotor's energy to cushion the whole fall, too low and too slow to trade height for
-airspeed. A scan of collective schedules found no engine-off vertical landing from 30 m softer
-than 7.1 m/s. The flight computers still take the torque away at once, because the alternative
-is a spin that gains 120 deg/s every second, and spend the rotor energy at the bottom: 8.0 m/s,
-level within 6°, 2.3 m/s over the ground, NR 52 % at touchdown. The simulator calls that a hard
-landing (its limit is 3.5 m/s). The test bounds it at 9.1 m/s (30 ft/s), the velocity change of
-the first seat dynamic test of CS 27.562(b): a bound for a survivable landing, not a soft one.
-Diving for airspeed from 30 m was tried and is worse in this model: the aircraft arrives nose
-down and faster.
+| Hover height | 80 m | 100 m | 130 m | 160 m | 200 m | 250 m | 300 m | 400 m |
+|---|---|---|---|---|---|---|---|---|
+| Result | crash | crash | 9.2 m/s | 6.4 m/s | 4.1 m/s | 2.9 m/s, then a tail strike | 2.1 m/s at 7.9 m/s | 1.8 m/s at 10.3 m/s |
+
+So a hover up to 12 m ends in a landing, and so does one from 300 m up; **between about 13 m
+and 280 m the aircraft arrives hard or crashes**, worst between 50 and 130 m. This is the avoid
+area of the height-velocity diagram, and in this model with this law it is tall. Two things
+make it so:
+
+- Below 120 m (`GUI_AR_ACCEL_AGL`) the law descends vertically, and a vertical autorotation of
+  this model sinks at 15 to 20 m/s: more than the rotor's energy can stop. From 30 m the
+  aircraft has not reached that rate yet. A scan of collective schedules found no engine-off
+  vertical landing from 30 m softer than 7.1 m/s.
+- Above 120 m the law puts the nose down to gain the glide speed, but for the first 6 s the
+  aircraft still turns at 50 deg/s with what the torque gave it before the engines were at
+  idle, and nothing damps yaw in the model without airspeed. The nose-down attitude turns with
+  it, so the aircraft gains little speed over the ground and sinks at up to 22 m/s until the
+  fin has enough air to stop the turn. From 200 m it reaches the flare at 17 m/s of airspeed
+  instead of 30, with too little energy; from 300 m it reaches 25 m/s and lands.
+
+One change was tried and taken out again: gaining speed along a direction fixed over the ground
+instead of along the turning nose. It made every height above 100 m worse (12 m/s from 300 m,
+the turn never stopped). An entry law for the high hover is the first follow-up of section 9.
+
+**The 30 m hover** of the scenario: the flight computers take the torque away at once, because
+the alternative is a spin that gains 120 deg/s every second, and spend the rotor energy at the
+bottom: 8.0 m/s, level within 6°, 2.3 m/s over the ground, NR 52 % at touchdown. The test bounds
+it at 9.1 m/s (30 ft/s), the velocity change of the first seat dynamic test of CS 27.562(b): a
+bound for a survivable landing, not a soft one. That bound holds up to about 35 m of hover
+height and not above.
 
 ## 7 During a mission
 
 An engaged flight-management mission continues along its route inside the speed band
 (HLR-FCS-237). Its approach gates and its go-around are inhibited: a go-around needs power at
 low speed. In the APPROACH or LANDING phase, the autorotative landing is requested when the
-distance *d* to the landing point is the glide distance from the present height *h*:
+flight management's distance to go *d* to the landing point is the glide distance from the
+present height *h*:
 
 *d* < 0.75 × ground speed × *h* / 9 m/s + 100 m
 
@@ -268,17 +298,18 @@ mission is engaged.
 | Wind | Touchdown | From the landing point |
 |---|---|---|
 | Calm | 1.8 m/s down, 9.9 m/s over the ground, yaw rate 1 deg/s | 90 m beyond, 2 m across |
-| Head wind 8 m/s | 1.9 m/s down, 1.9 m/s over the ground | 18 m beyond, 2 m across |
-| Cross wind 8 m/s with gusts | 1.7 m/s down, 8.5 m/s over the ground, yaw rate 9 deg/s | 83 m beyond |
-| Tail wind 8 m/s | 1.8 m/s down, **17.5 m/s** over the ground | 164 m beyond |
+| Head wind 8 m/s | 1.8 m/s down, 1.9 m/s over the ground | 19 m beyond, 2 m across |
+| Cross wind 8 m/s with gusts | 1.8 m/s down, 10.2 m/s over the ground, yaw rate 7 deg/s | 82 m beyond, on the centre line |
+| Tail wind 8 m/s | 1.8 m/s down, **17.5 m/s** over the ground | 167 m beyond |
 
 The calm case is the scenario test `s_tr_mission`; the wind cases were flown with the same
 route in a probe and are not regression tests. **The tail wind case is over the 15 m/s the
 skids take**: the flare takes the airspeed down to about 10 m/s, and the wind adds to it. The
 flight computers land along the last leg of the route and do not turn into the wind by
 themselves; with more than 5 m/s of tail wind on the last leg the crew must turn the aircraft
-into the wind (HDG steers the track) before AUTO LAND or before the gate. Section 9 lists this
-as a limit.
+into the wind before AUTO LAND or before the gate (with HDG engaged the selected heading is
+flown as a track: selecting 130 after a failure on a track of 090 gave a track of 130.3 with the
+nose on 143). Section 9 lists this as a limit.
 
 ## 8 Scenarios and pass criteria
 
@@ -288,12 +319,12 @@ same cases are in `scenarios/tail_rotor_*.scn` (SCENARIOS tab, Emergencies).
 
 | Case | Measured | Pass criteria |
 |---|---|---|
-| Cruise 50 m/s, ALT HDG SPD (`s_tr_cruise`) | latch 0.39 s; yaw rate ≤ 16 deg/s; attitude ≤ 8°; sideslip ≤ 12.7° from 20 s on; track 0.1°; height −1 m | latch < 0.6 s; yaw rate < 25 deg/s; attitude < 20°; sideslip < 16°; track within 5°; height loss < 60 m |
-| ... then AUTO LAND | 1.77 m/s down; 9.7 m/s; yaw rate 1 deg/s; attitude 2.4°; NR 73 % | < 2.5 m/s; < 12 m/s; < 30 deg/s; < 8°; on the way: yaw rate < 45 deg/s, attitude < 30° |
+| Cruise 50 m/s, ALT HDG SPD (`s_tr_cruise`) | latch 0.39 s; yaw rate ≤ 16 deg/s; attitude ≤ 8°; sideslip ≤ 12.7° from 20 s on; track 0.3°; height −1 m; HDG 120 selected: track 120° | latch < 0.6 s; yaw rate < 25 deg/s; attitude < 20°; sideslip < 16°; track within 5°; height loss < 60 m; selected track within 3° |
+| ... then AUTO LAND | 1.71 m/s down; 9.5 m/s; yaw rate 1 deg/s; attitude 1.2°; NR 72 % | < 2.5 m/s; < 12 m/s; < 30 deg/s; < 8°; on the way: yaw rate < 45 deg/s, attitude < 30° |
 | 3 m hover (`s_tr_hover`) | latch 0.31 s; 1.55 m/s down; 0.7 m/s; yaw rate ≤ 50 deg/s; attitude ≤ 5° | latch < 0.6 s; < 2.5 m/s; < 2 m/s; < 120 deg/s; < 10° |
-| 30 m hover (`s_tr_hover`) | latch 0.30 s; 8.0 m/s down; 2.3 m/s; yaw rate ≤ 53 deg/s; attitude 5.9° at touchdown | latch < 0.6 s; < 9.1 m/s; < 4 m/s; < 120 deg/s; < 12°; nothing worse than a hard landing |
+| 30 m hover (`s_tr_hover`) | latch 0.30 s; 8.0 m/s down (a hard landing); 2.3 m/s; yaw rate ≤ 53 deg/s; attitude 5.9° at touchdown | latch < 0.6 s; < 9.1 m/s; < 4 m/s; < 120 deg/s; < 12°; nothing worse than a hard landing |
 | Climb-out, 25 m/s climbing 4 m/s through 90 m (`s_tr_climb_out`) | latch 0.37 s; 1.94 m/s down; 9.5 m/s; yaw rate 1 deg/s at touchdown, ≤ 24 deg/s on the way; attitude ≤ 23° (the flare) | latch < 0.6 s; < 2.5 m/s; < 12 m/s; < 30 deg/s; on the way < 40 deg/s and < 30° |
-| Mission (`s_tr_mission`) | on the leg at 51 m/s 60 s after the failure; 1.83 m/s down; 9.9 m/s; 90 m from the point, 2 m across; no go-around | mission still engaged, 50 to 67 m/s, within 60 m of the leg; < 2.5 m/s; < 12 m/s; < 30 deg/s; within 250 m of the point and 40 m of the centre line |
+| Mission (`s_tr_mission`) | on the leg at 51 m/s 60 s after the failure; 1.82 m/s down; 9.9 m/s; 90 m from the point, 2 m across; no go-around | mission still engaged, 50 to 67 m/s, within 60 m of the leg; < 2.5 m/s; < 12 m/s; < 30 deg/s; within 250 m of the point and 40 m of the centre line |
 | Both engines failed, 30 m/s at 200 m and 45 m/s at 150 m (`s_autorotative_landing`) | 1.81 and 1.88 m/s down; 9.3 and 9.2 m/s; attitude 3.8° and 4.4°; NR 69 % | < 2.5 m/s; < 12 m/s; < 8°; NR > 55 %; level within 8° through the slide |
 | No nuisance trips (`s_tr_no_nuisance`) | no detection in any lane | none |
 
@@ -302,19 +333,24 @@ down of the engines; it is bounded but not small, and the aircraft touches down 
 
 ## 9 Limits and what is not done
 
-- **30 m hover**: a hard landing of 8 m/s (section 6). A hover between about 10 and 100 m is
-  not survivable softly after this failure in this model, with or without automation.
+- **Hover between 13 m and about 280 m**: a hard landing or a crash (section 6): 3.9 m/s from
+  15 m, 8 m/s from 30 m, 12.6 m/s from 50 m, a crash from 80 and 100 m, 4.1 m/s from 200 m. Only
+  the 3 m and the 30 m hover are regression tests. Follow-up: an entry law for the high hover
+  that stops the turn and gains airspeed with less height, and a cushion that uses the rotor
+  energy later in a vertical descent.
 - **Tail wind**: the automatic landing is flown along the track; more than 5 m/s of tail wind
   puts the touchdown above the 15 m/s the skids take (section 7). An automatic turn into the
   wind before the gate is a follow-up.
-- **The landing site** is the crew's or the mission's choice. The gate measures the straight
-  distance to the last waypoint and knows nothing of what lies under the glide.
+- **The landing site** is the crew's or the mission's choice. The gate uses the flight
+  management's distance to go and knows nothing of what lies under the glide.
 - **Stuck tail rotor control** (`fault act tail jam`): detected and shown by the existing servo
   monitoring; the yaw loop stays closed and there is no dedicated automatic response. The
   published procedure for it is a different landing (section 2, point 4) and is a follow-up.
 - **Partial loss** of tail rotor thrust (a slipping drive, a damaged fan) is not modelled.
-- **DEGRADED and DIRECT law**: the yaw channel goes off and the alerts are shown; the automatic
-  landing is flown in NORMAL law only.
+- **DEGRADED law**: detection, alerts, yaw channel off and engines to idle as in NORMAL law, but
+  the landing is the old autorotation law with the pilot flying the flare. **DIRECT law**: the
+  warning from the tail gearbox speed only; the yaw evidence is not evaluated, so there is no
+  detection and no automatic response.
 - **Autopilot state after a lane restart**: the latch and the idle command are adopted from the
   other two lanes; the engaged autopilot modes are not, as before this work.
 - **Speeds**: the band is airspeed; the flight management's own speeds are ground speeds, as

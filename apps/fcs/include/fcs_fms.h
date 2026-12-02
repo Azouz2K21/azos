@@ -15,14 +15,21 @@
  * distance to the obstacles and stops in a hover when there is no path or an obstacle is too
  * close (docs/design/obstacle-avoidance.md).
  *
- * Requirements: HLR-FCS-120 to HLR-FCS-134 and HLR-FCS-140 to HLR-FCS-149 in
- * docs/do178c/SRS-HLR.md.
+ * The route is uploaded as WGS-84 positions (hal_route_t). Each leg is flown in the frame of its
+ * end point (fcs_geo.h), written in the coordinates of the route: metres north and east of the
+ * route's reference point. A leg of any length is then the great circle to its end and the
+ * distance to go is true; the obstacle list and the path planner stay in the frame of the
+ * reference point (docs/design/long-range-navigation.md).
+ *
+ * Requirements: HLR-FCS-120 to HLR-FCS-134, HLR-FCS-140 to HLR-FCS-149 and HLR-FCS-250 to
+ * HLR-FCS-253 in docs/do178c/SRS-HLR.md.
  */
 #ifndef FCS_FMS_H
 #define FCS_FMS_H
 
 #include "azos/azos_types.h"
 #include "fcs_fms_params.h"
+#include "fcs_geo.h"
 #include "fcs_obst.h"
 #include "fcs_plan.h"
 #include "hal.h"
@@ -59,6 +66,7 @@ typedef enum {
                                  limit). detail: waypoint. */
     FMS_FLT_PROXIMITY,      /**< Closer to an obstacle than PLN_PROX_D. detail: obstacle. */
     FMS_FLT_GA_BLOCKED,     /**< Go-around climb-out blocked by an obstacle: hover. detail: obstacle. */
+    FMS_FLT_ROUTE_TERRAIN,  /**< Upload rejected: a leg below its minimum safe altitude. detail: waypoint. */
     FMS_FLT_COUNT
 } fcs_fms_flt_t;
 
@@ -109,6 +117,7 @@ typedef enum {
     ROUTE_E_LEG,       /**< Two consecutive waypoints closer than FMS_LEG_MIN. */
     ROUTE_E_FINAL,     /**< The final approach leg is shorter than FMS_FINAL_MIN. */
     ROUTE_E_MISMATCH,  /**< The healthy lanes hold different routes. */
+    ROUTE_E_TERRAIN,   /**< A leg is flown, or entered, below its minimum safe altitude. */
     ROUTE_STAT_COUNT
 } fcs_route_stat_t;
 
@@ -235,10 +244,18 @@ typedef struct {
     azos_bool ra_ok;     /**< Radar height valid and within the radar's range. */
     azos_bool gnd_ok;    /**< Ground elevation learned from the radar altimeter. */
     azos_f32 gnd_elev;   /**< That ground elevation (filtered), m above mean sea level. */
-    azos_f32 pos_n, pos_e; /**< Position, m. */
+    hal_geo_t pos;       /**< Position, WGS-84. */
+    azos_bool pos_ok;    /**< The position is valid (the horizontal navigation filter runs). */
     azos_f32 alt;        /**< Altitude above mean sea level, m. */
     azos_f32 agl;        /**< Height above ground, m. */
-    azos_f32 vn, ve;     /**< Ground velocity, m/s. */
+    azos_f32 vn, ve;     /**< Ground velocity, m/s: given along true north and east; inside the
+                              step, in the axes of the flight frame at the aircraft. */
+    /* Working values, set by the step from the position and the velocity. */
+    azos_f32 tvn, tve;   /**< Ground velocity along true north and east, m/s. */
+    azos_f32 pos_n, pos_e; /**< Position in the flight frame (route coordinates), m. */
+    azos_f32 upos_n, upos_e; /**< Position in the frame of the route's reference point (the
+                              frame of the obstacle map), m. */
+    azos_f32 uwind_n, uwind_e; /**< The wind in the axes of that frame at the aircraft, m/s. */
 } fcs_fms_in_t;
 
 /** Outputs of one flight-management step besides the guidance commands. */
@@ -246,14 +263,14 @@ typedef struct {
     azos_u16 ap_set;     /**< Autopilot modes to engage (AP_* bits). */
     azos_u16 ap_clr;     /**< Autopilot modes to drop (AP_* bits). */
     azos_bool disc;      /**< Annunciate an autopilot disconnect (FMS dropped by a lost condition). */
-    azos_bool hold;      /**< Engage position hold at hold_n, hold_e. */
-    azos_f32 hold_n, hold_e;/**< Position hold point, m. */
+    azos_bool hold;      /**< Engage position hold at hold_g. */
+    hal_geo_t hold_g;    /**< Position hold point, WGS-84. */
 } fcs_fms_out_t;
 
 /** Flight-management state of one lane. */
 typedef struct {
     /* Upload and cross-check */
-    hal_route_t cand;            /**< This lane's latest valid upload. */
+    hal_route_t cand;            /**< This lane's latest valid upload (WGS-84, as uploaded). */
     azos_u32 own_id;             /**< Upload number read through the HAL (0: none). */
     azos_u32 own_crc;            /**< Its CRC. */
     azos_u8 own_stat;            /**< Its validation result (fcs_route_stat_t). */
@@ -262,7 +279,16 @@ typedef struct {
     azos_u16 pend;               /**< FMS steps spent waiting for agreement. */
     /* Loaded route */
     azos_bool loaded;            /**< A route is loaded. */
-    hal_route_t route;           /**< The loaded route. */
+    hal_route_t up;              /**< The loaded route as uploaded (WGS-84). */
+    fcs_route_t route;           /**< The loaded route in the frame of its reference point, m. */
+    fcs_frame_t uf;              /**< The frame of the route's reference point: obstacle map,
+                                      path planning and the path in the telemetry. */
+    fcs_frame_t lf;              /**< The flight frame: centred on the active path point, in the
+                                      coordinates of uf there (fcs_frame_align). */
+    azos_bool lf_ok;             /**< lf, pt[] and the leg start are those of the active point. */
+    fcs_fix_t fx;                /**< The aircraft in the flight frame in this step. */
+    hal_geo_t gpt[PLN_PATH_MAX]; /**< Path points, WGS-84. */
+    hal_geo_t from_g;            /**< Start of the active leg, WGS-84. */
     azos_f32 alt_msl[PLN_PATH_MAX];/**< Path point altitudes above mean sea level, m. */
     azos_f32 len[PLN_PATH_MAX];  /**< Length of the leg from path point k - 1 to k (k >= 1), m. */
     azos_f32 rem[PLN_PATH_MAX];  /**< Path distance from point k to the last one, m. */
@@ -274,7 +300,7 @@ typedef struct {
     azos_bool was_engaged;       /**< FMS mode engaged in the last step. */
     azos_bool avail;             /**< FMS mode can be engaged (set by the process). */
     azos_bool oei;               /**< OEI limits applied. */
-    azos_f32 from_n, from_e;     /**< Start of the active leg, m. */
+    azos_f32 from_n, from_e;     /**< Start of the active leg in the flight frame, m. */
     azos_bool fix;               /**< Flying to the go-around re-entry fix. */
     azos_f32 fix_n, fix_e;       /**< Re-entry fix, m. */
     azos_bool reentry;           /**< Final approach after a go-around (missed-approach level). */
@@ -335,7 +361,9 @@ typedef struct {
     azos_bool plan_oei;          /**< One engine out when the running or last plan started. */
     fcs_pt_t path_start;         /**< Where the plan of the path started, m. */
     azos_bool steep;             /**< The active leg is the vertical descent of a steep approach. */
-    fcs_plan_pt_t pt[PLN_PATH_MAX]; /**< Path flown: route waypoints and avoidance points. */
+    fcs_plan_pt_t pt[PLN_PATH_MAX]; /**< Path flown: route waypoints and avoidance points, in
+                                      the flight frame (the frame of the reference point until
+                                      the first step after a load). */
     azos_u32 path_crc;           /**< Its CRC (the route CRC when it is the route itself). */
     azos_f32 hold_n, hold_e;     /**< Where the FMS's own hold started, m. */
     azos_f32 hold_alt;           /**< Altitude then, held, m MSL. */
@@ -355,7 +383,9 @@ typedef struct {
 /* Pure functions, used by the FMS step and verified by unit tests. */
 azos_u32 fcs_fms_route_crc(const hal_route_t *r);
 fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, azos_u8 *bad);
+void fcs_fms_route_local(const hal_route_t *g, fcs_route_t *r, fcs_frame_t *uf);
 void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r);
+void fcs_fms_from_here(fcs_fms_t *f, const fcs_fms_in_t *in);
 void fcs_fms_path_geometry(fcs_fms_t *f);
 void fcs_fms_leg_pos(azos_f32 an, azos_f32 ae, azos_f32 un, azos_f32 ue, azos_f32 pn, azos_f32 pe, azos_f32 *along,
                      azos_f32 *cross);
