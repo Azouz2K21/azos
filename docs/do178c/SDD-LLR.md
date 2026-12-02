@@ -176,7 +176,7 @@ azos_u32_to_s32 shall return its argument when it is at most AZOS_S32_MAX and ot
 
 - Function: [`azos_u32_to_s32`](../../kernel/include/azos/azos_types.h#L150)
 - Parent HLRs: [HLR-AZOS-054](SRS-HLR.md#hlr-azos-054-project-types)
-- Verified by: [`types_have_their_sizes`](../../tests/unit/test_azos_os.c#L294)
+- Verified by: [`types_have_their_sizes`](../../tests/unit/test_azos_os.c#L295)
 
 ### LLR-AZOS-TYP-001
 
@@ -184,7 +184,7 @@ azos_load_le16, azos_load_le32 and azos_load_le64 shall assemble the value from 
 
 - Function: [`azos_load_le16`](../../kernel/include/azos/azos_types.h#L171)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-002
 
@@ -192,7 +192,7 @@ azos_load_be16, azos_load_be32 and azos_load_be64 shall assemble the value from 
 
 - Function: [`azos_load_be16`](../../kernel/include/azos/azos_types.h#L184)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-003
 
@@ -200,7 +200,7 @@ azos_load_le32 shall follow LLR-AZOS-TYP-001 for four bytes.
 
 - Function: [`azos_load_le32`](../../kernel/include/azos/azos_types.h#L195)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-004
 
@@ -208,7 +208,7 @@ azos_load_be32 shall follow LLR-AZOS-TYP-002 for four bytes.
 
 - Function: [`azos_load_be32`](../../kernel/include/azos/azos_types.h#L207)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-005
 
@@ -216,7 +216,7 @@ azos_load_le64 shall follow LLR-AZOS-TYP-001 for eight bytes.
 
 - Function: [`azos_load_le64`](../../kernel/include/azos/azos_types.h#L219)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-006
 
@@ -224,7 +224,7 @@ azos_load_be64 shall follow LLR-AZOS-TYP-002 for eight bytes.
 
 - Function: [`azos_load_be64`](../../kernel/include/azos/azos_types.h#L230)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-007
 
@@ -232,7 +232,7 @@ azos_store_le16, azos_store_le32 and azos_store_le64 shall write the value to 2,
 
 - Function: [`azos_store_le16`](../../kernel/include/azos/azos_types.h#L243)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-008
 
@@ -240,7 +240,7 @@ azos_store_be16, azos_store_be32 and azos_store_be64 shall write the value to 2,
 
 - Function: [`azos_store_be16`](../../kernel/include/azos/azos_types.h#L257)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-009
 
@@ -248,7 +248,7 @@ azos_store_le32 shall follow LLR-AZOS-TYP-007 for four bytes.
 
 - Function: [`azos_store_le32`](../../kernel/include/azos/azos_types.h#L269)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-010
 
@@ -256,7 +256,7 @@ azos_store_be32 shall follow LLR-AZOS-TYP-008 for four bytes.
 
 - Function: [`azos_store_be32`](../../kernel/include/azos/azos_types.h#L283)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-011
 
@@ -264,7 +264,7 @@ azos_store_le64 shall follow LLR-AZOS-TYP-007 for eight bytes.
 
 - Function: [`azos_store_le64`](../../kernel/include/azos/azos_types.h#L297)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ### LLR-AZOS-TYP-012
 
@@ -272,7 +272,7 @@ azos_store_be64 shall follow LLR-AZOS-TYP-008 for eight bytes.
 
 - Function: [`azos_store_be64`](../../kernel/include/azos/azos_types.h#L309)
 - Parent HLRs: [HLR-AZOS-053](SRS-HLR.md#hlr-azos-053-byte-order-helpers)
-- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L316)
+- Verified by: [`byte_order_helpers`](../../tests/unit/test_azos_os.c#L317)
 
 ## kernel/src/azos_cbit.c
 
@@ -284,7 +284,7 @@ A RAM test read shall use the port's RAM read service when present and otherwise
 
 - Function: [`block_read`](../../kernel/src/azos_cbit.c#L42)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-002
 
@@ -292,7 +292,7 @@ A RAM test write shall use the port's RAM write service when present and otherwi
 
 - Function: [`block_write`](../../kernel/src/azos_cbit.c#L62)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-003
 
@@ -300,7 +300,7 @@ RAM area 0 shall be the AZOS instance and area k (1 to the region count) the mem
 
 - Function: [`azos_ram_area`](../../kernel/src/azos_cbit.c#L81)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-004
 
@@ -308,7 +308,7 @@ A CBIT failure shall add one to the test's failure count, record the detail, set
 
 - Function: [`cbit_fail`](../../kernel/src/azos_cbit.c#L112)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-005
 
@@ -316,7 +316,7 @@ At the end of a full-coverage cycle the test shall count a cycle, record the AZO
 
 - Function: [`cbit_cycle`](../../kernel/src/azos_cbit.c#L129)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-006
 
@@ -324,7 +324,7 @@ A RAM step shall, inside a critical section, save up to AZOS_CBIT_RAM_WORDS word
 
 - Function: [`ram_step`](../../kernel/src/azos_cbit.c#L157)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-007
 
@@ -332,7 +332,7 @@ A failing block shall be a CBIT failure and be reported as AZOS_ERR_HARDWARE at 
 
 - Function: [`ram_step`](../../kernel/src/azos_cbit.c#L157)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-008
 
@@ -340,7 +340,7 @@ RAM steps shall take the areas in order and close a cycle after the last word of
 
 - Function: [`ram_step`](../../kernel/src/azos_cbit.c#L157)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1193)
+- Verified by: [`cbit_ram_finds_a_stuck_bit`](../../tests/unit/test_azos_os.c#L1194)
 
 ### LLR-AZOS-CBT-009
 
@@ -348,7 +348,7 @@ A code step shall add up to AZOS_CBIT_CRC_BYTES bytes of the code image given by
 
 - Function: [`code_step`](../../kernel/src/azos_cbit.c#L222)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
+- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237)
 
 ### LLR-AZOS-CBT-010
 
@@ -356,7 +356,7 @@ A CRC different from the reference, or a port that no longer gives an image of t
 
 - Function: [`code_step`](../../kernel/src/azos_cbit.c#L222)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
+- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237)
 
 ### LLR-AZOS-CBT-011
 
@@ -364,7 +364,7 @@ A configuration step shall add up to AZOS_CBIT_CRC_BYTES bytes of the tables of 
 
 - Function: [`config_step`](../../kernel/src/azos_cbit.c#L265)
 - Parent HLRs: [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
+- Verified by: [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237)
 
 ### LLR-AZOS-CBT-012
 
@@ -372,7 +372,7 @@ The register check shall pass only when a one shifted through each of the 32 bit
 
 - Function: [`register_check`](../../kernel/src/azos_cbit.c#L313)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 ### LLR-AZOS-CBT-013
 
@@ -380,7 +380,7 @@ The processor test shall run AZOS_CBIT_CPU_CHECKS known-answer checks on volatil
 
 - Function: [`cpu_check`](../../kernel/src/azos_cbit.c#L371)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 ### LLR-AZOS-CBT-014
 
@@ -388,7 +388,7 @@ A processor step shall run checks 1 to AZOS_CBIT_CPU_CHECKS of LLR-AZOS-CBT-013,
 
 - Function: [`cpu_step`](../../kernel/src/azos_cbit.c#L477)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 ### LLR-AZOS-CBT-015
 
@@ -396,7 +396,7 @@ A timer step shall read the port's reference clock and the AZOS time. The first 
 
 - Function: [`timer_step`](../../kernel/src/azos_cbit.c#L508)
 - Parent HLRs: [HLR-AZOS-042](SRS-HLR.md#hlr-azos-042-cbit-timer-cross-check)
-- Verified by: [`cbit_timer_finds_a_stalled_clock`](../../tests/unit/test_azos_os.c#L1309)
+- Verified by: [`cbit_timer_finds_a_stalled_clock`](../../tests/unit/test_azos_os.c#L1310)
 
 ### LLR-AZOS-CBT-016
 
@@ -404,7 +404,7 @@ At each watchdog service AZOS shall record the AZOS time and, from the second se
 
 - Function: [`azos_cbit_wdg_serviced`](../../kernel/src/azos_cbit.c#L540)
 - Parent HLRs: [HLR-AZOS-045](SRS-HLR.md#hlr-azos-045-cbit-watchdog)
-- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335)
+- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336)
 
 ### LLR-AZOS-CBT-017
 
@@ -412,7 +412,7 @@ A watchdog step shall fail when, after at least two services, the last interval 
 
 - Function: [`wdg_step`](../../kernel/src/azos_cbit.c#L564)
 - Parent HLRs: [HLR-AZOS-045](SRS-HLR.md#hlr-azos-045-cbit-watchdog)
-- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335)
+- Verified by: [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336)
 
 ### LLR-AZOS-CBT-018
 
@@ -420,7 +420,7 @@ A stack step shall fail for each process with a stack budget whose stack high-wa
 
 - Function: [`stack_step`](../../kernel/src/azos_cbit.c#L608)
 - Parent HLRs: [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words)
-- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1375)
+- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1376)
 
 ### LLR-AZOS-CBT-019
 
@@ -428,7 +428,7 @@ It shall also fail when a guard word at the start or end of the AZOS instance di
 
 - Function: [`stack_step`](../../kernel/src/azos_cbit.c#L608)
 - Parent HLRs: [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words)
-- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1375)
+- Verified by: [`cbit_stack_budget_and_guards`](../../tests/unit/test_azos_os.c#L1376)
 
 ### LLR-AZOS-CBT-020
 
@@ -436,7 +436,7 @@ A trap step shall read the port's trap count. The first step shall only keep it.
 
 - Function: [`trap_step`](../../kernel/src/azos_cbit.c#L642)
 - Parent HLRs: [HLR-AZOS-048](SRS-HLR.md#hlr-azos-048-cbit-traps)
-- Verified by: [`cbit_trap_counter`](../../tests/unit/test_azos_os.c#L1408)
+- Verified by: [`cbit_trap_counter`](../../tests/unit/test_azos_os.c#L1409)
 
 ### LLR-AZOS-CBT-021
 
@@ -444,7 +444,7 @@ At initialisation every test shall get its period (AZOS_CBIT_PERIOD_*), the verd
 
 - Function: [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests), [HLR-AZOS-042](SRS-HLR.md#hlr-azos-042-cbit-timer-cross-check), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words), [HLR-AZOS-048](SRS-HLR.md#hlr-azos-048-cbit-traps)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-022
 
@@ -452,7 +452,7 @@ At initialisation the CRC-32 of the whole code image given by the port shall be 
 
 - Function: [`azos_cbit_init`](../../kernel/src/azos_cbit.c#L673)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests), [HLR-AZOS-042](SRS-HLR.md#hlr-azos-042-cbit-timer-cross-check), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-047](SRS-HLR.md#hlr-azos-047-cbit-stacks-and-guard-words), [HLR-AZOS-048](SRS-HLR.md#hlr-azos-048-cbit-traps)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-023
 
@@ -460,7 +460,7 @@ A test shall be due when it has not run yet or when at least its period of ticks
 
 - Function: [`due`](../../kernel/src/azos_cbit.c#L730)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-024
 
@@ -468,7 +468,7 @@ Each CBIT step shall consider the tests in turn, starting after the test stepped
 
 - Function: [`azos_cbit_step`](../../kernel/src/azos_cbit.c#L745)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-025
 
@@ -476,7 +476,7 @@ azos_cbit_result shall return AZOS_E_PARAM for a NULL argument, an uninitialised
 
 - Function: [`azos_cbit_result`](../../kernel/src/azos_cbit.c#L798)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-026
 
@@ -484,7 +484,7 @@ azos_cbit_name shall return the test's name, or "?" for a test not below AZOS_CB
 
 - Function: [`azos_cbit_name`](../../kernel/src/azos_cbit.c#L817)
 - Parent HLRs: [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-CBT-027
 
@@ -492,7 +492,7 @@ azos_cbit_cpu_inject shall return AZOS_E_PARAM for a NULL or uninitialised insta
 
 - Function: [`azos_cbit_cpu_inject`](../../kernel/src/azos_cbit.c#L831)
 - Parent HLRs: [HLR-AZOS-041](SRS-HLR.md#hlr-azos-041-cbit-processor-known-answer-tests)
-- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+- Verified by: [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 ## kernel/src/azos_core.c
 
@@ -528,7 +528,7 @@ When no module schedule is configured, the configuration check shall apply LLR-A
 
 - Function: [`processes_valid`](../../kernel/src/azos_core.c#L60)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-CFG-008
 
@@ -560,7 +560,7 @@ The configuration check shall reject a configuration whose format is not AZOS_CO
 
 - Function: [`ident_valid`](../../kernel/src/azos_core.c#L146)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-050](SRS-HLR.md#hlr-azos-050-identification)
-- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L641)
+- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L642)
 
 ### LLR-AZOS-CFG-415
 
@@ -608,7 +608,7 @@ On success azos_init shall make the initial schedule active with no change pendi
 
 - Function: [`azos_init`](../../kernel/src/azos_core.c#L222)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-018](SRS-HLR.md#hlr-azos-018-static-resource-allocation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-SCH-010
 
@@ -656,7 +656,7 @@ Before the partitions are started, azos_start shall call the port's MPU service 
 
 - Function: [`azos_start`](../../kernel/src/azos_core.c#L336)
 - Parent HLRs: [HLR-AZOS-002](SRS-HLR.md#hlr-azos-002-time-base), [HLR-AZOS-008](SRS-HLR.md#hlr-azos-008-partition-start-restart-and-stop), [HLR-AZOS-036](SRS-HLR.md#hlr-azos-036-memory-protection-unit-hook)
-- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 ### LLR-AZOS-TIM-001
 
@@ -688,7 +688,7 @@ The stack check shall record the bytes used as the process's last stack use and 
 
 - Function: [`check_stack`](../../kernel/src/azos_core.c#L397)
 - Parent HLRs: [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring)
-- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
+- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587)
 
 ### LLR-AZOS-STK-003
 
@@ -696,7 +696,7 @@ When the process has a stack budget and the release used more bytes than the bud
 
 - Function: [`check_stack`](../../kernel/src/azos_core.c#L397)
 - Parent HLRs: [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring)
-- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
+- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587)
 
 ### LLR-AZOS-SCH-003
 
@@ -720,7 +720,7 @@ After each release AZOS shall add one to the release and completed-in-major coun
 
 - Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616)
+- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617)
 
 ### LLR-AZOS-SCH-006
 
@@ -728,7 +728,7 @@ When a release takes longer than its budget AZOS shall count an overrun and repo
 
 - Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-AZOS-STK-001
 
@@ -736,7 +736,7 @@ When the port provides both stack services, AZOS shall have the port paint the p
 
 - Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
+- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587)
 
 ### LLR-AZOS-SLK-001
 
@@ -760,7 +760,7 @@ After the slack processes, when the configuration selects CBIT tests and the tim
 
 - Function: [`run_slack`](../../kernel/src/azos_core.c#L500)
 - Parent HLRs: [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1124)
+- Verified by: [`cbit_table_and_rotation`](../../tests/unit/test_azos_os.c#L1125)
 
 ### LLR-AZOS-SLK-404
 
@@ -768,7 +768,7 @@ Then, when the time since the start of the tick's work is still below AZOS_SLACK
 
 - Function: [`run_slack`](../../kernel/src/azos_core.c#L500)
 - Parent HLRs: [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-WDG-002
 
@@ -784,7 +784,7 @@ AZOS shall service the watchdog through the port at the end of a major frame onl
 
 - Function: [`end_major`](../../kernel/src/azos_core.c#L546)
 - Parent HLRs: [HLR-AZOS-014](SRS-HLR.md#hlr-azos-014-watchdog-and-release-sequence-monitoring), [HLR-AZOS-045](SRS-HLR.md#hlr-azos-045-cbit-watchdog)
-- Verified by: [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493), [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1335)
+- Verified by: [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493), [`cbit_watchdog_window`](../../tests/unit/test_azos_os.c#L1336)
 
 ### LLR-AZOS-STA-406
 
@@ -792,7 +792,7 @@ At the end of each major frame AZOS shall record, for every partition, its busy 
 
 - Function: [`account_major`](../../kernel/src/azos_core.c#L576)
 - Parent HLRs: [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time)
-- Verified by: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616)
+- Verified by: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617)
 
 ### LLR-AZOS-TIM-004
 
@@ -824,7 +824,7 @@ When the port gives the tick age, at the end of each tick's work AZOS shall read
 
 - Function: [`check_deadline`](../../kernel/src/azos_core.c#L640)
 - Parent HLRs: [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-AZOS-SCH-007
 
@@ -896,7 +896,7 @@ azos_process_stats shall return AZOS_E_PARAM for a NULL argument or an index not
 
 - Function: [`azos_process_stats`](../../kernel/src/azos_core.c#L772)
 - Parent HLRs: [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics)
-- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L586)
+- Verified by: [`stack_use_measured_and_checked`](../../tests/unit/test_azos_os.c#L587)
 
 ### LLR-AZOS-SCH-011
 
@@ -936,7 +936,7 @@ azos_partition_cpu_pct10 shall return the partition's largest or last major-fram
 
 - Function: [`azos_partition_cpu_pct10`](../../kernel/src/azos_core.c#L846)
 - Parent HLRs: [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time)
-- Verified by: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L616)
+- Verified by: [`partition_time_measured`](../../tests/unit/test_azos_os.c#L617)
 
 ## kernel/src/azos_faults.c
 
@@ -948,7 +948,7 @@ azos_file_name shall return the path that the file table of azos_files.h gives f
 
 - Function: [`azos_file_name`](../../kernel/src/azos_faults.c#L25)
 - Parent HLRs: [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-002
 
@@ -956,7 +956,7 @@ azos_fault_def shall return the kernel catalogue entry of the code, or else the 
 
 - Function: [`azos_fault_def`](../../kernel/src/azos_faults.c#L45)
 - Parent HLRs: [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891)
+- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892)
 
 ### LLR-AZOS-FLT-003
 
@@ -964,7 +964,7 @@ The configuration check shall reject a module identity above AZOS_MAX_MODULE_ID,
 
 - Function: [`azos_faults_valid`](../../kernel/src/azos_faults.c#L75)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891)
+- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892)
 
 ### LLR-AZOS-FLT-004
 
@@ -972,7 +972,7 @@ The name CRC (azos_fault_name_crc) shall be the CRC-16 of LLR-AZOS-INT-424 over 
 
 - Function: [`azos_fault_name_crc`](../../kernel/src/azos_faults.c#L105)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-005
 
@@ -980,7 +980,7 @@ azos_fault_encode shall write the record's time, code, severity, a zero byte, so
 
 - Function: [`azos_fault_encode`](../../kernel/src/azos_faults.c#L125)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739)
+- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L740)
 
 ### LLR-AZOS-FLT-006
 
@@ -988,7 +988,7 @@ Decoding shall be the inverse of LLR-AZOS-FLT-005 and give a NULL function name.
 
 - Function: [`decode`](../../kernel/src/azos_faults.c#L146)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L739)
+- Verified by: [`fault_record_encoding`](../../tests/unit/test_azos_os.c#L740)
 
 ### LLR-AZOS-FLT-007
 
@@ -996,7 +996,7 @@ The record CRC shall be the CRC-16 of the first AZOS_FAULT_REC_CRC_BYTES bytes o
 
 - Function: [`record_crc`](../../kernel/src/azos_faults.c#L167)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-008
 
@@ -1004,7 +1004,7 @@ azos_fault_source shall return the module identity (bits 15-12, zero for a NULL 
 
 - Function: [`azos_fault_source`](../../kernel/src/azos_faults.c#L183)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-009
 
@@ -1012,7 +1012,7 @@ A new record shall hold the AZOS time (azos_time_us), the code, the severity, th
 
 - Function: [`make_record`](../../kernel/src/azos_faults.c#L202)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-010
 
@@ -1020,7 +1020,7 @@ The severity of a code shall be its catalogue severity, or AZOS_FAULT_UNKNOWN_SE
 
 - Function: [`severity_of`](../../kernel/src/azos_faults.c#L225)
 - Parent HLRs: [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-011
 
@@ -1028,7 +1028,7 @@ Storing a record shall write it after the newest record of the ring of AZOS_FAUL
 
 - Function: [`ring_put`](../../kernel/src/azos_faults.c#L239)
 - Parent HLRs: [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L826)
+- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L827)
 
 ### LLR-AZOS-FLT-012
 
@@ -1036,7 +1036,7 @@ When appending a record overwrites the oldest one and the log overflow fault is 
 
 - Function: [`append`](../../kernel/src/azos_faults.c#L258)
 - Parent HLRs: [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L826)
+- Verified by: [`full_log_overwrites_oldest_and_reports_it`](../../tests/unit/test_azos_os.c#L827)
 
 ### LLR-AZOS-FLT-013
 
@@ -1044,7 +1044,7 @@ The active-fault lookup shall return the entry holding the code and source, or N
 
 - Function: [`find_entry`](../../kernel/src/azos_faults.c#L281)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-014
 
@@ -1052,7 +1052,7 @@ A new active-fault entry shall be the first free entry; when none is free, the c
 
 - Function: [`new_entry`](../../kernel/src/azos_faults.c#L302)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856)
+- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L857)
 
 ### LLR-AZOS-FLT-015
 
@@ -1060,7 +1060,7 @@ When the code and source are active, a detection shall add one to the occurrence
 
 - Function: [`note`](../../kernel/src/azos_faults.c#L338)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-016
 
@@ -1068,7 +1068,7 @@ Otherwise the detection shall make the entry active (taking a new entry of LLR-A
 
 - Function: [`note`](../../kernel/src/azos_faults.c#L338)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-017
 
@@ -1076,7 +1076,7 @@ When no entry can be taken, the detection shall still be appended and, unless th
 
 - Function: [`note`](../../kernel/src/azos_faults.c#L338)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow)
-- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L856)
+- Verified by: [`full_active_table_is_a_fault`](../../tests/unit/test_azos_os.c#L857)
 
 ### LLR-AZOS-FLT-018
 
@@ -1084,7 +1084,7 @@ azos_fault_at shall do nothing and return false for a NULL instance or site or a
 
 - Function: [`azos_fault_at`](../../kernel/src/azos_faults.c#L396)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-019
 
@@ -1092,7 +1092,7 @@ Otherwise it shall note the detection (LLR-AZOS-FLT-015 to LLR-AZOS-FLT-017) wit
 
 - Function: [`azos_fault_at`](../../kernel/src/azos_faults.c#L396)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-020
 
@@ -1100,7 +1100,7 @@ For a code that no catalogue has (code 0 included), it shall also note an AZOS_F
 
 - Function: [`azos_fault_at`](../../kernel/src/azos_faults.c#L396)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L891)
+- Verified by: [`catalogue_and_unknown_codes`](../../tests/unit/test_azos_os.c#L892)
 
 ### LLR-AZOS-FLT-021
 
@@ -1108,7 +1108,7 @@ azos_fault_raise shall return false for a NULL instance, and otherwise apply azo
 
 - Function: [`azos_fault_raise`](../../kernel/src/azos_faults.c#L422)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-040
 
@@ -1116,7 +1116,7 @@ azos_fault_raise_ro shall return false for a NULL instance or one whose own poin
 
 - Function: [`azos_fault_raise_ro`](../../kernel/src/azos_faults.c#L442)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-022
 
@@ -1124,7 +1124,7 @@ azos_fault_count shall return the number of records ever written, or zero for NU
 
 - Function: [`azos_fault_count`](../../kernel/src/azos_faults.c#L459)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-023
 
@@ -1132,7 +1132,7 @@ azos_fault_read shall return AZOS_E_PARAM for a NULL argument, recording fault A
 
 - Function: [`azos_fault_read`](../../kernel/src/azos_faults.c#L475)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-FLT-024
 
@@ -1140,7 +1140,7 @@ azos_fault_status shall return AZOS_E_PARAM for a NULL argument, and otherwise g
 
 - Function: [`azos_fault_status`](../../kernel/src/azos_faults.c#L508)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-025
 
@@ -1148,7 +1148,7 @@ azos_fault_active_read shall return AZOS_E_PARAM for a NULL argument or an index
 
 - Function: [`azos_fault_active_read`](../../kernel/src/azos_faults.c#L549)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-026
 
@@ -1156,7 +1156,7 @@ Clearing and erasing faults shall be allowed outside any partition and to the pa
 
 - Function: [`may_clear`](../../kernel/src/azos_faults.c#L570)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-027
 
@@ -1164,7 +1164,7 @@ azos_fault_clear shall return AZOS_E_PARAM for a NULL or uninitialised instance 
 
 - Function: [`azos_fault_clear`](../../kernel/src/azos_faults.c#L590)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-028
 
@@ -1172,7 +1172,7 @@ For AZOS_FLT_LOG_OVERFLOW or AZOS_FLT_ACTIVE_FULL (any source) it shall make tha
 
 - Function: [`azos_fault_clear`](../../kernel/src/azos_faults.c#L590)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-029
 
@@ -1180,7 +1180,7 @@ azos_fault_clear_all shall return the errors of LLR-AZOS-FLT-027, with fault AZO
 
 - Function: [`azos_fault_clear_all`](../../kernel/src/azos_faults.c#L626)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults)
-- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L770)
+- Verified by: [`fault_logged_once_while_active`](../../tests/unit/test_azos_os.c#L771)
 
 ### LLR-AZOS-FLT-030
 
@@ -1188,7 +1188,7 @@ The NVM header shall hold, little-endian, AZOS_FAULT_NVM_MAGIC, AZOS_FAULT_NVM_F
 
 - Function: [`nvm_header_write`](../../kernel/src/azos_faults.c#L654)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-FLT-031
 
@@ -1196,7 +1196,7 @@ At initialisation the NVM depth shall be zero when the port lacks an NVM read or
 
 - Function: [`azos_fault_init`](../../kernel/src/azos_faults.c#L678)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-FLT-032
 
@@ -1204,7 +1204,7 @@ When the NVM header can be read and has the magic number, format, depth and a ma
 
 - Function: [`azos_fault_init`](../../kernel/src/azos_faults.c#L678)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-FLT-033
 
@@ -1212,7 +1212,7 @@ When more records are pending than the RAM log holds, the fault log shall count 
 
 - Function: [`nvm_put`](../../kernel/src/azos_faults.c#L720)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066)
 
 ### LLR-AZOS-FLT-034
 
@@ -1220,7 +1220,7 @@ It shall then write the oldest pending record, encoded with its stored CRC (LLR-
 
 - Function: [`nvm_put`](../../kernel/src/azos_faults.c#L720)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066)
 
 ### LLR-AZOS-FLT-035
 
@@ -1228,7 +1228,7 @@ Each NVM step shall write at most one pending record (LLR-AZOS-FLT-033, LLR-AZOS
 
 - Function: [`azos_fault_nvm_step`](../../kernel/src/azos_faults.c#L764)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-FLT-036
 
@@ -1236,7 +1236,7 @@ azos_fault_flush shall return AZOS_E_PARAM for a NULL or uninitialised instance 
 
 - Function: [`azos_fault_flush`](../../kernel/src/azos_faults.c#L782)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066)
 
 ### LLR-AZOS-FLT-037
 
@@ -1244,7 +1244,7 @@ azos_fault_erase shall return the errors of LLR-AZOS-FLT-027, with fault AZOS_FL
 
 - Function: [`azos_fault_erase`](../../kernel/src/azos_faults.c#L817)
 - Parent HLRs: [HLR-AZOS-056](SRS-HLR.md#hlr-azos-056-active-faults), [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1065)
+- Verified by: [`nvm_errors_flush_and_erase`](../../tests/unit/test_azos_os.c#L1066)
 
 ### LLR-AZOS-FLT-038
 
@@ -1252,7 +1252,7 @@ azos_fault_nvm_count shall return the smaller of the records ever written to NVM
 
 - Function: [`azos_fault_nvm_count`](../../kernel/src/azos_faults.c#L859)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ### LLR-AZOS-FLT-039
 
@@ -1260,7 +1260,7 @@ azos_fault_nvm_read shall return AZOS_E_PARAM for a NULL argument (fault AZOS_FL
 
 - Function: [`azos_fault_nvm_read`](../../kernel/src/azos_faults.c#L881)
 - Parent HLRs: [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence)
-- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L980)
+- Verified by: [`fault_log_kept_in_nvm`](../../tests/unit/test_azos_os.c#L981)
 
 ## kernel/src/azos_hm.c
 
@@ -1336,7 +1336,7 @@ Before applying the action the health monitor shall record the fault in the faul
 
 - Function: [`azos_hm_raise`](../../kernel/src/azos_hm.c#L83)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1278)
+- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945), [`cbit_cpu_known_answers_and_injection`](../../tests/unit/test_azos_os.c#L1279)
 
 ### LLR-AZOS-HM-008
 
@@ -1344,7 +1344,7 @@ azos_hm_report_at shall ignore a NULL instance or site, an instance that is not 
 
 - Function: [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944)
+- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945)
 
 ### LLR-AZOS-HM-009
 
@@ -1352,7 +1352,7 @@ Otherwise azos_hm_report_at shall raise the error attributed to the current part
 
 - Function: [`azos_hm_report_at`](../../kernel/src/azos_hm.c#L152)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944)
+- Verified by: [`event_log_wraps`](../../tests/unit/test_azos.c#L556), [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945)
 
 ### LLR-AZOS-HM-411
 
@@ -1360,7 +1360,7 @@ azos_hm_report shall apply azos_hm_report_at with the site of its own call; call
 
 - Function: [`azos_hm_report`](../../kernel/src/azos_hm.c#L168)
 - Parent HLRs: [HLR-AZOS-012](SRS-HLR.md#hlr-azos-012-health-monitor), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L944)
+- Verified by: [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945)
 
 ### LLR-AZOS-LOG-002
 
@@ -1404,7 +1404,7 @@ azos_crc16 shall compute the CRC-16/CCITT-FALSE (polynomial 0x1021, most signifi
 
 - Function: [`azos_crc16`](../../kernel/src/azos_integrity.c#L47)
 - Parent HLRs: [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L677)
+- Verified by: [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678)
 
 ### LLR-AZOS-INT-003
 
@@ -1444,7 +1444,7 @@ The configuration CRC shall cover, in this order, the configuration record; the 
 
 - Function: [`azos_config_table`](../../kernel/src/azos_integrity.c#L163)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks), [HLR-AZOS-043](SRS-HLR.md#hlr-azos-043-cbit-ram-code-and-configuration)
-- Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L632), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1236)
+- Verified by: [`config_corruption_detected`](../../tests/unit/test_azos.c#L632), [`cbit_code_and_config_find_changes`](../../tests/unit/test_azos_os.c#L1237)
 
 ### LLR-AZOS-INT-415
 
@@ -1452,7 +1452,7 @@ The configuration CRC shall be the CRC-32 of the tables of LLR-AZOS-INT-007 take
 
 - Function: [`azos_config_crc`](../../kernel/src/azos_integrity.c#L234)
 - Parent HLRs: [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
-- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L641)
+- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L642)
 
 ### LLR-AZOS-INT-008
 
@@ -1476,7 +1476,7 @@ azos_ident shall return AZOS_E_PARAM for a NULL argument or an uninitialised ins
 
 - Function: [`azos_ident`](../../kernel/src/azos_integrity.c#L281)
 - Parent HLRs: [HLR-AZOS-050](SRS-HLR.md#hlr-azos-050-identification)
-- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L641)
+- Verified by: [`identification`](../../tests/unit/test_azos_os.c#L642)
 
 ## kernel/src/azos_memory.c
 
@@ -1488,7 +1488,7 @@ Two address ranges shall overlap when each starts before the other ends.
 
 - Function: [`ranges_overlap`](../../kernel/src/azos_memory.c#L23)
 - Parent HLRs: [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions)
-- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L478)
+- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L479)
 
 ### LLR-AZOS-MEM-002
 
@@ -1496,7 +1496,7 @@ The configuration check shall reject more than AZOS_MAX_REGIONS regions, a missi
 
 - Function: [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions)
-- Verified by: [`region_config_checked`](../../tests/unit/test_azos_os.c#L456)
+- Verified by: [`region_config_checked`](../../tests/unit/test_azos_os.c#L457)
 
 ### LLR-AZOS-MEM-003
 
@@ -1504,7 +1504,7 @@ The configuration check shall reject regions that overlap each other, the AZOS i
 
 - Function: [`azos_regions_valid`](../../kernel/src/azos_memory.c#L39)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions)
-- Verified by: [`region_config_checked`](../../tests/unit/test_azos_os.c#L456)
+- Verified by: [`region_config_checked`](../../tests/unit/test_azos_os.c#L457)
 
 ### LLR-AZOS-MEM-004
 
@@ -1512,7 +1512,7 @@ azos_mem_allowed shall refuse a NULL address, a zero length and a block that wra
 
 - Function: [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91)
 - Parent HLRs: [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L478)
+- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L479)
 
 ### LLR-AZOS-MEM-005
 
@@ -1520,7 +1520,7 @@ Otherwise azos_mem_allowed shall allow every access by AZOS_NO_PARTITION (superv
 
 - Function: [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91)
 - Parent HLRs: [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L478)
+- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L479)
 
 ### LLR-AZOS-MEM-006
 
@@ -1528,7 +1528,7 @@ When it refuses an access azos_mem_allowed shall give, when asked, the index of 
 
 - Function: [`azos_mem_allowed`](../../kernel/src/azos_memory.c#L91)
 - Parent HLRs: [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L478)
+- Verified by: [`region_access_rules`](../../tests/unit/test_azos_os.c#L479)
 
 ### LLR-AZOS-MEM-007
 
@@ -1536,7 +1536,7 @@ Setting the partition context shall record the running partition and process. Wh
 
 - Function: [`azos_context_set`](../../kernel/src/azos_memory.c#L128)
 - Parent HLRs: [HLR-AZOS-036](SRS-HLR.md#hlr-azos-036-memory-protection-unit-hook)
-- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 ### LLR-AZOS-MEM-008
 
@@ -1544,7 +1544,7 @@ A service buffer check shall return AZOS_OK when azos_mem_allowed allows the run
 
 - Function: [`azos_mem_buffer_check`](../../kernel/src/azos_memory.c#L151)
 - Parent HLRs: [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks), [HLR-AZOS-038](SRS-HLR.md#hlr-azos-038-memory-fault-reporting), [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 ### LLR-AZOS-MEM-009
 
@@ -1552,7 +1552,7 @@ azos_mem_check shall return AZOS_E_PARAM for a NULL or uninitialised instance, a
 
 - Function: [`azos_mem_check`](../../kernel/src/azos_memory.c#L179)
 - Parent HLRs: [HLR-AZOS-038](SRS-HLR.md#hlr-azos-038-memory-fault-reporting)
-- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 ### LLR-AZOS-MEM-010
 
@@ -1560,7 +1560,7 @@ azos_mem_fault shall ignore a NULL instance or one that is not RUNNING; otherwis
 
 - Function: [`azos_mem_fault`](../../kernel/src/azos_memory.c#L200)
 - Parent HLRs: [HLR-AZOS-038](SRS-HLR.md#hlr-azos-038-memory-fault-reporting)
-- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L511)
+- Verified by: [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512)
 
 ## kernel/src/azos_partition.c
 
@@ -1704,7 +1704,7 @@ The output check of a read or receive service shall return AZOS_OK when the serv
 
 - Function: [`outputs_check`](../../kernel/src/azos_ports.c#L151)
 - Parent HLRs: [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 ### LLR-AZOS-PRT-009
 
@@ -1720,7 +1720,7 @@ azos_sampling_write shall return AZOS_E_ACCESS when the service buffer check (LL
 
 - Function: [`azos_sampling_write`](../../kernel/src/azos_ports.c#L179)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 ### LLR-AZOS-PRT-010
 
@@ -1752,7 +1752,7 @@ Before any other check of the message, azos_sampling_read shall return AZOS_E_AC
 
 - Function: [`azos_sampling_read`](../../kernel/src/azos_ports.c#L221)
 - Parent HLRs: [HLR-AZOS-009](SRS-HLR.md#hlr-azos-009-sampling-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 ### LLR-AZOS-PRT-013
 
@@ -1784,7 +1784,7 @@ After the size check, azos_queuing_send shall return AZOS_E_ACCESS when the serv
 
 - Function: [`azos_queuing_send`](../../kernel/src/azos_ports.c#L268)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 ### LLR-AZOS-PRT-016
 
@@ -1808,7 +1808,7 @@ Before any other check of the queue, azos_queuing_receive shall return AZOS_E_AC
 
 - Function: [`azos_queuing_receive`](../../kernel/src/azos_ports.c#L317)
 - Parent HLRs: [HLR-AZOS-010](SRS-HLR.md#hlr-azos-010-queuing-ports), [HLR-AZOS-011](SRS-HLR.md#hlr-azos-011-port-and-partition-access-control), [HLR-AZOS-037](SRS-HLR.md#hlr-azos-037-service-buffer-checks)
-- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L564)
+- Verified by: [`port_services_check_buffers`](../../tests/unit/test_azos_os.c#L565)
 
 ### LLR-AZOS-PRT-018
 
@@ -1828,7 +1828,7 @@ proc_bit shall return a 64-bit mask with only bit i set.
 
 - Function: [`proc_bit`](../../kernel/src/azos_schedule.c#L24)
 - Parent HLRs: [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-001
 
@@ -1836,7 +1836,7 @@ low_bits16 shall return a 16-bit mask with the n lowest bits set.
 
 - Function: [`low_bits16`](../../kernel/src/azos_schedule.c#L35)
 - Parent HLRs: [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-002
 
@@ -1844,7 +1844,7 @@ low_bits64 shall return a 64-bit mask with the n lowest bits set, all bits for n
 
 - Function: [`low_bits64`](../../kernel/src/azos_schedule.c#L47)
 - Parent HLRs: [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-003
 
@@ -1852,7 +1852,7 @@ The window of a partition shall be the entry of the schedule's window table when
 
 - Function: [`window_of`](../../kernel/src/azos_schedule.c#L59)
 - Parent HLRs: [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-CFG-006
 
@@ -1876,7 +1876,7 @@ The configuration check shall reject a schedule window table with a window namin
 
 - Function: [`windows_valid`](../../kernel/src/azos_schedule.c#L114)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-005
 
@@ -1884,7 +1884,7 @@ The configuration check shall reject more than AZOS_MAX_SCHEDULES schedules, a m
 
 - Function: [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-006
 
@@ -1892,7 +1892,7 @@ The configuration check shall reject a schedule that names a process, slack proc
 
 - Function: [`azos_schedules_valid`](../../kernel/src/azos_schedule.c#L145)
 - Parent HLRs: [HLR-AZOS-001](SRS-HLR.md#hlr-azos-001-configuration-check-at-initialisation), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L349)
+- Verified by: [`schedule_config_checked`](../../tests/unit/test_azos_os.c#L350)
 
 ### LLR-AZOS-MSC-007
 
@@ -1900,7 +1900,7 @@ A process shall be in the active schedule when no schedule is configured, or whe
 
 - Function: [`azos_schedule_has_process`](../../kernel/src/azos_schedule.c#L183)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-008
 
@@ -1908,7 +1908,7 @@ A slack process shall be in the active schedule when no schedule is configured, 
 
 - Function: [`azos_schedule_has_slack`](../../kernel/src/azos_schedule.c#L196)
 - Parent HLRs: [HLR-AZOS-015](SRS-HLR.md#hlr-azos-015-slack-processing), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-009
 
@@ -1916,7 +1916,7 @@ At each major-frame boundary with a schedule change pending, AZOS shall make the
 
 - Function: [`azos_schedule_apply`](../../kernel/src/azos_schedule.c#L212)
 - Parent HLRs: [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-010
 
@@ -1924,7 +1924,7 @@ azos_schedule_set shall return AZOS_E_PARAM for a NULL or uninitialised instance
 
 - Function: [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L247)
 - Parent HLRs: [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-011
 
@@ -1932,7 +1932,7 @@ Before azos_start, azos_schedule_set shall make the schedule active at once. Whi
 
 - Function: [`azos_schedule_set`](../../kernel/src/azos_schedule.c#L247)
 - Parent HLRs: [HLR-AZOS-031](SRS-HLR.md#hlr-azos-031-module-schedule-change)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-012
 
@@ -1940,7 +1940,7 @@ azos_schedule_status shall return AZOS_E_PARAM for a NULL argument or an uniniti
 
 - Function: [`azos_schedule_status`](../../kernel/src/azos_schedule.c#L280)
 - Parent HLRs: [HLR-AZOS-032](SRS-HLR.md#hlr-azos-032-module-schedule-status)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ### LLR-AZOS-MSC-013
 
@@ -1948,7 +1948,7 @@ azos_schedule_name shall return the configured name of the schedule, "default" f
 
 - Function: [`azos_schedule_name`](../../kernel/src/azos_schedule.c#L304)
 - Parent HLRs: [HLR-AZOS-032](SRS-HLR.md#hlr-azos-032-module-schedule-status)
-- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L391)
+- Verified by: [`schedule_change_at_major_frame`](../../tests/unit/test_azos_os.c#L392)
 
 ## ports/host/azos_port_host.c
 
@@ -1956,235 +1956,235 @@ Source: [ports/host/azos_port_host.c](../../ports/host/azos_port_host.c)
 
 ### LLR-PORT-HOST-701
 
-azos_port_host_wall_us shall return the host's monotonic high-resolution time in microseconds (Windows: the performance counter; POSIX: CLOCK_MONOTONIC).
+azos_port_host_wall_us shall return the host's monotonic high-resolution time in microseconds, not slewed by time synchronisation (Windows: the performance counter; POSIX: CLOCK_MONOTONIC_RAW where the host defines it, else CLOCK_MONOTONIC).
 
-- Function: [`azos_port_host_wall_us`](../../ports/host/azos_port_host.c#L30)
+- Function: [`azos_port_host_wall_us`](../../ports/host/azos_port_host.c#L38)
 - Parent HLRs: [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493)
 
 ### LLR-PORT-HOST-001
 
 The host clock shall return the host's monotonic high-resolution time in microseconds, truncated to 32 bits.
 
-- Function: [`azos_port_host_clock_us`](../../ports/host/azos_port_host.c#L59)
+- Function: [`azos_port_host_clock_us`](../../ports/host/azos_port_host.c#L71)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-709
 
 On Windows, host_tsc_reading shall read the time-stamp counter between two readings of the host monotonic time, repeat until those are at most 1 us apart, and give the counter and the first of the two times.
 
-- Function: [`host_tsc_reading`](../../ports/host/azos_port_host.c#L80)
+- Function: [`host_tsc_reading`](../../ports/host/azos_port_host.c#L92)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493)
 
 ### LLR-PORT-HOST-702
 
 On Windows, at its first use, the rate of the time-stamp counter shall be measured as the cycles counted between two readings of LLR-PORT-HOST-709 at least AZOS_PORT_HOST_CAL_US of host monotonic time apart, divided by that time (at least one cycle per millisecond).
 
-- Function: [`host_cycles_per_ms`](../../ports/host/azos_port_host.c#L112)
+- Function: [`host_cycles_per_ms`](../../ports/host/azos_port_host.c#L124)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493)
 
 ### LLR-PORT-HOST-703
 
 azos_port_host_cpu_us shall return the processor time used by the calling thread in microseconds, truncated to 32 bits: on Windows the thread cycle count (QueryThreadCycleTime) divided by the rate of LLR-PORT-HOST-702, on POSIX hosts CLOCK_THREAD_CPUTIME_ID.
 
-- Function: [`azos_port_host_cpu_us`](../../ports/host/azos_port_host.c#L142)
+- Function: [`azos_port_host_cpu_us`](../../ports/host/azos_port_host.c#L154)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493)
 
 ### LLR-PORT-HOST-708
 
 host_exec_time shall keep the execution time of the port in microseconds. At its first use it shall read the thread's processor time and add nothing. Afterwards, while no release start is marked (LLR-PORT-HOST-710) and less than AZOS_PORT_HOST_CPU_READ_US of host monotonic time has passed since the last processor-time reading, it shall add the monotonic time since its previous use; otherwise it shall read the processor time again and add the processor time used since the last reading less the monotonic time already added since then, limited to 0 and to the monotonic time since its previous use. Every use shall clear the mark.
 
-- Function: [`host_exec_time`](../../ports/host/azos_port_host.c#L187)
+- Function: [`host_exec_time`](../../ports/host/azos_port_host.c#L199)
 - Parent HLRs: [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540)
+- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568)
 
 ### LLR-PORT-HOST-002
 
 The execution clock shall use the test clock when one is installed and the execution time of LLR-PORT-HOST-708 otherwise.
 
-- Function: [`host_exec_clock`](../../ports/host/azos_port_host.c#L221)
+- Function: [`host_exec_clock`](../../ports/host/azos_port_host.c#L233)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-PORT-HOST-704
 
 The tick age service shall return 0 while no release time is set (the backplane does not run in real time), and otherwise the host monotonic time elapsed since the release time (0 when that is in the future), limited to AZOS_U32_MAX.
 
-- Function: [`host_tick_age`](../../ports/host/azos_port_host.c#L235)
+- Function: [`host_tick_age`](../../ports/host/azos_port_host.c#L247)
 - Parent HLRs: [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-PORT-HOST-705
 
 azos_port_host_burn shall return once the processor time of the calling thread has advanced by at least the given number of microseconds.
 
-- Function: [`azos_port_host_burn`](../../ports/host/azos_port_host.c#L255)
+- Function: [`azos_port_host_burn`](../../ports/host/azos_port_host.c#L267)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-PORT-HOST-706
 
 azos_port_host_wait shall sleep for the remaining time (on Windows rounded up to whole milliseconds), again until the host monotonic time has advanced by at least the given number of microseconds.
 
-- Function: [`azos_port_host_wait`](../../ports/host/azos_port_host.c#L274)
+- Function: [`azos_port_host_wait`](../../ports/host/azos_port_host.c#L286)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-PORT-HOST-003
 
 The watchdog service shall count the service and record the backplane tick at which it happened.
 
-- Function: [`host_wdg_kick`](../../ports/host/azos_port_host.c#L299)
+- Function: [`host_wdg_kick`](../../ports/host/azos_port_host.c#L311)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-004
 
 The module reset service shall record the request and its cause for the backplane.
 
-- Function: [`host_module_reset`](../../ports/host/azos_port_host.c#L313)
+- Function: [`host_module_reset`](../../ports/host/azos_port_host.c#L325)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-406
 
 The MPU service shall record the partition and the region table it is given, as an MPU loaded with that partition's rights, and count the programming.
 
-- Function: [`host_mpu_switch`](../../ports/host/azos_port_host.c#L327)
+- Function: [`host_mpu_switch`](../../ports/host/azos_port_host.c#L339)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-407
 
 azos_port_host_mpu_allows shall return false for a NULL port and otherwise the decision of azos_mem_allowed for the partition and region table last loaded into the MPU.
 
-- Function: [`azos_port_host_mpu_allows`](../../ports/host/azos_port_host.c#L345)
+- Function: [`azos_port_host_mpu_allows`](../../ports/host/azos_port_host.c#L357)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-408
 
 The stack paint service shall fill the requested number of bytes (AZOS_PORT_HOST_STACK_WINDOW when 0 or more is requested), rounded down to whole words, of the host stack ending AZOS_PORT_HOST_STACK_MARGIN bytes below its own frame with AZOS_PORT_HOST_STACK_PATTERN, writing from the highest word down, and record the top and size of the painted area.
 
-- Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L370)
+- Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L382)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-710
 
 The stack paint service shall also mark a release start for the execution clock (LLR-PORT-HOST-708): the kernel paints the stack just before it reads the start time of a release (LLR-AZOS-STK-001).
 
-- Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L370)
+- Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L382)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ### LLR-PORT-HOST-409
 
 The stack use service shall return 0 when no area is painted, and otherwise the distance from the top of the painted area to the lowest word that no longer holds the pattern, plus AZOS_PORT_HOST_STACK_MARGIN (the result is at least the margin and at most the window plus the margin).
 
-- Function: [`host_stack_used`](../../ports/host/azos_port_host.c#L401)
+- Function: [`host_stack_used`](../../ports/host/azos_port_host.c#L413)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-410
 
 On Windows the code image shall be the ".text" section of the running executable found from its PE headers; on Linux the bytes from the start of the executable to the end of its code; on other hosts none.
 
-- Function: [`host_find_image`](../../ports/host/azos_port_host.c#L424)
+- Function: [`host_find_image`](../../ports/host/azos_port_host.c#L436)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-411
 
 The code image service shall give the code section found at initialisation and return false when none was found.
 
-- Function: [`host_image`](../../ports/host/azos_port_host.c#L469)
+- Function: [`host_image`](../../ports/host/azos_port_host.c#L481)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-413
 
 The NVM read service shall copy the bytes from the attached NVM window and return false when no window is attached, the buffer is NULL or the bytes are not all inside the window.
 
-- Function: [`host_nvm_read`](../../ports/host/azos_port_host.c#L485)
+- Function: [`host_nvm_read`](../../ports/host/azos_port_host.c#L497)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-414
 
 The NVM write service shall check its arguments as the read service does, copy the bytes into the window, count the write and mark the NVM as written.
 
-- Function: [`host_nvm_write`](../../ports/host/azos_port_host.c#L503)
+- Function: [`host_nvm_write`](../../ports/host/azos_port_host.c#L515)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-415
 
 azos_port_host_attach_nvm shall do nothing for a NULL port, and otherwise record the window and the written flag and fill in the port table's NVM services and size (no services and size 0 for a NULL window).
 
-- Function: [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L526)
+- Function: [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L538)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-416
 
 The reference clock shall be the backplane tick times AZOS_PORT_HOST_TICK_US.
 
-- Function: [`host_ref_clock`](../../ports/host/azos_port_host.c#L546)
+- Function: [`host_ref_clock`](../../ports/host/azos_port_host.c#L558)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-417
 
 The watchdog view shall be 0 before the first service and otherwise the backplane ticks since the last service times AZOS_PORT_HOST_TICK_US, saturated to 32 bits.
 
-- Function: [`host_wdg_age`](../../ports/host/azos_port_host.c#L559)
+- Function: [`host_wdg_age`](../../ports/host/azos_port_host.c#L571)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-418
 
 The trap count service shall return the traps counted by azos_port_host_trap.
 
-- Function: [`host_trap_count`](../../ports/host/azos_port_host.c#L576)
+- Function: [`host_trap_count`](../../ports/host/azos_port_host.c#L588)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-419
 
 azos_port_host_trap shall add one to the trap count of a non-NULL port.
 
-- Function: [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L588)
+- Function: [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L600)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784)
 
 ### LLR-PORT-HOST-005
 
 azos_port_host_init shall clear the port state and fill the AZOS port table with the host execution clock, watchdog and reset services and no critical section services (the host port is single-threaded).
 
-- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611)
+- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time), [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-412
 
 azos_port_host_init shall also fill in the MPU, stack paint, stack use, code image, reference clock, watchdog view and trap count services, leave the RAM access and NVM services empty (direct RAM access; no NVM until azos_port_host_attach_nvm), mark the MPU as loaded for no partition and find the code image.
 
-- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611)
+- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time), [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431)
 
 ### LLR-PORT-HOST-707
 
 azos_port_host_init shall also fill in the tick age service of LLR-PORT-HOST-704 with a frame deadline of AZOS_PORT_HOST_DEADLINE_US and, on Windows, measure the rate of the time-stamp counter (LLR-PORT-HOST-702) so that the first release is not charged for it.
 
-- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611)
+- Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time), [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 ## ports/host/azos_port_host_params.h
 
