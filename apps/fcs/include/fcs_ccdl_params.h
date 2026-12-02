@@ -27,10 +27,10 @@
  *
  * A receiver rejects any other version. Version 4: positions as WGS-84 position codes (GNSS,
  * selected waypoint, position-hold reference). Version 5: tail rotor drive flags at the end of the
- * command message. Version 6: FCS_CCDL_RA_NCD in the sensor message's validity word. Source: icd.
- * Status: imported.
+ * command message. Version 6: channel 2, the vision message (fcs_vis.c, FVS_MSG_*). Version 7:
+ * FCS_CCDL_RA_NCD in the sensor message's validity word. Source: icd. Status: imported.
  */
-#define FCS_CCDL_VERSION 6u
+#define FCS_CCDL_VERSION 7u
 
 /**
  * Bit of the sensor message's validity word: this lane's radar altimeter sends no computed data

@@ -850,6 +850,138 @@ static void t_fmp_path_crc_compared(void)
     UT_ASSERT(!flt(FMS_FLT_DISAGREE));
 }
 
+/* ---- Sensed obstacles ------------------------------------------------------------------------ */
+
+/** A kept sensed box north and east of the reference point (m), top above the origin elevation. */
+static void sensed_box(fcs_vis_set_t *s, uint8_t i, float n, float e, float hl, float hw, float top)
+{
+    fcs_vis_box_t *b = &s->box[i];
+    memset(b, 0, sizeof(*b));
+    b->pos = ut_geo(n, e);
+    b->half_len = hl;
+    b->half_wid = hw;
+    b->top = top;
+    b->id = (uint8_t)(i + 1u);
+    if (s->n <= i) s->n = (uint8_t)(i + 1u);
+    s->ver++;
+    s->crc = s->ver;
+}
+
+/** Engaged in cruise east at 30 m/s, at east e, with a route planned round one uploaded cylinder far
+    away and the sensed set given. */
+static void sensed_cruise(uint32_t id, fcs_vis_set_t *s, float e)
+{
+    fms_reset();
+    memset(s, 0, sizeof(*s));
+    g_in.sensed = s;
+    r_east(id);
+    o_begin(id);
+    o_cyl(-3000.0f, -3000.0f, 20.0f, 50.0f);
+    o_seal();
+    until_planned();
+    UT_EQ(g_f.pstate, PATH_READY);
+    g_in.engaged = true;
+    steps(2);
+    UT_ASSERT(g_f.phase == FMS_CLIMB || g_f.phase == FMS_CRUISE);
+    put(0.0f, e, 100.0f);
+    g_in.vn = 0.0f; /* ground velocity along true north and east */
+    g_in.ve = 30.0f;
+    steps(1);
+}
+
+/* @verifies HLR-FCS-304 HLR-FCS-305 LLR-FCS-FMP-030 LLR-FCS-FMP-031 LLR-FCS-FMP-032 LLR-FCS-FMS-077 */
+static void t_fmp_sensed_plan(void)
+{
+    static fcs_vis_set_t s;
+    fcs_obst_poly_t up;
+    uint32_t crc;
+    int n = 0;
+    sensed_cruise(21u, &s, 300.0f);
+    UT_EQ(g_f.map_up, 1u);
+    UT_EQ(g_f.map.n, 1u);
+    up = g_f.map.p[0];
+    crc = g_f.path_crc;
+    /* a sensed block beside the path: in the map, no plan */
+    sensed_box(&s, 0u, 600.0f, 1500.0f, 20.0f, 20.0f, 300.0f);
+    steps(1);
+    UT_EQ(g_f.map.n, 2u);
+    UT_EQ(g_f.sen_ver, s.ver);
+    UT_ASSERT(!g_f.sen_avoid);
+    UT_EQ(g_f.path_crc, crc);
+    /* a second one on the leg, 1.2 km ahead: a plan from here, no hold (beyond the stopping distance) */
+    sensed_box(&s, 1u, 0.0f, 1500.0f, 20.0f, 20.0f, 300.0f);
+    steps(1);
+    UT_EQ(g_f.map.n, 3u);
+    UT_EQ(g_f.map_up, 1u);
+    UT_ASSERT(g_f.sen_avoid);
+    UT_NEAR(g_f.sen_d, 1500.0f - 20.0f - PLN_MARGIN - 300.0f, 2.0);
+    UT_EQ(g_f.ph_hold, FMS_PH_NONE);
+    while (g_f.sen_avoid && n < 4000) {
+        steps(1);
+        n++;
+    }
+    UT_ASSERT(!g_f.sen_avoid);
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_ASSERT(g_f.path_crc != crc);
+    UT_ASSERT(path_clear_of(2u));
+    UT_NEAR(g_f.path_start.e, 300.0, 1.0); /* planned from where the aircraft was */
+    UT_EQ(g_f.ph_hold, FMS_PH_NONE);
+    /* the uploaded obstacle is untouched */
+    UT_EQ(g_f.map_up, 1u);
+    UT_ASSERT(memcmp(&g_f.map.p[0], &up, sizeof(up)) == 0);
+    /* a change while not on the path (not engaged): the map follows, no plan */
+    g_in.engaged = false;
+    sensed_box(&s, 2u, -600.0f, 1500.0f, 20.0f, 20.0f, 300.0f);
+    steps(1);
+    UT_EQ(g_f.map.n, 4u);
+}
+
+/* @verifies HLR-FCS-306 HLR-FCS-304 LLR-FCS-FMP-033 LLR-FCS-FMP-034 LLR-FCS-FMP-009 */
+static void t_fmp_sensed_stop(void)
+{
+    static fcs_vis_set_t s;
+    float stop = 30.0f * FVS_STOP_REACT_S + 30.0f * 30.0f / (2.0f * FVS_STOP_DECEL) + FVS_STOP_BUF_M;
+    int k;
+    /* a sensed block 200 m ahead at 30 m/s: inside the stopping distance, hold while planning */
+    sensed_cruise(22u, &s, 1300.0f);
+    sensed_box(&s, 0u, 0.0f, 1500.0f, 20.0f, 20.0f, 300.0f);
+    steps(1);
+    UT_ASSERT(g_f.sen_avoid);
+    UT_ASSERT(g_f.sen_d >= 0.0f && g_f.sen_d < stop);
+    UT_EQ(g_f.plan.state, PLN_BUSY);
+    UT_EQ(g_f.ph_hold, FMS_PH_PLAN);
+    UT_NEAR(g_f.hold_e, 1300.0f, 1.0);
+    for (k = 0; k < 4000 && g_f.sen_avoid; k++) steps(1);
+    UT_ASSERT(!g_f.sen_avoid);
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_EQ(g_f.ph_hold, FMS_PH_NONE); /* the hold ends with the path */
+    /* not engaged: no hold */
+    sensed_cruise(23u, &s, 1300.0f);
+    g_in.engaged = false;
+    sensed_box(&s, 0u, 0.0f, 1500.0f, 20.0f, 20.0f, 300.0f);
+    steps(1);
+    UT_EQ(g_f.ph_hold, FMS_PH_NONE);
+    /* a map with no room for a sensed obstacle: no-path hold */
+    fms_reset();
+    memset(&s, 0, sizeof(s));
+    g_in.sensed = &s;
+    r_east(24u);
+    o_begin(24u);
+    for (k = 0; k < (int)PLN_OBST_MAX - 1; k++) o_cyl(-4000.0f, -3000.0f + 100.0f * (float)k, 5.0f, 50.0f);
+    o_seal();
+    until_planned();
+    g_in.engaged = true;
+    steps(2);
+    put(0.0f, 300.0f, 100.0f);
+    steps(1);
+    sensed_box(&s, 0u, 2000.0f, 1000.0f, 10.0f, 10.0f, 300.0f);
+    sensed_box(&s, 1u, 2000.0f, 1200.0f, 10.0f, 10.0f, 300.0f);
+    steps(1);
+    UT_EQ(g_f.map.n, PLN_OBST_MAX);
+    UT_EQ(g_f.sen_out, 1u);
+    UT_EQ(g_f.ph_hold, FMS_PH_NOPATH);
+}
+
 void suite_fms_path(void)
 {
     static const ut_case_t cases[] = {
@@ -866,6 +998,8 @@ void suite_fms_path(void)
         { "go-around blocked by an obstacle", t_fmp_go_around },
         { "no descent before a climb's end, steep approach descent rate", t_fmp_hold_steep },
         { "lanes compare their path CRC", t_fmp_path_crc_compared },
+        { "sensed obstacles: in the map after the uploaded ones, a plan round them", t_fmp_sensed_plan },
+        { "sensed obstacles: stop short while planning; no room in the map", t_fmp_sensed_stop },
     };
     ut_run("FMS over obstacles", cases, UT_COUNT(cases));
 }

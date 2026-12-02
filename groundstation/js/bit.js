@@ -202,7 +202,7 @@ export class BitView {
     if (ENG_DETAIL.has(code)) return `eng ${d + 1}`;
     if (code === 55) return `system ${d + 1}`;
     // CCDL message checks: channel * 16 + sending lane; FMS disagreement: bit per lane
-    if (code >= 300 && code <= 304) return `${Math.floor(d / DETAIL_STRIDE) ? 'commands' : 'sensors'} from ${lane(d % DETAIL_STRIDE)}`;
+    if (code >= 300 && code <= 304) return `${['sensors', 'commands', 'vision'][Math.floor(d / DETAIL_STRIDE)] || 'channel ?'} from ${lane(d % DETAIL_STRIDE)}`;
     if (code === 305) return `lanes ${LANES.filter((_, i) => d & (1 << i)).join(' ')}`;
     if (code >= 40 && code <= 43) return `process ${d}`;
     return d ? `detail ${d}` : '';

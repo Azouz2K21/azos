@@ -12,6 +12,7 @@
 #include "azos_port_host.h"
 #include "crc.h"
 #include "hal_sitl.h"
+#include "hal_vision_params.h"
 #include "mce_icd.h"
 #include "spi.h"
 
@@ -1073,6 +1074,44 @@ static void ccdl_drain(hal_sitl_io_t *r)
     }
 }
 
+/* ---- Vision computer link ------------------------------------------------------------------ */
+
+/**
+ * @brief Drain the receive FIFO of the vision computer's link.
+ *
+ * @llr LLR-HAL-BUS-300 vis_drain shall pass every byte waiting in the vision link's receive FIFO
+ *      through its deframer (LLR-HAL-HDLC-005); a good frame of address HAL_VIS_LINK_ADDR, control
+ *      0x03 and channel HAL_VIS_LINK_CH whose information field is at most HAL_CCDL_MAX bytes
+ *      shall be copied into the vision mailbox and counted; any other frame end (another address,
+ *      control or channel, too long, a wrong FCS, an abort, a short frame) shall be counted as
+ *      refused. The lanes judge the link by the reports (HLR-FCS-301), so no bus fault is raised.
+ * @trace HLR-HAL-102
+ */
+static void vis_drain(hal_sitl_io_t *r)
+{
+    hal_sitl_drv_t *d = &r->drv;
+    azos_u8 b = 0u;
+    while (hal_sitl_fifo_pop(&r->hw.vis_rx, &b)) {
+        hdlc_event_t ev = hdlc_rx_byte(&d->vis, b);
+        if (ev == HDLC_FRAME) {
+            const hdlc_rx_t *s = &d->vis;
+            azos_u16 n = (azos_u16)(s->len - BP_HDLC_HDR);
+            if ((s->buf[BP_HDLC_IDX_ADDR] == (azos_u8)HAL_VIS_LINK_ADDR) && (s->buf[BP_HDLC_IDX_CTRL] == BP_HDLC_CTRL_UI) &&
+                (s->buf[BP_HDLC_IDX_CH] == (azos_u8)HAL_VIS_LINK_CH) && (n <= HAL_CCDL_MAX)) {
+                (void)memcpy(r->vis_rx.data, &s->buf[BP_HDLC_HDR], n);
+                r->vis_rx.len = n;
+                r->vis_rx.count++;
+            } else {
+                r->vis_bad++;
+            }
+        } else if (ev != HDLC_NONE) {
+            r->vis_bad++;
+        } else {
+            /* frame in progress */
+        }
+    }
+}
+
 /* ---- SPI ------------------------------------------------------------------------------------ */
 
 /**
@@ -1675,6 +1714,7 @@ void hal_sitl_bus_service(hal_sitl_io_t *r)
         for (i = 0u; i < HAL_LANES; i++) {
             hdlc_rx_reset(&d->ccdl[i]);
         }
+        hdlc_rx_reset(&d->vis);
         for (i = 0u; i < BP_CB_N; i++) {
             d->cbit[i].last_us = hw->time_us;
         }
@@ -1692,6 +1732,7 @@ void hal_sitl_bus_service(hal_sitl_io_t *r)
         a429_drain(r);
         can_drain(r);
         ccdl_drain(r);
+        vis_drain(r);
         mag_poll(r);
         cbit_a429(r);
         cbit_can(r);
@@ -2692,6 +2733,38 @@ hal_status_t hal_sitl_ccdl_recv(void *ctx, azos_u8 from, azos_u8 ch, void *buf, 
         } else {
             (void)memcpy(buf, m->data, m->len);
             *len = m->len;
+            st = HAL_OK;
+        }
+    }
+    return st;
+}
+
+/**
+ * @brief Latest report of the vision computer.
+ *
+ * @llr LLR-HAL-BUS-301 hal_sitl_vis_recv shall report BP_FLT_NULL_VIS and return HAL_E_PARAM for
+ *      NULL pointers; otherwise
+ *      service the receivers and return HAL_E_INVALID when no report has been received or (with
+ *      the count) when it is larger than the buffer, and otherwise copy the latest report, give
+ *      its length and the number of reports received and return HAL_OK.
+ * @trace HLR-HAL-102
+ */
+hal_status_t hal_sitl_vis_recv(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_status_t st;
+    if ((buf == NULL) || (len == NULL) || (count == NULL)) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_VIS, BP_SEV_WARNING, BP_SRC_HAL, 0u);
+        st = HAL_E_PARAM;
+    } else {
+        hal_sitl_bus_service(r);
+        *len = 0u;
+        *count = r->vis_rx.count;
+        if ((r->vis_rx.len == 0u) || (r->vis_rx.len > size)) {
+            st = HAL_E_INVALID; /* rules: allow FAULT -- no report yet, not a failure */
+        } else {
+            (void)memcpy(buf, r->vis_rx.data, r->vis_rx.len);
+            *len = r->vis_rx.len;
             st = HAL_OK;
         }
     }

@@ -1120,6 +1120,20 @@ rotor (one servo).
 - **Allocation:** `hal/drivers` (vis_icd): the lanes' check of data from a DAL C unit
 - **DAL:** B
 
+### HLR-HAL-102 Vision link receiver
+
+- **Requirement:** The lane HAL shall receive the vision computer's link (RS-422, 1 Mbit/s,
+  8N1) through its own UART receive FIFO, deframe it (HLR-HAL-025) and keep the information
+  field of the last good frame of address 0xB0, control 0x03 and channel 0 that is at most 256
+  bytes long, with the number of such frames since start; every other frame end shall be counted
+  as refused. It shall give the latest report and the count on request (vis_recv), and say when
+  none has been received.
+- **Rationale:** The lanes judge the link by the reports themselves (HLR-FCS-300): the frame
+  count tells a new report from the one already checked, so a report that stops coming is seen
+  as silence, not as a repeated report.
+- **Allocation:** `hal/sitl` (hal_sitl_bus.c)
+- **DAL:** B
+
 ## 4 FCS: lane architecture
 
 ### HLR-FCS-001 Partitioned lane software
@@ -3965,3 +3979,135 @@ the reasons for the level: [vision.md](../design/vision.md).
   must not take it for what is ahead now.
 - **Allocation:** vision computer, partition REPORT (vis_app)
 - **DAL:** C
+
+
+## 24 FCS: sensed obstacles (the vision computer's reports in the lanes)
+
+The vision computer (section 23) is a single DAL C unit. The lanes take its sensed obstacles as a
+second source next to the uploaded obstacle list, distrust each report, agree on what they use,
+and never let a failure of the vision remove an obstacle or make the aircraft less careful. The
+design and the safety argument are in docs/design/sensed-obstacles.md.
+
+### HLR-FCS-300 Report reception and checks
+
+- **Requirement:** Each lane shall read the newest report of its own vision link every FMS step
+  (40 Hz) and accept it only when it passes the report checks (HLR-HAL-101), its message counter
+  is ahead of the last accepted one and, when it says valid, its pictures are at most 400 ms old
+  (FVS_AGE_MAX_MS). A
+  refused report shall be recorded for 2 s (FLT_VIS_REPORT, with the reason) and a link without
+  an accepted report for 0.5 s, once one has been heard, as FLT_VIS_LINK; neither alerts the crew.
+- **Rationale:** A corrupted, repeated or stale report must not reach the planner; one bad link
+  is covered by the other lanes' copies (HLR-FCS-301).
+- **Allocation:** FCS P0 (fcs_vis.c, fcs_vis_lane.c)
+- **DAL:** B
+
+### HLR-FCS-301 Exchange and vote of the report
+
+- **Requirement:** Each lane shall send, every FMS step on CCDL channel 2, its latest accepted
+  report (when accepted within 150 ms) and the CRC of its kept sensed obstacles; and shall use
+  the report offered by the most lanes among its own message of the last step and the other
+  operating lanes' messages of that step (on a tie the newest, then the lowest lane). Lanes
+  offering a different report with the same counter, or keeping different sensed obstacles, for
+  1 s shall be recorded (FLT_VIS_VOTE).
+- **Rationale:** Every lane votes on the same messages, so every lane uses the same report in
+  the same step, keeps the same obstacles and plans the same path (the lanes compare the path,
+  HLR-FCS-212); a lane whose link or decoding went wrong is outvoted.
+- **Allocation:** FCS P0 (fcs_vis.c, fcs_vis_lane.c)
+- **DAL:** B
+
+### HLR-FCS-302 Persistence and plausibility of a sensed obstacle
+
+- **Requirement:** A sensed obstacle shall be taken only from voted reports whose status says
+  valid, only when its centre is within 700 m of the aircraft, its half sizes from 0.5 to 600 m
+  and its top within 50 m below to 1500 m above the ground under the aircraft (else recorded as
+  FLT_VIS_IMPLAUSIBLE for 2 s), and only once its identity has been in at least 3 pictures over
+  at least 300 ms (FVS_CONFIRM_N, FVS_CONFIRM_MS). An identity not seen for 1 s before then shall
+  be forgotten.
+- **Rationale:** A false detection lasts a picture or two; a wrong place or size is a fault of
+  the unit. The persistence costs 15 m at 50 m/s.
+- **Allocation:** FCS P0 (fcs_vis.c)
+- **DAL:** B
+
+### HLR-FCS-303 Kept sensed obstacles
+
+- **Requirement:** A confirmed obstacle shall be kept as a box: grown into a kept box it meets,
+  else added (at most 8, the farthest from the aircraft forgotten for a new one). Each later
+  report of its identity shall grow the kept box, along its own axes, to hold the reported box
+  when that passes it by more than 3 m, and raise its top; a box never shrinks; a top not seen
+  is raised by 300 m. A kept box shall stay whatever the vision computer reports or fails to
+  report, and be forgotten only when its centre is more than 2 km from the aircraft.
+- **Rationale:** The careful side: a later, smaller estimate cannot let a path closer, and a
+  failed or blinded camera cannot remove an obstacle it has seen. An obstacle whose top was not
+  seen is gone round, never over.
+- **Allocation:** FCS P0 (fcs_vis.c)
+- **DAL:** B
+
+### HLR-FCS-304 Sensed obstacles in the obstacle map
+
+- **Requirement:** The FMS shall put the kept sensed obstacles in its obstacle map after the
+  obstacles of the agreed uploaded list, inflated like them, rebuilding that part when the kept
+  set changes and no plan is running; the uploaded obstacles shall never be removed or changed
+  because of the vision. When the map has no room for a kept obstacle the FMS, engaged in a
+  mission, shall hold a hover and OBSTACLE AHEAD shall be on (FLT_VIS_FULL).
+- **Rationale:** The sensed obstacles are a second source: everything the planner, the
+  proximity monitor and the go-around check do for an uploaded obstacle they do for a sensed
+  one, and nothing the vision does can take away what was uploaded.
+- **Allocation:** FCS P0 (fcs_fms_path.c)
+- **DAL:** B
+
+### HLR-FCS-305 Plan round a sensed obstacle
+
+- **Requirement:** In a mission with a path, en route (climb, cruise, descent), on the approach or
+  in a go-around, a change of the kept obstacles that makes the path flown cross a sensed
+  obstacle's margin within 3 km shall start a plan from the present position to the waypoint the
+  active point leads to; the path flown shall be kept until the plan is done, and the new path
+  then flown. A plan that finds no path shall hold the hover with FMS NO PATH (HLR-FCS-147).
+- **Rationale:** The same planner and the same rounded start in every lane give the same path
+  (HLR-FCS-140); keeping the old path while planning keeps the aircraft on a known path.
+- **Allocation:** FCS P0 (fcs_fms_path.c)
+- **DAL:** B
+
+### HLR-FCS-306 Stop short of a sensed obstacle
+
+- **Requirement:** While that plan runs, the FMS, engaged and airborne, shall hold a hover as soon
+  as the distance along the path flown to the crossing is within the stopping distance: ground
+  speed times 1 s, plus its square over twice the automatic hover's deceleration (1.5 m/s^2),
+  plus 30 m. When the plan is done the new path shall be flown from where the aircraft is.
+- **Rationale:** When there is no safe path in time the aircraft slows to a hover short of the
+  obstacle's margin rather than fly on toward it; the hold ends by itself when the path is ready.
+- **Allocation:** FCS P0 (fcs_fms_path.c)
+- **DAL:** B
+
+### HLR-FCS-307 OBSTACLE AHEAD
+
+- **Requirement:** The caution OBSTACLE AHEAD, with its aural alert, shall be on while a kept
+  sensed obstacle lies on the ground track within the next 15 s (closer than 15 m beside its
+  footprint, the aircraft lower than 15 m above its top, ground speed above 3 m/s), while the FMS
+  is avoiding a sensed obstacle (HLR-FCS-305, HLR-FCS-306), while a kept obstacle is left out of
+  the map (HLR-FCS-304), and for 3 s after.
+- **Rationale:** The crew must know at once that the aircraft is about to turn or stop, and why;
+  in flight by hand it is their only cue of an obstacle not on the map.
+- **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
+- **DAL:** B
+
+### HLR-FCS-308 VISION FAIL
+
+- **Requirement:** The caution VISION FAIL, with its aural alert, shall be on while no valid voted
+  report has been used for 1 s, once one has been or once the unit's first report is 10 s old
+  (FLT_VIS_FAIL, with the last status bits). The kept sensed obstacles and the uploaded ones shall
+  stay in the map.
+- **Rationale:** The crew must know that obstacles not on the map are no longer looked for, also
+  when the unit cannot see from its start (too dark, a failed camera); the unit is taken as fitted
+  once it talks, so an aircraft without it gives no caution, and its start gives none either.
+- **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
+- **DAL:** B
+
+### HLR-FCS-309 Sensed obstacles in the telemetry
+
+- **Requirement:** The lane telemetry shall give the number of kept sensed obstacles and of
+  identities followed, whether the unit has been seen, VISION FAIL, OBSTACLE AHEAD and whether
+  the last voted report was valid, and one kept obstacle (centre, half sizes, heading, top,
+  identity, open top) per frame in turn.
+- **Rationale:** The ground station shows what the lanes act on, not only what the camera sees.
+- **Allocation:** FCS P0 (fcs_vis.c, fcs_p0_io.c)
+- **DAL:** B

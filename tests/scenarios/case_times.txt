@@ -1,4 +1,12 @@
 300.0	long flight: 250 km over a mountain, planned safe, take-off to landing
+126.0	vision missions: a hidden block on the route, clear noon
+125.0	vision missions: a hidden block on the route, dusk
+125.0	vision missions: a hidden block on the route, rain
+125.0	vision missions: a hidden wall with a gap
+125.0	vision missions: an obstacle appearing inside the stopping distance
+125.0	vision missions: camera failure in flight, the obstacles kept
+122.0	vision missions: a lasting false detection, flown round
+120.0	vision missions: a brief false detection, ignored
 80.0	terrain: a route below its minimum is refused; at its minimum it is flown over the ridge
 78.0	autopilot cruise: sideslip and heading over 10 minutes
 76.6	obstacles: the five example scenarios, planned and flown
@@ -27,6 +35,7 @@
 24.0	backup: failures of the unit, no take-over from healthy lanes, BACKUP FCS FAIL
 22.7	obstacles: round a tall block
 22.0	backup: guarded switch with healthy lanes, landing, reset on the ground only
+22.0	vision missions: too dark to see, VISION FAIL before take-off
 21.7	obstacles: through a channel
 21.2	obstacles: over a low block
 21.0	obstacles: round a wall too high to climb

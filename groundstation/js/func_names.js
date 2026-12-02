@@ -256,6 +256,7 @@ export const FUNC_NAMES = {
     0x85C7: 'evaluate_cas',
     0x8FF9: 'persist',
     0x923A: 'fcs_slack_health',
+    0x94DE: 'vis_faults',
     0x95F8: 'cas_add',
     0x9CA7: 'fms_faults',
     0xAACF: 'fcs_fault_set',

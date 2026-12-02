@@ -527,6 +527,11 @@ typedef struct {
     hal_status_t (*obstacles_read)(void *ctx, hal_obstacles_t *out);
     /** Read the aircraft's electrical power system (may be NULL on a platform without a monitor). */
     hal_status_t (*elec_read)(void *ctx, hal_elec_t *out);
+    /** Latest sensed-obstacle report received from the vision computer (may be NULL on a platform
+        without its link): the information field of the last good frame of its RS-422 link
+        (avionics-buses.md section 12) and the number of such frames since start (HAL_E_INVALID:
+        none yet). */
+    hal_status_t (*vis_recv)(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */
