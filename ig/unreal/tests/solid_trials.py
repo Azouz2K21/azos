@@ -139,7 +139,7 @@ class Trials:
         """Lowest skids above the drawn terrain in the IG's 10 s reports (m; None when none)."""
         best = None
         for ln in lines:
-            m = re.search(r'Solid: lowest skids (-?[\d.]+) m above the drawn terrain, (\d+) frames without terrain', ln)
+            m = re.search(r'Solid: lowest skids (-?[\d.]+) m above the drawn terrain', ln)
             if m:
                 best = float(m.group(1)) if best is None else min(best, float(m.group(1)))
         return best
