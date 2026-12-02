@@ -12,42 +12,42 @@
 /**
  * Size of the mission JSON object written by sim_mission_json, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the route commands. Source: assumed. Status: assumed.
  */
 #define SIM_MISSION_JSON_MAX 4096u
 
 /**
  * Bit flipped in a lane's route CRC by `route corrupt`.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the route commands. Source: assumed. Status: assumed.
  */
 #define SIM_MISSION_CRC_FLIP 1u
 
 /**
  * Longest waypoint text of `route load` (n,e,alt,spd,type), bytes.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the route commands. Source: assumed. Status: assumed.
  */
 #define SIM_MISSION_WPT_TEXT 128
 
 /**
  * Longest route-status reason in the mission JSON, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the route commands. Source: assumed. Status: assumed.
  */
 #define SIM_MISSION_REASON_MAX 160
 
 /**
- * Degrees per radian.
+ * Degrees per radian, deg/rad.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 180 / pi degrees per radian.
  */
 #define SIM_MISSION_R2D (180.0 / 3.14159265358979)
 
 /**
- * Degrees in a full turn.
+ * Degrees in a full turn, deg.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: a full turn.
  */
 #define SIM_MISSION_DEG_TURN 360.0
 

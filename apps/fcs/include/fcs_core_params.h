@@ -84,13 +84,6 @@
  */
 #define FCS_D2R (FCS_PI / 180.0f)
 
-/**
- * Radians to degrees, deg/rad.
- *
- * 180 degrees per pi radians. Valid range 0 .. 100 deg/rad. Source: definition. Status: imported.
- */
-#define FCS_R2D (180.0f / FCS_PI)
-
 /* ---- Maintenance interlock ------------------------------------------------------------------- */
 
 /**

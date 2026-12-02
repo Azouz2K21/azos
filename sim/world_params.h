@@ -241,8 +241,8 @@
 /**
  * Top of the surface layer: above it the wind no longer grows with height, m.
  *
- * Valid range 50.0 .. 1000.0 m. Source: assumed: depth of the surface layer of the atmospheric
- * boundary layer. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 50.0 .. 1000.0 m.
+ * Source: assumed: depth of the surface layer of the atmospheric boundary layer. Status: assumed.
  */
 #define WORLD_SHEAR_H_MAX 300.0
 
@@ -266,42 +266,48 @@
 /**
  * Shortest gust, s.
  *
- * Valid range 0.1 .. 10.0 s. Source: assumed. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 0.1 .. 10.0 s.
+ * Source: assumed. Status: assumed.
  */
 #define WORLD_GUST_LEN_MIN 1.5
 
 /**
  * Spread of the gust length (uniform, from the shortest), s.
  *
- * Valid range 0.0 .. 20.0 s. Source: assumed. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 0.0 .. 20.0 s.
+ * Source: assumed. Status: assumed.
  */
 #define WORLD_GUST_LEN_RANGE 2.5
 
 /**
  * Smallest gust peak as a fraction of the set amplitude.
  *
- * Valid range 0.0 .. 1.0. Source: assumed. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 0.0 .. 1.0.
+ * Source: assumed. Status: assumed.
  */
 #define WORLD_GUST_PEAK_MIN 0.5
 
 /**
  * Spread of the gust peak as a fraction of the set amplitude (uniform, from the smallest).
  *
- * Valid range 0.0 .. 1.0. Source: assumed. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 0.0 .. 1.0.
+ * Source: assumed. Status: assumed.
  */
 #define WORLD_GUST_PEAK_RANGE 0.5
 
 /**
  * Spread of the gust direction about downwind (uniform, plus or minus half of it), deg.
  *
- * Valid range 0.0 .. 180.0 deg. Source: assumed. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 0.0 .. 180.0 deg.
+ * Source: assumed. Status: assumed.
  */
 #define WORLD_GUST_DIR_RANGE 60.0
 
 /**
  * Spread of the vertical gust as a fraction of the peak (uniform, plus or minus half of it).
  *
- * Valid range 0.0 .. 1.0. Source: assumed. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 0.0 .. 1.0.
+ * Source: assumed. Status: assumed.
  */
 #define WORLD_GUST_VERT_RANGE 0.4
 
@@ -324,31 +330,35 @@
 /**
  * Height above the ground over which the downdraft grows from zero to its peak, m.
  *
- * Valid range 10.0 .. 1000.0 m. Source: assumed: shape after the analytic downburst of R. M.
- * Oseguera and R. L. Bowles, NASA TM-100632, 1988. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 10.0 .. 1000.0 m.
+ * Source: assumed: shape after the analytic downburst of R. M. Oseguera and R. L. Bowles, NASA
+ * TM-100632, 1988. Status: assumed.
  */
 #define WORLD_MB_DOWN_H 150.0
 
 /**
  * Peak radial outflow as a multiple of the peak downdraft.
  *
- * Valid range 0.5 .. 3.0. Source: assumed: outflows of observed microbursts are stronger than their
- * downdrafts near the ground. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 0.5 .. 3.0.
+ * Source: assumed: outflows of observed microbursts are stronger than their downdrafts near the
+ * ground. Status: assumed.
  */
 #define WORLD_MB_OUT_K 1.5
 
 /**
  * Height scale of the exponential decay of the outflow, m.
  *
- * Valid range 50.0 .. 2000.0 m. Source: assumed: shape after the analytic downburst of R. M.
- * Oseguera and R. L. Bowles, NASA TM-100632, 1988. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 50.0 .. 2000.0 m.
+ * Source: assumed: shape after the analytic downburst of R. M. Oseguera and R. L. Bowles, NASA
+ * TM-100632, 1988. Status: assumed.
  */
 #define WORLD_MB_OUT_H 400.0
 
 /**
  * Outflow factor at the ground (the wall jet is slowed by friction).
  *
- * Valid range 0.0 .. 1.0. Source: assumed. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 0.0 .. 1.0.
+ * Source: assumed. Status: assumed.
  */
 #define WORLD_MB_OUT_MIN 0.4
 
@@ -356,7 +366,8 @@
  * Height scale of the outflow factor near the ground, WORLD_MB_OUT_MIN + h / WORLD_MB_OUT_RISE_H,
  * at most 1 (reached 30 m above the ground), m.
  *
- * Valid range 1.0 .. 500.0 m. Source: assumed. Status: assumed.
+ * Wind, gust and microburst model shape; not fitted to measured data. Valid range 1.0 .. 500.0 m.
+ * Source: assumed. Status: assumed.
  */
 #define WORLD_MB_OUT_RISE_H 50.0
 

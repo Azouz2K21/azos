@@ -304,7 +304,8 @@
  * Divisor of one second giving the length of an injected engine blow-out (1/5 s = 0.2 s of
  * simulation steps), 1/s.
  *
- * Valid range 1 .. 1000 1/s. Source: assumed. Status: assumed.
+ * Size of an injected failure: a test setting. Valid range 1 .. 1000 1/s. Source: assumed. Status:
+ * assumed.
  */
 #define CMD_ENG_BLOWOUT_DIV 5u
 
