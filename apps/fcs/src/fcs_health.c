@@ -415,6 +415,7 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
     FCS_FAULT_IF(p2, FLT_FMS_GA_BLOCKED, d[FMS_FLT_GA_BLOCKED], (a & (1u << FMS_FLT_GA_BLOCKED)) != 0u);
     FCS_FAULT_IF(p2, FLT_FMS_ROUTE_TERRAIN, d[FMS_FLT_ROUTE_TERRAIN],
                   (a & (1u << FMS_FLT_ROUTE_TERRAIN)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_BELOW_MSA, d[FMS_FLT_BELOW_MSA], (a & (1u << FMS_FLT_BELOW_MSA)) != 0u);
 }
 
 /**
@@ -735,6 +736,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
                             fault_active(p2, FLT_FMS_NO_PATH, FCS_DETAIL_ANY) ||
                             fault_active(p2, FLT_FMS_GA_BLOCKED, FCS_DETAIL_ANY);
     cond[CAS_FCS_GND_SPEED] = fault_active(p2, FLT_LAW_GND_SPEED, FCS_DETAIL_ANY);
+    cond[CAS_BELOW_MSA] = fault_active(p2, FLT_FMS_BELOW_MSA, FCS_DETAIL_ANY);
     cond[CAS_HOVER_UNAVAIL] = fault_active(p2, FLT_TR_NO_HOVER, FCS_DETAIL_ANY);
     cond[CAS_AUTOROT_LAND] = fault_active(p2, FLT_TR_AUTOROT, FCS_DETAIL_ANY);
     fcs_act_cas(l, cond);

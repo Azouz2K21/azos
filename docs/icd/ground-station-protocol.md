@@ -218,7 +218,20 @@ The order of `signals` is the order of the values in every `frame` message. A si
                        "obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
                        "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby",
                                 "lat":45.5989930,"lon":-122.5295580,"alt_msl":309.4,"msa":null}],
-                       "terrain":{"km":10.3,"off_km":0.0}}}
+                       "terrain":{"km":10.3,"off_km":0.0}},
+           "terrain_check":true,"msa":{"leg":720,"min":720,"below":false},
+           "plan":{"token":7,"km":541.9,"terrain":true,"covered":true,"safe":false,"worst":0,"short":2872,
+                   "msa_max":3210,"climb_grad":0.0533,"mass":2700,"oat":15.0,"perf_ok":false,"spd_ok":60,
+                   "corridor_km":8.0,"margin_min":5,"grad_min":0.0330,
+                   "climb":{"margin":40,"at_km":1.0,"terrain":41,"alt":89,"len_km":5.7},
+                   "descent":{"margin":29,"at_km":0.3,"terrain":2,"alt":56,"len_km":3.3},
+                   "hover_dep":{"trim":true,"alt":36,"tas":0.0,"vs":0.0,"torque":62.1,"power_kw":537,
+                                "avail_kw":674,"margin":20.4,"ff_kgh":278.1},
+                   "hover_dest":{"...":"as hover_dep"},"climb_top":{"...":"as hover_dep"},
+                   "legs":[{"km":539.90,"crs":320.0,"spd":75.0,"level":338,"entry":36,"land":false,"cover":1.000,
+                            "msa":3210,"terrain":2608,"t_lat":34.81204,"t_lon":-119.18617,"mtn":true,"clr":600,
+                            "low":true,"climb_km":5.7,"climb_short":false,"cruise":{"...":"as hover_dep"}}]},
+           "terrain_job":{"state":"running","done":12,"total":63,"text":"patch 13 of 63, 96 tiles downloaded","runs":1}}
 ```
 
 - `phase`: `PREFLIGHT`, `TAKEOFF`, `CLIMB`, `CRUISE`, `DESCENT`, `APPROACH`, `LANDING`, `LANDED`,
@@ -246,6 +259,38 @@ The order of `signals` is the order of the values in every `frame` message. A si
   altitude minus target (m), `spd_tgt` ground speed target (m/s), `wpt_dist` distance to the
   active waypoint (m), `crs` course of the leg (deg true), `tod` distance to the top of descent
   (m, 0 once descending).
+- `terrain_check`: `route terrain on`: uploads carry the minimum safe altitude of every en-route
+  leg. `msa` (or `null`: the active leg declares none, or no telemetry): the active leg's minimum
+  (`leg`, m above mean sea level), the minimum that applies now (`min`: the lowest of it, the
+  climb-out line and the approach path; 0 when none applies) and `below` (the BELOW MSA caution,
+  HLR-FCS-257).
+- `plan` (or `null`): the simulator's plan of the draft, made by `route plan` and at every
+  upload ([mission-planning.md](../design/mission-planning.md)). `token`: the number given with
+  `route plan`; `km`: length from the aircraft; `terrain`: a terrain grid is loaded; `covered`:
+  every en-route leg has a minimum (the grids hold its corridor of `corridor_km` either side);
+  `safe`: covered and no leg below its minimum; `worst`: the leg farthest below (from 0, -1:
+  none) and by how much (`short`, m); `msa_max`: the highest minimum (m above mean sea level);
+  `climb_grad`: the climb gradient planned on the first leg (the FMS's climb rate over its climb
+  speed `climb_spd`, m/s), `grad_min` the gradient of the flight computers' climb-out line; `mass` (kg) and `oat` (deg C at the field): what the
+  performance was computed at; `perf_ok`: every condition trims with `margin_min` per cent of
+  power in hand; when a cruise does not, `spd_ok` is the fastest ground speed at which it does
+  (m/s, 0: none, or not needed). `climb` and `descent` (or `null`: not covered): the least margin of the
+  climb-out and of the approach path over the terrain (`margin`, m, negative: terrain in the
+  way), where (`at_km` from the departure or the landing point), the terrain and the path there
+  (m above mean sea level) and the length checked. A performance condition (`hover_dep`,
+  `hover_dest`, `climb_low` and `climb_top`: the climb at the climb speed leaving the departure
+  and arriving at the highest level, a leg's `cruise`; `null` when not computed): `trim` (the model holds
+  it), altitude, true airspeed, vertical speed, torque of each engine (%), power required and
+  available (kW, both engines), `margin` (% of the power available) and fuel flow (kg/h, both
+  engines). A leg: length, course in the simulator's frame, speed, the altitude it is flown at
+  (`level`) and entered at (`entry`), `land` (the approach: no minimum), `cover` (part of its
+  corridor the grids hold), and with a minimum `msa`, the terrain that sets it (`terrain`, m
+  above mean sea level, at `t_lat`, `t_lon`), `mtn` (mountainous: `clr` is 600 m, else 300 m),
+  `low` (flown or entered below it); `climb_km` the distance its climb takes and `climb_short`
+  when that is more than the leg.
+- `terrain_job`: the terrain build (`terrain build`): `state` (`idle`, `running`, `done`,
+  `failed`), steps `done` of `total`, `text` (the last progress line, the result or the reason of
+  a failure) and `runs` (builds started).
 - `draft`: waypoints entered with `route add` or `route addgeo` and not uploaded yet.
   `uploaded`: the last route sent to the lanes or `null`: upload number, reference elevation
   (`elev`, m above mean sea level) and reference point (`ref`, deg WGS-84: the simulator's
@@ -534,6 +579,11 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `route addgeo <lat_deg> <lon_deg> <alt_msl_m> <speed_mps> [type] [msa_m\|none]` | The same by WGS-84 latitude and longitude (within 89 deg of latitude), with the altitude above mean sea level (or `gnd`) and, after the type, the minimum safe altitude of the leg to the waypoint in m above mean sea level (`none`, or left out: none declared). The MISSION tab uploads with it: the route does not depend on the simulator's frame |
 | `route activate` (or `route upload`) | Upload the draft to the three lanes as WGS-84 positions (scaled integers), with a new upload number, the simulator's origin as the route's reference point, the field elevation (`env elev`) as its elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
 | `route load <n,e,alt,spd[,type]> ...` | Clear, add every waypoint and upload, in one line |
+| `route terrain <on\|off>` | On: every upload carries the minimum safe altitude of each en-route leg, computed from the terrain grids (the highest terrain within 8 km plus 300 m, 600 m over mountains; [mission-planning.md](../design/mission-planning.md)), and a route whose corridor the grids do not hold is not uploaded (the command is refused, with a WARN event). Off (the default): no minima are added; one given with `route addgeo` goes up as given. The MISSION tab sends it before every upload (TERRAIN CHECK) |
+| `route plan [number]` | Plan the draft: minimum safe altitudes, climb-out, descent and performance, reported in `status.mission.plan` with the number (0 to 4294967295) as its `token`. Nothing is uploaded |
+| `terrain build` | Build the terrain grids along the draft (the uploaded route when the draft is empty), from the origin through where the aircraft stands: the simulator runs `tools/build_terrain.py --route` in the background (free AWS Terrain Tiles, kept in the terrain folder) and reports it in `status.mission.terrain_job`; when it is done the grids are loaded. Refused without a route or a terrain folder, or while a build runs |
+| `terrain cancel` | Stop the build this simulator started |
+| `terrain reload` | Load the grids of the present origin from the terrain folder again |
 | `route engage` | Press the FMS button (same as `btn fms`). With the simulator's game controller in use and its lever out of the hold detent, the lever goes to the detent first (as triangle [Y]) and the button is pressed 0.5 s later (`SIM_MISSION_ENGAGE_DELAY_S`), so one ENGAGE is enough |
 | `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |

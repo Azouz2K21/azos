@@ -703,6 +703,48 @@ class RouteTerrainTests(unittest.TestCase):
         edge = [(10000.0, 1000.0 * k) for k in range(5)]
         self.assertEqual(build_terrain.route_cells(edge, 2000.0, 20000.0), [(0, 0), (1, 0)])
 
+    def test_progress_lines_for_the_simulator(self):
+        # --progress --log: the lines the simulator's BUILD TERRAIN job reads (sim/terrain_job.c)
+        d = tempfile.mkdtemp()
+        log = os.path.join(d, "build_terrain.log")
+        old = (build_terrain.PROGRESS, build_terrain.LOG)
+        try:
+            build_terrain.PROGRESS, build_terrain.LOG = True, log
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                build_terrain.progress(3, 63, "patch 4 of 63, 31 tiles downloaded")
+                build_terrain.report("DONE 63 patches made, 0 already there, 543 km, 512 tiles downloaded")
+            want = ("PROGRESS 3 63 patch 4 of 63, 31 tiles downloaded\n"
+                    "DONE 63 patches made, 0 already there, 543 km, 512 tiles downloaded\n")
+            self.assertEqual(out.getvalue(), want)
+            with open(log, encoding="utf-8") as f:
+                self.assertEqual(f.read(), want)
+            # without --progress a step says nothing (the tool talks to a person)
+            build_terrain.PROGRESS, build_terrain.LOG = False, None
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                build_terrain.progress(4, 63, "patch 5 of 63")
+            self.assertEqual(out.getvalue(), "")
+        finally:
+            build_terrain.PROGRESS, build_terrain.LOG = old
+            shutil.rmtree(d)
+
+    def test_a_route_that_cannot_be_built_says_failed(self):
+        # an airport that does not exist: the last line is FAILED with the reason, exit status 1
+        # (the airport is looked up before anything is fetched: no network in this test)
+        d = tempfile.mkdtemp()
+        log = os.path.join(d, "x.log")
+        try:
+            r = subprocess.run([sys.executable, os.path.join(TOOLS, "build_terrain.py"), "--route=ZZZZ/QQQQ", "--out", d,
+                                "--progress", "--log", log], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               universal_newlines=True)
+            self.assertEqual(r.returncode, 1)
+            with open(log, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            self.assertTrue(lines and lines[-1].startswith("FAILED "), lines)
+        finally:
+            shutil.rmtree(d)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

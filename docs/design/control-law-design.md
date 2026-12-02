@@ -1877,9 +1877,9 @@ SENSOR DEGRADED is also raised by a drive-train, engine-monitoring or fuel senso
 drive-train alerts need the engine status to be available (`fcs_drivetrain.c:fcs_dt_cas`); the
 actuator alerts are set by `fcs_act_health.c:fcs_act_cas`. Requirement: HLR-FCS-072, Table 1.
 
-That is 73 messages here and the ten of the electrical power system
-([electrical-power.md](electrical-power.md)), 83 in the table: 19 warnings, 49 cautions and 15
-advisories. DUAL ENG OUT is not shown for engines at idle by the command of the flight computers
+That is 73 messages here; with the ten of the electrical power system
+([electrical-power.md](electrical-power.md)) and BELOW MSA of the flight management the table
+has 84: 19 warnings, 50 cautions and 15 advisories. DUAL ENG OUT is not shown for engines at idle by the command of the flight computers
 (AUTOROT LAND is). The list sent to the display is
 sorted warnings first, then cautions, then advisories, at most 16 at a time (`FCS_CAS_MAX`).
 

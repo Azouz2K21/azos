@@ -68,6 +68,13 @@ bool sim_command(world_t *w, const char *line);
 void sim_scenario_clear(world_t *w);
 /** Run the timed commands that are due; call after every world_step. */
 void sim_tick(world_t *w);
+
+/**
+ * Follow the terrain grids being built (`terrain build`): call it with the clock time (s). When
+ * the tool has finished, the grids of the origin are loaded again and, on the ground, the
+ * aircraft is put back on its skids on the new ground.
+ */
+void sim_terrain_poll(world_t *w, double now);
 /** Start a scenario: weather, start condition, and its commands queued for the release. */
 bool sim_scenario_run(world_t *w, const scenario_t *s);
 /** Density altitude for a density ratio, m. */

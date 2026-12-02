@@ -145,6 +145,7 @@ typedef enum {
     /* Electrical power system (fcs_elec.c) */
     CAS_GEN1_DISCON, CAS_GEN2_DISCON, CAS_BUS1_OFF, CAS_BUS2_OFF, CAS_ESS_OFF, CAS_BATT_ONLY,
     CAS_BATT_LOW, CAS_BATT_DISCON, CAS_BATT_DISCH, CAS_BUS_TIE_OPEN,
+    CAS_BELOW_MSA,     /**< In a mission, below the minimum safe altitude of the leg (FLT_FMS_BELOW_MSA). */
     CAS_TAIL_ROTOR,    /**< Tail rotor drive failure (FLT_TR_DRIVE_FAIL, FLT_TR_SPEED_LOW). */
     CAS_HOVER_UNAVAIL, /**< Tail rotor drive failed in flight: no hover modes. */
     CAS_AUTOROT_LAND,  /**< Engines at idle by the flight computers: automatic autorotative landing. */

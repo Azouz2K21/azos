@@ -1726,6 +1726,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | OBSTACLE | Caution | FLT_FMS_PROXIMITY active (HLR-FCS-148) |
 | FMS NO PATH | Caution | FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED active (HLR-FCS-147, HLR-FCS-149) |
 | FCS GND SPEED | Advisory | FLT_LAW_GND_SPEED active: airborne without usable air data, the forward-flight mode is selected on the ground speed less the last estimated wind (HLR-FCS-241) |
+| BELOW MSA | Caution | FLT_FMS_BELOW_MSA active: in a mission, below the minimum safe altitude that applies (HLR-FCS-257) |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
@@ -3283,6 +3284,56 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
   leg to the landing point is the approach (take-off and landing are excepted from en-route
   minima, ICAO Annex 2, 5.1.2; 14 CFR 91.177).
 - **Allocation:** P0 (fcs_fms), P2 (fault)
+- **DAL:** A
+
+### HLR-FCS-256 Vertical path not below the minimum safe altitude
+
+- **Requirement:** On a leg that declares a minimum safe altitude the FMS's altitude target shall
+  not be below the lower of that minimum and its approach path to the landing point (the landing
+  point's altitude plus the approach height of the route distance to it).
+- **Rationale:** The FMS starts a descent toward a lower waypoint ahead before reaching it; over
+  high ground that descent must wait for the leg that allows it. The descent to the landing
+  point is the one flown below the en-route minimum, and only on the approach path the mission
+  planning has checked against the terrain.
+- **Allocation:** P0 (fcs_fms)
+- **DAL:** A
+
+### HLR-FCS-257 Below the minimum safe altitude
+
+- **Requirement:** In a mission (started, with the FMS engaged or the crew flying), airborne on a
+  leg that declares a minimum safe altitude, the FMS shall report the aircraft below it when its
+  altitude is more than 30 m under the lowest of: that minimum; the climb-out line (the altitude
+  at which the mission started plus 3.3 % of the distance from where it started, wherever the
+  aircraft stood then); and the approach path to the landing point, for 3 s. P2 shall raise the fault and the caution
+  BELOW MSA with its aural alert; both shall clear when the aircraft is no longer below.
+- **Rationale:** A descent by hand with the mission under way, or a climb that does not keep up
+  (one engine out), takes the aircraft below the altitude the route was accepted for; the crew
+  must be told while there is height left. Take-off and landing are flown below the en-route
+  minimum by necessity (ICAO Annex 2, 5.1.2; 14 CFR 91.177): the climb-out line is the
+  procedure design gradient of an instrument departure (ICAO Doc 8168), the approach path the
+  FMS's own.
+- **Allocation:** P0 (fcs_fms: monitor), P2 (fault, alert)
+- **DAL:** B
+
+### HLR-FCS-259 Climb at the climb speed
+
+- **Requirement:** While the altitude target of a mission is more than 50 m above the aircraft,
+  until it is less than 15 m above it, the FMS shall limit the speed target of the leg to the
+  climb speed (50 m/s). The speed target above the climb speed shall then be granted at
+  0.25 m/s2 while the aircraft is within 5 m under its altitude target or above it, and taken
+  back at the same rate while it is more than 15 m under.
+- **Rationale:** The climb rate the FMS commands (up to 4 m/s) must be available within the
+  engine limits whatever speed is planned for the cruise: the climb-out is planned against the
+  terrain, and monitored (HLR-FCS-257), with the gradient it gives. Near sea level a cruise at
+  70 m/s takes nearly all the power the transmission allows; climbing at that speed the aircraft
+  gained 1 m/s (1.5 %) and, in the first trial of a flight from Los Angeles to San Francisco,
+  flew into the Santa Monica mountains 21 km after the take-off with the BELOW MSA caution on.
+  At 50 m/s the same aircraft climbs at 4 m/s (8 %) from sea level to 4000 m. The acceleration
+  to a fast cruise takes power too: at the guidance's own acceleration the level-off at 1000 m
+  toward 70 m/s lost 60 m and fell back into the climb, again and again; granted at 0.25 m/s2,
+  and taken back when the altitude sags, the speed asked for is reached when the power allows it
+  and otherwise the fastest speed at which the level is held.
+- **Allocation:** P0 (fcs_fms)
 - **DAL:** A
 
 ## 21 FCS: electrical power and lane power supply

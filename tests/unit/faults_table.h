@@ -171,6 +171,7 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_TR_NO_HOVER", (unsigned long)(FLT_TR_NO_HOVER), 244ul, 1, "Hover modes not available: tail rotor drive failed in flight", "TR NO HOVER" },
     { "fcs", "FLT_TR_SPD_UNCONFIRMED", (unsigned long)(FLT_TR_SPD_UNCONFIRMED), 245ul, 1, "Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected", "TR SPEED UNCONFIRMED" },
     { "fcs", "FLT_FMS_ROUTE_TERRAIN", (unsigned long)(FLT_FMS_ROUTE_TERRAIN), 260ul, 2, "Route upload: a leg below its minimum safe altitude", "FMS ROUTE TERRAIN" },
+    { "fcs", "FLT_FMS_BELOW_MSA", (unsigned long)(FLT_FMS_BELOW_MSA), 261ul, 2, "Below the minimum safe altitude of the active leg", "FMS BELOW MSA" },
     { "fcs", "FLT_ELEC_DATA", (unsigned long)(FLT_ELEC_DATA), 340ul, 2, "Electrical power monitor data missing or invalid for 1 s", "ELEC DATA" },
     { "fcs", "FLT_ELEC_GEN_OFF", (unsigned long)(FLT_ELEC_GEN_OFF), 341ul, 2, "Generator off line with its engine running for 1 s", "ELEC GEN OFF" },
     { "fcs", "FLT_ELEC_BUS_OFF", (unsigned long)(FLT_ELEC_BUS_OFF), 342ul, 2, "Bus voltage below 16 V for 0.5 s", "ELEC BUS OFF" },
@@ -376,6 +377,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 348u
+#define FAULT_ROWS 349u
 
 #endif /* FAULTS_TABLE_H */

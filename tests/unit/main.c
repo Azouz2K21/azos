@@ -12,6 +12,7 @@ void suite_fcs_faults(void);
 void suite_buses(void);
 void suite_obstacles(void);
 void suite_sim_obstacles(void);
+void suite_route_plan(void);
 void suite_drivetrain(void);
 void suite_fms(void);
 void suite_geo(void);
@@ -51,6 +52,7 @@ int main(int argc, char **argv)
     suite_fms_path();
     suite_terrain();
     suite_sim_obstacles();
+    suite_route_plan();
     suite_cue();
     suite_pad();
     suite_act();

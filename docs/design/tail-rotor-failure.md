@@ -146,7 +146,7 @@ the yaw evidence comes later in cruise, where the fin slows the swing.
 **No nuisance trips** (`s_tr_no_nuisance`): no lane shows a detection or a latch in the storm
 preset (hover and 50 m/s cruise) with full pedal steps to both sides, after an engine failure
 followed by a blow-out of the other engine, or with a slow tail servo and pedal steps in the
-hover. The rest of the suite (129 cases in all) passes with the monitor active. A false
+hover. The rest of the suite (132 cases in all) passes with the monitor active. A false
 detection would have shown in it: in the hover it puts the engines to idle, and the scenario
 library and the long flights with sensor noise fail on an engine that leaves FLY.
 
