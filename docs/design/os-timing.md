@@ -253,6 +253,24 @@ host held the test's thread for more than 30 ms after its sleep. That is a corre
 (the kernel compares real time), so the test now allows a missed deadline only in a tick that
 really ended more than 50 ms after its release, measured by the test itself.
 
+The waits of the same test are charged what the thread's processor time shows. On a quiet host
+that is 10 to 100 µs; in WSL 2 with the PC loaded (the scenario suite on Windows, busy loops in
+WSL) it reached 398 µs for the 20 ms wait and 1020 µs for the 60 ms wait, above the 300 µs budget
+of process a, and the test failed on its "no budget overrun" checks (December 2026). The port
+was right: the release was charged its processor time to within 3 µs (1020 µs against 1017 µs
+measured around the sleep inside the process, 1095 µs over the whole tick). The time is the
+host's: WSL 2 counts the time the host takes the virtual processor away as the thread's
+(section 7); a 3 ms burn read up to 14 253 µs in the same runs. The test now measures the
+thread's processor time around every tick itself and checks for each release that its
+execution time is no more than that, plus `AZOS_PORT_HOST_EXEC_ERR_US`, and that a budget
+overrun is raised exactly when the execution time is above the budget. A wait counted in real
+time would fail the first check by close to 20 or 60 ms under any load seen; on a quiet host the waits
+still give no overrun, and the 3 ms burn must still be one overrun of at least 2990 µs.
+`host port: execution clock` checks its 20 ms wait the same way, against the processor time
+used meanwhile, instead of below 5 ms. Both cases then ran 40 times in WSL 2 under 32 busy loops
+and the scenario suite on Windows: no failure; one wait was charged 621 µs and correctly raised
+an overrun.
+
 ## 7 Limits
 
 - No worst-case execution time analysis: the budgets are measured, not proven
