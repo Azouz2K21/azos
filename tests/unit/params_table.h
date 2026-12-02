@@ -33,6 +33,7 @@
 #include "fcs_power_params.h"
 #include "fcs_tail_params.h"
 #include "fcs_util_params.h"
+#include "fcs_vis_params.h"
 #include "fcs_vote_params.h"
 #include "hal_params.h"
 #include "bus_params.h"
@@ -214,7 +215,7 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_BIT_PROG_ENGAGE", (double)(FCS_BIT_PROG_ENGAGE), 85.0, 0.0, 100.0, 0 },
     { "FCS_BIT_PROG_MEMORY", (double)(FCS_BIT_PROG_MEMORY), 95.0, 0.0, 100.0, 0 },
     { "FCS_BIT_PROG_DONE", (double)(FCS_BIT_PROG_DONE), 100.0, 100.0, 100.0, 0 },
-    { "FCS_CCDL_VERSION", (double)(FCS_CCDL_VERSION), 5.0, 0.0, 4294967295.0, 0 },
+    { "FCS_CCDL_VERSION", (double)(FCS_CCDL_VERSION), 6.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_TYPE_SENSORS", (double)(FCS_CCDL_TYPE_SENSORS), 83.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_TYPE_COMMANDS", (double)(FCS_CCDL_TYPE_COMMANDS), 67.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_HDR_BYTES", (double)(FCS_CCDL_HDR_BYTES), 8.0, 0.0, 4294967295.0, 0 },
@@ -986,6 +987,43 @@ static const prm_row_t k_param_rows[] = {
     { "UTL_TWO_PI", (double)(UTL_TWO_PI), 6.2831854820251465, 6.28, 6.29, 1 },
     { "UTL_FINITE_MAX", (double)(UTL_FINITE_MAX), 3.0000000054977558e+38, 1e+38, 3.4e+38, 1 },
     { "UTL_HALF", (double)(UTL_HALF), 0.5, 0.5, 0.5, 1 },
+    { "FVS_TRK_MAX", (double)(FVS_TRK_MAX), 16.0, 8.0, 64.0, 0 },
+    { "FVS_BOX_MAX", (double)(FVS_BOX_MAX), 8.0, 1.0, 32.0, 0 },
+    { "FVS_FRESH_MS", (double)(FVS_FRESH_MS), 150.0, 25.0, 1000.0, 0 },
+    { "FVS_AGE_MAX_MS", (double)(FVS_AGE_MAX_MS), 400.0, 100.0, 2000.0, 0 },
+    { "FVS_LINK_MS", (double)(FVS_LINK_MS), 500.0, 50.0, 5000.0, 0 },
+    { "FVS_FAIL_MS", (double)(FVS_FAIL_MS), 1000.0, 100.0, 10000.0, 0 },
+    { "FVS_START_MS", (double)(FVS_START_MS), 10000.0, 1000.0, 15000.0, 0 },
+    { "FVS_VOTE_MS", (double)(FVS_VOTE_MS), 1000.0, 100.0, 10000.0, 0 },
+    { "FVS_CONFIRM_MS", (double)(FVS_CONFIRM_MS), 300.0, 0.0, 5000.0, 0 },
+    { "FVS_CONFIRM_N", (double)(FVS_CONFIRM_N), 3.0, 1.0, 255.0, 0 },
+    { "FVS_DROP_MS", (double)(FVS_DROP_MS), 1000.0, 100.0, 10000.0, 0 },
+    { "FVS_HOLD_MS", (double)(FVS_HOLD_MS), 2000.0, 0.0, 60000.0, 0 },
+    { "FVS_PLACE_MAX_M", (double)(FVS_PLACE_MAX_M), 700.0, 100.0, 5000.0, 1 },
+    { "FVS_HALF_MIN_M", (double)(FVS_HALF_MIN_M), 0.5, 0.0, 10.0, 1 },
+    { "FVS_HALF_MAX_M", (double)(FVS_HALF_MAX_M), 600.0, 10.0, 1500.0, 1 },
+    { "FVS_TOP_LOW_M", (double)(FVS_TOP_LOW_M), 50.0, 0.0, 1000.0, 1 },
+    { "FVS_TOP_HIGH_M", (double)(FVS_TOP_HIGH_M), 1500.0, 100.0, 10000.0, 1 },
+    { "FVS_GROW_TOL_M", (double)(FVS_GROW_TOL_M), 3.0, 0.0, 50.0, 1 },
+    { "FVS_OPEN_TOP_M", (double)(FVS_OPEN_TOP_M), 300.0, 0.0, 2000.0, 1 },
+    { "FVS_KEEP_M", (double)(FVS_KEEP_M), 2000.0, 500.0, 20000.0, 1 },
+    { "FVS_AHEAD_S", (double)(FVS_AHEAD_S), 15.0, 1.0, 120.0, 1 },
+    { "FVS_AHEAD_D_M", (double)(FVS_AHEAD_D_M), 15.0, 0.0, 200.0, 1 },
+    { "FVS_AHEAD_H_M", (double)(FVS_AHEAD_H_M), 15.0, 0.0, 200.0, 1 },
+    { "FVS_AHEAD_V", (double)(FVS_AHEAD_V), 3.0, 0.0, 20.0, 1 },
+    { "FVS_AHEAD_HOLD_MS", (double)(FVS_AHEAD_HOLD_MS), 3000.0, 0.0, 30000.0, 0 },
+    { "FVS_STOP_DECEL", (double)(FVS_STOP_DECEL), 1.5, 0.1, 5.0, 1 },
+    { "FVS_STOP_REACT_S", (double)(FVS_STOP_REACT_S), 1.0, 0.0, 10.0, 1 },
+    { "FVS_STOP_BUF_M", (double)(FVS_STOP_BUF_M), 30.0, 0.0, 500.0, 1 },
+    { "FVS_LOOK_M", (double)(FVS_LOOK_M), 3000.0, 100.0, 20000.0, 1 },
+    { "FVS_CLIP_MIN_M", (double)(FVS_CLIP_MIN_M), 1.0, 0.0, 20.0, 1 },
+    { "FVS_MSG_TYPE", (double)(FVS_MSG_TYPE), 86.0, 0.0, 255.0, 0 },
+    { "FVS_MSG_OBST_BYTES", (double)(FVS_MSG_OBST_BYTES), 28.0, 28.0, 28.0, 0 },
+    { "FVS_MSG_FIXED", (double)(FVS_MSG_FIXED), 19.0, 19.0, 19.0, 0 },
+    { "FVS_MSG_PAYLOAD", (double)(FVS_MSG_PAYLOAD), 243.0, 0.0, 4294967295.0, 0 },
+    { "FVS_MSG_BYTES", (double)(FVS_MSG_BYTES), 255.0, 0.0, 4294967295.0, 0 },
+    { "FVS_BOX_BYTES", (double)(FVS_BOX_BYTES), 26.0, 26.0, 26.0, 0 },
+    { "FVS_TLM_HOLD_MS", (double)(FVS_TLM_HOLD_MS), 500.0, 25.0, 5000.0, 0 },
     { "VOT_MEDIAN_VALUES", (double)(VOT_MEDIAN_VALUES), 3.0, 3.0, 3.0, 0 },
     { "VOT_MEAN_VALUES", (double)(VOT_MEAN_VALUES), 2.0, 2.0, 2.0, 0 },
     { "VOT_MONITOR_VALUES", (double)(VOT_MONITOR_VALUES), 3.0, 3.0, 3.0, 0 },
@@ -1034,7 +1072,7 @@ static const prm_row_t k_param_rows[] = {
     { "HAL_FUEL_TANKS", (double)(HAL_FUEL_TANKS), 3.0, 3.0, 3.0, 0 },
     { "HAL_NVM_SIZE", (double)(HAL_NVM_SIZE), 8192.0, 1024.0, 65536.0, 0 },
     { "HAL_CCDL_MAX", (double)(HAL_CCDL_MAX), 256.0, 1.0, 1024.0, 0 },
-    { "HAL_CCDL_CHANNELS", (double)(HAL_CCDL_CHANNELS), 2.0, 2.0, 2.0, 0 },
+    { "HAL_CCDL_CHANNELS", (double)(HAL_CCDL_CHANNELS), 3.0, 3.0, 3.0, 0 },
     { "HAL_BUS_MAX", (double)(HAL_BUS_MAX), 1024.0, 1.0, 65535.0, 0 },
     { "HAL_MAINT_MAX", (double)(HAL_MAINT_MAX), 96.0, 2.0, 255.0, 0 },
     { "HAL_ROUTE_MAX", (double)(HAL_ROUTE_MAX), 16.0, 2.0, 255.0, 0 },
@@ -3790,7 +3828,13 @@ static const prm_row_t k_param_rows[] = {
     { "SVU_RADALT_MAX_M", (double)(SVU_RADALT_MAX_M), 760.0, 10.0, 10000.0, 2 },
     { "SVU_NAV_BIAS_MAX_DEG", (double)(SVU_NAV_BIAS_MAX_DEG), 180.0, 1.0, 180.0, 2 },
     { "SVU_REBOOT_DELAY_MS", (double)(SVU_REBOOT_DELAY_MS), 200.0, 0.0, 10000.0, 0 },
-    { "SVU_FAULT_ITEMS", (double)(SVU_FAULT_ITEMS), 6.0, 1.0, 64.0, 0 },
+    { "SVU_FAULT_ITEMS", (double)(SVU_FAULT_ITEMS), 7.0, 1.0, 64.0, 0 },
+    { "SVU_GHOST_ID", (double)(SVU_GHOST_ID), 250.0, 1.0, 255.0, 0 },
+    { "SVU_GHOST_HALF_M", (double)(SVU_GHOST_HALF_M), 10.0, 1.0, 100.0, 2 },
+    { "SVU_GHOST_HEIGHT_M", (double)(SVU_GHOST_HEIGHT_M), 120.0, 1.0, 1000.0, 2 },
+    { "SVU_GHOST_CONF", (double)(SVU_GHOST_CONF), 70.0, 0.0, 100.0, 0 },
+    { "SVU_GHOST_RANGE_MAX_M", (double)(SVU_GHOST_RANGE_MAX_M), 2000.0, 1.0, 10000.0, 2 },
+    { "SVU_GHOST_S_MAX", (double)(SVU_GHOST_S_MAX), 3600.0, 0.1, 86400.0, 2 },
     { "SVU_JSON_MAX", (double)(SVU_JSON_MAX), 4096.0, 1024.0, 65536.0, 0 },
     { "SVU_DEG_PER_CODE", (double)(SVU_DEG_PER_CODE), 8.381903171539307e-08, 8.3819e-08, 8.382e-08, 2 },
     { "SVU_BOX_SIDES", (double)(SVU_BOX_SIDES), 2.0, 2.0, 2.0, 0 },
@@ -4040,6 +4084,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3954u
+#define PRM_ROWS 3997u
 
 #endif /* PARAMS_TABLE_H */

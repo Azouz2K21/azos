@@ -111,16 +111,57 @@ static hal_status_t nav_read(void *ctx, azos_u8 src, hal_vis_nav_t *out)
     return HAL_OK;
 }
 
+/** TE-VIS-L20: ghost_add shall, while an injected false detection lasts, add the false obstacle
+    (SVU_GHOST_ID, a square of SVU_GHOST_HALF_M half sides at its place, its top SVU_GHOST_HEIGHT_M
+    above the ground there, its age the pictures since the first report it was added to: the same
+    in every lane's report) to a valid report that has room for it and no obstacle of that
+    identity, and write the report again with its CRC made right; it returns the new length, 0
+    when the report is left as it is. */
+static azos_u16 ghost_add(world_t *w, const azos_u8 *bytes, azos_u16 len, azos_u8 *out, azos_u16 size)
+{
+    sim_vision_t *v = &w->vis;
+    hal_vis_report_t r;
+    hal_vis_obst_t *o;
+    azos_u8 bad = 0u;
+    uint8_t i;
+    if (w->us >= v->ghost_until_us || vis_icd_decode(bytes, len, &r, &bad) != VIS_ICD_OK) return 0u;
+    if ((r.status & HAL_VIS_ST_VALID) == 0u || r.n >= (azos_u8)HAL_VIS_OBST_MAX) return 0u;
+    for (i = 0u; i < r.n; i++) {
+        if (r.obst[i].id == (azos_u8)SVU_GHOST_ID) return 0u;
+    }
+    o = &r.obst[r.n];
+    memset(o, 0, sizeof(*o));
+    o->id = (azos_u8)SVU_GHOST_ID;
+    o->conf = (azos_u8)SVU_GHOST_CONF;
+    if (v->ghost_seq0 == 0u) v->ghost_seq0 = r.seq;
+    o->age = (azos_u8)((r.seq - v->ghost_seq0 < UINT8_MAX) ? r.seq - v->ghost_seq0 + 1u : UINT8_MAX);
+    o->pos = world_geo(w, v->ghost_n, v->ghost_e);
+    o->half_len = (float)SVU_GHOST_HALF_M;
+    o->half_wid = (float)SVU_GHOST_HALF_M;
+    o->top = (float)(w->geo_elev + world_ground(w, v->ghost_n, v->ghost_e) + SVU_GHOST_HEIGHT_M);
+    r.n++;
+    r.crc = vis_icd_crc(&r);
+    v->ghost_sent++;
+    return vis_icd_encode(&r, out, size);
+}
+
 /** TE-VIS-L05: link_send shall frame the message (hdlc_encode, address HAL_VIS_LINK_ADDR, channel
-    HAL_VIS_LINK_CH) and queue it in the lane's transmitter; HAL_E_HW when the lane does not exist,
-    the message does not frame or the transmitter has no room for it. */
+    HAL_VIS_LINK_CH), with the injected false obstacle added (ghost_add), and queue it in the
+    lane's transmitter; HAL_E_HW when the lane does not exist, the message does not frame or the
+    transmitter has no room for it. */
 static hal_status_t link_send(void *ctx, azos_u8 lane, const azos_u8 *bytes, azos_u16 len)
 {
     world_t *w = (world_t *)ctx;
     uint8_t wire[BP_HDLC_WIRE_MAX];
+    uint8_t alt[BP_HDLC_INFO_MAX];
     svu_link_t *k;
     azos_u16 n;
     if (lane >= (azos_u8)HAL_LANES) return HAL_E_HW;
+    n = ghost_add(w, bytes, len, alt, (azos_u16)sizeof(alt));
+    if (n > 0u) {
+        bytes = alt;
+        len = n;
+    }
     k = &w->vis.link[lane];
     n = hdlc_encode((azos_u8)HAL_VIS_LINK_ADDR, (azos_u8)HAL_VIS_LINK_CH, bytes, len, wire, (azos_u16)sizeof(wire));
     if (n == 0u || (size_t)k->tx_n + n > sizeof(k->tx)) return HAL_E_HW;
@@ -207,7 +248,8 @@ static void wire_byte(world_t *w, svu_link_t *k, uint8_t b)
 
 /** TE-VIS-L08: wire_step shall move at most SVU_LINK_BYTES_STEP bytes of each link's transmitter
     onto its wire (1 Mbit/s, 8N1): none arrives on a cut wire, and on a corrupting one the lowest
-    bit of every SVU_CORRUPT_EVERY-th byte is flipped; each byte that arrives goes to the monitor. */
+    bit of every SVU_CORRUPT_EVERY-th byte is flipped; each byte that arrives goes to the monitor
+    and into the receive FIFO of the lane's UART. */
 static void wire_step(world_t *w)
 {
     sim_vision_t *v = &w->vis;
@@ -225,6 +267,7 @@ static void wire_step(world_t *w)
                 b ^= 1u;
             }
             wire_byte(w, k, b);
+            (void)hal_sitl_fifo_push(&w->lane[i].io.hw.vis_rx, b);
         }
         memmove(k->tx, &k->tx[n], (size_t)(k->tx_n - n));
         k->tx_n = (uint16_t)(k->tx_n - n);
@@ -339,8 +382,9 @@ static void power(world_t *w, bool on)
 }
 
 /** TE-VIS-L14: sim_vision_command shall execute `vision on|off`, `vision reset`,
-    `vision calib fail|ok` (at the next start), `vision nav 1|2 ok|fail`, `vision nav 1|2 hdg <deg>`
-    and `vision link a|b|c|all ok|off|corrupt`, and refuse anything else. */
+    `vision calib fail|ok` (at the next start), `vision nav 1|2 ok|fail`, `vision nav 1|2 hdg <deg>`,
+    `vision link a|b|c|all ok|off|corrupt` and `vision ghost <ahead m> <s>` (a false obstacle that
+    far ahead on the heading, in the reports for that long; 0 s ends it), and refuse anything else. */
 bool sim_vision_command(world_t *w, char **tok, int n)
 {
     sim_vision_t *v = &w->vis;
@@ -380,6 +424,24 @@ bool sim_vision_command(world_t *w, char **tok, int n)
                     m == SVU_NAV_OK ? "failure removed" : (m == SVU_NAV_FAIL ? "failed" : "heading off"));
         return true;
     }
+    if (n == SW_VALUE && strcmp(tok[SW_VERB], "ghost") == 0) {
+        char *e1 = NULL, *e2 = NULL;
+        const double ahead = strtod(tok[SW_ARG], &e1);
+        const double secs = strtod(tok[SW_MODE], &e2);
+        const double hdg = w->heli.psi;
+        if (*e1 != '\0' || *e2 != '\0' || !(ahead >= 0.0 && ahead <= SVU_GHOST_RANGE_MAX_M) ||
+            !(secs >= 0.0 && secs <= SVU_GHOST_S_MAX)) {
+            return false;
+        }
+        v->ghost_n = w->heli.pos[AX_X] + ahead * cos(hdg);
+        v->ghost_e = w->heli.pos[AX_Y] + ahead * sin(hdg);
+        v->ghost_s = secs;
+        v->ghost_sent = 0u;
+        v->ghost_seq0 = 0u;
+        v->ghost_until_us = w->us + (uint64_t)(secs * PHYS_US_PER_S);
+        world_event(w, secs > 0.0 ? "WARN" : "INFO", "Vision false obstacle %.0f m ahead for %.1f s", ahead, secs);
+        return true;
+    }
     if (n == SW_VALUE && strcmp(tok[SW_VERB], "link") == 0) {
         const int l = find(k_lane, HAL_LANES, tok[SW_ARG]);
         const bool all = strcmp(tok[SW_ARG], "all") == 0;
@@ -406,10 +468,12 @@ void sim_vision_fault_clear(world_t *w)
         v->nav_bias_deg[i] = 0.0;
     }
     for (i = 0; i < (int)HAL_LANES; i++) v->link[i].fault = (uint8_t)SVU_LINK_OK;
+    v->ghost_until_us = 0u;
 }
 
 /** TE-VIS-L16: sim_vision_fault_text shall write the command of injected failure item: 0 the
-    calibration, then each navigation source, then each link; false when it has none. */
+    calibration, then each navigation source, then each link, then the false obstacle (its
+    distance now); false when it has none. */
 bool sim_vision_fault_text(const world_t *w, int item, char *out, size_t size)
 {
     const sim_vision_t *v = &w->vis;
@@ -430,7 +494,72 @@ bool sim_vision_fault_text(const world_t *w, int item, char *out, size_t size)
         snprintf(out, size, "vision link %s %s", k_lane[item], k_link_fault[v->link[item].fault]);
         return true;
     }
+    if (item == (int)HAL_LANES && w->us < v->ghost_until_us) {
+        snprintf(out, size, "vision ghost %.0f m %.1f s", hypot(v->ghost_n - w->heli.pos[AX_X], v->ghost_e - w->heli.pos[AX_Y]),
+                 v->ghost_s);
+        return true;
+    }
     return false;
+}
+
+/** Kept sensed obstacles gathered from a lane's telemetry (one per frame in turn). */
+static struct {
+    uint8_t lane;                         /**< Lane they come from. */
+    uint8_t n;                            /**< Obstacles the lane keeps. */
+    bool have[FVS_BOX_MAX];               /**< Obstacle i has been gathered. */
+    fcs_vis_box_t box[FVS_BOX_MAX];       /**< The obstacles. */
+} g_sen;
+
+/** TE-VIS-L21: sim_vision_sensed_json shall gather the kept obstacle of the lane's telemetry (a
+    change of lane, or of the number kept, forgets those beyond it) and write
+    {"n","tracks","seen","fail","ahead","valid","boxes":[{"id","n","e","hl","hw","hdg","top","open"}]}
+    with each gathered obstacle's centre in the simulator's frame (m), half sizes (m), heading in
+    that frame (deg) and top above mean sea level (m). */
+size_t sim_vision_sensed_json(const world_t *w, uint8_t lane, char *out, size_t size)
+{
+    const sim_lane_t *L = &w->lane[(lane < HAL_LANES) ? lane : 0u];
+    const bool ok = L->tlm_ok && L->run == LP_RUNNING;
+    const fcs_vis_tlm_t *t = &L->tlm.fcs.vis;
+    size_t k = 0u;
+    uint8_t i;
+    bool first = true;
+#define PUT(...)                                                                         \
+    do {                                                                                 \
+        int r_ = snprintf(out + k, (k < size) ? size - k : 0u, __VA_ARGS__);             \
+        if (r_ > 0) k += (size_t)r_;                                                     \
+    } while (0)
+    if (size == 0u) return 0u;
+    out[0] = '\0';
+    if (!ok || lane != g_sen.lane || t->n != g_sen.n) {
+        for (i = (ok && lane == g_sen.lane) ? t->n : 0u; i < (uint8_t)FVS_BOX_MAX; i++) g_sen.have[i] = false;
+        g_sen.lane = lane;
+        g_sen.n = ok ? t->n : 0u;
+    }
+    if (ok && t->idx < t->n && t->idx < (uint8_t)FVS_BOX_MAX) {
+        g_sen.box[t->idx] = t->box;
+        g_sen.have[t->idx] = true;
+    }
+    PUT("{\"n\":%u,\"tracks\":%u,\"seen\":%s,\"fail\":%s,\"ahead\":%s,\"valid\":%s,\"boxes\":[", ok ? (unsigned)t->n : 0u,
+        ok ? (unsigned)t->tracks : 0u, ok && (t->flags & FVS_TLM_SEEN) ? "true" : "false",
+        ok && (t->flags & FVS_TLM_FAIL) ? "true" : "false", ok && (t->flags & FVS_TLM_AHEAD) ? "true" : "false",
+        ok && (t->flags & FVS_TLM_VALID) ? "true" : "false");
+    for (i = 0u; i < g_sen.n && i < (uint8_t)FVS_BOX_MAX; i++) {
+        const fcs_vis_box_t *b = &g_sen.box[i];
+        double n, e;
+        if (!g_sen.have[i]) continue;
+        world_geo_local(w, (double)b->pos.lat * SVU_DEG_PER_CODE, (double)b->pos.lon * SVU_DEG_PER_CODE, &n, &e);
+        PUT("%s{\"id\":%u,\"n\":%.1f,\"e\":%.1f,\"hl\":%.1f,\"hw\":%.1f,\"hdg\":%.1f,\"top\":%.1f,\"open\":%s}",
+            first ? "" : ",", (unsigned)b->id, n, e, (double)b->half_len, (double)b->half_wid,
+            (double)b->hdg_deg - w->geo_conv / PHYS_D2R, (double)b->top, b->open ? "true" : "false");
+        first = false;
+    }
+    PUT("]}");
+#undef PUT
+    if (k >= size) {
+        k = size - 1u;
+        out[k] = '\0';
+    }
+    return k;
 }
 
 const hal_vis_report_t *sim_vision_report(const world_t *w, uint8_t lane)

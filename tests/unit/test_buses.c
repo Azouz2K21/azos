@@ -11,11 +11,13 @@
 #include <string.h>
 
 #include "a429.h"
+#include "azos/azos_limits.h"
 #include "bus_icd.h"
 #include "can.h"
 #include "crc.h"
 #include "e2e.h"
 #include "fcs_ccdl_params.h"
+#include "fcs_vis_params.h"
 #include "hal_sitl.h"
 #include "hdlc.h"
 #include "i2c.h"
@@ -456,6 +458,7 @@ static void t_i2c_devices(void)
 static void t_bus_load(void)
 {
     static const uint16_t k_ccdl[] = { FCS_CCDL_SENS_BYTES, FCS_CCDL_CMD_BYTES };
+    static const uint16_t k_ccdl_vis[] = { FVS_MSG_BYTES }; /* channel 2, every major frame */
     static const char *const k_a429[] = { "AHRS", "ADC", "RA", "GNSS", "FCC TX" };
     uint8_t ch;
     float pct;
@@ -484,9 +487,10 @@ static void t_bus_load(void)
     pct = bus_can_load_pct(BP_CAN_B);
     printf("    CAN-B            %5.1f %%\n", (double)pct);
     UT_ASSERT(pct > 0.0f && pct <= (float)BP_BUS_LOAD_MAX_PCT);
-    pct = bus_ccdl_load_pct(k_ccdl, (uint8_t)UT_COUNT(k_ccdl), BP_CCDL_PERIOD_US);
+    pct = bus_ccdl_load_pct(k_ccdl, (uint8_t)UT_COUNT(k_ccdl), BP_CCDL_PERIOD_US) +
+          bus_ccdl_load_pct(k_ccdl_vis, (uint8_t)UT_COUNT(k_ccdl_vis), AZOS_MAJOR_US);
     printf("    CCDL (per lane)  %5.1f %%\n", (double)pct);
-    UT_NEAR(pct, (520.0 + 362.0) * 10.0 * 160.0 / 100000.0, 1e-3);
+    UT_NEAR(pct, ((520.0 + 362.0) * 160.0 + 526.0 * 40.0) * 10.0 / 100000.0, 1e-3);
     UT_ASSERT(pct <= (float)BP_BUS_LOAD_MAX_PCT);
 }
 

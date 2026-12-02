@@ -421,6 +421,26 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
 }
 
 /**
+ * @brief Record the faults of the vision use reported by P0.
+ *
+ * @llr LLR-FCS-HLT-205 vis_faults shall set or clear each fault of the vision use (FLT_VIS_*) from
+ *      the matching bit of the vision fault word in the FCS status, with its detail.
+ * @trace HLR-FCS-300, HLR-FCS-301, HLR-FCS-302, HLR-FCS-304, HLR-FCS-307, HLR-FCS-308
+ */
+static void vis_faults(fcs_p2_t *p2, const fcs_vis_faults_t *m)
+{
+    const azos_u8 *d = m->detail;
+    azos_u32 a = m->active;
+    FCS_FAULT_IF(p2, FLT_VIS_FAIL, d[FVS_FLT_FAIL], (a & (1u << FVS_FLT_FAIL)) != 0u);
+    FCS_FAULT_IF(p2, FLT_VIS_LINK, d[FVS_FLT_LINK], (a & (1u << FVS_FLT_LINK)) != 0u);
+    FCS_FAULT_IF(p2, FLT_VIS_REPORT, d[FVS_FLT_REPORT], (a & (1u << FVS_FLT_REPORT)) != 0u);
+    FCS_FAULT_IF(p2, FLT_VIS_VOTE, d[FVS_FLT_VOTE], (a & (1u << FVS_FLT_VOTE)) != 0u);
+    FCS_FAULT_IF(p2, FLT_VIS_IMPLAUSIBLE, d[FVS_FLT_IMPLAUSIBLE], (a & (1u << FVS_FLT_IMPLAUSIBLE)) != 0u);
+    FCS_FAULT_IF(p2, FLT_VIS_AHEAD, d[FVS_FLT_AHEAD], (a & (1u << FVS_FLT_AHEAD)) != 0u);
+    FCS_FAULT_IF(p2, FLT_VIS_FULL, d[FVS_FLT_FULL], (a & (1u << FVS_FLT_FULL)) != 0u);
+}
+
+/**
  * @brief Record the CCDL message rejections reported by P0.
  *
  * @llr LLR-FCS-HLT-602 ccdl_faults shall set or clear, for each sending lane and CCDL channel,
@@ -590,6 +610,7 @@ void fcs_proc_cbit(void *arg)
         FCS_FAULT_IF(p2, FLT_CUE_NAV_DATA, l->lane, (s->cue_fault & CUE_FLT_NAV) != 0u);
         fcs_act_cbit(l);
         fms_faults(p2, &s->fms);
+        vis_faults(p2, &s->vis);
         fcs_tail_cbit(p2, s);
         ccdl_faults(p2, s);
     }
@@ -661,6 +682,8 @@ static azos_bool eng_starting(azos_u8 st)
  *      while FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED is.
  * @llr LLR-FCS-CAS-812 BACKUP FCS shall be on while FLT_BACKUP_ACTIVE is active and BACKUP FCS FAIL
  *      while FLT_BACKUP_UNAVAIL is active.
+ * @llr LLR-FCS-CAS-830 OBSTACLE AHEAD shall be on while FLT_VIS_AHEAD or FLT_VIS_FULL is active,
+ *      and VISION FAIL while FLT_VIS_FAIL is.
  * @llr LLR-FCS-CAS-802 FCC POWER shall be on while FLT_POWER_LOW, FLT_PWR_SHUTDOWN or
  *      FLT_PWR_LANE_AWAY is active; the electrical power system alerts shall be set by
  *      fcs_elec_cas.
@@ -671,7 +694,7 @@ static azos_bool eng_starting(azos_u8 st)
  *      OUT shall not be shown while the flight computers command the engines to idle.
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
  *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
- *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280
+ *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -759,6 +782,8 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     }
     cond[CAS_BACKUP_FCS] = fault_active(p2, FLT_BACKUP_ACTIVE, FCS_DETAIL_ANY);
     cond[CAS_BACKUP_FAIL] = fault_active(p2, FLT_BACKUP_UNAVAIL, FCS_DETAIL_ANY);
+    cond[CAS_OBST_AHEAD] = fault_active(p2, FLT_VIS_AHEAD, FCS_DETAIL_ANY) || fault_active(p2, FLT_VIS_FULL, FCS_DETAIL_ANY);
+    cond[CAS_VISION_FAIL] = fault_active(p2, FLT_VIS_FAIL, FCS_DETAIL_ANY);
 }
 
 /**

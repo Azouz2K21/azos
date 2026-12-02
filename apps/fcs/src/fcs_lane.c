@@ -342,7 +342,8 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
     { "TAIL ROTOR", CAS_WARNING },        { "HOVER UNAVAIL", CAS_ADVISORY },
     { "AUTOROT LAND", CAS_CAUTION },
     { "BACKUP FCS", CAS_WARNING },        { "BACKUP FCS FAIL", CAS_CAUTION },
-    { "DEST FUEL LOW", CAS_CAUTION }
+    { "DEST FUEL LOW", CAS_CAUTION },
+    { "OBSTACLE AHEAD", CAS_CAUTION },    { "VISION FAIL", CAS_CAUTION }
 };
 
 /**

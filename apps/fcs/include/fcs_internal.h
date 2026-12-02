@@ -24,6 +24,10 @@ void fcs_proc_fms(void *arg);
 void fcs_proc_claw(void *arg);
 void fcs_proc_output(void *arg);
 
+/* The vision computer's reports in the lane (fcs_vis_lane.c), in the FMS process. */
+void fcs_vis_lane_in(fcs_lane_t *l);
+void fcs_vis_lane_out(fcs_lane_t *l);
+
 /* P1 processes. */
 void fcs_proc_engine(void *arg);
 void fcs_proc_eng_monitor(void *arg);
