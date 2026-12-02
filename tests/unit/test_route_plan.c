@@ -29,11 +29,21 @@
 #define PUTENV(k, v) _putenv_s(k, v)
 #else
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 #define RMDIR(p) rmdir(p)
 #define MKDIR(p) mkdir(p, 0777)
-#define SLEEP_MS(ms) usleep((ms) * 1000)
+#define SLEEP_MS(ms) sleep_ms(ms)
 #define PUTENV(k, v) setenv(k, v, 1)
+
+/** Wait some milliseconds (nanosleep: usleep is not in POSIX.1-2008). */
+static void sleep_ms(int ms)
+{
+    struct timespec ts;
+    ts.tv_sec = ms / 1000;
+    ts.tv_nsec = (long)(ms % 1000) * 1000000L;
+    (void)nanosleep(&ts, NULL);
+}
 #endif
 
 #define TMP_DIR "ut_plan_tmp"
