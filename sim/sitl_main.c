@@ -82,6 +82,7 @@ static const char *const k_yaw[] = { "GROUND", "HDG HOLD", "RATE", "COORD", "DIR
 static const char *const k_heave[] = { "GROUND", "ALT HOLD", "VSPEED", "NR GOV", "DIRECT" };
 static const char *const k_ap[] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND", "FMS" };
 static const char *const k_hover[] = { "NONE", "DECEL", "HOLD" };
+static const char *const k_arl[] = { "OFF", "GLIDE", "FLARE", "LEVEL" };
 static const char *const k_agl_src[] = { "NONE", "RADAR", "PLAN", "HELD" };
 static const char *const k_cas_level[] = { "NONE", "ADVISORY", "CAUTION", "WARNING" };
 #define k_sw sim_sw_names
@@ -240,6 +241,67 @@ static const char *const k_mce_state[] = { "TEST", "STANDBY", "ENGAGED", "FAILED
 static const char *const k_mce_view[] = { "NO DATA", "TEST", "STANDBY", "ENGAGED", "FAILED", "LOST" };
 /** States of k_mce_state after the HAL_MCE_ST_* ones. */
 enum { MCE_VIEW_OFF = HAL_MCE_ST_FAILED + 1, MCE_VIEW_HALTED };
+
+/* Backup control unit as simulated, and the common fault of the lanes ("fault common ..."). */
+static const char *const k_bcu_state[] = { "OFF", "STANDBY", "ARMED", "ENGAGED", "HALTED" };
+enum { BCU_VIEW_OFF = 0, BCU_VIEW_STANDBY, BCU_VIEW_ARMED, BCU_VIEW_ENGAGED, BCU_VIEW_HALTED };
+#define k_common_fault sim_common_fault_names
+
+/** Backup control unit signals (ground station FCS tab): the unit's own data, not a lane's. */
+static void bcu_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
+{
+    static const char *const k_axis_key[BCU_AXES] = { "coll", "lon", "lat", "ped" };
+    static const char *const k_gyro_key[BCU_GYROS] = { "p", "q", "r" };
+    const bcu_host_t *h = &W.bcu;
+    const bcu_t *b = &h->bcu;
+    const char *grp = "Backup control unit";
+    const double X = NAN;
+    bool on = h->powered && h->fault != BCUF_HALT;
+    char nm[ST_SIGNAL_NAME_TEXT];
+    int view = !h->powered ? BCU_VIEW_OFF
+                           : (h->fault == BCUF_HALT ? BCU_VIEW_HALTED
+                                                    : (b->state == (uint8_t)BCU_ST_ENGAGED ? BCU_VIEW_ENGAGED
+                                                                                           : (b->armed ? BCU_VIEW_ARMED : BCU_VIEW_STANDBY)));
+    int i, a, k, n_bk = 0, n_heard = 0;
+    for (a = 0; a < HELI_ACTS; a++) {
+        for (k = 0; k < ACT_CH; k++) {
+            const mce_chan_t *c = &W.acts.u[a].ch[k];
+            n_bk += (c->powered && c->bk_mode) ? 1 : 0;
+            n_heard += (on && b->ch[a][k].age < BCU_LINK_TIMEOUT_FRAMES) ? 1 : 0;
+        }
+    }
+    SE("bcu.state", k_bcu_state, view);
+    S("bcu.powered", "", h->powered ? 1.0 : 0.0);
+    S("bcu.armed", "", on ? (b->armed ? 1.0 : 0.0) : X);
+    S("bcu.engaged", "", bcu_host_engaged(&W) ? 1.0 : 0.0);
+    S("bcu.by_pilot", "", on ? (b->by_pilot ? 1.0 : 0.0) : X);
+    S("bcu.sw", "", h->sw ? 1.0 : 0.0);
+    S("bcu.wow", "", on ? (((h->io.din & BCU_DIN_WOW) != 0u) ? 1.0 : 0.0) : X);
+    S("bcu.fault_out", "", on ? (((h->io.dout & BCU_DOUT_FAULT) != 0u) ? 1.0 : 0.0) : X);
+    S("bcu.faults", "", on ? (double)b->active : X);
+    S("bcu.records", "", on ? (double)b->log_count : X);
+    S("bcu.gyro_ok", "", on ? (b->gyro_ok ? 1.0 : 0.0) : X);
+    S("bcu.heard", "", (double)n_heard);
+    S("bcu.channels", "", (double)n_bk);
+    S("bcu.lane_driven", "", on ? (double)b->n_lane : X);
+    for (i = 0; i < BCU_GYROS; i++) {
+        snprintf(nm, sizeof(nm), "bcu.gyro_%s", k_gyro_key[i]);
+        S(nm, "deg/s", on ? (double)b->rate[i] / (double)BCU_GYRO_LSB_PER_DPS : X);
+    }
+    for (i = 0; i < BCU_AXES; i++) {
+        snprintf(nm, sizeof(nm), "bcu.stick_%s", k_axis_key[i]);
+        S(nm, "", on ? (double)b->stick[i] / (double)BCU_INCEPT_FS : X);
+        snprintf(nm, sizeof(nm), "bcu.trim_%s", k_axis_key[i]);
+        S(nm, "", on ? (double)b->trim[i] / ((double)BCU_TRIM_ONE * (double)BCU_Q15_ONE) : X);
+    }
+    for (i = 0; i < BCU_ACTS; i++) {
+        snprintf(nm, sizeof(nm), "bcu.cmd_%s", k_act[i]);
+        S(nm, "", on ? (double)b->servo[i] / (double)BCU_Q15_ONE : X);
+    }
+    SE("sim.common_fault", k_common_fault, W.common_fault);
+    S("fcs.backup_active", "", ok ? (double)(f->backup & 1u) : X);
+    S("fcs.backup_link", "", ok ? (((f->backup & FCS_TLM_BACKUP_LINK) != 0u) ? 1.0 : 0.0) : X);
+}
 
 /** Actuator and MCE channel signals (ground station ACTUATORS view, animation). */
 static void act_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
@@ -417,6 +479,7 @@ static void signals(sigctx_t *s)
     S("sim.thrust_kn", "kN", h->thrust / ST_KILO);
     S("sim.power_kw", "kW", h->power_req / ST_KILO);
     S("sim.tr_thrust_kn", "kN", h->tr_thrust / ST_KILO);
+    S("sim.tr_speed", "%", heli_nr(h) * h->tr_spd);
     S("sim.flap_fwd_deg", "deg", h->beta_f * ST_DEG_PER_RAD);
     S("sim.flap_right_deg", "deg", h->beta_r * ST_DEG_PER_RAD);
     S("sim.coning_deg", "deg", h->coning * ST_DEG_PER_RAD);
@@ -491,6 +554,11 @@ static void signals(sigctx_t *s)
     SE("fcs.phase", k_phase, ok ? f->phase : X);
     SE("fcs.law", k_law, ok ? f->law : X);
     SE("fcs.hover", k_hover, ok ? f->hover_phase : X);
+    SE("fcs.autorot_landing", k_arl, ok ? f->arl_stage : X);
+    S("fcs.tr_fail", "", ok ? (((f->tail & (unsigned)TLB_FAIL) != 0u) ? 1.0 : 0.0) : X);
+    S("fcs.tr_speed_low", "", ok ? (((f->tail & (unsigned)TLB_EV_SPD) != 0u) ? 1.0 : 0.0) : X);
+    S("fcs.tr_yaw_evidence", "", ok ? (((f->tail & (unsigned)TLB_EV_YAW) != 0u) ? 1.0 : 0.0) : X);
+    S("fcs.tr_idle", "", ok ? (((f->tail & (unsigned)TLB_IDLE) != 0u) ? 1.0 : 0.0) : X);
     S("fcs.phi", "deg", ok ? f->nav.phi * ST_DEG_PER_RAD : X);
     S("fcs.theta", "deg", ok ? f->nav.theta * ST_DEG_PER_RAD : X);
     S("fcs.psi", "deg", ok ? deg360(f->nav.psi) : X);
@@ -616,6 +684,7 @@ static void signals(sigctx_t *s)
     }
 
     elec_signals(s, ok, hl);
+    bcu_signals(s, ok, f);
 
     grp = "FMS";
     SE("fms.phase", sim_fms_phase_names, ok ? f->fms.phase : X);
@@ -764,6 +833,14 @@ static int injected_list(char out[][ST_INJECTED_TEXT], int max)
         (void)elec_injected(&W.elec, i, t, sizeof(t));
         ADD();
     }
+    if (W.common_fault != CF_NONE) {
+        snprintf(t, sizeof(t), "common %s", sim_common_fault_names[W.common_fault]);
+        ADD();
+    }
+    if (bcu_host_fault_text(&W) != NULL) {
+        snprintf(t, sizeof(t), "bcu %s", bcu_host_fault_text(&W));
+        ADD();
+    }
     {
         char dt[DT_INJ_MAX][DT_INJ_TEXT];
         int nd = drivetrain_injected(&W.dt, dt, DT_INJ_MAX);
@@ -847,6 +924,22 @@ static void advice_tick(void)
     }
 }
 
+/** True when the backup control unit is engaged and the source lane does not list BACKUP FCS
+    (no lane alive, or not yet): the unit's own annunciator then shows it. */
+static bool bcu_warning_alone(bool ok, const msg_tlm_health_t *hl)
+{
+    int i;
+    if (!bcu_host_engaged(&W)) {
+        return false;
+    }
+    for (i = 0; ok && i < (int)hl->n_cas && i < (int)FCS_CAS_MAX; i++) {
+        if (hl->cas[i] == (uint8_t)CAS_BACKUP_FCS) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /** What a crash screen needs (status "crash"). */
 static void crash_json(jbuf_t *b)
 {
@@ -884,6 +977,12 @@ static void aural_tick(double now)
             cas[n].unack = (hl->cas_unack & (1u << i)) != 0u;
             n++;
         }
+    }
+    if (bcu_warning_alone(ok, hl) && n < (int)FCS_CAS_MAX) {
+        cas[n].msg = (uint8_t)CAS_BACKUP_FCS;
+        cas[n].level = (uint8_t)CAS_WARNING;
+        cas[n].unack = !W.bcu.acked;
+        n++;
     }
     if (aural_step(&g_aural, now, g_paused, (W.annunc.aural <= (uint8_t)CAS_COUNT) ? W.annunc.aural : 0u, cas, n)) {
         g_ig.aural.seq = g_aural.seq;
@@ -977,6 +1076,12 @@ static void send_status(void)
             if (advice_item_json(&g_adv_in, hl->cas[i], item, sizeof(item)) > 0u) jb_add(b, ",%s", item);
         }
         jb_add(b, "}");
+    }
+    if (bcu_warning_alone(ok, hl)) {
+        /* the unit's own BACKUP FCS annunciator: no lane is there to list the warning */
+        jb_add(b, "%s{\"level\":\"%s\",\"text\":", n++ ? "," : "", name_of(k_cas_level, N_OF(k_cas_level), CAS_WARNING));
+        jb_str(b, fcs_cas_table()[CAS_BACKUP_FCS].text);
+        jb_add(b, ",\"new\":%s}", W.bcu.acked ? "false" : "true");
     }
     jb_add(b, "]");
     {

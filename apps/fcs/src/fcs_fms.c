@@ -930,7 +930,7 @@ static void gates(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos
 {
     azos_f32 a_land = f->alt_msl[f->np - 1u];
     f->gates = (f->phase == (azos_u8)FMS_APPROACH) && ((h_ref - a_land) < FMS_GATE_HGT) &&
-               (g->d_land > FMS_GATE_D_MIN);
+               (g->d_land > FMS_GATE_D_MIN) && !in->no_ga;
     f->gate_bits = 0u;
     if (f->gates) {
         azos_f32 band = FMS_GATE_H_K * (in->alt - a_land);
@@ -2154,6 +2154,7 @@ void fcs_proc_fms(void *arg)
     in.auto_land = (p0->ap & AP_AUTO_LAND) != 0u;
     in.fwd = p0->fwd_mode;
     in.oei = p0->eng.oei;
+    in.no_ga = p0->tail.fail;
     in.agl_ok = n->agl_ok;
     in.ra_ok = n->ra_ok;
     in.gnd_ok = n->gnd_ok;

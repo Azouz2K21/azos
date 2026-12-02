@@ -562,9 +562,10 @@ void AAzosIGDirector::UpdateStartCheck(double Now)
 		UE_LOG(LogAzosIG, Display, TEXT("Scenery loaded: the picture is shown after %.1f s (tiles %.0f %% loaded)"), Now - CoverSince, TilesLoadedPct());
 		if (!bHintShown)
 		{
-			// the first picture: where the menu and the help are
+			// the first picture: where the menu and the help are (after a note of this start, such
+			// as the moved start spot: one note at a time)
 			bHintShown = true;
-			ShowNote(TEXT("OPTIONS / Esc: menu and help"), Now, FirstHintS);
+			bHintDue = true;
 		}
 		if (bMovedNoteDue && Host.bHaveSim && Host.Sim.bStartMoved)
 		{
@@ -573,6 +574,11 @@ void AAzosIGDirector::UpdateStartCheck(double Now)
 						 Host.Sim.StartMovedM), Now, MovedNoteS);
 		}
 		bMovedNoteDue = false;
+	}
+	if (bHintDue && !bCover && Now >= NoteUntil)
+	{
+		bHintDue = false;
+		ShowNote(TEXT("OPTIONS / Esc: menu and help"), Now, FirstHintS);
 	}
 }
 

@@ -147,6 +147,14 @@ private:
 	TMap<FString, USceneComponent*> GltfByName;
 	TMap<const USceneComponent*, FTransform> GltfRest;
 	TMap<FString, UMaterialInstanceDynamic*> GltfBulbs; // own material per lamp bulb (also in GltfMaterials)
+	struct FPanelLamp
+	{
+		UMaterialInstanceDynamic* Material = nullptr; // its own (also in GltfMaterials)
+		FLinearColor Off = FLinearColor::Black;      // the model's colour: dark
+		FLinearColor On = FLinearColor::White;
+		bool bWarning = false;                       // MASTER WARNING (flashes), else MASTER CAUTION
+	};
+	TArray<FPanelLamp> GltfPanelLamps;           // the panel's master lamps (a model without them: none)
 	struct FGltfBlade
 	{
 		USceneComponent* Flap = nullptr;

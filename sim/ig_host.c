@@ -1127,14 +1127,17 @@ static uint32_t ap_modes(const world_t *w, bool *valid)
     return ok ? (uint32_t)L->tlm.fcs.ap : 0u;
 }
 
-/** The pilot aids of the IG's menu (10 Hz): engaged autopilot modes, what the simulator takes. */
+/** The pilot aids of the IG's menu (10 Hz): engaged autopilot modes, what the simulator takes; and
+    the cockpit's master warning and caution lamps. */
 static void put_aids(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
 {
     cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_AIDS, 1u);
     bool fcs = false;
     c.data[IG_WORD_A] = ap_modes(w, &fcs);
     c.data[IG_WORD_B] = IG_AIDS_FLAG_REQUESTS | (fcs ? IG_AIDS_FLAG_FCS : 0u) | (ig->guide ? IG_AIDS_FLAG_GUIDE : 0u) |
-                        (ig->advice_on ? IG_AIDS_FLAG_ADVICE : 0u) | (ig->help_on ? IG_AIDS_FLAG_HELP : 0u);
+                        (ig->advice_on ? IG_AIDS_FLAG_ADVICE : 0u) | (ig->help_on ? IG_AIDS_FLAG_HELP : 0u) |
+                        (w->annunc.master_warning ? IG_AIDS_FLAG_MASTER_WARNING : 0u) |
+                        (w->annunc.master_caution ? IG_AIDS_FLAG_MASTER_CAUTION : 0u);
     (void)cigi_put_component_ctrl(wr, &c);
 }
 
@@ -1798,8 +1801,9 @@ static void on_contact(ig_host_t *ig, world_t *w, const cigi_coll_seg_notif_t *c
     if ((c->entity_id != IG_OWNSHIP_ID) || (c->segment_id >= ig->hull_n) || c->entity_hit) {
         return; /* not a segment of the hull against the scenery */
     }
-    if ((int32_t)(ig->ig_echo - ig->coll_frame0) <= 0) {
-        return; /* the IG had not read a frame of this start yet: a report of the place before it */
+    if ((ig->coll_start != w->start_serial) || ((int32_t)(ig->ig_echo - ig->coll_frame0) <= 0)) {
+        return; /* a start the arming has not seen yet, or the IG had not read a frame of this start:
+                   a report of the place before it */
     }
     s = &ig->hull[c->segment_id];
     building = (c->material & IG_MAT_BUILDING) != 0u;

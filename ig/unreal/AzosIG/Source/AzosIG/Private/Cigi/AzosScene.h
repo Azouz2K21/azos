@@ -67,6 +67,8 @@ namespace AzosScene
 	constexpr uint32_t AidsGuide = 4u;    // the pilot guidance is there (help card, advice)
 	constexpr uint32_t AidsAdvice = 8u;   // its advice is on
 	constexpr uint32_t AidsHelp = 16u;    // the help card is shown
+	constexpr uint32_t AidsMasterWarning = 32u; // the cockpit's MASTER WARNING lamp is lit (flashed by the IG)
+	constexpr uint32_t AidsMasterCaution = 64u; // the MASTER CAUTION lamp is lit
 	// Data 1: the flight computers' autopilot mode bits (AP_* of apps/fcs/include/fcs_types.h)
 	constexpr int ApModes = 8;
 	constexpr uint32_t ApAlt = 1u;
@@ -86,6 +88,8 @@ namespace AzosScene
 		bool bGuide = false;
 		bool bAdvice = false;
 		bool bHelp = false;
+		bool bMasterWarning = false; // the panel's master lamps (an older simulator: dark)
+		bool bMasterCaution = false;
 		uint32_t Modes = 0;
 	};
 	FPilotAids DecodePilotAids(const AzosCigi::FComponent& C);

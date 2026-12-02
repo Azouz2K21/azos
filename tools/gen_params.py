@@ -37,7 +37,7 @@ import azos_db as db  # noqa: E402
 
 DOC_PATH = "docs/design/parameters.md"
 TEST_TABLE = "tests/unit/params_table.h"
-INCLUDE_DIRS = ["kernel/include", "apps/fcs/include", "hal/include", "hal/drivers", "hal/sitl",
+INCLUDE_DIRS = ["kernel/include", "apps/fcs/include", "apps/backup", "hal/include", "hal/drivers", "hal/sitl",
                 "ports/host", "sim/devices", "sim", "tests"]
 
 FILE_KEYS = {"header", "guard", "domain", "dal", "brief", "doc", "include", "include_after",

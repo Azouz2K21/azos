@@ -149,7 +149,10 @@ static azos_u8 classify_lost(azos_u8 lane, azos_u8 a, const ccdl_cmd_msg_t rx[HA
  *      otherwise in the MCE state of the last status (TEST, STANDBY, ENGAGED, FAILED) with its
  *      link bits, discretes, BIT word and current. The force-fight and disengage flags shall be
  *      kept.
- * @trace HLR-FCS-171, HLR-FCS-172, HLR-HAL-062
+ * @llr LLR-FCS-ACT-811 fcs_act_input shall also record, from the own channels whose status is
+ *      fresh and intact: whether one is in backup mode (HAL_MCE_DISC_BACKUP), whether one hears
+ *      the backup control unit (HAL_MCE_DISC_BK_LINK), and whether there is such a channel at all.
+ * @trace HLR-FCS-171, HLR-FCS-172, HLR-HAL-062, HLR-FCS-279, HLR-FCS-280
  */
 void fcs_act_input(fcs_act_p0_t *A, azos_u8 lane, const hal_act_fb_t *fb, const ccdl_cmd_msg_t rx[HAL_LANES],
                    const azos_bool fresh[HAL_LANES])
@@ -158,6 +161,9 @@ void fcs_act_input(fcs_act_p0_t *A, azos_u8 lane, const hal_act_fb_t *fb, const 
     if (lane >= HAL_LANES) {
         return;
     }
+    A->backup = AZOS_FALSE;
+    A->bk_link = AZOS_FALSE;
+    A->bk_known = AZOS_FALSE;
     for (a = 0u; a < HAL_ACTS; a++) {
         const hal_mce_status_t *st = &fb->mce[a];
         fcs_act_chan_t *c = &A->ch[a][lane];
@@ -185,6 +191,9 @@ void fcs_act_input(fcs_act_p0_t *A, azos_u8 lane, const hal_act_fb_t *fb, const 
             c->disc = s->disc;
             c->bit = (azos_u16)(s->bit & AZOS_U16_MAX);
             c->current = fcs_finite(s->current) ? s->current : 0.0f;
+            A->bk_known = AZOS_TRUE;
+            A->backup = A->backup || ((s->disc & HAL_MCE_DISC_BACKUP) != 0u);
+            A->bk_link = A->bk_link || ((s->disc & HAL_MCE_DISC_BK_LINK) != 0u);
         }
     }
 }

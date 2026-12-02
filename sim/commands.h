@@ -60,6 +60,7 @@
 extern const char *const sim_sw_names[HAL_ENG_SW_FLY + 1];     /**< OFF, IDLE, FLY. */
 extern const char *const sim_act_names[HELI_ACTS];             /**< fwd, left, right, tail. */
 extern const char *const sim_lane_fault_names[LF_BABBLE + 1];  /**< none, halt, hardover, babble. */
+extern const char *const sim_common_fault_names[CF_COUNT];
 extern const char *const sim_env_presets[];        /**< Weather presets, NULL-terminated. */
 
 /** Execute one command; false when it is not understood (nothing changed). */

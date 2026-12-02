@@ -18,6 +18,7 @@
 enum {
     PS_HYD1 = 0, PS_HYD2, PS_POWER, PS_NR_LOW, PS_NR_HIGH, PS_ACT0, PS_ACT1, PS_ACT2, PS_ACT3,
     PS_POWER_B, PS_POWER_C, /* after PS_POWER (lane A): one counter per lane's supply */
+    PS_BACKUP_LINK,
     PS_COUNT
 };
 
@@ -27,7 +28,7 @@ AZOS_STATIC_ASSERT((azos_u32)PS_COUNT <= FCS_CBIT_PERSIST_MAX, hlt_persist_count
 static const azos_u16 k_persist[PS_COUNT] = {
     HLT_PERSIST_HYD, HLT_PERSIST_HYD, HLT_PERSIST_POWER, HLT_PERSIST_NR_LOW, HLT_PERSIST_NR_HIGH,
     HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT,
-    HLT_PERSIST_POWER, HLT_PERSIST_POWER
+    HLT_PERSIST_POWER, HLT_PERSIST_POWER, HLT_PERSIST_BACKUP
 };
 
 /**
@@ -498,6 +499,10 @@ static void pwr_faults(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
  * @llr LLR-FCS-HLT-009 With servo positions valid, a lane engaged, hydraulic pressure available
  *      and neither rigging nor IBIT active, a servo tracking error above HLT_ACT_TRACK_ERR for 0.5 s
  *      shall set the actuator fault of that servo.
+ * @llr LLR-FCS-HLT-811 With FCS status available, FLT_BACKUP_ACTIVE (detail: this lane) shall be
+ *      set while an own MCE channel is in backup mode, and FLT_BACKUP_UNAVAIL (detail: this lane)
+ *      when for HLT_PERSIST_BACKUP (1 s) the own channels have a fresh status, none hears the
+ *      backup control unit and none is in backup mode.
  * @llr LLR-FCS-HLT-010 With the rotor above HLT_HYD_DRIVEN_NR, a hydraulic system below
  *      HLT_HYD_LOW_BAR for 0.2 s shall set its fault. The lane power faults shall be reported by
  *      pwr_faults and the electrical power system faults by fcs_elec_cbit.
@@ -519,7 +524,7 @@ static void pwr_faults(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
  * @llr LLR-FCS-HLT-603 With FCS status available, CBIT shall report the flight-management faults
  *      (fms_faults) and the CCDL message rejections (ccdl_faults).
  * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197,
- *        HLR-FCS-211, HLR-FCS-213, HLR-FCS-270, HLR-FCS-275
+ *        HLR-FCS-211, HLR-FCS-213, HLR-FCS-270, HLR-FCS-275, HLR-FCS-279, HLR-FCS-280
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -572,6 +577,9 @@ void fcs_proc_cbit(void *arg)
         FCS_FAULT_IF(p2, FLT_HYD_LOW, 0u, persist(p2, PS_HYD1, driven && (s->hyd[0] < HLT_HYD_LOW_BAR)));
         FCS_FAULT_IF(p2, FLT_HYD_LOW, 1u, persist(p2, PS_HYD2, driven && (s->hyd[1] < HLT_HYD_LOW_BAR)));
         pwr_faults(p2, s, l->lane);
+        FCS_FAULT_IF(p2, FLT_BACKUP_ACTIVE, l->lane, s->backup_active);
+        FCS_FAULT_IF(p2, FLT_BACKUP_UNAVAIL, l->lane,
+                     persist(p2, PS_BACKUP_LINK, s->backup_known && !s->backup_link && !s->backup_active));
         FCS_FAULT_IF(p2, FLT_NR_LOW, 0u, persist(p2, PS_NR_LOW, !s->on_ground && (s->nr < nr_low)));
         FCS_FAULT_IF(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > HLT_NR_HIGH));
         FCS_FAULT_IF(p2, FLT_LAW_DEGRADED, 0u, s->law == (azos_u8)LAW_DEGRADED);
@@ -581,6 +589,7 @@ void fcs_proc_cbit(void *arg)
         FCS_FAULT_IF(p2, FLT_CUE_NAV_DATA, l->lane, (s->cue_fault & CUE_FLT_NAV) != 0u);
         fcs_act_cbit(l);
         fms_faults(p2, &s->fms);
+        fcs_tail_cbit(p2, s);
         ccdl_faults(p2, s);
     }
     fcs_elec_cbit(l);
@@ -649,12 +658,19 @@ static azos_bool eng_starting(azos_u8 st)
  * @llr LLR-FCS-CAS-603 FMS DISAGREE shall be on while FLT_FMS_DISAGREE is active.
  * @llr LLR-FCS-CAS-604 OBSTACLE shall be on while FLT_FMS_PROXIMITY is active, and FMS NO PATH
  *      while FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED is.
+ * @llr LLR-FCS-CAS-812 BACKUP FCS shall be on while FLT_BACKUP_ACTIVE is active and BACKUP FCS FAIL
+ *      while FLT_BACKUP_UNAVAIL is active.
  * @llr LLR-FCS-CAS-802 FCC POWER shall be on while FLT_POWER_LOW, FLT_PWR_SHUTDOWN or
  *      FLT_PWR_LANE_AWAY is active; the electrical power system alerts shall be set by
  *      fcs_elec_cas.
  * @llr LLR-FCS-CAS-241 FCS GND SPEED shall be on while FLT_LAW_GND_SPEED is active.
+ * @llr LLR-FCS-CAS-242 TAIL ROTOR shall be on while FLT_TR_DRIVE_FAIL is active or the tail gearbox
+ *      speed is confirmed low (LLR-FCS-CAS-501, DTS_TR_SPEED),
+ *      HOVER UNAVAIL while FLT_TR_NO_HOVER is, and AUTOROT LAND while FLT_TR_AUTOROT is; DUAL ENG
+ *      OUT shall not be shown while the flight computers command the engines to idle.
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
- *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277
+ *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
+ *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -674,7 +690,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_ROTOR_LOW] = fault_active(p2, FLT_NR_LOW, FCS_DETAIL_ANY);
     cond[CAS_ROTOR_HIGH] = fault_active(p2, FLT_NR_HIGH, FCS_DETAIL_ANY);
     cond[CAS_FCS_DIRECT] = p2->fcs_ok && (s->law_active == (azos_u8)LAW_DIRECT);
-    cond[CAS_DUAL_ENG_OUT] = airborne && p2->eng_ok && !fly0 && !fly1;
+    cond[CAS_DUAL_ENG_OUT] = airborne && p2->eng_ok && !fly0 && !fly1 && ((s->tail & TLB_IDLE) == 0u);
     cond[CAS_FCS_DEGRADED] = p2->fcs_ok && (s->law_active == (azos_u8)LAW_DEGRADED);
     for (j = 0u; j < HAL_LANES; j++) {
         azos_u8 bit = (azos_u8)(1u << j);
@@ -731,9 +747,16 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
                             fault_active(p2, FLT_FMS_GA_BLOCKED, FCS_DETAIL_ANY);
     cond[CAS_FCS_GND_SPEED] = fault_active(p2, FLT_LAW_GND_SPEED, FCS_DETAIL_ANY);
     cond[CAS_BELOW_MSA] = fault_active(p2, FLT_FMS_BELOW_MSA, FCS_DETAIL_ANY);
+    cond[CAS_HOVER_UNAVAIL] = fault_active(p2, FLT_TR_NO_HOVER, FCS_DETAIL_ANY);
+    cond[CAS_AUTOROT_LAND] = fault_active(p2, FLT_TR_AUTOROT, FCS_DETAIL_ANY);
     fcs_act_cas(l, cond);
     fcs_dt_cas(&e->dt, p2->eng_ok, cond);
     fcs_elec_cas(p2, cond);
+    if (fault_active(p2, FLT_TR_DRIVE_FAIL, FCS_DETAIL_ANY)) {
+        cond[CAS_TAIL_ROTOR] = true; /* also set by the speed monitor alone (fcs_dt_cas) */
+    }
+    cond[CAS_BACKUP_FCS] = fault_active(p2, FLT_BACKUP_ACTIVE, FCS_DETAIL_ANY);
+    cond[CAS_BACKUP_FAIL] = fault_active(p2, FLT_BACKUP_UNAVAIL, FCS_DETAIL_ANY);
 }
 
 /**

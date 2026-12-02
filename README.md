@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-02: 277 high-level and
-1187 low-level requirements, 444 test cases, 325 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-02: 302 high-level and
+1267 low-level requirements, 489 test cases, 357 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -105,6 +105,7 @@ prints the address; `--port N` asks for one port and stops if it is taken). Ctrl
 | Shift | Fine stick (35 %) |
 | Space | Autopilot off |
 | M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
+| B, held 2 s | Guarded BACKUP FCS switch: the backup control unit takes the actuators |
 | F1 or ? | Controls and help card, on and off in every window |
 | V | Camera: chase, cockpit, orbit, tower (mouse drag orbits, or looks around in the cockpit; wheel zooms) |
 | P | Cockpit view: glance at the panel (all five displays) and back; tap to toggle, or hold |
@@ -131,6 +132,7 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 | D-pad right | Next autopilot mode. In flight: ALT, HDG, SPD (hold the height, heading and speed you have now), HOVER, AUTO LAND, then off. On the ground with the rotor at flight speed: AUTO T/O (takes off and hovers at 10 m) |
 | D-pad up | Engine switches one step up: OFF, IDLE, FLY |
 | D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
+| Create (View), held 2 s | Guarded BACKUP FCS switch: the backup control unit takes the actuators (also key B held 2 s, or the button under its guard on the FCS tab) |
 | OPTIONS (Menu) | Pause / resume |
 
 With the controller a whole flight needs no keyboard: D-pad up twice (IDLE, then FLY once the
@@ -274,8 +276,9 @@ simulator, not a flight manual.
 
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 41 of them, from a cold
-start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 50 of them, from a cold
+start on the pad to an engine failure on take-off, a tail rotor drive failure (in cruise, in a
+3 m and a 30 m hover, in the climb-out and on a mission), a
 main gearbox oil pressure loss, chip lights, a low-fuel diversion, a microburst on the
 approach, departures in a 20 m/s head or tail wind, hot and high (a take-off, and a hover at the
 ceiling), fog at night, and training runs with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
@@ -292,7 +295,7 @@ at 15 fault eng 1 flameout
 
 **Start anywhere** sets any position, height, heading, speed and climb, trimmed in the present
 weather. The **FAULTS** tab has one-click failures (an engine, both engines, a blow-out,
-hydraulics, the tail rotor drive, a lane hardover, fuel starvation, a boost pump, a fuel leak,
+hydraulics, the tail rotor drive, a jammed tail rotor control, a lane hardover, fuel starvation, a boost pump, a fuel leak,
 main gearbox oil loss, a gearbox chip, a slipping freewheel, a random one), now, in 10 or 30 s
 or at a random time, and a card for every drive-train, oil and fuel failure. **WEATHER / SIM** sets wind with shear and gusts, the temperature and field
 elevation (it shows the density altitude), visibility, cloud, rain, the time of day and a
@@ -723,7 +726,22 @@ the warning BATT ONLY. Design, feed table and measured numbers:
 
 ![ELEC tab: DC BUS 1 shorted to ground; lane A and the engine display are off, the others rode through](docs/images/elec.png)
 
-![ELEC tab on the battery alone with 17 % of charge: BATT ONLY and BATT LOW, 3 min of endurance, shed buses dropped](docs/images/elec-battery-only.png)
+**Backup flight control.** The three lanes run the same software except for their control laws,
+so one error can be in all three. A small backup control unit stands against that: its own
+computer and software (985 lines in `apps/backup`, integers only, no operating system, nothing
+shared with the lanes), its own rate gyros and inceptor sensors, its own link to the actuators'
+electronics, which decide whether to follow it. It has one law: stick to servo with rate
+damping. It engages by itself 70 ms after no lane drives the actuators any more, or when the
+pilot lifts the guard and presses **BACKUP FCS** (the only answer to three lanes that agree on a
+wrong command). Here all three lanes have halted in the hover: the backup has the twelve
+actuator channels, the attitude moved by 0.3 deg, the displays fed by the lanes are blank. A
+scripted pilot lands it from the hover, the cruise and an approach; it is a rate-damped
+helicopter with no holds, and how hard that is to fly is in
+[docs/design/backup-fcs.md](docs/design/backup-fcs.md).
+
+![FCS tab: the three lanes halted, the backup control unit engaged with all twelve actuator channels, BACKUP FCS warning](docs/images/backup-fcs.png)
+
+![ELEC tab on the battery alone with 17 % of charge: BATT ONLY and BATT LOW, 2 min of endurance, shed buses dropped](docs/images/elec-battery-only.png)
 
 **Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
 lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
@@ -764,6 +782,22 @@ the lateral acceleration and, beside it, the estimated sideslip; the ball sits s
 because the aircraft flies with 2 deg of left bank against the tail rotor.
 
 ![Primary flight display in a 10 m/s cross wind: heading 090, track diamond 11 deg right, slip ball and estimated sideslip above the heading readout, wind 359/10](docs/images/pfd-slip.png)
+
+**Tail rotor drive failure.** When the tail rotor drive fails, the three lanes detect it within
+0.4 s from two independent kinds of evidence (the tail gearbox speed against the rotor speed,
+and the yaw not answering the tail rotor command), vote it, and raise TAIL ROTOR with its voice
+alert. The response follows the published procedure (FAA Helicopter Flying Handbook, chapter
+11). Above 36 m/s of airspeed the aircraft flies on under power on the fin: between 52 and
+65 m/s with about 12 deg of sideslip, the track and the height held, and a mission continues to
+its landing point. In the hover, or below that speed, the engines go to idle at once. The
+landing is always an automatic autorotative landing: a glide at 30 m/s, a flare, and a run-on at
+about 1.8 m/s of descent and 10 m/s over the ground. A 3 m hover ends at 1.6 m/s and a 12 m
+hover at 3.2 m/s. A hover between 13 and about 280 m is inside the avoid area of the
+height-velocity diagram of this model and ends in a hard landing or worse (8 m/s from 30 m).
+Detection, procedure, numbers and limits are in
+[docs/design/tail-rotor-failure.md](docs/design/tail-rotor-failure.md).
+
+![Primary flight display 35 s after a tail rotor drive failure in cruise: heading 101, track diamond on 090, sideslip 12 deg with the slip ball at its stop, altitude held](docs/images/pfd-tail-rotor.png)
 
 **3D view and sound.** The aircraft is a light twin of the H135 class, and every moving part
 follows the simulator's truth signals: the servo rods tilt and raise the swashplate, the pitch
@@ -885,7 +919,8 @@ powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: stand
 ```
 
 In the IG: Esc (or the controller's OPTIONS) opens the menu and pauses the simulation: Resume,
-View, Open telemetry window, Open ground station, Sound and volume, Show status text, Quit
+View, Engines, Autopilot, Controls and help, Advice of the alerts, Open telemetry window, Open
+ground station, Sound and volume, Show status text, Quit
 (mouse, arrows and Enter, or the controller's D-pad, cross and circle). Keys: 1 cockpit, 2 chase,
 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse to look, wheel to zoom, P glance
 at the panel (cockpit), C back to the resting look, WASD/QE to fly the free camera, M acknowledge
@@ -930,6 +965,25 @@ controller, the keyboard or the mouse: Fly again from here, Fly again from the s
 Change location, Menu. A reset from the ground station closes it as well.
 
 ![The IG's crash screen after a collision with a building](docs/images/ig-crash-screen.png)
+
+**The menu flies the aircraft too** (`docs/icd/cigi-ig.md`, "Pilot aids"). At the first picture
+a note says where to look: "OPTIONS / Esc: menu and help" (8 s). The menu has, besides the view,
+sound and windows: **Engines** (right or Enter: both engine control switches a step up, OFF, IDLE,
+FLY; left: a step down, on the ground only; the row shows the engines' state in the same words as
+the notes, OFF, STARTING, IDLE, FLY), **Autopilot** (a page with HOVER, ALT, HDG, SPD, AUTO T/O,
+AUTO LAND, the loaded mission and All off: each turns on or off as its panel button does, the
+engaged ones say ON, and the flight resumes), **Controls and help** (the help card over the
+picture, as F1 in a window) and **Advice of the alerts** on or off. The cockpit's engine control
+switches turn to where they are (OFF, IDLE, FLY), whoever moved them, and the MASTER WARNING
+(flashing) and MASTER CAUTION lamps above the PFD light as the annunciators do. The simulator's overlay
+page (`overlay.html?ig=1`: the advice of the newest alert, the state notes, the help card) is
+drawn over the picture in every view; `-AzosOverlay=0` turns it off.
+
+![The IG's menu with the pilot aids rows](docs/images/ig-menu-aids.png)
+
+![The autopilot page of the IG's menu](docs/images/ig-menu-autopilot.png)
+
+![Cockpit view after a flight computer lane stopped: the MASTER CAUTION lamp lit above the PFD and the overlay's advice card (why, what to do) over the picture](docs/images/ig-cockpit-caution-advice.png)
 
 ![Scenery that failed to load: flat ground at the simulator's height, and a note while it lasts](docs/images/ig-scenery-not-loaded.png)
 
@@ -1073,7 +1127,7 @@ messages:
   pressure, chips, filters), the drive-train monitor (gearbox oil, chips, vibration, torque),
   the fuel quantity unit, the electrical power monitor and the mission data loader's
   flight-management route. Every payload
-  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 47.9 %; a unit
+  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 48.0 %; a unit
   test computes the worst case of every bus from the schedule tables and fails above 50 %.
 - *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422. The sensor and command
   messages inside are serialised byte by byte in a versioned layout with their own CRC-32; each
@@ -1100,7 +1154,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 331 unit test cases and 126 closed-loop scenarios (scenarios in parallel)
+make test       # 346 unit test cases and 143 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
@@ -1140,7 +1194,8 @@ and hover, wind, cruise, HOVER from cruise, 20 m/s head and tail winds (the forw
 10 m/s cross wind in cruise and on a mission leg (nose in the relative wind, track held with a
 crab angle), lane hardover and halt, sensor faults, CCDL babble,
 engine start, hot and hung starts, blow-out and relight, engine failures, rotor governing,
-autorotation entry, master warning and caution, maintenance mode, IBIT, complete missions between
+autorotation entry, the automatic autorotative landing, a tail rotor drive failure in cruise, in
+the hover, in the climb-out and on a mission, master warning and caution, maintenance mode, IBIT, complete missions between
 airports (calm, wind, go-around, engine failure, pilot override, bad uploads), flights among
 obstacles (the example scenarios, a route flown into a wall, the landing check) and the fault log
 across a power cycle, and every drive-train, oil and fuel failure from the sensor to the crew alert:

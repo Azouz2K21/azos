@@ -61,6 +61,7 @@ void pad_map_reset(pad_map_t *m, double coll)
     m->coll = clampd(coll, 0.0, 1.0);
     m->fresh = true;
     m->down_done = true;
+    m->backup_done = true;
 }
 
 void pad_map_yield(pad_map_t *m)
@@ -109,6 +110,8 @@ void pad_map_step(pad_map_t *m, const pad_raw_t *r, int coll_mode, const pad_cue
         m->prev = b;
         m->down_t = 0.0;
         m->down_done = true;
+        m->backup_t = 0.0;
+        m->backup_done = true;
     }
     newb = b & ~m->prev;
     if (!m->have_ref) {
@@ -187,6 +190,16 @@ void pad_map_step(pad_map_t *m, const pad_raw_t *r, int coll_mode, const pad_cue
         } else {
             m->down_t = 0.0;
             m->down_done = false;
+        }
+        if (pressed(b, PAD_BTN_SHARE)) { /* Create [View]: D-pad right is the next autopilot mode */
+            m->backup_t += dt;
+            if (!m->backup_done && m->backup_t >= PAD_BACKUP_HOLD_S) {
+                out->act[PAD_ACT_BACKUP] = true;
+                m->backup_done = true;
+            }
+        } else {
+            m->backup_t = 0.0;
+            m->backup_done = false;
         }
     }
     m->prev = b;

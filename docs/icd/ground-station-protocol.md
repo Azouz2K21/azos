@@ -597,6 +597,10 @@ pilot did took effect) or `REFUSED` (it did not, with the reason); see
 | `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
 | `fault lane <A\|B\|C> <none\|halt\|hardover\|babble>` | Lane processor fault |
+| `fault common <halt\|freeze\|ramp [rate]\|none>` | One software error in all three lanes ([backup-fcs.md](../design/backup-fcs.md) section 7). `halt`: the three halt in the same step; the backup control unit engages by itself. `freeze`: the three keep sending the servo commands of that moment, well formed and in agreement: nothing on board detects it. `ramp`: as freeze, and the forward servo command runs away at `rate` half strokes per second (0.05 when left out, up to 2). `none` removes it; halted lanes restart |
+| `fault bcu <halt\|gyro\|incept\|erroneous\|none>` | Backup control unit: its processor halts; its gyro unit reports a failure; its inceptor converter stops; it sends engaged frames with every servo hard over (no MCE channel follows while a lane drives the actuator). BACKUP FCS FAIL after 1 s in each case |
+| `bcu sw <on\|off>` | Guarded BACKUP FCS switch (both poles). `on` engages the backup control unit after 20 ms, whatever the lanes do; `off` opens the switch, the unit stays engaged |
+| `bcu reset` | BACKUP RESET, held 1 s: on the ground with the switch off the unit goes back to standby and the MCE channels to their lanes |
 | `fault os <A\|B\|C> <trap\|cpu> [check]` | AZOS fault: an unexpected trap, or processor known-answer check `check` (1-16, default 1) forced to fail. Both are found by CBIT and end in a module reset; the record stays in the lane's NVM fault log. |
 | `fault os <A\|B\|C> <overrun\|stall> <us>` | AZOS timing fault in the lane's next IMU read (input process), 1 to 1000000 us. `overrun`: keeps the processor busy for `us` of processor time, a budget overrun (`AZOS_FLT_BUDGET`, FCS `OS BUDGET`) when above the 300 us budget. `stall`: waits `us` of real time without the processor; no budget overrun, but a missed frame deadline (`AZOS_FLT_DEADLINE`, FCS `OS DEADLINE`) when above 50 ms. See [os-timing.md](../design/os-timing.md). |
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
@@ -1192,7 +1196,8 @@ ground: the terrain grid, or flat ground at the origin's elevation).
 
 Rotor and engines (truth), group `Rotor and engines (truth)`:
 
-`sim.nr` %, `sim.thrust_kn` kN, `sim.power_kw` kW, `sim.tr_thrust_kn` kN,
+`sim.nr` %, `sim.thrust_kn` kN, `sim.power_kw` kW, `sim.tr_thrust_kn` kN, `sim.tr_speed` %
+(tail gearbox output speed, in % of its speed at 100 % NR; it runs down after a drive failure),
 `sim.flap_fwd_deg` `sim.flap_right_deg` deg (main rotor tip-path-plane tilt forward and right
 relative to the shaft), `sim.coning_deg` deg, `sim.inflow` m/s (induced velocity through the
 disc), `sim.eng1_n1` %, `sim.eng1_tot` degC, `sim.eng1_tq` %, `sim.eng1_running` (0/1),
@@ -1240,7 +1245,11 @@ also `left`, `right` and `tail`):
 
 Flight control computer, group `FCS` (from the first engaged lane):
 
-`fcs.phase` (enum), `fcs.law` (enum), `fcs.hover` (enum `NONE`, `DECEL`, `HOLD`), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
+`fcs.phase` (enum), `fcs.law` (enum), `fcs.hover` (enum `NONE`, `DECEL`, `HOLD`),
+`fcs.autorot_landing` (enum `OFF`, `GLIDE`, `FLARE`, `LEVEL`: stage of the automatic autorotative
+landing), `fcs.tr_fail` `fcs.tr_speed_low` `fcs.tr_yaw_evidence` `fcs.tr_idle` (0 or 1: tail
+rotor drive failure latched, tail gearbox speed low, yaw not answering the tail rotor command,
+engines commanded to idle), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
 deg/s, `fcs.ias` m/s, `fcs.gs` m/s, `fcs.alt` m, `fcs.agl` m (height above ground: radar, flight-plan aerodrome elevation or held ground elevation; absent when unknown), `fcs.ra` m (radar height, absent above the radar's 400 m range), `fcs.agl_src` (enum `NONE`, `RADAR`, `PLAN`, `HELD`), `fcs.gnd_elev` m (ground elevation learned from the radar), `fcs.hdot` m/s, `fcs.vx` `fcs.vy`
 m/s (forward and right ground speed in the heading frame), `fcs.nr` %,
 `fcs.pilot_lon` `fcs.pilot_lat` `fcs.pilot_coll` `fcs.pilot_ped`,
@@ -1288,7 +1297,7 @@ battery bus, essential bus), `elec.<bus>_load` A, `elec.<bus>_fault` (NONE, SHOR
 `elec.sw_gen1` `elec.sw_gen2` `elec.sw_tie1` `elec.sw_tie2` `elec.sw_shed` (1: EMERG) `elec.sw_epu`
 (0/1); the contactors `elec.k_gc1` `elec.k_gc2` `elec.k_btc1` `elec.k_btc2` `elec.k_bc` `elec.k_ef1`
 `elec.k_ef2` `elec.k_ebc` `elec.k_sbc1` `elec.k_sbc2` `elec.k_epu` (OPEN, CLOSED, TRIPPED); and
-the power of each consumer `elec.c_lane_a` `elec.c_lane_b` `elec.c_lane_c` `elec.c_pfd` `elec.c_nd`
+the power of each consumer `elec.c_lane_a` `elec.c_lane_b` `elec.c_lane_c` `elec.c_bcu` (the backup control unit) `elec.c_pfd` `elec.c_nd`
 `elec.c_eng` `elec.c_cas` `elec.c_stby` `elec.c_ess` `elec.c_main1` `elec.c_main2` `elec.c_shed1`
 `elec.c_shed2` (0/1). A display page shows NO POWER while its `elec.c_<display>` is 0.
 
@@ -1298,6 +1307,21 @@ What the source lane reads from the electrical power monitor: `fcs.elec_ok` (0/1
 bits), `fcs.elec_det` (bit m: monitor m of `fcs_elec_mon_t` confirmed: 0 data, 1 and 2 generators,
 3 to 5 DC BUS 1, DC BUS 2, ESS BUS off, 6 battery only, 7 battery low, 8 battery off line, 9 battery
 discharging, 10 and 11 bus ties), `fcs.elec_endurance` min (no value unless on battery only).
+
+Backup control unit, group `Backup control unit` (the unit's own data, not a lane's):
+`bcu.state` (OFF, STANDBY, ARMED, ENGAGED, HALTED), `bcu.powered`, `bcu.armed`, `bcu.engaged`,
+`bcu.by_pilot` (1: by the guarded switch), `bcu.sw` (guarded switch), `bcu.wow` (its own
+weight-on-wheels discrete), `bcu.fault_out` (its "fault" discrete), `bcu.faults` (bit c: fault code
+c of `faults/bcu.ini` active), `bcu.records` (fault records written), `bcu.gyro_ok`, `bcu.heard`
+(MCE channels it hears, of 12), `bcu.channels` (MCE channels in backup mode, of 12),
+`bcu.lane_driven` (actuators it sees driven by a lane, of 4), `bcu.gyro_p` `bcu.gyro_q`
+`bcu.gyro_r` deg/s, `bcu.stick_coll` `bcu.stick_lon` `bcu.stick_lat` `bcu.stick_ped` (inceptor
+positions it uses), `bcu.trim_coll` `bcu.trim_lon` `bcu.trim_lat` `bcu.trim_ped` (axis trims),
+`bcu.cmd_fwd` `bcu.cmd_left` `bcu.cmd_right` `bcu.cmd_tail` (its servo commands, half strokes);
+`sim.common_fault` (none, halt, freeze, ramp); from the source lane `fcs.backup_active` and
+`fcs.backup_link` (0/1: an own MCE channel is in backup mode; the backup is available). With the
+backup engaged and no lane listing it, the status `cas` list carries the unit's own BACKUP FCS
+warning, and `annunc` the MASTER WARNING it lights.
 
 Per lane, in group `Lane A` (B, C): `laneA.powered` (0/1, truth), `laneA.supply_v` V (the voltage
 the lane measures at its supply input), `laneA.pwr` (OK, INTERRUPT, DOWN), `laneA.pwr_interrupts`

@@ -44,6 +44,21 @@ enum {
     PORT_MAINT_RSP, PORT_COUNT
 };
 
+/** Tail rotor drive failure: monitor, cross-lane vote and response (fcs_tail.c, partition P0). */
+typedef struct {
+    azos_f32 ped_ref;    /**< Slow reference of the tail servo position (its trim), -1..1. */
+    azos_bool ped_init;  /**< ped_ref holds a value. */
+    azos_u16 yaw_n;      /**< Frames the yaw has not answered the tail rotor command. */
+    azos_u16 strong_n;   /**< Frames of the stronger condition used without the speed sensor. */
+    azos_u16 only_n;     /**< Frames of speed evidence without yaw evidence. */
+    azos_u8 flags;       /**< TLB_* of this lane. */
+    azos_bool fail;      /**< Drive failure latched (voted). */
+    azos_bool idle;      /**< Engines commanded to idle (latched). */
+    azos_bool land_req;  /**< Autorotative landing requested (AUTO LAND, or the flight management). */
+    azos_f32 trk_ref;    /**< Ground track held by the roll axis after the failure, rad. */
+    azos_bool trk_hold;  /**< trk_ref holds a track. */
+} fcs_tail_t;
+
 /** Partition P0 (flight control) data. */
 typedef struct {
     azos_u32 seq;                                /**< Minor frames since start. */
@@ -99,6 +114,8 @@ typedef struct {
     azos_f32 vx_int, vy_int;                     /**< Velocity-loop integrators. */
     azos_bool guid_fwd_prev;                     /**< Forward-flight mode in the last frame. */
     azos_bool guid_init;                         /**< Guidance references initialised. */
+    fcs_arl_t arl;                               /**< Automatic autorotative landing. */
+    fcs_tail_t tail;                             /**< Tail rotor drive failure monitor and response. */
     /* Control law */
     const fcs_claw_ops_t *claw;                  /**< This lane's implementation. */
     /** Its state (64-bit aligned storage). */

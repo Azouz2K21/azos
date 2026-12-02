@@ -542,13 +542,17 @@ static void air_data(fcs_p0_t *p0)
  *      with the tail rotor pitch FNP_SLIP_TR_PITCH0 - FNP_SLIP_TR_RANGE x voted tail servo
  *      position, nr the rotor speed over FNP_SLIP_NR_REF and sigma the square of calibrated over true
  *      airspeed (limited to FNP_SLIP_SIGMA_MIN..FNP_SLIP_SIGMA_MAX), filtered with the time
- *      constant FNP_SLIP_AY_TAU (set to its input on the first frame). The measured sideslip
- *      shall be that balance divided by FNP_SLIP_TR_SHARE x sigma x nr x FNP_SLIP_TR_KV x true
- *      airspeed + dynamic pressure x FNP_SLIP_FIN_SA, limited to +-FNP_SLIP_MAX, with the dynamic
+ *      constant FNP_SLIP_AY_TAU (set to its input on the first frame). The measured sideslip b
+ *      shall solve balance = den b + cq b |b|, with den = FNP_SLIP_TR_SHARE x sigma x nr x
+ *      FNP_SLIP_TR_KV x true airspeed + dynamic pressure x FNP_SLIP_FIN_SA (fin and tail rotor) and
+ *      cq = dynamic pressure x FNP_SLIP_FUS_S (fuselage; balance / den when cq is below
+ *      FNP_SLIP_CQ_MIN), limited to +-FNP_SLIP_MAX, with the dynamic
  *      pressure FCP_RHO0 / 2 x calibrated airspeed squared; its confidence shall rise from 0 at
  *      FNP_SLIP_V0 to 1 at FNP_SLIP_V1 of calibrated airspeed. Otherwise, or with a divisor below
  *      FNP_SLIP_DEN_MIN, the sideslip and the confidence shall be 0 and the filter restarted.
- * @trace HLR-FCS-243
+ * @llr LLR-FCS-NAV-242 With the tail rotor drive failure latched, the tail rotor terms of the
+ *      balance and of its divisor shall be 0: the fin alone carries the side force.
+ * @trace HLR-FCS-243, HLR-FCS-234
  */
 static azos_f32 slip_measure(fcs_p0_t *p0, azos_f32 *conf)
 {
@@ -563,7 +567,7 @@ static azos_f32 slip_measure(fcs_p0_t *p0, azos_f32 *conf)
         azos_f32 sigma = fcs_clamp(ratio * ratio, FNP_SLIP_SIGMA_MIN, FNP_SLIP_SIGMA_MAX);
         azos_f32 nr = v->nr / FNP_SLIP_NR_REF;
         azos_f32 pitch = FNP_SLIP_TR_PITCH0 - (FNP_SLIP_TR_RANGE * v->act_pos[HAL_ACT_TAIL]);
-        azos_f32 k = FNP_SLIP_TR_SHARE * sigma * nr;
+        azos_f32 k = p0->tail.fail ? 0.0f : (FNP_SLIP_TR_SHARE * sigma * nr);
         azos_f32 bal = (k * ((FNP_SLIP_TR_K * nr * pitch) + (FNP_SLIP_TR_KV * n->r * FNP_SLIP_TR_ARM))) -
                        (FNP_SLIP_MASS * n->ay);
         azos_f32 den = (k * FNP_SLIP_TR_KV * n->tas) + (UTL_HALF * FCP_RHO0 * cas * cas * FNP_SLIP_FIN_SA);
@@ -574,7 +578,14 @@ static azos_f32 slip_measure(fcs_p0_t *p0, azos_f32 *conf)
             f->slip_f += (bal - f->slip_f) * (FCS_DT / FNP_SLIP_AY_TAU);
         }
         if (den >= FNP_SLIP_DEN_MIN) {
-            beta = fcs_clamp(f->slip_f / den, -FNP_SLIP_MAX, FNP_SLIP_MAX);
+            /* fin and tail rotor are linear in the sideslip, the fuselage quadratic:
+               balance = den b + cq b |b| */
+            azos_f32 cq = UTL_HALF * FCP_RHO0 * cas * cas * FNP_SLIP_FUS_S;
+            azos_f32 mag = fcs_absf(f->slip_f);
+            azos_f32 b = (cq > FNP_SLIP_CQ_MIN)
+                             ? ((sqrtf((den * den) + (FNP_SLIP_FOUR * cq * mag)) - den) / (cq + cq))
+                             : (mag / den);
+            beta = fcs_clamp((f->slip_f < 0.0f) ? -b : b, -FNP_SLIP_MAX, FNP_SLIP_MAX);
             *conf = fcs_clamp((cas - FNP_SLIP_V0) / (FNP_SLIP_V1 - FNP_SLIP_V0), 0.0f, 1.0f);
         }
     } else {

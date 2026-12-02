@@ -75,6 +75,7 @@ typedef struct {
     azos_f32 y_prev[AXIS_COUNT]; /**< Axis outputs of the last frame before offsets. */
     azos_s32 law_prev;           /**< Law of the last frame (-1 before the first). */
     azos_s32 ground_prev;        /**< Weight on wheels in the last frame. */
+    azos_s32 yaw_off_prev;       /**< Yaw loop off in the last frame. */
     azos_f32 lent;               /**< Proportional part the collective limit has taken off the heave state. */
     azos_f32 lent_at;            /**< Collective limit when it last took something off. */
 } claw_c_t;
@@ -192,7 +193,9 @@ static azos_f32 heave_c(claw_c_t *s, const fcs_claw_in_t *in)
  *      of the law (NORMAL or DEGRADED), integrating with the trapezoidal rule.
  * @llr LLR-FCS-CLC-006 Lane C shall implement the transition offsets of LLR-FCS-CLA-010 and
  *      the limits and mixing of LLR-FCS-CLA-011.
- * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046, HLR-FCS-047
+ * @llr LLR-FCS-CLC-241 Lane C shall implement the yaw loop off of LLR-FCS-CLA-241 and the zero
+ *      pedal feedforward in autorotation of LLR-FCS-CLA-242.
+ * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046, HLR-FCS-047, HLR-FCS-233
  */
 static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
@@ -204,9 +207,10 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     azos_f32 ff;
     azos_u8 k;
     azos_s32 ground = in->on_ground ? 1 : 0;
+    azos_s32 yaw_off = in->yaw_off ? 1 : 0;
 
     y[AXIS_COLL] = heave_c(s, in);
-    ff = -k_ped_ff * (y[AXIS_COLL] - CLAW_COLL_MID);
+    ff = (in->heave_mode == HV_NR_GOV) ? 0.0f : (-k_ped_ff * (y[AXIS_COLL] - CLAW_COLL_MID));
     w[LOOP_PITCH] = in->q;
     w[LOOP_ROLL] = in->p;
     w[LOOP_YAW] = in->r;
@@ -244,7 +248,14 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         y[AXIS_PED] += ff;
     }
 
-    if ((s->law_prev >= 0) && (((azos_s32)in->law != s->law_prev) || (ground != s->ground_prev))) {
+    if (yaw_off != 0) {
+        /* tail rotor drive failed: the yaw state is cleared and the tail servo goes to mid-travel */
+        s->x[LOOP_YAW] = 0.0f;
+        s->e_prev[LOOP_YAW] = 0.0f;
+        y[AXIS_PED] = 0.0f;
+    }
+    if ((s->law_prev >= 0) && (((azos_s32)in->law != s->law_prev) || (ground != s->ground_prev) ||
+                               (yaw_off != s->yaw_off_prev))) {
         for (k = 0u; k < AXIS_COUNT; k++) {
             s->off[k] = (s->y_prev[k] + s->off[k]) - y[k];
         }
@@ -256,6 +267,7 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     }
     s->law_prev = (azos_s32)in->law;
     s->ground_prev = ground;
+    s->yaw_off_prev = yaw_off;
 
     out->axis[AXIS_COLL] = fcs_clamp(y[AXIS_COLL], 0.0f, 1.0f);
     out->axis[AXIS_LON] = fcs_clamp(y[AXIS_LON], -1.0f, 1.0f);

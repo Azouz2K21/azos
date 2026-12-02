@@ -302,6 +302,7 @@ private:
 	FString GuideUrl = TEXT("http://{host}:{port}/overlay.html?ig=1"); // [AzosIG] OverlayUrl, -AzosOverlayUrl=
 	bool bGuideWanted = true;         // [AzosIG] Overlay, -AzosOverlay=
 	bool bHintShown = false;          // "OPTIONS / Esc: menu and help" after the first picture
+	bool bHintDue = false;            // ... once no other note is on the screen
 	UPROPERTY()
 	AAzosEnvironment* Environment = nullptr;
 	UPROPERTY()
