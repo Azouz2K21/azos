@@ -2432,6 +2432,8 @@ static void t_pilot_aids(void)
     }
     ig.guide = true;
     ig.advice_on = true;
+    W.annunc.master_warning = false;
+    W.annunc.master_caution = true;
     W.ck.eng_sw[0] = HAL_ENG_SW_FLY;
     W.ck.eng_sw[1] = HAL_ENG_SW_IDLE;
     W.heli.eng[0].lit = true;
@@ -2444,7 +2446,8 @@ static void t_pilot_aids(void)
         decode_frame(buf, n, &f);
         c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_AIDS);
         if (c != NULL) {
-            /* 10 Hz, in the light phase; ALT | HOVER engaged; takes the requests, modes valid, guidance, advice on */
+            /* 10 Hz, in the light phase; ALT | HOVER engaged; takes the requests, modes valid, guidance,
+               advice on, MASTER CAUTION lit */
             UT_EQ(f.igc.host_frame % IG_COMPONENT_EVERY, IG_AIDS_PHASE);
             UT_ASSERT(same_component(c, g_comp_pilot_aids, sizeof(g_comp_pilot_aids)));
             aids++;
@@ -2474,12 +2477,15 @@ static void t_pilot_aids(void)
             UT_EQ(c->data[IG_WORD_A], 0u);
             UT_EQ(c->data[IG_WORD_B] & IG_AIDS_FLAG_FCS, 0u);
             UT_ASSERT((c->data[IG_WORD_B] & IG_AIDS_FLAG_REQUESTS) != 0u);
+            /* the master lamps as the annunciators have them */
+            UT_EQ(c->data[IG_WORD_B] & (IG_AIDS_FLAG_MASTER_WARNING | IG_AIDS_FLAG_MASTER_CAUTION), IG_AIDS_FLAG_MASTER_CAUTION);
         }
         c = find_comp(&f, CIGI_CLASS_ENTITY, IG_COMP_ENGINE1);
         if (c != NULL) {
             UT_EQ(c->data[IG_WORD_E], 0u); /* the engine state not known */
         }
     }
+    W.annunc.master_caution = false;
     for (k = 0; k < HAL_LANES; k++) {
         W.lane[k].tlm_ok = true;
     }

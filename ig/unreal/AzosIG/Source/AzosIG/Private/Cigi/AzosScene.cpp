@@ -66,6 +66,8 @@ namespace AzosScene
 		A.bGuide = (F & AidsGuide) != 0u;
 		A.bAdvice = (F & AidsAdvice) != 0u;
 		A.bHelp = (F & AidsHelp) != 0u;
+		A.bMasterWarning = (F & AidsMasterWarning) != 0u;
+		A.bMasterCaution = (F & AidsMasterCaution) != 0u;
 		A.Modes = A.bModesValid ? (C.Data[0] & ((1u << ApModes) - 1u)) : 0u;
 		return A;
 	}

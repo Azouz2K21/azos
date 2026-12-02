@@ -899,7 +899,8 @@ powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: stand
 ```
 
 In the IG: Esc (or the controller's OPTIONS) opens the menu and pauses the simulation: Resume,
-View, Open telemetry window, Open ground station, Sound and volume, Show status text, Quit
+View, Engines, Autopilot, Controls and help, Advice of the alerts, Open telemetry window, Open
+ground station, Sound and volume, Show status text, Quit
 (mouse, arrows and Enter, or the controller's D-pad, cross and circle). Keys: 1 cockpit, 2 chase,
 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse to look, wheel to zoom, P glance
 at the panel (cockpit), C back to the resting look, WASD/QE to fly the free camera, M acknowledge
@@ -944,6 +945,23 @@ controller, the keyboard or the mouse: Fly again from here, Fly again from the s
 Change location, Menu. A reset from the ground station closes it as well.
 
 ![The IG's crash screen after a collision with a building](docs/images/ig-crash-screen.png)
+
+**The menu flies the aircraft too** (`docs/icd/cigi-ig.md`, "Pilot aids"). At the first picture
+a note says where to look: "OPTIONS / Esc: menu and help" (8 s). The menu has, besides the view,
+sound and windows: **Engines** (right or Enter: both engine control switches a step up, OFF, IDLE,
+FLY; left: a step down, on the ground only; the row shows the engines' state in the same words as
+the notes, OFF, STARTING, IDLE, FLY), **Autopilot** (a page with HOVER, ALT, HDG, SPD, AUTO T/O,
+AUTO LAND, the loaded mission and All off: each turns on or off as its panel button does, the
+engaged ones say ON, and the flight resumes), **Controls and help** (the help card over the
+picture, as F1 in a window) and **Advice of the alerts** on or off. The cockpit's engine control
+switches turn to where they are (OFF, IDLE, FLY), whoever moved them, and the MASTER WARNING
+(flashing) and MASTER CAUTION lamps above the PFD light as the annunciators do. The simulator's overlay
+page (`overlay.html?ig=1`: the advice of the newest alert, the state notes, the help card) is
+drawn over the picture in every view; `-AzosOverlay=0` turns it off.
+
+![The IG's menu with the pilot aids rows](docs/images/ig-menu-aids.png)
+
+![The autopilot page of the IG's menu](docs/images/ig-menu-autopilot.png)
 
 ![Scenery that failed to load: flat ground at the simulator's height, and a note while it lasts](docs/images/ig-scenery-not-loaded.png)
 

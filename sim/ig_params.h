@@ -1897,6 +1897,20 @@
 #define IG_AIDS_FLAG_HELP 16u
 
 /**
+ * Pilot aids, Data 2 bit 5: the cockpit's MASTER WARNING lamp is lit (the IG flashes it).
+ *
+ * Valid range 32 .. 32. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_MASTER_WARNING 32u
+
+/**
+ * Pilot aids, Data 2 bit 6: the cockpit's MASTER CAUTION lamp is lit.
+ *
+ * Valid range 64 .. 64. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_MASTER_CAUTION 64u
+
+/**
  * Engine components, Data 4 = the engine control switch position (HAL_ENG_SW_*: 0 OFF, 1 IDLE, 2
  * FLY) + this; 0: not given (an older simulator).
  *
@@ -1969,6 +1983,8 @@ AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_FCS) >= 2u) && ((IG_AIDS_FLAG_FCS) <= 2u), prm
 AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_GUIDE) >= 4u) && ((IG_AIDS_FLAG_GUIDE) <= 4u), prm_IG_AIDS_FLAG_GUIDE);
 AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_ADVICE) >= 8u) && ((IG_AIDS_FLAG_ADVICE) <= 8u), prm_IG_AIDS_FLAG_ADVICE);
 AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_HELP) >= 16u) && ((IG_AIDS_FLAG_HELP) <= 16u), prm_IG_AIDS_FLAG_HELP);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_MASTER_WARNING) >= 32u) && ((IG_AIDS_FLAG_MASTER_WARNING) <= 32u), prm_IG_AIDS_FLAG_MASTER_WARNING);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_MASTER_CAUTION) >= 64u) && ((IG_AIDS_FLAG_MASTER_CAUTION) <= 64u), prm_IG_AIDS_FLAG_MASTER_CAUTION);
 AZOS_STATIC_ASSERT(((IG_ENG_SW_GIVEN) >= 1u) && ((IG_ENG_SW_GIVEN) <= 1u), prm_IG_ENG_SW_GIVEN);
 AZOS_STATIC_ASSERT(((IG_ENG_STATE_GIVEN) >= 1u) && ((IG_ENG_STATE_GIVEN) <= 1u), prm_IG_ENG_STATE_GIVEN);
 

@@ -455,10 +455,12 @@ static void PilotAids()
 	CHECK(R.Begin(M.data(), M.size(), IdIgCtrl) == EStatus::Ok);
 	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdIgCtrl);
 
-	// ALT and HOVER engaged; requests taken, modes valid, guidance there, advice on, help hidden
+	// ALT and HOVER engaged; requests taken, modes valid, guidance there, advice on, help hidden;
+	// MASTER CAUTION lit, MASTER WARNING not
 	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 13 && P.Component.Id == CompPilotAids);
 	const FPilotAids A = DecodePilotAids(P.Component);
 	CHECK(A.bRequests && A.bModesValid && A.bGuide && A.bAdvice && !A.bHelp && A.Modes == (ApAlt | ApHover));
+	CHECK(A.bMasterCaution && !A.bMasterWarning);
 	CHECK(std::strcmp(ApModeName(ApHover), "HOVER") == 0 && std::strcmp(ApModeName(ApFms), "FMS") == 0 &&
 		  std::strcmp(ApModeName(3u), "---") == 0);
 	// without the flight computers' telemetry the modes are not known; State 0: no requests
