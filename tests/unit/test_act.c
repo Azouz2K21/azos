@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "actuator_params.h"
+#include "bcu_link.h"
 #include "bus_icd.h"
 #include "commands.h"
 #include "e2e.h"
@@ -739,6 +740,200 @@ static void t_mce_other_failures(void)
     UT_EQ(st.disc & (HAL_MCE_DISC_BYPASS1 | HAL_MCE_DISC_BYPASS2), HAL_MCE_DISC_BYPASS1 | HAL_MCE_DISC_BYPASS2);
 }
 
+/* ---- Backup link and arbitration in the MCE (sim/mce.c; docs/design/backup-fcs.md section 5) ----- */
+
+static uint8_t g_bk_seq;
+
+/** One command frame of the backup control unit to every channel. */
+static void bk_send(unsigned flags, double pos, bool corrupt)
+{
+    bcu_cmd_frame_t c;
+    uint8_t f[BCU_CMD_BYTES];
+    int a;
+    c.seq = ++g_bk_seq;
+    c.flags = (uint8_t)flags;
+    for (a = 0; a < ACT_N; a++) c.pos[a] = (int16_t)(pos * (double)BCU_Q15_ONE);
+    bcu_link_cmd_encode(&c, f);
+    if (corrupt) f[BCU_CMD_BYTES - 1] ^= 0x40u;
+    act_sys_backup_cmd(&S, f);
+}
+
+/** Run s seconds with a backup frame every 5 ms. */
+static void bk_run(double s, unsigned flags, double pos)
+{
+    long n = (long)(s / DT + 0.5), per = (long)(0.005 / DT + 0.5), i;
+    for (i = 0; i < n; i++) {
+        if ((i % per) == 0) bk_send(flags, pos, false);
+        plant_step();
+    }
+}
+
+/** Channels in backup mode and engaged. */
+static int bk_count(void)
+{
+    int a, k, n = 0;
+    for (a = 0; a < ACT_N; a++) {
+        for (k = 0; k < ACT_CH; k++) {
+            n += (S.u[a].ch[k].bk_mode && S.u[a].ch[k].state == HAL_MCE_ST_ENGAGED) ? 1 : 0;
+        }
+    }
+    return n;
+}
+
+static bcu_sts_frame_t bk_status(uint8_t a, uint8_t k)
+{
+    bcu_sts_frame_t s;
+    uint8_t f[BCU_STS_BYTES];
+    memset(&s, 0, sizeof(s));
+    UT_ASSERT(act_sys_backup_status(&S, a, k, f));
+    UT_ASSERT(bcu_link_sts_decode(f, &s));
+    return s;
+}
+
+/** Discretes of a channel as its lane receives them (through the status 2 frame). */
+static uint8_t disc_at_lane(uint8_t a, uint8_t k)
+{
+    hal_mce_status_t st, rx;
+    uint8_t d[BP_CAN_DATA_MAX];
+    memset(&st, 0, sizeof(st));
+    memset(&rx, 0, sizeof(rx));
+    UT_ASSERT(act_sys_status(&S, k, a, &st));
+    mce_icd_sts2_encode(&st, d);
+    mce_icd_sts2_decode(d, &rx);
+    UT_EQ(rx.state, st.state);
+    UT_EQ(rx.xalive, st.xalive);
+    return rx.disc;
+}
+
+/* @verifies HLR-HAL-082 LLR-HAL-MCE-005 LLR-HAL-MCE-006 */
+static void t_mce_backup(void)
+{
+    bcu_sts_frame_t s;
+    uint8_t f[BCU_STS_BYTES];
+    int a, k;
+    plant_setup();
+    g_bk_seq = 0u;
+    plant_run(1.0);
+    UT_ASSERT(all_engaged());
+    /* no unit heard: neither bit */
+    UT_EQ(disc_at_lane(0, 0) & (HAL_MCE_DISC_BACKUP | HAL_MCE_DISC_BK_LINK), 0u);
+    /* the unit standing by: heard, available, nothing follows it */
+    g_cmd[0] = 0.1;
+    bk_run(0.5, 0u, 0.3);
+    UT_EQ(bk_count(), 0);
+    UT_NEAR(S.u[0].x, 0.1, 0.01);
+    s = bk_status(2, 1);
+    UT_ASSERT(s.act == 2u && s.ch == 1u && s.flags == BCU_STS_F_LANE);
+    UT_NEAR(s.pos / (double)BCU_Q15_ONE, S.u[2].x, 0.01);
+    UT_EQ(disc_at_lane(2, 1) & (HAL_MCE_DISC_BACKUP | HAL_MCE_DISC_BK_LINK), HAL_MCE_DISC_BK_LINK);
+    /* the unit reports itself degraded: not available */
+    bk_run(0.1, BCU_CMD_F_FAULT, 0.3);
+    UT_EQ(disc_at_lane(2, 1) & HAL_MCE_DISC_BK_LINK, 0u);
+    bk_run(0.1, 0u, 0.3);
+    /* a unit that claims the actuators while the lanes drive them, the switch open: no channel
+       follows, the rams stay with the lanes, and the lanes are told that the backup is not available */
+    bk_run(1.0, BCU_CMD_F_ENGAGE, 0.9);
+    UT_EQ(bk_count(), 0);
+    UT_ASSERT(all_engaged());
+    for (a = 1; a < ACT_N; a++) UT_NEAR(S.u[a].x, 0.0, 0.01);
+    UT_NEAR(S.u[0].x, 0.1, 0.01);
+    UT_EQ(disc_at_lane(0, 0) & (HAL_MCE_DISC_BACKUP | HAL_MCE_DISC_BK_LINK), 0u);
+    /* one lane lost: its channels still do not follow the unit while another channel of the
+       actuator is driven by its lane */
+    g_lane_on[2] = false;
+    bk_run(1.0, BCU_CMD_F_ENGAGE, 0.9);
+    UT_EQ(bk_count(), 0);
+    UT_NEAR(S.u[0].x, 0.1, 0.01);
+    g_lane_on[2] = true;
+    bk_run(0.2, 0u, 0.0);
+    plant_run(1.0);
+    UT_ASSERT(all_engaged());
+    /* the guarded switch closed and the unit engaged: every channel follows the unit at once */
+    act_sys_backup_switch(&S, true);
+    bk_run(0.010, BCU_CMD_F_ENGAGE, 0.2);
+    UT_EQ(bk_count(), ACT_N * ACT_CH);
+    bk_run(0.5, BCU_CMD_F_ENGAGE, 0.2);
+    for (a = 0; a < ACT_N; a++) UT_NEAR(S.u[a].x, 0.2, 0.01);
+    s = bk_status(3, 2);
+    UT_EQ(s.flags, BCU_STS_F_BACKUP | BCU_STS_F_SWITCH);
+    UT_EQ(disc_at_lane(3, 2) & (HAL_MCE_DISC_BACKUP | HAL_MCE_DISC_BK_LINK), HAL_MCE_DISC_BACKUP | HAL_MCE_DISC_BK_LINK);
+    /* the lanes' commands and resets do nothing in backup mode; the switch may open again */
+    act_sys_backup_switch(&S, false);
+    g_cmd[1] = -0.5;
+    for (k = 0; k < ACT_CH; k++) g_reset[k] = true;
+    bk_run(0.5, BCU_CMD_F_ENGAGE, 0.2);
+    for (k = 0; k < ACT_CH; k++) g_reset[k] = false;
+    UT_EQ(bk_count(), ACT_N * ACT_CH);
+    UT_NEAR(S.u[1].x, 0.2, 0.01);
+    for (a = 0; a < ACT_N; a++) {
+        for (k = 0; k < ACT_CH; k++) UT_EQ(S.u[a].ch[k].bit & (HAL_MCE_BIT_CMD_TIMEOUT | HAL_MCE_BIT_CMD_INVALID), 0u);
+    }
+    /* frames that fail their CRC are not taken: after 25 ms the channels stand by, still in backup mode,
+       and the lanes do not get them back */
+    {
+        long n = (long)(0.060 / DT + 0.5), per = (long)(0.005 / DT + 0.5), i;
+        for (i = 0; i < n; i++) {
+            if ((i % per) == 0) bk_send(BCU_CMD_F_ENGAGE, -0.8, true);
+            plant_step();
+        }
+    }
+    UT_EQ(bk_count(), 0);
+    for (a = 0; a < ACT_N; a++) {
+        for (k = 0; k < ACT_CH; k++) UT_ASSERT(S.u[a].ch[k].bk_mode && S.u[a].ch[k].state == HAL_MCE_ST_STANDBY);
+    }
+    UT_ASSERT(fabs(S.u[0].x - 0.2) < 0.05); /* nothing drove the rams to the corrupted command */
+    plant_run(0.5);
+    UT_ASSERT(!all_engaged() && S.u[0].ch[0].state == HAL_MCE_ST_STANDBY);
+    s = bk_status(0, 0);
+    UT_EQ(s.flags, 0u);
+    /* the unit back: engaged again */
+    bk_run(0.1, BCU_CMD_F_ENGAGE, 0.2);
+    UT_EQ(bk_count(), ACT_N * ACT_CH);
+    /* a reset flag with the engage flag still set does nothing; alone, it gives the channels back */
+    bk_run(0.1, BCU_CMD_F_ENGAGE | BCU_CMD_F_RESET, 0.2);
+    UT_EQ(bk_count(), ACT_N * ACT_CH);
+    bk_run(0.050, BCU_CMD_F_RESET, 0.2);
+    for (a = 0; a < ACT_N; a++) {
+        for (k = 0; k < ACT_CH; k++) UT_ASSERT(!S.u[a].ch[k].bk_mode);
+    }
+    bk_run(1.0, 0u, 0.2);
+    UT_ASSERT(all_engaged());
+    UT_NEAR(S.u[1].x, -0.5, 0.01);
+    /* no lane drives any channel (the lanes alive, all standing down): the channels follow an
+       engaged unit by themselves, but not before MCE_BACKUP_LANE_DELAY */
+    for (k = 0; k < ACT_CH; k++) g_engage[k] = false;
+    plant_run(0.008);
+    UT_ASSERT(S.u[0].ch[0].state == HAL_MCE_ST_STANDBY);
+    bk_run(0.008, BCU_CMD_F_ENGAGE, -0.3);
+    UT_EQ(bk_count(), 0);
+    bk_run(0.040, BCU_CMD_F_ENGAGE, -0.3);
+    UT_EQ(bk_count(), ACT_N * ACT_CH);
+    bk_run(0.5, BCU_CMD_F_ENGAGE, -0.3);
+    for (a = 0; a < ACT_N; a++) UT_NEAR(S.u[a].x, -0.3, 0.01);
+    /* back to the lanes, then the lanes fall silent (halted): the channels time out, and follow
+       the unit although their command timeout has latched */
+    bk_run(0.050, BCU_CMD_F_RESET, -0.3);
+    for (k = 0; k < ACT_CH; k++) g_engage[k] = true;
+    bk_run(1.0, 0u, 0.0);
+    UT_ASSERT(all_engaged());
+    {
+        long n = (long)(0.200 / DT + 0.5), per = (long)(0.005 / DT + 0.5), i;
+        for (i = 0; i < n; i++) {
+            if ((i % per) == 0) bk_send(BCU_CMD_F_ENGAGE, 0.4, false);
+            act_sys_step(&S, &H, &HI, DT); /* no lane sends anything */
+        }
+    }
+    UT_EQ(bk_count(), ACT_N * ACT_CH);
+    for (a = 0; a < ACT_N; a++) {
+        for (k = 0; k < ACT_CH; k++) UT_EQ(S.u[a].ch[k].bit & HAL_MCE_BIT_CMD_TIMEOUT, 0u);
+    }
+    /* a channel without power sends no status frame */
+    act_sys_power(&S, 1, false, false);
+    act_sys_step(&S, &H, &HI, DT);
+    UT_ASSERT(!act_sys_backup_status(&S, 0, 1, f));
+    UT_ASSERT(!act_sys_backup_status(&S, ACT_N, 0, f) && !act_sys_backup_status(&S, 0, ACT_CH, f));
+}
+
 void suite_act(void);
 void suite_act(void)
 {
@@ -752,6 +947,7 @@ void suite_act(void)
         { "MCE model: engage logic, invalid commands, reset, power", t_mce_engage_logic },
         { "MCE model: channel self-monitors", t_mce_monitors },
         { "MCE model: halt, over-temperature, jam, spool, bypass", t_mce_other_failures },
+        { "MCE backup link: arbitration between the lane and the backup control unit", t_mce_backup },
     };
     (void)ut_run("Actuators and MCE", cases, UT_COUNT(cases));
 }

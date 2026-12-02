@@ -1654,8 +1654,9 @@ static void on_contact(ig_host_t *ig, world_t *w, const cigi_coll_seg_notif_t *c
     if ((c->entity_id != IG_OWNSHIP_ID) || (c->segment_id >= ig->hull_n) || c->entity_hit) {
         return; /* not a segment of the hull against the scenery */
     }
-    if ((int32_t)(ig->ig_echo - ig->coll_frame0) <= 0) {
-        return; /* the IG had not read a frame of this start yet: a report of the place before it */
+    if ((ig->coll_start != w->start_serial) || ((int32_t)(ig->ig_echo - ig->coll_frame0) <= 0)) {
+        return; /* a start the arming has not seen yet, or the IG had not read a frame of this start:
+                   a report of the place before it */
     }
     s = &ig->hull[c->segment_id];
     building = (c->material & IG_MAT_BUILDING) != 0u;

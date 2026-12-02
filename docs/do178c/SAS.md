@@ -25,7 +25,11 @@ conditioning, flight management, tactile cues, actuators and their MCE, drive-tr
 monitoring, and every signal over its avionics bus. Since then (not counted in section 3): the
 electrical power system, with the lanes fed from three buses, ride-through of supply interrupts,
 orderly shutdown, restart and automatic re-engagement in flight, and electrical monitoring
-(HLR-HAL-080, 081, HLR-FCS-270 to 278; [electrical-power.md](../design/electrical-power.md)).
+(HLR-HAL-080, 081, HLR-FCS-270 to 278; [electrical-power.md](../design/electrical-power.md));
+and the backup control unit, a second software item with no source in common with the lanes
+(HLR-BCU-001 to 012, HLR-FCS-279, 280, HLR-HAL-082; [backup-fcs.md](../design/backup-fcs.md)).
+Open with it: a wrong command common to the three lanes is removed only by the pilot's guarded
+switch, and the engine control has no backup (`docs/safety/README.md`).
 
 ## 3 Software characteristics (measured 2026-12-01 on `develop`; release 1.1.0 in brackets)
 

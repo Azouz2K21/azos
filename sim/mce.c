@@ -96,8 +96,8 @@ static void command_in(act_sys_t *s, uint8_t a, uint8_t k, double dt)
     if ((e2e_accept(e) || (e == E2E_WRONG_SEQ)) && (c->rx_dlc == bus_can_defs[BC_ACT_CMD].dlc) && mce_icd_cmd_decode(c->rx_data, &m)) {
         bool reset_edge = (m.reset != 0u) && !c->cmd_reset;
         c->cmd_reset = (m.reset != 0u);
-        if (reset_edge) {
-            mce_power_up(c);
+        if (reset_edge && !c->bk_mode) {
+            mce_power_up(c); /* in backup mode the lane cannot restart the channel */
         }
         c->pos_cmd = (double)m.pos;
         c->cmd_engage = (m.engage != 0u);
@@ -108,9 +108,73 @@ static void command_in(act_sys_t *s, uint8_t a, uint8_t k, double dt)
         if (c->bad < MCE_CMD_BAD_LIMIT) {
             c->bad++;
         }
-        if (c->bad >= MCE_CMD_BAD_LIMIT) {
+        if (c->bad >= MCE_CMD_BAD_LIMIT && !c->bk_mode) {
             c->bit |= HAL_MCE_BIT_CMD_INVALID;
         }
+    }
+}
+
+/** True while the channel has a fresh command frame of the backup link. */
+static bool backup_fresh(const mce_chan_t *c)
+{
+    return c->bk_have && (c->bk_age <= MCE_BACKUP_TIMEOUT);
+}
+
+/**
+ * Backup link input and the arbitration between the lane and the backup control unit
+ * (docs/design/backup-fcs.md section 5). The channel goes to backup mode, and stays there, when
+ * the backup control unit is engaged (a fresh frame with the engage flag) and either the guarded
+ * switch is closed, or the channel's own lane has not driven it for MCE_BACKUP_LANE_DELAY and no
+ * other channel of the actuator reports that its lane drives it. An actuator that any lane
+ * drives is therefore never taken by the backup control unit alone. In backup mode
+ * the position command is the backup link's and the lane's command frames are ignored; the
+ * latched lane-link findings (command timeout, command invalid) are dropped, hardware findings
+ * stay. Only the unit's reset flag (sent on the ground) or a power cycle ends backup mode.
+ */
+static void backup_in(act_sys_t *s, act_unit_t *u, uint8_t k, double dt)
+{
+    mce_chan_t *c = &u->ch[k];
+    bool fresh, other_lane = false;
+    uint8_t j;
+    /* the channel's lane drives it: the question the backup control unit asks. Not the state of
+       the power stage: a supply dip that takes every power stage off for some tens of ms (a bus
+       fault being cleared) is not the loss of the lanes */
+    c->lane_drv = !c->bk_mode && c->discrete && c->cmd_engage && c->have_cmd && (c->cmd_age <= MCE_CMD_TIMEOUT) &&
+                  ((c->bit & HAL_MCE_BIT_FAILING) == 0u) && (c->state != HAL_MCE_ST_TEST);
+    /* another channel of this actuator says on the intra-actuator link that its lane drives it */
+    for (j = 0; j < ACT_CH; j++) {
+        const mce_chan_t *o = &u->ch[j];
+        if ((j != k) && (c->iccl_age[j] < MCE_ICCL_TIMEOUT) && o->powered && o->lane_drv) {
+            other_lane = true;
+        }
+    }
+    if (c->bk_age < 1.0) {
+        c->bk_age += dt;
+    }
+    fresh = backup_fresh(c);
+    if (c->lane_drv) {
+        c->bk_nolane_t = 0.0;
+    } else if (c->bk_nolane_t < 1.0) {
+        c->bk_nolane_t += dt;
+    }
+    if (!c->bk_mode) {
+        if (fresh && c->bk_engage && (s->bk_switch || ((c->bk_nolane_t >= MCE_BACKUP_LANE_DELAY) && !other_lane))) {
+            c->bk_mode = true;
+            c->bit &= ~(uint32_t)(HAL_MCE_BIT_CMD_TIMEOUT | HAL_MCE_BIT_CMD_INVALID);
+            if (((c->bit & HAL_MCE_BIT_FAILING) == 0u) && (c->state != HAL_MCE_ST_TEST)) {
+                c->state = HAL_MCE_ST_STANDBY; /* engaged by the state machine below */
+            }
+        }
+    } else if (fresh && c->bk_reset && !c->bk_engage) {
+        c->bk_mode = false;
+        c->have_cmd = false;
+        c->cmd_engage = false;
+        if (c->state == HAL_MCE_ST_ENGAGED) {
+            c->state = HAL_MCE_ST_STANDBY;
+        }
+    } else if (fresh) {
+        c->pos_cmd = c->bk_pos;
+        c->have_cmd = true;
     }
 }
 
@@ -259,18 +323,20 @@ static void state_machine(act_unit_t *u, mce_chan_t *c, double dt)
     case HAL_MCE_ST_STANDBY:
         if (failing) {
             c->state = HAL_MCE_ST_FAILED;
-        } else if (c->discrete && c->cmd_engage && fresh && !low) {
+        } else if (c->bk_mode ? (backup_fresh(c) && c->bk_engage && !low)
+                              : (c->discrete && c->cmd_engage && fresh && !low)) {
             c->state = HAL_MCE_ST_ENGAGED;
             c->integ = 0.0;
         }
         break;
     case HAL_MCE_ST_ENGAGED:
-        if (c->cmd_age > MCE_CMD_TIMEOUT) {
+        if (!c->bk_mode && c->cmd_age > MCE_CMD_TIMEOUT) {
             c->bit |= HAL_MCE_BIT_CMD_TIMEOUT;
         }
         if ((c->bit & HAL_MCE_BIT_FAILING) != 0u) {
             c->state = HAL_MCE_ST_FAILED;
-        } else if (!c->discrete || !c->cmd_engage || low) {
+        } else if (c->bk_mode ? (!backup_fresh(c) || !c->bk_engage || low)
+                              : (!c->discrete || !c->cmd_engage || low)) {
             c->state = HAL_MCE_ST_STANDBY;
         }
         break;
@@ -305,6 +371,7 @@ void mce_cycle(act_sys_t *s, uint8_t a, uint8_t k, double dt)
 
     command_in(s, a, k, dt);
     c->discrete = s->discrete[k];
+    backup_in(s, u, k, dt);
     lvdt_in(s, a, k, dt);
     electrical_monitors(u, c, dt);
     other_monitors(u, k, dt);
@@ -437,6 +504,14 @@ void mce_status(act_sys_t *s, uint8_t a, uint8_t k)
     if (c->discrete) {
         disc = (uint8_t)(disc | HAL_MCE_DISC_ENGAGE_IN);
     }
+    if (c->bk_mode) {
+        disc = (uint8_t)(disc | HAL_MCE_DISC_BACKUP);
+    }
+    /* "backup available": the unit is heard, reports no fault of its own, and does not claim the
+       actuator from a lane that drives it (an engage flag the channel does not follow) */
+    if (backup_fresh(c) && !c->bk_fault && (c->bk_mode || !c->bk_engage)) {
+        disc = (uint8_t)(disc | HAL_MCE_DISC_BK_LINK);
+    }
     c->seq++;
     if (c->seq == 0u) {
         c->seq = 1u; /* 0 means "no status yet" (act_sys_status) */
@@ -448,6 +523,6 @@ void mce_status(act_sys_t *s, uint8_t a, uint8_t k)
     st->xalive = alive;
     st->bit = c->bit;
     st->pos = (float)c->pos_meas;
-    st->cmd = (float)c->pos_cmd;
+    st->cmd = (float)(c->echo_on ? c->echo : c->pos_cmd);
     st->current = (float)c->cur_f;
 }

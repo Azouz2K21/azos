@@ -50,6 +50,7 @@ const SECTIONS = [
     rows: [
       ['Acknowledge', 'Square (X)', 'M'],
       ['All alerts, with why and what to do', '', 'CAS display, CAS panel'],
+      ['BACKUP FCS: the backup control unit takes over (guarded switch)', 'Create (View), hold 2 s', 'B held 2 s; FCS tab'],
     ],
   },
   {

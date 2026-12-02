@@ -158,6 +158,13 @@
 #define FCS_FAULTS_MAX 48u
 
 /**
+ * Telemetry: bit of msg_tlm_fcs_t backup that says the backup link is heard (bit 0: backup mode).
+ *
+ * bit 1. Valid range 2 .. 2. Source: design: docs/design/backup-fcs.md section 5.
+ */
+#define FCS_TLM_BACKUP_LINK 2u
+
+/**
  * Persistence counters of the CBIT monitors of partition P2 (fcs_p2_t::persist), count.
  *
  * At least the monitors of fcs_health.c (PS_COUNT, 9), with room for more. Valid range 1 .. 255
@@ -210,6 +217,7 @@ AZOS_STATIC_ASSERT(((FCS_BUS_PAD_BYTES) >= 3u) && ((FCS_BUS_PAD_BYTES) <= 3u), p
 AZOS_STATIC_ASSERT(((FCS_CLAW_STATE_BYTES) >= 8u) && ((FCS_CLAW_STATE_BYTES) <= 65535u), prm_FCS_CLAW_STATE_BYTES);
 AZOS_STATIC_ASSERT(((FCS_CAS_MAX) >= 1u) && ((FCS_CAS_MAX) <= 16u), prm_FCS_CAS_MAX);
 AZOS_STATIC_ASSERT(((FCS_FAULTS_MAX) >= 1u) && ((FCS_FAULTS_MAX) <= 255u), prm_FCS_FAULTS_MAX);
+AZOS_STATIC_ASSERT(((FCS_TLM_BACKUP_LINK) >= 2u) && ((FCS_TLM_BACKUP_LINK) <= 2u), prm_FCS_TLM_BACKUP_LINK);
 AZOS_STATIC_ASSERT(((FCS_CBIT_PERSIST_MAX) >= 1u) && ((FCS_CBIT_PERSIST_MAX) <= 255u), prm_FCS_CBIT_PERSIST_MAX);
 AZOS_STATIC_ASSERT(((FCS_LOG_PENDING_MAX) >= 1u) && ((FCS_LOG_PENDING_MAX) <= 255u), prm_FCS_LOG_PENDING_MAX);
 AZOS_STATIC_ASSERT(((FCS_SCRUB_WORDS) >= 1u) && ((FCS_SCRUB_WORDS) <= 65535u), prm_FCS_SCRUB_WORDS);

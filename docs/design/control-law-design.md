@@ -1878,8 +1878,9 @@ drive-train alerts need the engine status to be available (`fcs_drivetrain.c:fcs
 actuator alerts are set by `fcs_act_health.c:fcs_act_cas`. Requirement: HLR-FCS-072, Table 1.
 
 That is 73 messages here; with the ten of the electrical power system
-([electrical-power.md](electrical-power.md)) and BELOW MSA of the flight management the table
-has 84: 19 warnings, 50 cautions and 15 advisories. DUAL ENG OUT is not shown for engines at idle by the command of the flight computers
+([electrical-power.md](electrical-power.md)), BELOW MSA of the flight management and the two of
+the backup control unit, BACKUP FCS and BACKUP FCS FAIL ([backup-fcs.md](backup-fcs.md)), the
+table has 86: 20 warnings, 51 cautions and 15 advisories. DUAL ENG OUT is not shown for engines at idle by the command of the flight computers
 (AUTOROT LAND is). The list sent to the display is
 sorted warnings first, then cautions, then advisories, at most 16 at a time (`FCS_CAS_MAX`).
 

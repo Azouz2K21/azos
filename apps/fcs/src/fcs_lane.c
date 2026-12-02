@@ -340,7 +340,8 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
     { "BATT DISCH", CAS_CAUTION },        { "BUS TIE OPEN", CAS_ADVISORY },
     { "BELOW MSA", CAS_CAUTION },
     { "TAIL ROTOR", CAS_WARNING },        { "HOVER UNAVAIL", CAS_ADVISORY },
-    { "AUTOROT LAND", CAS_CAUTION }
+    { "AUTOROT LAND", CAS_CAUTION },
+    { "BACKUP FCS", CAS_WARNING },        { "BACKUP FCS FAIL", CAS_CAUTION }
 };
 
 /**
@@ -353,7 +354,8 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
  * @llr LLR-FCS-CAS-801 The table shall hold GEN 1 DISCON, GEN 2 DISCON, DC BUS 1 OFF, DC BUS 2 OFF,
  *      ESS BUS OFF, BATT DISCON and BATT DISCH as cautions, BATT ONLY and BATT LOW as warnings
  *      and BUS TIE OPEN as an advisory.
- * @trace HLR-FCS-072, HLR-FCS-180, HLR-FCS-181, HLR-FCS-277
+ * @llr LLR-FCS-CAS-811 The table shall hold BACKUP FCS as a warning and BACKUP FCS FAIL as a caution.
+ * @trace HLR-FCS-072, HLR-FCS-180, HLR-FCS-181, HLR-FCS-277, HLR-FCS-279, HLR-FCS-280
  */
 const fcs_cas_def_t *fcs_cas_table(void)
 {

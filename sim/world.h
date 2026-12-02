@@ -21,6 +21,7 @@
 #include "hal_sitl.h"
 #include "heli.h"
 #include "actuator.h"
+#include "bcu_host.h"
 #include "obstacles.h"
 #include "route_plan_types.h"
 #include "sensors.h"
@@ -35,6 +36,15 @@ enum { FM_NONE = 0, FM_FREEZE, FM_BIAS, FM_NOISE, FM_HARDOVER, FM_INVALID, FM_DR
 
 /** Lane processor faults. */
 enum { LF_NONE = 0, LF_HALT, LF_HARDOVER, LF_BABBLE };
+
+/** Common software fault of the three primary lanes (fault injection, "fault common ..."). */
+enum {
+    CF_NONE = 0,
+    CF_HALT,   /**< All three halt in the same step. */
+    CF_FREEZE, /**< All three keep sending the command they sent when the fault began. */
+    CF_RAMP,   /**< As FREEZE, and the forward servo command runs away at common_rate. */
+    CF_COUNT
+};
 
 /** Lane power and run state (backplane view). */
 enum { LP_OFF = 0, LP_WAIT_BOOT, LP_RUNNING, LP_HALTED };
@@ -203,6 +213,13 @@ typedef struct world_s {
     bool tr_drive_fail;            /**< Fault: tail rotor drive. */
     drivetrain_t dt;               /**< Drive train, engine oil and fuel system (drivetrain.h). */
     elec_t elec;                   /**< Electrical power system (elec.h). */
+    bcu_host_t bcu;                /**< Backup control unit and its computer (bcu_host.h). */
+    double fmu_hold[HELI_ENGINES]; /**< Last fuel demand a lane gave each fuel metering unit. */
+    bool fmu_reversion;            /**< No lane commands the engines: the metering units govern by themselves. */
+    uint8_t common_fault;          /**< CF_*: common software fault of the three lanes. */
+    double common_cmd[HELI_ACTS];  /**< Servo commands frozen when it began. */
+    double common_t0;              /**< When it began, simulation s. */
+    double common_rate;            /**< CF_RAMP: runaway of the forward servo command, 1/s. */
     world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
     uint32_t n_sched;              /**< Timed commands waiting. */
     bool scn_active;               /**< A scenario is running. */
@@ -293,6 +310,11 @@ bool world_schedule_pop(world_t *w, char *out, size_t size);
 double world_random(world_t *w);
 void world_step(world_t *w);
 void world_lane_power(world_t *w, uint8_t lane, bool on);
+/** Inject or remove (CF_NONE) the common software fault of the three lanes; rate is for CF_RAMP. */
+void world_common_fault(world_t *w, uint8_t kind, double rate);
+/** The servo command every lane sends for an actuator while a common fault of kind CF_FREEZE or
+    CF_RAMP is present. */
+double world_common_cmd(const world_t *w, uint8_t act);
 void world_button(world_t *w, uint32_t button);
 void world_maint(world_t *w, uint8_t lane, const char *text);
 void world_event(world_t *w, const char *level, const char *fmt, ...);

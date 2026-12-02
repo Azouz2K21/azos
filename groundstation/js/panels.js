@@ -38,6 +38,7 @@ const SCN_CAT_HINT = {
   Emergencies: 'Engine, tail rotor and hydraulic failures at set times.',
   Systems: 'Flight computer and sensor failures: watch the voting on the FCS tab.',
   Electrical: 'Generator, bus and battery failures and power interrupts: watch the ELEC tab.',
+  Backup: 'One error in all three flight computers: the backup control unit flies. Direct law, no holds: see the FCS tab.',
   Weather: 'Wind, gusts, microburst, hot and high, fog and night.',
   Training: 'Failures at random times: find them and deal with them.',
 };
@@ -71,6 +72,8 @@ const QUICK_FAILS = [
   ['TAIL ROTOR DRIVE', ['fault tr drive'], 'Tail rotor drive fails: no anti-torque. The flight computers fly on the fin above 36 m/s; below, engines to idle and an autorotative landing'],
   ['TAIL ROTOR JAM', ['fault act tail jam'], 'Tail rotor control stuck where it is: the yaw trim changes with power and speed'],
   ['LANE B HARDOVER', ['fault lane B hardover'], 'Flight computer lane B drives its servos hard over'],
+  ['3 LANES HALT', ['fault common halt'], 'One software error halts all three lanes: the backup control unit engages by itself'],
+  ['3 LANES FROZEN', ['fault common freeze'], 'All three lanes send the same frozen command: nothing detects it. Select BACKUP FCS (FCS tab, or hold B)'],
   ['ENG 1 STARVE', ['fault fuel 1 starve'], 'Engine 1 feed line blocked: FUEL 1 PRESS, flame-out 3 s later'],
   ['BOOST PUMP 2', ['fault fuel 2 pump'], 'Supply-tank boost pump 2 fails: suction feed only (flame-out at altitude)'],
   ['FUEL LEAK', ['fault fuel main leak 600'], 'Main tank leaks 600 kg/h: FUEL LEAK within a minute'],
@@ -594,6 +597,34 @@ export class Panels {
       h('div', { class: 'row' }, h('label', null, 'DIRECT LAW'), this.ui.law,
         btn('FCC RESET', () => this.send('btn fcc_reset'), 'warn', 'Reset failed lanes (btn fcc_reset)'),
         btn('IBIT', () => this.send('btn ibit'), '', 'Initiated BIT button (btn ibit)'))));
+    // Backup control unit (docs/design/backup-fcs.md): its own computer, shown from the simulator's
+    // bcu.* signals. The BACKUP FCS switch is guarded: the guard is lifted first.
+    const bkv = h('div', { class: 'kv' });
+    this.ui.bcu = {
+      badge: h('span', { class: 'badge' }, '---'),
+      by: field(bkv, 'ENGAGED'), chan: field(bkv, 'MCE CHANNELS'),
+      gyro: field(bkv, 'OWN GYROS'), heard: field(bkv, 'CHANNELS HEARD'),
+      trim: field(bkv, 'TRIM C/LO/LA/P'), cmd: field(bkv, 'CMD F/L/R/T'),
+      guard: h('input', { type: 'checkbox', title: 'Lift the guard of the BACKUP FCS switch' }),
+    };
+    const bsw = btn('BACKUP FCS', () => {
+      if (this.ui.bcu.guard.checked) this.send('bcu sw on');
+    }, 'danger', 'Guarded switch: the backup control unit takes the actuators (bcu sw on). Lift the guard first.');
+    bsw.disabled = true;
+    this.ui.bcu.sw = bsw;
+    this.ui.bcu.guard.addEventListener('change', () => {
+      bsw.disabled = !this.ui.bcu.guard.checked;
+    });
+    right.append(h('div', { class: 'card' },
+      h('h3', null, 'Backup control unit', this.ui.bcu.badge), bkv,
+      h('div', { class: 'row', style: 'margin-top:4px' }, h('label', null, 'GUARD'), this.ui.bcu.guard, bsw,
+        btn('SWITCH OFF', () => {
+          this.send('bcu sw off');
+          this.ui.bcu.guard.checked = false;
+          bsw.disabled = true;
+        }, '', 'Open the BACKUP FCS switch and close the guard (bcu sw off). The backup stays engaged until the reset on the ground.'),
+        btn('BACKUP RESET', () => this.send('bcu reset'), 'warn',
+          'On the ground with the switch off: back to the primary lanes (bcu reset)'))));
     const vcard = h('div', { class: 'card', style: 'flex:1;display:flex;flex-direction:column;min-height:0' },
       h('h3', null, 'Lane voting: lane commands vs voted (10 s)'));
     right.append(vcard);
@@ -668,6 +699,16 @@ export class Panels {
     const hyN = select(['1', '2'], '1');
     const hyM = select(['none', 'fail'], 'fail');
     injectCard('Hydraulic', [['SYSTEM', hyN], ['FAULT', hyM]], () => `fault hyd ${hyN.value} ${hyM.value}`);
+    // one software error in all three lanes: all halt, or all send the same wrong command (frozen, or
+    // the forward servo running away at RATE half strokes per second)
+    const cmM = select(['halt', 'freeze', 'ramp', 'none'], 'halt');
+    const cmR = h('input', { type: 'number', min: -2, max: 2, step: 0.01, value: 0.05 });
+    injectCard('Common fault, 3 lanes', [['FAULT', cmM], ['RAMP /s', cmR]], () => {
+      cmR.disabled = cmM.value !== 'ramp';
+      return `fault common ${cmM.value}${cmM.value === 'ramp' ? ' ' + (Number(cmR.value) || 0.05) : ''}`;
+    });
+    const bkM = select(['halt', 'gyro', 'incept', 'erroneous', 'none'], 'halt');
+    injectCard('Backup control unit', [['FAULT', bkM]], () => `fault bcu ${bkM.value}`);
     const elF = select(ELEC_FAULTS, 'gen 1 fail');
     const elMs = h('input', { type: 'number', min: 1, max: 60000, step: 10, value: 100 });
     injectCard('Electrical', [['FAILURE', elF], ['INTERRUPT ms', elMs]], () => {
@@ -1008,6 +1049,7 @@ export class Panels {
       ['C', 'Collective to 0.5 (hold detent)'],
       ['Space', 'Autopilot off (btn ap_off)'],
       ['M', 'Press MASTER WARNING and MASTER CAUTION: acknowledge the alerts (btn mw_ack, mc_ack)'],
+      ['B held 2 s', 'Guarded BACKUP FCS switch: the backup control unit takes the actuators (bcu sw on). Open it and reset on the FCS tab'],
       ['F1 or ?', 'Controls and help card, on and off in every window (ui help toggle)'],
       ['V', 'Cycle camera: chase, cockpit, orbit, tower'],
       ['P', 'Cockpit view: glance at the panel (all five displays) and back. Tap to toggle, or hold and release'],
@@ -1028,6 +1070,7 @@ export class Panels {
       ['D-pad →', 'Next autopilot mode (ap next): ALT, HDG, SPD hold what the aircraft has now, then HOVER, AUTO LAND, off; on the ground AUTO T/O'],
       ['D-pad ↑', 'Engine switches one step up: OFF → IDLE → FLY'],
       ['D-pad ↓ held 1 s', 'On the ground: engine switches one step down: FLY → IDLE → OFF (in flight use the ENGINES tab)'],
+      ['Create (View) held 2 s', 'Guarded BACKUP FCS switch: the backup control unit takes the actuators (bcu sw on)'],
       ['OPTIONS  (Menu)', 'Pause / resume the simulation'],
       ['Dead zone', '12 % on the sticks, 5 % on the triggers'],
     ];
@@ -1159,6 +1202,25 @@ export class Panels {
       setText(f.claw, fmt(g(`lane${L}.claw_us`), 0));
       u.pw.set(ln.state === 'OFF' ? 'OFF' : 'ON');
     }
+    // backup control unit
+    const B = this.ui.bcu;
+    const bst = S.label('bcu.state') || '---';
+    setText(B.badge, bst);
+    setClass(B.badge, 'badge ' + ({ ENGAGED: 'red', ARMED: 'green', STANDBY: 'cyan', HALTED: 'amber', OFF: '' }[bst] || ''));
+    setText(B.by, g('bcu.engaged') === 1 ? (g('bcu.by_pilot') === 1 ? 'BY SWITCH' : 'AUTOMATIC') : (g('bcu.sw') === 1 ? 'SWITCH ON' : 'NO'));
+    setClass(B.by, 'fv ' + (g('bcu.engaged') === 1 ? 'c-red' : ''));
+    setText(B.chan, isNum(g('bcu.channels')) ? `${fmt(g('bcu.channels'), 0)} / 12 IN BACKUP` : '---');
+    setText(B.heard, isNum(g('bcu.heard')) ? `${fmt(g('bcu.heard'), 0)} / 12` : '---');
+    setClass(B.heard, 'fv ' + (g('bcu.heard') < 12 ? 'c-amber' : ''));
+    setText(B.gyro, g('bcu.gyro_ok') === 1 ? 'OK' : g('bcu.gyro_ok') === 0 ? 'FAILED' : '---');
+    setClass(B.gyro, 'fv ' + (g('bcu.gyro_ok') === 0 ? 'c-amber' : ''));
+    setText(B.trim, ['coll', 'lon', 'lat', 'ped'].map((k) => fmt(g(`bcu.trim_${k}`), 2)).join(' '));
+    setText(B.cmd, ['fwd', 'left', 'right', 'tail'].map((k) => fmt(g(`bcu.cmd_${k}`), 2)).join(' '));
+    if (g('bcu.sw') === 1 && !B.guard.checked) {
+      B.guard.checked = true; // closed from the keyboard or the controller
+      B.sw.disabled = false;
+    }
+    B.sw.classList.toggle('on-red', g('bcu.sw') === 1);
     const law = s.law || S.label('fcs.law') || '---';
     setText(this.ui.lawNow, law);
     setClass(this.ui.lawNow, 'fv big ' + ({ NORMAL: 'c-green', DEGRADED: 'c-amber', DIRECT: 'c-red' }[law] || ''));

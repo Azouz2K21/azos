@@ -9,6 +9,7 @@
 #ifndef PARAMS_TABLE_H
 #define PARAMS_TABLE_H
 
+#include "bcu_params.h"
 #include "fcs_act_params.h"
 #include "fcs_bit_params.h"
 #include "fcs_ccdl_params.h"
@@ -43,6 +44,7 @@
 #include "advice_params.h"
 #include "app_params.h"
 #include "aural_params.h"
+#include "bcu_host_params.h"
 #include "bit_params.h"
 #include "camera_params.h"
 #include "cigi_params.h"
@@ -78,6 +80,68 @@ typedef struct {
 
 /** Parameters checked by the unit tests. */
 static const prm_row_t k_param_rows[] = {
+    { "BCU_FRAME_US", (double)(BCU_FRAME_US), 5000.0, 1000.0, 20000.0, 0 },
+    { "BCU_FRAME_MS", (double)(BCU_FRAME_MS), 5.0, 1.0, 20.0, 0 },
+    { "BCU_Q15_ONE", (double)(BCU_Q15_ONE), 32767.0, 32767.0, 32767.0, 0 },
+    { "BCU_Q15_HALF", (double)(BCU_Q15_HALF), 16384.0, 16384.0, 16384.0, 0 },
+    { "BCU_GAIN_ONE", (double)(BCU_GAIN_ONE), 256.0, 256.0, 256.0, 0 },
+    { "BCU_PAIR", (double)(BCU_PAIR), 2.0, 2.0, 2.0, 0 },
+    { "BCU_LINK_ACTS", (double)(BCU_LINK_ACTS), 4.0, 4.0, 4.0, 0 },
+    { "BCU_BYTE_BITS", (double)(BCU_BYTE_BITS), 8.0, 8.0, 8.0, 0 },
+    { "BCU_BYTE_MASK", (double)(BCU_BYTE_MASK), 255.0, 255.0, 255.0, 0 },
+    { "BCU_MCE_CH", (double)(BCU_MCE_CH), 3.0, 3.0, 3.0, 0 },
+    { "BCU_GYRO_LSB_PER_DPS", (double)(BCU_GYRO_LSB_PER_DPS), 50.0, 1.0, 1000.0, 0 },
+    { "BCU_GYRO_SAT", (double)(BCU_GYRO_SAT), 32000.0, 1000.0, 32767.0, 0 },
+    { "BCU_INCEPT_FS", (double)(BCU_INCEPT_FS), 30000.0, 1000.0, 32767.0, 0 },
+    { "BCU_INCEPT_TOL", (double)(BCU_INCEPT_TOL), 1500.0, 0.0, 2767.0, 0 },
+    { "BCU_STALE_FRAMES", (double)(BCU_STALE_FRAMES), 4.0, 1.0, 255.0, 0 },
+    { "BCU_KS", (double)(BCU_KS), 168.0, 0.0, 32767.0, 0 },
+    { "BCU_KQ", (double)(BCU_KQ), 1464.0, 0.0, 32767.0, 0 },
+    { "BCU_KP", (double)(BCU_KP), 878.0, 0.0, 32767.0, 0 },
+    { "BCU_KR", (double)(BCU_KR), 1464.0, 0.0, 32767.0, 0 },
+    { "BCU_KFF", (double)(BCU_KFF), 154.0, 0.0, 32767.0, 0 },
+    { "BCU_MIX_COLL", (double)(BCU_MIX_COLL), 19660.0, 0.0, 32767.0, 0 },
+    { "BCU_MIX_CYC", (double)(BCU_MIX_CYC), 13107.0, 0.0, 32767.0, 0 },
+    { "BCU_TRIM_DIV", (double)(BCU_TRIM_DIV), 512.0, 1.0, 32767.0, 0 },
+    { "BCU_TRIM_ONE", (double)(BCU_TRIM_ONE), 256.0, 1.0, 32767.0, 0 },
+    { "BCU_ARM_FRAMES", (double)(BCU_ARM_FRAMES), 200.0, 1.0, 65535.0, 0 },
+    { "BCU_ENGAGE_FRAMES", (double)(BCU_ENGAGE_FRAMES), 10.0, 1.0, 65535.0, 0 },
+    { "BCU_LINK_TIMEOUT_FRAMES", (double)(BCU_LINK_TIMEOUT_FRAMES), 5.0, 1.0, 255.0, 0 },
+    { "BCU_SWITCH_FRAMES", (double)(BCU_SWITCH_FRAMES), 4.0, 1.0, 255.0, 0 },
+    { "BCU_SWITCH_DIS_FRAMES", (double)(BCU_SWITCH_DIS_FRAMES), 40.0, 2.0, 2000.0, 0 },
+    { "BCU_RESET_FRAMES", (double)(BCU_RESET_FRAMES), 100.0, 1.0, 65535.0, 0 },
+    { "BCU_RESET_SEND_FRAMES", (double)(BCU_RESET_SEND_FRAMES), 10.0, 1.0, 255.0, 0 },
+    { "BCU_DIN_SWITCH", (double)(BCU_DIN_SWITCH), 1.0, 1.0, 255.0, 0 },
+    { "BCU_DIN_WOW", (double)(BCU_DIN_WOW), 2.0, 1.0, 255.0, 0 },
+    { "BCU_DIN_RESET", (double)(BCU_DIN_RESET), 4.0, 1.0, 255.0, 0 },
+    { "BCU_DOUT_ENGAGED", (double)(BCU_DOUT_ENGAGED), 1.0, 1.0, 255.0, 0 },
+    { "BCU_DOUT_FAULT", (double)(BCU_DOUT_FAULT), 2.0, 1.0, 255.0, 0 },
+    { "BCU_CMD_BYTES", (double)(BCU_CMD_BYTES), 12.0, 12.0, 12.0, 0 },
+    { "BCU_STS_BYTES", (double)(BCU_STS_BYTES), 7.0, 7.0, 7.0, 0 },
+    { "BCU_SYNC_CMD", (double)(BCU_SYNC_CMD), 181.0, 0.0, 255.0, 0 },
+    { "BCU_SYNC_STS", (double)(BCU_SYNC_STS), 91.0, 0.0, 255.0, 0 },
+    { "BCU_CMD_O_SEQ", (double)(BCU_CMD_O_SEQ), 1.0, 1.0, 1.0, 0 },
+    { "BCU_CMD_O_FLAGS", (double)(BCU_CMD_O_FLAGS), 2.0, 2.0, 2.0, 0 },
+    { "BCU_CMD_O_POS", (double)(BCU_CMD_O_POS), 3.0, 3.0, 3.0, 0 },
+    { "BCU_CMD_O_CRC", (double)(BCU_CMD_O_CRC), 11.0, 11.0, 11.0, 0 },
+    { "BCU_CMD_F_ENGAGE", (double)(BCU_CMD_F_ENGAGE), 1.0, 1.0, 255.0, 0 },
+    { "BCU_CMD_F_RESET", (double)(BCU_CMD_F_RESET), 2.0, 1.0, 255.0, 0 },
+    { "BCU_CMD_F_FAULT", (double)(BCU_CMD_F_FAULT), 4.0, 1.0, 255.0, 0 },
+    { "BCU_STS_O_ID", (double)(BCU_STS_O_ID), 1.0, 1.0, 1.0, 0 },
+    { "BCU_STS_O_SEQ", (double)(BCU_STS_O_SEQ), 2.0, 2.0, 2.0, 0 },
+    { "BCU_STS_O_FLAGS", (double)(BCU_STS_O_FLAGS), 3.0, 3.0, 3.0, 0 },
+    { "BCU_STS_O_POS", (double)(BCU_STS_O_POS), 4.0, 4.0, 4.0, 0 },
+    { "BCU_STS_O_CRC", (double)(BCU_STS_O_CRC), 6.0, 6.0, 6.0, 0 },
+    { "BCU_STS_ID_ACT", (double)(BCU_STS_ID_ACT), 4.0, 4.0, 4.0, 0 },
+    { "BCU_STS_F_LANE", (double)(BCU_STS_F_LANE), 1.0, 1.0, 255.0, 0 },
+    { "BCU_STS_F_BACKUP", (double)(BCU_STS_F_BACKUP), 2.0, 1.0, 255.0, 0 },
+    { "BCU_STS_F_FAILED", (double)(BCU_STS_F_FAILED), 4.0, 1.0, 255.0, 0 },
+    { "BCU_STS_F_SWITCH", (double)(BCU_STS_F_SWITCH), 8.0, 1.0, 255.0, 0 },
+    { "BCU_CRC_POLY", (double)(BCU_CRC_POLY), 155.0, 1.0, 255.0, 0 },
+    { "BCU_CRC_INIT", (double)(BCU_CRC_INIT), 255.0, 0.0, 255.0, 0 },
+    { "BCU_CRC_TOP", (double)(BCU_CRC_TOP), 128.0, 128.0, 128.0, 0 },
+    { "BCU_LOG_N", (double)(BCU_LOG_N), 16.0, 4.0, 255.0, 0 },
+    { "BCU_FAULT_CODES", (double)(BCU_FAULT_CODES), 32.0, 13.0, 32.0, 0 },
     { "FCS_ACT_STALE_FRAMES", (double)(FCS_ACT_STALE_FRAMES), 3.0, 0.0, 4294967295.0, 0 },
     { "FCS_ACT_BAD_FRAMES", (double)(FCS_ACT_BAD_FRAMES), 3.0, 0.0, 4294967295.0, 0 },
     { "FCS_ACT_DETAIL_STRIDE", (double)(FCS_ACT_DETAIL_STRIDE), 16.0, 0.0, 4294967295.0, 0 },
@@ -221,6 +285,7 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_CLAW_STATE_BYTES", (double)(FCS_CLAW_STATE_BYTES), 256.0, 8.0, 65535.0, 0 },
     { "FCS_CAS_MAX", (double)(FCS_CAS_MAX), 16.0, 1.0, 16.0, 0 },
     { "FCS_FAULTS_MAX", (double)(FCS_FAULTS_MAX), 48.0, 1.0, 255.0, 0 },
+    { "FCS_TLM_BACKUP_LINK", (double)(FCS_TLM_BACKUP_LINK), 2.0, 2.0, 2.0, 0 },
     { "FCS_CBIT_PERSIST_MAX", (double)(FCS_CBIT_PERSIST_MAX), 16.0, 1.0, 255.0, 0 },
     { "FCS_LOG_PENDING_MAX", (double)(FCS_LOG_PENDING_MAX), 8.0, 1.0, 255.0, 0 },
     { "FCS_SCRUB_WORDS", (double)(FCS_SCRUB_WORDS), 16.0, 1.0, 65535.0, 0 },
@@ -700,6 +765,7 @@ static const prm_row_t k_param_rows[] = {
     { "HLT_ACT_TRACK_ERR", (double)(HLT_ACT_TRACK_ERR), 0.15000000596046448, 0.0, 2.0, 1 },
     { "HLT_PERSIST_HYD", (double)(HLT_PERSIST_HYD), 16.0, 1.0, 65535.0, 0 },
     { "HLT_PERSIST_POWER", (double)(HLT_PERSIST_POWER), 16.0, 1.0, 65535.0, 0 },
+    { "HLT_PERSIST_BACKUP", (double)(HLT_PERSIST_BACKUP), 80.0, 1.0, 65535.0, 0 },
     { "HLT_PERSIST_NR_LOW", (double)(HLT_PERSIST_NR_LOW), 40.0, 1.0, 65535.0, 0 },
     { "HLT_PERSIST_NR_HIGH", (double)(HLT_PERSIST_NR_HIGH), 16.0, 1.0, 65535.0, 0 },
     { "HLT_PERSIST_ACT", (double)(HLT_PERSIST_ACT), 40.0, 1.0, 65535.0, 0 },
@@ -1267,6 +1333,8 @@ static const prm_row_t k_param_rows[] = {
     { "BP_U16_BYTES", (double)(BP_U16_BYTES), 2.0, 2.0, 2.0, 0 },
     { "BP_MCE_STATE_SHIFT", (double)(BP_MCE_STATE_SHIFT), 8.0, 0.0, 4294967295.0, 0 },
     { "BP_MCE_STATE_MASK", (double)(BP_MCE_STATE_MASK), 3.0, 0.0, 4294967295.0, 0 },
+    { "BP_MCE_LINK_BACKUP", (double)(BP_MCE_LINK_BACKUP), 1024.0, 0.0, 65535.0, 0 },
+    { "BP_MCE_LINK_BK_LINK", (double)(BP_MCE_LINK_BK_LINK), 2048.0, 0.0, 65535.0, 0 },
     { "BP_MCE_BIT_MASK", (double)(BP_MCE_BIT_MASK), 65535.0, 0.0, 4294967295.0, 0 },
     { "BP_MCE_CMD_RANGE", (double)(BP_MCE_CMD_RANGE), 1.0499999523162842, -1.0e308, 1.0e308, 1 },
     { "BP_MCE_F_POS", (double)(BP_MCE_F_POS), 0.0, 0.0, 4294967295.0, 0 },
@@ -1754,6 +1822,8 @@ static const prm_row_t k_param_rows[] = {
     { "MCE_TEST_I_FRAC", (double)(MCE_TEST_I_FRAC), 0.1, -1.0e308, 1.0e308, 2 },
     { "MCE_CUR_REPORT_TAU", (double)(MCE_CUR_REPORT_TAU), 0.005, -1.0e308, 1.0e308, 2 },
     { "MCE_CMD_TIMEOUT", (double)(MCE_CMD_TIMEOUT), 0.025, -1.0e308, 1.0e308, 2 },
+    { "MCE_BACKUP_TIMEOUT", (double)(MCE_BACKUP_TIMEOUT), 0.025, 0.005, 1.0, 2 },
+    { "MCE_BACKUP_LANE_DELAY", (double)(MCE_BACKUP_LANE_DELAY), 0.02, 0.0, 1.0, 2 },
     { "MCE_CMD_BAD_LIMIT", (double)(MCE_CMD_BAD_LIMIT), 4.0, 0.0, 4294967295.0, 0 },
     { "MCE_LVDT_SUM_TOL", (double)(MCE_LVDT_SUM_TOL), 0.15, -1.0e308, 1.0e308, 2 },
     { "MCE_LVDT_SUM_MIN", (double)(MCE_LVDT_SUM_MIN), 0.01, -1.0e308, 1.0e308, 2 },
@@ -1855,6 +1925,15 @@ static const prm_row_t k_param_rows[] = {
     { "AURAL_MSG_MAX", (double)(AURAL_MSG_MAX), 128.0, 64.0, 128.0, 0 },
     { "AURAL_BITS_PER_WORD", (double)(AURAL_BITS_PER_WORD), 32.0, 32.0, 32.0, 0 },
     { "AURAL_MSG_WORDS", (double)(AURAL_MSG_WORDS), 4.0, 2.0, 4.0, 0 },
+    { "BCUH_TICKS_PER_FRAME", (double)(BCUH_TICKS_PER_FRAME), 8.0, 1.0, 64.0, 0 },
+    { "BCUH_RESET_HOLD_S", (double)(BCUH_RESET_HOLD_S), 1.0, 0.1, 10.0, 2 },
+    { "BCUH_SEED", (double)(BCUH_SEED), 48129.0, 1.0, 4294967295.0, 0 },
+    { "BCUH_ROUND", (double)(BCUH_ROUND), 0.5, 0.5, 0.5, 2 },
+    { "BCUH_GYRO_BIAS_DPS", (double)(BCUH_GYRO_BIAS_DPS), 0.2, 0.0, 10.0, 2 },
+    { "BCUH_GYRO_NOISE_DPS", (double)(BCUH_GYRO_NOISE_DPS), 0.05, 0.0, 10.0, 2 },
+    { "BCUH_INCEPT_OFFSET", (double)(BCUH_INCEPT_OFFSET), 0.003, 0.0, 0.1, 2 },
+    { "BCUH_INCEPT_NOISE", (double)(BCUH_INCEPT_NOISE), 0.0005, 0.0, 0.1, 2 },
+    { "BCUH_GYRO_FAIL_STATUS", (double)(BCUH_GYRO_FAIL_STATUS), 1.0, 1.0, 255.0, 0 },
     { "BIT_FAULTS_MAX", (double)(BIT_FAULTS_MAX), 96.0, 0.0, 4294967295.0, 0 },
     { "BIT_BUS_RECS", (double)(BIT_BUS_RECS), 8.0, 0.0, 4294967295.0, 0 },
     { "BIT_FCS_CODES", (double)(BIT_FCS_CODES), 512.0, 0.0, 4294967295.0, 0 },
@@ -2164,6 +2243,8 @@ static const prm_row_t k_param_rows[] = {
     { "CMD_FAULT_OS_TOKENS", (double)(CMD_FAULT_OS_TOKENS), 5.0, 5.0, 5.0, 0 },
     { "CMD_FAULT_OS_WHAT", (double)(CMD_FAULT_OS_WHAT), 3.0, 3.0, 3.0, 0 },
     { "CMD_FAULT_OS_VALUE", (double)(CMD_FAULT_OS_VALUE), 4.0, 4.0, 4.0, 0 },
+    { "CMD_COMMON_RAMP_DEF", (double)(CMD_COMMON_RAMP_DEF), 0.05, -1.0, 1.0, 2 },
+    { "CMD_COMMON_RAMP_MAX", (double)(CMD_COMMON_RAMP_MAX), 2.0, 0.0, 10.0, 2 },
     { "CMD_FAULT_OS_MAX_US", (double)(CMD_FAULT_OS_MAX_US), 1000000.0, 1.0, 10000000.0, 0 },
     { "CMD_ENG_BLOWOUT_DIV", (double)(CMD_ENG_BLOWOUT_DIV), 5.0, 1.0, 1000.0, 0 },
     { "CMD_WIND_MAX_MPS", (double)(CMD_WIND_MAX_MPS), 40.0, 0.0, 1.0e308, 2 },
@@ -2469,6 +2550,7 @@ static const prm_row_t k_param_rows[] = {
     { "ELEC_DISP_HOLDUP_S", (double)(ELEC_DISP_HOLDUP_S), 0.05, 0.0, 10.0, 2 },
     { "ELEC_PSU_RECHARGE_S", (double)(ELEC_PSU_RECHARGE_S), 1.0, 0.01, 60.0, 2 },
     { "ELEC_LOAD_LANE_A", (double)(ELEC_LOAD_LANE_A), 8.0, 0.0, 100.0, 2 },
+    { "ELEC_LOAD_BCU_A", (double)(ELEC_LOAD_BCU_A), 4.0, 0.0, 100.0, 2 },
     { "ELEC_LOAD_PFD_A", (double)(ELEC_LOAD_PFD_A), 3.0, 0.0, 100.0, 2 },
     { "ELEC_LOAD_ND_A", (double)(ELEC_LOAD_ND_A), 3.0, 0.0, 100.0, 2 },
     { "ELEC_LOAD_ENG_A", (double)(ELEC_LOAD_ENG_A), 3.0, 0.0, 100.0, 2 },
@@ -3239,6 +3321,7 @@ static const prm_row_t k_param_rows[] = {
     { "PAD_FINE", (double)(PAD_FINE), 0.35, -1.0e308, 1.0e308, 2 },
     { "PAD_COLL_RATE", (double)(PAD_COLL_RATE), 0.5, -1.0e308, 1.0e308, 2 },
     { "PAD_TAKEOVER", (double)(PAD_TAKEOVER), 0.25, -1.0e308, 1.0e308, 2 },
+    { "PAD_BACKUP_HOLD_S", (double)(PAD_BACKUP_HOLD_S), 2.0, 0.5, 10.0, 2 },
     { "PAD_ENG_DOWN_HOLD_S", (double)(PAD_ENG_DOWN_HOLD_S), 1.0, -1.0e308, 1.0e308, 2 },
     { "PAD_LEVER_DETENT", (double)(PAD_LEVER_DETENT), 0.5, 0.0, 1.0, 2 },
     { "PAD_TRIG_PRESSED", (double)(PAD_TRIG_PRESSED), 0.12, -1.0e308, 1.0e308, 2 },
@@ -3657,6 +3740,8 @@ static const prm_row_t k_param_rows[] = {
     { "WMM_S_PER_YEAR", (double)(WMM_S_PER_YEAR), 31557600.0, 31557600.0, 31557600.0, 2 },
     { "WMM_COS_LAT_MIN", (double)(WMM_COS_LAT_MIN), 1e-10, 0.0, 0.001, 2 },
     { "WMM_UNIX_EPOCH_YEAR", (double)(WMM_UNIX_EPOCH_YEAR), 1970.0, 1970.0, 1970.0, 2 },
+    { "WORLD_FMU_REV_GAIN", (double)(WORLD_FMU_REV_GAIN), 3.0, 0.0, 20.0, 2 },
+    { "WORLD_FMU_REV_WF_MIN", (double)(WORLD_FMU_REV_WF_MIN), 0.25, 0.0, 1.0, 2 },
     { "WORLD_WDG_TIMEOUT_MS", (double)(WORLD_WDG_TIMEOUT_MS), 250.0, 50.0, 2000.0, 0 },
     { "WORLD_REBOOT_DELAY_MS", (double)(WORLD_REBOOT_DELAY_MS), 200.0, 1.0, 5000.0, 0 },
     { "WORLD_ROM_CRC", (double)(WORLD_ROM_CRC), 1592639710.0, 0.0, 4294967295.0, 0 },
@@ -3726,6 +3811,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3645u
+#define PRM_ROWS 3728u
 
 #endif /* PARAMS_TABLE_H */

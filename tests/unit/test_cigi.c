@@ -1915,6 +1915,12 @@ static void t_solid_contact(void)
     ig_host_receive(&ig, &W, in, n, 43.2);
     UT_ASSERT(W.heli.crashed);
 
+    /* a report that comes between a new start and the next service (the arming has not seen the
+       start yet) is of the place before it: no second crash right after "Fly again" or a reset */
+    world_reset(&W, HELI_RESET_HOVER);
+    ig_host_receive(&ig, &W, in, n, 43.25);
+    UT_ASSERT(!W.heli.crashed);
+
     /* a new start clears the collision and the count starts again */
     world_reset(&W, HELI_RESET_HOVER);
     UT_ASSERT(!W.heli.crashed && !W.obs.collided);
