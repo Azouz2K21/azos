@@ -279,7 +279,17 @@ typedef enum {
      * A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure. Detail:
      * lane.
      */
-    FLT_PWR_REJOIN_LIMIT = 354
+    FLT_PWR_REJOIN_LIMIT = 354,
+    /* Backup control unit as the lanes see it (fcs_health.c); detail: the lane that reports */
+    /**
+     * The backup control unit flies the aircraft: an MCE channel of the lane is in backup mode.
+     * Detail: lane.
+     */
+    FLT_BACKUP_ACTIVE = 360,
+    /**
+     * The backup control unit is not heard by the MCE channels of the lane for 1 s. Detail: lane.
+     */
+    FLT_BACKUP_UNAVAIL = 361
 } fcs_fault_t;
 
 /**
@@ -521,7 +531,12 @@ typedef azos_u16 fcs_fault_code_t;
       "Another lane announced its power-down and has not rejoined")                                \
     X(FLT_PWR_REJOIN, 353u, AZOS_SEV_CAUTION, "A lane re-engaged by itself after a power loss")    \
     X(FLT_PWR_REJOIN_LIMIT, 354u, AZOS_SEV_CAUTION,                                                \
-      "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure")
+      "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure")         \
+    X(FLT_BACKUP_ACTIVE, 360u, AZOS_SEV_WARNING,                                                   \
+      "The backup control unit flies the aircraft: an MCE channel of the lane is in backup "       \
+      "mode")                                                                                      \
+    X(FLT_BACKUP_UNAVAIL, 361u, AZOS_SEV_CAUTION,                                                  \
+      "The backup control unit is not heard by the MCE channels of the lane for 1 s")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -688,6 +703,8 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_PWR_SHUTDOWN, 351u, "PWR SHUTDOWN")                                                      \
     X(FLT_PWR_LANE_AWAY, 352u, "PWR LANE AWAY")                                                    \
     X(FLT_PWR_REJOIN, 353u, "PWR REJOIN")                                                          \
-    X(FLT_PWR_REJOIN_LIMIT, 354u, "PWR REJOIN LIMIT")
+    X(FLT_PWR_REJOIN_LIMIT, 354u, "PWR REJOIN LIMIT")                                              \
+    X(FLT_BACKUP_ACTIVE, 360u, "BACKUP ACTIVE")                                                    \
+    X(FLT_BACKUP_UNAVAIL, 361u, "BACKUP UNAVAILABLE")
 
 #endif /* FCS_FAULTS_H */

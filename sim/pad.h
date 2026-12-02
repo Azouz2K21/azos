@@ -48,6 +48,7 @@ enum {
     PAD_ACT_ENG_DOWN,  /**< D-pad down held on the ground: each engine switch one step down. */
     PAD_ACT_GLANCE,    /**< D-pad left: glance at the panel and back (ground station cockpit view). */
     PAD_ACT_AP_NEXT,   /**< D-pad right: the next autopilot mode ("ap next", sim/commands.c). */
+    PAD_ACT_BACKUP,    /**< Create [View] held: close the guarded BACKUP FCS switch (the hold is the guard). */
     PAD_ACT_COUNT
 };
 
@@ -81,6 +82,8 @@ typedef struct {
     bool fresh;                  /**< Next step is the first with this controller. */
     double down_t;               /**< Time D-pad down has been held, s. */
     bool down_done;              /**< The hold acted (or the button was held at connect). */
+    double backup_t;             /**< Time Create [View] has been held, s. */
+    bool backup_done;            /**< That hold acted (or the button was held at connect). */
     bool in_detent;              /**< Lever in the detent band in the last step. */
     bool r1_look;                /**< R1 is held and the right stick has moved: a look, not a tap. */
     double rx_hold;              /**< Right stick x when R1 went down (held for the pedals). */

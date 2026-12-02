@@ -322,6 +322,12 @@ enum {
 #define HAL_MCE_DISC_BYPASS2   (HAL_MCE_DISC_BYPASS1 << 1u)   /**< Bypass valve of ram half 2 (hydraulic system 2) open. */
 #define HAL_MCE_DISC_ENGAGE_IN (HAL_MCE_DISC_BYPASS2 << 1u)   /**< The lane's engage discrete is seen closed. */
 #define HAL_MCE_DISC_EMA       (HAL_MCE_DISC_ENGAGE_IN << 1u) /**< Electromechanical actuator (no hydraulics, no spool). */
+/* Backup control unit (docs/design/backup-fcs.md): these two travel in the link word of the MCE
+   status 2 frame, not in its flag nibble. */
+#define HAL_MCE_DISC_BACKUP    (HAL_MCE_DISC_EMA << 1u)       /**< Backup mode: the channel follows the backup control unit, not its lane. */
+#define HAL_MCE_DISC_BK_LINK   (HAL_MCE_DISC_BACKUP << 1u)    /**< Backup available: the channel receives valid command frames from the backup
+                                                                    control unit, which reports no fault and does not claim the actuator from a
+                                                                    driving lane. */
 
 /**
  * Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz) as

@@ -7,6 +7,7 @@
 #ifndef FAULTS_TABLE_H
 #define FAULTS_TABLE_H
 
+#include "bcu_faults.h"
 #include "fcs_faults.h"
 #include "bus_faults.h"
 #include "azos/azos_faults.h"
@@ -25,6 +26,19 @@ typedef struct {
 
 /** Faults checked by the unit tests, in database order per catalogue. */
 static const flt_row_t k_fault_rows[] = {
+    { "bcu", "BCU_FLT_GYRO_STALE", (unsigned long)(BCU_FLT_GYRO_STALE), 1ul, 2, "Backup rate gyros: no new sample for 20 ms", "BCU GYRO STALE" },
+    { "bcu", "BCU_FLT_GYRO_RANGE", (unsigned long)(BCU_FLT_GYRO_RANGE), 2ul, 2, "Backup rate gyros: a rate at the end of the range", "BCU GYRO RANGE" },
+    { "bcu", "BCU_FLT_GYRO_STATUS", (unsigned long)(BCU_FLT_GYRO_STATUS), 3ul, 2, "Backup rate gyros: the unit reports a failure", "BCU GYRO STATUS" },
+    { "bcu", "BCU_FLT_INCEPT_STALE", (unsigned long)(BCU_FLT_INCEPT_STALE), 4ul, 2, "Backup inceptor sensors: no new conversion for 20 ms", "BCU INCEPTOR STALE" },
+    { "bcu", "BCU_FLT_INCEPT_RANGE", (unsigned long)(BCU_FLT_INCEPT_RANGE), 5ul, 2, "Backup inceptor sensors: a position outside its range", "BCU INCEPTOR RANGE" },
+    { "bcu", "BCU_FLT_LINK_NONE", (unsigned long)(BCU_FLT_LINK_NONE), 6ul, 2, "No motor control electronics channel of an actuator answers on the backup link", "BCU LINK NONE" },
+    { "bcu", "BCU_FLT_LINK_CRC", (unsigned long)(BCU_FLT_LINK_CRC), 7ul, 2, "A status frame of the backup link failed its check (sync, identity or CRC)", "BCU LINK CRC" },
+    { "bcu", "BCU_FLT_NO_CHANNEL", (unsigned long)(BCU_FLT_NO_CHANNEL), 8ul, 3, "Backup engaged and no channel of an actuator follows it", "BCU NO CHANNEL" },
+    { "bcu", "BCU_FLT_ENGAGE_AUTO", (unsigned long)(BCU_FLT_ENGAGE_AUTO), 9ul, 3, "Backup engaged by itself: no primary lane drives any actuator", "BCU ENGAGE AUTO" },
+    { "bcu", "BCU_FLT_ENGAGE_PILOT", (unsigned long)(BCU_FLT_ENGAGE_PILOT), 10ul, 3, "Backup engaged by the guarded BACKUP FCS switch", "BCU ENGAGE PILOT" },
+    { "bcu", "BCU_FLT_RESET", (unsigned long)(BCU_FLT_RESET), 11ul, 0, "Backup disengaged by the reset on the ground", "BCU RESET" },
+    { "bcu", "BCU_FLT_PARAM", (unsigned long)(BCU_FLT_PARAM), 12ul, 2, "A service of the backup control unit was called with a NULL argument", "BCU PARAM" },
+    { "bcu", "BCU_FLT_SWITCH", (unsigned long)(BCU_FLT_SWITCH), 13ul, 2, "Guarded switch: the unit and the MCE channels read it differently for 200 ms", "BCU SWITCH DISAGREE" },
     { "fcs", "FLT_PBIT_CPU", (unsigned long)(FLT_PBIT_CPU), 1ul, 2, "PBIT: processor test failed", "PBIT CPU" },
     { "fcs", "FLT_PBIT_RAM", (unsigned long)(FLT_PBIT_RAM), 2ul, 2, "PBIT: RAM test failed", "PBIT RAM" },
     { "fcs", "FLT_PBIT_ROM", (unsigned long)(FLT_PBIT_ROM), 3ul, 2, "PBIT: program CRC wrong", "PBIT ROM CRC" },
@@ -186,6 +200,8 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_PWR_LANE_AWAY", (unsigned long)(FLT_PWR_LANE_AWAY), 352ul, 2, "Another lane announced its power-down and has not rejoined", "PWR LANE AWAY" },
     { "fcs", "FLT_PWR_REJOIN", (unsigned long)(FLT_PWR_REJOIN), 353ul, 2, "A lane re-engaged by itself after a power loss", "PWR REJOIN" },
     { "fcs", "FLT_PWR_REJOIN_LIMIT", (unsigned long)(FLT_PWR_REJOIN_LIMIT), 354ul, 2, "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure", "PWR REJOIN LIMIT" },
+    { "fcs", "FLT_BACKUP_ACTIVE", (unsigned long)(FLT_BACKUP_ACTIVE), 360ul, 3, "The backup control unit flies the aircraft: an MCE channel of the lane is in backup mode", "BACKUP ACTIVE" },
+    { "fcs", "FLT_BACKUP_UNAVAIL", (unsigned long)(FLT_BACKUP_UNAVAIL), 361ul, 2, "The backup control unit is not heard by the MCE channels of the lane for 1 s", "BACKUP UNAVAILABLE" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
@@ -378,6 +394,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 350u
+#define FAULT_ROWS 365u
 
 #endif /* FAULTS_TABLE_H */

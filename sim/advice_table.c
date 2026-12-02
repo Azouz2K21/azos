@@ -829,10 +829,27 @@ static const advice_value_t k_value_83[] = { /* AUTOROT LAND */
 static const uint8_t k_follows_83[] = { /* AUTOROT LAND */
     81u, /* TAIL ROTOR */
 };
-static const advice_fault_ref_t k_fault_84[] = { /* DEST FUEL LOW */
+static const advice_cause_t k_cause_84[] = { /* BACKUP FCS */
+    { "common halt", "All three flight computers have halted: the backup unit flies the aircraft" },
+    { "common freeze", "All three flight computers sent frozen commands: the backup unit flies the aircraft" },
+    { "common ramp", "All three flight computers sent a runaway command: the backup unit flies the aircraft" },
+};
+static const advice_fault_ref_t k_fault_84[] = { /* BACKUP FCS */
+    { (uint16_t)FLT_BACKUP_ACTIVE, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_value_t k_value_84[] = { /* BACKUP FCS */
+    { "NR", "fcs.nr", "%", ADVICE_LIMIT_MIN, (double)(HLT_NR_LOW) },
+};
+static const advice_cause_t k_cause_85[] = { /* BACKUP FCS FAIL */
+    { "bcu *", "The backup control unit has failed" },
+};
+static const advice_fault_ref_t k_fault_85[] = { /* BACKUP FCS FAIL */
+    { (uint16_t)FLT_BACKUP_UNAVAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_86[] = { /* DEST FUEL LOW */
     { (uint16_t)FLT_FMS_FUEL_DEST, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_value_t k_value_84[] = { /* DEST FUEL LOW */
+static const advice_value_t k_value_86[] = { /* DEST FUEL LOW */
     { "FUEL", "fcs.fuel_qty", "kg", ADVICE_LIMIT_NONE, 0.0 },
     { "ENDURANCE", "fcs.fuel_endurance", "min", ADVICE_LIMIT_NONE, 0.0 },
 };
@@ -1258,9 +1275,19 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Centre the stick, lever in the detent: the computers glide, flare and land.", "Steer only to miss an obstacle. FCS DEGRADED: flare by hand near the ground.", "On the ground: both engine switches OFF." }, 3u,
       "FAA Helicopter Flying Handbook ch. 11: Antitorque System Failure; Autorotation; AZOS design: HLR-FCS-238 and -239, glide at 30 m/s (GUI_AR_V_GLIDE), flare with the stick centred, level at 4.5 m, engines at flight idle (65 % N1); NORMAL law only, in DEGRADED law the old law (LLR-FCS-GUI-019): rotor speed and cushion, the pilot flares; EHEST leaflet HE 11: land immediately",
       k_cause_83, 1u, k_fault_83, 1u, k_value_83, 1u, k_follows_83, 1u },
-    { "DEST FUEL LOW", /* 84, caution */
+    { "BACKUP FCS", /* 84, warning */
+      "The backup control unit flies the aircraft: rate damping only, no attitude, height or speed hold.",
+      { "Fly by hand with small, smooth inputs, by the view outside: no autopilot.", "Watch rotor speed and torque yourself: nothing protects the limits.", "Land as soon as possible; on the ground: BACKUP FCS switch off, BACKUP RESET." }, 3u,
+      "AZOS design: HLR-BCU-004, -005 and -009 (one law, rates only, latched until reset on the ground), HLR-FCS-279; docs/design/backup-fcs.md section 8 (how it flies); EHEST leaflet HE 11: land as soon as possible",
+      k_cause_84, 3u, k_fault_84, 1u, k_value_84, 1u, NULL, 0u },
+    { "BACKUP FCS FAIL", /* 85, caution */
+      "The backup control unit is not available: off, halted, not heard, a sensor failed, or it claims the servos.",
+      { "Carry on: the flight computers fly the aircraft.", "Land as soon as practicable: there is no backup if the computers fail." }, 2u,
+      "AZOS design: HLR-FCS-280, FLT_BACKUP_UNAVAIL after HLT_PERSIST_BACKUP (1 s); docs/design/backup-fcs.md; EHEST leaflet HE 11: land as soon as practicable",
+      k_cause_85, 1u, k_fault_85, 1u, NULL, 0u, NULL, 0u },
+    { "DEST FUEL LOW", /* 86, caution */
       "In a mission the fuel left at the destination would be less than the 30 minute reserve.",
       { "The mission flies on: compare FUEL AT DEST with its reserve on the Mission card.", "Choose a nearer landing place that leaves the reserve in the tanks.", "Take over (any stick, pedal or lever input) and fly there." }, 3u,
       "AZOS design: LLR-FCS-FMS-270, LLR-FCS-FMS-271 (FMS_FUEL_RESERVE_S, FMS_FUEL_MS, FMS_FUEL_HYST); docs/design/mission-planning.md section 8 (the prediction, and the reserve of 14 CFR 91.167); EHEST leaflet HE 11: land as soon as practicable",
-      NULL, 0u, k_fault_84, 1u, k_value_84, 2u, NULL, 0u },
+      NULL, 0u, k_fault_86, 1u, k_value_86, 2u, NULL, 0u },
 };

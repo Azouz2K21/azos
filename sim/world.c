@@ -477,10 +477,44 @@ static void elec_world_step(world_t *w)
     }
 }
 
+void world_common_fault(world_t *w, uint8_t kind, double rate)
+{
+    uint8_t i, a;
+    bool was_halt = (w->common_fault == CF_HALT);
+    if (kind >= CF_COUNT) {
+        return;
+    }
+    for (a = 0; a < HELI_ACTS; a++) {
+        w->common_cmd[a] = w->acts.u[a].ch[world_fcs_lane(w)].pos_cmd;
+    }
+    w->common_fault = kind;
+    w->common_t0 = world_time(w);
+    w->common_rate = rate;
+    for (i = 0; i < HAL_LANES; i++) {
+        if (kind == CF_HALT) {
+            w->lane[i].lane_fault = LF_HALT;
+        } else if (was_halt && w->lane[i].lane_fault == LF_HALT) {
+            w->lane[i].lane_fault = LF_NONE;
+        }
+    }
+}
+
+double world_common_cmd(const world_t *w, uint8_t act)
+{
+    double c = w->common_cmd[act % HELI_ACTS];
+    if (w->common_fault == CF_RAMP && act == HAL_ACT_FWD) {
+        c += w->common_rate * (world_time(w) - w->common_t0);
+    }
+    return (c < -1.0) ? -1.0 : ((c > 1.0) ? 1.0 : c);
+}
+
 void world_button(world_t *w, uint32_t b)
 {
     uint8_t i;
     w->btn_seen |= b;
+    if ((b & HAL_BTN_MW_ACK) != 0u && bcu_host_engaged(w)) {
+        w->bcu.acked = true; /* the warning unit takes the acknowledgement of BACKUP FCS */
+    }
     if (sensors_button(w, b)) {
         return; /* make and bounce edges latched by sensors_cockpit */
     }
@@ -581,6 +615,7 @@ void world_init(world_t *w, const char *nvm_dir)
     w->rng = WORLD_RNG_SEED;
     buses_init(&w->bus, w);
     elec_init(&w->elec);
+    bcu_host_init(w);
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].powered = true;
         w->lane[i].sw = true;
@@ -659,7 +694,9 @@ bool world_start(world_t *w, const heli_start_t *s)
     for (i = 0; i < HELI_ENGINES; i++) {
         w->hin.wf[i] = heli_trim_wf(w->heli.eng[i].n1, &w->hin);
         w->hin.fuel_valve[i] = w->heli.eng[i].lit;
+        w->fmu_hold[i] = w->hin.wf[i];
     }
+    w->fmu_reversion = false;
     drivetrain_start(&w->dt, &w->heli, &w->hin);
     memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
     memset(w->eng_flameout, 0, sizeof(w->eng_flameout));
@@ -699,6 +736,8 @@ bool world_start(world_t *w, const heli_start_t *s)
     sensors_flight(w, air || s->rotor);
     buses_restart(&w->bus);
     elec_start(&w->elec, air || s->rotor);
+    bcu_host_start(w);
+    w->common_fault = CF_NONE;
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
         if (L->sw && !L->powered) {
@@ -987,12 +1026,44 @@ static void annunciators(world_t *w)
             w->annunc.aural = L->io.annunc.aural;
         }
     }
+    /* the backup control unit lights MASTER WARNING itself: no lane may be alive to do it */
+    if (bcu_host_engaged(w) && !w->bcu.acked) {
+        w->annunc.master_warning = true;
+        if (w->annunc.aural == 0u) {
+            w->annunc.aural = (uint8_t)(CAS_BACKUP_FCS + 1u);
+        }
+    }
 }
 
 /** Slots of the engine command votes, in the order of the lanes that vote (not lane letters). */
 enum { SLOT_A = 0, SLOT_B, SLOT_C };
 /** At least half of the n voting lanes (k of them) ask for it. */
 #define VOTE_MAJORITY(k, n) ((2u * (k)) >= (n)) /* rules: allow MAGIC -- majority: 2 k >= n */
+
+/**
+ * The engines without the flight computers. A fuel metering unit that gets no fuel demand from
+ * any lane falls back to its own mechanical governor: from the last demand it adds fuel in
+ * proportion to the underspeed of the power turbine (WORLD_FMU_REV_GAIN, a flyweight governor with
+ * droop), not below WORLD_FMU_REV_WF_MIN. The engine switch at OFF closes the fuel shut-off valve
+ * of its engine directly. No start, no torque or temperature limit, no one-engine-inoperative
+ * rating. Assumed: no such unit is defined for the aircraft; without it a landing on the backup
+ * control unit is not possible from a descent (docs/design/backup-fcs.md section 8).
+ */
+static void engine_reversion(world_t *w)
+{
+    uint8_t e;
+    for (e = 0; e < HELI_ENGINES; e++) {
+        if (w->ck.eng_sw[e] == HAL_ENG_SW_OFF) {
+            w->hin.fuel_valve[e] = false;
+        } else if (w->heli.eng[e].lit) {
+            double under = 1.0 - w->dt.n2[e] / PHYS_PERCENT;
+            double wf = w->fmu_hold[e] + WORLD_FMU_REV_GAIN * under;
+            w->hin.wf[e] = (wf < WORLD_FMU_REV_WF_MIN) ? WORLD_FMU_REV_WF_MIN : ((wf > 1.0) ? 1.0 : wf);
+        } else {
+            /* not running: nothing starts it */
+        }
+    }
+}
 
 /** Engine interface: median fuel demand and majority discretes of the running lanes. */
 static void engine_commands(world_t *w)
@@ -1007,8 +1078,14 @@ static void engine_commands(world_t *w)
         }
     }
     if (n == 0u) {
+        if (!w->fmu_reversion && w->heli.eng[0].lit && (w->ms - w->epoch_ms) > WORLD_ENGAGE_EVENT_MS) {
+            world_event(w, "ALERT", "No lane commands the engines: fuel metering units on their reversion governors");
+        }
+        w->fmu_reversion = true;
+        engine_reversion(w);
         return;
     }
+    w->fmu_reversion = false;
     for (e = 0; e < HELI_ENGINES; e++) {
         double v[HAL_LANES];
         uint8_t valve = 0, ign = 0, st = 0;
@@ -1027,6 +1104,7 @@ static void engine_commands(world_t *w)
         } else {
             w->hin.wf[e] = v[SLOT_A];
         }
+        w->fmu_hold[e] = w->hin.wf[e];
         w->hin.fuel_valve[e] = VOTE_MAJORITY(valve, n);
         w->hin.ignition[e] = VOTE_MAJORITY(ign, n);
         w->hin.starter[e] = VOTE_MAJORITY(st, n);
@@ -1145,6 +1223,7 @@ void world_step(world_t *w)
 
     buses_step(w);
     relays_and_servos(w);
+    bcu_host_step(w);
     collect(w);
     engine_commands(w);
     annunciators(w);

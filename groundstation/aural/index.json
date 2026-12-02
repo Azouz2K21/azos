@@ -420,6 +420,18 @@
    "words": "autorotation landing"
   },
   {
+   "clip": "backup-fcs",
+   "text": "BACKUP FCS",
+   "level": "warning",
+   "words": "backup F C S"
+  },
+  {
+   "clip": "backup-fcs-fail",
+   "text": "BACKUP FCS FAIL",
+   "level": "caution",
+   "words": "backup F C S fail"
+  },
+  {
    "clip": "dest-fuel-low",
    "text": "DEST FUEL LOW",
    "level": "caution",

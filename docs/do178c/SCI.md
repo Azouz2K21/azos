@@ -26,6 +26,7 @@
 | Avionics bus drivers | `hal/drivers/a429.c`, `a429.h`, `bus_icd.c`, `bus_icd.h`, `can.c`, `can.h`, `crc.c`, `crc.h`, `crc_tables.c`, `crc_tables.h`, `e2e.c`, `e2e.h`, `hdlc.c`, `hdlc.h`, `i2c.c`, `i2c.h`, `mce_icd.c`, `mce_icd.h`, `spi.c`, `spi.h`; generated: `bus_params.h`, `bus_faults.h` | 22 |
 | Flight software headers | `apps/fcs/include/fcs_act.h`, `fcs_ccdl.h`, `fcs_cond.h`, `fcs_cue.h`, `fcs_drivetrain.h`, `fcs_dt_types.h`, `fcs_elec.h`, `fcs_fault_log.h`, `fcs_fms.h`, `fcs_internal.h`, `fcs_lane.h`, `fcs_power.h`, `fcs_ser.h`, `fcs_types.h`, `fcs_util.h`; generated: `fcs_faults.h` and the 19 `fcs_*_params.h` | 33 |
 | Flight software | `apps/fcs/src/fcs_act.c`, `fcs_act_health.c`, `fcs_bit.c`, `fcs_ccdl.c`, `fcs_cond.c`, `fcs_control.c`, `fcs_cue.c`, `fcs_drivetrain.c`, `fcs_elec.c`, `fcs_engine.c`, `fcs_fms.c`, `fcs_guidance.c`, `fcs_health.c`, `fcs_io.c`, `fcs_lane.c`, `fcs_maint.c`, `fcs_modes.c`, `fcs_nav.c`, `fcs_power.c`, `fcs_p0_io.c`, `fcs_ser.c`, `fcs_util.c`, `fcs_vote.c` | 21 |
+| Backup control unit (a software item of its own) | `apps/backup/bcu.c`, `bcu.h`, `bcu_link.c`, `bcu_link.h`; generated `bcu_params.h` (from `params/bcu.ini`), `bcu_faults.h` (from `faults/bcu.ini`) |
 | Control-law implementations | `apps/fcs/lanes/claw_a.c`, `claw_b.c`, `claw_c.c` | 3 |
 
 The airborne software has no parameter data items in the strict sense of DO-178C 11.22: its
@@ -39,8 +40,8 @@ are listed so that a reviewer knows not to change them by hand.
 
 | Item | Path |
 |---|---|
-| Parameter database | `params/*.ini`: `kernel.ini`, `kernel_cbit.ini`, `kernel_faults.ini`, `port_host.ini`, `hal.ini`, `hal_bus.ini` and the 19 `fcs_*.ini` (`fcs_act`, `fcs_bit`, `fcs_ccdl`, `fcs_claw`, `fcs_core`, `fcs_cue`, `fcs_drivetrain`, `fcs_elec`, `fcs_engine`, `fcs_envelope`, `fcs_filter`, `fcs_fms`, `fcs_guid`, `fcs_health`, `fcs_lane`, `fcs_maint`, `fcs_modes`, `fcs_nav`, `fcs_power`, `fcs_util`, `fcs_vote`) for the airborne software; the 18 `sim_*.ini` for the simulator |
-| Fault catalogue database | `faults/kernel.ini`, `faults/hal_bus.ini`, `faults/fcs.ini` |
+| Parameter database | `params/*.ini`: `kernel.ini`, `kernel_cbit.ini`, `kernel_faults.ini`, `port_host.ini`, `hal.ini`, `hal_bus.ini` and the 19 `fcs_*.ini` (`fcs_act`, `fcs_bit`, `fcs_ccdl`, `fcs_claw`, `fcs_core`, `fcs_cue`, `fcs_drivetrain`, `fcs_elec`, `fcs_engine`, `fcs_envelope`, `fcs_filter`, `fcs_fms`, `fcs_guid`, `fcs_health`, `fcs_lane`, `fcs_maint`, `fcs_modes`, `fcs_nav`, `fcs_power`, `fcs_util`, `fcs_vote`) for the airborne software; the 18 `sim_*.ini` for the simulator; `bcu.ini` (backup control unit, generated into `apps/backup/bcu_params.h`) |
+| Fault catalogue database | `faults/kernel.ini`, `faults/hal_bus.ini`, `faults/fcs.ini`, `faults/bcu.ini` |
 | Generated from the parameter database | `kernel/include/azos/azos_limits.h`, `azos_cbit_params.h`, `azos_fault_params.h`, `ports/host/azos_port_host_params.h`, `hal/include/hal_params.h`, `hal/drivers/bus_params.h`, `apps/fcs/include/fcs_*_params.h`, `sim/*_params.h`, `sim/devices/dev_params.h`, `tests/unit/params_table.h`, the tables of `docs/design/parameters.md` |
 | Generated from the fault catalogue database | `kernel/include/azos/azos_faults.h`, `hal/drivers/bus_faults.h`, `apps/fcs/include/fcs_faults.h`, `groundstation/js/fault_catalogue.js`, `tests/unit/faults_table.h`, the tables of `docs/design/fault-catalogue.md` |
 | Generated from the source files | `groundstation/js/func_names.js` (CRC-16 and name of each function of the AZOS file table, for the fault records; `tools/gen_func_names.py`) |
@@ -55,8 +56,8 @@ are listed so that a reviewer knows not to change them by hand.
 | Documentation generator | `tools/gen_glossary.py` (data dictionary of `docs/design/glossary.md`) |
 | Continuous integration | `.github/workflows/ci.yml` |
 | Unit test framework | `tests/ut.c`, `tests/ut.h` |
-| Unit tests | `tests/unit/main.c`, `test_act.c`, `test_app.c`, `test_azos.c`, `test_azos_os.c`, `test_bit.c`, `test_buses.c`, `test_cigi.c` (with `cigi_golden.inc`, made by `tools/cigi_golden.py`), `test_cue.c`, `test_drivetrain.c`, `test_elec.c`, `test_fcs.c`, `test_fcs_faults.c`, `test_fms.c`, `test_gtiles.c`, `test_noise.c`, `test_pad.c`, `test_params.c`, `test_terrain.c`; generated tables `tests/unit/params_table.h`, `tests/unit/faults_table.h` |
-| Scenario tests | `tests/scenarios/test_scenarios.c`, `test_act_scenarios.c`, `test_bus_faults.c`, `test_cue_scenarios.c`, `test_drivetrain_scn.c`, `test_elec_scenarios.c`, `test_missions.c`, `test_noise_scn.c`; run-time estimates `case_times.txt` |
+| Unit tests | `tests/unit/main.c`, `test_act.c`, `test_app.c`, `test_azos.c`, `test_azos_os.c`, `test_bcu.c`, `test_bit.c`, `test_buses.c`, `test_cigi.c` (with `cigi_golden.inc`, made by `tools/cigi_golden.py`), `test_cue.c`, `test_drivetrain.c`, `test_elec.c`, `test_fcs.c`, `test_fcs_faults.c`, `test_fms.c`, `test_gtiles.c`, `test_noise.c`, `test_pad.c`, `test_params.c`, `test_terrain.c`; generated tables `tests/unit/params_table.h`, `tests/unit/faults_table.h` |
+| Scenario tests | `tests/scenarios/test_scenarios.c`, `test_act_scenarios.c`, `test_backup_scenarios.c`, `test_bus_faults.c`, `test_cue_scenarios.c`, `test_drivetrain_scn.c`, `test_elec_scenarios.c`, `test_missions.c`, `test_noise_scn.c`; run-time estimates `case_times.txt` |
 | Trace tool | `tools/trace.py` |
 | Scenario runner | `tools/run_scenarios.py` (parallel, one process per case) |
 | Doxygen configuration | `Doxyfile` |
