@@ -830,7 +830,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 131 headers: every `typedef struct`, 287 structures with 3520 fields. Unit and meaning come from the comment of each field.
+Generated from 131 headers: every `typedef struct`, 287 structures with 3529 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4893,6 +4893,15 @@ Generated from 131 headers: every `typedef struct`, 287 structures with 3520 fie
 | `collide_off` | `bool` |  | "ig collide off": contacts and the terrain check do nothing |
 | `ig_solid` | `bool` |  | The IG reports contacts and checks start spots (IG state) |
 | `ig_no_scenery` | `bool` |  | The IG's scenery did not load where the aircraft is (IG state) |
+| `obst_rev` | `uint32_t` |  | Revision of the obstacle set last sent in full |
+| `obst_next` | `uint32_t` |  | Next slot to send (0 .. IG_OBST_SLOTS - 1) |
+| `obst_burst` | `uint32_t` |  | Slots still to send at once (the set changed, an IG connected) |
+| `obst_gone` | `uint8_t[IG_OBST_SLOTS]` |  | Destroyed sends left of a slot no longer used |
+| `dest_on` | `bool` |  | The destination marker is sent |
+| `dest_n` | `double` | m from the origin | Where |
+| `dest_e` | `double` | m from the origin | Where |
+| `ig_obst_drawn` | `uint32_t` |  | Obstacles the IG draws (IG state) |
+| `ig_dest_drawn` | `bool` |  | The IG draws the destination marker (IG state) |
 | `coll_armed` | `bool` |  | The hull has been clear since the start: a contact counts |
 | `coll_clear_t` | `double` |  | Wall time since which the hull is clear (or the start) |
 | `coll_start` | `uint32_t` |  | world_t start_serial coll_clear_t belongs to |
@@ -5907,7 +5916,7 @@ Generated from 131 headers: every `typedef struct`, 287 structures with 3520 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 214 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3586 constants.
+Generated from 214 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3605 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8230,6 +8239,8 @@ Generated from 214 files: every `#define` at file level (include guards and macr
 | `CIGI_HOTR_LSN_SHIFT` | `4u` |  |  | Host Frame Number LSN, 4 bits, bit |
 | `CIGI_IG_MODE_OPERATE` | `1u` |  |  | IG Mode value Operate |
 | `CIGI_ENTITY_ACTIVE` | `1u` |  |  | Entity State value Active |
+| `CIGI_ENTITY_DESTROYED` | `2u` |  |  | Entity State value Destroyed: the IG removes the entity |
+| `CIGI_CLAMP_NON_CONFORMAL` | `1u` |  |  | Ground/Ocean Clamp value Non-Conformal: the IG puts the entity on its terrain, attitude as sent |
 | `CIGI_HOT_TYPE_HOT` | `1u` |  |  | HAT/HOT Request Type value HOT |
 | `CIGI_HOT_TYPE_EXTENDED` | `2u` |  |  | HAT/HOT Request Type value Extended |
 | `CIGI_HOT_COORD_GEODETIC` | `0u` |  |  | HAT/HOT Request Coordinate System value Geodetic |
@@ -9036,6 +9047,23 @@ Generated from 214 files: every `#define` at file level (include guards and macr
 | `IG_AIDS_FLAG_MASTER_CAUTION` | `64u` |  |  | Pilot aids, Data 2 bit 6: the cockpit's MASTER CAUTION lamp is lit |
 | `IG_ENG_SW_GIVEN` | `1u` |  |  | Engine components, Data 4 = the engine control switch position (HAL_ENG_SW_\*: 0 OFF, 1 IDLE, 2 FLY) + this; 0: not given (an older simulator) |
 | `IG_ENG_STATE_GIVEN` | `1u` |  |  | Engine components, Data 5 = the engine control state of the flight computers (fcs_eng_state_t: 0 OFF, 1 CRANK, 2 LIGHTOFF, 3 ACCEL, 4 IDLE, 5 FLY, 6 OEI, 7 RELIGHT, 8 SHUTDOWN, 9 MOTOR, 10 ABORT, 11 FAILED) + this; 0: not known (no flight computer telemetry, or an older simulator) |
+| `IG_OBST_ENTITY_BASE` | `1000u` |  |  | Entity ID of the first obstacle: obstacle k of the set (0 to HAL_OBST_MAX - 1) is entity IG_OBST_ENTITY_BASE + k |
+| `IG_OBST_TYPE_BASE` | `200u` |  |  | Entity Type of a block; cylinder, wall and roof follow (the type is this plus the shape, obs_shape_t) |
+| `IG_DEST_ENTITY_ID` | `1100u` |  |  | Entity ID of the mission destination marker |
+| `IG_DEST_TYPE` | `210u` |  |  | Entity Type of the mission destination marker |
+| `IG_COMP_OBST_SHAPE` | `20u` |  |  | Entity component of an obstacle entity (Instance ID = its Entity ID): its shape (State) and sizes (Data 1 = half length m, 2 = half width m, 3 = height m, floats; 4 = flags; 5 = obstacle number and channel group; 6 = radius of the simulator's Earth sphere m, float) |
+| `IG_OBST_FLAG_GROUNDED` | `1u` |  |  | Obstacle shape, Data 4 bit 0: the obstacle stands on the ground (the IG draws it down to its terrain) |
+| `IG_OBST_FLAG_HIDDEN` | `2u` |  |  | Obstacle shape, Data 4 bit 1: the obstacle is hidden from the flight computers (the IG draws it all the same) |
+| `IG_OBST_GROUP_SHIFT` | `16u` |  |  | Obstacle shape, Data 5: the channel group above the 16-bit obstacle number, bit |
+| `IG_OBST_GROUNDED_M` | `5.0` |  | m | An obstacle whose bottom is less than this above the simulator's ground under its centre stands on the ground |
+| `IG_COMP_SYS_OBST` | `9u` |  |  | System component: the obstacle set (Data 1 = revision, 2 = obstacles, 3 = obstacle number of the proximity alert, 4 = obstacle number hit, 5 = flags: bit 0 a destination is marked) |
+| `IG_SET_FLAG_DEST` | `1u` |  |  | Obstacle set, Data 5 bit 0: the destination marker entity is active |
+| `IG_OBST_SLOTS` | `33u` |  |  | Entity slots the obstacles take turns in: one per obstacle of the set (HAL_OBST_MAX, 32), and the destination marker |
+| `IG_FILL_STEADY` | `1u` |  |  | Obstacle slots sent in every frame when nothing changed (all 33 in 0.55 s: a late IG has them within a second), count |
+| `IG_OBST_GONE_SENDS` | `3u` |  |  | An obstacle slot no longer used is sent as destroyed this many times (each pass of the slots), then left alone |
+| `IG_EVT_DEST_DRAWN` | `16u` |  |  | IG state flags, bit 4: the IG draws the destination marker |
+| `IG_EVT_OBST_SHIFT` | `16u` |  |  | IG state flags, bits 16-23: obstacles the IG draws, bit |
+| `IG_EVT_OBST_MASK` | `255u` |  |  | IG state flags: mask of the obstacle count after the shift |
 
 #### `sim/mission_params.h`
 

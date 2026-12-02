@@ -404,6 +404,9 @@ static void forget_ig(ig_host_t *ig, world_t *w)
     w->ground_ig = false;
     ig->ig_solid = false;
     ig->ig_no_scenery = false;
+    ig->ig_obst_drawn = 0u;
+    ig->ig_dest_drawn = false;
+    ig->obst_burst = IG_OBST_SLOTS; /* a new IG has no obstacles */
     ig->coll_armed = false;
     ig->coll_clear_t = ig->now_s;
     ig->terrain_t = -1.0;
@@ -1224,6 +1227,146 @@ static void put_hot(ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
     }
 }
 
+/* ---- Obstacles and the mission destination -------------------------------------------------- */
+
+/** The planner's proximity alert as an obstacle number (0: none): its index + 1 names the obstacle
+    of the set last uploaded with the route. */
+static uint16_t prox_obstacle(const world_t *w)
+{
+    const sim_lane_t *L = &w->lane[world_fcs_lane(w)];
+    uint32_t k;
+    if (!L->tlm_ok || (L->run != (uint8_t)LP_RUNNING) || (L->tlm.fcs.fms.prox == 0u)) {
+        return 0u;
+    }
+    k = (uint32_t)L->tlm.fcs.fms.prox - 1u;
+    return (k < (uint32_t)w->obs.n_up) ? w->obs.up_id[k] : 0u;
+}
+
+/** The mission destination: the last waypoint of the uploaded route when it is a landing (false: none),
+    as the obstacle scenarios have it (sim/obstacles.c). */
+static bool destination(const world_t *w, double *n, double *e)
+{
+    const sim_route_t *r = &w->mis.loc;
+    if (!w->mis.uploaded || (r->n == 0u) || (r->n > (uint8_t)HAL_ROUTE_MAX) || (r->wpt[r->n - 1u].type != (uint8_t)HAL_WPT_LAND)) {
+        return false;
+    }
+    *n = r->wpt[r->n - 1u].n;
+    *e = r->wpt[r->n - 1u].e;
+    return true;
+}
+
+static void put_entity_gone(cigi_writer_t *wr, uint32_t id)
+{
+    cigi_entity_ctrl_t e;
+    memset(&e, 0, sizeof(e));
+    e.entity_id = (uint16_t)id;
+    e.state = CIGI_ENTITY_DESTROYED;
+    e.alpha = IG_ALPHA_OPAQUE;
+    (void)cigi_put_entity_ctrl(wr, &e);
+}
+
+/** Obstacle k of the set: its entity (the centre of its bottom, its heading from true north) and its
+    shape component. */
+static void put_obstacle(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr, uint32_t k)
+{
+    const sim_obst_t *o = &w->obs.o[k];
+    cigi_entity_ctrl_t e;
+    cigi_component_ctrl_t c;
+    double ground = world_ground(w, o->n, o->e);
+    memset(&e, 0, sizeof(e));
+    e.entity_id = (uint16_t)(IG_OBST_ENTITY_BASE + k);
+    e.state = CIGI_ENTITY_ACTIVE;
+    e.alpha = IG_ALPHA_OPAQUE;
+    e.entity_type = (uint16_t)(IG_OBST_TYPE_BASE + o->shape);
+    e.yaw = (float)wrap360(o->hdg + ig_geo_grid_convergence(&ig->origin, o->n, o->e));
+    ig_geo_to_geo(&ig->origin, o->n, o->e, &e.lat, &e.lon);
+    e.alt = ig->origin.elev + o->bottom;
+    (void)cigi_put_entity_ctrl(wr, &e);
+    c = component(CIGI_CLASS_ENTITY, IG_OBST_ENTITY_BASE + k, IG_COMP_OBST_SHAPE, o->shape);
+    c.data[IG_WORD_A] = cigi_word_from_float((float)o->half_len);
+    c.data[IG_WORD_B] = cigi_word_from_float((float)o->half_wid);
+    c.data[IG_WORD_C] = cigi_word_from_float((float)(o->top - o->bottom));
+    c.data[IG_WORD_D] = ((o->bottom - ground < IG_OBST_GROUNDED_M) ? IG_OBST_FLAG_GROUNDED : 0u) | (o->hidden ? IG_OBST_FLAG_HIDDEN : 0u);
+    c.data[IG_WORD_E] = (uint32_t)o->id | ((uint32_t)o->group << IG_OBST_GROUP_SHIFT);
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
+/** The destination marker's entity: on the IG's terrain (Ground/Ocean Clamp). */
+static void put_destination(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr, double n, double e)
+{
+    cigi_entity_ctrl_t d;
+    memset(&d, 0, sizeof(d));
+    d.entity_id = IG_DEST_ENTITY_ID;
+    d.state = CIGI_ENTITY_ACTIVE;
+    d.clamp = CIGI_CLAMP_NON_CONFORMAL;
+    d.alpha = IG_ALPHA_OPAQUE;
+    d.entity_type = IG_DEST_TYPE;
+    ig_geo_to_geo(&ig->origin, n, e, &d.lat, &d.lon);
+    d.alt = ig->origin.elev + world_ground(w, n, e);
+    (void)cigi_put_entity_ctrl(wr, &d);
+}
+
+/** One slot: an obstacle (0 .. HAL_OBST_MAX - 1) or the destination (HAL_OBST_MAX); a slot no longer
+    used is destroyed IG_OBST_GONE_SENDS times, then left alone. */
+static void put_slot(ig_host_t *ig, const world_t *w, cigi_writer_t *wr, uint32_t k)
+{
+    double n, e;
+    bool used = (k < (uint32_t)HAL_OBST_MAX) ? (k < (uint32_t)w->obs.n) : destination(w, &n, &e);
+    uint32_t id = (k < (uint32_t)HAL_OBST_MAX) ? IG_OBST_ENTITY_BASE + k : IG_DEST_ENTITY_ID;
+    if (used) {
+        if (k < (uint32_t)HAL_OBST_MAX) {
+            put_obstacle(ig, w, wr, k);
+        } else {
+            put_destination(ig, w, wr, n, e);
+        }
+        ig->obst_gone[k] = (uint8_t)IG_OBST_GONE_SENDS;
+    } else if (ig->obst_gone[k] > 0u) {
+        put_entity_gone(wr, id);
+        ig->obst_gone[k]--;
+    }
+}
+
+/** The obstacles and the destination marker: one slot in every frame in turn, every slot at once
+    after a change of the set or for a new IG, as the frame has room (never pushing another packet
+    out). */
+static void fill_obstacles(ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
+{
+    uint32_t todo;
+    double n = 0.0, e = 0.0;
+    bool dest = destination(w, &n, &e);
+    if ((w->obs.rev != ig->obst_rev) || (dest != ig->dest_on) || (dest && ((n != ig->dest_n) || (e != ig->dest_e)))) {
+        ig->obst_rev = w->obs.rev;
+        ig->dest_on = dest;
+        ig->dest_n = n;
+        ig->dest_e = e;
+        ig->obst_burst = IG_OBST_SLOTS;
+    }
+    todo = (ig->obst_burst > 0u) ? ig->obst_burst : IG_FILL_STEADY;
+    while ((todo > 0u) && fits(wr, CIGI_SIZE_ENTITY_CTRL + CIGI_SIZE_COMPONENT_CTRL)) {
+        uint32_t k = ig->obst_next;
+        ig->obst_next = (k + 1u) % IG_OBST_SLOTS;
+        put_slot(ig, w, wr, k);
+        todo--;
+        if (ig->obst_burst > 0u) {
+            ig->obst_burst--;
+        }
+    }
+}
+
+/** The obstacle set: its revision and count, the obstacle of the proximity alert and the one hit,
+    whether the destination is marked (10 Hz). */
+static void put_obstacle_set(const world_t *w, cigi_writer_t *wr)
+{
+    cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_OBST, 1u);
+    double n, e;
+    c.data[IG_WORD_A] = w->obs.rev;
+    c.data[IG_WORD_B] = w->obs.n;
+    c.data[IG_WORD_C] = prox_obstacle(w);
+    c.data[IG_WORD_D] = w->obs.collided ? w->obs.hit_id : 0u;
+    c.data[IG_WORD_E] = destination(w, &n, &e) ? IG_SET_FLAG_DEST : 0u;
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
 size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_t *buf, size_t cap)
 {
     cigi_writer_t wr;
@@ -1287,8 +1430,12 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
     if (w->heli.crashed && ((f % IG_COMPONENT_EVERY) == IG_SCENE_PHASE)) {
         put_crash_text(w, &wr);
     }
+    if ((f % IG_COMPONENT_EVERY) == IG_SCENE_PHASE) {
+        put_obstacle_set(w, &wr);
+    }
     ig->frame_overflow = wr.overflow;
-    fill_hull(ig, &wr); /* in the room left: never an overflow */
+    fill_hull(ig, &wr);      /* in the room left: never an overflow */
+    fill_obstacles(ig, w, &wr);
     ig->tx_time[f % IG_TX_HISTORY] = now_s;
     ig->host_frame = f + 1u;
     return wr.len;
@@ -1707,6 +1854,8 @@ static void on_event(ig_host_t *ig, world_t *w, const cigi_event_t *e)
     ig->ig_menu_avail = (f & IG_EVT_MENU_AVAIL) != 0u;
     ig->ig_solid = (f & IG_EVT_SOLID) != 0u;
     ig->ig_no_scenery = (f & IG_EVT_NO_SCENERY) != 0u;
+    ig->ig_obst_drawn = (f >> IG_EVT_OBST_SHIFT) & IG_EVT_OBST_MASK;
+    ig->ig_dest_drawn = (f & IG_EVT_DEST_DRAWN) != 0u;
     view = (int)((f >> IG_EVT_VIEW_SHIFT) & IG_EVT_VIEW_MASK);
     if (view == (int)ig->view) {
         ig->view_wait = 0u; /* the IG shows the host's view */
@@ -2184,6 +2333,7 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              "\"origin\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f},"
              "\"ground\":{\"source\":\"%s\",\"corr\":%.2f,\"target\":%.2f,\"answers\":%u},"
              "\"menu\":{\"avail\":%s,\"open\":%s},\"sound\":%s,\"volume\":%.2f,\"ig_view\":\"%s\",\"no_scenery\":%s,"
+             "\"drawn\":{\"obstacles\":%u,\"dest\":%s},"
              "\"solid\":{\"ig\":%s,\"collide\":%s,\"armed\":%s,\"segments\":%u,\"contacts\":%u,\"crashes\":%u,"
              "\"spot\":{\"check\":%s,\"pending\":%s,\"result\":\"%s\",\"moved\":%.1f}}}",
              ig->enabled ? "true" : "false", ig->enabled ? ig->addr_text : "", (unsigned)ig->local_port,
@@ -2199,7 +2349,9 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              (unsigned)ig->ground_answers, ig_host_menu_available(ig) ? "true" : "false",
              (ig->connected && ig->ig_menu_open) ? "true" : "false", ig_host_plays_aural(ig) ? "true" : "false",
              ig->ig_volume, (ig->ig_view >= 0) ? ig_host_view_name((ig_view_mode_t)ig->ig_view) : "",
-             (ig->connected && ig->ig_no_scenery) ? "true" : "false", (ig->connected && ig->ig_solid) ? "true" : "false", ig->collide_off ? "false" : "true",
+             (ig->connected && ig->ig_no_scenery) ? "true" : "false", ig->connected ? (unsigned)ig->ig_obst_drawn : 0u,
+             (ig->connected && ig->ig_dest_drawn) ? "true" : "false",
+             (ig->connected && ig->ig_solid) ? "true" : "false", ig->collide_off ? "false" : "true",
              ig->coll_armed ? "true" : "false", (unsigned)ig->hull_n, (unsigned)ig->contacts, (unsigned)ig->scenery_crashes,
              ig->spot_off ? "false" : "true", ig->spot_pending ? "true" : "false",
              k_spot_results[(ig->spot_result < (uint8_t)IG_SPOT_RESULTS) ? ig->spot_result : 0u], ig->spot_dist);

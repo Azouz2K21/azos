@@ -57,6 +57,21 @@ struct FAzosHostState
 	// the pilot aids: engaged autopilot modes and what the simulator's menu rows can do
 	bool bHaveAids = false;
 	AzosScene::FPilotAids Aids {};
+	// the simulator's obstacles (index = slot: entity ObstacleEntityBase + slot), the obstacle set and
+	// the mission destination (docs/icd/cigi-ig.md, "Obstacles")
+	struct FObstacleSlot
+	{
+		bool bActive = false;
+		bool bHaveShape = false;
+		AzosCigi::FEntity Entity {};
+		AzosScene::FObstacleShape Shape {};
+	};
+	FObstacleSlot Obstacles[AzosScene::MaxObstacles];
+	bool bHaveObstSet = false;
+	double ObstSetTime = 0.0;
+	AzosScene::FObstacleSet ObstSet {};
+	bool bHaveDest = false;
+	AzosCigi::FEntity Dest {};
 	// the hull of the ownship: collision detection segments (index = Segment ID; body axes, z up)
 	AzosScene::FHullSegment Hull[AzosScene::MaxHullSegments] = {};
 	int32 HullCount = 0; // highest Segment ID received + 1

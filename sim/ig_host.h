@@ -248,6 +248,15 @@ typedef struct {
     bool collide_off;                   /**< "ig collide off": contacts and the terrain check do nothing. */
     bool ig_solid;                      /**< The IG reports contacts and checks start spots (IG state). */
     bool ig_no_scenery;                 /**< The IG's scenery did not load where the aircraft is (IG state). */
+    /* obstacles and the mission destination (docs/icd/cigi-ig.md, "Obstacles") */
+    uint32_t obst_rev;                  /**< Revision of the obstacle set last sent in full. */
+    uint32_t obst_next;                 /**< Next slot to send (0 .. IG_OBST_SLOTS - 1). */
+    uint32_t obst_burst;                /**< Slots still to send at once (the set changed, an IG connected). */
+    uint8_t obst_gone[IG_OBST_SLOTS];   /**< Destroyed sends left of a slot no longer used. */
+    bool dest_on;                       /**< The destination marker is sent. */
+    double dest_n, dest_e;              /**< Where, m from the origin. */
+    uint32_t ig_obst_drawn;             /**< Obstacles the IG draws (IG state). */
+    bool ig_dest_drawn;                 /**< The IG draws the destination marker (IG state). */
     bool coll_armed;                    /**< The hull has been clear since the start: a contact counts. */
     double coll_clear_t;                /**< Wall time since which the hull is clear (or the start). */
     uint32_t coll_start;                /**< world_t start_serial coll_clear_t belongs to. */
