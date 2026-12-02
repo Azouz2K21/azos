@@ -30,6 +30,7 @@ bool UAzosCockpitDisplays::IsPageTitle(const FString& Title, const FString& Page
 namespace
 {
 	constexpr double RetryS = 5.0;           // a missing or foreign page is asked for again this often
+	constexpr double MaxStepS = 0.25;        // the most one frame advances the pages' clock
 	constexpr float CheckTimeoutS = 4.0f;    // the page check (HTTP) gives up after this
 	constexpr double LoadTimeoutS = 15.0;    // a page still loading after this counts as missing
 	constexpr double TitleWaitS = 3.0;       // a loaded page has this long to show the AZOS title
@@ -258,8 +259,13 @@ void UAzosCockpitDisplays::SetPaused(FPage& S, bool bPaused)
 	}
 }
 
-void UAzosCockpitDisplays::Update(double Now, const FString& HostIp, int32 Port, bool bHostUp, bool bVisible)
+void UAzosCockpitDisplays::Update(double WallNow, const FString& HostIp, int32 Port, bool bHostUp, bool bVisible)
 {
+	// the pages' clock: wall time, but a frame that hangs (shader compiles, the browser starting up)
+	// counts at most MaxStepS, so a slow start is not taken for a page that never loads
+	Clock += LastUpdate > 0.0 ? FMath::Clamp(WallNow - LastUpdate, 0.0, MaxStepS) : 0.0;
+	LastUpdate = WallNow;
+	const double Now = Clock;
 	const bool bHost = Settings.bEnabled && bHostUp && !HostIp.IsEmpty();
 	if (bHost && Port <= 0)
 	{

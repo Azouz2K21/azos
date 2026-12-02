@@ -528,11 +528,11 @@ simulator's web server at the CIGI host's address, on the port the simulator giv
 it is the AZOS display page (title `AZOS display`), so another web server on that port (a WSL
 port forward, say) leaves the screens dark. Without the simulator the screens stay dark and the IG
 asks again every 5 s; they are redrawn only while
-the camera is near the cockpit, and `-AzosDisplays=0` turns them off. The cockpit view rests 10 deg
-nose down, so the displays are in view (the lower CAS screen too at `ig fov 105`; the host's
-default 90 deg shows a little less). The ground station's cockpit camera rests straight ahead and
-12 deg down with a 64 deg vertical field of view; its P key (D-pad left) glances at the panel, 15 deg
-left and 24 deg down.
+the camera is near the cockpit, and `-AzosDisplays=0` turns them off. The IG's cockpit view is
+the ground station's: it rests straight ahead and 12 deg down with a 64 deg vertical field of view
+(96 deg horizontal at 16:9), and P, the controller's D-pad left or `ig glance` glance at the panel,
+15 deg left and 24 deg down, with all five displays in view, and back. The simulator sends the
+look over CIGI, and `tools/check_rules.py --check` keeps it equal to the ground station's.
 
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # Cesium for Unreal, compile, materials
@@ -542,7 +542,8 @@ powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: stand
 ```
 
 In the IG: 1 cockpit, 2 chase, 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse
-to look, wheel to zoom, WASD/QE to fly the free camera, M sound, H status text. The ground
+to look, wheel to zoom, P glance at the panel (cockpit), C back to the resting look, WASD/QE to fly
+the free camera, M sound, H status text. The ground
 station shows the link on its top bar and an IG card with view buttons on the WEATHER / SIM
 tab; `ig view`, `ig light`, `ig search`, `ig origin`, `ig date` and `hot` control it from the
 simulator's command line. The IG's origin follows `geo origin`; `ig origin` overrides it until

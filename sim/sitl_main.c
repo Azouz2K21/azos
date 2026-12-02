@@ -1251,6 +1251,7 @@ int main(int argc, char **argv)
             next_status += 1.0 / ST_STATUS_HZ;
             if (next_status < t) next_status = t + 1.0 / ST_STATUS_HZ;
         }
+        g_ig.glance_pad = pad_sim_glance_count(); /* D-pad left: the IG's cockpit view glances too */
         ig_host_poll(&g_ig, &W, t, g_paused, g_speed);
         fflush(stdout);
         server_poll(1, &cb);

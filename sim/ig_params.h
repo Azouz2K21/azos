@@ -560,6 +560,14 @@
 #define IG_COMP_VIEW_MODE 1u
 
 /**
+ * View component: the cockpit view's glance at the panel (Component Data 1 = the glance presses,
+ * 2-6 = the glance look).
+ *
+ * Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: assumed.
+ */
+#define IG_COMP_VIEW_GLANCE 2u
+
+/**
  * Component Data 1.
  *
  * index into the data array. Source: icd: Identifiers (docs/icd/cigi-ig.md). Status: imported.
@@ -841,11 +849,70 @@
 #define IG_EYE_Z_M (-0.18)
 
 /**
- * Horizontal field of view, deg.
+ * Horizontal field of view: the cockpit view's resting look, deg.
  *
- * Source: assumed. Status: assumed.
+ * the ground station's CAMERA.FOV.COCKPIT, 64 deg vertical, at 16:9 (2 atan(16/9 tan 32 deg));
+ * tools/check_rules.py --check compares them. Source: design: docs/design/heli-model.md (Eye point
+ * and glass). Status: assumed.
  */
-#define IG_FOV_DEFAULT_DEG 90.0
+#define IG_FOV_DEFAULT_DEG 96.01
+
+/**
+ * Cockpit view's resting look: yaw right of the nose (View Control), deg.
+ *
+ * -CAMERA.COCKPIT.BASE_YAW (the ground station counts yaw to the left). Valid range -180.0 .. 180.0
+ * deg. Source: design: docs/design/heli-model.md (Eye point and glass). Status: assumed.
+ */
+#define IG_VIEW_YAW_DEG 0.0
+
+/**
+ * Cockpit view's resting look: pitch above the aircraft's nose (View Control), deg.
+ *
+ * CAMERA.COCKPIT.BASE_PITCH: straight ahead, the horizon in the upper third, the PFD and the engine
+ * display whole. Valid range -90.0 .. 90.0 deg. Source: design: docs/design/heli-model.md (Eye
+ * point and glass). Status: assumed.
+ */
+#define IG_VIEW_PITCH_DEG (-12.0)
+
+/**
+ * Glance at the panel: yaw right of the nose (15 deg left, toward the panel centre), deg.
+ *
+ * -CAMERA.COCKPIT.GLANCE.YAW. Valid range -180.0 .. 180.0 deg. Source: design:
+ * docs/design/heli-model.md (Eye point and glass). Status: assumed.
+ */
+#define IG_GLANCE_YAW_DEG (-15.0)
+
+/**
+ * Glance at the panel: pitch above the nose (all five displays in view), deg.
+ *
+ * CAMERA.COCKPIT.GLANCE.PITCH. Valid range -90.0 .. 90.0 deg. Source: design:
+ * docs/design/heli-model.md (Eye point and glass). Status: assumed.
+ */
+#define IG_GLANCE_PITCH_DEG (-24.0)
+
+/**
+ * Glance at the panel: horizontal field of view, deg.
+ *
+ * CAMERA.COCKPIT.GLANCE.FOV, 64 deg vertical, at 16:9. Valid range 1.0 .. 170.0 deg. Source:
+ * design: docs/design/heli-model.md (Eye point and glass). Status: assumed.
+ */
+#define IG_GLANCE_FOV_DEG 96.01
+
+/**
+ * Glance at the panel: eased in and out over this time (smoothstep), s.
+ *
+ * CAMERA.COCKPIT.GLANCE.TIME_S. Valid range 0.0 .. 10.0 s. Source: design:
+ * docs/design/heli-model.md (Eye point and glass). Status: assumed.
+ */
+#define IG_GLANCE_TIME_S 0.6
+
+/**
+ * Glance key (the IG's P) held this long or longer: the glance ends on release, s.
+ *
+ * CAMERA.COCKPIT.GLANCE.HOLD_S. Valid range 0.0 .. 10.0 s. Source: design:
+ * docs/design/heli-model.md (Eye point and glass). Status: assumed.
+ */
+#define IG_GLANCE_HOLD_S 0.35
 
 /**
  * (Views), deg.

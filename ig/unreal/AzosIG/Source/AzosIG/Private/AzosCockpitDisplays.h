@@ -63,7 +63,7 @@ public:
 	 * server (0: not known yet); bHostUp: its frames are arriving; bVisible: the camera is near the
 	 * cockpit (screens are redrawn).
 	 */
-	void Update(double Now, const FString& HostIp, int32 Port, bool bHostUp, bool bVisible);
+	void Update(double WallNow, const FString& HostIp, int32 Port, bool bHostUp, bool bVisible);
 	/** Close the browsers (end of play). */
 	void Shutdown();
 
@@ -133,6 +133,8 @@ private:
 	TArray<TObjectPtr<UTextureRenderTarget2D>> Targets;
 	UPROPERTY()
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
+	double LastUpdate = 0.0;     // wall time of the last Update
+	double Clock = 0.0;          // the pages' clock (s): wall time with hung frames cut short
 	double LastDraw = 0.0;
 	double NoPortSince = -1.0;   // the host is up but has given no web server port since then
 	bool bWarnedNoPort = false;

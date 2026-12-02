@@ -286,6 +286,16 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 			S.TowerLon = AzosCigi::DoubleFromWords(C.Data[2], C.Data[3]);
 			S.TowerMslM = AzosCigi::FloatFromWord(C.Data[4]);
 		}
+		else if (C.Class == ClassView && C.Id == CompViewGlance)
+		{
+			S.bHaveGlance = C.State != 0;
+			S.GlanceCount = C.Data[0];
+			S.GlanceYawDeg = AzosCigi::FloatFromWord(C.Data[1]);
+			S.GlancePitchDeg = AzosCigi::FloatFromWord(C.Data[2]);
+			S.GlanceFovDeg = AzosCigi::FloatFromWord(C.Data[3]);
+			S.GlanceTimeS = AzosCigi::FloatFromWord(C.Data[4]);
+			S.GlanceHoldS = AzosCigi::FloatFromWord(C.Data[5]);
+		}
 		break;
 	}
 	case AzosCigi::IdCelestial:

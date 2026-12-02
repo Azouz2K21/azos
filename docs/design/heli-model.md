@@ -149,8 +149,10 @@ cockpit camera rests straight ahead and 12 deg down with a 64 deg vertical field
 of the view, the PFD and the engine display whole, the rest of the panel in part. P (or D-pad
 left) eases to a glance at the panel, 15 deg left and 24 deg down at the same field of view
 (`CAMERA.COCKPIT.GLANCE`), with all five displays in view, and back.
-The simulator sends the same point to the image generator (`IG_EYE_*` in `sim/ig_params.h`, CIGI
-View Control); `tools/check_rules.py --check` fails when the two differ.
+The simulator sends the same point, the resting look and the glance to the image generator
+(`IG_EYE_*`, `IG_VIEW_*`, `IG_FOV_DEFAULT_DEG`, `IG_GLANCE_*` in `sim/ig_params.h`, CIGI View
+Control and Glance component, `docs/icd/cigi-ig.md`); `tools/check_rules.py --check` fails when
+they differ.
 
 The windscreen, roof, chin and door windows have an outer face (`cabin_glass`, `door_*_glass`,
 4 mm outside the skin) and an inner face 8 mm inside it (`*_glass_inner`, facing the cabin),

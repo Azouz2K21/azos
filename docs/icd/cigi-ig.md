@@ -38,7 +38,7 @@ the ownship between host frames from Rate Control. Slow packets are spread over 
 | IG Control, Entity Control, Rate Control (ownship), 17 Articulated Part Control, 2 Rate Control (rotor hubs) | every frame |
 | Component Control (lights, engines, rotor, system origin, system state, view mode) | `f % 6 == 1` (10 Hz) |
 | Celestial Sphere, Atmosphere, 2 Weather Control | `f % 60 == 2` (1 Hz), and at once after connect |
-| View Definition, View Control | `f % 60 == 3` (1 Hz), and at once after `ig view`, `ig fov` or connect |
+| View Definition, View Control, Component Control (view glance) | `f % 60 == 3` (1 Hz), and at once after `ig view`, `ig fov`, a glance press or connect |
 | HAT/HOT Request (ownship, then open point queries) | `f % 6 == 4` (10 Hz) |
 | Component Control (system web server) | `f % 60 == 5` (1 Hz) |
 
@@ -159,6 +159,7 @@ first (the bit pattern split in two).
 | 13 System | 0 | 2 Simulation state | 0 running, 1 paused, 2 crashed | 1: simulation speed (float) |
 | 13 System | 0 | 3 Web server (1 Hz, `f % 60 == 5`) | 1 | 1: the simulator's HTTP port (unsigned integer, its `--port`) |
 | 1 View | 0 | 1 View mode | 0 cockpit, 1 chase, 2 orbit, 3 tower, 4 free | 1-2: tower eye latitude (double), 3-4: longitude (double), 5: tower eye height m MSL (float) |
+| 1 View | 0 | 2 Glance (with View Definition, 1 Hz, and at once on a press) | 1 | 1: glance presses (unsigned integer), 2: glance yaw deg right of the nose, 3: pitch deg, 4: horizontal FOV deg, 5: ease time s, 6: key hold time s (floats) |
 
 The web server component tells the IG where the cockpit display pages are
 (`http://<CIGI host address>:<port>/display.html?d=...`, `docs/icd/ground-station-protocol.md`
@@ -199,16 +200,24 @@ Atmosphere Control.
 ### View Definition (21, 32 bytes) and View Control (16, 32 bytes), 1 Hz and on change
 
 View 0, group 0. View Definition: near 0.05 m, far 300 km, left = -FOV/2, right = +FOV/2 (FOV
-90 deg by default, `ig fov` 20..150); top and bottom are left to the IG (from its window's
+96.01 deg by default, `ig fov` 20..150); top and bottom are left to the IG (from its window's
 aspect ratio). View Control: Entity 0, eye at x 1.42 m, y 0.38 m, z -0.18 m (right-hand seat,
 the pilot's design eye, the ground station's `AIRCRAFT.EYE`, so the eye sits in the glTF model's
-cockpit; `tools/check_rules.py --check` keeps the two equal) and zero
-angles; the IG uses it in cockpit view, adds a resting pitch of 10 deg nose down (the displays are
-31 deg below a level look) and the user's head look, and places the other views itself from the
-View Mode component. The horizontal FOV is the host's: 90 deg is about 59 deg vertical at 16:9
-(`ig fov 105` about 72 deg). The ground station's cockpit camera rests straight ahead and 12 deg
-down with 64 deg vertical (`CAMERA.COCKPIT.BASE_PITCH`, `CAMERA.FOV.COCKPIT`); its glance at the
-panel (P, D-pad left) turns 15 deg left and 24 deg down (`CAMERA.COCKPIT.GLANCE`).
+cockpit), yaw 0, pitch -12 deg, roll 0: the cockpit view's resting look. The IG uses it in
+cockpit view, adds the user's head look, and places the other views itself from the View Mode
+component.
+
+The cockpit view is the ground station's: it rests straight ahead and 12 deg down
+(`CAMERA.COCKPIT.BASE_YAW`, `BASE_PITCH`) with 64 deg vertical (`CAMERA.FOV.COCKPIT`), which is
+the default 96.01 deg horizontal at 16:9 (the IG's FOV is horizontal). The Glance component
+carries the glance at the panel, 15 deg left (yaw -15) and 24 deg down at the same field of view,
+eased in and out over 0.6 s (`CAMERA.COCKPIT.GLANCE`), and counts the presses that ask for it:
+the controller's D-pad left (the same count as the `glance` field of the ground station's
+`controller` message) and `ig glance`. The IG turns its cockpit view to the panel, or back, each
+time the count changes; it also has its own P key, which works as the ground station's (a tap
+toggles; held 0.35 s or longer, the glance ends on release). `tools/check_rules.py --check`
+compares all of these (`IG_EYE_*`, `IG_VIEW_*`, `IG_FOV_DEFAULT_DEG`, `IG_GLANCE_*` in
+`sim/ig_params.h`) with `groundstation/js/visual_config.js`.
 
 ### HAT/HOT Request (24, 32 bytes), 10 Hz
 
@@ -253,6 +262,7 @@ ig connect <host:port> [local port]   open the link (also --ig HOST:PORT at star
 ig off | ig status
 ig view cockpit|chase|orbit|tower|free
 ig fov <deg>
+ig glance            the IG's cockpit view: glance at the panel, or back
 ig light nav|strobe|landing|search on|off|auto
 ig search <pan deg> <tilt deg>
 ig origin <lat> <lon> <elev m MSL>     override, until the geo origin changes again
@@ -268,7 +278,7 @@ The status message to the ground station carries an `ig` object:
 ```json
 "ig":{"enabled":true,"addr":"127.0.0.1:47100","local_port":53211,"connected":true,"fps":60.0,
       "ig_frame":1234,"host_frame":1240,"latency_ms":2.1,"tx":1240,"rx":1234,"errors":0,
-      "view":"chase","fov":90,
+      "view":"chase","fov":96,
       "hot":{"valid":true,"msl":12.99,"local":15.99,"agl":14.15,"age":0.05},
       "origin":{"lat":52.3105000,"lon":4.7683000,"elev":-3.00}}
 ```

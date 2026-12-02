@@ -91,9 +91,10 @@ namespace
 	constexpr double HostSilentS = 1.0;
 	constexpr float FrameRateSmoothing = 0.05f;
 	constexpr float MouseLookDegPerCount = 0.15f;
-	// The cockpit view rests nose down: the displays are 31 deg below a level look from the design eye
-	// (docs/design/heli-model.md, Eye point and glass; the ground station's CAMERA.COCKPIT.BASE_PITCH)
-	constexpr float CockpitRestPitchDeg = -10.0f;
+	// The cockpit view's resting look and its glance at the panel come from the host (View Control
+	// angles, View component Glance: sim/ig_params.h IG_VIEW_*, IG_GLANCE_*, the ground station's
+	// CAMERA.COCKPIT; tools/check_rules.py --check keeps them equal)
+	constexpr float SmallestGlanceTimeS = 0.001f;
 	constexpr float OrbitDegPerCount = 0.3f;
 	constexpr double OrbitAutoDegS = 6.0;
 	constexpr double OrbitIdleS = 3.0;
@@ -1147,6 +1148,42 @@ void AAzosIGDirector::HandleInput(float Dt)
 	{
 		HeadYaw = HeadPitch = 0.0f;
 		CockpitZoom = 1.0f;
+		SetGlance(false, TEXT("C key"));
+	}
+	// P: glance at the panel and back (cockpit view); a press held the host's hold time or longer
+	// that started the glance ends it on release (as the ground station's P key)
+	const double KeyNow = FPlatformTime::Seconds();
+	if (PC->WasInputKeyJustPressed(EKeys::P) && View == EView::Cockpit && Host.bHaveGlance)
+	{
+		GlanceKeyAt = KeyNow;
+		SetGlance(!bGlance, TEXT("P key"));
+		bGlanceKeyOn = bGlance;
+	}
+	else if (PC->WasInputKeyJustReleased(EKeys::P) && GlanceKeyAt >= 0.0)
+	{
+		if (bGlanceKeyOn && KeyNow - GlanceKeyAt >= Host.GlanceHoldS)
+		{
+			SetGlance(false, TEXT("P key released"));
+		}
+		GlanceKeyAt = -1.0;
+	}
+	// the simulator's glance presses (controller D-pad left, "ig glance"): each one turns the view;
+	// a silent or new simulator's count starts afresh (it is not a press), from the resting look
+	const FString HostText = Link.GetHostText();
+	if (!Link.HasHost() || KeyNow - Link.GetLastMessageTime() > HostSilentS || HostText != GlanceHost)
+	{
+		GlanceHost = HostText;
+		Host.bHaveGlance = false;
+		SeenGlanceCount = -1;
+		SetGlance(false, TEXT("no simulator"));
+	}
+	if (Host.bHaveGlance)
+	{
+		if (SeenGlanceCount >= 0 && static_cast<int64>(Host.GlanceCount) != SeenGlanceCount && View == EView::Cockpit)
+		{
+			SetGlance(!bGlance, TEXT("simulator"));
+		}
+		SeenGlanceCount = static_cast<int64>(Host.GlanceCount);
 	}
 	if (PC->WasInputKeyJustPressed(EKeys::M) && Ownship != nullptr)
 	{
@@ -1279,8 +1316,23 @@ void AAzosIGDirector::UpdateScreenshots(double Now)
 	NextShot = Now + FMath::Max(ShotEveryS, ShotMinEveryS);
 }
 
+void AAzosIGDirector::SetGlance(bool bOn, const TCHAR* Why)
+{
+	if (bOn != bGlance)
+	{
+		bGlance = bOn;
+		UE_LOG(LogAzosIG, Display, TEXT("Cockpit view: %s (%s)"), bOn ? TEXT("glance at the panel") : TEXT("back to the resting look"), Why);
+	}
+}
+
 void AAzosIGDirector::UpdateCamera(float Dt)
 {
+	if (View != EView::Cockpit)
+	{
+		bGlance = false;
+		GlanceK = 0.0f;
+		GlanceKeyAt = -1.0;
+	}
 	if (CameraPawn == nullptr)
 	{
 		CameraPawn = Cast<AAzosCameraPawn>(GetWorld()->GetFirstPlayerController() != nullptr ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr);
@@ -1308,13 +1360,40 @@ void AAzosIGDirector::UpdateCamera(float Dt)
 	{
 	case EView::Cockpit:
 	{
+		// the resting look: the host's View Control angles and horizontal FOV; then the head look
+		const float RestYaw = Host.bHaveViewCtrl ? Host.ViewCtrl.Yaw : 0.0f;
+		const float RestPitch = Host.bHaveViewCtrl ? Host.ViewCtrl.Pitch : 0.0f;
+		const float HostFov = Host.bHaveViewDef ? (Host.ViewDef.Right - Host.ViewDef.Left) : 90.0f;
+		if (MouseX != 0.0f || MouseY != 0.0f || Wheel != 0.0f)
+		{
+			// looking around or zooming during a glance: the head takes the view where it is
+			if (GlanceK > 0.0f && HostFov > 0.0f)
+			{
+				HeadYaw = LookYaw - RestYaw;
+				HeadPitch = LookPitch - RestPitch;
+				CockpitZoom = LookFov / HostFov;
+			}
+			if (bGlance)
+			{
+				SetGlance(false, TEXT("mouse"));
+			}
+			GlanceK = 0.0f;
+		}
 		HeadYaw = FMath::Clamp(HeadYaw + MouseX * MouseLookDegPerCount, -160.0f, 160.0f);
 		HeadPitch = FMath::Clamp(HeadPitch + MouseY * MouseLookDegPerCount, -80.0f, 60.0f);
 		CockpitZoom = FMath::Clamp(CockpitZoom * FMath::Pow(0.9f, Wheel), 0.2f, 1.5f);
+		// the glance eases (smoothstep over the host's time) from the head look to the panel look
+		GlanceK = Host.bHaveGlance ? FMath::Clamp(GlanceK + (bGlance ? Dt : -Dt) / FMath::Max(Host.GlanceTimeS, SmallestGlanceTimeS), 0.0f, 1.0f) : 0.0f;
+		const float S = GlanceK * GlanceK * (3.0f - 2.0f * GlanceK);
+		const float HeadLookYaw = RestYaw + HeadYaw;
+		const float HeadLookPitch = RestPitch + HeadPitch;
+		const float HeadLookFov = FMath::Clamp(HostFov * CockpitZoom, 5.0f, 170.0f);
+		LookYaw = HeadLookYaw + (Host.GlanceYawDeg - HeadLookYaw) * S;
+		LookPitch = HeadLookPitch + (Host.GlancePitchDeg - HeadLookPitch) * S;
+		LookFov = HeadLookFov + (Host.GlanceFovDeg - HeadLookFov) * S;
 		Location = Own.TransformPosition(Ownship->GetEyeLocal());
-		Rotation = (Own.GetRotation() * FRotator(CockpitRestPitchDeg + HeadPitch, HeadYaw, 0.0f).Quaternion()).Rotator();
-		const float HostFov = Host.bHaveViewDef ? (Host.ViewDef.Right - Host.ViewDef.Left) : 90.0f;
-		Fov = FMath::Clamp(HostFov * CockpitZoom, 5.0f, 170.0f);
+		Rotation = (Own.GetRotation() * FRotator(LookPitch, LookYaw, 0.0f).Quaternion()).Rotator();
+		Fov = FMath::Clamp(LookFov, 5.0f, 170.0f);
 		break;
 	}
 	case EView::Chase:
@@ -1442,5 +1521,5 @@ void AAzosIGDirector::GetStatusLines(TArray<FString>& Out) const
 	{
 		Out.Add(Environment->Describe());
 	}
-	Out.Add(TEXT("1 cockpit  2 chase  3 orbit  4 tower  5 free  0 host's view | mouse look | wheel zoom | WASD QE fly (Shift fast) | C centre | M sound | H hide | Esc quit"));
+	Out.Add(TEXT("1 cockpit  2 chase  3 orbit  4 tower  5 free  0 host's view | mouse look | wheel zoom | WASD QE fly (Shift fast) | P glance at the panel | C centre | M sound | H hide | Esc quit"));
 }

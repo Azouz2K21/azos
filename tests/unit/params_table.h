@@ -2331,6 +2331,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_COMP_SYS_STATE", (double)(IG_COMP_SYS_STATE), 2.0, 0.0, 4294967295.0, 0 },
     { "IG_COMP_SYS_WEB", (double)(IG_COMP_SYS_WEB), 3.0, 0.0, 4294967295.0, 0 },
     { "IG_COMP_VIEW_MODE", (double)(IG_COMP_VIEW_MODE), 1.0, 0.0, 4294967295.0, 0 },
+    { "IG_COMP_VIEW_GLANCE", (double)(IG_COMP_VIEW_GLANCE), 2.0, 0.0, 4294967295.0, 0 },
     { "IG_WORD_A", (double)(IG_WORD_A), 0.0, 0.0, 4294967295.0, 0 },
     { "IG_WORD_B", (double)(IG_WORD_B), 1.0, 0.0, 4294967295.0, 0 },
     { "IG_WORD_C", (double)(IG_WORD_C), 2.0, 0.0, 4294967295.0, 0 },
@@ -2370,7 +2371,14 @@ static const prm_row_t k_param_rows[] = {
     { "IG_EYE_X_M", (double)(IG_EYE_X_M), 1.42, -1.0e308, 1.0e308, 2 },
     { "IG_EYE_Y_M", (double)(IG_EYE_Y_M), 0.38, -1.0e308, 1.0e308, 2 },
     { "IG_EYE_Z_M", (double)(IG_EYE_Z_M), -0.18, -1.0e308, 1.0e308, 2 },
-    { "IG_FOV_DEFAULT_DEG", (double)(IG_FOV_DEFAULT_DEG), 90.0, -1.0e308, 1.0e308, 2 },
+    { "IG_FOV_DEFAULT_DEG", (double)(IG_FOV_DEFAULT_DEG), 96.01, -1.0e308, 1.0e308, 2 },
+    { "IG_VIEW_YAW_DEG", (double)(IG_VIEW_YAW_DEG), 0.0, -180.0, 180.0, 2 },
+    { "IG_VIEW_PITCH_DEG", (double)(IG_VIEW_PITCH_DEG), -12.0, -90.0, 90.0, 2 },
+    { "IG_GLANCE_YAW_DEG", (double)(IG_GLANCE_YAW_DEG), -15.0, -180.0, 180.0, 2 },
+    { "IG_GLANCE_PITCH_DEG", (double)(IG_GLANCE_PITCH_DEG), -24.0, -90.0, 90.0, 2 },
+    { "IG_GLANCE_FOV_DEG", (double)(IG_GLANCE_FOV_DEG), 96.01, 1.0, 170.0, 2 },
+    { "IG_GLANCE_TIME_S", (double)(IG_GLANCE_TIME_S), 0.6, 0.0, 10.0, 2 },
+    { "IG_GLANCE_HOLD_S", (double)(IG_GLANCE_HOLD_S), 0.35, 0.0, 10.0, 2 },
     { "IG_FOV_MIN_DEG", (double)(IG_FOV_MIN_DEG), 20.0, -1.0e308, 1.0e308, 2 },
     { "IG_FOV_MAX_DEG", (double)(IG_FOV_MAX_DEG), 150.0, -1.0e308, 1.0e308, 2 },
     { "IG_NEAR_M", (double)(IG_NEAR_M), 0.05, -1.0e308, 1.0e308, 2 },
@@ -3108,6 +3116,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3040u
+#define PRM_ROWS 3048u
 
 #endif /* PARAMS_TABLE_H */

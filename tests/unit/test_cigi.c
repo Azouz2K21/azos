@@ -776,7 +776,7 @@ static void t_frame_content(void)
     UT_NEAR(f.rate_part[0].yaw_rate, IG_OMEGA_NOMINAL_RAD_S * IG_DEG_PER_RAD, 1e-2);
     UT_NEAR(f.rate_part[1].yaw_rate, IG_OMEGA_NOMINAL_RAD_S * IG_TR_GEAR_RATIO * IG_DEG_PER_RAD, 1e-1);
     UT_ASSERT(f.has_cel && f.n_weather == 2 && f.has_view_def && f.has_view_ctrl);
-    UT_EQ(f.n_comp, 0);
+    UT_EQ(f.n_comp, 1); /* the view's Glance component */
     UT_EQ(f.n_hot, 0);
 
     /* blades: pitch = coll - lon sin(psi) - lat cos(psi), flap = cone + bf cos(psi) - br sin(psi) */
@@ -822,7 +822,7 @@ static void t_frame_content(void)
     UT_EQ(f.wx[1].layer_id, CIGI_LAYER_RAIN);
     UT_ASSERT(f.wx[1].enable);
     UT_EQ(f.wx[1].severity, 1);
-    UT_NEAR(f.vdef.right, 45.0, 1e-6);
+    UT_NEAR(f.vdef.right, IG_FOV_DEFAULT_DEG / 2.0, 1e-5);
     UT_NEAR(f.vctl.x, IG_EYE_X_M, 1e-6);
 
     /* frame 1: components; the rotor has turned by omega x dt in simulation time */
@@ -920,6 +920,55 @@ static void t_web_port(void)
         }
     }
     UT_EQ(seen, 2u);
+}
+
+/** Build host frame i; the Glance component in it, or NULL. */
+static const cigi_component_ctrl_t *glance_in(ig_host_t *ig, uint32_t i, frame_t *f)
+{
+    static uint8_t buf[IG_MSG_MAX_BYTES];
+    size_t n = ig_host_build_frame(ig, &W, (double)i / 60.0, buf, sizeof(buf));
+    decode_frame(buf, n, f);
+    return find_comp(f, CIGI_CLASS_VIEW, IG_COMP_VIEW_GLANCE);
+}
+
+static void t_glance(void)
+{
+    static ig_host_t ig;
+    static frame_t f;
+    const cigi_component_ctrl_t *c;
+    uint32_t i;
+    set_state();
+    ig_host_init(&ig);
+    /* first frame: the view, with the resting look in View Control and the glance look */
+    c = glance_in(&ig, 0u, &f);
+    UT_ASSERT(f.has_view_ctrl && (c != NULL));
+    UT_NEAR(f.vctl.pitch, IG_VIEW_PITCH_DEG, 1e-6);
+    UT_NEAR(f.vctl.yaw, IG_VIEW_YAW_DEG, 1e-6);
+    UT_EQ(f.vctl.roll, 0.0f);
+    UT_EQ(c->instance_id, IG_VIEW_ID);
+    UT_EQ(c->component_state, 1);
+    UT_EQ(c->data[IG_WORD_A], 0u);
+    UT_EQ(c->data[IG_WORD_B], cigi_word_from_float((float)IG_GLANCE_YAW_DEG));
+    UT_EQ(c->data[IG_WORD_C], cigi_word_from_float((float)IG_GLANCE_PITCH_DEG));
+    UT_EQ(c->data[IG_WORD_D], cigi_word_from_float((float)IG_GLANCE_FOV_DEG));
+    UT_EQ(c->data[IG_WORD_E], cigi_word_from_float((float)IG_GLANCE_TIME_S));
+    UT_EQ(c->data[IG_WORD_F], cigi_word_from_float((float)IG_GLANCE_HOLD_S));
+    for (i = 1u; i < 10u; i++) {
+        c = glance_in(&ig, i, &f);
+        UT_EQ(c != NULL, (i % IG_VIEW_EVERY) == IG_VIEW_PHASE); /* then with the view, 1 Hz */
+    }
+    /* a press is sent at once: "ig glance", then the controller's D-pad left */
+    UT_ASSERT(ig_host_command(&ig, &W, "ig glance"));
+    c = glance_in(&ig, 10u, &f);
+    UT_ASSERT((c != NULL) && f.has_view_ctrl);
+    UT_EQ(c->data[IG_WORD_A], 1u);
+    UT_ASSERT(glance_in(&ig, 11u, &f) == NULL);
+    ig.glance_pad = 3u;
+    c = glance_in(&ig, 12u, &f);
+    UT_ASSERT(c != NULL);
+    UT_EQ(c->data[IG_WORD_A], 4u);
+    UT_ASSERT(glance_in(&ig, 13u, &f) == NULL);
+    UT_ASSERT(!ig_host_command(&ig, &W, "ig glance now"));
 }
 
 static const char *last_event(void)
@@ -1200,6 +1249,7 @@ void suite_cigi(void)
         { "IG host: frame content (entity, parts, weather, components)", t_frame_content },
         { "IG host: worst-case frames fit one datagram", t_frames_fit },
         { "IG host: the web server port, 1 Hz", t_web_port },
+        { "IG host: the cockpit view's resting look and glance", t_glance },
         { "IG host: Start of Frame, HOT answers and failure reports", t_receive_hot },
         { "IG host: commands", t_commands },
         { "IG host: lights, weather, UTC date and pause", t_lights_and_weather },

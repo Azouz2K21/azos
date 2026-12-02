@@ -631,6 +631,13 @@ class Check:
         web = comp(13, 3)
         self.ok('System web server component carries the simulator HTTP port', got and web['data'][0] == ws.port,
                 'port %s' % (web['data'][0] if web else 'none'))
+        before = comp(1, 2).get('data', [None])[0]
+        self.cmd('ig glance', 0.1)
+        got = self.wait(lambda: before is not None and comp(1, 2).get('data', [before])[0] == before + 1, 0.5)
+        vc = ig.last.get('view_ctrl', {})
+        self.ok('"ig glance" -> Glance component count + 1 at once; View Control has the resting look', got
+                and abs(vc.get('pitch', 0.0) + 12.0) < 1e-4, 'count %s -> %s, pitch %s'
+                % (before, comp(1, 2).get('data', [None])[0], vc.get('pitch')))
         wx = ig.last.get('weather')
         self.ok('weather and celestial packets arrive', wx is not None and 'celestial' in ig.last and 'atmos' in ig.last,
                 'celestial %02d:%02d UTC date %s' % (ig.last['celestial']['hour'], ig.last['celestial']['minute'],
