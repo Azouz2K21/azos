@@ -17,8 +17,8 @@ ends with what was measured in closed-loop missions and with the limits.
 | HAL: the vision link in the lanes | `hal/sitl/hal_sitl_bus.c` (`hal_sitl_vis_recv`), HLR-HAL-102 |
 | Message on CCDL channel 2 | [avionics-buses.md](../icd/avionics-buses.md) section 4; the report itself: section 12 |
 | Ground station: sensed boxes on the MISSION map | `groundstation/js/obstacle_editor.js` (`drawSensed`), `sim/vision_unit.c` (`sim_vision_sensed_json`) |
-| Requirements | HLR-FCS-300 to HLR-FCS-309 in [SRS-HLR.md](../do178c/SRS-HLR.md) section 24, HLR-HAL-102 |
-| Tests | `tests/unit/test_fcs_vis.c`, `tests/unit/test_fms_path.c` (sensed cases), `tests/scenarios/test_vision_missions.c` |
+| Requirements | HLR-FCS-300 to HLR-FCS-310 in [SRS-HLR.md](../do178c/SRS-HLR.md) section 24, HLR-HAL-102 |
+| Tests | `tests/unit/test_fcs_vis.c`, `tests/unit/test_fms_path.c` (sensed cases), `tests/scenarios/test_vision_missions.c`, `tests/eval/vis_eval.c` (section 5: the lanes' code on the evaluation's reports) |
 
 ## 1 The idea
 
@@ -31,7 +31,9 @@ it as one more sensor they do not trust:
 - **The lanes vote** on what they use (section 3), so all three keep the same obstacles and plan
   the same path, and a lane whose link or decoding went wrong is outvoted.
 - **An obstacle is believed only once it has been seen long enough** in a plausible place and size
-  (section 4): a false detection of a picture or two never reaches the planner.
+  (section 4): a false detection of a picture or two never reaches the planner. One first reported
+  much nearer than the unit should have seen it needs more: longer, at the same place, with the
+  unit's confidence above that of a map cell just confirmed.
 - **What is believed is kept and only ever grows** (section 5): a later, smaller estimate cannot
   let a path closer, and a failure of the vision computer cannot remove anything.
 - **Sensed obstacles are a second source** next to the uploaded list (section 6): they are added
@@ -103,6 +105,54 @@ identity not seen for 1 s before then is forgotten. The unit itself reports an o
 unit's 3 pictures, the lanes' 300 ms, 0.2 s of link and vote): about 20 m at 30 m/s. The evaluation shows why it is worth it: in rain the unit reports false obstacles in about
 18 % of its pictures, mostly for one or two pictures ([vision.md](vision.md) section 9).
 
+### 4.1 A first sighting much nearer than expected (HLR-FCS-310)
+
+Persistence alone does not stop rain's worst false obstacles. Low over the ground in rain the
+unit can report a small obstacle (one 4 m map cell) 40 to 60 m ahead, standing on the ground
+below the picture so its floating check cannot refuse it, and keep reporting it for minutes from
+its map. Kept, it is inside the proximity distance at once and the FMS holds a hover that only
+the crew ends (section 6): on the Linux build the rain mission ended that way, 490 m short of its
+landing point (section 9).
+
+What gives such an obstacle away is where it was first seen. The unit reports a real obstacle in
+view from 235 m or more in every weather and light it calls valid (vision.md section 9.1: 380 to
+550 m in clear air, 235 to 414 m in rain). So the lanes ask, at an identity's first report,
+whether the unit should have seen it already:
+
+- **The way.** Every 250 ms (`FVS_WAY_MS`) each lane records the aircraft's position and heading
+  (voted navigation, the same in every lane). The last 1.5 s (`FVS_SEE_LATE_MS`) are kept: seven
+  records.
+- **In view.** From a record, the obstacle was in view when its centre was within 20 deg of the
+  heading (`FVS_SEE_HALF_DEG`; the picture reaches 25.6 deg) and its near side within 200 m
+  (`FVS_SEE_M`).
+- **Much nearer than expected** means in view from every record: for 1.5 s the unit, which
+  needs 0.4 s to report, should have reported it. Flying straight at it that is a first report
+  at least 1.5 s of flight inside 200 m (170 m at 20 m/s, 155 m at 30 m/s); in the hover, an
+  obstacle in view for 1.5 s and not reported before. Out of a turn it was not in view, so it is
+  expected: a real obstacle that comes into the picture as the aircraft turns is not held back.
+
+The lanes have no measure of the visibility, so `FVS_SEE_M` is the worst weather the unit still
+calls valid (rain, where its shortest first report was 235 m); in clear air it sees much farther,
+so the test errs on the side of believing. Speed and heading enter through the records.
+
+A sighting much nearer than expected is **not refused**: an obstacle can appear close for real,
+from behind another obstacle or over a crest, and the lanes cannot see either. It is believed on
+more evidence:
+
+| Evidence | Asked | Why |
+|---|---|---|
+| The unit keeps seeing it | its confidence at least 60 % (`FVS_CLOSE_CONF`) | The confidence is the evidence of the obstacle's map cells, built from the disparities of each picture: 50 % when a cell is just confirmed (3 sightings), 17 % more for each later picture whose disparities put a sighting in it, less for each that sees through or past it. Above 60 % the later pictures' disparities agreed with the first ones. Rain's false obstacles came at 45 to 50 % and stayed there or fell, to 25 % (the missions and the evaluation's rain flight); the real ones were at 57 to 89 % by their second picture and 61 % or more by their third |
+| It stays where it was while the aircraft moves | each report still meets the box first reported (within 3 m), else the count starts again | A real obstacle is fixed in the world and its box only grows over its first one; what moves with the aircraft (a drop or streak at a fixed distance from the camera) leaves its first box |
+| Longer persistence | not asked: the usual 3 pictures over 300 ms | Tried and measured: rain's false obstacles last minutes, so time does not tell them, the confidence does. And it costs a real one room: with five pictures over 0.5 s (0.2 s more) or eight over 0.8 s, a block appearing 150 m ahead at 20 m/s was kept 4 to 10 m later and ended in the proximity hover instead of being flown round (clearance 19.8 m with the usual persistence, 18.9 m with five pictures) |
+
+So a real obstacle that appears close is believed when it would have been, as soon as its
+confidence shows that the unit keeps seeing it; a false one that the unit does not keep seeing
+is not believed however long it lasts.
+
+A close sighting that meets an obstacle already kept is a part of it, not a new obstacle: it
+grows that box after the usual persistence. The rule is in `fcs_vis.c` (`way_step`, `in_view`,
+`unexpected`, `believed`); a slot remembers whether its identity was close and its first box.
+
 ## 5 Kept obstacles (HLR-FCS-303)
 
 A believed obstacle is kept as a box: centre, half length, half width, heading, top (above mean
@@ -155,6 +205,32 @@ slowing, not a stop. When no plan can be found the hold stays and the crew sees 
 out, and the FMS, engaged in a mission and airborne, holds a hover with OBSTACLE AHEAD
 (FLT_VIS_FULL): an obstacle the aircraft knows of but cannot plan round is never ignored.
 
+**The proximity hover stays the crew's to end, for a sensed obstacle too.** When the aircraft
+comes closer than 15 m (`PLN_PROX_D`) to any obstacle of the map, below its top, the proximity
+monitor (HLR-FCS-148) holds a hover that only the crew ends (disengaging the FMS; the next
+engagement plans from where the aircraft is, the planner leaving out, for the first leg, the
+margin the aircraft is in). Ending it by itself, with a new plan round the box, when the box is a
+sensed one the unit no longer confirms, was looked at and not done:
+
+- **The silence says nothing there.** 15 m from an obstacle it is mostly below or beside the
+  picture (25.6 by 15 deg either side of the camera's axis), so the unit stops seeing a real
+  obstacle as surely as a false one. And it goes on reporting what its map holds out of view:
+  the rain mission's false obstacle was reported for 330 s, so the release would not even have
+  come in the case that asked for it.
+- **It would make the aircraft less careful on the unit's word (C3).** The release would start
+  an automatic manoeuvre 15 m from what may be a real obstacle, whose unseen sides the box may
+  not cover, because a DAL C unit fell silent: an omission of the unit (FC24, Major) would end a
+  protection the aircraft has without the vision computer, the crew's decision when it is that
+  close. The kept box itself would stay (C2).
+- **What is left is the crew's case.** With section 4.1 a close first sighting is believed only
+  when the unit keeps seeing it at the same place, so a hover it causes is one where the
+  obstacle is most likely real: holding and waiting for the crew is FC23 at worst, a mission
+  finished by hand.
+
+A release that holds would need positive evidence that the place is free (in view and seen
+through), which the report does not carry (section 10). So the cause is removed instead (section
+4.1).
+
 **Flying by hand.** Outside a mission nothing is flown for the crew; OBSTACLE AHEAD (below) is
 their cue.
 
@@ -200,15 +276,17 @@ sensing not detected: Major) ([FHA.md](../do178c/FHA.md)).
 |---|---|---|
 | **C1** A vision failure never removes or changes an uploaded obstacle. | The uploaded part of the map is built from the agreed list only (`map_build`); `sensed_add` writes only after `map_up`; nothing in `fcs_vis.c` reads or writes the uploaded list. | Unit test "sensed obstacles: in the map after the uploaded ones, a plan round them" (the uploaded polygon byte for byte the same); scenario "camera failure in flight" (`map_up` the same in every lane after VISION FAIL). |
 | **C2** A vision failure never removes a sensed obstacle already kept. | Kept boxes are removed only when 2 km away or when replaced as the farthest of 8; neither depends on the reports or the unit's health. | Unit test "VISION FAIL keeps what is kept" (no valid report, then a silent link for a minute: the set's CRC unchanged); scenario "camera failure in flight" (6 kept, CRC the same 5 s after the failure, the hidden block still flown round). |
-| **C3** Nothing the vision computer reports can make the aircraft less careful. | Kept boxes only grow; tops only rise, an unseen top by 300 m; a false obstacle that persists is kept and flown round (more careful); the persistence filter only delays a real one, by a bounded 0.3 s. The planner, margins and climb limits are the same as for uploaded obstacles. | Unit test "kept boxes only grow"; scenarios "a lasting false detection, flown round" and "a brief false detection, ignored". |
+| **C3** Nothing the vision computer reports can make the aircraft less careful. | Kept boxes only grow; tops only rise, an unseen top by 300 m; a false obstacle that persists is kept and flown round (more careful); the persistence filter only delays a real one, by a bounded 0.3 s. A first sighting much nearer than expected is not refused: it is believed when its confidence shows that the unit keeps seeing it (section 4.1); one the unit does not keep seeing is not believed, which leaves the aircraft as it is without the vision computer (the residual below), never less careful. No report or silence removes a kept box or ends a proximity hover (section 6). The planner, margins and climb limits are the same as for uploaded obstacles. | Unit tests "kept boxes only grow", "a first sighting much nearer than expected"; scenarios "a lasting false detection, flown round", "a brief false detection, ignored", "rain on the descent, a weak false obstacle close ahead", "an obstacle appearing close ahead on the descent, believed"; vis_eval section 5. |
 | **C4** A corrupted, repeated, stale or implausible report never reaches the planner. | The link checks (section 2), the vote across three lanes (section 3), the plausibility checks (section 4). | Unit tests "link checks", "implausible ones refused", "vote of the lanes' messages". |
 | **C5** The lanes use the same sensed obstacles and plan the same path. | Every lane votes on the same messages in the same step; the kept set's CRC is exchanged (FLT_VIS_VOTE) and the path CRC compared (FMS DISAGREE). | Every mission scenario checks the kept sets equal and the paths equal in all three lanes. |
 | **C6** The crew knows when the protection is lost and when the aircraft turns or stops for a sensed obstacle. | VISION FAIL (also for a unit that never sees), OBSTACLE AHEAD while avoiding, holding or with an obstacle on the track. | Scenarios "too dark to see" (VISION FAIL 10.1 s after switching on, on the ground), "camera failure in flight" (1.3 s), every avoidance (OBSTACLE AHEAD within 0.1 s of the plan). |
 | **C7** Avoiding a sensed obstacle creates no new hazard. | The same planner, margin and checks as for uploaded obstacles; the old path is flown while planning, and the aircraft holds short when the plan would not be ready in time; a failed plan holds a hover with FMS NO PATH. | Unit test "stop short while planning; no room in the map"; scenario "an obstacle appearing inside the stopping distance". |
 
 What it does not claim: that every obstacle is found in time. The detection range falls in rain
-and at low light, and in darkness the unit cannot see at all (vision.md section 9); a missed
-obstacle leaves the aircraft as it is without the vision computer, with the pilot's lookout.
+and at low light, and in darkness the unit cannot see at all (vision.md section 9); a real
+obstacle that appears much nearer than expected is not believed if the unit does not keep seeing
+it; a missed obstacle leaves the aircraft as it is without the vision computer, with the pilot's
+lookout.
 That residual is FC24 (Major), the reason the unit is DAL C; the lanes' handling of its reports
 is DAL A with the rest of P0.
 

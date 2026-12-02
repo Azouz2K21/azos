@@ -4,9 +4,10 @@
  *        (hidden=1: in the world and in the camera pictures, not in the uploaded list) are found
  *        by the simulated vision unit, checked, exchanged and voted by the three lanes, kept, and
  *        flown round; an obstacle appearing inside the stopping distance; a camera failing in
- *        flight; false detections. Each case prints its numbers and checks them against numeric
- *        pass criteria. Requirements: HLR-FCS-300 to HLR-FCS-309 (docs/do178c/SRS-HLR.md section
- *        24); design and safety argument: docs/design/sensed-obstacles.md.
+ *        flight; false detections; first sightings much nearer than expected. Each case prints
+ *        its numbers and checks them against numeric pass criteria. Requirements: HLR-FCS-300 to
+ *        HLR-FCS-310 (docs/do178c/SRS-HLR.md section 24); design and safety argument:
+ *        docs/design/sensed-obstacles.md.
  */
 #include <math.h>
 #include <stdio.h>
@@ -60,6 +61,10 @@ typedef struct {
     uint8_t other_max;   /**< Most boxes kept by lane A that are over no obstacle of the world. */
     bool json_ok;        /**< The mission status's sensed object gave a box over the target. */
     double ghost_d;      /**< Least horizontal distance from its footprint, m. */
+    bool ghost_kept;     /**< Lane A kept a box over the injected false obstacle. */
+    bool prox;           /**< The FMS held its proximity hover (only the crew ends it). */
+    uint8_t off_ids[32]; /**< Identities of the boxes lane A kept over no obstacle, a bit each. */
+    unsigned off_n;      /**< How many identities: false obstacles kept in the whole flight. */
 } vrun_t;
 
 static void run(double s)
@@ -186,8 +191,8 @@ static bool box_on(const fcs_vis_box_t *b, double n0, double e0, double half)
     return hypot(n - n0, e - e0) <= half + (double)fmaxf(b->half_len, b->half_wid) + 20.0;
 }
 
-/** Boxes kept by lane A over no obstacle of the world. */
-static uint8_t boxes_off(void)
+/** Boxes kept by lane A over no obstacle of the world; their identities recorded in r. */
+static uint8_t boxes_off(vrun_t *r)
 {
     const fcs_vis_set_t *s = &vis(0)->set;
     uint8_t i, n = 0u;
@@ -198,7 +203,15 @@ static uint8_t boxes_off(void)
             const sim_obst_t *o = &W.obs.o[k];
             on = box_on(&s->box[i], o->n, o->e, fmax(o->half_len, o->half_wid));
         }
-        if (!on) n++;
+        if (!on) {
+            const uint8_t id = s->box[i].id;
+            n++;
+            if ((r->off_ids[id / 8u] & (uint8_t)(1u << (id % 8u))) == 0u) {
+                r->off_ids[id / 8u] = (uint8_t)(r->off_ids[id / 8u] | (1u << (id % 8u)));
+                r->off_n++;
+            }
+        }
+        if (W.vis.ghost_s > 0.0 && box_on(&s->box[i], W.vis.ghost_n, W.vis.ghost_e, SVU_GHOST_HALF_M)) r->ghost_kept = true;
     }
     return n;
 }
@@ -231,6 +244,7 @@ static void watch(vrun_t *r, double *set_bad_s)
     if (has_cas(0, CAS_OBST_AHEAD) && r->ahead_t < 0.0) r->ahead_t = r->t;
     if (has_cas(0, CAS_VISION_FAIL) && r->fail_t < 0.0) r->fail_t = r->t;
     if (has_cas(0, CAS_FMS_NO_PATH)) r->no_path = true;
+    if (f->ph_hold == (uint8_t)FMS_PH_PROX) r->prox = true;
     for (i = 0; i < (int)HAL_LANES; i++) {
         if (fault_seen(i, FLT_VIS_VOTE)) r->vote_fault = true;
         ready = ready && fms(i)->pstate == PATH_READY;
@@ -275,7 +289,7 @@ static void watch(vrun_t *r, double *set_bad_s)
         }
     }
     {
-        uint8_t off = boxes_off();
+        uint8_t off = boxes_off(r);
         if (off > r->other_max) r->other_max = off;
     }
     if (r->ghost && W.vis.ghost_s > 0.0) {
@@ -336,9 +350,10 @@ static void report(const char *name, const vrun_t *r)
            r->td_dist, r->no_path ? ", FMS NO PATH" : "", r->vote_fault ? ", VISION VOTE" : "",
            r->set_differs ? ", kept sets differ" : "", r->path_differs ? ", paths differ" : "");
     if (r->target) {
-        printf("    target kept at %.0f m from its near side (%.1f s); at most %u boxes kept over no obstacle\n", r->tgt_at,
-               r->tgt_t, (unsigned)r->other_max);
+        printf("    target kept at %.0f m from its near side (%.1f s)\n", r->tgt_at, r->tgt_t);
     }
+    printf("    false obstacles kept: %u in the flight, at most %u at once; FMS proximity hover: %s\n", r->off_n,
+           (unsigned)r->other_max, r->prox ? "yes" : "no");
 }
 
 /** The checks every mission that should reach its landing point passes. */
@@ -359,22 +374,15 @@ static void check_reached(const vrun_t *r, double clear_min)
 /** The route of the missions: 100 m up, 30 m/s, east to a landing 4.5 km away. */
 #define ROUTE_EAST "0,3000,100,30,flyby 0,4500,0,20,land"
 
-/** Where the block missions without a landing to reach are judged: 600 m past the block, m east. */
-#define BLOCK_PAST_E 2400.0
-
 /**
  * A 40 m block 160 m high, hidden from the flight computers, on the route 1.8 km east, in a
  * condition: the vision computer finds it, the lanes keep it, the FMS plans round it and lands.
  * Pass: no collision; clearance from it at least 20 m; kept at least kept_min m before it;
- * OBSTACLE AHEAD shown; no VISION FAIL; the lanes agree; with land, landed within 3 m. Without
- * land, these are judged 600 m past the block; the rest of the flight must stay free of
- * collisions and disagreement, and whether it lands is reported, not required (rain: a false
- * obstacle close ahead on the descent puts the FMS in its proximity hover, sensed-obstacles.md
- * section 10).
+ * OBSTACLE AHEAD shown; no VISION FAIL; the lanes agree; landed within 3 m, without the FMS's
+ * proximity hover.
  */
-static void hidden_block(const char *cond, double kept_min, bool land)
+static void hidden_block(const char *cond, double kept_min)
 {
-    static const vact_t past[] = { { 0.0, BLOCK_PAST_E, "env rain 1" } };
     vrun_t r;
     char name[64];
     setup(cond, NULL, ROUTE_EAST);
@@ -387,34 +395,16 @@ static void hidden_block(const char *cond, double kept_min, bool land)
     r.tgt_e = 1800.0;
     r.tgt_half = 20.0;
     (void)snprintf(name, sizeof(name), "hidden block, %s", cond);
-    if (land) {
-        fly(&r, 500.0, NULL, 0);
-        report(name, &r);
-        check_reached(&r, 20.0);
-    } else {
-        r.stop_t = 0.0;
-        fly(&r, 500.0, past, (int)UT_COUNT(past));
-        report(name, &r);
-        UT_ASSERT(r.t_act[0] > 0.0); /* got 600 m past the block */
-        UT_ASSERT(!r.crashed && !r.collided);
-        UT_ASSERT(r.closest >= 20.0);
-        UT_ASSERT(!r.vote_fault && !r.set_differs && !r.path_differs);
-        UT_ASSERT(!r.no_path);
-        r.stop_t = -1.0;
-        fly(&r, 500.0, NULL, 0);
-        printf("    the rest of the flight: %s; at most %u boxes kept over no obstacle%s\n",
-               r.landed ? "landed" : "not landed in 500 s", (unsigned)r.other_max,
-               (fms(0)->ph_hold == (uint8_t)FMS_PH_PROX) ? ", held in the FMS's proximity hover" : "");
-        if (r.landed) printf("    touchdown %.1f m from the landing point\n", r.td_dist);
-        UT_ASSERT(!r.crashed && !r.collided);
-        UT_ASSERT(!r.vote_fault && !r.set_differs && !r.path_differs);
-    }
+    fly(&r, 500.0, NULL, 0);
+    report(name, &r);
+    check_reached(&r, 20.0);
+    UT_ASSERT(!r.prox);
     UT_ASSERT(r.tgt_at >= kept_min);
     UT_ASSERT(r.json_ok); /* the mission status showed it (TE-VIS-008) */
     UT_ASSERT(r.avoid_t >= 0.0);
     UT_ASSERT(r.ahead_t >= 0.0);
     UT_ASSERT(r.fail_t < 0.0);
-    UT_ASSERT(!land || !r.no_path);
+    UT_ASSERT(!r.no_path);
     UT_ASSERT(!has_event("Vision computer reset"));
 }
 
@@ -426,19 +416,19 @@ static void hidden_block(const char *cond, double kept_min, bool land)
  */
 static void s_block_clear(void)
 {
-    hidden_block("clear", 250.0, true);
+    hidden_block("clear", 250.0);
 }
 
 /**
- * @verifies HLR-FCS-302 HLR-FCS-305
+ * @verifies HLR-FCS-302 HLR-FCS-305 HLR-FCS-310
  * Rain (cloud at 600 m, 4 km visibility): the reports come later (the evaluation: 346 m for a 20 m
- * building at 30 m/s), so the kept range asked is 200 m. Judged 600 m past the block: rain's false
- * obstacles make the rest of the flight depend on the platform's rounding (on the Linux build a
- * false one close ahead on the descent holds the aircraft in the FMS's proximity hover).
+ * building at 30 m/s), so the kept range asked is 200 m. Rain's false obstacles depend on the
+ * platform's rounding; before HLR-FCS-310, on the Linux build, one first reported 40 m ahead on
+ * the descent was kept and held the aircraft in the FMS's proximity hover. It must now land.
  */
 static void s_block_rain(void)
 {
-    hidden_block("rain", 200.0, false);
+    hidden_block("rain", 200.0);
 }
 
 /**
@@ -447,7 +437,7 @@ static void s_block_rain(void)
  */
 static void s_block_dusk(void)
 {
-    hidden_block("dusk", 200.0, true);
+    hidden_block("dusk", 200.0);
 }
 
 /**
@@ -638,6 +628,63 @@ static void s_ghost_persistent(void)
     UT_ASSERT(r.ghost_d >= 20.0);
 }
 
+/**
+ * @verifies HLR-FCS-310 HLR-FCS-302
+ * The rain finding as a regression mission: rain, no obstacle; on the descent a false obstacle
+ * 40 m ahead with the confidence of a map cell just confirmed (50 %) that does not rise, as rain's
+ * false obstacles do, lasting the rest of the flight (the simulator's injected one, so that it
+ * comes on every platform). It comes much nearer than the unit sees at, so the lanes ask for a
+ * confidence of 60 % and do not believe it. Pass: no box kept over it; no FMS proximity hover; no
+ * collision; landed within 3 m; the lanes agree.
+ */
+static void s_rain_descent(void)
+{
+    static const vact_t act[] = { { 0.0, 3600.0, "vision ghost 40 300 50" } }; /* on the descent, at 20 m/s */
+    vrun_t r;
+    setup("rain", NULL, ROUTE_EAST);
+    engage();
+    vrun_reset(&r);
+    r.ghost = true;
+    fly(&r, 500.0, act, (int)UT_COUNT(act));
+    report("rain on the descent, a weak false obstacle close ahead", &r);
+    printf("    false obstacle in %u reports; least distance from its footprint %.1f m; kept over it: %s\n",
+           (unsigned)W.vis.ghost_sent, r.ghost_d, r.ghost_kept ? "yes" : "no");
+    UT_ASSERT(r.t_act[0] > 0.0);
+    UT_ASSERT(W.vis.ghost_sent > 0u);
+    UT_ASSERT(!r.ghost_kept);
+    UT_ASSERT(!r.prox);
+    check_reached(&r, 0.0);
+}
+
+/**
+ * @verifies HLR-FCS-310 HLR-FCS-305 HLR-FCS-306
+ * A real obstacle appearing close ahead on the descent (as from behind another, or over a
+ * crest): a 30 m block 160 m high appears, hidden from the flight computers, its near side 150 m
+ * ahead at 20 m/s, in clear air. It comes much nearer than the unit sees at, so the lanes ask for
+ * a confidence of 60 %: the unit keeps seeing it, so it is believed as soon as it would have been
+ * and flown round. Pass: kept within 2 s of appearing; a plan round it; OBSTACLE AHEAD; no
+ * collision; clearance at least 10 m; landed within 3 m.
+ */
+static void s_close_real(void)
+{
+    static const vact_t act[] = { { 0.0, 3685.0, "obs add block n=0 e=3850 len=30 wid=30 height=160 hidden=1" } };
+    vrun_t r;
+    double t_add;
+    setup("clear", NULL, ROUTE_EAST);
+    engage();
+    vrun_reset(&r);
+    fly(&r, 500.0, act, (int)UT_COUNT(act));
+    report("an obstacle appearing close ahead on the descent", &r);
+    t_add = r.t_act[0];
+    printf("    appeared at %.1f s: kept after %.1f s, plan after %.1f s, OBSTACLE AHEAD after %.1f s\n", t_add,
+           r.kept_t - t_add, r.avoid_t - t_add, r.ahead_t - t_add);
+    UT_ASSERT(t_add > 0.0);
+    UT_ASSERT(r.kept_t >= t_add && r.kept_t - t_add <= 2.0);
+    UT_ASSERT(r.avoid_t >= t_add);
+    UT_ASSERT(r.ahead_t >= t_add);
+    check_reached(&r, 10.0);
+}
+
 void suite_vision_missions(void)
 {
     static const ut_case_t cases[] = {
@@ -650,6 +697,8 @@ void suite_vision_missions(void)
         { "vision missions: camera failure in flight, the obstacles kept", s_camera_fail },
         { "vision missions: a brief false detection, ignored", s_ghost_brief },
         { "vision missions: a lasting false detection, flown round", s_ghost_persistent },
+        { "vision missions: rain on the descent, a weak false obstacle close ahead", s_rain_descent },
+        { "vision missions: an obstacle appearing close ahead on the descent, believed", s_close_real },
     };
     (void)ut_run("Missions with the vision computer", cases, UT_COUNT(cases));
 }

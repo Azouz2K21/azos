@@ -3999,8 +3999,9 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   valid, only when its centre is within 700 m of the aircraft, its half sizes from 0.5 to 600 m
   and its top within 50 m below to 1500 m above the ground under the aircraft (else recorded as
   FLT_VIS_IMPLAUSIBLE for 2 s), and only once its identity has been in at least 3 pictures over
-  at least 300 ms (FVS_CONFIRM_N, FVS_CONFIRM_MS). An identity not seen for 1 s before then shall
-  be forgotten.
+  at least 300 ms (FVS_CONFIRM_N, FVS_CONFIRM_MS), with more evidence for a first sighting much
+  nearer than expected (HLR-FCS-310). An identity not seen for 1 s before then shall be
+  forgotten.
 - **Rationale:** A false detection lasts a picture or two; a wrong place or size is a fault of
   the unit. The persistence costs 15 m at 50 m/s.
 - **Allocation:** FCS P0 (fcs_vis.c)
@@ -4088,4 +4089,27 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   identity, open top) per frame in turn.
 - **Rationale:** The ground station shows what the lanes act on, not only what the camera sees.
 - **Allocation:** FCS P0 (fcs_vis.c, fcs_p0_io.c)
+- **DAL:** B
+
+### HLR-FCS-310 A first sighting much nearer than expected
+
+- **Requirement:** The lanes shall record the aircraft's position and heading every 250 ms
+  (FVS_WAY_MS). A sensed obstacle whose identity is first reported when, at every record of the
+  last 1.5 s (FVS_SEE_LATE_MS), its centre was within 20 deg of the heading (FVS_SEE_HALF_DEG)
+  and its near side within 200 m of the aircraft (FVS_SEE_M, the range the vision computer
+  reports at in any weather and light it calls valid) is much nearer than expected. Unless it
+  meets an obstacle already kept, it shall be taken only once, besides the persistence of
+  HLR-FCS-302, the report's confidence is at least 60 % (FVS_CLOSE_CONF); a report of it that no
+  longer meets the box first reported shall start its count again. It shall never be refused for
+  being near.
+- **Rationale:** The unit sees a real obstacle from 235 m or more in every valid weather; one
+  first reported much nearer is either false (rain gives small obstacles 40 to 60 m ahead that
+  last minutes at the confidence of a cell just confirmed, 50 %, falling) or real and hidden
+  until then (out of a turn it was not in view and is not held back; from behind another
+  obstacle or over a crest it was). A real one keeps being sighted, at the same place, so its
+  confidence rises past 60 % by its third picture: it is believed when it would have been. A
+  longer persistence does not tell rain's false obstacles (they last minutes) and costs a real
+  one room. Refusing near sightings would lose the real ones; a false one kept close ahead holds
+  the aircraft in the proximity hover.
+- **Allocation:** FCS P0 (fcs_vis.c, fcs_vis_lane.c)
 - **DAL:** B

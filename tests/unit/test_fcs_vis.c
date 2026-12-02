@@ -557,14 +557,14 @@ static void t_fvs_close(void)
     k = trk(11u);
     UT_ASSERT(k != NULL && k->close == 1u && k->hits == 20u);
     UT_EQ(g_v.set.n, 0u);
-    /* the same with the unit's confidence rising: believed after FVS_CLOSE_N pictures over
-       FVS_CLOSE_MS, not after the usual three over 300 ms */
+    /* the same with the unit's confidence high: believed after the usual persistence, at the
+       fourth picture (3 over 300 ms, pictures 100 ms apart) */
     reset_way(90.0f);
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < 3; i++) {
         picture_c(12u, 0.0f, 60.0f, 80u);
         UT_EQ(g_v.set.n, 0u);
     }
-    picture_c(12u, 0.0f, 60.0f, 80u);   /* the ninth, 800 ms after the first */
+    picture_c(12u, 0.0f, 60.0f, 80u);
     UT_EQ(g_v.set.n, 1u);
     /* the confidence asked is FVS_CLOSE_CONF: one point below is not enough */
     reset_way(90.0f);
@@ -612,7 +612,7 @@ static void t_fvs_close(void)
     UT_EQ(g_v.set.n, 1u);
     /* a close sighting on an obstacle already kept is part of it: the usual persistence */
     reset_way(90.0f);
-    for (i = 0; i < 9; i++) picture_c(20u, 0.0f, 60.0f, 80u);
+    for (i = 0; i < 4; i++) picture_c(20u, 0.0f, 60.0f, 80u);
     UT_EQ(g_v.set.n, 1u);
     for (i = 0; i < 4; i++) picture_c(21u, 0.0f, 64.0f, 50u);
     k = trk(21u);

@@ -264,7 +264,9 @@ with the renderer's truth: no lane, no planner. It flies the camera along set pa
 scenes and compares every report with where the obstacles really are. What follows is its output
 of one full run (52 250 picture pairs), then what it says. The conditions: clear (noon, cloud
 at 1500 m), rain (cloud at 600 m, 90 % cover, 4 km visibility), haze (1.5 km visibility), sunset
-(19:00) and dusk (19:36), as `env` commands of the simulator.
+(19:00) and dusk (19:36), as `env` commands of the simulator. Its section 5 runs the lanes' own
+code on the same reports (what they believe, and obstacles appearing close ahead); those numbers
+are in [sensed-obstacles.md](sensed-obstacles.md) section 9.
 
 Rendered pictures (sim/camera.c: 480 x 270, 2 m baseline, 10 frames/s, sensor noise as built); navigation of source 1 with its errors (roll 0.1, pitch 0.06, heading 0.25 deg, position 1.8 m).
 
@@ -382,7 +384,7 @@ are these (TE-VIS); the low-level ones are named in the comment of the function 
 | TE-VIS-004 | The `vision` commands shall switch and reset the unit and inject a calibration failure, a navigation source failure or heading error, and a cut or corrupting link; `fault clear` shall remove them; any other shall be refused. | scenarios `camera failures`, `navigation sources and alignment`, `links to the lanes` |
 | TE-VIS-005 | The status shall carry the `vision` object of the ground-station protocol, with each obstacle's box in the left camera's picture. | scenario `hover, ...`, browser check |
 | TE-VIS-006 | The camera window shall show the report's state, each obstacle's box with its identity and range (solid when valid, dashed when not, amber when new) and a list of the obstacles, and switch the unit. | browser check (screenshots above and in section 13) |
-| TE-VIS-007 | `vision ghost <ahead m> <s>` shall add a false obstacle that far ahead on the heading to every lane's reports for that long (0 s ends it); `fault clear` shall remove it. | scenarios `a brief false detection, ignored`, `a lasting false detection, flown round` |
+| TE-VIS-007 | `vision ghost <ahead m> <s> [<confidence %>]` shall add a false obstacle that far ahead on the heading to every lane's reports for that long, with that confidence (70 % when none is given) (0 s ends it); `fault clear` shall remove it. | scenarios `a brief false detection, ignored`, `a lasting false detection, flown round`, `rain on the descent, a weak false obstacle close ahead` |
 | TE-VIS-008 | The mission status shall carry the sensed obstacles the lanes keep (`mission.sensed`), and the MISSION map shall draw them. | scenario `a hidden block on the route, clear noon` (telemetry), browser check ([sensed-obstacles.md](sensed-obstacles.md)) |
 
 | ID | Function | Requirement | Meets |
@@ -406,7 +408,7 @@ are these (TE-VIS); the low-level ones are named in the comment of the function 
 | TE-VIS-L17 | `sim_vision_box` | sim_vision_box shall give the extent in a camera's picture of the corners of a reported obstacle's box in front of the camera. | TE-VIS-005 |
 | TE-VIS-L18 | `newest` | newest shall return the line whose last report is the newest. | TE-VIS-005 |
 | TE-VIS-L19 | `sim_vision_json` | sim_vision_json shall write the `vision` object of the status message. | TE-VIS-005 |
-| TE-VIS-L20 | `ghost_add` | ghost_add shall, while an injected false detection lasts, add the false obstacle (the same in every lane's report) to a valid report with room for it, with its CRC made right. | TE-VIS-007 |
+| TE-VIS-L20 | `ghost_add` | ghost_add shall, while an injected false detection lasts, add the false obstacle (its confidence as commanded; the same in every lane's report) to a valid report with room for it, with its CRC made right. | TE-VIS-007 |
 | TE-VIS-L21 | `sim_vision_sensed_json` | sim_vision_sensed_json shall gather the kept obstacles of a lane's telemetry and write the `sensed` object of the mission status. | TE-VIS-008 |
 
 ## 11 Why no learned model, and where one would go

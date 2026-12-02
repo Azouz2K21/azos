@@ -13,7 +13,11 @@
  *        3. false detections per flight hour: flights without obstacles over flat ground and over
  *           hills, in several lights and weathers, turning and climbing;
  *        4. processing time: per picture and per release of the step processes, against the
- *           schedule's budget.
+ *           schedule's budget;
+ *        5. what the lanes believe: the lanes' own code (apps/fcs/src/fcs_vis.c) run on the
+ *           reports of the runs above as one lane alone would, four FMS steps a picture, against
+ *           the rule before HLR-FCS-310 (3 pictures over 300 ms) counted alongside; and obstacles
+ *           appearing close ahead (docs/design/sensed-obstacles.md section 9).
  *
  * Test equipment, host only. `vis_eval --quick` runs a shorter set (a smoke run); `--verbose`
  * also prints every false detection and the time of each stage.
@@ -25,8 +29,11 @@
 
 #include "camera.h"
 #include "commands.h"
+#include "fcs_types.h"
+#include "fcs_vis.h"
 #include "terrain.h"
 #include "vis_app.h"
+#include "vis_icd.h"
 #include "vis_pipe.h"
 #include "world.h"
 
@@ -305,7 +312,7 @@ static void box_extent(const hal_vis_obst_t *o, double *n0, double *n1, double *
     *e1 = e + he;
 }
 
-/* ---- 1 and 2: approaches ---------------------------------------------------------------------- */
+/* ---- The lanes ---------------------------------------------------------------------------------- */
 
 typedef struct {
     const char *name;
@@ -314,6 +321,133 @@ typedef struct {
     double half_n;   /* its half extent north (across), m */
     double height;   /* above the ground, m */
 } target_t;
+
+/* One lane's vision use (fcs_vis.c) fed with the reports, and the rule before HLR-FCS-310 counted
+ * per identity alongside: an identity believed once in 3 pictures over 300 ms, forgotten after
+ * 1 s unseen (FVS_CONFIRM_N, FVS_CONFIRM_MS, FVS_DROP_MS). */
+static fcs_vis_t g_ln;
+static azos_u32 g_ln_count, g_ln_frames, g_ln_pic;
+static int g_old_first[256], g_old_last[256], g_old_n[256];
+static uint8_t g_old_yes[256]; /* believed by the rule before */
+static uint8_t g_new_yes[256]; /* believed by the lanes' code */
+static uint8_t g_close[256];   /* the lanes found it much nearer than expected */
+static uint8_t g_conf_seq[256][12]; /* --verbose: the confidence of a close one, picture by picture */
+static int g_conf_n[256];
+
+static void lanes_reset(void)
+{
+    int i;
+    fcs_vis_init(&g_ln);
+    g_ln_count = 0u;
+    g_ln_frames = 0u;
+    g_ln_pic = 0u;
+    for (i = 0; i < 256; i++) {
+        g_old_first[i] = -1;
+        g_old_last[i] = -1;
+        g_old_n[i] = 0;
+    }
+    memset(g_old_yes, 0, sizeof(g_old_yes));
+    memset(g_new_yes, 0, sizeof(g_new_yes));
+    memset(g_close, 0, sizeof(g_close));
+    memset(g_conf_n, 0, sizeof(g_conf_n));
+}
+
+/** One picture's obstacles through the lane (a valid report, 50 ms old), the navigation the true
+ *  pose at a ground speed along the heading; then the rule before for the identities the lane
+ *  follows (an implausible one it refuses is not followed). */
+static void lanes_feed(const hal_vis_obst_t *out, azos_u8 n, double speed)
+{
+    hal_vis_report_t r;
+    azos_u8 buf[HAL_VIS_RPT_MAX_BYTES];
+    fcs_vis_nav_t nav;
+    fcs_vis_msg_t m;
+    azos_u16 len;
+    double hdg = W.heli.psi + W.geo_conv;
+    int k = (int)++g_ln_pic, st;
+    azos_u8 i;
+    azos_u32 t;
+    memset(&r, 0, sizeof(r));
+    r.version = (azos_u8)HAL_VIS_RPT_VERSION;
+    r.status = (azos_u8)(HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R | HAL_VIS_ST_ALIGN | HAL_VIS_ST_NAV | HAL_VIS_ST_PACE |
+                         HAL_VIS_ST_VALID);
+    r.n = n;
+    r.count = ++g_ln_count;
+    r.seq = g_ln_pic;
+    r.t_ms = g_ln_pic * 100u;
+    r.age_ms = 50u;
+    for (i = 0u; i < n; i++) r.obst[i] = out[i];
+    r.crc = vis_icd_crc(&r);
+    len = vis_icd_encode(&r, buf, (azos_u16)sizeof(buf));
+    memset(&nav, 0, sizeof(nav));
+    nav.pos_ok = AZOS_TRUE;
+    nav.pos = world_geo(&W, W.heli.pos[AX_X], W.heli.pos[AX_Y]);
+    nav.vn = (float)(speed * cos(hdg));
+    nav.ve = (float)(speed * sin(hdg));
+    nav.alt_ok = AZOS_TRUE;
+    nav.alt = (float)(W.geo_elev - W.heli.pos[AX_Z]);
+    nav.gnd_ok = AZOS_TRUE;
+    nav.gnd = (float)(W.geo_elev + world_ground(&W, W.heli.pos[AX_X], W.heli.pos[AX_Y]));
+    nav.hdg_ok = AZOS_TRUE;
+    nav.hdg = (float)hdg;
+    for (st = 0; st < 4; st++) {
+        if (st == 0) g_ln_frames++;
+        fcs_vis_link(&g_ln, st == 0, buf, len, g_ln_frames);
+        fcs_vis_step(&g_ln, 0u, &nav);
+        fcs_vis_offer(&g_ln, 0u, (azos_u8)LS_OPERATE, &m);
+    }
+    for (t = 0u; t < FVS_TRK_MAX; t++) {
+        const fcs_vis_trk_t *tk = &g_ln.trk[t];
+        if (tk->id == 0u) continue;
+        if (tk->box != 0u) g_new_yes[tk->id] = 1u;
+        if (tk->close != 0u) g_close[tk->id] = 1u;
+    }
+    for (i = 0u; i < n; i++) {
+        int id = out[i].id, followed = 0;
+        for (t = 0u; t < FVS_TRK_MAX; t++) {
+            if (g_ln.trk[t].id == (azos_u8)id) followed = 1;
+        }
+        if (!followed) continue;
+        if (g_old_first[id] < 0 || (k - g_old_last[id]) * 100 >= (int)FVS_DROP_MS) {
+            g_old_first[id] = k;
+            g_old_n[id] = 0;
+        }
+        g_old_n[id]++;
+        g_old_last[id] = k;
+        if (g_old_n[id] >= (int)FVS_CONFIRM_N && (k - g_old_first[id]) * 100 >= (int)FVS_CONFIRM_MS) g_old_yes[id] = 1u;
+        if (g_close[id] && g_conf_n[id] < 12) g_conf_seq[id][g_conf_n[id]++] = out[i].conf;
+    }
+}
+
+/** Whether a kept box of the lane is the target of an approach (is_target, below). */
+static int is_target(const target_t *t, const hal_vis_obst_t *o, double range);
+static int lane_on_target(const target_t *t, double range)
+{
+    azos_u8 i;
+    for (i = 0u; i < g_ln.set.n; i++) {
+        const fcs_vis_box_t *b = &g_ln.set.box[i];
+        hal_vis_obst_t o;
+        memset(&o, 0, sizeof(o));
+        o.pos = b->pos;
+        o.half_len = b->half_len;
+        o.half_wid = b->half_wid;
+        o.hdg_deg = b->hdg_deg;
+        o.top = b->top;
+        if (is_target(t, &o, range)) return 1;
+    }
+    return 0;
+}
+
+/** Whether the rule before believes an identity on the target of this picture. */
+static int old_on_target(const target_t *t, const hal_vis_obst_t *out, azos_u8 n, double range)
+{
+    azos_u8 i;
+    for (i = 0u; i < n; i++) {
+        if (g_old_yes[out[i].id] && is_target(t, &out[i], range)) return 1;
+    }
+    return 0;
+}
+
+/* ---- 1 and 2: approaches ---------------------------------------------------------------------- */
 
 static const target_t k_targets[] = {
     { "mast 1 m, 40 m high", "cyl n=0 e=%.1f r=0.5 height=40", 0.5, 0.5, 40.0 },
@@ -328,6 +462,9 @@ static const char *const k_conds[] = { "clear", "rain", "haze", "sunset", "dusk"
 #define N_CONDS ((int)(sizeof(k_conds) / sizeof(k_conds[0])))
 
 static double g_det[N_TARGETS][N_SPEEDS][N_CONDS], g_det_map[N_TARGETS][N_SPEEDS][N_CONDS];
+/* the range at which the lanes believe the target: their code, the rule before (0: never) */
+static double g_ln_new[N_TARGETS][N_SPEEDS][N_CONDS], g_ln_old[N_TARGETS][N_SPEEDS][N_CONDS];
+static double g_ln_r_new, g_ln_r_old;
 /* errors by target and range bin: near face (signed, + = beyond the truth), centre across, width,
  * top */
 #define ERR_MAX 6000
@@ -379,6 +516,8 @@ static double approach(int ti, double speed, const char *cond, double *in_map)
     int k, seen_since = 0;
     memset(ids_prev, 0, sizeof(ids_prev));
     *in_map = 0.0;
+    g_ln_r_new = 0.0;
+    g_ln_r_old = 0.0;
     scene(cond);
     snprintf(c, sizeof(c), "obs add ");
     snprintf(c + 8, sizeof(c) - 8, t->add, START_RANGE_M + t->half_e);
@@ -386,6 +525,7 @@ static double approach(int ti, double speed, const char *cond, double *in_map)
     top_true = W.obs.o[0].top_msl;
     pose(0.0, 0.0, HEIGHT_M, 0.0, 2.0, 270.0); /* the map emptied looking away */
     warm();
+    lanes_reset();
     memset(g_outcomes, 0, sizeof(g_outcomes));
     for (k = 0; START_RANGE_M - e_ac > 30.0; k++) {
         hal_vis_obst_t out[HAL_VIS_OBST_MAX];
@@ -409,6 +549,9 @@ static double approach(int ti, double speed, const char *cond, double *in_map)
             }
         }
         n = vis_obst_take(&P.map, out, &more);
+        lanes_feed(out, n, speed);
+        if (g_ln_r_new == 0.0 && lane_on_target(t, range)) g_ln_r_new = range;
+        if (g_ln_r_old == 0.0 && old_on_target(t, out, n, range)) g_ln_r_old = range;
         /* The boxes on the target (an obstacle may be seen as two, by its edges, or a fragment may
          * split off it): their union is what the lanes are told. */
         for (i = 0u; i < n; i++) {
@@ -495,6 +638,8 @@ static void detection_and_errors(void)
                 r = approach(ti, k_speeds[si], k_conds[ci], &rm);
                 g_det[ti][si][ci] = r;
                 g_det_map[ti][si][ci] = rm;
+                g_ln_new[ti][si][ci] = g_ln_r_new;
+                g_ln_old[ti][si][ci] = g_ln_r_old;
                 if (r == 0.0 && 2 * g_outcomes[VIS_OUT_CAMERA] > g_outcomes[VIS_OUT_MAPPED] + g_outcomes[VIS_OUT_CAMERA]) {
                     printf("not valid | "); /* the pictures had no contrast: the vision computer said it could not see */
                     fflush(stdout);
@@ -572,6 +717,35 @@ static const fa_run_t k_fa[] = {
     { "hills, haze", 1, "haze", 8.0 },
 };
 
+/* section 5: per false-detection flight, identities believed by the rule before, by the lanes'
+ * code, and found much nearer than expected */
+#define N_FA ((int)(sizeof(k_fa) / sizeof(k_fa[0])))
+static int g_fa_old[N_FA], g_fa_new[N_FA], g_fa_close[N_FA], g_fa_ids[N_FA], g_fa_ran[N_FA];
+static double g_fa_min[N_FA];
+
+/** Count the identities of a flight: those seen, believed before and now, and close. */
+static void fa_count(int r, const uint8_t *seen)
+{
+    int id;
+    for (id = 1; id < 256; id++) {
+        if (!seen[id]) continue;
+        g_fa_ids[r]++;
+        if (g_old_yes[id]) g_fa_old[r]++;
+        if (g_new_yes[id]) g_fa_new[r]++;
+        if (g_close[id]) g_fa_close[r]++;
+        if (g_verbose && g_close[id]) {
+            int j;
+            printf("    close: id %d, believed before %d, now %d; confidence", id, g_old_yes[id], g_new_yes[id]);
+            for (j = 0; j < g_conf_n[id]; j++) printf(" %u", (unsigned)g_conf_seq[id][j]);
+            printf("\n");
+        }
+    }
+    memset(g_conf_n, 0, sizeof(g_conf_n));
+    memset(g_old_yes, 0, sizeof(g_old_yes));
+    memset(g_new_yes, 0, sizeof(g_new_yes));
+    memset(g_close, 0, sizeof(g_close));
+}
+
 static void false_detections(void)
 {
     int r;
@@ -596,6 +770,9 @@ static void false_detections(void)
         memset(seen, 0, sizeof(seen));
         pose(n, e, hgt, 0.0, 0.0, psi);
         warm();
+        lanes_reset();
+        g_fa_ran[r] = 1;
+        g_fa_min[r] = minutes;
         memset(g_outcomes, 0, sizeof(g_outcomes));
         for (k = 0; k < pics; k++) {
             hal_vis_obst_t out[HAL_VIS_OBST_MAX];
@@ -614,6 +791,7 @@ static void false_detections(void)
             pose(n, e, hgt, turn * 4.0, 2.0 + 1.5 * sin(k * 0.01), psi);
             (void)picture();
             c = vis_obst_take(&P.map, out, &more);
+            lanes_feed(out, c, 25.0);
             if (c > 0u) with++;
             for (i = 0u; i < c; i++) {
                 if (!seen[out[i].id]) {
@@ -633,8 +811,12 @@ static void false_detections(void)
                     }
                 }
             }
-            if (P.map.next_id > 200u) memset(seen, 0, sizeof(seen)); /* identities come round again */
+            if (P.map.next_id > 200u) { /* identities come round again */
+                fa_count(r, seen);
+                memset(seen, 0, sizeof(seen));
+            }
         }
+        fa_count(r, seen);
         printf("| %s | %.0f min | %.0f %% | %d | %.1f | %.2f %% |\n", f->name, minutes, 100.0 * g_outcomes[VIS_OUT_MAPPED] / pics, ids,
                ids / (minutes / 60.0), 100.0 * with / pics);
         fflush(stdout);
@@ -679,6 +861,111 @@ static void timing(void)
     }
 }
 
+/* ---- 5: what the lanes believe ---------------------------------------------------------------- */
+
+/** An obstacle appearing ahead (as from behind another): the approach of section 1 with the target
+ *  added when its true near side is pop_m ahead. Gives the range at the first report and at which
+ *  the lanes believe it, by their code and by the rule before (0: never, before 30 m). */
+static void appear(int ti, const char *cond, double speed, double pop_m, double *first, double *r_new, double *r_old)
+{
+    const target_t *t = &k_targets[ti];
+    char c[160];
+    double e_ac = START_RANGE_M - pop_m - 150.0;
+    int k, added = 0;
+    *first = 0.0;
+    *r_new = 0.0;
+    *r_old = 0.0;
+    scene(cond);
+    pose(0.0, e_ac, HEIGHT_M, 0.0, 2.0, 270.0);
+    warm();
+    lanes_reset();
+    for (k = 0; START_RANGE_M - e_ac > 30.0; k++) {
+        hal_vis_obst_t out[HAL_VIS_OBST_MAX];
+        azos_bool more;
+        azos_u8 n, i;
+        double range = START_RANGE_M - e_ac;
+        if (!added && range <= pop_m) {
+            snprintf(c, sizeof(c), "obs add ");
+            snprintf(c + 8, sizeof(c) - 8, t->add, START_RANGE_M + t->half_e);
+            cmd(c);
+            added = 1;
+        }
+        pose(0.0, e_ac, HEIGHT_M, 0.0, 2.0 + 0.5 * sin(0.7 * k), 90.0 + 0.4 * sin(0.3 * k));
+        (void)picture();
+        n = vis_obst_take(&P.map, out, &more);
+        lanes_feed(out, n, speed);
+        if (added) {
+            for (i = 0u; i < n && *first == 0.0; i++) {
+                if (is_target(t, &out[i], range)) *first = range;
+            }
+            if (*r_new == 0.0 && lane_on_target(t, range)) *r_new = range;
+            if (*r_old == 0.0 && old_on_target(t, out, n, range)) *r_old = range;
+        }
+        e_ac += speed * PICTURE_S;
+    }
+}
+
+static void lanes_section(void)
+{
+    static const double pops[] = { 150.0, 100.0 };
+    static const double spds[] = { 20.0, 30.0 };
+    int ti, si, ci, r, same = 0, runs = 0, pi, vi;
+    double worst = 0.0;
+    printf("## 5. What the lanes believe\n\n");
+    printf("The lanes' own code (fcs_vis.c) run on the reports above as one lane alone would, four FMS steps a "
+           "picture, with the true pose as its navigation; \"before\": the rule before a first sighting much nearer than "
+           "expected asked for more evidence (%u pictures over %u ms, HLR-FCS-302 alone), counted alongside.\n\n",
+           (unsigned)FVS_CONFIRM_N, (unsigned)FVS_CONFIRM_MS);
+    if (!g_fa_only) {
+        for (ti = 0; ti < N_TARGETS; ti++) {
+            for (si = 0; si < N_SPEEDS; si++) {
+                for (ci = 0; ci < N_CONDS; ci++) {
+                    double a = g_ln_new[ti][si][ci], b = g_ln_old[ti][si][ci];
+                    if (g_det[ti][si][ci] <= 0.0 && a <= 0.0 && b <= 0.0) continue;
+                    runs++;
+                    if (fabs(a - b) < 0.5) same++;
+                    else if (b - a > worst) worst = b - a;
+                }
+            }
+        }
+        printf("Approaches of section 1 with a report: %d; the target believed at the same range as before in %d; the "
+               "largest loss of range %.0f m.\n\n", runs, same, worst);
+    }
+    printf("False detections of section 3: identities reported, believed before, believed now, and of them found much "
+           "nearer than expected.\n\n| Ground and light | Flight time | Reported | Believed before | Believed now | Much "
+           "nearer than expected |\n|---|---|---|---|---|---|\n");
+    for (r = 0; r < N_FA; r++) {
+        if (!g_fa_ran[r]) continue;
+        printf("| %s | %.0f min | %d | %d | %d | %d |\n", k_fa[r].name, g_fa_min[r], g_fa_ids[r], g_fa_old[r], g_fa_new[r],
+               g_fa_close[r]);
+    }
+    if (g_fa_only) return;
+    printf("\nObstacles appearing ahead (added to the world when their near side is that far), %.0f m above flat "
+           "ground: range (m) at the first report, then at which the lanes believe it now, and before (\"-\": not before "
+           "30 m).\n\n| Obstacle | Speed | Appears at | clear | rain |\n|---|---|---|---|---|\n", HEIGHT_M);
+    for (ti = 0; ti < N_TARGETS; ti++) {
+        for (vi = 0; vi < (int)(sizeof(spds) / sizeof(spds[0])); vi++) {
+            for (pi = 0; pi < (int)(sizeof(pops) / sizeof(pops[0])); pi++) {
+                if (g_quick && (ti != 2 || vi != 0)) continue;
+                printf("| %s | %.0f m/s | %.0f m | ", k_targets[ti].name, spds[vi], pops[pi]);
+                for (ci = 0; ci < 2; ci++) {
+                    double f, a, b;
+                    appear(ti, k_conds[ci], spds[vi], pops[pi], &f, &a, &b);
+                    if (f > 0.0) printf("%.0f; ", f);
+                    else printf("-; ");
+                    if (a > 0.0) printf("%.0f", a);
+                    else printf("-");
+                    if (b > 0.0) printf(" (%.0f) | ", b);
+                    else printf(" (-) | ");
+                    fflush(stdout);
+                }
+                printf("\n");
+            }
+        }
+    }
+    printf("\n");
+}
+
 int main(int argc, char **argv)
 {
     int i;
@@ -708,5 +995,6 @@ int main(int argc, char **argv)
     if (!g_fa_only) detection_and_errors();
     false_detections();
     timing();
+    lanes_section();
     return 0;
 }

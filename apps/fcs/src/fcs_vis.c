@@ -823,17 +823,15 @@ static azos_bool on_kept(const fcs_vis_t *v, const hal_vis_obst_t *o)
  *
  * @llr LLR-FCS-FVS-043 believed shall return true when the identity has been in at least
  *      FVS_CONFIRM_N pictures over at least FVS_CONFIRM_MS and, for one first sighted much nearer
- *      than expected (close) whose report meets no kept obstacle (on_kept), when it has also been
- *      in at least FVS_CLOSE_N pictures over at least FVS_CLOSE_MS and the vision computer's
- *      confidence in it is at least FVS_CLOSE_CONF.
+ *      than expected (close) whose report meets no kept obstacle (on_kept), when the vision
+ *      computer's confidence in it is at least FVS_CLOSE_CONF.
  * @trace HLR-FCS-302, HLR-FCS-310
  */
 static azos_bool believed(const fcs_vis_t *v, const fcs_vis_trk_t *k, const hal_vis_obst_t *o, azos_u32 t_ms)
 {
-    azos_u32 dt = t_ms - k->first_ms;
-    azos_bool ok = (k->hits >= (azos_u8)FVS_CONFIRM_N) && (dt >= FVS_CONFIRM_MS);
+    azos_bool ok = (k->hits >= (azos_u8)FVS_CONFIRM_N) && ((azos_u32)(t_ms - k->first_ms) >= FVS_CONFIRM_MS);
     if (ok && (k->close != 0u) && !on_kept(v, o)) {
-        ok = (k->hits >= (azos_u8)FVS_CLOSE_N) && (dt >= FVS_CLOSE_MS) && (o->conf >= (azos_u8)FVS_CLOSE_CONF);
+        ok = o->conf >= (azos_u8)FVS_CLOSE_CONF;
     }
     return ok;
 }

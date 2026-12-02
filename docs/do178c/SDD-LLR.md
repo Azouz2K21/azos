@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 106 | 1425 | 1185 |
+| 106 | 1432 | 1192 |
 
 ## Contents
 
@@ -107,7 +107,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_ser.c](#appsfcssrcfcs_serc) (18)
 - [apps/fcs/src/fcs_tail.c](#appsfcssrcfcs_tailc) (11)
 - [apps/fcs/src/fcs_util.c](#appsfcssrcfcs_utilc) (8)
-- [apps/fcs/src/fcs_vis.c](#appsfcssrcfcs_visc) (35)
+- [apps/fcs/src/fcs_vis.c](#appsfcssrcfcs_visc) (42)
 - [apps/fcs/src/fcs_vis_lane.c](#appsfcssrcfcs_vis_lanec) (2)
 - [apps/fcs/src/fcs_vote.c](#appsfcssrcfcs_votec) (19)
 - [apps/vision/include/vis_faults.h](#appsvisionincludevis_faultsh) (1)
@@ -10733,7 +10733,7 @@ Source: [apps/fcs/src/fcs_vis.c](../../apps/fcs/src/fcs_vis.c)
 
 fault shall set the bit of the fault in the fault word with its detail when active, and clear the bit otherwise.
 
-- Function: [`fault`](../../apps/fcs/src/fcs_vis.c#L47)
+- Function: [`fault`](../../apps/fcs/src/fcs_vis.c#L48)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks)
 - Verified by: *no test yet*
 
@@ -10741,273 +10741,329 @@ fault shall set the bit of the fault in the fault word with its detail when acti
 
 inc shall add one to the counter below AZOS_U16_MAX and leave it there.
 
-- Function: [`inc`](../../apps/fcs/src/fcs_vis.c#L64)
+- Function: [`inc`](../../apps/fcs/src/fcs_vis.c#L65)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L142)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L143)
 
 ### LLR-FCS-FVS-003
 
 dec shall take one from a counter above 0.
 
-- Function: [`dec`](../../apps/fcs/src/fcs_vis.c#L77)
+- Function: [`dec`](../../apps/fcs/src/fcs_vis.c#L78)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L142)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L143)
 
 ### LLR-FCS-FVS-004
 
 fcs_vis_init shall clear the whole state: nothing heard, voted or kept, no fault.
 
-- Function: [`fcs_vis_init`](../../apps/fcs/src/fcs_vis.c#L91)
+- Function: [`fcs_vis_init`](../../apps/fcs/src/fcs_vis.c#L92)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L142)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L143)
 
 ### LLR-FCS-FVS-005
 
 refuse shall record why and hold the report-refused fault for FVS_HOLD_MS.
 
-- Function: [`refuse`](../../apps/fcs/src/fcs_vis.c#L102)
+- Function: [`refuse`](../../apps/fcs/src/fcs_vis.c#L103)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L142)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L143)
 
 ### LLR-FCS-FVS-006
 
 When the HAL has received a frame since the last step (its frame count changed), fcs_vis_link shall check it: a report the HAL did not give (longer than the buffer) is refused as FVS_REF_BIG; one failing vis_icd_decode (length, CRC, version, values) with the decoder's result; once a report has been accepted, one whose message counter is not ahead of the last accepted one (modulo 2^32) as FVS_REF_COUNTER; one with the VALID status bit whose age is above FVS_AGE_MAX_MS as FVS_REF_AGE (a report without it is never used for obstacles; it may have no picture at all). A report that passes shall become the lane's own report, its age 0 steps.
 
-- Function: [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L124)
+- Function: [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L125)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L142)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L143)
 
 ### LLR-FCS-FVS-007
 
 Without a new accepted report the own report's age shall grow by one step; FVS_FLT_LINK shall be set while a report has been accepted since start and the age is at least FVS_LINK_MS; FVS_FLT_REPORT, with the reason, while a refusal is held.
 
-- Function: [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L124)
+- Function: [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L125)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L142)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L143)
 
 ### LLR-FCS-FVS-008
 
 obst_wr shall write identity, confidence, flags and age (one byte each), the latitude and longitude codes (signed 32-bit), half length, half width, heading and top (IEEE-754 single), little-endian: FVS_MSG_OBST_BYTES.
 
-- Function: [`obst_wr`](../../apps/fcs/src/fcs_vis.c#L167)
+- Function: [`obst_wr`](../../apps/fcs/src/fcs_vis.c#L168)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L200)
+- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L201)
 
 ### LLR-FCS-FVS-009
 
 obst_rd shall read the fields in the order of LLR-FCS-FVS-008.
 
-- Function: [`obst_rd`](../../apps/fcs/src/fcs_vis.c#L187)
+- Function: [`obst_rd`](../../apps/fcs/src/fcs_vis.c#L188)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L200)
+- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L201)
 
 ### LLR-FCS-FVS-010
 
 fcs_vis_msg_encode shall write the CCDL header (FCS_CCDL_VERSION, type FVS_MSG_TYPE, lane, lane state, sequence number), then offered (one byte), the report's message counter, frame counter and exposure (4 bytes each), status and obstacle count (one byte each), the HAL_VIS_OBST_MAX obstacles (obst_wr), the kept set CRC and the CRC-32 of all the bytes before it, and return the length, FVS_MSG_BYTES.
 
-- Function: [`fcs_vis_msg_encode`](../../apps/fcs/src/fcs_vis.c#L211)
+- Function: [`fcs_vis_msg_encode`](../../apps/fcs/src/fcs_vis.c#L212)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L200)
+- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L201)
 
 ### LLR-FCS-FVS-011
 
 fcs_vis_msg_decode shall return, in this order: FCS_CCDL_E_LENGTH when the length is not FVS_MSG_BYTES; FCS_CCDL_E_CRC when the CRC-32 trailer does not match; FCS_CCDL_E_VERSION when byte 0 is not FCS_CCDL_VERSION; FCS_CCDL_E_TYPE when byte 1 is not FVS_MSG_TYPE; FCS_CCDL_E_LANE when byte 2 is not the sending lane; otherwise it shall read every field in the order of LLR-FCS-FVS-010 and return FCS_CCDL_OK, a message whose obstacle count is above HAL_VIS_OBST_MAX counting as offering no report. The message is left unchanged when a check fails.
 
-- Function: [`fcs_vis_msg_decode`](../../apps/fcs/src/fcs_vis.c#L247)
+- Function: [`fcs_vis_msg_decode`](../../apps/fcs/src/fcs_vis.c#L248)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L200)
+- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L201)
 
 ### LLR-FCS-FVS-012
 
 fcs_vis_peer shall keep a decoded message of another lane as that lane's latest and mark it fresh for this step when its sequence number differs from the last one kept from that lane, and return whether it did.
 
-- Function: [`fcs_vis_peer`](../../apps/fcs/src/fcs_vis.c#L295)
+- Function: [`fcs_vis_peer`](../../apps/fcs/src/fcs_vis.c#L296)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L283)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L284)
 
 ### LLR-FCS-FVS-013
 
 fcs_vis_offer shall fill the message with the lane, its state, the next sequence number and, when the own report was accepted less than FVS_FRESH_MS ago, offered 1 and the report's message counter, frame counter, exposure, status, obstacle count and obstacles (zero beyond the count); otherwise offered 0 and no report; and the CRC of the kept set. It shall keep the message as sent for the vote of the next step.
 
-- Function: [`fcs_vis_offer`](../../apps/fcs/src/fcs_vis.c#L319)
+- Function: [`fcs_vis_offer`](../../apps/fcs/src/fcs_vis.c#L320)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L283)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L284)
 
 ### LLR-FCS-FVS-014
 
 same_report shall return true when the two messages carry the same message counter, frame counter, exposure, status, obstacle count and obstacles.
 
-- Function: [`same_report`](../../apps/fcs/src/fcs_vis.c#L350)
+- Function: [`same_report`](../../apps/fcs/src/fcs_vis.c#L351)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L283)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L284)
 
 ### LLR-FCS-FVS-015
 
 offers shall give, by lane, this lane's message of the last step and each other lane's message received fresh in this step from a lane in LS_OPERATE, each only when it offers a report.
 
-- Function: [`offers`](../../apps/fcs/src/fcs_vis.c#L369)
+- Function: [`offers`](../../apps/fcs/src/fcs_vis.c#L370)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L283)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L284)
 
 ### LLR-FCS-FVS-016
 
 vote shall choose, among the offers, the report offered by the most lanes; on a tie the one with the newest message counter (modulo 2^32), then the lowest lane; and return it (NULL without an offer). Lanes offering a different report with the chosen message counter, and lanes whose fresh message gives a kept set CRC other than this lane's, shall be recorded as disagreeing; FVS_FLT_VOTE shall be set, with those lanes, once lanes have disagreed in every step for FVS_VOTE_MS.
 
-- Function: [`vote`](../../apps/fcs/src/fcs_vis.c#L396)
+- Function: [`vote`](../../apps/fcs/src/fcs_vis.c#L397)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L283)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L284)
 
 ### LLR-FCS-FVS-017
 
 plausible shall return false for an obstacle whose centre is farther than FVS_PLACE_MAX_M from the aircraft (or when the position is not valid), whose half length or half width is below FVS_HALF_MIN_M or above FVS_HALF_MAX_M, or whose top is above the ground under the aircraft plus FVS_TOP_HIGH_M or below it less FVS_TOP_LOW_M (that ground: the ground elevation when known, else the altitude for the upper bound and no lower bound).
 
-- Function: [`plausible`](../../apps/fcs/src/fcs_vis.c#L448)
+- Function: [`plausible`](../../apps/fcs/src/fcs_vis.c#L449)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle)
-- Verified by: [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L400)
+- Verified by: [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L401)
 
 ### LLR-FCS-FVS-018
 
 extent shall give the smallest and largest along and across coordinates of the four corners of the box (centre, half length, half width, heading) in the axes of the kept obstacle (origin its centre, along its heading).
 
-- Function: [`extent`](../../apps/fcs/src/fcs_vis.c#L471)
+- Function: [`extent`](../../apps/fcs/src/fcs_vis.c#L472)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L442)
+- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L443)
 
 ### LLR-FCS-FVS-019
 
 set_changed shall add one to the set's version and compute its CRC: azos_crc32 over the obstacle count and, for each kept obstacle, its latitude and longitude codes, half length, half width, heading, top, identity and open flag serialised byte by byte (FVS_BOX_BYTES).
 
-- Function: [`set_changed`](../../apps/fcs/src/fcs_vis.c#L513)
+- Function: [`set_changed`](../../apps/fcs/src/fcs_vis.c#L514)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L354)
+- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L355)
 
 ### LLR-FCS-FVS-020
 
 top_of shall give the reported top, raised by FVS_OPEN_TOP_M when the report says the top was not seen (HAL_VIS_OF_OPEN).
 
-- Function: [`top_of`](../../apps/fcs/src/fcs_vis.c#L543)
+- Function: [`top_of`](../../apps/fcs/src/fcs_vis.c#L544)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L442)
+- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L443)
 
 ### LLR-FCS-FVS-021
 
 grow shall, when the reported box passes the kept one (in the kept one's axes, extent) by more than FVS_GROW_TOL_M along or across, or its top (top_of) is more than FVS_GROW_TOL_M higher, make the kept box the smallest box along the same axes holding both and its top the higher, mark it open when the report is, and return true; it shall leave the kept obstacle unchanged and return false when it already holds the report, or when the grown box would be larger than FVS_HALF_MAX_M (the report is then another obstacle).
 
-- Function: [`grow`](../../apps/fcs/src/fcs_vis.c#L559)
+- Function: [`grow`](../../apps/fcs/src/fcs_vis.c#L560)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L442)
+- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L443)
 
 ### LLR-FCS-FVS-022
 
 meets shall return true when the reported box's extent in the kept obstacle's axes overlaps the kept box grown by FVS_GROW_TOL_M on every side.
 
-- Function: [`meets`](../../apps/fcs/src/fcs_vis.c#L609)
+- Function: [`meets`](../../apps/fcs/src/fcs_vis.c#L610)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L442)
+- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L443)
 
 ### LLR-FCS-FVS-023
 
 box_dist shall return the horizontal distance from the aircraft to the kept obstacle's centre, m (0 when the position is not valid).
 
-- Function: [`box_dist`](../../apps/fcs/src/fcs_vis.c#L625)
+- Function: [`box_dist`](../../apps/fcs/src/fcs_vis.c#L626)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L485)
+- Verified by: [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L486)
 
 ### LLR-FCS-FVS-024
 
 drop_box shall remove kept obstacle i, moving the last one into its place, and fix the identities that refer to them: those of i unconfirmed again, those of the last one to i.
 
-- Function: [`drop_box`](../../apps/fcs/src/fcs_vis.c#L645)
+- Function: [`drop_box`](../../apps/fcs/src/fcs_vis.c#L646)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L485)
+- Verified by: [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L486)
 
 ### LLR-FCS-FVS-025
 
 keep shall grow the first kept obstacle the report meets (meets, grow) and return it; otherwise add the report as a new kept obstacle (its top by top_of) and return it, after forgetting, when FVS_BOX_MAX are kept, the one farthest from the aircraft; a change of the set shall be recorded (set_changed).
 
-- Function: [`keep`](../../apps/fcs/src/fcs_vis.c#L674)
+- Function: [`keep`](../../apps/fcs/src/fcs_vis.c#L675)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L354), [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L442), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L485)
+- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L355), [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L443), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L486)
+
+### LLR-FCS-FVS-036
+
+way_step shall, every FVS_WAY_MS, write the position, the heading and whether both are valid into the next of the FVS_WAY_N records, over the oldest.
+
+- Function: [`way_step`](../../apps/fcs/src/fcs_vis.c#L724)
+- Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
+
+### LLR-FCS-FVS-037
+
+in_view shall return true when the record is valid, the obstacle's near side (the distance to its centre less its larger half size) is within FVS_SEE_M of the record's position and its centre within FVS_SEE_HALF_DEG of the record's heading.
+
+- Function: [`in_view`](../../apps/fcs/src/fcs_vis.c#L752)
+- Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
+
+### LLR-FCS-FVS-038
+
+unexpected shall return true when the way holds its FVS_WAY_N records and the obstacle was in view, within FVS_SEE_M, from every one of them (in_view): for the FVS_SEE_LATE_MS before its first report the unit should already have seen it.
+
+- Function: [`unexpected`](../../apps/fcs/src/fcs_vis.c#L776)
+- Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
+
+### LLR-FCS-FVS-039
+
+foot_of shall give the reported obstacle's centre, half sizes, heading, top (top_of) and identity as a box.
+
+- Function: [`foot_of`](../../apps/fcs/src/fcs_vis.c#L793)
+- Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
+
+### LLR-FCS-FVS-042
+
+on_kept shall return true when the reported obstacle meets a kept one (meets).
+
+- Function: [`on_kept`](../../apps/fcs/src/fcs_vis.c#L811)
+- Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
+
+### LLR-FCS-FVS-043
+
+believed shall return true when the identity has been in at least FVS_CONFIRM_N pictures over at least FVS_CONFIRM_MS and, for one first sighted much nearer than expected (close) whose report meets no kept obstacle (on_kept), when it has also been in at least FVS_CLOSE_N pictures over at least FVS_CLOSE_MS and the vision computer's confidence in it is at least FVS_CLOSE_CONF.
+
+- Function: [`believed`](../../apps/fcs/src/fcs_vis.c#L831)
+- Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
 
 ### LLR-FCS-FVS-026
 
 track_of shall return the slot following the identity; otherwise a free slot, else the slot not seen for the longest time (preferring one not yet confirmed), started for the identity at the picture's exposure.
 
-- Function: [`track_of`](../../apps/fcs/src/fcs_vis.c#L724)
+- Function: [`track_of`](../../apps/fcs/src/fcs_vis.c#L849)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle)
-- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L354)
+- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L355)
 
 ### LLR-FCS-FVS-027
 
-sense shall, for each obstacle of the report: refuse it when it is not plausible (holding FVS_FLT_IMPLAUSIBLE with its identity for FVS_HOLD_MS); otherwise count the picture in its identity's slot (track_of), grow its kept obstacle when the identity is confirmed (grow; a report that no longer fits is kept as another obstacle), and confirm it (keep) once it has been in at least FVS_CONFIRM_N pictures over at least FVS_CONFIRM_MS.
+sense shall, for each obstacle of the report: refuse it when it is not plausible (holding FVS_FLT_IMPLAUSIBLE with its identity for FVS_HOLD_MS); otherwise count the picture in its identity's slot (track_of), grow its kept obstacle when the identity is confirmed (grow; a report that no longer fits is kept as another obstacle), and confirm it (keep) once it is believed (believed).
 
-- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L769)
-- Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L354)
+- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L899)
+- Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L355), [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
+
+### LLR-FCS-FVS-044
+
+At an identity's first picture sense shall record whether it comes much nearer than expected (unexpected: close) and its footprint (foot_of). A report of a close identity not yet confirmed that no longer meets that footprint (meets: it did not stay where it was while the aircraft moved) shall start its count again from this picture, with this footprint.
+
+- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L899)
+- Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
 
 ### LLR-FCS-FVS-028
 
 Identities not confirmed and not in a picture for FVS_DROP_MS shall be forgotten; confirmed ones too, their kept obstacle staying.
 
-- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L769)
-- Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L354)
+- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L899)
+- Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L355)
 
 ### LLR-FCS-FVS-029
 
 slab shall narrow [t0, t1] to the parameters t of p + t d within -half to half, and return false when none is (for d = 0: when p is outside).
 
-- Function: [`slab`](../../apps/fcs/src/fcs_vis.c#L817)
+- Function: [`slab`](../../apps/fcs/src/fcs_vis.c#L957)
 - Parent HLRs: [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead)
-- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L557)
+- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L676)
 
 ### LLR-FCS-FVS-030
 
 ahead_check shall set ahead, with the obstacle, when with a valid position and altitude and a ground speed above FVS_AHEAD_V the ground track over the next FVS_AHEAD_S passes within FVS_AHEAD_D_M of a kept obstacle's footprint while the aircraft is lower than its top plus FVS_AHEAD_H_M; and clear it otherwise.
 
-- Function: [`ahead_check`](../../apps/fcs/src/fcs_vis.c#L843)
+- Function: [`ahead_check`](../../apps/fcs/src/fcs_vis.c#L983)
 - Parent HLRs: [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead)
-- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L557)
+- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L676)
 
 ### LLR-FCS-FVS-031
 
 fcs_vis_step shall vote the report of the step (vote); a voted report with a message counter other than the last voted one is new. A new report with the VALID status bit shall mark the unit seen and restart the time since the last valid report, and its obstacles shall be used (sense) when its frame counter differs from the last picture used. Any other step adds one to the time since the last valid report. Any voted report marks the unit as talking; the time since the first one is counted.
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L896)
-- Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L283), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L506)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1037)
+- Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L284), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L625)
 
 ### LLR-FCS-FVS-032
 
 FVS_FLT_FAIL shall be set, with the last voted status, while the time since the last valid voted report is at least FVS_FAIL_MS and the unit has been seen, or has been talking for at least FVS_START_MS; the kept obstacles are not changed by it.
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L896)
-- Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail)
-- Verified by: [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L506)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1037)
+- Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L625)
 
 ### LLR-FCS-FVS-033
 
-Kept obstacles whose centre is farther than FVS_KEEP_M from the aircraft (valid position) shall be forgotten (drop_box), and FVS_FLT_IMPLAUSIBLE held while its time runs; the step shall end with the check of obstacles ahead (ahead_check), and the kept obstacle given in the telemetry shall move to the next one every FVS_TLM_HOLD_MS.
+Kept obstacles whose centre is farther than FVS_KEEP_M from the aircraft (valid position) shall be forgotten (drop_box), and FVS_FLT_IMPLAUSIBLE held while its time runs; the way shall be recorded (way_step); the step shall end with the check of obstacles ahead (ahead_check), and the kept obstacle given in the telemetry shall move to the next one every FVS_TLM_HOLD_MS.
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L896)
-- Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail)
-- Verified by: [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L400), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L485), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L601)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1037)
+- Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
+- Verified by: [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L401), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L486), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L720)
 
 ### LLR-FCS-FVS-034
 
 fcs_vis_alert shall set FVS_FLT_AHEAD, with the obstacle ahead, while an obstacle is ahead (ahead_check), the flight management is avoiding a sensed obstacle or a kept obstacle was left out of the map, and for FVS_AHEAD_HOLD_MS after; and FVS_FLT_FULL, with the number left out, while any is.
 
-- Function: [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L956)
+- Function: [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1098)
 - Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead)
-- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L557)
+- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L676)
 
 ### LLR-FCS-FVS-035
 
 fcs_vis_tlm shall give the number of kept obstacles and of identities followed, the flags (seen, VISION FAIL, OBSTACLE AHEAD, the last new voted report had the VALID status bit) and the kept obstacle of the telemetry index with that index (LLR-FCS-FVS-033).
 
-- Function: [`fcs_vis_tlm`](../../apps/fcs/src/fcs_vis.c#L977)
+- Function: [`fcs_vis_tlm`](../../apps/fcs/src/fcs_vis.c#L1119)
 - Parent HLRs: [HLR-FCS-309](SRS-HLR.md#hlr-fcs-309-sensed-obstacles-in-the-telemetry)
-- Verified by: [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L601)
+- Verified by: [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L720)
 
 ## apps/fcs/src/fcs_vis_lane.c
 
@@ -11015,17 +11071,17 @@ Source: [apps/fcs/src/fcs_vis_lane.c](../../apps/fcs/src/fcs_vis_lane.c)
 
 ### LLR-FCS-FVS-040
 
-fcs_vis_lane_in shall read this lane's vision link through the HAL (none when the HAL has no vis_recv) and check it (fcs_vis_link); receive each other lane's message on CCDL channel 2 (none in simplex mode) and take it when it passes fcs_vis_msg_decode (fcs_vis_peer), a failed check setting the bit of that check in the rejected-message indication of the lane and channel for FCS_CCDL_REJ_HOLD frames; and run fcs_vis_step on the voted position, ground velocity, altitude and learned ground elevation.
+fcs_vis_lane_in shall read this lane's vision link through the HAL (none when the HAL has no vis_recv) and check it (fcs_vis_link); receive each other lane's message on CCDL channel 2 (none in simplex mode) and take it when it passes fcs_vis_msg_decode (fcs_vis_peer), a failed check setting the bit of that check in the rejected-message indication of the lane and channel for FCS_CCDL_REJ_HOLD frames; and run fcs_vis_step on the voted position, ground velocity, altitude, learned ground elevation and heading.
 
-- Function: [`fcs_vis_lane_in`](../../apps/fcs/src/fcs_vis_lane.c#L29)
-- Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults)
+- Function: [`fcs_vis_lane_in`](../../apps/fcs/src/fcs_vis_lane.c#L30)
+- Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
 - Verified by: *no test yet*
 
 ### LLR-FCS-FVS-041
 
 fcs_vis_lane_out shall set the alerts from the flight management's avoidance of a sensed obstacle and the kept obstacles it left out of its map (fcs_vis_alert), make this lane's message (fcs_vis_offer) and send it on CCDL channel 2 (not in simplex mode).
 
-- Function: [`fcs_vis_lane_out`](../../apps/fcs/src/fcs_vis_lane.c#L81)
+- Function: [`fcs_vis_lane_out`](../../apps/fcs/src/fcs_vis_lane.c#L84)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead)
 - Verified by: *no test yet*
 
