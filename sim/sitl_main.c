@@ -57,6 +57,7 @@ static uint32_t g_miscompares[HAL_LANES];
 static bool g_mis_prev[HAL_LANES];
 static uint32_t g_resets_seen;
 static char g_geo_file[CMD_LINE_MAX]; /* the start location kept for the next start (sim/geo_start.h) */
+static char g_spot_file[CMD_LINE_MAX]; /* the table of airport start spots (sim/geo_start.h) */
 
 static const char *const k_phase[] = { "POWER_UP", "PBIT", "GROUND_OFF", "MAINTENANCE", "ENGINE_START",
                                        "GROUND_IDLE", "GROUND_RUN", "TAKEOFF", "HOVER", "FORWARD_FLIGHT",
@@ -1035,7 +1036,7 @@ static void command(int client, const char *text)
             else if (strcmp(tok[CMD_ARG1], "ground") != 0) ok = false;
             if (ok) {
                 sim_scenario_clear(&W);
-                world_reset(&W, m);
+                geo_start_reset(&W, g_spot_file, m); /* on the airport's start spot, when the origin has one */
             }
         } else if (strcmp(tok[1], "pause") == 0 && n == CMD_WORDS_NOARG) {
             g_paused = true;
@@ -1057,13 +1058,22 @@ static void command(int client, const char *text)
     } else if (ig_host_is_command(line)) {
         ok = ig_host_command(&g_ig, &W, line);
     } else {
+        char placed[CMD_LINE_MAX];
         if (strcmp(tok[0], "in") == 0) pad_sim_browser_input(); /* the ground station takes control */
-        ok = sim_command(&W, line);
+        /* a start that names no place is on the airport's start spot, not on its reference point */
+        (void)geo_start_rewrite(&W, g_spot_file, line, placed, sizeof(placed));
+        ok = sim_command(&W, placed);
     }
     if (!ok) {
         world_event(&W, "WARN", "Rejected command: %s", line);
-    } else if (geo_start_is_origin(line) && g_geo_file[0] != '\0' && !geo_start_save(&W, g_geo_file)) {
-        world_event(&W, "WARN", "Cannot write %s: the origin is not kept for the next start", g_geo_file);
+    } else if (geo_start_is_origin(line)) {
+        if (geo_start_spot(&W, g_spot_file)->found) {
+            geo_start_say(&W, g_spot_file);
+            geo_start_reset(&W, g_spot_file, HELI_RESET_GROUND); /* the origin's reset was on the reference point */
+        }
+        if (g_geo_file[0] != '\0' && !geo_start_save(&W, g_geo_file)) {
+            world_event(&W, "WARN", "Cannot write %s: the origin is not kept for the next start", g_geo_file);
+        }
     }
 }
 
@@ -1282,17 +1292,24 @@ int main(int argc, char **argv)
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
     if (obs_dir != NULL) sim_obstacles_set_dir(&W.obs, obs_dir);
     (void)geo_start_path(nvm, g_geo_file, sizeof(g_geo_file));
+    (void)geo_start_spot_path(root, g_spot_file, sizeof(g_spot_file));
     if (geo_start_apply(&W, g_geo_file)) {
         printf("Start location: %s (kept in %s)\n", W.geo_name, g_geo_file);
     } else {
         printf("Start location: %s (no origin kept%s%s)\n", W.geo_name, g_geo_file[0] ? " in " : "", g_geo_file);
+    }
+    if (geo_start_spot(&W, g_spot_file)->found) {
+        const geo_spot_t *sp = geo_start_spot(&W, g_spot_file);
+        geo_start_say(&W, g_spot_file);
+        geo_start_reset(&W, g_spot_file, HELI_RESET_GROUND);
+        printf("Start spot: %s, %.0f m from the reference point (%s)\n", sp->name, hypot(sp->n, sp->e), g_spot_file);
     }
     ig_host_init(&g_ig);
     aural_init(&g_aural);
     if (ig_addr != NULL) {
         (void)ig_host_connect(&g_ig, &W, ig_addr, 0u);
     }
-    if (start != HELI_RESET_GROUND) world_reset(&W, start);
+    if (start != HELI_RESET_GROUND) geo_start_reset(&W, g_spot_file, start);
     pad_sim_init(&W, nvm, pad);
     printf("Scenarios: %d loaded from %s\n", scn_load_dir(scn_dir), scn_dir);
     if (scn_first != NULL) {

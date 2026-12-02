@@ -289,18 +289,20 @@
 #define IG_COMPONENT_PHASE 1u
 
 /**
- * HOT requests: 10 Hz, frames.
+ * HOT requests: 30 Hz, frames.
  *
- * Source: icd: cigi-ig.md Timing (HAT/HOT Request at f % 6 == 4, 10 Hz).
+ * The simulator's ground follows the IG's terrain under the aircraft: at 70 m/s a 10 Hz answer was
+ * up to 7 m behind, at 30 Hz with the lead of IG_HOT_LEAD_MAX_S it is under 1 m. Valid range 1 .. 8
+ * frames. Source: icd: cigi-ig.md Timing (HAT/HOT Request at f % 2 == 0, 30 Hz).
  */
-#define IG_HOT_EVERY 6u
+#define IG_HOT_EVERY 2u
 
 /**
  * (Rates), frames.
  *
- * Source: icd: cigi-ig.md Timing (HAT/HOT Request at f % 6 == 4, 10 Hz).
+ * Valid range 0 .. 7 frames. Source: icd: cigi-ig.md Timing (HAT/HOT Request at f % 2 == 0, 30 Hz).
  */
-#define IG_HOT_PHASE 4u
+#define IG_HOT_PHASE 0u
 
 /**
  * Celestial, atmosphere, weather: 1 Hz, frames.
@@ -1220,7 +1222,7 @@
  *
  * Source: icd: Status object for the ground station. Status: imported.
  */
-#define IG_STATUS_JSON_MAX 768u
+#define IG_STATUS_JSON_MAX 1280u
 
 /**
  * "ig <sub>", "hot" + 1.
@@ -1553,8 +1555,267 @@
  */
 #define IG_GROUND_MSL_MAX_M 9000.0
 
+/* ---- Solid scenery, start check and crash screen (docs/icd/cigi-ig.md) ----------------------- */
+
+/**
+ * Longest lead of the terrain request ahead of the aircraft (its velocity times the round trip and
+ * half the request period), s.
+ *
+ * The answer is the ground where the aircraft is when it is used; a stalled link must not ask far
+ * ahead. Valid range 0.0 .. 1.0 s. Source: design. Status: assumed.
+ */
+#define IG_HOT_LEAD_MAX_S 0.2
+
+/**
+ * Collision detection segments of the hull at most (Segment ID is 8 bits), count.
+ *
+ * Valid range 33 .. 255 count. Source: design. Status: assumed.
+ */
+#define IG_HULL_SEG_MAX 40u
+
+/**
+ * Lines along the fuselage capsule, on its surface, count.
+ *
+ * 1 m apart on a capsule of 1 m radius: a wall touches a line within 0.13 m of the capsule. Valid
+ * range 3 .. 16 count. Source: design. Status: assumed.
+ */
+#define IG_HULL_SIDES_CABIN 6u
+
+/**
+ * Lines along the tail boom capsule, on its surface, count.
+ *
+ * Valid range 3 .. 16 count. Source: design. Status: assumed.
+ */
+#define IG_HULL_SIDES_BOOM 4u
+
+/**
+ * Diameters of the main rotor disc, count.
+ *
+ * Valid range 1 .. 16 count. Source: design. Status: assumed.
+ */
+#define IG_HULL_SPOKES_MR 4u
+
+/**
+ * Chords round the edge of the main rotor disc, count.
+ *
+ * 2.6 m apart: a wall corner entering the disc meets one within half a metre. Valid range 3 .. 32
+ * count. Source: design. Status: assumed.
+ */
+#define IG_HULL_RIM_MR 12u
+
+/**
+ * Diameters of the tail rotor disc, count.
+ *
+ * Valid range 1 .. 16 count. Source: design. Status: assumed.
+ */
+#define IG_HULL_SPOKES_TR 2u
+
+/**
+ * Material Mask bit and Material Code of the terrain.
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_MAT_TERRAIN 1u
+
+/**
+ * Material Mask bit and Material Code of a building.
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_MAT_BUILDING 2u
+
+/**
+ * After a start, and after an IG connects, a contact with the scenery counts once the hull has been
+ * clear of it for this long, s.
+ *
+ * A start against a wall, or scenery that loads round the aircraft, is no crash. Valid range 0.0 ..
+ * 60.0 s. Source: design. Status: assumed.
+ */
+#define IG_COLL_ARM_S 2.0
+
+/**
+ * A rotor contact with the terrain counts when it lasts this long, s.
+ *
+ * The terrain is redrawn in finer tiles as the aircraft comes near; a coarse tile may cross the
+ * disc for a moment. Valid range 0.0 .. 5.0 s. Source: design. Status: assumed.
+ */
+#define IG_COLL_TERRAIN_S 0.3
+
+/**
+ * A terrain contact that stops for this long starts afresh, s.
+ *
+ * Valid range 0.0 .. 5.0 s. Source: design. Status: assumed.
+ */
+#define IG_COLL_GAP_S 0.2
+
+/**
+ * Skids this far under the terrain the IG draws, in the air: the aircraft is in the picture's
+ * ground, m.
+ *
+ * More than the difference a finer terrain tile makes under a low hover. Valid range 0.5 .. 50.0 m.
+ * Source: design. Status: assumed.
+ */
+#define IG_BELOW_TOL_M 3.0
+
+/**
+ * Terrain answers in a row with the skids under the drawn terrain before the flight ends as a crash
+ * (0.1 s at 30 Hz), count.
+ *
+ * Valid range 1 .. 30 count. Source: design. Status: assumed.
+ */
+#define IG_BELOW_COUNT 3u
+
+/**
+ * The simulator waits this long for the IG to check a start spot, then starts where it is, s.
+ *
+ * The IG gives up loading the scenery after 40 s. Valid range 1.0 .. 600.0 s. Source: design.
+ * Status: assumed.
+ */
+#define IG_SPOT_WAIT_S 45.0
+
+/**
+ * Moves to a clear spot for one start at most, count.
+ *
+ * Valid range 1 .. 10 count. Source: design. Status: assumed.
+ */
+#define IG_SPOT_MOVES_MAX 3u
+
+/**
+ * A start counts as new for the start check for this long (simulation time); later only an aircraft
+ * on the ground is checked when an IG connects, ms.
+ *
+ * Source: design. Status: assumed.
+ */
+#define IG_SPOT_NEW_MS 2000u
+
+/**
+ * A ground start this near the origin is at the start location: its heading is kept for "fly again
+ * from the start location", m.
+ *
+ * Valid range 0.0 .. 100.0 m. Source: design. Status: assumed.
+ */
+#define IG_SPOT_ORIGIN_M 1.0
+
+/**
+ * Event Notification identifier of the start check answer (IG to host).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_EVENT_SPOT 2u
+
+/**
+ * Start check answer, Event Data 1: the result above the 16-bit serial, bit.
+ *
+ * Valid range 16 .. 16 bit. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash
+ * screen). Status: assumed.
+ */
+#define IG_SPOT_RESULT_SHIFT 16u
+
+/**
+ * Start check answer, Event Data 1: the reason above the result, bit.
+ *
+ * Valid range 24 .. 24 bit. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash
+ * screen). Status: assumed.
+ */
+#define IG_SPOT_REASON_SHIFT 24u
+
+/**
+ * System component: why the aircraft crashed (State 1 = it hit something, 2 = another crash;
+ * Instance ID = part 0 to 2 of the text; Data 1 to 6 = 24 ASCII characters, 4 a word, first
+ * character in the high byte).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen). Status: assumed.
+ */
+#define IG_COMP_SYS_CRASH_TEXT 7u
+
+/**
+ * Crash text State: the aircraft hit an obstacle, a building or the terrain (COLLISION).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_CRASH_HIT 1u
+
+/**
+ * Crash text State: any other crash (CRASHED).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_CRASH_OTHER 2u
+
+/**
+ * Crash text components sent together (24 characters each), count.
+ *
+ * "Collision: main rotor with the wall of channel g12 (obstacle 123)" is cut at 72 characters.
+ * Valid range 1 .. 8 count. Source: design. Status: assumed.
+ */
+#define IG_CRASH_TEXT_PARTS 3u
+
+/**
+ * Characters in the six data words of a text component, bytes.
+ *
+ * Valid range 24 .. 24 bytes. Source: standard: CIGI ICD version 3.3, Component Control (six 32-bit
+ * data words).
+ */
+#define IG_TEXT_CHARS 24u
+
+/**
+ * Frame phase of the 10 Hz crash text: f % IG_COMPONENT_EVERY == IG_SCENE_PHASE, frames.
+ *
+ * A phase without other 10 Hz packets: the component frame (phase 1) keeps its size. Valid range 0
+ * .. 5 frames. Source: icd: cigi-ig.md Timing. Status: assumed.
+ */
+#define IG_SCENE_PHASE 3u
+
+/**
+ * Simulation state component, Data 3 bit 0: the aircraft is on the ground (skids loaded).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_STATE_FLAG_GROUND 1u
+
+/**
+ * Simulation state component, Data 3 bit 1: the simulator waits for the start check (the IG hides
+ * the picture).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_STATE_FLAG_CHECK 2u
+
+/**
+ * Simulation state component, Data 3 bit 2: this start was moved to a clear spot (Data 5: how far).
+ *
+ * Valid range 4 .. 4. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_STATE_FLAG_MOVED 4u
+
+/**
+ * IG state flags, bit 5: the IG reports contacts of the hull with its scenery and checks start
+ * spots.
+ *
+ * Valid range 32 .. 32. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash
+ * screen). Status: assumed.
+ */
+#define IG_EVT_SOLID 32u
+
+/**
+ * Skids higher than this above the ground: the aircraft is in the air for the start check, m.
+ *
+ * Valid range 0.1 .. 10.0 m. Source: design. Status: assumed.
+ */
+#define IG_SPOT_AIR_M 1.0
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT(((IG_HOT_EVERY) >= 1u) && ((IG_HOT_EVERY) <= 8u), prm_IG_HOT_EVERY);
+AZOS_STATIC_ASSERT((IG_HOT_PHASE) <= 7u, prm_IG_HOT_PHASE);
 AZOS_STATIC_ASSERT((IG_EVENT_STATE) <= 65535u, prm_IG_EVENT_STATE);
 AZOS_STATIC_ASSERT((IG_EVT_WORD_FLAGS) <= 2u, prm_IG_EVT_WORD_FLAGS);
 AZOS_STATIC_ASSERT((IG_EVT_WORD_VOLUME) <= 2u, prm_IG_EVT_WORD_VOLUME);
@@ -1575,5 +1836,27 @@ AZOS_STATIC_ASSERT(((IG_AURAL_TEXT_MAX) >= 1u) && ((IG_AURAL_TEXT_MAX) <= 25u), 
 AZOS_STATIC_ASSERT(((IG_CMD_QUEUE) >= 1u) && ((IG_CMD_QUEUE) <= 64u), prm_IG_CMD_QUEUE);
 AZOS_STATIC_ASSERT(((IG_HOT_ASKS) >= 16u) && ((IG_HOT_ASKS) <= 16u), prm_IG_HOT_ASKS);
 AZOS_STATIC_ASSERT(((IG_VIEW_ACK_MSGS) >= 1u) && ((IG_VIEW_ACK_MSGS) <= 600u), prm_IG_VIEW_ACK_MSGS);
+AZOS_STATIC_ASSERT(((IG_HULL_SEG_MAX) >= 33u) && ((IG_HULL_SEG_MAX) <= 255u), prm_IG_HULL_SEG_MAX);
+AZOS_STATIC_ASSERT(((IG_HULL_SIDES_CABIN) >= 3u) && ((IG_HULL_SIDES_CABIN) <= 16u), prm_IG_HULL_SIDES_CABIN);
+AZOS_STATIC_ASSERT(((IG_HULL_SIDES_BOOM) >= 3u) && ((IG_HULL_SIDES_BOOM) <= 16u), prm_IG_HULL_SIDES_BOOM);
+AZOS_STATIC_ASSERT(((IG_HULL_SPOKES_MR) >= 1u) && ((IG_HULL_SPOKES_MR) <= 16u), prm_IG_HULL_SPOKES_MR);
+AZOS_STATIC_ASSERT(((IG_HULL_RIM_MR) >= 3u) && ((IG_HULL_RIM_MR) <= 32u), prm_IG_HULL_RIM_MR);
+AZOS_STATIC_ASSERT(((IG_HULL_SPOKES_TR) >= 1u) && ((IG_HULL_SPOKES_TR) <= 16u), prm_IG_HULL_SPOKES_TR);
+AZOS_STATIC_ASSERT(((IG_MAT_TERRAIN) >= 1u) && ((IG_MAT_TERRAIN) <= 1u), prm_IG_MAT_TERRAIN);
+AZOS_STATIC_ASSERT(((IG_MAT_BUILDING) >= 2u) && ((IG_MAT_BUILDING) <= 2u), prm_IG_MAT_BUILDING);
+AZOS_STATIC_ASSERT(((IG_BELOW_COUNT) >= 1u) && ((IG_BELOW_COUNT) <= 30u), prm_IG_BELOW_COUNT);
+AZOS_STATIC_ASSERT(((IG_SPOT_MOVES_MAX) >= 1u) && ((IG_SPOT_MOVES_MAX) <= 10u), prm_IG_SPOT_MOVES_MAX);
+AZOS_STATIC_ASSERT(((IG_EVENT_SPOT) >= 2u) && ((IG_EVENT_SPOT) <= 2u), prm_IG_EVENT_SPOT);
+AZOS_STATIC_ASSERT(((IG_SPOT_RESULT_SHIFT) >= 16u) && ((IG_SPOT_RESULT_SHIFT) <= 16u), prm_IG_SPOT_RESULT_SHIFT);
+AZOS_STATIC_ASSERT(((IG_SPOT_REASON_SHIFT) >= 24u) && ((IG_SPOT_REASON_SHIFT) <= 24u), prm_IG_SPOT_REASON_SHIFT);
+AZOS_STATIC_ASSERT(((IG_CRASH_HIT) >= 1u) && ((IG_CRASH_HIT) <= 1u), prm_IG_CRASH_HIT);
+AZOS_STATIC_ASSERT(((IG_CRASH_OTHER) >= 2u) && ((IG_CRASH_OTHER) <= 2u), prm_IG_CRASH_OTHER);
+AZOS_STATIC_ASSERT(((IG_CRASH_TEXT_PARTS) >= 1u) && ((IG_CRASH_TEXT_PARTS) <= 8u), prm_IG_CRASH_TEXT_PARTS);
+AZOS_STATIC_ASSERT(((IG_TEXT_CHARS) >= 24u) && ((IG_TEXT_CHARS) <= 24u), prm_IG_TEXT_CHARS);
+AZOS_STATIC_ASSERT((IG_SCENE_PHASE) <= 5u, prm_IG_SCENE_PHASE);
+AZOS_STATIC_ASSERT(((IG_STATE_FLAG_GROUND) >= 1u) && ((IG_STATE_FLAG_GROUND) <= 1u), prm_IG_STATE_FLAG_GROUND);
+AZOS_STATIC_ASSERT(((IG_STATE_FLAG_CHECK) >= 2u) && ((IG_STATE_FLAG_CHECK) <= 2u), prm_IG_STATE_FLAG_CHECK);
+AZOS_STATIC_ASSERT(((IG_STATE_FLAG_MOVED) >= 4u) && ((IG_STATE_FLAG_MOVED) <= 4u), prm_IG_STATE_FLAG_MOVED);
+AZOS_STATIC_ASSERT(((IG_EVT_SOLID) >= 32u) && ((IG_EVT_SOLID) <= 32u), prm_IG_EVT_SOLID);
 
 #endif /* SIM_IG_PARAMS_H */

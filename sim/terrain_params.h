@@ -299,6 +299,51 @@
 #define GEO_SAVE_FILE "geo_origin.cfg"
 
 /**
+ * Table of airport start spots in the ground station folder (tools/gen_airport_spots.py): a
+ * helipad, or the low end of the longest runway, of each airport that has one with coordinates.
+ *
+ * Source: design. Status: assumed.
+ */
+#define GEO_SPOT_FILE "data/airport_spots.txt"
+
+/**
+ * A geo origin this near an airport's reference point is that airport: a start at the origin is a
+ * start on the airport's spot (sim/geo_start.c), m.
+ *
+ * The pages send the reference point to 0.1 m; the reference point of a large airport is in its
+ * terminal area, among the buildings. Valid range 1.0 .. 1000.0 m. Source: design. Status: assumed.
+ */
+#define GEO_SPOT_ARP_M 30.0
+
+/**
+ * Name of a start spot with its terminating zero ("KLAX RWY 7L"), bytes.
+ *
+ * Valid range 24 .. 64 bytes. Source: design. Status: assumed.
+ */
+#define GEO_SPOT_TEXT 32u
+
+/**
+ * Longest line of the start spot table, bytes.
+ *
+ * Valid range 96 .. 1024 bytes. Source: design. Status: assumed.
+ */
+#define GEO_SPOT_LINE_MAX 160u
+
+/**
+ * Fields of a line of the start spot table, count.
+ *
+ * Valid range 8 .. 8 count. Source: design: tools/gen_airport_spots.py. Status: assumed.
+ */
+#define GEO_SPOT_FIELDS 8
+
+/**
+ * Compass points used to say where a start spot is from the reference point, count.
+ *
+ * Valid range 8 .. 8 count. Source: definition.
+ */
+#define GEO_SPOT_DIRS 8u
+
+/**
  * Largest origin latitude accepted, deg.
  *
  * the flat frame degenerates at the poles. Source: assumed. Status: assumed.
@@ -390,5 +435,9 @@ AZOS_STATIC_ASSERT(((TERRAIN_FIND_PATH_LEN) >= 260) && ((TERRAIN_FIND_PATH_LEN) 
 AZOS_STATIC_ASSERT(((TERRAIN_CELL_POINTS) >= 2) && ((TERRAIN_CELL_POINTS) <= 2), prm_TERRAIN_CELL_POINTS);
 AZOS_STATIC_ASSERT(((TERRAIN_MAX_GRIDS) >= 1) && ((TERRAIN_MAX_GRIDS) <= 4096), prm_TERRAIN_MAX_GRIDS);
 AZOS_STATIC_ASSERT(((TERRAIN_MAX_TOTAL_POINTS) >= 16) && ((TERRAIN_MAX_TOTAL_POINTS) <= 200000000), prm_TERRAIN_MAX_TOTAL_POINTS);
+AZOS_STATIC_ASSERT(((GEO_SPOT_TEXT) >= 24u) && ((GEO_SPOT_TEXT) <= 64u), prm_GEO_SPOT_TEXT);
+AZOS_STATIC_ASSERT(((GEO_SPOT_LINE_MAX) >= 96u) && ((GEO_SPOT_LINE_MAX) <= 1024u), prm_GEO_SPOT_LINE_MAX);
+AZOS_STATIC_ASSERT(((GEO_SPOT_FIELDS) >= 8) && ((GEO_SPOT_FIELDS) <= 8), prm_GEO_SPOT_FIELDS);
+AZOS_STATIC_ASSERT(((GEO_SPOT_DIRS) >= 8u) && ((GEO_SPOT_DIRS) <= 8u), prm_GEO_SPOT_DIRS);
 
 #endif /* SIM_TERRAIN_PARAMS_H */
