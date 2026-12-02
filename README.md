@@ -813,9 +813,12 @@ buildings of the Cesium world are solid: when any part of the helicopter (fusela
 fin, skids, main or tail rotor) touches one, the flight ends as a collision, with the same
 COLLISION banner and resets as an obstacle hit (`Collision: main rotor with a building`). A roof
 is no landing place. The main rotor against a slope the IG draws is a collision too, and an
-aircraft that gets under the drawn terrain in the air ends as `Ground impact`. Where the scenery
-has not loaded (a network fault leaves a hole), the IG draws a flat ground at the simulator's
-height and says so. The simulator decides; the IG only reports (`ig collide off` turns it off).
+aircraft that gets under the drawn terrain in the air ends as `Ground impact`; the IG never draws
+the helicopter under its terrain, not even for the frames this takes against a cliff. Where the
+scenery has not loaded (a network fault leaves a hole), the IG draws a flat ground at the
+simulator's height and says so for as long as it lasts. The simulator decides; the IG only reports
+(`ig collide off` turns it off). `ig/unreal/tests/solid_trials.py` tries to break all of this with
+the real IG and prints what happened.
 
 **The start is always in the clear.** Starting at an airport never puts the aircraft on the
 airport's reference point (at KLAX that is among the terminals): it stands on a helipad, or on the
@@ -823,7 +826,8 @@ low end of the longest runway, facing along it. After every start, reset or chan
 IG shows "Loading scenery" until the terrain and the buildings there are loaded and it has checked
 the spot (no roof overhead, nothing within the rotor disc and 3 m, even ground); a start in or
 against a building is moved to the nearest clear spot, with a note that says how far. The
-simulation waits meanwhile (`ig spot off` turns the check off).
+simulation waits meanwhile: a second or two at a place seen before, up to 25 s at a new one
+(`ig spot off` turns the check off).
 
 **A crash is unmistakable.** An impact sound, a jolt and a flash, then the crash screen over the
 frozen view: CRASHED or COLLISION, the simulator's reason in words, and four choices for the
