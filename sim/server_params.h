@@ -19,11 +19,13 @@
 /**
  * Largest number of simultaneous connections (WebSockets and HTTP requests), count.
  *
- * a ground station page holds one WebSocket and loads its files over a few short HTTP connections:
- * room for two pages and a test client. Valid range 1 .. 64 count. Source: design. Status:
- * imported.
+ * each page holds one WebSocket and loads its files over a few short HTTP connections: the
+ * launcher, the telemetry window, a ground station, the Unreal IG's four cockpit display pages and
+ * a test client, with room for the page loads; below the 64 sockets of select() on Windows
+ * (FD_SETSIZE) with the listening socket. Valid range 1 .. 60 count. Source: design. Status:
+ * assumed.
  */
-#define SERVER_MAX_CLIENTS 8
+#define SERVER_MAX_CLIENTS 32
 
 /**
  * Connections the operating system queues before the server accepts them (listen backlog), count.
@@ -40,6 +42,29 @@
  * imported.
  */
 #define SRV_DEFAULT_PORT 8080
+
+/**
+ * Ports tried, from SRV_DEFAULT_PORT up, when --port is not given and the default port is in use,
+ * count.
+ *
+ * another program often holds 8080 (a development web server): 8080 to 8099. Valid range 1 .. 1000
+ * count. Source: design. Status: assumed.
+ */
+#define SRV_PORT_SEARCH 20
+
+/**
+ * Path of the app endpoint: GET the instance (process ID, port), POST "open <page>" (ui open).
+ *
+ * Source: icd: docs/icd/ground-station-protocol.md, AZOS app. Status: assumed.
+ */
+#define SRV_APP_URL "/api/app"
+
+/**
+ * Largest answer of the app endpoint, bytes.
+ *
+ * Valid range 128 .. 8192 bytes. Source: design. Status: assumed.
+ */
+#define SRV_APP_REPLY_MAX 512
 
 /**
  * Receive buffer of each connection: one HTTP request (header and body) or the WebSocket frames not
@@ -611,9 +636,11 @@
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
-AZOS_STATIC_ASSERT(((SERVER_MAX_CLIENTS) >= 1) && ((SERVER_MAX_CLIENTS) <= 64), prm_SERVER_MAX_CLIENTS);
+AZOS_STATIC_ASSERT(((SERVER_MAX_CLIENTS) >= 1) && ((SERVER_MAX_CLIENTS) <= 60), prm_SERVER_MAX_CLIENTS);
 AZOS_STATIC_ASSERT(((SRV_LISTEN_BACKLOG) >= 1) && ((SRV_LISTEN_BACKLOG) <= 128), prm_SRV_LISTEN_BACKLOG);
 AZOS_STATIC_ASSERT(((SRV_DEFAULT_PORT) >= 1) && ((SRV_DEFAULT_PORT) <= 65535), prm_SRV_DEFAULT_PORT);
+AZOS_STATIC_ASSERT(((SRV_PORT_SEARCH) >= 1) && ((SRV_PORT_SEARCH) <= 1000), prm_SRV_PORT_SEARCH);
+AZOS_STATIC_ASSERT(((SRV_APP_REPLY_MAX) >= 128) && ((SRV_APP_REPLY_MAX) <= 8192), prm_SRV_APP_REPLY_MAX);
 AZOS_STATIC_ASSERT(((SRV_IN_MAX) >= 4096u) && ((SRV_IN_MAX) <= 16777216u), prm_SRV_IN_MAX);
 AZOS_STATIC_ASSERT(((SRV_MSG_MAX) >= 512u) && ((SRV_MSG_MAX) <= 16777216u), prm_SRV_MSG_MAX);
 AZOS_STATIC_ASSERT(((SRV_OUT_INITIAL) >= 1024u) && ((SRV_OUT_INITIAL) <= 16777216u), prm_SRV_OUT_INITIAL);

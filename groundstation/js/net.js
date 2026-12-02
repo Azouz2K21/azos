@@ -120,6 +120,9 @@ export class Net extends Emitter {
       case 'pad':
         S.emit('pad', m);
         break;
+      case 'app':
+        S.emit('app', m); // the AZOS app (docs/icd/ground-station-protocol.md, "AZOS app")
+        break;
       default:
         break;
     }

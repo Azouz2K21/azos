@@ -5,8 +5,12 @@ station (`groundstation/`). The ground station is test equipment, not airborne s
 
 ## Transport
 
-- The simulator serves the ground station's static files over HTTP on `http://localhost:8080/`
-  (port set with `--port`).
+- The simulator serves the ground station's static files over HTTP on `http://localhost:8080/`.
+  `--port N` uses port N and stops with an error when it is in use. Without `--port`, when 8080
+  is in use, the simulator tries 8081, 8082, ... (`SRV_PORT_SEARCH` ports in all, 20), takes the
+  first free one, prints `Port 8080 is in use: using port N.` and the address, and `--open`
+  opens that address. A port counts as in use when another program listens on it over IPv4 or
+  IPv6 (`localhost` may resolve to `::1`).
 - Live data uses one WebSocket on `ws://<host>/ws`.
 - Server to client: JSON text frames.
 - Client to server: plain-text command frames, one command per frame, fields separated by
@@ -139,6 +143,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
   [Obstacles](#obstacles).
 - `ig`: the image generator link over CIGI 3.3 (`enabled`, `connected`, `addr`, `fps`, `hot`,
   `origin`, ...); fields in `docs/icd/cigi-ig.md`, "Simulator commands and status".
+- `app`: the AZOS app host (monitors, app settings, the IG process it started); see
+  [AZOS app](#azos-app).
 
 ### `bus` (5 Hz, only while a client watches a lane with `bus watch`)
 
@@ -544,6 +550,10 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `pad pulse` | One mild rumble pulse (300 ms at 25 %) |
 | `pad set <key> <value>` | Feedback settings, saved in `controller.cfg`: `intensity <0..1>`, `native <0\|1>`, `coll <stick\|r2>`, `pedal_feel <0..8>`, `calm <r,g,b>`, `select <name>`, `fx.<seat\|rotor\|drive\|etl\|vrs\|stall\|turb\|engine\|ground\|failures\|soft_stop\|detent\|shaker> <0\|1>`, `out.<triggers\|lightbar\|player_leds\|mute_led> <0\|1>` |
 | `pad save` | Save the settings now |
+| `ui open <launcher\|telemetry\|groundstation\|mission\|scenarios>` | Open an AZOS app window, or bring it to the front when it is open; see [AZOS app](#azos-app). Used by the launcher and the Unreal IG's Esc menu |
+| `ig start [<monitor 0-8>] [<udp port>]` / `ig stop` | Start the Unreal IG on a monitor (0: the app setting) and connect to it on that CIGI port (47100 by default); stop the IG the simulator started; see [AZOS app](#azos-app) |
+| `app set <unreal_monitor\|telemetry_monitor> <0-8>` / `app set sound <on\|off>` / `app set scenery <cesium\|google>` | AZOS app settings, kept in `groundstation/app_settings.json` |
+| `app quit` | Stop the IG the simulator started, close the AZOS app windows, and stop the simulator when the AZOS app started it (`--app`) |
 
 ## Display page (external renderers)
 
@@ -569,8 +579,8 @@ http://<simulator host:port>/display.html?d=<pfd|nd|eng|cas>[&w=<px>&h=<px>][&ws
   (`groundstation/js/displays.js`), so all three show the same picture. It redraws when data
   arrives and at least every 500 ms; new CAS messages flash with a 0.8 s period.
 - It reads `schema`, `frame` and `status` like the main page and sends nothing. Each page is one
-  WebSocket client; the simulator takes 8 connections in all (`SERVER_MAX_CLIENTS`), so the main
-  page and the four displays fit.
+  WebSocket client; the simulator takes 32 connections in all (`SERVER_MAX_CLIENTS`), so the main
+  page, the four displays and the AZOS app windows fit.
 - While the link is down it shows an amber `NO LINK <url>` box over the last picture and
   reconnects every 2 s. A bad parameter shows a red message naming it instead of a display; a
   script error is shown on the page too.
@@ -645,6 +655,108 @@ caps. Design and the IG's side: [docs/design/google-tiles-budget.md](../design/g
   endpoint does not answer it counts in the browser's local storage
   (`azos.world.googleTilesUsage`, same caps), says so in the World card, and posts that count when
   the endpoint answers again.
+
+## AZOS app
+
+The AZOS app is the simulator with a launcher window, started from the Start menu
+(`tools/app/install.ps1` makes the shortcut, `tools/app/azos_app.pyw` is what it runs). The
+simulator's app host (`sim/app_host.c`) opens the app windows, starts and stops the Unreal IG,
+and keeps the app settings. Constants in `params/sim_app.ini`.
+
+**Pages.** Each page is an ordinary ground station page; `app=1` in the address marks an app
+window. The window title is the page title, exactly, and is how the app host finds an open window
+to bring it to the front instead of opening a second one.
+
+| `ui open` page | Address | Window title | Window |
+|---|---|---|---|
+| `launcher` | `/launcher.html?app=1` | `AZOS` | 820 x 860, centred on the primary monitor (on another when the IG it started is there) |
+| `telemetry` | `/telemetry.html?app=1` (also `/telemetry.html`, `/?layout=telemetry`) | `AZOS Telemetry` | maximised on the windows monitor |
+| `groundstation` | `/?app=1` | `AZOS Ground Station` | maximised on the windows monitor |
+| `mission` | `/?tab=mis&view=off&app=1` | `AZOS Mission & Obstacles` | maximised on the windows monitor |
+| `scenarios` | `/?tab=scn&view=off&app=1` | `AZOS Scenarios` | maximised on the windows monitor |
+
+- `view=off`: the ground station without its 3D view (none is loaded), opened on the tab of `tab`.
+  These pages and the telemetry page read the data and never fly: no `in` commands (the input
+  source reads `VIEW ONLY`), no aural alerts. The telemetry page sends no command at all; on the
+  mission page the map is pan and zoom only.
+- App windows open in Edge, else Chrome (`AZOS_BROWSER` names another executable), with
+  `--app=<address>` on their own profile, `%LOCALAPPDATA%\AZOS\browser` (`AZOS_BROWSER_PROFILE`
+  gives another folder). The app host gives each new window the Application User Model ID
+  `Azouz2K21.AZOS` of the Start-menu shortcut, so they group under the AZOS taskbar button.
+  Without Edge or Chrome the page opens in the default browser.
+- On `app quit` every client receives `{"type":"app","event":"quit"}`. A page opened with `app=1`
+  then shows `AZOS has quit` and closes its window after 1.5 s; other pages only show it.
+
+**Monitors.** Numbered from 1 in the order of their Windows device names (`\\.\DISPLAY1`,
+`\\.\DISPLAY2`, ...); at most 8. Monitor 0 means automatic: the Unreal IG goes on the primary
+monitor, the other windows on another monitor than the IG's (the primary when there is only one).
+A number for a monitor that is not there is taken as 0. The IG gets the same number in
+`-AzosMonitor=n`.
+
+**Unreal IG process.** `ig start [<monitor>] [<udp port>]`:
+
+- When the IG it started is still running, or an IG is already connected, it only connects; when
+  the UDP port is in use on this computer (an IG started by hand), it connects to it instead of
+  starting a second one.
+- Otherwise it starts the packaged IG `%AZOS_IG_PACKAGE%\Windows\AzosIG.exe` (default folder
+  `D:\AzosIG\package`, `-userdir=<package>\user`), else the editor's game mode
+  `%AZOS_UE_DIR%\Engine\Binaries\Win64\UnrealEditor.exe ig\unreal\AzosIG\AzosIG.uproject -game`
+  (default `D:\Epic Games\UE_5.8`; `-userdir=%AZOS_WORK_DIR%\project` when that folder exists),
+  with the engine caches in `%AZOS_WORK_DIR%\DDC` and `\Zen` (default `D:\AzosIG`), as
+  `ig/unreal/run_ig.bat`. Arguments:
+  `-AzosConfig="<groundstation>\local_config.json" -AzosMonitor=<n> -windowed -WinX=<x> -WinY=<y> -ResX=<w> -ResY=<h> -AzosWorld=<cesium|google> -CigiPort=<port>`,
+  and `-nosound` when the sound setting is off. Then it connects the CIGI link to
+  `127.0.0.1:<port>` (`ig connect`).
+- `ig stop`, `app quit` and the simulator's exit end that process, by its own process handle, and
+  close the link. An IG started by hand is never stopped. The IG exiting by itself is reported in
+  the event log and closes the link.
+
+**Settings.** `groundstation/app_settings.json` (gitignored), written on each `app set`:
+`{"unreal_monitor":0,"telemetry_monitor":0,"sound":true,"scenery":"cesium"}`. `scenery` is the
+IG's world (`-AzosWorld`): `cesium` (free; default) or `google` (billed per tile, see
+[Google 3D Tiles budget](#google-3d-tiles-budget)). A missing or unreadable file gives these
+defaults.
+
+**`app` in `status`:**
+
+```json
+"app":{"port":8080,"pid":1234,"by_app":true,"browser":true,
+       "monitors":[{"n":1,"x":0,"y":0,"w":1920,"h":1080,"primary":true},{"n":2,"x":1920,"y":0,"w":1920,"h":1080,"primary":false}],
+       "unreal_monitor":1,"windows_monitor":2,
+       "settings":{"unreal_monitor":0,"telemetry_monitor":0,"sound":true,"scenery":"cesium"},
+       "ig_proc":{"running":true,"pid":5678,"monitor":1,"world":"cesium","cigi_port":47100,"editor":false},
+       "msg":"Unreal IG starting on monitor 1 (cesium world, packaged build, PID 5678); the picture comes in about 20 s"}
+```
+
+`port` and `pid`: the simulator's. `by_app`: started with `--app` (`app quit` stops it).
+`browser`: Edge or Chrome found. `monitors`: rectangles in virtual-screen pixels.
+`unreal_monitor`, `windows_monitor`: the monitors chosen now (settings resolved). `ig_proc`: the
+IG process the simulator started (`editor`: the editor's game mode). `msg`: the app host's last
+event log message.
+
+**Instance file.** Once listening, the simulator writes `sitl_instance.json` next to its NVM
+folder (beside `geo_origin.cfg`; `build/sitl_instance.json` by default) and removes it when it
+stops: `{"app":"azos_sitl","pid":1234,"port":8080,"by_app":true,"url":"http://localhost:8080/"}`.
+The starter reads it to find a running simulator.
+
+**`/api/app`.** `GET` answers `200` and the instance object. `POST` with the body
+`open <page>` opens the page as `ui open` does and answers `{"ok":true,"page":"telemetry"}`;
+`400` for another body or an unknown page, `405` for other methods, `403` unless the request comes
+from this computer (the rule of `/api/google-tiles`). The Unreal IG learns the simulator's HTTP
+port from the CIGI web server component (`docs/icd/cigi-ig.md`) and can open a page from its menu
+with `POST http://127.0.0.1:<port>/api/app` and `open telemetry` (or `ui open telemetry` on a
+WebSocket). Windows brings a window to the front only for the program in the foreground, so the
+IG calls `AllowSetForegroundWindow(ASFW_ANY)` first.
+
+**Command line.** `--app`: started by the AZOS app. `--ui <page>`: open that page once
+listening.
+
+**Starter** (`tools/app/azos_app.pyw`, run by the shortcut with `pythonw`): when a simulator
+answers (instance file, then `/api/app` on ports 8080 to 8099), it asks it to open the launcher
+(`POST /api/app`). Otherwise it builds the simulator (`make sitl`, output in `logs/build.log`),
+starts `build/azos_sitl.exe --app --ui launcher` with no console window, its output in
+`logs/azos_sitl-<date>-<time>.log` (the 10 newest kept), and waits for it to listen. Options:
+`--ports A-B`, `--nvm`, `--logs`, `--exe`, `--no-build`, `--sim-args "..."`, `--page`.
 
 ## Obstacles
 
