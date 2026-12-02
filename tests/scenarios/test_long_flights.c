@@ -7,10 +7,11 @@
  * - 250 km over ground made in memory (a mountain in the way, a step climb over it): in the
  *   default suite. No elevation data, no network.
  * - Los Angeles International to San Francisco International (542 km) over the real terrain:
- *   two and a quarter hours of flight, some 10 to 15 minutes of test time, so it is in the
- *   "long" group, run on demand:
+ *   2 h 22 min of flight, 15 to 30 minutes of test time, so it is in the "long"
+ *   group, run on demand:
  *
- *       AZOS_LONG=1 AZOS_TERRAIN=<terrain folder> python tools/run_scenarios.py long:
+ *       make scenarios-long AZOS_TERRAIN=<terrain folder>
+ *       AZOS_LONG=1 AZOS_TERRAIN=<terrain folder> python tools/run_scenarios.py --timeout 7200 long:
  *
  *   It needs the terrain grids of the route in the terrain folder (default terrain_cache), made
  *   once by the MISSION tab's BUILD TERRAIN or by
