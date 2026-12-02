@@ -2,8 +2,8 @@
 rem AZOS image generator: start the packaged build (build.ps1) or, without one, the project in the
 rem editor's game mode. Extra arguments come first and win (e.g. -CigiPort=47101 -NoAudio -ResX=1920 -ResY=1080);
 rem the CIGI port defaults to 47100 (Config/DefaultGame.ini).
-rem -AzosMonitor=<n> puts it borderless full screen on monitor n (1 = the primary, then left to
-rem right; the log lists them). No console window: the log is in the user folder's Saved\Logs\AzosIG.log
+rem -AzosMonitor=<n> puts it borderless full screen on monitor n (numbered as the AZOS app numbers
+rem them, by their Windows device names \\.\DISPLAY1, \\.\DISPLAY2, ...; the log lists them). No console window: the log is in the user folder's Saved\Logs\AzosIG.log
 rem (add -log for a console).
 rem Then start the simulator with:  azos_sitl --ig 127.0.0.1:47100
 setlocal

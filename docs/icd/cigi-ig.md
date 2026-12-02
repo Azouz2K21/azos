@@ -289,17 +289,24 @@ answered. The answer for ID 0 is used for 2 s.
 What is seen is what is hit. The Unreal IG answers HOT with a line trace against the terrain it
 draws (Cesium World Terrain with its physics meshes; the OSM buildings and the ownship are left
 out); where a tile has no physics mesh yet, with the most detailed tile height (later, with its
-request's frame). The host keeps the point of each ownship request (16, by the frame's 4 low bits)
-and, with an answer for the frame that asked, takes
+request's frame, and dropped if the host has used that frame number again meanwhile). The IG
+answers only once its datum is known (below), and after the ownship jumps more than 1 km (a start
+elsewhere) only once the tiles there are loaded (at least 1 s, at most 25 s): a coarse tile can be
+hundreds of metres off in the mountains. The host keeps the point of each ownship request (16, by
+the frame's 4 low bits) and the start it belongs to, and, with an answer for the frame that asked,
+takes
 
     correction = IG terrain (m MSL) - (origin elevation + the simulator's own terrain at that point)
 
 as long as the IG's origin is the simulator's geo origin. The simulator's ground (`terrain_sample`)
 is its own terrain plus the correction, slewed at 0.5 m/s on the skids and 60 m/s in the air
 (`WORLD_GROUND_CORR_*`), so contact, crash detection, the radar altimeter and the FMS all use the
-drawn ground, also beyond the simulator's 40 km terrain grid and where it has none. Without an IG
-(or `ig ground off`, or answers out of -500..9000 m) the correction slews back to 0: the
-simulator alone stays deterministic. Status: `ig.ground` (`source`, `corr`, `target`, `answers`).
+drawn ground, also beyond the simulator's 40 km terrain grid and where it has none. Each start (a
+reset, START AT, `start air`) sets the correction to 0; the first answer for that start, within
+`WORLD_GROUND_SNAP_S` (30 s), is taken at once and the aircraft moves with the ground (same height
+above it); answers asked before the start are dropped. Without an IG (or `ig ground off`, or
+answers out of -500..9000 m) the correction slews back to 0: the simulator alone stays
+deterministic. Status: `ig.ground` (`source`, `corr`, `target`, `answers`).
 
 The IG also never draws the ownship into the ground (the skids up to 5 m above the trace while
 the correction settles) and keeps its cameras clear: chase and orbit sweep a 0.5 m sphere from
@@ -353,12 +360,12 @@ and the aural alert as `aural` at the top level:
 
 ## Attribution
 
-The Cesium world's providers are credited in the smallest form their terms allow: Cesium for
-Unreal's own credit line at the bottom of the picture, with the Cesium ion logo (required for
-Cesium ion content), the credits the tiles mark for the screen (Bing Maps, Microsoft) and a "Data
-attribution" link that lists the rest (OpenStreetMap contributors for the OSM buildings, Cesium
-World Terrain's sources). Nothing else is drawn in the cockpit view by default: the status text
-comes with H or the menu, the Google world's tile counter only with that world.
+The Cesium world's providers are credited in the smallest form their terms allow, on Cesium for
+Unreal's own credit line at the bottom of the picture: the Cesium ion logo (required for Cesium
+ion content), Bing Maps' logo and imagery copyrights (on screen, as Bing's terms want),
+"OpenStreetMap contributors" for the OSM buildings, and a "Data attribution" link that lists the
+rest (Cesium World Terrain's sources). Nothing else is drawn in the cockpit view by default: the
+status text comes with H or the menu, the Google world's tile counter only with that world.
 
 ## Failure reports
 

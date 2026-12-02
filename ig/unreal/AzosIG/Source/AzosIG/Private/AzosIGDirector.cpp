@@ -43,6 +43,10 @@
 #include <CesiumAsync/ICacheDatabase.h>
 #include <limits>
 
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#endif
+
 // windows.h (pulled in by a dependency) maps GetEnvironmentVariable to GetEnvironmentVariableW
 #ifdef GetEnvironmentVariable
 #undef GetEnvironmentVariable
@@ -167,6 +171,63 @@ namespace
 	{
 		return FMath::Fmod(A + 540.0, 360.0) - 180.0;
 	}
+
+	/** A monitor, numbered as the AZOS app numbers them (sim/app_host.c): by the number of its
+	    Windows device name (\\.\DISPLAY1, \\.\DISPLAY2, ...). */
+	struct FAzosMonitorEntry
+	{
+		FPlatformRect Rect;
+		bool bPrimary = false;
+		int32 Device = 0;
+	};
+
+#if PLATFORM_WINDOWS
+	BOOL CALLBACK AddAzosMonitor(HMONITOR Handle, HDC, LPRECT, LPARAM Param)
+	{
+		MONITORINFOEXW Info;
+		FMemory::Memzero(Info);
+		Info.cbSize = sizeof(Info);
+		if (::GetMonitorInfoW(Handle, &Info))
+		{
+			FAzosMonitorEntry M;
+			M.Rect = FPlatformRect(Info.rcMonitor.left, Info.rcMonitor.top, Info.rcMonitor.right, Info.rcMonitor.bottom);
+			M.bPrimary = (Info.dwFlags & MONITORINFOF_PRIMARY) != 0;
+			const FString Name(Info.szDevice);
+			int32 I = Name.Len();
+			while (I > 0 && FChar::IsDigit(Name[I - 1]))
+			{
+				--I;
+			}
+			M.Device = FCString::Atoi(*Name.Mid(I));
+			reinterpret_cast<TArray<FAzosMonitorEntry>*>(Param)->Add(M);
+		}
+		return 1; // go on (TRUE: UE's Windows wrapper hides it)
+	}
+#endif
+
+	/** The monitors in the AZOS app's order; elsewhere than Windows, as Slate lists them. */
+	TArray<FAzosMonitorEntry> ListAzosMonitors()
+	{
+		TArray<FAzosMonitorEntry> List;
+#if PLATFORM_WINDOWS
+		::EnumDisplayMonitors(nullptr, nullptr, &AddAzosMonitor, reinterpret_cast<LPARAM>(&List));
+#endif
+		if (List.Num() == 0 && FSlateApplication::IsInitialized())
+		{
+			FDisplayMetrics Metrics;
+			FSlateApplication::Get().GetCachedDisplayMetrics(Metrics);
+			for (int32 I = 0; I < Metrics.MonitorInfo.Num(); ++I)
+			{
+				FAzosMonitorEntry M;
+				M.Rect = Metrics.MonitorInfo[I].DisplayRect;
+				M.bPrimary = Metrics.MonitorInfo[I].bIsPrimary;
+				M.Device = I + 1;
+				List.Add(M);
+			}
+		}
+		List.StableSort([](const FAzosMonitorEntry& A, const FAzosMonitorEntry& B) { return A.Device < B.Device; });
+		return List;
+	}
 }
 
 AAzosIGDirector::AAzosIGDirector()
@@ -243,7 +304,9 @@ void AAzosIGDirector::LoadSettings()
 		TilesetUrl = DefaultTilesetUrl;
 	}
 	FParse::Value(FCommandLine::Get(), TEXT("CigiPort="), CigiPort);
-	if (FParse::Param(FCommandLine::Get(), TEXT("NoAudio")))
+	// -nosound (the AZOS app's sound setting off) turns the engine's audio off: the ground station
+	// then says the aural alerts
+	if (FParse::Param(FCommandLine::Get(), TEXT("NoAudio")) || FParse::Param(FCommandLine::Get(), TEXT("nosound")))
 	{
 		bAudio = false;
 	}
@@ -1631,25 +1694,15 @@ void AAzosIGDirector::UpdateMonitor()
 	{
 		return;
 	}
-	FDisplayMetrics Metrics;
-	FSlateApplication::Get().GetCachedDisplayMetrics(Metrics);
-	// 1 the primary, then the others from left to right (then top to bottom)
-	TArray<FMonitorInfo> List = Metrics.MonitorInfo;
-	List.Sort([](const FMonitorInfo& A, const FMonitorInfo& B)
-	{
-		if (A.bIsPrimary != B.bIsPrimary)
-		{
-			return A.bIsPrimary;
-		}
-		return A.DisplayRect.Left != B.DisplayRect.Left ? A.DisplayRect.Left < B.DisplayRect.Left : A.DisplayRect.Top < B.DisplayRect.Top;
-	});
+	// numbered as the AZOS app numbers them (its "ig start" passes the same number)
+	const TArray<FAzosMonitorEntry> List = ListAzosMonitors();
 	if (MonitorStep == 0)
 	{
 		for (int32 I = 0; I < List.Num(); ++I)
 		{
-			const FPlatformRect& R = List[I].DisplayRect;
+			const FPlatformRect& R = List[I].Rect;
 			UE_LOG(LogAzosIG, Display, TEXT("Monitor %d: %d x %d at %d, %d%s"), I + 1, R.Right - R.Left, R.Bottom - R.Top, R.Left, R.Top,
-				List[I].bIsPrimary ? TEXT(" (primary)") : TEXT(""));
+				List[I].bPrimary ? TEXT(" (primary)") : TEXT(""));
 		}
 		if (Monitor > List.Num())
 		{
@@ -1658,7 +1711,7 @@ void AAzosIGDirector::UpdateMonitor()
 			return;
 		}
 	}
-	const FPlatformRect& R = List[Monitor - 1].DisplayRect;
+	const FPlatformRect& R = List[Monitor - 1].Rect;
 	if (MonitorStep == 0)
 	{
 		// windowed on that monitor first: borderless full screen takes the monitor the window is on
