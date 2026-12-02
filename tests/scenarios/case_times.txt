@@ -1,25 +1,35 @@
 80.0	terrain: a route below its minimum is refused; at its minimum it is flown over the ridge
 78.0	autopilot cruise: sideslip and heading over 10 minutes
 76.6	obstacles: the five example scenarios, planned and flown
+75.0	backup: how it flies: inceptors untouched, rough air
 74.6	obstacle scenarios: obstacles, destination, pending checks
 62.9	long flight at high noise: cruise
 62.5	long flight at high noise: hover
 62.2	long flight at nominal noise: cruise
+62.0	backup: how it flies: a slower pilot
 53.2	long flight at nominal noise: hover
 49.8	long flight at high noise: approach, hover and landing
 49.2	long flight at nominal noise: approach, hover and landing
 45.0	mission: climb at the climb speed, then the 70 m/s cruise
+45.0	backup: runaway command of three lanes in the cruise, recovery by reaction time
+44.0	backup: frozen command of three lanes in the cruise, guarded switch, landing
 42.9	mission 406 km from the route's reference point
 42.4	mission KPDX to KTTD in calm air
 39.3	mission: unstable approach, go-around and second approach
 37.4	scenario library: every scenario starts and runs
+36.0	backup: engagement transients in hover, cruise and approach
+31.0	backup: three lanes halt on the approach, automatic engagement, landing
 29.4	mission in wind with fly-over and hover points
 27.8	mission: engine failure in cruise
+26.0	backup: power interrupts, essential bus lost, battery only
 25.4	buses: every injected bus fault detected by the lane's software
+24.0	backup: failures of the unit, no take-over from healthy lanes, BACKUP FCS FAIL
 22.7	obstacles: round a tall block
+22.0	backup: guarded switch with healthy lanes, landing, reset on the ground only
 21.7	obstacles: through a channel
 21.2	obstacles: over a low block
 21.0	obstacles: round a wall too high to climb
+21.0	backup: three lanes halt in the hover, automatic engagement, landing
 17.9	obstacles: point landing in a courtyard, steep approach
 14.4	height above ground at Seattle-Tacoma (132 m), above the radar range
 14.4	raw faults detected: IMU
@@ -28,6 +38,7 @@
 11.1	obstacles: an obstacle beside the aircraft, OBSTACLE and hover
 11.1	obstacles: no path in flight, FMS NO PATH and hover
 11.0	obstacles: landing check at a landing point on the map
+11.0	backup: no lane engaged with two lanes alive
 9.6	raw faults detected: heaters and air temperature probe
 9.4	raw faults detected: pitot-static
 9.1	automatic take-off and landing: climb and descent rates

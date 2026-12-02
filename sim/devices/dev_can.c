@@ -405,6 +405,19 @@ static void mce_receive(world_t *w, uint8_t lane, uint8_t inst, const can_frame_
         data[BP_E2E_CTR_BYTE] = (uint8_t)(data[BP_E2E_CTR_BYTE] | ctr);
         data[BP_E2E_CRC_BYTE] = e2e_crc(did, data, f->dlc);
     }
+    if ((w->common_fault == CF_FREEZE || w->common_fault == CF_RAMP) &&
+        e2e_crc(did, data, f->dlc) == data[BP_E2E_CRC_BYTE] && mce_icd_cmd_decode(data, &cmd)) {
+        /* a common software error: every lane sends the same wrong command, well formed, and its
+           own wrap-around check passes (the echo is what the lane meant to send) */
+        uint8_t ctr = (uint8_t)(data[BP_E2E_CTR_BYTE] & BP_NIBBLE_MASK);
+        act_sys_echo(&w->acts, lane, inst, true, (double)cmd.pos);
+        cmd.pos = (float)world_common_cmd(w, inst);
+        mce_icd_cmd_encode(&cmd, data);
+        data[BP_E2E_CTR_BYTE] = (uint8_t)(data[BP_E2E_CTR_BYTE] | ctr);
+        data[BP_E2E_CRC_BYTE] = e2e_crc(did, data, f->dlc);
+    } else {
+        act_sys_echo(&w->acts, lane, inst, false, 0.0);
+    }
     if (e2e_accept(e2e_check(&m->rx, did, data, f->dlc, BP_E2E_MAX_DELTA)) && mce_icd_cmd_decode(data, &cmd)) {
         m->pos = cmd.pos;
         m->engage = cmd.engage != 0u;

@@ -80,6 +80,7 @@ same way.
 | FCC lane A: computer, sensor set A (IMU, AHRS, air data, radar altimeter, GNSS, inceptor sensors), MCE channel A of the four actuators | DC BUS 1 | 8 A | 200 ms (computer, sensors, MCE logic); the MCE power stages have none |
 | FCC lane B, sensor set B, MCE channels B | DC BUS 2 | 8 A | 200 ms |
 | FCC lane C, sensor set C, MCE channels C | ESS BUS | 8 A | 200 ms |
+| Backup control unit with its own gyros and inceptor sensors ([backup-fcs.md](backup-fcs.md)) | ESS BUS | 4 A | 200 ms |
 | Primary flight display (PFD) | ESS BUS | 3 A | 50 ms |
 | Caution and advisory display (CAS) | ESS BUS | 2 A | 50 ms |
 | Engine and vehicle display (ENG) | DC BUS 1 | 3 A | 50 ms |
@@ -90,8 +91,8 @@ same way.
 | Shed bus loads (cabin, mission equipment, landing light) | SHED BUS 1, SHED BUS 2 | 25 A each | not modelled |
 
 The table is `elec_consumers` in `sim/elec.c`; the loads are constant resistances (the load
-current follows the bus voltage). Total: 130 A at 28 V with everything on (two generators at
-69 A each, the battery taking 10 A at 95 % of charge), 68 A on the battery alone (shed buses
+current follows the bus voltage). Total: 134 A at 28 V with everything on (two generators at
+71 A each, the battery taking 10 A at 95 % of charge), 72 A on the battery alone (shed buses
 off, buses at 24 V).
 
 The unit test "elec feed table: one failure removes at most one lane, two never all" checks the
@@ -99,10 +100,10 @@ rule on the model, by injecting every single failure and every pair of failures:
 
 | Single failure | Lanes powered | Also lost |
 | --- | --- | --- |
-| Generator 1 or generator 2 | 3 | nothing: the other generator carries both buses and the shed buses (136 A) |
+| Generator 1 or generator 2 | 3 | nothing: the other generator carries both buses and the shed buses (140 A) |
 | DC BUS 1 short | 2 (B, C) | generator 1, ENG display |
 | DC BUS 2 short | 2 (A, C) | generator 2, ND |
-| ESS BUS short | 2 (A, B) | PFD, CAS display (the standby instrument is on the battery bus) |
+| ESS BUS short | 2 (A, B) | the backup control unit, PFD, CAS display (the standby instrument is on the battery bus) |
 | BATT BUS short | 3 | battery, standby instrument; the buses are no longer tied |
 | Battery | 3 | the reserve for a double generator failure |
 | Bus tie 1 or 2 stuck open | 3 | nothing until its generator fails |
@@ -156,17 +157,17 @@ by 0.8 deg and 0.06 m in 20 s.
 
 | Failure (command) | Electrical effect | Lanes | Crew alerts | Aircraft |
 | --- | --- | --- | --- | --- |
-| Generator 1 (`fault elec gen 1 fail`) | GC1 opens in 10 ms; generator 2 carries 136 A; no bus below 26.9 V; shed buses stay on | 3 engaged, none sees it | GEN 1 DISCON | 0.5 deg, 0.03 m |
+| Generator 1 (`fault elec gen 1 fail`) | GC1 opens in 10 ms; generator 2 carries 140 A; no bus below 26.8 V; shed buses stay on | 3 engaged, none sees it | GEN 1 DISCON | 0.5 deg, 0.03 m |
 | DC BUS 1 short (`fault elec bus 1 short`) | BTC1 trips at 20 ms and opens at 30 ms, GC1 trips at 100 ms; the other buses dip to 8.5 V for 29 ms | A shuts down in order (announced) 150 ms after the short and stops at 200 ms; B and C ride through and log one interrupt each | DC BUS 1 OFF, GEN 1 DISCON, FCC LANE A, FCC POWER, BUS TIE OPEN | 0.6 deg, 0.04 m |
 | DC BUS 2 short | mirror image | B lost; A and C ride through | DC BUS 2 OFF, GEN 2 DISCON, FCC LANE B, FCC POWER, BUS TIE OPEN | 0.6 deg, 0.07 m |
-| ESS BUS short (`fault elec bus ess short`) | the three feeders trip at 20 ms and open at 30 ms; DC BUS 1, 2 and BATT BUS dip to 10 V for 29 ms; both generators stay | C lost; A and B ride through | ESS BUS OFF, FCC LANE C, FCC POWER; the PFD and the CAS display go dark | 0.6 deg, 0.11 m |
+| ESS BUS short (`fault elec bus ess short`) | the three feeders trip at 20 ms and open at 30 ms; DC BUS 1, 2 and BATT BUS dip to 10 V for 29 ms; both generators stay | C lost; A and B ride through | ESS BUS OFF, FCC LANE C, FCC POWER, BACKUP FCS FAIL; the PFD and the CAS display go dark | 0.6 deg, 0.11 m |
 | BATT BUS short (`fault elec bus batt short`) | no tie carries more than 240 A, so the second stage opens both ties at 60 ms and the battery contactor follows at 70 ms; DC BUS 1 and 2 dip to 7 V for 59 ms; the essential bus stays on its diodes | 3 engaged; each logs one interrupt | BATT DISCON, BUS TIE OPEN | 0.5 deg, 0.03 m |
-| Battery only (`fault elec battonly`) | both GC open, shed buses drop 10 ms later; the battery gives 68 A at 24.0 V (buses above 22.8 V) | 3 engaged | BATT ONLY (warning, master warning, aural), GEN 1 DISCON, GEN 2 DISCON | 0.5 deg, 0.03 m |
-| Battery only, to the end | endurance 29.8 min at 95 % of charge, 1.0 min less per minute; BATT LOW below 5 min; below 10 % of charge the voltage falls (FCC POWER below 22 V); at 0 % the buses collapse | all three stop at the same time, 200 ms after the voltage falls below 16 V | BATT LOW (warning), FCC POWER | not controlled after that: the flight must end within the endurance |
+| Battery only (`fault elec battonly`) | both GC open, shed buses drop 10 ms later; the battery gives 72 A at 24.0 V (buses above 22.7 V) | 3 engaged | BATT ONLY (warning, master warning, aural), GEN 1 DISCON, GEN 2 DISCON | 0.5 deg, 0.03 m |
+| Battery only, to the end | endurance 28.5 min at 95 % of charge, 1.0 min less per minute; BATT LOW below 5 min; below 10 % of charge the voltage falls (FCC POWER below 22 V); at 0 % the buses collapse | all three stop at the same time, 200 ms after the voltage falls below 16 V | BATT LOW (warning), FCC POWER | not controlled after that: the flight must end within the endurance |
 | Interrupt of 100 ms on DC BUS 1 (`fault elec interrupt 1 100`) | DC BUS 1 at 0 V for 100 ms | A rides through and stays engaged; one FLT_PWR_INTERRUPT record, 100 ms | none | 0.4 deg |
 | Interrupt of 170 ms | as above | A disengages at 150 ms, announces its power-down, keeps running, and re-engages by itself 1.17 s after the interrupt began | FCC LANE A, FCC POWER, for 1 s | section 5.3 |
 | Interrupt of 1 s | as above | A stops at 200 ms, restarts 20 ms after the bus is back, and re-engages by itself 2.04 s after the interrupt began | FCC LANE A, FCC POWER, for 2 s | section 5.3 |
-| Worst combination: DC BUS 1 short, then DC BUS 2 short (cruise) | both generators and both DC buses lost; the battery feeds the essential bus only: 23 A, 24.4 V | C alone, NORMAL law | BATT ONLY, DC BUS 1 OFF, DC BUS 2 OFF, GEN 1 DISCON, GEN 2 DISCON, FCC LANE A, FCC LANE B, FCC POWER | height within 1.1 m, speed within 0.2 m/s, a turn flown; endurance 89 min |
+| Worst combination: DC BUS 1 short, then DC BUS 2 short (cruise) | both generators and both DC buses lost; the battery feeds the essential bus only: 26 A, 24.3 V | C alone, NORMAL law, the backup control unit standing by | BATT ONLY, DC BUS 1 OFF, DC BUS 2 OFF, GEN 1 DISCON, GEN 2 DISCON, FCC LANE A, FCC LANE B, FCC POWER | height within 1.1 m, speed within 0.2 m/s, a turn flown; endurance 78 min |
 
 Every interrupt of a bus is seen by its lane at the next frame, because the lane measures the
 input of its supply; no lane is voted failed in any of these cases (`voted_out` stays 0).

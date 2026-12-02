@@ -332,7 +332,7 @@ The worst case is reached by the last instance of each message.
 |---|---|---|---|---|---|---|---|---|
 | Servo command | 0x200 + actuator (0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL) | 4 | FCC → MCE | 4 | 6.25 ms | 1.26 ms | 0x10 engage, 0x20 reset latched faults | position int16, 1/32767 (−1..1) |
 | MCE status 1 | 0x280 + actuator | 4 | MCE → FCC | 6 | 6.25 ms (2.5 ms after each command) | 1.20 ms | 0x10 LVDT valid | LVDT position int16 1/32767; command echo int16 1/32767 |
-| MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (3.05 ms after each command) | 1.84 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed); current int16 0.001 A |
+| MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (3.05 ms after each command) | 1.84 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed), bit 10 backup mode (the channel follows the backup control unit, §11), bit 11 backup available; current int16 0.001 A |
 
 **CAN-B, 500 kbit/s** (1605 frames/s, 48.0 %)
 
@@ -838,7 +838,54 @@ It also injects, into lane A's CCDL receiver, HDLC frames from lane B that pass 
 but fail each application check in turn (length, CRC, version, type, lane), and checks that
 lane A reports the matching FCS fault (300 to 304) for that channel and sender only.
 
-## 11. Open items
+## 11. Backup link (backup control unit to the MCE, HLR-BCU-006, HLR-HAL-082)
+
+The backup control unit ([backup-fcs.md](../design/backup-fcs.md)) has its own link to the
+twelve MCE channels: point to multipoint, one command frame from the unit to every channel and
+one status frame back from each channel in every 5 ms frame of the unit. It is not CAN-A (the
+lanes' actuator bus) and it does not pass through any lane. Frames are serialised byte by byte,
+most significant byte first, by one encoder and decoder (`apps/backup/bcu_link.c`) used by the
+unit and by the simulated MCE firmware. Constants: `params/bcu.ini` (`BCU_CMD_*`, `BCU_STS_*`,
+`BCU_CRC_*`).
+
+**CRC-8:** polynomial 0x9B, start value 0xFF, no reflection, no final XOR (CRC-8/CDMA2000, check
+value 0xDA for "123456789"), over every byte before it.
+
+Command frame, 12 bytes:
+
+| Byte | Field | Value |
+|---|---|---|
+| 0 | Sync | 0xB5 |
+| 1 | Sequence number | +1 per frame, wraps; a channel does not take the same number twice |
+| 2 | Flags | bit 0 engage (the unit is engaged), bit 1 reset (on the ground: back to the lanes), bit 2 fault (the unit reports a fault of its own) |
+| 3-4, 5-6, 7-8, 9-10 | Position command of FWD, LEFT, RIGHT, TAIL | int16, Q15: 32767 is the full half stroke |
+| 11 | CRC-8 | of bytes 0-10 |
+
+Status frame, 7 bytes:
+
+| Byte | Field | Value |
+|---|---|---|
+| 0 | Sync | 0x5B |
+| 1 | Identity | actuator x 4 + channel (channel 0-2; a frame with another identity than its place is refused) |
+| 2 | Sequence number | of the last command frame the channel took |
+| 3 | Flags | bit 0 its lane drives it (engage relay closed, fresh intact commands with the engage flag, no latched failure of the channel; stays set while a low supply keeps the power stage off), bit 1 engaged in backup mode, bit 2 latched hardware failure, bit 3 guarded switch seen closed |
+| 4-5 | Ram position | int16, Q15, from the channel's LVDT |
+| 6 | CRC-8 | of bytes 0-5 |
+
+Timing: a channel hears the unit for 25 ms after a frame it took (`MCE_BACKUP_TIMEOUT`); the unit
+hears a channel for 25 ms after a status frame (`BCU_LINK_TIMEOUT_FRAMES`). What a channel does
+with the frames is IR-MCE-01 to IR-MCE-06 of backup-fcs.md section 5.
+
+Discretes of the unit (hard-wired, not on the link): inputs guarded switch (its own pole),
+weight on wheels (its own switch), BACKUP RESET; outputs "engaged" (MASTER WARNING, BACKUP FCS
+annunciator, voice) and "fault". The second pole of the guarded switch goes to every MCE channel.
+
+To the lanes, each MCE channel reports in its status 2 frame (§3) bit 10 of the link word,
+backup mode, and bit 11, backup available (the unit is heard, reports no fault and does not
+claim the actuator from a lane that drives it). `hal_mce_status_t.disc` carries them as
+`HAL_MCE_DISC_BACKUP` and `HAL_MCE_DISC_BK_LINK`.
+
+## 12. Open items
 
 - **I2C during fault-log bursts.** Each NVM write is followed by a read-back of the 1 KiB
   pages it touched. One fault-log record (record and header pages) costs about 20 kbit; a burst

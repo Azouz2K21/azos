@@ -23,6 +23,7 @@
 const char *const sim_sw_names[HAL_ENG_SW_FLY + 1] = { "OFF", "IDLE", "FLY" };
 const char *const sim_act_names[HELI_ACTS] = { "fwd", "left", "right", "tail" };
 const char *const sim_lane_fault_names[LF_BABBLE + 1] = { "none", "halt", "hardover", "babble" };
+const char *const sim_common_fault_names[CF_COUNT] = { "none", "halt", "freeze", "ramp" };
 
 /** Separator of the two times of a window (`at 20..90`). */
 static const char k_window[] = "..";
@@ -199,11 +200,26 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         sensors_fault_clear(w);
         elec_faults_clear(&w->elec);
         sim_camera_fault_clear(w);
+        world_common_fault(w, CF_NONE, 0.0);
+        w->bcu.fault = BCUF_NONE;
         world_event(w, "INFO", "All injected faults removed");
         return true;
     }
     if (n >= CMD_WORDS_NOARG && strcmp(tok[1], "elec") == 0) {
         return elec_command(w, tok, n, 1); /* electrical failures (sim/elec.c) */
+    }
+    if (n >= CMD_WORDS_NOARG && strcmp(tok[1], "bcu") == 0) {
+        return bcu_host_command(w, tok, n, 1); /* failures of the backup control unit (sim/bcu_host.c) */
+    }
+    if (n >= CMD_WORDS_1ARG && strcmp(tok[1], "common") == 0) {
+        /* fault common <halt|freeze|ramp [rate per s]|none>: one software error in all three lanes */
+        int kind = find(sim_common_fault_names, CF_COUNT, tok[CMD_ARG1]);
+        double rate = CMD_COMMON_RAMP_DEF;
+        if (kind < 0 || n > CMD_WORDS_2ARG) return false;
+        if (n == CMD_WORDS_2ARG && (kind != CF_RAMP || !num(tok[CMD_ARG2], &rate) || fabs(rate) > CMD_COMMON_RAMP_MAX)) return false;
+        world_common_fault(w, (uint8_t)kind, rate);
+        world_event(w, kind ? "WARN" : "INFO", "Injected: common software fault of the three lanes: %s", tok[CMD_ARG1]);
+        return true;
     }
     if (n == CMD_WORDS_NOARG && strcmp(tok[1], "random") == 0) {
         int pick = (int)(world_random(w) * (double)N_OF(k_random_faults));
@@ -987,6 +1003,9 @@ bool sim_command(world_t *w, const char *text)
     }
     if (strcmp(tok[0], "elec") == 0 && n >= CMD_WORDS_NOARG) {
         return elec_command(w, tok, n, 0);
+    }
+    if (strcmp(tok[0], "bcu") == 0 && n >= CMD_WORDS_NOARG) {
+        return bcu_host_command(w, tok, n, 0);
     }
     if (strcmp(tok[0], "route") == 0) {
         return sim_mission_command(w, tok, n);
