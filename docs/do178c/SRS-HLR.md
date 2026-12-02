@@ -2395,7 +2395,8 @@ described in `docs/design/noise-models.md`.
 
 - **Requirement:** Each lane shall estimate the horizontal wind as the GNSS-aided velocity minus
   the true airspeed along the heading, filtered with a 60 s time constant, only while the
-  airspeed is above 15 m/s, valid and consistent with the estimate.
+  airspeed is above 15 m/s, valid and consistent with the estimate; the component across the
+  heading shall follow the measured sideslip instead (HLR-FCS-243).
 - **Rationale:** The wind is needed to predict the airspeed for the airspeed monitor and for the
   crew; a failing airspeed sensor must not corrupt it.
 - **Allocation:** P0
@@ -2692,14 +2693,15 @@ described in `docs/design/noise-models.md`.
 ### HLR-FCS-135 Sideslip and heading in forward flight
 
 - **Requirement:** In forward flight the FCS shall yaw at the turn rate of the flight path
-  measured from bank and lateral acceleration, turn the nose toward the ground track, and hold
-  the heading reference without a steady error (bank trim learned by heading hold), so that
-  in calm air the sideslip stays below 3 deg and the heading within 1 deg of the reference in
-  autopilot cruise.
+  measured from bank and lateral acceleration, remove the sideslip (HLR-FCS-244; without usable
+  air data, turn the nose toward the ground track), and hold the heading reference without a
+  steady error (bank trim learned by heading hold), so that in calm air the sideslip stays below
+  3 deg and the heading within 1 deg of the reference in autopilot cruise.
 - **Rationale:** The coordinated-turn rate g tan(bank)/speed makes wings-level the only straight
   flight, while the tail rotor's side force needs a small bank: in 10 minutes of ALT/HDG/SPD
-  cruise the aircraft built 15 deg of sideslip. Without a sideslip sensor the ground track
-  is the reference; in a crosswind the nose follows the track (sideslip equals the drift).
+  cruise the aircraft built 15 deg of sideslip. The ground track is the sideslip reference only
+  without air data: in a cross wind it makes the nose follow the track (sideslip equals the
+  drift), which HLR-FCS-243 and HLR-FCS-244 removed.
 - **Allocation:** P0
 - **DAL:** A
 
@@ -2982,6 +2984,51 @@ described in `docs/design/noise-models.md`.
   of ground speed, below the airspeed of the forward-flight mode, and could not leave the hover
   law.
 - **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-243 Sideslip estimate
+
+- **Requirement:** Each lane shall estimate the sideslip as the angle from the heading of the
+  ground velocity less the estimated wind. The wind component across the heading shall follow,
+  with a 5 s time constant, the sideslip measured from the balance of the side forces: the
+  lateral specific force (IMU) against the side force of the tail rotor, computed from the voted
+  tail servo position, rotor speed, yaw rate and air density, divided by the side force of the
+  fin and the tail rotor per radian of sideslip. That measurement shall be used from 15 m/s of
+  calibrated airspeed (in full from 25 m/s); below, the cross wind shall be remembered. The
+  estimate shall be valid with a wind estimate held, valid velocity, attitude and true airspeed
+  above 15 m/s, and the airspeed not declared unreliable.
+- **Rationale:** The aircraft has no sideslip sensor. The ground track gives the sideslip only
+  in calm air: in a cross wind the difference between track and heading is the drift angle, and
+  a yaw law that removes it flies with that much sideslip. The lateral specific force is what
+  the slip ball shows; the tail rotor's side force, which the rotor torque sets, has to be taken
+  out of it first, or centring the ball would fly with several degrees of sideslip.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-244 Coordinated flight in wind
+
+- **Requirement:** In forward flight the FCS shall add to the turn-rate command of HLR-FCS-135 a
+  yaw rate of 0.2 /s times the estimated sideslip (at most 3 deg/s), and the ground-track term
+  of HLR-FCS-135 only when no sideslip estimate is valid. The lateral guidance shall hold ground
+  tracks: the flight management through its bank command, and NAV through a heading reference
+  equal to the waypoint bearing less the drift angle. In a steady 10 m/s cross wind at 50 m/s
+  the sideslip shall stay below 3 deg in autopilot cruise and on a mission leg, with the heading
+  crabbed into the wind and the cross-track error of the mission leg below 30 m.
+- **Rationale:** With the nose turned to the ground track, a 10 m/s cross wind at 50 m/s gave
+  11 deg of sideslip on missions and in ALT/HDG/SPD cruise: side force on the cabin, more power,
+  less margin to the fin's stall. The aircraft should fly through the air nose first and hold
+  the track with a crab angle.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-245 Slip indication
+
+- **Requirement:** The FCS telemetry shall carry the lateral specific force, the estimated
+  sideslip and its validity, and the primary flight display shall show the slip ball (lateral
+  specific force) under the roll scale and the estimated sideslip in degrees when it is valid.
+- **Rationale:** The crew needs the conventional slip indication to judge the coordination, by
+  hand or with the autopilot, and the estimate the yaw law uses.
+- **Allocation:** P0, P3 (telemetry); ground station (display)
 - **DAL:** A
 ## 20 FCS: electrical power and lane power supply
 

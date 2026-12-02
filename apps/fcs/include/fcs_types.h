@@ -339,8 +339,11 @@ typedef struct {
     azos_f32 oat;            /**< Outside (static) air temperature, deg C. */
     azos_f32 dens_alt;       /**< Density altitude, m. */
     azos_f32 wind_n, wind_e; /**< Estimated wind (air mass velocity), m/s. */
+    azos_f32 beta;           /**< Estimated sideslip, rad: positive with the relative wind from the right (0 when beta_ok is false). */
+    azos_f32 beta_ay;        /**< Sideslip measured from the side-force balance, rad (0 without confidence). */
     azos_f32 mag_hdg;        /**< True heading from the magnetometers (tilt-compensated), rad. */
     azos_bool tas_ok;        /**< True airspeed, temperature and density altitude valid. */
+    azos_bool beta_ok;       /**< Sideslip estimate valid. */
     azos_bool mag_ok;        /**< Magnetic heading valid. */
     azos_bool ias_unrel;     /**< Airspeed declared unreliable (synthetic airspeed in ias). */
     azos_bool baro_unrel;    /**< Pressure altitude declared unreliable. */

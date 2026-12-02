@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 83 | 1132 | 916 |
+| 83 | 1135 | 921 |
 
 ## Contents
 
@@ -89,9 +89,9 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_lane.c](#appsfcssrcfcs_lanec) (17)
 - [apps/fcs/src/fcs_maint.c](#appsfcssrcfcs_maintc) (33)
 - [apps/fcs/src/fcs_modes.c](#appsfcssrcfcs_modesc) (19)
-- [apps/fcs/src/fcs_nav.c](#appsfcssrcfcs_navc) (27)
+- [apps/fcs/src/fcs_nav.c](#appsfcssrcfcs_navc) (29)
 - [apps/fcs/src/fcs_obst.c](#appsfcssrcfcs_obstc) (11)
-- [apps/fcs/src/fcs_p0_io.c](#appsfcssrcfcs_p0_ioc) (45)
+- [apps/fcs/src/fcs_p0_io.c](#appsfcssrcfcs_p0_ioc) (46)
 - [apps/fcs/src/fcs_plan.c](#appsfcssrcfcs_planc) (44)
 - [apps/fcs/src/fcs_power.c](#appsfcssrcfcs_powerc) (8)
 - [apps/fcs/src/fcs_ser.c](#appsfcssrcfcs_serc) (16)
@@ -5072,7 +5072,7 @@ CBIT shall set each conditioning detection of the status message (CF_IMU_STATUS,
 
 - Function: [`fcs_cond_cbit`](../../apps/fcs/src/fcs_cond.c#L673)
 - Parent HLRs: [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data)
-- Verified by: [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L572), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L289)
+- Verified by: [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L572), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L298)
 
 ## apps/fcs/src/fcs_control.c
 
@@ -5160,7 +5160,7 @@ air_speed_h shall return the voted airspeed when air data are valid and the airs
 
 - Function: [`air_speed_h`](../../apps/fcs/src/fcs_cue.c#L113)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does)
-- Verified by: [`t_vrs_cue_airspeed`](../../tests/unit/test_safety.c#L262)
+- Verified by: [`t_vrs_cue_airspeed`](../../tests/unit/test_safety.c#L271)
 
 ### LLR-FCS-CUE-001
 
@@ -5248,7 +5248,7 @@ Airborne with valid attitude, the bank and pitch conditions shall ramp (LLR-FCS-
 
 - Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L302)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`t_cue_shaker`](../../tests/unit/test_cue.c#L220), [`t_vrs_cue_airspeed`](../../tests/unit/test_safety.c#L262)
+- Verified by: [`t_cue_shaker`](../../tests/unit/test_cue.c#L220), [`t_vrs_cue_airspeed`](../../tests/unit/test_safety.c#L271)
 
 ### LLR-FCS-CUE-017
 
@@ -6792,7 +6792,7 @@ With air data valid, the airspeed not declared unreliable and valid velocity, th
 
 - Function: [`tail_extension`](../../apps/fcs/src/fcs_guidance.c#L144)
 - Parent HLRs: [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does)
-- Verified by: [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L157)
+- Verified by: [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L166)
 
 ### LLR-FCS-GUI-005
 
@@ -6800,7 +6800,7 @@ At low speed with valid velocity, the cyclic (after the dead band) shall command
 
 - Function: [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L181)
 - Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does)
-- Verified by: [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L157)
+- Verified by: [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L166)
 
 ### LLR-FCS-GUI-006
 
@@ -6838,71 +6838,71 @@ With the cyclic centred and the FMS commands in use, the velocity target shall b
 
 On entering forward flight the speed reference shall start at the present forward speed. HOVER shall move it toward 0 at GUI_AH_DECEL, SPD toward the selected speed and NAV toward min(selected speed, sqrt(GUI_NAV_2DECEL x (distance - GUI_NAV_STOP_DIST))) at GUI_SPD_ACC_AP; otherwise the longitudinal stick shall change it at GUI_SPD_ACC_STICK per unit deflection. It shall stay within 0 to GUI_SPD_MAX and drive the velocity loop (pitch limited to 25 deg); with HOVER the velocity target shall be the speed reference less GUI_AH_DECEL x GUI_VEL_TAU (not below 0), so that the deceleration is commanded directly and not through the integrator.
 
-- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L279)
-- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
+- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L282)
+- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-244](SRS-HLR.md#hlr-fcs-244-coordinated-flight-in-wind)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-009
 
-The lateral stick shall command bank up to 35 deg and cancel heading hold. With the stick centred, heading hold shall engage at the present heading once the bank is below GUI_HDG_CAPTURE_BANK, and shall command bank = GUI_K_PSI_PHI x heading error plus the bank trim, limited to GUI_PHI_HDG_LIM; HDG and NAV shall set the heading reference to the selected heading or the waypoint bearing.
+The lateral stick shall command bank up to 35 deg and cancel heading hold. With the stick centred, heading hold shall engage at the present heading once the bank is below GUI_HDG_CAPTURE_BANK, and shall command bank = GUI_K_PSI_PHI x heading error plus the bank trim, limited to GUI_PHI_HDG_LIM; HDG shall set the heading reference to the selected heading, and NAV to the waypoint bearing less the drift angle (ground track minus heading, with valid velocity and the ground speed above GUI_BETA_V_MIN; the bearing otherwise), so that the ground track is held on the bearing.
 
-- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L279)
-- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
-- Verified by: *no test yet*
+- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L282)
+- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-244](SRS-HLR.md#hlr-fcs-244-coordinated-flight-in-wind)
+- Verified by: [`t_nav_holds_track`](../../tests/unit/test_safety.c#L542)
 
 ### LLR-FCS-GUI-208
 
 While forward-flight heading hold is engaged and the heading error is within GUI_PSI_I_BAND, the bank trim shall integrate GUI_K_PSI_I x heading error, limited to +/-GUI_PHI_TRIM_MAX; it shall be kept otherwise.
 
-- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L279)
-- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
+- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L282)
+- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-244](SRS-HLR.md#hlr-fcs-244-coordinated-flight-in-wind)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-204
 
 With the FMS commands in use, the speed reference shall move toward the FMS speed target at GUI_SPD_ACC_AP and the bank command shall be the FMS bank command, with heading hold released and the heading reference at the present heading.
 
-- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L279)
-- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
+- Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L282)
+- Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-244](SRS-HLR.md#hlr-fcs-244-coordinated-flight-in-wind)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-010
 
 In forward flight the yaw-rate command shall be the turn rate of the flight path, (g sin(phi) cos(theta) + ay_f) / max(v, GUI_V_COORD_MIN), where ay_f is the lateral specific force filtered at GUI_K_AY and v the true airspeed when it is valid and the airspeed is not declared unreliable, else the ground speed along the heading, plus the pedal times GUI_R_PEDAL_FWD.
 
-- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L375)
-- Parent HLRs: [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does)
-- Verified by: [`t_turn_coordination_speed`](../../tests/unit/test_safety.c#L223)
+- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L385)
+- Parent HLRs: [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does), [HLR-FCS-244](SRS-HLR.md#hlr-fcs-244-coordinated-flight-in-wind)
+- Verified by: [`t_turn_coordination_speed`](../../tests/unit/test_safety.c#L232)
 
 ### LLR-FCS-GUI-011
 
 At low speed the pedals shall command yaw rate up to GUI_R_PEDAL and cancel heading hold; with the pedals centred, heading hold shall engage at the present heading once the yaw rate is below GUI_HDG_CAPTURE_RATE and command GUI_K_PSI_R x heading error limited to GUI_R_HDG_LIM; HDG and NAV (beyond GUI_NAV_HDG_DIST) shall set the heading reference.
 
-- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L375)
-- Parent HLRs: [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does)
+- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L385)
+- Parent HLRs: [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does), [HLR-FCS-244](SRS-HLR.md#hlr-fcs-244-coordinated-flight-in-wind)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-205
 
 At low speed with the FMS commands in use, heading hold shall hold the FMS heading command.
 
-- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L375)
-- Parent HLRs: [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does)
+- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L385)
+- Parent HLRs: [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does), [HLR-FCS-244](SRS-HLR.md#hlr-fcs-244-coordinated-flight-in-wind)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-207
 
-In forward flight with valid velocity and the ground speed above GUI_BETA_V_MIN, GUI_K_BETA times the ground track minus the heading, limited to +/-GUI_R_BETA, shall be added to the yaw-rate command.
+In forward flight, GUI_K_BETA times the sideslip, limited to +/-GUI_R_BETA, shall be added to the yaw-rate command: the estimated sideslip (LLR-FCS-NAV-241) when it is valid; otherwise, without usable air data (true airspeed invalid or the airspeed declared unreliable), with valid velocity and the ground speed above GUI_BETA_V_MIN, the ground track minus the heading; otherwise nothing.
 
-- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L375)
-- Parent HLRs: [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does)
-- Verified by: *no test yet*
+- Function: [`yaw`](../../apps/fcs/src/fcs_guidance.c#L385)
+- Parent HLRs: [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does), [HLR-FCS-244](SRS-HLR.md#hlr-fcs-244-coordinated-flight-in-wind)
+- Verified by: [`t_yaw_sideslip_feedback`](../../tests/unit/test_safety.c#L503)
 
 ### LLR-FCS-GUI-012
 
 On the ground the heave mode shall be GROUND unless the lever is above the detent or AUTO T/O is engaged, which command a climb (lever schedule or GUI_AUTO_TO_RATE).
 
-- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L446)
+- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L460)
 - Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-038](SRS-HLR.md#hlr-fcs-038-automatic-take-off-and-landing), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range)
 - Verified by: *no test yet*
 
@@ -6910,7 +6910,7 @@ On the ground the heave mode shall be GROUND unless the lever is above the deten
 
 In flight: AUTO T/O shall climb at GUI_AUTO_TO_RATE and, at GUI_AUTO_TO_HEIGHT (or without a valid height above ground), change to altitude hold at the present altitude; AUTO LAND shall descend at GUI_AUTOLAND_SINK above GUI_AUTOLAND_HEIGHT and GUI_AUTOLAND_SINK_LOW below it or without a valid height above ground; ALT shall capture the selected altitude at GUI_K_ALT limited to GUI_ALT_RATE_LIM; with the lever in the detent, altitude hold shall engage once the vertical speed is below GUI_ALT_CAPTURE_HDOT and hold with GUI_K_ALT limited to GUI_ALT_HOLD_RATE_LIM; otherwise the lever schedule applies.
 
-- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L446)
+- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L460)
 - Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-038](SRS-HLR.md#hlr-fcs-038-automatic-take-off-and-landing), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range)
 - Verified by: *no test yet*
 
@@ -6918,7 +6918,7 @@ In flight: AUTO T/O shall climb at GUI_AUTO_TO_RATE and, at GUI_AUTO_TO_HEIGHT (
 
 With a valid height the descent command shall be no faster than GUI_DESC_MIN + GUI_DESC_PER_AGL x height (limited to GUI_DESC_MIN..DESC_MAX); all commands shall be limited to -DESC_MAX..CLIMB_MAX. Without a valid altitude the heave mode shall be DIRECT.
 
-- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L446)
+- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L460)
 - Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-038](SRS-HLR.md#hlr-fcs-038-automatic-take-off-and-landing), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range)
 - Verified by: *no test yet*
 
@@ -6926,7 +6926,7 @@ With a valid height the descent command shall be no faster than GUI_DESC_MIN + G
 
 In flight with the FMS vertical command in use (and neither AUTO T/O nor AUTO LAND engaged), the vertical-speed command shall be the FMS command and the altitude reference the FMS altitude target, with altitude hold released.
 
-- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L446)
+- Function: [`heave`](../../apps/fcs/src/fcs_guidance.c#L460)
 - Parent HLRs: [HLR-FCS-036](SRS-HLR.md#hlr-fcs-036-vertical-axis-control), [HLR-FCS-038](SRS-HLR.md#hlr-fcs-038-automatic-take-off-and-landing), [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range)
 - Verified by: *no test yet*
 
@@ -6934,7 +6934,7 @@ In flight with the FMS vertical command in use (and neither AUTO T/O nor AUTO LA
 
 The collective limit shall be the present collective plus GUI_K_TQ_COLL per percent of engine torque margin when the margin is below GUI_TQ_MARGIN_LIM, and 1 otherwise; outside autorotation and below GUI_NR_DROOP rotor speed it shall be lowered further to the present collective minus GUI_K_NR_COLL per percent below GUI_NR_DROOP. It shall stay within GUI_COLL_MAX_MIN to 1.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L537)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L551)
 - Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation)
 - Verified by: *no test yet*
 
@@ -6942,7 +6942,7 @@ The collective limit shall be the present collective plus GUI_K_TQ_COLL per perc
 
 The present collective used by the protections shall be decoded from the voted servo command of the previous frame, z0 = (left + right) / 2, collective = (z0 / CLAW_MIX_COLL + 1) / CLAW_COLL_SCALE, so that every lane computes the same limit.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L537)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L551)
 - Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation)
 - Verified by: *no test yet*
 
@@ -6950,15 +6950,15 @@ The present collective used by the protections shall be decoded from the voted s
 
 In NORMAL law in flight, guidance shall update the tail-wind extension (LLR-FCS-GUI-240) and run the forward-flight or the low-speed pitch and roll laws (by forward-flight mode), the yaw law and the heave law.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L578)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L592)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing)
-- Verified by: [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L157)
+- Verified by: [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L166)
 
 ### LLR-FCS-GUI-017
 
 On the ground in NORMAL law, pitch, roll and yaw modes shall be GROUND with zero attitude and rate commands, the velocity integrators, holds and velocity commands reset; the heave law shall still run.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L578)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L592)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing)
 - Verified by: *no test yet*
 
@@ -6966,7 +6966,7 @@ On the ground in NORMAL law, pitch, roll and yaw modes shall be GROUND with zero
 
 In DEGRADED law the cyclic shall command pitch rate (GUI_RATE_PITCH_DEG full, aft nose up), roll rate (GUI_RATE_ROLL_DEG full) and the pedals yaw rate (GUI_R_PEDAL full), with the heave mode DIRECT; in DIRECT law all modes shall be DIRECT; in maintenance the pitch and roll modes shall be MAINT and the heave mode GROUND.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L578)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L592)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing)
 - Verified by: *no test yet*
 
@@ -6974,7 +6974,7 @@ In DEGRADED law the cyclic shall command pitch rate (GUI_RATE_PITCH_DEG full, af
 
 In AUTOROTATION the heave mode shall be NR_GOV with a collective bias of GUI_AR_LEVER_GAIN x the lever above the detent plus GUI_AR_CUSHION below GUI_AR_CUSHION_AGL; below GUI_AR_FLARE_AGL with more than GUI_AR_FLARE_VX forward speed the pitch command shall be at least GUI_AR_FLARE_THETA nose up (flare).
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L578)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L592)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing)
 - Verified by: *no test yet*
 
@@ -6982,7 +6982,7 @@ In AUTOROTATION the heave mode shall be NR_GOV with a collective bias of GUI_AR_
 
 The hover phase shall be HOLD while HOVER is engaged in flight with position hold, DECEL while HOVER is engaged in flight without it, and NONE otherwise.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L578)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L592)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing)
 - Verified by: *no test yet*
 
@@ -6990,7 +6990,7 @@ The hover phase shall be HOLD while HOVER is engaged in flight with position hol
 
 After the collective protections, guidance shall compute this lane's tactile cues (LLR-FCS-CUE-001).
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L578)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L592)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing)
 - Verified by: *no test yet*
 
@@ -7356,7 +7356,7 @@ FCS GND SPEED shall be on while FLT_LAW_GND_SPEED is active.
 
 - Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts)
-- Verified by: [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L249)
+- Verified by: [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L250)
 
 ### LLR-FCS-CAS-005
 
@@ -8020,7 +8020,7 @@ On the ground or without valid velocity the forward-flight mode shall be off. Ot
 
 - Function: [`forward_mode`](../../apps/fcs/src/fcs_modes.c#L249)
 - Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-240](SRS-HLR.md#hlr-fcs-240-forward-flight-mode-on-airspeed), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data)
-- Verified by: [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L57)
+- Verified by: [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L66)
 
 ### LLR-FCS-MOD-241
 
@@ -8028,7 +8028,7 @@ Without usable air data (invalid, or the airspeed declared unreliable) the law-s
 
 - Function: [`forward_mode`](../../apps/fcs/src/fcs_modes.c#L249)
 - Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-240](SRS-HLR.md#hlr-fcs-240-forward-flight-mode-on-airspeed), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data)
-- Verified by: [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L249), [`t_fwd_mode_fallback`](../../tests/unit/test_safety.c#L106)
+- Verified by: [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L250), [`t_fwd_mode_fallback`](../../tests/unit/test_safety.c#L115)
 
 ### LLR-FCS-MOD-013
 
@@ -8036,7 +8036,7 @@ The modes process shall select the law, update the forward-flight mode (LLR-FCS-
 
 - Function: [`fcs_proc_modes`](../../apps/fcs/src/fcs_modes.c#L285)
 - Parent HLRs: [HLR-FCS-031](SRS-HLR.md#hlr-fcs-031-flight-phase), [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode)
-- Verified by: [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L57)
+- Verified by: [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L66)
 
 ### LLR-FCS-MOD-014
 
@@ -8054,7 +8054,7 @@ Source: [apps/fcs/src/fcs_nav.c](../../apps/fcs/src/fcs_nav.c)
 
 The vertical acceleration shall be the earth-down component of the body specific force, rotated by roll and pitch, plus gravity, with the sign changed to up.
 
-- Function: [`accel_up`](../../apps/fcs/src/fcs_nav.c#L20)
+- Function: [`accel_up`](../../apps/fcs/src/fcs_nav.c#L21)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed)
 - Verified by: *no test yet*
 
@@ -8062,7 +8062,7 @@ The vertical acceleration shall be the earth-down component of the body specific
 
 The north and east accelerations shall be the north and east components of the body specific force rotated by the body-to-earth direction cosine matrix of roll, pitch and heading (yaw-pitch-roll order).
 
-- Function: [`accel_ne`](../../apps/fcs/src/fcs_nav.c#L38)
+- Function: [`accel_ne`](../../apps/fcs/src/fcs_nav.c#L39)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters)
 - Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
@@ -8070,7 +8070,7 @@ The north and east accelerations shall be the north and east components of the b
 
 A declaration shall be set when its condition has held for the set count of consecutive frames and cleared when the condition has been absent for FNP_CLEAR_PERSIST consecutive frames; frames in which the check is not possible shall reset both counts and keep the declaration.
 
-- Function: [`declare`](../../apps/fcs/src/fcs_nav.c#L61)
+- Function: [`declare`](../../apps/fcs/src/fcs_nav.c#L62)
 - Parent HLRs: [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
 - Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
 
@@ -8078,7 +8078,7 @@ A declaration shall be set when its condition has held for the set count of cons
 
 A horizontal filter reset shall set the velocity and position estimates and every delayed estimate to the voted GNSS velocity and position, and restart the settling count.
 
-- Function: [`horiz_reset`](../../apps/fcs/src/fcs_nav.c#L95)
+- Function: [`horiz_reset`](../../apps/fcs/src/fcs_nav.c#L96)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
 - Verified by: *no test yet*
 
@@ -8086,7 +8086,7 @@ A horizontal filter reset shall set the velocity and position estimates and ever
 
 The horizontal filter shall start (LLR-FCS-NAV-103) on the first frame with the GNSS valid. Each later frame the innovations shall be the voted GNSS velocity and position minus the estimates of FNP_DELAY frames before (GNSS latency compensation); the velocity shall integrate the north/east acceleration (0 without attitude) plus FNP_KV times the velocity innovation plus FNP_KPV times the position innovation, and the position the velocity plus FNP_KP times the position innovation.
 
-- Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138)
+- Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L139)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
 - Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
@@ -8094,7 +8094,7 @@ The horizontal filter shall start (LLR-FCS-NAV-103) on the first frame with the 
 
 A GNSS sample whose position innovation exceeds FNP_GATE_POS or whose velocity innovation exceeds FNP_GATE_VEL shall be rejected (innovations taken as 0). The filter is settled after FNP_SETTLE consecutive frames using the GNSS. Before that, a rejected sample shall reset the filter to the GNSS (alignment). After that, rejection for FNP_REJECT_RESET consecutive frames, or an estimate that is not finite or exceeds FNP_FINITE_MAX, shall reset the filter to the GNSS (when valid; otherwise stop it) and report NF_RESET for FCP_EVENT_HOLD frames, and rejection for FNP_REJECT_REPORT consecutive frames shall report NF_GNSS_REJECT.
 
-- Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138)
+- Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L139)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
 - Verified by: [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L356), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L364), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L372)
 
@@ -8102,7 +8102,7 @@ A GNSS sample whose position innovation exceeds FNP_GATE_POS or whose velocity i
 
 Velocity and position shall be valid while the filter runs and the GNSS has been used within the last FNP_COAST frames (inertial coasting).
 
-- Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138)
+- Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L139)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
 - Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
@@ -8110,7 +8110,7 @@ Velocity and position shall be valid while the filter runs and the GNSS has been
 
 A reset of a running filter to the GNSS shall add the step it makes in the position estimate to the position-hold reference, so that position hold does not fly the step.
 
-- Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L138)
+- Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L139)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
 - Verified by: *no test yet*
 
@@ -8118,7 +8118,7 @@ A reset of a running filter to the GNSS shall add the step it makes in the posit
 
 Altitude and vertical speed shall come from a complementary filter that integrates the vertical acceleration and corrects toward a reference altitude and vertical speed with gains FNP_K_ALT and FNP_K_HDOT; with the GNSS valid the reference shall be the GNSS altitude and vertical speed compared with the estimates of FNP_DELAY frames before; otherwise, with air data valid and the pressure altitude not declared unreliable, the pressure altitude minus the barometric bias and (unless declared unreliable) the pressure vertical speed compared with the current estimates. The filter shall be reset to the reference on its first valid frame, and again on the first frame with the GNSS valid when it was started from the pressure altitude without a barometric bias.
 
-- Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275)
+- Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L276)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
 - Verified by: *no test yet*
 
@@ -8126,7 +8126,7 @@ Altitude and vertical speed shall come from a complementary filter that integrat
 
 With GNSS valid and the radar-altimeter height valid and below FNP_RA_AID_MAX, the ground elevation estimate shall start (also after FNP_RA_STALE frames without such a frame) at the GNSS altitude minus the radar height and then follow it through a first-order lag of FNP_GROUND_TAU, scaled down by the GNSS ground speed over FNP_GROUND_SPEED when slower (the estimate averages over a distance of track: the terrain under a hovering aircraft does not change, the GNSS height error does), and the altitude reference shall be that estimate plus the radar height, compared with the current altitude estimate (radar-aided height: GNSS long-term, radar altimeter short-term).
 
-- Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275)
+- Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L276)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
 - Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
@@ -8134,7 +8134,7 @@ With GNSS valid and the radar-altimeter height valid and below FNP_RA_AID_MAX, t
 
 Altitude and vertical speed shall be valid while a reference is available and the filter is aligned: started or realigned on the GNSS or on a pressure altitude with its barometric bias, or, started on a pressure altitude without a bias, after FNP_V_ALIGN frames (the pressure vertical speed has settled).
 
-- Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275)
+- Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L276)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
 - Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
@@ -8142,7 +8142,7 @@ Altitude and vertical speed shall be valid while a reference is available and th
 
 A realignment of a running filter to the GNSS shall add the step it makes in the altitude estimate to the altitude reference, so that altitude hold does not fly the step.
 
-- Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275)
+- Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L276)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
 - Verified by: *no test yet*
 
@@ -8150,7 +8150,7 @@ A realignment of a running filter to the GNSS shall add the step it makes in the
 
 With GNSS and air data valid for FNP_BARO_INIT consecutive frames, the barometric bias shall start at the pressure altitude minus the GNSS altitude and then follow that difference through a first-order lag of FNP_BARO_TAU, frozen while the pressure altitude is declared unreliable.
 
-- Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L275)
+- Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L276)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
 - Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
@@ -8158,7 +8158,7 @@ With GNSS and air data valid for FNP_BARO_INIT consecutive frames, the barometri
 
 The air temperature shall be voted (LLR-FCS-VOT-001) from the lanes whose message is fresh, flags RAW_TAT_OK and whose probe is not excluded; with three probes, one that differs from the vote by more than FCP_TAT_THR for FCP_TAT_PERSIST consecutive frames shall be excluded (latched) and reported as an air temperature probe miscompare.
 
-- Function: [`tat_vote`](../../apps/fcs/src/fcs_nav.c#L381)
+- Function: [`tat_vote`](../../apps/fcs/src/fcs_nav.c#L382)
 - Parent HLRs: [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
 - Verified by: [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L434)
 
@@ -8166,31 +8166,47 @@ The air temperature shall be voted (LLR-FCS-VOT-001) from the lanes whose messag
 
 With air data valid, the static pressure shall be recovered from the voted pressure altitude (ISA troposphere), the impact pressure from the voted calibrated airspeed (Saint-Venant), and the Mach number from both (fcs_air_mach). The static temperature shall be the voted probe temperature divided by 1 + 0.2 FCP_TAT_RECOVERY M^2 (in kelvin) or, without a probe, the ISA temperature at the pressure altitude; the true airspeed shall be M sqrt(gamma R T), the density ps / (R T) and the density altitude the ISA altitude of that density.
 
-- Function: [`air_data`](../../apps/fcs/src/fcs_nav.c#L423)
+- Function: [`air_data`](../../apps/fcs/src/fcs_nav.c#L424)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures), [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
 - Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
 
+### LLR-FCS-NAV-240
+
+With true airspeed, attitude, rotor speed and servo positions valid, the airspeed not declared unreliable and the aircraft airborne, the side-force balance shall be FNP_SLIP_TR_SHARE x sigma x nr x (FNP_SLIP_TR_K x nr x tail rotor pitch + FNP_SLIP_TR_KV x yaw rate x FNP_SLIP_TR_ARM) - FNP_SLIP_MASS x lateral specific force, with the tail rotor pitch FNP_SLIP_TR_PITCH0 - FNP_SLIP_TR_RANGE x voted tail servo position, nr the rotor speed over FNP_SLIP_NR_REF and sigma the square of calibrated over true airspeed (limited to FNP_SLIP_SIGMA_MIN..FNP_SLIP_SIGMA_MAX), filtered with the time constant FNP_SLIP_AY_TAU (set to its input on the first frame). The measured sideslip shall be that balance divided by FNP_SLIP_TR_SHARE x sigma x nr x FNP_SLIP_TR_KV x true airspeed + dynamic pressure x FNP_SLIP_FIN_SA, limited to +-FNP_SLIP_MAX, with the dynamic pressure FCP_RHO0 / 2 x calibrated airspeed squared; its confidence shall rise from 0 at FNP_SLIP_V0 to 1 at FNP_SLIP_V1 of calibrated airspeed. Otherwise, or with a divisor below FNP_SLIP_DEN_MIN, the sideslip and the confidence shall be 0 and the filter restarted.
+
+- Function: [`slip_measure`](../../apps/fcs/src/fcs_nav.c#L470)
+- Parent HLRs: [HLR-FCS-243](SRS-HLR.md#hlr-fcs-243-sideslip-estimate)
+- Verified by: [`t_slip_side_force_balance`](../../tests/unit/test_safety.c#L381)
+
 ### LLR-FCS-NAV-110
 
-With true airspeed, velocity and attitude valid, the horizontal filter settled (FNP_SETTLE), and the true airspeed above FNP_WIND_TAS_MIN, not declared unreliable and (once a wind is held) within FNP_WIND_FREEZE of the predicted airspeed, the measured wind (velocity minus true airspeed along the heading) shall initialise the wind estimate or be followed by it through a first-order lag of FNP_WIND_TAU.
+With true airspeed, velocity and attitude valid, the horizontal filter settled (FNP_SETTLE), and the true airspeed above FNP_WIND_TAS_MIN and not declared unreliable, the wind estimate shall be updated in heading axes: its component along the heading shall follow the ground speed along the heading less the true airspeed times the cosine of the estimated sideslip through a first-order lag of FNP_WIND_TAU, only while the true airspeed is within FNP_WIND_FREEZE of the predicted airspeed; its component across the heading shall follow the lateral ground speed less the true airspeed times the sine of the measured sideslip (LLR-FCS-NAV-240) through a first-order lag of FNP_SLIP_TAU divided by the confidence of that measurement, and shall be kept (in earth axes) without confidence. The first estimate shall be the velocity minus the true airspeed along the heading turned by the measured sideslip times its confidence.
 
-- Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467)
-- Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability)
-- Verified by: [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L364), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L372)
+- Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L531)
+- Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-243](SRS-HLR.md#hlr-fcs-243-sideslip-estimate)
+- Verified by: [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L364), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L372), [`t_slip_wind_estimate`](../../tests/unit/test_safety.c#L458)
+
+### LLR-FCS-NAV-241
+
+The estimated sideslip shall be the angle of the velocity minus the wind estimate from the heading, positive with the relative wind from the right, valid while a wind estimate is held, velocity and attitude are valid, the horizontal filter is settled, the true airspeed is valid and above FNP_WIND_TAS_MIN and the airspeed is not declared unreliable. Otherwise it shall be the measured sideslip (LLR-FCS-NAV-240), valid while that measurement has full confidence; otherwise 0 and invalid.
+
+- Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L531)
+- Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-243](SRS-HLR.md#hlr-fcs-243-sideslip-estimate)
+- Verified by: [`t_slip_wind_estimate`](../../tests/unit/test_safety.c#L458)
 
 ### LLR-FCS-NAV-111
 
 The predicted airspeed shall be the component along the heading of the velocity minus the wind. With the filter settled, a wind held and the measured or predicted airspeed above FNP_IAS_CHECK_MIN, a difference above FNP_IAS_DIFF shall be a disagreement; persisting FNP_IAS_PERSIST frames it shall declare the airspeed unreliable (NF_AIRSPEED), cleared per LLR-FCS-NAV-102.
 
-- Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L467)
-- Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability)
+- Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L531)
+- Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-243](SRS-HLR.md#hlr-fcs-243-sideslip-estimate)
 - Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
 
 ### LLR-FCS-NAV-112
 
 With GNSS and air data valid and a barometric bias held, a pressure altitude minus bias that differs from the GNSS altitude by more than FNP_BARO_ALT_DIFF, or (above FCP_AIR_LOWSPEED airspeed) a pressure vertical speed that differs from the GNSS vertical speed by more than FNP_BARO_VS_DIFF plus FNP_BARO_VS_REL of it, shall be a disagreement; persisting FNP_BARO_PERSIST frames it shall declare the pressure altitude (NF_BARO_ALT) or vertical speed (NF_BARO_VS) unreliable, cleared per LLR-FCS-NAV-102.
 
-- Function: [`baro_monitor`](../../apps/fcs/src/fcs_nav.c#L521)
+- Function: [`baro_monitor`](../../apps/fcs/src/fcs_nav.c#L607)
 - Parent HLRs: [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability)
 - Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
 
@@ -8198,7 +8214,7 @@ With GNSS and air data valid and a barometric bias held, a pressure altitude min
 
 The magnetic variation shall be the voted GNSS variation of the last frame with the GNSS valid. With a variation received, the magnetometer and AHRS valid and bank and pitch below FNP_MAG_ATT_MAX, the voted body field shall be rotated to the horizontal plane with the voted roll and pitch; the true heading shall be atan2(-By_h, Bx_h) plus the magnetic variation, wrapped to [0, 2 pi), and valid; it shall be invalid otherwise.
 
-- Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L557)
+- Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L643)
 - Parent HLRs: [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
 - Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L447), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L664)
 
@@ -8206,7 +8222,7 @@ The magnetic variation shall be the voted GNSS variation of the last frame with 
 
 A magnetic heading that differs from the AHRS heading by more than FNP_HDG_DIFF shall be a disagreement; persisting FNP_HDG_PERSIST frames it shall report NF_HDG, cleared per LLR-FCS-NAV-102.
 
-- Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L557)
+- Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L643)
 - Parent HLRs: [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
 - Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L447), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L664)
 
@@ -8214,7 +8230,7 @@ A magnetic heading that differs from the AHRS heading by more than FNP_HDG_DIFF 
 
 Attitude, rates and the lateral specific force shall be taken from the voted AHRS and IMU; the attitude shall be valid when both groups are valid and the rates when the IMU is.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L614)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L700)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
 - Verified by: *no test yet*
 
@@ -8222,7 +8238,7 @@ Attitude, rates and the lateral specific force shall be taken from the voted AHR
 
 Velocity and position shall come from the horizontal filter (LLR-FCS-NAV-104), and the heading-frame velocity shall be vx = vn cos(psi) + ve sin(psi), vy = -vn sin(psi) + ve cos(psi); ground speed shall be the horizontal magnitude.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L614)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L700)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
 - Verified by: *no test yet*
 
@@ -8230,7 +8246,7 @@ Velocity and position shall come from the horizontal filter (LLR-FCS-NAV-104), a
 
 The radar height shall be marked valid (ra_ok) only when the radar altimeter is valid and reads below FNP_RADALT_MAX; otherwise it shall be 0 and invalid. While it is valid, height above ground shall be the radar height (source RADAR).
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L614)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L700)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
 - Verified by: *no test yet*
 
@@ -8238,7 +8254,7 @@ The radar height shall be marked valid (ra_ok) only when the radar altimeter is 
 
 While the radar height and the altitude are valid, the ground elevation shall be learned from altitude minus radar height: set to it on the first such frame since power-up, then filtered with gain NAV_K_GND; it shall be held when they are not.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L614)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L700)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
 - Verified by: *no test yet*
 
@@ -8246,7 +8262,7 @@ While the radar height and the altitude are valid, the ground elevation shall be
 
 Without a valid radar height and with a valid altitude, height above ground shall be the altitude minus the flight-plan aerodrome elevation when the flight management gives a valid one (source PLAN), else minus the learned ground elevation when one was learned (source HELD); otherwise it shall be 0 and invalid (source NONE), never the altitude alone.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L614)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L700)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
 - Verified by: [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L709)
 
@@ -8254,7 +8270,7 @@ Without a valid radar height and with a valid altitude, height above ground shal
 
 Airspeed shall be the voted calibrated airspeed when air data are valid and not declared unreliable, otherwise the predicted airspeed (LLR-FCS-NAV-111) when available, otherwise the ground speed; the load factor shall be -az / g.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L614)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L700)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
 - Verified by: [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L709)
 
@@ -8262,7 +8278,7 @@ Airspeed shall be the voted calibrated airspeed when air data are valid and not 
 
 The navigation process shall clear the navigation detections each frame, run the filters and monitors, store the filter estimates in the delay history, and report NF_BTN_STUCK while a button is stuck.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L614)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L700)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
 - Verified by: *no test yet*
 
@@ -8630,55 +8646,63 @@ While engaged, the lane shall compare each servo drive read back through the HAL
 
 The output process shall write the engine-control input, the FCS status for fault management (including the latched sensor and input failures and the tactile cue faults) and the P0 telemetry to their sampling ports every frame.
 
-- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L549)
-- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
+- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552)
+- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
 - Verified by: *no test yet*
 
 ### LLR-FCS-OUT-101
 
 The FCS status shall report a lane's group invalid now when its fresh message has the valid bit clear, and invalid (for fault reporting) once that has persisted for the group's time (fcs_cond_invalid); it shall carry this lane's conditioning detections, the navigation detections and the air temperature probe miscompares.
 
-- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L549)
-- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
+- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552)
+- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
 - Verified by: *no test yet*
 
 ### LLR-FCS-OUT-601
 
 The FCS status and the P0 telemetry shall carry the actuator view of fcs_act_pack_view.
 
-- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L549)
-- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
+- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552)
+- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
 - Verified by: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194)
 
 ### LLR-FCS-OUT-201
 
 The FCS status shall carry the flight-management faults and the P0 telemetry the flight-management telemetry, with the reason of LLR-FCS-MOD-203 why the FMS mode is not engaged.
 
-- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L549)
-- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
+- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552)
+- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
 - Verified by: [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L443)
 
 ### LLR-FCS-OUT-603
 
 The FCS status shall carry the rejected-message indications of every CCDL link and channel.
 
-- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L549)
-- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
+- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552)
+- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
 - Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354)
 
 ### LLR-FCS-OUT-801
 
 The FCS status and the P0 telemetry shall carry the supply voltage of each lane from its fresh sensor message (0 and not fresh otherwise), this lane's supply state, the number of supply interrupts it rode through, and the lanes away after announcing their power-down; the FCS status also the length of the last interrupt and each lane's rejoins.
 
-- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L549)
-- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
+- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552)
+- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
 - Verified by: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171)
+
+### LLR-FCS-OUT-240
+
+The P0 telemetry shall carry the navigation solution with the lateral specific force, the estimated sideslip with its validity and the sideslip measured from the side-force balance (slip indication).
+
+- Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552)
+- Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry)
+- Verified by: [`s_coord_cross_wind_cruise`](../../tests/scenarios/test_safety_scn.c#L334)
 
 ### LLR-FCS-OUT-008
 
 With no lane engaged in flight and valid servo positions, the control-law integrators shall be set from the voted servo positions decoded through the inverse of the mixing of LLR-FCS-CLA-011: heave = collective, pitch = -longitudinal, roll = lateral, yaw = pedal minus the collective feedforward (bumpless engagement).
 
-- Function: [`track_servos`](../../apps/fcs/src/fcs_p0_io.c#L699)
+- Function: [`track_servos`](../../apps/fcs/src/fcs_p0_io.c#L702)
 - Parent HLRs: [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement)
 - Verified by: *no test yet*
 
@@ -8686,7 +8710,7 @@ With no lane engaged in flight and valid servo positions, the control-law integr
 
 While this lane is not engaged and at least two other lanes' commands take part in the output vote, each guidance state of the command message (GEQ_*) shall be set to the value vote of those lanes' states, the heading reference voted as an angle, so that a restarted lane computes the same command before it re-engages.
 
-- Function: [`equalize_guidance`](../../apps/fcs/src/fcs_p0_io.c#L728)
+- Function: [`equalize_guidance`](../../apps/fcs/src/fcs_p0_io.c#L731)
 - Parent HLRs: [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters)
 - Verified by: *no test yet*
 
@@ -8694,7 +8718,7 @@ While this lane is not engaged and at least two other lanes' commands take part 
 
 In the same way, each slow navigation state (GEQ_RA_GROUND, GEQ_BARO_BIAS, GEQ_WIND_N, GEQ_WIND_E) shall be set to the value vote of those lanes' states once this lane has started that estimate itself (its ground elevation, barometric bias or wind estimate held), so that a restarted lane does not wait for its 30 to 60 s time constants.
 
-- Function: [`equalize_guidance`](../../apps/fcs/src/fcs_p0_io.c#L728)
+- Function: [`equalize_guidance`](../../apps/fcs/src/fcs_p0_io.c#L731)
 - Parent HLRs: [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters)
 - Verified by: *no test yet*
 
@@ -8702,7 +8726,7 @@ In the same way, each slow navigation state (GEQ_RA_GROUND, GEQ_BARO_BIAS, GEQ_W
 
 The output process shall read its ports, check the output wrap-around, vote the commands, monitor the lanes, decide the engagement and then write the HAL servo command: the voted command when engaged (the rigging command when rigging is active), with the engage relay closed only when engaged, and the auxiliary pump as requested by P2, and then drive the tactile cues (LLR-FCS-CUE-024).
 
-- Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L782)
+- Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L785)
 - Parent HLRs: [HLR-FCS-014](SRS-HLR.md#hlr-fcs-014-output-command-voting), [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal), [HLR-FCS-170](SRS-HLR.md#hlr-fcs-170-actuator-bus-commands), [HLR-FCS-185](SRS-HLR.md#hlr-fcs-185-wrap-around-of-the-actuator-bus-command), [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues)
 - Verified by: *no test yet*
 
@@ -8710,7 +8734,7 @@ The output process shall read its ports, check the output wrap-around, vote the 
 
 After an accepted vote, this lane's control law shall be equalised to the value vote of the integrators of the lanes that took part.
 
-- Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L782)
+- Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L785)
 - Parent HLRs: [HLR-FCS-014](SRS-HLR.md#hlr-fcs-014-output-command-voting), [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal), [HLR-FCS-170](SRS-HLR.md#hlr-fcs-170-actuator-bus-commands), [HLR-FCS-185](SRS-HLR.md#hlr-fcs-185-wrap-around-of-the-actuator-bus-command), [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues)
 - Verified by: *no test yet*
 
@@ -8718,7 +8742,7 @@ After an accepted vote, this lane's control law shall be equalised to the value 
 
 Before the servo command is written, the actuator-bus commands shall be built by fcs_act_output (engagement, P2 commands, CCDL messages, hydraulic pressures), and the command the wrap-around monitor reads back shall be each actuator's actuator-bus position command.
 
-- Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L782)
+- Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L785)
 - Parent HLRs: [HLR-FCS-014](SRS-HLR.md#hlr-fcs-014-output-command-voting), [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal), [HLR-FCS-170](SRS-HLR.md#hlr-fcs-170-actuator-bus-commands), [HLR-FCS-185](SRS-HLR.md#hlr-fcs-185-wrap-around-of-the-actuator-bus-command), [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues)
 - Verified by: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194)
 

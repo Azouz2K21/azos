@@ -392,7 +392,7 @@ software sees and does.
 
 <!-- BEGIN GENERATED: signals (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from `signals()` in `sim/sitl_main.c`: 255 signals (187 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
+Generated from `signals()` in `sim/sitl_main.c`: 258 signals (190 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
 
 #### Aircraft (truth)
 
@@ -555,6 +555,9 @@ Generated from `signals()` in `sim/sitl_main.c`: 255 signals (187 rows; `{A,B,C}
 | `fcs.dens_alt` | m | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.tas_ok ? f->nav.dens_alt : X` |
 | `fcs.wind_n` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.wind_n` |
 | `fcs.wind_e` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.wind_e` |
+| `fcs.ay` | m/s2 | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.ay` |
+| `fcs.beta` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.beta_ok ? f->nav.beta * ST_DEG_PER_RAD : X` |
+| `fcs.beta_ay` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.beta_ok ? f->nav.beta_ay * ST_DEG_PER_RAD : X` |
 | `fcs.mag_hdg` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.mag_ok ? deg360(f->nav.mag_hdg) : X` |
 | `fcs.ias_unreliable` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(f->nav.ias_unrel ? 1.0 : 0.0)` |
 | `fcs.baro_unreliable` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(f->nav.baro_unrel ? 1.0 : 0.0)` |
@@ -761,7 +764,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 99 headers: every `typedef struct`, 207 structures with 2566 fields. Unit and meaning come from the comment of each field.
+Generated from 99 headers: every `typedef struct`, 207 structures with 2571 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -903,6 +906,8 @@ Generated from 99 headers: every `typedef struct`, 207 structures with 2566 fiel
 | `wind_n` | `azos_f32` | m/s | Wind estimate |
 | `wind_e` | `azos_f32` | m/s | Wind estimate |
 | `wind_init` | `azos_bool` |  |  |
+| `slip_f` | `azos_f32` | N | Filtered side-force balance of the sideslip measurement |
+| `slip_init` | `azos_bool` |  | slip_f holds a sample |
 | `ias_n` | `azos_u16` |  | Disagreement persistence counters |
 | `alt_n` | `azos_u16` |  | Disagreement persistence counters |
 | `vs_n` | `azos_u16` |  | Disagreement persistence counters |
@@ -1754,8 +1759,11 @@ Generated from 99 headers: every `typedef struct`, 207 structures with 2566 fiel
 | `dens_alt` | `azos_f32` | m | Density altitude |
 | `wind_n` | `azos_f32` | m/s | Estimated wind (air mass velocity) |
 | `wind_e` | `azos_f32` | m/s | Estimated wind (air mass velocity) |
+| `beta` | `azos_f32` |  | Estimated sideslip, rad: positive with the relative wind from the right (0 when beta_ok is false) |
+| `beta_ay` | `azos_f32` | rad | Sideslip measured from the side-force balance (0 without confidence) |
 | `mag_hdg` | `azos_f32` | rad | True heading from the magnetometers (tilt-compensated) |
 | `tas_ok` | `azos_bool` |  | True airspeed, temperature and density altitude valid |
+| `beta_ok` | `azos_bool` |  | Sideslip estimate valid |
 | `mag_ok` | `azos_bool` |  | Magnetic heading valid |
 | `ias_unrel` | `azos_bool` |  | Airspeed declared unreliable (synthetic airspeed in ias) |
 | `baro_unrel` | `azos_bool` |  | Pressure altitude declared unreliable |
@@ -4448,7 +4456,7 @@ Generated from 99 headers: every `typedef struct`, 207 structures with 2566 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 161 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2902 constants.
+Generated from 161 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2919 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5276,6 +5284,23 @@ Generated from 161 files: every `#define` at file level (include guards and macr
 | `FNP_HDG_DIFF` | `0.1745329f` |  | rad | Magnetic minus AHRS heading beyond this is a disagreement |
 | `FNP_HDG_PERSIST` | `FCS_FRAMES(5000u)` |  | frames | Heading disagreement persistence (5 s) |
 | `FNP_MAG_ATT_MAX` | `0.7f` |  | rad | Magnetic heading computed only below this bank and pitch |
+| `FNP_SLIP_MASS` | `2700.0f` |  | kg | Aircraft mass used to turn the lateral specific force into a side force |
+| `FNP_SLIP_TR_K` | `250.0f` |  | N/deg | Tail rotor thrust per degree of blade pitch at 100 % rotor speed and sea-level density |
+| `FNP_SLIP_NR_REF` | `100.0f` |  | % | Rotor speed at which the tail rotor thrust constants are given |
+| `FNP_SLIP_TR_KV` | `120.0f` |  | N s/m | Tail rotor thrust lost per m/s of sideways airspeed at the tail, at 100 % rotor speed and sea-level density |
+| `FNP_SLIP_TR_PITCH0` | `7.0f` |  | deg | Tail rotor blade pitch with the tail actuator at mid-travel |
+| `FNP_SLIP_TR_RANGE` | `18.0f` |  | deg | Tail rotor blade pitch removed per unit of tail actuator position (nose-right pedal lowers the pitch) |
+| `FNP_SLIP_TR_ARM` | `6.0f` |  | m | Distance of the tail rotor behind the reference point (sideways airspeed at the tail from the yaw rate) |
+| `FNP_SLIP_TR_SHARE` | `0.853f` |  |  | Share of the tail rotor thrust that remains as side force on the aircraft |
+| `FNP_SLIP_FIN_SA` | `4.2f` |  | m^2 | Side force of the fin per unit of dynamic pressure and radian of sideslip (area 1.2 m^2 x lift slope 3.5 /rad) |
+| `FNP_SLIP_V0` | `15.0f` |  | m/s | Calibrated airspeed below which the lateral specific force is not used for the sideslip |
+| `FNP_SLIP_V1` | `25.0f` |  | m/s | Calibrated airspeed from which the lateral specific force is used in full |
+| `FNP_SLIP_AY_TAU` | `1.0f` |  | s | Time constant of the filter of the side-force balance (lateral specific force, tail rotor pitch, yaw rate) |
+| `FNP_SLIP_TAU` | `5.0f` |  | s | Time constant with which the cross-heading wind follows the sideslip measured from the side force |
+| `FNP_SLIP_MAX` | `0.35f` |  | rad | Largest sideslip the side-force balance reports |
+| `FNP_SLIP_DEN_MIN` | `500.0f` |  | N/rad | Smallest side force per radian of sideslip for which the balance is solved |
+| `FNP_SLIP_SIGMA_MIN` | `0.4f` |  |  | Smallest density ratio used for the tail rotor thrust |
+| `FNP_SLIP_SIGMA_MAX` | `1.3f` |  |  | Largest density ratio used for the tail rotor thrust |
 
 #### `apps/fcs/include/fcs_plan_params.h`
 

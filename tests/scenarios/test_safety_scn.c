@@ -1,7 +1,8 @@
 /**
  * @file test_safety_scn.c
  * @brief Closed-loop scenarios of the flight-safety functions: the three lanes fly the helicopter
- *        model (sim/world.c) in strong head and tail winds (forward-flight law on airspeed).
+ *        model (sim/world.c) in strong head and tail winds (forward-flight law on airspeed) and
+ *        in cross winds (sideslip estimate, coordinated flight with a crab angle).
  *        Run from tests/scenarios/test_scenarios.c.
  */
 #include <math.h>
@@ -166,9 +167,9 @@ static void s_law_head_wind(void)
                hdg0, W.heli.psi * R2D, beta);
         UT_ASSERT(W.heli.phi * R2D > 8.0);
         UT_ASSERT(W.heli.psi * R2D - hdg0 > 10.0);
-        /* turning out of the wind brings a cross wind, and the yaw law still turns the nose
-           toward the ground track (HLR-FCS-135): the drift, not the turn, makes this sideslip */
-        UT_ASSERT(fabs(beta) < 10.0);
+        /* turning out of the wind brings a cross wind: the nose stays in the relative wind
+           (it followed the ground track, 6.5 deg of sideslip, before HLR-FCS-244) */
+        UT_ASSERT(fabs(beta) < 3.0);
     }
     UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
     fly(6.0, &wt);
@@ -177,7 +178,7 @@ static void s_law_head_wind(void)
     UT_ASSERT(sim_command(&W, "btn hover"));
     t = until_fwd(0, 40.0, &wt);
     UT_ASSERT(t > 0.0);
-    UT_ASSERT(gs() < MOD_FWD_GS_EXIT + 0.5);
+    UT_ASSERT(p0(0)->nav.vx < MOD_FWD_GS_EXIT + 0.5); /* ground speed along the heading */
     UT_ASSERT(W.heli.tas > 15.0); /* left on ground speed: the airspeed is still above 15 m/s */
     fly(15.0, &wt);
     watch_reset(&wt);
@@ -282,6 +283,155 @@ static void s_law_air_data_lost(void)
     UT_ASSERT(wt.max_att_deg < 15.0);
 }
 
+/* ---- Coordinated flight in wind (HLR-FCS-243 to 245) ------------------------------------------ */
+
+/** True sideslip, deg: angle of the velocity through the air from the nose, positive with the
+    relative wind from the right. */
+static double sideslip_deg(void)
+{
+    double c = cos(W.heli.psi), s = sin(W.heli.psi);
+    double an = W.heli.vel_ned[0] - W.heli.wind[0], ae = W.heli.vel_ned[1] - W.heli.wind[1];
+    return atan2(-an * s + ae * c, an * c + ae * s) * R2D;
+}
+
+/** Ground track minus heading, deg (-180..180): the crab angle with the sign of the drift. */
+static double drift_deg(void)
+{
+    double d = atan2(W.heli.vel_ned[1], W.heli.vel_ned[0]) - W.heli.psi;
+    return atan2(sin(d), cos(d)) * R2D;
+}
+
+/** Sideslip statistics of a stretch of flight. */
+typedef struct {
+    double max_beta;     /**< Largest true sideslip, deg. */
+    double max_est_err;  /**< Largest estimate minus truth while the estimate is valid, deg. */
+    double max_xte;      /**< Largest distance north or south of the line n = 0, m. */
+    double sum_sq;       /**< Sum of squared sideslip samples. */
+    unsigned n;          /**< Samples. */
+    bool est_ok;         /**< The estimate was valid in every sample. */
+} slip_t;
+
+static void fly_slip(double s, slip_t *st, watch_t *wt)
+{
+    double t0 = W.heli.t;
+    st->max_beta = st->max_est_err = st->max_xte = st->sum_sq = 0.0;
+    st->n = 0u;
+    st->est_ok = true;
+    while (W.heli.t - t0 < s) {
+        double b, e;
+        fly(0.1, wt);
+        b = sideslip_deg();
+        e = (double)p0(0)->nav.beta * R2D - b;
+        if (fabs(b) > st->max_beta) st->max_beta = fabs(b);
+        if (!p0(0)->nav.beta_ok) st->est_ok = false;
+        if (fabs(e) > st->max_est_err) st->max_est_err = fabs(e);
+        if (fabs(W.heli.pos[0]) > st->max_xte) st->max_xte = fabs(W.heli.pos[0]);
+        st->sum_sq += b * b;
+        st->n++;
+    }
+}
+
+/* @verifies HLR-FCS-243 HLR-FCS-244 HLR-FCS-245 HLR-FCS-135 LLR-FCS-OUT-240 */
+static void s_coord_cross_wind_cruise(void)
+{
+    watch_t wt;
+    slip_t st;
+    const fcs_bus_msg_t *t;
+    double drift, hdg;
+    init_world();
+    /* heading east at 50 m/s with 10 m/s from the north: 11.3 deg of drift */
+    UT_ASSERT(sim_command(&W, "env wind 0 10 0"));
+    UT_ASSERT(sim_command(&W, "start air height=300 hdg=90 speed=50"));
+    UT_ASSERT(sim_command(&W, "sel hdg 90"));
+    UT_ASSERT(sim_command(&W, "sel spd 50"));
+    UT_ASSERT(sim_command(&W, "sel alt 300"));
+    UT_ASSERT(released());
+    UT_ASSERT(sim_command(&W, "btn ap_alt"));
+    UT_ASSERT(sim_command(&W, "btn ap_hdg"));
+    UT_ASSERT(sim_command(&W, "btn ap_spd"));
+    watch_reset(&wt);
+    fly(40.0, &wt);
+    fly_slip(200.0, &st, &wt);
+    drift = drift_deg();
+    hdg = W.heli.psi * R2D;
+    printf("    10 m/s cross wind at 50 m/s, ALT/HDG/SPD, 200 s: sideslip at most %.2f deg (it was 11.6 "
+           "with the nose on the track), estimate within %.2f deg; heading %.1f deg, track %.1f deg right "
+           "of it; wind estimate %.1f / %.1f m/s\n", st.max_beta, st.max_est_err, hdg, drift,
+           (double)p0(0)->nav.wind_n, (double)p0(0)->nav.wind_e);
+    UT_ASSERT(st.max_beta < 3.0);
+    UT_ASSERT(st.est_ok);
+    UT_ASSERT(st.max_est_err < 1.5);
+    UT_NEAR(hdg, 90.0, 1.0);             /* HDG holds the heading ... */
+    UT_NEAR(drift, 11.3, 1.5);           /* ... and the aircraft drifts with the air */
+    UT_NEAR(p0(0)->nav.wind_n, -10.0, 1.0); /* the cross wind is known: air moving south */
+    UT_NEAR(p0(0)->nav.wind_e, 0.0, 1.0);
+    /* slip indication in the telemetry of every lane (HLR-FCS-245): the ball of the small left
+       bank, and the sideslip estimate */
+    t = &W.lane[1].tlm;
+    UT_ASSERT(t->fcs.nav.beta_ok);
+    UT_NEAR((double)t->fcs.nav.beta * R2D, sideslip_deg(), 1.5);
+    UT_ASSERT(t->fcs.nav.ay > 0.1f && t->fcs.nav.ay < 0.8f);
+
+    /* the wind backs and freshens in one step, 16 m/s from 340 deg: 5 m/s more cross wind and,
+       at once, 5.5 m/s less airspeed (the along-heading wind estimate freezes on that
+       disagreement; the cross-heading one must still follow) */
+    UT_ASSERT(sim_command(&W, "env wind 340 16 0"));
+    fly_slip(10.0, &st, &wt);
+    printf("    wind step to 340/16: sideslip up to %.1f deg in the first 10 s", st.max_beta);
+    UT_ASSERT(st.max_beta > 3.0); /* the step is felt */
+    fly(20.0, &wt);
+    fly_slip(60.0, &st, &wt);
+    printf(", at most %.2f deg from 30 s on (cross-heading wind estimate %.1f m/s)\n", st.max_beta,
+           (double)p0(0)->nav.wind_n);
+    UT_ASSERT(st.max_beta < 3.0);
+    UT_NEAR(p0(0)->nav.wind_n, -15.0, 1.5);
+
+    /* turbulence and gusts: the side-force balance is noisy; the nose stays in the mean wind */
+    UT_ASSERT(sim_command(&W, "env wind 0 10 0.4"));
+    UT_ASSERT(sim_command(&W, "env gust 6 8"));
+    fly(30.0, &wt);
+    fly_slip(180.0, &st, &wt);
+    printf("    turbulence 0.4 and 6 m/s gusts, 180 s: sideslip rms %.1f deg, at most %.1f deg; estimate "
+           "within %.1f deg\n", sqrt(st.sum_sq / (double)st.n), st.max_beta, st.max_est_err);
+    UT_ASSERT(sqrt(st.sum_sq / (double)st.n) < 4.0);
+    UT_ASSERT(st.max_beta < 15.0);
+    UT_ASSERT(!wt.crashed);
+    UT_ASSERT(wt.max_att_deg < 25.0);
+}
+
+/* @verifies HLR-FCS-244 HLR-FCS-243 HLR-FCS-125 */
+static void s_coord_mission_cross_wind(void)
+{
+    watch_t wt;
+    slip_t st;
+    double drift;
+    init_world();
+    /* a mission leg due east at 50 m/s with 10 m/s from the north */
+    UT_ASSERT(sim_command(&W, "env wind 0 10 0"));
+    UT_ASSERT(sim_command(&W, "start air n=0 e=0 height=300 hdg=90 speed=50"));
+    UT_ASSERT(sim_command(&W, "route load 0,4000,300,50,flyby 0,16000,300,50,flyby 0,20000,0,30,land"));
+    UT_ASSERT(released());
+    watch_reset(&wt);
+    fly(2.0, &wt);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
+    fly(1.0, &wt);
+    UT_ASSERT(sim_command(&W, "route engage"));
+    fly(2.0, &wt);
+    UT_ASSERT((p0(0)->ap & AP_FMS) != 0u);
+    fly(40.0, &wt);
+    fly_slip(180.0, &st, &wt);
+    drift = drift_deg();
+    printf("    mission leg east, 10 m/s cross wind, 180 s: cross-track at most %.1f m, sideslip at most "
+           "%.2f deg, nose %.1f deg into the wind (track %.1f deg)\n", st.max_xte, st.max_beta, drift,
+           atan2(W.heli.vel_ned[1], W.heli.vel_ned[0]) * R2D);
+    UT_ASSERT((p0(0)->ap & AP_FMS) != 0u);
+    UT_ASSERT(st.max_xte < 30.0);
+    UT_ASSERT(st.max_beta < 3.0);
+    UT_NEAR(drift, 11.5, 2.0);            /* crab angle: asin(10 / 50) */
+    UT_NEAR(atan2(W.heli.vel_ned[1], W.heli.vel_ned[0]) * R2D, 90.0, 1.0); /* the track is the leg */
+    UT_ASSERT(!wt.crashed);
+}
+
 void suite_safety_scenarios(void);
 void suite_safety_scenarios(void)
 {
@@ -289,6 +439,8 @@ void suite_safety_scenarios(void)
         { "law on airspeed: 20 m/s head wind, hover, slow forward flight, turn, HOVER", s_law_head_wind },
         { "law on airspeed: 20 m/s tail wind, acceleration down wind, HOVER", s_law_tail_wind },
         { "law on airspeed: air data lost in a head wind, FCS GND SPEED", s_law_air_data_lost },
+        { "coordinated flight: 10 m/s cross wind in autopilot cruise, wind step, gusts", s_coord_cross_wind_cruise },
+        { "coordinated flight: mission leg in a 10 m/s cross wind, crab angle", s_coord_mission_cross_wind },
     };
     (void)ut_run("Flight-safety scenarios", cases, UT_COUNT(cases));
 }

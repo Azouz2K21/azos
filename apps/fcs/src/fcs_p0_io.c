@@ -543,8 +543,11 @@ static void check_wrap(fcs_lane_t *l)
  *      the number of supply interrupts it rode through, and the lanes away after announcing
  *      their power-down; the FCS status also the length of the last interrupt and each lane's
  *      rejoins.
+ * @llr LLR-FCS-OUT-240 The P0 telemetry shall carry the navigation solution with the lateral
+ *      specific force, the estimated sideslip with its validity and the sideslip measured from
+ *      the side-force balance (slip indication).
  * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
- *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-270, HLR-FCS-278
+ *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245, HLR-FCS-270, HLR-FCS-278
  */
 static void publish(fcs_lane_t *l)
 {

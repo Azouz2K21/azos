@@ -538,6 +538,9 @@ static void signals(sigctx_t *s)
     S("fcs.dens_alt", "m", ok && f->nav.tas_ok ? f->nav.dens_alt : X);
     S("fcs.wind_n", "m/s", ok ? f->nav.wind_n : X);
     S("fcs.wind_e", "m/s", ok ? f->nav.wind_e : X);
+    S("fcs.ay", "m/s2", ok ? f->nav.ay : X);
+    S("fcs.beta", "deg", ok && f->nav.beta_ok ? f->nav.beta * ST_DEG_PER_RAD : X);
+    S("fcs.beta_ay", "deg", ok && f->nav.beta_ok ? f->nav.beta_ay * ST_DEG_PER_RAD : X);
     S("fcs.mag_hdg", "deg", ok && f->nav.mag_ok ? deg360(f->nav.mag_hdg) : X);
     S("fcs.ias_unreliable", "", ok ? (f->nav.ias_unrel ? 1.0 : 0.0) : X);
     S("fcs.baro_unreliable", "", ok ? (f->nav.baro_unrel ? 1.0 : 0.0) : X);

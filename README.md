@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-01: 265 high-level and
-1132 low-level requirements, 400 test cases, 301 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-01: 268 high-level and
+1135 low-level requirements, 406 test cases, 307 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -612,6 +612,17 @@ the controller is error passive, and the A429 parity CBIT test has failed on lan
 
 ![BUS tab: bus faults injected on lane B](docs/images/buses.png)
 
+**Flying in wind.** The flight computers have no sideslip sensor: they estimate the sideslip
+from the lateral acceleration, with the tail rotor's side force taken out, and from the wind they
+estimate. In forward flight the nose stays in the relative wind and a track is held with a crab
+angle. Here the autopilot cruises east at 50 m/s with 10 m/s from the north: the heading is 090,
+the green track diamond is 11 deg down wind of it, and the sideslip is half a degree (it was
+11 deg while the nose followed the ground track). Under the aircraft symbol the slip ball shows
+the lateral acceleration and, beside it, the estimated sideslip; the ball sits slightly left
+because the aircraft flies with 2 deg of left bank against the tail rotor.
+
+![Primary flight display in a 10 m/s cross wind: heading 090, track diamond 11 deg right, slip ball and estimated sideslip above the heading readout, wind 359/10](docs/images/pfd-slip.png)
+
 **3D view and sound.** The aircraft is a light twin of the H135 class, and every moving part
 follows the simulator's truth signals: the servo rods tilt and raise the swashplate, the pitch
 links twist each blade (collective and cyclic), the blades flap and cone, the fenestron blades
@@ -915,7 +926,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 281 unit test cases and 119 closed-loop scenarios (scenarios in parallel)
+make test       # 285 unit test cases and 121 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
@@ -947,8 +958,9 @@ the I-th) to run part of the suite by hand.
 
 The unit tests (`tests/unit/`) exercise the kernel and the flight software functions. The
 scenario tests (`tests/scenarios/`) fly the three lanes against the helicopter model: take-off
-and hover, wind, cruise, HOVER from cruise, 20 m/s head and tail winds (the forward-flight law follows the airspeed), lane
-hardover and halt, sensor faults, CCDL babble,
+and hover, wind, cruise, HOVER from cruise, 20 m/s head and tail winds (the forward-flight law follows the airspeed), a
+10 m/s cross wind in cruise and on a mission leg (nose in the relative wind, track held with a
+crab angle), lane hardover and halt, sensor faults, CCDL babble,
 engine start, hot and hung starts, blow-out and relight, engine failures, rotor governing,
 autorotation entry, master warning and caution, maintenance mode, IBIT, complete missions between
 airports (calm, wind, go-around, engine failure, pilot override, bad uploads), flights among
