@@ -13,6 +13,7 @@
 #include "fms_path.h"
 #include "pad_params.h"
 #include "pad_sim.h"
+#include "route_plan.h"
 
 const char *const sim_fms_phase_names[FMS_PHASE_COUNT] = {
     "PREFLIGHT", "TAKEOFF", "CLIMB", "CRUISE", "DESCENT", "APPROACH", "LANDING", "LANDED", "GO_AROUND"
@@ -162,11 +163,26 @@ static double scaled(double v, double lo, double hi)
 /** Upload the draft to the lanes, with a new upload number and CRC: positions as WGS-84
     position codes, altitudes above mean sea level in cm, speeds in cm/s, the simulator's origin
     and the present field elevation as the route's reference point
-    (docs/icd/avionics-buses.md section 3, route segments). */
-static void upload(world_t *w, uint8_t corrupt)
+    (docs/icd/avionics-buses.md section 3, route segments). With the terrain check on
+    (`route terrain on`) every en-route leg carries its minimum safe altitude from the terrain
+    grids (sim/route_plan.h), and the route is not uploaded when the grids do not hold a leg's
+    corridor: false. */
+static bool upload(world_t *w, uint8_t corrupt)
 {
     world_mission_t *m = &w->mis;
     uint8_t k;
+    route_plan(w, &m->draft, &m->plan);
+    if (m->msa_on && m->draft.n > 0u && !m->plan.covered) {
+        for (k = 0; k < m->plan.n && (m->plan.leg[k].land || m->plan.leg[k].has_msa); k++) {
+        }
+        world_event(w, "WARN",
+                    "Route not uploaded: the terrain grids hold %.0f %% of the corridor of leg %u (%.0f km either side): "
+                    "build the terrain along the route (terrain build), or switch the terrain check off (route terrain off)",
+                    (k < m->plan.n) ? m->plan.leg[k].cover * SIM_MISSION_PERCENT : 0.0, (unsigned)k + 1u,
+                    RPL_CORRIDOR_M / SIM_MISSION_M_PER_KM);
+        return false;
+    }
+    m->up_plan = m->plan;
     m->next_id++;
     if (m->next_id == 0u) m->next_id = 1u;
     memset(&m->up, 0, sizeof(m->up));
@@ -186,13 +202,16 @@ static void upload(world_t *w, uint8_t corrupt)
         u->pos.lat = world_geo_code(d->lat);
         u->pos.lon = world_geo_code(d->lon);
         u->alt_cm = (int32_t)scaled(msl, SIM_MISSION_S32_MIN, SIM_MISSION_S32_MAX);
-        u->msa_cm = isnan(d->msa) ? HAL_ROUTE_MSA_NONE
-                                  : (int32_t)scaled(d->msa, SIM_MISSION_S32_MIN + 1.0, SIM_MISSION_S32_MAX);
+        double msa = d->msa; /* declared with the waypoint (route addgeo), or from the terrain */
+        if (m->msa_on) msa = m->plan.leg[k].has_msa ? m->plan.leg[k].msa : NAN;
+        u->msa_cm = isnan(msa) ? HAL_ROUTE_MSA_NONE
+                               : (int32_t)scaled(msa, SIM_MISSION_S32_MIN + 1.0, SIM_MISSION_S32_MAX);
         u->spd_cms = (uint16_t)scaled(d->spd, 0.0, SIM_MISSION_U16_MAX);
         u->type = d->type;
         *l = *d;
         l->alt = msl - w->env.elev;
         l->msl = false;
+        l->msa = msa;
     }
     m->up.crc = fcs_fms_route_crc(&m->up);
     /* the obstacle list goes with the route, under the same upload number and origin elevation */
@@ -211,6 +230,14 @@ static void upload(world_t *w, uint8_t corrupt)
                     "(the MISSION tab gives the command)",
                     (unsigned)m->up.id, m->terrain_off_km, m->terrain_km);
     }
+    if (m->msa_on && m->plan.worst >= 0) {
+        const plan_leg_t *L = &m->plan.leg[m->plan.worst];
+        world_event(w, "WARN",
+                    "Route %u: leg %d is %.0f m below its minimum safe altitude %.0f m (terrain %.0f m + %.0f m): "
+                    "the flight computers will refuse it",
+                    (unsigned)m->up.id, m->plan.worst + 1, m->plan.short_m, L->msa, L->terrain, L->clearance);
+    }
+    return true;
 }
 
 bool sim_mission_command(world_t *w, char **tok, int n)
@@ -229,7 +256,20 @@ bool sim_mission_command(world_t *w, char **tok, int n)
         return add_wpt(w, &tok[arg], n - arg, true);
     }
     if ((strcmp(tok[1], "activate") == 0 || strcmp(tok[1], "upload") == 0) && n == arg) {
-        upload(w, 0u);
+        return upload(w, 0u);
+    }
+    if (strcmp(tok[1], "terrain") == 0 && n == arg + 1 &&
+        (strcmp(tok[arg], "on") == 0 || strcmp(tok[arg], "off") == 0)) {
+        m->msa_on = strcmp(tok[arg], "on") == 0;
+        world_event(w, "INFO", m->msa_on ? "Routes are uploaded with the minimum safe altitude of every leg"
+                                         : "Routes are uploaded without minimum safe altitudes (terrain check off)");
+        return true;
+    }
+    if (strcmp(tok[1], "plan") == 0 && (n == arg || n == arg + 1)) {
+        double token = 0.0;
+        if (n == arg + 1 && (!parse_num(tok[arg], &token) || token < 0.0 || token > SIM_MISSION_U32_MAX)) return false;
+        m->plan.token = (uint32_t)token;
+        route_plan(w, &m->draft, &m->plan);
         return true;
     }
     if (strcmp(tok[1], "engage") == 0 && (n == arg || (n == arg + 1 && strcmp(tok[arg], "now") == 0))) {
@@ -251,8 +291,7 @@ bool sim_mission_command(world_t *w, char **tok, int n)
             if (strlen(lane) != 1u || lane[0] < 'A' || lane[0] >= (char)('A' + HAL_LANES)) return false;
             bits = (uint8_t)(1u << (lane[0] - 'A'));
         }
-        upload(w, bits);
-        return true;
+        return upload(w, bits);
     }
     if (strcmp(tok[1], "load") == 0 && n > arg) {
         sim_route_t keep = m->draft;
@@ -277,8 +316,7 @@ bool sim_mission_command(world_t *w, char **tok, int n)
                 return false;
             }
         }
-        upload(w, 0u);
-        return true;
+        return upload(w, 0u);
     }
     return false;
 }
@@ -304,7 +342,18 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
     if (size == 0u) return 0u;
     out[0] = '\0';
     if (st >= ROUTE_STAT_COUNT) st = 0u;
-    if (st >= ROUTE_E_VALUE && st <= ROUTE_E_FINAL && st != ROUTE_E_MISMATCH) {
+    if (st == ROUTE_E_TERRAIN && m->uploaded && t->bad < m->loc.n) {
+        /* the leg, what it is flown or entered at, the minimum, and the terrain when the plan has it */
+        const sim_wpt_t *p = &m->loc.wpt[t->bad];
+        const plan_leg_t *L = &m->up_plan.leg[t->bad];
+        double level = p->alt + m->loc.elev;
+        double entry = (t->bad > 0u) ? m->loc.wpt[t->bad - 1u].alt + m->loc.elev : level;
+        int at = snprintf(reason, sizeof(reason), "rejected: leg %u at %.0f m is below its minimum safe altitude %.0f m",
+                          (unsigned)t->bad + 1u, (entry < level) ? entry : level, p->msa);
+        if (at > 0 && (size_t)at < sizeof(reason) && m->up_plan.valid && L->has_msa) {
+            snprintf(reason + at, sizeof(reason) - (size_t)at, " (terrain %.0f m + %.0f m)", L->terrain, L->clearance);
+        }
+    } else if (st >= ROUTE_E_VALUE && st <= ROUTE_E_FINAL && st != ROUTE_E_MISMATCH) {
         snprintf(reason, sizeof(reason), "%s (waypoint %u)", k_reason[st], (unsigned)t->bad + 1u);
     } else {
         snprintf(reason, sizeof(reason), "%s", k_reason[st]);
@@ -357,6 +406,17 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
     } else {
         PUT("null");
     }
+    PUT(",\"terrain_check\":%s,\"msa\":", m->msa_on ? "true" : "false");
+    if (ok && (t->flags2 & FMS_F2_MSA) != 0u) {
+        PUT("{\"leg\":%.0f,\"min\":%.0f,\"below\":%s}", t->msa, t->min_alt,
+            (t->flags2 & FMS_F2_BELOW_MSA) != 0u ? "true" : "false");
+    } else {
+        PUT("null");
+    }
+    PUT(",\"plan\":");
+    if (k < size) k += route_plan_json(&m->plan, out + k, size - k);
+    PUT(",\"terrain_job\":");
+    if (k < size) k += terrain_job_json(&w->tj, out + k, size - k);
     PUT(",\"fms\":");
     if (k < size) k += sim_fms_path_json(w, src, out + k, size - k); /* the planned path (fms_path.c) */
     PUT("}");

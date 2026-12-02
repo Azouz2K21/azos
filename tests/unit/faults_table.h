@@ -180,6 +180,7 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_FMS_GA_BLOCKED", (unsigned long)(FLT_FMS_GA_BLOCKED), 317ul, 2, "Go-around blocked by an obstacle: hover", "FMS GA BLOCKED" },
     { "fcs", "FLT_LAW_GND_SPEED", (unsigned long)(FLT_LAW_GND_SPEED), 240ul, 1, "Forward-flight mode selected on ground speed less the last wind: no usable airspeed", "LAW ON GND SPEED" },
     { "fcs", "FLT_FMS_ROUTE_TERRAIN", (unsigned long)(FLT_FMS_ROUTE_TERRAIN), 260ul, 2, "Route upload: a leg below its minimum safe altitude", "FMS ROUTE TERRAIN" },
+    { "fcs", "FLT_FMS_BELOW_MSA", (unsigned long)(FLT_FMS_BELOW_MSA), 261ul, 2, "Below the minimum safe altitude of the active leg", "FMS BELOW MSA" },
     { "fcs", "FLT_ELEC_DATA", (unsigned long)(FLT_ELEC_DATA), 340ul, 2, "Electrical power monitor data missing or invalid for 1 s", "ELEC DATA" },
     { "fcs", "FLT_ELEC_GEN_OFF", (unsigned long)(FLT_ELEC_GEN_OFF), 341ul, 2, "Generator off line with its engine running for 1 s", "ELEC GEN OFF" },
     { "fcs", "FLT_ELEC_BUS_OFF", (unsigned long)(FLT_ELEC_BUS_OFF), 342ul, 2, "Bus voltage below 16 V for 0.5 s", "ELEC BUS OFF" },
@@ -387,6 +388,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 358u
+#define FAULT_ROWS 359u
 
 #endif /* FAULTS_TABLE_H */

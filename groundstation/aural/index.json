@@ -402,6 +402,12 @@
    "words": "battery discharging"
   },
   {
+   "clip": "below-msa",
+   "text": "BELOW MSA",
+   "level": "caution",
+   "words": "below minimum safe altitude"
+  },
+  {
    "clip": "backup-fcs",
    "text": "BACKUP FCS",
    "level": "warning",

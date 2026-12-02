@@ -1,3 +1,4 @@
+80.0	terrain: a route below its minimum is refused; at its minimum it is flown over the ridge
 78.0	autopilot cruise: sideslip and heading over 10 minutes
 76.6	obstacles: the five example scenarios, planned and flown
 75.0	backup: how it flies: inceptors untouched, rough air
@@ -9,6 +10,7 @@
 53.2	long flight at nominal noise: hover
 49.8	long flight at high noise: approach, hover and landing
 49.2	long flight at nominal noise: approach, hover and landing
+45.0	mission: climb at the climb speed, then the 70 m/s cruise
 45.0	backup: runaway command of three lanes in the cruise, recovery by reaction time
 44.0	backup: frozen command of three lanes in the cruise, guarded switch, landing
 42.9	mission 406 km from the route's reference point
@@ -40,6 +42,7 @@
 9.6	raw faults detected: heaters and air temperature probe
 9.4	raw faults detected: pitot-static
 9.1	automatic take-off and landing: climb and descent rates
+9.0	terrain: below the minimum safe altitude in flight, caution and recovery
 8.0	mission: pilot override and re-engagement
 7.2	raw faults detected: magnetometer and heading
 6.0	hot and high: pull through the soft stop and back, rotor speed settles

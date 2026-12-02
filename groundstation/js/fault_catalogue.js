@@ -169,6 +169,7 @@ export const FAULT_CATALOGUES = Object.freeze({
       317: { name: 'FLT_FMS_GA_BLOCKED', sev: 'CAUTION', text: 'Go-around blocked by an obstacle: hover', detail: 'obstacle', alert: '', maint: 'FMS GA BLOCKED' },
       240: { name: 'FLT_LAW_GND_SPEED', sev: 'ADVISORY', text: 'Forward-flight mode selected on ground speed less the last wind: no usable airspeed', detail: '0', alert: 'FCS GND SPEED', maint: 'LAW ON GND SPEED' },
       260: { name: 'FLT_FMS_ROUTE_TERRAIN', sev: 'CAUTION', text: 'Route upload: a leg below its minimum safe altitude', detail: 'waypoint', alert: '', maint: 'FMS ROUTE TERRAIN' },
+      261: { name: 'FLT_FMS_BELOW_MSA', sev: 'CAUTION', text: 'Below the minimum safe altitude of the active leg', detail: 'waypoint', alert: 'BELOW MSA', maint: 'FMS BELOW MSA' },
       340: { name: 'FLT_ELEC_DATA', sev: 'CAUTION', text: 'Electrical power monitor data missing or invalid for 1 s', detail: '0', alert: '', maint: 'ELEC DATA' },
       341: { name: 'FLT_ELEC_GEN_OFF', sev: 'CAUTION', text: 'Generator off line with its engine running for 1 s', detail: 'generator (0, 1)', alert: 'GEN 1 DISCON, GEN 2 DISCON', maint: 'ELEC GEN OFF' },
       342: { name: 'FLT_ELEC_BUS_OFF', sev: 'CAUTION', text: 'Bus voltage below 16 V for 0.5 s', detail: 'bus (0 DC BUS 1, 1 DC BUS 2, 2 ESS BUS)', alert: 'DC BUS 1 OFF, DC BUS 2 OFF, ESS BUS OFF', maint: 'ELEC BUS OFF' },

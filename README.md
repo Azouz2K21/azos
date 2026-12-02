@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-02: 289 high-level and
-1219 low-level requirements, 455 test cases, 342 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-02: 292 high-level and
+1230 low-level requirements, 467 test cases, 348 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -284,11 +284,30 @@ map, the 3D world, the terrain and the IG open at Portland; the MISSION map move
 origin and fits a route uploaded from elsewhere. From a terminal, `route load` and
 `route engage` do the same (`docs/icd/ground-station-protocol.md`).
 
-Before UPLOAD the page checks the terrain 1 km either side of every cruise leg (Terrain Tiles,
-the 3D view's elevation) and warns when a leg is less than 150 m above it, naming the highest
-terrain and the nearest airport; SAFE CRUISE raises the cruise height to clear it. When ENGAGE
-does nothing the page says why next to it (e.g. the collective out of its hold detent) and what
-to press with the input in use.
+**Terrain-safe routes.** After START AT the simulator plans the route you are entering from its
+own terrain grids, and the page shows the plan
+([mission-planning.md](docs/design/mission-planning.md)):
+
+- The **minimum safe altitude** of every en-route leg: the highest terrain within 8 km either
+  side plus 300 m, or 600 m over mountains (ICAO Annex 2, 5.1.2). A leg below its minimum is
+  named in red with the terrain, the place and the altitude needed, and drawn in red on the map.
+  **RAISE CRUISE** puts the whole route at the highest minimum; **STEP CLIMBS** adds waypoints
+  every 40 km or so and flies each leg at its own minimum, high only where the ground is.
+- **BUILD TERRAIN**, when the grids do not hold the route: one click and the simulator downloads
+  the elevation along the route in the background (free AWS Terrain Tiles, no key), with the
+  progress on the page. It is kept in the terrain folder, so the route needs no network again.
+- The **performance** from the helicopter model at the mass on board and the day's temperature:
+  the power margin in the hover at both ends, in the climb to the highest level and in the
+  cruise. When the power does not allow the plan, **SET SPEED** takes the fastest cruise it does.
+
+UPLOAD sends the minima with the route, and the flight computers enforce them: a route with a
+leg below its minimum is refused in every lane (the Mission card says which leg, the terrain and
+the altitude needed), the vertical path never goes under the active leg's minimum, and in flight
+the BELOW MSA caution sounds when the aircraft is more than 30 m under it (the climb-out and the
+approach excepted). Whatever the cruise speed, the climb is flown at 50 m/s, where the full climb
+rate is available (8 %); the cruise speed is taken up when the level is held. TERRAIN CHECK OFF uploads without minima, for low flights between obstacles.
+When ENGAGE does nothing the page says why next to it (e.g. the collective out of its hold
+detent) and what to press with the input in use.
 
 **Long flights.** The route goes up as WGS-84 latitude, longitude and altitude. The flight
 computers keep every position as an integer code (9 mm), navigate from an anchor that follows
@@ -301,7 +320,9 @@ at 542 km).
 
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
-![KLAX to KSFO at 538 m MSL: the terrain check names the 1882 m ridge near Santa Paula and offers SAFE CRUISE 2000 m](docs/images/mission-terrain-check.png)
+![KLAX to KSFO at 300 m: the leg is 2872 m below its minimum safe altitude (2608 m of terrain near Mount Pinos plus 600 m), with RAISE CRUISE and STEP CLIMBS](docs/images/mission-terrain-check.png)
+
+![The same route raised to its minimum and slowed to what the power allows: terrain and performance green, uploaded](docs/images/mission-terrain-safe.png)
 
 ### Obstacles and point destinations
 
@@ -493,10 +514,11 @@ python tools/build_terrain.py --route=KLAX/KSFO             # a mission: patches
 Grids go to `terrain_cache/` (gitignored). `geo origin` (START AT) loads every grid made for the
 origin by itself, and the World card shows `sim terrain` or `sim flat`. Skid contact on slopes,
 crash detection, the radar altimeter, `sim.agl` and the wind near the ground then follow the
-terrain. A mission between airports needs the ground along the whole route: `--route` adds 20 km
-patches at 60 m covering 5 km either side of every leg (airport codes or `lat,lon` points
-separated by `/`, the first the origin), some 25 MB for KLAX to KSFO (542 km); after UPLOAD the
-MISSION tab says how much of the route the grids miss and gives the command. Off every grid the
+terrain. A mission between airports needs the ground along the whole route: the MISSION tab's
+BUILD TERRAIN makes it with one click (the simulator runs the tool itself), or `--route` from a
+terminal: 20 km patches at 60 m covering 9 km either side of every leg (airport codes or
+`lat,lon` points separated by `/`, the first the origin), some 105 MB with the elevation tiles
+for KLAX to KSFO (542 km). Off every grid the
 simulator holds the nearest grid's edge height (with the Unreal IG connected, its ground). It
 never downloads anything itself: what it flies over is what is in the folder, so runs repeat.
 `geo terrain <file>|off` loads a grid or removes it by hand. `azos_sitl --terrain <dir>` sets
@@ -992,7 +1014,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 321 unit test cases and 134 closed-loop scenarios (scenarios in parallel)
+make test       # 330 unit test cases and 137 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation

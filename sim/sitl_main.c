@@ -1485,6 +1485,7 @@ int main(int argc, char **argv)
     W.cam.on = camera; /* the forward cameras are on unless --no-camera (sim/camera.h) */
     bit_track_init(&g_bit);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
+    snprintf(W.www_root, sizeof(W.www_root), "%s", root); /* the terrain tool is next to this folder */
     if (obs_dir != NULL) sim_obstacles_set_dir(&W.obs, obs_dir);
     (void)geo_start_path(nvm, g_geo_file, sizeof(g_geo_file));
     if (geo_start_apply(&W, g_geo_file)) {
@@ -1620,6 +1621,7 @@ int main(int argc, char **argv)
             }
         }
         app_host_poll(&g_app, &W, &g_ig, t);
+        sim_terrain_poll(&W, t); /* grids being built for the MISSION tab (terrain build) */
         app_close_pages();
         if (g_app.quit && quit_t <= 0.0) quit_t = t + APP_QUIT_LINGER_S; /* the pages get the quit message */
         if (quit_t > 0.0 && t >= quit_t) g_quit = 1;

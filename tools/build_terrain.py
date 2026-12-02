@@ -16,13 +16,19 @@ A route flown from the origin (--route) also gets patches along it, in the origi
 
     terrain_cache/<lat>_<lon>_n<i>_e<j>.azt   20 km squares on a lattice centred on the origin
 
-covering 5 km either side of every leg at 60 m, beyond the origin's grid (built too when
-missing). Patches already there are reused, so a second route from the same origin only adds
-what is new. The simulator loads every grid made for the origin on `geo origin` (START AT), so its
+covering 9 km either side of every leg at 60 m, beyond the origin's grid (built too when
+missing): the 8 km of the minimum safe altitude of a leg (sim/route_plan.h) and a margin.
+Patches already there are reused, so a second route from the same origin only adds what is
+new. The simulator loads every grid made for the origin on `geo origin` (START AT), so its
 ground (skids, crash detection, radar altimeter, FMS) is the real terrain along the whole flight;
 off them it holds the nearest grid's edge height, and without any grid it is flat. About 0.5 MB
-per patch, some 25 MB for a 540 km route, plus the elevation tiles; --out puts the grids and the
+per patch, some 40 MB for a 540 km route, plus the elevation tiles; --out puts the grids and the
 tiles elsewhere (e.g. D:/AzosIG/terrain_cache, then start the simulator with --terrain there).
+
+The simulator runs this tool itself for the MISSION tab's BUILD TERRAIN (sim/terrain_job.c): with
+--progress every step is a line "PROGRESS <done> <total> <what>" on standard output (and in the
+--log file), and the last line is "DONE <text>" or "FAILED <reason>" (exit status 0 or 1). Nothing but the elevation tiles
+is ever fetched, and only those missing from the tile cache: a second run needs no network.
 
 Usage (from the repository root; Python 3 standard library only):
 
@@ -247,7 +253,7 @@ class Tiles(object):
                     data = f.read()
             else:
                 url = TILE_URL.format(z=self.z, x=x % n, y=y)
-                req = urllib.request.Request(url, headers={"User-Agent": "azos-build-terrain/1"})
+                req = urllib.request.Request(url, headers={"User-Agent": "terrain-grid-builder/1"})
                 for attempt in range(3):
                     try:
                         with urllib.request.urlopen(req, timeout=60) as r:
@@ -347,6 +353,25 @@ def read_header(path):
     return struct.unpack("<6d2I", hdr[8:])
 
 
+PROGRESS = False  # --progress: one line a step for the program that runs this tool
+LOG = None        # --log: the same lines appended to a file, for a program that cannot read a pipe
+
+
+def report(line):
+    """A line for the program that runs this tool: standard output and the --log file."""
+    sys.stdout.write(line + "\n")
+    sys.stdout.flush()
+    if LOG:
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
+
+def progress(done, total, what):
+    """A step for the simulator's BUILD TERRAIN job (sim/terrain_job.c)."""
+    if PROGRESS:
+        report("PROGRESS %d %d %s" % (done, total, what))
+
+
 def sample_grid(tiles, lat, lon, R, elev, floor, spacing, n0, e0, nx, ny, label):
     """Heights above elev on a grid in the origin's frame (row 0 south)."""
     heights = []
@@ -358,10 +383,11 @@ def sample_grid(tiles, lat, lon, R, elev, floor, spacing, n0, e0, nx, ny, label)
             la, lo = to_geo(north, e0 + c * spacing, lat, lon, R)
             row.append(max(tiles.height(la, lo), floor) - elev)
         heights.append(row)
-        if r % 100 == 0 or r == ny - 1:
+        if not PROGRESS and (r % 100 == 0 or r == ny - 1):
             sys.stdout.write("\r  %s: row %d of %d, %d tiles downloaded" % (label, r + 1, ny, tiles.fetched))
             sys.stdout.flush()
-    sys.stdout.write("  %.0f s\n" % (time.time() - t0))
+    if not PROGRESS:
+        sys.stdout.write("  %.0f s\n" % (time.time() - t0))
     return heights
 
 
@@ -396,6 +422,7 @@ def build_route(args, ap):
     floor = sea_floor(raw_origin)
     elev = max(raw_origin, floor) if args.elev is None else args.elev
     hdr = read_header(origin_path)
+    progress(0, 1, "origin grid")
     if hdr is None:
         sp = max(5.0, min(500.0, args.spacing))
         n = max(2, min(4000, int(round(args.size_km * 1000.0 / sp)) + 1))
@@ -423,9 +450,10 @@ def build_route(args, ap):
     tiles = Tiles(args.zoom or zoom_for(spacing, lat), args.out)
     made = kept = 0
     lo_h, hi_h = float("inf"), float("-inf")
-    for i, j in cells:
+    for k, (i, j) in enumerate(cells):
         n0, e0 = (i - 0.5) * patch_m, (j - 0.5) * patch_m
         path = os.path.join(args.out, "%.5f_%.5f_n%+04d_e%+04d.azt" % (lat, lon, i, j))
+        progress(k, len(cells), "patch %d of %d, %d tiles downloaded" % (k + 1, len(cells), tiles.fetched + tiles_o.fetched))
         h = read_header(path)
         if h is not None and not args.force and abs(h[3] - spacing) < 1e-6 and h[6] == npts and h[7] == npts \
                 and abs(h[4] - n0) < 1e-3 and abs(h[5] - e0) < 1e-3:
@@ -442,6 +470,10 @@ def build_route(args, ap):
              tiles.fetched + tiles_o.fetched))
     print("in the ground station START AT %s (or: geo origin %.6f %.6f <elevation>): the simulator loads them all"
           % (label, lat, lon))
+    progress(len(cells), len(cells), "done")
+    if PROGRESS:
+        report("DONE %d patches made, %d already there, %.0f km, %d tiles downloaded"
+               % (made, kept, length / 1000.0, tiles.fetched + tiles_o.fetched))
     return 0
 
 
@@ -458,15 +490,35 @@ def main():
     ap.add_argument("--out", default=CACHE, help="output folder (default %(default)s)")
     ap.add_argument("--route", help="patches along a route from the origin: points separated by '/', each an "
                     "airport code or lat,lon, e.g. --route=KLAX/KSFO")
-    ap.add_argument("--corridor-km", type=float, default=5.0, help="--route: terrain either side of the legs, km (default 5)")
+    ap.add_argument("--corridor-km", type=float, default=9.0, help="--route: terrain either side of the legs, km (default 9)")
     ap.add_argument("--patch-km", type=float, default=20.0, help="--route: patch side, km (default 20)")
     ap.add_argument("--route-spacing", type=float, default=60.0, help="--route: patch spacing, m (default 60)")
     ap.add_argument("--force", action="store_true", help="--route: make the patches again even when they are there")
+    ap.add_argument("--progress", action="store_true", help="one line a step for the program that runs the tool "
+                    "(PROGRESS <done> <total> <what>, then DONE ... or FAILED ...)")
+    ap.add_argument("--log", help="with --progress: write those lines to this file too (it is started empty)")
     args = ap.parse_args()
+    global PROGRESS, LOG
+    PROGRESS = args.progress
+    if args.log and PROGRESS:
+        LOG = args.log
+        d = os.path.dirname(LOG)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        open(LOG, "w").close()
     if args.zoom:
         args.zoom = max(8, min(15, args.zoom))
     if args.route:
-        return build_route(args, ap)
+        if not PROGRESS:
+            return build_route(args, ap)
+        try:
+            return build_route(args, ap)
+        except SystemExit as e:  # an argument or an airport that is not known
+            report("FAILED %s" % (e.code if isinstance(e.code, str) else "arguments"))
+            return 1
+        except (OSError, ValueError) as e:  # no network, a bad tile, or the folder cannot be written
+            report("FAILED %s" % str(e).replace("\n", " "))
+            return 1
 
     if args.airport:
         lat, lon, label = airport_spot(args.airport, args.spot)

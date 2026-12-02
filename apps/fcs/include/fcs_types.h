@@ -145,6 +145,7 @@ typedef enum {
     /* Electrical power system (fcs_elec.c) */
     CAS_GEN1_DISCON, CAS_GEN2_DISCON, CAS_BUS1_OFF, CAS_BUS2_OFF, CAS_ESS_OFF, CAS_BATT_ONLY,
     CAS_BATT_LOW, CAS_BATT_DISCON, CAS_BATT_DISCH, CAS_BUS_TIE_OPEN,
+    CAS_BELOW_MSA,     /**< In a mission, below the minimum safe altitude of the leg (FLT_FMS_BELOW_MSA). */
     /* Backup control unit (docs/design/backup-fcs.md) */
     CAS_BACKUP_FCS,    /**< The backup control unit flies the aircraft (FLT_BACKUP_ACTIVE). */
     CAS_BACKUP_FAIL,   /**< The backup control unit is not heard: no backup (FLT_BACKUP_UNAVAIL). */

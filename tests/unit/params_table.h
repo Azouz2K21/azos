@@ -58,6 +58,7 @@
 #include "obstacles_params.h"
 #include "pad_params.h"
 #include "phys_params.h"
+#include "route_plan_params.h"
 #include "scenario_params.h"
 #include "server_params.h"
 #include "status_params.h"
@@ -629,6 +630,15 @@ static const prm_row_t k_param_rows[] = {
     { "FMS_ELEV_MS", (double)(FMS_ELEV_MS), 2000.0, 0.0, 4294967295.0, 0 },
     { "FMS_PATH_DEV_MAX", (double)(FMS_PATH_DEV_MAX), 60.0, -1.0e308, 1.0e308, 1 },
     { "FMS_SEQ_OVERSHOOT", (double)(FMS_SEQ_OVERSHOOT), 200.0, -1.0e308, 1.0e308, 1 },
+    { "FMS_V_CLIMB", (double)(FMS_V_CLIMB), 50.0, 20.0, 75.0, 1 },
+    { "FMS_CLIMB_BAND", (double)(FMS_CLIMB_BAND), 50.0, 5.0, 500.0, 1 },
+    { "FMS_CLIMB_BAND_OFF", (double)(FMS_CLIMB_BAND_OFF), 15.0, 1.0, 100.0, 1 },
+    { "FMS_ACCEL_CRZ", (double)(FMS_ACCEL_CRZ), 0.25, 0.02, 2.0, 1 },
+    { "FMS_ACCEL_UP_LO", (double)(FMS_ACCEL_UP_LO), 5.0, 0.5, 50.0, 1 },
+    { "FMS_ACCEL_UP_HI", (double)(FMS_ACCEL_UP_HI), 15.0, 1.0, 100.0, 1 },
+    { "FMS_MSA_TOL", (double)(FMS_MSA_TOL), 30.0, 5.0, 150.0, 1 },
+    { "FMS_MSA_MS", (double)(FMS_MSA_MS), 3000.0, 500.0, 20000.0, 0 },
+    { "FMS_MSA_CLIMB_GRAD", (double)(FMS_MSA_CLIMB_GRAD), 0.032999999821186066, 0.01, 0.1, 1 },
     { "FMS_EPS_D", (double)(FMS_EPS_D), 0.10000000149011612, -1.0e308, 1.0e308, 1 },
     { "GEO_CODE_RAD", (double)(GEO_CODE_RAD), 1.462918119976564e-09, 1.4629e-09, 1.463e-09, 1 },
     { "GEO_WGS84_B", (double)(GEO_WGS84_B), 6356752.5, 6356752.0, 6356753.0, 1 },
@@ -2226,6 +2236,7 @@ static const prm_row_t k_param_rows[] = {
     { "CMD_COLD_WIND_FROM_DEG", (double)(CMD_COLD_WIND_FROM_DEG), 340.0, 0.0, 360.0, 2 },
     { "CMD_COLD_WIND_MPS", (double)(CMD_COLD_WIND_MPS), 6.0, -1.0e308, 1.0e308, 2 },
     { "CMD_COLD_CLOUD_COVER", (double)(CMD_COLD_CLOUD_COVER), 0.3, 0.0, 1.0, 2 },
+    { "CMD_ROTOR_RUN_NR", (double)(CMD_ROTOR_RUN_NR), 50.0, 1.0, 99.0, 2 },
     { "DP_US_PER_S", (double)(DP_US_PER_S), 1000000.0, -1.0e308, 1.0e308, 2 },
     { "DP_US_PER_S_U", (double)(DP_US_PER_S_U), 1000000.0, 0.0, 4294967295.0, 0 },
     { "DP_US_PER_MS", (double)(DP_US_PER_MS), 1000.0, 0.0, 4294967295.0, 0 },
@@ -2876,7 +2887,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_LOOK_RATE_DEG_S", (double)(IG_LOOK_RATE_DEG_S), 90.0, 10.0, 360.0, 2 },
     { "IG_GROUND_MSL_MIN_M", (double)(IG_GROUND_MSL_MIN_M), -500.0, -1000.0, 0.0, 2 },
     { "IG_GROUND_MSL_MAX_M", (double)(IG_GROUND_MSL_MAX_M), 9000.0, 1000.0, 10000.0, 2 },
-    { "SIM_MISSION_JSON_MAX", (double)(SIM_MISSION_JSON_MAX), 16384.0, 0.0, 4294967295.0, 0 },
+    { "SIM_MISSION_JSON_MAX", (double)(SIM_MISSION_JSON_MAX), 32768.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_CRC_FLIP", (double)(SIM_MISSION_CRC_FLIP), 1.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_WPT_TEXT", (double)(SIM_MISSION_WPT_TEXT), 128.0, -2147483648.0, 2147483647.0, 0 },
     { "SIM_MISSION_REASON_MAX", (double)(SIM_MISSION_REASON_MAX), 160.0, -2147483648.0, 2147483647.0, 0 },
@@ -2891,6 +2902,8 @@ static const prm_row_t k_param_rows[] = {
     { "SIM_MISSION_S32_MIN", (double)(SIM_MISSION_S32_MIN), -2147483648.0, -2147483648.0, -2147483648.0, 2 },
     { "SIM_MISSION_S32_MAX", (double)(SIM_MISSION_S32_MAX), 2147483647.0, 2147483647.0, 2147483647.0, 2 },
     { "SIM_MISSION_U16_MAX", (double)(SIM_MISSION_U16_MAX), 65535.0, 65535.0, 65535.0, 2 },
+    { "SIM_MISSION_U32_MAX", (double)(SIM_MISSION_U32_MAX), 4294967295.0, 4294967295.0, 4294967295.0, 2 },
+    { "SIM_MISSION_PERCENT", (double)(SIM_MISSION_PERCENT), 100.0, 100.0, 100.0, 2 },
     { "SIM_MISSION_DETENT_TOL", (double)(SIM_MISSION_DETENT_TOL), 0.01, 0.0, 0.05, 2 },
     { "NZP_PI", (double)(NZP_PI), 3.141592653589793, 3.141592653589793, 3.141592653589793, 2 },
     { "NZP_D2R", (double)(NZP_D2R), 0.017453292519943295, -1.0e308, 1.0e308, 2 },
@@ -3367,6 +3380,28 @@ static const prm_row_t k_param_rows[] = {
     { "SIM_XS64_DROP", (double)(SIM_XS64_DROP), 11.0, 11.0, 11.0, 0 },
     { "SIM_XS64_SCALE", (double)(SIM_XS64_SCALE), 9007199254740992.0, 9007199254740992.0, 9007199254740992.0, 2 },
     { "SIM_ROUND_HALF", (double)(SIM_ROUND_HALF), 0.5, 0.5, 0.5, 2 },
+    { "RPL_CORRIDOR_M", (double)(RPL_CORRIDOR_M), 8000.0, 500.0, 20000.0, 2 },
+    { "RPL_CLR_M", (double)(RPL_CLR_M), 300.0, 50.0, 1000.0, 2 },
+    { "RPL_CLR_MTN_M", (double)(RPL_CLR_MTN_M), 600.0, 50.0, 1500.0, 2 },
+    { "RPL_RELIEF_M", (double)(RPL_RELIEF_M), 900.0, 100.0, 3000.0, 2 },
+    { "RPL_CHUNK_M", (double)(RPL_CHUNK_M), 9250.0, 1000.0, 20000.0, 2 },
+    { "RPL_STEP_M", (double)(RPL_STEP_M), 60.0, 10.0, 500.0, 2 },
+    { "RPL_COVER_MIN", (double)(RPL_COVER_MIN), 0.995, 0.5, 1.0, 2 },
+    { "RPL_MSA_ROUND_M", (double)(RPL_MSA_ROUND_M), 10.0, 1.0, 100.0, 2 },
+    { "RPL_TERM_CORRIDOR_M", (double)(RPL_TERM_CORRIDOR_M), 1000.0, 100.0, 8000.0, 2 },
+    { "RPL_DEP_MOC", (double)(RPL_DEP_MOC), 0.008, 0.0, 0.05, 2 },
+    { "RPL_TERM_CLR_M", (double)(RPL_TERM_CLR_M), 150.0, 30.0, 600.0, 2 },
+    { "RPL_APP_CLR_FRAC", (double)(RPL_APP_CLR_FRAC), 0.5, 0.1, 0.9, 2 },
+    { "RPL_DEP_SKIP_M", (double)(RPL_DEP_SKIP_M), 1000.0, 0.0, 5000.0, 2 },
+    { "RPL_APP_SKIP_M", (double)(RPL_APP_SKIP_M), 300.0, 0.0, 2000.0, 2 },
+    { "RPL_PROFILE_STEP_M", (double)(RPL_PROFILE_STEP_M), 250.0, 50.0, 2000.0, 2 },
+    { "RPL_PERF_HEIGHT_M", (double)(RPL_PERF_HEIGHT_M), 300.0, 50.0, 1000.0, 2 },
+    { "RPL_HOVER_HEIGHT_M", (double)(RPL_HOVER_HEIGHT_M), 30.0, 5.0, 200.0, 2 },
+    { "RPL_MARGIN_MIN", (double)(RPL_MARGIN_MIN), 5.0, 0.0, 50.0, 2 },
+    { "RPL_M_PER_KM", (double)(RPL_M_PER_KM), 1000.0, 1000.0, 1000.0, 2 },
+    { "RPL_W_PER_KW", (double)(RPL_W_PER_KW), 1000.0, 1000.0, 1000.0, 2 },
+    { "RPL_SPD_STEP", (double)(RPL_SPD_STEP), 5.0, 1.0, 20.0, 2 },
+    { "RPL_SPD_MIN", (double)(RPL_SPD_MIN), 30.0, 10.0, 75.0, 2 },
     { "SCN_MAX", (double)(SCN_MAX), 64.0, 1.0, 1024.0, 0 },
     { "SCN_LINES", (double)(SCN_LINES), 40.0, 1.0, 1024.0, 0 },
     { "SCN_CMD", (double)(SCN_CMD), 128.0, 16.0, 4096.0, 0 },
@@ -3548,6 +3583,16 @@ static const prm_row_t k_param_rows[] = {
     { "GEO_ENV_ELEV_MAX_M", (double)(GEO_ENV_ELEV_MAX_M), 5000.0, -1.0e308, 1.0e308, 2 },
     { "TERRAIN_SKID_KT", (double)(TERRAIN_SKID_KT), 60000.0, -1.0e308, 1.0e308, 2 },
     { "TERRAIN_ROTOR_CHECK_POINTS", (double)(TERRAIN_ROTOR_CHECK_POINTS), 8.0, -2147483648.0, 2147483647.0, 0 },
+    { "TJ_TEXT_LEN", (double)(TJ_TEXT_LEN), 200.0, 40.0, 1000.0, 0 },
+    { "TJ_PATH_LEN", (double)(TJ_PATH_LEN), 512.0, 64.0, 4096.0, 0 },
+    { "TJ_CMD_LEN", (double)(TJ_CMD_LEN), 4096.0, 512.0, 32000.0, 0 },
+    { "TJ_LINE_LEN", (double)(TJ_LINE_LEN), 512.0, 64.0, 4096.0, 0 },
+    { "TJ_PROGRESS_FIELDS", (double)(TJ_PROGRESS_FIELDS), 2.0, 2.0, 2.0, 0 },
+    { "TJ_EXIT_NO_EXEC", (double)(TJ_EXIT_NO_EXEC), 127.0, 127.0, 127.0, 0 },
+    { "TJ_EXIT_NO_PYTHON", (double)(TJ_EXIT_NO_PYTHON), 9009.0, 9009.0, 9009.0, 0 },
+    { "TJ_POLL_S", (double)(TJ_POLL_S), 0.5, 0.05, 10.0, 2 },
+    { "TJ_ROUTE_POINT_LEN", (double)(TJ_ROUTE_POINT_LEN), 40.0, 24.0, 100.0, 0 },
+    { "TJ_START_OFF_M", (double)(TJ_START_OFF_M), 50.0, 1.0, 1000.0, 2 },
     { "WMM_EPOCH", (double)(WMM_EPOCH), 2025.0, 2025.0, 2025.0, 2 },
     { "WMM_VALID_YEARS", (double)(WMM_VALID_YEARS), 5.0, 5.0, 5.0, 2 },
     { "WMM_N_MAX", (double)(WMM_N_MAX), 12.0, 12.0, 12.0, 0 },
@@ -3630,6 +3675,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3550u
+#define PRM_ROWS 3594u
 
 #endif /* PARAMS_TABLE_H */
