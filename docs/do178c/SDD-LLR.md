@@ -716,7 +716,7 @@ When a release takes longer than its budget AZOS shall count an overrun and repo
 
 - Function: [`release_processes`](../../kernel/src/azos_core.c#L433)
 - Parent HLRs: [HLR-AZOS-003](SRS-HLR.md#hlr-azos-003-time-triggered-process-release), [HLR-AZOS-004](SRS-HLR.md#hlr-azos-004-multi-rate-scheduling), [HLR-AZOS-005](SRS-HLR.md#hlr-azos-005-time-partitioning), [HLR-AZOS-006](SRS-HLR.md#hlr-azos-006-execution-budget-monitoring), [HLR-AZOS-017](SRS-HLR.md#hlr-azos-017-execution-statistics), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-040](SRS-HLR.md#hlr-azos-040-stack-monitoring), [HLR-AZOS-046](SRS-HLR.md#hlr-azos-046-partition-processor-time), [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1643)
+- Verified by: [`budget_overrun_escalates_to_restart`](../../tests/unit/test_azos.c#L291), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
 
 ### LLR-AZOS-STK-001
 
@@ -812,7 +812,7 @@ When the port gives the tick age, at the end of each tick's work AZOS shall read
 
 - Function: [`check_deadline`](../../kernel/src/azos_core.c#L640)
 - Parent HLRs: [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline)
-- Verified by: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1643)
+- Verified by: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
 
 ### LLR-AZOS-SCH-007
 
@@ -1996,7 +1996,7 @@ The execution clock shall use the test clock when one is installed and the execu
 
 - Function: [`host_exec_clock`](../../ports/host/azos_port_host.c#L221)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1643)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
 
 ### LLR-PORT-HOST-704
 
@@ -2004,7 +2004,7 @@ The tick age service shall return 0 while no release time is set (the backplane 
 
 - Function: [`host_tick_age`](../../ports/host/azos_port_host.c#L235)
 - Parent HLRs: [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1643)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
 
 ### LLR-PORT-HOST-705
 
@@ -2012,7 +2012,7 @@ azos_port_host_burn shall return once the processor time of the calling thread h
 
 - Function: [`azos_port_host_burn`](../../ports/host/azos_port_host.c#L255)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1643)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
 
 ### LLR-PORT-HOST-706
 
@@ -2020,7 +2020,7 @@ azos_port_host_wait shall sleep for the remaining time (on Windows rounded up to
 
 - Function: [`azos_port_host_wait`](../../ports/host/azos_port_host.c#L274)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1643)
+- Verified by: [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1491), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
 
 ### LLR-PORT-HOST-003
 
@@ -2060,7 +2060,7 @@ The stack paint service shall fill the requested number of bytes (AZOS_PORT_HOST
 
 - Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L370)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1713)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
 
 ### LLR-PORT-HOST-710
 
@@ -2068,7 +2068,7 @@ The stack paint service shall also mark a release start for the execution clock 
 
 - Function: [`host_stack_paint`](../../ports/host/azos_port_host.c#L370)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time)
-- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1643)
+- Verified by: [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1540), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
 
 ### LLR-PORT-HOST-409
 
@@ -2076,7 +2076,7 @@ The stack use service shall return 0 when no area is painted, and otherwise the 
 
 - Function: [`host_stack_used`](../../ports/host/azos_port_host.c#L401)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1713)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
 
 ### LLR-PORT-HOST-410
 
@@ -2100,7 +2100,7 @@ The NVM read service shall copy the bytes from the attached NVM window and retur
 
 - Function: [`host_nvm_read`](../../ports/host/azos_port_host.c#L485)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1713)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
 
 ### LLR-PORT-HOST-414
 
@@ -2108,7 +2108,7 @@ The NVM write service shall check its arguments as the read service does, copy t
 
 - Function: [`host_nvm_write`](../../ports/host/azos_port_host.c#L503)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1713)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
 
 ### LLR-PORT-HOST-415
 
@@ -2116,7 +2116,7 @@ azos_port_host_attach_nvm shall do nothing for a NULL port, and otherwise record
 
 - Function: [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L526)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1713)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
 
 ### LLR-PORT-HOST-416
 
@@ -2124,7 +2124,7 @@ The reference clock shall be the backplane tick times AZOS_PORT_HOST_TICK_US.
 
 - Function: [`host_ref_clock`](../../ports/host/azos_port_host.c#L546)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1713)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
 
 ### LLR-PORT-HOST-417
 
@@ -2132,7 +2132,7 @@ The watchdog view shall be 0 before the first service and otherwise the backplan
 
 - Function: [`host_wdg_age`](../../ports/host/azos_port_host.c#L559)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1713)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
 
 ### LLR-PORT-HOST-418
 
@@ -2140,7 +2140,7 @@ The trap count service shall return the traps counted by azos_port_host_trap.
 
 - Function: [`host_trap_count`](../../ports/host/azos_port_host.c#L576)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1713)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
 
 ### LLR-PORT-HOST-419
 
@@ -2148,7 +2148,7 @@ azos_port_host_trap shall add one to the trap count of a non-NULL port.
 
 - Function: [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L588)
 - Parent HLRs: [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services)
-- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1713)
+- Verified by: [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1756)
 
 ### LLR-PORT-HOST-005
 
@@ -2172,7 +2172,7 @@ azos_port_host_init shall also fill in the tick age service of LLR-PORT-HOST-704
 
 - Function: [`azos_port_host_init`](../../ports/host/azos_port_host.c#L611)
 - Parent HLRs: [HLR-AZOS-020](SRS-HLR.md#hlr-azos-020-processor-port), [HLR-AZOS-052](SRS-HLR.md#hlr-azos-052-host-port-services), [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time), [HLR-AZOS-072](SRS-HLR.md#hlr-azos-072-host-frame-deadline)
-- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1643)
+- Verified by: [`host_port_services`](../../tests/unit/test_azos_os.c#L1430), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1686)
 
 ## ports/host/azos_port_host_params.h
 
