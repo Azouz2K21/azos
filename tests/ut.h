@@ -22,6 +22,8 @@ void ut_note_int(const char *what, long long a, long long b);
 void ut_note_dbl(const char *what, double a, double b);
 int ut_run(const char *suite, const ut_case_t *cases, unsigned n);
 int ut_total_failures(void);
+/** A function run after every case (NULL: none); it may call ut_fail for the case just run. */
+void ut_set_after(void (*fn)(const char *name));
 
 /**
  * Case selection from the command line, for running a suite in pieces (tools/run_scenarios.py):

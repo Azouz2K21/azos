@@ -41,7 +41,7 @@ Each requirement has a heading of the form `### HLR-<AREA>-<NNN> <title>`, which
   from a lower-level to a higher-level partition is listed as an open item in FHA.md.
 
 Areas: `AZOS` kernel and processor port, `HAL` hardware abstraction layer, `FCS` flight control
-software, `BCU` backup control unit. Numbers are grouped by function and gaps are left for growth. HLR-AZOS-019 was
+software, `BCU` backup control unit, `MON` lane monitor. Numbers are grouped by function and gaps are left for growth. HLR-AZOS-019 was
 withdrawn; withdrawn numbers are not reused.
 
 ### 1.3 System overview
@@ -4143,3 +4143,217 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   comes and goes.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
 - **DAL:** B
+
+## 25 Lane monitors (command/monitor pairs)
+
+Each lane has a monitor (`apps/monitor`): a separate small computer with its own software that
+checks the commands the lane's motor control electronics (MCE) channels took against a band round
+the direct law, and opens a relay in series with the lane's engage relay when they stay outside it.
+The design, the band, its debounce and masks, the measured margins and what the band cannot catch
+are in [lane-monitor.md](../design/lane-monitor.md). The requirements on the MCE firmware (the tap
+frame, the status frame and the two status bits) are interface requirements on the actuator
+equipment (lane-monitor.md section 11, IR-MCE-07 to 09); here the MCE firmware is part of the
+simulator.
+
+### HLR-MON-001 Independent software
+
+- **Requirement:** The software of the lane monitor shall share no source file with the flight
+  software of the lanes, the AZOS kernel, the processor port, the HAL or the backup control unit,
+  other than the type names of `azos_types.h` and its own generated parameter and fault code
+  headers. It shall be one cyclic function without an operating system, with no dynamic memory,
+  no recursion and no floating-point arithmetic.
+- **Rationale:** The monitor exists for the case of an error common to the three lanes (one
+  source, one compiler, one law); an error in any source it shared with them would be common to it
+  too. Integer arithmetic and no kernel keep it small enough to be reviewed line by line.
+- **Allocation:** `apps/monitor` (mon, mon_link)
+- **DAL:** A
+
+### HLR-MON-002 Frame
+
+- **Requirement:** The monitor shall run its function once per MON_FRAME_US (5 ms): self-test,
+  sensors, read-back, relay, arming, band, outputs, in this order, and shall toggle its watchdog
+  output once per frame.
+- **Rationale:** A frame that is not the lanes' 6.25 ms, so that the two never share a timing
+  error; the watchdog output lets the hardware isolate a monitor that stops.
+- **Allocation:** `apps/monitor` (mon)
+- **DAL:** A
+
+### HLR-MON-003 The lane's sensors through the monitor's own interfaces
+
+- **Requirement:** The monitor shall read its lane's rate gyros and inceptor sensors through its
+  own receivers, take the median of the last MON_MEDIAN_N samples of each, and shall find them
+  unusable while stale (MON_STALE_FRAMES), out of range, reported failed by the gyro unit or
+  frozen (a gyro message whose sequence number does not advance MON_GYRO_FROZEN_FRAMES times; an
+  inceptor converter whose reference channel does not alternate MON_REF_FROZEN_FRAMES times), and
+  from the moment a gyro jumps by more than MON_GYRO_STEP_MAX in one frame (latched).
+- **Rationale:** The same sensors as the lane, so that the monitor computes what the lane should
+  have commanded from what the lane was told; its own receivers, so that an error in the lane's
+  input software is not shared. A sensor the monitor cannot trust must stop the checks
+  (HLR-MON-014), never trip the lane.
+- **Allocation:** `apps/monitor` (mon)
+- **DAL:** A
+
+### HLR-MON-004 Read-back of the commands taken
+
+- **Requirement:** The monitor shall read, from each of its lane's four MCE channels, a tap frame
+  every 5 ms: the position command the channel took, whether the lane or the backup unit drives it,
+  and the counter of the lane command frame it came from, protected by a CRC-8. It shall refuse a
+  frame with a wrong sync byte, CRC or actuator, take the read-back as lost after
+  MON_RB_STALE_FRAMES frames without a valid frame and as frozen after MON_RB_FROZEN_FRAMES frames
+  with the same lane counter while the lane drives the channel, and filter the median of the last
+  three commands.
+- **Rationale:** The command the servo follows, after the bus and the MCE's own decoding, is what
+  matters; an error common to the lanes that also fakes the echo they check (the wrap-around) is
+  still seen. A tap the monitor cannot trust stops the checks of the axes it feeds.
+- **Allocation:** `apps/monitor` (mon, mon_link)
+- **DAL:** A
+
+### HLR-MON-005 Command/monitor pair
+
+- **Requirement:** Each lane shall have its own monitor, whose relay is in series with the lane's
+  engage relay, so that the lane drives its MCE channels only while both are closed.
+- **Rationale:** One monitor per lane keeps a lane's monitor from cutting off another lane; the
+  relay in series takes the lane off its servos without the lane's software.
+- **Allocation:** lane monitor hardware; simulator `sim/mon_host.c`, `sim/world.c`
+- **DAL:** A
+
+### HLR-MON-006 Centre of the band
+
+- **Requirement:** The centre of the band shall be the direct law of the lanes computed from the
+  monitor's inceptor and gyro readings (stick and pedal gain MON_KS, rate damping MON_KQ, MON_KP,
+  MON_KR, collective to pedal MON_KFF), and the read-back shall be turned into axes with the inverse
+  of the lanes' swashplate mixing (MON_MIX_COLL, MON_MIX_CYC).
+- **Rationale:** The direct law is what any correct lane commands, plus the augmentation; it needs
+  no attitude, air data or navigation, so the monitor stays small.
+- **Allocation:** `apps/monitor` (mon)
+- **DAL:** A
+
+### HLR-MON-007 Arming and masks
+
+- **Requirement:** The monitor shall check an axis only while it is able to check (HLR-MON-014),
+  has not tripped, has been airborne for MON_AIR_FRAMES, no law mask runs (MON_MASK_LAW_FRAMES
+  after a change of the DIRECT LAW switch), and the lane drives every channel the axis is made of;
+  an axis newly checked (engagement, return from the backup unit) shall be re-centred for
+  MON_SETTLE_FRAMES first.
+- **Rationale:** On the ground, in a law change and while the read-back settles, a correct command
+  differs from the band for reasons that are not errors; the masks are short and named so that
+  what they hide is known.
+- **Allocation:** `apps/monitor` (mon)
+- **DAL:** A
+
+### HLR-MON-008 Band, debounce and trip
+
+- **Requirement:** For each axis checked the monitor shall compare the read-back minus the centre
+  minus a trim with the band: MON_BAND_* either side, widened on the stabilising side by the rate
+  damping the normal law adds (MON_WQ, MON_WP, MON_WR). The trim shall follow the deviation with a
+  time constant of MON_TRIM_DIV frames, only while inside the band. An axis outside shall come back
+  inside only MON_HYST within the edge; a change of the deviation by more than MON_RATE_MAX in one
+  frame shall count as outside. A counter shall go up each frame outside and down each frame
+  inside; at MON_TRIP_FRAMES the monitor shall trip and open its relay.
+- **Rationale:** The band holds what the augmentation of a correct lane may add; the trim takes the
+  slow trim of the flight condition and the autopilot; the counter, the hysteresis and the rate
+  check make a passing excursion harmless and a lasting one a trip in 200 ms.
+- **Allocation:** `apps/monitor` (mon)
+- **DAL:** A
+
+### HLR-MON-009 Relay
+
+- **Requirement:** The relay shall be latching: the trip coil opens it, only the closing coil
+  closes it, and it keeps its position without power. The monitor shall drive the trip coil while
+  tripped, start tripped when it finds the relay open at start, test the relay at start on the
+  ground (open, then close) and find a relay failure when the contact does not follow the coils for
+  MON_RELAY_FRAMES; a relay failure shall stop the checks and be reported.
+- **Rationale:** A trip must survive a power cycle of the lane and its monitor; a relay that cannot
+  open would hide a monitor that has stopped protecting.
+- **Allocation:** `apps/monitor` (mon); relay hardware
+- **DAL:** A
+
+### HLR-MON-010 Reset on the ground only
+
+- **Requirement:** A trip or a relay failure shall be cleared only with weight on wheels and the MON
+  RESET discrete held for MON_RESET_FRAMES; the closing coil shall then be pulsed for
+  MON_CLOSE_FRAMES. In the air the reset discrete shall do nothing.
+- **Rationale:** A lane cut off for a wrong command must not come back in flight; on the ground,
+  after maintenance has looked, a deliberate action brings it back.
+- **Allocation:** `apps/monitor` (mon)
+- **DAL:** A
+
+### HLR-MON-011 Self-test
+
+- **Requirement:** The monitor shall run a known-answer test of its law, unmixing and median in
+  every frame, and shall stay in its power-up test for MON_PBIT_FRAMES. A failed test shall latch
+  the monitor failed until the next start.
+- **Rationale:** The arithmetic the band is made of is checked continuously against stored
+  answers, so that a failed processor or memory stops the checks rather than trips a good lane.
+- **Allocation:** `apps/monitor` (mon)
+- **DAL:** A
+
+### HLR-MON-012 Own clock and watchdog
+
+- **Requirement:** The monitor shall compare each frame with an independent oscillator and latch a
+  clock failure after MON_CLOCK_FRAMES net frames out of MON_OSC_TOL; its hardware watchdog shall
+  disable the trip coil and stop the status frames of a monitor that stops toggling it.
+- **Rationale:** A monitor running at the wrong rate would hold the wrong times of its debounce; a
+  halted monitor must neither trip nor be taken for one that checks.
+- **Allocation:** `apps/monitor` (mon); watchdog hardware
+- **DAL:** A
+
+### HLR-MON-013 Status to the MCE channels
+
+- **Requirement:** The monitor shall send every frame to its lane's four MCE channels a status
+  frame with a sequence number, the bit "able to check", the bit "tripped" and, for each actuator,
+  whether its read-back is heard, protected by a CRC-8.
+- **Rationale:** The MCE channels pass the monitor's state to the lanes in their status (IR-MCE-09),
+  so that the crew is told without a new link to the lanes.
+- **Allocation:** `apps/monitor` (mon, mon_link)
+- **DAL:** A
+
+### HLR-MON-014 Fail passive
+
+- **Requirement:** A monitor that is not able to check (a self-test failed, a sensor unusable, its
+  relay failed, a read-back lost or frozen) shall not trip on account of it, and shall clear its
+  "able to check" bit, or the read-back's heard bit, while it lasts.
+- **Rationale:** The monitor's own failures must never cut off a good lane; they are announced
+  (MON FAIL, HLR-FCS-331) so that the loss of the protection is not hidden.
+- **Allocation:** `apps/monitor` (mon)
+- **DAL:** A
+
+### HLR-MON-015 Fault records
+
+- **Requirement:** Every failure path of the monitor shall write, once per occurrence, a record of
+  time, code, severity, source, file, function, line and detail into the monitor's own log of
+  MON_LOG_N records, with the codes, severities and texts of its own catalogue (`faults/mon.ini`).
+- **Rationale:** The same eight fields as every AZOS fault record, without sharing the kernel's
+  fault log.
+- **Allocation:** `apps/monitor` (mon)
+- **DAL:** A
+
+### HLR-FCS-330 Lane cut off by its monitor
+
+- **Requirement:** A lane shall raise FLT_MON_TRIP (detail: the lane whose monitor tripped) and the
+  caution MON TRIP while a fresh status of an MCE channel of any lane reports that its monitor has
+  tripped.
+- **Rationale:** The lane cut off cannot be trusted to say so; every lane that is alive tells the
+  crew which lane its monitor took away.
+- **Allocation:** P0 (status), P2 (fault, alert)
+- **DAL:** B
+
+### HLR-FCS-331 Monitor unable to check
+
+- **Requirement:** A lane shall raise FLT_MON_FAIL (detail: the lane) and the caution MON FAIL
+  when, for HLT_PERSIST_MON (1 s), a fresh status of an engaged MCE channel of a lane, not in
+  backup mode, does not report its monitor able to check.
+- **Rationale:** A monitor that cannot check leaves the lane without its protection against a
+  common error; it must not stay hidden until the day it is needed.
+- **Allocation:** P0 (status), P2 (fault, alert)
+- **DAL:** B
+
+### HLR-FCS-332 Monitor states in telemetry
+
+- **Requirement:** The lane's telemetry shall carry, in the channel record of every MCE channel of
+  its actuator view, the channel's monitor bits: monitor able to check (HAL_MCE_DISC_MON_OK) and
+  monitor tripped (HAL_MCE_DISC_MON_TRIP).
+- **Rationale:** The ground station's FCS tab shows the three monitors as the lanes see them; a
+  channel the lane does not hear has no record and its monitor is not shown as good.
+- **Allocation:** P0 (actuator view)
+- **DAL:** C

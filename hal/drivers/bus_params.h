@@ -2311,6 +2311,23 @@
 #define BP_MCE_LINK_BK_LINK 0x0800u
 
 /**
+ * MCE status 2 link word: the lane's monitor is heard, able to check and hears this channel
+ * (HAL_MCE_DISC_MON_OK), mask.
+ *
+ * bit 12, after the two bits of the backup control unit. Valid range 0 .. 65535 mask. Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (MCE status 2).
+ */
+#define BP_MCE_LINK_MON_OK 0x1000u
+
+/**
+ * MCE status 2 link word: the lane's monitor has tripped (HAL_MCE_DISC_MON_TRIP), mask.
+ *
+ * bit 13. Valid range 0 .. 65535 mask. Source: icd: docs/icd/avionics-buses.md section 3, message
+ * catalogue (MCE status 2).
+ */
+#define BP_MCE_LINK_MON_TRIP 0x2000u
+
+/**
  * MCE status 2: HAL_MCE_BIT_* bits carried, mask.
  *
  * bits 0-15. Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825.
@@ -4216,6 +4233,8 @@ AZOS_STATIC_ASSERT(((BP_OBST_SEGS_MAX) >= 1u) && ((BP_OBST_SEGS_MAX) <= 255u), p
 AZOS_STATIC_ASSERT(((BP_U16_BYTES) >= 2u) && ((BP_U16_BYTES) <= 2u), prm_BP_U16_BYTES);
 AZOS_STATIC_ASSERT((BP_MCE_LINK_BACKUP) <= 65535u, prm_BP_MCE_LINK_BACKUP);
 AZOS_STATIC_ASSERT((BP_MCE_LINK_BK_LINK) <= 65535u, prm_BP_MCE_LINK_BK_LINK);
+AZOS_STATIC_ASSERT((BP_MCE_LINK_MON_OK) <= 65535u, prm_BP_MCE_LINK_MON_OK);
+AZOS_STATIC_ASSERT((BP_MCE_LINK_MON_TRIP) <= 65535u, prm_BP_MCE_LINK_MON_TRIP);
 AZOS_STATIC_ASSERT((BP_ENG1_F_N1) <= 2u, prm_BP_ENG1_F_N1);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TOT) <= 2u, prm_BP_ENG1_F_TOT);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TORQUE) <= 2u, prm_BP_ENG1_F_TORQUE);

@@ -328,6 +328,10 @@ enum {
 #define HAL_MCE_DISC_BK_LINK   (HAL_MCE_DISC_BACKUP << 1u)    /**< Backup available: the channel receives valid command frames from the backup
                                                                     control unit, which reports no fault and does not claim the actuator from a
                                                                     driving lane. */
+/* Lane monitor (docs/design/lane-monitor.md): these two also travel in the link word. */
+#define HAL_MCE_DISC_MON_OK    (HAL_MCE_DISC_BK_LINK << 1u)   /**< The lane's monitor is heard, is able to check and hears this channel's
+                                                                    read-back. */
+#define HAL_MCE_DISC_MON_TRIP  (HAL_MCE_DISC_MON_OK << 1u)    /**< The lane's monitor reports that it has tripped (its relay is open). */
 
 /**
  * Command from this lane to its channel of one actuator's MCE, sent every FCC frame (160 Hz) as

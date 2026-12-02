@@ -17,6 +17,7 @@
 #include "fcs_guid_params.h"
 #include "fcs_internal.h"
 #include "scenario.h"
+#include "mon_watch.h"
 #include "ut.h"
 #include "world.h"
 
@@ -1589,6 +1590,7 @@ int main(int argc, char **argv)
         { "real-world terrain: on a slope, radar altimeter over a hill, landing on it", s_terrain_landing },
     };
     int failures;
+    mon_watch_install(); /* no lane monitor trips unless a case expects it */
     if (ut_args(argc, argv) != 0) {
         return 2;
     }

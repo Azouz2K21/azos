@@ -303,6 +303,65 @@ static void bcu_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
     S("fcs.backup_link", "", ok ? (((f->backup & FCS_TLM_BACKUP_LINK) != 0u) ? 1.0 : 0.0) : X);
 }
 
+/* Lane monitors as simulated (sim/mon_host.c): states in the order of mon_host_state's texts. */
+static const char *const k_mon_state[] = { "OFF", "PBIT", "OK", "NO CHECK", "TRIPPED", "FAILED", "HALTED" };
+
+/** Lane monitor signals (ground station FCS tab): each monitor's own data, not the lane's. */
+static void mon_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
+{
+    static const char *const k_axis_key[MON_AXES] = { "coll", "lon", "lat", "ped" };
+    const char *grp = "Lane monitors";
+    const double X = NAN;
+    char nm[ST_SIGNAL_NAME_TEXT];
+    uint8_t l;
+    int i, x;
+    for (l = 0; l < HAL_LANES; l++) {
+        /* the monitor bits as the lane sending this telemetry sees them (HLR-FCS-332) */
+        int seen = 0, mok = 0, mtrip = 0;
+        uint8_t a;
+        for (a = 0; ok && a < HAL_ACTS; a++) {
+            fcs_act_chan_t c;
+            fcs_act_view_chan(f->act, a, l, &c);
+            if (c.state >= FCS_CH_TEST && c.state <= FCS_CH_FAILED) {
+                seen++;
+                mok += ((c.disc & HAL_MCE_DISC_MON_OK) != 0u) ? 1 : 0;
+                mtrip += ((c.disc & HAL_MCE_DISC_MON_TRIP) != 0u) ? 1 : 0;
+            }
+        }
+        snprintf(nm, sizeof(nm), "fcs.mon_%c_ok", 'A' + l);
+        S(nm, "", seen > 0 ? (double)mok / (double)seen : X);
+        snprintf(nm, sizeof(nm), "fcs.mon_%c_trip", 'A' + l);
+        S(nm, "", seen > 0 ? (mtrip > 0 ? 1.0 : 0.0) : X);
+    }
+    for (l = 0; l < HAL_LANES; l++) {
+        const mon_unit_t *u = &W.mon[l];
+        const mon_t *m = &u->mon;
+        const char *st = mon_host_state(&W, l);
+        bool on = u->powered && u->fault != MONF_HALT;
+        int view = 0;
+        double worst = 0.0;
+        for (i = 0; i < (int)N_OF(k_mon_state); i++) {
+            if (strcmp(st, k_mon_state[i]) == 0) view = i;
+        }
+#define MN(field) snprintf(nm, sizeof(nm), "mon.%c.%s", 'A' + l, field)
+        MN("state"); SE(nm, k_mon_state, view);
+        MN("relay"); S(nm, "", u->closed ? 1.0 : 0.0);
+        MN("tripped"); S(nm, "", on ? (m->tripped ? 1.0 : 0.0) : X);
+        MN("trip_axis"); S(nm, "", (on && m->tripped) ? (double)m->trip_axis : X);
+        MN("faults"); S(nm, "", on ? (double)m->active : X);
+        MN("records"); S(nm, "", on ? (double)m->log_count : X);
+        for (x = 0; x < MON_AXES; x++) {
+            double edge = (m->dev[x] >= 0) ? (double)m->lim_hi[x] : -(double)m->lim_lo[x];
+            double r = (on && m->watched[x] && edge > 0.0) ? fabs((double)m->dev[x]) / edge : X;
+            snprintf(nm, sizeof(nm), "mon.%c.band_%s", 'A' + l, k_axis_key[x]);
+            S(nm, "", r);
+            if (isfinite(r) && r > worst) worst = r;
+        }
+        MN("band_used"); S(nm, "", on ? worst : X);
+#undef MN
+    }
+}
+
 /** Actuator and MCE channel signals (ground station ACTUATORS view, animation). */
 static void act_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
 {
@@ -685,6 +744,7 @@ static void signals(sigctx_t *s)
 
     elec_signals(s, ok, hl);
     bcu_signals(s, ok, f);
+    mon_signals(s, ok, f);
 
     grp = "FMS";
     SE("fms.phase", sim_fms_phase_names, ok ? f->fms.phase : X);
@@ -843,6 +903,12 @@ static int injected_list(char out[][ST_INJECTED_TEXT], int max)
     if (bcu_host_fault_text(&W) != NULL) {
         snprintf(t, sizeof(t), "bcu %s", bcu_host_fault_text(&W));
         ADD();
+    }
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        if (mon_host_fault_text(&W, (uint8_t)i) != NULL) {
+            snprintf(t, sizeof(t), "mon %c %s", 'A' + i, mon_host_fault_text(&W, (uint8_t)i));
+            ADD();
+        }
     }
     {
         char dt[DT_INJ_MAX][DT_INJ_TEXT];

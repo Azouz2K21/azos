@@ -19,6 +19,7 @@
 #include "fcs_act_params.h"
 #include "fcs_internal.h"
 #include "mce_icd.h"
+#include "mon_link.h"
 #include "ut.h"
 #include "world.h"
 
@@ -805,6 +806,84 @@ static uint8_t disc_at_lane(uint8_t a, uint8_t k)
     return rx.disc;
 }
 
+/** Send one status frame of lane k's monitor to its MCE channels. */
+static void mon_say(uint8_t k, uint8_t seq, uint8_t flags)
+{
+    mon_sts_frame_t f;
+    uint8_t b[MON_STS_BYTES];
+    f.seq = seq;
+    f.flags = flags;
+    mon_sts_encode(&f, b);
+    act_sys_mon_status(&S, k, b);
+    plant_run(MON_FRAME_US * 1e-6); /* the MCE reports it in its next status */
+}
+
+/** The monitor bits of channel k of actuator a, as lane k reads them. */
+static uint8_t mon_bits(uint8_t a, uint8_t k)
+{
+    return (uint8_t)(disc_at_lane(a, k) & (HAL_MCE_DISC_MON_OK | HAL_MCE_DISC_MON_TRIP));
+}
+
+/* @verifies HLR-MON-004 HLR-MON-005 HLR-MON-013 LLR-HAL-MCE-005 LLR-HAL-MCE-006 */
+static void t_mce_monitor(void)
+{
+    uint8_t fr[MON_TAP_BYTES];
+    mon_tap_frame_t t;
+    uint8_t ctr, a;
+    plant_setup();
+    g_cmd[0] = 0.25;
+    plant_run(1.0);
+    UT_ASSERT(all_engaged());
+    /* the tap: the command the channel took, its counter, driven by its lane */
+    UT_ASSERT(act_sys_mon_tap(&S, 0, 1, fr));
+    UT_ASSERT(mon_tap_decode(fr, &t));
+    UT_EQ(t.act, 0u);
+    UT_EQ(t.flags, MON_TAP_F_DRIVEN);
+    UT_NEAR(t.cmd / (double)MON_Q15_ONE, 0.25, 0.001);
+    ctr = t.ctr;
+    plant_run(FCS_DT);
+    UT_ASSERT(act_sys_mon_tap(&S, 0, 1, fr) && mon_tap_decode(fr, &t));
+    UT_EQ(t.ctr, (uint8_t)((ctr + 1u) & MON_TAP_CTR_MASK));
+    UT_ASSERT(!act_sys_mon_tap(&S, ACT_N, 0, fr) && !act_sys_mon_tap(&S, 0, ACT_CH, fr));
+    /* no monitor heard: neither bit */
+    UT_EQ(mon_bits(0, 1), 0u);
+    /* monitor B able to check and hearing every actuator: MON_OK on lane B's channels only */
+    mon_say(1, 1u, (uint8_t)(MON_STS_HEARD_MASK | MON_STS_F_OK));
+    for (a = 0; a < ACT_N; a++) {
+        UT_EQ(mon_bits(a, 1), HAL_MCE_DISC_MON_OK);
+        UT_EQ(mon_bits(a, 0), 0u);
+    }
+    /* not hearing actuator 2: no MON_OK on that channel */
+    mon_say(1, 2u, (uint8_t)((MON_STS_HEARD_MASK & ~(1u << 2)) | MON_STS_F_OK));
+    UT_EQ(mon_bits(2, 1), 0u);
+    UT_EQ(mon_bits(3, 1), HAL_MCE_DISC_MON_OK);
+    /* tripped */
+    mon_say(1, 3u, (uint8_t)(MON_STS_HEARD_MASK | MON_STS_F_OK | MON_STS_F_TRIP));
+    UT_EQ(mon_bits(1, 1), HAL_MCE_DISC_MON_OK | HAL_MCE_DISC_MON_TRIP);
+    /* the same frame again is not news: after MCE_MON_TIMEOUT without a new one, no bits */
+    plant_run(MCE_MON_TIMEOUT * 0.4);
+    mon_say(1, 3u, (uint8_t)(MON_STS_HEARD_MASK | MON_STS_F_OK));
+    UT_EQ(mon_bits(1, 1), HAL_MCE_DISC_MON_OK | HAL_MCE_DISC_MON_TRIP);
+    plant_run(MCE_MON_TIMEOUT * 0.4);
+    UT_EQ(mon_bits(1, 1), 0u);
+    /* a frame with a wrong CRC is not taken */
+    {
+        mon_sts_frame_t f;
+        uint8_t b[MON_STS_BYTES];
+        f.seq = 9u;
+        f.flags = (uint8_t)(MON_STS_HEARD_MASK | MON_STS_F_OK);
+        mon_sts_encode(&f, b);
+        b[MON_STS_O_CRC] = (uint8_t)(b[MON_STS_O_CRC] ^ 1u);
+        act_sys_mon_status(&S, 1, b);
+        plant_run(MON_FRAME_US * 1e-6);
+        UT_EQ(mon_bits(0, 1), 0u);
+        act_sys_mon_status(&S, ACT_CH, b);
+    }
+    /* status 2 carries the bits both ways (round trip through the frame) */
+    mon_say(2, 1u, (uint8_t)(MON_STS_HEARD_MASK | MON_STS_F_OK | MON_STS_F_TRIP));
+    UT_EQ(mon_bits(3, 2), HAL_MCE_DISC_MON_OK | HAL_MCE_DISC_MON_TRIP);
+}
+
 /* @verifies HLR-HAL-082 LLR-HAL-MCE-005 LLR-HAL-MCE-006 */
 static void t_mce_backup(void)
 {
@@ -948,6 +1027,7 @@ void suite_act(void)
         { "MCE model: channel self-monitors", t_mce_monitors },
         { "MCE model: halt, over-temperature, jam, spool, bypass", t_mce_other_failures },
         { "MCE backup link: arbitration between the lane and the backup control unit", t_mce_backup },
+        { "MCE monitor link: the tap, the monitor's status, its timeout", t_mce_monitor },
     };
     (void)ut_run("Actuators and MCE", cases, UT_COUNT(cases));
 }

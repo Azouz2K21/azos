@@ -155,6 +155,9 @@ typedef enum {
     CAS_DEST_FUEL,     /**< Fuel predicted at the destination below the final reserve (FLT_FMS_FUEL_DEST). */
     CAS_OBST_AHEAD,    /**< A sensed obstacle ahead, the FMS avoiding one or one left out of its map (FLT_VIS_AHEAD, latched). */
     CAS_VISION_FAIL,   /**< No valid sensed-obstacle report (FLT_VIS_FAIL). */
+    /* Lane monitors (docs/design/lane-monitor.md) */
+    CAS_MON_TRIP,      /**< A lane monitor has tripped: that lane is cut off (FLT_MON_TRIP). */
+    CAS_MON_FAIL,      /**< A lane monitor is not able to check (FLT_MON_FAIL). */
     CAS_COUNT
 } fcs_cas_t;
 

@@ -76,9 +76,10 @@ static azos_u8 inc_sat(azos_u8 n)
 /**
  * @brief Write one channel record.
  *
- * @llr LLR-FCS-ACT-010 put_rec shall write state, flags, link bits, discretes, the BIT word
- *      (2 bytes) and the current in mA (signed, 2 bytes) in 8 bytes.
- * @trace HLR-FCS-173, HLR-FCS-184
+ * @llr LLR-FCS-ACT-010 put_rec shall write state, flags, link bits, discretes (the monitor bits
+ *      HAL_MCE_DISC_MON_OK and HAL_MCE_DISC_MON_TRIP among them), the BIT word (2 bytes) and the
+ *      current in mA (signed, 2 bytes) in 8 bytes.
+ * @trace HLR-FCS-173, HLR-FCS-184, HLR-FCS-332
  */
 static void put_rec(azos_u8 *b, const fcs_act_chan_t *c)
 {

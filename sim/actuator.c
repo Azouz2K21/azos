@@ -13,6 +13,7 @@
 
 #include "actuator.h"
 #include "bcu_link.h"
+#include "mon_link.h"
 #include "actuator_params.h"
 #include "bus_icd.h"
 #include "mce_icd.h"
@@ -143,6 +144,7 @@ void act_sys_power(act_sys_t *s, uint8_t lane, bool discrete, bool powered)
             c->bk_engage = c->bk_reset = c->bk_fault = false;
             c->lane_drv = false;
             c->bk_nolane_t = 0.0;
+            c->mon_have = false;
             c->rx_new = false; /* a frame left in the mailbox is not a new command */
             memset(&c->e2e_rx, 0, sizeof(c->e2e_rx));
             memset(c->e2e_tx, 0, sizeof(c->e2e_tx));
@@ -215,6 +217,48 @@ bool act_sys_backup_status(const act_sys_t *s, uint8_t act, uint8_t ch, uint8_t 
     f.pos = (int16_t)lrint(x * (double)BCU_Q15_ONE);
     bcu_link_sts_encode(&f, frame);
     return true;
+}
+
+bool act_sys_mon_tap(const act_sys_t *s, uint8_t act, uint8_t ch, uint8_t *frame)
+{
+    const mce_chan_t *c;
+    mon_tap_frame_t f;
+    double x;
+    if ((act >= ACT_N) || (ch >= ACT_CH)) {
+        return false;
+    }
+    c = &s->u[act].ch[ch];
+    if (!c->powered || s->u[act].cf[ch].on[MCE_F_HALT]) {
+        return false;
+    }
+    x = (c->pos_cmd < -1.0) ? -1.0 : ((c->pos_cmd > 1.0) ? 1.0 : c->pos_cmd);
+    f.act = act;
+    f.ctr = c->mon_ctr;
+    f.flags = 0u;
+    if (c->lane_drv) f.flags = (uint8_t)(f.flags | MON_TAP_F_DRIVEN);
+    if (c->bk_mode) f.flags = (uint8_t)(f.flags | MON_TAP_F_BACKUP);
+    f.cmd = (int16_t)lrint(x * (double)MON_Q15_ONE);
+    mon_tap_encode(&f, frame);
+    return true;
+}
+
+void act_sys_mon_status(act_sys_t *s, uint8_t ch, const uint8_t *frame)
+{
+    mon_sts_frame_t f;
+    uint8_t a;
+    if ((ch >= ACT_CH) || !mon_sts_decode(frame, &f)) {
+        return; /* sync or CRC wrong: no channel takes it */
+    }
+    for (a = 0; a < ACT_N; a++) {
+        mce_chan_t *c = &s->u[a].ch[ch];
+        if (!c->powered || s->u[a].cf[ch].on[MCE_F_HALT] || (c->mon_have && (f.seq == c->mon_seq))) {
+            continue; /* the same frame again is not news */
+        }
+        c->mon_have = true;
+        c->mon_seq = f.seq;
+        c->mon_age = 0.0;
+        c->mon_flags = f.flags;
+    }
 }
 
 void act_sys_echo(act_sys_t *s, uint8_t lane, uint8_t act, bool on, double cmd)

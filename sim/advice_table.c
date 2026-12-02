@@ -860,6 +860,18 @@ static const advice_fault_ref_t k_fault_87[] = { /* OBSTACLE AHEAD */
 static const advice_fault_ref_t k_fault_88[] = { /* VISION FAIL */
     { (uint16_t)FLT_VIS_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
+static const advice_cause_t k_cause_89[] = { /* MON TRIP */
+    { "common ramp", "All three lanes sent a runaway command: every monitor cut its lane off" },
+};
+static const advice_fault_ref_t k_fault_89[] = { /* MON TRIP */
+    { (uint16_t)FLT_MON_TRIP, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_cause_t k_cause_90[] = { /* MON FAIL */
+    { "mon *", "A lane monitor has failed" },
+};
+static const advice_fault_ref_t k_fault_90[] = { /* MON FAIL */
+    { (uint16_t)FLT_MON_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
 
 const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "ENG 1 FAIL", /* 0, warning */
@@ -1307,4 +1319,14 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Carry on: uploaded obstacles and those already found stay in the map.", "Keep clear of anything not on the map by eye; in a mission, watch the path ahead.", "Land as soon as practicable if you must fly low among unknown obstacles." }, 3u,
       "AZOS design: HLR-FCS-308, FVS_FAIL_MS; docs/design/sensed-obstacles.md; EHEST leaflet HE 11: land as soon as practicable",
       NULL, 0u, k_fault_88, 1u, NULL, 0u, NULL, 0u },
+    { "MON TRIP", /* 89, caution */
+      "A lane monitor found its lane's servo command out of the band a correct one stays in: lane cut off.",
+      { "Carry on: the other lanes fly; with every lane cut off the backup unit flies.", "Fly gently and land as soon as practicable.", "On the ground: maintenance checks the lane, then MON RESET." }, 3u,
+      "AZOS design: HLR-MON-008 and HLR-MON-010 (trip after 200 ms out of the band, latched until reset on the ground), HLR-FCS-330; docs/design/lane-monitor.md; EHEST leaflet HE 11: land as soon as practicable",
+      k_cause_89, 1u, k_fault_89, 1u, NULL, 0u, NULL, 0u },
+    { "MON FAIL", /* 90, caution */
+      "A lane monitor cannot check its lane: its sensors, servo link, clock or relay failed. The lane flies on.",
+      { "Carry on: the flight computers fly the aircraft.", "Land as soon as practicable: a wrong command common to the lanes is not caught." }, 2u,
+      "AZOS design: HLR-MON-014 (fail passive), HLR-FCS-331, HLT_PERSIST_MON (1 s); docs/design/lane-monitor.md; EHEST leaflet HE 11: land as soon as practicable",
+      k_cause_90, 1u, k_fault_90, 1u, NULL, 0u, NULL, 0u },
 };

@@ -133,6 +133,11 @@ typedef struct {
     bool lane_drv;        /**< The channel's lane drives it: relay closed, fresh intact commands with the engage flag,
                                no latched failure of the channel, not in backup mode. True also while a low supply
                                keeps the power stage off: the lane is there. */
+    uint8_t mon_ctr;      /**< Lane command frames taken since power-up (wraps): the counter of the monitor tap frame. */
+    bool mon_have;        /**< A status frame of the lane's monitor was taken since power-up. */
+    double mon_age;       /**< Time since the last one, s. */
+    uint8_t mon_flags;    /**< Its flags: heard bits, MON_STS_F_OK, MON_STS_F_TRIP. */
+    uint8_t mon_seq;      /**< Its sequence number. */
     bool echo_on;         /**< Fault injection: the command echo of the status is echo, not the command taken. */
     double echo;          /**< That echo. */
     uint16_t seq;         /**< Status computations since power-up (0: none yet). */
@@ -198,6 +203,11 @@ void act_sys_backup_cmd(act_sys_t *s, const uint8_t *frame);
 /** The status frame a channel sends back on the backup link; false when it sends none (unpowered
     or halted). */
 bool act_sys_backup_status(const act_sys_t *s, uint8_t act, uint8_t ch, uint8_t *frame);
+/** The tap frame a channel sends to its lane's monitor (mon_link.h): the command it took; false when
+    it sends none (unpowered or halted). */
+bool act_sys_mon_tap(const act_sys_t *s, uint8_t act, uint8_t ch, uint8_t *frame);
+/** A status frame of lane ch's monitor reaches that lane's four channels; each checks it itself. */
+void act_sys_mon_status(act_sys_t *s, uint8_t ch, const uint8_t *frame);
 /** The guarded BACKUP FCS switch as every channel sees it. */
 void act_sys_backup_switch(act_sys_t *s, bool closed);
 /** Fault injection of a common software error of the lanes: the channel's status echoes cmd as the

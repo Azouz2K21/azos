@@ -18,6 +18,7 @@
 #include "actuator_params.h"
 #include "bus_icd.h"
 #include "mce_icd.h"
+#include "mon_link.h"
 
 const char *const act_mce_fault_names[MCE_F_COUNT] = {
     "coil_open", "coil_short", "stuck_on", "halt", "bus", "lvdt", "isense", "overtemp"
@@ -102,6 +103,7 @@ static void command_in(act_sys_t *s, uint8_t a, uint8_t k, double dt)
         c->pos_cmd = (double)m.pos;
         c->cmd_engage = (m.engage != 0u);
         c->cmd_age = 0.0;
+        c->mon_ctr++; /* the counter the monitor tap carries (docs/design/lane-monitor.md section 11) */
         c->bad = 0u;
         c->have_cmd = true;
     } else {
@@ -370,6 +372,9 @@ void mce_cycle(act_sys_t *s, uint8_t a, uint8_t k, double dt)
     c->vbus = fmax(s->supply[k] + MCE_VBUS_NOISE * act_gauss(s), 0.0);
 
     command_in(s, a, k, dt);
+    if (c->mon_age < 1.0) {
+        c->mon_age += dt;
+    }
     c->discrete = s->discrete[k];
     backup_in(s, u, k, dt);
     lvdt_in(s, a, k, dt);
@@ -511,6 +516,16 @@ void mce_status(act_sys_t *s, uint8_t a, uint8_t k)
        actuator from a lane that drives it (an engage flag the channel does not follow) */
     if (backup_fresh(c) && !c->bk_fault && (c->bk_mode || !c->bk_engage)) {
         disc = (uint8_t)(disc | HAL_MCE_DISC_BK_LINK);
+    }
+    /* the lane's monitor (docs/design/lane-monitor.md section 11, IR-MCE-09): able to check when its
+       status frame is fresh, says so and hears this channel's tap; tripped when it says so */
+    if (c->mon_have && (c->mon_age <= MCE_MON_TIMEOUT)) {
+        if (((c->mon_flags & MON_STS_F_OK) != 0u) && ((c->mon_flags & (1u << a)) != 0u)) {
+            disc = (uint8_t)(disc | HAL_MCE_DISC_MON_OK);
+        }
+        if ((c->mon_flags & MON_STS_F_TRIP) != 0u) {
+            disc = (uint8_t)(disc | HAL_MCE_DISC_MON_TRIP);
+        }
     }
     c->seq++;
     if (c->seq == 0u) {

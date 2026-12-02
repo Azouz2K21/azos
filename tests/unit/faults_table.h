@@ -11,6 +11,7 @@
 #include "fcs_faults.h"
 #include "bus_faults.h"
 #include "azos/azos_faults.h"
+#include "mon_faults.h"
 #include "vis_faults.h"
 
 /** One fault: catalogue, name, compiled code, database code, severity, text and
@@ -203,6 +204,8 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_PWR_REJOIN_LIMIT", (unsigned long)(FLT_PWR_REJOIN_LIMIT), 354ul, 2, "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure", "PWR REJOIN LIMIT" },
     { "fcs", "FLT_BACKUP_ACTIVE", (unsigned long)(FLT_BACKUP_ACTIVE), 360ul, 3, "The backup control unit flies the aircraft: an MCE channel of the lane is in backup mode", "BACKUP ACTIVE" },
     { "fcs", "FLT_BACKUP_UNAVAIL", (unsigned long)(FLT_BACKUP_UNAVAIL), 361ul, 2, "The backup control unit is not heard by the MCE channels of the lane for 1 s", "BACKUP UNAVAILABLE" },
+    { "fcs", "FLT_MON_TRIP", (unsigned long)(FLT_MON_TRIP), 370ul, 2, "A lane monitor has tripped: the lane's command stayed outside its band and the lane is cut off", "MON TRIP" },
+    { "fcs", "FLT_MON_FAIL", (unsigned long)(FLT_MON_FAIL), 371ul, 2, "A lane monitor is not able to check for 1 s: the lane has no protection against a common wrong command", "MON FAIL" },
     { "fcs", "FLT_VIS_FAIL", (unsigned long)(FLT_VIS_FAIL), 280ul, 2, "No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen or 10 s after the unit's first report: the vision computer, its cameras or its links have failed, or it cannot see", "VISION FAIL" },
     { "fcs", "FLT_VIS_LINK", (unsigned long)(FLT_VIS_LINK), 281ul, 1, "This lane's link from the vision computer has carried no accepted report for 0.5 s, once one has been heard", "VISION LINK" },
     { "fcs", "FLT_VIS_REPORT", (unsigned long)(FLT_VIS_REPORT), 282ul, 1, "A report on this lane's link from the vision computer was refused (held 2 s)", "VISION REPORT" },
@@ -400,6 +403,24 @@ static const flt_row_t k_fault_rows[] = {
     { "kernel", "AZOS_FLT_IDENT_PARAM", (unsigned long)(AZOS_FLT_IDENT_PARAM), 344ul, 1, "azos_ident called without an output. Detail: 0.", "" },
     { "kernel", "AZOS_FLT_CBIT_RESULT_PARAM", (unsigned long)(AZOS_FLT_CBIT_RESULT_PARAM), 345ul, 1, "azos_cbit_result called without an output or for a test that does not exist. Detail: test number.", "" },
     { "kernel", "AZOS_FLT_CBIT_INJECT_PARAM", (unsigned long)(AZOS_FLT_CBIT_INJECT_PARAM), 346ul, 1, "azos_cbit_cpu_inject called for a processor check that does not exist. Detail: check number.", "" },
+    { "mon", "MON_FLT_GYRO_STALE", (unsigned long)(MON_FLT_GYRO_STALE), 1ul, 2, "Monitor gyros: no new sample for 20 ms", "MON GYRO STALE" },
+    { "mon", "MON_FLT_GYRO_RANGE", (unsigned long)(MON_FLT_GYRO_RANGE), 2ul, 2, "Monitor gyros: a rate at the end of the range", "MON GYRO RANGE" },
+    { "mon", "MON_FLT_GYRO_STATUS", (unsigned long)(MON_FLT_GYRO_STATUS), 3ul, 2, "Monitor gyros: the unit reports a failure", "MON GYRO STATUS" },
+    { "mon", "MON_FLT_GYRO_FROZEN", (unsigned long)(MON_FLT_GYRO_FROZEN), 4ul, 2, "Monitor gyros: the messages repeat (sequence number stuck)", "MON GYRO FROZEN" },
+    { "mon", "MON_FLT_GYRO_JUMP", (unsigned long)(MON_FLT_GYRO_JUMP), 5ul, 2, "Monitor gyros: a rate jumped faster than the aircraft can turn", "MON GYRO JUMP" },
+    { "mon", "MON_FLT_INCEPT_STALE", (unsigned long)(MON_FLT_INCEPT_STALE), 6ul, 2, "Monitor inceptor sensors: no new conversion for 20 ms", "MON INCEPT STALE" },
+    { "mon", "MON_FLT_INCEPT_RANGE", (unsigned long)(MON_FLT_INCEPT_RANGE), 7ul, 2, "Monitor inceptor sensors: a reading beyond full travel", "MON INCEPT RANGE" },
+    { "mon", "MON_FLT_INCEPT_FROZEN", (unsigned long)(MON_FLT_INCEPT_FROZEN), 8ul, 2, "Monitor inceptor sensors: the converter repeats its conversion", "MON INCEPT FROZEN" },
+    { "mon", "MON_FLT_RB_STALE", (unsigned long)(MON_FLT_RB_STALE), 9ul, 2, "Monitor read-back: no valid tap frame from an MCE channel for 20 ms", "MON RB STALE" },
+    { "mon", "MON_FLT_RB_CRC", (unsigned long)(MON_FLT_RB_CRC), 10ul, 1, "Monitor read-back: a tap frame refused", "MON RB CRC" },
+    { "mon", "MON_FLT_RB_FROZEN", (unsigned long)(MON_FLT_RB_FROZEN), 11ul, 2, "Monitor read-back: the lane command counter of a channel stuck for 50 ms", "MON RB FROZEN" },
+    { "mon", "MON_FLT_KAT", (unsigned long)(MON_FLT_KAT), 12ul, 2, "Monitor: the known-answer test of its arithmetic failed", "MON KAT" },
+    { "mon", "MON_FLT_CLOCK", (unsigned long)(MON_FLT_CLOCK), 13ul, 2, "Monitor: its frame clock disagrees with the independent oscillator", "MON CLOCK" },
+    { "mon", "MON_FLT_RELAY", (unsigned long)(MON_FLT_RELAY), 14ul, 2, "Monitor: its relay does not follow its coils", "MON RELAY" },
+    { "mon", "MON_FLT_TRIP", (unsigned long)(MON_FLT_TRIP), 15ul, 3, "Monitor: the lane's command stayed out of the band; relay opened", "MON TRIP" },
+    { "mon", "MON_FLT_RESET", (unsigned long)(MON_FLT_RESET), 16ul, 0, "Monitor: trip reset on the ground", "MON RESET" },
+    { "mon", "MON_FLT_PARAM", (unsigned long)(MON_FLT_PARAM), 17ul, 2, "Monitor: started without its device registers", "MON PARAM" },
+    { "mon", "MON_FLT_EXCURSION", (unsigned long)(MON_FLT_EXCURSION), 18ul, 0, "Monitor: the lane's command was out of the band for half the trip time", "MON EXCURSION" },
     { "vision", "VIS_FLT_CALIB", (unsigned long)(VIS_FLT_CALIB), 1ul, 2, "Camera calibration not read or not accepted", "VIS CALIBRATION" },
     { "vision", "VIS_FLT_CAM_LOST", (unsigned long)(VIS_FLT_CAM_LOST), 2ul, 2, "Camera sends no picture", "VIS CAMERA LOST" },
     { "vision", "VIS_FLT_CAM_FROZEN", (unsigned long)(VIS_FLT_CAM_FROZEN), 3ul, 2, "Camera picture frozen", "VIS CAMERA FROZEN" },
@@ -416,6 +437,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 386u
+#define FAULT_ROWS 406u
 
 #endif /* FAULTS_TABLE_H */

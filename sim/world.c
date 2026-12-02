@@ -616,6 +616,7 @@ void world_init(world_t *w, const char *nvm_dir)
     buses_init(&w->bus, w);
     elec_init(&w->elec);
     bcu_host_init(w);
+    mon_host_init(w);
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].powered = true;
         w->lane[i].sw = true;
@@ -739,6 +740,7 @@ bool world_start(world_t *w, const heli_start_t *s)
     buses_restart(&w->bus);
     elec_start(&w->elec, air || s->rotor);
     bcu_host_start(w);
+    mon_host_start(w);
     w->common_fault = CF_NONE;
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
@@ -979,6 +981,8 @@ static void relays_and_servos(world_t *w)
         if (L->run == LP_HALTED && wdg_ok) {
             L->relay = was; /* a halted lane keeps its last drive until the watchdog bites */
         }
+        /* the lane's monitor relay is in series (docs/design/lane-monitor.md section 3) */
+        L->relay = L->relay && mon_host_closed(w, i);
         if (lane_running(L)) {
             /* the commands the lane's MCE bus interfaces received this step (a lane with the
              * "hardover" fault sends a wrong but well-formed command, sim/devices/dev_can.c) */
@@ -998,7 +1002,8 @@ static void relays_and_servos(world_t *w)
                 world_event(w, "INFO", "Lane %c engaged", 'A' + i);
             } else {
                 world_event(w, "WARN", "Lane %c disengaged%s", 'A' + i,
-                            L->forced_open ? " (2oo3 hardware disconnect)" : (!wdg_ok ? " (watchdog)" : ""));
+                            L->forced_open ? " (2oo3 hardware disconnect)"
+                                           : (!wdg_ok ? " (watchdog)" : (!mon_host_closed(w, i) ? " (monitor relay open)" : "")));
             }
         }
         L->engaged_prev = L->relay;
@@ -1224,6 +1229,7 @@ void world_step(world_t *w)
     }
 
     buses_step(w);
+    mon_host_step(w);
     relays_and_servos(w);
     bcu_host_step(w);
     collect(w);

@@ -69,7 +69,7 @@ WARN_AIR := -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wdouble-promotion \
 # Simulation environment and tests (verification tools, not airborne).
 WARN_SIM := -Wall -Wextra -Wno-unused-parameter -Werror
 INC      := -Ikernel/include -Ikernel/src -Ihal/include -Ihal/sitl -Iports/host -Iapps/fcs/include \
-            -Iapps/vision/include -Iapps/backup -Iapps/demo -Isim -Itests -Ihal/drivers -Isim/devices
+            -Iapps/vision/include -Iapps/backup -Iapps/monitor -Iapps/demo -Isim -Itests -Ihal/drivers -Isim/devices
 
 KERNEL_SRC := $(wildcard kernel/src/*.c)
 PORT_SRC   := ports/host/azos_port_host.c
@@ -78,13 +78,15 @@ FCS_SRC    := $(wildcard apps/fcs/src/*.c) $(wildcard apps/fcs/lanes/*.c)
 VIS_SRC    := $(wildcard apps/vision/src/*.c)
 # Backup control unit: its own software, no source shared with apps/fcs, the kernel or the HAL.
 BCU_SRC    := $(wildcard apps/backup/*.c)
+# Lane monitor: its own software, no source shared with apps/fcs, the kernel, the HAL or the backup unit.
+MON_SRC    := $(wildcard apps/monitor/*.c)
 DEMO_SRC   := $(wildcard apps/demo/*.c)
 SIM_LIB    := $(filter-out sim/sitl_main.c,$(wildcard sim/*.c)) $(wildcard sim/devices/*.c)
-UNIT_SRC   := tests/ut.c $(wildcard tests/unit/*.c)
-SCEN_SRC   := tests/ut.c $(wildcard tests/scenarios/*.c)
+UNIT_SRC   := tests/ut.c tests/mon_watch.c $(wildcard tests/unit/*.c)
+SCEN_SRC   := tests/ut.c tests/mon_watch.c $(wildcard tests/scenarios/*.c)
 EVAL_SRC   := $(wildcard tests/eval/*.c)
 
-AIR_SRC := $(KERNEL_SRC) $(PORT_SRC) $(HAL_SRC) $(FCS_SRC) $(VIS_SRC) $(BCU_SRC) $(DEMO_SRC)
+AIR_SRC := $(KERNEL_SRC) $(PORT_SRC) $(HAL_SRC) $(FCS_SRC) $(VIS_SRC) $(BCU_SRC) $(MON_SRC) $(DEMO_SRC)
 AIR_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(AIR_SRC))
 SIM_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(SIM_LIB))
 UNIT_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(UNIT_SRC))

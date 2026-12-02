@@ -290,6 +290,18 @@ typedef enum {
      * The backup control unit is not heard by the MCE channels of the lane for 1 s. Detail: lane.
      */
     FLT_BACKUP_UNAVAIL = 361,
+    /* Lane monitors as the lanes see them, through the status of the MCE channels
+       (fcs_health.c); detail: the lane whose monitor it is */
+    /**
+     * A lane monitor has tripped: the lane's command stayed outside its band and the lane is cut
+     * off. Detail: lane whose monitor tripped.
+     */
+    FLT_MON_TRIP = 370,
+    /**
+     * A lane monitor is not able to check for 1 s: the lane has no protection against a common
+     * wrong command. Detail: lane whose monitor it is.
+     */
+    FLT_MON_FAIL = 371,
     /* Sensed obstacles: the vision computer's reports in the lanes (fcs_vis.c, fcs_health.c) */
     /**
      * No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen or 10 s
@@ -575,6 +587,12 @@ typedef azos_u16 fcs_fault_code_t;
       "mode")                                                                                      \
     X(FLT_BACKUP_UNAVAIL, 361u, AZOS_SEV_CAUTION,                                                  \
       "The backup control unit is not heard by the MCE channels of the lane for 1 s")              \
+    X(FLT_MON_TRIP, 370u, AZOS_SEV_CAUTION,                                                        \
+      "A lane monitor has tripped: the lane's command stayed outside its band and the lane is "    \
+      "cut off")                                                                                   \
+    X(FLT_MON_FAIL, 371u, AZOS_SEV_CAUTION,                                                        \
+      "A lane monitor is not able to check for 1 s: the lane has no protection against a "         \
+      "common wrong command")                                                                      \
     X(FLT_VIS_FAIL, 280u, AZOS_SEV_CAUTION,                                                        \
       "No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen or "    \
       "10 s after the unit's first report: the vision computer, its cameras or its links have "    \
@@ -765,6 +783,8 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_PWR_REJOIN_LIMIT, 354u, "PWR REJOIN LIMIT")                                              \
     X(FLT_BACKUP_ACTIVE, 360u, "BACKUP ACTIVE")                                                    \
     X(FLT_BACKUP_UNAVAIL, 361u, "BACKUP UNAVAILABLE")                                              \
+    X(FLT_MON_TRIP, 370u, "MON TRIP")                                                              \
+    X(FLT_MON_FAIL, 371u, "MON FAIL")                                                              \
     X(FLT_VIS_FAIL, 280u, "VISION FAIL")                                                           \
     X(FLT_VIS_LINK, 281u, "VISION LINK")                                                           \
     X(FLT_VIS_REPORT, 282u, "VISION REPORT")                                                       \
