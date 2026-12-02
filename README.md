@@ -241,6 +241,70 @@ origin and fits a route uploaded from elsewhere. From a terminal, `route load` a
 
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
+### Obstacles and point destinations
+
+The MISSION map also builds the world the helicopter flies through: blocks, towers, walls and
+channels, and a departure and destination anywhere on the map instead of at an airport. The
+route upload carries the obstacles to the three lanes, whose flight management plans a path
+round, over or through them ([obstacle-avoidance.md](docs/design/obstacle-avoidance.md)); the
+simulator checks the helicopter against every one, and a contact is a crash.
+
+The toolbar at the top of the map holds **WPT DEP DEST SELECT BLOCK CYL WALL CHANNEL**; the
+**Obstacles** card under Mission sets the sizes of new shapes and edits the selected one. Every
+edit is an `obs` command to the simulator, so a terminal can do the same
+([ground-station-protocol.md](docs/icd/ground-station-protocol.md#obstacles)).
+
+1. **Start somewhere.** START AT an airport as above, or pick **DEP**, click the map, and press
+   **START AT DEP POINT**: the aircraft waits on the ground at that point, rotor turning (the
+   origin stays where it is).
+2. **A block.** Set its height in **NEW H** (m above the ground), pick **BLOCK** and drag a
+   rectangle. **CYL** drags a tower from its centre out.
+3. **A wall.** Set **WALL** (thickness, m) and the height, pick **WALL** and drag from one end to
+   the other, or click the two ends.
+4. **A channel.** Set **GAP**, **H** and **ROOF** (a roof makes it a tunnel), pick **CHANNEL** and
+   drag its centreline. The map labels it THROUGH when the gap is wider than twice the planner's
+   margin (25 m each side), AROUND otherwise.
+5. **Edit.** With **SELECT**, click an obstacle to edit its sizes and heights in the card, drag it
+   to move it, drag the round handle to turn it, and press Delete (or right-click) to remove it.
+   **MARGIN** draws the planner's margin round each one. Heights are written on the map and in
+   the 3D view, which shows the obstacles as concrete.
+6. **A destination.** Pick **DEST** and click the landing point. The route ends with a landing
+   on the ground there, flown on the flight management's own approach (no runway needed; the
+   last waypoint before it must be at least 500 m away). Add WPT waypoints between if you like.
+7. **Fly.** **UPLOAD** sends the route and the obstacles (the card's PLANNER switch **OFF** sends
+   none: the route is flown as drawn), then **ENGAGE**. The card shows the planner's state, why a
+   plan failed, the closest obstacle and the scenario checks.
+8. **Save the set.** Type a name under SETS and **SAVE**; choose a set and **LOAD** to bring it
+   back, **CLEAR** to remove every obstacle. Sets are files `obstacles/<name>.obs`, kept by
+   latitude and longitude, so they come back in place wherever the origin is.
+   `obstacles/demo_course.obs` is the course below, at KPDX.
+
+![MISSION tab: a tower, a block, a wall and a channel on the map with their heights, a departure and a destination point; the route (magenta) and the flight computers' path round the tower and the wall's end and through the channel (cyan, avoidance points amber); the channel selected, its gap wide enough to fly through](docs/images/obstacle-editor.png)
+
+The route (magenta) runs straight through the tower and the wall; the path the flight computers
+plan (cyan, avoidance points as amber diamonds, climbs labelled with their altitude) goes round
+the tower and the wall's end and through the channel.
+
+**Collision.** Each part of the helicopter (fuselage, boom, fin, skids, both rotors) is checked
+against every obstacle 200 times a second when one is near. A contact raises the alert
+`COLLISION: main rotor hit obstacle 1 (cyl)` in EVENTS, freezes the aircraft as a crash does and
+shows a red banner titled COLLISION; RESET GROUND, HOVER or CRUISE starts again. To see one, turn
+the PLANNER switch off and fly a route through an obstacle.
+
+![3D view: the main rotor has hit a tower on the route, with the planner switch off; the COLLISION banner](docs/images/obstacle-collision.png)
+
+**Scenarios.** The SCENARIOS tab's **Obstacles** category has five flights from KPDX to a
+landing point 2 km east: a wall across the route, a tall block (go round), a long low block
+(climb over), a channel wide enough to fly through, and a narrow one (go round). Each checks that
+the aircraft lands within 30 m of the destination without a collision (`check no_collision` and
+`check landed 30` in the file). The checks are marked `pending` (reported, not required to
+pass) until these flights are verified with the planner. Scenario files set up their own obstacles
+with `obs add ...` lines ([obstacles.md](docs/design/obstacles.md)).
+
+Nothing new is needed to run it. The saved sets are in the repository's `obstacles/` folder
+(`run.bat` and `run.sh` start the simulator there); `azos_sitl --obstacles <dir>` uses another.
+The Unreal IG does not draw obstacles yet ([cigi-ig.md](docs/icd/cigi-ig.md#obstacles-planned)).
+
 #### How the helicopter avoids obstacles
 
 The obstacles placed on the MISSION map go up with the route. The flight computers do the rest
@@ -743,7 +807,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 204 unit test cases and 84 closed-loop scenarios (scenarios in parallel)
+make test       # 239 unit test cases and 95 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
@@ -778,7 +842,8 @@ scenario tests (`tests/scenarios/`) fly the three lanes against the helicopter m
 and hover, wind, cruise, HOVER from cruise, lane hardover and halt, sensor faults, CCDL babble,
 engine start, hot and hung starts, blow-out and relight, engine failures, rotor governing,
 autorotation entry, master warning and caution, maintenance mode, IBIT, complete missions between
-airports (calm, wind, go-around, engine failure, pilot override, bad uploads) and the fault log
+airports (calm, wind, go-around, engine failure, pilot override, bad uploads), flights among
+obstacles (the example scenarios, a route flown into a wall, the landing check) and the fault log
 across a power cycle, and every drive-train, oil and fuel failure from the sensor to the crew alert:
 fuel starvation, pumps and filter, low fuel and endurance, a fuel leak, engine and gearbox oil
 loss, chip lights, a freewheel overspeed and vibration, with no false alerts in normal flight.
@@ -800,6 +865,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `assets/models/` | The helicopter as glTF (`tools/export_heli_glb.py`) |
 | `ig/unreal/` | Unreal Engine image generator (CIGI 3.3) |
 | `scenarios/` | Scenario files for the SCENARIOS tab and `--scenario` |
+| `obstacles/` | Saved obstacle sets of the MISSION map (`obs save`, `obs load`) |
 | `params/` | Parameter database: every constant with type, unit, range and source (headers generated from it) |
 | `faults/` | Fault catalogue database: every fault code with severity, meaning, detection, crew alert and maintenance message |
 | `tests/` | Unit tests, closed-loop scenario tests and the tests of the tools (`tests/tools/`) |

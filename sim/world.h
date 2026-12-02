@@ -19,6 +19,7 @@
 #include "hal_sitl.h"
 #include "heli.h"
 #include "actuator.h"
+#include "obstacles.h"
 #include "sensors.h"
 #include "world_params.h"
 
@@ -199,6 +200,7 @@ typedef struct world_s {
     bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
     sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
     sens_world_t sens;             /**< Sensor error models and their settings (sim/sensors.h). */
+    sim_obstacles_t obs;           /**< Obstacles, collisions and scenario checks (sim/obstacles.h). */
 } world_t;
 
 

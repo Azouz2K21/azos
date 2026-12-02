@@ -1,0 +1,6 @@
+# AZOS obstacle set "demo_course": one obstacle per line, the words of "obs add" in latitude,
+# longitude and heights above mean sea level (docs/design/obstacles.md).
+cyl lat=45.5884292 lon=-122.5896567 r=40.00 bottom_msl=9.40 top_msl=189.40
+block lat=45.5916627 lon=-122.5864471 len=160.00 wid=120.00 hdg=20.00 bottom_msl=9.40 top_msl=129.40
+wall lat1=45.5861826 lon1=-122.5806724 lat2=45.5904941 lon2=-122.5800292 thick=4.00 bottom_msl=9.40 top_msl=89.40
+channel lat1=45.5886965 lon1=-122.5742537 lat2=45.5886941 lon2=-122.5646268 gap=90.00 thick=5.00 roof=0 bottom_msl=9.40 top_msl=159.40

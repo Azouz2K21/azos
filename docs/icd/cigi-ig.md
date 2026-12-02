@@ -320,3 +320,26 @@ then every 600th time (per kind, counted afresh at each connect):
 - `tools/mock_cigi_ig.py --check`: closed loop against a running simulator.
 - `ig/unreal/AzosIG/Source/AzosIG/Private/Cigi/`: the IG's decoder, also tested against the
   golden bytes with a stand-alone C++ build (`ig/unreal/tests`).
+
+## Obstacles (planned)
+
+The simulator's obstacles ([obstacles.md](../design/obstacles.md)) are drawn by the ground
+station's 3D view only; the Unreal IG does not draw them yet. What it needs:
+
+- **Geometry.** For each obstacle: a number, its shape (box or vertical cylinder; walls and a
+  channel's parts are boxes), centre latitude and longitude, half length, half width (a
+  cylinder's radius), heading, and bottom and top above mean sea level; up to 32. One CIGI 3.3
+  Entity Control packet per obstacle (entity numbers from a reserved block, for example 1000
+  up), its type naming the shape, and a user-defined component control (or a CIGI 4 Symbol
+  Surface) carrying the sizes, since CIGI 3.3 has no packet for a box's dimensions. The set is
+  sent when it changes (`status.obstacles.rev`), not every frame; a deleted obstacle's entity is
+  destroyed.
+- **Look.** Light concrete with visible edges, like the ground station's 3D view, lit by the
+  scene; optionally the planner's danger margin as a translucent shell.
+- **Collision cue.** On `COLLISION` the simulator freezes the aircraft; the IG could show the hit
+  (a flash or a red tint) through a component control of the ownship entity.
+- **Highlight.** The obstacle the planner says the aircraft is too close to
+  (`mission.fms.prox`) tinted red.
+
+Until then a scenario with obstacles is flown in the IG without them; the ground station shows
+them.

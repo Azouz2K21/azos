@@ -455,6 +455,7 @@ void world_init(world_t *w, const char *nvm_dir)
     w->ck.wp_e = 0.0;
     act_sys_init(&w->acts, w->rng);
     drivetrain_init(&w->dt);
+    sim_obstacles_init(&w->obs, NULL);
     world_env_defaults(w);
     sensors_init(w);
     world_reset(w, HELI_RESET_GROUND);
@@ -544,6 +545,7 @@ bool world_start(world_t *w, const heli_start_t *s)
     w->epoch_ms = w->ms;
     w->gnss_hold_t = -1.0;
     w->crash_reported = false;
+    sim_obstacles_restart(w);
     w->resets++;
     sensors_flight(w, air || s->rotor);
     buses_restart(&w->bus);
@@ -939,6 +941,7 @@ void world_step(world_t *w)
         if (!w->crash_reported) {
             w->crash_reported = true;
             world_event(w, "ALERT", "CRASH: %s", w->heli.crash_reason);
+            sim_obstacles_crashed(w);
         }
         return;
     }
@@ -1028,6 +1031,7 @@ void world_step(world_t *w)
     } else {
         heli_step(&w->heli, &w->hin, (double)WORLD_STEP_US * PHYS_S_PER_US);
     }
+    sim_obstacles_step(w); /* collisions with the obstacles, closest obstacle, scenario checks */
 
     if (w->ms - w->lane[0].nvm_saved_ms > WORLD_NVM_SAVE_MS) {
         world_save_nvm(w);

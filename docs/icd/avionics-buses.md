@@ -100,12 +100,12 @@ stays at 70 % (`BP_CB_LOAD_PCT`).
 | A429 FCC out | ARINC 429 HS | 100 kbit/s | transmitter, looped to receiver 4 | 0.7 % | 0.7 % |
 | CAN-A | CAN 2.0B, 29-bit IDs | 1 Mbit/s | actuator bus | 26.9 % | about 22 % |
 | CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 46.8 % | about 41 % |
-| CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 13.5 % | about 6 % |
+| CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 14.0 % | about 6 % |
 | SPI | 4-wire, CS0 IMU, CS1 ADC, CS2 MAG | 2 / 8 / 1 MHz | lane board | 3.1 % (bus time) | n/a |
 | I2C | 2-wire, fast mode | 400 kHz | lane board | 2.8 % periodic (see note) | n/a |
 
 An ARINC 429 word occupies 36 bit times: 32 bits plus a 4-bit gap. The CCDL figure is the two
-messages of each minor frame, 248 and 159 bytes, as frames of 512 and 334 bytes with every
+messages of each minor frame, 248 and 172 bytes, as frames of 512 and 360 bytes with every
 byte escaped. SPI: 88 us (IMU) and 30 us (ADC) every 6.25 ms and 120 us (MAG) every 10 ms.
 I2C, periodic: power rail (three register reads) every 100 ms, board temperature every 1 s and
 one 1 KiB NVM page check (16 chunks of 64 bytes) every 1 s, about 11.4 kbit/s. Note: an NVM

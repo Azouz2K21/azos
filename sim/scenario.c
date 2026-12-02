@@ -179,13 +179,19 @@ bool scn_parse(const char *text, const char *id, scenario_t *s, char *err, size_
             }
             copy_rest(e->cmd, sizeof(e->cmd), tok, SCN_AT_COMMAND, n);
             s->n_ev++;
-        } else if (strcmp(tok[0], "env") == 0 || strcmp(tok[0], "geo") == 0) {
-            /* the weather and the place: set before the start, in the order written */
+        } else if (strcmp(tok[0], "env") == 0 || strcmp(tok[0], "geo") == 0 || strcmp(tok[0], "obs") == 0) {
+            /* the weather, the place and the obstacles: set before the start, in the order written */
             if (s->n_env >= SCN_LINES) {
-                snprintf(err, errlen, "line %d: too many env and geo lines", ln);
+                snprintf(err, errlen, "line %d: too many env, geo and obs lines", ln);
                 return false;
             }
             copy_rest(s->env[s->n_env++], SCN_CMD, tok, 0, n);
+        } else if (strcmp(tok[0], "check") == 0) {
+            if (s->n_checks >= OBS_CHECKS_MAX || !sim_obstacles_check_parse(tok + 1, n - 1, &s->checks[s->n_checks])) {
+                snprintf(err, errlen, "line %d: bad check or too many checks", ln);
+                return false;
+            }
+            s->n_checks++;
         } else if (strcmp(tok[0], "scn") == 0) {
             snprintf(err, errlen, "line %d: %s is not allowed in a scenario", ln, tok[0]);
             return false;

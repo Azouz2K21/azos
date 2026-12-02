@@ -22,6 +22,8 @@ const char *const sim_lane_fault_names[LF_BABBLE + 1] = { "none", "halt", "hardo
 
 /** Separator of the two times of a window (`at 20..90`). */
 static const char k_window[] = "..";
+/** First word of an obstacle line of a scenario, with its space. */
+static const char k_obs_word[] = "obs ";
 const char *const sim_env_presets[] = { "calm", "breezy", "gusty", "storm", "hot_high", "fog", "night", "cold", NULL };
 
 static const char *const k_buttons[] = { "ap_alt", "ap_hdg", "ap_spd", "ap_nav", "hover", "auto_to",
@@ -655,6 +657,7 @@ void sim_scenario_clear(world_t *w)
     w->scn_id[0] = '\0';
     w->scn_name[0] = '\0';
     w->scn_t0 = -1.0;
+    sim_obstacles_set_checks(w, NULL, 0u);
 }
 
 bool sim_scenario_run(world_t *w, const scenario_t *s)
@@ -665,6 +668,12 @@ bool sim_scenario_run(world_t *w, const scenario_t *s)
     drivetrain_set_load(&w->dt, DT_FUEL_DEFAULT_KG, false); /* full tanks unless "env fuel" */
     (void)sim_command(w, "fault clear");
     for (i = 0; i < s->n_env; i++) {
+        if (strncmp(s->env[i], k_obs_word, strlen(k_obs_word)) == 0) {
+            (void)sim_command(w, "obs clear"); /* a scenario with obstacles starts from none */
+            break;
+        }
+    }
+    for (i = 0; i < s->n_env; i++) {
         if (!sim_command(w, s->env[i])) {
             world_event(w, "WARN", "Scenario %s: bad line \"%s\"", s->id, s->env[i]);
         }
@@ -672,6 +681,7 @@ bool sim_scenario_run(world_t *w, const scenario_t *s)
     if (!world_start(w, &s->start)) {
         world_event(w, "WARN", "Scenario %s: start not trimmed", s->id);
     }
+    sim_obstacles_set_checks(w, s->checks, (uint8_t)s->n_checks);
     for (i = 0; i < s->n_ev; i++) {
         const scn_event_t *e = &s->ev[i];
         double t = e->t + ((e->t2 > e->t) ? (e->t2 - e->t) * world_random(w) : 0.0);
@@ -780,6 +790,9 @@ bool sim_command(world_t *w, const char *text)
     }
     if (strcmp(tok[0], "route") == 0) {
         return sim_mission_command(w, tok, n);
+    }
+    if (strcmp(tok[0], "obs") == 0) {
+        return sim_obstacles_command(w, tok, n);
     }
     if (strcmp(tok[0], "env") == 0) {
         return cmd_env(w, tok, n);

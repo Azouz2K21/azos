@@ -27,6 +27,7 @@ import { HeliModel, bodyV } from './heli_model.js';
 import { Cockpit } from './cockpit.js';
 import { SkyWeather } from './sky_weather.js';
 import { Downwash } from './downwash.js';
+import { Obstacles3D } from './obstacles3d.js';
 import { getAudio, HeliSound } from './audio.js';
 import { quality, loadQualityName, saveQualityName, QUALITY_NAMES } from './quality.js';
 import { AIRCRAFT, CAMERA, LIGHT, LIGHTS, SHADOW, SCENE, SKIDS, POST } from './visual_config.js';
@@ -169,6 +170,7 @@ export class Scene3D {
       this.sky = new SkyWeather(this.scene, r, this.q);
       this.world = new GeoWorld({ scene: this.scene, renderer: r, camera: this.camera, store }); // satellite, Google 3D or procedural
       this._buildHeli();
+      this.obstacles = new Obstacles3D(this.scene, store); // the simulated world's obstacles
       this._buildTrail();
       this.downwash = new Downwash(this.scene, this.q.particles);
     } catch (err) {
@@ -745,6 +747,7 @@ export class Scene3D {
       this._pushTrail(now, p.e, y, -p.n);
     }
     this.heli.updateMatrixWorld();
+    if (this.obstacles) this.obstacles.update(this.groundRef);
     const hp = this.heli.position;
     const groundY = this._ground(hp.x, hp.z);
 

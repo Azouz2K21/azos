@@ -392,7 +392,7 @@ software sees and does.
 
 <!-- BEGIN GENERATED: signals (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
+Generated from `signals()` in `sim/sitl_main.c`: 240 signals (182 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
 
 #### Aircraft (truth)
 
@@ -423,6 +423,14 @@ Generated from `signals()` in `sim/sitl_main.c`: 237 signals (179 rows; `{A,B,C}
 | `sim.wind_d` | m/s | Total wind at the aircraft, down component (positive = downdraft) | `h->wind[VEC_Z]` |
 | `sim.oat` | degC | Outside air temperature at the aircraft (field temperature less 6.5 K/km) | `W.env.oat - ST_ISA_LAPSE_K_PER_M * heli_height(h)` |
 | `sim.dens_alt` | m | Density altitude at the aircraft | `sim_density_altitude(W.env.sigma)` |
+
+#### Obstacles (truth)
+
+| Signal | Unit / values | Meaning | Computed from |
+|---|---|---|---|
+| `obs.closest` | m | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `W.obs.closest` |
+| `obs.closest_id` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(double)W.obs.closest_id` |
+| `obs.collision` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `W.obs.collided ? 1.0 : 0.0` |
 
 #### Rotor and engines (truth)
 
@@ -748,7 +756,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 84 headers: every `typedef struct`, 181 structures with 2277 fields. Unit and meaning come from the comment of each field.
+Generated from 86 headers: every `typedef struct`, 185 structures with 2340 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3414,6 +3422,88 @@ Generated from 84 headers: every `typedef struct`, 181 structures with 2277 fiel
 | `y2` | `double` |  | Past inputs and outputs |
 | `primed` | `bool` |  | State initialised to the first input |
 
+#### `sim/obstacles.h`
+
+**`sim_obst_t`**: One obstacle of the world.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `id` | `uint16_t` |  | Number shown to the user (1 and up, not reused until a clear) |
+| `shape` | `uint8_t` |  | obs_shape_t |
+| `group` | `uint8_t` |  | Channel number (0: not part of a channel) |
+| `lat` | `double` | deg WGS84 | Centre |
+| `lon` | `double` | deg WGS84 | Centre |
+| `half_len` | `double` | m | Half length along the heading (cylinder: radius) |
+| `half_wid` | `double` | m | Half width across the heading (cylinder: radius) |
+| `hdg` | `double` | deg | Heading of the length axis from the simulator's north (0 to 360) |
+| `bottom_msl` | `double` | m | Bottom above mean sea level |
+| `top_msl` | `double` | m | Top above mean sea level |
+| `n` | `double` | m | Centre in the simulator frame for the present origin |
+| `e` | `double` | m | Centre in the simulator frame for the present origin |
+| `bottom` | `double` | m | Bottom and top above the origin's elevation |
+| `top` | `double` | m | Bottom and top above the origin's elevation |
+| `ground` | `double` | m | Ground under the centre above the origin's elevation |
+| `c` | `double` |  | Cosine and sine of the heading |
+| `s` | `double` |  | Cosine and sine of the heading |
+
+**`sim_channel_t`**: A channel: two walls along a centreline, with an optional roof.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `g` | `uint8_t` |  | Group number of its walls and roof (1 and up) |
+| `roof` | `bool` |  | A roof spans the gap and the walls (a tunnel) |
+| `lat1` | `double` | deg | Start of the centreline |
+| `lon1` | `double` | deg | Start of the centreline |
+| `lat2` | `double` | deg | End of the centreline |
+| `lon2` | `double` | deg | End of the centreline |
+| `gap` | `double` | m | Clear width between the walls |
+| `thick` | `double` | m | Thickness of each wall |
+| `bottom_msl` | `double` | m | Bottom of the walls above mean sea level |
+| `top_msl` | `double` | m | Top of the walls and of the roof above mean sea level |
+
+**`obs_check_t`**: A scenario check and its result.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `kind` | `uint8_t` |  | obs_check_kind_t |
+| `pending` | `bool` |  | Shown but not required: what it checks is not implemented yet |
+| `radius` | `double` | m | Landing check: largest distance from the destination |
+| `res` | `uint8_t` |  | obs_check_res_t |
+| `text` | `char[OBS_TEXT]` |  | The result in words |
+
+**`sim_obstacles_t`**: The obstacles of the world and what the aircraft did near them.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `o` | `sim_obst_t[HAL_OBST_MAX]` |  | Obstacles, the walls and roofs of channels included |
+| `n` | `uint8_t` |  | Obstacles used |
+| `ch` | `sim_channel_t[OBS_CHANNELS_MAX]` |  | Channels |
+| `n_ch` | `uint8_t` |  | Channels used |
+| `next_id` | `uint16_t` |  | Last obstacle number given |
+| `know` | `bool` |  | The flight computers are sent the obstacles |
+| `rev` | `uint32_t` |  | Changes to the set (the ground station redraws) |
+| `up_rev` | `uint32_t` |  | rev of the set last uploaded with a route |
+| `up_id` | `uint16_t[HAL_OBST_MAX]` |  | Obstacle numbers in the order last uploaded (the planner's obstacle index + 1 names them) |
+| `n_up` | `uint8_t` |  | Obstacles last uploaded |
+| `org_lat` | `double` |  | Origin the local values were worked out for |
+| `org_lon` | `double` |  | Origin the local values were worked out for |
+| `org_elev` | `double` |  | Origin the local values were worked out for |
+| `org_ok` | `bool` |  | org_\* are set |
+| `dir` | `char[OBS_PATH_TEXT]` |  | Folder of the saved sets |
+| `sets` | `char[OBS_SETS_MAX][OBS_NAME_TEXT]` |  | Saved sets found in it |
+| `n_sets` | `uint8_t` |  | Saved sets found |
+| `step` | `uint32_t` |  | Steps since the last collision check |
+| `period` | `uint32_t` |  | Steps between two checks now |
+| `collided` | `bool` |  | The aircraft hit an obstacle since the start |
+| `crashed` | `bool` |  | The aircraft crashed (an obstacle or anything else) since the start |
+| `hit` | `char[OBS_TEXT]` |  | What happened |
+| `hit_id` | `uint16_t` |  | Obstacle hit (0: none) |
+| `closest` | `double` | m | Clearance from the aircraft to the closest obstacle (NaN: none) |
+| `closest_id` | `uint16_t` |  | That obstacle (0: none) |
+| `airborne` | `bool` |  | The aircraft has been airborne since the start |
+| `checks` | `obs_check_t[OBS_CHECKS_MAX]` |  | Checks of the running scenario |
+| `n_checks` | `uint8_t` |  | Checks used |
+
 #### `sim/pad.h`
 
 **`pad_raw_t`**: Raw controller state, normalised like the Gamepad API.
@@ -3631,8 +3721,10 @@ Generated from 84 headers: every `typedef struct`, 181 structures with 2277 fiel
 | `desc` | `char[SCN_DESC_TEXT]` |  | What happens and what to do |
 | `order` | `int` |  | Position in its category (default 50) |
 | `start` | `heli_start_t` |  | Start condition |
-| `n_env` | `int` |  | env and geo lines (before the start) |
+| `n_env` | `int` |  | env, geo and obs lines (before the start) |
 | `env` | `char[SCN_LINES][SCN_CMD]` |  | Setup commands run before the start (env and geo lines) |
+| `n_checks` | `int` |  | Checks of the outcome |
+| `checks` | `obs_check_t[OBS_CHECKS_MAX]` |  |  |
 | `n_ev` | `int` |  | Commands after the release |
 | `ev` | `scn_event_t[SCN_LINES]` |  | Timed commands after the release |
 
@@ -3993,6 +4085,7 @@ Generated from 84 headers: every `typedef struct`, 181 structures with 2277 fiel
 | `off_grid` | `bool` |  | The aircraft is outside the terrain grid (reported once) |
 | `bus` | `sim_buses_t` |  | Avionics buses and their devices (sim/devices) |
 | `sens` | `sens_world_t` |  | Sensor error models and their settings (sim/sensors.h) |
+| `obs` | `sim_obstacles_t` |  | Obstacles, collisions and scenario checks (sim/obstacles.h) |
 
 <!-- END GENERATED: structs -->
 
@@ -4000,7 +4093,7 @@ Generated from 84 headers: every `typedef struct`, 181 structures with 2277 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 138 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2655 constants.
+Generated from 141 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2702 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6502,6 +6595,63 @@ Generated from 138 files: every `#define` at file level (include guards and macr
 | `NZP_BUS_WHITE` | `0.05` |  | V | Bus voltage measurement noise, 1 sigma |
 | `NZP_BUS_OFFSET` | `0.1` |  | V | Bus voltage measurement offset, 1 sigma |
 
+#### `sim/obstacles.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `OBS_N_OF(a)` | `(sizeof(a) / sizeof((a)[0]))` |  |  |  |
+| `KB(k)` | `((uint32_t)1u << (uint32_t)(k))` |  |  |  |
+| `KS_POS` | `(KB(K_N) \| KB(K_E) \| KB(K_LAT) \| KB(K_LON))` |  |  | Groups of keys |
+| `KS_ENDS` | `(KB(K_N1) \| KB(K_E1) \| KB(K_N2) \| KB(K_E2) \| KB(K_LAT1) \| KB(K_LON1) \| KB(K_LAT2) \| KB(K_LON2))` |  |  | Groups of keys |
+| `KS_HEIGHTS` | `(KB(K_HEIGHT) \| KB(K_BASE) \| KB(K_BOTTOM_MSL) \| KB(K_TOP_MSL))` |  |  | Groups of keys |
+| `KS_SHIFT` | `(KB(K_DN) \| KB(K_DE))` |  |  | Groups of keys |
+| `OBS_ALLOWED_CHANNEL` | `OBS_SHAPE_COUNT` |  |  | Index of a channel's entry in k_allowed |
+
+#### `sim/obstacles_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `OBS_CHANNELS_MAX` | `16` |  |  | Channels in the world at one time (each is two walls and an optional roof), count |
+| `OBS_JSON_MAX` | `16384u` |  | bytes | Size of the obstacles JSON object of the status message |
+| `OBS_NAME_TEXT` | `48` |  | bytes | Longest name of a saved obstacle set, terminating NUL included |
+| `OBS_SETS_MAX` | `64` |  |  | Saved obstacle sets listed in the status message, count |
+| `OBS_PATH_TEXT` | `512` |  | bytes | Longest folder or file path of a saved obstacle set |
+| `OBS_LINE_TEXT` | `256` |  | bytes | Longest line of a saved obstacle set or of an obs command |
+| `OBS_TEXT` | `160` |  | bytes | Longest description of a collision or of a check result |
+| `OBS_FILE_MAX` | `16384` |  | bytes | Largest saved obstacle set file read |
+| `OBS_TOKENS` | `24` |  |  | Words of an obs command, count |
+| `OBS_EXT` | `".obs"` |  |  | File name extension of a saved obstacle set |
+| `OBS_DIR_DEFAULT` | `"obstacles"` |  |  | Folder of the saved obstacle sets when the simulator is not given --obstacles |
+| `OBS_HALF` | `0.5` |  |  | Ratio of a half length to a length (and of a midpoint to the sum of two points) |
+| `OBS_HALF_MIN_M` | `0.5` |  | m | Smallest half length, half width or radius of an obstacle |
+| `OBS_HALF_MAX_M` | `5000.0` |  | m | Largest half length, half width or radius of an obstacle |
+| `OBS_POS_MAX_M` | `200000.0` |  | m | Largest distance of an obstacle centre from the origin, north or east, uploaded |
+| `OBS_HEIGHT_MAX_M` | `3000.0` |  | m | Largest top of an obstacle above the ground at its centre |
+| `OBS_HEIGHT_DEFAULT_M` | `60.0` |  | m | Height of a block, cylinder or wall when none is given |
+| `OBS_WALL_THICK_M` | `3.0` |  | m | Thickness of a wall when none is given |
+| `OBS_CHANNEL_GAP_M` | `90.0` |  | m | Gap between the walls of a channel when none is given |
+| `OBS_CHANNEL_GAP_MIN_M` | `2.0` |  | m | Smallest gap of a channel |
+| `OBS_CHANNEL_THICK_M` | `5.0` |  | m | Thickness of a channel's walls when none is given |
+| `OBS_CHANNEL_HEIGHT_M` | `100.0` |  | m | Height of a channel's walls when none is given |
+| `OBS_ROOF_THICK_M` | `3.0` |  | m | Thickness of a channel's roof (the roof's top is the walls' top) |
+| `OBS_DANGER_MARGIN_M` | `25.0` |  | m | Danger margin drawn round the obstacles when the planner does not report its own |
+| `OBS_CHECK_STEPS` | `8u` |  |  | Simulation steps between two collision checks near an obstacle (8 steps: 200 Hz), steps |
+| `OBS_FAR_STEPS` | `40u` |  |  | Simulation steps between two collision checks when every obstacle is farther than OBS_BROAD_M from the reference point (40 steps: 40 Hz), steps |
+| `OBS_BROAD_M` | `12.0` |  | m | Distance from the reference point to the nearest obstacle beyond which the checks run at the far rate (OBS_FAR_STEPS) |
+| `OBS_GOLDEN_ITER` | `26u` |  |  | Golden-section steps of each distance search (along a capsule's axis; across a rotor disc, nested), count |
+| `OBS_GOLDEN_INV` | `0.6180339887498949` |  |  | Inverse of the golden ratio, (sqrt(5) - 1) / 2: the golden-section search keeps this share of its interval at each step |
+| `OBS_CABIN_R_M` | `1.0` |  | m | Radius of the cabin capsule, from the nose to the aft skid cross tube |
+| `OBS_CABIN_Z_M` | `0.2` |  | m | Height of the cabin capsule's axis on the body z axis (down positive) |
+| `OBS_SKID_R_M` | `0.1` |  | m | Radius of each skid tube capsule |
+| `OBS_BOOM_R_M` | `0.4` |  | m | Radius of the tail boom capsule, from the aft cross tube to the stinger |
+| `OBS_BOOM_Z_M` | `(-0.2)` |  | m | Height of the tail boom's front end on the body z axis (down positive) |
+| `OBS_TR_R_M` | `0.6` |  | m | Radius of the tail rotor capsule (ducted rotor with its shroud), at the tail rotor arm |
+| `OBS_FIN_TOP_Z_M` | `(-2.2)` |  | m | Top of the vertical fin above the tail rotor on the body z axis (down positive) |
+| `OBS_AIRBORNE_M` | `3.0` |  | m | Height of the skids above the ground that counts as airborne for the landing check |
+| `OBS_STOPPED_MPS` | `1.0` |  | m/s | Ground speed below which a landed aircraft counts as stopped for the landing check |
+| `OBS_CHECKS_MAX` | `8` |  |  | Checks of one scenario, count |
+| `OBS_LANDED_R_MAX_M` | `10000.0` |  | m | Largest radius of a landing check |
+
 #### `sim/os_json.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -7051,7 +7201,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 84 headers: 123 enumerations with 982 members. A member without a value in the source has the previous value plus one.
+Generated from 86 headers: 126 enumerations with 994 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8358,6 +8508,35 @@ Generated from 84 headers: 123 enumerations with 982 members. A member without a
 | `IG_FAIL_SEND` | `8` |  |
 | `IG_FAIL_OVERFLOW` | `9` |  |
 | `IG_FAIL_COUNT` | `10` | Number of members (not a value) |
+
+#### `sim/obstacles.h`
+
+**`obs_shape_t`**: What the user drew (the editor and the saved sets keep it; the HAL list has boxes and cylinders).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `OBS_SHAPE_BLOCK` | `0` | Box. |
+| `OBS_SHAPE_CYL` | `1` | Vertical cylinder. |
+| `OBS_SHAPE_WALL` | `2` | Thin box between two points (also each wall of a channel). |
+| `OBS_SHAPE_ROOF` | `3` | Roof of a channel. |
+| `OBS_SHAPE_COUNT` | `4` | Number of members (not a value) |
+
+**`obs_check_kind_t`**: A scenario check (scenario files: `check no_collision [pending]`, `check landed &lt;m> [pending]`).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `OBS_CHECK_NO_COLLISION` | `0` |  |
+| `OBS_CHECK_LANDED` | `1` |  |
+| `OBS_CHECK_KIND_COUNT` | `2` | Number of members (not a value) |
+
+**`obs_check_res_t`**: Result of a check.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `OBS_RES_WAIT` | `0` |  |
+| `OBS_RES_PASS` | `1` |  |
+| `OBS_RES_FAIL` | `2` |  |
+| `OBS_RES_COUNT` | `3` | Number of members (not a value) |
 
 #### `sim/pad.h`
 
