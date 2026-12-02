@@ -69,6 +69,13 @@ def packets(o):
     # Component Control, Crash text (System 13, component 7), part 0, State 1 (something was hit):
     # 24 characters, 4 a word, the first in the high byte
     v['comp_crash_text'] = struct.pack(o + 'BBHHBB6I', 4, 32, 7, 0, 13, 1, *struct.unpack('>6I', b'Collision: main rotor wi'))
+    # Component Control, Pilot aids (System 13, component 8), State 1: engaged autopilot modes ALT |
+    # HOVER (the flight computers' AP_* bits 1 | 16), flags: the simulator takes the menu's requests |
+    # the modes are the flight computers' | the pilot guidance is there | its advice is on
+    v['comp_pilot_aids'] = struct.pack(o + 'BBHHBB6I', 4, 32, 8, 0, 13, 1, 1 | 16, 1 | 2 | 4 | 8, 0, 0, 0, 0)
+    # Component Control, Engine 1 (Entity 0, component 5), running: N1 98.5 %, TOT 640 degC, torque
+    # 55 %, the engine control switch FLY (2) + 1
+    v['comp_engine'] = struct.pack(o + 'BBHHBBfffIII', 4, 32, 5, 0, 0, 1, 98.5, 640.0, 55.0, 2 + 1, 0, 0)
     return v
 
 

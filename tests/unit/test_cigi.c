@@ -2397,6 +2397,156 @@ static void t_crash_screen(void)
     UT_ASSERT(strcmp(cmd, "start ground_run") == 0);
 }
 
+/** The next command the IG's requests gave ("" when none). */
+static const char *next_cmd(ig_host_t *ig)
+{
+    static char cmd[IG_CMD_MAX];
+    if (!ig_host_pop_command(ig, cmd, sizeof(cmd))) {
+        cmd[0] = '\0';
+    }
+    return cmd;
+}
+
+/** Pilot aids: the engine switch positions and the engaged autopilot modes go to the IG; the menu's
+    engine, autopilot, help and advice requests become the simulator's own commands. */
+static void t_pilot_aids(void)
+{
+    static ig_host_t ig;
+    static frame_t f;
+    uint8_t buf[IG_MSG_MAX_BYTES], in[128];
+    const cigi_component_ctrl_t *c;
+    const uint32_t fl = IG_EVT_SOLID | IG_EVT_MENU_AVAIL | IG_EVT_MENU_OPEN;
+    uint32_t i, k, aids = 0, serial = 1;
+    size_t n;
+
+    world_init(&W, "");
+    ig_host_init(&ig);
+    ig.enabled = true;
+    UT_ASSERT(ig_host_command(&ig, &W, "ig origin 47.4638 -122.308 37.5"));
+    for (k = 0; k < HAL_LANES; k++) {
+        W.lane[k].tlm_ok = true;
+        W.lane[k].run = LP_RUNNING;
+        W.lane[k].tlm.fcs.ap = (azos_u16)(AP_ALT | AP_HOVER);
+    }
+    ig.guide = true;
+    ig.advice_on = true;
+    W.ck.eng_sw[0] = HAL_ENG_SW_FLY;
+    W.ck.eng_sw[1] = HAL_ENG_SW_IDLE;
+    W.heli.eng[0].lit = true;
+    W.heli.eng[0].n1 = 98.5;
+    W.heli.eng[0].tot = 640.0;
+    W.heli.eng[0].torque = 55.0;
+    for (i = 0; i < 12u; i++) {
+        n = ig_host_build_frame(&ig, &W, (double)i / 60.0, buf, sizeof(buf));
+        UT_ASSERT(!ig.frame_overflow);
+        decode_frame(buf, n, &f);
+        c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_AIDS);
+        if (c != NULL) {
+            /* 10 Hz, in the light phase; ALT | HOVER engaged; takes the requests, modes valid, guidance, advice on */
+            UT_EQ(f.igc.host_frame % IG_COMPONENT_EVERY, IG_AIDS_PHASE);
+            UT_ASSERT(same_component(c, g_comp_pilot_aids, sizeof(g_comp_pilot_aids)));
+            aids++;
+        }
+        for (k = 0; (int)k < f.n_comp && k < 16u; k++) {
+            c = &f.comp[k];
+            if (c->component_class == CIGI_CLASS_ENTITY && c->component_id == IG_COMP_ENGINE1) {
+                /* running, N1, TOT, torque and the switch: FLY */
+                UT_ASSERT(same_component(c, g_comp_engine, sizeof(g_comp_engine)));
+            }
+            if (c->component_class == CIGI_CLASS_ENTITY && c->component_id == IG_COMP_ENGINE1 + 1u) {
+                UT_EQ(c->data[IG_WORD_D], (uint32_t)HAL_ENG_SW_IDLE + IG_ENG_SW_GIVEN);
+            }
+        }
+    }
+    UT_EQ(aids, 2u);
+    /* no flight computer telemetry: no modes, and the flag says so */
+    for (k = 0; k < HAL_LANES; k++) {
+        W.lane[k].tlm_ok = false;
+    }
+    for (i = 0; i < 6u; i++) {
+        n = ig_host_build_frame(&ig, &W, 1.0 + (double)i / 60.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_AIDS);
+        if (c != NULL) {
+            UT_EQ(c->data[IG_WORD_A], 0u);
+            UT_EQ(c->data[IG_WORD_B] & IG_AIDS_FLAG_FCS, 0u);
+            UT_ASSERT((c->data[IG_WORD_B] & IG_AIDS_FLAG_REQUESTS) != 0u);
+        }
+    }
+    for (k = 0; k < HAL_LANES; k++) {
+        W.lane[k].tlm_ok = true;
+    }
+
+    /* the requests: the baseline serial, then one at a time */
+    n = ig_state_message(in, sizeof(in), 4, fl, req(serial++, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 2.0);
+    while (next_cmd(&ig)[0] != '\0') {
+    }
+#define ASK(code)                                                                    \
+    do {                                                                             \
+        n = ig_state_message(in, sizeof(in), 4, fl, req(serial++, code), false, 0.0); \
+        ig_host_receive(&ig, &W, in, n, 2.0 + 0.1 * (double)serial);                 \
+    } while (0)
+    /* Engines up from OFF / IDLE: one step each, the one at FLY stays */
+    W.ck.eng_sw[0] = HAL_ENG_SW_OFF;
+    W.ck.eng_sw[1] = HAL_ENG_SW_IDLE;
+    W.heli.wow = true;
+    ASK(IG_REQ_ENG_UP);
+    UT_ASSERT(strcmp(next_cmd(&ig), "sw eng1 IDLE") == 0);
+    UT_ASSERT(strcmp(next_cmd(&ig), "sw eng2 FLY") == 0);
+    UT_ASSERT(next_cmd(&ig)[0] == '\0');
+    UT_ASSERT(sim_command(&W, "sw eng1 IDLE") && sim_command(&W, "sw eng2 FLY"));
+    ASK(IG_REQ_ENG_UP);
+    UT_ASSERT(strcmp(next_cmd(&ig), "sw eng1 FLY") == 0);
+    UT_ASSERT(next_cmd(&ig)[0] == '\0');
+    /* down: in the air never (the D-pad's rule), on the ground one step */
+    W.heli.wow = false;
+    ASK(IG_REQ_ENG_DOWN);
+    UT_ASSERT(next_cmd(&ig)[0] == '\0');
+    UT_ASSERT(strstr(last_event(), "on the ground only") != NULL);
+    W.heli.wow = true;
+    ASK(IG_REQ_ENG_DOWN);
+    UT_ASSERT(strcmp(next_cmd(&ig), "sw eng1 OFF") == 0);
+    UT_ASSERT(strcmp(next_cmd(&ig), "sw eng2 IDLE") == 0);
+    /* the autopilot page: each mode's button, which the simulator takes */
+    {
+        static const struct {
+            ig_req_t code;
+            const char *cmd;
+        } k_ap[] = { { IG_REQ_AP_HOVER, "btn hover" },     { IG_REQ_AP_ALT, "btn ap_alt" },
+                     { IG_REQ_AP_HDG, "btn ap_hdg" },      { IG_REQ_AP_SPD, "btn ap_spd" },
+                     { IG_REQ_AUTO_TO, "btn auto_to" },    { IG_REQ_AUTO_LAND, "btn auto_land" },
+                     { IG_REQ_AP_OFF, "btn ap_off" } };
+        for (k = 0; k < sizeof(k_ap) / sizeof(k_ap[0]); k++) {
+            const char *got;
+            ASK(k_ap[k].code);
+            got = next_cmd(&ig);
+            UT_ASSERT(strcmp(got, k_ap[k].cmd) == 0);
+            UT_ASSERT(sim_command(&W, got));
+        }
+    }
+    /* the mission: engaged on the route, disengaged when the FMS is engaged */
+    ASK(IG_REQ_MISSION);
+    UT_ASSERT(strcmp(next_cmd(&ig), "route engage") == 0);
+    for (k = 0; k < HAL_LANES; k++) {
+        W.lane[k].tlm.fcs.ap = (azos_u16)AP_FMS;
+    }
+    ASK(IG_REQ_MISSION);
+    UT_ASSERT(strcmp(next_cmd(&ig), "btn fms") == 0);
+    /* the overlay's help card and advice */
+    ASK(IG_REQ_HELP);
+    UT_ASSERT(strcmp(next_cmd(&ig), "ui help toggle") == 0);
+    ASK(IG_REQ_ADVICE_OFF);
+    UT_ASSERT(strcmp(next_cmd(&ig), "ui advice off") == 0);
+    ASK(IG_REQ_ADVICE_ON);
+    UT_ASSERT(strcmp(next_cmd(&ig), "ui advice on") == 0);
+    /* the same serial again is not a new request */
+    serial--;
+    ASK(IG_REQ_ADVICE_ON);
+    UT_ASSERT(next_cmd(&ig)[0] == '\0');
+#undef ASK
+}
+
 void suite_cigi(void);
 void suite_cigi(void)
 {
@@ -2426,6 +2576,7 @@ void suite_cigi(void)
         { "IG host: the terrain request leads the aircraft", t_hot_lead },
         { "start check: paused until the IG has checked the spot, moved when blocked", t_start_check },
         { "crash screen: the reason to the IG, its choices back", t_crash_screen },
+        { "pilot aids: engine switches and autopilot modes to the IG, the menu's requests back", t_pilot_aids },
     };
     (void)ut_run("Image generator link (CIGI 3.3)", cases, UT_COUNT(cases));
 }

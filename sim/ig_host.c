@@ -33,6 +33,7 @@
 #endif
 
 #include "cigi.h"
+#include "commands.h"
 
 /* ---- Sockets -------------------------------------------------------------------------------- */
 
@@ -780,6 +781,7 @@ static void put_components(const ig_host_t *ig, const world_t *w, cigi_writer_t 
         c.data[IG_WORD_A] = cigi_word_from_float((float)h->eng[i].n1);
         c.data[IG_WORD_B] = cigi_word_from_float((float)h->eng[i].tot);
         c.data[IG_WORD_C] = cigi_word_from_float((float)h->eng[i].torque);
+        c.data[IG_WORD_D] = (uint32_t)w->ck.eng_sw[i] + IG_ENG_SW_GIVEN; /* the switch on the centre stack */
         (void)cigi_put_component_ctrl(wr, &c);
     }
     c = component(CIGI_CLASS_ENTITY, IG_OWNSHIP_ID, IG_COMP_ROTOR, (nr_pct(h) > IG_NR_TURNING_PCT) ? 1u : 0u);
@@ -1106,6 +1108,29 @@ static void put_web(const ig_host_t *ig, cigi_writer_t *wr)
     (void)cigi_put_component_ctrl(wr, &c);
 }
 
+/** Engaged autopilot modes of the flight computers (AP_* bits, from the lane whose telemetry the
+    simulator shows); *valid: that telemetry is coming. */
+static uint32_t ap_modes(const world_t *w, bool *valid)
+{
+    const sim_lane_t *L = &w->lane[world_fcs_lane(w)];
+    bool ok = L->tlm_ok && (L->run == (uint8_t)LP_RUNNING);
+    if (valid != NULL) {
+        *valid = ok;
+    }
+    return ok ? (uint32_t)L->tlm.fcs.ap : 0u;
+}
+
+/** The pilot aids of the IG's menu (10 Hz): engaged autopilot modes, what the simulator takes. */
+static void put_aids(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
+{
+    cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_AIDS, 1u);
+    bool fcs = false;
+    c.data[IG_WORD_A] = ap_modes(w, &fcs);
+    c.data[IG_WORD_B] = IG_AIDS_FLAG_REQUESTS | (fcs ? IG_AIDS_FLAG_FCS : 0u) | (ig->guide ? IG_AIDS_FLAG_GUIDE : 0u) |
+                        (ig->advice_on ? IG_AIDS_FLAG_ADVICE : 0u) | (ig->help_on ? IG_AIDS_FLAG_HELP : 0u);
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
 /** Glance presses (controller D-pad left and "ig glance"): each one turns the IG's cockpit view to
     the panel or back. */
 static unsigned glance_count(const ig_host_t *ig)
@@ -1239,6 +1264,9 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
     }
     if ((ig->http_port != 0u) && ((f % IG_WEB_EVERY) == IG_WEB_PHASE)) {
         put_web(ig, &wr);
+    }
+    if ((f % IG_COMPONENT_EVERY) == IG_AIDS_PHASE) {
+        put_aids(ig, w, &wr);
     }
     if (((f % IG_COMPONENT_EVERY) == IG_COMPONENT_PHASE) || menu_changed(ig)) {
         put_menu(ig, &wr);
@@ -1381,6 +1409,39 @@ static void on_hot(ig_host_t *ig, world_t *w, uint16_t id, bool valid, double ms
     }
 }
 
+/** The menu's Engines row: each engine control switch one step up (OFF, IDLE, FLY), or down on the
+    ground only: the rule of the controller's D-pad (sim/pad_sim.c). */
+static void engine_step(ig_host_t *ig, world_t *w, bool up)
+{
+    char cmd[IG_CMD_MAX];
+    int i;
+    if (!up && !w->heli.wow) {
+        world_event(w, "INFO", "IG link: the engine switches step down on the ground only");
+        return;
+    }
+    for (i = 0; i < HELI_ENGINES; i++) {
+        int j = (int)w->ck.eng_sw[i] + (up ? 1 : -1);
+        if ((j >= (int)HAL_ENG_SW_OFF) && (j <= (int)HAL_ENG_SW_FLY)) {
+            snprintf(cmd, sizeof(cmd), "sw eng%d %s", i + 1, sim_sw_names[j]);
+            queue_cmd(ig, cmd);
+        }
+    }
+}
+
+/** The menu's Autopilot page: the mode's button (each one toggles its mode, as on the panel), or the
+    mission: the FMS engaged on the loaded route ("route engage" puts the lever in its detent first),
+    or disengaged when it is. */
+static void ap_request(ig_host_t *ig, const world_t *w, uint32_t code)
+{
+    static const char *const k_btn[] = { "btn hover", "btn ap_alt", "btn ap_hdg", "btn ap_spd",
+                                         "btn auto_to", "btn auto_land", "btn ap_off" };
+    if (code == (uint32_t)IG_REQ_MISSION) {
+        queue_cmd(ig, ((ap_modes(w, NULL) & (uint32_t)AP_FMS) != 0u) ? "btn fms" : "route engage");
+    } else {
+        queue_cmd(ig, k_btn[code - (uint32_t)IG_REQ_AP_HOVER]);
+    }
+}
+
 /** A request of the IG (acted on once: its serial changes). */
 static void on_request(ig_host_t *ig, world_t *w, uint32_t code)
 {
@@ -1411,6 +1472,14 @@ static void on_request(ig_host_t *ig, world_t *w, uint32_t code)
             snprintf(cmd, sizeof(cmd), "start ground_run");
         }
         queue_cmd(ig, cmd);
+    } else if ((code == (uint32_t)IG_REQ_ENG_UP) || (code == (uint32_t)IG_REQ_ENG_DOWN)) {
+        engine_step(ig, w, code == (uint32_t)IG_REQ_ENG_UP);
+    } else if ((code >= (uint32_t)IG_REQ_AP_HOVER) && (code <= (uint32_t)IG_REQ_MISSION)) {
+        ap_request(ig, w, code);
+    } else if (code == (uint32_t)IG_REQ_HELP) {
+        queue_cmd(ig, "ui help toggle");
+    } else if ((code == (uint32_t)IG_REQ_ADVICE_ON) || (code == (uint32_t)IG_REQ_ADVICE_OFF)) {
+        queue_cmd(ig, (code == (uint32_t)IG_REQ_ADVICE_ON) ? "ui advice on" : "ui advice off");
     } else {
         world_event(w, "WARN", "IG link: unknown request %u from the IG", (unsigned)code);
     }

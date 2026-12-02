@@ -30,6 +30,11 @@
  * against a building is moved to the nearest clear one the IG finds. The crash reason goes to the IG
  * for its crash screen, whose choices come back as requests.
  *
+ * Pilot aids (docs/icd/cigi-ig.md, "Pilot aids"): the engine control switch positions (engine
+ * components) and the engaged autopilot modes (System pilot aids component) go to the IG, whose menu
+ * steps the engine switches (down on the ground only, as the controller's D-pad), engages the
+ * autopilot modes and the mission, and turns the overlay's help and advice on and off, as requests.
+ *
  * The IG's origin follows the simulator's geo origin ("geo origin", also from a scenario or the
  * ground station's WORLD card): each new geo origin is adopted, with the geoid back to automatic.
  * "ig origin" sets another one, kept until the next geo origin.
@@ -75,10 +80,15 @@ typedef enum {
     IG_FAIL_RECV, IG_FAIL_FOREIGN, IG_FAIL_SEND, IG_FAIL_OVERFLOW, IG_FAIL_COUNT
 } ig_fail_t;
 
-/** Requests of the IG (IG request in the IG state event, docs/icd/cigi-ig.md). */
+/** Requests of the IG (IG request in the IG state event, docs/icd/cigi-ig.md). From IG_REQ_ENG_UP on:
+    the pilot aids of the IG's menu (engine switches, autopilot, help and advice on the overlay). */
 typedef enum {
     IG_REQ_NONE, IG_REQ_OPEN_TELEMETRY, IG_REQ_OPEN_GROUNDSTATION, IG_REQ_OPEN_MISSION, IG_REQ_OPEN_LAUNCHER,
-    IG_REQ_ACK, IG_REQ_QUIT, IG_REQ_FLY_HERE, IG_REQ_FLY_START, IG_REQ_COUNT
+    IG_REQ_ACK, IG_REQ_QUIT, IG_REQ_FLY_HERE, IG_REQ_FLY_START,
+    IG_REQ_ENG_UP, IG_REQ_ENG_DOWN,
+    IG_REQ_AP_HOVER, IG_REQ_AP_ALT, IG_REQ_AP_HDG, IG_REQ_AP_SPD, IG_REQ_AUTO_TO, IG_REQ_AUTO_LAND, IG_REQ_AP_OFF,
+    IG_REQ_MISSION,
+    IG_REQ_HELP, IG_REQ_ADVICE_ON, IG_REQ_ADVICE_OFF, IG_REQ_COUNT
 } ig_req_t;
 
 /** Parts of the hull, as the collision model names them (sim/obstacles.c). */
@@ -199,6 +209,9 @@ typedef struct {
     uint32_t menu_sent[IG_MENU_KEYS]; /**< Counters in the last Menu Input component sent. */
     ig_aural_t aural;                   /**< Aural alert to play (set by the simulator loop). */
     uint32_t aural_sent;                /**< seq in the last Aural component sent. */
+    bool guide;                         /**< The simulator has the pilot guidance (overlay page, ui help, ui advice): set by its loop. */
+    bool advice_on;                     /**< Alert advice is shown on the overlay (set by the simulator loop). */
+    bool help_on;                       /**< The controls and help card is shown (set by the simulator loop). */
     /* the IG's own state (IG state event) */
     bool ig_state_seen;                 /**< An IG state event arrived since connect. */
     bool ig_menu_open;                  /**< The IG's menu is open (kept when the link is lost). */
