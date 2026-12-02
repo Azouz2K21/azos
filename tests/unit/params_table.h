@@ -1891,6 +1891,7 @@ static const prm_row_t k_param_rows[] = {
     { "CMD_PCT", (double)(CMD_PCT), 100.0, 100.0, 100.0, 2 },
     { "CMD_MS_PER_S", (double)(CMD_MS_PER_S), 1000.0, 1000.0, 1000.0, 2 },
     { "CMD_M_PER_KM", (double)(CMD_M_PER_KM), 1000.0, 1000.0, 1000.0, 2 },
+    { "CMD_POINTS_PER_M", (double)(CMD_POINTS_PER_M), 1000000.0, 1000000.0, 1000000.0, 2 },
     { "CMD_DA_SCALE_M", (double)(CMD_DA_SCALE_M), 44330.8, 44330.0, 44331.0, 2 },
     { "CMD_DA_EXPONENT", (double)(CMD_DA_EXPONENT), 0.234969, 0.2349, 0.235, 2 },
     { "CMD_DA_SIGMA_MIN", (double)(CMD_DA_SIGMA_MIN), 0.05, 0.001, 1.0, 2 },
@@ -2531,6 +2532,9 @@ static const prm_row_t k_param_rows[] = {
     { "SIM_MISSION_DEG_TURN", (double)(SIM_MISSION_DEG_TURN), 360.0, -1.0e308, 1.0e308, 2 },
     { "SIM_MISSION_ARG", (double)(SIM_MISSION_ARG), 2.0, -2147483648.0, 2147483647.0, 0 },
     { "SIM_MISSION_ENGAGE_DELAY_S", (double)(SIM_MISSION_ENGAGE_DELAY_S), 0.5, 0.1, 2.0, 2 },
+    { "SIM_MISSION_TERRAIN_STEP_M", (double)(SIM_MISSION_TERRAIN_STEP_M), 500.0, 10.0, 5000.0, 2 },
+    { "SIM_MISSION_TERRAIN_MID", (double)(SIM_MISSION_TERRAIN_MID), 0.5, 0.5, 0.5, 2 },
+    { "SIM_MISSION_M_PER_KM", (double)(SIM_MISSION_M_PER_KM), 1000.0, 1000.0, 1000.0, 2 },
     { "SIM_MISSION_DETENT_TOL", (double)(SIM_MISSION_DETENT_TOL), 0.01, 0.0, 0.05, 2 },
     { "NZP_PI", (double)(NZP_PI), 3.141592653589793, 3.141592653589793, 3.141592653589793, 2 },
     { "NZP_D2R", (double)(NZP_D2R), 0.017453292519943295, -1.0e308, 1.0e308, 2 },
@@ -3169,6 +3173,8 @@ static const prm_row_t k_param_rows[] = {
     { "TERRAIN_CELL_POINTS", (double)(TERRAIN_CELL_POINTS), 2.0, 2.0, 2.0, 0 },
     { "TERRAIN_H_SENTINEL", (double)(TERRAIN_H_SENTINEL), 1e+30, 1e+30, 1e+30, 2 },
     { "TERRAIN_MAX_POINTS", (double)(TERRAIN_MAX_POINTS), 4000.0, -2147483648.0, 2147483647.0, 0 },
+    { "TERRAIN_MAX_GRIDS", (double)(TERRAIN_MAX_GRIDS), 256.0, 1.0, 4096.0, 0 },
+    { "TERRAIN_MAX_TOTAL_POINTS", (double)(TERRAIN_MAX_TOTAL_POINTS), 32000000.0, 16.0, 200000000.0, 0 },
     { "TERRAIN_MIN_POINTS", (double)(TERRAIN_MIN_POINTS), 2.0, -2147483648.0, 2147483647.0, 0 },
     { "TERRAIN_MIN_SPACING_M", (double)(TERRAIN_MIN_SPACING_M), 1.0, -1.0e308, 1.0e308, 2 },
     { "TERRAIN_MAX_SPACING_M", (double)(TERRAIN_MAX_SPACING_M), 10000.0, -1.0e308, 1.0e308, 2 },
@@ -3263,6 +3269,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3190u
+#define PRM_ROWS 3196u
 
 #endif /* PARAMS_TABLE_H */

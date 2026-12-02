@@ -622,5 +622,6 @@ canvas.dt-canvas { display: block; width: 100%; height: 236px; background: #000;
 .mis-preview { white-space: pre-wrap; }
 .mis-reason { margin-top: 6px; }
 .mis-why { margin-top: 4px; font-weight: 700; }
+.mis-simterrain { margin-top: 4px; user-select: text; }
 .mis-terrain-row { align-items: flex-start; }
 .mis-terrain { flex: 1; white-space: normal; }

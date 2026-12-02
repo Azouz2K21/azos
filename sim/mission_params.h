@@ -70,6 +70,28 @@
 #define SIM_MISSION_ENGAGE_DELAY_S 0.5
 
 /**
+ * An uploaded route is checked against the simulator's terrain grids every this many metres, m.
+ *
+ * The grids are 20 km patches or more; 500 m finds every gap of interest in a 500 km route with
+ * some 1000 checks. Valid range 10.0 .. 5000.0 m. Source: design. Status: assumed.
+ */
+#define SIM_MISSION_TERRAIN_STEP_M 500.0
+
+/**
+ * Fraction along each checked piece of a route where the terrain grids are looked up (its middle).
+ *
+ * Valid range 0.5 .. 0.5. Source: definition. Status: assumed.
+ */
+#define SIM_MISSION_TERRAIN_MID 0.5
+
+/**
+ * Metres per kilometre, m/km.
+ *
+ * Valid range 1000 .. 1000 m/km. Source: definition. Status: assumed.
+ */
+#define SIM_MISSION_M_PER_KM 1000.0
+
+/**
  * "route engage" leaves the game controller's lever alone when it is this close to the detent.
  *
  * Valid range 0.0 .. 0.05. Source: design. Status: assumed.

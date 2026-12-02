@@ -520,6 +520,28 @@ static bool cmd_env(world_t *w, char **tok, int n)
 
 /* ---- Geo-reference and terrain ---------------------------------------------------------------- */
 
+/** The grids loaded, as an event. */
+static void terrain_event(world_t *w)
+{
+    const terrain_t *t = &w->terrain;
+    double fine = 0.0;
+    int k;
+    if (t->n_patch <= 0) {
+        world_event(w, "INFO", "Terrain: %d x %d points at %.0f m (%.1f x %.1f km), %.0f to %.0f m above the origin",
+                    t->nx, t->ny, t->spacing, (t->nx - 1) * t->spacing / CMD_M_PER_KM,
+                    (t->ny - 1) * t->spacing / CMD_M_PER_KM, t->h_min, t->h_max);
+        return;
+    }
+    for (k = 0; k < t->n_patch; k++) {
+        if (k == 0 || t->patch[k].spacing < fine) fine = t->patch[k].spacing;
+    }
+    world_event(w, "INFO",
+                "Terrain: %d x %d points at %.0f m (%.1f x %.1f km) and %d further grid(s) for this origin (routes, "
+                "%.0f m and coarser): %.1f M heights, %.0f to %.0f m above the origin",
+                t->nx, t->ny, t->spacing, (t->nx - 1) * t->spacing / CMD_M_PER_KM, (t->ny - 1) * t->spacing / CMD_M_PER_KM,
+                t->n_patch, fine, (double)t->points / CMD_POINTS_PER_M, t->h_min, t->h_max);
+}
+
 /** Load a terrain grid made for the present origin; false (and a WARN event) when it cannot. */
 static bool terrain_from_file(world_t *w, const char *path)
 {
@@ -539,9 +561,7 @@ static bool terrain_from_file(world_t *w, const char *path)
     terrain_free(&w->terrain);
     w->terrain = t; /* takes the grid */
     w->off_grid = false;
-    world_event(w, "INFO", "Terrain: %d x %d points at %.0f m (%.1f x %.1f km), %.0f to %.0f m above the origin",
-                t.nx, t.ny, t.spacing, (t.nx - 1) * t.spacing / CMD_M_PER_KM, (t.ny - 1) * t.spacing / CMD_M_PER_KM, t.h_min,
-                t.h_max);
+    terrain_event(w);
     return true;
 }
 
@@ -551,8 +571,8 @@ static bool cmd_geo(world_t *w, char **tok, int n)
     if (n >= CMD_WORDS_3ARG && strcmp(tok[1], "origin") == 0 && num(tok[CMD_ARG1], &lat) && num(tok[CMD_ARG2], &lon) &&
         num(tok[CMD_ARG3], &elev)) {
         char name[sizeof(w->geo_name)] = "";
-        char path[CMD_TERRAIN_PATH];
-        int i, skipped = 0;
+        terrain_dir_report_t rep;
+        int i;
         terrain_find_t found;
         if (fabs(lat) > GEO_MAX_LAT_DEG || fabs(lon) > GEO_MAX_LON_DEG || elev < GEO_MIN_ELEV_M || elev > GEO_MAX_ELEV_M) {
             world_event(w, "WARN", "Origin refused: %s %s %s is outside lat +-%.0f, lon +-%.0f, elevation %.0f..%.0f m",
@@ -578,13 +598,17 @@ static bool cmd_geo(world_t *w, char **tok, int n)
         w->off_grid = false;
         sim_scenario_clear(w);
         world_event(w, "INFO", "Origin %s%s%.5f %.5f, elevation %.0f m", name, name[0] ? ": " : "", lat, lon, elev);
-        found = terrain_find(w->terrain_dir, lat, lon, path, sizeof(path), &skipped);
-        if (skipped > 0) {
+        found = terrain_load_dir(&w->terrain, w->terrain_dir, lat, lon, elev, &rep);
+        if (rep.skipped > 0) {
             world_event(w, "WARN", "Terrain folder %s: %d grid file(s) unreadable or corrupt, skipped", w->terrain_dir,
-                        skipped);
+                        rep.skipped);
+        }
+        if (rep.refused > 0) {
+            world_event(w, "WARN", "Terrain: %d of %d grid file(s) for this origin not loaded (%s)", rep.refused, rep.found,
+                        rep.err);
         }
         if (found == TERRAIN_FOUND) {
-            (void)terrain_from_file(w, path);
+            terrain_event(w);
         } else if (found == TERRAIN_NO_FOLDER) {
             world_event(w, "INFO", "Terrain folder %s not found: flat ground (tools/build_terrain.py makes grids)",
                         w->terrain_dir[0] ? w->terrain_dir : "(none set)");

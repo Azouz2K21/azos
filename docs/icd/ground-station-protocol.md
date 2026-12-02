@@ -210,7 +210,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "xte":-0.4,"alt_tgt":309.4,"alt_dev":0.2,"spd_tgt":50.0,"wpt_dist":4120,"crs":101.3,
            "tod":4980,"draft":3,
            "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2","obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
-                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby"}]}}
+                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby"}],
+                       "terrain":{"km":10.3,"off_km":0.0}}}
 ```
 
 - `phase`: `PREFLIGHT`, `TAKEOFF`, `CLIMB`, `CRUISE`, `DESCENT`, `APPROACH`, `LANDING`, `LANDED`,
@@ -240,7 +241,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
   sent to the lanes (upload number, origin elevation, CRC, waypoints) or `null`. Its `obst` is
   the obstacle list sent with it on the mission data loader's obstacle segments (upload number,
   that of the route; obstacle count; CRC-32 of the list, [avionics-buses.md](avionics-buses.md)
-  section 3, obstacle segments).
+  section 3, obstacle segments). Its `terrain`: the route's length from the aircraft (`km`) and
+  how much of it is off the simulator's terrain grids (`off_km`, checked every 500 m at the
+  upload; an event says it when 0.5 km or more). The MISSION tab then gives the
+  `tools/build_terrain.py --route=...` command that makes grids along the route.
 - `fms`: the path the flight computers fly round the obstacles (written by `sim/fms_path.c` from
   the FMS telemetry of the same lane; design in
   [obstacle-avoidance.md](../design/obstacle-avoidance.md) section 8):
@@ -628,17 +632,20 @@ and units, and the `status.geo` field names are stable.
 - Terrain: heights in a grid are above the origin's elevation, on the same north/east frame;
   water below mean sea level is held at 0 m above MSL (unless the origin is below sea level).
   `sim.agl` is the skids' height above that ground (truth).
-- Terrain grid file (`terrain_cache/<lat>_<lon>.azt`, made by `tools/build_terrain.py`),
+- Terrain grid file (`terrain_cache/<lat>_<lon>.azt`, made by `tools/build_terrain.py`; patches
+  along routes `<lat>_<lon>_n<i>_e<j>.azt`, `--route`),
   little endian: 8 bytes `AZOSTER1`; 6 float64: origin lat, lon (deg), elevation the heights are
   relative to (m above MSL), spacing (m), north and east of point (0, 0) (m); 2 uint32: columns
   (east) `nx`, rows (north) `ny`; then `ny` x `nx` float32 heights, row 0 south. The simulator
-  takes a grid whose origin is within 1e-4 deg of its own; the heights are moved to the elevation
-  given in `geo origin`. Outside the grid the edge height is held (an event says so).
+  takes every grid whose origin is within 1e-4 deg of its own (at most 256 grids, 32 M heights in
+  all), in file name order; the heights are moved to the elevation given in `geo origin`. The
+  first grid holding a point gives its height; outside them all the nearest grid's edge height is
+  held (an event says so). Without a grid the ground is flat at the origin's elevation.
 - `azos_sitl --terrain <dir>` sets the folder searched after `geo origin` (default
   `terrain_cache`).
-- Every outcome is in the event log: grid loaded (size, height range), no grid for the origin,
-  folder missing, corrupt files skipped, grid refused (wrong origin, bad file), aircraft off the
-  grid and back.
+- Every outcome is in the event log: grid loaded (size, height range), further grids (count,
+  heights in all), no grid for the origin, folder missing, corrupt files skipped, grid refused
+  (wrong origin, bad file, over the limits), aircraft off the grids and back.
 
 The ground station also serves `local_config.json` (optional, gitignored, never committed):
 `{"googleMapTilesKey": "<key>"}`, with the caps of the next section. When the file is absent the

@@ -37,6 +37,7 @@ const MIS = Object.freeze({
   ROUTE_MAX: 16, // waypoints in a route (HAL_ROUTE_MAX)
   USER_MAX: 14, // waypoints the user can add (the fix and the landing point take two)
   LEG_MIN_M: 50, // shortest leg accepted by the FMS (FMS_LEG_MIN), m
+  POS_MAX_M: 200000, // farthest waypoint north or east of the origin the FMS accepts (FMS_POS_MAX), m
   FINAL_MIN_M: 500, // shortest leg to the landing point after a waypoint (FMS_FINAL_MIN), m
   ALT_MIN: 60, // cruise height above the departure, m
   ALT_MAX: 3000,
@@ -269,6 +270,7 @@ export class MissionPanel {
     this.ui.upload = h('button', { class: 'btn', onclick: () => this.upload(), title: 'Send the route to the three flight computers' }, 'UPLOAD');
     this.ui.engage = h('button', { class: 'btn', onclick: () => this.engage(), title: 'Collective to the detent, then the FMS button' }, 'ENGAGE');
     this.ui.why = h('div', { class: 'hint mis-why' });
+    this.ui.simTerrain = h('div', { class: 'hint mis-simterrain' });
     this.ui.terrain = h('div', { class: 'hint mis-terrain' });
     this.ui.safe = h('button', { class: 'btn sm warn', onclick: () => this.safeCruise(), title: 'Set the cruise to the highest terrain plus the clearance' }, 'SAFE CRUISE');
     this.ui.safe.hidden = true;
@@ -283,6 +285,7 @@ export class MissionPanel {
       h('div', { class: 'row mis-terrain-row' }, this.ui.terrain, this.ui.safe),
       h('div', { class: 'row' }, this.ui.start, this.ui.upload, this.ui.engage),
       this.ui.why,
+      this.ui.simTerrain,
       this.ui.planMsg));
 
     // map
@@ -487,12 +490,19 @@ export class MissionPanel {
     return { wpts: w, rwy: rwyId, crs, msg: this._legCheck(w) };
   }
 
-  /** Legs too short for the FMS, or too many waypoints: the message, else ''. */
+  /** Legs too short for the FMS, waypoints too far from the origin, or too many waypoints: the
+      message, else ''. */
   _legCheck(w) {
     let msg = '';
     let prev = this.plan.dep;
+    const o = { lat: this.plan.dep.lat, lon: this.plan.dep.lon };
     for (const p of w) {
       if (geo.distanceBearing(prev.lat, prev.lon, p.lat, p.lon).dist < MIS.LEG_MIN_M) msg = `Waypoint ${p.label} is closer than ${MIS.LEG_MIN_M} m to the one before it.`;
+      const l = geo.toLocal(p.lat, p.lon, o);
+      if (!msg && Math.max(Math.abs(l.n), Math.abs(l.e)) > MIS.POS_MAX_M) {
+        msg = `Waypoint ${p.label} is ${Math.round(Math.max(Math.abs(l.n), Math.abs(l.e)) / 1000)} km north or east of the departure: ` +
+          `the flight computers take waypoints within ${MIS.POS_MAX_M / 1000} km of it. Fly the mission in stages (land, START AT there, go on).`;
+      }
       prev = p;
     }
     if (w.length > MIS.ROUTE_MAX) msg = `At most ${MIS.USER_MAX} waypoints.`;
@@ -551,7 +561,7 @@ export class MissionPanel {
   /** The cruise legs of the planned route: [{ from, to, msl, label }] (the landing leg is the approach). */
   _cruiseLegs() {
     const r = this.planned;
-    if (!r || !r.wpts.length || r.msg) return [];
+    if (!r || !r.wpts.length) return []; // also for a plan the FMS would refuse: it may be flown by hand
     const base = this._baseElev();
     const legs = [];
     let prev = this.plan.dep;
@@ -624,6 +634,35 @@ export class MissionPanel {
     const ll = `${Math.abs(lat).toFixed(2)}${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(2)}${lon >= 0 ? 'E' : 'W'}`;
     const a = airports.nearest(lat, lon, 1, (x) => x.type !== 'heliport' && /^[A-Z]{4}$/.test(x.ident))[0];
     return a && a.dist_m < MIS.TERRAIN_PLACE_M ? `${ll} (${Math.round(a.dist_m / 1000)} km from ${a.ident} ${a.municipality || a.name})` : ll;
+  }
+
+  /** The simulator's own ground along the uploaded route: how much of it its terrain grids miss,
+      and the command that makes grids along it (tools/build_terrain.py --route). */
+  _simTerrainText(m) {
+    const t = m.uploaded && m.uploaded.terrain;
+    if (!t || !(t.off_km >= 0.5)) return '';
+    return `Simulator ground: ${fmt(t.off_km, 0)} of ${fmt(t.km, 0)} km of this route are beyond its terrain grids ` +
+      "(there it holds the nearest grid's edge height, or the IG's ground while the IG is connected). " +
+      `For the real ground all the way: python tools/build_terrain.py --route=${this._routeSpec(m)} , then START AT again.`;
+  }
+
+  /** The uploaded route as build_terrain.py's --route: the origin first (the departure airport's
+      code when the origin is there), then the waypoints, the destination by its code. */
+  _routeSpec(m) {
+    const o = geo.getOrigin();
+    const ll = (p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+    const P = this.plan;
+    const near = (a, b) => Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lon - b.lon) < 1e-4;
+    const first = P.dep && !isPoint(P.dep) && near(P.dep, o) ? P.dep.ident : `${o.lat.toFixed(6)},${o.lon.toFixed(6)}`;
+    const up = (m.uploaded && m.uploaded.wpts) || [];
+    const last = up.length ? geo.toGeo(up[up.length - 1].n, up[up.length - 1].e) : null;
+    const plannedLast = this.planned && this.planned.wpts.length ? this.planned.wpts[this.planned.wpts.length - 1] : null;
+    if (P.dep && near(P.dep, o) && P.dest && last && plannedLast &&
+        geo.distanceBearing(last.lat, last.lon, plannedLast.lat, plannedLast.lon).dist < MIS.LEG_MIN_M) {
+      return [first, ...P.wpts.map(ll), isPoint(P.dest) ? ll(P.dest) : P.dest.ident].join('/'); // this page's plan
+    }
+    // another route (from elsewhere, or planned since): its waypoints as uploaded
+    return [first, ...up.map((w) => ll(geo.toGeo(w.n, w.e)))].join('/');
   }
 
   _terrainText() {
@@ -802,6 +841,7 @@ export class MissionPanel {
     const why = this._whyText(m);
     setText(this.ui.why, why);
     setClass(this.ui.why, 'hint mis-why' + (why ? ' c-amber' : ''));
+    setText(this.ui.simTerrain, this._simTerrainText(m));
     setText(this.ui.engage, m.engaged ? 'DISENGAGE' : 'ENGAGE');
     setClass(this.ui.engage, 'btn' + (m.engaged ? ' on' : m.avail ? ' armed' : ''));
     this.ui.engage.disabled = !m.engaged && !m.avail;

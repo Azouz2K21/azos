@@ -1,6 +1,6 @@
 /**
  * @file terrain.c
- * @brief Terrain height grid with bilinear lookup. See terrain.h.
+ * @brief Terrain height grids with bilinear lookup. See terrain.h.
  */
 #include <math.h>
 #include <dirent.h>
@@ -15,6 +15,12 @@
 /** Bytes of a little-endian word, lowest first. */
 enum { BYTE0 = 0, BYTE1, BYTE2, BYTE3 };
 
+/** A grid file as read: its origin and its grid (offset not yet set). */
+typedef struct {
+    double lat, lon, elev;
+    terrain_patch_t g;
+} grid_file_t;
+
 void terrain_init(terrain_t *t)
 {
     memset(t, 0, sizeof(*t));
@@ -24,6 +30,11 @@ void terrain_free(terrain_t *t)
 {
     double corr = t->corr;
     bool on = t->corr_on;
+    int k;
+    for (k = 0; k < t->n_patch; k++) {
+        free(t->patch[k].h);
+    }
+    free(t->patch);
     free(t->h);
     terrain_init(t);
     t->corr = corr; /* the image generator's correction outlives a grid change (world_step slews it) */
@@ -35,16 +46,37 @@ bool terrain_active(const terrain_t *t)
     return (t != NULL) && (t->loaded || t->corr_on);
 }
 
+/** The first grid seen as a patch. */
+static terrain_patch_t first_grid(const terrain_t *t)
+{
+    terrain_patch_t g;
+    g.offset = t->offset;
+    g.spacing = t->spacing;
+    g.n0 = t->n0;
+    g.e0 = t->e0;
+    g.nx = t->nx;
+    g.ny = t->ny;
+    g.h = t->h;
+    return g;
+}
+
+/** Widen [*lo, *hi] to the heights of a grid (with its offset). */
+static void grid_min_max(const terrain_patch_t *g, double *lo, double *hi)
+{
+    size_t i, n = (size_t)g->nx * (size_t)g->ny;
+    for (i = 0; i < n; i++) {
+        double v = (double)g->h[i] + g->offset;
+        if (v < *lo) *lo = v;
+        if (v > *hi) *hi = v;
+    }
+}
+
 static void min_max(terrain_t *t)
 {
-    size_t i, n = (size_t)t->nx * (size_t)t->ny;
+    terrain_patch_t g = first_grid(t);
     t->h_min = TERRAIN_H_SENTINEL;
     t->h_max = -TERRAIN_H_SENTINEL;
-    for (i = 0; i < n; i++) {
-        double v = (double)t->h[i] + t->offset;
-        if (v < t->h_min) t->h_min = v;
-        if (v > t->h_max) t->h_max = v;
-    }
+    grid_min_max(&g, &t->h_min, &t->h_max);
 }
 
 static bool size_ok(int nx, int ny, double spacing)
@@ -54,17 +86,24 @@ static bool size_ok(int nx, int ny, double spacing)
            spacing <= TERRAIN_MAX_SPACING_M;
 }
 
-bool terrain_set(terrain_t *t, int nx, int ny, double spacing, double n0, double e0, const float *h)
+/** Heights copied, non-finite ones as 0; NULL when out of memory. */
+static float *copy_heights(const float *h, size_t n)
 {
-    size_t n, i;
-    float *copy;
-    if (!size_ok(nx, ny, spacing) || h == NULL || !isfinite(n0) || !isfinite(e0)) return false;
-    n = (size_t)nx * (size_t)ny;
-    copy = (float *)malloc(n * sizeof(float));
-    if (copy == NULL) return false;
+    size_t i;
+    float *copy = (float *)malloc(n * sizeof(float));
+    if (copy == NULL) return NULL;
     for (i = 0; i < n; i++) {
         copy[i] = isfinite(h[i]) ? h[i] : 0.0f;
     }
+    return copy;
+}
+
+bool terrain_set(terrain_t *t, int nx, int ny, double spacing, double n0, double e0, const float *h)
+{
+    float *copy;
+    if (!size_ok(nx, ny, spacing) || h == NULL || !isfinite(n0) || !isfinite(e0)) return false;
+    copy = copy_heights(h, (size_t)nx * (size_t)ny);
+    if (copy == NULL) return false;
     terrain_free(t);
     t->h = copy;
     t->nx = nx;
@@ -73,6 +112,7 @@ bool terrain_set(terrain_t *t, int nx, int ny, double spacing, double n0, double
     t->n0 = n0;
     t->e0 = e0;
     t->loaded = true;
+    t->points = (size_t)nx * (size_t)ny;
     min_max(t);
     return true;
 }
@@ -93,7 +133,8 @@ static uint32_t rd_u32(const unsigned char *p)
            ((uint32_t)p[BYTE2] << (BYTE2 * CHAR_BIT)) | ((uint32_t)p[BYTE3] << (BYTE3 * CHAR_BIT));
 }
 
-bool terrain_load(terrain_t *t, const char *path, double origin_elev, char *err, size_t err_size)
+/** Read a grid file; false (err filled, nothing allocated) when it cannot be read or is no grid. */
+static bool read_grid(const char *path, grid_file_t *out, char *err, size_t err_size)
 {
     unsigned char hdr[TERRAIN_HEADER];
     unsigned char *raw = NULL;
@@ -151,65 +192,241 @@ bool terrain_load(terrain_t *t, const char *path, double origin_elev, char *err,
         snprintf(err, err_size, "%s: %s", path, why);
         return false;
     }
+    out->lat = lat;
+    out->lon = lon;
+    out->elev = elev;
+    out->g.offset = 0.0;
+    out->g.spacing = spacing;
+    out->g.n0 = n0;
+    out->g.e0 = e0;
+    out->g.nx = (int)nx;
+    out->g.ny = (int)ny;
+    out->g.h = h;
+    return true;
+}
+
+bool terrain_load(terrain_t *t, const char *path, double origin_elev, char *err, size_t err_size)
+{
+    grid_file_t g;
+    if (!read_grid(path, &g, err, err_size)) return false;
     terrain_free(t);
-    t->h = h;
-    t->nx = (int)nx;
-    t->ny = (int)ny;
-    t->lat = lat;
-    t->lon = lon;
-    t->elev = elev;
-    t->offset = elev - origin_elev;
-    t->spacing = spacing;
-    t->n0 = n0;
-    t->e0 = e0;
+    t->h = g.g.h;
+    t->nx = g.g.nx;
+    t->ny = g.g.ny;
+    t->lat = g.lat;
+    t->lon = g.lon;
+    t->elev = g.elev;
+    t->offset = g.elev - origin_elev;
+    t->spacing = g.g.spacing;
+    t->n0 = g.g.n0;
+    t->e0 = g.g.e0;
     t->loaded = true;
+    t->points = (size_t)g.g.nx * (size_t)g.g.ny;
     snprintf(t->path, sizeof(t->path), "%s", path);
     min_max(t);
     return true;
 }
 
-terrain_find_t terrain_find(const char *dir, double lat, double lon, char *path, size_t path_size, int *skipped)
+/** Append a further grid (its heights taken over); false (err filled) over the limits. */
+static bool push_patch(terrain_t *t, const terrain_patch_t *g, const char *what, char *err, size_t err_size)
+{
+    size_t pts = (size_t)g->nx * (size_t)g->ny;
+    terrain_patch_t *more;
+    if (t->n_patch + 1 >= TERRAIN_MAX_GRIDS) {
+        snprintf(err, err_size, "%s: more than %d grids for this origin", what, TERRAIN_MAX_GRIDS);
+        return false;
+    }
+    if (t->points + pts > (size_t)TERRAIN_MAX_TOTAL_POINTS) {
+        snprintf(err, err_size, "%s: more than %d heights in the grids of this origin", what, TERRAIN_MAX_TOTAL_POINTS);
+        return false;
+    }
+    more = (terrain_patch_t *)realloc(t->patch, (size_t)(t->n_patch + 1) * sizeof(terrain_patch_t));
+    if (more == NULL) {
+        snprintf(err, err_size, "%s: out of memory", what);
+        return false;
+    }
+    t->patch = more;
+    t->patch[t->n_patch++] = *g;
+    t->points += pts;
+    grid_min_max(g, &t->h_min, &t->h_max);
+    return true;
+}
+
+bool terrain_add(terrain_t *t, const char *path, double origin_elev, char *err, size_t err_size)
+{
+    grid_file_t g;
+    if (!t->loaded) return terrain_load(t, path, origin_elev, err, err_size);
+    if (!read_grid(path, &g, err, err_size)) return false;
+    if (fabs(g.lat - t->lat) > TERRAIN_ORIGIN_TOL_DEG || fabs(g.lon - t->lon) > TERRAIN_ORIGIN_TOL_DEG) {
+        snprintf(err, err_size, "%s was made for %.5f %.5f, the first grid for %.5f %.5f", path, g.lat, g.lon, t->lat,
+                 t->lon);
+        free(g.g.h);
+        return false;
+    }
+    g.g.offset = g.elev - origin_elev;
+    if (!push_patch(t, &g.g, path, err, err_size)) {
+        free(g.g.h);
+        return false;
+    }
+    return true;
+}
+
+bool terrain_add_set(terrain_t *t, int nx, int ny, double spacing, double n0, double e0, const float *h)
+{
+    terrain_patch_t g;
+    char err[TERRAIN_FIND_PATH_LEN];
+    if (!t->loaded) return terrain_set(t, nx, ny, spacing, n0, e0, h);
+    if (!size_ok(nx, ny, spacing) || h == NULL || !isfinite(n0) || !isfinite(e0)) return false;
+    g.h = copy_heights(h, (size_t)nx * (size_t)ny);
+    if (g.h == NULL) return false;
+    g.offset = 0.0;
+    g.spacing = spacing;
+    g.n0 = n0;
+    g.e0 = e0;
+    g.nx = nx;
+    g.ny = ny;
+    if (!push_patch(t, &g, "grid", err, sizeof(err))) {
+        free(g.h);
+        return false;
+    }
+    return true;
+}
+
+static int cmp_names(const void *a, const void *b)
+{
+    return strcmp(*(char *const *)a, *(char *const *)b);
+}
+
+static void free_names(char **names, int n)
+{
+    int i;
+    for (i = 0; i < n; i++) {
+        free(names[i]);
+    }
+    free(names);
+}
+
+/**
+ * The grid files in a folder made for (lat, lon), as paths sorted by name (*out, n returned; free
+ * with free_names); -1 when the folder cannot be read. *skipped counts the files that are no grids.
+ */
+static int scan_dir(const char *dir, double lat, double lon, char ***out, int *skipped)
 {
     DIR *d;
     struct dirent *de;
-    terrain_find_t res = TERRAIN_NONE;
+    char **names = NULL;
+    int n = 0;
     const size_t ext = strlen(TERRAIN_EXT);
-    if (skipped != NULL) *skipped = 0;
-    if (dir == NULL || dir[0] == '\0') return TERRAIN_NO_FOLDER;
+    *out = NULL;
+    *skipped = 0;
+    if (dir == NULL || dir[0] == '\0') return -1;
     d = opendir(dir);
-    if (d == NULL) return TERRAIN_NO_FOLDER;
-    while (res != TERRAIN_FOUND && (de = readdir(d)) != NULL) {
+    if (d == NULL) return -1;
+    while ((de = readdir(d)) != NULL) {
         size_t L = strlen(de->d_name);
         unsigned char hdr[TERRAIN_HEADER];
         char p[TERRAIN_FIND_PATH_LEN];
+        bool match = false;
         FILE *f;
         if (L <= ext || strcmp(de->d_name + L - ext, TERRAIN_EXT) != 0) continue;
         snprintf(p, sizeof(p), "%s/%s", dir, de->d_name);
         f = fopen(p, "rb");
         if (f == NULL) {
-            if (skipped != NULL) (*skipped)++;
+            (*skipped)++;
             continue;
         }
         if (fread(hdr, 1, sizeof(hdr), f) != sizeof(hdr) || memcmp(hdr, TERRAIN_MAGIC, TERRAIN_MAGIC_LEN) != 0) {
-            if (skipped != NULL) (*skipped)++; /* not a grid, or truncated: the caller reports it */
-        } else if (fabs(rd_f64(hdr + TERRAIN_OFS_LAT) - lat) < TERRAIN_ORIGIN_TOL_DEG &&
-                   fabs(rd_f64(hdr + TERRAIN_OFS_LON) - lon) < TERRAIN_ORIGIN_TOL_DEG) {
-            snprintf(path, path_size, "%s", p);
-            res = TERRAIN_FOUND;
+            (*skipped)++; /* not a grid, or truncated: the caller reports it */
+        } else {
+            match = fabs(rd_f64(hdr + TERRAIN_OFS_LAT) - lat) < TERRAIN_ORIGIN_TOL_DEG &&
+                    fabs(rd_f64(hdr + TERRAIN_OFS_LON) - lon) < TERRAIN_ORIGIN_TOL_DEG;
         }
         fclose(f);
+        if (match) {
+            char **more = (char **)realloc(names, (size_t)(n + 1) * sizeof(char *));
+            char *s = (char *)malloc(strlen(p) + 1u);
+            if (more == NULL || s == NULL) {
+                free(s);
+                if (more != NULL) names = more;
+                break; /* out of memory: the ones listed so far */
+            }
+            names = more;
+            memcpy(s, p, strlen(p) + 1u);
+            names[n++] = s;
+        }
     }
     closedir(d);
-    return res;
+    if (n > 1) qsort(names, (size_t)n, sizeof(char *), cmp_names);
+    *out = names;
+    return n;
+}
+
+terrain_find_t terrain_find(const char *dir, double lat, double lon, char *path, size_t path_size, int *skipped)
+{
+    char **names;
+    int sk = 0;
+    int n = scan_dir(dir, lat, lon, &names, &sk);
+    if (skipped != NULL) *skipped = sk;
+    if (n < 0) return TERRAIN_NO_FOLDER;
+    if (n == 0) return TERRAIN_NONE;
+    snprintf(path, path_size, "%s", names[0]);
+    free_names(names, n);
+    return TERRAIN_FOUND;
+}
+
+terrain_find_t terrain_load_dir(terrain_t *t, const char *dir, double lat, double lon, double origin_elev,
+                                terrain_dir_report_t *rep)
+{
+    terrain_dir_report_t local;
+    char **names;
+    char err[TERRAIN_FIND_PATH_LEN];
+    int n, i;
+    if (rep == NULL) rep = &local;
+    memset(rep, 0, sizeof(*rep));
+    terrain_free(t);
+    n = scan_dir(dir, lat, lon, &names, &rep->skipped);
+    if (n < 0) return TERRAIN_NO_FOLDER;
+    rep->found = n;
+    for (i = 0; i < n; i++) {
+        if (terrain_add(t, names[i], origin_elev, err, sizeof(err))) {
+            rep->loaded++;
+        } else {
+            if (rep->refused == 0) snprintf(rep->err, sizeof(rep->err), "%s", err);
+            rep->refused++;
+        }
+    }
+    free_names(names, n);
+    return (rep->loaded > 0) ? TERRAIN_FOUND : TERRAIN_NONE;
+}
+
+static bool grid_inside(const terrain_patch_t *g, double n, double e)
+{
+    double x = (e - g->e0) / g->spacing;
+    double y = (n - g->n0) / g->spacing;
+    return x >= 0.0 && y >= 0.0 && x <= (double)(g->nx - 1) && y <= (double)(g->ny - 1);
 }
 
 bool terrain_inside(const terrain_t *t, double n, double e)
 {
-    double x, y;
+    terrain_patch_t g;
+    int k;
     if (t == NULL || !t->loaded) return false;
-    x = (e - t->e0) / t->spacing;
-    y = (n - t->n0) / t->spacing;
-    return x >= 0.0 && y >= 0.0 && x <= (double)(t->nx - 1) && y <= (double)(t->ny - 1);
+    g = first_grid(t);
+    if (grid_inside(&g, n, e)) return true;
+    for (k = 0; k < t->n_patch; k++) {
+        if (grid_inside(&t->patch[k], n, e)) return true;
+    }
+    return false;
+}
+
+/** Squared distance from (n, e) to a grid's area, m^2 (0 on or inside it). */
+static double grid_dist2(const terrain_patch_t *g, double n, double e)
+{
+    double n1 = g->n0 + (double)(g->ny - 1) * g->spacing;
+    double e1 = g->e0 + (double)(g->nx - 1) * g->spacing;
+    double dn = (n < g->n0) ? g->n0 - n : ((n > n1) ? n - n1 : 0.0);
+    double de = (e < g->e0) ? g->e0 - e : ((e > e1) ? e - e1 : 0.0);
+    return dn * dn + de * de;
 }
 
 /** Cell index and fraction along one axis, clamped to the grid; *inside: not clamped. */
@@ -233,27 +450,48 @@ static int axis(double x, int n, double *frac, bool *inside)
     return i;
 }
 
-double terrain_sample(const terrain_t *t, double n, double e, double *dh_dn, double *dh_de)
+/** Bilinear height in one grid (with its offset), the nearest edge value outside it. */
+static double grid_sample(const terrain_patch_t *g, double n, double e, double *dh_dn, double *dh_de)
 {
     double fx, fy, h00, h10, h01, h11;
     bool in_x, in_y;
     int i, j;
     const float *r0, *r1;
-    if (dh_dn != NULL) *dh_dn = 0.0;
-    if (dh_de != NULL) *dh_de = 0.0;
-    if (t == NULL) return 0.0;
-    if (!t->loaded) return t->corr;
-    i = axis((e - t->e0) / t->spacing, t->nx, &fx, &in_x);
-    j = axis((n - t->n0) / t->spacing, t->ny, &fy, &in_y);
-    r0 = t->h + (size_t)j * (size_t)t->nx;
-    r1 = r0 + t->nx;
+    i = axis((e - g->e0) / g->spacing, g->nx, &fx, &in_x);
+    j = axis((n - g->n0) / g->spacing, g->ny, &fy, &in_y);
+    r0 = g->h + (size_t)j * (size_t)g->nx;
+    r1 = r0 + g->nx;
     h00 = (double)r0[i];
     h10 = (double)r0[i + 1];
     h01 = (double)r1[i];
     h11 = (double)r1[i + 1];
-    if (dh_de != NULL && in_x) *dh_de = ((1.0 - fy) * (h10 - h00) + fy * (h11 - h01)) / t->spacing;
-    if (dh_dn != NULL && in_y) *dh_dn = ((1.0 - fx) * (h01 - h00) + fx * (h11 - h10)) / t->spacing;
-    return (1.0 - fy) * ((1.0 - fx) * h00 + fx * h10) + fy * ((1.0 - fx) * h01 + fx * h11) + t->offset + t->corr;
+    if (dh_de != NULL && in_x) *dh_de = ((1.0 - fy) * (h10 - h00) + fy * (h11 - h01)) / g->spacing;
+    if (dh_dn != NULL && in_y) *dh_dn = ((1.0 - fx) * (h01 - h00) + fx * (h11 - h10)) / g->spacing;
+    return (1.0 - fy) * ((1.0 - fx) * h00 + fx * h10) + fy * ((1.0 - fx) * h01 + fx * h11) + g->offset;
+}
+
+double terrain_sample(const terrain_t *t, double n, double e, double *dh_dn, double *dh_de)
+{
+    terrain_patch_t g0;
+    const terrain_patch_t *best;
+    double best_d;
+    int k;
+    if (dh_dn != NULL) *dh_dn = 0.0;
+    if (dh_de != NULL) *dh_de = 0.0;
+    if (t == NULL) return 0.0;
+    if (!t->loaded) return t->corr;
+    g0 = first_grid(t);
+    best = &g0;
+    best_d = (t->n_patch > 0) ? grid_dist2(&g0, n, e) : 0.0;
+    /* the first grid holding the point, else the nearest one */
+    for (k = 0; k < t->n_patch && best_d > 0.0; k++) {
+        double d = grid_dist2(&t->patch[k], n, e);
+        if (d < best_d) {
+            best_d = d;
+            best = &t->patch[k];
+        }
+    }
+    return grid_sample(best, n, e, dh_dn, dh_de) + t->corr;
 }
 
 double terrain_height_raw(const terrain_t *t, double n, double e)

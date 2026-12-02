@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Tests of the parameter and fault catalogue tools (tools/azos_db.py, gen_params.py,
 gen_faults.py, gen_func_names.py, import_params.py, import_faults.py, and the generated-file
-exemption of check_rules.py), and of the AZOS app starter's helpers (tools/app/azos_app.pyw) and
-its constants against the parameter database and the Start-menu install script.
+exemption of check_rules.py), of the AZOS app starter's helpers (tools/app/azos_app.pyw) and
+its constants against the parameter database and the Start-menu install script, and of the
+route geometry of the terrain tool (tools/build_terrain.py --route, no download).
 
 Each test builds a small repository in a temporary directory, so the real databases are not
 touched. Plain Python 3.6 or later, standard library only:
@@ -29,6 +30,7 @@ TOOLS = os.path.join(os.path.dirname(os.path.dirname(HERE)), "tools")
 sys.path.insert(0, TOOLS)
 
 import azos_db as db  # noqa: E402
+import build_terrain  # noqa: E402
 import check_rules  # noqa: E402
 import gen_faults  # noqa: E402
 import gen_func_names  # noqa: E402
@@ -661,6 +663,45 @@ class AppStarterTests(unittest.TestCase):
         self.assertIn("azos_app.pyw", text)
         self.assertIn("azos.ico", text)
         self.assertTrue(os.path.isfile(os.path.join(TOOLS, "app", "azos.ico")))
+
+
+class RouteTerrainTests(unittest.TestCase):
+    """tools/build_terrain.py --route: the points, the track and the patches along it."""
+
+    def test_route_points(self):
+        self.assertEqual(build_terrain.parse_route("KLAX/KSFO"), ["KLAX", "KSFO"])
+        self.assertEqual(build_terrain.parse_route("KPDX/45.55,-122.1;-33.9,151.2 KTTD/"),
+                         ["KPDX", (45.55, -122.1), (-33.9, 151.2), "KTTD"])
+
+    def test_local_and_geo_are_inverse(self):
+        lat0, lon0 = 33.9425, -118.408
+        R = build_terrain.gaussian_radius(lat0)
+        for n, e in ((0.0, 0.0), (12345.0, -6789.0), (-480000.0, 210000.0)):
+            la, lo = build_terrain.to_geo(n, e, lat0, lon0, R)
+            n2, e2 = build_terrain.to_local(la, lo, lat0, lon0, R)
+            self.assertAlmostEqual(n2, n, delta=0.01)
+            self.assertAlmostEqual(e2, e, delta=0.01)
+
+    def test_great_circle_ends_and_steps(self):
+        R = build_terrain.gaussian_radius(34.0)
+        pts = build_terrain.great_circle((33.9425, -118.408), (37.619, -122.375), 500.0, R)
+        self.assertAlmostEqual(pts[0][0], 33.9425, places=9)
+        self.assertAlmostEqual(pts[-1][1], -122.375, places=9)
+        loc = [build_terrain.to_local(la, lo, 33.9425, -118.408, R) for la, lo in pts]
+        steps = [((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 for a, b in zip(loc[:-1], loc[1:])]
+        self.assertLessEqual(max(steps), 500.0 + 1.0)
+        self.assertGreater(sum(steps), 540000.0)  # KLAX to KSFO, about 543 km
+
+    def test_cells_cover_the_corridor_only(self):
+        # 100 km due east, 5 km either side, 20 km cells centred on the origin: one row of cells
+        track = [(0.0, 1000.0 * k) for k in range(101)]
+        self.assertEqual(build_terrain.route_cells(track, 5000.0, 20000.0), [(0, j) for j in range(6)])
+        # the origin's grid (20 km either side) leaves out the cell it holds
+        self.assertEqual(build_terrain.route_cells(track, 5000.0, 20000.0, (-20000.0, -20000.0, 20000.0, 20000.0)),
+                         [(0, j) for j in range(1, 6)])
+        # a track along a cell edge takes both sides
+        edge = [(10000.0, 1000.0 * k) for k in range(5)]
+        self.assertEqual(build_terrain.route_cells(edge, 2000.0, 20000.0), [(0, 0), (1, 0)])
 
 
 if __name__ == "__main__":

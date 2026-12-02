@@ -1070,8 +1070,9 @@ void world_step(world_t *w)
         if (out != w->off_grid) {
             w->off_grid = out;
             world_event(w, out ? "WARN" : "INFO", "%s",
-                        out ? "Aircraft left the terrain grid: ground height held at the grid edge"
-                            : "Aircraft back over the terrain grid");
+                        out ? "Aircraft left the terrain grids: ground height held at the nearest grid edge "
+                              "(python tools/build_terrain.py --route DEP DEST makes grids along a route)"
+                            : "Aircraft back over a terrain grid");
         }
     }
 

@@ -108,6 +108,30 @@ static bool add_wpt(world_t *w, char *const *f, int nf)
 }
 
 /** Upload the draft to the lanes, with a new upload number and CRC. */
+/** The route's length from the aircraft and the part of it off the terrain grids, km (sampled
+    every SIM_MISSION_TERRAIN_STEP_M). */
+static void route_terrain(const world_t *w, const hal_route_t *r, double *km, double *off_km)
+{
+    double pn = w->heli.pos[AX_X], pe = w->heli.pos[AX_Y];
+    double len = 0.0, off = 0.0;
+    uint8_t k;
+    for (k = 0; k < r->n && k < HAL_ROUTE_MAX; k++) {
+        double dn = (double)r->wpt[k].n - pn, de = (double)r->wpt[k].e - pe;
+        double L = hypot(dn, de);
+        int steps = (int)ceil(L / SIM_MISSION_TERRAIN_STEP_M), s;
+        if (steps < 1) steps = 1;
+        for (s = 0; s < steps; s++) {
+            double f = ((double)s + SIM_MISSION_TERRAIN_MID) / (double)steps; /* middle of each piece */
+            if (!terrain_inside(&w->terrain, pn + f * dn, pe + f * de)) off += L / (double)steps;
+        }
+        len += L;
+        pn = (double)r->wpt[k].n;
+        pe = (double)r->wpt[k].e;
+    }
+    *km = len / SIM_MISSION_M_PER_KM;
+    *off_km = off / SIM_MISSION_M_PER_KM;
+}
+
 static void upload(world_t *w, uint8_t corrupt)
 {
     world_mission_t *m = &w->mis;
@@ -131,6 +155,14 @@ static void upload(world_t *w, uint8_t corrupt)
     world_event(w, corrupt ? "WARN" : "INFO", "Route %u uploaded: %u waypoints, %u obstacles, origin elevation %.0f m%s",
                 (unsigned)m->up.id, (unsigned)m->up.n, (unsigned)m->obst_up.n, w->env.elev,
                 corrupt ? " (CRC corrupted)" : "");
+    route_terrain(w, &m->up, &m->terrain_km, &m->terrain_off_km);
+    if (m->terrain_off_km * SIM_MISSION_M_PER_KM >= SIM_MISSION_TERRAIN_STEP_M) {
+        world_event(w, "INFO",
+                    "Route %u: %.0f of %.0f km off the simulator's terrain grids (there the nearest grid edge's height, "
+                    "or the IG's ground while it is connected); tools/build_terrain.py --route makes grids along it "
+                    "(the MISSION tab gives the command)",
+                    (unsigned)m->up.id, m->terrain_off_km, m->terrain_km);
+    }
 }
 
 bool sim_mission_command(world_t *w, char **tok, int n)
@@ -262,7 +294,7 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
             PUT("%s{\"n\":%.1f,\"e\":%.1f,\"alt\":%.1f,\"spd\":%.1f,\"type\":\"%s\"}", i ? "," : "", p->n, p->e, p->alt,
                 p->spd, p->type < HAL_WPT_COUNT ? sim_wpt_type_names[p->type] : "?");
         }
-        PUT("]}");
+        PUT("],\"terrain\":{\"km\":%.1f,\"off_km\":%.1f}}", m->terrain_km, m->terrain_off_km);
     } else {
         PUT("null");
     }
