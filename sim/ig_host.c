@@ -655,6 +655,7 @@ static void put_components(const ig_host_t *ig, const world_t *w, cigi_writer_t 
     c.data[IG_WORD_C] = cigi_word_from_float((float)h->power_req);
     c.data[IG_WORD_D] = cigi_word_from_float((float)h->vi);
     c.data[IG_WORD_E] = cigi_word_from_float((float)coning_deg(h));
+    c.data[IG_WORD_F] = cigi_word_from_float((float)HELI_P_MCP); /* the IG's power scale (blade slap) */
     (void)cigi_put_component_ctrl(wr, &c);
 
     c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_ORIGIN, ig->geoid_known ? 1u : 0u);
@@ -742,16 +743,28 @@ static void put_look(ig_host_t *ig, cigi_writer_t *wr)
     (void)cigi_put_component_ctrl(wr, &c);
 }
 
-/** Camera taps on the controller: the next of cockpit, chase, orbit and tower from the IG's view. */
+/** A view the host commands (sent at once, with a new serial). Until the IG shows it, or for
+    IG_VIEW_ACK_MSGS of its messages, the IG's older view in its state is not followed. */
+static void host_view(ig_host_t *ig, ig_view_mode_t v)
+{
+    ig->view = v;
+    ig->view_serial++;
+    ig->view_dirty = true;
+    ig->view_wait = IG_VIEW_ACK_MSGS;
+}
+
+/** The next of cockpit, chase, orbit and tower from the view shown (the host follows the IG's). */
+static void next_view(ig_host_t *ig)
+{
+    host_view(ig, (ig->view >= IG_VIEW_TOWER) ? IG_VIEW_COCKPIT : (ig_view_mode_t)((int)ig->view + 1));
+}
+
+/** Camera taps on the controller (R1): each one the next view. */
 static void view_taps(ig_host_t *ig)
 {
     while (ig->view_pad_seen != ig->view_pad) {
-        int base = (ig->ig_view >= 0) ? ig->ig_view : (int)ig->view;
         ig->view_pad_seen++;
-        ig->view = (base >= (int)IG_VIEW_TOWER) ? IG_VIEW_COCKPIT : (ig_view_mode_t)(base + 1);
-        ig->ig_view = (int)ig->view; /* the next tap goes on from here */
-        ig->view_serial++;
-        ig->view_dirty = true;
+        next_view(ig);
     }
 }
 
@@ -942,6 +955,7 @@ static void put_hot(ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
         a->frame = ig->host_frame;
         a->n = w->heli.pos[0];
         a->e = w->heli.pos[1];
+        a->start = w->start_serial;
     }
     for (i = 0u; i < IG_HOT_QUERIES; i++) {
         const ig_hot_query_t *p = &ig->query[i];
@@ -1068,12 +1082,20 @@ static void ground_answer(ig_host_t *ig, world_t *w, uint8_t lsn, bool valid, do
         return;
     }
     a->used = false;
+    if (a->start != w->start_serial) {
+        return; /* asked before the last start: another place */
+    }
     if (!valid || ig->ground_off || !same_origin || !(msl > IG_GROUND_MSL_MIN_M) || !(msl < IG_GROUND_MSL_MAX_M)) {
         return; /* no terrain there (yet): the last correction holds */
     }
     ig->ground_corr = msl - (w->geo_elev + terrain_height_raw(&w->terrain, a->n, a->e));
     ig->ground_valid = true;
     ig->ground_answers++;
+    if (w->ground_snap && (a->start == w->start_serial)) {
+        /* the first answer for this start's place: the ground is the IG's at once */
+        w->ground_ig_corr = ig->ground_corr;
+        world_ground_snap(w);
+    }
 }
 
 static void on_hot(ig_host_t *ig, world_t *w, uint16_t id, bool valid, double msl, uint8_t lsn, double now_s)
@@ -1146,10 +1168,14 @@ static void on_event(ig_host_t *ig, world_t *w, const cigi_event_t *e)
     ig->ig_sound_on = (f & IG_EVT_SOUND_ON) != 0u;
     ig->ig_menu_avail = (f & IG_EVT_MENU_AVAIL) != 0u;
     view = (int)((f >> IG_EVT_VIEW_SHIFT) & IG_EVT_VIEW_MASK);
-    if ((view < (int)IG_VIEW_COUNT) && (view != ig->ig_view)) {
-        if (ig->ig_state_seen) {
-            ig->view = (ig_view_mode_t)view; /* chosen in the IG (keys, menu): the host follows */
-        }
+    if (view == (int)ig->view) {
+        ig->view_wait = 0u; /* the IG shows the host's view */
+    } else if (ig->view_wait > 0u) {
+        ig->view_wait--; /* a state sent before the IG had the host's view */
+    } else if ((view < (int)IG_VIEW_COUNT) && (view != ig->ig_view) && ig->ig_state_seen) {
+        ig->view = (ig_view_mode_t)view; /* chosen in the IG (keys, menu): the host follows */
+    }
+    if (view < (int)IG_VIEW_COUNT) {
         ig->ig_view = view;
     }
     ig->ig_volume = clampd((double)cigi_float_from_word(e->data[IG_EVT_WORD_VOLUME]), 0.0, 1.0);
@@ -1185,6 +1211,10 @@ static void menu_pause(ig_host_t *ig)
 /** The ground the simulator uses: the IG's while it answers (and "ig ground on"). */
 static void ground_state(ig_host_t *ig, world_t *w)
 {
+    if (ig->ground_start != w->start_serial) {
+        ig->ground_start = w->start_serial;
+        ig->ground_valid = false; /* a start: the last place's answer is not this one's */
+    }
     w->ground_ig = ig->enabled && ig->connected && ig->ground_valid && !ig->ground_off;
     if (w->ground_ig) {
         w->ground_ig_corr = ig->ground_corr;
@@ -1462,13 +1492,16 @@ bool ig_host_command(ig_host_t *ig, world_t *w, const char *line)
         ig_host_disconnect(ig, w);
         return true;
     }
+    if ((strcmp(tok[1], "view") == 0) && (n == IG_ARGS_SUB1) && (strcmp(tok[IG_TOK_A], "next") == 0)) {
+        next_view(ig); /* the ground station's gamepad R1, as the controller's */
+        return true;
+    }
     if ((strcmp(tok[1], "view") == 0) && (n == IG_ARGS_SUB1)) {
         v = find_name(k_view_names, (int)IG_VIEW_COUNT, tok[IG_TOK_A]);
         if (v < 0) {
             return false;
         }
-        ig->view = (ig_view_mode_t)v;
-        ig->view_serial++;
+        host_view(ig, (ig_view_mode_t)v);
         ig->view_dirty = true;
         return true;
     }

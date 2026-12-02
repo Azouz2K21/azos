@@ -1522,6 +1522,16 @@
 #define IG_HOT_ASKS 16u
 
 /**
+ * IG messages after a view command of the host in which an older view of the IG's is not followed
+ * (about 0.5 s at 60 Hz), count.
+ *
+ * The IG reports its view in every message; those sent before it had the host's command would
+ * otherwise turn the host back to the old view. Valid range 1 .. 600 count. Source: design. Status:
+ * assumed.
+ */
+#define IG_VIEW_ACK_MSGS 30u
+
+/**
  * Camera turn rate of the controller's look at full right-stick deflection, deg/s.
  *
  * A quarter turn in a second, as the orbit keys of the IG. Valid range 10.0 .. 360.0 deg/s. Source:
@@ -1564,5 +1574,6 @@ AZOS_STATIC_ASSERT(((IG_BITS_PER_CHAR) >= 8u) && ((IG_BITS_PER_CHAR) <= 8u), prm
 AZOS_STATIC_ASSERT(((IG_AURAL_TEXT_MAX) >= 1u) && ((IG_AURAL_TEXT_MAX) <= 25u), prm_IG_AURAL_TEXT_MAX);
 AZOS_STATIC_ASSERT(((IG_CMD_QUEUE) >= 1u) && ((IG_CMD_QUEUE) <= 64u), prm_IG_CMD_QUEUE);
 AZOS_STATIC_ASSERT(((IG_HOT_ASKS) >= 16u) && ((IG_HOT_ASKS) <= 16u), prm_IG_HOT_ASKS);
+AZOS_STATIC_ASSERT(((IG_VIEW_ACK_MSGS) >= 1u) && ((IG_VIEW_ACK_MSGS) <= 600u), prm_IG_VIEW_ACK_MSGS);
 
 #endif /* SIM_IG_PARAMS_H */

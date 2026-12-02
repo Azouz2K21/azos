@@ -52,6 +52,8 @@ public:
 	/** Camera position for the effects that face it, and the sound level. */
 	void SetViewer(const FVector& CameraLocation);
 	void SetSoundEnabled(bool bEnabled);
+	/** Loudness of the rotor and engine sound, 0..1 (the menu's volume). */
+	void SetVolume(float InVolume) { Volume = FMath::Clamp(InVolume, 0.0f, 1.0f); }
 	void SetWetness(float Wetness);
 
 	/** Pilot's eye in the actor's frame (cm), from the host's View Control. */
@@ -211,6 +213,7 @@ private:
 	bool bCockpit = false;
 	bool bHaveDiscMaterial = false;
 	bool bSound = true;
+	float Volume = 1.0f;
 
 	struct FPuff
 	{

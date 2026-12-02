@@ -75,6 +75,7 @@ typedef struct {
     bool used;        /**< Sent and not answered. */
     uint32_t frame;   /**< Host frame it went in. */
     double n, e;      /**< Point, m about the origin. */
+    uint32_t start;   /**< world_t start_serial when it was asked. */
 } ig_hot_ask_t;
 
 /** One aural alert for the image generator (sim/aural.c chooses it). */
@@ -153,6 +154,7 @@ typedef struct {
     uint32_t view_serial;               /**< Views chosen by the host (View Mode word F): the IG takes each. */
     unsigned view_pad;                  /**< Camera taps on the controller (R1), set by the simulator loop. */
     unsigned view_pad_seen;             /**< Taps already turned into a view. */
+    uint32_t view_wait;                 /**< IG states still to ignore after a host view command (IG_VIEW_ACK_MSGS). */
     double look_x, look_y;              /**< R1 + right stick, -1..1, set by the simulator loop. */
     bool look_sent;                     /**< The last Look component sent was not at rest. */
     uint32_t menu_count[IG_MENU_KEYS]; /**< Controller menu presses (pad_sim_menu_counts), set by the loop. */
@@ -175,7 +177,8 @@ typedef struct {
     /* ground from the IG */
     bool ground_off;                    /**< "ig ground off": the simulator keeps its own terrain. */
     ig_hot_ask_t ask[IG_HOT_ASKS];      /**< Ownship requests by frame number (4 low bits). */
-    bool ground_valid;                  /**< ground_corr holds an answer of this connection. */
+    bool ground_valid;                  /**< ground_corr holds an answer of this connection and start. */
+    uint32_t ground_start;              /**< world_t start_serial ground_valid belongs to. */
     double ground_corr;                 /**< IG terrain minus the simulator's at the last answer, m. */
     uint32_t ground_answers;            /**< Answers used for the ground. */
     /* terrain answers */

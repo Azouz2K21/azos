@@ -652,9 +652,19 @@ azos_sitl --ig 127.0.0.1:47100                                 # or "ig connect 
 powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: standalone build in D:\AzosIG\package
 ```
 
-In the IG: 1 cockpit, 2 chase, 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse
-to look, wheel to zoom, P glance at the panel (cockpit), C back to the resting look, WASD/QE to fly
-the free camera, M sound, H status text. The ground
+In the IG: Esc (or the controller's OPTIONS) opens the menu and pauses the simulation: Resume,
+View, Open telemetry window, Open ground station, Sound and volume, Show status text, Quit
+(mouse, arrows and Enter, or the controller's D-pad, cross and circle). Keys: 1 cockpit, 2 chase,
+3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse to look, wheel to zoom, P glance
+at the panel (cockpit), C back to the resting look, WASD/QE to fly the free camera, M acknowledge
+the warning or caution, H status text (hidden by default). The controller's R1 steps through
+cockpit, chase, orbit and tower; R1 held with the right stick looks round
+([docs/controller.md](docs/controller.md)). Warnings and cautions are spoken in the IG while it is
+connected with its sound on, else in the ground station. The simulator's ground contact follows
+the terrain the IG draws (`docs/icd/cigi-ig.md`, "Ground contact"). `-AzosMonitor=<n>` (or
+`Monitor` in `DefaultGame.ini`) puts the IG borderless full screen on monitor n (1 the primary,
+then left to right); without `-log` the IG has no console window and logs to
+`Saved\Logs\AzosIG.log`. The ground
 station shows the link on its top bar and an IG card with view buttons on the WEATHER / SIM
 tab; `ig view`, `ig light`, `ig search`, `ig origin`, `ig date` and `hot` control it from the
 simulator's command line. The IG's origin follows `geo origin`; `ig origin` overrides it until

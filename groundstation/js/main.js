@@ -8,6 +8,7 @@ import { EngineDisplay, CasList } from './engines.js';
 import { Input } from './input.js';
 import { Panels } from './panels.js';
 import { $, fmtTime, isTyping, reportError, setText, setClass } from './util.js';
+import { CAMERA } from './visual_config.js';
 
 const store = new Store();
 const net = new Net(store);
@@ -80,13 +81,32 @@ $('#cam-btn').addEventListener('click', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.cycleCamera();
 });
-// glance at the panel in the cockpit view (P: tap to toggle, or hold; D-pad left on a gamepad)
+// glance at the panel in the cockpit view (P: tap to toggle, or hold; D-pad left on a gamepad), here
+// and in the image generator's cockpit view ("ig glance": each one turns its view; a press held
+// GLANCE.HOLD_S or longer that turned it to the panel turns it back on release, as here)
+const igGlance = { at: null, on: false };
+const igCockpit = () => {
+  const ig = (store.status && store.status.ig) || {};
+  return !!ig.connected && ig.ig_view === 'cockpit';
+};
 input.onGlance = () => scene.toggleGlance();
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyP' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.glanceKey(true);
+  if (e.code === 'KeyP' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    scene.glanceKey(true);
+    if (!igCockpit()) return;
+    net.send('ig glance');
+    igGlance.on = !igGlance.on;
+    igGlance.at = performance.now();
+  }
 });
 window.addEventListener('keyup', (e) => {
-  if (e.code === 'KeyP') scene.glanceKey(false);
+  if (e.code !== 'KeyP') return;
+  scene.glanceKey(false);
+  if (igGlance.at !== null && igGlance.on && igCockpit() && performance.now() - igGlance.at >= CAMERA.COCKPIT.GLANCE.HOLD_S * 1000) {
+    net.send('ig glance');
+    igGlance.on = false;
+  }
+  igGlance.at = null;
 });
 const camParam = new URLSearchParams(location.search).get('cam');
 if (camParam) {

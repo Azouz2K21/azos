@@ -22,21 +22,39 @@ control back when a stick moves by more than the take-over threshold or a button
 The same in both programs. The constants live in `sim/pad_params.h` and `input.js`;
 `tests/unit/test_pad.c` reads `input.js` and checks that they are equal.
 
+PS5 names first, Xbox names in brackets.
+
 | Control | Does |
 |---|---|
 | Left stick | Cyclic (forward = nose down, +lon) |
 | Right stick up / down | Collective lever rate, up to 50 % of travel per second; centred = lever stays |
-| Right stick left / right, L2 / R2 | Pedals (L2 left, R2 right, added to the stick) |
-| L1 held | Fine stick and pedals (35 %) |
-| ✕ | HOVER (`btn hover`) |
-| ○ | Autopilot off (`btn ap_off`) |
-| □ | Acknowledge MASTER WARNING and MASTER CAUTION |
-| △ | Lever to the hold detent (0.5) |
-| R1 | Next camera |
+| Right stick left / right, L2 / R2 [LT / RT] | Pedals (L2 left, R2 right, added to the stick) |
+| L1 [LB] held | Fine stick and pedals (35 %) |
+| ✕ [A] | HOVER (`btn hover`) |
+| ○ [B] | Autopilot off (`btn ap_off`) |
+| □ [X] | Acknowledge MASTER WARNING and MASTER CAUTION (also ends a repeating warning voice) |
+| △ [Y] | Lever to the hold detent (0.5): the FMS and HOVER take the collective from there |
+| R1 [RB] tap | Next camera: the image generator's cockpit, chase, orbit, tower, cockpit ... (`ig view next`); without an image generator the ground station's 3D camera |
+| R1 [RB] held + right stick | Look round: the image generator's chase or orbit camera turns (in the cockpit, the head); the pedals hold and the lever stays meanwhile; the chase camera eases back behind the aircraft after release |
 | D-pad left | Glance at the panel and back (ground station and image generator cockpit views) |
-| OPTIONS | Pause / resume |
+| OPTIONS [Menu] | With the image generator's menu (`status.ig.menu.avail`): open or close it (the simulation pauses while it is open); else pause / resume |
 | D-pad up | Each engine switch one step up (OFF, IDLE, FLY) |
 | D-pad down held 1 s | On the ground only: each engine switch one step down |
+
+**In the image generator's menu** (open: the controller does not fly; stick, pedals and lever
+hold): D-pad up / down move, D-pad left / right change a value (view, volume), ✕ [A] selects,
+○ [B] goes back or closes, OPTIONS [Menu] closes. The menu: Resume, View, Open telemetry window,
+Open ground station, Sound on/off, Volume, Show status text, Quit Unreal (asks first).
+
+**Keyboard** (the image generator's window): Esc the menu (mouse, arrows, Enter, Backspace work
+in it), 1-5 cockpit / chase / orbit / tower / free, 0 back to the simulator's view, C reset the
+head look, P glance, M acknowledge, H status text. In the ground station: C the lever to the
+detent, M acknowledge, P glance (also the image generator's when it shows the cockpit).
+
+**ENGAGE** on the MISSION tab with the simulator's controller active puts its lever in the
+detent and presses the FMS button 0.5 s later (`route engage`, HLR-FCS-216): one click. When the
+FMS does not engage, the tab says why (`status.mission.why`) and what to do with the input in
+use.
 
 | Constant | Value | `pad_params.h` | `input.js` |
 |---|---|---|---|

@@ -79,8 +79,8 @@ void AAzosHUD::DrawHUD()
 		Canvas->DrawItem(Item);
 		Y += LineHeight;
 	}
-	// The world's sources or the Google tile totals and caps, always shown (also with H), above the
-	// providers' credits at the bottom
+	// The Google tile totals and caps, always shown (also with H), above the providers' credits at
+	// the bottom (the Cesium world: nothing but Cesium's own credit line)
 	const FString Budget = Mode->GetDirector()->GetWorldLine();
 	if (!Budget.IsEmpty())
 	{
@@ -90,4 +90,5 @@ void AAzosHUD::DrawHUD()
 		Item.EnableShadow(HudShadow);
 		Canvas->DrawItem(Item);
 	}
+	Mode->GetDirector()->DrawMenu(Canvas);
 }

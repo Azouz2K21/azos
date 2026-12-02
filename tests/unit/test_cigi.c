@@ -1250,6 +1250,24 @@ static void t_ig_state(void)
             UT_EQ(c->data[IG_WORD_F], serial); /* the IG takes each host view by its serial */
         }
     }
+    /* the ground station's gamepad R1: "ig view next", as a tap */
+    UT_ASSERT(ig_host_command(&ig, &W, "ig view next"));
+    UT_EQ(ig.view, IG_VIEW_CHASE);
+    UT_ASSERT(ig_host_command(&ig, &W, "ig view orbit"));
+    UT_ASSERT(ig_host_command(&ig, &W, "ig view next"));
+    UT_EQ(ig.view, IG_VIEW_TOWER);
+    UT_ASSERT(!ig_host_command(&ig, &W, "ig view sideways"));
+    /* the rotor component carries the engine rating: the IG's power scale (blade slap) */
+    {
+        const cigi_component_ctrl_t *c = NULL;
+        for (i = 0; i < 6 && c == NULL; i++) {
+            n = ig_host_build_frame(&ig, &W, 2.5 + i / 60.0, buf, sizeof(buf));
+            decode_frame(buf, n, &f);
+            c = find_comp(&f, CIGI_CLASS_ENTITY, IG_COMP_ROTOR);
+        }
+        UT_ASSERT(c != NULL);
+        if (c != NULL) UT_NEAR(cigi_float_from_word(c->data[IG_WORD_F]), HELI_P_MCP, 1.0);
+    }
     /* the controller's look */
     ig.look_x = 0.5;
     n = ig_host_build_frame(&ig, &W, 3.0, buf, sizeof(buf));
@@ -1301,6 +1319,52 @@ static void t_ig_state(void)
     ig_host_status_json(&ig, &W, 4.3, json, sizeof(json));
     UT_ASSERT(strstr(json, "\"source\":\"ig\"") != NULL);
     UT_ASSERT(strstr(json, "\"target\":12.50") != NULL);
+    /* the first answer since the start was taken at once, the aircraft moving with the ground */
+    UT_ASSERT(!W.ground_snap);
+    UT_NEAR(W.terrain.corr, 12.5, 1e-9);
+    UT_NEAR(W.heli.pos[2], -75.0 - 12.5, 1e-9);
+    /* later answers are slewed (world_ground_corr_step), the aircraft stays */
+    for (i = 0; i < 12; i++) {
+        n = ig_host_build_frame(&ig, &W, 4.4 + i / 60.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        if (f.n_hot > 0) break;
+    }
+    n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, IG_EVT_MENU_AVAIL, req(6, IG_REQ_NONE), true, 20.0);
+    ig_host_receive(&ig, &W, in, n, 4.7);
+    ig_host_service(&ig, &W);
+    UT_NEAR(W.ground_ig_corr, 23.0, 1e-9);
+    UT_NEAR(W.terrain.corr, 12.5, 1e-9);
+    UT_NEAR(W.heli.pos[2], -87.5, 1e-9);
+    /* a new start: an answer to a request made before it is not taken at once; the next is */
+    for (i = 0; i < 12; i++) {
+        n = ig_host_build_frame(&ig, &W, 4.8 + i / 60.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        if (f.n_hot > 0) break;
+    }
+    world_reset(&W, HELI_RESET_HOVER);
+    UT_ASSERT(W.ground_snap);
+    {
+        const double z0 = W.heli.pos[2];
+        const double c0 = W.terrain.corr; /* the start's ground (its first model step slews a little) */
+        n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, IG_EVT_MENU_AVAIL, req(6, IG_REQ_NONE), true, 40.0);
+        ig_host_receive(&ig, &W, in, n, 5.1);
+        ig_host_service(&ig, &W);
+        UT_ASSERT(W.ground_snap);
+        UT_ASSERT(!W.ground_ig); /* the last place's answer is not this one's: the simulator's own ground */
+        UT_NEAR(W.heli.pos[2], z0, 1e-9);
+        for (i = 0; i < 12; i++) {
+            n = ig_host_build_frame(&ig, &W, 5.2 + i / 60.0, buf, sizeof(buf));
+            decode_frame(buf, n, &f);
+            if (f.n_hot > 0) break;
+        }
+        n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, IG_EVT_MENU_AVAIL, req(6, IG_REQ_NONE), true, 40.0);
+        ig_host_receive(&ig, &W, in, n, 5.5);
+        ig_host_service(&ig, &W);
+        UT_ASSERT(!W.ground_snap);
+        UT_NEAR(W.terrain.corr, 43.0, 1e-9);
+        UT_NEAR(W.heli.pos[2], z0 - (43.0 - c0), 1e-9); /* the hover height above the ground kept */
+        UT_NEAR(-W.heli.pos[2] - terrain_height(&W.terrain, W.heli.pos[0], W.heli.pos[1]), HELI_HOVER_HEIGHT, 1e-9);
+    }
     /* "ig ground off": the simulator's own terrain */
     UT_ASSERT(ig_host_command(&ig, &W, "ig ground off"));
     UT_ASSERT(!W.ground_ig);

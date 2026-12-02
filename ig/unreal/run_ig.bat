@@ -2,6 +2,9 @@
 rem AZOS image generator: start the packaged build (build.ps1) or, without one, the project in the
 rem editor's game mode. Extra arguments come first and win (e.g. -CigiPort=47101 -NoAudio -ResX=1920 -ResY=1080);
 rem the CIGI port defaults to 47100 (Config/DefaultGame.ini).
+rem -AzosMonitor=<n> puts it borderless full screen on monitor n (1 = the primary, then left to
+rem right; the log lists them). No console window: the log is in the user folder's Saved\Logs\AzosIG.log
+rem (add -log for a console).
 rem Then start the simulator with:  azos_sitl --ig 127.0.0.1:47100
 setlocal
 set "HERE=%~dp0"
@@ -12,7 +15,7 @@ if not defined AZOS_WORK_DIR set "AZOS_WORK_DIR=D:\AzosIG"
 rem engine caches on the work drive (see setup.ps1)
 if not defined UE-LocalDataCachePath set "UE-LocalDataCachePath=%AZOS_WORK_DIR%\DDC"
 if not defined UE-ZenDataPath set "UE-ZenDataPath=%AZOS_WORK_DIR%\Zen"
-set "ARGS=-AzosConfig="%REPO%\groundstation\local_config.json" -windowed -ResX=1600 -ResY=900 -log"
+set "ARGS=-AzosConfig="%REPO%\groundstation\local_config.json" -windowed -ResX=1600 -ResY=900"
 rem the IG's own caches on the work drive too (Cesium's request cache, next to the project otherwise,
 rem and the web browser's, in %LOCALAPPDATA% otherwise): -userdir moves them; with the junctions of
 rem setup.ps1, Saved and Intermediate stay where they are

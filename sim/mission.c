@@ -238,7 +238,7 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
         uint8_t why = (ok && t->why < FMS_WHY_COUNT) ? t->why : (uint8_t)FMS_WHY_NONE;
         char wtext[SIM_MISSION_REASON_MAX];
         if (why == FMS_WHY_ROUTE && st != ROUTE_OK) {
-            snprintf(wtext, sizeof(wtext), "route %s", reason);
+            snprintf(wtext, sizeof(wtext), "%s", reason); /* the route state in words */
         } else if (why == FMS_WHY_ROUTE) {
             snprintf(wtext, sizeof(wtext), "%s (on the ground: rotor not running, or the mission is over)",
                      k_why_text[why]);

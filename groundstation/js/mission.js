@@ -9,11 +9,19 @@
 // centreline FAF_DIST_M before the landing point; a map point is landed on directly, on the
 // ground under it. Commands follow docs/icd/ground-station-protocol.md (route ..., btn fms, env
 // elev, geo origin, start, obs ...).
+//
+// Terrain check (before UPLOAD): the highest terrain within TERRAIN_CORRIDOR_M either side of each
+// cruise leg, from the elevation tiles the 3D view uses (world/elevation.js); a leg flown lower
+// than that plus TERRAIN_CLEARANCE_M is a warning, with a one-click SAFE CRUISE.
+// ENGAGE: why the FMS did not engage, or dropped out (status.mission.why, from the flight
+// computers), with the remedy for the input in use; with the game controller read by the
+// simulator, "route engage" puts its lever in the detent first, so one click is enough.
 
 import { h, setText, setClass, isNum, storageGet, storageSet, CanvasBox, fmt } from './util.js';
 import * as geo from './geo.js';
 import * as airports from './airports.js';
 import { ObstacleEditor } from './obstacle_editor.js';
+import { sharedElevation } from './world/elevation.js';
 
 // ---- Mission constants (one block) ----------------------------------------------------------------
 const MIS = Object.freeze({
@@ -47,7 +55,28 @@ const MIS = Object.freeze({
   TRAIL_STEP_M: 20, // spacing of the track points, m
   REDRAW_MS: 200, // map refresh with the aircraft moving, ms
   STORE_KEY: 'azos.gs.mission',
+  TERRAIN_CLEARANCE_M: 150, // a cruise leg this much above the highest terrain near it, m
+  TERRAIN_CORRIDOR_M: 1000, // terrain looked at either side of a leg, m
+  TERRAIN_ACROSS_M: 250, // spacing of the samples across a leg, m
+  TERRAIN_ALONG_M: 150, // and along it, m
+  TERRAIN_SKIP_DEP_M: 1000, // the take-off and climb-out from the departure are not cruise, m
+  TERRAIN_ZOOM: 11, // elevation tiles (about 60 m a sample at mid latitudes) ...
+  TERRAIN_ZOOM_LONG: 10, // ... and for routes longer than TERRAIN_LONG_M (fewer tiles)
+  TERRAIN_LONG_M: 300000,
+  TERRAIN_DELAY_MS: 400, // the check starts this long after the plan stops changing
+  TERRAIN_PLACE_M: 50000, // the nearest airport is named when it is this close, m
+  TERRAIN_ROUND_M: 10, // SAFE CRUISE rounds up to this, m
 });
+
+/** Why the FMS is not engaged (status.mission.why) and what to do, by input in use. */
+const WHY_REMEDY = {
+  coll: { pad: (k) => `Press ${k.tri} (collective to the hold detent), then ENGAGE`, kbd: () => 'Press C (collective to the hold detent), then ENGAGE' },
+  cyclic: { pad: () => 'Let go of the left stick (cyclic centred), then ENGAGE', kbd: () => 'Let go of W A S D (cyclic centred), then ENGAGE' },
+  pedals: { pad: () => 'Let go of the pedals (right stick X, L2 / R2), then ENGAGE', kbd: () => 'Let go of Q / E (pedals centred), then ENGAGE' },
+  law: { pad: () => 'The FMS needs the NORMAL control law', kbd: () => 'The FMS needs the NORMAL control law' },
+  nav: { pad: () => 'Wait for a valid velocity and attitude', kbd: () => 'Wait for a valid velocity and attitude' },
+  route: { pad: () => 'UPLOAD a route (START AT the departure first)', kbd: () => 'UPLOAD a route (START AT the departure first)' },
+};
 
 const TYPES = [['flyby', 'FLY-BY'], ['flyover', 'FLY-OVER'], ['hover', 'HOVER']];
 /** Map tools: [id, button, what a click or drag does]. */
@@ -143,6 +172,9 @@ export class MissionPanel {
     this.trail = [];
     this.follow = false;
     this.mis = null; // status.mission
+    this.terrain = null; // the last terrain check: { state, high, worst, safeAlt, ... }
+    this.terrainToken = 0;
+    this.terrainTimer = null;
     this.tool = 'wpt';
     this.ed = new ObstacleEditor(this);
     const saved = storageGet(MIS.STORE_KEY, {}) || {};
@@ -231,6 +263,10 @@ export class MissionPanel {
     this.ui.start = h('button', { class: 'btn warn', onclick: () => this.startAtDeparture(), title: 'Move the simulator origin to the departure and put the aircraft there, rotor turning' }, 'START AT DEP');
     this.ui.upload = h('button', { class: 'btn', onclick: () => this.upload(), title: 'Send the route to the three flight computers' }, 'UPLOAD');
     this.ui.engage = h('button', { class: 'btn', onclick: () => this.engage(), title: 'Collective to the detent, then the FMS button' }, 'ENGAGE');
+    this.ui.why = h('div', { class: 'hint mis-why' });
+    this.ui.terrain = h('div', { class: 'hint mis-terrain' });
+    this.ui.safe = h('button', { class: 'btn sm warn', onclick: () => this.safeCruise(), title: 'Set the cruise to the highest terrain plus the clearance' }, 'SAFE CRUISE');
+    this.ui.safe.hidden = true;
     const row = (label, ...els) => h('div', { class: 'row' }, h('label', null, label), ...els);
     grid.append(card('Mission plan',
       row('FROM', dep.inp, dep.dl, this.ui.depName),
@@ -239,7 +275,9 @@ export class MissionPanel {
       row('CLICK', this.ui.type, h('button', { class: 'btn sm', onclick: () => this.clearWaypoints() }, 'CLEAR')),
       this.ui.wlist,
       this.ui.preview,
+      h('div', { class: 'row mis-terrain-row' }, this.ui.terrain, this.ui.safe),
       h('div', { class: 'row' }, this.ui.start, this.ui.upload, this.ui.engage),
+      this.ui.why,
       this.ui.planMsg));
 
     // map
@@ -492,6 +530,129 @@ export class MissionPanel {
     }
     this._planState(r.msg);
     this.needDraw = true;
+    clearTimeout(this.terrainTimer);
+    this.terrainTimer = setTimeout(() => this._terrainCheck(), MIS.TERRAIN_DELAY_MS);
+  }
+
+  // ------------------------------------------------------------------ terrain check
+
+  /** The cruise legs of the planned route: [{ from, to, msl, label }] (the landing leg is the approach). */
+  _cruiseLegs() {
+    const r = this.planned;
+    if (!r || !r.wpts.length || r.msg) return [];
+    const base = this._baseElev();
+    const legs = [];
+    let prev = this.plan.dep;
+    for (const p of r.wpts) {
+      if (p.type !== 'land' && isNum(p.alt)) legs.push({ from: prev, to: p, msl: base + p.alt, label: p.label });
+      prev = p;
+    }
+    return legs;
+  }
+
+  /** The highest terrain within the corridor of each cruise leg, from the elevation tiles. */
+  async _terrainCheck() {
+    const token = ++this.terrainToken;
+    const legs = this._cruiseLegs();
+    if (!legs.length) {
+      this.terrain = null;
+      this._terrainText();
+      return;
+    }
+    const total = legs.reduce((a, l) => a + geo.distanceBearing(l.from.lat, l.from.lon, l.to.lat, l.to.lon).dist, 0);
+    const z = total > MIS.TERRAIN_LONG_M ? MIS.TERRAIN_ZOOM_LONG : MIS.TERRAIN_ZOOM;
+    const elev = sharedElevation();
+    const across = [];
+    for (let o = -MIS.TERRAIN_CORRIDOR_M; o <= MIS.TERRAIN_CORRIDOR_M + 1e-6; o += MIS.TERRAIN_ACROSS_M) across.push(o);
+    // every sample point; the tiles are asked for at once (they load in parallel)
+    const pts = legs.map((l, i) => {
+      const db = geo.distanceBearing(l.from.lat, l.from.lon, l.to.lat, l.to.lon);
+      const n = Math.max(1, Math.ceil(db.dist / MIS.TERRAIN_ALONG_M));
+      const out = [];
+      for (let k = 0; k <= n; k++) {
+        const d = (db.dist * k) / n;
+        if (i === 0 && d < MIS.TERRAIN_SKIP_DEP_M) continue;
+        const c = destPoint(l.from.lat, l.from.lon, db.brg, d);
+        for (const o of across) out.push(o ? destPoint(c.lat, c.lon, db.brg + 90, o) : c);
+      }
+      return out;
+    });
+    for (const list of pts) for (const q of list) elev.want(q.lat, q.lon, z);
+    this.terrain = { state: 'checking' };
+    this._terrainText();
+    let high = null;
+    let worst = null;
+    let missing = 0;
+    for (let i = 0; i < legs.length; i++) {
+      let legHigh = null;
+      for (const q of pts[i]) {
+        const hm = await elev.height(q.lat, q.lon, z);
+        if (token !== this.terrainToken) return; // the plan changed meanwhile
+        if (!isNum(hm)) {
+          missing++;
+          continue;
+        }
+        if (!legHigh || hm > legHigh.h) legHigh = { h: hm, lat: q.lat, lon: q.lon };
+      }
+      if (!legHigh) continue;
+      if (!high || legHigh.h > high.h) high = { ...legHigh, leg: legs[i] };
+      const short = legHigh.h + MIS.TERRAIN_CLEARANCE_M - legs[i].msl;
+      if (short > 0 && (!worst || short > worst.short)) worst = { ...legHigh, leg: legs[i], short };
+    }
+    const base = this._baseElev();
+    this.terrain = {
+      state: high ? 'done' : 'none', high, worst, missing, z,
+      safeAlt: high ? Math.ceil((high.h + MIS.TERRAIN_CLEARANCE_M - base) / MIS.TERRAIN_ROUND_M) * MIS.TERRAIN_ROUND_M : null,
+    };
+    this._terrainText();
+  }
+
+  /** "34.85N 119.40W (25 km from KSBP San Luis Obispo)": the nearest airport with an ICAO code. */
+  _place(lat, lon) {
+    const ll = `${Math.abs(lat).toFixed(2)}${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(2)}${lon >= 0 ? 'E' : 'W'}`;
+    const a = airports.nearest(lat, lon, 1, (x) => x.type !== 'heliport' && /^[A-Z]{4}$/.test(x.ident))[0];
+    return a && a.dist_m < MIS.TERRAIN_PLACE_M ? `${ll} (${Math.round(a.dist_m / 1000)} km from ${a.ident} ${a.municipality || a.name})` : ll;
+  }
+
+  _terrainText() {
+    const T = this.terrain;
+    this.ui.safe.hidden = true;
+    setClass(this.ui.terrain, 'hint mis-terrain');
+    if (!T) {
+      setText(this.ui.terrain, '');
+      return;
+    }
+    if (T.state === 'checking') {
+      setText(this.ui.terrain, 'Terrain: checking the route corridor ...');
+      return;
+    }
+    if (T.state === 'none') {
+      setText(this.ui.terrain, 'Terrain: no elevation data for the route (not checked)');
+      setClass(this.ui.terrain, 'hint mis-terrain c-amber');
+      return;
+    }
+    const hi = `highest terrain ${Math.round(T.high.h)} m MSL near ${this._place(T.high.lat, T.high.lon)}`;
+    if (T.worst) {
+      const w = T.worst;
+      setText(this.ui.terrain, `TERRAIN: ${hi}. Leg to ${w.leg.label} at ${Math.round(w.leg.msl)} m MSL is ` +
+        `${Math.round(w.short)} m too low for ${MIS.TERRAIN_CLEARANCE_M} m clearance (${MIS.TERRAIN_CORRIDOR_M / 1000} km either side): ` +
+        `cruise ${T.safeAlt} m or more.`);
+      setClass(this.ui.terrain, 'hint mis-terrain c-red');
+      this.ui.safe.hidden = false;
+      setText(this.ui.safe, `SAFE CRUISE ${T.safeAlt} m`);
+    } else {
+      const clear = Math.round(Math.min(...this._cruiseLegs().map((l) => l.msl)) - T.high.h);
+      setText(this.ui.terrain, `Terrain: ${hi}; the cruise is ${clear} m above it${T.missing ? ' (some tiles missing)' : ''}.`);
+      setClass(this.ui.terrain, 'hint mis-terrain c-green');
+    }
+  }
+
+  /** One click: the cruise at the highest terrain plus the clearance (above the departure). */
+  safeCruise() {
+    const T = this.terrain;
+    if (!T || !isNum(T.safeAlt)) return;
+    this.ui.alt.value = String(Math.min(MIS.ALT_MAX, Math.max(MIS.ALT_MIN, T.safeAlt)));
+    this._updatePlan();
   }
 
   /** Whether the simulator origin is at the departure (always, for a map point: it keeps the origin). */
@@ -562,8 +723,27 @@ export class MissionPanel {
       this.send('btn fms');
       return;
     }
+    // this page's lever (keyboard, the browser's gamepad); the simulator puts its own controller's
+    // lever in the detent on "route engage"
     this.input.coll = MIS.DETENT;
     setTimeout(() => this.send('route engage'), MIS.ENGAGE_DELAY_MS);
+  }
+
+  /** The input flying: the game controller (read by the simulator or by this page) or the keyboard. */
+  _inputKind() {
+    const pad = (this.store.status && this.store.status.pad) || {};
+    if ((this.input.nativeOwns && !this.input.kbdDriving) || this.input.source === 'gamepad') {
+      const xbox = pad.kind === 'XBOX' || /xbox|xinput|045e/i.test(this.input.padName || '');
+      return { kind: 'pad', tri: xbox ? 'Y' : '\u25B3 (Y)' };
+    }
+    return { kind: 'kbd', tri: 'C' };
+  }
+
+  /** Why the FMS did not engage (or dropped out), and the remedy for the input in use. */
+  _whyText(m) {
+    if (!m || m.engaged || !m.why || !WHY_REMEDY[m.why]) return '';
+    const k = this._inputKind();
+    return `FMS not engaged: ${m.why_text || m.why}. ${WHY_REMEDY[m.why][k.kind](k)}.`;
   }
 
   // ------------------------------------------------------------------ status
@@ -606,6 +786,9 @@ export class MissionPanel {
     setText(P.flags, fl.join(' ') || '---');
     setClass(P.flags, 'fv ' + (m.oei || m.unstable ? 'c-amber' : m.engaged ? 'c-green' : ''));
     setText(this.ui.reason, m.reason || '');
+    const why = this._whyText(m);
+    setText(this.ui.why, why);
+    setClass(this.ui.why, 'hint mis-why' + (why ? ' c-amber' : ''));
     setText(this.ui.engage, m.engaged ? 'DISENGAGE' : 'ENGAGE');
     setClass(this.ui.engage, 'btn' + (m.engaged ? ' on' : m.avail ? ' armed' : ''));
     this.ui.engage.disabled = !m.engaged && !m.avail;

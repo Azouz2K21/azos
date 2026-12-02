@@ -218,6 +218,7 @@ static const char *mime(const char *path)
     if (strcmp(dot, ".svg") == 0) return "image/svg+xml";
     if (strcmp(dot, ".png") == 0) return "image/png";
     if (strcmp(dot, ".ico") == 0) return "image/x-icon";
+    if (strcmp(dot, ".wav") == 0) return "audio/wav"; /* aural alerts (groundstation/aural) */
     if (strcmp(dot, ".txt") == 0 || strcmp(dot, ".md") == 0 || strcmp(dot, ".LICENSE") == 0) return "text/plain; charset=utf-8";
     return "application/octet-stream";
 }

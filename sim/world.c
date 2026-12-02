@@ -56,6 +56,21 @@ void world_ground_corr_step(world_t *w, double dt)
     t->corr_on = w->ground_ig || (t->corr != 0.0);
 }
 
+void world_ground_snap(world_t *w)
+{
+    double d;
+    if (!w->ground_snap || (double)(w->ms - w->start_ms) > WORLD_GROUND_SNAP_S * PHYS_MS_PER_S) {
+        w->ground_snap = false;
+        return;
+    }
+    d = w->ground_ig_corr - w->terrain.corr;
+    w->terrain.corr = w->ground_ig_corr;
+    w->terrain.corr_on = true;
+    w->heli.pos[AX_Z] -= d; /* z down: the aircraft keeps its height above the ground */
+    w->ck.sel_alt += d;
+    w->ground_snap = false;
+}
+
 double world_agl(const world_t *w)
 {
     return heli_height(&w->heli) - world_ground(w, w->heli.pos[AX_X], w->heli.pos[AX_Y]) - HELI_REST_HEIGHT;
@@ -518,6 +533,13 @@ bool world_start(world_t *w, const heli_start_t *s)
     bool ok;
     memset(&w->hin, 0, sizeof(w->hin));
     memset(&w->heli, 0, sizeof(w->heli));
+    w->start_serial++;
+    w->start_ms = w->ms;
+    w->ground_snap = true;
+    /* the image generator's ground of the last place is not this one's: the simulator's own until
+       the IG answers here (world_ground_snap) */
+    w->terrain.corr = 0.0;
+    w->terrain.corr_on = false;
     w->heli.pos[AX_Z] = -(air ? s->height : 0.0);
     w->heli.pos[AX_X] = s->n;
     w->heli.pos[AX_Y] = s->e;

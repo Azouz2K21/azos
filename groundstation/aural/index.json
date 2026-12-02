@@ -1,0 +1,351 @@
+{
+ "tones": {
+  "warning": "tone-warning",
+  "caution": "tone-caution"
+ },
+ "rate": 11025,
+ "clips": [
+  {
+   "clip": "eng-1-fail",
+   "text": "ENG 1 FAIL",
+   "level": "warning",
+   "words": "engine one fail"
+  },
+  {
+   "clip": "eng-2-fail",
+   "text": "ENG 2 FAIL",
+   "level": "warning",
+   "words": "engine two fail"
+  },
+  {
+   "clip": "rotor-low",
+   "text": "ROTOR LOW",
+   "level": "warning",
+   "words": "rotor low"
+  },
+  {
+   "clip": "rotor-high",
+   "text": "ROTOR HIGH",
+   "level": "warning",
+   "words": "rotor high"
+  },
+  {
+   "clip": "fcs-direct",
+   "text": "FCS DIRECT",
+   "level": "warning",
+   "words": "F C S direct"
+  },
+  {
+   "clip": "dual-eng-out",
+   "text": "DUAL ENG OUT",
+   "level": "warning",
+   "words": "dual engine out"
+  },
+  {
+   "clip": "fcs-degraded",
+   "text": "FCS DEGRADED",
+   "level": "caution",
+   "words": "F C S degraded"
+  },
+  {
+   "clip": "fcc-lane-a",
+   "text": "FCC LANE A",
+   "level": "caution",
+   "words": "F C C lane A"
+  },
+  {
+   "clip": "fcc-lane-b",
+   "text": "FCC LANE B",
+   "level": "caution",
+   "words": "F C C lane B"
+  },
+  {
+   "clip": "fcc-lane-c",
+   "text": "FCC LANE C",
+   "level": "caution",
+   "words": "F C C lane C"
+  },
+  {
+   "clip": "hyd-1-press",
+   "text": "HYD 1 PRESS",
+   "level": "caution",
+   "words": "hydraulic one pressure"
+  },
+  {
+   "clip": "hyd-2-press",
+   "text": "HYD 2 PRESS",
+   "level": "caution",
+   "words": "hydraulic two pressure"
+  },
+  {
+   "clip": "oei",
+   "text": "OEI",
+   "level": "caution",
+   "words": "O E I"
+  },
+  {
+   "clip": "eng-1-tot-high",
+   "text": "ENG 1 TOT HIGH",
+   "level": "caution",
+   "words": "engine one T O T high"
+  },
+  {
+   "clip": "eng-2-tot-high",
+   "text": "ENG 2 TOT HIGH",
+   "level": "caution",
+   "words": "engine two T O T high"
+  },
+  {
+   "clip": "eng-1-overtorque",
+   "text": "ENG 1 OVERTORQUE",
+   "level": "caution",
+   "words": "engine one overtorque"
+  },
+  {
+   "clip": "eng-2-overtorque",
+   "text": "ENG 2 OVERTORQUE",
+   "level": "caution",
+   "words": "engine two overtorque"
+  },
+  {
+   "clip": "actuator",
+   "text": "ACTUATOR",
+   "level": "caution",
+   "words": "actuator"
+  },
+  {
+   "clip": "ahrs-fail",
+   "text": "AHRS FAIL",
+   "level": "caution",
+   "words": "A H R S fail"
+  },
+  {
+   "clip": "imu-fail",
+   "text": "IMU FAIL",
+   "level": "caution",
+   "words": "I M U fail"
+  },
+  {
+   "clip": "eng-1-start-abort",
+   "text": "ENG 1 START ABORT",
+   "level": "caution",
+   "words": "engine one start abort"
+  },
+  {
+   "clip": "eng-2-start-abort",
+   "text": "ENG 2 START ABORT",
+   "level": "caution",
+   "words": "engine two start abort"
+  },
+  {
+   "clip": "fcc-power",
+   "text": "FCC POWER",
+   "level": "caution",
+   "words": "F C C power"
+  },
+  {
+   "clip": "eng-1-oil-press",
+   "text": "ENG 1 OIL PRESS",
+   "level": "warning",
+   "words": "engine one oil pressure"
+  },
+  {
+   "clip": "eng-2-oil-press",
+   "text": "ENG 2 OIL PRESS",
+   "level": "warning",
+   "words": "engine two oil pressure"
+  },
+  {
+   "clip": "mgb-oil-press",
+   "text": "MGB OIL PRESS",
+   "level": "warning",
+   "words": "main gearbox oil pressure"
+  },
+  {
+   "clip": "mgb-oil-temp",
+   "text": "MGB OIL TEMP",
+   "level": "warning",
+   "words": "main gearbox oil temperature"
+  },
+  {
+   "clip": "eng-1-overspeed",
+   "text": "ENG 1 OVERSPEED",
+   "level": "warning",
+   "words": "engine one overspeed"
+  },
+  {
+   "clip": "eng-2-overspeed",
+   "text": "ENG 2 OVERSPEED",
+   "level": "warning",
+   "words": "engine two overspeed"
+  },
+  {
+   "clip": "eng-1-oil-temp",
+   "text": "ENG 1 OIL TEMP",
+   "level": "caution",
+   "words": "engine one oil temperature"
+  },
+  {
+   "clip": "eng-2-oil-temp",
+   "text": "ENG 2 OIL TEMP",
+   "level": "caution",
+   "words": "engine two oil temperature"
+  },
+  {
+   "clip": "eng-1-chip",
+   "text": "ENG 1 CHIP",
+   "level": "caution",
+   "words": "engine one chip"
+  },
+  {
+   "clip": "eng-2-chip",
+   "text": "ENG 2 CHIP",
+   "level": "caution",
+   "words": "engine two chip"
+  },
+  {
+   "clip": "mgb-chip",
+   "text": "MGB CHIP",
+   "level": "caution",
+   "words": "main gearbox chip"
+  },
+  {
+   "clip": "tgb-chip",
+   "text": "TGB CHIP",
+   "level": "caution",
+   "words": "tail gearbox chip"
+  },
+  {
+   "clip": "tgb-oil-temp",
+   "text": "TGB OIL TEMP",
+   "level": "caution",
+   "words": "tail gearbox oil temperature"
+  },
+  {
+   "clip": "fuel-low",
+   "text": "FUEL LOW",
+   "level": "caution",
+   "words": "fuel low"
+  },
+  {
+   "clip": "fuel-1-press",
+   "text": "FUEL 1 PRESS",
+   "level": "caution",
+   "words": "fuel one pressure"
+  },
+  {
+   "clip": "fuel-2-press",
+   "text": "FUEL 2 PRESS",
+   "level": "caution",
+   "words": "fuel two pressure"
+  },
+  {
+   "clip": "fuel-1-filter",
+   "text": "FUEL 1 FILTER",
+   "level": "caution",
+   "words": "fuel one filter"
+  },
+  {
+   "clip": "fuel-2-filter",
+   "text": "FUEL 2 FILTER",
+   "level": "caution",
+   "words": "fuel two filter"
+  },
+  {
+   "clip": "fuel-1-pump",
+   "text": "FUEL 1 PUMP",
+   "level": "caution",
+   "words": "fuel one pump"
+  },
+  {
+   "clip": "fuel-2-pump",
+   "text": "FUEL 2 PUMP",
+   "level": "caution",
+   "words": "fuel two pump"
+  },
+  {
+   "clip": "xfer-pump",
+   "text": "XFER PUMP",
+   "level": "caution",
+   "words": "transfer pump"
+  },
+  {
+   "clip": "fuel-leak",
+   "text": "FUEL LEAK",
+   "level": "caution",
+   "words": "fuel leak"
+  },
+  {
+   "clip": "vibration",
+   "text": "VIBRATION",
+   "level": "caution",
+   "words": "vibration"
+  },
+  {
+   "clip": "act-fwd-fail",
+   "text": "ACT FWD FAIL",
+   "level": "warning",
+   "words": "actuator forward fail"
+  },
+  {
+   "clip": "act-left-fail",
+   "text": "ACT LEFT FAIL",
+   "level": "warning",
+   "words": "actuator left fail"
+  },
+  {
+   "clip": "act-right-fail",
+   "text": "ACT RIGHT FAIL",
+   "level": "warning",
+   "words": "actuator right fail"
+  },
+  {
+   "clip": "act-tail-fail",
+   "text": "ACT TAIL FAIL",
+   "level": "warning",
+   "words": "actuator tail fail"
+  },
+  {
+   "clip": "act-fwd-degraded",
+   "text": "ACT FWD DEGRADED",
+   "level": "caution",
+   "words": "actuator forward degraded"
+  },
+  {
+   "clip": "act-left-degraded",
+   "text": "ACT LEFT DEGRADED",
+   "level": "caution",
+   "words": "actuator left degraded"
+  },
+  {
+   "clip": "act-right-degraded",
+   "text": "ACT RIGHT DEGRADED",
+   "level": "caution",
+   "words": "actuator right degraded"
+  },
+  {
+   "clip": "act-tail-degraded",
+   "text": "ACT TAIL DEGRADED",
+   "level": "caution",
+   "words": "actuator tail degraded"
+  },
+  {
+   "clip": "fms-disagree",
+   "text": "FMS DISAGREE",
+   "level": "caution",
+   "words": "F M S disagree"
+  },
+  {
+   "clip": "obstacle",
+   "text": "OBSTACLE",
+   "level": "caution",
+   "words": "obstacle"
+  },
+  {
+   "clip": "fms-no-path",
+   "text": "FMS NO PATH",
+   "level": "caution",
+   "words": "F M S no path"
+  }
+ ]
+}

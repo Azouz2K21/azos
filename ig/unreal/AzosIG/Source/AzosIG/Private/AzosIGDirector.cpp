@@ -2,6 +2,7 @@
 #include "AzosIGDirector.h"
 
 #include "AzosAssets.h"
+#include "AzosAuralPlayer.h"
 #include "AzosCameraPawn.h"
 #include "AzosEnvironment.h"
 #include "AzosHelicopter.h"
@@ -19,8 +20,13 @@
 #include "CesiumSampleHeightResult.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/HitResult.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
+#include "GenericPlatform/GenericApplication.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
@@ -31,6 +37,8 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "UnrealClient.h"
+#include "UnrealEngine.h"
+#include "Widgets/SWindow.h"
 
 #include <CesiumAsync/ICacheDatabase.h>
 #include <limits>
@@ -115,6 +123,38 @@ namespace
 	constexpr int32 MaxDisplayPixels = 4096;
 	constexpr double ShotSwitchS = 1.0;           // next view this long after a picture is requested
 	constexpr double ShotMinEveryS = 2.0;
+	// Ground: HOT line traces from above the highest terrain to below the lowest
+	constexpr double TraceTopM = 9000.0;
+	constexpr double TraceBottomM = -500.0;
+	// After the ownship jumps this far between two requests (a start somewhere else) its terrain is
+	// first the coarse tiles: the answers wait until the view's tiles are loaded (at least
+	// HotHoldMinS, at most HotHoldMaxS), so that the host takes the detailed ground at once
+	constexpr double HotJumpM = 1000.0;
+	constexpr double HotHoldMinS = 1.0;
+	constexpr double HotHoldMaxS = 25.0;
+	constexpr double MetresPerDegree = 111195.0;  // of latitude, on the mean Earth sphere
+	// Cameras: a sphere this big stays clear of terrain and buildings, at least this high above them
+	constexpr double CameraRadiusM = 0.5;
+	constexpr double CameraClearM = 1.5;
+	constexpr double CameraProbeM = 300.0;        // the ground under a camera is looked for this far up and down
+	// The ownship is raised at most this much when the host's height would put its skids into the
+	// drawn ground (more is a real crash into terrain: drawn as it is)
+	constexpr double OwnRaiseMaxM = 5.0;
+	// The controller's look (View component Look)
+	constexpr float ChaseLookBackS = 1.2f;        // the chase view swings back behind this fast when released
+	constexpr float LookPitchMinDeg = -5.0f;
+	constexpr float LookPitchMaxDeg = 85.0f;
+	constexpr uint32 MenuMaxSteps = 8;            // presses taken from the host per frame and key
+	constexpr double QuitDelayS = 0.3;            // the host gets the quit request before the IG goes
+	constexpr float DefaultVolume = 0.8f;
+	const TCHAR* const MonitorOption = TEXT("AzosMonitor=");
+
+	uint32 WordFromFloat(float F)
+	{
+		uint32 W;
+		FMemory::Memcpy(&W, &F, sizeof(W));
+		return W;
+	}
 
 	FVector LookRotation(const FVector& From, const FVector& To, const FVector& Up, FRotator& Out)
 	{
@@ -162,6 +202,9 @@ void AAzosIGDirector::LoadSettings()
 		GConfig->GetBool(SettingsSection, TEXT("FrozenView"), bFrozenView, GGameIni);
 		GConfig->GetBool(SettingsSection, TEXT("GoogleKeyInUrl"), bKeyInUrl, GGameIni);
 		GConfig->GetBool(SettingsSection, TEXT("ProceduralAudio"), bAudio, GGameIni);
+		GConfig->GetFloat(SettingsSection, TEXT("Volume"), Volume, GGameIni);
+		GConfig->GetBool(SettingsSection, TEXT("BuildingCollision"), bBuildingCollision, GGameIni);
+		GConfig->GetInt(SettingsSection, TEXT("Monitor"), Monitor, GGameIni);
 		GConfig->GetBool(SettingsSection, TEXT("Displays"), DisplaySettings.bEnabled, GGameIni);
 		GConfig->GetString(SettingsSection, TEXT("DisplayUrl"), DisplaySettings.UrlPattern, GGameIni);
 		GConfig->GetInt(SettingsSection, TEXT("DisplayPort"), DisplaySettings.Port, GGameIni);
@@ -204,6 +247,10 @@ void AAzosIGDirector::LoadSettings()
 	{
 		bAudio = false;
 	}
+	FParse::Value(Line, TEXT("AzosVolume="), Volume);
+	Volume = FMath::IsFinite(Volume) ? FMath::Clamp(Volume, 0.0f, 1.0f) : DefaultVolume;
+	FParse::Value(Line, MonitorOption, Monitor);
+	Monitor = FMath::Max(Monitor, 0);
 	FParse::Bool(Line, TEXT("AzosDisplays="), DisplaySettings.bEnabled);
 	FParse::Value(Line, TEXT("AzosDisplayUrl="), DisplaySettings.UrlPattern, false);
 	FParse::Value(Line, TEXT("AzosDisplayPort="), DisplaySettings.Port);
@@ -521,6 +568,7 @@ void AAzosIGDirector::SetupWorld(EWorldKind Kind, const FString& Secret)
 	if (Ownship != nullptr)
 	{
 		Ownship->SetSoundEnabled(bAudio);
+		Ownship->SetVolume(Volume);
 		CreateDisplays();
 	}
 	ApplyOrigin();
@@ -621,7 +669,9 @@ void AAzosIGDirector::CreateCesiumWorld(const FString& Token)
 	OnCesiumRasterOverlayLoadFailure.AddUObject(this, &AAzosIGDirector::OnImageryLoadFailure);
 	// The token goes only to these run-time actors (never saved): no Cesium ion server asset or
 	// project setting holds it.
-	auto Spawn = [&](int64 Asset) -> ACesium3DTileset*
+	// Physics meshes: the terrain answers the HOT line traces and stops the cameras; the buildings
+	// stop the cameras only (BuildingCollision), they are no ground contact for the simulator.
+	auto Spawn = [&](int64 Asset, bool bPhysics) -> ACesium3DTileset*
 	{
 		ACesium3DTileset* T = GetWorld()->SpawnActor<ACesium3DTileset>();
 		if (T != nullptr)
@@ -637,12 +687,16 @@ void AAzosIGDirector::CreateCesiumWorld(const FString& Token)
 			{
 				T->SetMaximumScreenSpaceError(ScreenSpaceError);
 			}
-			T->SetCreatePhysicsMeshes(false);
-			T->ShowCreditsOnScreen = true; // Cesium ion, Bing / Microsoft, OpenStreetMap contributors
+			T->SetCreatePhysicsMeshes(bPhysics);
+			// Cesium's credit line, one line, the smallest form the providers allow
+			// (docs/icd/cigi-ig.md, Attribution): the Cesium ion logo (always), "(c) OpenStreetMap
+			// contributors" of the buildings on screen; Cesium World Terrain's sources behind the
+			// "Data attribution" link, as Cesium ion marks them (collapsible)
+			T->ShowCreditsOnScreen = Asset == IonOsmBuildingsAsset;
 		}
 		return T;
 	};
-	Tileset = Spawn(IonWorldTerrainAsset);
+	Tileset = Spawn(IonWorldTerrainAsset, true);
 	if (Tileset == nullptr)
 	{
 		UE_LOG(LogAzosIG, Error, TEXT("Cannot spawn the Cesium World Terrain tileset: flat ground"));
@@ -658,7 +712,7 @@ void AAzosIGDirector::CreateCesiumWorld(const FString& Token)
 		// sharper ground near the camera: finer imagery levels and larger textures per tile
 		Imagery->SetMaximumScreenSpaceError(ImageryScreenSpaceError);
 		Imagery->SetMaximumTextureSize(ImageryTextureSize);
-		// Bing's credit must be on screen; the property is protected (set in the editor or Blueprints)
+		// Bing Maps' terms want its logo and the imagery copyrights on screen; the property is protected
 		if (FBoolProperty* Credits = FindFProperty<FBoolProperty>(UCesiumRasterOverlay::StaticClass(), TEXT("ShowCreditsOnScreen")))
 		{
 			Credits->SetPropertyValue_InContainer(Imagery, true);
@@ -666,7 +720,7 @@ void AAzosIGDirector::CreateCesiumWorld(const FString& Token)
 		Tileset->AddInstanceComponent(Imagery);
 		Imagery->RegisterComponent(); // active: it adds itself to the tileset
 	}
-	Buildings = Spawn(IonOsmBuildingsAsset);
+	Buildings = Spawn(IonOsmBuildingsAsset, bBuildingCollision);
 	SetTilesFrozen(bFrozenView && PendingShot.IsEmpty());
 }
 
@@ -788,11 +842,7 @@ FString AAzosIGDirector::DescribeLimit() const
 
 FString AAzosIGDirector::GetWorldLine() const
 {
-	if (WorldKind == EWorldKind::Cesium && Tileset != nullptr)
-	{
-		return FString::Printf(TEXT("Cesium ion: Cesium World Terrain | imagery %s | Cesium OSM Buildings, (c) OpenStreetMap contributors"),
-			bImageryFallback ? TEXT("Sentinel-2 cloudless (EOX)") : TEXT("Bing Maps Aerial, (c) Microsoft"));
-	}
+	// The Cesium world: Cesium's own credit line is the attribution (nothing else on screen)
 	if (!bHaveKey)
 	{
 		return FString();
@@ -945,15 +995,48 @@ void AAzosIGDirector::OnImageryLoadFailure(const FCesiumRasterOverlayLoadFailure
 	}
 }
 
-void AAzosIGDirector::ServiceHot(const TArray<AzosCigi::FHotReq>& Requests)
+bool AAzosIGDirector::TraceGround(double Lat, double Lon, double& OutEllipsoidM) const
 {
-	for (const AzosCigi::FHotReq& R : Requests)
+	if (Tileset == nullptr || Georeference == nullptr || WorldKind != EWorldKind::Cesium)
 	{
+		return false;
+	}
+	const FVector Top = Georeference->TransformLongitudeLatitudeHeightPositionToUnreal(FVector(Lon, Lat, TraceTopM));
+	const FVector Bottom = Georeference->TransformLongitudeLatitudeHeightPositionToUnreal(FVector(Lon, Lat, TraceBottomM));
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(AzosHot), false);
+	Query.AddIgnoredActor(this);
+	if (Ownship != nullptr)
+	{
+		Query.AddIgnoredActor(Ownship);
+	}
+	if (Buildings != nullptr)
+	{
+		Query.AddIgnoredActor(Buildings); // the ground, not the roofs
+	}
+	FHitResult Hit;
+	if (!GetWorld()->LineTraceSingleByChannel(Hit, Top, Bottom, ECC_Visibility, Query))
+	{
+		return false;
+	}
+	OutEllipsoidM = Georeference->TransformUnrealPositionToLongitudeLatitudeHeight(Hit.ImpactPoint).Z;
+	return true;
+}
+
+void AAzosIGDirector::ServiceHot(const TArray<FAzosHotAsk>& Requests)
+{
+	for (const FAzosHotAsk& Ask : Requests)
+	{
+		const AzosCigi::FHotReq& R = Ask.Req;
 		FHotSlot& Slot = HotSlots.FindOrAdd(R.Id);
 		Slot.Lat = R.Lat;
 		Slot.Lon = R.Lon;
 		Slot.Alt = R.Alt;
 		Slot.Type = R.Type;
+		Slot.HostFrame = Ask.HostFrame;
+		if (Slot.bInFlight)
+		{
+			Slot.LsnSince |= static_cast<uint16>(1u << (Ask.HostFrame & 0x0Fu));
+		}
 		if (R.Coord != 0)
 		{
 			Slot.bReady = true; // entity-relative requests are outside the subset
@@ -968,9 +1051,57 @@ void AAzosIGDirector::ServiceHot(const TArray<AzosCigi::FHotReq>& Requests)
 			Slot.bReady = true;
 			continue;
 		}
+		if (R.Id == HotOwnship)
+		{
+			const double Now = FPlatformTime::Seconds();
+			const double DN = (R.Lat - OwnAskLat) * MetresPerDegree;
+			const double DE = (R.Lon - OwnAskLon) * MetresPerDegree * FMath::Cos(FMath::DegreesToRadians(R.Lat));
+			if (bHaveOwnAsk && FMath::Sqrt(DN * DN + DE * DE) > HotJumpM)
+			{
+				bHotHold = true; // a jump: the tiles there are coarse for a while
+				HotHoldSince = Now;
+				Slot.bTracedSince = Slot.bInFlight; // a sampling still running is for the old place
+				UE_LOG(LogAzosIG, Display, TEXT("Ground: the ownship jumped %.1f km; terrain answers wait for the tiles there"),
+					FMath::Sqrt(DN * DN + DE * DE) / 1000.0);
+			}
+			bHaveOwnAsk = true;
+			OwnAskLat = R.Lat;
+			OwnAskLon = R.Lon;
+			if (bHotHold)
+			{
+				const double Held = Now - HotHoldSince;
+				if (Held < HotHoldMinS || (TilesLoadedPct() < 100.0f && Held < HotHoldMaxS))
+				{
+					Slot.bReady = false;
+					continue;
+				}
+				bHotHold = false;
+				UE_LOG(LogAzosIG, Display, TEXT("Ground: terrain answers again after %.1f s (tiles %.0f %% loaded)"), Held, TilesLoadedPct());
+			}
+		}
+		// the terrain drawn, at once (answers the request of this frame) ...
+		double H = 0.0;
+		if (TraceGround(R.Lat, R.Lon, H))
+		{
+			Slot.HeightEllipsoidM = H;
+			Slot.bValid = true;
+			Slot.bReady = true;
+			Slot.bTracedSince = Slot.bInFlight;
+			++HotTraced;
+			if (R.Id == HotOwnship)
+			{
+				bOwnGroundValid = true;
+				OwnGroundEllipsoidM = H;
+			}
+			continue;
+		}
+		// ... or, where it has no physics mesh yet, the most detailed tiles (later)
 		if (!Slot.bInFlight)
 		{
 			Slot.bInFlight = true;
+			Slot.bTracedSince = false;
+			Slot.AsyncHostFrame = Ask.HostFrame;
+			Slot.LsnSince = 0;
 			TArray<FVector> Points;
 			Points.Add(FVector(R.Lon, R.Lat, 0.0));
 			Tileset->SampleHeightMostDetailed(Points, FCesiumSampleHeightMostDetailedCallback::CreateUObject(this, &AAzosIGDirector::OnHotSampled, R.Id));
@@ -986,6 +1117,16 @@ void AAzosIGDirector::OnHotSampled(ACesium3DTileset* /*Tiles*/, const TArray<FCe
 		return;
 	}
 	Slot->bInFlight = false;
+	if (Slot->bTracedSince)
+	{
+		return; // a trace has answered a later request meanwhile
+	}
+	if ((Slot->LsnSince & (1u << (Slot->AsyncHostFrame & 0x0Fu))) != 0u)
+	{
+		return; // the host has asked again under the same 4-bit frame number: the answer would name the wrong request
+	}
+	++HotSampled;
+	Slot->HostFrame = Slot->AsyncHostFrame;
 	Slot->bReady = true;
 	Slot->bValid = Results.Num() == 1 && Results[0].SampleSuccess;
 	Slot->HeightEllipsoidM = Slot->bValid ? Results[0].LongitudeLatitudeHeight.Z : 0.0;
@@ -999,6 +1140,10 @@ void AAzosIGDirector::OnHotSampled(ACesium3DTileset* /*Tiles*/, const TArray<FCe
 void AAzosIGDirector::CollectHotResponses(TArray<AzosCigi::FHotResp>& Out)
 {
 	const double N = Geoid();
+	if (Tileset != nullptr && !Host.bGeoidKnown && !bDatumKnown)
+	{
+		return; // heights above mean sea level need the datum: the answers wait for its fit
+	}
 	for (TPair<uint16, FHotSlot>& It : HotSlots)
 	{
 		FHotSlot& S = It.Value;
@@ -1010,6 +1155,7 @@ void AAzosIGDirector::CollectHotResponses(TArray<AzosCigi::FHotResp>& Out)
 		R.Id = It.Key;
 		R.Valid = S.bValid;
 		R.Type = static_cast<uint8>(S.Type == 0 ? 0 : 1); // HAT or HOT
+		R.HostFrameLsn = static_cast<uint8>(S.HostFrame & 0x0Fu);
 		const double Terrain = S.HeightEllipsoidM - N;
 		R.Height = S.Type == 0 ? S.Alt - Terrain : Terrain;
 		Out.Add(R);
@@ -1060,7 +1206,7 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 
 	UpdateWorldFailures();
 	UpdateTileBudget(Now);
-	TArray<AzosCigi::FHotReq> Requests;
+	TArray<FAzosHotAsk> Requests;
 	Link.Poll(Host, Requests);
 	ApplyOrigin();
 	UpdateDatum(Now);
@@ -1077,6 +1223,7 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 		{
 			Ownship->SetWetness(Environment->GetRain());
 		}
+		GuardOwnship();
 	}
 	if (FlatGround->IsVisible() && Georeference != nullptr && Ownship != nullptr)
 	{
@@ -1088,6 +1235,8 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 	HandleInput(DeltaSeconds);
 	UpdateScreenshots(Now);
 	UpdateCamera(DeltaSeconds);
+	UpdateAural(Now);
+	UpdateMonitor();
 	if (Displays != nullptr && Ownship != nullptr)
 	{
 		const bool bHostUp = Link.HasHost() && Now - Link.GetLastMessageTime() < DisplayHostTimeoutS;
@@ -1106,12 +1255,21 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 		}
 	}
 
-	// One IG frame: Start of Frame and the HOT answers that are ready
+	// One IG frame: Start of Frame, the IG state and the HOT answers that are ready
 	if (Link.HasHost())
 	{
 		TArray<AzosCigi::FHotResp> Responses;
 		CollectHotResponses(Responses);
-		Link.SendFrame(IgFrame++, Responses);
+		Link.SendFrame(IgFrame++, Responses, IgState());
+	}
+	if (QuitAt > 0.0 && Now >= QuitAt)
+	{
+		QuitAt = -1.0;
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+		{
+			UE_LOG(LogAzosIG, Display, TEXT("Quit from the menu"));
+			PC->ConsoleCommand(TEXT("quit"));
+		}
 	}
 }
 
@@ -1123,37 +1281,47 @@ void AAzosIGDirector::HandleInput(float Dt)
 	{
 		return;
 	}
-	PC->GetInputMouseDelta(MouseX, MouseY);
-	Wheel = PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
-	const FKey ViewKeys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five };
-	for (int32 I = 0; I < static_cast<int32>(UE_ARRAY_COUNT(ViewKeys)); ++I)
+	HandleMenu(PC); // Esc, the controller's menu presses, and the menu's keys and mouse
+	const bool bKeys = !Menu.IsOpen();
+	if (bKeys)
 	{
-		if (PC->WasInputKeyJustPressed(ViewKeys[I]))
+		PC->GetInputMouseDelta(MouseX, MouseY);
+		Wheel = PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
+		const FKey ViewKeys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five };
+		for (int32 I = 0; I < static_cast<int32>(UE_ARRAY_COUNT(ViewKeys)); ++I)
 		{
-			View = static_cast<EView>(I);
-			bLocalView = true;
-			bFreeInit = false;
+			if (PC->WasInputKeyJustPressed(ViewKeys[I]))
+			{
+				View = static_cast<EView>(I);
+				bLocalView = true;
+				bFreeInit = false;
+			}
 		}
-	}
-	if (PC->WasInputKeyJustPressed(EKeys::Zero))
-	{
-		bLocalView = false;
-		View = Host.View;
+		if (PC->WasInputKeyJustPressed(EKeys::Zero))
+		{
+			bLocalView = false;
+			View = Host.View;
+		}
+		if (PC->WasInputKeyJustPressed(EKeys::C))
+		{
+			HeadYaw = HeadPitch = 0.0f;
+			CockpitZoom = 1.0f;
+			SetGlance(false, TEXT("C key"));
+		}
+		// M: acknowledge MASTER WARNING and MASTER CAUTION (as the ground station's M key)
+		if (PC->WasInputKeyJustPressed(EKeys::M))
+		{
+			Request(ERequest::Acknowledge);
+		}
 	}
 	if (PC->WasInputKeyJustPressed(EKeys::H))
 	{
 		bHud = !bHud;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::C))
-	{
-		HeadYaw = HeadPitch = 0.0f;
-		CockpitZoom = 1.0f;
-		SetGlance(false, TEXT("C key"));
-	}
 	// P: glance at the panel and back (cockpit view); a press held the host's hold time or longer
 	// that started the glance ends it on release (as the ground station's P key)
 	const double KeyNow = FPlatformTime::Seconds();
-	if (PC->WasInputKeyJustPressed(EKeys::P) && View == EView::Cockpit && Host.bHaveGlance)
+	if (bKeys && PC->WasInputKeyJustPressed(EKeys::P) && View == EView::Cockpit && Host.bHaveGlance)
 	{
 		GlanceKeyAt = KeyNow;
 		SetGlance(!bGlance, TEXT("P key"));
@@ -1185,19 +1353,15 @@ void AAzosIGDirector::HandleInput(float Dt)
 		}
 		SeenGlanceCount = static_cast<int64>(Host.GlanceCount);
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::M) && Ownship != nullptr)
-	{
-		bAudio = !bAudio;
-		Ownship->SetSoundEnabled(bAudio);
-	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape))
-	{
-		PC->ConsoleCommand(TEXT("quit"));
-	}
-	// The host's view command wins until a key chooses another view
+	// The host's view command (the controller's camera button, the ground station) wins until a key
+	// chooses another view
 	if (Host.ViewModeSerial != SeenViewSerial)
 	{
 		SeenViewSerial = Host.ViewModeSerial;
+		if (View != Host.View)
+		{
+			UE_LOG(LogAzosIG, Display, TEXT("View: %s (simulator)"), ViewName(Host.View));
+		}
 		View = Host.View;
 		bLocalView = false;
 		bFreeInit = false;
@@ -1219,14 +1383,357 @@ void AAzosIGDirector::HandleInput(float Dt)
 		FreeRotation.Pitch = FMath::Clamp(FreeRotation.Pitch + MouseY * MouseLookDegPerCount, -89.0, 89.0);
 		FreeRotation.Roll = 0.0;
 		FreeSpeedMps = FMath::Clamp(FreeSpeedMps * FMath::Pow(1.25, Wheel), 1.0, 2000.0);
-		const double Speed = FreeSpeedMps * (PC->IsInputKeyDown(EKeys::LeftShift) ? FreeFastFactor : 1.0) * CmPerM * Dt;
+		const double Speed = FreeSpeedMps * (bKeys && PC->IsInputKeyDown(EKeys::LeftShift) ? FreeFastFactor : 1.0) * CmPerM * Dt;
 		const FRotationMatrix M(FreeRotation);
 		FVector Move = FVector::ZeroVector;
-		Move += M.GetUnitAxis(EAxis::X) * ((PC->IsInputKeyDown(EKeys::W) ? 1.0 : 0.0) - (PC->IsInputKeyDown(EKeys::S) ? 1.0 : 0.0));
-		Move += M.GetUnitAxis(EAxis::Y) * ((PC->IsInputKeyDown(EKeys::D) ? 1.0 : 0.0) - (PC->IsInputKeyDown(EKeys::A) ? 1.0 : 0.0));
-		Move += FVector::UpVector * ((PC->IsInputKeyDown(EKeys::E) ? 1.0 : 0.0) - (PC->IsInputKeyDown(EKeys::Q) ? 1.0 : 0.0));
+		if (bKeys)
+		{
+			Move += M.GetUnitAxis(EAxis::X) * ((PC->IsInputKeyDown(EKeys::W) ? 1.0 : 0.0) - (PC->IsInputKeyDown(EKeys::S) ? 1.0 : 0.0));
+			Move += M.GetUnitAxis(EAxis::Y) * ((PC->IsInputKeyDown(EKeys::D) ? 1.0 : 0.0) - (PC->IsInputKeyDown(EKeys::A) ? 1.0 : 0.0));
+			Move += FVector::UpVector * ((PC->IsInputKeyDown(EKeys::E) ? 1.0 : 0.0) - (PC->IsInputKeyDown(EKeys::Q) ? 1.0 : 0.0));
+		}
 		FreeLocation += Move * Speed;
 	}
+}
+
+FAzosMenuModel AAzosIGDirector::MenuModel() const
+{
+	FAzosMenuModel M;
+	M.View = View;
+	M.bSound = bAudio;
+	M.Volume = Volume;
+	M.bStatusText = bHud;
+	M.bHostLive = Link.HasHost() && FPlatformTime::Seconds() - Link.GetLastMessageTime() < HostSilentS;
+	return M;
+}
+
+void AAzosIGDirector::SetMenuOpen(bool bOpen)
+{
+	if (bOpen)
+	{
+		Menu.Open();
+	}
+	else
+	{
+		Menu.Close();
+	}
+	UE_LOG(LogAzosIG, Display, TEXT("Menu %s"), bOpen ? TEXT("open: the simulation pauses") : TEXT("closed"));
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+	{
+		// the mouse points and clicks in the menu; it looks around again when it closes
+		PC->bShowMouseCursor = bOpen;
+		if (bOpen)
+		{
+			FInputModeGameAndUI Mode;
+			Mode.SetHideCursorDuringCapture(false);
+			PC->SetInputMode(Mode);
+		}
+		else
+		{
+			PC->SetInputMode(FInputModeGameOnly());
+		}
+	}
+}
+
+void AAzosIGDirector::SetSound(bool bOn, float NewVolume)
+{
+	bAudio = bOn;
+	Volume = FMath::Clamp(NewVolume, 0.0f, 1.0f);
+	if (Ownship != nullptr)
+	{
+		Ownship->SetSoundEnabled(bAudio);
+		Ownship->SetVolume(Volume);
+	}
+	if (!bAudio && Aural != nullptr)
+	{
+		Aural->Stop();
+	}
+}
+
+void AAzosIGDirector::Request(ERequest What)
+{
+	++RequestSerial;
+	RequestCode = What;
+	UE_LOG(LogAzosIG, Display, TEXT("Request %d to the simulator (%s)"), static_cast<int32>(What), Link.HasHost() ? TEXT("sent") : TEXT("no simulator"));
+}
+
+AzosCigi::FEvent AAzosIGDirector::IgState() const
+{
+	AzosCigi::FEvent E {};
+	E.Id = EventState;
+	E.Data[0] = (Menu.IsOpen() ? StateMenuOpen : 0u) | (bAudio ? StateSoundOn : 0u) | StateMenuAvailable |
+		(static_cast<uint32>(View) << StateViewShift);
+	E.Data[1] = WordFromFloat(Volume);
+	E.Data[2] = static_cast<uint32>(RequestSerial) | (static_cast<uint32>(RequestCode) << 16);
+	return E;
+}
+
+void AAzosIGDirector::ApplyMenuAction(EAzosMenuAction Action, const FAzosMenuModel& M)
+{
+	switch (Action)
+	{
+	case EAzosMenuAction::Closed:
+		SetMenuOpen(false);
+		break;
+	case EAzosMenuAction::ViewChanged:
+		View = M.View;
+		bLocalView = true;
+		bFreeInit = false;
+		break;
+	case EAzosMenuAction::SoundChanged:
+		SetSound(M.bSound, M.Volume);
+		break;
+	case EAzosMenuAction::StatusChanged:
+		bHud = M.bStatusText;
+		break;
+	case EAzosMenuAction::OpenTelemetry:
+		Request(ERequest::OpenTelemetry);
+		break;
+	case EAzosMenuAction::OpenGroundStation:
+		Request(ERequest::OpenGroundStation);
+		break;
+	case EAzosMenuAction::Quit:
+		// the simulator stays paused (it hears the request in the next frames); then the IG goes
+		Request(ERequest::Quit);
+		QuitAt = FPlatformTime::Seconds() + QuitDelayS;
+		break;
+	default:
+		break;
+	}
+}
+
+void AAzosIGDirector::HandleMenu(APlayerController* PC)
+{
+	// The controller through the simulator: counters of presses; their first values, and those of a
+	// new simulator, are not presses
+	const FString HostText = Link.GetHostText();
+	if (!Host.bHaveMenuInput || HostText != MenuHost)
+	{
+		bMenuSeen = false;
+		MenuHost = HostText;
+	}
+	uint32 Presses[MenuKeys] = {};
+	if (Host.bHaveMenuInput)
+	{
+		for (int32 K = 0; K < MenuKeys; ++K)
+		{
+			const uint32 Mask = K >= MenuLeft ? 0xFFFFu : 0xFFFFFFFFu;
+			Presses[K] = bMenuSeen ? FMath::Min((Host.MenuCount[K] - SeenMenu[K]) & Mask, MenuMaxSteps) : 0u;
+			SeenMenu[K] = Host.MenuCount[K];
+		}
+		bMenuSeen = true;
+	}
+	FAzosMenuModel M = MenuModel();
+	auto Do = [&](EAzosMenuAction A)
+	{
+		if (A != EAzosMenuAction::None)
+		{
+			ApplyMenuAction(A, M);
+			M = MenuModel();
+		}
+	};
+	// Esc or OPTIONS: open; in the menu, back (closes it at the top)
+	const uint32 Toggles = Presses[MenuToggle] + (PC->WasInputKeyJustPressed(EKeys::Escape) ? 1u : 0u);
+	for (uint32 I = 0; I < Toggles; ++I)
+	{
+		if (!Menu.IsOpen())
+		{
+			SetMenuOpen(true);
+		}
+		else
+		{
+			Do(Menu.Back());
+		}
+	}
+	if (!Menu.IsOpen())
+	{
+		return;
+	}
+	const uint32 Ups = Presses[MenuUp] + (PC->WasInputKeyJustPressed(EKeys::Up) ? 1u : 0u);
+	const uint32 Downs = Presses[MenuDown] + (PC->WasInputKeyJustPressed(EKeys::Down) ? 1u : 0u);
+	const uint32 Lefts = Presses[MenuLeft] + (PC->WasInputKeyJustPressed(EKeys::Left) ? 1u : 0u);
+	const uint32 Rights = Presses[MenuRight] + (PC->WasInputKeyJustPressed(EKeys::Right) ? 1u : 0u);
+	const uint32 Selects = Presses[MenuSelect] + (PC->WasInputKeyJustPressed(EKeys::Enter) ? 1u : 0u) +
+		(PC->WasInputKeyJustPressed(EKeys::SpaceBar) ? 1u : 0u);
+	const uint32 Backs = Presses[MenuBack] + (PC->WasInputKeyJustPressed(EKeys::BackSpace) ? 1u : 0u);
+	for (uint32 I = 0; I < Ups; ++I)
+	{
+		Menu.Up();
+	}
+	for (uint32 I = 0; I < Downs; ++I)
+	{
+		Menu.Down();
+	}
+	for (uint32 I = 0; I < Lefts && Menu.IsOpen(); ++I)
+	{
+		Do(Menu.Left(M));
+	}
+	for (uint32 I = 0; I < Rights && Menu.IsOpen(); ++I)
+	{
+		Do(Menu.Right(M));
+	}
+	for (uint32 I = 0; I < Selects && Menu.IsOpen(); ++I)
+	{
+		Do(Menu.Select(M));
+	}
+	for (uint32 I = 0; I < Backs && Menu.IsOpen(); ++I)
+	{
+		Do(Menu.Back());
+	}
+	float X = 0.0f;
+	float Y = 0.0f;
+	if (Menu.IsOpen() && PC->GetMousePosition(X, Y))
+	{
+		Do(Menu.Mouse(FVector2D(X, Y), PC->WasInputKeyJustPressed(EKeys::LeftMouseButton), M));
+	}
+}
+
+void AAzosIGDirector::DrawMenu(UCanvas* Canvas)
+{
+	Menu.Draw(Canvas, MenuModel());
+}
+
+void AAzosIGDirector::UpdateAural(double Now)
+{
+	if (Aural == nullptr)
+	{
+		Aural = NewObject<UAzosAuralPlayer>(this);
+	}
+	const bool bHostUp = Link.HasHost() && Now - Link.GetLastMessageTime() < HostSilentS;
+	if (Host.bHaveAural)
+	{
+		// a new alert, if the simulator gave it to this player (else the ground station says it)
+		if (bAuralSeen && Host.AuralSerial != SeenAuralSerial && Host.bAuralIgPlays && bAudio && Volume > 0.0f)
+		{
+			UE_LOG(LogAzosIG, Display, TEXT("Aural alert: %s %s"), Host.AuralKind == EAural::Warning ? TEXT("warning") : TEXT("caution"), *Host.AuralText);
+			Aural->Play(Host.AuralKind, Host.AuralText);
+		}
+		SeenAuralSerial = Host.AuralSerial;
+		bAuralSeen = true;
+	}
+	if (!bHostUp)
+	{
+		bAuralSeen = false;
+		Host.bHaveAural = false;
+	}
+	const int32 Port = DisplaySettings.Port > 0 ? DisplaySettings.Port : Host.HttpPort;
+	Aural->Tick(GetWorld(), Now, bHostUp ? Link.GetHostIp() : FString(), bHostUp && bAudio ? Port : 0, Volume);
+}
+
+void AAzosIGDirector::UpdateMonitor()
+{
+	if (Monitor <= 0 || MonitorStep > 2 || GEngine == nullptr || GEngine->GameViewport == nullptr || !FSlateApplication::IsInitialized())
+	{
+		return;
+	}
+	const TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow();
+	if (!Window.IsValid())
+	{
+		return;
+	}
+	FDisplayMetrics Metrics;
+	FSlateApplication::Get().GetCachedDisplayMetrics(Metrics);
+	// 1 the primary, then the others from left to right (then top to bottom)
+	TArray<FMonitorInfo> List = Metrics.MonitorInfo;
+	List.Sort([](const FMonitorInfo& A, const FMonitorInfo& B)
+	{
+		if (A.bIsPrimary != B.bIsPrimary)
+		{
+			return A.bIsPrimary;
+		}
+		return A.DisplayRect.Left != B.DisplayRect.Left ? A.DisplayRect.Left < B.DisplayRect.Left : A.DisplayRect.Top < B.DisplayRect.Top;
+	});
+	if (MonitorStep == 0)
+	{
+		for (int32 I = 0; I < List.Num(); ++I)
+		{
+			const FPlatformRect& R = List[I].DisplayRect;
+			UE_LOG(LogAzosIG, Display, TEXT("Monitor %d: %d x %d at %d, %d%s"), I + 1, R.Right - R.Left, R.Bottom - R.Top, R.Left, R.Top,
+				List[I].bIsPrimary ? TEXT(" (primary)") : TEXT(""));
+		}
+		if (Monitor > List.Num())
+		{
+			UE_LOG(LogAzosIG, Warning, TEXT("-AzosMonitor=%d: there are %d monitors; the window stays where it is"), Monitor, List.Num());
+			MonitorStep = 3;
+			return;
+		}
+	}
+	const FPlatformRect& R = List[Monitor - 1].DisplayRect;
+	if (MonitorStep == 0)
+	{
+		// windowed on that monitor first: borderless full screen takes the monitor the window is on
+		Window->SetWindowMode(EWindowMode::Windowed);
+		Window->MoveWindowTo(FVector2D(R.Left + (R.Right - R.Left) / 4, R.Top + (R.Bottom - R.Top) / 4));
+		MonitorStep = 1;
+	}
+	else if (MonitorStep == 1)
+	{
+		FSystemResolution::RequestResolutionChange(R.Right - R.Left, R.Bottom - R.Top, EWindowMode::WindowedFullscreen);
+		MonitorStep = 2;
+	}
+	else
+	{
+		const FVector2D At = Window->GetPositionInScreen();
+		UE_LOG(LogAzosIG, Display, TEXT("Monitor %d: borderless full screen, %d x %d (window at %.0f, %.0f)"), Monitor, R.Right - R.Left, R.Bottom - R.Top, At.X, At.Y);
+		MonitorStep = 3;
+	}
+}
+
+void AAzosIGDirector::GuardOwnship()
+{
+	OwnRaiseM = 0.0;
+	if (Ownship == nullptr || Georeference == nullptr || Ownship->IsHidden() || Tileset == nullptr)
+	{
+		return;
+	}
+	const FVector P = Ownship->GetLonLatMsl();
+	double Ground = 0.0;
+	if (!TraceGround(P.Y, P.X, Ground))
+	{
+		return;
+	}
+	// the skids' lowest point: the host's position is the model's origin (docs/icd/cigi-ig.md)
+	const double Skids = P.Z + Geoid() + SkidHeightM;
+	const double Into = Ground - Skids;
+	if (Into > 0.0 && Into <= OwnRaiseMaxM)
+	{
+		const FVector At = Ownship->GetActorLocation();
+		const FVector Up = Georeference->ComputeEastSouthUpToUnrealTransformation(At).TransformVector(FVector(0, 0, 1)).GetSafeNormal();
+		Ownship->SetActorLocation(At + Up * Into * CmPerM);
+		OwnRaiseM = Into;
+	}
+}
+
+FVector AAzosIGDirector::GuardCamera(const FVector* Pivot, const FVector& Want, const FVector& Up) const
+{
+	if (Tileset == nullptr || WorldKind != EWorldKind::Cesium)
+	{
+		return Want;
+	}
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(AzosCamera), false);
+	Query.AddIgnoredActor(this);
+	if (Ownship != nullptr)
+	{
+		Query.AddIgnoredActor(Ownship);
+	}
+	FVector At = Want;
+	FHitResult Hit;
+	if (Pivot != nullptr &&
+		GetWorld()->SweepSingleByChannel(Hit, *Pivot, Want, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(CameraRadiusM * CmPerM), Query))
+	{
+		At = Hit.Location; // the sphere's centre where it touched
+	}
+	const FVector Top = At + Up * CameraProbeM * CmPerM;
+	const FVector Bottom = At - Up * CameraProbeM * CmPerM;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Top, Bottom, ECC_Visibility, Query))
+	{
+		const double Height = FVector::DotProduct(At - Hit.ImpactPoint, Up) / CmPerM;
+		if (Height < CameraClearM)
+		{
+			At += Up * (CameraClearM - Height) * CmPerM;
+		}
+	}
+	return At;
 }
 
 float AAzosIGDirector::TilesLoadedPct() const
@@ -1356,6 +1863,11 @@ void AAzosIGDirector::UpdateCamera(float Dt)
 	FVector Location = LastCameraLocation;
 	FRotator Rotation = LastCameraRotation;
 	float Fov = DefaultFovDeg;
+	// the controller's look (R1 held + right stick, through the host), degrees this frame
+	const float LookRate = Host.bLook ? Host.LookRateDegS * Dt : 0.0f;
+	const float LookYawStep = Host.LookX * LookRate;
+	const float LookPitchStep = Host.LookY * LookRate;
+	const FVector Pivot = OwnAt + Up * CmPerM;
 	switch (View)
 	{
 	case EView::Cockpit:
@@ -1379,8 +1891,16 @@ void AAzosIGDirector::UpdateCamera(float Dt)
 			}
 			GlanceK = 0.0f;
 		}
-		HeadYaw = FMath::Clamp(HeadYaw + MouseX * MouseLookDegPerCount, -160.0f, 160.0f);
-		HeadPitch = FMath::Clamp(HeadPitch + MouseY * MouseLookDegPerCount, -80.0f, 60.0f);
+		if (LookRate != 0.0f && (LookYawStep != 0.0f || LookPitchStep != 0.0f))
+		{
+			if (bGlance)
+			{
+				SetGlance(false, TEXT("controller look"));
+			}
+			GlanceK = 0.0f;
+		}
+		HeadYaw = FMath::Clamp(HeadYaw + MouseX * MouseLookDegPerCount + LookYawStep, -160.0f, 160.0f);
+		HeadPitch = FMath::Clamp(HeadPitch + MouseY * MouseLookDegPerCount + LookPitchStep, -80.0f, 60.0f);
 		CockpitZoom = FMath::Clamp(CockpitZoom * FMath::Pow(0.9f, Wheel), 0.2f, 1.5f);
 		// the glance eases (smoothstep over the host's time) from the head look to the panel look
 		GlanceK = Host.bHaveGlance ? FMath::Clamp(GlanceK + (bGlance ? Dt : -Dt) / FMath::Max(Host.GlanceTimeS, SmallestGlanceTimeS), 0.0f, 1.0f) : 0.0f;
@@ -1405,16 +1925,33 @@ void AAzosIGDirector::UpdateCamera(float Dt)
 		}
 		ChaseHeading += WrapDeg180(Heading - ChaseHeading) * (1.0 - FMath::Exp(-Dt / ChaseLagS));
 		ChaseDistanceM = FMath::Clamp(ChaseDistanceM * FMath::Pow(0.9, Wheel), 8.0, 200.0);
-		Location = OwnAt + (-Horizontal(ChaseHeading) + Up * ChaseHeightRatio) * ChaseDistanceM * CmPerM;
+		// the controller's look turns the camera around the aircraft; released, it swings back behind
+		if (Host.bLook)
+		{
+			ChaseLookYaw = static_cast<float>(WrapDeg180(ChaseLookYaw + LookYawStep));
+			ChaseLookPitch += LookPitchStep;
+		}
+		else
+		{
+			const float Back = FMath::Exp(-Dt / ChaseLookBackS);
+			ChaseLookYaw *= Back;
+			ChaseLookPitch *= Back;
+		}
+		const double Rest = FMath::RadiansToDegrees(FMath::Atan(ChaseHeightRatio));
+		ChaseLookPitch = static_cast<float>(FMath::Clamp(Rest + ChaseLookPitch, LookPitchMinDeg, LookPitchMaxDeg) - Rest);
+		const double E = FMath::DegreesToRadians(Rest + ChaseLookPitch);
+		const double Reach = ChaseDistanceM * FMath::Sqrt(1.0 + ChaseHeightRatio * ChaseHeightRatio) * CmPerM;
+		Location = OwnAt + (Horizontal(ChaseHeading + 180.0 + ChaseLookYaw) * FMath::Cos(E) + Up * FMath::Sin(E)) * Reach;
+		Location = GuardCamera(&Pivot, Location, Up);
 		LookRotation(Location, OwnAt + Up * CmPerM, Up, Rotation);
 		break;
 	}
 	case EView::Orbit:
 	{
-		if (FMath::Abs(MouseX) + FMath::Abs(MouseY) > 0.0f)
+		if (FMath::Abs(MouseX) + FMath::Abs(MouseY) > 0.0f || (Host.bLook && LookRate != 0.0f))
 		{
-			OrbitYaw += MouseX * OrbitDegPerCount;
-			OrbitPitch = FMath::Clamp(OrbitPitch - MouseY * OrbitDegPerCount, -5.0, 85.0);
+			OrbitYaw += MouseX * OrbitDegPerCount + LookYawStep;
+			OrbitPitch = FMath::Clamp(OrbitPitch - MouseY * OrbitDegPerCount + LookPitchStep, static_cast<double>(LookPitchMinDeg), static_cast<double>(LookPitchMaxDeg));
 			OrbitIdle = 0.0;
 		}
 		else
@@ -1428,7 +1965,7 @@ void AAzosIGDirector::UpdateCamera(float Dt)
 		OrbitDistanceM = FMath::Clamp(OrbitDistanceM * FMath::Pow(0.9, Wheel), 8.0, 500.0);
 		const double P = FMath::DegreesToRadians(OrbitPitch);
 		const FVector Dir = Horizontal(Heading + OrbitYaw) * FMath::Cos(P) + Up * FMath::Sin(P);
-		Location = OwnAt + Dir * OrbitDistanceM * CmPerM;
+		Location = GuardCamera(&Pivot, OwnAt + Dir * OrbitDistanceM * CmPerM, Up);
 		LookRotation(Location, OwnAt, Up, Rotation);
 		break;
 	}
@@ -1442,6 +1979,7 @@ void AAzosIGDirector::UpdateCamera(float Dt)
 		{
 			Location = OwnAt + (Horizontal(225.0) * 250.0 + Up * 25.0) * CmPerM;
 		}
+		Location = GuardCamera(nullptr, Location, Up);
 		LookRotation(Location, OwnAt, Up, Rotation);
 		const double DistM = FMath::Max((OwnAt - Location).Size() / CmPerM, 1.0);
 		TowerZoom = FMath::Clamp(TowerZoom * FMath::Pow(0.9, Wheel), 0.1, 10.0);
@@ -1450,6 +1988,7 @@ void AAzosIGDirector::UpdateCamera(float Dt)
 	}
 	case EView::Free:
 	default:
+		FreeLocation = GuardCamera(nullptr, FreeLocation, Up);
 		Location = FreeLocation;
 		Rotation = FreeRotation;
 		break;
@@ -1521,5 +2060,6 @@ void AAzosIGDirector::GetStatusLines(TArray<FString>& Out) const
 	{
 		Out.Add(Environment->Describe());
 	}
-	Out.Add(TEXT("1 cockpit  2 chase  3 orbit  4 tower  5 free  0 host's view | mouse look | wheel zoom | WASD QE fly (Shift fast) | P glance at the panel | C centre | M sound | H hide | Esc quit"));
+	Out.Add(FString::Printf(TEXT("ground: HOT %lld traced, %lld from the tiles | ownship drawn %.2f m up"), HotTraced, HotSampled, OwnRaiseM));
+	Out.Add(TEXT("1 cockpit  2 chase  3 orbit  4 tower  5 free  0 host's view | mouse look | wheel zoom | WASD QE fly (Shift fast) | P glance at the panel | C centre | M acknowledge | H hide | Esc menu"));
 }

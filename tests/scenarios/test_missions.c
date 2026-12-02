@@ -453,7 +453,7 @@ static void s_engage_reasons(void)
     for (i = 0; i < (int)HAL_LANES; i++) UT_EQ(why(i), FMS_WHY_ROUTE);
     (void)sim_mission_json(&W, json, sizeof(json));
     UT_ASSERT(strstr(json, "\"why\":\"route\"") != NULL);
-    UT_ASSERT(strstr(json, "\"why_text\":\"route no route uploaded\"") != NULL);
+    UT_ASSERT(strstr(json, "\"why_text\":\"no route uploaded\"") != NULL);
     UT_ASSERT(sim_command(&W, "route load 0,4000,300,50,flyby 3000,9000,300,50,flyby 3000,14000,0,30,land"));
     run(2.0);
     UT_ASSERT(sim_command(&W, "in 0 0 0.62 0")); /* lever above the detent */

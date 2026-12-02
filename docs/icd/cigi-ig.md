@@ -41,9 +41,11 @@ the ownship between host frames from Rate Control. Slow packets are spread over 
 | View Definition, View Control, Component Control (view glance) | `f % 60 == 3` (1 Hz), and at once after `ig view`, `ig fov`, a glance press or connect |
 | HAT/HOT Request (ownship, then open point queries) | `f % 6 == 4` (10 Hz) |
 | Component Control (system web server) | `f % 60 == 5` (1 Hz) |
+| Component Control (menu input, aural alert and its text) | `f % 6 == 1` (10 Hz), and at once on a controller press or a new alert |
+| Component Control (view look) | every frame while the controller looks round, once more at rest |
 
 The IG answers every host message with one message that starts with Start of Frame and
-carries the HAT/HOT responses that are ready. The host counts the link as connected while a
+carries the IG state (Event Notification) and the HAT/HOT responses that are ready. The host counts the link as connected while a
 Start of Frame arrived within the last 1.0 s.
 
 ## Coordinate conventions
@@ -154,11 +156,15 @@ first (the bit pattern split in two).
 | 0 Entity | 0 | 3 Landing light | 0/1 | - |
 | 0 Entity | 0 | 4 Searchlight | 0/1 | - |
 | 0 Entity | 0 | 5, 6 Engine 1, 2 | 0 stopped, 1 running | 1: N1 %, 2: turbine outlet temperature degC, 3: torque % (floats) |
-| 0 Entity | 0 | 7 Main rotor | 1 when turning (Nr > 5 %) | 1: Nr %, 2: thrust N, 3: power W, 4: induced velocity m/s, 5: coning deg (floats) |
+| 0 Entity | 0 | 7 Main rotor | 1 when turning (Nr > 5 %) | 1: Nr %, 2: thrust N, 3: power W, 4: induced velocity m/s, 5: coning deg, 6: engine rating W (`HELI_P_MCP`, 432 kW: the IG's scale of the power for the blade slap) (floats) |
 | 13 System | 0 | 1 Geodetic origin | 1 when the geoid separation is given (`ig geoid`) | 1-2: latitude deg (double), 3-4: longitude deg (double), 5: elevation m MSL (float), 6: geoid separation m (float) |
 | 13 System | 0 | 2 Simulation state | 0 running, 1 paused, 2 crashed | 1: simulation speed (float) |
 | 13 System | 0 | 3 Web server (1 Hz, `f % 60 == 5`) | 1 | 1: the simulator's HTTP port (unsigned integer, its `--port`) |
-| 1 View | 0 | 1 View mode | 0 cockpit, 1 chase, 2 orbit, 3 tower, 4 free | 1-2: tower eye latitude (double), 3-4: longitude (double), 5: tower eye height m MSL (float) |
+| 13 System | 0 | 4 Aural alert | 0 none, 1 warning, 2 caution | 1: alert serial (a new one is a new alert to play), 2: CAS message number, 3: 1 while a warning is unacknowledged, 4: 1 when the IG is the player (unsigned integers) |
+| 13 System | 0 | 5 Menu input | 1 | presses of the controller, counted since the start (unsigned integers): 1 menu (OPTIONS [Menu], and `ig menu`), 2 up, 3 down, 4 select (cross [A]), 5 back (circle [B]), 6: left (low 16 bits) and right (high 16 bits) |
+| 13 System | 0 | 6 Aural text | 1 | the alert's CAS text, 4 ASCII characters a word, the first in the high byte, ending at a zero (at most 24) |
+| 1 View | 0 | 1 View mode | 0 cockpit, 1 chase, 2 orbit, 3 tower, 4 free | 1-2: tower eye latitude (double), 3-4: longitude (double), 5: tower eye height m MSL (float), 6: view serial (unsigned integer: each view command of the host, the same view again included, has a new one) |
+| 1 View | 0 | 3 Look | 1 while the controller looks round (R1 held + right stick) | 1: x right, 2: y up (-1..1), 3: rate deg/s at full deflection (floats) |
 | 1 View | 0 | 2 Glance (with View Definition, 1 Hz, and at once on a press) | 1 | 1: glance presses (unsigned integer), 2: glance yaw deg right of the nose, 3: pitch deg, 4: horizontal FOV deg, 5: ease time s, 6: key hold time s (floats) |
 
 The web server component tells the IG where the cockpit display pages are
@@ -219,6 +225,25 @@ toggles; held 0.35 s or longer, the glance ends on release). `tools/check_rules.
 compares all of these (`IG_EYE_*`, `IG_VIEW_*`, `IG_FOV_DEFAULT_DEG`, `IG_GLANCE_*` in
 `sim/ig_params.h`) with `groundstation/js/visual_config.js`.
 
+The IG takes a View mode with a new serial as a command (the controller's camera button, `ig view`,
+the ground station); the user's own choice in the IG (keys 1-5, its menu) holds until the next
+one. The IG reports the view it shows in its state (Event Notification); a view chosen in the IG
+becomes the host's (`status.ig.view`) once the host's last command is shown (`IG_VIEW_ACK_MSGS`).
+
+Menu input: the IG keeps the last counters it saw and acts on the differences (the first ones it
+sees, and those of a new host, are not presses). While its menu is closed only the menu counter
+matters (it opens the menu); the simulator sends the other presses only while the IG says its menu
+is open, and then the controller does not fly (`sim/pad_map.c`).
+
+Aural alert: the simulator's sequencer (`sim/aural.c`) decides what is said and when: a warning
+at once and then every 5 s while unacknowledged, a caution once (again only after it was
+acknowledged or went away and came back), an advisory never, 2.5 s between alerts, nothing while
+paused. Each sounding has a new serial. Word 4 says who plays it: the IG when it is connected,
+has sent its state and has its sound on; else the ground station (`groundstation/js/aural.js`,
+`status.aural.player`), so each alert is heard once. The IG plays the attention tone (warning)
+or the chime (caution), then the voice, from the ground station's clips
+(`http://<host>:<port>/aural/<clip>.wav`, `tools/gen_aural.py`).
+
 ### HAT/HOT Request (24, 32 bytes), 10 Hz
 
 | HAT/HOT ID | Request | Coordinates |
@@ -237,14 +262,50 @@ compares all of these (`IG_EYE_*`, `IG_VIEW_*`, `IG_FOV_DEFAULT_DEG`, `IG_GLANCE
 | IG Status, IG Mode, Database Number | reported in the event log on the first Start of Frame |
 | Timestamp | not used |
 
+### Event Notification (116, 16 bytes), in every IG message: the IG state
+
+Event ID 1. Three data words (unsigned integers unless noted):
+
+| Word | Content |
+|---|---|
+| 1 | bit 0 menu open, bit 1 sound on, bit 2 the IG has a menu, bits 8-11 the view it shows (0 cockpit .. 4 free) |
+| 2 | sound volume 0..1 (float) |
+| 3 | request: serial (low 16 bits; a new serial is a new request) and code (bits 16-23): 1 open the telemetry window, 2 open the ground station, 3 open the mission page, 4 open the launcher (`ui open telemetry\|groundstation\|mission\|launcher`), 5 acknowledge MASTER WARNING and MASTER CAUTION (`btn mw_ack`, `btn mc_ack`), 6 the IG quits from its menu |
+
+The first state the host sees is a baseline (its request is not acted on). While the menu is open
+the host pauses the simulation (`sim pause`) and resumes it when the menu closes, unless it was
+paused already or resumed by hand meanwhile; after a quit request it stays paused. With the menu
+available, the controller's OPTIONS opens and closes it instead of pausing.
+
 ### HAT/HOT Response (102, 16 bytes) or Extended Response (103, 40 bytes)
 
 Valid = 1 and Height = terrain height of the request point, m above mean sea level (for an
 Extended Response the HOT field is used). Valid = 0: the IG has no terrain there (reported once
-as an event). The answer for ID 0 is used for 2 s.
+as an event). Host Frame Number LSN = the 4 low bits of the host frame that carried the request
+answered. The answer for ID 0 is used for 2 s.
 
-The host only reports the IG's terrain (status `hot`, `hot` command, the automatic landing
-light); it never changes the simulator's ground contact.
+## Ground contact on the IG's terrain
+
+What is seen is what is hit. The Unreal IG answers HOT with a line trace against the terrain it
+draws (Cesium World Terrain with its physics meshes; the OSM buildings and the ownship are left
+out); where a tile has no physics mesh yet, with the most detailed tile height (later, with its
+request's frame). The host keeps the point of each ownship request (16, by the frame's 4 low bits)
+and, with an answer for the frame that asked, takes
+
+    correction = IG terrain (m MSL) - (origin elevation + the simulator's own terrain at that point)
+
+as long as the IG's origin is the simulator's geo origin. The simulator's ground (`terrain_sample`)
+is its own terrain plus the correction, slewed at 0.5 m/s on the skids and 60 m/s in the air
+(`WORLD_GROUND_CORR_*`), so contact, crash detection, the radar altimeter and the FMS all use the
+drawn ground, also beyond the simulator's 40 km terrain grid and where it has none. Without an IG
+(or `ig ground off`, or answers out of -500..9000 m) the correction slews back to 0: the
+simulator alone stays deterministic. Status: `ig.ground` (`source`, `corr`, `target`, `answers`).
+
+The IG also never draws the ownship into the ground (the skids up to 5 m above the trace while
+the correction settles) and keeps its cameras clear: chase and orbit sweep a 0.5 m sphere from
+the aircraft to the camera, and every camera stays 1.5 m above the terrain or a building under it.
+The OSM buildings are no ground contact (the simulator does not know them): they only stop the
+cameras (`BuildingCollision`).
 
 ## Datum
 
@@ -260,9 +321,11 @@ with the same offset.
 ```
 ig connect <host:port> [local port]   open the link (also --ig HOST:PORT at start-up)
 ig off | ig status
-ig view cockpit|chase|orbit|tower|free
+ig view cockpit|chase|orbit|tower|free|next
 ig fov <deg>
 ig glance            the IG's cockpit view: glance at the panel, or back
+ig menu              open or close the IG's menu (the controller's OPTIONS does it)
+ig ground on|off     ground contact on the IG's terrain (default on) or the simulator's own
 ig light nav|strobe|landing|search on|off|auto
 ig search <pan deg> <tilt deg>
 ig origin <lat> <lon> <elev m MSL>     override, until the geo origin changes again
@@ -280,8 +343,22 @@ The status message to the ground station carries an `ig` object:
       "ig_frame":1234,"host_frame":1240,"latency_ms":2.1,"tx":1240,"rx":1234,"errors":0,
       "view":"chase","fov":96,
       "hot":{"valid":true,"msl":12.99,"local":15.99,"agl":14.15,"age":0.05},
-      "origin":{"lat":52.3105000,"lon":4.7683000,"elev":-3.00}}
+      "origin":{"lat":52.3105000,"lon":4.7683000,"elev":-3.00},
+      "ground":{"source":"ig","corr":-18.40,"target":-18.40,"answers":312},
+      "menu":{"avail":true,"open":false},"sound":true,"volume":0.80,"ig_view":"chase"}
 ```
+
+and the aural alert as `aural` at the top level:
+`{"seq":7,"kind":"warning","text":"ENG 1 FAIL","clip":"eng-1-fail","warning":true,"player":"ig"}`.
+
+## Attribution
+
+The Cesium world's providers are credited in the smallest form their terms allow: Cesium for
+Unreal's own credit line at the bottom of the picture, with the Cesium ion logo (required for
+Cesium ion content), the credits the tiles mark for the screen (Bing Maps, Microsoft) and a "Data
+attribution" link that lists the rest (OpenStreetMap contributors for the OSM buildings, Cesium
+World Terrain's sources). Nothing else is drawn in the cockpit view by default: the status text
+comes with H or the menu, the Google world's tile counter only with that world.
 
 ## Failure reports
 

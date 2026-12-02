@@ -505,6 +505,18 @@
 #define WORLD_GROUND_CORR_RATE_WOW_MPS 0.5
 
 /**
+ * After a start, the image generator's first ground answer within this time is taken at once, the
+ * aircraft moving with the ground, s.
+ *
+ * A start (a reset, START AT, start air) places the aircraft on the simulator's own terrain; the
+ * drawn ground there can be hundreds of metres away, which the slow slew on the skids would take
+ * minutes to follow. The Unreal IG holds its answers after a jump until the detailed tiles there
+ * are loaded (up to 25 s). Later answers are slewed: a jump in flight would upset the altitude
+ * sensors. Valid range 1.0 .. 120.0 s. Source: design. Status: assumed.
+ */
+#define WORLD_GROUND_SNAP_S 30.0
+
+/**
  * Slew of the image generator's ground correction in the air, m/s.
  *
  * A ridge under the aircraft is there within one HOT period (0.1 s): 6 m per answer at the fastest;

@@ -10,6 +10,13 @@
 class FSocket;
 class FInternetAddr;
 
+/** A HAT/HOT request and the host frame it came in: its answer names that frame (HostFrameLsn). */
+struct FAzosHotAsk
+{
+	AzosCigi::FHotReq Req {};
+	uint32 HostFrame = 0;
+};
+
 class FAzosCigiLink
 {
 public:
@@ -23,10 +30,11 @@ public:
 	 * Read every waiting datagram. Decoded packets update State; HAT/HOT requests are appended to
 	 * HotRequests. Returns the number of host messages accepted.
 	 */
-	int32 Poll(FAzosHostState& State, TArray<AzosCigi::FHotReq>& HotRequests);
+	int32 Poll(FAzosHostState& State, TArray<FAzosHotAsk>& HotRequests);
 
-	/** Send one IG message (Start of Frame and the given HOT responses) to the host, if known. */
-	void SendFrame(uint32 IgFrame, const TArray<AzosCigi::FHotResp>& Responses);
+	/** Send one IG message to the host, if known: Start of Frame, the given HOT responses (each with
+	 *  the LSN of its request's host frame) and the IG state (Event Notification). */
+	void SendFrame(uint32 IgFrame, const TArray<AzosCigi::FHotResp>& Responses, const AzosCigi::FEvent& State);
 
 	bool IsOpen() const { return Socket != nullptr; }
 	int32 GetPort() const { return BoundPort; }
@@ -57,8 +65,8 @@ private:
 	/** Log a failure: the first of each kind and then every ReportEvery-th. */
 	void Report(EFail Kind, const FString& Text);
 	void Handle(const uint8* Data, int32 Length, const FInternetAddr& From, FAzosHostState& State,
-		TArray<AzosCigi::FHotReq>& HotRequests);
-	void Apply(const AzosCigi::FPacket& P, FAzosHostState& State, TArray<AzosCigi::FHotReq>& HotRequests, double Now);
+		TArray<FAzosHotAsk>& HotRequests);
+	void Apply(const AzosCigi::FPacket& P, FAzosHostState& State, TArray<FAzosHotAsk>& HotRequests, double Now);
 
 	FSocket* Socket = nullptr;
 	TSharedPtr<FInternetAddr> HostAddr;

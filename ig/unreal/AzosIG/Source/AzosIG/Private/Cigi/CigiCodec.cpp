@@ -50,6 +50,7 @@ namespace AzosCigi
 		case IdSof: return SizeSof;
 		case IdHotResp: return SizeHotResp;
 		case IdHotXResp: return SizeHotXResp;
+		case IdEvent: return SizeEvent;
 		default: return 0;
 		}
 	}
@@ -406,6 +407,16 @@ namespace AzosCigi
 			H.NormalEl = F32(P + 32);
 			break;
 		}
+		case IdEvent:
+		{
+			FEvent& E = Out.Event;
+			E.Id = U16(P + 2);
+			for (size_t I = 0; I < EventWords; ++I)
+			{
+				E.Data[I] = U32(P + 4 + 4 * I);
+			}
+			break;
+		}
 		default:
 			break;
 		}
@@ -498,6 +509,22 @@ namespace AzosCigi
 		F32(P.NormalAz);
 		F32(P.NormalEl);
 		U32(0); // reserved
+		return EStatus::Ok;
+	}
+
+	EStatus FWriter::PutEvent(const FEvent& P)
+	{
+		if (!Room(SizeEvent))
+		{
+			return EStatus::Overflow;
+		}
+		U8(IdEvent);
+		U8(SizeEvent);
+		U16(P.Id);
+		for (size_t I = 0; I < EventWords; ++I)
+		{
+			U32(P.Data[I]);
+		}
 		return EStatus::Ok;
 	}
 }

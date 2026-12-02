@@ -1,5 +1,5 @@
 // Image generator (the Unreal Engine IG over CIGI 3.3, docs/icd/cigi-ig.md): a badge in the top
-// bar and a card with the link, the IG's terrain answer and the view buttons. Reads the "ig"
+// bar and a card with the link, the IG's terrain answer, the ground contact and the view buttons. Reads the "ig"
 // object of the status message; sends "ig view <name>".
 
 import { h, fmt, isNum, setText, setClass } from './util.js';
@@ -34,6 +34,7 @@ export function igCard(store, send) {
   field('lat', 'ROUND TRIP');
   field('hot', 'IG TERRAIN');
   field('agl', 'HEIGHT ABOVE IT');
+  field('ground', 'GROUND CONTACT');
   field('err', 'ERRORS');
   field('origin', 'ORIGIN');
 
@@ -47,7 +48,7 @@ export function igCard(store, send) {
     h('h3', null, 'Image generator (Unreal Engine, CIGI 3.3)'),
     kv,
     h('div', { class: 'row' }, h('label', null, 'VIEW'), views),
-    h('p', { class: 'hint' }, 'Start the IG with ig\\unreal\\run_ig.bat, then "ig connect 127.0.0.1:47100" (or start the simulator with --ig). The IG\'s terrain is shown only: it never changes the simulator\'s ground contact.'));
+    h('p', { class: 'hint' }, 'Start the IG with ig\\unreal\\run_ig.bat, then "ig connect 127.0.0.1:47100" (or start the simulator with --ig). The simulator\'s ground follows the terrain the IG draws: what you see is what you hit ("ig ground off": the simulator\'s own terrain). Controller R1: next view; OPTIONS (or Esc in the IG): the IG\'s menu.'));
 
   store.on('status', (s) => {
     const ig = s && s.ig;
@@ -55,7 +56,7 @@ export function igCard(store, send) {
       setClass(top.dot, 'dot');
       setText(top.text, 'OFF');
       setText(f.link, ig ? 'off' : 'not reported by this simulator');
-      for (const k of ['addr', 'fps', 'lat', 'hot', 'agl', 'err', 'origin']) setText(f[k], '---');
+      for (const k of ['addr', 'fps', 'lat', 'hot', 'agl', 'ground', 'err', 'origin']) setText(f[k], '---');
       for (const id in viewBtns) viewBtns[id].classList.remove('on');
       return;
     }
@@ -70,6 +71,8 @@ export function igCard(store, send) {
     const fresh = hot.valid && isNum(hot.age) && hot.age < HOT_STALE_S;
     setText(f.hot, fresh ? `${fmt(hot.msl, 2)} m MSL` : hot.valid === false ? 'no terrain there' : '---');
     setText(f.agl, fresh && isNum(hot.agl) ? `${fmt(hot.agl, 1)} m` : '---');
+    const g = ig.ground || {};
+    setText(f.ground, g.source === 'ig' ? `IG terrain (${fmt(g.corr, 1)} m from the simulator's)` : g.source ? "the simulator's terrain" : '---');
     setText(f.err, isNum(ig.errors) ? String(ig.errors) : '---');
     const o = ig.origin;
     setText(f.origin, o && isNum(o.lat) ? `${fmt(o.lat, 5)} ${fmt(o.lon, 5)}, ${fmt(o.elev, 1)} m` : '---');

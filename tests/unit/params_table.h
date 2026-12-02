@@ -2496,6 +2496,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_AURAL_TEXT_MAX", (double)(IG_AURAL_TEXT_MAX), 25.0, 1.0, 25.0, 0 },
     { "IG_CMD_QUEUE", (double)(IG_CMD_QUEUE), 8.0, 1.0, 64.0, 0 },
     { "IG_HOT_ASKS", (double)(IG_HOT_ASKS), 16.0, 16.0, 16.0, 0 },
+    { "IG_VIEW_ACK_MSGS", (double)(IG_VIEW_ACK_MSGS), 30.0, 1.0, 600.0, 0 },
     { "IG_LOOK_RATE_DEG_S", (double)(IG_LOOK_RATE_DEG_S), 90.0, 10.0, 360.0, 2 },
     { "IG_GROUND_MSL_MIN_M", (double)(IG_GROUND_MSL_MIN_M), -500.0, -1000.0, 0.0, 2 },
     { "IG_GROUND_MSL_MAX_M", (double)(IG_GROUND_MSL_MAX_M), 9000.0, 1000.0, 10000.0, 2 },
@@ -3232,10 +3233,11 @@ static const prm_row_t k_param_rows[] = {
     { "WORLD_HO_GNSS_VN", (double)(WORLD_HO_GNSS_VN), 90.0, 10.0, 1000.0, 1 },
     { "WORLD_HO_NR", (double)(WORLD_HO_NR), 130.0, 105.0, 200.0, 1 },
     { "WORLD_GROUND_CORR_RATE_WOW_MPS", (double)(WORLD_GROUND_CORR_RATE_WOW_MPS), 0.5, 0.05, 5.0, 2 },
+    { "WORLD_GROUND_SNAP_S", (double)(WORLD_GROUND_SNAP_S), 30.0, 1.0, 120.0, 2 },
     { "WORLD_GROUND_CORR_RATE_AIR_MPS", (double)(WORLD_GROUND_CORR_RATE_AIR_MPS), 60.0, 1.0, 1000.0, 2 },
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3164u
+#define PRM_ROWS 3166u
 
 #endif /* PARAMS_TABLE_H */
