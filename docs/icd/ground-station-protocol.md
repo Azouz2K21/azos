@@ -271,15 +271,16 @@ The order of `signals` is the order of the values in every `frame` message. A si
   every en-route leg has a minimum (the grids hold its corridor of `corridor_km` either side);
   `safe`: covered and no leg below its minimum; `worst`: the leg farthest below (from 0, -1:
   none) and by how much (`short`, m); `msa_max`: the highest minimum (m above mean sea level);
-  `climb_grad`: the climb gradient planned on the first leg, `grad_min` the gradient of the
-  flight computers' climb-out line; `mass` (kg) and `oat` (deg C at the field): what the
+  `climb_grad`: the climb gradient planned on the first leg (the FMS's climb rate over its climb
+  speed `climb_spd`, m/s), `grad_min` the gradient of the flight computers' climb-out line; `mass` (kg) and `oat` (deg C at the field): what the
   performance was computed at; `perf_ok`: every condition trims with `margin_min` per cent of
-  power in hand, else `spd_ok` is the fastest ground speed at which the cruise and the climb do
-  (m/s, 0: none). `climb` and `descent` (or `null`: not covered): the least margin of the
+  power in hand; when a cruise does not, `spd_ok` is the fastest ground speed at which it does
+  (m/s, 0: none, or not needed). `climb` and `descent` (or `null`: not covered): the least margin of the
   climb-out and of the approach path over the terrain (`margin`, m, negative: terrain in the
   way), where (`at_km` from the departure or the landing point), the terrain and the path there
   (m above mean sea level) and the length checked. A performance condition (`hover_dep`,
-  `hover_dest`, `climb_top`, a leg's `cruise`; `null` when not computed): `trim` (the model holds
+  `hover_dest`, `climb_low` and `climb_top`: the climb at the climb speed leaving the departure
+  and arriving at the highest level, a leg's `cruise`; `null` when not computed): `trim` (the model holds
   it), altitude, true airspeed, vertical speed, torque of each engine (%), power required and
   available (kW, both engines), `margin` (% of the power available) and fuel flow (kg/h, both
   engines). A leg: length, course in the simulator's frame, speed, the altitude it is flown at
@@ -576,7 +577,7 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `sw eng1 <OFF\|IDLE\|FLY>` | Engine 1 control switch (same for `eng2`) |
 | `sw maint <ON\|OFF>` | Ground maintenance switch |
 | `sw law <AUTO\|DIRECT>` | Pilot selection of direct law |
-| `sw lane <A\|B\|C> <ON\|OFF>` | Lane power |
+| `sw lane <A\|B\|C> <ON\|OFF>` | Lane power switch. It acts behind the lane's hold-up reservoir: OFF stops the lane at once, without the orderly shutdown of a lost bus (`fault elec ...`) |
 | `sel hdg <deg>` / `sel alt <m>` / `sel spd <m/s>` | Autopilot references |
 | `sel wp <north_m> <east_m>` | Navigation waypoint |
 | `route clear` | Empty the route being entered (the draft) |
@@ -599,6 +600,14 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow\|spool\|bypass1\|bypass2>` | Actuator fault. `jam`: the ram seizes where it is; `slow`: ram rate limited to 0.15 of full stroke per second; `spool`: the primary valve slide jams (main-rotor servos only; the secondary slide takes over); `bypass1`, `bypass2`: that half's bypass valve sticks open (main-rotor servos only). `none` removes them all |
 | `fault mce <fwd\|left\|right\|tail> <A\|B\|C> <failure\|none> [value]` | Failure of one Motor Control Electronics channel (lane A, B or C drives channel A, B or C). `failure`: `coil_open` (coil or winding set open), `coil_short` (short across the coil terminals), `stuck_on` (power stage stuck on at full supply), `halt` (MCE processor stops), `bus` (MCE loses its actuator bus), `lvdt` (one secondary winding of the channel's ram LVDT opens), `isense` (bias on the control current sensor; `value` in A, default 0.5 A on the main-rotor servos and 5 A on the tail), `overtemp` (cooling lost; `value` is the heating rate in K/s, default 20). `none` removes the channel's failures; a halted MCE then restarts. A channel that has failed stays failed until `btn fcc_reset`. See docs/design/actuators-mce.md |
+| `fault elec gen <1\|2\|both> <fail\|none>` | Generator failure: no output, its contactor opens (GEN n DISCON); the other generator carries both buses ([electrical-power.md](../design/electrical-power.md)) |
+| `fault elec bus <1\|2\|batt\|ess> <short\|none>` | DC BUS 1, DC BUS 2, the battery bus or the essential bus shorted to ground: the protection isolates it in 30 to 70 ms and the lane, displays and generator on it are lost. `none` repairs it and resets the protection |
+| `fault elec batt <fail\|none>` | Battery open circuit (BATT DISCON) |
+| `fault elec tie <1\|2> <open\|none>` | Bus tie contactor stuck open (BUS TIE OPEN): its DC bus depends on its own generator |
+| `fault elec interrupt <1\|2\|batt\|ess> <ms>` | Power interrupt: the bus is cut off for 1 to 60000 ms and comes back by itself. A lane rides through 150 ms, then shuts down in order and rejoins by itself when the bus is back |
+| `fault elec battonly` / `fault elec none` | Both generators fail (BATT ONLY, the endurance counts down) / remove every electrical failure and reset the protection |
+| `elec sw <bat\|gen1\|gen2\|tie1\|tie2\|epu> <on\|off>` / `elec sw shed <norm\|emer>` | Cockpit switches: BAT MSTR, GEN 1, GEN 2 (`on` also resets a tripped generator), BUS TIE 1 and 2 (`norm` is accepted for `on`), external power (on the ground only), SHED BUS |
+| `elec reset` / `elec soc <percent>` | Reset the tripped contactors / set the battery's state of charge (0 to 100) |
 | `fault tr <drive\|none>` | Tail rotor drive failure: the tail rotor stops giving thrust |
 | `fault fuel <1\|2> <pump\|xfer\|filter\|starve\|none>` | Fuel system of engine 1 or 2. `pump`: the supply-tank boost pump fails (suction feed only: FUEL n PRESS and FUEL n PUMP; flame-out above about 3000 m pressure altitude). `xfer`: the transfer pump from the main tank fails (XFER PUMP; the supply tank drains and its low-level switch closes after about 5 min in cruise). `filter`: the filter clogs (FUEL n FILTER when the impending-bypass switch closes after 30 s, bypass at 40 s). `starve`: the feed line is blocked (FUEL n PRESS, flame-out 3 s later). `none` removes all four and clears the clog |
 | `fault fuel main leak [kg_per_h]` / `fault fuel main none` | Main tank leak, 150 kg/h by default, 2000 at most (FUEL LEAK after three 15 s windows of unexplained loss) |
@@ -1045,3 +1054,30 @@ Flight management, group `FMS` (from the first engaged lane):
 
 `fms.phase` (enum), `fms.leg`, `fms.engaged` (0/1), `fms.dtg` m, `fms.eta` s, `fms.xte` m,
 `fms.alt_tgt` m, `fms.alt_dev` m, `fms.spd_tgt` m/s, `fms.wpt_dist` m, `fms.go_arounds`.
+
+Electrical power, group `Electrical power` ([electrical-power.md](../design/electrical-power.md)).
+The simulator's truth: `elec.bus1_v` `elec.bus2_v` `elec.batt_v` `elec.ess_v` V (DC BUS 1, DC BUS 2,
+battery bus, essential bus), `elec.<bus>_load` A, `elec.<bus>_fault` (NONE, SHORT, INTERRUPT);
+`elec.gen1` `elec.gen2` (OFF, ON LINE, FAILED, TRIPPED), `elec.gen1_a` `elec.gen2_a` A,
+`elec.tie1_a` `elec.tie2_a` A (from the DC bus to the battery bus), `elec.feed1_a` `elec.feed2_a`
+`elec.feed3_a` A (essential bus feeders from DC BUS 1, DC BUS 2, battery bus), `elec.batt_a` A
+(positive: discharging), `elec.batt_soc` %, `elec.batt_fail` (0/1), `elec.epu_a` A,
+`elec.endurance` min (no value unless the battery is the only source); the switches `elec.sw_bat`
+`elec.sw_gen1` `elec.sw_gen2` `elec.sw_tie1` `elec.sw_tie2` `elec.sw_shed` (1: EMERG) `elec.sw_epu`
+(0/1); the contactors `elec.k_gc1` `elec.k_gc2` `elec.k_btc1` `elec.k_btc2` `elec.k_bc` `elec.k_ef1`
+`elec.k_ef2` `elec.k_ebc` `elec.k_sbc1` `elec.k_sbc2` `elec.k_epu` (OPEN, CLOSED, TRIPPED); and
+the power of each consumer `elec.c_lane_a` `elec.c_lane_b` `elec.c_lane_c` `elec.c_pfd` `elec.c_nd`
+`elec.c_eng` `elec.c_cas` `elec.c_stby` `elec.c_ess` `elec.c_main1` `elec.c_main2` `elec.c_shed1`
+`elec.c_shed2` (0/1). A display page shows NO POWER while its `elec.c_<display>` is 0.
+
+What the source lane reads from the electrical power monitor: `fcs.elec_ok` (0/1),
+`fcs.elec_bus1_v` `fcs.elec_bus2_v` `fcs.elec_ess_v` `fcs.elec_batt_v` V, `fcs.elec_gen1_a`
+`fcs.elec_gen2_a` `fcs.elec_batt_a` A, `fcs.elec_batt_soc` %, `fcs.elec_status` (`HAL_ELEC_ST_*`
+bits), `fcs.elec_det` (bit m: monitor m of `fcs_elec_mon_t` confirmed: 0 data, 1 and 2 generators,
+3 to 5 DC BUS 1, DC BUS 2, ESS BUS off, 6 battery only, 7 battery low, 8 battery off line, 9 battery
+discharging, 10 and 11 bus ties), `fcs.elec_endurance` min (no value unless on battery only).
+
+Per lane, in group `Lane A` (B, C): `laneA.powered` (0/1, truth), `laneA.supply_v` V (the voltage
+the lane measures at its supply input), `laneA.pwr` (OK, INTERRUPT, DOWN), `laneA.pwr_interrupts`
+(supply interrupts ridden through), `laneA.away` (0/1: the source lane holds this lane as away
+after its announced power-down).

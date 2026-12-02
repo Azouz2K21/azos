@@ -657,7 +657,7 @@ static void t_fms_oei(void)
     steps(1);
     g_in.engaged = true;
     steps(2);
-    UT_NEAR(g_f.cmd.spd_cmd, 60.0f, 1e-4);
+    UT_NEAR(g_f.cmd.spd_cmd, FMS_V_CLIMB, 1e-4); /* 100 m under its level: the climb speed (LLR-FCS-FMS-281) */
     UT_NEAR(g_f.cmd.hdot_cmd, FMS_CLIMB_MAX, 1e-4);
     g_in.oei = true;
     steps(1);
@@ -1118,6 +1118,105 @@ static void t_fms_msa_monitor(void)
     UT_EQ(g_f.flt.active & bit, 0);
 }
 
+/* ---- Climb speed ------------------------------------------------------------------------------ */
+
+/* @verifies LLR-FCS-FMS-280 LLR-FCS-FMS-281 LLR-FCS-FMS-027 HLR-FCS-259 */
+static void t_fms_climb_speed(void)
+{
+    const int k4s = (int)lroundf(4.0f / FMS_DT); /* steps in 4 s: 1 m/s of grant at 0.25 m/s2 */
+    /* a 70 m/s leg at 1500 m, joined at 300 m: the mission climbs at the climb speed */
+    r_begin(51u, 0.0f);
+    r_add(0.0f, 100000.0f, 1500.0f, 70.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 103000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    r_seal();
+    fms_reset();
+    put(0.0f, 5000.0f, 0.0f, 40.0f);
+    g_in.alt = 300.0f;
+    g_in.agl = 300.0f;
+    steps(1);
+    g_in.engaged = true;
+    steps(3);
+    UT_EQ(g_f.phase, FMS_CLIMB);
+    UT_ASSERT(g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 50.0, 1e-3);
+    /* still 20 m under the target: between the two bands the state is kept */
+    g_in.alt = 1480.0f;
+    g_in.agl = 1480.0f;
+    steps(3);
+    UT_ASSERT(g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 50.0, 1e-3);
+    /* 10 m under: the climb has ended; the speed above the climb speed waits for the level */
+    g_in.alt = 1490.0f;
+    steps(3);
+    UT_ASSERT(!g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 50.0, 1e-3);
+    UT_NEAR(g_f.spd_grant, 0.0, 0.0);
+    /* 3 m under: granted at 0.25 m/s2 */
+    g_in.alt = 1497.0f;
+    steps(1);
+    steps(k4s);
+    UT_NEAR(g_f.spd_grant, 1.0, 0.02);
+    UT_NEAR(g_f.cmd.spd_cmd, 51.0, 0.02);
+    /* 10 m under: kept; 20 m under (the power does not hold the level): taken back */
+    g_in.alt = 1490.0f;
+    steps(k4s);
+    UT_NEAR(g_f.spd_grant, 1.0, 0.03);
+    g_in.alt = 1480.0f;
+    steps(1);
+    steps(k4s / 2);
+    UT_NEAR(g_f.spd_grant, 0.5, 0.03);
+    UT_ASSERT(!g_f.climb_spd);
+    /* back at the level: up to the leg's speed, and no further */
+    g_in.alt = 1500.0f;
+    steps(1);
+    steps(20 * k4s);
+    UT_NEAR(g_f.spd_grant, 20.0, 1e-3);
+    UT_NEAR(g_f.cmd.spd_cmd, 70.0, 1e-3);
+    /* 30 m low in the cruise (a gust, a turn) is not a climb, but takes speed back */
+    g_in.alt = 1470.0f;
+    steps(1);
+    steps(k4s);
+    UT_ASSERT(!g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 69.0, 0.03);
+    /* 60 m low is a climb: the climb speed at once, until 15 m under */
+    g_in.alt = 1440.0f;
+    steps(3);
+    UT_ASSERT(g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 50.0, 1e-3);
+    UT_NEAR(g_f.spd_grant, 0.0, 0.0);
+    /* above the target (a descent) the speed is granted as in the cruise */
+    g_in.alt = 1800.0f;
+    steps(1);
+    steps(k4s);
+    UT_ASSERT(!g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 51.0, 0.03);
+    /* a mission joined at speed keeps it: the grant starts at the ground speed's excess */
+    g_in.engaged = false;
+    steps(2);
+    put(0.0f, 6000.0f, 0.0f, 66.0f);
+    g_in.alt = 1500.0f;
+    g_in.engaged = true;
+    steps(2);
+    UT_NEAR(g_f.cmd.spd_cmd, 66.0, 0.1);
+    /* a leg slower than the climb speed climbs at its own speed */
+    r_begin(52u, 0.0f);
+    r_add(0.0f, 100000.0f, 1500.0f, 40.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 103000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    r_seal();
+    fms_reset();
+    put(0.0f, 5000.0f, 0.0f, 40.0f);
+    g_in.alt = 300.0f;
+    steps(1);
+    g_in.engaged = true;
+    steps(3);
+    UT_ASSERT(g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 40.0, 1e-3);
+    /* one engine inoperative: its own, lower, limit */
+    g_in.oei = true;
+    steps(2);
+    UT_NEAR(g_f.cmd.spd_cmd, FMS_V_OEI, 1e-3);
+}
+
 /* ---- Fuel at the destination ------------------------------------------------------------------ */
 
 /* @verifies LLR-FCS-FMS-270 LLR-FCS-FMS-271 LLR-FCS-FMS-272 HLR-FCS-258 */
@@ -1264,6 +1363,7 @@ void suite_fms(void)
         { "aerodrome elevation for the height above ground, and its monitor", t_fms_field_elev },
         { "minimum safe altitude: the vertical path does not go below it", t_fms_msa_floor },
         { "minimum safe altitude: below it in a mission, climb-out and approach excepted", t_fms_msa_monitor },
+        { "climb speed: the leg's speed waits for the climb to end", t_fms_climb_speed },
         { "fuel at the destination: prediction, final reserve, caution with time and hysteresis", t_fms_fuel },
     };
     (void)ut_run("Flight management", cases, UT_COUNT(cases));

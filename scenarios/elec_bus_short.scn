@@ -1,0 +1,8 @@
+name DC BUS 1 short in a hover
+category Electrical
+order 20
+desc Hovering at 30 m. DC BUS 1 shorts to ground after 8 s. Its bus tie opens in 30 ms and its
+desc generator trips; lanes B and C ride through the dip on their hold-up energy, lane A, the
+desc engine display and generator 1 are lost: DC BUS 1 OFF, GEN 1 DISCON, FCC LANE A, FCC POWER.
+start air height=30
+at 8 fault elec bus 1 short

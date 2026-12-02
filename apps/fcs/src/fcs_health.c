@@ -17,13 +17,17 @@
 /** Persistence counter indices (80 Hz). */
 enum {
     PS_HYD1 = 0, PS_HYD2, PS_POWER, PS_NR_LOW, PS_NR_HIGH, PS_ACT0, PS_ACT1, PS_ACT2, PS_ACT3,
+    PS_POWER_B, PS_POWER_C, /* after PS_POWER (lane A): one counter per lane's supply */
     PS_COUNT
 };
+
+AZOS_STATIC_ASSERT((azos_u32)PS_COUNT <= FCS_CBIT_PERSIST_MAX, hlt_persist_counters);
 
 /** Persistence limits, half-rate frames of 12.5 ms (fcs_health_params.h). */
 static const azos_u16 k_persist[PS_COUNT] = {
     HLT_PERSIST_HYD, HLT_PERSIST_HYD, HLT_PERSIST_POWER, HLT_PERSIST_NR_LOW, HLT_PERSIST_NR_HIGH,
-    HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT
+    HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT,
+    HLT_PERSIST_POWER, HLT_PERSIST_POWER
 };
 
 /**
@@ -443,6 +447,45 @@ static void ccdl_faults(fcs_p2_t *p2, const msg_fcs_status_t *s)
 }
 
 /**
+ * @brief Faults of the lanes' power supplies.
+ *
+ * @llr LLR-FCS-HLT-801 For each lane whose supply voltage is from a fresh message and which is
+ *      not away, a supply below HLT_BUS_LOW_V for HLT_PERSIST_POWER (0.2 s) shall set
+ *      FLT_POWER_LOW with the lane as detail.
+ * @llr LLR-FCS-HLT-802 FLT_PWR_SHUTDOWN (detail: this lane) shall be set while this lane's supply
+ *      state is DOWN, FLT_PWR_LANE_AWAY (detail: the lane) while a lane is away after announcing
+ *      its power-down, and FLT_PWR_REJOIN_LIMIT (detail: the lane) while a lane has rejoined
+ *      PWR_REJOIN_MAX times or more.
+ * @llr LLR-FCS-HLT-803 Each new supply interrupt this lane rode through shall be recorded once
+ *      as the event FLT_PWR_INTERRUPT with its length in frames (at most 255) as detail, and
+ *      each new rejoin of a lane once as the event FLT_PWR_REJOIN with the lane as detail.
+ * @trace HLR-FCS-061, HLR-FCS-270, HLR-FCS-271, HLR-FCS-272, HLR-FCS-273, HLR-FCS-274
+ */
+static void pwr_faults(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
+{
+    static const azos_u8 k_ps[HAL_LANES] = { PS_POWER, PS_POWER_B, PS_POWER_C };
+    azos_u8 j;
+    for (j = 0u; j < HAL_LANES; j++) {
+        azos_u8 bit = (azos_u8)(1u << j);
+        azos_bool away = (s->pwr_away & bit) != 0u;
+        azos_bool low = ((s->bus_fresh & bit) != 0u) && !away && (s->bus_lane[j] < HLT_BUS_LOW_V);
+        FCS_FAULT_IF(p2, FLT_POWER_LOW, j, persist(p2, k_ps[j], low));
+        FCS_FAULT_IF(p2, FLT_PWR_LANE_AWAY, j, away);
+        FCS_FAULT_IF(p2, FLT_PWR_REJOIN_LIMIT, j, s->pwr_rejoins[j] >= PWR_REJOIN_MAX);
+        if (s->pwr_rejoins[j] != p2->pwr_rejoin_seen[j]) {
+            p2->pwr_rejoin_seen[j] = s->pwr_rejoins[j];
+            FCS_FAULT_EVENT(p2, FLT_PWR_REJOIN, j);
+        }
+    }
+    FCS_FAULT_IF(p2, FLT_PWR_SHUTDOWN, lane, s->pwr_state == (azos_u8)FCS_PWR_DOWN);
+    if (s->pwr_interrupts != p2->pwr_int_seen) {
+        p2->pwr_int_seen = s->pwr_interrupts;
+        FCS_FAULT_EVENT(p2, FLT_PWR_INTERRUPT,
+                        (s->pwr_last_frames < AZOS_U8_MAX) ? (azos_u8)s->pwr_last_frames : (azos_u8)AZOS_U8_MAX);
+    }
+}
+
+/**
  * @brief Continuous BIT process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-HLT-008 CBIT shall read the engine status port and, with FCS status available,
@@ -457,8 +500,8 @@ static void ccdl_faults(fcs_p2_t *p2, const msg_fcs_status_t *s)
  *      and neither rigging nor IBIT active, a servo tracking error above HLT_ACT_TRACK_ERR for 0.5 s
  *      shall set the actuator fault of that servo.
  * @llr LLR-FCS-HLT-010 With the rotor above HLT_HYD_DRIVEN_NR, a hydraulic system below
- *      HLT_HYD_LOW_BAR for 0.2 s shall set its fault; a bus below HLT_BUS_LOW_V for 0.2 s shall set the
- *      power fault.
+ *      HLT_HYD_LOW_BAR for 0.2 s shall set its fault. The lane power faults shall be reported by
+ *      pwr_faults and the electrical power system faults by fcs_elec_cbit.
  * @llr LLR-FCS-HLT-011 Airborne, rotor speed for 0.5 s below HLT_NR_LOW while an engine delivers
  *      power (FLY or OEI) or the engine status is not available, or below HLT_NR_LOW_OFF while no
  *      engine delivers power, shall set the rotor-low fault; rotor speed above HLT_NR_HIGH for
@@ -477,7 +520,7 @@ static void ccdl_faults(fcs_p2_t *p2, const msg_fcs_status_t *s)
  * @llr LLR-FCS-HLT-603 With FCS status available, CBIT shall report the flight-management faults
  *      (fms_faults) and the CCDL message rejections (ccdl_faults).
  * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197,
- *        HLR-FCS-211, HLR-FCS-213
+ *        HLR-FCS-211, HLR-FCS-213, HLR-FCS-270, HLR-FCS-275
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -529,7 +572,7 @@ void fcs_proc_cbit(void *arg)
         }
         FCS_FAULT_IF(p2, FLT_HYD_LOW, 0u, persist(p2, PS_HYD1, driven && (s->hyd[0] < HLT_HYD_LOW_BAR)));
         FCS_FAULT_IF(p2, FLT_HYD_LOW, 1u, persist(p2, PS_HYD2, driven && (s->hyd[1] < HLT_HYD_LOW_BAR)));
-        FCS_FAULT_IF(p2, FLT_POWER_LOW, 0u, persist(p2, PS_POWER, s->bus_volts < HLT_BUS_LOW_V));
+        pwr_faults(p2, s, l->lane);
         FCS_FAULT_IF(p2, FLT_NR_LOW, 0u, persist(p2, PS_NR_LOW, !s->on_ground && (s->nr < nr_low)));
         FCS_FAULT_IF(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > HLT_NR_HIGH));
         FCS_FAULT_IF(p2, FLT_LAW_DEGRADED, 0u, s->law == (azos_u8)LAW_DEGRADED);
@@ -541,6 +584,7 @@ void fcs_proc_cbit(void *arg)
         fms_faults(p2, &s->fms);
         ccdl_faults(p2, s);
     }
+    fcs_elec_cbit(l);
     if (p2->eng_ok) {
         for (j = 0u; j < HAL_ENGINES; j++) {
             FCS_FAULT_IF(p2, FLT_ENG_FAIL, j, p2->eng.failed[j]);
@@ -606,9 +650,12 @@ static azos_bool eng_starting(azos_u8 st)
  * @llr LLR-FCS-CAS-603 FMS DISAGREE shall be on while FLT_FMS_DISAGREE is active.
  * @llr LLR-FCS-CAS-604 OBSTACLE shall be on while FLT_FMS_PROXIMITY is active, and FMS NO PATH
  *      while FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED is.
+ * @llr LLR-FCS-CAS-802 FCC POWER shall be on while FLT_POWER_LOW, FLT_PWR_SHUTDOWN or
+ *      FLT_PWR_LANE_AWAY is active; the electrical power system alerts shall be set by
+ *      fcs_elec_cas.
  * @llr LLR-FCS-CAS-241 FCS GND SPEED shall be on while FLT_LAW_GND_SPEED is active.
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
- *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241
+ *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -649,7 +696,9 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_IMU_FAIL] = p2->fcs_ok && !s->group_ok[SG_IMU];
     cond[CAS_ENG1_START_ABORT] = p2->eng_ok && e->abort[0];
     cond[CAS_ENG2_START_ABORT] = p2->eng_ok && e->abort[1];
-    cond[CAS_POWER] = fault_active(p2, FLT_POWER_LOW, FCS_DETAIL_ANY);
+    cond[CAS_POWER] = fault_active(p2, FLT_POWER_LOW, FCS_DETAIL_ANY) ||
+                      fault_active(p2, FLT_PWR_SHUTDOWN, FCS_DETAIL_ANY) ||
+                      fault_active(p2, FLT_PWR_LANE_AWAY, FCS_DETAIL_ANY);
     cond[CAS_GNSS_FAIL] = p2->fcs_ok && !s->group_ok[SG_GNSS];
     cond[CAS_RADALT_FAIL] = p2->fcs_ok && !s->group_ok[SG_RADALT];
     cond[CAS_AIR_FAIL] = p2->fcs_ok && !s->group_ok[SG_AIR];
@@ -686,6 +735,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_DEST_FUEL] = fault_active(p2, FLT_FMS_FUEL_DEST, FCS_DETAIL_ANY);
     fcs_act_cas(l, cond);
     fcs_dt_cas(&e->dt, p2->eng_ok, cond);
+    fcs_elec_cas(p2, cond);
 }
 
 /**
@@ -800,6 +850,7 @@ void fcs_proc_faults(void *arg)
     t.master_warning = p2->annunc.master_warning ? 1u : 0u;
     t.master_caution = p2->annunc.master_caution ? 1u : 0u;
     t.aural = p2->annunc.aural;
+    fcs_elec_tlm(&p2->elec, &t.elec);
     t.pbit = (azos_u8)p2->pbit;
     t.ibit = (azos_u8)p2->ibit;
     t.ibit_progress = p2->ibit_progress;

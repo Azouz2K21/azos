@@ -91,12 +91,15 @@ typedef struct {
     double msa_max;        /**< The highest minimum of the route, m above mean sea level. */
     plan_profile_t climb;  /**< Climb-out from the departure. */
     plan_profile_t descent;/**< Descent and approach to the landing point. */
-    double climb_grad;     /**< Climb gradient planned on the first leg, m/m. */
+    double climb_grad;     /**< Climb gradient planned on the first leg, m/m: the FMS's climb rate over
+                                its climb speed (the leg's speed when that is lower). */
     double mass_kg;        /**< Mass the performance was computed at, kg. */
     double oat_c;          /**< Air temperature at the field, deg C. */
     plan_perf_t hover_dep; /**< Hover out of ground effect at the departure. */
     plan_perf_t hover_dest;/**< The same at the landing point. */
-    plan_perf_t climb_top; /**< Climb at the FMS's rate arriving at the highest level. */
+    plan_perf_t climb_low; /**< Climb at the FMS's rate and climb speed leaving the departure. */
+    plan_perf_t climb_top; /**< The same arriving at the highest level. */
+    double climb_spd;      /**< Ground speed of the climb on the first leg, m/s. */
     plan_fuel_t fuel;      /**< Fuel required against the fuel on board. */
     bool perf_ok;          /**< Every condition trims with at least RPL_MARGIN_MIN of power margin. */
     double spd_ok;         /**< When the cruise or the climb does not: the highest ground speed, in

@@ -315,10 +315,14 @@ void route_plan(const world_t *w, const sim_route_t *r, route_plan_t *p)
             }
             if (L->level > top) top = L->level;
         }
-        grad = (L->spd > 0.0) ? (double)FMS_CLIMB_MAX / L->spd : 0.0;
+        /* the FMS climbs at its climb speed, or the leg's when that is lower (HLR-FCS-259) */
+        grad = (L->spd > 0.0) ? (double)FMS_CLIMB_MAX / fmin(L->spd, (double)FMS_V_CLIMB) : 0.0;
         L->climb_m = (L->level > L->entry && grad > 0.0) ? (L->level - L->entry) / grad : 0.0;
         L->climb_short = !L->land && L->climb_m > L->len_m;
-        if (k == 0) p->climb_grad = grad;
+        if (k == 0) {
+            p->climb_grad = grad;
+            p->climb_spd = fmin(L->spd, (double)FMS_V_CLIMB);
+        }
     }
     p->safe = p->covered && p->worst < 0;
 
@@ -341,8 +345,13 @@ void route_plan(const world_t *w, const sim_route_t *r, route_plan_t *p)
         perf(w, L->level, tas_for(w, L->spd, L->course), 0.0, RPL_PERF_HEIGHT_M, &L->cruise);
         if (!L->cruise.trim || L->cruise.margin < RPL_MARGIN_MIN) cruise_ok = false;
         if (L->level >= top && !p->climb_top.done) {
-            perf(w, L->level, tas_for(w, L->spd, L->course), (double)FMS_CLIMB_MAX, RPL_PERF_HEIGHT_M, &p->climb_top);
+            perf(w, L->level, tas_for(w, fmin(L->spd, (double)FMS_V_CLIMB), L->course), (double)FMS_CLIMB_MAX,
+                 RPL_PERF_HEIGHT_M, &p->climb_top);
             crs_top = L->course;
+        }
+        if (k == 0 && L->level > L->entry) {
+            perf(w, L->entry, tas_for(w, fmin(L->spd, (double)FMS_V_CLIMB), L->course), (double)FMS_CLIMB_MAX,
+                 RPL_PERF_HEIGHT_M, &p->climb_low);
         }
         if (!any || L->level < low) {
             low = L->level;
@@ -351,22 +360,22 @@ void route_plan(const world_t *w, const sim_route_t *r, route_plan_t *p)
         if (L->spd > v_max) v_max = L->spd;
         any = true;
     }
-    if (p->climb_top.done && (!p->climb_top.trim || p->climb_top.margin < RPL_MARGIN_MIN)) cruise_ok = false;
     if (!cruise_ok) {
         /* the speed that the power allows: slower costs less up to the speed of least power */
         double v;
         p->perf_ok = false;
         for (v = v_max - RPL_SPD_STEP; any && v >= RPL_SPD_MIN && p->spd_ok <= 0.0; v -= RPL_SPD_STEP) {
-            plan_perf_t a, b, c;
+            plan_perf_t a, b;
             perf(w, low, tas_for(w, v, crs_low), 0.0, RPL_PERF_HEIGHT_M, &a);
             perf(w, top, tas_for(w, v, crs_top), 0.0, RPL_PERF_HEIGHT_M, &b);
-            perf(w, top, tas_for(w, v, crs_top), (double)FMS_CLIMB_MAX, RPL_PERF_HEIGHT_M, &c);
-            if (a.trim && b.trim && c.trim && a.margin >= RPL_MARGIN_MIN && b.margin >= RPL_MARGIN_MIN &&
-                c.margin >= RPL_MARGIN_MIN) {
+            if (a.trim && b.trim && a.margin >= RPL_MARGIN_MIN && b.margin >= RPL_MARGIN_MIN) {
                 p->spd_ok = v;
             }
         }
     }
+    /* the climb is at the climb speed whatever the cruise's: a slower cruise does not help it */
+    if (p->climb_top.done && (!p->climb_top.trim || p->climb_top.margin < RPL_MARGIN_MIN)) p->perf_ok = false;
+    if (p->climb_low.done && (!p->climb_low.trim || p->climb_low.margin < RPL_MARGIN_MIN)) p->perf_ok = false;
     if (!p->hover_dep.trim || p->hover_dep.margin < RPL_MARGIN_MIN || !p->hover_dest.trim ||
         p->hover_dest.margin < RPL_MARGIN_MIN) {
         p->perf_ok = false;
@@ -404,12 +413,18 @@ static void fuel(const world_t *w, route_plan_t *p)
             continue;
         }
         L->fuel_kg = L->cruise.ff_kgh * t / RPL_S_PER_H;
-        if (L->level > L->entry) {
-            /* the climb: its extra fuel flow for the time it takes, at the altitude halfway */
+        if (L->level > L->entry && L->spd > 0.0) {
+            /* the climb is flown at the climb speed (HLR-FCS-259): the time it takes, the distance
+               it covers, and its fuel flow trimmed at the altitude halfway; the rest of the leg
+               at the cruise's */
             plan_perf_t cl;
-            double tc = fmin((L->level - L->entry) / (double)FMS_CLIMB_MAX, t);
-            perf(w, (L->level + L->entry) / RPL_HALF_DIV, L->cruise.tas, (double)FMS_CLIMB_MAX, RPL_PERF_HEIGHT_M, &cl);
-            if (cl.ff_kgh > L->cruise.ff_kgh) L->fuel_kg += (cl.ff_kgh - L->cruise.ff_kgh) * tc / RPL_S_PER_H;
+            double vc = fmin(L->spd, (double)FMS_V_CLIMB);
+            double tc = fmin((L->level - L->entry) / (double)FMS_CLIMB_MAX, L->len_m / vc);
+            double rest = (L->len_m - vc * tc) / L->spd;
+            perf(w, (L->level + L->entry) / RPL_HALF_DIV, tas_for(w, vc, L->course), (double)FMS_CLIMB_MAX,
+                 RPL_PERF_HEIGHT_M, &cl);
+            f->time_s += tc + rest - t;
+            L->fuel_kg = (cl.ff_kgh * tc + L->cruise.ff_kgh * rest) / RPL_S_PER_H;
         }
         f->trip_kg += L->fuel_kg;
         last_ff = L->cruise.ff_kgh;
@@ -482,7 +497,10 @@ size_t route_plan_json(const route_plan_t *p, char *out, size_t size)
     PUT(",");
     if (k < size) k += perf_json("hover_dest", &p->hover_dest, out + k, size - k);
     PUT(",");
+    if (k < size) k += perf_json("climb_low", &p->climb_low, out + k, size - k);
+    PUT(",");
     if (k < size) k += perf_json("climb_top", &p->climb_top, out + k, size - k);
+    PUT(",\"climb_spd\":%.1f", p->climb_spd);
     if (p->fuel.done) {
         PUT(",\"fuel\":{\"taxi\":%.1f,\"trip\":%.1f,\"approach\":%.1f,\"reserve\":%.1f,\"required\":%.1f,"
             "\"onboard\":%.1f,\"margin\":%.1f,\"landing\":%.1f,\"time_s\":%.0f,\"reserve_min\":%.0f,\"ok\":%s}",

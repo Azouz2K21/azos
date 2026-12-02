@@ -49,6 +49,8 @@ SPOKEN = {
     'ACT': 'actuator', 'FWD': 'forward', 'AHRS': 'A H R S', 'IMU': 'I M U', 'FMS': 'F M S',
     'TEMP': 'temperature', 'NO': 'no', 'A': 'A', 'B': 'B', 'C': 'C', '1': 'one', '2': 'two',
     'MSA': 'minimum safe altitude', 'DEST': 'destination',
+    'GEN': 'generator', 'DISCON': 'disconnected', 'DC': 'D C', 'ESS': 'essential', 'BATT': 'battery',
+    'DISCH': 'discharging',
 }
 
 

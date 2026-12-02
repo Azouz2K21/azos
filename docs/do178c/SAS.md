@@ -22,7 +22,10 @@ not yet a baseline: kernel 1.1.0 (module schedules, memory regions and an MPU ho
 partition-time monitoring, identification, project types, a central fault log with an NVM copy
 and continuous BIT, HLR-AZOS-030 to 061, 070 to 073), and in the flight software input
 conditioning, flight management, tactile cues, actuators and their MCE, drive-train and fuel
-monitoring, and every signal over its avionics bus.
+monitoring, and every signal over its avionics bus. Since then (not counted in section 3): the
+electrical power system, with the lanes fed from three buses, ride-through of supply interrupts,
+orderly shutdown, restart and automatic re-engagement in flight, and electrical monitoring
+(HLR-HAL-080, 081, HLR-FCS-270 to 278; [electrical-power.md](../design/electrical-power.md)).
 
 ## 3 Software characteristics (measured 2026-12-01 on `develop`; release 1.1.0 in brackets)
 

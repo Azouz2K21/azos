@@ -30,11 +30,21 @@
 #define PUTENV(k, v) _putenv_s(k, v)
 #else
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 #define RMDIR(p) rmdir(p)
 #define MKDIR(p) mkdir(p, 0777)
-#define SLEEP_MS(ms) usleep((ms) * 1000)
+#define SLEEP_MS(ms) sleep_ms(ms)
 #define PUTENV(k, v) setenv(k, v, 1)
+
+/** Wait some milliseconds (nanosleep: usleep is not in POSIX.1-2008). */
+static void sleep_ms(int ms)
+{
+    struct timespec ts;
+    ts.tv_sec = ms / 1000;
+    ts.tv_nsec = (long)(ms % 1000) * 1000000L;
+    (void)nanosleep(&ts, NULL);
+}
 #endif
 
 #define TMP_DIR "ut_plan_tmp"
@@ -314,6 +324,9 @@ static void t_plan_profiles(void)
     UT_ASSERT(p->leg[1].cruise.ff_kgh > 100.0 && p->leg[1].cruise.ff_kgh < 400.0);
     UT_ASSERT(p->climb_top.done && p->climb_top.trim);
     UT_ASSERT(p->climb_top.power_kw > p->leg[1].cruise.power_kw); /* climbing takes more */
+    UT_ASSERT(p->climb_low.done && p->climb_low.trim && p->climb_low.margin > 5.0);
+    UT_NEAR(p->climb_low.tas, 50.0, 1e-6);
+    UT_NEAR(p->climb_spd, 50.0, 1e-9);
     UT_ASSERT(p->perf_ok);
     UT_NEAR(p->spd_ok, 0.0, 0.0);
     UT_NEAR(p->mass_kg, 2700.0, 300.0);
@@ -323,6 +336,13 @@ static void t_plan_profiles(void)
     UT_ASSERT(!p->perf_ok);
     UT_ASSERT(p->leg[0].cruise.margin < 5.0);
     UT_ASSERT(p->spd_ok >= 30.0 && p->spd_ok <= 70.0);
+    /* the climb is at the FMS's climb speed whatever the cruise's: 4 m/s at 50 m/s, 8 %, with
+       power in hand at the departure and at the top */
+    UT_NEAR(p->climb_grad, 0.08, 1e-6);
+    UT_NEAR(p->climb_spd, 50.0, 1e-9);
+    UT_NEAR(p->climb_top.tas, 50.0, 1e-6);
+    UT_ASSERT(p->climb_low.trim && p->climb_low.margin > 5.0 && p->climb_top.margin > 5.0);
+    UT_NEAR(p->leg[0].climb_m, 7500.0, 50.0);
     /* hot and high: less power in hand in the hover than at the field in the cold */
     {
         double cold = p->hover_dep.margin;

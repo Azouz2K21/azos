@@ -961,6 +961,54 @@ static void gates(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos
 }
 
 /**
+ * @brief Whether the mission is climbing to its altitude target.
+ *
+ * @llr LLR-FCS-FMS-280 The climb state shall be set when the altitude target of the step before
+ *      is more than FMS_CLIMB_BAND above the altitude, and cleared when it is less than
+ *      FMS_CLIMB_BAND_OFF above it; between the two it shall keep its value.
+ * @trace HLR-FCS-259
+ */
+static void climb_state(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    azos_f32 up = f->cmd.alt_tgt - in->alt;
+    if (up > FMS_CLIMB_BAND) {
+        f->climb_spd = true;
+    } else if (up < FMS_CLIMB_BAND_OFF) {
+        f->climb_spd = false;
+    } else {
+        /* between the two: kept */
+    }
+}
+
+/**
+ * @brief The speed target above the climb speed, granted as the altitude is held.
+ *
+ * @llr LLR-FCS-FMS-282 The speed target of a leg above FMS_V_CLIMB shall be granted by a value
+ *      that is 0 while the mission climbs (LLR-FCS-FMS-280), rises at FMS_ACCEL_CRZ while the
+ *      altitude target of the step before is less than FMS_ACCEL_UP_LO above the altitude, falls
+ *      at the same rate while it is more than FMS_ACCEL_UP_HI above it, and stays between the
+ *      two; it shall not be below 0 nor above the leg's speed target less FMS_V_CLIMB. The speed
+ *      target returned shall be the lower of the one given and FMS_V_CLIMB plus the grant.
+ * @trace HLR-FCS-259
+ */
+static azos_f32 speed_grant(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 spd)
+{
+    azos_f32 up = f->cmd.alt_tgt - in->alt;
+    azos_f32 want = (spd > FMS_V_CLIMB) ? (spd - FMS_V_CLIMB) : 0.0f;
+    if (f->climb_spd) {
+        f->spd_grant = 0.0f;
+    } else if (up < FMS_ACCEL_UP_LO) {
+        f->spd_grant += FMS_ACCEL_CRZ * FMS_DT;
+    } else if (up > FMS_ACCEL_UP_HI) {
+        f->spd_grant -= FMS_ACCEL_CRZ * FMS_DT;
+    } else {
+        /* between the two: kept */
+    }
+    f->spd_grant = fcs_clamp(f->spd_grant, 0.0f, want);
+    return (spd < (FMS_V_CLIMB + f->spd_grant)) ? spd : (FMS_V_CLIMB + f->spd_grant);
+}
+
+/**
  * @brief Speed target.
  *
  * @llr LLR-FCS-FMS-027 The speed target shall be FMS_FIX_SPD to the re-entry fix, FMS_MA_SPD on
@@ -968,7 +1016,10 @@ static void gates(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos
  *      fcs_fms_app_speed of the distance to the landing point and, on the leg to a hover point,
  *      by fcs_fms_stop_speed of the distance left. With one engine inoperative it shall not
  *      exceed FMS_V_OEI.
- * @trace HLR-FCS-127, HLR-FCS-128, HLR-FCS-130
+ * @llr LLR-FCS-FMS-281 While the mission climbs to its altitude target (LLR-FCS-FMS-280) the
+ *      speed target of a leg shall not exceed FMS_V_CLIMB; the re-entry fix, the climb-out of a
+ *      go-around and a hover point keep their own speeds.
+ * @trace HLR-FCS-127, HLR-FCS-128, HLR-FCS-130, HLR-FCS-259
  */
 static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
 {
@@ -984,6 +1035,9 @@ static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const f
         if (f->pt[f->to].type == (azos_u8)HAL_WPT_HOVER) {
             azos_f32 st = fcs_fms_stop_speed(g->togo);
             spd = (st < spd) ? st : spd;
+        }
+        if (f->climb_spd && (spd > FMS_V_CLIMB)) {
+            spd = FMS_V_CLIMB;
         }
     }
     if (in->oei && (spd > FMS_V_OEI)) {
@@ -1353,7 +1407,8 @@ static void mission(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out, fm
                    ((f->pt[f->to - 1u].flags & (azos_u8)PLN_F_STEEP) != 0u);
         level = (f->reentry && (((azos_u32)f->to + 1u) == (azos_u32)f->np)) ? f->ma_alt
                                                                           : leg_level(f, f->to);
-        spd = speed_target(f, in, g);
+        climb_state(f, in);
+        spd = speed_grant(f, in, speed_target(f, in, g));
         h_ref = vertical(f, in, g, level);
         if ((f->phase != (azos_u8)FMS_GO_AROUND) && (f->phase != (azos_u8)FMS_LANDING)) {
             en_route_phase(f, in, g, h_ref, level);
@@ -1368,7 +1423,7 @@ static void mission(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out, fm
             }
         }
         if (f->phase == (azos_u8)FMS_GO_AROUND) {
-            spd = speed_target(f, in, g);
+            spd = speed_grant(f, in, speed_target(f, in, g));
             h_ref = vertical(f, in, g, level);
         }
         hold = f->dwell || f->ga_hold || (f->phase == (azos_u8)FMS_LANDING);
@@ -1944,6 +1999,9 @@ static void flight_frame(fcs_fms_t *f, fcs_fms_in_t *w)
  *      PREFLIGHT).
  * @llr LLR-FCS-FMS-049 With the FMS engaged and navigation invalid the FMS shall report it and
  *      drop the FMS mode with a disconnect annunciation.
+ * @llr LLR-FCS-FMS-283 At every engagement the speed granted above FMS_V_CLIMB
+ *      (LLR-FCS-FMS-282) shall start at the ground speed's excess over FMS_V_CLIMB (0 when
+ *      slower), so that a mission joined at speed keeps it.
  * @llr LLR-FCS-FMS-050 The first engagement of a mission shall start it from waypoint 0 at the
  *      present position, in TAKEOFF on the ground and CLIMB in flight, and keep that position and
  *      the altitude there as the start of the mission (the foot of the climb-out line of
@@ -2023,6 +2081,7 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
             f->started = true;
             f->to = 0u;
             fcs_fms_from_here(f, in);
+            f->climb_spd = false;
             f->dep_ok = true;
             f->dep_g = in->pos;
             f->dep_alt = in->alt;
@@ -2044,6 +2103,10 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
             fcs_fms_path_engage(f, in, false);
         } else {
             /* no new engagement */
+        }
+        if (engaged && !f->was_engaged) {
+            azos_f32 v = hyp(in->vn, in->ve);
+            f->spd_grant = (v > FMS_V_CLIMB) ? (v - FMS_V_CLIMB) : 0.0f;
         }
         if (f->np > 0u) {
             geometry(f, in, &g);
