@@ -995,6 +995,10 @@ static const prm_row_t k_param_rows[] = {
     { "FVS_AGE_MAX_MS", (double)(FVS_AGE_MAX_MS), 400.0, 100.0, 2000.0, 0 },
     { "FVS_LINK_MS", (double)(FVS_LINK_MS), 500.0, 50.0, 5000.0, 0 },
     { "FVS_FAIL_MS", (double)(FVS_FAIL_MS), 1000.0, 100.0, 10000.0, 0 },
+    { "FVS_FAIL_OK_MS", (double)(FVS_FAIL_OK_MS), 300.0, 25.0, 1000.0, 0 },
+    { "FVS_FAIL_CLEAR_MS", (double)(FVS_FAIL_CLEAR_MS), 2000.0, 0.0, 30000.0, 0 },
+    { "FVS_FAIL_MIN_ON_MS", (double)(FVS_FAIL_MIN_ON_MS), 5000.0, 0.0, 60000.0, 0 },
+    { "FVS_FAIL_MIN_OFF_MS", (double)(FVS_FAIL_MIN_OFF_MS), 2000.0, 0.0, 60000.0, 0 },
     { "FVS_START_MS", (double)(FVS_START_MS), 10000.0, 1000.0, 15000.0, 0 },
     { "FVS_VOTE_MS", (double)(FVS_VOTE_MS), 1000.0, 100.0, 10000.0, 0 },
     { "FVS_CONFIRM_MS", (double)(FVS_CONFIRM_MS), 300.0, 0.0, 5000.0, 0 },
@@ -1006,6 +1010,16 @@ static const prm_row_t k_param_rows[] = {
     { "FVS_HALF_MAX_M", (double)(FVS_HALF_MAX_M), 600.0, 10.0, 1500.0, 1 },
     { "FVS_TOP_LOW_M", (double)(FVS_TOP_LOW_M), 50.0, 0.0, 1000.0, 1 },
     { "FVS_TOP_HIGH_M", (double)(FVS_TOP_HIGH_M), 1500.0, 100.0, 10000.0, 1 },
+    { "FVS_SEE_M", (double)(FVS_SEE_M), 200.0, 50.0, 700.0, 1 },
+    { "FVS_SEE_HALF_DEG", (double)(FVS_SEE_HALF_DEG), 20.0, 1.0, 25.0, 1 },
+    { "FVS_SEE_LATE_MS", (double)(FVS_SEE_LATE_MS), 1500.0, 500.0, 10000.0, 0 },
+    { "FVS_WAY_MS", (double)(FVS_WAY_MS), 250.0, 25.0, 1000.0, 0 },
+    { "FVS_WAY_N", (double)(FVS_WAY_N), 7.0, 2.0, 64.0, 0 },
+    { "FVS_PIC_MS", (double)(FVS_PIC_MS), 100.0, 25.0, 1000.0, 0 },
+    { "FVS_CLOSE_STEP_M", (double)(FVS_CLOSE_STEP_M), 70.0, 1.0, 700.0, 1 },
+    { "FVS_CLOSE_EXTRA_N", (double)(FVS_CLOSE_EXTRA_N), 2.0, 0.0, 10.0, 0 },
+    { "FVS_CLOSE_CONF_ON", (double)(FVS_CLOSE_CONF_ON), 60.0, 0.0, 100.0, 0 },
+    { "FVS_CLOSE_CONF_OFF", (double)(FVS_CLOSE_CONF_OFF), 50.0, 0.0, 100.0, 0 },
     { "FVS_GROW_TOL_M", (double)(FVS_GROW_TOL_M), 3.0, 0.0, 50.0, 1 },
     { "FVS_OPEN_TOP_M", (double)(FVS_OPEN_TOP_M), 300.0, 0.0, 2000.0, 1 },
     { "FVS_KEEP_M", (double)(FVS_KEEP_M), 2000.0, 500.0, 20000.0, 1 },
@@ -1013,7 +1027,12 @@ static const prm_row_t k_param_rows[] = {
     { "FVS_AHEAD_D_M", (double)(FVS_AHEAD_D_M), 15.0, 0.0, 200.0, 1 },
     { "FVS_AHEAD_H_M", (double)(FVS_AHEAD_H_M), 15.0, 0.0, 200.0, 1 },
     { "FVS_AHEAD_V", (double)(FVS_AHEAD_V), 3.0, 0.0, 20.0, 1 },
+    { "FVS_AHEAD_HYST_M", (double)(FVS_AHEAD_HYST_M), 5.0, 0.0, 100.0, 1 },
+    { "FVS_AHEAD_HYST_S", (double)(FVS_AHEAD_HYST_S), 2.0, 0.0, 60.0, 1 },
+    { "FVS_AHEAD_V_HYST", (double)(FVS_AHEAD_V_HYST), 1.0, 0.0, 10.0, 1 },
     { "FVS_AHEAD_HOLD_MS", (double)(FVS_AHEAD_HOLD_MS), 3000.0, 0.0, 30000.0, 0 },
+    { "FVS_AHEAD_MIN_ON_MS", (double)(FVS_AHEAD_MIN_ON_MS), 5000.0, 0.0, 60000.0, 0 },
+    { "FVS_AHEAD_MIN_OFF_MS", (double)(FVS_AHEAD_MIN_OFF_MS), 2000.0, 0.0, 60000.0, 0 },
     { "FVS_STOP_DECEL", (double)(FVS_STOP_DECEL), 1.5, 0.1, 5.0, 1 },
     { "FVS_STOP_REACT_S", (double)(FVS_STOP_REACT_S), 1.0, 0.0, 10.0, 1 },
     { "FVS_STOP_BUF_M", (double)(FVS_STOP_BUF_M), 30.0, 0.0, 500.0, 1 },
@@ -4086,6 +4105,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3999u
+#define PRM_ROWS 4018u
 
 #endif /* PARAMS_TABLE_H */

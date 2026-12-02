@@ -8,7 +8,7 @@
  * (fcs_fms_path.c). Kept obstacles only grow and stay when the vision computer fails: a failure
  * of the vision never removes an obstacle and never makes the aircraft less careful.
  *
- * Requirements: HLR-FCS-300 to HLR-FCS-312 in docs/do178c/SRS-HLR.md; design and safety
+ * Requirements: HLR-FCS-300 to HLR-FCS-311 in docs/do178c/SRS-HLR.md; design and safety
  * argument: docs/design/sensed-obstacles.md.
  */
 #ifndef FCS_VIS_H
@@ -22,12 +22,12 @@
 
 /** Faults of the vision use (bit f of fcs_vis_faults_t::active). */
 typedef enum {
-    FVS_FLT_FAIL = 0,     /**< No valid voted report for FVS_FAIL_MS once one was seen or the unit has talked for FVS_START_MS: VISION FAIL. detail: status bits of the last voted report. */
-    FVS_FLT_LINK,         /**< This lane's link silent for FVS_LINK_MS once heard. */
+    FVS_FLT_FAIL = 0,     /**< VISION FAIL (latched): no valid voted report of a new picture for FVS_FAIL_MS once one was seen or the unit has talked for FVS_START_MS. detail: status bits of the last voted report. */
+    FVS_FLT_LINK,         /**< This lane's link silent for FVS_LINK_MS once heard (ends FVS_HOLD_MS after it is not). */
     FVS_FLT_REPORT,       /**< A report on this lane's link refused. detail: fcs_vis_refuse_t. */
-    FVS_FLT_VOTE,         /**< The lanes disagree on the report or on the kept obstacles. detail: lane bits. */
+    FVS_FLT_VOTE,         /**< The lanes disagree on the report or on the kept obstacles for FVS_VOTE_MS (ends FVS_HOLD_MS after they agree). detail: lane bits. */
     FVS_FLT_IMPLAUSIBLE,  /**< A sensed obstacle refused as implausible. detail: its identity. */
-    FVS_FLT_AHEAD,        /**< A kept obstacle ahead, or the flight management avoiding one: OBSTACLE AHEAD. detail: kept obstacle. */
+    FVS_FLT_AHEAD,        /**< OBSTACLE AHEAD (latched): a kept obstacle ahead, the flight management avoiding one, or one left out of the map. detail: kept obstacle. */
     FVS_FLT_FULL,         /**< A kept obstacle did not fit in the obstacle map: the flight management holds. detail: obstacles left out. */
     FVS_FLT_COUNT
 } fcs_vis_flt_t;
@@ -67,12 +67,24 @@ typedef struct {
 /** An identity of the vision computer followed by the lanes. */
 typedef struct {
     azos_u8 id;         /**< Identity, 0: free slot. */
-    azos_u8 hits;       /**< Pictures it was reported in (saturates). */
+    azos_u8 hits;       /**< Pictures counted toward belief since its count started (saturates). */
     azos_u8 box;        /**< Kept obstacle it made or grew, plus 1 (0: not yet confirmed). */
-    azos_u32 first_ms;  /**< Exposure of its first picture (vision computer clock), ms. */
+    azos_u32 first_ms;  /**< Exposure of the picture its count started at (vision computer clock), ms. */
     azos_u32 last_ms;   /**< Exposure of its last picture, ms. */
     azos_u32 last_pic;  /**< Frame counter of its last picture. */
+    azos_u8 close;      /**< 1: first sighted much nearer than the unit should have seen it: more evidence asked. */
+    azos_u8 need;       /**< Pictures it must be counted in to be believed (0: none of its pictures used yet). */
+    azos_u32 wait_ms;   /**< and the time they must span, ms. */
+    fcs_vis_box_t foot; /**< Footprint of its first sighting (of the latest, for a close one that moved off it). */
 } fcs_vis_trk_t;
+
+/** A crew or maintenance alert with debounce: set and release conditions, a release delay, a
+    minimum on-time and a minimum off-time (latch_step in fcs_vis.c). */
+typedef struct {
+    azos_u8 on;         /**< 1: the alert is on. */
+    azos_u16 t_state;   /**< Steps since it last changed (saturates; AZOS_U16_MAX at start). */
+    azos_u16 t_clear;   /**< Steps its release condition has held without a break. */
+} fcs_vis_latch_t;
 
 /** The vision message of CCDL channel 2: the sender's latest accepted report and its kept set. */
 typedef struct {
@@ -98,7 +110,16 @@ typedef struct {
     azos_f32 alt;       /**< Altitude above mean sea level, m. */
     azos_bool gnd_ok;   /**< Ground elevation under the aircraft known. */
     azos_f32 gnd;       /**< That elevation, m above mean sea level. */
+    azos_bool hdg_ok;   /**< Heading valid. */
+    azos_f32 hdg;       /**< True heading, rad: where the cameras look. */
 } fcs_vis_nav_t;
+
+/** A record of the aircraft's way: where it was and where the cameras looked. */
+typedef struct {
+    azos_bool ok;       /**< Position and heading valid. */
+    hal_geo_t pos;      /**< Position, WGS-84. */
+    azos_f32 hdg;       /**< True heading, rad. */
+} fcs_vis_way_t;
 
 /** Telemetry: the summary and one kept obstacle per frame, in turn. */
 enum {
@@ -144,15 +165,22 @@ typedef struct {
     azos_bool seen;             /**< A valid voted report has been seen: the unit is fitted. */
     azos_bool talked;           /**< A report has been voted (valid or not): the unit is fitted. */
     azos_u16 talk;              /**< Steps since the first voted report (saturates). */
-    azos_u16 invalid;           /**< Steps since the last valid voted report (saturates). */
+    azos_u16 invalid;           /**< Steps since the last valid voted report of a new picture (saturates). */
+    fcs_vis_latch_t fail_l;     /**< VISION FAIL. */
+    fcs_vis_latch_t link_l;     /**< VIS LINK. */
+    fcs_vis_latch_t vote_l;     /**< VIS VOTE. */
     azos_u16 impl_hold;         /**< Steps the implausible fault stays. */
     azos_u8 impl_id;            /**< Identity refused last. */
     /* Identities and kept obstacles */
     fcs_vis_trk_t trk[FVS_TRK_MAX]; /**< Identities followed. */
     fcs_vis_set_t set;          /**< Kept obstacles. */
-    azos_bool ahead;            /**< A kept obstacle is ahead (velocity check). */
+    fcs_vis_way_t way[FVS_WAY_N]; /**< The aircraft's way: the present record and those of the last FVS_SEE_LATE_MS. */
+    azos_u8 way_i;              /**< Next record written. */
+    azos_u8 way_n;              /**< Records held. */
+    azos_u16 way_timer;         /**< Steps since the last record. */
+    azos_bool ahead;            /**< A kept obstacle is ahead (velocity check, with hysteresis). */
     azos_u8 ahead_box;          /**< Which. */
-    azos_u16 ahead_hold;        /**< Steps OBSTACLE AHEAD stays after its condition ends. */
+    fcs_vis_latch_t ahead_l;    /**< OBSTACLE AHEAD. */
     azos_u8 tlm_idx;            /**< Kept obstacle shown in the telemetry. */
     azos_u16 tlm_timer;         /**< Steps it has been shown. */
     fcs_vis_faults_t flt;       /**< Faults reported to P2. */

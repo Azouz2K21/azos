@@ -153,7 +153,7 @@ typedef enum {
     CAS_BACKUP_FCS,    /**< The backup control unit flies the aircraft (FLT_BACKUP_ACTIVE). */
     CAS_BACKUP_FAIL,   /**< The backup control unit is not heard: no backup (FLT_BACKUP_UNAVAIL). */
     CAS_DEST_FUEL,     /**< Fuel predicted at the destination below the final reserve (FLT_FMS_FUEL_DEST). */
-    CAS_OBST_AHEAD,    /**< A sensed obstacle ahead, or the FMS avoiding one (FLT_VIS_AHEAD, FLT_VIS_FULL). */
+    CAS_OBST_AHEAD,    /**< A sensed obstacle ahead, the FMS avoiding one or one left out of its map (FLT_VIS_AHEAD, latched). */
     CAS_VISION_FAIL,   /**< No valid sensed-obstacle report (FLT_VIS_FAIL). */
     CAS_COUNT
 } fcs_cas_t;
