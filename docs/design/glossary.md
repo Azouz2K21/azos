@@ -31,7 +31,7 @@ helicopter (see `docs/do178c/SRS-HLR.md`, section 1).
 10. [Abbreviations](#abbreviations)
 11. [Name prefixes in the code](#name-prefixes-in-the-code)
 12. [Data dictionary (generated)](#data-dictionary-generated)
-13. [Sensors, buses, flight management, actuators, drive train, kernel services, terrain and media](#sensors-buses-flight-management-actuators-drive-train-kernel-services-terrain-and-media)
+13. [To be added after merge](#to-be-added-after-merge)
 
 ## How to regenerate the data dictionary
 
@@ -236,7 +236,7 @@ there when you add such an item. A signal with no meaning shows "no description 
 | ARINC 653 | An avionics standard for partitioned operating systems. AZOS follows its ideas (partitions, ports, health monitor), not its API. | |
 | Partition | A protected container for software: its own memory, its own time windows, its own failure handling. | P0 FCS, P1 ENGINE, P2 HEALTH, P3 IO (`fcs_lane.c:fcs_lane_init`). |
 | Time partitioning | Each partition may run only in its own time windows. | Window = a mask of ticks in the minor frame. |
-| Process | A function the scheduler runs at fixed times. | 16 processes; see `PROC_*` in the enumerations. |
+| Process | A function the scheduler runs at fixed times. | 15 processes; see `PROC_*` in the enumerations. |
 | Tick | The basic time slot of the scheduler. | 625 µs (1.6 kHz), `AZOS_TICK_US`. |
 | Minor frame | A group of ticks that repeats. | 10 ticks = 6.25 ms (160 Hz). |
 | Major frame | A group of minor frames; the whole schedule repeats once per major frame. | 4 minor frames = 25 ms (40 Hz). |
@@ -248,11 +248,11 @@ there when you add such an item. A signal with no meaning shows "no description 
 | Sampling port | A port that holds the latest message; reading does not consume it. It has a refresh period: older data is reported stale. | Most inter-partition data (refresh 30 to 100 ms). |
 | Queuing port | A first-in first-out queue of messages. | Maintenance requests and replies. |
 | Health monitor (HM) | The kernel part that handles errors with a rule per error class. | Actions: IGNORE, LOG, RESTART_PARTITION, STOP_PARTITION, RESET_MODULE. |
-| Error class | A kind of error. | Budget, frame overrun, access, port overflow, sequence, application, numeric, hardware, configuration CRC, memory, stack, image. |
+| Error class | A kind of error. | Budget, frame overrun, access, port overflow, sequence, application, numeric, hardware, configuration CRC. |
 | Module | The whole computer (one lane). | A module reset reboots the lane. |
 | Cold start, warm start | Start after power-up; restart after an error. | `AZOS_START_COLD`, `AZOS_START_WARM`. |
 | Event log | The record of health-monitor events. | 64 entries, circular. |
-| Port (processor port) | The small layer between AZOS and the hardware: a microsecond clock, an execution clock, the tick age and frame deadline, the watchdog, module reset, interrupt locking and, where the processor has them, memory protection and stack services (`azos_port_t`). | `ports/host/` for a desktop OS ([os-timing.md](os-timing.md)). |
+| Port (processor port) | The small layer between AZOS and the hardware: a microsecond clock, the watchdog, module reset and interrupt locking (`azos_port_t`). | `ports/host/` for a desktop OS. |
 | HAL | Hardware abstraction layer: the table of functions the application uses for every device. | `hal/include/hal.h`. |
 | March C- | A RAM test that writes and reads patterns up and down the memory. | 16-word region, in the slack process. |
 
@@ -293,7 +293,7 @@ there when you add such an item. A signal with no meaning shows "no description 
 | Ground station | The browser display: map, instruments, signals, engines, CAS, lanes. | `groundstation/`. |
 | Signal | A named value sent to the ground station in every `frame` message (30 Hz). | [Ground-station signals](#ground-station-signals) |
 | Status message | A JSON message with the discrete state, sent 4 times a second. | [Status message fields](#status-message-fields) |
-| CAS | Crew alerting system: the list of warnings (red), cautions (amber) and advisories (cyan). | 67 messages (`fcs_lane.c:k_cas`). |
+| CAS | Crew alerting system: the list of warnings (red), cautions (amber) and advisories (cyan). | 35 messages (`fcs_lane.c:k_cas`). |
 | Master warning, master caution | Flashing lamps that light for a new warning or caution until the pilot presses them. | MW/MC acknowledge buttons. |
 | Aural alert | A spoken or tone alert for a warning. | The first unacknowledged warning (`fcs_health.c:cas_alerting`). |
 
@@ -308,34 +308,8 @@ there when you add such an item. A signal with no meaning shows "no description 
 | AHRS | Attitude and heading reference system |
 | ALT | Altitude (autopilot mode) |
 | AP | Autopilot |
-| ARINC | Aeronautical Radio, Incorporated: the publisher of the ARINC 429, 653 and 825 standards |
-| ARW, VRW | Angle random walk, velocity random walk (gyro and accelerometer white noise) |
 | AUTO T/O | Automatic take-off |
-| BCD, BNR | Binary-coded decimal, two's-complement binary: ARINC 429 data formats |
 | BIT, PBIT, CBIT, IBIT | Built-in test: power-up, continuous, initiated |
-| CAN | Controller area network |
-| CIGI | Common Image Generator Interface |
-| DDV | Direct-drive valve |
-| DLC | Data length code (bytes in a CAN frame) |
-| DMU | Drive-train monitoring unit |
-| E2E | End-to-end protection (alive counter and CRC in each message) |
-| EHSA | Electro-hydraulic servo actuator |
-| EIU | Engine interface unit |
-| EMA | Electromechanical actuator |
-| FMS | Flight management system |
-| FQU | Fuel quantity unit |
-| HDLC | High-level data link control (the CCDL frame format) |
-| I2C, SPI | Inter-integrated circuit, serial peripheral interface: board-level serial buses |
-| ICCL | Intra-actuator cross-channel link between the MCE channels of one actuator |
-| IG | Image generator |
-| MCE | Motor control electronics |
-| MDL | Mission data loader |
-| MGB, TGB | Main gearbox, tail gearbox |
-| MPU | Memory protection unit |
-| N2 | Power turbine speed |
-| SDI, SSM | Source/destination identifier, sign/status matrix: fields of an ARINC 429 word |
-| TAT | Total air temperature |
-| WMM | World Magnetic Model |
 | CAS | Crew alerting system (in the FCS). In aerodynamics CAS also means calibrated airspeed, which AZOS does not use. |
 | CCDL | Cross-channel data link |
 | CRC | Cyclic redundancy check |
@@ -369,7 +343,6 @@ there when you add such an item. A signal with no meaning shows "no description 
 | PI, PID | Proportional-integral(-derivative) |
 | Q16.16 | Fixed-point format with 16 integer and 16 fractional bits |
 | RADALT | Radar altimeter |
-| RS-422 | Differential serial line standard (the CCDL's physical layer) |
 | RTOS | Real-time operating system |
 | SITL | Software in the loop |
 | SPD | Speed (autopilot mode) |
@@ -6785,7 +6758,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 80 headers: 116 enumerations with 929 members. A member without a value in the source has the previous value plus one.
+Generated from 80 headers: 116 enumerations with 930 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8052,7 +8025,8 @@ Generated from 80 headers: 116 enumerations with 929 members. A member without a
 | `PAD_ACT_PAUSE` | `4` | OPTIONS: pause or resume. |
 | `PAD_ACT_ENG_UP` | `5` | D-pad up: each engine switch one step up. |
 | `PAD_ACT_ENG_DOWN` | `6` | D-pad down held on the ground: each engine switch one step down. |
-| `PAD_ACT_COUNT` | `7` | Number of members (not a value) |
+| `PAD_ACT_GLANCE` | `7` | D-pad left: glance at the panel and back (ground station cockpit view). |
+| `PAD_ACT_COUNT` | `8` | Number of members (not a value) |
 
 **(unnamed `enum`)**: How the collective lever is flown.
 
@@ -8342,117 +8316,21 @@ Generated from 80 headers: 116 enumerations with 929 members. A member without a
 
 <!-- END GENERATED: enums -->
 
-## Sensors, buses, flight management, actuators, drive train, kernel services, terrain and media
+## To be added after merge
 
-Hand-written, like sections 2 to 11. When a feature adds terms, run `python3 tools/gen_glossary.py`
-first (new constants, structures and enumerations then appear in section 12 by themselves) and add
-the new words here.
+Other work is being added in parallel. When it is merged, run `python3 tools/gen_glossary.py`
+first: new constants, structures and enumerations then appear in section 12 by themselves.
+Then add the terms below by hand.
 
-### Sensor errors and filters
-
-| Term | Meaning | In AZOS |
-|---|---|---|
-| Noise density, random walk | White noise on a rate (ARW) or acceleration (VRW), given per root hour; integrated it becomes a random walk in angle or velocity. | IMU model, [noise-models.md](noise-models.md) section 2. |
-| Bias instability | The slow wander of a sensor's bias, the flat bottom of its Allan deviation curve. | Modelled as a Gauss-Markov process. |
-| Gauss-Markov process | Noise passed through a first-order lag: correlated over its time constant τ. | `sim/noise.c`. |
-| Allan deviation | The spread of averages of a sensor's output over windows of length τ; it separates white noise, bias instability and random walk. | Unit test `test_noise.c`. |
-| Scale factor, misalignment | Gain error of a sensor, and the angle between its axis and the axis it should measure. | Calibration errors, scaled by the `noise` level. |
-| Notch filter | A filter that removes one frequency and passes the rest. | 4/rev notch on the IMU, scheduled on the rotor speed (`fcs_cond.c`). |
-| Butterworth low-pass | A low-pass filter with the flattest pass band for its order. | Accelerometers (10 Hz) and inceptors (8 Hz). |
-| Group delay | The time by which a filter delays a slowly varying signal: for a second-order Butterworth √2 / (2π f_c). | [control-law-design.md](control-law-design.md) section 11. |
-| Debounce | Ignoring the contact bounce of a switch or button. | 350 ms lockout after an accepted press. |
-| Persistence | A condition must hold for a set time before it is declared. | Every monitor; `*_PERSIST`, `*_MS` parameters. |
-| Complementary filter | Blends a fast but drifting source (inertial) with a slow but accurate one (GNSS, pressure). | Horizontal and vertical navigation filters (`fcs_nav.c`). |
-| Innovation gate | A measurement too far from the filter's prediction is rejected. | GNSS gates 30 m and 5 m/s. |
-| Coasting | Running a navigation filter on the inertial sensors alone for a while. | Up to 5 s without GNSS. |
-| Barometric bias | The difference between pressure altitude and GNSS altitude, learned slowly. | `GEQ_BARO_BIAS`, equalised over the CCDL. |
-| Reliability monitor | A cross-check of one source against another that declares the source unreliable. | Airspeed, pressure altitude and vertical speed, heading. |
-| Declination | The angle between true and magnetic north. | 2.6° E at the simulator origin (WMM2025). |
-
-### Avionics buses
-
-| Term | Meaning | In AZOS |
-|---|---|---|
-| ARINC 429 | A one-way avionics bus of 32-bit words, at 100 kbit/s (high speed) or 12.5 kbit/s (low speed). | AHRS, air data, radar altimeter, GNSS, maintenance word ([avionics-buses.md](../icd/avionics-buses.md) section 2). |
-| Label | The first 8 bits of an ARINC 429 word, written in octal: what the word carries. | For example 324 pitch, 164 radio height. |
-| SDI, SSM | Source/destination identifier (2 bits) and sign/status matrix (2 bits) of an ARINC 429 word; the SSM says whether the data are normal, failed or for test. | Checked on every received word. |
-| CAN 2.0B | A multi-master bus with 29-bit identifiers; the lowest identifier wins arbitration bit by bit. | CAN-A (actuators, 1 Mbit/s) and CAN-B (engine and airframe, 500 kbit/s). |
-| ARINC 825 | The aerospace profile of CAN: identifier layout, data objects, timing. | Identifier format, section 3 of the ICD. |
-| Bus-off | A CAN node that saw too many errors (transmit error counter above 255) leaves the bus. | Fault injection; the lane disengages and recovers. |
-| End-to-end protection | An alive counter and a CRC inside each message, checked by the receiver, so that a lost, repeated or corrupted message is found whatever the bus did. | Every CAN message and the MCE protocol. |
-| HDLC | A frame format with flag bytes, byte stuffing and a frame check. | The CCDL, with a CRC-32. |
-| RS-422 | A differential serial line. | The CCDL physical layer, 10 Mbit/s. |
-| SPI, I2C | Short-distance serial buses between chips on a board. | IMU, ADC and magnetometer on SPI; temperature, power monitor and FRAM on I2C. |
-| Discrete | A single on/off signal on a wire. | Weight on wheels, switches, engage relay. |
-| Latency budget (age) | The longest time from a source's sample to the value in the receiver's buffer. | Per message in the ICD. |
-| Bus load | The share of a bus's time that its messages occupy. | Bounded per bus (HLR-HAL-066). |
-
-### Flight management
-
-| Term | Meaning | In AZOS |
-|---|---|---|
-| Route | The ordered list of waypoints a mission flies. | Up to 16 waypoints, uploaded with a number and a CRC-32 ([control-law-design.md](control-law-design.md) section 5.9). |
-| Waypoint types | Fly-by (turn before the point), fly-over, hover (stop, hover, go on), landing point (the last one). | `HAL_WPT_*`. |
-| Leg | The path from one waypoint to the next. | Legs at least 50 m, the final leg at least 500 m. |
-| Cross-track error | The distance of the aircraft from the leg line, positive to the right. | `fcs_fms_leg_pos`. |
-| L1 guidance | A path-following law that steers toward a point a distance L1 ahead on the path, with lateral acceleration 2V² sin η / L1. | Forward-flight lateral guidance of the FMS. |
-| Turn anticipation | Starting a fly-by turn before the waypoint so that the circle joins both legs. | Lead distance r tan(Δχ/2). |
-| Top of descent | The point where the descent to a lower waypoint must start. | From the 4° descent ceilings. |
-| Stabilised-approach gates | Limits on altitude, speed and cross-track that the approach must meet below a height; outside them, go around. | Below 150 m above the landing point. |
-| Go-around, missed approach | Abandoning an approach, climbing out and coming back for another. | Re-entry fix 3000 m before the landing point; at most two go-arounds. |
-| Mission phase | Where the mission is: PREFLIGHT, TAKEOFF, CLIMB, CRUISE, DESCENT, APPROACH, LANDING, LANDED, GO_AROUND. | `fcs_fms_phase_t`. |
-| Route agreement | A route is loaded only when every healthy lane has validated the same one. | Upload number and CRC in the sensor message. |
-
-### Actuators
-
-| Term | Meaning | In AZOS |
-|---|---|---|
-| MCE | Motor control electronics: the electronics that drive one actuator's coil or motor and close its position loop. | One channel per lane in each actuator ([actuators-mce.md](actuators-mce.md)). |
-| EHSA | Electro-hydraulic servo actuator: a hydraulic ram moved by a valve. | The three swashplate servos (FWD, LEFT, RIGHT). |
-| DDV | Direct-drive valve: a valve slide moved directly by an electric motor or coils, here with one coil per lane. | Valve of each EHSA. |
-| Tandem ram | A ram with two pistons on one rod, one per hydraulic system. | Each EHSA. |
-| Bypass valve | Lets oil pass round a piston, so that a system without pressure does not lock the ram. | Two per EHSA. |
-| EMA | Electromechanical actuator: an electric motor, gearbox and ball screw. | The tail actuator. |
-| Force fight | Channels of one actuator pushing against each other because their commands or sensors differ. | Equalised; a large one disengages the channel. |
-| ICCL | The link between the MCE channels of one actuator, used to tell a halted channel from a deaf one. | Heartbeat in the MCE status. |
-| Jam | A ram or valve slide that cannot move. | ACT FAIL or ACT DEGRADED alerts. |
-
-### Drive train and fuel
-
-| Term | Meaning | In AZOS |
-|---|---|---|
-| N2 | Speed of the free power turbine, which drives the rotor through the gearboxes. | Monitored, topped at 108 %, tripped at 118 %. |
-| Overspeed trip | Shutting an engine down when its power turbine overspeeds. | Never the last engine delivering power. |
-| Freewheel | A one-way clutch between engine and gearbox, so that a stopped engine does not drag the rotor. | Slip detected when N2 exceeds the rotor speed. |
-| MGB, TGB | Main and tail gearbox. | Oil pressure, temperature and chip monitoring. |
-| Chip detector | A magnetic plug that closes a contact when metal particles collect on it: gearbox or engine wear. | ENG n CHIP, MGB CHIP, TGB CHIP cautions. |
-| Boost pump, transfer pump | Pumps that feed an engine from its supply tank, and move fuel from the main tank to the supply tanks. | FUEL n PUMP, XFER PUMP cautions. |
-| Filter impending bypass | The fuel filter is clogging and will soon be bypassed. | FUEL n FILTER caution. |
-| Endurance | Time the fuel on board lasts at the present burn, less the unusable fuel. | Fuel state, published to the flight management. |
-| 1/rev, N/rev vibration | Vibration at once and at N times (the blade count) the rotor's turning rate. | VIBRATION caution. |
-
-### Kernel services
-
-| Term | Meaning | In AZOS |
-|---|---|---|
-| Module schedule | One of several schedule tables of a module; one is active at a time. | FLIGHT and MAINT; changed only at a major-frame boundary by P2 (HLR-AZOS-030 to 032). |
-| Memory region | A block of memory owned by one partition, readable by a configured set of others. | Each partition's data; every port service checks its buffers against them (HLR-AZOS-035 to 038). |
-| Stack monitoring, guard words | Measuring each process's stack use, and checking a known pattern at the end of each stack. | HLR-AZOS-040, 047. |
-| Known-answer test | Running a computation whose result is known and comparing. | Processor CBIT (HLR-AZOS-041). |
-| Fault record | The 8-field entry of the central fault log: time, code, severity, source, file, function, line, detail. | HLR-AZOS-055; every detection point writes one. |
-| Fault catalogue | The table of every fault code with its severity and meaning. | `faults/*.ini`, [fault-catalogue.md](fault-catalogue.md). |
-| Execution clock | A clock that counts only the time the processor spent on this thread. | Budgets on the host ([os-timing.md](os-timing.md)). |
-| Frame deadline | The latest real time by which a tick's work must end. | 50 ms on the host. |
-
-### Terrain, imagery, graphics and audio
-
-| Term | Meaning | In AZOS |
-|---|---|---|
-| Geo-reference origin | The point on the Earth (latitude, longitude, elevation) that the simulator's flat north-east frame starts from. | Shared by the simulator, the ground station and the IG. |
-| Azimuthal equidistant projection | A map projection that keeps distances and directions from its centre. | Flat frame of the simulator (`groundstation/js/geo.js`). |
-| Terrain grid | A regular grid of ground heights about the origin. | `.azt` files, `sim/terrain.c`, built by `tools/build_terrain.py`. |
-| Image generator (IG) | The program that draws the out-the-window scene from the simulator's state. | Unreal Engine IG in `ig/unreal/` ([cigi-ig.md](../icd/cigi-ig.md)). |
-| CIGI | Common Image Generator Interface, a standard protocol between a host simulator and an IG. | Version 3.3 subset. |
-| 3D Tiles | Streamed, level-of-detail 3D map data; Google's Photorealistic 3D Tiles are a metered service. | Request budget in [google-tiles-budget.md](google-tiles-budget.md). |
-| glTF | A standard file format for 3D models. | The helicopter model export ([heli-model.md](heli-model.md)). |
-| Aural alert generator | The device that sounds warning tones and spoken alerts. | P2 drives it through the HAL; the ground station plays it (`groundstation/js/audio.js`). |
+- **To be added after merge: sensor noise models and input filters.** Terms such as noise
+  density, bias instability, random walk, filter cut-off and group delay. See
+  [noise-models.md](noise-models.md).
+- **To be added after merge: avionics buses.** CAN, ARINC 429 (label, SDI, SSM), RS-422, I2C and
+  SPI terms. See [../icd/avionics-buses.md](../icd/avionics-buses.md).
+- **To be added after merge: flight management and missions.** Route, leg, waypoint types,
+  mission terms and any new autopilot modes.
+- **To be added after merge: new RTOS features.** Terms for the new kernel services.
+- **To be added after merge: real-world imagery and terrain.** Terrain elevation, tiles and
+  geo-reference terms.
+- **To be added after merge: graphics and audio.** Terms of the ground station's rendering and
+  sound.

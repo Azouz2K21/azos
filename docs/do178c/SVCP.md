@@ -103,7 +103,9 @@ gcovr -r . --filter 'kernel/' --filter 'ports/' --filter 'hal/' --filter 'apps/'
 Coverage data (`*.gcno`, `*.gcda`) are written next to the objects in `build/obj/`. The report
 in `coverage/` is not under version control; for a baseline it is archived with the CI logs.
 Each line or branch not covered is analysed and resolved as SVP.md section 4 says. This
-procedure has not yet been run for a baseline.
+procedure has not yet been run for a baseline. Where gcovr is not installed, `gcov -b -n -o
+build/obj/<dir> <file>.c` for each airborne source gives its lines executed and branches taken
+at least once, and the totals are their sums (section 4).
 
 ### 2.5 Design documentation (no verification credit)
 
@@ -128,19 +130,36 @@ findings and their closure, or the review comments of the pull request that carr
 
 ## 4 Results observed for this revision
 
-Branch `feature/os-features` (kernel 1.1.0), on 2026-12-01, on Windows 11 with gcc 11.2.0, GNU
-Make 4.3 and Python 3.9.6 (not yet on Ubuntu, not from a clean `git archive`):
+`develop` with the changes of this revision (commit d06b86d), on 2026-12-01, on Windows 11
+with gcc 11.2.0, GNU Make 4.3 and Python 3.9.6, and on Ubuntu 24.04 (WSL) with gcc 13.3.0 and
+Python 3.12.3 from a clean `git archive` of that commit:
 
-- Build of `all` with the airborne warning set: no warnings.
-- Unit tests: 69 cases (23 kernel, 30 OS services, 16 flight control software), 0 failed.
-  Scenario tests: 33 cases, 0 failed.
-- Trace check: passed; 112 HLRs, 502 LLRs; every LLR traces to an HLR and every HLR has an LLR;
-  279 of 502 LLRs (55.6 %) and 101 of 112 HLRs (directly or through an LLR) are named by a
-  test, including every kernel and port LLR.
-- Structural coverage: not measured for this branch.
-- The ground station OS tab was checked against `azos_sitl` in headless Microsoft Edge (all
-  three lanes running, then an injected trap and processor-check failure shown in the NVM fault
-  log after the lane resets).
+- Build of `all` with the airborne warning set: no warnings, on both hosts.
+- Unit tests: 204 cases, 0 failed. Scenario tests: 84 cases, 0 failed (in parallel with
+  `tools/run_scenarios.py` on Windows; in one process by `make coverage` on Ubuntu).
+- Trace check: passed; 238 HLRs, 988 LLRs; every LLR traces to an HLR and every HLR has an LLR;
+  740 of 988 LLRs (74.9 %) and 235 of 238 HLRs (directly or through an LLR) are named by a
+  test. Not named: 248 LLRs (237 flight software, 7 HAL, 3 kernel, 1 port) and HLR-FCS-023,
+  038 and 057.
+- Coding rules: `tools/check_rules.py --check` 0 findings; `gen_params.py --check` and
+  `gen_faults.py --check` in step (3070 parameters, 997 assumed, 33 unused; 314 fault codes);
+  `gen_glossary.py --check` up to date.
+- `make coverage` on Ubuntu, unit and scenario tests together, summed from gcov (gcovr not
+  installed), over 45 airborne source files: statements 97.4 % (9273 of 9524), branches 86.7 %
+  (5838 of 6735). By area: flight software 96.9 % of statements and 86.5 % of branches, HAL
+  97.3 % and 86.2 %, kernel 98.7 % and 87.6 %, port 100.0 % and 88.8 %. Lowest: `fcs_maint.c`
+  88.7 % of statements (386 of 435), `fcs_bit.c` 91.6 %, `fcs_guidance.c` 93.1 %. MC/DC is not
+  measured. No credit is taken: the tools are not qualified, the scenario tests exercise code
+  beyond the requirements they name, and the gaps have not been analysed. The run took 37 min
+  27 s.
+- The long noise flights of [noise-models.md](../design/noise-models.md) section 6 were run
+  again: no false alarm in 2.9 lane-hours.
+- Reviews: not done.
+
+Kernel 1.1.0 on its branch `feature/os-features`, on 2026-12-01 (before its merge, pull request
+#29): 69 unit and 33 scenario cases passed; 112 HLRs, 502 LLRs; the ground station OS tab was
+checked against `azos_sitl` in headless Microsoft Edge (all three lanes running, then an
+injected trap and processor-check failure shown in the NVM fault log after the lane resets).
 
 Release 1.1.0, on 2026-11-30, on Windows 11 with gcc 11.2.0, GNU Make 4.3 and Python 3.9.6, and
 on Ubuntu 24.04 (WSL) with gcc 13.3, from a clean `git archive` of `release/1.1.0`:

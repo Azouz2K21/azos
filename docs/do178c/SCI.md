@@ -9,7 +9,7 @@
 | Item | Value |
 |---|---|
 | Software | AZOS kernel `1.1.0` (`AZOS_VERSION`; `1.0.0` in release 1.1.0), configuration format 2 (`AZOS_CONFIG_FORMAT`), flight control software `AZOS-FCS 1.1.0` (`FCS_VERSION`) |
-| Baseline | release 1.1.0: annotated tag `v1.1.0` on `main`, the merge of `release/1.1.0` (from `develop`). Previous baseline: tag `v1.0.0`. This index describes `develop` after release 1.1.0 (pull requests #20 to #55, section 2.7), which is not yet a baseline. |
+| Baseline | release 1.1.0: annotated tag `v1.1.0` on `main`, the merge of `release/1.1.0` (from `develop`). Previous baseline: tag `v1.0.0`. This index describes `develop` after release 1.1.0 (pull requests #20 to #57, section 2.7), which is not yet a baseline. |
 | Full file list with content hashes | `git ls-files -s` at the baseline commit |
 
 ## 2 Configuration items
@@ -136,6 +136,8 @@ locally (merge commits named after their branches); the others on GitHub.
 | #45, #52 | FCS fault record: the 8-field AZOS record from every FCS detection | HLR-FCS-215 |
 | #47 to #51 | Coding rules to zero findings in the kernel, port, HAL, flight software and simulator | none (code standard) |
 | #55 | Ground-station and simulator follow-ups: NVM fault log layout 3 with the site of each detection, function names of the fault records, one call site per drive-train detection, the geo origin kept across starts, the cockpit camera | none (HLR-FCS-062 and 214 text brought to layout 3 afterwards) |
+| #56 | Ground-station cockpit view resting ahead with a glance at the panel (P, D-pad left); no default origin before the simulator's first status | none (test equipment) |
+| #57 | Coding rule FAULT: the health monitor's `AZOS_HM_RAISE` counts as a fault report (one waiver fewer) | none (code standard) |
 
 ## 3 Executable object code
 

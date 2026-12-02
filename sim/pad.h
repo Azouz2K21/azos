@@ -45,6 +45,7 @@ enum {
     PAD_ACT_PAUSE,     /**< OPTIONS: pause or resume. */
     PAD_ACT_ENG_UP,    /**< D-pad up: each engine switch one step up. */
     PAD_ACT_ENG_DOWN,  /**< D-pad down held on the ground: each engine switch one step down. */
+    PAD_ACT_GLANCE,    /**< D-pad left: glance at the panel and back (ground station cockpit view). */
     PAD_ACT_COUNT
 };
 

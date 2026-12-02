@@ -54,7 +54,7 @@ text search over the airborne sources (no qualified tool).
 | 17 | Partition code touches only its own partition data (`p0` to `p3`) | not checked mechanically | review |
 | 18 | TYPES: no built-in C type (`int`, `unsigned`, `char`, `float`, `double`, `bool`, `size_t`, `uint8_t`, ...) outside the central types header `azos_types.h` and each port's type mapping, so that a new processor changes one file (MISRA C:2012 Dir 4.6). Supersedes rule 9 once the types header exists | yes: no finding in the baseline (`apps/fcs`, `kernel/`, `ports/`, `hal/`) | `tools/check_rules.py` (ratchet) |
 | 19 | MAGIC: no numeric constant other than `0` and `1` in code; every other value is a named parameter of the parameter database (`params/*.ini`: type, value, unit, range, source; [parameters.md](../design/parameters.md)) and every fault code an entry of the fault catalogue database (`faults/*.ini`; [fault-catalogue.md](../design/fault-catalogue.md)). The headers generated from them (banner `GENERATED from ... - do not edit`) are the only headers exempt; a hand-written `*_params.h` is checked like any other file. The types headers, the file catalogue (`*_files.h`) and data-only lookup tables (`*_tables.c/h`, `*_params.c`) are definition places too. Also applied to the simulator | yes: no finding (`apps/fcs`, `kernel/`, `ports/`, `hal/`, `sim/`); 35 waived lines, section 4.1 | `tools/check_rules.py` (ratchet); `tools/gen_params.py --check`, `tools/gen_faults.py --check` |
-| 20 | FAULT: every failure path reports a fault before it returns or records an error status (`AZOS_E_*` except `AZOS_E_EMPTY`, `HAL_E_*`): a call to the health monitor, the fault log (`AZOS_FAULT`, or `AZOS_FAULT_RO` in a service that only reads the instance), the HAL fault ring (`HAL_FAULT_SITL`) or the FCS fault record (`FCS_FAULT*` of `fcs_fault_log.h`; `fcs_fault_set` until every caller is converted) in the same block. Each detection point has its own fault code | yes: no finding; 11 waived lines (`kernel/`, `hal/sitl/`, `fcs_lane.c`), section 4.1 | `tools/check_rules.py` (ratchet) |
+| 20 | FAULT: every failure path reports a fault before it returns or records an error status (`AZOS_E_*` except `AZOS_E_EMPTY`, `HAL_E_*`): a call to the health monitor (`azos_hm_report`, `AZOS_HM_RAISE`), the fault log (`AZOS_FAULT`, or `AZOS_FAULT_RO` in a service that only reads the instance), the HAL fault ring (`HAL_FAULT_SITL`) or the FCS fault record (`FCS_FAULT*` of `fcs_fault_log.h`; `fcs_fault_set` until every caller is converted) in the same block. Each detection point has its own fault code | yes: no finding; 10 waived lines (`kernel/`, `hal/sitl/`, `fcs_lane.c`), section 4.1 | `tools/check_rules.py` (ratchet) |
 
 Rules 18 to 20 are checked by `tools/check_rules.py` in CI (`make rules`). The code meets them:
 `python tools/check_rules.py --check` reports 0 findings on 2026-12-01, and
@@ -103,7 +103,6 @@ help text). A waiver is reviewed with the change that adds it; none has a review
 | `apps/fcs/src/fcs_lane.c` | `fcs_lane_init` | FAULT | 1 | `AZOS_E_PARAM` before `azos_init`: no fault log exists yet |
 | `kernel/src/azos_core.c` | `azos_init`, `azos_start` | FAULT | 2 | `AZOS_E_PARAM` for a null or uninitialised instance: no fault log to write to |
 | `kernel/src/azos_faults.c` | `azos_fault_clear`, `azos_fault_clear_all`, `azos_fault_flush`, `azos_fault_erase` | FAULT | 4 | as above |
-| `kernel/src/azos_ports.c` | `azos_queuing_send` | FAULT | 1 | `AZOS_E_FULL`: the `AZOS_HM_RAISE` just above records the overflow |
 | `hal/sitl/hal_sitl_bus.c` | `hal_sitl_power_read` | FAULT | 1 | `HAL_E_HW`: `i2c_xfer` recorded `BP_FLT_I2C_NACK` |
 | `hal/sitl/hal_sitl_bus.c` | `hal_sitl_ccdl_recv` | FAULT | 1 | `HAL_E_INVALID`: no message yet is not a failure |
 | `hal/sitl/hal_sitl_bus.c` | `hal_sitl_bit_io` | FAULT | 1 | `HAL_E_HW`: `ain_sample` recorded `BP_FLT_AIN_XFER`, `_CRC` or `_STATUS` |
@@ -117,7 +116,7 @@ help text). A waiver is reviewed with the change that adds it; none has a review
 | `sim/world.c` | `microburst`, `env_step` | MAGIC | 2 | 0.5: microburst outflow profile; 1-cosine gust |
 | `sim/world.c` | macro `VOTE_MAJORITY`, `engine_commands` | MAGIC | 2 | 2: majority 2 k >= n; 0.5: mean of the two voting lanes |
 
-46 lines: 35 MAGIC (7 airborne, 28 simulator) and 11 FAULT. Every waiver line is at most 120
+45 lines: 35 MAGIC (7 airborne, 28 simulator) and 10 FAULT. Every waiver line is at most 120
 characters except `sim/world.c` line 233 (136), left to its owner.
 
 ## 5 Style

@@ -284,7 +284,7 @@ azos_status_t azos_queuing_send(azos_t *os, azos_u8 port, const void *msg, azos_
             AZOS_HM_RAISE(os, (azos_u16)AZOS_FLT_PORT_OVERFLOW, AZOS_ERR_PORT_OVERFLOW,
                           os->current_partition, os->current_process,
                           (azos_u32)port);
-            st = AZOS_E_FULL; /* rules: allow FAULT -- AZOS_HM_RAISE above records it */
+            st = AZOS_E_FULL;
         } else {
             azos_u32 key = 0u;
             azos_u32 slot = ((azos_u32)ps->head + (azos_u32)ps->count) % (azos_u32)p->depth;

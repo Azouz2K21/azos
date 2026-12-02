@@ -357,7 +357,7 @@ can play the rumble through the browser.
  "trig":["vibrate 4","vibrate 4"],"trig_rumble":[0.27,0.27],
  "led":{"rgb":[0,48,64],"player":14,"mute":false},
  "cue":{"valid":true,"stop":0.712,"detent":0.500,"shaker":0.386,"src":1,"stop_src":2,"oei":false,"push":0.0},
- "pattern":null,"cam":3,
+ "pattern":null,"cam":3,"glance":1,
  "list":[{"name":"DualSense Wireless Controller","kind":"PS5","open":true}],
  "settings":{"intensity":0.70,"native":true,"coll":"stick","pedal_feel":2,"calm":[0,48,64],"select":"",
              "fx":{"seat":true,"rotor":true,"...":true},"out":{"triggers":true,"lightbar":true,"player_leds":true,"mute_led":true}}}
@@ -379,7 +379,9 @@ can play the rumble through the browser.
   soft-stop limit `stop_src` (0 none, 1 torque, 2 TOT, 3 N1), `oei` (one-engine-inoperative
   limits), `push` (how far the cockpit lever is beyond the soft stop, 0..1).
 - `pattern`: the failure or event pattern playing, or `null`. `cam`: counts R1 presses on the
-  native controller (the ground station changes the camera when it changes).
+  native controller (the ground station changes the camera when it changes). `glance`: counts
+  D-pad left presses (the ground station's cockpit view glances at the panel, or back, when it
+  changes).
 - `list`: the controllers found; `settings`: as kept in `controller.cfg` in the NVM folder.
 
 ### `scenarios` (sent on connect and in reply to `scn list`)

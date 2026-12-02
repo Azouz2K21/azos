@@ -988,6 +988,7 @@ export class Panels {
       ['Space', 'Autopilot off (btn ap_off)'],
       ['M', 'Press MASTER WARNING and MASTER CAUTION: acknowledge the alerts (btn mw_ack, mc_ack)'],
       ['V', 'Cycle camera: chase, cockpit, orbit, tower'],
+      ['P', 'Cockpit view: glance at the panel (all five displays) and back. Tap to toggle, or hold and release'],
       ['Mouse', 'Drag in the 3D view to orbit (in the cockpit: look around, double-click = ahead), wheel to zoom'],
     ];
     const pad = [
@@ -1001,6 +1002,7 @@ export class Panels {
       ['□  (X)', 'Acknowledge MASTER WARNING and MASTER CAUTION'],
       ['△  (Y)', 'Collective to 0.5 (hold height)'],
       ['R1  (RB)', 'Cycle camera'],
+      ['D-pad ←', 'Cockpit view: glance at the panel and back'],
       ['D-pad ↑', 'Engine switches one step up: OFF → IDLE → FLY'],
       ['D-pad ↓ held 1 s', 'On the ground: engine switches one step down: FLY → IDLE → OFF (in flight use the ENGINES tab)'],
       ['OPTIONS  (Menu)', 'Pause / resume the simulation'],
@@ -1011,7 +1013,7 @@ export class Panels {
       card('Keyboard', table(keys),
         h('p', { class: 'hint' }, 'Stick and pedals ramp in while a key is held and spring back to centre when released. Inputs are sent at 50 Hz while this page has focus.')),
       card('PS5 controller or other gamepad (Xbox names in brackets)', table(pad),
-        h('p', { class: 'hint' }, 'Connect the controller by USB or Bluetooth and use Chrome or Edge, which give a PS5 DualSense the standard layout. Click this page, then press any button once: browsers show a controller to a page only after a button press. The active source switches to whichever was moved last; INPUT in the top bar shows PS5 PAD. In the inceptor box (bottom left of the 3D view) the filled marks are what this page sends and the hollow cyan marks are what the FCS received.')),
+        h('p', { class: 'hint' }, 'Connect the controller by USB or Bluetooth and use Chrome or Edge, which give a PS5 DualSense the standard layout. Click this page, then press any button once: browsers show a controller to a page only after a button press. The active source switches to whichever was moved last; INPUT in the top bar shows PS5 PAD. In the inceptor box (bottom left of the 3D view; top right in the cockpit view) the filled marks are what this page sends and the hollow cyan marks are what the FCS received.')),
       card('Scenarios, failures and weather',
         h('ul', null,
           h('li', null, h('b', null, 'SCENARIOS'), ': RUN puts the aircraft in a situation (on the pad, hovering, in cruise, on an approach) with its weather, and fires its failures at set times. RESTART runs it again; STOP cancels what has not happened yet.'),
