@@ -1193,6 +1193,21 @@ elevation); otherwise the altitude minus the flight-plan aerodrome elevation whe
 management gives a valid one (section 5.9), else minus the ground elevation learned from the
 radar, else invalid (`fcs_nav.c:fcs_proc_nav`, LLR-FCS-NAV-005, 201, 202; HLR-FCS-134).
 
+**Radar altimeter out of range (HLR-FCS-136).** The radar tracks to 2500 ft (762 m) above the
+ground and above that sends its height with SSM no computed data (NCD). The HAL tells NCD apart
+from a failure (`HAL_E_NCD`), the lane sets `FCS_CCDL_RA_NCD` in its sensor message, and every
+lane takes an NCD radar as out of range, not failed, while the height above ground is at least
+`FNP_RA_OOR_MIN` (600 m): the voted radar height while a radar tracks, otherwise the height
+above ground without the radar (`fcs_nav.c` LLR-FCS-NAV-136, `fcs_p0_io.c` LLR-FCS-OUT-136,
+137). An out-of-range radar is not invalid and keeps the radar group usable, so a cruise above
+the range shows no RADALT FAIL and logs nothing. Still reported: a radar that sends failure
+warning or goes stale at any height, one with NCD below 600 m (within its persistence, 2 s), and
+one that reads wrong with a normal SSM (the vote). Limits: without a flight plan or a ground
+learned since power-up (a start in the air above the range) NCD stays a failure; ground more
+than 162 m below the reference can show RADALT FAIL in a climb or descent through the range;
+all three radars without data over ground that has risen 200 m or more above the reference are
+taken as out of range (the minimum safe altitude of a mission leg protects that case).
+
 **Analysis.** With the heave PI of section 3.2, altitude hold gives
 $s^3 + 1.72 s^2 + 1.67 s + 0.53 = 0$: a pair at ωn 1.03 rad/s, ζ 0.59, and a real pole at
 −0.5 rad/s.
@@ -1842,7 +1857,7 @@ The *crew alerting system* lists messages in three levels: **warnings** (red, ac
 | AHRS FAIL, IMU FAIL | caution | no valid AHRS (IMU) in any lane |
 | ENG 1 START ABORT, ENG 2 START ABORT | caution | engine in ABORT or MOTOR |
 | FCC POWER | caution | a lane's supply low, a lane shut down for loss of supply, or a lane away after announcing its power-down ([electrical-power.md](electrical-power.md)) |
-| GNSS FAIL, RADALT FAIL, AIR DATA FAIL | advisory | no valid GNSS (radar altimeter, air data) in any lane |
+| GNSS FAIL, RADALT FAIL, AIR DATA FAIL | advisory | no valid GNSS (radar altimeter, air data) in any lane; a radar altimeter out of range (no computed data 600 m or more above the ground, HLR-FCS-136) is not a failure |
 | SENSOR DEGRADED | advisory | a valid group has a failed or invalid lane, or any input has a failed lane |
 | MAINT MODE | advisory | maintenance mode |
 | IBIT IN PROGRESS | advisory | IBIT running |

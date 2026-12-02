@@ -215,7 +215,8 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_BIT_PROG_ENGAGE", (double)(FCS_BIT_PROG_ENGAGE), 85.0, 0.0, 100.0, 0 },
     { "FCS_BIT_PROG_MEMORY", (double)(FCS_BIT_PROG_MEMORY), 95.0, 0.0, 100.0, 0 },
     { "FCS_BIT_PROG_DONE", (double)(FCS_BIT_PROG_DONE), 100.0, 100.0, 100.0, 0 },
-    { "FCS_CCDL_VERSION", (double)(FCS_CCDL_VERSION), 6.0, 0.0, 4294967295.0, 0 },
+    { "FCS_CCDL_VERSION", (double)(FCS_CCDL_VERSION), 7.0, 0.0, 4294967295.0, 0 },
+    { "FCS_CCDL_RA_NCD", (double)(FCS_CCDL_RA_NCD), 32768.0, 0.0, 65535.0, 0 },
     { "FCS_CCDL_TYPE_SENSORS", (double)(FCS_CCDL_TYPE_SENSORS), 83.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_TYPE_COMMANDS", (double)(FCS_CCDL_TYPE_COMMANDS), 67.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_HDR_BYTES", (double)(FCS_CCDL_HDR_BYTES), 8.0, 0.0, 4294967295.0, 0 },
@@ -878,6 +879,7 @@ static const prm_row_t k_param_rows[] = {
     { "FNP_BARO_TAU", (double)(FNP_BARO_TAU), 60.0, -1.0e308, 1.0e308, 1 },
     { "FNP_BARO_INIT", (double)(FNP_BARO_INIT), 160.0, 0.0, 4294967295.0, 0 },
     { "FNP_RADALT_MAX", (double)(FNP_RADALT_MAX), 400.0, -1.0e308, 1.0e308, 1 },
+    { "FNP_RA_OOR_MIN", (double)(FNP_RA_OOR_MIN), 600.0, 0.0, 762.0, 1 },
     { "FNP_V_ALIGN", (double)(FNP_V_ALIGN), 160.0, 0.0, 4294967295.0, 0 },
     { "FNP_RA_AID_MAX", (double)(FNP_RA_AID_MAX), 50.0, -1.0e308, 1.0e308, 1 },
     { "FNP_GROUND_TAU", (double)(FNP_GROUND_TAU), 30.0, -1.0e308, 1.0e308, 1 },
@@ -4103,6 +4105,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4016u
+#define PRM_ROWS 4018u
 
 #endif /* PARAMS_TABLE_H */

@@ -736,6 +736,46 @@ static void t_fcs_agl_airspeed_nz(void)
     UT_NEAR(p0->nav.ias, p0->nav.gs, 1e-6);
 }
 
+/* The radar altimeter may be out of range only high above the ground: the voted radar height
+ * while one tracks, otherwise the height above ground without the radar; never without either.
+ * @verifies HLR-FCS-136 LLR-FCS-NAV-136 */
+static void t_fcs_radar_out_of_range(void)
+{
+    static fcs_lane_t l;
+    fcs_p0_t *p0 = &l.p0;
+    azos_u32 k;
+    memset(&l, 0, sizeof(l));
+    p0->v.ok[SG_RADALT] = true;
+    p0->v.radalt.height = FNP_RA_OOR_MIN;
+    fcs_proc_nav(&l);
+    UT_ASSERT(p0->nav.ra_oor);
+    p0->v.radalt.height = FNP_RA_OOR_MIN - 1.0f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.ra_oor);
+    /* no radar and no height above ground: never */
+    memset(&l, 0, sizeof(l));
+    p0->v.ok[SG_AIR] = true;
+    p0->v.air.baro_alt = 2000.0f;
+    for (k = 0u; k <= FNP_V_ALIGN; k++) fcs_proc_nav(&l);
+    UT_ASSERT(p0->nav.alt_ok && !p0->nav.agl_ok);
+    UT_ASSERT(!p0->nav.ra_oor);
+    /* no radar: the altitude above the ground last learned, against FNP_RA_OOR_MIN */
+    p0->gnd_learned = true;
+    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN - 5.0f;
+    fcs_proc_nav(&l);
+    UT_EQ(p0->nav.agl_src, (uint8_t)AGL_HELD);
+    UT_ASSERT(p0->nav.ra_oor);
+    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN + 5.0f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(p0->nav.agl_ok && !p0->nav.ra_oor);
+    /* a radar that tracks decides, whatever the other height says */
+    p0->ground_elev = 0.0f;
+    p0->v.ok[SG_RADALT] = true;
+    p0->v.radalt.height = 300.0f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.ra_oor);
+}
+
 void suite_noise(void);
 void suite_noise(void)
 {
@@ -755,6 +795,7 @@ void suite_noise(void)
         { "conditioning: TOT lag compensation", t_fcs_tot_lead },
         { "conditioning: dead band, detent hysteresis, button debounce", t_fcs_pilot_shaping },
         { "conditioning: invalid persistence per sensor group", t_fcs_invalid_persistence },
+        { "navigation: radar altimeter out of range only high above the ground", t_fcs_radar_out_of_range },
         { "conditioning: one fault code per detection", t_fcs_detection_codes },
         { "sensor models: World Magnetic Model WMM2025 against NOAA test values", t_wmm },
         { "navigation: magnetic heading with the GNSS magnetic variation", t_fcs_mag_heading },

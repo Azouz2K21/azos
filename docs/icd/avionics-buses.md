@@ -161,11 +161,14 @@ A label is valid when all three of these hold:
 - it was refreshed within 3 transmit intervals (`BP_TMO_PERIODS`); the timeout onset is `0x0104`;
 - its SSM is normal; failure warning and test have onset `0x0103`, and NCD makes the label
   invalid without a fault (the radar altimeter out of track and the GNSS receiver without a fix
-  send NCD; a failed GNSS receiver sends failure warning);
+  send NCD; a failed radar altimeter or GNSS receiver sends failure warning);
 - it decoded without error.
 
 A HAL read returns `HAL_OK` only when every label it uses is valid. Otherwise it returns
-`HAL_E_INVALID`, which clears the FCS sensor-group valid bit.
+`HAL_E_INVALID`, which clears the FCS sensor-group valid bit. The radar altimeter's read returns
+`HAL_E_NCD` instead for a fresh label with NCD, and the lane sets `FCS_CCDL_RA_NCD` in its sensor
+message: the lanes take it as out of range, not failed, at 600 m or more above the ground
+(`FNP_RA_OOR_MIN`, HLR-FCS-136).
 
 ### Label catalogue
 
@@ -536,7 +539,7 @@ Rejected frames:
 
 The CRC-32 check value is `0xCBF43926`.
 
-### Application messages, layout version 6 (HLR-FCS-210, HLR-FCS-253, HLR-FCS-231, HLR-FCS-301)
+### Application messages, layout version 7 (HLR-FCS-210, HLR-FCS-253, HLR-FCS-231, HLR-FCS-301, HLR-FCS-136)
 
 Serialised byte by byte by `fcs_ccdl_sens_encode` and `fcs_ccdl_cmd_encode`
 (`apps/fcs/src/fcs_ccdl.c`, serialiser `fcs_ser.c`): integers little-endian, floats as their
@@ -547,7 +550,9 @@ that version 3 carried as single-precision metres (GNSS, selected waypoint, posi
 reference) by position codes; the sizes did not change. Version 5 added the tail rotor drive
 flags at the end of the command message, which grew from 172 to 173 bytes. Version 6 added
 channel 2, the vision message (`fcs_vis_msg_encode`, `apps/fcs/src/fcs_vis.c`); channels 0 and 1
-did not change.
+did not change. Version 7 gave the sensor message's validity word its top bit,
+`FCS_CCDL_RA_NCD` (0x8000): this lane's radar altimeter sends no computed data; the sizes did
+not change.
 
 | Offset | Bytes | Header field (both messages) |
 |---|---|---|
@@ -562,7 +567,7 @@ did not change.
 
 | Offset | Bytes | Fields |
 |---|---|---|
-| 8 | 2 | valid: sensor-group bits (u16) |
+| 8 | 2 | valid: sensor-group bits (u16, bit `SG_*`); bit 15 `FCS_CCDL_RA_NCD`: the radar altimeter sends no computed data (out of track; its group bit is then clear) |
 | 10 | 28 | IMU p, q, r (rad/s), ax, ay, az (m/s²), temperature (deg C) |
 | 38 | 3 | IMU status bits (u16), self-test result (u8) |
 | 41 | 12 | AHRS phi, theta, psi (rad) |
@@ -835,7 +840,7 @@ that lane (for the CCDL, on that lane's transmitter, so the partners detect it).
 
 | Bus | Faults (default value) | Detected by |
 |---|---|---|
-| ahrs, adc, ra, gnss | `ber` (1e-3 per bit), `drop` (0.5), `babble`, `label` (XOR 0200), `ssm` (failure), `sdi` (wrong installation), `off` | parity, label, SDI, SSM, timeout; CBIT 0-2 |
+| ahrs, adc, ra, gnss | `ber` (1e-3 per bit), `drop` (0.5), `babble`, `label` (XOR 0200), `ssm` (failure), `ncd` (no computed data, BNR words), `sdi` (wrong installation), `off` | parity, label, SDI, SSM, timeout; CBIT 0-2; `ncd`: the label is invalid without a bus fault (the radar altimeter's below FNP_RA_OOR_MIN: HLR-FCS-136) |
 | wrap | `ber`, `drop`, `off` | CBIT 3 |
 | can (CAN-A) | `ber`, `drop`, `babble` (a high-priority node, 50 % of arbitrations), `stuck` (frozen counters), `crc`, `rci`, `dlc`, `off` (cut stub), `busoff`, `echo` | E2E, ID, RCI, DLC, timeout, bus errors, passive, bus-off; CBIT 4-8 |
 | canb (CAN-B) | as for `can` | as for `can`, on CAN-B |

@@ -27,10 +27,20 @@
  *
  * A receiver rejects any other version. Version 4: positions as WGS-84 position codes (GNSS,
  * selected waypoint, position-hold reference). Version 5: tail rotor drive flags at the end of the
- * command message. Version 6: channel 2, the vision message (fcs_vis.c, FVS_MSG_*). Source: icd.
- * Status: imported.
+ * command message. Version 6: channel 2, the vision message (fcs_vis.c, FVS_MSG_*). Version 7:
+ * FCS_CCDL_RA_NCD in the sensor message's validity word. Source: icd. Status: imported.
  */
-#define FCS_CCDL_VERSION 6u
+#define FCS_CCDL_VERSION 7u
+
+/**
+ * Bit of the sensor message's validity word: this lane's radar altimeter sends no computed data
+ * (HAL_E_NCD); its valid bit (SG_RADALT) is then clear.
+ *
+ * The top bit; bits 0 to SG_COUNT - 1 are the groups' valid bits. Every lane must know whether
+ * another lane's radar is out of track or failed (HLR-FCS-136). Valid range 0 .. 65535. Source:
+ * icd. Status: imported.
+ */
+#define FCS_CCDL_RA_NCD 0x8000u
 
 /**
  * Message type in byte 1: lane sensor message (channel 0), ASCII 'S'.
@@ -160,6 +170,7 @@
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT((FCS_CCDL_RA_NCD) <= 65535u, prm_FCS_CCDL_RA_NCD);
 AZOS_STATIC_ASSERT(((FCS_CCDL_SEL_N) >= 3u) && ((FCS_CCDL_SEL_N) <= 3u), prm_FCS_CCDL_SEL_N);
 AZOS_STATIC_ASSERT(((FCS_CCDL_REJ_HOLD) >= 1u) && ((FCS_CCDL_REJ_HOLD) <= 255u), prm_FCS_CCDL_REJ_HOLD);
 
