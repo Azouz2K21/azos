@@ -1192,7 +1192,8 @@ ground: the terrain grid, or flat ground at the origin's elevation).
 
 Rotor and engines (truth), group `Rotor and engines (truth)`:
 
-`sim.nr` %, `sim.thrust_kn` kN, `sim.power_kw` kW, `sim.tr_thrust_kn` kN,
+`sim.nr` %, `sim.thrust_kn` kN, `sim.power_kw` kW, `sim.tr_thrust_kn` kN, `sim.tr_speed` %
+(tail gearbox output speed, in % of its speed at 100 % NR; it runs down after a drive failure),
 `sim.flap_fwd_deg` `sim.flap_right_deg` deg (main rotor tip-path-plane tilt forward and right
 relative to the shaft), `sim.coning_deg` deg, `sim.inflow` m/s (induced velocity through the
 disc), `sim.eng1_n1` %, `sim.eng1_tot` degC, `sim.eng1_tq` %, `sim.eng1_running` (0/1),
@@ -1240,7 +1241,11 @@ also `left`, `right` and `tail`):
 
 Flight control computer, group `FCS` (from the first engaged lane):
 
-`fcs.phase` (enum), `fcs.law` (enum), `fcs.hover` (enum `NONE`, `DECEL`, `HOLD`), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
+`fcs.phase` (enum), `fcs.law` (enum), `fcs.hover` (enum `NONE`, `DECEL`, `HOLD`),
+`fcs.autorot_landing` (enum `OFF`, `GLIDE`, `FLARE`, `LEVEL`: stage of the automatic autorotative
+landing), `fcs.tr_fail` `fcs.tr_speed_low` `fcs.tr_yaw_evidence` `fcs.tr_idle` (0 or 1: tail
+rotor drive failure latched, tail gearbox speed low, yaw not answering the tail rotor command,
+engines commanded to idle), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
 deg/s, `fcs.ias` m/s, `fcs.gs` m/s, `fcs.alt` m, `fcs.agl` m (height above ground: radar, flight-plan aerodrome elevation or held ground elevation; absent when unknown), `fcs.ra` m (radar height, absent above the radar's 400 m range), `fcs.agl_src` (enum `NONE`, `RADAR`, `PLAN`, `HELD`), `fcs.gnd_elev` m (ground elevation learned from the radar), `fcs.hdot` m/s, `fcs.vx` `fcs.vy`
 m/s (forward and right ground speed in the heading frame), `fcs.nr` %,
 `fcs.pilot_lon` `fcs.pilot_lat` `fcs.pilot_coll` `fcs.pilot_ped`,

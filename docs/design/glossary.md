@@ -405,7 +405,7 @@ software sees and does.
 
 <!-- BEGIN GENERATED: signals (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from `signals()` in `sim/sitl_main.c`: 258 signals (190 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
+Generated from `signals()` in `sim/sitl_main.c`: 264 signals (196 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
 
 #### Aircraft (truth)
 
@@ -453,6 +453,7 @@ Generated from `signals()` in `sim/sitl_main.c`: 258 signals (190 rows; `{A,B,C}
 | `sim.thrust_kn` | kN | Main rotor thrust | `h->thrust / ST_KILO` |
 | `sim.power_kw` | kW | Shaft power required by the main rotor, tail rotor and accessories | `h->power_req / ST_KILO` |
 | `sim.tr_thrust_kn` | kN | Tail rotor thrust (positive pushes the tail right) | `h->tr_thrust / ST_KILO` |
+| `sim.tr_speed` | % | Tail gearbox output speed, in % of its speed at 100 % NR (it runs down after a tail rotor drive failure) | `heli_nr(h) * h->tr_spd` |
 | `sim.flap_fwd_deg` | deg | Main rotor tip-path plane tilt forward, relative to the shaft (3D view) | `h->beta_f * ST_DEG_PER_RAD` |
 | `sim.flap_right_deg` | deg | Main rotor tip-path plane tilt to the right, relative to the shaft (3D view) | `h->beta_r * ST_DEG_PER_RAD` |
 | `sim.coning_deg` | deg | Main rotor blade coning angle (3D view) | `h->coning * ST_DEG_PER_RAD` |
@@ -509,6 +510,11 @@ Generated from `signals()` in `sim/sitl_main.c`: 258 signals (190 rows; `{A,B,C}
 | `fcs.phase` | enum: POWER_UP, PBIT, GROUND_OFF, MAINTENANCE, ENGINE_START, GROUND_IDLE, GROUND_RUN, TAKEOFF, HOVER, FORWARD_FLIGHT, LANDING, AUTOROTATION, SHUTDOWN, PBIT_FAIL | Flight phase (fcs_phase_t) | `f->phase` |
 | `fcs.law` | enum: NORMAL, DEGRADED, DIRECT | Control law in use (fcs_law_t), pilot direct-law selection included | `f->law` |
 | `fcs.hover` | enum: NONE, DECEL, HOLD | Automatic hover phase for the flight-mode annunciator | `f->hover_phase` |
+| `fcs.autorot_landing` | enum: OFF, GLIDE, FLARE, LEVEL | Stage of the automatic autorotative landing (HLR-FCS-238) | `f->arl_stage` |
+| `fcs.tr_fail` |  | 1 when the tail rotor drive failure is latched (voted across the lanes) | `(((f->tail & (unsigned)TLB_FAIL) != 0u) ? 1.0 : 0.0)` |
+| `fcs.tr_speed_low` |  | 1 when the tail gearbox speed is confirmed below the rotor speed (speed evidence) | `(((f->tail & (unsigned)TLB_EV_SPD) != 0u) ? 1.0 : 0.0)` |
+| `fcs.tr_yaw_evidence` |  | 1 when the yaw does not answer the tail rotor command (yaw evidence) | `(((f->tail & (unsigned)TLB_EV_YAW) != 0u) ? 1.0 : 0.0)` |
+| `fcs.tr_idle` |  | 1 when the flight computers command the engines to idle (automatic autorotative landing) | `(((f->tail & (unsigned)TLB_IDLE) != 0u) ? 1.0 : 0.0)` |
 | `fcs.phi` | deg | Roll angle from the voted AHRS (navigation solution) | `f->nav.phi * ST_DEG_PER_RAD` |
 | `fcs.theta` | deg | Pitch angle from the voted AHRS | `f->nav.theta * ST_DEG_PER_RAD` |
 | `fcs.psi` | deg | Heading from the voted AHRS | `deg360(f->nav.psi)` |
@@ -568,9 +574,9 @@ Generated from `signals()` in `sim/sitl_main.c`: 258 signals (190 rows; `{A,B,C}
 | `fcs.dens_alt` | m | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.tas_ok ? f->nav.dens_alt : X` |
 | `fcs.wind_n` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.wind_n` |
 | `fcs.wind_e` | m/s | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.wind_e` |
-| `fcs.ay` | m/s2 | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `f->nav.ay` |
-| `fcs.beta` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.beta_ok ? f->nav.beta * ST_DEG_PER_RAD : X` |
-| `fcs.beta_ay` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.beta_ok ? f->nav.beta_ay * ST_DEG_PER_RAD : X` |
+| `fcs.ay` | m/s2 | Lateral specific force of the navigation filter (the slip ball) | `f->nav.ay` |
+| `fcs.beta` | deg | Sideslip estimate used by the yaw law (positive: wind from the right) | `ok && f->nav.beta_ok ? f->nav.beta * ST_DEG_PER_RAD : X` |
+| `fcs.beta_ay` | deg | Sideslip measured from the side-force balance alone | `ok && f->nav.beta_ok ? f->nav.beta_ay * ST_DEG_PER_RAD : X` |
 | `fcs.mag_hdg` | deg | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `ok && f->nav.mag_ok ? deg360(f->nav.mag_hdg) : X` |
 | `fcs.ias_unreliable` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(f->nav.ias_unrel ? 1.0 : 0.0)` |
 | `fcs.baro_unreliable` |  | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `(f->nav.baro_unrel ? 1.0 : 0.0)` |
@@ -811,7 +817,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fields. Unit and meaning come from the comment of each field.
+Generated from 112 headers: every `typedef struct`, 247 structures with 3049 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1058,6 +1064,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `leak_t` | `azos_f32` | s | Time into the window |
 | `leak_n` | `azos_u8` |  | Windows in a row with an excess loss |
 | `st` | `fcs_dt_status_t` |  | Latest result |
+| `tr_ok` | `azos_bool` |  | Tail gearbox speed monitored (sensors usable, rotor speed valid and driven) |
 
 **`fcs_dt_ctx_t`**: Engine context of the monitors, from the engine control of P1.
 
@@ -1174,6 +1181,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `auto_land` | `azos_bool` |  | AUTO LAND engaged |
 | `fwd` | `azos_bool` |  | Guidance in forward-flight mode |
 | `oei` | `azos_bool` |  | One engine inoperative |
+| `no_ga` | `azos_bool` |  | No go-around: the tail rotor drive has failed (the approach ends in an autorotative landing) |
 | `agl_ok` | `azos_bool` |  | Height above ground valid |
 | `ra_ok` | `azos_bool` |  | Radar height valid and within the radar's range |
 | `gnd_ok` | `azos_bool` |  | Ground elevation learned from the radar altimeter |
@@ -1352,6 +1360,22 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 
 #### `apps/fcs/include/fcs_lane.h`
 
+**`fcs_tail_t`**: Tail rotor drive failure: monitor, cross-lane vote and response (fcs_tail.c, partition P0).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `ped_ref` | `azos_f32` | -1..1 | Slow reference of the tail servo position (its trim) |
+| `ped_init` | `azos_bool` |  | ped_ref holds a value |
+| `yaw_n` | `azos_u16` |  | Frames the yaw has not answered the tail rotor command |
+| `strong_n` | `azos_u16` |  | Frames of the stronger condition used without the speed sensor |
+| `only_n` | `azos_u16` |  | Frames of speed evidence without yaw evidence |
+| `flags` | `azos_u8` |  | TLB_\* of this lane |
+| `fail` | `azos_bool` |  | Drive failure latched (voted) |
+| `idle` | `azos_bool` |  | Engines commanded to idle (latched) |
+| `land_req` | `azos_bool` |  | Autorotative landing requested (AUTO LAND, or the flight management) |
+| `trk_ref` | `azos_f32` | rad | Ground track held by the roll axis after the failure |
+| `trk_hold` | `azos_bool` |  | trk_ref holds a track |
+
 **`fcs_p0_t`**: Partition P0 (flight control) data.
 
 | Field | Type | Unit | Meaning |
@@ -1410,6 +1434,8 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `vy_int` | `azos_f32` |  | Velocity-loop integrators |
 | `guid_fwd_prev` | `azos_bool` |  | Forward-flight mode in the last frame |
 | `guid_init` | `azos_bool` |  | Guidance references initialised |
+| `arl` | `fcs_arl_t` |  | Automatic autorotative landing |
+| `tail` | `fcs_tail_t` |  | Tail rotor drive failure monitor and response |
 | `claw` | `const fcs_claw_ops_t *` |  | This lane's implementation |
 | `claw_state` | `azos_u64[FCS_CLAW_STATE_BYTES/sizeof(azos_u64)]` |  | Its state (64-bit aligned storage) |
 | `claw_in` | `fcs_claw_in_t` |  | Last input |
@@ -1827,6 +1853,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `fms_obst_crc` | `azos_u32` |  | Its CRC |
 | `fms_obst_stat` | `azos_u8` |  | Its check by the sender (obst_icd_result_t, 0: valid) |
 | `fms_path_crc` | `azos_u32` |  | CRC of the sender's path flown, 0 for none |
+| `tail` | `azos_u8` |  | Sender's tail rotor drive monitor and response (TLB_\*) |
 
 **`fcs_voted_t`**: Sensor values after cross-lane voting.
 
@@ -1855,6 +1882,21 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `eng_sw` | `azos_u8[HAL_ENGINES]` |  | Engine switches (majority) |
 | `maint_sw` | `azos_bool` |  | Maintenance switch (majority) |
 | `direct_sw` | `azos_bool` |  | Direct-law switch (majority) |
+
+**`fcs_arl_t`**: Automatic autorotative landing (guidance state, partition P0).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `stage` | `azos_u8` |  | fcs_arl_stage_t |
+| `cushion` | `azos_bool` |  | The collective follows the cushion profile |
+| `flared` | `azos_bool` |  | A flare was flown (forward-flight landing) |
+| `floor` | `azos_f32` | m | Height at which the cushion profile ends for now (the flare is flown above it) |
+| `c0` | `azos_f32` |  | Collective when the cushion began |
+| `integ` | `azos_f32` |  | Cushion integral, collective |
+| `theta` | `azos_f32` | rad | Pitch command of the flare and the landing attitude |
+| `v_glide` | `azos_f32` | m/s | Airspeed target of the glide |
+| `slide` | `azos_bool` |  | On the skids after the landing and still sliding: attitude held level |
+| `slide_n` | `azos_u16` |  | Frames of the slide |
 
 **`fcs_nav_t`**: Navigation solution.
 
@@ -1956,6 +1998,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `coll_max` | `azos_f32` | 0..1 | Collective limit |
 | `coll_bias` | `azos_f32` | 0..1 | Collective added in NR governing |
 | `rig` | `azos_f32[HAL_ACTS]` |  | Rigging servo commands |
+| `yaw_off` | `azos_bool` |  | Tail rotor drive failed: no yaw loop, tail servo at mid-travel |
 
 **`fcs_claw_out_t`**: Output of a control-law implementation.
 
@@ -1986,6 +2029,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `coll` | `azos_f32` | 0..1 | Collective output (anticipation) |
 | `on_ground` | `azos_bool` |  | Weight on wheels |
 | `phase` | `azos_u8` |  | Flight phase |
+| `idle_req` | `azos_bool` |  | Automatic autorotative landing: engines at FLY to IDLE |
 
 **`msg_eng_to_fcs_t`**: P1 to P0: engine state for the flight phase and protections.
 
@@ -2000,6 +2044,8 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `fuel` | `fcs_fuel_state_t` |  | Fuel on board, burn and endurance (flight management) |
 | `tot_margin` | `azos_f32` | deg C | Smallest TOT margin to the active limit (0: none delivers) |
 | `n1_margin` | `azos_f32` | % | Smallest N1 margin to the active limit (0: none delivers) |
+| `tr_spd_ok` | `azos_bool` |  | Tail gearbox speed monitored: transmission sensors valid and in range, rotor driven |
+| `tr_spd_low` | `azos_bool` |  | Tail gearbox speed below the rotor speed, confirmed (DTS_TR_SPEED) |
 
 **`msg_fcs_status_t`**: P0 to P2: monitor results for fault management.
 
@@ -2049,6 +2095,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `act` | `azos_u8[FCS_ACT_VIEW_BYTES]` |  | Actuators and MCE channels, serialised (fcs_act_pack_view) |
 | `fms` | `fcs_fms_faults_t` |  | Flight-management faults |
 | `ccdl_rej` | `azos_u8[HAL_LANES][CCDL_CHANNELS]` |  | CCDL messages rejected recently, bit (1 &lt;&lt; fcs_ccdl_result_t) per check, by sending lane and channel |
+| `tail` | `azos_u8` |  | Tail rotor drive monitor and response (TLB_\*) |
 
 **`msg_eng_status_t`**: P1 to P2: engine monitoring.
 
@@ -2102,7 +2149,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `voted_out` | `azos_u8` | bits | Voted-out lanes |
 | `ccdl_ok` | `azos_u8` | bits | Fresh CCDL links |
 | `hover_phase` | `azos_u8` |  | Automatic hover phase (fcs_hover_phase_t) |
-| `pad` | `azos_u8` |  | Alignment |
+| `tail` | `azos_u8` |  | Tail rotor drive monitor and response (TLB_\*) |
 | `nav` | `fcs_nav_t` |  | Navigation solution |
 | `pilot` | `hal_inceptors_t` |  | Voted inceptors |
 | `theta_cmd` | `azos_f32` |  | Commands |
@@ -2124,6 +2171,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `pwr_state` | `azos_u8` |  | This lane's supply state (fcs_pwr_state_t) |
 | `pwr_away` | `azos_u8` | bits | Lanes away after announcing their power-down |
 | `pwr_interrupts` | `azos_u16` |  | Supply interrupts this lane rode through since start |
+| `arl_stage` | `azos_u8` |  | Automatic autorotative landing stage (fcs_arl_stage_t) |
 
 **`msg_tlm_eng_t`**: Telemetry from P1.
 
@@ -2365,6 +2413,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `vib_1r` | `azos_f32` |  | Main rotor once-per-revolution vibration (cabin vertical), in/s |
 | `vib_nr` | `azos_f32` |  | Main rotor blade-passage (4 per revolution) vibration, in/s |
 | `vib_tr_shaft` | `azos_f32` |  | Tail drive shaft hanger-bearing vibration, in/s |
+| `tr_speed` | `azos_f32` |  | Tail gearbox output speed, percent of its speed at 100 % rotor speed |
 | `mgb_chip` | `azos_bool` |  | Main gearbox chip detector bridged |
 | `tgb_chip` | `azos_bool` |  | Tail gearbox chip detector bridged |
 
@@ -3994,7 +4043,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `sigma` | `double` |  | Air density / ISA sea level (0 = 1) |
 | `delta` | `double` |  | Static pressure / ISA sea level (0 = 1) |
 | `theta` | `double` |  | Temperature / ISA sea level (0 = 1) |
-| `tr_drive_fail` | `bool` |  | Fault: tail rotor drive shaft failed (no tail rotor thrust) |
+| `tr_drive_fail` | `bool` |  | Fault: tail rotor drive shaft failed (the tail rotor runs down: no thrust) |
 | `mass` | `double` |  | Aircraft mass, kg (0 = the reference HELI_MASS); fuel burn |
 | `drive_lost` | `bool[HELI_ENGINES]` |  | Engine power not reaching the rotor (freewheel slipping, main gearbox failed); its torque reads zero |
 | `terrain` | `const terrain_t *` |  | Ground heights about the origin; NULL: flat ground at height 0 |
@@ -4013,6 +4062,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 | `q` | `double` | rad/s | Body rates |
 | `r` | `double` | rad/s | Body rates |
 | `omega` | `double` | rad/s | Rotor speed |
+| `tr_spd` | `double` |  | Tail rotor speed over its geared speed: 1 driven, running down to 0 after a drive failure |
 | `beta_f` | `double` | rad | Disc tilt forward and right relative to the shaft |
 | `beta_r` | `double` | rad | Disc tilt forward and right relative to the shaft |
 | `vi` | `double` | m/s | Main rotor induced velocity |
@@ -5149,7 +5199,7 @@ Generated from 111 headers: every `typedef struct`, 245 structures with 3015 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 181 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3227 constants.
+Generated from 183 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3286 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5252,7 +5302,7 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `FCS_CCDL_VERSION` | `4u` |  |  | Layout version in byte 0 of every message |
+| `FCS_CCDL_VERSION` | `5u` |  |  | Layout version in byte 0 of every message |
 | `FCS_CCDL_TYPE_SENSORS` | `0x53u` | `83` |  | Message type in byte 1: lane sensor message (channel 0), ASCII 'S' |
 | `FCS_CCDL_TYPE_COMMANDS` | `0x43u` | `67` |  | Message type in byte 1: lane command message (channel 1), ASCII 'C' |
 | `FCS_CCDL_HDR_BYTES` | `8u` |  | bytes | Header: version, type, lane, lane state (one byte each), sequence number |
@@ -5262,8 +5312,8 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 | `FCS_CCDL_OFF_LANE` | `2u` |  |  | Byte offsets of the header fields |
 | `FCS_CCDL_SENS_PAYLOAD` | `240u` |  | bytes | Payload of the sensor message: validity (2), IMU (31), AHRS (12), air data (32), radar altimeter (4), GNSS (28), inceptors (16), rotor (4), engines (32), magnetometer (12), servo positions (16), hydraulics (8), bus voltage (4), selections (12), selected waypoint (8), buttons (4), discretes (7), route upload (8) bytes |
 | `FCS_CCDL_SENS_BYTES` | `(FCS_CCDL_HDR_BYTES + FCS_CCDL_SENS_PAYLOAD + FCS_CCDL_CRC_BYTES)` | `252` | bytes | Whole sensor message |
-| `FCS_CCDL_CMD_PAYLOAD` | `160u` |  |  | Payload of the command message: state bytes and modes (6), servo commands (16), integrators (16), guidance states (44), position-hold reference (8), cue bytes (3), cue values (12), MCE channel records (32), FMS state (10), obstacle list and path (13) bytes |
-| `FCS_CCDL_CMD_BYTES` | `(FCS_CCDL_HDR_BYTES + FCS_CCDL_CMD_PAYLOAD + FCS_CCDL_CRC_BYTES)` | `172` | bytes | Whole command message |
+| `FCS_CCDL_CMD_PAYLOAD` | `161u` |  |  | Payload of the command message: state bytes and modes (6), servo commands (16), integrators (16), guidance states (44), position-hold reference (8), cue bytes (3), cue values (12), MCE channel records (32), FMS state (10), obstacle list and path (13), tail rotor drive flags (1) bytes |
+| `FCS_CCDL_CMD_BYTES` | `(FCS_CCDL_HDR_BYTES + FCS_CCDL_CMD_PAYLOAD + FCS_CCDL_CRC_BYTES)` | `173` | bytes | Whole command message |
 | `FCS_CCDL_INTEG_N` | `4u` |  |  | Control-law integrators carried in the command message |
 | `FCS_CCDL_SEL_N` | `3u` |  |  | Cockpit selections carried in the sensor message, count |
 | `FCS_CCDL_SEQ_HALF` | `0x80000000u` | `2147483648` |  | A counter less than this ahead of the last accepted one (modulo 2^32) is newer |
@@ -5436,6 +5486,10 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 | `FCS_DRV_TQ_MAX` | `200.0f` |  | % | Torque reading range |
 | `FCS_DRV_VIB_MIN` | `(-0.1f)` |  |  | Vibration reading range, in/s |
 | `FCS_DRV_VIB_MAX` | `10.0f` |  |  | Vibration reading range, in/s |
+| `FCS_DRV_TR_SPD_DIFF` | `15.0f` |  | % | Tail gearbox output speed below the rotor speed by more than this: drive lost |
+| `FCS_DRV_TR_SPD_MS` | `100u` |  | ms | Persistence of the tail gearbox speed monitor |
+| `FCS_DRV_TR_SPD_MIN` | `0.0f` |  | % | Tail gearbox speed reading range |
+| `FCS_DRV_TR_SPD_MAX` | `150.0f` |  | % | Tail gearbox speed reading range |
 
 #### `apps/fcs/include/fcs_elec_params.h`
 
@@ -5551,8 +5605,8 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `FCS_FAULTS(X)` | `X(FLT_PBIT_CPU, 1u, AZOS_SEV_CAUTION, "PBIT: processor test failed") X(FLT_PBIT_RAM, 2u, AZOS_SEV_CAUTION, "PBIT: RAM test failed") X(FLT_PBIT_ROM, 3u, AZOS_SEV_CAUTION, "PBIT: program CRC wrong") X(FLT_PBIT_NVM, 4u, AZOS_SEV_CAUTION, "PBIT: NVM test failed") X(FLT_PBIT_WDG, 5u, AZOS_SEV_CAUTION, "PBIT: watchdog test failed") X(FLT_PBIT_CONFIG, 6u, AZOS_SEV_CAUTION, "PBIT: AZOS configuration CRC wrong") X(FLT_PBIT_IO, 7u, AZOS_SEV_CAUTION, "PBIT: input/output wrap-around test failed") X(FLT_PBIT_CCDL, 8u, AZOS_SEV_CAUTION, "PBIT: a CCDL partner did not answer within 3 s (recorded, not a failure)") X(FLT_PBIT_SENSORS, 9u, AZOS_SEV_CAUTION, "PBIT: one of this lane's own IMU, AHRS, inceptor, rotor-speed or servo-position sensors " "was not valid within 3 s") X(FLT_FAULT_CLEARED, 10u, AZOS_SEV_INFO, "A fault written to the fault log since power-up is no longer detected") X(FLT_SENSOR, 20u, AZOS_SEV_ADVISORY, "Sensor") X(FLT_INPUT, 21u, AZOS_SEV_CAUTION, "Input") X(FLT_CCDL_LINK, 30u, AZOS_SEV_CAUTION, "CCDL link") X(FLT_LANE_VOTED_OUT, 31u, AZOS_SEV_CAUTION, "Lane voted out") X(FLT_LANE_WRAP, 32u, AZOS_SEV_CAUTION, "Output wrap") X(FLT_LANE_MISCOMPARE, 33u, AZOS_SEV_CAUTION, "This lane's command miscompared with the vote") X(FLT_OS_BUDGET, 40u, AZOS_SEV_CAUTION, "OS budget") X(FLT_OS_OVERRUN, 41u, AZOS_SEV_CAUTION, "AZOS frame overrun") X(FLT_OS_SEQUENCE, 42u, AZOS_SEV_CAUTION, "AZOS sequence error (a critical process missed its release)") X(FLT_OS_OTHER, 43u, AZOS_SEV_CAUTION, "Other AZOS health-monitor error (detail: error class)") X(FLT_ACT_TRACK, 50u, AZOS_SEV_CAUTION, "Servo tracking") X(FLT_HYD_LOW, 55u, AZOS_SEV_CAUTION, "Hyd press low") X(FLT_POWER_LOW, 56u, AZOS_SEV_CAUTION, "Lane supply voltage below 22 V") X(FLT_ENG_FAIL, 60u, AZOS_SEV_WARNING, "Engine fail") X(FLT_ENG_START_ABORT, 61u, AZOS_SEV_CAUTION, "Engine start aborted (detail: engine)") X(FLT_ENG_OVERTEMP, 62u, AZOS_SEV_CAUTION, "TOT above its limit (detail: engine)") X(FLT_ENG_OVERTORQUE, 63u, AZOS_SEV_CAUTION, "Torque above its limit plus 2 % (detail: engine)") X(FLT_ENG_N1_HIGH, 64u, AZOS_SEV_CAUTION, "N1 above its limit (detail: engine)") X(FLT_ENG_FLAMEOUT, 65u, AZOS_SEV_WARNING, "Engine flameout") X(FLT_NR_LOW, 70u, AZOS_SEV_WARNING, "Rotor speed below 97 % in flight (85 % with no engine delivering power)") X(FLT_NR_HIGH, 71u, AZOS_SEV_WARNING, "Rotor speed above 106 %") X(FLT_LAW_DEGRADED, 80u, AZOS_SEV_CAUTION, "Control law DEGRADED") X(FLT_LAW_DIRECT, 81u, AZOS_SEV_WARNING, "Control law DIRECT") X(FLT_IBIT_FAIL, 90u, AZOS_SEV_ADVISORY, "IBIT fail") X(FLT_CUE_WRITE, 91u, AZOS_SEV_CAUTION, "Inceptor cue output rejected by the HAL") X(FLT_CUE_ENG_DATA, 92u, AZOS_SEV_CAUTION, "Collective soft stop without valid engine data") X(FLT_CUE_NAV_DATA, 93u, AZOS_SEV_CAUTION, "Envelope shaker without valid attitude") X(FLT_MCE_CMD_TIMEOUT, 100u, AZOS_SEV_CAUTION, "MCE channel lost its commands (latched by the MCE)") X(FLT_MCE_CMD_INVALID, 101u, AZOS_SEV_CAUTION, "MCE channel received invalid commands") X(FLT_MCE_LVDT, 102u, AZOS_SEV_CAUTION, "MCE channel ram LVDT failed") X(FLT_MCE_COIL_OPEN, 103u, AZOS_SEV_CAUTION, "Coil or winding open") X(FLT_MCE_COIL_SHORT, 104u, AZOS_SEV_CAUTION, "Coil or winding shorted") X(FLT_MCE_PWR_STAGE, 105u, AZOS_SEV_CAUTION, "Power stage failed (stuck on, over-current)") X(FLT_MCE_ISENSE, 106u, AZOS_SEV_CAUTION, "Current sensors disagree") X(FLT_MCE_OVERTEMP, 107u, AZOS_SEV_CAUTION, "Coil or electronics over temperature") X(FLT_MCE_UNDERVOLT, 108u, AZOS_SEV_CAUTION, "Channel supply low") X(FLT_MCE_HALT, 109u, AZOS_SEV_CAUTION, "MCE processor halted (silent on the bus and the cross-channel link)") X(FLT_MCE_BUS_LOSS, 110u, AZOS_SEV_CAUTION, "Actuator bus to the MCE channel lost (channel alive on the link)") X(FLT_MCE_STATUS_INVALID, 111u, AZOS_SEV_CAUTION, "MCE status words fail their check word") X(FLT_MCE_NO_STATUS, 112u, AZOS_SEV_CAUTION, "No MCE status, cause unknown (no other lane's view)") X(FLT_MCE_PBIT, 113u, AZOS_SEV_CAUTION, "MCE self-test failed at power-up or reset") X(FLT_MCE_TEMP_WARN, 114u, AZOS_SEV_CAUTION, "Coil or electronics temperature high") X(FLT_ACT_RAM_JAM, 120u, AZOS_SEV_WARNING, "Ram jammed") X(FLT_ACT_SPOOL_JAM, 121u, AZOS_SEV_WARNING, "Main control valve primary slide jammed") X(FLT_ACT_BYPASS1, 122u, AZOS_SEV_CAUTION, "Bypass valve of ram half 1 open with system 1 pressure") X(FLT_ACT_BYPASS2, 123u, AZOS_SEV_CAUTION, "Bypass valve of ram half 2 open with system 2 pressure") X(FLT_ACT_FORCE_FIGHT, 124u, AZOS_SEV_CAUTION, "Own channel fights the others: disengaged by the FCC") X(FLT_ACT_NO_CHANNEL, 125u, AZOS_SEV_WARNING, "No engaged channel while the lanes are engaged") X(FLT_ACT_IBIT_CHANNEL, 126u, AZOS_SEV_CAUTION, "IBIT: an actuator does not follow one lane's channel alone") X(FLT_FMS_ROUTE_CRC, 130u, AZOS_SEV_CAUTION, "Route upload: CRC mismatch") X(FLT_FMS_ROUTE_COUNT, 131u, AZOS_SEV_CAUTION, "Route upload: waypoint count") X(FLT_FMS_ROUTE_VALUE, 132u, AZOS_SEV_CAUTION, "Route upload: value out of range") X(FLT_FMS_ROUTE_TYPE, 133u, AZOS_SEV_CAUTION, "Route upload: unknown waypoint type") X(FLT_FMS_ROUTE_LAND, 134u, AZOS_SEV_CAUTION, "Route upload: landing point missing or not last") X(FLT_FMS_ROUTE_LEG, 135u, AZOS_SEV_CAUTION, "Route upload: leg too short") X(FLT_FMS_ROUTE_FINAL, 136u, AZOS_SEV_CAUTION, "Route upload: final leg too short") X(FLT_FMS_ROUTE_MISMATCH, 137u, AZOS_SEV_CAUTION, "Lanes disagree on the route") X(FLT_FMS_SEQUENCE, 138u, AZOS_SEV_CAUTION, "Leg sequencing error") X(FLT_FMS_UNSTABLE, 139u, AZOS_SEV_CAUTION, "Unstable approach, go-around") X(FLT_FMS_GA_LIMIT, 140u, AZOS_SEV_CAUTION, "Go-around limit reached") X(FLT_FMS_BANK_LIMIT, 141u, AZOS_SEV_CAUTION, "Bank command at its limit") X(FLT_FMS_PATH_LIMIT, 142u, AZOS_SEV_CAUTION, "Vertical path not held") X(FLT_FMS_NAV_LOST, 143u, AZOS_SEV_CAUTION, "Navigation invalid in a mission") X(FLT_FMS_NAV_RANGE, 144u, AZOS_SEV_CAUTION, "Navigation data not finite") X(FLT_FMS_ELEV, 145u, AZOS_SEV_CAUTION, "Radar ground elevation differs from the flight-plan aerodrome elevation") X(FLT_ENG_OIL_PRESS, 150u, AZOS_SEV_WARNING, "Engine oil pressure low while running") X(FLT_ENG_OIL_TEMP, 151u, AZOS_SEV_CAUTION, "Engine oil temperature high") X(FLT_ENG_CHIP, 152u, AZOS_SEV_CAUTION, "Engine chip detector bridged") X(FLT_ENG_N2_HIGH, 153u, AZOS_SEV_WARNING, "N2 above the overspeed alert limit") X(FLT_ENG_OSP_TRIP, 154u, AZOS_SEV_WARNING, "N2 overspeed trip: the engine was shut down") X(FLT_ENG_FREEWHEEL, 155u, AZOS_SEV_CAUTION, "N2 above the rotor speed while running: freewheel slipping") X(FLT_FUEL_PRESS, 156u, AZOS_SEV_CAUTION, "Engine-inlet fuel pressure low while running") X(FLT_FUEL_FILTER, 157u, AZOS_SEV_CAUTION, "Fuel filter impending bypass") X(FLT_FUEL_PUMP, 158u, AZOS_SEV_CAUTION, "Supply-tank boost pump of this side not delivering") X(FLT_FUEL_XFER, 159u, AZOS_SEV_CAUTION, "Transfer pump of this side not delivering with fuel in the main tank") X(FLT_FUEL_LOW_LEVEL, 160u, AZOS_SEV_CAUTION, "Supply-tank low-level switch of this side closed") X(FLT_ENG_MON_INVALID, 161u, AZOS_SEV_CAUTION, "Engine monitoring sensors reported invalid") X(FLT_ENG_MON_RANGE, 162u, AZOS_SEV_CAUTION, "Engine monitoring reading out of range") X(FLT_MGB_OIL_PRESS, 170u, AZOS_SEV_WARNING, "Main gearbox oil pressure low with the rotor driven") X(FLT_MGB_OIL_TEMP, 171u, AZOS_SEV_WARNING, "Main gearbox oil temperature high") X(FLT_MGB_CHIP, 172u, AZOS_SEV_CAUTION, "Main gearbox chip detector bridged") X(FLT_TGB_CHIP, 173u, AZOS_SEV_CAUTION, "Tail gearbox chip detector bridged") X(FLT_TGB_OIL_TEMP, 174u, AZOS_SEV_CAUTION, "Tail gearbox oil temperature high") X(FLT_VIB_MR_1R, 175u, AZOS_SEV_CAUTION, "Main rotor once-per-revolution vibration high") X(FLT_VIB_MR_NR, 176u, AZOS_SEV_CAUTION, "Main rotor blade-passage vibration high") X(FLT_VIB_TR_SHAFT, 177u, AZOS_SEV_CAUTION, "Tail drive shaft vibration high") X(FLT_FUEL_LOW_QTY, 178u, AZOS_SEV_CAUTION, "Fuel on board below the low-fuel quantity") X(FLT_FUEL_LEAK, 179u, AZOS_SEV_CAUTION, "Fuel on board falling faster than the engines burn it") X(FLT_DT_SENS_INVALID, 180u, AZOS_SEV_CAUTION, "Transmission sensors reported invalid") X(FLT_DT_SENS_RANGE, 181u, AZOS_SEV_CAUTION, "Transmission reading out of range") X(FLT_FUEL_SENS_INVALID, 182u, AZOS_SEV_CAUTION, "Fuel system sensors reported invalid") X(FLT_FUEL_SENS_RANGE, 183u, AZOS_SEV_CAUTION, "Fuel quantity reading out of range") X(FLT_SENSOR_INVALID, 200u, AZOS_SEV_ADVISORY, "Sensor invalid indication persisted") X(FLT_IMU_STATUS, 201u, AZOS_SEV_CAUTION, "IMU status word reports a failure or saturation") X(FLT_IMU_TEMP, 202u, AZOS_SEV_CAUTION, "IMU temperature outside its operating range") X(FLT_IMU_STUCK, 203u, AZOS_SEV_CAUTION, "IMU output frozen while the other IMUs change") X(FLT_IMU_SELFTEST, 204u, AZOS_SEV_CAUTION, "IMU self-test failed") X(FLT_PRESS_RANGE, 205u, AZOS_SEV_CAUTION, "Raw static or impact pressure out of range") X(FLT_PITOT_HEAT, 206u, AZOS_SEV_CAUTION, "Pitot heater current low") X(FLT_TAT_HEAT, 207u, AZOS_SEV_CAUTION, "Air temperature probe heater current low") X(FLT_TAT_RANGE, 208u, AZOS_SEV_CAUTION, "Air temperature probe reading out of range") X(FLT_TAT_MISCOMPARE, 209u, AZOS_SEV_CAUTION, "Air temperature probe disagrees with the others") X(FLT_MAG_RANGE, 210u, AZOS_SEV_CAUTION, "Magnetometer field strength out of range") X(FLT_MAG_STUCK, 211u, AZOS_SEV_CAUTION, "Magnetometer output frozen while the others change") X(FLT_COND_FILTER, 212u, AZOS_SEV_CAUTION, "A conditioning filter produced a non-finite output and was reset") X(FLT_NOTCH_SCHED, 213u, AZOS_SEV_CAUTION, "Rotor speed invalid: rotor notch filters not scheduled") X(FLT_INCEPT_SPIKE, 214u, AZOS_SEV_CAUTION, "Inceptor spikes above the allowed rate") X(FLT_BTN_STUCK, 215u, AZOS_SEV_CAUTION, "A push button reported pressed continuously") X(FLT_AIRSPEED_UNREL, 216u, AZOS_SEV_ADVISORY, "Airspeed disagrees with GNSS ground speed and estimated wind") X(FLT_BARO_ALT_UNREL, 217u, AZOS_SEV_ADVISORY, "Pressure altitude disagrees with GNSS altitude") X(FLT_BARO_VS_UNREL, 218u, AZOS_SEV_ADVISORY, "Pressure vertical speed disagrees with GNSS vertical speed") X(FLT_HDG_DISAGREE, 219u, AZOS_SEV_CAUTION, "Magnetic heading disagrees with the AHRS heading") X(FLT_NAV_GNSS_REJECT, 220u, AZOS_SEV_ADVISORY, "GNSS rejected by the navigation innovation gate") X(FLT_NAV_RESET, 221u, AZOS_SEV_CAUTION, "Navigation filter diverged and was reset") X(FLT_OS_DEADLINE, 230u, AZOS_SEV_CAUTION, "AZOS frame deadline missed in real time") X(FLT_CCDL_LENGTH, 300u, AZOS_SEV_CAUTION, "CCDL message of the wrong length for its channel") X(FLT_CCDL_CRC, 301u, AZOS_SEV_CAUTION, "CCDL message CRC-32 wrong") X(FLT_CCDL_VERSION, 302u, AZOS_SEV_CAUTION, "CCDL message layout version unknown") X(FLT_CCDL_TYPE, 303u, AZOS_SEV_CAUTION, "CCDL message type not that of its channel") X(FLT_CCDL_LANE, 304u, AZOS_SEV_CAUTION, "CCDL message lane field not the sending lane") X(FLT_FMS_DISAGREE, 305u, AZOS_SEV_CAUTION, "Lanes' FMS state (active route, leg, phase) disagree") X(FLT_FMS_OBST_CRC, 310u, AZOS_SEV_CAUTION, "Obstacle list refused by the FMS: CRC mismatch") X(FLT_FMS_OBST_VALUE, 311u, AZOS_SEV_CAUTION, "Obstacle list refused by the FMS: count, shape, position, size, heading or height") X(FLT_FMS_OBST_MISMATCH, 312u, AZOS_SEV_CAUTION, "Lanes disagree on the obstacle list") X(FLT_FMS_OBST_MISSING, 313u, AZOS_SEV_CAUTION, "No agreed obstacle list for the loaded route") X(FLT_FMS_PLAN_GOAL, 314u, AZOS_SEV_CAUTION, "No path: a waypoint or the landing column is inside an obstacle's margin") X(FLT_FMS_NO_PATH, 315u, AZOS_SEV_CAUTION, "No path round or over the obstacles") X(FLT_FMS_PROXIMITY, 316u, AZOS_SEV_CAUTION, "Aircraft closer to an obstacle than the proximity limit") X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover") X(FLT_LAW_GND_SPEED, 240u, AZOS_SEV_ADVISORY, "Forward-flight mode selected on ground speed less the last wind: no usable airspeed") X(FLT_FMS_ROUTE_TERRAIN, 260u, AZOS_SEV_CAUTION, "Route upload: a leg below its minimum safe altitude") X(FLT_FMS_BELOW_MSA, 261u, AZOS_SEV_CAUTION, "Below the minimum safe altitude of the active leg") X(FLT_ELEC_DATA, 340u, AZOS_SEV_CAUTION, "Electrical power monitor data missing or invalid for 1 s") X(FLT_ELEC_GEN_OFF, 341u, AZOS_SEV_CAUTION, "Generator off line with its engine running for 1 s") X(FLT_ELEC_BUS_OFF, 342u, AZOS_SEV_CAUTION, "Bus voltage below 16 V for 0.5 s") X(FLT_ELEC_BATT_ONLY, 343u, AZOS_SEV_WARNING, "No generator on line and the battery discharging, in flight or with an engine running, " "for 1 s") X(FLT_ELEC_BATT_LOW, 344u, AZOS_SEV_WARNING, "On battery only with less than 5 min of endurance for 1 s") X(FLT_ELEC_BATT_OFF, 345u, AZOS_SEV_CAUTION, "Battery not connected to the battery bus for 1 s") X(FLT_ELEC_BATT_DISCH, 346u, AZOS_SEV_CAUTION, "Battery discharging with a generator or external power on line for 10 s") X(FLT_ELEC_TIE_OPEN, 347u, AZOS_SEV_ADVISORY, "Bus tie open for 1 s") X(FLT_PWR_INTERRUPT, 350u, AZOS_SEV_CAUTION, "Lane supply interrupted and back within the hold-up time: ridden through") X(FLT_PWR_SHUTDOWN, 351u, AZOS_SEV_CAUTION, "Lane supply lost for 150 ms: the lane disengaged and announced its power-down") X(FLT_PWR_LANE_AWAY, 352u, AZOS_SEV_CAUTION, "Another lane announced its power-down and has not rejoined") X(FLT_PWR_REJOIN, 353u, AZOS_SEV_CAUTION, "A lane re-engaged by itself after a power loss") X(FLT_PWR_REJOIN_LIMIT, 354u, AZOS_SEV_CAUTION, "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure")` |  |  | The codes above as X(name, code, severity, text), for tables of names and severities (severity on the AZOS scale of azos_faults.h) |
-| `FCS_FAULTS_MAINT(X)` | `X(FLT_PBIT_CPU, 1u, "PBIT CPU") X(FLT_PBIT_RAM, 2u, "PBIT RAM") X(FLT_PBIT_ROM, 3u, "PBIT ROM CRC") X(FLT_PBIT_NVM, 4u, "PBIT NVM") X(FLT_PBIT_WDG, 5u, "PBIT WATCHDOG") X(FLT_PBIT_CONFIG, 6u, "PBIT CONFIG CRC") X(FLT_PBIT_IO, 7u, "PBIT IO WRAP") X(FLT_PBIT_CCDL, 8u, "PBIT CCDL") X(FLT_PBIT_SENSORS, 9u, "PBIT SENSORS") X(FLT_FAULT_CLEARED, 10u, "FAULT CLEARED") X(FLT_SENSOR, 20u, "SENSOR") X(FLT_INPUT, 21u, "INPUT") X(FLT_CCDL_LINK, 30u, "CCDL LINK") X(FLT_LANE_VOTED_OUT, 31u, "LANE VOTED OUT") X(FLT_LANE_WRAP, 32u, "OUTPUT WRAP") X(FLT_LANE_MISCOMPARE, 33u, "LANE MISCOMPARE") X(FLT_OS_BUDGET, 40u, "OS BUDGET") X(FLT_OS_OVERRUN, 41u, "OS FRAME OVERRUN") X(FLT_OS_SEQUENCE, 42u, "OS SEQUENCE") X(FLT_OS_OTHER, 43u, "OS ERROR") X(FLT_ACT_TRACK, 50u, "SERVO TRACKING") X(FLT_HYD_LOW, 55u, "HYD PRESS LOW") X(FLT_POWER_LOW, 56u, "POWER LOW") X(FLT_ENG_FAIL, 60u, "ENGINE FAIL") X(FLT_ENG_START_ABORT, 61u, "START ABORT") X(FLT_ENG_OVERTEMP, 62u, "ENGINE TOT") X(FLT_ENG_OVERTORQUE, 63u, "ENGINE TORQUE") X(FLT_ENG_N1_HIGH, 64u, "ENGINE N1") X(FLT_ENG_FLAMEOUT, 65u, "ENGINE FLAMEOUT") X(FLT_NR_LOW, 70u, "ROTOR LOW") X(FLT_NR_HIGH, 71u, "ROTOR HIGH") X(FLT_LAW_DEGRADED, 80u, "LAW DEGRADED") X(FLT_LAW_DIRECT, 81u, "LAW DIRECT") X(FLT_IBIT_FAIL, 90u, "IBIT FAIL") X(FLT_CUE_WRITE, 91u, "INCEPTOR CUE OUTPUT") X(FLT_CUE_ENG_DATA, 92u, "CUE ENGINE DATA") X(FLT_CUE_NAV_DATA, 93u, "CUE NAV DATA") X(FLT_MCE_CMD_TIMEOUT, 100u, "MCE CMD TIMEOUT") X(FLT_MCE_CMD_INVALID, 101u, "MCE CMD INVALID") X(FLT_MCE_LVDT, 102u, "MCE LVDT") X(FLT_MCE_COIL_OPEN, 103u, "MCE COIL OPEN") X(FLT_MCE_COIL_SHORT, 104u, "MCE COIL SHORT") X(FLT_MCE_PWR_STAGE, 105u, "MCE POWER STAGE") X(FLT_MCE_ISENSE, 106u, "MCE CURRENT SENSOR") X(FLT_MCE_OVERTEMP, 107u, "MCE OVERTEMP") X(FLT_MCE_UNDERVOLT, 108u, "MCE UNDERVOLT") X(FLT_MCE_HALT, 109u, "MCE HALT") X(FLT_MCE_BUS_LOSS, 110u, "MCE BUS LOSS") X(FLT_MCE_STATUS_INVALID, 111u, "MCE STATUS INVALID") X(FLT_MCE_NO_STATUS, 112u, "MCE NO STATUS") X(FLT_MCE_PBIT, 113u, "MCE SELF-TEST") X(FLT_MCE_TEMP_WARN, 114u, "MCE TEMP HIGH") X(FLT_ACT_RAM_JAM, 120u, "ACT RAM JAM") X(FLT_ACT_SPOOL_JAM, 121u, "ACT SPOOL JAM") X(FLT_ACT_BYPASS1, 122u, "ACT BYPASS 1 OPEN") X(FLT_ACT_BYPASS2, 123u, "ACT BYPASS 2 OPEN") X(FLT_ACT_FORCE_FIGHT, 124u, "ACT FORCE FIGHT") X(FLT_ACT_NO_CHANNEL, 125u, "ACT NO CHANNEL") X(FLT_ACT_IBIT_CHANNEL, 126u, "ACT IBIT CHANNEL") X(FLT_FMS_ROUTE_CRC, 130u, "FMS ROUTE CRC") X(FLT_FMS_ROUTE_COUNT, 131u, "FMS ROUTE COUNT") X(FLT_FMS_ROUTE_VALUE, 132u, "FMS ROUTE VALUE") X(FLT_FMS_ROUTE_TYPE, 133u, "FMS ROUTE TYPE") X(FLT_FMS_ROUTE_LAND, 134u, "FMS ROUTE LANDING") X(FLT_FMS_ROUTE_LEG, 135u, "FMS ROUTE LEG") X(FLT_FMS_ROUTE_FINAL, 136u, "FMS ROUTE FINAL") X(FLT_FMS_ROUTE_MISMATCH, 137u, "FMS ROUTE MISMATCH") X(FLT_FMS_SEQUENCE, 138u, "FMS SEQUENCING") X(FLT_FMS_UNSTABLE, 139u, "FMS UNSTABLE APPROACH") X(FLT_FMS_GA_LIMIT, 140u, "FMS GO-AROUND LIMIT") X(FLT_FMS_BANK_LIMIT, 141u, "FMS BANK LIMIT") X(FLT_FMS_PATH_LIMIT, 142u, "FMS PATH LIMIT") X(FLT_FMS_NAV_LOST, 143u, "FMS NAV INVALID") X(FLT_FMS_NAV_RANGE, 144u, "FMS NAV RANGE") X(FLT_FMS_ELEV, 145u, "FMS FIELD ELEVATION") X(FLT_ENG_OIL_PRESS, 150u, "ENG OIL PRESS") X(FLT_ENG_OIL_TEMP, 151u, "ENG OIL TEMP") X(FLT_ENG_CHIP, 152u, "ENG CHIP") X(FLT_ENG_N2_HIGH, 153u, "ENG N2 OVERSPEED") X(FLT_ENG_OSP_TRIP, 154u, "ENG OVERSPEED TRIP") X(FLT_ENG_FREEWHEEL, 155u, "FREEWHEEL SLIP") X(FLT_FUEL_PRESS, 156u, "FUEL PRESS") X(FLT_FUEL_FILTER, 157u, "FUEL FILTER") X(FLT_FUEL_PUMP, 158u, "FUEL BOOST PUMP") X(FLT_FUEL_XFER, 159u, "FUEL XFER PUMP") X(FLT_FUEL_LOW_LEVEL, 160u, "FUEL LOW LEVEL") X(FLT_ENG_MON_INVALID, 161u, "ENG MON SENSOR INVALID") X(FLT_ENG_MON_RANGE, 162u, "ENG MON RANGE") X(FLT_MGB_OIL_PRESS, 170u, "MGB OIL PRESS") X(FLT_MGB_OIL_TEMP, 171u, "MGB OIL TEMP") X(FLT_MGB_CHIP, 172u, "MGB CHIP") X(FLT_TGB_CHIP, 173u, "TGB CHIP") X(FLT_TGB_OIL_TEMP, 174u, "TGB OIL TEMP") X(FLT_VIB_MR_1R, 175u, "VIB MR 1/REV") X(FLT_VIB_MR_NR, 176u, "VIB MR N/REV") X(FLT_VIB_TR_SHAFT, 177u, "VIB TR SHAFT") X(FLT_FUEL_LOW_QTY, 178u, "FUEL LOW QTY") X(FLT_FUEL_LEAK, 179u, "FUEL LEAK") X(FLT_DT_SENS_INVALID, 180u, "DT SENSOR INVALID") X(FLT_DT_SENS_RANGE, 181u, "DT SENSOR RANGE") X(FLT_FUEL_SENS_INVALID, 182u, "FUEL SENSOR INVALID") X(FLT_FUEL_SENS_RANGE, 183u, "FUEL QTY RANGE") X(FLT_SENSOR_INVALID, 200u, "SENSOR INVALID") X(FLT_IMU_STATUS, 201u, "IMU STATUS") X(FLT_IMU_TEMP, 202u, "IMU TEMP") X(FLT_IMU_STUCK, 203u, "IMU FROZEN") X(FLT_IMU_SELFTEST, 204u, "IMU SELF-TEST") X(FLT_PRESS_RANGE, 205u, "PITOT-STATIC RANGE") X(FLT_PITOT_HEAT, 206u, "PITOT HEAT") X(FLT_TAT_HEAT, 207u, "TAT PROBE HEAT") X(FLT_TAT_RANGE, 208u, "TAT PROBE RANGE") X(FLT_TAT_MISCOMPARE, 209u, "TAT PROBE MISCOMPARE") X(FLT_MAG_RANGE, 210u, "MAG FIELD RANGE") X(FLT_MAG_STUCK, 211u, "MAG FROZEN") X(FLT_COND_FILTER, 212u, "INPUT FILTER RESET") X(FLT_NOTCH_SCHED, 213u, "ROTOR NOTCH UNSCHEDULED") X(FLT_INCEPT_SPIKE, 214u, "INCEPTOR SPIKES") X(FLT_BTN_STUCK, 215u, "BUTTON STUCK") X(FLT_AIRSPEED_UNREL, 216u, "AIRSPEED UNRELIABLE") X(FLT_BARO_ALT_UNREL, 217u, "BARO ALT UNRELIABLE") X(FLT_BARO_VS_UNREL, 218u, "BARO VS UNRELIABLE") X(FLT_HDG_DISAGREE, 219u, "HEADING DISAGREE") X(FLT_NAV_GNSS_REJECT, 220u, "NAV GNSS REJECTED") X(FLT_NAV_RESET, 221u, "NAV FILTER RESET") X(FLT_OS_DEADLINE, 230u, "OS DEADLINE") X(FLT_CCDL_LENGTH, 300u, "CCDL MSG LENGTH") X(FLT_CCDL_CRC, 301u, "CCDL MSG CRC") X(FLT_CCDL_VERSION, 302u, "CCDL MSG VERSION") X(FLT_CCDL_TYPE, 303u, "CCDL MSG TYPE") X(FLT_CCDL_LANE, 304u, "CCDL MSG LANE") X(FLT_FMS_DISAGREE, 305u, "FMS LANE DISAGREE") X(FLT_FMS_OBST_CRC, 310u, "FMS OBST CRC") X(FLT_FMS_OBST_VALUE, 311u, "FMS OBST VALUE") X(FLT_FMS_OBST_MISMATCH, 312u, "FMS OBST MISMATCH") X(FLT_FMS_OBST_MISSING, 313u, "FMS OBST MISSING") X(FLT_FMS_PLAN_GOAL, 314u, "FMS PLAN WPT BLOCKED") X(FLT_FMS_NO_PATH, 315u, "FMS NO PATH") X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY") X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED") X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED") X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN") X(FLT_FMS_BELOW_MSA, 261u, "FMS BELOW MSA") X(FLT_ELEC_DATA, 340u, "ELEC DATA") X(FLT_ELEC_GEN_OFF, 341u, "ELEC GEN OFF") X(FLT_ELEC_BUS_OFF, 342u, "ELEC BUS OFF") X(FLT_ELEC_BATT_ONLY, 343u, "ELEC BATT ONLY") X(FLT_ELEC_BATT_LOW, 344u, "ELEC BATT LOW") X(FLT_ELEC_BATT_OFF, 345u, "ELEC BATT OFF") X(FLT_ELEC_BATT_DISCH, 346u, "ELEC BATT DISCH") X(FLT_ELEC_TIE_OPEN, 347u, "ELEC TIE OPEN") X(FLT_PWR_INTERRUPT, 350u, "PWR INTERRUPT") X(FLT_PWR_SHUTDOWN, 351u, "PWR SHUTDOWN") X(FLT_PWR_LANE_AWAY, 352u, "PWR LANE AWAY") X(FLT_PWR_REJOIN, 353u, "PWR REJOIN") X(FLT_PWR_REJOIN_LIMIT, 354u, "PWR REJOIN LIMIT")` |  |  | The codes above as X(name, code, maintenance message): the name the maintenance port, the maintenance page and the bus monitor show (maint in faults/fcs.ini) |
+| `FCS_FAULTS(X)` | `X(FLT_PBIT_CPU, 1u, AZOS_SEV_CAUTION, "PBIT: processor test failed") X(FLT_PBIT_RAM, 2u, AZOS_SEV_CAUTION, "PBIT: RAM test failed") X(FLT_PBIT_ROM, 3u, AZOS_SEV_CAUTION, "PBIT: program CRC wrong") X(FLT_PBIT_NVM, 4u, AZOS_SEV_CAUTION, "PBIT: NVM test failed") X(FLT_PBIT_WDG, 5u, AZOS_SEV_CAUTION, "PBIT: watchdog test failed") X(FLT_PBIT_CONFIG, 6u, AZOS_SEV_CAUTION, "PBIT: AZOS configuration CRC wrong") X(FLT_PBIT_IO, 7u, AZOS_SEV_CAUTION, "PBIT: input/output wrap-around test failed") X(FLT_PBIT_CCDL, 8u, AZOS_SEV_CAUTION, "PBIT: a CCDL partner did not answer within 3 s (recorded, not a failure)") X(FLT_PBIT_SENSORS, 9u, AZOS_SEV_CAUTION, "PBIT: one of this lane's own IMU, AHRS, inceptor, rotor-speed or servo-position sensors " "was not valid within 3 s") X(FLT_FAULT_CLEARED, 10u, AZOS_SEV_INFO, "A fault written to the fault log since power-up is no longer detected") X(FLT_SENSOR, 20u, AZOS_SEV_ADVISORY, "Sensor") X(FLT_INPUT, 21u, AZOS_SEV_CAUTION, "Input") X(FLT_CCDL_LINK, 30u, AZOS_SEV_CAUTION, "CCDL link") X(FLT_LANE_VOTED_OUT, 31u, AZOS_SEV_CAUTION, "Lane voted out") X(FLT_LANE_WRAP, 32u, AZOS_SEV_CAUTION, "Output wrap") X(FLT_LANE_MISCOMPARE, 33u, AZOS_SEV_CAUTION, "This lane's command miscompared with the vote") X(FLT_OS_BUDGET, 40u, AZOS_SEV_CAUTION, "OS budget") X(FLT_OS_OVERRUN, 41u, AZOS_SEV_CAUTION, "AZOS frame overrun") X(FLT_OS_SEQUENCE, 42u, AZOS_SEV_CAUTION, "AZOS sequence error (a critical process missed its release)") X(FLT_OS_OTHER, 43u, AZOS_SEV_CAUTION, "Other AZOS health-monitor error (detail: error class)") X(FLT_ACT_TRACK, 50u, AZOS_SEV_CAUTION, "Servo tracking") X(FLT_HYD_LOW, 55u, AZOS_SEV_CAUTION, "Hyd press low") X(FLT_POWER_LOW, 56u, AZOS_SEV_CAUTION, "Lane supply voltage below 22 V") X(FLT_ENG_FAIL, 60u, AZOS_SEV_WARNING, "Engine fail") X(FLT_ENG_START_ABORT, 61u, AZOS_SEV_CAUTION, "Engine start aborted (detail: engine)") X(FLT_ENG_OVERTEMP, 62u, AZOS_SEV_CAUTION, "TOT above its limit (detail: engine)") X(FLT_ENG_OVERTORQUE, 63u, AZOS_SEV_CAUTION, "Torque above its limit plus 2 % (detail: engine)") X(FLT_ENG_N1_HIGH, 64u, AZOS_SEV_CAUTION, "N1 above its limit (detail: engine)") X(FLT_ENG_FLAMEOUT, 65u, AZOS_SEV_WARNING, "Engine flameout") X(FLT_NR_LOW, 70u, AZOS_SEV_WARNING, "Rotor speed below 97 % in flight (85 % with no engine delivering power)") X(FLT_NR_HIGH, 71u, AZOS_SEV_WARNING, "Rotor speed above 106 %") X(FLT_LAW_DEGRADED, 80u, AZOS_SEV_CAUTION, "Control law DEGRADED") X(FLT_LAW_DIRECT, 81u, AZOS_SEV_WARNING, "Control law DIRECT") X(FLT_IBIT_FAIL, 90u, AZOS_SEV_ADVISORY, "IBIT fail") X(FLT_CUE_WRITE, 91u, AZOS_SEV_CAUTION, "Inceptor cue output rejected by the HAL") X(FLT_CUE_ENG_DATA, 92u, AZOS_SEV_CAUTION, "Collective soft stop without valid engine data") X(FLT_CUE_NAV_DATA, 93u, AZOS_SEV_CAUTION, "Envelope shaker without valid attitude") X(FLT_MCE_CMD_TIMEOUT, 100u, AZOS_SEV_CAUTION, "MCE channel lost its commands (latched by the MCE)") X(FLT_MCE_CMD_INVALID, 101u, AZOS_SEV_CAUTION, "MCE channel received invalid commands") X(FLT_MCE_LVDT, 102u, AZOS_SEV_CAUTION, "MCE channel ram LVDT failed") X(FLT_MCE_COIL_OPEN, 103u, AZOS_SEV_CAUTION, "Coil or winding open") X(FLT_MCE_COIL_SHORT, 104u, AZOS_SEV_CAUTION, "Coil or winding shorted") X(FLT_MCE_PWR_STAGE, 105u, AZOS_SEV_CAUTION, "Power stage failed (stuck on, over-current)") X(FLT_MCE_ISENSE, 106u, AZOS_SEV_CAUTION, "Current sensors disagree") X(FLT_MCE_OVERTEMP, 107u, AZOS_SEV_CAUTION, "Coil or electronics over temperature") X(FLT_MCE_UNDERVOLT, 108u, AZOS_SEV_CAUTION, "Channel supply low") X(FLT_MCE_HALT, 109u, AZOS_SEV_CAUTION, "MCE processor halted (silent on the bus and the cross-channel link)") X(FLT_MCE_BUS_LOSS, 110u, AZOS_SEV_CAUTION, "Actuator bus to the MCE channel lost (channel alive on the link)") X(FLT_MCE_STATUS_INVALID, 111u, AZOS_SEV_CAUTION, "MCE status words fail their check word") X(FLT_MCE_NO_STATUS, 112u, AZOS_SEV_CAUTION, "No MCE status, cause unknown (no other lane's view)") X(FLT_MCE_PBIT, 113u, AZOS_SEV_CAUTION, "MCE self-test failed at power-up or reset") X(FLT_MCE_TEMP_WARN, 114u, AZOS_SEV_CAUTION, "Coil or electronics temperature high") X(FLT_ACT_RAM_JAM, 120u, AZOS_SEV_WARNING, "Ram jammed") X(FLT_ACT_SPOOL_JAM, 121u, AZOS_SEV_WARNING, "Main control valve primary slide jammed") X(FLT_ACT_BYPASS1, 122u, AZOS_SEV_CAUTION, "Bypass valve of ram half 1 open with system 1 pressure") X(FLT_ACT_BYPASS2, 123u, AZOS_SEV_CAUTION, "Bypass valve of ram half 2 open with system 2 pressure") X(FLT_ACT_FORCE_FIGHT, 124u, AZOS_SEV_CAUTION, "Own channel fights the others: disengaged by the FCC") X(FLT_ACT_NO_CHANNEL, 125u, AZOS_SEV_WARNING, "No engaged channel while the lanes are engaged") X(FLT_ACT_IBIT_CHANNEL, 126u, AZOS_SEV_CAUTION, "IBIT: an actuator does not follow one lane's channel alone") X(FLT_FMS_ROUTE_CRC, 130u, AZOS_SEV_CAUTION, "Route upload: CRC mismatch") X(FLT_FMS_ROUTE_COUNT, 131u, AZOS_SEV_CAUTION, "Route upload: waypoint count") X(FLT_FMS_ROUTE_VALUE, 132u, AZOS_SEV_CAUTION, "Route upload: value out of range") X(FLT_FMS_ROUTE_TYPE, 133u, AZOS_SEV_CAUTION, "Route upload: unknown waypoint type") X(FLT_FMS_ROUTE_LAND, 134u, AZOS_SEV_CAUTION, "Route upload: landing point missing or not last") X(FLT_FMS_ROUTE_LEG, 135u, AZOS_SEV_CAUTION, "Route upload: leg too short") X(FLT_FMS_ROUTE_FINAL, 136u, AZOS_SEV_CAUTION, "Route upload: final leg too short") X(FLT_FMS_ROUTE_MISMATCH, 137u, AZOS_SEV_CAUTION, "Lanes disagree on the route") X(FLT_FMS_SEQUENCE, 138u, AZOS_SEV_CAUTION, "Leg sequencing error") X(FLT_FMS_UNSTABLE, 139u, AZOS_SEV_CAUTION, "Unstable approach, go-around") X(FLT_FMS_GA_LIMIT, 140u, AZOS_SEV_CAUTION, "Go-around limit reached") X(FLT_FMS_BANK_LIMIT, 141u, AZOS_SEV_CAUTION, "Bank command at its limit") X(FLT_FMS_PATH_LIMIT, 142u, AZOS_SEV_CAUTION, "Vertical path not held") X(FLT_FMS_NAV_LOST, 143u, AZOS_SEV_CAUTION, "Navigation invalid in a mission") X(FLT_FMS_NAV_RANGE, 144u, AZOS_SEV_CAUTION, "Navigation data not finite") X(FLT_FMS_ELEV, 145u, AZOS_SEV_CAUTION, "Radar ground elevation differs from the flight-plan aerodrome elevation") X(FLT_ENG_OIL_PRESS, 150u, AZOS_SEV_WARNING, "Engine oil pressure low while running") X(FLT_ENG_OIL_TEMP, 151u, AZOS_SEV_CAUTION, "Engine oil temperature high") X(FLT_ENG_CHIP, 152u, AZOS_SEV_CAUTION, "Engine chip detector bridged") X(FLT_ENG_N2_HIGH, 153u, AZOS_SEV_WARNING, "N2 above the overspeed alert limit") X(FLT_ENG_OSP_TRIP, 154u, AZOS_SEV_WARNING, "N2 overspeed trip: the engine was shut down") X(FLT_ENG_FREEWHEEL, 155u, AZOS_SEV_CAUTION, "N2 above the rotor speed while running: freewheel slipping") X(FLT_FUEL_PRESS, 156u, AZOS_SEV_CAUTION, "Engine-inlet fuel pressure low while running") X(FLT_FUEL_FILTER, 157u, AZOS_SEV_CAUTION, "Fuel filter impending bypass") X(FLT_FUEL_PUMP, 158u, AZOS_SEV_CAUTION, "Supply-tank boost pump of this side not delivering") X(FLT_FUEL_XFER, 159u, AZOS_SEV_CAUTION, "Transfer pump of this side not delivering with fuel in the main tank") X(FLT_FUEL_LOW_LEVEL, 160u, AZOS_SEV_CAUTION, "Supply-tank low-level switch of this side closed") X(FLT_ENG_MON_INVALID, 161u, AZOS_SEV_CAUTION, "Engine monitoring sensors reported invalid") X(FLT_ENG_MON_RANGE, 162u, AZOS_SEV_CAUTION, "Engine monitoring reading out of range") X(FLT_MGB_OIL_PRESS, 170u, AZOS_SEV_WARNING, "Main gearbox oil pressure low with the rotor driven") X(FLT_MGB_OIL_TEMP, 171u, AZOS_SEV_WARNING, "Main gearbox oil temperature high") X(FLT_MGB_CHIP, 172u, AZOS_SEV_CAUTION, "Main gearbox chip detector bridged") X(FLT_TGB_CHIP, 173u, AZOS_SEV_CAUTION, "Tail gearbox chip detector bridged") X(FLT_TGB_OIL_TEMP, 174u, AZOS_SEV_CAUTION, "Tail gearbox oil temperature high") X(FLT_VIB_MR_1R, 175u, AZOS_SEV_CAUTION, "Main rotor once-per-revolution vibration high") X(FLT_VIB_MR_NR, 176u, AZOS_SEV_CAUTION, "Main rotor blade-passage vibration high") X(FLT_VIB_TR_SHAFT, 177u, AZOS_SEV_CAUTION, "Tail drive shaft vibration high") X(FLT_FUEL_LOW_QTY, 178u, AZOS_SEV_CAUTION, "Fuel on board below the low-fuel quantity") X(FLT_FUEL_LEAK, 179u, AZOS_SEV_CAUTION, "Fuel on board falling faster than the engines burn it") X(FLT_DT_SENS_INVALID, 180u, AZOS_SEV_CAUTION, "Transmission sensors reported invalid") X(FLT_DT_SENS_RANGE, 181u, AZOS_SEV_CAUTION, "Transmission reading out of range") X(FLT_FUEL_SENS_INVALID, 182u, AZOS_SEV_CAUTION, "Fuel system sensors reported invalid") X(FLT_FUEL_SENS_RANGE, 183u, AZOS_SEV_CAUTION, "Fuel quantity reading out of range") X(FLT_SENSOR_INVALID, 200u, AZOS_SEV_ADVISORY, "Sensor invalid indication persisted") X(FLT_IMU_STATUS, 201u, AZOS_SEV_CAUTION, "IMU status word reports a failure or saturation") X(FLT_IMU_TEMP, 202u, AZOS_SEV_CAUTION, "IMU temperature outside its operating range") X(FLT_IMU_STUCK, 203u, AZOS_SEV_CAUTION, "IMU output frozen while the other IMUs change") X(FLT_IMU_SELFTEST, 204u, AZOS_SEV_CAUTION, "IMU self-test failed") X(FLT_PRESS_RANGE, 205u, AZOS_SEV_CAUTION, "Raw static or impact pressure out of range") X(FLT_PITOT_HEAT, 206u, AZOS_SEV_CAUTION, "Pitot heater current low") X(FLT_TAT_HEAT, 207u, AZOS_SEV_CAUTION, "Air temperature probe heater current low") X(FLT_TAT_RANGE, 208u, AZOS_SEV_CAUTION, "Air temperature probe reading out of range") X(FLT_TAT_MISCOMPARE, 209u, AZOS_SEV_CAUTION, "Air temperature probe disagrees with the others") X(FLT_MAG_RANGE, 210u, AZOS_SEV_CAUTION, "Magnetometer field strength out of range") X(FLT_MAG_STUCK, 211u, AZOS_SEV_CAUTION, "Magnetometer output frozen while the others change") X(FLT_COND_FILTER, 212u, AZOS_SEV_CAUTION, "A conditioning filter produced a non-finite output and was reset") X(FLT_NOTCH_SCHED, 213u, AZOS_SEV_CAUTION, "Rotor speed invalid: rotor notch filters not scheduled") X(FLT_INCEPT_SPIKE, 214u, AZOS_SEV_CAUTION, "Inceptor spikes above the allowed rate") X(FLT_BTN_STUCK, 215u, AZOS_SEV_CAUTION, "A push button reported pressed continuously") X(FLT_AIRSPEED_UNREL, 216u, AZOS_SEV_ADVISORY, "Airspeed disagrees with GNSS ground speed and estimated wind") X(FLT_BARO_ALT_UNREL, 217u, AZOS_SEV_ADVISORY, "Pressure altitude disagrees with GNSS altitude") X(FLT_BARO_VS_UNREL, 218u, AZOS_SEV_ADVISORY, "Pressure vertical speed disagrees with GNSS vertical speed") X(FLT_HDG_DISAGREE, 219u, AZOS_SEV_CAUTION, "Magnetic heading disagrees with the AHRS heading") X(FLT_NAV_GNSS_REJECT, 220u, AZOS_SEV_ADVISORY, "GNSS rejected by the navigation innovation gate") X(FLT_NAV_RESET, 221u, AZOS_SEV_CAUTION, "Navigation filter diverged and was reset") X(FLT_OS_DEADLINE, 230u, AZOS_SEV_CAUTION, "AZOS frame deadline missed in real time") X(FLT_CCDL_LENGTH, 300u, AZOS_SEV_CAUTION, "CCDL message of the wrong length for its channel") X(FLT_CCDL_CRC, 301u, AZOS_SEV_CAUTION, "CCDL message CRC-32 wrong") X(FLT_CCDL_VERSION, 302u, AZOS_SEV_CAUTION, "CCDL message layout version unknown") X(FLT_CCDL_TYPE, 303u, AZOS_SEV_CAUTION, "CCDL message type not that of its channel") X(FLT_CCDL_LANE, 304u, AZOS_SEV_CAUTION, "CCDL message lane field not the sending lane") X(FLT_FMS_DISAGREE, 305u, AZOS_SEV_CAUTION, "Lanes' FMS state (active route, leg, phase) disagree") X(FLT_FMS_OBST_CRC, 310u, AZOS_SEV_CAUTION, "Obstacle list refused by the FMS: CRC mismatch") X(FLT_FMS_OBST_VALUE, 311u, AZOS_SEV_CAUTION, "Obstacle list refused by the FMS: count, shape, position, size, heading or height") X(FLT_FMS_OBST_MISMATCH, 312u, AZOS_SEV_CAUTION, "Lanes disagree on the obstacle list") X(FLT_FMS_OBST_MISSING, 313u, AZOS_SEV_CAUTION, "No agreed obstacle list for the loaded route") X(FLT_FMS_PLAN_GOAL, 314u, AZOS_SEV_CAUTION, "No path: a waypoint or the landing column is inside an obstacle's margin") X(FLT_FMS_NO_PATH, 315u, AZOS_SEV_CAUTION, "No path round or over the obstacles") X(FLT_FMS_PROXIMITY, 316u, AZOS_SEV_CAUTION, "Aircraft closer to an obstacle than the proximity limit") X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover") X(FLT_LAW_GND_SPEED, 240u, AZOS_SEV_ADVISORY, "Forward-flight mode selected on ground speed less the last wind: no usable airspeed") X(FLT_TR_DRIVE_FAIL, 241u, AZOS_SEV_WARNING, "Tail rotor drive failure: gearbox speed below the rotor speed and the yaw not " "answering, in two lanes") X(FLT_TR_SPEED_LOW, 242u, AZOS_SEV_WARNING, "Tail gearbox output speed below the rotor speed") X(FLT_TR_AUTOROT, 243u, AZOS_SEV_CAUTION, "Engines commanded to idle by the flight computers: automatic autorotative landing") X(FLT_TR_NO_HOVER, 244u, AZOS_SEV_ADVISORY, "Hover modes not available: tail rotor drive failed in flight") X(FLT_TR_SPD_UNCONFIRMED, 245u, AZOS_SEV_ADVISORY, "Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected") X(FLT_FMS_ROUTE_TERRAIN, 260u, AZOS_SEV_CAUTION, "Route upload: a leg below its minimum safe altitude") X(FLT_FMS_BELOW_MSA, 261u, AZOS_SEV_CAUTION, "Below the minimum safe altitude of the active leg") X(FLT_ELEC_DATA, 340u, AZOS_SEV_CAUTION, "Electrical power monitor data missing or invalid for 1 s") X(FLT_ELEC_GEN_OFF, 341u, AZOS_SEV_CAUTION, "Generator off line with its engine running for 1 s") X(FLT_ELEC_BUS_OFF, 342u, AZOS_SEV_CAUTION, "Bus voltage below 16 V for 0.5 s") X(FLT_ELEC_BATT_ONLY, 343u, AZOS_SEV_WARNING, "No generator on line and the battery discharging, in flight or with an engine running, " "for 1 s") X(FLT_ELEC_BATT_LOW, 344u, AZOS_SEV_WARNING, "On battery only with less than 5 min of endurance for 1 s") X(FLT_ELEC_BATT_OFF, 345u, AZOS_SEV_CAUTION, "Battery not connected to the battery bus for 1 s") X(FLT_ELEC_BATT_DISCH, 346u, AZOS_SEV_CAUTION, "Battery discharging with a generator or external power on line for 10 s") X(FLT_ELEC_TIE_OPEN, 347u, AZOS_SEV_ADVISORY, "Bus tie open for 1 s") X(FLT_PWR_INTERRUPT, 350u, AZOS_SEV_CAUTION, "Lane supply interrupted and back within the hold-up time: ridden through") X(FLT_PWR_SHUTDOWN, 351u, AZOS_SEV_CAUTION, "Lane supply lost for 150 ms: the lane disengaged and announced its power-down") X(FLT_PWR_LANE_AWAY, 352u, AZOS_SEV_CAUTION, "Another lane announced its power-down and has not rejoined") X(FLT_PWR_REJOIN, 353u, AZOS_SEV_CAUTION, "A lane re-engaged by itself after a power loss") X(FLT_PWR_REJOIN_LIMIT, 354u, AZOS_SEV_CAUTION, "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure")` |  |  | The codes above as X(name, code, severity, text), for tables of names and severities (severity on the AZOS scale of azos_faults.h) |
+| `FCS_FAULTS_MAINT(X)` | `X(FLT_PBIT_CPU, 1u, "PBIT CPU") X(FLT_PBIT_RAM, 2u, "PBIT RAM") X(FLT_PBIT_ROM, 3u, "PBIT ROM CRC") X(FLT_PBIT_NVM, 4u, "PBIT NVM") X(FLT_PBIT_WDG, 5u, "PBIT WATCHDOG") X(FLT_PBIT_CONFIG, 6u, "PBIT CONFIG CRC") X(FLT_PBIT_IO, 7u, "PBIT IO WRAP") X(FLT_PBIT_CCDL, 8u, "PBIT CCDL") X(FLT_PBIT_SENSORS, 9u, "PBIT SENSORS") X(FLT_FAULT_CLEARED, 10u, "FAULT CLEARED") X(FLT_SENSOR, 20u, "SENSOR") X(FLT_INPUT, 21u, "INPUT") X(FLT_CCDL_LINK, 30u, "CCDL LINK") X(FLT_LANE_VOTED_OUT, 31u, "LANE VOTED OUT") X(FLT_LANE_WRAP, 32u, "OUTPUT WRAP") X(FLT_LANE_MISCOMPARE, 33u, "LANE MISCOMPARE") X(FLT_OS_BUDGET, 40u, "OS BUDGET") X(FLT_OS_OVERRUN, 41u, "OS FRAME OVERRUN") X(FLT_OS_SEQUENCE, 42u, "OS SEQUENCE") X(FLT_OS_OTHER, 43u, "OS ERROR") X(FLT_ACT_TRACK, 50u, "SERVO TRACKING") X(FLT_HYD_LOW, 55u, "HYD PRESS LOW") X(FLT_POWER_LOW, 56u, "POWER LOW") X(FLT_ENG_FAIL, 60u, "ENGINE FAIL") X(FLT_ENG_START_ABORT, 61u, "START ABORT") X(FLT_ENG_OVERTEMP, 62u, "ENGINE TOT") X(FLT_ENG_OVERTORQUE, 63u, "ENGINE TORQUE") X(FLT_ENG_N1_HIGH, 64u, "ENGINE N1") X(FLT_ENG_FLAMEOUT, 65u, "ENGINE FLAMEOUT") X(FLT_NR_LOW, 70u, "ROTOR LOW") X(FLT_NR_HIGH, 71u, "ROTOR HIGH") X(FLT_LAW_DEGRADED, 80u, "LAW DEGRADED") X(FLT_LAW_DIRECT, 81u, "LAW DIRECT") X(FLT_IBIT_FAIL, 90u, "IBIT FAIL") X(FLT_CUE_WRITE, 91u, "INCEPTOR CUE OUTPUT") X(FLT_CUE_ENG_DATA, 92u, "CUE ENGINE DATA") X(FLT_CUE_NAV_DATA, 93u, "CUE NAV DATA") X(FLT_MCE_CMD_TIMEOUT, 100u, "MCE CMD TIMEOUT") X(FLT_MCE_CMD_INVALID, 101u, "MCE CMD INVALID") X(FLT_MCE_LVDT, 102u, "MCE LVDT") X(FLT_MCE_COIL_OPEN, 103u, "MCE COIL OPEN") X(FLT_MCE_COIL_SHORT, 104u, "MCE COIL SHORT") X(FLT_MCE_PWR_STAGE, 105u, "MCE POWER STAGE") X(FLT_MCE_ISENSE, 106u, "MCE CURRENT SENSOR") X(FLT_MCE_OVERTEMP, 107u, "MCE OVERTEMP") X(FLT_MCE_UNDERVOLT, 108u, "MCE UNDERVOLT") X(FLT_MCE_HALT, 109u, "MCE HALT") X(FLT_MCE_BUS_LOSS, 110u, "MCE BUS LOSS") X(FLT_MCE_STATUS_INVALID, 111u, "MCE STATUS INVALID") X(FLT_MCE_NO_STATUS, 112u, "MCE NO STATUS") X(FLT_MCE_PBIT, 113u, "MCE SELF-TEST") X(FLT_MCE_TEMP_WARN, 114u, "MCE TEMP HIGH") X(FLT_ACT_RAM_JAM, 120u, "ACT RAM JAM") X(FLT_ACT_SPOOL_JAM, 121u, "ACT SPOOL JAM") X(FLT_ACT_BYPASS1, 122u, "ACT BYPASS 1 OPEN") X(FLT_ACT_BYPASS2, 123u, "ACT BYPASS 2 OPEN") X(FLT_ACT_FORCE_FIGHT, 124u, "ACT FORCE FIGHT") X(FLT_ACT_NO_CHANNEL, 125u, "ACT NO CHANNEL") X(FLT_ACT_IBIT_CHANNEL, 126u, "ACT IBIT CHANNEL") X(FLT_FMS_ROUTE_CRC, 130u, "FMS ROUTE CRC") X(FLT_FMS_ROUTE_COUNT, 131u, "FMS ROUTE COUNT") X(FLT_FMS_ROUTE_VALUE, 132u, "FMS ROUTE VALUE") X(FLT_FMS_ROUTE_TYPE, 133u, "FMS ROUTE TYPE") X(FLT_FMS_ROUTE_LAND, 134u, "FMS ROUTE LANDING") X(FLT_FMS_ROUTE_LEG, 135u, "FMS ROUTE LEG") X(FLT_FMS_ROUTE_FINAL, 136u, "FMS ROUTE FINAL") X(FLT_FMS_ROUTE_MISMATCH, 137u, "FMS ROUTE MISMATCH") X(FLT_FMS_SEQUENCE, 138u, "FMS SEQUENCING") X(FLT_FMS_UNSTABLE, 139u, "FMS UNSTABLE APPROACH") X(FLT_FMS_GA_LIMIT, 140u, "FMS GO-AROUND LIMIT") X(FLT_FMS_BANK_LIMIT, 141u, "FMS BANK LIMIT") X(FLT_FMS_PATH_LIMIT, 142u, "FMS PATH LIMIT") X(FLT_FMS_NAV_LOST, 143u, "FMS NAV INVALID") X(FLT_FMS_NAV_RANGE, 144u, "FMS NAV RANGE") X(FLT_FMS_ELEV, 145u, "FMS FIELD ELEVATION") X(FLT_ENG_OIL_PRESS, 150u, "ENG OIL PRESS") X(FLT_ENG_OIL_TEMP, 151u, "ENG OIL TEMP") X(FLT_ENG_CHIP, 152u, "ENG CHIP") X(FLT_ENG_N2_HIGH, 153u, "ENG N2 OVERSPEED") X(FLT_ENG_OSP_TRIP, 154u, "ENG OVERSPEED TRIP") X(FLT_ENG_FREEWHEEL, 155u, "FREEWHEEL SLIP") X(FLT_FUEL_PRESS, 156u, "FUEL PRESS") X(FLT_FUEL_FILTER, 157u, "FUEL FILTER") X(FLT_FUEL_PUMP, 158u, "FUEL BOOST PUMP") X(FLT_FUEL_XFER, 159u, "FUEL XFER PUMP") X(FLT_FUEL_LOW_LEVEL, 160u, "FUEL LOW LEVEL") X(FLT_ENG_MON_INVALID, 161u, "ENG MON SENSOR INVALID") X(FLT_ENG_MON_RANGE, 162u, "ENG MON RANGE") X(FLT_MGB_OIL_PRESS, 170u, "MGB OIL PRESS") X(FLT_MGB_OIL_TEMP, 171u, "MGB OIL TEMP") X(FLT_MGB_CHIP, 172u, "MGB CHIP") X(FLT_TGB_CHIP, 173u, "TGB CHIP") X(FLT_TGB_OIL_TEMP, 174u, "TGB OIL TEMP") X(FLT_VIB_MR_1R, 175u, "VIB MR 1/REV") X(FLT_VIB_MR_NR, 176u, "VIB MR N/REV") X(FLT_VIB_TR_SHAFT, 177u, "VIB TR SHAFT") X(FLT_FUEL_LOW_QTY, 178u, "FUEL LOW QTY") X(FLT_FUEL_LEAK, 179u, "FUEL LEAK") X(FLT_DT_SENS_INVALID, 180u, "DT SENSOR INVALID") X(FLT_DT_SENS_RANGE, 181u, "DT SENSOR RANGE") X(FLT_FUEL_SENS_INVALID, 182u, "FUEL SENSOR INVALID") X(FLT_FUEL_SENS_RANGE, 183u, "FUEL QTY RANGE") X(FLT_SENSOR_INVALID, 200u, "SENSOR INVALID") X(FLT_IMU_STATUS, 201u, "IMU STATUS") X(FLT_IMU_TEMP, 202u, "IMU TEMP") X(FLT_IMU_STUCK, 203u, "IMU FROZEN") X(FLT_IMU_SELFTEST, 204u, "IMU SELF-TEST") X(FLT_PRESS_RANGE, 205u, "PITOT-STATIC RANGE") X(FLT_PITOT_HEAT, 206u, "PITOT HEAT") X(FLT_TAT_HEAT, 207u, "TAT PROBE HEAT") X(FLT_TAT_RANGE, 208u, "TAT PROBE RANGE") X(FLT_TAT_MISCOMPARE, 209u, "TAT PROBE MISCOMPARE") X(FLT_MAG_RANGE, 210u, "MAG FIELD RANGE") X(FLT_MAG_STUCK, 211u, "MAG FROZEN") X(FLT_COND_FILTER, 212u, "INPUT FILTER RESET") X(FLT_NOTCH_SCHED, 213u, "ROTOR NOTCH UNSCHEDULED") X(FLT_INCEPT_SPIKE, 214u, "INCEPTOR SPIKES") X(FLT_BTN_STUCK, 215u, "BUTTON STUCK") X(FLT_AIRSPEED_UNREL, 216u, "AIRSPEED UNRELIABLE") X(FLT_BARO_ALT_UNREL, 217u, "BARO ALT UNRELIABLE") X(FLT_BARO_VS_UNREL, 218u, "BARO VS UNRELIABLE") X(FLT_HDG_DISAGREE, 219u, "HEADING DISAGREE") X(FLT_NAV_GNSS_REJECT, 220u, "NAV GNSS REJECTED") X(FLT_NAV_RESET, 221u, "NAV FILTER RESET") X(FLT_OS_DEADLINE, 230u, "OS DEADLINE") X(FLT_CCDL_LENGTH, 300u, "CCDL MSG LENGTH") X(FLT_CCDL_CRC, 301u, "CCDL MSG CRC") X(FLT_CCDL_VERSION, 302u, "CCDL MSG VERSION") X(FLT_CCDL_TYPE, 303u, "CCDL MSG TYPE") X(FLT_CCDL_LANE, 304u, "CCDL MSG LANE") X(FLT_FMS_DISAGREE, 305u, "FMS LANE DISAGREE") X(FLT_FMS_OBST_CRC, 310u, "FMS OBST CRC") X(FLT_FMS_OBST_VALUE, 311u, "FMS OBST VALUE") X(FLT_FMS_OBST_MISMATCH, 312u, "FMS OBST MISMATCH") X(FLT_FMS_OBST_MISSING, 313u, "FMS OBST MISSING") X(FLT_FMS_PLAN_GOAL, 314u, "FMS PLAN WPT BLOCKED") X(FLT_FMS_NO_PATH, 315u, "FMS NO PATH") X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY") X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED") X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED") X(FLT_TR_DRIVE_FAIL, 241u, "TR DRIVE FAIL") X(FLT_TR_SPEED_LOW, 242u, "TR SPEED LOW") X(FLT_TR_AUTOROT, 243u, "TR AUTOROTATION") X(FLT_TR_NO_HOVER, 244u, "TR NO HOVER") X(FLT_TR_SPD_UNCONFIRMED, 245u, "TR SPEED UNCONFIRMED") X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN") X(FLT_FMS_BELOW_MSA, 261u, "FMS BELOW MSA") X(FLT_ELEC_DATA, 340u, "ELEC DATA") X(FLT_ELEC_GEN_OFF, 341u, "ELEC GEN OFF") X(FLT_ELEC_BUS_OFF, 342u, "ELEC BUS OFF") X(FLT_ELEC_BATT_ONLY, 343u, "ELEC BATT ONLY") X(FLT_ELEC_BATT_LOW, 344u, "ELEC BATT LOW") X(FLT_ELEC_BATT_OFF, 345u, "ELEC BATT OFF") X(FLT_ELEC_BATT_DISCH, 346u, "ELEC BATT DISCH") X(FLT_ELEC_TIE_OPEN, 347u, "ELEC TIE OPEN") X(FLT_PWR_INTERRUPT, 350u, "PWR INTERRUPT") X(FLT_PWR_SHUTDOWN, 351u, "PWR SHUTDOWN") X(FLT_PWR_LANE_AWAY, 352u, "PWR LANE AWAY") X(FLT_PWR_REJOIN, 353u, "PWR REJOIN") X(FLT_PWR_REJOIN_LIMIT, 354u, "PWR REJOIN LIMIT")` |  |  | The codes above as X(name, code, maintenance message): the name the maintenance port, the maintenance page and the bus monitor show (maint in faults/fcs.ini) |
 
 #### `apps/fcs/include/fcs_filter_params.h`
 
@@ -5826,11 +5880,35 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 | `GUI_DESC_MIN` | `0.5f` |  | m/s | Descent-rate limit at the ground |
 | `GUI_DESC_PER_AGL` | `0.2f` |  | 1/s | Increase of the descent-rate limit per metre of height above ground (up to the lever full-down rate) |
 | `GUI_AR_LEVER_GAIN` | `1.2f` |  |  | Collective bias per unit lever above the detent in autorotation |
-| `GUI_AR_CUSHION_AGL` | `5.0f` |  | m | Height above ground below which the cushion is added |
-| `GUI_AR_CUSHION` | `0.35f` |  |  | Collective bias of the cushion |
-| `GUI_AR_FLARE_AGL` | `25.0f` |  | m | Height above ground below which the flare holds the pitch command nose up |
-| `GUI_AR_FLARE_VX` | `8.0f` |  | m/s | Forward speed above which the flare is commanded |
-| `GUI_AR_FLARE_THETA` | `(12.0f * FCS_D2R)` | `0.20944` | rad | Smallest nose-up pitch command of the flare |
+| `GUI_AR_CUSHION_AGL` | `5.0f` |  | m | Height above ground below which the cushion is added outside NORMAL law |
+| `GUI_AR_CUSHION` | `0.35f` |  |  | Collective bias of the cushion outside NORMAL law |
+| `GUI_AR_V_GLIDE` | `30.0f` |  | m/s | Airspeed of the automatic autorotative glide |
+| `GUI_AR_ACCEL_AGL` | `120.0f` |  | m | Height above ground above which an aircraft slower than the glide speed accelerates to it |
+| `GUI_AR_FLARE_T` | `2.2f` |  | s | Time to the ground at the present rate of descent at which the flare begins |
+| `GUI_AR_FLARE_AGL` | `45.0f` |  | m | Greatest height above ground at which the flare begins |
+| `GUI_AR_FLARE_VX` | `8.0f` |  | m/s | Ground speed along the heading above which the flare is flown, and below which it ends |
+| `GUI_AR_FLARE_THETA` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Nose-up pitch command of the flare |
+| `GUI_AR_THETA_RATE` | `(10.0f * FCS_D2R)` | `0.174533` | rad/s | Rate at which the pitch command of the flare and of the landing attitude is reached |
+| `GUI_AR_LEVEL_AGL` | `3.5f` |  | m | Height above ground below which the flare ends and the landing attitude is held |
+| `GUI_AR_LAND_THETA` | `(5.0f * FCS_D2R)` | `0.0872665` | rad | Nose-up pitch held for the touchdown, and the largest pitch command below GUI_AR_LEVEL_AGL |
+| `GUI_AR_TD_SINK` | `0.8f` |  | m/s | Rate of descent of the cushion profile at the ground |
+| `GUI_AR_DECEL` | `3.0f` |  | m/s^2 | Deceleration of the cushion profile: rate of descent allowed at a height h is sqrt(GUI_AR_TD_SINK^2 + 2 GUI_AR_DECEL h) |
+| `GUI_AR_CUSH_MARGIN` | `1.0f` |  | m/s | The cushion begins when the rate of descent is within this of the cushion profile |
+| `GUI_AR_KP` | `0.25f` |  | s/m | Cushion: collective per m/s of rate of descent above the profile |
+| `GUI_AR_KI` | `0.15f` |  |  | Cushion: collective per second per m/s of rate of descent above the profile, 1/m |
+| `GUI_AR_INT_MAX` | `0.6f` |  |  | Limit of the cushion integral |
+| `GUI_AR_DECEL_HOV` | `1.5f` |  | m/s^2 | Deceleration of the cushion profile of a landing without a flare (entered in the low-speed law) |
+| `GUI_AR_KNR_FAST` | `0.04f` |  |  | Collective per percent of rotor speed error added to the lanes' rotor-speed governor during the automatic autorotative landing, 1/% |
+| `GUI_AR_HOLD_AGL` | `6.0f` |  | m | Height above ground below which, in the low-speed law, the cushion begins at once (the collective is held, not lowered for rotor speed) |
+| `GUI_AR_E_NEG` | `1.5f` |  | m/s | Largest rate of descent below the cushion profile that lowers the cushion collective |
+| `GUI_AR_FLOOR` | `4.5f` |  | m | Height above ground at which the cushion profile ends during the flare |
+| `GUI_AR_FLOOR_RATE` | `2.0f` |  | m/s | Rate at which the end of the cushion profile comes down to the ground after the flare |
+| `GUI_AR_V_FLOOR` | `0.5f` |  | m/s | Rate of descent of the cushion profile at GUI_AR_FLOOR during the flare |
+| `GUI_AR_V_FINAL` | `1.5f` |  | m/s | Largest rate of descent of the cushion profile after a flare |
+| `GUI_AR_TAIL_ARM` | `7.0f` |  | m | Distance of the tail stinger behind the reference point (tail clearance of the pitch command) |
+| `GUI_AR_TAIL_MARGIN` | `0.6f` |  | m | Height above ground kept under the tail stinger by the pitch limit |
+| `GUI_AR_TAIL_LEAD` | `0.4f` |  | s | Time ahead at the present rate of descent for which the tail clearance is computed |
+| `GUI_AR_TAIL_SIN_MAX` | `0.4f` |  | rad | Largest pitch command the tail clearance allows (no limit above it) |
 | `GUI_RATE_PITCH_DEG` | `20.0f` |  | deg/s | Pitch rate command at full aft cyclic in DEGRADED law (nose up) |
 | `GUI_RATE_ROLL_DEG` | `40.0f` |  | deg/s | Roll rate command at full lateral cyclic in DEGRADED law |
 | `GUI_TQ_MARGIN_LIM` | `15.0f` |  | % | Engine torque margin below which the collective limit follows the present collective |
@@ -5838,6 +5916,9 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 | `GUI_NR_DROOP` | `98.0f` |  | % | Rotor speed below which, airborne and outside autorotation, the collective limit lowers |
 | `GUI_K_NR_COLL` | `0.0002f` |  |  | Collective the limit takes off per % of rotor speed below GUI_NR_DROOP, per frame, 1/% |
 | `GUI_COLL_MAX_MIN` | `0.05f` |  |  | Lowest collective limit |
+| `GUI_AR_TRK_GS_MIN` | `3.0f` |  | m/s | Ground speed above which the flare tilts the rotor against the ground velocity instead of along the heading |
+| `GUI_AR_SLIDE_GS` | `2.0f` |  | m/s | Ground speed above which, on the skids after an automatic autorotative landing, the attitude loops stay closed |
+| `GUI_AR_SLIDE_FRAMES` | `FCS_FRAMES(8000u)` |  | frames | Longest time the attitude loops stay closed on the ground after the landing (8 s) |
 
 #### `apps/fcs/include/fcs_health_params.h`
 
@@ -6020,6 +6101,9 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 | `FNP_SLIP_DEN_MIN` | `500.0f` |  | N/rad | Smallest side force per radian of sideslip for which the balance is solved |
 | `FNP_SLIP_SIGMA_MIN` | `0.4f` |  |  | Smallest density ratio used for the tail rotor thrust |
 | `FNP_SLIP_SIGMA_MAX` | `1.3f` |  |  | Largest density ratio used for the tail rotor thrust |
+| `FNP_SLIP_FUS_S` | `8.0f` |  | m^2 | Side area of the fuselage: its side force is dynamic pressure x this x sideslip x \|sideslip\| |
+| `FNP_SLIP_CQ_MIN` | `1.0f` |  | N/rad^2 | Smallest quadratic coefficient for which the quadratic balance is solved |
+| `FNP_SLIP_FOUR` | `4.0f` |  |  | Factor 4 of the discriminant of the quadratic side-force balance |
 
 #### `apps/fcs/include/fcs_plan_params.h`
 
@@ -6074,6 +6158,34 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 | `PWR_SHUTDOWN_MS` | `150u` |  | ms | Length of a supply interrupt after which the lane shuts down in order |
 | `PWR_SHUTDOWN_FRAMES` | `FCS_FRAMES(PWR_SHUTDOWN_MS)` |  | frames | PWR_SHUTDOWN_MS in 160 Hz frames |
 | `PWR_REJOIN_MAX` | `3u` |  |  | Automatic rejoins of a lane after a power loss that the other lanes accept, count |
+
+#### `apps/fcs/include/fcs_tail_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `TRF_YAW_ERR` | `(8.0f * FCS_D2R)` | `0.139626` | rad/s | Yaw rate above its command beyond which the yaw counts as disturbed |
+| `TRF_YAW_ERR_STRONG` | `(15.0f * FCS_D2R)` | `0.261799` | rad/s | The same for the detection without the tail gearbox speed |
+| `TRF_PED_DELTA` | `0.12f` |  |  | Tail servo travel to the nose-left side of its reference with which the yaw counts as commanded against |
+| `TRF_PED_DELTA_STRONG` | `0.4f` |  |  | The same for the detection without the tail gearbox speed |
+| `TRF_PED_STOP` | `0.9f` |  |  | Tail servo position beyond which it counts as at the nose-left stop |
+| `TRF_PED_TAU` | `2.0f` |  | s | Time constant of the tail servo reference (its trim position) |
+| `TRF_YAW_FRAMES` | `FCS_FRAMES(100u)` |  | frames | Persistence of the yaw evidence (100 ms) |
+| `TRF_STRONG_FRAMES` | `FCS_FRAMES(400u)` |  | frames | Persistence of the strong yaw evidence (400 ms) |
+| `TRF_ONLY_FRAMES` | `FCS_FRAMES(3000u)` |  | frames | Time of speed evidence without yaw evidence after which the speed sensing is suspected (3 s) |
+| `TRF_VOTE_MIN` | `2u` |  |  | Lanes that must detect the failure for the latch, lanes |
+| `TRF_V_LO` | `52.0f` |  | m/s | Lowest airspeed of the speed reference after the failure |
+| `TRF_V_HI` | `65.0f` |  | m/s | Highest airspeed of the speed reference after the failure |
+| `TRF_V_IDLE` | `36.0f` |  | m/s | Airspeed below which the engines are commanded to idle at once |
+| `TRF_BETA_LIM` | `(14.0f * FCS_D2R)` | `0.244346` | rad | Sideslip beyond which the collective is lowered |
+| `TRF_K_BETA_COLL` | `0.006f` |  |  | Collective taken off per frame and radian of sideslip beyond TRF_BETA_LIM, 1/rad |
+| `TRF_COLL_UP` | `0.0005f` |  |  | Collective the limit lets through per frame after the failure |
+| `TRF_TRK_GS_MIN` | `10.0f` |  | m/s | Ground speed above which the ground track is held after the failure |
+| `TRF_AP_DISC_FRAMES` | `FCS_FRAMES(2000u)` |  | frames | Time AP DISCONNECT is shown when the failure drops autopilot modes (2 s) |
+| `TRF_GATE_SINK` | `9.0f` |  | m/s | Rate of descent of the autorotative glide used to place its start |
+| `TRF_GATE_K` | `0.75f` |  |  | Share of the present ground speed that the glide keeps on average |
+| `TRF_GATE_D0` | `100.0f` |  | m | Distance added for the flare and the last metres |
+| `TRF_GATE_AGL` | `100.0f` |  | m | Height above ground below which a mission does not descend under power after the failure |
+| `TRF_AGL_FLOOR` | `40.0f` |  | m | Height above ground below which, with the failure latched under power, the autorotative landing is started whatever the mode |
 
 #### `apps/fcs/include/fcs_types.h`
 
@@ -6269,6 +6381,12 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 |---|---|---|---|---|
 | `NO_NODE` | `AZOS_U16_MAX` | `65535` |  | No node |
 
+#### `apps/fcs/src/fcs_tail.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AZOS_FILE_ID` | `AZOS_FILE_FCS_TAIL` |  |  |  |
+
 #### `apps/fcs/src/fcs_vote.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -6459,7 +6577,7 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `AZOS_FILE_TABLE(X)` | `X(AZOS_FILE_UNKNOWN, 0x0000u, "?") X(AZOS_FILE_KERNEL_CORE, 0x0001u, "kernel/src/azos_core.c") X(AZOS_FILE_KERNEL_HM, 0x0002u, "kernel/src/azos_hm.c") X(AZOS_FILE_KERNEL_INTEGRITY, 0x0003u, "kernel/src/azos_integrity.c") X(AZOS_FILE_KERNEL_PARTITION, 0x0004u, "kernel/src/azos_partition.c") X(AZOS_FILE_KERNEL_PORTS, 0x0005u, "kernel/src/azos_ports.c") X(AZOS_FILE_KERNEL_SCHEDULE, 0x0006u, "kernel/src/azos_schedule.c") X(AZOS_FILE_KERNEL_MEMORY, 0x0007u, "kernel/src/azos_memory.c") X(AZOS_FILE_KERNEL_FAULTS, 0x0008u, "kernel/src/azos_faults.c") X(AZOS_FILE_KERNEL_CBIT, 0x0009u, "kernel/src/azos_cbit.c") X(AZOS_FILE_PORT_HOST, 0x0020u, "ports/host/azos_port_host.c") X(AZOS_FILE_HAL_SITL, 0x0030u, "hal/sitl/hal_sitl.c") X(AZOS_FILE_FCS_BIT, 0x0040u, "apps/fcs/src/fcs_bit.c") X(AZOS_FILE_FCS_CONTROL, 0x0041u, "apps/fcs/src/fcs_control.c") X(AZOS_FILE_FCS_ENGINE, 0x0042u, "apps/fcs/src/fcs_engine.c") X(AZOS_FILE_FCS_GUIDANCE, 0x0043u, "apps/fcs/src/fcs_guidance.c") X(AZOS_FILE_FCS_HEALTH, 0x0044u, "apps/fcs/src/fcs_health.c") X(AZOS_FILE_FCS_IO, 0x0045u, "apps/fcs/src/fcs_io.c") X(AZOS_FILE_FCS_LANE, 0x0046u, "apps/fcs/src/fcs_lane.c") X(AZOS_FILE_FCS_MAINT, 0x0047u, "apps/fcs/src/fcs_maint.c") X(AZOS_FILE_FCS_MODES, 0x0048u, "apps/fcs/src/fcs_modes.c") X(AZOS_FILE_FCS_NAV, 0x0049u, "apps/fcs/src/fcs_nav.c") X(AZOS_FILE_FCS_P0_IO, 0x004Au, "apps/fcs/src/fcs_p0_io.c") X(AZOS_FILE_FCS_UTIL, 0x004Bu, "apps/fcs/src/fcs_util.c") X(AZOS_FILE_FCS_VOTE, 0x004Cu, "apps/fcs/src/fcs_vote.c") X(AZOS_FILE_FCS_ACT, 0x004Du, "apps/fcs/src/fcs_act.c") X(AZOS_FILE_FCS_ACT_HEALTH, 0x004Eu, "apps/fcs/src/fcs_act_health.c") X(AZOS_FILE_FCS_CCDL, 0x004Fu, "apps/fcs/src/fcs_ccdl.c") X(AZOS_FILE_FCS_COND, 0x0050u, "apps/fcs/src/fcs_cond.c") X(AZOS_FILE_FCS_CUE, 0x0051u, "apps/fcs/src/fcs_cue.c") X(AZOS_FILE_FCS_DRIVETRAIN, 0x0052u, "apps/fcs/src/fcs_drivetrain.c") X(AZOS_FILE_FCS_FMS, 0x0053u, "apps/fcs/src/fcs_fms.c") X(AZOS_FILE_FCS_SER, 0x0054u, "apps/fcs/src/fcs_ser.c") X(AZOS_FILE_FCS_ELEC, 0x0058u, "apps/fcs/src/fcs_elec.c") X(AZOS_FILE_FCS_CLAW_A, 0x0060u, "apps/fcs/lanes/claw_a.c") X(AZOS_FILE_FCS_CLAW_B, 0x0061u, "apps/fcs/lanes/claw_b.c") X(AZOS_FILE_FCS_CLAW_C, 0x0062u, "apps/fcs/lanes/claw_c.c") X(AZOS_FILE_TEST_AZOS_OS, 0x0080u, "tests/unit/test_azos_os.c") X(AZOS_FILE_TEST_FCS_FAULTS, 0x0081u, "tests/unit/test_fcs_faults.c")` |  |  | Source files: X(enumeration name, file ID, path from the repository root) |
+| `AZOS_FILE_TABLE(X)` | `X(AZOS_FILE_UNKNOWN, 0x0000u, "?") X(AZOS_FILE_KERNEL_CORE, 0x0001u, "kernel/src/azos_core.c") X(AZOS_FILE_KERNEL_HM, 0x0002u, "kernel/src/azos_hm.c") X(AZOS_FILE_KERNEL_INTEGRITY, 0x0003u, "kernel/src/azos_integrity.c") X(AZOS_FILE_KERNEL_PARTITION, 0x0004u, "kernel/src/azos_partition.c") X(AZOS_FILE_KERNEL_PORTS, 0x0005u, "kernel/src/azos_ports.c") X(AZOS_FILE_KERNEL_SCHEDULE, 0x0006u, "kernel/src/azos_schedule.c") X(AZOS_FILE_KERNEL_MEMORY, 0x0007u, "kernel/src/azos_memory.c") X(AZOS_FILE_KERNEL_FAULTS, 0x0008u, "kernel/src/azos_faults.c") X(AZOS_FILE_KERNEL_CBIT, 0x0009u, "kernel/src/azos_cbit.c") X(AZOS_FILE_PORT_HOST, 0x0020u, "ports/host/azos_port_host.c") X(AZOS_FILE_HAL_SITL, 0x0030u, "hal/sitl/hal_sitl.c") X(AZOS_FILE_FCS_BIT, 0x0040u, "apps/fcs/src/fcs_bit.c") X(AZOS_FILE_FCS_CONTROL, 0x0041u, "apps/fcs/src/fcs_control.c") X(AZOS_FILE_FCS_ENGINE, 0x0042u, "apps/fcs/src/fcs_engine.c") X(AZOS_FILE_FCS_GUIDANCE, 0x0043u, "apps/fcs/src/fcs_guidance.c") X(AZOS_FILE_FCS_HEALTH, 0x0044u, "apps/fcs/src/fcs_health.c") X(AZOS_FILE_FCS_IO, 0x0045u, "apps/fcs/src/fcs_io.c") X(AZOS_FILE_FCS_LANE, 0x0046u, "apps/fcs/src/fcs_lane.c") X(AZOS_FILE_FCS_MAINT, 0x0047u, "apps/fcs/src/fcs_maint.c") X(AZOS_FILE_FCS_MODES, 0x0048u, "apps/fcs/src/fcs_modes.c") X(AZOS_FILE_FCS_NAV, 0x0049u, "apps/fcs/src/fcs_nav.c") X(AZOS_FILE_FCS_P0_IO, 0x004Au, "apps/fcs/src/fcs_p0_io.c") X(AZOS_FILE_FCS_UTIL, 0x004Bu, "apps/fcs/src/fcs_util.c") X(AZOS_FILE_FCS_VOTE, 0x004Cu, "apps/fcs/src/fcs_vote.c") X(AZOS_FILE_FCS_ACT, 0x004Du, "apps/fcs/src/fcs_act.c") X(AZOS_FILE_FCS_ACT_HEALTH, 0x004Eu, "apps/fcs/src/fcs_act_health.c") X(AZOS_FILE_FCS_CCDL, 0x004Fu, "apps/fcs/src/fcs_ccdl.c") X(AZOS_FILE_FCS_COND, 0x0050u, "apps/fcs/src/fcs_cond.c") X(AZOS_FILE_FCS_CUE, 0x0051u, "apps/fcs/src/fcs_cue.c") X(AZOS_FILE_FCS_DRIVETRAIN, 0x0052u, "apps/fcs/src/fcs_drivetrain.c") X(AZOS_FILE_FCS_FMS, 0x0053u, "apps/fcs/src/fcs_fms.c") X(AZOS_FILE_FCS_SER, 0x0054u, "apps/fcs/src/fcs_ser.c") X(AZOS_FILE_FCS_ELEC, 0x0058u, "apps/fcs/src/fcs_elec.c") X(AZOS_FILE_FCS_TAIL, 0x005Au, "apps/fcs/src/fcs_tail.c") X(AZOS_FILE_FCS_CLAW_A, 0x0060u, "apps/fcs/lanes/claw_a.c") X(AZOS_FILE_FCS_CLAW_B, 0x0061u, "apps/fcs/lanes/claw_b.c") X(AZOS_FILE_FCS_CLAW_C, 0x0062u, "apps/fcs/lanes/claw_c.c") X(AZOS_FILE_TEST_AZOS_OS, 0x0080u, "tests/unit/test_azos_os.c") X(AZOS_FILE_TEST_FCS_FAULTS, 0x0081u, "tests/unit/test_fcs_faults.c")` |  |  | Source files: X(enumeration name, file ID, path from the repository root) |
 | `AZOS_FILE_ENUM(name, id, path)` | `name = (id),` |  |  | Expand a file table entry into an enumeration constant |
 | `AZOS_FILE_ROW(name, id, path)` | `{ (id), (path) },` |  |  | Expand a file table entry into an azos_file_def_t initialiser |
 
@@ -6734,7 +6852,7 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `ADVICE_ENTRIES` | `81u` |  |  | Entries of advice_table, in the order of the CAS table (fcs_cas_t) |
+| `ADVICE_ENTRIES` | `84u` |  |  | Entries of advice_table, in the order of the CAS table (fcs_cas_t) |
 
 #### `sim/app_params.h`
 
@@ -7549,6 +7667,7 @@ Generated from 181 files: every `#define` at file level (include guards and macr
 | `HELI_TR_PITCH_RANGE` | `18.0` |  | deg | Tail rotor pitch change from centre to full tail servo |
 | `HELI_TR_KAPPA` | `1.2` |  |  | Induced power factor of the tail rotor |
 | `HELI_TR_P0` | `8000.0` |  | W | Tail rotor profile power at 100 % NR (scaled with NR^3) |
+| `HELI_TR_RUNDOWN_S` | `0.4` |  | s | Time constant with which the tail rotor runs down behind a failed drive shaft |
 | `HELI_FX_AREA` | `1.4` |  | m^2 | Fuselage drag area, forward |
 | `HELI_FY_AREA` | `8.0` |  | m^2 | Fuselage drag area, sideways |
 | `HELI_FZ_AREA` | `10.0` |  | m^2 | Fuselage drag area, vertical |
@@ -8874,7 +8993,7 @@ These names are local to each file but mean different things; read the file you 
 
 | Name | Values |
 |---|---|
-| `AZOS_FILE_ID` | `AZOS_FILE_FCS_ACT_HEALTH` in `apps/fcs/src/fcs_act_health.c`; `AZOS_FILE_FCS_BIT` in `apps/fcs/src/fcs_bit.c`; `AZOS_FILE_FCS_COND` in `apps/fcs/src/fcs_cond.c`; `AZOS_FILE_FCS_DRIVETRAIN` in `apps/fcs/src/fcs_drivetrain.c`; `AZOS_FILE_FCS_ELEC` in `apps/fcs/src/fcs_elec.c`; `AZOS_FILE_FCS_HEALTH` in `apps/fcs/src/fcs_health.c` |
+| `AZOS_FILE_ID` | `AZOS_FILE_FCS_ACT_HEALTH` in `apps/fcs/src/fcs_act_health.c`; `AZOS_FILE_FCS_BIT` in `apps/fcs/src/fcs_bit.c`; `AZOS_FILE_FCS_COND` in `apps/fcs/src/fcs_cond.c`; `AZOS_FILE_FCS_DRIVETRAIN` in `apps/fcs/src/fcs_drivetrain.c`; `AZOS_FILE_FCS_ELEC` in `apps/fcs/src/fcs_elec.c`; `AZOS_FILE_FCS_HEALTH` in `apps/fcs/src/fcs_health.c`; `AZOS_FILE_FCS_TAIL` in `apps/fcs/src/fcs_tail.c` |
 
 <!-- END GENERATED: constants -->
 
@@ -8882,7 +9001,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 111 headers: 152 enumerations with 1188 members. A member without a value in the source has the previous value plus one.
+Generated from 112 headers: 154 enumerations with 1209 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8997,7 +9116,8 @@ Generated from 111 headers: 152 enumerations with 1188 members. A member without
 | `DTS_DT_SENS_RANGE` | `11` | Transmission reading out of range. |
 | `DTS_FUEL_SENS_INVALID` | `12` | Fuel system sensors reported invalid. |
 | `DTS_FUEL_SENS_RANGE` | `13` | Fuel quantity reading out of range. |
-| `DTS_COUNT` | `14` | Number of members (not a value) |
+| `DTS_TR_SPEED` | `14` | Tail gearbox output speed below the rotor speed: tail rotor drive lost. |
+| `DTS_COUNT` | `15` | Number of members (not a value) |
 
 **(unnamed `enum`)**: Discrete bits of fcs_dt_tlm_t::discretes, each the next one up.
 
@@ -9192,6 +9312,11 @@ Generated from 111 headers: 152 enumerations with 1188 members. A member without
 | `FLT_FMS_PROXIMITY` | `316` | Aircraft closer to an obstacle than the proximity limit. Detail: obstacle. |
 | `FLT_FMS_GA_BLOCKED` | `317` | Go-around blocked by an obstacle: hover. Detail: obstacle. |
 | `FLT_LAW_GND_SPEED` | `240` | Forward-flight mode selected on ground speed less the last wind: no usable airspeed. Detail: 0. |
+| `FLT_TR_DRIVE_FAIL` | `241` | Tail rotor drive failure: gearbox speed below the rotor speed and the yaw not answering, in two lanes. Detail: 0. |
+| `FLT_TR_SPEED_LOW` | `242` | Tail gearbox output speed below the rotor speed. Detail: 0. |
+| `FLT_TR_AUTOROT` | `243` | Engines commanded to idle by the flight computers: automatic autorotative landing. Detail: 0. |
+| `FLT_TR_NO_HOVER` | `244` | Hover modes not available: tail rotor drive failed in flight. Detail: 0. |
+| `FLT_TR_SPD_UNCONFIRMED` | `245` | Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected. Detail: 0. |
 | `FLT_FMS_ROUTE_TERRAIN` | `260` | Route upload: a leg below its minimum safe altitude. Detail: waypoint. |
 | `FLT_FMS_BELOW_MSA` | `261` | Below the minimum safe altitude of the active leg. Detail: waypoint. |
 | `FLT_ELEC_DATA` | `340` | Electrical power monitor data missing or invalid for 1 s. Detail: 0. |
@@ -9746,7 +9871,10 @@ Generated from 111 headers: 152 enumerations with 1188 members. A member without
 | `CAS_BATT_DISCH` | `78` | Caution "BATT DISCH" (from k_cas in fcs_lane.c) |
 | `CAS_BUS_TIE_OPEN` | `79` | Advisory "BUS TIE OPEN" (from k_cas in fcs_lane.c) |
 | `CAS_BELOW_MSA` | `80` | In a mission, below the minimum safe altitude of the leg (FLT_FMS_BELOW_MSA). |
-| `CAS_COUNT` | `81` | Number of members (not a value) |
+| `CAS_TAIL_ROTOR` | `81` | Tail rotor drive failure (FLT_TR_DRIVE_FAIL, FLT_TR_SPEED_LOW). |
+| `CAS_HOVER_UNAVAIL` | `82` | Tail rotor drive failed in flight: no hover modes. |
+| `CAS_AUTOROT_LAND` | `83` | Engines at idle by the flight computers: automatic autorotative landing. |
+| `CAS_COUNT` | `84` | Number of members (not a value) |
 
 **(unnamed `enum`)**: Lane-local conditioning detections (msg_fcs_status_t::cond_faults bits, in order).
 
@@ -9778,6 +9906,18 @@ Generated from 111 headers: 152 enumerations with 1188 members. A member without
 | `NF_RESET` | `32 (0x20)` |  |
 | `NF_BTN_STUCK` | `64 (0x40)` |  |
 | `NF_LAW_GS` | `128 (0x80)` | Forward-flight mode selected without air data (ground speed less the last wind). |
+
+**(unnamed `enum`)**: Tail rotor drive monitor and response (ccdl_cmd_msg_t::tail, msg_fcs_status_t::tail, msg_tlm_fcs_t::tail bits, in order).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `TLB_EV_SPD` | `1` | This lane: tail gearbox speed below the rotor speed (P1). |
+| `TLB_EV_YAW` | `2 (0x2)` | This lane: the yaw does not answer the tail rotor command. |
+| `TLB_DET` | `4 (0x4)` | This lane detects the drive failure. |
+| `TLB_FAIL` | `8 (0x8)` | Drive failure latched (voted across the lanes). |
+| `TLB_IDLE` | `16 (0x10)` | Engines commanded to idle: automatic autorotative landing. |
+| `TLB_NO_HOVER` | `32 (0x20)` | Airborne with the failure: HOVER, AUTO T/O and AUTO LAND to a hover not available. |
+| `TLB_SPD_ONLY` | `64 (0x40)` | Speed evidence not confirmed by the yaw response (sensor suspected). |
 
 **(unnamed `enum`)**: Raw-sensor flags of a lane sensor message (ccdl_sensor_msg_t::raw_ok).
 
@@ -9847,6 +9987,16 @@ Generated from 111 headers: 152 enumerations with 1188 members. A member without
 | `CUE_V_DETENT` | `1` | Collective detent lever position (negative: none). |
 | `CUE_V_SHAKER` | `2` | Shaker level. |
 | `CUE_V_COUNT` | `3` | Number of members (not a value) |
+
+**`fcs_arl_stage_t`**: Stage of the automatic autorotative landing (fcs_arl_t::stage).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `ARL_OFF` | `0` | Not in autorotation (or not in NORMAL law). |
+| `ARL_GLIDE` | `1` | Glide at the glide airspeed, the collective governing rotor speed. |
+| `ARL_FLARE` | `2` | Flare: nose up to lose ground speed and rate of descent. |
+| `ARL_LEVEL` | `3` | Landing attitude, the cushion profile to touchdown. |
+| `ARL_STAGE_COUNT` | `4` | Number of members (not a value) |
 
 **`fcs_agl_src_t`**: Source of the height above ground.
 

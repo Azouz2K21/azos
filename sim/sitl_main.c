@@ -82,6 +82,7 @@ static const char *const k_yaw[] = { "GROUND", "HDG HOLD", "RATE", "COORD", "DIR
 static const char *const k_heave[] = { "GROUND", "ALT HOLD", "VSPEED", "NR GOV", "DIRECT" };
 static const char *const k_ap[] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND", "FMS" };
 static const char *const k_hover[] = { "NONE", "DECEL", "HOLD" };
+static const char *const k_arl[] = { "OFF", "GLIDE", "FLARE", "LEVEL" };
 static const char *const k_agl_src[] = { "NONE", "RADAR", "PLAN", "HELD" };
 static const char *const k_cas_level[] = { "NONE", "ADVISORY", "CAUTION", "WARNING" };
 #define k_sw sim_sw_names
@@ -417,6 +418,7 @@ static void signals(sigctx_t *s)
     S("sim.thrust_kn", "kN", h->thrust / ST_KILO);
     S("sim.power_kw", "kW", h->power_req / ST_KILO);
     S("sim.tr_thrust_kn", "kN", h->tr_thrust / ST_KILO);
+    S("sim.tr_speed", "%", heli_nr(h) * h->tr_spd);
     S("sim.flap_fwd_deg", "deg", h->beta_f * ST_DEG_PER_RAD);
     S("sim.flap_right_deg", "deg", h->beta_r * ST_DEG_PER_RAD);
     S("sim.coning_deg", "deg", h->coning * ST_DEG_PER_RAD);
@@ -491,6 +493,11 @@ static void signals(sigctx_t *s)
     SE("fcs.phase", k_phase, ok ? f->phase : X);
     SE("fcs.law", k_law, ok ? f->law : X);
     SE("fcs.hover", k_hover, ok ? f->hover_phase : X);
+    SE("fcs.autorot_landing", k_arl, ok ? f->arl_stage : X);
+    S("fcs.tr_fail", "", ok ? (((f->tail & (unsigned)TLB_FAIL) != 0u) ? 1.0 : 0.0) : X);
+    S("fcs.tr_speed_low", "", ok ? (((f->tail & (unsigned)TLB_EV_SPD) != 0u) ? 1.0 : 0.0) : X);
+    S("fcs.tr_yaw_evidence", "", ok ? (((f->tail & (unsigned)TLB_EV_YAW) != 0u) ? 1.0 : 0.0) : X);
+    S("fcs.tr_idle", "", ok ? (((f->tail & (unsigned)TLB_IDLE) != 0u) ? 1.0 : 0.0) : X);
     S("fcs.phi", "deg", ok ? f->nav.phi * ST_DEG_PER_RAD : X);
     S("fcs.theta", "deg", ok ? f->nav.theta * ST_DEG_PER_RAD : X);
     S("fcs.psi", "deg", ok ? deg360(f->nav.psi) : X);

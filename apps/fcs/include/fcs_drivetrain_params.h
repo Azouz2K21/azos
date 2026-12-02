@@ -447,4 +447,36 @@
  */
 #define FCS_DRV_VIB_MAX 10.0f
 
+/* ---- Tail rotor drive (tail gearbox output speed) -------------------------------------------- */
+
+/**
+ * Tail gearbox output speed below the rotor speed by more than this: drive lost, %.
+ *
+ * Ten times the sensor noise and the wind-up of the shaft; reached 65 ms after the shaft parts
+ * (run-down 0.4 s). Valid range 0 .. 100 %. Source: design: tail-rotor-failure.md. Status: assumed.
+ */
+#define FCS_DRV_TR_SPD_DIFF 15.0f
+
+/**
+ * Persistence of the tail gearbox speed monitor, ms.
+ *
+ * One period of the drive-train message (100 ms): two readings in a row. Source: design:
+ * tail-rotor-failure.md. Status: assumed.
+ */
+#define FCS_DRV_TR_SPD_MS 100u
+
+/**
+ * Tail gearbox speed reading range, %.
+ *
+ * Source: design: tail-rotor-failure.md. Status: assumed.
+ */
+#define FCS_DRV_TR_SPD_MIN 0.0f
+
+/**
+ * Tail gearbox speed reading range, %.
+ *
+ * Source: design: tail-rotor-failure.md. Status: assumed.
+ */
+#define FCS_DRV_TR_SPD_MAX 150.0f
+
 #endif /* FCS_DRIVETRAIN_PARAMS_H */

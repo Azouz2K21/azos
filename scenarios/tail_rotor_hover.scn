@@ -1,0 +1,10 @@
+name Tail rotor drive failure in a 3 m hover
+category Emergencies
+order 41
+desc Hovering at 3 m. The tail rotor drive fails after 8 s. In the hover nothing but the tail
+desc rotor opposes the engine torque, so the flight computers take the torque away: engines to
+desc idle within half a second (TAIL ROTOR, AUTOROT LAND) and a cushioned landing on the rotor's
+desc energy, about 1.6 m/s down, while the nose turns right at up to 50 deg/s. Keep the cyclic
+desc centred; after the landing, an FCC reset gives the engines back.
+start air height=3
+at 8 fault tr drive

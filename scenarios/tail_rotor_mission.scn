@@ -1,0 +1,12 @@
+name Tail rotor drive failure on a mission
+category Emergencies
+order 44
+desc A 14 km route to the east at 300 m and 50 m/s, flown by the flight management. The tail
+desc rotor drive fails after 20 s. The mission goes on under power at 52 m/s on the fin (TAIL
+desc ROTOR, HOVER UNAVAIL); it does not descend below 100 m under power. At the glide distance
+desc from the landing point the flight computers put the engines to idle (AUTOROT LAND) and fly
+desc the autorotative landing: touchdown within 100 m of the point at about 10 m/s.
+start air n=0 e=0 height=300 hdg=90 speed=50
+route load 0,4000,300,50,flyby 0,10000,300,50,flyby 0,14000,gnd,30,land
+at 3 route engage
+at 20 fault tr drive
