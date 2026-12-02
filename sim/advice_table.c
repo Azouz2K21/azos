@@ -801,6 +801,34 @@ static const advice_value_t k_value_80[] = { /* BELOW MSA */
     { "ALT", "fcs.alt", "m", ADVICE_LIMIT_NONE, 0.0 },
     { "TARGET", "fms.alt_tgt", "m", ADVICE_LIMIT_NONE, 0.0 },
 };
+static const advice_cause_t k_cause_81[] = { /* TAIL ROTOR */
+    { "tr drive", "The tail rotor drive shaft has broken: the fan gives no thrust and the nose swings right" },
+};
+static const advice_fault_ref_t k_fault_81[] = { /* TAIL ROTOR */
+    { (uint16_t)FLT_TR_DRIVE_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+    { (uint16_t)FLT_TR_SPEED_LOW, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_value_t k_value_81[] = { /* TAIL ROTOR */
+    { "IAS", "fcs.ias", "m/s", ADVICE_LIMIT_NONE, 0.0 },
+};
+static const advice_fault_ref_t k_fault_82[] = { /* HOVER UNAVAIL */
+    { (uint16_t)FLT_TR_NO_HOVER, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const uint8_t k_follows_82[] = { /* HOVER UNAVAIL */
+    81u, /* TAIL ROTOR */
+};
+static const advice_cause_t k_cause_83[] = { /* AUTOROT LAND */
+    { "tr drive", "The tail rotor drive has failed: the computers put the engines to idle and land in autorotation" },
+};
+static const advice_fault_ref_t k_fault_83[] = { /* AUTOROT LAND */
+    { (uint16_t)FLT_TR_AUTOROT, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_value_t k_value_83[] = { /* AUTOROT LAND */
+    { "NR", "fcs.nr", "%", ADVICE_LIMIT_MIN, (double)(HLT_NR_LOW_OFF) },
+};
+static const uint8_t k_follows_83[] = { /* AUTOROT LAND */
+    81u, /* TAIL ROTOR */
+};
 
 const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "ENG 1 FAIL", /* 0, warning */
@@ -830,8 +858,8 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       k_cause_4, 2u, k_fault_4, 1u, NULL, 0u, NULL, 0u },
     { "DUAL ENG OUT", /* 5, warning */
       "No engine gives power in flight: the aircraft is in autorotation.",
-      { "Lever to the detent or below: the computers hold the rotor speed.", "Hold 60 to 70 kt and steer to a clear, flat place.", "Near the ground level the aircraft and raise the lever to cushion." }, 3u,
-      "FAA Helicopter Flying Handbook ch. 11: Autorotation; Multiengine Emergency Operations, Dual-Engine Failure; AZOS design: LLR-FCS-GUI-019, rotor speed governed by the collective, flare below 25 m, cushion below 5 m; EHEST leaflet HE 11: land immediately",
+      { "Lever to the detent: the computers hold the rotor speed. Steer to a clear place.", "NORMAL law: centre the stick; the computers glide at 60 kt, flare and land.", "FCS DEGRADED or DIRECT: fly 60 to 70 kt, flare by hand, raise the lever to cushion." }, 3u,
+      "FAA Helicopter Flying Handbook ch. 11: Autorotation; Multiengine Emergency Operations, Dual-Engine Failure; AZOS design: HLR-FCS-238, LLR-FCS-GUI-230 to -239, the automatic autorotative landing in NORMAL law (glide at GUI_AR_V_GLIDE, flare with the stick centred, level at 4.5 m); in DEGRADED law rotor speed and cushion only, the pilot flares (LLR-FCS-GUI-019); in DIRECT law all by hand; EHEST leaflet HE 11: land immediately",
       k_cause_5, 4u, NULL, 0u, k_value_5, 1u, NULL, 0u },
     { "FCS DEGRADED", /* 6, caution */
       "Attitude data (AHRS) is lost: the stick now commands turn rates, nothing holds attitude.",
@@ -1208,4 +1236,19 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Climb now: to the mission's target altitude or above.", "If the mission is flying, it climbs back by itself: check that it does.", "Do not descend again until the terrain is behind you." }, 3u,
       "AZOS design: LLR-FCS-FMS-265 (FMS_MSA_TOL, FMS_MSA_MS); docs/design/mission-planning.md (the monitor; the minimum safe altitude of a leg from the terrain, the climb-out line and the approach path)",
       NULL, 0u, k_fault_80, 1u, k_value_80, 2u, NULL, 0u },
+    { "TAIL ROTOR", /* 81, warning */
+      "The tail rotor drive has failed, or its speed reads low: expect the nose to swing right.",
+      { "Above 70 kt: let the computers fly 100 to 125 kt on the fin; do not slow down.", "Slow or in the hover: centre the stick; engines go to idle and the computers land.", "To land from cruise: over a clear place, into the wind, select AUTO LAND." }, 3u,
+      "FAA Helicopter Flying Handbook ch. 11: Antitorque System Failure; AZOS design: HLR-FCS-230 to -239, on the fin at 52 to 65 m/s from 36 m/s up (TRF_V_LO, TRF_V_HI, TRF_V_IDLE), else engines to idle and the autorotative landing; DIRECT law: warning only; EHEST leaflet HE 11: land as soon as possible",
+      k_cause_81, 1u, k_fault_81, 2u, k_value_81, 1u, NULL, 0u },
+    { "HOVER UNAVAIL", /* 82, advisory */
+      "Without the tail rotor the aircraft cannot hover: HOVER, AUTO T/O and a hover landing are refused.",
+      { "Keep above 70 kt: ALT, HDG, SPD and NAV still work, HDG holds the track.", "Land with AUTO LAND: an autorotative landing with the engines at idle." }, 2u,
+      "FAA Helicopter Flying Handbook ch. 11: Antitorque System Failure; AZOS design: HLR-FCS-235, HOVER, AUTO T/O and AUTO LAND as a hover landing disengaged and refused",
+      NULL, 0u, k_fault_82, 1u, NULL, 0u, k_follows_82, 1u },
+    { "AUTOROT LAND", /* 83, caution */
+      "The computers have put the engines to idle and are landing the aircraft in autorotation.",
+      { "Centre the stick, lever in the detent: the computers glide, flare and land.", "Steer only to miss an obstacle. FCS DEGRADED: flare by hand near the ground.", "On the ground: both engine switches OFF." }, 3u,
+      "FAA Helicopter Flying Handbook ch. 11: Antitorque System Failure; Autorotation; AZOS design: HLR-FCS-238 and -239, glide at 30 m/s (GUI_AR_V_GLIDE), flare with the stick centred, level at 4.5 m, engines at flight idle (65 % N1); NORMAL law only, in DEGRADED law the old law (LLR-FCS-GUI-019): rotor speed and cushion, the pilot flares; EHEST leaflet HE 11: land immediately",
+      k_cause_83, 1u, k_fault_83, 1u, k_value_83, 1u, k_follows_83, 1u },
 };

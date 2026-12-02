@@ -635,6 +635,15 @@
  */
 #define HELI_TR_P0 8000.0
 
+/**
+ * Time constant with which the tail rotor runs down behind a failed drive shaft, s.
+ *
+ * A shrouded fan of small inertia under its blade drag: 15 % of speed and 28 % of thrust are lost
+ * in 65 ms, 92 % of the thrust in 0.5 s. Not from data of the type. Valid range 0.01 .. 60 s.
+ * Source: assumed. Status: assumed.
+ */
+#define HELI_TR_RUNDOWN_S 0.4
+
 /* ---- Fuselage and tail surfaces -------------------------------------------------------------- */
 
 /**

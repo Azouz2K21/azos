@@ -2941,6 +2941,155 @@ described in `docs/design/noise-models.md`.
 
 ## 19 FCS: flight safety (law selection on airspeed, coordinated flight, tail rotor, hot and high)
 
+### HLR-FCS-230 Tail rotor drive failure: detection
+
+- **Requirement:** Each lane shall detect a tail rotor drive failure in flight from two
+  independent kinds of evidence together: the tail gearbox output speed more than 15 % below
+  the rotor speed (transmission sensors of the lane, 100 ms persistence), and the yaw not
+  answering: the yaw rate more than 8 deg/s above its command while the tail servo stands more
+  than 0.12 of its travel on the opposing side of its trim position, or at its stop, for
+  100 ms. When the tail gearbox speed is not monitored (sensors invalid), the yaw evidence alone
+  shall detect it with 15 deg/s, 0.4 of travel and 400 ms. Speed evidence alone shall raise
+  the warning but no automatic response, and after 3 s the speed sensing shall be reported as
+  suspected.
+- **Rationale:** The response is drastic (in the hover, engines to idle), so one kind of
+  evidence is not enough: a failed speed pick-up must not start it, and a gust yaws the aircraft
+  against the pedal for a moment. The failure itself shows in both within 0.3 s.
+- **Allocation:** P1 (speed monitor), P0 (yaw monitor, detection)
+- **DAL:** A
+
+### HLR-FCS-231 Tail rotor drive failure: vote and latch
+
+- **Requirement:** The detections of the lanes shall be exchanged in the command message of the
+  CCDL (layout version 5). The failure shall be latched in a lane when two lanes detect it, when
+  the lane detects it with no other lane on the link, or when two other lanes report the latch;
+  the idle command of HLR-FCS-236 shall be adopted from two other lanes in the same way. The
+  latch shall be cleared only by an FCC reset while no lane detects the failure and the tail
+  gearbox speed is not confirmed low. The latch shall be reached within 0.5 s of a drive failure
+  in the hover and in cruise, and not at all in gusts, pedal steps, engine failures and the
+  other scenarios of the library.
+- **Rationale:** The lanes must take the response together; a lane that restarts must join them.
+  A reset must not give the engines back while the rotor turns behind a broken shaft.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-232 Tail rotor drive failure: alerting
+
+- **Requirement:** P2 shall raise the warning TAIL ROTOR, with MASTER WARNING and its aural
+  alert, while the failure is latched (fault FLT_TR_DRIVE_FAIL) or the tail gearbox speed is
+  confirmed low (FLT_TR_SPEED_LOW), and the caution AUTOROT LAND while the flight computers
+  command the engines to idle (FLT_TR_AUTOROT); DUAL ENG OUT shall not be shown for engines at
+  idle by that command.
+- **Rationale:** The crew must know at once why the aircraft yaws and what the computers do
+  about it.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-233 Tail rotor drive failure: yaw channel
+
+- **Requirement:** With the failure latched, each control law shall hold its yaw integrator at
+  zero and the tail servo at mid-travel, in every law and on the ground, with the transition
+  faded as a law change; in forward flight the heading hold shall hold the ground track of the
+  moment of the latch instead of the heading.
+- **Rationale:** The tail rotor command has no effect any more: a yaw loop would run to its
+  limits, and a heading hold would bank the aircraft against a nose that the fin has put
+  elsewhere.
+- **Allocation:** P0 (guidance, the three lanes)
+- **DAL:** A
+
+### HLR-FCS-234 Tail rotor drive failure: flight under power
+
+- **Requirement:** With the failure latched in forward flight at or above 36 m/s of airspeed, the
+  FCS shall keep the speed reference between 52 and 65 m/s of airspeed, estimate the sideslip
+  with the fin alone, let the collective limit rise by at most 0.08 of travel per second and
+  lower it while the sideslip estimate exceeds 14 deg. In cruise at 50 m/s the yaw rate shall
+  stay below 25 deg/s, the bank and pitch below 20 deg, and after 20 s the sideslip below 16 deg
+  with the airspeed within 2 m/s of the band, the track within 5 deg and the height held.
+- **Rationale:** Published procedure for a complete loss of tail rotor thrust with airspeed: the
+  fin gives directional stability if the speed is kept and the power reduced. In the model the
+  fin holds the torque of level flight only above 38 m/s, with 13 deg of sideslip at 50 m/s and
+  11 deg at 60 to 70 m/s, and stalls at 23 deg.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-235 Tail rotor drive failure: autopilot modes
+
+- **Requirement:** With the failure latched in flight, HOVER, AUTO T/O and AUTO LAND shall be
+  disengaged and their buttons refused, with the advisory HOVER UNAVAIL (FLT_TR_NO_HOVER); ALT,
+  HDG (holding the track), SPD (inside the band), NAV and the flight management shall stay
+  available under power. With the failure latched on the ground, AUTO T/O shall be refused.
+- **Rationale:** A hover needs the tail rotor; the modes that only need the cyclic and the
+  collective remain useful to reach a landing site.
+- **Allocation:** P0, P2 (alert)
+- **DAL:** A
+
+### HLR-FCS-236 Tail rotor drive failure in the hover or at low speed
+
+- **Requirement:** With the failure latched in flight in the low-speed law, or below 36 m/s of
+  airspeed, the FCS shall command the engines to idle at once and fly the automatic
+  autorotative landing (HLR-FCS-238). From a 3 m hover the touchdown shall be below 2.5 m/s of
+  descent, 2 m/s of ground speed and 10 deg of bank and pitch, with the yaw rate below
+  120 deg/s; from 80 m at 25 m/s in the climb, below 2.5 m/s of descent and 12 m/s of ground
+  speed with the yaw rate below 30 deg/s. From a 30 m hover the touchdown shall be within
+  12 deg of level, below 4 m/s of ground speed and below 9.1 m/s of descent.
+- **Rationale:** Published procedure: in the hover, close the throttles and land; without
+  airspeed for the fin, enter autorotation. The torque is the cause of the rotation, and the
+  engines at idle remove it. A hover at 30 m is inside the height band from which no engine-off
+  landing of the model is soft (the best collective schedule found touches down at 7.1 m/s; 12 m
+  gives 3.2 m/s and 15 m 3.9 m/s; tail-rotor-failure.md section 6 has every height from 3 to
+  400 m, with a hard landing or a crash between 13 and about 280 m); 9.1 m/s (30 ft/s) is the velocity change of the first seat dynamic test of
+  CS 27.562(b), used here as the bound of a survivable landing, not of a soft one.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-237 Tail rotor drive failure during a mission or under the autopilot
+
+- **Requirement:** With the failure latched under power, an engaged flight-management mission
+  shall continue along its route inside the speed band without go-around; on the approach or
+  the landing phase, when the distance to the landing point is the glide distance from the
+  present height (ground speed x 0.75 x height / 9 m/s + 100 m), the autorotative landing shall
+  be requested. Under power the FCS shall not command a descent below 100 m, and shall request
+  the autorotative landing below 40 m. The AUTO LAND button shall request it at any time. In
+  calm air the touchdown of a mission shall be within 250 m of its landing point and 40 m of
+  the centre line of its last leg, below 2.5 m/s of descent and 12 m/s of ground speed.
+- **Rationale:** Published procedure: fly to a suitable area under reduced power, then land in
+  autorotation, the engines at idle before touchdown. A powered run-on landing is not possible
+  in the model: below 38 m/s the fin does not hold the torque of level flight. The glide needs
+  height: an approach flown down to the ground under power would arrive at 50 m/s.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-238 Automatic autorotative landing
+
+- **Requirement:** In AUTOROTATION in NORMAL law with the cyclic centred, the FCS shall fly the
+  landing: glide at 30 m/s of airspeed (the present airspeed when slower and below 120 m), with
+  the collective governing rotor speed; flare to 20 deg nose up from the height the present
+  rate of descent covers in 2.2 s until the ground speed is below 8 m/s, the cushion holding
+  4.5 m; then 5 deg nose up and a descent of at most 1.5 m/s to the ground; the pitch command
+  limited so that the tail stays 0.6 m clear. Entered in the low-speed law, the collective
+  shall follow a profile of rate of descent against height (0.8 m/s at the ground, 1.5 m/s2),
+  held from the start below 6 m. In autorotation the control laws shall add no pedal for the
+  collective. After the touchdown the attitude shall be held level while the aircraft slides
+  faster than 2 m/s, for 8 s at most. From 30 m/s at 200 m and from 45 m/s at 150 m the
+  touchdown shall be below 2.5 m/s of descent and 12 m/s of ground speed with less than 8 deg of
+  bank and pitch.
+- **Rationale:** The landing that the tail rotor procedure ends with must not depend on the crew
+  finding the flare height; the same law serves a failure of both engines.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-239 Engines to idle
+
+- **Requirement:** P0 shall pass the idle command of HLR-FCS-236 and HLR-FCS-237 to P1, and P1
+  shall then treat an engine switch at FLY as a switch at IDLE and, in flight, govern the
+  engines at the flight idle speed (65 % N1), at which they deliver less than the accessories
+  take.
+- **Rationale:** The crew's switches stay where they are; an FCC reset on the ground gives the
+  engines back. At ground idle the two engines still deliver 58 kW to the rotor: that torque
+  turned the aircraft through the flare with nothing to oppose it.
+- **Allocation:** P0, P1
+- **DAL:** A
+
 ### HLR-FCS-240 Forward-flight mode on airspeed
 
 - **Requirement:** With usable air data (valid, and the airspeed not declared unreliable by

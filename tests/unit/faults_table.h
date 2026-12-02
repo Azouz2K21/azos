@@ -165,6 +165,11 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_FMS_PROXIMITY", (unsigned long)(FLT_FMS_PROXIMITY), 316ul, 2, "Aircraft closer to an obstacle than the proximity limit", "FMS OBST PROXIMITY" },
     { "fcs", "FLT_FMS_GA_BLOCKED", (unsigned long)(FLT_FMS_GA_BLOCKED), 317ul, 2, "Go-around blocked by an obstacle: hover", "FMS GA BLOCKED" },
     { "fcs", "FLT_LAW_GND_SPEED", (unsigned long)(FLT_LAW_GND_SPEED), 240ul, 1, "Forward-flight mode selected on ground speed less the last wind: no usable airspeed", "LAW ON GND SPEED" },
+    { "fcs", "FLT_TR_DRIVE_FAIL", (unsigned long)(FLT_TR_DRIVE_FAIL), 241ul, 3, "Tail rotor drive failure: gearbox speed below the rotor speed and the yaw not answering, in two lanes", "TR DRIVE FAIL" },
+    { "fcs", "FLT_TR_SPEED_LOW", (unsigned long)(FLT_TR_SPEED_LOW), 242ul, 3, "Tail gearbox output speed below the rotor speed", "TR SPEED LOW" },
+    { "fcs", "FLT_TR_AUTOROT", (unsigned long)(FLT_TR_AUTOROT), 243ul, 2, "Engines commanded to idle by the flight computers: automatic autorotative landing", "TR AUTOROTATION" },
+    { "fcs", "FLT_TR_NO_HOVER", (unsigned long)(FLT_TR_NO_HOVER), 244ul, 1, "Hover modes not available: tail rotor drive failed in flight", "TR NO HOVER" },
+    { "fcs", "FLT_TR_SPD_UNCONFIRMED", (unsigned long)(FLT_TR_SPD_UNCONFIRMED), 245ul, 1, "Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected", "TR SPEED UNCONFIRMED" },
     { "fcs", "FLT_FMS_ROUTE_TERRAIN", (unsigned long)(FLT_FMS_ROUTE_TERRAIN), 260ul, 2, "Route upload: a leg below its minimum safe altitude", "FMS ROUTE TERRAIN" },
     { "fcs", "FLT_FMS_BELOW_MSA", (unsigned long)(FLT_FMS_BELOW_MSA), 261ul, 2, "Below the minimum safe altitude of the active leg", "FMS BELOW MSA" },
     { "fcs", "FLT_ELEC_DATA", (unsigned long)(FLT_ELEC_DATA), 340ul, 2, "Electrical power monitor data missing or invalid for 1 s", "ELEC DATA" },
@@ -372,6 +377,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 344u
+#define FAULT_ROWS 349u
 
 #endif /* FAULTS_TABLE_H */

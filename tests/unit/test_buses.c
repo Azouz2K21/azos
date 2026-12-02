@@ -486,7 +486,7 @@ static void t_bus_load(void)
     UT_ASSERT(pct > 0.0f && pct <= (float)BP_BUS_LOAD_MAX_PCT);
     pct = bus_ccdl_load_pct(k_ccdl, (uint8_t)UT_COUNT(k_ccdl), BP_CCDL_PERIOD_US);
     printf("    CCDL (per lane)  %5.1f %%\n", (double)pct);
-    UT_NEAR(pct, (520.0 + 360.0) * 10.0 * 160.0 / 100000.0, 1e-3);
+    UT_NEAR(pct, (520.0 + 362.0) * 10.0 * 160.0 / 100000.0, 1e-3);
     UT_ASSERT(pct <= (float)BP_BUS_LOAD_MAX_PCT);
 }
 

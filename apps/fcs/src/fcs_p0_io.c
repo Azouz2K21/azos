@@ -538,6 +538,9 @@ static void check_wrap(fcs_lane_t *l)
  *      mode is not engaged.
  * @llr LLR-FCS-OUT-603 The FCS status shall carry the rejected-message indications of every
  *      CCDL link and channel.
+ * @llr LLR-FCS-OUT-241 The engine-control input shall carry the idle request of the automatic
+ *      autorotative landing; the FCS status and the P0 telemetry shall carry the tail rotor
+ *      drive flags, and the telemetry the stage of the autorotative landing.
  * @llr LLR-FCS-OUT-801 The FCS status and the P0 telemetry shall carry the supply voltage of each
  *      lane from its fresh sensor message (0 and not fresh otherwise), this lane's supply state,
  *      the number of supply interrupts it rode through, and the lanes away after announcing
@@ -547,7 +550,8 @@ static void check_wrap(fcs_lane_t *l)
  *      specific force, the estimated sideslip with its validity and the sideslip measured from
  *      the side-force balance (slip indication).
  * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
- *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245, HLR-FCS-270, HLR-FCS-278
+ *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245, HLR-FCS-270, HLR-FCS-278,
+ *        HLR-FCS-232, HLR-FCS-239
  */
 static void publish(fcs_lane_t *l)
 {
@@ -570,6 +574,7 @@ static void publish(fcs_lane_t *l)
     e.coll = p0->claw_out.axis[AXIS_COLL];
     e.on_ground = p0->v.wow;
     e.phase = (azos_u8)p0->phase;
+    e.idle_req = p0->tail.idle;
     (void)azos_sampling_write(l->os, PORT_FCS_TO_ENG, &e, (azos_u16)sizeof(e));
 
     (void)memset(&s, 0, sizeof(s));
@@ -635,6 +640,7 @@ static void publish(fcs_lane_t *l)
     s.tat_miscompare = p0->navf.tat_bad;
     fcs_act_pack_view(&p0->act, s.act);
     s.fms = p0->fms.flt;
+    s.tail = p0->tail.flags;
     (void)memcpy(s.ccdl_rej, p0->ccdl_rej, sizeof(s.ccdl_rej));
     (void)azos_sampling_write(l->os, PORT_FCS_STATUS, &s, (azos_u16)sizeof(s));
 
@@ -651,6 +657,8 @@ static void publish(fcs_lane_t *l)
     t.voted_out = p0->voted_out;
     t.ccdl_ok = p0->ccdl_ok;
     t.hover_phase = p0->hover_phase;
+    t.tail = p0->tail.flags;
+    t.arl_stage = p0->arl.stage;
     t.nav = p0->nav;
     t.pilot = p0->v.inc;
     t.theta_cmd = p0->guid.theta_cmd;

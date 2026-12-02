@@ -44,6 +44,7 @@ typedef enum {
     DTS_DT_SENS_RANGE,     /**< Transmission reading out of range. */
     DTS_FUEL_SENS_INVALID, /**< Fuel system sensors reported invalid. */
     DTS_FUEL_SENS_RANGE,   /**< Fuel quantity reading out of range. */
+    DTS_TR_SPEED,          /**< Tail gearbox output speed below the rotor speed: tail rotor drive lost. */
     DTS_COUNT
 } fcs_dt_sys_det_t;
 
@@ -130,6 +131,7 @@ typedef struct {
     azos_f32 leak_t;                          /**< Time into the window, s. */
     azos_u8 leak_n;                           /**< Windows in a row with an excess loss. */
     fcs_dt_status_t st;                       /**< Latest result. */
+    azos_bool tr_ok;                          /**< Tail gearbox speed monitored (sensors usable, rotor speed valid and driven). */
 } fcs_dt_t;
 
 /** Engine context of the monitors, from the engine control of P1. */

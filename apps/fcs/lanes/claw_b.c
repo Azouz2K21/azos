@@ -68,6 +68,7 @@ typedef struct {
     azos_u8 prev_law;       /**< Law of the last frame. */
     azos_u8 prev_ground;    /**< Weight on wheels in the last frame. */
     azos_u8 started;        /**< At least one step run. */
+    azos_u8 prev_yaw_off;   /**< Yaw loop off in the last frame. */
     q16_t hv_lent;          /**< Proportional term the collective limit has taken off the heave integrator. */
     q16_t hv_lim;           /**< Collective limit when it last took something off. */
 } claw_b_t;
@@ -272,7 +273,10 @@ static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
  * @llr LLR-FCS-CLB-010 Lane B shall implement the transition offsets of LLR-FCS-CLA-010 and
  *      the limits and mixing of LLR-FCS-CLA-011 in Q16.16 arithmetic, converting the axis and
  *      servo outputs and the integrators to real numbers at the interface.
- * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046, HLR-FCS-047
+ * @llr LLR-FCS-CLB-241 Lane B shall implement the yaw loop off of LLR-FCS-CLA-241 and the zero
+ *      pedal feedforward in autorotation of LLR-FCS-CLA-242 in Q16.16 arithmetic.
+ * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046, HLR-FCS-047,
+ *        HLR-FCS-233
  */
 static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
@@ -286,9 +290,13 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     q16_t p = q_from(in->p);
     q16_t r = q_from(in->r);
     azos_u8 ground = in->on_ground ? 1u : 0u;
+    azos_u8 yaw_off = in->yaw_off ? 1u : 0u;
 
     ax[AXIS_COLL] = heave_b(s, in);
     ped_ff = -q_mul(B_KPED_FF, q_add(ax[AXIS_COLL], -B_HALF));
+    if (in->heave_mode == HV_NR_GOV) {
+        ped_ff = 0; /* autorotation: no engine torque to balance */
+    }
 
     if (in->law == LAW_DIRECT) {
         s->i[INT_PITCH] = 0;
@@ -330,7 +338,13 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         ax[AXIS_PED] = q_add(q_add(ped_ff, q_mul(B_KR, e)), s->i[INT_YAW]);
     }
 
-    if ((s->started != 0u) && (((azos_u8)in->law != s->prev_law) || (ground != s->prev_ground))) {
+    if (in->yaw_off) {
+        /* tail rotor drive failed: no yaw loop, the tail servo at mid-travel */
+        s->i[INT_YAW] = 0;
+        ax[AXIS_PED] = 0;
+    }
+    if ((s->started != 0u) && (((azos_u8)in->law != s->prev_law) || (ground != s->prev_ground) ||
+                               (yaw_off != s->prev_yaw_off))) {
         for (k = 0u; k < AXIS_COUNT; k++) {
             s->fade[k] = q_add(q_add(s->prev[k], s->fade[k]), -ax[k]);
         }
@@ -342,6 +356,7 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     }
     s->prev_law = (azos_u8)in->law;
     s->prev_ground = ground;
+    s->prev_yaw_off = yaw_off;
     s->started = 1u;
 
     ax[AXIS_COLL] = q_lim(ax[AXIS_COLL], 0, Q_ONE);
