@@ -421,6 +421,7 @@ static void follow_geo(ig_host_t *ig, world_t *w)
     ig->geo_lat = w->geo_lat;
     ig->geo_lon = w->geo_lon;
     ig->geo_elev = w->geo_elev;
+    ig->home_valid = false; /* another start location: its heading is not known yet */
     if ((fabs(w->geo_lat) >= IG_LAT_LIMIT_DEG) || (fabs(w->geo_lon) > IG_HALF_CIRCLE_DEG) || (w->geo_elev < IG_ELEV_MIN_M) ||
         (w->geo_elev > IG_ELEV_MAX_M)) {
         world_event(w, "WARN", "IG link: geo origin %.6f %.6f, %.1f m is outside the IG's range; IG origin kept", w->geo_lat,
@@ -801,8 +802,9 @@ static void put_components(const ig_host_t *ig, const world_t *w, cigi_writer_t 
                   h->crashed ? (uint32_t)IG_SYS_CRASHED : (ig->paused ? (uint32_t)IG_SYS_PAUSED : (uint32_t)IG_SYS_RUNNING));
     c.data[IG_WORD_A] = cigi_word_from_float((float)ig->speed);
     c.data[IG_WORD_B] = ig->spot_serial;
-    c.data[IG_WORD_C] = (h->wow ? IG_STATE_FLAG_GROUND : 0u) | (ig->spot_pending ? IG_STATE_FLAG_CHECK : 0u) |
-                        (ig->spot_moved ? IG_STATE_FLAG_MOVED : 0u);
+    c.data[IG_WORD_C] = ((h->wow || (world_agl(w) < IG_SPOT_AIR_M)) ? IG_STATE_FLAG_GROUND : 0u) |
+                        (ig->spot_pending ? IG_STATE_FLAG_CHECK : 0u) |
+                        (ig->spot_moved ? IG_STATE_FLAG_MOVED : 0u) | IG_STATE_FLAG_SIM_GROUND;
     /* the simulator's ground under the aircraft: the IG draws it where it has no terrain */
     c.data[IG_WORD_D] = cigi_word_from_float((float)(ig->origin.elev + world_ground(w, h->pos[AX_X], h->pos[AX_Y])));
     c.data[IG_WORD_E] = cigi_word_from_float((float)ig->spot_dist);
@@ -1395,7 +1397,14 @@ static void on_request(ig_host_t *ig, world_t *w, uint32_t code)
                  wrap360(w->heli.psi * IG_DEG_PER_RAD));
         queue_cmd(ig, cmd);
     } else if (code == (uint32_t)IG_REQ_FLY_START) {
-        snprintf(cmd, sizeof(cmd), "start ground_run hdg=%.1f", ig->home_hdg); /* at the origin */
+        /* at the origin with the heading of the last start there; where no start was at the origin
+           (an airport's reference point: the simulator starts on the airport's spot) no heading is
+           given and the start takes the spot's */
+        if (ig->home_valid) {
+            snprintf(cmd, sizeof(cmd), "start ground_run hdg=%.1f", ig->home_hdg);
+        } else {
+            snprintf(cmd, sizeof(cmd), "start ground_run");
+        }
         queue_cmd(ig, cmd);
     } else {
         world_event(w, "WARN", "IG link: unknown request %u from the IG", (unsigned)code);
@@ -1493,6 +1502,7 @@ static void spot_service(ig_host_t *ig, world_t *w)
         ig->spot_own = false;
         if ((hypot(h->pos[AX_X], h->pos[AX_Y]) < IG_SPOT_ORIGIN_M) && (world_agl(w) < IG_SPOT_AIR_M)) {
             ig->home_hdg = wrap360(h->psi * IG_DEG_PER_RAD); /* the start location and its heading */
+            ig->home_valid = true;
         }
         if (ig->spot_pending) {
             ig->spot_serial++; /* the check running was for the last start */

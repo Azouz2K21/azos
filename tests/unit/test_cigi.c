@@ -2067,7 +2067,7 @@ static void t_start_check(void)
     UT_ASSERT(c != NULL);
     if (c != NULL) {
         UT_EQ(c->data[1], 1u);                                            /* the check's serial */
-        UT_EQ(c->data[2], IG_STATE_FLAG_CHECK | (W.heli.wow ? IG_STATE_FLAG_GROUND : 0u));
+        UT_EQ(c->data[2], IG_STATE_FLAG_CHECK | IG_STATE_FLAG_SIM_GROUND | (W.heli.wow ? IG_STATE_FLAG_GROUND : 0u));
         UT_NEAR(cigi_float_from_word(c->data[3]), ig.origin.elev, 1e-6);   /* the simulator's ground, m MSL */
     }
     /* "checking" and an answer to another check change nothing */
@@ -2311,6 +2311,7 @@ static void t_crash_screen(void)
         ig_host_service(&ig, &W);
     }
     UT_NEAR(ig.home_hdg, 83.0, 1e-6);
+    UT_ASSERT(ig.home_valid);
     while (ig_host_pop_command(&ig, cmd, sizeof(cmd))) {
     }
     n = ig_state_message(in, sizeof(in), 4, fl | IG_EVT_MENU_OPEN, req(3, IG_REQ_FLY_START), false, 0.0);
@@ -2322,6 +2323,18 @@ static void t_crash_screen(void)
     n = ig_state_message(in, sizeof(in), 4, fl | IG_EVT_MENU_OPEN, req(4, IG_REQ_OPEN_LAUNCHER), false, 0.0);
     ig_host_receive(&ig, &W, in, n, 3.3);
     UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "ui open launcher") == 0);
+    /* another origin, no start at it yet (an airport's reference point: the start is on its spot):
+       no heading is given, the simulator's start takes the spot's */
+    UT_ASSERT(sim_command(&W, "geo origin 33.9425010 -118.4079970 38.1 KLAX"));
+    ig.enabled = false;
+    ig_host_poll(&ig, &W, 3.4, false, 1.0); /* (no link: only the geo origin is followed) */
+    UT_ASSERT(!ig.home_valid);
+    ig.enabled = true;
+    n = ig_state_message(in, sizeof(in), 4, fl | IG_EVT_MENU_OPEN, req(5, IG_REQ_FLY_START), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 3.5);
+    while (ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strncmp(cmd, "start", 5) != 0) {
+    }
+    UT_ASSERT(strcmp(cmd, "start ground_run") == 0);
 }
 
 void suite_cigi(void);

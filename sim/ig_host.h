@@ -255,6 +255,7 @@ typedef struct {
     bool spot_moved;                    /**< This start was moved (Simulation state flag, until the next). */
     double spot_dist;                   /**< By how far, m. */
     uint8_t spot_result;                /**< Last answer taken (ig_spot_result_t). */
+    bool home_valid;                    /**< home_hdg holds the heading of a ground start at this origin. */
     double home_hdg;                    /**< Heading of the last ground start at the origin, deg. */
     /* simulation state given to ig_host_poll */
     bool paused;

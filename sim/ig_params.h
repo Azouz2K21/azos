@@ -1797,6 +1797,15 @@
 #define IG_STATE_FLAG_MOVED 4u
 
 /**
+ * Simulation state component, Data 3 bit 3: Data 4 holds the simulator's ground under the aircraft
+ * (the IG draws it where it has no terrain).
+ *
+ * Valid range 8 .. 8. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_STATE_FLAG_SIM_GROUND 8u
+
+/**
  * IG state flags, bit 5: the IG reports contacts of the hull with its scenery and checks start
  * spots.
  *
@@ -1857,6 +1866,7 @@ AZOS_STATIC_ASSERT((IG_SCENE_PHASE) <= 5u, prm_IG_SCENE_PHASE);
 AZOS_STATIC_ASSERT(((IG_STATE_FLAG_GROUND) >= 1u) && ((IG_STATE_FLAG_GROUND) <= 1u), prm_IG_STATE_FLAG_GROUND);
 AZOS_STATIC_ASSERT(((IG_STATE_FLAG_CHECK) >= 2u) && ((IG_STATE_FLAG_CHECK) <= 2u), prm_IG_STATE_FLAG_CHECK);
 AZOS_STATIC_ASSERT(((IG_STATE_FLAG_MOVED) >= 4u) && ((IG_STATE_FLAG_MOVED) <= 4u), prm_IG_STATE_FLAG_MOVED);
+AZOS_STATIC_ASSERT(((IG_STATE_FLAG_SIM_GROUND) >= 8u) && ((IG_STATE_FLAG_SIM_GROUND) <= 8u), prm_IG_STATE_FLAG_SIM_GROUND);
 AZOS_STATIC_ASSERT(((IG_EVT_SOLID) >= 32u) && ((IG_EVT_SOLID) <= 32u), prm_IG_EVT_SOLID);
 
 #endif /* SIM_IG_PARAMS_H */

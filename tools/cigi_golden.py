@@ -64,8 +64,8 @@ def packets(o):
     # at the offsets, reason 1 = in or under a building), 12.5 m north and 40 m west
     v['event_spot'] = struct.pack(o + 'BBHIff', 116, 16, 2, 5 | (2 << 16) | (1 << 24), 12.5, -40.0)
     # Component Control, Simulation state (System 13, component 2): crashed, speed 1, start check 5,
-    # flags on the ground | check wanted, the simulator's ground 37.5 m MSL, moved 0 m
-    v['comp_sim_state'] = struct.pack(o + 'BBHHBBfIIffI', 4, 32, 2, 0, 13, 2, 1.0, 5, 1 | 2, 37.5, 0.0, 0)
+    # flags on the ground | check wanted | ground given, the simulator's ground 37.5 m MSL, moved 0 m
+    v['comp_sim_state'] = struct.pack(o + 'BBHHBBfIIffI', 4, 32, 2, 0, 13, 2, 1.0, 5, 1 | 2 | 8, 37.5, 0.0, 0)
     # Component Control, Crash text (System 13, component 7), part 0, State 1 (something was hit):
     # 24 characters, 4 a word, the first in the high byte
     v['comp_crash_text'] = struct.pack(o + 'BBHHBB6I', 4, 32, 7, 0, 13, 1, *struct.unpack('>6I', b'Collision: main rotor wi'))

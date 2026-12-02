@@ -2558,6 +2558,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_STATE_FLAG_GROUND", (double)(IG_STATE_FLAG_GROUND), 1.0, 1.0, 1.0, 0 },
     { "IG_STATE_FLAG_CHECK", (double)(IG_STATE_FLAG_CHECK), 2.0, 2.0, 2.0, 0 },
     { "IG_STATE_FLAG_MOVED", (double)(IG_STATE_FLAG_MOVED), 4.0, 4.0, 4.0, 0 },
+    { "IG_STATE_FLAG_SIM_GROUND", (double)(IG_STATE_FLAG_SIM_GROUND), 8.0, 8.0, 8.0, 0 },
     { "IG_EVT_SOLID", (double)(IG_EVT_SOLID), 32.0, 32.0, 32.0, 0 },
     { "IG_SPOT_AIR_M", (double)(IG_SPOT_AIR_M), 1.0, 0.1, 10.0, 2 },
     { "SIM_MISSION_JSON_MAX", (double)(SIM_MISSION_JSON_MAX), 16384.0, 0.0, 4294967295.0, 0 },
@@ -3310,6 +3311,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3237u
+#define PRM_ROWS 3238u
 
 #endif /* PARAMS_TABLE_H */

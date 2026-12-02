@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Trials of the solid scenery with the real Unreal IG (docs/icd/cigi-ig.md, "Solid scenery",
+"Start check"): tries to get the aircraft into a building, under the drawn ground or into a start
+inside a wall, and reports what happened with numbers.
+
+Needs a running simulator with its WebSocket (--ws) connected to a running Unreal IG on the Cesium
+world (`azos_sitl --port 8154 --ig 127.0.0.1:47104`, the IG with `-CigiPort=47104 -AzosWorld=cesium
+-log`), and the IG's log file (--ig-log): the IG writes, every 10 s, how near the skids came to its
+drawn terrain and what it reported. Not part of the automatic tests (it needs the engine, a GPU and
+the network); run it after a change to the ground or collision code:
+
+    python ig/unreal/tests/solid_trials.py --ws 127.0.0.1:8154 --ig-log D:/AzosIG/dev/project/Saved/Logs/AzosIG.log
+
+Each trial prints one line: the case, PASS or FAIL, and the numbers. Standard library only.
+"""
+import argparse
+import math
+import os
+import re
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.normpath(os.path.join(HERE, '..', '..', '..', 'tools')))
+from mock_cigi_ig import WsClient  # noqa: E402  (the simulator's WebSocket, schema and status)
+
+SKIDS_M = 1.6  # the bottom of the skids below the reference point (docs/icd/cigi-ig.md)
+
+
+class Trials:
+    def __init__(self, ws_addr, ig_log):
+        self.ws = WsClient(ws_addr)
+        self.ig_log = ig_log
+        self.log_pos = os.path.getsize(ig_log) if ig_log and os.path.exists(ig_log) else 0
+        self.results = []
+
+    # ---- plumbing ------------------------------------------------------------------------------
+    def pump(self, seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            self.ws.poll()
+            time.sleep(0.01)
+        self.ws.poll()
+
+    def wait(self, cond, timeout, step=0.05):
+        end = time.time() + timeout
+        while time.time() < end:
+            self.pump(step)
+            if cond():
+                return True
+        return False
+
+    def cmd(self, text, settle=0.3):
+        self.ws.send(text)
+        self.pump(settle)
+
+    def fresh(self, n=2):
+        n0 = self.ws.n_status
+        self.wait(lambda: self.ws.n_status >= n0 + n, 3.0, step=0.02)
+
+    @property
+    def st(self):
+        return self.ws.status or {}
+
+    @property
+    def v(self):
+        return self.ws.values
+
+    def solid(self):
+        return self.st.get('ig', {}).get('solid', {})
+
+    def ig_lines(self):
+        """New lines of the IG's log since the last call."""
+        if not self.ig_log or not os.path.exists(self.ig_log):
+            return []
+        with open(self.ig_log, 'r', encoding='utf-8', errors='replace') as f:
+            f.seek(self.log_pos)
+            text = f.read()
+            self.log_pos = f.tell()
+        return [ln for ln in text.splitlines() if 'LogAzosIG' in ln]
+
+    def events_since(self, n0):
+        return self.ws.events[n0:]
+
+    def result(self, name, ok, detail):
+        self.results.append((name, ok, detail))
+        print('%s  %s\n      %s' % ('PASS' if ok else 'FAIL', name, detail), flush=True)
+
+    # ---- building blocks -----------------------------------------------------------------------
+    def go(self, lat, lon, elev, name, start=None, timeout=90.0):
+        """A new location (and an optional start command there); waits for the start check."""
+        e0 = len(self.ws.events)
+        self.ig_lines()
+        t0 = time.time()
+        self.cmd('geo origin %.7f %.7f %.1f %s' % (lat, lon, elev, name), 0.3)
+        if start:
+            self.cmd(start, 0.3)
+        self.cmd('sim resume', 0.1)
+        return self.settle(e0, t0, timeout)
+
+    def settle(self, e0, t0, timeout=90.0):
+        """Wait until the start check is over and the picture is shown; what happened."""
+        self.fresh()
+        self.wait(lambda: not self.solid().get('spot', {}).get('pending', True), timeout)
+        self.pump(1.5)
+        ev = self.events_since(e0)
+        moved = [t for t in ev if 'Start spot' in t and 'moved' in t]
+        clear = [t for t in ev if 'start spot clear' in t]
+        notc = [t for t in ev if 'was not checked' in t or 'found no clear spot' in t]
+        lines = self.ig_lines()
+        why = [ln.split('LogAzosIG: ')[-1] for ln in lines if 'Start check' in ln or 'Scenery loaded' in ln]
+        return {'t': time.time() - t0, 'moved': moved, 'clear': clear, 'not': notc, 'ig': why,
+                'agl': self.st.get('ig', {}).get('hot', {}).get('agl'), 'n': self.v.get('sim.pos_n'), 'e': self.v.get('sim.pos_e')}
+
+    def lowest_skids(self, lines):
+        """Lowest skids above the drawn terrain in the IG's 10 s reports (m; None when none)."""
+        best = None
+        for ln in lines:
+            m = re.search(r'Solid: lowest skids (-?[\d.]+) m above the drawn terrain, (\d+) frames without terrain', ln)
+            if m:
+                best = float(m.group(1)) if best is None else min(best, float(m.group(1)))
+        return best
+
+    def fly(self, seconds, stop=None):
+        """Fly on for a while (or until stop()); the lowest skids height from the simulator's status
+        (4 Hz: coarse, the IG's own numbers come from its log) and whether the flight ended."""
+        low = None
+        end = time.time() + seconds
+        while time.time() < end:
+            self.pump(0.05)
+            agl = self.st.get('ig', {}).get('hot', {}).get('agl')
+            if isinstance(agl, (int, float)):
+                low = agl - SKIDS_M if low is None else min(low, agl - SKIDS_M)
+            if self.st.get('crashed') or (stop is not None and stop()):
+                break
+        self.pump(0.6)
+        return low
+
+    # ---- the trials ----------------------------------------------------------------------------
+    def start_spots(self):
+        """(c) The start is always in the clear."""
+        cases = [
+            ('KLAX reference point (kept location of the user: in the terminal area)', 33.9425010, -118.4079970, 38.1, 'KLAX', None),
+            ('KLAX runway 7L end', 33.935556, -118.422089, 38.1, 'KLAX RWY 7L', 'start ground hdg=83'),
+            ('KLAX runway 25R end', 33.939881, -118.379794, 38.1, 'KLAX RWY 25R', 'start ground hdg=263'),
+            ('KLAX runway 7R end', 33.933659, -118.419074, 38.1, 'KLAX RWY 7R', 'start ground hdg=83'),
+            ('KLAX runway 25L end', 33.937371, -118.3827, 38.1, 'KLAX RWY 25L', 'start ground hdg=263'),
+            ('KLAX runway 6R end', 33.94682, -118.434693, 38.1, 'KLAX RWY 6R', 'start ground hdg=83'),
+            ('KLAX runway 24L end', 33.95047, -118.399063, 38.1, 'KLAX RWY 24L', 'start ground hdg=263'),
+            ('KLAX runway 6L end', 33.949119, -118.431187, 38.1, 'KLAX RWY 6L', 'start ground hdg=83'),
+            ('KLAX runway 24R end', 33.952112, -118.401954, 38.1, 'KLAX RWY 24R', 'start ground hdg=263'),
+            ('KSEA reference point', 47.447943, -122.310276, 132.0, 'KSEA', None),
+            ('a map point inside the KLAX terminal area (the reference point as a point, no airport)', 33.9427900, -118.4079970, 38.1, 'PT 33.9428 -118.4080', 'start ground hdg=0'),
+            ('a map point inside a building (SoFi Stadium, Inglewood)', 33.95345, -118.33915, 30.0, 'PT 33.9535 -118.3392', 'start ground hdg=0'),
+            ('a city-centre heliport on a roof (Cedars-Sinai Medical Center, Los Angeles)', 34.0750, -118.3803, 80.0, 'PT 34.0750 -118.3803', 'start ground hdg=0'),
+            ('a map point in a street canyon (downtown Los Angeles, Figueroa at 7th)', 34.04905, -118.26030, 80.0, 'PT 34.0491 -118.2603', 'start ground hdg=0'),
+        ]
+        for name, lat, lon, elev, tag, start in cases:
+            r = self.go(lat, lon, elev, tag, start)
+            # after the check: standing on the drawn surface, nothing touching, the simulation running
+            self.pump(3.0)
+            agl = self.st.get('ig', {}).get('hot', {}).get('agl')
+            skids = None if agl is None else agl - SKIDS_M
+            spot = [t for t in self.events_since(0)[-40:] if t.startswith('Start spot ') and 'reference point' in t]
+            ok = (bool(r['clear']) or bool(r['moved'])) and not r['not'] and not self.st.get('crashed') and skids is not None and abs(skids) < 0.6 \
+                and self.solid().get('contacts', 0) == 0
+            what = 'moved: %s' % r['moved'][-1] if r['moved'] else 'clear where it is'
+            self.result('start: ' + name, ok, '%s; picture after %.1f s; aircraft at n %.0f e %.0f of the origin; skids %s m above the drawn terrain; contacts %s%s'
+                        % (what, r['t'], r['n'] or 0, r['e'] or 0, 'n/a' if skids is None else '%.2f' % skids, self.solid().get('contacts'),
+                           ('; airport spot: ' + spot[-1]) if spot and 'KLAX' in tag or 'KSEA' in tag and spot else ''))
+
+    def buildings(self):
+        """(a) Buildings are solid."""
+        # KLAX: from the south-east corner of the terminal area fly at Terminal 7 / the parking structures
+        r = self.go(33.9425010, -118.4079970, 38.1, 'KLAX', None)
+        runs = [
+            ('nose first at 20 m/s, 12 m up, into the terminal area from the runway 7L spot', 'start air n=-772 e=-1300 hdg=55 height=12 speed=20', 120.0),
+            ('at 45 m/s, 15 m up', 'start air n=-772 e=-1300 hdg=55 height=15 speed=45', 80.0),
+            ('descending onto a roof at 2 m/s (hover over the terminal area, then down)', 'start air n=0 e=0 hdg=0 height=60 speed=0 vs=-2', 60.0),
+        ]
+        for name, start, limit in runs:
+            e0 = len(self.ws.events)
+            self.ig_lines()
+            self.cmd(start, 0.3)
+            self.cmd('sim resume', 0.1)
+            self.settle(e0, time.time())
+            self.wait(lambda: self.solid().get('armed'), 6.0)
+            if 'descending' in name:
+                self.cmd('in 0 0 0.2 0', 0.1)  # lever down: a steady descent
+            t0 = time.time()
+            self.fly(limit)
+            dt = time.time() - t0
+            reason = self.st.get('crash_reason', '')
+            hit = [t for t in self.events_since(e0) if 'COLLISION' in t]
+            lines = self.ig_lines()
+            rep = [ln.split('LogAzosIG: ')[-1] for ln in lines if 'hull segment' in ln]
+            ok = bool(self.st.get('crashed')) and 'with a building' in reason
+            self.result('building: ' + name, ok, 'after %.1f s: crashed %s, reason "%s"; %s; IG: %s'
+                        % (dt, self.st.get('crashed'), reason, hit[-1] if hit else 'no COLLISION event', rep[-1] if rep else 'no contact logged'))
+            self.cmd('in 0 0 0 0', 0.1)
+
+    def ground(self):
+        """(b) The aircraft cannot get below the drawn surface."""
+        trials = [
+            # name, location (lat, lon, elev, tag), start, stick (lon lat coll ped), speed factor, seconds
+            ('steep dive at speed onto flat ground (KSEA, 60 m/s, full forward stick)', (47.4638, -122.308, 132.0, 'KSEA RWY 16L'),
+             'start air height=250 speed=60 hdg=180', 'in 1 0 0 0', 1.0, 40.0),
+            ('the same at 4 x simulation speed', (47.4638, -122.308, 132.0, 'KSEA RWY 16L'),
+             'start air height=250 speed=60 hdg=180', 'in 1 0 0 0', 4.0, 25.0),
+            ('into a valley wall at 60 m/s (Lauterbrunnen, no terrain grid in the simulator: the ground is all the IG\'s)', (46.5936, 7.9086, 800.0, 'PT Lauterbrunnen'),
+             'start air height=150 speed=60 hdg=270', 'in 0 0 0.55 0', 1.0, 60.0),
+            ('the same at 4 x simulation speed', (46.5936, 7.9086, 800.0, 'PT Lauterbrunnen'),
+             'start air height=150 speed=60 hdg=270', 'in 0 0 0.55 0', 4.0, 30.0),
+            ('along a steep slope, 40 m/s, 30 m up (Yosemite Valley, north wall)', (37.7300, -119.6000, 1220.0, 'PT Yosemite'),
+             'start air height=30 speed=40 hdg=20', 'in 0 0 0.5 0', 1.0, 60.0),
+            ('onto water (Santa Monica Bay, descending at 3 m/s)', (33.9500, -118.5500, 0.0, 'PT Santa Monica Bay'),
+             'start air height=40 speed=0 vs=-3', 'in 0 0 0.25 0', 1.0, 60.0),
+        ]
+        for name, loc, start, stick, speed, seconds in trials:
+            self.cmd('sim speed 1', 0.1)
+            self.go(loc[0], loc[1], loc[2], loc[3], None)
+            e0 = len(self.ws.events)
+            self.ig_lines()
+            self.cmd(start, 0.3)
+            self.cmd('sim resume', 0.1)
+            self.settle(e0, time.time())
+            self.wait(lambda: self.solid().get('armed'), 6.0)
+            self.cmd('sim speed %g' % speed, 0.1)
+            self.cmd(stick, 0.1)
+            low = self.fly(seconds)
+            self.cmd('in 0 0 0 0', 0.1)
+            self.cmd('sim speed 1', 0.1)
+            self.pump(11.0)  # the IG's 10 s report covers the end of the flight
+            lines = self.ig_lines()
+            ig_low = self.lowest_skids(lines)
+            reason = self.st.get('crash_reason', '')
+            corr = self.st.get('ig', {}).get('ground', {})
+            # in the picture the aircraft is never more than a little into the ground: the simulator's
+            # ground follows the IG's, and the IG draws the ownship up to 5 m above its trace
+            ok = ig_low is not None and ig_low > -5.0
+            self.result('ground: ' + name, ok, 'lowest skids %s m above the drawn terrain (IG, every frame), %.1f m (status, 4 Hz); ended: %s "%s"; ground correction %.1f m'
+                        % ('n/a' if ig_low is None else '%.2f' % ig_low, low if low is not None else float('nan'),
+                           'crashed' if self.st.get('crashed') else ('on the ground' if self.v.get('sim.wow') else 'flying'), reason, corr.get('corr', 0.0)))
+
+    def pause_resume(self):
+        """(b) Paused and resumed in a descent: nothing jumps."""
+        self.go(47.4638, -122.308, 132.0, 'KSEA RWY 16L', None)
+        e0 = len(self.ws.events)
+        self.cmd('start air height=60 speed=20 hdg=180 vs=-3', 0.3)
+        self.cmd('sim resume', 0.1)
+        self.settle(e0, time.time())
+        self.cmd('in 0 0 0.3 0', 0.1)
+        worst = 0.0
+        for _ in range(5):
+            self.pump(1.0)
+            a0 = self.v.get('sim.alt')
+            self.cmd('sim pause', 1.0)
+            a1 = self.v.get('sim.alt')
+            self.cmd('sim resume', 0.3)
+            a2 = self.v.get('sim.alt')
+            if None not in (a0, a1, a2):
+                worst = max(worst, abs(a2 - a1))
+        low = self.fly(30.0, stop=lambda: self.v.get('sim.wow') == 1.0)
+        self.pump(11.0)
+        ig_low = self.lowest_skids(self.ig_lines())
+        self.cmd('in 0 0 0 0', 0.1)
+        self.result('ground: paused and resumed five times in a descent', worst < 3.0 and ig_low is not None and ig_low > -1.0,
+                    'largest altitude change across a pause %.2f m; lowest skids %s m above the drawn terrain; ended %s "%s"'
+                    % (worst, 'n/a' if ig_low is None else '%.2f' % ig_low, 'crashed' if self.st.get('crashed') else 'on the ground',
+                       self.st.get('crash_reason', '')))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--ws', default='127.0.0.1:8154', help='simulator WebSocket host:port')
+    ap.add_argument('--ig-log', default='', help="the IG's log file (AzosIG.log)")
+    ap.add_argument('--only', default='', help='comma-separated: starts, buildings, ground, pause')
+    a = ap.parse_args()
+    t = Trials(a.ws, a.ig_log)
+    if not t.wait(lambda: t.ws.schema is not None and t.ws.status is not None, 5.0):
+        print('no status from the simulator at %s' % a.ws)
+        return 2
+    if not t.solid().get('ig'):
+        print('the simulator is not connected to an IG with solid scenery (status.ig.solid.ig): start the Unreal IG on the Cesium world')
+        return 2
+    only = [x for x in a.only.split(',') if x]
+    try:
+        if not only or 'starts' in only:
+            t.start_spots()
+        if not only or 'buildings' in only:
+            t.buildings()
+        if not only or 'ground' in only:
+            t.ground()
+        if not only or 'pause' in only:
+            t.pause_resume()
+    finally:
+        try:
+            t.cmd('sim speed 1', 0.1)
+            t.cmd('in 0 0 0 0', 0.1)
+        except OSError:
+            pass
+    bad = [r for r in t.results if not r[1]]
+    print('%d trials, %d failed' % (len(t.results), len(bad)))
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

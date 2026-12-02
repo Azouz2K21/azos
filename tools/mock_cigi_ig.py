@@ -12,7 +12,10 @@ terrain. Two modes:
   check   python tools/mock_cigi_ig.py --check --ws 127.0.0.1:8100 --port 47101
           Closed loop against a running simulator: connects the link through the simulator's
           WebSocket, compares positions, attitudes, rates and moving parts with the simulator's
-          own signals, the view and light commands, the HOT round trip and the failure reports.
+          own signals, the view and light commands, the HOT round trip and the failure reports;
+          then, as an IG with solid scenery (docs/icd/cigi-ig.md), the hull's collision detection
+          segments, the start check (clear, and a spot moved), contacts with a building and the
+          terrain, the crash reason, the crash screen's requests and the skids under the terrain.
           Exit status 0 when every check passes.
 
 Standard library only (Python 3.9). Test equipment, not airborne software.
@@ -44,11 +47,22 @@ LAYOUT = {
     12: ('weather', 56, 'HBBBB12f'),
     16: ('view_ctrl', 32, 'HBBH6f'),
     21: ('view_def', 32, 'HBBBB6f'),
+    22: ('coll_seg_def', 40, 'HBBH6fII'),
     24: ('hot_req', 32, 'HBBHddd'),
     101: ('sof', 24, 'BbBBHIIII'),
     102: ('hot_resp', 16, 'HB3xd'),
     103: ('hot_xresp', 40, 'HB3xddIffI'),
+    113: ('coll_seg_notif', 16, 'HBBHIf'),
+    116: ('event', 16, 'H3I'),
 }
+
+# AZOS identifiers of docs/icd/cigi-ig.md
+MAT_TERRAIN, MAT_BUILDING = 1, 2          # Material Mask bits and Material Codes
+STATE_SOLID = 32                          # IG state flags, bit 5: contacts reported, start spots checked
+EVENT_STATE, EVENT_SPOT = 1, 2
+SPOT_CHECKING, SPOT_CLEAR, SPOT_MOVE, SPOT_NONE, SPOT_NOT_CHECKED = range(5)
+REQ_FLY_HERE, REQ_FLY_START = 7, 8
+FLAG_GROUND, FLAG_CHECK, FLAG_MOVED, FLAG_SIM_GROUND = 1, 2, 4, 8
 
 
 def bit(v, n, width=1):
@@ -113,6 +127,15 @@ def _fields(name, f):
     if name == 'hot_xresp':
         hid, flags, hat, hot, mat, naz, nel, _r = f
         return {'id': hid, 'valid': bit(flags, 0), 'lsn': bit(flags, 4, 4), 'hat': hat, 'hot': hot}
+    if name == 'coll_seg_def':
+        eid, seg, flags, _r, x1, y1, z1, x2, y2, z2, mask, _r2 = f
+        return {'entity': eid, 'segment': seg, 'enable': bit(flags, 0), 'a': (x1, y1, z1), 'b': (x2, y2, z2), 'mask': mask}
+    if name == 'coll_seg_notif':
+        eid, seg, flags, contacted, material, dist = f
+        return {'entity': eid, 'segment': seg, 'entity_hit': bit(flags, 0), 'contacted': contacted, 'material': material,
+                'distance': dist}
+    if name == 'event':
+        return {'id': f[0], 'data': list(f[1:])}
     return {}
 
 
@@ -165,6 +188,29 @@ def sof_packet(ig_frame, last_host_frame, timestamp, order='>'):
 def hot_resp_packet(hot_id, valid, height, lsn):
     flags = (1 if valid else 0) | (1 << 1) | ((lsn & 0xF) << 4)  # response type HOT
     return struct.pack('>BBHB3xd', 102, 16, hot_id, flags, height)
+
+
+def event_packet(event_id, w1, w2, w3):
+    return struct.pack('>BBHIII', 116, 16, event_id, w1 & 0xFFFFFFFF, w2 & 0xFFFFFFFF, w3 & 0xFFFFFFFF)
+
+
+def float_word(v):
+    return struct.unpack('>I', struct.pack('>f', v))[0]
+
+
+def word_float(w):
+    return struct.unpack('>f', struct.pack('>I', w & 0xFFFFFFFF))[0]
+
+
+def coll_seg_notif_packet(segment, material, distance):
+    """Collision Detection Segment Notification: ownship, non-entity (the scenery)."""
+    return struct.pack('>BBHBBHIf', 113, 16, 0, segment, 0, 0, material, distance)
+
+
+def text_of(words):
+    """24 characters of a text component: 4 a word, the first in the high byte, to the first zero."""
+    raw = struct.pack('>6I', *words)
+    return raw.split(b'\0', 1)[0].decode('ascii', 'replace')
 
 
 # ---- geodesy (a port of groundstation/js/geo.js) ---------------------------------------------
@@ -248,6 +294,22 @@ class MockIG:
         self.n_msgs = 0
         self.errors = []
         self.hot_answered = 0
+        self.hot_times = []       # receive times of the ownship's terrain requests
+        self.terrain_offset = 0.0  # added to the synthetic terrain, m (a ridge that is not in the simulator)
+        # an IG with solid scenery (docs/icd/cigi-ig.md "Solid scenery"): off, the mock answers as before
+        self.solid = False
+        self.segments = {}        # Segment ID -> latest Collision Detection Segment Definition of the ownship
+        self.collision_asked = False  # Collision Detection Enable of the ownship's Entity Control
+        self.contact = None       # (segment, material): reported in every message while set
+        self.crash_text = {}      # part -> (state, text) of the Crash text components
+        self.sim_state = None     # latest Simulation state component
+        self.spot_plan = [('clear',)]  # answers to the start checks in turn (the last one stays):
+        #                           ('clear',), ('move', north_m, east_m, why), ('none', why), ('silent',)
+        self.spot_serial = None   # check being answered
+        self.spot_answer = None   # the answer chosen for it
+        self.spot_seen = 0        # checks asked by the simulator
+        self.request = (0, 0)     # (serial, code) of the IG state event
+        self.contact_t = None     # when the first report of the present contact went out
 
     def poll(self, timeout=0.0):
         r, _, _ = select.select([self.sock], [], [], timeout)
@@ -273,11 +335,17 @@ class MockIG:
         own_rate = None
         hots = []
         for name, f in pk:
+            if name == 'entity' and f['id'] != 0:
+                continue  # (entities other than the ownship are not the mock's business)
             self.last[name] = f
             if name == 'ig_ctrl':
                 igc = f
             elif name == 'entity':
                 entity = f
+                self.collision_asked = bool(f['collision'])
+            elif name == 'coll_seg_def':
+                if f['entity'] == 0:
+                    self.segments[f['segment']] = f
             elif name == 'artpart':
                 self.parts[f['part']] = f
             elif name == 'rate':
@@ -287,8 +355,15 @@ class MockIG:
                     own_rate = f
             elif name == 'component':
                 self.components[(f['class'], f['id'])] = f
+                if (f['class'], f['id']) == (13, 2):
+                    self.sim_state = f
+                elif (f['class'], f['id']) == (13, 7):
+                    self.crash_text[f['instance']] = (f['state'], text_of(f['data']))
             elif name == 'hot_req':
                 hots.append(f)
+                if f['id'] == 0:
+                    self.hot_times.append(now)
+                    del self.hot_times[:-400]
         if igc is None:
             self.errors.append('message without IG Control')
             return
@@ -298,9 +373,11 @@ class MockIG:
         if not self.answer:
             return
         out = sof_packet(self.ig_frame, igc['host_frame'], int(now * 1e5))
+        if self.solid:
+            out += self._solid_packets()
         for h in hots:
             if h['coord'] == 0 and h['type'] in (0, 1):
-                t = terrain_msl(h['lat'], h['lon'])
+                t = terrain_msl(h['lat'], h['lon']) + self.terrain_offset
                 height = t if h['type'] == 1 else h['alt'] - t
                 out += hot_resp_packet(h['id'], True, height, igc['host_frame'])
                 self.hot_answered += 1
@@ -310,6 +387,54 @@ class MockIG:
     def send_raw(self, data):
         if self.host is not None:
             self.sock.sendto(data, self.host)
+
+    def ask(self, code):
+        """A request of the IG to the simulator (crash screen, menu): a new serial."""
+        self.request = ((self.request[0] + 1) & 0xFFFF, code)
+
+    def crash_reason(self):
+        """(state, text) of the crash text put together from its parts."""
+        parts = [self.crash_text[k] for k in sorted(self.crash_text)]
+        text = ''
+        for _state, t in parts:
+            text += t
+            if len(t) < 24:
+                break
+        return (parts[0][0] if parts else 0), text
+
+    def _solid_packets(self):
+        """What an IG with solid scenery adds to its message: its state, the start check answer and
+        a contact of the hull."""
+        view = self.components.get((1, 1), {}).get('state', 1)  # the host's view, shown
+        out = event_packet(EVENT_STATE, STATE_SOLID | (view << 8), float_word(0.0),
+                           self.request[0] | (self.request[1] << 16))
+        st = self.sim_state
+        if st is not None:
+            serial = st['data'][1]
+            if serial != self.spot_serial:
+                self.spot_serial = serial
+                if st['data'][2] & FLAG_CHECK:
+                    plan = self.spot_plan[min(self.spot_seen, len(self.spot_plan) - 1)]
+                    self.spot_seen += 1
+                    self.spot_answer = plan
+                else:
+                    self.spot_answer = None
+            a = self.spot_answer
+            if a is not None and a[0] != 'silent':
+                if a[0] == 'clear':
+                    w1, n, e = SPOT_CLEAR << 16, 0.0, 0.0
+                elif a[0] == 'move':
+                    w1, n, e = (SPOT_MOVE << 16) | (a[3] << 24), a[1], a[2]
+                else:
+                    w1, n, e = (SPOT_NONE << 16) | (a[1] << 24), 0.0, 0.0
+                out += event_packet(EVENT_SPOT, (serial & 0xFFFF) | w1, float_word(n), float_word(e))
+        if self.contact is not None:
+            out += coll_seg_notif_packet(self.contact[0], self.contact[1], 1.0)
+            if self.contact_t is None:
+                self.contact_t = time.time()
+        else:
+            self.contact_t = None
+        return out
 
 
 # ---- a minimal WebSocket client for the simulator ---------------------------------------------
@@ -336,6 +461,7 @@ class WsClient:
         self.schema = None
         self.values = {}
         self.status = None
+        self.n_status = 0  # status messages so far
         self.events = []
 
     def send(self, text):
@@ -397,6 +523,7 @@ class WsClient:
             self.values['_t'] = m['t']
         elif t == 'status':
             self.status = m
+            self.n_status += 1
         elif t == 'event':
             self.events.append(m.get('text', ''))
 
@@ -643,6 +770,8 @@ class Check:
                 'celestial %02d:%02d UTC date %s' % (ig.last['celestial']['hour'], ig.last['celestial']['minute'],
                                                      ig.last['celestial']['date']) if 'celestial' in ig.last else '')
 
+        self.solid_checks(origin)
+
         # failure reports
         e0 = len(ws.events)
         ig.send_raw(b'\x65\x18\x03')
@@ -671,6 +800,207 @@ class Check:
         self.ok('"ig off" stops the frames', ig.n_msgs == n0, '%d frames after off' % (ig.n_msgs - n0))
         self.cmd('in 0 0 0 0')
         self.cmd('sim resume')
+
+
+def _solid_checks(self, origin):
+    """As an IG with solid scenery: hull segments, start check, contacts, crash screen, terrain."""
+    ig, ws = self.ig, self.ws
+
+    def solid():
+        return (ws.status or {}).get('ig', {}).get('solid', {})
+
+    def fresh(n=2):
+        """Wait for status messages newer than now (4 Hz): what was read before a command is old."""
+        n0 = ws.n_status
+        return self.wait(lambda: ws.n_status >= n0 + n, 2.0, step=0.02)
+
+    def wait_spot_done(timeout=4.0):
+        fresh()
+        return self.wait(lambda: not solid().get('spot', {}).get('pending', True), timeout)
+
+    def wait_armed(timeout=5.0):
+        fresh()
+        return self.wait(lambda: solid().get('armed') and not ws.status.get('crashed'), timeout)
+
+    # terrain requests at 30 Hz, led by the velocity (the answers are the ground where the aircraft is)
+    self.cmd('sim reset cruise', 1.5)
+    t1 = time.time()
+    n30 = len([t for t in ig.hot_times if t > t1 - 1.0])
+    self.ok('terrain under the ownship asked at 30 Hz', 27 <= n30 <= 33, '%d requests in the last second' % n30)
+    v = ws.values
+    h = ig.last.get('hot_req')
+    if h is not None and h['id'] == 0:
+        n_ig, e_ig = to_local(origin[:2], h['lat'], h['lon'])
+        ahead = (n_ig - v['sim.pos_n']) * math.cos(math.radians(v['sim.psi'])) + (e_ig - v['sim.pos_e']) * math.sin(math.radians(v['sim.psi']))
+    else:
+        ahead = float('nan')
+    self.ok('the terrain request leads the aircraft (about 40 m/s x 20..60 ms, less the telemetry delay)', -2.0 < ahead < 6.0,
+            '%.2f m ahead of the last telemetry position' % ahead)
+
+    # the hull as collision detection segments, asked for with the ownship's Collision Detection Enable
+    self.wait(lambda: len(ig.segments) >= 33, 2.0)
+    seg0 = ig.segments.get(0, {})
+    rotor = [s for s in ig.segments.values() if s['mask'] & MAT_TERRAIN]
+    ok = (len(ig.segments) == 33 and ig.collision_asked and all(s['enable'] and s['mask'] & MAT_BUILDING for s in ig.segments.values())
+          and len(rotor) == 16 and abs(seg0.get('a', (0,))[0] + 5.1) < 1e-5 and abs(seg0.get('b', (0,))[0] - 5.1) < 1e-5
+          and abs(seg0.get('a', (0, 0, 0))[2] + 1.5) < 1e-5)
+    self.ok('hull: 33 collision detection segments (16 of the main rotor, against terrain and buildings), Collision Detection Enable',
+            ok, '%d segments, %d against the terrain, segment 0 %s .. %s' % (len(ig.segments), len(rotor), seg0.get('a'), seg0.get('b')))
+    reach = max(max(math.sqrt(sum(c * c for c in s['a'])), math.sqrt(sum(c * c for c in s['b']))) for s in ig.segments.values()) if ig.segments else 0
+    self.ok('hull segments within the helicopter (7.5 m of the reference point)', 5.0 < reach < 7.5, 'farthest end %.2f m' % reach)
+
+    # from here the mock is an IG with solid scenery on the simulator's own origin (its terrain is the ground)
+    geo0 = (ws.status or {}).get('geo', {})
+    lat0, lon0 = 46.5, 7.25  # no airport's reference point: the start is at the origin
+    self.cmd('geo origin %.6f %.6f %.1f MOCK' % (lat0, lon0, 20.0), 0.5)
+    self.cmd('sim resume', 0.2)
+    ig.solid = True
+    ig.spot_plan = [('clear',)]
+    ig.spot_seen = 0
+    self.pump(0.5)
+    self.ok('the simulator sees an IG with solid scenery', solid().get('ig') is True and solid().get('collide') is True
+            and solid().get('segments') == 33, json.dumps(solid()))
+
+    # start check: after a start the simulation waits for the IG, then goes on
+    e0 = len(ws.events)
+    self.cmd('sim reset ground', 0.05)
+    got_pending = self.wait(lambda: solid().get('spot', {}).get('pending') or self.event_seen(r'start spot clear', e0), 2.0)
+    done = wait_spot_done()
+    st = ig.sim_state or {'data': [0] * 6}
+    self.ok('start check: asked after a start (Simulation state: serial, flags), answered clear, the simulation resumed',
+            got_pending and done and self.event_seen(r'IG link: start spot clear', e0) is not None and not ws.status.get('paused')
+            and st['data'][1] >= 1 and (st['data'][2] & FLAG_SIM_GROUND), 'serial %d, flags %d, result %s, paused %s'
+            % (st['data'][1], st['data'][2], solid().get('spot', {}).get('result'), ws.status.get('paused')))
+    self.pump(1.0)
+    v = ws.values
+    e = ig.last['entity']
+    want = terrain_msl(e['lat'], e['lon'])
+    gnd = word_float((ig.sim_state or st)['data'][3])
+    self.ok("the simulator's ground (Simulation state, Data 4) is the IG's terrain under the aircraft", abs(gnd - want) < 0.3,
+            'ground %.2f m MSL, mock terrain %.2f' % (gnd, want))
+
+    # a blocked spot: the IG names a clear one, the simulator starts there and has it checked again
+    ig.spot_plan = [('move', 30.0, 40.0, 1), ('clear',)]
+    ig.spot_seen = 0
+    e0 = len(ws.events)
+    self.cmd('start ground_run hdg=75', 0.05)
+    self.wait(lambda: self.event_seen(r'Start spot .* moved', e0), 3.0)
+    wait_spot_done()
+    self.pump(0.6)
+    v = ws.values
+    m = self.event_seen(r'Start spot in or under a building: aircraft moved 50 m', e0)
+    self.ok('start check: a spot in a building is moved 30 m north, 40 m east to the clear spot, same heading, rotor turning',
+            m is not None and abs(v['sim.pos_n'] - 30.0) < 0.5 and abs(v['sim.pos_e'] - 40.0) < 0.5 and abs(wrap180(v['sim.psi'] - 75.0)) < 0.5
+            and v['sim.nr'] > 90.0 and ig.spot_seen == 2 and abs(solid().get('spot', {}).get('moved', 0) - 50.0) < 0.5,
+            'n %.1f e %.1f psi %.1f Nr %.0f %%, %d checks, moved %s m' % (v['sim.pos_n'], v['sim.pos_e'], v['sim.psi'], v['sim.nr'],
+                                                                           ig.spot_seen, solid().get('spot', {}).get('moved')))
+    st = ig.sim_state or {'data': [0] * 6}
+    self.ok('Simulation state: the moved flag and the distance for the IG\'s note', bool(st['data'][2] & FLAG_MOVED)
+            and abs(word_float(st['data'][4]) - 50.0) < 0.5, 'flags %d, %.1f m' % (st['data'][2], word_float(st['data'][4])))
+
+    # a contact with a building: nothing while the hull has not been clear for 2 s, then a collision
+    ig.spot_plan = [('clear',)]
+    self.cmd('sim reset hover', 0.05)
+    wait_spot_done()
+    ig.contact = (0, MAT_BUILDING)
+    self.pump(1.0)
+    early = bool(ws.status.get('crashed'))
+    ig.contact = None
+    armed = wait_armed()
+    e0 = len(ws.events)
+    ig.contact = (0, MAT_BUILDING)
+    # the telemetry frames (30 Hz) show the collision before the status (4 Hz) does
+    self.wait(lambda: ws.values.get('obs.collision') == 1.0, 2.0, step=0.002)
+    t_crash = time.time() - (ig.contact_t or time.time())
+    crashed = self.wait(lambda: ws.status.get('crashed'), 2.0, step=0.01)
+    ig.contact = None
+    self.pump(0.5)
+    kind, text = ig.crash_reason()
+    self.ok('contact with a building: ignored at the start, then COLLISION as an obstacle hit', (not early) and armed and crashed
+            and ws.status.get('crash_reason') == 'Collision: main rotor with a building'
+            and (ws.status.get('obstacles') or {}).get('collided') is True
+            and self.event_seen(r'COLLISION: main rotor hit a building', e0) is not None,
+            'crash_reason "%s"; %.0f ms from the first report sent to the collision in the telemetry (30 Hz frames)'
+            % (ws.status.get('crash_reason'), t_crash * 1000.0))
+    self.ok('crash reason to the IG (Crash text components, State 1 = something was hit)', kind == 1
+            and text == 'Collision: main rotor with a building' and (ig.sim_state or {}).get('state') == 2, '%d "%s"' % (kind, text))
+
+    # the crash screen's choices come back as requests
+    v0 = dict(ws.values)
+    ig.ask(REQ_FLY_HERE)
+    back = self.wait(lambda: not ws.status.get('crashed'), 3.0)
+    wait_spot_done()
+    self.pump(0.6)
+    v = ws.values
+    self.ok('crash screen "Fly again from here": on the ground at the place of the crash, rotor turning, not crashed',
+            back and abs(v['sim.pos_n'] - v0['sim.pos_n']) < 1.0 and abs(v['sim.pos_e'] - v0['sim.pos_e']) < 1.0 and v['sim.nr'] > 90.0,
+            'n %.1f e %.1f (crash at %.1f %.1f), Nr %.0f %%' % (v['sim.pos_n'], v['sim.pos_e'], v0['sim.pos_n'], v0['sim.pos_e'], v['sim.nr']))
+    ig.ask(REQ_FLY_START)
+    self.pump(0.3)
+    wait_spot_done()
+    self.pump(0.6)
+    v = ws.values
+    self.ok('crash screen "Fly again from the start location": on the ground at the origin',
+            math.hypot(v['sim.pos_n'], v['sim.pos_e']) < 1.0 and v['sim.nr'] > 90.0, 'n %.1f e %.1f' % (v['sim.pos_n'], v['sim.pos_e']))
+
+    # the rotor on the terrain: only when it lasts; a skid on the terrain is the simulator's own business
+    self.cmd('sim reset hover', 0.05)
+    wait_spot_done()
+    wait_armed()
+    skid = next((k for k, sg in ig.segments.items() if abs(sg['a'][1] + 1.1) < 1e-3 and abs(sg['a'][2] - 1.6) < 1e-3), 0)
+    ig.contact = (skid, MAT_TERRAIN)
+    self.pump(0.8)
+    skid_ok = not ws.status.get('crashed')
+    ig.contact = (0, MAT_TERRAIN)
+    self.pump(0.15)
+    brief_ok = not ws.status.get('crashed')
+    ig.contact = None
+    self.pump(0.5)
+    ig.contact = (0, MAT_TERRAIN)
+    lasting = self.wait(lambda: ws.status.get('crashed'), 2.0, step=0.01)
+    ig.contact = None
+    self.ok('terrain contacts: a skid never, the rotor for 0.15 s not, the rotor for 0.3 s ends the flight', skid_ok and brief_ok
+            and lasting and ws.status.get('crash_reason') == 'Collision: main rotor with the terrain',
+            'skid %s, brief %s, crash_reason "%s"' % (skid_ok, brief_ok, ws.status.get('crash_reason')))
+
+    # the last line of defence: the drawn terrain above the skids in the air
+    self.cmd('sim reset hover', 0.05)
+    wait_spot_done()
+    armed = wait_armed()
+    self.pump(0.5)
+    still = armed and not ws.status.get('crashed')
+    e0 = len(ws.events)
+    ig.terrain_offset = 200.0  # a ridge the simulator's own terrain does not have, above the aircraft at once
+    under = self.wait(lambda: ws.status.get('crashed'), 2.0, step=0.01)
+    ig.terrain_offset = 0.0
+    self.ok('skids under the terrain the IG draws, in the air: the flight ends (not before)', still and under
+            and 'under the terrain' in (ws.status.get('crash_reason') or '') and self.event_seen(r'under the terrain the IG draws', e0) is not None,
+            'crash_reason "%s"' % ws.status.get('crash_reason'))
+
+    # "ig collide off": contacts and the terrain check do nothing; "ig spot off": no start check
+    self.cmd('ig collide off', 0.1)
+    self.cmd('ig spot off', 0.1)
+    self.cmd('sim reset hover', 1.0)
+    no_check = not solid().get('spot', {}).get('pending') and not ws.status.get('paused')
+    self.pump(2.5)
+    ig.contact = (0, MAT_BUILDING)
+    self.pump(0.8)
+    ig.contact = None
+    self.pump(0.3)  # (the last report has reached the simulator before the next command)
+    self.ok('"ig collide off" and "ig spot off": no crash on a contact, no start check', no_check and not ws.status.get('crashed')
+            and not ig.collision_asked, 'crashed %s, collision asked %s' % (ws.status.get('crashed'), ig.collision_asked))
+    self.cmd('ig collide on', 0.1)
+    self.cmd('ig spot on', 0.1)
+    ig.solid = False
+    self.pump(0.3)
+    if geo0.get('lat') is not None:
+        self.cmd('geo origin %.7f %.7f %.1f %s' % (geo0['lat'], geo0['lon'], geo0.get('elev', 0.0), geo0.get('name', '')), 0.5)
+    self.cmd('ig origin %.6f %.6f %.2f' % origin)
+    self.cmd('sim reset hover', 0.6)
+    self.cmd('sim resume', 0.2)
+
+
+Check.solid_checks = _solid_checks
 
 
 def serve(ig):

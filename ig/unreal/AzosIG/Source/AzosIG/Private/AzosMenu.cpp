@@ -26,6 +26,15 @@ namespace
 	const FLinearColor ColText(0.95f, 0.95f, 0.92f);
 	const FLinearColor ColValue(0.72f, 0.86f, 1.0f);
 	const FLinearColor ColDim(0.62f, 0.64f, 0.66f);
+	// the crash screen
+	constexpr float CrashPanelWidthPx = 640.0f;
+	constexpr float CrashTitlePx = 44.0f;
+	constexpr float CrashReasonPx = 22.0f;
+	constexpr int32 CrashReasonLineChars = 44; // the reason wraps at a space after about this many characters
+	const FLinearColor ColCrashShade(0.10f, 0.0f, 0.0f, 0.55f);
+	const FLinearColor ColCrashPanel(0.05f, 0.02f, 0.02f, 0.92f);
+	const FLinearColor ColCrashTitle(1.0f, 0.24f, 0.18f);
+	const FLinearColor ColCrashBar(0.85f, 0.12f, 0.08f, 1.0f);
 
 	const TCHAR* ViewTitle(EView V)
 	{
@@ -65,6 +74,8 @@ namespace
 void FAzosMenu::Open()
 {
 	bOpen = true;
+	bCrashPage = false;
+	bFromCrash = false;
 	bConfirmQuit = false;
 	Current = ItemResume;
 	LastMouse = FVector2D(-1.0, -1.0);
@@ -73,7 +84,28 @@ void FAzosMenu::Open()
 void FAzosMenu::Close()
 {
 	bOpen = false;
+	bCrashPage = false;
+	bFromCrash = false;
 	bConfirmQuit = false;
+}
+
+void FAzosMenu::OpenCrash()
+{
+	bOpen = true;
+	bCrashPage = true;
+	bFromCrash = false;
+	bConfirmQuit = false;
+	Current = CrashFlyHere;
+	LastMouse = FVector2D(-1.0, -1.0);
+}
+
+void FAzosMenu::EndCrash()
+{
+	if (bCrashPage)
+	{
+		Close();
+	}
+	bFromCrash = false;
 }
 
 void FAzosMenu::Up()
@@ -83,7 +115,7 @@ void FAzosMenu::Up()
 		ConfirmChoice = 0;
 		return;
 	}
-	Current = (Current + ItemCount - 1) % ItemCount;
+	Current = (Current + RowCount() - 1) % RowCount();
 }
 
 void FAzosMenu::Down()
@@ -93,7 +125,7 @@ void FAzosMenu::Down()
 		ConfirmChoice = 1;
 		return;
 	}
-	Current = (Current + 1) % ItemCount;
+	Current = (Current + 1) % RowCount();
 }
 
 EAzosMenuAction FAzosMenu::Change(FAzosMenuModel& M, int32 Step)
@@ -102,6 +134,10 @@ EAzosMenuAction FAzosMenu::Change(FAzosMenuModel& M, int32 Step)
 	{
 		ConfirmChoice = Step > 0 ? 1 : 0;
 		return EAzosMenuAction::None;
+	}
+	if (bCrashPage)
+	{
+		return EAzosMenuAction::None; // nothing to change on the crash screen
 	}
 	switch (Current)
 	{
@@ -137,9 +173,35 @@ EAzosMenuAction FAzosMenu::Select(FAzosMenuModel& M)
 		bConfirmQuit = false;
 		return EAzosMenuAction::None;
 	}
+	if (bCrashPage)
+	{
+		switch (Current)
+		{
+		case CrashFlyHere:
+			return EAzosMenuAction::FlyHere;
+		case CrashFlyStart:
+			return EAzosMenuAction::FlyStart;
+		case CrashChangeLocation:
+			return EAzosMenuAction::ChangeLocation;
+		default:
+			// the menu, from which Back (or Resume) comes back here
+			bCrashPage = false;
+			bFromCrash = true;
+			Current = ItemView;
+			return EAzosMenuAction::None;
+		}
+	}
 	switch (Current)
 	{
 	case ItemResume:
+		if (bFromCrash)
+		{
+			// nothing to resume after a crash: back to the crash screen
+			bCrashPage = true;
+			bFromCrash = false;
+			Current = CrashFlyHere;
+			return EAzosMenuAction::None;
+		}
 		Close();
 		return EAzosMenuAction::Closed;
 	case ItemView:
@@ -174,6 +236,21 @@ EAzosMenuAction FAzosMenu::Back()
 		bConfirmQuit = false;
 		return EAzosMenuAction::None;
 	}
+	if (bCrashPage)
+	{
+		// Esc or OPTIONS on the crash screen: the menu
+		bCrashPage = false;
+		bFromCrash = true;
+		Current = ItemView;
+		return EAzosMenuAction::None;
+	}
+	if (bFromCrash)
+	{
+		bCrashPage = true;
+		bFromCrash = false;
+		Current = CrashFlyHere;
+		return EAzosMenuAction::None;
+	}
 	Close();
 	return EAzosMenuAction::Closed;
 }
@@ -191,9 +268,9 @@ EAzosMenuAction FAzosMenu::Mouse(const FVector2D& At, bool bClick, FAzosMenuMode
 			break;
 		}
 	}
-	if (Hit == INDEX_NONE)
+	if (Hit == INDEX_NONE || (!bConfirmQuit && Hit >= RowCount()))
 	{
-		return EAzosMenuAction::None;
+		return EAzosMenuAction::None; // (the rows drawn last may be those of the other page)
 	}
 	if (bMoved || bClick)
 	{
@@ -239,11 +316,81 @@ FString FAzosMenu::RowText(int32 Item, const FAzosMenuModel& M, FString& Out) co
 	}
 }
 
+void FAzosMenu::DrawCrash(UCanvas* C, const FAzosMenuModel& M)
+{
+	UFont* Font = GEngine != nullptr ? GEngine->GetMediumFont() : nullptr;
+	if (Font == nullptr)
+	{
+		return;
+	}
+	// the reason in lines of about CrashReasonLineChars characters, broken at spaces
+	TArray<FString> Lines;
+	{
+		FString Rest = M.CrashReason.IsEmpty() ? FString(TEXT("The simulator gave no reason.")) : M.CrashReason;
+		while (Rest.Len() > CrashReasonLineChars)
+		{
+			int32 At = Rest.Left(CrashReasonLineChars + 1).Find(TEXT(" "), ESearchCase::CaseSensitive, ESearchDir::FromEnd);
+			At = At <= 0 ? CrashReasonLineChars : At;
+			Lines.Add(Rest.Left(At).TrimEnd());
+			Rest = Rest.Mid(At).TrimStart();
+		}
+		Lines.Add(Rest);
+	}
+	static const TCHAR* const RowNames[CrashItemCount] = { TEXT("Fly again from here"), TEXT("Fly again from the start location"),
+		TEXT("Change location"), TEXT("Menu") };
+	static const TCHAR* const RowHints[CrashItemCount] = { TEXT("on the ground at this place, rotor turning"),
+		TEXT("on the ground where this flight started"), TEXT("opens the AZOS launcher"), TEXT("view, sound, quit") };
+	const float S = FMath::Max(MinScale, C->ClipY / BaseHeightPx);
+	const float Pad = PaddingPx * S;
+	const float RowH = RowHeightPx * S * 1.15f;
+	const float W = CrashPanelWidthPx * S;
+	const float HeaderH = CrashTitlePx * S * 1.3f + Lines.Num() * CrashReasonPx * S * 1.3f + Pad * 1.4f;
+	const float FooterH = HintPx * S * 2.6f + Pad;
+	const float H = Pad + HeaderH + CrashItemCount * RowH + FooterH;
+	const float X0 = (C->ClipX - W) * 0.5f;
+	const float Y0 = (C->ClipY - H) * 0.5f;
+	Tile(C, 0.0f, 0.0f, C->ClipX, C->ClipY, ColCrashShade);
+	Tile(C, X0, Y0, W, H, ColCrashPanel);
+	Tile(C, X0, Y0, W, 5.0f * S, ColCrashBar);
+	float Y = Y0 + Pad;
+	Label(C, Font, M.bCollision ? TEXT("COLLISION") : TEXT("CRASHED"), X0 + Pad, Y, CrashTitlePx * S, ColCrashTitle);
+	Y += CrashTitlePx * S * 1.3f;
+	for (const FString& Line : Lines)
+	{
+		Label(C, Font, Line, X0 + Pad, Y, CrashReasonPx * S, ColText);
+		Y += CrashReasonPx * S * 1.3f;
+	}
+	Y += Pad * 0.8f;
+	Rows.Reset();
+	for (int32 I = 0; I < CrashItemCount; ++I)
+	{
+		const FBox2D Row(FVector2D(X0 + Pad * 0.5f, Y), FVector2D(X0 + W - Pad * 0.5f, Y + RowH));
+		Rows.Add(Row);
+		if (I == Current)
+		{
+			Tile(C, Row.Min.X, Row.Min.Y, Row.Max.X - Row.Min.X, RowH, ColHighlight);
+		}
+		const float TextY = Y + (RowH - TextPx * S) * 0.5f;
+		Label(C, Font, RowNames[I], X0 + Pad, TextY, TextPx * S, ColText);
+		Label(C, Font, RowHints[I], 0.0f, TextY + (TextPx - HintPx) * S * 0.6f, HintPx * S, I == Current ? ColText : ColDim, X0 + W - Pad);
+		Y += RowH;
+	}
+	Y += Pad * 0.6f;
+	Label(C, Font, TEXT("Arrows or D-pad: choose    Enter or Cross (A): select    Mouse: point and click"), X0 + Pad, Y, HintPx * S, ColDim);
+	Y += HintPx * S * 1.3f;
+	Label(C, Font, TEXT("Esc or OPTIONS: menu    The ground station's RESET buttons work too"), X0 + Pad, Y, HintPx * S, ColDim);
+}
+
 void FAzosMenu::Draw(UCanvas* C, const FAzosMenuModel& M)
 {
 	UFont* Font = GEngine != nullptr ? GEngine->GetMediumFont() : nullptr;
 	if (!bOpen || C == nullptr || Font == nullptr)
 	{
+		return;
+	}
+	if (bCrashPage && !bConfirmQuit)
+	{
+		DrawCrash(C, M);
 		return;
 	}
 	const float S = FMath::Max(MinScale, C->ClipY / BaseHeightPx);
@@ -262,7 +409,8 @@ void FAzosMenu::Draw(UCanvas* C, const FAzosMenuModel& M)
 	float Y = Y0 + Pad;
 	Label(C, Font, bConfirmQuit ? TEXT("Quit the image generator?") : TEXT("AZOS image generator"), X0 + Pad, Y, TitlePx * S, ColText);
 	Y += TitlePx * S * 1.25f;
-	Label(C, Font, M.bHostLive ? TEXT("Simulation paused") : TEXT("No simulator connected"), X0 + Pad, Y, HintPx * S, ColDim);
+	Label(C, Font, bFromCrash ? TEXT("The flight has ended: Resume or Esc goes back to the crash screen")
+		: (M.bHostLive ? TEXT("Simulation paused") : TEXT("No simulator connected")), X0 + Pad, Y, HintPx * S, ColDim);
 	Y += HintPx * S + Pad * 1.6f - Pad * 0.6f;
 
 	Rows.Reset();
