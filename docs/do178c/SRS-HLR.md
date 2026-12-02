@@ -1694,6 +1694,8 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | Warning | see HLR-FCS-181 |
 | ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | Caution | see HLR-FCS-180 |
 | FMS DISAGREE | Caution | FLT_FMS_DISAGREE active (HLR-FCS-213) |
+| OBSTACLE | Caution | FLT_FMS_PROXIMITY active (HLR-FCS-148) |
+| FMS NO PATH | Caution | FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED active (HLR-FCS-147, HLR-FCS-149) |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
@@ -2657,6 +2659,23 @@ described in `docs/design/noise-models.md`.
 - **Allocation:** P0
 - **DAL:** A
 
+### HLR-FCS-140 Obstacle list with the route
+
+- **Requirement:** The FMS shall take the obstacle list uploaded with a route only when it carries
+  the route's upload number, passes its check (CRC, count, shape, finite position within range,
+  size, heading and height) and every other operating lane holds the same list (number and CRC).
+  A refused list shall be reported as a fault and shall not change the obstacles in use. After a
+  route is loaded the FMS shall be planning (not available for engagement) until the agreed list
+  of that route is in use and its path is ready; with no agreed list 3 s after the route was
+  loaded it shall report the list missing and have no path. Without an obstacle (an empty list)
+  the path shall be the route as uploaded. The lanes shall compare the CRC of the path they fly.
+- **Rationale:** The route and its list are one upload: a path planned with another route's
+  obstacles could cross the new ones. The list follows the route on CAN-B by up to 1.94 s
+  (docs/icd/avionics-buses.md section 3). Every lane plans from the same rounded inputs, so the
+  same path; a lane with another path is shown by the FMS disagreement monitor (HLR-FCS-213).
+- **Allocation:** P0
+- **DAL:** A
+
 ### HLR-FCS-141 Obstacle map
 
 - **Requirement:** The FMS shall represent each obstacle of the obstacle list (a box or a vertical
@@ -2729,6 +2748,62 @@ described in `docs/design/noise-models.md`.
 - **Rationale:** A helicopter lands in a clearing or a courtyard that no straight final reaches;
   the steep approach keeps the vertical clearance over every nearby obstacle until the aircraft
   is over a column known to be clear.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-146 Flying the planned path
+
+- **Requirement:** The FMS shall fly the planned path (the route's waypoints and the avoidance
+  points) as it flies a route, with these additions: no descent toward later points before the
+  end of a climb over obstacles; a steep approach's vertical descent no faster than 1.5 m/s. When
+  a new route is loaded in flight the path flown shall be kept until the new path is ready. A
+  change of the one-engine-inoperative state en route, or a new obstacle list for the loaded
+  route during a mission, shall start a new plan from the present position to the active
+  waypoint, the path flown being kept until it is ready. When the mission starts more than 10 m
+  from where its path was planned, or the FMS is engaged again after a hold of its own was ended,
+  the FMS shall plan again from the present position and hover until the path is ready. The FMS
+  telemetry shall give the path state (OFF, PLANNING, READY, FAILED, HOLD), the active path
+  point and the path itself, page by page.
+- **Rationale:** A descent started before the obstacle flown over is passed would cut its
+  clearance. At no airspeed the vortex-ring risk grows from a sink rate of about 4 m/s (a third
+  of the hover induced velocity).
+  With one engine out the climb rate falls to 1 m/s: a climb over an obstacle planned with both
+  engines may no longer be made. A first leg from far off the planned start may cut a margin.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-147 No path
+
+- **Requirement:** When there is no path for the loaded route (obstacle list missing, a waypoint
+  or the landing column inside a margin, no way round or over, or the planning limits), the FMS
+  shall not be available for engagement, shall report the reason as a fault and shall show the
+  caution FMS NO PATH; with the FMS engaged in flight it shall stop and hover where it is.
+- **Rationale:** The crew must know why the FMS cannot fly the mission; holding a hover keeps the
+  aircraft away from obstacles it would otherwise fly toward.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-148 Obstacle proximity monitor
+
+- **Requirement:** In flight the FMS shall show the caution OBSTACLE, report a fault and give a
+  shaker cue (rising from half at 15 m to full at the obstacle) while the aircraft is closer than
+  15 m horizontally to an obstacle and below its top plus 10 m. When this starts with the FMS
+  engaged in a mission, the FMS shall stop and hover where it is.
+- **Rationale:** 15 m is the 25 m margin less its 10 m path-tracking allowance: closer, the
+  tracking error has used up its share. Stopping keeps the aircraft from closing further; the
+  crew takes over.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-149 Go-around among obstacles
+
+- **Requirement:** When a go-around starts, the FMS shall check its climb-out (1200 m along the
+  final track), the way to the re-entry fix and the final from the fix against the obstacles;
+  when one is in the way it shall instead hover, climbing to the missed-approach altitude, and
+  report the go-around blocked (caution FMS NO PATH).
+- **Rationale:** The planned path ends at the landing point: the climb-out beyond it and the way
+  back are not part of the plan. A vertical climb over the final approach stays in airspace the
+  plan has cleared.
 - **Allocation:** P0
 - **DAL:** A
 

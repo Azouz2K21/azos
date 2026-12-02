@@ -56,6 +56,7 @@ azos_bool fcs_obst_clip(const fcs_obst_poly_t *p, fcs_pt_t a, fcs_pt_t b, azos_f
 azos_bool fcs_obst_seg_hits(const fcs_obst_poly_t *p, fcs_pt_t a, fcs_pt_t b, azos_u32 *ops);
 azos_bool fcs_obst_tri_hits(const fcs_obst_poly_t *p, fcs_pt_t a, fcs_pt_t b, fcs_pt_t c, azos_u32 *ops);
 azos_f32 fcs_obst_dist(const fcs_obst_poly_t *p, fcs_pt_t q);
+azos_f32 fcs_obst_depth(const fcs_obst_poly_t *p, fcs_pt_t q, azos_u32 *ops);
 azos_f32 fcs_pt_dist(fcs_pt_t a, fcs_pt_t b);
 
 #endif /* FCS_OBST_H */

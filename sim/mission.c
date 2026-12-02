@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "commands.h"
+#include "fms_path.h"
 #include "obst_icd.h"
 
 const char *const sim_fms_phase_names[FMS_PHASE_COUNT] = {
@@ -225,6 +226,8 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
     } else {
         PUT("null");
     }
+    PUT(",\"fms\":");
+    if (k < size) k += sim_fms_path_json(w, src, out + k, size - k); /* the planned path (fms_path.c) */
     PUT("}");
 #undef PUT
     if (k >= size) {

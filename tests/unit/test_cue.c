@@ -218,7 +218,7 @@ static void t_cue_direct_and_detent(void)
 }
 
 /* @verifies LLR-FCS-CUE-009 LLR-FCS-CUE-010 LLR-FCS-CUE-015 LLR-FCS-CUE-016 LLR-FCS-CUE-017 LLR-FCS-CUE-018
- *           LLR-FCS-CUE-019 HLR-FCS-194 HLR-FCS-196 HLR-FCS-197 */
+ *           LLR-FCS-CUE-019 LLR-FCS-CUE-030 HLR-FCS-194 HLR-FCS-196 HLR-FCS-197 HLR-FCS-148 */
 static void t_cue_shaker(void)
 {
     double lim = FCS_ENV_PHI_LIM_FWD;
@@ -273,6 +273,17 @@ static void t_cue_shaker(void)
     P0.nav.agl = (float)(CUE_VRS_MIN_AGL * 0.5);
     fcs_cue_compute(&P0);
     UT_NEAR(P0.cue.own.shaker, 0.0, 1e-6);
+
+    /* obstacle proximity: the FMS's shaker level, airborne only */
+    hover();
+    P0.fms.prox_lvl = 0.6f;
+    fcs_cue_compute(&P0);
+    UT_NEAR(P0.cue.own.shaker, 0.6, 1e-5);
+    UT_EQ(P0.cue.own.shaker_src, HAL_CUE_SRC_OBST);
+    P0.v.wow = true;
+    fcs_cue_compute(&P0);
+    UT_NEAR(P0.cue.own.shaker, 0.0, 1e-6);
+    P0.fms.prox_lvl = 0.0f;
 
     /* on the ground: nothing */
     hover();

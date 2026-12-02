@@ -487,7 +487,7 @@ Rejected frames:
 
 The CRC-32 check value is `0xCBF43926`.
 
-### Application messages, layout version 1 (HLR-FCS-210)
+### Application messages, layout version 2 (HLR-FCS-210)
 
 Serialised byte by byte by `fcs_ccdl_sens_encode` and `fcs_ccdl_cmd_encode`
 (`apps/fcs/src/fcs_ccdl.c`, serialiser `fcs_ser.c`): integers little-endian, floats as their
@@ -496,7 +496,7 @@ constants are in `apps/fcs/include/fcs_ccdl_params.h`.
 
 | Offset | Bytes | Header field (both messages) |
 |---|---|---|
-| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 1 |
+| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 2 |
 | 1 | 1 | Type: `'S'` (0x53) sensors, `'C'` (0x43) commands |
 | 2 | 1 | Sending lane (0 A, 1 B, 2 C) |
 | 3 | 1 | Sender's lane state |
@@ -526,7 +526,7 @@ constants are in `apps/fcs/include/fcs_ccdl_params.h`.
 | 236 | 8 | route upload number, route CRC (u32) |
 | 244 | 4 | CRC-32 |
 
-**Channel 1, command message** (`ccdl_cmd_msg_t`, 159 bytes, every minor frame):
+**Channel 1, command message** (`ccdl_cmd_msg_t`, 172 bytes, every minor frame):
 
 | Offset | Bytes | Fields |
 |---|---|---|
@@ -539,13 +539,16 @@ constants are in `apps/fcs/include/fcs_ccdl_params.h`.
 | 101 | 12 | cue values (3) |
 | 113 | 32 | actuator channel requests (32 × u8) |
 | 145 | 8 | FMS active route upload number and CRC (u32; 0 without a loaded route) |
-| 153 | 2 | FMS active waypoint, FMS mission phase (u8) |
-| 155 | 4 | CRC-32 |
+| 153 | 2 | FMS active path point, FMS mission phase (u8) |
+| 155 | 8 | FMS latest obstacle list: upload number and CRC (u32; 0 for none) |
+| 163 | 1 | its check (`obst_icd_result_t`, 0 valid) |
+| 164 | 4 | FMS path CRC (u32; 0 without a path; the route CRC when the route is flown as uploaded) |
+| 168 | 4 | CRC-32 |
 
 | Channel | Message | Information | Wire bytes, no escapes / every byte escaped | Interval | Age |
 |---|---|---|---|---|---|
 | 0 | sensors | 248 bytes | 257 / 512 | 6.25 ms (every minor frame) | ≤ 1.25 ms (two ticks) |
-| 1 | commands | 159 bytes | 168 / 334 | 6.25 ms | ≤ 1.25 ms |
+| 1 | commands | 172 bytes | 181 / 360 | 6.25 ms | ≤ 1.25 ms |
 
 ### Receive checks (HLR-FCS-211)
 
@@ -556,7 +559,7 @@ failure; a rejected message changes nothing in the receiver:
 |---|---|---|---|
 | Length equals the message length | `FCS_CCDL_E_LENGTH` | `FLT_CCDL_LENGTH` | 300 |
 | CRC-32 trailer matches | `FCS_CCDL_E_CRC` | `FLT_CCDL_CRC` | 301 |
-| Layout version is 1 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
+| Layout version is 2 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
 | Type matches the channel | `FCS_CCDL_E_TYPE` | `FLT_CCDL_TYPE` | 303 |
 | Sending-lane field is the link's lane | `FCS_CCDL_E_LANE` | `FLT_CCDL_LANE` | 304 |
 
@@ -567,11 +570,18 @@ partition in the FCS status; the fault detail is channel × 16 + sending lane.
 
 ### Flight-management equalisation (HLR-FCS-212, HLR-FCS-213)
 
-Each lane compares, at the start of its 40 Hz FMS step, its own active route, waypoint and phase
-with those in the latest command message of each other operating lane whose message is fresh.
+Each lane compares, at the start of its 40 Hz FMS step, its own active route, path (by its CRC),
+active path point and phase with those in the latest command message of each other operating
+lane whose message is fresh. Every lane plans its path round the obstacles from the same inputs
+rounded to 1 m and 1 m/s, so the lanes find the same path.
+
+- **Obstacle list.** A lane uses the obstacle list of its loaded route only when every other
+  fresh, operating lane reports the same upload number and CRC with a valid check; a
+  disagreement lasting 1 s (`FMS_AGREE_MS`) raises `FLT_FMS_OBST_MISMATCH` (312; detail: bit per
+  disagreeing lane). Design: [obstacle-avoidance.md](../design/obstacle-avoidance.md) section 8.
 
 - **Equalisation.** A lane with a route loaded that alone differs from two other lanes, which
-  agree among themselves on its route, takes their waypoint and phase after 250 ms
+  agree among themselves on its route and path, takes their path point and phase after 250 ms
   (`FMS_EQ_MS`). A route is never taken from another lane.
 - **Disagreement monitor.** A disagreement with any lane that lasts 1 s (`FMS_DISAGREE_MS`)
   raises `FLT_FMS_DISAGREE` (305; detail: bit per disagreeing lane), the caution FMS DISAGREE

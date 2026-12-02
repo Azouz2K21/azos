@@ -135,7 +135,7 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_BIT_PROG_ENGAGE", (double)(FCS_BIT_PROG_ENGAGE), 85.0, 0.0, 100.0, 0 },
     { "FCS_BIT_PROG_MEMORY", (double)(FCS_BIT_PROG_MEMORY), 95.0, 0.0, 100.0, 0 },
     { "FCS_BIT_PROG_DONE", (double)(FCS_BIT_PROG_DONE), 100.0, 100.0, 100.0, 0 },
-    { "FCS_CCDL_VERSION", (double)(FCS_CCDL_VERSION), 1.0, 0.0, 4294967295.0, 0 },
+    { "FCS_CCDL_VERSION", (double)(FCS_CCDL_VERSION), 2.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_TYPE_SENSORS", (double)(FCS_CCDL_TYPE_SENSORS), 83.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_TYPE_COMMANDS", (double)(FCS_CCDL_TYPE_COMMANDS), 67.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_HDR_BYTES", (double)(FCS_CCDL_HDR_BYTES), 8.0, 0.0, 4294967295.0, 0 },
@@ -145,8 +145,8 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_CCDL_OFF_LANE", (double)(FCS_CCDL_OFF_LANE), 2.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_SENS_PAYLOAD", (double)(FCS_CCDL_SENS_PAYLOAD), 236.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_SENS_BYTES", (double)(FCS_CCDL_SENS_BYTES), 248.0, 0.0, 4294967295.0, 0 },
-    { "FCS_CCDL_CMD_PAYLOAD", (double)(FCS_CCDL_CMD_PAYLOAD), 147.0, 0.0, 4294967295.0, 0 },
-    { "FCS_CCDL_CMD_BYTES", (double)(FCS_CCDL_CMD_BYTES), 159.0, 0.0, 4294967295.0, 0 },
+    { "FCS_CCDL_CMD_PAYLOAD", (double)(FCS_CCDL_CMD_PAYLOAD), 160.0, 0.0, 4294967295.0, 0 },
+    { "FCS_CCDL_CMD_BYTES", (double)(FCS_CCDL_CMD_BYTES), 172.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_INTEG_N", (double)(FCS_CCDL_INTEG_N), 4.0, 0.0, 4294967295.0, 0 },
     { "FCS_CCDL_SEL_N", (double)(FCS_CCDL_SEL_N), 5.0, 5.0, 5.0, 0 },
     { "FCS_CCDL_SEQ_HALF", (double)(FCS_CCDL_SEQ_HALF), 2147483648.0, 0.0, 4294967295.0, 0 },
@@ -765,6 +765,17 @@ static const prm_row_t k_param_rows[] = {
     { "PLN_OPS_MAX", (double)(PLN_OPS_MAX), 6000000.0, 1000.0, 4294967295.0, 0 },
     { "PLN_UNIT_OPS", (double)(PLN_UNIT_OPS), 516.0, 1.0, 1000000.0, 0 },
     { "PLN_INF", (double)(PLN_INF), 1.0000000150474662e+30, 1e+20, 3e+38, 1 },
+    { "PLN_START_Q", (double)(PLN_START_Q), 1.0, 0.01, 10.0, 1 },
+    { "PLN_WIND_Q", (double)(PLN_WIND_Q), 1.0, 0.1, 5.0, 1 },
+    { "PLN_OBST_WAIT_MS", (double)(PLN_OBST_WAIT_MS), 3000.0, 100.0, 60000.0, 0 },
+    { "PLN_JOIN_D", (double)(PLN_JOIN_D), 10.0, 1.0, 100.0, 1 },
+    { "PLN_PROX_D", (double)(PLN_PROX_D), 15.0, 5.1, 25.0, 1 },
+    { "PLN_PROX_V", (double)(PLN_PROX_V), 10.0, 0.0, 15.0, 1 },
+    { "PLN_PROX_CUE", (double)(PLN_PROX_CUE), 0.5, 0.1, 1.0, 1 },
+    { "PLN_STEEP_VS", (double)(PLN_STEEP_VS), 1.5, 0.5, 4.0, 1 },
+    { "PLN_GA_LEN", (double)(PLN_GA_LEN), 1200.0, 100.0, 5000.0, 1 },
+    { "PLN_TLM_PAGE", (double)(PLN_TLM_PAGE), 8.0, 1.0, 48.0, 0 },
+    { "PLN_TLM_HOLD_MS", (double)(PLN_TLM_HOLD_MS), 500.0, 25.0, 5000.0, 0 },
     { "UTL_TWO_PI", (double)(UTL_TWO_PI), 6.2831854820251465, 6.28, 6.29, 1 },
     { "UTL_FINITE_MAX", (double)(UTL_FINITE_MAX), 3.0000000054977558e+38, 1e+38, 3.4e+38, 1 },
     { "UTL_HALF", (double)(UTL_HALF), 0.5, 0.5, 0.5, 1 },
@@ -2442,7 +2453,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_TOK_HOT_N", (double)(IG_TOK_HOT_N), 1.0, -2147483648.0, 2147483647.0, 0 },
     { "IG_TOK_HOT_E", (double)(IG_TOK_HOT_E), 2.0, -2147483648.0, 2147483647.0, 0 },
     { "IG_NED_DOWN", (double)(IG_NED_DOWN), 2.0, 0.0, 4294967295.0, 0 },
-    { "SIM_MISSION_JSON_MAX", (double)(SIM_MISSION_JSON_MAX), 4096.0, 0.0, 4294967295.0, 0 },
+    { "SIM_MISSION_JSON_MAX", (double)(SIM_MISSION_JSON_MAX), 16384.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_CRC_FLIP", (double)(SIM_MISSION_CRC_FLIP), 1.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_WPT_TEXT", (double)(SIM_MISSION_WPT_TEXT), 128.0, -2147483648.0, 2147483647.0, 0 },
     { "SIM_MISSION_REASON_MAX", (double)(SIM_MISSION_REASON_MAX), 160.0, -2147483648.0, 2147483647.0, 0 },
@@ -3127,6 +3138,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3058u
+#define PRM_ROWS 3069u
 
 #endif /* PARAMS_TABLE_H */

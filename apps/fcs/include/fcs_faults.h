@@ -191,7 +191,25 @@ typedef enum {
     FLT_CCDL_TYPE = 303,          /**< CCDL message type not that of its channel. */
     FLT_CCDL_LANE = 304,          /**< CCDL message lane field not the sending lane. */
     /** Lanes' FMS state (active route, leg, phase) disagree. Detail: lane bits. */
-    FLT_FMS_DISAGREE = 305
+    FLT_FMS_DISAGREE = 305,
+    /* The obstacle list uploaded with the route, the path planned round the obstacles and the
+       obstacle proximity monitor (docs/design/obstacle-avoidance.md section 8). */
+    FLT_FMS_OBST_CRC = 310,       /**< Obstacle list refused by the FMS: CRC mismatch. */
+    /**
+     * Obstacle list refused by the FMS: count, shape, position, size, heading or height. Detail:
+     * obstacle.
+     */
+    FLT_FMS_OBST_VALUE = 311,
+    FLT_FMS_OBST_MISMATCH = 312,  /**< Lanes disagree on the obstacle list. Detail: lane bits. */
+    FLT_FMS_OBST_MISSING = 313,   /**< No agreed obstacle list for the loaded route. */
+    /**
+     * No path: a waypoint or the landing column is inside an obstacle's margin. Detail: waypoint.
+     */
+    FLT_FMS_PLAN_GOAL = 314,
+    FLT_FMS_NO_PATH = 315,        /**< No path round or over the obstacles. Detail: waypoint. */
+    /** Aircraft closer to an obstacle than the proximity limit. Detail: obstacle. */
+    FLT_FMS_PROXIMITY = 316,
+    FLT_FMS_GA_BLOCKED = 317      /**< Go-around blocked by an obstacle: hover. Detail: obstacle. */
 } fcs_fault_t;
 
 /**
@@ -377,7 +395,19 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_CCDL_TYPE, 303u, AZOS_SEV_CAUTION, "CCDL message type not that of its channel")          \
     X(FLT_CCDL_LANE, 304u, AZOS_SEV_CAUTION, "CCDL message lane field not the sending lane")       \
     X(FLT_FMS_DISAGREE, 305u, AZOS_SEV_CAUTION,                                                    \
-      "Lanes' FMS state (active route, leg, phase) disagree")
+      "Lanes' FMS state (active route, leg, phase) disagree")                                      \
+    X(FLT_FMS_OBST_CRC, 310u, AZOS_SEV_CAUTION, "Obstacle list refused by the FMS: CRC mismatch")  \
+    X(FLT_FMS_OBST_VALUE, 311u, AZOS_SEV_CAUTION,                                                  \
+      "Obstacle list refused by the FMS: count, shape, position, size, heading or height")         \
+    X(FLT_FMS_OBST_MISMATCH, 312u, AZOS_SEV_CAUTION, "Lanes disagree on the obstacle list")        \
+    X(FLT_FMS_OBST_MISSING, 313u, AZOS_SEV_CAUTION,                                                \
+      "No agreed obstacle list for the loaded route")                                              \
+    X(FLT_FMS_PLAN_GOAL, 314u, AZOS_SEV_CAUTION,                                                   \
+      "No path: a waypoint or the landing column is inside an obstacle's margin")                  \
+    X(FLT_FMS_NO_PATH, 315u, AZOS_SEV_CAUTION, "No path round or over the obstacles")              \
+    X(FLT_FMS_PROXIMITY, 316u, AZOS_SEV_CAUTION,                                                   \
+      "Aircraft closer to an obstacle than the proximity limit")                                   \
+    X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -514,6 +544,14 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_CCDL_VERSION, 302u, "CCDL MSG VERSION")                                                  \
     X(FLT_CCDL_TYPE, 303u, "CCDL MSG TYPE")                                                        \
     X(FLT_CCDL_LANE, 304u, "CCDL MSG LANE")                                                        \
-    X(FLT_FMS_DISAGREE, 305u, "FMS LANE DISAGREE")
+    X(FLT_FMS_DISAGREE, 305u, "FMS LANE DISAGREE")                                                 \
+    X(FLT_FMS_OBST_CRC, 310u, "FMS OBST CRC")                                                      \
+    X(FLT_FMS_OBST_VALUE, 311u, "FMS OBST VALUE")                                                  \
+    X(FLT_FMS_OBST_MISMATCH, 312u, "FMS OBST MISMATCH")                                            \
+    X(FLT_FMS_OBST_MISSING, 313u, "FMS OBST MISSING")                                              \
+    X(FLT_FMS_PLAN_GOAL, 314u, "FMS PLAN WPT BLOCKED")                                             \
+    X(FLT_FMS_NO_PATH, 315u, "FMS NO PATH")                                                        \
+    X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY")                                               \
+    X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")
 
 #endif /* FCS_FAULTS_H */

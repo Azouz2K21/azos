@@ -1,0 +1,578 @@
+/**
+ * @file fcs_fms_path.c
+ * @brief Flight management over obstacles: the obstacle list uploaded with the route (check and
+ *        cross-lane agreement), the obstacle map, the planner job and the path flown, the FMS's
+ *        own hover holds, the obstacle proximity monitor, the go-around check and the path in
+ *        the telemetry.
+ *
+ * The route and its obstacle list carry the same upload number. When the route is loaded the
+ * FMS waits for that list (PATH_PLANNING), agrees it with the other lanes, inflates it into the
+ * map and plans; the path replaces the route when the plan is done. Without obstacles the path
+ * is the route itself. Every lane plans from the same rounded start, wind and climb rate, so
+ * every lane finds the same path, which the lanes compare by its CRC (fcs_fms.c equalise).
+ *
+ * Requirements: HLR-FCS-140 to HLR-FCS-149 in docs/do178c/SRS-HLR.md; design:
+ * docs/design/obstacle-avoidance.md section 8.
+ */
+#include <math.h>
+#include <stddef.h>
+#include <string.h>
+
+#include "fcs_fms.h"
+#include "fcs_internal.h"
+#include "fcs_util.h"
+#include "obst_icd.h"
+
+AZOS_STATIC_ASSERT(((azos_u32)FCS_OBST_BOX == (azos_u32)HAL_OBST_BOX) &&
+                       ((azos_u32)FCS_OBST_CYLINDER == (azos_u32)HAL_OBST_CYLINDER),
+                   fms_obstacle_kinds_match);
+
+/**
+ * @brief Report or clear one FMS fault of the path planning.
+ *
+ * @llr LLR-FCS-FMP-001 path_fault shall set the bit of the given fault in the FMS fault word with
+ *      its detail when the fault is active, and clear the bit when it is not.
+ * @trace HLR-FCS-132, HLR-FCS-140
+ */
+static void path_fault(fcs_fms_t *f, fcs_fms_flt_t code, azos_u8 detail, azos_bool active)
+{
+    azos_u32 bit = (azos_u32)1u << (azos_u32)code;
+    if (active) {
+        f->flt.active = f->flt.active | bit;
+        f->flt.detail[code] = detail;
+    } else {
+        f->flt.active = f->flt.active & ~bit;
+    }
+}
+
+/**
+ * @brief Round a value to a step.
+ *
+ * @llr LLR-FCS-FMP-002 quant shall return the multiple of the step nearest to the value (a
+ *      value half way rounded away from zero).
+ * @trace HLR-FCS-140
+ */
+static azos_f32 quant(azos_f32 x, azos_f32 step)
+{
+    return roundf(x / step) * step;
+}
+
+/**
+ * @brief Check this lane's latest obstacle list.
+ *
+ * @llr LLR-FCS-FMP-003 An obstacle list read through the HAL with a non-zero upload number and a
+ *      number or CRC different from the last list seen shall be checked: its count, then its CRC
+ *      (obst_icd_crc of its fields), then its shapes, positions, sizes, headings and heights
+ *      (obst_icd_check); a valid list shall be kept as the candidate, and a refused list shall
+ *      leave the candidate and the map unchanged.
+ * @llr LLR-FCS-FMP-004 While the latest list is refused, a CRC failure shall report
+ *      FMS_FLT_OBST_CRC and any other failure FMS_FLT_OBST_VALUE with the obstacle at fault.
+ * @trace HLR-FCS-140, HLR-FCS-141
+ */
+static void obst_read(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    const hal_obstacles_t *o = in->obst;
+    if (in->obst_rd && (o != NULL) && (o->id != 0u) && ((o->id != f->ob_id) || (o->crc != f->ob_crc))) {
+        azos_u8 bad = 0u;
+        f->ob_id = o->id;
+        f->ob_crc = o->crc;
+        f->ob_stat = (azos_u8)obst_icd_check(o, &bad);
+        if ((f->ob_stat != (azos_u8)OBST_ICD_E_COUNT) && (obst_icd_crc(o) != o->crc)) {
+            f->ob_stat = (azos_u8)OBST_ICD_E_CRC;
+            bad = 0u;
+        }
+        f->ob_bad = bad;
+        if (f->ob_stat == (azos_u8)OBST_ICD_OK) {
+            f->ob_cand = *o;
+        }
+    }
+    path_fault(f, FMS_FLT_OBST_CRC, 0u, f->ob_stat == (azos_u8)OBST_ICD_E_CRC);
+    path_fault(f, FMS_FLT_OBST_VALUE, f->ob_bad,
+               (f->ob_stat != (azos_u8)OBST_ICD_OK) && (f->ob_stat != (azos_u8)OBST_ICD_E_CRC));
+}
+
+/**
+ * @brief Build the obstacle map from the candidate list.
+ *
+ * @llr LLR-FCS-FMP-005 map_build shall inflate every obstacle of the candidate list (at most
+ *      PLN_OBST_MAX) with fcs_obst_inflate from its shape, centre, half length, half width,
+ *      heading and top (its bottom is not used: nothing is flown under), and record the map's
+ *      upload number, CRC and the loaded route's origin elevation.
+ * @trace HLR-FCS-141
+ */
+static void map_build(fcs_fms_t *f)
+{
+    const hal_obstacles_t *o = &f->ob_cand;
+    azos_u8 n = (o->n > PLN_OBST_MAX) ? (azos_u8)PLN_OBST_MAX : o->n;
+    azos_u8 i;
+    (void)memset(&f->map, 0, sizeof(f->map));
+    for (i = 0u; i < n; i++) {
+        const hal_obst_t *b = &o->obst[i];
+        fcs_pt_t c;
+        c.n = b->n;
+        c.e = b->e;
+        fcs_obst_inflate(b->kind, c, b->half_len, b->half_wid, b->hdg_deg, b->top, &f->map.p[i]);
+    }
+    f->map.n = n;
+    f->map_ok = true;
+    f->map_id = o->id;
+    f->map_crc = o->crc;
+    f->map_elev = f->route.elev;
+}
+
+/**
+ * @brief Start a plan from the present position.
+ *
+ * @llr LLR-FCS-FMP-006 plan_begin shall start the planner job on the loaded route and the map
+ *      from the present position and altitude above the route origin rounded to PLN_START_Q,
+ *      the estimated wind rounded to PLN_WIND_Q, the given first route waypoint and the FMS climb
+ *      rate (FMS_CLIMB_OEI with one engine inoperative, else FMS_CLIMB_MAX), note the engine
+ *      state, and set the path state PLANNING.
+ * @trace HLR-FCS-140, HLR-FCS-146
+ */
+static void plan_begin(fcs_fms_t *f, const fcs_fms_in_t *in, azos_u8 first)
+{
+    fcs_plan_req_t rq;
+    (void)memset(&rq, 0, sizeof(rq));
+    rq.route = f->route;
+    rq.start.n = quant(in->pos_n, PLN_START_Q);
+    rq.start.e = quant(in->pos_e, PLN_START_Q);
+    rq.start_alt = quant(in->alt - f->route.elev, PLN_START_Q);
+    rq.first = first;
+    rq.wind.n = quant(in->wind_n, PLN_WIND_Q);
+    rq.wind.e = quant(in->wind_e, PLN_WIND_Q);
+    rq.climb = in->oei ? FMS_CLIMB_OEI : FMS_CLIMB_MAX;
+    f->plan_oei = in->oei;
+    fcs_plan_start(&f->plan, &rq, &f->map);
+    f->pstate = (azos_u8)PATH_PLANNING;
+}
+
+/**
+ * @brief Fly the loaded route as uploaded (no obstacle).
+ *
+ * @llr LLR-FCS-FMP-007 route_path shall load the loaded route as the path (fcs_fms_load), start
+ *      the leg at the present position and take the present position as the path's start.
+ * @trace HLR-FCS-140, HLR-FCS-146
+ */
+static void route_path(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    hal_route_t r = f->route;
+    fcs_fms_load(f, &r);
+    f->from_n = in->pos_n;
+    f->from_e = in->pos_e;
+    f->path_start.n = in->pos_n;
+    f->path_start.e = in->pos_e;
+}
+
+/**
+ * @brief Fly the path of a finished plan.
+ *
+ * @llr LLR-FCS-FMP-008 path_load shall make the points of the finished plan after its start the
+ *      path flown, with the plan's CRC and start, compute its geometry (fcs_fms_path_geometry),
+ *      start the leg at the present position, set the path state READY, end a hold kept while
+ *      planning and clear the go-around blocked fault.
+ * @trace HLR-FCS-146
+ */
+static void path_load(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    azos_u8 n = (f->plan.n > 1u) ? (azos_u8)(f->plan.n - 1u) : 0u;
+    azos_u8 k;
+    (void)memset(f->pt, 0, sizeof(f->pt));
+    for (k = 0u; (k < n) && (((azos_u32)k + 1u) < PLN_PATH_MAX); k++) {
+        f->pt[k] = f->plan.path[k + 1u];
+    }
+    f->np = k;
+    f->path_crc = f->plan.crc;
+    f->path_start.n = f->plan.path[0].n;
+    f->path_start.e = f->plan.path[0].e;
+    fcs_fms_path_geometry(f);
+    f->from_n = in->pos_n;
+    f->from_e = in->pos_e;
+    f->pstate = (azos_u8)PATH_READY;
+    if (f->ph_hold == (azos_u8)FMS_PH_PLAN) {
+        f->ph_hold = (azos_u8)FMS_PH_NONE;
+    }
+    path_fault(f, FMS_FLT_GA_BLOCKED, 0u, false);
+}
+
+/**
+ * @brief Hold a hover where the aircraft is.
+ *
+ * @llr LLR-FCS-FMP-009 enter_hold shall, when no hold is kept, record the present position and
+ *      altitude as where the hold starts, and keep the more severe of the present hold and the
+ *      given one (planning, then no path, then proximity).
+ * @trace HLR-FCS-146, HLR-FCS-147, HLR-FCS-148
+ */
+static void enter_hold(fcs_fms_t *f, const fcs_fms_in_t *in, azos_u8 why)
+{
+    if (f->ph_hold == (azos_u8)FMS_PH_NONE) {
+        f->hold_n = in->pos_n;
+        f->hold_e = in->pos_e;
+        f->hold_alt = in->alt;
+    }
+    if (why > f->ph_hold) {
+        f->ph_hold = why;
+    }
+}
+
+/**
+ * @brief Agree the obstacle list of the loaded route with the other lanes.
+ *
+ * @llr LLR-FCS-FMP-010 When this lane's latest list is valid and carries the loaded route's
+ *      upload number, and the map does not hold it, the list shall be put in the map
+ *      (map_build) once every other fresh, operating lane reports the same upload number and
+ *      CRC with a valid check. When the map replaces another list of the same route during a
+ *      mission with a path, a plan shall start from the present position to the waypoint the
+ *      active point leads to (plan_begin), the path flown being kept until it is done;
+ *      otherwise an empty map shall make the route the path (route_path) and any other start a
+ *      plan from waypoint 0.
+ * @llr LLR-FCS-FMP-011 Lanes disagreeing for FMS_AGREE_MS shall report FMS_FLT_OBST_MISMATCH
+ *      with the disagreeing lanes.
+ * @llr LLR-FCS-FMP-012 Without the agreed list of the loaded route for PLN_OBST_WAIT_MS since it
+ *      was loaded, the FMS shall report FMS_FLT_OBST_MISSING and a path state PLANNING shall
+ *      become FAILED.
+ * @trace HLR-FCS-140, HLR-FCS-141, HLR-FCS-147
+ */
+static void obst_agree(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    azos_u8 n = (in->n_eq < FMS_PEERS) ? in->n_eq : (azos_u8)FMS_PEERS;
+    azos_u8 mism = 0u;
+    azos_u8 j;
+    azos_bool have = f->map_ok && (f->map_id == f->route.id);
+    azos_bool own = (f->ob_id == f->route.id) && (f->ob_stat == (azos_u8)OBST_ICD_OK);
+    azos_bool missing;
+    azos_bool resume = false;
+    if (own && (!have || (f->map_crc != f->ob_crc))) {
+        for (j = 0u; j < n; j++) {
+            if ((in->eq_ob_id[j] != f->ob_id) || (in->eq_ob_crc[j] != f->ob_crc) ||
+                (in->eq_ob_stat[j] != (azos_u8)OBST_ICD_OK)) {
+                mism = (azos_u8)(mism | (azos_u8)(1u << ((in->eq_lane[j] < HAL_LANES) ? in->eq_lane[j] : 0u)));
+            }
+        }
+        if (mism == 0u) {
+            resume = have && f->started && (f->np > 0u);
+            map_build(f);
+            f->ob_pend = 0u;
+            have = true;
+            if (resume) {
+                plan_begin(f, in, f->pt[f->to].wpt);
+            } else if (f->map.n == 0u) {
+                route_path(f, in);
+            } else {
+                plan_begin(f, in, 0u);
+            }
+        } else if (f->ob_pend < AZOS_U16_MAX) {
+            f->ob_pend++;
+        } else {
+            /* saturated */
+        }
+    } else {
+        f->ob_pend = 0u;
+    }
+    path_fault(f, FMS_FLT_OBST_MISMATCH, mism, f->ob_pend >= FMS_STEPS(FMS_AGREE_MS));
+    if (have) {
+        f->ob_wait = 0u;
+    } else if (f->ob_wait < AZOS_U16_MAX) {
+        f->ob_wait++;
+    } else {
+        /* saturated */
+    }
+    missing = !have && (f->ob_wait >= FMS_STEPS(PLN_OBST_WAIT_MS));
+    if (missing && (f->pstate == (azos_u8)PATH_PLANNING)) {
+        f->pstate = (azos_u8)PATH_FAILED;
+    }
+    path_fault(f, FMS_FLT_OBST_MISSING, 0u, missing);
+}
+
+/**
+ * @brief Run the planner job.
+ *
+ * @llr LLR-FCS-FMP-013 While the planner job is busy, each step shall give it PLN_OPS_STEP
+ *      operations; a finished plan shall become the path (path_load); a failed plan shall set
+ *      the path state FAILED and turn a hold kept while planning into a no-path hold.
+ * @llr LLR-FCS-FMP-014 While the path state is FAILED because of a failed plan, the FMS shall
+ *      report FMS_FLT_PLAN_GOAL for a waypoint or landing column inside a margin and
+ *      FMS_FLT_NO_PATH otherwise, with the route waypoint at fault.
+ * @trace HLR-FCS-144, HLR-FCS-146, HLR-FCS-147
+ */
+static void plan_run(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    azos_bool failed;
+    if (f->plan.state == (azos_u8)PLN_BUSY) {
+        fcs_plan_step(&f->plan, PLN_OPS_STEP);
+        if (f->plan.state == (azos_u8)PLN_DONE) {
+            path_load(f, in);
+        } else if (f->plan.state == (azos_u8)PLN_FAILED) {
+            f->pstate = (azos_u8)PATH_FAILED;
+            if (f->ph_hold == (azos_u8)FMS_PH_PLAN) {
+                f->ph_hold = (azos_u8)FMS_PH_NOPATH;
+            }
+        } else {
+            /* planning */
+        }
+    }
+    failed = (f->pstate == (azos_u8)PATH_FAILED) && (f->plan.state == (azos_u8)PLN_FAILED);
+    path_fault(f, FMS_FLT_PLAN_GOAL, f->plan.bad, failed && (f->plan.err == (azos_u8)PLN_E_GOAL));
+    path_fault(f, FMS_FLT_NO_PATH, f->plan.bad, failed && (f->plan.err != (azos_u8)PLN_E_GOAL));
+}
+
+/**
+ * @brief A route has been loaded while the HAL reads obstacle lists.
+ *
+ * @llr LLR-FCS-FMP-015 fcs_fms_path_route shall load the candidate route (at most HAL_ROUTE_MAX
+ *      waypoints) without changing the path flown, clear the go-around count and the elevation
+ *      monitor, stop the planner job, set the path state PLANNING and restart the wait for the
+ *      obstacle list; before the mission it shall also drop the path (the FMS is then not
+ *      available) and set the phase PREFLIGHT.
+ * @trace HLR-FCS-121, HLR-FCS-140
+ */
+void fcs_fms_path_route(fcs_fms_t *f)
+{
+    f->route = f->cand;
+    if (f->route.n > HAL_ROUTE_MAX) {
+        f->route.n = (azos_u8)HAL_ROUTE_MAX;
+    }
+    f->loaded = f->route.n > 0u;
+    f->ga = 0u;
+    f->elev_bad = false;
+    f->elev_timer = 0u;
+    path_fault(f, FMS_FLT_ELEV, 0u, false);
+    fcs_plan_reset(&f->plan);
+    f->pstate = (azos_u8)PATH_PLANNING;
+    f->ob_wait = 0u;
+    f->ob_pend = 0u;
+    if (!f->started) {
+        f->np = 0u;
+        f->phase = (azos_u8)FMS_PREFLIGHT;
+    }
+}
+
+/**
+ * @brief Path planning of one FMS step.
+ *
+ * @llr LLR-FCS-FMP-016 Each step shall check the obstacle list read (obst_read) and, with the FMS
+ *      not engaged, end any hold, asking for a new plan from the present position at the next
+ *      engagement.
+ * @llr LLR-FCS-FMP-017 With a route loaded, obstacle lists read by the HAL and a finite position,
+ *      altitude and wind, each step shall agree the list (obst_agree) and run the planner job
+ *      (plan_run).
+ * @llr LLR-FCS-FMP-018 With obstacles in the map of the loaded route and the path READY, a change
+ *      of the one-engine-inoperative state since the plan started, in CLIMB, CRUISE or DESCENT,
+ *      shall start a plan from the present position to the waypoint the active point leads to;
+ *      the path flown shall be kept until it is done.
+ * @llr LLR-FCS-FMP-019 With the path FAILED in a mission, the FMS engaged, airborne and out of
+ *      TAKEOFF, the FMS shall hold a hover (enter_hold, no path).
+ * @trace HLR-FCS-140, HLR-FCS-146, HLR-FCS-147
+ */
+void fcs_fms_path_step(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    azos_bool finite = fcs_finite(in->pos_n) && fcs_finite(in->pos_e) && fcs_finite(in->alt) &&
+                       fcs_finite(in->wind_n) && fcs_finite(in->wind_e);
+    azos_bool en_route = (f->phase == (azos_u8)FMS_CLIMB) || (f->phase == (azos_u8)FMS_CRUISE) ||
+                         (f->phase == (azos_u8)FMS_DESCENT);
+    obst_read(f, in);
+    if (!in->engaged && (f->ph_hold != (azos_u8)FMS_PH_NONE)) {
+        f->ph_hold = (azos_u8)FMS_PH_NONE;
+        f->replan = true;
+    }
+    if (f->loaded && in->obst_sup && finite) {
+        obst_agree(f, in);
+        plan_run(f, in);
+        if (f->map_ok && (f->map_id == f->route.id) && (f->map.n > 0u) && f->started && (f->np > 0u) &&
+            (f->pstate == (azos_u8)PATH_READY) && (in->oei != f->plan_oei) && en_route) {
+            plan_begin(f, in, f->pt[f->to].wpt);
+            plan_run(f, in);
+        }
+        if ((f->pstate == (azos_u8)PATH_FAILED) && f->started && in->engaged && !in->on_ground &&
+            (f->phase != (azos_u8)FMS_TAKEOFF)) {
+            enter_hold(f, in, (azos_u8)FMS_PH_NOPATH);
+        }
+    }
+}
+
+/**
+ * @brief An engagement of the FMS.
+ *
+ * @llr LLR-FCS-FMP-020 With obstacles in the map of the loaded route, the first engagement of a
+ *      mission farther than PLN_JOIN_D from the path's start, or a later engagement after a hold
+ *      was ended, shall start a plan from the present position to the waypoint the active point
+ *      leads to and hold a hover until it is done (enter_hold, planning). The request for a new
+ *      plan shall then be cleared.
+ * @trace HLR-FCS-146
+ */
+void fcs_fms_path_engage(fcs_fms_t *f, const fcs_fms_in_t *in, azos_bool first)
+{
+    azos_bool obst = in->obst_sup && f->map_ok && (f->map_id == f->route.id) && (f->map.n > 0u) && (f->np > 0u);
+    fcs_pt_t q;
+    q.n = in->pos_n;
+    q.e = in->pos_e;
+    if (obst && ((first && (fcs_pt_dist(q, f->path_start) > PLN_JOIN_D)) || (!first && f->replan))) {
+        plan_begin(f, in, f->pt[f->to].wpt);
+        enter_hold(f, in, (azos_u8)FMS_PH_PLAN);
+    }
+    f->replan = false;
+}
+
+/**
+ * @brief The FMS's own hover hold.
+ *
+ * @llr LLR-FCS-FMP-021 With a hold kept, airborne and out of TAKEOFF, fcs_fms_path_hold shall
+ *      engage HOVER (the guidance decelerates and holds the position where the aircraft stops),
+ *      give no lateral command, command the vertical speed FMS_K_H times the error to the hold
+ *      altitude (from -FMS_DESC_MAX to FMS_CLIMB_HOVER, none under AUTO LAND), a speed target of
+ *      0, and return true; otherwise it shall return false.
+ * @trace HLR-FCS-147, HLR-FCS-148
+ */
+azos_bool fcs_fms_path_hold(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out)
+{
+    azos_bool h = (f->ph_hold != (azos_u8)FMS_PH_NONE) && !in->on_ground && (f->phase != (azos_u8)FMS_TAKEOFF);
+    if (h) {
+        out->ap_set = (azos_u16)(out->ap_set | AP_HOVER);
+        f->cmd.lat = false;
+        f->cmd.hdot_cmd = fcs_clamp(FMS_K_H * (f->hold_alt - in->alt), -FMS_DESC_MAX, FMS_CLIMB_HOVER);
+        f->cmd.alt_tgt = f->hold_alt;
+        f->cmd.vert = !in->auto_land;
+        f->tlm.spd_tgt = 0.0f;
+    }
+    return h;
+}
+
+/**
+ * @brief Obstacle proximity monitor.
+ *
+ * @llr LLR-FCS-FMP-022 Airborne with valid navigation and an obstacle map, the FMS shall find the
+ *      obstacle the aircraft is deepest into among those whose top plus PLN_PROX_V is above it,
+ *      counting only depths beyond PLN_MARGIN - PLN_PROX_D inside the inflated octagon
+ *      (fcs_obst_depth): closer than PLN_PROX_D to the obstacle.
+ * @llr LLR-FCS-FMP-023 It shall report FMS_FLT_PROXIMITY with that obstacle and give a shaker
+ *      level from PLN_PROX_CUE at PLN_PROX_D rising to 1 at the obstacle (0 when none).
+ * @llr LLR-FCS-FMP-024 When the proximity starts with the FMS engaged in a mission, the FMS shall
+ *      hold a hover (enter_hold, proximity).
+ * @trace HLR-FCS-148
+ */
+void fcs_fms_prox(fcs_fms_t *f, const fcs_fms_in_t *in, azos_bool engaged)
+{
+    azos_u8 was = f->prox;
+    azos_u8 idx = 0u;
+    azos_f32 best = 0.0f;
+    azos_u32 ops = 0u;
+    azos_u8 i;
+    if (in->obst_sup && f->map_ok && !in->on_ground && in->nav_ok) {
+        fcs_pt_t q;
+        azos_f32 z = in->alt - f->map_elev;
+        q.n = in->pos_n;
+        q.e = in->pos_e;
+        for (i = 0u; (i < f->map.n) && (i < PLN_OBST_MAX); i++) {
+            const fcs_obst_poly_t *p = &f->map.p[i];
+            if (z < ((p->top - PLN_V_CLR) + PLN_PROX_V)) {
+                azos_f32 x = fcs_obst_depth(p, q, &ops) - (PLN_MARGIN - PLN_PROX_D);
+                if (x > best) {
+                    best = x;
+                    idx = (azos_u8)(i + 1u);
+                }
+            }
+        }
+    }
+    f->prox = idx;
+    f->prox_lvl = (idx != 0u) ? fcs_clamp(PLN_PROX_CUE + (((1.0f - PLN_PROX_CUE) * best) / PLN_PROX_D), 0.0f, 1.0f)
+                              : 0.0f;
+    path_fault(f, FMS_FLT_PROXIMITY, (idx != 0u) ? (azos_u8)(idx - 1u) : 0u, idx != 0u);
+    if ((idx != 0u) && (was == 0u) && engaged && f->started) {
+        enter_hold(f, in, (azos_u8)FMS_PH_PROX);
+    }
+}
+
+/**
+ * @brief Whether a go-around is clear of the obstacles.
+ *
+ * @llr LLR-FCS-FMP-025 With an obstacle map and a path, fcs_fms_ga_clear shall return false, and
+ *      report FMS_FLT_GA_BLOCKED with the obstacle, when an obstacle whose raised top is above
+ *      the aircraft crosses the climb-out (PLN_GA_LEN from the present position along the final
+ *      track) or the leg from its end to the re-entry fix (FMS_FIX_DIST before the landing point
+ *      on the final track), or an obstacle above the approach path (landing point altitude plus
+ *      fcs_fms_app_height of its distance) crosses the final from the fix; otherwise it shall
+ *      return true and clear the fault.
+ * @trace HLR-FCS-149
+ */
+azos_bool fcs_fms_ga_clear(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 un, azos_f32 ue)
+{
+    azos_bool clear = true;
+    azos_u8 hit = 0u;
+    azos_u32 ops = 0u;
+    azos_u8 i;
+    if (in->obst_sup && f->map_ok && (f->np > 0u)) {
+        const fcs_plan_pt_t *land = &f->pt[f->np - 1u];
+        azos_f32 z = in->alt - f->map_elev;
+        fcs_pt_t a;
+        fcs_pt_t b;
+        fcs_pt_t fx;
+        fcs_pt_t l;
+        a.n = in->pos_n;
+        a.e = in->pos_e;
+        b.n = a.n + (un * PLN_GA_LEN);
+        b.e = a.e + (ue * PLN_GA_LEN);
+        l.n = land->n;
+        l.e = land->e;
+        fx.n = l.n - (un * FMS_FIX_DIST);
+        fx.e = l.e - (ue * FMS_FIX_DIST);
+        for (i = 0u; (i < f->map.n) && (i < PLN_OBST_MAX) && clear; i++) {
+            const fcs_obst_poly_t *p = &f->map.p[i];
+            azos_bool up = p->top > z;
+            azos_bool fin = p->top > (land->alt + fcs_fms_app_height(fcs_obst_dist(p, l)));
+            azos_bool out = up && (fcs_obst_seg_hits(p, a, b, &ops) || fcs_obst_seg_hits(p, b, fx, &ops));
+            azos_bool back = fin && fcs_obst_seg_hits(p, fx, l, &ops);
+            if (out || back) {
+                clear = false;
+                hit = i;
+            }
+        }
+    }
+    path_fault(f, FMS_FLT_GA_BLOCKED, hit, !clear);
+    return clear;
+}
+
+/**
+ * @brief The path in the telemetry.
+ *
+ * @llr LLR-FCS-FMP-026 The FMS telemetry shall give the path state (HOLD while a no-path or
+ *      proximity hold is kept), the path's point count, active point and CRC (0 without a path),
+ *      the last plan's failure, the obstacles in the map and the obstacle too close, and one page
+ *      of PLN_TLM_PAGE path points (zero beyond the path); each page shall be shown for
+ *      PLN_TLM_HOLD_MS, the pages following each other through the path and starting again.
+ * @trace HLR-FCS-131, HLR-FCS-146
+ */
+void fcs_fms_path_tlm(fcs_fms_t *f)
+{
+    fcs_fms_tlm_t *t = &f->tlm;
+    azos_u32 pages = ((azos_u32)f->np + PLN_TLM_PAGE - 1u) / PLN_TLM_PAGE;
+    azos_bool hold = (f->ph_hold == (azos_u8)FMS_PH_NOPATH) || (f->ph_hold == (azos_u8)FMS_PH_PROX);
+    azos_u32 i;
+    pages = (pages > 0u) ? pages : 1u;
+    if (f->page_timer < AZOS_U16_MAX) {
+        f->page_timer++;
+    }
+    if (f->page_timer >= FMS_STEPS(PLN_TLM_HOLD_MS)) {
+        f->page_timer = 0u;
+        f->page = (azos_u8)(f->page + 1u);
+    }
+    if ((azos_u32)f->page >= pages) {
+        f->page = 0u;
+    }
+    t->path_state = hold ? (azos_u8)PATH_HOLD : f->pstate;
+    t->path_n = f->np;
+    t->path_leg = f->to;
+    t->page = f->page;
+    t->path_crc = (f->np > 0u) ? f->path_crc : 0u;
+    t->plan_err = f->plan.err;
+    t->obst_n = f->map_ok ? f->map.n : 0u;
+    t->prox = f->prox;
+    t->pad2 = 0u;
+    for (i = 0u; i < PLN_TLM_PAGE; i++) {
+        azos_u32 k = ((azos_u32)f->page * PLN_TLM_PAGE) + i;
+        if (k < (azos_u32)f->np) {
+            t->pg[i] = f->pt[k];
+        } else {
+            (void)memset(&t->pg[i], 0, sizeof(t->pg[i]));
+        }
+    }
+}

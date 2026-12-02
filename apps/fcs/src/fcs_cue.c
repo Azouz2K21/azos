@@ -270,7 +270,9 @@ static void shake_add(hal_inceptor_cue_t *c, azos_f32 level, azos_u8 bit)
  *      CUE_VRS_SPD_CLEAR down to CUE_VRS_SPD_FULL.
  * @llr LLR-FCS-CUE-019 Airborne without valid attitude or air data, the navigation-data cue fault
  *      (CUE_FLT_NAV) shall be set.
- * @trace HLR-FCS-194, HLR-FCS-196, HLR-FCS-197
+ * @llr LLR-FCS-CUE-030 Airborne, the obstacle proximity condition shall be the FMS's proximity
+ *      shaker level (LLR-FCS-FMP-023), with the source HAL_CUE_SRC_OBST.
+ * @trace HLR-FCS-194, HLR-FCS-196, HLR-FCS-197, HLR-FCS-148
  */
 static void shaker(fcs_p0_t *p0, hal_inceptor_cue_t *c)
 {
@@ -304,6 +306,7 @@ static void shaker(fcs_p0_t *p0, hal_inceptor_cue_t *c)
                              ramp(n->gs, CUE_VRS_SPD_CLEAR, CUE_VRS_SPD_FULL),
                       (azos_u8)HAL_CUE_SRC_VRS);
         }
+        shake_add(c, p0->fms.prox_lvl, (azos_u8)HAL_CUE_SRC_OBST);
     }
 }
 
