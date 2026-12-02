@@ -4,7 +4,8 @@
 //   pfd  primary flight display (pfd.js)
 //   nd   navigation display: heading-up compass rose, track, waypoint bearing, speeds, wind
 //   eng  engine and rotor page (engines.js)
-//   cas  crew alerting: master warning / caution and the warning, caution and advisory messages
+//   cas  crew alerting: master warning / caution, the warning, caution and advisory messages, and
+//        under them why the newest alert is on and what to do (the simulator's advice, advice.js)
 //
 // FixedDisplay draws one of them on its own canvas of a fixed pixel size (DISPLAYS.PX), whatever
 // the page layout, so a texture or a full-window page shows exactly the same picture.
@@ -13,6 +14,26 @@ import { PFD } from './pfd.js';
 import { EngineDisplay, casItems } from './engines.js';
 import { CanvasBox, isNum, D2R, KT_PER_MPS, wrap360, MONO, COL } from './util.js';
 import { DISPLAYS } from './visual_config.js';
+import { pickAdvice } from './advice.js';
+
+const SANS = '"Segoe UI", Roboto, Arial, sans-serif';
+
+/** Break a text into lines no wider than maxW with the context's font. */
+function wrapText(ctx, text, maxW) {
+  const lines = [];
+  let cur = '';
+  for (const w of String(text).split(/\s+/)) {
+    const t = cur ? `${cur} ${w}` : w;
+    if (cur && ctx.measureText(t).width > maxW) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = t;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
 
 export const DISPLAY_KINDS = Object.keys(DISPLAYS.PX);
 
@@ -244,12 +265,17 @@ export class CasDisplay {
     ctx.moveTo(M, M + L + 2);
     ctx.lineTo(W - M, M + L + 2);
     ctx.stroke();
+    // why the newest alert is on and what to do, under the list
+    const colOf = { WARNING: COL.red, CAUTION: COL.amber, ADVISORY: COL.cyan };
+    const adv = st ? pickAdvice(st, '') : null;
+    const advH = adv ? Math.round(H * D.ADVICE_FRAC) : 0;
+    if (adv) this._advice(ctx, adv, M, H - advH, W - 2 * M, advH, colOf[adv.level] || COL.white);
     // messages
     ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
     ctx.font = `bold ${F}px ${MONO}`;
     const top = M + L + L * 0.7;
-    const rows = Math.max(1, Math.floor((H - top - M / 2) / L));
-    const colOf = { WARNING: COL.red, CAUTION: COL.amber, ADVISORY: COL.cyan };
+    const rows = Math.max(1, adv ? Math.floor((H - advH - top + L / 2) / L) : Math.floor((H - top - M / 2) / L));
     if (!st || !items.length) {
       ctx.fillStyle = COL.dim;
       ctx.fillText(st ? 'NO ALERTS' : 'NO STATUS', M, top);
@@ -273,13 +299,76 @@ export class CasDisplay {
       ctx.fillText(`+${items.length - shown.length} MORE`, M, top + shown.length * L);
     }
   }
+
+  /** The advice of one alert in the box x, y, w, hgt: its message, why (a few lines) and the steps. */
+  _advice(ctx, adv, x, y, w, hgt, col) {
+    const D = DISPLAYS.CAS;
+    const H = this.box.h;
+    const F = Math.round(H * D.ADVICE_FONT_FRAC);
+    const L = H * D.ADVICE_LINE_FRAC;
+    const label = F * 2.9; // width of the WHY / DO column
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y + 1);
+    ctx.lineTo(x + w, y + 1);
+    ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    let ly = y + 4 + L * 0.6;
+    ctx.fillStyle = col;
+    ctx.font = `bold ${Math.round(F * 1.12)}px ${MONO}`;
+    ctx.fillText(adv.text, x, ly);
+    ctx.textAlign = 'right';
+    ctx.font = `${Math.round(F * 0.82)}px ${MONO}`;
+    ctx.fillStyle = COL.dim;
+    ctx.fillText(adv.unack ? 'NEW: WHY AND WHAT TO DO' : 'WHY AND WHAT TO DO', x + w, ly);
+    ctx.textAlign = 'left';
+    ly += L * 1.08;
+    const bottom = y + hgt - 3;
+    const left = () => Math.floor((bottom - ly + L / 2) / L); // lines that still fit
+    const put = (tag, lines, most) => {
+      let n = Math.min(lines.length, most, left());
+      const cut = n < lines.length;
+      for (let i = 0; i < n; i++) {
+        if (i === 0 && tag) {
+          ctx.font = `bold ${F}px ${SANS}`;
+          ctx.fillStyle = COL.dim;
+          ctx.fillText(tag, x, ly);
+        }
+        ctx.font = `${F}px ${SANS}`;
+        ctx.fillStyle = COL.white;
+        let t = lines[i];
+        if (cut && i === n - 1) {
+          while (t.length > 3 && ctx.measureText(`${t} ...`).width > w - label) t = t.slice(0, -1);
+          t = `${t} ...`;
+        }
+        ctx.fillText(t, x + label, ly);
+        ly += L;
+      }
+      return n;
+    };
+    ctx.font = `${F}px ${SANS}`;
+    put('WHY', wrapText(ctx, adv.why || '', w - label), D.ADVICE_WHY_LINES);
+    const steps = Array.isArray(adv.do) ? adv.do : [];
+    steps.forEach((s, i) => {
+      ctx.font = `${F}px ${SANS}`;
+      const lines = wrapText(ctx, `${i + 1}. ${s}`, w - label);
+      put(i === 0 ? 'DO' : '', lines, lines.length);
+    });
+  }
 }
 
 /** A display of one kind on a canvas (the main page's own canvases use their classes directly). */
 export function createDisplay(kind, canvas, store) {
   switch (kind) {
-    case 'pfd':
-      return new PFD(canvas, store);
+    case 'pfd': {
+      // a cockpit display carries its own flight-mode annunciator (the ground station's pages show
+      // theirs in a row above the PFD)
+      const pfd = new PFD(canvas, store);
+      pfd.showModes = true;
+      return pfd;
+    }
     case 'nd':
       return new NavDisplay(canvas, store);
     case 'eng':

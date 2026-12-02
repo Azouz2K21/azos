@@ -927,8 +927,9 @@ export class Panels {
   // ------------------------------------------------------------------ events
 
   _events(p) {
-    const levels = ['INFO', 'WARN', 'ALERT', 'TX', 'SYS'];
-    const show = storageGet('azos.gs.evfilter', { INFO: true, WARN: true, ALERT: true, TX: false, SYS: true });
+    // NOTE: the pilot guidance's state notes (what a press did, or why it was refused)
+    const levels = ['INFO', 'WARN', 'ALERT', 'NOTE', 'TX', 'SYS'];
+    const show = storageGet('azos.gs.evfilter', { INFO: true, WARN: true, ALERT: true, NOTE: true, TX: false, SYS: true });
     this.evList = h('div', { class: 'ev-list' });
     const tools = h('div', { class: 'ev-tools' });
     for (const l of levels) {
@@ -940,7 +941,7 @@ export class Panels {
         this.evList.classList.toggle('hide-' + l, !cb.checked);
         storageSet('azos.gs.evfilter', show);
       });
-      tools.append(h('label', null, cb, ' ', l === 'TX' ? 'SENT COMMANDS' : l === 'SYS' ? 'LINK' : l));
+      tools.append(h('label', null, cb, ' ', l === 'TX' ? 'SENT COMMANDS' : l === 'SYS' ? 'LINK' : l === 'NOTE' ? 'PILOT NOTES' : l));
     }
     this.evCount = h('span', { class: 'hint' });
     tools.append(btn('CLEAR', () => {
@@ -987,6 +988,7 @@ export class Panels {
       ['C', 'Collective to 0.5 (hold detent)'],
       ['Space', 'Autopilot off (btn ap_off)'],
       ['M', 'Press MASTER WARNING and MASTER CAUTION: acknowledge the alerts (btn mw_ack, mc_ack)'],
+      ['F1 or ?', 'Controls and help card, on and off in every window (ui help toggle)'],
       ['V', 'Cycle camera: chase, cockpit, orbit, tower'],
       ['P', 'Cockpit view: glance at the panel (all five displays) and back. Tap to toggle, or hold and release'],
       ['Mouse', 'Drag in the 3D view to orbit (in the cockpit: look around, double-click = ahead), wheel to zoom'],
@@ -1003,6 +1005,7 @@ export class Panels {
       ['△  (Y)', 'Collective to 0.5 (hold height)'],
       ['R1  (RB)', 'Cycle camera'],
       ['D-pad ←', 'Cockpit view: glance at the panel and back'],
+      ['D-pad →', 'Next autopilot mode (ap next): ALT, HDG, SPD hold what the aircraft has now, then HOVER, AUTO LAND, off; on the ground AUTO T/O'],
       ['D-pad ↑', 'Engine switches one step up: OFF → IDLE → FLY'],
       ['D-pad ↓ held 1 s', 'On the ground: engine switches one step down: FLY → IDLE → OFF (in flight use the ENGINES tab)'],
       ['OPTIONS  (Menu)', 'Pause / resume the simulation'],

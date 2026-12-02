@@ -3,6 +3,7 @@
 // altitude (m) with radar height and VSI (m/s) on the right, heading tape along the bottom.
 
 import { CanvasBox, clamp, isNum, D2R, KT_PER_MPS, wrap360, wrap180, fmt, MONO, COL, h, setText, setClass } from './util.js';
+import { DISPLAYS } from './visual_config.js';
 
 const SKY_TOP = '#0b3f8c';
 const SKY_HOR = '#3c7fcf';
@@ -26,6 +27,7 @@ export class PFD {
     this.s = store;
     this.dirty = true;
     this.lastDraw = 0;
+    this.showModes = false; // draw the flight-mode annunciator on the display (cockpit displays)
     const mark = () => {
       this.dirty = true;
     };
@@ -133,6 +135,7 @@ export class PFD {
 
     this._vsi(ctx, vx, tapeY, vsiW, tapeH, hdot);
     this._heading(ctx, W, H, hdgH, psi, sel.hdg);
+    if (this.showModes) this._modes(ctx, sx + spdW + 6, ax - 6, H, st);
 
     if (S.stale) {
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -142,6 +145,55 @@ export class PFD {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(S.signals.length ? 'NO DATA' : 'NO SCHEMA', cx, cy);
+    }
+  }
+
+  /**
+   * Flight-mode annunciator between the tape labels: the engaged autopilot modes in green, armed
+   * modes in a white box, AP OFF in white when none is engaged, and the control law when it is not
+   * NORMAL (DEGRADED amber, DIRECT red).
+   */
+  _modes(ctx, x0, x1, H, st) {
+    const F = DISPLAYS.FMA;
+    const hgt = Math.round(clamp(H * F.H_FRAC, F.MIN_PX, F.MAX_PX));
+    const y = 2;
+    const m = (st && st.modes) || {};
+    const ap = Array.isArray(m.ap) ? m.ap.map(String) : [];
+    const armed = Array.isArray(m.armed) ? m.armed.map(String) : [];
+    const hover = typeof m.hover === 'string' ? m.hover : '';
+    const law = (st && st.law) || '';
+    const parts = [['AP', COL.dim, false]];
+    for (const a of ap) parts.push([a === 'HOVER' && hover ? `HOVER ${hover}` : a, COL.green, false]);
+    for (const a of armed) parts.push([a, COL.white, true]);
+    if (!st) parts.push(['---', COL.dim, false]);
+    else if (!ap.length && !armed.length) parts.push(['OFF', COL.white, false]);
+    if (law === 'DEGRADED' || law === 'DIRECT') parts.push([`LAW ${law}`, law === 'DIRECT' ? COL.red : COL.amber, true]);
+    let px = Math.round(hgt * 0.62);
+    const gap = () => px * 0.7;
+    const width = () => {
+      ctx.font = `bold ${px}px ${MONO}`;
+      return parts.reduce((s, p) => s + ctx.measureText(p[0]).width + (p[2] ? 8 : 0), 0) + gap() * (parts.length - 1);
+    };
+    while (px > 8 && width() > x1 - x0 - 10) px -= 1;
+    const w = width();
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.fillRect(x0, y, x1 - x0, hgt);
+    ctx.strokeStyle = '#33444f';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, hgt - 1);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    let x = (x0 + x1) / 2 - w / 2;
+    for (const [text, col, box] of parts) {
+      const tw = ctx.measureText(text).width;
+      if (box) {
+        ctx.strokeStyle = col;
+        ctx.strokeRect(Math.round(x) + 0.5, y + 2.5, tw + 7, hgt - 5);
+        x += 4;
+      }
+      ctx.fillStyle = col;
+      ctx.fillText(text, x, y + hgt / 2 + 1);
+      x += tw + (box ? 4 : 0) + gap();
     }
   }
 
