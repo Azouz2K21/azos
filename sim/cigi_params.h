@@ -924,6 +924,22 @@
 #define CIGI_ENTITY_ACTIVE 1u
 
 /**
+ * Entity State value Destroyed: the IG removes the entity.
+ *
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control, Entity State. Status:
+ * imported.
+ */
+#define CIGI_ENTITY_DESTROYED 2u
+
+/**
+ * Ground/Ocean Clamp value Non-Conformal: the IG puts the entity on its terrain, attitude as sent.
+ *
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control, Ground/Ocean Clamp.
+ * Status: imported.
+ */
+#define CIGI_CLAMP_NON_CONFORMAL 1u
+
+/**
  * HAT/HOT Request Type value HOT.
  *
  * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), HAT/HOT Request, Request Type. Status:

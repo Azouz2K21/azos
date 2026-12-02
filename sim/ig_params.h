@@ -1929,6 +1929,141 @@
  */
 #define IG_ENG_STATE_GIVEN 1u
 
+/* ---- Obstacles and the mission destination (docs/icd/cigi-ig.md) ----------------------------- */
+
+/**
+ * Entity ID of the first obstacle: obstacle k of the set (0 to HAL_OBST_MAX - 1) is entity
+ * IG_OBST_ENTITY_BASE + k.
+ *
+ * Valid range 1 .. 65503. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_ENTITY_BASE 1000u
+
+/**
+ * Entity Type of a block; cylinder, wall and roof follow (the type is this plus the shape,
+ * obs_shape_t).
+ *
+ * Valid range 1 .. 65531. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_TYPE_BASE 200u
+
+/**
+ * Entity ID of the mission destination marker.
+ *
+ * Valid range 1 .. 65535. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_DEST_ENTITY_ID 1100u
+
+/**
+ * Entity Type of the mission destination marker.
+ *
+ * Valid range 1 .. 65535. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_DEST_TYPE 210u
+
+/**
+ * Entity component of an obstacle entity (Instance ID = its Entity ID): its shape (State) and sizes
+ * (Data 1 = half length m, 2 = half width m, 3 = height m, floats; 4 = flags; 5 = obstacle number
+ * and channel group; 6 = radius of the simulator's Earth sphere m, float).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_COMP_OBST_SHAPE 20u
+
+/**
+ * Obstacle shape, Data 4 bit 0: the obstacle stands on the ground (the IG draws it down to its
+ * terrain).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_FLAG_GROUNDED 1u
+
+/**
+ * Obstacle shape, Data 4 bit 1: the obstacle is hidden from the flight computers (the IG draws it
+ * all the same).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_FLAG_HIDDEN 2u
+
+/**
+ * Obstacle shape, Data 5: the channel group above the 16-bit obstacle number, bit.
+ *
+ * Valid range 16 .. 16 bit. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_GROUP_SHIFT 16u
+
+/**
+ * An obstacle whose bottom is less than this above the simulator's ground under its centre stands
+ * on the ground, m.
+ *
+ * The simulator's ground follows the IG's under the aircraft only, so the ground under an obstacle
+ * drawn on it can be a few metres off; a roof or a raised obstacle is higher than this. Valid range
+ * 0.0 .. 100.0 m. Source: design. Status: assumed.
+ */
+#define IG_OBST_GROUNDED_M 5.0
+
+/**
+ * System component: the obstacle set (Data 1 = revision, 2 = obstacles, 3 = obstacle number of the
+ * proximity alert, 4 = obstacle number hit, 5 = flags: bit 0 a destination is marked).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_COMP_SYS_OBST 9u
+
+/**
+ * Obstacle set, Data 5 bit 0: the destination marker entity is active.
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_SET_FLAG_DEST 1u
+
+/**
+ * Entity slots the obstacles take turns in: one per obstacle of the set (HAL_OBST_MAX, 32), and the
+ * destination marker.
+ *
+ * Valid range 2 .. 256. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_SLOTS 33u
+
+/**
+ * Obstacle slots sent in every frame when nothing changed (all 33 in 0.55 s: a late IG has them
+ * within a second), count.
+ *
+ * Valid range 1 .. 32 count. Source: design. Status: assumed.
+ */
+#define IG_FILL_STEADY 1u
+
+/**
+ * An obstacle slot no longer used is sent as destroyed this many times (each pass of the slots),
+ * then left alone.
+ *
+ * A lost datagram does not leave an obstacle drawn; an IG that connects later never had it. Valid
+ * range 1 .. 60. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_GONE_SENDS 3u
+
+/**
+ * IG state flags, bit 4: the IG draws the destination marker.
+ *
+ * Valid range 16 .. 16. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_EVT_DEST_DRAWN 16u
+
+/**
+ * IG state flags, bits 16-23: obstacles the IG draws, bit.
+ *
+ * Valid range 16 .. 16 bit. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_EVT_OBST_SHIFT 16u
+
+/**
+ * IG state flags: mask of the obstacle count after the shift.
+ *
+ * Valid range 255 .. 255. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_EVT_OBST_MASK 255u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((IG_HOT_EVERY) >= 1u) && ((IG_HOT_EVERY) <= 8u), prm_IG_HOT_EVERY);
@@ -1987,5 +2122,19 @@ AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_MASTER_WARNING) >= 32u) && ((IG_AIDS_FLAG_MAST
 AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_MASTER_CAUTION) >= 64u) && ((IG_AIDS_FLAG_MASTER_CAUTION) <= 64u), prm_IG_AIDS_FLAG_MASTER_CAUTION);
 AZOS_STATIC_ASSERT(((IG_ENG_SW_GIVEN) >= 1u) && ((IG_ENG_SW_GIVEN) <= 1u), prm_IG_ENG_SW_GIVEN);
 AZOS_STATIC_ASSERT(((IG_ENG_STATE_GIVEN) >= 1u) && ((IG_ENG_STATE_GIVEN) <= 1u), prm_IG_ENG_STATE_GIVEN);
+AZOS_STATIC_ASSERT(((IG_OBST_ENTITY_BASE) >= 1u) && ((IG_OBST_ENTITY_BASE) <= 65503u), prm_IG_OBST_ENTITY_BASE);
+AZOS_STATIC_ASSERT(((IG_OBST_TYPE_BASE) >= 1u) && ((IG_OBST_TYPE_BASE) <= 65531u), prm_IG_OBST_TYPE_BASE);
+AZOS_STATIC_ASSERT(((IG_DEST_ENTITY_ID) >= 1u) && ((IG_DEST_ENTITY_ID) <= 65535u), prm_IG_DEST_ENTITY_ID);
+AZOS_STATIC_ASSERT(((IG_DEST_TYPE) >= 1u) && ((IG_DEST_TYPE) <= 65535u), prm_IG_DEST_TYPE);
+AZOS_STATIC_ASSERT(((IG_OBST_FLAG_GROUNDED) >= 1u) && ((IG_OBST_FLAG_GROUNDED) <= 1u), prm_IG_OBST_FLAG_GROUNDED);
+AZOS_STATIC_ASSERT(((IG_OBST_FLAG_HIDDEN) >= 2u) && ((IG_OBST_FLAG_HIDDEN) <= 2u), prm_IG_OBST_FLAG_HIDDEN);
+AZOS_STATIC_ASSERT(((IG_OBST_GROUP_SHIFT) >= 16u) && ((IG_OBST_GROUP_SHIFT) <= 16u), prm_IG_OBST_GROUP_SHIFT);
+AZOS_STATIC_ASSERT(((IG_SET_FLAG_DEST) >= 1u) && ((IG_SET_FLAG_DEST) <= 1u), prm_IG_SET_FLAG_DEST);
+AZOS_STATIC_ASSERT(((IG_OBST_SLOTS) >= 2u) && ((IG_OBST_SLOTS) <= 256u), prm_IG_OBST_SLOTS);
+AZOS_STATIC_ASSERT(((IG_FILL_STEADY) >= 1u) && ((IG_FILL_STEADY) <= 32u), prm_IG_FILL_STEADY);
+AZOS_STATIC_ASSERT(((IG_OBST_GONE_SENDS) >= 1u) && ((IG_OBST_GONE_SENDS) <= 60u), prm_IG_OBST_GONE_SENDS);
+AZOS_STATIC_ASSERT(((IG_EVT_DEST_DRAWN) >= 16u) && ((IG_EVT_DEST_DRAWN) <= 16u), prm_IG_EVT_DEST_DRAWN);
+AZOS_STATIC_ASSERT(((IG_EVT_OBST_SHIFT) >= 16u) && ((IG_EVT_OBST_SHIFT) <= 16u), prm_IG_EVT_OBST_SHIFT);
+AZOS_STATIC_ASSERT(((IG_EVT_OBST_MASK) >= 255u) && ((IG_EVT_OBST_MASK) <= 255u), prm_IG_EVT_OBST_MASK);
 
 #endif /* SIM_IG_PARAMS_H */

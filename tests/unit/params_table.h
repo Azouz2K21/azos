@@ -2274,6 +2274,8 @@ static const prm_row_t k_param_rows[] = {
     { "CIGI_HOTR_LSN_SHIFT", (double)(CIGI_HOTR_LSN_SHIFT), 4.0, 0.0, 4294967295.0, 0 },
     { "CIGI_IG_MODE_OPERATE", (double)(CIGI_IG_MODE_OPERATE), 1.0, 0.0, 4294967295.0, 0 },
     { "CIGI_ENTITY_ACTIVE", (double)(CIGI_ENTITY_ACTIVE), 1.0, 0.0, 4294967295.0, 0 },
+    { "CIGI_ENTITY_DESTROYED", (double)(CIGI_ENTITY_DESTROYED), 2.0, 0.0, 4294967295.0, 0 },
+    { "CIGI_CLAMP_NON_CONFORMAL", (double)(CIGI_CLAMP_NON_CONFORMAL), 1.0, 0.0, 4294967295.0, 0 },
     { "CIGI_HOT_TYPE_HOT", (double)(CIGI_HOT_TYPE_HOT), 1.0, 0.0, 4294967295.0, 0 },
     { "CIGI_HOT_TYPE_EXTENDED", (double)(CIGI_HOT_TYPE_EXTENDED), 2.0, 0.0, 4294967295.0, 0 },
     { "CIGI_HOT_COORD_GEODETIC", (double)(CIGI_HOT_COORD_GEODETIC), 0.0, 0.0, 4294967295.0, 0 },
@@ -3104,6 +3106,23 @@ static const prm_row_t k_param_rows[] = {
     { "IG_AIDS_FLAG_MASTER_CAUTION", (double)(IG_AIDS_FLAG_MASTER_CAUTION), 64.0, 64.0, 64.0, 0 },
     { "IG_ENG_SW_GIVEN", (double)(IG_ENG_SW_GIVEN), 1.0, 1.0, 1.0, 0 },
     { "IG_ENG_STATE_GIVEN", (double)(IG_ENG_STATE_GIVEN), 1.0, 1.0, 1.0, 0 },
+    { "IG_OBST_ENTITY_BASE", (double)(IG_OBST_ENTITY_BASE), 1000.0, 1.0, 65503.0, 0 },
+    { "IG_OBST_TYPE_BASE", (double)(IG_OBST_TYPE_BASE), 200.0, 1.0, 65531.0, 0 },
+    { "IG_DEST_ENTITY_ID", (double)(IG_DEST_ENTITY_ID), 1100.0, 1.0, 65535.0, 0 },
+    { "IG_DEST_TYPE", (double)(IG_DEST_TYPE), 210.0, 1.0, 65535.0, 0 },
+    { "IG_COMP_OBST_SHAPE", (double)(IG_COMP_OBST_SHAPE), 20.0, 0.0, 4294967295.0, 0 },
+    { "IG_OBST_FLAG_GROUNDED", (double)(IG_OBST_FLAG_GROUNDED), 1.0, 1.0, 1.0, 0 },
+    { "IG_OBST_FLAG_HIDDEN", (double)(IG_OBST_FLAG_HIDDEN), 2.0, 2.0, 2.0, 0 },
+    { "IG_OBST_GROUP_SHIFT", (double)(IG_OBST_GROUP_SHIFT), 16.0, 16.0, 16.0, 0 },
+    { "IG_OBST_GROUNDED_M", (double)(IG_OBST_GROUNDED_M), 5.0, 0.0, 100.0, 2 },
+    { "IG_COMP_SYS_OBST", (double)(IG_COMP_SYS_OBST), 9.0, 0.0, 4294967295.0, 0 },
+    { "IG_SET_FLAG_DEST", (double)(IG_SET_FLAG_DEST), 1.0, 1.0, 1.0, 0 },
+    { "IG_OBST_SLOTS", (double)(IG_OBST_SLOTS), 33.0, 2.0, 256.0, 0 },
+    { "IG_FILL_STEADY", (double)(IG_FILL_STEADY), 1.0, 1.0, 32.0, 0 },
+    { "IG_OBST_GONE_SENDS", (double)(IG_OBST_GONE_SENDS), 3.0, 1.0, 60.0, 0 },
+    { "IG_EVT_DEST_DRAWN", (double)(IG_EVT_DEST_DRAWN), 16.0, 16.0, 16.0, 0 },
+    { "IG_EVT_OBST_SHIFT", (double)(IG_EVT_OBST_SHIFT), 16.0, 16.0, 16.0, 0 },
+    { "IG_EVT_OBST_MASK", (double)(IG_EVT_OBST_MASK), 255.0, 255.0, 255.0, 0 },
     { "SIM_MISSION_JSON_MAX", (double)(SIM_MISSION_JSON_MAX), 32768.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_CRC_FLIP", (double)(SIM_MISSION_CRC_FLIP), 1.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_WPT_TEXT", (double)(SIM_MISSION_WPT_TEXT), 128.0, -2147483648.0, 2147483647.0, 0 },
@@ -4084,6 +4103,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3997u
+#define PRM_ROWS 4016u
 
 #endif /* PARAMS_TABLE_H */

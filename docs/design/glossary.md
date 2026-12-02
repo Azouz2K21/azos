@@ -830,7 +830,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 131 headers: every `typedef struct`, 288 structures with 3532 fields. Unit and meaning come from the comment of each field.
+Generated from 131 headers: every `typedef struct`, 289 structures with 3552 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2328,13 +2328,23 @@ Generated from 131 headers: every `typedef struct`, 288 structures with 3532 fie
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `id` | `azos_u8` |  | Identity, 0: free slot |
-| `hits` | `azos_u8` |  | Pictures it was reported in (saturates) |
+| `hits` | `azos_u8` |  | Pictures counted toward belief since its count started (saturates) |
 | `box` | `azos_u8` |  | Kept obstacle it made or grew, plus 1 (0: not yet confirmed) |
-| `first_ms` | `azos_u32` | ms | Exposure of its first picture (vision computer clock) |
+| `first_ms` | `azos_u32` | ms | Exposure of the picture its count started at (vision computer clock) |
 | `last_ms` | `azos_u32` | ms | Exposure of its last picture |
 | `last_pic` | `azos_u32` |  | Frame counter of its last picture |
 | `close` | `azos_u8` |  | 1: first sighted much nearer than the unit should have seen it: more evidence asked |
+| `need` | `azos_u8` |  | Pictures it must be counted in to be believed (0: none of its pictures used yet) |
+| `wait_ms` | `azos_u32` | ms | and the time they must span |
 | `foot` | `fcs_vis_box_t` |  | Footprint of its first sighting (of the latest, for a close one that moved off it) |
+
+**`fcs_vis_latch_t`**: A crew or maintenance alert with debounce: set and release conditions, a release delay, a minimum on-time and a minimum off-time (latch_step in fcs_vis.c).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `on` | `azos_u8` |  | 1: the alert is on |
+| `t_state` | `azos_u16` |  | Steps since it last changed (saturates; AZOS_U16_MAX at start) |
+| `t_clear` | `azos_u16` |  | Steps its release condition has held without a break |
 
 **`fcs_vis_msg_t`**: The vision message of CCDL channel 2: the sender's latest accepted report and its kept set.
 
@@ -2410,7 +2420,10 @@ Generated from 131 headers: every `typedef struct`, 288 structures with 3532 fie
 | `seen` | `azos_bool` |  | A valid voted report has been seen: the unit is fitted |
 | `talked` | `azos_bool` |  | A report has been voted (valid or not): the unit is fitted |
 | `talk` | `azos_u16` |  | Steps since the first voted report (saturates) |
-| `invalid` | `azos_u16` |  | Steps since the last valid voted report (saturates) |
+| `invalid` | `azos_u16` |  | Steps since the last valid voted report of a new picture (saturates) |
+| `fail_l` | `fcs_vis_latch_t` |  | VISION FAIL |
+| `link_l` | `fcs_vis_latch_t` |  | VIS LINK |
+| `vote_l` | `fcs_vis_latch_t` |  | VIS VOTE |
 | `impl_hold` | `azos_u16` |  | Steps the implausible fault stays |
 | `impl_id` | `azos_u8` |  | Identity refused last |
 | `trk` | `fcs_vis_trk_t[FVS_TRK_MAX]` |  | Identities followed |
@@ -2419,9 +2432,9 @@ Generated from 131 headers: every `typedef struct`, 288 structures with 3532 fie
 | `way_i` | `azos_u8` |  | Next record written |
 | `way_n` | `azos_u8` |  | Records held |
 | `way_timer` | `azos_u16` |  | Steps since the last record |
-| `ahead` | `azos_bool` |  | A kept obstacle is ahead (velocity check) |
+| `ahead` | `azos_bool` |  | A kept obstacle is ahead (velocity check, with hysteresis) |
 | `ahead_box` | `azos_u8` |  | Which |
-| `ahead_hold` | `azos_u16` |  | Steps OBSTACLE AHEAD stays after its condition ends |
+| `ahead_l` | `fcs_vis_latch_t` |  | OBSTACLE AHEAD |
 | `tlm_idx` | `azos_u8` |  | Kept obstacle shown in the telemetry |
 | `tlm_timer` | `azos_u16` |  | Steps it has been shown |
 | `flt` | `fcs_vis_faults_t` |  | Faults reported to P2 |
@@ -4909,6 +4922,15 @@ Generated from 131 headers: every `typedef struct`, 288 structures with 3532 fie
 | `collide_off` | `bool` |  | "ig collide off": contacts and the terrain check do nothing |
 | `ig_solid` | `bool` |  | The IG reports contacts and checks start spots (IG state) |
 | `ig_no_scenery` | `bool` |  | The IG's scenery did not load where the aircraft is (IG state) |
+| `obst_rev` | `uint32_t` |  | Revision of the obstacle set last sent in full |
+| `obst_next` | `uint32_t` |  | Next slot to send (0 .. IG_OBST_SLOTS - 1) |
+| `obst_burst` | `uint32_t` |  | Slots still to send at once (the set changed, an IG connected) |
+| `obst_gone` | `uint8_t[IG_OBST_SLOTS]` |  | Destroyed sends left of a slot no longer used |
+| `dest_on` | `bool` |  | The destination marker is sent |
+| `dest_n` | `double` | m from the origin | Where |
+| `dest_e` | `double` | m from the origin | Where |
+| `ig_obst_drawn` | `uint32_t` |  | Obstacles the IG draws (IG state) |
+| `ig_dest_drawn` | `bool` |  | The IG draws the destination marker (IG state) |
 | `coll_armed` | `bool` |  | The hull has been clear since the start: a contact counts |
 | `coll_clear_t` | `double` |  | Wall time since which the hull is clear (or the start) |
 | `coll_start` | `uint32_t` |  | world_t start_serial coll_clear_t belongs to |
@@ -5667,6 +5689,9 @@ Generated from 131 headers: every `typedef struct`, 288 structures with 3532 fie
 | `ghost_conf` | `uint8_t` | percent | Its confidence (SVU_GHOST_CONF unless commanded) |
 | `ghost_sent` | `uint32_t` |  | Reports it was added to (all links) |
 | `ghost_seq0` | `uint32_t` |  | Frame counter of the first picture it was added to (0: none yet) |
+| `ghost_on_s` | `double` |  | It comes and goes: in the reports for on, out for off, in turn (0: always in) |
+| `ghost_off_s` | `double` |  | It comes and goes: in the reports for on, out for off, in turn (0: always in) |
+| `ghost_blink_us` | `uint64_t` |  | When that started |
 
 #### `sim/wmm.h`
 
@@ -5924,7 +5949,7 @@ Generated from 131 headers: every `typedef struct`, 288 structures with 3532 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 214 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3592 constants.
+Generated from 214 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3624 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6944,13 +6969,17 @@ Generated from 214 files: every `#define` at file level (include guards and macr
 | `FVS_FRESH_MS` | `150u` |  | ms | Time a lane offers its last accepted report to the vote after it arrived |
 | `FVS_AGE_MAX_MS` | `400u` |  | ms | Report refused when its pictures were exposed longer ago than this when it was sent |
 | `FVS_LINK_MS` | `500u` |  | ms | Own link without an accepted new report this long, once the vision computer has been heard: VIS LINK |
-| `FVS_FAIL_MS` | `1000u` |  | ms | No valid voted report this long, once one has been seen (or the unit has talked for FVS_START_MS): VISION FAIL |
+| `FVS_FAIL_MS` | `1000u` |  | ms | The stale-data timeout: no valid voted report of a new picture this long, once one has been seen (or the unit has talked for FVS_START_MS), sets VISION FAIL |
+| `FVS_FAIL_OK_MS` | `300u` |  | ms | VISION FAIL ends only while valid reports of new pictures come at most this far apart |
+| `FVS_FAIL_CLEAR_MS` | `2000u` |  | ms | and has done so for this long |
+| `FVS_FAIL_MIN_ON_MS` | `5000u` |  | ms | VISION FAIL, once set, stays at least this long |
+| `FVS_FAIL_MIN_OFF_MS` | `2000u` |  | ms | VISION FAIL, once ended, is not set again for at least this long |
 | `FVS_START_MS` | `10000u` |  | ms | A unit whose reports have never been valid this long after its first one has failed (VISION FAIL) |
 | `FVS_VOTE_MS` | `1000u` |  | ms | Lanes offering reports without a majority this long: VIS VOTE |
 | `FVS_CONFIRM_MS` | `300u` |  | ms | An identity must have been in the voted reports for this long before the lanes act on it |
 | `FVS_CONFIRM_N` | `3u` |  |  | and in at least this many of its pictures, count |
 | `FVS_DROP_MS` | `1000u` |  | ms | An identity not yet acted on is forgotten when not seen for this long |
-| `FVS_HOLD_MS` | `2000u` |  | ms | A refused report or obstacle keeps its maintenance fault this long |
+| `FVS_HOLD_MS` | `2000u` |  | ms | A refused report or obstacle keeps its maintenance fault this long; VIS LINK and VIS VOTE end only when their condition has been false this long |
 | `FVS_PLACE_MAX_M` | `700.0f` |  | m | A sensed obstacle whose centre is farther from the aircraft is refused as implausible |
 | `FVS_HALF_MIN_M` | `0.5f` |  | m | Smallest half length or half width of a plausible sensed obstacle |
 | `FVS_HALF_MAX_M` | `600.0f` |  | m | Largest half length or half width of a plausible sensed obstacle |
@@ -6961,7 +6990,11 @@ Generated from 214 files: every `#define` at file level (include guards and macr
 | `FVS_SEE_LATE_MS` | `1500u` |  | ms | A first sighting is much nearer than expected when the obstacle had been in view within FVS_SEE_M for this long before it |
 | `FVS_WAY_MS` | `250u` |  | ms | The aircraft's position and heading are recorded this often for the test |
 | `FVS_WAY_N` | `((FVS_SEE_LATE_MS / FVS_WAY_MS) + 1u)` | `7` |  | Records kept: the present one and those of the last FVS_SEE_LATE_MS, count |
-| `FVS_CLOSE_CONF` | `60u` |  | % | An identity first sighted much nearer than expected is acted on only when the vision computer's confidence in it is at least this |
+| `FVS_PIC_MS` | `100u` |  | ms | The vision computer's picture period: each more picture asked of an identity is this much more time |
+| `FVS_CLOSE_STEP_M` | `70.0f` |  | m | A first sighting much nearer than expected must be counted in one more picture, and wait FVS_PIC_MS more, for each this much its centre is inside FVS_SEE_M |
+| `FVS_CLOSE_EXTRA_N` | `2u` |  |  | Most pictures asked beyond FVS_CONFIRM_N, count |
+| `FVS_CLOSE_CONF_ON` | `60u` |  | % | An identity first sighted much nearer than expected is believed only on a report whose confidence is at least this |
+| `FVS_CLOSE_CONF_OFF` | `50u` |  | % | and its count starts again on a report whose confidence is below this; in between, the picture counts but does not make it believed |
 | `FVS_GROW_TOL_M` | `3.0f` |  | m | A kept obstacle's box grows to hold the newly reported box when that passes it by more than this |
 | `FVS_OPEN_TOP_M` | `300.0f` |  | m | Added to the top of an obstacle whose top was not seen (above the picture) |
 | `FVS_KEEP_M` | `2000.0f` |  | m | A kept sensed obstacle is forgotten once its centre is this far from the aircraft |
@@ -6969,7 +7002,12 @@ Generated from 214 files: every `#define` at file level (include guards and macr
 | `FVS_AHEAD_D_M` | `15.0f` |  | m | and passing closer than this beside its footprint |
 | `FVS_AHEAD_H_M` | `15.0f` |  | m | and with the aircraft lower than this above its top |
 | `FVS_AHEAD_V` | `3.0f` |  | m/s | Ground speed below which no obstacle counts as ahead |
-| `FVS_AHEAD_HOLD_MS` | `3000u` |  | ms | OBSTACLE AHEAD stays this long after its condition ends |
+| `FVS_AHEAD_HYST_M` | `5.0f` |  | m | Once an obstacle is ahead, the test goes on with FVS_AHEAD_D_M and FVS_AHEAD_H_M this much larger |
+| `FVS_AHEAD_HYST_S` | `2.0f` |  | s | and with FVS_AHEAD_S this much longer |
+| `FVS_AHEAD_V_HYST` | `1.0f` |  | m/s | and with FVS_AHEAD_V this much lower |
+| `FVS_AHEAD_HOLD_MS` | `3000u` |  | ms | OBSTACLE AHEAD ends only when its condition has been false this long |
+| `FVS_AHEAD_MIN_ON_MS` | `5000u` |  | ms | OBSTACLE AHEAD, once set, stays at least this long |
+| `FVS_AHEAD_MIN_OFF_MS` | `2000u` |  | ms | OBSTACLE AHEAD, once ended, is not set again for at least this long |
 | `FVS_STOP_DECEL` | `1.5f` |  | m/s^2 | Deceleration counted on to stop: that of the automatic hover the hold engages |
 | `FVS_STOP_REACT_S` | `1.0f` |  | s | Time from the hold to the deceleration counted on to stop |
 | `FVS_STOP_BUF_M` | `30.0f` |  | m | Added to the stopping distance: the hold starts while the obstacle's margin is farther than the stop plus this |
@@ -8253,6 +8291,8 @@ Generated from 214 files: every `#define` at file level (include guards and macr
 | `CIGI_HOTR_LSN_SHIFT` | `4u` |  |  | Host Frame Number LSN, 4 bits, bit |
 | `CIGI_IG_MODE_OPERATE` | `1u` |  |  | IG Mode value Operate |
 | `CIGI_ENTITY_ACTIVE` | `1u` |  |  | Entity State value Active |
+| `CIGI_ENTITY_DESTROYED` | `2u` |  |  | Entity State value Destroyed: the IG removes the entity |
+| `CIGI_CLAMP_NON_CONFORMAL` | `1u` |  |  | Ground/Ocean Clamp value Non-Conformal: the IG puts the entity on its terrain, attitude as sent |
 | `CIGI_HOT_TYPE_HOT` | `1u` |  |  | HAT/HOT Request Type value HOT |
 | `CIGI_HOT_TYPE_EXTENDED` | `2u` |  |  | HAT/HOT Request Type value Extended |
 | `CIGI_HOT_COORD_GEODETIC` | `0u` |  |  | HAT/HOT Request Coordinate System value Geodetic |
@@ -9059,6 +9099,23 @@ Generated from 214 files: every `#define` at file level (include guards and macr
 | `IG_AIDS_FLAG_MASTER_CAUTION` | `64u` |  |  | Pilot aids, Data 2 bit 6: the cockpit's MASTER CAUTION lamp is lit |
 | `IG_ENG_SW_GIVEN` | `1u` |  |  | Engine components, Data 4 = the engine control switch position (HAL_ENG_SW_\*: 0 OFF, 1 IDLE, 2 FLY) + this; 0: not given (an older simulator) |
 | `IG_ENG_STATE_GIVEN` | `1u` |  |  | Engine components, Data 5 = the engine control state of the flight computers (fcs_eng_state_t: 0 OFF, 1 CRANK, 2 LIGHTOFF, 3 ACCEL, 4 IDLE, 5 FLY, 6 OEI, 7 RELIGHT, 8 SHUTDOWN, 9 MOTOR, 10 ABORT, 11 FAILED) + this; 0: not known (no flight computer telemetry, or an older simulator) |
+| `IG_OBST_ENTITY_BASE` | `1000u` |  |  | Entity ID of the first obstacle: obstacle k of the set (0 to HAL_OBST_MAX - 1) is entity IG_OBST_ENTITY_BASE + k |
+| `IG_OBST_TYPE_BASE` | `200u` |  |  | Entity Type of a block; cylinder, wall and roof follow (the type is this plus the shape, obs_shape_t) |
+| `IG_DEST_ENTITY_ID` | `1100u` |  |  | Entity ID of the mission destination marker |
+| `IG_DEST_TYPE` | `210u` |  |  | Entity Type of the mission destination marker |
+| `IG_COMP_OBST_SHAPE` | `20u` |  |  | Entity component of an obstacle entity (Instance ID = its Entity ID): its shape (State) and sizes (Data 1 = half length m, 2 = half width m, 3 = height m, floats; 4 = flags; 5 = obstacle number and channel group; 6 = radius of the simulator's Earth sphere m, float) |
+| `IG_OBST_FLAG_GROUNDED` | `1u` |  |  | Obstacle shape, Data 4 bit 0: the obstacle stands on the ground (the IG draws it down to its terrain) |
+| `IG_OBST_FLAG_HIDDEN` | `2u` |  |  | Obstacle shape, Data 4 bit 1: the obstacle is hidden from the flight computers (the IG draws it all the same) |
+| `IG_OBST_GROUP_SHIFT` | `16u` |  |  | Obstacle shape, Data 5: the channel group above the 16-bit obstacle number, bit |
+| `IG_OBST_GROUNDED_M` | `5.0` |  | m | An obstacle whose bottom is less than this above the simulator's ground under its centre stands on the ground |
+| `IG_COMP_SYS_OBST` | `9u` |  |  | System component: the obstacle set (Data 1 = revision, 2 = obstacles, 3 = obstacle number of the proximity alert, 4 = obstacle number hit, 5 = flags: bit 0 a destination is marked) |
+| `IG_SET_FLAG_DEST` | `1u` |  |  | Obstacle set, Data 5 bit 0: the destination marker entity is active |
+| `IG_OBST_SLOTS` | `33u` |  |  | Entity slots the obstacles take turns in: one per obstacle of the set (HAL_OBST_MAX, 32), and the destination marker |
+| `IG_FILL_STEADY` | `1u` |  |  | Obstacle slots sent in every frame when nothing changed (all 33 in 0.55 s: a late IG has them within a second), count |
+| `IG_OBST_GONE_SENDS` | `3u` |  |  | An obstacle slot no longer used is sent as destroyed this many times (each pass of the slots), then left alone |
+| `IG_EVT_DEST_DRAWN` | `16u` |  |  | IG state flags, bit 4: the IG draws the destination marker |
+| `IG_EVT_OBST_SHIFT` | `16u` |  |  | IG state flags, bits 16-23: obstacles the IG draws, bit |
+| `IG_EVT_OBST_MASK` | `255u` |  |  | IG state flags: mask of the obstacle count after the shift |
 
 #### `sim/mission_params.h`
 
@@ -10966,7 +11023,7 @@ Generated from 131 headers: 178 enumerations with 1345 members. A member without
 | `CAS_BACKUP_FCS` | `84` | The backup control unit flies the aircraft (FLT_BACKUP_ACTIVE). |
 | `CAS_BACKUP_FAIL` | `85` | The backup control unit is not heard: no backup (FLT_BACKUP_UNAVAIL). |
 | `CAS_DEST_FUEL` | `86` | Fuel predicted at the destination below the final reserve (FLT_FMS_FUEL_DEST). |
-| `CAS_OBST_AHEAD` | `87` | A sensed obstacle ahead, or the FMS avoiding one (FLT_VIS_AHEAD, FLT_VIS_FULL). |
+| `CAS_OBST_AHEAD` | `87` | A sensed obstacle ahead, the FMS avoiding one or one left out of its map (FLT_VIS_AHEAD, latched). |
 | `CAS_VISION_FAIL` | `88` | No valid sensed-obstacle report (FLT_VIS_FAIL). |
 | `CAS_COUNT` | `89` | Number of members (not a value) |
 
@@ -11109,12 +11166,12 @@ Generated from 131 headers: 178 enumerations with 1345 members. A member without
 
 | Member | Value | Meaning |
 |---|---|---|
-| `FVS_FLT_FAIL` | `0` | No valid voted report for FVS_FAIL_MS once one was seen or the unit has talked for FVS_START_MS: VISION FAIL. detail: status bits of the last voted report. |
-| `FVS_FLT_LINK` | `1` | This lane's link silent for FVS_LINK_MS once heard. |
+| `FVS_FLT_FAIL` | `0` | VISION FAIL (latched): no valid voted report of a new picture for FVS_FAIL_MS once one was seen or the unit has talked for FVS_START_MS. detail: status bits of the last voted report. |
+| `FVS_FLT_LINK` | `1` | This lane's link silent for FVS_LINK_MS once heard (ends FVS_HOLD_MS after it is not). |
 | `FVS_FLT_REPORT` | `2` | A report on this lane's link refused. detail: fcs_vis_refuse_t. |
-| `FVS_FLT_VOTE` | `3` | The lanes disagree on the report or on the kept obstacles. detail: lane bits. |
+| `FVS_FLT_VOTE` | `3` | The lanes disagree on the report or on the kept obstacles for FVS_VOTE_MS (ends FVS_HOLD_MS after they agree). detail: lane bits. |
 | `FVS_FLT_IMPLAUSIBLE` | `4` | A sensed obstacle refused as implausible. detail: its identity. |
-| `FVS_FLT_AHEAD` | `5` | A kept obstacle ahead, or the flight management avoiding one: OBSTACLE AHEAD. detail: kept obstacle. |
+| `FVS_FLT_AHEAD` | `5` | OBSTACLE AHEAD (latched): a kept obstacle ahead, the flight management avoiding one, or one left out of the map. detail: kept obstacle. |
 | `FVS_FLT_FULL` | `6` | A kept obstacle did not fit in the obstacle map: the flight management holds. detail: obstacles left out. |
 | `FVS_FLT_COUNT` | `7` | Number of members (not a value) |
 

@@ -255,8 +255,9 @@ uint32 AAzosIGDirector::SegmentHit(const FVector& A, const FVector& B, uint32 Ma
 void AAzosIGDirector::UpdateContacts(double Now)
 {
 	bContact = false;
+	// (not while the tiles where the aircraft is are still coarse: the first picture, or after a jump)
 	const bool bAsked = IsSolid() && Ownship != nullptr && !Ownship->IsHidden() && HostLive(Now) && Host.bHaveEntity &&
-		Host.Entity.Collision && Host.HullCount > 0;
+		Host.Entity.Collision && Host.HullCount > 0 && !bFirstLoad && !bHotHold;
 	if (!bAsked)
 	{
 		bHavePrevPose = false;
