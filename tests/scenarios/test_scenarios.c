@@ -30,6 +30,7 @@ void suite_bit_scenarios(void); /* test_bit_scenarios.c */
 static uint32_t g_rep_seen;
 
 void suite_missions(void); /* test_missions.c */
+void suite_long_flights(void); /* test_long_flights.c */
 void suite_obstacle_missions(void); /* test_obstacle_missions.c */
 void suite_obstacle_flights(void);  /* test_obstacle_flights.c */
 
@@ -1589,6 +1590,7 @@ int main(int argc, char **argv)
     suite_bit_scenarios();
     suite_noise_scenarios(); /* test_noise_scn.c */
     suite_missions();
+    suite_long_flights();
     suite_obstacle_missions();
     suite_obstacle_flights();
     suite_safety_scenarios();
