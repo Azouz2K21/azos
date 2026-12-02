@@ -565,6 +565,7 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `ig connect <host:port> [local port]` / `ig off` / `ig status` / `ig view\|fov\|light\|search\|origin\|geoid\|tower\|date ...` / `hot [<n> <e>]` | Image generator link (Unreal Engine IG over CIGI 3.3) and the IG's terrain height; see `docs/icd/cigi-ig.md` |
 | `ig view next` | The next of cockpit, chase, orbit, tower after the view the IG shows (the controller's R1) |
 | `ig menu` | Open or close the IG's menu (the controller's OPTIONS when the IG has one: `status.ig.menu.avail`); the simulation pauses while it is open |
+| `ig menu <up\|down\|select\|back\|left\|right\|toggle>` | One press of a key of the IG's menu or crash screen, as the controller's buttons give them |
 | `ig glance` | The IG's cockpit view: glance at the panel, or back (the ground station's P key sends it while the IG shows the cockpit) |
 | `ig ground on\|off` | Ground contact on the terrain the IG draws (default) or on the simulator's own terrain |
 | `ig collide on\|off` | A contact of the helicopter with a building or the terrain the IG draws ends the flight as a collision (default), or is ignored; see `docs/icd/cigi-ig.md`, "Solid scenery" |

@@ -509,6 +509,8 @@ ig view cockpit|chase|orbit|tower|free|next
 ig fov <deg>
 ig glance            the IG's cockpit view: glance at the panel, or back
 ig menu              open or close the IG's menu (the controller's OPTIONS does it)
+ig menu <key>        one press of up|down|select|back|left|right|toggle in the IG's menu or crash
+                     screen, as the controller's buttons give them
 ig ground on|off     ground contact on the IG's terrain (default on) or the simulator's own
 ig collide on|off    contacts with the IG's buildings and terrain end the flight (default on)
 ig spot on|off       start spots are checked on the IG's scenery (default on)

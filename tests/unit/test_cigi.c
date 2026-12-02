@@ -1381,6 +1381,24 @@ static void t_ig_state(void)
     UT_ASSERT(!W.ground_ig);
     UT_ASSERT(ig_host_command(&ig, &W, "ig menu"));
     UT_EQ(ig.menu_toggle, 2u);
+    /* "ig menu <key>": one press of a key of the IG's menu, counted with the controller's */
+    {
+        uint32_t down0 = ig.menu_count[IG_MENU_KEY_DOWN];
+        UT_ASSERT(ig_host_command(&ig, &W, "ig menu down"));
+        UT_ASSERT(ig_host_command(&ig, &W, "ig menu select"));
+        UT_ASSERT(ig_host_command(&ig, &W, "ig menu select"));
+        UT_ASSERT(!ig_host_command(&ig, &W, "ig menu sideways"));
+        n = ig_host_build_frame(&ig, &W, 9.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        {
+            const cigi_component_ctrl_t *c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_MENU);
+            UT_ASSERT(c != NULL);
+            if (c != NULL) {
+                UT_EQ(c->data[IG_MENU_KEY_DOWN], down0 + 1u);
+                UT_EQ(c->data[IG_MENU_KEY_SELECT], ig.menu_count[IG_MENU_KEY_SELECT] + 2u);
+            }
+        }
+    }
     W.ground_ig = false;
 }
 

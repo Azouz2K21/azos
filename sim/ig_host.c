@@ -824,7 +824,11 @@ static void put_menu(ig_host_t *ig, cigi_writer_t *wr)
 {
     cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_MENU, 1u);
     uint32_t k[IG_MENU_KEYS];
+    uint32_t i;
     memcpy(k, ig->menu_count, sizeof(k));
+    for (i = 0u; i < IG_MENU_KEYS; i++) {
+        k[i] += ig->menu_cmd[i];
+    }
     k[IG_MENU_KEY_TOGGLE] += ig->menu_toggle;
     c.data[IG_WORD_A] = k[IG_MENU_KEY_TOGGLE];
     c.data[IG_WORD_B] = k[IG_MENU_KEY_UP];
@@ -841,7 +845,7 @@ static bool menu_changed(const ig_host_t *ig)
 {
     uint32_t i;
     for (i = 0u; i < IG_MENU_KEYS; i++) {
-        uint32_t v = ig->menu_count[i] + ((i == IG_MENU_KEY_TOGGLE) ? ig->menu_toggle : 0u);
+        uint32_t v = ig->menu_count[i] + ig->menu_cmd[i] + ((i == IG_MENU_KEY_TOGGLE) ? ig->menu_toggle : 0u);
         if (v != ig->menu_sent[i]) {
             return true;
         }
@@ -1955,6 +1959,21 @@ bool ig_host_command(ig_host_t *ig, world_t *w, const char *line)
     if ((strcmp(tok[1], "menu") == 0) && (n == IG_ARGS_SUB)) {
         ig_host_menu_toggle(ig);
         return true;
+    }
+    if ((strcmp(tok[1], "menu") == 0) && (n == IG_ARGS_SUB1)) {
+        /* one press of a key of the IG's menu, as the controller's buttons give them (a ground
+           station without a controller, a test) */
+        static const char *const key[IG_MENU_KEYS] = {
+            [IG_MENU_KEY_TOGGLE] = "toggle", [IG_MENU_KEY_UP] = "up",     [IG_MENU_KEY_DOWN] = "down", [IG_MENU_KEY_SELECT] = "select",
+            [IG_MENU_KEY_BACK] = "back",     [IG_MENU_KEY_LEFT] = "left", [IG_MENU_KEY_RIGHT] = "right"};
+        uint32_t i;
+        for (i = 0u; i < IG_MENU_KEYS; i++) {
+            if (strcmp(tok[IG_TOK_A], key[i]) == 0) {
+                ig->menu_cmd[i]++;
+                return true;
+            }
+        }
+        return false;
     }
     if ((strcmp(tok[1], "ground") == 0) && (n == IG_ARGS_SUB1) &&
         ((strcmp(tok[IG_TOK_A], "on") == 0) || (strcmp(tok[IG_TOK_A], "off") == 0))) {

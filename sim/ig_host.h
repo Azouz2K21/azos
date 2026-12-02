@@ -195,6 +195,7 @@ typedef struct {
     bool look_sent;                     /**< The last Look component sent was not at rest. */
     uint32_t menu_count[IG_MENU_KEYS]; /**< Controller menu presses (pad_sim_menu_counts), set by the loop. */
     uint32_t menu_toggle;               /**< Menu open or close requests of the host (OPTIONS, "ig menu"). */
+    uint32_t menu_cmd[IG_MENU_KEYS];    /**< Menu presses of the "ig menu <key>" command, added to the controller's. */
     uint32_t menu_sent[IG_MENU_KEYS]; /**< Counters in the last Menu Input component sent. */
     ig_aural_t aural;                   /**< Aural alert to play (set by the simulator loop). */
     uint32_t aural_sent;                /**< seq in the last Aural component sent. */

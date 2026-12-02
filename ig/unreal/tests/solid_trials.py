@@ -11,6 +11,10 @@ the network); run it after a change to the ground or collision code:
 
     python ig/unreal/tests/solid_trials.py --ws 127.0.0.1:8154 --ig-log D:/AzosIG/dev/project/Saved/Logs/AzosIG.log
 
+With --shots (the IG's -AzosShotDir) it also asks the IG for pictures of the crash screen. The crash
+screen's choices are pressed through the simulator ("ig menu select"), so the IG needs no window
+(-RenderOffscreen) and no hands. "Change location" is not pressed: it would open the launcher.
+
 Each trial prints one line: the case, PASS or FAIL, and the numbers. Standard library only.
 """
 import argparse
@@ -28,9 +32,10 @@ SKIDS_M = 1.6  # the bottom of the skids below the reference point (docs/icd/cig
 
 
 class Trials:
-    def __init__(self, ws_addr, ig_log):
+    def __init__(self, ws_addr, ig_log, shots=''):
         self.ws = WsClient(ws_addr)
         self.ig_log = ig_log
+        self.shots = shots
         self.log_pos = os.path.getsize(ig_log) if ig_log and os.path.exists(ig_log) else 0
         self.results = []
 
@@ -81,6 +86,19 @@ class Trials:
 
     def events_since(self, n0):
         return self.ws.events[n0:]
+
+    def shot(self, name, timeout=40.0):
+        """A picture from the IG (it serves <shots>/request.txt when the tiles in view are loaded)."""
+        if not self.shots:
+            return None
+        path = os.path.join(self.shots, name + '.png')
+        if os.path.exists(path):
+            os.remove(path)
+        with open(os.path.join(self.shots, 'request.txt'), 'w', encoding='utf-8') as f:
+            f.write(name)
+        ok = self.wait(lambda: os.path.exists(path) and os.path.getsize(path) > 0, timeout, step=0.2)
+        self.pump(0.5)
+        return path if ok else None
 
     def result(self, name, ok, detail):
         self.results.append((name, ok, detail))
@@ -198,6 +216,42 @@ class Trials:
             self.result('building: ' + name, ok, 'after %.1f s: crashed %s, reason "%s"; %s; IG: %s'
                         % (dt, self.st.get('crashed'), reason, hit[-1] if hit else 'no COLLISION event', rep[-1] if rep else 'no contact logged'))
             self.cmd('in 0 0 0 0', 0.1)
+            if self.st.get('crashed'):
+                self.crash_screen(runs.index((name, start, limit)), lines)
+
+    def crash_screen(self, k, lines):
+        """5: the crash screen is up with the simulator's reason, and each way out of it works."""
+        self.pump(1.5)
+        lines = lines + self.ig_lines()
+        screen = [ln.split('LogAzosIG: ')[-1] for ln in lines if 'Crash screen:' in ln]
+        here = (self.v.get('sim.pos_n') or 0.0, self.v.get('sim.pos_e') or 0.0)
+        pic = self.shot('ig-crash-screen-%d' % k) if self.shots else None
+        e0 = len(self.ws.events)
+        t0 = time.time()
+        if k == 0:
+            way = 'Fly again from here ("ig menu select")'
+            self.cmd('ig menu select', 0.2)
+        elif k == 1:
+            way = 'Fly again from the start location ("ig menu down", "ig menu select")'
+            self.cmd('ig menu down', 0.4)
+            self.cmd('ig menu select', 0.2)
+        else:
+            way = "the ground station's reset (\"sim reset ground\")"
+            self.cmd('sim reset ground', 0.2)
+        gone = self.wait(lambda: not self.st.get('crashed'), 6.0)
+        r = self.settle(e0, t0)
+        self.pump(1.0)
+        closed = [ln for ln in self.ig_lines() + [''] if 'Crash over' in ln]
+        n, e = self.v.get('sim.pos_n') or 0.0, self.v.get('sim.pos_e') or 0.0
+        d_here = math.hypot(n - here[0], e - here[1])
+        agl = self.st.get('ig', {}).get('hot', {}).get('agl')
+        ok = bool(screen) and gone and not self.st.get('crashed') and not self.st.get('paused')
+        if k == 0:
+            ok = ok and d_here < 400.0  # at the place of the crash, or the nearest clear spot to it
+        self.result('crash screen: ' + way, ok, 'IG: %s; crashed state left: %s after %.1f s; then %.0f m from the place of the crash (n %.0f e %.0f), %s, AGL %s; %s%s'
+                    % (screen[-1] if screen else 'no crash screen logged', gone, r['t'], d_here, n, e,
+                       ('moved: ' + r['moved'][-1]) if r['moved'] else 'start spot clear', agl,
+                       'IG closed the screen' if closed else 'IG did not log the screen closing', ('; picture ' + pic) if pic else ''))
 
     def ground(self):
         """(b) The aircraft cannot get below the drawn surface."""
@@ -274,9 +328,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--ws', default='127.0.0.1:8154', help='simulator WebSocket host:port')
     ap.add_argument('--ig-log', default='', help="the IG's log file (AzosIG.log)")
+    ap.add_argument('--shots', default='', help="the IG's -AzosShotDir: pictures of the crash screen are asked for")
     ap.add_argument('--only', default='', help='comma-separated: starts, buildings, ground, pause')
     a = ap.parse_args()
-    t = Trials(a.ws, a.ig_log)
+    t = Trials(a.ws, a.ig_log, a.shots)
     if not t.wait(lambda: t.ws.schema is not None and t.ws.status is not None, 5.0):
         print('no status from the simulator at %s' % a.ws)
         return 2
