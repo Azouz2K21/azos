@@ -159,11 +159,14 @@ A label is valid when all three of these hold:
 - it was refreshed within 3 transmit intervals (`BP_TMO_PERIODS`); the timeout onset is `0x0104`;
 - its SSM is normal; failure warning and test have onset `0x0103`, and NCD makes the label
   invalid without a fault (the radar altimeter out of track and the GNSS receiver without a fix
-  send NCD; a failed GNSS receiver sends failure warning);
+  send NCD; a failed radar altimeter or GNSS receiver sends failure warning);
 - it decoded without error.
 
 A HAL read returns `HAL_OK` only when every label it uses is valid. Otherwise it returns
-`HAL_E_INVALID`, which clears the FCS sensor-group valid bit.
+`HAL_E_INVALID`, which clears the FCS sensor-group valid bit. The radar altimeter's read returns
+`HAL_E_NCD` instead for a fresh label with NCD, and the lane sets `FCS_CCDL_RA_NCD` in its sensor
+message: the lanes take it as out of range, not failed, at 600 m or more above the ground
+(`FNP_RA_OOR_MIN`, HLR-FCS-136).
 
 ### Label catalogue
 
@@ -534,7 +537,7 @@ Rejected frames:
 
 The CRC-32 check value is `0xCBF43926`.
 
-### Application messages, layout version 5 (HLR-FCS-210, HLR-FCS-253, HLR-FCS-231)
+### Application messages, layout version 6 (HLR-FCS-210, HLR-FCS-253, HLR-FCS-231, HLR-FCS-136)
 
 Serialised byte by byte by `fcs_ccdl_sens_encode` and `fcs_ccdl_cmd_encode`
 (`apps/fcs/src/fcs_ccdl.c`, serialiser `fcs_ser.c`): integers little-endian, floats as their
@@ -543,11 +546,13 @@ longitude, two's complement), no padding; the layout does not depend on the C st
 constants are in `apps/fcs/include/fcs_ccdl_params.h`. Version 4 replaced the three positions
 that version 3 carried as single-precision metres (GNSS, selected waypoint, position-hold
 reference) by position codes; the sizes did not change. Version 5 added the tail rotor drive
-flags at the end of the command message, which grew from 172 to 173 bytes.
+flags at the end of the command message, which grew from 172 to 173 bytes. Version 6 gave the
+sensor message's validity word its top bit, `FCS_CCDL_RA_NCD` (0x8000): this lane's radar
+altimeter sends no computed data; the sizes did not change.
 
 | Offset | Bytes | Header field (both messages) |
 |---|---|---|
-| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 4 |
+| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 6 |
 | 1 | 1 | Type: `'S'` (0x53) sensors, `'C'` (0x43) commands |
 | 2 | 1 | Sending lane (0 A, 1 B, 2 C) |
 | 3 | 1 | Sender's lane state |
@@ -558,7 +563,7 @@ flags at the end of the command message, which grew from 172 to 173 bytes.
 
 | Offset | Bytes | Fields |
 |---|---|---|
-| 8 | 2 | valid: sensor-group bits (u16) |
+| 8 | 2 | valid: sensor-group bits (u16, bit `SG_*`); bit 15 `FCS_CCDL_RA_NCD`: the radar altimeter sends no computed data (out of track; its group bit is then clear) |
 | 10 | 28 | IMU p, q, r (rad/s), ax, ay, az (m/s²), temperature (deg C) |
 | 38 | 3 | IMU status bits (u16), self-test result (u8) |
 | 41 | 12 | AHRS phi, theta, psi (rad) |
@@ -614,7 +619,7 @@ failure; a rejected message changes nothing in the receiver:
 |---|---|---|---|
 | Length equals the message length | `FCS_CCDL_E_LENGTH` | `FLT_CCDL_LENGTH` | 300 |
 | CRC-32 trailer matches | `FCS_CCDL_E_CRC` | `FLT_CCDL_CRC` | 301 |
-| Layout version is 5 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
+| Layout version is 6 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
 | Type matches the channel | `FCS_CCDL_E_TYPE` | `FLT_CCDL_TYPE` | 303 |
 | Sending-lane field is the link's lane | `FCS_CCDL_E_LANE` | `FLT_CCDL_LANE` | 304 |
 

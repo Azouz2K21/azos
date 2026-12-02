@@ -173,6 +173,9 @@ The FCC no longer receives airspeed and altitude. It receives the raw **static p
 - **Dropouts:**
   - start above 600 m and above 25° of bank or pitch, at up to 2/s, each lasting 0.1 to 0.6 s;
   - there is no track above 40° of bank or pitch.
+- **Output:** out of track (above the range, at a steep attitude, in a dropout) the height is
+  sent with SSM no computed data; the injected fault `invalid` sends failure warning
+  (`sim/devices/dev_a429.c`), and the bus fault `ncd` sends no computed data at any height.
 
 ### GNSS (u-blox NEO-M8 class), 10 Hz
 
