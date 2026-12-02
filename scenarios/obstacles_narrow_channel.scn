@@ -4,11 +4,10 @@ order 50
 desc Hovering at 40 m over Portland International, heading east. The channel ahead is only
 desc 40 m wide, less than twice the planner's 25 m margin, and its walls are 350 m high: the
 desc flight management goes round the channel, not through it, and lands 2 km east. Press
-desc ENGAGE on the MISSION tab. The checks are pending until the obstacle-avoiding planner is in
-desc the flight software.
+desc ENGAGE on the MISSION tab.
 geo origin 45.588699 -122.598000 9.4 KPDX
 obs add channel n1=0 e1=600 n2=0 e2=1400 gap=40 thick=5 height=350
 start air height=40 speed=0 hdg=90
 route load 0,400,40,25,flyby 0,2000,gnd,25,land
-check no_collision pending
-check landed 30 pending
+check no_collision
+check landed 30

@@ -297,9 +297,9 @@ the PLANNER switch off and fly a route through an obstacle.
 landing point 2 km east: a wall across the route, a tall block (go round), a long low block
 (climb over), a channel wide enough to fly through, and a narrow one (go round). Each checks that
 the aircraft lands within 30 m of the destination without a collision (`check no_collision` and
-`check landed 30` in the file). The checks are marked `pending` (reported, not required to
-pass) until these flights are verified with the planner. Scenario files set up their own obstacles
-with `obs add ...` lines ([obstacles.md](docs/design/obstacles.md)).
+`check landed 30` in the file). With the planner all five pass: the scenario tests fly them
+to the end and require both checks. Scenario files set up their own obstacles with
+`obs add ...` lines ([obstacles.md](docs/design/obstacles.md)).
 
 Nothing new is needed to run it. The saved sets are in the repository's `obstacles/` folder
 (`run.bat` and `run.sh` start the simulator there); `azos_sitl --obstacles <dir>` uses another.
@@ -338,6 +338,13 @@ on board, the three lanes on their own and in agreement:
   fraction of a second; until it is done the FMS cannot be engaged, or keeps flying its last
   path. When the FMS stops in a hover it decelerates like the hover mode: about 300 m from
   30 m/s.
+
+Both pictures come from one flight over the course above (`obstacles/demo_course.obs`). The
+flight started on the ground at the DEP point: START AT DEP POINT, then UPLOAD, then ENGAGE.
+
+![MISSION tab in flight: the route (white and magenta) runs straight through the tower and the wall; the flight computers' path (cyan, avoidance points amber) goes round the tower, round the wall's north end and through the channel; the aircraft is in the channel, 0.6 km from the destination, with the FMS flying](docs/images/obstacle-path-mission.png)
+
+![3D view: the helicopter flying through the channel, 60 m up between walls 150 m high and 90 m apart, its track (cyan) behind it on the channel's centre line](docs/images/obstacle-channel-3d.png)
 
 The design, the numbers and their reasons are in
 [docs/design/obstacle-avoidance.md](docs/design/obstacle-avoidance.md); the requirements are

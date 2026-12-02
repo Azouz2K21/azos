@@ -14,7 +14,9 @@
 #include "fcs_internal.h"
 #include "mission.h"
 #include "obst_icd.h"
+#include "obstacles.h"
 #include "phys_params.h"
+#include "scenario.h"
 #include "ut.h"
 #include "world.h"
 
@@ -36,6 +38,11 @@ typedef struct {
     bool cas_no_path;      /**< FMS NO PATH shown. */
     bool path_differs;     /**< The lanes' path CRCs differed while all were READY. */
     bool landed;           /**< The mission ended in LANDED. */
+    double win_e0;         /**< East window watched (win_e0 < east < win_e1), m; empty when equal. */
+    double win_e1;
+    double win_n_min;      /**< Least and largest distance north or south of the route's line in it, m. */
+    double win_n_max;
+    double closest;        /**< Least clearance of any part of the helicopter from an obstacle (simulator), m. */
 } orun_t;
 
 static void run(double s)
@@ -174,6 +181,8 @@ static void orun_reset(orun_t *r)
     r->td_dist = -1.0;
     r->clr_h = 1e9;
     r->clr_v = 1e9;
+    r->win_n_min = 1e9;
+    r->closest = 1e9;
 }
 
 /** Fly until LANDED (or tmax), watching the distance to the uploaded obstacles. */
@@ -202,6 +211,12 @@ static void fly(orun_t *r, double tmax)
             if (d < HELI_R_MR && (h - o->top) < r->clr_v) r->clr_v = h - o->top;
             if (d < HELI_R_MR && h < o->top) r->collided = true;
         }
+        if (W.heli.pos[1] > r->win_e0 && W.heli.pos[1] < r->win_e1) {
+            double an = fabs(W.heli.pos[0]);
+            if (an < r->win_n_min) r->win_n_min = an;
+            if (an > r->win_n_max) r->win_n_max = an;
+        }
+        if (!isnan(W.obs.closest) && W.obs.closest < r->closest) r->closest = W.obs.closest;
         if (f->steep && !W.heli.wow && W.heli.vel_ned[2] > r->sink_steep) r->sink_steep = W.heli.vel_ned[2];
         if (has_cas(0, CAS_OBSTACLE)) r->cas_obstacle = true;
         if (has_cas(0, CAS_FMS_NO_PATH)) r->cas_no_path = true;
@@ -501,6 +516,85 @@ static void s_obst_no_path(void)
     UT_ASSERT(strstr(json, "\"plan_err\":\"NO_PATH\"") != NULL);
 }
 
+/** What the planner does in an example scenario of the SCENARIOS tab. */
+typedef enum { EX_ROUND_OR_OVER, EX_ROUND, EX_OVER, EX_THROUGH, EX_ROUND_CHANNEL } ex_way_t;
+
+/**
+ * The five example scenarios (scenarios/obstacles_*.scn, category Obstacles), loaded as the
+ * SCENARIOS tab loads them, the obstacles and the route sent by the simulator: each is planned
+ * the expected way (round, over or through), flown to its landing point 2 km east with the
+ * planner's clearance kept, and both of the file's checks (no collision, landed within 30 m)
+ * pass.
+ * @verifies HLR-FCS-140 HLR-FCS-141 HLR-FCS-142 HLR-FCS-145 HLR-FCS-146
+ */
+static void s_obst_examples(void)
+{
+    static const struct {
+        const char *id;
+        ex_way_t way;
+        double e0, e1; /* the obstacle's extent east, m */
+        double face;   /* a channel: its walls' face nearest the route's line, north or south of it, m */
+    } ex[] = {
+        { "obstacles_wall", EX_ROUND_OR_OVER, 795.0, 805.0, 0.0 },
+        { "obstacles_tall_block", EX_ROUND, 960.0, 1040.0, 0.0 },
+        { "obstacles_low_block", EX_OVER, 950.0, 1050.0, 0.0 },
+        { "obstacles_channel", EX_THROUGH, 600.0, 1400.0, 45.0 },
+        { "obstacles_narrow_channel", EX_ROUND_CHANNEL, 600.0, 1400.0, 25.0 },
+    };
+    static char json[SIM_MISSION_JSON_MAX];
+    size_t i;
+    UT_ASSERT(scn_load_dir("scenarios") > 0);
+    for (i = 0u; i < UT_COUNT(ex); i++) {
+        const scenario_t *sc = scn_find(ex[i].id);
+        orun_t r;
+        double t;
+        uint8_t k;
+        UT_ASSERT(sc != NULL);
+        if (sc == NULL) continue;
+        world_init(&W, "");
+        UT_ASSERT(sim_scenario_run(&W, sc));
+        for (t = 0.0; t < 20.0 && W.scn_t0 < 0.0; t += 0.25) run(0.25); /* the aircraft released */
+        UT_ASSERT(W.scn_t0 >= 0.0);
+        wait_plan(json, sizeof(json));
+        UT_ASSERT(W.mis.obst_up.n > 0u);
+        UT_ASSERT(lanes_ready_same());
+        UT_EQ(fms(0)->map.n, W.mis.obst_up.n);
+        UT_ASSERT(strstr(json, "\"plan\":\"READY\"") != NULL);
+        switch (ex[i].way) {
+        case EX_ROUND:
+        case EX_ROUND_CHANNEL:
+            UT_ASSERT(path_has(PLN_F_AVOID));
+            UT_ASSERT(!path_has(PLN_F_CLIMB));
+            break;
+        case EX_OVER:
+            UT_ASSERT(path_has(PLN_F_CLIMB));
+            break;
+        case EX_THROUGH:
+            UT_ASSERT(!path_has(PLN_F_CLIMB));
+            break;
+        default:
+            UT_ASSERT(path_has(PLN_F_AVOID) || path_has(PLN_F_CLIMB));
+            break;
+        }
+        engage();
+        orun_reset(&r);
+        r.win_e0 = ex[i].e0;
+        r.win_e1 = ex[i].e1;
+        fly(&r, 400.0);
+        report(ex[i].id, &r);
+        printf("      %s, %.1f m from the route's line by the obstacle, closest part %.1f m from it\n",
+               path_has(PLN_F_CLIMB) ? "over" : (path_has(PLN_F_AVOID) ? "round" : "straight on"),
+               r.win_n_max, r.closest);
+        check_reached(&r);
+        UT_ASSERT(r.closest > PLN_PROX_D - HELI_R_MR);
+        if (ex[i].way == EX_OVER) UT_ASSERT(r.clr_v > 5.0 && r.clr_v < PLN_V_CLR + 20.0);
+        if (ex[i].way == EX_THROUGH) UT_ASSERT(r.win_n_max < ex[i].face - PLN_MARGIN); /* inside the margins */
+        if (ex[i].way == EX_ROUND_CHANNEL) UT_ASSERT(r.win_n_min > ex[i].face + PLN_PROX_D); /* round it */
+        for (k = 0u; k < W.obs.n_checks; k++) UT_EQ(W.obs.checks[k].res, OBS_RES_PASS);
+        UT_EQ(W.obs.n_checks, 2);
+    }
+}
+
 void suite_obstacle_missions(void)
 {
     static const ut_case_t cases[] = {
@@ -511,6 +605,7 @@ void suite_obstacle_missions(void)
         { "obstacles: point landing in a courtyard, steep approach", s_obst_courtyard },
         { "obstacles: an obstacle beside the aircraft, OBSTACLE and hover", s_obst_proximity },
         { "obstacles: no path in flight, FMS NO PATH and hover", s_obst_no_path },
+        { "obstacles: the five example scenarios, planned and flown", s_obst_examples },
     };
     (void)ut_run("Missions among obstacles", cases, UT_COUNT(cases));
 }

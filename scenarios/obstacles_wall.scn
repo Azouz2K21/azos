@@ -3,14 +3,13 @@ category Obstacles
 order 10
 desc Hovering at 40 m over Portland International, heading east. A 300 m wide, 80 m high wall
 desc stands across the route 800 m ahead; the landing point is 2 km east. Press ENGAGE on the
-desc MISSION tab: the flight management goes round the wall (or over it) and lands. The checks
-desc are pending until the obstacle-avoiding planner is in the flight software: without it the
-desc aircraft flies into the wall.
+desc MISSION tab: the flight management goes round the wall (or over it) and lands. With the
+desc planner switched off the aircraft flies into the wall.
 # Place (MISSION tab map and 3D view): KPDX, flat river plain. North and east of KPDX in metres.
 geo origin 45.588699 -122.598000 9.4 KPDX
 obs add wall n1=-150 e1=800 n2=150 e2=800 thick=5 height=80
 start air height=40 speed=0 hdg=90
 route load 0,400,40,25,flyby 0,2000,gnd,25,land
-# Expected outcome (pending: docs/design/obstacles.md section 6)
-check no_collision pending
-check landed 30 pending
+# Expected outcome (docs/design/obstacles.md section 6)
+check no_collision
+check landed 30
