@@ -29,14 +29,14 @@
  *
  * eight 625 us ticks of the simulator, as the backup control unit; not the 6.25 ms frame of the
  * lanes it checks, so the two never share a timing error. Valid range 1000 .. 20000 us. Source:
- * design: docs/design/lane-monitor.md section 3.
+ * design: docs/design/lane-monitor.md section 2.
  */
 #define MON_FRAME_US 5000u
 
 /**
  * MON_FRAME_US in milliseconds, for the time stamp of fault records, ms.
  *
- * unit conversion. Valid range 1 .. 20 ms. Source: design: docs/design/lane-monitor.md section 3.
+ * unit conversion. Valid range 1 .. 20 ms. Source: design: docs/design/lane-monitor.md section 2.
  */
 #define MON_FRAME_MS 5u
 

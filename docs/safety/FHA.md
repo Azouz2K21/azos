@@ -53,7 +53,7 @@ Assumptions (also those of the software FHA):
 | SFC-01 | SF1 | **Total loss of flight control**: no lane and no backup drives the actuators | all flight | The rotor controls are free; loss of the aircraft | CAT | FC1 |
 | SFC-02 | SF1 | Loss of the three primary lanes, **backup engaged** | all flight | Direct law with rate damping: no hold, no protection, no upper mode. Flight displays lost when the lanes are dead. Landing as soon as possible, high workload | HAZ | FC1, FC5 |
 | SFC-03 | SF1 | **Erroneous control not removed**: a wrong servo command (hardover, runaway, oscillation, frozen) reaches the actuators and stays | all flight | Loss of control or structural overload | CAT | FC2 |
-| SFC-04 | SF1 | Erroneous control from the primary system **removed by the pilot** selecting the backup | C, H at height | An upset limited by the pilot's reaction, then SFC-02 | HAZ | FC2 |
+| SFC-04 | SF1 | Erroneous control from the primary system **removed by the pilot** selecting the backup, **or by the lane monitors** (the three lanes cut off, the backup engages by itself) | C, H at height | An upset limited by the pilot's reaction, or by the monitors' trip time (0.6 to 1.5 s), then SFC-02 | HAZ | FC2 |
 | SFC-05 | SF1 | Erroneous control from the primary system common to the lanes **close to the ground** | A, H low | No time to recognise and select the backup: ground contact | CAT | FC2 |
 | SFC-06 | SF1 | Erroneous command of **one** lane | all | Outvoted and disconnected by the other two; a transient within limits | MIN | FC3 |
 | SFC-07 | SF4 | Loss of one lane (any cause) | all | Two lanes fly on; no effect on handling | MIN | FC3 |
@@ -65,6 +65,8 @@ Assumptions (also those of the software FHA):
 | SFC-13 | SF4 | Backup does not engage when the three lanes are lost | all flight | SFC-01 | CAT | FC20 |
 | SFC-14 | SF4 | Step or loss of control at the hand-over to the backup, or at the re-engagement of a restarted lane | all flight | Transient; loss of control if large near the ground | HAZ | - |
 | SFC-15 | SF2 | Reversion to the degraded or the direct law of the lanes | flight | Workload; no attitude hold | MAJ / HAZ | FC4, FC5 |
+| SFC-16 | SF4 | **A lane cut off by its monitor without cause** (false trip); the three at once by an error common to the monitors | all flight | One lane: as SFC-07. Three: SFC-02 | MIN (one); HAZ (three) | - |
+| SFC-17 | SF4 | Loss of a lane monitor: announced (MON FAIL), or latent (its relay cannot open) | all | None until a common wrong command; then that lane is not cut off and the backup does not engage by itself: SFC-04, SFC-05 | MIN announced; MAJ latent | - |
 | SFC-20 | SF5 | Loss of one generator | all | The other carries both buses; no lane affected | MIN | - |
 | SFC-21 | SF5 | Loss of both generators (**battery only**) | flight | All lanes powered for about 28 min; land within the endurance shown | HAZ | - |
 | SFC-22 | SF5 | Loss of one bus (DC BUS 1, DC BUS 2 or the essential bus) | all | One lane lost; with the essential bus also the backup unit and the PFD | MIN (MAJ for the essential bus) | - |

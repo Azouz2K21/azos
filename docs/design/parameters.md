@@ -2202,8 +2202,8 @@ Header `apps/monitor/mon_params.h`; domain airborne, DAL A; 116 parameters. Para
 
 | Name | Value | Evaluates to | Type | Unit | Range | Source | Status | Meaning |
 |---|---|---|---|---|---|---|---|---|
-| `MON_FRAME_US` | `5000u` |  | azos_u32 | us | 1000 .. 20000 | design: docs/design/lane-monitor.md section 3 | reviewed | Frame of the lane monitor (200 Hz) |
-| `MON_FRAME_MS` | `5u` |  | azos_u32 | ms | 1 .. 20 | design: docs/design/lane-monitor.md section 3 | reviewed | MON_FRAME_US in milliseconds, for the time stamp of fault records |
+| `MON_FRAME_US` | `5000u` |  | azos_u32 | us | 1000 .. 20000 | design: docs/design/lane-monitor.md section 2 | reviewed | Frame of the lane monitor (200 Hz) |
+| `MON_FRAME_MS` | `5u` |  | azos_u32 | ms | 1 .. 20 | design: docs/design/lane-monitor.md section 2 | reviewed | MON_FRAME_US in milliseconds, for the time stamp of fault records |
 | `MON_Q15_ONE` | `32767` |  | azos_s32 | Q15 | 32767 .. 32767 | definition: Q15 format | reviewed | 1.0 as a Q15 axis or servo value |
 | `MON_Q15_HALF` | `16384` |  | azos_s32 | Q15 | 16384 .. 16384 | definition: Q15 format | reviewed | 0.5 as a Q15 value (collective at mid travel) |
 | `MON_GAIN_ONE` | `256` |  | azos_s32 | 1/256 | 256 .. 256 | design: docs/design/lane-monitor.md section 4 | reviewed | Gain of 1.0: gains are stored times 256 |
@@ -3820,7 +3820,7 @@ Header `sim/mon_host_params.h`; domain simulator; 6 parameters. Constants of the
 
 | Name | Value | Evaluates to | Type | Unit | Range | Source | Status | Meaning |
 |---|---|---|---|---|---|---|---|---|
-| `MONH_TICKS_PER_FRAME` | `8u` |  | unsigned | steps | 1 .. 64 | design: docs/design/lane-monitor.md section 3 | reviewed | Simulator steps per frame of a lane monitor |
+| `MONH_TICKS_PER_FRAME` | `8u` |  | unsigned | steps | 1 .. 64 | design: docs/design/lane-monitor.md section 2 | reviewed | Simulator steps per frame of a lane monitor |
 | `MONH_WDG_FRAMES` | `3u` |  | unsigned | frames | 1 .. 255 | design: docs/design/lane-monitor.md section 9 | reviewed | Frames without a toggle of the watchdog output after which the monitor's watchdog bites |
 | `MONH_CLOCK_FAULT` | `0.85` |  | double | - | 0.1 .. 2.0 | design: docs/design/lane-monitor.md section 12 | reviewed | Oscillator counts per frame, as a share of the nominal, while the "clock" failure is injected |
 | `MONH_RESET_HOLD_S` | `1.0` |  | double | s | 0.1 .. 10.0 | design: docs/design/lane-monitor.md section 8 | reviewed | Time the MON RESET button stays pressed after the "mon reset" command |

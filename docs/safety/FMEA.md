@@ -22,7 +22,8 @@ code is in [fault-catalogue.md](../design/fault-catalogue.md).
 | L5 | Lane CAN-A to its MCE | Bus-off, cut | Its channels get no commands | Its relay loop opens; two lanes fly on | CAN error counters; FCC LANE x | 2 of 3 lanes | MIN | buses: CAN bus-off disengages the lane, recovery after the fault |
 | L6 | Lane, health partition | Corrupt outputs of P2 | Wrong maintenance or BIT requests to P0 | None in flight: P0 refuses them without weight on wheels and a stopped rotor | - | Interlock in P0 | MIN | health partition fault cannot move servos or disengage lanes in flight |
 | L7 | **Lanes, common software** | The three halt (one error) | No lane drives any channel | **The backup control unit engages by itself after 70 ms**; direct law with rate damping; with halted lanes no flight displays, and the rotor governed only by the reversion governors of the fuel metering units | The unit's "engaged" discrete: MASTER WARNING, BACKUP FCS | Backup control unit | HAZ | backup: three lanes halt in the hover / on the approach, automatic engagement, landing |
-| L8 | **Lanes, common software** | The three send the same wrong command (frozen, runaway) | Every channel follows the wrong command | **Not detected on board.** The aircraft leaves controlled flight at the rate of the error until the pilot selects the backup | Pilot only; SERVO TRACKING caution after seconds | Guarded BACKUP FCS switch | HAZ at height if selected within about 2 s (28 deg upset); **CAT** near the ground or later | backup: frozen command of three lanes in the cruise, guarded switch, landing; backup: runaway command of three lanes in the cruise, recovery by reaction time |
+| L8a | **Lanes, common software** | The three send the same wrong command that leaves the band of the lane monitors (a runaway from about 0.2 half strokes per second) | Every channel follows the wrong command | **The three lane monitors cut their lanes off 0.63 to 1.47 s after the fault and the backup takes the actuators by itself 50 ms later**, with 17 to 34 deg of upset (53 to 166 deg when the pilot switches after 1.5 s without monitors) | MON TRIP (each lane), BACKUP FCS | Lane monitors; backup unit | **HAZ to CAT**: the scripted pilot recovers 2 of 6 cases in the cruise, none in the hover or on the approach | monitors: common runaway from 0.05 to 2 per second in cruise, hover and approach |
+| L8b | **Lanes, common software** | The three send the same wrong command that stays inside the band, or slower than the trim (frozen; runaway of 0.05/s; drift) | Every channel follows the wrong command | **Not detected on board.** The aircraft leaves controlled flight at the rate of the error until the pilot selects the backup | Pilot only; SERVO TRACKING caution after seconds | Guarded BACKUP FCS switch | HAZ at height if selected within about 2 s (28 deg upset); **CAT** near the ground or later | backup: frozen command of three lanes in the cruise, guarded switch, landing; backup: runaway command of three lanes in the cruise, recovery by reaction time; monitors: a drift inside the band and a frozen common command |
 | L9 | Lanes, one lost and the two left both wrong | Each of the two finds itself wrong and opens its relay | No channel driven by a lane, lanes alive | As L7, with the lanes' displays and engine control still there (attitude within 1.3 deg while the backup takes the rams back) | BACKUP FCS from the lanes | Backup control unit | HAZ | backup: no lane engaged with two lanes alive |
 
 ## 2 Electrical power
@@ -94,13 +95,36 @@ code is in [fault-catalogue.md](../design/fault-catalogue.md).
 | B13 | Backup link, all channels of one actuator | Open | The unit cannot see or drive that actuator | No automatic engagement (the unit does not know the state of the primary system) | BCU_FLT_LINK_NONE; BACKUP FCS FAIL | Lanes | MIN while the lanes fly | `t_link_in`, `t_engage_auto` |
 | B14 | Unit software | Error | Any | Standing by: at worst B2. Engaged: SFC-12 | Development assurance (level A), small size | - | CAT when engaged | all backup cases |
 
-## 6 Summary
+## 6 Lane monitors
 
-- 58 failure modes. Single failures with a catastrophic effect: **A5** (ram jam: mechanical,
+One monitor beside each lane ([lane-monitor.md](../design/lane-monitor.md)), its relay in series
+with the lane's engage relay.
+
+| ID | Item | Failure mode | Local effect | Effect on the system and the aircraft | Detection and alert | Compensation | Class | Test |
+|---|---|---|---|---|---|---|---|---|
+| M1 | Monitor processor | Halts | No status frames; the watchdog disables its trip coil | Its lane flies on, unprotected against a common wrong command | MCE: status not heard for 25 ms; MON FAIL after 1 s | Watchdog: no trip from a halted monitor | MIN (latent part of L8a for that lane) | monitors: their own failures, MON FAIL, the lane flies on |
+| M2 | Monitor clock | Runs slow or fast | Its debounce times are wrong | Clock failure latched after 4 frames out of 5 %; it stops checking | MON FAIL | Fail passive | MIN | the same; `MON self-test` (unit) |
+| M3 | Monitor gyro or inceptor input | Stale, frozen, out of range, failed, a jump | The centre of the band cannot be computed | It stops checking; never trips | MON FAIL | Fail passive | MIN | the same; `MON sensors` (unit) |
+| M4 | Tap frames from one MCE channel | Lost, corrupted, frozen counter | That read-back cannot be trusted | The axes made of it are not checked | Heard bit cleared: MON FAIL for that channel | Fail passive | MIN | `MON read-back` (unit); monitors: their own failures |
+| M5 | Monitor software or arithmetic | Wrong result | Known-answer test fails | Latched failed until restart; never trips | MON FAIL | Continuous known-answer test | MIN | `MON self-test`, `MON fail passive` (unit) |
+| M6 | Monitor | **Trips a correct lane** (false trip) | Its relay opens | The lane is cut off; two lanes fly on (as L1); latched until the ground | MON TRIP | 2 of 3 lanes; MON RESET on the ground | MIN | every case of the suites runs with the monitors and fails on a trip: none (lane-monitor.md section 13.1) |
+| M7 | Monitor relay | Welded closed | It cannot cut its lane off | **Latent**; with L8a, that lane keeps driving the wrong command and the backup does not engage: back to L8b | Relay test at every start; the monitor finds it when it trips (MON FAIL) | Relay test at start | MAJ (latent, one flight) | monitors: their own failures (welded relay) |
+| M8 | Monitor relay | Opens by itself, or a coil fails | The lane is cut off | As L1 | Relay failure: MON FAIL; the lane's relay open | 2 of 3 lanes | MIN | `MON relay` (unit) |
+| M9 | Monitors, common software | The three trip correct lanes at once | No lane drives | As L7: the backup engages by itself | MON TRIP x 3, BACKUP FCS | Backup unit | HAZ (as L7) | no such trip in any case (section 13.1); development assurance level A, 695 lines |
+| M10 | Monitors, common software | None of them trips | The protection is not there | As L8b for every error | Not detected | Development assurance; known-answer tests | MIN until L8 | the runaway cases |
+| M11 | MON RESET discrete | Stuck closed | A trip would clear on the ground only | None in the air (the reset is refused with weight off wheels) | - | Ground only | MIN | `MON reset` (unit) |
+
+## 7 Summary
+
+- 70 failure modes. Single failures with a catastrophic effect: **A5** (ram jam: mechanical,
   outside this assessment), **A8** (both hydraulic systems: two failures, listed for
-  completeness), **A10** (common MCE firmware) and **L8 near the ground** (common wrong command).
+  completeness), **A10** (common MCE firmware) and **L8b near the ground** (a common wrong
+  command inside the band of the lane monitors). L8a (outside the band) is now cut off without
+  the pilot, but the upset at the hand-over is not always recovered.
   B4 and B14 are catastrophic only once the backup is engaged, that is after the loss of the
   three lanes.
 - Failures that stay hidden: **B9** and **B10** (the guarded switch open, the unit's
-  weight-on-wheels discrete stuck). Both need a pre-flight test, which is not built.
+  weight-on-wheels discrete stuck). Both need a pre-flight test, which is not built. **M7** (a
+  monitor's relay welded) is hidden for one flight at most: the monitor tests its relay at every
+  start on the ground.
 - Every other row is detected, announced, and shown by a test.

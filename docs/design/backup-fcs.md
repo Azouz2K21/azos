@@ -338,10 +338,12 @@ that state. No such unit is defined for this aircraft; it stands for the require
 
 ## 9 Limitations and follow-ups
 
-- **A wrong command common to the three lanes is detected by the pilot only.** See section 8
-  for the reaction time that was enough and the one that was not. The options note
-  ([options-dissimilar-lanes.md](../safety/options-dissimilar-lanes.md)) recommends a
-  command/monitor pair in each lane to take the pilot out of this path.
+- **A wrong command common to the three lanes.** See section 8 for the reaction time that was
+  enough and the one that was not. Since 2026-12-02 a monitor beside each lane
+  ([lane-monitor.md](lane-monitor.md)) cuts its lane off when the command leaves its band; when
+  all three are cut off nothing drives the actuators and this unit engages by itself, as for three
+  halted lanes. A command inside the band (the 0.05/s runaway of section 8 among them) is still
+  found by the pilot only.
 - **Essential bus.** The unit shares the essential bus with lane C. A short on that bus removes
   lane C and the backup together; lanes A and B fly on and raise BACKUP FCS FAIL.
 - **Standby instrument.** The simulator's standby display is fed by the lanes. A standby

@@ -2,7 +2,7 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SA-OPT-1 | Draft B | Demonstration project. Illustrative only: not reviewed by safety specialists or a certification authority. For a decision by the project owner; nothing in this note is built. |
+| AZOS-SA-OPT-1 | Draft C | Demonstration project. Illustrative only: not reviewed by safety specialists or a certification authority. Decided by the project owner on 2026-12-02: B built ([lane-monitor.md](../design/lane-monitor.md)); C and D not now. |
 
 ## The decision
 
@@ -110,4 +110,56 @@ no backup (gap G3; software FHA open item 6). The landings on the backup were on
 the simulator's fuel metering units were given an assumed reversion governor. An engine control
 that does not go with the flight control lanes should be decided together with this note.
 
-**What the owner decides:** (1) B now, later, or not at all; (2) C, D or neither.
+## What the owner decided (2026-12-02)
+
+1. **B: built.** A monitor beside each lane, with its relay in series with the lane's
+   ([lane-monitor.md](../design/lane-monitor.md)). What it turned out to buy is less than this
+   note expected: the normal law of the lanes steps its attitude references at full authority, so
+   the band had to be wide (0.6 of authority on the side that pushes the aircraft, more on the
+   others) and the trip slow (0.5 s) to give no false trip in the 574 test cases. Measured:
+   - a runaway from about 0.2 half strokes per second is cut off without the pilot, 0.6 to 1.5 s
+     after the fault, and the backup takes over by itself, with 17 to 34 deg of upset (53 to 166
+     deg when the pilot switches after 1.5 s without monitors);
+   - the runaway of this note's reference (0.05/s: 13 deg at 1.5 s, 28 deg at 2 s) is **not**
+     caught; nor is a frozen command or a slow drift. The pilot still removes those;
+   - the scripted pilot recovers the upset at the hand-over in 2 of 6 cruise cases and in none
+     in the hover or on the approach.
+
+   Gap G1 is narrowed, not closed.
+2. **Next, as a separate change: a normal law the monitor can bound.** Rate-limit the steps of
+   the attitude references and split the normal law into the direct law, an augmentation limited
+   in size and a trim limited in rate; then tighten the band to that envelope so that the 0.05/s
+   runaway is caught, re-tune, and report the handling before and after.
+3. **C (N-version): not now.**
+4. **D (three tool chains): not now; to be revisited when target hardware is chosen.**
+
+## Engine control without the lanes (gap G3): options, not built
+
+**The problem.** The engine control (start, fuel scheduling, rotor speed governing, limits,
+one-engine-inoperative logic: `apps/fcs/src/fcs_engine.c`, 709 lines, partition P1) runs in the
+same three lanes as the flight control. Whatever takes the three lanes away (a common software
+error that halts them, and now also the three lane monitors tripping) takes the engine control
+with it. The backup control unit flies the rotor but cannot govern it. The landings on the backup
+work only because the simulator's fuel metering units were given an **assumed** reversion
+governor ([backup-fcs.md](../design/backup-fcs.md) section 8, "Engines without the lanes"): without it the rotor reached 125 %
+in the first landing test and a landing from a descent was not possible. No such unit is defined
+for this aircraft (FHA SFC-31; software FHA open item 6).
+
+**What any solution must give** when no lane commands the engines: rotor speed held within the
+power-on limits through a landing from the cruise, a descent and the hover, both engines sharing;
+fuel shut-off by the crew; no torque or temperature exceedance the crew cannot see; and the loss
+of that reversion itself announced, not latent (event FMU of [FTA.md](FTA.md) is latent today).
+
+| | What is built | Buys | Leaves | Cost here |
+|---|---|---|---|---|
+| **G3-A. A hydromechanical reversion in each fuel metering unit** (what the simulator assumes) | A droop governor on the power turbine speed in each unit, which takes over when the electronic fuel demand is lost; the engine switch closes the shut-off valve directly | Rotor speed governed with no software at all; nothing common with the lanes | No limits, no start, several per cent of droop; a latent failure unless tested before flight; it depends on the engine supplier | Little software: make the simulator's assumed governor a defined function with requirements, a pre-flight test and a FUEL REVERSION alert; the hardware is the supplier's |
+| **G3-B. Engine control out of the lanes: one dual-channel engine control unit per engine** (a FADEC, the usual design of modern twins) | P1 moves into two units of their own; the lanes send them the collective, the power demand and the crew's selections, and each unit governs its engine by itself when the lanes are silent (collective anticipation from its own lever sensor) | Engine control independent of the flight control software, with the limits and the one-engine-inoperative logic kept | A second software product at level A; the engine to flight control interface becomes a bus; an error common to the two units' software is a new common mode (both engines) | Large: two new units; the 709 lines of `fcs_engine.c` and their parameters moved, and an interface of their own, the engine scenarios rerun against the new split; in the simulator a model of each unit |
+| **G3-C. Rotor speed governing in the backup control unit** | The backup unit, when engaged, holds the rotor speed through the fuel metering units over a new link | Small, and it uses the unit that is already there when the lanes are gone | One unit governs both engines: a wrong output of it can flame out both; the unit grows beyond what can be reviewed line by line; no limits | About 300 lines and a link; the backup's own hazard (SFC-12) grows |
+
+**Recommendation: G3-B as the design, G3-A as its reversion, G3-C not.** An engine control of its
+own per engine is what removes the common mode; a hydromechanical reversion in each fuel metering
+unit, if the engine supplier offers one, keeps the rotor governed even if the engine controls
+fail together. G3-C puts both engines behind one small unit and makes the backup's own failure
+worse. Until the target engines are chosen the simulator keeps its assumed reversion governors,
+labelled as such, and the system requirement stays open: **rotor speed governing must not be lost
+with the flight control lanes**.

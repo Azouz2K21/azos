@@ -22,7 +22,7 @@
  * Simulator steps per frame of a lane monitor, steps.
  *
  * MON_FRAME_US (5000 us) / the 625 us simulator step. Valid range 1 .. 64 steps. Source: design:
- * docs/design/lane-monitor.md section 3.
+ * docs/design/lane-monitor.md section 2.
  */
 #define MONH_TICKS_PER_FRAME 8u
 

@@ -195,6 +195,10 @@ there when you add such an item. A signal with no meaning shows "no description 
 | CRC-32 | A 32-bit check value; a corrupted message does not match. | CCDL messages, NVM, AZOS configuration. |
 | FCC reset | A pilot button that clears latched faults and lets failed lanes try again. | `HAL_BTN_FCC_RESET`; handled in P0 and P2. |
 | Fail-operational | Still working after one failure. | Triplex lanes; two lanes can still vote and fly. |
+| Command/monitor pair (COM/MON) | A computer that commands, with a second, separately written computer beside it that checks the commands and can cut the first off. | Each lane with its lane monitor (`apps/monitor`): the monitor reads back the commands the MCE channels took and opens a relay in series with the lane's engage relay when they stay outside its band ([lane-monitor.md](lane-monitor.md)). |
+| Band (lane monitor) | The range a correct lane's command must lie in: the direct law plus what the normal law may add, in size and rate. | 0.6 of authority on the side that pushes the aircraft, widened with the body rate and the stick; trip after a net 0.5 s outside. |
+| Fail passive | After a failure, doing nothing rather than something wrong. | A lane monitor that cannot check never trips its lane; it reports MON FAIL. |
+| Latching relay | A relay that keeps its position without power; one coil opens it, another closes it. | The lane monitor's relay: a trip survives a restart; only MON RESET on the ground closes it again. |
 
 ## Engine and FADEC terms
 
