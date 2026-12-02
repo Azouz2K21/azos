@@ -151,6 +151,9 @@ loaded again and the aircraft, if on the ground, is put back on its skids on the
   same rate while it is more than `FMS_ACCEL_UP_HI` (15 m) under: altitude before speed. An
   aircraft asked for a cruise the power does not allow flies the fastest speed at which it holds
   its level.
+- **Descent speed** (HLR-FCS-259): in DESCENT and APPROACH the speed target is not above
+  `FMS_V_DESC` (50 m/s): the 4 deg descent path then takes 3.5 m/s of the 4 m/s the flight
+  management descends at. At 65 m/s it takes 4.5 m/s and the aircraft falls behind the path.
 - **Monitor** (HLR-FCS-257): in a mission, airborne, whoever flies, an altitude more than
   `FMS_MSA_TOL` (30 m: the altitude-keeping error of the flight management plus the altimetry
   error of the model) under the minimum that applies for `FMS_MSA_MS` (3 s) raises the BELOW MSA
@@ -198,7 +201,7 @@ flight in a rotorcraft needs 20 minutes, 14 CFR 91.151(b); no alternate is plann
 | Part | Computed as |
 |---|---|
 | Take-off | `RPL_FUEL_TO_S` (3 min) at the fuel flow of the hover at the departure |
-| Route | every en-route leg: its length over its ground speed, at the fuel flow of its cruise trimmed at its level and at the airspeed the forecast wind makes of the ground speed (the simulator's mean wind aloft). Where it climbs: the climb at the flight management's 4 m/s and climb speed (50 m/s), for the time it takes and at the fuel flow trimmed halfway up, and the rest of the leg at the cruise's |
+| Route | every en-route leg: its length over its ground speed, at the fuel flow of its cruise trimmed at its level and at the airspeed the forecast wind makes of the ground speed (the simulator's mean wind aloft). Where it climbs: the climb at the flight management's 4 m/s and climb speed (50 m/s), for the time it takes and at the fuel flow trimmed halfway up, and the rest of the leg at the cruise's. A descent (to a lower level, and down the approach path before the landing leg) is taken at the descent speed (50 m/s) down the 4 deg path, at the cruise's fuel flow (more than it burns) |
 | Approach and landing | the leg to the landing point at the last cruise's fuel flow, and `RPL_FUEL_LAND_S` (2 min) at the fuel flow of the hover at the destination |
 | Final reserve | 30 minutes at the fuel flow of the last cruise |
 

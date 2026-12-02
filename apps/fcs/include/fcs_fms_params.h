@@ -724,6 +724,17 @@
 #define FMS_V_CLIMB 50.0f
 
 /**
+ * Descent speed: the speed target is not above it in DESCENT and APPROACH, m/s.
+ *
+ * The descent path is 4 deg: at 50 m/s it takes 3.5 m/s of the 4 m/s descent rate limit
+ * (FMS_DESC_MAX), with 0.5 m/s in hand to come back onto it; at 65 m/s it takes 4.5 m/s, and the
+ * aircraft falls behind the path (60 m and the path-limit fault after 2 minutes). Above 57 m/s the
+ * path cannot be held at all. Valid range 20.0 .. 57.0 m/s. Source: analysis: mission-planning.md
+ * section 6.
+ */
+#define FMS_V_DESC 50.0f
+
+/**
  * The mission is climbing when its altitude target is more than this above the aircraft, m.
  *
  * Above the altitude error of the cruise (a few metres) and of a turn; a step of the altitude

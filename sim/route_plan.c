@@ -295,6 +295,7 @@ void route_plan(const world_t *w, const sim_route_t *r, route_plan_t *p)
         L->land = wp->type == (uint8_t)HAL_WPT_LAND;
         L->entry = (k == 0) ? field : route_plan_wpt_msl(w, &r->wpt[k - 1]);
         L->level = L->land ? L->entry : route_plan_wpt_msl(w, wp);
+        L->level_land = route_plan_wpt_msl(w, wp);
         p->dist_m += L->len_m;
         if (!L->land) {
             /* the round of the corridor at a waypoint between two en-route legs: not at the
@@ -395,6 +396,7 @@ static void fuel(const world_t *w, route_plan_t *p)
 {
     plan_fuel_t *f = &p->fuel;
     double last_ff = p->hover_dest.ff_kgh; /* a route without an en-route leg: the hover's */
+    double last_spd = 0.0, last_level = 0.0, en_route_m = 0.0;
     int k;
     memset(f, 0, sizeof(*f));
     f->done = p->hover_dep.done && p->hover_dest.done;
@@ -426,8 +428,29 @@ static void fuel(const world_t *w, route_plan_t *p)
             f->time_s += tc + rest - t;
             L->fuel_kg = (cl.ff_kgh * tc + L->cruise.ff_kgh * rest) / RPL_S_PER_H;
         }
+        if (L->level < L->entry && L->spd > (double)FMS_V_DESC) {
+            /* the descent to a lower level is flown down the 4 deg path at the descent speed */
+            double dd = fmin((L->entry - L->level) / (double)FMS_TAN_DESC, L->len_m);
+            double extra = dd / (double)FMS_V_DESC - dd / L->spd;
+            f->time_s += extra;
+            L->fuel_kg += L->cruise.ff_kgh * extra / RPL_S_PER_H;
+        }
         f->trip_kg += L->fuel_kg;
         last_ff = L->cruise.ff_kgh;
+        last_spd = L->spd;
+        last_level = L->level;
+        en_route_m += L->len_m;
+    }
+    if (p->n > 0u && p->leg[p->n - 1u].land && last_spd > (double)FMS_V_DESC) {
+        /* the descent for the landing: the part of the approach path before the landing leg, as
+           far back as the last level reaches (and the en-route legs go), at the descent speed */
+        double drop = last_level - p->leg[p->n - 1u].level_land;
+        double far = (drop - (double)FMS_HOVER_HGT - (double)FMS_D_FAF * (double)FMS_TAN_APP) / (double)FMS_TAN_DESC +
+                     (double)FMS_D_FAF - p->leg[p->n - 1u].len_m;
+        double dd = fmax(fmin(far, en_route_m), 0.0);
+        double extra = dd / (double)FMS_V_DESC - dd / last_spd;
+        f->time_s += extra;
+        f->app_kg += last_ff * extra / RPL_S_PER_H;
     }
     f->app_kg += p->hover_dest.ff_kgh * RPL_FUEL_LAND_S / RPL_S_PER_H;
     f->reserve_kg = last_ff * (double)FMS_FUEL_RESERVE_S / RPL_S_PER_H;

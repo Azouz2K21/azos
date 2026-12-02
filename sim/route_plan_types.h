@@ -60,6 +60,7 @@ typedef struct {
     double spd;        /**< Ground speed planned, m/s. */
     double level;      /**< Altitude it is flown at, m above mean sea level. */
     double entry;      /**< Altitude it is entered at, m above mean sea level. */
+    double level_land; /**< Altitude of its end waypoint, m above mean sea level (the landing point's on the landing leg). */
     bool land;         /**< The leg to the landing point: the approach, no en-route minimum. */
     double cover;      /**< Part of its corridor the terrain grids hold, 0..1. */
     bool has_msa;      /**< A minimum safe altitude could be given (corridor covered, not the approach). */

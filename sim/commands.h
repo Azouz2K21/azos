@@ -41,6 +41,10 @@
  *  - Missions: `route clear`, `route add <n> <e> <alt> <spd> [flyby|flyover|hover|land]`,
  *    `route activate`, `route load <n,e,alt,spd[,type]> ...`, `route engage`,
  *    `route corrupt [A|B|C]` (see mission.h); `btn fms`.
+ *  - Obstacles: `obs add|move|del|clear|list|save|load|sets|know ...` (obstacles.h); `hidden=1`
+ *    keeps one from the flight computers.
+ *  - Forward cameras: `cam on|off`, `cam fault left|right|both none|fail|freeze|blind|shift`,
+ *    `cam noise <scale 0..10>` (camera.h).
  *  - Start: `start ground|ground_run|air [n=] [e=] [height=] [hdg=] [speed=] [vs=]` (speed is
  *    airspeed above 10 m/s, ground speed up to 10 m/s),
  *    `scn run <id>`, `scn stop`.

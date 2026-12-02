@@ -3188,13 +3188,14 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
 - **Allocation:** P1 (fuel on board, fuel flow), P0 (fcs_fms: prediction), P2 (fault, alert)
 - **DAL:** C
 
-### HLR-FCS-259 Climb at the climb speed
+### HLR-FCS-259 Climb at the climb speed, descent at the descent speed
 
 - **Requirement:** While the altitude target of a mission is more than 50 m above the aircraft,
   until it is less than 15 m above it, the FMS shall limit the speed target of the leg to the
   climb speed (50 m/s). The speed target above the climb speed shall then be granted at
   0.25 m/s2 while the aircraft is within 5 m under its altitude target or above it, and taken
-  back at the same rate while it is more than 15 m under.
+  back at the same rate while it is more than 15 m under. In DESCENT and APPROACH the speed
+  target shall not exceed the descent speed (50 m/s).
 - **Rationale:** The climb rate the FMS commands (up to 4 m/s) must be available within the
   engine limits whatever speed is planned for the cruise: the climb-out is planned against the
   terrain, and monitored (HLR-FCS-257), with the gradient it gives. Near sea level a cruise at
@@ -3205,7 +3206,10 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
   to a fast cruise takes power too: at the guidance's own acceleration the level-off at 1000 m
   toward 70 m/s lost 60 m and fell back into the climb, again and again; granted at 0.25 m/s2,
   and taken back when the altitude sags, the speed asked for is reached when the power allows it
-  and otherwise the fastest speed at which the level is held.
+  and otherwise the fastest speed at which the level is held. Down the 4 deg descent path a
+  ground speed of 65 m/s asks for 4.5 m/s, more than the 4 m/s the FMS descends at: in the first
+  250 km flight the aircraft fell more than 60 m behind the path (path-limit fault); at 50 m/s
+  the path takes 3.5 m/s.
 - **Allocation:** P0 (fcs_fms)
 - **DAL:** A
 

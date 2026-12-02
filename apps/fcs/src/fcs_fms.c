@@ -1022,6 +1022,8 @@ static azos_f32 speed_grant(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 spd)
  * @llr LLR-FCS-FMS-281 While the mission climbs to its altitude target (LLR-FCS-FMS-280) the
  *      speed target of a leg shall not exceed FMS_V_CLIMB; the re-entry fix, the climb-out of a
  *      go-around and a hover point keep their own speeds.
+ * @llr LLR-FCS-FMS-284 In DESCENT and APPROACH the speed target of a leg shall not exceed
+ *      FMS_V_DESC.
  * @trace HLR-FCS-127, HLR-FCS-128, HLR-FCS-130, HLR-FCS-259
  */
 static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
@@ -1041,6 +1043,9 @@ static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const f
         }
         if (f->climb_spd && (spd > FMS_V_CLIMB)) {
             spd = FMS_V_CLIMB;
+        }
+        if (((f->phase == (azos_u8)FMS_DESCENT) || (f->phase == (azos_u8)FMS_APPROACH)) && (spd > FMS_V_DESC)) {
+            spd = FMS_V_DESC;
         }
     }
     if (in->oei && (spd > FMS_V_OEI)) {

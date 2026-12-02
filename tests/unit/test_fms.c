@@ -1184,13 +1184,14 @@ static void t_fms_climb_speed(void)
     UT_ASSERT(g_f.climb_spd);
     UT_NEAR(g_f.cmd.spd_cmd, 50.0, 1e-3);
     UT_NEAR(g_f.spd_grant, 0.0, 0.0);
-    /* above the target (a descent) the speed is granted as in the cruise */
+    /* above the target the climb has ended, and the descent has its own speed (below) */
     g_in.alt = 1800.0f;
-    steps(1);
-    steps(k4s);
+    steps(3);
     UT_ASSERT(!g_f.climb_spd);
-    UT_NEAR(g_f.cmd.spd_cmd, 51.0, 0.03);
     /* a mission joined at speed keeps it: the grant starts at the ground speed's excess */
+    g_in.alt = 1500.0f;
+    steps(3); /* level again: CRUISE */
+    UT_EQ(g_f.phase, FMS_CRUISE);
     g_in.engaged = false;
     steps(2);
     put(0.0f, 6000.0f, 0.0f, 66.0f);
@@ -1198,6 +1199,17 @@ static void t_fms_climb_speed(void)
     g_in.engaged = true;
     steps(2);
     UT_NEAR(g_f.cmd.spd_cmd, 66.0, 0.1);
+    /* down the descent path the speed is the descent speed: 4 deg at 50 m/s is 3.5 m/s of the
+       4 m/s the FMS descends at */
+    g_in.alt = 1500.0f;
+    steps((int)lroundf(81.0f / FMS_DT));
+    UT_NEAR(g_f.cmd.spd_cmd, 70.0, 1e-3);
+    g_f.phase = (uint8_t)FMS_DESCENT;
+    g_in.alt = 1700.0f; /* above the path: the descent goes on */
+    steps(2);
+    UT_EQ(g_f.phase, FMS_DESCENT);
+    UT_NEAR(g_f.cmd.spd_cmd, FMS_V_DESC, 1e-3);
+    UT_ASSERT(FMS_V_DESC * FMS_TAN_DESC < FMS_DESC_MAX - 0.4f);
     /* a leg slower than the climb speed climbs at its own speed */
     r_begin(52u, 0.0f);
     r_add(0.0f, 100000.0f, 1500.0f, 40.0f, HAL_WPT_FLYBY);
