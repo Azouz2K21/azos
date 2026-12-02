@@ -965,6 +965,7 @@ def _solid_checks(self, origin):
 
     # the last line of defence: the drawn terrain above the skids in the air
     self.cmd('sim reset hover', 0.05)
+    self.wait(lambda: not ws.status.get('crashed'), 2.0)  # the status after the reset, not the one before it
     wait_spot_done()
     armed = wait_armed()
     self.pump(0.5)
