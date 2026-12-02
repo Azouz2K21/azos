@@ -27,7 +27,8 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | Avionics buses | `tests/unit/test_buses.c` | 12 (12) | bus drivers of `hal/drivers`: CRCs against their standard check values, ARINC 429, CAN 2.0B and ARINC 825, end-to-end protection, HDLC framing, SPI and I2C device frames; the argument checks of the SITL HAL bus operations |
 | Flight control software | `tests/unit/test_fcs.c` | 19 (19) | utilities, voting, and back-to-back runs of the three control-law implementations in every law, on the ground, with rigging, limits and transitions |
 | FCS fault record | `tests/unit/test_fcs_faults.c` | 6 (6) | the 8-field AZOS record of an FCS detection, the logging policy, one-shot events, a full fault table, the legacy wrapper, a real detection point in closed loop and each drive-train detection from its own call site |
-| Flight management | `tests/unit/test_fms.c` | 21 (21) | route CRC and validation, cross-lane agreement, leg geometry, L1 guidance, turn planning, approach profiles, leg sequencing, stabilised-approach gates, OEI and navigation monitoring, the minimum safe altitude of a leg (route check, vertical path, monitor), the climb speed, the fuel at the destination |
+| Flight management | `tests/unit/test_fms.c` | 21 (21) | route CRC and validation, cross-lane agreement, leg geometry, L1 guidance, turn planning, approach profiles, leg sequencing, stabilised-approach gates, OEI and navigation monitoring, the minimum safe altitude of a leg (route check, vertical path, descent ramp, monitor), the climb and descent speeds, the fuel at the destination |
+| Geodesy | `tests/unit/test_geo.c` | 9 (9) | the flight software's WGS-84 position codes, local frames and great-circle legs against a double-precision reference, the map of velocities, frames aligned with the route's, the vote of positions and the navigation anchor that follows the aircraft ([long-range-navigation.md](../design/long-range-navigation.md)) |
 | Tactile cues | `tests/unit/test_cue.c` | 8 (8) | the cues of the active inceptors and the HAL cue output |
 | Flight safety | `tests/unit/test_safety.c` | 11 (11) | forward-flight mode on airspeed with its ground-speed floor and its fall-back without air data, the speeds of the turn coordination, the vortex-ring cue and the low-speed speed range, the fault and the crew alert; the sideslip from the side-force balance, the wind across the heading, the sideslip term of the yaw law and the track hold of NAV; the heave law of the three lanes coming off the collective limit |
 | Actuators | `tests/unit/test_act.c` | 9 (5) | the actuator-bus protocol, channel records over the CCDL, status acceptance, force-fight equalisation and disengagement; 4 cases check the simulated MCE channels |
@@ -50,8 +51,8 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | Long flights | `tests/scenarios/test_long_flights.c` | 1 (1) | 250 km over a mountain from the automatic take-off to the landing, the route planned safe with a step climb (time, fuel, track error, terrain clearance, landing accuracy, position error of every lane); on demand (`AZOS_LONG=1`): Los Angeles to San Francisco, 542 km over the real terrain |
 | Noise scenarios | `tests/scenarios/test_noise_scn.c` | 10 (10) | long flights at nominal and high noise without a false alarm, and raw-sensor faults detected in time ([noise-models.md](../design/noise-models.md)) |
 
-In all 449 cases (321 unit, 128 scenario, as the two test programs count them); 330 name the
-requirements they verify. The other 119 check the simulator and the test equipment, which the
+In all 462 cases (334 unit, 128 scenario, as the two test programs count them); 330 name the
+requirements they verify. The other 132 check the simulator and the test equipment, which the
 scenario results depend on.
 
 The inputs, expected results and pass criteria of each case are the `UT_ASSERT`, `UT_EQ` and
