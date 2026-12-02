@@ -33,7 +33,7 @@ The same in both programs. The constants live in `sim/pad_params.h` and `input.j
 | □ | Acknowledge MASTER WARNING and MASTER CAUTION |
 | △ | Lever to the hold detent (0.5) |
 | R1 | Next camera |
-| D-pad left | Glance at the panel and back (ground station cockpit view) |
+| D-pad left | Glance at the panel and back (ground station and image generator cockpit views) |
 | OPTIONS | Pause / resume |
 | D-pad up | Each engine switch one step up (OFF, IDLE, FLY) |
 | D-pad down held 1 s | On the ground only: each engine switch one step down |
