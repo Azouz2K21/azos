@@ -983,11 +983,13 @@
 #define VIS_AL_TOL 1
 
 /**
- * Smallest sum of absolute differences of neighbouring pixels of a patch, along the rows and down
- * the columns, for it to be tested, DN.
+ * Smallest sum of absolute differences of neighbouring pixels down the columns of a patch for it to
+ * be tested, DN.
  *
- * About 5 grey levels a pixel each way: a patch without texture across the rows cannot show a row
- * offset. Valid range 0 .. 100000 DN. Source: design: docs/design/vision.md.
+ * About 5 grey levels a pixel: a patch without texture across the rows cannot show a row offset.
+ * Texture along the rows is not asked for: the ground seen at a low angle has little (its texture
+ * is stretched along the rows), and the column offset is left free. Valid range 0 .. 100000 DN.
+ * Source: design: docs/design/vision.md.
  */
 #define VIS_AL_TEX_MIN 400u
 

@@ -32,6 +32,7 @@ void suite_app(void);
 void suite_safety(void);
 void suite_elec(void);
 void suite_camera(void);
+void suite_vision(void);
 
 int main(int argc, char **argv)
 {
@@ -66,6 +67,7 @@ int main(int argc, char **argv)
     suite_safety();
     suite_elec();
     suite_camera();
+    suite_vision();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

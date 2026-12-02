@@ -290,11 +290,13 @@ static void nav_mix(const hal_vis_nav_t *a, const hal_vis_nav_t *b, azos_f32 f, 
 azos_bool vis_nav_at(const vis_nav_sample_t *ring, azos_u8 at, azos_u8 n, azos_u64 t_us, vis_nav_sample_t *out)
 {
     azos_bool found = AZOS_FALSE;
+    azos_bool done = AZOS_FALSE;
     azos_u8 k;
-    for (k = 0u; (k < n) && (k < (azos_u8)VIS_NAV_RING) && !found; k++) {
+    for (k = 0u; (k < n) && (k < (azos_u8)VIS_NAV_RING) && !done; k++) {
         azos_u32 idx = ((azos_u32)at + VIS_NAV_RING + VIS_NAV_RING - 1u - (azos_u32)k) % VIS_NAV_RING;
         const vis_nav_sample_t *a = &ring[idx];
         if (a->t_us <= t_us) {
+            done = AZOS_TRUE;
             found = AZOS_TRUE;
             if (k == 0u) {
                 found = (t_us - a->t_us) <= (azos_u64)VIS_NAV_GAP_US;

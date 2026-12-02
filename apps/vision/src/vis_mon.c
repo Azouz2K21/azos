@@ -117,12 +117,12 @@ static azos_u32 patch_sad(const azos_u8 *left, const azos_u8 *right, azos_u32 xl
  * @llr LLR-VIS-MON-006 vis_align_patch shall, for the patch k (below VIS_AL_PATCHES) centred at
  *      column VIS_AL_X0 + (k modulo VIS_AL_NX) VIS_AL_XSTEP and row VIS_AL_Y0 + (k / VIS_AL_NX)
  *      VIS_AL_YSTEP of the left picture, sum the absolute differences of the pixels next to each
- *      other along the rows and down the columns inside the patch. When both sums are at least
- *      VIS_AL_TEX_MIN it shall count the patch tested, find the smallest patch_sad over the right
- *      picture's patches shifted left by 0 to VIS_AL_DX columns and up or down by up to VIS_AL_DY
- *      rows (the first found on a tie, rows from the top) and the smallest at the same row, keep
- *      the row offset of the best, and count the patch offset when that offset is more than
- *      VIS_AL_TOL rows and VIS_AL_GAIN_DEN times the best is below VIS_AL_GAIN_NUM times the
+ *      other down the columns inside the patch (the texture that fixes a row offset). When the sum
+ *      is at least VIS_AL_TEX_MIN it shall count the patch tested, find the smallest patch_sad over
+ *      the right picture's patches shifted left by 0 to VIS_AL_DX columns and up or down by up to
+ *      VIS_AL_DY rows (the first found on a tie, rows from the top) and the smallest at the same
+ *      row, keep the row offset of the best, and count the patch offset when that offset is more
+ *      than VIS_AL_TOL rows and VIS_AL_GAIN_DEN times the best is below VIS_AL_GAIN_NUM times the
  *      smallest at the same row.
  * @trace HLR-VIS-012
  */
@@ -131,18 +131,15 @@ void vis_align_patch(vis_align_t *a, const azos_u8 *left, const azos_u8 *right, 
     if (k < VIS_AL_PATCHES) {
         azos_u32 cx = VIS_AL_X0 + ((k % VIS_AL_NX) * VIS_AL_XSTEP);
         azos_u32 cy = VIS_AL_Y0 + ((k / VIS_AL_NX) * VIS_AL_YSTEP);
-        azos_u32 th = 0u;
         azos_u32 tv = 0u;
         azos_u32 r, c;
         for (r = cy - VIS_AL_R; r <= (cy + VIS_AL_R); r++) {
             for (c = cx - VIS_AL_R; c <= (cx + VIS_AL_R); c++) {
-                azos_s32 dh = (azos_s32)left[(r * VIS_W) + c + 1u] - (azos_s32)left[(r * VIS_W) + c];
                 azos_s32 dv = (azos_s32)left[((r + 1u) * VIS_W) + c] - (azos_s32)left[(r * VIS_W) + c];
-                th += (azos_u32)((dh < 0) ? -dh : dh);
                 tv += (azos_u32)((dv < 0) ? -dv : dv);
             }
         }
-        if ((th >= VIS_AL_TEX_MIN) && (tv >= VIS_AL_TEX_MIN)) {
+        if (tv >= VIS_AL_TEX_MIN) {
             azos_u32 best = AZOS_U32_MAX;
             azos_u32 same = AZOS_U32_MAX;
             azos_s32 bdy = 0;
