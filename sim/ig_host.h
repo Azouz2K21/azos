@@ -111,6 +111,12 @@ typedef struct {
     double search_pan_deg, search_tilt_deg;
     bool date_set;                      /**< Date given ("ig date"); otherwise today. */
     int date_year, date_month, date_day;
+    unsigned glance_pad;                /**< Glance-at-the-panel presses on the controller (D-pad left), set by
+                                             the simulator loop. */
+    unsigned glance_cmd;                /**< "ig glance" commands. */
+    unsigned glance_sent;               /**< Glance count in the last Glance component sent. */
+    uint16_t http_port;                 /**< The simulator's web server (display pages), 0 = none: sent
+                                             to the IG in the System web server component. */
     /* terrain answers */
     bool hot_valid;                     /**< hot_msl holds a recent answer. */
     double hot_msl;                     /**< Terrain under the aircraft, m above mean sea level. */

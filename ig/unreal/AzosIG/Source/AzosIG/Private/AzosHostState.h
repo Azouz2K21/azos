@@ -44,6 +44,7 @@ struct FAzosHostState
 	double GeoidM = 0.0;
 	AzosIG::ESimState SimState = AzosIG::ESimState::Running;
 	float SimSpeed = 1.0f;
+	int32 HttpPort = 0; // the host's web server (cockpit display pages), 0 = not given
 
 	// View mode component
 	bool bHaveViewMode = false;
@@ -68,5 +69,14 @@ struct FAzosHostState
 	bool bHaveViewDef = false;
 	AzosCigi::FViewDef ViewDef {};
 	bool bHaveViewCtrl = false;
-	AzosCigi::FViewCtrl ViewCtrl {};
+	AzosCigi::FViewCtrl ViewCtrl {}; // its angles are the cockpit view's resting look
+
+	// Cockpit view: glance at the panel (View component Glance)
+	bool bHaveGlance = false;
+	uint32 GlanceCount = 0; // the host's glance presses: each one turns the view to the panel or back
+	float GlanceYawDeg = 0.0f;   // the glance look: right of the nose
+	float GlancePitchDeg = 0.0f; // above the nose
+	float GlanceFovDeg = 0.0f;   // horizontal
+	float GlanceTimeS = 0.0f;    // eased in and out over this time
+	float GlanceHoldS = 0.0f;    // the P key held this long ends the glance on release
 };

@@ -522,7 +522,8 @@ http://<simulator host:port>/display.html?d=<pfd|nd|eng|cas>[&w=<px>&h=<px>][&ws
 - The picture is drawn at exactly `w` x `h` and scaled to fill the window with its aspect ratio
   kept (black bars if the window's differs); a widget of `w` x `h` pixels shows it 1:1.
 - Opaque black background, no other element, no scroll bars. Page title `AZOS PFD` (`ND`, `ENG`,
-  `CAS`).
+  `CAS`); the file itself has `<title>AZOS display</title>`, which the image generator checks
+  before it shows the page (`docs/icd/cigi-ig.md`, web server component), so keep it.
 - The drawing code is the one of the main page's displays and of the 3D cockpit's screens
   (`groundstation/js/displays.js`), so all three show the same picture. It redraws when data
   arrives and at least every 500 ms; new CAS messages flash with a 0.8 s period.

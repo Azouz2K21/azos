@@ -261,6 +261,10 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 			S.bGeoidKnown = C.State == 1;
 			S.bHaveOrigin = true;
 		}
+		else if (C.Class == ClassSystem && C.Id == CompSysWeb)
+		{
+			S.HttpPort = C.State != 0 && C.Data[0] > 0 && C.Data[0] <= MAX_uint16 ? static_cast<int32>(C.Data[0]) : 0;
+		}
 		else if (C.Class == ClassSystem && C.Id == CompSysState)
 		{
 			S.SimState = C.State <= static_cast<uint8>(ESimState::Crashed) ? static_cast<ESimState>(C.State) : ESimState::Running;
@@ -281,6 +285,16 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 			S.TowerLat = AzosCigi::DoubleFromWords(C.Data[0], C.Data[1]);
 			S.TowerLon = AzosCigi::DoubleFromWords(C.Data[2], C.Data[3]);
 			S.TowerMslM = AzosCigi::FloatFromWord(C.Data[4]);
+		}
+		else if (C.Class == ClassView && C.Id == CompViewGlance)
+		{
+			S.bHaveGlance = C.State != 0;
+			S.GlanceCount = C.Data[0];
+			S.GlanceYawDeg = AzosCigi::FloatFromWord(C.Data[1]);
+			S.GlancePitchDeg = AzosCigi::FloatFromWord(C.Data[2]);
+			S.GlanceFovDeg = AzosCigi::FloatFromWord(C.Data[3]);
+			S.GlanceTimeS = AzosCigi::FloatFromWord(C.Data[4]);
+			S.GlanceHoldS = AzosCigi::FloatFromWord(C.Data[5]);
 		}
 		break;
 	}

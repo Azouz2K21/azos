@@ -748,7 +748,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 83 headers: every `typedef struct`, 181 structures with 2221 fields. Unit and meaning come from the comment of each field.
+Generated from 83 headers: every `typedef struct`, 181 structures with 2225 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3323,6 +3323,10 @@ Generated from 83 headers: every `typedef struct`, 181 structures with 2221 fiel
 | `date_year` | `int` |  | (settings) |
 | `date_month` | `int` |  | (settings) |
 | `date_day` | `int` |  | (settings) |
+| `glance_pad` | `unsigned` |  | Glance-at-the-panel presses on the controller (D-pad left), set by the simulator loop |
+| `glance_cmd` | `unsigned` |  | "ig glance" commands |
+| `glance_sent` | `unsigned` |  | Glance count in the last Glance component sent |
+| `http_port` | `uint16_t` |  | The simulator's web server (display pages), 0 = none: sent to the IG in the System web server component |
 | `hot_valid` | `bool` |  | hot_msl holds a recent answer |
 | `hot_msl` | `double` | m above mean sea level | Terrain under the aircraft |
 | `hot_t` | `double` |  | Wall time of the answer |
@@ -3944,7 +3948,7 @@ Generated from 83 headers: every `typedef struct`, 181 structures with 2221 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 135 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2633 constants.
+Generated from 135 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2644 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6040,6 +6044,8 @@ Generated from 135 files: every `#define` at file level (include guards and macr
 | `IG_ENV_PHASE` | `2u` |  | frames | (Rates) |
 | `IG_VIEW_EVERY` | `60u` |  | frames | View definition and control: 1 Hz |
 | `IG_VIEW_PHASE` | `3u` |  | frames | (Rates) |
+| `IG_WEB_EVERY` | `60u` |  |  | System web server component (the simulator's HTTP port): 1 Hz |
+| `IG_WEB_PHASE` | `5u` |  |  | (Rates) |
 | `IG_LINK_TIMEOUT_S` | `1.0` |  | s | No Start of Frame for this long: IG disconnected |
 | `IG_FPS_WINDOW_S` | `1.0` |  |  | IG frame-rate averaging window |
 | `IG_TX_HISTORY` | `64u` |  |  | Send times kept for the round-trip latency |
@@ -6068,7 +6074,9 @@ Generated from 135 files: every `#define` at file level (include guards and macr
 | `IG_COMP_ROTOR` | `7u` |  |  | (Identifiers) |
 | `IG_COMP_SYS_ORIGIN` | `1u` |  |  | Components of the system (class System) and of the view |
 | `IG_COMP_SYS_STATE` | `2u` |  |  | Components of the system (class System) and of the view |
+| `IG_COMP_SYS_WEB` | `3u` |  |  | System component: the simulator's web server (State 1, Component Data 1 = its HTTP port), so the IG finds the display pages |
 | `IG_COMP_VIEW_MODE` | `1u` |  |  | Components of the system (class System) and of the view |
+| `IG_COMP_VIEW_GLANCE` | `2u` |  |  | View component: the cockpit view's glance at the panel (Component Data 1 = the glance presses, 2-6 = the glance look) |
 | `IG_WORD_A` | `0u` |  |  | Component Data 1 |
 | `IG_WORD_B` | `1u` |  |  | (Identifiers) |
 | `IG_WORD_C` | `2u` |  |  | (Identifiers) |
@@ -6108,7 +6116,14 @@ Generated from 135 files: every `#define` at file level (include guards and macr
 | `IG_EYE_X_M` | `1.42` |  | m | Pilot's design eye (right-hand seat) ahead of the reference point |
 | `IG_EYE_Y_M` | `0.38` |  | m | Pilot's eye right of the centre line (right-hand seat) |
 | `IG_EYE_Z_M` | `(-0.18)` |  | m | Pilot's eye above the reference point (body z is down) |
-| `IG_FOV_DEFAULT_DEG` | `90.0` |  | deg | Horizontal field of view |
+| `IG_FOV_DEFAULT_DEG` | `96.01` |  | deg | Horizontal field of view: the cockpit view's resting look |
+| `IG_VIEW_YAW_DEG` | `0.0` |  | deg | Cockpit view's resting look: yaw right of the nose (View Control) |
+| `IG_VIEW_PITCH_DEG` | `(-12.0)` |  | deg | Cockpit view's resting look: pitch above the aircraft's nose (View Control) |
+| `IG_GLANCE_YAW_DEG` | `(-15.0)` |  | deg | Glance at the panel: yaw right of the nose (15 deg left, toward the panel centre) |
+| `IG_GLANCE_PITCH_DEG` | `(-24.0)` |  | deg | Glance at the panel: pitch above the nose (all five displays in view) |
+| `IG_GLANCE_FOV_DEG` | `96.01` |  | deg | Glance at the panel: horizontal field of view |
+| `IG_GLANCE_TIME_S` | `0.6` |  | s | Glance at the panel: eased in and out over this time (smoothstep) |
+| `IG_GLANCE_HOLD_S` | `0.35` |  | s | Glance key (the IG's P) held this long or longer: the glance ends on release |
 | `IG_FOV_MIN_DEG` | `20.0` |  | deg | (Views) |
 | `IG_FOV_MAX_DEG` | `150.0` |  | deg | (Views) |
 | `IG_NEAR_M` | `0.05` |  | m | (Views) |
