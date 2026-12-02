@@ -60,6 +60,8 @@ typedef struct {
     hal_mag_t mag;                         /**< Magnetometer. */
     azos_bool mag_ok;                      /**< Magnetometer valid. */
     hal_sitl_mailbox_t ccdl_rx[HAL_LANES][HAL_CCDL_CHANNELS]; /**< Decoded by the HAL from the CCDL, by sender and channel. */
+    hal_sitl_mailbox_t vis_rx;             /**< Last report decoded by the HAL from the vision computer's link. */
+    azos_u32 vis_bad;                      /**< Frames of that link refused (FCS, abort, length, address, control or channel). */
     azos_char maint_in[HAL_MAINT_MAX];     /**< Maintenance line waiting for the lane. */
     azos_u16 maint_in_len;                 /**< Its length, 0 when none. */
     azos_bool fail_ram, fail_rom, fail_wdg, fail_io; /**< BIT failure injection. */
@@ -97,6 +99,7 @@ void hal_sitl_bind(hal_t *hal, hal_sitl_io_t *io);
 
 /* HAL operations implemented by the bus drivers (hal_sitl_bus.c); ctx is the register block. */
 hal_status_t hal_sitl_imu_read(void *ctx, hal_imu_t *out);
+hal_status_t hal_sitl_vis_recv(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count);
 hal_status_t hal_sitl_ahrs_read(void *ctx, hal_ahrs_t *out);
 hal_status_t hal_sitl_air_read(void *ctx, hal_air_t *out);
 hal_status_t hal_sitl_radalt_read(void *ctx, hal_radalt_t *out);

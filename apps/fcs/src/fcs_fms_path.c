@@ -3,7 +3,8 @@
  * @brief Flight management over obstacles: the obstacle list uploaded with the route (check and
  *        cross-lane agreement), the obstacle map, the planner job and the path flown, the FMS's
  *        own hover holds, the obstacle proximity monitor, the go-around check and the path in
- *        the telemetry.
+ *        the telemetry; and the sensed obstacles kept by the lanes (fcs_vis.c), put in the map
+ *        after the uploaded ones, with the plan and the hold they cause.
  *
  * The route and its obstacle list carry the same upload number. When the route is loaded the
  * FMS waits for that list (PATH_PLANNING), agrees it with the other lanes, inflates it into the
@@ -11,8 +12,8 @@
  * is the route itself. Every lane plans from the same rounded start, wind and climb rate, so
  * every lane finds the same path, which the lanes compare by its CRC (fcs_fms.c equalise).
  *
- * Requirements: HLR-FCS-140 to HLR-FCS-149 in docs/do178c/SRS-HLR.md; design:
- * docs/design/obstacle-avoidance.md section 8.
+ * Requirements: HLR-FCS-140 to HLR-FCS-149, HLR-FCS-304 to HLR-FCS-306 in docs/do178c/SRS-HLR.md;
+ * design: docs/design/obstacle-avoidance.md section 8, docs/design/sensed-obstacles.md.
  */
 #include <math.h>
 #include <stddef.h>
@@ -21,6 +22,7 @@
 #include "fcs_fms.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
+#include "fcs_util_params.h"
 #include "obst_icd.h"
 
 AZOS_STATIC_ASSERT(((azos_u32)FCS_OBST_BOX == (azos_u32)HAL_OBST_BOX) &&
@@ -92,15 +94,53 @@ static void obst_read(fcs_fms_t *f, const fcs_fms_in_t *in)
 }
 
 /**
+ * @brief Put the kept sensed obstacles in the map after the uploaded ones.
+ *
+ * @llr LLR-FCS-FMP-030 sensed_add shall replace the obstacles of the map after the uploaded ones
+ *      by the kept sensed obstacles, each inflated as a box (fcs_obst_inflate) from its centre in
+ *      the frame of the route's reference point, its half length, half width, heading and its top
+ *      above the map's origin elevation, as many as PLN_OBST_MAX leaves room for; it shall record
+ *      the set's version and how many were left out. The uploaded obstacles are not changed.
+ * @trace HLR-FCS-304
+ */
+static void sensed_add(fcs_fms_t *f, const fcs_vis_set_t *s)
+{
+    azos_u8 n = f->map_up;
+    azos_u8 out = 0u;
+    azos_u8 i;
+    if (s != NULL) {
+        for (i = 0u; (i < s->n) && (i < (azos_u8)FVS_BOX_MAX); i++) {
+            const fcs_vis_box_t *b = &s->box[i];
+            if (n < (azos_u8)PLN_OBST_MAX) {
+                fcs_pt_t c;
+                fcs_frame_point(&f->uf, b->pos, &c.n, &c.e);
+                fcs_obst_inflate((azos_u8)FCS_OBST_BOX, c, b->half_len, b->half_wid, b->hdg_deg, b->top - f->map_elev,
+                                 &f->map.p[n]);
+                n++;
+            } else {
+                out++;
+            }
+        }
+        f->sen_ver = s->ver;
+    }
+    for (i = n; (i < f->map.n) && (i < (azos_u8)PLN_OBST_MAX); i++) {
+        (void)memset(&f->map.p[i], 0, sizeof(f->map.p[i]));
+    }
+    f->map.n = n;
+    f->sen_out = out;
+}
+
+/**
  * @brief Build the obstacle map from the candidate list.
  *
  * @llr LLR-FCS-FMP-005 map_build shall inflate every obstacle of the candidate list (at most
  *      PLN_OBST_MAX) with fcs_obst_inflate from its shape, centre, half length, half width,
  *      heading and top (its bottom is not used: nothing is flown under), and record the map's
- *      upload number, CRC and the loaded route's origin elevation.
- * @trace HLR-FCS-141
+ *      upload number, CRC and the loaded route's origin elevation; the kept sensed obstacles
+ *      shall follow (sensed_add).
+ * @trace HLR-FCS-141, HLR-FCS-304
  */
-static void map_build(fcs_fms_t *f)
+static void map_build(fcs_fms_t *f, const fcs_vis_set_t *s)
 {
     const hal_obstacles_t *o = &f->ob_cand;
     azos_u8 n = (o->n > PLN_OBST_MAX) ? (azos_u8)PLN_OBST_MAX : o->n;
@@ -114,10 +154,12 @@ static void map_build(fcs_fms_t *f)
         fcs_obst_inflate(b->kind, c, b->half_len, b->half_wid, b->hdg_deg, b->top, &f->map.p[i]);
     }
     f->map.n = n;
+    f->map_up = n;
     f->map_ok = true;
     f->map_id = o->id;
     f->map_crc = o->crc;
     f->map_elev = f->route.elev;
+    sensed_add(f, s);
 }
 
 /**
@@ -262,7 +304,7 @@ static void obst_agree(fcs_fms_t *f, const fcs_fms_in_t *in)
         }
         if (mism == 0u) {
             resume = have && f->started && (f->np > 0u);
-            map_build(f);
+            map_build(f, in->sensed);
             f->ob_pend = 0u;
             have = true;
             if (resume) {
@@ -328,6 +370,106 @@ static void plan_run(fcs_fms_t *f, const fcs_fms_in_t *in)
 }
 
 /**
+ * @brief Where the path flown first crosses a sensed obstacle.
+ *
+ * @llr LLR-FCS-FMP-031 sensed_cross shall follow the path flown from the aircraft through the
+ *      remaining path points (in the frame of the route's reference point) for at most FVS_LOOK_M,
+ *      and return the distance along it to the first entry into the margin of a sensed obstacle
+ *      of the map that a leg crosses for more than FVS_CLIP_MIN_M (fcs_obst_clip) while the
+ *      obstacle's raised top is above the lower of the leg's start (the aircraft for the first
+ *      leg) and end altitudes; -1 when none is crossed.
+ * @trace HLR-FCS-305, HLR-FCS-306
+ */
+static azos_f32 sensed_cross(const fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    azos_f32 best = -1.0f;
+    azos_f32 acc = 0.0f;
+    azos_f32 z0 = in->alt;
+    azos_u32 ops = 0u;
+    fcs_pt_t a;
+    azos_u8 k;
+    a.n = in->upos_n;
+    a.e = in->upos_e;
+    for (k = f->to; (k < f->np) && (k < (azos_u8)PLN_PATH_MAX) && (acc <= FVS_LOOK_M) && (best < 0.0f); k++) {
+        fcs_pt_t b;
+        azos_f32 len;
+        azos_f32 z = ((f->alt_msl[k] < z0) ? f->alt_msl[k] : z0) - f->map_elev;
+        azos_u8 i;
+        fcs_frame_point(&f->uf, f->gpt[k], &b.n, &b.e);
+        len = fcs_pt_dist(a, b);
+        for (i = f->map_up; (i < f->map.n) && (i < (azos_u8)PLN_OBST_MAX); i++) {
+            const fcs_obst_poly_t *p = &f->map.p[i];
+            azos_f32 t0 = 0.0f;
+            azos_f32 t1 = 1.0f;
+            if ((p->top > z) && fcs_obst_clip(p, a, b, &t0, &t1, &ops) && (((t1 - t0) * len) > FVS_CLIP_MIN_M)) {
+                azos_f32 d = acc + (t0 * len);
+                best = ((best < 0.0f) || (d < best)) ? d : best;
+            }
+        }
+        acc += len;
+        a = b;
+        z0 = f->alt_msl[k];
+    }
+    return best;
+}
+
+/**
+ * @brief The sensed obstacles of one step: the map, the plan and the hold they cause.
+ *
+ * @llr LLR-FCS-FMP-032 With the agreed map of the loaded route, a version of the kept sensed set
+ *      other than the map's, and the planner job not busy, the sensed part of the map shall be
+ *      rebuilt (sensed_add). Then, in a mission with a ready path in CLIMB, CRUISE, DESCENT,
+ *      APPROACH or GO_AROUND, when the path flown crosses a sensed obstacle (sensed_cross), a plan
+ *      shall start from the present position to the waypoint the active point leads to, the path
+ *      flown being kept until it is done, and the FMS shall be avoiding a sensed obstacle.
+ * @llr LLR-FCS-FMP-033 While avoiding and the plan runs, the FMS, engaged and airborne, shall hold
+ *      a hover (enter_hold, planning) once the distance along the path flown to the crossing is
+ *      within the stopping distance: the ground speed times FVS_STOP_REACT_S, plus its square over
+ *      twice FVS_STOP_DECEL, plus FVS_STOP_BUF_M. Avoiding shall end when the plan is done and its
+ *      path ready, or out of a mission; a failed plan keeps it (with the no-path hold).
+ * @llr LLR-FCS-FMP-034 With sensed obstacles left out of the map, in a mission, engaged, airborne
+ *      and out of TAKEOFF, the FMS shall hold a hover (enter_hold, no path).
+ * @trace HLR-FCS-304, HLR-FCS-305, HLR-FCS-306
+ */
+static void sensed_step(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    const fcs_vis_set_t *s = in->sensed;
+    azos_bool have = f->map_ok && (f->map_id == f->route.id);
+    azos_bool on_path = f->started && (f->np > 0u) &&
+                        ((f->phase == (azos_u8)FMS_CLIMB) || (f->phase == (azos_u8)FMS_CRUISE) ||
+                         (f->phase == (azos_u8)FMS_DESCENT) || (f->phase == (azos_u8)FMS_APPROACH) ||
+                         (f->phase == (azos_u8)FMS_GO_AROUND));
+    f->sen_d = -1.0f;
+    if (have && (s != NULL) && (s->ver != f->sen_ver) && (f->plan.state != (azos_u8)PLN_BUSY)) {
+        sensed_add(f, s);
+        if (on_path && (f->pstate == (azos_u8)PATH_READY)) {
+            f->sen_d = sensed_cross(f, in);
+            if (f->sen_d >= 0.0f) {
+                plan_begin(f, in, f->pt[f->to].wpt);
+                f->sen_avoid = true;
+            }
+        }
+    }
+    if (!f->started) {
+        f->sen_avoid = false;
+    } else if (f->sen_avoid && (f->plan.state == (azos_u8)PLN_BUSY)) {
+        azos_f32 v = sqrtf((in->tvn * in->tvn) + (in->tve * in->tve));
+        azos_f32 stop = (v * FVS_STOP_REACT_S) + (((v * v) * UTL_HALF) / FVS_STOP_DECEL) + FVS_STOP_BUF_M;
+        f->sen_d = sensed_cross(f, in);
+        if ((f->sen_d >= 0.0f) && (f->sen_d <= stop) && in->engaged && !in->on_ground) {
+            enter_hold(f, in, (azos_u8)FMS_PH_PLAN);
+        }
+    } else if (f->sen_avoid && (f->pstate == (azos_u8)PATH_READY)) {
+        f->sen_avoid = false;
+    } else {
+        /* not avoiding, or the plan failed (no-path hold) */
+    }
+    if ((f->sen_out > 0u) && f->started && in->engaged && !in->on_ground && (f->phase != (azos_u8)FMS_TAKEOFF)) {
+        enter_hold(f, in, (azos_u8)FMS_PH_NOPATH);
+    }
+}
+
+/**
  * @brief A route has been loaded while the HAL reads obstacle lists.
  *
  * @llr LLR-FCS-FMP-015 fcs_fms_path_route shall load the candidate route (at most HAL_ROUTE_MAX
@@ -376,8 +518,9 @@ void fcs_fms_path_route(fcs_fms_t *f)
  *      shall start a plan from the present position to the waypoint the active point leads to;
  *      the path flown shall be kept until it is done.
  * @llr LLR-FCS-FMP-019 With the path FAILED in a mission, the FMS engaged, airborne and out of
- *      TAKEOFF, the FMS shall hold a hover (enter_hold, no path).
- * @trace HLR-FCS-140, HLR-FCS-146, HLR-FCS-147
+ *      TAKEOFF, the FMS shall hold a hover (enter_hold, no path); the sensed obstacles shall then
+ *      be taken (sensed_step).
+ * @trace HLR-FCS-140, HLR-FCS-146, HLR-FCS-147, HLR-FCS-304
  */
 void fcs_fms_path_step(fcs_fms_t *f, const fcs_fms_in_t *in)
 {
@@ -402,6 +545,7 @@ void fcs_fms_path_step(fcs_fms_t *f, const fcs_fms_in_t *in)
             (f->phase != (azos_u8)FMS_TAKEOFF)) {
             enter_hold(f, in, (azos_u8)FMS_PH_NOPATH);
         }
+        sensed_step(f, in);
     }
 }
 

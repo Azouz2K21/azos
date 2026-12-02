@@ -86,6 +86,7 @@ typedef struct {
     hal_sitl_can_hw_t can[BP_CAN_BUSES];             /**< CAN controllers: [BP_CAN_A] actuator bus, [BP_CAN_B] engine and airframe bus. */
     hal_sitl_fifo_t ccdl_tx;                         /**< CCDL UART transmit FIFO. */
     hal_sitl_fifo_t ccdl_rx[HAL_LANES];              /**< CCDL UART receive FIFOs, by sending lane. */
+    hal_sitl_fifo_t vis_rx;                          /**< Receive FIFO of the UART on the vision computer's RS-422 link. */
     azos_u8 din;                                     /**< Discrete inputs (BP_DIN_*). */
     azos_u8 dout;                                    /**< Discrete outputs (BP_DOUT_*). */
     azos_u32 nr_capture;                             /**< Rotor speed period capture, timer counts. */
@@ -199,6 +200,7 @@ typedef struct {
     hal_sitl_route_rx_t route;                 /**< Route reassembly. */
     hal_sitl_obst_rx_t obst;                   /**< Obstacle list reassembly. */
     hdlc_rx_t ccdl[HAL_LANES];                 /**< CCDL deframers, by sending lane. */
+    hdlc_rx_t vis;                             /**< Deframer of the vision computer's link. */
     hal_gnss_t gnss;                           /**< Last coherent GNSS fix. */
     azos_u32 gnss_us;                          /**< Arrival of its latitude word, us. */
     azos_bool gnss_have;                       /**< A coherent fix was assembled. */

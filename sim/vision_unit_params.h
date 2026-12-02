@@ -123,11 +123,60 @@
 #define SVU_REBOOT_DELAY_MS 200u
 
 /**
- * Injected failure items of the status message: the calibration, each source, each link, count.
+ * Injected failure items of the status message: the calibration, each source, each link, the false
+ * detection, count.
  *
  * Valid range 1 .. 64 count. Source: definition.
  */
-#define SVU_FAULT_ITEMS (1 + HAL_VIS_NAV_SOURCES + HAL_LANES)
+#define SVU_FAULT_ITEMS (1 + HAL_VIS_NAV_SOURCES + HAL_LANES + 1)
+
+/* ---- Injected false detection ---------------------------------------------------------------- */
+
+/**
+ * Identity of the false obstacle added to the reports (`vision ghost`).
+ *
+ * High in the identity range: the unit hands identities out from 1 up, so a real obstacle rarely
+ * has it (the false one is left out of a report that has). Valid range 1 .. 255. Source: design:
+ * docs/design/sensed-obstacles.md section 7. Status: assumed.
+ */
+#define SVU_GHOST_ID 250u
+
+/**
+ * Half length and half width of the false obstacle, m.
+ *
+ * A building's size: what a false detection of the stereo looks like (vision.md section 9). Valid
+ * range 1.0 .. 100.0 m. Source: design: docs/design/sensed-obstacles.md section 7. Status: assumed.
+ */
+#define SVU_GHOST_HALF_M 10.0
+
+/**
+ * Height of the false obstacle's top above the ground under it, m.
+ *
+ * Above the missions' cruise heights, so that it lies across the path. Valid range 1.0 .. 1000.0 m.
+ * Source: design: docs/design/sensed-obstacles.md section 7. Status: assumed.
+ */
+#define SVU_GHOST_HEIGHT_M 120.0
+
+/**
+ * Confidence given with the false obstacle, percent.
+ *
+ * Valid range 0 .. 100 percent. Source: definition. Status: assumed.
+ */
+#define SVU_GHOST_CONF 70u
+
+/**
+ * Largest distance ahead the command takes, m.
+ *
+ * Valid range 1.0 .. 10000.0 m. Source: definition. Status: assumed.
+ */
+#define SVU_GHOST_RANGE_MAX_M 2000.0
+
+/**
+ * Longest time the command takes, s.
+ *
+ * Valid range 0.1 .. 86400.0 s. Source: definition. Status: assumed.
+ */
+#define SVU_GHOST_S_MAX 3600.0
 
 /* ---- Status message -------------------------------------------------------------------------- */
 
@@ -169,6 +218,8 @@ AZOS_STATIC_ASSERT(((SVU_GNSS_PERIOD_STEPS) >= 1u) && ((SVU_GNSS_PERIOD_STEPS) <
 AZOS_STATIC_ASSERT((SVU_GNSS_PHASE_STEPS) <= 16000u, prm_SVU_GNSS_PHASE_STEPS);
 AZOS_STATIC_ASSERT((SVU_REBOOT_DELAY_MS) <= 10000u, prm_SVU_REBOOT_DELAY_MS);
 AZOS_STATIC_ASSERT(((SVU_FAULT_ITEMS) >= 1) && ((SVU_FAULT_ITEMS) <= 64), prm_SVU_FAULT_ITEMS);
+AZOS_STATIC_ASSERT(((SVU_GHOST_ID) >= 1u) && ((SVU_GHOST_ID) <= 255u), prm_SVU_GHOST_ID);
+AZOS_STATIC_ASSERT((SVU_GHOST_CONF) <= 100u, prm_SVU_GHOST_CONF);
 AZOS_STATIC_ASSERT(((SVU_JSON_MAX) >= 1024u) && ((SVU_JSON_MAX) <= 65536u), prm_SVU_JSON_MAX);
 AZOS_STATIC_ASSERT(((SVU_BOX_SIDES) >= 2) && ((SVU_BOX_SIDES) <= 2), prm_SVU_BOX_SIDES);
 

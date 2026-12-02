@@ -27,9 +27,10 @@
  *
  * A receiver rejects any other version. Version 4: positions as WGS-84 position codes (GNSS,
  * selected waypoint, position-hold reference). Version 5: tail rotor drive flags at the end of the
- * command message. Source: icd. Status: imported.
+ * command message. Version 6: channel 2, the vision message (fcs_vis.c, FVS_MSG_*). Source: icd.
+ * Status: imported.
  */
-#define FCS_CCDL_VERSION 5u
+#define FCS_CCDL_VERSION 6u
 
 /**
  * Message type in byte 1: lane sensor message (channel 0), ASCII 'S'.

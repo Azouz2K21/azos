@@ -436,6 +436,18 @@
    "text": "DEST FUEL LOW",
    "level": "caution",
    "words": "destination fuel low"
+  },
+  {
+   "clip": "obstacle-ahead",
+   "text": "OBSTACLE AHEAD",
+   "level": "caution",
+   "words": "obstacle ahead"
+  },
+  {
+   "clip": "vision-fail",
+   "text": "VISION FAIL",
+   "level": "caution",
+   "words": "vision fail"
   }
  ]
 }

@@ -86,6 +86,11 @@ typedef struct {
     double cpu_ms;                             /**< Processor time of the unit's ticks over the last picture, ms (status). */
     double cpu_acc_ms;                         /**< The same, being summed. */
     uint32_t cpu_seq;                          /**< Frame counter of the picture being summed. */
+    uint64_t ghost_until_us;                   /**< Injected false detection: added to the reports until then (0: none). */
+    double ghost_n, ghost_e;                   /**< Its centre in the simulator's frame, m. */
+    double ghost_s;                            /**< Its duration as commanded, s. */
+    uint32_t ghost_sent;                       /**< Reports it was added to (all links). */
+    uint32_t ghost_seq0;                       /**< Frame counter of the first picture it was added to (0: none yet). */
 } sim_vision_t;
 
 /** Off, no injected failure. */
@@ -103,6 +108,9 @@ void sim_vision_fault_clear(struct world_s *w);
 bool sim_vision_fault_text(const struct world_s *w, int item, char *out, size_t size);
 /** Write the "vision" JSON object of the status message; returns its length. */
 size_t sim_vision_json(const struct world_s *w, char *out, size_t size);
+/** Write the sensed obstacles the lane keeps (its telemetry, gathered one per frame) as a JSON
+    object; returns its length. */
+size_t sim_vision_sensed_json(const struct world_s *w, uint8_t lane, char *out, size_t size);
 /** The last report a lane's link carried (NULL when none yet). */
 const hal_vis_report_t *sim_vision_report(const struct world_s *w, uint8_t lane);
 /** Picture place of a sensed obstacle's box in a camera's picture: false when no corner is in

@@ -853,6 +853,13 @@ static const advice_value_t k_value_86[] = { /* DEST FUEL LOW */
     { "FUEL", "fcs.fuel_qty", "kg", ADVICE_LIMIT_NONE, 0.0 },
     { "ENDURANCE", "fcs.fuel_endurance", "min", ADVICE_LIMIT_NONE, 0.0 },
 };
+static const advice_fault_ref_t k_fault_87[] = { /* OBSTACLE AHEAD */
+    { (uint16_t)FLT_VIS_AHEAD, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+    { (uint16_t)FLT_VIS_FULL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_88[] = { /* VISION FAIL */
+    { (uint16_t)FLT_VIS_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
 
 const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "ENG 1 FAIL", /* 0, warning */
@@ -1290,4 +1297,14 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "The mission flies on: compare FUEL AT DEST with its reserve on the Mission card.", "Choose a nearer landing place that leaves the reserve in the tanks.", "Take over (any stick, pedal or lever input) and fly there." }, 3u,
       "AZOS design: LLR-FCS-FMS-270, LLR-FCS-FMS-271 (FMS_FUEL_RESERVE_S, FMS_FUEL_MS, FMS_FUEL_HYST); docs/design/mission-planning.md section 8 (the prediction, and the reserve of 14 CFR 91.167); EHEST leaflet HE 11: land as soon as practicable",
       NULL, 0u, k_fault_86, 1u, k_value_86, 2u, NULL, 0u },
+    { "OBSTACLE AHEAD", /* 87, caution */
+      "The cameras have found an obstacle on the track within 15 s, or the FMS is going round one they found.",
+      { "In a mission: check that the FMS turns away, or stops in a hover.", "Flying by hand: turn or climb away from it now.", "Look for it on the MAP and in the CAMERA window." }, 3u,
+      "AZOS design: HLR-FCS-305, HLR-FCS-306, HLR-FCS-307, FVS_AHEAD_S; docs/design/sensed-obstacles.md",
+      NULL, 0u, k_fault_87, 2u, NULL, 0u, NULL, 0u },
+    { "VISION FAIL", /* 88, caution */
+      "The cameras have given no usable obstacle report for 1 s: a camera, the vision computer or its links failed.",
+      { "Carry on: uploaded obstacles and those already found stay in the map.", "Keep clear of anything not on the map by eye; in a mission, watch the path ahead.", "Land as soon as practicable if you must fly low among unknown obstacles." }, 3u,
+      "AZOS design: HLR-FCS-308, FVS_FAIL_MS; docs/design/sensed-obstacles.md; EHEST leaflet HE 11: land as soon as practicable",
+      NULL, 0u, k_fault_88, 1u, NULL, 0u, NULL, 0u },
 };

@@ -32,6 +32,7 @@
 #include "fcs_geo.h"
 #include "fcs_obst.h"
 #include "fcs_plan.h"
+#include "fcs_vis.h"
 #include "hal.h"
 
 /** Detection points of the FMS. Each is reported as its own fault (FLT_FMS_* in fcs_types.h)
@@ -245,6 +246,7 @@ typedef struct {
     const hal_obstacles_t *obst;   /**< Obstacle list read through the HAL. */
     azos_bool obst_rd;   /**< The obstacle list read succeeded. */
     azos_bool obst_sup;  /**< The HAL reads obstacle lists (else the route is flown as uploaded). */
+    const fcs_vis_set_t *sensed; /**< Sensed obstacles kept by the lanes (fcs_vis.c; NULL: none). */
     azos_f32 wind_n, wind_e; /**< Estimated wind (toward), m/s. */
     azos_bool engaged;   /**< FMS mode engaged. */
     azos_bool on_ground; /**< Weight on wheels. */
@@ -406,6 +408,13 @@ typedef struct {
     azos_f32 hold_alt;           /**< Altitude then, held, m MSL. */
     azos_u8 prox;                /**< Obstacle closer than PLN_PROX_D, plus 1 (0: none). */
     azos_f32 prox_lvl;           /**< Proximity shaker level (0 to 1). */
+    /* Sensed obstacles (fcs_fms_path.c) */
+    azos_u8 map_up;              /**< Obstacles of the uploaded list in the map (the sensed ones follow). */
+    azos_u32 sen_ver;            /**< Version of the sensed set in the map (fcs_vis_set_t::ver). */
+    azos_u8 sen_out;             /**< Sensed obstacles left out of the map (no room). */
+    azos_bool sen_avoid;         /**< Avoiding a sensed obstacle: a plan started because the path
+                                      flown crossed one and not yet done, or the hold it caused. */
+    azos_f32 sen_d;              /**< Distance along the path flown to the first sensed obstacle it crosses, m (-1: none). */
     azos_u16 page_timer;         /**< Steps the telemetry page has been shown. */
     azos_u8 page;                /**< Telemetry page shown. */
 } fcs_fms_t;
