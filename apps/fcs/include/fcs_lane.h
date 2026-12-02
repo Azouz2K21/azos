@@ -90,6 +90,7 @@ typedef struct {
     azos_u16 ground_timer;                       /**< Frames on ground. */
     azos_u16 degraded_timer;                     /**< Frames with attitude invalid. */
     azos_u16 ap_disc_timer;                      /**< Frames to show AP disconnect. */
+    azos_u8 fms_why;                             /**< fcs_fms_why_t: why the FMS mode is not engaged after the crew tried. */
     /* Guidance */
     fcs_guid_t guid;                             /**< Outer-loop commands. */
     azos_f32 vx_int, vy_int;                     /**< Velocity-loop integrators. */

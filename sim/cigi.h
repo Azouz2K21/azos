@@ -194,6 +194,12 @@ typedef struct {
     float normal_az, normal_el; /**< deg. */
 } cigi_hot_xresp_t;
 
+/** Event Notification (IG to host): an event of the IG with three data words. */
+typedef struct {
+    uint16_t event_id;
+    uint32_t data[CIGI_EVENT_WORDS];
+} cigi_event_t;
+
 /** One decoded packet. known is false for packets outside the subset (skipped by size). */
 typedef struct {
     uint8_t id;
@@ -214,6 +220,7 @@ typedef struct {
         cigi_sof_t sof;
         cigi_hot_resp_t hot_resp;
         cigi_hot_xresp_t hot_xresp;
+        cigi_event_t event;
     } u;
 } cigi_packet_t;
 
@@ -254,6 +261,7 @@ cigi_status_t cigi_put_hot_req(cigi_writer_t *w, const cigi_hot_req_t *p);
 cigi_status_t cigi_put_sof(cigi_writer_t *w, const cigi_sof_t *p);
 cigi_status_t cigi_put_hot_resp(cigi_writer_t *w, const cigi_hot_resp_t *p);
 cigi_status_t cigi_put_hot_xresp(cigi_writer_t *w, const cigi_hot_xresp_t *p);
+cigi_status_t cigi_put_event(cigi_writer_t *w, const cigi_event_t *p);
 
 /** Component data word holding an IEEE-754 single. */
 uint32_t cigi_word_from_float(float v);

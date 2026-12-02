@@ -59,4 +59,21 @@
  */
 #define SIM_MISSION_ARG 2
 
+/**
+ * "route engage" with the game controller: from putting its lever in the detent to the FMS button,
+ * s.
+ *
+ * The flight computers filter the lever (HLR-FCS-101): the detent is seen settled after a few
+ * tenths of a second; the ground station waits 250 ms for its own lever (mission.js). Valid range
+ * 0.1 .. 2.0 s. Source: design. Status: assumed.
+ */
+#define SIM_MISSION_ENGAGE_DELAY_S 0.5
+
+/**
+ * "route engage" leaves the game controller's lever alone when it is this close to the detent.
+ *
+ * Valid range 0.0 .. 0.05. Source: design. Status: assumed.
+ */
+#define SIM_MISSION_DETENT_TOL 0.01
+
 #endif /* SIM_MISSION_PARAMS_H */

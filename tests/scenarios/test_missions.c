@@ -13,6 +13,7 @@
 #include "fcs_internal.h"
 #include "mission.h"
 #include "obst_icd.h"
+#include "pad_sim.h"
 #include "ut.h"
 #include "world.h"
 
@@ -415,6 +416,102 @@ static void s_mission_pilot_override(void)
     UT_ASSERT(fms(0)->started);
     UT_EQ(fms(0)->flt.active & (1u << FMS_FLT_BANK_LIMIT), 0);
     for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT((ap(i) & AP_FMS) != 0u);
+}
+
+/** The reason the FMS mode is not engaged, as the lanes report it and the ground station shows it. */
+static uint8_t why(int lane)
+{
+    return W.lane[lane].fcs.p0.fms_why;
+}
+
+/** Poll the game controller module for dt seconds from t (wall-clock seconds of the module). */
+static void pad_poll_for(double t, double dt)
+{
+    double end = t + dt;
+    for (; t < end; t += 0.005) {
+        pad_sim_poll(&W, t, false, NULL);
+    }
+}
+
+/**
+ * ENGAGE with the collective out of the hold detent: the FMS engages and drops out in the same
+ * frame, and every lane says why (collective); the mission JSON carries the reason. With the lever
+ * back in the detent ENGAGE works and the reason clears; a cyclic input then drops the mode with
+ * its own reason; a refused button without a route says "route"; the crew's own disengagement
+ * clears the reason. With a game controller (the virtual one here) ENGAGE puts its lever in the
+ * detent first, so one press is enough.
+ * @verifies HLR-FCS-216 LLR-FCS-MOD-203 LLR-FCS-OUT-201
+ */
+static void s_engage_reasons(void)
+{
+    char json[SIM_MISSION_JSON_MAX];
+    int i;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start air n=0 e=0 height=300 hdg=90 speed=50"));
+    UT_ASSERT(sim_command(&W, "btn fms")); /* no route yet: refused */
+    run(0.3);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_EQ(why(i), FMS_WHY_ROUTE);
+    (void)sim_mission_json(&W, json, sizeof(json));
+    UT_ASSERT(strstr(json, "\"why\":\"route\"") != NULL);
+    UT_ASSERT(strstr(json, "\"why_text\":\"route no route uploaded\"") != NULL);
+    UT_ASSERT(sim_command(&W, "route load 0,4000,300,50,flyby 3000,9000,300,50,flyby 3000,14000,0,30,land"));
+    run(2.0);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.62 0")); /* lever above the detent */
+    run(1.0);
+    UT_ASSERT(sim_command(&W, "route engage"));
+    run(0.3);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_EQ(ap(i) & AP_FMS, 0);
+        UT_EQ(why(i), FMS_WHY_COLL);
+    }
+    (void)sim_mission_json(&W, json, sizeof(json));
+    UT_ASSERT(strstr(json, "\"engaged\":false") != NULL);
+    UT_ASSERT(strstr(json, "\"why\":\"coll\"") != NULL);
+    UT_ASSERT(strstr(json, "collective out of the hold detent") != NULL);
+    engage(); /* lever to the detent, then ENGAGE */
+    run(0.3);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT((ap(i) & AP_FMS) != 0u);
+        UT_EQ(why(i), FMS_WHY_NONE);
+    }
+    (void)sim_mission_json(&W, json, sizeof(json));
+    UT_ASSERT(strstr(json, "\"why\":\"\"") != NULL);
+    UT_ASSERT(sim_command(&W, "in 0.4 0 0.5 0")); /* cyclic forward */
+    run(1.0);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
+    run(0.5);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_EQ(ap(i) & AP_FMS, 0);
+        UT_EQ(why(i), FMS_WHY_CYCLIC);
+    }
+    UT_ASSERT(sim_command(&W, "btn fms"));
+    run(1.0);
+    UT_ASSERT((ap(0) & AP_FMS) != 0u);
+    UT_ASSERT(sim_command(&W, "btn fms")); /* the crew disengages: no reason */
+    run(1.0);
+    UT_EQ(ap(0) & AP_FMS, 0);
+    UT_EQ(why(0), FMS_WHY_NONE);
+    /* the game controller holds the lever above the detent: ENGAGE moves it there first */
+    pad_sim_init(&W, "", false);
+    UT_ASSERT(pad_sim_command(&W, "pad press l1")); /* the controller takes the inceptors */
+    pad_poll_for(100.0, 0.2);
+    UT_ASSERT(pad_sim_active());
+    UT_ASSERT(pad_sim_command(&W, "pad axis ry -1")); /* lever up */
+    pad_poll_for(100.2, 1.0);
+    UT_ASSERT(pad_sim_command(&W, "pad axis ry 0"));
+    pad_poll_for(101.2, 0.05);
+    UT_ASSERT(W.ck.coll > 0.56);
+    run(0.5);
+    UT_ASSERT(sim_command(&W, "route engage"));
+    UT_NEAR(W.ck.coll, 0.5, 1e-9);
+    UT_EQ(ap(0) & AP_FMS, 0); /* the button follows when the lever has settled */
+    run(1.0);
+    pad_poll_for(101.3, 0.2);
+    UT_NEAR(W.ck.coll, 0.5, 1e-9); /* it stays there */
+    UT_ASSERT((ap(0) & AP_FMS) != 0u);
+    UT_EQ(why(0), FMS_WHY_NONE);
+    UT_ASSERT(pad_sim_command(&W, "pad virtual off"));
+    pad_sim_shutdown(&W);
 }
 
 /**
@@ -834,6 +931,7 @@ void suite_missions(void)
         { "mission: unstable approach, go-around and second approach", s_mission_go_around },
         { "mission: engine failure in cruise", s_mission_oei },
         { "mission: pilot override and re-engagement", s_mission_pilot_override },
+        { "mission: why the FMS did not engage, one-press ENGAGE with a controller", s_engage_reasons },
         { "height above ground at Seattle-Tacoma (132 m), above the radar range", s_agl_elevated_field },
         { "autopilot cruise: sideslip and heading over 10 minutes", s_ap_cruise_sideslip },
     };

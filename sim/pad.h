@@ -41,8 +41,9 @@ enum {
     PAD_ACT_HOVER = 0, /**< cross: btn hover. */
     PAD_ACT_AP_OFF,    /**< circle: btn ap_off. */
     PAD_ACT_ACK,       /**< square: btn mw_ack and mc_ack. */
-    PAD_ACT_CAMERA,    /**< R1: next camera (ground station and image generator). */
-    PAD_ACT_PAUSE,     /**< OPTIONS: pause or resume. */
+    PAD_ACT_CAMERA,    /**< R1 tapped (released without looking): next camera (ground station and
+                            image generator). */
+    PAD_ACT_PAUSE,     /**< OPTIONS: the image generator's menu (it pauses), or pause or resume. */
     PAD_ACT_ENG_UP,    /**< D-pad up: each engine switch one step up. */
     PAD_ACT_ENG_DOWN,  /**< D-pad down held on the ground: each engine switch one step down. */
     PAD_ACT_GLANCE,    /**< D-pad left: glance at the panel and back (ground station cockpit view). */
@@ -80,6 +81,8 @@ typedef struct {
     double down_t;               /**< Time D-pad down has been held, s. */
     bool down_done;              /**< The hold acted (or the button was held at connect). */
     bool in_detent;              /**< Lever in the detent band in the last step. */
+    bool r1_look;                /**< R1 is held and the right stick has moved: a look, not a tap. */
+    double rx_hold;              /**< Right stick x when R1 went down (held for the pedals). */
 } pad_map_t;
 
 /** Mapping result of one step. */
@@ -88,7 +91,28 @@ typedef struct {
     bool took_control;        /**< The controller took control in this step. */
     bool detent_click;        /**< The lever entered the detent band. */
     double stop_push;         /**< How far the lever is pushed into the soft stop, 0..1. */
+    double look_x, look_y;    /**< R1 held: right stick after the dead zone, -1..1 (y up positive): the
+                                   image generator's camera turns; 0 otherwise. */
 } pad_map_out_t;
+
+/** Menu keys of the image generator's menu, in the order of the counters sent to it. */
+enum {
+    PAD_MENU_TOGGLE = 0, /**< OPTIONS: open or close the menu. */
+    PAD_MENU_UP,         /**< D-pad up. */
+    PAD_MENU_DOWN,       /**< D-pad down. */
+    PAD_MENU_SELECT,     /**< Cross. */
+    PAD_MENU_BACK,       /**< Circle. */
+    PAD_MENU_LEFT,       /**< D-pad left. */
+    PAD_MENU_RIGHT,      /**< D-pad right. */
+    PAD_MENU_KEYS
+};
+
+/**
+ * The menu step: while the image generator's menu is open the controller does not fly; new presses
+ * of the menu buttons count in count[PAD_MENU_*]. Afterwards the mapping starts again as with a new
+ * controller (buttons still held are not presses; the lever stays where it is).
+ */
+void pad_map_menu_step(pad_map_t *m, const pad_raw_t *r, uint32_t count[PAD_MENU_KEYS]);
 
 /** Dead zone of a stick axis (input.js deadzone). */
 double pad_deadzone(double x);
@@ -226,6 +250,13 @@ typedef struct {
 
 /** Names of the effects and outputs (settings keys). */
 extern const char *const pad_fx_names[PAD_FX_COUNT];
+/** Button names of the virtual controller ("pad press <name>"), PAD_BTN_* order. */
+extern const char *const pad_button_names[PAD_BTN_COUNT];
+/** Axis names of the virtual controller ("pad axis <name> <value>"), PAD_AX_* order. */
+extern const char *const pad_axis_names[PAD_AX_COUNT];
+/** Index of a button or axis name, -1 when unknown. */
+int pad_button_index(const char *name);
+int pad_axis_index(const char *name);
 extern const char *const pad_out_names[PAD_OUT_COUNT];
 extern const char *const pad_coll_names[PAD_COLL_COUNT];
 

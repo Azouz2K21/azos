@@ -36,6 +36,7 @@
 #include "azos/azos_fault_params.h"
 #include "azos_port_host_params.h"
 #include "actuator_params.h"
+#include "aural_params.h"
 #include "bit_params.h"
 #include "cigi_params.h"
 #include "commands_params.h"
@@ -1660,6 +1661,11 @@ static const prm_row_t k_param_rows[] = {
     { "ACT_FIGHT_K", (double)(ACT_FIGHT_K), 0.5, 0.5, 0.5, 2 },
     { "MCE_DITHER_DUTY", (double)(MCE_DITHER_DUTY), 0.5, 0.5, 0.5, 2 },
     { "MCE_SELFTEST_SPLIT", (double)(MCE_SELFTEST_SPLIT), 0.5, 0.5, 0.5, 2 },
+    { "AURAL_REPEAT_S", (double)(AURAL_REPEAT_S), 5.0, 2.0, 30.0, 2 },
+    { "AURAL_GAP_S", (double)(AURAL_GAP_S), 2.5, 0.5, 10.0, 2 },
+    { "AURAL_MSG_MAX", (double)(AURAL_MSG_MAX), 128.0, 64.0, 128.0, 0 },
+    { "AURAL_BITS_PER_WORD", (double)(AURAL_BITS_PER_WORD), 32.0, 32.0, 32.0, 0 },
+    { "AURAL_MSG_WORDS", (double)(AURAL_MSG_WORDS), 4.0, 2.0, 4.0, 0 },
     { "BIT_FAULTS_MAX", (double)(BIT_FAULTS_MAX), 96.0, 0.0, 4294967295.0, 0 },
     { "BIT_BUS_RECS", (double)(BIT_BUS_RECS), 8.0, 0.0, 4294967295.0, 0 },
     { "BIT_FCS_CODES", (double)(BIT_FCS_CODES), 512.0, 0.0, 4294967295.0, 0 },
@@ -1688,6 +1694,7 @@ static const prm_row_t k_param_rows[] = {
     { "CIGI_ID_SOF", (double)(CIGI_ID_SOF), 101.0, 0.0, 4294967295.0, 0 },
     { "CIGI_ID_HOT_RESP", (double)(CIGI_ID_HOT_RESP), 102.0, 0.0, 4294967295.0, 0 },
     { "CIGI_ID_HOT_XRESP", (double)(CIGI_ID_HOT_XRESP), 103.0, 0.0, 4294967295.0, 0 },
+    { "CIGI_ID_EVENT", (double)(CIGI_ID_EVENT), 116.0, 0.0, 4294967295.0, 0 },
     { "CIGI_SIZE_IG_CTRL", (double)(CIGI_SIZE_IG_CTRL), 24.0, 0.0, 4294967295.0, 0 },
     { "CIGI_SIZE_ENTITY_CTRL", (double)(CIGI_SIZE_ENTITY_CTRL), 48.0, 0.0, 4294967295.0, 0 },
     { "CIGI_SIZE_COMPONENT_CTRL", (double)(CIGI_SIZE_COMPONENT_CTRL), 32.0, 0.0, 4294967295.0, 0 },
@@ -1702,6 +1709,8 @@ static const prm_row_t k_param_rows[] = {
     { "CIGI_SIZE_SOF", (double)(CIGI_SIZE_SOF), 24.0, 0.0, 4294967295.0, 0 },
     { "CIGI_SIZE_HOT_RESP", (double)(CIGI_SIZE_HOT_RESP), 16.0, 0.0, 4294967295.0, 0 },
     { "CIGI_SIZE_HOT_XRESP", (double)(CIGI_SIZE_HOT_XRESP), 40.0, 0.0, 4294967295.0, 0 },
+    { "CIGI_SIZE_EVENT", (double)(CIGI_SIZE_EVENT), 16.0, 0.0, 4294967295.0, 0 },
+    { "CIGI_EVENT_WORDS", (double)(CIGI_EVENT_WORDS), 3.0, 3.0, 3.0, 0 },
     { "CIGI_BITS_PER_BYTE", (double)(CIGI_BITS_PER_BYTE), 8.0, 0.0, 4294967295.0, 0 },
     { "CIGI_BYTE_MASK", (double)(CIGI_BYTE_MASK), 255.0, 0.0, 4294967295.0, 0 },
     { "CIGI_U16_BYTES", (double)(CIGI_U16_BYTES), 2.0, 0.0, 4294967295.0, 0 },
@@ -2454,6 +2463,38 @@ static const prm_row_t k_param_rows[] = {
     { "IG_TOK_HOT_N", (double)(IG_TOK_HOT_N), 1.0, -2147483648.0, 2147483647.0, 0 },
     { "IG_TOK_HOT_E", (double)(IG_TOK_HOT_E), 2.0, -2147483648.0, 2147483647.0, 0 },
     { "IG_NED_DOWN", (double)(IG_NED_DOWN), 2.0, 0.0, 4294967295.0, 0 },
+    { "IG_COMP_SYS_AURAL", (double)(IG_COMP_SYS_AURAL), 4.0, 0.0, 4294967295.0, 0 },
+    { "IG_COMP_SYS_MENU", (double)(IG_COMP_SYS_MENU), 5.0, 0.0, 4294967295.0, 0 },
+    { "IG_COMP_SYS_AURAL_TEXT", (double)(IG_COMP_SYS_AURAL_TEXT), 6.0, 0.0, 4294967295.0, 0 },
+    { "IG_COMP_VIEW_LOOK", (double)(IG_COMP_VIEW_LOOK), 3.0, 0.0, 4294967295.0, 0 },
+    { "IG_EVENT_STATE", (double)(IG_EVENT_STATE), 1.0, 0.0, 65535.0, 0 },
+    { "IG_EVT_WORD_FLAGS", (double)(IG_EVT_WORD_FLAGS), 0.0, 0.0, 2.0, 0 },
+    { "IG_EVT_WORD_VOLUME", (double)(IG_EVT_WORD_VOLUME), 1.0, 0.0, 2.0, 0 },
+    { "IG_EVT_WORD_REQUEST", (double)(IG_EVT_WORD_REQUEST), 2.0, 0.0, 2.0, 0 },
+    { "IG_EVT_MENU_OPEN", (double)(IG_EVT_MENU_OPEN), 1.0, 0.0, 4294967295.0, 0 },
+    { "IG_EVT_SOUND_ON", (double)(IG_EVT_SOUND_ON), 2.0, 0.0, 4294967295.0, 0 },
+    { "IG_EVT_MENU_AVAIL", (double)(IG_EVT_MENU_AVAIL), 4.0, 0.0, 4294967295.0, 0 },
+    { "IG_EVT_VIEW_SHIFT", (double)(IG_EVT_VIEW_SHIFT), 8.0, 0.0, 31.0, 0 },
+    { "IG_EVT_VIEW_MASK", (double)(IG_EVT_VIEW_MASK), 15.0, 0.0, 4294967295.0, 0 },
+    { "IG_MENU_KEYS", (double)(IG_MENU_KEYS), 7.0, 7.0, 7.0, 0 },
+    { "IG_MENU_KEY_TOGGLE", (double)(IG_MENU_KEY_TOGGLE), 0.0, 0.0, 6.0, 0 },
+    { "IG_MENU_KEY_UP", (double)(IG_MENU_KEY_UP), 1.0, 0.0, 6.0, 0 },
+    { "IG_MENU_KEY_DOWN", (double)(IG_MENU_KEY_DOWN), 2.0, 0.0, 6.0, 0 },
+    { "IG_MENU_KEY_SELECT", (double)(IG_MENU_KEY_SELECT), 3.0, 0.0, 6.0, 0 },
+    { "IG_MENU_KEY_BACK", (double)(IG_MENU_KEY_BACK), 4.0, 0.0, 6.0, 0 },
+    { "IG_MENU_KEY_LEFT", (double)(IG_MENU_KEY_LEFT), 5.0, 0.0, 6.0, 0 },
+    { "IG_MENU_KEY_RIGHT", (double)(IG_MENU_KEY_RIGHT), 6.0, 0.0, 6.0, 0 },
+    { "IG_U16_MASK", (double)(IG_U16_MASK), 65535.0, 0.0, 4294967295.0, 0 },
+    { "IG_U16_BITS", (double)(IG_U16_BITS), 16.0, 0.0, 32.0, 0 },
+    { "IG_U8_MASK", (double)(IG_U8_MASK), 255.0, 0.0, 4294967295.0, 0 },
+    { "IG_CHARS_PER_WORD", (double)(IG_CHARS_PER_WORD), 4.0, 4.0, 4.0, 0 },
+    { "IG_BITS_PER_CHAR", (double)(IG_BITS_PER_CHAR), 8.0, 8.0, 8.0, 0 },
+    { "IG_AURAL_TEXT_MAX", (double)(IG_AURAL_TEXT_MAX), 25.0, 1.0, 25.0, 0 },
+    { "IG_CMD_QUEUE", (double)(IG_CMD_QUEUE), 8.0, 1.0, 64.0, 0 },
+    { "IG_HOT_ASKS", (double)(IG_HOT_ASKS), 16.0, 16.0, 16.0, 0 },
+    { "IG_LOOK_RATE_DEG_S", (double)(IG_LOOK_RATE_DEG_S), 90.0, 10.0, 360.0, 2 },
+    { "IG_GROUND_MSL_MIN_M", (double)(IG_GROUND_MSL_MIN_M), -500.0, -1000.0, 0.0, 2 },
+    { "IG_GROUND_MSL_MAX_M", (double)(IG_GROUND_MSL_MAX_M), 9000.0, 1000.0, 10000.0, 2 },
     { "SIM_MISSION_JSON_MAX", (double)(SIM_MISSION_JSON_MAX), 16384.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_CRC_FLIP", (double)(SIM_MISSION_CRC_FLIP), 1.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_WPT_TEXT", (double)(SIM_MISSION_WPT_TEXT), 128.0, -2147483648.0, 2147483647.0, 0 },
@@ -2461,6 +2502,8 @@ static const prm_row_t k_param_rows[] = {
     { "SIM_MISSION_R2D", (double)(SIM_MISSION_R2D), 57.29577951308238, -1.0e308, 1.0e308, 2 },
     { "SIM_MISSION_DEG_TURN", (double)(SIM_MISSION_DEG_TURN), 360.0, -1.0e308, 1.0e308, 2 },
     { "SIM_MISSION_ARG", (double)(SIM_MISSION_ARG), 2.0, -2147483648.0, 2147483647.0, 0 },
+    { "SIM_MISSION_ENGAGE_DELAY_S", (double)(SIM_MISSION_ENGAGE_DELAY_S), 0.5, 0.1, 2.0, 2 },
+    { "SIM_MISSION_DETENT_TOL", (double)(SIM_MISSION_DETENT_TOL), 0.01, 0.0, 0.05, 2 },
     { "NZP_PI", (double)(NZP_PI), 3.141592653589793, 3.141592653589793, 3.141592653589793, 2 },
     { "NZP_D2R", (double)(NZP_D2R), 0.017453292519943295, -1.0e308, 1.0e308, 2 },
     { "NZP_G", (double)(NZP_G), 9.80665, 9.80665, 9.80665, 2 },
@@ -2891,6 +2934,8 @@ static const prm_row_t k_param_rows[] = {
     { "PAD_PEDAL_FEEL_DEFAULT", (double)(PAD_PEDAL_FEEL_DEFAULT), 2.0, -2147483648.0, 2147483647.0, 0 },
     { "PAD_LINE_LEN", (double)(PAD_LINE_LEN), 160.0, -2147483648.0, 2147483647.0, 0 },
     { "PAD_PATH_LEN", (double)(PAD_PATH_LEN), 260.0, -2147483648.0, 2147483647.0, 0 },
+    { "PAD_VIRT_PRESS_S", (double)(PAD_VIRT_PRESS_S), 0.1, 0.02, 1.0, 2 },
+    { "PAD_VIRT_HOLD_MAX_S", (double)(PAD_VIRT_HOLD_MAX_S), 60.0, 1.0, 3600.0, 2 },
     { "PHYS_PI", (double)(PHYS_PI), 3.141592653589793, 3.14159, 3.1416, 2 },
     { "PHYS_TWO_PI", (double)(PHYS_TWO_PI), 6.283185307179586, 6.2831, 6.2832, 2 },
     { "PHYS_D2R", (double)(PHYS_D2R), 0.017453292519943295, 0.0174, 0.0175, 2 },
@@ -3174,9 +3219,11 @@ static const prm_row_t k_param_rows[] = {
     { "WORLD_HO_GNSS_ALT", (double)(WORLD_HO_GNSS_ALT), 3000.0, 100.0, 100000.0, 1 },
     { "WORLD_HO_GNSS_VN", (double)(WORLD_HO_GNSS_VN), 90.0, 10.0, 1000.0, 1 },
     { "WORLD_HO_NR", (double)(WORLD_HO_NR), 130.0, 105.0, 200.0, 1 },
+    { "WORLD_GROUND_CORR_RATE_WOW_MPS", (double)(WORLD_GROUND_CORR_RATE_WOW_MPS), 0.5, 0.05, 5.0, 2 },
+    { "WORLD_GROUND_CORR_RATE_AIR_MPS", (double)(WORLD_GROUND_CORR_RATE_AIR_MPS), 60.0, 1.0, 1000.0, 2 },
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3107u
+#define PRM_ROWS 3153u
 
 #endif /* PARAMS_TABLE_H */

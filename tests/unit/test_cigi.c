@@ -260,6 +260,15 @@ static void t_encode_golden(void)
         p.normal_el = 80.0f;
         ENCODE(cigi_put_hot_xresp, p, g_hot_xresp);
     }
+    {
+        cigi_event_t p;
+        memset(&p, 0, sizeof(p));
+        p.event_id = 1;
+        p.data[0] = 0x00000307u;
+        p.data[1] = 0x3F000000u;
+        p.data[2] = 0x00050002u;
+        ENCODE(cigi_put_event, p, g_event);
+    }
 #undef ENCODE
 }
 
@@ -432,6 +441,7 @@ static void t_decode_golden_ig(void)
     n = cat(msg, n, g_sof, sizeof(g_sof));
     n = cat(msg, n, g_hot_resp, sizeof(g_hot_resp));
     n = cat(msg, n, g_hot_xresp, sizeof(g_hot_xresp));
+    n = cat(msg, n, g_event, sizeof(g_event));
     UT_EQ(cigi_reader_begin(&r, msg, n), CIGI_OK);
     UT_EQ(cigi_reader_next(&r, &p), CIGI_OK);
     UT_EQ(p.id, CIGI_ID_SOF);
@@ -456,6 +466,12 @@ static void t_decode_golden_ig(void)
     UT_NEAR(p.u.hot_xresp.hot, -1.5, 0.0);
     UT_EQ(p.u.hot_xresp.material, 7u);
     UT_NEAR(p.u.hot_xresp.normal_el, 80.0, 0.0);
+    UT_EQ(cigi_reader_next(&r, &p), CIGI_OK);
+    UT_EQ(p.id, CIGI_ID_EVENT);
+    UT_EQ(p.u.event.event_id, 1);
+    UT_EQ(p.u.event.data[0], 0x00000307u);
+    UT_NEAR(cigi_float_from_word(p.u.event.data[1]), 0.5, 0.0);
+    UT_EQ(p.u.event.data[2], 0x00050002u);
     UT_EQ(cigi_reader_next(&r, &p), CIGI_END);
 }
 
@@ -489,6 +505,9 @@ static void t_decode_little_endian(void)
     UT_NEAR(p.u.hot_resp.height, -3.25, 0.0);
     UT_EQ(cigi_reader_next(&r, &p), CIGI_OK);
     UT_NEAR(p.u.hot_xresp.hot, -1.5, 0.0);
+    UT_EQ(cigi_reader_next(&r, &p), CIGI_OK);
+    UT_EQ(p.u.event.event_id, 1);
+    UT_EQ(p.u.event.data[2], 0x00050002u);
 }
 
 static void t_decode_malformed(void)
@@ -831,7 +850,7 @@ static void t_frame_content(void)
     decode_frame(buf, n, &f);
     UT_EQ(f.igc.host_frame, 1);
     UT_NEAR(ig.mr_azimuth_rad, fmod(psi + IG_OMEGA_NOMINAL_RAD_S * 0.016667, 2.0 * IG_PI), 1e-9);
-    UT_EQ(f.n_comp, 10);
+    UT_EQ(f.n_comp, 13); /* and the menu input, the aural alert and its text */
     UT_ASSERT(!f.has_cel && !f.has_view_def);
     {
         const cigi_component_ctrl_t *c;
@@ -1080,6 +1099,216 @@ static void t_receive_hot(void)
     UT_ASSERT(strstr(last_event(), "no terrain under the aircraft") != NULL);
 }
 
+/** An IG message: Start of Frame, the IG state event and optionally an ownship HOT answer. */
+static size_t ig_state_message(uint8_t *buf, size_t cap, uint32_t last_host, uint32_t flags, uint32_t request, bool hot,
+                               double msl)
+{
+    cigi_writer_t w;
+    cigi_sof_t s;
+    cigi_event_t e;
+    memset(&s, 0, sizeof(s));
+    s.ig_mode = CIGI_IG_MODE_OPERATE;
+    s.ig_frame = 99;
+    s.last_host_frame = last_host;
+    memset(&e, 0, sizeof(e));
+    e.event_id = IG_EVENT_STATE;
+    e.data[IG_EVT_WORD_FLAGS] = flags;
+    e.data[IG_EVT_WORD_VOLUME] = cigi_word_from_float(0.8f);
+    e.data[IG_EVT_WORD_REQUEST] = request;
+    cigi_writer_init(&w, buf, cap);
+    (void)cigi_put_sof(&w, &s);
+    (void)cigi_put_event(&w, &e);
+    if (hot) {
+        cigi_hot_resp_t r;
+        memset(&r, 0, sizeof(r));
+        r.hot_id = IG_HOT_ID_OWNSHIP;
+        r.valid = true;
+        r.response_type = CIGI_HOT_TYPE_HOT;
+        r.host_frame_lsn = (uint8_t)(last_host & 0xFu);
+        r.height = msl;
+        (void)cigi_put_hot_resp(&w, &r);
+    }
+    return w.len;
+}
+
+static uint32_t req(uint32_t serial, ig_req_t code)
+{
+    return serial | ((uint32_t)code << 16);
+}
+
+/** The IG state event: the menu pauses and resumes, the IG's requests become simulator commands
+    (ui open telemetry ...), views chosen in the IG are followed, camera taps go on from the IG's
+    view, and the IG's terrain answers set the simulator's ground. */
+static void t_ig_state(void)
+{
+    static ig_host_t ig;
+    uint8_t buf[IG_MSG_MAX_BYTES], in[128];
+    char cmd[IG_CMD_MAX];
+    char json[IG_STATUS_JSON_MAX];
+    const uint32_t avail = IG_EVT_MENU_AVAIL | IG_EVT_SOUND_ON | ((uint32_t)IG_VIEW_CHASE << IG_EVT_VIEW_SHIFT);
+    frame_t f;
+    size_t n;
+    uint32_t i;
+    set_state();
+    W.geo_lat = 52.3105;
+    W.geo_lon = 4.7683;
+    W.geo_elev = -3.0;
+    ig_host_init(&ig);
+    ig.enabled = true; /* as connected (no socket in the test) */
+    UT_ASSERT(ig_host_command(&ig, &W, "ig origin 52.3105 4.7683 -3")); /* the geo origin */
+    for (i = 0; i < 5; i++) {
+        n = ig_host_build_frame(&ig, &W, 1.0 + i / 60.0, buf, sizeof(buf));
+    }
+    /* first state: the baseline (the old request serial 3 is not acted on) */
+    n = ig_state_message(in, sizeof(in), 4, avail, req(3, IG_REQ_OPEN_MISSION), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.1);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig_host_menu_available(&ig));
+    UT_ASSERT(ig_host_plays_aural(&ig));
+    UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    /* the menu opens: pause; it closes: resume */
+    ig.paused = false;
+    n = ig_state_message(in, sizeof(in), 4, avail | IG_EVT_MENU_OPEN, req(3, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.2);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim pause") == 0);
+    ig.paused = true;
+    /* "Open telemetry window" in the menu */
+    n = ig_state_message(in, sizeof(in), 4, avail | IG_EVT_MENU_OPEN, req(4, IG_REQ_OPEN_TELEMETRY), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.3);
+    ig_host_receive(&ig, &W, in, n, 1.31); /* repeated in every message: acted on once */
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "ui open telemetry") == 0);
+    UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    n = ig_state_message(in, sizeof(in), 4, avail, req(5, IG_REQ_ACK), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.4);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "btn mw_ack") == 0);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "btn mc_ack") == 0);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim resume") == 0);
+    /* already paused when the menu opens: no resume on close */
+    ig.paused = true;
+    n = ig_state_message(in, sizeof(in), 4, avail | IG_EVT_MENU_OPEN, req(5, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.5);
+    ig_host_service(&ig, &W);
+    n = ig_state_message(in, sizeof(in), 4, avail, req(5, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.6);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    /* quitting from the menu keeps the pause */
+    ig.paused = false;
+    n = ig_state_message(in, sizeof(in), 4, avail | IG_EVT_MENU_OPEN, req(5, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.7);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim pause") == 0);
+    ig.paused = true;
+    n = ig_state_message(in, sizeof(in), 4, avail | IG_EVT_MENU_OPEN, req(6, IG_REQ_QUIT), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.8);
+    n = ig_state_message(in, sizeof(in), 4, avail, req(6, IG_REQ_QUIT), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.9);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    UT_ASSERT(strstr(last_event(), "stays paused") != NULL);
+    /* OPTIONS opens the menu: the Menu Input component counts it at once */
+    ig_host_menu_toggle(&ig);
+    ig.menu_count[IG_MENU_KEY_DOWN] = 2;
+    n = ig_host_build_frame(&ig, &W, 2.0, buf, sizeof(buf));
+    decode_frame(buf, n, &f);
+    {
+        const cigi_component_ctrl_t *c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_MENU);
+        UT_ASSERT(c != NULL);
+        if (c != NULL) {
+            UT_EQ(c->data[IG_MENU_KEY_TOGGLE], 1u);
+            UT_EQ(c->data[IG_MENU_KEY_DOWN], 2u);
+        }
+    }
+    /* views: the IG chose orbit with its keys; R1 taps go on to tower, then cockpit */
+    n = ig_state_message(in, sizeof(in), 4, IG_EVT_MENU_AVAIL | ((uint32_t)IG_VIEW_ORBIT << IG_EVT_VIEW_SHIFT),
+                         req(6, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 2.1);
+    UT_EQ(ig.view, IG_VIEW_ORBIT);
+    UT_ASSERT(!ig_host_plays_aural(&ig)); /* sound off in the IG: the ground station plays */
+    ig.view_pad = 1;
+    ig_host_service(&ig, &W);
+    UT_EQ(ig.view, IG_VIEW_TOWER);
+    ig.view_pad = 2;
+    ig_host_service(&ig, &W);
+    UT_EQ(ig.view, IG_VIEW_COCKPIT);
+    {
+        const cigi_component_ctrl_t *c = NULL;
+        uint32_t serial = ig.view_serial;
+        ig.view_dirty = false;
+        for (i = 0; i < 6; i++) {
+            n = ig_host_build_frame(&ig, &W, 2.2 + i / 60.0, buf, sizeof(buf));
+            decode_frame(buf, n, &f);
+            c = find_comp(&f, CIGI_CLASS_VIEW, IG_COMP_VIEW_MODE);
+            if (c != NULL) break;
+        }
+        UT_ASSERT(c != NULL);
+        if (c != NULL) {
+            UT_EQ(c->component_state, IG_VIEW_COCKPIT);
+            UT_EQ(c->data[IG_WORD_F], serial); /* the IG takes each host view by its serial */
+        }
+    }
+    /* the controller's look */
+    ig.look_x = 0.5;
+    n = ig_host_build_frame(&ig, &W, 3.0, buf, sizeof(buf));
+    decode_frame(buf, n, &f);
+    {
+        const cigi_component_ctrl_t *c = find_comp(&f, CIGI_CLASS_VIEW, IG_COMP_VIEW_LOOK);
+        UT_ASSERT(c != NULL && c->component_state == 1);
+        if (c != NULL) UT_NEAR(cigi_float_from_word(c->data[0]), 0.5, 0.0);
+    }
+    ig.look_x = 0.0;
+    n = ig_host_build_frame(&ig, &W, 3.01, buf, sizeof(buf));
+    decode_frame(buf, n, &f);
+    UT_ASSERT(find_comp(&f, CIGI_CLASS_VIEW, IG_COMP_VIEW_LOOK) != NULL); /* once at rest */
+    n = ig_host_build_frame(&ig, &W, 3.02, buf, sizeof(buf));
+    decode_frame(buf, n, &f);
+    UT_ASSERT(find_comp(&f, CIGI_CLASS_VIEW, IG_COMP_VIEW_LOOK) == NULL);
+    /* the aural alert and its text */
+    ig.aural.seq = 7;
+    ig.aural.kind = 1;
+    ig.aural.msg = 0;
+    snprintf(ig.aural.text, sizeof(ig.aural.text), "ACT RIGHT DEGRADED");
+    n = ig_host_build_frame(&ig, &W, 3.03, buf, sizeof(buf));
+    decode_frame(buf, n, &f);
+    {
+        const cigi_component_ctrl_t *c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_AURAL);
+        const cigi_component_ctrl_t *t = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_AURAL_TEXT);
+        UT_ASSERT(c != NULL && t != NULL);
+        if (c != NULL && t != NULL) {
+            UT_EQ(c->component_state, 1);
+            UT_EQ(c->data[0], 7u);
+            UT_EQ(t->data[0], 0x41435420u); /* "ACT " */
+            UT_EQ(t->data[4], 0x45440000u); /* "ED" and the end */
+        }
+    }
+    /* ground: the answer to the request of frame k (its 4 low bits) against the simulator's terrain
+       at the point asked; flat simulator ground here, so the correction is the height above the
+       origin */
+    for (i = 0; i < 12; i++) {
+        n = ig_host_build_frame(&ig, &W, 4.0 + i / 60.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        if (f.n_hot > 0) break;
+    }
+    UT_EQ(f.n_hot, 1);
+    n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, IG_EVT_MENU_AVAIL, req(6, IG_REQ_NONE), true, 9.5);
+    ig_host_receive(&ig, &W, in, n, 4.3);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(W.ground_ig);
+    UT_NEAR(W.ground_ig_corr, 9.5 - (-3.0), 1e-9);
+    ig_host_status_json(&ig, &W, 4.3, json, sizeof(json));
+    UT_ASSERT(strstr(json, "\"source\":\"ig\"") != NULL);
+    UT_ASSERT(strstr(json, "\"target\":12.50") != NULL);
+    /* "ig ground off": the simulator's own terrain */
+    UT_ASSERT(ig_host_command(&ig, &W, "ig ground off"));
+    UT_ASSERT(!W.ground_ig);
+    UT_ASSERT(ig_host_command(&ig, &W, "ig menu"));
+    UT_EQ(ig.menu_toggle, 2u);
+    W.ground_ig = false;
+}
+
 static void t_commands(void)
 {
     static ig_host_t ig;
@@ -1251,6 +1480,7 @@ void suite_cigi(void)
         { "IG host: the web server port, 1 Hz", t_web_port },
         { "IG host: the cockpit view's resting look and glance", t_glance },
         { "IG host: Start of Frame, HOT answers and failure reports", t_receive_hot },
+        { "IG host: IG state, menu, requests, views, look, aural, ground", t_ig_state },
         { "IG host: commands", t_commands },
         { "IG host: lights, weather, UTC date and pause", t_lights_and_weather },
         { "IG host: the origin follows the geo origin", t_follow_geo },

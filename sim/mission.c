@@ -11,6 +11,8 @@
 
 #include "commands.h"
 #include "fms_path.h"
+#include "pad_params.h"
+#include "pad_sim.h"
 
 const char *const sim_fms_phase_names[FMS_PHASE_COUNT] = {
     "PREFLIGHT", "TAKEOFF", "CLIMB", "CRUISE", "DESCENT", "APPROACH", "LANDING", "LANDED", "GO_AROUND"
@@ -41,6 +43,18 @@ static const char *const k_reason[ROUTE_STAT_COUNT] = {
     "rejected: two waypoints closer than the shortest leg",
     "rejected: final approach leg too short",
     "rejected: the lanes hold different routes",
+};
+
+/** Why the FMS mode is not engaged (fcs_fms_why_t): a name for the ground station and a text. */
+const char *const sim_fms_why_names[FMS_WHY_COUNT] = { "", "route", "law", "nav", "coll", "cyclic", "pedals" };
+static const char *const k_why_text[FMS_WHY_COUNT] = {
+    "",
+    "FMS not available",
+    "control law not NORMAL",
+    "no valid velocity or attitude",
+    "collective out of the hold detent",
+    "cyclic out of centre",
+    "pedals out of centre",
 };
 
 static bool parse_num(const char *s, double *v)
@@ -135,7 +149,15 @@ bool sim_mission_command(world_t *w, char **tok, int n)
         upload(w, 0u);
         return true;
     }
-    if (strcmp(tok[1], "engage") == 0 && n == arg) {
+    if (strcmp(tok[1], "engage") == 0 && (n == arg || (n == arg + 1 && strcmp(tok[arg], "now") == 0))) {
+        /* With the game controller in use, its lever goes to the hold detent first, as triangle
+           does, and the FMS button follows once the flight computers' lever filter has settled
+           ("route engage now"), so that one ENGAGE is enough; the lever stays there and the FMS
+           takes the collective from there. */
+        if (n == arg && pad_sim_active() && fabs(w->ck.coll - PAD_LEVER_DETENT) > SIM_MISSION_DETENT_TOL) {
+            pad_sim_lever(w, PAD_LEVER_DETENT);
+            return world_schedule(w, world_time(w) + SIM_MISSION_ENGAGE_DELAY_S, true, "route engage now");
+        }
         world_button(w, HAL_BTN_FMS);
         return true;
     }
@@ -212,6 +234,19 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
         (ok && (t->flags & FMS_F_OEI)) ? "true" : "false", (ok && (t->flags & FMS_F_TURN)) ? "true" : "false",
         (ok && (t->flags & FMS_F_GATES)) ? "true" : "false", (ok && (t->flags & FMS_F_UNSTABLE)) ? "true" : "false",
         (ok && (t->flags & FMS_F_HOLD)) ? "true" : "false", (ok && (t->flags & FMS_F_FIX)) ? "true" : "false");
+    {
+        uint8_t why = (ok && t->why < FMS_WHY_COUNT) ? t->why : (uint8_t)FMS_WHY_NONE;
+        char wtext[SIM_MISSION_REASON_MAX];
+        if (why == FMS_WHY_ROUTE && st != ROUTE_OK) {
+            snprintf(wtext, sizeof(wtext), "route %s", reason);
+        } else if (why == FMS_WHY_ROUTE) {
+            snprintf(wtext, sizeof(wtext), "%s (on the ground: rotor not running, or the mission is over)",
+                     k_why_text[why]);
+        } else {
+            snprintf(wtext, sizeof(wtext), "%s", k_why_text[why]);
+        }
+        PUT("\"why\":\"%s\",\"why_text\":\"%s\",", sim_fms_why_names[why], wtext);
+    }
     PUT("\"go_arounds\":%u,\"dtg\":%.0f,\"eta\":%.0f,\"xte\":%.1f,\"alt_tgt\":%.1f,\"alt_dev\":%.1f,"
         "\"spd_tgt\":%.1f,\"wpt_dist\":%.0f,\"crs\":%.1f,\"tod\":%.0f,",
         ok ? (unsigned)t->go_arounds : 0u, ok ? t->dtg : 0.0, ok ? t->eta : 0.0, ok ? t->xte : 0.0,

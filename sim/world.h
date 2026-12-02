@@ -198,6 +198,9 @@ typedef struct world_s {
     terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
     char terrain_dir[WORLD_DIR_LEN]; /**< Folder searched for a grid after "geo origin" ("" for none). */
     bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
+    bool ground_ig;                /**< The image generator's terrain sets the ground (sim/ig_host.c):
+                                        terrain.corr is slewed to ground_ig_corr; otherwise to 0. */
+    double ground_ig_corr;         /**< IG terrain minus the simulator's terrain under the aircraft, m. */
     sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
     sens_world_t sens;             /**< Sensor error models and their settings (sim/sensors.h). */
     sim_obstacles_t obs;           /**< Obstacles, collisions and scenario checks (sim/obstacles.h). */
@@ -234,6 +237,9 @@ const char *world_sensor_name(uint8_t s);
 const char *world_mode_name(uint8_t m);
 /** Ground height above the origin's elevation at (north, east), m: the terrain, or 0 without one. */
 double world_ground(const world_t *w, double n, double e);
+/** One step of the image generator's ground correction (terrain.corr towards ground_ig_corr, or
+    back to 0), dt s; world_step calls it. */
+void world_ground_corr_step(world_t *w, double dt);
 /** Height of the skids above the ground below the aircraft (truth), m. */
 double world_agl(const world_t *w);
 

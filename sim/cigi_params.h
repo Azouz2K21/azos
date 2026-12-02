@@ -12,6 +12,8 @@
 #ifndef CIGI_PARAMS_H
 #define CIGI_PARAMS_H
 
+#include "azos/azos_types.h"
+
 /* ---- Interface version and framing ----------------------------------------------------------- */
 
 /**
@@ -198,6 +200,14 @@
  */
 #define CIGI_ID_HOT_XRESP 103u
 
+/**
+ * Packet ID of Event Notification (IG to host).
+ *
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
+ */
+#define CIGI_ID_EVENT 116u
+
 /* ---- Packet sizes, bytes (Table 1) ----------------------------------------------------------- */
 
 /**
@@ -311,6 +321,22 @@
  * imported.
  */
 #define CIGI_SIZE_HOT_XRESP 40u
+
+/**
+ * Size of the Event Notification packet, bytes.
+ *
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
+ */
+#define CIGI_SIZE_EVENT 16u
+
+/**
+ * Event Data words of an Event Notification, words.
+ *
+ * Valid range 3 .. 3 words. Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Event
+ * Notification (Event Data 1 to 3). Status: imported.
+ */
+#define CIGI_EVENT_WORDS 3u
 
 /* ---- Byte packing ---------------------------------------------------------------------------- */
 
@@ -1016,5 +1042,9 @@
  * (MMDDYYYY). Status: imported.
  */
 #define CIGI_DATE_DAY_SCALE 10000u
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((CIGI_EVENT_WORDS) >= 3u) && ((CIGI_EVENT_WORDS) <= 3u), prm_CIGI_EVENT_WORDS);
 
 #endif /* CIGI_PARAMS_H */

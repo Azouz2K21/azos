@@ -493,6 +493,26 @@
  */
 #define WORLD_HO_NR 130.0f
 
+/* ---- Ground from the image generator (sim/ig_host.c, docs/icd/cigi-ig.md "Ground contact") ---- */
+
+/**
+ * Slew of the image generator's ground correction with weight on the skids, m/s.
+ *
+ * A new answer (an origin change, a tile that loads) lifts or lowers a landed aircraft gently
+ * instead of throwing it off the ground. Valid range 0.05 .. 5.0 m/s. Source: design. Status:
+ * assumed.
+ */
+#define WORLD_GROUND_CORR_RATE_WOW_MPS 0.5
+
+/**
+ * Slew of the image generator's ground correction in the air, m/s.
+ *
+ * A ridge under the aircraft is there within one HOT period (0.1 s): 6 m per answer at the fastest;
+ * the step only smooths a change of the answer. Valid range 1.0 .. 1000.0 m/s. Source: design.
+ * Status: assumed.
+ */
+#define WORLD_GROUND_CORR_RATE_AIR_MPS 60.0
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((WORLD_WDG_TIMEOUT_MS) >= 50u) && ((WORLD_WDG_TIMEOUT_MS) <= 2000u), prm_WORLD_WDG_TIMEOUT_MS);

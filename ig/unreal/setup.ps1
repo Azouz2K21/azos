@@ -6,18 +6,23 @@
 #   4. compiles the AzosIG editor module
 #   5. generates the materials (Scripts/generate_assets.py)
 # Needs no administrator rights and installs nothing system-wide.
-# Usage:  powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1 [-EngineDir <dir>] [-WorkDir D:\AzosIG] [-NoJunctions] [-Jobs <n>]
+# Usage:  powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1 [-EngineDir <dir>] [-WorkDir D:\AzosIG] [-CacheDir <dir>] [-NoJunctions] [-Jobs <n>]
 #   -Jobs <n>: at most n compilers at once, without the build accelerator (for a computer short of
 #   memory: the accelerator keeps its outputs in memory and the paging file grows on C:)
+#   -CacheDir <dir>: where the engine's DDC and Zen caches go (default: WorkDir). A second checkout
+#   (a development worktree with -WorkDir D:\AzosIG\dev) shares the first one's caches with
+#   -CacheDir D:\AzosIG: one Zen server for both, and the shaders are compiled once.
 param(
     [string]$EngineDir = "",
     [string]$WorkDir = "D:\AzosIG",
+    [string]$CacheDir = "",
     [switch]$SkipBuild,
     [switch]$NoJunctions,
     [switch]$SkipAssets,
     [int]$Jobs = 0
 )
 $ErrorActionPreference = "Stop"
+if ($CacheDir -eq "") { $CacheDir = $WorkDir }
 
 $EngineVersion = "5.8"
 $CesiumVersion = "v2.31.0"
@@ -32,8 +37,8 @@ $RepoRoot = (Resolve-Path (Join-Path $Here "..\..")).Path
 
 # The engine's derived-data and shader caches (tens of GB) go to the work drive, not to
 # %LOCALAPPDATA% (for this script's processes only; run_ig.bat and build.ps1 do the same).
-$DdcDir = Join-Path $WorkDir "DDC"
-$ZenDir = Join-Path $WorkDir "Zen"
+$DdcDir = Join-Path $CacheDir "DDC"
+$ZenDir = Join-Path $CacheDir "Zen"
 New-Item -ItemType Directory -Force $DdcDir, $ZenDir | Out-Null
 Set-Item -Path "Env:UE-LocalDataCachePath" -Value $DdcDir
 Set-Item -Path "Env:UE-ZenDataPath" -Value $ZenDir

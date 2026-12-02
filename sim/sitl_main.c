@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "actuator_params.h"
+#include "aural.h"
 #include "azos_port_host_params.h"
 #include "bit_json.h"
 #include "buses.h"
@@ -44,6 +45,7 @@
 
 static world_t W;
 static ig_host_t g_ig; /* image generator link (docs/icd/cigi-ig.md) */
+static aural_t g_aural; /* aural alerts: what to sound, played by the IG or the ground station (sim/aural.h) */
 static bit_track_t g_bit; /* BIT view of the lanes (sim/bit_json.c) */
 static volatile sig_atomic_t g_quit = 0;
 static bool g_paused = false;
@@ -667,6 +669,31 @@ static void injected(jbuf_t *b)
 #undef ADD
 }
 
+/** Aural alerts from the source lane's crew alerts and the annunciator; the IG gets the latest. */
+static void aural_tick(double now)
+{
+    const sim_lane_t *SL = &W.lane[world_fcs_lane(&W)];
+    const msg_tlm_health_t *hl = &SL->tlm.health;
+    bool ok = SL->tlm_ok && SL->run == LP_RUNNING;
+    aural_cas_t cas[FCS_CAS_MAX];
+    int i, n = 0;
+    for (i = 0; ok && i < (int)hl->n_cas && i < (int)FCS_CAS_MAX; i++) {
+        if (hl->cas[i] < (uint8_t)CAS_COUNT) {
+            cas[n].msg = hl->cas[i];
+            cas[n].level = (uint8_t)fcs_cas_table()[hl->cas[i]].level;
+            cas[n].unack = (hl->cas_unack & (1u << i)) != 0u;
+            n++;
+        }
+    }
+    if (aural_step(&g_aural, now, g_paused, (W.annunc.aural <= (uint8_t)CAS_COUNT) ? W.annunc.aural : 0u, cas, n)) {
+        g_ig.aural.seq = g_aural.seq;
+        g_ig.aural.kind = (uint8_t)g_aural.kind;
+        g_ig.aural.msg = g_aural.msg;
+        snprintf(g_ig.aural.text, sizeof(g_ig.aural.text), "%s", fcs_cas_table()[g_aural.msg].text);
+    }
+    g_ig.aural.warning_on = W.annunc.aural != 0u;
+}
+
 static void send_status(void)
 {
     uint8_t src = world_fcs_lane(&W);
@@ -755,6 +782,15 @@ static void send_status(void)
         jb_add(b, "null");
     }
     jb_add(b, "}");
+    {
+        char clip[IG_AURAL_TEXT_MAX];
+        aural_clip_name(g_ig.aural.text, clip, sizeof(clip));
+        jb_add(b, ",\"aural\":{\"seq\":%u,\"kind\":\"%s\",\"text\":", (unsigned)g_ig.aural.seq,
+               aural_kind_name((aural_kind_t)g_ig.aural.kind));
+        jb_str(b, g_ig.aural.text);
+        jb_add(b, ",\"clip\":\"%s\",\"warning\":%s,\"player\":\"%s\"}", clip, g_ig.aural.warning_on ? "true" : "false",
+               ig_host_plays_aural(&g_ig) ? "ig" : "gs");
+    }
 
     {
         char rig[ST_RIG_TEXT] = "";
@@ -1192,6 +1228,7 @@ int main(int argc, char **argv)
         printf("Start location: %s (no origin kept%s%s)\n", W.geo_name, g_geo_file[0] ? " in " : "", g_geo_file);
     }
     ig_host_init(&g_ig);
+    aural_init(&g_aural);
     if (ig_addr != NULL) {
         (void)ig_host_connect(&g_ig, &W, ig_addr, 0u);
     }
@@ -1256,7 +1293,13 @@ int main(int argc, char **argv)
             pad_req_t req = { false };
             int pn;
             pad_sim_poll(&W, t, g_paused, &req);
-            if (req.pause_toggle) g_paused = !g_paused;
+            if (req.pause_toggle) {
+                if (ig_host_menu_available(&g_ig)) {
+                    ig_host_menu_toggle(&g_ig); /* OPTIONS opens the IG's menu, which pauses */
+                } else {
+                    g_paused = !g_paused;
+                }
+            }
             pn = pad_sim_message(pm, sizeof(pm), t);
             if (pn > 0 && server_clients() > 0) server_send(-1, pm, (size_t)pn);
         }
@@ -1280,7 +1323,18 @@ int main(int argc, char **argv)
             if (next_status < t) next_status = t + 1.0 / ST_STATUS_HZ;
         }
         g_ig.glance_pad = pad_sim_glance_count(); /* D-pad left: the IG's cockpit view glances too */
+        g_ig.view_pad = pad_sim_camera_count();   /* R1 tapped: the IG's next view too */
+        pad_sim_look(&g_ig.look_x, &g_ig.look_y); /* R1 held + right stick: the IG's camera turns */
+        pad_sim_menu_counts(g_ig.menu_count);
+        aural_tick(t);
         ig_host_poll(&g_ig, &W, t, g_paused, g_speed);
+        pad_sim_set_menu(g_ig.connected && g_ig.ig_menu_open);
+        {
+            char ic[IG_CMD_MAX];
+            while (ig_host_pop_command(&g_ig, ic, sizeof(ic))) {
+                command(-1, ic); /* the IG's requests: pause, resume, ui open, btn ... */
+            }
+        }
         fflush(stdout);
         server_poll(1, &cb);
     }

@@ -226,6 +226,58 @@ void ig_host_init(ig_host_t *ig)
     ig->speed = 1.0;
     ig->env_dirty = true;
     ig->view_dirty = true;
+    ig->ig_view = -1;
+}
+
+/** Queue a command for the simulator (ig_host_pop_command); the oldest is dropped when full. */
+static void queue_cmd(ig_host_t *ig, const char *cmd)
+{
+    uint32_t slot;
+    if (ig->cmd_count >= IG_CMD_QUEUE) {
+        ig->cmd_head = (ig->cmd_head + 1u) % IG_CMD_QUEUE;
+        ig->cmd_count--;
+    }
+    slot = (ig->cmd_head + ig->cmd_count) % IG_CMD_QUEUE;
+    snprintf(ig->cmd[slot], sizeof(ig->cmd[slot]), "%s", cmd);
+    ig->cmd_count++;
+}
+
+bool ig_host_pop_command(ig_host_t *ig, char *out, size_t size)
+{
+    if (ig->cmd_count == 0u) {
+        return false;
+    }
+    snprintf(out, size, "%s", ig->cmd[ig->cmd_head]);
+    ig->cmd_head = (ig->cmd_head + 1u) % IG_CMD_QUEUE;
+    ig->cmd_count--;
+    return true;
+}
+
+bool ig_host_menu_available(const ig_host_t *ig)
+{
+    return ig->enabled && ig->connected && ig->ig_state_seen && ig->ig_menu_avail;
+}
+
+void ig_host_menu_toggle(ig_host_t *ig)
+{
+    ig->menu_toggle++;
+}
+
+bool ig_host_plays_aural(const ig_host_t *ig)
+{
+    return ig->enabled && ig->connected && ig->ig_state_seen && ig->ig_sound_on;
+}
+
+/** Forget what the IG said about itself and its ground (a new link, or the link closed). */
+static void forget_ig(ig_host_t *ig, world_t *w)
+{
+    ig->ig_state_seen = false;
+    ig->ig_menu_avail = false;
+    ig->ig_sound_on = false;
+    ig->ig_view = -1;
+    ig->ground_valid = false;
+    memset(ig->ask, 0, sizeof(ig->ask));
+    w->ground_ig = false;
 }
 
 /** Adopt the world's geo origin when it is new ("ig origin" overrides it until the next one). */
@@ -351,6 +403,7 @@ bool ig_host_connect(ig_host_t *ig, world_t *w, const char *hostport, uint16_t l
     ig->next_frame_t = 0.0;
     ig->env_dirty = true;
     ig->view_dirty = true;
+    forget_ig(ig, w);
     world_event(w, "INFO", "IG link: CIGI 3.3 to %s at %.0f Hz, answers on UDP port %u", ig->addr_text, IG_FRAME_HZ,
                 (unsigned)ig->local_port);
     return true;
@@ -367,6 +420,7 @@ void ig_host_disconnect(ig_host_t *ig, world_t *w)
     ig->enabled = false;
     ig->connected = false;
     ig->fps = 0.0;
+    forget_ig(ig, w);
     world_event(w, "INFO", "IG link: closed (%u frames sent)", (unsigned)ig->tx_msgs);
 }
 
@@ -620,7 +674,85 @@ static void put_components(const ig_host_t *ig, const world_t *w, cigi_writer_t 
     cigi_words_from_double(lat, &c.data[IG_WORD_A], &c.data[IG_WORD_B]);
     cigi_words_from_double(lon, &c.data[IG_WORD_C], &c.data[IG_WORD_D]);
     c.data[IG_WORD_E] = cigi_word_from_float((float)(ig->origin.elev + ig->tower_h));
+    c.data[IG_WORD_F] = ig->view_serial;
     (void)cigi_put_component_ctrl(wr, &c);
+}
+
+/** Controller menu presses (and the host's open or close requests) for the IG's menu. */
+static void put_menu(ig_host_t *ig, cigi_writer_t *wr)
+{
+    cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_MENU, 1u);
+    uint32_t k[IG_MENU_KEYS];
+    memcpy(k, ig->menu_count, sizeof(k));
+    k[IG_MENU_KEY_TOGGLE] += ig->menu_toggle;
+    c.data[IG_WORD_A] = k[IG_MENU_KEY_TOGGLE];
+    c.data[IG_WORD_B] = k[IG_MENU_KEY_UP];
+    c.data[IG_WORD_C] = k[IG_MENU_KEY_DOWN];
+    c.data[IG_WORD_D] = k[IG_MENU_KEY_SELECT];
+    c.data[IG_WORD_E] = k[IG_MENU_KEY_BACK];
+    c.data[IG_WORD_F] = (k[IG_MENU_KEY_LEFT] & IG_U16_MASK) | ((k[IG_MENU_KEY_RIGHT] & IG_U16_MASK) << IG_U16_BITS);
+    memcpy(ig->menu_sent, k, sizeof(k));
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
+/** The menu counters changed since the last Menu Input component. */
+static bool menu_changed(const ig_host_t *ig)
+{
+    uint32_t i;
+    for (i = 0u; i < IG_MENU_KEYS; i++) {
+        uint32_t v = ig->menu_count[i] + ((i == IG_MENU_KEY_TOGGLE) ? ig->menu_toggle : 0u);
+        if (v != ig->menu_sent[i]) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** The aural alert to play (System Aural) and its text (System Aural Text, 4 characters a word). */
+static void put_aural(ig_host_t *ig, cigi_writer_t *wr)
+{
+    cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_AURAL, ig->aural.kind);
+    cigi_component_ctrl_t t = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_AURAL_TEXT, 1u);
+    uint32_t i;
+    c.data[IG_WORD_A] = ig->aural.seq;
+    c.data[IG_WORD_B] = ig->aural.msg;
+    c.data[IG_WORD_C] = ig->aural.warning_on ? 1u : 0u;
+    c.data[IG_WORD_D] = ig_host_plays_aural(ig) ? 1u : 0u;
+    for (i = 0u; i + 1u < IG_AURAL_TEXT_MAX; i++) {
+        uint32_t ch = (uint32_t)(uint8_t)ig->aural.text[i];
+        if (ch == 0u) {
+            break;
+        }
+        t.data[i / IG_CHARS_PER_WORD] |= ch << (IG_BITS_PER_CHAR * (IG_CHARS_PER_WORD - 1u - (i % IG_CHARS_PER_WORD)));
+    }
+    ig->aural_sent = ig->aural.seq;
+    (void)cigi_put_component_ctrl(wr, &c);
+    (void)cigi_put_component_ctrl(wr, &t);
+}
+
+/** The controller's look (R1 + right stick): the IG turns its chase or orbit camera. */
+static void put_look(ig_host_t *ig, cigi_writer_t *wr)
+{
+    bool on = (ig->look_x != 0.0) || (ig->look_y != 0.0);
+    cigi_component_ctrl_t c = component(CIGI_CLASS_VIEW, IG_VIEW_ID, IG_COMP_VIEW_LOOK, on ? 1u : 0u);
+    c.data[IG_WORD_A] = cigi_word_from_float((float)ig->look_x);
+    c.data[IG_WORD_B] = cigi_word_from_float((float)ig->look_y);
+    c.data[IG_WORD_C] = cigi_word_from_float((float)IG_LOOK_RATE_DEG_S);
+    ig->look_sent = on;
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
+/** Camera taps on the controller: the next of cockpit, chase, orbit and tower from the IG's view. */
+static void view_taps(ig_host_t *ig)
+{
+    while (ig->view_pad_seen != ig->view_pad) {
+        int base = (ig->ig_view >= 0) ? ig->ig_view : (int)ig->view;
+        ig->view_pad_seen++;
+        ig->view = (base >= (int)IG_VIEW_TOWER) ? IG_VIEW_COCKPIT : (ig_view_mode_t)(base + 1);
+        ig->ig_view = (int)ig->view; /* the next tap goes on from here */
+        ig->view_serial++;
+        ig->view_dirty = true;
+    }
 }
 
 /** UTC date and time from the weather model's local mean solar time at the origin. */
@@ -794,17 +926,23 @@ static void put_view(ig_host_t *ig, cigi_writer_t *wr)
     (void)cigi_put_component_ctrl(wr, &g);
 }
 
-static void put_hot(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
+static void put_hot(ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
 {
     cigi_hot_req_t q;
     uint32_t i;
+    ig_hot_ask_t *a = &ig->ask[ig->host_frame % IG_HOT_ASKS];
     memset(&q, 0, sizeof(q));
     q.hot_id = IG_HOT_ID_OWNSHIP;
     q.request_type = CIGI_HOT_TYPE_HOT;
     q.coord = CIGI_HOT_COORD_GEODETIC;
     ig_geo_to_geo(&ig->origin, w->heli.pos[0], w->heli.pos[1], &q.lat, &q.lon);
     q.alt = alt_msl(ig, w);
-    (void)cigi_put_hot_req(wr, &q);
+    if (cigi_put_hot_req(wr, &q) == CIGI_OK) {
+        a->used = true;
+        a->frame = ig->host_frame;
+        a->n = w->heli.pos[0];
+        a->e = w->heli.pos[1];
+    }
     for (i = 0u; i < IG_HOT_QUERIES; i++) {
         const ig_hot_query_t *p = &ig->query[i];
         if (p->used && !p->answered) {
@@ -864,6 +1002,15 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
     if ((ig->http_port != 0u) && ((f % IG_WEB_EVERY) == IG_WEB_PHASE)) {
         put_web(ig, &wr);
     }
+    if (((f % IG_COMPONENT_EVERY) == IG_COMPONENT_PHASE) || menu_changed(ig)) {
+        put_menu(ig, &wr);
+    }
+    if (((f % IG_COMPONENT_EVERY) == IG_COMPONENT_PHASE) || (ig->aural.seq != ig->aural_sent)) {
+        put_aural(ig, &wr);
+    }
+    if ((ig->look_x != 0.0) || (ig->look_y != 0.0) || ig->look_sent) {
+        put_look(ig, &wr);
+    }
     ig->frame_overflow = wr.overflow;
     ig->tx_time[f % IG_TX_HISTORY] = now_s;
     ig->host_frame = f + 1u;
@@ -899,10 +1046,41 @@ static void on_sof(ig_host_t *ig, world_t *w, const cigi_sof_t *s, double now_s)
     }
 }
 
-static void on_hot(ig_host_t *ig, world_t *w, uint16_t id, bool valid, double msl, double now_s)
+/** The request an ownship answer belongs to: the latest one sent up to the frame it names. */
+static ig_hot_ask_t *find_ask(ig_host_t *ig, uint8_t lsn)
+{
+    uint32_t k;
+    for (k = 0u; k < IG_HOT_ASKS; k++) {
+        ig_hot_ask_t *a = &ig->ask[(lsn + IG_HOT_ASKS - k) % IG_HOT_ASKS];
+        if (a->used) {
+            return a;
+        }
+    }
+    return NULL;
+}
+
+/** The IG's terrain at a point asked becomes the simulator's ground there (world_step slews it). */
+static void ground_answer(ig_host_t *ig, world_t *w, uint8_t lsn, bool valid, double msl)
+{
+    ig_hot_ask_t *a = find_ask(ig, lsn);
+    bool same_origin = (ig->origin.lat == w->geo_lat) && (ig->origin.lon == w->geo_lon) && (ig->origin.elev == w->geo_elev);
+    if (a == NULL) {
+        return;
+    }
+    a->used = false;
+    if (!valid || ig->ground_off || !same_origin || !(msl > IG_GROUND_MSL_MIN_M) || !(msl < IG_GROUND_MSL_MAX_M)) {
+        return; /* no terrain there (yet): the last correction holds */
+    }
+    ig->ground_corr = msl - (w->geo_elev + terrain_height_raw(&w->terrain, a->n, a->e));
+    ig->ground_valid = true;
+    ig->ground_answers++;
+}
+
+static void on_hot(ig_host_t *ig, world_t *w, uint16_t id, bool valid, double msl, uint8_t lsn, double now_s)
 {
     if (id == IG_HOT_ID_OWNSHIP) {
         ig->hot_answers++;
+        ground_answer(ig, w, lsn, valid, msl);
         if (valid) {
             ig->hot_valid = true;
             ig->hot_msl = msl;
@@ -936,6 +1114,90 @@ static void on_hot(ig_host_t *ig, world_t *w, uint16_t id, bool valid, double ms
     }
 }
 
+/** A request of the IG (acted on once: its serial changes). */
+static void on_request(ig_host_t *ig, world_t *w, uint32_t code)
+{
+    static const char *const k_open[] = { "", "telemetry", "groundstation", "mission", "launcher" };
+    char cmd[IG_CMD_MAX];
+    if ((code >= (uint32_t)IG_REQ_OPEN_TELEMETRY) && (code <= (uint32_t)IG_REQ_OPEN_LAUNCHER)) {
+        snprintf(cmd, sizeof(cmd), "ui open %s", k_open[code]);
+        queue_cmd(ig, cmd);
+    } else if (code == (uint32_t)IG_REQ_ACK) {
+        queue_cmd(ig, "btn mw_ack");
+        queue_cmd(ig, "btn mc_ack");
+    } else if (code == (uint32_t)IG_REQ_QUIT) {
+        ig->menu_paused = false; /* the simulation stays paused */
+        world_event(w, "INFO", "IG link: the IG was closed from its menu; the simulation stays paused (sim resume)");
+    } else {
+        world_event(w, "WARN", "IG link: unknown request %u from the IG", (unsigned)code);
+    }
+}
+
+/** IG state event: menu, sound, view, and the latest request. */
+static void on_event(ig_host_t *ig, world_t *w, const cigi_event_t *e)
+{
+    uint32_t f, serial, code;
+    int view;
+    if (e->event_id != IG_EVENT_STATE) {
+        return;
+    }
+    f = e->data[IG_EVT_WORD_FLAGS];
+    ig->ig_menu_open = (f & IG_EVT_MENU_OPEN) != 0u;
+    ig->ig_sound_on = (f & IG_EVT_SOUND_ON) != 0u;
+    ig->ig_menu_avail = (f & IG_EVT_MENU_AVAIL) != 0u;
+    view = (int)((f >> IG_EVT_VIEW_SHIFT) & IG_EVT_VIEW_MASK);
+    if ((view < (int)IG_VIEW_COUNT) && (view != ig->ig_view)) {
+        if (ig->ig_state_seen) {
+            ig->view = (ig_view_mode_t)view; /* chosen in the IG (keys, menu): the host follows */
+        }
+        ig->ig_view = view;
+    }
+    ig->ig_volume = clampd((double)cigi_float_from_word(e->data[IG_EVT_WORD_VOLUME]), 0.0, 1.0);
+    serial = e->data[IG_EVT_WORD_REQUEST] & IG_U16_MASK;
+    code = (e->data[IG_EVT_WORD_REQUEST] >> IG_U16_BITS) & IG_U8_MASK;
+    if (ig->ig_state_seen && (serial != ig->ig_req_serial)) {
+        on_request(ig, w, code);
+    }
+    ig->ig_req_serial = serial;
+    ig->ig_state_seen = true;
+}
+
+/** The IG's menu pauses the simulation while it is open (unless it was paused already). */
+static void menu_pause(ig_host_t *ig)
+{
+    bool open = ig->ig_menu_open;
+    if (open && !ig->menu_was_open) {
+        if (!ig->paused) {
+            queue_cmd(ig, "sim pause");
+            ig->menu_paused = true;
+        }
+    } else if (!open && ig->menu_was_open) {
+        if (ig->menu_paused) {
+            queue_cmd(ig, "sim resume");
+        }
+        ig->menu_paused = false;
+    } else if (open && ig->menu_paused && !ig->paused && (ig->cmd_count == 0u)) {
+        ig->menu_paused = false; /* resumed by hand with the menu open */
+    }
+    ig->menu_was_open = open;
+}
+
+/** The ground the simulator uses: the IG's while it answers (and "ig ground on"). */
+static void ground_state(ig_host_t *ig, world_t *w)
+{
+    w->ground_ig = ig->enabled && ig->connected && ig->ground_valid && !ig->ground_off;
+    if (w->ground_ig) {
+        w->ground_ig_corr = ig->ground_corr;
+    }
+}
+
+void ig_host_service(ig_host_t *ig, world_t *w)
+{
+    menu_pause(ig);
+    view_taps(ig);
+    ground_state(ig, w);
+}
+
 void ig_host_receive(ig_host_t *ig, world_t *w, const uint8_t *msg, size_t len, double now_s)
 {
     cigi_reader_t r;
@@ -965,9 +1227,12 @@ void ig_host_receive(ig_host_t *ig, world_t *w, const uint8_t *msg, size_t len, 
         if (p.id == CIGI_ID_SOF) {
             on_sof(ig, w, &p.u.sof, now_s);
         } else if (p.id == CIGI_ID_HOT_RESP) {
-            on_hot(ig, w, p.u.hot_resp.hot_id, p.u.hot_resp.valid, p.u.hot_resp.height, now_s);
+            on_hot(ig, w, p.u.hot_resp.hot_id, p.u.hot_resp.valid, p.u.hot_resp.height, p.u.hot_resp.host_frame_lsn, now_s);
         } else if (p.id == CIGI_ID_HOT_XRESP) {
-            on_hot(ig, w, p.u.hot_xresp.hot_id, p.u.hot_xresp.valid, p.u.hot_xresp.hot, now_s);
+            on_hot(ig, w, p.u.hot_xresp.hot_id, p.u.hot_xresp.valid, p.u.hot_xresp.hot, p.u.hot_xresp.host_frame_lsn,
+                   now_s);
+        } else if (p.id == CIGI_ID_EVENT) {
+            on_event(ig, w, &p.u.event);
         }
     }
     if (st != CIGI_END) {
@@ -1057,8 +1322,11 @@ void ig_host_poll(ig_host_t *ig, world_t *w, double now_s, bool paused, double s
     if (ig->connected && (now_s - ig->last_sof_t > IG_LINK_TIMEOUT_S)) {
         ig->connected = false;
         ig->fps = 0.0;
+        ig->ig_state_seen = false;
+        ig->ground_valid = false;
         world_event(w, "WARN", "IG link: no Start of Frame from the IG for %.1f s", IG_LINK_TIMEOUT_S);
     }
+    ig_host_service(ig, w);
     if (now_s >= ig->next_frame_t) {
         size_t n = ig_host_build_frame(ig, w, now_s, buf, sizeof(buf));
         if (ig->frame_overflow) {
@@ -1200,7 +1468,20 @@ bool ig_host_command(ig_host_t *ig, world_t *w, const char *line)
             return false;
         }
         ig->view = (ig_view_mode_t)v;
+        ig->view_serial++;
         ig->view_dirty = true;
+        return true;
+    }
+    if ((strcmp(tok[1], "menu") == 0) && (n == IG_ARGS_SUB)) {
+        ig_host_menu_toggle(ig);
+        return true;
+    }
+    if ((strcmp(tok[1], "ground") == 0) && (n == IG_ARGS_SUB1) &&
+        ((strcmp(tok[IG_TOK_A], "on") == 0) || (strcmp(tok[IG_TOK_A], "off") == 0))) {
+        ig->ground_off = strcmp(tok[IG_TOK_A], "off") == 0;
+        ig->ground_valid = false;
+        ground_state(ig, w);
+        world_event(w, "INFO", "IG link: ground contact on the %s terrain", ig->ground_off ? "simulator's own" : "IG's");
         return true;
     }
     if ((strcmp(tok[1], "glance") == 0) && (n == IG_ARGS_SUB)) {
@@ -1284,7 +1565,9 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              "{\"enabled\":%s,\"addr\":\"%s\",\"local_port\":%u,\"connected\":%s,\"fps\":%.1f,\"ig_frame\":%u,"
              "\"host_frame\":%u,\"latency_ms\":%s,\"tx\":%u,\"rx\":%u,\"errors\":%u,\"view\":\"%s\",\"fov\":%.0f,"
              "\"hot\":{\"valid\":%s,\"msl\":%s,\"local\":%s,\"agl\":%s,\"age\":%s},"
-             "\"origin\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f}}",
+             "\"origin\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f},"
+             "\"ground\":{\"source\":\"%s\",\"corr\":%.2f,\"target\":%.2f,\"answers\":%u},"
+             "\"menu\":{\"avail\":%s,\"open\":%s},\"sound\":%s,\"volume\":%.2f,\"ig_view\":\"%s\"}",
              ig->enabled ? "true" : "false", ig->enabled ? ig->addr_text : "", (unsigned)ig->local_port,
              ig->connected ? "true" : "false", ig->fps, (unsigned)ig->ig_frame, (unsigned)ig->host_frame,
              num_or_null(lat, sizeof(lat), ig->latency_valid && ig->connected, ig->latency_s * IG_MS_PER_S),
@@ -1294,5 +1577,8 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              num_or_null(loc, sizeof(loc), hv, ig->hot_msl - ig->origin.elev),
              num_or_null(agl, sizeof(agl), hv, alt_msl(ig, w) - ig->hot_msl),
              num_or_null(age, sizeof(age), ig->hot_answers > 0u, now_s - ig->hot_t), ig->origin.lat, ig->origin.lon,
-             ig->origin.elev);
+             ig->origin.elev, w->ground_ig ? "ig" : "sim", w->terrain.corr, w->ground_ig ? w->ground_ig_corr : 0.0,
+             (unsigned)ig->ground_answers, ig_host_menu_available(ig) ? "true" : "false",
+             (ig->connected && ig->ig_menu_open) ? "true" : "false", ig_host_plays_aural(ig) ? "true" : "false",
+             ig->ig_volume, (ig->ig_view >= 0) ? ig_host_view_name((ig_view_mode_t)ig->ig_view) : "");
 }

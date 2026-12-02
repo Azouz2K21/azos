@@ -52,6 +52,8 @@ def packets(o):
     v['hot_resp'] = struct.pack(o + 'BBHB3xd', 102, 16, 0, 1 | 2 | (0xA << 4), -3.25)
     # HAT/HOT Extended Response: valid, LSN 2
     v['hot_xresp'] = struct.pack(o + 'BBHB3xddIffI', 103, 40, 5, 1 | (2 << 4), 12.5, -1.5, 7, 90.0, 80.0, 0)
+    # Event Notification: event 1, three data words (AZOS IG state: flags, volume 0.5, request)
+    v['event'] = struct.pack(o + 'BBHIII', 116, 16, 1, 0x00000307, 0x3F000000, 0x00050002)
     return v
 
 
@@ -66,7 +68,7 @@ def main():
         print(c_array('g_' + k, b))
     le = packets(LE)
     print(c_array('g_le_host_msg', le['ig_ctrl'] + le['entity'] + le['component'] + le['hot_req']))
-    print(c_array('g_le_ig_msg', le['sof'] + le['hot_resp'] + le['hot_xresp']))
+    print(c_array('g_le_ig_msg', le['sof'] + le['hot_resp'] + le['hot_xresp'] + le['event']))
 
 
 if __name__ == '__main__':

@@ -135,7 +135,13 @@ static void ap_drop(fcs_p0_t *p0, azos_u16 modes)
  *      SPD, NAV, HOVER and AUTO LAND buttons shall drop the FMS mode.
  * @llr LLR-FCS-MOD-202 The pilot overrides of LLR-FCS-MOD-011 (collective out of the detent,
  *      cyclic out of its dead band in either axis, pedals) shall also disengage the FMS mode.
- * @trace HLR-FCS-037, HLR-FCS-038, HLR-FCS-101, HLR-FCS-123
+ * @llr LLR-FCS-MOD-203 The modes process shall report why the FMS mode is not engaged after the
+ *      crew tried: an FMS button refused gives the first missing condition (no route available,
+ *      law not NORMAL, no valid velocity or attitude); the FMS mode dropped by the law or a pilot
+ *      override, in the same frame as its engagement or later, gives its cause (law, collective
+ *      out of the detent, cyclic out of its dead band, pedals, in that order); an engagement, or a
+ *      disengagement by the FMS, AP OFF or another mode button, clears the reason.
+ * @trace HLR-FCS-037, HLR-FCS-038, HLR-FCS-101, HLR-FCS-123, HLR-FCS-216
  */
 static void autopilot(fcs_p0_t *p0)
 {
@@ -143,6 +149,7 @@ static void autopilot(fcs_p0_t *p0)
     azos_u32 b = p0->v.buttons;
     azos_bool airborne = !p0->v.wow;
     azos_bool lat_ok = (p0->guid.law == LAW_NORMAL) && n->vel_ok && n->att_ok;
+    azos_bool fms_on;
 
     if ((b & HAL_BTN_AP_OFF) != 0u) {
         p0->ap = 0u;
@@ -171,19 +178,27 @@ static void autopilot(fcs_p0_t *p0)
         p0->ap = (azos_u16)((p0->ap | AP_AUTO_LAND | AP_HOVER) & (azos_u16)~(AP_ALT | AP_NAV | AP_SPD));
     }
     if ((b & (HAL_BTN_AP_ALT | HAL_BTN_AP_HDG | HAL_BTN_AP_SPD | HAL_BTN_AP_NAV | HAL_BTN_HOVER |
-              HAL_BTN_AUTO_LAND)) != 0u) {
+              HAL_BTN_AUTO_LAND | HAL_BTN_AP_OFF)) != 0u) {
         p0->ap = (azos_u16)(p0->ap & (azos_u16)~AP_FMS);
+        p0->fms_why = (azos_u8)FMS_WHY_NONE; /* the crew's own choice */
     }
     if ((b & HAL_BTN_FMS) != 0u) {
         if ((p0->ap & AP_FMS) != 0u) {
             p0->ap = (azos_u16)(p0->ap & (azos_u16)~AP_FMS);
+            p0->fms_why = (azos_u8)FMS_WHY_NONE;
         } else if (p0->fms.avail && lat_ok) {
             p0->ap = airborne ? (azos_u16)AP_FMS : (azos_u16)(AP_FMS | AP_AUTO_TO | AP_HOVER);
             p0->pos_hold = false;
+            p0->fms_why = (azos_u8)FMS_WHY_NONE;
+        } else if (!p0->fms.avail) {
+            p0->fms_why = (azos_u8)FMS_WHY_ROUTE;
+        } else if (p0->guid.law != LAW_NORMAL) {
+            p0->fms_why = (azos_u8)FMS_WHY_LAW;
         } else {
-            /* not available */
+            p0->fms_why = (azos_u8)FMS_WHY_NAV;
         }
     }
+    fms_on = (p0->ap & AP_FMS) != 0u;
 
     if (p0->cond.coll_out) {
         ap_drop(p0, (azos_u16)(AP_ALT | AP_AUTO_TO | AP_AUTO_LAND | AP_FMS));
@@ -196,6 +211,17 @@ static void autopilot(fcs_p0_t *p0)
     }
     if (p0->guid.law != LAW_NORMAL) {
         ap_drop(p0, AZOS_U16_MAX); /* every mode */
+    }
+    if (fms_on && ((p0->ap & AP_FMS) == 0u)) {
+        if (p0->guid.law != LAW_NORMAL) {
+            p0->fms_why = (azos_u8)FMS_WHY_LAW;
+        } else if (p0->cond.coll_out) {
+            p0->fms_why = (azos_u8)FMS_WHY_COLL;
+        } else if (p0->cond.lon_out || p0->cond.lat_out) {
+            p0->fms_why = (azos_u8)FMS_WHY_CYCLIC;
+        } else {
+            p0->fms_why = (azos_u8)FMS_WHY_PEDALS;
+        }
     }
     if (((p0->ap & AP_AUTO_LAND) != 0u) && p0->v.wow) {
         p0->ap = 0u;

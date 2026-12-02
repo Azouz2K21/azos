@@ -28,6 +28,7 @@
 
 extern const char *const sim_fms_phase_names[FMS_PHASE_COUNT]; /**< Mission phase names. */
 extern const char *const sim_route_stat_names[ROUTE_STAT_COUNT]; /**< Route status names. */
+extern const char *const sim_fms_why_names[FMS_WHY_COUNT];       /**< Why the FMS is not engaged (fcs_fms_why_t). */
 extern const char *const sim_wpt_type_names[HAL_WPT_COUNT];     /**< flyby, flyover, hover, land. */
 
 /** Execute a `route` command (tok[0] is "route"); false when it is not understood. */
