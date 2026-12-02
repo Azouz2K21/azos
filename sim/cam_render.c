@@ -117,12 +117,14 @@ static void tables(void)
 }
 
 /** TE-CAM-L04: fog shall return the share of the light that crosses x extinction lengths,
-    exp(-x), 0 beyond CAM_FOG_X_MAX. */
+    exp(-x), 0 beyond CAM_FOG_X_MAX (also for a length too large to count, such as a ray along
+    the horizon under a cloud layer). */
 static inline float fog(float x)
 {
     float f = x * (float)(CAM_FOG_LUT / CAM_FOG_X_MAX);
-    int i = (int)f;
-    if (i >= CAM_FOG_LUT) return 0.0f;
+    int i;
+    if (!(f < (float)CAM_FOG_LUT)) return 0.0f;
+    i = (int)f;
     return g_fog[i] + (g_fog[i + 1] - g_fog[i]) * (f - (float)i);
 }
 

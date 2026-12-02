@@ -1191,6 +1191,69 @@ the cameras skips pictures instead of falling behind. A client that did not ask 
 other pages carry no extra load. `camera.html` on the simulator's port shows the picture in a
 window of its own; the ground station's CAMERA button shows it over the page.
 
+## Vision computer
+
+The simulated vision computer (`sim/vision_unit.c`): the AZOS unit that runs `apps/vision` on the
+camera pictures and sends the sensed-obstacle report to the three lanes (design and
+requirements: [vision.md](../design/vision.md), report layout:
+[avionics-buses.md](avionics-buses.md) section 12). It is powered with the cameras: `vision on`
+switches both on.
+
+### Commands
+
+| Command | Effect |
+|---|---|
+| `vision on` / `vision off` | Power the unit (and the cameras) on or off. A unit switched on boots at once; its obstacle map starts empty |
+| `vision reset` | Stop the unit and boot it again 200 ms later |
+| `vision calib <fail\|ok>` | Make the calibration memory unreadable (or readable again) at the next boot |
+| `vision nav <1\|2> <ok\|fail>` | Take away (or give back) the validity of a navigation source's attitude, position and height |
+| `vision nav <1\|2> hdg <deg>` | Add a heading error to a navigation source (-180 to 180) |
+| `vision link <a\|b\|c\|all> <ok\|off\|corrupt>` | Cut a link to a lane, or flip a bit of every 13th byte on it |
+
+`fault clear` removes the injected failures too. A refused command changes nothing and is
+logged.
+
+### `vision` in `status`
+
+```json
+"vision":{"on":true,"running":true,"boots":1,"report":true,"status":63,"valid":true,"cam_l":true,
+          "cam_r":true,"align":true,"nav":true,"pace":true,"more":false,"count":2210,"seq":548,
+          "age_ms":96,"rpt_age_ms":12,"n":1,"frame":549,
+          "obst":[{"id":3,"conf":71,"age":12,"new":false,"open":false,"n":1180.4,"e":-22.0,
+                   "len":28.0,"wid":24.0,"hdg":4.0,"top":131.5,"range":182.3,"brg":2.1,
+                   "box":[221.0,96.5,262.4,140.0]}],
+          "pictures":548,"dropped":3,"units":115,"outcome":"mapped","cpu_ms":13.40,"faults":[],
+          "links":[{"good":2210,"bad":0,"err":0,"fault":"ok"},{"good":2210,"bad":0,"err":0,"fault":"ok"},
+                   {"good":2210,"bad":0,"err":0,"fault":"ok"}]}
+```
+
+- `on`: the unit is powered; `running`: AZOS runs on it; `boots`: times it started.
+- `report`: a lane's monitor accepted a report (the fields up to `n` come from the newest one).
+  `status`: its status byte; `valid`, `cam_l`, `cam_r`, `align`, `nav`, `pace`, `more`: its bits.
+  `count`: message counter; `seq`: frame counter of the pictures its obstacles come from;
+  `age_ms`: from that exposure to the report; `rpt_age_ms`: since the monitor received it;
+  `n`: obstacles in it.
+- `frame`: the camera's latest frame counter.
+- `obst`: the reported obstacles. `id`, `conf` (percent), `age` (pictures), `new`, `open` (top not
+  seen) as reported; `n`, `e`: centre in the simulator's frame, m; `len`, `wid`: full length and
+  width, m; `hdg`: direction of the length, deg true; `top`: m above mean sea level; `range`,
+  `brg`: from the aircraft to the centre, m and deg; `box`: extent of the obstacle's box in the
+  left camera's latest picture, pixels (x0, y0, x1, y1), `null` when it is not in front of the
+  camera.
+- `pictures`, `dropped`: picture pairs worked and left out by the sensing partition; `units`:
+  releases the last pair took (at most 128); `outcome`: what came of the last pair (`none`,
+  `mapped`, `camera`: a picture check failed, `align`: out of alignment, `nofix`: no navigation
+  for its exposure, `place`: the map was moved or started again); `cpu_ms`: this computer's
+  processor time for the last pair.
+- `faults`: maintenance names of the faults the unit holds detected (`faults/vision.ini`).
+- `links`: per lane A, B, C: reports the monitor accepted and refused, the reason of the last
+  refusal (`vis_icd_result_t`, 0 for a frame refused by its FCS) and the injected fault.
+
+The ground station's camera window shows the report: a VISION bar (state, why it is not valid,
+the unit's processor time), each obstacle's box over the picture (solid when the report is
+valid, dashed when not, amber when new) with its identity and range, and a list of the
+obstacles.
+
 ## Signals
 
 Units: SI, angles in degrees, rates in deg/s, engine values in percent or deg C.

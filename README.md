@@ -586,15 +586,38 @@ bit, so the tests draw them too.
 - **Break it.** FAIL LEFT / RIGHT in the camera window: `fail` (no picture), `freeze` (the same
   picture again and again), `blind` (flooded with light), `shift` (knocked 0.5° out of alignment).
 
-This is the first of three steps. The second is a vision computer (`apps/vision`) that turns the
-two pictures into obstacle reports; the third is the flight computers using those reports. Until
-then the aircraft flies into a hidden obstacle.
+This is the first of three steps. The second is the vision computer (below) that turns the
+two pictures into obstacle reports; the third is the flight computers using those reports.
 
 ![The camera window: the left camera's live picture. The tower and the block in front were hidden from the flight computers; the wall behind was uploaded](docs/images/camera-window.png)
 
 ![The left camera 400 m from a block: clear noon, fog with 600 m visibility, overcast, the heaviest rain, sunset, and dusk half an hour later](docs/images/camera-weather.png)
 
 ![MISSION tab with the camera window open: two hidden obstacles (magenta, dashed) on the route; the flight computers' path (cyan) goes round the wall they were told of, and straight through the hidden ones](docs/images/obstacle-hidden.png)
+
+### Vision computer
+
+A unit of its own, outside the three lanes (`apps/vision`, on AZOS with its own schedule; the
+simulator runs it as a fourth AZOS instance). It finds obstacles in the two pictures and tells
+the lanes, 40 times a second, over a link to each lane. Classic, explainable steps with bounded
+work, no learned model: rectify, stereo matching to a sixteenth of a pixel, take the ground away
+with the attitude and height, gather what stands up into a 2 km map of 4 m cells over many
+pictures, and report each obstacle as a box (place, size, top, confidence, identity) once it has
+held for 3 pictures and is within 400 m. The report has a counter, the picture's time, a status
+that says whether it can be used (cameras, alignment, navigation, pace) and a CRC.
+
+- **See it.** In the camera window press **VISION ON** (or `vision on`): each reported obstacle
+  gets a box with its identity and range, and a line in the list below the picture. Draw a hidden
+  block or tower ahead (MISSION tab, HIDDEN) to give it something to find.
+- **Break it.** `cam fault right shift` (out of alignment), `vision nav 2 hdg 10` (the
+  navigation sources disagree), `vision link a off`: the report says NOT VALID and why.
+- **Numbers** (rendered pictures, measured by `make vision-eval`): see
+  [docs/design/vision.md](docs/design/vision.md) section 9.
+
+Until the flight computers use the reports (the next step), the aircraft still flies into a
+hidden obstacle.
+
+![The camera window with the vision computer's report: a hidden tower and block, boxed with identity and range, listed below](docs/images/vision-camera-window.png)
 
 How the picture is drawn, the numbers and their reasons, and the tests:
 [docs/design/camera.md](docs/design/camera.md).
