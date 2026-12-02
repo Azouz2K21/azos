@@ -3498,7 +3498,7 @@ the reasons for the level: [vision.md](../design/vision.md).
   at about the same distance in one direction, with its distance, the sigma of that distance, its
   top and whether its top was in the picture, nearest first; it shall drop the nearest sighting of
   a direction as floating when its lowest pixel is more than 10 m plus 10 % of its distance above
-  both the ground and the lowest matched pixel's line of sight in that direction.
+  both the ground and the line of sight of the picture's lower border in that direction.
 - **Rationale:** A few pixels with a wrong disparity must not make an obstacle; a real one shows
   many pixels at one distance. Obstacles stand on the ground: a real one reaches down to its foot
   or out of the bottom of the picture; a sighting that hangs high above both is a mismatch (the

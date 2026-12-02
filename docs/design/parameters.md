@@ -4312,8 +4312,8 @@ Header `apps/vision/include/vis_params.h`; domain airborne, DAL C; 168 parameter
 | `VIS_GND_BASE_M` | `3.0f` |  | azos_f32 | m | 0.0 .. 50.0 | design: docs/design/vision.md | reviewed | Height above the ground under which a pixel is ground, at the aircraft |
 | `VIS_GND_SLOPE` | `0.03f` |  | azos_f32 | - | 0.0 .. 0.5 | design: docs/design/vision.md | reviewed | Increase of that height with distance (3 %) |
 | `VIS_GND_DERR_PX` | `0.35f` |  | azos_f32 | px | 0.0 .. 5.0 | design: docs/design/vision.md | reviewed | Disparity error taken into that height: the height error of 0.35 px at the pixel's distance |
-| `VIS_FLOAT_BASE_M` | `10.0f` |  | azos_f32 | m | 0.0 .. 200.0 | design: docs/design/vision.md | reviewed | Height of a sighting's bottom above the ground and above the line of sight of its column's lowest matched pixel beyond which it is refused as floating (fixed part) |
-| `VIS_FLOAT_REL` | `0.10f` | 0.1 | azos_f32 | - | 0.0 .. 1.0 | design: docs/design/vision.md | reviewed | The same, part growing with the sighting's forward distance |
+| `VIS_FLOAT_BASE_M` | `10.0f` |  | azos_f32 | m | 0.0 .. 200.0 | design: docs/design/vision.md | reviewed | Height of a sighting's bottom above the ground and above the line of sight of the picture's lower border in its direction beyond which it is refused as floating (fixed part) |
+| `VIS_FLOAT_REL` | `0.03f` |  | azos_f32 | - | 0.0 .. 1.0 | design: docs/design/vision.md | reviewed | The same, part growing with the sighting's forward distance |
 | `VIS_UP_MAX_M` | `60.0f` |  | azos_f32 | m | 1.0 .. 1000.0 | design: docs/design/vision.md | reviewed | Highest point above the aircraft counted |
 | `VIS_Z_MIN_M` | `8.0f` |  | azos_f32 | m | 0.0 .. 100.0 | design: docs/design/vision.md | reviewed | Nearest forward distance counted (and faded) |
 | `VIS_SLOPE_ONE` | `8192.0f` |  | azos_f32 | 1/- | 1.0 .. 65536.0 | definition | reviewed | Units of a slope (up over forward) code in the table |

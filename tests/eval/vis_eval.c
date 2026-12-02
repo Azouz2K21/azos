@@ -102,6 +102,7 @@ static vis_pipe_t P;
 static int g_quick;
 static int g_verbose;
 static int g_fa_only;
+static int g_fa_pick = -1; /* --flight k: only that flight of section 3 */
 
 /* ---- Timing ----------------------------------------------------------------------------------- */
 
@@ -113,6 +114,7 @@ static azos_u32 g_units_max;
 static double g_step_hist[8]; /* releases above 100, 200, 300, 400, 500 us ... (thread time) */
 static double g_wall_max_s, g_wall_over;
 static double g_pic_cpu_s[MAX_SAMPLES];
+static long g_outcomes[VIS_OUT_PLACE + 1]; /* pictures by outcome, counted since the last reset */
 static double g_stage_max[VIS_ST_COUNT], g_stage_sum[VIS_ST_COUNT];
 static long g_stage_n[VIS_ST_COUNT], g_stage_over[VIS_ST_COUNT];
 
@@ -157,6 +159,8 @@ static void scene(const char *cond)
         cmd("env cloud 600 0.9");
         cmd("env rain 1");
         cmd("env vis 4000");
+    } else if (strcmp(cond, "sunset") == 0) {
+        cmd("env time 19.0");
     } else if (strcmp(cond, "dusk") == 0) {
         cmd("env time 19.6");
     } else if (strcmp(cond, "haze") == 0) {
@@ -258,6 +262,7 @@ static uint8_t picture(void)
         g_pic_s[g_pic_n++] = t1 - t0;
     }
     if (P.units_last > g_units_max) g_units_max = P.units_last;
+    if (P.outcome <= (azos_u8)VIS_OUT_PLACE) g_outcomes[P.outcome]++;
     return P.outcome;
 }
 
@@ -317,7 +322,7 @@ static const target_t k_targets[] = {
     { "wall 100 m, 40 m high", "block n=0 e=%.1f len=100 wid=4 height=40", 2.0, 50.0, 40.0 },
 };
 static const double k_speeds[] = { 10.0, 30.0, 50.0 };
-static const char *const k_conds[] = { "clear", "rain", "dusk", "haze" };
+static const char *const k_conds[] = { "clear", "rain", "haze", "sunset", "dusk" };
 #define N_TARGETS ((int)(sizeof(k_targets) / sizeof(k_targets[0])))
 #define N_SPEEDS ((int)(sizeof(k_speeds) / sizeof(k_speeds[0])))
 #define N_CONDS ((int)(sizeof(k_conds) / sizeof(k_conds[0])))
@@ -381,6 +386,7 @@ static double approach(int ti, double speed, const char *cond, double *in_map)
     top_true = W.obs.o[0].top_msl;
     pose(0.0, 0.0, HEIGHT_M, 0.0, 2.0, 270.0); /* the map emptied looking away */
     warm();
+    memset(g_outcomes, 0, sizeof(g_outcomes));
     for (k = 0; START_RANGE_M - e_ac > 30.0; k++) {
         hal_vis_obst_t out[HAL_VIS_OBST_MAX];
         azos_bool more;
@@ -467,9 +473,10 @@ static void detection_and_errors(void)
            "0.5 deg. Reports are limited to obstacles whose reported near side is within %.0f m (VIS_RPT_RANGE_MAX_M); the "
            "reported near side is nearer than the true one (section 2), so the first report comes beyond %.0f m. At the "
            "lanes the report arrives about %.2f s after the exposure: subtract the speed times that. \"-\": not reported "
-           "before 30 m.\n\n",
+           "before 30 m; \"not valid\": most pictures failed the picture check (no contrast), so the reports said the vision "
+           "computer could not see (VISION FAIL at the lanes). Values near %.0f m mean found from the start.\n\n",
            (unsigned)VIS_RPT_AGE_MIN, START_RANGE_M, HEIGHT_M, (double)VIS_RPT_RANGE_MAX_M, (double)VIS_RPT_RANGE_MAX_M,
-           VIS_EVAL_DELAY_S);
+           VIS_EVAL_DELAY_S, START_RANGE_M);
     printf("| Obstacle | Speed | ");
     for (ci = 0; ci < N_CONDS; ci++) printf("%s | ", k_conds[ci]);
     printf("\n|---|---|");
@@ -488,6 +495,11 @@ static void detection_and_errors(void)
                 r = approach(ti, k_speeds[si], k_conds[ci], &rm);
                 g_det[ti][si][ci] = r;
                 g_det_map[ti][si][ci] = rm;
+                if (r == 0.0 && 2 * g_outcomes[VIS_OUT_CAMERA] > g_outcomes[VIS_OUT_MAPPED] + g_outcomes[VIS_OUT_CAMERA]) {
+                    printf("not valid | "); /* the pictures had no contrast: the vision computer said it could not see */
+                    fflush(stdout);
+                    continue;
+                }
                 if (r > 0.0) printf("%.0f", r);
                 else printf("-");
                 if (rm > 0.0) printf(" (%.0f) | ", rm);
@@ -551,7 +563,8 @@ typedef struct {
 static const fa_run_t k_fa[] = {
     { "flat ground, clear noon", 0, "clear", 12.0 },
     { "hills, clear noon", 1, "clear", 12.0 },
-    { "hills, dusk", 1, "dusk", 8.0 },
+    { "hills, sunset", 1, "sunset", 8.0 },
+    { "hills, dusk", 1, "dusk", 4.0 },
     { "hills, rain", 1, "rain", 8.0 },
     { "hills, haze", 1, "haze", 8.0 },
 };
@@ -564,20 +577,23 @@ static void false_detections(void)
     printf("## 3. False detections\n\n");
     printf("Flights without obstacles, 25 m/s, 30 to 90 m above the ground (following it), turning at up to 3 deg/s, "
            "climbing and descending, rolling up to 12 deg. A false detection is an obstacle reported (any identity, counted "
-           "once); its time is the pictures in which one was reported.\n\n");
-    printf("| Ground and light | Flight time | False obstacles | Per flight hour | Pictures with one |\n|---|---|---|---|---|\n");
+           "once); its time is the pictures in which one was reported. Pictures worked: those that passed the picture "
+           "checks and went into the map (the others make the reports not valid).\n\n");
+    printf("| Ground and light | Flight time | Pictures worked | False obstacles | Per flight hour | Pictures with one |\n"
+           "|---|---|---|---|---|---|\n");
     for (r = 0; r < (int)(sizeof(k_fa) / sizeof(k_fa[0])); r++) {
         const fa_run_t *f = &k_fa[r];
         double minutes = g_quick ? 1.0 : f->minutes;
         int pics = (int)(minutes * 60.0 / PICTURE_S), k, with = 0, ids = 0;
         static uint8_t seen[256];
         double n = -8000.0, e = -6000.0, psi = 40.0, hgt = 50.0;
-        if (g_quick && r > 1) continue;
+        if ((g_quick && r > 1) || (g_fa_pick >= 0 && r != g_fa_pick)) continue;
         scene(f->cond);
         if (f->hills) hills();
         memset(seen, 0, sizeof(seen));
         pose(n, e, hgt, 0.0, 0.0, psi);
         warm();
+        memset(g_outcomes, 0, sizeof(g_outcomes));
         for (k = 0; k < pics; k++) {
             hal_vis_obst_t out[HAL_VIS_OBST_MAX];
             azos_bool more;
@@ -616,12 +632,13 @@ static void false_detections(void)
             }
             if (P.map.next_id > 200u) memset(seen, 0, sizeof(seen)); /* identities come round again */
         }
-        printf("| %s | %.0f min | %d | %.1f | %.2f %% |\n", f->name, minutes, ids, ids / (minutes / 60.0), 100.0 * with / pics);
+        printf("| %s | %.0f min | %.0f %% | %d | %.1f | %.2f %% |\n", f->name, minutes, 100.0 * g_outcomes[VIS_OUT_MAPPED] / pics, ids,
+               ids / (minutes / 60.0), 100.0 * with / pics);
         fflush(stdout);
         total_h += minutes / 60.0;
         total_ids += ids;
     }
-    printf("| all | %.0f min | %d | %.1f | |\n\n", total_h * 60.0, total_ids, total_ids / total_h);
+    printf("| all | %.0f min | | %d | %.1f | |\n\n", total_h * 60.0, total_ids, total_ids / total_h);
 }
 
 /* ---- 4: time ---------------------------------------------------------------------------------- */
@@ -666,6 +683,10 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], "--quick") == 0) g_quick = 1;
         if (strcmp(argv[i], "--verbose") == 0) g_verbose = 1;
         if (strcmp(argv[i], "--fa") == 0) g_fa_only = 1;
+        if (strcmp(argv[i], "--flight") == 0 && i + 1 < argc) {
+            g_fa_only = 1;
+            g_fa_pick = atoi(argv[i + 1]);
+        }
         if (strcmp(argv[i], "--one") == 0 && i + 3 < argc) {
             double rm, r;
             int ti = atoi(argv[i + 1]), si = atoi(argv[i + 2]), ci = atoi(argv[i + 3]);

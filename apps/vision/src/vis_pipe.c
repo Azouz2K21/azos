@@ -214,8 +214,9 @@ static azos_bool match_rows(vis_pipe_t *p)
  *      take the sightings of the column, nearest first. It shall refuse (and count) a sighting
  *      with no nearer sighting kept in the column as floating when its bottom is more than
  *      VIS_FLOAT_BASE_M plus VIS_FLOAT_REL times its forward distance above the higher of the
- *      ground and the height at its forward distance of the ray of the column's lowest matched
- *      pixel (cam_h less the forward distance times that pixel's slope): an obstacle reaches down
+ *      ground and the height at its forward distance of the picture's lower border in that
+ *      direction (cam_h less the forward distance times the largest border slope of the column
+ *      and of the columns next to it; not refused when none has one): an obstacle reaches down
  *      to the ground or out of the picture. It shall note the forward
  *      distance and the sigma of the nearest kept one (0 when there is none), and add each
  *      kept one to the map at the aircraft's place plus the sighting's place
@@ -238,16 +239,19 @@ static void sight_cols(vis_pipe_t *p, azos_u32 u0, azos_u32 n)
         azos_u8 k = vis_cells_hits(&p->cells, &p->view, (azos_u16)u, hits, (azos_u8)VIS_HITS_MAX);
         azos_u8 i;
         azos_bool first = AZOS_TRUE;
-        azos_bool seen = (p->cells.seen[u] != 0u) ? AZOS_TRUE : AZOS_FALSE;
+        azos_f32 edge = p->cells.edge[u];
+        edge = ((u > 0u) && (p->cells.edge[u - 1u] > edge)) ? p->cells.edge[u - 1u] : edge;
+        edge = (((u + 1u) < VIS_UW) && (p->cells.edge[u + 1u] > edge)) ? p->cells.edge[u + 1u] : edge;
         p->nearest[u] = 0.0f;
         p->nsig[u] = 0.0f;
         for (i = 0; i < k; i++) {
             azos_f32 dn = (hits[i].fwd * cpsi) - (hits[i].right * spsi);
             azos_f32 de = (hits[i].fwd * spsi) + (hits[i].right * cpsi);
             azos_f32 len = sqrtf((dn * dn) + (de * de));
-            azos_f32 h_low = p->view.cam_h - (hits[i].fwd * p->cells.low[u]);
-            azos_f32 h_ref = (h_low > 0.0f) ? h_low : 0.0f;
-            azos_bool floating = first && seen && (hits[i].bot > (h_ref + VIS_FLOAT_BASE_M + (VIS_FLOAT_REL * hits[i].fwd)));
+            azos_f32 h_edge = p->view.cam_h - (hits[i].fwd * edge);
+            azos_f32 h_ref = (h_edge > 0.0f) ? h_edge : 0.0f;
+            azos_bool floating = first && (edge > -VIS_BIG) &&
+                                 (hits[i].bot > (h_ref + VIS_FLOAT_BASE_M + (VIS_FLOAT_REL * hits[i].fwd)));
             if (floating) {
                 p->floating++;
             } else if (first) {

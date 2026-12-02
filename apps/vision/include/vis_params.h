@@ -462,25 +462,29 @@
 #define VIS_GND_DERR_PX 0.35f
 
 /**
- * Height of a sighting's bottom above the ground and above the line of sight of its column's lowest
- * matched pixel beyond which it is refused as floating (fixed part), m.
+ * Height of a sighting's bottom above the ground and above the line of sight of the picture's lower
+ * border in its direction beyond which it is refused as floating (fixed part), m.
  *
  * Obstacles stand on the ground: a real one reaches down to its foot or out of the bottom of the
  * picture. A sighting hanging high above both is a mismatch: the far, faint ground near the horizon
  * given a disparity of several pixels (false detections over flat ground in the evaluation,
- * docs/design/vision.md section 5). 10 m: more than a low wall in front of a foot. Valid range 0.0
- * .. 200.0 m. Source: design: docs/design/vision.md.
+ * docs/design/vision.md section 5). 10 m: the lowest pixels counted above the ground are already
+ * the ground tolerance (VIS_GND_BASE_M + VIS_GND_SLOPE x distance) above it; 5 m refused real
+ * obstacles (the evaluation found a building in rain only at 160 m). Valid range 0.0 .. 200.0 m.
+ * Source: design: docs/design/vision.md.
  */
 #define VIS_FLOAT_BASE_M 10.0f
 
 /**
  * The same, part growing with the sighting's forward distance.
  *
- * The ground under the line of sight rises and falls (VIS_GND_SLOPE 3 %), a crest can hide the foot
- * of an obstacle behind it and the lower part of an obstacle may have too little texture to match:
- * 10 % of the distance. Valid range 0.0 .. 1.0. Source: design: docs/design/vision.md.
+ * As the ground tolerance (VIS_GND_SLOPE): the ground under the line of sight rises and falls by
+ * about 3 % of the distance. More would let the phantoms of the far ground just below the horizon
+ * through (at 370 m they hang 35 to 45 m up; section 5); a crest that hides more of an obstacle's
+ * foot than this is a limit (section 12). Valid range 0.0 .. 1.0. Source: design:
+ * docs/design/vision.md.
  */
-#define VIS_FLOAT_REL 0.10f
+#define VIS_FLOAT_REL 0.03f
 
 /**
  * Highest point above the aircraft counted, m.

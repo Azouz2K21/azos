@@ -152,7 +152,7 @@ mismatched window spreads over a few pixels; a real obstacle shows many at one d
 **Floating sightings.** Obstacles stand on the ground: a real one reaches down to its foot, or
 out of the bottom of the picture when the aircraft is high and close. The nearest sighting of a
 direction is dropped when its lowest pixel is more than 10 m + 10 % of its distance above both
-the ground and the ray of the lowest matched pixel in that direction. These were the false
+the ground and the ray of the picture's lower border in that direction. These were the false
 detections of the first evaluation: the far, faint ground just below the horizon given a
 disparity of several pixels, seen as small boxes 250 m away at the aircraft's own height. The
 10 % leaves room for a crest that hides an obstacle's foot and for the untextured lower part
