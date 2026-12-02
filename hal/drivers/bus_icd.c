@@ -33,6 +33,7 @@ const bus_a429_def_t bus_a429_defs[BA_N] = {
     { BP_A429_CH_GNSS, BP_L_GVNS, BP_A429_FMT_BNR, BP_GVH_SIG, 0u, 1u, BP_GVH_RES, BP_GNSS_PERIOD_US, "N-S velocity", "kt" },
     { BP_A429_CH_GNSS, BP_L_GVEW, BP_A429_FMT_BNR, BP_GVH_SIG, 0u, 1u, BP_GVH_RES, BP_GNSS_PERIOD_US, "E-W velocity", "kt" },
     { BP_A429_CH_GNSS, BP_L_GVZ, BP_A429_FMT_BNR, BP_GVZ_SIG, 0u, 1u, BP_GVZ_RES, BP_GNSS_PERIOD_US, "vertical velocity", "ft/min" },
+    { BP_A429_CH_GNSS, BP_L_MVAR, BP_A429_FMT_BNR, BP_HDG_SIG, 0u, 1u, BP_HDG_RES, BP_GNSS_PERIOD_US, "magnetic variation", "deg" },
     { BP_A429_CH_GNSS, BP_L_UTC, BP_A429_FMT_BCD, BP_UTC_DIGITS, 0u, 1u, 1.0f, BP_UTC_PERIOD_US, "UTC", "hhmm.m" },
     { BP_A429_CH_WRAP, BP_L_MAINT, BP_A429_FMT_DIS, BP_MAINT_DATA_BITS, BP_A429_DIS_LSB, 1u, 1.0f, BP_MAINT_PERIOD_US, "FCC maintenance word", "" }
 };

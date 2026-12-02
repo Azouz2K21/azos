@@ -5,8 +5,8 @@
  *        sources. Requirements HLR-FCS-190 to HLR-FCS-197.
  *
  * Aircraft data are those of the AZOS helicopter model (sim/heli.c): gross weight 2700 kg,
- * main rotor radius 5.1 m, rotor speed 41.5 rad/s, engine maximum continuous power 450 kW
- * at 100 % torque. Engine sensitivities are the slopes of the model's engine maps near
+ * main rotor radius 5.1 m, rotor speed 41.5 rad/s, engine maximum continuous power 432 kW
+ * at 100 % torque (Arrius 2B2, EASA TCDS E.029). Engine sensitivities are the slopes of the model's engine maps near
  * maximum continuous power at ISA sea level.
  *
  * Domain: airborne, DAL A. Every value, its unit, range and source is defined in params/fcs_cue.ini;
@@ -46,11 +46,12 @@
 #define CUE_TQF_PER_N1 0.05f
 
 /**
- * Shaft power of one engine per % torque at 100 % rotor speed, W (450 kW / 100 %).
+ * Shaft power of one engine per % torque at 100 % rotor speed (HELI_P_MCP / 100), W (432 kW / 100
+ * %).
  *
  * Source: definition. Status: imported.
  */
-#define CUE_W_PER_TQ 4500.0f
+#define CUE_W_PER_TQ 4320.0f
 
 /**
  * Nominal gross weight, N (2700 kg x 9.80665 m/s^2), N.
@@ -175,13 +176,15 @@
 #define CUE_VNE_ONSET 76.0f
 
 /**
- * Never-exceed speed: full speed shaker, m/s.
+ * Never-exceed speed (indicated airspeed at mean sea level): full speed shaker, m/s.
  *
- * 160 kt, above the 155 KIAS VNE at MSL of UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026,
- * validation of EASA.R.009), section 15 EC135 T2+, III.8 (see assumed-data.md); the model's
- * structural limit is 95 m/s. Source: assumed. Status: assumed.
+ * 155 KIAS = 79.7 m/s. The cue compares it with the FCS airspeed, the calibrated airspeed from the
+ * raw pressures (HLR-FCS-023). The VNE reduction with altitude is in the flight manual, which is
+ * not public, so the sea-level value is used at every altitude. Source: datasheet: UK CAA TCDS
+ * UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009), section 15 EC135 T2+, page
+ * 119, III.8.
  */
-#define CUE_VNE 82.0f
+#define CUE_VNE 79.7f
 
 /**
  * Lowest airspeed at which the airspeed is used, m/s.

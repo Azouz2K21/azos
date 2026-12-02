@@ -264,14 +264,6 @@
 #define FNP_BARO_PERSIST FCS_FRAMES(5000u)
 
 /**
- * Magnetic declination at the operating area, rad.
- *
- * 2.6 deg E, WMM2025 at 52 N 5 E, 2026.9. Source: standard: 2.6 deg E, WMM2025 at 52 N 5 E, 2026.9.
- * Status: imported.
- */
-#define FNP_MAG_DECL 0.0453786f
-
-/**
  * Magnetic minus AHRS heading beyond this is a disagreement, rad.
  *
  * 10 deg. Source: design: SRS-HLR.md HLR-FCS-117.

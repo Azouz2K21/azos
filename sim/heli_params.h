@@ -5,7 +5,7 @@
  *        and tail rotor, fuselage, engines, hydraulics, skids, trim and crash limits.
  *
  * The model is a light twin of the H135 (EC135) class: 2.7 t, four-blade bearingless main
- * rotor of 10.2 m diameter, ducted tail rotor, two turboshafts of about 450 kW. Figures that
+ * rotor of 10.2 m diameter, ducted tail rotor, two Arrius 2B2 turboshafts of 480 kW take-off power. Figures that
  * match published data of that class say so; the others are model choices ("assumed") that
  * give the handling and trim described in docs/design/control-law-design.md section 8 (trim
  * table of 8.11). Equations: blade-element and momentum theory as in W. Johnson, Helicopter
@@ -784,21 +784,22 @@
 /**
  * Engine power at N1 100 % (sea level, ISA), W.
  *
- * The Arrius 2B2 take-off rating is 480 kW at N1 99.9 % (EASA TCDS E.029 Arrius 2 series, Issue 09
- * (15 March 2019), III.6 and IV.4.1); the model keeps 500 kW because the cue analysis
- * (CUE_TQF_PER_N1) rests on it. Valid range 200000.0 .. 1000000.0 W. Source: assumed. Status:
- * assumed.
+ * Arrius 2B2 take-off rating 480 kW at N1 99.9 % (54 105 rpm), taken at N1 100 %: the model engine
+ * is the data sheet's minimum engine in power. Valid range 200000.0 .. 1000000.0 W. Source:
+ * datasheet: EASA TCDS E.029 Arrius 2 series, Issue 09 (15 March 2019), page 7, III.6 (ratings) and
+ * page 10, IV.4.1 (N1).
  */
-#define HELI_P_ENG_REF 500000.0
+#define HELI_P_ENG_REF 480000.0
 
 /**
  * Maximum continuous power of one engine: 100 % torque at 100 % NR, W.
  *
- * The Arrius 2B2 maximum continuous rating is 432 kW (EASA TCDS E.029 Arrius 2 series, Issue 09 (15
- * March 2019), III.6); the model keeps 450 kW, the 100 % torque of the flight software
- * (CUE_W_PER_TQ). Valid range 200000.0 .. 1000000.0 W. Source: assumed. Status: assumed.
+ * Arrius 2B2 maximum continuous rating 432 kW. It is also the torque scale of the EC135 data sheet
+ * within 1 % (UK.TC.R.00064 III.5.3.1: 557 kW at 128 %, 544 kW at 125 %). Valid range 200000.0 ..
+ * 1000000.0 W. Source: datasheet: EASA TCDS E.029 Arrius 2 series, Issue 09 (15 March 2019), page
+ * 7, III.6 (ratings).
  */
-#define HELI_P_MCP 450000.0
+#define HELI_P_MCP 432000.0
 
 /**
  * Gas generator speed of ground idle: the power map gives zero power there, and hot and hung starts

@@ -56,8 +56,9 @@ typedef enum {
     FLT_ENG_OVERTORQUE = 63,      /**< Torque above its limit plus 2 % (detail: engine). */
     FLT_ENG_N1_HIGH = 64,         /**< N1 above its limit (detail: engine). */
     FLT_ENG_FLAMEOUT = 65,        /**< Engine flameout. Detail: engine. */
-    FLT_NR_LOW = 70,              /**< Rotor speed below 95 % in flight. */
-    FLT_NR_HIGH = 71,             /**< Rotor speed above 108 %. */
+    /** Rotor speed below 97 % in flight (85 % with no engine delivering power). */
+    FLT_NR_LOW = 70,
+    FLT_NR_HIGH = 71,             /**< Rotor speed above 106 %. */
     FLT_LAW_DEGRADED = 80,        /**< Control law DEGRADED. */
     FLT_LAW_DIRECT = 81,          /**< Control law DIRECT. */
     FLT_IBIT_FAIL = 90,           /**< IBIT fail. Detail: step. */
@@ -266,8 +267,9 @@ typedef azos_u16 fcs_fault_code_t;
       "Torque above its limit plus 2 % (detail: engine)")                                          \
     X(FLT_ENG_N1_HIGH, 64u, AZOS_SEV_CAUTION, "N1 above its limit (detail: engine)")               \
     X(FLT_ENG_FLAMEOUT, 65u, AZOS_SEV_WARNING, "Engine flameout")                                  \
-    X(FLT_NR_LOW, 70u, AZOS_SEV_WARNING, "Rotor speed below 95 % in flight")                       \
-    X(FLT_NR_HIGH, 71u, AZOS_SEV_WARNING, "Rotor speed above 108 %")                               \
+    X(FLT_NR_LOW, 70u, AZOS_SEV_WARNING,                                                           \
+      "Rotor speed below 97 % in flight (85 % with no engine delivering power)")                   \
+    X(FLT_NR_HIGH, 71u, AZOS_SEV_WARNING, "Rotor speed above 106 %")                               \
     X(FLT_LAW_DEGRADED, 80u, AZOS_SEV_CAUTION, "Control law DEGRADED")                             \
     X(FLT_LAW_DIRECT, 81u, AZOS_SEV_WARNING, "Control law DIRECT")                                 \
     X(FLT_IBIT_FAIL, 90u, AZOS_SEV_ADVISORY, "IBIT fail")                                          \

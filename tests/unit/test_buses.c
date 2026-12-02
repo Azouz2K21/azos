@@ -466,7 +466,7 @@ static void t_bus_load(void)
     UT_EQ(bus_a429_bps(BP_A429_CH_AHRS), 100000u);
     UT_NEAR(bus_a429_load_pct(BP_A429_CH_AHRS), (2.0 * 100.0 + 50.0) * 36.0 / 1000.0, 1e-3);
     UT_NEAR(bus_a429_load_pct(BP_A429_CH_RA), 50.0 * 36.0 / 125.0, 1e-3);
-    UT_NEAR(bus_ccdl_load_pct(k_ccdl, 1u, 1000000u), 512.0 * 10.0 / 100000.0, 1e-4);
+    UT_NEAR(bus_ccdl_load_pct(k_ccdl, 1u, 1000000u), 520.0 * 10.0 / 100000.0, 1e-4);
     UT_NEAR(bus_ccdl_load_pct(k_ccdl, 0u, 6250u), 0.0, 1e-9);
     UT_NEAR(bus_ccdl_load_pct(k_ccdl, 2u, 0u), 0.0, 1e-9);
     UT_EQ(bus_can_bps(BP_CAN_A), 1000000u);
@@ -486,7 +486,7 @@ static void t_bus_load(void)
     UT_ASSERT(pct > 0.0f && pct <= (float)BP_BUS_LOAD_MAX_PCT);
     pct = bus_ccdl_load_pct(k_ccdl, (uint8_t)UT_COUNT(k_ccdl), BP_CCDL_PERIOD_US);
     printf("    CCDL (per lane)  %5.1f %%\n", (double)pct);
-    UT_NEAR(pct, (512.0 + 360.0) * 10.0 * 160.0 / 100000.0, 1e-3);
+    UT_NEAR(pct, (520.0 + 360.0) * 10.0 * 160.0 / 100000.0, 1e-3);
     UT_ASSERT(pct <= (float)BP_BUS_LOAD_MAX_PCT);
 }
 

@@ -1921,11 +1921,12 @@ hal_status_t hal_sitl_radalt_read(void *ctx, hal_radalt_t *out)
  * @brief Read the GNSS receiver.
  *
  * @llr LLR-HAL-BUS-147 hal_sitl_gnss_read shall report BP_FLT_NULL_GNSS and return HAL_E_PARAM for
- *      a NULL output; otherwise, when the eight position, altitude and velocity labels are valid
+ *      a NULL output; otherwise, when the nine position, altitude, velocity and variation labels are valid
  *      and arrived within 5 ms of the latitude word (one fix), build a new fix from a latitude word
  *      not used before: north and east from the 32-bit position codes (LLR-HAL-BUS-123) by an
  *      equirectangular projection about the navigation origin (52 N, 5 E, Earth radius 6371008.8
- *      m), altitude (076) in m and velocities (166, 174, 165 up) in m/s with down positive; labels
+ *      m), altitude (076) in m, velocities (166, 174, 165 up) in m/s with down positive and the
+ *      magnetic variation (147) in rad, east positive; labels
  *      that are valid but not from one fix more than 5 ms after the newest arrived shall report
  *      BP_FLT_GNSS_TEAR. It shall give the latest fix and return HAL_OK while it is newer than
  *      three fix intervals, and HAL_E_INVALID otherwise.
@@ -1933,7 +1934,8 @@ hal_status_t hal_sitl_radalt_read(void *ctx, hal_radalt_t *out)
  */
 hal_status_t hal_sitl_gnss_read(void *ctx, hal_gnss_t *out)
 {
-    static const azos_u8 k_fix[] = { BA_GLAT, BA_GLATF, BA_GLON, BA_GLONF, BA_GALT, BA_GVNS, BA_GVEW, BA_GVZ };
+    static const azos_u8 k_fix[] = { BA_GLAT, BA_GLATF, BA_GLON, BA_GLONF, BA_GALT, BA_GVNS, BA_GVEW, BA_GVZ,
+                                     BA_MVAR };
     hal_sitl_io_t *r = regs(ctx);
     hal_sitl_drv_t *d = &r->drv;
     hal_status_t st;
@@ -1971,6 +1973,7 @@ hal_status_t hal_sitl_gnss_read(void *ctx, hal_gnss_t *out)
             d->gnss.vel_n = label_value(r, (azos_u8)BA_GVNS) * BP_KT_TO_MPS;
             d->gnss.vel_e = label_value(r, (azos_u8)BA_GVEW) * BP_KT_TO_MPS;
             d->gnss.vel_d = -label_value(r, (azos_u8)BA_GVZ) * BP_FPM_TO_MPS;
+            d->gnss.mag_var = label_value(r, (azos_u8)BA_MVAR) * BP_DEG_TO_RAD;
             d->gnss_us = t0;
             d->gnss_have = AZOS_TRUE;
         } else if (valid && !coherent && (newest > BP_GNSS_BURST_US)) {

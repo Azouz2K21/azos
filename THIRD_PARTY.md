@@ -88,3 +88,13 @@ downloads the plugin, and the tiles are streamed with the user's own key.
 | Cesium World Terrain, Cesium OSM Buildings (ion assets 1, 96188) | Cesium ion service | Cesium ion Terms of Service (Community plan: non-commercial use); OSM Buildings data (c) OpenStreetMap contributors, ODbL; attribution shown on screen | streamed at run time with the user's own ion token | No |
 | Bing Maps Aerial / Sentinel-2 cloudless imagery (ion assets 2, 3954) | Cesium ion service | Microsoft Bing Maps terms through Cesium ion / Sentinel-2 cloudless by EOX (CC BY-NC-SA 4.0, contains modified Copernicus Sentinel data); attribution shown on screen | streamed at run time with the user's own ion token | No |
 <!-- END unreal-ig -->
+
+<!-- BEGIN magnetic-model: World Magnetic Model -->
+## World Magnetic Model
+
+Stored in the repository:
+
+| Name | Version | Licence | URL | Use |
+|---|---|---|---|---|
+| World Magnetic Model WMM2025 (NOAA/NCEI and BGS), coefficient file `WMM.COF` and the test values `WMM2025_TestValues.txt` | WMM2025, valid 2025.0 to 2030.0 | Public domain (US Government work) | https://www.ncei.noaa.gov/products/world-magnetic-model | coefficients in `params/sim_wmm.ini` (generated `sim/wmm_params.h`); `sim/wmm.c` implements the model after its technical report and the public-domain reference code (the Legendre recursion of `MAG_PcupLow`): the simulated magnetometer field and the GNSS magnetic variation; five test values in `tests/unit/test_noise.c` |
+<!-- END magnetic-model -->

@@ -1087,8 +1087,8 @@ near the ground, and a collective limit.
 commands (the inverse of the mixing) and then:
 
 - if the torque margin $m$ (in %) is below 15: $c_{max} = c + 0.0005\,m$, otherwise $c_{max} = 1$;
-- if airborne, not in autorotation and NR below 95 %:
-  $c_{max} \leftarrow \min\big(c_{max},\ c - 0.0002\,(95 - NR)\big)$;
+- if airborne, not in autorotation and NR below `GUI_NR_DROOP` (98 %):
+  $c_{max} \leftarrow \min\big(c_{max},\ c - 0.0002\,(98 - NR)\big)$;
 
 and clamps the result to 0.05..1. Because $c$ is the present collective, this works per frame:
 with a positive margin the collective may rise by at most 0.0005 × margin per frame (0.08 per
@@ -1098,7 +1098,14 @@ engines delivering power, from P1. The droop gain was reduced to 0.0002 after cl
 showed the earlier, harder limit overstressed the aircraft after an engine failure (commit
 2df2e4d).
 
-**The limit and the heave integrator (HLR-FCS-200, HLR-FCS-201).** Because $c_{max}$ is set from
+The droop threshold is 1 % above the ROTOR LOW alert, the type certificate's power-on minimum
+of 97 % (assumed-data.md section 5, c). It was 95 %, below the alert: after a pull through the
+soft stop at 30 °C and 2000 m, with the engines at the 2 x 78 % torque limit, the rotor then took
+5.9 s to come back into the band (HLR-FCS-201 asks 5 s); at 98 % it stays in the band.
+
+**The limit and the heave integrator (HLR-FCS-200, HLR-FCS-201).** The account below was measured
+with the threshold at 95 % and the engine limits before the type-certificate data (850 °C TOT).
+Because $c_{max}$ is set from
 the present collective, the heave law must not clamp its integrator to it. Until this was fixed
 the lanes did: $I_h \leftarrow \min(I_h, c_{max})$. Then, with the rotor drooped, the collective
 in frame $k$ is $c_k = I_h + K_h e_h$ and the limit for frame $k+1$ is
@@ -1133,11 +1140,12 @@ as NR is back above 95 %. Measured in the scenario tests (`tests/scenarios/test_
 | 35 °C, 2500 m, lever at 0.9 for 8 s: height lost after the detent | 74 m | 3.3 m |
 | same: NR below 95 % after the detent | the whole 30 s (92.7..95.1 %) | until 6.2 s, then 96.5..97.5 % |
 
-At 35 °C and 2500 m the steady hover itself is at the TOT limit with the rotor at 96.5..97.5 %,
-so the normal band of HLR-FCS-201 is out of reach there and the requirement asks only for the
-rotor to come back above ROTOR LOW. The FADEC's TOT topping loop holds the measured TOT a few
-degrees below 850 °C on the noisy sensed value; the soft stop already accounts for TOT and N1
-margins (`fcs_cue.c`), while this collective limit uses the torque margin and the rotor droop.
+With the type-certificate limits the model engines reach the N1 limit (100 %) before the TOT
+limit (897 °C) on hot days: at 35 °C and 2500 m with 2700 kg the hover takes N1 99.7 % with the
+rotor at 98.5 %, at the hover ceiling, and at 40 °C the rotor-droop limit gives height away
+(5 m in 4 s) to hold the rotor. Above the ceiling HLR-FCS-201 leaves the rotor to HLR-FCS-040.
+The soft stop accounts for the torque, TOT and N1 margins (`fcs_cue.c`), while this collective
+limit uses the torque margin and the rotor droop.
 
 ### 5.9 Flight management and missions
 
@@ -1245,7 +1253,7 @@ stateDiagram-v2
     CRANK --> LIGHTOFF: N1 reaches 12 %
     CRANK --> ABORT: switch OFF, or 15 s
     LIGHTOFF --> ACCEL: lit, TOT above 300 deg C
-    LIGHTOFF --> MOTOR: no light-off in 10 s, or TOT above 850 deg C
+    LIGHTOFF --> MOTOR: no light-off in 10 s, or TOT above 819 deg C
     LIGHTOFF --> ABORT: switch OFF
     ACCEL --> IDLE: N1 reaches 66 %
     ACCEL --> MOTOR: hot, hung or 45 s timeout
@@ -1305,7 +1313,7 @@ IDLE at N1 66 %.
 | SWITCH | switch back to OFF during the start | ABORT |
 | CRANK | N1 below 12 % after 15 s of cranking | ABORT |
 | NO_LIGHT | no light-off within 10 s of fuel on | MOTOR |
-| HOT | TOT above 850 °C in LIGHTOFF or ACCEL (*hot start*) | MOTOR |
+| HOT | TOT above 819 °C in LIGHTOFF or ACCEL (*hot start*): the unlimited starting TOT of the Arrius 2B2 (E.029 IV.2.1) | MOTOR |
 | HUNG | in ACCEL, N1 rose less than 1 % in a 10 s window (*hung start*) | MOTOR |
 | TIMEOUT | the whole start took more than 45 s | MOTOR |
 
@@ -1360,21 +1368,31 @@ Each computes a bound from the last fuel demand $w$ and the distance to its limi
 
 $$w_{idle} = w + 0.008\,(65 - N1), \qquad w_{N1} = w + 0.008\,(N1_{lim} - N1)$$
 
-$$w_{TOT} = w + 0.0004\,(TOT_{lim} - TOT), \qquad w_{tq} = w + 0.004\,(tq_{lim} - tq)$$
+$$w_{TOT} = w + 0.0004\,(TOT_{lim} - TOT), \qquad w_{tq} = w + 0.001\,(tq_{lim} - tq)$$
 
 $$w_{new} = \min\big(\max(w_{gov}, w_{idle}),\ w_{N1},\ w_{TOT},\ w_{tq}\big)$$
 
 Because each bound is the last fuel plus a term proportional to the error, a limiter that is in
 control acts as an **integral** controller on its variable: per second (160 frames) 1.28 per % of
-N1, 0.064 per °C of TOT and 0.64 per % of torque. Far from a limit the bound is far above the
+N1, 0.064 per °C of TOT and 0.16 per % of torque. The torque gain is a quarter of the others'
+base gain (`FCS_ENG_LIM_TQ_SCALE`): with the 2 x 78 % transmission limit the torque limiter is in
+control in every full-power climb at sea level, and at the full gain it limit-cycled against the
+fuel rate limits (torque 84 % to 31 % in a vertical climb after a hot-and-high flight); at 0.1 it
+was too slow to stop an overshoot in the hot-and-high recovery. Far from a limit the bound is far above the
 governor's fuel and has no effect, so the limiters do not disturb normal governing. The
 flight-idle floor is applied first, so the topping limits win over it.
 
 | Limit | Both engines (AEO) | One engine inoperative (OEI) |
 |---|---|---|
-| N1 | 102 % | 105 % |
-| TOT | 850 °C | 900 °C |
-| Torque | 100 % | 130 % |
+| N1 | 100 % | 105 % |
+| TOT | 897 °C | 1024 °C |
+| Torque | 78 % (transmission) | 128 % |
+
+The limits are the installed take-off (AEO) and 30 s OEI limits of the EC135 T2+ type certificate
+(UK.TC.R.00064 Issue 03, page 118, III.5.3.1). 100 % torque is 432 kW of one engine (the Arrius
+2B2 maximum continuous rating), so 128 % is 553 kW, the 557 kW 30 s OEI rating within 1 %. The
+maximum continuous and the OEI 2 min and continuous ratings, which need rating timers, are not
+implemented (assumed-data.md section 4).
 
 Source: `fcs_engine.c`, tables `k_lim_aeo` and `k_lim_oei`; the values are in `params/fcs_engine.ini`
 (`FCS_ENG_AEO_*_MAX`, `FCS_ENG_OEI_*_MAX`).
@@ -1461,7 +1479,7 @@ engine and airframe bus, P1 detects, each with its own persistence (`FCS_DRV_*_M
 
 | Group | Detections |
 |---|---|
-| Each engine (`DTE_*`) | oil pressure low (below 1.2 bar with N1 at or above 60 %), oil temperature above 115 °C, chip, N2 above 110 %, overspeed trip, freewheel slip (N2 above the rotor speed), engine-inlet fuel pressure low, fuel filter impending bypass, boost and transfer pumps of its side, supply-tank low level of its side, its sensors invalid or out of range |
+| Each engine (`DTE_*`) | oil pressure low (below 1.3 bar with N1 at or above 60 %), oil temperature above 115 °C, chip, N2 above 110 %, overspeed trip, freewheel slip (N2 above the rotor speed), engine-inlet fuel pressure low, fuel filter impending bypass, boost and transfer pumps of its side, supply-tank low level of its side, its sensors invalid or out of range |
 | Aircraft (`DTS_*`) | main gearbox oil pressure below 1.5 bar with the rotor driven (NR above 70 %), main and tail gearbox oil temperature above 110 °C, main and tail gearbox chips, main-rotor 1/rev and blade-passage vibration, tail-shaft vibration, fuel low (below 50 kg), fuel leak (fuel on board falling more than 60 kg/h faster than the measured burn in three 15 s windows in a row), transmission and fuel sensors invalid or out of range |
 
 It also computes the fuel state: fuel on board (the tank sum, filtered over 5 s), burn (the two
@@ -1505,8 +1523,8 @@ its other channels (HLR-FCS-182).
 | Actuator tracking, per servo | servo position differs from the vote by more than 0.15, while positions are valid, a lane is engaged, hydraulics above 100 bar, and no rigging or IBIT | 0.5 s |
 | Hydraulic system low | rotor above 60 % and pressure below 100 bar | 0.2 s |
 | Bus power low | bus below 24 V | 0.2 s |
-| Rotor low | airborne and NR below 95 % | 0.5 s |
-| Rotor high | NR above 108 % | 0.2 s |
+| Rotor low | airborne and NR below 97 % with an engine delivering power, below 85 % with none (type certificate III.9) | 0.5 s |
+| Rotor high | NR above 106 % | 0.2 s |
 | Law DEGRADED, law DIRECT | latched law | |
 | Engine failure, start abort, over-temperature, over-torque, N1 high, flame-out | from P1 | |
 | Sensor invalid, per group and lane | the lane reports the group invalid for its persistence time | per group, 0.1 to 5 s ([noise-models.md](noise-models.md) section 3) |
@@ -1804,14 +1822,16 @@ $$w_c = \frac{w_f}{\delta\sqrt\theta}, \qquad N1_{ss} = \sqrt\theta\,(33 + 81\,w
 N1 follows $N1_{ss}$ with a lag of 0.5 s (rising) or 0.7 s (falling) while lit. The starter adds
 15 % (or holds at least 25 % unlit).
 
-$$P = \delta\sqrt\theta \times 500\ \text{kW} \times \left(\frac{N1/\sqrt\theta - 62}{38}\right)^{1.8}$$
+$$P = \delta\sqrt\theta \times 480\ \text{kW} \times \left(\frac{N1/\sqrt\theta - 62}{38}\right)^{1.8}$$
 
 $$TOT_{ss} = (300 + 600\,w_c\sqrt{100/N1_c}\,) \text{ (corrected, °C)}, \text{ lag } 1.2\ \text{s}$$
 
-Torque is $100\,(P/\Omega_e)/(P_{MCP}/\Omega_0)$ %, with $P_{MCP}$ = 450 kW. The engine lights with
+Torque is $100\,(P/\Omega_e)/(P_{MCP}/\Omega_0)$ %, with $P_{MCP}$ = 432 kW (480 and 432 kW: the
+Arrius 2B2 take-off and maximum continuous ratings, E.029 III.6). The engine lights with
 fuel, ignition and N1 above 10 %, and flames out below a fuel demand of 0.03. Hot and hung starts
 and flame-outs can be injected. A hot or high day (small δ√θ) gives less power at the same N1 and a
-higher TOT, which is why the TOT limit matters in the `hot_high` preset.
+higher TOT. The TOT map is not the Arrius's: it stays below the 897 °C limit at 100 % N1 (864 °C
+at 40 °C and 2500 m), so the model engines are N1-limited on hot days (assumed-data.md section 4).
 
 ### 8.9 Hydraulics and servos
 

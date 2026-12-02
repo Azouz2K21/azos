@@ -193,6 +193,7 @@ typedef struct {
 typedef struct {
     azos_f32 pos_n, pos_e, alt;   /**< Position, m. */
     azos_f32 vel_n, vel_e, vel_d; /**< Velocity, m/s (down positive). */
+    azos_f32 mag_var;             /**< Magnetic variation at the position, rad (east positive). */
 } hal_gnss_t;
 
 /** Pilot inceptor position sensors. */

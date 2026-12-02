@@ -24,7 +24,7 @@
 enum { GV_AHRS_PHI, GV_AHRS_THETA, GV_AHRS_PSI, GV_AHRS_COUNT };
 enum { GV_AIR_IAS, GV_AIR_ALT, GV_AIR_RATE, GV_AIR_COUNT };
 enum { GV_RADALT_H, GV_RADALT_COUNT };
-enum { GV_GNSS_PN, GV_GNSS_PE, GV_GNSS_ALT, GV_GNSS_VN, GV_GNSS_VE, GV_GNSS_VD, GV_GNSS_COUNT };
+enum { GV_GNSS_PN, GV_GNSS_PE, GV_GNSS_ALT, GV_GNSS_VN, GV_GNSS_VE, GV_GNSS_VD, GV_GNSS_MVAR, GV_GNSS_COUNT };
 enum { GV_NR, GV_NR_COUNT };
 enum { GV_ENG_N1, GV_ENG_TOT, GV_ENG_TORQUE, GV_ENG_OIL, GV_ENG_COUNT };
 
@@ -56,7 +56,7 @@ static const group_def_t k_groups[SG_COUNT] = {
     { GV_RADALT_COUNT, -1, { VOT_THR_RADALT, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f } },
     { GV_GNSS_COUNT, -1,
       { VOT_THR_GNSS_POS, VOT_THR_GNSS_POS, VOT_THR_GNSS_POS, VOT_THR_GNSS_VEL, VOT_THR_GNSS_VEL,
-        VOT_THR_GNSS_VEL } },
+        VOT_THR_GNSS_VEL, VOT_THR_GNSS_MVAR } },
     { FCP_INC_N, -1,
       { VOT_THR_INCEPT, VOT_THR_INCEPT, VOT_THR_INCEPT, VOT_THR_INCEPT, 0.0f, 0.0f } },
     { GV_NR_COUNT, -1, { VOT_THR_NR, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f } },
@@ -170,6 +170,7 @@ static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, azos_f32
         out[GV_GNSS_VN] = m->gnss.vel_n;
         out[GV_GNSS_VE] = m->gnss.vel_e;
         out[GV_GNSS_VD] = m->gnss.vel_d;
+        out[GV_GNSS_MVAR] = m->gnss.mag_var;
         break;
     case SG_INCEPT:
         out[CND_INC_LON] = m->inc.lon; out[CND_INC_LAT] = m->inc.lat;
@@ -231,6 +232,7 @@ static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const azos_f32 in[VO
         v->gnss.vel_n = in[GV_GNSS_VN];
         v->gnss.vel_e = in[GV_GNSS_VE];
         v->gnss.vel_d = in[GV_GNSS_VD];
+        v->gnss.mag_var = in[GV_GNSS_MVAR];
         break;
     case SG_INCEPT:
         v->inc.lon = in[CND_INC_LON]; v->inc.lat = in[CND_INC_LAT];

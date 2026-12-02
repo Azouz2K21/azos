@@ -6,11 +6,13 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "fcs_ccdl.h"
 #include "fcs_internal.h"
 #include "buses.h"
 #include "mission.h"
+#include "wmm.h"
 #include "world.h"
 
 static const char *const k_sensor_names[SF_COUNT] = { "imu", "ahrs", "air", "radalt", "gnss", "incept", "lvdt", "nr" };
@@ -252,7 +254,9 @@ static void env_step(world_t *w)
             }
         }
         if (e->gust_t >= 0.0) {
-            double g = 0.5 * (1.0 - cos(PHYS_TWO_PI * e->gust_t / e->gust_len)); /* rules: allow MAGIC -- 1-cosine gust (1 - cos) / 2 */
+            /* 1-cosine gust: (1 - cos(2 pi t / T)) / 2 = sin^2(pi t / T) */
+            double sg = sin(PHYS_PI * e->gust_t / e->gust_len);
+            double g = sg * sg;
             in->wind_extra[AX_X] += g * e->gust_peak * cos(e->gust_to);
             in->wind_extra[AX_Y] += g * e->gust_peak * sin(e->gust_to);
             in->wind_extra[AX_Z] += g * e->gust_vert;
@@ -452,6 +456,16 @@ void world_maint(world_t *w, uint8_t i, const char *text)
     L->io.maint_in_len = (uint16_t)n;
 }
 
+void world_mag_update(world_t *w)
+{
+    wmm_field_t f;
+    wmm_field(w->geo_lat, w->geo_lon, w->geo_elev, wmm_year_of(time(NULL)), &f);
+    w->mag_ned[AX_X] = f.x;
+    w->mag_ned[AX_Y] = f.y;
+    w->mag_ned[AX_Z] = f.z;
+    w->mag_var = f.decl;
+}
+
 void world_init(world_t *w, const char *nvm_dir)
 {
     uint8_t i, k;
@@ -460,6 +474,7 @@ void world_init(world_t *w, const char *nvm_dir)
     w->geo_lat = GEO_DEFAULT_LAT;
     w->geo_lon = GEO_DEFAULT_LON;
     snprintf(w->geo_name, sizeof(w->geo_name), "%s", GEO_DEFAULT_NAME);
+    world_mag_update(w);
     snprintf(w->terrain_dir, sizeof(w->terrain_dir), "%s", TERRAIN_DEFAULT_DIR);
     terrain_init(&w->terrain);
     w->rng = WORLD_RNG_SEED;
@@ -1032,8 +1047,9 @@ void world_step(world_t *w)
         bool out = !terrain_inside(&w->terrain, w->heli.pos[AX_X], w->heli.pos[AX_Y]);
         if (out != w->off_grid) {
             w->off_grid = out;
-            world_event(w, out ? "WARN" : "INFO", "%s", out ? "Aircraft left the terrain grid: ground height held at the grid edge"
-                                                            : "Aircraft back over the terrain grid");
+            world_event(w, out ? "WARN" : "INFO", "%s",
+                        out ? "Aircraft left the terrain grid: ground height held at the grid edge"
+                            : "Aircraft back over the terrain grid");
         }
     }
 

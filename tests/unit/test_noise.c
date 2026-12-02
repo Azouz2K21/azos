@@ -10,13 +10,17 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
+#include "commands.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 #include "noise.h"
 #include "noise_params.h"
 #include "sensors.h"
 #include "ut.h"
+#include "wmm.h"
+#include "wmm_params.h"
 #include "world.h"
 
 #ifndef M_PI
@@ -617,6 +621,121 @@ static void t_fcs_detection_codes(void)
     UT_EQ(p2.faults[0].detail, 1);
 }
 
+/* WMM2025 against the test values NOAA publishes with the model (WMM2025_TestValues.txt): dates
+ * 2025.0 to 2029.5, heights 0 to 100 km, both hemispheres and a pole; and the field the simulator
+ * takes at its geo origin. */
+static void t_wmm(void)
+{
+    /* year, height km, lat, lon, X, Y, Z nT, declination deg */
+    static const double k_tv[][8] = {
+        { 2025.0, 28.0, 89.0, -121.0, -255.388723, -1482.460628, 56194.288771, -99.77 },
+        { 2025.0, 51.0, -33.0, 109.0, 21737.778822, -2090.274098, -52710.003920, -5.49 },
+        { 2025.0, 18.0, 0.0, 21.0, 29274.811882, 659.800118, -14316.722540, 1.29 },
+        { 2025.5, 69.0, 38.0, -144.0, 22510.804524, 5167.636206, 35525.990264, 12.93 },
+        { 2026.0, 46.0, -24.0, -122.0, 25846.118652, 6448.863284, -18080.399376, 14.01 },
+    };
+    static world_t w;
+    wmm_field_t f;
+    size_t i;
+    for (i = 0; i < UT_COUNT(k_tv); i++) {
+        wmm_field(k_tv[i][2], k_tv[i][3], k_tv[i][1] * 1000.0, k_tv[i][0], &f);
+        UT_NEAR(f.x, k_tv[i][4], 0.01);
+        UT_NEAR(f.y, k_tv[i][5], 0.01);
+        UT_NEAR(f.z, k_tv[i][6], 0.01);
+        UT_NEAR(f.decl * 180.0 / 3.14159265358979323846, k_tv[i][7], 0.006);
+        UT_NEAR(f.f, sqrt(f.x * f.x + f.y * f.y + f.z * f.z), 1e-6);
+    }
+    UT_NEAR(wmm_year_of((time_t)0), WMM_EPOCH, 1e-9);                    /* before the model */
+    UT_NEAR(wmm_year_of((time_t)4102444800LL), WMM_EPOCH + WMM_VALID_YEARS, 1e-9); /* 2100 */
+    UT_NEAR(wmm_year_of((time_t)1767225600LL), 2026.0, 0.002);          /* 1 January 2026 */
+    /* the simulator's field follows the geo origin: the default 52 N 5 E, then Seattle-Tacoma */
+    world_init(&w, "");
+    UT_NEAR(w.mag_var * 180.0 / 3.14159265358979323846, 2.7, 0.5);
+    UT_NEAR(w.mag_ned[AX_Z], 46000.0, 1000.0);
+    UT_ASSERT(sim_command(&w, "geo origin 47.4638 -122.308 132 KSEA"));
+    UT_NEAR(w.mag_var * 180.0 / 3.14159265358979323846, 14.9, 0.5);
+    UT_NEAR(w.mag_ned[AX_Z], 48900.0, 1000.0);
+    terrain_free(&w.terrain);
+}
+
+/* Magnetic heading with the GNSS magnetic variation: true heading = magnetic heading plus the
+ * variation of the last valid fix, invalid until one has been received; a disagreement with the
+ * AHRS heading beyond FNP_HDG_DIFF for FNP_HDG_PERSIST frames is reported.
+ * @verifies LLR-FCS-NAV-113 LLR-FCS-NAV-114 HLR-FCS-111 HLR-FCS-117 */
+static void t_fcs_mag_heading(void)
+{
+    static fcs_lane_t l;
+    fcs_p0_t *p0 = &l.p0;
+    const float hm = 0.5f;   /* magnetic heading, rad */
+    const float var = 0.26f; /* variation, rad east */
+    uint32_t i;
+    memset(&l, 0, sizeof(l));
+    p0->v.ok[SG_MAG] = true;
+    p0->v.ok[SG_AHRS] = true;
+    p0->v.mag.bx = 18000.0f * cosf(hm);
+    p0->v.mag.by = -18000.0f * sinf(hm);
+    p0->v.mag.bz = 48000.0f;
+    p0->v.ahrs.psi = hm + var;
+    p0->v.gnss.mag_var = var;
+    fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.mag_ok); /* no variation received yet */
+    p0->v.ok[SG_GNSS] = true;
+    fcs_proc_nav(&l);
+    UT_ASSERT(p0->nav.mag_ok);
+    UT_NEAR(p0->nav.mag_hdg, hm + var, 1e-4);
+    UT_EQ(p0->navf.faults & NF_HDG, 0u);
+    /* GNSS lost: the last variation stays in use */
+    p0->v.ok[SG_GNSS] = false;
+    p0->v.gnss.mag_var = 0.0f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(p0->nav.mag_ok);
+    UT_NEAR(p0->nav.mag_hdg, hm + var, 1e-4);
+    /* a banked attitude beyond FNP_MAG_ATT_MAX: no magnetic heading */
+    p0->v.ahrs.phi = FNP_MAG_ATT_MAX + 0.01f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.mag_ok);
+    p0->v.ahrs.phi = 0.0f;
+    /* an AHRS heading off by more than FNP_HDG_DIFF: reported after FNP_HDG_PERSIST frames */
+    p0->v.ahrs.psi = hm + var + FNP_HDG_DIFF + 0.05f;
+    for (i = 1u; i <= FNP_HDG_PERSIST; i++) {
+        fcs_proc_nav(&l);
+        UT_EQ((p0->navf.faults & NF_HDG) != 0u, i >= FNP_HDG_PERSIST);
+    }
+}
+
+/* Height above ground from the radar altimeter when valid and in range, none without a source;
+ * airspeed from the voted air data, the ground speed without air data or a prediction; load
+ * factor -az / g.
+ * @verifies HLR-FCS-023 LLR-FCS-NAV-006 LLR-FCS-NAV-202 */
+static void t_fcs_agl_airspeed_nz(void)
+{
+    static fcs_lane_t l;
+    fcs_p0_t *p0 = &l.p0;
+    memset(&l, 0, sizeof(l));
+    p0->v.ok[SG_IMU] = true;
+    p0->v.imu.az = -1.2f * FCS_G;
+    p0->v.ok[SG_RADALT] = true;
+    p0->v.radalt.height = 20.0f;
+    p0->v.ok[SG_AIR] = true;
+    p0->v.air.ias = 31.0f;
+    fcs_proc_nav(&l);
+    UT_NEAR(p0->nav.nz, 1.2f, 1e-5);
+    UT_ASSERT(p0->nav.ra_ok && p0->nav.agl_ok);
+    UT_NEAR(p0->nav.agl, 20.0f, 1e-5);
+    UT_EQ(p0->nav.agl_src, (uint8_t)AGL_RADAR);
+    UT_NEAR(p0->nav.ias, 31.0f, 1e-5);
+    /* radar out of range: no altitude and nothing learned, so no height above ground */
+    memset(&l, 0, sizeof(l));
+    p0->v.ok[SG_RADALT] = true;
+    p0->v.radalt.height = FNP_RADALT_MAX + 1.0f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.ra_ok);
+    UT_ASSERT(!p0->nav.agl_ok);
+    UT_EQ(p0->nav.agl_src, (uint8_t)AGL_NONE);
+    /* no air data and no prediction: the ground speed */
+    UT_NEAR(p0->nav.ias, p0->nav.gs, 1e-6);
+}
+
 void suite_noise(void);
 void suite_noise(void)
 {
@@ -637,6 +756,9 @@ void suite_noise(void)
         { "conditioning: dead band, detent hysteresis, button debounce", t_fcs_pilot_shaping },
         { "conditioning: invalid persistence per sensor group", t_fcs_invalid_persistence },
         { "conditioning: one fault code per detection", t_fcs_detection_codes },
+        { "sensor models: World Magnetic Model WMM2025 against NOAA test values", t_wmm },
+        { "navigation: magnetic heading with the GNSS magnetic variation", t_fcs_mag_heading },
+        { "navigation: height above ground, airspeed and load factor", t_fcs_agl_airspeed_nz },
     };
     (void)ut_run("Sensor noise and input conditioning", cases, UT_COUNT(cases));
 }
