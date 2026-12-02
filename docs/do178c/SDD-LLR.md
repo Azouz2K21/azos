@@ -5656,7 +5656,7 @@ detected shall be true when bit k (LLR-FCS-DRV-001) of the word is set.
 
 - Function: [`detected`](../../apps/fcs/src/fcs_drivetrain.c#L517)
 - Parent HLRs: [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
-- Verified by: [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L399)
+- Verified by: [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L420)
 
 ### LLR-FCS-HLT-501
 
@@ -5664,7 +5664,7 @@ fcs_dt_report_faults shall set, for each engine and each per-engine detection, t
 
 - Function: [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L534)
 - Parent HLRs: [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L657), [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L399)
+- Verified by: [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L657), [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L420)
 
 ### LLR-FCS-DRV-018
 
@@ -5672,7 +5672,7 @@ Each detection shall be reported by its own FCS_FAULT_IF call, so that the line 
 
 - Function: [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L534)
 - Parent HLRs: [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L399)
+- Verified by: [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L420)
 
 ### LLR-FCS-CAS-501
 
@@ -7556,7 +7556,7 @@ On either start the P2 data shall be given the lane's AZOS instance, to which th
 
 - Function: [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L45)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-064](SRS-HLR.md#hlr-fcs-064-health-partition-restart), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L87)
+- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100)
 
 ### LLR-FCS-HLT-702
 
@@ -7564,7 +7564,7 @@ fcs_fault_catalogue shall return a table with one entry per fault of FCS_FAULTS,
 
 - Function: [`fcs_fault_catalogue`](../../apps/fcs/src/fcs_health.c#L99)
 - Parent HLRs: [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record), [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table)
-- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L87)
+- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100)
 
 ### LLR-FCS-HLT-703
 
@@ -7572,7 +7572,7 @@ fcs_fault_severity shall return the catalogue severity of the code, or AZOS_FAUL
 
 - Function: [`fcs_fault_severity`](../../apps/fcs/src/fcs_health.c#L114)
 - Parent HLRs: [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L87)
+- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100)
 
 ### LLR-FCS-HLT-704
 
@@ -7580,7 +7580,7 @@ kernel_release shall clear (azos_fault_clear) every active entry of the AZOS act
 
 - Function: [`kernel_release`](../../apps/fcs/src/fcs_health.c#L134)
 - Parent HLRs: [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L87)
+- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100)
 
 ### LLR-FCS-HLT-705
 
@@ -7588,7 +7588,7 @@ kernel_record shall, with an AZOS instance, release the code (LLR-FCS-HLT-704), 
 
 - Function: [`kernel_record`](../../apps/fcs/src/fcs_health.c#L154)
 - Parent HLRs: [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record), [HLR-AZOS-055](SRS-HLR.md#hlr-azos-055-fault-record)
-- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L87)
+- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100)
 
 ### LLR-FCS-HLT-003
 
@@ -7596,7 +7596,7 @@ The fault table shall find the tracked fault with the given code and detail, cre
 
 - Function: [`tracked`](../../apps/fcs/src/fcs_health.c#L172)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking)
-- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L87)
+- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100)
 
 ### LLR-FCS-HLT-712
 
@@ -7604,7 +7604,7 @@ keep_site shall set the tracked fault's source to azos_fault_source of the runni
 
 - Function: [`keep_site`](../../apps/fcs/src/fcs_health.c#L200)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-214](SRS-HLR.md#hlr-fcs-214-16-bit-fault-codes-and-fault-log-layout), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L87)
+- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100)
 
 ### LLR-FCS-HLT-004
 
@@ -7612,7 +7612,7 @@ The first activation of a tracked fault after power-up (or after the fault log w
 
 - Function: [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L232)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L155)
+- Verified by: [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168)
 
 ### LLR-FCS-HLT-706
 
@@ -7620,7 +7620,7 @@ fcs_fault_report shall set whether the tracked fault (LLR-FCS-HLT-003) is active
 
 - Function: [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L232)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L87), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L155), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L351)
+- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372)
 
 ### LLR-FCS-HLT-707
 
@@ -7628,7 +7628,7 @@ When a tracked fault queued for the fault log becomes inactive for the first tim
 
 - Function: [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L232)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L155), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L284), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L351)
+- Verified by: [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372)
 
 ### LLR-FCS-HLT-711
 
@@ -7636,7 +7636,7 @@ Each time a tracked fault becomes active, fcs_fault_report shall count the occur
 
 - Function: [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L232)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L284)
+- Verified by: [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305)
 
 ### LLR-FCS-HLT-708
 
@@ -7644,7 +7644,7 @@ An active fault that the full fault table cannot track shall be recorded with az
 
 - Function: [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L232)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L212)
+- Verified by: [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225)
 
 ### LLR-FCS-HLT-709
 
@@ -7652,7 +7652,7 @@ fcs_fault_event shall report the fault as active (LLR-FCS-HLT-706) and then make
 
 - Function: [`fcs_fault_event`](../../apps/fcs/src/fcs_health.c#L276)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L212)
+- Verified by: [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225)
 
 ### LLR-FCS-HLT-710
 
@@ -7660,7 +7660,7 @@ fcs_fault_set shall apply fcs_fault_report with its own site (this function), un
 
 - Function: [`fcs_fault_set`](../../apps/fcs/src/fcs_health.c#L294)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L212)
+- Verified by: [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225)
 
 ### LLR-FCS-HLT-005
 
@@ -7732,7 +7732,7 @@ CBIT shall read the engine status port and, with FCS status available, set the s
 
 - Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L524)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring)
-- Verified by: [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L351)
+- Verified by: [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372)
 
 ### LLR-FCS-HLT-101
 
@@ -8132,7 +8132,7 @@ fcs_lane_init shall give AZOS the FCS fault catalogue (fcs_fault_catalogue) as t
 
 - Function: [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200)
 - Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-002](SRS-HLR.md#hlr-fcs-002-triplex-lanes-with-dissimilar-control-laws), [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record), [HLR-AZOS-030](SRS-HLR.md#hlr-azos-030-module-schedules), [HLR-AZOS-035](SRS-HLR.md#hlr-azos-035-memory-regions), [HLR-AZOS-044](SRS-HLR.md#hlr-azos-044-cbit-scheduling-and-results-table), [HLR-AZOS-050](SRS-HLR.md#hlr-azos-050-identification)
-- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L87)
+- Verified by: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100)
 
 ### LLR-FCS-LAN-009
 
@@ -8280,7 +8280,7 @@ fcs_log_clear shall empty the log (keeping the power-cycle count and sequence nu
 
 - Function: [`fcs_log_clear`](../../apps/fcs/src/fcs_maint.c#L354)
 - Parent HLRs: [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal)
-- Verified by: [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L155)
+- Verified by: [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168)
 
 ### LLR-FCS-LOG-006
 
@@ -8384,7 +8384,7 @@ The status command shall reply with the lane, lane state, health, power-up and i
 
 - Function: [`cmd_status`](../../apps/fcs/src/fcs_maint.c#L683)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L284)
+- Verified by: [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305)
 
 ### LLR-FCS-MNT-701
 
@@ -8392,7 +8392,7 @@ The status reply shall give one line per tracked fault, at most MNT_STATUS_FAULT
 
 - Function: [`cmd_status`](../../apps/fcs/src/fcs_maint.c#L683)
 - Parent HLRs: [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal), [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record)
-- Verified by: [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L284)
+- Verified by: [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305)
 
 ### LLR-FCS-MNT-016
 
