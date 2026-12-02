@@ -8,7 +8,7 @@
 #include "azos/azos.h"
 #include "azos_internal.h"
 
-/** CRC-32 of each byte value (reflected polynomial AZOS_CRC32_POLY), used by azos_crc32. */
+/** CRC-32 of each byte value (IEEE 802.3, reflected polynomial 0xEDB88320), used by azos_crc32. */
 const azos_u32 azos_crc32_table[AZOS_CRC32_TABLE_SIZE] = {
     0x00000000u, 0x77073096u, 0xEE0E612Cu, 0x990951BAu, 0x076DC419u, 0x706AF48Fu,
     0xE963A535u, 0x9E6495A3u, 0x0EDB8832u, 0x79DCB8A4u, 0xE0D5E91Eu, 0x97D2D988u,

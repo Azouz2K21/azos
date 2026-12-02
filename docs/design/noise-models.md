@@ -258,7 +258,7 @@ A filter whose output is not finite is reset and reported (`FLT_COND_FILTER`).
 - **Gains:** K_hdot 1.2/s and K_alt 0.8/s.
 - **References:**
   - the GNSS altitude;
-  - below 50 m of radar height, the radar height plus a ground elevation estimate, because GNSS height noise near the ground is 1 to 2 m. The estimate follows (GNSS altitude − radar height) with τ 30 s at and above 10 m/s of ground speed. Below 10 m/s τ grows as 1/speed, so the estimate averages over 300 m of track: the terrain under a hovering aircraft does not change, but the GNSS height error does. With a fixed 30 s, a 30 m hover at `high` wandered between 27 and 40 m following the GNSS error; now it stays within 29.9 to 31.3 m;
+  - below 50 m of radar height, the radar height plus a ground elevation estimate, because GNSS height noise near the ground is 1 to 2 m. The estimate follows (GNSS altitude − radar height) with τ 30 s at and above 10 m/s of ground speed. Below 10 m/s τ grows as 1/speed, so the estimate averages over 300 m of track: the terrain under a hovering aircraft does not change, but the GNSS height error does. With a fixed 30 s, a 30 m hover at `high` wandered between 27 and 40 m following the GNSS error; now it stays within 29.7 to 31.2 m (§6);
   - otherwise the pressure altitude minus a barometric bias estimated against the GNSS with τ 60 s.
 - **Reference shift:** a reset or realignment adds its step to the altitude and position references, so altitude hold and position hold do not jump.
 - **Validity:** a filter started on an unbiased pressure altitude becomes valid only after 1 s, once the pressure vertical speed has settled.
@@ -350,23 +350,30 @@ It also fails if any fault is logged during the flight.
 The approach flight flies the `approach` scenario to the pad, decelerates to a hover with
 HOVER, holds the hover, and then lands with AUTO LAND.
 
+Measured on 2026-12-01 on the code of `develop` at commit 5e6d96e (Windows build, gcc `-O2`),
+each flight run on its own:
+
 | Flight | Level | Time | Height band | Horizontal drift | Nav velocity error (rms) | TAS error (rms) | Faults |
 |---|---|---:|---|---:|---:|---:|---:|
-| Hover at 30 m | nominal | 600 s | 29.9 to 30.3 m | 2.6 m | 0.04 m/s | — | 0 |
-| Hover at 30 m | high | 600 s | 29.9 to 31.3 m | 4.7 m | 0.07 m/s | — | 0 |
-| Cruise, 300 m at 50 m/s | nominal | 600 s | 299.3 to 306.1 m | — | 0.04 m/s | 1.29 m/s* | 0 |
-| Cruise, 300 m at 50 m/s | high | 600 s | 298.8 to 315.3 m† | — | 0.07 m/s | 1.18 m/s* | 0 |
-| Approach, hover and landing | nominal | 563 s | down to touchdown | — | 0.08 m/s | 0.57 m/s | 0 (touchdown 0.43 m/s) |
-| Approach, hover and landing | high | 563 s | down to touchdown | — | 0.10 m/s | 0.52 m/s | 0 (touchdown 0.48 m/s) |
+| Hover at 30 m | nominal | 600 s | 29.8 to 30.2 m | 2.9 m | 0.04 m/s | — | 0 |
+| Hover at 30 m | high | 600 s | 29.7 to 31.2 m | 5.1 m | 0.07 m/s | — | 0 |
+| Cruise, 300 m at 50 m/s | nominal | 600 s | 299.3 to 306.1 m | — | 0.04 m/s | 0.10 m/s | 0 |
+| Cruise, 300 m at 50 m/s | high | 600 s | 298.8 to 315.3 m† | — | 0.07 m/s | 0.18 m/s | 0 |
+| Approach, hover and landing | nominal | 563 s | down to touchdown | — | 0.08 m/s | 0.13 m/s | 0 (touchdown 0.43 m/s) |
+| Approach, hover and landing | high | 563 s | down to touchdown | — | 0.10 m/s | 0.20 m/s | 0 (touchdown 0.48 m/s) |
 
-\* Mostly the pitot reading low in the 15° sideslip of the cruise autopilot (§7).
 † The altitude above 50 m is GNSS-referenced, and the GNSS common-mode vertical error at `high`
 is 5 m (1σ, τ 300 s).
 
+When the noise models were first merged the cruise TAS error was 1.2 to 1.3 m/s rms, mostly the
+pitot reading low in a 15° sideslip that the cruise autopilot then built up; the sideslip was
+fixed later (HLR-FCS-135, §7).
+
 **False-alarm rate:** there were 0 false alarms in 2.9 lane-hours, over all six flights and
 three lanes at both levels. At the 95 % confidence level that bounds the rate below about
-1 per lane-hour (3 / 2.9 h). During the same flights the host logged 145 partition-budget
-faults, which are not counted (§7).
+1 per lane-hour (3 / 2.9 h). The host logged no partition-budget fault in these flights; when
+the noise models were first merged it logged 145, all from the wall-clock budget measurement
+that the host port has since replaced (§7).
 
 ### Fault detection times
 
@@ -396,8 +403,8 @@ the climb has to open a 60 m difference first.
 
 ### Existing scenarios with noise on
 
-The closed-loop suite has 33 scenario cases from before plus the 6 cases above. It passes
-at every level:
+When the noise models were merged, the closed-loop suite had 33 scenario cases from before plus
+the 6 long flights above, and it passed at every level:
 
 | `AZOS_NOISE` | Result | Run time |
 |---|---|---:|
@@ -406,19 +413,18 @@ at every level:
 | `high` | 33 of 33 | 49 s |
 
 The noise cases set their own levels, so they run only with `AZOS_NOISE` unset or `nominal`.
+Every scenario case added since runs at the default level, `nominal`, in every CI run (84 cases
+on 2026-12-01; [SVCP.md](../do178c/SVCP.md) section 4).
 
-The engine-failure take-off (`eng2_fail_takeoff`) was also flown with 20 noise seeds at
-`nominal` and 20 at `high`, with no hard landing.
-
-The unit tests pass (55 of 55 cases), and so does `python tools/trace.py --check`. All 107
-HLRs have an LLR, and 96 of them have a test.
+The engine-failure take-off (`scenarios/eng2_fail_takeoff.scn`) was also flown with 20 noise
+seeds at `nominal` and 20 at `high`, with no hard landing.
 
 ## 7. Limitations and open points
 
 - **Assumed parameters:** most environmental parameters are assumptions for the class of equipment, marked *assumed* in `sim/noise_params.h`. Vibration levels, downwash, multipath and the AHRS errors should be replaced with measured data when it is available.
-- **Partition budget faults on the host:** `FLT_OS_BUDGET` (40) used to measure wall-clock execution time, which the Windows scheduler stretched whenever other programs ran, as during parallel builds. The host port now measures the processor time of the simulator's thread ([os-timing.md](os-timing.md)). The long-flight test still counts these faults separately and does not treat them as sensor false alarms, because cache and memory contention from other programs can still lengthen a release. In an unloaded run with the wall clock the largest execution time was 155 µs (vote) against a 300 µs budget.
+- **Partition budget faults on the host:** `FLT_OS_BUDGET` (40) used to measure wall-clock execution time, which the Windows scheduler stretched whenever other programs ran, as during parallel builds. The host port now measures the processor time of the simulator's thread ([os-timing.md](os-timing.md)), and the long flights of §6 logged none. The long-flight test still counts these faults separately and does not treat them as sensor false alarms, because cache and memory contention from other programs can still lengthen a release. In an unloaded run with the wall clock the largest execution time was 155 µs (vote) against a 300 µs budget.
 - **Allan deviation at 10 s:** the tolerance is 30 %, because the estimator uncertainty is large for a 250 s record. A longer record would tighten it, at the cost of test time.
 - **Engine limiter:** TOT topping at hot and high relies on the lead compensation. Its gain of 12 amplifies thermocouple noise, so the limiter stays the most noise-sensitive loop.
 - **Simulator hold:** the simulator holds the aircraft for up to 8 s while the lanes start. Position is frozen and velocity stays at trim, which the navigation filter sees as inconsistent. The vertical alignment gate (FNP_V_ALIGN) and the reference shift handle it. A real aircraft starts on the ground.
-- **Sideslip in autopilot cruise (existing behaviour, outside this package):** in the `cruise` scenario with ALT, HDG and SPD engaged, the aircraft builds up 15° of sideslip over about 200 s. It drifts south at 13 m/s with the heading held at 090. This happens with noise off and on the branch base 573c173 too, so the lateral channel does not hold lateral velocity or sideslip in that mode. The pitot reads about 3.5 % low as a result (TAS error of about 1.2 m/s rms in the long cruise), and the cross-plumbed static model keeps the lane-to-lane altitude spread within the vote threshold. The owners of guidance and the control laws should look at it.
+- **Sideslip in autopilot cruise (resolved):** when the noise models were merged, the aircraft in the `cruise` scenario with ALT, HDG and SPD engaged built up 15° of sideslip over about 200 s and drifted south at 13 m/s with the heading held at 090; the pitot read about 3.5 % low as a result. It happened with noise off too. The forward-flight lateral channel has since been fixed (HLR-FCS-135): the scenario test `s_ap_cruise_sideslip` (`tests/scenarios/test_missions.c`) flies ten minutes of autopilot cruise and requires the sideslip to stay below 3° and the heading within 1° of the selection, and the cruise TAS error of §6 is now 0.1 to 0.2 m/s rms.
 - **Magnetometer vote threshold:** it is sized for `high` calibration errors. A single-lane magnetometer bias smaller than about 4 µT (about 10° of heading) is caught by the heading cross-check, not by the vote.

@@ -84,13 +84,6 @@
  */
 #define FCS_D2R (FCS_PI / 180.0f)
 
-/**
- * Radians to degrees, deg/rad.
- *
- * 180 degrees per pi radians. Valid range 0 .. 100 deg/rad. Source: definition. Status: imported.
- */
-#define FCS_R2D (180.0f / FCS_PI)
-
 /* ---- Maintenance interlock ------------------------------------------------------------------- */
 
 /**
@@ -202,7 +195,7 @@
 /**
  * NVM address of the AZOS fault log window, bytes.
  *
- * After the FCS fault log (bytes 0 to 6207) and before the NVM BIT test word (HAL_NVM_SIZE - 8);
+ * After the FCS fault log (bytes 0 to 5663) and before the NVM BIT test word (HAL_NVM_SIZE - 8);
  * the processor port gives AZOS this window only. Valid range 0 .. 8191 bytes. Source: design: NVM
  * map in fcs_lane.h and fcs_maint_params.h. Status: imported.
  */

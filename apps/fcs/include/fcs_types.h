@@ -42,10 +42,10 @@ typedef enum {
 /** Control law. */
 typedef enum { LAW_NORMAL = 0, LAW_DEGRADED, LAW_DIRECT, LAW_COUNT } fcs_law_t;
 
-/** Pitch and roll axis modes. */
+/** Pitch and roll axis modes. The autorotation flare is not a mode of its own: it keeps the
+ *  pitch mode and bounds the pitch command (LLR-FCS-GUI-019). */
 typedef enum {
-    AX_GROUND = 0, AX_TRC, AX_ACAH, AX_SPEED, AX_ATTITUDE, AX_RATE, AX_DIRECT, AX_MAINT,
-    AX_FLARE, AX_COUNT
+    AX_GROUND = 0, AX_TRC, AX_ACAH, AX_SPEED, AX_ATTITUDE, AX_RATE, AX_DIRECT, AX_MAINT, AX_COUNT
 } fcs_axis_mode_t;
 
 /** Yaw axis modes. */

@@ -28,7 +28,7 @@
 /**
  * Fault-log header marker.
  *
- * "AZFL". Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * "AZFL". Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
 #define LOG_MAGIC 0x4C465A41u
 
@@ -59,7 +59,7 @@
 /**
  * NVM address of the fault-log header.
  *
- * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
 #define LOG_HDR_ADDR 0u
 
@@ -67,14 +67,14 @@
  * Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence
  * number (4) and CRC-32 of these (4) bytes, little-endian, bytes.
  *
- * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
 #define LOG_HDR_BYTES 20u
 
 /**
  * NVM address of the first fault record.
  *
- * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
 #define LOG_REC_ADDR 64u
 
@@ -88,11 +88,11 @@
 #define LOG_REC_BYTES 28u
 
 /**
- * Fault records held.
+ * Fault records held, count.
  *
- * oldest overwritten. Sized: the records (LOG_REC_ADDR + LOG_CAP * LOG_REC_BYTES = 5664 bytes) end
- * before the AZOS fault-log window (FCS_NVM_AZOS_LOG_ADDR, 6400). Source: analysis. Status:
- * assumed.
+ * The oldest record is overwritten. Sized: the records (LOG_REC_ADDR + LOG_CAP * LOG_REC_BYTES =
+ * 5664 bytes) end before the AZOS fault-log window (FCS_NVM_AZOS_LOG_ADDR, 6400). Source: icd:
+ * avionics-buses.md NVM fault log, layout version 3 (records 0..199).
  */
 #define LOG_CAP 200u
 
@@ -104,16 +104,18 @@
 #define LOG_LIST 20u
 
 /**
- * Time stamp unit of a record: 10 ms per count.
+ * Time stamp unit of a record: 10 ms per count, us.
  *
- * Layout. Source: definition. Status: assumed.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3 (time since power-up in 10
+ * ms).
  */
 #define LOG_US_PER_CS 10000u
 
 /**
- * Time stamp counts per second.
+ * Time stamp counts per second, count.
  *
- * Layout. Source: definition. Status: assumed.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3 (time since power-up in 10
+ * ms).
  */
 #define LOG_CS_PER_S 100u
 
@@ -216,7 +218,8 @@
 /**
  * Hexadecimal digits of an azos_u16 (put_x): the function-name CRC of a fault record, count.
  *
- * Valid range 1 .. MNT_HEX_DIGITS count. Source: definition. Status: assumed.
+ * Valid range 1 .. MNT_HEX_DIGITS count. Source: definition: 16 bits at 4 bits per hexadecimal
+ * digit.
  */
 #define MNT_HEX16_DIGITS 4u
 

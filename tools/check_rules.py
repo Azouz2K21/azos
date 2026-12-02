@@ -14,8 +14,9 @@ Three project rules are checked in the C sources:
          *_files.h and data-only lookup tables (*_tables.c/h, *_params.c). A hand-written
          *_params.h is not exempt. Checked in airborne code and in the simulator.
   FAULT  Every failure path reports a fault. A statement that returns or assigns an error status
-         (AZOS_E_* except AZOS_E_EMPTY, HAL_E_*) must follow a fault-report call (azos_hm_report, fcs_fault_set, the
-         fault-log service) in the same block. An unbraced "if (...) return AZOS_E_x;" never
+         (AZOS_E_* except AZOS_E_EMPTY, HAL_E_*) must follow a fault-report call (azos_hm_report,
+         azos_hm_raise / AZOS_HM_RAISE, which log the 8-field record with the call site, fcs_fault_set,
+         the FCS_FAULT* and HAL fault macros, the fault-log service) in the same block. An unbraced "if (...) return AZOS_E_x;" never
          passes: give it a block and report first.
 
 --check also compares the pilot's eye point the image generator is sent (sim/ig_params.h IG_EYE_*)
@@ -74,7 +75,7 @@ NUMBER = re.compile(
 ERROR_STATUS = r"(?:AZOS_E_(?!EMPTY\b)[A-Z_]+|HAL_E_[A-Z_]+)"
 ERROR_STMT = re.compile(r"\breturn\b[^;]*\b" + ERROR_STATUS + r"\b[^;]*;|[^=!<>]=\s*" + ERROR_STATUS + r"\b")
 REPORT_CALL = re.compile(
-    r"\b(azos_hm_report|azos_fault_[a-z_]+|AZOS_FAULT[A-Z_]*|FCS_FAULT[A-Z_]*|fcs_fault_set|"
+    r"\b(azos_hm_report|azos_hm_raise|AZOS_HM_RAISE|azos_fault_[a-z_]+|AZOS_FAULT[A-Z_]*|FCS_FAULT[A-Z_]*|fcs_fault_set|"
     r"hal_fault_[a-z_]+|HAL_FAULT[A-Z_]*)\s*\(")
 WAIVER = re.compile(r"rules:\s*allow\s+([A-Z, ]+?)\s*--\s*\S")
 

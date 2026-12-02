@@ -179,7 +179,7 @@ typedef struct {
 typedef struct {
     uint16_t hot_id;
     bool valid;
-    uint8_t response_type;    /**< CIGI_HOT_TYPE_HAT or CIGI_HOT_TYPE_HOT. */
+    uint8_t response_type;    /**< 0 HAT or CIGI_HOT_TYPE_HOT. */
     uint8_t host_frame_lsn;
     double height;            /**< m (HOT: terrain above mean sea level). */
 } cigi_hot_resp_t;

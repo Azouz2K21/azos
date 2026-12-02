@@ -51,15 +51,16 @@
 /**
  * Default fuel load (full tanks), kg.
  *
- * Source: sum of the tank capacities below. Source: assumed. Status: assumed.
+ * Full tanks: 560 kg, the usable fuel of the TCDS (DT_MAIN_CAP_KG). Source: definition: sum of the
+ * tank capacities.
  */
 #define DT_FUEL_DEFAULT_KG (DT_MAIN_CAP_KG + 2.0 * DT_SUPPLY_CAP_KG)
 
 /**
  * Zero-fuel mass (crew, payload and empty aircraft), kg.
  *
- * Source: DT_MASS_REF_KG less full fuel, so that a start with full tanks keeps the reference mass
- * of the flight model. Source: assumed. Status: assumed.
+ * A start with full tanks keeps the reference mass of the flight model (HELI_MASS, assumed).
+ * Source: analysis: DT_MASS_REF_KG less DT_FUEL_DEFAULT_KG, by construction.
  */
 #define DT_ZFM_KG (DT_MASS_REF_KG - DT_FUEL_DEFAULT_KG)
 
@@ -68,8 +69,10 @@
 /**
  * Main tank capacity, kg.
  *
- * Class figure: about 560 kg usable in all tanks (H135 class). Source: design: Class figure: about
- * 560 kg usable in all tanks. Status: imported.
+ * The usable fuel less the two supply tanks (2 x DT_SUPPLY_CAP_KG). Source: analysis: 700.5 l
+ * usable fuel (UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009),
+ * section 15 EC135 T2+, III.7.1, tank from s/n 0250) at 0.80 kg/l (Jet A-1, ASTM D1655: 0.775 to
+ * 0.840 kg/l at 15 deg C) is 560 kg.
  */
 #define DT_MAIN_CAP_KG 500.0
 
@@ -118,14 +121,6 @@
  * Model choice. Source: design. Status: imported.
  */
 #define DT_LEAK_MAX_KGH 2000.0
-
-/**
- * Fuel density used to report volumes, kg/l.
- *
- * Jet A-1 at 15 deg C. Source: ASTM D1655 range 0.775..0.840 kg/l, mid value. Source: assumed.
- * Status: assumed.
- */
-#define DT_FUEL_DENSITY 0.80
 
 /* ---- Fuel feed to the engines ---------------------------------------------------------------- */
 
@@ -294,7 +289,8 @@
 /**
  * N1 above which the engine is turning fast enough for the leak to be pressure driven, %.
  *
- * Source: assumed. Status: assumed.
+ * H135-class drive train and fuel system value; not in the public data sheets. Source: assumed.
+ * Status: assumed.
  */
 #define DT_OIL_LEAK_N1 10.0
 
@@ -376,7 +372,8 @@
 /**
  * Extra oil temperature rise when the oil has run out (no flow, friction heat), deg C.
  *
- * Source: assumed. Status: assumed.
+ * H135-class drive train and fuel system value; not in the public data sheets. Source: assumed.
+ * Status: assumed.
  */
 #define DT_OIL_T_DRY 60.0
 
@@ -520,7 +517,8 @@
 /**
  * Tail gearbox oil temperature rise above outside air at 100 % rotor speed, deg C.
  *
- * Source: assumed. Status: assumed.
+ * H135-class drive train and fuel system value; not in the public data sheets. Source: assumed.
+ * Status: assumed.
  */
 #define DT_TGB_T_RISE_IDLE 20.0
 

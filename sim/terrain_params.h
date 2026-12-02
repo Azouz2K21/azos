@@ -173,7 +173,7 @@
 /**
  * File name extension of grid files searched in the terrain folder.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the terrain grid. Source: assumed. Status: assumed.
  */
 #define TERRAIN_EXT ".azt"
 
@@ -194,14 +194,14 @@
 /**
  * Finest grid spacing accepted, m.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the terrain grid. Source: assumed. Status: assumed.
  */
 #define TERRAIN_MIN_SPACING_M 1.0
 
 /**
  * Coarsest grid spacing accepted, m.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the terrain grid. Source: assumed. Status: assumed.
  */
 #define TERRAIN_MAX_SPACING_M 10000.0
 
@@ -342,14 +342,14 @@
 /**
  * Tangential stiffness of a stuck skid (static friction spring), N/m.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the terrain grid. Source: assumed. Status: assumed.
  */
 #define TERRAIN_SKID_KT 60000.0
 
 /**
  * Points round the main rotor disc edge checked against the ground for a rotor strike.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the terrain grid. Source: assumed. Status: assumed.
  */
 #define TERRAIN_ROTOR_CHECK_POINTS 8
 
