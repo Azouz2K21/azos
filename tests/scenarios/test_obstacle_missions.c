@@ -14,6 +14,7 @@
 #include "fcs_internal.h"
 #include "mission.h"
 #include "obst_icd.h"
+#include "phys_params.h"
 #include "ut.h"
 #include "world.h"
 
@@ -127,7 +128,7 @@ static double foot_dist(const hal_obst_t *o, double n, double e)
     if (o->kind == (uint8_t)HAL_OBST_CYLINDER) {
         d = hypot(dn, de) - o->half_len;
     } else {
-        double h = o->hdg_deg * M_PI / 180.0;
+        double h = o->hdg_deg * PHYS_D2R;
         double along = fabs(dn * cos(h) + de * sin(h)) - o->half_len;
         double across = fabs(-dn * sin(h) + de * cos(h)) - o->half_wid;
         d = hypot(along > 0.0 ? along : 0.0, across > 0.0 ? across : 0.0);
