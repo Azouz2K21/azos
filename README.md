@@ -17,7 +17,7 @@ charts.*
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
 verify, and a traceability tool that ties them together (on 2026-12-02: 302 high-level and
-1267 low-level requirements, 497 test cases, 357 of them tagged with the requirements they
+1267 low-level requirements, 498 test cases, 357 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -1156,7 +1156,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 354 unit test cases and 143 closed-loop scenarios (scenarios in parallel)
+make test       # 355 unit test cases and 143 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
