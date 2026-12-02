@@ -4562,7 +4562,7 @@ Generated from 99 headers: every `typedef struct`, 214 structures with 2647 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 161 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2905 constants.
+Generated from 161 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2904 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -7534,7 +7534,6 @@ Generated from 161 files: every `#define` at file level (include guards and macr
 | `RPL_MARGIN_MIN` | `5.0` |  | % | Smallest power margin (power available less power required, % of the available) for a flight condition to count as flyable |
 | `RPL_M_PER_KM` | `1000.0` |  | m/km | Metres per kilometre |
 | `RPL_W_PER_KW` | `1000.0` |  | W/kW | Watts per kilowatt |
-| `RPL_JSON_LEG_MAX` | `512u` |  | bytes | Room for one leg in the plan's JSON object |
 | `RPL_SPD_STEP` | `5.0` |  | m/s | Step in which a slower cruise speed is tried when the power does not allow the planned one |
 | `RPL_SPD_MIN` | `30.0` |  | m/s | Lowest cruise speed tried when the power does not allow the planned one |
 
