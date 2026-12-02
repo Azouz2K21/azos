@@ -212,8 +212,11 @@ camera to the cockpit. The danger margin is a translucent red shell `margin` wid
 
 ## 8 Image generator
 
-The Unreal image generator does not draw the obstacles yet: what it needs is in
-[cigi-ig.md](../icd/cigi-ig.md), section "Obstacles (planned)".
+The Unreal image generator draws the obstacles too: one CIGI entity each with its shape and
+sizes, kept in step with the set (add, move, resize, delete, load; an IG that connects late gets
+them all), on the IG's own terrain, red while the flight computers' proximity alert names one or
+when one was hit, and the mission destination as a small marker on the ground. The chase and
+orbit cameras stay out of them. Details in [cigi-ig.md](../icd/cigi-ig.md), section "Obstacles".
 
 ## 9 Low-level requirements
 

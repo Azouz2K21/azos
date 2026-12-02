@@ -452,7 +452,10 @@ to the end and require both checks. Scenario files set up their own obstacles wi
 
 Nothing new is needed to run it. The saved sets are in the repository's `obstacles/` folder
 (`run.bat` and `run.sh` start the simulator there); `azos_sitl --obstacles <dir>` uses another.
-The Unreal IG does not draw obstacles yet ([cigi-ig.md](docs/icd/cigi-ig.md#obstacles-planned)).
+The Unreal IG draws them too, in concrete on its own terrain, red while the proximity alert
+names one, with the mission destination as a small yellow marker ([cigi-ig.md](docs/icd/cigi-ig.md#obstacles)).
+
+![demo_course.obs in the IG, chase view](docs/images/ig-obstacles-chase.png)
 
 #### How the helicopter avoids obstacles
 
