@@ -21,6 +21,11 @@ verify, and a traceability tool that ties them together (on 2026-12-02: 336 high
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
+A system safety assessment of the flight control system as built (functional hazard assessment,
+fault trees for loss of and erroneous flight control, FMEA, common cause analysis, and every
+failure condition against the test that shows it, with the gaps) is in
+[docs/safety/README.md](docs/safety/README.md); like everything here it is a demonstration, not
+reviewed by an authority.
 How it works, with a glossary of every term and variable, is explained in
 [docs/design/README.md](docs/design/README.md).
 
@@ -1304,7 +1309,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `faults/` | Fault catalogue database: every fault code with severity, meaning, detection, crew alert and maintenance message |
 | `advice/` | Alert advice database: for every crew alert, why it is on, what to do and the source of the procedure (the table the simulator serves is generated from it) |
 | `tests/` | Unit tests, closed-loop scenario tests and the tests of the tools (`tests/tools/`) |
-| `docs/` | Interface control document, design notes (`docs/design/`) and DO-178C life-cycle data |
+| `docs/` | Interface control document, design notes (`docs/design/`), DO-178C life-cycle data and the system safety assessment (`docs/safety/`) |
 | `tools/` | Traceability tool, coding-rule checker, scenario runner, glossary, parameter, fault catalogue and alert advice generators and importers, airport and terrain builders, mock ground-station server and IG |
 
 ## Licence

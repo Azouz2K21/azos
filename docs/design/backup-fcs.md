@@ -24,7 +24,7 @@ a dissimilar backup, but no part of it has been reviewed by an authority.
 ## 1 Why, and what "dissimilar" means here
 
 The three lanes vote, so one wrong lane is outvoted. They cannot outvote an error they share.
-The lanes' control laws are three different implementations, but that is 935 of the 27 200 lines
+The lanes' control laws are three different implementations, but that is 978 of the 30 925 lines
 each lane runs; the kernel, the HAL drivers, the voting, the modes, the mission functions and the
 health monitoring are the same code three times.
 
@@ -40,7 +40,7 @@ The backup control unit (BCU) shares none of it:
 | Data from other computers | CCDL, votes | none; from the MCE only "is a lane driving you" and the ram position |
 | Path to the actuators | CAN-A to its own MCE channel | the backup link to all twelve MCE channels |
 | Power | DC BUS 1, DC BUS 2, essential bus | essential bus (with lane C) |
-| Size | 27 200 lines | 985 lines in four files |
+| Size | 30 925 lines (without the generated headers) | 985 lines in four files |
 
 The check that the unit shares no source is in the build: `apps/backup` includes only its own
 headers and `azos/azos_types.h` (which brings the port's basic type names with it), and a unit
@@ -340,7 +340,7 @@ that state. No such unit is defined for this aircraft; it stands for the require
 
 - **A wrong command common to the three lanes is detected by the pilot only.** See section 8
   for the reaction time that was enough and the one that was not. The options note
-  (`docs/safety/options-dissimilar-lanes.md`) recommends a
+  ([options-dissimilar-lanes.md](../safety/options-dissimilar-lanes.md)) recommends a
   command/monitor pair in each lane to take the pilot out of this path.
 - **Essential bus.** The unit shares the essential bus with lane C. A short on that bus removes
   lane C and the backup together; lanes A and B fly on and raise BACKUP FCS FAIL.

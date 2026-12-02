@@ -29,7 +29,8 @@ orderly shutdown, restart and automatic re-engagement in flight, and electrical 
 and the backup control unit, a second software item with no source in common with the lanes
 (HLR-BCU-001 to 012, HLR-FCS-279, 280, HLR-HAL-082; [backup-fcs.md](../design/backup-fcs.md)).
 Open with it: a wrong command common to the three lanes is removed only by the pilot's guarded
-switch, and the engine control has no backup (`docs/safety/README.md`).
+switch, and the engine control has no backup; the system safety assessment is in
+[../safety/README.md](../safety/README.md).
 
 ## 3 Software characteristics (measured 2026-12-01 on `develop`; release 1.1.0 in brackets)
 
