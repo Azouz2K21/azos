@@ -139,6 +139,8 @@ typedef enum {
     CAS_ACT_FWD_FAIL, CAS_ACT_LEFT_FAIL, CAS_ACT_RIGHT_FAIL, CAS_ACT_TAIL_FAIL, /* by HAL_ACT_* */
     CAS_ACT_FWD_DEG, CAS_ACT_LEFT_DEG, CAS_ACT_RIGHT_DEG, CAS_ACT_TAIL_DEG,     /* by HAL_ACT_* */
     CAS_FMS_DISAGREE,  /**< The lanes' flight-management states disagree (FLT_FMS_DISAGREE). */
+    CAS_OBSTACLE,      /**< Closer to an obstacle than PLN_PROX_D (FLT_FMS_PROXIMITY). */
+    CAS_FMS_NO_PATH,   /**< No path round the obstacles for the loaded route. */
     CAS_COUNT
 } fcs_cas_t;
 
@@ -270,6 +272,10 @@ typedef struct {
     azos_u32 fms_route_crc;      /**< Its CRC. */
     azos_u8 fms_leg;             /**< Sender's active waypoint. */
     azos_u8 fms_phase;           /**< Sender's mission phase (fcs_fms_phase_t). */
+    azos_u32 fms_obst_id;        /**< Sender's latest obstacle list upload number, 0 for none. */
+    azos_u32 fms_obst_crc;       /**< Its CRC. */
+    azos_u8 fms_obst_stat;       /**< Its check by the sender (obst_icd_result_t, 0: valid). */
+    azos_u32 fms_path_crc;       /**< CRC of the sender's path flown, 0 for none. */
 } ccdl_cmd_msg_t;
 
 /* ---- Voted data inside partition P0 ------------------------------------------------------- */

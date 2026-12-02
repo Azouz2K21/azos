@@ -12,9 +12,10 @@
 /**
  * Size of the mission JSON object written by sim_mission_json, bytes.
  *
- * Implementation setting of the route commands. Source: assumed. Status: assumed.
+ * Holds the route of HAL_ROUTE_MAX waypoints (about 80 bytes each) and the planned path of
+ * PLN_PATH_MAX points (about 120 bytes each) with margin. Source: assumed. Status: assumed.
  */
-#define SIM_MISSION_JSON_MAX 4096u
+#define SIM_MISSION_JSON_MAX 16384u
 
 /**
  * Bit flipped in a lane's route CRC by `route corrupt`.

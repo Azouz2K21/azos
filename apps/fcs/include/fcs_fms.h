@@ -10,13 +10,21 @@
  * speed, velocity, heading and vertical speed), above the dissimilar control laws, from the
  * voted navigation solution, so that every lane computes the same commands.
  *
- * Requirements: HLR-FCS-120 to HLR-FCS-134 in docs/do178c/SRS-HLR.md.
+ * With the obstacle list uploaded with the route (fcs_fms_path.c), the FMS flies a path planned
+ * round, over or through the obstacles (fcs_plan.c) instead of the route itself, watches the
+ * distance to the obstacles and stops in a hover when there is no path or an obstacle is too
+ * close (docs/design/obstacle-avoidance.md).
+ *
+ * Requirements: HLR-FCS-120 to HLR-FCS-134 and HLR-FCS-140 to HLR-FCS-149 in
+ * docs/do178c/SRS-HLR.md.
  */
 #ifndef FCS_FMS_H
 #define FCS_FMS_H
 
 #include "azos/azos_types.h"
 #include "fcs_fms_params.h"
+#include "fcs_obst.h"
+#include "fcs_plan.h"
 #include "hal.h"
 
 /** Detection points of the FMS. Each is reported as its own fault (FLT_FMS_* in fcs_types.h)
@@ -40,6 +48,17 @@ typedef enum {
     FMS_FLT_ELEV,           /**< Ground elevation from the radar altimeter differs from the
                                  flight-plan aerodrome elevation. detail: 1 departure, 2 destination. */
     FMS_FLT_DISAGREE,       /**< Lanes disagree on the active route, leg or phase. detail: lane bits. */
+    FMS_FLT_OBST_CRC,       /**< Obstacle list refused: CRC mismatch. */
+    FMS_FLT_OBST_VALUE,     /**< Obstacle list refused: count, shape, position, size, heading or
+                                 height. detail: obstacle. */
+    FMS_FLT_OBST_MISMATCH,  /**< Lanes disagree on the obstacle list. detail: disagreeing lane bits. */
+    FMS_FLT_OBST_MISSING,   /**< No agreed obstacle list for the loaded route in PLN_OBST_WAIT_MS. */
+    FMS_FLT_PLAN_GOAL,      /**< No path: a waypoint or the landing column is inside an obstacle's
+                                 margin. detail: waypoint. */
+    FMS_FLT_NO_PATH,        /**< No path round or over the obstacles (or path too long, or the work
+                                 limit). detail: waypoint. */
+    FMS_FLT_PROXIMITY,      /**< Closer to an obstacle than PLN_PROX_D. detail: obstacle. */
+    FMS_FLT_GA_BLOCKED,     /**< Go-around climb-out blocked by an obstacle: hover. detail: obstacle. */
     FMS_FLT_COUNT
 } fcs_fms_flt_t;
 
@@ -93,6 +112,24 @@ typedef enum {
     ROUTE_STAT_COUNT
 } fcs_route_stat_t;
 
+/** State of the path flown (fcs_fms_tlm_t::path_state). */
+typedef enum {
+    PATH_OFF = 0,  /**< No route loaded. */
+    PATH_PLANNING, /**< Waiting for the obstacle list of the loaded route, or planning. */
+    PATH_READY,    /**< Path ready (the route itself when there is no obstacle). */
+    PATH_FAILED,   /**< No path: obstacle list missing or refused, or no way round or over. */
+    PATH_HOLD,     /**< Hovering with the FMS engaged: no path, or stopped close to an obstacle. */
+    PATH_STATE_COUNT
+} fcs_path_state_t;
+
+/** Why the FMS holds a hover on its own (fcs_fms_t::ph_hold). */
+enum {
+    FMS_PH_NONE = 0, /**< No hold. */
+    FMS_PH_PLAN,     /**< Planning from the present position at the start of the mission. */
+    FMS_PH_NOPATH,   /**< No path for the loaded route. */
+    FMS_PH_PROX      /**< Closer to an obstacle than PLN_PROX_D. */
+};
+
 /** Flag bits of fcs_fms_tlm_t::flags. */
 enum {
     FMS_F_ENGAGED = 1u << 0,  /**< FMS mode engaged. */
@@ -125,6 +162,16 @@ typedef struct {
     azos_f32 crs;        /**< Desired track, rad. */
     azos_f32 path_dev;   /**< Altitude minus the altitude target, m. */
     azos_f32 tod;        /**< Distance to the top of descent, m (0: none ahead). */
+    azos_u8 path_state;  /**< fcs_path_state_t. */
+    azos_u8 path_n;      /**< Points of the path flown. */
+    azos_u8 path_leg;    /**< Active point of the path (leg is the route waypoint it leads to). */
+    azos_u8 page;        /**< Page of the path in pg: points from page x PLN_TLM_PAGE on. */
+    azos_u32 path_crc;   /**< CRC of the path flown (the route CRC when it is the route itself). */
+    azos_u8 plan_err;    /**< fcs_plan_err_t of the last plan. */
+    azos_u8 obst_n;      /**< Obstacles in the map. */
+    azos_u8 prox;        /**< Obstacle closer than PLN_PROX_D, plus 1 (0: none). */
+    azos_u8 pad2;        /**< Alignment. */
+    fcs_plan_pt_t pg[PLN_TLM_PAGE]; /**< Points of the page (beyond path_n: zero). */
 } fcs_fms_tlm_t;
 
 /** Flight-management commands to the guidance. */
@@ -155,6 +202,14 @@ typedef struct {
     azos_u8 eq_leg[FMS_PEERS];     /**< Their active waypoints. */
     azos_u8 eq_phase[FMS_PEERS];   /**< Their mission phases (fcs_fms_phase_t). */
     azos_u8 eq_lane[FMS_PEERS];    /**< Their lane numbers. */
+    azos_u32 eq_ob_id[FMS_PEERS];  /**< Their latest obstacle list upload numbers (0: none). */
+    azos_u32 eq_ob_crc[FMS_PEERS]; /**< Their CRCs. */
+    azos_u8 eq_ob_stat[FMS_PEERS]; /**< Their checks (obst_icd_result_t, 0: valid). */
+    azos_u32 eq_path_crc[FMS_PEERS]; /**< Their path CRCs (0: no path). */
+    const hal_obstacles_t *obst;   /**< Obstacle list read through the HAL. */
+    azos_bool obst_rd;   /**< The obstacle list read succeeded. */
+    azos_bool obst_sup;  /**< The HAL reads obstacle lists (else the route is flown as uploaded). */
+    azos_f32 wind_n, wind_e; /**< Estimated wind (toward), m/s. */
     azos_bool engaged;   /**< FMS mode engaged. */
     azos_bool on_ground; /**< Weight on wheels. */
     azos_bool gnd_run;   /**< Flight phase GROUND_RUN (rotor at flight speed on the ground). */
@@ -195,12 +250,12 @@ typedef struct {
     /* Loaded route */
     azos_bool loaded;            /**< A route is loaded. */
     hal_route_t route;           /**< The loaded route. */
-    azos_f32 alt_msl[HAL_ROUTE_MAX];/**< Waypoint altitudes above mean sea level, m. */
-    azos_f32 len[HAL_ROUTE_MAX]; /**< Length of the leg from waypoint k - 1 to k (k >= 1), m. */
-    azos_f32 rem[HAL_ROUTE_MAX]; /**< Route distance from waypoint k to the last one, m. */
+    azos_f32 alt_msl[PLN_PATH_MAX];/**< Path point altitudes above mean sea level, m. */
+    azos_f32 len[PLN_PATH_MAX];  /**< Length of the leg from path point k - 1 to k (k >= 1), m. */
+    azos_f32 rem[PLN_PATH_MAX];  /**< Path distance from point k to the last one, m. */
     /* Mission */
     azos_u8 phase;               /**< fcs_fms_phase_t. */
-    azos_u8 to;                  /**< Active waypoint. */
+    azos_u8 to;                  /**< Active point of the path flown. */
     azos_u8 ga;                  /**< Go-arounds flown. */
     azos_bool started;           /**< Mission under way. */
     azos_bool was_engaged;       /**< FMS mode engaged in the last step. */
@@ -245,6 +300,36 @@ typedef struct {
     azos_u16 dis_timer;          /**< Consecutive steps with another lane disagreeing. */
     azos_u16 eq_count;           /**< Equalisations made (state taken from the other lanes). */
     azos_u8 dis_lanes;           /**< Lanes disagreeing in the last step, bit per lane. */
+    /* Obstacle list (fcs_fms_path.c) */
+    hal_obstacles_t ob_cand;     /**< This lane's latest valid obstacle list. */
+    azos_u32 ob_id;              /**< Upload number of the latest list read (0: none). */
+    azos_u32 ob_crc;             /**< Its CRC. */
+    azos_u8 ob_stat;             /**< Its check (obst_icd_result_t, 0: valid). */
+    azos_u8 ob_bad;              /**< Obstacle at fault in it. */
+    azos_u16 ob_wait;            /**< Steps since the route was loaded without its agreed obstacle list. */
+    azos_u16 ob_pend;            /**< Steps waiting for the other lanes to agree on the list. */
+    azos_bool map_ok;            /**< The map holds the agreed list of the loaded route. */
+    azos_u32 map_id;             /**< Upload number of the list in the map. */
+    azos_u32 map_crc;            /**< Its CRC. */
+    azos_f32 map_elev;           /**< Origin elevation of the route of the map, m MSL. */
+    fcs_obst_map_t map;          /**< Obstacles inflated by the margin. */
+    /* Path */
+    fcs_plan_t plan;             /**< Planner job. */
+    azos_u8 pstate;              /**< fcs_path_state_t. */
+    azos_u8 np;                  /**< Points of the path flown (0: none). */
+    azos_u8 ph_hold;             /**< FMS_PH_*: hover held by the FMS. */
+    azos_bool replan;            /**< Plan again from the present position at the next engagement. */
+    azos_bool plan_oei;          /**< One engine out when the running or last plan started. */
+    fcs_pt_t path_start;         /**< Where the plan of the path started, m. */
+    azos_bool steep;             /**< The active leg is the vertical descent of a steep approach. */
+    fcs_plan_pt_t pt[PLN_PATH_MAX]; /**< Path flown: route waypoints and avoidance points. */
+    azos_u32 path_crc;           /**< Its CRC (the route CRC when it is the route itself). */
+    azos_f32 hold_n, hold_e;     /**< Hover point of the hold, m. */
+    azos_f32 hold_alt;           /**< Its altitude, m MSL. */
+    azos_u8 prox;                /**< Obstacle closer than PLN_PROX_D, plus 1 (0: none). */
+    azos_f32 prox_lvl;           /**< Proximity shaker level (0 to 1). */
+    azos_u16 page_timer;         /**< Steps the telemetry page has been shown. */
+    azos_u8 page;                /**< Telemetry page shown. */
 } fcs_fms_t;
 
 /** Turn plan of a fly-by waypoint (fcs_fms_turn_plan). */
@@ -258,6 +343,7 @@ typedef struct {
 azos_u32 fcs_fms_route_crc(const hal_route_t *r);
 fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, azos_u8 *bad);
 void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r);
+void fcs_fms_path_geometry(fcs_fms_t *f);
 void fcs_fms_leg_pos(azos_f32 an, azos_f32 ae, azos_f32 un, azos_f32 ue, azos_f32 pn, azos_f32 pe, azos_f32 *along,
                      azos_f32 *cross);
 void fcs_fms_ref_line(azos_f32 an, azos_f32 ae, azos_f32 un, azos_f32 ue, azos_f32 pn, azos_f32 pe, azos_f32 l1,
@@ -272,5 +358,14 @@ azos_f32 fcs_fms_app_speed(azos_f32 d);
 azos_f32 fcs_fms_stop_speed(azos_f32 d);
 azos_bool fcs_fms_field_elev(const fcs_fms_t *f, azos_f32 *elev);
 void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out);
+
+/* Path over the obstacles (fcs_fms_path.c), called by the FMS step. */
+void fcs_fms_path_route(fcs_fms_t *f);
+void fcs_fms_path_step(fcs_fms_t *f, const fcs_fms_in_t *in);
+void fcs_fms_path_engage(fcs_fms_t *f, const fcs_fms_in_t *in, azos_bool first);
+azos_bool fcs_fms_path_hold(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out);
+void fcs_fms_prox(fcs_fms_t *f, const fcs_fms_in_t *in, azos_bool engaged);
+azos_bool fcs_fms_ga_clear(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 un, azos_f32 ue);
+void fcs_fms_path_tlm(fcs_fms_t *f);
 
 #endif /* FCS_FMS_H */

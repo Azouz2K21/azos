@@ -533,11 +533,22 @@ static void t_ccdl_layout(void)
     c.fms_route_crc = 0xCAFEF00Du;
     c.fms_leg = 3u;
     c.fms_phase = FMS_CRUISE;
+    c.fms_obst_id = 0x0A0B0C0Du;
+    c.fms_obst_crc = 0x55667788u;
+    c.fms_obst_stat = 4u;
+    c.fms_path_crc = 0x99AABBCCu;
     n = fcs_ccdl_cmd_encode(&c, w);
     UT_EQ(n, FCS_CCDL_CMD_BYTES);
+    UT_EQ(w[0], FCS_CCDL_VERSION);
     UT_EQ(w[1], FCS_CCDL_TYPE_COMMANDS);
-    UT_EQ(w[n - 6u], 3);         /* FMS leg and phase just before the CRC */
-    UT_EQ(w[n - 5u], FMS_CRUISE);
+    UT_EQ(w[n - 19u], 3);        /* FMS leg and phase, then the obstacle list and the path */
+    UT_EQ(w[n - 18u], FMS_CRUISE);
+    UT_EQ(w[n - 17u], 0x0D);     /* obstacle list number, least significant byte first */
+    UT_EQ(w[n - 14u], 0x0A);
+    UT_EQ(w[n - 13u], 0x88);     /* its CRC */
+    UT_EQ(w[n - 9u], 4);         /* its check */
+    UT_EQ(w[n - 8u], 0xCC);      /* path CRC, just before the message CRC */
+    UT_EQ(w[n - 5u], 0x99);
     memset(&cb, 0, sizeof(cb));
     UT_EQ(fcs_ccdl_cmd_decode(w, n, 2u, &cb), FCS_CCDL_OK);
     UT_EQ(cb.seq, c.seq);
@@ -554,6 +565,10 @@ static void t_ccdl_layout(void)
     UT_EQ(cb.fms_route_crc, c.fms_route_crc);
     UT_EQ(cb.fms_leg, 3);
     UT_EQ(cb.fms_phase, FMS_CRUISE);
+    UT_EQ(cb.fms_obst_id, c.fms_obst_id);
+    UT_EQ(cb.fms_obst_crc, c.fms_obst_crc);
+    UT_EQ(cb.fms_obst_stat, 4);
+    UT_EQ(cb.fms_path_crc, c.fms_path_crc);
     UT_EQ(fcs_ccdl_cmd_decode(w, n, 0u, &cb), FCS_CCDL_E_LANE);
     {
         /* the serialiser never writes or reads past its buffer */

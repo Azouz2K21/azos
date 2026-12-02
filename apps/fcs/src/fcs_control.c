@@ -23,9 +23,11 @@
  *      (fcs_act_pack_ccdl).
  * @llr LLR-FCS-CTL-602 The command message shall carry this lane's flight-management state for
  *      equalisation: the upload number and CRC of the loaded route (0 for none), the active
- *      waypoint and the mission phase; it shall be serialised with fcs_ccdl_cmd_encode and sent
- *      on CCDL channel 1.
- * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041, HLR-FCS-173, HLR-FCS-195, HLR-FCS-210, HLR-FCS-212
+ *      path point and the mission phase, the upload number, CRC and check of this lane's latest
+ *      obstacle list and the CRC of the path flown (0 for none); it shall be serialised with
+ *      fcs_ccdl_cmd_encode and sent on CCDL channel 1.
+ * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041, HLR-FCS-173, HLR-FCS-195, HLR-FCS-210, HLR-FCS-212,
+ *        HLR-FCS-141
  */
 void fcs_proc_claw(void *arg)
 {
@@ -99,5 +101,9 @@ void fcs_proc_claw(void *arg)
     m->fms_route_crc = p0->fms.loaded ? p0->fms.route.crc : 0u;
     m->fms_leg = p0->fms.to;
     m->fms_phase = p0->fms.phase;
+    m->fms_obst_id = p0->fms.ob_id;
+    m->fms_obst_crc = p0->fms.ob_crc;
+    m->fms_obst_stat = p0->fms.ob_stat;
+    m->fms_path_crc = (p0->fms.np > 0u) ? p0->fms.path_crc : 0u;
     (void)l->hal->ops->ccdl_send(l->hal->ctx, CCDL_CH_COMMANDS, wire, fcs_ccdl_cmd_encode(m, wire));
 }

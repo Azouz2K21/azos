@@ -234,9 +234,10 @@ fcs_ccdl_result_t fcs_ccdl_sens_decode(const azos_u8 *b, azos_u16 len, azos_u8 f
  *      (2 bytes), the servo commands, the control-law integrators, the guidance states (GEQ_*),
  *      the cue sources, flags and soft-stop limit (one byte each), the cue values, the MCE
  *      channel records (FCS_ACT_CCDL_BYTES), the active route upload number and CRC (4 bytes
- *      each), the active waypoint and the mission phase (one byte each), then the CRC-32. It shall
- *      return the length written, FCS_CCDL_CMD_BYTES.
- * @trace HLR-FCS-210, HLR-FCS-212
+ *      each), the active path point and the mission phase (one byte each), the latest obstacle
+ *      list upload number and CRC (4 bytes each) and its check (one byte), the path CRC (4
+ *      bytes), then the CRC-32. It shall return the length written, FCS_CCDL_CMD_BYTES.
+ * @trace HLR-FCS-210, HLR-FCS-212, HLR-FCS-141
  */
 azos_u16 fcs_ccdl_cmd_encode(const ccdl_cmd_msg_t *m, azos_u8 out[FCS_CCDL_CMD_BYTES])
 {
@@ -263,6 +264,10 @@ azos_u16 fcs_ccdl_cmd_encode(const ccdl_cmd_msg_t *m, azos_u8 out[FCS_CCDL_CMD_B
     fcs_wr_u32(&w, m->fms_route_crc);
     fcs_wr_u8(&w, m->fms_leg);
     fcs_wr_u8(&w, m->fms_phase);
+    fcs_wr_u32(&w, m->fms_obst_id);
+    fcs_wr_u32(&w, m->fms_obst_crc);
+    fcs_wr_u8(&w, m->fms_obst_stat);
+    fcs_wr_u32(&w, m->fms_path_crc);
     fcs_wr_crc(&w);
     return w.n;
 }
@@ -307,6 +312,10 @@ fcs_ccdl_result_t fcs_ccdl_cmd_decode(const azos_u8 *b, azos_u16 len, azos_u8 fr
         m->fms_route_crc = fcs_rd_u32(&r);
         m->fms_leg = fcs_rd_u8(&r);
         m->fms_phase = fcs_rd_u8(&r);
+        m->fms_obst_id = fcs_rd_u32(&r);
+        m->fms_obst_crc = fcs_rd_u32(&r);
+        m->fms_obst_stat = fcs_rd_u8(&r);
+        m->fms_path_crc = fcs_rd_u32(&r);
     }
     return res;
 }

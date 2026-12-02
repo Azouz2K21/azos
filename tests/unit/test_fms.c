@@ -680,6 +680,8 @@ static void peers_state(uint8_t leg_b, uint8_t ph_b, uint8_t leg_c, uint8_t ph_c
     g_in.eq_id[1] = g_r.id;
     g_in.eq_crc[0] = g_r.crc;
     g_in.eq_crc[1] = g_r.crc;
+    g_in.eq_path_crc[0] = g_r.crc; /* the route flown as uploaded: its path CRC is the route's */
+    g_in.eq_path_crc[1] = g_r.crc;
     g_in.eq_leg[0] = leg_b;
     g_in.eq_phase[0] = ph_b;
     g_in.eq_leg[1] = leg_c;

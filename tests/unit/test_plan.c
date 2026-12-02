@@ -164,7 +164,8 @@ static void dump(const fcs_plan_t *p)
 
 /* ---- Geometry -------------------------------------------------------------------------------- */
 
-/* @verifies LLR-FCS-OBS-001 LLR-FCS-OBS-002 LLR-FCS-OBS-003 LLR-FCS-OBS-005 LLR-FCS-OBS-006 HLR-FCS-141 */
+/* @verifies LLR-FCS-OBS-001 LLR-FCS-OBS-002 LLR-FCS-OBS-003 LLR-FCS-OBS-005 LLR-FCS-OBS-006 LLR-FCS-OBS-011
+             HLR-FCS-141 HLR-FCS-148 */
 static void t_obst_inflate(void)
 {
     fcs_obst_poly_t b;
@@ -203,6 +204,16 @@ static void t_obst_inflate(void)
                                           30.0f + (15.0f + PLN_MARGIN) * PLN_OCT_SEC * 1.01f * sinf(a)), &ops));
     }
     UT_NEAR(c.r, (15.0f + PLN_MARGIN) * PLN_OCT_SEC, 1e-3);
+    /* depth inside the octagon: the distance to the nearest edge, negative outside */
+    fcs_obst_inflate(FCS_OBST_BOX, pt(100.0f, 200.0f), 20.0f, 5.0f, 0.0f, 60.0f, &b);
+    ops = 0u;
+    UT_NEAR(fcs_obst_depth(&b, pt(100.0f, 200.0f), &ops), 5.0f + PLN_MARGIN, 1e-3);
+    UT_EQ(ops, 1u + PLN_POLY_MAX);
+    UT_NEAR(fcs_obst_depth(&b, pt(100.0f, 200.0f + 5.0f + 10.0f), &ops), PLN_MARGIN - 10.0f, 1e-3);
+    UT_NEAR(fcs_obst_depth(&b, pt(100.0f, 200.0f + 5.0f + PLN_MARGIN + 3.0f), &ops), -3.0f, 1e-3);
+    ops = 0u;
+    UT_ASSERT(fcs_obst_depth(&b, pt(100.0f, 2000.0f), &ops) < -1000.0f); /* beyond the bounding circle */
+    UT_EQ(ops, 1u);
     UT_NEAR(fcs_pt_dist(pt(0.0f, 0.0f), pt(3.0f, 4.0f)), 5.0, 1e-6);
     /* a negative size counts as 0 */
     fcs_obst_inflate(FCS_OBST_BOX, pt(0.0f, 0.0f), -5.0f, -5.0f, 0.0f, 10.0f, &b);

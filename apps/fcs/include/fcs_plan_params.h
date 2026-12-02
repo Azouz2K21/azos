@@ -265,6 +265,108 @@
  */
 #define PLN_INF 1.0e30f
 
+/* ---- Flight management ----------------------------------------------------------------------- */
+
+/**
+ * Step to which the start position and altitude of a plan are rounded, m.
+ *
+ * Every lane plans with the same start, wind and route, and must find the same path (the lanes
+ * compare the path CRC): rounding takes away the last-bit differences of the navigation solutions;
+ * 1 m is small against the 25 m margin. Valid range 0.01 .. 10.0 m. Source: design:
+ * obstacle-avoidance.md section 8.
+ */
+#define PLN_START_Q 1.0f
+
+/**
+ * Step to which the wind components given to the planner are rounded, m/s.
+ *
+ * As PLN_START_Q: the into-wind final must be the same in every lane. Valid range 0.1 .. 5.0 m/s.
+ * Source: design: obstacle-avoidance.md section 8.
+ */
+#define PLN_WIND_Q 1.0f
+
+/**
+ * Longest wait, after a route is loaded, for the obstacle list of that route, ms.
+ *
+ * The mission data loader sends the list after the route under the same upload number: up to 1.94 s
+ * for 32 obstacles on CAN-B (avionics-buses.md section 3), then FMS_AGREE_MS for the lanes to
+ * agree; 3 s covers both. Then the plan fails (FMS NO PATH). Valid range 100 .. 60000 ms. Source:
+ * icd: avionics-buses.md section 3, obstacle segments.
+ */
+#define PLN_OBST_WAIT_MS 3000u
+
+/**
+ * Largest distance between the present position and the start of the path when the mission starts,
+ * m.
+ *
+ * The first leg is flown from the present position: farther than this from the start the plan made
+ * for, the first leg could cut a margin, and the FMS plans again from where the aircraft is
+ * (hovering while it plans). 10 m is the 25 m margin less the 15 m kept for GNSS and tracking.
+ * Valid range 1.0 .. 100.0 m. Source: design: obstacle-avoidance.md section 8.
+ */
+#define PLN_JOIN_D 10.0f
+
+/**
+ * Horizontal distance from an obstacle below which the OBSTACLE caution comes on, m.
+ *
+ * The margin PLN_MARGIN less its 10 m path-tracking allowance: closer than this the tracking error
+ * has used up its share; still 5.1 m rotor radius + 5 m GNSS error + 5 m free. Valid range 5.1 ..
+ * 25.0 m. Source: design: obstacle-avoidance.md section 8.
+ */
+#define PLN_PROX_D 15.0f
+
+/**
+ * Height above an obstacle's top below which it counts for the OBSTACLE caution, m.
+ *
+ * The vertical clearance PLN_V_CLR less 5 m of altitude-hold error over the obstacle. Valid range
+ * 0.0 .. 15.0 m. Source: design: obstacle-avoidance.md section 8.
+ */
+#define PLN_PROX_V 10.0f
+
+/**
+ * Shaker level at the proximity distance PLN_PROX_D, rising to 1 at the obstacle.
+ *
+ * Clearly felt from the first moment, like the other shaker cues at their onset. Valid range 0.1 ..
+ * 1.0. Source: design: obstacle-avoidance.md section 8. Status: assumed.
+ */
+#define PLN_PROX_CUE 0.5f
+
+/**
+ * Largest descent rate of the vertical descent of a steep approach, m/s.
+ *
+ * Vertical descent at no airspeed: vortex-ring risk grows from about a third of the hover induced
+ * velocity (about 11 m/s for 2.9 t on a 10.2 m rotor); 1.5 m/s (300 ft/min) stays well below that
+ * and below the VRS cue onset CUE_VRS_SINK_ONSET (4 m/s). Valid range 0.5 .. 4.0 m/s. Source:
+ * analysis: obstacle-avoidance.md section 8. Status: assumed.
+ */
+#define PLN_STEEP_VS 1.5f
+
+/**
+ * Length of the go-around climb-out checked against the obstacles, m.
+ *
+ * The climb of FMS_MA_HGT (150 m) at the FMS climb rate (4 m/s) and FMS_MA_SPD (30 m/s) takes 1125
+ * m along the final track. Valid range 100.0 .. 5000.0 m. Source: analysis: FMS_MA_HGT,
+ * FMS_CLIMB_MAX, FMS_MA_SPD.
+ */
+#define PLN_GA_LEN 1200.0f
+
+/**
+ * Path points in one telemetry frame, count.
+ *
+ * 8 points of 20 bytes: 160 of the 332 bytes left in the telemetry frame (HAL_BUS_MAX). Valid range
+ * 1 .. 48 count. Source: icd: fcs_fms_tlm_t (fcs_fms.h).
+ */
+#define PLN_TLM_PAGE 8u
+
+/**
+ * Time each page of the path stays in the telemetry, ms.
+ *
+ * Twice the period of the slowest reader, the simulator's 4 Hz status (ST_STATUS_HZ), so that every
+ * page is read whatever the phase; 6 pages of 48 points take 3 s. Valid range 25 .. 5000 ms.
+ * Source: icd: ground-station-protocol.md, mission status.
+ */
+#define PLN_TLM_HOLD_MS 500u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((PLN_OBST_MAX) >= 1u) && ((PLN_OBST_MAX) <= 32u), prm_PLN_OBST_MAX);
@@ -275,11 +377,17 @@ AZOS_STATIC_ASSERT(((PLN_FINAL_DIRS) >= 1u) && ((PLN_FINAL_DIRS) <= 36u), prm_PL
 AZOS_STATIC_ASSERT(((PLN_OPS_STEP) >= 100u) && ((PLN_OPS_STEP) <= 1000000u), prm_PLN_OPS_STEP);
 AZOS_STATIC_ASSERT((PLN_OPS_MAX) >= 1000u, prm_PLN_OPS_MAX);
 AZOS_STATIC_ASSERT(((PLN_UNIT_OPS) >= 1u) && ((PLN_UNIT_OPS) <= 1000000u), prm_PLN_UNIT_OPS);
+AZOS_STATIC_ASSERT(((PLN_OBST_WAIT_MS) >= 100u) && ((PLN_OBST_WAIT_MS) <= 60000u), prm_PLN_OBST_WAIT_MS);
+AZOS_STATIC_ASSERT(((PLN_TLM_PAGE) >= 1u) && ((PLN_TLM_PAGE) <= 48u), prm_PLN_TLM_PAGE);
+AZOS_STATIC_ASSERT(((PLN_TLM_HOLD_MS) >= 25u) && ((PLN_TLM_HOLD_MS) <= 5000u), prm_PLN_TLM_HOLD_MS);
 
 /* ---- Consistency checks ---------------------------------------------------------------------- */
 
 #if PLN_NODES > 65535u
 #error "planner node indices are 16-bit"
+#endif
+#if PLN_TLM_PAGE > PLN_PATH_MAX
+#error "a telemetry page holds at most the whole path"
 #endif
 #if PLN_OBST_MAX > 32u
 #error "obstacle sets are 32-bit words"
