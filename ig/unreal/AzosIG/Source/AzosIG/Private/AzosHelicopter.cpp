@@ -21,6 +21,12 @@
 #include "ProceduralMeshComponent.h"
 #include "TextureResource.h"
 
+// windows.h (pulled in by Cesium's nonstd/expected.hpp when exceptions are off, as in the packaged
+// game) maps UpdateResource to UpdateResourceW
+#ifdef UpdateResource
+#undef UpdateResource
+#endif
+
 namespace
 {
 	using namespace AzosIG;
