@@ -125,7 +125,7 @@ static void lookup(const char *file, double lat, double lon, geo_spot_t *out)
         ig_geo_to_local(&o, slat, slon, &out->n, &out->e);
         /* the runway's true heading in the simulator's frame */
         out->hdg = fmod(fmod(hdg - ig_geo_grid_convergence(&o, out->n, out->e), PHYS_DEG_REV) + PHYS_DEG_REV, PHYS_DEG_REV);
-        snprintf(out->name, sizeof(out->name), "%s %s", ident, tag);
+        snprintf(out->name, sizeof(out->name), "%.15s %.15s", ident, tag); /* (as read: 15 characters each) */
         out->found = true;
         break;
     }
