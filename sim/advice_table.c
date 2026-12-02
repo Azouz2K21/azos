@@ -995,7 +995,7 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       "AZOS design: LLR-FCS-GUI-007 (attitude command without valid velocity), LLR-FCS-MOD-010",
       k_cause_23, 1u, k_fault_23, 3u, NULL, 0u, NULL, 0u },
     { "RADALT FAIL", /* 24, advisory */
-      "Radar height is invalid: height above ground comes from the flight plan, or is unknown.",
+      "No radar height: the radars failed, or give none below 600 m. Height above ground: plan, last ground or none.",
       { "Judge the height by the altimeter and the view outside.", "Land by eye; AUTO LAND still works, at its slow descent." }, 2u,
       "AZOS design: LLR-FCS-GUI-013 and -014 (descent without a valid height above ground)",
       k_cause_24, 1u, k_fault_24, 2u, NULL, 0u, NULL, 0u },

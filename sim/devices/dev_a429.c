@@ -50,6 +50,9 @@ static void line_put(world_t *w, uint8_t lane, uint8_t ch, uint32_t word, uint8_
         word = a429_word((uint8_t)(a429_label(word) ^ BP_A429_LABEL_FAULT), a429_sdi(word), word, a429_ssm(word));
     } else if (f->kind == BF_SSM) {
         word = a429_word(a429_label(word), a429_sdi(word), word, ssm_fail(fmt));
+    } else if ((f->kind == BF_NCD) && (fmt != BP_A429_FMT_DIS) && (fmt != BP_A429_FMT_BCD)) {
+        /* a sensor without a measurement: BNR words with SSM no computed data */
+        word = a429_word(a429_label(word), a429_sdi(word), word, BP_A429_SSM_NCD);
     } else if (f->kind == BF_SDI && has_sdi) {
         uint8_t sdi = (uint8_t)(((a429_sdi(word) % HAL_LANES) + 1u) & BP_A429_SDI_MASK);
         word = a429_word(a429_label(word), sdi, word & ~((uint32_t)BP_A429_SDI_MASK << BP_A429_SDI_SHIFT), a429_ssm(word));
@@ -90,6 +93,18 @@ static uint8_t gnss_ssm(const world_t *w, uint8_t lane)
     return ssm;
 }
 
+/** SSM of the radio height: normal while tracking, failure warning while the injected fault makes
+    it invalid, otherwise no computed data (out of track: above its range or at a steep attitude). */
+static uint8_t ra_ssm(const world_t *w, uint8_t lane)
+{
+    const sim_lane_t *L = &w->lane[lane];
+    uint8_t ssm = BP_A429_SSM_NO;
+    if (!L->io.radalt_ok) {
+        ssm = (L->sf[SF_RADALT].mode == FM_INVALID) ? BP_A429_SSM_FW : BP_A429_SSM_NCD;
+    }
+    return ssm;
+}
+
 /** Word of a catalogue label from the lane's device values. */
 static uint32_t label_word(world_t *w, uint8_t lane, uint8_t idx)
 {
@@ -115,7 +130,7 @@ static uint32_t label_word(world_t *w, uint8_t lane, uint8_t idx)
     case BA_TAT: v = (double)io->air.tat; ssm = air; break;
     case BA_PHEAT: v = (double)io->air.pitot_heat_a; ssm = air; break;
     case BA_THEAT: v = (double)io->air.tat_heat_a; ssm = air; break;
-    case BA_RALT: v = (double)io->radalt.height * DP_M_TO_FT; ssm = io->radalt_ok ? BP_A429_SSM_NO : BP_A429_SSM_NCD; break;
+    case BA_RALT: v = (double)io->radalt.height * DP_M_TO_FT; ssm = ra_ssm(w, lane); break;
     case BA_GALT: v = (double)io->gnss.alt * DP_M_TO_FT; ssm = gnss_ssm(w, lane); break;
     case BA_GVNS: v = (double)io->gnss.vel_n * DP_MPS_TO_KT; ssm = gnss_ssm(w, lane); break;
     case BA_GVEW: v = (double)io->gnss.vel_e * DP_MPS_TO_KT; ssm = gnss_ssm(w, lane); break;

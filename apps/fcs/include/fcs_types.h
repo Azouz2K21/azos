@@ -406,6 +406,8 @@ typedef struct {
     azos_bool agl_ok;        /**< Height valid. */
     azos_bool ra_ok;         /**< Radar height valid and within the radar's range. */
     azos_bool gnd_ok;        /**< Ground elevation learned since power-up. */
+    azos_bool ra_oor;        /**< High enough for a radar altimeter to be out of range
+                                  (LLR-FCS-NAV-136): its no computed data is not a failure. */
 } fcs_nav_t;
 
 /** Outer-loop commands to the control law. */

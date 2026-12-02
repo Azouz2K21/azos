@@ -15,6 +15,10 @@
 #include "mon_link.h"
 #include "ut.h"
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846 /* not in strict C99 <math.h> (glibc) */
+#endif
+
 #define MON_FILE_ID 99u /* the file of the records this test writes itself */
 
 static mon_t M;

@@ -343,6 +343,7 @@ export const FUNC_NAMES = {
   'apps/fcs/src/fcs_p0_io.c': {
     0x1BA3: 'equalize_guidance',
     0x1ED1: 'decide_engage',
+    0x6597: 'ra_out_of_range',
     0x6B68: 'check_wrap',
     0x6C66: 'ccdl_receive',
     0x736C: 'fcs_proc_vote',

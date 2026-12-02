@@ -153,7 +153,9 @@ typedef enum {
     HAL_OK = 0,      /**< Data valid / request done. */
     HAL_E_INVALID,   /**< Device reports invalid data or is not present. */
     HAL_E_PARAM,     /**< Bad argument. */
-    HAL_E_HW         /**< Hardware failure. */
+    HAL_E_HW,        /**< Hardware failure. */
+    HAL_E_NCD        /**< The device works but has no measurement: no computed data (a radar
+                          altimeter out of track, above its range). */
 } hal_status_t;
 
 /** IMU status word bits (hal_imu_t.status): each the next bit up from the one before. */

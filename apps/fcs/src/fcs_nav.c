@@ -782,6 +782,10 @@ static void mag_heading(fcs_p0_t *p0)
  *      management gives a valid one (source PLAN), else minus the learned ground elevation
  *      when one was learned (source HELD); otherwise it shall be 0 and invalid (source NONE),
  *      never the altitude alone.
+ * @llr LLR-FCS-NAV-136 The radar altimeter may be out of range (ra_oor) only when the height
+ *      above ground is at least FNP_RA_OOR_MIN: the voted radar height while the radar group is
+ *      valid, otherwise the height above ground of LLR-FCS-NAV-202 while it is valid; never
+ *      when neither is valid.
  * @llr LLR-FCS-NAV-006 Airspeed shall be the voted calibrated airspeed when air data are valid
  *      and not declared unreliable, otherwise the predicted airspeed (LLR-FCS-NAV-111) when
  *      available, otherwise the ground speed; the load factor shall be -az / g.
@@ -789,7 +793,7 @@ static void mag_heading(fcs_p0_t *p0)
  *      run the filters and monitors, store the filter estimates in the delay history, and report
  *      NF_BTN_STUCK while a button is stuck.
  * @trace HLR-FCS-020, HLR-FCS-021, HLR-FCS-022, HLR-FCS-023, HLR-FCS-102, HLR-FCS-114,
- *        HLR-FCS-134, HLR-FCS-135
+ *        HLR-FCS-134, HLR-FCS-135, HLR-FCS-136
  */
 void fcs_proc_nav(void *arg)
 {
@@ -852,6 +856,11 @@ void fcs_proc_nav(void *arg)
         n->agl = 0.0f;
         n->agl_ok = false;
         n->agl_src = (azos_u8)AGL_NONE;
+    }
+    if (v->ok[SG_RADALT]) {
+        n->ra_oor = v->radalt.height >= FNP_RA_OOR_MIN;
+    } else {
+        n->ra_oor = n->agl_ok && (n->agl >= FNP_RA_OOR_MIN);
     }
 
     tat_vote(p0);

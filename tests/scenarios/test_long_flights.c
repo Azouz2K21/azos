@@ -28,6 +28,7 @@
 #include "commands.h"
 #include "drivetrain.h"
 #include "fcs_geo.h"
+#include "fcs_health_params.h"
 #include "fcs_internal.h"
 #include "mission.h"
 #include "route_plan.h"
@@ -55,6 +56,7 @@ typedef struct {
     double max_gs;       /**< Highest ground speed, m/s. */
     bool landed, crashed, air;
     bool mismatch;       /**< Phase or active leg differed between the lanes. */
+    bool radalt_fail;    /**< RADALT FAIL shown by any lane during the flight (HLR-FCS-136). */
     uint32_t faults;     /**< FMS fault bits seen in lane 0 during the flight. */
     uint8_t order[24];   /**< Phases in the order they were entered. */
     int n_order;
@@ -80,6 +82,21 @@ static bool fault_seen(int lane, fcs_fault_t code)
     uint8_t i;
     for (i = 0u; i < p2->n_faults; i++) {
         if (p2->faults[i].code == (uint16_t)code) return true;
+    }
+    return false;
+}
+
+/** A radar altimeter sensor fault logged by the lane at any time (HLR-FCS-136). */
+static bool radar_fault_seen(int lane)
+{
+    const fcs_p2_t *p2 = &W.lane[lane].fcs.p2;
+    uint8_t i;
+    for (i = 0u; i < p2->n_faults; i++) {
+        const fcs_fault_entry_t *f = &p2->faults[i];
+        if ((f->code == (uint16_t)FLT_SENSOR_INVALID || f->code == (uint16_t)FLT_SENSOR) &&
+            (f->detail / HLT_GROUP_DETAIL) == (unsigned)SG_RADALT) {
+            return true;
+        }
     }
     return false;
 }
@@ -154,6 +171,7 @@ static void fly(lf_t *m, double tmax)
             fcs_geo_delta(W.lane[0].fcs.p0.nav.pos, W.lane[i].fcs.p0.nav.pos, &dn, &de);
             if (hypot((double)dn, (double)de) > m->lane_diff) m->lane_diff = hypot((double)dn, (double)de);
             if (fms(i)->phase != f->phase || fms(i)->to != f->to) m->mismatch = true;
+            if (has_cas(i, CAS_RADALT_FAIL)) m->radalt_fail = true;
         }
         if (m->air && f->min_alt > 0.0f && alt - (double)f->min_alt < m->min_margin) m->min_margin = alt - (double)f->min_alt;
         t_crz = (f->phase == (uint8_t)FMS_CRUISE) ? t_crz + 0.1 : 0.0;
@@ -207,11 +225,14 @@ static void report(const char *name, const lf_t *m, double km)
     /* every lane knows where it is to the receivers' error, the same at any distance */
     for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(m->pos_err[i] < 10.0);
     UT_ASSERT(m->lane_diff < 0.5);
-    /* nothing was raised: no route, terrain or fuel alert, the lanes agree */
+    /* nothing was raised: no route, terrain or fuel alert, the lanes agree; the radar altimeters
+       out of range in the cruise are not failed */
     UT_EQ(m->faults, 0);
+    UT_ASSERT(!m->radalt_fail);
     for (i = 0; i < (int)HAL_LANES; i++) {
         UT_ASSERT(!fault_seen(i, FLT_FMS_BELOW_MSA) && !fault_seen(i, FLT_FMS_FUEL_DEST));
         UT_ASSERT(!has_cas(i, CAS_BELOW_MSA) && !has_cas(i, CAS_DEST_FUEL) && !has_cas(i, CAS_FMS_DISAGREE));
+        UT_ASSERT(!radar_fault_seen(i));
         UT_ASSERT(W.lane[i].relay);
     }
     /* the fuel predicted at the destination early in the cruise is what was there at the landing,
@@ -241,7 +262,7 @@ static float g_lg[LG_NX * LG_NY];
  * and the fuel are enough, every lane accepts the route, and the flight is flown from the
  * automatic take-off to the landing with nothing raised.
  * @verifies HLR-FCS-250 HLR-FCS-251 HLR-FCS-252 HLR-FCS-255 HLR-FCS-256 HLR-FCS-257 HLR-FCS-258
- *           HLR-FCS-259 HLR-FCS-120 HLR-FCS-131
+ *           HLR-FCS-259 HLR-FCS-120 HLR-FCS-131 HLR-FCS-136
  */
 static void s_flight_250(void)
 {
