@@ -488,13 +488,13 @@ static void relay(mon_t *m)
 {
     azos_bool open = (((azos_u32)m->io->din & MON_DIN_OPEN) != 0u);
     azos_u32 detail = 0u;
-    if (m->rtest != 0u) {
-        if ((m->rtest == 1u) && (m->frame >= MON_RTEST_FRAMES)) {
+    if (m->rtest != (azos_u8)MON_RT_NONE) {
+        if ((m->rtest == (azos_u8)MON_RT_OPENING) && (m->frame >= MON_RTEST_FRAMES)) {
             detail = open ? 0u : MON_DETAIL_TEST_OPEN;
-            m->rtest = 2u;
-        } else if ((m->rtest == 2u) && (m->frame >= (MON_RTEST_FRAMES * MON_PAIR))) {
+            m->rtest = (azos_u8)MON_RT_CLOSING;
+        } else if ((m->rtest == (azos_u8)MON_RT_CLOSING) && (m->frame >= (MON_RTEST_FRAMES * MON_PAIR))) {
             detail = open ? MON_DETAIL_TEST_CLOSE : 0u;
-            m->rtest = 0u;
+            m->rtest = (azos_u8)MON_RT_NONE;
         } else {
             /* a coil is being driven */
         }
@@ -517,7 +517,7 @@ static void relay(mon_t *m)
  * @llr LLR-MON-ARM-001 The monitor shall count the frames its weight-on-wheels discrete has said
  *      airborne (saturating; 0 on the ground). A change of the DIRECT LAW discrete shall start a
  *      mask of MON_MASK_LAW_FRAMES frames.
- * @llr LLR-MON-ARM-002 The monitor is able to check (ok) in RUN, with no known-answer, clock or relay
+ * @llr LLR-MON-ARM-002 The monitor shall be able to check (ok) in RUN, with no known-answer, clock or relay
  *      failure and the gyros and inceptors usable.
  * @llr LLR-MON-ARM-003 An axis shall be watched when the monitor is ok, has not tripped, has been
  *      airborne for MON_AIR_FRAMES, no mask runs, and the read-backs it is made of are driven by the
@@ -526,7 +526,7 @@ static void relay(mon_t *m)
  *      for MON_RESET_FRAMES frames, a tripped monitor or one with a relay failure shall clear the
  *      trip, pulse the closing coil for MON_CLOSE_FRAMES frames and report MON_FLT_RESET for one
  *      frame; in the air the reset discrete shall do nothing.
- * @trace HLR-MON-007, HLR-MON-009, HLR-MON-010
+ * @trace HLR-MON-007, HLR-MON-009, HLR-MON-010, HLR-MON-014
  */
 static void arm(mon_t *m, azos_bool watch[MON_AXES])
 {
@@ -684,10 +684,10 @@ static void outputs(mon_t *m)
         dout |= MON_DOUT_TRIP;
         flags |= MON_STS_F_TRIP;
     }
-    if (m->rtest == 1u) {
+    if (m->rtest == (azos_u8)MON_RT_OPENING) {
         dout |= MON_DOUT_TRIP;
     }
-    if ((m->close_send > 0u) || (m->rtest == 2u)) {
+    if ((m->close_send > 0u) || (m->rtest == (azos_u8)MON_RT_CLOSING)) {
         dout |= MON_DOUT_CLOSE;
     }
     if (m->ok) {
@@ -738,7 +738,7 @@ void mon_init(mon_t *m, mon_io_t *io)
                 m->tripped = AZOS_TRUE;
                 MON_FAULT(m, MON_FLT_TRIP, AZOS_TRUE, MON_DETAIL_RESTORED);
             } else if (((azos_u32)io->din & MON_DIN_GROUND) != 0u) {
-                m->rtest = 1u;
+                m->rtest = (azos_u8)MON_RT_OPENING;
             } else {
                 /* started in the air: no relay test */
             }

@@ -57,6 +57,9 @@ typedef enum {
     MON_ST_FAILED    /**< A self-test failed: checks nothing until a power cycle. */
 } mon_state_t;
 
+/** Phases of the relay test at start (mon_t rtest). */
+enum { MON_RT_NONE = 0, MON_RT_OPENING, MON_RT_CLOSING };
+
 /** Why a monitor tripped (mon_t trip_why). */
 enum { MON_WHY_NONE = 0, MON_WHY_SIZE, MON_WHY_RATE };
 
@@ -153,7 +156,7 @@ typedef struct {
     azos_u16 air_count;                 /**< Frames off the ground (saturating). */
     azos_u16 mask_count;                /**< Frames left of the mask after a change of the DIRECT LAW switch. */
     azos_bool direct;                   /**< DIRECT LAW switch of the last frame. */
-    azos_u8 rtest;                      /**< Relay test at start: 0 none or done, 1 opening, 2 closing. */
+    azos_u8 rtest;                      /**< Relay test at start: MON_RT_NONE (none or done), _OPENING, _CLOSING. */
     azos_bool gyro_jump;                /**< A gyro jumped faster than any rotation (latched). */
     /* Sensors. */
     mon_grp_t gyro;                     /**< The lane's rate gyros. */

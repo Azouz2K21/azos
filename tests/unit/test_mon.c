@@ -654,7 +654,7 @@ static void t_relay(void)
     frames(MON_RTEST_FRAMES);
     UT_ASSERT((IO.dout & MON_DOUT_CLOSE) != 0u);
     frames(MON_RTEST_FRAMES);
-    UT_ASSERT(IO.dout == 0u && (IO.din & MON_DIN_OPEN) == 0u && !M.relay_fail && M.rtest == 0u);
+    UT_ASSERT(IO.dout == 0u && (IO.din & MON_DIN_OPEN) == 0u && !M.relay_fail && M.rtest == (azos_u8)MON_RT_NONE);
     frames(MON_PBIT_FRAMES);
     UT_ASSERT(M.ok);
     /* a relay that does not open in the test */
@@ -668,13 +668,13 @@ static void t_relay(void)
     start(MON_DIN_GROUND);
     g_relay_follows = false;
     IO.din = (azos_u8)(IO.din | MON_DIN_OPEN);
-    M.rtest = 1u; /* as if it had started closed */
+    M.rtest = (azos_u8)MON_RT_OPENING; /* as if it had started closed */
     frames(2u * MON_RTEST_FRAMES);
     UT_ASSERT(M.relay_fail && last_rec()->detail == MON_DETAIL_TEST_CLOSE);
     /* in the air: no test */
     start(0u);
     frame();
-    UT_ASSERT(IO.dout == 0u && M.rtest == 0u);
+    UT_ASSERT(IO.dout == 0u && M.rtest == (azos_u8)MON_RT_NONE);
     /* a trip that does not open the relay (welded contact) */
     armed();
     g_relay_follows = false;

@@ -55,7 +55,7 @@ the LLR.
 | [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow) | Fault log overflow | A | 6 | 6 | 2 |
 | [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence) | Fault log persistence | A | 24 | 23 | 3 |
 | [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table) | Fault catalogue and file table | A | 20 | 20 | 2 |
-| [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database) | Parameter database | A | 32 | 22 | 2 |
+| [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database) | Parameter database | A | 33 | 22 | 2 |
 | [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database) | Fault catalogue database | A | 3 | 3 | 2 |
 | [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline) | Execution clock and frame deadline | A | 9 | 9 | 3 |
 | [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time) | Host execution clock: processor time | A | 10 | 10 | 4 |
@@ -158,14 +158,14 @@ the LLR.
 | [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight) | Automatic relight | A | 18 | 4 | 2 |
 | [HLR-FCS-049](SRS-HLR.md#hlr-fcs-049-flight-idle) | Flight idle | A | 9 | 1 | 2 |
 | [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit) | Power-up BIT | B | 19 | 17 | 4 |
-| [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking) | Fault detection and tracking | B | 36 | 21 | 3 |
+| [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking) | Fault detection and tracking | B | 37 | 21 | 3 |
 | [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log) | Fault log | B | 20 | 16 | 4 |
-| [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit) | Continuous BIT | B | 15 | 5 | 0 |
+| [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit) | Continuous BIT | B | 16 | 5 | 0 |
 | [HLR-FCS-064](SRS-HLR.md#hlr-fcs-064-health-partition-restart) | Health partition restart | B | 3 | 1 | 0 |
 | [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit) | Initiated BIT | B | 16 | 16 | 3 |
-| [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting) | Crew alerting | B | 22 | 14 | 12 |
+| [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting) | Crew alerting | B | 24 | 15 | 12 |
 | [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts) | Master warning, master caution and aural alerts | B | 13 | 6 | 4 |
-| [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition) | Crew alert inhibition | B | 10 | 8 | 0 |
+| [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition) | Crew alert inhibition | B | 11 | 9 | 0 |
 | [HLR-FCS-202](SRS-HLR.md#hlr-fcs-202-missed-frame-deadline) | Missed frame deadline | B | 4 | 4 | 1 |
 | [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode) | Maintenance mode | B | 16 | 6 | 3 |
 | [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging) | Servo rigging | A | 12 | 7 | 4 |
@@ -186,9 +186,9 @@ the LLR.
 | [HLR-FCS-161](SRS-HLR.md#hlr-fcs-161-vibration-monitoring) | Vibration monitoring | A | 6 | 6 | 2 |
 | [HLR-FCS-162](SRS-HLR.md#hlr-fcs-162-monitoring-sensor-failures) | Monitoring sensor failures | A | 10 | 10 | 1 |
 | [HLR-FCS-163](SRS-HLR.md#hlr-fcs-163-fuel-quantity-and-endurance) | Fuel quantity and endurance | A | 7 | 7 | 3 |
-| [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts) | Drive-train crew alerts | B | 12 | 10 | 13 |
+| [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts) | Drive-train crew alerts | B | 13 | 11 | 13 |
 | [HLR-FCS-165](SRS-HLR.md#hlr-fcs-165-low-fuel-quantity-and-fuel-leak) | Low fuel quantity and fuel leak | A | 11 | 11 | 4 |
-| [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting) | Drive-train fault reporting | B | 19 | 11 | 11 |
+| [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting) | Drive-train fault reporting | B | 20 | 11 | 11 |
 | [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry) | Drive-train telemetry | D | 7 | 3 | 2 |
 | [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management) | Fuel state to the flight management | A | 6 | 2 | 3 |
 | [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing) | Tactile cueing | A | 11 | 7 | 4 |
@@ -198,7 +198,7 @@ the LLR.
 | [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker) | Envelope shaker | A | 9 | 9 | 5 |
 | [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues) | Cross-lane vote of the cues | A | 13 | 9 | 4 |
 | [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data) | Cue inhibition and invalid data | A | 14 | 14 | 3 |
-| [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting) | Cue fault reporting | A | 34 | 25 | 3 |
+| [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting) | Cue fault reporting | A | 35 | 25 | 3 |
 | [HLR-FCS-170](SRS-HLR.md#hlr-fcs-170-actuator-bus-commands) | Actuator bus commands | A | 7 | 5 | 2 |
 | [HLR-FCS-171](SRS-HLR.md#hlr-fcs-171-actuator-status-acceptance) | Actuator status acceptance | A | 12 | 8 | 3 |
 | [HLR-FCS-172](SRS-HLR.md#hlr-fcs-172-cause-of-a-lost-channel) | Cause of a lost channel | B | 12 | 8 | 2 |
@@ -208,9 +208,9 @@ the LLR.
 | [HLR-FCS-176](SRS-HLR.md#hlr-fcs-176-channel-engagement-and-reconfiguration) | Channel engagement and reconfiguration | A | 4 | 4 | 4 |
 | [HLR-FCS-177](SRS-HLR.md#hlr-fcs-177-channel-reset) | Channel reset | A | 4 | 4 | 2 |
 | [HLR-FCS-178](SRS-HLR.md#hlr-fcs-178-actuator-monitors) | Actuator monitors | B | 4 | 4 | 7 |
-| [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes) | Actuator fault codes | B | 18 | 11 | 8 |
-| [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert) | Actuator degraded alert | B | 16 | 13 | 7 |
-| [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert) | Actuator failed alert | B | 16 | 13 | 3 |
+| [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes) | Actuator fault codes | B | 19 | 11 | 8 |
+| [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert) | Actuator degraded alert | B | 18 | 14 | 7 |
+| [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert) | Actuator failed alert | B | 18 | 14 | 3 |
 | [HLR-FCS-182](SRS-HLR.md#hlr-fcs-182-mce-self-test-at-power-up) | MCE self-test at power-up | B | 2 | 2 | 1 |
 | [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test) | IBIT channel test | B | 17 | 17 | 1 |
 | [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry) | Actuator data in status and telemetry | B | 18 | 15 | 3 |
@@ -218,7 +218,7 @@ the LLR.
 | [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning) | Sensor input conditioning | A | 18 | 14 | 9 |
 | [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning) | Pilot inceptor conditioning | A | 17 | 9 | 8 |
 | [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce) | Cockpit button debounce | A | 13 | 6 | 1 |
-| [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence) | Sensor invalid persistence | A | 22 | 13 | 8 |
+| [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence) | Sensor invalid persistence | A | 23 | 13 | 8 |
 | [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures) | Air data from raw pressures | A | 10 | 10 | 3 |
 | [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude) | Air temperature and density altitude | A | 6 | 6 | 2 |
 | [HLR-FCS-106](SRS-HLR.md#hlr-fcs-106-imu-health-monitoring) | IMU health monitoring | A | 3 | 3 | 2 |
@@ -227,7 +227,7 @@ the LLR.
 | [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors) | Vote tolerances for sensor errors | A | 2 | 2 | 6 |
 | [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate) | Wind estimate | A | 3 | 3 | 4 |
 | [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading) | Magnetic heading | A | 2 | 2 | 2 |
-| [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting) | Detection reporting | B | 22 | 13 | 5 |
+| [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting) | Detection reporting | B | 23 | 13 | 5 |
 | [HLR-FCS-113](SRS-HLR.md#hlr-fcs-113-filter-integrity) | Filter integrity | A | 9 | 9 | 2 |
 | [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters) | Navigation filters | A | 21 | 11 | 6 |
 | [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability) | Airspeed reliability | A | 4 | 4 | 1 |
@@ -259,27 +259,27 @@ the LLR.
 | [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work) | Bounded planning work | A | 12 | 12 | 3 |
 | [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map) | Landing at a point of the map | A | 11 | 11 | 3 |
 | [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path) | Flying the planned path | A | 28 | 22 | 11 |
-| [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path) | No path | A | 34 | 31 | 3 |
-| [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor) | Obstacle proximity monitor | A | 35 | 32 | 4 |
-| [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles) | Go-around among obstacles | A | 12 | 10 | 1 |
+| [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path) | No path | A | 35 | 32 | 3 |
+| [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor) | Obstacle proximity monitor | A | 36 | 33 | 4 |
+| [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles) | Go-around among obstacles | A | 13 | 11 | 1 |
 | [HLR-FCS-210](SRS-HLR.md#hlr-fcs-210-ccdl-message-layout) | CCDL message layout | A | 28 | 26 | 3 |
-| [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults) | CCDL message checks and faults | A | 34 | 24 | 3 |
+| [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults) | CCDL message checks and faults | A | 35 | 24 | 3 |
 | [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation) | Flight-management state equalisation | A | 32 | 27 | 2 |
-| [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor) | Flight-management disagreement monitor | B | 29 | 20 | 3 |
+| [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor) | Flight-management disagreement monitor | B | 31 | 21 | 3 |
 | [HLR-FCS-214](SRS-HLR.md#hlr-fcs-214-16-bit-fault-codes-and-fault-log-layout) | 16-bit fault codes and fault-log layout | B | 20 | 20 | 1 |
 | [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record) | FCS fault record | B | 28 | 18 | 6 |
 | [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection) | Tail rotor drive failure: detection | A | 14 | 10 | 5 |
 | [HLR-FCS-231](SRS-HLR.md#hlr-fcs-231-tail-rotor-drive-failure-vote-and-latch) | Tail rotor drive failure: vote and latch | A | 15 | 12 | 4 |
-| [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting) | Tail rotor drive failure: alerting | B | 20 | 16 | 1 |
+| [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting) | Tail rotor drive failure: alerting | B | 21 | 17 | 1 |
 | [HLR-FCS-233](SRS-HLR.md#hlr-fcs-233-tail-rotor-drive-failure-yaw-channel) | Tail rotor drive failure: yaw channel | A | 27 | 22 | 2 |
 | [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power) | Tail rotor drive failure: flight under power | A | 12 | 7 | 4 |
-| [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes) | Tail rotor drive failure: autopilot modes | A | 24 | 16 | 2 |
+| [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes) | Tail rotor drive failure: autopilot modes | A | 25 | 17 | 2 |
 | [HLR-FCS-236](SRS-HLR.md#hlr-fcs-236-tail-rotor-drive-failure-in-the-hover-or-at-low-speed) | Tail rotor drive failure in the hover or at low speed | A | 5 | 5 | 3 |
 | [HLR-FCS-237](SRS-HLR.md#hlr-fcs-237-tail-rotor-drive-failure-during-a-mission-or-under-the-autopilot) | Tail rotor drive failure during a mission or under the autopilot | A | 10 | 6 | 2 |
 | [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing) | Automatic autorotative landing | A | 24 | 13 | 5 |
 | [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle) | Engines to idle | A | 22 | 10 | 2 |
 | [HLR-FCS-240](SRS-HLR.md#hlr-fcs-240-forward-flight-mode-on-airspeed) | Forward-flight mode on airspeed | A | 2 | 2 | 3 |
-| [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data) | Law selection without air data | A | 13 | 11 | 3 |
+| [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data) | Law selection without air data | A | 14 | 12 | 3 |
 | [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does) | Airspeed where the air matters, ground speed where the ground does | A | 13 | 7 | 5 |
 | [HLR-FCS-243](SRS-HLR.md#hlr-fcs-243-sideslip-estimate) | Sideslip estimate | A | 5 | 5 | 4 |
 | [HLR-FCS-244](SRS-HLR.md#hlr-fcs-244-coordinated-flight-in-wind) | Coordinated flight in wind | A | 10 | 5 | 4 |
@@ -294,24 +294,24 @@ the LLR.
 | [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude) | Below the minimum safe altitude | B | 18 | 17 | 5 |
 | [HLR-FCS-258](SRS-HLR.md#hlr-fcs-258-fuel-at-the-destination) | Fuel at the destination | C | 2 | 2 | 5 |
 | [HLR-FCS-259](SRS-HLR.md#hlr-fcs-259-climb-at-the-climb-speed-descent-at-the-descent-speed) | Climb at the climb speed, descent at the descent speed | A | 5 | 5 | 4 |
-| [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring) | Lane supply monitoring | A | 44 | 29 | 4 |
+| [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring) | Lane supply monitoring | A | 46 | 30 | 4 |
 | [HLR-FCS-271](SRS-HLR.md#hlr-fcs-271-ride-through-of-supply-interrupts) | Ride-through of supply interrupts | A | 14 | 10 | 8 |
 | [HLR-FCS-272](SRS-HLR.md#hlr-fcs-272-orderly-shutdown-on-loss-of-supply) | Orderly shutdown on loss of supply | A | 13 | 9 | 7 |
 | [HLR-FCS-273](SRS-HLR.md#hlr-fcs-273-lane-away-for-loss-of-supply) | Lane away for loss of supply | A | 12 | 8 | 7 |
 | [HLR-FCS-274](SRS-HLR.md#hlr-fcs-274-restart-in-flight-and-re-engagement) | Restart in flight and re-engagement | A | 12 | 8 | 2 |
-| [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring) | Electrical power system monitoring | B | 19 | 12 | 9 |
+| [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring) | Electrical power system monitoring | B | 20 | 12 | 9 |
 | [HLR-FCS-276](SRS-HLR.md#hlr-fcs-276-battery-endurance) | Battery endurance | B | 4 | 4 | 5 |
-| [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts) | Electrical crew alerts | B | 15 | 12 | 10 |
+| [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts) | Electrical crew alerts | B | 17 | 13 | 10 |
 | [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry) | Electrical telemetry | D | 10 | 8 | 2 |
-| [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies) | Lanes while the backup control unit flies | A | 44 | 28 | 3 |
-| [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability) | Backup availability | B | 38 | 26 | 2 |
+| [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies) | Lanes while the backup control unit flies | A | 47 | 29 | 3 |
+| [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability) | Backup availability | B | 41 | 27 | 2 |
 | [HLR-BCU-001](SRS-HLR.md#hlr-bcu-001-independent-software) | Independent software | A | 2 | 2 | 2 |
 | [HLR-BCU-002](SRS-HLR.md#hlr-bcu-002-frame) | Frame | A | 1 | 1 | 2 |
 | [HLR-BCU-003](SRS-HLR.md#hlr-bcu-003-own-sensors) | Own sensors | A | 2 | 2 | 3 |
 | [HLR-BCU-004](SRS-HLR.md#hlr-bcu-004-direct-law-with-rate-damping) | Direct law with rate damping | A | 4 | 4 | 6 |
 | [HLR-BCU-005](SRS-HLR.md#hlr-bcu-005-servo-mixing) | Servo mixing | A | 4 | 4 | 2 |
 | [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link) | Backup link | A | 13 | 13 | 3 |
-| [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement) | Automatic engagement | A | 9 | 9 | 5 |
+| [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement) | Automatic engagement | A | 9 | 9 | 6 |
 | [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch) | Engagement by the guarded switch | A | 4 | 4 | 6 |
 | [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground) | Latch and reset on the ground | A | 4 | 4 | 5 |
 | [HLR-BCU-010](SRS-HLR.md#hlr-bcu-010-trim-and-engagement-without-a-step) | Trim and engagement without a step | A | 3 | 3 | 7 |
@@ -343,11 +343,29 @@ the LLR.
 | [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map) | Sensed obstacles in the obstacle map | B | 17 | 13 | 5 |
 | [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle) | Plan round a sensed obstacle | B | 4 | 4 | 9 |
 | [HLR-FCS-306](SRS-HLR.md#hlr-fcs-306-stop-short-of-a-sensed-obstacle) | Stop short of a sensed obstacle | B | 4 | 4 | 4 |
-| [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead) | OBSTACLE AHEAD | B | 15 | 11 | 5 |
-| [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail) | VISION FAIL | B | 14 | 11 | 5 |
+| [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead) | OBSTACLE AHEAD | B | 16 | 12 | 5 |
+| [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail) | VISION FAIL | B | 15 | 12 | 5 |
 | [HLR-FCS-309](SRS-HLR.md#hlr-fcs-309-sensed-obstacles-in-the-telemetry) | Sensed obstacles in the telemetry | B | 1 | 1 | 1 |
 | [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected) | A first sighting much nearer than expected | B | 14 | 13 | 5 |
 | [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts) | Debounce of the vision alerts | B | 10 | 10 | 5 |
+| [HLR-MON-001](SRS-HLR.md#hlr-mon-001-independent-software) | Independent software | A | 2 | 2 | 3 |
+| [HLR-MON-002](SRS-HLR.md#hlr-mon-002-frame) | Frame | A | 1 | 1 | 1 |
+| [HLR-MON-003](SRS-HLR.md#hlr-mon-003-the-lanes-sensors-through-the-monitors-own-interfaces) | The lane's sensors through the monitor's own interfaces | A | 5 | 5 | 1 |
+| [HLR-MON-004](SRS-HLR.md#hlr-mon-004-read-back-of-the-commands-taken) | Read-back of the commands taken | A | 10 | 10 | 3 |
+| [HLR-MON-005](SRS-HLR.md#hlr-mon-005-commandmonitor-pair) | Command/monitor pair | A | 6 | 6 | 4 |
+| [HLR-MON-006](SRS-HLR.md#hlr-mon-006-centre-of-the-band) | Centre of the band | A | 9 | 9 | 1 |
+| [HLR-MON-007](SRS-HLR.md#hlr-mon-007-arming-and-masks) | Arming and masks | A | 10 | 10 | 1 |
+| [HLR-MON-008](SRS-HLR.md#hlr-mon-008-band-debounce-and-trip) | Band, debounce and trip | A | 7 | 7 | 4 |
+| [HLR-MON-009](SRS-HLR.md#hlr-mon-009-relay) | Relay | A | 9 | 9 | 3 |
+| [HLR-MON-010](SRS-HLR.md#hlr-mon-010-reset-on-the-ground-only) | Reset on the ground only | A | 4 | 4 | 2 |
+| [HLR-MON-011](SRS-HLR.md#hlr-mon-011-self-test) | Self-test | A | 5 | 5 | 2 |
+| [HLR-MON-012](SRS-HLR.md#hlr-mon-012-own-clock-and-watchdog) | Own clock and watchdog | A | 5 | 5 | 2 |
+| [HLR-MON-013](SRS-HLR.md#hlr-mon-013-status-to-the-mce-channels) | Status to the MCE channels | A | 2 | 2 | 3 |
+| [HLR-MON-014](SRS-HLR.md#hlr-mon-014-fail-passive) | Fail passive | A | 4 | 4 | 3 |
+| [HLR-MON-015](SRS-HLR.md#hlr-mon-015-fault-records) | Fault records | A | 6 | 5 | 1 |
+| [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor) | Lane cut off by its monitor | B | 30 | 18 | 2 |
+| [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check) | Monitor unable to check | B | 30 | 18 | 1 |
+| [HLR-FCS-332](SRS-HLR.md#hlr-fcs-332-monitor-states-in-telemetry) | Monitor states in telemetry | C | 1 | 1 | 0 |
 
 ## Detail
 
@@ -404,7 +422,7 @@ Tests naming this HLR: [`time_queries_and_current_partition`](../../tests/unit/t
 
 ### HLR-AZOS-003 Time-triggered process release
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255), [`process_enable_rules`](../../tests/unit/test_azos.c#L511)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L189), [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255), [`process_enable_rules`](../../tests/unit/test_azos.c#L511)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -426,7 +444,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-AZOS-004 Multi-rate scheduling
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`multirate_major_period`](../../tests/unit/test_azos.c#L273)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L189), [`multirate_major_period`](../../tests/unit/test_azos.c#L273)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -611,12 +629,12 @@ Tests naming this HLR: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L3
 | [LLR-AZOS-LOG-001](SDD-LLR.md#llr-azos-log-001) | [`log_write`](../../kernel/src/azos_hm.c#L44) (azos_hm.c) | [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
 | [LLR-AZOS-LOG-002](SDD-LLR.md#llr-azos-log-002) | [`azos_log_count`](../../kernel/src/azos_hm.c#L180) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
 | [LLR-AZOS-LOG-003](SDD-LLR.md#llr-azos-log-003) | [`azos_log_read`](../../kernel/src/azos_hm.c#L194) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
-| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882) |
-| [LLR-FCS-HLT-020](SDD-LLR.md#llr-fcs-hlt-020) | [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L638) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L352) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L884) |
+| [LLR-FCS-HLT-020](SDD-LLR.md#llr-fcs-hlt-020) | [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L675) (fcs_health.c) | *none* |
 
 ### HLR-AZOS-014 Watchdog and release-sequence monitoring
 
-Tests naming this HLR: [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L460), [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493)
+Tests naming this HLR: [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L462), [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -665,11 +683,11 @@ Tests naming this HLR: [`crc32_known_answer`](../../tests/unit/test_azos.c#L595)
 | [LLR-AZOS-INT-008](SDD-LLR.md#llr-azos-int-008) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L257) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632) |
 | [LLR-AZOS-INT-009](SDD-LLR.md#llr-azos-int-009) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L257) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632) |
 | [LLR-AZOS-INT-415](SDD-LLR.md#llr-azos-int-415) | [`azos_config_crc`](../../kernel/src/azos_integrity.c#L234) (azos_integrity.c) | [`identification`](../../tests/unit/test_azos_os.c#L642) |
-| [LLR-FCS-HLT-019](SDD-LLR.md#llr-fcs-hlt-019) | [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L948) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-019](SDD-LLR.md#llr-fcs-hlt-019) | [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L989) (fcs_health.c) | *none* |
 
 ### HLR-AZOS-017 Execution statistics
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L189), [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1082,7 +1100,7 @@ Tests naming this HLR: [`fault_record_says_where`](../../tests/unit/test_azos_os
 | [LLR-AZOS-FLT-040](SDD-LLR.md#llr-azos-flt-040) | [`azos_fault_raise_ro`](../../kernel/src/azos_faults.c#L442) (azos_faults.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
 | [LLR-AZOS-INT-424](SDD-LLR.md#llr-azos-int-424) | [`azos_crc16`](../../kernel/src/azos_integrity.c#L47) (azos_integrity.c) | [`fault_record_says_where`](../../tests/unit/test_azos_os.c#L678) |
 | [LLR-AZOS-MEM-008](SDD-LLR.md#llr-azos-mem-008) | [`azos_mem_buffer_check`](../../kernel/src/azos_memory.c#L151) (azos_memory.c) | [`mpu_follows_partition_and_faults_are_reported`](../../tests/unit/test_azos_os.c#L512) |
-| [LLR-FCS-HLT-705](SDD-LLR.md#llr-fcs-hlt-705) | [`kernel_record`](../../apps/fcs/src/fcs_health.c#L155) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-705](SDD-LLR.md#llr-fcs-hlt-705) | [`kernel_record`](../../apps/fcs/src/fcs_health.c#L157) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
 
 ### HLR-AZOS-056 Active faults
 
@@ -1175,7 +1193,7 @@ Tests naming this HLR: [`catalogue_and_unknown_codes`](../../tests/unit/test_azo
 | [LLR-AZOS-HM-411](SDD-LLR.md#llr-azos-hm-411) | [`azos_hm_report`](../../kernel/src/azos_hm.c#L168) (azos_hm.c) | [`health_monitor_errors_reach_the_fault_log`](../../tests/unit/test_azos_os.c#L945) |
 | [LLR-AZOS-INT-008](SDD-LLR.md#llr-azos-int-008) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L257) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632) |
 | [LLR-AZOS-INT-009](SDD-LLR.md#llr-azos-int-009) | [`azos_config_check`](../../kernel/src/azos_integrity.c#L257) (azos_integrity.c) | [`config_corruption_detected`](../../tests/unit/test_azos.c#L632) |
-| [LLR-FCS-HLT-702](SDD-LLR.md#llr-fcs-hlt-702) | [`fcs_fault_catalogue`](../../apps/fcs/src/fcs_health.c#L100) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-702](SDD-LLR.md#llr-fcs-hlt-702) | [`fcs_fault_catalogue`](../../apps/fcs/src/fcs_health.c#L102) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
 
 ### HLR-AZOS-060 Parameter database
 
@@ -1214,6 +1232,7 @@ Tests naming this HLR: [`t_param_values`](../../tests/unit/test_params.c#L54), [
 | [LLR-PRM-KERNEL-001](SDD-LLR.md#llr-prm-kernel-001) | [`AZOS_LIMITS_H`](../../kernel/include/azos/azos_limits.h#L17) (azos_limits.h) | [`t_param_values`](../../tests/unit/test_params.c#L54) |
 | [LLR-PRM-KERNEL-CBIT-001](SDD-LLR.md#llr-prm-kernel-cbit-001) | [`AZOS_CBIT_PARAMS_H`](../../kernel/include/azos/azos_cbit_params.h#L20) (azos_cbit_params.h) | *none* |
 | [LLR-PRM-KERNEL-FAULTS-001](SDD-LLR.md#llr-prm-kernel-faults-001) | [`AZOS_FAULT_PARAMS_H`](../../kernel/include/azos/azos_fault_params.h#L14) (azos_fault_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L54) |
+| [LLR-PRM-MON-001](SDD-LLR.md#llr-prm-mon-001) | [`MON_PARAMS_H`](../../apps/monitor/mon_params.h#L20) (mon_params.h) | *none* |
 | [LLR-PRM-PORT-HOST-001](SDD-LLR.md#llr-prm-port-host-001) | [`AZOS_PORT_HOST_PARAMS_H`](../../ports/host/azos_port_host_params.h#L15) (azos_port_host_params.h) | *none* |
 
 ### HLR-AZOS-061 Fault catalogue database
@@ -1223,12 +1242,12 @@ Tests naming this HLR: [`t_fault_catalogues`](../../tests/unit/test_params.c#L20
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-AZOS-CAT-001](SDD-LLR.md#llr-azos-cat-001) | [`AZOS_KERNEL_FAULTS`](../../kernel/include/azos/azos_faults.h#L77) (azos_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L208) |
-| [LLR-FCS-CAT-001](SDD-LLR.md#llr-fcs-cat-001) | [`FCS_FAULTS`](../../apps/fcs/include/fcs_faults.h#L349) (fcs_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L208), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224) |
+| [LLR-FCS-CAT-001](SDD-LLR.md#llr-fcs-cat-001) | [`FCS_FAULTS`](../../apps/fcs/include/fcs_faults.h#L361) (fcs_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L208), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224) |
 | [LLR-HAL-CAT-001](SDD-LLR.md#llr-hal-cat-001) | [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L217) (bus_faults.h) | [`t_fault_catalogues`](../../tests/unit/test_params.c#L208), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224) |
 
 ### HLR-AZOS-070 Execution clock and frame deadline
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882), [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L884), [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1244,7 +1263,7 @@ Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenari
 
 ### HLR-AZOS-071 Host execution clock: processor time
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L884), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1261,7 +1280,7 @@ Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenari
 
 ### HLR-AZOS-072 Host frame deadline
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882), [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L884), [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1273,11 +1292,11 @@ Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenari
 
 ### HLR-AZOS-073 Timing fault injection
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L884), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-SITL-701](SDD-LLR.md#llr-hal-sitl-701) | [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1783) (hal_sitl_bus.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882) |
+| [LLR-HAL-SITL-701](SDD-LLR.md#llr-hal-sitl-701) | [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1783) (hal_sitl_bus.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L884) |
 | [LLR-PORT-HOST-705](SDD-LLR.md#llr-port-host-705) | [`azos_port_host_burn`](../../ports/host/azos_port_host.c#L267) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 | [LLR-PORT-HOST-706](SDD-LLR.md#llr-port-host-706) | [`azos_port_host_wait`](../../ports/host/azos_port_host.c#L286) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
@@ -1316,7 +1335,7 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 | [LLR-HAL-BUS-184](SDD-LLR.md#llr-hal-bus-184) | [`hal_sitl_route_read`](../../hal/sitl/hal_sitl_bus.c#L2559) (hal_sitl_bus.c) | [`s_route_rejection`](../../tests/scenarios/test_missions.c#L623) |
 | [LLR-HAL-BUS-187](SDD-LLR.md#llr-hal-bus-187) | [`hal_sitl_obstacles_read`](../../hal/sitl/hal_sitl_bus.c#L2586) (hal_sitl_bus.c) | [`s_obstacle_uplink`](../../tests/scenarios/test_missions.c#L688), [`t_obst_hal_segments`](../../tests/unit/test_obstacles.c#L278) |
 | [LLR-HAL-ELEC-001](SDD-LLR.md#llr-hal-elec-001) | [`hal_sitl_elec_read`](../../hal/sitl/hal_sitl_bus.c#L2631) (hal_sitl_bus.c) | [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
-| [LLR-HAL-ELEC-002](SDD-LLR.md#llr-hal-elec-002) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2232) (hal_sitl_bus.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
+| [LLR-HAL-ELEC-002](SDD-LLR.md#llr-hal-elec-002) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2232) (hal_sitl_bus.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
 
 ### HLR-HAL-003 Hardware test services
 
@@ -1329,7 +1348,7 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 
 ### HLR-HAL-004 Latched cockpit pushbuttons
 
-Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L645)
+Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L647)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1337,7 +1356,7 @@ Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_s
 
 ### HLR-HAL-005 Actuator and engine outputs
 
-Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L442)
+Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L444)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1346,7 +1365,7 @@ Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.
 
 ### HLR-HAL-006 Cross-channel data link
 
-Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L532)
+Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L534)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1355,7 +1374,7 @@ Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#
 
 ### HLR-HAL-007 Data bus, maintenance port and non-volatile memory
 
-Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L769)
+Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L771)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1368,14 +1387,14 @@ Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenario
 
 ### HLR-HAL-008 Crew annunciator outputs
 
-Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L645)
+Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L647)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-005](SDD-LLR.md#llr-fcs-cas-005) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L804) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-006](SDD-LLR.md#llr-fcs-cas-006) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L804) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-007](SDD-LLR.md#llr-fcs-cas-007) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L804) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-008](SDD-LLR.md#llr-fcs-cas-008) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L804) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-005](SDD-LLR.md#llr-fcs-cas-005) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L845) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-006](SDD-LLR.md#llr-fcs-cas-006) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L845) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-007](SDD-LLR.md#llr-fcs-cas-007) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L845) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-008](SDD-LLR.md#llr-fcs-cas-008) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L845) (fcs_health.c) | *none* |
 | [LLR-HAL-BUS-162](SDD-LLR.md#llr-hal-bus-162) | [`hal_sitl_annunc_write`](../../hal/sitl/hal_sitl_bus.c#L2901) (hal_sitl_bus.c) | [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497) |
 
 ### HLR-HAL-020 ARINC 429 sensor interfaces
@@ -1573,7 +1592,7 @@ Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L11
 | [LLR-HAL-BUS-115](SDD-LLR.md#llr-hal-bus-115) | [`i2c_reg`](../../hal/sitl/hal_sitl_bus.c#L329) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117) |
 | [LLR-HAL-BUS-152](SDD-LLR.md#llr-hal-bus-152) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2232) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497) |
 | [LLR-HAL-BUS-161](SDD-LLR.md#llr-hal-bus-161) | [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2869) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497) |
-| [LLR-HAL-ELEC-002](SDD-LLR.md#llr-hal-elec-002) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2232) (hal_sitl_bus.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
+| [LLR-HAL-ELEC-002](SDD-LLR.md#llr-hal-elec-002) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2232) (hal_sitl_bus.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
 | [LLR-HAL-I2C-001](SDD-LLR.md#llr-hal-i2c-001) | [`i2c_reg_read_msgs`](../../hal/drivers/i2c.c#L17) (i2c.c) | [`t_i2c_devices`](../../tests/unit/test_buses.c#L423) |
 | [LLR-HAL-I2C-002](SDD-LLR.md#llr-hal-i2c-002) | [`i2c_fram_msgs`](../../hal/drivers/i2c.c#L37) (i2c.c) | [`t_i2c_devices`](../../tests/unit/test_buses.c#L423) |
 | [LLR-HAL-I2C-003](SDD-LLR.md#llr-hal-i2c-003) | [`ina226_volts`](../../hal/drivers/i2c.c#L57) (i2c.c) | [`t_i2c_devices`](../../tests/unit/test_buses.c#L423) |
@@ -1684,7 +1703,7 @@ Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faul
 | [LLR-HAL-BUS-161](SDD-LLR.md#llr-hal-bus-161) | [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2869) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497) |
 | [LLR-HAL-BUS-176](SDD-LLR.md#llr-hal-bus-176) | [`hal_sitl_imu_read`](../../hal/sitl/hal_sitl_bus.c#L1811) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117) |
 | [LLR-HAL-BUS-185](SDD-LLR.md#llr-hal-bus-185) | [`obst_refuse`](../../hal/sitl/hal_sitl_bus.c#L700) (hal_sitl_bus.c) | [`t_obst_hal_segments`](../../tests/unit/test_obstacles.c#L278) |
-| [LLR-HAL-ELEC-002](SDD-LLR.md#llr-hal-elec-002) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2232) (hal_sitl_bus.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
+| [LLR-HAL-ELEC-002](SDD-LLR.md#llr-hal-elec-002) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2232) (hal_sitl_bus.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
 
 ### HLR-HAL-036 Continuous built-in test of the buses
 
@@ -1734,7 +1753,7 @@ Tests naming this HLR: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L11
 
 ### HLR-HAL-040 Actuator bus commands
 
-Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151)
+Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1742,7 +1761,7 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 
 ### HLR-HAL-041 Actuator bus statuses
 
-Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151)
+Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1796,27 +1815,27 @@ Tests naming this HLR: [`b_fault_injection`](../../tests/scenarios/test_bus_faul
 
 ### HLR-HAL-062 Actuator-bus protocol
 
-Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151), [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286)
+Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152), [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-811](SDD-LLR.md#llr-fcs-act-811) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-811](SDD-LLR.md#llr-fcs-act-811) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 | [LLR-HAL-BUS-151](SDD-LLR.md#llr-hal-bus-151) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L2183) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L399), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497) |
 | [LLR-HAL-BUS-154](SDD-LLR.md#llr-hal-bus-154) | [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L2326) (hal_sitl_bus.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497) |
 | [LLR-HAL-BUS-170](SDD-LLR.md#llr-hal-bus-170) | [`reject`](../../hal/sitl/hal_sitl_bus.c#L540) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259) |
 | [LLR-HAL-BUS-178](SDD-LLR.md#llr-hal-bus-178) | [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L2183) (hal_sitl_bus.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
-| [LLR-HAL-MCE-001](SDD-LLR.md#llr-hal-mce-001) | [`mce_icd_cmd_encode`](../../hal/drivers/mce_icd.c#L18) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151) |
-| [LLR-HAL-MCE-002](SDD-LLR.md#llr-hal-mce-002) | [`mce_icd_cmd_decode`](../../hal/drivers/mce_icd.c#L40) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151) |
-| [LLR-HAL-MCE-003](SDD-LLR.md#llr-hal-mce-003) | [`mce_icd_sts1_encode`](../../hal/drivers/mce_icd.c#L58) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151) |
-| [LLR-HAL-MCE-004](SDD-LLR.md#llr-hal-mce-004) | [`mce_icd_sts1_decode`](../../hal/drivers/mce_icd.c#L73) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151) |
-| [LLR-HAL-MCE-005](SDD-LLR.md#llr-hal-mce-005) | [`mce_icd_sts2_encode`](../../hal/drivers/mce_icd.c#L94) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151), [`t_mce_backup`](../../tests/unit/test_act.c#L808) |
-| [LLR-HAL-MCE-006](SDD-LLR.md#llr-hal-mce-006) | [`mce_icd_sts2_decode`](../../hal/drivers/mce_icd.c#L119) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151), [`t_mce_backup`](../../tests/unit/test_act.c#L808) |
+| [LLR-HAL-MCE-001](SDD-LLR.md#llr-hal-mce-001) | [`mce_icd_cmd_encode`](../../hal/drivers/mce_icd.c#L18) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152) |
+| [LLR-HAL-MCE-002](SDD-LLR.md#llr-hal-mce-002) | [`mce_icd_cmd_decode`](../../hal/drivers/mce_icd.c#L40) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152) |
+| [LLR-HAL-MCE-003](SDD-LLR.md#llr-hal-mce-003) | [`mce_icd_sts1_encode`](../../hal/drivers/mce_icd.c#L58) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152) |
+| [LLR-HAL-MCE-004](SDD-LLR.md#llr-hal-mce-004) | [`mce_icd_sts1_decode`](../../hal/drivers/mce_icd.c#L73) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152) |
+| [LLR-HAL-MCE-005](SDD-LLR.md#llr-hal-mce-005) | [`mce_icd_sts2_encode`](../../hal/drivers/mce_icd.c#L95) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152), [`t_mce_monitor`](../../tests/unit/test_act.c#L827), [`t_mce_backup`](../../tests/unit/test_act.c#L887) |
+| [LLR-HAL-MCE-006](SDD-LLR.md#llr-hal-mce-006) | [`mce_icd_sts2_decode`](../../hal/drivers/mce_icd.c#L126) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152), [`t_mce_monitor`](../../tests/unit/test_act.c#L827), [`t_mce_backup`](../../tests/unit/test_act.c#L887) |
 
 ### HLR-HAL-063 Raw air data
 
@@ -1907,32 +1926,32 @@ Tests naming this HLR: [`s_obstacle_uplink`](../../tests/scenarios/test_missions
 
 ### HLR-HAL-080 Electrical power system data
 
-Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`t_model_nominal`](../../tests/unit/test_elec.c#L77), [`t_model_ground`](../../tests/unit/test_elec.c#L102), [`t_model_gen_failure`](../../tests/unit/test_elec.c#L131), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371)
+Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`t_model_nominal`](../../tests/unit/test_elec.c#L77), [`t_model_ground`](../../tests/unit/test_elec.c#L102), [`t_model_gen_failure`](../../tests/unit/test_elec.c#L131), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ELC-007](SDD-LLR.md#llr-fcs-elc-007) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L211) |
-| [LLR-FCS-ELC-008](SDD-LLR.md#llr-fcs-elc-008) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L211) |
+| [LLR-FCS-ELC-007](SDD-LLR.md#llr-fcs-elc-007) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L212) |
+| [LLR-FCS-ELC-008](SDD-LLR.md#llr-fcs-elc-008) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L212) |
 | [LLR-HAL-ELEC-001](SDD-LLR.md#llr-hal-elec-001) | [`hal_sitl_elec_read`](../../hal/sitl/hal_sitl_bus.c#L2631) (hal_sitl_bus.c) | [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
 | [LLR-HAL-ELEC-003](SDD-LLR.md#llr-hal-elec-003) | [`elec_value`](../../hal/sitl/hal_sitl_bus.c#L2611) (hal_sitl_bus.c) | [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
 
 ### HLR-HAL-081 Lane supply voltage
 
-Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371)
+Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-HAL-BUS-152](SDD-LLR.md#llr-hal-bus-152) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2232) (hal_sitl_bus.c) | [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497) |
-| [LLR-HAL-ELEC-002](SDD-LLR.md#llr-hal-elec-002) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2232) (hal_sitl_bus.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
+| [LLR-HAL-ELEC-002](SDD-LLR.md#llr-hal-elec-002) | [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2232) (hal_sitl_bus.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371) |
 
 ### HLR-HAL-082 Backup state of the motor control electronics
 
-Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`t_mce_backup`](../../tests/unit/test_act.c#L808)
+Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`t_mce_backup`](../../tests/unit/test_act.c#L887)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-MCE-005](SDD-LLR.md#llr-hal-mce-005) | [`mce_icd_sts2_encode`](../../hal/drivers/mce_icd.c#L94) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151), [`t_mce_backup`](../../tests/unit/test_act.c#L808) |
-| [LLR-HAL-MCE-006](SDD-LLR.md#llr-hal-mce-006) | [`mce_icd_sts2_decode`](../../hal/drivers/mce_icd.c#L119) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151), [`t_mce_backup`](../../tests/unit/test_act.c#L808) |
+| [LLR-HAL-MCE-005](SDD-LLR.md#llr-hal-mce-005) | [`mce_icd_sts2_encode`](../../hal/drivers/mce_icd.c#L95) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152), [`t_mce_monitor`](../../tests/unit/test_act.c#L827), [`t_mce_backup`](../../tests/unit/test_act.c#L887) |
+| [LLR-HAL-MCE-006](SDD-LLR.md#llr-hal-mce-006) | [`mce_icd_sts2_decode`](../../hal/drivers/mce_icd.c#L126) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L152), [`t_mce_monitor`](../../tests/unit/test_act.c#L827), [`t_mce_backup`](../../tests/unit/test_act.c#L887) |
 
 ### HLR-HAL-100 Sensed-obstacle report serialisation
 
@@ -1975,7 +1994,7 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 
 ### HLR-FCS-001 Partitioned lane software
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L730)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L189), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L732)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2001,12 +2020,12 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-002 Triplex lanes with dissimilar control laws
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L189)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2024,7 +2043,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-003 Lane state
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L477)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L189), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L479)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2032,13 +2051,13 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 | [LLR-FCS-ENG-002](SDD-LLR.md#llr-fcs-eng-002) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-003](SDD-LLR.md#llr-fcs-eng-003) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-004](SDD-LLR.md#llr-fcs-eng-004) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
-| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
-| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L686), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L768) |
+| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
+| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L687), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L769) |
 | [LLR-FCS-P0-001](SDD-LLR.md#llr-fcs-p0-001) | [`fcs_p0_init`](../../apps/fcs/src/fcs_p0_io.c#L24) (fcs_p0_io.c) | *none* |
 
 ### HLR-FCS-010 Sensor acquisition and exchange
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L499), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L532), [`t_util_median`](../../tests/unit/test_fcs.c#L50), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L768)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L189), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L501), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L534), [`t_util_median`](../../tests/unit/test_fcs.c#L50), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L768)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2052,7 +2071,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 | [LLR-FCS-INP-101](SDD-LLR.md#llr-fcs-inp-101) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-201](SDD-LLR.md#llr-fcs-inp-201) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-601](SDD-LLR.md#llr-fcs-inp-601) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
-| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
+| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
 | [LLR-FCS-UTL-007](SDD-LLR.md#llr-fcs-utl-007) | [`fcs_absf`](../../apps/fcs/src/fcs_util.c#L102) (fcs_util.c) | [`t_util_limits`](../../tests/unit/test_fcs.c#L21) |
 | [LLR-FCS-UTL-008](SDD-LLR.md#llr-fcs-utl-008) | [`fcs_median3`](../../apps/fcs/src/fcs_util.c#L114) (fcs_util.c) | [`t_util_median`](../../tests/unit/test_fcs.c#L50) |
 | [LLR-FCS-UTL-009](SDD-LLR.md#llr-fcs-utl-009) | [`fcs_finite`](../../apps/fcs/src/fcs_util.c#L144) (fcs_util.c) | *none* |
@@ -2062,7 +2081,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-011 Sensor value voting
 
-Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L499), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_vote_angle`](../../tests/unit/test_fcs.c#L82)
+Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L501), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_vote_angle`](../../tests/unit/test_fcs.c#L82)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2082,11 +2101,11 @@ Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scena
 | [LLR-FCS-VOT-103](SDD-LLR.md#llr-fcs-vot-103) | [`fcs_proc_vote`](../../apps/fcs/src/fcs_p0_io.c#L222) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-VOT-250](SDD-LLR.md#llr-fcs-vot-250) | [`vote_group`](../../apps/fcs/src/fcs_vote.c#L313) (fcs_vote.c) | [`t_geo_nav_anchor`](../../tests/unit/test_geo.c#L435) |
 | [LLR-FCS-VOT-251](SDD-LLR.md#llr-fcs-vot-251) | [`vote_waypoint`](../../apps/fcs/src/fcs_vote.c#L522) (fcs_vote.c) | [`t_geo_vote_waypoint`](../../tests/unit/test_geo.c#L505) |
-| [LLR-FCS-VOT-801](SDD-LLR.md#llr-fcs-vot-801) | [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L562) (fcs_vote.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
+| [LLR-FCS-VOT-801](SDD-LLR.md#llr-fcs-vot-801) | [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L562) (fcs_vote.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
 
 ### HLR-FCS-012 Sensor failure detection and isolation
 
-Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L499), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L516), [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L807)
+Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L501), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L518), [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L807)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2112,11 +2131,11 @@ Tests naming this HLR: [`t_vote_majority`](../../tests/unit/test_fcs.c#L96), [`t
 | [LLR-FCS-VOT-012](SDD-LLR.md#llr-fcs-vot-012) | [`vote_discrete_input`](../../apps/fcs/src/fcs_vote.c#L473) (fcs_vote.c) | [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L807) |
 | [LLR-FCS-VOT-015](SDD-LLR.md#llr-fcs-vot-015) | [`input_use`](../../apps/fcs/src/fcs_vote.c#L422) (fcs_vote.c) | [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L807) |
 | [LLR-FCS-VOT-016](SDD-LLR.md#llr-fcs-vot-016) | [`input_monitor`](../../apps/fcs/src/fcs_vote.c#L393) (fcs_vote.c) | [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L807) |
-| [LLR-FCS-VOT-801](SDD-LLR.md#llr-fcs-vot-801) | [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L562) (fcs_vote.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
+| [LLR-FCS-VOT-801](SDD-LLR.md#llr-fcs-vot-801) | [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L562) (fcs_vote.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
 
 ### HLR-FCS-014 Output command voting
 
-Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L442), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L460)
+Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L444), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L462)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2135,7 +2154,7 @@ Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.
 
 ### HLR-FCS-015 Cross-lane monitoring
 
-Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L442), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L460), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L477), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L532)
+Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L444), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L462), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L479), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L534)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2147,11 +2166,11 @@ Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.
 | [LLR-FCS-MON-003](SDD-LLR.md#llr-fcs-mon-003) | [`monitor_lanes`](../../apps/fcs/src/fcs_p0_io.c#L354) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-MON-004](SDD-LLR.md#llr-fcs-mon-004) | [`monitor_lanes`](../../apps/fcs/src/fcs_p0_io.c#L354) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-MON-005](SDD-LLR.md#llr-fcs-mon-005) | [`rotor_stopped_phase`](../../apps/fcs/src/fcs_p0_io.c#L328) (fcs_p0_io.c) | *none* |
-| [LLR-FCS-MON-801](SDD-LLR.md#llr-fcs-mon-801) | [`monitor_lanes`](../../apps/fcs/src/fcs_p0_io.c#L354) (fcs_p0_io.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
+| [LLR-FCS-MON-801](SDD-LLR.md#llr-fcs-mon-801) | [`monitor_lanes`](../../apps/fcs/src/fcs_p0_io.c#L354) (fcs_p0_io.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
 
 ### HLR-FCS-016 Lane self-monitoring and output engagement
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L442)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L189), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L444)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2159,8 +2178,8 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 | [LLR-FCS-ENG-002](SDD-LLR.md#llr-fcs-eng-002) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-003](SDD-LLR.md#llr-fcs-eng-003) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-004](SDD-LLR.md#llr-fcs-eng-004) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
-| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
-| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L686), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L768) |
+| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
+| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L687), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L769) |
 | [LLR-FCS-OUT-006](SDD-LLR.md#llr-fcs-out-006) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L811) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-007](SDD-LLR.md#llr-fcs-out-007) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L811) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-009](SDD-LLR.md#llr-fcs-out-009) | [`equalize_guidance`](../../apps/fcs/src/fcs_p0_io.c#L754) (fcs_p0_io.c) | *none* |
@@ -2170,7 +2189,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-017 Lane equalisation
 
-Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L477), [`t_claw_equalize`](../../tests/unit/test_fcs.c#L277)
+Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L479), [`t_claw_equalize`](../../tests/unit/test_fcs.c#L277)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2193,7 +2212,7 @@ Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/te
 
 ### HLR-FCS-018 FCC reset and re-engagement
 
-Tests naming this HLR: [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenarios.c#L488), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L477)
+Tests naming this HLR: [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenarios.c#L495), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L479)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2207,8 +2226,8 @@ Tests naming this HLR: [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenar
 | [LLR-FCS-ENG-002](SDD-LLR.md#llr-fcs-eng-002) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-003](SDD-LLR.md#llr-fcs-eng-003) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-004](SDD-LLR.md#llr-fcs-eng-004) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
-| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
-| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L686), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L768) |
+| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
+| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L687), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L769) |
 | [LLR-FCS-OUT-006](SDD-LLR.md#llr-fcs-out-006) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L811) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-007](SDD-LLR.md#llr-fcs-out-007) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L811) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-008](SDD-LLR.md#llr-fcs-out-008) | [`track_servos`](../../apps/fcs/src/fcs_p0_io.c#L724) (fcs_p0_io.c) | *none* |
@@ -2218,7 +2237,7 @@ Tests naming this HLR: [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenar
 
 ### HLR-FCS-020 Attitude and angular rates
 
-Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L516), [`t_util_wrap`](../../tests/unit/test_fcs.c#L39)
+Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L518), [`t_util_wrap`](../../tests/unit/test_fcs.c#L39)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2234,7 +2253,7 @@ Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_
 
 ### HLR-FCS-021 Velocity and position
 
-Tests naming this HLR: [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L346)
+Tests naming this HLR: [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L348)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2280,7 +2299,7 @@ Tests naming this HLR: [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L
 
 ### HLR-FCS-030 Pilot inceptor shaping
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L366)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L278), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L368)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2289,7 +2308,7 @@ Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenar
 
 ### HLR-FCS-031 Flight phase
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L381), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L627)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L214), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L278), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L383), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L629)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2304,7 +2323,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-032 Control law selection and reversion
 
-Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L516)
+Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L518)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2323,7 +2342,7 @@ Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_
 
 ### HLR-FCS-033 Low-speed velocity command and position hold
 
-Tests naming this HLR: [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L346), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L366)
+Tests naming this HLR: [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L278), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L348), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L368)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2346,7 +2365,7 @@ Tests naming this HLR: [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn
 
 ### HLR-FCS-034 Forward-flight mode
 
-Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L381), [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L70)
+Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L383), [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L70)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2371,7 +2390,7 @@ Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn
 
 ### HLR-FCS-035 Heading hold and turn coordination
 
-Tests naming this HLR: [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L381), [`t_turn_coordination_speed`](../../tests/unit/test_safety.c#L236)
+Tests naming this HLR: [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L383), [`t_turn_coordination_speed`](../../tests/unit/test_safety.c#L236)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2388,7 +2407,7 @@ Tests naming this HLR: [`s_cruise_speed_and_heading`](../../tests/scenarios/test
 
 ### HLR-FCS-036 Vertical axis control
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L346), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L381)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L278), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L348), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L383)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2408,7 +2427,7 @@ Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenar
 
 ### HLR-FCS-037 Autopilot modes
 
-Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L404), [`t_nav_holds_track`](../../tests/unit/test_safety.c#L584)
+Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L406), [`t_nav_holds_track`](../../tests/unit/test_safety.c#L584)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2442,7 +2461,7 @@ Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_s
 
 ### HLR-FCS-048 Automatic hover
 
-Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L404)
+Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L406)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2469,7 +2488,7 @@ Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn
 
 ### HLR-FCS-038 Automatic take-off and landing
 
-Tests naming this HLR: [`s_auto_takeoff_landing`](../../tests/scenarios/test_scenarios.c#L300)
+Tests naming this HLR: [`s_auto_takeoff_landing`](../../tests/scenarios/test_scenarios.c#L302)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2489,7 +2508,7 @@ Tests naming this HLR: [`s_auto_takeoff_landing`](../../tests/scenarios/test_sce
 
 ### HLR-FCS-039 Autorotation assistance
 
-Tests naming this HLR: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L918), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L627)
+Tests naming this HLR: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L918), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L629)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2540,7 +2559,7 @@ Tests naming this HLR: [`t_util_limits`](../../tests/unit/test_fcs.c#L21), [`t_c
 
 ### HLR-FCS-041 NORMAL law
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L211)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L278), [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L211)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2572,7 +2591,7 @@ Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenar
 
 ### HLR-FCS-042 DEGRADED law
 
-Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L516), [`t_claw_degraded_agree`](../../tests/unit/test_fcs.c#L228)
+Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L518), [`t_claw_degraded_agree`](../../tests/unit/test_fcs.c#L228)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2630,7 +2649,7 @@ Tests naming this HLR: [`t_claw_direct`](../../tests/unit/test_fcs.c#L238)
 
 ### HLR-FCS-044 On-ground control
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`t_claw_ground`](../../tests/unit/test_fcs.c#L260)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L278), [`t_claw_ground`](../../tests/unit/test_fcs.c#L260)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2688,7 +2707,7 @@ Tests naming this HLR: [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#
 
 ### HLR-FCS-046 Law-change transients
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L276), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L390)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L278), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L390)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2760,7 +2779,7 @@ Tests naming this HLR: [`s_cue_pull_through_stop_nr_settles`](../../tests/scenar
 
 ### HLR-FCS-050 Engine control
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L602)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L214), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L604)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2792,7 +2811,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-051 Engine start and start abort
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L602)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L214), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L604)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2807,7 +2826,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-052 Fuel scheduling
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L602)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L214), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L604)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2823,7 +2842,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-053 Rotor speed governing
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L247)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L214), [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L249)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2846,7 +2865,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-054 Engine limits
 
-Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L247), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L551)
+Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L249), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L553)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2870,7 +2889,7 @@ Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenario
 
 ### HLR-FCS-055 Engine failure detection
 
-Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L551), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L575), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L627)
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L553), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L577), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L629)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2886,7 +2905,7 @@ Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetra
 
 ### HLR-FCS-056 One engine inoperative
 
-Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L551), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L575), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1325)
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L553), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L577), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1327)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2935,7 +2954,7 @@ Tests naming this HLR: [`s_lane_restart_resumes_engines`](../../tests/scenarios/
 
 ### HLR-FCS-058 Torque sharing
 
-Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L551)
+Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L553)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2951,7 +2970,7 @@ Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_s
 
 ### HLR-FCS-059 Automatic relight
 
-Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L575), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1325)
+Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L577), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1327)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2976,7 +2995,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 
 ### HLR-FCS-049 Flight idle
 
-Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1062), [`s_flight_idle_floor`](../../tests/scenarios/test_scenarios.c#L1140)
+Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1064), [`s_flight_idle_floor`](../../tests/scenarios/test_scenarios.c#L1142)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2992,7 +3011,7 @@ Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenari
 
 ### HLR-FCS-060 Power-up BIT
 
-Tests naming this HLR: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120), [`s_pbit_ccdl_timeout`](../../tests/scenarios/test_bit_scenarios.c#L153), [`s_power_up`](../../tests/scenarios/test_scenarios.c#L187)
+Tests naming this HLR: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120), [`s_pbit_ccdl_timeout`](../../tests/scenarios/test_bit_scenarios.c#L153), [`s_power_up`](../../tests/scenarios/test_scenarios.c#L189)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3012,68 +3031,69 @@ Tests naming this HLR: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.
 | [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169) |
 | [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_master_ack`](../../tests/scenarios/test_bit_scenarios.c#L293) |
 | [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
-| [LLR-FCS-HLT-001](SDD-LLR.md#llr-fcs-hlt-001) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L46) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-002](SDD-LLR.md#llr-fcs-hlt-002) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L46) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-701](SDD-LLR.md#llr-fcs-hlt-701) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L46) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-001](SDD-LLR.md#llr-fcs-hlt-001) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L48) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-002](SDD-LLR.md#llr-fcs-hlt-002) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L48) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-701](SDD-LLR.md#llr-fcs-hlt-701) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L48) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
 
 ### HLR-FCS-061 Fault detection and tracking
 
-Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L575), [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L769), [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882)
+Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L577), [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L771), [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L884)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ELC-007](SDD-LLR.md#llr-fcs-elc-007) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L211) |
-| [LLR-FCS-ELC-008](SDD-LLR.md#llr-fcs-elc-008) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L211) |
+| [LLR-FCS-ELC-007](SDD-LLR.md#llr-fcs-elc-007) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L212) |
+| [LLR-FCS-ELC-008](SDD-LLR.md#llr-fcs-elc-008) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L212) |
 | [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L665) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-101](SDD-LLR.md#llr-fcs-eng-101) | [`exceeded`](../../apps/fcs/src/fcs_engine.c#L638) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L665) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-003](SDD-LLR.md#llr-fcs-hlt-003) | [`tracked`](../../apps/fcs/src/fcs_health.c#L173) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
-| [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168) |
-| [LLR-FCS-HLT-005](SDD-LLR.md#llr-fcs-hlt-005) | [`fault_active`](../../apps/fcs/src/fcs_health.c#L307) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-006](SDD-LLR.md#llr-fcs-hlt-006) | [`persist`](../../apps/fcs/src/fcs_health.c#L328) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882) |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-020](SDD-LLR.md#llr-fcs-hlt-020) | [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L638) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-201](SDD-LLR.md#llr-fcs-hlt-201) | [`fms_faults`](../../apps/fcs/src/fcs_health.c#L387) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-706](SDD-LLR.md#llr-fcs-hlt-706) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-707](SDD-LLR.md#llr-fcs-hlt-707) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-708](SDD-LLR.md#llr-fcs-hlt-708) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
-| [LLR-FCS-HLT-709](SDD-LLR.md#llr-fcs-hlt-709) | [`fcs_fault_event`](../../apps/fcs/src/fcs_health.c#L277) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
-| [LLR-FCS-HLT-710](SDD-LLR.md#llr-fcs-hlt-710) | [`fcs_fault_set`](../../apps/fcs/src/fcs_health.c#L295) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
-| [LLR-FCS-HLT-711](SDD-LLR.md#llr-fcs-hlt-711) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305) |
-| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
-| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-HLT-003](SDD-LLR.md#llr-fcs-hlt-003) | [`tracked`](../../apps/fcs/src/fcs_health.c#L175) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168) |
+| [LLR-FCS-HLT-005](SDD-LLR.md#llr-fcs-hlt-005) | [`fault_active`](../../apps/fcs/src/fcs_health.c#L309) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-006](SDD-LLR.md#llr-fcs-hlt-006) | [`persist`](../../apps/fcs/src/fcs_health.c#L330) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L352) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L884) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-020](SDD-LLR.md#llr-fcs-hlt-020) | [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L675) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-201](SDD-LLR.md#llr-fcs-hlt-201) | [`fms_faults`](../../apps/fcs/src/fcs_health.c#L389) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-706](SDD-LLR.md#llr-fcs-hlt-706) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-707](SDD-LLR.md#llr-fcs-hlt-707) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-708](SDD-LLR.md#llr-fcs-hlt-708) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
+| [LLR-FCS-HLT-709](SDD-LLR.md#llr-fcs-hlt-709) | [`fcs_fault_event`](../../apps/fcs/src/fcs_health.c#L279) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
+| [LLR-FCS-HLT-710](SDD-LLR.md#llr-fcs-hlt-710) | [`fcs_fault_set`](../../apps/fcs/src/fcs_health.c#L297) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
+| [LLR-FCS-HLT-711](SDD-LLR.md#llr-fcs-hlt-711) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305) |
+| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
+| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 
 ### HLR-FCS-062 Fault log
 
-Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L769), [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224)
+Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L771), [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168) |
-| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-706](SDD-LLR.md#llr-fcs-hlt-706) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-707](SDD-LLR.md#llr-fcs-hlt-707) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-708](SDD-LLR.md#llr-fcs-hlt-708) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
-| [LLR-FCS-HLT-711](SDD-LLR.md#llr-fcs-hlt-711) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305) |
-| [LLR-FCS-HLT-712](SDD-LLR.md#llr-fcs-hlt-712) | [`keep_site`](../../apps/fcs/src/fcs_health.c#L201) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168) |
+| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-706](SDD-LLR.md#llr-fcs-hlt-706) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-707](SDD-LLR.md#llr-fcs-hlt-707) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-708](SDD-LLR.md#llr-fcs-hlt-708) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
+| [LLR-FCS-HLT-711](SDD-LLR.md#llr-fcs-hlt-711) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305) |
+| [LLR-FCS-HLT-712](SDD-LLR.md#llr-fcs-hlt-712) | [`keep_site`](../../apps/fcs/src/fcs_health.c#L203) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
 | [LLR-FCS-LOG-001](SDD-LLR.md#llr-fcs-log-001) | [`write_header`](../../apps/fcs/src/fcs_maint.c#L221) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
 | [LLR-FCS-LOG-002](SDD-LLR.md#llr-fcs-log-002) | [`fcs_log_init`](../../apps/fcs/src/fcs_maint.c#L249) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
 | [LLR-FCS-LOG-003](SDD-LLR.md#llr-fcs-log-003) | [`fcs_log_write_pending`](../../apps/fcs/src/fcs_maint.c#L306) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
@@ -3090,33 +3110,34 @@ Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenario
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-017](SDD-LLR.md#llr-fcs-hlt-017) | [`scrub_read`](../../apps/fcs/src/fcs_health.c#L921) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-018](SDD-LLR.md#llr-fcs-hlt-018) | [`scrub_write`](../../apps/fcs/src/fcs_health.c#L933) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-019](SDD-LLR.md#llr-fcs-hlt-019) | [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L948) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-017](SDD-LLR.md#llr-fcs-hlt-017) | [`scrub_read`](../../apps/fcs/src/fcs_health.c#L962) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-018](SDD-LLR.md#llr-fcs-hlt-018) | [`scrub_write`](../../apps/fcs/src/fcs_health.c#L974) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-019](SDD-LLR.md#llr-fcs-hlt-019) | [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L989) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 
 ### HLR-FCS-064 Health partition restart
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-HLT-001](SDD-LLR.md#llr-fcs-hlt-001) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L46) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-002](SDD-LLR.md#llr-fcs-hlt-002) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L46) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-701](SDD-LLR.md#llr-fcs-hlt-701) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L46) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-001](SDD-LLR.md#llr-fcs-hlt-001) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L48) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-002](SDD-LLR.md#llr-fcs-hlt-002) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L48) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-701](SDD-LLR.md#llr-fcs-hlt-701) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L48) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
 
 ### HLR-FCS-065 Initiated BIT
 
-Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232), [`s_ibit`](../../tests/scenarios/test_scenarios.c#L752)
+Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232), [`s_ibit`](../../tests/scenarios/test_scenarios.c#L754)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3139,36 +3160,38 @@ Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-072 Crew alerting
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L212), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L442), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L460), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L499), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L516), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L532), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L551), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L575), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L602), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L627), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L645), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L302)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L214), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L444), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L462), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L501), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L518), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L534), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L553), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L577), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L604), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L629), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L647), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L302)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-002](SDD-LLR.md#llr-fcs-cas-002) | [`cas_add`](../../apps/fcs/src/fcs_health.c#L650) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-004](SDD-LLR.md#llr-fcs-cas-004) | [`eng_starting`](../../apps/fcs/src/fcs_health.c#L664) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-CAS-002](SDD-LLR.md#llr-fcs-cas-002) | [`cas_add`](../../apps/fcs/src/fcs_health.c#L687) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-004](SDD-LLR.md#llr-fcs-cas-004) | [`eng_starting`](../../apps/fcs/src/fcs_health.c#L701) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L586) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L494) |
 | [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L586) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L444) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+| [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
 | [LLR-FCS-ELC-009](SDD-LLR.md#llr-fcs-elc-009) | [`fcs_elec_cas`](../../apps/fcs/src/fcs_elec.c#L165) (fcs_elec.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
-| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
-Tests naming this HLR: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios.c#L293), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L301), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L645)
+Tests naming this HLR: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios.c#L293), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L302), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L647)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3178,43 +3201,44 @@ Tests naming this HLR: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios
 | [LLR-FCS-BIT-021](SDD-LLR.md#llr-fcs-bit-021) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169) |
 | [LLR-FCS-BIT-022](SDD-LLR.md#llr-fcs-bit-022) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_master_ack`](../../tests/scenarios/test_bit_scenarios.c#L293) |
 | [LLR-FCS-BIT-603](SDD-LLR.md#llr-fcs-bit-603) | [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409) (fcs_bit.c) | [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560) |
-| [LLR-FCS-CAS-005](SDD-LLR.md#llr-fcs-cas-005) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L804) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-006](SDD-LLR.md#llr-fcs-cas-006) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L804) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-007](SDD-LLR.md#llr-fcs-cas-007) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L804) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-008](SDD-LLR.md#llr-fcs-cas-008) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L804) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-005](SDD-LLR.md#llr-fcs-cas-005) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L845) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-006](SDD-LLR.md#llr-fcs-cas-006) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L845) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-007](SDD-LLR.md#llr-fcs-cas-007) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L845) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-008](SDD-LLR.md#llr-fcs-cas-008) | [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L845) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
 
 ### HLR-FCS-073 Crew alert inhibition
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 
 ### HLR-FCS-202 Missed frame deadline
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L884)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L882) |
+| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L352) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L884) |
 | [LLR-FCS-MNT-005](SDD-LLR.md#llr-fcs-mnt-005) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_maint_names`](../../tests/unit/test_params.c#L224) |
 | [LLR-FCS-MNT-601](SDD-LLR.md#llr-fcs-mnt-601) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311) |
 | [LLR-FCS-MNT-602](SDD-LLR.md#llr-fcs-mnt-602) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
 
 ### HLR-FCS-080 Maintenance mode
 
-Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L692), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L718)
+Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L694), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L720)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3237,7 +3261,7 @@ Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-081 Servo rigging
 
-Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L692), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L730), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L369)
+Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L694), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L732), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L369)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3256,7 +3280,7 @@ Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-082 Maintenance terminal
 
-Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L692), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L718), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305)
+Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L694), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L720), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3292,7 +3316,7 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 ### HLR-FCS-083 Engine start inhibit
 
-Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L692)
+Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L694)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3314,9 +3338,9 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 | [LLR-FCS-ENG-035](SDD-LLR.md#llr-fcs-eng-035) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L536) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-241](SDD-LLR.md#llr-fcs-eng-241) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L536) (fcs_engine.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L536) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L854) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-016](SDD-LLR.md#llr-fcs-hlt-016) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L895) (fcs_health.c) | *none* |
 | [LLR-FCS-IO-001](SDD-LLR.md#llr-fcs-io-001) | [`fcs_p3_init`](../../apps/fcs/src/fcs_io.c#L16) (fcs_io.c) | *none* |
 | [LLR-FCS-IO-002](SDD-LLR.md#llr-fcs-io-002) | [`fcs_proc_telemetry`](../../apps/fcs/src/fcs_io.c#L34) (fcs_io.c) | *none* |
 | [LLR-FCS-IO-003](SDD-LLR.md#llr-fcs-io-003) | [`fcs_proc_telemetry`](../../apps/fcs/src/fcs_io.c#L34) (fcs_io.c) | *none* |
@@ -3327,8 +3351,8 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-150 Drive-train and fuel sensors
 
@@ -3553,22 +3577,23 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 
 ### HLR-FCS-164 Drive-train crew alerts
 
-Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L206), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`d_chip_lights`](../../tests/scenarios/test_drivetrain_scn.c#L258), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`d_low_fuel`](../../tests/scenarios/test_drivetrain_scn.c#L332), [`d_fuel_leak`](../../tests/scenarios/test_drivetrain_scn.c#L356), [`d_vibration`](../../tests/scenarios/test_drivetrain_scn.c#L370), [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1062), [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L494)
+Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L206), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`d_chip_lights`](../../tests/scenarios/test_drivetrain_scn.c#L258), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`d_low_fuel`](../../tests/scenarios/test_drivetrain_scn.c#L332), [`d_fuel_leak`](../../tests/scenarios/test_drivetrain_scn.c#L356), [`d_vibration`](../../tests/scenarios/test_drivetrain_scn.c#L370), [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1064), [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L494)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-CAS-501](SDD-LLR.md#llr-fcs-cas-501) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L586) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L494) |
 | [LLR-FCS-CAS-502](SDD-LLR.md#llr-fcs-cas-502) | [`fcs_dt_cas`](../../apps/fcs/src/fcs_drivetrain.c#L586) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L444) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 
 ### HLR-FCS-165 Low fuel quantity and fuel leak
 
@@ -3600,19 +3625,20 @@ Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetra
 | [LLR-FCS-DRV-018](SDD-LLR.md#llr-fcs-drv-018) | [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L534) (fcs_drivetrain.c) | [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L420) |
 | [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L665) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L665) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-501](SDD-LLR.md#llr-fcs-hlt-501) | [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L534) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L657), [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L420) |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 
 ### HLR-FCS-167 Drive-train telemetry
 
@@ -3778,18 +3804,19 @@ Tests naming this HLR: [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c
 | [LLR-FCS-CUE-024](SDD-LLR.md#llr-fcs-cue-024) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L424) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L333) |
 | [LLR-FCS-CUE-025](SDD-LLR.md#llr-fcs-cue-025) | [`fcs_cue_output`](../../apps/fcs/src/fcs_cue.c#L424) (fcs_cue.c) | [`t_cue_vote_and_output`](../../tests/unit/test_cue.c#L333) |
 | [LLR-FCS-CUE-030](SDD-LLR.md#llr-fcs-cue-030) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L302) (fcs_cue.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L545) |
@@ -3797,33 +3824,33 @@ Tests naming this HLR: [`t_cue_soft_stop_inhibited`](../../tests/unit/test_cue.c
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-170 Actuator bus commands
 
-Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364)
+Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
 | [LLR-FCS-OUT-006](SDD-LLR.md#llr-fcs-out-006) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L811) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-007](SDD-LLR.md#llr-fcs-out-007) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L811) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-602](SDD-LLR.md#llr-fcs-out-602) | [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L811) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 
 ### HLR-FCS-171 Actuator status acceptance
 
-Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273), [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286)
+Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273), [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L71) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-811](SDD-LLR.md#llr-fcs-act-811) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L71) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-811](SDD-LLR.md#llr-fcs-act-811) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 | [LLR-FCS-INP-001](SDD-LLR.md#llr-fcs-inp-001) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-002](SDD-LLR.md#llr-fcs-inp-002) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-003](SDD-LLR.md#llr-fcs-inp-003) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117) |
@@ -3831,18 +3858,18 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 | [LLR-FCS-INP-101](SDD-LLR.md#llr-fcs-inp-101) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-201](SDD-LLR.md#llr-fcs-inp-201) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-601](SDD-LLR.md#llr-fcs-inp-601) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
-| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
+| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
 
 ### HLR-FCS-172 Cause of a lost channel
 
-Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273), [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286)
+Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273), [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-012](SDD-LLR.md#llr-fcs-act-012) | [`classify_lost`](../../apps/fcs/src/fcs_act.c#L117) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-811](SDD-LLR.md#llr-fcs-act-811) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-ACT-012](SDD-LLR.md#llr-fcs-act-012) | [`classify_lost`](../../apps/fcs/src/fcs_act.c#L118) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-811](SDD-LLR.md#llr-fcs-act-811) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 | [LLR-FCS-INP-001](SDD-LLR.md#llr-fcs-inp-001) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-002](SDD-LLR.md#llr-fcs-inp-002) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-003](SDD-LLR.md#llr-fcs-inp-003) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117) |
@@ -3850,25 +3877,25 @@ Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act
 | [LLR-FCS-INP-101](SDD-LLR.md#llr-fcs-inp-101) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-201](SDD-LLR.md#llr-fcs-inp-201) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-601](SDD-LLR.md#llr-fcs-inp-601) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
-| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
+| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
 
 ### HLR-FCS-173 Channel data exchange
 
-Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`t_act_records_and_view`](../../tests/unit/test_act.c#L222)
+Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`t_act_records_and_view`](../../tests/unit/test_act.c#L223)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-ACT-001](SDD-LLR.md#llr-fcs-act-001) | [`put_u16`](../../apps/fcs/src/fcs_act.c#L22) (fcs_act.c) | *none* |
-| [LLR-FCS-ACT-002](SDD-LLR.md#llr-fcs-act-002) | [`get_u16`](../../apps/fcs/src/fcs_act.c#L33) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-005](SDD-LLR.md#llr-fcs-act-005) | [`put_i16`](../../apps/fcs/src/fcs_act.c#L45) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-006](SDD-LLR.md#llr-fcs-act-006) | [`get_i16`](../../apps/fcs/src/fcs_act.c#L59) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-010](SDD-LLR.md#llr-fcs-act-010) | [`put_rec`](../../apps/fcs/src/fcs_act.c#L83) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-011](SDD-LLR.md#llr-fcs-act-011) | [`get_rec`](../../apps/fcs/src/fcs_act.c#L99) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-015](SDD-LLR.md#llr-fcs-act-015) | [`fcs_act_pack_ccdl`](../../apps/fcs/src/fcs_act.c#L208) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
+| [LLR-FCS-ACT-002](SDD-LLR.md#llr-fcs-act-002) | [`get_u16`](../../apps/fcs/src/fcs_act.c#L33) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-005](SDD-LLR.md#llr-fcs-act-005) | [`put_i16`](../../apps/fcs/src/fcs_act.c#L45) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-006](SDD-LLR.md#llr-fcs-act-006) | [`get_i16`](../../apps/fcs/src/fcs_act.c#L59) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-010](SDD-LLR.md#llr-fcs-act-010) | [`put_rec`](../../apps/fcs/src/fcs_act.c#L84) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-011](SDD-LLR.md#llr-fcs-act-011) | [`get_rec`](../../apps/fcs/src/fcs_act.c#L100) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-015](SDD-LLR.md#llr-fcs-act-015) | [`fcs_act_pack_ccdl`](../../apps/fcs/src/fcs_act.c#L209) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
 | [LLR-FCS-CTL-001](SDD-LLR.md#llr-fcs-ctl-001) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L37) (fcs_control.c) | *none* |
 | [LLR-FCS-CTL-002](SDD-LLR.md#llr-fcs-ctl-002) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L37) (fcs_control.c) | *none* |
 | [LLR-FCS-CTL-240](SDD-LLR.md#llr-fcs-ctl-240) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L37) (fcs_control.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
@@ -3878,56 +3905,56 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 
 ### HLR-FCS-174 Force-fight equalisation
 
-Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`s_act_force_fight_disengage`](../../tests/scenarios/test_act_scenarios.c#L492), [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364)
+Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`s_act_force_fight_disengage`](../../tests/scenarios/test_act_scenarios.c#L492), [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-016](SDD-LLR.md#llr-fcs-act-016) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L234) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-017](SDD-LLR.md#llr-fcs-act-017) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L234) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-018](SDD-LLR.md#llr-fcs-act-018) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L234) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
+| [LLR-FCS-ACT-016](SDD-LLR.md#llr-fcs-act-016) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L235) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-017](SDD-LLR.md#llr-fcs-act-017) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L235) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-018](SDD-LLR.md#llr-fcs-act-018) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L235) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
 
 ### HLR-FCS-175 Force-fight monitor
 
-Tests naming this HLR: [`s_act_force_fight_disengage`](../../tests/scenarios/test_act_scenarios.c#L492), [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364)
+Tests naming this HLR: [`s_act_force_fight_disengage`](../../tests/scenarios/test_act_scenarios.c#L492), [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L71) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-016](SDD-LLR.md#llr-fcs-act-016) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L234) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-017](SDD-LLR.md#llr-fcs-act-017) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L234) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-018](SDD-LLR.md#llr-fcs-act-018) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L234) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
+| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L71) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-016](SDD-LLR.md#llr-fcs-act-016) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L235) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-017](SDD-LLR.md#llr-fcs-act-017) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L235) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-018](SDD-LLR.md#llr-fcs-act-018) | [`force_fight`](../../apps/fcs/src/fcs_act.c#L235) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
 
 ### HLR-FCS-176 Channel engagement and reconfiguration
 
-Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273), [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L349), [`s_act_force_fight_disengage`](../../tests/scenarios/test_act_scenarios.c#L492), [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364)
+Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273), [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L349), [`s_act_force_fight_disengage`](../../tests/scenarios/test_act_scenarios.c#L492), [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
 
 ### HLR-FCS-177 Channel reset
 
-Tests naming this HLR: [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311), [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364)
+Tests naming this HLR: [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311), [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
 
 ### HLR-FCS-178 Actuator monitors
 
-Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273), [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L349), [`s_act_overtemperature`](../../tests/scenarios/test_act_scenarios.c#L374), [`s_act_spool_jam_and_bypass`](../../tests/scenarios/test_act_scenarios.c#L400), [`s_act_ram_jam`](../../tests/scenarios/test_act_scenarios.c#L449), [`s_act_hydraulic_loss`](../../tests/scenarios/test_act_scenarios.c#L516), [`t_act_unit_monitor`](../../tests/unit/test_act.c#L454)
+Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273), [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L349), [`s_act_overtemperature`](../../tests/scenarios/test_act_scenarios.c#L374), [`s_act_spool_jam_and_bypass`](../../tests/scenarios/test_act_scenarios.c#L400), [`s_act_ram_jam`](../../tests/scenarios/test_act_scenarios.c#L449), [`s_act_hydraulic_loss`](../../tests/scenarios/test_act_scenarios.c#L516), [`t_act_unit_monitor`](../../tests/unit/test_act.c#L455)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L71) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-019](SDD-LLR.md#llr-fcs-act-019) | [`unit_monitor`](../../apps/fcs/src/fcs_act.c#L287) (fcs_act.c) | [`t_act_unit_monitor`](../../tests/unit/test_act.c#L454) |
-| [LLR-FCS-ACT-020](SDD-LLR.md#llr-fcs-act-020) | [`unit_monitor`](../../apps/fcs/src/fcs_act.c#L287) (fcs_act.c) | [`t_act_unit_monitor`](../../tests/unit/test_act.c#L454) |
+| [LLR-FCS-ACT-009](SDD-LLR.md#llr-fcs-act-009) | [`inc_sat`](../../apps/fcs/src/fcs_act.c#L71) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-019](SDD-LLR.md#llr-fcs-act-019) | [`unit_monitor`](../../apps/fcs/src/fcs_act.c#L288) (fcs_act.c) | [`t_act_unit_monitor`](../../tests/unit/test_act.c#L455) |
+| [LLR-FCS-ACT-020](SDD-LLR.md#llr-fcs-act-020) | [`unit_monitor`](../../apps/fcs/src/fcs_act.c#L288) (fcs_act.c) | [`t_act_unit_monitor`](../../tests/unit/test_act.c#L455) |
 | [LLR-FCS-ACT-032](SDD-LLR.md#llr-fcs-act-032) | [`fcs_act_cbit`](../../apps/fcs/src/fcs_act_health.c#L66) (fcs_act_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
 
 ### HLR-FCS-179 Actuator fault codes
@@ -3939,18 +3966,19 @@ Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act
 | [LLR-FCS-ACT-030](SDD-LLR.md#llr-fcs-act-030) | [`channel_faults`](../../apps/fcs/src/fcs_act_health.c#L34) (fcs_act_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
 | [LLR-FCS-ACT-031](SDD-LLR.md#llr-fcs-act-031) | [`channel_faults`](../../apps/fcs/src/fcs_act_health.c#L34) (fcs_act_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
 | [LLR-FCS-ACT-032](SDD-LLR.md#llr-fcs-act-032) | [`fcs_act_cbit`](../../apps/fcs/src/fcs_act_health.c#L66) (fcs_act_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 | [LLR-FCS-MNT-005](SDD-LLR.md#llr-fcs-mnt-005) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_maint_names`](../../tests/unit/test_params.c#L224) |
 | [LLR-FCS-MNT-601](SDD-LLR.md#llr-fcs-mnt-601) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311) |
 | [LLR-FCS-MNT-602](SDD-LLR.md#llr-fcs-mnt-602) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
@@ -3963,20 +3991,22 @@ Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act
 |---|---|---|
 | [LLR-FCS-ACT-033](SDD-LLR.md#llr-fcs-act-033) | [`fcs_act_cas`](../../apps/fcs/src/fcs_act_health.c#L104) (fcs_act_health.c) | [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L349) |
 | [LLR-FCS-ACT-034](SDD-LLR.md#llr-fcs-act-034) | [`fcs_act_cas`](../../apps/fcs/src/fcs_act_health.c#L104) (fcs_act_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+| [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
 
 ### HLR-FCS-181 Actuator failed alert
 
@@ -3986,20 +4016,22 @@ Tests naming this HLR: [`s_act_second_and_third_channel`](../../tests/scenarios/
 |---|---|---|
 | [LLR-FCS-ACT-033](SDD-LLR.md#llr-fcs-act-033) | [`fcs_act_cas`](../../apps/fcs/src/fcs_act_health.c#L104) (fcs_act_health.c) | [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L349) |
 | [LLR-FCS-ACT-034](SDD-LLR.md#llr-fcs-act-034) | [`fcs_act_cas`](../../apps/fcs/src/fcs_act_health.c#L104) (fcs_act_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+| [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
 
 ### HLR-FCS-182 MCE self-test at power-up
 
@@ -4016,10 +4048,10 @@ Tests naming this HLR: [`s_act_ibit_channels`](../../tests/scenarios/test_act_sc
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
-| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L346) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L364) |
+| [LLR-FCS-ACT-021](SDD-LLR.md#llr-fcs-act-021) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-022](SDD-LLR.md#llr-fcs-act-022) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-023](SDD-LLR.md#llr-fcs-act-023) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
+| [LLR-FCS-ACT-024](SDD-LLR.md#llr-fcs-act-024) | [`fcs_act_output`](../../apps/fcs/src/fcs_act.c#L347) (fcs_act.c) | [`t_act_equalisation_and_force_fight`](../../tests/unit/test_act.c#L365) |
 | [LLR-FCS-BIT-013](SDD-LLR.md#llr-fcs-bit-013) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232) |
 | [LLR-FCS-BIT-014](SDD-LLR.md#llr-fcs-bit-014) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232) |
 | [LLR-FCS-BIT-015](SDD-LLR.md#llr-fcs-bit-015) | [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321) (fcs_bit.c) | [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232) |
@@ -4036,19 +4068,19 @@ Tests naming this HLR: [`s_act_ibit_channels`](../../tests/scenarios/test_act_sc
 
 ### HLR-FCS-184 Actuator data in status and telemetry
 
-Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273), [`t_act_records_and_view`](../../tests/unit/test_act.c#L222)
+Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194), [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273), [`t_act_records_and_view`](../../tests/unit/test_act.c#L223)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-ACT-001](SDD-LLR.md#llr-fcs-act-001) | [`put_u16`](../../apps/fcs/src/fcs_act.c#L22) (fcs_act.c) | *none* |
-| [LLR-FCS-ACT-002](SDD-LLR.md#llr-fcs-act-002) | [`get_u16`](../../apps/fcs/src/fcs_act.c#L33) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-005](SDD-LLR.md#llr-fcs-act-005) | [`put_i16`](../../apps/fcs/src/fcs_act.c#L45) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-006](SDD-LLR.md#llr-fcs-act-006) | [`get_i16`](../../apps/fcs/src/fcs_act.c#L59) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-010](SDD-LLR.md#llr-fcs-act-010) | [`put_rec`](../../apps/fcs/src/fcs_act.c#L83) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-011](SDD-LLR.md#llr-fcs-act-011) | [`get_rec`](../../apps/fcs/src/fcs_act.c#L99) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-025](SDD-LLR.md#llr-fcs-act-025) | [`fcs_act_pack_view`](../../apps/fcs/src/fcs_act.c#L402) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-026](SDD-LLR.md#llr-fcs-act-026) | [`fcs_act_view_chan`](../../apps/fcs/src/fcs_act.c#L425) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
-| [LLR-FCS-ACT-027](SDD-LLR.md#llr-fcs-act-027) | [`fcs_act_view_unit`](../../apps/fcs/src/fcs_act.c#L447) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L222) |
+| [LLR-FCS-ACT-002](SDD-LLR.md#llr-fcs-act-002) | [`get_u16`](../../apps/fcs/src/fcs_act.c#L33) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-005](SDD-LLR.md#llr-fcs-act-005) | [`put_i16`](../../apps/fcs/src/fcs_act.c#L45) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-006](SDD-LLR.md#llr-fcs-act-006) | [`get_i16`](../../apps/fcs/src/fcs_act.c#L59) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-010](SDD-LLR.md#llr-fcs-act-010) | [`put_rec`](../../apps/fcs/src/fcs_act.c#L84) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-011](SDD-LLR.md#llr-fcs-act-011) | [`get_rec`](../../apps/fcs/src/fcs_act.c#L100) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-025](SDD-LLR.md#llr-fcs-act-025) | [`fcs_act_pack_view`](../../apps/fcs/src/fcs_act.c#L403) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-026](SDD-LLR.md#llr-fcs-act-026) | [`fcs_act_view_chan`](../../apps/fcs/src/fcs_act.c#L426) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
+| [LLR-FCS-ACT-027](SDD-LLR.md#llr-fcs-act-027) | [`fcs_act_view_unit`](../../apps/fcs/src/fcs_act.c#L448) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L545) |
@@ -4056,8 +4088,8 @@ Tests naming this HLR: [`s_act_nominal_force_fight`](../../tests/scenarios/test_
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-185 Wrap-around of the actuator-bus command
 
@@ -4092,7 +4124,7 @@ Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise
 | [LLR-FCS-INP-101](SDD-LLR.md#llr-fcs-inp-101) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-201](SDD-LLR.md#llr-fcs-inp-201) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-601](SDD-LLR.md#llr-fcs-inp-601) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
-| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
+| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
 
 ### HLR-FCS-101 Pilot inceptor conditioning
 
@@ -4145,18 +4177,19 @@ Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-CND-023](SDD-LLR.md#llr-fcs-cnd-023) | [`fcs_cond_invalid`](../../apps/fcs/src/fcs_cond.c#L648) (fcs_cond.c) | [`t_fcs_invalid_persistence`](../../tests/unit/test_noise.c#L557) |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L545) |
@@ -4164,8 +4197,8 @@ Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-104 Air data from raw pressures
 
@@ -4260,18 +4293,19 @@ Tests naming this HLR: [`n_detect_imu`](../../tests/scenarios/test_noise_scn.c#L
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-CND-024](SDD-LLR.md#llr-fcs-cnd-024) | [`fcs_cond_cbit`](../../apps/fcs/src/fcs_cond.c#L673) (fcs_cond.c) | [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L572), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L302) |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L545) |
@@ -4279,8 +4313,8 @@ Tests naming this HLR: [`n_detect_imu`](../../tests/scenarios/test_noise_scn.c#L
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-113 Filter integrity
 
@@ -4476,7 +4510,7 @@ Tests naming this HLR: [`s_route_rejection`](../../tests/scenarios/test_missions
 | [LLR-FCS-INP-101](SDD-LLR.md#llr-fcs-inp-101) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-201](SDD-LLR.md#llr-fcs-inp-201) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-601](SDD-LLR.md#llr-fcs-inp-601) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
-| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
+| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
 
 ### HLR-FCS-123 Flight-management autopilot mode, pilot override
 
@@ -4534,8 +4568,8 @@ Tests naming this HLR: [`s_engage_reasons`](../../tests/scenarios/test_missions.
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-124 Leg sequencing
 
@@ -4737,8 +4771,8 @@ Tests naming this HLR: [`s_flight_250`](../../tests/scenarios/test_long_flights.
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-132 Flight-management monitoring
 
@@ -4775,7 +4809,7 @@ Tests naming this HLR: [`s_mission_go_around`](../../tests/scenarios/test_missio
 | [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2068) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1069), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1143), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1010) |
 | [LLR-FCS-FMS-272](SDD-LLR.md#llr-fcs-fms-272) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2068) (fcs_fms.c) | [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1244), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1256) |
 | [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2068) (fcs_fms.c) | [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1144) |
-| [LLR-FCS-HLT-201](SDD-LLR.md#llr-fcs-hlt-201) | [`fms_faults`](../../apps/fcs/src/fcs_health.c#L387) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-HLT-201](SDD-LLR.md#llr-fcs-hlt-201) | [`fms_faults`](../../apps/fcs/src/fcs_health.c#L389) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L545) |
@@ -4783,8 +4817,8 @@ Tests naming this HLR: [`s_mission_go_around`](../../tests/scenarios/test_missio
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-133 Identical commands in every lane
 
@@ -5067,16 +5101,17 @@ Tests naming this HLR: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_mi
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 | [LLR-FCS-FMP-009](SDD-LLR.md#llr-fcs-fmp-009) | [`enter_hold`](../../apps/fcs/src/fcs_fms_path.c#L259) (fcs_fms_path.c) | [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623), [`t_fmp_sensed_stop`](../../tests/unit/test_fms_path.c#L939) |
 | [LLR-FCS-FMP-010](SDD-LLR.md#llr-fcs-fmp-010) | [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L289) (fcs_fms_path.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_crc_vectors`](../../tests/unit/test_fms_path.c#L173), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L342), [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L586) |
 | [LLR-FCS-FMP-011](SDD-LLR.md#llr-fcs-fmp-011) | [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L289) (fcs_fms_path.c) | [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L342) |
@@ -5108,16 +5143,17 @@ Tests naming this HLR: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 | [LLR-FCS-CUE-009](SDD-LLR.md#llr-fcs-cue-009) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L302) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
 | [LLR-FCS-CUE-016](SDD-LLR.md#llr-fcs-cue-016) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L302) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220), [`t_vrs_cue_airspeed`](../../tests/unit/test_safety.c#L275) |
 | [LLR-FCS-CUE-017](SDD-LLR.md#llr-fcs-cue-017) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L302) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
@@ -5150,16 +5186,17 @@ Tests naming this HLR: [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L689
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 | [LLR-FCS-FMP-025](SDD-LLR.md#llr-fcs-fmp-025) | [`fcs_fms_ga_clear`](../../apps/fcs/src/fcs_fms_path.c#L658) (fcs_fms_path.c) | [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L689) |
 | [LLR-FCS-FMS-024](SDD-LLR.md#llr-fcs-fms-024) | [`go_around`](../../apps/fcs/src/fcs_fms.c#L902) (fcs_fms.c) | [`t_fms_gates`](../../tests/unit/test_fms.c#L604) |
 
@@ -5212,19 +5249,20 @@ Tests naming this HLR: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_
 | [LLR-FCS-CCD-013](SDD-LLR.md#llr-fcs-ccd-013) | [`fcs_ccdl_sens_decode`](../../apps/fcs/src/fcs_ccdl.c#L162) (fcs_ccdl.c) | [`t_ccdl_layout`](../../tests/unit/test_fcs.c#L461) |
 | [LLR-FCS-CCD-015](SDD-LLR.md#llr-fcs-ccd-015) | [`fcs_ccdl_cmd_decode`](../../apps/fcs/src/fcs_ccdl.c#L298) (fcs_ccdl.c) | [`t_ccdl_layout`](../../tests/unit/test_fcs.c#L461) |
 | [LLR-FCS-FVS-040](SDD-LLR.md#llr-fcs-fvs-040) | [`fcs_vis_lane_in`](../../apps/fcs/src/fcs_vis_lane.c#L30) (fcs_vis_lane.c) | *none* |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-602](SDD-LLR.md#llr-fcs-hlt-602) | [`ccdl_faults`](../../apps/fcs/src/fcs_health.c#L452) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-602](SDD-LLR.md#llr-fcs-hlt-602) | [`ccdl_faults`](../../apps/fcs/src/fcs_health.c#L454) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 | [LLR-FCS-MNT-005](SDD-LLR.md#llr-fcs-mnt-005) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_maint_names`](../../tests/unit/test_params.c#L224) |
 | [LLR-FCS-MNT-601](SDD-LLR.md#llr-fcs-mnt-601) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311) |
 | [LLR-FCS-MNT-602](SDD-LLR.md#llr-fcs-mnt-602) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
@@ -5235,8 +5273,8 @@ Tests naming this HLR: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 | [LLR-FCS-SER-010](SDD-LLR.md#llr-fcs-ser-010) | [`fcs_crc_ok`](../../apps/fcs/src/fcs_ser.c#L278) (fcs_ser.c) | [`t_ccdl_layout`](../../tests/unit/test_fcs.c#L461) |
 
 ### HLR-FCS-212 Flight-management state equalisation
@@ -5284,32 +5322,34 @@ Tests naming this HLR: [`s_fms_equalisation`](../../tests/scenarios/test_mission
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 | [LLR-FCS-FMS-064](SDD-LLR.md#llr-fcs-fms-064) | [`same_state`](../../apps/fcs/src/fcs_fms.c#L1713) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
 | [LLR-FCS-FMS-067](SDD-LLR.md#llr-fcs-fms-067) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1795) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
 | [LLR-FCS-FMS-068](SDD-LLR.md#llr-fcs-fms-068) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1795) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
 | [LLR-FCS-FMS-069](SDD-LLR.md#llr-fcs-fms-069) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1795) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 | [LLR-FCS-MNT-005](SDD-LLR.md#llr-fcs-mnt-005) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_maint_names`](../../tests/unit/test_params.c#L224) |
 | [LLR-FCS-MNT-601](SDD-LLR.md#llr-fcs-mnt-601) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311) |
 | [LLR-FCS-MNT-602](SDD-LLR.md#llr-fcs-mnt-602) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
@@ -5320,7 +5360,7 @@ Tests naming this HLR: [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-HLT-712](SDD-LLR.md#llr-fcs-hlt-712) | [`keep_site`](../../apps/fcs/src/fcs_health.c#L201) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-712](SDD-LLR.md#llr-fcs-hlt-712) | [`keep_site`](../../apps/fcs/src/fcs_health.c#L203) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
 | [LLR-FCS-LOG-001](SDD-LLR.md#llr-fcs-log-001) | [`write_header`](../../apps/fcs/src/fcs_maint.c#L221) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
 | [LLR-FCS-LOG-002](SDD-LLR.md#llr-fcs-log-002) | [`fcs_log_init`](../../apps/fcs/src/fcs_maint.c#L249) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
 | [LLR-FCS-LOG-003](SDD-LLR.md#llr-fcs-log-003) | [`fcs_log_write_pending`](../../apps/fcs/src/fcs_maint.c#L306) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
@@ -5348,22 +5388,22 @@ Tests naming this HLR: [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L1
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-DRV-018](SDD-LLR.md#llr-fcs-drv-018) | [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L534) (fcs_drivetrain.c) | [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L420) |
-| [LLR-FCS-HLT-001](SDD-LLR.md#llr-fcs-hlt-001) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L46) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-002](SDD-LLR.md#llr-fcs-hlt-002) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L46) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168) |
+| [LLR-FCS-HLT-001](SDD-LLR.md#llr-fcs-hlt-001) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L48) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-002](SDD-LLR.md#llr-fcs-hlt-002) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L48) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168) |
 | [LLR-FCS-HLT-501](SDD-LLR.md#llr-fcs-hlt-501) | [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L534) (fcs_drivetrain.c) | [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_fault_codes_and_telemetry`](../../tests/unit/test_drivetrain.c#L657), [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L420) |
-| [LLR-FCS-HLT-701](SDD-LLR.md#llr-fcs-hlt-701) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L46) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
-| [LLR-FCS-HLT-702](SDD-LLR.md#llr-fcs-hlt-702) | [`fcs_fault_catalogue`](../../apps/fcs/src/fcs_health.c#L100) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
-| [LLR-FCS-HLT-703](SDD-LLR.md#llr-fcs-hlt-703) | [`fcs_fault_severity`](../../apps/fcs/src/fcs_health.c#L115) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
-| [LLR-FCS-HLT-704](SDD-LLR.md#llr-fcs-hlt-704) | [`kernel_release`](../../apps/fcs/src/fcs_health.c#L135) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
-| [LLR-FCS-HLT-705](SDD-LLR.md#llr-fcs-hlt-705) | [`kernel_record`](../../apps/fcs/src/fcs_health.c#L155) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
-| [LLR-FCS-HLT-706](SDD-LLR.md#llr-fcs-hlt-706) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-707](SDD-LLR.md#llr-fcs-hlt-707) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-708](SDD-LLR.md#llr-fcs-hlt-708) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
-| [LLR-FCS-HLT-709](SDD-LLR.md#llr-fcs-hlt-709) | [`fcs_fault_event`](../../apps/fcs/src/fcs_health.c#L277) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
-| [LLR-FCS-HLT-710](SDD-LLR.md#llr-fcs-hlt-710) | [`fcs_fault_set`](../../apps/fcs/src/fcs_health.c#L295) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
-| [LLR-FCS-HLT-711](SDD-LLR.md#llr-fcs-hlt-711) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305) |
-| [LLR-FCS-HLT-712](SDD-LLR.md#llr-fcs-hlt-712) | [`keep_site`](../../apps/fcs/src/fcs_health.c#L201) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-701](SDD-LLR.md#llr-fcs-hlt-701) | [`fcs_p2_init`](../../apps/fcs/src/fcs_health.c#L48) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-702](SDD-LLR.md#llr-fcs-hlt-702) | [`fcs_fault_catalogue`](../../apps/fcs/src/fcs_health.c#L102) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-703](SDD-LLR.md#llr-fcs-hlt-703) | [`fcs_fault_severity`](../../apps/fcs/src/fcs_health.c#L117) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-704](SDD-LLR.md#llr-fcs-hlt-704) | [`kernel_release`](../../apps/fcs/src/fcs_health.c#L137) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-705](SDD-LLR.md#llr-fcs-hlt-705) | [`kernel_record`](../../apps/fcs/src/fcs_health.c#L157) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
+| [LLR-FCS-HLT-706](SDD-LLR.md#llr-fcs-hlt-706) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-707](SDD-LLR.md#llr-fcs-hlt-707) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305), [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-708](SDD-LLR.md#llr-fcs-hlt-708) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
+| [LLR-FCS-HLT-709](SDD-LLR.md#llr-fcs-hlt-709) | [`fcs_fault_event`](../../apps/fcs/src/fcs_health.c#L279) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
+| [LLR-FCS-HLT-710](SDD-LLR.md#llr-fcs-hlt-710) | [`fcs_fault_set`](../../apps/fcs/src/fcs_health.c#L297) (fcs_health.c) | [`t_record_event_full_legacy`](../../tests/unit/test_fcs_faults.c#L225) |
+| [LLR-FCS-HLT-711](SDD-LLR.md#llr-fcs-hlt-711) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L235) (fcs_health.c) | [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305) |
+| [LLR-FCS-HLT-712](SDD-LLR.md#llr-fcs-hlt-712) | [`keep_site`](../../apps/fcs/src/fcs_health.c#L203) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L100) |
 | [LLR-FCS-LAN-004](SDD-LLR.md#llr-fcs-lan-004) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-005](SDD-LLR.md#llr-fcs-lan-005) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-006](SDD-LLR.md#llr-fcs-lan-006) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
@@ -5425,16 +5465,17 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L545) |
@@ -5442,8 +5483,8 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 | [LLR-FCS-TRF-011](SDD-LLR.md#llr-fcs-trf-011) | [`fcs_tail_cbit`](../../apps/fcs/src/fcs_tail.c#L252) (fcs_tail.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 
 ### HLR-FCS-233 Tail rotor drive failure: yaw channel
@@ -5505,16 +5546,17 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 | [LLR-FCS-MOD-009](SDD-LLR.md#llr-fcs-mod-009) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L150) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-010](SDD-LLR.md#llr-fcs-mod-010) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L150) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-011](SDD-LLR.md#llr-fcs-mod-011) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L150) (fcs_modes.c) | *none* |
@@ -5616,8 +5658,8 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-240 Forward-flight mode on airspeed
 
@@ -5634,16 +5676,17 @@ Tests naming this HLR: [`s_law_air_data_lost`](../../tests/scenarios/test_safety
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 | [LLR-FCS-CND-024](SDD-LLR.md#llr-fcs-cnd-024) | [`fcs_cond_cbit`](../../apps/fcs/src/fcs_cond.c#L673) (fcs_cond.c) | [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L572), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L302) |
 | [LLR-FCS-MOD-240](SDD-LLR.md#llr-fcs-mod-240) | [`forward_mode`](../../apps/fcs/src/fcs_modes.c#L254) (fcs_modes.c) | [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L70) |
 | [LLR-FCS-MOD-241](SDD-LLR.md#llr-fcs-mod-241) | [`forward_mode`](../../apps/fcs/src/fcs_modes.c#L254) (fcs_modes.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273), [`t_fwd_mode_fallback`](../../tests/unit/test_safety.c#L119) |
@@ -5710,8 +5753,8 @@ Tests naming this HLR: [`s_coord_cross_wind_cruise`](../../tests/scenarios/test_
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-246 Coming off the collective limit
 
@@ -5902,35 +5945,37 @@ Tests naming this HLR: [`s_flight_250`](../../tests/scenarios/test_long_flights.
 
 ### HLR-FCS-270 Lane supply monitoring
 
-Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L442), [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519), [`t_feed_table`](../../tests/unit/test_elec.c#L305)
+Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L449), [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526), [`t_feed_table`](../../tests/unit/test_elec.c#L305)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
-| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
+| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 | [LLR-FCS-INP-001](SDD-LLR.md#llr-fcs-inp-001) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-002](SDD-LLR.md#llr-fcs-inp-002) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-003](SDD-LLR.md#llr-fcs-inp-003) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117) |
@@ -5938,7 +5983,7 @@ Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c
 | [LLR-FCS-INP-101](SDD-LLR.md#llr-fcs-inp-101) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-201](SDD-LLR.md#llr-fcs-inp-201) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-601](SDD-LLR.md#llr-fcs-inp-601) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
-| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
+| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L545) |
@@ -5946,20 +5991,20 @@ Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 | [LLR-FCS-VOT-010](SDD-LLR.md#llr-fcs-vot-010) | [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L562) (fcs_vote.c) | [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L807) |
-| [LLR-FCS-VOT-801](SDD-LLR.md#llr-fcs-vot-801) | [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L562) (fcs_vote.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
+| [LLR-FCS-VOT-801](SDD-LLR.md#llr-fcs-vot-801) | [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L562) (fcs_vote.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
 
 ### HLR-FCS-271 Ride-through of supply interrupts
 
-Tests naming this HLR: [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270), [`s_bus2_short`](../../tests/scenarios/test_elec_scenarios.c#L279), [`s_ess_short`](../../tests/scenarios/test_elec_scenarios.c#L286), [`s_batt_short`](../../tests/scenarios/test_elec_scenarios.c#L293), [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383), [`t_model_bus_shorts`](../../tests/unit/test_elec.c#L158), [`t_model_holdup`](../../tests/unit/test_elec.c#L255), [`t_pwr_step`](../../tests/unit/test_elec.c#L465)
+Tests naming this HLR: [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271), [`s_bus2_short`](../../tests/scenarios/test_elec_scenarios.c#L280), [`s_ess_short`](../../tests/scenarios/test_elec_scenarios.c#L287), [`s_batt_short`](../../tests/scenarios/test_elec_scenarios.c#L294), [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390), [`t_model_bus_shorts`](../../tests/unit/test_elec.c#L158), [`t_model_holdup`](../../tests/unit/test_elec.c#L255), [`t_pwr_step`](../../tests/unit/test_elec.c#L465)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
-| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
+| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
+| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
 | [LLR-FCS-INP-001](SDD-LLR.md#llr-fcs-inp-001) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-002](SDD-LLR.md#llr-fcs-inp-002) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-003](SDD-LLR.md#llr-fcs-inp-003) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117) |
@@ -5967,14 +6012,14 @@ Tests naming this HLR: [`s_bus1_short`](../../tests/scenarios/test_elec_scenario
 | [LLR-FCS-INP-101](SDD-LLR.md#llr-fcs-inp-101) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-201](SDD-LLR.md#llr-fcs-inp-201) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-601](SDD-LLR.md#llr-fcs-inp-601) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
-| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
+| [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
 | [LLR-FCS-PWR-001](SDD-LLR.md#llr-fcs-pwr-001) | [`fcs_pwr_step`](../../apps/fcs/src/fcs_power.c#L21) (fcs_power.c) | [`t_pwr_step`](../../tests/unit/test_elec.c#L465) |
 | [LLR-FCS-PWR-002](SDD-LLR.md#llr-fcs-pwr-002) | [`fcs_pwr_step`](../../apps/fcs/src/fcs_power.c#L21) (fcs_power.c) | [`t_pwr_step`](../../tests/unit/test_elec.c#L465) |
 | [LLR-FCS-PWR-003](SDD-LLR.md#llr-fcs-pwr-003) | [`fcs_pwr_step`](../../apps/fcs/src/fcs_power.c#L21) (fcs_power.c) | [`t_pwr_step`](../../tests/unit/test_elec.c#L465) |
 
 ### HLR-FCS-272 Orderly shutdown on loss of supply
 
-Tests naming this HLR: [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270), [`s_bus2_short`](../../tests/scenarios/test_elec_scenarios.c#L279), [`s_ess_short`](../../tests/scenarios/test_elec_scenarios.c#L286), [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L442), [`t_model_holdup`](../../tests/unit/test_elec.c#L255), [`t_pwr_step`](../../tests/unit/test_elec.c#L465)
+Tests naming this HLR: [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271), [`s_bus2_short`](../../tests/scenarios/test_elec_scenarios.c#L280), [`s_ess_short`](../../tests/scenarios/test_elec_scenarios.c#L287), [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L449), [`t_model_holdup`](../../tests/unit/test_elec.c#L255), [`t_pwr_step`](../../tests/unit/test_elec.c#L465)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -5982,11 +6027,11 @@ Tests naming this HLR: [`s_bus1_short`](../../tests/scenarios/test_elec_scenario
 | [LLR-FCS-ENG-002](SDD-LLR.md#llr-fcs-eng-002) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-003](SDD-LLR.md#llr-fcs-eng-003) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-004](SDD-LLR.md#llr-fcs-eng-004) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
-| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
-| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L686), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L768) |
-| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
-| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
+| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
+| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L687), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L769) |
+| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
+| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
 | [LLR-FCS-PWR-001](SDD-LLR.md#llr-fcs-pwr-001) | [`fcs_pwr_step`](../../apps/fcs/src/fcs_power.c#L21) (fcs_power.c) | [`t_pwr_step`](../../tests/unit/test_elec.c#L465) |
 | [LLR-FCS-PWR-002](SDD-LLR.md#llr-fcs-pwr-002) | [`fcs_pwr_step`](../../apps/fcs/src/fcs_power.c#L21) (fcs_power.c) | [`t_pwr_step`](../../tests/unit/test_elec.c#L465) |
 | [LLR-FCS-PWR-003](SDD-LLR.md#llr-fcs-pwr-003) | [`fcs_pwr_step`](../../apps/fcs/src/fcs_power.c#L21) (fcs_power.c) | [`t_pwr_step`](../../tests/unit/test_elec.c#L465) |
@@ -5994,18 +6039,18 @@ Tests naming this HLR: [`s_bus1_short`](../../tests/scenarios/test_elec_scenario
 
 ### HLR-FCS-273 Lane away for loss of supply
 
-Tests naming this HLR: [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270), [`s_bus2_short`](../../tests/scenarios/test_elec_scenarios.c#L279), [`s_ess_short`](../../tests/scenarios/test_elec_scenarios.c#L286), [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L442), [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenarios.c#L488), [`t_pwr_peer`](../../tests/unit/test_elec.c#L510)
+Tests naming this HLR: [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271), [`s_bus2_short`](../../tests/scenarios/test_elec_scenarios.c#L280), [`s_ess_short`](../../tests/scenarios/test_elec_scenarios.c#L287), [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L449), [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenarios.c#L495), [`t_pwr_peer`](../../tests/unit/test_elec.c#L510)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
-| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
+| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
+| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
 | [LLR-FCS-MON-001](SDD-LLR.md#llr-fcs-mon-001) | [`monitor_lanes`](../../apps/fcs/src/fcs_p0_io.c#L354) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-MON-002](SDD-LLR.md#llr-fcs-mon-002) | [`monitor_lanes`](../../apps/fcs/src/fcs_p0_io.c#L354) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-MON-003](SDD-LLR.md#llr-fcs-mon-003) | [`monitor_lanes`](../../apps/fcs/src/fcs_p0_io.c#L354) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-MON-004](SDD-LLR.md#llr-fcs-mon-004) | [`monitor_lanes`](../../apps/fcs/src/fcs_p0_io.c#L354) (fcs_p0_io.c) | *none* |
-| [LLR-FCS-MON-801](SDD-LLR.md#llr-fcs-mon-801) | [`monitor_lanes`](../../apps/fcs/src/fcs_p0_io.c#L354) (fcs_p0_io.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
+| [LLR-FCS-MON-801](SDD-LLR.md#llr-fcs-mon-801) | [`monitor_lanes`](../../apps/fcs/src/fcs_p0_io.c#L354) (fcs_p0_io.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
 | [LLR-FCS-PWR-005](SDD-LLR.md#llr-fcs-pwr-005) | [`fcs_pwr_peer`](../../apps/fcs/src/fcs_power.c#L71) (fcs_power.c) | [`t_pwr_peer`](../../tests/unit/test_elec.c#L510) |
 | [LLR-FCS-PWR-006](SDD-LLR.md#llr-fcs-pwr-006) | [`fcs_pwr_peer`](../../apps/fcs/src/fcs_power.c#L71) (fcs_power.c) | [`t_pwr_peer`](../../tests/unit/test_elec.c#L510) |
 | [LLR-FCS-PWR-007](SDD-LLR.md#llr-fcs-pwr-007) | [`fcs_pwr_peer`](../../apps/fcs/src/fcs_power.c#L71) (fcs_power.c) | [`t_pwr_peer`](../../tests/unit/test_elec.c#L510) |
@@ -6013,7 +6058,7 @@ Tests naming this HLR: [`s_bus1_short`](../../tests/scenarios/test_elec_scenario
 
 ### HLR-FCS-274 Restart in flight and re-engagement
 
-Tests naming this HLR: [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383), [`t_pwr_peer`](../../tests/unit/test_elec.c#L510)
+Tests naming this HLR: [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390), [`t_pwr_peer`](../../tests/unit/test_elec.c#L510)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6021,18 +6066,18 @@ Tests naming this HLR: [`s_interrupts`](../../tests/scenarios/test_elec_scenario
 | [LLR-FCS-ENG-002](SDD-LLR.md#llr-fcs-eng-002) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-003](SDD-LLR.md#llr-fcs-eng-003) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-004](SDD-LLR.md#llr-fcs-eng-004) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
-| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
-| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L686), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L768) |
-| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270) |
-| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L485) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
+| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
+| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L687), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L769) |
+| [LLR-FCS-HLT-801](SDD-LLR.md#llr-fcs-hlt-801) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-HLT-802](SDD-LLR.md#llr-fcs-hlt-802) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271) |
+| [LLR-FCS-HLT-803](SDD-LLR.md#llr-fcs-hlt-803) | [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L518) (fcs_health.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
 | [LLR-FCS-PWR-005](SDD-LLR.md#llr-fcs-pwr-005) | [`fcs_pwr_peer`](../../apps/fcs/src/fcs_power.c#L71) (fcs_power.c) | [`t_pwr_peer`](../../tests/unit/test_elec.c#L510) |
 | [LLR-FCS-PWR-006](SDD-LLR.md#llr-fcs-pwr-006) | [`fcs_pwr_peer`](../../apps/fcs/src/fcs_power.c#L71) (fcs_power.c) | [`t_pwr_peer`](../../tests/unit/test_elec.c#L510) |
 | [LLR-FCS-PWR-007](SDD-LLR.md#llr-fcs-pwr-007) | [`fcs_pwr_peer`](../../apps/fcs/src/fcs_power.c#L71) (fcs_power.c) | [`t_pwr_peer`](../../tests/unit/test_elec.c#L510) |
 
 ### HLR-FCS-275 Electrical power system monitoring
 
-Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L211), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270), [`s_bus2_short`](../../tests/scenarios/test_elec_scenarios.c#L279), [`s_ess_short`](../../tests/scenarios/test_elec_scenarios.c#L286), [`s_batt_short`](../../tests/scenarios/test_elec_scenarios.c#L293), [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L301), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L442), [`t_monitors`](../../tests/unit/test_elec.c#L627)
+Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L212), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271), [`s_bus2_short`](../../tests/scenarios/test_elec_scenarios.c#L280), [`s_ess_short`](../../tests/scenarios/test_elec_scenarios.c#L287), [`s_batt_short`](../../tests/scenarios/test_elec_scenarios.c#L294), [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L302), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L449), [`t_monitors`](../../tests/unit/test_elec.c#L627)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6040,25 +6085,26 @@ Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c
 | [LLR-FCS-ELC-003](SDD-LLR.md#llr-fcs-elc-003) | [`fcs_elec_monitor`](../../apps/fcs/src/fcs_elec.c#L71) (fcs_elec.c) | [`t_monitors`](../../tests/unit/test_elec.c#L627) |
 | [LLR-FCS-ELC-004](SDD-LLR.md#llr-fcs-elc-004) | [`fcs_elec_monitor`](../../apps/fcs/src/fcs_elec.c#L71) (fcs_elec.c) | [`t_monitors`](../../tests/unit/test_elec.c#L627) |
 | [LLR-FCS-ELC-005](SDD-LLR.md#llr-fcs-elc-005) | [`fcs_elec_monitor`](../../apps/fcs/src/fcs_elec.c#L71) (fcs_elec.c) | [`t_monitors`](../../tests/unit/test_elec.c#L627) |
-| [LLR-FCS-ELC-006](SDD-LLR.md#llr-fcs-elc-006) | [`eng_running`](../../apps/fcs/src/fcs_elec.c#L105) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L211) |
-| [LLR-FCS-ELC-007](SDD-LLR.md#llr-fcs-elc-007) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L211) |
-| [LLR-FCS-ELC-008](SDD-LLR.md#llr-fcs-elc-008) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L211) |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-ELC-006](SDD-LLR.md#llr-fcs-elc-006) | [`eng_running`](../../apps/fcs/src/fcs_elec.c#L105) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L212) |
+| [LLR-FCS-ELC-007](SDD-LLR.md#llr-fcs-elc-007) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L212) |
+| [LLR-FCS-ELC-008](SDD-LLR.md#llr-fcs-elc-008) | [`fcs_elec_cbit`](../../apps/fcs/src/fcs_elec.c#L124) (fcs_elec.c) | [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L212) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 
 ### HLR-FCS-276 Battery endurance
 
-Tests naming this HLR: [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L301), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L442), [`t_model_battery`](../../tests/unit/test_elec.c#L205), [`t_endurance`](../../tests/unit/test_elec.c#L571), [`t_monitors`](../../tests/unit/test_elec.c#L627)
+Tests naming this HLR: [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L302), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L449), [`t_model_battery`](../../tests/unit/test_elec.c#L205), [`t_endurance`](../../tests/unit/test_elec.c#L571), [`t_monitors`](../../tests/unit/test_elec.c#L627)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6069,29 +6115,31 @@ Tests naming this HLR: [`s_battery_only`](../../tests/scenarios/test_elec_scenar
 
 ### HLR-FCS-277 Electrical crew alerts
 
-Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L211), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270), [`s_bus2_short`](../../tests/scenarios/test_elec_scenarios.c#L279), [`s_ess_short`](../../tests/scenarios/test_elec_scenarios.c#L286), [`s_batt_short`](../../tests/scenarios/test_elec_scenarios.c#L293), [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L301), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L442), [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519), [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713)
+Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`s_gen_fail`](../../tests/scenarios/test_elec_scenarios.c#L212), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271), [`s_bus2_short`](../../tests/scenarios/test_elec_scenarios.c#L280), [`s_ess_short`](../../tests/scenarios/test_elec_scenarios.c#L287), [`s_batt_short`](../../tests/scenarios/test_elec_scenarios.c#L294), [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L302), [`s_worst_combination`](../../tests/scenarios/test_elec_scenarios.c#L449), [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526), [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+| [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
 | [LLR-FCS-ELC-009](SDD-LLR.md#llr-fcs-elc-009) | [`fcs_elec_cas`](../../apps/fcs/src/fcs_elec.c#L165) (fcs_elec.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
 
 ### HLR-FCS-278 Electrical telemetry
 
-Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713)
+Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172), [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6103,50 +6151,53 @@ Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-279 Lanes while the backup control unit flies
 
-Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L686), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L768)
+Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L687), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L769)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-811](SDD-LLR.md#llr-fcs-act-811) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
-| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-811](SDD-LLR.md#llr-fcs-act-811) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
+| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+| [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
 | [LLR-FCS-ENG-001](SDD-LLR.md#llr-fcs-eng-001) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-002](SDD-LLR.md#llr-fcs-eng-002) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-003](SDD-LLR.md#llr-fcs-eng-003) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-004](SDD-LLR.md#llr-fcs-eng-004) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | *none* |
-| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L383) |
-| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L686), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L768) |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-ENG-801](SDD-LLR.md#llr-fcs-eng-801) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390) |
+| [LLR-FCS-ENG-811](SDD-LLR.md#llr-fcs-eng-811) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L442) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L687), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L769) |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L545) |
@@ -6154,44 +6205,47 @@ Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_sce
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-FCS-280 Backup availability
 
-Tests naming this HLR: [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715), [`s_power`](../../tests/scenarios/test_backup_scenarios.c#L813)
+Tests naming this HLR: [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716), [`s_power`](../../tests/scenarios/test_backup_scenarios.c#L814)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L286) |
-| [LLR-FCS-ACT-811](SDD-LLR.md#llr-fcs-act-811) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L157) (fcs_act.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
-| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L362) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
-| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L550) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
+| [LLR-FCS-ACT-013](SDD-LLR.md#llr-fcs-act-013) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-014](SDD-LLR.md#llr-fcs-act-014) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`t_act_status_acceptance`](../../tests/unit/test_act.c#L287) |
+| [LLR-FCS-ACT-811](SDD-LLR.md#llr-fcs-act-811) | [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158) (fcs_act.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
+| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+| [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L545) |
@@ -6199,12 +6253,12 @@ Tests naming this HLR: [`s_unit_failures`](../../tests/scenarios/test_backup_sce
 | [LLR-FCS-OUT-241](SDD-LLR.md#llr-fcs-out-241) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-OUT-601](SDD-LLR.md#llr-fcs-out-601) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-OUT-603](SDD-LLR.md#llr-fcs-out-603) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
-| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171) |
-| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543) |
+| [LLR-FCS-OUT-801](SDD-LLR.md#llr-fcs-out-801) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
+| [LLR-FCS-OUT-811](SDD-LLR.md#llr-fcs-out-811) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L564) (fcs_p0_io.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
 
 ### HLR-BCU-001 Independent software
 
-Tests naming this HLR: [`s_power`](../../tests/scenarios/test_backup_scenarios.c#L813), [`t_independent`](../../tests/unit/test_bcu.c#L729)
+Tests naming this HLR: [`s_power`](../../tests/scenarios/test_backup_scenarios.c#L814), [`t_independent`](../../tests/unit/test_bcu.c#L729)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6213,7 +6267,7 @@ Tests naming this HLR: [`s_power`](../../tests/scenarios/test_backup_scenarios.c
 
 ### HLR-BCU-002 Frame
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L508), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6221,7 +6275,7 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 
 ### HLR-BCU-003 Own sensors
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L508), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715), [`t_sensors`](../../tests/unit/test_bcu.c#L268)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716), [`t_sensors`](../../tests/unit/test_bcu.c#L268)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6230,7 +6284,7 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 
 ### HLR-BCU-004 Direct law with rate damping
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L508), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L594), [`s_how_it_flies`](../../tests/scenarios/test_backup_scenarios.c#L874), [`s_slower_pilot`](../../tests/scenarios/test_backup_scenarios.c#L910), [`t_law`](../../tests/unit/test_bcu.c#L161), [`t_trim`](../../tests/unit/test_bcu.c#L531)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L595), [`s_how_it_flies`](../../tests/scenarios/test_backup_scenarios.c#L875), [`s_slower_pilot`](../../tests/scenarios/test_backup_scenarios.c#L911), [`t_law`](../../tests/unit/test_bcu.c#L161), [`t_trim`](../../tests/unit/test_bcu.c#L531)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6241,7 +6295,7 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 
 ### HLR-BCU-005 Servo mixing
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L508), [`t_mix`](../../tests/unit/test_bcu.c#L210)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`t_mix`](../../tests/unit/test_bcu.c#L210)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6252,7 +6306,7 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 
 ### HLR-BCU-006 Backup link
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L508), [`t_link`](../../tests/unit/test_bcu.c#L91), [`t_link_in`](../../tests/unit/test_bcu.c#L350)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`t_link`](../../tests/unit/test_bcu.c#L91), [`t_link_in`](../../tests/unit/test_bcu.c#L350)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6272,7 +6326,7 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 
 ### HLR-BCU-007 Automatic engagement
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L508), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L594), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L659), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L686), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L595), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L660), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L687), [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6288,7 +6342,7 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 
 ### HLR-BCU-008 Engagement by the guarded switch
 
-Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_runaway_cruise`](../../tests/scenarios/test_backup_scenarios.c#L617), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L659), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L768), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644)
+Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_runaway_cruise`](../../tests/scenarios/test_backup_scenarios.c#L618), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L660), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L769), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6299,7 +6353,7 @@ Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_sce
 
 ### HLR-BCU-009 Latch and reset on the ground
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L508), [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L768), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L769), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6310,7 +6364,7 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 
 ### HLR-BCU-010 Trim and engagement without a step
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L508), [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L594), [`s_runaway_cruise`](../../tests/scenarios/test_backup_scenarios.c#L617), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L659), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_trim`](../../tests/unit/test_bcu.c#L531)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L595), [`s_runaway_cruise`](../../tests/scenarios/test_backup_scenarios.c#L618), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L660), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_trim`](../../tests/unit/test_bcu.c#L531)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6334,7 +6388,7 @@ Tests naming this HLR: [`t_fault_log`](../../tests/unit/test_bcu.c#L582)
 
 ### HLR-BCU-012 Annunciation
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L508), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6610,7 +6664,7 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 | [LLR-FCS-FVS-006](SDD-LLR.md#llr-fcs-fvs-006) | [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L164) (fcs_vis.c) | [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L145) |
 | [LLR-FCS-FVS-007](SDD-LLR.md#llr-fcs-fvs-007) | [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L164) (fcs_vis.c) | [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L145) |
 | [LLR-FCS-FVS-040](SDD-LLR.md#llr-fcs-fvs-040) | [`fcs_vis_lane_in`](../../apps/fcs/src/fcs_vis_lane.c#L30) (fcs_vis_lane.c) | *none* |
-| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L432) (fcs_health.c) | *none* |
 
 ### HLR-FCS-301 Exchange and vote of the report
 
@@ -6633,7 +6687,7 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1143) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L417), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L502), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1011) |
 | [LLR-FCS-FVS-040](SDD-LLR.md#llr-fcs-fvs-040) | [`fcs_vis_lane_in`](../../apps/fcs/src/fcs_vis_lane.c#L30) (fcs_vis_lane.c) | *none* |
 | [LLR-FCS-FVS-041](SDD-LLR.md#llr-fcs-fvs-041) | [`fcs_vis_lane_out`](../../apps/fcs/src/fcs_vis_lane.c#L84) (fcs_vis_lane.c) | *none* |
-| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L432) (fcs_health.c) | *none* |
 
 ### HLR-FCS-302 Persistence and plausibility of a sensed obstacle
 
@@ -6650,7 +6704,7 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1143) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L417), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L502), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1011) |
 | [LLR-FCS-FVS-043](SDD-LLR.md#llr-fcs-fvs-043) | [`believed`](../../apps/fcs/src/fcs_vis.c#L909) (fcs_vis.c) | [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L572) |
 | [LLR-FCS-FVS-044](SDD-LLR.md#llr-fcs-fvs-044) | [`sense`](../../apps/fcs/src/fcs_vis.c#L982) (fcs_vis.c) | [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L572), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L910) |
-| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L432) (fcs_health.c) | *none* |
 
 ### HLR-FCS-303 Kept sensed obstacles
 
@@ -6695,7 +6749,7 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 | [LLR-FCS-FMS-077](SDD-LLR.md#llr-fcs-fms-077) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2209) (fcs_fms.c) | [`t_fmp_sensed_plan`](../../tests/unit/test_fms_path.c#L892) |
 | [LLR-FCS-FVS-034](SDD-LLR.md#llr-fcs-fvs-034) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1208) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L789), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L910) |
 | [LLR-FCS-FVS-041](SDD-LLR.md#llr-fcs-fvs-041) | [`fcs_vis_lane_out`](../../apps/fcs/src/fcs_vis_lane.c#L84) (fcs_vis_lane.c) | *none* |
-| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L432) (fcs_health.c) | *none* |
 
 ### HLR-FCS-305 Plan round a sensed obstacle
 
@@ -6725,21 +6779,22 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 | [LLR-FCS-FVS-029](SDD-LLR.md#llr-fcs-fvs-029) | [`slab`](../../apps/fcs/src/fcs_vis.c#L1048) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L789) |
 | [LLR-FCS-FVS-030](SDD-LLR.md#llr-fcs-fvs-030) | [`ahead_check`](../../apps/fcs/src/fcs_vis.c#L1077) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L789), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L910) |
 | [LLR-FCS-FVS-034](SDD-LLR.md#llr-fcs-fvs-034) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1208) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L789), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L910) |
 | [LLR-FCS-FVS-041](SDD-LLR.md#llr-fcs-fvs-041) | [`fcs_vis_lane_out`](../../apps/fcs/src/fcs_vis_lane.c#L84) (fcs_vis_lane.c) | *none* |
-| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L432) (fcs_health.c) | *none* |
 
 ### HLR-FCS-308 VISION FAIL
 
@@ -6747,20 +6802,21 @@ Tests naming this HLR: [`s_too_dark`](../../tests/scenarios/test_vision_missions
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
-| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
-| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
-| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
-| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
-| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L543), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L715) |
-| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L700) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
 | [LLR-FCS-FVS-031](SDD-LLR.md#llr-fcs-fvs-031) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1143) (fcs_vis.c) | [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L295), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L701) |
 | [LLR-FCS-FVS-032](SDD-LLR.md#llr-fcs-fvs-032) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1143) (fcs_vis.c) | [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L701), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L910) |
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1143) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L417), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L502), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1011) |
-| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L430) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L432) (fcs_health.c) | *none* |
 
 ### HLR-FCS-309 Sensed obstacles in the telemetry
 
@@ -6807,3 +6863,273 @@ Tests naming this HLR: [`s_toggle`](../../tests/scenarios/test_vision_missions.c
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1143) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L417), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L502), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1011) |
 | [LLR-FCS-FVS-034](SDD-LLR.md#llr-fcs-fvs-034) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1208) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L789), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L910) |
 | [LLR-FCS-FVS-045](SDD-LLR.md#llr-fcs-fvs-045) | [`latch_step`](../../apps/fcs/src/fcs_vis.c#L95) (fcs_vis.c) | [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L145), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L701), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L789), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L910) |
+
+### HLR-MON-001 Independent software
+
+Tests naming this HLR: [`s_mon_single_lane`](../../tests/scenarios/test_backup_scenarios.c#L1178), [`t_frame`](../../tests/unit/test_mon.c#L819), [`t_independent`](../../tests/unit/test_mon.c#L877)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-INI-001](SDD-LLR.md#llr-mon-ini-001) | [`mon_init`](../../apps/monitor/mon.c#L715) (mon.c) | [`t_relay`](../../tests/unit/test_mon.c#L646), [`t_frame`](../../tests/unit/test_mon.c#L819) |
+| [LLR-MON-STP-001](SDD-LLR.md#llr-mon-stp-001) | [`mon_step`](../../apps/monitor/mon.c#L758) (mon.c) | [`t_frame`](../../tests/unit/test_mon.c#L819) |
+
+### HLR-MON-002 Frame
+
+Tests naming this HLR: [`t_frame`](../../tests/unit/test_mon.c#L819)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-STP-001](SDD-LLR.md#llr-mon-stp-001) | [`mon_step`](../../apps/monitor/mon.c#L758) (mon.c) | [`t_frame`](../../tests/unit/test_mon.c#L819) |
+
+### HLR-MON-003 The lane's sensors through the monitor's own interfaces
+
+Tests naming this HLR: [`t_sensors`](../../tests/unit/test_mon.c#L311)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-SEN-001](SDD-LLR.md#llr-mon-sen-001) | [`mon_median`](../../apps/monitor/mon.c#L158) (mon.c) | [`t_law`](../../tests/unit/test_mon.c#L204) |
+| [LLR-MON-SEN-002](SDD-LLR.md#llr-mon-sen-002) | [`push`](../../apps/monitor/mon.c#L179) (mon.c) | [`t_sensors`](../../tests/unit/test_mon.c#L311) |
+| [LLR-MON-SEN-003](SDD-LLR.md#llr-mon-sen-003) | [`input_group`](../../apps/monitor/mon.c#L306) (mon.c) | [`t_sensors`](../../tests/unit/test_mon.c#L311) |
+| [LLR-MON-SEN-004](SDD-LLR.md#llr-mon-sen-004) | [`sensors`](../../apps/monitor/mon.c#L357) (mon.c) | [`t_sensors`](../../tests/unit/test_mon.c#L311) |
+| [LLR-MON-SEN-005](SDD-LLR.md#llr-mon-sen-005) | [`sensors`](../../apps/monitor/mon.c#L357) (mon.c) | [`t_sensors`](../../tests/unit/test_mon.c#L311) |
+
+### HLR-MON-004 Read-back of the commands taken
+
+Tests naming this HLR: [`t_mce_monitor`](../../tests/unit/test_act.c#L827), [`t_link`](../../tests/unit/test_mon.c#L157), [`t_readback`](../../tests/unit/test_mon.c#L409)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-LNK-001](SDD-LLR.md#llr-mon-lnk-001) | [`mon_crc8`](../../apps/monitor/mon_link.c#L15) (mon_link.c) | [`t_link`](../../tests/unit/test_mon.c#L157) |
+| [LLR-MON-LNK-002](SDD-LLR.md#llr-mon-lnk-002) | [`mon_tap_encode`](../../apps/monitor/mon_link.c#L39) (mon_link.c) | [`t_link`](../../tests/unit/test_mon.c#L157) |
+| [LLR-MON-LNK-003](SDD-LLR.md#llr-mon-lnk-003) | [`mon_tap_decode`](../../apps/monitor/mon_link.c#L59) (mon_link.c) | [`t_link`](../../tests/unit/test_mon.c#L157) |
+| [LLR-MON-LNK-004](SDD-LLR.md#llr-mon-lnk-004) | [`mon_sts_encode`](../../apps/monitor/mon_link.c#L81) (mon_link.c) | [`t_link`](../../tests/unit/test_mon.c#L157) |
+| [LLR-MON-LNK-005](SDD-LLR.md#llr-mon-lnk-005) | [`mon_sts_decode`](../../apps/monitor/mon_link.c#L97) (mon_link.c) | [`t_link`](../../tests/unit/test_mon.c#L157) |
+| [LLR-MON-RBK-001](SDD-LLR.md#llr-mon-rbk-001) | [`readback`](../../apps/monitor/mon.c#L417) (mon.c) | [`t_readback`](../../tests/unit/test_mon.c#L409) |
+| [LLR-MON-RBK-002](SDD-LLR.md#llr-mon-rbk-002) | [`readback`](../../apps/monitor/mon.c#L417) (mon.c) | [`t_readback`](../../tests/unit/test_mon.c#L409) |
+| [LLR-MON-RBK-003](SDD-LLR.md#llr-mon-rbk-003) | [`readback`](../../apps/monitor/mon.c#L417) (mon.c) | [`t_readback`](../../tests/unit/test_mon.c#L409) |
+| [LLR-MON-SEN-001](SDD-LLR.md#llr-mon-sen-001) | [`mon_median`](../../apps/monitor/mon.c#L158) (mon.c) | [`t_law`](../../tests/unit/test_mon.c#L204) |
+| [LLR-MON-SEN-002](SDD-LLR.md#llr-mon-sen-002) | [`push`](../../apps/monitor/mon.c#L179) (mon.c) | [`t_sensors`](../../tests/unit/test_mon.c#L311) |
+
+### HLR-MON-005 Command/monitor pair
+
+Tests naming this HLR: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_single_lane`](../../tests/scenarios/test_backup_scenarios.c#L1178), [`t_mce_monitor`](../../tests/unit/test_act.c#L827), [`t_band`](../../tests/unit/test_mon.c#L533)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-BND-002](SDD-LLR.md#llr-mon-bnd-002) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-003](SDD-LLR.md#llr-mon-bnd-003) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-BND-004](SDD-LLR.md#llr-mon-bnd-004) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-005](SDD-LLR.md#llr-mon-bnd-005) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-006](SDD-LLR.md#llr-mon-bnd-006) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-007](SDD-LLR.md#llr-mon-bnd-007) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+
+### HLR-MON-006 Centre of the band
+
+Tests naming this HLR: [`t_law`](../../tests/unit/test_mon.c#L204)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-BND-002](SDD-LLR.md#llr-mon-bnd-002) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-003](SDD-LLR.md#llr-mon-bnd-003) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-BND-004](SDD-LLR.md#llr-mon-bnd-004) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-005](SDD-LLR.md#llr-mon-bnd-005) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-006](SDD-LLR.md#llr-mon-bnd-006) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-007](SDD-LLR.md#llr-mon-bnd-007) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-LAW-001](SDD-LLR.md#llr-mon-law-001) | [`limit`](../../apps/monitor/mon.c#L135) (mon.c) | [`t_law`](../../tests/unit/test_mon.c#L204) |
+| [LLR-MON-LAW-002](SDD-LLR.md#llr-mon-law-002) | [`mon_law`](../../apps/monitor/mon.c#L198) (mon.c) | [`t_law`](../../tests/unit/test_mon.c#L204) |
+| [LLR-MON-LAW-003](SDD-LLR.md#llr-mon-law-003) | [`mon_unmix`](../../apps/monitor/mon.c#L216) (mon.c) | [`t_law`](../../tests/unit/test_mon.c#L204) |
+
+### HLR-MON-007 Arming and masks
+
+Tests naming this HLR: [`t_arming`](../../tests/unit/test_mon.c#L471)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-ARM-001](SDD-LLR.md#llr-mon-arm-001) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-ARM-002](SDD-LLR.md#llr-mon-arm-002) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471), [`t_fail_passive`](../../tests/unit/test_mon.c#L750) |
+| [LLR-MON-ARM-003](SDD-LLR.md#llr-mon-arm-003) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-BND-002](SDD-LLR.md#llr-mon-bnd-002) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-003](SDD-LLR.md#llr-mon-bnd-003) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-BND-004](SDD-LLR.md#llr-mon-bnd-004) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-005](SDD-LLR.md#llr-mon-bnd-005) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-006](SDD-LLR.md#llr-mon-bnd-006) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-007](SDD-LLR.md#llr-mon-bnd-007) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-RST-001](SDD-LLR.md#llr-mon-rst-001) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_reset`](../../tests/unit/test_mon.c#L703) |
+
+### HLR-MON-008 Band, debounce and trip
+
+Tests naming this HLR: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_slow`](../../tests/scenarios/test_backup_scenarios.c#L1069), [`s_mon_single_lane`](../../tests/scenarios/test_backup_scenarios.c#L1178), [`t_band`](../../tests/unit/test_mon.c#L533)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-BND-001](SDD-LLR.md#llr-mon-bnd-001) | [`count`](../../apps/monitor/mon.c#L147) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-002](SDD-LLR.md#llr-mon-bnd-002) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-003](SDD-LLR.md#llr-mon-bnd-003) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-BND-004](SDD-LLR.md#llr-mon-bnd-004) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-005](SDD-LLR.md#llr-mon-bnd-005) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-006](SDD-LLR.md#llr-mon-bnd-006) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+| [LLR-MON-BND-007](SDD-LLR.md#llr-mon-bnd-007) | [`band`](../../apps/monitor/mon.c#L599) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533) |
+
+### HLR-MON-009 Relay
+
+Tests naming this HLR: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`t_relay`](../../tests/unit/test_mon.c#L646)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-ARM-001](SDD-LLR.md#llr-mon-arm-001) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-ARM-002](SDD-LLR.md#llr-mon-arm-002) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471), [`t_fail_passive`](../../tests/unit/test_mon.c#L750) |
+| [LLR-MON-ARM-003](SDD-LLR.md#llr-mon-arm-003) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-INI-001](SDD-LLR.md#llr-mon-ini-001) | [`mon_init`](../../apps/monitor/mon.c#L715) (mon.c) | [`t_relay`](../../tests/unit/test_mon.c#L646), [`t_frame`](../../tests/unit/test_mon.c#L819) |
+| [LLR-MON-OUT-001](SDD-LLR.md#llr-mon-out-001) | [`outputs`](../../apps/monitor/mon.c#L677) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533), [`t_reset`](../../tests/unit/test_mon.c#L703) |
+| [LLR-MON-OUT-002](SDD-LLR.md#llr-mon-out-002) | [`outputs`](../../apps/monitor/mon.c#L677) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533), [`t_frame`](../../tests/unit/test_mon.c#L819) |
+| [LLR-MON-RLY-001](SDD-LLR.md#llr-mon-rly-001) | [`relay`](../../apps/monitor/mon.c#L487) (mon.c) | [`t_relay`](../../tests/unit/test_mon.c#L646) |
+| [LLR-MON-RLY-002](SDD-LLR.md#llr-mon-rly-002) | [`relay`](../../apps/monitor/mon.c#L487) (mon.c) | [`t_relay`](../../tests/unit/test_mon.c#L646) |
+| [LLR-MON-RST-001](SDD-LLR.md#llr-mon-rst-001) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_reset`](../../tests/unit/test_mon.c#L703) |
+
+### HLR-MON-010 Reset on the ground only
+
+Tests naming this HLR: [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`t_reset`](../../tests/unit/test_mon.c#L703)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-ARM-001](SDD-LLR.md#llr-mon-arm-001) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-ARM-002](SDD-LLR.md#llr-mon-arm-002) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471), [`t_fail_passive`](../../tests/unit/test_mon.c#L750) |
+| [LLR-MON-ARM-003](SDD-LLR.md#llr-mon-arm-003) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-RST-001](SDD-LLR.md#llr-mon-rst-001) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_reset`](../../tests/unit/test_mon.c#L703) |
+
+### HLR-MON-011 Self-test
+
+Tests naming this HLR: [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130), [`t_self_test`](../../tests/unit/test_mon.c#L273)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-BIT-001](SDD-LLR.md#llr-mon-bit-001) | [`kat`](../../apps/monitor/mon.c#L235) (mon.c) | [`t_self_test`](../../tests/unit/test_mon.c#L273) |
+| [LLR-MON-BIT-002](SDD-LLR.md#llr-mon-bit-002) | [`self_test`](../../apps/monitor/mon.c#L269) (mon.c) | [`t_self_test`](../../tests/unit/test_mon.c#L273) |
+| [LLR-MON-BIT-003](SDD-LLR.md#llr-mon-bit-003) | [`self_test`](../../apps/monitor/mon.c#L269) (mon.c) | [`t_self_test`](../../tests/unit/test_mon.c#L273) |
+| [LLR-MON-BIT-004](SDD-LLR.md#llr-mon-bit-004) | [`self_test`](../../apps/monitor/mon.c#L269) (mon.c) | [`t_self_test`](../../tests/unit/test_mon.c#L273) |
+| [LLR-MON-INI-001](SDD-LLR.md#llr-mon-ini-001) | [`mon_init`](../../apps/monitor/mon.c#L715) (mon.c) | [`t_relay`](../../tests/unit/test_mon.c#L646), [`t_frame`](../../tests/unit/test_mon.c#L819) |
+
+### HLR-MON-012 Own clock and watchdog
+
+Tests naming this HLR: [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130), [`t_self_test`](../../tests/unit/test_mon.c#L273)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-BIT-002](SDD-LLR.md#llr-mon-bit-002) | [`self_test`](../../apps/monitor/mon.c#L269) (mon.c) | [`t_self_test`](../../tests/unit/test_mon.c#L273) |
+| [LLR-MON-BIT-003](SDD-LLR.md#llr-mon-bit-003) | [`self_test`](../../apps/monitor/mon.c#L269) (mon.c) | [`t_self_test`](../../tests/unit/test_mon.c#L273) |
+| [LLR-MON-BIT-004](SDD-LLR.md#llr-mon-bit-004) | [`self_test`](../../apps/monitor/mon.c#L269) (mon.c) | [`t_self_test`](../../tests/unit/test_mon.c#L273) |
+| [LLR-MON-RLY-001](SDD-LLR.md#llr-mon-rly-001) | [`relay`](../../apps/monitor/mon.c#L487) (mon.c) | [`t_relay`](../../tests/unit/test_mon.c#L646) |
+| [LLR-MON-RLY-002](SDD-LLR.md#llr-mon-rly-002) | [`relay`](../../apps/monitor/mon.c#L487) (mon.c) | [`t_relay`](../../tests/unit/test_mon.c#L646) |
+
+### HLR-MON-013 Status to the MCE channels
+
+Tests naming this HLR: [`t_mce_monitor`](../../tests/unit/test_act.c#L827), [`t_link`](../../tests/unit/test_mon.c#L157), [`t_frame`](../../tests/unit/test_mon.c#L819)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-OUT-001](SDD-LLR.md#llr-mon-out-001) | [`outputs`](../../apps/monitor/mon.c#L677) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533), [`t_reset`](../../tests/unit/test_mon.c#L703) |
+| [LLR-MON-OUT-002](SDD-LLR.md#llr-mon-out-002) | [`outputs`](../../apps/monitor/mon.c#L677) (mon.c) | [`t_band`](../../tests/unit/test_mon.c#L533), [`t_frame`](../../tests/unit/test_mon.c#L819) |
+
+### HLR-MON-014 Fail passive
+
+Tests naming this HLR: [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130), [`t_readback`](../../tests/unit/test_mon.c#L409), [`t_fail_passive`](../../tests/unit/test_mon.c#L750)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-ARM-001](SDD-LLR.md#llr-mon-arm-001) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-ARM-002](SDD-LLR.md#llr-mon-arm-002) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471), [`t_fail_passive`](../../tests/unit/test_mon.c#L750) |
+| [LLR-MON-ARM-003](SDD-LLR.md#llr-mon-arm-003) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_arming`](../../tests/unit/test_mon.c#L471) |
+| [LLR-MON-RST-001](SDD-LLR.md#llr-mon-rst-001) | [`arm`](../../apps/monitor/mon.c#L531) (mon.c) | [`t_reset`](../../tests/unit/test_mon.c#L703) |
+
+### HLR-MON-015 Fault records
+
+Tests naming this HLR: [`t_fault_log`](../../tests/unit/test_mon.c#L779)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-MON-CAT-001](SDD-LLR.md#llr-mon-cat-001) | [`MON_FAULTS`](../../apps/monitor/mon_faults.h#L102) (mon_faults.h) | *none* |
+| [LLR-MON-FLT-001](SDD-LLR.md#llr-mon-flt-001) | [`fault_def`](../../apps/monitor/mon.c#L40) (mon.c) | [`t_fault_log`](../../tests/unit/test_mon.c#L779) |
+| [LLR-MON-FLT-002](SDD-LLR.md#llr-mon-flt-002) | [`mon_fault_severity`](../../apps/monitor/mon.c#L59) (mon.c) | [`t_fault_log`](../../tests/unit/test_mon.c#L779) |
+| [LLR-MON-FLT-003](SDD-LLR.md#llr-mon-flt-003) | [`mon_fault_text`](../../apps/monitor/mon.c#L72) (mon.c) | [`t_fault_log`](../../tests/unit/test_mon.c#L779) |
+| [LLR-MON-FLT-004](SDD-LLR.md#llr-mon-flt-004) | [`mon_fault`](../../apps/monitor/mon.c#L89) (mon.c) | [`t_fault_log`](../../tests/unit/test_mon.c#L779) |
+| [LLR-MON-FLT-005](SDD-LLR.md#llr-mon-flt-005) | [`mon_fault_active`](../../apps/monitor/mon.c#L124) (mon.c) | [`t_fault_log`](../../tests/unit/test_mon.c#L779) |
+
+### HLR-FCS-330 Lane cut off by its monitor
+
+Tests naming this HLR: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+| [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-841](SDD-LLR.md#llr-fcs-hlt-841) | [`mon_faults`](../../apps/fcs/src/fcs_health.c#L482) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+
+### HLR-FCS-331 Monitor unable to check
+
+Tests naming this HLR: [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-CAS-001](SDD-LLR.md#llr-fcs-cas-001) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-CAS-003](SDD-LLR.md#llr-fcs-cas-003) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-241](SDD-LLR.md#llr-fcs-cas-241) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273) |
+| [LLR-FCS-CAS-242](SDD-LLR.md#llr-fcs-cas-242) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
+| [LLR-FCS-CAS-503](SDD-LLR.md#llr-fcs-cas-503) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-CAS-601](SDD-LLR.md#llr-fcs-cas-601) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-602](SDD-LLR.md#llr-fcs-cas-602) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L963) |
+| [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
+| [LLR-FCS-CAS-801](SDD-LLR.md#llr-fcs-cas-801) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
+| [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526) |
+| [LLR-FCS-CAS-811](SDD-LLR.md#llr-fcs-cas-811) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544) |
+| [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | *none* |
+| [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L739) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1092), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+| [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364) (fcs_lane.c) | *none* |
+| [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
+| [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-011](SDD-LLR.md#llr-fcs-hlt-011) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-012](SDD-LLR.md#llr-fcs-hlt-012) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-013](SDD-LLR.md#llr-fcs-hlt-013) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-021](SDD-LLR.md#llr-fcs-hlt-021) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-101](SDD-LLR.md#llr-fcs-hlt-101) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-502](SDD-LLR.md#llr-fcs-hlt-502) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
+| [LLR-FCS-HLT-601](SDD-LLR.md#llr-fcs-hlt-601) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273) |
+| [LLR-FCS-HLT-603](SDD-LLR.md#llr-fcs-hlt-603) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354) |
+| [LLR-FCS-HLT-811](SDD-LLR.md#llr-fcs-hlt-811) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L716) |
+| [LLR-FCS-HLT-840](SDD-LLR.md#llr-fcs-hlt-840) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L586) (fcs_health.c) | *none* |
+| [LLR-FCS-HLT-841](SDD-LLR.md#llr-fcs-hlt-841) | [`mon_faults`](../../apps/fcs/src/fcs_health.c#L482) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1032), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1130) |
+
+### HLR-FCS-332 Monitor states in telemetry
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-ACT-010](SDD-LLR.md#llr-fcs-act-010) | [`put_rec`](../../apps/fcs/src/fcs_act.c#L84) (fcs_act.c) | [`t_act_records_and_view`](../../tests/unit/test_act.c#L223) |

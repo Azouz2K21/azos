@@ -362,17 +362,19 @@
 /**
  * Hysteresis: an axis out of the band comes back in only this far inside its edge (0.02), Q15.
  *
- * larger than the noise of the deviation, so that an axis on the edge does not chatter. Valid range
- * 0 .. 8192 Q15. Source: design: docs/design/lane-monitor.md section 7. Status: assumed.
+ * larger than the noise of the deviation (below 0.01 at the high sensor noise), so that an axis on
+ * the edge does not chatter. Valid range 0 .. 8192 Q15. Source: analysis:
+ * docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
 #define MON_HYST 655
 
 /**
  * Largest change of the deviation from the direct law in one frame (0.1 in 5 ms), Q15/frame.
  *
- * measured: the deviation of a correct lane moves less than this in every scenario; a faster move
- * counts towards the trip as an excursion does. Valid range 1 .. 32767 Q15/frame. Source: design:
- * docs/design/lane-monitor.md section 7. Status: assumed.
+ * a correct lane's deviation jumps by more than this only in single frames (the normal law steps
+ * its attitude reference); a command that keeps shaking by more than 0.1 per frame, inside the band
+ * or not, counts towards the trip as an excursion does. Valid range 1 .. 32767 Q15/frame. Source:
+ * analysis: docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
 #define MON_RATE_MAX 3277
 

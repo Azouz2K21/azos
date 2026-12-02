@@ -262,6 +262,7 @@ export const FUNC_NAMES = {
     0xAACF: 'fcs_fault_set',
     0xB851: 'tracked',
     0xBDDF: 'fcs_fault_catalogue',
+    0xCA94: 'mon_faults',
     0xDB1E: 'ccdl_faults',
     0xE1DB: 'fcs_proc_os_health',
     0xE1E0: 'fcs_proc_cbit',
