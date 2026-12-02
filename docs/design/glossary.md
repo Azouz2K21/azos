@@ -759,7 +759,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 93 headers: every `typedef struct`, 205 structures with 2547 fields. Unit and meaning come from the comment of each field.
+Generated from 93 headers: every `typedef struct`, 205 structures with 2548 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3601,6 +3601,7 @@ Generated from 93 headers: every `typedef struct`, 205 structures with 2547 fiel
 | `look_sent` | `bool` |  | The last Look component sent was not at rest |
 | `menu_count` | `uint32_t[IG_MENU_KEYS]` |  | Controller menu presses (pad_sim_menu_counts), set by the loop |
 | `menu_toggle` | `uint32_t` |  | Menu open or close requests of the host (OPTIONS, "ig menu") |
+| `menu_cmd` | `uint32_t[IG_MENU_KEYS]` |  | Menu presses of the "ig menu &lt;key>" command, added to the controller's |
 | `menu_sent` | `uint32_t[IG_MENU_KEYS]` |  | Counters in the last Menu Input component sent |
 | `aural` | `ig_aural_t` |  | Aural alert to play (set by the simulator loop) |
 | `aural_sent` | `uint32_t` |  | seq in the last Aural component sent |
